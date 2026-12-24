@@ -27,8 +27,7 @@ export const filterProvider: ActionProvider = (context, env) => {
 	return getOperatorsByDataType(baseMeta?.dataType)
 		.filter((operator) => operator in SUPPORTED_OPERATORS)
 		.map((operator) => {
-			const supported =
-				SUPPORTED_OPERATORS[operator as keyof typeof SUPPORTED_OPERATORS];
+			const supported = SUPPORTED_OPERATORS[operator];
 			return {
 				id: `filter:${operator}`,
 				testId: `drilldown-filter-${operator}`,

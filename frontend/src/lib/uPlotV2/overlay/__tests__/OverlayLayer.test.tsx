@@ -37,6 +37,17 @@ const ITEMS: OverlayItem<string>[] = [
 	{ key: 'r', from: 150, to: 180, data: 'r' },
 ];
 
+/** Fires the builder's init hooks, as uPlot does once the plot exists. */
+function initPlot(config: UPlotConfigBuilder, plot: uPlot): void {
+	act(() => {
+		config
+			.getConfig()
+			.hooks?.init?.forEach((hook) =>
+				hook?.(plot, { width: 100, height: 100, series: [] }, []),
+			);
+	});
+}
+
 function mount(
 	items = ITEMS,
 	label?: (members: string[]) => string | undefined,
@@ -45,23 +56,24 @@ function mount(
 	config: UPlotConfigBuilder;
 	store: ReturnType<typeof createInteractionStore>;
 	resolve: (left: number, top: number) => Hit | null;
+	unmount: () => void;
 } {
 	const plot = createFakePlot();
 	const config = new UPlotConfigBuilder({ id: 'panel-1' });
 	const store = createInteractionStore();
 	createInteractionPlugin(store).hooks.init(plot);
-	render(
+	const { unmount } = render(
 		<PlotContextProvider>
-			<OverlayLayer config={config} kind="mark" items={items} label={label} veil />
+			<OverlayLayer
+				config={config}
+				kind="mark"
+				items={items}
+				label={label}
+				shouldDimOnHover
+			/>
 		</PlotContextProvider>,
 	);
-	act(() => {
-		config
-			.getConfig()
-			.hooks?.init?.forEach((hook) =>
-				hook?.(plot, { width: 100, height: 100, series: [] }, []),
-			);
-	});
+	initPlot(config, plot);
 	const resolve = (left: number, top: number): Hit | null => {
 		const cursor: CursorSnapshot = {
 			left,
@@ -72,7 +84,7 @@ function mount(
 		};
 		return config.getHitResolvers()[0].resolve(plot, cursor, store.getState());
 	};
-	return { plot, config, store, resolve };
+	return { plot, config, store, resolve, unmount };
 }
 
 describe('OverlayLayer', () => {
@@ -145,6 +157,24 @@ describe('OverlayLayer', () => {
 			store.setState({ hit: null });
 		});
 		expect(stack).toHaveAttribute('data-hovered', 'false');
+		expect(within(plot.root).getByTestId('crosshair')).not.toHaveStyle({
+			visibility: 'hidden',
+		});
+	});
+
+	it('restores the crosshair when it unmounts while a mark is hovered', () => {
+		const { plot, store, unmount } = mount();
+		act(() => {
+			store.setState({
+				hit: { kind: 'mark', key: 'mark:["a","b"]', data: null },
+			});
+		});
+
+		unmount();
+
+		expect(within(plot.root).getByTestId('crosshair')).not.toHaveStyle({
+			visibility: 'hidden',
+		});
 	});
 
 	it('hands the store a new resolver when the marks move, so it asks again', () => {
@@ -157,13 +187,7 @@ describe('OverlayLayer', () => {
 			</PlotContextProvider>
 		);
 		const { rerender } = render(ui(ITEMS));
-		act(() => {
-			config
-				.getConfig()
-				.hooks?.init?.forEach((hook) =>
-					hook?.(plot, { width: 100, height: 100, series: [] }, []),
-				);
-		});
+		initPlot(config, plot);
 		const listener = jest.fn<void, []>();
 		config.onHitResolversChange(listener);
 		const [before] = config.getHitResolvers();
@@ -183,13 +207,7 @@ describe('OverlayLayer', () => {
 				<OverlayLayer config={config} kind="mark" items={ITEMS} />
 			</PlotContextProvider>,
 		);
-		act(() => {
-			config
-				.getConfig()
-				.hooks?.init?.forEach((hook) =>
-					hook?.(plot, { width: 100, height: 100, series: [] }, []),
-				);
-		});
+		initPlot(config, plot);
 		expect(config.getHitResolvers()).toHaveLength(1);
 
 		unmount();

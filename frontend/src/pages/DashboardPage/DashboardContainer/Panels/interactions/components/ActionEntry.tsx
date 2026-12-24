@@ -1,3 +1,5 @@
+import { useCallback } from 'react';
+
 import type { Action } from '../types';
 import ActionRow from './ActionRow';
 
@@ -13,6 +15,14 @@ export default function ActionEntry({
 	onOpen,
 }: ActionEntryProps): JSX.Element {
 	const opensStack = !!(action.children || action.breakout);
+	const handleClick = useCallback((): void => {
+		if (opensStack) {
+			onOpen(action);
+		} else {
+			action.run?.();
+		}
+	}, [action, onOpen, opensStack]);
+
 	return (
 		<ActionRow
 			label={action.label}
@@ -21,7 +31,7 @@ export default function ActionEntry({
 			loading={action.state === 'loading'}
 			disabled={action.state === 'disabled'}
 			disabledReason={action.disabledReason}
-			onClick={(): void => (opensStack ? onOpen(action) : action.run?.())}
+			onClick={handleClick}
 			testId={action.testId}
 		/>
 	);

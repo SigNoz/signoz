@@ -1,3 +1,4 @@
+import { createTestPlot } from 'lib/uPlotV2/__tests__/fixtures/testPlot';
 import { getToolTipValue } from 'lib/visualization/format/yAxisConfig';
 import { SyncTooltipFilterMode } from 'lib/uPlotV2/interaction/types';
 import uPlot, { AlignedData, Series } from 'uplot';
@@ -14,37 +15,33 @@ jest.mock('lib/visualization/format/yAxisConfig', () => ({
 }));
 
 const plotWith = (data: AlignedData, series: Series[]): uPlot =>
-	({ data, series, cursor: { idx: 0 } }) as unknown as uPlot;
+	createTestPlot({ data, series, cursor: { idx: 0 } });
 
 const SERIES: Series[] = [
-	{ label: 'x', show: true } as Series,
-	{ label: 'A', show: true, stroke: '#ff0000' } as Series,
+	{ label: 'x', show: true },
+	{ label: 'A', show: true, stroke: '#ff0000' },
 	{
 		label: 'B',
 		show: true,
 		stroke: (_u: uPlot, idx: number): string => `color-${idx}`,
-	} as Series,
-	{ label: 'C', show: false, stroke: '#00ff00' } as Series,
+	},
+	{ label: 'C', show: false, stroke: '#00ff00' },
 ];
 
 describe('resolveSeriesColor', () => {
 	it('returns a string stroke, calls a function stroke, and falls back', () => {
-		const u = plotWith([], []);
-		expect(resolveSeriesColor('#abc', u, 1)).toBe('#abc');
-		expect(resolveSeriesColor(() => '#def', u, 1)).toBe('#def');
-		expect(resolveSeriesColor(undefined, u, 1)).toBe(FALLBACK_SERIES_COLOR);
+		const uPlotInstance = plotWith([], []);
+		expect(resolveSeriesColor('#abc', uPlotInstance, 1)).toBe('#abc');
+		expect(resolveSeriesColor(() => '#def', uPlotInstance, 1)).toBe('#def');
+		expect(resolveSeriesColor(undefined, uPlotInstance, 1)).toBe(
+			FALLBACK_SERIES_COLOR,
+		);
 	});
 });
 
 describe('getTooltipBaseValue', () => {
-	it('prefers the pre-stack value, else subtracts the next visible stacked series', () => {
-		const data: AlignedData = [[0], [60], [30], [10]];
-		const series = [
-			{},
-			{ show: true },
-			{ show: false },
-			{ show: true },
-		] as Series[];
+	it('prefers the pre-stack value, else reads the plotted one', () => {
+		const data: AlignedData = [[0], [60], [null]];
 
 		expect(
 			getTooltipBaseValue({
@@ -54,27 +51,8 @@ describe('getTooltipBaseValue', () => {
 				dataIndex: 0,
 			}),
 		).toBe(25);
-		expect(
-			getTooltipBaseValue({
-				data,
-				index: 1,
-				dataIndex: 0,
-				isStackedBarChart: true,
-				series,
-			}),
-		).toBe(50);
-		expect(
-			getTooltipBaseValue({
-				data,
-				index: 3,
-				dataIndex: 0,
-				isStackedBarChart: true,
-				series,
-			}),
-		).toBe(10);
-		expect(
-			getTooltipBaseValue({ data: [[0], [null]], index: 1, dataIndex: 0 }),
-		).toBeNull();
+		expect(getTooltipBaseValue({ data, index: 1, dataIndex: 0 })).toBe(60);
+		expect(getTooltipBaseValue({ data, index: 2, dataIndex: 0 })).toBeNull();
 	});
 });
 
@@ -85,7 +63,7 @@ describe('buildSeriesRows', () => {
 
 	it('lists the shown series largest first and skips hidden ones', () => {
 		const rows = buildSeriesRows({
-			u: plotWith([[0], [10], [20], [30]], SERIES),
+			uPlotInstance: plotWith([[0], [10], [20], [30]], SERIES),
 			dataIndexes: [null, 0, 0, 0],
 			yAxisUnit: 'ms',
 		});
@@ -112,7 +90,7 @@ describe('buildSeriesRows', () => {
 
 	it('skips a series with no index or a non-finite value', () => {
 		const rows = buildSeriesRows({
-			u: plotWith([[0], [42], [Infinity]], SERIES.slice(0, 3)),
+			uPlotInstance: plotWith([[0], [42], [Infinity]], SERIES.slice(0, 3)),
 			dataIndexes: [null, 0, null],
 		});
 
@@ -122,7 +100,7 @@ describe('buildSeriesRows', () => {
 	it('uses the host formatter with the series and data index', () => {
 		const format = jest.fn(() => '$1');
 		buildSeriesRows({
-			u: plotWith(
+			uPlotInstance: plotWith(
 				[
 					[0, 1],
 					[5, 6],
@@ -137,10 +115,10 @@ describe('buildSeriesRows', () => {
 	});
 
 	it('on a synced cursor lists only the matches, reading No Data where a match has none', () => {
-		const u = plotWith([[0], [10], [null]], SERIES.slice(0, 3));
+		const uPlotInstance = plotWith([[0], [10], [null]], SERIES.slice(0, 3));
 
 		const filtered = buildSeriesRows({
-			u,
+			uPlotInstance,
 			dataIndexes: [null, 0, null],
 			syncedSeriesIndexes: [2],
 		});
@@ -157,7 +135,7 @@ describe('buildSeriesRows', () => {
 
 		// All mode lists every shown series with a value and marks the matches.
 		const all = buildSeriesRows({
-			u: plotWith([[0], [10], [20]], SERIES.slice(0, 3)),
+			uPlotInstance: plotWith([[0], [10], [20]], SERIES.slice(0, 3)),
 			dataIndexes: [null, 0, 0],
 			syncedSeriesIndexes: [2],
 			syncFilterMode: SyncTooltipFilterMode.All,

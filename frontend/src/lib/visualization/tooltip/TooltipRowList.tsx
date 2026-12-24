@@ -12,18 +12,18 @@ const ROW_HEIGHT = 29;
 /** About seven and a half rows; once pinned the same height scrolls. */
 const MAX_HEIGHT = 234;
 
-interface TooltipRowListProps {
-	rows: TooltipRow[];
-	onRowClick?: (row: TooltipRow, event: ReactMouseEvent) => void;
+interface TooltipRowListProps<D> {
+	rows: TooltipRow<D>[];
+	onRowClick?: (row: TooltipRow<D>, event: ReactMouseEvent) => void;
 }
 
-export default function TooltipRowList({
+export default function TooltipRowList<D>({
 	rows,
 	onRowClick,
-}: TooltipRowListProps): JSX.Element {
+}: TooltipRowListProps<D>): JSX.Element {
 	const [measuredHeight, setMeasuredHeight] = useState(0);
 
-	const renderRow = (row: TooltipRow): JSX.Element => {
+	const renderRow = (row: TooltipRow<D>): JSX.Element => {
 		const view = <TooltipRowView row={row} />;
 		return onRowClick ? (
 			<button

@@ -132,7 +132,7 @@ export function buildContributionRows({
 }
 
 export interface HeatmapTooltipArgs {
-	u: uPlot;
+	uPlotInstance: uPlot;
 	/** The hovered cell, as the heatmap hooks resolved it. */
 	cell: HeatmapCell;
 	yAxis: HeatmapYAxis;
@@ -156,7 +156,7 @@ export interface HeatmapTooltipArgs {
  * group, for a cell summed across several; how the bucket compares, for one series.
  */
 export function buildHeatmapTooltip({
-	u,
+	uPlotInstance,
 	cell,
 	yAxis,
 	step,
@@ -169,7 +169,7 @@ export function buildHeatmapTooltip({
 	timezone,
 	hint,
 }: HeatmapTooltipArgs): TooltipModel | null {
-	const timestamp = (u.data[0] as ArrayLike<number>)[cell.column];
+	const timestamp = (uPlotInstance.data[0] as ArrayLike<number>)[cell.column];
 	if (timestamp == null) {
 		return null;
 	}
@@ -193,7 +193,9 @@ export function buildHeatmapTooltip({
 			: {
 					id: 'buckets',
 					rows: buildBucketRows({
-						counts: u.data.slice(1) as Array<ArrayLike<number | null> | undefined>,
+						counts: uPlotInstance.data.slice(1) as Array<
+							ArrayLike<number | null> | undefined
+						>,
 						yAxis,
 						row: cell.row,
 						column: cell.column,

@@ -1,12 +1,12 @@
 import type uPlot from 'uplot';
 
 import {
-	type CursorSnapshot,
 	HitPriority,
 	type HitResolver,
 	type InteractionStore,
 	type Registration,
 } from './types';
+import { snapshotCursor } from './snapshotCursor';
 
 /** How a receiver reads the source chart's state: uPlot hands it the source
  *  plot, and this maps the plot to its store. */
@@ -40,7 +40,7 @@ const overlayAnswers = new WeakMap<
  */
 export function isOverlayUnderCursor(u: uPlot): boolean {
 	const store = registrations.get(u)?.store;
-	const { left = -10, top = -10, idx = null } = u.cursor;
+	const { left = -10, top = -10 } = u.cursor;
 	if (!store || left < 0 || top < 0) {
 		return false;
 	}
@@ -59,13 +59,7 @@ export function isOverlayUnderCursor(u: uPlot): boolean {
 	) {
 		return last.answer;
 	}
-	const cursor: CursorSnapshot = {
-		left,
-		top,
-		idx,
-		idxs: u.cursor.idxs ?? [],
-		viaSync: false,
-	};
+	const cursor = snapshotCursor(u, false, null);
 	const answer = resolvers.some(
 		(resolver) =>
 			resolver.priority >= HitPriority.Overlay &&

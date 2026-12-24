@@ -20,18 +20,12 @@ import type {
 	InteractionContext,
 	OpenDrilldownView,
 	PanelInteractions,
+	UsePanelInteractionHostReturn,
 } from './types';
 
 import styles from './components/ActionList.module.scss';
 
 const MENU_WIDTH = 300;
-
-export interface UsePanelInteractionHostResult {
-	/** What the renderer arms its clicks with; absent when the panel has no actions. */
-	interactions: PanelInteractions | undefined;
-	/** The actions menu, rendered by the host beside the panel. */
-	menu: ReactNode;
-}
 
 /**
  * A host's side of a panel's actions: decides whether the panel has any, lends
@@ -44,10 +38,10 @@ export function usePanelInteractionHost(
 	panel: DashboardtypesPanelDTO,
 	panelId: string,
 	options?: { openView?: OpenDrilldownView },
-): UsePanelInteractionHostResult {
+): UsePanelInteractionHostReturn {
 	const { kind } = panel.spec.plugin;
 	const { queries } = panel.spec;
-	const isVisible = useDashboardControl('panelActions.drilldown');
+	const isDrilldownVisible = useDashboardControl('panelActions.drilldown');
 	const scope = useMemo<ActionScope>(() => {
 		const queryType = getPanelQueryType(panel);
 		return {
@@ -60,8 +54,8 @@ export function usePanelInteractionHost(
 		};
 	}, [panelId, kind, panel, queries]);
 	const sources = useDrilldownActions();
-	const enabled =
-		isVisible &&
+	const isEnabled =
+		isDrilldownVisible &&
 		getPanelDefinition(kind).actions.drilldown &&
 		hasActions(sources, scope);
 
@@ -96,7 +90,7 @@ export function usePanelInteractionHost(
 	const openView = options?.openView;
 
 	const interactions = useMemo<PanelInteractions | undefined>(() => {
-		if (!enabled) {
+		if (!isEnabled) {
 			return undefined;
 		}
 		const answers = (context: InteractionContext): boolean =>
@@ -120,7 +114,7 @@ export function usePanelInteractionHost(
 				}
 			},
 		};
-	}, [enabled, sources, panel, panelId, scope, openView, menuHandle]);
+	}, [isEnabled, sources, panel, panelId, scope, openView, menuHandle]);
 
 	const menu = (
 		<Popover

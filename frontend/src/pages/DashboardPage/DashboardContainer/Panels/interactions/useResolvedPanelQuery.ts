@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from 'react-query';
 import { replaceVariables } from 'api/generated/services/querier';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
+import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { foldAISlot } from 'lib/query/builderSlot';
 import { useDashboardTime } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardTime';
 import { buildQueryRangeRequest } from 'pages/DashboardPage/DashboardContainer/queryV5/buildQueryRangeRequest';
@@ -11,7 +12,7 @@ import { useDashboardStore } from 'pages/DashboardPage/DashboardContainer/store/
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { requireQueryPanelDefinition } from '../capabilities';
-import { type PanelKind, toPanelType } from '../types/panelKind';
+import { toPanelType } from '../types/panelKind';
 
 /**
  * The panel's query with its `$var` references substituted, for the explorer
@@ -27,7 +28,7 @@ export function useResolvedPanelQuery(
 	const variables = useDashboardStore(selectResolvedVariables(dashboardId));
 	const { minTime, maxTime } = useDashboardTime();
 	const hasVariables = Object.keys(variables).length > 0;
-	const kind = panel.spec.plugin.kind as PanelKind;
+	const kind = panel.spec.plugin.kind;
 	const { queries } = panel.spec;
 	// Dashboard time is nanoseconds; the request takes integer epoch ms.
 	const startMs = Math.floor(minTime / 1e6);
@@ -35,7 +36,7 @@ export function useResolvedPanelQuery(
 
 	const { data, isFetching } = useQuery({
 		queryKey: [
-			'panel-resolved-query',
+			REACT_QUERY_KEY.DASHBOARD_PANEL_RESOLVED_QUERY,
 			panelId,
 			kind,
 			queries,
