@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Col from 'periscope/components/Col/Col';
+import Row from 'periscope/components/Row/Row';
+import { Button, Card } from 'antd';
 import { useQuery } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useDispatch, useSelector } from 'react-redux';
@@ -44,14 +47,14 @@ import {
 	errorPercentage,
 	operationPerSec,
 } from '../MetricsPageQueries/OverviewQueries';
-import { Col, ColApDexContainer, ColErrorContainer, Row } from '../styles';
+import styles from '../MetricsApplication.module.scss';
 import ApDex from './Overview/ApDex';
 import GraphControlsPanel from './Overview/GraphControlsPanel/GraphControlsPanel';
 import ServiceOverview from './Overview/ServiceOverview';
 import TopLevelOperation from './Overview/TopLevelOperations';
 import TopOperation from './Overview/TopOperation';
 import TopOperationMetrics from './Overview/TopOperationMetrics';
-import { Button, Card } from './styles';
+import tabStyles from './Tabs.module.scss';
 import {
 	generateExplorerPath,
 	handleNonInQueryRange,
@@ -304,7 +307,7 @@ function Application(): JSX.Element {
 
 	return (
 		<>
-			<Row gutter={24}>
+			<Row className={styles.row} gutter={24}>
 				<Col span={12}>
 					<ServiceOverview
 						onDragSelect={onDragSelect}
@@ -319,6 +322,7 @@ function Application(): JSX.Element {
 
 				<Col span={12}>
 					<Button
+						className={tabStyles.viewTracesButton}
 						type="default"
 						size="small"
 						id="Rate_button"
@@ -345,10 +349,11 @@ function Application(): JSX.Element {
 					/>
 				</Col>
 			</Row>
-			<Row gutter={24}>
+			<Row className={styles.row} gutter={24}>
 				<Col span={12}>
-					<ColApDexContainer>
+					<Col className={styles.colApDex}>
 						<Button
+							className={tabStyles.viewTracesButton}
 							type="default"
 							size="small"
 							id="ApDex_button"
@@ -369,8 +374,8 @@ function Application(): JSX.Element {
 							topLevelOperationsRoute={topLevelOperationsRoute}
 							tagFilterItems={tagFilterItems}
 						/>
-					</ColApDexContainer>
-					<ColErrorContainer>
+					</Col>
+					<Col className={styles.colError}>
 						<GraphControlsPanel
 							id="Error_button"
 							onViewLogsClick={onErrorTrackHandler(
@@ -394,11 +399,11 @@ function Application(): JSX.Element {
 							opName="Error"
 							topLevelOperationsIsLoading={topLevelOperationsIsLoading}
 						/>
-					</ColErrorContainer>
+					</Col>
 				</Col>
 
 				<Col span={12}>
-					<Card>
+					<Card className={tabStyles.card}>
 						{isSpanMetricEnabled ? <TopOperationMetrics /> : <TopOperation />}{' '}
 					</Card>
 				</Col>

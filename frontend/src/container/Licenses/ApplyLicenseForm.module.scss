@@ -1,0 +1,24 @@
+.container.container.container {
+	padding: 16px;
+}
+
+.form.form.form {
+	width: 100%;
+}
+
+.licenseInput {
+	width: 200px;
+
+	&:focus {
+		width: 350px;
+
+		:global(input) {
+			width: 350px;
+		}
+	}
+}
+
+.keyPreview {
+	padding-left: 0.5em;
+	color: #666;
+}

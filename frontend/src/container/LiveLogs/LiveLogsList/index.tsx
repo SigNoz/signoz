@@ -21,7 +21,7 @@ import { CARD_BODY_STYLE } from 'constants/card';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { OptionFormatTypes } from 'constants/optionsFormatTypes';
 import { QueryParams } from 'constants/query';
-import { InfinityWrapperStyled } from 'container/LogsExplorerList/styles';
+import logsListStyles from 'container/LogsExplorerList/LogsExplorerList.module.scss';
 import { convertKeysToColumnFields } from 'container/LogsExplorerList/utils';
 import { useOptionsMenu } from 'container/OptionsMenu';
 import { useCopyLogLink } from 'hooks/logs/useCopyLogLink';
@@ -201,7 +201,7 @@ function LiveLogsList({
 				renderLoading()}
 
 			{formattedLogs.length !== 0 && (
-				<InfinityWrapperStyled>
+				<div className={logsListStyles.infinityWrapper}>
 					{options.format === OptionFormatTypes.TABLE ? (
 						<TanStackTable<ILog>
 							ref={ref as React.Ref<TanStackTableHandle>}
@@ -262,7 +262,7 @@ function LiveLogsList({
 							</OverlayScrollbar>
 						</Card>
 					)}
-				</InfinityWrapperStyled>
+				</div>
 			)}
 
 			<LogDetail

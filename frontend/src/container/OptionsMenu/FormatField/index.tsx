@@ -1,10 +1,11 @@
 import { useCallback } from 'react';
+import Space from 'periscope/components/Space/Space';
 import { useTranslation } from 'react-i18next';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { Typography } from '@signozhq/ui/typography';
 
 import { LogViewMode, OptionsMenuConfig } from '../types';
-import { FormatFieldWrapper } from './styles';
+import styles from './FormatField.module.scss';
 
 function FormatField({ config }: FormatFieldProps): JSX.Element | null {
 	const { t } = useTranslation(['trace']);
@@ -25,7 +26,7 @@ function FormatField({ config }: FormatFieldProps): JSX.Element | null {
 	}
 
 	return (
-		<FormatFieldWrapper direction="vertical">
+		<Space className={styles.wrapper} direction="vertical">
 			<Typography
 				variant="paragraph"
 				size="small"
@@ -49,7 +50,7 @@ function FormatField({ config }: FormatFieldProps): JSX.Element | null {
 					{ value: 'table', label: t('options_menu.column') },
 				]}
 			/>
-		</FormatFieldWrapper>
+		</Space>
 	);
 }
 

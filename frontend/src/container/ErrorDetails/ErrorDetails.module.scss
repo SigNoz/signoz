@@ -1,8 +1,5 @@
-import { grey } from '@ant-design/colors';
-import styled from 'styled-components';
-
-export const DashedContainer = styled.div`
-	border: ${`1px dashed ${grey[0]}`};
+.dashedContainer {
+	border: 1px dashed #a6a6a6;
 	box-sizing: border-box;
 	border-radius: 0.25rem;
 	display: flex;
@@ -11,13 +8,13 @@ export const DashedContainer = styled.div`
 	margin-top: 1.875rem;
 	margin-bottom: 1.625rem;
 	align-items: center;
-`;
+}
 
-export const EventContainer = styled.div`
+.eventContainer {
 	display: flex;
 	justify-content: space-between;
-`;
+}
 
-export const EditorContainer = styled.div`
+.editorContainer {
 	margin-top: 1.5rem;
-`;
+}

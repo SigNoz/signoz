@@ -1,3 +1,6 @@
-.logsTable {
-	--tanstack-table-row-height: 30px;
+.infinityWrapper {
+	flex: 1;
+	display: flex;
+	height: 100%;
+	min-height: 0;
 }

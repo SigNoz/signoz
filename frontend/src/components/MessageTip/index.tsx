@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
+import { Alert } from 'antd';
 
-import { StyledAlert } from './styles';
+import styles from './MessageTip.module.scss';
 
 interface MessageTipProps {
 	show?: boolean;
@@ -18,7 +19,13 @@ function MessageTip({
 	}
 
 	return (
-		<StyledAlert showIcon description={message} type="info" action={action} />
+		<Alert
+			className={styles.alert}
+			showIcon
+			description={message}
+			type="info"
+			action={action}
+		/>
 	);
 }
 
