@@ -14,7 +14,7 @@ export function useHostTimeStore(): GlobalTimeStoreApi | null {
 	return store === defaultGlobalTimeStore ? null : store;
 }
 
-export interface DashboardTime {
+export interface UseDashboardTimeReturn {
 	/** Epoch nanoseconds. */
 	minTime: number;
 	/** Epoch nanoseconds. */
@@ -24,7 +24,7 @@ export interface DashboardTime {
 }
 
 /** The window the panels run over: the host's `GlobalTimeProvider` when there is one, else the page's. */
-export function useDashboardTime(): DashboardTime {
+export function useDashboardTime(): UseDashboardTimeReturn {
 	const hostStore = useHostTimeStore();
 	const pageTime = useSelector<AppState, GlobalReducer>(
 		(state) => state.globalTime,
