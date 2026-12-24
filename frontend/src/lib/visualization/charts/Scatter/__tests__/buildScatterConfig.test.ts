@@ -1,3 +1,4 @@
+import { axisTitlesDrawHook } from 'lib/uPlotV2/hooks/axisTitlesDrawHook';
 import type uPlot from 'uplot';
 
 import { ScatterAxisScale, type ScatterSeries } from '../types';
@@ -39,8 +40,9 @@ describe('buildScatterConfig', () => {
 		}).getConfig();
 		const [xAxis, yAxis] = config.axes ?? [];
 
-		expect(xAxis?.label).toBe('Throughput');
-		expect(yAxis?.label).toBeUndefined();
+		expect(xAxis).toMatchObject({ title: 'Throughput' });
+		expect(yAxis).not.toHaveProperty('title');
+		expect(config.hooks?.draw).toContain(axisTitlesDrawHook);
 	});
 
 	it('emits a faceted plot with two value scales', () => {
