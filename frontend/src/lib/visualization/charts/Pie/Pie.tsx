@@ -8,17 +8,15 @@ import { getYAxisFormattedValue } from 'lib/visualization/format/valueFormat';
 import { useResizeObserver } from 'hooks/useDimensions';
 import Legend from 'lib/uPlotV2/components/Legend/Legend';
 import { LegendPosition } from 'lib/uPlotV2/components/types';
-import { LegendItem } from 'lib/uPlotV2/config/types';
 
 import { PieChartProps, PieSlice } from 'lib/visualization/charts/types';
 import { calculateChartDimensions } from 'lib/visualization/charts/utils';
 
-import { useLegendVisibility } from 'lib/visualization/hooks/useLegendVisibility';
 import PieArc from 'lib/visualization/charts/Pie/components/PieArc/PieArc';
-import { groupPieSlices } from 'lib/visualization/charts/Pie/utils/groupPieSlices';
 import PieCenterLabel from 'lib/visualization/charts/Pie/components/PieCenterLabel/PieCenterLabel';
 import PieTooltipContent from 'lib/visualization/charts/Pie/components/PieTooltip/PieTooltipContent';
 import styles from 'lib/visualization/charts/Pie/Pie.module.scss';
+import { usePieSlices } from 'lib/visualization/charts/Pie/hooks/usePieSlices';
 import { usePieTooltip } from 'lib/visualization/charts/Pie/hooks/usePieTooltip';
 import { getFillColor } from 'lib/visualization/charts/Pie/utils/colors';
 import { getDonutGeometry } from 'lib/visualization/charts/Pie/utils/geometry';
@@ -42,45 +40,15 @@ export default function Pie({
 	tooltipActions,
 	'data-testid': testId,
 }: PieChartProps): JSX.Element {
-	const labels = useMemo(() => data.map((slice) => slice.label), [data]);
-
-	const { hiddenKeys, focusedSeriesIndex, setFocusedKey, onLegendAction } =
-		useLegendVisibility({ keys: labels, id });
-
-	const legendItems = useMemo<LegendItem[]>(
-		() =>
-			data.map((slice, index) => ({
-				seriesIndex: index,
-				label: slice.label,
-				color: slice.color,
-				show: !hiddenKeys.has(slice.label),
-			})),
-		[data, hiddenKeys],
-	);
-
-	// Hidden slices drop out before grouping, so Other and the centre total recompute.
-	const visibleData = useMemo(
-		() =>
-			groupPieSlices(
-				data.filter((slice) => !hiddenKeys.has(slice.label)),
-				isDarkMode,
-			),
-		[data, hiddenKeys, isDarkMode],
-	);
-
-	// A series folded into Other highlights the Other arc.
-	const drawnColorByLabel = useMemo(
-		() =>
-			new Map(
-				visibleData.flatMap((slice) =>
-					(slice.groupedMembers ?? [slice]).map((entry): [string, string] => [
-						entry.label,
-						slice.color,
-					]),
-				),
-			),
-		[visibleData],
-	);
+	const {
+		labels,
+		legendItems,
+		visibleData,
+		focusedSeriesIndex,
+		focusedColor,
+		setFocusedKey,
+		onLegendAction,
+	} = usePieSlices({ data, isDarkMode, id });
 
 	const { containerRef, TooltipInPortal } = useTooltipInPortal({
 		scroll: true,
@@ -157,11 +125,7 @@ export default function Pie({
 
 	const labelColor = isDarkMode ? Color.BG_VANILLA_100 : Color.BG_INK_400;
 	const hoveredColor = tooltipOpen ? tooltipData?.slice.color : undefined;
-	const activeColor =
-		hoveredColor ??
-		(focusedSeriesIndex !== null
-			? (drawnColorByLabel.get(labels[focusedSeriesIndex]) ?? null)
-			: null);
+	const activeColor = hoveredColor ?? focusedColor;
 
 	// The tooltip re-renders Pie on every mouse move; a stable element lets React skip the legend.
 	const legend = useMemo(
