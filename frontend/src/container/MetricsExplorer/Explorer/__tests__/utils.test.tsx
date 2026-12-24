@@ -1,8 +1,12 @@
 import { UseQueryResult } from 'react-query';
 import { renderHook } from '@testing-library/react';
 import { GetMetricMetadata200 } from 'api/generated/services/sigNoz.schemas';
-import { initialQueriesMap } from 'constants/queryBuilder';
+import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import * as useGetMultipleMetricsHook from 'hooks/metricsExplorer/useGetMultipleMetrics';
+import {
+	fromPerses,
+	toPerses,
+} from 'pages/DashboardPage/DashboardContainer/queryV5/persesQueryAdapters';
 import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import {
 	IBuilderFormula,
@@ -83,6 +87,42 @@ describe('splitQueryIntoOneChartPerQuery', () => {
 		expect(result[3].builder.queryData[0].disabled).toBe(true);
 		expect(result[3].builder.queryData[1].disabled).toBe(true);
 		expect(result[3].unit).toBe('');
+	});
+
+	it('splits dashboard queries, which name the metric only in the aggregation', () => {
+		const query = fromPerses(
+			toPerses(
+				{
+					...initialQueriesMap[DataSource.METRICS],
+					builder: {
+						...initialQueriesMap[DataSource.METRICS].builder,
+						queryData: ['metric1', 'metric2'].map((metricName, index) => ({
+							...initialQueriesMap[DataSource.METRICS].builder.queryData[0],
+							queryName: 'AB'[index],
+							aggregations: [
+								{
+									metricName,
+									temporality: '',
+									timeAggregation: 'avg',
+									spaceAggregation: 'avg',
+								},
+							],
+						})),
+					},
+				},
+				PANEL_TYPES.TIME_SERIES,
+			),
+			PANEL_TYPES.TIME_SERIES,
+		);
+		expect(query.builder.queryData[0].aggregateAttribute?.key).toBeFalsy();
+
+		const result = splitQueryIntoOneChartPerQuery(
+			query,
+			['metric1', 'metric2'],
+			['bytes', 'ms'],
+		);
+
+		expect(result.map(({ unit }) => unit)).toStrictEqual(['bytes', 'ms']);
 	});
 });
 

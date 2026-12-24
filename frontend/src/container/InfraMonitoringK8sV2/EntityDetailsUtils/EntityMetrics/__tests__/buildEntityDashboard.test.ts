@@ -54,7 +54,6 @@ import {
 } from 'container/InfraMonitoringK8sV2/Volumes/constants';
 import type { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
 import { requireQueryPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/capabilities';
-import type { PanelKind } from 'pages/DashboardPage/DashboardContainer/Panels/types/panelKind';
 import { buildQueryRangeRequest } from 'pages/DashboardPage/DashboardContainer/queryV5/buildQueryRangeRequest';
 
 import { buildEntityDashboard } from '../buildEntityDashboard';
@@ -133,7 +132,7 @@ describe('buildEntityDashboard', () => {
 				);
 				const request = buildQueryRangeRequest({
 					queries,
-					queryCapabilities: requireQueryPanelDefinition(plugin.kind as PanelKind)
+					queryCapabilities: requireQueryPanelDefinition(plugin.kind)
 						.queryCapabilities,
 					startMs: START_SECONDS * 1000,
 					endMs: END_SECONDS * 1000,

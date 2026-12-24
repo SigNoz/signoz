@@ -1,5 +1,10 @@
-import { act, render, screen } from 'tests/test-utils';
-import userEvent from '@testing-library/user-event';
+import {
+	act,
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 import {
 	type DashboardtypesPanelDTO,
 	Querybuildertypesv5VariableTypeDTO,
@@ -140,7 +145,9 @@ describe('PanelHeader title and description', () => {
 				panel={makePanel({ description: 'CPU time. https://signoz.io/docs' })}
 			/>,
 		);
-		await userEvent.hover(screen.getByTestId('panel-header-info-icon'));
+		await userEvent
+			.setup(NO_DELAY_USER_EVENT)
+			.hover(screen.getByTestId('panel-header-info-icon'));
 		const [link] = await screen.findAllByRole('link', {
 			name: 'https://signoz.io/docs',
 		});

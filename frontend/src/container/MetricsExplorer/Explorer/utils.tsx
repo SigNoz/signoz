@@ -1,6 +1,7 @@
 import { UpdateMetricMetadataMutationBody } from 'api/generated/services/metrics';
 import { MetricsexplorertypesMetricMetadataDTO } from 'api/generated/services/sigNoz.schemas';
 import { mapMetricUnitToUniversalUnit } from 'components/YAxisUnitSelector/utils';
+import { getMetricNameForQuery } from 'container/QueryBuilder/filters/utils';
 import { useGetMultipleMetrics } from 'hooks/metricsExplorer/useGetMultipleMetrics';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { v4 as uuid } from 'uuid';
@@ -21,10 +22,11 @@ export const splitQueryIntoOneChartPerQuery = (
 	const queries: Query[] = [];
 
 	query.builder.queryData.forEach((currentQuery) => {
-		if (currentQuery.aggregateAttribute?.key) {
-			const metricIndex = metricNames.indexOf(
-				currentQuery.aggregateAttribute?.key,
-			);
+		// A query opened from a dashboard names its metric only in the aggregation.
+		const metricName =
+			currentQuery.aggregateAttribute?.key || getMetricNameForQuery(currentQuery);
+		if (metricName) {
+			const metricIndex = metricNames.indexOf(metricName);
 			const unit = metricIndex >= 0 ? units[metricIndex] : undefined;
 			const newQuery = {
 				...query,

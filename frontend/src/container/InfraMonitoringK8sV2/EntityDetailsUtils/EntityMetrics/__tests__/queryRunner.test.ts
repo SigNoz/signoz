@@ -1,6 +1,6 @@
 import { queryRangeV5 } from 'api/generated/services/querier';
 import { Querybuildertypesv5RequestTypeDTO } from 'api/generated/services/sigNoz.schemas';
-import { AxiosError, type AxiosResponse } from 'axios';
+import { AxiosError, AxiosHeaders } from 'axios';
 
 import { ENTITY_QUERY_RUNNER } from '../queryRunner';
 
@@ -13,11 +13,14 @@ const mockQueryRange = jest.mocked(queryRangeV5);
 const badRequest = (message: string): AxiosError =>
 	new AxiosError('Request failed', 'ERR_BAD_REQUEST', undefined, undefined, {
 		status: 400,
+		statusText: 'Bad Request',
+		headers: {},
+		config: { headers: new AxiosHeaders() },
 		data: {
 			status: 'error',
 			error: { code: 'invalid_input', message, errors: [{ message }] },
 		},
-	} as AxiosResponse);
+	});
 
 const run = (): ReturnType<typeof ENTITY_QUERY_RUNNER.run> =>
 	ENTITY_QUERY_RUNNER.run({
