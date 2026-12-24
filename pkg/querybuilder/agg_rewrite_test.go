@@ -158,43 +158,43 @@ func TestRewriteTraceAggregation(t *testing.T) {
 	}
 }
 
-func TestRewriteTraceAggregationGrain(t *testing.T) {
+func TestRewriteTraceAggregation_AggregateOver(t *testing.T) {
 	testCases := []struct {
-		name    string
-		expr    string
-		grain   qbtypes.AggregationGrain
-		want    string
-		wantErr string
+		name          string
+		expr          string
+		aggregateOver qbtypes.AggregateOver
+		want          string
+		wantErr       string
 	}{
-		{name: "Count", expr: "count()", grain: qbtypes.GrainTraces, want: "count()"},
-		{name: "CountStar", expr: "count(*)", grain: qbtypes.GrainTraces, want: "count()"},
-		{name: "Rate", expr: "rate()", grain: qbtypes.GrainTraces, want: "count()/60"},
-		{name: "RateStar", expr: "rate(*)", grain: qbtypes.GrainTraces, want: "count()/60"},
-		{name: "RateTraceID", expr: "rate(trace.trace_id)", grain: qbtypes.GrainTraces, want: "count()/60"},
-		{name: "Ratio", expr: "sum(trace.total_tokens) / count()", grain: qbtypes.GrainTraces, want: "sum(total_tokens) / count()"},
-		{name: "DistinctID", expr: "count_distinct(trace_id)", grain: qbtypes.GrainTraces, want: "count()"},
-		{name: "DistinctSpanIDKey", expr: "countDistinct(span.trace_id)", grain: qbtypes.GrainTraces, want: "count()"},
-		{name: "DistinctDeprecatedID", expr: "count(DISTINCT traceID)", grain: qbtypes.GrainTraces, want: "count()"},
-		{name: "DistinctTraceID", expr: "count_distinct(trace.trace_id)", grain: qbtypes.GrainTraces, want: "count()"},
-		{name: "DistinctMultiKey", expr: "count_distinct(trace_id,span_id)", grain: qbtypes.GrainTraces},
-		{name: "AttributeID", expr: "count_distinct(attribute.trace_id)", grain: qbtypes.GrainTraces},
-		{name: "ResourceID", expr: "count_distinct(resource.trace_id)", grain: qbtypes.GrainTraces},
-		{name: "NonDistinctID", expr: "count(trace_id)", grain: qbtypes.GrainTraces},
-		{name: "NonDistinctRate", expr: "rate(trace_id)", grain: qbtypes.GrainTraces},
-		{name: "CountIf", expr: "countIf(name = 'chat')", grain: qbtypes.GrainTraces},
-		{name: "DistinctID_SpanGrain", expr: "count_distinct(trace_id)", grain: qbtypes.GrainSpans},
+		{name: "Count", expr: "count()", aggregateOver: qbtypes.AggregateOverTraces, want: "count()"},
+		{name: "CountStar", expr: "count(*)", aggregateOver: qbtypes.AggregateOverTraces, want: "count()"},
+		{name: "Rate", expr: "rate()", aggregateOver: qbtypes.AggregateOverTraces, want: "count()/60"},
+		{name: "RateStar", expr: "rate(*)", aggregateOver: qbtypes.AggregateOverTraces, want: "count()/60"},
+		{name: "RateTraceID", expr: "rate(trace.trace_id)", aggregateOver: qbtypes.AggregateOverTraces, want: "count()/60"},
+		{name: "Ratio", expr: "sum(trace.total_tokens) / count()", aggregateOver: qbtypes.AggregateOverTraces, want: "sum(total_tokens) / count()"},
+		{name: "DistinctID", expr: "count_distinct(trace_id)", aggregateOver: qbtypes.AggregateOverTraces, want: "count()"},
+		{name: "DistinctSpanIDKey", expr: "countDistinct(span.trace_id)", aggregateOver: qbtypes.AggregateOverTraces, want: "count()"},
+		{name: "DistinctDeprecatedID", expr: "count(DISTINCT traceID)", aggregateOver: qbtypes.AggregateOverTraces, want: "count()"},
+		{name: "DistinctTraceID", expr: "count_distinct(trace.trace_id)", aggregateOver: qbtypes.AggregateOverTraces, want: "count()"},
+		{name: "DistinctMultiKey", expr: "count_distinct(trace_id,span_id)", aggregateOver: qbtypes.AggregateOverTraces},
+		{name: "AttributeID", expr: "count_distinct(attribute.trace_id)", aggregateOver: qbtypes.AggregateOverTraces},
+		{name: "ResourceID", expr: "count_distinct(resource.trace_id)", aggregateOver: qbtypes.AggregateOverTraces},
+		{name: "NonDistinctID", expr: "count(trace_id)", aggregateOver: qbtypes.AggregateOverTraces},
+		{name: "NonDistinctRate", expr: "rate(trace_id)", aggregateOver: qbtypes.AggregateOverTraces},
+		{name: "CountIf", expr: "countIf(name = 'chat')", aggregateOver: qbtypes.AggregateOverTraces},
+		{name: "DistinctID_OverSpans", expr: "count_distinct(trace_id)", aggregateOver: qbtypes.AggregateOverSpans},
 		{name: "DistinctID_Omitted", expr: "count_distinct(trace_id)"},
-		{name: "ConditionalDistinctID", expr: "countDistinctIf(trace_id, name = 'chat')", grain: qbtypes.GrainTraces},
-		{name: "ConditionalTraceID", expr: "countDistinctIf(trace.trace_id, name = 'chat')", grain: qbtypes.GrainTraces, wantErr: "not supported"},
-		{name: "MultiKeyTraceCount", expr: "count_distinct(trace.trace_id, trace.total_tokens)", grain: qbtypes.GrainTraces, want: "countDistinct(trace_id, total_tokens)"},
-		{name: "NullableTraceColumn", expr: "count(trace.total_tokens)", grain: qbtypes.GrainTraces, want: "count(total_tokens)"},
-		{name: "TypedTraceID", expr: "count(trace.trace_id:string)", grain: qbtypes.GrainTraces, wantErr: "type suffixes"},
+		{name: "ConditionalDistinctID", expr: "countDistinctIf(trace_id, name = 'chat')", aggregateOver: qbtypes.AggregateOverTraces},
+		{name: "ConditionalTraceID", expr: "countDistinctIf(trace.trace_id, name = 'chat')", aggregateOver: qbtypes.AggregateOverTraces, wantErr: "not supported"},
+		{name: "MultiKeyTraceCount", expr: "count_distinct(trace.trace_id, trace.total_tokens)", aggregateOver: qbtypes.AggregateOverTraces, want: "countDistinct(trace_id, total_tokens)"},
+		{name: "NullableTraceColumn", expr: "count(trace.total_tokens)", aggregateOver: qbtypes.AggregateOverTraces, want: "count(total_tokens)"},
+		{name: "TypedTraceID", expr: "count(trace.trace_id:string)", aggregateOver: qbtypes.AggregateOverTraces, wantErr: "type suffixes"},
 		{name: "Ratio_Omitted", expr: "sum(trace.total_tokens) / count_distinct(trace_id)", wantErr: "mixes trace-level"},
-		{name: "Rate_Mixed", expr: "rate() + sum(trace.total_tokens)", grain: qbtypes.GrainTraces, wantErr: "combines a rate"},
+		{name: "Rate_Mixed", expr: "rate() + sum(trace.total_tokens)", aggregateOver: qbtypes.AggregateOverTraces, wantErr: "combines a rate"},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			agg, isTrace, err := RewriteTraceAggregation(testCase.expr, map[string]struct{}{"total_tokens": {}}, testCase.grain)
+			agg, isTrace, err := RewriteTraceAggregation(testCase.expr, map[string]struct{}{"total_tokens": {}}, testCase.aggregateOver)
 			if testCase.wantErr != "" {
 				require.ErrorContains(t, err, testCase.wantErr)
 				return

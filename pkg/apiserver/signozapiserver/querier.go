@@ -382,9 +382,9 @@ func (provider *provider) addQuerierRoutes(router *mux.Router) error {
 							map[string]any{
 								"type": "builder_ai_query",
 								"spec": map[string]any{
-									"name":   "A",
-									"signal": "traces",
-									"grain":  "traces",
+									"name":          "A",
+									"signal":        "traces",
+									"aggregateOver": "traces",
 									"aggregations": []any{
 										map[string]any{"expression": "count()"},
 										map[string]any{"expression": "avg(trace.estimated_total_cost)"},

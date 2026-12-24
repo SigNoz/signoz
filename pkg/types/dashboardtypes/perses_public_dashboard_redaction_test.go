@@ -140,14 +140,14 @@ func TestRedactQueryPluginWrappers(t *testing.T) {
 
 	t.Run("AI builder plugin pointer is redacted and stays a pointer", func(t *testing.T) {
 		plugin := &AIBuilderQuerySpec{
-			Grain:  qb.GrainTraces,
-			Name:   "A",
-			Filter: &qb.Filter{Expression: "body contains 'secret'"},
+			AggregateOver: qb.AggregateOverTraces,
+			Name:          "A",
+			Filter:        &qb.Filter{Expression: "body contains 'secret'"},
 		}
 
 		result, ok := redactQuery(plugin).(*AIBuilderQuerySpec)
 		require.True(t, ok)
-		assert.Equal(t, qb.GrainTraces, result.Grain)
+		assert.Equal(t, qb.AggregateOverTraces, result.AggregateOver)
 
 		assert.Nil(t, result.Filter)
 		assert.Equal(t, "A", result.Name)

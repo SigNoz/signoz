@@ -567,28 +567,28 @@ def test_ai_aggregation_rejections(
     )
 
 
-def test_ai_aggregation_grain(
+def test_ai_aggregate_over(
     signoz: types.SigNoz,
     create_user_admin: None,
     get_token: Callable[[str, str], str],
     insert_traces: Callable[[list[Traces]], None],
 ) -> None:
     now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
-    service = "ai-it-grain"
+    service = "ai-it-aggregate-over"
     insert_traces(ai_trace_mixed_spans(now=now, service=service, user="alice"))
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     start_ms, end_ms = query_window(now)
 
-    for grain, expected in [(None, 3), ("spans", 3), ("traces", 1)]:
+    for aggregate_over, expected in [(None, 3), ("spans", 3), ("traces", 1)]:
         query = ai_aggregation_query(service, "count()", filter_extra="trace.total_tokens > 100", step_interval=60)
-        if grain:
-            query["spec"]["grain"] = grain
+        if aggregate_over:
+            query["spec"]["aggregateOver"] = aggregate_over
         resp = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.TIME_SERIES)
         assert resp.status_code == HTTPStatus.OK, resp.text
         assert [v["value"] for v in get_series_values(resp.json(), "A")] == [expected], resp.text
 
     query = ai_aggregation_query(service, "count()", having="count() > 0", order=[OrderBy(key=TelemetryFieldKey(name="count()"), direction="desc")], limit=1)
-    query["spec"]["grain"] = "traces"
+    query["spec"]["aggregateOver"] = "traces"
     query["spec"]["aggregations"] += [
         {"expression": "count_distinct(trace_id)"},
         {"expression": "sum(trace.total_tokens) / count()"},
@@ -614,14 +614,14 @@ def test_ai_trace_count_with_total_tokens(
     start_ms, end_ms = query_window(now)
 
     query = ai_aggregation_query(service, "count()")
-    query["spec"]["grain"] = "traces"
+    query["spec"]["aggregateOver"] = "traces"
     query["spec"]["aggregations"].append({"expression": "sum(trace.total_tokens)"})
     resp = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.SCALAR)
     assert resp.status_code == HTTPStatus.OK, resp.text
     assert get_scalar_table_data(resp.json()) == [[2, 600]], resp.text
 
 
-def test_ai_aggregation_grain_errors(
+def test_ai_aggregate_over_errors(
     signoz: types.SigNoz,
     create_user_admin: None,
     get_token: Callable[[str, str], str],
@@ -629,9 +629,9 @@ def test_ai_aggregation_grain_errors(
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     start_ms, end_ms = query_window(datetime.now(tz=UTC))
 
-    use_traces = 'Set spec.grain to "traces" to aggregate over traces.'
+    use_traces = 'Set spec.aggregateOver to "traces".'
     split = "Put span and trace aggregations in separate queries."
-    for grain, expressions, suggestions in [
+    for aggregate_over, expressions, suggestions in [
         (None, ["count()", "sum(trace.total_tokens)"], [use_traces]),
         (None, ["sum(trace.total_tokens) / count()"], [use_traces]),
         (None, ["p95(duration_nano)", "sum(trace.total_tokens)"], [split]),
@@ -640,10 +640,10 @@ def test_ai_aggregation_grain_errors(
         ("traces", ["p95(duration_nano)", "count(trace_id)"], []),
         ("traces", ["rate() + sum(trace.total_tokens)"], []),
     ]:
-        query = ai_aggregation_query("ai-it-grain-invalid", expressions[0])
+        query = ai_aggregation_query("ai-it-aggregate-over-invalid", expressions[0])
         query["spec"]["aggregations"] = [{"expression": expr} for expr in expressions]
-        if grain:
-            query["spec"]["grain"] = grain
+        if aggregate_over:
+            query["spec"]["aggregateOver"] = aggregate_over
         resp = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.SCALAR)
         assert resp.status_code == HTTPStatus.BAD_REQUEST, resp.text
         for expr in expressions:

@@ -61,7 +61,7 @@ type queryEnvelopeBuilder struct {
 	Spec builderQuerySpec `json:"spec" description:"The builder query specification."`
 }
 
-// AIBuilderQuerySpec exposes grain only on the AI variant in OpenAPI.
+// AIBuilderQuerySpec exposes aggregateOver only on the AI variant in OpenAPI.
 type AIBuilderQuerySpec QueryBuilderQuery[TraceAggregation]
 
 func (AIBuilderQuerySpec) PrepareJSONSchema(s *jsonschema.Schema) error {

@@ -43,8 +43,8 @@ func (t TraceAggregationExpr) Rendered(rateInterval uint64) string {
 }
 
 // RewriteTraceAggregation returns (zero, false, nil) for span expressions.
-// Bare counts, rates and distinct trace IDs use spans unless grain is explicitly traces.
-func RewriteTraceAggregation(expr string, traceCols map[string]struct{}, grain qbtypes.AggregationGrain) (TraceAggregationExpr, bool, error) {
+// Bare counts, rates and distinct trace IDs use spans unless aggregateOver is explicitly traces.
+func RewriteTraceAggregation(expr string, traceCols map[string]struct{}, aggregateOver qbtypes.AggregateOver) (TraceAggregationExpr, bool, error) {
 	item, arguments, err := parseAggregation(expr)
 	if err != nil {
 		return TraceAggregationExpr{}, false, err
@@ -103,7 +103,7 @@ func RewriteTraceAggregation(expr string, traceCols map[string]struct{}, grain q
 			return parseFragment(clickhousesql.Identifier(key.Name))
 		},
 		onZeroArg: func() {
-			if grain == qbtypes.GrainTraces {
+			if aggregateOver == qbtypes.AggregateOverTraces {
 				hasTrace = true
 			} else {
 				hasSpan = true
@@ -119,7 +119,7 @@ func RewriteTraceAggregation(expr string, traceCols map[string]struct{}, grain q
 					return false
 				}
 			case telemetrytypes.FieldContextSpan, telemetrytypes.FieldContextUnspecified:
-				if grain != qbtypes.GrainTraces || !distinct || (key.Name != "trace_id" && key.Name != "traceID") {
+				if aggregateOver != qbtypes.AggregateOverTraces || !distinct || (key.Name != "trace_id" && key.Name != "traceID") {
 					return false
 				}
 			default:

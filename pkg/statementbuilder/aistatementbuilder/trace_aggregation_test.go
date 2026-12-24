@@ -846,20 +846,20 @@ func TestBuild_Aggregation_RateDividesByInterval(t *testing.T) {
 	assert.Contains(t, stmt.Query, "count(llm_call_count)/1 AS __result_0")
 }
 
-func TestBuild_GrainMismatch(t *testing.T) {
+func TestBuild_AggregateOverMismatch(t *testing.T) {
 	testCases := []struct {
-		name    string
-		grain   qbtypes.AggregationGrain
-		invalid []string
+		name          string
+		aggregateOver qbtypes.AggregateOver
+		invalid       []string
 	}{
-		{"Traces", qbtypes.GrainTraces, []string{"p95(duration_nano)", "count(trace_id)"}},
-		{"Spans", qbtypes.GrainSpans, []string{"sum(trace.total_tokens)", "count(trace.trace_id)"}},
+		{"Traces", qbtypes.AggregateOverTraces, []string{"p95(duration_nano)", "count(trace_id)"}},
+		{"Spans", qbtypes.AggregateOverSpans, []string{"sum(trace.total_tokens)", "count(trace.trace_id)"}},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			b := newTestBuilder(t)
 			query := qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
-				Name: "A", Signal: telemetrytypes.SignalTraces, Grain: testCase.grain,
+				Name: "A", Signal: telemetrytypes.SignalTraces, AggregateOver: testCase.aggregateOver,
 				Aggregations: []qbtypes.TraceAggregation{{Expression: "rate()"}},
 			}
 			for _, expr := range testCase.invalid {

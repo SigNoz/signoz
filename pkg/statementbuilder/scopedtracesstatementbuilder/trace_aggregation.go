@@ -21,7 +21,7 @@ import (
 // unlike the list's enrichment pass over every span of the whole trace, so the same
 // column reads differently in each.
 
-// Without an explicit grain, only trace.-prefixed aggregates use the per-trace scan.
+// Without an explicit aggregateOver, only trace.-prefixed aggregates use the per-trace scan.
 func (b *scopedTraceStatementBuilder) buildAggregation(
 	ctx context.Context,
 	orgID valuer.UUID,
@@ -49,7 +49,7 @@ func (b *scopedTraceStatementBuilder) classifyAggregations(query qbtypes.QueryBu
 	var out []querybuilder.TraceAggregationExpr
 	var spans, traces, problems []string
 	for _, agg := range query.Aggregations {
-		ta, isTrace, err := querybuilder.RewriteTraceAggregation(agg.Expression, traceCols, query.Grain)
+		ta, isTrace, err := querybuilder.RewriteTraceAggregation(agg.Expression, traceCols, query.AggregateOver)
 		if err != nil {
 			_, _, message, _, _, _ := errors.Unwrapb(err)
 			problems = append(problems, fmt.Sprintf("aggregation %q: %s", agg.Expression, message))
@@ -64,14 +64,14 @@ func (b *scopedTraceStatementBuilder) classifyAggregations(query qbtypes.QueryBu
 		}
 	}
 
-	switch query.Grain {
-	case qbtypes.GrainTraces:
+	switch query.AggregateOver {
+	case qbtypes.AggregateOverTraces:
 		if len(spans) > 0 {
-			problems = append(problems, fmt.Sprintf("grain %q cannot use span aggregations %q", query.Grain, spans))
+			problems = append(problems, fmt.Sprintf("aggregateOver %q cannot use span aggregations %q", query.AggregateOver, spans))
 		}
-	case qbtypes.GrainSpans:
+	case qbtypes.AggregateOverSpans:
 		if len(traces) > 0 {
-			problems = append(problems, fmt.Sprintf("grain %q cannot use trace aggregations %q", query.Grain, traces))
+			problems = append(problems, fmt.Sprintf("aggregateOver %q cannot use trace aggregations %q", query.AggregateOver, traces))
 		}
 	default:
 		if len(spans) > 0 && len(traces) > 0 {
@@ -84,8 +84,8 @@ func (b *scopedTraceStatementBuilder) classifyAggregations(query qbtypes.QueryBu
 	}
 
 	err := errors.NewInvalidInputf(errors.CodeInvalidInput, "query %q: %s", query.Name, strings.Join(problems, ". "))
-	if query.Grain != qbtypes.GrainTraces && supportsTraceGrain(query.Aggregations, traceCols) {
-		return nil, err.WithSuggestions(`Set spec.grain to "traces" to aggregate over traces.`)
+	if query.AggregateOver != qbtypes.AggregateOverTraces && supportsAggregateOverTraces(query.Aggregations, traceCols) {
+		return nil, err.WithSuggestions(`Set spec.aggregateOver to "traces".`)
 	}
 	if len(spans) > 0 && len(traces) > 0 {
 		return nil, err.WithSuggestions("Put span and trace aggregations in separate queries.")
@@ -93,10 +93,10 @@ func (b *scopedTraceStatementBuilder) classifyAggregations(query qbtypes.QueryBu
 	return nil, err
 }
 
-// Only suggest a grain change if it fixes every expression, including ratios.
-func supportsTraceGrain(aggs []qbtypes.TraceAggregation, traceCols map[string]struct{}) bool {
+// Only suggest aggregateOver if it fixes every expression, including ratios.
+func supportsAggregateOverTraces(aggs []qbtypes.TraceAggregation, traceCols map[string]struct{}) bool {
 	for _, agg := range aggs {
-		_, isTrace, err := querybuilder.RewriteTraceAggregation(agg.Expression, traceCols, qbtypes.GrainTraces)
+		_, isTrace, err := querybuilder.RewriteTraceAggregation(agg.Expression, traceCols, qbtypes.AggregateOverTraces)
 		if err != nil || !isTrace {
 			return false
 		}
