@@ -3,7 +3,7 @@ import { Search } from '@signozhq/icons';
 import { Typography } from '@signozhq/ui/typography';
 import { Input } from 'antd';
 import type { DashboardtypesLegendDTOCustomColors } from 'api/generated/services/sigNoz.schemas';
-import { Virtuoso } from 'react-virtuoso';
+import VirtualList from 'components/VirtualList/VirtualList';
 
 import type { LegendSeries } from 'pages/DashboardPage/DashboardContainer/Panels/utils/legendSeries';
 import LegendColorRow from './LegendColorRow';
@@ -15,6 +15,8 @@ import {
 } from './legendColors.utils';
 
 import styles from './LegendColors.module.scss';
+
+const ROW_HEIGHT = 34;
 
 interface LegendColorsProps {
 	/** Panel's resolved series (from the shared preview query). */
@@ -75,9 +77,10 @@ function LegendColors({
 					No series match “{query}”.
 				</Typography>
 			) : (
-				<Virtuoso
+				<VirtualList
 					className={styles.list}
-					style={{ height: Math.min(filtered.length * 34, 240) }}
+					style={{ height: Math.min(filtered.length * ROW_HEIGHT, 240) }}
+					estimatedItemSize={ROW_HEIGHT}
 					data={filtered}
 					itemContent={(_, s): JSX.Element => (
 						<LegendColorRow

@@ -4,29 +4,12 @@ import {
 	resolveDistributionXAxis,
 } from 'lib/visualization/charts/Distribution/layout';
 import { render, screen, userEvent, within } from 'tests/test-utils';
+import { mockVirtualListLayout } from 'tests/virtualListLayout';
 import type uPlot from 'uplot';
 
 import DistributionTooltip from '../DistributionTooltip';
 
-// Virtuoso only renders a window in jsdom; render every row.
-jest.mock('react-virtuoso', () => ({
-	Virtuoso: ({
-		data,
-		itemContent,
-		'data-testid': testId,
-	}: {
-		data: unknown[];
-		itemContent: (index: number, item: unknown) => React.ReactNode;
-		'data-testid'?: string;
-	}): JSX.Element => (
-		<div data-testid={testId}>
-			{data.map((item, index) => (
-				// eslint-disable-next-line react/no-array-index-key
-				<div key={index}>{itemContent(index, item)}</div>
-			))}
-		</div>
-	),
-}));
+mockVirtualListLayout({ viewportHeight: 10_000, itemHeight: 24 });
 import type { DistributionTooltipProps } from '../types';
 
 // Buckets ≤ 10, (10, 20], (20, 40], > 40 in slots [0, 1] … [3, 4].

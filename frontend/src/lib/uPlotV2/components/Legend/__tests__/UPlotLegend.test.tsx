@@ -1,31 +1,13 @@
 import React from 'react';
 import { render, RenderResult, screen, userEvent } from 'tests/test-utils';
-import { LegendItem } from 'lib/uPlotV2/config/types';
+import { mockVirtualListLayout } from 'tests/virtualListLayout';
 import useLegendsSync from 'lib/uPlotV2/hooks/useLegendsSync';
 
 import { useLegendActions } from '../../../hooks/useLegendActions';
 import UPlotLegend from '../UPlotLegend';
 import { LegendAction, LegendActionPayload, LegendPosition } from '../../types';
 
-jest.mock('react-virtuoso', () => ({
-	VirtuosoGrid: ({
-		data,
-		itemContent,
-		className,
-	}: {
-		data: LegendItem[];
-		itemContent: (index: number, item: LegendItem) => React.ReactNode;
-		className?: string;
-	}): JSX.Element => (
-		<div data-testid="virtuoso-grid" className={className}>
-			{data.map((item, index) => (
-				<div key={item.seriesIndex ?? index} data-testid="legend-item-wrapper">
-					{itemContent(index, item)}
-				</div>
-			))}
-		</div>
-	),
-}));
+mockVirtualListLayout({ viewportHeight: 10_000, itemHeight: 24 });
 
 jest.mock('lib/uPlotV2/hooks/useLegendsSync');
 jest.mock('lib/uPlotV2/hooks/useLegendActions');
@@ -166,7 +148,7 @@ describe('UPlotLegend', () => {
 		it('renders all legend items in the grid by default', () => {
 			renderLegend(LegendPosition.RIGHT);
 
-			expect(screen.getByTestId('virtuoso-grid')).toBeInTheDocument();
+			expect(screen.getByTestId('legend-list')).toBeInTheDocument();
 			expect(screen.getByText('A')).toBeInTheDocument();
 			expect(screen.getByText('B')).toBeInTheDocument();
 			expect(screen.getByText('C')).toBeInTheDocument();
@@ -204,7 +186,7 @@ describe('UPlotLegend', () => {
 			expect(
 				screen.getByText(/No series found matching "network"/i),
 			).toBeInTheDocument();
-			expect(screen.queryByTestId('virtuoso-grid')).not.toBeInTheDocument();
+			expect(screen.queryByTestId('legend-list')).not.toBeInTheDocument();
 		});
 
 		it('ignores a whitespace-only query', async () => {
