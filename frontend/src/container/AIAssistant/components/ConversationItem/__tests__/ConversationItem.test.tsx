@@ -27,6 +27,7 @@ const streaming: ConversationStreamState = {
 	pendingApproval: null,
 	pendingClarification: null,
 	startedAt: 0,
+	isCompacting: false,
 };
 
 const renderRow = (): void => {
