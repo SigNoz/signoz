@@ -117,12 +117,6 @@ func (QueryBuilderQuery[T]) PrepareJSONSchema(s *jsonschema.Schema) error {
 	return nil
 }
 
-func pinBuilderSignal(s *jsonschema.Schema, signal telemetrytypes.Signal) {
-	prop := (&jsonschema.Schema{}).WithType(jsonschema.String.Type()).WithEnum(signal.StringValue())
-	prop.Description = propertyDescription(s, "signal")
-	s.Properties["signal"] = prop.ToSchemaOrBool()
-}
-
 // Copy creates a deep copy of the QueryBuilderQuery.
 func (q QueryBuilderQuery[T]) Copy() QueryBuilderQuery[T] {
 	// start with a shallow copy
@@ -409,6 +403,12 @@ func lookupOrderTarget(targets map[string]orderTarget, key OrderByKey) (orderTar
 	}
 	target, ok := targets[key.Name]
 	return target, ok
+}
+
+func pinBuilderSignal(s *jsonschema.Schema, signal telemetrytypes.Signal) {
+	prop := (&jsonschema.Schema{}).WithType(jsonschema.String.Type()).WithEnum(signal.StringValue())
+	prop.Description = propertyDescription(s, "signal")
+	s.Properties["signal"] = prop.ToSchemaOrBool()
 }
 
 // describePropertyForSignal replaces a property's description with a

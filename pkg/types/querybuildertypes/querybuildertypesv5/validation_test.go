@@ -1881,9 +1881,21 @@ func TestAggregateOver(t *testing.T) {
 }
 
 func TestInvalidAggregateOverJSON(t *testing.T) {
-	for _, value := range []string{`null`, `""`, `"trace"`, `"SPANS"`, `1`} {
-		var e QueryEnvelope
-		err := json.Unmarshal([]byte(fmt.Sprintf(`{"type":"builder_ai_query","spec":{"name":"A","aggregateOver":%s}}`, value)), &e)
-		require.ErrorContains(t, err, "aggregateOver", value)
+	testCases := []struct {
+		name  string
+		value string
+	}{
+		{name: "Null", value: `null`},
+		{name: "EmptyString", value: `""`},
+		{name: "Singular", value: `"trace"`},
+		{name: "UpperCase", value: `"SPANS"`},
+		{name: "Number", value: `1`},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			var envelope QueryEnvelope
+			err := json.Unmarshal([]byte(fmt.Sprintf(`{"type":"builder_ai_query","spec":{"name":"A","aggregateOver":%s}}`, testCase.value)), &envelope)
+			assert.ErrorContains(t, err, "aggregateOver")
+		})
 	}
 }

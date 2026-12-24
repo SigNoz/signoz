@@ -105,6 +105,26 @@ describe('persesQueryAdapters', () => {
 				DataSource.TRACES,
 			);
 		});
+
+		// The API lets an AI query omit its signal; without one the mapper falls back to
+		// metrics, and the next save drops everything a traces query carries.
+		it('opens an AI query saved without a signal on traces', () => {
+			const restored = fromPerses(
+				[
+					bareQuery('signoz/AIBuilderQuery', {
+						name: 'A',
+						aggregateOver: Querybuildertypesv5AggregateOverDTO.traces,
+						aggregations: [{ expression: 'count()' }],
+					}),
+				],
+				PANEL_TYPES.TIME_SERIES,
+			);
+
+			expect(restored.builder_ai_query?.queryData[0]).toMatchObject({
+				dataSource: DataSource.TRACES,
+				aggregateOver: Querybuildertypesv5AggregateOverDTO.traces,
+			});
+		});
 	});
 
 	describe('envelopesToQuery', () => {

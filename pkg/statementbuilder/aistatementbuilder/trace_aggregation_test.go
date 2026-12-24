@@ -2,6 +2,7 @@ package aistatementbuilder
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -560,9 +561,29 @@ func TestBuild_Aggregation_MixedDomainsRejected(t *testing.T) {
 
 	problems := errors.AsJSON(err).Errors
 	require.Len(t, problems, 1)
-	assert.Contains(t, problems[0].Message, "cannot be mixed")
-	assert.Contains(t, problems[0].Message, "avg(trace.output_tokens)")
-	assert.Contains(t, problems[0].Message, "sum(gen_ai.usage.output_tokens)")
+	assert.Equal(t, `span aggregations "sum(gen_ai.usage.output_tokens)" and trace aggregations "avg(trace.output_tokens)" cannot be mixed in one query`, problems[0].Message)
+}
+
+func TestBuild_Aggregation_ProblemNamesAggregationOnce(t *testing.T) {
+	b := newTestBuilder(t)
+	_, err := b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeScalar,
+		qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+			Signal:        telemetrytypes.SignalTraces,
+			AggregateOver: qbtypes.AggregateOverTraces,
+			Aggregations: []qbtypes.TraceAggregation{
+				{Expression: "rate() + sum(trace.total_tokens)"},
+				{Expression: "sum(trace.missing)"},
+				{Expression: "p95(duration_nano)"},
+				{Expression: "max(duration_nano)"},
+			},
+		}, nil)
+	require.Error(t, err)
+
+	problems := errors.AsJSON(err).Errors
+	require.Len(t, problems, 3)
+	assert.Equal(t, 1, strings.Count(problems[0].Message, `"rate() + sum(trace.total_tokens)"`))
+	assert.True(t, strings.HasPrefix(problems[1].Message, `aggregation "sum(trace.missing)": unknown trace-level aggregation column`), problems[1].Message)
+	assert.Equal(t, `aggregateOver "traces" cannot use span aggregations "p95(duration_nano)", "max(duration_nano)"`, problems[2].Message)
 }
 
 // Output-only aggregates are rejected in trace-level filters on the aggregation
