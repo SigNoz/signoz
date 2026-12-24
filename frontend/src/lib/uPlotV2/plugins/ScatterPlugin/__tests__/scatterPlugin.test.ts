@@ -1,4 +1,5 @@
 import uPlot from 'uplot';
+import { resolveHit } from 'lib/uPlotV2/__tests__/fixtures/testPlot';
 
 import { UPlotConfigBuilder } from '../../../config/UPlotConfigBuilder';
 import {
@@ -169,16 +170,12 @@ describe('createScatterPlugin', () => {
 		const idxs = scan(u, plugin);
 		const cursor = { left: 80, top: 20, idx: null, idxs, viaSync: false };
 
-		expect(plugin.hitResolver.resolve(u, cursor, {} as never)).toMatchObject({
+		expect(resolveHit(plugin.hitResolver, u, cursor)).toMatchObject({
 			key: 'point:1:0',
 			data: { seriesIndex: 1, dataIndex: 0 },
 		});
 		expect(
-			plugin.hitResolver.resolve(
-				u,
-				{ ...cursor, idxs: [null, null] },
-				{} as never,
-			),
+			resolveHit(plugin.hitResolver, u, { ...cursor, idxs: [null, null] }),
 		).toBeNull();
 	});
 

@@ -436,29 +436,26 @@ describe('TooltipPlugin', () => {
 		});
 
 		it('unpins the tooltip on outside mousedown, but not inside another pinned tooltip', async () => {
-			jest.useFakeTimers();
-			const config = createConfigMock();
-			await renderPinned(config);
+			await renderPinned(createConfigMock());
+			render(
+				React.createElement(
+					React.Fragment,
+					null,
+					React.createElement('div', {
+						'data-pinned': true,
+						'data-testid': 'other-tooltip',
+					}),
+					React.createElement('div', { 'data-testid': 'elsewhere' }),
+				),
+			);
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
 
-			const other = document.createElement('div');
-			other.dataset.pinned = 'true';
-			document.body.append(other);
-			act(() => {
-				other.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-			});
+			await user.click(screen.getByTestId('other-tooltip'));
 			expect(container().dataset.pinned).toBe('true');
 
-			act(() => {
-				document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-			});
+			await user.click(screen.getByTestId('elsewhere'));
 			expect(container().dataset.pinned).toBe('false');
-			act(() => {
-				jest.runAllTimers();
-			});
 			expect(container().getAttribute('aria-hidden')).toBe('true');
-
-			other.remove();
-			jest.useRealTimers();
 		});
 
 		it('unpins on Escape', async () => {
@@ -482,23 +479,17 @@ describe('TooltipPlugin', () => {
 			expect(screen.getByText('tooltip-body')).toBeInTheDocument();
 		});
 
-		it('ignores the pin key typed into a field', () => {
+		it('ignores the pin key typed into a field', async () => {
 			const config = createConfigMock();
 			renderAndActivateHover(config, undefined, { canPinTooltip: true });
-			const input = document.createElement('input');
-			document.body.append(input);
+			render(React.createElement('input', { 'data-testid': 'field' }));
 
-			act(() => {
-				input.dispatchEvent(
-					new KeyboardEvent('keydown', {
-						key: DEFAULT_PIN_TOOLTIP_KEY,
-						bubbles: true,
-					}),
-				);
-			});
+			await userEvent
+				.setup(NO_DELAY_USER_EVENT)
+				.type(screen.getByTestId('field'), DEFAULT_PIN_TOOLTIP_KEY);
 
+			expect(screen.getByTestId('field')).toHaveValue(DEFAULT_PIN_TOOLTIP_KEY);
 			expect(container().dataset.pinned).toBe('false');
-			input.remove();
 		});
 	});
 
