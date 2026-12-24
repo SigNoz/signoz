@@ -94,7 +94,11 @@ export const openLogBarActions = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<void> => {
-	if (args.tab === 'explorer' || !args.signals.includes('logs')) {
+	if (
+		args.dataState !== 'loaded' ||
+		args.tab === 'explorer' ||
+		!args.signals.includes('logs')
+	) {
 		return;
 	}
 
