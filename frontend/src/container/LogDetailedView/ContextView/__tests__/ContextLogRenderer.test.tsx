@@ -1,6 +1,5 @@
 // eslint-disable-next-line no-restricted-imports
 import { Provider } from 'react-redux';
-import { VirtuosoMockContext } from 'react-virtuoso';
 import {
 	act,
 	render,
@@ -29,6 +28,7 @@ import {
 	mockQueryRangeResponse,
 	mockTagFilter,
 } from './mockData';
+import { mockVirtualListLayout } from 'tests/virtualListLayout';
 
 // Mock the useContextLogData hook
 const mockHandleRunQuery = jest.fn();
@@ -87,16 +87,12 @@ const renderContextLogRenderer = (): RenderResult => {
 									} as any
 								}
 							>
-								<VirtuosoMockContext.Provider
-									value={{ viewportHeight: 300, itemHeight: 50 }}
-								>
-									<ContextLogRenderer
-										isEdit={defaultProps.isEdit}
-										query={defaultProps.query}
-										log={defaultProps.log}
-										filters={defaultProps.filters}
-									/>
-								</VirtuosoMockContext.Provider>
+								<ContextLogRenderer
+									isEdit={defaultProps.isEdit}
+									query={defaultProps.query}
+									log={defaultProps.log}
+									filters={defaultProps.filters}
+								/>
 							</QueryBuilderContext.Provider>
 						</MockQueryClientProvider>
 					</ErrorModalProvider>
@@ -105,6 +101,8 @@ const renderContextLogRenderer = (): RenderResult => {
 		</TestRouter>,
 	);
 };
+
+mockVirtualListLayout({ viewportHeight: 1000, itemHeight: 24 });
 
 describe('ContextLogRenderer', () => {
 	let capturedQueryRangePayload: QueryRangePayload;

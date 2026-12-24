@@ -2,19 +2,19 @@ import React, { CSSProperties, ReactElement } from 'react';
 import useInitializeOverlayScrollbar from 'hooks/useInitializeOverlayScrollbar/useInitializeOverlayScrollbar';
 import { PartialOptions } from 'overlayscrollbars';
 
-import './virtuosoOverlayScrollbar.scss';
+import './virtualOverlayScrollbar.scss';
 
-interface VirtuosoOverlayScrollbarProps {
+interface VirtualOverlayScrollbarProps {
 	children: ReactElement;
 	style?: CSSProperties;
 	options: PartialOptions;
 }
 
-export default function VirtuosoOverlayScrollbar({
+export default function VirtualOverlayScrollbar({
 	children,
 	style,
 	options,
-}: VirtuosoOverlayScrollbarProps): JSX.Element {
+}: VirtualOverlayScrollbarProps): JSX.Element {
 	const { rootRef, setScroller } = useInitializeOverlayScrollbar(options);
 
 	const enhancedChild = React.cloneElement(children, {
@@ -34,4 +34,4 @@ export default function VirtuosoOverlayScrollbar({
 	);
 }
 
-VirtuosoOverlayScrollbar.defaultProps = { style: {} };
+VirtualOverlayScrollbar.defaultProps = { style: {} };

@@ -9,6 +9,7 @@ import {
 	userEvent,
 	within,
 } from 'tests/test-utils';
+import { mockVirtualListLayout } from 'tests/virtualListLayout';
 
 import { buildAuditLog } from '../../__tests__/auditLogFixture';
 import { seedAuditFormatting } from '../../__tests__/auditFormatting';
@@ -34,6 +35,8 @@ const logs = [
 	buildAuditLog({ id: 'log-2', body: 'second body' }),
 	buildAuditLog({ id: 'log-3', body: 'third body' }),
 ];
+
+mockVirtualListLayout({ viewportHeight: 800, itemHeight: 40 });
 
 type Props = Partial<Parameters<typeof QueryResults>[0]>;
 

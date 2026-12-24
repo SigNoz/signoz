@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Virtuoso } from 'react-virtuoso';
+import VirtualList from 'components/VirtualList/VirtualList';
 import { Button, Skeleton } from 'antd';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import RawLogView from 'components/Logs/RawLogView';
@@ -169,10 +169,11 @@ function ContextLogRenderer({
 					}}
 				/>
 			)}
-			<OverlayScrollbar isVirtuoso>
-				<Virtuoso
-					className="virtuoso-list"
-					initialTopMostItemIndex={0}
+			<OverlayScrollbar isVirtual>
+				<VirtualList
+					className="context-log-renderer__list"
+					data-testid="context-log-list"
+					estimatedItemSize={lengthMultipier}
 					data={logs}
 					itemContent={getItemContent}
 					style={{ height: `calc(${logs.length} * ${lengthMultipier}px)` }}

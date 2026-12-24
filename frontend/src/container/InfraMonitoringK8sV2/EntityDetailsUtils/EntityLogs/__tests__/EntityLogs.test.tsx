@@ -1,8 +1,8 @@
-import { VirtuosoMockContext } from 'react-virtuoso';
 import { mockQueryRangeV5WithLogsResponse } from '__tests__/query_range_v5.util';
 import { InfraMonitoringEntity } from 'container/InfraMonitoringK8sV2/constants';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { act, fireEvent, render, screen, waitFor } from 'tests/test-utils';
+import { mockVirtualListLayout } from 'tests/virtualListLayout';
 import { QueryRangePayloadV5 } from 'types/api/v5/queryRange';
 
 import EntityLogs from '../EntityLogs';
@@ -76,19 +76,19 @@ describe('EntityLogs', () => {
 			},
 		});
 	});
+	mockVirtualListLayout({ viewportHeight: 500, itemHeight });
+
 	it('should check if k8s logs pagination flows work properly', async () => {
 		act(() => {
 			render(
 				<NuqsTestingAdapter
 					searchParams={`${K8S_ENTITY_LOGS_EXPRESSION_KEY}=k8s.pod.name+%3D+%22x%22`}
 				>
-					<VirtuosoMockContext.Provider value={{ viewportHeight: 500, itemHeight }}>
-						<EntityLogs
-							queryKey="test"
-							category={InfraMonitoringEntity.PODS}
-							initialExpression='k8s.pod.name = "x"'
-						/>
-					</VirtuosoMockContext.Provider>
+					<EntityLogs
+						queryKey="test"
+						category={InfraMonitoringEntity.PODS}
+						initialExpression='k8s.pod.name = "x"'
+					/>
 				</NuqsTestingAdapter>,
 			);
 		});
@@ -104,9 +104,7 @@ describe('EntityLogs', () => {
 		});
 
 		await waitFor(async () => {
-			const scrollableElement = screen.getByTestId(
-				'entity-logs-virtuoso-scroller',
-			);
+			const scrollableElement = screen.getByTestId('entity-logs-scroller');
 			scrollableElement.scrollTop = 99 * itemHeight;
 
 			act(() => {
@@ -137,9 +135,7 @@ describe('EntityLogs', () => {
 		});
 
 		await waitFor(async () => {
-			const scrollableElement = screen.getByTestId(
-				'entity-logs-virtuoso-scroller',
-			);
+			const scrollableElement = screen.getByTestId('entity-logs-scroller');
 			scrollableElement.scrollTop = 199 * itemHeight;
 
 			act(() => {
