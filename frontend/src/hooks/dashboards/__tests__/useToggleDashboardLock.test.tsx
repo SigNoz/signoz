@@ -19,13 +19,17 @@ const DASHBOARD_ID = 'dash-1';
 const key = getGetDashboardV2QueryKey({ id: DASHBOARD_ID });
 
 /** Flips its own state before the request answers, as the dashboard toolbar does. */
-function useOptimisticToggle(callbacks: {
+function useOptimisticToggle({
+	dashboardId = DASHBOARD_ID,
+	...callbacks
+}: {
+	dashboardId?: string;
 	onSuccess: (locked: boolean) => void;
 	onError: (error: unknown, locked: boolean) => void;
 }): { isLocked: boolean; toggle: () => void } {
 	const [isLocked, setIsLocked] = useState(false);
 	const { toggleLock } = useToggleDashboardLock({
-		dashboardId: DASHBOARD_ID,
+		dashboardId,
 		isLocked,
 		...callbacks,
 	});
@@ -43,20 +47,28 @@ function setup(): {
 	onSuccess: jest.Mock;
 	onError: jest.Mock;
 	result: { current: ReturnType<typeof useOptimisticToggle> };
+	open: (dashboardId: string) => void;
 } {
 	const client = new QueryClient();
 	client.setQueryData(key, { status: 'success', data: { locked: false } });
 	const onSuccess = jest.fn();
 	const onError = jest.fn();
-	const { result } = renderHook(
-		() => useOptimisticToggle({ onSuccess, onError }),
+	const { result, rerender } = renderHook(
+		({ dashboardId }) => useOptimisticToggle({ dashboardId, onSuccess, onError }),
 		{
-			wrapper: ({ children }: { children: ReactNode }): JSX.Element => (
+			initialProps: { dashboardId: DASHBOARD_ID },
+			wrapper: ({ children }: { children?: ReactNode }): JSX.Element => (
 				<QueryClientProvider client={client}>{children}</QueryClientProvider>
 			),
 		},
 	);
-	return { client, onSuccess, onError, result };
+	return {
+		client,
+		onSuccess,
+		onError,
+		result,
+		open: (dashboardId): void => rerender({ dashboardId }),
+	};
 }
 
 describe('useToggleDashboardLock', () => {
@@ -71,6 +83,22 @@ describe('useToggleDashboardLock', () => {
 		await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(true));
 		expect(client.getQueryData(key)).toMatchObject({ data: { locked: true } });
 		expect(unlockDashboardV2).not.toHaveBeenCalled();
+	});
+
+	it('caches the lock on the dashboard it was asked for when another one opens', async () => {
+		(lockDashboardV2 as jest.Mock).mockResolvedValue(undefined);
+		const { client, onSuccess, result, open } = setup();
+		const otherKey = getGetDashboardV2QueryKey({ id: 'dash-2' });
+		client.setQueryData(otherKey, { status: 'success', data: { locked: false } });
+
+		act(() => result.current.toggle());
+		open('dash-2');
+
+		await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(true));
+		expect(client.getQueryData(key)).toMatchObject({ data: { locked: true } });
+		expect(client.getQueryData(otherKey)).toMatchObject({
+			data: { locked: false },
+		});
 	});
 
 	it('reports the state it failed to reach', async () => {
