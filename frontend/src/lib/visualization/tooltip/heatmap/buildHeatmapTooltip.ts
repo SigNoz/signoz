@@ -14,14 +14,14 @@ import {
 import type uPlot from 'uplot';
 import 'utils/timeUtils';
 
-import type { TooltipModel, TooltipRow } from '../types';
+import type { TooltipModel, TooltipRow, TooltipSection } from '../types';
 
 /** Rows shown either side of the hovered one. */
 const NEIGHBOUR_SPAN = 2;
 /** Below this, the header needs seconds to distinguish columns. */
 const SUB_MINUTE_STEP = 60;
 
-export const NO_DATA_LABEL = 'no data';
+const NO_DATA_LABEL = 'no data';
 
 /** A cell is an interval, so a single instant would misreport what it contains.
  *  The start carries the date; the end repeats it only across midnight. */
@@ -78,7 +78,7 @@ export function resolveHoveredCell(
 	if (left < 0 || top < 0) {
 		return null;
 	}
-	const timestamps = uPlotInstance.data[0] as ArrayLike<number>;
+	const timestamps = uPlotInstance.data[0];
 	const column = resolveColumnIndex(
 		timestamps,
 		uPlotInstance.posToVal(left, 'x'),
@@ -92,10 +92,7 @@ export function resolveHoveredCell(
 		row,
 		column,
 		timestamp: timestamps[column],
-		count:
-			(uPlotInstance.data[row + 1] as Array<number | null> | undefined)?.[
-				column
-			] ?? null,
+		count: uPlotInstance.data[row + 1]?.[column] ?? null,
 	};
 }
 
@@ -110,7 +107,7 @@ export function buildBucketRows({
 	decimalPrecision,
 }: {
 	/** Row-major, as the renderer draws them. */
-	counts: Array<ArrayLike<number | null> | undefined>;
+	counts: Array<ArrayLike<number | null | undefined> | undefined>;
 	yAxis: HeatmapYAxis;
 	row: number;
 	column: number;
@@ -215,11 +212,11 @@ export function buildHeatmapTooltip({
 	const isolated = series.length > 1 && visible.length === 1 ? visible[0] : null;
 	const bucket = yAxis.rows[cell.row];
 
-	const section =
+	const section: TooltipSection =
 		visible.length > 1
 			? {
 					id: 'contribution',
-					columns: ['Group', 'Contribution'] as [string, string],
+					columns: ['Group', 'Contribution'],
 					rows: buildContributionRows({
 						series: visible,
 						timestamp: cell.timestamp,
@@ -230,9 +227,7 @@ export function buildHeatmapTooltip({
 			: {
 					id: 'buckets',
 					rows: buildBucketRows({
-						counts: uPlotInstance.data.slice(1) as Array<
-							ArrayLike<number | null> | undefined
-						>,
+						counts: uPlotInstance.data.slice(1),
 						yAxis,
 						row: cell.row,
 						column: cell.column,
