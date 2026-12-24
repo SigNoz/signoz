@@ -107,6 +107,17 @@ describe('Panel — authoring-mode fork', () => {
 		});
 	});
 
+	const hiddenHeaderPanel = {
+		...panel,
+		spec: {
+			...panel.spec,
+			plugin: {
+				kind: 'signoz/TimeSeriesPanel',
+				spec: { headerOptions: { hide: true } },
+			},
+		},
+	} as unknown as DashboardtypesPanelDTO;
+
 	it('mounts the query body and fetch for a query kind', () => {
 		render(<Panel panel={panel} panelId="p1" />);
 
@@ -127,30 +138,21 @@ describe('Panel — authoring-mode fork', () => {
 
 	it('swaps a hidden header for the floating drag pill + actions menu', () => {
 		mockGetPanelDefinition.mockReturnValueOnce(staticDefinition);
-		const hiddenHeaderPanel = {
-			...panel,
-			spec: {
-				...panel.spec,
-				plugin: {
-					kind: 'signoz/TimeSeriesPanel',
-					spec: { headerOptions: { hide: true } },
-				},
-			},
-		} as unknown as DashboardtypesPanelDTO;
-
 		mockUseUpdatePanelText.mockReturnValueOnce(jest.fn());
 
-		const { unmount } = render(<Panel panel={hiddenHeaderPanel} panelId="p1" />);
+		render(<Panel panel={hiddenHeaderPanel} panelId="p1" />);
 
 		expect(screen.queryByTestId('panel-header')).not.toBeInTheDocument();
 		const dragHandle = screen.getByTestId('hidden-header-drag-handle');
 		expect(dragHandle).toHaveClass('panel-drag-handle');
 		expect(screen.getByTestId('panel-actions-menu')).toBeInTheDocument();
-		unmount();
+	});
 
-		// A viewer has nothing to drag.
+	it('leaves out the drag pill of a hidden header for a viewer', () => {
 		mockGetPanelDefinition.mockReturnValueOnce(staticDefinition);
+
 		render(<Panel panel={hiddenHeaderPanel} panelId="p1" />);
+
 		expect(
 			screen.queryByTestId('hidden-header-drag-handle'),
 		).not.toBeInTheDocument();
