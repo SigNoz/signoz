@@ -1,4 +1,5 @@
 import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
+import type { logInfraExplorerNavigatedEvent } from 'container/InfraMonitoringK8sV2/Base/events';
 import { InfraMonitoringEntity } from 'container/InfraMonitoringK8sV2/constants';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
@@ -15,10 +16,12 @@ import type { ActionScope } from 'pages/DashboardPage/DashboardContainer/Panels/
 
 import { getEntityDrilldownActions } from '../drilldownActions';
 
-const mockLogNavigated = jest.fn();
+type LogNavigated = typeof logInfraExplorerNavigatedEvent;
+
+const mockLogNavigated = jest.fn() as jest.MockedFunction<LogNavigated>;
 jest.mock('container/InfraMonitoringK8sV2/Base/events', () => ({
-	logInfraExplorerNavigatedEvent: (params: unknown): void =>
-		mockLogNavigated(params),
+	logInfraExplorerNavigatedEvent: (...args: Parameters<LogNavigated>): void =>
+		mockLogNavigated(...args),
 }));
 
 const START_MS = 1_705_315_200_000;

@@ -5,14 +5,13 @@ import { Callout } from '@signozhq/ui/callout';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import dayjs from 'dayjs';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
-import { identity, noop } from 'lodash-es';
+import { noop } from 'lodash-es';
 import DashboardContainer from 'pages/DashboardPage/DashboardContainer';
 import {
 	CHARTS_ONLY,
 	withControls,
 } from 'pages/DashboardPage/DashboardContainer/controls/presets';
-import type { DashboardQuerySource } from 'pages/DashboardPage/DashboardContainer/store/slices/editContextSlice';
-import { useQuery } from 'react-query';
+import { useBuiltDashboardSource } from 'pages/DashboardPage/DashboardContainer/hooks/useBuiltDashboardSource';
 import { AppState } from 'store/reducers';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import { getScopedKey } from 'utils/storage';
@@ -28,12 +27,7 @@ const CONTROLS = withControls(CHARTS_ONLY, {
 	panelActions: { drilldown: true },
 });
 
-// Built in the frontend, never fetched: the container reads it back from this cache entry.
 const QUERY_KEY = [COST_METER_DASHBOARD_ID];
-const QUERY_SOURCE: DashboardQuerySource = {
-	queryKey: QUERY_KEY,
-	select: identity,
-};
 
 function BreakDown(): JSX.Element {
 	const { isCloudUser } = useGetTenantLicense();
@@ -47,10 +41,7 @@ function BreakDown(): JSX.Element {
 	};
 	const showShortRangeWarning = (maxTime - minTime) / 1e6 < 61 * 60 * 1000;
 
-	useQuery(QUERY_KEY, () => COST_METER_DASHBOARD, {
-		initialData: COST_METER_DASHBOARD,
-		staleTime: Infinity,
-	});
+	const querySource = useBuiltDashboardSource(COST_METER_DASHBOARD, QUERY_KEY);
 
 	return (
 		<div className={styles.breakdown}>
@@ -84,7 +75,7 @@ function BreakDown(): JSX.Element {
 			<DashboardContainer
 				dashboard={COST_METER_DASHBOARD}
 				refetch={noop}
-				querySource={QUERY_SOURCE}
+				querySource={querySource}
 				readOnly
 				controls={CONTROLS}
 				drilldownActions={COST_METER_DRILLDOWN_ACTIONS}

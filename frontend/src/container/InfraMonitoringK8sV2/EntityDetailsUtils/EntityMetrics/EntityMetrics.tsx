@@ -1,18 +1,17 @@
 import { useMemo } from 'react';
-import { useQuery } from 'react-query';
 import { K8sDetailsWidgetInfo } from 'container/InfraMonitoringK8sV2/Base/types';
 import {
 	InfraMonitoringEntity,
 	VIEW_TYPES,
 } from 'container/InfraMonitoringK8sV2/constants';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
-import { identity, noop } from 'lodash-es';
+import { noop } from 'lodash-es';
 import DashboardContainer from 'pages/DashboardPage/DashboardContainer';
 import {
 	CHARTS_ONLY,
 	withControls,
 } from 'pages/DashboardPage/DashboardContainer/controls/presets';
-import type { DashboardQuerySource } from 'pages/DashboardPage/DashboardContainer/store/slices/editContextSlice';
+import { useBuiltDashboardSource } from 'pages/DashboardPage/DashboardContainer/hooks/useBuiltDashboardSource';
 
 import EntityDateTimeSelector from '../EntityDateTimeSelector/EntityDateTimeSelector';
 import { useEntityDetailsTime } from '../EntityDateTimeSelector/useEntityDetailsTime';
@@ -61,15 +60,11 @@ function EntityMetrics<T>({
 		[entity, entityWidgetInfo, getEntityQueryPayload, queryKey],
 	);
 
-	// Built in the frontend, never fetched: the container reads it back from this cache entry.
-	const querySource = useMemo<DashboardQuerySource>(
-		() => ({ queryKey: [dashboard.id, entity], select: identity }),
+	const dashboardKey = useMemo(
+		() => [dashboard.id, entity],
 		[dashboard.id, entity],
 	);
-	useQuery(querySource.queryKey, () => dashboard, {
-		initialData: dashboard,
-		staleTime: Infinity,
-	});
+	const querySource = useBuiltDashboardSource(dashboard, dashboardKey);
 
 	const drilldownActions = useMemo(
 		() =>
