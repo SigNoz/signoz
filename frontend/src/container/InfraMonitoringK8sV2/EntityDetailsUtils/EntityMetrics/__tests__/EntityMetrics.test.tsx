@@ -19,16 +19,16 @@ import { render, screen } from 'tests/test-utils';
 
 import EntityMetrics from '../EntityMetrics';
 
-const mockDashboard = jest.fn();
+type DashboardProps = ComponentProps<typeof DashboardContainer>;
+
+const mockDashboard = jest.fn<void, [DashboardProps]>();
 jest.mock('pages/DashboardPage/DashboardContainer', () => ({
 	__esModule: true,
-	default: (props: unknown): null => {
+	default: (props: DashboardProps): null => {
 		mockDashboard(props);
 		return null;
 	},
 }));
-
-type DashboardProps = ComponentProps<typeof DashboardContainer>;
 
 const POD_COUNTS: InframonitoringtypesPodCountsByStatusDTO = {
 	completed: 0,
@@ -81,7 +81,13 @@ function mount(pod: InframonitoringtypesPodRecordDTO): JSX.Element {
 	);
 }
 
-const lastProps = (): DashboardProps => mockDashboard.mock.lastCall[0];
+const lastProps = (): DashboardProps => {
+	const { lastCall } = mockDashboard.mock;
+	if (!lastCall) {
+		throw new Error('The dashboard never rendered');
+	}
+	return lastCall[0];
+};
 
 describe('EntityMetrics', () => {
 	beforeEach(() => mockDashboard.mockClear());

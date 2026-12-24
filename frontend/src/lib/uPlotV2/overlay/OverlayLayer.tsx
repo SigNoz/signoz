@@ -20,7 +20,11 @@ import {
 	DEFAULT_HIT_TOLERANCE_PX,
 	FALLBACK_BADGE_SIZE_PX,
 } from './constants';
-import { layoutBadgeRows, resolveOverlayHit } from './geometry';
+import {
+	getOverlayHitKey,
+	layoutBadgeRows,
+	resolveOverlayHit,
+} from './geometry';
 import { layoutGroups } from './layout';
 import OverlayMark from './OverlayMark';
 import type {
@@ -117,7 +121,7 @@ export default function OverlayLayer<K extends string, T>({
 				const { group } = areasRef.current[index];
 				return {
 					kind,
-					key: `${kind}:${group.key}`,
+					key: getOverlayHitKey(kind, group.key),
 					data: {
 						members: group.members.map((item) => item.data),
 						isCluster: group.isCluster,
@@ -226,7 +230,7 @@ export default function OverlayLayer<K extends string, T>({
 					group={group}
 					text={label?.(group.members.map((item) => item.data))}
 					badgeOffsetPx={rows[index] * (sizes[index].height + BADGE_GAP_PX)}
-					isHovered={hoveredKey === `${kind}:${group.key}`}
+					isHovered={hoveredKey === getOverlayHitKey(kind, group.key)}
 					registerBadge={registerBadge}
 				/>
 			))}

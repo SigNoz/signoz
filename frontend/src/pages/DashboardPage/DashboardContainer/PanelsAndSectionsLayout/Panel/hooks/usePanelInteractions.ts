@@ -21,6 +21,9 @@ import {
 } from 'store/globalTime';
 import { useDashboardControl } from 'pages/DashboardPage/DashboardContainer/controls/useDashboardControl';
 
+const logPanelZoomed = (): void =>
+	void logEvent(DashboardDetailEvents.PanelZoomed, { context: 'panel' });
+
 export interface PanelInteractions {
 	/** Drag-select a chart range → write it to the dashboard's time (and the URL) so every panel re-fetches the same range. */
 	onDragSelect: (start: number, end: number) => void;
@@ -70,7 +73,7 @@ export function usePanelInteractions(): PanelInteractions {
 							endTimestamp * NANO_SECOND_MULTIPLIER,
 						),
 					);
-					void logEvent(DashboardDetailEvents.PanelZoomed, { context: 'panel' });
+					logPanelZoomed();
 				}
 				return;
 			}
@@ -81,7 +84,7 @@ export function usePanelInteractions(): PanelInteractions {
 
 			if (startTimestamp !== endTimestamp) {
 				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
-				void logEvent(DashboardDetailEvents.PanelZoomed, { context: 'panel' });
+				logPanelZoomed();
 			}
 		},
 		[
