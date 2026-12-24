@@ -24,6 +24,9 @@ import type {
 	CreateRuleView201,
 	DeleteRuleByIDPathParameters,
 	DeleteRuleViewPathParameters,
+	GetRuleAlert200,
+	GetRuleAlertParams,
+	GetRuleAlertPathParameters,
 	GetRuleByID200,
 	GetRuleByIDPathParameters,
 	GetRuleHistoryFilterKeys200,
@@ -885,6 +888,126 @@ export const useUpdateRuleByID = <
 > => {
 	return useMutation(getUpdateRuleByIDMutationOptions(options));
 };
+/**
+ * Returns one firing of an alert of the rule: the one in progress at firedAt, with its state changes, the window the rule queried when it fired and its related explorer link.
+ * @summary Get rule alert
+ */
+export const getRuleAlert = (
+	{ id, fingerprint }: GetRuleAlertPathParameters,
+	params: GetRuleAlertParams,
+	signal?: AbortSignal,
+) => {
+	return GeneratedAPIInstance<GetRuleAlert200>({
+		url: `/api/v2/rules/${id}/alerts/${fingerprint}`,
+		method: 'GET',
+		params,
+		signal,
+	});
+};
+
+export const getGetRuleAlertQueryKey = (
+	{ id, fingerprint }: GetRuleAlertPathParameters,
+	params?: GetRuleAlertParams,
+) => {
+	return [
+		`/api/v2/rules/${id}/alerts/${fingerprint}`,
+		...(params ? [params] : []),
+	] as const;
+};
+
+export const getGetRuleAlertQueryOptions = <
+	TData = Awaited<ReturnType<typeof getRuleAlert>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	{ id, fingerprint }: GetRuleAlertPathParameters,
+	params: GetRuleAlertParams,
+	options?: {
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getRuleAlert>>,
+			TError,
+			TData
+		>;
+	},
+) => {
+	const { query: queryOptions } = options ?? {};
+
+	const queryKey =
+		queryOptions?.queryKey ??
+		getGetRuleAlertQueryKey({ id, fingerprint }, params);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof getRuleAlert>>> = ({
+		signal,
+	}) => getRuleAlert({ id, fingerprint }, params, signal);
+
+	return {
+		queryKey,
+		queryFn,
+		enabled:
+			id !== null &&
+			id !== undefined &&
+			fingerprint !== null &&
+			fingerprint !== undefined,
+		...queryOptions,
+	} as UseQueryOptions<
+		Awaited<ReturnType<typeof getRuleAlert>>,
+		TError,
+		TData
+	> & { queryKey: QueryKey };
+};
+
+export type GetRuleAlertQueryResult = NonNullable<
+	Awaited<ReturnType<typeof getRuleAlert>>
+>;
+export type GetRuleAlertQueryError = ErrorType<RenderErrorResponseDTO>;
+
+/**
+ * @summary Get rule alert
+ */
+
+export function useGetRuleAlert<
+	TData = Awaited<ReturnType<typeof getRuleAlert>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	{ id, fingerprint }: GetRuleAlertPathParameters,
+	params: GetRuleAlertParams,
+	options?: {
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getRuleAlert>>,
+			TError,
+			TData
+		>;
+	},
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	const queryOptions = getGetRuleAlertQueryOptions(
+		{ id, fingerprint },
+		params,
+		options,
+	);
+
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
+	};
+
+	return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary Get rule alert
+ */
+export const invalidateGetRuleAlert = async (
+	queryClient: QueryClient,
+	{ id, fingerprint }: GetRuleAlertPathParameters,
+	params: GetRuleAlertParams,
+	options?: InvalidateOptions,
+): Promise<QueryClient> => {
+	await queryClient.invalidateQueries(
+		{ queryKey: getGetRuleAlertQueryKey({ id, fingerprint }, params) },
+		options,
+	);
+
+	return queryClient;
+};
+
 /**
  * This endpoint creates a new alert rule from the stored definition of an existing one. The clone keeps every modeled field of the source, including its enabled/disabled state, and gets the source's name suffixed with " - Copy" (or a bumped " - Copy (n)" counter when the source is itself a copy). The clone is owned by the caller.
  * @summary Clone alert rule
