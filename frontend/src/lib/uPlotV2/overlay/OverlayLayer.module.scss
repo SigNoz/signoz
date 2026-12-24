@@ -1,0 +1,181 @@
+.layer {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+// Covers the plot while an item is hovered, so the item and its badges stand out.
+.dim {
+	position: absolute;
+	inset: 0;
+	background: var(--l2-background);
+	opacity: 0;
+	transition: opacity 0.2s ease;
+}
+
+.layer[data-hovered='true'] .dim {
+	opacity: 0.6;
+}
+
+.layer[data-hovered='true'] .item:not([data-hovered='true']) {
+	opacity: 0.35;
+}
+
+.item {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 0;
+	transition: opacity 0.2s ease;
+	--shape-size: 9px;
+}
+
+.item[data-group] {
+	--shape-size: 15px;
+}
+
+.range {
+	width: auto;
+	background: color-mix(in srgb, var(--line-color) 12%, transparent);
+}
+
+.rule {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: -0.5px;
+	width: 1px;
+	opacity: 0.45;
+	background-image: var(--dash-image);
+	background-size: 1px var(--dash-period);
+	background-repeat: repeat-y;
+	transition: opacity 0.2s ease;
+}
+
+.range .rule {
+	left: auto;
+}
+
+.ruleStart {
+	left: -0.5px;
+}
+
+.ruleEnd {
+	right: -0.5px;
+}
+
+.item[data-hovered='true'] .rule {
+	opacity: 0.95;
+	animation: march var(--march-duration) linear infinite;
+}
+
+.badge {
+	position: absolute;
+	left: 50%;
+	box-sizing: border-box;
+	transform: translateX(-50%);
+	white-space: nowrap;
+	// The hover glow at no opacity: from no filter at all, the browser fades a blended colour in as black.
+	filter: drop-shadow(
+			0 0 0 color-mix(in srgb, var(--glow-color) 0%, transparent)
+		)
+		drop-shadow(0 0 0 color-mix(in srgb, var(--glow-color) 0%, transparent));
+	transition:
+		filter 0.25s ease,
+		background-color 0.15s ease,
+		color 0.15s ease;
+}
+
+.pill {
+	padding: 1px var(--spacing-2);
+	border: 1px solid var(--line-color);
+	border-radius: var(--radius-1);
+	color: var(--line-color);
+	background: var(--l2-background);
+}
+
+// The square rotates inside an unrotated box, so the count stays upright.
+.diamond {
+	display: grid;
+	// A fixed track: an auto one grows to the count and pushes it off centre.
+	grid-template: var(--shape-size) / var(--shape-size);
+	place-items: center;
+}
+
+.diamond > * {
+	grid-area: 1 / 1;
+}
+
+.shape {
+	position: relative;
+	width: var(--shape-size);
+	height: var(--shape-size);
+	border-radius: 1.5px;
+	background: var(--shape-fill);
+	box-shadow: 0 0 0 2px var(--l2-background);
+	transform: rotate(45deg);
+	transition: transform 0.25s ease;
+}
+
+// A cluster's ring of member colours around a core in the surface colour.
+.item[data-group='cluster'] .shape::after {
+	content: '';
+	position: absolute;
+	inset: 2px;
+	border-radius: 1px;
+	background: var(--l2-background);
+}
+
+.count {
+	position: relative;
+	color: var(--l1-foreground);
+	/* stylelint-disable property-disallowed-list -- Typography has no size that fits a 15px diamond. */
+	font-size: 9px;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: -0.02em;
+	/* stylelint-enable property-disallowed-list */
+}
+
+// A stack's count sits on its blended fill.
+.item[data-group='stack'] .count {
+	color: var(--l2-background);
+}
+
+.badgeTop {
+	top: var(--badge-offset, 0);
+}
+
+.badgeBottom {
+	bottom: var(--badge-offset, 0);
+}
+
+.item[data-hovered='true'] .pill {
+	color: var(--l2-background);
+	background: var(--line-color);
+}
+
+.item[data-hovered='true'] .badge {
+	filter: drop-shadow(0 0 3px var(--glow-color))
+		drop-shadow(0 0 8px color-mix(in srgb, var(--glow-color) 55%, transparent));
+}
+
+.item[data-hovered='true'] .shape {
+	transform: rotate(45deg) scale(1.15);
+}
+
+@keyframes march {
+	from {
+		background-position: 0 0;
+	}
+
+	to {
+		background-position: 0 var(--dash-period);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.item[data-hovered='true'] .rule {
+		animation: none;
+	}
+}

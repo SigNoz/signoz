@@ -2,7 +2,8 @@ import type uPlot from 'uplot';
 
 import { createTestPlot } from '../../__tests__/fixtures/testPlot';
 import type { ExtendedSeries } from '../../config/types';
-import { createInteractionPlugin, getInteractionStore } from '../plugin';
+import { createInteractionPlugin } from '../plugin';
+import { getInteractionStore, isOverlayUnderCursor } from '../registry';
 import { createInteractionStore } from '../store';
 import {
 	DashboardCursorSync,
@@ -12,6 +13,7 @@ import {
 	type InteractionHooks,
 	type InteractionPlugin,
 	type InteractionPluginOptions,
+	type HitResolver,
 	type InteractionStore,
 } from '../types';
 
@@ -105,6 +107,42 @@ describe('createInteractionPlugin', () => {
 		plot.cursor.top = -10;
 		hooks.setCursor(plot);
 		expect(store.getState().hit).toBeNull();
+	});
+
+	it('keeps uPlot from focusing a series while an overlay answers', () => {
+		const { store, plot, plugin } = mount();
+		const distance = (): number => plugin.focusDistance(plot, 1, 2, 10, 25);
+		expect(distance()).toBe(15);
+		expect(isOverlayUnderCursor(plot)).toBe(false);
+
+		store.getState().addResolver({
+			priority: HitPriority.Overlay,
+			resolve: () => ({ kind: 'mark', key: 'mark:1', data: null }),
+		});
+		expect(distance()).toBe(Infinity);
+
+		plot.cursor.left = -10;
+		expect(isOverlayUnderCursor(plot)).toBe(false);
+	});
+
+	it('asks an overlay once per cursor position, however many series ask', () => {
+		const { store, plot, plugin } = mount();
+		const resolve = jest.fn<
+			ReturnType<HitResolver['resolve']>,
+			Parameters<HitResolver['resolve']>
+		>(() => ({ kind: 'mark', key: 'mark:1', data: null }));
+		store.getState().addResolver({ priority: HitPriority.Overlay, resolve });
+		// Adding it under a still cursor resolves once on its own.
+		resolve.mockClear();
+
+		[1, 2].forEach((seriesIdx) =>
+			plugin.focusDistance(plot, seriesIdx, 2, 10, 25),
+		);
+		expect(resolve).toHaveBeenCalledTimes(1);
+
+		plot.cursor.left = 30;
+		plugin.focusDistance(plot, 1, 2, 10, 25);
+		expect(resolve).toHaveBeenCalledTimes(2);
 	});
 
 	it('re-resolves when a chart focuses a series from its own cursor hook', () => {

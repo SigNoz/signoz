@@ -3,7 +3,9 @@ import {
 	resolveHit,
 } from 'lib/uPlotV2/__tests__/fixtures/testPlot';
 import { StackMode } from 'lib/uPlotV2/config/types';
-import type { Hit } from 'lib/uPlotV2/interaction/types';
+import { createInteractionPlugin } from 'lib/uPlotV2/interaction/plugin';
+import { createInteractionStore } from 'lib/uPlotV2/interaction/store';
+import { type Hit, HitPriority } from 'lib/uPlotV2/interaction/types';
 import type uPlot from 'uplot';
 
 import { buildDistributionConfig } from '../config';
@@ -36,7 +38,7 @@ function setCursorHook(drawnCounts = counts): {
 		stack: StackMode.Normal,
 		isLogY: false,
 		isDarkMode: true,
-		markers: [],
+		hasMarkers: false,
 	});
 	const [hook] = builder.getConfig().hooks?.setCursor ?? [];
 	const [resolver] = builder.getHitResolvers();
@@ -82,7 +84,7 @@ describe('buildDistributionConfig cursor', () => {
 			stack: StackMode.Normal,
 			isLogY: false,
 			isDarkMode: true,
-			markers: [],
+			hasMarkers: false,
 		}).getConfig();
 
 		expect(config.cursor?.drag).toMatchObject({ x: false, y: false });
@@ -129,6 +131,22 @@ describe('buildDistributionConfig setCursor', () => {
 			data: { bucket: 2, series: null },
 		});
 		expect(redraw).toHaveBeenCalledWith(true, false);
+	});
+
+	it('names no group and no bucket while an overlay is under the cursor', () => {
+		const { hook, resolve } = setCursorHook();
+		const { u, redraw } = plotAt(1.5, 8);
+		const store = createInteractionStore();
+		createInteractionPlugin(store).hooks.init(u);
+		store.getState().addResolver({
+			priority: HitPriority.Overlay,
+			resolve: () => ({ kind: 'mark', key: 'mark:1', data: null }),
+		});
+
+		hook(u);
+
+		expect(resolve()).toBeNull();
+		expect(redraw).not.toHaveBeenCalled();
 	});
 
 	it('resolves nothing off the plot', () => {

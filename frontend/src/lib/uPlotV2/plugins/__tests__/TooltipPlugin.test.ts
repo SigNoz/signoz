@@ -17,6 +17,7 @@ import { PlotContextProvider, usePlotContext } from '../../context/PlotContext';
 import TooltipPlugin from '../TooltipPlugin/TooltipPlugin';
 import {
 	DashboardCursorSync,
+	HitPriority,
 	type InteractionHooks,
 } from '../../interaction/types';
 import {
@@ -216,6 +217,34 @@ describe('TooltipPlugin', () => {
 				]),
 			);
 		});
+	});
+
+	it('measures focus from the cursor, except under an overlay', () => {
+		const config = createConfigMock();
+		render(React.createElement(TooltipPlugin, { config, render: () => null }));
+		const plot = createFakePlot();
+		act(() => getHandler(config, 'init')(plot));
+		const distance = (): number | undefined =>
+			config.getCursorConfig().focus?.dist?.(plot, 1, 0, 10, 25);
+		expect(distance()).toBe(15);
+
+		act(() => {
+			config.addHitResolver({
+				priority: HitPriority.Overlay,
+				resolve: () => ({ kind: 'mark', key: 'mark:a', data: null }),
+			});
+		});
+
+		expect(distance()).toBe(Infinity);
+	});
+
+	it("keeps the chart's own focus proximity", () => {
+		const config = createConfigMock();
+		config.setCursor({ focus: { prox: -1 } });
+
+		render(React.createElement(TooltipPlugin, { config, render: () => null }));
+
+		expect(config.getCursorConfig().focus?.prox).toBe(-1);
 	});
 
 	describe('tooltip rendering', () => {
