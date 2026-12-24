@@ -24,7 +24,7 @@ type Module interface {
 
 	Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error
 
-	UpdateOrder(ctx context.Context, orgID valuer.UUID, updatedBy string, updatable *logpipelinetypes.UpdatableLogPipelineOrder) error
+	UpdatePosition(ctx context.Context, orgID valuer.UUID, updatable *logpipelinetypes.UpdatableLogPipelinePosition) error
 }
 
 type Handler interface {
@@ -38,5 +38,5 @@ type Handler interface {
 
 	Delete(rw http.ResponseWriter, req *http.Request)
 
-	UpdateOrder(rw http.ResponseWriter, req *http.Request)
+	UpdatePosition(rw http.ResponseWriter, req *http.Request)
 }

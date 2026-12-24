@@ -3,74 +3,71 @@ package impllogspipeline
 import (
 	"context"
 
-	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/modules/logspipeline"
-	"github.com/SigNoz/signoz/pkg/sqlstore"
 	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
-const elementType = "log_pipelines"
-
 type module struct {
-	sqlStore sqlstore.SQLStore
+	store logpipelinetypes.Store
 }
 
-func NewModule(sqlStore sqlstore.SQLStore) logspipeline.Module {
-	return &module{sqlStore: sqlStore}
+func NewModule(store logpipelinetypes.Store) logspipeline.Module {
+	return &module{store: store}
 }
 
-func (m *module) Collect(ctx context.Context, orgID valuer.UUID) (map[string]any, error) {
-	subq := m.sqlStore.BunDB().NewSelect().
-		TableExpr("agent_config_version").
-		ColumnExpr("MAX(version)").
-		Where("org_id = ?", orgID).
-		Where("element_type = ?", elementType)
-
-	var result struct {
-		Total   int `bun:"total"`
-		Enabled int `bun:"enabled_count"`
-	}
-	err := m.sqlStore.BunDB().NewSelect().
-		TableExpr("agent_config_element AS e").
-		Join("JOIN agent_config_version AS v ON v.id = e.version_id").
-		Join("JOIN pipelines AS p ON p.id = e.element_id").
-		Where("v.org_id = ?", orgID).
-		Where("v.element_type = ?", elementType).
-		Where("v.version = (?)", subq).
-		ColumnExpr("COUNT(*) AS total").
-		ColumnExpr("SUM(CASE WHEN p.enabled THEN 1 ELSE 0 END) AS enabled_count").
-		Scan(ctx, &result)
+func (module *module) Collect(ctx context.Context, orgID valuer.UUID) (map[string]any, error) {
+	total, enabled, err := module.store.CountV1(ctx, orgID)
 	if err != nil {
 		return nil, err
 	}
 
 	return map[string]any{
-		"logs_pipeline.total.count":   result.Total,
-		"logs_pipeline.enabled.count": result.Enabled,
+		"logs_pipeline.total.count":   total,
+		"logs_pipeline.enabled.count": enabled,
 	}, nil
 }
 
-func (m *module) List(_ context.Context, _ valuer.UUID, _ *logpipelinetypes.ListLogPipelinesParams) (*logpipelinetypes.ListableLogPipelines, error) {
-	return nil, errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "listing log pipelines is not implemented yet")
+func (module *module) List(ctx context.Context, orgID valuer.UUID, params *logpipelinetypes.ListLogPipelinesParams) (*logpipelinetypes.ListableLogPipelines, error) {
+	pipelines, total, err := module.store.List(ctx, orgID, params)
+	if err != nil {
+		return nil, err
+	}
+
+	return logpipelinetypes.NewListableLogPipelines(pipelines, total), nil
 }
 
-func (m *module) Get(_ context.Context, _ valuer.UUID, _ valuer.UUID) (*logpipelinetypes.GettableLogPipeline, error) {
-	return nil, errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "getting a log pipeline is not implemented yet")
+func (module *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*logpipelinetypes.GettableLogPipeline, error) {
+	pipeline, err := module.store.Get(ctx, orgID, id)
+	if err != nil {
+		return nil, err
+	}
+
+	return pipeline, nil
 }
 
-func (m *module) Create(_ context.Context, _ valuer.UUID, _ string, _ *logpipelinetypes.PostableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
-	return nil, errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "creating a log pipeline is not implemented yet")
+func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy string, postable *logpipelinetypes.PostableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
+	pipeline := logpipelinetypes.NewLogPipeline(orgID, createdBy, postable)
+	if err := module.store.Create(ctx, pipeline); err != nil {
+		return nil, err
+	}
+
+	return pipeline, nil
 }
 
-func (m *module) Update(_ context.Context, _ valuer.UUID, _ valuer.UUID, _ string, _ *logpipelinetypes.UpdatableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
-	return nil, errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "updating a log pipeline is not implemented yet")
+func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, updatable *logpipelinetypes.UpdatableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
+	pipeline := logpipelinetypes.NewUpdatedLogPipeline(orgID, id, updatedBy, updatable)
+	if err := module.store.Update(ctx, pipeline, updatable.UpdatedAt, "display_name", "description", "filter", "spec", "state"); err != nil {
+		return nil, err
+	}
+
+	return pipeline, nil
 }
 
-func (m *module) Delete(_ context.Context, _ valuer.UUID, _ valuer.UUID) error {
-	return errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "deleting a log pipeline is not implemented yet")
+func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
+	return module.store.Delete(ctx, orgID, id)
 }
 
-func (m *module) UpdateOrder(_ context.Context, _ valuer.UUID, _ string, _ *logpipelinetypes.UpdatableLogPipelineOrder) error {
-	return errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "reordering log pipelines is not implemented yet")
+func (module *module) UpdatePosition(ctx context.Context, orgID valuer.UUID, updatable *logpipelinetypes.UpdatableLogPipelinePosition) error {
+	return module.store.UpdatePositionByOrgID(ctx, orgID, updatable)
 }

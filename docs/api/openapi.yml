@@ -8172,7 +8172,68 @@ components:
       required:
       - rules
       type: object
-    LogpipelinetypesGettableLogPipeline:
+    LogpipelinetypesListableLogPipeline:
+      properties:
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          type: string
+        description:
+          description: What the pipeline is for. Empty when not set.
+          type: string
+        displayName:
+          description: The name shown to people.
+          type: string
+        filter:
+          description: The expression that selects the logs the pipeline processes.
+          type: string
+        id:
+          type: string
+        name:
+          description: The machine name of the pipeline, a DNS-1123 label unique within
+            the organization. Immutable after creation.
+          type: string
+        state:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesState'
+          description: Only an enabled pipeline runs on collectors.
+        updatedAt:
+          format: date-time
+          type: string
+        updatedBy:
+          type: string
+      required:
+      - id
+      - name
+      - displayName
+      - description
+      - state
+      - filter
+      type: object
+    LogpipelinetypesListableLogPipelines:
+      properties:
+        pipelines:
+          description: The pipelines on this page, in the order they run. Get a pipeline
+            for its spec.
+          items:
+            $ref: '#/components/schemas/LogpipelinetypesListableLogPipeline'
+          type: array
+        reservedKeywords:
+          description: The filter keys the query accepts.
+          items:
+            $ref: '#/components/schemas/LogpipelinetypesLogPipelineListDSLKey'
+          type: array
+        total:
+          description: The number of pipelines the filter matches across all pages.
+          format: int64
+          type: integer
+      required:
+      - pipelines
+      - total
+      - reservedKeywords
+      type: object
+    LogpipelinetypesLogPipeline:
       properties:
         createdAt:
           format: date-time
@@ -8207,11 +8268,6 @@ components:
           type: string
         updatedBy:
           type: string
-        warnings:
-          description: Problems that do not stop the pipeline from being saved.
-          items:
-            $ref: '#/components/schemas/LogpipelinetypesWarning'
-          type: array
       required:
       - id
       - name
@@ -8220,28 +8276,6 @@ components:
       - state
       - filter
       - spec
-      - warnings
-      type: object
-    LogpipelinetypesListableLogPipelines:
-      properties:
-        pipelines:
-          description: The pipelines on this page, in the order they run.
-          items:
-            $ref: '#/components/schemas/LogpipelinetypesGettableLogPipeline'
-          type: array
-        reservedKeywords:
-          description: The filter keys the query accepts.
-          items:
-            $ref: '#/components/schemas/LogpipelinetypesLogPipelineListDSLKey'
-          type: array
-        total:
-          description: The number of pipelines the filter matches across all pages.
-          format: int64
-          type: integer
-      required:
-      - pipelines
-      - total
-      - reservedKeywords
       type: object
     LogpipelinetypesLogPipelineListDSLKey:
       enum:
@@ -8349,7 +8383,7 @@ components:
       - state
       - updatedAt
       type: object
-    LogpipelinetypesUpdatableLogPipelineOrder:
+    LogpipelinetypesUpdatableLogPipelinePosition:
       properties:
         ids:
           description: The ids of all the pipelines, in the order they should run.
@@ -8358,18 +8392,6 @@ components:
           type: array
       required:
       - ids
-      type: object
-    LogpipelinetypesWarning:
-      properties:
-        field:
-          description: The path of the field the warning is about, for example spec.operators[0].name.
-          type: string
-        message:
-          description: What is wrong with the field.
-          type: string
-      required:
-      - field
-      - message
       type: object
     MetricreductionruletypesAffectedAsset:
       properties:
@@ -24048,7 +24070,7 @@ paths:
               schema:
                 properties:
                   data:
-                    $ref: '#/components/schemas/LogpipelinetypesGettableLogPipeline'
+                    $ref: '#/components/schemas/LogpipelinetypesLogPipeline'
                   status:
                     type: string
                 required:
@@ -24171,7 +24193,7 @@ paths:
               schema:
                 properties:
                   data:
-                    $ref: '#/components/schemas/LogpipelinetypesGettableLogPipeline'
+                    $ref: '#/components/schemas/LogpipelinetypesLogPipeline'
                   status:
                     type: string
                 required:
@@ -24261,7 +24283,7 @@ paths:
               schema:
                 properties:
                   data:
-                    $ref: '#/components/schemas/LogpipelinetypesGettableLogPipeline'
+                    $ref: '#/components/schemas/LogpipelinetypesLogPipeline'
                   status:
                     type: string
                 required:
@@ -24314,17 +24336,17 @@ paths:
       tags:
       - logpipelines
       x-signoz-stability: development
-  /api/v2/log_pipelines/order:
+  /api/v2/log_pipelines/position:
     put:
       deprecated: false
       description: Sets the order the pipelines run in. ids must list every pipeline.
         The new order reaches collectors at the next sync.
-      operationId: UpdateLogPipelinesOrder
+      operationId: UpdateLogPipelinesPosition
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LogpipelinetypesUpdatableLogPipelineOrder'
+              $ref: '#/components/schemas/LogpipelinetypesUpdatableLogPipelinePosition'
       responses:
         "204":
           description: No Content
@@ -24352,6 +24374,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/RenderErrorResponse'
           description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Conflict
         "500":
           content:
             application/json:

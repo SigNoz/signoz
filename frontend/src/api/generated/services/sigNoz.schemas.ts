@@ -9711,6 +9711,85 @@ export interface LlmpricingruletypesUpdatableLLMPricingRulesDTO {
 	rules: LlmpricingruletypesUpdatableLLMPricingRuleDTO[] | null;
 }
 
+export enum LogpipelinetypesStateDTO {
+	enabled = 'enabled',
+	disabled = 'disabled',
+}
+export interface LogpipelinetypesListableLogPipelineDTO {
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	createdAt?: string;
+	/**
+	 * @type string
+	 */
+	createdBy?: string;
+	/**
+	 * @type string
+	 * @description What the pipeline is for. Empty when not set.
+	 */
+	description: string;
+	/**
+	 * @type string
+	 * @description The name shown to people.
+	 */
+	displayName: string;
+	/**
+	 * @type string
+	 * @description The expression that selects the logs the pipeline processes.
+	 */
+	filter: string;
+	/**
+	 * @type string
+	 */
+	id: string;
+	/**
+	 * @type string
+	 * @description The machine name of the pipeline, a DNS-1123 label unique within the organization. Immutable after creation.
+	 */
+	name: string;
+	/**
+	 * @description Only an enabled pipeline runs on collectors.
+	 */
+	state: LogpipelinetypesStateDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	updatedAt?: string;
+	/**
+	 * @type string
+	 */
+	updatedBy?: string;
+}
+
+export enum LogpipelinetypesLogPipelineListDSLKeyDTO {
+	created_at = 'created_at',
+	display_name = 'display_name',
+	name = 'name',
+	state = 'state',
+	updated_at = 'updated_at',
+}
+export interface LogpipelinetypesListableLogPipelinesDTO {
+	/**
+	 * @type array
+	 * @description The pipelines on this page, in the order they run. Get a pipeline for its spec.
+	 */
+	pipelines: LogpipelinetypesListableLogPipelineDTO[];
+	/**
+	 * @type array
+	 * @description The filter keys the query accepts.
+	 */
+	reservedKeywords: LogpipelinetypesLogPipelineListDSLKeyDTO[];
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description The number of pipelines the filter matches across all pages.
+	 */
+	total: number;
+}
+
 /**
  * The settings of the operator. Its fields depend on type.
  */
@@ -9747,24 +9826,7 @@ export interface LogpipelinetypesLogPipelineSpecDTO {
 	operators: LogpipelinetypesOperatorDTO[];
 }
 
-export enum LogpipelinetypesStateDTO {
-	enabled = 'enabled',
-	disabled = 'disabled',
-}
-export interface LogpipelinetypesWarningDTO {
-	/**
-	 * @type string
-	 * @description The path of the field the warning is about, for example spec.operators[0].name.
-	 */
-	field: string;
-	/**
-	 * @type string
-	 * @description What is wrong with the field.
-	 */
-	message: string;
-}
-
-export interface LogpipelinetypesGettableLogPipelineDTO {
+export interface LogpipelinetypesLogPipelineDTO {
 	/**
 	 * @type string
 	 * @format date-time
@@ -9815,37 +9877,6 @@ export interface LogpipelinetypesGettableLogPipelineDTO {
 	 * @type string
 	 */
 	updatedBy?: string;
-	/**
-	 * @type array
-	 * @description Problems that do not stop the pipeline from being saved.
-	 */
-	warnings: LogpipelinetypesWarningDTO[];
-}
-
-export enum LogpipelinetypesLogPipelineListDSLKeyDTO {
-	created_at = 'created_at',
-	display_name = 'display_name',
-	name = 'name',
-	state = 'state',
-	updated_at = 'updated_at',
-}
-export interface LogpipelinetypesListableLogPipelinesDTO {
-	/**
-	 * @type array
-	 * @description The pipelines on this page, in the order they run.
-	 */
-	pipelines: LogpipelinetypesGettableLogPipelineDTO[];
-	/**
-	 * @type array
-	 * @description The filter keys the query accepts.
-	 */
-	reservedKeywords: LogpipelinetypesLogPipelineListDSLKeyDTO[];
-	/**
-	 * @type integer
-	 * @format int64
-	 * @description The number of pipelines the filter matches across all pages.
-	 */
-	total: number;
 }
 
 export interface LogpipelinetypesPostableLogPipelineDTO {
@@ -9912,7 +9943,7 @@ export interface LogpipelinetypesUpdatableLogPipelineDTO {
 	updatedAt: string;
 }
 
-export interface LogpipelinetypesUpdatableLogPipelineOrderDTO {
+export interface LogpipelinetypesUpdatableLogPipelinePositionDTO {
 	/**
 	 * @type array
 	 * @description The ids of all the pipelines, in the order they should run.
@@ -16231,7 +16262,7 @@ export type ListLogPipelines200 = {
 };
 
 export type CreateLogPipeline201 = {
-	data: LogpipelinetypesGettableLogPipelineDTO;
+	data: LogpipelinetypesLogPipelineDTO;
 	/**
 	 * @type string
 	 */
@@ -16245,7 +16276,7 @@ export type GetLogPipelinePathParameters = {
 	id: string;
 };
 export type GetLogPipeline200 = {
-	data: LogpipelinetypesGettableLogPipelineDTO;
+	data: LogpipelinetypesLogPipelineDTO;
 	/**
 	 * @type string
 	 */
@@ -16256,7 +16287,7 @@ export type UpdateLogPipelinePathParameters = {
 	id: string;
 };
 export type UpdateLogPipeline200 = {
-	data: LogpipelinetypesGettableLogPipelineDTO;
+	data: LogpipelinetypesLogPipelineDTO;
 	/**
 	 * @type string
 	 */
