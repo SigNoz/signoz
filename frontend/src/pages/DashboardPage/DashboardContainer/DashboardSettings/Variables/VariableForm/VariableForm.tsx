@@ -20,7 +20,7 @@ import VariableInfoForm from '../components/VariableInfoForm/VariableInfoForm';
 
 /**
  * In-drawer variable editor reproducing the V1 VariableItem layout, built on
- * @signozhq components (antd kept only for the monaco editor, TextArea, Collapse
+ * @signozhq components (antd kept only for the TextArea, Collapse
  * and searchable selects). Master→detail: renders in place of the list. Form
  * state/handlers live in {@link useVariableForm}; the shared list-type rows in
  * {@link ListVariableFields}.

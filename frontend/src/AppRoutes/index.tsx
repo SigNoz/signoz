@@ -350,11 +350,6 @@ function App(): JSX.Element {
 						if (isExpectedRequestFailure(hint?.originalException)) {
 							return null;
 						}
-						// Ignore benign Monaco cancellation errors (name 'Canceled').
-						if (error?.name === 'Canceled') {
-							return null;
-						}
-
 						// Drop the event if its level is 'warning' or 'info'
 						if (event.level === 'warning' || event.level === 'info') {
 							return null;

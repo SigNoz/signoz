@@ -23,6 +23,15 @@ function type(view: EditorView, insert: string): void {
 }
 
 describe('CodeEditor', () => {
+	// First in the file: the editor chunk is loaded once per run.
+	it('says it is loading until the editor arrives', async () => {
+		render(<CodeEditor value="first line" />);
+
+		expect(screen.getByText('Loading...')).toBeInTheDocument();
+		await expect(screen.findByText('first line')).resolves.toBeInTheDocument();
+		expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+	});
+
 	it('reports edits and ignores value updates from outside', async () => {
 		const onChange = jest.fn();
 		const view = await renderEditor({
