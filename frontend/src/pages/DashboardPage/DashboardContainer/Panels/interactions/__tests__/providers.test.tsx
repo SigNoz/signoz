@@ -87,7 +87,7 @@ describe('exploreProvider', () => {
 		byTestId(actions, 'drilldown-view-logs').run?.();
 
 		expect(env.navigate).toHaveBeenCalledTimes(1);
-		const [url, newTab] = (env.navigate as jest.Mock).mock.calls[0];
+		const [url, newTab] = jest.mocked(env.navigate).mock.calls[0];
 		expect(newTab).toBe(true);
 		expect(url).toMatch(/^\/logs\/logs-explorer\?/);
 		expect(url).toContain('startTime=100');
@@ -116,8 +116,7 @@ describe('breakoutProvider', () => {
 		});
 
 		expect(env.openView).toHaveBeenCalledTimes(1);
-		const [panelId, refined, panelType] = (env.openView as jest.Mock).mock
-			.calls[0];
+		const [panelId, refined, panelType] = jest.mocked(env.openView).mock.calls[0];
 		expect(panelId).toBe('p1');
 		expect(panelType).toBe(PANEL_TYPES.TIME_SERIES);
 		expect(refined.builder.queryData[0].groupBy).toStrictEqual([
@@ -134,7 +133,7 @@ describe('breakoutProvider', () => {
 				dataType: DataTypes.String,
 				type: 'tag',
 			});
-			return (env.openView as jest.Mock).mock.calls[0][2];
+			return jest.mocked(env.openView).mock.calls[0][2];
 		};
 		expect(pick(PANEL_TYPES.SCATTER)).toBe(PANEL_TYPES.TABLE);
 		expect(pick(PANEL_TYPES.GEO_MAP)).toBe(PANEL_TYPES.TABLE);
@@ -161,10 +160,10 @@ describe('filterProvider', () => {
 
 		actions[0].run?.();
 
-		const [, refined, panelType] = (env.openView as jest.Mock).mock.calls[0];
+		const [, refined, panelType] = jest.mocked(env.openView).mock.calls[0];
 		expect(panelType).toBe(PANEL_TYPES.TABLE);
-		expect(refined.builder.queryData[0].filters.items).toHaveLength(1);
-		expect(refined.builder.queryData[0].filters.items[0]).toMatchObject({
+		expect(refined.builder.queryData[0].filters?.items).toHaveLength(1);
+		expect(refined.builder.queryData[0].filters?.items[0]).toMatchObject({
 			value: 'frontend',
 		});
 		expect(env.close).toHaveBeenCalled();
