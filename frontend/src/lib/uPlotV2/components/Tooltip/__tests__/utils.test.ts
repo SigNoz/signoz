@@ -336,6 +336,11 @@ describe('Tooltip utils', () => {
 				undefined,
 				'Latency',
 			]);
+			expect(result.map((item) => item.axisLabel)).toStrictEqual([
+				'Primary axis',
+				'Primary axis',
+				'Latency',
+			]);
 		});
 
 		it('numbers unlabelled secondary axes that share a unit', () => {

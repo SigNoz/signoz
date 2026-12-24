@@ -210,6 +210,8 @@ export interface TooltipContentItem {
 	scaleKey?: string;
 	/** Heading drawn above this row: set on the first row of each axis when the tooltip spans several. */
 	groupLabel?: string;
+	/** The row's axis, set on every row when the tooltip spans several; the header names it. */
+	axisLabel?: string;
 	/** Synced receiver series whose metric matches the source's focused series
 	 * on the shared groupBy keys, in 'all' filter mode. List rendering uses this
 	 * to apply the active highlight to matching rows while non-matching rows

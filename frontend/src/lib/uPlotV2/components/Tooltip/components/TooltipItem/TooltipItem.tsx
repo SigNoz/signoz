@@ -7,6 +7,8 @@ import Styles from './TooltipItem.module.scss';
 interface TooltipItemProps {
 	item: TooltipContentItem;
 	isItemActive: boolean;
+	/** Heading above the row; the item's own by default. */
+	groupLabel?: string;
 	/** Draws a rule above the group label, for a group that follows another. */
 	hasDivider?: boolean;
 	containerTestId?: string;
@@ -17,6 +19,7 @@ interface TooltipItemProps {
 export default function TooltipItem({
 	item,
 	isItemActive,
+	groupLabel = item.groupLabel,
 	hasDivider = false,
 	containerTestId = 'uplot-tooltip-item',
 	markerTestId = 'uplot-tooltip-item-marker',
@@ -24,7 +27,7 @@ export default function TooltipItem({
 }: TooltipItemProps): JSX.Element {
 	return (
 		<>
-			{item.groupLabel && (
+			{groupLabel && (
 				<div
 					className={Styles.uplotTooltipGroupLabel}
 					data-has-divider={hasDivider}
@@ -39,7 +42,7 @@ export default function TooltipItem({
 						display="block"
 						textOverflow="ellipsis"
 					>
-						{item.groupLabel}
+						{groupLabel}
 					</Typography>
 				</div>
 			)}
