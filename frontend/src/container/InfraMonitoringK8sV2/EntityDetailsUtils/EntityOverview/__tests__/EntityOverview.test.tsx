@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from 'react-query';
-import { VirtuosoMockContext } from 'react-virtuoso';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NuqsTestingAdapter, OnUrlUpdateFunction } from 'nuqs/adapters/testing';
 
 import { TableColumnDef } from 'components/TanStackTableView';
 import { TestRouter } from 'tests/router';
+import { TableLayoutProvider } from 'tests/TableLayoutProvider';
 
 import { InfraMonitoringEntity } from '../../../constants';
 import EntityOverview from '../EntityOverview';
@@ -83,9 +83,7 @@ function overviewTree(
 		<TestRouter>
 			<QueryClientProvider client={queryClient}>
 				<NuqsTestingAdapter onUrlUpdate={onUrlUpdate}>
-					<VirtuosoMockContext.Provider
-						value={{ viewportHeight: 800, itemHeight: 50 }}
-					>
+					<TableLayoutProvider viewportHeight={800} rowHeight={50}>
 						<EntityOverview
 							category={InfraMonitoringEntity.NODES}
 							attributes={attributes}
@@ -93,7 +91,7 @@ function overviewTree(
 							entityName={attributes['k8s.node.name']}
 							queryKeyPrefix="node"
 						/>
-					</VirtuosoMockContext.Provider>
+					</TableLayoutProvider>
 				</NuqsTestingAdapter>
 			</QueryClientProvider>
 		</TestRouter>

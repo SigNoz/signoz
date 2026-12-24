@@ -94,7 +94,7 @@ const mockListPages = (
 	return requests;
 };
 
-// Tall enough that the mocked virtuoso renders every row and reaches the end.
+// Tall enough that the mocked table layout renders every row and reaches the end.
 const FULL_HEIGHT = 200 * 54;
 
 describe('Traces ListView - infinite scroll', () => {

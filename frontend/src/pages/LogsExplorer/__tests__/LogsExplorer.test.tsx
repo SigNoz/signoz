@@ -1,5 +1,4 @@
 // https://virtuoso.dev/mocking-in-tests/
-import { VirtuosoMockContext } from 'react-virtuoso';
 import {
 	initialQueriesMap,
 	initialQueryBuilderFormValues,
@@ -9,6 +8,7 @@ import { LOCALSTORAGE } from 'constants/localStorage';
 import { noop } from 'lodash-es';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
 import { QueryBuilderContext } from 'providers/QueryBuilder';
+import { TableLayoutProvider } from 'tests/TableLayoutProvider';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
@@ -150,11 +150,9 @@ describe('Logs Explorer Tests', () => {
 	it.skip('Logs Explorer Page should render with data', async () => {
 		const { queryByText, queryByTestId } = render(
 			<PreferenceContextProvider>
-				<VirtuosoMockContext.Provider
-					value={{ viewportHeight: 300, itemHeight: 100 }}
-				>
+				<TableLayoutProvider viewportHeight={300} rowHeight={100}>
 					<LogsExplorer />
-				</VirtuosoMockContext.Provider>
+				</TableLayoutProvider>
 			</PreferenceContextProvider>,
 			undefined,
 			{
@@ -226,11 +224,9 @@ describe('Logs Explorer Tests', () => {
 				}}
 			>
 				<PreferenceContextProvider>
-					<VirtuosoMockContext.Provider
-						value={{ viewportHeight: 300, itemHeight: 100 }}
-					>
+					<TableLayoutProvider viewportHeight={300} rowHeight={100}>
 						<LogsExplorer />
-					</VirtuosoMockContext.Provider>
+					</TableLayoutProvider>
 				</PreferenceContextProvider>
 			</QueryBuilderContext.Provider>,
 			undefined,

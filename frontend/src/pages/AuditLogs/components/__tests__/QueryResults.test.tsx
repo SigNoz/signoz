@@ -2,6 +2,7 @@ import { TelemetryFieldKey } from 'api/v5/v5';
 import ROUTES from 'constants/routes';
 import { VirtuosoMockContext } from 'react-virtuoso';
 import APIError from 'types/api/error';
+import { TableLayoutProvider } from 'tests/TableLayoutProvider';
 import {
 	NO_DELAY_USER_EVENT,
 	render,
@@ -46,16 +47,18 @@ function renderResults(
 ): void {
 	render(
 		<VirtuosoMockContext.Provider value={{ viewportHeight: 800, itemHeight: 40 }}>
-			<QueryResults
-				logs={logs}
-				isLoading={false}
-				isFetching={false}
-				isPreviousData={false}
-				isError={false}
-				error={null}
-				onEndReached={jest.fn()}
-				{...props}
-			/>
+			<TableLayoutProvider viewportHeight={800} rowHeight={40}>
+				<QueryResults
+					logs={logs}
+					isLoading={false}
+					isFetching={false}
+					isPreviousData={false}
+					isError={false}
+					error={null}
+					onEndReached={jest.fn()}
+					{...props}
+				/>
+			</TableLayoutProvider>
 		</VirtuosoMockContext.Provider>,
 		undefined,
 		{ initialRoute },
