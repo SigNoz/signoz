@@ -1,7 +1,7 @@
 import { groupPoints, layoutBadgeRows, resolveOverlayHit } from '../geometry';
 
 describe('resolveOverlayHit', () => {
-	const areas = [
+	const areas: Parameters<typeof resolveOverlayHit>[0] = [
 		{
 			x: 100,
 			badges: [
@@ -15,7 +15,7 @@ describe('resolveOverlayHit', () => {
 		},
 		{
 			x: 150,
-			span: [110, 190] as [number, number],
+			span: [110, 190],
 			badges: [{ left: 142, right: 158, top: 36, bottom: 52 }],
 		},
 	];

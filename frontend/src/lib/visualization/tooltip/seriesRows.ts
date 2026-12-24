@@ -5,7 +5,7 @@ import uPlot, { AlignedData, Series } from 'uplot';
 
 import type { TooltipRow } from './types';
 
-export const FALLBACK_SERIES_COLOR = '#000000';
+const FALLBACK_SERIES_COLOR = '#000000';
 const NO_DATA = 'No Data';
 
 export function resolveSeriesColor(
