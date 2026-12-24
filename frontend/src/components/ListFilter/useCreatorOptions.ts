@@ -9,7 +9,7 @@ import { UserListPermission } from 'lib/authz/hooks/useAuthZ/permissions/user.pe
 import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
 
 import { CREATOR_OPTIONS_LIMIT, CREATOR_SEARCH_DEBOUNCE_MS } from './constants';
-import { literal } from './dsl/dslGrammar';
+import { escapeLiteral } from './dsl/dslGrammar';
 import type {
 	CreatorOption,
 	UseCreatorOptionsArgs,
@@ -39,7 +39,9 @@ export function useCreatorOptions({
 			sort: TypesUserListSortDTO.email,
 			order: TypesUserListOrderDTO.asc,
 			// Free text: the server matches it against name and email, ignoring case.
-			...(debouncedSearchText ? { query: literal(debouncedSearchText) } : {}),
+			...(debouncedSearchText
+				? { query: escapeLiteral(debouncedSearchText) }
+				: {}),
 		},
 		{ query: { enabled: canListUsers, keepPreviousData: true } },
 	);

@@ -4,9 +4,9 @@
 // dslGrammar.ts; caret/stage detection in dslTokenizer.ts.
 import {
 	classifyField,
+	escapeLiteral,
 	findField,
 	LIST_OPERATORS,
-	literal,
 	OPERATOR_MATRIX,
 	unescapeLiteral,
 	VALUELESS_OPERATORS,
@@ -206,7 +206,9 @@ const valueSuggestions = (
 			const label =
 				v === source.currentUserEmail && USER_KEYS.has(key) ? `${v} (me)` : v;
 			if (isList) {
-				const values = [...(list?.committed ?? []), v].map(literal).join(', ');
+				const values = [...(list?.committed ?? []), v]
+					.map(escapeLiteral)
+					.join(', ');
 				return {
 					label,
 					// Append inside the existing `[...]` (its `]` stays after the caret),
@@ -220,7 +222,7 @@ const valueSuggestions = (
 			return {
 				label,
 				// Trailing space so picking a value lands the caret in the connector slot.
-				insertText: `${literal(v)} `,
+				insertText: `${escapeLiteral(v)} `,
 				kind: 'value',
 			};
 		});
