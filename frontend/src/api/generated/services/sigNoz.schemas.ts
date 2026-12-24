@@ -65,19 +65,12 @@ export interface AiobservabilitytypesToolCallRequestPartDTO {
 export enum AiobservabilitytypesToolCallResponsePartDTOType {
 	tool_call_response = 'tool_call_response',
 }
-export type AiobservabilitytypesToolCallResponsePartDTOResponse =
-	| unknown
-	| null;
-
 export interface AiobservabilitytypesToolCallResponsePartDTO {
 	/**
 	 * @type string,null
 	 */
 	id?: string | null;
-	/**
-	 * @nullable true
-	 */
-	response: AiobservabilitytypesToolCallResponsePartDTOResponse;
+	response: unknown;
 	/**
 	 * @type string
 	 * @enum tool_call_response
@@ -2719,18 +2712,28 @@ export type CloudintegrationtypesAgentReportDTOData = CloudintegrationtypesAgent
 /**
  * @nullable
  */
+export type CloudintegrationtypesAgentReportDTOSyncState = CloudintegrationtypesSyncStateDTO | null;
+
+/**
+ * @nullable
+ */
 export type CloudintegrationtypesAgentReportDTO = {
 	/**
 	 * @type object,null
 	 */
 	data: CloudintegrationtypesAgentReportDTOData;
-	syncState: CloudintegrationtypesSyncStateDTO | null;
+	syncState: CloudintegrationtypesAgentReportDTOSyncState;
 	/**
 	 * @type integer
 	 * @format int64
 	 */
 	timestampMillis: number;
 } | null;
+
+/**
+ * @nullable
+ */
+export type CloudintegrationtypesAccountDTOAgentReport = CloudintegrationtypesAgentReportDTO | null;
 
 export interface CloudintegrationtypesAzureAccountConfigDTO {
 	/**
@@ -2770,7 +2773,7 @@ export interface CloudintegrationtypesAccountConfigDTO {
 }
 
 export interface CloudintegrationtypesAccountDTO {
-	agentReport: CloudintegrationtypesAgentReportDTO | null;
+	agentReport: CloudintegrationtypesAccountDTOAgentReport;
 	config: CloudintegrationtypesAccountConfigDTO;
 	/**
 	 * @type string
@@ -3053,9 +3056,19 @@ export type CloudintegrationtypesGCPMetricsCollectionStrategyDTO = {
 	metricNames: string[];
 } | null;
 
+/**
+ * @nullable
+ */
+export type CloudintegrationtypesGCPTelemetryCollectionStrategyDTOLogs = CloudintegrationtypesGCPLogsCollectionStrategyDTO | null;
+
+/**
+ * @nullable
+ */
+export type CloudintegrationtypesGCPTelemetryCollectionStrategyDTOMetrics = CloudintegrationtypesGCPMetricsCollectionStrategyDTO | null;
+
 export interface CloudintegrationtypesGCPTelemetryCollectionStrategyDTO {
-	logs: CloudintegrationtypesGCPLogsCollectionStrategyDTO | null;
-	metrics: CloudintegrationtypesGCPMetricsCollectionStrategyDTO | null;
+	logs: CloudintegrationtypesGCPTelemetryCollectionStrategyDTOLogs;
+	metrics: CloudintegrationtypesGCPTelemetryCollectionStrategyDTOMetrics;
 }
 
 export interface CloudintegrationtypesGCPIntegrationConfigDTO {
@@ -3176,6 +3189,16 @@ export type CloudintegrationtypesIntegrationConfigDTO = {
 	telemetry: CloudintegrationtypesOldAWSCollectionStrategyDTO;
 } | null;
 
+/**
+ * @nullable
+ */
+export type CloudintegrationtypesGettableAgentCheckInDTOIntegrationConfig = CloudintegrationtypesIntegrationConfigDTO | null;
+
+/**
+ * @nullable
+ */
+export type CloudintegrationtypesGettableAgentCheckInDTOSyncState = CloudintegrationtypesSyncStateDTO | null;
+
 export interface CloudintegrationtypesProviderIntegrationConfigDTO {
 	aws?: CloudintegrationtypesAWSIntegrationConfigDTO;
 	azure?: CloudintegrationtypesAzureIntegrationConfigDTO;
@@ -3195,7 +3218,7 @@ export interface CloudintegrationtypesGettableAgentCheckInDTO {
 	 * @type string
 	 */
 	cloudIntegrationId: string;
-	integration_config: CloudintegrationtypesIntegrationConfigDTO | null;
+	integration_config: CloudintegrationtypesGettableAgentCheckInDTOIntegrationConfig;
 	integrationConfig: CloudintegrationtypesProviderIntegrationConfigDTO;
 	/**
 	 * @type string
@@ -3211,7 +3234,7 @@ export interface CloudintegrationtypesGettableAgentCheckInDTO {
 	 * @format date-time
 	 */
 	removedAt: string | null;
-	syncState: CloudintegrationtypesSyncStateDTO | null;
+	syncState: CloudintegrationtypesGettableAgentCheckInDTOSyncState;
 }
 
 export interface CloudintegrationtypesServiceMetadataDTO {
@@ -3287,6 +3310,11 @@ export interface CloudintegrationtypesPostableAgentCheckInDTO {
 	syncedVersion?: number | null;
 }
 
+/**
+ * @nullable
+ */
+export type CloudintegrationtypesServiceDTOCloudIntegrationService = CloudintegrationtypesCloudIntegrationServiceDTO | null;
+
 export interface CloudintegrationtypesStorableIntegrationDashboardDTO {
 	/**
 	 * @type string
@@ -3348,7 +3376,7 @@ export interface CloudintegrationtypesSupportedSignalsDTO {
 
 export interface CloudintegrationtypesServiceDTO {
 	assets: CloudintegrationtypesServiceAssetsDTO;
-	cloudIntegrationService: CloudintegrationtypesCloudIntegrationServiceDTO | null;
+	cloudIntegrationService: CloudintegrationtypesServiceDTOCloudIntegrationService;
 	dataCollected: CloudintegrationtypesDataCollectedDTO;
 	/**
 	 * @type string
@@ -11184,9 +11212,9 @@ export type TelemetrystoretypesGranulesDTO = {
 } | null;
 
 /**
- * The granule analysis for the statement; null unless verbose was requested.
+ * @nullable
  */
-export type Querybuildertypesv5PreviewStatementDTOGranules = TelemetrystoretypesGranulesDTO | null;
+export type Querybuildertypesv5PreviewStatementDTOGranulesAllOf = TelemetrystoretypesGranulesDTO | null;
 
 export interface TelemetrystoretypesEstimateEntryDTO {
 	/**
@@ -11233,7 +11261,7 @@ export interface Querybuildertypesv5PreviewStatementDTO {
 	/**
 	 * @description The granule analysis for the statement; null unless verbose was requested.
 	 */
-	granules: Querybuildertypesv5PreviewStatementDTOGranules;
+	granules: Querybuildertypesv5PreviewStatementDTOGranulesAllOf;
 }
 
 export interface Querybuildertypesv5TimeSeriesDataDTO {
@@ -12934,8 +12962,13 @@ export type SpantypesSpanMapperGroupConditionDTO = {
 	resource: SpantypesSpanMapperGroupConditionKeyDTO[] | null;
 } | null;
 
+/**
+ * @nullable
+ */
+export type SpantypesSpanMapperGroupDTOCondition = SpantypesSpanMapperGroupConditionDTO | null;
+
 export interface SpantypesSpanMapperGroupDTO {
-	condition: SpantypesSpanMapperGroupConditionDTO | null;
+	condition: SpantypesSpanMapperGroupDTOCondition;
 	/**
 	 * @type string
 	 * @format date-time
@@ -13614,8 +13647,13 @@ export interface SpantypesPostableSpanMapperDTO {
 	name: string;
 }
 
+/**
+ * @nullable
+ */
+export type SpantypesPostableSpanMapperGroupDTOCondition = SpantypesSpanMapperGroupConditionDTO | null;
+
 export interface SpantypesPostableSpanMapperGroupDTO {
-	condition: SpantypesSpanMapperGroupConditionDTO | null;
+	condition: SpantypesPostableSpanMapperGroupDTOCondition;
 	/**
 	 * @type boolean
 	 */
@@ -13626,8 +13664,13 @@ export interface SpantypesPostableSpanMapperGroupDTO {
 	name: string;
 }
 
+/**
+ * @nullable
+ */
+export type SpantypesPostableSpanMapperTestGroupDTOCondition = SpantypesSpanMapperGroupConditionDTO | null;
+
 export interface SpantypesPostableSpanMapperTestGroupDTO {
-	condition: SpantypesSpanMapperGroupConditionDTO | null;
+	condition: SpantypesPostableSpanMapperTestGroupDTOCondition;
 	/**
 	 * @type boolean
 	 */
@@ -13983,8 +14026,13 @@ export interface SpantypesUpdatableSpanMapperDTO {
 	fieldContext?: SpantypesFieldContextDTO;
 }
 
+/**
+ * @nullable
+ */
+export type SpantypesUpdatableSpanMapperGroupDTOCondition = SpantypesSpanMapperGroupConditionDTO | null;
+
 export interface SpantypesUpdatableSpanMapperGroupDTO {
-	condition?: SpantypesSpanMapperGroupConditionDTO | null;
+	condition?: SpantypesUpdatableSpanMapperGroupDTOCondition;
 	/**
 	 * @type boolean,null
 	 */

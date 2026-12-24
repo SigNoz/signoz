@@ -6,11 +6,15 @@
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
+	DataTag,
+	DefinedInitialDataOptions,
+	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
+	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
@@ -85,6 +89,9 @@ export const createServiceAccountRole = (
 	});
 };
 
+export const getCreateServiceAccountRoleMutationKey = () =>
+	['createServiceAccountRole'] as const;
+
 export const getCreateServiceAccountRoleMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -92,16 +99,16 @@ export const getCreateServiceAccountRoleMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createServiceAccountRole>>,
 		TError,
-		{ data?: BodyType<ServiceaccounttypesPostableServiceAccountRoleDTO> },
+		CreateServiceAccountRoleMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createServiceAccountRole>>,
 	TError,
-	{ data?: BodyType<ServiceaccounttypesPostableServiceAccountRoleDTO> },
+	CreateServiceAccountRoleMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['createServiceAccountRole'];
+	const mutationKey = getCreateServiceAccountRoleMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -112,7 +119,7 @@ export const getCreateServiceAccountRoleMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createServiceAccountRole>>,
-		{ data?: BodyType<ServiceaccounttypesPostableServiceAccountRoleDTO> }
+		CreateServiceAccountRoleMutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -130,27 +137,37 @@ export type CreateServiceAccountRoleMutationBody =
 	| undefined;
 export type CreateServiceAccountRoleMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type CreateServiceAccountRoleMutationVariables = {
+	data?: BodyType<ServiceaccounttypesPostableServiceAccountRoleDTO>;
+};
 
 /**
+ * This endpoint assigns a role to a service account
  * @summary Create service account role
  */
 export const useCreateServiceAccountRole = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof createServiceAccountRole>>,
-		TError,
-		{ data?: BodyType<ServiceaccounttypesPostableServiceAccountRoleDTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof createServiceAccountRole>>,
+			TError,
+			CreateServiceAccountRoleMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof createServiceAccountRole>>,
 	TError,
-	{ data?: BodyType<ServiceaccounttypesPostableServiceAccountRoleDTO> },
+	CreateServiceAccountRoleMutationVariables,
 	TContext
 > => {
-	return useMutation(getCreateServiceAccountRoleMutationOptions(options));
+	return useMutation(
+		getCreateServiceAccountRoleMutationOptions(options),
+		queryClient,
+	);
 };
 /**
  * This endpoint revokes a role from a service account
@@ -167,6 +184,9 @@ export const deleteServiceAccountRole = (
 	});
 };
 
+export const getDeleteServiceAccountRoleMutationKey = () =>
+	['deleteServiceAccountRole'] as const;
+
 export const getDeleteServiceAccountRoleMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -174,16 +194,16 @@ export const getDeleteServiceAccountRoleMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteServiceAccountRole>>,
 		TError,
-		{ pathParams: DeleteServiceAccountRolePathParameters },
+		DeleteServiceAccountRoleMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteServiceAccountRole>>,
 	TError,
-	{ pathParams: DeleteServiceAccountRolePathParameters },
+	DeleteServiceAccountRoleMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['deleteServiceAccountRole'];
+	const mutationKey = getDeleteServiceAccountRoleMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -194,7 +214,7 @@ export const getDeleteServiceAccountRoleMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteServiceAccountRole>>,
-		{ pathParams: DeleteServiceAccountRolePathParameters }
+		DeleteServiceAccountRoleMutationVariables
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -210,27 +230,37 @@ export type DeleteServiceAccountRoleMutationResult = NonNullable<
 
 export type DeleteServiceAccountRoleMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type DeleteServiceAccountRoleMutationVariables = {
+	pathParams: DeleteServiceAccountRolePathParameters;
+};
 
 /**
+ * This endpoint revokes a role from a service account
  * @summary Delete service account role
  */
 export const useDeleteServiceAccountRole = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof deleteServiceAccountRole>>,
-		TError,
-		{ pathParams: DeleteServiceAccountRolePathParameters },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof deleteServiceAccountRole>>,
+			TError,
+			DeleteServiceAccountRoleMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof deleteServiceAccountRole>>,
 	TError,
-	{ pathParams: DeleteServiceAccountRolePathParameters },
+	DeleteServiceAccountRoleMutationVariables,
 	TContext
 > => {
-	return useMutation(getDeleteServiceAccountRoleMutationOptions(options));
+	return useMutation(
+		getDeleteServiceAccountRoleMutationOptions(options),
+		queryClient,
+	);
 };
 /**
  * This endpoint gets an existing service account role
@@ -250,7 +280,12 @@ export const getServiceAccountRole = (
 export const getGetServiceAccountRoleQueryKey = ({
 	id,
 }: GetServiceAccountRolePathParameters) => {
-	return [`/api/v1/service_account_roles/${id}`] as const;
+	const queryKey = [`/api/v1/service_account_roles/${id}`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getServiceAccountRole>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetServiceAccountRoleQueryOptions = <
@@ -259,10 +294,12 @@ export const getGetServiceAccountRoleQueryOptions = <
 >(
 	{ id }: GetServiceAccountRolePathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getServiceAccountRole>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getServiceAccountRole>>,
+				TError,
+				TData
+			>
 		>;
 	},
 ) => {
@@ -284,7 +321,13 @@ export const getGetServiceAccountRoleQueryOptions = <
 		Awaited<ReturnType<typeof getServiceAccountRole>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getServiceAccountRole>>,
+			TError
+		>;
+	};
 };
 
 export type GetServiceAccountRoleQueryResult = NonNullable<
@@ -293,33 +336,143 @@ export type GetServiceAccountRoleQueryResult = NonNullable<
 export type GetServiceAccountRoleQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint gets an existing service account role
  * @summary Get service account role
  */
-
+export function useGetServiceAccountRole<
+	TData = Awaited<ReturnType<typeof getServiceAccountRole>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetServiceAccountRolePathParameters,
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getServiceAccountRole>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getServiceAccountRole>>,
+					TError,
+					Awaited<ReturnType<typeof getServiceAccountRole>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getServiceAccountRole>>,
+		TError
+	>;
+};
+/**
+ * This endpoint gets an existing service account role
+ * @summary Get service account role
+ */
+export function useGetServiceAccountRole<
+	TData = Awaited<ReturnType<typeof getServiceAccountRole>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetServiceAccountRolePathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getServiceAccountRole>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getServiceAccountRole>>,
+					TError,
+					Awaited<ReturnType<typeof getServiceAccountRole>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getServiceAccountRole>>,
+		TError
+	>;
+};
+/**
+ * This endpoint gets an existing service account role
+ * @summary Get service account role
+ */
+export function useGetServiceAccountRole<
+	TData = Awaited<ReturnType<typeof getServiceAccountRole>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetServiceAccountRolePathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getServiceAccountRole>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getServiceAccountRole>>,
+		TError
+	>;
+};
+/**
+ * This endpoint gets an existing service account role
+ * @summary Get service account role
+ */
 export function useGetServiceAccountRole<
 	TData = Awaited<ReturnType<typeof getServiceAccountRole>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetServiceAccountRolePathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getServiceAccountRole>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getServiceAccountRole>>,
+				TError,
+				TData
+			>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getServiceAccountRole>>,
+		TError
+	>;
+} {
 	const queryOptions = getGetServiceAccountRoleQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getServiceAccountRole>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get service account role
+ * @summary Invalidates the {@link useGetServiceAccountRole} query
  */
 export const invalidateGetServiceAccountRole = async (
 	queryClient: QueryClient,
@@ -353,7 +506,15 @@ export const listServiceAccounts = (
 export const getListServiceAccountsQueryKey = (
 	params?: ListServiceAccountsParams,
 ) => {
-	return [`/api/v1/service_accounts`, ...(params ? [params] : [])] as const;
+	const queryKey = [
+		`/api/v1/service_accounts`,
+		...(params ? [params] : []),
+	] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof listServiceAccounts>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getListServiceAccountsQueryOptions = <
@@ -362,10 +523,12 @@ export const getListServiceAccountsQueryOptions = <
 >(
 	params?: ListServiceAccountsParams,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof listServiceAccounts>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listServiceAccounts>>,
+				TError,
+				TData
+			>
 		>;
 	},
 ) => {
@@ -382,7 +545,13 @@ export const getListServiceAccountsQueryOptions = <
 		Awaited<ReturnType<typeof listServiceAccounts>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof listServiceAccounts>>,
+			TError
+		>;
+	};
 };
 
 export type ListServiceAccountsQueryResult = NonNullable<
@@ -391,33 +560,143 @@ export type ListServiceAccountsQueryResult = NonNullable<
 export type ListServiceAccountsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * Returns a page of the service accounts for an organisation. `query` is a filter expression over name, email, status, created_at and updated_at, for example `status = 'active'`; `sort`/`order` pick the ordering and `limit`/`offset` the page.
  * @summary List service accounts
  */
-
+export function useListServiceAccounts<
+	TData = Awaited<ReturnType<typeof listServiceAccounts>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params: undefined | ListServiceAccountsParams,
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listServiceAccounts>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listServiceAccounts>>,
+					TError,
+					Awaited<ReturnType<typeof listServiceAccounts>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listServiceAccounts>>,
+		TError
+	>;
+};
+/**
+ * Returns a page of the service accounts for an organisation. `query` is a filter expression over name, email, status, created_at and updated_at, for example `status = 'active'`; `sort`/`order` pick the ordering and `limit`/`offset` the page.
+ * @summary List service accounts
+ */
 export function useListServiceAccounts<
 	TData = Awaited<ReturnType<typeof listServiceAccounts>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: ListServiceAccountsParams,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof listServiceAccounts>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listServiceAccounts>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listServiceAccounts>>,
+					TError,
+					Awaited<ReturnType<typeof listServiceAccounts>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listServiceAccounts>>,
+		TError
+	>;
+};
+/**
+ * Returns a page of the service accounts for an organisation. `query` is a filter expression over name, email, status, created_at and updated_at, for example `status = 'active'`; `sort`/`order` pick the ordering and `limit`/`offset` the page.
+ * @summary List service accounts
+ */
+export function useListServiceAccounts<
+	TData = Awaited<ReturnType<typeof listServiceAccounts>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params?: ListServiceAccountsParams,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listServiceAccounts>>,
+				TError,
+				TData
+			>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listServiceAccounts>>,
+		TError
+	>;
+};
+/**
+ * Returns a page of the service accounts for an organisation. `query` is a filter expression over name, email, status, created_at and updated_at, for example `status = 'active'`; `sort`/`order` pick the ordering and `limit`/`offset` the page.
+ * @summary List service accounts
+ */
+export function useListServiceAccounts<
+	TData = Awaited<ReturnType<typeof listServiceAccounts>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params?: ListServiceAccountsParams,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listServiceAccounts>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listServiceAccounts>>,
+		TError
+	>;
+} {
 	const queryOptions = getListServiceAccountsQueryOptions(params, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof listServiceAccounts>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary List service accounts
+ * @summary Invalidates the {@link useListServiceAccounts} query
  */
 export const invalidateListServiceAccounts = async (
 	queryClient: QueryClient,
@@ -449,6 +728,9 @@ export const createServiceAccount = (
 	});
 };
 
+export const getCreateServiceAccountMutationKey = () =>
+	['createServiceAccount'] as const;
+
 export const getCreateServiceAccountMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -456,16 +738,16 @@ export const getCreateServiceAccountMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createServiceAccount>>,
 		TError,
-		{ data?: BodyType<ServiceaccounttypesPostableServiceAccountDTO> },
+		CreateServiceAccountMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createServiceAccount>>,
 	TError,
-	{ data?: BodyType<ServiceaccounttypesPostableServiceAccountDTO> },
+	CreateServiceAccountMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['createServiceAccount'];
+	const mutationKey = getCreateServiceAccountMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -476,7 +758,7 @@ export const getCreateServiceAccountMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createServiceAccount>>,
-		{ data?: BodyType<ServiceaccounttypesPostableServiceAccountDTO> }
+		CreateServiceAccountMutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -494,27 +776,37 @@ export type CreateServiceAccountMutationBody =
 	| undefined;
 export type CreateServiceAccountMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type CreateServiceAccountMutationVariables = {
+	data?: BodyType<ServiceaccounttypesPostableServiceAccountDTO>;
+};
 
 /**
+ * This endpoint creates a service account
  * @summary Create service account
  */
 export const useCreateServiceAccount = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof createServiceAccount>>,
-		TError,
-		{ data?: BodyType<ServiceaccounttypesPostableServiceAccountDTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof createServiceAccount>>,
+			TError,
+			CreateServiceAccountMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof createServiceAccount>>,
 	TError,
-	{ data?: BodyType<ServiceaccounttypesPostableServiceAccountDTO> },
+	CreateServiceAccountMutationVariables,
 	TContext
 > => {
-	return useMutation(getCreateServiceAccountMutationOptions(options));
+	return useMutation(
+		getCreateServiceAccountMutationOptions(options),
+		queryClient,
+	);
 };
 /**
  * This endpoint deletes an existing service account
@@ -531,6 +823,9 @@ export const deleteServiceAccount = (
 	});
 };
 
+export const getDeleteServiceAccountMutationKey = () =>
+	['deleteServiceAccount'] as const;
+
 export const getDeleteServiceAccountMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -538,16 +833,16 @@ export const getDeleteServiceAccountMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteServiceAccount>>,
 		TError,
-		{ pathParams: DeleteServiceAccountPathParameters },
+		DeleteServiceAccountMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteServiceAccount>>,
 	TError,
-	{ pathParams: DeleteServiceAccountPathParameters },
+	DeleteServiceAccountMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['deleteServiceAccount'];
+	const mutationKey = getDeleteServiceAccountMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -558,7 +853,7 @@ export const getDeleteServiceAccountMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteServiceAccount>>,
-		{ pathParams: DeleteServiceAccountPathParameters }
+		DeleteServiceAccountMutationVariables
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -574,27 +869,37 @@ export type DeleteServiceAccountMutationResult = NonNullable<
 
 export type DeleteServiceAccountMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type DeleteServiceAccountMutationVariables = {
+	pathParams: DeleteServiceAccountPathParameters;
+};
 
 /**
+ * This endpoint deletes an existing service account
  * @summary Deletes a service account
  */
 export const useDeleteServiceAccount = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof deleteServiceAccount>>,
-		TError,
-		{ pathParams: DeleteServiceAccountPathParameters },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof deleteServiceAccount>>,
+			TError,
+			DeleteServiceAccountMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof deleteServiceAccount>>,
 	TError,
-	{ pathParams: DeleteServiceAccountPathParameters },
+	DeleteServiceAccountMutationVariables,
 	TContext
 > => {
-	return useMutation(getDeleteServiceAccountMutationOptions(options));
+	return useMutation(
+		getDeleteServiceAccountMutationOptions(options),
+		queryClient,
+	);
 };
 /**
  * This endpoint gets an existing service account
@@ -614,7 +919,12 @@ export const getServiceAccount = (
 export const getGetServiceAccountQueryKey = ({
 	id,
 }: GetServiceAccountPathParameters) => {
-	return [`/api/v1/service_accounts/${id}`] as const;
+	const queryKey = [`/api/v1/service_accounts/${id}`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getServiceAccount>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetServiceAccountQueryOptions = <
@@ -623,10 +933,8 @@ export const getGetServiceAccountQueryOptions = <
 >(
 	{ id }: GetServiceAccountPathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getServiceAccount>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getServiceAccount>>, TError, TData>
 		>;
 	},
 ) => {
@@ -648,7 +956,13 @@ export const getGetServiceAccountQueryOptions = <
 		Awaited<ReturnType<typeof getServiceAccount>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getServiceAccount>>,
+			TError
+		>;
+	};
 };
 
 export type GetServiceAccountQueryResult = NonNullable<
@@ -657,33 +971,127 @@ export type GetServiceAccountQueryResult = NonNullable<
 export type GetServiceAccountQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint gets an existing service account
  * @summary Gets a service account
  */
-
+export function useGetServiceAccount<
+	TData = Awaited<ReturnType<typeof getServiceAccount>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetServiceAccountPathParameters,
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getServiceAccount>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getServiceAccount>>,
+					TError,
+					Awaited<ReturnType<typeof getServiceAccount>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getServiceAccount>>,
+		TError
+	>;
+};
+/**
+ * This endpoint gets an existing service account
+ * @summary Gets a service account
+ */
+export function useGetServiceAccount<
+	TData = Awaited<ReturnType<typeof getServiceAccount>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetServiceAccountPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getServiceAccount>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getServiceAccount>>,
+					TError,
+					Awaited<ReturnType<typeof getServiceAccount>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getServiceAccount>>,
+		TError
+	>;
+};
+/**
+ * This endpoint gets an existing service account
+ * @summary Gets a service account
+ */
+export function useGetServiceAccount<
+	TData = Awaited<ReturnType<typeof getServiceAccount>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetServiceAccountPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getServiceAccount>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getServiceAccount>>,
+		TError
+	>;
+};
+/**
+ * This endpoint gets an existing service account
+ * @summary Gets a service account
+ */
 export function useGetServiceAccount<
 	TData = Awaited<ReturnType<typeof getServiceAccount>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetServiceAccountPathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getServiceAccount>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getServiceAccount>>, TError, TData>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getServiceAccount>>,
+		TError
+	>;
+} {
 	const queryOptions = getGetServiceAccountQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getServiceAccount>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Gets a service account
+ * @summary Invalidates the {@link useGetServiceAccount} query
  */
 export const invalidateGetServiceAccount = async (
 	queryClient: QueryClient,
@@ -716,6 +1124,9 @@ export const updateServiceAccount = (
 	});
 };
 
+export const getUpdateServiceAccountMutationKey = () =>
+	['updateServiceAccount'] as const;
+
 export const getUpdateServiceAccountMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -723,22 +1134,16 @@ export const getUpdateServiceAccountMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateServiceAccount>>,
 		TError,
-		{
-			pathParams: UpdateServiceAccountPathParameters;
-			data?: BodyType<ServiceaccounttypesPostableServiceAccountDTO>;
-		},
+		UpdateServiceAccountMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateServiceAccount>>,
 	TError,
-	{
-		pathParams: UpdateServiceAccountPathParameters;
-		data?: BodyType<ServiceaccounttypesPostableServiceAccountDTO>;
-	},
+	UpdateServiceAccountMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['updateServiceAccount'];
+	const mutationKey = getUpdateServiceAccountMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -749,10 +1154,7 @@ export const getUpdateServiceAccountMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateServiceAccount>>,
-		{
-			pathParams: UpdateServiceAccountPathParameters;
-			data?: BodyType<ServiceaccounttypesPostableServiceAccountDTO>;
-		}
+		UpdateServiceAccountMutationVariables
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -770,33 +1172,38 @@ export type UpdateServiceAccountMutationBody =
 	| undefined;
 export type UpdateServiceAccountMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type UpdateServiceAccountMutationVariables = {
+	pathParams: UpdateServiceAccountPathParameters;
+	data?: BodyType<ServiceaccounttypesPostableServiceAccountDTO>;
+};
 
 /**
+ * This endpoint updates an existing service account
  * @summary Updates a service account
  */
 export const useUpdateServiceAccount = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof updateServiceAccount>>,
-		TError,
-		{
-			pathParams: UpdateServiceAccountPathParameters;
-			data?: BodyType<ServiceaccounttypesPostableServiceAccountDTO>;
-		},
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof updateServiceAccount>>,
+			TError,
+			UpdateServiceAccountMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof updateServiceAccount>>,
 	TError,
-	{
-		pathParams: UpdateServiceAccountPathParameters;
-		data?: BodyType<ServiceaccounttypesPostableServiceAccountDTO>;
-	},
+	UpdateServiceAccountMutationVariables,
 	TContext
 > => {
-	return useMutation(getUpdateServiceAccountMutationOptions(options));
+	return useMutation(
+		getUpdateServiceAccountMutationOptions(options),
+		queryClient,
+	);
 };
 /**
  * This endpoint lists the service account keys
@@ -816,7 +1223,12 @@ export const listServiceAccountKeys = (
 export const getListServiceAccountKeysQueryKey = ({
 	id,
 }: ListServiceAccountKeysPathParameters) => {
-	return [`/api/v1/service_accounts/${id}/keys`] as const;
+	const queryKey = [`/api/v1/service_accounts/${id}/keys`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof listServiceAccountKeys>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getListServiceAccountKeysQueryOptions = <
@@ -825,10 +1237,12 @@ export const getListServiceAccountKeysQueryOptions = <
 >(
 	{ id }: ListServiceAccountKeysPathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof listServiceAccountKeys>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listServiceAccountKeys>>,
+				TError,
+				TData
+			>
 		>;
 	},
 ) => {
@@ -850,7 +1264,13 @@ export const getListServiceAccountKeysQueryOptions = <
 		Awaited<ReturnType<typeof listServiceAccountKeys>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof listServiceAccountKeys>>,
+			TError
+		>;
+	};
 };
 
 export type ListServiceAccountKeysQueryResult = NonNullable<
@@ -860,33 +1280,143 @@ export type ListServiceAccountKeysQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint lists the service account keys
  * @summary List service account keys
  */
-
+export function useListServiceAccountKeys<
+	TData = Awaited<ReturnType<typeof listServiceAccountKeys>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: ListServiceAccountKeysPathParameters,
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listServiceAccountKeys>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listServiceAccountKeys>>,
+					TError,
+					Awaited<ReturnType<typeof listServiceAccountKeys>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listServiceAccountKeys>>,
+		TError
+	>;
+};
+/**
+ * This endpoint lists the service account keys
+ * @summary List service account keys
+ */
+export function useListServiceAccountKeys<
+	TData = Awaited<ReturnType<typeof listServiceAccountKeys>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: ListServiceAccountKeysPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listServiceAccountKeys>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listServiceAccountKeys>>,
+					TError,
+					Awaited<ReturnType<typeof listServiceAccountKeys>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listServiceAccountKeys>>,
+		TError
+	>;
+};
+/**
+ * This endpoint lists the service account keys
+ * @summary List service account keys
+ */
+export function useListServiceAccountKeys<
+	TData = Awaited<ReturnType<typeof listServiceAccountKeys>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: ListServiceAccountKeysPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listServiceAccountKeys>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listServiceAccountKeys>>,
+		TError
+	>;
+};
+/**
+ * This endpoint lists the service account keys
+ * @summary List service account keys
+ */
 export function useListServiceAccountKeys<
 	TData = Awaited<ReturnType<typeof listServiceAccountKeys>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: ListServiceAccountKeysPathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof listServiceAccountKeys>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listServiceAccountKeys>>,
+				TError,
+				TData
+			>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listServiceAccountKeys>>,
+		TError
+	>;
+} {
 	const queryOptions = getListServiceAccountKeysQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof listServiceAccountKeys>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary List service account keys
+ * @summary Invalidates the {@link useListServiceAccountKeys} query
  */
 export const invalidateListServiceAccountKeys = async (
 	queryClient: QueryClient,
@@ -919,6 +1449,9 @@ export const createServiceAccountKey = (
 	});
 };
 
+export const getCreateServiceAccountKeyMutationKey = () =>
+	['createServiceAccountKey'] as const;
+
 export const getCreateServiceAccountKeyMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -926,22 +1459,16 @@ export const getCreateServiceAccountKeyMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createServiceAccountKey>>,
 		TError,
-		{
-			pathParams: CreateServiceAccountKeyPathParameters;
-			data?: BodyType<ServiceaccounttypesPostableFactorAPIKeyDTO>;
-		},
+		CreateServiceAccountKeyMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createServiceAccountKey>>,
 	TError,
-	{
-		pathParams: CreateServiceAccountKeyPathParameters;
-		data?: BodyType<ServiceaccounttypesPostableFactorAPIKeyDTO>;
-	},
+	CreateServiceAccountKeyMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['createServiceAccountKey'];
+	const mutationKey = getCreateServiceAccountKeyMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -952,10 +1479,7 @@ export const getCreateServiceAccountKeyMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createServiceAccountKey>>,
-		{
-			pathParams: CreateServiceAccountKeyPathParameters;
-			data?: BodyType<ServiceaccounttypesPostableFactorAPIKeyDTO>;
-		}
+		CreateServiceAccountKeyMutationVariables
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -973,33 +1497,38 @@ export type CreateServiceAccountKeyMutationBody =
 	| undefined;
 export type CreateServiceAccountKeyMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type CreateServiceAccountKeyMutationVariables = {
+	pathParams: CreateServiceAccountKeyPathParameters;
+	data?: BodyType<ServiceaccounttypesPostableFactorAPIKeyDTO>;
+};
 
 /**
+ * This endpoint creates a service account key
  * @summary Create a service account key
  */
 export const useCreateServiceAccountKey = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof createServiceAccountKey>>,
-		TError,
-		{
-			pathParams: CreateServiceAccountKeyPathParameters;
-			data?: BodyType<ServiceaccounttypesPostableFactorAPIKeyDTO>;
-		},
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof createServiceAccountKey>>,
+			TError,
+			CreateServiceAccountKeyMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof createServiceAccountKey>>,
 	TError,
-	{
-		pathParams: CreateServiceAccountKeyPathParameters;
-		data?: BodyType<ServiceaccounttypesPostableFactorAPIKeyDTO>;
-	},
+	CreateServiceAccountKeyMutationVariables,
 	TContext
 > => {
-	return useMutation(getCreateServiceAccountKeyMutationOptions(options));
+	return useMutation(
+		getCreateServiceAccountKeyMutationOptions(options),
+		queryClient,
+	);
 };
 /**
  * This endpoint revokes an existing service account key
@@ -1016,6 +1545,9 @@ export const revokeServiceAccountKey = (
 	});
 };
 
+export const getRevokeServiceAccountKeyMutationKey = () =>
+	['revokeServiceAccountKey'] as const;
+
 export const getRevokeServiceAccountKeyMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1023,16 +1555,16 @@ export const getRevokeServiceAccountKeyMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof revokeServiceAccountKey>>,
 		TError,
-		{ pathParams: RevokeServiceAccountKeyPathParameters },
+		RevokeServiceAccountKeyMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof revokeServiceAccountKey>>,
 	TError,
-	{ pathParams: RevokeServiceAccountKeyPathParameters },
+	RevokeServiceAccountKeyMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['revokeServiceAccountKey'];
+	const mutationKey = getRevokeServiceAccountKeyMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1043,7 +1575,7 @@ export const getRevokeServiceAccountKeyMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof revokeServiceAccountKey>>,
-		{ pathParams: RevokeServiceAccountKeyPathParameters }
+		RevokeServiceAccountKeyMutationVariables
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -1059,27 +1591,37 @@ export type RevokeServiceAccountKeyMutationResult = NonNullable<
 
 export type RevokeServiceAccountKeyMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type RevokeServiceAccountKeyMutationVariables = {
+	pathParams: RevokeServiceAccountKeyPathParameters;
+};
 
 /**
+ * This endpoint revokes an existing service account key
  * @summary Revoke a service account key
  */
 export const useRevokeServiceAccountKey = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof revokeServiceAccountKey>>,
-		TError,
-		{ pathParams: RevokeServiceAccountKeyPathParameters },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof revokeServiceAccountKey>>,
+			TError,
+			RevokeServiceAccountKeyMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof revokeServiceAccountKey>>,
 	TError,
-	{ pathParams: RevokeServiceAccountKeyPathParameters },
+	RevokeServiceAccountKeyMutationVariables,
 	TContext
 > => {
-	return useMutation(getRevokeServiceAccountKeyMutationOptions(options));
+	return useMutation(
+		getRevokeServiceAccountKeyMutationOptions(options),
+		queryClient,
+	);
 };
 /**
  * This endpoint updates an existing service account key
@@ -1099,6 +1641,9 @@ export const updateServiceAccountKey = (
 	});
 };
 
+export const getUpdateServiceAccountKeyMutationKey = () =>
+	['updateServiceAccountKey'] as const;
+
 export const getUpdateServiceAccountKeyMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1106,22 +1651,16 @@ export const getUpdateServiceAccountKeyMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateServiceAccountKey>>,
 		TError,
-		{
-			pathParams: UpdateServiceAccountKeyPathParameters;
-			data?: BodyType<ServiceaccounttypesUpdatableFactorAPIKeyDTO>;
-		},
+		UpdateServiceAccountKeyMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateServiceAccountKey>>,
 	TError,
-	{
-		pathParams: UpdateServiceAccountKeyPathParameters;
-		data?: BodyType<ServiceaccounttypesUpdatableFactorAPIKeyDTO>;
-	},
+	UpdateServiceAccountKeyMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['updateServiceAccountKey'];
+	const mutationKey = getUpdateServiceAccountKeyMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1132,10 +1671,7 @@ export const getUpdateServiceAccountKeyMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateServiceAccountKey>>,
-		{
-			pathParams: UpdateServiceAccountKeyPathParameters;
-			data?: BodyType<ServiceaccounttypesUpdatableFactorAPIKeyDTO>;
-		}
+		UpdateServiceAccountKeyMutationVariables
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -1153,33 +1689,38 @@ export type UpdateServiceAccountKeyMutationBody =
 	| undefined;
 export type UpdateServiceAccountKeyMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type UpdateServiceAccountKeyMutationVariables = {
+	pathParams: UpdateServiceAccountKeyPathParameters;
+	data?: BodyType<ServiceaccounttypesUpdatableFactorAPIKeyDTO>;
+};
 
 /**
+ * This endpoint updates an existing service account key
  * @summary Updates a service account key
  */
 export const useUpdateServiceAccountKey = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof updateServiceAccountKey>>,
-		TError,
-		{
-			pathParams: UpdateServiceAccountKeyPathParameters;
-			data?: BodyType<ServiceaccounttypesUpdatableFactorAPIKeyDTO>;
-		},
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof updateServiceAccountKey>>,
+			TError,
+			UpdateServiceAccountKeyMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof updateServiceAccountKey>>,
 	TError,
-	{
-		pathParams: UpdateServiceAccountKeyPathParameters;
-		data?: BodyType<ServiceaccounttypesUpdatableFactorAPIKeyDTO>;
-	},
+	UpdateServiceAccountKeyMutationVariables,
 	TContext
 > => {
-	return useMutation(getUpdateServiceAccountKeyMutationOptions(options));
+	return useMutation(
+		getUpdateServiceAccountKeyMutationOptions(options),
+		queryClient,
+	);
 };
 /**
  * This endpoint gets all the roles for the existing service account
@@ -1199,7 +1740,12 @@ export const getServiceAccountRoles = (
 export const getGetServiceAccountRolesQueryKey = ({
 	id,
 }: GetServiceAccountRolesPathParameters) => {
-	return [`/api/v1/service_accounts/${id}/roles`] as const;
+	const queryKey = [`/api/v1/service_accounts/${id}/roles`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getServiceAccountRoles>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetServiceAccountRolesQueryOptions = <
@@ -1208,10 +1754,12 @@ export const getGetServiceAccountRolesQueryOptions = <
 >(
 	{ id }: GetServiceAccountRolesPathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getServiceAccountRoles>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getServiceAccountRoles>>,
+				TError,
+				TData
+			>
 		>;
 	},
 ) => {
@@ -1233,7 +1781,13 @@ export const getGetServiceAccountRolesQueryOptions = <
 		Awaited<ReturnType<typeof getServiceAccountRoles>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getServiceAccountRoles>>,
+			TError
+		>;
+	};
 };
 
 export type GetServiceAccountRolesQueryResult = NonNullable<
@@ -1243,33 +1797,143 @@ export type GetServiceAccountRolesQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint gets all the roles for the existing service account
  * @summary Gets service account roles
  */
-
+export function useGetServiceAccountRoles<
+	TData = Awaited<ReturnType<typeof getServiceAccountRoles>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetServiceAccountRolesPathParameters,
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getServiceAccountRoles>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getServiceAccountRoles>>,
+					TError,
+					Awaited<ReturnType<typeof getServiceAccountRoles>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getServiceAccountRoles>>,
+		TError
+	>;
+};
+/**
+ * This endpoint gets all the roles for the existing service account
+ * @summary Gets service account roles
+ */
+export function useGetServiceAccountRoles<
+	TData = Awaited<ReturnType<typeof getServiceAccountRoles>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetServiceAccountRolesPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getServiceAccountRoles>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getServiceAccountRoles>>,
+					TError,
+					Awaited<ReturnType<typeof getServiceAccountRoles>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getServiceAccountRoles>>,
+		TError
+	>;
+};
+/**
+ * This endpoint gets all the roles for the existing service account
+ * @summary Gets service account roles
+ */
+export function useGetServiceAccountRoles<
+	TData = Awaited<ReturnType<typeof getServiceAccountRoles>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetServiceAccountRolesPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getServiceAccountRoles>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getServiceAccountRoles>>,
+		TError
+	>;
+};
+/**
+ * This endpoint gets all the roles for the existing service account
+ * @summary Gets service account roles
+ */
 export function useGetServiceAccountRoles<
 	TData = Awaited<ReturnType<typeof getServiceAccountRoles>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetServiceAccountRolesPathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getServiceAccountRoles>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getServiceAccountRoles>>,
+				TError,
+				TData
+			>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getServiceAccountRoles>>,
+		TError
+	>;
+} {
 	const queryOptions = getGetServiceAccountRolesQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getServiceAccountRoles>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Gets service account roles
+ * @summary Invalidates the {@link useGetServiceAccountRoles} query
  */
 export const invalidateGetServiceAccountRoles = async (
 	queryClient: QueryClient,
@@ -1297,17 +1961,24 @@ export const getMyServiceAccount = (signal?: AbortSignal) => {
 };
 
 export const getGetMyServiceAccountQueryKey = () => {
-	return [`/api/v1/service_accounts/me`] as const;
+	const queryKey = [`/api/v1/service_accounts/me`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getMyServiceAccount>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetMyServiceAccountQueryOptions = <
 	TData = Awaited<ReturnType<typeof getMyServiceAccount>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: UseQueryOptions<
-		Awaited<ReturnType<typeof getMyServiceAccount>>,
-		TError,
-		TData
+	query?: Partial<
+		UseQueryOptions<
+			Awaited<ReturnType<typeof getMyServiceAccount>>,
+			TError,
+			TData
+		>
 	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
@@ -1322,7 +1993,13 @@ export const getGetMyServiceAccountQueryOptions = <
 		Awaited<ReturnType<typeof getMyServiceAccount>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getMyServiceAccount>>,
+			TError
+		>;
+	};
 };
 
 export type GetMyServiceAccountQueryResult = NonNullable<
@@ -1331,30 +2008,139 @@ export type GetMyServiceAccountQueryResult = NonNullable<
 export type GetMyServiceAccountQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint gets my service account
  * @summary Gets my service account
  */
-
 export function useGetMyServiceAccount<
 	TData = Awaited<ReturnType<typeof getMyServiceAccount>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(options?: {
-	query?: UseQueryOptions<
+>(
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getMyServiceAccount>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getMyServiceAccount>>,
+					TError,
+					Awaited<ReturnType<typeof getMyServiceAccount>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
 		Awaited<ReturnType<typeof getMyServiceAccount>>,
-		TError,
-		TData
+		TError
 	>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+};
+/**
+ * This endpoint gets my service account
+ * @summary Gets my service account
+ */
+export function useGetMyServiceAccount<
+	TData = Awaited<ReturnType<typeof getMyServiceAccount>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getMyServiceAccount>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getMyServiceAccount>>,
+					TError,
+					Awaited<ReturnType<typeof getMyServiceAccount>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getMyServiceAccount>>,
+		TError
+	>;
+};
+/**
+ * This endpoint gets my service account
+ * @summary Gets my service account
+ */
+export function useGetMyServiceAccount<
+	TData = Awaited<ReturnType<typeof getMyServiceAccount>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getMyServiceAccount>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getMyServiceAccount>>,
+		TError
+	>;
+};
+/**
+ * This endpoint gets my service account
+ * @summary Gets my service account
+ */
+export function useGetMyServiceAccount<
+	TData = Awaited<ReturnType<typeof getMyServiceAccount>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getMyServiceAccount>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getMyServiceAccount>>,
+		TError
+	>;
+} {
 	const queryOptions = getGetMyServiceAccountQueryOptions(options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getMyServiceAccount>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Gets my service account
+ * @summary Invalidates the {@link useGetMyServiceAccount} query
  */
 export const invalidateGetMyServiceAccount = async (
 	queryClient: QueryClient,
@@ -1385,6 +2171,9 @@ export const updateMyServiceAccount = (
 	});
 };
 
+export const getUpdateMyServiceAccountMutationKey = () =>
+	['updateMyServiceAccount'] as const;
+
 export const getUpdateMyServiceAccountMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1392,16 +2181,16 @@ export const getUpdateMyServiceAccountMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateMyServiceAccount>>,
 		TError,
-		{ data?: BodyType<ServiceaccounttypesPostableServiceAccountDTO> },
+		UpdateMyServiceAccountMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateMyServiceAccount>>,
 	TError,
-	{ data?: BodyType<ServiceaccounttypesPostableServiceAccountDTO> },
+	UpdateMyServiceAccountMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['updateMyServiceAccount'];
+	const mutationKey = getUpdateMyServiceAccountMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1412,7 +2201,7 @@ export const getUpdateMyServiceAccountMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateMyServiceAccount>>,
-		{ data?: BodyType<ServiceaccounttypesPostableServiceAccountDTO> }
+		UpdateMyServiceAccountMutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -1430,25 +2219,35 @@ export type UpdateMyServiceAccountMutationBody =
 	| undefined;
 export type UpdateMyServiceAccountMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type UpdateMyServiceAccountMutationVariables = {
+	data?: BodyType<ServiceaccounttypesPostableServiceAccountDTO>;
+};
 
 /**
+ * This endpoint gets my service account
  * @summary Updates my service account
  */
 export const useUpdateMyServiceAccount = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof updateMyServiceAccount>>,
-		TError,
-		{ data?: BodyType<ServiceaccounttypesPostableServiceAccountDTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof updateMyServiceAccount>>,
+			TError,
+			UpdateMyServiceAccountMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof updateMyServiceAccount>>,
 	TError,
-	{ data?: BodyType<ServiceaccounttypesPostableServiceAccountDTO> },
+	UpdateMyServiceAccountMutationVariables,
 	TContext
 > => {
-	return useMutation(getUpdateMyServiceAccountMutationOptions(options));
+	return useMutation(
+		getUpdateMyServiceAccountMutationOptions(options),
+		queryClient,
+	);
 };

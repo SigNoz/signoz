@@ -6,11 +6,15 @@
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
+	DataTag,
+	DefinedInitialDataOptions,
+	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
+	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
@@ -70,7 +74,15 @@ export const listLLMPricingRules = (
 export const getListLLMPricingRulesQueryKey = (
 	params?: ListLLMPricingRulesParams,
 ) => {
-	return [`/api/v1/llm_pricing_rules`, ...(params ? [params] : [])] as const;
+	const queryKey = [
+		`/api/v1/llm_pricing_rules`,
+		...(params ? [params] : []),
+	] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof listLLMPricingRules>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getListLLMPricingRulesQueryOptions = <
@@ -79,10 +91,12 @@ export const getListLLMPricingRulesQueryOptions = <
 >(
 	params?: ListLLMPricingRulesParams,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof listLLMPricingRules>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listLLMPricingRules>>,
+				TError,
+				TData
+			>
 		>;
 	},
 ) => {
@@ -99,7 +113,13 @@ export const getListLLMPricingRulesQueryOptions = <
 		Awaited<ReturnType<typeof listLLMPricingRules>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof listLLMPricingRules>>,
+			TError
+		>;
+	};
 };
 
 export type ListLLMPricingRulesQueryResult = NonNullable<
@@ -108,33 +128,143 @@ export type ListLLMPricingRulesQueryResult = NonNullable<
 export type ListLLMPricingRulesQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * Returns all LLM pricing rules for the authenticated org, with pagination.
  * @summary List pricing rules
  */
-
+export function useListLLMPricingRules<
+	TData = Awaited<ReturnType<typeof listLLMPricingRules>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params: undefined | ListLLMPricingRulesParams,
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listLLMPricingRules>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listLLMPricingRules>>,
+					TError,
+					Awaited<ReturnType<typeof listLLMPricingRules>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listLLMPricingRules>>,
+		TError
+	>;
+};
+/**
+ * Returns all LLM pricing rules for the authenticated org, with pagination.
+ * @summary List pricing rules
+ */
 export function useListLLMPricingRules<
 	TData = Awaited<ReturnType<typeof listLLMPricingRules>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: ListLLMPricingRulesParams,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof listLLMPricingRules>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listLLMPricingRules>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listLLMPricingRules>>,
+					TError,
+					Awaited<ReturnType<typeof listLLMPricingRules>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listLLMPricingRules>>,
+		TError
+	>;
+};
+/**
+ * Returns all LLM pricing rules for the authenticated org, with pagination.
+ * @summary List pricing rules
+ */
+export function useListLLMPricingRules<
+	TData = Awaited<ReturnType<typeof listLLMPricingRules>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params?: ListLLMPricingRulesParams,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listLLMPricingRules>>,
+				TError,
+				TData
+			>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listLLMPricingRules>>,
+		TError
+	>;
+};
+/**
+ * Returns all LLM pricing rules for the authenticated org, with pagination.
+ * @summary List pricing rules
+ */
+export function useListLLMPricingRules<
+	TData = Awaited<ReturnType<typeof listLLMPricingRules>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params?: ListLLMPricingRulesParams,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listLLMPricingRules>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listLLMPricingRules>>,
+		TError
+	>;
+} {
 	const queryOptions = getListLLMPricingRulesQueryOptions(params, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof listLLMPricingRules>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary List pricing rules
+ * @summary Invalidates the {@link useListLLMPricingRules} query
  */
 export const invalidateListLLMPricingRules = async (
 	queryClient: QueryClient,
@@ -166,6 +296,9 @@ export const createOrUpdateLLMPricingRules = (
 	});
 };
 
+export const getCreateOrUpdateLLMPricingRulesMutationKey = () =>
+	['createOrUpdateLLMPricingRules'] as const;
+
 export const getCreateOrUpdateLLMPricingRulesMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -173,16 +306,16 @@ export const getCreateOrUpdateLLMPricingRulesMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createOrUpdateLLMPricingRules>>,
 		TError,
-		{ data?: BodyType<LlmpricingruletypesUpdatableLLMPricingRulesDTO> },
+		CreateOrUpdateLLMPricingRulesMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createOrUpdateLLMPricingRules>>,
 	TError,
-	{ data?: BodyType<LlmpricingruletypesUpdatableLLMPricingRulesDTO> },
+	CreateOrUpdateLLMPricingRulesMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['createOrUpdateLLMPricingRules'];
+	const mutationKey = getCreateOrUpdateLLMPricingRulesMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -193,7 +326,7 @@ export const getCreateOrUpdateLLMPricingRulesMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createOrUpdateLLMPricingRules>>,
-		{ data?: BodyType<LlmpricingruletypesUpdatableLLMPricingRulesDTO> }
+		CreateOrUpdateLLMPricingRulesMutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -211,27 +344,37 @@ export type CreateOrUpdateLLMPricingRulesMutationBody =
 	| undefined;
 export type CreateOrUpdateLLMPricingRulesMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type CreateOrUpdateLLMPricingRulesMutationVariables = {
+	data?: BodyType<LlmpricingruletypesUpdatableLLMPricingRulesDTO>;
+};
 
 /**
+ * Single write endpoint used by both the user and the Zeus sync job. Rules without isOverride are matched by sourceId and override rows (is_override=true) are skipped. Rules with isOverride are matched by id and inserted when new.
  * @summary Create or update pricing rules
  */
 export const useCreateOrUpdateLLMPricingRules = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof createOrUpdateLLMPricingRules>>,
-		TError,
-		{ data?: BodyType<LlmpricingruletypesUpdatableLLMPricingRulesDTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof createOrUpdateLLMPricingRules>>,
+			TError,
+			CreateOrUpdateLLMPricingRulesMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof createOrUpdateLLMPricingRules>>,
 	TError,
-	{ data?: BodyType<LlmpricingruletypesUpdatableLLMPricingRulesDTO> },
+	CreateOrUpdateLLMPricingRulesMutationVariables,
 	TContext
 > => {
-	return useMutation(getCreateOrUpdateLLMPricingRulesMutationOptions(options));
+	return useMutation(
+		getCreateOrUpdateLLMPricingRulesMutationOptions(options),
+		queryClient,
+	);
 };
 /**
  * Hard-deletes a pricing rule. If auto-synced, it will be recreated on the next sync cycle.
@@ -248,6 +391,9 @@ export const deleteLLMPricingRule = (
 	});
 };
 
+export const getDeleteLLMPricingRuleMutationKey = () =>
+	['deleteLLMPricingRule'] as const;
+
 export const getDeleteLLMPricingRuleMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -255,16 +401,16 @@ export const getDeleteLLMPricingRuleMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteLLMPricingRule>>,
 		TError,
-		{ pathParams: DeleteLLMPricingRulePathParameters },
+		DeleteLLMPricingRuleMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteLLMPricingRule>>,
 	TError,
-	{ pathParams: DeleteLLMPricingRulePathParameters },
+	DeleteLLMPricingRuleMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['deleteLLMPricingRule'];
+	const mutationKey = getDeleteLLMPricingRuleMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -275,7 +421,7 @@ export const getDeleteLLMPricingRuleMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteLLMPricingRule>>,
-		{ pathParams: DeleteLLMPricingRulePathParameters }
+		DeleteLLMPricingRuleMutationVariables
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -291,27 +437,37 @@ export type DeleteLLMPricingRuleMutationResult = NonNullable<
 
 export type DeleteLLMPricingRuleMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type DeleteLLMPricingRuleMutationVariables = {
+	pathParams: DeleteLLMPricingRulePathParameters;
+};
 
 /**
+ * Hard-deletes a pricing rule. If auto-synced, it will be recreated on the next sync cycle.
  * @summary Delete a pricing rule
  */
 export const useDeleteLLMPricingRule = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof deleteLLMPricingRule>>,
-		TError,
-		{ pathParams: DeleteLLMPricingRulePathParameters },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof deleteLLMPricingRule>>,
+			TError,
+			DeleteLLMPricingRuleMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof deleteLLMPricingRule>>,
 	TError,
-	{ pathParams: DeleteLLMPricingRulePathParameters },
+	DeleteLLMPricingRuleMutationVariables,
 	TContext
 > => {
-	return useMutation(getDeleteLLMPricingRuleMutationOptions(options));
+	return useMutation(
+		getDeleteLLMPricingRuleMutationOptions(options),
+		queryClient,
+	);
 };
 /**
  * Returns a single LLM pricing rule by ID.
@@ -331,7 +487,12 @@ export const getLLMPricingRule = (
 export const getGetLLMPricingRuleQueryKey = ({
 	id,
 }: GetLLMPricingRulePathParameters) => {
-	return [`/api/v1/llm_pricing_rules/${id}`] as const;
+	const queryKey = [`/api/v1/llm_pricing_rules/${id}`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getLLMPricingRule>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetLLMPricingRuleQueryOptions = <
@@ -340,10 +501,8 @@ export const getGetLLMPricingRuleQueryOptions = <
 >(
 	{ id }: GetLLMPricingRulePathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getLLMPricingRule>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getLLMPricingRule>>, TError, TData>
 		>;
 	},
 ) => {
@@ -365,7 +524,13 @@ export const getGetLLMPricingRuleQueryOptions = <
 		Awaited<ReturnType<typeof getLLMPricingRule>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getLLMPricingRule>>,
+			TError
+		>;
+	};
 };
 
 export type GetLLMPricingRuleQueryResult = NonNullable<
@@ -374,33 +539,127 @@ export type GetLLMPricingRuleQueryResult = NonNullable<
 export type GetLLMPricingRuleQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * Returns a single LLM pricing rule by ID.
  * @summary Get a pricing rule
  */
-
+export function useGetLLMPricingRule<
+	TData = Awaited<ReturnType<typeof getLLMPricingRule>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetLLMPricingRulePathParameters,
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getLLMPricingRule>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getLLMPricingRule>>,
+					TError,
+					Awaited<ReturnType<typeof getLLMPricingRule>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getLLMPricingRule>>,
+		TError
+	>;
+};
+/**
+ * Returns a single LLM pricing rule by ID.
+ * @summary Get a pricing rule
+ */
+export function useGetLLMPricingRule<
+	TData = Awaited<ReturnType<typeof getLLMPricingRule>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetLLMPricingRulePathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getLLMPricingRule>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getLLMPricingRule>>,
+					TError,
+					Awaited<ReturnType<typeof getLLMPricingRule>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getLLMPricingRule>>,
+		TError
+	>;
+};
+/**
+ * Returns a single LLM pricing rule by ID.
+ * @summary Get a pricing rule
+ */
+export function useGetLLMPricingRule<
+	TData = Awaited<ReturnType<typeof getLLMPricingRule>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetLLMPricingRulePathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getLLMPricingRule>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getLLMPricingRule>>,
+		TError
+	>;
+};
+/**
+ * Returns a single LLM pricing rule by ID.
+ * @summary Get a pricing rule
+ */
 export function useGetLLMPricingRule<
 	TData = Awaited<ReturnType<typeof getLLMPricingRule>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetLLMPricingRulePathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getLLMPricingRule>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getLLMPricingRule>>, TError, TData>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getLLMPricingRule>>,
+		TError
+	>;
+} {
 	const queryOptions = getGetLLMPricingRuleQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getLLMPricingRule>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get a pricing rule
+ * @summary Invalidates the {@link useGetLLMPricingRule} query
  */
 export const invalidateGetLLMPricingRule = async (
 	queryClient: QueryClient,
@@ -428,17 +687,24 @@ export const listUnmappedLLMModels = (signal?: AbortSignal) => {
 };
 
 export const getListUnmappedLLMModelsQueryKey = () => {
-	return [`/api/v1/llm_pricing_rules/unmapped_models`] as const;
+	const queryKey = [`/api/v1/llm_pricing_rules/unmapped_models`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof listUnmappedLLMModels>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getListUnmappedLLMModelsQueryOptions = <
 	TData = Awaited<ReturnType<typeof listUnmappedLLMModels>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: UseQueryOptions<
-		Awaited<ReturnType<typeof listUnmappedLLMModels>>,
-		TError,
-		TData
+	query?: Partial<
+		UseQueryOptions<
+			Awaited<ReturnType<typeof listUnmappedLLMModels>>,
+			TError,
+			TData
+		>
 	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
@@ -453,7 +719,13 @@ export const getListUnmappedLLMModelsQueryOptions = <
 		Awaited<ReturnType<typeof listUnmappedLLMModels>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof listUnmappedLLMModels>>,
+			TError
+		>;
+	};
 };
 
 export type ListUnmappedLLMModelsQueryResult = NonNullable<
@@ -462,30 +734,139 @@ export type ListUnmappedLLMModelsQueryResult = NonNullable<
 export type ListUnmappedLLMModelsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * Returns models seen in the last hour of trace data (gen_ai.request.model) that no pricing rule pattern matches, so the user can add them to an existing rule or create a new one.
  * @summary List unmapped models
  */
-
 export function useListUnmappedLLMModels<
 	TData = Awaited<ReturnType<typeof listUnmappedLLMModels>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(options?: {
-	query?: UseQueryOptions<
+>(
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listUnmappedLLMModels>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listUnmappedLLMModels>>,
+					TError,
+					Awaited<ReturnType<typeof listUnmappedLLMModels>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
 		Awaited<ReturnType<typeof listUnmappedLLMModels>>,
-		TError,
-		TData
+		TError
 	>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+};
+/**
+ * Returns models seen in the last hour of trace data (gen_ai.request.model) that no pricing rule pattern matches, so the user can add them to an existing rule or create a new one.
+ * @summary List unmapped models
+ */
+export function useListUnmappedLLMModels<
+	TData = Awaited<ReturnType<typeof listUnmappedLLMModels>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listUnmappedLLMModels>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listUnmappedLLMModels>>,
+					TError,
+					Awaited<ReturnType<typeof listUnmappedLLMModels>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listUnmappedLLMModels>>,
+		TError
+	>;
+};
+/**
+ * Returns models seen in the last hour of trace data (gen_ai.request.model) that no pricing rule pattern matches, so the user can add them to an existing rule or create a new one.
+ * @summary List unmapped models
+ */
+export function useListUnmappedLLMModels<
+	TData = Awaited<ReturnType<typeof listUnmappedLLMModels>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listUnmappedLLMModels>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listUnmappedLLMModels>>,
+		TError
+	>;
+};
+/**
+ * Returns models seen in the last hour of trace data (gen_ai.request.model) that no pricing rule pattern matches, so the user can add them to an existing rule or create a new one.
+ * @summary List unmapped models
+ */
+export function useListUnmappedLLMModels<
+	TData = Awaited<ReturnType<typeof listUnmappedLLMModels>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listUnmappedLLMModels>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listUnmappedLLMModels>>,
+		TError
+	>;
+} {
 	const queryOptions = getListUnmappedLLMModelsQueryOptions(options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof listUnmappedLLMModels>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary List unmapped models
+ * @summary Invalidates the {@link useListUnmappedLLMModels} query
  */
 export const invalidateListUnmappedLLMModels = async (
 	queryClient: QueryClient,

@@ -6,11 +6,15 @@
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
+	DataTag,
+	DefinedInitialDataOptions,
+	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
+	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
@@ -61,17 +65,20 @@ export const getSubscription = (signal?: AbortSignal) => {
 };
 
 export const getGetSubscriptionQueryKey = () => {
-	return [`/api/v1/subscriptions`] as const;
+	const queryKey = [`/api/v1/subscriptions`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getSubscription>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetSubscriptionQueryOptions = <
 	TData = Awaited<ReturnType<typeof getSubscription>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: UseQueryOptions<
-		Awaited<ReturnType<typeof getSubscription>>,
-		TError,
-		TData
+	query?: Partial<
+		UseQueryOptions<Awaited<ReturnType<typeof getSubscription>>, TError, TData>
 	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
@@ -86,7 +93,13 @@ export const getGetSubscriptionQueryOptions = <
 		Awaited<ReturnType<typeof getSubscription>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getSubscription>>,
+			TError
+		>;
+	};
 };
 
 export type GetSubscriptionQueryResult = NonNullable<
@@ -95,30 +108,123 @@ export type GetSubscriptionQueryResult = NonNullable<
 export type GetSubscriptionQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint gets the organization's subscription along with its usage and billing details.
  * @summary Get the subscription.
  */
-
 export function useGetSubscription<
 	TData = Awaited<ReturnType<typeof getSubscription>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(options?: {
-	query?: UseQueryOptions<
+>(
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getSubscription>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getSubscription>>,
+					TError,
+					Awaited<ReturnType<typeof getSubscription>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
 		Awaited<ReturnType<typeof getSubscription>>,
-		TError,
-		TData
+		TError
 	>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+};
+/**
+ * This endpoint gets the organization's subscription along with its usage and billing details.
+ * @summary Get the subscription.
+ */
+export function useGetSubscription<
+	TData = Awaited<ReturnType<typeof getSubscription>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getSubscription>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getSubscription>>,
+					TError,
+					Awaited<ReturnType<typeof getSubscription>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getSubscription>>,
+		TError
+	>;
+};
+/**
+ * This endpoint gets the organization's subscription along with its usage and billing details.
+ * @summary Get the subscription.
+ */
+export function useGetSubscription<
+	TData = Awaited<ReturnType<typeof getSubscription>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getSubscription>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getSubscription>>,
+		TError
+	>;
+};
+/**
+ * This endpoint gets the organization's subscription along with its usage and billing details.
+ * @summary Get the subscription.
+ */
+export function useGetSubscription<
+	TData = Awaited<ReturnType<typeof getSubscription>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getSubscription>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getSubscription>>,
+		TError
+	>;
+} {
 	const queryOptions = getGetSubscriptionQueryOptions(options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getSubscription>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get the subscription.
+ * @summary Invalidates the {@link useGetSubscription} query
  */
 export const invalidateGetSubscription = async (
 	queryClient: QueryClient,
@@ -149,6 +255,9 @@ export const createSubscription = (
 	});
 };
 
+export const getCreateSubscriptionMutationKey = () =>
+	['createSubscription'] as const;
+
 export const getCreateSubscriptionMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -156,16 +265,16 @@ export const getCreateSubscriptionMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createSubscription>>,
 		TError,
-		{ data?: BodyType<SubscriptiontypesPostableSubscriptionDTO> },
+		CreateSubscriptionMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createSubscription>>,
 	TError,
-	{ data?: BodyType<SubscriptiontypesPostableSubscriptionDTO> },
+	CreateSubscriptionMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['createSubscription'];
+	const mutationKey = getCreateSubscriptionMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -176,7 +285,7 @@ export const getCreateSubscriptionMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createSubscription>>,
-		{ data?: BodyType<SubscriptiontypesPostableSubscriptionDTO> }
+		CreateSubscriptionMutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -193,27 +302,34 @@ export type CreateSubscriptionMutationBody =
 	| BodyType<SubscriptiontypesPostableSubscriptionDTO>
 	| undefined;
 export type CreateSubscriptionMutationError = ErrorType<RenderErrorResponseDTO>;
+export type CreateSubscriptionMutationVariables = {
+	data?: BodyType<SubscriptiontypesPostableSubscriptionDTO>;
+};
 
 /**
+ * This endpoint creates a subscription for the organization.
  * @summary Create a subscription.
  */
 export const useCreateSubscription = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof createSubscription>>,
-		TError,
-		{ data?: BodyType<SubscriptiontypesPostableSubscriptionDTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof createSubscription>>,
+			TError,
+			CreateSubscriptionMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof createSubscription>>,
 	TError,
-	{ data?: BodyType<SubscriptiontypesPostableSubscriptionDTO> },
+	CreateSubscriptionMutationVariables,
 	TContext
 > => {
-	return useMutation(getCreateSubscriptionMutationOptions(options));
+	return useMutation(getCreateSubscriptionMutationOptions(options), queryClient);
 };
 /**
  * This endpoint updates the organization's subscription.
@@ -232,6 +348,9 @@ export const updateSubscription = (
 	});
 };
 
+export const getUpdateSubscriptionMutationKey = () =>
+	['updateSubscription'] as const;
+
 export const getUpdateSubscriptionMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -239,16 +358,16 @@ export const getUpdateSubscriptionMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateSubscription>>,
 		TError,
-		{ data?: BodyType<SubscriptiontypesPostableSubscriptionDTO> },
+		UpdateSubscriptionMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateSubscription>>,
 	TError,
-	{ data?: BodyType<SubscriptiontypesPostableSubscriptionDTO> },
+	UpdateSubscriptionMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['updateSubscription'];
+	const mutationKey = getUpdateSubscriptionMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -259,7 +378,7 @@ export const getUpdateSubscriptionMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateSubscription>>,
-		{ data?: BodyType<SubscriptiontypesPostableSubscriptionDTO> }
+		UpdateSubscriptionMutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -276,25 +395,32 @@ export type UpdateSubscriptionMutationBody =
 	| BodyType<SubscriptiontypesPostableSubscriptionDTO>
 	| undefined;
 export type UpdateSubscriptionMutationError = ErrorType<RenderErrorResponseDTO>;
+export type UpdateSubscriptionMutationVariables = {
+	data?: BodyType<SubscriptiontypesPostableSubscriptionDTO>;
+};
 
 /**
+ * This endpoint updates the organization's subscription.
  * @summary Update the subscription.
  */
 export const useUpdateSubscription = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof updateSubscription>>,
-		TError,
-		{ data?: BodyType<SubscriptiontypesPostableSubscriptionDTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof updateSubscription>>,
+			TError,
+			UpdateSubscriptionMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof updateSubscription>>,
 	TError,
-	{ data?: BodyType<SubscriptiontypesPostableSubscriptionDTO> },
+	UpdateSubscriptionMutationVariables,
 	TContext
 > => {
-	return useMutation(getUpdateSubscriptionMutationOptions(options));
+	return useMutation(getUpdateSubscriptionMutationOptions(options), queryClient);
 };
