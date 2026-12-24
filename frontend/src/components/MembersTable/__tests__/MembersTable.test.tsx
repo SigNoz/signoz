@@ -1,8 +1,4 @@
-import {
-	TypesUserListOrderDTO,
-	TypesUserListSortDTO,
-} from 'api/generated/services/sigNoz.schemas';
-import type { MembersSort } from 'container/MembersSettings/types';
+import type { SortState } from 'components/TanStackTableView';
 import { MemberStatus } from 'container/MembersSettings/utils';
 import {
 	NO_DELAY_USER_EVENT,
@@ -47,13 +43,20 @@ const defaultProps = {
 	onClearSearch: jest.fn(),
 	onPageChange: jest.fn(),
 	onRowClick: jest.fn(),
-	sort: TypesUserListSortDTO.created_at,
-	order: TypesUserListOrderDTO.desc,
 	onSortChange: jest.fn(),
 };
 
-const sortSpy = (): jest.MockedFunction<(next: MembersSort) => void> =>
-	jest.fn() as jest.MockedFunction<(next: MembersSort) => void>;
+const JOINED_NEWEST_FIRST: SortState = {
+	columnName: 'joinedOn',
+	order: 'desc',
+};
+
+const sortedRoute = (sort: SortState): { initialRoute: string } => ({
+	initialRoute: `/settings/members?orderBy=${encodeURIComponent(JSON.stringify(sort))}`,
+});
+
+const sortSpy = (): jest.MockedFunction<(next: SortState | null) => void> =>
+	jest.fn() as jest.MockedFunction<(next: SortState | null) => void>;
 
 describe('MembersTable', () => {
 	beforeEach(() => {
@@ -177,18 +180,24 @@ describe('MembersTable', () => {
 		).toStrictEqual(['bob@signoz.io', 'alice@signoz.io']);
 	});
 
-	it('marks the column the list is sorted by', () => {
-		render(<MembersTable {...defaultProps} data={mockActiveMembers} />);
+	it('marks the column the URL sorts by', () => {
+		render(
+			<MembersTable {...defaultProps} data={mockActiveMembers} />,
+			undefined,
+			sortedRoute(JOINED_NEWEST_FIRST),
+		);
 
-		expect(
-			screen.getByRole('columnheader', { name: /Joined On/ }),
-		).toHaveAttribute('aria-sort', 'descending');
-		expect(
-			screen.getByRole('columnheader', { name: /Name \/ Email/ }),
-		).not.toHaveAttribute('aria-sort');
+		expect(screen.getByTestId('tanstack-header-joinedOn')).toHaveAttribute(
+			'aria-sort',
+			'descending',
+		);
+		expect(screen.getByTestId('tanstack-header-name')).toHaveAttribute(
+			'aria-sort',
+			'none',
+		);
 	});
 
-	it('flips the order when the sorted column is clicked', async () => {
+	it('clears a descending sort when its column is clicked', async () => {
 		const onSortChange = sortSpy();
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(
@@ -197,14 +206,13 @@ describe('MembersTable', () => {
 				data={mockActiveMembers}
 				onSortChange={onSortChange}
 			/>,
+			undefined,
+			sortedRoute(JOINED_NEWEST_FIRST),
 		);
 
-		await user.click(screen.getByText('Joined On'));
+		await user.click(screen.getByTestId('tanstack-header-joinedOn-sort'));
 
-		expect(onSortChange).toHaveBeenCalledWith({
-			sort: TypesUserListSortDTO.created_at,
-			order: TypesUserListOrderDTO.asc,
-		});
+		expect(onSortChange).toHaveBeenCalledWith(null);
 	});
 
 	it('sorts Name / Email by email, ascending first', async () => {
@@ -218,11 +226,11 @@ describe('MembersTable', () => {
 			/>,
 		);
 
-		await user.click(screen.getByText('Name / Email'));
+		await user.click(screen.getByTestId('tanstack-header-name-sort'));
 
 		expect(onSortChange).toHaveBeenCalledWith({
-			sort: TypesUserListSortDTO.email,
-			order: TypesUserListOrderDTO.asc,
+			columnName: 'name',
+			order: 'asc',
 		});
 	});
 

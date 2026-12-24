@@ -173,7 +173,9 @@ describe('MembersSettings (integration)', () => {
 		const onRequest = answerUsers();
 
 		render(<MembersSettings />, undefined, {
-			initialRoute: '/settings/members?sort=email&order=asc',
+			initialRoute: `/settings/members?orderBy=${encodeURIComponent(
+				JSON.stringify({ columnName: 'name', order: 'asc' }),
+			)}`,
 		});
 
 		await screen.findByText('Alice Smith');

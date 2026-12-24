@@ -270,20 +270,16 @@ export const clickWhenEnabled = async (element: HTMLElement): Promise<void> => {
 };
 
 /**
- * The click handler sits on the row rather than the cell, and the header row
- * resolves before the body has one: wait on a cell, then click the row it is in.
+ * The table handles the click on each cell, so a click dispatched on the `<tr>`
+ * reaches no handler: click the name, which bubbles to its cell.
  */
 export const openMember = async (
 	canvasElement: HTMLElement,
 	name: RegExp,
 ): Promise<void> => {
-	const cell = await within(canvasElement).findByText(
-		name,
-		undefined,
-		untilLoaded,
+	await userEvent.click(
+		await within(canvasElement).findByText(name, undefined, untilLoaded),
 	);
-
-	await userEvent.click(cell.closest('tr') as HTMLElement);
 };
 
 export const roleItemTestId = (triggerTestId: string, role: string): string =>

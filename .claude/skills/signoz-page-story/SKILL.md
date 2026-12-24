@@ -139,6 +139,7 @@ Make those checks with the page's own code instead of restating a condition. Bui
 These habits cover the rest:
 
 - Wait for a row's content, not the row. `TanStackTableView` renders skeleton rows (`<prefix>-skeleton-N`) on a first load and skeleton cells for one render after the data lands, so the first `sa-row-*` the service accounts email play found had no email in it. Find the text itself: `findAllByText(/@service\./)`.
+- Click the row's text, never the `<tr>`. `TanStackTableView` handles a row click on each `<td>`, and a click dispatched on the `<tr>` reaches none of them. The members plays clicked `closest('tr')`, which worked on the antd table and opened nothing after the swap.
 - Use `findAllBy*` and take the first whenever the text can appear twice, such as in a tooltip or a popover title.
 - Wrap `toBeVisible` in `waitFor` for anything that fades in. A tooltip or toast found the moment it mounts is not visible yet.
 - Wait for what a click depends on before clicking. A control can do something else until a request answers: in the cloud account setup, Cancel closes the drawer outright until the agent command exists, and asks to confirm only after. Clicking Cancel straight after Generate raced the account POST on CI; find `<provider>-agent-command` first.
