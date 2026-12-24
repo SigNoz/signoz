@@ -75,7 +75,7 @@
 
 		.data-time-live {
 			border-bottom: 1px solid var(--l1-border);
-			text-align: start;
+			justify-content: flex-start;
 			padding: 13.5px 14px;
 			height: 44px;
 			color: var(--l2-foreground);
@@ -299,7 +299,7 @@
 			background-color: var(--l3-background);
 			line-height: 16px;
 			letter-spacing: 0.04em;
-			text-align: left;
+			justify-content: flex-start;
 			border-radius: 2px;
 			padding: 4px 8px;
 		}
