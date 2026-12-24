@@ -9,7 +9,8 @@ const config = buildFunnelGraphConfig({
 }).getConfig();
 
 function range(scale: 'x' | 'y'): unknown {
-	return (config.scales![scale].range as () => unknown)();
+	const range = config.scales?.[scale]?.range as (() => unknown) | undefined;
+	return range?.();
 }
 
 describe('buildFunnelGraphConfig', () => {
