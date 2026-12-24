@@ -13,20 +13,20 @@ const ROW_HEIGHT = 29;
 const HOVER_MAX_HEIGHT = 234;
 const PINNED_MAX_HEIGHT = 350;
 
-interface TooltipRowListProps {
-	rows: TooltipRow[];
+interface TooltipRowListProps<D> {
+	rows: TooltipRow<D>[];
 	isPinned: boolean;
-	onRowClick?: (row: TooltipRow, event: ReactMouseEvent) => void;
+	onRowClick?: (row: TooltipRow<D>, event: ReactMouseEvent) => void;
 }
 
-export default function TooltipRowList({
+export default function TooltipRowList<D>({
 	rows,
 	isPinned,
 	onRowClick,
-}: TooltipRowListProps): JSX.Element {
+}: TooltipRowListProps<D>): JSX.Element {
 	const [measuredHeight, setMeasuredHeight] = useState(0);
 
-	const renderRow = (row: TooltipRow): JSX.Element => {
+	const renderRow = (row: TooltipRow<D>): JSX.Element => {
 		const view = <TooltipRowView row={row} />;
 		return onRowClick ? (
 			<button

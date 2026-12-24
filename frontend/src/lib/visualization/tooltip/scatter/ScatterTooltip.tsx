@@ -40,7 +40,7 @@ export default function ScatterTooltip({
 		() =>
 			isHit<ScatterPointHit>(hit, ScatterHitKind.Point)
 				? buildScatterTooltip({
-						u: uPlotInstance,
+						uPlotInstance,
 						point: hit.data,
 						channels,
 						resolvePointGroupValues,

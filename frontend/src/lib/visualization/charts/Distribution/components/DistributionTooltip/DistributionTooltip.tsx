@@ -42,7 +42,7 @@ export default function DistributionTooltip({
 	const isOtherHovered = otherIndex !== null && hover?.series === otherIndex;
 	const canPickMember = isOtherHovered && isPinned && !!onOtherMemberClick;
 
-	const model = useMemo((): TooltipModel | null => {
+	const model = useMemo((): TooltipModel<number> | null => {
 		if (!hover) {
 			return null;
 		}
@@ -91,12 +91,15 @@ export default function DistributionTooltip({
 
 	// The menu opens where the tooltip was, which closes first.
 	const handleMemberClick = useCallback(
-		(row: TooltipRow, event: ReactMouseEvent): void => {
+		(row: TooltipRow<number>, event: ReactMouseEvent): void => {
+			if (row.data === undefined) {
+				return;
+			}
 			const rect = (event.currentTarget as Element)
-				.closest('[data-testid="distribution-tooltip"]')
+				.closest('[data-chart-tooltip]')
 				?.getBoundingClientRect();
 			dismiss();
-			onOtherMemberClick?.(row.data as number, {
+			onOtherMemberClick?.(row.data, {
 				x: rect?.left ?? event.clientX,
 				y: rect?.top ?? event.clientY,
 			});

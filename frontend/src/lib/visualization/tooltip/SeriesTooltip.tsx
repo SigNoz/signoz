@@ -6,7 +6,6 @@ import { useTimezone } from 'providers/Timezone';
 
 import { buildSeriesTooltip } from './buildSeriesTooltip';
 import ChartTooltip from './ChartTooltip';
-import type { TooltipModel } from './types';
 import type { SeriesValueFormatter } from './seriesRows';
 
 export interface SeriesTooltipProps extends TooltipRenderArgs {
@@ -20,8 +19,6 @@ export interface SeriesTooltipProps extends TooltipRenderArgs {
 	pinKey?: string;
 	/** What a click does, shown in the footer while unpinned. */
 	hint?: string;
-	/** Adjusts the built model before it is drawn. */
-	adjust?: (model: TooltipModel) => TooltipModel;
 }
 
 /** The tooltip of the time series, bar and histogram charts. */
@@ -44,7 +41,6 @@ export default function SeriesTooltip({
 	canPin,
 	pinKey,
 	hint,
-	adjust,
 }: SeriesTooltipProps): JSX.Element {
 	const { timezone: userTimezone } = useTimezone();
 	const resolvedTimezone = timezone?.value ?? userTimezone.value;
@@ -52,8 +48,8 @@ export default function SeriesTooltip({
 	const cursorIdx = uPlotInstance.cursor.idx;
 
 	const model = useMemo(() => {
-		const built = buildSeriesTooltip({
-			u: uPlotInstance,
+		return buildSeriesTooltip({
+			uPlotInstance,
 			dataIndexes,
 			activeSeriesIndex: seriesIndex,
 			unstackedData,
@@ -67,7 +63,6 @@ export default function SeriesTooltip({
 			dateFormat,
 			hint: isPinned ? undefined : hint,
 		});
-		return adjust ? adjust(built) : built;
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [
 		uPlotInstance,
@@ -86,7 +81,6 @@ export default function SeriesTooltip({
 		dateFormat,
 		hint,
 		isPinned,
-		adjust,
 	]);
 
 	return (

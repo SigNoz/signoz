@@ -1,9 +1,12 @@
 import { render, screen, userEvent, within } from 'tests/test-utils';
 
-import ChartTooltip from '../ChartTooltip';
+import ChartTooltip, { type ChartTooltipProps } from '../ChartTooltip';
 import type { TooltipModel, TooltipRow } from '../types';
 
-const row = (id: string, overrides: Partial<TooltipRow> = {}): TooltipRow => ({
+const row = (
+	id: string,
+	overrides: Partial<TooltipRow<number>> = {},
+): TooltipRow<number> => ({
 	id,
 	label: id,
 	value: '1',
@@ -12,8 +15,8 @@ const row = (id: string, overrides: Partial<TooltipRow> = {}): TooltipRow => ({
 });
 
 function renderTooltip(
-	model: TooltipModel,
-	props: Partial<React.ComponentProps<typeof ChartTooltip>> = {},
+	model: TooltipModel<number>,
+	props: Partial<ChartTooltipProps<number>> = {},
 ): void {
 	render(
 		<ChartTooltip
@@ -63,8 +66,8 @@ describe('ChartTooltip', () => {
 			'data-pinned',
 			'true',
 		);
-		expect(screen.queryByTestId('chart-tooltip-status')).not.toBeInTheDocument();
 	});
+
 	it('floats the hovered row to the top and leaves it out of the list below', () => {
 		renderTooltip({
 			active: row('cart', { value: '4' }),

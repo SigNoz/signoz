@@ -6,19 +6,24 @@ import type { TooltipRow } from './types';
 
 import Styles from './ChartTooltip.module.scss';
 
+interface RowStyle extends CSSProperties {
+	'--series-color'?: string;
+}
+
 /** One row: a swatch in the row's colour, its label, and the value at the end. */
 export default function TooltipRowView({
 	row,
 }: {
-	row: TooltipRow;
+	row: TooltipRow<unknown>;
 }): JSX.Element {
+	const style: RowStyle = { '--series-color': row.color };
 	return (
 		<div
 			className={cx(Styles.row, {
 				[Styles.rowActive]: row.active,
 				[Styles.rowMuted]: row.muted,
 			})}
-			style={{ '--series-color': row.color } as CSSProperties}
+			style={style}
 			data-active={row.active === true}
 			data-testid="chart-tooltip-row"
 		>
@@ -33,8 +38,7 @@ export default function TooltipRowView({
 						weight="medium"
 						color="inherit"
 						as="span"
-						display="block"
-						textOverflow="ellipsis"
+						textOverflow="wrap"
 					>
 						{row.label}
 					</Typography>

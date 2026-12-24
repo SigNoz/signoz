@@ -52,5 +52,5 @@ export type PieSliceHit = Hit<PieHitKind.Slice, PieSlice>;
 export interface PieTooltipData {
 	slice: TooltipRow;
 	/** Grouped slice only: every member, largest first; each row's `data` is the member. */
-	groupedMembers?: TooltipRow[];
+	groupedMembers?: TooltipRow<PieSlice>[];
 }
