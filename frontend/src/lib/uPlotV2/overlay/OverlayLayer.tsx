@@ -60,7 +60,9 @@ export default function OverlayLayer<K extends string, T>({
 	const [plot, setPlot] = useState<uPlot | null>(null);
 	// Bumped when the plot's geometry changes, so positions follow a zoom or a resize.
 	const [version, relayout] = useReducer((n: number) => n + 1, 0);
-	const sizesRef = useRef(new Map<string, Size>());
+	const sizesRef = useRef(
+		new Map<string, Size & { text: string | undefined }>(),
+	);
 	const badgeRefs = useRef(new Map<string, HTMLSpanElement>());
 	const areasRef = useRef<Array<OverlayHitArea & { group: DrawnGroup<T> }>>([]);
 
@@ -151,7 +153,11 @@ export default function OverlayLayer<K extends string, T>({
 		[],
 	);
 
-	// A badge is measured once: its text never changes, so a relayout forces no layout.
+	const texts = groups.map((group) =>
+		label?.(group.members.map((item) => item.data)),
+	);
+
+	// A badge is measured once per text, so a relayout forces no layout.
 	useLayoutEffect((): void => {
 		let measured = false;
 		// Cluster keys come and go with zoom and data; drop the ones no longer drawn.
@@ -161,11 +167,14 @@ export default function OverlayLayer<K extends string, T>({
 				sizesRef.current.delete(key);
 			}
 		});
-		groups.forEach(({ key }) => {
+		groups.forEach(({ key }, index) => {
+			const text = texts[index];
+			const cached = sizesRef.current.get(key);
 			const element = badgeRefs.current.get(key);
-			if (element && !sizesRef.current.has(key)) {
+			if (element && (!cached || cached.text !== text)) {
 				const rect = element.getBoundingClientRect();
 				sizesRef.current.set(key, {
+					text,
 					width: rect.width || FALLBACK_BADGE_SIZE_PX,
 					height: rect.height || FALLBACK_BADGE_SIZE_PX,
 				});
@@ -175,7 +184,7 @@ export default function OverlayLayer<K extends string, T>({
 		if (measured) {
 			relayout();
 		}
-	}, [groups]);
+	});
 
 	if (!plot) {
 		return null;
@@ -228,7 +237,7 @@ export default function OverlayLayer<K extends string, T>({
 				<OverlayMark
 					key={group.key}
 					group={group}
-					text={label?.(group.members.map((item) => item.data))}
+					text={texts[index]}
 					badgeOffsetPx={rows[index] * (sizes[index].height + BADGE_GAP_PX)}
 					isHovered={hoveredKey === getOverlayHitKey(kind, group.key)}
 					registerBadge={registerBadge}
