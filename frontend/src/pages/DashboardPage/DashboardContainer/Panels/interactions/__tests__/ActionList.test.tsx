@@ -1,4 +1,9 @@
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import ActionList from '../components/ActionList';
 import type { Action } from '../types';
@@ -24,7 +29,7 @@ const header = { label: 'frontend', kind: 'traces', color: '#abc' };
 
 describe('ActionList', () => {
 	it('names the clicked item and runs a plain action', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const run = jest.fn();
 		render(
 			<ActionList
@@ -49,7 +54,7 @@ describe('ActionList', () => {
 	});
 
 	it('opens children as a stack and returns with the back row', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const set = jest.fn();
 		const actions: Action[] = [
 			{
@@ -77,7 +82,7 @@ describe('ActionList', () => {
 	});
 
 	it('opens the breakout picker and hands the pick to the action', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onPick = jest.fn();
 		render(
 			<ActionList
@@ -101,7 +106,7 @@ describe('ActionList', () => {
 	});
 
 	it("runs the current series' breakout after another series is picked", async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const breakoutFor = (onPick: jest.Mock): Action[] => [
 			{
 				id: 'breakout',
@@ -143,9 +148,20 @@ describe('ActionList', () => {
 			/>,
 		);
 
-		expect(screen.getByTestId('loading')).toBeDisabled();
-		expect(screen.getByTestId('blocked')).toBeDisabled();
-		await userEvent.setup().click(screen.getByTestId('blocked'));
+		expect(screen.getByTestId('loading')).toHaveAttribute(
+			'aria-disabled',
+			'true',
+		);
+		expect(screen.getByTestId('blocked')).toHaveAttribute(
+			'aria-disabled',
+			'true',
+		);
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		await user.click(screen.getByTestId('loading'));
+		await user.click(screen.getByTestId('blocked'));
+		await expect(
+			screen.findByText('no edit access'),
+		).resolves.toBeInTheDocument();
 		expect(run).not.toHaveBeenCalled();
 	});
 });

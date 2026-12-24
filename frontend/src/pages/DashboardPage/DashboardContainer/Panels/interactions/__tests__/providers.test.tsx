@@ -1,5 +1,7 @@
 import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
+import logEvent from 'api/common/logEvent';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
+import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
 import { render, screen } from 'tests/test-utils';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -17,6 +19,11 @@ import { filterProvider } from '../providers/filter';
 import { buildContextVariables, linksProvider } from '../providers/links';
 import { variablesProvider } from '../providers/variables';
 import type { Action, ActionEnvironment, InteractionContext } from '../types';
+
+jest.mock('api/common/logEvent', () => ({
+	__esModule: true,
+	default: jest.fn(),
+}));
 
 const BUILDER_SCOPE: ActionScope = {
 	kind: 'signoz/TimeSeriesPanel',
@@ -58,6 +65,7 @@ function fakeEnv(
 	overrides: Partial<ActionEnvironment> = {},
 ): ActionEnvironment {
 	return {
+		dashboardId: 'd1',
 		panelType: PANEL_TYPES.TIME_SERIES,
 		links: [],
 		query,
@@ -233,6 +241,24 @@ describe('variablesProvider', () => {
 		expect(env.close).toHaveBeenCalled();
 	});
 
+	it('reports the dashboard with every variable action', () => {
+		const matching = {
+			...fakeEnv().variables,
+			all: [dynamic('svc', 'service.name')],
+		};
+		children(fakeEnv())[0].run?.();
+		children(fakeEnv({ variables: matching }))[0].run?.();
+
+		expect(logEvent).toHaveBeenCalledWith(DashboardDetailEvents.DrilldownAction, {
+			action: 'createVariable',
+			dashboardId: 'd1',
+		});
+		expect(logEvent).toHaveBeenCalledWith(DashboardDetailEvents.DrilldownAction, {
+			action: 'setVariable',
+			dashboardId: 'd1',
+		});
+	});
+
 	it('writes a scalar for a single-select variable', () => {
 		const env = fakeEnv({
 			variables: {
@@ -360,16 +386,25 @@ describe('linksProvider', () => {
 	});
 
 	it('adds the trace link a trace id implies, ahead of the panel links', () => {
+		const env = fakeEnv({
+			links: [{ name: 'Runbook', url: 'https://wiki/runbook' }],
+		});
 		const actions = linksProvider(
 			context({
 				filters: [{ filterKey: 'trace_id', filterValue: 'abc', operator: '=' }],
 			}),
-			fakeEnv(),
+			env,
 		);
 		expect(actions.map((action) => action.testId)).toStrictEqual([
 			'drilldown-data-link',
+			'drilldown-context-link',
 		]);
+
 		actions[0].run?.();
+		expect(env.openUrl).toHaveBeenCalledWith(
+			expect.stringContaining('/trace/abc'),
+			true,
+		);
 	});
 });
 

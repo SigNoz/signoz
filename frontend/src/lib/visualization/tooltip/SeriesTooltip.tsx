@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useRef } from 'react';
+import { type ReactNode, useCallback, useMemo, useRef } from 'react';
 import type { Timezone } from 'components/CustomTimePicker/timezoneUtils';
 import type { PrecisionOption } from 'components/Graph/types';
 import type { TooltipRenderArgs } from 'lib/uPlotV2/components/types';
@@ -8,6 +8,7 @@ import { buildSeriesTooltip } from './buildSeriesTooltip';
 import ChartTooltip from './ChartTooltip';
 import { holdRowOrder, rowOrder } from './model';
 import type { SeriesValueFormatter } from './seriesRows';
+import type { TooltipRow } from './types';
 
 export interface SeriesTooltipProps extends TooltipRenderArgs {
 	timezone?: Timezone;
@@ -93,20 +94,21 @@ export default function SeriesTooltip({
 		isPinned,
 	]);
 
+	const handleRowClick = useCallback(
+		(row: TooltipRow): void => {
+			if (row.seriesIndex != null) {
+				selectSeries?.(row.seriesIndex);
+			}
+		},
+		[selectSeries],
+	);
+
 	return (
 		<ChartTooltip
 			model={model}
 			isPinned={isPinned}
 			canPin={canPin}
-			onRowClick={
-				selectSeries
-					? (row): void => {
-							if (row.seriesIndex != null) {
-								selectSeries(row.seriesIndex);
-							}
-						}
-					: undefined
-			}
+			onRowClick={selectSeries ? handleRowClick : undefined}
 			actions={actions}
 		/>
 	);

@@ -34,6 +34,7 @@ function variableAction(
 			run: (): void => {
 				void logEvent(DashboardDetailEvents.DrilldownAction, {
 					action: 'createVariable',
+					dashboardId: env.dashboardId,
 				});
 				void env.variables
 					.create(
@@ -76,6 +77,7 @@ function variableAction(
 		run: (): void => {
 			void logEvent(DashboardDetailEvents.DrilldownAction, {
 				action: 'setVariable',
+				dashboardId: env.dashboardId,
 			});
 			env.variables.setSelection(existing.name, {
 				value: isSame ? cleared : assigned,

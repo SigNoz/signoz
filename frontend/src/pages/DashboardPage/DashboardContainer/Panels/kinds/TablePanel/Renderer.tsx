@@ -32,6 +32,14 @@ import {
 
 import styles from './TablePanel.module.scss';
 
+/** A group cell's value as a filter takes it; undefined for an empty cell, which `Number` would read as 0. */
+function toFilterValue(value: unknown): string | number | undefined {
+	if (typeof value === 'string' || typeof value === 'number') {
+		return value;
+	}
+	return typeof value === 'boolean' ? String(value) : undefined;
+}
+
 function TablePanelRenderer({
 	panelId,
 	panel,
@@ -106,31 +114,31 @@ function TablePanelRenderer({
 			if (!valueColumn) {
 				return;
 			}
-			const isGroupCell = clicked != null && !clicked.isValueColumn;
+			const groupValue =
+				clicked && !clicked.isValueColumn
+					? toFilterValue(record[columnId])
+					: undefined;
 			const context = resolveInteractionContext({
 				panelId,
 				queryName: valueColumn.queryName,
 				builderQueries,
 				filters: table.columns.flatMap((column) => {
-					const value = record[column.id || column.name];
-					return column.isValueColumn || value == null
+					const value = toFilterValue(record[column.id || column.name]);
+					return column.isValueColumn || value === undefined
 						? []
 						: [
 								{
 									filterKey: column.name,
-									filterValue: value as string | number,
+									filterValue: value,
 									operator: OPERATORS['='],
 								},
 							];
 				}),
 				timeRange: getPanelTimeRange(data.requestPayload),
-				cell: isGroupCell
-					? {
-							kind: 'group',
-							key: clicked.name,
-							value: record[columnId] as string | number,
-						}
-					: undefined,
+				cell:
+					clicked && groupValue !== undefined
+						? { kind: 'group', key: clicked.name, value: groupValue }
+						: undefined,
 			});
 			if (context) {
 				interactions?.openMenu(context, { x: event.clientX, y: event.clientY });
