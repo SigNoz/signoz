@@ -12,21 +12,27 @@ export interface UseCreatorOptionsArgs {
 	fallbackEmails: string[];
 }
 
-export interface UseCreatorOptionsReturn {
+type AllOrNone<T> = T | Partial<Record<keyof T, never>>;
+
+// Server search of creators: all of it with `list:user`, else none and the
+// options filter locally.
+export type CreatorSearch = AllOrNone<{
+	searchValue: string;
+	onSearch: (text: string) => void;
+	isLoading: boolean;
+}>;
+
+export type UseCreatorOptionsReturn = CreatorSearch & {
 	options: CreatorOption[];
-	// Set only with `list:user`; without them the options filter locally.
-	searchValue?: string;
-	onSearch?: (text: string) => void;
-	isLoading?: boolean;
-}
+};
 
 // The Created-by chip: the creator options and search, plus the selection.
-export interface CreatedByFilter extends UseCreatorOptionsReturn {
+export type CreatedByFilter = UseCreatorOptionsReturn & {
 	value: string[];
 	onChange: (emails: string[]) => void;
 	// Run a change made with the dropdown closed.
 	onCommit: (emails: string[]) => void;
-}
+};
 
 export type FilterAppliedType = 'createdBy' | 'updatedWindow';
 
