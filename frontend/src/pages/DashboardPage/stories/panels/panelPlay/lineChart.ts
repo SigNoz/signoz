@@ -141,19 +141,18 @@ const expectPercentShares = async (
 
 	let checked = 0;
 	for (const [column, x] of (plot.data[0] as number[]).entries()) {
-		const values = raw.map((byTime) => byTime.get(Math.round(x)));
-		if (values.some((value) => value === undefined)) {
+		const values = raw
+			.map((byTime) => byTime.get(Math.round(x)))
+			.filter((value): value is number => value !== undefined);
+		if (values.length < raw.length) {
 			continue;
 		}
-		const total = (values as number[]).reduce((sum, value) => sum + value, 0);
+		const total = values.reduce((sum, value) => sum + value, 0);
 		for (const [position, seriesIndex] of primaryIndexes.entries()) {
 			const belowIndex = primaryIndexes[position + 1];
 			const below = belowIndex ? (plotted[belowIndex][column] ?? 0) : 0;
 			const share = (plotted[seriesIndex][column] ?? 0) - below;
-			await expect(share).toBeCloseTo(
-				((values[position] as number) / total) * 100,
-				3,
-			);
+			await expect(share).toBeCloseTo((values[position] / total) * 100, 3);
 		}
 		checked += 1;
 	}

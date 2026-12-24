@@ -18,8 +18,7 @@ import {
 } from './selectionPreferences';
 
 /**
- * Inputs for the shared V2 chart pipeline. Accepts perses-shaped inputs directly
- * so callers don't translate per panel. Wires only the scaffolding (scales,
+ * Inputs for the shared V2 chart pipeline. Wires only the scaffolding (scales,
  * thresholds, axes, drag-to-zoom, click plugin); series rendering is per-panel.
  */
 export interface BuildBaseConfigArgs {
@@ -35,7 +34,7 @@ export interface BuildBaseConfigArgs {
 
 	/**
 	 * Y axes, primary first (`resolveAxes`). Each gets a scale, an axis and its own
-	 * threshold hook; only the primary draws gridlines.
+	 * threshold hook; only the first drawn one has gridlines.
 	 */
 	axes: ResolvedAxis[];
 
