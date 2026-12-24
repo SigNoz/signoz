@@ -2,6 +2,7 @@ import {
 	Dispatch,
 	SetStateAction,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -205,8 +206,9 @@ export function useTraceWaterfallData(
 		allSpansRef.current = allSpans;
 	}, [allSpans]);
 
-	// Frontend mode: expand all parents by default when full data arrives
-	useEffect(() => {
+	// Frontend mode: expand all parents by default when full data arrives. Before
+	// paint, or the root row shows alone and is then rebuilt with the rest.
+	useLayoutEffect(() => {
 		if (isFullDataLoaded && allSpans.length > 0) {
 			const parentIds = new Set(
 				allSpans.filter((s) => s.has_children).map((s) => s.span_id),
