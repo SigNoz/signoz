@@ -5,7 +5,7 @@ import { screen, userEvent, waitFor, within } from 'tests/test-utils';
 import ROUTES from 'constants/routes';
 import { ResourceProvider } from 'hooks/useResourceAttribute';
 import { IResourceAttribute } from 'hooks/useResourceAttribute/types';
-import { encode } from 'js-base64';
+import { encodeBase64 } from 'utils/base64';
 import {
 	fieldStringValuesResponse,
 	metricFieldKeysResponse,
@@ -24,7 +24,7 @@ function routeWithQueries(
 		return pathname;
 	}
 
-	return `${pathname}?resourceAttribute=${encode(JSON.stringify(queries))}`;
+	return `${pathname}?resourceAttribute=${encodeBase64(JSON.stringify(queries))}`;
 }
 
 function renderFilter(route: string): void {

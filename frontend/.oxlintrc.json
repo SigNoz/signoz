@@ -325,6 +325,10 @@
             "message": "Use useFullScreen from 'pages/DashboardPage/DashboardContainer/hooks/useFullScreen'."
           },
           {
+            "name": "js-base64",
+            "message": "Use encodeBase64 and decodeBase64 from 'utils/base64'."
+          },
+          {
             "name": "redux",
             "message": "[State mgmt] redux is deprecated. Migrate to Zustand, nuqs, or react-query."
           },
