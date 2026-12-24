@@ -28,7 +28,8 @@ import type { PanelQueryCapabilities } from '../Panels/types/panelCapabilities';
 import { selectResolvedVariables } from '../store/slices/variableSelectionSlice';
 import { useDashboardStore } from '../store/useDashboardStore';
 import { resolvePanelTimeWindow } from './resolvePanelTimeWindow';
-import { useDashboardTime, useHostTimeStore } from './useDashboardTime';
+import { useDashboardTime } from './useDashboardTime';
+import { useHostTimeStore } from './useHostTimeStore';
 import { useGetQueryRangeV5 } from './useGetQueryRangeV5';
 import { useIsPanelWaitingOnVariable } from './useIsPanelWaitingOnVariable';
 

@@ -5,7 +5,7 @@ import { QueryParams } from 'constants/query';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
-import { EXPLORERS } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/providers/explore';
+import { EXPLORERS } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/providers/explorers';
 import type { ActionSource } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/providers/types';
 import type { Action } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/types';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -33,6 +33,18 @@ interface ExplorerTarget {
 	startTime: number;
 	endTime: number;
 }
+
+/**
+ * The last bar stops where the meter query did, at the window's last whole minute,
+ * not a full step later. A clicked range is in seconds, the window in milliseconds.
+ */
+const endWithWindow = (
+	{ startTime, endTime }: { startTime: number; endTime: number },
+	windowEndMs: number,
+): { startTime: number; endTime: number } => ({
+	startTime,
+	endTime: Math.min(endTime, Math.floor(windowEndMs / 60_000) * 60),
+});
 
 /** The metric in Meter Explorer over the dashboard's window, and the logs or spans it metered over the clicked one. */
 const meterSource: ActionSource = {
@@ -83,7 +95,9 @@ const meterSource: ActionSource = {
 					event,
 					route,
 					query: initialQueriesMap[signal],
-					...(context.timeRange ?? wholeWindow),
+					...(context.timeRange
+						? endWithWindow(context.timeRange, env.timeRange.endMs)
+						: wholeWindow),
 				}),
 			});
 		}

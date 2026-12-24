@@ -197,7 +197,7 @@ function panelsDriver(page: Page): Panels {
 						: 'drilldown-breakout-back',
 				),
 			breakoutSearch: () => page.getByPlaceholder('Search breakout options...'),
-			contextLinks: () => page.getByTestId('drilldown-context-link'),
+			contextLinks: () => page.getByTestId(/^drilldown-context-link-/),
 			async dismiss() {
 				// Escape closes the popover and unpins a docked tooltip alike.
 				await page.keyboard.press('Escape');
