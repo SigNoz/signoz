@@ -9,7 +9,7 @@ interface SummaryRowProps {
 	index: number;
 	testIdPrefix: string;
 	/** What the row is, in the button labels. */
-	noun: string;
+	itemName: string;
 	marker: ReactNode;
 	title: ReactNode;
 	subtitle?: ReactNode;
@@ -22,7 +22,7 @@ interface SummaryRowProps {
 function SummaryRow({
 	index,
 	testIdPrefix,
-	noun,
+	itemName,
 	marker,
 	title,
 	subtitle,
@@ -64,7 +64,7 @@ function SummaryRow({
 				color="secondary"
 				size="sm"
 				icon
-				aria-label={`Edit ${noun} ${index + 1}`}
+				aria-label={`Edit ${itemName} ${index + 1}`}
 				testId={`${testIdPrefix}-edit-${index}`}
 				onClick={onEdit}
 			>
@@ -77,7 +77,7 @@ function SummaryRow({
 					color="danger"
 					size="sm"
 					icon
-					aria-label={`Remove ${noun} ${index + 1}`}
+					aria-label={`Remove ${itemName} ${index + 1}`}
 					testId={`${testIdPrefix}-remove-${index}`}
 					onClick={onRemove}
 				>

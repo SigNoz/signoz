@@ -12,7 +12,7 @@ import type { ThresholdAxisOption } from './rows/shared/ThresholdAxisSelect';
 export function secondaryAxisOptions(
 	yAxisUnit: string | undefined,
 	primaryAxisLabel: string | undefined,
-	secondaryAxes: SectionEditorContext['secondaryAxes'],
+	secondaryAxes: NonNullable<SectionEditorContext['secondaryAxes']>,
 ): ThresholdAxisOption[] {
 	return [
 		{
@@ -20,7 +20,7 @@ export function secondaryAxisOptions(
 			label: axisTitle(primaryAxisName({ label: primaryAxisLabel }), yAxisUnit),
 			unit: yAxisUnit,
 		},
-		...(secondaryAxes ?? []).map((axis, index) => ({
+		...secondaryAxes.map((axis, index) => ({
 			value: axis.id,
 			label: axisTitle(secondaryAxisName(axis, index), axis.unit),
 			unit: axis.unit || undefined,

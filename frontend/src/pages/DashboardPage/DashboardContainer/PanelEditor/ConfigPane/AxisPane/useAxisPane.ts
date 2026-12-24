@@ -39,13 +39,13 @@ export function useAxisPane({
 
 	const secondary =
 		SECTION_REGISTRY[SectionKind.Axes]?.get(spec)?.secondary ?? [];
-	const exists =
+	const isAxisPresent =
 		editing?.axisId === PRIMARY_AXIS_ID
 			? secondary.length > 0
 			: secondary.some((axis) => axis.id === editing?.axisId);
 
 	return {
-		axisId: editing && exists ? editing.axisId : null,
+		axisId: editing && isAxisPresent ? editing.axisId : null,
 		openAxis,
 		saveAxis,
 		discardAxis,

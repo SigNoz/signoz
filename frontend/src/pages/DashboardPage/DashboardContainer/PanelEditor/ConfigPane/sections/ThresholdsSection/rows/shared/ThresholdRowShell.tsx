@@ -12,7 +12,7 @@ interface ThresholdRowShellProps {
 	testIdPrefix: string;
 	marker: ReactNode;
 	isEditing: boolean;
-	isNew?: boolean;
+	isNew: boolean;
 	title: ReactNode;
 	subtitle?: ReactNode;
 	children: ReactNode;
@@ -23,16 +23,16 @@ interface ThresholdRowShellProps {
 }
 
 /**
- * Shared chrome for a list row's V1-style view/edit modes: the view summary with
- * Edit/Delete, and the edit form's Discard/Save actions. Each variant supplies its own
- * `summary` and field `children`; everything else (layout, buttons, testIds) is shared.
+ * Shared chrome for a threshold row's view/edit modes: the summary with Edit/Remove, and
+ * the edit form's Cancel/Save actions. Each variant supplies its own `title`, `subtitle`
+ * and field `children`.
  */
 function ThresholdRowShell({
 	index,
 	testIdPrefix,
 	marker,
 	isEditing,
-	isNew = false,
+	isNew,
 	title,
 	subtitle,
 	children,
@@ -46,7 +46,7 @@ function ThresholdRowShell({
 			<SummaryRow
 				index={index}
 				testIdPrefix={testIdPrefix}
-				noun="threshold"
+				itemName="threshold"
 				marker={marker}
 				title={title}
 				subtitle={subtitle}

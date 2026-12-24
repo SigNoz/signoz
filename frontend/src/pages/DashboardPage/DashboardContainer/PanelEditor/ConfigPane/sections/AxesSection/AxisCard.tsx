@@ -8,7 +8,7 @@ interface AxisCardProps {
 	axisId: string;
 	index: number;
 	testIdPrefix: string;
-	noun: string;
+	itemName: string;
 	name: string;
 	unit?: string;
 	isLeft: boolean;
@@ -24,7 +24,7 @@ function AxisCard({
 	axisId,
 	index,
 	testIdPrefix,
-	noun,
+	itemName,
 	name,
 	unit,
 	isLeft,
@@ -43,7 +43,7 @@ function AxisCard({
 		<SummaryRow
 			index={index}
 			testIdPrefix={testIdPrefix}
-			noun={noun}
+			itemName={itemName}
 			marker={<SideIcon size={14} aria-hidden />}
 			title={axisTitle(name, unit)}
 			subtitle={`${isLeft ? 'Left' : 'Right'} · ${seriesText}`}

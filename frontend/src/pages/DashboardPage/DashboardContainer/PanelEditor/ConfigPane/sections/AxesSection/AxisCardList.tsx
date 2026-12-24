@@ -103,7 +103,7 @@ function AxisCardList({
 						axisId={PRIMARY_AXIS_ID}
 						index={0}
 						testIdPrefix="primary-axis"
-						noun="primary axis"
+						itemName="primary axis"
 						name={primaryAxisName(primary)}
 						unit={primaryUnit}
 						isLeft={primary?.side !== DashboardtypesAxisSideDTO.right}
@@ -121,7 +121,7 @@ function AxisCardList({
 						axisId={axis.id}
 						index={index}
 						testIdPrefix="secondary-axis"
-						noun="secondary axis"
+						itemName="secondary axis"
 						name={secondaryAxisName(axis, index)}
 						unit={axis.unit}
 						isLeft={axis.side === DashboardtypesSecondaryAxisSideDTO.left}
