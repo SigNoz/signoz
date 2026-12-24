@@ -1,6 +1,8 @@
 import type React from 'react';
 import { Badge } from '@signozhq/ui/badge';
-import { Table, Tooltip } from 'antd';
+import { Pagination } from '@signozhq/ui/pagination';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import { Table } from 'antd';
 import NoResultsEmptyState from 'components/Alerts/NoResultsEmptyState/NoResultsEmptyState';
 import type {
 	TypesUserListOrderDTO,
@@ -60,7 +62,7 @@ function NameEmailCell({
 					{name}
 				</span>
 			)}
-			<Tooltip title={email} overlayClassName="member-tooltip">
+			<Tooltip title={email}>
 				<span className="member-email">{email}</span>
 			</Tooltip>
 		</div>
@@ -182,21 +184,6 @@ function MembersTable({
 		},
 	];
 
-	const showPaginationTotal = (_total: number, range: number[]): JSX.Element => (
-		<>
-			<span className="members-pagination-range">
-				{range[0]} &#8212; {range[1]}
-			</span>
-			<span
-				className="members-pagination-total"
-				data-testid="members-pagination-total"
-			>
-				{' '}
-				of {_total}
-			</span>
-		</>
-	);
-
 	return (
 		<div className="members-table-wrapper">
 			<Table<MemberRow>
@@ -204,16 +191,7 @@ function MembersTable({
 				dataSource={data}
 				rowKey="id"
 				loading={loading}
-				pagination={{
-					current: currentPage,
-					pageSize,
-					total,
-					showTotal: showPaginationTotal,
-					showSizeChanger: false,
-					onChange: onPageChange,
-					className: 'members-table-pagination',
-					hideOnSinglePage: true,
-				}}
+				pagination={false}
 				rowClassName={(_, index): string =>
 					index % 2 === 0 ? 'members-table-row--tinted' : ''
 				}
@@ -250,6 +228,17 @@ function MembersTable({
 				}}
 				className="members-table"
 			/>
+			{total > pageSize && (
+				<div className="members-table-pagination">
+					<Pagination
+						testId="members-table-pagination"
+						current={currentPage}
+						pageSize={pageSize}
+						total={total}
+						onPageChange={onPageChange}
+					/>
+				</div>
+			)}
 		</div>
 	);
 }

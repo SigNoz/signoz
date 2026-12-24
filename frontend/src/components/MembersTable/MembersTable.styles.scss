@@ -154,23 +154,5 @@
 }
 
 .members-table-pagination {
-	display: flex;
-	align-items: center;
-	justify-content: flex-end;
 	padding: var(--padding-2) var(--padding-4);
-
-	.ant-pagination-total-text {
-		margin-right: auto;
-	}
-
-	.members-pagination-range {
-		font-size: var(--label-small-400-font-size);
-		color: var(--foreground);
-	}
-
-	.members-pagination-total {
-		font-size: var(--label-small-400-font-size);
-		color: var(--foreground);
-		opacity: 0.5;
-	}
 }
