@@ -19,6 +19,17 @@ describe('createdByClause', () => {
 			"created_by IN ['a@x.io', 'b@x.io']",
 		);
 	});
+
+	it('escapes backslashes and quotes, and reads them back', () => {
+		const query = "created_by = 'a\\'b\\\\'";
+
+		expect(createdByClause(["a'b\\"])).toBe(query);
+		expect(reflectedValues(query, 'created_by')).toStrictEqual(["a'b\\"]);
+		// A hand-typed `\b` is not an escape the server undoes.
+		expect(reflectedValues("created_by = 'a\\b'", 'created_by')).toStrictEqual([
+			'a\\b',
+		]);
+	});
 });
 
 describe('parseReflectedClauses', () => {
