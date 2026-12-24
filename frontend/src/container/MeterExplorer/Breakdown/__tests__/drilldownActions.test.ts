@@ -1,13 +1,21 @@
+import logEvent from 'api/common/logEvent';
 import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
-import type { ActionEnvironment } from 'pages/DashboardPage/DashboardContainer/Panels/interactions';
+import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
+import { fakeActionEnvironment } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/__tests__/fixtures';
 import { fromPerses } from 'pages/DashboardPage/DashboardContainer/queryV5/persesQueryAdapters';
 
 import { COST_METER_DASHBOARD } from '../dashboard';
 import { COST_METER_DRILLDOWN_ACTIONS } from '../drilldownActions';
 
+jest.mock('api/common/logEvent', () => ({
+	__esModule: true,
+	default: jest.fn(),
+}));
+
 const HOUR = { startTime: 1_700_000_000_000, endTime: 1_700_003_600_000 };
+const DAY = { startMs: 1_699_950_000_000, endMs: 1_700_036_400_000 };
 
 function actionsFor(panelId: string): {
 	ids: string[];
@@ -17,12 +25,7 @@ function actionsFor(panelId: string): {
 		COST_METER_DASHBOARD.spec.panels[panelId].spec.queries,
 		PANEL_TYPES.BAR,
 	);
-	const env = {
-		query,
-		resolvedQuery: query,
-		navigate: jest.fn(),
-		close: jest.fn(),
-	} as unknown as ActionEnvironment;
+	const env = fakeActionEnvironment(query, { timeRange: DAY });
 	const actions = COST_METER_DRILLDOWN_ACTIONS.flatMap((source) =>
 		source.provide(
 			{
@@ -48,15 +51,21 @@ function actionsFor(panelId: string): {
 }
 
 describe('cost meter drilldown actions', () => {
-	it('opens the clicked metric in Meter Explorer over the clicked hour', () => {
+	it('opens the clicked metric in Meter Explorer over the whole window, not the clicked hour', () => {
 		const url = actionsFor('log-count').open('open-meter-explorer');
 		expect(url.pathname).toBe(ROUTES.METER_EXPLORER);
-		expect(url.searchParams.get('startTime')).toBe(String(HOUR.startTime));
-		expect(url.searchParams.get('endTime')).toBe(String(HOUR.endTime));
+		expect(url.searchParams.get('startTime')).toBe(String(DAY.startMs));
+		expect(url.searchParams.get('endTime')).toBe(String(DAY.endMs));
 		const query = JSON.parse(
 			decodeURIComponent(url.searchParams.get('compositeQuery') ?? ''),
 		);
-		expect(query.builder.queryData[0]).toMatchObject({ source: 'meter' });
+		expect(query.builder.queryData[0]).toMatchObject({
+			source: 'meter',
+			aggregations: [{ metricName: 'signoz.meter.log.count' }],
+		});
+		expect(logEvent).toHaveBeenCalledWith(DashboardDetailEvents.DrilldownAction, {
+			action: 'openMeterExplorer',
+		});
 	});
 
 	it('offers the logs behind a log panel and the spans behind a span panel', () => {
@@ -70,6 +79,11 @@ describe('cost meter drilldown actions', () => {
 		const spans = actionsFor('span-count').open('view-ingested-spans');
 		expect(spans.pathname).toBe(ROUTES.TRACES_EXPLORER);
 		expect(spans.searchParams.get('startTime')).toBe(String(HOUR.startTime));
+		expect(spans.searchParams.get('endTime')).toBe(String(HOUR.endTime));
+		expect(logEvent).toHaveBeenLastCalledWith(
+			DashboardDetailEvents.DrilldownAction,
+			{ action: 'viewTraces' },
+		);
 	});
 
 	it('offers only Meter Explorer for metric datapoints, which have no records to open', () => {
