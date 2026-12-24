@@ -6,12 +6,7 @@ from http import HTTPStatus
 import requests
 
 from fixtures import types
-from fixtures.auth import (
-    USER_ADMIN_EMAIL,
-    USER_ADMIN_PASSWORD,
-    add_license,
-    create_active_user,
-)
+from fixtures.auth import USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD, create_active_user
 
 LOG_PIPELINES_BASE = "/api/v2/log_pipelines"
 
@@ -23,15 +18,6 @@ CONTENT = {
         "operators": [{"type": "json_parser", "name": "parse-body", "enabled": True, "spec": {"parse_from": "body"}}],
     },
 }
-
-
-def test_apply_license(
-    signoz: types.SigNoz,
-    create_user_admin: types.Operation,  # pylint: disable=unused-argument
-    make_http_mocks: Callable,
-    get_token: Callable[[str, str], str],
-) -> None:
-    add_license(signoz, make_http_mocks, get_token)
 
 
 def test_lifecycle(
