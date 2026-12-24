@@ -57,7 +57,6 @@ export interface ScatterPlugin {
 		drawClear: (u: uPlot) => void;
 		destroy: (u: uPlot) => void;
 	};
-	getHit: () => ScatterHit | null;
 	/** The hovered point, for the interaction store. */
 	hitResolver: HitResolver;
 }
@@ -215,7 +214,6 @@ export function createScatterPlugin({
 				cachedDomain = null;
 			},
 		},
-		getHit: (): ScatterHit | null => hit,
 		hitResolver: {
 			priority: HitPriority.Chart,
 			// uPlot skips `dataIdx` once the cursor leaves, so the last hit would linger.

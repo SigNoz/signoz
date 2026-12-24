@@ -157,7 +157,6 @@ describe('createScatterPlugin', () => {
 		drawAll(u, plugin);
 
 		expect(scan(u, plugin)).toStrictEqual([null, null, 0]);
-		expect(plugin.getHit()).toMatchObject({ seriesIndex: 2, dataIndex: 0 });
 	});
 
 	it('resolves the hit as a point while the cursor still reports it', () => {

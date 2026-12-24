@@ -5,12 +5,12 @@ import Styles from './OverlayLayer.module.scss';
 
 /** A mark's label at one end of its line: a pill with text, or a diamond with a count. */
 export default function Badge({
-	position,
+	className,
 	text,
 	count,
 	measure,
 }: {
-	position: string;
+	className: string;
 	text: string | undefined;
 	count: number;
 	measure?: (element: HTMLSpanElement | null) => void;
@@ -18,7 +18,7 @@ export default function Badge({
 	return (
 		<span
 			ref={measure}
-			className={cx(Styles.badge, text ? Styles.pill : Styles.diamond, position)}
+			className={cx(Styles.badge, text ? Styles.pill : Styles.diamond, className)}
 			data-testid="overlay-badge"
 		>
 			{text ? (
@@ -35,20 +35,7 @@ export default function Badge({
 			) : (
 				<>
 					<span className={Styles.shape} />
-					{count > 1 && (
-						<span className={Styles.count}>
-							<Typography
-								variant="code"
-								size="small"
-								weight="medium"
-								color="inherit"
-								as="span"
-								textOverflow="visible"
-							>
-								{count}
-							</Typography>
-						</span>
-					)}
+					{count > 1 && <span className={Styles.count}>{count}</span>}
 				</>
 			)}
 		</span>

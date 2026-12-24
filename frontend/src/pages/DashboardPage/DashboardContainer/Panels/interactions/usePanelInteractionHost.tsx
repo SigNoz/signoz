@@ -19,18 +19,12 @@ import type {
 	InteractionContext,
 	OpenDrilldownView,
 	PanelInteractions,
+	UsePanelInteractionHostReturn,
 } from './types';
 
 import styles from './components/ActionList.module.scss';
 
 const MENU_WIDTH = 300;
-
-export interface UsePanelInteractionHostResult {
-	/** What the renderer arms its clicks with; absent when the panel has no actions. */
-	interactions: PanelInteractions | undefined;
-	/** The actions menu, rendered by the host beside the panel. */
-	menu: ReactNode;
-}
 
 /**
  * A host's side of a panel's actions: decides whether the panel has any, lends
@@ -43,10 +37,10 @@ export function usePanelInteractionHost(
 	panel: DashboardtypesPanelDTO,
 	panelId: string,
 	options?: { openView?: OpenDrilldownView },
-): UsePanelInteractionHostResult {
+): UsePanelInteractionHostReturn {
 	const { kind } = panel.spec.plugin;
 	const { queries } = panel.spec;
-	const isVisible = useDashboardControl('panelActions.drilldown');
+	const isDrilldownVisible = useDashboardControl('panelActions.drilldown');
 	const scope = useMemo<ActionScope>(() => {
 		const queryType = getPanelQueryType(panel);
 		return {
@@ -57,8 +51,10 @@ export function usePanelInteractionHost(
 				getBuilderQueries(queries).some((query) => !query.disabled),
 		};
 	}, [kind, panel, queries]);
-	const enabled =
-		isVisible && getPanelDefinition(kind).actions.drilldown && hasActions(scope);
+	const isEnabled =
+		isDrilldownVisible &&
+		getPanelDefinition(kind).actions.drilldown &&
+		hasActions(scope);
 
 	const [menuContext, setMenuContext] = useState<InteractionContext | null>(
 		null,
@@ -92,7 +88,7 @@ export function usePanelInteractionHost(
 
 	const interactions = useMemo<PanelInteractions | undefined>(
 		() =>
-			enabled
+			isEnabled
 				? {
 						renderActions: (context, onClose): ReactNode => (
 							<PanelActions
@@ -110,7 +106,7 @@ export function usePanelInteractionHost(
 						},
 					}
 				: undefined,
-		[enabled, panel, panelId, scope, openView, menuHandle],
+		[isEnabled, panel, panelId, scope, openView, menuHandle],
 	);
 
 	const menu = (

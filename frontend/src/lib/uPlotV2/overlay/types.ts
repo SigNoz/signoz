@@ -42,7 +42,7 @@ export interface OverlayLayerProps<K extends string, T> {
 	 *  default; points at the same value always merge, as a stack. */
 	clusterPx?: number;
 	/** Dims the plot while an item is hovered; the axes stay. */
-	veil?: boolean;
+	shouldDimOnHover?: boolean;
 	/** CSS px either side of a point that still hover it. */
 	hitTolerancePx?: number;
 }
@@ -74,5 +74,21 @@ export interface DrawnGroup<T> {
 	/** A range's extent on screen. */
 	span?: [number, number];
 	members: Array<OverlayItem<T>>;
+	isCluster: boolean;
+}
+
+/** A point placed on screen. */
+export interface PositionedPoint<T> {
+	key: string;
+	value: number;
+	px: number;
+	color?: string;
+	data: T;
+}
+
+export interface PointGroup<T> {
+	key: string;
+	px: number;
+	members: PositionedPoint<T>[];
 	isCluster: boolean;
 }
