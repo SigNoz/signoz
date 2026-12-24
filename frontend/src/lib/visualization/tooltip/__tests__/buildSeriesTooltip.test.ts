@@ -59,6 +59,41 @@ describe('buildSeriesTooltip', () => {
 		expect(partial.header?.partial).toBe(true);
 	});
 
+	it("heads with the active series' own point when the cursor is on its gap", () => {
+		const gappy = createTestPlot({
+			data: [
+				[100, 200, 300],
+				[1, null, 3],
+				[4, 5, 6],
+			],
+			series: [
+				{ label: 'x' },
+				{ label: 'A', show: true, stroke: '#f00' },
+				{ label: 'B', show: true, stroke: '#0f0' },
+			],
+			cursor: { idx: 1 },
+		});
+		const titleOf = (
+			activeSeriesIndex: number | null,
+			cursorIdx = 1,
+			dataIndexes = [null, 2, 1],
+		): string | undefined => {
+			gappy.cursor.idx = cursorIdx;
+			return buildSeriesTooltip({
+				uPlotInstance: gappy,
+				dataIndexes,
+				activeSeriesIndex,
+				timezone: 'UTC',
+			}).header?.title;
+		};
+		const atCursor = titleOf(null);
+		const atNextPoint = titleOf(null, 2);
+
+		expect(atNextPoint).not.toBe(atCursor);
+		expect(titleOf(1)).toBe(atNextPoint);
+		expect(titleOf(2)).toBe(atCursor);
+	});
+
 	it('has no header without one, and no footer hint while nothing is clickable', () => {
 		const model = buildSeriesTooltip({
 			...base,
