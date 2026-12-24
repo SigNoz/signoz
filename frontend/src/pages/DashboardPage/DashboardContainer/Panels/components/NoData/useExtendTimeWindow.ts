@@ -1,4 +1,3 @@
-import type { Time } from 'container/TopNav/DateTimeSelectionV2/types';
 import { useZoomOut } from 'hooks/useZoomOut';
 import { getNextZoomOutRange } from 'lib/zoomOutUtils';
 import {
@@ -10,6 +9,7 @@ import { buildExtendWindow, ExtendTimeWindow } from './extendWindow';
 import {
 	createCustomTimeRange,
 	NANO_SECOND_MULTIPLIER,
+	useGlobalTime,
 } from '@/store/globalTime';
 
 /**
@@ -21,6 +21,7 @@ import {
 export function useExtendTimeWindow(): ExtendTimeWindow {
 	const { minTime, maxTime } = useDashboardTime();
 	const hostTimeStore = useHostTimeStore();
+	const setHostTime = useGlobalTime((s) => s.setSelectedTime);
 	const extendPageTime = useZoomOut();
 	const result = getNextZoomOutRange(
 		Math.floor(minTime / NANO_SECOND_MULTIPLIER),
@@ -31,15 +32,13 @@ export function useExtendTimeWindow(): ExtendTimeWindow {
 			return;
 		}
 		const [startMs, endMs] = result.range;
-		hostTimeStore
-			?.getState()
-			.setSelectedTime(
-				(result.preset as Time | null) ??
-					createCustomTimeRange(
-						startMs * NANO_SECOND_MULTIPLIER,
-						endMs * NANO_SECOND_MULTIPLIER,
-					),
-			);
+		setHostTime(
+			result.preset ??
+				createCustomTimeRange(
+					startMs * NANO_SECOND_MULTIPLIER,
+					endMs * NANO_SECOND_MULTIPLIER,
+				),
+		);
 	};
 	return buildExtendWindow(
 		result,

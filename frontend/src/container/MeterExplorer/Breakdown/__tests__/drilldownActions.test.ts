@@ -9,11 +9,6 @@ import { fromPerses } from 'pages/DashboardPage/DashboardContainer/queryV5/perse
 import { COST_METER_DASHBOARD } from '../dashboard';
 import { COST_METER_DRILLDOWN_ACTIONS } from '../drilldownActions';
 
-jest.mock('api/common/logEvent', () => ({
-	__esModule: true,
-	default: jest.fn(),
-}));
-
 const HOUR = { startTime: 1_700_000_000_000, endTime: 1_700_003_600_000 };
 const DAY = { startMs: 1_699_950_000_000, endMs: 1_700_036_400_000 };
 
@@ -43,7 +38,7 @@ function actionsFor(panelId: string): {
 		open: (id): URL => {
 			actions.find((action) => action.id === id)?.run?.();
 			expect(env.close).toHaveBeenCalled();
-			const [url, newTab] = (env.navigate as jest.Mock).mock.lastCall;
+			const [url, newTab] = jest.mocked(env.navigate).mock.lastCall ?? [''];
 			expect(newTab).toBe(true);
 			return new URL(url, 'http://app');
 		},
