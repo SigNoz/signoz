@@ -9,10 +9,14 @@ import { fromPerses } from 'pages/DashboardPage/DashboardContainer/queryV5/perse
 import { COST_METER_DASHBOARD } from '../dashboard';
 import { COST_METER_DRILLDOWN_ACTIONS } from '../drilldownActions';
 
-const HOUR = { startTime: 1_700_000_000_000, endTime: 1_700_003_600_000 };
+/** A clicked bar, in seconds as the chart reports it. */
+const HOUR = { startTime: 1_700_000_000, endTime: 1_700_003_600 };
 const DAY = { startMs: 1_699_950_000_000, endMs: 1_700_036_400_000 };
 
-function actionsFor(panelId: string): {
+function actionsFor(
+	panelId: string,
+	timeRange = DAY,
+): {
 	ids: string[];
 	open: (id: string) => URL;
 } {
@@ -20,7 +24,7 @@ function actionsFor(panelId: string): {
 		COST_METER_DASHBOARD.spec.panels[panelId].spec.queries,
 		PANEL_TYPES.BAR,
 	);
-	const env = fakeActionEnvironment(query, { timeRange: DAY });
+	const env = fakeActionEnvironment(query, { timeRange });
 	const actions = COST_METER_DRILLDOWN_ACTIONS.flatMap((source) =>
 		source.provide(
 			{
@@ -79,6 +83,15 @@ describe('cost meter drilldown actions', () => {
 			DashboardDetailEvents.DrilldownAction,
 			{ action: 'viewTraces' },
 		);
+	});
+
+	it("ends the last bar's records where the window does, on the minute", () => {
+		const url = actionsFor('log-size', {
+			...DAY,
+			endMs: HOUR.startTime * 1000 + 1_245_000,
+		}).open('view-ingested-logs');
+		expect(url.searchParams.get('startTime')).toBe(String(HOUR.startTime));
+		expect(url.searchParams.get('endTime')).toBe('1700001240');
 	});
 
 	it('offers only Meter Explorer for metric datapoints, which have no records to open', () => {

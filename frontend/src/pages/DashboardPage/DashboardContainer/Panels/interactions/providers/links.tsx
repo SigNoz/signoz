@@ -55,7 +55,7 @@ export const linksProvider: ActionProvider = (context, env) => {
 			buildContextVariables(context, env),
 		).map((link) => ({
 			id: `context-link:${link.id}`,
-			testId: 'drilldown-context-link',
+			testId: `drilldown-context-link-${link.id}`,
 			label: link.label,
 			icon: <Link size={16} />,
 			run: (): void => open(link.url, link.targetBlank),

@@ -124,7 +124,7 @@ test.describe('Dashboards — panel drilldown', () => {
 		await panels.drilldown.item('drilldown-dashboard-variables').click();
 
 		// `service.name` is grouped-by and already has a variable, so Set is offered.
-		await expect(panels.drilldown.item('drilldown-var-set')).toBeVisible();
+		await expect(panels.drilldown.item('drilldown-var-set-service.name')).toBeVisible();
 		await expect(panels.drilldown.back('var')).toBeVisible();
 	});
 
@@ -146,7 +146,7 @@ test.describe('Dashboards — panel drilldown', () => {
 
 		await openChartDrilldown(panels, VARIABLE_PANEL_ID);
 		await panels.drilldown.item('drilldown-dashboard-variables').click();
-		await panels.drilldown.item('drilldown-var-set').click();
+		await panels.drilldown.item('drilldown-var-set-service.name').click();
 
 		await expect(dynamic).toContainText('adservice');
 	});
@@ -177,7 +177,7 @@ test.describe('Dashboards — panel drilldown', () => {
 
 		await openChartDrilldown(panels, VARIABLE_PANEL_ID);
 		await panels.drilldown.item('drilldown-dashboard-variables').click();
-		await panels.drilldown.item('drilldown-var-create').click();
+		await panels.drilldown.item('drilldown-var-create-k8s.namespace.name').click();
 
 		// Create persists a DYNAMIC variable into spec.variables.
 		await expect
