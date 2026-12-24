@@ -16,11 +16,16 @@ import type {
 	ClarificationEventDTO,
 	ErrorCodeDTO,
 	FeedbackRatingDTO,
+	ManualReferenceDTO,
 	MessageActionDTO,
 	MessageContextV2DTO,
 	MessageTimeContextDTO,
 	RetryActionDTO,
 } from '@signozhq/noz-client';
+import type {
+	ThreadInput,
+	ThreadInputMode,
+} from 'api/ai-assistant/threadInputs.types';
 
 /** Client-only file attachment — no API equivalent (uploads happen via data URLs). */
 export interface MessageAttachment {
@@ -58,6 +63,13 @@ export interface ThinkingBlock {
 	content: string;
 }
 
+export interface SteeringBlock {
+	type: 'steering';
+	inputId: string;
+	content: string;
+	mentions?: ManualReferenceDTO[];
+}
+
 export interface ToolCallBlock {
 	type: 'tool_call';
 	toolCallId: string;
@@ -73,7 +85,11 @@ export interface ToolCallBlock {
 	iconKey?: string | null;
 }
 
-export type MessageBlock = TextBlock | ThinkingBlock | ToolCallBlock;
+export type MessageBlock =
+	| TextBlock
+	| ThinkingBlock
+	| SteeringBlock
+	| ToolCallBlock;
 
 /**
  * UI shape for an assistant or user message. Differs from `MessageSummaryV2DTO`:
@@ -84,6 +100,7 @@ export type MessageBlock = TextBlock | ThinkingBlock | ToolCallBlock;
  */
 export interface Message {
 	id: string;
+	executionId?: string;
 	role: MessageRole;
 	content: string;
 	attachments?: MessageAttachment[];
@@ -123,6 +140,8 @@ export interface Message {
  */
 export interface Conversation {
 	id: string;
+	/** Keep the draft mounted when a new chat gets its server ID. */
+	composerId?: string;
 	/** Opaque thread ID assigned by the backend after first message. */
 	threadId?: string;
 	messages: Message[];
@@ -170,6 +189,7 @@ export interface StreamingToolCall {
  * them chronologically rather than grouping all tools above all text.
  */
 export type StreamingEventItem =
+	| ({ kind: 'steering' } & Omit<SteeringBlock, 'type'>)
 	| { kind: 'text'; content: string }
 	| { kind: 'thinking'; content: string }
 	| { kind: 'tool'; toolCall: StreamingToolCall };
@@ -183,6 +203,11 @@ export type StreamingEventItem =
  */
 export interface ConversationStreamState {
 	isStreaming: boolean;
+	executionId?: string;
+	inputStatusEventId?: number;
+	/** Saved reply to restore when the stream cannot replay its earlier events. */
+	replayCheckpoint?: Message;
+	nextExecutionId?: string;
 	streamingContent: string;
 	streamingStatus: string;
 	streamingEvents: StreamingEventItem[];
@@ -193,4 +218,23 @@ export interface ConversationStreamState {
 	pendingClarification: ClarificationEventDTO | null;
 	/** When the reply began; null when nothing is streaming. */
 	startedAt: number | null;
+}
+
+export type BuildMessageContext = (
+	mentions?: ManualReferenceDTO[],
+) => MessageContextV2DTO | undefined;
+
+export interface UseThreadInputsReturn {
+	items: ThreadInput[];
+	canSubmit: boolean;
+	isSaving: boolean;
+	error: string | null;
+	submit: (
+		mode: ThreadInputMode,
+		content: string,
+		mentions?: ManualReferenceDTO[],
+	) => Promise<boolean>;
+	edit: (input: ThreadInput, content: string) => Promise<boolean>;
+	remove: (input: ThreadInput) => Promise<boolean>;
+	send: (input: ThreadInput) => Promise<boolean>;
 }

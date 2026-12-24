@@ -1,0 +1,39 @@
+@use '../../_scrollbar' as *;
+
+.list {
+	display: flex;
+	flex-direction: column;
+	max-height: min(25vh, 10rem);
+	overflow-y: auto;
+	margin: 0;
+	padding: var(--spacing-2) var(--spacing-4);
+	list-style: none;
+	@include scrollbar(0.2rem);
+}
+
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--spacing-2);
+	padding: var(--spacing-1) 0;
+}
+
+.status {
+	flex-shrink: 0;
+}
+
+.content {
+	flex: 1 1 4rem;
+	min-width: 0;
+}
+
+.editor {
+	flex: 1 1 6rem;
+	min-width: 0;
+}
+
+.error {
+	padding: var(--spacing-2) var(--spacing-4);
+	overflow-wrap: anywhere;
+}

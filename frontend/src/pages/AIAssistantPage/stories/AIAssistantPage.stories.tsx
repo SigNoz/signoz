@@ -18,6 +18,7 @@ import {
 } from './__story_mockdata__/aiAssistant';
 import {
 	copyConversationLink,
+	editFollowUp,
 	expandActivity,
 	expandSingleStep,
 	openApprovalDiff,
@@ -31,6 +32,15 @@ import {
 	scrollToTop,
 	typeDraft,
 } from './__story_mockdata__/aiAssistant.play';
+import {
+	queueWhenFull,
+	saveConflictingEdit,
+} from './__story_mockdata__/aiAssistantFollowUps.play';
+import {
+	openInterruptMenu,
+	openMenuWithContext,
+	steerWithContext,
+} from './__story_mockdata__/aiAssistantInterruptMenu.play';
 
 const pageStory = storyMocks(aiAssistantMocks, { layout: 'app' });
 
@@ -95,7 +105,7 @@ export const Thinking: Story = {
 
 /**
  * Mid-answer: steps already done, the text so far, and the running step named
- * on a shimmering row. The input takes a draft; sending waits for the reply.
+ * on a shimmering row. The interrupt button replaces Send.
  */
 export const Streaming: Story = {
 	args: { agent: 'streaming', contents: BRIEF },
@@ -107,10 +117,77 @@ export const StreamingSteps: Story = {
 	play: openLiveSteps,
 };
 
-/** The next question drafted while Noz still replies, with Stop in place of Send. */
+/** A draft alongside a queued follow-up and a steering update Noz received. */
 export const DraftWhileStreaming: Story = {
-	args: { agent: 'streaming', contents: BRIEF },
+	args: {
+		agent: 'streaming',
+		contents: BRIEF,
+		followUps: ['accepted', 'queued'],
+	},
 	play: typeDraft,
+};
+
+/** The interrupt menu offers to steer the reply, queue the draft or stop Noz. */
+export const InterruptMenu: Story = {
+	args: { agent: 'streaming', contents: BRIEF },
+	play: openInterruptMenu,
+};
+
+/** Both steering and queueing accept the selected dashboard and service. */
+export const InterruptMenuWithContext: Story = {
+	args: { agent: 'streaming', contents: BRIEF },
+	play: openMenuWithContext,
+};
+
+/** The reply shows both selections next to the correction Noz received. */
+export const SteeringWithContext: Story = {
+	args: { agent: 'streaming', contents: BRIEF },
+	play: steerWithContext,
+};
+
+/** A queued question open for editing while Noz continues to reply. */
+export const EditingFollowUp: Story = {
+	args: { agent: 'streaming', contents: BRIEF, followUps: ['queued'] },
+	play: editFollowUp,
+};
+
+/** A full queue keeps the draft in the composer and says how to free space. */
+export const QueueFull: Story = {
+	args: {
+		agent: 'streaming',
+		contents: BRIEF,
+		followUps: ['queued'],
+		inputWrites: 'queue-full',
+	},
+	parameters: { allowConsoleErrors: true },
+	play: queueWhenFull,
+};
+
+/** An edit to a question that changed meanwhile stays open beside the latest saved text. */
+export const EditConflict: Story = {
+	args: {
+		agent: 'streaming',
+		contents: BRIEF,
+		followUps: ['queued'],
+		inputWrites: 'conflict',
+	},
+	parameters: { allowConsoleErrors: true },
+	play: saveConflictingEdit,
+};
+
+/** Messages the user can edit, remove or send after the reply ends. */
+export const UnsentFollowUps: Story = {
+	args: { contents: BRIEF, followUps: ['ignored', 'held', 'failed'] },
+};
+
+/** A saved reply with the instruction Noz received during the investigation. */
+export const SteeredReply: Story = {
+	args: { contents: ['activity', 'steering', 'prose'] },
+};
+
+/** The correction remains in the thread after Interrupt, before Noz wrote an answer. */
+export const InterruptedAfterSteering: Story = {
+	args: { agent: 'interrupted', contents: BRIEF },
 };
 
 /** Scrolled up while Noz replies: a shimmering Latest pill leads back to the end. */

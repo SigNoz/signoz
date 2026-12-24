@@ -11,6 +11,8 @@ import type {
 	ToolResultEventDTO,
 } from '@signozhq/noz-client';
 
+import type { ThreadInput } from './threadInputs.types';
+
 // ---------------------------------------------------------------------------
 // SSE event types
 //
@@ -29,4 +31,10 @@ export type SSEEvent =
 	| (ClarificationEventDTO & { type: 'clarification' })
 	| (ErrorEventDTO & { type: 'error' })
 	| (ConversationEventDTO & { type: 'conversation' })
-	| (DoneEventDTO & { type: 'done' });
+	| {
+			type: 'input_status';
+			executionId: string;
+			eventId: number;
+			input: ThreadInput;
+	  }
+	| (DoneEventDTO & { type: 'done'; nextExecutionId?: string | null });

@@ -286,6 +286,20 @@ export const scrollToTop = async ({
 	}, untilLoaded);
 };
 
+export const editFollowUp = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!showsThread(args) || !args.followUps.includes('queued')) {
+		return;
+	}
+	const canvas = within(canvasElement);
+	await userEvent.click(
+		await canvas.findByTestId('ai-input-edit-queued', undefined, untilLoaded),
+	);
+	await expect(canvas.getByTestId('ai-input-editor-queued-field')).toHaveFocus();
+};
+
 const DRAFT = 'Would a client-side limiter in front of payment.authorize';
 
 /** Types the start of the next question into the composer. */
