@@ -1,7 +1,20 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 import * as metricsExplorerHooks from 'api/generated/services/metrics';
 import { initialQueriesMap } from 'constants/queryBuilder';
+
+import TimeSeriesView from 'container/TimeSeriesView/TimeSeriesView';
+import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
+import { QueryBuilderContext } from 'providers/QueryBuilder';
+import type { ReactNode } from 'react';
+import type {
+	IBuilderQuery,
+	Query,
+} from 'types/api/queryBuilder/queryBuilderData';
 
 import TimeSeries from '../TimeSeries';
 import { TimeSeriesProps } from '../types';
@@ -57,8 +70,9 @@ const mockSetYAxisUnit = jest.fn();
 
 function renderTimeSeries(
 	overrides: Partial<TimeSeriesProps> = {},
+	stagedQuery?: Query,
 ): ReturnType<typeof render> {
-	return render(
+	const chart = (
 		<TimeSeries
 			showOneChartPerQuery={false}
 			setWarning={mockSetWarning}
@@ -74,12 +88,45 @@ function renderTimeSeries(
 			showYAxisUnitSelector={false}
 			exportDefaultQuery={initialQueriesMap.metrics}
 			{...overrides}
-		/>,
+		/>
+	);
+	return render(
+		stagedQuery ? <StagedQuery query={stagedQuery}>{chart}</StagedQuery> : chart,
+	);
+}
+
+const metricQuery = (metricName: string, disabled: boolean): IBuilderQuery => ({
+	...initialQueriesMap.metrics.builder.queryData[0],
+	aggregations: [
+		{
+			metricName,
+			temporality: '',
+			timeAggregation: 'avg',
+			spaceAggregation: 'sum',
+		},
+	],
+	disabled,
+});
+
+function StagedQuery({
+	query,
+	children,
+}: {
+	query: Query;
+	children: ReactNode;
+}): JSX.Element {
+	return (
+		<QueryBuilderContext.Provider
+			value={{ ...useQueryBuilder(), stagedQuery: query }}
+		>
+			{children}
+		</QueryBuilderContext.Provider>
 	);
 }
 
 describe('TimeSeries', () => {
 	beforeEach(() => {
+		jest.mocked(TimeSeriesView).mockClear();
 		updateMetricMetadataSpy.mockReturnValue({
 			mutate: mockUpdateMetricMetadata,
 			isLoading: false,
@@ -121,7 +168,7 @@ describe('TimeSeries', () => {
 	});
 
 	it('warning tooltip shows metric details link', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderTimeSeries({
 			metricUnits: ['', 'count'],
 			metricNames: ['metric1', 'metric2'],
@@ -152,5 +199,31 @@ describe('TimeSeries', () => {
 
 		const yesButton = screen.getByRole('button', { name: 'Yes' });
 		expect(yesButton).toBeEnabled();
+	});
+
+	it("gives each split chart its own metric's unit when an earlier query is disabled", () => {
+		const { metrics } = initialQueriesMap;
+		renderTimeSeries(
+			{
+				showOneChartPerQuery: true,
+				metricNames: ['metric1', 'metric2'],
+				metricUnits: ['bytes', 's'],
+				yAxisUnit: undefined,
+			},
+			{
+				...metrics,
+				builder: {
+					...metrics.builder,
+					queryData: [metricQuery('metric1', true), metricQuery('metric2', false)],
+					queryFormulas: [
+						{ queryName: 'F1', expression: 'A / B', disabled: false, legend: '' },
+					],
+				},
+			},
+		);
+
+		expect(
+			jest.mocked(TimeSeriesView).mock.calls.map(([props]) => props.yAxisUnit),
+		).toStrictEqual(['s', undefined]);
 	});
 });

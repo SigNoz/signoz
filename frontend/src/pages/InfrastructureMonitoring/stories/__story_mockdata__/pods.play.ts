@@ -8,7 +8,15 @@ import {
 	openKeySuggestions,
 	typeFilter,
 } from 'components/QueryBuilderV2/QueryV2/QuerySearch/stories/__story_mockdata__/querySearch.play';
+import { VIEWS } from 'container/InfraMonitoringK8sV2/constants';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
+
+import {
+	clickPlot,
+	expectTooltipShown,
+	hoverPlot,
+	waitForChart,
+} from '@/storybook/play/chartTooltip';
 
 import type { PodsArgs } from '../Kubernetes.stories.mocks';
 
@@ -16,6 +24,34 @@ interface PlayContext {
 	canvasElement: HTMLElement;
 	args: PodsArgs;
 }
+
+export const openDrawerChartActions = async ({
+	args,
+}: PlayContext): Promise<void> => {
+	if (
+		!args.drawer ||
+		args.drawerTab !== VIEWS.METRICS ||
+		args.dataState !== 'loaded'
+	) {
+		return;
+	}
+
+	const drawer = within(
+		await screen.findByRole('dialog', {}, { timeout: 10000 }),
+	);
+	const panel = await drawer.findByTestId(
+		'panel-infra-podMetrics-cpu-usage-cores',
+		{},
+		{ timeout: 10000 },
+	);
+
+	const plot = await waitForChart(panel);
+	hoverPlot(plot, 0.5, 0.5);
+	clickPlot(plot, 0.5, 0.5);
+	const tooltip = within(await expectTooltipShown());
+	await tooltip.findByTestId('drilldown-open-metrics-explorer');
+	await expect(tooltip.queryByTestId('drilldown-breakout')).toBeNull();
+};
 
 export const openDrawerLogsTab = async ({
 	args,

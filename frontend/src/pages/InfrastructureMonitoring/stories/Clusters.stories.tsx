@@ -37,9 +37,9 @@ export const Default: StoryObj<ClustersArgs> = {};
  * The tooltips of the cluster's details drawer: one per counts card, each naming
  * the cluster it would filter the namespaces, nodes or workloads by, the cluster
  * name above them, and on every metrics chart the header's own paragraph, its
- * docs link, the Go to Metrics Explorer button and the series names in the
- * legend. The counts cards are the clusters and namespaces tabs only, so this is
- * where they are reviewable.
+ * docs link and the series names in the legend, plus the search on each table.
+ * The counts cards are the clusters and namespaces tabs only, so this is where
+ * they are reviewable.
  */
 export const Tooltips: StoryObj<ClustersArgs> = {
 	args: { tooltipsOpen: true, drawer: true },
