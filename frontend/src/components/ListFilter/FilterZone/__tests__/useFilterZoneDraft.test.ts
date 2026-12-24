@@ -1,13 +1,17 @@
 import { act, renderHook } from 'tests/test-utils';
 
+import type {
+	UseFilterZoneDraftArgs,
+	UseFilterZoneDraftReturn,
+} from '../../types';
 import { useFilterZoneDraft } from '../useFilterZoneDraft';
 
 const BASE_QUERY = "name = 'x'";
 
-type Args = Required<Parameters<typeof useFilterZoneDraft>[0]>;
+type Args = Required<UseFilterZoneDraftArgs>;
 
 function setup(query = BASE_QUERY): {
-	result: { current: ReturnType<typeof useFilterZoneDraft> };
+	result: { current: UseFilterZoneDraftReturn };
 	rerender: (props: { query: string }) => void;
 	onQueryChange: jest.MockedFunction<Args['onQueryChange']>;
 	onFilterApplied: jest.MockedFunction<Args['onFilterApplied']>;
