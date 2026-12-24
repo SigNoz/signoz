@@ -22,7 +22,11 @@ func TestAIBuilderQuerySpecSchema(t *testing.T) {
 	for _, unused := range []string{"source", "bucketOptions", "limitBy", "secondaryAggregations"} {
 		assert.NotContains(t, ai.Properties, unused)
 	}
-	assert.NotContains(t, *ai.Properties["aggregations"].TypeObject.Description, "metrics")
+
+	aggregations := ai.Properties["aggregations"].TypeObject
+	require.NotNil(t, aggregations)
+	require.NotNil(t, aggregations.Description)
+	assert.NotContains(t, *aggregations.Description, "metrics")
 
 	traces, err := reflector.Reflect(QueryBuilderQuery[TraceAggregation]{})
 	require.NoError(t, err)
