@@ -25,13 +25,13 @@ func (AggregateOver) Enum() []any {
 	return []any{AggregateOverSpans, AggregateOverTraces}
 }
 
-func (g *AggregateOver) UnmarshalJSON(data []byte) error {
+func (aggregateOver *AggregateOver) UnmarshalJSON(data []byte) error {
 	var value string
 	if err := json.Unmarshal(data, &value); err != nil || (value != string(AggregateOverSpans) && value != string(AggregateOverTraces)) {
 		return errors.NewInvalidInputf(errors.CodeInvalidInput, "aggregateOver must be either %q or %q", AggregateOverSpans, AggregateOverTraces)
 	}
 
-	*g = AggregateOver(value)
+	*aggregateOver = AggregateOver(value)
 	return nil
 }
 
