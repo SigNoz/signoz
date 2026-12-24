@@ -43,8 +43,12 @@ describe('BreakoutPicker', () => {
 		const onPick = jest.fn();
 		render(<BreakoutPicker queryData={queryData} onPick={onPick} />);
 
-		const option = await screen.findByTestId('drilldown-breakout-option');
-		expect(option).toHaveTextContent('host.name');
+		const option = await screen.findByTestId(
+			'drilldown-breakout-option-host.name',
+		);
+		expect(
+			screen.queryByTestId('drilldown-breakout-option-service.name'),
+		).not.toBeInTheDocument();
 		await userEvent.setup(NO_DELAY_USER_EVENT).click(option);
 
 		expect(onPick).toHaveBeenCalledWith({
