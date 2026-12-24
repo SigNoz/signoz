@@ -5,6 +5,10 @@
 	min-height: 0;
 	overflow: hidden;
 
+	.cm-scroller {
+		scrollbar-width: none;
+	}
+
 	&__footer {
 		flex-shrink: 0;
 		height: 36px;
