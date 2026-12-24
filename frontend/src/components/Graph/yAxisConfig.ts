@@ -11,7 +11,7 @@ import {
 	PrecisionOption,
 	PrecisionOptionsEnum,
 } from './types';
-import { formatDecimalWithLeadingZeros } from './utils';
+import { formatDecimalWithLeadingZeros } from './formatDecimalWithLeadingZeros';
 
 /**
  * Formats a Y-axis value based on a given format string.
