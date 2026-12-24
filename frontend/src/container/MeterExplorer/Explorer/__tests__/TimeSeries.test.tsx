@@ -26,7 +26,9 @@ describe('Meter Explorer time series', () => {
 	it('asks for a metric when the query has none', () => {
 		renderWith(initialQueryMeterWithType);
 
-		expect(screen.getByText(SELECT_METRIC)).toBeInTheDocument();
+		expect(screen.getByTestId('empty-description')).toHaveTextContent(
+			SELECT_METRIC,
+		);
 	});
 
 	it('does not ask for a metric when a dashboard query names it only in its aggregation', () => {
@@ -37,6 +39,6 @@ describe('Meter Explorer time series', () => {
 			),
 		);
 
-		expect(screen.queryByText(SELECT_METRIC)).not.toBeInTheDocument();
+		expect(screen.queryByTestId('empty-description')).not.toBeInTheDocument();
 	});
 });
