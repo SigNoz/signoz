@@ -58,6 +58,16 @@ function httpError(status: number): Error {
 	});
 }
 
+// Results reach the hook on a timer after the request resolves.
+async function settle(request: () => Promise<unknown>): Promise<void> {
+	await act(async () => {
+		await request();
+		await new Promise((resolve) => {
+			setTimeout(resolve, 0);
+		});
+	});
+}
+
 function renderThread(interestedSpanId = 'span'): {
 	result: { current: ReturnType<typeof useTraceThread> };
 	rerender: (props: { interestedSpanId: string }) => void;
@@ -88,8 +98,8 @@ describe('useTraceThread', () => {
 		await waitFor(() => expect(result.current.spans).toHaveLength(3));
 		expect(result.current.spansAboveFirstPage).toBe(0);
 
-		await act(() => result.current.fetchPreviousPage());
-		await act(() => result.current.fetchPreviousPage());
+		await settle(() => result.current.fetchPreviousPage());
+		await settle(() => result.current.fetchPreviousPage());
 
 		expect(result.current.spans).toHaveLength(9);
 		expect(result.current.spansAboveFirstPage).toBe(6);
@@ -100,8 +110,8 @@ describe('useTraceThread', () => {
 		const { result } = renderThread();
 		await waitFor(() => expect(result.current.spans).toHaveLength(3));
 
-		await act(() => result.current.fetchNextPage());
-		await act(() => result.current.fetchNextPage());
+		await settle(() => result.current.fetchNextPage());
+		await settle(() => result.current.fetchNextPage());
 
 		expect(result.current.spans).toHaveLength(9);
 		expect(result.current.spansAboveFirstPage).toBe(0);
@@ -110,10 +120,10 @@ describe('useTraceThread', () => {
 	it('keeps spansAboveFirstPage stable across a refetch', async () => {
 		const { result, queryClient } = renderThread();
 		await waitFor(() => expect(result.current.spans).toHaveLength(3));
-		await act(() => result.current.fetchPreviousPage());
-		await act(() => result.current.fetchPreviousPage());
+		await settle(() => result.current.fetchPreviousPage());
+		await settle(() => result.current.fetchPreviousPage());
 
-		await act(() => queryClient.refetchQueries());
+		await settle(() => queryClient.refetchQueries());
 
 		expect(result.current.spans).toHaveLength(9);
 		expect(result.current.spansAboveFirstPage).toBe(6);
@@ -122,7 +132,7 @@ describe('useTraceThread', () => {
 	it('sends the interested span only with the first request', async () => {
 		const { result } = renderThread();
 		await waitFor(() => expect(result.current.spans).toHaveLength(3));
-		await act(() => result.current.fetchPreviousPage());
+		await settle(() => result.current.fetchPreviousPage());
 
 		const params = mockGetTraceThread.mock.calls.map(([, query]) => query);
 		expect(params).toStrictEqual([
@@ -135,14 +145,14 @@ describe('useTraceThread', () => {
 		mockThread({ other: 1 });
 		const { result, rerender } = renderThread();
 		await waitFor(() => expect(result.current.spans).toHaveLength(3));
-		await act(() => result.current.fetchPreviousPage());
+		await settle(() => result.current.fetchPreviousPage());
 		expect(result.current.spansAboveFirstPage).toBe(3);
 
 		rerender({ interestedSpanId: 'other' });
 		await waitFor(() =>
 			expect(result.current.spans[0]?.span_id).toBe('span-1-0'),
 		);
-		await act(() => result.current.fetchPreviousPage());
+		await settle(() => result.current.fetchPreviousPage());
 
 		expect(result.current.spans).toHaveLength(6);
 		expect(result.current.spansAboveFirstPage).toBe(3);
