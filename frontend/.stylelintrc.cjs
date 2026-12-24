@@ -14,10 +14,16 @@ module.exports = {
 		path.join(__dirname, 'stylelint-rules/css-modules/class-name-pattern.js'),
 	],
 	customSyntax: 'postcss-scss',
-	// Disables of property-disallowed-list must say why after "--"
+	// Disables of these rules must say why after "--"
 	reportDescriptionlessDisables: [
 		false,
-		{ except: ['property-disallowed-list'], severity: 'error' },
+		{
+			except: [
+				'property-disallowed-list',
+				'selector-pseudo-class-disallowed-list',
+			],
+			severity: 'error',
+		},
 	],
 	rules: {
 		// Applies to all SCSS files
@@ -29,6 +35,14 @@ module.exports = {
 				severity: 'warning',
 				message: (property) =>
 					`Do not set "${property}" in CSS. Render the text with @signozhq/ui/typography and use its props, or disable this rule with a reason after "--" saying why Typography cannot.`,
+			},
+		],
+		'selector-pseudo-class-disallowed-list': [
+			['global'],
+			{
+				severity: 'warning',
+				message:
+					'Do not reach into another component with ":global". Use its props, CSS variables or class hooks, or disable this rule with a reason after "--".',
 			},
 		],
 	},

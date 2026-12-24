@@ -40,6 +40,10 @@ export const NEW_THREAD_ID = 'thread-new';
 
 export const THREAD_TITLE = 'Checkout p99 regression after 14:00';
 
+/** The unsent message the draft plays leave in the composer. */
+export const DRAFT =
+	'Would a client-side limiter in front of payment.authorize';
+
 /** The dashboard the page pill names. Not one the picker offers, so picker plays never find it instead. */
 export const PAGE_DASHBOARD = {
 	kind: 'dashboard',
