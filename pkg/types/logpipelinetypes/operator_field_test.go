@@ -3,39 +3,32 @@ package logpipelinetypes
 import (
 	"testing"
 
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/stretchr/testify/assert"
 )
 
-func TestFieldPathValidate(t *testing.T) {
+func TestValidateField(t *testing.T) {
 	testCases := []struct {
 		name   string
-		path   FieldPath
-		errMsg string
+		field  telemetrytypes.TelemetryFieldKey
+		errors []FieldError
 	}{
-		{name: "Body", path: "body"},
-		{name: "Attributes", path: "attributes"},
-		{name: "BodyNested", path: "body.user.id"},
-		{name: "AttributesDotted", path: "attributes.level"},
-		{name: "AttributesBracket", path: `attributes["http.method"]`},
-		{name: "ResourceBracket", path: `resource["service.name"]`},
-		{name: "Mixed", path: `attributes.test["a.b"].value`},
-		{name: "Empty", path: "", errMsg: "is required"},
-		{name: "UnknownRoot", path: "message", errMsg: "must start with body, attributes or resource"},
-		{name: "RootPrefixOnly", path: "bodyx", errMsg: "must start with body, attributes or resource"},
-		{name: "Expression", path: "attributes.a + 1", errMsg: "must be a field"},
-		{name: "IndexNotString", path: "attributes[0]", errMsg: "must be a field"},
-		{name: "FunctionCall", path: "lower(attributes.a)", errMsg: "must be a field"},
-		{name: "Unparseable", path: "attributes.(", errMsg: "must be a field"},
+		{name: "Attribute", field: telemetrytypes.TelemetryFieldKey{Name: "http.method", FieldContext: telemetrytypes.FieldContextAttribute}},
+		{name: "Resource", field: telemetrytypes.TelemetryFieldKey{Name: "service.name", FieldContext: telemetrytypes.FieldContextResource}},
+		{name: "BodyPath", field: telemetrytypes.TelemetryFieldKey{Name: "user.id", FieldContext: telemetrytypes.FieldContextBody}},
+		{name: "LogsSignal", field: telemetrytypes.TelemetryFieldKey{Name: "level", FieldContext: telemetrytypes.FieldContextAttribute, Signal: telemetrytypes.SignalLogs}},
+		{name: "DataTypeIgnored", field: telemetrytypes.TelemetryFieldKey{Name: "status", FieldContext: telemetrytypes.FieldContextAttribute, FieldDataType: telemetrytypes.FieldDataTypeInt64}},
+		{name: "BlankName", field: telemetrytypes.TelemetryFieldKey{Name: " ", FieldContext: telemetrytypes.FieldContextAttribute}, errors: []FieldError{{Path: "field.name", Message: "is required"}}},
+		{name: "NoContext", field: telemetrytypes.TelemetryFieldKey{Name: "user"}, errors: []FieldError{{Path: "field.fieldContext", Message: "must be resource, attribute or body"}}},
+		{name: "ScopeContext", field: telemetrytypes.TelemetryFieldKey{Name: "name", FieldContext: telemetrytypes.FieldContextScope}, errors: []FieldError{{Path: "field.fieldContext", Message: "must be resource, attribute or body"}}},
+		{name: "LogContext", field: telemetrytypes.TelemetryFieldKey{Name: "severity_text", FieldContext: telemetrytypes.FieldContextLog}, errors: []FieldError{{Path: "field.fieldContext", Message: "must be resource, attribute or body"}}},
+		{name: "TracesSignal", field: telemetrytypes.TelemetryFieldKey{Name: "level", FieldContext: telemetrytypes.FieldContextAttribute, Signal: telemetrytypes.SignalTraces}, errors: []FieldError{{Path: "field.signal", Message: "must be logs"}}},
+		{name: "Empty", errors: []FieldError{{Path: "field.name", Message: "is required"}, {Path: "field.fieldContext", Message: "must be resource, attribute or body"}}},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			err := testCase.path.Validate()
-			if testCase.errMsg == "" {
-				assert.NoError(t, err)
-				return
-			}
-			assert.ErrorContains(t, err, testCase.errMsg)
+			assert.Equal(t, testCase.errors, validateField("field", testCase.field))
 		})
 	}
 }

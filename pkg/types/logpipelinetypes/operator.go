@@ -24,26 +24,19 @@ type Operator struct {
 	Spec    any          `json:"spec" required:"true" nullable:"false" description:"The settings of the operator. Its fields depend on type."`
 }
 
-type OperatorVariant[S OperatorSpec] struct {
-	Type    string `json:"type" required:"true" description:"The kind of operator."`
-	Name    string `json:"name" required:"true" description:"The name of the operator, unique within the pipeline."`
-	Enabled bool   `json:"enabled" required:"true" description:"Only an enabled operator runs; a disabled one is saved but skipped."`
-	Spec    S      `json:"spec" required:"true" description:"The settings of the operator."`
-}
-
 func (Operator) JSONSchemaOneOf() []any {
-	oneOf := make([]any, len(operatorDefinitions))
-	for i, definition := range operatorDefinitions {
-		oneOf[i] = definition.jsonSchemaVariant()
+	oneOf := make([]any, len(operatorVariants))
+	for i, variant := range operatorVariants {
+		oneOf[i] = variant.schema
 	}
 
 	return oneOf
 }
 
 func (Operator) PrepareJSONSchema(schema *jsonschema.Schema) error {
-	mapping := make(map[string]string, len(operatorDefinitions))
-	for _, definition := range operatorDefinitions {
-		mapping[definition.Type().StringValue()] = definition.jsonSchemaRef()
+	mapping := make(map[string]string, len(operatorVariants))
+	for _, variant := range operatorVariants {
+		mapping[variant.operatorType().StringValue()] = variant.schemaRef
 	}
 
 	if schema.ExtraProperties == nil {
@@ -53,18 +46,6 @@ func (Operator) PrepareJSONSchema(schema *jsonschema.Schema) error {
 		"propertyName": "type",
 		"mapping":      mapping,
 	}
-
-	return nil
-}
-
-func (variant OperatorVariant[S]) PrepareJSONSchema(schema *jsonschema.Schema) error {
-	typeProperty, ok := schema.Properties["type"]
-	if !ok || typeProperty.TypeObject == nil {
-		return newInvalidInputf("operator variant schema has no type property")
-	}
-
-	typeProperty.TypeObject.WithEnum(variant.Type)
-	schema.Properties["type"] = typeProperty
 
 	return nil
 }
@@ -113,12 +94,12 @@ func (operator *Operator) decode(data []byte, path string) error {
 		return nil
 	}
 
-	definition, ok := lookupDefinition(raw.Type)
+	variant, ok := lookupVariant(raw.Type)
 	if !ok {
 		return newUnknownOperatorTypeError(path, raw.Type)
 	}
 
-	spec, field := definition.decode(raw.Spec)
+	spec, field := variant.decode(raw.Spec)
 	if field != nil {
 		return newFieldErrorsError([]FieldError{field.withPrefix(path + ".spec")})
 	}
@@ -141,11 +122,10 @@ func (operator Operator) validate(idx int) error {
 		return newInvalidInputf("spec.operators[%d].spec: is required", idx)
 	}
 
-	definition, ok := lookupDefinition(operator.Type)
-	if !ok {
+	if _, ok := lookupVariant(operator.Type); !ok {
 		return newUnknownOperatorTypeError(fmt.Sprintf("spec.operators[%d]", idx), operator.Type)
 	}
-	if !definition.owns(operator.Spec) {
+	if spec, ok := operator.Spec.(OperatorSpec); !ok || spec.OperatorType() != operator.Type {
 		return newInvalidInputf("spec.operators[%d].spec: is not a %s spec", idx, operator.Type.StringValue())
 	}
 
@@ -153,9 +133,9 @@ func (operator Operator) validate(idx int) error {
 }
 
 func newUnknownOperatorTypeError(path string, operatorType OperatorType) error {
-	types := make([]string, len(operatorDefinitions))
-	for i, definition := range operatorDefinitions {
-		types[i] = definition.Type().StringValue()
+	types := make([]string, len(operatorVariants))
+	for i, variant := range operatorVariants {
+		types[i] = variant.operatorType().StringValue()
 	}
 
 	return newInvalidInputf("%s.type: %q is not an operator type; use one of %s", path, operatorType.StringValue(), strings.Join(types, ", "))

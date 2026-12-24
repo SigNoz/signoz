@@ -4,9 +4,9 @@ import "testing"
 
 func TestRemoveSpecValidate(t *testing.T) {
 	testCases := []operatorSpecTestCase{
-		{name: "Valid", spec: `{"field": "attributes.password"}`},
-		{name: "InvalidField", spec: `{"field": "password"}`, errors: []FieldError{{Path: "field", Message: "must start with body, attributes or resource"}}},
-		{name: "MissingField", spec: `{}`, errors: []FieldError{{Path: "field", Message: "is required"}}},
+		{name: "Valid", spec: `{"field": {"name": "password", "fieldContext": "attribute"}}`},
+		{name: "InvalidField", spec: `{"field": {"name": "password", "fieldContext": "scope"}}`, errors: []FieldError{{Path: "field.fieldContext", Message: "must be resource, attribute or body"}}},
+		{name: "MissingField", spec: `{}`, errors: []FieldError{{Path: "field.name", Message: "is required"}, {Path: "field.fieldContext", Message: "must be resource, attribute or body"}}},
 	}
 
 	runOperatorSpecTestCases(t, OperatorTypeRemove, testCases)

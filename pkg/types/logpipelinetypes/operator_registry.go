@@ -4,41 +4,18 @@ import (
 	"bytes"
 	"encoding/json"
 	"reflect"
-	"slices"
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
-var (
-	CategoryTransform = Category{valuer.NewString("transform")}
-)
-
-// operatorDefinitions is the registry: listing a definition here is the only step to
-// add an operator. Order is the order clients show them in.
-var operatorDefinitions = []Definition{
-	removeDefinition,
-}
-
-type Category struct {
-	valuer.String
-}
-
-type Definition interface {
-	Type() OperatorType
-	Title() string
-	Description() string
-	Category() Category
-	NewSpec() OperatorSpec
-
-	decode(data []byte) (OperatorSpec, *FieldError)
-	owns(spec any) bool
-	jsonSchemaVariant() any
-	jsonSchemaRef() string
+// operatorVariants lists every operator type; adding an operator means adding its variant here.
+var operatorVariants = []operatorVariant{
+	{spec: RemoveSpec{}, schema: operatorRemove{}, schemaRef: "#/components/schemas/LogpipelinetypesOperatorRemove"},
 }
 
 type OperatorSpec interface {
+	OperatorType() OperatorType
 	// Validate returns every problem with the spec; paths are relative to it.
 	Validate() []FieldError
 }
@@ -46,10 +23,6 @@ type OperatorSpec interface {
 type FieldError struct {
 	Path    string `json:"path"`
 	Message string `json:"message"`
-}
-
-func Definitions() []Definition {
-	return slices.Clone(operatorDefinitions)
 }
 
 func (field FieldError) String() string {
@@ -60,61 +33,33 @@ func (field FieldError) String() string {
 	return field.Path + ": " + field.Message
 }
 
-type definition[S OperatorSpec] struct {
-	operatorType OperatorType
-	title        string
-	description  string
-	category     Category
-	newSpec      func() S
+type operatorVariant struct {
+	spec      OperatorSpec
+	schema    any
+	schemaRef string
 }
 
-func newDefinition[S OperatorSpec](operatorType OperatorType, title string, description string, category Category, newSpec func() S) Definition {
-	return definition[S]{
-		operatorType: operatorType,
-		title:        title,
-		description:  description,
-		category:     category,
-		newSpec:      newSpec,
-	}
+func (variant operatorVariant) operatorType() OperatorType {
+	return variant.spec.OperatorType()
 }
 
-func (d definition[S]) Type() OperatorType    { return d.operatorType }
-func (d definition[S]) Title() string         { return d.title }
-func (d definition[S]) Description() string   { return d.description }
-func (d definition[S]) Category() Category    { return d.category }
-func (d definition[S]) NewSpec() OperatorSpec { return d.newSpec() }
-
-func (d definition[S]) decode(data []byte) (OperatorSpec, *FieldError) {
-	spec := d.newSpec()
-	if field := decodeStrict(data, &spec, d.operatorType.StringValue()); field != nil {
+func (variant operatorVariant) decode(data []byte) (OperatorSpec, *FieldError) {
+	spec := reflect.New(reflect.TypeOf(variant.spec))
+	if field := decodeStrict(data, spec.Interface(), variant.operatorType().StringValue()); field != nil {
 		return nil, field
 	}
 
-	return spec, nil
+	return spec.Elem().Interface().(OperatorSpec), nil
 }
 
-func (d definition[S]) owns(spec any) bool {
-	_, ok := spec.(S)
-	return ok
-}
-
-func (d definition[S]) jsonSchemaVariant() any {
-	return OperatorVariant[S]{Type: d.operatorType.StringValue()}
-}
-
-// jsonSchemaRef follows how the OpenAPI reflector names a generic instance.
-func (d definition[S]) jsonSchemaRef() string {
-	return "#/components/schemas/LogpipelinetypesOperatorVariantGithubComSigNozSignozPkgTypesLogpipelinetypes" + reflect.TypeFor[S]().Name()
-}
-
-func lookupDefinition(operatorType OperatorType) (Definition, bool) {
-	for _, definition := range operatorDefinitions {
-		if definition.Type() == operatorType {
-			return definition, true
+func lookupVariant(operatorType OperatorType) (operatorVariant, bool) {
+	for _, variant := range operatorVariants {
+		if variant.operatorType() == operatorType {
+			return variant, true
 		}
 	}
 
-	return nil, false
+	return operatorVariant{}, false
 }
 
 // decodeStrict rejects unknown fields. Its messages avoid the phrase "unknown field",

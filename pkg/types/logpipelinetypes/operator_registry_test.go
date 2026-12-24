@@ -34,17 +34,18 @@ func TestOperatorDiscriminatorMappingResolves(t *testing.T) {
 
 	mapping, ok := marker["mapping"].(map[string]string)
 	require.True(t, ok)
-	assert.Len(t, mapping, len(Definitions()))
-	assert.Len(t, operator.Schema.OneOf, len(Definitions()))
+	assert.Len(t, mapping, len(operatorVariants))
+	assert.Len(t, operator.Schema.OneOf, len(operatorVariants))
 
-	for _, definition := range Definitions() {
-		ref, ok := mapping[definition.Type().StringValue()]
-		require.True(t, ok, definition.Type().StringValue())
+	for _, operatorVariant := range operatorVariants {
+		operatorType := operatorVariant.operatorType().StringValue()
+		ref, ok := mapping[operatorType]
+		require.True(t, ok, operatorType)
 
 		variant, ok := schemas[strings.TrimPrefix(ref, "#/components/schemas/")]
-		require.True(t, ok, "%s maps to missing schema %s", definition.Type().StringValue(), ref)
+		require.True(t, ok, "%s maps to missing schema %s", operatorType, ref)
 		require.NotNil(t, variant.Schema)
-		assert.Equal(t, []any{definition.Type().StringValue()}, variant.Schema.Properties["type"].Schema.Enum)
+		assert.Equal(t, []any{operatorType}, variant.Schema.Properties["type"].Schema.Enum)
 	}
 }
 
@@ -52,12 +53,12 @@ func TestOperatorDiscriminatorMappingResolves(t *testing.T) {
 func runOperatorSpecTestCases(t *testing.T, operatorType OperatorType, testCases []operatorSpecTestCase) {
 	t.Helper()
 
-	definition, ok := lookupDefinition(operatorType)
+	variant, ok := lookupVariant(operatorType)
 	require.True(t, ok)
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			spec, decodeErr := definition.decode([]byte(testCase.spec))
+			spec, decodeErr := variant.decode([]byte(testCase.spec))
 			if decodeErr != nil {
 				assert.Equal(t, testCase.errors, []FieldError{*decodeErr})
 				return
@@ -71,7 +72,7 @@ func runOperatorSpecTestCases(t *testing.T, operatorType OperatorType, testCases
 			raw, err := json.Marshal(spec)
 			require.NoError(t, err)
 
-			again, decodeErr := definition.decode(raw)
+			again, decodeErr := variant.decode(raw)
 			require.Nil(t, decodeErr)
 			assert.Equal(t, spec, again)
 		})

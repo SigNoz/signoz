@@ -1,21 +1,27 @@
 package logpipelinetypes
 
-import "github.com/SigNoz/signoz/pkg/valuer"
-
-var (
-	OperatorTypeRemove = OperatorType{valuer.NewString("remove")}
-	removeDefinition   = newDefinition(OperatorTypeRemove, "Remove", "Removes a field.", CategoryTransform, func() RemoveSpec {
-		return RemoveSpec{}
-	})
+import (
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
+var OperatorTypeRemove = OperatorType{valuer.NewString("remove")}
+
 type RemoveSpec struct {
-	Field FieldPath `json:"field" required:"true" description:"The field to remove."`
+	Field telemetrytypes.TelemetryFieldKey `json:"field" required:"true" description:"The field to remove."`
+}
+
+func (RemoveSpec) OperatorType() OperatorType {
+	return OperatorTypeRemove
 }
 
 func (spec RemoveSpec) Validate() []FieldError {
-	var errs fieldErrors
-	errs.add("field", spec.Field.Validate())
+	return validateField("field", spec.Field)
+}
 
-	return errs
+type operatorRemove struct {
+	Type    string     `json:"type" required:"true" enum:"remove" description:"The kind of operator."`
+	Name    string     `json:"name" required:"true" description:"The name of the operator, unique within the pipeline."`
+	Enabled bool       `json:"enabled" required:"true" description:"Only an enabled operator runs; a disabled one is saved but skipped."`
+	Spec    RemoveSpec `json:"spec" required:"true" description:"Removes a field."`
 }

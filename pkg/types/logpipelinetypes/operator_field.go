@@ -2,72 +2,31 @@ package logpipelinetypes
 
 import (
 	"slices"
+	"strings"
 
-	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/expr-lang/expr/ast"
-	"github.com/expr-lang/expr/parser"
-	"github.com/swaggest/jsonschema-go"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
-const fieldPathExamples = `like attributes.name or attributes["name"]`
-
-var (
-	fieldPathRoots   = []string{"body", "attributes", "resource"}
-	errFieldRequired = errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "is required")
-)
-
-// FieldPath addresses a log field: body, attributes or resource, followed by
-// .name or ["name"] accesses.
-type FieldPath string
-
-func (path FieldPath) Validate() error {
-	if path == "" {
-		return errFieldRequired
-	}
-
-	tree, err := parser.Parse(string(path))
-	if err != nil {
-		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "must be a field, %s", fieldPathExamples)
-	}
-
-	root, ok := fieldPathRoot(tree.Node)
-	if !ok {
-		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "must be a field, %s", fieldPathExamples)
-	}
-	if !slices.Contains(fieldPathRoots, root) {
-		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "must start with body, attributes or resource")
-	}
-
-	return nil
+// operatorFieldContexts are the contexts the collector's pipeline operators can address.
+var operatorFieldContexts = []telemetrytypes.FieldContext{
+	telemetrytypes.FieldContextResource,
+	telemetrytypes.FieldContextAttribute,
+	telemetrytypes.FieldContextBody,
 }
 
-func (FieldPath) PrepareJSONSchema(schema *jsonschema.Schema) error {
-	schema.WithFormat("log-field")
-	return nil
-}
-
-func fieldPathRoot(node ast.Node) (string, bool) {
-	switch node := node.(type) {
-	case *ast.IdentifierNode:
-		return node.Value, true
-	case *ast.MemberNode:
-		if _, ok := node.Property.(*ast.StringNode); !ok || node.Method {
-			return "", false
-		}
-		return fieldPathRoot(node.Node)
-	default:
-		return "", false
+// validateField checks a field an operator reads or writes. Its data type is not
+// checked: operators move values without converting them.
+func validateField(path string, field telemetrytypes.TelemetryFieldKey) []FieldError {
+	var errs []FieldError
+	if strings.TrimSpace(field.Name) == "" {
+		errs = append(errs, FieldError{Path: path + ".name", Message: "is required"})
 	}
-}
-
-// fieldErrors collects spec problems; add ignores a nil err.
-type fieldErrors []FieldError
-
-func (errs *fieldErrors) add(path string, err error) {
-	if err == nil {
-		return
+	if !slices.Contains(operatorFieldContexts, field.FieldContext) {
+		errs = append(errs, FieldError{Path: path + ".fieldContext", Message: "must be resource, attribute or body"})
+	}
+	if field.Signal != telemetrytypes.SignalUnspecified && field.Signal != telemetrytypes.SignalLogs {
+		errs = append(errs, FieldError{Path: path + ".signal", Message: "must be logs"})
 	}
 
-	_, _, message, _, _, _ := errors.Unwrapb(err)
-	*errs = append(*errs, FieldError{Path: path, Message: message})
+	return errs
 }

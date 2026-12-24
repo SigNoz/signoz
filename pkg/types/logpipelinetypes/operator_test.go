@@ -5,13 +5,21 @@ import (
 	"testing"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 type foreignSpec struct{}
 
+func (foreignSpec) OperatorType() OperatorType { return OperatorType{valuer.NewString("foreign")} }
+
 func (foreignSpec) Validate() []FieldError { return nil }
+
+func attributeField(name string) telemetrytypes.TelemetryFieldKey {
+	return telemetrytypes.TelemetryFieldKey{Name: name, FieldContext: telemetrytypes.FieldContextAttribute}
+}
 
 func TestLogPipelineSpecUnmarshalJSON(t *testing.T) {
 	testCases := []struct {
@@ -22,8 +30,8 @@ func TestLogPipelineSpecUnmarshalJSON(t *testing.T) {
 	}{
 		{
 			name: "TypedSpec",
-			json: `{"operators": [{"type": "remove", "name": "drop", "enabled": true, "spec": {"field": "attributes.password"}}]}`,
-			want: []Operator{{Type: OperatorTypeRemove, Name: "drop", Enabled: new(true), Spec: RemoveSpec{Field: "attributes.password"}}},
+			json: `{"operators": [{"type": "remove", "name": "drop", "enabled": true, "spec": {"field": {"name": "password", "fieldContext": "attribute"}}}]}`,
+			want: []Operator{{Type: OperatorTypeRemove, Name: "drop", Enabled: new(true), Spec: RemoveSpec{Field: attributeField("password")}}},
 		},
 		{
 			name: "NoOperators",
@@ -47,17 +55,17 @@ func TestLogPipelineSpecUnmarshalJSON(t *testing.T) {
 		},
 		{
 			name:   "UnknownSpecField_PathHasIndex",
-			json:   `{"operators": [{"type": "remove", "name": "a", "enabled": true, "spec": {"field": "attributes.a"}}, {"type": "remove", "name": "b", "enabled": true, "spec": {"feild": "attributes.b"}}]}`,
+			json:   `{"operators": [{"type": "remove", "name": "a", "enabled": true, "spec": {"field": {"name": "a", "fieldContext": "attribute"}}}, {"type": "remove", "name": "b", "enabled": true, "spec": {"feild": {"name": "b", "fieldContext": "attribute"}}}]}`,
 			errMsg: "spec.operators[1].spec.feild: is not a field of remove",
 		},
 		{
 			name:   "WrongSpecFieldType",
-			json:   `{"operators": [{"type": "remove", "name": "r", "enabled": true, "spec": {"field": 1}}]}`,
-			errMsg: "spec.operators[0].spec.field: must be a string",
+			json:   `{"operators": [{"type": "remove", "name": "r", "enabled": true, "spec": {"field": {"name": 1}}}]}`,
+			errMsg: "spec.operators[0].spec.field.name: must be a string",
 		},
 		{
 			name:   "UnknownEnvelopeField",
-			json:   `{"operators": [{"type": "remove", "name": "a", "enabled": true, "spec": {"field": "attributes.a"}, "id": "x"}]}`,
+			json:   `{"operators": [{"type": "remove", "name": "a", "enabled": true, "spec": {"field": {"name": "a", "fieldContext": "attribute"}}, "id": "x"}]}`,
 			errMsg: "spec.operators[0].id: is not a field of an operator",
 		},
 		{
@@ -87,19 +95,19 @@ func TestLogPipelineSpecUnmarshalJSON(t *testing.T) {
 
 func TestLogPipelineSpecValidate_OperatorSpecErrors(t *testing.T) {
 	spec := LogPipelineSpec{Operators: []Operator{
-		{Type: OperatorTypeRemove, Name: "ok", Enabled: new(true), Spec: RemoveSpec{Field: "attributes.a"}},
-		{Type: OperatorTypeRemove, Name: "bad-root", Enabled: new(true), Spec: RemoveSpec{Field: "message"}},
+		{Type: OperatorTypeRemove, Name: "ok", Enabled: new(true), Spec: RemoveSpec{Field: attributeField("a")}},
+		{Type: OperatorTypeRemove, Name: "bad-root", Enabled: new(true), Spec: RemoveSpec{Field: telemetrytypes.TelemetryFieldKey{Name: "message"}}},
 		{Type: OperatorTypeRemove, Name: "no-field", Enabled: new(false), Spec: RemoveSpec{}},
 	}}
 
 	err := spec.Validate()
 	require.Error(t, err)
 	assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
-	assert.ErrorContains(t, err, "spec.operators[1].spec.field: must start with body, attributes or resource")
+	assert.ErrorContains(t, err, "spec.operators[1].spec.field.fieldContext: must be resource, attribute or body")
 
 	additionals := errors.AsJSON(err).Errors
-	require.Len(t, additionals, 1)
-	assert.Equal(t, "spec.operators[2].spec.field: is required", additionals[0].Message)
+	require.Len(t, additionals, 2)
+	assert.Equal(t, "spec.operators[2].spec.field.name: is required", additionals[0].Message)
 }
 
 func TestLogPipelineSpecValidate_SpecTypeMismatch(t *testing.T) {
@@ -111,9 +119,9 @@ func TestLogPipelineSpecValidate_SpecTypeMismatch(t *testing.T) {
 }
 
 func TestOperatorMarshalJSON(t *testing.T) {
-	operator := Operator{Type: OperatorTypeRemove, Name: "drop", Enabled: new(true), Spec: RemoveSpec{Field: "attributes.password"}}
+	operator := Operator{Type: OperatorTypeRemove, Name: "drop", Enabled: new(true), Spec: RemoveSpec{Field: attributeField("password")}}
 
 	raw, err := json.Marshal(operator)
 	require.NoError(t, err)
-	assert.JSONEq(t, `{"type": "remove", "name": "drop", "enabled": true, "spec": {"field": "attributes.password"}}`, string(raw))
+	assert.JSONEq(t, `{"type": "remove", "name": "drop", "enabled": true, "spec": {"field": {"name": "password", "fieldContext": "attribute", "fieldDataType": "", "signal": ""}}}`, string(raw))
 }

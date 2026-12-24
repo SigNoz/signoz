@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/SigNoz/signoz/pkg/types"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
@@ -19,7 +20,7 @@ func validPostableLogPipeline() *PostableLogPipeline {
 		DisplayName: "Checkout",
 		Filter:      `resource["service.name"] == "checkout"`,
 		Spec: LogPipelineSpec{Operators: []Operator{
-			{Type: OperatorTypeRemove, Name: "drop-password", Enabled: &enabled, Spec: RemoveSpec{Field: "attributes.password"}},
+			{Type: OperatorTypeRemove, Name: "drop-password", Enabled: &enabled, Spec: RemoveSpec{Field: telemetrytypes.TelemetryFieldKey{Name: "password", FieldContext: telemetrytypes.FieldContextAttribute}}},
 		}},
 	}
 }
@@ -49,8 +50,8 @@ func TestPostableLogPipelineValidate(t *testing.T) {
 			p.Spec.Operators[0].Type = OperatorType{valuer.NewString("csv_parser")}
 		}, errMsg: `spec.operators[0].type: "csv_parser" is not an operator type`},
 		{name: "OperatorInvalidSpec", change: func(p *PostableLogPipeline) {
-			p.Spec.Operators[0].Spec = RemoveSpec{Field: "password"}
-		}, errMsg: "spec.operators[0].spec.field: must start with body, attributes or resource"},
+			p.Spec.Operators[0].Spec = RemoveSpec{Field: telemetrytypes.TelemetryFieldKey{Name: "password", FieldContext: telemetrytypes.FieldContextScope}}
+		}, errMsg: "spec.operators[0].spec.field.fieldContext: must be resource, attribute or body"},
 		{name: "OperatorNameTwice", change: func(p *PostableLogPipeline) {
 			p.Spec.Operators = append(p.Spec.Operators, p.Spec.Operators[0])
 		}, errMsg: `spec.operators[1].name: "drop-password" is used by another operator`},
