@@ -152,7 +152,7 @@ describe('resolveAxes', () => {
 			axes: axesOf({ secondary }),
 			unit: 'reqps',
 			thresholds: [
-				{ value: 1000, color: '#0f0', label: 'Capacity' },
+				{ value: 1000, color: '#0f0', label: 'Capacity', axisId: '' },
 				{ value: 500, color: '#f00', label: 'SLO', axisId: 'lat' },
 				{ value: 1, color: '#00f', axisId: 'gone' },
 			],

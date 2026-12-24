@@ -172,7 +172,7 @@ export function buildBaseConfig({
 			isLogScale: axis.isLogScale,
 			yAxisUnit: axis.unit,
 			decimalPrecision: axis.decimalPrecision,
-			dimsWithFocus: drawnAxes.length >= MIN_AXES_TO_DIM,
+			shouldDimOnFocus: drawnAxes.length >= MIN_AXES_TO_DIM,
 			...(axis.label && { title: axis.label }),
 			...(axis.show &&
 				outermostBySide.get(axis.side) !== axis.scaleKey && {

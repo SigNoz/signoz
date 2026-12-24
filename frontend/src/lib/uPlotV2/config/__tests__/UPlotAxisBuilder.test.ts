@@ -11,7 +11,7 @@ jest.mock('components/Graph/yAxisConfig', () => ({
 
 const createAxisProps = (overrides: Partial<AxisProps> = {}): AxisProps => ({
 	scaleKey: 'x',
-	label: 'Time',
+	title: 'Time',
 	isDarkMode: false,
 	show: true,
 	...overrides,
@@ -26,15 +26,14 @@ describe('UPlotAxisBuilder', () => {
 		const builder = new UPlotAxisBuilder(
 			createAxisProps({
 				scaleKey: 'x',
-				label: 'Time',
+				title: 'Time',
 			}),
 		);
 
 		const config = builder.getConfig();
 
 		expect(config.scale).toBe('x');
-		expect(config.label).toBe('Time');
-		expect(config.labelGap).toBe(8);
+		expect(config).toMatchObject({ title: 'Time', label: '', labelGap: 6 });
 		expect(config.show).toBe(true);
 		expect(config.side).toBe(2);
 		expect(config.gap).toBe(5);
@@ -55,7 +54,7 @@ describe('UPlotAxisBuilder', () => {
 		const builder = new UPlotAxisBuilder(
 			createAxisProps({
 				scaleKey: 'x',
-				label: 'Time',
+				title: 'Time',
 				show: false,
 				side: 0,
 				gap: 10,
@@ -78,7 +77,7 @@ describe('UPlotAxisBuilder', () => {
 		);
 		const config = builder.getConfig();
 		expect(config.scale).toBe('x');
-		expect(config.label).toBe('Time');
+		expect(config).toMatchObject({ title: 'Time' });
 		expect(config.show).toBe(false);
 		expect(config.gap).toBe(10);
 		expect(config.grid).toStrictEqual({
@@ -401,14 +400,14 @@ describe('UPlotAxisBuilder', () => {
 
 	it('merge updates axis props', () => {
 		const builder = new UPlotAxisBuilder(
-			createAxisProps({ scaleKey: 'y', label: 'Original' }),
+			createAxisProps({ scaleKey: 'y', title: 'Original' }),
 		);
 
-		builder.merge({ label: 'Merged', yAxisUnit: 'bytes' });
+		builder.merge({ title: 'Merged', yAxisUnit: 'bytes' });
 
 		const config = builder.getConfig();
 
-		expect(config.label).toBe('Merged');
+		expect(config).toMatchObject({ title: 'Merged' });
 		expect(config.values).toBeDefined();
 	});
 });

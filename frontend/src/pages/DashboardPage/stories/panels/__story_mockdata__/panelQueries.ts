@@ -41,7 +41,14 @@ export const labelThresholds = (
 	on: boolean,
 ): DashboardtypesAxisThresholdDTO[] =>
 	on
-		? [{ value: CHART_THRESHOLD_VALUE, color: THRESHOLD_COLOR, label: 'SLO' }]
+		? [
+				{
+					value: CHART_THRESHOLD_VALUE,
+					color: THRESHOLD_COLOR,
+					label: 'SLO',
+					axisId: '',
+				},
+			]
 		: [];
 
 /** A line on the first secondary axis, in its own unit. */

@@ -212,6 +212,29 @@ describe('Tooltip', () => {
 		]);
 	});
 
+	it('names the active row axis in the header when the row does not head its axis', () => {
+		renderTooltip({
+			content: [
+				createTooltipContent({
+					groupLabel: 'Traffic',
+					axisLabel: 'Traffic',
+					isActive: false,
+				}),
+				createTooltipContent({
+					label: 'Series B',
+					axisLabel: 'Traffic',
+					isActive: true,
+				}),
+			],
+		});
+
+		expect(
+			within(screen.getByTestId('uplot-tooltip-pinned-item')).getByTestId(
+				'uplot-tooltip-group-label',
+			),
+		).toHaveTextContent('Traffic');
+	});
+
 	it('does not render tooltip list when content is empty', () => {
 		const uPlotInstance = createUPlotInstance(null);
 

@@ -105,7 +105,7 @@ function axisHeading(
 	return position < 0 ? 'Secondary axis' : `Secondary axis ${position + 1}`;
 }
 
-/** Heads the first row of each axis, once the rows are sorted, when more than one axis shows. */
+/** Names each row's axis and heads the first row of each, once sorted, when more than one axis shows. */
 function setAxisGroupLabels(
 	items: TooltipContentItem[],
 	scaleFormats: Record<string, ScaleFormat> | undefined,
@@ -117,8 +117,9 @@ function setAxisGroupLabels(
 	}
 	items.forEach((item, index) => {
 		const scaleKey = scaleKeyOf(item);
+		item.axisLabel = axisHeading(scaleKey, scaleFormats);
 		if (index === 0 || scaleKeyOf(items[index - 1]) !== scaleKey) {
-			item.groupLabel = axisHeading(scaleKey, scaleFormats);
+			item.groupLabel = item.axisLabel;
 		}
 	});
 }

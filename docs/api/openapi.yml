@@ -3405,6 +3405,7 @@ components:
       required:
       - value
       - color
+      - axisId
       type: object
     DashboardtypesBarChartPanelSpec:
       properties:

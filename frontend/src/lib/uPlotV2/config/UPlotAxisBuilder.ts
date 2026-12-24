@@ -7,9 +7,7 @@ import { AXIS_SIDE } from '../constants';
 import { buildYAxisSizeCalculator, isAxisUnfocused } from '../utils/axis';
 import { AxisProps, ConfigBuilder, TitledAxis } from './types';
 
-/** Space between an axis title and its tick values; uPlot's default leaves none. */
-const AXIS_LABEL_GAP = 8;
-/** Width of a compact title's band, its gap included. */
+/** Thickness of a title's band, its gap included. */
 const AXIS_TITLE_SIZE = 19;
 const AXIS_TITLE_GAP = 6;
 const AXIS_TITLE_FONT =
@@ -170,7 +168,7 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 	 * Build stroke color based on props
 	 */
 	private buildStrokeColor(): Axis.Stroke | undefined {
-		const { stroke, isDarkMode, dimsWithFocus, scaleKey } = this.props;
+		const { stroke, isDarkMode, shouldDimOnFocus, scaleKey } = this.props;
 
 		if (stroke !== undefined) {
 			return stroke;
@@ -178,7 +176,7 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 
 		if (isDarkMode !== undefined) {
 			const color = isDarkMode ? 'white' : 'black';
-			if (!dimsWithFocus) {
+			if (!shouldDimOnFocus) {
 				return color;
 			}
 			// uPlot repaints when the focused series changes and asks for the stroke again.
@@ -192,7 +190,6 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 	getConfig(): Axis {
 		const {
 			scaleKey,
-			label,
 			title,
 			show = true,
 			side = AXIS_SIDE.Bottom,
@@ -223,9 +220,6 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 			axisConfig.labelGap = AXIS_TITLE_GAP;
 			axisConfig.labelSize = AXIS_TITLE_SIZE + (this.props.outerMargin ?? 0);
 			axisConfig.labelFont = AXIS_TITLE_FONT;
-		} else if (label) {
-			axisConfig.label = label;
-			axisConfig.labelGap = AXIS_LABEL_GAP;
 		}
 		if (stroke) {
 			axisConfig.stroke = stroke;

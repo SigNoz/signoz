@@ -56,9 +56,7 @@ export interface AxisProps {
 	/** Scale this axis is drawn against, matching an `addScale` key. `'x'` gets the time
 	 * formatter; every other key is a value scale (unit-formatted ticks, label-width sizing). */
 	scaleKey: string;
-	/** Axis title drawn alongside the ticks; omitted when there's nothing to name. */
-	label?: string;
-	/** Compact, muted title beside a value axis, in place of `label`; needs `axisTitlesDrawHook`. */
+	/** Muted title drawn beside the ticks; needs `axisTitlesDrawHook`. Omitted when there's nothing to name. */
 	title?: string;
 	/** Render the axis at all; false keeps the scale but draws no ticks or labels. */
 	show?: boolean;
@@ -67,7 +65,7 @@ export interface AxisProps {
 	/** Tick/label color. Defaults to black or white from `isDarkMode`. */
 	stroke?: string;
 	/** Fade the tick labels and title while the focused series is on another axis. */
-	dimsWithFocus?: boolean;
+	shouldDimOnFocus?: boolean;
 	/** Partial override of the grid lines; unset keys fall back to the theme defaults. */
 	grid?: {
 		stroke?: string;

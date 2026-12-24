@@ -897,7 +897,7 @@ type ComparisonThreshold struct {
 
 type AxisThreshold struct {
 	ThresholdWithLabel
-	AxisID string `json:"axisId" description:"Id of the secondary axis the line is drawn on. Empty means the primary axis."`
+	AxisID string `json:"axisId" required:"true" description:"Id of the secondary axis the line is drawn on. Empty means the primary axis."`
 }
 
 type ScatterPlotThreshold struct {
