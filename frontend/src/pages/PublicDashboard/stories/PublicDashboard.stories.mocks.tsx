@@ -13,6 +13,7 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
 	dashboardResponse,
@@ -125,3 +126,5 @@ export const publicDashboardMocks = defineStoryMocks({
 	],
 	config: () => ({ route: publicDashboardRoute() }),
 });
+
+export type PublicDashboardArgs = PageStoryArgs<typeof publicDashboardMocks>;
