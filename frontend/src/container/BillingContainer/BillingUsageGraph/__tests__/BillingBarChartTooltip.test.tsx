@@ -1,6 +1,7 @@
+import { createTestPlot } from 'lib/uPlotV2/__tests__/fixtures/testPlot';
 import { render, screen } from 'tests/test-utils';
 import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
-import uPlot from 'uplot';
+import type uPlot from 'uplot';
 
 import { BillingBarChartTooltip } from '../BillingBarChartTooltip';
 
@@ -11,7 +12,7 @@ function makeUPlotInstance(
 		[50, 80],
 	],
 ): uPlot {
-	return {
+	return createTestPlot({
 		data: [[1000, 2000], ...values],
 		cursor: { idx: 0 },
 		series: [
@@ -22,7 +23,7 @@ function makeUPlotInstance(
 				stroke: '#aabbcc',
 			})),
 		],
-	} as unknown as uPlot;
+	});
 }
 
 function makeBillingApiResponse(
@@ -73,6 +74,20 @@ describe('BillingBarChartTooltip', () => {
 		expect(rowTexts().join('\n')).toMatch(/Traces\$50 - 500 spans/);
 	});
 
+	it('heads a daily bar with its date alone', () => {
+		render(
+			<BillingBarChartTooltip
+				{...baseTooltipArgs}
+				uPlotInstance={makeUPlotInstance(['Logs', 'Traces'])}
+				billingApiResponse={makeBillingApiResponse([])}
+			/>,
+		);
+
+		expect(screen.getByTestId('chart-tooltip-title')).toHaveTextContent(
+			/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/,
+		);
+	});
+
 	it('omits the quantity when there is none at the point', () => {
 		render(
 			<BillingBarChartTooltip
@@ -89,7 +104,7 @@ describe('BillingBarChartTooltip', () => {
 		expect(screen.getByTestId('uplot-tooltip-container')).toBeInTheDocument();
 	});
 
-	it('formats the cost with trailing zeros stripped (0.3076 → $0.31)', () => {
+	it('formats the cost with trailing zeros stripped (0.3076 → $0.3)', () => {
 		render(
 			<BillingBarChartTooltip
 				{...baseTooltipArgs}
@@ -102,7 +117,7 @@ describe('BillingBarChartTooltip', () => {
 		);
 
 		expect(screen.getByTestId('chart-tooltip-active')).toHaveTextContent(
-			/\$0\.3\d? - 1\.23 GB/,
+			'$0.3 - 1.23 GB',
 		);
 	});
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type {
+	DashboardtypesPanelDTO,
 	DashboardtypesPanelSpecDTO,
 	TelemetrytypesSignalDTO,
 } from 'api/generated/services/sigNoz.schemas';
@@ -64,6 +65,7 @@ export interface Action {
 
 /** Everything a provider may touch, handed in by the host so providers stay plain functions. */
 export interface ActionEnvironment {
+	dashboardId: string;
 	panelType: PANEL_TYPES;
 	links: DashboardtypesPanelSpecDTO['links'];
 	/** The panel's query in the explorers' shape. */
@@ -108,4 +110,25 @@ export interface PanelInteractions {
 		context: InteractionContext,
 		anchor: { x: number; y: number },
 	) => void;
+}
+
+export interface UseBreakoutOptionsReturn {
+	options: BreakoutAttributeType[];
+	isFetching: boolean;
+	isError: boolean;
+}
+
+export interface UseActionEnvironmentArgs {
+	panel: DashboardtypesPanelDTO;
+	panelId: string;
+	/** Defaults to opening the View modal; the modal refines in place. */
+	openView?: OpenDrilldownView;
+	close: () => void;
+}
+
+export interface UsePanelInteractionHostReturn {
+	/** What the renderer arms its clicks with; absent when the panel has no actions. */
+	interactions: PanelInteractions | undefined;
+	/** The actions menu, rendered by the host beside the panel. */
+	menu: ReactNode;
 }

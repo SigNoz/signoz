@@ -1,13 +1,11 @@
 import { expect, within } from 'storybook/test';
 
 import type { PanelPlayArgs } from './args';
-import {
-	expectDistributionTooltip,
-	expectPercentileTooltip,
-} from './distributions';
+import { expectDistributionTooltip } from './distributions';
 import { expectPanel } from './expectPanel';
 import { filterLegend, openTableActions, searchTable } from './interactions';
 import { walkListPages } from './list';
+import { expectPercentileTooltip } from './percentiles';
 import {
 	expectHeatmapTooltip,
 	expectPinnedSeriesTooltip,
