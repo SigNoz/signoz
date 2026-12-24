@@ -232,10 +232,10 @@ function FullView({
 		response.data.payload.data.result = sortedSeriesData;
 	}
 
-	if (response.data && selectedPanelType === PANEL_TYPES.PIE) {
-		const transformedData = populateMultipleResults(response?.data);
-		response.data = transformedData;
-	}
+	const queryResponse =
+		response.data && selectedPanelType === PANEL_TYPES.PIE
+			? { ...response, data: populateMultipleResults(response.data) }
+			: response;
 
 	useEffect(() => {
 		graphsVisibilityStates?.forEach((e, i) => {
@@ -353,7 +353,7 @@ function FullView({
 							) : (
 								<PanelWrapper
 									panelMode={PanelMode.STANDALONE_VIEW}
-									queryResponse={response}
+									queryResponse={queryResponse}
 									widget={widget}
 									setRequestData={setRequestData}
 									isFullViewMode
