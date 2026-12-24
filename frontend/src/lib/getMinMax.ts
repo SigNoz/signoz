@@ -9,8 +9,9 @@ import getMinAgo from './getStartAndEndTime/getMinAgo';
 
 const validCustomTimeRegex = /^(\d+)(months?|[mhdw])$/;
 
-export const isValidShortHandDateTimeFormat = (time: string): boolean =>
-	validCustomTimeRegex.test(time);
+export const isValidShortHandDateTimeFormat = (
+	time: string,
+): time is Time | CustomTimeType => validCustomTimeRegex.test(time);
 
 const extractTimeAndUnit = (time: string): { time: number; unit: string } => {
 	// Match the pattern

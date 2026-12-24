@@ -1,4 +1,3 @@
-import type { GetPublicDashboardDataV2200 } from 'api/generated/services/sigNoz.schemas';
 import { useGetResolvedPublicDashboard } from 'hooks/dashboard/useGetResolvedPublicDashboard';
 import { rest, server } from 'mocks-server/server';
 import { dashboardResponse } from 'pages/DashboardPage/stories/__story_mockdata__/dashboard';
@@ -7,7 +6,7 @@ import {
 	selectAssistantRoot,
 	usePageContextStore,
 } from 'container/AIAssistant/pageContext/store/usePageContextStore';
-import { fireEvent, render, screen, waitFor } from 'tests/test-utils';
+import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 
 import PublicDashboardView from '../PublicDashboardView';
 
@@ -25,10 +24,18 @@ jest.mock('container/TopNav/DateTimeSelectionV2', () => ({
 		onTimeChange: (interval: string, range?: [number, number]) => void;
 	}): JSX.Element => (
 		<div data-testid="datetime-selection">
-			<button type="button" onClick={(): void => onTimeChange('1h')}>
+			<button
+				type="button"
+				data-testid="pick-1h"
+				onClick={(): void => onTimeChange('1h')}
+			>
 				last hour
 			</button>
-			<button type="button" onClick={(): void => onTimeChange('custom', [5, 9])}>
+			<button
+				type="button"
+				data-testid="pick-custom"
+				onClick={(): void => onTimeChange('custom', [5, 9])}
+			>
 				custom
 			</button>
 		</div>
@@ -68,7 +75,7 @@ function publish({
 						dashboard,
 						publicDashboard: { timeRangeEnabled, defaultTimeRange, publicPath: '' },
 					},
-				} as GetPublicDashboardDataV2200),
+				}),
 			),
 		),
 		rest.get(
@@ -159,13 +166,13 @@ describe('PublicDashboardView', () => {
 		const [start, end] = lastWindow();
 		expect(end - start).toBe(30 * 60 * 1000);
 
-		fireEvent.click(screen.getByText('last hour'));
+		await userEvent.click(screen.getByTestId('pick-1h'));
 		await waitFor(() => {
 			const [from, to] = lastWindow();
 			expect(to - from).toBe(60 * 60 * 1000);
 		});
 
-		fireEvent.click(screen.getByText('custom'));
+		await userEvent.click(screen.getByTestId('pick-custom'));
 		await waitFor(() => expect(lastWindow()).toStrictEqual([5, 9]));
 	});
 

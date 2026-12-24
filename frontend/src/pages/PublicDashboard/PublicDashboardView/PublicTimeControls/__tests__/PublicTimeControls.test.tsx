@@ -1,5 +1,5 @@
 import { GlobalTimeProvider, useGlobalTime } from 'store/globalTime';
-import { act, fireEvent, render, screen } from 'tests/test-utils';
+import { act, render, screen, userEvent } from 'tests/test-utils';
 
 import PublicTimeControls from '../PublicTimeControls';
 
@@ -13,10 +13,18 @@ jest.mock('container/TopNav/DateTimeSelectionV2', () => ({
 		onTimeChange: (interval: string, range?: [number, number]) => void;
 	}): JSX.Element => (
 		<>
-			<button type="button" onClick={(): void => onTimeChange('custom', [5, 9])}>
+			<button
+				type="button"
+				data-testid="pick-custom"
+				onClick={(): void => onTimeChange('custom', [5, 9])}
+			>
 				custom
 			</button>
-			<button type="button" onClick={(): void => onTimeChange('30m')}>
+			<button
+				type="button"
+				data-testid="pick-30m"
+				onClick={(): void => onTimeChange('30m')}
+			>
 				last 30 minutes
 			</button>
 		</>
@@ -37,8 +45,15 @@ const wait = (ms: number): void => {
 };
 
 describe('PublicTimeControls', () => {
+	let click: (testId: string) => Promise<void>;
+
 	beforeEach(() => {
 		jest.useFakeTimers().setSystemTime(NOW);
+		const user = userEvent.setup({
+			advanceTimers: jest.advanceTimersByTime,
+			delay: null,
+		});
+		click = (testId): Promise<void> => user.click(screen.getByTestId(testId));
 		render(
 			<GlobalTimeProvider name="public-test" initialTime="30m">
 				<PublicTimeControls defaultTime="30m" />
@@ -49,31 +64,43 @@ describe('PublicTimeControls', () => {
 
 	afterEach(() => jest.useRealTimers());
 
-	it('moves the window forward on refresh', () => {
+	const REFRESHES = [
+		['refresh', 'public-dashboard-refresh'],
+		['picking the current range again', 'pick-30m'],
+	];
+
+	it.each(REFRESHES)('moves the window forward on %s', async (_, testId) => {
 		wait(10_000);
 		expect(windowEnd()).toBe(NOW.getTime());
 
-		fireEvent.click(screen.getByTestId('public-dashboard-refresh'));
+		await click(testId);
 		expect(windowEnd()).toBe(NOW.getTime() + 10_000);
 	});
 
-	it('moves the window forward when the current range is picked again', () => {
-		wait(10_000);
-		fireEvent.click(screen.getByText('last 30 minutes'));
-		expect(windowEnd()).toBe(NOW.getTime() + 10_000);
-	});
+	it.each(REFRESHES)(
+		'moves the window forward on %s between two auto refreshes',
+		async (_, testId) => {
+			await click('public-dashboard-auto-refresh');
+			await click('public-dashboard-auto-refresh-toggle');
+			wait(10_000);
+			expect(windowEnd()).toBe(NOW.getTime());
 
-	it('moves the window on the chosen interval, until a custom range is picked', () => {
-		fireEvent.click(screen.getByTestId('public-dashboard-auto-refresh'));
-		fireEvent.click(screen.getByRole('checkbox'));
+			await click(testId);
+			expect(windowEnd()).toBe(NOW.getTime() + 10_000);
+		},
+	);
+
+	it('moves the window on the chosen interval, until a custom range is picked', async () => {
+		await click('public-dashboard-auto-refresh');
+		await click('public-dashboard-auto-refresh-toggle');
 		wait(30_000);
 		expect(windowEnd()).toBe(NOW.getTime() + 30_000);
 
-		fireEvent.click(screen.getByText('5 seconds'));
+		await click('public-dashboard-refresh-interval-5s');
 		wait(5_000);
 		expect(windowEnd()).toBe(NOW.getTime() + 35_000);
 
-		fireEvent.click(screen.getByText('custom'));
+		await click('pick-custom');
 		wait(60_000);
 		expect(windowEnd()).toBe(9);
 	});

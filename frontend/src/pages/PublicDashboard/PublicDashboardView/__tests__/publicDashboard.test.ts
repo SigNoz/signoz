@@ -1,8 +1,13 @@
 import { getPublicDashboardPanelQueryRangeV2 } from 'api/generated/services/dashboard';
-import type {
-	DashboardtypesGettablePublicDashboardDataV2DTO,
-	Querybuildertypesv5QueryRangeRequestDTO,
+import {
+	type DashboardtypesGettablePublicDashboardDataV2DTO,
+	type DashboardtypesPanelDTO,
+	DashboardtypesPanelKindDTO,
+	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTextPanelSpecDTOKind as TextKind,
+	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTimeSeriesPanelSpecDTOKind as TimeSeriesKind,
+	DashboardtypesTimePreferenceDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import { dashboardResponse } from 'pages/DashboardPage/stories/__story_mockdata__/dashboard';
 
 import { getPublicQueryRunner, toContainerDashboard } from '../publicDashboard';
 
@@ -10,30 +15,45 @@ jest.mock('api/generated/services/dashboard', () => ({
 	getPublicDashboardPanelQueryRangeV2: jest.fn(),
 }));
 
+const panel = (
+	plugin: DashboardtypesPanelDTO['spec']['plugin'],
+): DashboardtypesPanelDTO => ({
+	kind: DashboardtypesPanelKindDTO.Panel,
+	spec: { display: { name: '' }, links: [], plugin, queries: [] },
+});
+
 const published = (
 	timeRangeEnabled: boolean,
-): DashboardtypesGettablePublicDashboardDataV2DTO =>
-	({
+): DashboardtypesGettablePublicDashboardDataV2DTO => {
+	const { data } = dashboardResponse({
+		panels: 0,
+		sectioned: false,
+		variables: ['query'],
+		locked: true,
+		duration: '6h',
+	});
+	return {
 		dashboard: {
+			...data,
 			spec: {
-				duration: '6h',
-				variables: [{ kind: 'TextVariable' }],
+				...data.spec,
 				panels: {
-					p1: {
+					p1: panel({
+						kind: TimeSeriesKind['signoz/TimeSeriesPanel'],
 						spec: {
-							plugin: {
-								spec: {
-									visualization: { timePreference: 'last_1_day', fillSpans: true },
-								},
+							visualization: {
+								timePreference: DashboardtypesTimePreferenceDTO.last_1_day,
+								fillSpans: true,
 							},
 						},
-					},
-					text: { spec: { plugin: { spec: { text: 'hi' } } } },
+					}),
+					text: panel({ kind: TextKind['signoz/TextPanel'], spec: { text: 'hi' } }),
 				},
 			},
 		},
 		publicDashboard: { timeRangeEnabled, defaultTimeRange: '30m' },
-	}) as unknown as DashboardtypesGettablePublicDashboardDataV2DTO;
+	};
+};
 
 describe('toContainerDashboard', () => {
 	it("takes the public id and drops the variables and the dashboard's own duration", () => {
@@ -65,10 +85,7 @@ describe('getPublicQueryRunner', () => {
 		const { signal } = new AbortController();
 		void getPublicQueryRunner('pub-1').run({
 			panelId: 'p1',
-			requestPayload: {
-				start: 1000,
-				end: 2000,
-			} as Querybuildertypesv5QueryRangeRequestDTO,
+			requestPayload: { start: 1000, end: 2000 },
 			signal,
 		});
 

@@ -4,7 +4,6 @@ import type {
 } from 'api/generated/services/sigNoz.schemas';
 import { Typography } from '@signozhq/ui/typography';
 import { DEFAULT_TIME_RANGE } from 'container/TopNav/DateTimeSelectionV2/constants';
-import type { Time } from 'container/TopNav/DateTimeSelectionV2/types';
 import {
 	getPublicDashboardQueryKey,
 	PublicDashboardSchema,
@@ -40,7 +39,7 @@ function PublicDashboardView({
 	const { timeRangeEnabled = false, defaultTimeRange = '' } =
 		data.publicDashboard ?? {};
 	const initialTime = isValidShortHandDateTimeFormat(defaultTimeRange)
-		? (defaultTimeRange as Time)
+		? defaultTimeRange
 		: DEFAULT_TIME_RANGE;
 
 	const dashboard = useMemo(

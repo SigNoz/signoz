@@ -1,20 +1,20 @@
-import { refreshIntervalOptions } from 'container/TopNav/AutoRefreshV2/constants';
 import DateTimeSelectionV2 from 'container/TopNav/DateTimeSelectionV2';
-import type { Time } from 'container/TopNav/DateTimeSelectionV2/types';
+import type {
+	CustomTimeType,
+	Time,
+} from 'container/TopNav/DateTimeSelectionV2/types';
 import { useEntityDetailsTime } from 'container/InfraMonitoringK8sV2/EntityDetailsUtils/EntityDateTimeSelector/useEntityDetailsTime';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useInterval } from 'react-use';
 import { useGlobalTime, useGlobalTimeQueryInvalidate } from 'store/globalTime';
 
 import PublicAutoRefresh from '../PublicAutoRefresh/PublicAutoRefresh';
+import { intervalMsOf } from './utils';
 import styles from './PublicTimeControls.module.scss';
 
 interface PublicTimeControlsProps {
-	defaultTime: Time;
+	defaultTime: Time | CustomTimeType;
 }
-
-const intervalMsOf = (key: string): number =>
-	refreshIntervalOptions.find((option) => option.key === key)?.value ?? 0;
 
 /** Refresh, auto refresh and the time picker, on the surrounding `GlobalTimeProvider`. */
 function PublicTimeControls({
@@ -32,6 +32,40 @@ function PublicTimeControls({
 
 	useInterval(advanceWindow, isRefreshEnabled ? refreshInterval : null);
 
+	const handleRefresh = useCallback((): void => {
+		// While auto refresh is on, `refresh` alone keeps the window of the last tick.
+		advanceWindow();
+		void refresh();
+	}, [advanceWindow, refresh]);
+
+	const handleToggle = useCallback(
+		(enabled: boolean): void =>
+			setRefreshInterval(enabled ? intervalMsOf(intervalKey) : 0),
+		[intervalKey, setRefreshInterval],
+	);
+
+	const handleIntervalChange = useCallback(
+		(key: string): void => {
+			setIntervalKey(key);
+			if (isAutoRefreshOn) {
+				setRefreshInterval(intervalMsOf(key));
+			}
+		},
+		[isAutoRefreshOn, setRefreshInterval],
+	);
+
+	const handlePickerChange = useCallback(
+		(interval: Time | CustomTimeType, range?: [number, number]): void => {
+			// The store ignores its current range, but picking it again means "up to now".
+			if (!range && interval === selectedInterval) {
+				handleRefresh();
+				return;
+			}
+			handleTimeChange(interval, range);
+		},
+		[handleRefresh, handleTimeChange, selectedInterval],
+	);
+
 	return (
 		<div className={styles.controls}>
 			<PublicAutoRefresh
@@ -39,29 +73,15 @@ function PublicTimeControls({
 				interval={intervalKey}
 				disabled={selectedInterval === 'custom'}
 				disabledTooltip="Auto refresh is off for a custom time range"
-				onToggle={(enabled): void =>
-					setRefreshInterval(enabled ? intervalMsOf(intervalKey) : 0)
-				}
-				onIntervalChange={(key): void => {
-					setIntervalKey(key);
-					if (isAutoRefreshOn) {
-						setRefreshInterval(intervalMsOf(key));
-					}
-				}}
-				onRefresh={(): void => void refresh()}
+				onToggle={handleToggle}
+				onIntervalChange={handleIntervalChange}
+				onRefresh={handleRefresh}
 			/>
 			<DateTimeSelectionV2
 				showAutoRefresh={false}
 				showRefreshText={false}
 				hideShareModal
-				onTimeChange={(interval, range): void => {
-					// The store ignores its current range, but picking it again means "up to now".
-					if (!range && interval === selectedInterval) {
-						void refresh();
-						return;
-					}
-					handleTimeChange(interval, range);
-				}}
+				onTimeChange={handlePickerChange}
 				defaultRelativeTime={defaultTime}
 				isModalTimeSelection
 				modalSelectedInterval={selectedInterval}
