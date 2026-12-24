@@ -21,14 +21,6 @@ export function resolveDrilldownSignal(
 	}
 }
 
-/** The one drilldown signal of every query; undefined when they differ or there are none. */
-export function resolveSharedSignal(
-	queries: BuilderQuery[],
-): TelemetrytypesSignalDTO | undefined {
-	const signals = new Set(queries.map(resolveDrilldownSignal));
-	return signals.size === 1 ? [...signals][0] : undefined;
-}
-
 /**
  * Maps a clicked query's telemetry signal to a dynamic-variable signal (used
  * when a drilldown seeds a new variable). Concrete signals map 1:1; an unset
