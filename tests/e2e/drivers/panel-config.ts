@@ -7,6 +7,7 @@ import { type Locator, type Page } from '@playwright/test';
 import type { ContextLink, PanelPluginSpec } from './dashboard-spec.types';
 import { SINGLE_PANEL_ID } from '../testdata/dashboards/panels';
 
+import { comboboxAt } from './combobox';
 import { getViaApi } from './dashboards';
 import { driver } from './kit';
 import { test as editorTest } from './panel-editor';
@@ -27,8 +28,8 @@ export interface SecondaryAxisRow {
 	side(value: 'left' | 'right'): Locator;
 	softMin(): Locator;
 	softMax(): Locator;
-	/** The series Combobox trigger, for `comboboxAt`. */
-	series(): Locator;
+	/** Binds a series to the axis, by the name the list shows. */
+	pickSeries(name: string): Promise<void>;
 	edit(): Locator;
 	remove(): Locator;
 }
@@ -119,7 +120,8 @@ function panelConfigDriver(page: Page): PanelConfig {
 					side: (value) => page.getByTestId(`${prefix}-side-button-${value}`),
 					softMin: () => page.getByTestId(`${prefix}-soft-min`),
 					softMax: () => page.getByTestId(`${prefix}-soft-max`),
-					series: () => page.getByTestId(`${prefix}-series`),
+					pickSeries: (name) =>
+						comboboxAt(page, page.getByTestId(`${prefix}-series`)).pick(name),
 					view: () => page.getByTestId(`secondary-axis-view-${index}`),
 					edit: () => page.getByTestId(`secondary-axis-edit-${index}`),
 					remove: () => page.getByTestId(`secondary-axis-remove-${index}`),

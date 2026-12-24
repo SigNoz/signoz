@@ -5,9 +5,13 @@ import {
 	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTimeSeriesPanelSpecDTOKind as TimeSeriesKind,
 	type DashboardtypesPanelSpecDTO,
 	type DashboardtypesQueryDTO,
+	DashboardtypesQueryPluginVariantGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5CompositeQueryDTOKind as CompositeQueryKind,
 	DashboardtypesLineStyleDTO,
 	DashboardtypesPrecisionOptionDTO,
 	type DashboardtypesTimeSeriesPanelSpecDTO,
+	Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTOSignal as MetricSignal,
+	Querybuildertypesv5QueryEnvelopeBuilderDTOType as BuilderQueryType,
+	Querybuildertypesv5RequestTypeDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import {
 	axesOf,
@@ -48,21 +52,28 @@ const ONE_SECONDARY: DashboardtypesTimeSeriesPanelSpecDTO = {
 };
 
 // `A` runs; `B` is switched off.
-const QUERIES = [
+const QUERIES: DashboardtypesQueryDTO[] = [
 	{
+		kind: Querybuildertypesv5RequestTypeDTO.time_series,
 		spec: {
 			plugin: {
-				kind: 'signoz/CompositeQuery',
+				kind: CompositeQueryKind['signoz/CompositeQuery'],
 				spec: {
 					queries: [
-						{ type: 'builder_query', spec: { name: 'A' } },
-						{ type: 'builder_query', spec: { name: 'B', disabled: true } },
+						{
+							type: BuilderQueryType.builder_query,
+							spec: { name: 'A', signal: MetricSignal.metrics },
+						},
+						{
+							type: BuilderQueryType.builder_query,
+							spec: { name: 'B', signal: MetricSignal.metrics, disabled: true },
+						},
 					],
 				},
 			},
 		},
 	},
-] as DashboardtypesQueryDTO[];
+];
 
 /** Renders the config pane over a stateful spec, its Axes section open. */
 async function setup(

@@ -1,4 +1,3 @@
-import { comboboxAt } from '../../../drivers/combobox';
 import {
 	expect,
 	PanelKind,
@@ -45,7 +44,7 @@ test.describe('Dashboards — editor axes', () => {
 		await expect(config.axes.pane()).toBeVisible();
 		await axis.label().fill('Latency');
 		await axis.softMax().fill('95');
-		await comboboxAt(page, axis.series()).pick('A');
+		await axis.pickSeries('A');
 		await config.axes.save().click();
 		await expect(config.axes.pane()).toBeHidden();
 		await expect(axis.view()).toContainText('Latency');
