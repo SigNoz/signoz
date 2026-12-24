@@ -3,37 +3,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
 	createdByClause,
 	parseReflectedClauses,
-	type ReflectedClauses,
 	spliceClause,
 	updatedClause,
 } from '../dsl/filterQuery';
 import type { UpdatedWindow } from '../dsl/types';
-import type { FilterAppliedPayload, FilterAppliedType } from '../types';
-
-interface Args {
-	query: string;
-	onQueryChange: (value: string) => void;
-	onFilterApplied?: (
-		filterType: FilterAppliedType,
-		payload: FilterAppliedPayload,
-	) => void;
-	onCleared?: () => void;
-	onClearAll?: () => void;
-}
-
-interface FilterZoneDraft {
-	draft: string;
-	setDraft: (value: string) => void;
-	reflected: ReflectedClauses;
-	dirty: boolean;
-	isEmpty: boolean;
-	run: () => void;
-	applyDraft: (next: string) => void;
-	handleCreatedByChange: (emails: string[]) => void;
-	handleUpdatedChange: (window: UpdatedWindow) => void;
-	handleCreatedByCommit: (emails: string[]) => void;
-	handleClear: () => void;
-}
+import type {
+	UseFilterZoneDraftArgs,
+	UseFilterZoneDraftReturn,
+} from '../types';
 
 // The query box is a DRAFT: typing and the Created-by / Updated dropdowns all edit
 // the draft (dropdowns splice their clause in); nothing fetches until the draft is
@@ -45,7 +22,7 @@ export function useFilterZoneDraft({
 	onFilterApplied,
 	onCleared,
 	onClearAll,
-}: Args): FilterZoneDraft {
+}: UseFilterZoneDraftArgs): UseFilterZoneDraftReturn {
 	const [draft, setDraft] = useState(query);
 
 	useEffect(() => {

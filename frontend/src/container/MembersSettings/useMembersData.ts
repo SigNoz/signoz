@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import type {
 	RenderErrorResponseDTO,
 	TypesUserListOrderDTO,
@@ -7,6 +6,7 @@ import type {
 } from 'api/generated/services/sigNoz.schemas';
 import { useListUsersV3 } from 'api/generated/services/users';
 import type { ErrorType } from 'api/generatedAPIInstance';
+import { useListQueryError } from 'components/ListFilter/useListQueryError';
 import type { MemberRow } from 'components/MembersTable/MembersTable';
 
 import {
@@ -57,10 +57,8 @@ export function useMembersData({
 		[data],
 	);
 
-	const apiError = useMemo(() => convertToApiError(error), [error]);
-	const errorCode = apiError?.getErrorCode();
-	const isQueryError =
-		!!errorCode && MEMBERS_LIST_INVALID_ERROR_CODES.includes(errorCode);
+	const queryError = useListQueryError(error, MEMBERS_LIST_INVALID_ERROR_CODES);
+	const isQueryError = queryError !== null;
 
 	return {
 		members: isQueryError ? [] : members,
@@ -69,6 +67,6 @@ export function useMembersData({
 		isFetching,
 		isError: isError && !isQueryError,
 		error,
-		queryError: isQueryError ? (apiError?.getErrorMessage() ?? null) : null,
+		queryError,
 	};
 }
