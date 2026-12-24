@@ -1,8 +1,8 @@
 import { expect, waitFor, within } from 'storybook/test';
-import type uPlot from 'uplot';
 
 import { hasData, PANEL_LOAD, type PanelPlayArgs } from './args';
-import { findPlot } from './plot';
+import { waitForAnyPlot } from './plot';
+import { hoverPlot } from './tooltips';
 
 /**
  * Hovers the first percentile marker's top badge and reads its card: one line per
@@ -20,13 +20,7 @@ export const expectPercentileTooltip = async (
 	) {
 		return;
 	}
-	const drawn = await waitFor((): uPlot => {
-		const plot = findPlot(root);
-		if (!plot) {
-			throw new Error('The plot has not been drawn yet');
-		}
-		return plot;
-	}, PANEL_LOAD);
+	const drawn = await waitForAnyPlot(root);
 	const [marker] = await within(drawn.over).findAllByTestId(
 		'overlay-point',
 		{},
@@ -34,13 +28,12 @@ export const expectPercentileTooltip = async (
 	);
 	const [badge] = within(marker).getAllByTestId('overlay-badge');
 	const rect = badge.getBoundingClientRect();
-	const init = {
-		bubbles: true,
-		clientX: rect.left + rect.width / 2,
-		clientY: rect.top + rect.height / 2,
-	};
-	drawn.over.dispatchEvent(new MouseEvent('mouseenter', init));
-	drawn.over.dispatchEvent(new MouseEvent('mousemove', init));
+	const plotRect = drawn.over.getBoundingClientRect();
+	hoverPlot(
+		drawn,
+		(rect.left + rect.width / 2 - plotRect.left) / plotRect.width,
+		(rect.top + rect.height / 2 - plotRect.top) / plotRect.height,
+	);
 
 	const tooltip = await within(document.body).findByTestId(
 		'distribution-tooltip',
