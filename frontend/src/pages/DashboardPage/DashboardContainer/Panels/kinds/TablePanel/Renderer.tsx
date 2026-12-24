@@ -7,7 +7,7 @@ import {
 	type MouseEvent as ReactMouseEvent,
 } from 'react';
 import { Table } from 'antd';
-import { OPERATORS } from 'constants/queryBuilder';
+import { negateOperator, OPERATORS } from 'constants/antlrQueryConstants';
 import type { DashboardtypesTablePanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import { useResizeObserver } from 'hooks/useDimensions';
 import { prepareScalarTables } from 'pages/DashboardPage/DashboardContainer/queryV5/prepareScalarTables';
@@ -116,16 +116,16 @@ function TablePanelRenderer({
 				queryName: valueColumn.queryName,
 				builderQueries,
 				filters: table.columns.flatMap((column) => {
+					if (column.isValueColumn) {
+						return [];
+					}
 					const value = toFilterValue(record[column.id || column.name]);
-					return column.isValueColumn || value === undefined
-						? []
-						: [
-								{
-									filterKey: column.name,
-									filterValue: value,
-									operator: OPERATORS['='],
-								},
-							];
+					return {
+						filterKey: column.name,
+						filterValue: value ?? '',
+						operator:
+							value === undefined ? negateOperator(OPERATORS.EXISTS) : OPERATORS['='],
+					};
 				}),
 				timeRange: getPanelTimeRange(data.requestPayload),
 				cell:
