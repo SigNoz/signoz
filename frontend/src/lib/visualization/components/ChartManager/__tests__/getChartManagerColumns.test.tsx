@@ -113,12 +113,9 @@ describe('getChartManagerColumns', () => {
 		});
 
 		const avgCol = columns.find((c) => c.key === 'avg');
-		const renderFn = avgCol?.render as
-			| ((val: number, record: ExtendedChartDataset, index: number) => string)
-			| undefined;
-		expect(avgCol!.title).toBe('Avg');
-		expect(renderFn!(10, rows[1], 1)).toBe('10 ms');
-		expect(renderFn!(10, rows[2], 2)).toBe('10 req/s');
+		expect(avgCol?.title).toBe('Avg');
+		expect(avgCol?.render?.(10, rows[1], 1)).toBe('10 ms');
+		expect(avgCol?.render?.(10, rows[2], 2)).toBe('10 req/s');
 	});
 
 	it('titles the columns in the secondary unit when every row is on that axis', () => {
