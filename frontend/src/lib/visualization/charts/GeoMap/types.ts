@@ -1,4 +1,10 @@
-import { ReactNode } from 'react';
+import type {
+	FC,
+	PointerEvent as ReactPointerEvent,
+	ReactNode,
+	RefObject,
+} from 'react';
+import type { TooltipInPortalProps } from '@visx/tooltip/lib/hooks/useTooltipInPortal';
 import type { Feature, MultiPolygon, Polygon } from 'geojson';
 import type { LegendPosition } from 'lib/uPlotV2/components/types';
 import {
@@ -163,4 +169,29 @@ export interface GeoMapProps {
 	) => ReactNode;
 	/** What a click does, shown in the tooltip until it is pinned. */
 	tooltipHint?: string;
+}
+
+export interface UseGeoMapTooltipArgs {
+	mapAreaRef: RefObject<HTMLElement>;
+	valueByCode: Map<string, GeoMapDatum>;
+	/** The points drawn, by id; empty off the points layer. */
+	pointById: Map<string, GeoMapPoint>;
+	/** A click pins the tooltip, for actions docked under it. */
+	pinsOnClick: boolean;
+}
+
+export interface UseGeoMapTooltipReturn {
+	/** The pinned or hovered place. */
+	place?: GeoMapDatum;
+	pinned: GeoMapSelection | null;
+	left?: number;
+	top?: number;
+	handleHover: (code: string | null, clientX: number, clientY: number) => void;
+	handleSelect: (code: string, clientX: number, clientY: number) => void;
+	dismiss: () => void;
+	/** The tooltip's `onPointerDownCapture`: a press inside it keeps the pin. */
+	onPressInside: (event: ReactPointerEvent) => void;
+	/** The element the tooltip is positioned against. */
+	containerRef: (element: HTMLElement | null) => void;
+	TooltipInPortal: FC<TooltipInPortalProps>;
 }

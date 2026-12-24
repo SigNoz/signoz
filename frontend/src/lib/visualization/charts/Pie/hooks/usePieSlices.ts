@@ -1,29 +1,16 @@
 import { useMemo } from 'react';
 import { LegendItem } from 'lib/uPlotV2/config/types';
-import { PieChartProps, PieSlice } from 'lib/visualization/charts/types';
 import { groupPieSlices } from 'lib/visualization/charts/Pie/utils/groupPieSlices';
 import { useLegendVisibility } from 'lib/visualization/hooks/useLegendVisibility';
 
-type LegendVisibility = ReturnType<typeof useLegendVisibility>;
-
-interface UsePieSlicesResult extends Pick<
-	LegendVisibility,
-	'focusedSeriesIndex' | 'setFocusedKey' | 'onLegendAction'
-> {
-	labels: string[];
-	legendItems: LegendItem[];
-	/** The drawn slices, Other included. */
-	visibleData: PieSlice[];
-	/** The arc colour of the series focused in the legend. */
-	focusedColor: string | null;
-}
+import type { UsePieSlicesArgs, UsePieSlicesReturn } from '../types';
 
 /** The slices the donut draws and the legend that hides and focuses them. */
 export function usePieSlices({
 	data,
 	isDarkMode,
 	id,
-}: Pick<PieChartProps, 'data' | 'isDarkMode' | 'id'>): UsePieSlicesResult {
+}: UsePieSlicesArgs): UsePieSlicesReturn {
 	const labels = useMemo(() => data.map((slice) => slice.label), [data]);
 
 	const { hiddenKeys, focusedSeriesIndex, setFocusedKey, onLegendAction } =
