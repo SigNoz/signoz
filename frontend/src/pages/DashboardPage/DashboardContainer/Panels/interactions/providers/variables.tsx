@@ -20,7 +20,7 @@ function variableAction(
 	if (!existing) {
 		return {
 			id: `var-create:${fieldName}`,
-			testId: 'drilldown-var-create',
+			testId: `drilldown-var-create-${fieldName}`,
 			label: (
 				<>
 					Create var <strong>${fieldName}</strong>:<strong>{fieldValue}</strong>
@@ -63,7 +63,7 @@ function variableAction(
 	const assigned = existing.multiSelect ? [fieldValue] : fieldValue;
 	return {
 		id: `var-${isSame ? 'unset' : 'set'}:${fieldName}`,
-		testId: isSame ? 'drilldown-var-unset' : 'drilldown-var-set',
+		testId: `drilldown-var-${isSame ? 'unset' : 'set'}-${fieldName}`,
 		label: isSame ? (
 			<>
 				Unset <strong>${fieldName}</strong>
@@ -109,8 +109,14 @@ export const variablesProvider: ActionProvider = (context, env) => {
 			testId: 'drilldown-dashboard-variables',
 			label: 'Dashboard Variables',
 			icon: <Braces size={16} />,
-			children: fields.map((field) =>
-				variableAction(field.filterKey, field.filterValue, env, signal),
+			children: fields.map(({ filterKey, filterValue }) =>
+				variableAction(
+					filterKey,
+					// A variable holds a boolean as the text its options list.
+					typeof filterValue === 'boolean' ? String(filterValue) : filterValue,
+					env,
+					signal,
+				),
 			),
 		},
 	];
