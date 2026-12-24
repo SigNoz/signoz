@@ -4,7 +4,14 @@ import { LegendItem } from 'lib/uPlotV2/config/types';
 
 import { PieChartProps, PieSlice } from 'lib/visualization/charts/types';
 import Pie from 'lib/visualization/charts/Pie/Pie';
-import { fireEvent, render, screen, userEvent, within } from 'tests/test-utils';
+import {
+	fireEvent,
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	within,
+} from 'tests/test-utils';
 
 jest.mock('hooks/useDimensions', () => ({
 	useResizeObserver: jest.fn().mockReturnValue({ width: 400, height: 300 }),
@@ -155,7 +162,7 @@ describe('Pie', () => {
 	});
 
 	it('hints at drill-down on a plain slice only when clickable', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const { unmount } = renderPie({ onSliceClick: mockSliceClick() });
 		await user.hover(arcGroups()[0]);
 		expect(screen.getByText('Click to drilldown')).toBeInTheDocument();
@@ -167,7 +174,7 @@ describe('Pie', () => {
 	});
 
 	it('keeps the hover tooltip when the data refreshes under the cursor', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const { rerender } = renderPie();
 		await user.hover(arcGroups()[0]);
 		expect(screen.getByTestId('pie-tooltip-body')).toBeInTheDocument();
@@ -180,11 +187,11 @@ describe('Pie', () => {
 			/>,
 		);
 
-		expect(screen.getByTestId('pie-tooltip-body')).toBeInTheDocument();
+		expect(screen.getByTestId('pie-tooltip-body')).toHaveTextContent('101');
 	});
 
 	it('shows each slice its own value when two share a label', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderPie({
 			data: [
 				{
@@ -211,7 +218,7 @@ describe('Pie', () => {
 	});
 
 	it('shows each value column of one query its own value', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderPie({
 			data: [
 				{ label: 'p50', value: 100, color: '#aa0000', queryName: 'A', labels: {} },
@@ -226,7 +233,7 @@ describe('Pie', () => {
 	});
 
 	it('does not re-render the legend while the tooltip follows the cursor', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderPie();
 		const [arc] = arcGroups();
 		await user.hover(arc);
@@ -258,7 +265,7 @@ describe('Pie', () => {
 
 		let user: ReturnType<typeof userEvent.setup>;
 		beforeEach(() => {
-			user = userEvent.setup();
+			user = userEvent.setup(NO_DELAY_USER_EVENT);
 		});
 
 		const hoverOther = async (testId = 'pie'): Promise<HTMLElement> => {

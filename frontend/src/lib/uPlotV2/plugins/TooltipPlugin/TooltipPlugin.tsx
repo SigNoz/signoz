@@ -126,7 +126,7 @@ export default function TooltipPlugin({
 	// The chart's resolvers, kept in step with the builder as they come and go.
 	useLayoutEffect((): (() => void) => {
 		const registered = new Map<HitResolver, () => void>();
-		const sync = (): void => {
+		const syncHitResolvers = (): void => {
 			const current = config.getHitResolvers();
 			registered.forEach((remove, resolver) => {
 				if (!current.includes(resolver)) {
@@ -140,8 +140,8 @@ export default function TooltipPlugin({
 				}
 			});
 		};
-		sync();
-		const unsubscribe = config.onHitResolversChange(sync);
+		syncHitResolvers();
+		const unsubscribe = config.onHitResolversChange(syncHitResolvers);
 		return (): void => {
 			unsubscribe();
 			registered.forEach((remove) => remove());

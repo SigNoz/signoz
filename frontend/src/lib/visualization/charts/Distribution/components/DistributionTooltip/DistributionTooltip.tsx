@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
+import { isHit } from 'lib/uPlotV2/interaction/isHit';
 import { formatRowLabel } from 'lib/uPlotV2/plugins/HeatmapPlugin/geometry';
 import ChartTooltip from 'lib/visualization/tooltip/ChartTooltip';
 import { groupedHint } from 'lib/visualization/tooltip/groupedHint';
@@ -32,10 +33,9 @@ export default function DistributionTooltip({
 	pinKey,
 	hint,
 }: DistributionTooltipProps): JSX.Element | null {
-	const hover =
-		hit.kind === DistributionHitKind.Bar
-			? (hit as DistributionBarHit).data
-			: null;
+	const hover = isHit<DistributionBarHit>(hit, DistributionHitKind.Bar)
+		? hit.data
+		: null;
 
 	// Other is drawn last.
 	const otherIndex = otherMembers.length > 0 ? labels.length - 1 : null;

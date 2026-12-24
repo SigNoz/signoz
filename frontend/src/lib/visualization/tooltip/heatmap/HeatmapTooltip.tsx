@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { Timezone } from 'components/CustomTimePicker/timezoneUtils';
+import { isHit } from 'lib/uPlotV2/interaction/isHit';
 import type { TooltipRenderArgs } from 'lib/uPlotV2/components/types';
 import {
 	type HeatmapCellHit,
@@ -35,8 +36,7 @@ export default function HeatmapTooltip({
 }: HeatmapTooltipProps): JSX.Element | null {
 	const { timezone: userTimezone } = useTimezone();
 	const resolvedTimezone = timezone?.value ?? userTimezone.value;
-	const cell =
-		hit.kind === HeatmapHitKind.Cell ? (hit as HeatmapCellHit).data : null;
+	const cell = isHit<HeatmapCellHit>(hit, HeatmapHitKind.Cell) ? hit.data : null;
 	const {
 		yAxis,
 		step,
