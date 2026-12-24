@@ -77,8 +77,8 @@ describe('resolveAxes', () => {
 		expect(pct).not.toHaveProperty('decimalPrecision');
 	});
 
-	it('gives a secondary axis the panel decimals until it has its own', () => {
-		const [, inherits, overrides] = resolveAxes({
+	it('gives every axis the panel decimals until a secondary one has its own', () => {
+		const [primary, inherits, overrides] = resolveAxes({
 			axes: axesOf({
 				secondary: [
 					secondaryAxisOf({ id: 'inherits' }),
@@ -92,6 +92,7 @@ describe('resolveAxes', () => {
 			usedScaleKeys: PRIMARY_ONLY,
 		});
 
+		expect(primary.decimalPrecision).toBe(0);
 		expect(inherits.decimalPrecision).toBe(0);
 		expect(overrides.decimalPrecision).toBe(1);
 	});
@@ -152,7 +153,7 @@ describe('resolveAxes', () => {
 			axes: axesOf({ secondary }),
 			unit: 'reqps',
 			thresholds: [
-				{ value: 1000, color: '#0f0', label: 'Capacity' },
+				{ value: 1000, color: '#0f0', label: 'Capacity', axisId: '' },
 				{ value: 500, color: '#f00', label: 'SLO', axisId: 'lat' },
 				{ value: 1, color: '#00f', axisId: 'gone' },
 			],

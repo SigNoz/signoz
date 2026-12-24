@@ -15,7 +15,7 @@ import {
 import ThresholdsSection from '../ThresholdsSection';
 
 const THRESHOLDS: DashboardtypesAxisThresholdDTO[] = [
-	{ value: 80, color: '#F5B225', label: 'High', unit: 'percent' },
+	{ value: 80, color: '#F5B225', label: 'High', unit: 'percent', axisId: '' },
 ];
 
 // Stateful harness for flows that depend on the value updating (add/discard/live);
@@ -65,7 +65,7 @@ describe('ThresholdsSection', () => {
 		await user.click(screen.getByTestId('threshold-save-0'));
 
 		expect(onChange).toHaveBeenLastCalledWith([
-			{ value: 90, color: '#F5B225', label: 'High', unit: 'percent' },
+			{ value: 90, color: '#F5B225', label: 'High', unit: 'percent', axisId: '' },
 		]);
 	});
 
@@ -97,7 +97,7 @@ describe('ThresholdsSection', () => {
 		// No Save click — the edit is pushed up (debounced) for the preview to render.
 		await waitFor(() =>
 			expect(onChange).toHaveBeenLastCalledWith([
-				{ value: 90, color: '#F5B225', label: 'High', unit: 'percent' },
+				{ value: 90, color: '#F5B225', label: 'High', unit: 'percent', axisId: '' },
 			]),
 		);
 	});

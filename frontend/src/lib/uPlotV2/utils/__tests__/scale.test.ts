@@ -131,14 +131,15 @@ describe('scale utils', () => {
 		});
 
 		it.each([
-			{ hasNoSeries: true, expected: [0, 80] },
-			{ hasNoSeries: false, expected: [null, null] },
+			{ hasSeries: false, expected: [0, 80] },
+			{ hasSeries: true, expected: [null, null] },
+			{ hasSeries: undefined, expected: [null, null] },
 		])(
-			'spans the soft limits without data only on a scale with no series: $hasNoSeries',
-			({ hasNoSeries, expected }) => {
+			'spans the soft limits without data only on a scale with no series: $hasSeries',
+			({ hasSeries, expected }) => {
 				const rangeFn = scaleUtils.createRangeFunction({
 					...scaleUtils.getRangeConfig(null, null, 0, 80, 0, 0),
-					hasNoSeries,
+					hasSeries,
 					min: null,
 					max: null,
 				});

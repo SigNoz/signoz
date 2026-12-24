@@ -1,8 +1,6 @@
-import type uPlot from 'uplot';
+import { axisTitlesDrawHook, type AxisTitlesPlot } from '../axisTitlesDrawHook';
 
-import { axisTitlesDrawHook } from '../axisTitlesDrawHook';
-
-function draw(axes: object[]): {
+function draw(axes: AxisTitlesPlot['axes']): {
 	fillText: jest.Mock;
 	translate: jest.Mock;
 	rotate: jest.Mock;
@@ -15,8 +13,17 @@ function draw(axes: object[]): {
 	axisTitlesDrawHook({
 		axes,
 		bbox: { left: 100, top: 10, width: 400, height: 200 },
-		ctx: { save: jest.fn(), restore: jest.fn(), ...calls },
-	} as unknown as uPlot);
+		ctx: {
+			save: jest.fn(),
+			restore: jest.fn(),
+			font: '',
+			fillStyle: '',
+			globalAlpha: 1,
+			textAlign: 'start',
+			textBaseline: 'alphabetic',
+			...calls,
+		},
+	});
 	return calls;
 }
 
@@ -36,6 +43,16 @@ describe('axisTitlesDrawHook', () => {
 			[563, 110],
 		]);
 		expect(rotate.mock.calls).toStrictEqual([[-Math.PI / 2], [Math.PI / 2]]);
+	});
+
+	it('centres a bottom axis title under the plot, unrotated', () => {
+		const { fillText, translate, rotate } = draw([
+			{ title: 'Throughput', side: 2, show: true, labelGap: 3, _lpos: 240 },
+		]);
+
+		expect(fillText).toHaveBeenCalledWith('Throughput', 0, 0);
+		expect(translate).toHaveBeenCalledWith(300, 243);
+		expect(rotate).not.toHaveBeenCalled();
 	});
 
 	it('skips untitled and hidden axes', () => {

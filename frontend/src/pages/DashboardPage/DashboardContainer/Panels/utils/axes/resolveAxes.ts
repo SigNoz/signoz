@@ -35,7 +35,7 @@ function groupThresholdsByAxis(
 ): Map<string, DashboardtypesAxisThresholdDTO[]> {
 	const byAxis = new Map<string, DashboardtypesAxisThresholdDTO[]>();
 	(thresholds ?? []).forEach((threshold) => {
-		const axisId = threshold.axisId ?? PRIMARY_AXIS_ID;
+		const axisId = threshold.axisId;
 		if (axisId !== PRIMARY_AXIS_ID && !secondaryIds.has(axisId)) {
 			return;
 		}
@@ -59,6 +59,7 @@ export function resolveAxes({
 	);
 	const hasPrimarySeries = usedScaleKeys.has(PRIMARY_SCALE_KEY);
 	const primaryThresholds = mapThresholds(thresholdsByAxis.get(PRIMARY_AXIS_ID));
+	const primaryDecimalPrecision = resolveDecimalPrecision(panelDecimalPrecision);
 	const primary: ResolvedAxis = {
 		scaleKey: PRIMARY_SCALE_KEY,
 		...(axes?.label && { label: axes.label }),
@@ -70,6 +71,9 @@ export function resolveAxes({
 		thresholds: primaryThresholds,
 		hasSeries: hasPrimarySeries,
 		show: hasPrimarySeries || primaryThresholds.length > 0,
+		...(primaryDecimalPrecision !== undefined && {
+			decimalPrecision: primaryDecimalPrecision,
+		}),
 	};
 	return [
 		primary,

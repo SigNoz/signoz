@@ -140,7 +140,7 @@ describe('UPlotConfigBuilder', () => {
 		const builder = new UPlotConfigBuilder({ id: 'widget-123' });
 
 		// Add axis and scale
-		builder.addAxis({ scaleKey: 'y', label: 'Requests' });
+		builder.addAxis({ scaleKey: 'y', title: 'Requests' });
 		builder.addScale({ scaleKey: 'y' });
 
 		// Add two series – legend indices should start from 1 (0 is the timestamp series)
@@ -175,13 +175,13 @@ describe('UPlotConfigBuilder', () => {
 	it('merges axis when addAxis is called twice with same scaleKey', () => {
 		const builder = new UPlotConfigBuilder({ id: 'widget-123' });
 
-		builder.addAxis({ scaleKey: 'y', label: 'Requests' });
-		builder.addAxis({ scaleKey: 'y', label: 'Updated Label', show: false });
+		builder.addAxis({ scaleKey: 'y', title: 'Requests' });
+		builder.addAxis({ scaleKey: 'y', title: 'Updated Label', show: false });
 
 		const config = builder.getConfig();
 
 		expect(config.axes).toHaveLength(1);
-		expect(config.axes?.[0].label).toBe('Updated Label');
+		expect(config.axes?.[0]).toMatchObject({ title: 'Updated Label' });
 		expect(config.axes?.[0].show).toBe(false);
 	});
 

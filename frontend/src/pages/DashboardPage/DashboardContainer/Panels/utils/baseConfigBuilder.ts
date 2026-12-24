@@ -68,9 +68,6 @@ export type TimeAxisChromeArgs = PanelChromeArgs &
 /** Breathing room between two value axes drawn on the same side. */
 const STACKED_AXIS_MARGIN_PX = 8;
 
-/** With this many value axes, hovering a series fades the axes it isn't on. */
-const MIN_AXES_TO_DIM = 2;
-
 /**
  * Builds the panel-agnostic scaffolding of a uPlot chart (scales, thresholds,
  * axes, drag-to-zoom, click plugin). Callers then `addSeries`/`addPlugin` on the
@@ -127,7 +124,7 @@ export function buildBaseConfig({
 			softMin: axis.softMin,
 			softMax: axis.softMax,
 			thresholds: thresholdOptions,
-			hasNoSeries: !axis.hasSeries,
+			hasSeries: axis.hasSeries,
 			logBase: axis.isLogScale ? 10 : undefined,
 			distribution: axis.isLogScale
 				? DistributionType.Logarithmic
@@ -152,6 +149,7 @@ export function buildBaseConfig({
 	// primary carries nothing.
 	const drawnAxes = axes.filter((axis) => axis.show);
 	const gridScaleKey = drawnAxes[0]?.scaleKey;
+	const hasMultipleAxes = drawnAxes.length > 1;
 	// uPlot stacks same-side axes outward in order, so every drawn axis but the last on
 	// its side has another one outside it.
 	const outermostBySide = new Map(
@@ -160,7 +158,7 @@ export function buildBaseConfig({
 	if (drawnAxes.some((axis) => axis.label)) {
 		builder.addHook('draw', axisTitlesDrawHook);
 	}
-	if (drawnAxes.length > 1) {
+	if (hasMultipleAxes) {
 		builder.addHook('draw', axisBaselineDrawHook);
 	}
 	axes.forEach((axis) => {
@@ -172,7 +170,7 @@ export function buildBaseConfig({
 			isLogScale: axis.isLogScale,
 			yAxisUnit: axis.unit,
 			decimalPrecision: axis.decimalPrecision,
-			dimsWithFocus: drawnAxes.length >= MIN_AXES_TO_DIM,
+			shouldDimOnFocus: hasMultipleAxes,
 			...(axis.label && { title: axis.label }),
 			...(axis.show &&
 				outermostBySide.get(axis.side) !== axis.scaleKey && {

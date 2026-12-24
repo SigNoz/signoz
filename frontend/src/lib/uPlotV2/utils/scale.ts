@@ -294,8 +294,9 @@ export function createRangeFunction(
 		scaleKey: string,
 	): Range.MinMax => {
 		const scale = u.scales[scaleKey];
-		const dataMin = params.hasNoSeries ? (softMin ?? softMax) : seriesMin;
-		const dataMax = params.hasNoSeries ? (softMax ?? softMin) : seriesMax;
+		const { hasSeries = true } = params;
+		const dataMin = hasSeries ? seriesMin : (softMin ?? softMax);
+		const dataMax = hasSeries ? seriesMax : (softMax ?? softMin);
 
 		const initialMinMax = getInitialMinMax(
 			dataMin,

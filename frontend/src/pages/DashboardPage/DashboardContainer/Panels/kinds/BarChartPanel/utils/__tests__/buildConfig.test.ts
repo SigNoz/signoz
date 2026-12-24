@@ -1,7 +1,4 @@
-import {
-	type DashboardtypesBarChartPanelSpecDTO,
-	DashboardtypesStackModeDTO,
-} from 'api/generated/services/sigNoz.schemas';
+import { DashboardtypesStackModeDTO } from 'api/generated/services/sigNoz.schemas';
 import { UTC_TIMEZONE } from 'components/CustomTimePicker/timezoneUtils';
 import { type ExtendedSeries, StackMode } from 'lib/uPlotV2/config/types';
 import { PanelMode } from 'lib/visualization/panels/types';
@@ -16,7 +13,7 @@ describe('buildBarChartConfig partial buckets', () => {
 	it('passes partial timestamps (epoch seconds) to the series', () => {
 		const config = buildBarChartConfig({
 			panelId: 'p1',
-			spec: {} as DashboardtypesBarChartPanelSpecDTO,
+			spec: {},
 			builderQueries: [],
 			series: [
 				{
@@ -53,7 +50,7 @@ describe('buildBarChartConfig partial buckets', () => {
 						secondaryAxisOf({ id: 'err', series: ['B'] }),
 					],
 				}),
-			} as DashboardtypesBarChartPanelSpecDTO,
+			},
 			builderQueries: [],
 			series: [],
 			isDarkMode: false,

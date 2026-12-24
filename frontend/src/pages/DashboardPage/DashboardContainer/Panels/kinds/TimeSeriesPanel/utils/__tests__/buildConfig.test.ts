@@ -92,7 +92,7 @@ describe('buildTimeSeriesConfig partial buckets', () => {
 	it('passes partial timestamps (epoch seconds) to the series', () => {
 		const config = buildTimeSeriesConfig({
 			panelId: 'p1',
-			spec: {} as DashboardtypesTimeSeriesPanelSpecDTO,
+			spec: {},
 			builderQueries: [],
 			series: [
 				{
@@ -116,7 +116,7 @@ const LEFT = DashboardtypesSecondaryAxisSideDTO.left;
 
 describe('buildTimeSeriesConfig secondary axes', () => {
 	it('draws a series named by a secondary axis on that scale with the axis appearance', () => {
-		const spec = {
+		const spec: DashboardtypesTimeSeriesPanelSpecDTO = {
 			formatting: { unit: 'reqps' },
 			axes: axesOf({
 				secondary: [
@@ -129,7 +129,7 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 				],
 			}),
 			thresholds: [{ value: 500, color: '#f00', axisId: 'lat' }],
-		} as DashboardtypesTimeSeriesPanelSpecDTO;
+		};
 		const config = buildTimeSeriesConfig({
 			panelId: 'p1',
 			spec,
@@ -169,7 +169,7 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 				panelId: 'p1',
 				spec: {
 					axes: axesOf({ label: 'Traffic', secondary }),
-				} as DashboardtypesTimeSeriesPanelSpecDTO,
+				},
 				builderQueries: [],
 				series: [series[0], { ...series[0], queryName: 'B', legend: 'B' }],
 				isDarkMode: false,
@@ -249,11 +249,11 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 	});
 
 	it('hands the gridlines to the secondary axis when every series sits on it', () => {
-		const spec = {
+		const spec: DashboardtypesTimeSeriesPanelSpecDTO = {
 			axes: axesOf({
 				secondary: [secondaryAxisOf({ id: 'lat', unit: 'ms', series: ['A'] })],
 			}),
-		} as DashboardtypesTimeSeriesPanelSpecDTO;
+		};
 		const plot = buildTimeSeriesConfig({
 			panelId: 'p1',
 			spec,
@@ -274,7 +274,7 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 	});
 
 	it('reserves the same margin on every same-side axis that has another outside it', () => {
-		const spec = {
+		const spec: DashboardtypesTimeSeriesPanelSpecDTO = {
 			axes: axesOf({
 				secondary: [
 					secondaryAxisOf({
@@ -286,7 +286,7 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 					secondaryAxisOf({ id: 'pct', series: ['C'], side: LEFT }),
 				],
 			}),
-		} as DashboardtypesTimeSeriesPanelSpecDTO;
+		};
 		const config = buildTimeSeriesConfig({
 			panelId: 'p1',
 			spec,
