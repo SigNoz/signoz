@@ -407,7 +407,7 @@ export function dashboardListDriver(page: Page): DashboardList {
 			}
 		},
 		newDashboardTabs: () => newDashboardDialog().getByRole('tab'),
-		jsonEditor: () => newDashboardDialog().locator('.monaco-editor'),
+		jsonEditor: () => newDashboardDialog().getByRole('textbox', { name: 'Editor content' }),
 		uploadJsonButton: () => page.getByTestId('upload-json-file'),
 		importJsonSubmit: () => page.getByTestId('import-json-submit'),
 		async dismissWithEscape() {
