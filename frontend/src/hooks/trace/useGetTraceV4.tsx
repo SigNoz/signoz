@@ -1,4 +1,8 @@
-import { useQuery, useQueryClient, UseQueryResult } from 'react-query';
+import {
+	useQuery,
+	useQueryClient,
+	UseQueryResult,
+} from '@tanstack/react-query';
 import type { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import type { ErrorType } from 'api/generatedAPIInstance';
 import getTraceV4 from 'api/trace/getTraceV4';

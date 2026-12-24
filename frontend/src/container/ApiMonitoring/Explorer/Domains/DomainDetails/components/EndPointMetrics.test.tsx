@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider, UseQueryResult } from 'react-query';
+import {
+	QueryClient,
+	QueryClientProvider,
+	UseQueryResult,
+} from '@tanstack/react-query';
 import { render, screen, waitFor } from 'tests/test-utils';
 import { getEndPointDetailsQueryPayload } from 'container/ApiMonitoring/utils';
 import { GetMetricQueryRange } from 'lib/dashboard/getQueryResults';
@@ -76,7 +80,6 @@ describe('EndPointMetrics - V5 Query Payload Tests', () => {
 			data: response,
 			error: null,
 			isError: false,
-			isIdle: false,
 			isLoading: false,
 			isLoadingError: false,
 			isRefetchError: false,

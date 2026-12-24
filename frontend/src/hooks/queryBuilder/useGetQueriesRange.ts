@@ -4,7 +4,7 @@ import {
 	useQueries,
 	UseQueryOptions,
 	UseQueryResult,
-} from 'react-query';
+} from '@tanstack/react-query';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import {
 	GetMetricQueryRange,
@@ -31,5 +31,5 @@ export const useGetQueriesRange = (
 		queryKey: [...queryKey, index] as QueryKey,
 	}));
 
-	return useQueries(queryData);
+	return useQueries({ queries: queryData });
 };
