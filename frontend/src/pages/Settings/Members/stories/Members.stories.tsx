@@ -18,7 +18,11 @@ import {
 	copyResetLink,
 	deleteMemberToast,
 	failResetLink,
+	hoverMemberEmail,
+	hoverRootUserRoles,
+	openDeletedMember,
 	openEditMember,
+	openFirstMember,
 	openInviteForm,
 	openInviteRoles,
 	openPendingMember,
@@ -124,6 +128,21 @@ export const LoadError: Story = {
 	},
 };
 
+/** Loading: the list has not answered yet. */
+export const Loading: Story = {
+	args: { dataState: 'loading' },
+};
+
+/** Empty: nobody has been invited to the workspace yet. */
+export const Empty: Story = {
+	args: { active: 0, invited: 0, deleted: 0 },
+};
+
+/** Interaction: a member's email in full, from its tooltip. */
+export const EmailTooltip: Story = {
+	play: hoverMemberEmail,
+};
+
 /** More members than one page holds, which is where the pager appears. */
 export const Paginated: Story = {
 	args: { active: OVER_ONE_PAGE },
@@ -146,6 +165,23 @@ export const PendingInvite: Story = {
 export const ExpiredInvite: Story = {
 	args: { inviteToken: 'expired' },
 	play: openPendingMember,
+};
+
+/** The drawer while the member's record is still loading. */
+export const MemberLoading: Story = {
+	args: { memberDetail: 'loading' },
+	play: openFirstMember,
+};
+
+/** A deleted member opened up: name and roles locked, with no actions. */
+export const DeletedMember: Story = {
+	parameters: onlyStatus(UserApiStatus.Deleted),
+	play: openDeletedMember,
+};
+
+/** The root user opened up: name and roles locked, with the reason on hover. */
+export const RootUser: Story = {
+	play: hoverRootUserRoles,
 };
 
 /** Interaction: deleting an active member is guarded by its confirmation dialog. */
