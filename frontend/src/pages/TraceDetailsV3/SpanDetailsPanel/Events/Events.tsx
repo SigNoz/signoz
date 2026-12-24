@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Input } from '@signozhq/ui/input';
 import { Collapse, Modal } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
-import { getYAxisFormattedValue } from 'lib/visualization/format/yAxisConfig';
+import { getYAxisFormattedValue } from 'lib/visualization/format/valueFormat';
 import { Diamond } from '@signozhq/icons';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
 

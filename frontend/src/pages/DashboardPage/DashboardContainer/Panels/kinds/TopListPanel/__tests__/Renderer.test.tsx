@@ -16,12 +16,15 @@ import {
 } from './fixtures';
 import { mockListLayout } from './mockListLayout';
 
-function dataWith(rows: [string, number][]): PanelQueryData {
+function dataWith(rows: [string, number][], queryName = 'A'): PanelQueryData {
 	return {
 		response: scalarResponse([
 			{
-				queryName: 'A',
-				columns: [groupColumn('service.name'), valueColumn()],
+				queryName,
+				columns: [
+					groupColumn('service.name'),
+					valueColumn('__result', 0, queryName),
+				],
 				data: rows,
 			},
 		]),
@@ -58,7 +61,11 @@ type Interactions = NonNullable<
 
 const interactionsWith = (
 	renderActions: Interactions['renderActions'],
-): Interactions => ({ openMenu: jest.fn(), renderActions });
+): Interactions => ({
+	hasActions: ({ queryName }) => queryName === 'A',
+	openMenu: jest.fn(),
+	renderActions,
+});
 
 const rowLabels = (): string[] =>
 	screen
@@ -134,6 +141,22 @@ describe('TopListPanelRenderer', () => {
 			queryName: 'A',
 			label: 'checkout',
 		});
+	});
+
+	it('takes no click on a formula, which has no actions', async () => {
+		const user = userEvent.setup();
+		renderPanel({
+			data: dataWith(SERVICES, 'F1'),
+			interactions: interactionsWith(jest.fn()),
+		});
+
+		await user.click(screen.getAllByTestId('top-list-row')[0]);
+
+		expect(screen.getByTestId('top-list')).toHaveAttribute(
+			'data-pinned',
+			'false',
+		);
+		expect(screen.queryByText('Click for more actions')).not.toBeInTheDocument();
 	});
 
 	it('pins from the keyboard too', async () => {

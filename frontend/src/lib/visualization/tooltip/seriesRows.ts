@@ -1,5 +1,5 @@
 import { PrecisionOption } from 'lib/visualization/format/precision';
-import { getToolTipValue } from 'lib/visualization/format/yAxisConfig';
+import { getToolTipValue } from 'lib/visualization/format/valueFormat';
 import { SyncTooltipFilterMode } from 'lib/uPlotV2/interaction/types';
 import uPlot, { AlignedData, Series } from 'uplot';
 

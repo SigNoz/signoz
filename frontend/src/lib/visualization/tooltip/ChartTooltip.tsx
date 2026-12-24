@@ -30,7 +30,7 @@ export interface ChartTooltipProps<D = never> {
 	/** Makes every row a button. */
 	onRowClick?: (row: TooltipRow<D>, event: ReactMouseEvent) => void;
 	/** The search field's placeholder, naming what the rows are. */
-	placeholder?: string;
+	searchPlaceholder?: string;
 	/** A second panel under the tooltip: a pinned tooltip's actions. */
 	actions?: ReactNode;
 	/** The root's test id; the parts' ids are fixed. */
@@ -44,7 +44,7 @@ export default function ChartTooltip<D = never>({
 	isPinned,
 	canPin = false,
 	onRowClick,
-	placeholder = 'Search time series...',
+	searchPlaceholder = 'Search time series...',
 	actions,
 	testId = 'uplot-tooltip-container',
 	className,
@@ -165,7 +165,7 @@ export default function ChartTooltip<D = never>({
 					<TooltipSearch
 						value={query}
 						onChange={setQuery}
-						placeholder={placeholder}
+						placeholder={searchPlaceholder}
 					/>
 				)}
 

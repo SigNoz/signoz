@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTooltip, useTooltipInPortal } from '@visx/tooltip';
 import cx from 'classnames';
 import { useResizeObserver } from 'hooks/useDimensions';
+import { useDismissPin } from 'lib/visualization/hooks/useDismissPin';
 import { LegendPosition } from 'lib/uPlotV2/components/types';
 
 import GeoMapTooltip from './components/GeoMapTooltip/GeoMapTooltip';
@@ -88,17 +89,44 @@ export default function GeoMap({
 		}
 	}, [isDarkMode]);
 
-	// A click pins the tooltip on its place; hover then leaves it alone.
-	const [pinned, setPinned] = useState<GeoMapSelection | null>(null);
+	const pointById = useMemo(
+		() =>
+			new Map(
+				(layer === 'points' ? (points ?? []) : []).map((point) => [
+					point.id,
+					point,
+				]),
+			),
+		[layer, points],
+	);
+
+	// A click pins the tooltip on its place; hover then leaves it alone. The pin holds
+	// only while the data still has that place: a refresh can drop it, and points are
+	// keyed by row position, so a reorder can put another place under its code.
+	const [selection, setSelection] = useState<GeoMapSelection | null>(null);
+	const pinned = useMemo(() => {
+		if (!selection) {
+			return null;
+		}
+		const { datum, point } = selection;
+		const current = pointById.get(datum.code);
+		const isSamePlace =
+			valueByCode.get(datum.code)?.raw === datum.raw &&
+			(!point ||
+				(current?.lat === point.lat &&
+					current.lon === point.lon &&
+					current.label === point.label));
+		return isSamePlace ? selection : null;
+	}, [selection, valueByCode, pointById]);
 	const pinnedRef = useRef(pinned);
 	pinnedRef.current = pinned;
-	const tooltipElementRef = useRef<HTMLDivElement | null>(null);
 
 	const handleHover = useCallback(
 		(code: string | null, clientX: number, clientY: number): void => {
 			if (pinnedRef.current) {
 				return;
 			}
+			setSelection(null);
 			const rect = mapAreaRef.current?.getBoundingClientRect();
 			if (!code || !rect || !valueByCode.has(code)) {
 				hideTooltip();
@@ -113,17 +141,6 @@ export default function GeoMap({
 		[valueByCode, showTooltip, hideTooltip],
 	);
 
-	const pointById = useMemo(
-		() =>
-			new Map(
-				(layer === 'points' ? (points ?? []) : []).map((point) => [
-					point.id,
-					point,
-				]),
-			),
-		[layer, points],
-	);
-
 	const handleSelect = useCallback(
 		(code: string, clientX: number, clientY: number): void => {
 			const datum = valueByCode.get(code);
@@ -136,69 +153,23 @@ export default function GeoMap({
 				tooltipLeft: clientX - rect.left,
 				tooltipTop: clientY - rect.top,
 			});
-			setPinned({ datum, point: pointById.get(code), clientX, clientY });
+			setSelection({ datum, point: pointById.get(code) });
 		},
 		[valueByCode, pointById, tooltipActions, showTooltip],
 	);
 
 	const dismiss = useCallback((): void => {
-		setPinned(null);
+		setSelection(null);
 		hideTooltip();
 	}, [hideTooltip]);
 
-	// A refresh that drops the pinned place lets go, or the invisible pin would block
-	// hover. Points are keyed by row position, so a reorder can put another place
-	// under the same code: that lets go too, rather than mixing two places' actions.
-	useEffect((): void => {
-		if (!pinned) {
-			return;
-		}
-		const datum = valueByCode.get(pinned.datum.code);
-		const point = pointById.get(pinned.datum.code);
-		const samePlace =
-			datum !== undefined &&
-			datum.raw === pinned.datum.raw &&
-			(!pinned.point ||
-				(point !== undefined &&
-					point.lat === pinned.point.lat &&
-					point.lon === pinned.point.lon &&
-					point.label === pinned.point.label));
-		if (!samePlace) {
-			dismiss();
-		}
-	}, [pinned, valueByCode, pointById, dismiss]);
+	const onPressInside = useDismissPin(pinned !== null, dismiss, mapAreaRef);
 
-	// Escape, a press outside, a wheel zoom or a page scroll lets go: the card
-	// would otherwise stay where the place no longer is.
-	useEffect((): (() => void) | undefined => {
-		if (!pinned) {
-			return undefined;
-		}
-		const dismissOutside = (event: Event): void => {
-			if (!tooltipElementRef.current?.contains(event.target as Node)) {
-				dismiss();
-			}
-		};
-		const onKeyDown = (event: KeyboardEvent): void => {
-			if (event.key === 'Escape') {
-				dismiss();
-			}
-		};
-		const area = mapAreaRef.current;
-		document.addEventListener('pointerdown', dismissOutside, true);
-		document.addEventListener('keydown', onKeyDown);
-		window.addEventListener('scroll', dismissOutside, true);
-		area?.addEventListener('wheel', dismiss, { passive: true });
-		return (): void => {
-			document.removeEventListener('pointerdown', dismissOutside, true);
-			document.removeEventListener('keydown', onKeyDown);
-			window.removeEventListener('scroll', dismissOutside, true);
-			area?.removeEventListener('wheel', dismiss);
-		};
-	}, [pinned, dismiss]);
-
+	const isPinStale = selection !== null && !pinned;
 	const hovered =
-		tooltipOpen && tooltipData ? valueByCode.get(tooltipData) : undefined;
+		tooltipOpen && tooltipData && !isPinStale
+			? valueByCode.get(tooltipData)
+			: undefined;
 	const hoveredPoint = hovered ? pointById.get(hovered.code) : undefined;
 	// A point without a label is named by the shape it falls in.
 	const hoveredPlace = useMemo(() => {
@@ -280,7 +251,7 @@ export default function GeoMap({
 						unstyled
 						applyPositionStyle
 					>
-						<div ref={tooltipElementRef}>
+						<div onPointerDownCapture={onPressInside}>
 							<GeoMapTooltip
 								datum={hovered}
 								name={

@@ -4,7 +4,6 @@ import {
 	useMemo,
 	useState,
 	type MouseEvent as ReactMouseEvent,
-	type RefObject,
 } from 'react';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
@@ -28,8 +27,6 @@ const TOOLTIP_CURSOR_OFFSET = 12;
 interface UsePieTooltipArgs {
 	/** The drawn slices, Other included. */
 	slices: PieSlice[];
-	/** The chart's root: a click on its own arcs resolves the pin, one anywhere else unpins. */
-	chartRef: RefObject<HTMLElement>;
 	formatValue: (value: number) => string;
 	setFocusedKey: (key: string | null) => void;
 	onSliceClick: PieChartProps['onSliceClick'];
@@ -62,7 +59,6 @@ interface UsePieTooltipResult {
  */
 export function usePieTooltip({
 	slices,
-	chartRef,
 	formatValue,
 	setFocusedKey,
 	onSliceClick,
@@ -98,13 +94,9 @@ export function usePieTooltip({
 		}
 		const onPointerDown = (event: PointerEvent): void => {
 			const target = event.target as Element | null;
-			// This chart's arc clicks resolve the pin themselves (see handleSliceClick).
-			const isOwnArc =
-				!!target?.closest('[data-pie-arc]') && !!chartRef.current?.contains(target);
-			if (isOwnArc || target?.closest('[data-pie-tooltip]')) {
-				return;
+			if (!target?.closest('[data-pie-tooltip]')) {
+				unpin();
 			}
-			unpin();
 		};
 		const onKeyDown = (event: KeyboardEvent): void => {
 			if (event.key === 'Escape') {
@@ -117,7 +109,7 @@ export function usePieTooltip({
 			document.removeEventListener('pointerdown', onPointerDown);
 			document.removeEventListener('keydown', onKeyDown);
 		};
-	}, [isPinned, unpin, chartRef]);
+	}, [isPinned, unpin]);
 
 	// Built once per data change, not on every mouse move. Keyed like the hit, so a
 	// hit kept across a refresh still finds the refreshed slice.
@@ -194,25 +186,16 @@ export function usePieTooltip({
 	const handleSliceClick = useCallback(
 		(slice: PieSlice, event: ReactMouseEvent): void => {
 			if (slice.groupedMembers || pinsOnClick) {
-				if (pinnedSlice === slice) {
-					unpin();
-					return;
-				}
-				// Pins where the hover left the tooltip; a click on another arc while
-				// pinned moves it there first.
-				store.setState({ pinned: null });
+				// Pins where the hover left the tooltip.
 				if (store.getState().hit?.data !== slice) {
 					setHover(slice, event);
 				}
 				store.getState().pin();
 				return;
 			}
-			if (pinnedSlice) {
-				unpin();
-			}
 			onSliceClick?.(slice, { x: event.clientX, y: event.clientY });
 		},
-		[store, pinnedSlice, unpin, setHover, onSliceClick, pinsOnClick],
+		[store, setHover, onSliceClick, pinsOnClick],
 	);
 
 	const handleMemberClick = useCallback(

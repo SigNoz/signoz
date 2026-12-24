@@ -122,7 +122,7 @@ describe('TablePanelRenderer', () => {
 				['frontend', 1234],
 				[null, 5678],
 			]),
-			interactions: { openMenu, renderActions: jest.fn() },
+			interactions: { hasActions: () => true, openMenu, renderActions: jest.fn() },
 		});
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 
