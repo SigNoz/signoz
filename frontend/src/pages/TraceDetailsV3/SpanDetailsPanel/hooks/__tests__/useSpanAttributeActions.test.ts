@@ -50,6 +50,8 @@ describe('useSpanAttributeActions', () => {
 		expect(queryData.filter?.expression).toBe("http.status_code = '500'");
 		expect(mockRedirect.mock.calls[0][1]).toStrictEqual({
 			panelTypes: PANEL_TYPES.LIST,
+			traceId: null,
+			spanId: null,
 		});
 		expect(mockRedirect.mock.calls[0][2]).toBe(ROUTES.TRACES_EXPLORER);
 	});
@@ -79,6 +81,8 @@ describe('useSpanAttributeActions', () => {
 		});
 		expect(mockRedirect.mock.calls[0][1]).toStrictEqual({
 			panelTypes: PANEL_TYPES.TIME_SERIES,
+			traceId: null,
+			spanId: null,
 		});
 		expect(mockRedirect.mock.calls[0][2]).toBe(ROUTES.TRACES_EXPLORER);
 	});

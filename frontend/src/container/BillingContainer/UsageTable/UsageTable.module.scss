@@ -1,0 +1,59 @@
+.usageTable {
+	--tanstack-cell-padding-top-override: 0;
+	--tanstack-cell-padding-bottom-override: 0;
+	--tanstack-cell-padding-left-override: var(--padding-4);
+	--tanstack-cell-padding-right-override: var(--padding-4);
+	--tanstack-table-row-height: 52px;
+	--tanstack-table-header-height: 52px;
+	--tanstack-table-header-cell-bg: var(--l2-background);
+	--tanstack-table-header-cell-color: var(--l3-foreground);
+	--tanstack-table-cell-bg: var(--card-background);
+	--tanstack-table-cell-color: var(--l2-foreground);
+	--tanstack-first-column-color: var(--l1-foreground);
+	--tanstack-table-row-hover-bg: var(--l2-background);
+	--tanstack-plain-cell-font-size: var(--label-base-400-font-size);
+
+	margin: var(--spacing-4) 0;
+	border: 1px solid var(--l1-border);
+	border-radius: 2px;
+	overflow: hidden;
+
+	// Auto layout sizes columns to their content.
+	:global(table) {
+		table-layout: auto;
+	}
+
+	// TanStackTable has no variable for cell borders, and its header cells set
+	// `border: none !important`, so the dividers are drawn with an inset shadow.
+	:global(th),
+	:global(tbody tr:not(:last-child) td) {
+		box-shadow: inset 0 -1px 0 var(--l1-border);
+	}
+
+	:global(th) {
+		font-size: var(--uppercase-small-500-font-size);
+		font-weight: var(--uppercase-small-500-font-weight);
+		letter-spacing: 0.48px;
+		text-transform: uppercase;
+	}
+
+	:global(td) {
+		cursor: default;
+	}
+
+	:global(th:not(:first-child)),
+	:global(td:not(:first-child)) {
+		text-align: right;
+		font-feature-settings:
+			'zero' 1,
+			'lnum' 1,
+			'tnum' 1;
+	}
+}
+
+.empty {
+	display: flex;
+	justify-content: center;
+	padding: var(--spacing-12);
+	background: var(--card-background);
+}
