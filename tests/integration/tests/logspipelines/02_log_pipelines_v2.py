@@ -1,8 +1,8 @@
+import uuid
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
 
-import pytest
 import requests
 
 from fixtures import types
@@ -12,9 +12,8 @@ from fixtures.auth import (
     add_license,
     create_active_user,
 )
-from fixtures.logspipelines import LOG_PIPELINES_BASE
 
-pytestmark = pytest.mark.usefixtures("delete_log_pipelines")
+LOG_PIPELINES_BASE = "/api/v2/log_pipelines"
 
 CONTENT = {
     "displayName": "Checkout logs",
@@ -75,6 +74,9 @@ def test_lifecycle(
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text
     assert requests.get(collection, headers=headers, timeout=5).json()["data"]["pipelines"] == []
     assert requests.get(item, headers=headers, timeout=5).status_code == HTTPStatus.NOT_FOUND
+    assert requests.delete(item, headers=headers, timeout=5).status_code == HTTPStatus.NOT_FOUND
+    response = requests.put(item, json={**CONTENT, "state": "enabled", "updatedAt": enabled["updatedAt"]}, headers=headers, timeout=5)
+    assert response.status_code == HTTPStatus.NOT_FOUND, response.text
 
 
 def test_name_is_unique(
@@ -97,6 +99,10 @@ def test_name_is_unique(
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text
     response = requests.post(collection, json={"name": "checkout", **CONTENT}, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.CREATED, response.text
+    recreated = response.json()["data"]
+
+    response = requests.delete(signoz.self.host_configs["8080"].get(f"{LOG_PIPELINES_BASE}/{recreated['id']}"), headers=headers, timeout=5)
+    assert response.status_code == HTTPStatus.NO_CONTENT, response.text
 
 
 def test_reorder_after_concurrent_creates(
@@ -120,14 +126,23 @@ def test_reorder_after_concurrent_creates(
     page = requests.get(collection, params={"limit": 3, "offset": 2}, headers=headers, timeout=5).json()["data"]
     assert [pipeline["id"] for pipeline in page["pipelines"]] == ids[2:5]
     assert page["total"] == 8
+    past_the_end = requests.get(collection, params={"offset": 10}, headers=headers, timeout=5).json()["data"]
+    assert past_the_end["pipelines"] == []
+    assert past_the_end["total"] == 8
     filtered = requests.get(collection, params={"query": "name = 'pipeline-1'"}, headers=headers, timeout=5).json()["data"]
     assert [pipeline["name"] for pipeline in filtered["pipelines"]] == ["pipeline-1"]
     assert filtered["total"] == 1
+    free_text = requests.get(collection, params={"query": "line-2"}, headers=headers, timeout=5).json()["data"]
+    assert [pipeline["name"] for pipeline in free_text["pipelines"]] == ["pipeline-2"]
+    assert requests.get(collection, params={"query": "state = 'disabled'"}, headers=headers, timeout=5).json()["data"]["total"] == 8
+    assert requests.get(collection, params={"query": "state = 'enabled'"}, headers=headers, timeout=5).json()["data"]["total"] == 0
     response = requests.get(collection, params={"query": "owner = 'me'"}, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
     body = {"ids": ids[::-1]}
 
     response = requests.put(order, json={**body, "ids": ids[1:]}, headers=headers, timeout=5)
+    assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
+    response = requests.put(order, json={"ids": [*ids, str(uuid.uuid4())]}, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
     response = requests.put(order, json=body, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text
@@ -144,6 +159,10 @@ def test_reorder_after_concurrent_creates(
     response = requests.put(order, json={"ids": [last, *remaining]}, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text
     assert [pipeline["id"] for pipeline in requests.get(collection, headers=headers, timeout=5).json()["data"]["pipelines"]] == [last, *remaining]
+
+    for pipeline_id in [last, *remaining]:
+        response = requests.delete(signoz.self.host_configs["8080"].get(f"{LOG_PIPELINES_BASE}/{pipeline_id}"), headers=headers, timeout=5)
+        assert response.status_code == HTTPStatus.NO_CONTENT, response.text
 
 
 def test_roles(

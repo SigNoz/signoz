@@ -37,7 +37,6 @@ pytest_plugins = [
     "fixtures.serviceaccount",
     "fixtures.role",
     "fixtures.savedview",
-    "fixtures.logspipelines",
     "fixtures.seed_golden_dataset",
 ]
 
