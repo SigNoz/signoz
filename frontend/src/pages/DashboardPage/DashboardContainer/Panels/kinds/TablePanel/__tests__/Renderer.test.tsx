@@ -106,7 +106,7 @@ describe('TablePanelRenderer', () => {
 		expect(getByText('1,234,567')).toBeInTheDocument();
 	});
 
-	it('opens the row actions, not a filter, from an empty group cell', async () => {
+	it('opens the row actions, kept to the missing group, from an empty group cell', async () => {
 		const openMenu = jest.fn() as jest.MockedFunction<
 			PanelInteractions['openMenu']
 		>;
@@ -139,7 +139,13 @@ describe('TablePanelRenderer', () => {
 		});
 		expect(openMenu.mock.calls[1][0]).toMatchObject({
 			cell: undefined,
-			filters: [],
+			filters: [
+				{
+					filterKey: 'service.name',
+					filterValue: '',
+					operator: 'NOT EXISTS',
+				},
+			],
 		});
 	});
 
