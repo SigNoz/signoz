@@ -1905,7 +1905,7 @@ export interface AuthtypesGettableAuthDomainDTO {
 export interface AuthtypesGettableAuthRequestAuthClientDTO {
 	/**
 	 * @type boolean
-	 * @description Whether the user must be asked before approving; when false the consent page approves without asking.
+	 * @description Whether the user must approve the auth client before it gets access.
 	 */
 	consentRequired: boolean;
 	/**
@@ -2169,7 +2169,7 @@ export interface AuthtypesOAuthServerMetadataDTO {
 	authorization_endpoint: string;
 	/**
 	 * @type array,null
-	 * @description Always S256.
+	 * @description The supported PKCE code challenge methods.
 	 */
 	code_challenge_methods_supported: string[] | null;
 	/**
@@ -2179,12 +2179,12 @@ export interface AuthtypesOAuthServerMetadataDTO {
 	grant_types_supported: AuthtypesAuthClientGrantTypeDTO[] | null;
 	/**
 	 * @type string
-	 * @description The issuer identifier: global.external_url.
+	 * @description The issuer identifier of the authorization server.
 	 */
 	issuer: string;
 	/**
 	 * @type array,null
-	 * @description Always code.
+	 * @description The supported response types.
 	 */
 	response_types_supported: string[] | null;
 	/**
@@ -2194,7 +2194,7 @@ export interface AuthtypesOAuthServerMetadataDTO {
 	revocation_endpoint: string;
 	/**
 	 * @type array,null
-	 * @description Always none: only public clients are supported.
+	 * @description The client authentication methods supported by the revocation endpoint.
 	 */
 	revocation_endpoint_auth_methods_supported: string[] | null;
 	/**
@@ -2204,7 +2204,7 @@ export interface AuthtypesOAuthServerMetadataDTO {
 	token_endpoint: string;
 	/**
 	 * @type array,null
-	 * @description Always none: only public clients are supported.
+	 * @description The client authentication methods supported by the token endpoint.
 	 */
 	token_endpoint_auth_methods_supported: string[] | null;
 }
@@ -2227,7 +2227,7 @@ export interface AuthtypesOAuthTokenDTO {
 	refresh_token: string;
 	/**
 	 * @type string
-	 * @description Always Bearer.
+	 * @description The token type. Always Bearer.
 	 */
 	token_type: string;
 }
@@ -7369,9 +7369,9 @@ export interface FeaturetypesGettableFeatureDTO {
 export interface FormDataAuthtypesPostableOAuthRevocationDTO {
 	/**
 	 * @type string
-	 * @description The client ID of the auth client. Not checked.
+	 * @description The client ID of the auth client the token was issued to.
 	 */
-	client_id?: string;
+	client_id: string;
 	/**
 	 * @type string
 	 * @description The access or refresh token to revoke.
@@ -7379,7 +7379,7 @@ export interface FormDataAuthtypesPostableOAuthRevocationDTO {
 	token: string;
 	/**
 	 * @type string
-	 * @description access_token or refresh_token; the hinted kind is tried first.
+	 * @description The type of the token: access_token or refresh_token.
 	 */
 	token_type_hint?: string;
 }
@@ -7402,7 +7402,7 @@ export interface FormDataAuthtypesPostableOAuthTokenDTO {
 	code_verifier?: string;
 	/**
 	 * @type string
-	 * @description authorization_code or refresh_token.
+	 * @description The grant type: authorization_code or refresh_token.
 	 */
 	grant_type: string;
 	/**
@@ -17494,17 +17494,17 @@ export type ReplaceVariables200 = {
 export type AuthorizeOAuthParams = {
 	/**
 	 * @type string
-	 * @description Must be code.
+	 * @description The response type. Must be code.
 	 */
 	response_type: string;
 	/**
 	 * @type string
-	 * @description The client ID of an enabled auth client.
+	 * @description The client ID of the auth client.
 	 */
 	client_id: string;
 	/**
 	 * @type string
-	 * @description One of the auth client's redirect URIs, matched exactly except for the port of an http loopback URI.
+	 * @description The URI to redirect to after authorization. Must be one of the auth client's redirect URIs; for http loopback URIs the port may differ.
 	 */
 	redirect_uri: string;
 	/**
@@ -17514,7 +17514,7 @@ export type AuthorizeOAuthParams = {
 	code_challenge: string;
 	/**
 	 * @type string
-	 * @description Must be S256.
+	 * @description The PKCE code challenge method. Must be S256.
 	 */
 	code_challenge_method: string;
 	/**

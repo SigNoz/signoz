@@ -1554,8 +1554,8 @@ components:
     AuthtypesGettableAuthRequestAuthClient:
       properties:
         consentRequired:
-          description: Whether the user must be asked before approving; when false
-            the consent page approves without asking.
+          description: Whether the user must approve the auth client before it gets
+            access.
           type: boolean
         displayName:
           description: The human-readable name of the auth client.
@@ -1741,7 +1741,7 @@ components:
           description: The URL of the authorization endpoint.
           type: string
         code_challenge_methods_supported:
-          description: Always S256.
+          description: The supported PKCE code challenge methods.
           items:
             type: string
           nullable: true
@@ -1753,10 +1753,10 @@ components:
           nullable: true
           type: array
         issuer:
-          description: 'The issuer identifier: global.external_url.'
+          description: The issuer identifier of the authorization server.
           type: string
         response_types_supported:
-          description: Always code.
+          description: The supported response types.
           items:
             type: string
           nullable: true
@@ -1765,7 +1765,8 @@ components:
           description: The URL of the revocation endpoint.
           type: string
         revocation_endpoint_auth_methods_supported:
-          description: 'Always none: only public clients are supported.'
+          description: The client authentication methods supported by the revocation
+            endpoint.
           items:
             type: string
           nullable: true
@@ -1774,7 +1775,7 @@ components:
           description: The URL of the token endpoint.
           type: string
         token_endpoint_auth_methods_supported:
-          description: 'Always none: only public clients are supported.'
+          description: The client authentication methods supported by the token endpoint.
           items:
             type: string
           nullable: true
@@ -1802,7 +1803,7 @@ components:
           description: The refresh token.
           type: string
         token_type:
-          description: Always Bearer.
+          description: The token type. Always Bearer.
           type: string
       required:
       - access_token
@@ -6012,16 +6013,17 @@ components:
     FormDataAuthtypesPostableOAuthRevocation:
       properties:
         client_id:
-          description: The client ID of the auth client. Not checked.
+          description: The client ID of the auth client the token was issued to.
           type: string
         token:
           description: The access or refresh token to revoke.
           type: string
         token_type_hint:
-          description: access_token or refresh_token; the hinted kind is tried first.
+          description: 'The type of the token: access_token or refresh_token.'
           type: string
       required:
       - token
+      - client_id
       type: object
     FormDataAuthtypesPostableOAuthToken:
       properties:
@@ -6035,7 +6037,7 @@ components:
           description: The PKCE code verifier. Required for authorization_code.
           type: string
         grant_type:
-          description: authorization_code or refresh_token.
+          description: 'The grant type: authorization_code or refresh_token.'
           type: string
         redirect_uri:
           description: The redirect URI the code was issued for. Required for authorization_code.
@@ -13923,8 +13925,7 @@ openapi: 3.0.3
 paths:
   /.well-known/oauth-authorization-server:
     get:
-      description: Returns the RFC 8414 authorization server metadata, built from
-        global.external_url including its path prefix.
+      description: Returns the OAuth authorization server metadata (RFC 8414).
       operationId: GetOAuthServerMetadata
       responses:
         "200":
@@ -14591,8 +14592,9 @@ paths:
   /api/v1/auth_requests/{id}:
     delete:
       deprecated: false
-      description: Consumes a pending OAuth auth request and returns the redirect
-        URL carrying error=access_denied and the state (RFC 6749 §4.1.2.1).
+      description: Denies a pending OAuth auth request and returns the redirect URL
+        with error=access_denied and the state (RFC 6749 §4.1.2.1). An auth request
+        can be approved or denied only once.
       operationId: DeleteAuthRequest
       parameters:
       - in: path
@@ -14653,8 +14655,8 @@ paths:
       x-signoz-stability: development
     get:
       deprecated: false
-      description: Returns what the consent page shows for a pending OAuth auth request.
-        It does not consume the request.
+      description: Returns a pending OAuth auth request and the auth client asking
+        for access.
       operationId: GetAuthRequest
       parameters:
       - in: path
@@ -14716,8 +14718,9 @@ paths:
   /api/v1/auth_requests/{id}/codes:
     post:
       deprecated: false
-      description: Consumes a pending OAuth auth request and returns the redirect
-        URL carrying a new auth code and the state.
+      description: Approves a pending OAuth auth request and returns the redirect
+        URL with an auth code and the state. An auth request can be approved or denied
+        only once.
       operationId: CreateAuthCode
       parameters:
       - in: path
@@ -35276,34 +35279,34 @@ paths:
       x-signoz-stability: alpha
   /oauth/authorize:
     get:
-      description: Saves the authorization request and redirects to the consent page.
-        An unknown client or redirect URI returns 400 without redirecting; any other
-        invalid parameter redirects to the redirect URI with error, error_description
+      description: Redirects the user to approve or deny the auth client's request
+        for access. An unknown client or redirect URI returns 400 without redirecting;
+        any other invalid parameter redirects to the redirect URI with error, error_description
         and state (RFC 6749 §4.1.2.1).
       operationId: AuthorizeOAuth
       parameters:
-      - description: Must be code.
+      - description: The response type. Must be code.
         in: query
         name: response_type
         required: true
         schema:
-          description: Must be code.
+          description: The response type. Must be code.
           type: string
-      - description: The client ID of an enabled auth client.
+      - description: The client ID of the auth client.
         in: query
         name: client_id
         required: true
         schema:
-          description: The client ID of an enabled auth client.
+          description: The client ID of the auth client.
           type: string
-      - description: One of the auth client's redirect URIs, matched exactly except
-          for the port of an http loopback URI.
+      - description: The URI to redirect to after authorization. Must be one of the
+          auth client's redirect URIs; for http loopback URIs the port may differ.
         in: query
         name: redirect_uri
         required: true
         schema:
-          description: One of the auth client's redirect URIs, matched exactly except
-            for the port of an http loopback URI.
+          description: The URI to redirect to after authorization. Must be one of
+            the auth client's redirect URIs; for http loopback URIs the port may differ.
           type: string
       - description: 'The PKCE code challenge: 43 base64url characters.'
         in: query
@@ -35312,12 +35315,12 @@ paths:
         schema:
           description: 'The PKCE code challenge: 43 base64url characters.'
           type: string
-      - description: Must be S256.
+      - description: The PKCE code challenge method. Must be S256.
         in: query
         name: code_challenge_method
         required: true
         schema:
-          description: Must be S256.
+          description: The PKCE code challenge method. Must be S256.
           type: string
       - description: An opaque value returned to the redirect URI unchanged.
         in: query
@@ -35364,8 +35367,8 @@ paths:
       x-signoz-stability: alpha
   /oauth/revoke:
     post:
-      description: Revokes an access or refresh token (RFC 7009). Responds 200 whether
-        or not the token existed.
+      description: Revokes an access or refresh token (RFC 7009). Responds 200 when
+        the token does not exist and 400 when it was issued to another client.
       operationId: RevokeOAuthToken
       requestBody:
         content:
@@ -35381,6 +35384,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthtypesOAuthError'
           description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Unauthorized
         "404":
           content:
             application/json:
@@ -35399,8 +35408,8 @@ paths:
       x-signoz-stability: alpha
   /oauth/token:
     post:
-      description: Issues a token for the authorization_code grant (with PKCE S256)
-        or rotates one for the refresh_token grant. Responses are never cached.
+      description: Exchanges an auth code or a refresh token for a new access token
+        and refresh token.
       operationId: CreateOAuthToken
       requestBody:
         content:
