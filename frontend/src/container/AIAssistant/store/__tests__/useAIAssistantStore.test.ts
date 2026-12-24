@@ -12,6 +12,12 @@ import type {
 } from 'api/ai-assistant/chat';
 
 import {
+	clearDrafts,
+	selectDraft,
+	updateDraft,
+	useAIAssistantDraftsStore,
+} from '../useAIAssistantDraftsStore';
+import {
 	openNewAIAssistantChat,
 	useAIAssistantStore,
 } from '../useAIAssistantStore';
@@ -414,6 +420,35 @@ describe('useAIAssistantStore — message context', () => {
 		await useAIAssistantStore.getState().loadThread('thread-1');
 
 		expect(lastMessage('thread-1').context).toStrictEqual(context);
+	});
+});
+
+describe('useAIAssistantStore — unsent message', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		clearDrafts();
+		useAIAssistantStore.setState((s) => {
+			s.conversations = {};
+			s.streams = {};
+			s.activeConversationId = null;
+		});
+	});
+
+	it('follows a new chat to its thread id on the first send', async () => {
+		chat.createThread.mockResolvedValue('thread-1');
+		chat.sendMessage.mockResolvedValue('exec-1');
+		chat.streamEvents.mockReturnValueOnce(eventStream([]));
+		const newChatId = useAIAssistantStore.getState().startNewConversation();
+
+		const sending = useAIAssistantStore
+			.getState()
+			.sendMessage('hello', { timeContext: TIME });
+		updateDraft(newChatId, (draft) => ({ ...draft, text: 'and errors?' }));
+		await sending;
+
+		expect(
+			selectDraft(useAIAssistantDraftsStore.getState(), 'thread-1').text,
+		).toBe('and errors?');
 	});
 });
 

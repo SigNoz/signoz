@@ -416,8 +416,9 @@ export function settingsDriver(page: Page): Settings {
 					(url) => (url.searchParams.get('search') ?? '') === query,
 				);
 			},
-			// antd keys each row by the member id; the email is what callers hold.
-			row: (email) => page.locator('tr[data-row-key]').filter({ hasText: email }),
+			// Rows are keyed by member id; the email is what callers hold.
+			row: (email) =>
+				page.locator('tr[data-testid^="member-row-"]').filter({ hasText: email }),
 			inviteButton: () => page.getByTestId('invite-member-btn'),
 			searchInput: () => page.getByTestId('members-search-zone'),
 			resetLinkButton: () => page.getByTestId('member-reset-link-btn'),

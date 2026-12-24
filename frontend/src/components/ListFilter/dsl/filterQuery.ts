@@ -12,7 +12,7 @@
 import dayjs from 'dayjs';
 
 import type { ClauseValue, UpdatedWindow } from './types';
-import { literal } from './dslGrammar';
+import { escapeLiteral, unescapeLiteral } from './dslGrammar';
 import { scanTerm, splitTopLevelTerms } from './dslTokenizer';
 
 const UPDATED_WINDOW_DAYS: Record<Exclude<UpdatedWindow, 'any'>, number> = {
@@ -29,7 +29,7 @@ export const updatedClause = (window: UpdatedWindow): string | null => {
 	const cutoff = dayjs()
 		.subtract(UPDATED_WINDOW_DAYS[window], 'day')
 		.toISOString();
-	return `updated_at >= ${literal(cutoff)}`;
+	return `updated_at >= ${escapeLiteral(cutoff)}`;
 };
 
 export const isQueryEmpty = (query: string): boolean => !query.trim();
@@ -42,9 +42,9 @@ export const clause = (key: string, op: string, value: ClauseValue): string => {
 		return `${key} ${op} ${value}`;
 	}
 	if (typeof value === 'string') {
-		return `${key} ${op} ${literal(value)}`;
+		return `${key} ${op} ${escapeLiteral(value)}`;
 	}
-	return `${key} ${op} [${value.map(literal).join(', ')}]`;
+	return `${key} ${op} [${value.map(escapeLiteral).join(', ')}]`;
 };
 
 // The clause for a set of values on `key`: none, a single `=`, or `IN [...]`.
@@ -53,9 +53,9 @@ export const valuesClause = (key: string, values: string[]): string | null => {
 		return null;
 	}
 	if (values.length === 1) {
-		return `${key} = ${literal(values[0])}`;
+		return `${key} = ${escapeLiteral(values[0])}`;
 	}
-	return `${key} IN [${values.map(literal).join(', ')}]`;
+	return `${key} IN [${values.map(escapeLiteral).join(', ')}]`;
 };
 
 export const createdByClause = (emails: string[]): string | null =>
@@ -69,7 +69,7 @@ const unquote = (raw: string): string => {
 		(t[0] === "'" || t[0] === '"') &&
 		t[t.length - 1] === t[0]
 	) {
-		return t.slice(1, -1).replace(/\\'/g, "'").replace(/\\"/g, '"');
+		return unescapeLiteral(t.slice(1, -1));
 	}
 	return t;
 };
@@ -256,3 +256,10 @@ export const spliceClause = (
 		.map((k, i) => (i === 0 ? k.text : ` ${k.joiner} ${k.text}`))
 		.join('');
 };
+
+// The query with the term for `key` set to `values`, or dropped when empty.
+export const withValues = (
+	query: string,
+	key: string,
+	values: string[],
+): string => spliceClause(query, key, valuesClause(key, values));
