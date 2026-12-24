@@ -4,11 +4,6 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import type { MemberRow } from 'components/MembersTable/MembersTable';
 import type { SortState } from 'components/TanStackTableView';
-import {
-	reflectedValues,
-	spliceClause,
-	valuesClause,
-} from 'components/ListFilter/dsl/filterQuery';
 import { toISOString } from 'utils/app';
 
 import {
@@ -53,16 +48,6 @@ export function toMemberRow(user: TypesUserDTO): MemberRow {
 		joinedOn: toISOString(user.createdAt),
 		updatedAt: toISOString(user.updatedAt),
 	};
-}
-
-// The statuses the filter shows for a query: its one top-level `status = x` or
-// `status IN [...]` term, else none. Other operators are left to the box.
-export function statusesOfQuery(query: string): string[] {
-	return reflectedValues(query, 'status');
-}
-
-export function withStatuses(query: string, statuses: string[]): string {
-	return spliceClause(query, 'status', valuesClause('status', statuses));
 }
 
 // A cleared sort, or a column the API can't sort by, is the default sort.

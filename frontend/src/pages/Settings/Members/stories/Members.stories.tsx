@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { TypesUserListDSLKeyDTO } from 'api/generated/services/sigNoz.schemas';
+import { withValues } from 'components/ListFilter/dsl/filterQuery';
 import ROUTES from 'constants/routes';
 import { MEMBERS_DEFAULT_QUERY } from 'container/MembersSettings/list.config';
-import { UserApiStatus, withStatuses } from 'container/MembersSettings/utils';
+import { UserApiStatus } from 'container/MembersSettings/utils';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
@@ -71,7 +73,11 @@ const at = (params: Record<string, string>): { signoz: { route: string } } => ({
 });
 
 const onlyStatus = (status: UserApiStatus): { signoz: { route: string } } =>
-	at({ search: withStatuses(MEMBERS_DEFAULT_QUERY, [status]) });
+	at({
+		search: withValues(MEMBERS_DEFAULT_QUERY, TypesUserListDSLKeyDTO.status, [
+			status,
+		]),
+	});
 
 /**
  * Everyone with a seat in the workspace: who they are, whether they have taken
