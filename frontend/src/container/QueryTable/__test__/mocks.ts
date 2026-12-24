@@ -633,7 +633,6 @@ export const WidgetHeaderProps: any = {
 		isRefetching: false,
 		isLoadingError: false,
 		isPlaceholderData: false,
-		isPreviousData: false,
 		isRefetchError: false,
 		isStale: true,
 	},

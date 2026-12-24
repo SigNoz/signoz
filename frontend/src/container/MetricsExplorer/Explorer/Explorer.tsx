@@ -68,7 +68,9 @@ function Explorer(): JSX.Element {
 	}, [isLoadingQueries]);
 
 	const handleCancelQuery = useCallback(() => {
-		queryClient.cancelQueries([REACT_QUERY_KEY.GET_QUERY_RANGE]);
+		queryClient.cancelQueries({
+			queryKey: [REACT_QUERY_KEY.GET_QUERY_RANGE],
+		});
 		setIsCancelled(true);
 	}, [queryClient]);
 

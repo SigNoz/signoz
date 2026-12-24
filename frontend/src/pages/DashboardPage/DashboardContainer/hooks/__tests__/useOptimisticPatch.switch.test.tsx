@@ -6,7 +6,10 @@ import {
 	// eslint-disable-next-line no-restricted-imports -- the hook's own test controls the underlying patchDashboardV2 call.
 	patchDashboardV2,
 } from 'api/generated/services/dashboard';
-import { DashboardtypesPatchOpDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	DashboardtypesPatchOpDTO,
+	type GetDashboardV2200,
+} from 'api/generated/services/sigNoz.schemas';
 
 import { useOptimisticPatch } from '../useOptimisticPatch';
 
@@ -15,10 +18,11 @@ jest.mock('api/generated/services/dashboard', () => ({
 	patchDashboardV2: jest.fn(),
 }));
 
-const envelope = (name: string): unknown => ({
-	status: 'success',
-	data: { spec: { display: { name } } },
-});
+const envelope = (name: string): GetDashboardV2200 =>
+	({
+		status: 'success',
+		data: { spec: { display: { name } } },
+	}) as GetDashboardV2200;
 const keyOf = (id: string): ReturnType<typeof getGetDashboardV2QueryKey> =>
 	getGetDashboardV2QueryKey({ id });
 const renameOp = {

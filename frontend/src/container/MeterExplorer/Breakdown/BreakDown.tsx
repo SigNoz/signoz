@@ -45,7 +45,9 @@ function BreakDown(): JSX.Element {
 	};
 	const showShortRangeWarning = (maxTime - minTime) / 1e6 < 61 * 60 * 1000;
 
-	useQuery(QUERY_KEY, () => COST_METER_DASHBOARD, {
+	useQuery({
+		queryKey: QUERY_KEY,
+		queryFn: () => COST_METER_DASHBOARD,
 		initialData: COST_METER_DASHBOARD,
 		staleTime: Infinity,
 	});

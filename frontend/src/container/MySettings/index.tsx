@@ -43,7 +43,8 @@ function MySettings(): JSX.Element {
 	const {
 		mutate: updateUserPreferenceMutation,
 		isPending: isUpdatingUserPreference,
-	} = useMutation(updateUserPreference, {
+	} = useMutation({
+		mutationFn: updateUserPreference,
 		onSuccess: () => {
 			// No need to do anything on success since we've already updated the state optimistically
 		},

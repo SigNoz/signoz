@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { useListNotificationChannels } from 'api/generated/services/channels';
 import {
 	AlertmanagertypesChannelKindDTO,
@@ -62,7 +63,7 @@ export function useChannelsData({
 				? { kind: kind as AlertmanagertypesChannelKindDTO }
 				: {}),
 		},
-		{ query: { enabled, keepPreviousData: true } },
+		{ query: { enabled, placeholderData: keepPreviousData } },
 	);
 
 	return {

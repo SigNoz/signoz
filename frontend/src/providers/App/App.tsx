@@ -325,7 +325,7 @@ export function AppProvider({ children }: PropsWithChildren): JSX.Element {
 	// arrives.
 	const isFetchingUserPreferences =
 		isFetchingUserPreferencesQuery ||
-		(userPreferencesStatus === 'loading' &&
+		(userPreferencesStatus === 'pending' &&
 			userPreferencesFetchStatus === 'idle' &&
 			!userFetchError) ||
 		(!!userPreferencesData?.data && userPreferences === null);

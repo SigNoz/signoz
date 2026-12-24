@@ -33,8 +33,8 @@ export function useCreateExportDashboard({
 
 	// `onCreated` travels with the call: it closes over the query being exported,
 	// which the caller drops when the dialog closes before the response.
-	const createDashboardMutation = useMutation(
-		({ title }: UseCreateExportDashboardParams) =>
+	const createDashboardMutation = useMutation({
+		mutationFn: ({ title }: UseCreateExportDashboardParams) =>
 			createDashboardV2({
 				schemaVersion: 'v6',
 				generateName: true,
@@ -46,13 +46,13 @@ export function useCreateExportDashboard({
 					variables: [],
 				},
 			}),
-		{
-			onSuccess: (created, params) => {
-				params.onCreated({ id: created.data.id, title: params.title });
-			},
-			onError,
+
+		onSuccess: (created, params) => {
+			params.onCreated({ id: created.data.id, title: params.title });
 		},
-	);
+
+		onError,
+	});
 
 	const create = useCallback((): void => {
 		createDashboardMutation.mutate({ title, onCreated });

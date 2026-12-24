@@ -33,8 +33,8 @@ export function useGetAllFilters(props: Filters): GetAllFiltersResponse {
 		fieldContext,
 	} = props;
 
-	const { data, isLoading } = useQuery(
-		[
+	const { data, isLoading } = useQuery({
+		queryKey: [
 			REACT_QUERY_KEY.GET_ATTRIBUTE_VALUES,
 			dataSource,
 			metricName,
@@ -42,7 +42,8 @@ export function useGetAllFilters(props: Filters): GetAllFiltersResponse {
 			fieldContext,
 			searchText,
 		],
-		async () => {
+
+		queryFn: async () => {
 			const keys = Array.isArray(attributeKey) ? attributeKey : [attributeKey];
 
 			const responses = await Promise.all(
@@ -70,8 +71,9 @@ export function useGetAllFilters(props: Filters): GetAllFiltersResponse {
 				value: val,
 			}));
 		},
-		{ staleTime: FIELD_API_CACHE_TIME },
-	);
+
+		staleTime: FIELD_API_CACHE_TIME,
+	});
 
 	return { options: data ?? [], isFetching: isLoading };
 }

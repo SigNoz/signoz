@@ -6,6 +6,7 @@ import {
 	lockDashboardV2,
 	unlockDashboardV2,
 } from 'api/generated/services/dashboard';
+import type { GetDashboardV2200 } from 'api/generated/services/sigNoz.schemas';
 
 import { useToggleDashboardLock } from '../useToggleDashboardLock';
 
@@ -16,6 +17,10 @@ jest.mock('api/generated/services/dashboard', () => ({
 }));
 
 const DASHBOARD_ID = 'dash-1';
+const unlocked = {
+	status: 'success',
+	data: { locked: false },
+} as GetDashboardV2200;
 const key = getGetDashboardV2QueryKey({ id: DASHBOARD_ID });
 
 /** Flips its own state before the request answers, as the dashboard toolbar does. */
@@ -50,7 +55,7 @@ function setup(): {
 	open: (dashboardId: string) => void;
 } {
 	const client = new QueryClient();
-	client.setQueryData(key, { status: 'success', data: { locked: false } });
+	client.setQueryData(key, unlocked);
 	const onSuccess = jest.fn();
 	const onError = jest.fn();
 	const { result, rerender } = renderHook(
@@ -89,7 +94,7 @@ describe('useToggleDashboardLock', () => {
 		(lockDashboardV2 as jest.Mock).mockResolvedValue(undefined);
 		const { client, onSuccess, result, open } = setup();
 		const otherKey = getGetDashboardV2QueryKey({ id: 'dash-2' });
-		client.setQueryData(otherKey, { status: 'success', data: { locked: false } });
+		client.setQueryData(otherKey, unlocked);
 
 		act(() => result.current.toggle());
 		open('dash-2');

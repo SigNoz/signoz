@@ -8,6 +8,7 @@ import Row from 'periscope/components/Row/Row';
 import Flex from 'periscope/components/Flex/Flex';
 import { Typography } from '@signozhq/ui/typography';
 import { updateSubscription } from 'api/generated/services/subscriptions';
+import { SubscriptiontypesPostableSubscriptionDTO } from 'api/generated/services/sigNoz.schemas';
 import RefreshPaymentStatus from 'components/RefreshPaymentStatus/RefreshPaymentStatus';
 import ROUTES from 'constants/routes';
 import { useNotifications } from 'hooks/useNotifications';
@@ -29,25 +30,24 @@ function WorkspaceSuspended(): JSX.Element {
 
 	const { t } = useTranslation(['failedPayment']);
 
-	const { mutate: manageCreditCard, isPending: isLoading } = useMutation(
-		updateSubscription,
-		{
-			onSuccess: (data) => {
-				if (data.data?.redirectURL) {
-					const newTab = document.createElement('a');
-					newTab.href = data.data.redirectURL;
-					newTab.target = '_blank';
-					newTab.rel = 'noopener noreferrer';
-					newTab.click();
-				}
-			},
-			onError: (error: APIError) =>
-				notifications.error({
-					message: error.getErrorCode(),
-					description: error.getErrorMessage(),
-				}),
+	const { mutate: manageCreditCard, isPending: isLoading } = useMutation({
+		mutationFn: (payload: SubscriptiontypesPostableSubscriptionDTO) =>
+			updateSubscription(payload),
+		onSuccess: (data) => {
+			if (data.data?.redirectURL) {
+				const newTab = document.createElement('a');
+				newTab.href = data.data.redirectURL;
+				newTab.target = '_blank';
+				newTab.rel = 'noopener noreferrer';
+				newTab.click();
+			}
 		},
-	);
+		onError: (error: APIError) =>
+			notifications.error({
+				message: error.getErrorCode(),
+				description: error.getErrorMessage(),
+			}),
+	});
 
 	const handleUpdateCreditCard = useCallback(async () => {
 		manageCreditCard({

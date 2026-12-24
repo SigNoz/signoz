@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import {
 	memo,
 	ReactNode,
@@ -55,7 +56,7 @@ export const GroupByFilter = memo(function GroupByFilter({
 			searchText: debouncedValue,
 		},
 		builderQueryType,
-		{ enabled: !disabled && isFocused, keepPreviousData: true },
+		{ enabled: !disabled && isFocused, placeholderData: keepPreviousData },
 	);
 
 	const attributeKeys = useMemo(

@@ -33,7 +33,10 @@ function useUpdatedQuery(): UseUpdatedQueryResult {
 		GlobalReducer
 	>((state) => state.globalTime);
 
-	const queryRangeMutation = useMutation(getSubstituteVars);
+	const queryRangeMutation = useMutation({
+		mutationFn: (payload: Parameters<typeof getSubstituteVars>[0]) =>
+			getSubstituteVars(payload),
+	});
 
 	const dashboardDynamicVariables = useDynamicVariableSuggestions();
 

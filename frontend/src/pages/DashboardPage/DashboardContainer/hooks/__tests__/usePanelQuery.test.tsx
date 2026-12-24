@@ -566,7 +566,7 @@ describe('usePanelQuery', () => {
 		});
 	});
 
-	describe('cacheTime (auto-refresh OOM guard)', () => {
+	describe('gcTime (auto-refresh OOM guard)', () => {
 		const withAutoRefreshDisabled = (disabled: boolean): void => {
 			mockUseSelector.mockImplementation((selector: unknown) =>
 				(selector as (state: { globalTime: unknown }) => unknown)({
@@ -584,11 +584,11 @@ describe('usePanelQuery', () => {
 					queryCapabilities: TIME_SERIES_CAPABILITIES,
 				}),
 			);
-			const [{ cacheTime }] = mockUseGetQueryRangeV5.mock.calls[0];
-			expect(cacheTime).toBe(DASHBOARD_CACHE_TIME);
+			const [{ gcTime }] = mockUseGetQueryRangeV5.mock.calls[0];
+			expect(gcTime).toBe(DASHBOARD_CACHE_TIME);
 		});
 
-		it('drops cacheTime to 0 when auto-refresh is enabled', () => {
+		it('drops gcTime to 0 when auto-refresh is enabled', () => {
 			withAutoRefreshDisabled(false);
 			renderHook(() =>
 				usePanelQuery({
@@ -597,8 +597,8 @@ describe('usePanelQuery', () => {
 					queryCapabilities: TIME_SERIES_CAPABILITIES,
 				}),
 			);
-			const [{ cacheTime }] = mockUseGetQueryRangeV5.mock.calls[0];
-			expect(cacheTime).toBe(DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED);
+			const [{ gcTime }] = mockUseGetQueryRangeV5.mock.calls[0];
+			expect(gcTime).toBe(DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED);
 		});
 	});
 

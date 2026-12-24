@@ -83,7 +83,7 @@ function TopErrors({
 			getQueryRangeV5(queryPayload, signal),
 		enabled: !!queryPayload,
 		staleTime: 0,
-		cacheTime: 0,
+		gcTime: 0,
 	});
 
 	const topErrorsColumnsConfig = useMemo(() => getTopErrorsColumnsConfig(), []);

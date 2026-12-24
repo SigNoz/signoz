@@ -55,7 +55,9 @@ function CreateFunnel({
 
 					setFunnelName('');
 					setInputError('');
-					queryClient.invalidateQueries([REACT_QUERY_KEY.GET_FUNNELS_LIST]);
+					queryClient.invalidateQueries({
+						queryKey: [REACT_QUERY_KEY.GET_FUNNELS_LIST],
+					});
 
 					const funnelId = data?.payload?.funnel_id;
 

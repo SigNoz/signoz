@@ -71,13 +71,17 @@ function DomainList(): JSX.Element {
 	const [isCancelled, setIsCancelled] = useState(false);
 
 	const handleCancelQuery = useCallback(() => {
-		queryClient.cancelQueries([REACT_QUERY_KEY.GET_DOMAINS_LIST]);
+		queryClient.cancelQueries({
+			queryKey: [REACT_QUERY_KEY.GET_DOMAINS_LIST],
+		});
 		setIsCancelled(true);
 	}, [queryClient]);
 
 	const handleStageAndRunQuery = useCallback(() => {
 		setIsCancelled(false);
-		queryClient.invalidateQueries([REACT_QUERY_KEY.GET_DOMAINS_LIST]);
+		queryClient.invalidateQueries({
+			queryKey: [REACT_QUERY_KEY.GET_DOMAINS_LIST],
+		});
 		handleRunQuery();
 	}, [queryClient, handleRunQuery]);
 

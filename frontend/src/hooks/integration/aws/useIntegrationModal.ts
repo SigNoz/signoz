@@ -28,6 +28,7 @@ import {
 } from 'container/Integrations/HeroSection/types';
 import useAxiosError from 'hooks/useAxiosError';
 import { regions } from 'utils/regions';
+import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
 
 import logEvent from '../../../api/common/logEvent';
 import { useAgentConnectionPolling } from '../useAgentConnectionPolling';
@@ -152,17 +153,14 @@ export function useIntegrationModal({
 		useCreateAccount();
 
 	const handleError = useAxiosError();
+	const credentialsQuery =
+		useGetConnectionCredentials<GetConnectionCredentialsQueryResult>({
+			cloudProvider: INTEGRATION_TYPES.AWS,
+		});
 	const { data: connectionParams, isLoading: isConnectionParamsLoading } =
-		useGetConnectionCredentials<GetConnectionCredentialsQueryResult>(
-			{
-				cloudProvider: INTEGRATION_TYPES.AWS,
-			},
-			{
-				query: {
-					onError: handleError,
-				},
-			},
-		);
+		credentialsQuery;
+
+	useQueryCallbacks(credentialsQuery, { onError: handleError });
 
 	const handleGenerateCommand = useCallback(
 		(payload: CloudintegrationtypesPostableAccountDTO): void => {

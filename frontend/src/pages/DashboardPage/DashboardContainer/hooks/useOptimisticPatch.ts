@@ -52,10 +52,12 @@ export function useOptimisticPatch(
 		APIError,
 		OptimisticPatchVariables,
 		OptimisticPatchContext
-	>(({ id, ops }) => patchDashboardV2({ id }, ops), {
+	>({
+		mutationFn: ({ id, ops }) => patchDashboardV2({ id }, ops),
+
 		onMutate: async ({ id, ops }) => {
 			const queryKey = getGetDashboardV2QueryKey({ id });
-			await queryClient.cancelQueries(queryKey);
+			await queryClient.cancelQueries({ queryKey });
 			const previous = queryClient.getQueryData<GetDashboardV2200>(queryKey);
 			if (previous?.data) {
 				// Ops are rooted at the DTO's `/spec`, so patch `.data`, keep the envelope.
@@ -66,6 +68,7 @@ export function useOptimisticPatch(
 			}
 			return { previous };
 		},
+
 		onError: (_error, { id }, context) => {
 			if (context?.previous) {
 				queryClient.setQueryData(
@@ -74,6 +77,7 @@ export function useOptimisticPatch(
 				);
 			}
 		},
+
 		onSuccess: (response, { id }) => {
 			queryClient.setQueryData<GetDashboardV2200>(
 				getGetDashboardV2QueryKey({ id }),

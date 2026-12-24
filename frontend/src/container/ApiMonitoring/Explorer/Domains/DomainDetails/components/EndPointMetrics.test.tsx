@@ -60,7 +60,7 @@ describe('EndPointMetrics - V5 Query Payload Tests', () => {
 			defaultOptions: {
 				queries: {
 					retry: false,
-					cacheTime: 0,
+					gcTime: 0,
 				},
 			},
 		});
@@ -95,9 +95,7 @@ describe('EndPointMetrics - V5 Query Payload Tests', () => {
 			isFetchedAfterMount: true,
 			isFetching: false,
 			isPlaceholderData: false,
-			isPreviousData: false,
 			refetch: jest.fn(),
-			remove: jest.fn(),
 			...overrides,
 		}) as UseQueryResult<SuccessResponse<any>, unknown>;
 

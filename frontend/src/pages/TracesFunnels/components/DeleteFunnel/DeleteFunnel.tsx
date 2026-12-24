@@ -59,7 +59,9 @@ function DeleteFunnel({
 						navigate(ROUTES.TRACES_FUNNELS);
 						return;
 					}
-					queryClient.invalidateQueries([REACT_QUERY_KEY.GET_FUNNELS_LIST]);
+					queryClient.invalidateQueries({
+						queryKey: [REACT_QUERY_KEY.GET_FUNNELS_LIST],
+					});
 				},
 				onError: () => {
 					notifications.error({

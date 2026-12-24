@@ -23,6 +23,7 @@ import type {
 	GetSubscription200,
 	SubscriptiontypesGettableSubscriptionUsageDTO,
 	SubscriptiontypesSubscriptionUsageBreakdownDTO,
+	SubscriptiontypesPostableSubscriptionDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import {
 	createSubscription,
@@ -58,6 +59,7 @@ import UsageTable from './UsageTable/UsageTable';
 
 import styles from './BillingContainer.module.scss';
 import { LicenseState } from 'types/api/licensesV3/getActive';
+import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
 
 enum SubscriptionStatus {
 	PastDue = 'past_due',
@@ -145,16 +147,20 @@ export default function BillingContainer(): JSX.Element {
 	const isSubscriptionPastDue =
 		apiResponse.subscriptionStatus === SubscriptionStatus.PastDue;
 
+	const subscriptionQuery = useGetSubscription({
+		query: {
+			enabled: canReadSubscription || !!subscriptionAuthZError,
+		},
+	});
 	const {
 		isLoading,
 		isFetching: isFetchingBillingData,
 		data: billingData,
-	} = useGetSubscription({
-		query: {
-			enabled: canReadSubscription || !!subscriptionAuthZError,
-			onError: handleError,
-			onSuccess: processUsageData,
-		},
+	} = subscriptionQuery;
+
+	useQueryCallbacks(subscriptionQuery, {
+		onSuccess: processUsageData,
+		onError: handleError,
 	});
 
 	useEffect(() => {
@@ -198,18 +204,19 @@ export default function BillingContainer(): JSX.Element {
 		});
 	};
 
-	const { mutate: updateCreditCard, isPending: isLoadingBilling } = useMutation(
-		createSubscription,
-		{
-			onSuccess: (data) => {
-				handleBillingOnSuccess(data);
-			},
-			onError: handleBillingOnError,
+	const { mutate: updateCreditCard, isPending: isLoadingBilling } = useMutation({
+		mutationFn: (payload: SubscriptiontypesPostableSubscriptionDTO) =>
+			createSubscription(payload),
+		onSuccess: (data) => {
+			handleBillingOnSuccess(data);
 		},
-	);
+		onError: handleBillingOnError,
+	});
 
 	const { mutate: manageCreditCard, isPending: isLoadingManageBilling } =
-		useMutation(updateSubscription, {
+		useMutation({
+			mutationFn: (payload: SubscriptiontypesPostableSubscriptionDTO) =>
+				updateSubscription(payload),
 			onSuccess: (data) => {
 				handleBillingOnSuccess(data);
 			},

@@ -1,5 +1,4 @@
 import {
-	QueryKey,
 	useQuery,
 	UseQueryOptions,
 	UseQueryResult,
@@ -31,5 +30,5 @@ interface UseQueryServiceProps {
 	maxTime: number;
 	selectedTime: Time | CustomTimeType;
 	selectedTags: Tags[];
-	options?: UseQueryOptions<PayloadProps, AxiosError, PayloadProps, QueryKey>;
+	options?: Omit<UseQueryOptions<PayloadProps, AxiosError>, 'queryKey'>;
 }

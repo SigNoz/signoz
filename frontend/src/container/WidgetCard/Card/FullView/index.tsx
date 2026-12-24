@@ -6,7 +6,7 @@ import React, {
 	useRef,
 	useState,
 } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux'; // old code, TODO: fix this correctly
 import { Loader, RefreshCw, Search } from '@signozhq/icons';
@@ -175,7 +175,7 @@ function FullView({
 	const response = useGetQueryRange(requestData, {
 		queryKey: queryRangeKey,
 		enabled: !isDependedDataLoaded,
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 	});
 
 	const [isCancelled, setIsCancelled] = useState(false);
@@ -187,7 +187,7 @@ function FullView({
 	}, [response.isFetching]);
 
 	const handleCancelQuery = useCallback(() => {
-		queryClient.cancelQueries(queryRangeKey);
+		queryClient.cancelQueries({ queryKey: queryRangeKey });
 		setIsCancelled(true);
 	}, [queryClient, queryRangeKey]);
 

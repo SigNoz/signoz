@@ -43,10 +43,9 @@ function AddFunnelDescriptionModal({
 			},
 			{
 				onSuccess: () => {
-					queryClient.invalidateQueries([
-						REACT_QUERY_KEY.GET_FUNNEL_DETAILS,
-						funnelId,
-					]);
+					queryClient.invalidateQueries({
+						queryKey: [REACT_QUERY_KEY.GET_FUNNEL_DETAILS, funnelId],
+					});
 					notifications.success({
 						message: 'Success',
 						description: 'Funnel description saved successfully',

@@ -35,14 +35,17 @@ const INTERACTIVE =
 	'button, a[href], input, select, textarea, [role="button"], [role="menuitem"], [role="combobox"], [role="switch"], [role="checkbox"]';
 
 function LockdownHost({ panels }: { panels: number }): JSX.Element | null {
-	const { data } = useQuery(QUERY_KEY, () =>
-		dashboardResponse({
-			panels,
-			sectioned: panels > 0,
-			variables: ['custom'],
-			locked: false,
-		}),
-	);
+	const { data } = useQuery({
+		queryKey: QUERY_KEY,
+
+		queryFn: () =>
+			dashboardResponse({
+				panels,
+				sectioned: panels > 0,
+				variables: ['custom'],
+				locked: false,
+			}),
+	});
 	if (!data) {
 		return null;
 	}

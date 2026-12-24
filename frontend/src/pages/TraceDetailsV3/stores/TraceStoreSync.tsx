@@ -24,7 +24,9 @@ interface TraceStoreSyncProps {
  */
 function TraceStoreSync({ children }: TraceStoreSyncProps): JSX.Element | null {
 	const { userPreferences, updateUserPreferenceInContext } = useAppContext();
-	const { mutate: mutateUserPreference } = useMutation(updateUserPreferenceAPI);
+	const { mutate: mutateUserPreference } = useMutation({
+		mutationFn: updateUserPreferenceAPI,
+	});
 
 	useEffect(() => {
 		setTraceStoreUserPreferences(userPreferences ?? null);

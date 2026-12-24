@@ -21,7 +21,10 @@ import setLocalStorageApi from 'api/browser/localstorage/set';
 import getChangelogByVersion from 'api/changelog/getChangelogByVersion';
 import logEvent from 'api/common/logEvent';
 import { updateSubscription } from 'api/generated/services/subscriptions';
-import type { UpdateSubscription200 } from 'api/generated/services/sigNoz.schemas';
+import type {
+	UpdateSubscription200,
+	SubscriptiontypesPostableSubscriptionDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import updateUserPreference from 'api/v1/user/preferences/name/update';
 import getUserVersion from 'api/v1/version/get';
 import getUserLatestVersion from 'api/v1/version/getLatestVersion';
@@ -194,7 +197,9 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 	};
 
 	const { mutate: manageCreditCard, isPending: isLoadingManageBilling } =
-		useMutation(updateSubscription, {
+		useMutation({
+			mutationFn: (payload: SubscriptiontypesPostableSubscriptionDTO) =>
+				updateSubscription(payload),
 			onSuccess: (data) => {
 				handleBillingOnSuccess(data);
 			},
@@ -288,7 +293,7 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 
 	useEffect(() => {
 		if (
-			getUserLatestVersionResponse.status === 'loading' &&
+			getUserLatestVersionResponse.status === 'pending' &&
 			getUserLatestVersionResponse.fetchStatus === 'idle' &&
 			isLoggedIn
 		) {
@@ -296,7 +301,7 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 		}
 
 		if (
-			getUserVersionResponse.status === 'loading' &&
+			getUserVersionResponse.status === 'pending' &&
 			getUserVersionResponse.fetchStatus === 'idle' &&
 			isLoggedIn
 		) {
@@ -677,14 +682,12 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 	const { registerShortcut, deregisterShortcut } = useKeyboardHotkeys();
 	const { updateUserPreferenceInContext } = useAppContext();
 
-	const { mutate: updateUserPreferenceMutation } = useMutation(
-		updateUserPreference,
-		{
-			onError: (error) => {
-				showErrorNotification(notifications, error as AxiosError);
-			},
+	const { mutate: updateUserPreferenceMutation } = useMutation({
+		mutationFn: updateUserPreference,
+		onError: (error) => {
+			showErrorNotification(notifications, error as AxiosError);
 		},
-	);
+	});
 
 	const sideNavPinnedPreference = userPreferences?.find(
 		(preference) => preference.name === USER_PREFERENCES.SIDENAV_PINNED,

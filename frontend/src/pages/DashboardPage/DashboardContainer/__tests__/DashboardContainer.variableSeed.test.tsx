@@ -43,7 +43,10 @@ function withOperationsVariable(): GetDashboardV2200 {
 }
 
 function Host(): JSX.Element | null {
-	const { data } = useQuery(QUERY_KEY, withOperationsVariable);
+	const { data } = useQuery({
+		queryKey: QUERY_KEY,
+		queryFn: withOperationsVariable,
+	});
 	if (!data) {
 		return null;
 	}

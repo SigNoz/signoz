@@ -25,7 +25,7 @@ export function useMigratePinnedAttributes(
 	selectedSpan: SpanV3 | undefined,
 ): void {
 	const { userPreferences, updateUserPreferenceInContext } = useAppContext();
-	const { mutate } = useMutation(updateUserPreferenceAPI);
+	const { mutate } = useMutation({ mutationFn: updateUserPreferenceAPI });
 	const ranRef = useRef(false);
 
 	useEffect(() => {

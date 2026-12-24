@@ -34,7 +34,8 @@ function IntergrationsUninstallBar(
 	const [isModalOpen, setIsModalOpen] = useState(false);
 
 	const { mutate: uninstallIntegration, isPending: isUninstallLoading } =
-		useMutation(unInstallIntegration, {
+		useMutation({
+			mutationFn: unInstallIntegration,
 			onSuccess: () => {
 				onUnInstallSuccess?.();
 				setIsModalOpen(false);
