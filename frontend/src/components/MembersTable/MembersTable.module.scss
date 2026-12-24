@@ -17,7 +17,12 @@
 	--tanstack-table-header-border-color: transparent;
 	--tanstack-table-row-even-bg: color-mix(
 		in srgb,
-		var(--bg-robin-200) 2%,
+		var(--l3-background) 40%,
+		transparent
+	);
+	--tanstack-table-row-hover-bg: color-mix(
+		in srgb,
+		var(--l3-background) 80%,
 		transparent
 	);
 

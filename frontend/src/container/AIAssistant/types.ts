@@ -22,6 +22,8 @@ import type {
 	RetryActionDTO,
 } from '@signozhq/noz-client';
 
+import type { SelectedContextItem } from './components/ChatInput/types';
+
 /** Client-only file attachment — no API equivalent (uploads happen via data URLs). */
 export interface MessageAttachment {
 	name: string;
@@ -35,6 +37,11 @@ export interface SendMessageOptions {
 	timeContext: MessageTimeContextDTO;
 	attachments?: MessageAttachment[];
 	context?: MessageContextV2DTO;
+}
+
+export interface ComposerDraft {
+	text: string;
+	selectedContexts: SelectedContextItem[];
 }
 
 /** Narrowed from DTO `MessageSummaryV2DTO.role: string`. The UI only cares about user/assistant. */
