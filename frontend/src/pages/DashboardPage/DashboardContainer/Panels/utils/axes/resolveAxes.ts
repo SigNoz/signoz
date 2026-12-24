@@ -28,14 +28,14 @@ const UPLOT_SIDE: Record<
 	[DashboardtypesAxisSideDTO.right]: AXIS_SIDE.Right,
 };
 
-/** Thresholds by the axis id they name (`PRIMARY_AXIS_ID` is the primary); one naming no axis is dropped. */
+/** Thresholds by the axis id they name; an unsaved one may have no id yet and is primary. One naming an unknown axis is dropped. */
 function groupThresholdsByAxis(
 	thresholds: DashboardtypesAxisThresholdDTO[] | null | undefined,
 	secondaryIds: Set<string>,
 ): Map<string, DashboardtypesAxisThresholdDTO[]> {
 	const byAxis = new Map<string, DashboardtypesAxisThresholdDTO[]>();
 	(thresholds ?? []).forEach((threshold) => {
-		const axisId = threshold.axisId;
+		const axisId = threshold.axisId ?? PRIMARY_AXIS_ID;
 		if (axisId !== PRIMARY_AXIS_ID && !secondaryIds.has(axisId)) {
 			return;
 		}

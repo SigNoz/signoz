@@ -1,5 +1,6 @@
 import {
 	DashboardtypesAxisSideDTO,
+	type DashboardtypesAxisThresholdDTO,
 	DashboardtypesLineStyleDTO,
 	DashboardtypesPrecisionOptionDTO,
 	DashboardtypesSecondaryAxisSideDTO,
@@ -146,6 +147,18 @@ describe('resolveAxes', () => {
 			isLogScale: true,
 		});
 		expect(pct).not.toHaveProperty('appearance');
+	});
+
+	it('draws a threshold with no axis id yet on the primary axis', () => {
+		const unsaved = { value: 0, color: '#f00' } as DashboardtypesAxisThresholdDTO;
+		const [primary] = resolveAxes({
+			axes: undefined,
+			unit: 'ms',
+			thresholds: [unsaved],
+			usedScaleKeys: PRIMARY_ONLY,
+		});
+
+		expect(primary.thresholds).toHaveLength(1);
 	});
 
 	it('places each threshold on the axis it names and drops one naming no axis', () => {
