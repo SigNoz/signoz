@@ -251,16 +251,7 @@ export const meterMocks = defineStoryMocks({
 			// The breakdown reads the window off the store rather than the picker, so
 			// the range the widgets ask for is the seeded one, not the reducer's
 			// default for `/iframe.html`.
-			reduxState: {
-				globalTime: {
-					minTime,
-					maxTime,
-					selectedTime,
-					loading: false,
-					isAutoRefreshDisabled: false,
-					selectedAutoRefreshInterval: '',
-				},
-			},
+			appTime: { minTime, maxTime, selectedTime },
 		};
 	},
 	effect: ({ billingNotice }) => {

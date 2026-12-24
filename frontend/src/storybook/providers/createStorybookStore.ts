@@ -5,7 +5,7 @@ import {
 	Store,
 } from 'redux';
 import thunk from 'redux-thunk';
-import reducers, { AppState } from 'store/reducers';
+import reducers from 'store/reducers';
 
 /**
  * A fresh store per story, seeded with the real reducers so dispatches keep
@@ -13,9 +13,5 @@ import reducers, { AppState } from 'store/reducers';
  * The modules that read the redux singleton directly are pointed at it too,
  * through `mocks/store.mock.ts`.
  */
-export const createStorybookStore = (reduxState?: Partial<AppState>): Store =>
-	createStore(
-		reducers,
-		reduxState as ReturnType<typeof reducers> | undefined,
-		applyMiddleware(thunk),
-	);
+export const createStorybookStore = (): Store =>
+	createStore(reducers, applyMiddleware(thunk));

@@ -177,7 +177,7 @@ export const Elsewhere: Story = {
 		signoz: {
 			route: '/home?relativeTime=1h',
 			appContext: { featureFlags: [] },
-			reduxState: { globalTime: { ... } },
+			appTime: { minTime, maxTime, selectedTime: '30m' },
 			theme: 'light',
 		},
 		msw: {

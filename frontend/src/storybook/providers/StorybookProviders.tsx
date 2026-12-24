@@ -17,6 +17,7 @@ import NavigationBlockedOverlay from '../navigation/NavigationBlockedOverlay';
 import { ResolvedStoryConfig } from '../types';
 import { createStorybookQueryClient } from './createStorybookQueryClient';
 import { createStorybookStore } from './createStorybookStore';
+import { seedStoryTime } from './seedStoryTime';
 import { useStoryRoute } from './useStoryRoute';
 
 interface StorybookProvidersProps extends ResolvedStoryConfig {
@@ -56,17 +57,19 @@ function StorybookProviders({
 	route = '/',
 	layout = 'none',
 	routeState,
-	reduxState,
+	appTime,
 }: StorybookProvidersProps): JSX.Element {
 	const { router, searchParams } = useStoryRoute(route, routeState);
 	const queryClient = useMemo(createStorybookQueryClient, []);
 	const store = useMemo(() => {
-		const created = createStorybookStore(reduxState);
+		const created = createStorybookStore();
 		// The modules that read the redux singleton have to answer from this story's
 		// store, not the one the app module created at import time.
 		setStoryStore(created);
 		return created;
-	}, [reduxState]);
+	}, []);
+	// During render, so the page's first request already asks for this range.
+	useMemo(() => seedStoryTime(appTime), [appTime]);
 	const appContextValue = useMemo(
 		() => createStoryAppContext(role, appContext),
 		[role, appContext],
