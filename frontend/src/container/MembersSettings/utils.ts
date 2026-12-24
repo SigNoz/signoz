@@ -1,18 +1,16 @@
 import {
 	TypesUserListOrderDTO,
 	type TypesUserDTO,
-	type TypesUserListSortDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import type { SorterResult, SortOrder } from 'antd/es/table/interface';
 import type { MemberRow } from 'components/MembersTable/MembersTable';
-import {
-	reflectedValues,
-	spliceClause,
-	valuesClause,
-} from 'components/ListFilter/dsl/filterQuery';
+import type { SortState } from 'components/TanStackTableView';
 import { toISOString } from 'utils/app';
 
-import { MEMBERS_COLUMN_SORT } from './constants';
+import {
+	MEMBERS_COLUMN_SORT,
+	MEMBERS_DEFAULT_ORDER,
+	MEMBERS_DEFAULT_SORT,
+} from './constants';
 import type { MembersSort } from './types';
 
 export enum MemberStatus {
@@ -52,47 +50,17 @@ export function toMemberRow(user: TypesUserDTO): MemberRow {
 	};
 }
 
-// The statuses the filter shows for a query: its one top-level `status = x` or
-// `status IN [...]` term, else none. Other operators are left to the box.
-export function statusesOfQuery(query: string): string[] {
-	return reflectedValues(query, 'status');
-}
-
-export function withStatuses(query: string, statuses: string[]): string {
-	return spliceClause(query, 'status', valuesClause('status', statuses));
-}
-
-export function toColumnSortOrder(
-	columnKey: string,
-	sort: TypesUserListSortDTO,
-	order: TypesUserListOrderDTO,
-): SortOrder {
-	if (MEMBERS_COLUMN_SORT[columnKey] !== sort) {
-		return null;
-	}
-	return order === TypesUserListOrderDTO.asc ? 'ascend' : 'descend';
-}
-
-// Throws on a table set up to send a sort the API can't take.
-export function toSortParams({
-	columnKey,
-	order,
-}: SorterResult<MemberRow>): MembersSort {
-	const sort =
-		columnKey === undefined ? undefined : MEMBERS_COLUMN_SORT[String(columnKey)];
-	if (!sort) {
-		throw new Error(
-			`Column "${String(columnKey)}" is sortable but has no entry in MEMBERS_COLUMN_SORT`,
-		);
-	}
-	if (!order) {
-		throw new Error(
-			'The members sort was cleared; SORT_DIRECTIONS must not allow it',
-		);
+// A cleared sort, or a column the API can't sort by, is the default sort.
+export function toMembersSort(orderBy: SortState | null): MembersSort {
+	const sort = orderBy ? MEMBERS_COLUMN_SORT[orderBy.columnName] : undefined;
+	if (!orderBy || !sort) {
+		return { sort: MEMBERS_DEFAULT_SORT, order: MEMBERS_DEFAULT_ORDER };
 	}
 	return {
 		sort,
 		order:
-			order === 'ascend' ? TypesUserListOrderDTO.asc : TypesUserListOrderDTO.desc,
+			orderBy.order === 'asc'
+				? TypesUserListOrderDTO.asc
+				: TypesUserListOrderDTO.desc,
 	};
 }

@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Drawer } from '@signozhq/ui/drawer';
+import { Drawer, type DrawerWidthType } from '@signozhq/ui/drawer';
 
 interface DetailsPanelDrawerProps {
 	isOpen: boolean;
@@ -9,6 +9,7 @@ interface DetailsPanelDrawerProps {
 	headerSuffix?: ReactNode;
 	loading?: boolean;
 	testId?: string;
+	width?: DrawerWidthType;
 }
 
 function DetailsPanelDrawer({
@@ -19,6 +20,7 @@ function DetailsPanelDrawer({
 	headerSuffix,
 	loading,
 	testId,
+	width,
 }: DetailsPanelDrawerProps): JSX.Element {
 	return (
 		<Drawer
@@ -27,7 +29,7 @@ function DetailsPanelDrawer({
 			open={isOpen}
 			onClose={onClose}
 			title={title}
-			width="extra-wide"
+			width={width}
 			closePosition="start"
 			headerSuffix={headerSuffix}
 			loading={loading}
@@ -42,6 +44,7 @@ DetailsPanelDrawer.defaultProps = {
 	headerSuffix: undefined,
 	loading: false,
 	testId: undefined,
+	width: 'extra-wide',
 };
 
 export default DetailsPanelDrawer;

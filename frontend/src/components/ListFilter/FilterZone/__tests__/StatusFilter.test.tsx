@@ -7,8 +7,15 @@ import {
 	within,
 } from 'tests/test-utils';
 
-import { MEMBERS_DEFAULT_QUERY } from '../list.config';
-import MembersStatusFilter from '../MembersStatusFilter';
+import StatusFilter from '../StatusFilter';
+
+const DRAFT = "status IN ['active', 'pending_invite']";
+
+const OPTIONS = [
+	{ value: 'active', label: 'Active' },
+	{ value: 'pending_invite', label: 'Invited' },
+	{ value: 'deleted', label: 'Deleted' },
+];
 
 type DraftHandler = jest.MockedFunction<(next: string) => void>;
 
@@ -23,9 +30,12 @@ function renderFilter(): Handlers {
 		onApplyDraft: jest.fn() as DraftHandler,
 	};
 	render(
-		<MembersStatusFilter
-			draft={MEMBERS_DEFAULT_QUERY}
+		<StatusFilter
+			draft={DRAFT}
 			disabled={false}
+			statusKey="status"
+			options={OPTIONS}
+			testId="filter-status"
 			{...handlers}
 		/>,
 	);
@@ -33,17 +43,15 @@ function renderFilter(): Handlers {
 }
 
 const statusInput = (): HTMLElement =>
-	within(screen.getByTestId('members-filter-status')).getByRole('combobox');
+	within(screen.getByTestId('filter-status')).getByRole('combobox');
 
-describe('MembersStatusFilter', () => {
+describe('StatusFilter', () => {
 	it('stages a pick in the draft without running it', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const { setDraft, onApplyDraft } = renderFilter();
 
 		await user.click(statusInput());
-		await user.click(
-			await screen.findByTestId('members-filter-status-option-deleted'),
-		);
+		await user.click(await screen.findByTestId('filter-status-option-deleted'));
 
 		expect(setDraft).toHaveBeenCalledWith(
 			"status IN ['active', 'pending_invite', 'deleted']",
@@ -56,11 +64,11 @@ describe('MembersStatusFilter', () => {
 		const { onApplyDraft } = renderFilter();
 
 		await user.click(statusInput());
-		await screen.findByTestId('members-filter-status-option-deleted');
+		await screen.findByTestId('filter-status-option-deleted');
 		// rc-select reads `keyCode`, which user-event's Escape doesn't set.
 		fireEvent.keyDown(statusInput(), { key: 'Escape', keyCode: 27 });
 
-		expect(onApplyDraft).toHaveBeenCalledWith(MEMBERS_DEFAULT_QUERY);
+		expect(onApplyDraft).toHaveBeenCalledWith(DRAFT);
 	});
 
 	it('runs at once when a status tag is removed', async () => {

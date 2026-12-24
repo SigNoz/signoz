@@ -5,6 +5,7 @@
 
 import ROUTES from 'constants/routes';
 import {
+	buildUserReadPermission,
 	UserCreatePermission,
 	UserListPermission,
 } from 'lib/authz/hooks/useAuthZ/permissions/user.permissions';
@@ -15,6 +16,11 @@ import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { grantsAll } from '@/storybook/access/access';
 import { choiceControl, countControl } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import {
+	RESPONSE_STATES,
+	type ResponseState,
+	respondWith,
+} from '@/storybook/runtime/responseState';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
@@ -96,6 +102,13 @@ export const membersMocks = defineStoryMocks({
 			options: MUTATION_OUTCOMES,
 			value: 'success',
 		}),
+		memberDetail: choiceControl<ResponseState>('Loading the member', {
+			group: DRAWER,
+			description:
+				'How the GET behind the drawer answers, apart from the page-wide State control. `loading` holds the drawer on its skeleton.',
+			options: RESPONSE_STATES,
+			value: 'loaded',
+		}),
 		memberUpdate: choiceControl<MutationOutcome>('Saving the member', {
 			group: DRAWER,
 			description:
@@ -166,7 +179,9 @@ export const membersMocks = defineStoryMocks({
 
 		rest.get(
 			'http://localhost/api/v2/users/:id',
-			response.json((req) => userDetailResponse(String(req.params.id))),
+			respondWith(values.memberDetail, (req) =>
+				userDetailResponse(String(req.params.id)),
+			),
 		),
 
 		rest.put(
@@ -206,6 +221,10 @@ export const canInvite = (args: MembersArgs): boolean =>
 /** The list and its filters load when the check itself fails, as Invite member does. */
 export const canList = (args: MembersArgs): boolean =>
 	args.authzState === 'error' || grantsAll(args, UserListPermission);
+
+/** The drawer shows a member's details once their read check and record have answered. */
+export const showsMemberDetails = (args: MembersArgs, id: string): boolean =>
+	args.memberDetail === 'loaded' && grantsAll(args, buildUserReadPermission(id));
 
 /** The roles dropdown lists what the roles endpoint answers, which State holds back or fails. */
 export const offersRole = (args: MembersArgs, role: string): boolean =>
@@ -251,20 +270,16 @@ export const clickWhenEnabled = async (element: HTMLElement): Promise<void> => {
 };
 
 /**
- * The click handler sits on the row rather than the cell, and the header row
- * resolves before the body has one: wait on a cell, then click the row it is in.
+ * The table handles the click on each cell, so a click dispatched on the `<tr>`
+ * reaches no handler: click the name, which bubbles to its cell.
  */
 export const openMember = async (
 	canvasElement: HTMLElement,
 	name: RegExp,
 ): Promise<void> => {
-	const cell = await within(canvasElement).findByText(
-		name,
-		undefined,
-		untilLoaded,
+	await userEvent.click(
+		await within(canvasElement).findByText(name, undefined, untilLoaded),
 	);
-
-	await userEvent.click(cell.closest('tr') as HTMLElement);
 };
 
 export const roleItemTestId = (triggerTestId: string, role: string): string =>
