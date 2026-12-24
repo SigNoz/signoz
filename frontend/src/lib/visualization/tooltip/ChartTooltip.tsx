@@ -7,6 +7,7 @@ import {
 import cx from 'classnames';
 import { Typography } from '@signozhq/ui/typography';
 
+import { UNPIN_HINT } from './hints';
 import { rowCount } from './model';
 import type { TooltipModel, TooltipRow } from './types';
 import TooltipFooter from './TooltipFooter';
@@ -214,7 +215,12 @@ export default function ChartTooltip<D = never>({
 					)}
 				</div>
 
-				{!isPinned && <TooltipFooter hint={footer?.hint} canPin={canPin} />}
+				{!(isPinned && actions) && (
+					<TooltipFooter
+						hint={isPinned ? UNPIN_HINT : footer?.hint}
+						canPin={canPin}
+					/>
+				)}
 			</div>
 			{actions && (
 				<div className={Styles.actions} data-testid="chart-tooltip-actions">
