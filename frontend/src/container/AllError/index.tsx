@@ -513,7 +513,7 @@ function AllErrors(): JSX.Element {
 			tableLayout="fixed"
 			dataSource={data?.payload as Exception[]}
 			rowKey="firstSeen"
-			loading={isLoading || false || errorCountResponse.status === 'loading'}
+			loading={isLoading || errorCountResponse.isLoading}
 			pagination={{
 				pageSize: getUpdatedPageSize,
 				responsive: true,

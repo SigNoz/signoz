@@ -39,7 +39,7 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 	const errorType = params.get(urlKey.exceptionType);
 	const timestamp = params.get(urlKey.timestamp);
 
-	const { data: nextPrevData, status: nextPrevStatus } = useQuery(
+	const { data: nextPrevData, isLoading: isNextPrevLoading } = useQuery(
 		[
 			idPayload.errorId,
 			idPayload.groupID,
@@ -205,7 +205,7 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 					<Space align="end" direction="horizontal">
 						<Button
 							data-testid="error-details-older"
-							loading={nextPrevStatus === 'loading'}
+							loading={isNextPrevLoading}
 							disabled={nextPrevData?.payload?.prevErrorID.length === 0}
 							onClick={(): Promise<void> =>
 								onClickErrorIdHandler(
@@ -218,7 +218,7 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 						</Button>
 						<Button
 							data-testid="error-details-newer"
-							loading={nextPrevStatus === 'loading'}
+							loading={isNextPrevLoading}
 							disabled={nextPrevData?.payload?.nextErrorID.length === 0}
 							onClick={(): Promise<void> =>
 								onClickErrorIdHandler(

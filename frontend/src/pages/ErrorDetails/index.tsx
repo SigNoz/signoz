@@ -31,33 +31,37 @@ function ErrorDetails(): JSX.Element {
 
 	const defaultError = t('something_went_wrong');
 
-	const { data: IdData, status: IdStatus } = useQuery(
-		[errorId, timestamp, groupId],
-		{
-			queryFn: () =>
-				getById({
-					errorID: errorId || '',
-					groupID: groupId || '',
-					timestamp: timestamp || '',
-				}),
-			enabled:
-				errorId !== null &&
-				groupId !== null &&
-				timestamp !== null &&
-				errorId.length !== 0 &&
-				groupId.length !== 0 &&
-				timestamp.length !== 0,
-		},
-	);
-
-	const { data, status } = useQuery([maxTime, minTime, groupId, errorId], {
+	const {
+		data: IdData,
+		status: IdStatus,
+		isLoading: isIdLoading,
+	} = useQuery([errorId, timestamp, groupId], {
 		queryFn: () =>
-			getByErrorType({
+			getById({
+				errorID: errorId || '',
 				groupID: groupId || '',
 				timestamp: timestamp || '',
 			}),
-		enabled: !!groupId && IdStatus !== 'success',
+		enabled:
+			errorId !== null &&
+			groupId !== null &&
+			timestamp !== null &&
+			errorId.length !== 0 &&
+			groupId.length !== 0 &&
+			timestamp.length !== 0,
 	});
+
+	const { data, status, isLoading } = useQuery(
+		[maxTime, minTime, groupId, errorId],
+		{
+			queryFn: () =>
+				getByErrorType({
+					groupID: groupId || '',
+					timestamp: timestamp || '',
+				}),
+			enabled: !!groupId && IdStatus !== 'success',
+		},
+	);
 
 	// if errorType and serviceName is null redirecting to the ALL_ERROR page not now
 	if (groupId === null || timestamp === null) {
@@ -65,7 +69,7 @@ function ErrorDetails(): JSX.Element {
 	}
 
 	// when the api is in loading state
-	if (status === 'loading' || IdStatus === 'loading') {
+	if (isLoading || isIdLoading) {
 		return <Spinner tip="Loading.." />;
 	}
 
