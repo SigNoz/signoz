@@ -113,7 +113,6 @@ function QueryPublicPanelContent({
 				refetch={refetch}
 				onDragSelect={noop}
 				dashboardPreference={PUBLIC_DASHBOARD_PREFERENCE}
-				enableDrillDown={false}
 			/>
 		</>
 	);

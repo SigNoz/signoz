@@ -94,22 +94,18 @@ jest.mock('../ViewPanelModal/useViewPanelMode', () => ({
 	},
 }));
 
-// Drill-down orchestration (popover, submenus, View-in-X) has its own suite
-// (useDrilldown.test.tsx) and pulls in router/redux/react-query; stub it so this
-// suite only asserts that the modal arms the preview and renders the menu host.
-const mockOnPanelClick = jest.fn();
-jest.mock('../hooks/useDrilldown', () => ({
-	useDrilldown: (): unknown => ({
-		enableDrillDown: true,
-		onPanelClick: mockOnPanelClick,
-		contextMenuProps: {
-			coordinates: null,
-			popoverPosition: null,
-			items: null,
-			onClose: jest.fn(),
-		},
+// The actions host has its own suite and pulls in router/redux/react-query; stub it so
+// this suite only asserts that the modal arms the preview and renders the menu host.
+const mockInteractions = { renderActions: jest.fn(), openMenu: jest.fn() };
+jest.mock(
+	'pages/DashboardPage/DashboardContainer/Panels/interactions/usePanelInteractionHost',
+	() => ({
+		usePanelInteractionHost: (): unknown => ({
+			interactions: mockInteractions,
+			menu: null,
+		}),
 	}),
-}));
+);
 
 // The View modal reuses the edit page's query builder, which reads the global
 // QueryBuilder context and pulls in the ClickHouse/PromQL editors; stub it here.
@@ -324,11 +320,9 @@ describe('ViewPanelModal', () => {
 			/>,
 		);
 		const props = mockPreviewPaneRender.mock.calls.at(-1)?.[0] as {
-			onClick?: unknown;
-			enableDrillDown?: boolean;
+			interactions?: unknown;
 		};
-		expect(props.enableDrillDown).toBe(true);
-		expect(props.onClick).toBe(mockOnPanelClick);
+		expect(props.interactions).toBe(mockInteractions);
 	});
 
 	it('adds the open panel to the assistant page while open, and drops it on close', () => {

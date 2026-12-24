@@ -1,5 +1,3 @@
-import type { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
-import type { QueryData } from 'types/api/widgets/getQuery';
 import type uPlot from 'uplot';
 
 import type { PanelSeries, PanelSeriesPoint } from './types';
@@ -69,39 +67,4 @@ export function hasSingleVisiblePoint(values: PanelSeriesPoint[]): boolean {
 		}
 	}
 	return true;
-}
-
-/**
- * Legacy-shape adapter for the V1-shared `onClickPlugin`, which reads the old tuple-shaped
- * `payload.data.result`. The only place the tuple shape survives in V2; remove when V2 grows its
- * own click plugin.
- */
-export function toClickPluginPayload(
-	series: PanelSeries[],
-): MetricRangePayloadProps {
-	const result = series.map(
-		(s) =>
-			({
-				metric: s.labels,
-				queryName: s.queryName,
-				legend: s.legend,
-				values: s.values.map(
-					(point) =>
-						[Math.floor(point.timestamp / 1000), String(point.value)] as [
-							number,
-							string,
-						],
-				),
-				metaData: {
-					alias: s.aggregation.alias,
-					index: s.aggregation.index,
-					queryName: s.queryName,
-				},
-			}) as unknown as QueryData,
-	);
-
-	// `newResult` is required on the legacy type but the click plugin never reads it — omit, cast through unknown.
-	return {
-		data: { result, resultType: '' },
-	} as unknown as MetricRangePayloadProps;
 }

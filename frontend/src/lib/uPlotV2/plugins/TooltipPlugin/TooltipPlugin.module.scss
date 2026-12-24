@@ -1,5 +1,3 @@
-@use '../../../../styles/scrollbar' as *;
-
 .tooltipPluginContainer {
 	top: 0;
 	left: 0;
@@ -8,14 +6,11 @@
 	white-space: pre;
 	border-radius: 4px;
 	position: fixed;
-	overflow: auto;
 	transform: translate(-1000px, -1000px); // hide the tooltip initially
 	opacity: 0;
 	pointer-events: none;
 	// Hides only after a brief focus gap between nearby points.
 	transition: opacity 0s linear 100ms;
-
-	@include custom-scrollbar;
 }
 
 .visible {

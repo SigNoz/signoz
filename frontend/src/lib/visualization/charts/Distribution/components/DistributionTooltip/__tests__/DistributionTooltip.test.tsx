@@ -157,9 +157,6 @@ describe('DistributionTooltip', () => {
 			onOtherMemberClick,
 		});
 
-		expect(screen.getByTestId('chart-tooltip-footer')).toHaveTextContent(
-			'Click a series to drilldown',
-		);
 		await userEvent
 			.setup()
 			.click(screen.getAllByTestId('chart-tooltip-row-button')[1]);

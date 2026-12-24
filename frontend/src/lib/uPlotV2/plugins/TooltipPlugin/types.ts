@@ -10,27 +10,19 @@ import type {
 
 export const TOOLTIP_OFFSET = 10;
 
-// Default key that pins the tooltip while hovering over the chart.
-export const DEFAULT_PIN_TOOLTIP_KEY = 'p';
-
 export interface TooltipPluginProps {
 	config: UPlotConfigBuilder;
+	/** A click pins the tooltip instead of calling `onClick`. */
 	canPinTooltip?: boolean;
-	/** Key that pins the tooltip while hovering. Defaults to DEFAULT_PIN_TOOLTIP_KEY ('p'). */
-	pinKey?: string;
 	/** Called when the user clicks the uPlot overlay. Receives resolved click data. */
 	onClick?: (clickData: ChartClickData) => void;
-	/** With `canPinTooltip`, a click it returns true for pins the tooltip instead of calling `onClick`. */
-	shouldPinOnClick?: (clickData: ChartClickData) => boolean;
 	/** Called with the point when the tooltip pins, and with null when it unpins or unmounts. */
 	onPinChange?: (clickData: ChartClickData | null) => void;
 	syncMode?: DashboardCursorSync;
 	syncKey?: string;
 	syncMetadata?: SyncMeta;
 	render: (args: TooltipRenderArgs) => ReactNode;
-	pinnedTooltipElement?: (clickData: ChartClickData) => ReactNode;
 	maxWidth?: number;
-	maxHeight?: number;
 	portalRoot?: HTMLElement | null;
 }
 

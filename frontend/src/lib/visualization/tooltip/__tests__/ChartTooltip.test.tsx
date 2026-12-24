@@ -18,14 +18,7 @@ function renderTooltip(
 	model: TooltipModel<number>,
 	props: Partial<ChartTooltipProps<number>> = {},
 ): void {
-	render(
-		<ChartTooltip
-			model={model}
-			isPinned={false}
-			onDismiss={jest.fn()}
-			{...props}
-		/>,
-	);
+	render(<ChartTooltip model={model} isPinned={false} {...props} />);
 }
 
 describe('ChartTooltip', () => {
@@ -56,11 +49,7 @@ describe('ChartTooltip', () => {
 
 	it('marks a pinned tooltip on the root', () => {
 		render(
-			<ChartTooltip
-				model={{ header: { title: 'now' }, sections: [] }}
-				isPinned
-				onDismiss={jest.fn()}
-			/>,
+			<ChartTooltip model={{ header: { title: 'now' }, sections: [] }} isPinned />,
 		);
 		expect(screen.getByTestId('uplot-tooltip-container')).toHaveAttribute(
 			'data-pinned',
@@ -157,24 +146,33 @@ describe('ChartTooltip', () => {
 		expect(screen.queryByTestId('chart-tooltip-search')).not.toBeInTheDocument();
 	});
 
-	it('renders the actions slot and the footer hint, and unpins from the footer', async () => {
-		const onDismiss = jest.fn();
+	it('docks the actions under a pinned tooltip and drops the footer', () => {
 		renderTooltip(
 			{ sections: [], footer: { hint: 'Click to drilldown' } },
 			{
 				isPinned: true,
 				canPin: true,
-				onDismiss,
 				actions: <button type="button">Act</button>,
 			},
 		);
 
 		expect(screen.getByTestId('chart-tooltip-actions')).toHaveTextContent('Act');
-		expect(screen.getByTestId('chart-tooltip-footer')).toHaveTextContent(
-			'Click to drilldown',
+		expect(screen.queryByTestId('chart-tooltip-footer')).not.toBeInTheDocument();
+	});
+
+	it.each<[string, Partial<ChartTooltipProps<number>>]>([
+		['no actions', {}],
+		['actions that came out empty', { actions: false }],
+		['rows that move the pin', { onRowClick: jest.fn() }],
+	])('pinned with %s, tells how to unpin', (_, props) => {
+		renderTooltip(
+			{ sections: [], footer: { hint: 'Click for more actions' } },
+			{ isPinned: true, canPin: true, ...props },
 		);
-		await userEvent.setup().click(screen.getByTestId('chart-tooltip-unpin'));
-		expect(onDismiss).toHaveBeenCalledTimes(1);
+
+		expect(screen.getByTestId('chart-tooltip-footer')).toHaveTextContent(
+			/^Click outside to unpin$/,
+		);
 	});
 
 	it('takes the root test id the chart gives it', () => {

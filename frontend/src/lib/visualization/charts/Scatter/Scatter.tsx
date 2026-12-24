@@ -11,7 +11,10 @@ import {
 	type ScatterPointHit,
 } from 'lib/uPlotV2/plugins/ScatterPlugin/types';
 import type { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
-import { ScatterChartProps } from 'lib/visualization/charts/types';
+import type {
+	ScatterChartProps,
+	ScatterPointClick,
+} from 'lib/visualization/charts/types';
 import uPlot from 'uplot';
 
 // Faceted uPlot can't mount without series; empty aligned data shows no-data instead.
@@ -23,7 +26,7 @@ export default function Scatter(props: ScatterChartProps): JSX.Element {
 		customTooltip,
 		channels,
 		resolvePointGroupValues,
-		pinnedTooltipElement,
+		tooltipActions,
 		onPointClick,
 		plotRef,
 		...rest
@@ -39,23 +42,31 @@ export default function Scatter(props: ScatterChartProps): JSX.Element {
 		[plotRef],
 	);
 
-	const handleClick = useCallback(
-		(click: ChartClickData): void => {
+	// The dot a click landed on; null off a dot.
+	const toPointClick = useCallback(
+		(click: ChartClickData): ScatterPointClick | null => {
 			const plot = plotInstanceRef.current;
-			if (!plot || !onPointClick) {
-				return;
-			}
-			if (!isHit<ScatterPointHit>(click.hit, ScatterHitKind.Point)) {
-				return;
+			if (!plot || !isHit<ScatterPointHit>(click.hit, ScatterHitKind.Point)) {
+				return null;
 			}
 			const point = click.hit.data;
-			onPointClick({
+			return {
 				...point,
 				color: getSeriesStroke(plot, point.seriesIndex),
 				coordinates: { x: click.absoluteMouseX, y: click.absoluteMouseY },
-			});
+			};
 		},
-		[onPointClick],
+		[],
+	);
+
+	const handleClick = useCallback(
+		(click: ChartClickData): void => {
+			const point = toPointClick(click);
+			if (point) {
+				onPointClick?.(point);
+			}
+		},
+		[onPointClick, toPointClick],
 	);
 
 	const renderTooltip = useCallback(
@@ -69,18 +80,28 @@ export default function Scatter(props: ScatterChartProps): JSX.Element {
 				resolvePointGroupValues,
 				decimalPrecision: rest.decimalPrecision,
 				canPin: rest.canPinTooltip,
-				pinKey: rest.pinKey,
 				hint: rest.tooltipHint,
 			};
-			return <ScatterTooltip {...tooltipProps} />;
+			const pinned = args.pinnedClick && toPointClick(args.pinnedClick);
+			return (
+				<ScatterTooltip
+					{...tooltipProps}
+					actions={
+						pinned && tooltipActions
+							? tooltipActions(pinned, args.dismiss)
+							: undefined
+					}
+				/>
+			);
 		},
 		[
 			customTooltip,
+			tooltipActions,
+			toPointClick,
 			channels,
 			resolvePointGroupValues,
 			rest.decimalPrecision,
 			rest.canPinTooltip,
-			rest.pinKey,
 			rest.tooltipHint,
 		],
 	);
@@ -94,7 +115,6 @@ export default function Scatter(props: ScatterChartProps): JSX.Element {
 			plotRef={handlePlotRef}
 			onClick={onPointClick ? handleClick : rest.onClick}
 			customTooltip={renderTooltip}
-			pinnedTooltipElement={pinnedTooltipElement}
 		>
 			{children}
 		</ChartWrapper>

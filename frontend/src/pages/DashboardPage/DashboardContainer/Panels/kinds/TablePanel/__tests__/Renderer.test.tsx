@@ -4,8 +4,9 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import { PanelMode } from 'lib/visualization/panels/types';
 import type { PanelQueryData } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
-import { render, userEvent } from 'tests/test-utils';
+import { NO_DELAY_USER_EVENT, render, userEvent } from 'tests/test-utils';
 
+import type { PanelInteractions } from '../../../interactions/types';
 import type {
 	PanelOfKind,
 	PanelRendererProps,
@@ -15,18 +16,20 @@ import TablePanelRenderer from '../Renderer';
 
 function panelWith(
 	spec: DashboardtypesTablePanelSpecDTO,
+	queries: unknown[] = [],
 ): PanelOfKind<'signoz/TablePanel'> {
 	return {
 		kind: 'Panel',
 		spec: {
 			display: { name: 'Table panel' },
 			plugin: { kind: 'signoz/TablePanel', spec },
+			queries,
 		},
 	} as unknown as PanelOfKind<'signoz/TablePanel'>;
 }
 
 // V5 scalar response: one joined result with a group column + an aggregation column.
-function dataWith(rows: [string, number][]): PanelQueryData {
+function dataWith(rows: [string | null, number][]): PanelQueryData {
 	return {
 		response: {
 			status: 'success',
@@ -101,6 +104,49 @@ describe('TablePanelRenderer', () => {
 		});
 
 		expect(getByText('1,234,567')).toBeInTheDocument();
+	});
+
+	it('opens the row actions, kept to the missing group, from an empty group cell', async () => {
+		const openMenu = jest.fn() as jest.MockedFunction<
+			PanelInteractions['openMenu']
+		>;
+		const { getByText } = renderPanel({
+			panel: panelWith({}, [
+				{
+					spec: {
+						plugin: {
+							kind: 'signoz/BuilderQuery',
+							spec: { name: 'A', signal: 'traces' },
+						},
+					},
+				},
+			]),
+			data: dataWith([
+				['frontend', 1234],
+				[null, 5678],
+			]),
+			interactions: { openMenu, renderActions: jest.fn() },
+		});
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+
+		await user.click(getByText('frontend'));
+		await user.click(getByText('n/a'));
+
+		expect(openMenu.mock.calls[0][0].cell).toStrictEqual({
+			kind: 'group',
+			key: 'service.name',
+			value: 'frontend',
+		});
+		expect(openMenu.mock.calls[1][0]).toMatchObject({
+			cell: undefined,
+			filters: [
+				{
+					filterKey: 'service.name',
+					filterValue: '',
+					operator: 'NOT EXISTS',
+				},
+			],
+		});
 	});
 
 	it('renders No Data when the response has no scalar results', () => {

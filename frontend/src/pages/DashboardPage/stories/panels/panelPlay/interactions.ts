@@ -72,3 +72,40 @@ export const searchTable = async (
 		PANEL_LOAD,
 	);
 };
+
+/**
+ * Clicks the first value cell of the first row and reads the actions menu it opens.
+ * The first, since the story's second query is a bare envelope the panel's own
+ * query drops, as a real dashboard wraps several queries in one composite query.
+ */
+export const openTableActions = async (
+	root: HTMLElement,
+	args: PanelPlayArgs,
+): Promise<void> => {
+	if (args.kind !== 'Table' || !hasData(args)) {
+		return;
+	}
+	await waitFor(
+		async () => expect(tableRows(root).length).toBeGreaterThan(0),
+		PANEL_LOAD,
+	);
+	const cell = tableRows(root)[0].querySelectorAll('td')[1];
+	// A plain click lands at 0,0; the menu opens where the pointer is.
+	const rect = cell.getBoundingClientRect();
+	await userEvent.pointer({
+		keys: '[MouseLeft]',
+		target: cell,
+		coords: {
+			clientX: rect.left + rect.width / 2,
+			clientY: rect.top + rect.height / 2,
+		},
+	});
+
+	const menu = await within(document.body).findByTestId(
+		'panel-action-menu',
+		{},
+		PANEL_LOAD,
+	);
+	await expect(within(menu).getByTestId('drilldown-view-logs')).toBeVisible();
+	await expect(within(menu).getByTestId('drilldown-breakout')).toBeVisible();
+};

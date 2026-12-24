@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { type ReactNode, useCallback, useMemo, useRef } from 'react';
 import type { Timezone } from 'components/CustomTimePicker/timezoneUtils';
 import type { PrecisionOption } from 'components/Graph/types';
 import type { TooltipRenderArgs } from 'lib/uPlotV2/components/types';
@@ -6,7 +6,9 @@ import { useTimezone } from 'providers/Timezone';
 
 import { buildSeriesTooltip } from './buildSeriesTooltip';
 import ChartTooltip from './ChartTooltip';
+import { holdRowOrder, rowOrder } from './model';
 import type { SeriesValueFormatter } from './seriesRows';
+import type { TooltipRow } from './types';
 
 export interface SeriesTooltipProps extends TooltipRenderArgs {
 	timezone?: Timezone;
@@ -16,9 +18,10 @@ export interface SeriesTooltipProps extends TooltipRenderArgs {
 	dateFormat?: string;
 	format?: SeriesValueFormatter;
 	canPin?: boolean;
-	pinKey?: string;
 	/** What a click does, shown in the footer while unpinned. */
 	hint?: string;
+	/** Rendered under the rows, live: a pinned tooltip's actions. */
+	actions?: ReactNode;
 }
 
 /** The tooltip of the time series, bar and histogram charts. */
@@ -27,7 +30,7 @@ export default function SeriesTooltip({
 	dataIndexes,
 	seriesIndex,
 	isPinned,
-	dismiss,
+	selectSeries,
 	viaSync,
 	syncedSeriesIndexes,
 	syncFilterMode,
@@ -39,16 +42,18 @@ export default function SeriesTooltip({
 	dateFormat,
 	format,
 	canPin,
-	pinKey,
 	hint,
+	actions,
 }: SeriesTooltipProps): JSX.Element {
 	const { timezone: userTimezone } = useTimezone();
 	const resolvedTimezone = timezone?.value ?? userTimezone.value;
 	// uPlot mutates the same instance, so the cursor index is read as a dependency.
 	const cursorIdx = uPlotInstance.cursor.idx;
+	// The order the list had when it was pinned; released with the pin.
+	const heldOrder = useRef<string[] | null>(null);
 
 	const model = useMemo(() => {
-		return buildSeriesTooltip({
+		const built = buildSeriesTooltip({
 			uPlotInstance,
 			dataIndexes,
 			activeSeriesIndex: seriesIndex,
@@ -63,6 +68,12 @@ export default function SeriesTooltip({
 			dateFormat,
 			hint: isPinned ? undefined : hint,
 		});
+		if (!isPinned) {
+			heldOrder.current = null;
+			return built;
+		}
+		heldOrder.current ??= rowOrder(built);
+		return holdRowOrder(built, heldOrder.current);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [
 		uPlotInstance,
@@ -83,13 +94,22 @@ export default function SeriesTooltip({
 		isPinned,
 	]);
 
+	const handleRowClick = useCallback(
+		(row: TooltipRow): void => {
+			if (row.seriesIndex != null) {
+				selectSeries?.(row.seriesIndex);
+			}
+		},
+		[selectSeries],
+	);
+
 	return (
 		<ChartTooltip
 			model={model}
 			isPinned={isPinned}
 			canPin={canPin}
-			pinKey={pinKey}
-			onDismiss={dismiss}
+			onRowClick={selectSeries ? handleRowClick : undefined}
+			actions={actions}
 		/>
 	);
 }

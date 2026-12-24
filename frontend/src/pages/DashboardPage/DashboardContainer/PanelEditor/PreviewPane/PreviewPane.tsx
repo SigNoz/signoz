@@ -7,11 +7,12 @@ import PanelBody from 'pages/DashboardPage/DashboardContainer/PanelsAndSectionsL
 import PanelHeader from 'pages/DashboardPage/DashboardContainer/PanelsAndSectionsLayout/Panel/PanelHeader/PanelHeader';
 import StaticPanelBody from 'pages/DashboardPage/DashboardContainer/PanelsAndSectionsLayout/Panel/StaticPanelBody/StaticPanelBody';
 import { useTextBackground } from 'pages/DashboardPage/DashboardContainer/Panels/hooks/useTextBackground';
-import type { AnyPanelInteractionProps } from 'pages/DashboardPage/DashboardContainer/Panels/types/interactions';
+import type { PanelInteractions } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/types';
 import type {
 	RenderableQueryPanelDefinition,
 	RenderableStaticPanelDefinition,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/panelDefinition';
+import type { PinChange } from 'pages/DashboardPage/DashboardContainer/Panels/types/interactions';
 import type { DashboardPreference } from 'pages/DashboardPage/DashboardContainer/Panels/types/rendererProps';
 import { getPanelQueryType } from 'pages/DashboardPage/DashboardContainer/Panels/utils/getPanelQueryType';
 import { isPanelHeaderHidden } from 'pages/DashboardPage/DashboardContainer/Panels/utils/isPanelHeaderHidden';
@@ -52,12 +53,10 @@ interface QueryPreviewPaneProps extends PreviewPaneBaseProps {
 	dashboardPreference?: DashboardPreference;
 	/** Close the standalone View modal — forwarded to the time-series/bar graph manager. */
 	onCloseStandaloneView?: () => void;
-	/** Opens the drill-down context menu; only the View modal wires it (the editor preview omits it). */
-	onClick?: AnyPanelInteractionProps['onClick'];
-	/** Arms the drill-down click on interactive renderers — the View modal enables it, the editor doesn't. */
-	enableDrillDown?: boolean;
+	/** The host's actions for a click; the View modal passes them, the editor preview doesn't. */
+	interactions?: PanelInteractions;
 	/** The View modal reports the pinned tooltip; the editor preview omits it. */
-	onPinChange?: AnyPanelInteractionProps['onPinChange'];
+	onPinChange?: PinChange;
 }
 
 interface StaticPreviewPaneProps extends PreviewPaneBaseProps {
@@ -142,8 +141,7 @@ function PreviewPane(props: PreviewPaneProps): JSX.Element {
 								searchTerm={searchable ? searchTerm : undefined}
 								pagination={query.pagination}
 								onCloseStandaloneView={query.onCloseStandaloneView}
-								onClick={query.onClick}
-								enableDrillDown={query.enableDrillDown}
+								interactions={query.interactions}
 								onPinChange={query.onPinChange}
 							/>
 						</>

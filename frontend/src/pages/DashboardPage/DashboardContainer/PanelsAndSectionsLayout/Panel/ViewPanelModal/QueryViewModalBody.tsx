@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo } from 'react';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { PanelMode } from 'lib/visualization/panels/types';
 import { DashboardCursorSync } from 'lib/uPlotV2/interaction/types';
-import ContextMenu from 'periscope/components/ContextMenu';
 import PreviewPane from 'pages/DashboardPage/DashboardContainer/PanelEditor/PreviewPane/PreviewPane';
 import type { DashboardPreference } from 'pages/DashboardPage/DashboardContainer/Panels/types/rendererProps';
 import type { PanelKind } from 'pages/DashboardPage/DashboardContainer/Panels/types/panelKind';
@@ -10,7 +9,7 @@ import type { PanelEditorDraftApi } from 'pages/DashboardPage/DashboardContainer
 import { useViewPanelStore } from 'pages/DashboardPage/DashboardContainer/store/useViewPanelStore';
 import { useOpenPanelEditor } from 'pages/DashboardPage/DashboardContainer/hooks/useOpenPanelEditor';
 
-import { useDrilldown } from '../hooks/useDrilldown';
+import { usePanelInteractionHost } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/usePanelInteractionHost';
 import { usePanelInteractions } from '../hooks/usePanelInteractions';
 import ViewPanelModalHeader from './ViewPanelModalHeader';
 import { useViewPanelAssistantPath } from './useViewPanelAssistantPath';
@@ -85,10 +84,10 @@ function QueryViewModalBody({
 		pagination,
 	} = query;
 
-	// Grid drill-down, but filter-by-value / breakout refine this view in place. Drills the draft
-	// so it reflects in-modal edits (and the click's time range follows the per-view window).
-	const drilldown = useDrilldown(draft, panelId, {
-		openDrilldownView: applyDrilldownQuery,
+	// The grid's actions, but filter-by-value and breakout refine this view in place. On the
+	// draft, so they reflect in-modal edits.
+	const { interactions, menu } = usePanelInteractionHost(draft, panelId, {
+		openView: applyDrilldownQuery,
 	});
 
 	// Drag-to-zoom stays inside the modal; opt the chart out of the dashboard's
@@ -193,13 +192,12 @@ function QueryViewModalBody({
 					panelMode={PanelMode.STANDALONE_VIEW}
 					dashboardPreference={isolatedPreference}
 					onCloseStandaloneView={onClose}
-					onClick={drilldown.onPanelClick}
-					enableDrillDown={drilldown.enableDrillDown}
+					interactions={interactions}
 					onPinChange={onPinChange}
 					hideHeader
 				/>
 			</div>
-			<ContextMenu {...drilldown.contextMenuProps} />
+			{menu}
 		</div>
 	);
 }

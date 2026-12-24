@@ -1,0 +1,107 @@
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
+import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
+import { isBuilderQueryType } from 'lib/query/builderSlot';
+import { useDashboardControl } from 'pages/DashboardPage/DashboardContainer/controls/useDashboardControl';
+
+import { getPanelDefinition } from '../registry';
+import { getBuilderQueries } from '../utils/getBuilderQueries';
+import { getPanelQueryType } from '../utils/getPanelQueryType';
+import PanelActions from './PanelActions';
+import { type ActionScope, hasActions } from './providers';
+import type {
+	InteractionContext,
+	OpenDrilldownView,
+	PanelInteractions,
+	UsePanelInteractionHostReturn,
+} from './types';
+
+import styles from './components/ActionList.module.scss';
+
+const MENU_WIDTH = 300;
+
+/**
+ * A host's side of a panel's actions: decides whether the panel has any, lends
+ * the renderer a way to show them, and owns the menu for surfaces with no
+ * tooltip. The panel has actions when any action source applies to it. Every
+ * source refines a builder query today, so PromQL, ClickHouse and a panel whose
+ * builder queries are all disabled have none.
+ */
+export function usePanelInteractionHost(
+	panel: DashboardtypesPanelDTO,
+	panelId: string,
+	options?: { openView?: OpenDrilldownView },
+): UsePanelInteractionHostReturn {
+	const { kind } = panel.spec.plugin;
+	const { queries } = panel.spec;
+	const isDrilldownVisible = useDashboardControl('panelActions.drilldown');
+	const scope = useMemo<ActionScope>(() => {
+		const queryType = getPanelQueryType(panel);
+		return {
+			kind,
+			hasBuilderQuery:
+				!!queryType &&
+				isBuilderQueryType(queryType) &&
+				getBuilderQueries(queries).some((query) => !query.disabled),
+		};
+	}, [kind, panel, queries]);
+	const isEnabled =
+		isDrilldownVisible &&
+		getPanelDefinition(kind).actions.drilldown &&
+		hasActions(scope);
+
+	const [menuContext, setMenuContext] = useState<InteractionContext | null>(
+		null,
+	);
+	const menuHandle = usePopoverHandle();
+	const closeMenu = useCallback((): void => menuHandle.close(), [menuHandle]);
+	const openView = options?.openView;
+
+	const interactions = useMemo<PanelInteractions | undefined>(
+		() =>
+			isEnabled
+				? {
+						renderActions: (context, onClose): ReactNode => (
+							<PanelActions
+								context={context}
+								panel={panel}
+								panelId={panelId}
+								scope={scope}
+								openView={openView}
+								onClose={onClose}
+							/>
+						),
+						openMenu: (context, anchor): void => {
+							setMenuContext(context);
+							menuHandle.showAt(anchor);
+						},
+					}
+				: undefined,
+		[isEnabled, panel, panelId, scope, openView, menuHandle],
+	);
+
+	const menu = (
+		<Popover
+			handle={menuHandle}
+			side="right"
+			align="start"
+			width={MENU_WIDTH}
+			testId="panel-action-menu"
+		>
+			{menuContext && (
+				<div className={styles.menu} data-testid="panel-action-menu">
+					<PanelActions
+						context={menuContext}
+						panel={panel}
+						panelId={panelId}
+						scope={scope}
+						openView={openView}
+						onClose={closeMenu}
+					/>
+				</div>
+			)}
+		</Popover>
+	);
+
+	return { interactions, menu };
+}

@@ -4,7 +4,7 @@ import NoData from '../../components/NoData/NoData';
 import PanelStyles from '../../panel.module.scss';
 import type { PanelRendererProps } from '../../types/rendererProps';
 import { resolveDecimalPrecision } from '../../utils/chartAppearance/resolvers';
-import { enrichPieClick } from '../../utils/drilldown/enrichPieClick';
+import { resolveInteractionContext } from '../../interactions/resolveContext';
 import { getBuilderQueries } from '../../utils/getBuilderQueries';
 import { getPanelTimeRange } from '../../utils/getPanelTimeRange';
 import { mapNumberThresholds } from '../NumberPanel/utils';
@@ -15,12 +15,12 @@ import type { TopListRow } from './types';
 import { ACCENT_COLOR, type RowColors } from './utils/rowDisplay';
 
 function TopListPanelRenderer({
+	panelId,
 	panel,
 	data,
 	isFetching,
 	refetch,
-	onClick,
-	enableDrillDown,
+	interactions,
 }: PanelRendererProps<'signoz/TopListPanel'>): JSX.Element {
 	const spec = panel.spec.plugin.spec;
 
@@ -50,27 +50,21 @@ function TopListPanelRenderer({
 			colors: RowColors,
 			coordinates: { x: number; y: number },
 		): void => {
-			if (!onClick) {
-				return;
-			}
-			const payload = enrichPieClick({
-				slice: {
-					label: row.label,
-					value: row.value ?? 0,
-					color: colors.barColor ?? ACCENT_COLOR,
-					queryName: row.queryName,
-					labels: row.labels,
-				},
-				missingLabels: row.missingLabels,
+			const context = resolveInteractionContext({
+				panelId,
+				queryName: row.queryName,
 				builderQueries,
-				coordinates,
+				labels: row.labels,
+				missingKeys: row.missingLabels,
 				timeRange: getPanelTimeRange(data.requestPayload),
+				label: row.label,
+				color: colors.barColor ?? ACCENT_COLOR,
 			});
-			if (payload) {
-				onClick(payload);
+			if (context) {
+				interactions?.openMenu(context, coordinates);
 			}
 		},
-		[onClick, builderQueries, data.requestPayload],
+		[interactions, panelId, builderQueries, data.requestPayload],
 	);
 
 	return (
@@ -91,7 +85,7 @@ function TopListPanelRenderer({
 					barColor={spec.appearance?.barColor ?? undefined}
 					showRank={spec.appearance?.showRank}
 					showShare={spec.appearance?.showShare}
-					onSelect={enableDrillDown ? handleSelect : undefined}
+					onSelect={interactions ? handleSelect : undefined}
 				/>
 			)}
 		</div>

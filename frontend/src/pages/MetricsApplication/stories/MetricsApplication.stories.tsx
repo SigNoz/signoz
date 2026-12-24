@@ -7,8 +7,10 @@ import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import MetricsApplication from '../MetricsApplication';
 import {
+	hoverApdexWithoutHint,
 	openApDexSettings,
 	openDownloadMenu,
+	openLatencyMenu,
 } from './__story_mockdata__/metricsApplication.play';
 import { metricsApplicationMocks } from './MetricsApplication.stories.mocks';
 
@@ -42,6 +44,22 @@ type Story = StoryObj<MetricsApplicationArgs>;
  * selected range, with the key operations behind them.
  */
 export const Default: Story = {};
+
+/**
+ * The latency chart clicked: the context menu opens at the point, and the hover
+ * tooltip is not pinned under it.
+ */
+export const LatencyChartMenu: Story = {
+	play: openLatencyMenu,
+};
+
+/**
+ * The apdex chart hovered: a formula alone offers no actions, so the tooltip
+ * carries no hint.
+ */
+export const ApdexTooltip: Story = {
+	play: hoverApdexWithoutHint,
+};
 
 /**
  * The overview read from span metrics, which the `use_span_metrics` flag

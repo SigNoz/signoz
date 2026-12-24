@@ -31,9 +31,7 @@ export default function ChartWrapper({
 	showTooltip = true,
 	showLegend = true,
 	canPinTooltip = false,
-	pinKey,
 	onClick,
-	shouldPinOnClick,
 	onPinChange,
 	syncMode,
 	syncKey,
@@ -45,7 +43,6 @@ export default function ChartWrapper({
 	yAxisUnit,
 	groupByPerQuery,
 	customTooltip,
-	pinnedTooltipElement,
 	tooltipPortalRoot,
 	customLegend,
 	legendLabels,
@@ -139,9 +136,7 @@ export default function ChartWrapper({
 							<TooltipPlugin
 								config={config}
 								canPinTooltip={canPinTooltip}
-								pinKey={pinKey}
 								onClick={onClick}
-								shouldPinOnClick={shouldPinOnClick}
 								onPinChange={onPinChange}
 								syncMode={syncMode}
 								maxWidth={Math.max(
@@ -151,7 +146,6 @@ export default function ChartWrapper({
 								syncKey={syncKey}
 								syncMetadata={syncMetadata}
 								render={renderTooltipCallback}
-								pinnedTooltipElement={pinnedTooltipElement}
 								portalRoot={tooltipPortalRoot}
 							/>
 						)}

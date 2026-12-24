@@ -33,6 +33,8 @@ interface UsePieTooltipArgs {
 	formatValue: (value: number) => string;
 	setFocusedKey: (key: string | null) => void;
 	onSliceClick: PieChartProps['onSliceClick'];
+	/** Every slice click pins, for actions docked under the tooltip. */
+	pinsOnClick: boolean;
 }
 
 interface UsePieTooltipResult {
@@ -41,6 +43,7 @@ interface UsePieTooltipResult {
 	tooltipLeft?: number;
 	tooltipData?: PieTooltipData;
 	isPinned: boolean;
+	pinnedSlice: PieSlice | null;
 	unpin: () => void;
 	handleSliceHover: (
 		slice: PieSlice,
@@ -57,7 +60,8 @@ interface UsePieTooltipResult {
 /**
  * The Pie tooltip on the charts' interaction store: the hovered arc is the hit, the
  * cursor is the pointer over the svg. A grouped slice's click pins it so its members
- * can be drilled into; Esc or a click outside unpins.
+ * can be drilled into, and so does any click when actions dock under the tooltip;
+ * Esc or a click outside unpins.
  */
 export function usePieTooltip({
 	slices,
@@ -65,6 +69,7 @@ export function usePieTooltip({
 	formatValue,
 	setFocusedKey,
 	onSliceClick,
+	pinsOnClick,
 }: UsePieTooltipArgs): UsePieTooltipResult {
 	const [store] = useState(createInteractionStore);
 	const { hit, cursor, isPinned } = useStore(
@@ -189,7 +194,7 @@ export function usePieTooltip({
 
 	const handleSliceClick = useCallback(
 		(slice: PieSlice, event: ReactMouseEvent<SVGGElement>): void => {
-			if (slice.groupedMembers) {
+			if (slice.groupedMembers || pinsOnClick) {
 				if (pinnedSlice === slice) {
 					unpin();
 					return;
@@ -208,7 +213,7 @@ export function usePieTooltip({
 			}
 			onSliceClick?.(slice, { x: event.clientX, y: event.clientY });
 		},
-		[store, pinnedSlice, unpin, setHover, onSliceClick],
+		[store, pinnedSlice, unpin, setHover, onSliceClick, pinsOnClick],
 	);
 
 	const handleMemberClick = useCallback(
@@ -234,6 +239,7 @@ export function usePieTooltip({
 		tooltipLeft: cursor?.left,
 		tooltipData: hit ? tooltipDataByKey.get(hit.key) : undefined,
 		isPinned,
+		pinnedSlice,
 		unpin,
 		handleSliceHover,
 		handleSliceLeave,

@@ -33,15 +33,15 @@ jest.mock(
 	() => ({
 		__esModule: true,
 		default: ({
-			enableDrillDown,
+			interactions,
 			panelId,
 		}: {
-			enableDrillDown?: boolean;
+			interactions?: unknown;
 			panelId: string;
 		}): JSX.Element => (
 			<div
 				data-testid="panel-body"
-				data-drilldown={String(!!enableDrillDown)}
+				data-drilldown={String(!!interactions)}
 				data-panel-id={panelId}
 			/>
 		),

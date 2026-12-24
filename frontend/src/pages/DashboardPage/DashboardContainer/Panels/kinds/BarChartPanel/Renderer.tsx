@@ -1,5 +1,5 @@
 import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
-import { useCallback, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import type { DashboardtypesBarChartPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import BarChart from 'lib/visualization/charts/BarChart/BarChart';
 import ChartManager from 'lib/visualization/components/ChartManager/ChartManager';
@@ -18,20 +18,18 @@ import { useTimezone } from 'providers/Timezone';
 import NoData from '../../components/NoData/NoData';
 import { useGroupByPerQuery } from '../../hooks/useGroupByPerQuery';
 import { usePanelPinChange } from '../../hooks/usePanelPinChange';
+import { useSeriesTooltipActions } from '../../hooks/useSeriesTooltipActions';
 import PanelStyles from '../../panel.module.scss';
 import { PanelRendererProps } from '../../types/rendererProps';
 import {
 	resolveDecimalPrecision,
 	resolveLegendPosition,
 } from '../../utils/chartAppearance/resolvers';
-import { stepClickTimeRange } from '../../utils/drilldown/chartClickTimeRange';
-import { enrichChartClick } from '../../utils/drilldown/enrichChartClick';
 import { getBuilderQueries } from '../../utils/getBuilderQueries';
 import { getPanelTimeRange } from '../../utils/getPanelTimeRange';
 import { sortSeriesByMeanDesc } from '../../utils/sortSeriesByMean';
 
 import { buildBarChartConfig } from './utils/buildConfig';
-import { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 
 function BarPanelRenderer({
 	panelId,
@@ -39,12 +37,11 @@ function BarPanelRenderer({
 	data,
 	isFetching,
 	refetch,
-	onClick,
 	onDragSelect,
 	dashboardPreference,
 	panelMode,
 	onCloseStandaloneView,
-	enableDrillDown,
+	interactions,
 	onPinChange,
 }: PanelRendererProps<'signoz/BarChartPanel'>): JSX.Element {
 	const graphRef = useRef<HTMLDivElement>(null);
@@ -161,31 +158,13 @@ function BarPanelRenderer({
 	// settings aren't inherited — the only way to fully reset the uPlot instance.
 	const key = `${dashboardPreference?.syncMode}-${dashboardPreference?.syncFilterMode}`;
 
-	const handleChartClick = useCallback(
-		(args: ChartClickData): void => {
-			if (!onClick) {
-				return;
-			}
-			const payload = enrichChartClick({
-				clickData: args,
-				series: flatSeries,
-				builderQueries,
-			});
-			if (!payload) {
-				return;
-			}
-			const timeRange = stepClickTimeRange({
-				clickedDataTimestamp: args.clickedDataTimestamp,
-				queryName: payload.context.queryName,
-				builderQueries,
-				stepInterval: getExecStats(data.response)?.stepIntervals?.[
-					payload.context.queryName
-				],
-			});
-			onClick({ ...payload, context: { ...payload.context, timeRange } });
-		},
-		[onClick, flatSeries, builderQueries, data.response],
-	);
+	const tooltipActions = useSeriesTooltipActions({
+		interactions,
+		panelId,
+		series: flatSeries,
+		builderQueries,
+		response: data.response,
+	});
 
 	return (
 		<div
@@ -217,8 +196,8 @@ function BarPanelRenderer({
 						stack={
 							spec.visualization?.stackedBarChart ? StackMode.Normal : StackMode.None
 						}
-						tooltipHint={enableDrillDown ? DRILLDOWN_HINT : undefined}
-						onClick={enableDrillDown ? handleChartClick : undefined}
+						tooltipHint={interactions ? DRILLDOWN_HINT : undefined}
+						tooltipActions={tooltipActions}
 						onPinChange={handlePinChange}
 					/>
 				)}

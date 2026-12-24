@@ -24,6 +24,15 @@ export const METRICS_APPLICATION_TABS = [
 export type MetricsApplicationTabKey =
 	(typeof METRICS_APPLICATION_TABS)[number];
 
+/** The overview graphs a play hovers are drawn: their tab is open and they have a series. */
+export const showsOverviewGraphs = ({
+	tab,
+	series,
+}: {
+	tab: MetricsApplicationTabKey;
+	series: number;
+}): boolean => tab === 'OVER_METRICS' && series > 0;
+
 export const SERVICE_MODES = ['traces', 'span-metrics'] as const;
 
 export type ServiceMode = (typeof SERVICE_MODES)[number];

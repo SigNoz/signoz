@@ -13,6 +13,7 @@ import type {
 	PanelQueryData,
 } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 
+import type { PanelInteractions } from '../interactions/types';
 import type { PanelInteractionMap } from './interactions';
 import type { PanelKind } from './panelKind';
 
@@ -39,8 +40,8 @@ export interface BaseRendererProps {
 	error: Error | null;
 	/** Re-run the panel query; wired to the no-data Retry affordance. Optional so standalone call sites (e.g. the editor preview) can omit it. */
 	refetch?: () => void;
-	/** Gate for the drill-down right-click menu. Off by default in V2. */
-	enableDrillDown?: boolean;
+	/** The host's actions for a click; absent when the panel has none. */
+	interactions?: PanelInteractions;
 	/** Render context (dashboard widget vs. standalone vs. editor); see PanelMode. */
 	panelMode: PanelMode;
 	/** Dashboard-level preferences propagated to every panel; shell resolves, renderer consumes. */
