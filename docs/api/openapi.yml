@@ -8383,7 +8383,7 @@ components:
       - state
       - updatedAt
       type: object
-    LogpipelinetypesUpdatableLogPipelineOrder:
+    LogpipelinetypesUpdatableLogPipelinePosition:
       properties:
         ids:
           description: The ids of all the pipelines, in the order they should run.
@@ -24336,17 +24336,17 @@ paths:
       tags:
       - logpipelines
       x-signoz-stability: development
-  /api/v2/log_pipelines/order:
+  /api/v2/log_pipelines/position:
     put:
       deprecated: false
       description: Sets the order the pipelines run in. ids must list every pipeline.
         The new order reaches collectors at the next sync.
-      operationId: UpdateLogPipelinesOrder
+      operationId: UpdateLogPipelinesPosition
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LogpipelinetypesUpdatableLogPipelineOrder'
+              $ref: '#/components/schemas/LogpipelinetypesUpdatableLogPipelinePosition'
       responses:
         "204":
           description: No Content
@@ -24374,6 +24374,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/RenderErrorResponse'
           description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Conflict
         "500":
           content:
             application/json:

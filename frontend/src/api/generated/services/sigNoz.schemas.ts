@@ -9943,7 +9943,7 @@ export interface LogpipelinetypesUpdatableLogPipelineDTO {
 	updatedAt: string;
 }
 
-export interface LogpipelinetypesUpdatableLogPipelineOrderDTO {
+export interface LogpipelinetypesUpdatableLogPipelinePositionDTO {
 	/**
 	 * @type array
 	 * @description The ids of all the pipelines, in the order they should run.
