@@ -3,6 +3,7 @@ import {
 	useCallback,
 	useEffect,
 	useMemo,
+	useRef,
 	useState,
 } from 'react';
 import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
@@ -14,8 +15,9 @@ import { getPanelDefinition } from '../registry';
 import { getBuilderQueries } from '../utils/getBuilderQueries';
 import { getPanelQueryType } from '../utils/getPanelQueryType';
 import PanelActions from './PanelActions';
-import { type ActionScope, hasActions, sourcesForClick } from './providers';
-import { useDrilldownActions } from './useDrilldownActions';
+import { hasActions, sourcesForClick } from './providers';
+import type { ActionScope } from './providers/types';
+import { useDrilldownSources } from './useDrilldownSources';
 import type {
 	InteractionContext,
 	OpenDrilldownView,
@@ -45,15 +47,14 @@ export function usePanelInteractionHost(
 	const scope = useMemo<ActionScope>(() => {
 		const queryType = getPanelQueryType(panel);
 		return {
-			panelId,
 			kind,
 			hasBuilderQuery:
 				!!queryType &&
 				isBuilderQueryType(queryType) &&
 				getBuilderQueries(queries).some((query) => !query.disabled),
 		};
-	}, [panelId, kind, panel, queries]);
-	const sources = useDrilldownActions();
+	}, [kind, panel, queries]);
+	const sources = useDrilldownSources();
 	const isEnabled =
 		isDrilldownVisible &&
 		getPanelDefinition(kind).actions.drilldown &&
@@ -62,8 +63,9 @@ export function usePanelInteractionHost(
 	const [menuContext, setMenuContext] = useState<InteractionContext | null>(
 		null,
 	);
-	const [isMenuOpen, setMenuOpen] = useState(false);
-	const menuHandle = usePopoverHandle(setMenuOpen);
+	const [isMenuOpen, setIsMenuOpen] = useState(false);
+	const menuHandle = usePopoverHandle(setIsMenuOpen);
+	const menuRef = useRef<HTMLDivElement>(null);
 	const closeMenu = useCallback((): void => menuHandle.close(), [menuHandle]);
 
 	// The menu sits at a viewport point, so a scroll or resize would leave it behind
@@ -74,11 +76,11 @@ export function usePanelInteractionHost(
 			return undefined;
 		}
 		const onScroll = (event: Event): void => {
-			const target = event.target as Element | null;
-			if (target?.closest?.('[data-testid="panel-action-menu"]')) {
-				return;
+			const isInMenu =
+				event.target instanceof Node && menuRef.current?.contains(event.target);
+			if (!isInMenu) {
+				closeMenu();
 			}
-			closeMenu();
 		};
 		window.addEventListener('scroll', onScroll, true);
 		window.addEventListener('resize', closeMenu);
@@ -93,11 +95,12 @@ export function usePanelInteractionHost(
 		if (!isEnabled) {
 			return undefined;
 		}
-		const answers = (context: InteractionContext): boolean =>
+		const hasSourcesForClick = (context: InteractionContext): boolean =>
 			sourcesForClick(sources, context, scope).length > 0;
 		return {
+			hasActions: hasSourcesForClick,
 			renderActions: (context, onClose): ReactNode =>
-				answers(context) && (
+				hasSourcesForClick(context) && (
 					<PanelActions
 						context={context}
 						panel={panel}
@@ -108,7 +111,7 @@ export function usePanelInteractionHost(
 					/>
 				),
 			openMenu: (context, anchor): void => {
-				if (answers(context)) {
+				if (hasSourcesForClick(context)) {
 					setMenuContext(context);
 					menuHandle.showAt(anchor);
 				}
@@ -125,7 +128,7 @@ export function usePanelInteractionHost(
 			testId="panel-action-menu"
 		>
 			{menuContext && (
-				<div className={styles.menu} data-testid="panel-action-menu">
+				<div ref={menuRef} className={styles.menu} data-testid="panel-action-menu">
 					<PanelActions
 						context={menuContext}
 						panel={panel}

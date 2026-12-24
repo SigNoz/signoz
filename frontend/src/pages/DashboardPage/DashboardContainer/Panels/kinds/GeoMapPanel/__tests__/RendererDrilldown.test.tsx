@@ -51,7 +51,7 @@ function renderWithDrilldown(
 			isFetching={false}
 			error={null}
 			panelMode={PanelMode.DASHBOARD_VIEW}
-			interactions={{ openMenu: jest.fn(), renderActions }}
+			interactions={{ hasActions: () => true, openMenu: jest.fn(), renderActions }}
 		/>,
 	);
 	return renderActions;
@@ -78,10 +78,7 @@ describe('GeoMapPanelRenderer drilldown', () => {
 		const props = lastMapProps();
 		expect(props.tooltipHint).toBe('Click for more actions');
 		const dismiss = jest.fn();
-		props.tooltipActions?.(
-			{ datum: props.data[1], clientX: 5, clientY: 6 },
-			dismiss,
-		);
+		props.tooltipActions?.({ datum: props.data[1] }, dismiss);
 
 		expect(renderActions).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -107,10 +104,7 @@ describe('GeoMapPanelRenderer drilldown', () => {
 
 		await screen.findByTestId('geo-map');
 		const props = lastMapProps();
-		props.tooltipActions?.(
-			{ datum: props.data[0], clientX: 0, clientY: 0 },
-			jest.fn(),
-		);
+		props.tooltipActions?.({ datum: props.data[0] }, jest.fn());
 
 		expect(renderActions).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -120,6 +114,16 @@ describe('GeoMapPanelRenderer drilldown', () => {
 			}),
 			expect.any(Function),
 		);
+	});
+
+	it('takes no click on a formula, which has no actions', async () => {
+		renderWithDrilldown(dataWith(['geo.country.iso_code'], ['F1'], [['US', 1]]), [
+			'geo.country.iso_code',
+		]);
+
+		await screen.findByTestId('geo-map');
+		expect(lastMapProps().tooltipActions).toBeUndefined();
+		expect(lastMapProps().tooltipHint).toBeUndefined();
 	});
 
 	it('leaves clicks alone without drilldown', async () => {

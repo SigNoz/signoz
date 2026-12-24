@@ -1,4 +1,4 @@
-import { getYAxisFormattedValue } from 'lib/visualization/format/yAxisConfig';
+import { getYAxisFormattedValue } from 'lib/visualization/format/valueFormat';
 import { expect, waitFor, within } from 'storybook/test';
 
 import {

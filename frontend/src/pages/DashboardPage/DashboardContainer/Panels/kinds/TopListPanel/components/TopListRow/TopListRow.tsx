@@ -14,7 +14,6 @@ import {
 	formatRowValue,
 	formatShare,
 	resolveRowColors,
-	type RowColors,
 } from '../../utils/rowDisplay';
 
 import styles from './TopListRow.module.scss';
@@ -40,7 +39,6 @@ interface TopListRowProps {
 	onHover: (rowKey: string, event: ReactMouseEvent<HTMLElement>) => void;
 	onSelect?: (
 		row: TopListRowData,
-		colors: RowColors,
 		coordinates: { x: number; y: number },
 		/** The row's button, when Enter or Space pressed it. */
 		keyboardTarget?: HTMLElement,
@@ -87,10 +85,10 @@ function TopListRow({
 		// Enter/Space clicks carry no pointer position; anchor the menu under the row.
 		if (event.detail === 0) {
 			const { left, bottom } = event.currentTarget.getBoundingClientRect();
-			onSelect(row, colors, { x: left, y: bottom }, event.currentTarget);
+			onSelect(row, { x: left, y: bottom }, event.currentTarget);
 			return;
 		}
-		onSelect(row, colors, { x: event.clientX, y: event.clientY });
+		onSelect(row, { x: event.clientX, y: event.clientY });
 	};
 
 	const handleMouseMove = (event: ReactMouseEvent<HTMLElement>): void =>

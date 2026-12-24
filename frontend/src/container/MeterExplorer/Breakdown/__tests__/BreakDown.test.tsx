@@ -1,7 +1,7 @@
 import type { DashboardtypesGettableDashboardV2DTO } from 'api/generated/services/sigNoz.schemas';
 import type { DashboardControlsInput } from 'pages/DashboardPage/DashboardContainer/controls/types';
 import { LOCALSTORAGE } from 'constants/localStorage';
-import type { ActionSource } from 'pages/DashboardPage/DashboardContainer/Panels/interactions';
+import type { ActionSource } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/providers/types';
 import { resolveControls } from 'pages/DashboardPage/DashboardContainer/controls/dashboardControls';
 import {
 	NO_DELAY_USER_EVENT,

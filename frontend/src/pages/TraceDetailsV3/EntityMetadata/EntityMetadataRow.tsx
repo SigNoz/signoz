@@ -1,7 +1,7 @@
 import { CalendarClock, Coins, Landmark, Server, Timer } from '@signozhq/icons';
 import { Badge } from '@signozhq/ui/badge';
 import cx from 'classnames';
-import { getYAxisFormattedValue } from 'lib/visualization/format/yAxisConfig';
+import { getYAxisFormattedValue } from 'lib/visualization/format/valueFormat';
 import HttpStatusBadge from 'components/HttpStatusBadge/HttpStatusBadge';
 
 import {

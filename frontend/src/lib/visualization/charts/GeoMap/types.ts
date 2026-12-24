@@ -128,8 +128,6 @@ export interface GeoMapSelection {
 	datum: GeoMapDatum;
 	/** Set on the `points` layer: the point clicked. */
 	point?: GeoMapPoint;
-	clientX: number;
-	clientY: number;
 }
 
 export interface GeoMapProps {

@@ -44,10 +44,9 @@ function TopListPanelRenderer({
 		[panel.spec.queries],
 	);
 
-	// A click pins the row's tooltip, and the panel's actions for the row dock under it.
-	const renderActions = useCallback(
-		(row: TopListRow, colors: RowColors, dismiss: () => void): ReactNode => {
-			const context = resolveInteractionContext({
+	const resolveRowContext = useCallback(
+		(row: TopListRow, color?: string) =>
+			resolveInteractionContext({
 				panelId,
 				queryName: row.queryName,
 				builderQueries,
@@ -55,11 +54,20 @@ function TopListPanelRenderer({
 				missingKeys: row.missingLabels,
 				timeRange: getPanelTimeRange(data.requestPayload),
 				label: row.label,
-				color: colors.barColor ?? ACCENT_COLOR,
-			});
+				color,
+			}),
+		[panelId, builderQueries, data.requestPayload],
+	);
+	// A click pins the row's tooltip, and the panel's actions for the row dock under it.
+	// Every row ranks the same query, so rows with no actions, such as a formula's, take no click.
+	const rowContext = rows.length > 0 ? resolveRowContext(rows[0]) : null;
+	const hasRowActions = !!rowContext && !!interactions?.hasActions(rowContext);
+	const tooltipActions = useCallback(
+		(row: TopListRow, colors: RowColors, dismiss: () => void): ReactNode => {
+			const context = resolveRowContext(row, colors.barColor ?? ACCENT_COLOR);
 			return context && interactions?.renderActions(context, dismiss);
 		},
-		[interactions, panelId, builderQueries, data.requestPayload],
+		[interactions, resolveRowContext],
 	);
 
 	return (
@@ -80,7 +88,7 @@ function TopListPanelRenderer({
 					barColor={spec.appearance?.barColor ?? undefined}
 					showRank={spec.appearance?.showRank}
 					showShare={spec.appearance?.showShare}
-					renderActions={interactions ? renderActions : undefined}
+					tooltipActions={hasRowActions ? tooltipActions : undefined}
 				/>
 			)}
 		</div>

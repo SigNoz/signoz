@@ -142,6 +142,13 @@ export default function GeoMapPanelBody({
 		() => getBuilderQueries(panel.spec.queries || []),
 		[panel.spec.queries],
 	);
+	// Color's query first, then size's: a formula is not a builder query, and a map of
+	// only formulas takes no click.
+	const drilldownQueryName = pickBuilderQueryName(
+		[colorColumn?.queryName, sizeColumn?.queryName],
+		builderQueries,
+	);
+	const hasPlaceActions = !!interactions && !!drilldownQueryName;
 	// A click pins the map's tooltip, and the panel's actions for the place dock under it.
 	const tooltipActions = useCallback(
 		({ datum, point }: GeoMapSelection, dismiss: () => void): ReactNode => {
@@ -153,13 +160,9 @@ export default function GeoMapPanelBody({
 			const groupColumns = (table?.columns ?? []).filter(
 				(column) => !column.isValueColumn,
 			);
-			// Color's query first, then size's: a formula is not a builder query.
 			const context = resolveInteractionContext({
 				panelId,
-				queryName: pickBuilderQueryName(
-					[colorColumn?.queryName, sizeColumn?.queryName],
-					builderQueries,
-				),
+				queryName: drilldownQueryName,
 				builderQueries,
 				labels: Object.fromEntries(
 					groupColumns.map((column) => [
@@ -179,8 +182,7 @@ export default function GeoMapPanelBody({
 			panelId,
 			table,
 			geoData.rowIndexById,
-			colorColumn?.queryName,
-			sizeColumn?.queryName,
+			drilldownQueryName,
 			builderQueries,
 			data.requestPayload,
 		],
@@ -224,8 +226,8 @@ export default function GeoMapPanelBody({
 			showLabels={chartAppearance?.labels ?? true}
 			colorKeys={colorKeys}
 			legendPosition={resolveLegendPosition(spec.legend?.position)}
-			tooltipActions={interactions ? tooltipActions : undefined}
-			tooltipHint={interactions ? DRILLDOWN_HINT : undefined}
+			tooltipActions={hasPlaceActions ? tooltipActions : undefined}
+			tooltipHint={hasPlaceActions ? DRILLDOWN_HINT : undefined}
 			isDarkMode={isDarkMode}
 		/>
 	);

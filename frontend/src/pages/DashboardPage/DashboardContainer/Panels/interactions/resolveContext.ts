@@ -8,7 +8,10 @@ import type { BuilderQuery } from 'types/api/v5/queryRange';
 
 import { stepClickTimeRange } from '../utils/drilldown/chartClickTimeRange';
 import { getGroupByFilters } from '../utils/drilldown/getGroupByFilters';
-import { resolveDrilldownSignal } from '../utils/drilldown/signal';
+import {
+	resolveDrilldownSignal,
+	resolveSharedSignal,
+} from '../utils/drilldown/signal';
 import type { InteractionContext } from './types';
 
 export interface ResolveContextArgs {
@@ -29,7 +32,8 @@ export interface ResolveContextArgs {
 
 /**
  * The context of a click, for any panel kind. Null when the click names no query.
- * A formula has no group-by of its own, so its context carries no filters.
+ * A formula has no group-by or signal of its own, so its context carries no filters,
+ * and a signal only when every query the panel has shares it.
  */
 export function resolveInteractionContext({
 	panelId,
@@ -50,7 +54,9 @@ export function resolveInteractionContext({
 	return {
 		panelId,
 		queryName,
-		signal: resolveDrilldownSignal(builderQuery ?? builderQueries[0]),
+		signal: builderQuery
+			? resolveDrilldownSignal(builderQuery)
+			: resolveSharedSignal(builderQueries),
 		filters:
 			filters ??
 			(builderQuery ? getGroupByFilters(labels, builderQuery, missingKeys) : []),

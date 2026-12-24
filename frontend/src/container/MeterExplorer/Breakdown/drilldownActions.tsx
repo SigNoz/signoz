@@ -1,55 +1,63 @@
 import { ChartArea, DraftingCompass, ScrollText } from '@signozhq/icons';
-import ROUTES from 'constants/routes';
+import logEvent from 'api/common/logEvent';
+import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
-import createQueryParams from 'lib/createQueryParams';
-import type {
-	Action,
-	ActionSource,
-	InteractionContext,
-} from 'pages/DashboardPage/DashboardContainer/Panels/interactions';
+import { initialQueriesMap } from 'constants/queryBuilder';
+import ROUTES from 'constants/routes';
+import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
+import type { ActionSource } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/providers/types';
+import type { Action } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/types';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
+import { buildExplorerNavigationUrl } from 'utils/buildExplorerNavigationUrl';
 
-import { meteredSignalOf } from './dashboard';
+import { meteredSignalOf } from './meteredSignal';
 
 const RECORDS = {
-	logs: {
+	[TelemetrytypesSignalDTO.logs]: {
 		id: 'view-ingested-logs',
-		label: 'View the logs',
+		label: 'View in Logs',
+		event: 'viewLogs',
 		route: ROUTES.LOGS_EXPLORER,
 		icon: <ScrollText size={16} />,
 	},
-	traces: {
+	[TelemetrytypesSignalDTO.traces]: {
 		id: 'view-ingested-spans',
-		label: 'View the spans',
+		label: 'View in Traces',
+		event: 'viewTraces',
 		route: ROUTES.TRACES_EXPLORER,
 		icon: <DraftingCompass size={16} />,
 	},
 };
 
-function explorerUrl(
-	route: string,
-	timeRange: InteractionContext['timeRange'],
-	query?: Query,
-): string {
-	return `${route}?${createQueryParams({
-		...(query && {
-			[QueryParams.compositeQuery]: encodeURIComponent(JSON.stringify(query)),
-		}),
-		...(timeRange && {
-			[QueryParams.startTime]: timeRange.startTime.toString(),
-			[QueryParams.endTime]: timeRange.endTime.toString(),
-		}),
-	})}`;
+interface ExplorerTarget {
+	event: string;
+	route: string;
+	query: Query;
+	startTime: number;
+	endTime: number;
 }
 
-/** The clicked metric in Meter Explorer, and the logs or spans it metered, over the clicked window. */
+/** The metric in Meter Explorer over the dashboard's window, and the logs or spans it metered over the clicked one. */
 const meterSource: ActionSource = {
 	id: 'cost-meter',
 	needsBuilderQuery: true,
 	provide: (context, env) => {
-		const open = (url: string) => (): void => {
-			env.navigate(url, true);
-			env.close();
+		const open =
+			({ event, route, query, startTime, endTime }: ExplorerTarget) =>
+			(): void => {
+				void logEvent(DashboardDetailEvents.DrilldownAction, { action: event });
+				env.navigate(
+					buildExplorerNavigationUrl(route, query, {
+						[QueryParams.startTime]: startTime,
+						[QueryParams.endTime]: endTime,
+					}),
+					true,
+				);
+				env.close();
+			};
+		const wholeWindow = {
+			startTime: env.timeRange.startMs,
+			endTime: env.timeRange.endMs,
 		};
 		const actions: Action[] = [
 			{
@@ -57,25 +65,36 @@ const meterSource: ActionSource = {
 				testId: 'drilldown-open-meter-explorer',
 				label: 'Open in Meter Explorer',
 				icon: <ChartArea size={16} />,
-				run: open(explorerUrl(ROUTES.METER_EXPLORER, context.timeRange, env.query)),
+				// The clicked hour alone would plot a single bar.
+				run: open({
+					event: 'openMeterExplorer',
+					route: ROUTES.METER_EXPLORER,
+					query: env.query,
+					...wholeWindow,
+				}),
 			},
 		];
-		const signal = meteredSignalOf(context.panelId);
+		const signal = meteredSignalOf(env.query);
 		if (signal) {
-			const { id, label, route, icon } = RECORDS[signal];
+			const { id, label, event, route, icon } = RECORDS[signal];
 			actions.push({
 				id,
 				testId: `drilldown-${id}`,
 				label,
 				icon,
-				run: open(explorerUrl(route, context.timeRange)),
+				run: open({
+					event,
+					route,
+					query: initialQueriesMap[signal],
+					...(context.timeRange ?? wholeWindow),
+				}),
 			});
 		}
 		return actions;
 	},
 };
 
-/** Cost meter panels have no group-by, no variables and no View, so none of the built-in actions fit. */
+/** Cost meter panels have no group-by, no variables and no View, so none of the built-in sources fit. */
 export const COST_METER_DRILLDOWN_ACTIONS: readonly ActionSource[] = [
 	meterSource,
 ];

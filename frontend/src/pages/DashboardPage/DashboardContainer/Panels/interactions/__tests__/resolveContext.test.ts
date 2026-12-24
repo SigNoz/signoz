@@ -130,6 +130,16 @@ describe('resolveInteractionContext', () => {
 		).toMatchObject({ queryName: 'F1', signal: 'traces', filters: [] });
 	});
 
+	it('leaves the signal of a formula over mixed signals unset', () => {
+		expect(
+			resolveInteractionContext({
+				panelId: 'p1',
+				queryName: 'F1',
+				builderQueries: [grouped('A', 'traces'), grouped('B', 'logs')],
+			})?.signal,
+		).toBeUndefined();
+	});
+
 	it('resolves nothing without a query', () => {
 		expect(
 			resolveInteractionContext({
