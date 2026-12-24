@@ -32,7 +32,7 @@ import {
 import {
 	getToolTipValue,
 	getYAxisFormattedValue,
-} from 'lib/visualization/format/yAxisConfig';
+} from 'lib/visualization/format/valueFormat';
 
 export const toggleGraph = (
 	graphIndex: number,

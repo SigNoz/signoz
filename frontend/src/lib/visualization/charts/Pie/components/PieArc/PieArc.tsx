@@ -1,6 +1,6 @@
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import type { PrecisionOption } from 'lib/visualization/format/precision';
-import { getYAxisFormattedValue } from 'lib/visualization/format/yAxisConfig';
+import { getYAxisFormattedValue } from 'lib/visualization/format/valueFormat';
 
 import { PieSlice } from 'lib/visualization/charts/types';
 
@@ -74,7 +74,6 @@ export default function PieArc({
 
 	return (
 		<g
-			data-pie-arc=""
 			data-testid="pie-arc"
 			onMouseEnter={(event): void => onHover(slice, event)}
 			onMouseMove={(event): void => onHover(slice, event)}

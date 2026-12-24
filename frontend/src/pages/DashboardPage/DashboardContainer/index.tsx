@@ -14,7 +14,7 @@ import type {
 	QueryRunner,
 } from './store/slices/editContextSlice';
 import type { DashboardControlsInput } from './controls/types';
-import type { DrilldownActionsInput } from './Panels/interactions';
+import type { DrilldownActionsInput } from './Panels/interactions/providers/types';
 import { hasVisibleControl } from './controls/dashboardControls';
 import { useDashboardControlGroup } from './controls/useDashboardControlGroup';
 import styles from './DashboardContainer.module.scss';

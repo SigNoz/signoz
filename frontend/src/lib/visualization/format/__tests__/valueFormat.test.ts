@@ -1,5 +1,5 @@
 import { PrecisionOptionsEnum } from '../precision';
-import { getYAxisFormattedValue } from '../yAxisConfig';
+import { getYAxisFormattedValue } from '../valueFormat';
 
 const testFullPrecisionGetYAxisFormattedValue = (
 	value: string,

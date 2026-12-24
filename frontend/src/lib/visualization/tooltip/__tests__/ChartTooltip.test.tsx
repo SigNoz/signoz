@@ -134,7 +134,7 @@ describe('ChartTooltip', () => {
 		const rows = Array.from({ length: 12 }, (_, i) => row(`svc-${i}`));
 		renderTooltip(
 			{ sections: [{ id: 's', rows }] },
-			{ isPinned: true, placeholder: 'Search groups...' },
+			{ isPinned: true, searchPlaceholder: 'Search groups...' },
 		);
 
 		// The test ID lands on the design system's input frame; the input inside it

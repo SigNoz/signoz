@@ -7,20 +7,20 @@ import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import {
-	type ActionScope,
-	type ActionSource,
 	appliesTo,
 	collectActions,
-	DEFAULT_DRILLDOWN_ACTIONS,
 	hasActions,
-	resolveDrilldownActions,
+	resolveDrilldownSources,
 } from '../providers';
 import { breakoutProvider } from '../providers/breakout';
+import { DEFAULT_DRILLDOWN_SOURCES } from '../providers/constants';
 import { exploreProvider } from '../providers/explore';
 import { filterProvider } from '../providers/filter';
 import { buildContextVariables, linksProvider } from '../providers/links';
+import type { ActionScope, ActionSource } from '../providers/types';
 import { variablesProvider } from '../providers/variables';
 import type { Action, ActionEnvironment, InteractionContext } from '../types';
+import { fakeActionEnvironment } from './fixtures';
 
 jest.mock('api/common/logEvent', () => ({
 	__esModule: true,
@@ -28,7 +28,6 @@ jest.mock('api/common/logEvent', () => ({
 }));
 
 const BUILDER_SCOPE: ActionScope = {
-	panelId: 'p1',
 	kind: 'signoz/TimeSeriesPanel',
 	hasBuilderQuery: true,
 };
@@ -64,31 +63,9 @@ const context = (
 	...overrides,
 });
 
-function fakeEnv(
+const fakeEnv = (
 	overrides: Partial<ActionEnvironment> = {},
-): ActionEnvironment {
-	return {
-		dashboardId: 'd1',
-		panelType: PANEL_TYPES.TIME_SERIES,
-		links: [],
-		query,
-		resolvedQuery: query,
-		isResolving: false,
-		openView: jest.fn(),
-		navigate: jest.fn(),
-		openUrl: jest.fn(),
-		timeRange: { startMs: 1_000, endMs: 2_000 },
-		variables: {
-			all: [],
-			selection: {},
-			setSelection: jest.fn(),
-			create: jest.fn().mockResolvedValue(undefined),
-			isEditable: true,
-		},
-		close: jest.fn(),
-		...overrides,
-	};
-}
+): ActionEnvironment => fakeActionEnvironment(query, overrides);
 
 const byTestId = (actions: Action[], testId: string): Action => {
 	const action = actions.find((entry) => entry.testId === testId);
@@ -192,7 +169,7 @@ describe('filterProvider', () => {
 	it('offers nothing outside a group cell, and is the only provider inside one', () => {
 		expect(filterProvider(context(), fakeEnv())).toStrictEqual([]);
 		const inside = collectActions(
-			DEFAULT_DRILLDOWN_ACTIONS,
+			DEFAULT_DRILLDOWN_SOURCES,
 			cell,
 			fakeEnv(),
 			BUILDER_SCOPE,
@@ -419,7 +396,7 @@ describe('linksProvider', () => {
 describe('collectActions', () => {
 	it('lists the variables, the explorers, the breakout and the links in that order', () => {
 		const ids = collectActions(
-			DEFAULT_DRILLDOWN_ACTIONS,
+			DEFAULT_DRILLDOWN_SOURCES,
 			context(),
 			fakeEnv(),
 			BUILDER_SCOPE,
@@ -435,10 +412,10 @@ describe('collectActions', () => {
 	it('offers nothing on a panel without a builder query that runs', () => {
 		const scope = { ...BUILDER_SCOPE, hasBuilderQuery: false };
 		expect(
-			collectActions(DEFAULT_DRILLDOWN_ACTIONS, context(), fakeEnv(), scope),
+			collectActions(DEFAULT_DRILLDOWN_SOURCES, context(), fakeEnv(), scope),
 		).toStrictEqual([]);
-		expect(hasActions(DEFAULT_DRILLDOWN_ACTIONS, scope)).toBe(false);
-		expect(hasActions(DEFAULT_DRILLDOWN_ACTIONS, BUILDER_SCOPE)).toBe(true);
+		expect(hasActions(DEFAULT_DRILLDOWN_SOURCES, scope)).toBe(false);
+		expect(hasActions(DEFAULT_DRILLDOWN_SOURCES, BUILDER_SCOPE)).toBe(true);
 	});
 });
 
@@ -454,17 +431,17 @@ describe('host action sources', () => {
 		);
 
 	it('offers the built-in sources when the host passes none', () => {
-		expect(resolveDrilldownActions(null)).toBe(DEFAULT_DRILLDOWN_ACTIONS);
+		expect(resolveDrilldownSources(null)).toBe(DEFAULT_DRILLDOWN_SOURCES);
 	});
 
 	it('replaces the built-in sources with a list', () => {
-		expect(ids(resolveDrilldownActions([usage]))).toStrictEqual([
+		expect(ids(resolveDrilldownSources([usage]))).toStrictEqual([
 			'usage:frontend',
 		]);
 	});
 
 	it('edits the built-in sources with a function, keeping their order', () => {
-		const sources = resolveDrilldownActions((defaults) => [
+		const sources = resolveDrilldownSources((defaults) => [
 			...defaults.filter((source) => source.id === 'variables'),
 			usage,
 		]);
@@ -483,7 +460,7 @@ describe('host action sources', () => {
 
 	it('offers a formula only the sources that need no builder query', () => {
 		expect(
-			ids([...DEFAULT_DRILLDOWN_ACTIONS, usage], context({ queryName: 'F1' })),
+			ids([...DEFAULT_DRILLDOWN_SOURCES, usage], context({ queryName: 'F1' })),
 		).toStrictEqual(['usage:frontend']);
 	});
 
@@ -501,7 +478,7 @@ describe('appliesTo', () => {
 		...overrides,
 	});
 
-	it('scopes a source to its kinds, its panels, and to panels with a builder query when it needs one', () => {
+	it('scopes a source to its kinds, and to panels with a builder query when it needs one', () => {
 		const noBuilder = { ...BUILDER_SCOPE, hasBuilderQuery: false };
 		expect(appliesTo(source({}), noBuilder)).toBe(true);
 		expect(appliesTo(source({ needsBuilderQuery: true }), noBuilder)).toBe(false);
@@ -511,7 +488,5 @@ describe('appliesTo', () => {
 		expect(
 			appliesTo(source({ kinds: ['signoz/TimeSeriesPanel'] }), BUILDER_SCOPE),
 		).toBe(true);
-		expect(appliesTo(source({ panels: ['p2'] }), BUILDER_SCOPE)).toBe(false);
-		expect(appliesTo(source({ panels: ['p1', 'p2'] }), BUILDER_SCOPE)).toBe(true);
 	});
 });
