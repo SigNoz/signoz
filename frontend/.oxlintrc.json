@@ -353,8 +353,12 @@
             "message": "[bundle] antd/lib is the CommonJS root and bundles every antd component. Import from 'antd' instead."
           },
           {
-            "name": "motion/react-client",
-            "message": "[motion] motion/react-client is for React Server Components only. Use 'motion/react' instead — it provides the same exports and works correctly in client-side SPAs."
+            "name": "motion",
+            "message": "[motion] motion was removed for bundle size. Animate with CSS transitions or @keyframes."
+          },
+          {
+            "name": "motion/react",
+            "message": "[motion] motion was removed for bundle size. Animate with CSS transitions or @keyframes."
           }
         ]
       }
