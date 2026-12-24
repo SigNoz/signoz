@@ -130,7 +130,6 @@
     "rollup-plugin-visualizer": "7.0.0",
     "rrule": "2.8.1",
     "styled-components": "^5.3.11",
-    "timestamp-nano": "^1.0.0",
     "topojson-client": "3.1.0",
     "translation-resilience": "^0.2.0",
     "typescript": "5.9.3",
