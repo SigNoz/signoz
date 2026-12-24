@@ -160,6 +160,21 @@ describe('ChartTooltip', () => {
 		expect(screen.queryByTestId('chart-tooltip-footer')).not.toBeInTheDocument();
 	});
 
+	it.each<[string, Partial<ChartTooltipProps<number>>]>([
+		['no actions', {}],
+		['actions that came out empty', { actions: false }],
+		['rows that move the pin', { onRowClick: jest.fn() }],
+	])('pinned with %s, tells how to unpin', (_, props) => {
+		renderTooltip(
+			{ sections: [], footer: { hint: 'Click for more actions' } },
+			{ isPinned: true, canPin: true, ...props },
+		);
+
+		expect(screen.getByTestId('chart-tooltip-footer')).toHaveTextContent(
+			/^Click outside to unpin$/,
+		);
+	});
+
 	it('takes the root test id the chart gives it', () => {
 		renderTooltip({ sections: [] }, { testId: 'scatter-tooltip' });
 
