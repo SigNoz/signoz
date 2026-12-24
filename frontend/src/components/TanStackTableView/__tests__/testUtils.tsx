@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { VirtuosoMockContext } from 'react-virtuoso';
 import { render, RenderResult } from '@testing-library/react';
 import { NuqsTestingAdapter, OnUrlUpdateFunction } from 'nuqs/adapters/testing';
+import { TableLayoutProvider } from 'tests/TableLayoutProvider';
 
 import TanStackTable from '../index';
 import type { TableColumnDef, TanStackTableProps } from '../types';
@@ -63,7 +64,9 @@ export function renderTanStackTable<T = TestRow, TItemKey = string>(
 			<VirtuosoMockContext.Provider
 				value={{ viewportHeight: 500, itemHeight: 50 }}
 			>
-				<TanStackTable<T, TItemKey> {...mergedProps} />
+				<TableLayoutProvider viewportHeight={500} rowHeight={50}>
+					<TanStackTable<T, TItemKey> {...mergedProps} />
+				</TableLayoutProvider>
 			</VirtuosoMockContext.Provider>
 		</NuqsTestingAdapter>,
 	);
@@ -79,13 +82,17 @@ export function renderWithProviders(
 ): RenderResult {
 	const { queryParams, onUrlUpdate } = options;
 
-	return render(
-		<NuqsTestingAdapter searchParams={queryParams} onUrlUpdate={onUrlUpdate}>
-			<VirtuosoMockContext.Provider
-				value={{ viewportHeight: 500, itemHeight: 50 }}
-			>
-				{ui}
-			</VirtuosoMockContext.Provider>
-		</NuqsTestingAdapter>,
-	);
+	return render(<>{ui}</>, {
+		wrapper: ({ children }: { children?: ReactNode }): JSX.Element => (
+			<NuqsTestingAdapter searchParams={queryParams} onUrlUpdate={onUrlUpdate}>
+				<VirtuosoMockContext.Provider
+					value={{ viewportHeight: 500, itemHeight: 50 }}
+				>
+					<TableLayoutProvider viewportHeight={500} rowHeight={50}>
+						{children}
+					</TableLayoutProvider>
+				</VirtuosoMockContext.Provider>
+			</NuqsTestingAdapter>
+		),
+	});
 }

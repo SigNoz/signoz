@@ -14,7 +14,11 @@ import type { GlobalMockArgs } from '@/storybook/globals';
 import ColumnHeaderFilter from '../ColumnHeaderFilter';
 import TanStackTable from '../index';
 import type { TableColumnDef, TanStackTableProps } from '../types';
-import { LATENCIES, rows } from './__story_mockdata__/tanStackTableView';
+import {
+	LATENCIES,
+	largeRows,
+	rows,
+} from './__story_mockdata__/tanStackTableView';
 import type { ServiceRow } from './__story_mockdata__/tanStackTableView';
 import {
 	hoverTooltipRow,
@@ -142,6 +146,28 @@ export const Loading: Story = {
 export const RowActionsMenu: Story = {
 	args: { renderRowActions: rowActions, testId: 'tanstack-actions-table' },
 	play: openRowActionsMenu,
+};
+
+/** Data: thousands of rows, of which only those near the viewport are in the DOM. */
+export const LargeDataset: Story = {
+	decorators: [withCanvas({ height: '100%', display: 'flex', padding: 0 })],
+	args: {
+		data: largeRows,
+		disableVirtualScroll: false,
+		testId: 'tanstack-large-table',
+	},
+};
+
+/** State: a deep active row is centred on open. */
+export const LargeDatasetActiveRow: Story = {
+	decorators: [withCanvas({ height: '100%', display: 'flex', padding: 0 })],
+	args: {
+		data: largeRows,
+		disableVirtualScroll: false,
+		activeRowIndex: 2_500,
+		isRowActive: (row): boolean => (row as ServiceRow).id === largeRows[2_500].id,
+		testId: 'tanstack-large-active-table',
+	},
 };
 
 // Owner is dropped so every filterable column fits the canvas width.
