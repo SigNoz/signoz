@@ -7,6 +7,7 @@ import {
 import { convertFiltersToExpression } from 'components/QueryBuilderV2/utils';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
+import { isBucketPanelType } from 'lib/query/bucketPanelTypes';
 import { foldAISlot } from 'lib/query/builderSlot';
 import getStartEndRangeTime from 'lib/getStartEndRangeTime';
 import { parseAggregations } from 'lib/query/aggregationExpression';
@@ -314,16 +315,21 @@ export function createAggregation(
 	return fallback;
 }
 
-// The backend rejects aggregateOver on any other query or request type.
+// The backend accepts aggregateOver on scalar and time series requests only. Bucket
+// panels are matched by panel type because a saved panel is not always queried with the
+// request type derived here: a histogram is saved as 'distribution' and run as a time series.
 function sendsAggregateOver(
 	queryData: IBuilderQuery,
 	requestType: RequestType,
+	panelType?: PANEL_TYPES,
 ): boolean {
 	return (
 		queryData.builderQueryType ===
 			Querybuildertypesv5QueryTypeDTO.builder_ai_query &&
-		(requestType === 'scalar' || requestType === 'time_series') &&
-		Boolean(queryData.aggregateOver)
+		Boolean(queryData.aggregateOver) &&
+		requestType !== 'raw' &&
+		requestType !== 'trace' &&
+		!isBucketPanelType(panelType)
 	);
 }
 
@@ -350,7 +356,7 @@ export function convertBuilderQueriesToV5(
 					spec = {
 						name: queryName,
 						signal: 'traces' as const,
-						...(sendsAggregateOver(queryData, requestType) && {
+						...(sendsAggregateOver(queryData, requestType, panelType) && {
 							aggregateOver: queryData.aggregateOver,
 						}),
 						...baseSpec,

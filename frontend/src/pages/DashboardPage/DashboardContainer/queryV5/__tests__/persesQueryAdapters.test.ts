@@ -4,12 +4,14 @@ import type {
 	Querybuildertypesv5QueryEnvelopeDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import {
+	Querybuildertypesv5AggregateOverDTO,
 	Querybuildertypesv5BucketOptionsLogDTOKind,
 	TelemetrytypesSourceDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import {
 	initialQueriesMap,
 	initialQueryAIWithType,
+	initialQueryBuilderFormValuesMap,
 	PANEL_TYPES,
 } from 'constants/queryBuilder';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -300,6 +302,50 @@ describe('persesQueryAdapters', () => {
 				restored.builder_ai_query?.queryData[0].builderQueryType,
 			).toBeUndefined();
 			expect(envelopes?.[0]?.type).toBe('builder_ai_query');
+		});
+
+		describe('aggregateOver', () => {
+			const overTraces: Query = {
+				...initialQueryAIWithType,
+				builder_ai_query: {
+					...initialQueryAIWithType.builder,
+					queryData: [
+						{
+							...initialQueryBuilderFormValuesMap.traces,
+							aggregateOver: Querybuildertypesv5AggregateOverDTO.traces,
+						},
+					],
+				},
+			};
+
+			// Opening a saved panel and saving it again is the path that lost the field.
+			const resave = (panelType: PANEL_TYPES): DashboardtypesQueryDTO =>
+				toPerses(
+					fromPerses(toPerses(overTraces, panelType), panelType),
+					panelType,
+				)[0];
+
+			it.each([
+				PANEL_TYPES.TIME_SERIES,
+				PANEL_TYPES.AREA,
+				PANEL_TYPES.BAR,
+				PANEL_TYPES.HISTOGRAM,
+				PANEL_TYPES.TABLE,
+				PANEL_TYPES.PIE,
+				PANEL_TYPES.VALUE,
+			])('survives re-saving an AI %s panel', (panelType) => {
+				expect(resave(panelType)).toHaveProperty(
+					'spec.plugin.spec.queries.0.spec.aggregateOver',
+					Querybuildertypesv5AggregateOverDTO.traces,
+				);
+			});
+
+			it('is left out of an AI List panel, whose raw request rejects it', () => {
+				const saved = resave(PANEL_TYPES.LIST);
+
+				expect(saved).toHaveProperty('spec.plugin.kind', 'signoz/AIBuilderQuery');
+				expect(saved).not.toHaveProperty('spec.plugin.spec.aggregateOver');
+			});
 		});
 
 		it.each([PANEL_TYPES.TABLE, PANEL_TYPES.SCATTER])(
