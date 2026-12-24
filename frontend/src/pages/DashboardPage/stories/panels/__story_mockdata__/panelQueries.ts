@@ -39,7 +39,14 @@ export const labelThresholds = (
 	on: boolean,
 ): DashboardtypesAxisThresholdDTO[] =>
 	on
-		? [{ value: CHART_THRESHOLD_VALUE, color: THRESHOLD_COLOR, label: 'SLO' }]
+		? [
+				{
+					value: CHART_THRESHOLD_VALUE,
+					color: THRESHOLD_COLOR,
+					label: 'SLO',
+					axisId: '',
+				},
+			]
 		: [];
 
 export const comparisonThresholds = (

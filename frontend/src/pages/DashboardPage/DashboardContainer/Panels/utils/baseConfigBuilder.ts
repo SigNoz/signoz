@@ -178,7 +178,10 @@ function makeTzDate(
  * panels feeding the same list elsewhere don't redo the mapping.
  */
 export function mapThresholds(
-	thresholds: DashboardtypesAxisThresholdDTO[] | null | undefined,
+	thresholds:
+		| Omit<DashboardtypesAxisThresholdDTO, 'axisId'>[]
+		| null
+		| undefined,
 ): ThresholdsDrawHookOptions['thresholds'] {
 	if (!thresholds || thresholds.length === 0) {
 		return [];
