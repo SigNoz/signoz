@@ -351,7 +351,7 @@ export default function Distribution({
 					kind={DistributionHitKind.Percentile}
 					items={markers}
 					label={formatPercentileBadge}
-					veil
+					shouldDimOnHover
 				/>
 			)}
 		</ChartWrapper>

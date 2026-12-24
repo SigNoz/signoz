@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ChangeEvent, useCallback, useState } from 'react';
 import { Search } from '@signozhq/icons';
 import { Divider } from '@signozhq/ui/divider';
 import { Input } from '@signozhq/ui/input';
@@ -7,7 +7,7 @@ import type { BreakoutAttributeType } from 'container/QueryTable/Drilldown/types
 import useDebounce from 'hooks/useDebounce';
 import type { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
 
-import ActionRow from './ActionRow';
+import BreakoutOption from './BreakoutOption';
 import { useBreakoutOptions } from './useBreakoutOptions';
 
 import styles from './ActionList.module.scss';
@@ -27,10 +27,25 @@ export default function BreakoutPicker({
 }: BreakoutPickerProps): JSX.Element {
 	const [searchText, setSearchText] = useState('');
 	const debouncedSearchText = useDebounce(searchText, SEARCH_DEBOUNCE_MS);
-	const { options, isFetching } = useBreakoutOptions(
+	const { options, isFetching, isError } = useBreakoutOptions(
 		queryData,
 		debouncedSearchText,
 	);
+
+	const handleSearch = useCallback(
+		(event: ChangeEvent<HTMLInputElement>): void =>
+			setSearchText(event.target.value.trim()),
+		[],
+	);
+
+	let message: string | undefined;
+	if (options.length === 0) {
+		if (isFetching) {
+			message = 'Loading attributes…';
+		} else {
+			message = isError ? 'Could not load attributes' : 'No matching attributes';
+		}
+	}
 
 	return (
 		<>
@@ -42,7 +57,7 @@ export default function BreakoutPicker({
 					placeholder="Search breakout options..."
 					aria-label="Search breakout options"
 					value={searchText}
-					onChange={(event): void => setSearchText(event.target.value.trim())}
+					onChange={handleSearch}
 					testId="drilldown-breakout-search"
 				/>
 			</div>
@@ -50,7 +65,7 @@ export default function BreakoutPicker({
 				<Divider />
 			</div>
 			<div className={styles.list} data-testid="drilldown-breakout-options">
-				{isFetching && options.length === 0 && (
+				{message && (
 					<div className={styles.empty}>
 						<Typography
 							variant="label"
@@ -59,32 +74,14 @@ export default function BreakoutPicker({
 							color="secondary"
 							as="div"
 							textOverflow="wrap"
+							testId="drilldown-breakout-message"
 						>
-							Loading attributes…
-						</Typography>
-					</div>
-				)}
-				{!isFetching && options.length === 0 && (
-					<div className={styles.empty}>
-						<Typography
-							variant="label"
-							size="base"
-							weight="regular"
-							color="secondary"
-							as="div"
-							textOverflow="wrap"
-						>
-							No matching attributes
+							{message}
 						</Typography>
 					</div>
 				)}
 				{options.map((option) => (
-					<ActionRow
-						key={option.key}
-						label={option.key}
-						onClick={(): void => onPick(option)}
-						testId="drilldown-breakout-option"
-					/>
+					<BreakoutOption key={option.key} option={option} onPick={onPick} />
 				))}
 			</div>
 		</>

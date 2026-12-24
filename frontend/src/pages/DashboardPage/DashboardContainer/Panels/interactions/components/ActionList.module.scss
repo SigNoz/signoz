@@ -1,6 +1,6 @@
 @use '../../../../../../styles/scrollbar' as *;
 
-// The prototype's docked menu: 6px from the edges, 4px between rows, dividers full-bleed.
+// The docked menu: 6px from the edges, 4px between rows, dividers full-bleed.
 .stage {
 	display: flex;
 	flex-direction: column;
@@ -53,54 +53,21 @@
 }
 
 .row {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--spacing-4);
-	width: 100%;
-	min-width: 0;
-	padding: var(--spacing-3) var(--spacing-4);
-	border: 0;
-	border-radius: var(--radius-2);
-	background: none;
-	color: var(--l2-foreground);
-	cursor: pointer;
-	transition:
-		background-color 0.15s ease,
-		color 0.15s ease;
-
-	&:hover,
-	&:focus-visible {
-		outline: none;
-		color: var(--l1-foreground);
-		background: var(--l2-background-hover);
-	}
-
-	&:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
-		background: none;
-	}
-}
-
-.rowStart {
-	display: flex;
-	align-items: center;
-	gap: var(--spacing-6);
+	--button-height: auto;
+	--button-justify-content: flex-start;
+	--button-padding: var(--spacing-3) var(--spacing-4);
+	--button-icon-size: 16px;
+	--button-gap: var(--spacing-6);
 	min-width: 0;
 }
 
 .rowIcon {
 	display: flex;
-	flex-shrink: 0;
-	align-items: center;
-	justify-content: center;
-	width: 16px;
-	height: 16px;
 }
 
-// Slides in from the left as the row is hovered, as the prototype's does.
+// Slides in from the left as the row is hovered.
 .rowArrow {
+	margin-left: auto;
 	flex-shrink: 0;
 	opacity: 0;
 	transform: translateX(-4px);
@@ -110,7 +77,7 @@
 }
 
 .row:hover .rowArrow,
-.row:focus-visible .rowArrow {
+.row:focus-within .rowArrow {
 	opacity: 1;
 	transform: none;
 }

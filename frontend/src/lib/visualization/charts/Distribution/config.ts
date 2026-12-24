@@ -237,15 +237,15 @@ export function buildDistributionConfig({
 		const x = isOnPlot ? uPlotInstance.posToVal(left, 'x') : Number.NaN;
 		const bucket = isOnPlot ? resolveRowIndex(xAxis.edges, x) : null;
 		// Over a marker, the bars neither dim nor show their tooltip.
-		const overMarker = isOnPlot && isOverlayUnderCursor(uPlotInstance);
+		const isOverMarker = isOnPlot && isOverlayUnderCursor(uPlotInstance);
 		const hovered =
-			bucket === null || overMarker
+			bucket === null || isOverMarker
 				? null
 				: resolveNearestSeries(layout, bucket, x, uPlotInstance.posToVal(top, 'y'));
 		// An empty bucket still gets a tooltip, as a bar chart's zero column does, as
 		// long as some group is drawn.
 		hover.bucket =
-			!overMarker && (hovered !== null || labels.length > 0) ? bucket : null;
+			!isOverMarker && (hovered !== null || labels.length > 0) ? bucket : null;
 
 		if (hovered !== hover.series) {
 			hover.series = hovered;

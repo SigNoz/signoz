@@ -4,8 +4,8 @@
 	pointer-events: none;
 }
 
-// Veils the plot while an item is hovered, so the item and its badges stand out.
-.veil {
+// Covers the plot while an item is hovered, so the item and its badges stand out.
+.dim {
 	position: absolute;
 	inset: 0;
 	background: var(--l2-background);
@@ -13,7 +13,7 @@
 	transition: opacity 0.2s ease;
 }
 
-.layer[data-hovered='true'] .veil {
+.layer[data-hovered='true'] .dim {
 	opacity: 0.6;
 }
 
@@ -27,15 +27,6 @@
 	bottom: 0;
 	width: 0;
 	transition: opacity 0.2s ease;
-	--line-color: var(--l2-foreground);
-	// Dashes are 3px on, 3px off; a group's cycle through its member colours, one dash each.
-	--dash-period: 6px;
-	--dash-image: linear-gradient(
-		to bottom,
-		var(--line-color) 0 3px,
-		transparent 3px var(--dash-period)
-	);
-	--shape-fill: var(--line-color);
 	--shape-size: 9px;
 }
 
@@ -75,7 +66,7 @@
 
 .item[data-hovered='true'] .rule {
 	opacity: 0.95;
-	animation: march 0.25s linear infinite;
+	animation: march var(--march-duration) linear infinite;
 }
 
 .badge {
@@ -84,6 +75,11 @@
 	box-sizing: border-box;
 	transform: translateX(-50%);
 	white-space: nowrap;
+	// The hover glow at no opacity: from no filter at all, the browser fades a blended colour in as black.
+	filter: drop-shadow(
+			0 0 0 color-mix(in srgb, var(--glow-color) 0%, transparent)
+		)
+		drop-shadow(0 0 0 color-mix(in srgb, var(--glow-color) 0%, transparent));
 	transition:
 		filter 0.25s ease,
 		background-color 0.15s ease,
@@ -101,9 +97,9 @@
 // The square rotates inside an unrotated box, so the count stays upright.
 .diamond {
 	display: grid;
+	// A fixed track: an auto one grows to the count and pushes it off centre.
+	grid-template: var(--shape-size) / var(--shape-size);
 	place-items: center;
-	width: var(--shape-size);
-	height: var(--shape-size);
 }
 
 .diamond > * {
@@ -112,8 +108,8 @@
 
 .shape {
 	position: relative;
-	width: 100%;
-	height: 100%;
+	width: var(--shape-size);
+	height: var(--shape-size);
 	border-radius: 1.5px;
 	background: var(--shape-fill);
 	box-shadow: 0 0 0 2px var(--l2-background);
@@ -132,7 +128,13 @@
 
 .count {
 	position: relative;
-	color: var(--l2-foreground);
+	color: var(--l1-foreground);
+	/* stylelint-disable property-disallowed-list -- Typography has no size that fits a 15px diamond. */
+	font-size: 9px;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: -0.02em;
+	/* stylelint-enable property-disallowed-list */
 }
 
 // A stack's count sits on its blended fill.
@@ -154,7 +156,8 @@
 }
 
 .item[data-hovered='true'] .badge {
-	filter: drop-shadow(0 0 3px var(--line-color));
+	filter: drop-shadow(0 0 3px var(--glow-color))
+		drop-shadow(0 0 8px color-mix(in srgb, var(--glow-color) 55%, transparent));
 }
 
 .item[data-hovered='true'] .shape {

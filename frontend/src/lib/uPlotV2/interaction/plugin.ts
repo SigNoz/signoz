@@ -9,6 +9,7 @@ import {
 	register,
 	unregister,
 } from './registry';
+import { areIdxsEqual, snapshotCursor } from './snapshotCursor';
 import { getCommonGroupByKeys, matchSyncedSeries } from './sync';
 import {
 	type CursorSnapshot,
@@ -26,33 +27,6 @@ declare module 'uplot' {
 		/** uPlot's own lock flag, toggled by its `cursor.lock` option; untyped upstream. */
 		_lock?: boolean;
 	}
-}
-
-function areIdxsEqual(
-	a: ReadonlyArray<number | null> | null,
-	b: ReadonlyArray<number | null> | null,
-): boolean {
-	return (
-		a === b ||
-		(a != null &&
-			b != null &&
-			a.length === b.length &&
-			a.every((idx, i) => idx === b[i]))
-	);
-}
-
-/** Keeps the previous `idxs` array when nothing in it moved, so a pixel move
- *  that stays on the same points is a cheap change for subscribers. */
-function snapshotCursor(
-	u: uPlot,
-	viaSync: boolean,
-	previous: CursorSnapshot | null,
-): CursorSnapshot {
-	const { left = -10, top = -10, idx = null } = u.cursor;
-	const raw = u.cursor.idxs ?? [];
-	const idxs =
-		previous && areIdxsEqual(previous.idxs, raw) ? previous.idxs : [...raw];
-	return { left, top, idx, idxs, viaSync };
 }
 
 function sameSnapshot(a: CursorSnapshot | null, b: CursorSnapshot): boolean {
@@ -83,9 +57,11 @@ function resolveHit(
 
 function focusedLabels(u: uPlot): Record<string, string> | null {
 	const index = getInteractionStore(u)?.getState().focus.seriesIndex;
-	return index == null
-		? null
-		: ((u.series[index] as ExtendedSeries).metric ?? null);
+	if (index == null) {
+		return null;
+	}
+	const series: ExtendedSeries = u.series[index];
+	return series.metric ?? null;
 }
 
 /**
