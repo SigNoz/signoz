@@ -1,9 +1,9 @@
-package impllogspipeline
+package impllogpipeline
 
 import (
 	"context"
 
-	"github.com/SigNoz/signoz/pkg/modules/logspipeline"
+	"github.com/SigNoz/signoz/pkg/modules/logpipeline"
 	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
@@ -12,7 +12,7 @@ type module struct {
 	store logpipelinetypes.Store
 }
 
-func NewModule(store logpipelinetypes.Store) logspipeline.Module {
+func NewModule(store logpipelinetypes.Store) logpipeline.Module {
 	return &module{store: store}
 }
 
@@ -23,8 +23,8 @@ func (module *module) Collect(ctx context.Context, orgID valuer.UUID) (map[strin
 	}
 
 	return map[string]any{
-		"logs_pipeline.total.count":   total,
-		"logs_pipeline.enabled.count": enabled,
+		"logpipeline.total.count":   total,
+		"logpipeline.enabled.count": enabled,
 	}, nil
 }
 

@@ -1,4 +1,4 @@
-package impllogspipeline
+package impllogpipeline
 
 import (
 	"net/http"
@@ -7,17 +7,17 @@ import (
 
 	"github.com/SigNoz/signoz/pkg/http/binding"
 	"github.com/SigNoz/signoz/pkg/http/render"
-	"github.com/SigNoz/signoz/pkg/modules/logspipeline"
+	"github.com/SigNoz/signoz/pkg/modules/logpipeline"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
 type handler struct {
-	module logspipeline.Module
+	module logpipeline.Module
 }
 
-func NewHandler(module logspipeline.Module) logspipeline.Handler {
+func NewHandler(module logpipeline.Module) logpipeline.Handler {
 	return &handler{module: module}
 }
 
