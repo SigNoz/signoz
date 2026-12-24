@@ -1,6 +1,9 @@
 /* eslint-disable sonarjs/cognitive-complexity */
 /* eslint-disable sonarjs/no-identical-functions */
-import { TelemetrytypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	Querybuildertypesv5QueryTypeDTO,
+	TelemetrytypesSourceDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import { convertFiltersToExpression } from 'components/QueryBuilderV2/utils';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
@@ -311,6 +314,19 @@ export function createAggregation(
 	return fallback;
 }
 
+// The backend rejects aggregateOver on any other query or request type.
+function sendsAggregateOver(
+	queryData: IBuilderQuery,
+	requestType: RequestType,
+): boolean {
+	return (
+		queryData.builderQueryType ===
+			Querybuildertypesv5QueryTypeDTO.builder_ai_query &&
+		(requestType === 'scalar' || requestType === 'time_series') &&
+		Boolean(queryData.aggregateOver)
+	);
+}
+
 /**
  * Converts query builder data to V5 builder queries
  */
@@ -334,6 +350,9 @@ export function convertBuilderQueriesToV5(
 					spec = {
 						name: queryName,
 						signal: 'traces' as const,
+						...(sendsAggregateOver(queryData, requestType) && {
+							aggregateOver: queryData.aggregateOver,
+						}),
 						...baseSpec,
 						aggregations: aggregations as TraceAggregation[],
 					};

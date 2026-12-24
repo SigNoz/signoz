@@ -71,6 +71,15 @@ describe('panelTypeDataSourceFormValuesMap', () => {
 		});
 	});
 
+	// Dropping it on a switch would turn a per-trace count into a per-span one.
+	it('carries aggregateOver into every panel type', () => {
+		Object.values(panelTypeDataSourceFormValuesMap).forEach((sources) => {
+			expect(sources[DataSource.TRACES].builder.queryData).toContain(
+				'aggregateOver',
+			);
+		});
+	});
+
 	it('shares one builder surface between logs and traces', () => {
 		Object.values(panelTypeDataSourceFormValuesMap).forEach((sources) => {
 			expect(sources[DataSource.LOGS].builder.queryData).toStrictEqual(
