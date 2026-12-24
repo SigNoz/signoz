@@ -329,11 +329,28 @@ func (m *module) GetMetricMetadataMulti(ctx context.Context, orgID valuer.UUID, 
 		return metadata, nil
 	}
 
-	timeseriesMetadata, err := m.fetchTimeseriesMetadata(ctx, orgID, remainingMisses)
+	timeseriesMetadata, err := m.fetchTimeseriesMetadata(ctx, orgID, metricstelemetryschema.TimeseriesV4TableName, remainingMisses)
 	if err != nil {
 		return nil, err
 	}
 	for name, meta := range timeseriesMetadata {
+		metadata[name] = meta
+	}
+
+	remainingMisses = extractMissingMetricNamesInMap(remainingMisses, timeseriesMetadata)
+	if len(remainingMisses) == 0 {
+		return metadata, nil
+	}
+
+	if !m.fl.BooleanOrEmpty(ctx, flagger.FeatureEnableMetricsReduction, featuretypes.NewFlaggerEvaluationContext(orgID)) {
+		return metadata, nil
+	}
+
+	reducedMetadata, err := m.fetchTimeseriesMetadata(ctx, orgID, metricstelemetryschema.TimeseriesV4ReducedTableName, remainingMisses)
+	if err != nil {
+		return nil, err
+	}
+	for name, meta := range reducedMetadata {
 		metadata[name] = meta
 	}
 
@@ -723,7 +740,7 @@ func (m *module) fetchUpdatedMetadata(ctx context.Context, orgID valuer.UUID, me
 	return result, nil
 }
 
-func (m *module) fetchTimeseriesMetadata(ctx context.Context, orgID valuer.UUID, metricNames []string) (map[string]*metricsexplorertypes.MetricMetadata, error) {
+func (m *module) fetchTimeseriesMetadata(ctx context.Context, orgID valuer.UUID, tableName string, metricNames []string) (map[string]*metricsexplorertypes.MetricMetadata, error) {
 	ctx = m.withMetricsExplorerContext(ctx, "fetchTimeseriesMetadata")
 
 	if len(metricNames) == 0 {
@@ -744,7 +761,7 @@ func (m *module) fetchTimeseriesMetadata(ctx context.Context, orgID valuer.UUID,
 		"anyLast(temporality) AS temporality",
 		"argMax(is_monotonic, unix_milli) AS is_monotonic",
 	)
-	sb.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, metricstelemetryschema.TimeseriesV4TableName))
+	sb.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, tableName))
 	sb.Where(sb.In("metric_name", args...))
 	sb.GroupBy("metric_name")
 
