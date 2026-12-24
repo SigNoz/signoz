@@ -9,12 +9,12 @@ import { UserListPermission } from 'lib/authz/hooks/useAuthZ/permissions/user.pe
 import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
 
 import { CREATOR_OPTIONS_LIMIT, CREATOR_SEARCH_DEBOUNCE_MS } from './constants';
+import { escapeLiteral } from './dsl/dslGrammar';
 import type {
 	CreatorOption,
 	UseCreatorOptionsArgs,
 	UseCreatorOptionsReturn,
 } from './types';
-import { creatorSearchQuery } from './utils';
 
 // Creator-filter options from the org's users: the first page by email, or the
 // users matching the typed text, searched on the server.
@@ -38,8 +38,9 @@ export function useCreatorOptions({
 			limit: CREATOR_OPTIONS_LIMIT,
 			sort: TypesUserListSortDTO.email,
 			order: TypesUserListOrderDTO.asc,
+			// Free text: the server matches it against name and email, ignoring case.
 			...(debouncedSearchText
-				? { query: creatorSearchQuery(debouncedSearchText) }
+				? { query: escapeLiteral(debouncedSearchText) }
 				: {}),
 		},
 		{ query: { enabled: canListUsers, keepPreviousData: true } },
