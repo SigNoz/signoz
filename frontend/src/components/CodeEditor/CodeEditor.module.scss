@@ -25,6 +25,7 @@
 	background: var(--code-editor-background, var(--l1-background));
 }
 
+// stylelint-disable-next-line selector-pseudo-class-disallowed-list -- the theme class is on body
 :global(body.lightMode) .codeEditor {
 	--code-editor-key: var(--text-cherry-700);
 	--code-editor-string: var(--text-robin-600);
