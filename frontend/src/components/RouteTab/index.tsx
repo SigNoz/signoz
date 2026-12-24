@@ -1,6 +1,6 @@
-import { Suspense } from 'react';
 import { Tabs, TabsProps } from 'antd';
 import cx from 'classnames';
+import LazyBoundary from 'components/LazyBoundary';
 import HeaderRightSection from 'components/HeaderRightSection/HeaderRightSection';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
 import Spinner from 'components/Spinner';
@@ -60,7 +60,7 @@ function RouteTab({
 		tabKey: route,
 		children: (
 			<OverlayScrollbar>
-				<Suspense
+				<LazyBoundary
 					fallback={
 						<Spinner
 							size="large"
@@ -71,7 +71,7 @@ function RouteTab({
 					}
 				>
 					<Component />
-				</Suspense>
+				</LazyBoundary>
 			</OverlayScrollbar>
 		),
 	}));
