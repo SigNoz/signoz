@@ -18,7 +18,6 @@ import type { GlobalReducer } from 'types/reducer/globalTime';
 import { toPerses } from '../../queryV5/persesQueryAdapters';
 import { useDashboardStore } from '../../store/useDashboardStore';
 import { useDashboardTime } from '../useDashboardTime';
-import { useHostTimeStore } from '../useHostTimeStore';
 import { usePanelQuery } from '../usePanelQuery';
 
 jest.mock('api/generated/services/querier', () => ({
@@ -89,13 +88,9 @@ describe('dashboard time', () => {
 	});
 
 	it("is the page's time outside a provider", () => {
-		const result = mount(
-			() => ({ time: useDashboardTime(), host: useHostTimeStore() }),
-			{ inHost: false },
-		);
+		const result = mount(() => useDashboardTime(), { inHost: false });
 
-		expect(result.current.host).toBeNull();
-		expect(result.current.time).toMatchObject({
+		expect(result.current).toMatchObject({
 			minTime: PAGE_TIME.minTime,
 			maxTime: PAGE_TIME.maxTime,
 		});
