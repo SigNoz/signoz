@@ -227,9 +227,6 @@ importers:
       react:
         specifier: 18.2.0
         version: 18.2.0
-      react-addons-update:
-        specifier: 15.6.3
-        version: 15.6.3
       react-dnd:
         specifier: 16.0.1
         version: 16.0.1(@types/hoist-non-react-statics@3.3.1)(@types/node@22.20.5)(@types/react@18.0.26)(react@18.2.0)
@@ -420,9 +417,6 @@ importers:
       '@types/react':
         specifier: 18.0.26
         version: 18.0.26
-      '@types/react-addons-update':
-        specifier: 0.14.21
-        version: 0.14.21
       '@types/react-dom':
         specifier: 18.0.10
         version: 18.0.10
@@ -3588,9 +3582,6 @@ packages:
 
   '@types/rbush@4.0.0':
     resolution: {integrity: sha512-+N+2H39P8X+Hy1I5mC6awlTX54k3FhiUmvt7HWzGJZvF+syUAAxP/stwppS8JE84YHqFgRMv6fCy31202CMFxQ==}
-
-  '@types/react-addons-update@0.14.21':
-    resolution: {integrity: sha512-HOxr0Hd8C1L4uw8DHyv2etqMVIj78oLEpe567/HgjoE+1Lc+PUsTGXTrkr1BDvFqsu5r49mSlgI5evwrk9eutA==}
 
   '@types/react-dom@18.0.10':
     resolution: {integrity: sha512-E42GW/JA4Qv15wQdqJq8DL4JhNpB3prJgjgapN3qJT9K2zO5IIAQh4VXvCEDupoqAwnz0cY4RlXeC/ajX5SFHg==}
@@ -7670,9 +7661,6 @@ packages:
     peerDependencies:
       react: ^16.13.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
       react-dom: ^16.13.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
-
-  react-addons-update@15.6.3:
-    resolution: {integrity: sha512-wBkjgx5cR0XTjZEz5jl2kScChrjI9T7rWVdaM0dLiIdHSgeHycLRdHPPiTgKk7vK18Od4rXmLJv91qofBXlE0A==}
 
   react-base16-styling@0.10.0:
     resolution: {integrity: sha512-H1k2eFB6M45OaiRru3PBXkuCcn2qNmx+gzLb4a9IPMR7tMH8oBRXU5jGbPDYG1Hz+82d88ED0vjR8BmqU3pQdg==}
@@ -12587,10 +12575,6 @@ snapshots:
   '@types/prop-types@15.7.5': {}
 
   '@types/rbush@4.0.0': {}
-
-  '@types/react-addons-update@0.14.21':
-    dependencies:
-      '@types/react': 18.0.26
 
   '@types/react-dom@18.0.10':
     dependencies:
@@ -17509,10 +17493,6 @@ snapshots:
     dependencies:
       react: 18.2.0
       react-dom: 18.2.0(react@18.2.0)
-
-  react-addons-update@15.6.3:
-    dependencies:
-      object-assign: 4.1.1
 
   react-base16-styling@0.10.0:
     dependencies:

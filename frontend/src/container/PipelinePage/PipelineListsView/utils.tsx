@@ -1,4 +1,3 @@
-import update from 'react-addons-update';
 import { TableColumnType as ColumnType } from 'antd';
 import { DEPRECATED_OPERATORS } from 'constants/antlrQueryConstants';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
@@ -138,12 +137,10 @@ export function getUpdatedRow<T>(
 	dragIndex: number,
 	hoverIndex: number,
 ): Array<T> {
-	return update(data, {
-		$splice: [
-			[dragIndex, 1],
-			[hoverIndex, 0, data[dragIndex]],
-		],
-	});
+	const updatedRows = [...data];
+	const [draggedRow] = updatedRows.splice(dragIndex, 1);
+	updatedRows.splice(hoverIndex, 0, draggedRow);
+	return updatedRows;
 }
 
 export function getTableColumn<T>(
