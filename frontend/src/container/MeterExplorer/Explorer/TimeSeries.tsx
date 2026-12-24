@@ -66,7 +66,13 @@ function TimeSeries({
 	});
 
 	const hasMetricSelected = useMemo(
-		() => currentQuery.builder.queryData.some((q) => q.aggregateAttribute?.key),
+		() =>
+			currentQuery.builder.queryData.some(
+				(q) =>
+					q.aggregateAttribute?.key ||
+					// A query opened from a link has only this until the metrics list loads.
+					q.aggregations?.some((a) => 'metricName' in a && a.metricName),
+			),
 		[currentQuery],
 	);
 
