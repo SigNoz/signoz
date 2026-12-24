@@ -3703,7 +3703,7 @@ export interface DashboardtypesAIBuilderQuerySpecDTO {
 	 */
 	disabled?: boolean;
 	/**
-	 * @description For span aggregations, match AI spans directly. For trace aggregations, a matching span selects the trace, then all its AI spans in the query window contribute. A service filter requires an AI span in that service. A trace.* filter qualifies traces at either grain.
+	 * @description For span aggregations, match AI spans directly. For trace aggregations, a matching span selects the trace, then all its AI spans in the query window contribute. A service filter requires an AI span in that service. A trace.* filter qualifies traces for both span and trace aggregations.
 	 */
 	filter?: Querybuildertypesv5FilterDTO;
 	/**
@@ -5984,7 +5984,7 @@ export interface Querybuildertypesv5AIBuilderQuerySpecDTO {
 	 */
 	disabled?: boolean;
 	/**
-	 * @description For span aggregations, match AI spans directly. For trace aggregations, a matching span selects the trace, then all its AI spans in the query window contribute. A service filter requires an AI span in that service. A trace.* filter qualifies traces at either grain.
+	 * @description For span aggregations, match AI spans directly. For trace aggregations, a matching span selects the trace, then all its AI spans in the query window contribute. A service filter requires an AI span in that service. A trace.* filter qualifies traces for both span and trace aggregations.
 	 */
 	filter?: Querybuildertypesv5FilterDTO;
 	/**
