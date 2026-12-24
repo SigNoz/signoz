@@ -6,6 +6,7 @@ import { PanelMode } from 'lib/visualization/panels/types';
 import type { PanelQueryData } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 import { NO_DELAY_USER_EVENT, render, userEvent } from 'tests/test-utils';
 
+import type { PanelInteractions } from '../../../interactions/types';
 import type {
 	PanelOfKind,
 	PanelRendererProps,
@@ -106,7 +107,9 @@ describe('TablePanelRenderer', () => {
 	});
 
 	it('opens the row actions, not a filter, from an empty group cell', async () => {
-		const openMenu = jest.fn();
+		const openMenu = jest.fn() as jest.MockedFunction<
+			PanelInteractions['openMenu']
+		>;
 		const { getByText } = renderPanel({
 			panel: panelWith({}, [
 				{

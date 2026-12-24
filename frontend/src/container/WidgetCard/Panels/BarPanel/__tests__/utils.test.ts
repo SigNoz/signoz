@@ -1,3 +1,4 @@
+import onClickPlugin from 'lib/uPlotLib/plugins/onClickPlugin';
 import type { ExtendedSeries } from 'lib/uPlotV2/config/types';
 import { Widgets } from 'types/api/widgets/widget';
 import {
@@ -38,8 +39,7 @@ const getLegendMock = jest.requireMock('lib/dashboard/getQueryResults')
 const getLabelNameMock = jest.requireMock('lib/getLabelName')
 	.default as jest.Mock;
 
-const onClickPluginMock = jest.requireMock('lib/uPlotLib/plugins/onClickPlugin')
-	.default as jest.Mock;
+const onClickPluginMock = jest.mocked(onClickPlugin);
 
 const createApiResponse = (
 	result: MetricRangePayloadProps['data']['result'] = [],
