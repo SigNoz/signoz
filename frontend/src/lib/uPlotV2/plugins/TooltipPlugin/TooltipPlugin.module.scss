@@ -16,6 +16,9 @@
 
 .visible {
 	opacity: 1;
-	pointer-events: all;
 	transition-delay: 0s;
+}
+
+.pinned {
+	pointer-events: all;
 }

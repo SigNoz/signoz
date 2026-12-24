@@ -3,7 +3,7 @@ import type uPlot from 'uplot';
 
 import { hasData, PANEL_LOAD, type PanelPlayArgs } from './args';
 import { expectPanel } from './expectPanel';
-import { findPlot, waitForPlot } from './plot';
+import { waitForAnyPlot, waitForPlot } from './plot';
 
 /** Moves uPlot's cursor to a fraction of the plot area, as a real pointer would. */
 export const hoverPlot = (plot: uPlot, fx: number, fy: number): void => {
@@ -82,12 +82,7 @@ export const expectHeatmapTooltip = async (
 		return;
 	}
 	await expectPanel(canvasElement, args);
-	let plot: uPlot | undefined;
-	await waitFor(async () => {
-		plot = findPlot(canvasElement);
-		await expect(plot).toBeDefined();
-	}, PANEL_LOAD);
-	hoverPlot(plot as uPlot, 0.5, 0.5);
+	hoverPlot(await waitForAnyPlot(canvasElement), 0.5, 0.5);
 	const container = await expectTooltipShown();
 	await expect(
 		within(container).getByTestId('heatmap-tooltip'),
