@@ -105,7 +105,7 @@ function KeysTab({
 	);
 
 	const getRowClassName = useCallback(
-		(): string => (isDisabled ? styles.disabledRow : ''),
+		(): string => (isDisabled ? styles.isDisabled : ''),
 		[isDisabled],
 	);
 

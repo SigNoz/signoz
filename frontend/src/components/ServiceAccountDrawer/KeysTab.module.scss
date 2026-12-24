@@ -28,7 +28,7 @@
 }
 
 // Nested under `.table` to outrank the shared table's pointer cursor on rows.
-.table .disabledRow {
+.table .isDisabled {
 	cursor: not-allowed;
 	opacity: 0.6;
 }

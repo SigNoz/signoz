@@ -70,6 +70,7 @@ const at = (params: string): { signoz: { route: string } } => ({
 
 const ACCOUNT = 'service-account-0';
 const KEYS_TAB = `account=${ACCOUNT}&tab=keys`;
+const DELETED_ACCOUNT = 'service-account-5';
 
 /**
  * The non-human identities the workspace has issued that are still live: what
@@ -178,12 +179,12 @@ export const AccountLoading: Story = {
  * be touched, and the footer that saves and deletes is gone.
  */
 export const DeletedAccount: Story = {
-	parameters: at('account=service-account-5'),
+	parameters: at(`account=${DELETED_ACCOUNT}`),
 };
 
 /** A deleted account's keys, faded, with nothing to click. */
 export const DeletedAccountKeys: Story = {
-	parameters: at('account=service-account-5&tab=keys'),
+	parameters: at(`account=${DELETED_ACCOUNT}&tab=keys`),
 };
 
 /** The roles an account can be given. */
