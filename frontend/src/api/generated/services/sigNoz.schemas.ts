@@ -9711,8 +9711,6 @@ export interface LlmpricingruletypesUpdatableLLMPricingRulesDTO {
 	rules: LlmpricingruletypesUpdatableLLMPricingRuleDTO[] | null;
 }
 
-export type LogpipelinetypesFieldPathDTO = string;
-
 export enum LogpipelinetypesStateDTO {
 	enabled = 'enabled',
 	disabled = 'disabled',
@@ -9796,16 +9794,16 @@ export interface LogpipelinetypesRemoveSpecDTO {
 	/**
 	 * @description The field to remove.
 	 */
-	field: LogpipelinetypesFieldPathDTO;
+	field: TelemetrytypesTelemetryFieldKeyDTO;
 }
 
 /**
  * The kind of operator.
  */
-export enum LogpipelinetypesOperatorVariantGithubComSigNozSignozPkgTypesLogpipelinetypesRemoveSpecDTOType {
+export enum LogpipelinetypesOperatorRemoveDTOType {
 	remove = 'remove',
 }
-export interface LogpipelinetypesOperatorVariantGithubComSigNozSignozPkgTypesLogpipelinetypesRemoveSpecDTO {
+export interface LogpipelinetypesOperatorRemoveDTO {
 	/**
 	 * @type boolean
 	 * @description Only an enabled operator runs; a disabled one is saved but skipped.
@@ -9817,7 +9815,7 @@ export interface LogpipelinetypesOperatorVariantGithubComSigNozSignozPkgTypesLog
 	 */
 	name: string;
 	/**
-	 * @description The settings of the operator.
+	 * @description Removes a field.
 	 */
 	spec: LogpipelinetypesRemoveSpecDTO;
 	/**
@@ -9825,11 +9823,10 @@ export interface LogpipelinetypesOperatorVariantGithubComSigNozSignozPkgTypesLog
 	 * @type string
 	 * @description The kind of operator.
 	 */
-	type: LogpipelinetypesOperatorVariantGithubComSigNozSignozPkgTypesLogpipelinetypesRemoveSpecDTOType;
+	type: LogpipelinetypesOperatorRemoveDTOType;
 }
 
-export type LogpipelinetypesOperatorDTO =
-	LogpipelinetypesOperatorVariantGithubComSigNozSignozPkgTypesLogpipelinetypesRemoveSpecDTO;
+export type LogpipelinetypesOperatorDTO = LogpipelinetypesOperatorRemoveDTO;
 
 export interface LogpipelinetypesLogPipelineSpecDTO {
 	/**

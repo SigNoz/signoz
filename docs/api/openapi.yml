@@ -8172,9 +8172,6 @@ components:
       required:
       - rules
       type: object
-    LogpipelinetypesFieldPath:
-      format: log-field
-      type: string
     LogpipelinetypesListableLogPipeline:
       properties:
         createdAt:
@@ -8301,12 +8298,12 @@ components:
     LogpipelinetypesOperator:
       discriminator:
         mapping:
-          remove: '#/components/schemas/LogpipelinetypesOperatorVariantGithubComSigNozSignozPkgTypesLogpipelinetypesRemoveSpec'
+          remove: '#/components/schemas/LogpipelinetypesOperatorRemove'
         propertyName: type
       oneOf:
-      - $ref: '#/components/schemas/LogpipelinetypesOperatorVariantGithubComSigNozSignozPkgTypesLogpipelinetypesRemoveSpec'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorRemove'
       type: object
-    LogpipelinetypesOperatorVariantGithubComSigNozSignozPkgTypesLogpipelinetypesRemoveSpec:
+    LogpipelinetypesOperatorRemove:
       properties:
         enabled:
           description: Only an enabled operator runs; a disabled one is saved but
@@ -8318,7 +8315,7 @@ components:
         spec:
           allOf:
           - $ref: '#/components/schemas/LogpipelinetypesRemoveSpec'
-          description: The settings of the operator.
+          description: Removes a field.
         type:
           description: The kind of operator.
           enum:
@@ -8364,7 +8361,7 @@ components:
       properties:
         field:
           allOf:
-          - $ref: '#/components/schemas/LogpipelinetypesFieldPath'
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
           description: The field to remove.
       required:
       - field
@@ -24079,7 +24076,9 @@ paths:
                     - enabled: true
                       name: drop-password
                       spec:
-                        field: attributes.password
+                        field:
+                          fieldContext: attribute
+                          name: password
                       type: remove
             schema:
               $ref: '#/components/schemas/LogpipelinetypesPostableLogPipeline'
@@ -24289,7 +24288,9 @@ paths:
                     - enabled: true
                       name: drop-password
                       spec:
-                        field: attributes.password
+                        field:
+                          fieldContext: attribute
+                          name: password
                       type: remove
                   state: enabled
                   updatedAt: "2026-01-02T15:04:05.123456Z"
