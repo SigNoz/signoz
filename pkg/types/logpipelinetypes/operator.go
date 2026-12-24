@@ -49,19 +49,17 @@ func (OperatorEnvelope) PrepareJSONSchema(schema *jsonschema.Schema) error {
 }
 
 func (envelope *OperatorEnvelope) UnmarshalJSON(data []byte) error {
+	type envelopeFields OperatorEnvelope
+
 	var raw struct {
-		Type    OperatorType    `json:"type"`
-		Name    string          `json:"name"`
-		Enabled *bool           `json:"enabled"`
-		Spec    json.RawMessage `json:"spec"`
+		envelopeFields
+		Spec json.RawMessage `json:"spec"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
 
-	envelope.Type = raw.Type
-	envelope.Name = raw.Name
-	envelope.Enabled = raw.Enabled
+	*envelope = OperatorEnvelope(raw.envelopeFields)
 
 	if raw.Type.IsZero() || isJSONNull(raw.Spec) {
 		return nil
