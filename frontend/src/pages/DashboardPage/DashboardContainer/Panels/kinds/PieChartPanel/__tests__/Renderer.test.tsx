@@ -1,3 +1,7 @@
+import {
+	DashboardtypesPanelKindDTO,
+	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesPieChartPanelSpecDTOKind as PieChartPluginKind,
+} from 'api/generated/services/sigNoz.schemas';
 import type { PieChartProps } from 'lib/visualization/charts/types';
 import { PanelMode } from 'lib/visualization/panels/types';
 import { render } from 'tests/test-utils';
@@ -9,6 +13,15 @@ import {
 	valueColumn,
 } from '../../TopListPanel/__tests__/fixtures';
 import PiePanelRenderer from '../Renderer';
+
+const PANEL: PanelOfKind<'signoz/PieChartPanel'> = {
+	kind: DashboardtypesPanelKindDTO.Panel,
+	spec: {
+		display: { name: 'Requests by service' },
+		plugin: { kind: PieChartPluginKind['signoz/PieChartPanel'], spec: {} },
+		queries: [],
+	},
+};
 
 const mockPie = jest.fn();
 jest.mock('lib/visualization/charts/Pie/Pie', () => ({
@@ -23,12 +36,7 @@ const pieProps = (queryName: string): PieChartProps => {
 	render(
 		<PiePanelRenderer
 			panelId="panel-1"
-			panel={
-				{
-					kind: 'Panel',
-					spec: { plugin: { kind: 'signoz/PieChartPanel', spec: {} }, queries: [] },
-				} as unknown as PanelOfKind<'signoz/PieChartPanel'>
-			}
+			panel={PANEL}
 			data={{
 				response: scalarResponse([
 					{
