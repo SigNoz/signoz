@@ -646,6 +646,17 @@ def test_ai_aggregate_over_errors(
             query["spec"]["aggregateOver"] = aggregate_over
         resp = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.SCALAR)
         assert resp.status_code == HTTPStatus.BAD_REQUEST, resp.text
+        problems = [problem["message"] for problem in resp.json()["error"]["errors"]]
         for expr in expressions:
-            assert expr in resp.text, resp.text
+            assert any(expr in problem for problem in problems), resp.text
         assert resp.json()["error"].get("suggestions", []) == suggestions, resp.text
+
+    query = ai_aggregation_query("ai-it-aggregate-over-invalid", "rate() + sum(trace.total_tokens)")
+    query["spec"]["aggregations"].append({"expression": "p95(duration_nano)"})
+    query["spec"]["aggregateOver"] = "traces"
+    resp = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.SCALAR)
+    assert resp.status_code == HTTPStatus.BAD_REQUEST, resp.text
+    problems = [problem["message"] for problem in resp.json()["error"]["errors"]]
+    assert len(problems) == 2, resp.text
+    assert "rate() + sum(trace.total_tokens)" in problems[0], resp.text
+    assert "p95(duration_nano)" in problems[1], resp.text
