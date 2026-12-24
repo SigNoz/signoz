@@ -1,4 +1,6 @@
 import { Callout } from '@signozhq/ui/callout';
+import { Card } from '@signozhq/ui/card';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -11,7 +13,7 @@ import {
 	SolidAlertCircle,
 	SolidInfoCircle,
 } from '@signozhq/icons';
-import { Card, Skeleton, Table, TableColumnsType as ColumnsType } from 'antd';
+import { Table, TableColumnsType as ColumnsType } from 'antd';
 import Col from 'periscope/components/Col/Col';
 import Row from 'periscope/components/Row/Row';
 import Flex from 'periscope/components/Flex/Flex';
@@ -71,10 +73,9 @@ enum SubscriptionStatus {
 }
 
 const renderSkeletonInput = (): JSX.Element => (
-	<Skeleton.Input
-		style={{ marginTop: '10px', height: '40px', width: '100%' }}
-		active
-	/>
+	<div className={styles.tableSkeletonCell}>
+		<Skeleton.Input size="lg" />
+	</div>
 );
 
 const dummyData: DataType[] = [
@@ -287,15 +288,8 @@ export default function BillingContainer(): JSX.Element {
 			dataSource={dummyData}
 			pagination={false}
 			columns={dummyColumns}
-			locale={{
-				emptyText: dummyData.map((u) => (
-					<Skeleton.Input
-						key={u.key}
-						style={{ marginTop: '10px', height: '50px', width: '100%' }}
-						active
-					/>
-				)),
-			}}
+			// Skeletons have an intrinsic width that stretches an auto layout.
+			tableLayout="fixed"
 		/>
 	);
 
@@ -455,7 +449,7 @@ export default function BillingContainer(): JSX.Element {
 				</Typography>
 			</Flex>
 
-			<Card bordered={false} className={styles.pageInfo}>
+			<Card padding={12} gap={0} marginBottom={4}>
 				<Flex justify="space-between" align="center">
 					<Flex vertical gap={8}>
 						<p className={styles.pageInfoTitle}>
@@ -519,7 +513,9 @@ export default function BillingContainer(): JSX.Element {
 					: null}
 
 				{isLoading || isFetchingBillingData ? (
-					<Skeleton.Input active style={{ height: 20, marginTop: 20 }} />
+					<div className={styles.pageInfoSkeleton}>
+						<Skeleton.Input size="sm" />
+					</div>
 				) : null}
 
 				{!isLoading &&
@@ -544,7 +540,9 @@ export default function BillingContainer(): JSX.Element {
 							</Callout>
 						</div>
 					) : (
-						<Skeleton.Input active style={{ height: 20, marginTop: 20 }} />
+						<div className={styles.pageInfoSkeleton}>
+							<Skeleton.Input size="sm" />
+						</div>
 					))}
 			</Card>
 
@@ -562,9 +560,9 @@ export default function BillingContainer(): JSX.Element {
 						{!isLoading && !isFetchingBillingData ? (
 							<BillingUsageGraph data={apiResponse} billAmount={billAmount} />
 						) : (
-							<Card className={styles.emptyGraphCard} bordered={false}>
+							<div className={styles.emptyGraphCard}>
 								<Spinner size="large" tip="Loading..." height="35vh" />
-							</Card>
+							</div>
 						)}
 						{!isLoading && !isFetchingBillingData && (
 							<div className={styles.billingGraphFooter}>
