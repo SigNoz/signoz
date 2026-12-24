@@ -975,6 +975,7 @@ def test_ai_aggregate_over_traces_http_only_service(
         ("name = 'never-matches' OR resource.service.name = 'ai-it-gateway'", 1),
         ("(service.name = 'ai-it-ingress' AND name = 'POST /ai-ingress') OR (service.name = 'ai-it-gateway' AND name = 'never-matches')", 0),
         ("name = 'POST /ai-ingress' AND (service.name = 'ai-it-ingress' OR gen_ai.request.model = 'gpt-4o-mini')", 0),
+        ("(service.name = 'ai-it-ingress' OR service.name = 'ai-it-gateway') AND name = 'POST /ai-ingress'", 0),
         ("service.name = 'ai-it-ingress' AND name = 'POST /ai-ingress'", 0),
         ("service.name = 'ai-it-ingress' AND name = 'POST /ai-ingress' AND trace.total_tokens > 100", 0),
     ]:

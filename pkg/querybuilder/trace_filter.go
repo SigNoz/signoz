@@ -109,14 +109,11 @@ func combineTraceBranches(sb *sqlbuilder.SelectBuilder, left, right []TraceFilte
 		return left, nil
 	}
 	if !and {
-		// Keep single-context alternatives together, e.g. a list of span names.
-		if len(left) == 1 && len(right) == 1 {
-			if left[0].Resource == "" && right[0].Resource == "" {
-				return []TraceFilterBranch{{Span: sb.Or(left[0].Span, right[0].Span)}}, nil
-			}
-			if left[0].Span == "" && right[0].Span == "" {
-				return []TraceFilterBranch{{Resource: sb.Or(left[0].Resource, right[0].Resource)}}, nil
-			}
+		// Span alternatives stay together, e.g. a list of span names. Resource
+		// alternatives stay apart: merged, one could match the in-scope span and
+		// another the span filter.
+		if len(left) == 1 && len(right) == 1 && left[0].Resource == "" && right[0].Resource == "" {
+			return []TraceFilterBranch{{Span: sb.Or(left[0].Span, right[0].Span)}}, nil
 		}
 		return append(left, right...), nil
 	}

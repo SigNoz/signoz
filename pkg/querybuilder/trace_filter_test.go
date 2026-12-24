@@ -40,6 +40,14 @@ func TestPrepareTraceFilter(t *testing.T) {
 			},
 		},
 		{
+			name:   "ResourceOr_AndSpan_PairsEachResource",
+			filter: "(x = 'ingress' OR y = 'gateway') AND a = 'http'",
+			branches: []TraceFilterBranch{
+				{Resource: "(x_cond)", Span: "(a_cond)"},
+				{Resource: "(y_cond)", Span: "(a_cond)"},
+			},
+		},
+		{
 			name:   "NegatedGroup_IndependentBranches",
 			filter: "NOT (x = 'ingress' AND a = 'http') OR b = 'llm'",
 			branches: []TraceFilterBranch{
