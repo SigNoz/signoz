@@ -481,8 +481,8 @@ importers:
         specifier: 4.0.9
         version: 4.0.9(postcss@8.5.32)
       react-resizable:
-        specifier: 3.0.4
-        version: 3.0.4(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
+        specifier: 3.0.5
+        version: 3.0.5(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       redux-mock-store:
         specifier: 1.5.4
         version: 1.5.4
@@ -7796,11 +7796,6 @@ packages:
     peerDependenciesMeta:
       '@types/react':
         optional: true
-
-  react-resizable@3.0.4:
-    resolution: {integrity: sha512-StnwmiESiamNzdRHbSSvA65b0ZQJ7eVQpPusrSmcpyGKzC0gojhtO62xxH6YOBmepk9dQTBi9yxidL3W4s3EBA==}
-    peerDependencies:
-      react: '>= 16.3'
 
   react-resizable@3.0.5:
     resolution: {integrity: sha512-vKpeHhI5OZvYn82kXOs1bC8aOXktGU5AmKAgaZS4F5JPburCtbmDPqE7Pzp+1kN4+Wb81LlF33VpGwWwtXem+w==}
@@ -17625,19 +17620,11 @@ snapshots:
     optionalDependencies:
       '@types/react': 18.0.26
 
-  react-resizable@3.0.4(react-dom@18.2.0(react@18.2.0))(react@18.2.0):
-    dependencies:
-      prop-types: 15.8.1
-      react: 18.2.0
-      react-draggable: 4.4.5(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
-    transitivePeerDependencies:
-      - react-dom
-
   react-resizable@3.0.5(react-dom@18.2.0(react@18.2.0))(react@18.2.0):
     dependencies:
       prop-types: 15.8.1
       react: 18.2.0
-      react-draggable: 4.4.5(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
+      react-draggable: 4.5.0(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
     transitivePeerDependencies:
       - react-dom
 
