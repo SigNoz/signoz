@@ -198,10 +198,11 @@ export default function TooltipPlugin({
 			return undefined;
 		}
 		const onMouseDown = (event: MouseEvent): void => {
-			const target = event.target as Element | null;
+			const { target } = event;
 			if (
-				containerRef.current?.contains(target) ||
-				target?.closest?.('[data-pinned="true"]') != null
+				target instanceof Element &&
+				(containerRef.current?.contains(target) ||
+					target.closest('[data-pinned="true"]') != null)
 			) {
 				return;
 			}
@@ -425,11 +426,11 @@ export default function TooltipPlugin({
 		<div
 			className={cx(Styles.tooltipPluginContainer, {
 				[Styles.visible]: hasContent,
+				[Styles.pinned]: isPinned,
 			})}
 			style={{
 				maxWidth: `${maxWidth}px`,
 				maxHeight: `${maxHeight}px`,
-				pointerEvents: isPinned ? 'all' : 'none',
 			}}
 			aria-live="polite"
 			aria-atomic="true"
