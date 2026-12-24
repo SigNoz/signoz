@@ -326,6 +326,14 @@
             "message": "[bundle] Style is a large object of CSS variable strings and is not tree-shaken. Write the CSS variable directly, for example 'var(--l3-foreground)'."
           },
           {
+            "name": "react-dnd",
+            "message": "[bundle] Use @dnd-kit/core and @dnd-kit/sortable."
+          },
+          {
+            "name": "react-dnd-html5-backend",
+            "message": "[bundle] Use the @dnd-kit/core sensors."
+          },
+          {
             "name": "react-redux",
             "message": "[State mgmt] react-redux is deprecated. Migrate to Zustand, nuqs, or react-query."
           },

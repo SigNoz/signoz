@@ -1,10 +1,9 @@
 import React, { useCallback, useMemo } from 'react';
-import { DndProvider } from 'react-dnd';
-import { HTML5Backend } from 'react-dnd-html5-backend';
 import { useTranslation } from 'react-i18next';
 import { CirclePlus } from '@signozhq/icons';
 import type { TableLocale } from 'antd/es/table/interface';
 import logEvent from 'api/common/logEvent';
+import SortableTable from 'components/DraggableTableRow/SortableTable';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import {
 	ActionMode,
@@ -211,21 +210,22 @@ function PipelineExpandView({
 		return undefined;
 	}, [isEditingActionMode, prevPipelineData, addNewProcessorHandler, t]);
 
-	const onRowHandler = (
-		_data: ProcessorData,
-		index?: number,
-	): React.HTMLAttributes<unknown> =>
-		({
-			index,
-			moveRow: moveProcessorRow,
-		}) as React.HTMLAttributes<unknown>;
+	const rowKeys = useMemo(
+		() =>
+			expandedPipelineData?.config?.map((processor) => String(processor.id)) ?? [],
+		[expandedPipelineData?.config],
+	);
 
 	const getLocales = (): TableLocale => ({
 		emptyText: <span />,
 	});
 
 	return (
-		<DndProvider backend={HTML5Backend}>
+		<SortableTable
+			rowKeys={rowKeys}
+			disabled={!isEditingActionMode}
+			onMove={moveProcessorRow}
+		>
 			<StyledTable
 				data-testid="pipeline-expand-view"
 				locale={getLocales()}
@@ -237,10 +237,9 @@ function PipelineExpandView({
 				components={tableComponents}
 				dataSource={expandedPipelineData?.config}
 				pagination={false}
-				onRow={onRowHandler}
 				footer={footer}
 			/>
-		</DndProvider>
+		</SortableTable>
 	);
 }
 
