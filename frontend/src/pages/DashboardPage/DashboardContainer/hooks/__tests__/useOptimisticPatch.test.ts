@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { useMutation, useQueryClient } from 'react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports -- the hook's own test mocks and asserts the underlying patchDashboardV2 call.
 import { patchDashboardV2 } from 'api/generated/services/dashboard';
 import type { GetDashboardV2200 } from 'api/generated/services/sigNoz.schemas';
@@ -9,7 +9,7 @@ import { useOptimisticPatch } from '../useOptimisticPatch';
 
 const QUERY_KEY = ['/api/v2/dashboards/dash-1'];
 
-jest.mock('react-query', () => ({
+jest.mock('@tanstack/react-query', () => ({
 	useMutation: jest.fn(),
 	useQueryClient: jest.fn(),
 }));

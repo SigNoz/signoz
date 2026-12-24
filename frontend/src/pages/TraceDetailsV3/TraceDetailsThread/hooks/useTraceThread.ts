@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react';
-import { useInfiniteQuery } from 'react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import {
 	getGetTraceThreadQueryKey,
 	getTraceThread,

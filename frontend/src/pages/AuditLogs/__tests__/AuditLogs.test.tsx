@@ -6,7 +6,7 @@ import {
 	userEvent,
 } from 'tests/test-utils';
 
-import { QueryKey } from 'react-query';
+import { QueryKey } from '@tanstack/react-query';
 import { Warning } from 'types/api';
 
 import AuditLogs from '..';
@@ -50,8 +50,8 @@ jest.mock('../components/QueryResults', () => ({
 
 const mockCancelQueries = jest.fn();
 
-jest.mock('react-query', () => ({
-	...jest.requireActual('react-query'),
+jest.mock('@tanstack/react-query', () => ({
+	...jest.requireActual('@tanstack/react-query'),
 	useQueryClient: (): { cancelQueries: jest.Mock } => ({
 		cancelQueries: mockCancelQueries,
 	}),

@@ -1,4 +1,4 @@
-import { useMutation } from 'react-query';
+import { useMutation } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { act, renderHook } from '@testing-library/react';
@@ -9,7 +9,7 @@ import { EQueryType } from 'types/common/dashboard';
 
 import useCreateAlerts from '../useCreateAlerts';
 
-jest.mock('react-query', () => ({
+jest.mock('@tanstack/react-query', () => ({
 	useMutation: jest.fn(),
 }));
 

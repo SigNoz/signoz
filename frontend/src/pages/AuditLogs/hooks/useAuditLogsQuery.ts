@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { QueryKey, useInfiniteQuery } from 'react-query';
+import { QueryKey, useInfiniteQuery } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import {

@@ -6,7 +6,7 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import useGetTraceV4 from 'hooks/trace/useGetTraceV4';
 import { findCompleteWaterfallParams } from 'hooks/trace/utils';
 import { SpanV3 } from 'types/api/trace/getTraceV3';

@@ -3,7 +3,7 @@ import {
 	useQuery,
 	UseQueryOptions,
 	UseQueryResult,
-} from 'react-query';
+} from '@tanstack/react-query';
 import getService from 'api/metrics/getService';
 import { AxiosError } from 'axios';
 import {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useMutation } from 'react-query';
+import { useMutation } from '@tanstack/react-query';
 import { Button, Card, Modal } from 'antd';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { getCurrentLocation } from 'lib/router/navigation';

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCopyToClipboard } from 'react-use';
 import { useDashboardPermissions } from 'hooks/dashboards/useDashboardPermissions';
 import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';

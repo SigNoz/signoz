@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from 'react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { Provider } from 'react-redux';
 import { render, screen } from '@testing-library/react';
@@ -59,8 +59,8 @@ jest.mock('hooks/useDimensions', () => ({
 		height: 400,
 	}),
 }));
-jest.mock('react-query', () => ({
-	...jest.requireActual('react-query'),
+jest.mock('@tanstack/react-query', () => ({
+	...jest.requireActual('@tanstack/react-query'),
 	useQueryClient: jest.fn().mockReturnValue({
 		getQueriesData: jest.fn(),
 	}),

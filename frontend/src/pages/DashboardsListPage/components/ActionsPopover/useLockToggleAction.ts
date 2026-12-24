@@ -1,4 +1,4 @@
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import logEvent from 'api/common/logEvent';
 import { invalidateListDashboardsForUserV2 } from 'api/generated/services/dashboard';
 import {

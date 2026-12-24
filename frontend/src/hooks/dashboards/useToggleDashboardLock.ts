@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from 'react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@signozhq/ui/toast';
 import {
 	getGetDashboardV2QueryKey,

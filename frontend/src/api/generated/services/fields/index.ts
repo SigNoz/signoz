@@ -4,7 +4,7 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useQuery } from 'react-query';
+import { useQuery } from '@tanstack/react-query';
 import type {
 	InvalidateOptions,
 	QueryClient,
@@ -12,7 +12,7 @@ import type {
 	QueryKey,
 	UseQueryOptions,
 	UseQueryResult,
-} from 'react-query';
+} from '@tanstack/react-query';
 
 import type {
 	GetFieldsKeys200,

@@ -1,4 +1,4 @@
-import { QueryClient, QueryKey } from 'react-query';
+import { QueryClient, QueryKey } from '@tanstack/react-query';
 import type { GetTraceSummary200 } from 'api/generated/services/sigNoz.schemas';
 import { getGetTraceSummaryQueryKey } from 'api/generated/services/tracedetail';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';

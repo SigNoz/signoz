@@ -3,7 +3,7 @@ import {
 	useQuery,
 	UseQueryOptions,
 	UseQueryResult,
-} from 'react-query';
+} from '@tanstack/react-query';
 import { ErrorType } from 'api/generatedAPIInstance';
 import {
 	RenderErrorResponseDTO,

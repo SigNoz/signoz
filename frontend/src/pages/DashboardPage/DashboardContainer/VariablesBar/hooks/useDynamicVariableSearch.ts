@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useQuery } from 'react-query';
+import { useQuery } from '@tanstack/react-query';
 import { getFieldValues } from 'api/dynamicVariables/getFieldValues';
 import { DEBOUNCE_DELAY } from 'constants/queryBuilderFilterConfig';
 import useDebounce from 'hooks/useDebounce';

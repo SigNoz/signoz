@@ -1,4 +1,4 @@
-import { useQuery } from 'react-query';
+import { useQuery } from '@tanstack/react-query';
 import type { DefaultOptionType } from 'antd/es/select';
 import type { TelemetrytypesFieldContextDTO } from 'api/generated/services/sigNoz.schemas';
 import { getFieldValueSuggestions } from 'api/querySuggestions/getFieldValueSuggestions';

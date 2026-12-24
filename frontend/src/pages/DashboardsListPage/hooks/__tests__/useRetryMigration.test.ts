@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@signozhq/ui/toast';
 import {
 	invalidateListDashboardsForUserV2,
@@ -8,7 +8,7 @@ import {
 
 import { useRetryMigration } from '../useRetryMigration';
 
-jest.mock('react-query', () => ({
+jest.mock('@tanstack/react-query', () => ({
 	useQueryClient: jest.fn(),
 }));
 

@@ -95,6 +95,17 @@ overrides:
  #      which kept 16.18.25 next to the direct ^22
  # remove: once `pnpm dedupe` passes trustPolicy and leaves one @types/node
  '@types/node': '$@types/node'
+# v4 alone reports a disabled query as loading. This keeps the v3 meaning of
+# isLoading, which v5 went back to.
+# remove: migrate to @tanstack/react-query v5
+patchedDependencies:
+ '@tanstack/query-core@4.44.0': patches/@tanstack__query-core@4.44.0.patch
+peerDependencyRules:
+ allowedVersions:
+  # The client's unused hooks import react-query by its v3 name, so package.json
+  # aliases that name to the installed version.
+  # remove: bump @signozhq/noz-client to a release on @tanstack/react-query
+  '@signozhq/noz-client>react-query': '4'
 trustPolicy: no-downgrade
 trustPolicyExclude:
  - 'semver@6.3.1 || 5.7.2'
