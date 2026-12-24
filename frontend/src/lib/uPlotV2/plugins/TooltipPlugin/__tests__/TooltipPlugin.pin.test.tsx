@@ -18,7 +18,10 @@ import type { ChartClickData } from '../types';
 
 const AT_SECONDS = 1795948200;
 
-function createConfig(): { config: UPlotConfigBuilder; initPlot: () => uPlot } {
+function createConfig(): {
+	config: UPlotConfigBuilder;
+	initPlot: (options?: { isHovered: boolean }) => uPlot;
+} {
 	const config = new UPlotConfigBuilder({ id: 'panel-1' });
 	const addHook = jest.spyOn(config, 'addHook');
 	const hookOf = <T extends keyof Hooks.Defs>(
@@ -30,7 +33,7 @@ function createConfig(): { config: UPlotConfigBuilder; initPlot: () => uPlot } {
 
 	return {
 		config,
-		initPlot: (): uPlot => {
+		initPlot: ({ isHovered } = { isHovered: true }): uPlot => {
 			const plot = createTestPlot({
 				over: document.createElement('div'),
 				root: document.createElement('div'),
@@ -49,12 +52,14 @@ function createConfig(): { config: UPlotConfigBuilder; initPlot: () => uPlot } {
 				posToVal: (): number => AT_SECONDS,
 				setCursor: jest.fn(),
 				setSeries: jest.fn(),
-			} as unknown as Partial<uPlot>);
+			});
 			// uPlot's own setSeries call carries `focus`, which its Series type lacks.
 			const focusChange = { show: true, focus: true };
 			act(() => {
 				hookOf('init')(plot, { width: 800, height: 400, series: [] }, plot.data);
-				hookOf('setSeries')(plot, 1, focusChange);
+				if (isHovered) {
+					hookOf('setSeries')(plot, 1, focusChange);
+				}
 			});
 			return plot;
 		},
@@ -64,7 +69,7 @@ function createConfig(): { config: UPlotConfigBuilder; initPlot: () => uPlot } {
 function renderPinnablePlot(): {
 	onPinChange: jest.MockedFunction<(clickData: ChartClickData | null) => void>;
 	pin: () => void;
-	rebuild: () => void;
+	rebuild: (options?: { isHovered: boolean }) => void;
 	unmount: () => void;
 } {
 	const onPinChange = jest.fn() as jest.MockedFunction<
@@ -74,7 +79,7 @@ function renderPinnablePlot(): {
 		<PlotContextProvider>
 			<TooltipPlugin
 				config={config}
-				render={(): JSX.Element => <div />}
+				render={(): JSX.Element => <div data-testid="tooltip-body" />}
 				canPinTooltip
 				onPinChange={onPinChange}
 			/>
@@ -91,10 +96,10 @@ function renderPinnablePlot(): {
 				plot.over.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 			});
 		},
-		rebuild: (): void => {
+		rebuild: (options): void => {
 			const next = createConfig();
 			rerender(tooltip(next.config));
-			next.initPlot();
+			next.initPlot(options);
 		},
 		unmount,
 	};
@@ -142,5 +147,15 @@ describe('TooltipPlugin — pin change', () => {
 			'data-pinned',
 			'false',
 		);
+	});
+
+	it('drops the hovered body when a rebuilt config brings a new plot', () => {
+		const { rebuild } = renderPinnablePlot();
+		expect(screen.getByTestId('tooltip-body')).toBeInTheDocument();
+
+		rebuild({ isHovered: false });
+
+		expect(screen.getByTestId('tooltip-plugin-container')).toBeInTheDocument();
+		expect(screen.queryByTestId('tooltip-body')).not.toBeInTheDocument();
 	});
 });

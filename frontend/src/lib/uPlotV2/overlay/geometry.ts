@@ -1,4 +1,4 @@
-import type { OverlayHitArea } from './types';
+import type { OverlayHitArea, PointGroup, PositionedPoint } from './types';
 
 const inRect = (
 	{ left, right, top, bottom }: OverlayHitArea['badges'][number],
@@ -70,21 +70,6 @@ export function layoutBadgeRows(
 	return rows;
 }
 
-export interface PositionedPoint<T> {
-	key: string;
-	value: number;
-	px: number;
-	color?: string;
-	data: T;
-}
-
-export interface PointGroup<T> {
-	key: string;
-	px: number;
-	points: PositionedPoint<T>[];
-	isCluster: boolean;
-}
-
 /**
  * Points at the same value always stack: no zoom can separate them. With a cluster
  * threshold, stacks within it of the first stack in a group then merge too; those
@@ -97,20 +82,20 @@ export function groupPoints<T>(
 	const stacks: Array<{
 		value: number;
 		px: number;
-		points: PositionedPoint<T>[];
+		members: PositionedPoint<T>[];
 	}> = [];
 	points.forEach((point) => {
 		const current = stacks[stacks.length - 1];
 		if (current && current.value === point.value) {
-			current.points.push(point);
+			current.members.push(point);
 		} else {
-			stacks.push({ value: point.value, px: point.px, points: [point] });
+			stacks.push({ value: point.value, px: point.px, members: [point] });
 		}
 	});
 
 	const clusters: Array<{
 		firstPx: number;
-		points: PositionedPoint<T>[];
+		members: PositionedPoint<T>[];
 		stackCount: number;
 	}> = [];
 	stacks.forEach((stack) => {
@@ -120,22 +105,22 @@ export function groupPoints<T>(
 			clusterPx !== undefined &&
 			stack.px - current.firstPx <= clusterPx
 		) {
-			current.points.push(...stack.points);
+			current.members.push(...stack.members);
 			current.stackCount += 1;
 		} else {
 			clusters.push({
 				firstPx: stack.px,
-				points: [...stack.points],
+				members: [...stack.members],
 				stackCount: 1,
 			});
 		}
 	});
 
-	return clusters.map(({ points: members, stackCount }) => ({
+	return clusters.map(({ members, stackCount }) => ({
 		// Encoded, not joined: a stack of `a` and `b` must not match a mark named `a+b`.
 		key: JSON.stringify(members.map((point) => point.key)),
 		px: members.reduce((sum, point) => sum + point.px, 0) / members.length,
-		points: members,
+		members,
 		isCluster: stackCount > 1,
 	}));
 }

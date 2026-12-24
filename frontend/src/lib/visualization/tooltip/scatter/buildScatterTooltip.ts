@@ -24,11 +24,11 @@ export interface ScatterHoveredPoint {
 
 /** The hit point with what the card shows about it. */
 export function resolveHoveredPoint(
-	u: uPlot,
+	uPlotInstance: uPlot,
 	{ seriesIndex, dataIndex }: ScatterPointHit['data'],
 ): ScatterHoveredPoint | null {
-	const series = u.series[seriesIndex];
-	const columns = u.data[seriesIndex] as unknown as
+	const series = uPlotInstance.series[seriesIndex];
+	const columns = uPlotInstance.data[seriesIndex] as unknown as
 		| ScatterSeriesData
 		| undefined;
 	if (!series || !columns) {
@@ -43,7 +43,7 @@ export function resolveHoveredPoint(
 		seriesIndex,
 		dataIndex,
 		label: String(series.label ?? ''),
-		color: resolveSeriesColor(series.stroke, u, seriesIndex),
+		color: resolveSeriesColor(series.stroke, uPlotInstance, seriesIndex),
 		x,
 		y,
 		size: columns[2]?.[dataIndex] ?? null,
@@ -95,7 +95,7 @@ export function buildChannelRows(
 }
 
 export interface ScatterTooltipArgs {
-	u: uPlot;
+	uPlotInstance: uPlot;
 	point: ScatterPointHit['data'];
 	channels: ScatterChannels;
 	/** The group values behind a point, e.g. `service.name` → `cart`. */
@@ -109,14 +109,14 @@ export interface ScatterTooltipArgs {
 
 /** A point's card: its series as the title, its channels, then what names it. */
 export function buildScatterTooltip({
-	u,
+	uPlotInstance,
 	point: hitPoint,
 	channels,
 	resolvePointGroupValues,
 	decimalPrecision,
 	hint,
 }: ScatterTooltipArgs): TooltipModel | null {
-	const point = resolveHoveredPoint(u, hitPoint);
+	const point = resolveHoveredPoint(uPlotInstance, hitPoint);
 	if (!point) {
 		return null;
 	}

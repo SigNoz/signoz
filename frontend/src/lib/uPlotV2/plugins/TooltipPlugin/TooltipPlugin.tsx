@@ -9,12 +9,12 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import cx from 'classnames';
+import type uPlot from 'uplot';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import logEvent from 'api/common/logEvent';
 import { Events } from 'constants/events';
 
-import { DEFAULT_FOCUS_PROXIMITY_VALUE } from '../../constants';
 import { usePlotContext } from '../../context/PlotContext';
 import { createInteractionPlugin } from '../../interaction/plugin';
 import { createInteractionStore } from '../../interaction/store';
@@ -48,7 +48,7 @@ export default function TooltipPlugin({
 	const containerRef = useRef<HTMLDivElement>(null);
 	// Stays mounted after the hover ends, so the delayed fade-out still has a
 	// body to show through a brief focus gap between nearby points.
-	const lastBodyRef = useRef<ReactNode>(null);
+	const lastBodyRef = useRef<{ plot: uPlot; body: ReactNode } | null>(null);
 	const layoutRef = useRef<TooltipLayout>({ width: 0, height: 0 });
 	const sideRef = useRef<TooltipSide>({
 		horizontalOffset: 0,
@@ -80,12 +80,10 @@ export default function TooltipPlugin({
 					}
 				: undefined,
 		});
+		const { focus } = config.getCursorConfig();
 		config.setCursor({
 			// The chart's own proximity stays, a disabled one included.
-			focus: {
-				prox: config.getCursorConfig().focus?.prox ?? DEFAULT_FOCUS_PROXIMITY_VALUE,
-				dist: plugin.focusDistance,
-			},
+			...(focus && { focus: { ...focus, dist: plugin.focusDistance } }),
 			...(plugin.cursorSync && { sync: plugin.cursorSync }),
 		});
 		const removers = [
@@ -115,7 +113,7 @@ export default function TooltipPlugin({
 	// The chart's resolvers, kept in step with the builder as they come and go.
 	useLayoutEffect((): (() => void) => {
 		const registered = new Map<HitResolver, () => void>();
-		const sync = (): void => {
+		const syncHitResolvers = (): void => {
 			const current = config.getHitResolvers();
 			registered.forEach((remove, resolver) => {
 				if (!current.includes(resolver)) {
@@ -129,8 +127,8 @@ export default function TooltipPlugin({
 				}
 			});
 		};
-		sync();
-		const unsubscribe = config.onHitResolversChange(sync);
+		syncHitResolvers();
+		const unsubscribe = config.onHitResolversChange(syncHitResolvers);
 		return (): void => {
 			unsubscribe();
 			registered.forEach((remove) => remove());
@@ -377,7 +375,9 @@ export default function TooltipPlugin({
 				isWindowShowingPlot(plot)));
 	const hasContent = isPinned || isHoverVisible;
 
-	let body: ReactNode = lastBodyRef.current;
+	// A body of the previous plot would read a destroyed instance.
+	let body: ReactNode =
+		lastBodyRef.current?.plot === plot ? lastBodyRef.current?.body : null;
 	if (hasContent && plot && hit) {
 		body = render({
 			uPlotInstance: plot,
@@ -392,7 +392,7 @@ export default function TooltipPlugin({
 			syncFilterMode: syncMetadata?.filterMode ?? SyncTooltipFilterMode.Filtered,
 			hit,
 		});
-		lastBodyRef.current = body;
+		lastBodyRef.current = { plot, body };
 	}
 
 	if (!plot) {

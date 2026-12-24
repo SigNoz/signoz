@@ -1,6 +1,6 @@
 import type { ExtendedSeries } from 'lib/uPlotV2/config/types';
 
-import type { TooltipModel, TooltipSection } from './types';
+import type { TooltipModel } from './types';
 import { buildSeriesRows, type SeriesRowsArgs } from './seriesRows';
 import { formatTooltipWindow, resolveTooltipWindow } from './window';
 
@@ -15,28 +15,6 @@ export interface SeriesTooltipArgs extends SeriesRowsArgs {
 	hint?: string;
 }
 
-/** Rows grouped by the scale they are drawn on; one section when every series shares it. */
-function sectionsByScale(
-	u: uPlot,
-	rows: ReturnType<typeof buildSeriesRows>,
-): TooltipSection[] {
-	const byScale = new Map<string, TooltipSection>();
-	for (const row of rows) {
-		const scale =
-			(row.seriesIndex != null && u.series[row.seriesIndex]?.scale) || 'y';
-		const section = byScale.get(scale) ?? { id: scale, rows: [] };
-		section.rows.push(row);
-		byScale.set(scale, section);
-	}
-	const sections = [...byScale.values()];
-	if (sections.length > 1) {
-		for (const section of sections) {
-			section.title = section.id;
-		}
-	}
-	return sections;
-}
-
 /** The tooltip of a chart with one row per series at a shared x: the window
  *  the point covers on top, the hovered series first. */
 export function buildSeriesTooltip({
@@ -47,24 +25,29 @@ export function buildSeriesTooltip({
 	activeSeriesIndex,
 	...rowArgs
 }: SeriesTooltipArgs): TooltipModel {
-	const { u } = rowArgs;
+	const { uPlotInstance } = rowArgs;
 	const rows = buildSeriesRows(rowArgs);
 	const active =
 		activeSeriesIndex == null
 			? null
 			: (rows.find((row) => row.seriesIndex === activeSeriesIndex) ?? null);
 
-	const cursorIdx = u.cursor.idx;
-	const window =
-		showHeader && cursorIdx != null && u.data[0]
-			? resolveTooltipWindow(u.data[0], cursorIdx)
+	const cursorIdx = uPlotInstance.cursor.idx;
+	const tooltipWindow =
+		showHeader && cursorIdx != null && uPlotInstance.data[0]
+			? resolveTooltipWindow(uPlotInstance.data[0], cursorIdx)
 			: null;
-	const header = window
+	const header = tooltipWindow
 		? {
-				title: formatTooltipWindow(window.start, window.end, timezone, dateFormat),
-				partial: u.series.some(
+				title: formatTooltipWindow(
+					tooltipWindow.start,
+					tooltipWindow.end,
+					timezone,
+					dateFormat,
+				),
+				partial: uPlotInstance.series.some(
 					(series: ExtendedSeries) =>
-						series.show && series.partialTimestamps?.has(window.start),
+						series.show && series.partialTimestamps?.has(tooltipWindow.start),
 				),
 			}
 		: undefined;
@@ -72,7 +55,7 @@ export function buildSeriesTooltip({
 	return {
 		header,
 		active,
-		sections: sectionsByScale(u, rows),
+		sections: [{ id: 'series', rows }],
 		footer: hint ? { hint } : undefined,
 	};
 }

@@ -23,14 +23,12 @@ import Styles from './ChartTooltip.module.scss';
 /** From this many rows a pinned tooltip offers a search. */
 const SEARCHABLE_ROWS = 5;
 
-export interface ChartTooltipProps {
-	model: TooltipModel;
+export interface ChartTooltipProps<D = never> {
+	model: TooltipModel<D>;
 	isPinned: boolean;
 	canPin?: boolean;
 	/** Makes every row a button. */
-	onRowClick?: (row: TooltipRow, event: ReactMouseEvent) => void;
-	/** A search over the rows. Defaults to a pinned tooltip with many rows. */
-	searchable?: boolean;
+	onRowClick?: (row: TooltipRow<D>, event: ReactMouseEvent) => void;
 	/** A second panel under the tooltip: a pinned tooltip's actions. */
 	actions?: ReactNode;
 	/** The root's test id; the parts' ids are fixed. */
@@ -39,20 +37,19 @@ export interface ChartTooltipProps {
 }
 
 /** The one tooltip surface: draws whatever model a chart builds. */
-export default function ChartTooltip({
+export default function ChartTooltip<D = never>({
 	model,
 	isPinned,
 	canPin = false,
 	onRowClick,
-	searchable,
 	actions,
 	testId = 'uplot-tooltip-container',
 	className,
-}: ChartTooltipProps): JSX.Element {
+}: ChartTooltipProps<D>): JSX.Element {
 	const { header, summary, active, footer } = model;
 	const [query, setQuery] = useState('');
 	const totalRows = rowCount(model);
-	const showSearch = searchable ?? (isPinned && totalRows >= SEARCHABLE_ROWS);
+	const showSearch = isPinned && totalRows >= SEARCHABLE_ROWS;
 	// The hovered row floats to the top, so it leaves the list it came from.
 	const sections = useMemo(
 		() =>
@@ -75,6 +72,7 @@ export default function ChartTooltip({
 	return (
 		<div
 			className={cx(Styles.root, className)}
+			data-chart-tooltip
 			data-pinned={isPinned}
 			data-testid={testId}
 		>

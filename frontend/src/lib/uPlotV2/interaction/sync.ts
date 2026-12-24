@@ -38,7 +38,7 @@ export function findMatchingSeriesIndexes(
 ): number[] {
 	const matches: number[] = [];
 	for (let i = 1; i < series.length; i += 1) {
-		const { metric, show } = series[i] as ExtendedSeries;
+		const { metric, show }: ExtendedSeries = series[i];
 		if (
 			show !== false &&
 			metric != null &&

@@ -1,4 +1,5 @@
-import type uPlot from 'uplot';
+import { createTestPlot } from 'lib/uPlotV2/__tests__/fixtures/testPlot';
+import { prepareScatterChartData } from 'lib/visualization/charts/Scatter/utils';
 
 import {
 	buildChannelRows,
@@ -13,22 +14,22 @@ jest.mock('components/Graph/yAxisConfig', () => ({
 	),
 }));
 
-const plot = {
-	data: [
-		null,
-		[
-			[10, 20],
-			[100, 200],
-			[5, null],
-		],
-		[[30], [300]],
-	],
+const plot = createTestPlot({
+	data: prepareScatterChartData([
+		{
+			label: 'cart',
+			xs: [10, 20],
+			ys: [100, 200],
+			sizes: [5, null],
+		},
+		{ label: 'checkout', xs: [30], ys: [300] },
+	]),
 	series: [
 		{},
 		{ label: 'cart', stroke: '#ff0000' },
 		{ label: 'checkout', stroke: (): string => '#00ff00' },
 	],
-} as unknown as uPlot;
+});
 
 describe('resolveHoveredPoint', () => {
 	it('reads the hit series at its data index', () => {
@@ -119,7 +120,7 @@ describe('buildChannelRows', () => {
 describe('buildScatterTooltip', () => {
 	it('titles the card with the series, lists the channels, then the muted group values', () => {
 		const model = buildScatterTooltip({
-			u: plot,
+			uPlotInstance: plot,
 			point: { seriesIndex: 1, dataIndex: 1 },
 			channels: { x: { label: 'x' }, y: { label: 'y' } },
 			resolvePointGroupValues: () => [{ key: 'service.name', value: 'cart' }],
@@ -142,7 +143,7 @@ describe('buildScatterTooltip', () => {
 		expect(model?.footer?.hint).toBe('Click to drilldown');
 		expect(
 			buildScatterTooltip({
-				u: plot,
+				uPlotInstance: plot,
 				point: { seriesIndex: 3, dataIndex: 0 },
 				channels: { x: { label: 'x' }, y: { label: 'y' } },
 			}),

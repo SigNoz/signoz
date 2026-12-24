@@ -8,7 +8,7 @@
 	min-width: 220px;
 }
 
-// The prototype's panel: a translucent level-3 surface over a blur, on the tokens.
+// A translucent level-3 surface over a blur, on the tokens.
 .surface {
 	display: flex;
 	flex-direction: column;
@@ -91,7 +91,7 @@
 	padding-bottom: 0;
 }
 
-// Unfolds from the strip when the tooltip pins, as the prototype's docked search does.
+// Unfolds from the strip when the tooltip pins.
 .search {
 	display: grid;
 	grid-template-rows: 1fr;
@@ -137,6 +137,13 @@
 .section {
 	display: flex;
 	flex-direction: column;
+	flex-shrink: 0;
+}
+
+// A virtual list scrolls itself, so it shrinks to fit and the body never scrolls too.
+.section:has(> .virtualRows) {
+	flex-shrink: 1;
+	min-height: 0;
 }
 
 .active,
@@ -252,6 +259,12 @@
 
 .rowLabel {
 	min-width: 0;
+	// Not `anywhere`, which lets a wide value squeeze the label into a mid-word break.
+	overflow-wrap: break-word;
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
 }
 
 .rowExtra {
