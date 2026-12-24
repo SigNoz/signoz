@@ -23,7 +23,7 @@ interface UsePortalTooltipResult<T> extends Partial<TooltipState<T>> {
 /** State for a PortalTooltip, plus the viewport position of its container. */
 export function usePortalTooltip<T>(): UsePortalTooltipResult<T> {
 	const [state, setState] = useState<TooltipState<T> | null>(null);
-	const [element, containerRef] = useState<Element | null>(null);
+	const [element, setElement] = useState<Element | null>(null);
 	const [containerBounds, setContainerBounds] = useState<ContainerBounds>({
 		left: 0,
 		top: 0,
@@ -51,6 +51,13 @@ export function usePortalTooltip<T>(): UsePortalTooltipResult<T> {
 			window.removeEventListener('resize', update);
 		};
 	}, [element]);
+
+	// Inline ref callbacks detach with null on every render.
+	const containerRef = useCallback((node: Element | null): void => {
+		if (node) {
+			setElement(node);
+		}
+	}, []);
 
 	const hideTooltip = useCallback((): void => setState(null), []);
 
