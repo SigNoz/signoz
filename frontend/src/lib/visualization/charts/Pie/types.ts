@@ -12,7 +12,7 @@ import type {
 import type { Hit } from 'lib/uPlotV2/interaction/types';
 import type { LegendItem } from 'lib/uPlotV2/config/types';
 import type { PieChartProps, PieSlice } from 'lib/visualization/charts/types';
-import type { useLegendVisibility } from 'lib/visualization/hooks/useLegendVisibility';
+import type { UseLegendVisibilityResult } from 'lib/visualization/hooks/useLegendVisibility';
 import type { TooltipRow } from 'lib/visualization/tooltip/types';
 
 export interface ScaledFontSizeArgs {
@@ -67,10 +67,8 @@ export type UsePieSlicesArgs = Pick<
 	'data' | 'isDarkMode' | 'id'
 >;
 
-type LegendVisibility = ReturnType<typeof useLegendVisibility>;
-
 export interface UsePieSlicesReturn extends Pick<
-	LegendVisibility,
+	UseLegendVisibilityResult,
 	'focusedSeriesIndex' | 'setFocusedKey' | 'onLegendAction'
 > {
 	labels: string[];
