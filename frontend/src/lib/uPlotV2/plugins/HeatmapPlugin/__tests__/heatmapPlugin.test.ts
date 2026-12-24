@@ -1,6 +1,7 @@
 import { within } from 'tests/test-utils';
 import type uPlot from 'uplot';
 
+import { resolveHit } from 'lib/uPlotV2/__tests__/fixtures/testPlot';
 import { DEFAULT_COLOR_RAMP_OPTIONS } from 'lib/visualization/colorRamp/colorScale';
 import { resolveHeatmapYAxis } from '../geometry';
 import { createHeatmapHooks } from '../heatmapPlugin';
@@ -189,14 +190,15 @@ describe('heatmap renderer — hover', () => {
 		hooks.setCursor(plot);
 
 		expect(onHoverChange).toHaveBeenCalledWith({ row: 2, column: 0, count: 7 });
-		expect(
-			hooks.hitResolver.resolve(plot, {} as never, {} as never),
-		).toMatchObject({ key: 'cell:2:0:7', data: { row: 2, column: 0, count: 7 } });
+		expect(resolveHit(hooks.hitResolver, plot)).toMatchObject({
+			key: 'cell:2:0:7',
+			data: { row: 2, column: 0, count: 7 },
+		});
 		expect(setSeries).not.toHaveBeenCalled();
 
 		plot.cursor.left = -10;
 		hooks.setCursor(plot);
-		expect(hooks.hitResolver.resolve(plot, {} as never, {} as never)).toBeNull();
+		expect(resolveHit(hooks.hitResolver, plot)).toBeNull();
 	});
 
 	it('reports a data gap as a null count instead of zero', () => {

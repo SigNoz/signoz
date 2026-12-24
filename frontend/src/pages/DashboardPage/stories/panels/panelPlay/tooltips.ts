@@ -1,5 +1,4 @@
 import { expect, waitFor, within } from 'storybook/test';
-import type uPlot from 'uplot';
 
 import {
 	clickPlot,
@@ -9,7 +8,7 @@ import {
 
 import { hasData, PANEL_LOAD, type PanelPlayArgs } from './args';
 import { expectPanel } from './expectPanel';
-import { findPlot, waitForPlot } from './plot';
+import { waitForAnyPlot, waitForPlot } from './plot';
 
 export { hoverPlot };
 
@@ -44,7 +43,7 @@ export const expectPinnedSeriesTooltip = async (
 	if (!container) {
 		return;
 	}
-	clickPlot(findPlot(canvasElement) as uPlot, 0.6, 0.5);
+	clickPlot(await waitForAnyPlot(canvasElement), 0.6, 0.5);
 	await waitFor(
 		() => expect(container).toHaveAttribute('data-pinned', 'true'),
 		PANEL_LOAD,
@@ -63,12 +62,7 @@ export const expectHeatmapTooltip = async (
 		return;
 	}
 	await expectPanel(canvasElement, args);
-	let plot: uPlot | undefined;
-	await waitFor(async () => {
-		plot = findPlot(canvasElement);
-		await expect(plot).toBeDefined();
-	}, PANEL_LOAD);
-	hoverPlot(plot as uPlot, 0.5, 0.5);
+	hoverPlot(await waitForAnyPlot(canvasElement), 0.5, 0.5);
 	const container = await expectTooltipShown();
 	await expect(
 		within(container).getByTestId('heatmap-tooltip'),

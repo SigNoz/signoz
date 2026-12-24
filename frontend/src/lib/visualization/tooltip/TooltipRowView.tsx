@@ -1,14 +1,9 @@
-import type { CSSProperties } from 'react';
 import cx from 'classnames';
 import { Typography } from '@signozhq/ui/typography';
 
-import type { TooltipRow } from './types';
+import type { SeriesColorStyle, TooltipRow } from './types';
 
 import Styles from './ChartTooltip.module.scss';
-
-interface RowStyle extends CSSProperties {
-	'--series-color'?: string;
-}
 
 /** One row: a swatch in the row's colour, its label, and the value at the end. */
 export default function TooltipRowView({
@@ -16,7 +11,7 @@ export default function TooltipRowView({
 }: {
 	row: TooltipRow<unknown>;
 }): JSX.Element {
-	const style: RowStyle = { '--series-color': row.color };
+	const style: SeriesColorStyle = { '--series-color': row.color };
 	return (
 		<div
 			className={cx(Styles.row, {
