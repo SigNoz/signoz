@@ -1,10 +1,8 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import type { DashboardtypesHistogramPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import Histogram from 'lib/visualization/charts/Histogram/Histogram';
-import TooltipFooter from 'lib/visualization/panels/components/TooltipFooter';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useResizeObserver } from 'hooks/useDimensions';
-import { IRenderTooltipFooterArgs } from 'lib/uPlotV2/components/types';
 import {
 	flattenTimeSeries,
 	getTimeSeriesResults,
@@ -85,18 +83,6 @@ function HistogramPanelRenderer({
 		[spec.legend?.position],
 	);
 
-	const renderTooltipFooter = useCallback(
-		({ isPinned, dismiss }: IRenderTooltipFooterArgs) => (
-			<TooltipFooter
-				id={panelId}
-				isPinned={isPinned}
-				dismiss={dismiss}
-				canDrilldown={false}
-			/>
-		),
-		[panelId],
-	);
-
 	const isQueriesMerged = spec.histogramBuckets?.mergeAllActiveQueries ?? false;
 
 	return (
@@ -120,7 +106,6 @@ function HistogramPanelRenderer({
 						isQueriesMerged={isQueriesMerged}
 						width={containerDimensions.width}
 						height={containerDimensions.height}
-						renderTooltipFooter={renderTooltipFooter}
 					/>
 				)}
 		</div>

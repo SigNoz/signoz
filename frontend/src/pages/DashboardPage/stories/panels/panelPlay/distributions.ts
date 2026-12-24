@@ -194,27 +194,27 @@ const expectTooltipFor = async (
 	await waitFor(
 		async () =>
 			expect(
-				within(tooltip).getByTestId('distribution-tooltip-total'),
+				within(tooltip).getByTestId('chart-tooltip-summary-value'),
 			).toHaveTextContent(total.toLocaleString()),
 		PANEL_LOAD,
 	);
 	// The hovered group sits above the divider. The list below runs largest first, one row
 	// a drawn group, or over Other the groups Other sums.
-	const active = within(tooltip).getByTestId('distribution-tooltip-active');
+	const active = within(tooltip).getByTestId('chart-tooltip-active');
 	const isOverOther = (active.textContent ?? '').startsWith('Other');
-	// A lone group collapses into the row above the divider, as in the time-series tooltip.
-	const list = within(tooltip).queryByTestId('uplot-tooltip-list');
+	// The hovered group floats to the top; the list holds the rest. A lone group is the top alone.
+	const list = within(tooltip).queryByTestId('chart-tooltip-rows');
 	if (!list) {
 		await expect(drawnGroups).toBe(1);
 		return;
 	}
-	const listed = isOverOther ? args.series - (drawnGroups - 1) : drawnGroups;
+	const listed = isOverOther ? args.series - (drawnGroups - 1) : drawnGroups - 1;
 	// The list renders only the rows in view, so a longer one is checked in part.
 	const isWhollyRendered = listed <= TOOLTIP_ROWS_IN_VIEW;
 	// Virtuoso draws one row, measures it, then the rest.
 	let rows: HTMLElement[] = [];
 	await waitFor(async () => {
-		rows = within(list).getAllByTestId('uplot-tooltip-item-content');
+		rows = within(list).getAllByTestId('chart-tooltip-row');
 		if (isWhollyRendered) {
 			await expect(rows).toHaveLength(listed);
 		}
@@ -231,7 +231,9 @@ const expectTooltipFor = async (
 	await expect(rowCounts).toStrictEqual([...rowCounts].sort((a, b) => b - a));
 	// Rows carry each series' full label, as the legend and time-series tooltip do.
 	if (isWhollyRendered && !isOverOther) {
-		await expect([...rowLabels].sort()).toStrictEqual(
+		const activeLabel =
+			active.querySelector('[title]')?.getAttribute('title') ?? '';
+		await expect([...rowLabels, activeLabel].sort()).toStrictEqual(
 			plot.series
 				.slice(1)
 				.map((series) => String(series.label))

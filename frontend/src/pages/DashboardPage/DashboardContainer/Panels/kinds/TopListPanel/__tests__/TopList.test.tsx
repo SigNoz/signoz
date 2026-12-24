@@ -26,7 +26,6 @@ const renderList = (
 ): ReturnType<typeof render> =>
 	render(
 		<TopList
-			panelId="panel-1"
 			rows={rowsOf(count)}
 			valueName="count()"
 			thresholds={[]}
@@ -99,7 +98,6 @@ describe('TopList', () => {
 		}));
 		render(
 			<TopList
-				panelId="panel-1"
 				rows={rows}
 				valueName="count()"
 				thresholds={[]}
@@ -121,7 +119,6 @@ describe('TopList', () => {
 	it('paints bars the panel color unless a background threshold matches', () => {
 		render(
 			<TopList
-				panelId="panel-1"
 				rows={rowsOf(2)}
 				valueName="count()"
 				barColor="#00C853"
@@ -139,7 +136,6 @@ describe('TopList', () => {
 	it('heads the columns that are shown', () => {
 		render(
 			<TopList
-				panelId="panel-1"
 				rows={rowsOf(2)}
 				valueName="count()"
 				labelName="service.name"
@@ -157,7 +153,6 @@ describe('TopList', () => {
 	it('explains a header on hover with its full name', async () => {
 		render(
 			<TopList
-				panelId="panel-1"
 				rows={rowsOf(2)}
 				valueName="sum(signoz_calls_total)"
 				labelName="service.name"
@@ -179,23 +174,15 @@ describe('TopList', () => {
 
 	it('follows the pointer with the hovered row in the tooltip', async () => {
 		const rows = rowsOf(2).map((row) => ({ ...row, share: 0.5 }));
-		render(
-			<TopList
-				panelId="panel-1"
-				rows={rows}
-				valueName="count()"
-				thresholds={[]}
-				showShare
-			/>,
-		);
+		render(<TopList rows={rows} valueName="count()" thresholds={[]} showShare />);
 
 		await hover(renderedRows()[1]);
 
 		await expect(
-			screen.findByTestId('top-list-tooltip-title'),
+			screen.findByTestId('chart-tooltip-title'),
 		).resolves.toHaveTextContent('service-1');
 		expect(
-			screen.getAllByTestId('top-list-tooltip-row').map((row) => row.textContent),
+			screen.getAllByTestId('chart-tooltip-row').map((row) => row.textContent),
 		).toStrictEqual(['count()1', 'Share of listed total50%']);
 	});
 
@@ -222,7 +209,6 @@ describe('TopList', () => {
 	it('hints at drilldown, not pinning, when rows are clickable', async () => {
 		render(
 			<TopList
-				panelId="panel-1"
 				rows={rowsOf(2)}
 				valueName="count()"
 				thresholds={[]}
@@ -231,7 +217,7 @@ describe('TopList', () => {
 		);
 		await hover(renderedRows()[0]);
 
-		const footer = await screen.findByTestId('uplot-tooltip-footer');
+		const footer = await screen.findByTestId('chart-tooltip-footer');
 		expect(footer).toHaveTextContent('Click to drilldown');
 		expect(footer).not.toHaveTextContent('to pin the tooltip');
 	});
@@ -241,7 +227,7 @@ describe('TopList', () => {
 		await hover(renderedRows()[0]);
 		await screen.findByTestId('top-list-tooltip');
 
-		expect(screen.queryByTestId('uplot-tooltip-footer')).not.toBeInTheDocument();
+		expect(screen.queryByTestId('chart-tooltip-footer')).not.toBeInTheDocument();
 	});
 
 	it('shows neither rank nor share by default', () => {
@@ -352,28 +338,22 @@ describe('TopList', () => {
 	it('keeps the tooltip on the hovered row when a refetch reorders the rows', async () => {
 		const rows = rowsOf(3);
 		const { rerender } = render(
-			<TopList
-				panelId="panel-1"
-				rows={rows}
-				valueName="count()"
-				thresholds={[]}
-			/>,
+			<TopList rows={rows} valueName="count()" thresholds={[]} />,
 		);
 		await hover(renderedRows()[1]);
 		await expect(
-			screen.findByTestId('top-list-tooltip-title'),
+			screen.findByTestId('chart-tooltip-title'),
 		).resolves.toHaveTextContent('service-1');
 
 		rerender(
 			<TopList
-				panelId="panel-1"
 				rows={[rows[1], rows[0], rows[2]]}
 				valueName="count()"
 				thresholds={[]}
 			/>,
 		);
 
-		expect(screen.getByTestId('top-list-tooltip-title')).toHaveTextContent(
+		expect(screen.getByTestId('chart-tooltip-title')).toHaveTextContent(
 			'service-1',
 		);
 	});

@@ -1,11 +1,11 @@
 import {
-	buildDistributionTooltipItems,
-	buildOtherMemberItems,
+	buildDistributionTooltipRows,
+	buildOtherMemberRows,
 } from '../distributionTooltipContent';
 
-describe('buildDistributionTooltipItems', () => {
-	it('sorts the groups largest first and returns the hovered one as active', () => {
-		const { active, items } = buildDistributionTooltipItems({
+describe('buildDistributionTooltipRows', () => {
+	it('sorts the groups largest first, totals them and returns the hovered one as active', () => {
+		const { active, rows, total } = buildDistributionTooltipRows({
 			labels: ['cart', 'checkout'],
 			colors: ['#f00', '#0f0'],
 			counts: [
@@ -14,65 +14,39 @@ describe('buildDistributionTooltipItems', () => {
 			],
 			bucket: 1,
 			hoveredSeries: 0,
-			formatLabel: (label) => label.toUpperCase(),
+			formatLabel: (label: string) => label.toUpperCase(),
 		});
 
-		expect(items).toStrictEqual([
+		expect(rows).toStrictEqual([
 			{
+				id: 'group-1',
 				label: 'CHECKOUT',
-				value: 8,
-				tooltipValue: '8',
+				value: '8',
 				color: '#0f0',
-				isActive: false,
+				active: false,
 			},
-			{
-				label: 'CART',
-				value: 6,
-				tooltipValue: '6',
-				color: '#f00',
-				isActive: true,
-			},
+			{ id: 'group-0', label: 'CART', value: '6', color: '#f00', active: true },
 		]);
-		expect(active).toBe(items[1]);
+		expect(active).toBe(rows[1]);
+		expect(total).toBe(14);
 	});
 });
 
-describe('buildOtherMemberItems', () => {
-	it('lists every member of Other, largest in the bucket first', () => {
-		const members = buildOtherMemberItems({
+describe('buildOtherMemberRows', () => {
+	it('lists every member of Other, largest in the bucket first, carrying its source index', () => {
+		const rows = buildOtherMemberRows({
 			members: [
-				{
-					sourceIndex: 4,
-					label: 'a',
-					color: '#a',
-					counts: [1, 3],
-				},
-				{
-					sourceIndex: 7,
-					label: 'b',
-					color: '#b',
-					counts: [0, 5],
-				},
-				{
-					sourceIndex: 9,
-					label: 'c',
-					color: '#c',
-					counts: [2, 0],
-				},
+				{ sourceIndex: 4, label: 'a', color: '#a', counts: [1, 3] },
+				{ sourceIndex: 7, label: 'b', color: '#b', counts: [0, 5] },
+				{ sourceIndex: 9, label: 'c', color: '#c', counts: [2, 0] },
 			],
 			bucket: 1,
 		});
 
-		expect(
-			members.map(({ sourceIndex, item }) => [
-				sourceIndex,
-				item.label,
-				item.value,
-			]),
-		).toStrictEqual([
-			[7, 'b', 5],
-			[4, 'a', 3],
-			[9, 'c', 0],
+		expect(rows.map((row) => [row.data, row.label, row.value])).toStrictEqual([
+			[7, 'b', '5'],
+			[4, 'a', '3'],
+			[9, 'c', '0'],
 		]);
 	});
 });

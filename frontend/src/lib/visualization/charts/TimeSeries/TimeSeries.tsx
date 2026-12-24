@@ -1,12 +1,8 @@
 import { useCallback } from 'react';
 import ChartWrapper from 'lib/visualization/charts/ChartWrapper/ChartWrapper';
-import TimeSeriesTooltip from 'lib/uPlotV2/components/Tooltip/TimeSeriesTooltip';
-import {
-	TimeSeriesTooltipProps,
-	TooltipRenderArgs,
-} from 'lib/uPlotV2/components/types';
-
+import { TooltipRenderArgs } from 'lib/uPlotV2/components/types';
 import { StackMode } from 'lib/uPlotV2/config/types';
+import SeriesTooltip from 'lib/visualization/tooltip/SeriesTooltip';
 
 import { TimeSeriesChartProps } from 'lib/visualization/charts/types';
 
@@ -18,28 +14,28 @@ export default function TimeSeries(props: TimeSeriesChartProps): JSX.Element {
 	rest.config.setStackMode(stack);
 
 	const renderTooltip = useCallback(
-		(props: TooltipRenderArgs): React.ReactNode => {
-			if (customTooltip) {
-				return customTooltip(props);
-			}
-			const tooltipProps: TimeSeriesTooltipProps = {
-				...props,
-				id: rest.config.getId(),
-				timezone: rest.timezone,
-				yAxisUnit: rest.yAxisUnit,
-				decimalPrecision: rest.decimalPrecision,
-				canPinTooltip: rest.canPinTooltip,
-				renderTooltipFooter: rest.renderTooltipFooter,
-			};
-			return <TimeSeriesTooltip {...tooltipProps} />;
-		},
+		(args: TooltipRenderArgs): React.ReactNode =>
+			customTooltip ? (
+				customTooltip(args)
+			) : (
+				<SeriesTooltip
+					{...args}
+					timezone={rest.timezone}
+					yAxisUnit={rest.yAxisUnit}
+					decimalPrecision={rest.decimalPrecision}
+					canPin={rest.canPinTooltip}
+					pinKey={rest.pinKey}
+					hint={rest.tooltipHint}
+				/>
+			),
 		[
 			customTooltip,
 			rest.timezone,
 			rest.yAxisUnit,
 			rest.decimalPrecision,
 			rest.canPinTooltip,
-			rest.renderTooltipFooter,
+			rest.pinKey,
+			rest.tooltipHint,
 		],
 	);
 

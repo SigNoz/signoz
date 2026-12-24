@@ -1,0 +1,33 @@
+// A strip of hints under the rows.
+.footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-3);
+	padding: var(--spacing-4) var(--spacing-6);
+	border-top: 1px solid var(--l2-border);
+	color: var(--l3-foreground);
+}
+
+.hintList {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--spacing-2) var(--spacing-4);
+	min-width: 0;
+	margin: 0;
+}
+
+.hint {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-2);
+}
+
+.pointerKey {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	opacity: 0.7;
+}
