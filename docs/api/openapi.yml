@@ -8290,12 +8290,12 @@ components:
         operators:
           description: The operators, in the order they run. Can be empty.
           items:
-            $ref: '#/components/schemas/LogpipelinetypesOperator'
+            $ref: '#/components/schemas/LogpipelinetypesOperatorEnvelope'
           type: array
       required:
       - operators
       type: object
-    LogpipelinetypesOperator:
+    LogpipelinetypesOperatorEnvelope:
       discriminator:
         mapping:
           remove: '#/components/schemas/LogpipelinetypesOperatorRemove'

@@ -9826,14 +9826,15 @@ export interface LogpipelinetypesOperatorRemoveDTO {
 	type: LogpipelinetypesOperatorRemoveDTOType;
 }
 
-export type LogpipelinetypesOperatorDTO = LogpipelinetypesOperatorRemoveDTO;
+export type LogpipelinetypesOperatorEnvelopeDTO =
+	LogpipelinetypesOperatorRemoveDTO;
 
 export interface LogpipelinetypesLogPipelineSpecDTO {
 	/**
 	 * @type array
 	 * @description The operators, in the order they run. Can be empty.
 	 */
-	operators: LogpipelinetypesOperatorDTO[];
+	operators: LogpipelinetypesOperatorEnvelopeDTO[];
 }
 
 export interface LogpipelinetypesLogPipelineDTO {
