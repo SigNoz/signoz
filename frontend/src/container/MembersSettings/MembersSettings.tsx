@@ -1,11 +1,13 @@
 import { type ReactElement, useCallback, useMemo, useState } from 'react';
 import { useQueryClient } from 'react-query';
 import { Plus } from '@signozhq/icons';
+import { TypesUserListDSLKeyDTO } from 'api/generated/services/sigNoz.schemas';
 import { invalidateListUsersV3 } from 'api/generated/services/users';
 import EditMemberDrawer from 'components/EditMemberDrawer/EditMemberDrawer';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
 import type { SuggestionSource } from 'components/ListFilter/dsl/types';
 import FilterZone from 'components/ListFilter/FilterZone/FilterZone';
+import StatusFilter from 'components/ListFilter/FilterZone/StatusFilter';
 import InvalidQueryState from 'components/ListFilter/InvalidQueryState/InvalidQueryState';
 import type { ExtraFiltersApi } from 'components/ListFilter/types';
 import MembersTable, { MemberRow } from 'components/MembersTable/MembersTable';
@@ -21,11 +23,14 @@ import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
 import { toAPIError } from 'utils/errorUtils';
 
 import { MEMBERS_PAGE_SIZE } from './constants';
-import { MEMBERS_DEFAULT_QUERY, MEMBERS_DSL_GRAMMAR } from './list.config';
-import MembersStatusFilter from './MembersStatusFilter';
-import type { MembersSort } from './types';
+import {
+	MEMBERS_DEFAULT_QUERY,
+	MEMBERS_DSL_GRAMMAR,
+	MEMBERS_STATUS_OPTIONS,
+} from './list.config';
 import { useMembersData } from './useMembersData';
 import { useMembersQueryParams } from './useMembersQueryParams';
+import { toMembersSort } from './utils';
 
 import './MembersSettings.styles.scss';
 import AuthZButton from '@/lib/authz/components/AuthZButton/AuthZButton';
@@ -48,13 +53,11 @@ function MembersSettings(): JSX.Element {
 		setPage,
 		search,
 		setSearch,
-		sort,
-		setSort,
-		order,
-		setOrder,
+		orderBy,
 		isInviteOpen,
 		setIsInviteOpen,
 	} = useMembersQueryParams();
+	const { sort, order } = useMemo(() => toMembersSort(orderBy), [orderBy]);
 
 	const {
 		members,
@@ -105,14 +108,9 @@ function MembersSettings(): JSX.Element {
 		handleQueryChange(MEMBERS_DEFAULT_QUERY);
 	}, [handleQueryChange]);
 
-	const handleSortChange = useCallback(
-		(next: MembersSort): void => {
-			void setSort(next.sort);
-			void setOrder(next.order);
-			void setPage(1);
-		},
-		[setSort, setOrder, setPage],
-	);
+	const handleSortChange = useCallback((): void => {
+		void setPage(1);
+	}, [setPage]);
 
 	const handlePageChange = useCallback(
 		(next: number): void => {
@@ -130,11 +128,14 @@ function MembersSettings(): JSX.Element {
 
 	const renderStatusFilter = useCallback(
 		({ draft, applyDraft, setDraft }: ExtraFiltersApi): JSX.Element => (
-			<MembersStatusFilter
+			<StatusFilter
 				draft={draft}
 				disabled={controlsDisabled}
 				onApplyDraft={applyDraft}
 				setDraft={setDraft}
+				statusKey={TypesUserListDSLKeyDTO.status}
+				options={MEMBERS_STATUS_OPTIONS}
+				testId="members-filter-status"
 			/>
 		),
 		[controlsDisabled],
@@ -204,8 +205,6 @@ function MembersSettings(): JSX.Element {
 						isFiltered={search !== MEMBERS_DEFAULT_QUERY}
 						onClearSearch={handleClearSearch}
 						onPageChange={handlePageChange}
-						sort={sort}
-						order={order}
 						onSortChange={handleSortChange}
 						onRowClick={setSelectedMember}
 					/>

@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { Card } from 'antd';
 import Flex from 'periscope/components/Flex/Flex';
 import { Typography } from '@signozhq/ui/typography';
 import BarChart from 'lib/visualization/charts/BarChart/BarChart';
@@ -121,7 +120,7 @@ export function BillingUsageGraph(props: BillingUsageGraphProps): JSX.Element {
 	);
 
 	return (
-		<Card bordered={false} className={styles.billingGraphCard}>
+		<div className={styles.billingGraphCard}>
 			<Flex justify="space-between">
 				<Flex vertical gap={6}>
 					<Typography
@@ -161,6 +160,6 @@ export function BillingUsageGraph(props: BillingUsageGraphProps): JSX.Element {
 					/>
 				)}
 			</div>
-		</Card>
+		</div>
 	);
 }
