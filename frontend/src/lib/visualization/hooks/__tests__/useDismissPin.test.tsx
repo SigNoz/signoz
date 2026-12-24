@@ -1,5 +1,12 @@
 import { useRef } from 'react';
-import { fireEvent, render, screen, waitFor } from 'tests/test-utils';
+import {
+	fireEvent,
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
 
 import { useDismissPin } from '../useDismissPin';
 
@@ -28,12 +35,14 @@ const settle = (): Promise<void> =>
 		setTimeout(resolve);
 	});
 
+const user = userEvent.setup(NO_DELAY_USER_EVENT);
+
 describe('useDismissPin', () => {
 	it.each([
-		['Escape', (): boolean => fireEvent.keyDown(document, { key: 'Escape' })],
+		['Escape', (): Promise<void> => user.keyboard('{Escape}')],
 		[
 			'a press outside',
-			(): boolean => fireEvent.pointerDown(screen.getByTestId('elsewhere')),
+			(): Promise<void> => user.click(screen.getByTestId('elsewhere')),
 		],
 		[
 			'a scroll that moves the chart',
@@ -47,7 +56,7 @@ describe('useDismissPin', () => {
 		const onDismiss = jest.fn();
 		render(<Harness onDismiss={onDismiss} />);
 
-		act();
+		await act();
 
 		await waitFor(() => expect(onDismiss).toHaveBeenCalledTimes(1));
 	});
@@ -56,7 +65,7 @@ describe('useDismissPin', () => {
 		const onDismiss = jest.fn();
 		render(<Harness onDismiss={onDismiss} />);
 
-		fireEvent.pointerDown(screen.getByTestId('tooltip'));
+		await user.click(screen.getByTestId('tooltip'));
 		fireEvent.scroll(screen.getByTestId('tooltip'));
 		fireEvent.scroll(screen.getByTestId('elsewhere'));
 		await settle();
@@ -68,8 +77,8 @@ describe('useDismissPin', () => {
 		const onDismiss = jest.fn();
 		render(<Harness isPinned={false} onDismiss={onDismiss} />);
 
-		fireEvent.keyDown(document, { key: 'Escape' });
-		fireEvent.pointerDown(screen.getByTestId('elsewhere'));
+		await user.keyboard('{Escape}');
+		await user.click(screen.getByTestId('elsewhere'));
 		await settle();
 
 		expect(onDismiss).not.toHaveBeenCalled();
