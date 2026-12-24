@@ -1,15 +1,18 @@
 import { useCallback, useRef } from 'react';
 import ChartWrapper from 'lib/visualization/charts/ChartWrapper/ChartWrapper';
+import { isHit } from 'lib/uPlotV2/interaction/isHit';
 import { TooltipRenderArgs } from 'lib/uPlotV2/components/types';
 import ScatterTooltip, {
 	type ScatterTooltipProps,
 } from 'lib/visualization/tooltip/scatter/ScatterTooltip';
 import { getSeriesStroke } from 'lib/uPlotV2/plugins/ScatterPlugin/scatterPlugin';
+import {
+	ScatterHitKind,
+	type ScatterPointHit,
+} from 'lib/uPlotV2/plugins/ScatterPlugin/types';
 import type { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 import { ScatterChartProps } from 'lib/visualization/charts/types';
 import uPlot from 'uplot';
-
-import { getCursorHit } from './utils';
 
 // Faceted uPlot can't mount without series; empty aligned data shows no-data instead.
 const EMPTY_ALIGNED_DATA: uPlot.AlignedData = [[]];
@@ -36,17 +39,19 @@ export default function Scatter(props: ScatterChartProps): JSX.Element {
 		[plotRef],
 	);
 
-	// Faceted plots have no shared x; take the hit from the cursor.
 	const handleClick = useCallback(
 		(click: ChartClickData): void => {
 			const plot = plotInstanceRef.current;
-			const hit = plot ? getCursorHit(plot) : null;
-			if (!plot || !hit || !onPointClick) {
+			if (!plot || !onPointClick) {
 				return;
 			}
+			if (!isHit<ScatterPointHit>(click.hit, ScatterHitKind.Point)) {
+				return;
+			}
+			const point = click.hit.data;
 			onPointClick({
-				...hit,
-				color: getSeriesStroke(plot, hit.seriesIndex),
+				...point,
+				color: getSeriesStroke(plot, point.seriesIndex),
 				coordinates: { x: click.absoluteMouseX, y: click.absoluteMouseY },
 			});
 		},

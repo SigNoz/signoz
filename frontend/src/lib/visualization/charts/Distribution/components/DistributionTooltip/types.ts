@@ -1,6 +1,6 @@
 import type { TooltipRenderArgs } from 'lib/uPlotV2/components/types';
 
-import type { DistributionBarsLayout, DistributionXAxis } from '../../types';
+import type { DistributionXAxis } from '../../types';
 
 /** A group summed into Other, listed under it. */
 export interface DistributionOtherMember {
@@ -14,10 +14,9 @@ export interface DistributionOtherMember {
 
 export interface DistributionTooltipProps extends Pick<
 	TooltipRenderArgs,
-	'uPlotInstance' | 'isPinned' | 'dismiss'
+	'hit' | 'isPinned' | 'dismiss'
 > {
 	xAxis: DistributionXAxis;
-	layout: DistributionBarsLayout;
 	labels: string[];
 	colors: string[];
 	/** `counts[series][bucket]`. */

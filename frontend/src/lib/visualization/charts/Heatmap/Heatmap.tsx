@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ChartWrapper from 'lib/visualization/charts/ChartWrapper/ChartWrapper';
+import { isHit } from 'lib/uPlotV2/interaction/isHit';
 import ColorBar from 'lib/uPlotV2/components/ColorBar/ColorBar';
 import Legend from 'lib/uPlotV2/components/Legend/Legend';
 import HeatmapTooltip from 'lib/visualization/tooltip/heatmap/HeatmapTooltip';
@@ -23,6 +24,8 @@ import { resolveHeatmapGrid } from 'lib/uPlotV2/plugins/HeatmapPlugin/grid';
 import {
 	HeatmapAxisScale,
 	HeatmapCell,
+	type HeatmapCellHit,
+	HeatmapHitKind,
 } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
 import { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 
@@ -276,8 +279,8 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 	);
 
 	const handleClick = useCallback((clickData: ChartClickData): void => {
-		if (hoveredCellRef.current) {
-			onCellClickRef.current?.(hoveredCellRef.current, clickData);
+		if (isHit<HeatmapCellHit>(clickData.hit, HeatmapHitKind.Cell)) {
+			onCellClickRef.current?.(clickData.hit.data, clickData);
 		}
 	}, []);
 
