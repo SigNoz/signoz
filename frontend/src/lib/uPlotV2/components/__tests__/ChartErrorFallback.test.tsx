@@ -26,7 +26,7 @@ describe('ChartErrorFallback', () => {
 			</PlotContextProvider>,
 		);
 
-		expect(screen.getByRole('alert')).toHaveTextContent(
+		expect(screen.getByTestId('chart-error-fallback')).toHaveTextContent(
 			'This chart could not be drawn.',
 		);
 		expect(screen.queryByTestId('uplot-main-div')).not.toBeInTheDocument();
