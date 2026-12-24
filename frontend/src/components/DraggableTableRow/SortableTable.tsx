@@ -58,6 +58,8 @@ function SortableTable({
 			collisionDetection={collisionDetection}
 			modifiers={[restrictToVerticalAxis]}
 			onDragEnd={handleDragEnd}
+			// siblings of a nested table break antd's `:only-child` margins
+			accessibility={{ container: document.body }}
 		>
 			<SortableContext
 				items={rowKeys}
