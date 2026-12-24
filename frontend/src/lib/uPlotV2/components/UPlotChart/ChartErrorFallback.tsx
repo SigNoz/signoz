@@ -5,7 +5,7 @@ import styles from './ChartErrorFallback.module.scss';
 /** Shown in place of a chart whose render threw. */
 export default function ChartErrorFallback(): JSX.Element {
 	return (
-		<div className={styles.root} role="alert">
+		<div className={styles.root} role="alert" data-testid="chart-error-fallback">
 			<Typography
 				variant="paragraph"
 				size="small"
