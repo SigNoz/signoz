@@ -116,6 +116,28 @@ describe('isInjectedScriptError', () => {
 		).toBe(true);
 	});
 
+	it('drops an error thrown from a puppeteer script behind the Sentry wrapper', () => {
+		expect(
+			isInjectedScriptError(
+				eventWithFrames(
+					APP_BUNDLE,
+					'pptr:evaluateHandle;evaluate%20(file%3A%2F%2F%2Ftmp%2Fchrome-devtools-mcp%2Fout%2Fscript.js%3A237%3A77)',
+				),
+			),
+		).toBe(true);
+	});
+
+	it('keeps an error our bundle threw for a puppeteer script', () => {
+		expect(
+			isInjectedScriptError(
+				eventWithFrames(
+					'pptr:evaluate;performEvaluation%20(file%3A%2F%2F%2Ftmp%2Fchrome-devtools-mcp%2Fout%2Fscript.js%3A235%3A1)',
+					APP_BUNDLE,
+				),
+			),
+		).toBe(false);
+	});
+
 	it('keeps an error thrown from our bundle after an anonymous frame', () => {
 		expect(
 			isInjectedScriptError(eventWithFrames('<anonymous>', APP_BUNDLE)),
