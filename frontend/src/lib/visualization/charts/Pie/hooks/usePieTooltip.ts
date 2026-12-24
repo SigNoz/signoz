@@ -2,11 +2,13 @@ import {
 	useCallback,
 	useEffect,
 	useMemo,
+	useState,
 	type MouseEvent as ReactMouseEvent,
 	type RefObject,
 } from 'react';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
+import { isHit } from 'lib/uPlotV2/interaction/isHit';
 import { createInteractionStore } from 'lib/uPlotV2/interaction/store';
 import { PieChartProps, PieSlice } from 'lib/visualization/charts/types';
 import {
@@ -15,8 +17,10 @@ import {
 	PieTooltipData,
 } from 'lib/visualization/charts/Pie/types';
 import type { TooltipRow } from 'lib/visualization/tooltip/types';
-import { getSliceDisplayLabel } from 'lib/visualization/charts/Pie/utils/slices';
-import { sliceHitKey } from '../sliceHitKey';
+import {
+	getSliceDisplayLabel,
+	getSliceHitKey,
+} from 'lib/visualization/charts/Pie/utils/slices';
 
 // Keeps the cursor off the tooltip so it never steals the hover.
 const TOOLTIP_CURSOR_OFFSET = 12;
@@ -44,7 +48,7 @@ interface UsePieTooltipResult {
 	) => void;
 	handleSliceLeave: () => void;
 	handleSliceClick: (slice: PieSlice, event: ReactMouseEvent) => void;
-	handleMemberClick: (row: TooltipRow, event: ReactMouseEvent) => void;
+	handleMemberClick: (row: TooltipRow<PieSlice>, event: ReactMouseEvent) => void;
 }
 
 /**
@@ -59,16 +63,17 @@ export function usePieTooltip({
 	setFocusedKey,
 	onSliceClick,
 }: UsePieTooltipArgs): UsePieTooltipResult {
-	const store = useMemo(createInteractionStore, []);
+	const [store] = useState(createInteractionStore);
 	const { hit, cursor, isPinned } = useStore(
 		store,
 		useShallow((s) => ({
-			hit: (s.pinned?.hit ?? s.hit) as PieSliceHit | null,
+			hit: s.pinned?.hit ?? s.hit,
 			cursor: s.pinned?.cursor ?? s.cursor,
 			isPinned: s.pinned != null,
 		})),
 	);
-	const pinnedSlice = isPinned ? (hit?.data ?? null) : null;
+	const pinnedSlice =
+		isPinned && isHit<PieSliceHit>(hit, PieHitKind.Slice) ? hit.data : null;
 
 	const unpin = useCallback((): void => {
 		store.setState({ pinned: null, cursor: null, hit: null });
@@ -115,7 +120,7 @@ export function usePieTooltip({
 		() =>
 			new Map<string, PieTooltipData>(
 				slices.map((slice) => [
-					sliceHitKey(slice),
+					getSliceHitKey(slice),
 					{
 						slice: {
 							id: 'slice',
@@ -143,7 +148,7 @@ export function usePieTooltip({
 				event.currentTarget as SVGGElement
 			).ownerSVGElement?.getBoundingClientRect();
 			const previous = store.getState().hit;
-			const key = sliceHitKey(slice);
+			const key = getSliceHitKey(slice);
 			store.setState({
 				cursor: {
 					left: event.clientX - (svgRect?.left ?? 0) + TOOLTIP_CURSOR_OFFSET,
@@ -206,8 +211,8 @@ export function usePieTooltip({
 	);
 
 	const handleMemberClick = useCallback(
-		(row: TooltipRow, event: ReactMouseEvent): void => {
-			const member = pinnedSlice ? (row.data as PieSlice) : undefined;
+		(row: TooltipRow<PieSlice>, event: ReactMouseEvent): void => {
+			const member = pinnedSlice ? row.data : undefined;
 			const tooltipRect = (event.currentTarget as Element)
 				.closest('[data-pie-tooltip]')
 				?.getBoundingClientRect();

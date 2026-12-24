@@ -1,9 +1,9 @@
+import { createTestPlot } from 'lib/uPlotV2/__tests__/fixtures/testPlot';
 import { resolveHeatmapYAxis } from 'lib/uPlotV2/plugins/HeatmapPlugin/geometry';
 import {
 	HeatmapAxisScale,
 	HeatmapSeries,
 } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
-import type uPlot from 'uplot';
 
 import type { TooltipModel } from '../../types';
 
@@ -108,7 +108,7 @@ describe('buildHeatmapTooltip', () => {
 	// Totals bottom-up: 10 / 269 / 455 / 92 / 2.
 	const ROW_TOTALS = [10, 269, 455, 92, 2];
 
-	const plot = {
+	const plot = createTestPlot({
 		data: [
 			TIMESTAMPS,
 			...Array.from({ length: ROW_COUNT }, (_, row) => [
@@ -116,14 +116,14 @@ describe('buildHeatmapTooltip', () => {
 				ROW_TOTALS[row],
 			]),
 		],
-	} as unknown as uPlot;
+	});
 	const CELL = { row: HOVERED_ROW, column: 0, count: ROW_TOTALS[HOVERED_ROW] };
 
 	const build = (
 		overrides: Partial<HeatmapTooltipArgs> = {},
 	): TooltipModel | null =>
 		buildHeatmapTooltip({
-			u: plot,
+			uPlotInstance: plot,
 			cell: CELL,
 			yAxis: Y_AXIS,
 			step: STEP,

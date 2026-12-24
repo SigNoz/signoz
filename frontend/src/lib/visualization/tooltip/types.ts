@@ -1,5 +1,5 @@
 /** One line of a tooltip: a marked series value, a plain label/value pair, or a muted detail. */
-export interface TooltipRow {
+export interface TooltipRow<D = never> {
 	id: string;
 	label: string;
 	value: string;
@@ -13,16 +13,16 @@ export interface TooltipRow {
 	/** uPlot's index, for hosts that act on a row. */
 	seriesIndex?: number;
 	/** Anything the chart needs back when the row is clicked. */
-	data?: unknown;
+	data?: D;
 }
 
-export interface TooltipSection {
+export interface TooltipSection<D = never> {
 	id: string;
 	/** Names the section when there is more than one, such as an axis. */
 	title?: string;
 	/** Column headings above the rows. */
 	columns?: [string, string];
-	rows: TooltipRow[];
+	rows: TooltipRow<D>[];
 }
 
 export interface TooltipHeaderModel {
@@ -48,11 +48,11 @@ export interface TooltipFooterModel {
 }
 
 /** Everything a tooltip shows, as data. Charts build one; `ChartTooltip` draws it. */
-export interface TooltipModel {
+export interface TooltipModel<D = never> {
 	header?: TooltipHeaderModel;
 	summary?: TooltipSummary;
 	/** The hovered row, above the divider. */
-	active?: TooltipRow | null;
-	sections: TooltipSection[];
+	active?: TooltipRow<D> | null;
+	sections: TooltipSection<D>[];
 	footer?: TooltipFooterModel;
 }

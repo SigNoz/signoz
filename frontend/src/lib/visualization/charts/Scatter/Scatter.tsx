@@ -1,5 +1,6 @@
 import { useCallback, useRef } from 'react';
 import ChartWrapper from 'lib/visualization/charts/ChartWrapper/ChartWrapper';
+import { isHit } from 'lib/uPlotV2/interaction/isHit';
 import { TooltipRenderArgs } from 'lib/uPlotV2/components/types';
 import ScatterTooltip, {
 	type ScatterTooltipProps,
@@ -41,10 +42,13 @@ export default function Scatter(props: ScatterChartProps): JSX.Element {
 	const handleClick = useCallback(
 		(click: ChartClickData): void => {
 			const plot = plotInstanceRef.current;
-			if (!plot || click.hit.kind !== ScatterHitKind.Point || !onPointClick) {
+			if (!plot || !onPointClick) {
 				return;
 			}
-			const point = (click.hit as ScatterPointHit).data;
+			if (!isHit<ScatterPointHit>(click.hit, ScatterHitKind.Point)) {
+				return;
+			}
+			const point = click.hit.data;
 			onPointClick({
 				...point,
 				color: getSeriesStroke(plot, point.seriesIndex),

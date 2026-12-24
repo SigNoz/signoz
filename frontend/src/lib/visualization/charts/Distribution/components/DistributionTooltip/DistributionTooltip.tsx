@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
+import { isHit } from 'lib/uPlotV2/interaction/isHit';
 import { formatRowLabel } from 'lib/uPlotV2/plugins/HeatmapPlugin/geometry';
 import ChartTooltip from 'lib/visualization/tooltip/ChartTooltip';
 import { groupedHint } from 'lib/visualization/tooltip/groupedHint';
@@ -37,22 +38,18 @@ export default function DistributionTooltip({
 	pinKey,
 	hint,
 }: DistributionTooltipProps): JSX.Element | null {
-	const hover =
-		hit.kind === DistributionHitKind.Bar
-			? (hit as DistributionBarHit).data
-			: null;
+	const hover = isHit<DistributionBarHit>(hit, DistributionHitKind.Bar)
+		? hit.data
+		: null;
 
 	// Other is drawn last.
 	const otherIndex = otherMembers.length > 0 ? labels.length - 1 : null;
 	const isOtherHovered = otherIndex !== null && hover?.series === otherIndex;
 	const canPickMember = isOtherHovered && isPinned && !!onOtherMemberClick;
 
-	const model = useMemo((): TooltipModel | null => {
-		if (hit.kind === DistributionHitKind.Percentile) {
-			return buildPercentileTooltip(
-				(hit as DistributionPercentileHit).data.members,
-				formatBound,
-			);
+	const model = useMemo((): TooltipModel<number> | null => {
+		if (isHit<DistributionPercentileHit>(hit, DistributionHitKind.Percentile)) {
+			return buildPercentileTooltip(hit.data.members, formatBound);
 		}
 		if (!hover) {
 			return null;
@@ -103,12 +100,15 @@ export default function DistributionTooltip({
 
 	// The menu opens where the tooltip was, which closes first.
 	const handleMemberClick = useCallback(
-		(row: TooltipRow, event: ReactMouseEvent): void => {
+		(row: TooltipRow<number>, event: ReactMouseEvent): void => {
+			if (row.data === undefined) {
+				return;
+			}
 			const rect = (event.currentTarget as Element)
-				.closest('[data-testid="distribution-tooltip"]')
+				.closest('[data-chart-tooltip]')
 				?.getBoundingClientRect();
 			dismiss();
-			onOtherMemberClick?.(row.data as number, {
+			onOtherMemberClick?.(row.data, {
 				x: rect?.left ?? event.clientX,
 				y: rect?.top ?? event.clientY,
 			});

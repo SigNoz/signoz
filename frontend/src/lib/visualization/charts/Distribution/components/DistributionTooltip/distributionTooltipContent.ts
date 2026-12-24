@@ -67,7 +67,7 @@ export function buildOtherMemberRows({
 }: {
 	members: DistributionOtherMember[];
 	bucket: number;
-}): TooltipRow[] {
+}): TooltipRow<number>[] {
 	return members
 		.map((member) => ({
 			...toRow(

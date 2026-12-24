@@ -83,9 +83,11 @@ function resolveHit(
 
 function focusedLabels(u: uPlot): Record<string, string> | null {
 	const index = getInteractionStore(u)?.getState().focus.seriesIndex;
-	return index == null
-		? null
-		: ((u.series[index] as ExtendedSeries).metric ?? null);
+	if (index == null) {
+		return null;
+	}
+	const series: ExtendedSeries = u.series[index];
+	return series.metric ?? null;
 }
 
 /**

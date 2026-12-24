@@ -1,4 +1,6 @@
-import { resolveTooltipWindow } from '../window';
+import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
+
+import { formatTooltipWindow, resolveTooltipWindow } from '../window';
 
 describe('resolveTooltipWindow', () => {
 	it('covers one step up to the next point, and one step past the last', () => {
@@ -29,5 +31,36 @@ describe('resolveTooltipWindow', () => {
 	it('has no end for a lone point and no window off the data', () => {
 		expect(resolveTooltipWindow([5], 0)).toStrictEqual({ start: 5, end: null });
 		expect(resolveTooltipWindow([5], 3)).toBeNull();
+	});
+});
+
+describe('formatTooltipWindow', () => {
+	const at = (hour: number, minute: number): number =>
+		Date.UTC(2026, 0, 5, hour, minute) / 1000;
+
+	it('ends on the last second the point covers', () => {
+		expect(formatTooltipWindow(at(11, 50), at(11, 52), 'UTC')).toBe(
+			'Jan 05 2026 11:50:00 – 11:51:59',
+		);
+		expect(formatTooltipWindow(at(11, 50), null, 'UTC')).toBe(
+			'Jan 05 2026 11:50:00',
+		);
+	});
+
+	it('dates the end when the window crosses midnight', () => {
+		expect(formatTooltipWindow(at(23, 30), at(24, 30), 'UTC')).toBe(
+			'Jan 05 2026 23:30:00 – Jan 06 2026 00:29:59',
+		);
+	});
+
+	it('shows a custom format alone, without a range', () => {
+		expect(
+			formatTooltipWindow(
+				at(0, 0),
+				at(24, 0),
+				'UTC',
+				DATE_TIME_FORMATS.MONTH_DATE,
+			),
+		).toBe('Jan 5, 2026');
 	});
 });

@@ -25,6 +25,7 @@ export function resolveTooltipWindow(
 /**
  * `11:50:00 – 11:51:59`: the window's last second, so two neighbours never share an
  * edge. The start drops today's date; the end repeats a date only across midnight.
+ * A `dateFormat` names the point itself, such as a day, so it shows no range.
  */
 export function formatTooltipWindow(
 	start: number,
@@ -37,7 +38,7 @@ export function formatTooltipWindow(
 		timezone,
 		dateFormat,
 	);
-	if (end == null) {
+	if (end == null || dateFormat) {
 		return startText;
 	}
 	const last = dayjs((end - 1) * 1000).tz(timezone);
