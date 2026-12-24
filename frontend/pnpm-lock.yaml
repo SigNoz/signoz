@@ -242,9 +242,6 @@ importers:
       react-force-graph-2d:
         specifier: ^1.29.1
         version: 1.29.1(react@18.2.0)
-      react-full-screen:
-        specifier: 1.1.1
-        version: 1.1.1(react@18.2.0)
       react-grid-layout:
         specifier: ^1.3.4
         version: 1.3.4(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
@@ -5347,9 +5344,6 @@ packages:
   fs.realpath@1.0.0:
     resolution: {integrity: sha512-OO0pH2lK6a0hZnAdau5ItzHPI6pUlvI7jMVnxUQRtw4owF2wk8lOSabtGDCTP4Ggrg2MbGnWO9X8K1t4+fGMDw==}
 
-  fscreen@1.2.0:
-    resolution: {integrity: sha512-hlq4+BU0hlPmwsFjwGGzZ+OZ9N/wq9Ljg/sq3pX+2CD7hrJsX9tJgWWK/wiNTFM212CLHWhicOoqwXyZGGetJg==}
-
   fsevents@2.3.2:
     resolution: {integrity: sha512-xiqMQR4xAeHTuB9uWm+fFRcIOgKBMiOBP+eXiyT7jsgVCq1bkVygt00oASowB7EdtpOHaaPgKt812P9ab+DDKA==}
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
@@ -7719,12 +7713,6 @@ packages:
     engines: {node: '>=12'}
     peerDependencies:
       react: '*'
-
-  react-full-screen@1.1.1:
-    resolution: {integrity: sha512-xoEgkoTiN0dw9cjYYGViiMCBYbkS97BYb4bHPhQVWXj1UnOs8PZ1rPzpX+2HMhuvQV1jA5AF9GaRbO3fA5aZtg==}
-    engines: {node: '>=10'}
-    peerDependencies:
-      react: '>= 16.8.0'
 
   react-grid-layout@1.3.4:
     resolution: {integrity: sha512-sB3rNhorW77HUdOjB4JkelZTdJGQKuXLl3gNg+BI8gJkTScspL1myfZzW/EM0dLEn+1eH+xW+wNqk0oIM9o7cw==}
@@ -14475,8 +14463,6 @@ snapshots:
 
   fs.realpath@1.0.0: {}
 
-  fscreen@1.2.0: {}
-
   fsevents@2.3.2:
     optional: true
 
@@ -17553,11 +17539,6 @@ snapshots:
       prop-types: 15.8.1
       react: 18.2.0
       react-kapsule: 2.5.7(react@18.2.0)
-
-  react-full-screen@1.1.1(react@18.2.0):
-    dependencies:
-      fscreen: 1.2.0
-      react: 18.2.0
 
   react-grid-layout@1.3.4(react-dom@18.2.0(react@18.2.0))(react@18.2.0):
     dependencies:

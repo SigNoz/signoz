@@ -1,4 +1,4 @@
-import { StrictMode, type ReactNode } from 'react';
+import { StrictMode } from 'react';
 import type { DashboardtypesGettableDashboardV2DTO } from 'api/generated/services/sigNoz.schemas';
 import { DashboardtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { LOCALSTORAGE } from 'constants/localStorage';
@@ -48,10 +48,6 @@ jest.mock('../hooks/useDashboardStaleCheck', () => ({
 }));
 jest.mock('../dashboardIcons', () => ({
 	resolveDashboardImage: (): string => '',
-}));
-jest.mock('react-full-screen', () => ({
-	FullScreen: ({ children }: { children: ReactNode }): ReactNode => children,
-	useFullScreenHandle: (): object => ({ active: false }),
 }));
 jest.mock('../DashboardPageToolbar', () => ({
 	__esModule: true,

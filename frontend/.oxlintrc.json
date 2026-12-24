@@ -321,6 +321,10 @@
             "message": "Use useDocumentTitle from 'hooks/useDocumentTitle'."
           },
           {
+            "name": "react-full-screen",
+            "message": "Use useFullScreen from 'pages/DashboardPage/DashboardContainer/hooks/useFullScreen'."
+          },
+          {
             "name": "redux",
             "message": "[State mgmt] redux is deprecated. Migrate to Zustand, nuqs, or react-query."
           },
