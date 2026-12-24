@@ -317,6 +317,10 @@
       {
         "paths": [
           {
+            "name": "react-drag-listview",
+            "message": "Use TanStackTableView from components/TanStackTableView, which reorders columns with dnd-kit."
+          },
+          {
             "name": "redux",
             "message": "[State mgmt] redux is deprecated. Migrate to Zustand, nuqs, or react-query."
           },

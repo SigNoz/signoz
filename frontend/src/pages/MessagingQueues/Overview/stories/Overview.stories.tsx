@@ -46,32 +46,18 @@ export const FailingQueues: Story = {
 /** One queue opened up: its rate, error rate and latency over the range. */
 export const QueueDetails: Story = {
 	play: async ({ canvasElement }): Promise<void> => {
-		// Every row opens the same panel, so the first one will do. The header row
-		// and antd's zero-height measuring row both answer to the row role, and the
-		// header is there before the fetch returns, so waiting on the role alone
-		// resolves against a table that has no data in it yet. The measuring row is
-		// non-interactive, so it is excluded along with anything a loading mask has
-		// left without pointer events.
+		// The header is there before the fetch returns, so wait on a body row.
 		const firstRow = await waitFor(() => {
-			const [row] = within(canvasElement)
-				.getAllByRole('row')
-				.filter(
-					(candidate) =>
-						candidate.classList.contains('ant-table-row') &&
-						!candidate.classList.contains('ant-table-measure-row') &&
-						getComputedStyle(candidate).pointerEvents !== 'none',
-				);
-
+			const row = canvasElement.querySelector('tbody tr');
 			if (!row) {
-				throw new Error('the queue table has not rendered a clickable row yet');
+				throw new Error('the queue table has not rendered a row yet');
 			}
 
 			return row;
 		}, untilLoaded);
 
-		// The click handler is on the row, and a click routed at one of its cells
-		// does not reach it.
-		await userEvent.click(firstRow);
+		const [cell] = within(firstRow as HTMLElement).getAllByRole('cell');
+		await userEvent.click(cell);
 		await screen.findByText('Request Rate', undefined, untilLoaded);
 	},
 };

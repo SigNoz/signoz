@@ -1,0 +1,85 @@
+.container {
+	width: 100%;
+}
+
+.search {
+	margin-bottom: 8px;
+}
+
+.table {
+	--tanstack-cell-padding-override: 12px;
+	--tanstack-cell-padding-right-override: 24px;
+	--tanstack-table-header-cell-bg: var(--l1-background);
+	--tanstack-table-header-cell-color: var(--l2-foreground);
+	--tanstack-table-cell-bg: var(--l1-background);
+	--tanstack-table-cell-color: var(--l1-foreground);
+	--tanstack-plain-cell-line-height: 20px;
+	// Opaque, or the sticky column shows what scrolls under it.
+	--tanstack-table-row-hover-bg: color-mix(
+		in srgb,
+		var(--l1-foreground) 4%,
+		var(--l1-background)
+	);
+
+	th {
+		/* stylelint-disable property-disallowed-list -- the header text is drawn by TanStackTable */
+		font-size: 11px;
+		font-weight: 600;
+		letter-spacing: 0.44px;
+		/* stylelint-enable property-disallowed-list */
+	}
+
+	th:first-child,
+	td:first-child {
+		position: sticky;
+		left: 0;
+		z-index: 1;
+	}
+
+	th:first-child {
+		z-index: 3;
+	}
+}
+
+.cellText {
+	display: block;
+	overflow: hidden;
+	/* stylelint-disable-next-line property-disallowed-list -- wraps the tooltip's own anchor */
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.progressContainer {
+	display: flex;
+	align-items: center;
+}
+
+.progressBar {
+	flex: 1;
+	margin-right: 8px;
+}
+
+.pagination {
+	// Keeps the chat support icon off the pagination.
+	padding-right: 72px;
+}
+
+.empty {
+	display: flex;
+	justify-content: center;
+	padding: 16px;
+	min-height: 54px;
+}
+
+.filter {
+	padding: 8px;
+}
+
+.filterInput {
+	display: block;
+	margin-bottom: 8px;
+}
+
+.reset {
+	width: 90px;
+}

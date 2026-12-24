@@ -87,6 +87,7 @@ function TanStackTableInner<TData, TItemKey = string>(
 		isLoading = false,
 		skeletonRowCount = 10,
 		enableQueryParams,
+		defaultOrderBy,
 		pagination,
 		paginationClassname,
 		onEndReached,
@@ -141,6 +142,7 @@ function TanStackTableInner<TData, TItemKey = string>(
 	} = useTableParams(enableQueryParams, {
 		page: pagination?.defaultPage,
 		limit: pagination?.defaultLimit ?? pagination?.calculatedPageSize ?? 10,
+		orderBy: defaultOrderBy,
 	});
 
 	const pageSizeItems = useMemo(
