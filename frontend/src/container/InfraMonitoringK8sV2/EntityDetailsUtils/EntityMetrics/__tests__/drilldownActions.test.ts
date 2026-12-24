@@ -3,14 +3,14 @@ import { initialQueriesMap } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import type {
 	Action,
-	ActionEnvironment,
 	InteractionContext,
-} from 'pages/DashboardPage/DashboardContainer/Panels/interactions';
+} from 'pages/DashboardPage/DashboardContainer/Panels/interactions/types';
+import { fakeActionEnvironment } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/__tests__/fixtures';
 import {
-	type ActionScope,
 	collectActions,
-	resolveDrilldownActions,
+	resolveDrilldownSources,
 } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/providers';
+import type { ActionScope } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/providers/types';
 
 import { getEntityDrilldownActions } from '../drilldownActions';
 
@@ -23,14 +23,9 @@ jest.mock('container/InfraMonitoringK8sV2/Base/events', () => ({
 const START_MS = 1_705_315_200_000;
 const END_MS = 1_705_318_800_000;
 
-const env = {
-	query: initialQueriesMap.metrics,
+const env = fakeActionEnvironment(initialQueriesMap.metrics, {
 	timeRange: { startMs: START_MS, endMs: END_MS },
-	variables: { selection: {} },
-	navigate: jest.fn(),
-	openUrl: jest.fn(),
-	close: jest.fn(),
-} as unknown as ActionEnvironment;
+});
 
 // A bucket well inside the window, to tell the two apart.
 const context: InteractionContext = {
@@ -50,7 +45,7 @@ function actionsFor(
 	},
 ): Action[] {
 	return collectActions(
-		resolveDrilldownActions(
+		resolveDrilldownSources(
 			getEntityDrilldownActions({
 				category: InfraMonitoringEntity.PODS,
 				view: 'metrics',
@@ -60,7 +55,7 @@ function actionsFor(
 		),
 		{ ...context, queryName: click.queryName },
 		env,
-		{ panelId: 'cpu-usage', kind, hasBuilderQuery: click.hasBuilderQuery },
+		{ kind, hasBuilderQuery: click.hasBuilderQuery },
 	);
 }
 

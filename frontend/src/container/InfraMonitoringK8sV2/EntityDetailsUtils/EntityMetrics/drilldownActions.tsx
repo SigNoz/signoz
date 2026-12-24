@@ -3,7 +3,7 @@ import { DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardt
 import { logInfraExplorerNavigatedEvent } from 'container/InfraMonitoringK8sV2/Base/events';
 import { getDrawerDurationMs } from 'container/InfraMonitoringK8sV2/Base/useDrawerLifecycleStore';
 import { InfraMonitoringEntity } from 'container/InfraMonitoringK8sV2/constants';
-import type { ActionSource } from 'pages/DashboardPage/DashboardContainer/Panels/interactions';
+import type { ActionSource } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/providers/types';
 import { getMetricsExplorerUrl } from 'utils/explorerUtils';
 
 interface EntityDrilldownArgs {
