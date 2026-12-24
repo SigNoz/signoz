@@ -40,3 +40,31 @@ describe('SECTION_REGISTRY thresholds', () => {
 		});
 	});
 });
+
+describe('SECTION_REGISTRY axes', () => {
+	it("drops a removed axis's threshold when its unit doesn't convert to the panel's", () => {
+		const spec: DashboardtypesPanelSpecDTO = {
+			...specWithSecondary([]),
+			plugin: {
+				kind: TimeSeriesKind['signoz/TimeSeriesPanel'],
+				spec: {
+					formatting: { unit: 'reqps' },
+					axes: axesOf({ secondary: [secondaryAxisOf({ id: 'lat', unit: 'ms' })] }),
+					thresholds: [
+						{ value: 500, color: 'red', axisId: 'lat' },
+						{ value: 9, color: 'red', axisId: '' },
+					],
+				},
+			},
+		};
+
+		const next = SECTION_REGISTRY[SectionKind.Axes]?.update(
+			spec,
+			axesOf({ secondary: [] }),
+		);
+
+		expect(next).toMatchObject({
+			plugin: { spec: { thresholds: [{ value: 9, axisId: '' }] } },
+		});
+	});
+});

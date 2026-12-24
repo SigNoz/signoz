@@ -256,7 +256,7 @@ describe('ThresholdsSection with an axis picker', () => {
 
 		await user.click(screen.getByTestId('panel-editor-v2-add-threshold'));
 		expect(onChange).toHaveBeenLastCalledWith([
-			expect.not.objectContaining({ axisId: expect.anything() }),
+			expect.objectContaining({ axisId: '' }),
 		]);
 
 		await user.click(
@@ -289,5 +289,22 @@ describe('ThresholdsSection with an axis picker', () => {
 		await user.click(screen.getByTestId('panel-editor-v2-add-threshold'));
 
 		expect(screen.queryByTestId('threshold-axis-0')).not.toBeInTheDocument();
+	});
+
+	it('leaves edit mode when a threshold is dropped from outside', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const remaining: AnyThreshold = { value: 5, color: '#F5B225', axisId: '' };
+		const { rerender } = render(
+			<ThresholdsSection
+				value={[...THRESHOLDS, remaining]}
+				onChange={jest.fn()}
+			/>,
+		);
+		await user.click(screen.getByTestId('threshold-edit-0'));
+
+		rerender(<ThresholdsSection value={[remaining]} onChange={jest.fn()} />);
+
+		expect(screen.getByTestId('threshold-edit-0')).toBeInTheDocument();
+		expect(screen.queryByTestId('threshold-value-0')).not.toBeInTheDocument();
 	});
 });

@@ -24,7 +24,7 @@ import {
 	type SectionSpecMap,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import { fitBubbleRadius } from 'pages/DashboardPage/DashboardContainer/Panels/kinds/GeoMapPanel/utils/chartOptions';
-import { moveDanglingThresholdsToPrimary } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/reconcileAxes';
+import { reassignDanglingThresholds } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/reconcileAxes';
 import {
 	getPluginSlice,
 	updatePluginSlice,
@@ -76,7 +76,8 @@ export const SECTION_REGISTRY: {
 		update: (spec, formatting): PanelSpec =>
 			updatePluginSlice(spec, 'formatting', formatting),
 	},
-	// Removing a secondary axis moves its thresholds to the primary axis.
+	// Removing a secondary axis moves its thresholds to the primary axis, or drops those
+	// whose unit doesn't convert.
 	[SectionKind.Axes]: {
 		Component: AxesSection,
 		get: (spec): PanelAxesSlice | undefined =>
@@ -88,7 +89,7 @@ export const SECTION_REGISTRY: {
 				? updatePluginSlice(
 						next,
 						'thresholds',
-						moveDanglingThresholdsToPrimary(thresholds, axes),
+						reassignDanglingThresholds(spec, thresholds, axes),
 					)
 				: next;
 		},
@@ -210,7 +211,8 @@ export const SECTION_REGISTRY: {
 			updatePluginSlice(
 				spec,
 				'thresholds',
-				moveDanglingThresholdsToPrimary(
+				reassignDanglingThresholds(
+					spec,
 					thresholds,
 					getPluginSlice<PanelAxesSlice>(spec, 'axes'),
 				),

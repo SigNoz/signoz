@@ -17,6 +17,7 @@ import {
 	ThresholdVariant,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import { ThresholdColor } from 'pages/DashboardPage/DashboardContainer/Panels/types/threshold';
+import { PRIMARY_AXIS_ID } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/constants';
 
 import type { TableColumnOption } from '../../../hooks/useTableColumns';
 import type { SectionEditorContext } from '../../sectionContext';
@@ -53,7 +54,7 @@ const ADD_TESTID: Record<ThresholdVariant, string> = {
 function defaultThreshold(
 	variant: ThresholdVariant,
 	tableColumns: TableColumnOption[],
-	withAxis: boolean,
+	axisPicker: ThresholdAxisPicker | undefined,
 ): AnyThreshold {
 	switch (variant) {
 		case 'comparison':
@@ -82,7 +83,12 @@ function defaultThreshold(
 				value: 0,
 				color: DEFAULT_THRESHOLD_COLOR,
 				label: '',
-				...(withAxis && { axis: DashboardtypesThresholdAxisDTO.y }),
+				...(axisPicker === ThresholdAxisPicker.SCATTER && {
+					axis: DashboardtypesThresholdAxisDTO.y,
+				}),
+				...(axisPicker === ThresholdAxisPicker.SECONDARY && {
+					axisId: PRIMARY_AXIS_ID,
+				}),
 			};
 	}
 }
@@ -140,6 +146,16 @@ function ThresholdsSection({
 	// (edits stream into the spec live, so Discard can't just drop a local draft).
 	const editSnapshot = useRef<AnyThreshold | null>(null);
 
+	// Removing an axis can drop thresholds from outside, which shifts the indices above.
+	const [thresholdCount, setThresholdCount] = useState(thresholds.length);
+	if (thresholds.length !== thresholdCount) {
+		setThresholdCount(thresholds.length);
+		if (thresholds.length < thresholdCount) {
+			setEditingIndex(null);
+			setUnsavedIndex(null);
+		}
+	}
+
 	const updateAt =
 		(index: number) =>
 		(next: AnyThreshold): void => {
@@ -148,10 +164,13 @@ function ThresholdsSection({
 
 	const addThreshold = useCallback((): void => {
 		const current = value ?? [];
-		onChange([...current, defaultThreshold(variant, tableColumns, withAxis)]);
+		onChange([
+			...current,
+			defaultThreshold(variant, tableColumns, controls?.axis),
+		]);
 		setEditingIndex(current.length);
 		setUnsavedIndex(current.length);
-	}, [value, onChange, variant, tableColumns, withAxis]);
+	}, [value, onChange, variant, tableColumns, controls?.axis]);
 
 	useEffect(() => {
 		registerHeaderAction?.(addThreshold);

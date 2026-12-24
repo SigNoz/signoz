@@ -22,8 +22,8 @@ import { useThresholdDraft } from './shared/useThresholdDraft';
 import styles from '../ThresholdsSection.module.scss';
 
 /** Scatter Plot sets `axis`; the time charts set `axisId`. */
-type LabelThreshold = DashboardtypesAxisThresholdDTO &
-	Pick<DashboardtypesScatterPlotThresholdDTO, 'axis'>;
+type LabelThreshold = DashboardtypesScatterPlotThresholdDTO &
+	Partial<Pick<DashboardtypesAxisThresholdDTO, 'axisId'>>;
 
 interface LabelThresholdRowProps {
 	index: number;
