@@ -284,6 +284,7 @@ func NewSQLMigrationProviderFactories(
 		sqlmigration.NewAddAuthClientTuplesFactory(sqlstore),
 		sqlmigration.NewAddLogPipelineTuplesFactory(sqlstore),
 		sqlmigration.NewMigrateLogPipelineTuplesFactory(sqlstore),
+		sqlmigration.NewRemoveScopedAIGrantsFactory(),
 	)
 }
 

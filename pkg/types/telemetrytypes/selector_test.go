@@ -9,11 +9,13 @@ import (
 
 func TestNewTelemetryGrantSelector(t *testing.T) {
 	valid := map[string]string{
-		"*":               "*",
-		"builder_query":   "builder_query/*",
-		"builder_query/*": "builder_query/*",
-		"promql":          "promql/*",
-		"clickhouse_sql":  "clickhouse_sql/*",
+		"*":                  "*",
+		"builder_query":      "builder_query/*",
+		"builder_query/*":    "builder_query/*",
+		"builder_ai_query":   "builder_ai_query/*",
+		"builder_ai_query/*": "builder_ai_query/*",
+		"promql":             "promql/*",
+		"clickhouse_sql":     "clickhouse_sql/*",
 		"builder_query/signoz.workspace.key.id/*":                 "builder_query/signoz.workspace.key.id/*",
 		"builder_query/signoz.workspace.key.id/key-a":             "builder_query/signoz.workspace.key.id/key-a",
 		"builder_query/resource.signoz.workspace.key.id/key-a":    "builder_query/signoz.workspace.key.id/key-a",
@@ -46,6 +48,9 @@ func TestNewTelemetryGrantSelector(t *testing.T) {
 		"clickhouse_sql/signoz.workspace.key.id/key-a",
 		"clickhouse_sql/signoz.workspace.key.id/*",
 		"promql/signoz.workspace.key.id/key-a",
+		"builder_ai_query/resource.service.name/frontend",
+		"builder_ai_query/signoz.workspace.key.id/key-a",
+		"builder_ai_query/signoz.workspace.key.id/*",
 	}
 	for _, input := range invalid {
 		_, err := NewTelemetryGrantSelector(input)
@@ -74,9 +79,10 @@ func TestNewTelemetryGrantKey(t *testing.T) {
 
 func TestNewTelemetryGrantSelectors(t *testing.T) {
 	ladders := map[string][]string{
-		"*":               {"*"},
-		"builder_query/*": {"builder_query/*", "*"},
-		"promql/*":        {"promql/*", "*"},
+		"*":                  {"*"},
+		"builder_query/*":    {"builder_query/*", "*"},
+		"builder_ai_query/*": {"builder_ai_query/*", "*"},
+		"promql/*":           {"promql/*", "*"},
 		"builder_query/signoz.workspace.key.id/*":   {"builder_query/signoz.workspace.key.id/*", "builder_query/*", "*"},
 		"builder_query/signoz.workspace.key.id/a":   {"builder_query/signoz.workspace.key.id/a", "builder_query/signoz.workspace.key.id/*", "builder_query/*", "*"},
 		"builder_query/signoz.workspace.key.id/a/b": {"builder_query/signoz.workspace.key.id/a/b", "builder_query/signoz.workspace.key.id/*", "builder_query/*", "*"},
