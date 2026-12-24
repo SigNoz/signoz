@@ -17,6 +17,7 @@ import { useHostTimeStore } from 'pages/DashboardPage/DashboardContainer/hooks/u
 import {
 	createCustomTimeRange,
 	NANO_SECOND_MULTIPLIER,
+	useGlobalTime,
 } from 'store/globalTime';
 import { useDashboardControl } from 'pages/DashboardPage/DashboardContainer/controls/useDashboardControl';
 
@@ -51,6 +52,7 @@ export function usePanelInteractions(): PanelInteractions {
 
 	const canZoom = useDashboardControl('panelActions.zoom');
 	const hostTimeStore = useHostTimeStore();
+	const setHostTime = useGlobalTime((s) => s.setSelectedTime);
 	const onDragSelect = useCallback(
 		(start: number, end: number): void => {
 			if (!canZoom) {
@@ -62,14 +64,12 @@ export function usePanelInteractions(): PanelInteractions {
 			// The host's store syncs its own URL params.
 			if (hostTimeStore) {
 				if (startTimestamp !== endTimestamp) {
-					hostTimeStore
-						.getState()
-						.setSelectedTime(
-							createCustomTimeRange(
-								startTimestamp * NANO_SECOND_MULTIPLIER,
-								endTimestamp * NANO_SECOND_MULTIPLIER,
-							),
-						);
+					setHostTime(
+						createCustomTimeRange(
+							startTimestamp * NANO_SECOND_MULTIPLIER,
+							endTimestamp * NANO_SECOND_MULTIPLIER,
+						),
+					);
 					void logEvent(DashboardDetailEvents.PanelZoomed, { context: 'panel' });
 				}
 				return;
@@ -84,7 +84,15 @@ export function usePanelInteractions(): PanelInteractions {
 				void logEvent(DashboardDetailEvents.PanelZoomed, { context: 'panel' });
 			}
 		},
-		[canZoom, dispatch, hostTimeStore, pathname, safeNavigate, urlQuery],
+		[
+			canZoom,
+			dispatch,
+			hostTimeStore,
+			setHostTime,
+			pathname,
+			safeNavigate,
+			urlQuery,
+		],
 	);
 
 	return { onDragSelect, dashboardPreference };
