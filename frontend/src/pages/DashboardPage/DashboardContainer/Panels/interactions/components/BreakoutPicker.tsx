@@ -1,12 +1,12 @@
 import { type ChangeEvent, useCallback, useState } from 'react';
 import { Search } from '@signozhq/icons';
-import { Divider } from '@signozhq/ui/divider';
 import { Input } from '@signozhq/ui/input';
 import { Typography } from '@signozhq/ui/typography';
 import type { BreakoutAttributeType } from 'container/QueryTable/Drilldown/types';
 import useDebounce from 'hooks/useDebounce';
 import type { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
 
+import ActionDivider from './ActionDivider';
 import BreakoutOption from './BreakoutOption';
 import { useBreakoutOptions } from './useBreakoutOptions';
 
@@ -61,9 +61,7 @@ export default function BreakoutPicker({
 					testId="drilldown-breakout-search"
 				/>
 			</div>
-			<div className={styles.divider}>
-				<Divider />
-			</div>
+			<ActionDivider />
 			<div className={styles.list} data-testid="drilldown-breakout-options">
 				{message && (
 					<div className={styles.empty}>
