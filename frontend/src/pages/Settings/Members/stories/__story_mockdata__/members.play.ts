@@ -8,6 +8,7 @@ import { UserApiStatus } from 'container/MembersSettings/utils';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { getToastText } from '@/storybook/play/toastText';
+import { findVisibleTooltip } from '@/storybook/play/visibleTooltip';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
@@ -57,22 +58,9 @@ const openFirstPendingMember = async ({
 const showsJonSnow = (args: PlayContext['args']): boolean =>
 	args.active > 0 && showsMemberDetails(args, memberId(0, UserApiStatus.Active));
 
-/** Jon Snow is the newest member whatever their status, so the default sort lists them first. */
+/** Jon Snow is the newest member, so the default sort lists them first unless deleted. */
 const listsJonSnow = (args: PlayContext['args']): boolean =>
-	canList(args) &&
-	args.dataState === 'loaded' &&
-	args.active + args.invited + args.deleted > 0;
-
-const findVisibleTooltip = (text: string): Promise<void> =>
-	waitFor(
-		() =>
-			expect(
-				screen
-					.getAllByRole('tooltip')
-					.find((tip) => tip.textContent?.includes(text)),
-			).toBeVisible(),
-		untilLoaded,
-	);
+	canList(args) && args.dataState === 'loaded' && args.active + args.invited > 0;
 
 export const hoverMemberEmail = async ({
 	canvasElement,
@@ -88,7 +76,7 @@ export const hoverMemberEmail = async ({
 	);
 
 	await userEvent.hover(email);
-	await findVisibleTooltip(email.textContent ?? '');
+	await findVisibleTooltip(email.textContent ?? '', untilLoaded);
 };
 
 export const openFirstMember = async ({
@@ -140,7 +128,7 @@ export const hoverRootUserRoles = async ({
 	await userEvent.hover(
 		await screen.findByTestId('member-roles-locked', undefined, untilLoaded),
 	);
-	await findVisibleTooltip('not supported for the root user');
+	await findVisibleTooltip('not supported for the root user', untilLoaded);
 };
 
 export const openPendingMember = async (
