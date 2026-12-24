@@ -2,6 +2,10 @@ import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
 import logEvent from 'api/common/logEvent';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
+import {
+	emptyVariableFormModel,
+	type VariableFormModel,
+} from 'pages/DashboardPage/DashboardContainer/DashboardSettings/Variables/variableFormModel';
 import { render, screen } from 'tests/test-utils';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -83,7 +87,7 @@ describe('exploreProvider', () => {
 		byTestId(actions, 'drilldown-view-logs').run?.();
 
 		expect(env.navigate).toHaveBeenCalledTimes(1);
-		const [url, newTab] = (env.navigate as jest.Mock).mock.calls[0];
+		const [url, newTab] = jest.mocked(env.navigate).mock.calls[0];
 		expect(newTab).toBe(true);
 		expect(url).toMatch(/^\/logs\/logs-explorer\?/);
 		expect(url).toContain('startTime=100');
@@ -112,8 +116,7 @@ describe('breakoutProvider', () => {
 		});
 
 		expect(env.openView).toHaveBeenCalledTimes(1);
-		const [panelId, refined, panelType] = (env.openView as jest.Mock).mock
-			.calls[0];
+		const [panelId, refined, panelType] = jest.mocked(env.openView).mock.calls[0];
 		expect(panelId).toBe('p1');
 		expect(panelType).toBe(PANEL_TYPES.TIME_SERIES);
 		expect(refined.builder.queryData[0].groupBy).toStrictEqual([
@@ -130,7 +133,7 @@ describe('breakoutProvider', () => {
 				dataType: DataTypes.String,
 				type: 'tag',
 			});
-			return (env.openView as jest.Mock).mock.calls[0][2];
+			return jest.mocked(env.openView).mock.calls[0][2];
 		};
 		expect(pick(PANEL_TYPES.SCATTER)).toBe(PANEL_TYPES.TABLE);
 		expect(pick(PANEL_TYPES.GEO_MAP)).toBe(PANEL_TYPES.TABLE);
@@ -157,10 +160,10 @@ describe('filterProvider', () => {
 
 		actions[0].run?.();
 
-		const [, refined, panelType] = (env.openView as jest.Mock).mock.calls[0];
+		const [, refined, panelType] = jest.mocked(env.openView).mock.calls[0];
 		expect(panelType).toBe(PANEL_TYPES.TABLE);
-		expect(refined.builder.queryData[0].filters.items).toHaveLength(1);
-		expect(refined.builder.queryData[0].filters.items[0]).toMatchObject({
+		expect(refined.builder.queryData[0].filters?.items).toHaveLength(1);
+		expect(refined.builder.queryData[0].filters?.items[0]).toMatchObject({
 			value: 'frontend',
 		});
 		expect(env.close).toHaveBeenCalled();
@@ -183,23 +186,53 @@ describe('filterProvider', () => {
 	});
 });
 
+describe('filterProvider on a boolean cell', () => {
+	it('keeps the value a boolean in the expression', () => {
+		const env = fakeEnv();
+		const [action] = filterProvider(
+			context({ cell: { kind: 'group', key: 'service.name', value: false } }),
+			env,
+		);
+		action.run?.();
+
+		const [, refined] = jest.mocked(env.openView).mock.lastCall ?? [];
+		expect(refined?.builder.queryData[0].filter?.expression).toMatch(
+			/^service\.name \S+ false$/,
+		);
+	});
+});
+
 describe('variablesProvider', () => {
 	const dynamic = (
 		name: string,
 		attribute: string,
 		multiSelect = true,
-	): ActionEnvironment['variables']['all'][number] =>
-		({
-			name,
-			type: 'DYNAMIC',
-			dynamicAttribute: attribute,
-			multiSelect,
-		}) as ActionEnvironment['variables']['all'][number];
+	): VariableFormModel => ({
+		...emptyVariableFormModel(),
+		name,
+		dynamicAttribute: attribute,
+		multiSelect,
+	});
 
-	const children = (env: ActionEnvironment): Action[] => {
-		const [{ children: entries }] = variablesProvider(context(), env);
+	const children = (env: ActionEnvironment, click = context()): Action[] => {
+		const [{ children: entries }] = variablesProvider(click, env);
 		return entries ?? [];
 	};
+
+	it('sets a boolean field as the text its options list', () => {
+		const env = fakeEnv({
+			variables: { ...fakeEnv().variables, all: [dynamic('err', 'has_error')] },
+		});
+		const filters = [
+			{ filterKey: 'has_error', filterValue: false, operator: '=' },
+		];
+		children(env, context({ filters }))[0].run?.();
+
+		expect(env.variables.setSelection).toHaveBeenCalledWith('err', {
+			value: ['false'],
+			allSelected: false,
+		});
+	});
 
 	it('offers nothing when the click has no group-by fields', () => {
 		expect(variablesProvider(context({ filters: [] }), fakeEnv())).toStrictEqual(
@@ -215,7 +248,7 @@ describe('variablesProvider', () => {
 			},
 		});
 		const [set] = children(env);
-		expect(set.testId).toBe('drilldown-var-set');
+		expect(set.testId).toBe('drilldown-var-set-service.name');
 
 		set.run?.();
 
@@ -267,7 +300,7 @@ describe('variablesProvider', () => {
 			},
 		});
 		const [unset] = children(env);
-		expect(unset.testId).toBe('drilldown-var-unset');
+		expect(unset.testId).toBe('drilldown-var-unset-service.name');
 
 		unset.run?.();
 
@@ -281,13 +314,11 @@ describe('variablesProvider', () => {
 		const env = fakeEnv({
 			variables: {
 				...fakeEnv().variables,
-				all: [
-					{ name: 'other', type: 'QUERY', dynamicAttribute: 'service.name' },
-				] as ActionEnvironment['variables']['all'],
+				all: [{ ...dynamic('other', 'service.name'), type: 'QUERY' }],
 			},
 		});
 		const [create] = children(env);
-		expect(create.testId).toBe('drilldown-var-create');
+		expect(create.testId).toBe('drilldown-var-create-service.name');
 		expect(create.state).toBe('ready');
 
 		create.run?.();
@@ -358,7 +389,7 @@ describe('linksProvider', () => {
 		});
 
 		const [link] = linksProvider(context(), env);
-		expect(link.testId).toBe('drilldown-context-link');
+		expect(link.testId).toBe('drilldown-context-link-0');
 		render(<>{link.label}</>);
 		expect(screen.getByText('Runbook for frontend')).toBeInTheDocument();
 
@@ -382,7 +413,7 @@ describe('linksProvider', () => {
 		);
 		expect(actions.map((action) => action.testId)).toStrictEqual([
 			'drilldown-data-link',
-			'drilldown-context-link',
+			'drilldown-context-link-0',
 		]);
 
 		actions[0].run?.();

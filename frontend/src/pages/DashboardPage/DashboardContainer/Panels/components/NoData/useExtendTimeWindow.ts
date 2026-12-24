@@ -1,10 +1,8 @@
 import { useZoomOut } from 'hooks/useZoomOut';
 import { getNextZoomOutRange } from 'lib/zoomOutUtils';
 import { useDashboardControl } from 'pages/DashboardPage/DashboardContainer/controls/useDashboardControl';
-import {
-	useDashboardTime,
-	useHostTimeStore,
-} from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardTime';
+import { useDashboardTime } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardTime';
+import { useHostTimeStore } from 'pages/DashboardPage/DashboardContainer/hooks/useHostTimeStore';
 
 import { buildExtendWindow, ExtendTimeWindow } from './extendWindow';
 import {

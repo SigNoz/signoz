@@ -9,8 +9,17 @@ import { v4 as uuid } from 'uuid';
 import { determineIsMonotonic } from '../MetricDetails/utils';
 
 /** A query opened from a dashboard names its metric only in the aggregation. */
-export const getChartMetricName = (query: IBuilderQuery): string | undefined =>
+const getChartMetricName = (query: IBuilderQuery): string | undefined =>
 	query.aggregateAttribute?.key || getMetricNameForQuery(query);
+
+/** Which metric a split chart draws, or -1 for a formula's. Disabled queries have no chart, so positions differ. */
+export const getSplitChartMetricIndex = (
+	{ builder: { queryData, queryFormulas } }: Query,
+	metricNames: string[],
+): number =>
+	queryFormulas.length > 0
+		? -1
+		: metricNames.indexOf(getChartMetricName(queryData[0]) ?? '');
 
 /**
  * Split a query with multiple queryData to multiple distinct queries, each with a single queryData.

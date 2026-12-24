@@ -1,5 +1,9 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 import * as metricsExplorerHooks from 'api/generated/services/metrics';
 import { initialQueriesMap } from 'constants/queryBuilder';
 
@@ -164,7 +168,7 @@ describe('TimeSeries', () => {
 	});
 
 	it('warning tooltip shows metric details link', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderTimeSeries({
 			metricUnits: ['', 'count'],
 			metricNames: ['metric1', 'metric2'],

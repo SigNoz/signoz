@@ -13,7 +13,7 @@ import useUrlQuery from 'hooks/useUrlQuery';
 import logEvent from 'api/common/logEvent';
 import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
 import { UpdateTimeInterval } from 'store/actions';
-import { useHostTimeStore } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardTime';
+import { useHostTimeStore } from 'pages/DashboardPage/DashboardContainer/hooks/useHostTimeStore';
 import {
 	createCustomTimeRange,
 	NANO_SECOND_MULTIPLIER,

@@ -1,18 +1,10 @@
 // eslint-disable-next-line no-restricted-imports -- global time still lives in redux
 import { useSelector } from 'react-redux';
-import { useGlobalTime, useGlobalTimeStoreApi } from 'store/globalTime';
-import {
-	defaultGlobalTimeStore,
-	type GlobalTimeStoreApi,
-} from 'store/globalTime/globalTimeStore';
+import { useGlobalTime } from 'store/globalTime';
 import type { AppState } from 'store/reducers';
 import type { GlobalReducer } from 'types/reducer/globalTime';
 
-/** The time store of the `GlobalTimeProvider` the dashboard is mounted in; null on the page's own time. */
-export function useHostTimeStore(): GlobalTimeStoreApi | null {
-	const store = useGlobalTimeStoreApi();
-	return store === defaultGlobalTimeStore ? null : store;
-}
+import { useHostTimeStore } from './useHostTimeStore';
 
 export interface UseDashboardTimeReturn {
 	/** Epoch nanoseconds. */

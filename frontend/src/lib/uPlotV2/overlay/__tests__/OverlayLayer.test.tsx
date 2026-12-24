@@ -56,23 +56,25 @@ function mount(
 	config: UPlotConfigBuilder;
 	store: ReturnType<typeof createInteractionStore>;
 	resolve: (left: number, top: number) => Hit | null;
+	relabel: (label: (members: string[]) => string) => void;
 	unmount: () => void;
 } {
 	const plot = createFakePlot();
 	const config = new UPlotConfigBuilder({ id: 'panel-1' });
 	const store = createInteractionStore();
 	createInteractionPlugin(store).hooks.init(plot);
-	const { unmount } = render(
+	const layer = (text: typeof label): JSX.Element => (
 		<PlotContextProvider>
 			<OverlayLayer
 				config={config}
 				kind="mark"
 				items={items}
-				label={label}
+				label={text}
 				shouldDimOnHover
 			/>
-		</PlotContextProvider>,
+		</PlotContextProvider>
 	);
+	const { rerender, unmount } = render(layer(label));
 	initPlot(config, plot);
 	const resolve = (left: number, top: number): Hit | null => {
 		const cursor: CursorSnapshot = {
@@ -84,7 +86,14 @@ function mount(
 		};
 		return config.getHitResolvers()[0].resolve(plot, cursor, store.getState());
 	};
-	return { plot, config, store, resolve, unmount };
+	return {
+		plot,
+		config,
+		store,
+		resolve,
+		relabel: (next): void => rerender(layer(next)),
+		unmount,
+	};
 }
 
 describe('OverlayLayer', () => {
@@ -120,6 +129,21 @@ describe('OverlayLayer', () => {
 		expect(within(stack).getAllByTestId('overlay-badge')[0]).toHaveTextContent(
 			'2',
 		);
+	});
+
+	it('measures its badges again when their text changes', () => {
+		const measure = jest
+			.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+			.mockImplementation(function rect(this: HTMLElement) {
+				return new DOMRect(0, 0, (this.textContent?.length ?? 0) * 10, 10);
+			});
+		const { resolve, relabel } = mount();
+		expect(resolve(90, 5)).toBeNull();
+
+		relabel((members) => `deployment ${members.join()}`);
+
+		expect(resolve(90, 5)?.key).toBe('mark:["a","b"]');
+		measure.mockRestore();
 	});
 
 	it('resolves the group under the cursor as a hit of its kind', () => {
