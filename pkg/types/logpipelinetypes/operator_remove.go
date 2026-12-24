@@ -1,11 +1,6 @@
 package logpipelinetypes
 
-import (
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
-	"github.com/SigNoz/signoz/pkg/valuer"
-)
-
-var OperatorTypeRemove = OperatorType{valuer.NewString("remove")}
+import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 
 type RemoveSpec struct {
 	Field telemetrytypes.TelemetryFieldKey `json:"field" required:"true" description:"The field to remove."`

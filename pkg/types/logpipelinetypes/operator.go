@@ -9,6 +9,10 @@ import (
 	"github.com/swaggest/jsonschema-go"
 )
 
+var (
+	OperatorTypeRemove = OperatorType{valuer.NewString("remove")}
+)
+
 type OperatorType struct {
 	valuer.String
 }
