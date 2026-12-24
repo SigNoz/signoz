@@ -52,6 +52,9 @@ func TestPostableLogPipelineValidate(t *testing.T) {
 		{name: "OperatorInvalidSpec", change: func(p *PostableLogPipeline) {
 			p.Spec.Operators[0].Spec = RemoveSpec{Field: telemetrytypes.TelemetryFieldKey{Name: "password", FieldContext: telemetrytypes.FieldContextScope}}
 		}, errMsg: "spec.operators[0].spec.field.fieldContext: must be resource, attribute or body"},
+		{name: "OperatorSpecNotOperatorSpec", change: func(p *PostableLogPipeline) {
+			p.Spec.Operators[0].Spec = map[string]any{}
+		}, errMsg: "spec.operators[0].spec: is not a remove spec"},
 		{name: "OperatorNameTwice", change: func(p *PostableLogPipeline) {
 			p.Spec.Operators = append(p.Spec.Operators, p.Spec.Operators[0])
 		}, errMsg: `spec.operators[1].name: "drop-password" is used by another operator`},

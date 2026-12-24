@@ -1,7 +1,6 @@
 package logpipelinetypes
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -27,16 +26,26 @@ func TestOperatorDiscriminatorMappingResolves(t *testing.T) {
 
 	mapping, ok := marker["mapping"].(map[string]string)
 	require.True(t, ok)
+
+	testCases := []struct {
+		name         string
+		operatorType OperatorType
+		schema       string
+	}{
+		{name: "Remove", operatorType: OperatorTypeRemove, schema: "LogpipelinetypesOperatorRemove"},
+	}
+	require.Len(t, testCases, len(operatorSpecs), "every registered operator needs a case")
 	assert.Len(t, mapping, len(operatorSpecs))
 	assert.Len(t, operator.Schema.OneOf, len(operatorSpecs))
 
-	for operatorType := range operatorSpecs {
-		ref, ok := mapping[operatorType.StringValue()]
-		require.True(t, ok, operatorType.StringValue())
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			assert.Equal(t, "#/components/schemas/"+testCase.schema, mapping[testCase.operatorType.StringValue()])
 
-		variant, ok := schemas[strings.TrimPrefix(ref, "#/components/schemas/")]
-		require.True(t, ok, "%s maps to missing schema %s", operatorType.StringValue(), ref)
-		require.NotNil(t, variant.Schema)
-		assert.Equal(t, []any{operatorType.StringValue()}, variant.Schema.Properties["type"].Schema.Enum)
+			variant, ok := schemas[testCase.schema]
+			require.True(t, ok)
+			require.NotNil(t, variant.Schema)
+			assert.Equal(t, []any{testCase.operatorType.StringValue()}, variant.Schema.Properties["type"].Schema.Enum)
+		})
 	}
 }

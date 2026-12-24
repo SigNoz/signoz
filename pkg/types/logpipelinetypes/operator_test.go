@@ -68,18 +68,29 @@ func TestLogPipelineSpecUnmarshalJSON(t *testing.T) {
 	}
 }
 
-func TestLogPipelineSpecValidate_SpecTypeMismatch(t *testing.T) {
-	spec := LogPipelineSpec{Operators: []Operator{
-		{Type: OperatorTypeRemove, Name: "mismatch", Enabled: new(true), Spec: map[string]any{}},
-	}}
-
-	assert.ErrorContains(t, spec.Validate(), "spec.operators[0].spec: is not a remove spec")
-}
-
 func TestOperatorMarshalJSON(t *testing.T) {
-	operator := Operator{Type: OperatorTypeRemove, Name: "drop", Enabled: new(true), Spec: RemoveSpec{Field: attributeField("password")}}
+	testCases := []struct {
+		name     string
+		operator Operator
+		want     string
+	}{
+		{
+			name:     "Remove",
+			operator: Operator{Type: OperatorTypeRemove, Name: "drop", Enabled: new(true), Spec: RemoveSpec{Field: attributeField("password")}},
+			want:     `{"type": "remove", "name": "drop", "enabled": true, "spec": {"field": {"name": "password", "fieldContext": "attribute", "fieldDataType": "", "signal": ""}}}`,
+		},
+		{
+			name:     "Disabled",
+			operator: Operator{Type: OperatorTypeRemove, Name: "drop-token", Enabled: new(false), Spec: RemoveSpec{Field: attributeField("token")}},
+			want:     `{"type": "remove", "name": "drop-token", "enabled": false, "spec": {"field": {"name": "token", "fieldContext": "attribute", "fieldDataType": "", "signal": ""}}}`,
+		},
+	}
 
-	raw, err := json.Marshal(operator)
-	require.NoError(t, err)
-	assert.JSONEq(t, `{"type": "remove", "name": "drop", "enabled": true, "spec": {"field": {"name": "password", "fieldContext": "attribute", "fieldDataType": "", "signal": ""}}}`, string(raw))
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			raw, err := json.Marshal(testCase.operator)
+			require.NoError(t, err)
+			assert.JSONEq(t, testCase.want, string(raw))
+		})
+	}
 }
