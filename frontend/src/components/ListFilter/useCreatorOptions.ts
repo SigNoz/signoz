@@ -9,21 +9,19 @@ import { UserListPermission } from 'lib/authz/hooks/useAuthZ/permissions/user.pe
 import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
 
 import { CREATOR_OPTIONS_LIMIT, CREATOR_SEARCH_DEBOUNCE_MS } from './constants';
-import type { CreatorOption, UseCreatorOptionsReturn } from './types';
+import type {
+	CreatorOption,
+	UseCreatorOptionsArgs,
+	UseCreatorOptionsReturn,
+} from './types';
 import { creatorSearchQuery } from './utils';
-
-interface Args {
-	currentUserEmail: string;
-	// Authors on the loaded page — kept selectable until the org list resolves.
-	fallbackEmails: string[];
-}
 
 // Creator-filter options from the org's users: the first page by email, or the
 // users matching the typed text, searched on the server.
 export function useCreatorOptions({
 	currentUserEmail,
 	fallbackEmails,
-}: Args): UseCreatorOptionsReturn {
+}: UseCreatorOptionsArgs): UseCreatorOptionsReturn {
 	const { permissions } = useAuthZ([UserListPermission]);
 	const canListUsers = permissions?.[UserListPermission]?.isGranted ?? false;
 

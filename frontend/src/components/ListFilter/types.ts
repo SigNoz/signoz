@@ -1,6 +1,15 @@
+import type { ReflectedClauses } from './dsl/filterQuery';
+import type { UpdatedWindow } from './dsl/types';
+
 export interface CreatorOption {
 	email: string;
 	label: string;
+}
+
+export interface UseCreatorOptionsArgs {
+	currentUserEmail: string;
+	// Authors on the loaded page — kept selectable until the org list resolves.
+	fallbackEmails: string[];
 }
 
 export interface UseCreatorOptionsReturn {
@@ -30,4 +39,29 @@ export interface ExtraFiltersApi {
 	applyDraft: (next: string) => void;
 	/** Replaces the draft without running it. */
 	setDraft: (next: string) => void;
+}
+
+export interface UseFilterZoneDraftArgs {
+	query: string;
+	onQueryChange: (value: string) => void;
+	onFilterApplied?: (
+		filterType: FilterAppliedType,
+		payload: FilterAppliedPayload,
+	) => void;
+	onCleared?: () => void;
+	onClearAll?: () => void;
+}
+
+export interface UseFilterZoneDraftReturn {
+	draft: string;
+	setDraft: (value: string) => void;
+	reflected: ReflectedClauses;
+	dirty: boolean;
+	isEmpty: boolean;
+	run: () => void;
+	applyDraft: (next: string) => void;
+	handleCreatedByChange: (emails: string[]) => void;
+	handleUpdatedChange: (window: UpdatedWindow) => void;
+	handleCreatedByCommit: (emails: string[]) => void;
+	handleClear: () => void;
 }
