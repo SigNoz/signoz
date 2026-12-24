@@ -4,7 +4,12 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import { PanelMode } from 'lib/visualization/panels/types';
 import type { PanelQueryData } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import type { PanelRendererProps } from '../../../types/rendererProps';
 import TopListPanelRenderer from '../Renderer';
@@ -123,7 +128,7 @@ describe('TopListPanelRenderer', () => {
 	});
 
 	it('docks the clicked row actions under its pinned tooltip', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const renderActions = jest.fn<
 			ReturnType<Interactions['renderActions']>,
 			Parameters<Interactions['renderActions']>
@@ -140,7 +145,7 @@ describe('TopListPanelRenderer', () => {
 	});
 
 	it('takes no click on a formula, which has no actions', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderPanel({
 			data: dataWith(SERVICES, 'F1'),
 			interactions: interactionsWith(jest.fn()),
@@ -156,7 +161,7 @@ describe('TopListPanelRenderer', () => {
 	});
 
 	it('pins from the keyboard too', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const renderActions = jest.fn<
 			ReturnType<Interactions['renderActions']>,
 			Parameters<Interactions['renderActions']>
@@ -173,7 +178,7 @@ describe('TopListPanelRenderer', () => {
 	});
 
 	it('moves focus between rows with the arrow keys', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderPanel({ interactions: interactionsWith(jest.fn()) });
 		const rows = screen.getAllByTestId('top-list-row');
 		rows[0].focus();
