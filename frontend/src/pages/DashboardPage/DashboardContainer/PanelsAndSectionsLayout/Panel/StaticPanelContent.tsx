@@ -37,10 +37,12 @@ function StaticPanelContent({
 		<>
 			{isPanelHeaderHidden(panel.spec) ? (
 				<div className={styles.hiddenHeaderControls}>
-					<span
-						className={cx('panel-drag-handle', styles.dragPill)}
-						data-testid="hidden-header-drag-handle"
-					/>
+					{onChangeText && (
+						<span
+							className={cx('panel-drag-handle', styles.dragPill)}
+							data-testid="hidden-header-drag-handle"
+						/>
+					)}
 					<div className={styles.floatingActions}>
 						<PanelActionsMenu
 							panelId={panelId}

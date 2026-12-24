@@ -13,6 +13,7 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
 	dashboardResponse,
@@ -50,7 +51,8 @@ export const publicDashboardMocks = defineStoryMocks({
 		}),
 		panels: countControl('Panels', {
 			group: VIEWER,
-			description: 'Panels the published v2 dashboard carries.',
+			description:
+				'Panels the published v2 dashboard carries. Zero is a blank dashboard.',
 			value: PANEL_IDS.length,
 			max: PANEL_IDS.length,
 		}),
@@ -92,7 +94,7 @@ export const publicDashboardMocks = defineStoryMocks({
 						publicDashboardV2Response(
 							dashboardResponse({
 								panels: values.panels,
-								sectioned: true,
+								sectioned: values.panels > 0,
 								variables: [],
 								locked: true,
 							}).data,
@@ -124,3 +126,5 @@ export const publicDashboardMocks = defineStoryMocks({
 	],
 	config: () => ({ route: publicDashboardRoute() }),
 });
+
+export type PublicDashboardArgs = PageStoryArgs<typeof publicDashboardMocks>;

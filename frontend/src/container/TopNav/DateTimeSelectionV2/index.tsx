@@ -765,7 +765,7 @@ interface DateTimeSelectionV2Props {
 	showRefreshText?: boolean;
 	hideShareModal?: boolean;
 	showResetButton?: boolean;
-	defaultRelativeTime?: Time;
+	defaultRelativeTime?: Time | CustomTimeType;
 	isModalTimeSelection?: boolean;
 	onTimeChange?: (
 		interval: Time | CustomTimeType,
