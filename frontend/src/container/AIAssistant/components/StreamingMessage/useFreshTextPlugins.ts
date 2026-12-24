@@ -16,7 +16,7 @@ interface ShownText {
 
 function freshSpan(value: string, fresh: boolean): HastElement {
 	const className = fresh
-		? [styles.streamingChunk, styles.freshText]
+		? [styles.streamingChunk, styles.isFreshText]
 		: [styles.streamingChunk];
 	return {
 		type: 'element',
