@@ -17,7 +17,8 @@ import type { GlobalReducer } from 'types/reducer/globalTime';
 
 import { toPerses } from '../../queryV5/persesQueryAdapters';
 import { useDashboardStore } from '../../store/useDashboardStore';
-import { useDashboardTime, useHostTimeStore } from '../useDashboardTime';
+import { useDashboardTime } from '../useDashboardTime';
+import { useHostTimeStore } from '../useHostTimeStore';
 import { usePanelQuery } from '../usePanelQuery';
 
 jest.mock('api/generated/services/querier', () => ({
