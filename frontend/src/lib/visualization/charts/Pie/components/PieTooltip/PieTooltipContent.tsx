@@ -3,6 +3,7 @@ import ChartTooltip from 'lib/visualization/tooltip/ChartTooltip';
 import { groupedHint } from 'lib/visualization/tooltip/groupedHint';
 import type { TooltipModel, TooltipRow } from 'lib/visualization/tooltip/types';
 
+import type { PieSlice } from 'lib/visualization/charts/types';
 import { PieTooltipData } from 'lib/visualization/charts/Pie/types';
 
 import styles from 'lib/visualization/charts/Pie/components/PieTooltip/PieTooltip.module.scss';
@@ -12,7 +13,7 @@ interface PieTooltipContentProps {
 	/** Pinned by a click on a grouped slice: its members become drill-down targets. */
 	isPinned: boolean;
 	canDrilldown: boolean;
-	onMemberClick: (row: TooltipRow, event: ReactMouseEvent) => void;
+	onMemberClick: (row: TooltipRow<PieSlice>, event: ReactMouseEvent) => void;
 	onUnpin: () => void;
 }
 
@@ -25,7 +26,7 @@ export default function PieTooltipContent({
 	onUnpin,
 }: PieTooltipContentProps): JSX.Element {
 	const { slice, groupedMembers } = data;
-	const model = useMemo((): TooltipModel => {
+	const model = useMemo((): TooltipModel<PieSlice> => {
 		const hint = groupedMembers
 			? groupedHint(isPinned, canDrilldown)
 			: canDrilldown

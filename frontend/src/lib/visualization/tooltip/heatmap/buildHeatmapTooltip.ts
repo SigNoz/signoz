@@ -70,17 +70,21 @@ export interface HeatmapCell {
 /** The cell under the cursor, from its position: uPlot's `cursor.idx` snaps to
  *  the nearest timestamp, so half of every column would report its neighbour. */
 export function resolveHoveredCell(
-	u: uPlot,
+	uPlotInstance: uPlot,
 	yAxis: HeatmapYAxis,
 	step: number,
 ): HeatmapCell | null {
-	const { left = -10, top = -10 } = u.cursor;
+	const { left = -10, top = -10 } = uPlotInstance.cursor;
 	if (left < 0 || top < 0) {
 		return null;
 	}
-	const timestamps = u.data[0] as ArrayLike<number>;
-	const column = resolveColumnIndex(timestamps, u.posToVal(left, 'x'), step);
-	const row = resolveRowIndex(yAxis.edges, u.posToVal(top, 'y'));
+	const timestamps = uPlotInstance.data[0] as ArrayLike<number>;
+	const column = resolveColumnIndex(
+		timestamps,
+		uPlotInstance.posToVal(left, 'x'),
+		step,
+	);
+	const row = resolveRowIndex(yAxis.edges, uPlotInstance.posToVal(top, 'y'));
 	if (column === null || row === null) {
 		return null;
 	}
@@ -89,7 +93,9 @@ export function resolveHoveredCell(
 		column,
 		timestamp: timestamps[column],
 		count:
-			(u.data[row + 1] as Array<number | null> | undefined)?.[column] ?? null,
+			(uPlotInstance.data[row + 1] as Array<number | null> | undefined)?.[
+				column
+			] ?? null,
 	};
 }
 
@@ -166,7 +172,7 @@ export function buildContributionRows({
 }
 
 export interface HeatmapTooltipArgs {
-	u: uPlot;
+	uPlotInstance: uPlot;
 	yAxis: HeatmapYAxis;
 	/** Column width in seconds. */
 	step: number;
@@ -188,7 +194,7 @@ export interface HeatmapTooltipArgs {
  * group, for a cell summed across several; how the bucket compares, for one series.
  */
 export function buildHeatmapTooltip({
-	u,
+	uPlotInstance,
 	yAxis,
 	step,
 	series,
@@ -200,7 +206,7 @@ export function buildHeatmapTooltip({
 	timezone,
 	hint,
 }: HeatmapTooltipArgs): TooltipModel | null {
-	const cell = resolveHoveredCell(u, yAxis, step);
+	const cell = resolveHoveredCell(uPlotInstance, yAxis, step);
 	if (!cell) {
 		return null;
 	}
@@ -224,7 +230,9 @@ export function buildHeatmapTooltip({
 			: {
 					id: 'buckets',
 					rows: buildBucketRows({
-						counts: u.data.slice(1) as Array<ArrayLike<number | null> | undefined>,
+						counts: uPlotInstance.data.slice(1) as Array<
+							ArrayLike<number | null> | undefined
+						>,
 						yAxis,
 						row: cell.row,
 						column: cell.column,

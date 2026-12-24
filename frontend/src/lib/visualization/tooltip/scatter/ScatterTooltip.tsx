@@ -37,7 +37,7 @@ export default function ScatterTooltip({
 	const model = useMemo(
 		() =>
 			buildScatterTooltip({
-				u: uPlotInstance,
+				uPlotInstance,
 				seriesIndex,
 				dataIndexes,
 				channels,

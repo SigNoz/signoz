@@ -1,3 +1,4 @@
+import { createTestPlot } from 'lib/uPlotV2/__tests__/fixtures/testPlot';
 import { resolveHeatmapYAxis } from 'lib/uPlotV2/plugins/HeatmapPlugin/geometry';
 import {
 	HeatmapAxisScale,
@@ -115,7 +116,7 @@ describe('buildHeatmapTooltip', () => {
 		const rowMid =
 			(Y_AXIS.edges[HOVERED_ROW] + Y_AXIS.edges[HOVERED_ROW + 1]) / 2;
 		const top = PLOT_SIZE * (1 - (rowMid - Y_AXIS.min) / ySpan);
-		return {
+		return createTestPlot({
 			data: [
 				TIMESTAMPS,
 				...Array.from({ length: ROW_COUNT }, (_, row) => [
@@ -128,14 +129,14 @@ describe('buildHeatmapTooltip', () => {
 				scaleKey === 'x'
 					? TIMESTAMPS[0] + (pos / PLOT_SIZE) * xSpan
 					: Y_AXIS.min + ((PLOT_SIZE - pos) / PLOT_SIZE) * ySpan,
-		} as unknown as uPlot;
+		});
 	}
 
 	const build = (
 		overrides: Partial<HeatmapTooltipArgs> = {},
 	): TooltipModel | null =>
 		buildHeatmapTooltip({
-			u: plot(),
+			uPlotInstance: plot(),
 			yAxis: Y_AXIS,
 			step: STEP,
 			series: GROUPED,
@@ -155,7 +156,7 @@ describe('buildHeatmapTooltip', () => {
 		expect(model?.header?.subtitle).toBe('Traces · duration_nano');
 		expect(model?.summary).toStrictEqual({ label: '500 ms – 1 s', value: '455' });
 		expect(build()?.header?.subtitle).toBeUndefined();
-		expect(build({ u: plot({ left: -10, top: -10 }) })).toBeNull();
+		expect(build({ uPlotInstance: plot({ left: -10, top: -10 }) })).toBeNull();
 	});
 
 	it('breaks a cell summed across groups down by contribution, largest first, zeros included', () => {

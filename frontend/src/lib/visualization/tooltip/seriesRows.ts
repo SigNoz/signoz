@@ -10,11 +10,11 @@ const NO_DATA = 'No Data';
 
 export function resolveSeriesColor(
 	stroke: Series.Stroke | undefined,
-	u: uPlot,
+	uPlotInstance: uPlot,
 	seriesIndex: number,
 ): string {
 	if (typeof stroke === 'function') {
-		return String(stroke(u, seriesIndex));
+		return String(stroke(uPlotInstance, seriesIndex));
 	}
 	if (typeof stroke === 'string') {
 		return stroke;
@@ -22,45 +22,19 @@ export function resolveSeriesColor(
 	return FALLBACK_SERIES_COLOR;
 }
 
+/** Before stacking when the chart keeps those values, else as plotted. */
 export function getTooltipBaseValue({
 	data,
 	unstackedData,
 	index,
 	dataIndex,
-	isStackedBarChart,
-	series,
 }: {
 	data: AlignedData;
 	unstackedData?: AlignedData;
 	index: number;
 	dataIndex: number;
-	isStackedBarChart?: boolean;
-	series?: Series[];
 }): number | null {
-	// The subtraction below only recovers the raw value under `normal` stacking.
-	const unstackedSeries = unstackedData?.[index];
-	if (unstackedSeries) {
-		return unstackedSeries[dataIndex] ?? null;
-	}
-
-	let baseValue = data[index][dataIndex] ?? null;
-	// Top-down stacking (first series at top): raw = stacked[i] - stacked[nextVisible].
-	// When series are hidden, we must use the next *visible* series, not index+1,
-	// since hidden series keep raw values and would produce negative/wrong results.
-	if (isStackedBarChart && baseValue !== null && series) {
-		let nextVisibleSeriesIdx = -1;
-		for (let seriesIdx = index + 1; seriesIdx < series.length; seriesIdx++) {
-			if (series[seriesIdx]?.show) {
-				nextVisibleSeriesIdx = seriesIdx;
-				break;
-			}
-		}
-		if (nextVisibleSeriesIdx >= 1) {
-			const nextStackedValue = data[nextVisibleSeriesIdx][dataIndex] ?? 0;
-			baseValue = baseValue - nextStackedValue;
-		}
-	}
-	return baseValue;
+	return (unstackedData?.[index] ?? data[index])[dataIndex] ?? null;
 }
 
 /** Formats a series value; `dataIndex` lets a host look up something else at that point. */
@@ -71,10 +45,9 @@ export type SeriesValueFormatter = (
 ) => string;
 
 export interface SeriesRowsArgs {
-	u: uPlot;
+	uPlotInstance: uPlot;
 	dataIndexes: Array<number | null>;
 	unstackedData?: AlignedData;
-	isStackedBarChart?: boolean;
 	yAxisUnit?: string;
 	decimalPrecision?: PrecisionOption;
 	syncedSeriesIndexes?: number[] | null;
@@ -86,10 +59,9 @@ export interface SeriesRowsArgs {
  *  are marked active. On a synced cursor the matched series read `No Data`
  *  where they have none, so a gap reads as a gap and not as a missing series. */
 export function buildSeriesRows({
-	u,
+	uPlotInstance,
 	dataIndexes,
 	unstackedData,
-	isStackedBarChart,
 	yAxisUnit = '',
 	decimalPrecision,
 	syncedSeriesIndexes,
@@ -104,15 +76,19 @@ export function buildSeriesRows({
 	const isSync = allowed != null;
 
 	const rows: Array<{ row: TooltipRow; value: number }> = [];
-	for (let seriesIndex = 1; seriesIndex < u.series.length; seriesIndex += 1) {
-		const series = u.series[seriesIndex];
+	for (
+		let seriesIndex = 1;
+		seriesIndex < uPlotInstance.series.length;
+		seriesIndex += 1
+	) {
+		const series = uPlotInstance.series[seriesIndex];
 		if (!series?.show || (allowed != null && !allowed.has(seriesIndex))) {
 			continue;
 		}
 		const base = {
 			id: `series-${seriesIndex}`,
 			label: String(series.label ?? ''),
-			color: resolveSeriesColor(series.stroke, u, seriesIndex),
+			color: resolveSeriesColor(series.stroke, uPlotInstance, seriesIndex),
 			seriesIndex,
 		};
 		const highlighted = matched?.has(seriesIndex) ?? false;
@@ -121,12 +97,10 @@ export function buildSeriesRows({
 			dataIndex == null
 				? null
 				: getTooltipBaseValue({
-						data: u.data,
+						data: uPlotInstance.data,
 						unstackedData,
 						index: seriesIndex,
 						dataIndex,
-						isStackedBarChart,
-						series: u.series,
 					});
 
 		if (value != null && Number.isFinite(value) && dataIndex != null) {

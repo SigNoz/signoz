@@ -39,7 +39,7 @@ interface UsePieTooltipResult {
 	) => void;
 	handleSliceLeave: () => void;
 	handleSliceClick: (slice: PieSlice, event: ReactMouseEvent) => void;
-	handleMemberClick: (row: TooltipRow, event: ReactMouseEvent) => void;
+	handleMemberClick: (row: TooltipRow<PieSlice>, event: ReactMouseEvent) => void;
 }
 
 /**
@@ -175,8 +175,8 @@ export function usePieTooltip({
 	);
 
 	const handleMemberClick = useCallback(
-		(row: TooltipRow, event: ReactMouseEvent): void => {
-			const member = pinnedSlice ? (row.data as PieSlice) : undefined;
+		(row: TooltipRow<PieSlice>, event: ReactMouseEvent): void => {
+			const member = pinnedSlice ? row.data : undefined;
 			const tooltipRect = (event.currentTarget as Element)
 				.closest('[data-pie-tooltip]')
 				?.getBoundingClientRect();

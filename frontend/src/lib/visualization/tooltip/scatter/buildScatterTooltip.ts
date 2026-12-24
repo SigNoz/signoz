@@ -22,7 +22,7 @@ export interface ScatterHoveredPoint {
 }
 
 export function resolveHoveredPoint(
-	u: uPlot,
+	uPlotInstance: uPlot,
 	seriesIndex: number | null,
 	dataIndexes: Array<number | null>,
 ): ScatterHoveredPoint | null {
@@ -30,8 +30,8 @@ export function resolveHoveredPoint(
 		return null;
 	}
 	const dataIndex = dataIndexes[seriesIndex];
-	const series = u.series[seriesIndex];
-	const columns = u.data[seriesIndex] as unknown as
+	const series = uPlotInstance.series[seriesIndex];
+	const columns = uPlotInstance.data[seriesIndex] as unknown as
 		| ScatterSeriesData
 		| undefined;
 	if (dataIndex == null || !series || !columns) {
@@ -46,7 +46,7 @@ export function resolveHoveredPoint(
 		seriesIndex,
 		dataIndex,
 		label: String(series.label ?? ''),
-		color: resolveSeriesColor(series.stroke, u, seriesIndex),
+		color: resolveSeriesColor(series.stroke, uPlotInstance, seriesIndex),
 		x,
 		y,
 		size: columns[2]?.[dataIndex] ?? null,
@@ -98,7 +98,7 @@ export function buildChannelRows(
 }
 
 export interface ScatterTooltipArgs {
-	u: uPlot;
+	uPlotInstance: uPlot;
 	seriesIndex: number | null;
 	dataIndexes: Array<number | null>;
 	channels: ScatterChannels;
@@ -113,7 +113,7 @@ export interface ScatterTooltipArgs {
 
 /** A point's card: its series as the title, its channels, then what names it. */
 export function buildScatterTooltip({
-	u,
+	uPlotInstance,
 	seriesIndex,
 	dataIndexes,
 	channels,
@@ -121,7 +121,7 @@ export function buildScatterTooltip({
 	decimalPrecision,
 	hint,
 }: ScatterTooltipArgs): TooltipModel | null {
-	const point = resolveHoveredPoint(u, seriesIndex, dataIndexes);
+	const point = resolveHoveredPoint(uPlotInstance, seriesIndex, dataIndexes);
 	if (!point) {
 		return null;
 	}

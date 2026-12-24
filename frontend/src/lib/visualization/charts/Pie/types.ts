@@ -4,6 +4,7 @@
  * (PieSlice, PieChartProps) live in the parent charts/types.ts.
  */
 
+import type { PieSlice } from 'lib/visualization/charts/types';
 import type { TooltipRow } from 'lib/visualization/tooltip/types';
 
 export interface ScaledFontSizeArgs {
@@ -43,5 +44,5 @@ export interface ParsedRgb {
 export interface PieTooltipData {
 	slice: TooltipRow;
 	/** Grouped slice only: every member, largest first; each row's `data` is the member. */
-	groupedMembers?: TooltipRow[];
+	groupedMembers?: TooltipRow<PieSlice>[];
 }

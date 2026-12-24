@@ -12,7 +12,7 @@ import {
 export interface HeatmapTooltipProps
 	extends
 		Pick<TooltipRenderArgs, 'uPlotInstance' | 'isPinned' | 'dismiss'>,
-		Omit<HeatmapTooltipArgs, 'u' | 'timezone'> {
+		Omit<HeatmapTooltipArgs, 'uPlotInstance' | 'timezone'> {
 	timezone?: Timezone;
 	canPin?: boolean;
 	pinKey?: string;
@@ -46,7 +46,7 @@ export default function HeatmapTooltip({
 	const model = useMemo(
 		() =>
 			buildHeatmapTooltip({
-				u: uPlotInstance,
+				uPlotInstance,
 				yAxis,
 				step,
 				series,
