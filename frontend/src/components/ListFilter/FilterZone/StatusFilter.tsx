@@ -1,41 +1,42 @@
 import { useCallback } from 'react';
-import { ServiceaccounttypesDSLKeyDTO } from 'api/generated/services/sigNoz.schemas';
-import {
-	reflectedValues,
-	withValues,
-} from 'components/ListFilter/dsl/filterQuery';
-import MultiSelectFilter from 'components/ListFilter/FilterZone/MultiSelectFilter';
 
-import { SERVICE_ACCOUNTS_STATUS_OPTIONS } from './list.config';
+import { reflectedValues, withValues } from '../dsl/filterQuery';
+import MultiSelectFilter, {
+	type MultiSelectFilterOption,
+} from './MultiSelectFilter';
 
 interface Props {
 	draft: string;
 	disabled: boolean;
 	onApplyDraft: (next: string) => void;
 	setDraft: (newDraft: string) => void;
+	statusKey: string;
+	options: MultiSelectFilterOption[];
+	testId: string;
 }
 
 // Picks splice into the draft and run when the dropdown closes; a tag's × or
 // Clear runs at once. A status term the box holds with another operator shows
 // as nothing picked.
-function ServiceAccountStatusFilter({
+function StatusFilter({
 	draft,
 	disabled,
 	onApplyDraft,
 	setDraft,
+	statusKey,
+	options,
+	testId,
 }: Props): JSX.Element {
 	const handleChange = useCallback(
 		(statuses: string[]): void =>
-			setDraft(withValues(draft, ServiceaccounttypesDSLKeyDTO.status, statuses)),
-		[draft, setDraft],
+			setDraft(withValues(draft, statusKey, statuses)),
+		[draft, statusKey, setDraft],
 	);
 
 	const handleCommit = useCallback(
 		(statuses: string[]): void =>
-			onApplyDraft(
-				withValues(draft, ServiceaccounttypesDSLKeyDTO.status, statuses),
-			),
-		[draft, onApplyDraft],
+			onApplyDraft(withValues(draft, statusKey, statuses)),
+		[draft, statusKey, onApplyDraft],
 	);
 
 	const handleDropdownVisibleChange = useCallback(
@@ -49,10 +50,10 @@ function ServiceAccountStatusFilter({
 
 	return (
 		<MultiSelectFilter
-			value={reflectedValues(draft, ServiceaccounttypesDSLKeyDTO.status)}
-			options={SERVICE_ACCOUNTS_STATUS_OPTIONS}
+			value={reflectedValues(draft, statusKey)}
+			options={options}
 			placeholder="Status"
-			testId="sa-filter-status"
+			testId={testId}
 			disabled={disabled}
 			onChange={handleChange}
 			onCommit={handleCommit}
@@ -61,4 +62,4 @@ function ServiceAccountStatusFilter({
 	);
 }
 
-export default ServiceAccountStatusFilter;
+export default StatusFilter;
