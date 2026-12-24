@@ -15,6 +15,7 @@ import {
 	DEFAULT_PLOT_CONFIG,
 	PRIMARY_SCALE_KEY,
 	STEP_INTERVAL_MULTIPLIER,
+	X_SCALE_KEY,
 } from '../constants';
 import { calculateWidthBasedOnStepInterval } from '../utils';
 import { SeriesSpanGapsOption } from '../utils/dataUtils';
@@ -133,8 +134,11 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 				// Only trigger onDragSelect when there's an actual drag range (width > 0)
 				// A click without dragging produces width === 0, which should be ignored
 				if (selection && selection.width > 0) {
-					const startTime = self.posToVal(selection.left, 'x');
-					const endTime = self.posToVal(selection.left + selection.width, 'x');
+					const startTime = self.posToVal(selection.left, X_SCALE_KEY);
+					const endTime = self.posToVal(
+						selection.left + selection.width,
+						X_SCALE_KEY,
+					);
 
 					this.onDragSelect(startTime * 1000, endTime * 1000);
 				}
@@ -297,7 +301,7 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 	getScaleFormats(): Record<string, ScaleFormat> {
 		const formats: Record<string, ScaleFormat> = {};
 		Object.values(this.axes).forEach(({ props }) => {
-			if (props.scaleKey !== 'x') {
+			if (props.scaleKey !== X_SCALE_KEY) {
 				formats[props.scaleKey] = {
 					label: props.title,
 					unit: props.yAxisUnit,
@@ -311,7 +315,7 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 	private hasMultipleValueAxes(): boolean {
 		return (
 			Object.values(this.axes).filter(
-				({ props }) => props.scaleKey !== 'x' && props.show !== false,
+				({ props }) => props.scaleKey !== X_SCALE_KEY && props.show !== false,
 			).length > 1
 		);
 	}

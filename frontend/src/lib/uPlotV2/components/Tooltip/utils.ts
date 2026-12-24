@@ -1,7 +1,7 @@
 import { PrecisionOption } from 'components/Graph/types';
 import { getToolTipValue } from 'components/Graph/yAxisConfig';
 import type { ScaleFormat } from 'lib/uPlotV2/config/types';
-import { PRIMARY_SCALE_KEY } from 'lib/uPlotV2/constants';
+import { PRIMARY_SCALE_KEY, X_SCALE_KEY } from 'lib/uPlotV2/constants';
 import { resolveScaleFormat } from 'lib/uPlotV2/utils/scaleFormat';
 import uPlot, { AlignedData, Series } from 'uplot';
 
@@ -130,7 +130,9 @@ function axisRankOf(
 ): (item: TooltipContentItem) => number {
 	const scaleOrder = (uPlotInstance.axes ?? [])
 		.map((axis) => axis.scale)
-		.filter((scale): scale is string => scale !== undefined && scale !== 'x');
+		.filter(
+			(scale): scale is string => scale !== undefined && scale !== X_SCALE_KEY,
+		);
 	return (item): number =>
 		item.scaleKey === undefined ? -1 : scaleOrder.indexOf(item.scaleKey);
 }

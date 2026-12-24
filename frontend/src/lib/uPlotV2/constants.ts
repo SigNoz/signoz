@@ -1,5 +1,8 @@
 import { Cursor, Options } from 'uplot';
 
+/** Every chart's horizontal scale. */
+export const X_SCALE_KEY = 'x';
+
 /** Every chart's main value scale; further Y axes derive theirs from an id. */
 export const PRIMARY_SCALE_KEY = 'y';
 
