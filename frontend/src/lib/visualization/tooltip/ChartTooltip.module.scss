@@ -210,6 +210,8 @@
 	border-radius: var(--radius-2);
 	background: none;
 	color: inherit;
+	font: inherit;
+	text-align: start;
 	cursor: pointer;
 
 	&:hover {
@@ -269,6 +271,9 @@
 
 .rowLabel {
 	min-width: 0;
+	font-size: var(--label-base-500-font-size);
+	// Odd, like the 13px value beside it: an even height rounds the text half a pixel down.
+	line-height: 19px;
 	// Not `anywhere`, which lets a wide value squeeze the label into a mid-word break.
 	overflow-wrap: break-word;
 	display: -webkit-box;
