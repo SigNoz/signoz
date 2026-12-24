@@ -13,7 +13,6 @@ import {
 	SolidAlertCircle,
 	SolidInfoCircle,
 } from '@signozhq/icons';
-import { Table, TableColumnsType as ColumnsType } from 'antd';
 import Col from 'periscope/components/Col/Col';
 import Row from 'periscope/components/Row/Row';
 import Flex from 'periscope/components/Flex/Flex';
@@ -54,89 +53,16 @@ import { getFormattedDate, getRemainingDays } from 'utils/timeUtils';
 import CancelSubscriptionBanner from './CancelSubscriptionBanner';
 import { BillingUsageGraph } from './BillingUsageGraph/BillingUsageGraph';
 import { prepareCsvData } from './BillingUsageGraph/utils';
+import { UsageRow } from './UsageTable/types';
+import UsageTable from './UsageTable/UsageTable';
 
 import styles from './BillingContainer.module.scss';
 import { LicenseState } from 'types/api/licensesV3/getActive';
-
-interface DataType {
-	key: string;
-	name: string;
-	unit: string;
-	dataIngested: string;
-	pricePerUnit: string;
-	cost: string;
-}
 
 enum SubscriptionStatus {
 	PastDue = 'past_due',
 	Active = 'active',
 }
-
-const renderSkeletonInput = (): JSX.Element => (
-	<div className={styles.tableSkeletonCell}>
-		<Skeleton.Input size="lg" />
-	</div>
-);
-
-const dummyData: DataType[] = [
-	{
-		key: '1',
-		name: 'Logs',
-		unit: '',
-		dataIngested: '',
-		pricePerUnit: '',
-		cost: '',
-	},
-	{
-		key: '2',
-		name: 'Traces',
-		unit: '',
-		dataIngested: '',
-		pricePerUnit: '',
-		cost: '',
-	},
-	{
-		key: '3',
-		name: 'Metrics',
-		unit: '',
-		dataIngested: '',
-		pricePerUnit: '',
-		cost: '',
-	},
-];
-
-const dummyColumns: ColumnsType<DataType> = [
-	{
-		title: '',
-		dataIndex: 'name',
-		key: 'name',
-		render: renderSkeletonInput,
-	},
-	{
-		title: 'Unit',
-		dataIndex: 'unit',
-		key: 'unit',
-		render: renderSkeletonInput,
-	},
-	{
-		title: 'Data Ingested',
-		dataIndex: 'dataIngested',
-		key: 'dataIngested',
-		render: renderSkeletonInput,
-	},
-	{
-		title: 'Price per Unit',
-		dataIndex: 'pricePerUnit',
-		key: 'pricePerUnit',
-		render: renderSkeletonInput,
-	},
-	{
-		title: 'Cost',
-		dataIndex: 'cost',
-		key: 'cost',
-		render: renderSkeletonInput,
-	},
-];
 
 // eslint-disable-next-line sonarjs/cognitive-complexity
 export default function BillingContainer(): JSX.Element {
@@ -146,7 +72,7 @@ export default function BillingContainer(): JSX.Element {
 	const [billAmount, setBillAmount] = useState(0);
 	const [daysRemaining, setDaysRemaining] = useState(0);
 	const [isFreeTrial, setIsFreeTrial] = useState(false);
-	const [data, setData] = useState<DataType[]>([]);
+	const [data, setData] = useState<UsageRow[]>([]);
 	const [apiResponse, setApiResponse] = useState<
 		Partial<SubscriptiontypesGettableSubscriptionUsageDTO>
 	>({});
@@ -177,7 +103,7 @@ export default function BillingContainer(): JSX.Element {
 			const billTotal = usage.details?.billTotal ?? 0;
 			const billingPeriodStart = usage.billingPeriodStart ?? 0;
 			const billingPeriodEnd = usage.billingPeriodEnd ?? 0;
-			const formattedUsageData: DataType[] = [];
+			const formattedUsageData: UsageRow[] = [];
 
 			breakdown.forEach(
 				(
@@ -255,43 +181,6 @@ export default function BillingContainer(): JSX.Element {
 		isFetchingActiveLicense,
 		activeLicenseFetchError,
 	]);
-
-	const columns: ColumnsType<DataType> = [
-		{
-			title: '',
-			dataIndex: 'name',
-			key: 'name',
-			render: (text): JSX.Element => <div>{text}</div>,
-		},
-		{
-			title: 'Data Ingested',
-			dataIndex: 'dataIngested',
-			key: 'dataIngested',
-			align: 'right',
-		},
-		{
-			title: 'Price per Unit',
-			dataIndex: 'pricePerUnit',
-			key: 'pricePerUnit',
-			align: 'right',
-		},
-		{
-			title: 'Cost',
-			dataIndex: 'cost',
-			key: 'cost',
-			align: 'right',
-		},
-	];
-
-	const renderTableSkeleton = (): JSX.Element => (
-		<Table
-			dataSource={dummyData}
-			pagination={false}
-			columns={dummyColumns}
-			// Skeletons have an intrinsic width that stretches an auto layout.
-			tableLayout="fixed"
-		/>
-	);
 
 	const handleBillingOnSuccess = (data: CreateSubscription201): void => {
 		if (data?.data?.redirectURL) {
@@ -588,40 +477,7 @@ export default function BillingContainer(): JSX.Element {
 						</div>
 					)}
 
-					<div className={styles.billingDetails}>
-						{!isLoading && !isFetchingBillingData && (
-							<Table
-								columns={columns}
-								dataSource={data}
-								pagination={false}
-								bordered={false}
-								onRow={(
-									record,
-								): React.HTMLAttributes<HTMLElement> & { 'data-testid': string } => ({
-									'data-testid': `billing-usage-row-${record.key}`,
-								})}
-								components={{
-									header: {
-										cell: ({
-											style,
-											...props
-										}: React.ThHTMLAttributes<HTMLTableCellElement>): JSX.Element => {
-											const { background: _, boxShadow: __, ...safeStyle } = style ?? {};
-											return (
-												<th
-													{...props}
-													style={safeStyle}
-													className={`${props.className ?? ''} ${styles.billingDetailsHeaderCell}`}
-												/>
-											);
-										},
-									},
-								}}
-							/>
-						)}
-
-						{(isLoading || isFetchingBillingData) && renderTableSkeleton()}
-					</div>
+					<UsageTable data={data} isLoading={isLoading || isFetchingBillingData} />
 				</>
 			</AuthZGuardContent>
 
