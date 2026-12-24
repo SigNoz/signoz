@@ -6,7 +6,13 @@ import {
 	selectAssistantRoot,
 	usePageContextStore,
 } from 'container/AIAssistant/pageContext/store/usePageContextStore';
-import { render, screen, userEvent, waitFor } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
 
 import PublicDashboardView from '../PublicDashboardView';
 
@@ -163,6 +169,7 @@ describe('PublicDashboardView', () => {
 	);
 
 	it('queries the range the visitor picks', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		publish({ panels: 1 });
 		render(<Host />);
 
@@ -170,13 +177,13 @@ describe('PublicDashboardView', () => {
 		const [start, end] = lastWindow();
 		expect(end - start).toBe(30 * 60 * 1000);
 
-		await userEvent.click(screen.getByTestId('pick-1h'));
+		await user.click(screen.getByTestId('pick-1h'));
 		await waitFor(() => {
 			const [from, to] = lastWindow();
 			expect(to - from).toBe(60 * 60 * 1000);
 		});
 
-		await userEvent.click(screen.getByTestId('pick-custom'));
+		await user.click(screen.getByTestId('pick-custom'));
 		await waitFor(() => expect(lastWindow()).toStrictEqual([5, 9]));
 	});
 
