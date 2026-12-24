@@ -71,6 +71,11 @@ function LabelThresholdRow({
 		onSave({ ...draft, label: draft.label ?? '' });
 	}, [onSave, draft]);
 
+	const handleAxisIdChange = useCallback(
+		(axisId: string): void => setDraft((d) => ({ ...d, axisId })),
+		[setDraft],
+	);
+
 	const draftAxis = draft.axis ?? DashboardtypesThresholdAxisDTO.y;
 	const draftAxisOption = axisOptions?.find(
 		(option) => option.value === (draft.axisId ?? PRIMARY_AXIS_ID),
@@ -115,7 +120,7 @@ function LabelThresholdRow({
 					testId={`threshold-axis-${index}`}
 					value={draft.axisId ?? PRIMARY_AXIS_ID}
 					options={axisOptions}
-					onChange={(axisId): void => setDraft((d) => ({ ...d, axisId }))}
+					onChange={handleAxisIdChange}
 				/>
 			)}
 			<ThresholdAmountField
