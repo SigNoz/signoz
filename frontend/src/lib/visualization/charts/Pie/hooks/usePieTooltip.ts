@@ -50,7 +50,10 @@ interface UsePieTooltipResult {
 		event: ReactMouseEvent<SVGGElement>,
 	) => void;
 	handleSliceLeave: () => void;
-	handleSliceClick: (slice: PieSlice, event: ReactMouseEvent) => void;
+	handleSliceClick: (
+		slice: PieSlice,
+		event: ReactMouseEvent<SVGGElement>,
+	) => void;
 	handleMemberClick: (row: TooltipRow<PieSlice>, event: ReactMouseEvent) => void;
 }
 
@@ -148,10 +151,8 @@ export function usePieTooltip({
 	);
 
 	const setHover = useCallback(
-		(slice: PieSlice, event: ReactMouseEvent): void => {
-			const svgRect = (
-				event.currentTarget as SVGGElement
-			).ownerSVGElement?.getBoundingClientRect();
+		(slice: PieSlice, event: ReactMouseEvent<SVGGElement>): void => {
+			const svgRect = event.currentTarget.ownerSVGElement?.getBoundingClientRect();
 			const previous = store.getState().hit;
 			const key = getSliceHitKey(slice);
 			store.setState({
@@ -192,7 +193,7 @@ export function usePieTooltip({
 	}, [store, setFocusedKey]);
 
 	const handleSliceClick = useCallback(
-		(slice: PieSlice, event: ReactMouseEvent): void => {
+		(slice: PieSlice, event: ReactMouseEvent<SVGGElement>): void => {
 			if (slice.groupedMembers || pinsOnClick) {
 				if (pinnedSlice === slice) {
 					unpin();
@@ -218,7 +219,7 @@ export function usePieTooltip({
 	const handleMemberClick = useCallback(
 		(row: TooltipRow<PieSlice>, event: ReactMouseEvent): void => {
 			const member = pinnedSlice ? row.data : undefined;
-			const tooltipRect = (event.currentTarget as Element)
+			const tooltipRect = event.currentTarget
 				.closest('[data-pie-tooltip]')
 				?.getBoundingClientRect();
 			unpin();

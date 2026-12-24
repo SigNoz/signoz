@@ -7,20 +7,29 @@ import { PANEL_LOAD } from './args';
 
 export { findPlot };
 
+/** The live uPlot instance, whatever it has drawn. */
+export const waitForAnyPlot = (root: HTMLElement): Promise<uPlot> =>
+	waitFor((): uPlot => {
+		const plot = findPlot(root);
+		if (!plot) {
+			throw new Error('The plot has not been drawn yet');
+		}
+		return plot;
+	}, PANEL_LOAD);
+
 /** The live uPlot instance, once it has drawn `seriesCount` series. */
 export const waitForPlot = async (
 	root: HTMLElement,
 	seriesCount: number,
 ): Promise<uPlot> => {
-	let plot: uPlot | undefined;
 	await waitFor(async () => {
-		plot = findPlot(root);
-		await expect(
-			plot?.series.slice(1).filter((series) => series.show),
-		).toHaveLength(seriesCount);
+		const drawn = findPlot(root)
+			?.series.slice(1)
+			.filter((series) => series.show);
+		await expect(drawn).toHaveLength(seriesCount);
 	}, PANEL_LOAD);
 
-	return plot as uPlot;
+	return waitForAnyPlot(root);
 };
 
 export const toRgb = (color: string): [number, number, number] => {

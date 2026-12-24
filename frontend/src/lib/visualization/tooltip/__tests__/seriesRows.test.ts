@@ -5,7 +5,6 @@ import uPlot, { AlignedData, Series } from 'uplot';
 
 import {
 	buildSeriesRows,
-	FALLBACK_SERIES_COLOR,
 	getTooltipBaseValue,
 	resolveSeriesColor,
 } from '../seriesRows';
@@ -33,9 +32,7 @@ describe('resolveSeriesColor', () => {
 		const uPlotInstance = plotWith([], []);
 		expect(resolveSeriesColor('#abc', uPlotInstance, 1)).toBe('#abc');
 		expect(resolveSeriesColor(() => '#def', uPlotInstance, 1)).toBe('#def');
-		expect(resolveSeriesColor(undefined, uPlotInstance, 1)).toBe(
-			FALLBACK_SERIES_COLOR,
-		);
+		expect(resolveSeriesColor(undefined, uPlotInstance, 1)).toBe('#000000');
 	});
 });
 
