@@ -279,6 +279,7 @@ describe('K8sBaseList', () => {
 				onUrlUpdate: onUrlUpdateMock,
 				entity: InfraMonitoringEntity.PODS,
 				fetchListData: fetchListDataMock,
+				keepUrlUpdates: true,
 				tableColumns: createTestColumnsWithTitle(),
 				getRowKey: (row): string => row.id,
 				getItemKey: (row): string => row.id,
