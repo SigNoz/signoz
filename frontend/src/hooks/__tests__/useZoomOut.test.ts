@@ -1,32 +1,14 @@
 import { act, renderHook } from '@testing-library/react';
 import { QueryParams } from 'constants/query';
+import { setAppTime, watchAppTime } from 'tests/appTime';
 import { mockAppLocation } from 'tests/router-mocks';
-import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { useZoomOut } from '../useZoomOut';
 
-const mockDispatch = jest.fn();
 const mockSafeNavigate = jest.fn();
 const mockUrlQueryDelete = jest.fn();
 const mockUrlQuerySet = jest.fn();
 const mockUrlQueryToString = jest.fn(() => '');
-
-interface MockAppState {
-	globalTime: Pick<GlobalReducer, 'minTime' | 'maxTime'>;
-}
-
-jest.mock('react-redux', () => ({
-	useDispatch: (): jest.Mock => mockDispatch,
-	useSelector: <T>(selector: (state: MockAppState) => T): T => {
-		const mockState: MockAppState = {
-			globalTime: {
-				minTime: 15 * 60 * 1000 * 1e6, // 15 min in nanoseconds
-				maxTime: 30 * 60 * 1000 * 1e6, // 30 min in nanoseconds (mock for getNextZoomOutRange)
-			},
-		};
-		return selector(mockState);
-	},
-}));
 
 mockAppLocation({ pathname: '/logs-explorer' });
 
@@ -62,8 +44,12 @@ jest.mock('lib/zoomOutUtils', () => ({
 }));
 
 describe('useZoomOut', () => {
+	let onApply: ReturnType<typeof watchAppTime>;
+
 	beforeEach(() => {
 		jest.clearAllMocks();
+		setAppTime({ minTime: 15 * 60 * 1000 * 1e6, maxTime: 30 * 60 * 1000 * 1e6 });
+		onApply = watchAppTime();
 		mockUrlQueryToString.mockReturnValue('relativeTime=45m');
 	});
 
@@ -75,7 +61,7 @@ describe('useZoomOut', () => {
 		});
 
 		expect(mockGetNextZoomOutRange).not.toHaveBeenCalled();
-		expect(mockDispatch).not.toHaveBeenCalled();
+		expect(onApply).not.toHaveBeenCalled();
 		expect(mockSafeNavigate).not.toHaveBeenCalled();
 	});
 
@@ -89,7 +75,7 @@ describe('useZoomOut', () => {
 		});
 
 		expect(mockGetNextZoomOutRange).toHaveBeenCalled();
-		expect(mockDispatch).not.toHaveBeenCalled();
+		expect(onApply).not.toHaveBeenCalled();
 		expect(mockSafeNavigate).not.toHaveBeenCalled();
 	});
 
@@ -105,7 +91,9 @@ describe('useZoomOut', () => {
 			result.current();
 		});
 
-		expect(mockDispatch).toHaveBeenCalledWith(expect.any(Function));
+		expect(onApply).toHaveBeenCalledWith(
+			expect.objectContaining({ selectedTime: '45m' }),
+		);
 		expect(mockUrlQueryDelete).toHaveBeenCalledWith(QueryParams.startTime);
 		expect(mockUrlQueryDelete).toHaveBeenCalledWith(QueryParams.endTime);
 		expect(mockUrlQuerySet).toHaveBeenCalledWith(QueryParams.relativeTime, '45m');
@@ -126,7 +114,11 @@ describe('useZoomOut', () => {
 			result.current();
 		});
 
-		expect(mockDispatch).toHaveBeenCalledWith(expect.any(Function));
+		expect(onApply).toHaveBeenCalledWith({
+			selectedTime: 'custom',
+			minTime: 1000000 * 1e6,
+			maxTime: 2000000 * 1e6,
+		});
 		expect(mockUrlQuerySet).toHaveBeenCalledWith(
 			QueryParams.startTime,
 			'1000000',

@@ -1,10 +1,6 @@
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { message } from 'antd';
-import configureStore from 'redux-mock-store';
-import store from 'store';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
 import { DataSource, StringOperators } from 'types/common/queryBuilder';
@@ -35,12 +31,6 @@ const mockUseQueryBuilder = jest.fn();
 jest.mock('hooks/queryBuilder/useQueryBuilder', () => ({
 	useQueryBuilder: (): any => mockUseQueryBuilder(),
 }));
-
-const mockStore = configureStore([]);
-const createMockReduxStore = (): any =>
-	mockStore({
-		...store.getState(),
-	});
 
 const createMockStagedQuery = (dataSource: DataSource): Query => ({
 	id: 'test-query-id',
@@ -79,13 +69,8 @@ const createMockStagedQuery = (dataSource: DataSource): Query => ({
 	clickhouse_sql: [],
 });
 
-const renderWithStore = (dataSource: DataSource): void => {
-	const mockReduxStore = createMockReduxStore();
-	render(
-		<Provider store={mockReduxStore}>
-			<DownloadOptionsMenu dataSource={dataSource} />
-		</Provider>,
-	);
+const renderMenu = (dataSource: DataSource): void => {
+	render(<DownloadOptionsMenu dataSource={dataSource} />);
 };
 
 describe.each([
@@ -104,14 +89,14 @@ describe.each([
 	});
 
 	it('renders download button', () => {
-		renderWithStore(dataSource);
+		renderMenu(dataSource);
 		const button = screen.getByTestId(testId);
 		expect(button).toBeInTheDocument();
 		expect(button).toHaveAccessibleName('Download');
 	});
 
 	it('shows popover with export options when download button is clicked', () => {
-		renderWithStore(dataSource);
+		renderMenu(dataSource);
 		fireEvent.click(screen.getByTestId(testId));
 
 		expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -126,7 +111,7 @@ describe.each([
 	});
 
 	it('allows changing export format', () => {
-		renderWithStore(dataSource);
+		renderMenu(dataSource);
 		fireEvent.click(screen.getByTestId(testId));
 
 		const csvRadio = screen.getByRole('radio', { name: 'csv' });
@@ -139,7 +124,7 @@ describe.each([
 	});
 
 	it('allows changing row limit', () => {
-		renderWithStore(dataSource);
+		renderMenu(dataSource);
 		fireEvent.click(screen.getByTestId(testId));
 
 		const tenKRadio = screen.getByRole('radio', { name: '10k' });
@@ -153,7 +138,7 @@ describe.each([
 
 	it('allows changing columns scope', () => {
 		if (dataSource === DataSource.TRACES) {
-			renderWithStore(dataSource);
+			renderMenu(dataSource);
 			fireEvent.click(screen.getByTestId(testId));
 
 			expect(screen.queryByRole('radio', { name: 'All' })).not.toBeInTheDocument();
@@ -163,7 +148,7 @@ describe.each([
 			return;
 		}
 
-		renderWithStore(dataSource);
+		renderMenu(dataSource);
 		fireEvent.click(screen.getByTestId(testId));
 
 		const allColumnsRadio = screen.getByRole('radio', { name: 'All' });
@@ -176,7 +161,7 @@ describe.each([
 	});
 
 	it('calls downloadExportData with correct format and POST body', async () => {
-		renderWithStore(dataSource);
+		renderMenu(dataSource);
 		fireEvent.click(screen.getByTestId(testId));
 		fireEvent.click(screen.getByText('Export'));
 
@@ -196,7 +181,7 @@ describe.each([
 	});
 
 	it('sends the chosen jsonl format and 30k row limit', async () => {
-		renderWithStore(dataSource);
+		renderMenu(dataSource);
 		await userEvent.click(screen.getByTestId(testId));
 		await userEvent.click(screen.getByRole('radio', { name: 'jsonl' }));
 		await userEvent.click(screen.getByRole('radio', { name: '30k' }));
@@ -222,7 +207,7 @@ describe.each([
 		} as any;
 
 		mockUseQueryBuilder.mockReturnValue({ stagedQuery: mockQuery });
-		renderWithStore(dataSource);
+		renderMenu(dataSource);
 		fireEvent.click(screen.getByTestId(testId));
 		fireEvent.click(screen.getByText('Export'));
 
@@ -244,7 +229,7 @@ describe.each([
 		] as any;
 
 		mockUseQueryBuilder.mockReturnValue({ stagedQuery: mockQuery });
-		renderWithStore(dataSource);
+		renderMenu(dataSource);
 		fireEvent.click(screen.getByTestId(testId));
 
 		// For traces, column scope is always Selected and the radio is hidden
@@ -273,7 +258,7 @@ describe.each([
 			return;
 		}
 
-		renderWithStore(dataSource);
+		renderMenu(dataSource);
 		fireEvent.click(screen.getByTestId(testId));
 		fireEvent.click(screen.getByRole('radio', { name: 'All' }));
 		fireEvent.click(screen.getByText('Export'));
@@ -287,7 +272,7 @@ describe.each([
 	});
 
 	it('handles successful export with success message', async () => {
-		renderWithStore(dataSource);
+		renderMenu(dataSource);
 		fireEvent.click(screen.getByTestId(testId));
 		fireEvent.click(screen.getByText('Export'));
 
@@ -300,7 +285,7 @@ describe.each([
 
 	it('handles export failure with error message', async () => {
 		mockDownloadExportData.mockRejectedValueOnce(new Error('Server error'));
-		renderWithStore(dataSource);
+		renderMenu(dataSource);
 		fireEvent.click(screen.getByTestId(testId));
 		fireEvent.click(screen.getByText('Export'));
 
@@ -319,7 +304,7 @@ describe.each([
 					resolveDownload = resolve;
 				}),
 		);
-		renderWithStore(dataSource);
+		renderMenu(dataSource);
 
 		fireEvent.click(screen.getByTestId(testId));
 		expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -361,7 +346,7 @@ describe('DownloadOptionsMenu for traces with queryTraceOperator', () => {
 		];
 
 		mockUseQueryBuilder.mockReturnValue({ stagedQuery: query });
-		renderWithStore(dataSource);
+		renderMenu(dataSource);
 		fireEvent.click(screen.getByTestId(testId));
 		fireEvent.click(screen.getByRole('radio', { name: '50k' }));
 		fireEvent.click(screen.getByText('Export'));

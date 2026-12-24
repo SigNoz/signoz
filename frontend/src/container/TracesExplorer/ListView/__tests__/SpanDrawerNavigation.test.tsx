@@ -6,6 +6,7 @@ import {
 } from 'container/TracesExplorer/events';
 import { getCurrentLocation } from 'lib/router/navigation';
 import { server } from 'mocks-server/server';
+import { setAppTime } from 'tests/appTime';
 import { screen, userEvent, waitFor, within } from 'tests/test-utils';
 import {
 	listRows,
@@ -16,20 +17,6 @@ import {
 
 // globalTime starts with loading:true, which gates the list query. Force just that
 // slice's loading to false so the query fires; every other selector is untouched.
-jest.mock('react-redux', () => {
-	const actual = jest.requireActual('react-redux');
-	return {
-		...actual,
-		useSelector: (selector: (state: unknown) => unknown): unknown => {
-			const result = actual.useSelector(selector);
-			if (result && typeof result === 'object' && 'loading' in result) {
-				return { ...result, loading: false };
-			}
-			return result;
-		},
-	};
-});
-
 // List columns come from the options menu (server-synced preferences). Pin them
 // so the expected columns render, independent of that API.
 jest.mock('container/OptionsMenu/useOptionsMenu', () => ({
@@ -63,6 +50,7 @@ const drawerParams = (): { traceId: string | null; spanId: string | null } => {
 
 describe('Traces ListView - span drawer navigation', () => {
 	beforeEach(() => {
+		setAppTime({ loading: false });
 		mockSuccess();
 		mockTraceSummary({});
 	});

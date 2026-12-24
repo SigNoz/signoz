@@ -1,10 +1,7 @@
 import { I18nextProvider } from 'react-i18next';
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18n from 'ReactI18';
-import store from 'store';
 import { TestRouter } from 'tests/router';
 
 import PipelinesSearchSection from '../Layouts/Pipeline/PipelinesSearchSection';
@@ -13,11 +10,9 @@ describe('PipelinePage container test', () => {
 	it('should render PipelinesSearchSection section', () => {
 		const { asFragment } = render(
 			<TestRouter>
-				<Provider store={store}>
-					<I18nextProvider i18n={i18n}>
-						<PipelinesSearchSection setPipelineSearchValue={jest.fn()} />
-					</I18nextProvider>
-				</Provider>
+				<I18nextProvider i18n={i18n}>
+					<PipelinesSearchSection setPipelineSearchValue={jest.fn()} />
+				</I18nextProvider>
 			</TestRouter>,
 		);
 		expect(asFragment()).toMatchSnapshot();
@@ -28,11 +23,9 @@ describe('PipelinePage container test', () => {
 		const setPipelineValue = jest.fn();
 		const { getByPlaceholderText } = render(
 			<TestRouter>
-				<Provider store={store}>
-					<I18nextProvider i18n={i18n}>
-						<PipelinesSearchSection setPipelineSearchValue={setPipelineValue} />
-					</I18nextProvider>
-				</Provider>
+				<I18nextProvider i18n={i18n}>
+					<PipelinesSearchSection setPipelineSearchValue={setPipelineValue} />
+				</I18nextProvider>
 			</TestRouter>,
 		);
 

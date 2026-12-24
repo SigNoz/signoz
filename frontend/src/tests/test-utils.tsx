@@ -19,9 +19,9 @@ import configureStore from 'redux-mock-store';
 import { createAppContextMock } from 'tests/fixtures/appContextMock';
 import thunk from 'redux-thunk';
 import store from 'store';
-import { AppState } from 'store/reducers';
 import { QueryBuilderContextType } from 'types/common/queryBuilder';
 
+import './appTime';
 import { TestRouter } from './router';
 
 // Mock ResizeObserver
@@ -59,11 +59,7 @@ afterEach(() => {
 });
 
 const mockStore = configureStore([thunk]);
-const mockStored = (reduxState?: Partial<AppState>): any =>
-	mockStore({
-		...store.getState(),
-		...reduxState,
-	});
+const mockStored = (): any => mockStore({ ...store.getState() });
 
 jest.mock('react-i18next', () => ({
 	useTranslation: (): {
@@ -95,11 +91,9 @@ export function AllTheProviders({
 	queryBuilderOverrides,
 	initialRoute,
 	routePath,
-	reduxState,
 }: {
 	children: React.ReactNode;
 	role?: string;
-	reduxState?: Partial<AppState>;
 	appContextOverrides?: Partial<IAppContext>;
 	queryBuilderOverrides?: Partial<QueryBuilderContextType>;
 	initialRoute?: string;
@@ -125,7 +119,7 @@ export function AllTheProviders({
 		<TestRouter initialRoute={initialRoute} routePath={routePath}>
 			<NuqsAdapter>
 				<QueryClientProvider client={queryClient}>
-					<Provider store={mockStored(reduxState)}>
+					<Provider store={mockStored()}>
 						<AppContext.Provider value={appContextValue}>
 							<ResourceProvider>
 								<ErrorModalProvider>
@@ -150,12 +144,10 @@ AllTheProviders.defaultProps = {
 	queryBuilderOverrides: undefined,
 	initialRoute: undefined,
 	routePath: undefined,
-	reduxState: undefined,
 };
 
 interface ProviderProps {
 	role?: string;
-	reduxState?: Partial<AppState>;
 	appContextOverrides?: Partial<IAppContext>;
 	queryBuilderOverrides?: Partial<QueryBuilderContextType>;
 	initialRoute?: string;
@@ -173,7 +165,6 @@ const customRender = (
 		queryBuilderOverrides,
 		initialRoute = '/',
 		routePath,
-		reduxState,
 	} = providerProps;
 
 	return render(ui, {
@@ -184,7 +175,6 @@ const customRender = (
 				queryBuilderOverrides={queryBuilderOverrides}
 				initialRoute={initialRoute}
 				routePath={routePath}
-				reduxState={reduxState}
 			>
 				{children}
 			</AllTheProviders>

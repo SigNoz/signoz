@@ -1,13 +1,8 @@
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { QueryClient, QueryClientProvider } from 'react-query';
 import { AppContext } from 'providers/App/App';
 import TimezoneProvider from 'providers/Timezone';
 import { QueryBuilderProvider } from 'providers/QueryBuilder';
-import configureStore from 'redux-mock-store';
-import thunk from 'redux-thunk';
-import store from 'store';
 import { getAppContextMock } from 'tests/test-utils';
 import { TestRouter } from 'tests/router';
 
@@ -17,8 +12,6 @@ export const queryClient = new QueryClient({
 		mutations: { retry: false },
 	},
 });
-
-export const mockStore = configureStore([thunk]);
 
 interface WrapperProps {
 	children: React.ReactNode;
@@ -37,8 +30,6 @@ export function TestWrapper({
 		? `${initialPath}?${initialSearchParams}`
 		: initialPath;
 
-	const mockedStore = mockStore({ ...store.getState() });
-
 	return (
 		<TestRouter initialRoute={initialEntry}>
 			<NuqsTestingAdapter
@@ -46,13 +37,11 @@ export function TestWrapper({
 				onUrlUpdate={onUrlUpdate}
 			>
 				<QueryClientProvider client={queryClient}>
-					<Provider store={mockedStore}>
-						<AppContext.Provider value={getAppContextMock('ADMIN')}>
-							<TimezoneProvider>
-								<QueryBuilderProvider>{children}</QueryBuilderProvider>
-							</TimezoneProvider>
-						</AppContext.Provider>
-					</Provider>
+					<AppContext.Provider value={getAppContextMock('ADMIN')}>
+						<TimezoneProvider>
+							<QueryBuilderProvider>{children}</QueryBuilderProvider>
+						</TimezoneProvider>
+					</AppContext.Provider>
 				</QueryClientProvider>
 			</NuqsTestingAdapter>
 		</TestRouter>

@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import MockQueryClientProvider from 'providers/test/MockQueryClientProvider';
+import { setAppTime } from 'tests/appTime';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import useUpdatedQuery from 'container/WidgetCard/hooks/useResolveQuery';
@@ -30,13 +31,6 @@ jest.mock('hooks/dashboard/useDynamicVariableSuggestions', () => ({
 	useDynamicVariableSuggestions: (): unknown[] => mockDynamicVariables,
 }));
 
-jest.mock('react-redux', () => ({
-	...jest.requireActual('react-redux'),
-	useSelector: (): unknown => ({
-		selectedTime: 'GLOBAL_TIME',
-	}),
-}));
-
 const QUERY = { builder: { queryData: [] } } as unknown as Query;
 
 const WIDGET_CONFIG = {
@@ -48,6 +42,7 @@ const WIDGET_CONFIG = {
 describe('useResolveQuery', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		setAppTime({ selectedTime: 'GLOBAL_TIME' });
 		mockDynamicVariables.length = 0;
 	});
 

@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { NANO_SECOND_MULTIPLIER } from 'store/globalTime';
+import { setAppTime } from 'tests/appTime';
 
 import { useCreatePanel } from '../useCreatePanel';
 
@@ -10,16 +11,6 @@ jest.mock('hooks/useSafeNavigate', () => ({
 	}),
 }));
 
-let mockGlobalTime = {
-	selectedTime: '30m',
-	minTime: 0,
-	maxTime: 0,
-};
-jest.mock('react-redux', () => ({
-	useSelector: (selector: (state: unknown) => unknown): unknown =>
-		selector({ globalTime: mockGlobalTime }),
-}));
-
 jest.mock('../../store/useDashboardStore', () => ({
 	useDashboardStore: (selector: (state: unknown) => unknown): unknown =>
 		selector({ dashboardId: 'dash-1' }),
@@ -28,11 +19,11 @@ jest.mock('../../store/useDashboardStore', () => ({
 describe('useCreatePanel', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-		mockGlobalTime = { selectedTime: '30m', minTime: 0, maxTime: 0 };
+		setAppTime({ selectedTime: '30m', minTime: 0, maxTime: 0 });
 	});
 
 	it('carries the relative time window onto the new-panel route', () => {
-		mockGlobalTime = { selectedTime: '6h', minTime: 0, maxTime: 0 };
+		setAppTime({ selectedTime: '6h', minTime: 0, maxTime: 0 });
 		const { result } = renderHook(() => useCreatePanel());
 		act(() => {
 			result.current.createPanel('timeSeries' as never, {
@@ -62,11 +53,11 @@ describe('useCreatePanel', () => {
 	});
 
 	it('carries a custom absolute window and never a stray relativeTime', () => {
-		mockGlobalTime = {
+		setAppTime({
 			selectedTime: 'custom',
 			minTime: 1000 * NANO_SECOND_MULTIPLIER,
 			maxTime: 2000 * NANO_SECOND_MULTIPLIER,
-		};
+		});
 		const { result } = renderHook(() => useCreatePanel());
 		act(() => {
 			result.current.createPanel('timeSeries' as never, {

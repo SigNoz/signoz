@@ -1,5 +1,3 @@
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
 import { ENVIRONMENT } from 'constants/env';
 import {
 	extractCompositeQueryObject,
@@ -10,7 +8,7 @@ import {
 import { server } from 'mocks-server/server';
 import { safeNavigateMock } from '__tests__/safeNavigateMock';
 import { rest } from 'msw';
-import store from 'store';
+import { setAppTime } from 'tests/appTime';
 import {
 	render,
 	screen,
@@ -24,11 +22,6 @@ import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import AllErrors from '../index';
 
 // The stubbed time picker never finishes loading the global time, which gates the list.
-jest.mock('react-redux', () => ({
-	...jest.requireActual('react-redux'),
-	useSelector: jest.fn(),
-}));
-
 jest.mock('container/TopNav/DateTimeSelectionV2', () => ({
 	__esModule: true,
 	default: function MockDateTimeSelector(): JSX.Element {
@@ -60,13 +53,7 @@ const KEPT_FILTER_ITEMS = [
 
 describe('Exceptions page - run query', () => {
 	beforeEach(() => {
-		const state = store.getState();
-		jest.mocked(useSelector).mockImplementation((selector) =>
-			selector({
-				...state,
-				globalTime: { ...state.globalTime, loading: false },
-			}),
-		);
+		setAppTime({ loading: false });
 		safeNavigateMock.mockClear();
 		listErrorsSpy.mockClear();
 		server.use(

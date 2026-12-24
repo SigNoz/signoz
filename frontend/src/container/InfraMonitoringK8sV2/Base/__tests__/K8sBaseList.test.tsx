@@ -1,7 +1,5 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
 import { VirtuosoMockContext } from 'react-virtuoso';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -14,7 +12,6 @@ import {
 } from 'nuqs/adapters/testing';
 import { AppProvider } from 'providers/App/App';
 import TimezoneProvider from 'providers/Timezone';
-import store from 'store';
 import { TestRouter } from 'tests/router';
 import { within } from 'tests/test-utils';
 import APIError from 'types/api/error';
@@ -220,18 +217,16 @@ function renderComponent<
 			<TimezoneProvider>
 				<QueryClientProvider client={queryClient}>
 					<AppProvider>
-						<Provider store={store}>
-							<NuqsTestingAdapter searchParams={queryParams} onUrlUpdate={onUrlUpdate}>
-								<VirtuosoMockContext.Provider
-									value={{ viewportHeight: 800, itemHeight: 50 }}
-								>
-									<K8sBaseList<T, TItemKey>
-										{...props}
-										detailsQueryKeyPrefix={detailsQueryKeyPrefix}
-									/>
-								</VirtuosoMockContext.Provider>
-							</NuqsTestingAdapter>
-						</Provider>
+						<NuqsTestingAdapter searchParams={queryParams} onUrlUpdate={onUrlUpdate}>
+							<VirtuosoMockContext.Provider
+								value={{ viewportHeight: 800, itemHeight: 50 }}
+							>
+								<K8sBaseList<T, TItemKey>
+									{...props}
+									detailsQueryKeyPrefix={detailsQueryKeyPrefix}
+								/>
+							</VirtuosoMockContext.Provider>
+						</NuqsTestingAdapter>
 					</AppProvider>
 				</QueryClientProvider>
 			</TimezoneProvider>

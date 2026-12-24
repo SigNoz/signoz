@@ -25,63 +25,27 @@ import { v4 as uuid } from 'uuid';
 
 import { verifyFiltersAndOrderBy } from './verifyFiltersAndOrderBy';
 
-// State to track when UpdateTimeInterval has been called and what the updated times should be
-let mockGlobalTimeState: {
-	minTime: number;
-	maxTime: number;
-	selectedTime: any;
-} | null = null;
-
-// Mock UpdateTimeInterval to update the mock state that useSelector will use
-jest.mock('store/actions', () => {
-	const originalModule = jest.requireActual('store/actions');
-	const GetMinMax = jest.requireActual('lib/getMinMax').default;
+// Adds 5 minutes so the range after a refresh differs from the first one.
+jest.mock('store/globalTime/globalTimeStore', () => {
+	const actual = jest.requireActual<
+		typeof import('store/globalTime/globalTimeStore')
+	>('store/globalTime/globalTimeStore');
 
 	return {
-		...originalModule,
-		UpdateTimeInterval:
-			(
-				interval: any,
-				dateTimeRange: [number, number] = [0, 0],
-			): ((dispatch: any) => void) =>
-			(): void => {
-				// Get the original min and max times
-				const { maxTime: originalMaxTime, minTime: originalMinTime } = GetMinMax(
-					interval,
-					dateTimeRange,
-				);
-
-				// Add 5 minutes to both times to ensure they are different
-				const fiveMinutesInNanoseconds = 5 * 60 * 1000 * 1000000;
-				const maxTime = originalMaxTime + fiveMinutesInNanoseconds;
-				const minTime = originalMinTime + fiveMinutesInNanoseconds;
-
-				// Update the mock state
-				mockGlobalTimeState = { minTime, maxTime, selectedTime: interval };
-			},
+		...actual,
+		updateTimeInterval: (
+			...args: Parameters<typeof actual.updateTimeInterval>
+		): void => {
+			actual.updateTimeInterval(...args);
+			const fiveMinutes = 5 * 60 * 1000 * 1000000;
+			actual.defaultGlobalTimeStore.setState(({ appliedMinMax }) => ({
+				appliedMinMax: {
+					minTime: appliedMinMax.minTime + fiveMinutes,
+					maxTime: appliedMinMax.maxTime + fiveMinutes,
+				},
+			}));
+		},
 	};
-});
-
-// Mock the Redux store's getState method to return updated global time
-const store = jest.requireActual('store').default;
-const originalGetState = store.getState;
-const getStateSpy = jest.spyOn(store, 'getState');
-
-getStateSpy.mockImplementation(() => {
-	const originalState = originalGetState();
-
-	// If we have mock global time state, update the globalTime in the store state
-	if (mockGlobalTimeState) {
-		return {
-			...originalState,
-			globalTime: {
-				...originalState.globalTime,
-				...mockGlobalTimeState,
-			},
-		};
-	}
-
-	return originalState;
 });
 
 mockAppLocation({
@@ -214,7 +178,6 @@ describe.skip('LogsExplorerViews Pagination', () => {
 		// Reset captured payloads array before each test
 		capturedPayloads = [];
 		// Reset mock call count for consistent test behavior
-		mockGlobalTimeState = null; // Reset mock state
 		// Setup the mock server to intercept and capture requests
 		setupServer(capturedPayloads);
 	});
@@ -225,7 +188,6 @@ describe.skip('LogsExplorerViews Pagination', () => {
 		// Explicitly set the fake system time if needed by other tests
 		jest.setSystemTime(new Date('2023-10-20'));
 		// Clean up mock state completely
-		mockGlobalTimeState = null;
 	});
 
 	it('should fetch next page with correct payload when scrolled to end', async () => {
@@ -429,7 +391,6 @@ describe('Logs Explorer -> stage and run query', () => {
 		// Reset captured payloads array before each test
 		capturedPayloads = [];
 		// Reset mock call count for consistent test behavior
-		mockGlobalTimeState = null; // Reset mock state
 
 		// Setup the mock server to intercept and capture requests
 		setupServer(capturedPayloads);
@@ -500,12 +461,12 @@ describe('Logs Explorer -> stage and run query', () => {
 		// Get the latest payload (after Stage & Run Query)
 		const secondPayload = capturedPayloads[capturedPayloads.length - 1];
 
-		// Verify that the timestamps have changed due to UpdateTimeInterval
+		// Verify that the timestamps have changed due to updateTimeInterval
 		expect(secondPayload.start).not.toStrictEqual(initialStart);
 		expect(secondPayload.end).not.toStrictEqual(initialEnd);
 
 		// The timestamps should be different (the exact difference depends on the mock implementation)
-		// Note: The timestamps might go backwards if UpdateTimeInterval is not called properly
+		// Note: The timestamps might go backwards if updateTimeInterval is not called properly
 		expect(secondPayload.start).not.toStrictEqual(initialStart);
 		expect(secondPayload.end).not.toStrictEqual(initialEnd);
 

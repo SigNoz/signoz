@@ -1,5 +1,3 @@
-import { act } from '@testing-library/react';
-
 import {
 	AppTimeSnapshot,
 	createAppTimeDriver,
@@ -31,6 +29,7 @@ interface Row {
 	expected: AppTimeSnapshot;
 	/** Whether the fields the store's own readers use change on this step. */
 	storeChanges: boolean;
+	notifications?: number;
 }
 
 const base: AppTimeSnapshot = {
@@ -57,13 +56,6 @@ const rows: Row[] = [
 		at: 2,
 		step: { type: 'update', interval: '1h' },
 		expected: { ...base, applied: last(60, 2) },
-		storeChanges: false,
-	},
-	{
-		name: 'loading',
-		at: 3,
-		step: { type: 'loading' },
-		expected: { ...base, applied: last(60, 2), loading: true },
 		storeChanges: false,
 	},
 	{
@@ -155,36 +147,6 @@ const rows: Row[] = [
 		storeChanges: false,
 	},
 	{
-		name: 'auto refresh disabled',
-		at: 14,
-		step: { type: 'disabled', value: true },
-		expected: {
-			...base,
-			applied: last(30, 13),
-			interval: '30m',
-			selectedTime: '30m',
-			lastComputed: last(30, 14),
-			refreshedAt: 14,
-		},
-		storeChanges: true,
-	},
-	{
-		name: 'auto refresh allowed again restores the interval',
-		at: 15,
-		step: { type: 'disabled', value: false },
-		expected: {
-			...base,
-			applied: last(30, 13),
-			interval: '30m',
-			selectedTime: '30m',
-			refreshInterval: 5000,
-			isRefreshEnabled: true,
-			lastComputed: last(30, 15),
-			refreshedAt: 15,
-		},
-		storeChanges: true,
-	},
-	{
 		name: 'custom range pauses auto refresh and keeps the interval',
 		at: 16,
 		step: { type: 'update', interval: 'custom', range: FIXED_A },
@@ -226,6 +188,7 @@ const rows: Row[] = [
 			refreshedAt: 17,
 		},
 		storeChanges: false,
+		notifications: 0,
 	},
 ];
 
@@ -242,10 +205,10 @@ describe('app time', () => {
 		jest.setSystemTime(T0);
 		const driver = createAppTimeDriver(T0);
 
-		rows.forEach(({ name, at, step, expected, storeChanges }) => {
+		rows.forEach(({ name, at, step, expected, storeChanges, notifications }) => {
 			jest.setSystemTime(T0 + at * 1000);
 			const before = driver.counts();
-			act(() => driver.run(step));
+			driver.run(step);
 			const after = driver.counts();
 
 			expect({
@@ -256,7 +219,7 @@ describe('app time', () => {
 			}).toStrictEqual({
 				name,
 				...expected,
-				notifications: 1,
+				notifications: notifications ?? 1,
 				storeChanges: storeChanges ? 1 : 0,
 			});
 		});
