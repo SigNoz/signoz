@@ -35,13 +35,17 @@ export interface ResolvedAxis {
 	decimalPrecision?: PrecisionOption;
 }
 
+/** A spec threshold; one still being added in the editor may not name its axis yet. */
+export type AxisThreshold = Omit<DashboardtypesAxisThresholdDTO, 'axisId'> &
+	Partial<Pick<DashboardtypesAxisThresholdDTO, 'axisId'>>;
+
 export interface ResolveAxesArgs {
 	axes?: DashboardtypesAxesDTO;
 	/** `formatting.unit`: the primary axis unit. */
 	unit?: string;
 	/** `formatting.decimalPrecision`: the primary axis's, inherited by a secondary axis with none of its own. */
 	decimalPrecision?: DashboardtypesPrecisionOptionDTO;
-	thresholds?: DashboardtypesAxisThresholdDTO[] | null;
+	thresholds?: AxisThreshold[] | null;
 	/** Scale keys the panel's series resolved to (`resolveSeriesScaleKey`); decides which axes are drawn. */
 	usedScaleKeys: Set<string>;
 }

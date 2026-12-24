@@ -144,9 +144,12 @@ describe('scale utils', () => {
 					max: null,
 				});
 				// No distr skips uPlot.rangeNum, which the uplot mock lacks.
-				const u: Partial<uPlot> = { scales: { y: {} } };
+				const u = Object.assign(
+					new uPlot({ width: 0, height: 0, series: [] }, [[]], document.body),
+					{ scales: { y: {} } },
+				);
 
-				expect(rangeFn(u as uPlot, null, null, 'y')).toStrictEqual(expected);
+				expect(rangeFn(u, null, null, 'y')).toStrictEqual(expected);
 			},
 		);
 

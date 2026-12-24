@@ -1,6 +1,5 @@
 import {
 	DashboardtypesAxisSideDTO,
-	type DashboardtypesAxisThresholdDTO,
 	DashboardtypesLineStyleDTO,
 	DashboardtypesPrecisionOptionDTO,
 	DashboardtypesSecondaryAxisSideDTO,
@@ -150,11 +149,10 @@ describe('resolveAxes', () => {
 	});
 
 	it('draws a threshold with no axis id yet on the primary axis', () => {
-		const unsaved = { value: 0, color: '#f00' } as DashboardtypesAxisThresholdDTO;
 		const [primary] = resolveAxes({
 			axes: undefined,
 			unit: 'ms',
-			thresholds: [unsaved],
+			thresholds: [{ value: 0, color: '#f00' }],
 			usedScaleKeys: PRIMARY_ONLY,
 		});
 

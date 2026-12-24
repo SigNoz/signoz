@@ -3,7 +3,7 @@ import uPlot, { Axis } from 'uplot';
 
 import { uPlotXAxisValuesFormat } from '../../uPlotLib/utils/constants';
 import getGridColor from '../../uPlotLib/utils/getGridColor';
-import { AXIS_SIDE } from '../constants';
+import { AXIS_SIDE, X_SCALE_KEY } from '../constants';
 import { buildYAxisSizeCalculator, isAxisUnfocused } from '../utils/axis';
 import { AxisProps, ConfigBuilder, TitledAxis } from './types';
 
@@ -138,7 +138,7 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 		}
 
 		// Every scale but x is a value scale.
-		return scaleKey === 'x'
+		return scaleKey === X_SCALE_KEY
 			? this.buildXAxisValuesFormatter()
 			: this.buildValueAxisFormatter();
 	}
@@ -155,7 +155,7 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 		}
 
 		// Value axes size to their widest label.
-		if (scaleKey !== 'x') {
+		if (scaleKey !== X_SCALE_KEY) {
 			// uPlot puts the title band outside the axis size, so a titled axis keeps its margin past the title.
 			const margin = this.props.title ? 0 : this.props.outerMargin;
 			return buildYAxisSizeCalculator(this.props.gap ?? 5, margin);

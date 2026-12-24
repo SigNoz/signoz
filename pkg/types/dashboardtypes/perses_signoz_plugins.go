@@ -799,6 +799,7 @@ type AxisChartAppearance struct {
 func validateAxes(axes Axes, thresholds []AxisThreshold, allowPercentStack bool) error {
 	ids := make(map[string]struct{}, len(axes.Secondary))
 	seriesAxis := map[string]string{}
+
 	for i, axis := range axes.Secondary {
 		if _, dup := ids[axis.ID]; dup {
 			return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "axes.secondary[%d].id %q is already used by another axis", i, axis.ID)
@@ -814,6 +815,7 @@ func validateAxes(axes Axes, thresholds []AxisThreshold, allowPercentStack bool)
 			seriesAxis[key] = axis.ID
 		}
 	}
+
 	for i, threshold := range thresholds {
 		if threshold.AxisID == "" {
 			continue
@@ -822,6 +824,7 @@ func validateAxes(axes Axes, thresholds []AxisThreshold, allowPercentStack bool)
 			return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "thresholds[%d].axisId %q matches no axes.secondary id", i, threshold.AxisID)
 		}
 	}
+
 	return nil
 }
 
