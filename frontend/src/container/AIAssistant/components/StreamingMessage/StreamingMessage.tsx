@@ -20,6 +20,7 @@ import ClarificationForm from '../ClarificationForm';
 
 import messageStyles from '../MessageBubble/MessageBubble.module.scss';
 import styles from './StreamingMessage.module.scss';
+import { useFreshTextPlugins } from './useFreshTextPlugins';
 
 function SmartPre({ children }: { children?: React.ReactNode }): JSX.Element {
 	const childArr = React.Children.toArray(children);
@@ -147,6 +148,14 @@ export default function StreamingMessage({
 	// streaming reducer pushes new entries into the same array reference
 	// once per tick, so this naturally invalidates as events arrive.
 	const groups = useMemo(() => groupStreamingEvents(events), [events]);
+	// Only the last group can still grow.
+	const trailingGroup = groups[groups.length - 1];
+	const trailingText = trailingGroup?.kind === 'text' ? trailingGroup : null;
+	const freshTextPlugins = useFreshTextPlugins(
+		trailingText?.id ?? '',
+		trailingText?.content ?? '',
+		!isWaitingOnUser,
+	);
 
 	return (
 		<div className={messageClass}>
@@ -171,6 +180,7 @@ export default function StreamingMessage({
 									key={group.id}
 									className={messageStyles.markdown}
 									remarkPlugins={MD_PLUGINS}
+									rehypePlugins={group === trailingText ? freshTextPlugins : undefined}
 									components={MD_COMPONENTS}
 								>
 									{group.content}

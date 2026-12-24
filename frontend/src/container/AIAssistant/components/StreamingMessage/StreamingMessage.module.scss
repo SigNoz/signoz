@@ -11,3 +11,17 @@
 .bubble {
 	align-self: stretch;
 }
+
+// Earlier chunks keep transitioning when the next one arrives. If Markdown
+// rebuilds their DOM (e.g. a closing **), only newly arrived text starts dim.
+@media (prefers-reduced-motion: no-preference) {
+	.streamingChunk {
+		transition: opacity 200ms ease-out;
+	}
+
+	.freshText {
+		@starting-style {
+			opacity: 0.35;
+		}
+	}
+}
