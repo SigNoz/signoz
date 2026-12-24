@@ -133,7 +133,7 @@ export default function Support(): JSX.Element {
 		});
 	};
 
-	const { mutate: updateCreditCard, isLoading: isLoadingBilling } = useMutation(
+	const { mutate: updateCreditCard, isPending: isLoadingBilling } = useMutation(
 		createSubscription,
 		{
 			onSuccess: (data) => {

@@ -110,7 +110,7 @@ export function usePublicDashboard(
 		[queryClient, refetch],
 	);
 
-	const { mutate: createPublicDashboard, isLoading: isPublishing } =
+	const { mutate: createPublicDashboard, isPending: isPublishing } =
 		useCreatePublicDashboard({
 			mutation: {
 				onSuccess: (_response, { pathParams }) =>
@@ -119,7 +119,7 @@ export function usePublicDashboard(
 			},
 		});
 
-	const { mutate: updatePublicDashboard, isLoading: isUpdating } =
+	const { mutate: updatePublicDashboard, isPending: isUpdating } =
 		useUpdatePublicDashboard({
 			mutation: {
 				onSuccess: (_response, { pathParams }) =>
@@ -128,7 +128,7 @@ export function usePublicDashboard(
 			},
 		});
 
-	const { mutate: deletePublicDashboard, isLoading: isUnpublishing } =
+	const { mutate: deletePublicDashboard, isPending: isUnpublishing } =
 		useDeletePublicDashboard({
 			mutation: {
 				onSuccess: (_response, { pathParams }) =>

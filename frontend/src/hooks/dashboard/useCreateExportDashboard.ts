@@ -60,6 +60,6 @@ export function useCreateExportDashboard({
 
 	return {
 		create,
-		isLoading: createDashboardMutation.isLoading,
+		isLoading: createDashboardMutation.isPending,
 	};
 }

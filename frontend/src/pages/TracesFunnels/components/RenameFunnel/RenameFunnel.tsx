@@ -71,7 +71,7 @@ function RenameFunnel({
 			okText="Rename Funnel"
 			okButtonProps={{
 				icon: <Check size={14} />,
-				loading: renameFunnelMutation.isLoading,
+				loading: renameFunnelMutation.isPending,
 				type: 'primary',
 				className: 'funnel-modal__ok-btn',
 				onClick: handleRename,

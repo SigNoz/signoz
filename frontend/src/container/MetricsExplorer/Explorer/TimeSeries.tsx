@@ -184,7 +184,7 @@ function TimeSeries({
 		[metricUnits, metrics, yAxisUnit],
 	);
 
-	const { mutate: updateMetricMetadata, isLoading: isUpdatingMetricMetadata } =
+	const { mutate: updateMetricMetadata, isPending: isUpdatingMetricMetadata } =
 		useUpdateMetricMetadata();
 
 	const handleSaveUnit = (): void => {

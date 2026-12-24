@@ -85,7 +85,7 @@ function DeleteFunnel({
 			okText="Delete Funnel"
 			okButtonProps={{
 				icon: <Trash2 size={14} />,
-				loading: deleteFunnelMutation.isLoading,
+				loading: deleteFunnelMutation.isPending,
 				type: 'primary',
 				className: 'funnel-modal__ok-btn',
 				onClick: handleDelete,

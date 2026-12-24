@@ -78,10 +78,10 @@ function CreateOrEdit(props: CreateOrEditProps): JSX.Element {
 	const samlEnabled =
 		featureFlags?.find((flag) => flag.name === FeatureKeys.SSO)?.active || false;
 
-	const { mutate: createAuthDomain, isLoading: isCreating } =
+	const { mutate: createAuthDomain, isPending: isCreating } =
 		useCreateAuthDomain<AxiosError<RenderErrorResponseDTO>>();
 
-	const { mutate: updateAuthDomain, isLoading: isUpdating } =
+	const { mutate: updateAuthDomain, isPending: isUpdating } =
 		useUpdateAuthDomain<AxiosError<RenderErrorResponseDTO>>();
 
 	const onSubmitHandler = useCallback(async (): Promise<void> => {

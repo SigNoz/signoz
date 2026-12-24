@@ -148,7 +148,7 @@ export function useIntegrationModal({
 		onError: handleConnectionError,
 	});
 
-	const { mutate: createAccount, isLoading: isGeneratingCommand } =
+	const { mutate: createAccount, isPending: isGeneratingCommand } =
 		useCreateAccount();
 
 	const handleError = useAxiosError();

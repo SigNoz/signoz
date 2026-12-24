@@ -29,7 +29,7 @@ function WorkspaceSuspended(): JSX.Element {
 
 	const { t } = useTranslation(['failedPayment']);
 
-	const { mutate: manageCreditCard, isLoading } = useMutation(
+	const { mutate: manageCreditCard, isPending: isLoading } = useMutation(
 		updateSubscription,
 		{
 			onSuccess: (data) => {

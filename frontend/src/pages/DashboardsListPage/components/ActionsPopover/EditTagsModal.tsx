@@ -51,7 +51,7 @@ function EditTagsModal({
 		}
 	}, [open, tagsKey]);
 
-	const { mutate: runSave, isLoading } = useMutation({
+	const { mutate: runSave, isPending: isLoading } = useMutation({
 		mutationFn: () => {
 			const ops: DashboardtypesJSONPatchOperationDTO[] = [
 				{

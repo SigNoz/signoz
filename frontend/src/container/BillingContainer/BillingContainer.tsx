@@ -198,7 +198,7 @@ export default function BillingContainer(): JSX.Element {
 		});
 	};
 
-	const { mutate: updateCreditCard, isLoading: isLoadingBilling } = useMutation(
+	const { mutate: updateCreditCard, isPending: isLoadingBilling } = useMutation(
 		createSubscription,
 		{
 			onSuccess: (data) => {
@@ -208,7 +208,7 @@ export default function BillingContainer(): JSX.Element {
 		},
 	);
 
-	const { mutate: manageCreditCard, isLoading: isLoadingManageBilling } =
+	const { mutate: manageCreditCard, isPending: isLoadingManageBilling } =
 		useMutation(updateSubscription, {
 			onSuccess: (data) => {
 				handleBillingOnSuccess(data);

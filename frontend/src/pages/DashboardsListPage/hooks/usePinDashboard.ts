@@ -62,5 +62,5 @@ export function usePinDashboard(): UsePinDashboardResult {
 		[pin, unpin],
 	);
 
-	return { togglePin, isUpdating: pin.isLoading || unpin.isLoading };
+	return { togglePin, isUpdating: pin.isPending || unpin.isPending };
 }

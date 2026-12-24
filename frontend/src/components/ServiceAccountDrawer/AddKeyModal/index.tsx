@@ -66,7 +66,7 @@ function AddKeyModal(): JSX.Element {
 		}
 	}, [open, reset]);
 
-	const { mutate: createKey, isLoading: isSubmitting } =
+	const { mutate: createKey, isPending: isSubmitting } =
 		useCreateServiceAccountKey({
 			mutation: {
 				onSuccess: async (response) => {

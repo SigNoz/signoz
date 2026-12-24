@@ -43,7 +43,7 @@ function RenameDashboardModal({
 		}
 	}, [open, currentName]);
 
-	const { mutate: runRename, isLoading } = useMutation({
+	const { mutate: runRename, isPending: isLoading } = useMutation({
 		mutationFn: () => {
 			const ops: DashboardtypesJSONPatchOperationDTO[] = [
 				{

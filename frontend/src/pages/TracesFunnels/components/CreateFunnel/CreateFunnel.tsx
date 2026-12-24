@@ -109,7 +109,7 @@ function CreateFunnel({
 			okText="Create Funnel"
 			okButtonProps={{
 				icon: <Check size={14} />,
-				loading: createFunnelMutation.isLoading,
+				loading: createFunnelMutation.isPending,
 				type: 'primary',
 				className: 'funnel-modal__ok-btn',
 				onClick: handleCreate,

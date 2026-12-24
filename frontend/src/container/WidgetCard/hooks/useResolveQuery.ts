@@ -68,7 +68,7 @@ function useUpdatedQuery(): UseUpdatedQueryResult {
 
 	return {
 		getUpdatedQuery,
-		isLoading: queryRangeMutation.isLoading,
+		isLoading: queryRangeMutation.isPending,
 	};
 }
 

@@ -36,7 +36,7 @@ export function useToggleDashboardLock({
 }: Args): ToggleDashboardLock {
 	const queryClient = useQueryClient();
 
-	const { mutate, isLoading } = useMutation({
+	const { mutate, isPending: isLoading } = useMutation({
 		// The target travels as the variable: these callbacks come from the latest render,
 		// where an optimistic caller has flipped `isLocked` or opened another dashboard.
 		mutationFn: ({ id, next }: { id: string; next: boolean }) =>

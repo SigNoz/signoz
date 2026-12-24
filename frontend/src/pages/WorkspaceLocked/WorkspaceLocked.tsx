@@ -81,7 +81,7 @@ export default function WorkspaceBlocked(): JSX.Element {
 		activeLicense?.platform,
 	]);
 
-	const { mutate: updateCreditCard, isLoading } = useMutation(
+	const { mutate: updateCreditCard, isPending: isLoading } = useMutation(
 		createSubscription,
 		{
 			onSuccess: (data) => {

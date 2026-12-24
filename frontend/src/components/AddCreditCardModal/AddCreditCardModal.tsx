@@ -45,7 +45,7 @@ function AddCreditCardModal({
 		});
 	};
 
-	const { mutate: updateCreditCard, isLoading: isLoadingBilling } = useMutation(
+	const { mutate: updateCreditCard, isPending: isLoadingBilling } = useMutation(
 		createSubscription,
 		{ onSuccess: handleBillingOnSuccess, onError: handleBillingOnError },
 	);

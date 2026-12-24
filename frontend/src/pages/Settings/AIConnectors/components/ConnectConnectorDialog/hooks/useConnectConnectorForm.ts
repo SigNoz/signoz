@@ -97,7 +97,7 @@ export function useConnectConnectorForm(
 		displayName.trim().length > 0 &&
 		slugValid &&
 		requiredFieldsFilled &&
-		!createMutation.isLoading;
+		!createMutation.isPending;
 
 	const submit = async (): Promise<void> => {
 		if (!canSubmit || !selectedRecipe) {
@@ -158,7 +158,7 @@ export function useConnectConnectorForm(
 		siteItems,
 		slugValid,
 		canSubmit,
-		isSubmitting: createMutation.isLoading,
+		isSubmitting: createMutation.isPending,
 		setDisplayName: withKeyReset(setDisplayName),
 		setNamespaceSlug: withKeyReset(setNamespaceSlug),
 		setProviderSite: withKeyReset(setProviderSite),

@@ -71,9 +71,9 @@ export function useSavedViewActions(
 	});
 	const preferenceSlice = usePreferenceSlice(source);
 
-	const { mutateAsync: createSavedView, isLoading: isCreating } =
+	const { mutateAsync: createSavedView, isPending: isCreating } =
 		useCreateSavedView();
-	const { mutateAsync: updateSavedView, isLoading: isUpdating } =
+	const { mutateAsync: updateSavedView, isPending: isUpdating } =
 		useUpdateSavedView();
 
 	const invalidateViews = useCallback(

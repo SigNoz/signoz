@@ -44,7 +44,7 @@ export function useModelCostDrawer(): UseModelCostDrawerResult {
 	const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null);
 	const [saveError, setSaveError] = useState<string | null>(null);
 
-	const { mutateAsync: createOrUpdate, isLoading: isSaving } =
+	const { mutateAsync: createOrUpdate, isPending: isSaving } =
 		useCreateOrUpdateLLMPricingRules();
 
 	// Adding pricing can also resolve a model that was showing up as unpriced, so

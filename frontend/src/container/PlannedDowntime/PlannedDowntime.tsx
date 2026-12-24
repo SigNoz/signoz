@@ -192,7 +192,7 @@ export function PlannedDowntime(): JSX.Element {
 
 	const {
 		mutateAsync: deleteDowntimeScheduleAsync,
-		isLoading: isDeleteLoading,
+		isPending: isDeleteLoading,
 	} = useDeleteDowntimeScheduleByID();
 
 	const onDeleteHandler = (): void => {

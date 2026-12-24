@@ -193,7 +193,7 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 		});
 	};
 
-	const { mutate: manageCreditCard, isLoading: isLoadingManageBilling } =
+	const { mutate: manageCreditCard, isPending: isLoadingManageBilling } =
 		useMutation(updateSubscription, {
 			onSuccess: (data) => {
 				handleBillingOnSuccess(data);

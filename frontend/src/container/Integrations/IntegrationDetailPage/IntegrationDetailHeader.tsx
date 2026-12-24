@@ -60,7 +60,7 @@ function IntegrationDetailHeader(
 		setIsModalOpen(false);
 	};
 
-	const { mutate, isLoading: isInstallLoading } = useMutation(
+	const { mutate, isPending: isInstallLoading } = useMutation(
 		installIntegration,
 		{
 			onSuccess: () => {

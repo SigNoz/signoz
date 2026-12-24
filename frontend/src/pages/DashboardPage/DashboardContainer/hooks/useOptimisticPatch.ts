@@ -109,7 +109,7 @@ export function useOptimisticPatch(
 
 	return {
 		patchAsync,
-		isPatching: mutation.isLoading,
+		isPatching: mutation.isPending,
 		error: mutation.error ?? null,
 	};
 }

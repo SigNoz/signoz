@@ -55,7 +55,7 @@ function Metadata({
 			isMonotonic: false,
 		});
 	const { notifications } = useNotifications();
-	const { mutate: updateMetricMetadata, isLoading: isUpdatingMetricsMetadata } =
+	const { mutate: updateMetricMetadata, isPending: isUpdatingMetricsMetadata } =
 		useUpdateMetricMetadata();
 	const [activeKey, setActiveKey] = useState<string | string[]>(
 		'metric-metadata',

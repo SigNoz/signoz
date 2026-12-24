@@ -26,7 +26,7 @@ function AddFunnelDescriptionModal({
 	const { notifications } = useNotifications();
 	const queryClient = useQueryClient();
 
-	const { mutate: saveFunnelDescription, isLoading } =
+	const { mutate: saveFunnelDescription, isPending: isLoading } =
 		useSaveFunnelDescription();
 
 	const handleCancel = (): void => {

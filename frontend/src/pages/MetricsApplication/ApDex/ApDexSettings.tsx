@@ -39,7 +39,7 @@ function ApDexSettings({
 	});
 	const { notifications } = useNotifications();
 
-	const { isLoading: isApDexLoading, mutateAsync } = useSetApDexSettings({
+	const { isPending: isApDexLoading, mutateAsync } = useSetApDexSettings({
 		servicename,
 		threshold: thresholdValue,
 		excludeStatusCode: '',

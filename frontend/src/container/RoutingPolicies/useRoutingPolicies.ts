@@ -141,11 +141,11 @@ function useRoutingPolicies(): UseRoutingPoliciesReturn {
 	};
 
 	// Create Routing Policy
-	const { mutate: createRoutingPolicy, isLoading: isCreating } =
+	const { mutate: createRoutingPolicy, isPending: isCreating } =
 		useCreateRoutingPolicy();
 
 	// Update Routing Policy
-	const { mutate: updateRoutingPolicy, isLoading: isUpdating } =
+	const { mutate: updateRoutingPolicy, isPending: isUpdating } =
 		useUpdateRoutingPolicy();
 
 	// Policy Details Modal Action (Create or Update)
@@ -224,7 +224,7 @@ function useRoutingPolicies(): UseRoutingPoliciesReturn {
 	}, [policyDetailsModalState.mode, isCreating, isUpdating]);
 
 	// Delete Routing Policy
-	const { mutate: deleteRoutingPolicy, isLoading: isDeletingRoutingPolicy } =
+	const { mutate: deleteRoutingPolicy, isPending: isDeletingRoutingPolicy } =
 		useDeleteRoutingPolicy();
 
 	const handleDeleteRoutingPolicy = (): void => {
