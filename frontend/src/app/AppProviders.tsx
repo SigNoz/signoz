@@ -41,19 +41,23 @@ function AppProviders({
 	appContext,
 	searchParams,
 }: AppProvidersProps): JSX.Element {
-	return searchParams(
-		<ThemeProvider>
-			<TimezoneProvider>
-				<QueryClientProvider client={queryClient}>
-					<Provider store={store}>
-						<DrawerProvider pageInset={DRAWER_PAGE_INSET}>
-							<GlobalTimeStoreAdapter />
-							{appContext(children)}
-						</DrawerProvider>
-					</Provider>
-				</QueryClientProvider>
-			</TimezoneProvider>
-		</ThemeProvider>,
+	return (
+		<>
+			{searchParams(
+				<ThemeProvider>
+					<TimezoneProvider>
+						<QueryClientProvider client={queryClient}>
+							<Provider store={store}>
+								<DrawerProvider pageInset={DRAWER_PAGE_INSET}>
+									<GlobalTimeStoreAdapter />
+									{appContext(children)}
+								</DrawerProvider>
+							</Provider>
+						</QueryClientProvider>
+					</TimezoneProvider>
+				</ThemeProvider>,
+			)}
+		</>
 	);
 }
 
