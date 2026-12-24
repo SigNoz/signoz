@@ -1,5 +1,5 @@
 import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
-import { type ReactNode, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import type { DashboardtypesAreaChartPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import TimeSeries from 'lib/visualization/charts/TimeSeries/TimeSeries';
 import ChartManager from 'lib/visualization/components/ChartManager/ChartManager';
@@ -17,6 +17,7 @@ import { useTimezone } from 'providers/Timezone';
 import NoData from '../../components/NoData/NoData';
 import { useGroupByPerQuery } from '../../hooks/useGroupByPerQuery';
 import { usePanelPinChange } from '../../hooks/usePanelPinChange';
+import { useSeriesTooltipActions } from '../../hooks/useSeriesTooltipActions';
 import PanelStyles from '../../panel.module.scss';
 import { PanelRendererProps } from '../../types/rendererProps';
 import {
@@ -24,13 +25,11 @@ import {
 	resolveLegendPosition,
 	resolveStackMode,
 } from '../../utils/chartAppearance/resolvers';
-import { resolveSeriesClickContext } from '../../interactions/resolveContext';
 import { getBuilderQueries } from '../../utils/getBuilderQueries';
 import { getPanelTimeRange } from '../../utils/getPanelTimeRange';
 import { sortSeriesByMeanDesc } from '../../utils/sortSeriesByMean';
 
 import { buildAreaChartConfig } from './utils/buildConfig';
-import type { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 import { useTooltipPinAnalytics } from '../../interactions/useTooltipPinAnalytics';
 
 function AreaChartPanelRenderer({
@@ -161,22 +160,13 @@ function AreaChartPanelRenderer({
 	// settings aren't inherited — the only way to fully reset the uPlot instance.
 	const key = `${dashboardPreference?.syncMode}-${dashboardPreference?.syncFilterMode}`;
 
-	// A click pins the tooltip, and the host's actions for the clicked series dock under its rows.
-	const tooltipActions = useMemo(
-		() =>
-			interactions &&
-			((click: ChartClickData, dismiss: () => void): ReactNode => {
-				const context = resolveSeriesClickContext({
-					panelId,
-					click,
-					series: flatSeries,
-					builderQueries,
-					stepIntervals: getExecStats(data.response)?.stepIntervals,
-				});
-				return context && interactions.renderActions(context, dismiss);
-			}),
-		[interactions, panelId, flatSeries, builderQueries, data.response],
-	);
+	const tooltipActions = useSeriesTooltipActions({
+		interactions,
+		panelId,
+		series: flatSeries,
+		builderQueries,
+		response: data.response,
+	});
 
 	const reportPinChange = useTooltipPinAnalytics(panelId, handlePinChange);
 

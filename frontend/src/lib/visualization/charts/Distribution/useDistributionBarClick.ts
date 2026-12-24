@@ -1,4 +1,5 @@
 import { useCallback, useRef } from 'react';
+import { isHit } from 'lib/uPlotV2/interaction/isHit';
 import type { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 
 import { resolveClickedGroup } from './topGroups';
@@ -12,8 +13,8 @@ import {
 
 /** The drawn group the click's hit names; null off a bar. */
 function resolveDrawnIndex({ hit }: ChartClickData): number | null {
-	return hit.kind === DistributionHitKind.Bar
-		? (hit as DistributionBarHit).data.series
+	return isHit<DistributionBarHit>(hit, DistributionHitKind.Bar)
+		? hit.data.series
 		: null;
 }
 

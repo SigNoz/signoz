@@ -1,3 +1,4 @@
+import { type ChangeEvent, useCallback } from 'react';
 import { Search } from '@signozhq/icons';
 import { Input } from '@signozhq/ui/input';
 
@@ -9,12 +10,17 @@ interface TooltipSearchProps {
 	placeholder: string;
 }
 
-/** A borderless field in its own strip, as the docked prototype draws it. */
+/** A borderless field in its own strip. */
 export default function TooltipSearch({
 	value,
 	onChange,
 	placeholder,
 }: TooltipSearchProps): JSX.Element {
+	const handleChange = useCallback(
+		(event: ChangeEvent<HTMLInputElement>): void => onChange(event.target.value),
+		[onChange],
+	);
+
 	return (
 		<div className={Styles.search}>
 			<div className={Styles.searchInner}>
@@ -25,7 +31,7 @@ export default function TooltipSearch({
 					placeholder={placeholder}
 					aria-label={placeholder}
 					value={value}
-					onChange={(event): void => onChange(event.target.value)}
+					onChange={handleChange}
 					testId="chart-tooltip-search"
 				/>
 			</div>
