@@ -4,19 +4,19 @@ import {
 	useMemo,
 	useState,
 	type MouseEvent as ReactMouseEvent,
-	type PointerEvent as ReactPointerEvent,
-	type RefObject,
 } from 'react';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { useDismissPin } from 'lib/visualization/hooks/useDismissPin';
 import { isHit } from 'lib/uPlotV2/interaction/isHit';
 import { createInteractionStore } from 'lib/uPlotV2/interaction/store';
-import { PieChartProps, PieSlice } from 'lib/visualization/charts/types';
+import { PieSlice } from 'lib/visualization/charts/types';
 import {
 	PieHitKind,
 	type PieSliceHit,
 	PieTooltipData,
+	type UsePieTooltipArgs,
+	type UsePieTooltipReturn,
 } from 'lib/visualization/charts/Pie/types';
 import type { TooltipRow } from 'lib/visualization/tooltip/types';
 import {
@@ -26,39 +26,6 @@ import {
 
 // Keeps the cursor off the tooltip so it never steals the hover.
 const TOOLTIP_CURSOR_OFFSET = 12;
-
-interface UsePieTooltipArgs {
-	/** The drawn slices, Other included. */
-	slices: PieSlice[];
-	chartRef: RefObject<HTMLElement>;
-	formatValue: (value: number) => string;
-	setFocusedKey: (key: string | null) => void;
-	onSliceClick: PieChartProps['onSliceClick'];
-	/** Every slice click pins, for actions docked under the tooltip. */
-	pinsOnClick: boolean;
-}
-
-interface UsePieTooltipResult {
-	tooltipOpen: boolean;
-	tooltipTop?: number;
-	tooltipLeft?: number;
-	tooltipData?: PieTooltipData;
-	isPinned: boolean;
-	pinnedSlice: PieSlice | null;
-	unpin: () => void;
-	/** The tooltip's `onPointerDownCapture`: a press inside it keeps the pin. */
-	onPressInside: (event: ReactPointerEvent) => void;
-	handleSliceHover: (
-		slice: PieSlice,
-		event: ReactMouseEvent<SVGGElement>,
-	) => void;
-	handleSliceLeave: () => void;
-	handleSliceClick: (
-		slice: PieSlice,
-		event: ReactMouseEvent<SVGGElement>,
-	) => void;
-	handleMemberClick: (row: TooltipRow<PieSlice>, event: ReactMouseEvent) => void;
-}
 
 /**
  * The Pie tooltip on the charts' interaction store: the hovered arc is the hit, the
@@ -73,7 +40,7 @@ export function usePieTooltip({
 	setFocusedKey,
 	onSliceClick,
 	pinsOnClick,
-}: UsePieTooltipArgs): UsePieTooltipResult {
+}: UsePieTooltipArgs): UsePieTooltipReturn {
 	const [store] = useState(createInteractionStore);
 	const { hit, cursor, isPinned } = useStore(
 		store,

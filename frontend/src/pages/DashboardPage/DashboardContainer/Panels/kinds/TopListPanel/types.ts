@@ -1,3 +1,11 @@
+import type {
+	FC,
+	MouseEvent as ReactMouseEvent,
+	PointerEvent as ReactPointerEvent,
+	RefObject,
+} from 'react';
+import type { TooltipInPortalProps } from '@visx/tooltip/lib/hooks/useTooltipInPortal';
+
 export interface TopListRow {
 	/**
 	 * Unique per row and built from its group values, so it follows the row across
@@ -37,4 +45,35 @@ export interface TopListData {
 	ignoredResults: string[];
 	/** The group-by key the ranked query orders by, when it orders by one instead of its value. */
 	orderedByGroupKey: string | null;
+}
+
+export interface UseTopListTooltipReturn {
+	/** The pinned or hovered row, unless the tooltip is hidden or the row is gone. */
+	row?: TopListRow;
+	isPinned: boolean;
+	top?: number;
+	left?: number;
+	show: (rowKey: string, event: ReactMouseEvent<HTMLElement>) => void;
+	/** Hides a hovering tooltip; a pinned one stays. */
+	hide: () => void;
+	/** Hides a hovering tooltip when the pointer is over the list but not on a row. */
+	hideOffRow: (event: ReactMouseEvent<HTMLElement>) => void;
+	/**
+	 * Holds the tooltip on a row at a viewport point until dismissed. `returnFocus`
+	 * is the row a keyboard pin came from: focus moves into the actions, then back.
+	 */
+	pin: (
+		rowKey: string,
+		at: { x: number; y: number },
+		returnFocus?: HTMLElement,
+	) => void;
+	/** Lets go of a pinned tooltip and hides it. */
+	dismiss: () => void;
+	/** The element the tooltip is positioned against. */
+	listRef: (element: HTMLElement | null) => void;
+	/** The tooltip itself: a keyboard pin moves focus into it. */
+	tooltipRef: RefObject<HTMLDivElement>;
+	/** The tooltip's `onPointerDownCapture`: a press inside it keeps the pin. */
+	onPressInside: (event: ReactPointerEvent) => void;
+	TooltipInPortal: FC<TooltipInPortalProps>;
 }

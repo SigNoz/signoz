@@ -7,6 +7,7 @@ import type {
 import type { PANEL_TYPES } from 'constants/queryBuilder';
 import type { FilterData } from 'container/QueryTable/Drilldown/drilldownUtils';
 import type { BreakoutAttributeType } from 'container/QueryTable/Drilldown/types';
+import type { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 import type { VariableFormModel } from 'pages/DashboardPage/DashboardContainer/DashboardSettings/Variables/variableFormModel';
 import type {
 	VariableSelection,
@@ -16,6 +17,11 @@ import type {
 	IBuilderQuery,
 	Query,
 } from 'types/api/queryBuilder/queryBuilderData';
+import type {
+	PanelQueryData,
+	PanelSeries,
+} from 'pages/DashboardPage/DashboardContainer/queryV5/types';
+import type { BuilderQuery } from 'types/api/v5/queryRange';
 
 /** What a click on a panel is about, as the renderer resolved it from its own data. */
 export interface InteractionContext {
@@ -133,4 +139,21 @@ export interface UsePanelInteractionHostReturn {
 	interactions: PanelInteractions | undefined;
 	/** The actions menu, rendered by the host beside the panel. */
 	menu: ReactNode;
+}
+
+export interface UseResolvedPanelQueryReturn {
+	resolvedQuery: Query;
+	isResolving: boolean;
+}
+
+export type UseSeriesTooltipActionsReturn =
+	| ((click: ChartClickData, dismiss: () => void) => ReactNode)
+	| undefined;
+
+export interface UseSeriesTooltipActionsArgs {
+	interactions: PanelInteractions | undefined;
+	panelId: string;
+	series: PanelSeries[];
+	builderQueries: BuilderQuery[];
+	response: PanelQueryData['response'];
 }

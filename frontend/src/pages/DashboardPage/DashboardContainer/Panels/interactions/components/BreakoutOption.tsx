@@ -18,7 +18,7 @@ export default function BreakoutOption({
 		<ActionRow
 			label={option.key}
 			onClick={handleClick}
-			testId="drilldown-breakout-option"
+			testId={`drilldown-breakout-option-${option.key}`}
 		/>
 	);
 }
