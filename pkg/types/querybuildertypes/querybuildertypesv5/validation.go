@@ -79,7 +79,7 @@ type ValidationOption func(*validationConfig)
 
 type validationConfig struct {
 	aiQuery                        bool
-	allowGrain                     bool
+	allowAggregateOver             bool
 	skipLimitOffsetValidation      bool
 	skipAggregationValidation      bool
 	skipHavingValidation           bool
@@ -166,12 +166,12 @@ func WithReduceToValidation() ValidationOption {
 func (q *QueryBuilderQuery[T]) Validate(opts ...ValidationOption) error {
 	cfg := applyValidationOptions(opts)
 
-	if q.Grain != "" {
-		if !cfg.aiQuery || !cfg.allowGrain {
-			return errors.NewInvalidInputf(errors.CodeInvalidInput, "grain is only supported for scalar and time_series builder_ai_query requests")
+	if q.AggregateOver != "" {
+		if !cfg.aiQuery || !cfg.allowAggregateOver {
+			return errors.NewInvalidInputf(errors.CodeInvalidInput, "aggregateOver is only supported for scalar and time_series builder_ai_query requests")
 		}
-		if q.Grain != GrainSpans && q.Grain != GrainTraces {
-			return errors.NewInvalidInputf(errors.CodeInvalidInput, "unknown grain %q", q.Grain)
+		if q.AggregateOver != AggregateOverSpans && q.AggregateOver != AggregateOverTraces {
+			return errors.NewInvalidInputf(errors.CodeInvalidInput, "unknown aggregateOver %q", q.AggregateOver)
 		}
 	}
 
@@ -1108,16 +1108,16 @@ func aggregationExpressions[T LogAggregation | TraceAggregation](aggregations []
 	return expressions
 }
 
-func allowAggregationGrain(cfg *validationConfig) { cfg.allowGrain = true }
+func allowAggregateOver(cfg *validationConfig) { cfg.allowAggregateOver = true }
 
 func GetValidationOptions(requestType RequestType) []ValidationOption {
 	switch requestType {
 	case RequestTypeTimeSeries:
-		return []ValidationOption{WithSkipSelectFieldValidation(), WithTimestampGroupByValidation(), allowAggregationGrain}
+		return []ValidationOption{WithSkipSelectFieldValidation(), WithTimestampGroupByValidation(), allowAggregateOver}
 	case RequestTypeHeatmap, RequestTypeDistribution:
 		return []ValidationOption{WithSkipSelectFieldValidation(), WithTimestampGroupByValidation()}
 	case RequestTypeScalar:
-		return []ValidationOption{WithSkipSelectFieldValidation(), WithReduceToValidation(), allowAggregationGrain}
+		return []ValidationOption{WithSkipSelectFieldValidation(), WithReduceToValidation(), allowAggregateOver}
 	case RequestTypeRaw, RequestTypeRawStream, RequestTypeTrace:
 		return []ValidationOption{WithSkipAggregationValidation(), WithSkipHavingValidation(), WithSkipAggregationOrderBy(), WithSkipGroupByValidation()}
 	default:

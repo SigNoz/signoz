@@ -61,13 +61,22 @@ type queryEnvelopeBuilder struct {
 	Spec builderQuerySpec `json:"spec" description:"The builder query specification."`
 }
 
-// AIBuilderQuerySpec exposes grain only on the AI variant in OpenAPI.
+// AIBuilderQuerySpec is the OpenAPI schema of an AI builder query: it adds
+// aggregateOver and leaves out the builder query fields AI queries never read.
 type AIBuilderQuerySpec QueryBuilderQuery[TraceAggregation]
 
 func (AIBuilderQuerySpec) PrepareJSONSchema(s *jsonschema.Schema) error {
+	for _, unused := range []string{"source", "bucketOptions", "limitBy", "secondaryAggregations"} {
+		delete(s.Properties, unused)
+	}
+
 	pinBuilderSignal(s, telemetrytypes.SignalTraces)
 	describePropertyForSignal(s, "signal", "AI builder queries always use traces. The signal can be omitted.")
-	describePropertyForSignal(s, "filter", "For span aggregations, match AI spans directly. For trace aggregations, a matching span selects the trace, then all its AI spans in the query window contribute. A service filter requires an AI span in that service. A trace.* filter qualifies traces at either grain.")
+	describePropertyForSignal(s, "filter", "For span aggregations, match AI spans directly. For trace aggregations, a matching span selects the trace, then all its AI spans in the query window contribute. A service filter requires an AI span in that service. A trace.* filter qualifies traces for both span and trace aggregations.")
+	describePropertyForSignal(s, "aggregations", "The aggregations to compute, one result per entry, as expressions such as count(), p95(duration_nano) or sum(trace.total_tokens). Omit for raw and trace requests.")
+	describePropertyForSignal(s, "selectFields", "The fields to return for each span in raw requests, in addition to timestamp, trace_id and span_id, which are always present. Ignored by other requests.")
+	describePropertyForSignal(s, "cursor", "The opaque nextCursor value from a previous raw result, used to fetch the next page. Honored only by raw requests whose order starts with timestamp; every other request ignores it.")
+
 	return nil
 }
 

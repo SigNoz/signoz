@@ -15,28 +15,28 @@ import (
 )
 
 const (
-	GrainSpans  AggregationGrain = "spans"
-	GrainTraces AggregationGrain = "traces"
+	AggregateOverSpans  AggregateOver = "spans"
+	AggregateOverTraces AggregateOver = "traces"
 )
 
-type AggregationGrain string
+type AggregateOver string
 
-func (AggregationGrain) Enum() []any {
-	return []any{GrainSpans, GrainTraces}
+func (AggregateOver) Enum() []any {
+	return []any{AggregateOverSpans, AggregateOverTraces}
 }
 
-func (g *AggregationGrain) UnmarshalJSON(data []byte) error {
+func (g *AggregateOver) UnmarshalJSON(data []byte) error {
 	var value string
-	if err := json.Unmarshal(data, &value); err != nil || (value != string(GrainSpans) && value != string(GrainTraces)) {
-		return errors.NewInvalidInputf(errors.CodeInvalidInput, "grain must be either %q or %q", GrainSpans, GrainTraces)
+	if err := json.Unmarshal(data, &value); err != nil || (value != string(AggregateOverSpans) && value != string(AggregateOverTraces)) {
+		return errors.NewInvalidInputf(errors.CodeInvalidInput, "aggregateOver must be either %q or %q", AggregateOverSpans, AggregateOverTraces)
 	}
 
-	*g = AggregationGrain(value)
+	*g = AggregateOver(value)
 	return nil
 }
 
 type QueryBuilderQuery[T any] struct {
-	Grain AggregationGrain `json:"grain,omitempty" description:"For scalar and time_series AI builder queries, choose whether count() and rate() measure AI spans or traces. Set grain to traces to use count(), rate() or count_distinct(trace_id) alongside trace.* aggregations. With spans, trace.* aggregations are invalid. If omitted, trace.* aggregations select traces and other aggregations select spans. Mixing the two returns HTTP 400."`
+	AggregateOver AggregateOver `json:"aggregateOver,omitempty" description:"For scalar and time_series AI builder queries, choose whether count() and rate() measure AI spans or traces. Set aggregateOver to traces to use count(), rate() or count_distinct(trace_id) alongside trace.* aggregations. With spans, trace.* aggregations are invalid. If omitted, trace.* aggregations select traces and other aggregations select spans. Mixing the two returns HTTP 400."`
 
 	Name string `json:"name" description:"The unique name of the query, such as A or B; formulas, trace operators and selectedQueryName refer to it."`
 
@@ -92,7 +92,7 @@ type ResolvedOrderBy struct {
 // type T, as an inline single-value enum, and marks it required. This lets a
 // oneOf over the QueryBuilderQuery[T] instantiations be discriminated by signal.
 func (QueryBuilderQuery[T]) PrepareJSONSchema(s *jsonschema.Schema) error {
-	delete(s.Properties, "grain")
+	delete(s.Properties, "aggregateOver")
 
 	var signal telemetrytypes.Signal
 	switch any(*new(T)).(type) {

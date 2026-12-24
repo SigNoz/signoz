@@ -12,17 +12,21 @@ import (
 	"github.com/swaggest/jsonschema-go"
 )
 
-func TestBuilderQueryGrainSchema(t *testing.T) {
+func TestAIBuilderQuerySpecSchema(t *testing.T) {
 	reflector := jsonschema.Reflector{}
 	ai, err := reflector.Reflect(AIBuilderQuerySpec{})
 	require.NoError(t, err)
-	assert.Contains(t, ai.Properties, "grain")
-	assert.NotContains(t, ai.Required, "grain")
+	assert.Contains(t, ai.Properties, "aggregateOver")
+	assert.NotContains(t, ai.Required, "aggregateOver")
 	assert.NotContains(t, ai.Required, "signal")
+	for _, unused := range []string{"source", "bucketOptions", "limitBy", "secondaryAggregations"} {
+		assert.NotContains(t, ai.Properties, unused)
+	}
+	assert.NotContains(t, *ai.Properties["aggregations"].TypeObject.Description, "metrics")
 
 	traces, err := reflector.Reflect(QueryBuilderQuery[TraceAggregation]{})
 	require.NoError(t, err)
-	assert.NotContains(t, traces.Properties, "grain")
+	assert.NotContains(t, traces.Properties, "aggregateOver")
 	assert.Contains(t, traces.Required, "signal")
 }
 

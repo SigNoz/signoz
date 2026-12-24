@@ -162,14 +162,14 @@ func redactLeafQuery(spec any) any {
 
 func redactBuilderQuery[T any](q qb.QueryBuilderQuery[T]) qb.QueryBuilderQuery[T] {
 	return qb.QueryBuilderQuery[T]{
-		Name:         q.Name,
-		Grain:        q.Grain,
-		Signal:       q.Signal,
-		Source:       q.Source,
-		Aggregations: q.Aggregations,
-		GroupBy:      q.GroupBy,
-		Order:        q.Order,
-		Legend:       q.Legend,
+		Name:          q.Name,
+		AggregateOver: q.AggregateOver,
+		Signal:        q.Signal,
+		Source:        q.Source,
+		Aggregations:  q.Aggregations,
+		GroupBy:       q.GroupBy,
+		Order:         q.Order,
+		Legend:        q.Legend,
 	}
 }
 

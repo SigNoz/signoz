@@ -610,14 +610,14 @@ func TestParseIntoRuleMultipleThresholds(t *testing.T) {
 	assert.Equal(t, 1, len(vector))
 }
 
-func TestAITraceRuleGrainRoundTrip(t *testing.T) {
+func TestAITraceRuleAggregateOverRoundTrip(t *testing.T) {
 	var rule PostableRule
 	require.NoError(t, json.Unmarshal([]byte(validV2Alpha1Builder()), &rule))
 	rule.AlertType = AlertTypeAITraces
 	rule.RuleCondition.CompositeQuery.Queries = []qbtypes.QueryEnvelope{{
 		Type: qbtypes.QueryTypeBuilderAI,
 		Spec: qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
-			Name: "A", Signal: telemetrytypes.SignalTraces, Grain: qbtypes.GrainTraces,
+			Name: "A", Signal: telemetrytypes.SignalTraces, AggregateOver: qbtypes.AggregateOverTraces,
 			Aggregations: []qbtypes.TraceAggregation{{Expression: "count()"}},
 		},
 	}}
@@ -631,5 +631,5 @@ func TestAITraceRuleGrainRoundTrip(t *testing.T) {
 	require.Len(t, saved.RuleCondition.CompositeQuery.Queries, 1)
 	spec, ok := saved.RuleCondition.CompositeQuery.Queries[0].Spec.(qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation])
 	require.True(t, ok)
-	assert.Equal(t, qbtypes.GrainTraces, spec.Grain)
+	assert.Equal(t, qbtypes.AggregateOverTraces, spec.AggregateOver)
 }
