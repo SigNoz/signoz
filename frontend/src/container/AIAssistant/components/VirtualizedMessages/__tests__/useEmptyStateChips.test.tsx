@@ -1,7 +1,8 @@
 import { useIsFetching } from 'react-query';
-import type { ChipDTO } from '@signozhq/noz-client';
+import * as Sentry from '@sentry/react';
+import { ErrorCodeDTO, type ChipDTO } from '@signozhq/noz-client';
 import { setAIBackendUrl } from 'api/AIAPIInstance';
-import { rest, server } from 'mocks-server/server';
+import { createErrorResponse, rest, server } from 'mocks-server/server';
 import { holdResponse } from 'tests/holdResponse';
 import {
 	AllTheProviders,
@@ -12,6 +13,13 @@ import {
 
 import { useAssistantContext } from '../../../pageContext/hooks/useAssistantContext';
 import { useEmptyStateChips } from '../useEmptyStateChips';
+
+jest.mock('@sentry/react', () => ({
+	...jest.requireActual('@sentry/react'),
+	captureException: jest.fn(),
+}));
+
+const mockCaptureException = jest.mocked(Sentry.captureException);
 
 const NOZ_URL = 'http://noz.test';
 
@@ -105,5 +113,22 @@ describe('useEmptyStateChips', () => {
 		await waitFor(() => expect(result.current.fetching).toBe(0));
 
 		expect(result.current.chips).toStrictEqual(chipFor('flamegraph'));
+	});
+
+	it('reports a failed chips request', async () => {
+		jest.spyOn(console, 'error').mockImplementation(() => {});
+		server.use(
+			rest.get(
+				`${NOZ_URL}/api/v2/assistant/empty-state/chips`,
+				createErrorResponse(500, ErrorCodeDTO.internal_error, 'boom'),
+			),
+		);
+		renderOnTraceTab('thread');
+
+		await waitFor(() =>
+			expect(mockCaptureException).toHaveBeenCalledWith(expect.any(Error), {
+				tags: { feature: 'noz', operation: 'getEmptyStateChips' },
+			}),
+		);
 	});
 });

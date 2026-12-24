@@ -4,10 +4,15 @@
  */
 
 import ROUTES from 'constants/routes';
+import { SubscriptionDeletePermission } from 'lib/authz/hooks/useAuthZ/permissions/subscription.permissions';
 import { rest } from 'msw';
+import { LicenseState } from 'types/api/licensesV3/getActive';
 
+import { grantsAll } from '@/storybook/access/access';
 import { choiceControl, countControl } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import { isCloudShell, shellLicense } from '@/storybook/globals/appShellMocks';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
 	BILLED_DAYS_MAX,
@@ -16,6 +21,7 @@ import {
 	type PlanState,
 	PRICING_MODES,
 	type PricingMode,
+	SIGNALS_MAX,
 	SUBSCRIPTION_STATUSES,
 	type SubscriptionStatus,
 	trialInfoFor,
@@ -48,6 +54,13 @@ export const billingMocks = defineStoryMocks({
 			options: PRICING_MODES,
 			value: 'flat',
 		}),
+		signals: countControl('Signals billed', {
+			group: USAGE,
+			description:
+				'How many signals the period reports. At 0 the breakdown is empty, so the graph and the usage table have nothing to show.',
+			value: SIGNALS_MAX,
+			max: SIGNALS_MAX,
+		}),
 		subscription: choiceControl<SubscriptionStatus>('Subscription', {
 			group: USAGE,
 			description:
@@ -60,7 +73,12 @@ export const billingMocks = defineStoryMocks({
 		rest.get(
 			'http://localhost/api/v1/subscriptions',
 			response.json(() =>
-				usageResponse(values.billedDays, values.subscription, values.pricing),
+				usageResponse(
+					values.billedDays,
+					values.subscription,
+					values.pricing,
+					values.signals,
+				),
 			),
 		),
 
@@ -79,3 +97,11 @@ export const billingMocks = defineStoryMocks({
 		appContext: { trialInfo: trialInfoFor(plan) },
 	}),
 });
+
+export type BillingArgs = PageStoryArgs<typeof billingMocks>;
+
+/** The cancel banner is for an activated cloud license, and its button for whoever may delete the subscription. */
+export const offersCancelSubscription = (args: BillingArgs): boolean =>
+	isCloudShell(args) &&
+	shellLicense(args)?.state === LicenseState.ACTIVATED &&
+	grantsAll(args, SubscriptionDeletePermission);

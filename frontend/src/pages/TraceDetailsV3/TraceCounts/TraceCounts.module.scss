@@ -1,0 +1,16 @@
+.counts {
+	display: flex;
+	gap: var(--spacing-6);
+	align-items: center;
+	color: var(--l2-foreground);
+}
+
+.countItem {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--spacing-2);
+}
+
+.hasErrors {
+	color: var(--destructive);
+}
