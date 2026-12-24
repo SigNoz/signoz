@@ -2424,80 +2424,87 @@ def test_dashboard_v2_secondary_axes_round_trip(
     assert response.status_code == HTTPStatus.CREATED, response.text
     dashboard_id = response.json()["data"]["id"]
 
-    response = requests.get(
-        signoz.self.host_configs["8080"].get(f"{BASE_URL}/{dashboard_id}"),
-        headers=headers,
-        timeout=5,
-    )
-    assert response.status_code == HTTPStatus.OK, response.text
-    panels = response.json()["data"]["spec"]["panels"]
-    ts = panels["ts"]["spec"]["plugin"]["spec"]
+    try:
+        response = requests.get(
+            signoz.self.host_configs["8080"].get(f"{BASE_URL}/{dashboard_id}"),
+            headers=headers,
+            timeout=5,
+        )
+        assert response.status_code == HTTPStatus.OK, response.text
+        panels = response.json()["data"]["spec"]["panels"]
+        ts = panels["ts"]["spec"]["plugin"]["spec"]
 
-    assert ts["axes"] == {
-        "softMin": 0,
-        "softMax": None,
-        "isLogScale": False,
-        "label": "",
-        "side": "left",
-        "secondary": [
-            {
-                "id": "lat",
-                "label": "",
-                "unit": "ms",
-                "side": "right",
-                "softMin": None,
-                "softMax": 1000,
-                "isLogScale": False,
-                "stack": "none",
-                "series": ["B", "C.p99(duration_ms)"],
-                "chartAppearance": {"lineStyle": "dashed"},
-            },
-            {
-                "id": "pct",
-                "label": "",
-                "unit": "",
-                "side": "left",
-                "softMin": None,
-                "softMax": None,
-                "isLogScale": True,
-                "stack": "none",
-                "series": [],
-                "chartAppearance": {},
-            },
-            {
-                "id": "bare",
-                "label": "",
-                "unit": "",
-                "side": "right",
-                "softMin": None,
-                "softMax": None,
-                "isLogScale": False,
-                "stack": "none",
-                "series": [],
-            },
-        ],
-    }
-    assert ts["thresholds"] == [
-        {"value": 500, "unit": "", "color": "#F1575F", "label": "p99 SLO", "axisId": "lat"},
-        {"value": 1000, "unit": "", "color": "#25E192", "label": "", "axisId": ""},
-        {"value": 2000, "unit": "", "color": "#25E192", "label": "", "axisId": ""},
-    ]
-    assert panels["bar"]["spec"]["plugin"]["spec"]["axes"] == {
-        "softMin": None,
-        "softMax": None,
-        "isLogScale": False,
-        "label": "",
-        "side": "right",
-        "secondary": [],
-    }
-    assert panels["area"]["spec"]["plugin"]["spec"]["axes"] == {
-        "softMin": None,
-        "softMax": None,
-        "isLogScale": False,
-        "label": "",
-        "side": "left",
-        "secondary": [],
-    }
+        assert ts["axes"] == {
+            "softMin": 0,
+            "softMax": None,
+            "isLogScale": False,
+            "label": "",
+            "side": "left",
+            "secondary": [
+                {
+                    "id": "lat",
+                    "label": "",
+                    "unit": "ms",
+                    "side": "right",
+                    "softMin": None,
+                    "softMax": 1000,
+                    "isLogScale": False,
+                    "stack": "none",
+                    "series": ["B", "C.p99(duration_ms)"],
+                    "chartAppearance": {"lineStyle": "dashed"},
+                },
+                {
+                    "id": "pct",
+                    "label": "",
+                    "unit": "",
+                    "side": "left",
+                    "softMin": None,
+                    "softMax": None,
+                    "isLogScale": True,
+                    "stack": "none",
+                    "series": [],
+                    "chartAppearance": {},
+                },
+                {
+                    "id": "bare",
+                    "label": "",
+                    "unit": "",
+                    "side": "right",
+                    "softMin": None,
+                    "softMax": None,
+                    "isLogScale": False,
+                    "stack": "none",
+                    "series": [],
+                },
+            ],
+        }
+        assert ts["thresholds"] == [
+            {"value": 500, "unit": "", "color": "#F1575F", "label": "p99 SLO", "axisId": "lat"},
+            {"value": 1000, "unit": "", "color": "#25E192", "label": "", "axisId": ""},
+            {"value": 2000, "unit": "", "color": "#25E192", "label": "", "axisId": ""},
+        ]
+        assert panels["bar"]["spec"]["plugin"]["spec"]["axes"] == {
+            "softMin": None,
+            "softMax": None,
+            "isLogScale": False,
+            "label": "",
+            "side": "right",
+            "secondary": [],
+        }
+        assert panels["area"]["spec"]["plugin"]["spec"]["axes"] == {
+            "softMin": None,
+            "softMax": None,
+            "isLogScale": False,
+            "label": "",
+            "side": "left",
+            "secondary": [],
+        }
+    finally:
+        requests.delete(
+            signoz.self.host_configs["8080"].get(f"{BASE_URL}/{dashboard_id}"),
+            headers=headers,
+            timeout=5,
+        )
 
 
 # ─── distribution panel: a full spec echoes, explicit empties stay, {} fills ──

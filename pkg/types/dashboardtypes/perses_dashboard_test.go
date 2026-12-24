@@ -3513,7 +3513,10 @@ func TestMultipleYAxesPanelSpec(t *testing.T) {
 	}`))
 	require.NoError(t, err)
 
+	require.Contains(t, d.Panels, "p1")
+	require.IsType(t, &TimeSeriesPanelSpec{}, d.Panels["p1"].Spec.Plugin.Spec)
 	spec := d.Panels["p1"].Spec.Plugin.Spec.(*TimeSeriesPanelSpec)
+	require.Len(t, spec.Axes.Secondary, 2)
 	softMin, softMax := float64(0), float64(1000)
 	stepAfter, dashed, oneDecimal := LineInterpolationStepAfter, LineStyleDashed, PrecisionOption1
 	assert.Equal(t, Axes{
@@ -3557,6 +3560,7 @@ func TestMultipleYAxesDefaults(t *testing.T) {
 			d, err := unmarshalDashboard(wrapTimeSeriesPanelSpec(testCase.kind, `{"axes": {"softMin": 0, "isLogScale": true}, "thresholds": [{"value": 1, "color": "red"}]}`))
 			require.NoError(t, err)
 
+			require.Contains(t, d.Panels, "p1")
 			stored, err := json.Marshal(d.Panels["p1"].Spec.Plugin.Spec)
 			require.NoError(t, err)
 			assert.Contains(t, string(stored), `"side":"left"`)
@@ -3571,6 +3575,7 @@ func TestSecondaryAxisDefaults(t *testing.T) {
 	d, err := unmarshalDashboard(wrapTimeSeriesPanelSpec("signoz/TimeSeriesPanel", `{"axes": {"secondary": [{"id": "lat"}]}}`))
 	require.NoError(t, err)
 
+	require.Contains(t, d.Panels, "p1")
 	stored, err := json.Marshal(d.Panels["p1"].Spec.Plugin.Spec)
 	require.NoError(t, err)
 	assert.Contains(t, string(stored), `"id":"lat"`)
