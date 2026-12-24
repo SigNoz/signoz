@@ -37,7 +37,11 @@ export interface InteractionContext {
 	label?: string;
 	color?: string;
 	/** Tables: a group cell narrows to its own operators; a value cell takes the row. */
-	cell?: { kind: 'aggregate' | 'group'; key: string; value: string | number };
+	cell?: {
+		kind: 'aggregate' | 'group';
+		key: string;
+		value: FilterData['filterValue'];
+	};
 }
 
 /**
