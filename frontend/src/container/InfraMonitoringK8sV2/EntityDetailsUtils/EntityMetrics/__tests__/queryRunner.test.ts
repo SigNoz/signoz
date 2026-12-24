@@ -8,7 +8,7 @@ jest.mock('api/generated/services/querier', () => ({
 	queryRangeV5: jest.fn(),
 }));
 
-const mockQueryRange = queryRangeV5 as unknown as jest.Mock;
+const mockQueryRange = jest.mocked(queryRangeV5);
 
 const badRequest = (message: string): AxiosError =>
 	new AxiosError('Request failed', 'ERR_BAD_REQUEST', undefined, undefined, {

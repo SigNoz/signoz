@@ -34,8 +34,8 @@ describe('linkifyText', () => {
 	});
 
 	it('shows the label of a [label](url) link, beside a bare URL', () => {
-		const { container } = render(
-			<div>
+		render(
+			<div data-testid="description">
 				{linkifyText('CPU. [Learn more](https://signoz.io/docs#cpu). www.a.com')}
 			</div>,
 		);
@@ -45,7 +45,9 @@ describe('linkifyText', () => {
 			'https://signoz.io/docs#cpu',
 		);
 		expect(screen.getByRole('link', { name: 'www.a.com' })).toBeInTheDocument();
-		expect(container).toHaveTextContent('CPU. Learn more. www.a.com');
+		expect(screen.getByTestId('description')).toHaveTextContent(
+			'CPU. Learn more. www.a.com',
+		);
 	});
 
 	it('leaves a label on anything but an http(s) URL as text', () => {

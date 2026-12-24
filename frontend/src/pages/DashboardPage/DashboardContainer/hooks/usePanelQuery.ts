@@ -10,6 +10,7 @@ import {
 	DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED,
 } from 'constants/queryCacheTime';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
+import { useGlobalTime } from 'store/globalTime';
 
 import {
 	buildQueryRangeRequest,
@@ -125,6 +126,8 @@ export function usePanelQuery({
 		isAutoRefreshDisabled,
 	} = useDashboardTime();
 	const hostTimeStore = useHostTimeStore();
+	const hostSelectedTime = useGlobalTime((s) => s.selectedTime);
+	const getHostQueryKey = useGlobalTime((s) => s.getAutoRefreshQueryKey);
 
 	// Resolved variable values for this dashboard, published by useResolvedVariables.
 	// The full set is substituted into every request, but only the values this panel
@@ -245,8 +248,7 @@ export function usePanelQuery({
 		if (!hostTimeStore) {
 			return key;
 		}
-		const { getAutoRefreshQueryKey, selectedTime } = hostTimeStore.getState();
-		return getAutoRefreshQueryKey(selectedTime, ...key);
+		return getHostQueryKey(hostSelectedTime, ...key);
 	}, [
 		panelId,
 		time,
@@ -264,6 +266,8 @@ export function usePanelQuery({
 		scopedVariables,
 		queryRunner?.key,
 		hostTimeStore,
+		hostSelectedTime,
+		getHostQueryKey,
 	]);
 
 	const runQueryRange = useMemo(
