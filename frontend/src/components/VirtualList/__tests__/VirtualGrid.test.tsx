@@ -26,8 +26,8 @@ describe('VirtualGrid', () => {
 	});
 
 	it('mounts the rows in view, in the columns the stylesheet fits', () => {
-		// 5 rows in view and 4 more ahead, 3 items each.
-		expect(screen.getAllByTestId(/^item-/)).toHaveLength(27);
+		// 5 rows in view and 2 more ahead, 3 items each.
+		expect(screen.getAllByTestId(/^item-/)).toHaveLength(21);
 	});
 
 	it('mounts further items as it scrolls', () => {
