@@ -1,6 +1,5 @@
-import { AppAction } from './app';
 import { GlobalTimeAction } from './globalTime';
 
-type AppActions = AppAction | GlobalTimeAction;
+type AppActions = GlobalTimeAction;
 
 export default AppActions;

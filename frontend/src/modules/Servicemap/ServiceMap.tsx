@@ -2,21 +2,20 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 // eslint-disable-next-line no-restricted-imports
-import { connect } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { Card } from 'antd';
 import Spinner from 'components/Spinner';
 import TextToolTip from 'components/TextToolTip';
 import ResourceAttributesFilter from 'container/ResourceAttributesFilter';
 import useResourceAttribute from 'hooks/useResourceAttribute';
 import { whilelistedKeys } from 'hooks/useResourceAttribute/config';
-import { IResourceAttribute } from 'hooks/useResourceAttribute/types';
 import { filterServiceMapSupportedQueries } from 'hooks/useResourceAttribute/utils';
-import { getDetailedServiceMapItems, ServiceMapStore } from 'store/actions';
 import { AppState } from 'store/reducers';
 import styled from 'styled-components';
-import { GlobalTime } from 'types/actions/globalTime';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import Map from './Map';
+import { useServiceMap } from './useServiceMap';
 
 const Container = styled.div`
 	.force-graph-container {
@@ -38,14 +37,6 @@ const Container = styled.div`
 	}
 `;
 
-interface ServiceMapProps {
-	serviceMap: ServiceMapStore;
-	globalTime: GlobalTime;
-	getDetailedServiceMapItems: (
-		time: GlobalTime,
-		queries: IResourceAttribute[],
-	) => void;
-}
 interface graphNode {
 	id: string;
 	group: number;
@@ -63,10 +54,12 @@ export interface graphDataType {
 	links: graphLink[];
 }
 
-function ServiceMap(props: ServiceMapProps): JSX.Element {
+function ServiceMap(): JSX.Element {
 	const fgRef = useRef();
 
-	const { getDetailedServiceMapItems, globalTime, serviceMap } = props;
+	const globalTime = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 
 	const { queries } = useResourceAttribute();
 
@@ -75,24 +68,23 @@ function ServiceMap(props: ServiceMapProps): JSX.Element {
 		[queries],
 	);
 
-	useEffect(() => {
-		/*
-			Call the apis only when the route is loaded.
-			Check this issue: https://github.com/SigNoz/signoz/issues/110
-		 */
-		getDetailedServiceMapItems(globalTime, supportedQueries);
-	}, [globalTime, getDetailedServiceMapItems, supportedQueries]);
+	/*
+		The apis are called only when the route is loaded.
+		Check this issue: https://github.com/SigNoz/signoz/issues/110
+	 */
+	const items = useServiceMap(globalTime, supportedQueries);
+	const serviceMap = useMemo(() => ({ items }), [items]);
 
 	useEffect(() => {
 		fgRef.current && fgRef.current.d3Force('charge').strength(-400);
 	});
 
 	const renderBody = (): JSX.Element => {
-		if (serviceMap.loading) {
+		if (!items) {
 			return <Spinner size="large" tip="Loading..." />;
 		}
 
-		if (serviceMap.items.length === 0) {
+		if (items.length === 0) {
 			return <Card data-testid="service-map-empty">No Service Found</Card>;
 		}
 
@@ -118,16 +110,4 @@ function ServiceMap(props: ServiceMapProps): JSX.Element {
 	);
 }
 
-const mapStateToProps = (
-	state: AppState,
-): {
-	serviceMap: serviceMapStore;
-	globalTime: GlobalTime;
-} => ({
-	serviceMap: state.serviceMap,
-	globalTime: state.globalTime,
-});
-
-export default connect(mapStateToProps, {
-	getDetailedServiceMapItems,
-})(ServiceMap);
+export default ServiceMap;

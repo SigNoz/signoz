@@ -59,32 +59,10 @@ afterEach(() => {
 });
 
 const mockStore = configureStore([thunk]);
-const mockStored = (role?: string, reduxState?: Partial<AppState>): any =>
+const mockStored = (reduxState?: Partial<AppState>): any =>
 	mockStore({
 		...store.getState(),
 		...reduxState,
-		app: {
-			...store.getState().app,
-			role, // Use the role provided
-			user: {
-				userId: '6f532456-8cc0-4514-a93b-aed665c32b47',
-				email: 'test@signoz.io',
-				name: 'TestUser',
-				profilePictureURL: '',
-				accessJwt: '',
-				refreshJwt: '',
-			},
-			isLoggedIn: true,
-			org: [
-				{
-					createdAt: 0,
-					hasOptedUpdates: false,
-					id: 'xyz',
-					isAnonymous: false,
-					name: 'Test Inc. - India',
-				},
-			],
-		},
 	});
 
 jest.mock('react-i18next', () => ({
@@ -147,7 +125,7 @@ export function AllTheProviders({
 		<TestRouter initialRoute={initialRoute} routePath={routePath}>
 			<NuqsAdapter>
 				<QueryClientProvider client={queryClient}>
-					<Provider store={mockStored(roleValue, reduxState)}>
+					<Provider store={mockStored(reduxState)}>
 						<AppContext.Provider value={appContextValue}>
 							<ResourceProvider>
 								<ErrorModalProvider>

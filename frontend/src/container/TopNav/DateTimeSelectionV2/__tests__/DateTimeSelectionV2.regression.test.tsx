@@ -96,22 +96,7 @@ function TestWrapper({
 		? `${initialPath}?${initialSearchParams}`
 		: initialPath;
 
-	const mockedStore = mockStore({
-		...store.getState(),
-		app: {
-			...store.getState().app,
-			role: 'ADMIN',
-			user: {
-				userId: 'test-user-id',
-				email: 'test@signoz.io',
-				name: 'TestUser',
-				profilePictureURL: '',
-				accessJwt: '',
-				refreshJwt: '',
-			},
-			isLoggedIn: true,
-		},
-	});
+	const mockedStore = mockStore({ ...store.getState() });
 
 	return (
 		<TestRouter initialRoute={initialEntry}>
