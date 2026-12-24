@@ -81,6 +81,8 @@ const SIGNALS: SignalSeed[] = [
 	},
 ];
 
+export const SIGNALS_MAX = SIGNALS.length;
+
 const round = (value: number): number => Number(value.toFixed(2));
 
 const dayWiseBreakdown = (
@@ -178,11 +180,12 @@ export const usageResponse = (
 	days: number,
 	subscriptionStatus: SubscriptionStatus,
 	pricing: PricingMode,
+	signals: number,
 ): GetSubscription200 => {
 	const periodStart = nowInSeconds() - days * DAY_IN_SECONDS;
 	const periodEnd = periodStart + BILLED_DAYS_MAX * DAY_IN_SECONDS;
 
-	const breakdown = SIGNALS.map((seed) =>
+	const breakdown = SIGNALS.slice(0, signals).map((seed) =>
 		breakdownFor(seed, days, periodStart, pricing),
 	);
 

@@ -19,7 +19,11 @@ import { useTraceSummary } from '../useTraceSummary';
 jest.mock('api/common/logEvent');
 
 jest.mock('../useTraceSummary', () => ({
-	useTraceSummary: jest.fn(() => ({ data: undefined, isLoading: false })),
+	useTraceSummary: jest.fn(() => ({
+		data: undefined,
+		isLoading: false,
+		isNotFound: false,
+	})),
 }));
 
 const mockBack = jest.fn();
@@ -124,19 +128,19 @@ describe('TraceDetailsHeader – action cluster', () => {
 	beforeEach(() => {
 		jest
 			.mocked(useTraceSummary)
-			.mockReturnValue({ data: SUMMARY, isLoading: false });
+			.mockReturnValue({ data: SUMMARY, isLoading: false, isNotFound: false });
 	});
 
 	afterEach(() => {
 		jest
 			.mocked(useTraceSummary)
-			.mockReturnValue({ data: undefined, isLoading: false });
+			.mockReturnValue({ data: undefined, isLoading: false, isNotFound: false });
 	});
 
 	it('does not render the action buttons until the summary loads', () => {
 		jest
 			.mocked(useTraceSummary)
-			.mockReturnValue({ data: undefined, isLoading: true });
+			.mockReturnValue({ data: undefined, isLoading: true, isNotFound: false });
 		render(<TraceDetailsHeader {...baseProps} showTraceDetailsHeaderOptions />);
 
 		expect(
@@ -210,7 +214,9 @@ describe('TraceDetailsHeader – trace metadata row', () => {
 	};
 
 	const mockSummary = (data?: SpantypesGettableTraceSummaryDTO): void => {
-		jest.mocked(useTraceSummary).mockReturnValue({ data, isLoading: false });
+		jest
+			.mocked(useTraceSummary)
+			.mockReturnValue({ data, isLoading: false, isNotFound: false });
 	};
 
 	afterEach(() => {
@@ -345,13 +351,14 @@ describe('TraceDetailsHeader – tabs', () => {
 				hasMissingSpans: true,
 			},
 			isLoading: false,
+			isNotFound: false,
 		});
 	});
 
 	afterEach(() => {
 		jest
 			.mocked(useTraceSummary)
-			.mockReturnValue({ data: undefined, isLoading: false });
+			.mockReturnValue({ data: undefined, isLoading: false, isNotFound: false });
 	});
 
 	// In-memory URL state, so a tab switch can't leak into the next test.
@@ -416,6 +423,7 @@ describe('TraceDetailsHeader – tabs', () => {
 				},
 			},
 			isLoading: false,
+			isNotFound: false,
 		});
 		renderHeader();
 		expect(
