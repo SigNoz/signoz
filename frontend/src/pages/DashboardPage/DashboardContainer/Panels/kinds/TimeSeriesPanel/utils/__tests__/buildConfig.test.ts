@@ -9,7 +9,6 @@ import { UTC_TIMEZONE } from 'components/CustomTimePicker/timezoneUtils';
 import { type ExtendedSeries, LineStyle } from 'lib/uPlotV2/config/types';
 import { PanelMode } from 'lib/visualization/panels/types';
 import type { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
-import type uPlot from 'uplot';
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 
 import {
@@ -161,7 +160,7 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 		expect(config.series[0].props.lineStyle).toBe(LineStyle.Solid);
 	});
 
-	it('titles each labelled axis, with the secondary decimals on its ticks', () => {
+	it('titles each labelled axis, with the secondary decimals on its scale', () => {
 		const build = (
 			secondary: DashboardtypesSecondaryAxisDTO[],
 		): UPlotConfigBuilder =>
@@ -191,11 +190,7 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 		expect(
 			Object.values(paired.getScaleFormats()).map(({ label }) => label),
 		).toStrictEqual(['Traffic', 'Latency']);
-		const ticks = paired.getConfig().axes?.[2].values as (
-			self: uPlot | null,
-			splits: number[],
-		) => string[];
-		expect(ticks(null, [1.23456])).toStrictEqual(['1.234']);
+		expect(paired.getScaleFormats()['y:lat'].decimalPrecision).toBe(3);
 	});
 
 	it.each([

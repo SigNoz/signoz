@@ -145,7 +145,11 @@ describe('scale utils', () => {
 				});
 				// No distr skips uPlot.rangeNum, which the uplot mock lacks.
 				const u = Object.assign(
-					new uPlot({ width: 0, height: 0, series: [] }, [[]], document.body),
+					new uPlot(
+						{ width: 0, height: 0, series: [] },
+						[[]],
+						document.createElement('div'),
+					),
 					{ scales: { y: {} } },
 				);
 
