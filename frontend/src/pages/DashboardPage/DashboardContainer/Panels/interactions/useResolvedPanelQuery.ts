@@ -13,6 +13,7 @@ import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { requireQueryPanelDefinition } from '../capabilities';
 import { toPanelType } from '../types/panelKind';
+import type { UseResolvedPanelQueryReturn } from './types';
 
 /**
  * The panel's query with its `$var` references substituted, for the explorer
@@ -23,7 +24,7 @@ export function useResolvedPanelQuery(
 	panel: DashboardtypesPanelDTO,
 	panelId: string,
 	query: Query,
-): { resolvedQuery: Query; isResolving: boolean } {
+): UseResolvedPanelQueryReturn {
 	const dashboardId = useDashboardStore((s) => s.dashboardId);
 	const variables = useDashboardStore(selectResolvedVariables(dashboardId));
 	const { minTime, maxTime } = useDashboardTime();

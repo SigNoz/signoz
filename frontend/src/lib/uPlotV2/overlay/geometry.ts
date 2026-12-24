@@ -124,3 +124,7 @@ export function groupPoints<T>(
 		isCluster: stackCount > 1,
 	}));
 }
+
+/** A group's identity among the chart's hits; two overlays may share a group key. */
+export const getOverlayHitKey = (kind: string, groupKey: string): string =>
+	`${kind}:${groupKey}`;
