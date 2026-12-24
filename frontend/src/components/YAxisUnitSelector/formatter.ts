@@ -1,4 +1,3 @@
-import { formattedValueToString, getValueFormat } from '@grafana/data';
 import { PrecisionOption, PrecisionOptionsEnum } from 'components/Graph/types';
 import { formatDecimalWithLeadingZeros } from 'components/Graph/formatDecimalWithLeadingZeros';
 import {
@@ -7,6 +6,10 @@ import {
 	UniversalUnitToGrafanaUnit,
 } from 'components/YAxisUnitSelector/constants';
 import { UniversalYAxisUnit } from 'components/YAxisUnitSelector/types';
+import {
+	formattedValueToString,
+	getValueFormat,
+} from 'lib/valueFormats/getValueFormat';
 
 function scaleValue(
 	value: number,

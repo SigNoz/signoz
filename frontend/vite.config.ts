@@ -133,11 +133,9 @@ export default defineConfig(({ mode }): UserConfig => {
 		resolve: {
 			tsconfigPaths: true,
 			alias: {
-				// @grafana/data imports bare CJS `lodash`, whose UMD footer checks for an
-				// AMD loader before assigning module.exports. Any third-party script that
-				// defines window.define.amd first leaves the bundled namespace empty, so
-				// every lodash method reached through it is undefined at runtime. lodash-es
-				// is the same version, real ESM, and tree-shakes.
+				// Bare CJS `lodash` checks for an AMD loader before assigning
+				// module.exports. A third-party script that defines window.define.amd
+				// first leaves the bundled namespace empty. lodash-es is real ESM.
 				lodash: 'lodash-es',
 				'@': resolve(import.meta.dirname, './src'),
 				utils: resolve(import.meta.dirname, './src/utils'),

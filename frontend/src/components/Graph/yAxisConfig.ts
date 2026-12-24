@@ -1,5 +1,4 @@
 /* eslint-disable sonarjs/cognitive-complexity */
-import { formattedValueToString, getValueFormat } from '@grafana/data';
 import * as Sentry from '@sentry/react';
 import { UniversalYAxisUnit } from 'components/YAxisUnitSelector/types';
 import { isUniversalUnit } from 'components/YAxisUnitSelector/utils';
@@ -12,6 +11,10 @@ import {
 	PrecisionOptionsEnum,
 } from './types';
 import { formatDecimalWithLeadingZeros } from './formatDecimalWithLeadingZeros';
+import {
+	formattedValueToString,
+	getValueFormat,
+} from 'lib/valueFormats/getValueFormat';
 
 /**
  * Formats a Y-axis value based on a given format string.
@@ -38,7 +41,7 @@ export const getYAxisFormattedValue = (
 		return '-∞';
 	}
 
-	// For all other standard formats, delegate to grafana/data's built-in formatter.
+	// For all other standard formats, delegate to the unit formatter.
 	const computeDecimals = (): number | undefined => {
 		if (precision === PrecisionOptionsEnum.FULL) {
 			return DEFAULT_SIGNIFICANT_DIGITS;
@@ -79,7 +82,7 @@ export const getYAxisFormattedValue = (
 		}
 
 		const formatter = getValueFormat(format);
-		const formattedValue = formatter(numValue, computeDecimals(), undefined);
+		const formattedValue = formatter(numValue, computeDecimals());
 		if (formattedValue.text && formattedValue.text.includes('.')) {
 			formattedValue.text = formatDecimalWithLeadingZeros(
 				parseFloat(formattedValue.text),
