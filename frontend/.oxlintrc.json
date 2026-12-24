@@ -317,6 +317,10 @@
       {
         "paths": [
           {
+            "name": "react-helmet-async",
+            "message": "Use useDocumentTitle from 'hooks/useDocumentTitle'."
+          },
+          {
             "name": "redux",
             "message": "[State mgmt] redux is deprecated. Migrate to Zustand, nuqs, or react-query."
           },

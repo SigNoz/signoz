@@ -1,5 +1,4 @@
 import { ReactNode } from 'react';
-import { HelmetProvider } from 'react-helmet-async';
 import { QueryClient, QueryClientProvider } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { Provider } from 'react-redux';
@@ -42,23 +41,19 @@ function AppProviders({
 	appContext,
 	searchParams,
 }: AppProvidersProps): JSX.Element {
-	return (
-		<HelmetProvider>
-			{searchParams(
-				<ThemeProvider>
-					<TimezoneProvider>
-						<QueryClientProvider client={queryClient}>
-							<Provider store={store}>
-								<DrawerProvider pageInset={DRAWER_PAGE_INSET}>
-									<GlobalTimeStoreAdapter />
-									{appContext(children)}
-								</DrawerProvider>
-							</Provider>
-						</QueryClientProvider>
-					</TimezoneProvider>
-				</ThemeProvider>,
-			)}
-		</HelmetProvider>
+	return searchParams(
+		<ThemeProvider>
+			<TimezoneProvider>
+				<QueryClientProvider client={queryClient}>
+					<Provider store={store}>
+						<DrawerProvider pageInset={DRAWER_PAGE_INSET}>
+							<GlobalTimeStoreAdapter />
+							{appContext(children)}
+						</DrawerProvider>
+					</Provider>
+				</QueryClientProvider>
+			</TimezoneProvider>
+		</ThemeProvider>,
 	);
 }
 
