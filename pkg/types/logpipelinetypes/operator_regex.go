@@ -1,12 +1,16 @@
 package logpipelinetypes
 
 import (
+	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
+
+	"github.com/swaggest/jsonschema-go"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
-	"github.com/swaggest/jsonschema-go"
 )
 
 type RegexSpec struct {
@@ -47,6 +51,23 @@ func (regex Regex) Validate() error {
 func (Regex) PrepareJSONSchema(schema *jsonschema.Schema) error {
 	schema.WithFormat("regex")
 	return nil
+}
+
+func (spec RegexSpec) Compile(id string, _ CompileContext) ([]pipelinetypes.PipelineOperator, error) {
+	parseFrom := stanzaField(spec.ParseFrom)
+	check, err := notNilCheck(parseFrom)
+	if err != nil {
+		return nil, withPath("parseFrom", err)
+	}
+
+	return []pipelinetypes.PipelineOperator{{
+		Type:      "regex_parser",
+		ID:        id,
+		Regex:     string(spec.Regex),
+		ParseFrom: parseFrom,
+		ParseTo:   stanzaField(spec.ParseTo),
+		If:        fmt.Sprintf("%s && %s matches %s", check, parseFrom, strconv.Quote(string(spec.Regex))),
+	}}, nil
 }
 
 type operatorRegex struct {

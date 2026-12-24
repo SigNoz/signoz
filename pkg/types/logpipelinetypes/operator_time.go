@@ -1,6 +1,7 @@
 package logpipelinetypes
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -76,6 +77,32 @@ func (layout TimeLayout) Validate(layoutType TimeLayoutType) error {
 	}
 
 	return nil
+}
+
+func (spec TimeSpec) Compile(id string, _ CompileContext) ([]pipelinetypes.PipelineOperator, error) {
+	parseFrom := stanzaField(spec.ParseFrom)
+	check, err := notNilCheck(parseFrom)
+	if err != nil {
+		return nil, withPath("parseFrom", err)
+	}
+
+	var condition string
+	switch spec.LayoutType {
+	case TimeLayoutTypeStrptime:
+		regex, err := pipelinetypes.RegexForStrptimeLayout(string(spec.Layout))
+		if err != nil {
+			return nil, withPath("layout", newInvalidInputf("%s", err.Error()))
+		}
+		condition = fmt.Sprintf(`%s && %s matches "%s"`, check, parseFrom, regex)
+	default:
+		valueRegex := `^\\s*[0-9]+\\s*$`
+		if strings.Contains(string(spec.Layout), ".") {
+			valueRegex = `^\\s*[0-9]+\\.[0-9]+\\s*$`
+		}
+		condition = fmt.Sprintf(`%s && string(%s) matches "%s"`, check, parseFrom, valueRegex)
+	}
+
+	return []pipelinetypes.PipelineOperator{{Type: "time_parser", ID: id, ParseFrom: parseFrom, LayoutType: spec.LayoutType.StringValue(), Layout: string(spec.Layout), If: condition}}, nil
 }
 
 type operatorTime struct {

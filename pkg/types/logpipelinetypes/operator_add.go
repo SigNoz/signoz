@@ -1,9 +1,11 @@
 package logpipelinetypes
 
 import (
-	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/expr-lang/expr/parser"
+
+	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
 type AddSpec struct {
@@ -26,6 +28,22 @@ func (spec AddSpec) Validate() error {
 	}
 
 	return nil
+}
+
+func (spec AddSpec) Compile(id string, _ CompileContext) ([]pipelinetypes.PipelineOperator, error) {
+	operator := pipelinetypes.PipelineOperator{Type: "add", ID: id, Field: stanzaField(spec.Field), Value: spec.Value}
+	if spec.Expr == "" {
+		return []pipelinetypes.PipelineOperator{operator}, nil
+	}
+
+	check, err := referencedFieldsNotNilCheck(spec.Expr)
+	if err != nil {
+		return nil, withPath("expr", err)
+	}
+	operator.Value = "EXPR(" + spec.Expr + ")"
+	operator.If = check
+
+	return []pipelinetypes.PipelineOperator{operator}, nil
 }
 
 type operatorAdd struct {

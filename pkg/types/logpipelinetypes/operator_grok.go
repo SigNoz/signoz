@@ -1,10 +1,12 @@
 package logpipelinetypes
 
 import (
-	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/swaggest/jsonschema-go"
 	"github.com/vjeantet/grok"
+
+	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
 type GrokSpec struct {
@@ -46,6 +48,16 @@ func (pattern GrokPattern) Validate() error {
 func (GrokPattern) PrepareJSONSchema(schema *jsonschema.Schema) error {
 	schema.WithFormat("grok")
 	return nil
+}
+
+func (spec GrokSpec) Compile(id string, _ CompileContext) ([]pipelinetypes.PipelineOperator, error) {
+	parseFrom := stanzaField(spec.ParseFrom)
+	check, err := notNilCheck(parseFrom)
+	if err != nil {
+		return nil, withPath("parseFrom", err)
+	}
+
+	return []pipelinetypes.PipelineOperator{{Type: "grok_parser", ID: id, Pattern: string(spec.Pattern), ParseFrom: parseFrom, ParseTo: stanzaField(spec.ParseTo), If: check}}, nil
 }
 
 type operatorGrok struct {

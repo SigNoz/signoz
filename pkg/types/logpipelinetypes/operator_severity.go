@@ -1,11 +1,13 @@
 package logpipelinetypes
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
@@ -46,6 +48,21 @@ func (mapping SeverityMapping) Validate() error {
 	return nil
 }
 
+func (spec SeveritySpec) Compile(id string, _ CompileContext) ([]pipelinetypes.PipelineOperator, error) {
+	parseFrom := stanzaField(spec.ParseFrom)
+	condition, err := severityParserCondition(parseFrom)
+	if err != nil {
+		return nil, withPath("parseFrom", err)
+	}
+
+	var mapping map[string][]string
+	if len(spec.Mapping) > 0 {
+		mapping = spec.Mapping
+	}
+
+	return []pipelinetypes.PipelineOperator{{Type: "severity_parser", ID: id, ParseFrom: parseFrom, Mapping: mapping, OverwriteSeverityText: spec.OverwriteText, If: condition}}, nil
+}
+
 type operatorSeverity struct {
 	Kind string       `json:"kind" required:"true" enum:"severity" description:"The kind of operator."`
 	Spec SeveritySpec `json:"spec" required:"true" description:"Sets the severity of a log from one of its fields."`
@@ -61,4 +78,15 @@ func (operatorSeverity) schemaName() string {
 
 func (operatorSeverity) newSpec() OperatorSpec {
 	return &SeveritySpec{}
+}
+
+// severityParserCondition skips values the parser can't map: anything but a
+// string or a whole number.
+func severityParserCondition(parseFrom string) (string, error) {
+	check, err := notNilCheck(parseFrom)
+	if err != nil {
+		return "", err
+	}
+
+	return fmt.Sprintf(`%s && ( type(%s) == "string" || ( type(%s) in ["int", "float"] && %s == float(int(%s)) ) )`, check, parseFrom, parseFrom, parseFrom, parseFrom), nil
 }

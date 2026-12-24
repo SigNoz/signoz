@@ -144,6 +144,22 @@ func (updatable *UpdatableLogPipelinePosition) Apply(pipelines []*LogPipeline) (
 	return moves, nil
 }
 
+// Reorder returns pipelines, every pipeline of the org, in the order of the ids.
+// Call it after Apply succeeds.
+func (updatable *UpdatableLogPipelineOrder) Reorder(pipelines []*LogPipeline) []*LogPipeline {
+	byID := make(map[valuer.UUID]*LogPipeline, len(pipelines))
+	for _, pipeline := range pipelines {
+		byID[pipeline.ID] = pipeline
+	}
+
+	reordered := make([]*LogPipeline, len(updatable.IDs))
+	for position, id := range updatable.IDs {
+		reordered[position] = byID[id]
+	}
+
+	return reordered
+}
+
 func (postable *PostableLogPipeline) Validate() error {
 	if postable.GenerateName && postable.Name != "" {
 		return newInvalidInputf("name: must be empty when generateName is true")
