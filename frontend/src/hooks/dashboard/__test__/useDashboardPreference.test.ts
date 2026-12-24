@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { DashboardCursorSync } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
+import { DashboardCursorSync } from 'lib/uPlotV2/interaction/types';
 
 import {
 	useDashboardPreference,

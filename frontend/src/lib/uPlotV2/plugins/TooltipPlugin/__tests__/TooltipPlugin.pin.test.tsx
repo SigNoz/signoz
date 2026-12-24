@@ -10,28 +10,18 @@ import {
 import type uPlot from 'uplot';
 import type { Hooks } from 'uplot';
 
+import { createTestPlot } from '../../../__tests__/fixtures/testPlot';
+import { PlotContextProvider } from '../../../context/PlotContext';
+
 import TooltipPlugin from '../TooltipPlugin';
 import type { ChartClickData } from '../types';
 
-jest.mock('lib/uPlotLib/plugins/onClickPlugin', () => ({
-	getFocusedSeriesAtPosition: jest.fn(() => ({
-		seriesIndex: 1,
-		seriesName: 'checkout',
-		value: 412.5,
-		color: '#f00',
-		show: true,
-		isFocused: true,
-	})),
-}));
-
 const AT_SECONDS = 1795948200;
 
-type FakePlot = Pick<
-	uPlot,
-	'over' | 'data' | 'series' | 'cursor' | 'posToVal' | 'posToIdx' | 'setCursor'
->;
-
-function createConfig(): { config: UPlotConfigBuilder; initPlot: () => uPlot } {
+function createConfig(): {
+	config: UPlotConfigBuilder;
+	initPlot: (options?: { isHovered: boolean }) => uPlot;
+} {
 	const config = new UPlotConfigBuilder({ id: 'panel-1' });
 	const addHook = jest.spyOn(config, 'addHook');
 	const hookOf = <T extends keyof Hooks.Defs>(
@@ -43,26 +33,33 @@ function createConfig(): { config: UPlotConfigBuilder; initPlot: () => uPlot } {
 
 	return {
 		config,
-		initPlot: (): uPlot => {
-			const fakePlot: FakePlot = {
+		initPlot: ({ isHovered } = { isHovered: true }): uPlot => {
+			const plot = createTestPlot({
 				over: document.createElement('div'),
+				root: document.createElement('div'),
 				data: [
 					[AT_SECONDS, AT_SECONDS + 60],
 					[412.5, 380],
 				],
-				series: [{}, { label: 'checkout' }],
-				cursor: { left: 10, top: 10 },
+				series: [{}, { label: 'checkout', show: true }],
+				cursor: {
+					event: new MouseEvent('mousemove'),
+					left: 10,
+					top: 10,
+					idx: 0,
+					idxs: [0, 0],
+				},
 				posToVal: (): number => AT_SECONDS,
-				posToIdx: (): number => 0,
 				setCursor: jest.fn(),
-			};
-			const plot = fakePlot as uPlot;
-			const options: uPlot.Options = { width: 800, height: 400, series: [] };
+				setSeries: jest.fn(),
+			});
 			// uPlot's own setSeries call carries `focus`, which its Series type lacks.
 			const focusChange = { show: true, focus: true };
 			act(() => {
-				hookOf('init')(plot, options, plot.data);
-				hookOf('setSeries')(plot, 1, focusChange);
+				hookOf('init')(plot, { width: 800, height: 400, series: [] }, plot.data);
+				if (isHovered) {
+					hookOf('setSeries')(plot, 1, focusChange);
+				}
 			});
 			return plot;
 		},
@@ -72,20 +69,22 @@ function createConfig(): { config: UPlotConfigBuilder; initPlot: () => uPlot } {
 function renderPinnablePlot(): {
 	onPinChange: jest.MockedFunction<(clickData: ChartClickData | null) => void>;
 	pin: () => void;
-	rebuild: () => void;
+	rebuild: (options?: { isHovered: boolean }) => void;
 	unmount: () => void;
 } {
 	const onPinChange = jest.fn() as jest.MockedFunction<
 		(clickData: ChartClickData | null) => void
 	>;
 	const tooltip = (config: UPlotConfigBuilder): JSX.Element => (
-		<TooltipPlugin
-			config={config}
-			render={(): JSX.Element => <div />}
-			canPinTooltip
-			shouldPinOnClick={(): boolean => true}
-			onPinChange={onPinChange}
-		/>
+		<PlotContextProvider>
+			<TooltipPlugin
+				config={config}
+				render={(): JSX.Element => <div data-testid="tooltip-body" />}
+				canPinTooltip
+				shouldPinOnClick={(): boolean => true}
+				onPinChange={onPinChange}
+			/>
+		</PlotContextProvider>
 	);
 	const first = createConfig();
 	const { rerender, unmount } = render(tooltip(first.config));
@@ -98,10 +97,10 @@ function renderPinnablePlot(): {
 				plot.over.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 			});
 		},
-		rebuild: (): void => {
+		rebuild: (options): void => {
 			const next = createConfig();
 			rerender(tooltip(next.config));
-			next.initPlot();
+			next.initPlot(options);
 		},
 		unmount,
 	};
@@ -149,5 +148,15 @@ describe('TooltipPlugin — pin change', () => {
 			'data-pinned',
 			'false',
 		);
+	});
+
+	it('drops the hovered body when a rebuilt config brings a new plot', () => {
+		const { rebuild } = renderPinnablePlot();
+		expect(screen.getByTestId('tooltip-body')).toBeInTheDocument();
+
+		rebuild({ isHovered: false });
+
+		expect(screen.getByTestId('tooltip-plugin-container')).toBeInTheDocument();
+		expect(screen.queryByTestId('tooltip-body')).not.toBeInTheDocument();
 	});
 });
