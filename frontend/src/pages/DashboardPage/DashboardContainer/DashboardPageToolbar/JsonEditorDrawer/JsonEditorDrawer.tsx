@@ -251,6 +251,7 @@ function JsonEditorDrawer({
 						onChange={setDraft}
 						readOnly={readOnly}
 						fontFamily="Space Mono"
+						lineHeight={18}
 						wrapLines={false}
 					/>
 				</div>

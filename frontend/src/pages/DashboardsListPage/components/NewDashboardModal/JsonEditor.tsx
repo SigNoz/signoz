@@ -31,6 +31,7 @@ function JsonEditor({
 			onChange={onChange}
 			readOnly={readOnly}
 			fontSize={14}
+			lineHeight={19}
 			fontFamily="Space Mono"
 			wrapLines={false}
 		/>

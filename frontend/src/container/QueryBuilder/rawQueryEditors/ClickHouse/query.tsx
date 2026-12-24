@@ -82,6 +82,7 @@ function ClickHouseQueryBuilder({
 					value={queryData?.query}
 					onChange={handleUpdateEditor}
 					fontSize={14}
+					lineHeight={19}
 					fontFamily="Space Mono"
 					wrapLines={false}
 				/>

@@ -86,13 +86,14 @@ function QueryVariableFields({
 			</div>
 			<div className={styles.editorWrap}>
 				<CodeEditor
-	language="sql"
-	value={queryValue}
-	onChange={(value): void => onChange(value)}
-	height="240px"
-	lineNumbers={false}
-	folding={false}
-/>
+					language="sql"
+					value={queryValue}
+					onChange={(value): void => onChange(value)}
+					height="240px"
+					lineHeight={18}
+					lineNumbers={false}
+					folding={false}
+				/>
 			</div>
 			<div className={styles.testRow}>
 				<Button
