@@ -9,7 +9,7 @@ import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert, Plus } from '@signozhq/icons';
-import { Card, Form, Modal, Table } from 'antd';
+import { Card, Form, Modal, Table, Button } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import type { ExpandableConfig } from 'antd/es/table/interface';
 import logEvent from 'api/common/logEvent';
@@ -36,12 +36,6 @@ import { pipelineColumns } from './config';
 import ModeAndConfiguration from './ModeAndConfiguration';
 import PipelineExpanView from './PipelineExpandView';
 import SaveConfigButton from './SaveConfigButton';
-import {
-	AlertContentWrapper,
-	AlertModalTitle,
-	Container,
-	FooterButton,
-} from './styles';
 import DragAction from './TableComponents/DragAction';
 import PipelineActions from './TableComponents/PipelineActions';
 import PreviewAction from './TableComponents/PipelineActions/components/PreviewAction';
@@ -58,6 +52,7 @@ import {
 } from './utils';
 
 import './styles.scss';
+import listStyles from 'container/PipelinePage/PipelineListsView/PipelineListsView.module.scss';
 
 function PipelinesListEmptyState(): JSX.Element {
 	const { t } = useTranslation(['pipeline']);
@@ -181,9 +176,9 @@ function PipelineListsView({
 			className,
 		}: AlertMessage) => {
 			modal.confirm({
-				title: <AlertModalTitle>{title}</AlertModalTitle>,
+				title: <h1 className={listStyles.alertModalTitle}>{title}</h1>,
 				icon: <CircleAlert size="xl" className="modal-icon-container" />,
-				content: <AlertContentWrapper>{descrition}</AlertContentWrapper>,
+				content: <div className={listStyles.alertContent}>{descrition}</div>,
 				okText: (
 					<span className={`${className}-ok-text`} data-testid="pipeline-alert-ok">
 						{buttontext}
@@ -419,13 +414,14 @@ function PipelineListsView({
 	const footer = useCallback((): JSX.Element | undefined => {
 		if (isEditingActionMode) {
 			return (
-				<FooterButton
+				<Button
+					className={listStyles.footerButton}
 					type="link"
 					onClick={addNewPipelineHandler}
 					icon={<Plus size="lg" />}
 				>
 					{t('add_new_pipeline')}
-				</FooterButton>
+				</Button>
 			);
 		}
 		return undefined;
@@ -589,7 +585,7 @@ function PipelineListsView({
 			{prevPipelineData?.length > 0 || currPipelineData?.length > 0 ? (
 				<>
 					<PipelinesSearchSection setPipelineSearchValue={setPipelineSearchValue} />
-					<Container>
+					<div className={listStyles.listContainer}>
 						<ModeAndConfiguration
 							isActionMode={isActionMode}
 							version={pipelineData?.version}
@@ -614,12 +610,12 @@ function PipelineListsView({
 								onCancelConfigurationHandler={onCancelConfigurationHandler}
 							/>
 						)}
-					</Container>
+					</div>
 				</>
 			) : (
-				<Container>
+				<div className={listStyles.listContainer}>
 					<PipelinesListEmptyState />
-				</Container>
+				</div>
 			)}
 		</>
 	);

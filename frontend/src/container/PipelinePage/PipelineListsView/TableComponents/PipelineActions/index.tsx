@@ -1,9 +1,9 @@
 import { PipelineData } from 'types/api/pipeline/def';
 
-import { IconListStyle } from '../../styles';
 import DeleteAction from '../TableActions/DeleteAction';
 import EditAction from '../TableActions/EditAction';
 import PreviewAction from './components/PreviewAction';
+import listStyles from 'container/PipelinePage/PipelineListsView/PipelineListsView.module.scss';
 
 function PipelineActions({
 	pipeline,
@@ -11,11 +11,11 @@ function PipelineActions({
 	deleteAction,
 }: PipelineActionsProps): JSX.Element {
 	return (
-		<IconListStyle>
+		<div className={listStyles.iconList}>
 			<PreviewAction pipeline={pipeline} />
 			<EditAction editAction={editAction} isPipelineAction />
 			<DeleteAction deleteAction={deleteAction} isPipelineAction />
-		</IconListStyle>
+		</div>
 	);
 }
 

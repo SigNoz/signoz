@@ -4,12 +4,9 @@ import {
 	getResourceDeploymentKeys,
 } from 'hooks/useResourceAttribute/utils';
 
-import {
-	QueryChipContainer,
-	QueryChipItem,
-	QueryChipRemoveButton,
-} from '../../styles';
 import { IQueryChipProps } from './types';
+import styles from '../../ResourceAttributesFilter.module.scss';
+import QueryChipItem from '../QueryChipItem';
 
 function QueryChip({ queryData, onClose }: IQueryChipProps): JSX.Element {
 	const onCloseHandler = (): void => {
@@ -19,13 +16,14 @@ function QueryChip({ queryData, onClose }: IQueryChipProps): JSX.Element {
 	const isClosable = queryData.tagKey !== getResourceDeploymentKeys();
 
 	return (
-		<QueryChipContainer>
+		<span className={styles.chipContainer}>
 			<QueryChipItem>{convertMetricKeyToTrace(queryData.tagKey)}</QueryChipItem>
 			<QueryChipItem>{queryData.operator}</QueryChipItem>
 			<QueryChipItem
 				suffix={
 					isClosable ? (
-						<QueryChipRemoveButton
+						<button
+							className={styles.chipRemoveButton}
 							type="button"
 							aria-label="Remove"
 							onClick={(e): void => {
@@ -34,13 +32,13 @@ function QueryChip({ queryData, onClose }: IQueryChipProps): JSX.Element {
 							}}
 						>
 							<X size={12} />
-						</QueryChipRemoveButton>
+						</button>
 					) : undefined
 				}
 			>
 				{queryData.tagValue.join(', ')}
 			</QueryChipItem>
-		</QueryChipContainer>
+		</span>
 	);
 }
 

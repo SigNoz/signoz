@@ -11,7 +11,6 @@ import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { ViewMenuAction } from 'container/WidgetCard/config';
 import GridCard from 'container/WidgetCard/Card';
-import { Card } from 'container/WidgetCard/styles';
 import tabStyles from 'container/MetricsApplication/Tabs/Tabs.module.scss';
 import { useGraphClickHandler } from 'container/MetricsApplication/Tabs/util';
 import { useIsDarkMode } from 'hooks/useDarkMode';
@@ -35,6 +34,7 @@ import {
 } from './CeleryTaskGraphUtils';
 
 import './CeleryTaskGraph.style.scss';
+import PanelCard from 'container/WidgetCard/PanelCard';
 
 interface TabData {
 	label: string;
@@ -163,7 +163,7 @@ function CeleryTaskLatencyGraph({
 	}, [entityData, navigateToExplorer, selectedTimeStamp]);
 
 	return (
-		<Card
+		<PanelCard
 			isDarkMode={isDarkMode}
 			$panelType={PANEL_TYPES.TIME_SERIES}
 			className="celery-task-graph-task-latency"
@@ -255,7 +255,7 @@ function CeleryTaskLatencyGraph({
 					</>
 				)}
 			</div>
-		</Card>
+		</PanelCard>
 	);
 }
 

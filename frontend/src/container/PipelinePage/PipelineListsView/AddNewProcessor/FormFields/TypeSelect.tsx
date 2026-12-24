@@ -2,23 +2,19 @@ import { useTranslation } from 'react-i18next';
 import { Select } from 'antd';
 
 import { DEFAULT_PROCESSOR_TYPE, processorTypes } from '../config';
-import {
-	PipelineIndexIcon,
-	ProcessorType,
-	ProcessorTypeContainer,
-	ProcessorTypeWrapper,
-	StyledSelect,
-} from '../styles';
+import PipelineIndexIcon from '../PipelineIndexIcon';
+import styles from '../AddNewProcessor.module.scss';
 
 function TypeSelect({ onChange, value }: TypeSelectProps): JSX.Element {
 	const { t } = useTranslation('pipeline');
 
 	return (
-		<ProcessorTypeWrapper>
+		<div className={styles.processorTypeWrapper}>
 			<PipelineIndexIcon>1</PipelineIndexIcon>
-			<ProcessorTypeContainer>
-				<ProcessorType>{t('processor_type')}</ProcessorType>
-				<StyledSelect
+			<div className={styles.processorTypeContainer}>
+				<span className={styles.processorType}>{t('processor_type')}</span>
+				<Select
+					className={styles.select}
 					onChange={(value: string | unknown): void => onChange(value)}
 					value={value}
 					data-testid="processor-type-select"
@@ -28,9 +24,9 @@ function TypeSelect({ onChange, value }: TypeSelectProps): JSX.Element {
 							{label}
 						</Select.Option>
 					))}
-				</StyledSelect>
-			</ProcessorTypeContainer>
-		</ProcessorTypeWrapper>
+				</Select>
+			</div>
+		</div>
 	);
 }
 

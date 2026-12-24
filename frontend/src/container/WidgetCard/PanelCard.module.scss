@@ -1,0 +1,20 @@
+.card.card.card {
+	height: 100%;
+	overflow: hidden;
+	border-radius: 3px;
+	border: 1px solid var(--bg-slate-500);
+
+	&.isLightMode {
+		border: 1px solid var(--bg-vanilla-300);
+		background: unset;
+	}
+}
+
+.card :global(.ant-card-body) {
+	height: calc(100% - 30px);
+	padding: 0;
+}
+
+.card:where(.isTable) :global(.ant-card-body) {
+	height: 100%;
+}

@@ -7,7 +7,6 @@ import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { ViewMenuAction } from 'container/WidgetCard/config';
 import GridCard from 'container/WidgetCard/Card';
-import { Card } from 'container/WidgetCard/styles';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { RowData } from 'lib/query/createTableColumnsFromQuery';
@@ -25,6 +24,7 @@ import {
 	celeryTimeSeriesTablesWidgetData,
 	getClickedSeries,
 } from './CeleryTaskGraphUtils';
+import PanelCard from 'container/WidgetCard/PanelCard';
 
 function CeleryTaskGraph({
 	widgetData,
@@ -95,7 +95,7 @@ function CeleryTaskGraph({
 	);
 
 	return (
-		<Card
+		<PanelCard
 			isDarkMode={isDarkMode}
 			$panelType={PANEL_TYPES.TIME_SERIES || panelType}
 			className="celery-task-graph"
@@ -142,7 +142,7 @@ function CeleryTaskGraph({
 				dataAvailable={checkIfDataExists}
 				analyticsEvent={analyticsEvent}
 			/>
-		</Card>
+		</PanelCard>
 	);
 }
 

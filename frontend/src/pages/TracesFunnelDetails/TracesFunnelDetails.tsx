@@ -1,7 +1,6 @@
 import { useAppParams } from 'lib/router/useAppParams';
 import { Typography } from '@signozhq/ui/typography';
 import Spinner from 'components/Spinner';
-import { NotFoundContainer } from 'container/WidgetCard/Card/FullView/styles';
 import { useFunnelDetails } from 'hooks/TracesFunnels/useFunnels';
 import { FunnelProvider } from 'pages/TracesFunnels/FunnelContext';
 
@@ -9,6 +8,7 @@ import FunnelConfiguration from './components/FunnelConfiguration/FunnelConfigur
 import FunnelResults from './components/FunnelResults/FunnelResults';
 
 import './TracesFunnelDetails.styles.scss';
+import styles from 'container/WidgetCard/Card/FullView/FullView.module.scss';
 
 function TracesFunnelDetails(): JSX.Element {
 	const { funnelId } = useAppParams<'funnelId'>();
@@ -22,7 +22,7 @@ function TracesFunnelDetails(): JSX.Element {
 
 	if (isError) {
 		return (
-			<NotFoundContainer>
+			<div className={styles.notFoundContainer}>
 				<Typography
 					variant="paragraph"
 					size="base"
@@ -33,7 +33,7 @@ function TracesFunnelDetails(): JSX.Element {
 				>
 					Error loading funnel details
 				</Typography>
-			</NotFoundContainer>
+			</div>
 		);
 	}
 

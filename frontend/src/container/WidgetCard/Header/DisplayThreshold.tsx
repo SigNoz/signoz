@@ -1,12 +1,12 @@
 import { SolidInfoCircle } from '@signozhq/icons';
 import { Typography } from '@signozhq/ui/typography';
 
-import { DisplayThresholdContainer } from 'container/WidgetCard/Header/styles';
 import { DisplayThresholdProps } from 'container/WidgetCard/Header/types';
+import styles from './DisplayThreshold.module.scss';
 
 function DisplayThreshold({ threshold }: DisplayThresholdProps): JSX.Element {
 	return (
-		<DisplayThresholdContainer>
+		<div className={styles.container}>
 			<Typography
 				variant="paragraph"
 				size="base"
@@ -29,7 +29,7 @@ function DisplayThreshold({ threshold }: DisplayThresholdProps): JSX.Element {
 			>
 				{threshold || <SolidInfoCircle size="md" />}
 			</Typography>
-		</DisplayThresholdContainer>
+		</div>
 	);
 }
 

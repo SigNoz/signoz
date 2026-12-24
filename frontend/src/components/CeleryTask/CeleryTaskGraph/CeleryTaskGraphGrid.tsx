@@ -4,7 +4,6 @@ import { useSelector } from 'react-redux';
 import { Card } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
-import { CardContainer } from 'container/WidgetCard/styles';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { ChevronDown, ChevronUp } from '@signozhq/icons';
 import { AppState } from 'store/reducers';
@@ -23,6 +22,7 @@ import CeleryTaskLatencyGraph from './CeleryTaskLatencyGraph';
 import { useCeleryWorkerCount } from './useCeleryWorkerCount';
 
 import './CeleryTaskGraph.style.scss';
+import RowCardContainer from 'container/WidgetCard/RowCardContainer';
 
 export default function CeleryTaskGraphGrid({
 	onClick,
@@ -101,7 +101,7 @@ export default function CeleryTaskGraphGrid({
 			data-testid="celery-graph-grid"
 		>
 			<div className="metric-based-graphs">
-				<CardContainer className="row-card" isDarkMode={isDarkMode}>
+				<RowCardContainer className="row-card" isDarkMode={isDarkMode}>
 					<div className="row-panel">
 						<div className="row-panel-section">
 							<Typography
@@ -129,7 +129,7 @@ export default function CeleryTaskGraphGrid({
 							)}
 						</div>
 					</div>
-				</CardContainer>
+				</RowCardContainer>
 				{!collapsedSections.metricBasedGraphs && (
 					<div className="metric-page-grid">
 						<CeleryTaskGraph
@@ -176,7 +176,7 @@ export default function CeleryTaskGraphGrid({
 			</div>
 			<div className="trace-based-graphs">
 				<div className="trace-based-graphs-header">
-					<CardContainer className="row-card" isDarkMode={isDarkMode}>
+					<RowCardContainer className="row-card" isDarkMode={isDarkMode}>
 						<div className="row-panel">
 							<div className="row-panel-section">
 								<Typography
@@ -204,7 +204,7 @@ export default function CeleryTaskGraphGrid({
 								)}
 							</div>
 						</div>
-					</CardContainer>
+					</RowCardContainer>
 					<div className="configure-option-Info">
 						{configureOptionComponent}
 						<Typography

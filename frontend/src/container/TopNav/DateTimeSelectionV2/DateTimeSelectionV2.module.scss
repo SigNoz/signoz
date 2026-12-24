@@ -1,0 +1,20 @@
+.form.form.form {
+	justify-content: flex-end;
+}
+
+.formItem.formItem.formItem {
+	margin: 0;
+}
+
+.refreshText {
+	padding-right: 8px;
+	visibility: visible;
+
+	&.isHidden {
+		visibility: hidden;
+	}
+}
+
+.formContainer {
+	display: flex;
+}

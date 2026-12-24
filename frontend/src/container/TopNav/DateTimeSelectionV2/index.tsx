@@ -1,10 +1,11 @@
+import cx from 'classnames';
 import { useCallback, useEffect, useState } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { connect, useDispatch, useSelector } from 'react-redux';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { useAppNavigationType } from 'lib/router/useAppNavigationType';
 import { RefreshCw, Undo } from '@signozhq/icons';
-import { Button } from 'antd';
+import { Button, Form } from 'antd';
 import getLocalStorageKey from 'api/browser/localstorage/get';
 import setLocalStorageKey from 'api/browser/localstorage/set';
 import CustomTimePicker from 'components/CustomTimePicker/CustomTimePicker';
@@ -47,7 +48,6 @@ import {
 	RelativeTimeMap,
 } from './constants';
 import RefreshText from './Refresh';
-import { Form, FormContainer, FormItem } from './styles';
 import {
 	CustomTimeType,
 	LocalStorageTimeRange,
@@ -57,6 +57,7 @@ import {
 import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
 
 import './DateTimeSelectionV2.styles.scss';
+import styles from './DateTimeSelectionV2.module.scss';
 
 function DateTimeSelection({
 	showAutoRefresh,
@@ -675,7 +676,7 @@ function DateTimeSelection({
 	return (
 		<div className="date-time-selector">
 			{showResetButton && selectedTime !== defaultRelativeTime && (
-				<FormItem>
+				<Form.Item className={styles.formItem}>
 					<Button
 						type="default"
 						className="reset-button"
@@ -685,7 +686,7 @@ function DateTimeSelection({
 					>
 						Reset
 					</Button>
-				</FormItem>
+				</Form.Item>
 			)}
 
 			{!hasSelectedTimeError && !refreshButtonHidden && showRefreshText && (
@@ -700,11 +701,12 @@ function DateTimeSelection({
 			)}
 
 			<Form
+				className={styles.form}
 				form={formSelector}
 				layout="inline"
 				initialValues={{ interval: selectedTime }}
 			>
-				<FormContainer>
+				<div className={styles.formContainer}>
 					<CustomTimePicker
 						open={isOpen}
 						setOpen={setIsOpen}
@@ -738,23 +740,26 @@ function DateTimeSelection({
 
 					{showAutoRefresh && selectedTime !== 'custom' && (
 						<div className="refresh-actions">
-							<FormItem hidden={refreshButtonHidden} className="refresh-btn">
+							<Form.Item
+								hidden={refreshButtonHidden}
+								className={cx(styles.formItem, 'refresh-btn')}
+							>
 								<Button
 									icon={<RefreshCw size={16} />}
 									loading={!!isRefreshingQueries}
 									onClick={onRefreshHandler}
 								/>
-							</FormItem>
+							</Form.Item>
 
-							<FormItem>
+							<Form.Item className={styles.formItem}>
 								<AutoRefresh
 									disabled={refreshButtonHidden}
 									showAutoRefreshBtnPrimary={false}
 								/>
-							</FormItem>
+							</Form.Item>
 						</div>
 					)}
-				</FormContainer>
+				</div>
 			</Form>
 		</div>
 	);

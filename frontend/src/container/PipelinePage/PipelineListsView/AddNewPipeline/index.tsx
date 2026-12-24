@@ -6,9 +6,9 @@ import { useAppContext } from 'providers/App/App';
 import { ActionMode, ActionType, PipelineData } from 'types/api/pipeline/def';
 import { v4 } from 'uuid';
 
-import { ModalButtonWrapper } from '../styles';
 import { getEditedDataSource, getRecordIndex } from '../utils';
 import { renderPipelineForm } from './utils';
+import listStyles from 'container/PipelinePage/PipelineListsView/PipelineListsView.module.scss';
 
 function AddNewPipeline({
 	form,
@@ -109,7 +109,7 @@ function AddNewPipeline({
 				{renderPipelineForm()}
 
 				<Form.Item>
-					<ModalButtonWrapper>
+					<div className={listStyles.modalButtonWrapper}>
 						<Button
 							size="md"
 							key="submit"
@@ -129,7 +129,7 @@ function AddNewPipeline({
 						>
 							{t('cancel')}
 						</Button>
-					</ModalButtonWrapper>
+					</div>
 				</Form.Item>
 			</Form>
 		</Modal>
