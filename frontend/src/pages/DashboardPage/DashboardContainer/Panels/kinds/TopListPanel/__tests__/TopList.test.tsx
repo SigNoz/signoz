@@ -1,4 +1,5 @@
 import {
+	NO_DELAY_USER_EVENT,
 	act,
 	fireEvent,
 	render,
@@ -51,7 +52,7 @@ const focusedRowIndex = (): string | null =>
 // Moving focus can scroll the window first, and the target row mounts a frame later.
 let user: ReturnType<typeof userEvent.setup>;
 beforeEach(() => {
-	user = userEvent.setup();
+	user = userEvent.setup(NO_DELAY_USER_EVENT);
 });
 
 async function pressKey(key: string): Promise<void> {
@@ -230,7 +231,7 @@ describe('TopList', () => {
 	});
 
 	it('pins on a click, docks the row actions, and lets go on the next press', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const rows = rowsOf(3);
 		const tooltipActions = jest.fn((row: { label: string }): JSX.Element => (
 			<span data-testid="docked">{row.label}</span>
@@ -265,7 +266,7 @@ describe('TopList', () => {
 	});
 
 	it('lets go when a refresh drops the pinned row, so hover works again', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const rows = rowsOf(3);
 		const tooltipActions = jest.fn((): JSX.Element => (
 			<span data-testid="docked" />
@@ -295,7 +296,7 @@ describe('TopList', () => {
 	});
 
 	it('lets go when the page scrolls, but not when the tooltip does', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(
 			<div data-testid="dashboard-scroller">
 				<TopList
@@ -319,7 +320,7 @@ describe('TopList', () => {
 	});
 
 	it('moves focus into the actions on a keyboard pin, and back on Escape', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(
 			<TopList
 				rows={rowsOf(3)}
