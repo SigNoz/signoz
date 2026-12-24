@@ -1,3 +1,4 @@
+import { initialQueriesMap } from 'constants/queryBuilder';
 import {
 	NO_DELAY_USER_EVENT,
 	render,
@@ -24,6 +25,8 @@ jest.mock('../components/BreakoutPicker', () => ({
 		</button>
 	),
 }));
+
+const [QUERY_DATA] = initialQueriesMap.traces.builder.queryData;
 
 const header = { label: 'frontend', kind: 'traces', color: '#abc' };
 
@@ -92,7 +95,7 @@ describe('ActionList', () => {
 						id: 'breakout',
 						testId: 'drilldown-breakout',
 						label: 'Breakout by ..',
-						breakout: { queryData: {} as never, onPick },
+						breakout: { queryData: QUERY_DATA, onPick },
 					},
 				]}
 			/>,
@@ -112,7 +115,7 @@ describe('ActionList', () => {
 				id: 'breakout',
 				testId: 'drilldown-breakout',
 				label: 'Breakout by ..',
-				breakout: { queryData: {} as never, onPick },
+				breakout: { queryData: QUERY_DATA, onPick },
 			},
 		];
 		const first = jest.fn();
