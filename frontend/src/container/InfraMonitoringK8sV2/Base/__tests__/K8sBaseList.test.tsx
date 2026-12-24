@@ -406,10 +406,11 @@ describe('K8sBaseList', () => {
 			expect(sortButton).toHaveAttribute('data-sort', 'none');
 			fireEvent.click(sortButton);
 
-			// Wait for URL to show ascending
+			// Wait for URL to show ascending. Sorting also resets the page, in a second
+			// URL update, and a click between the two is lost.
 			await waitFor(() => {
 				const calls = getOrderByCalls();
-				expect(calls.length).toBeGreaterThan(0);
+				expect(calls.length).toBeGreaterThan(1);
 				const parsed = JSON.parse(calls[calls.length - 1]);
 				expect(parsed.order).toBe('asc');
 			});
