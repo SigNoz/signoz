@@ -89,6 +89,26 @@ describe('splitQueryIntoOneChartPerQuery', () => {
 		expect(result[3].unit).toBe('');
 	});
 
+	it("draws no chart for a formula's disabled queries", () => {
+		const { builder } = MOCK_QUERY_WITH_MULTIPLE_QUERY_DATA;
+		const result = splitQueryIntoOneChartPerQuery(
+			{
+				...MOCK_QUERY_WITH_MULTIPLE_QUERY_DATA,
+				builder: {
+					...builder,
+					queryData: builder.queryData.map((q) => ({ ...q, disabled: true })),
+				},
+			},
+			['metric1', 'metric2'],
+			[undefined, undefined],
+		);
+
+		expect(result.map(({ builder }) => builder.queryFormulas)).toStrictEqual([
+			[MOCK_FORMULA_DATA],
+			[MOCK_FORMULA_DATA],
+		]);
+	});
+
 	it('splits dashboard queries, which name the metric only in the aggregation', () => {
 		const query = fromPerses(
 			toPerses(

@@ -3,10 +3,14 @@ import { MetricsexplorertypesMetricMetadataDTO } from 'api/generated/services/si
 import { mapMetricUnitToUniversalUnit } from 'components/YAxisUnitSelector/utils';
 import { getMetricNameForQuery } from 'container/QueryBuilder/filters/utils';
 import { useGetMultipleMetrics } from 'hooks/metricsExplorer/useGetMultipleMetrics';
-import { Query } from 'types/api/queryBuilder/queryBuilderData';
+import { IBuilderQuery, Query } from 'types/api/queryBuilder/queryBuilderData';
 import { v4 as uuid } from 'uuid';
 
 import { determineIsMonotonic } from '../MetricDetails/utils';
+
+/** A query opened from a dashboard names its metric only in the aggregation. */
+export const getChartMetricName = (query: IBuilderQuery): string | undefined =>
+	query.aggregateAttribute?.key || getMetricNameForQuery(query);
 
 /**
  * Split a query with multiple queryData to multiple distinct queries, each with a single queryData.
@@ -22,9 +26,11 @@ export const splitQueryIntoOneChartPerQuery = (
 	const queries: Query[] = [];
 
 	query.builder.queryData.forEach((currentQuery) => {
-		// A query opened from a dashboard names its metric only in the aggregation.
-		const metricName =
-			currentQuery.aggregateAttribute?.key || getMetricNameForQuery(currentQuery);
+		// Only feeds a formula; the backend rejects a request of disabled queries alone.
+		if (currentQuery.disabled) {
+			return;
+		}
+		const metricName = getChartMetricName(currentQuery);
 		if (metricName) {
 			const metricIndex = metricNames.indexOf(metricName);
 			const unit = metricIndex >= 0 ? units[metricIndex] : undefined;

@@ -37,6 +37,7 @@ import EmptyMetricsSearch from './EmptyMetricsSearch';
 import { TimeSeriesProps } from './types';
 import {
 	buildUpdateMetricYAxisUnitPayload,
+	getChartMetricName,
 	splitQueryIntoOneChartPerQuery,
 } from './utils';
 
@@ -167,6 +168,17 @@ function TimeSeries({
 		[showOneChartPerQuery, queries],
 	);
 
+	/** The metric a chart draws, or -1 for a formula's; disabled queries have no chart. */
+	const getMetricIndex = (chartIndex: number): number => {
+		if (!showOneChartPerQuery) {
+			return chartIndex;
+		}
+		const { queryData, queryFormulas } = queryPayloads[chartIndex].builder;
+		return queryFormulas.length > 0
+			? -1
+			: metricNames.indexOf(getChartMetricName(queryData[0]) ?? '');
+	};
+
 	const onUnitChangeHandler = (value: string | undefined): void => {
 		setYAxisUnit(value);
 	};
@@ -269,9 +281,10 @@ function TimeSeries({
 				{!isCancelled &&
 					metricNames.length > 0 &&
 					responseData.map((datapoint, index) => {
-						const isQueryDataItem = index < metricNames.length;
-						const metricName = isQueryDataItem ? metricNames[index] : undefined;
-						const metricUnit = isQueryDataItem ? metricUnits[index] : undefined;
+						const metricIndex = getMetricIndex(index);
+						const isQueryDataItem = metricIndex >= 0;
+						const metricName = isQueryDataItem ? metricNames[metricIndex] : undefined;
+						const metricUnit = isQueryDataItem ? metricUnits[metricIndex] : undefined;
 
 						// Show the no unit warning if -
 						// 1. The metric query is not loading
