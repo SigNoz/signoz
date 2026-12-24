@@ -1,4 +1,4 @@
-import { getToolTipValue } from 'lib/visualization/format/yAxisConfig';
+import { getToolTipValue } from 'lib/visualization/format/valueFormat';
 import type { PanelStatusDetail } from 'pages/DashboardPage/DashboardContainer/PanelsAndSectionsLayout/Panel/PanelStatus/types';
 import type { PanelQueryData } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 import { getDistributionResults } from 'pages/DashboardPage/DashboardContainer/queryV5/v5ResponseData';

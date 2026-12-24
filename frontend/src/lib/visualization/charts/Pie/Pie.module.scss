@@ -25,6 +25,12 @@
 	align-items: center;
 }
 
+// While a tooltip is pinned the arcs ignore the pointer: a press lands outside the
+// tooltip and lets go.
+.inert {
+	pointer-events: none;
+}
+
 .pieChartTooltip {
 	z-index: 9999;
 }

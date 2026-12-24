@@ -23,7 +23,7 @@ interface TopListTooltipProps {
 	showShare: boolean;
 	/** What a click does; none when rows aren't clickable. */
 	hint?: string;
-	isPinned?: boolean;
+	isPinned: boolean;
 	/** Docked under a pinned tooltip: the row's actions. */
 	actions?: ReactNode;
 }
@@ -37,7 +37,7 @@ function TopListTooltip({
 	barColor,
 	showShare,
 	hint,
-	isPinned = false,
+	isPinned,
 	actions,
 }: TopListTooltipProps): JSX.Element {
 	const model = useMemo((): TooltipModel => {

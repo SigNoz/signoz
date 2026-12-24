@@ -1,5 +1,5 @@
 import { PrecisionOption } from 'lib/visualization/format/precision';
-import { getToolTipValue } from 'lib/visualization/format/yAxisConfig';
+import { getToolTipValue } from 'lib/visualization/format/valueFormat';
 import type {
 	ScatterChannel,
 	ScatterChannels,

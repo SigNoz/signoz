@@ -3,6 +3,7 @@ import {
 	useCallback,
 	useEffect,
 	useMemo,
+	useRef,
 	useState,
 } from 'react';
 import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
@@ -59,8 +60,9 @@ export function usePanelInteractionHost(
 	const [menuContext, setMenuContext] = useState<InteractionContext | null>(
 		null,
 	);
-	const [isMenuOpen, setMenuOpen] = useState(false);
-	const menuHandle = usePopoverHandle(setMenuOpen);
+	const [isMenuOpen, setIsMenuOpen] = useState(false);
+	const menuHandle = usePopoverHandle(setIsMenuOpen);
+	const menuRef = useRef<HTMLDivElement>(null);
 	const closeMenu = useCallback((): void => menuHandle.close(), [menuHandle]);
 
 	// The menu sits at a viewport point, so a scroll or resize would leave it behind
@@ -71,11 +73,11 @@ export function usePanelInteractionHost(
 			return undefined;
 		}
 		const onScroll = (event: Event): void => {
-			const target = event.target as Element | null;
-			if (target?.closest?.('[data-testid="panel-action-menu"]')) {
-				return;
+			const isInMenu =
+				event.target instanceof Node && menuRef.current?.contains(event.target);
+			if (!isInMenu) {
+				closeMenu();
 			}
-			closeMenu();
 		};
 		window.addEventListener('scroll', onScroll, true);
 		window.addEventListener('resize', closeMenu);
@@ -118,7 +120,7 @@ export function usePanelInteractionHost(
 			testId="panel-action-menu"
 		>
 			{menuContext && (
-				<div className={styles.menu} data-testid="panel-action-menu">
+				<div ref={menuRef} className={styles.menu} data-testid="panel-action-menu">
 					<PanelActions
 						context={menuContext}
 						panel={panel}

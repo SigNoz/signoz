@@ -4,7 +4,7 @@ import { Group } from '@visx/group';
 import { Pie as VisxPie } from '@visx/shape';
 import { useTooltipInPortal } from '@visx/tooltip';
 import cx from 'classnames';
-import { getYAxisFormattedValue } from 'lib/visualization/format/yAxisConfig';
+import { getYAxisFormattedValue } from 'lib/visualization/format/valueFormat';
 import { useResizeObserver } from 'hooks/useDimensions';
 import Legend from 'lib/uPlotV2/components/Legend/Legend';
 import { LegendPosition } from 'lib/uPlotV2/components/types';
@@ -147,7 +147,6 @@ export default function Pie({
 		handleMemberClick,
 	} = usePieTooltip({
 		slices: visibleData,
-		chartRef: wrapperRef,
 		formatValue,
 		setFocusedKey,
 		onSliceClick,
@@ -211,8 +210,7 @@ export default function Pie({
 						width={width}
 						height={height}
 						ref={containerRef}
-						// Inert while pinned: a press lands outside the tooltip and lets go.
-						style={{ pointerEvents: isPinned ? 'none' : undefined }}
+						className={cx({ [styles.inert]: isPinned })}
 					>
 						<Group top={height / 2} left={width / 2}>
 							<VisxPie
