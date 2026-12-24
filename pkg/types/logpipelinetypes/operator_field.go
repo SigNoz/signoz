@@ -16,17 +16,16 @@ var operatorFieldContexts = []telemetrytypes.FieldContext{
 
 // validateField checks a field an operator reads or writes. Its data type is not
 // checked: operators move values without converting them.
-func validateField(path string, field telemetrytypes.TelemetryFieldKey) []FieldError {
-	var errs []FieldError
+func validateField(path string, field telemetrytypes.TelemetryFieldKey) error {
 	if strings.TrimSpace(field.Name) == "" {
-		errs = append(errs, FieldError{Path: path + ".name", Message: "is required"})
+		return newInvalidInputf("%s.name: is required", path)
 	}
 	if !slices.Contains(operatorFieldContexts, field.FieldContext) {
-		errs = append(errs, FieldError{Path: path + ".fieldContext", Message: "must be resource, attribute or body"})
+		return newInvalidInputf("%s.fieldContext: must be resource, attribute or body", path)
 	}
 	if field.Signal != telemetrytypes.SignalUnspecified && field.Signal != telemetrytypes.SignalLogs {
-		errs = append(errs, FieldError{Path: path + ".signal", Message: "must be logs"})
+		return newInvalidInputf("%s.signal: must be logs", path)
 	}
 
-	return errs
+	return nil
 }

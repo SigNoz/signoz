@@ -3,18 +3,24 @@ package logpipelinetypes
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/swaggest/jsonschema-go"
 )
 
-// signozDiscriminatorKey is promoted to an OpenAPI discriminator by signoz.attachDiscriminators.
-const signozDiscriminatorKey = "x-signoz-discriminator"
+var operatorSpecs = map[OperatorType]func(data []byte) (OperatorSpec, error){
+	OperatorTypeRemove: decodeOperatorSpec[RemoveSpec],
+}
 
 type OperatorType struct {
 	valuer.String
+}
+
+type OperatorSpec interface {
+	Validate() error
 }
 
 type Operator struct {
@@ -25,26 +31,20 @@ type Operator struct {
 }
 
 func (Operator) JSONSchemaOneOf() []any {
-	oneOf := make([]any, len(operatorVariants))
-	for i, variant := range operatorVariants {
-		oneOf[i] = variant
-	}
-
-	return oneOf
+	return []any{operatorRemove{}}
 }
 
+// PrepareJSONSchema marks the envelope for signoz.attachDiscriminators, which turns it
+// into an OpenAPI discriminator on type.
 func (Operator) PrepareJSONSchema(schema *jsonschema.Schema) error {
-	mapping := make(map[string]string, len(operatorVariants))
-	for _, variant := range operatorVariants {
-		mapping[variant.operatorType().StringValue()] = schemaRef(variant)
-	}
-
 	if schema.ExtraProperties == nil {
 		schema.ExtraProperties = map[string]any{}
 	}
-	schema.ExtraProperties[signozDiscriminatorKey] = map[string]any{
+	schema.ExtraProperties["x-signoz-discriminator"] = map[string]any{
 		"propertyName": "type",
-		"mapping":      mapping,
+		"mapping": map[string]string{
+			OperatorTypeRemove.StringValue(): "#/components/schemas/LogpipelinetypesOperatorRemove",
+		},
 	}
 
 	return nil
@@ -69,14 +69,14 @@ func (operator *Operator) UnmarshalJSON(data []byte) error {
 		return nil
 	}
 
-	variant, ok := lookupVariant(raw.Type)
+	decode, ok := operatorSpecs[raw.Type]
 	if !ok {
 		// validate reports the unknown type with the operator's index.
 		operator.Spec = raw.Spec
 		return nil
 	}
 
-	spec, err := decodeSpec(variant, raw.Spec)
+	spec, err := decode(raw.Spec)
 	if err != nil {
 		return err
 	}
@@ -99,24 +99,36 @@ func (operator Operator) validate(idx int) error {
 		return newInvalidInputf("spec.operators[%d].spec: is required", idx)
 	}
 
-	variant, ok := lookupVariant(operator.Type)
-	if !ok {
-		return newUnknownOperatorTypeError(fmt.Sprintf("spec.operators[%d]", idx), operator.Type)
+	if _, ok := operatorSpecs[operator.Type]; !ok {
+		types := make([]string, 0, len(operatorSpecs))
+		for _, operatorType := range slices.SortedFunc(maps.Keys(operatorSpecs), compareOperatorTypes) {
+			types = append(types, operatorType.StringValue())
+		}
+		return newInvalidInputf("spec.operators[%d].type: %q is not an operator type; use one of %s", idx, operator.Type.StringValue(), strings.Join(types, ", "))
 	}
-	if !isSpecOf(variant, operator.Spec) {
+
+	spec, ok := operator.Spec.(OperatorSpec)
+	if !ok {
 		return newInvalidInputf("spec.operators[%d].spec: is not a %s spec", idx, operator.Type.StringValue())
+	}
+	if err := spec.Validate(); err != nil {
+		return newInvalidInputf("spec.operators[%d].spec.%s", idx, err.Error())
 	}
 
 	return nil
 }
 
-func newUnknownOperatorTypeError(path string, operatorType OperatorType) error {
-	types := make([]string, len(operatorVariants))
-	for i, variant := range operatorVariants {
-		types[i] = variant.operatorType().StringValue()
+func decodeOperatorSpec[S OperatorSpec](data []byte) (OperatorSpec, error) {
+	var spec S
+	if err := json.Unmarshal(data, &spec); err != nil {
+		return nil, err
 	}
 
-	return newInvalidInputf("%s.type: %q is not an operator type; use one of %s", path, operatorType.StringValue(), strings.Join(types, ", "))
+	return spec, nil
+}
+
+func compareOperatorTypes(a, b OperatorType) int {
+	return strings.Compare(a.StringValue(), b.StringValue())
 }
 
 func isJSONNull(raw json.RawMessage) bool {

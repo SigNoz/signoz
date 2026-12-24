@@ -4,16 +4,11 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-type foreignSpec struct{}
-
-func (foreignSpec) Validate() []FieldError { return nil }
 
 func attributeField(name string) telemetrytypes.TelemetryFieldKey {
 	return telemetrytypes.TelemetryFieldKey{Name: name, FieldContext: telemetrytypes.FieldContextAttribute}
@@ -73,26 +68,9 @@ func TestLogPipelineSpecUnmarshalJSON(t *testing.T) {
 	}
 }
 
-func TestLogPipelineSpecValidate_OperatorSpecErrors(t *testing.T) {
-	spec := LogPipelineSpec{Operators: []Operator{
-		{Type: OperatorTypeRemove, Name: "ok", Enabled: new(true), Spec: RemoveSpec{Field: attributeField("a")}},
-		{Type: OperatorTypeRemove, Name: "bad-root", Enabled: new(true), Spec: RemoveSpec{Field: telemetrytypes.TelemetryFieldKey{Name: "message"}}},
-		{Type: OperatorTypeRemove, Name: "no-field", Enabled: new(false), Spec: RemoveSpec{}},
-	}}
-
-	err := spec.Validate()
-	require.Error(t, err)
-	assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
-	assert.ErrorContains(t, err, "spec.operators[1].spec.field.fieldContext: must be resource, attribute or body")
-
-	additionals := errors.AsJSON(err).Errors
-	require.Len(t, additionals, 2)
-	assert.Equal(t, "spec.operators[2].spec.field.name: is required", additionals[0].Message)
-}
-
 func TestLogPipelineSpecValidate_SpecTypeMismatch(t *testing.T) {
 	spec := LogPipelineSpec{Operators: []Operator{
-		{Type: OperatorTypeRemove, Name: "mismatch", Enabled: new(true), Spec: foreignSpec{}},
+		{Type: OperatorTypeRemove, Name: "mismatch", Enabled: new(true), Spec: map[string]any{}},
 	}}
 
 	assert.ErrorContains(t, spec.Validate(), "spec.operators[0].spec: is not a remove spec")

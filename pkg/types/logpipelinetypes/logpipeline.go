@@ -1,7 +1,6 @@
 package logpipelinetypes
 
 import (
-	"fmt"
 	"strings"
 	"time"
 
@@ -199,16 +198,6 @@ func (spec LogPipelineSpec) Validate() error {
 			return newInvalidInputf("spec.operators[%d].name: %q is used by another operator", idx, operator.Name)
 		}
 		seen[operator.Name] = struct{}{}
-	}
-
-	var fields []FieldError
-	for idx, operator := range spec.Operators {
-		for _, field := range operator.Spec.(OperatorSpec).Validate() {
-			fields = append(fields, field.withPrefix(fmt.Sprintf("spec.operators[%d].spec", idx)))
-		}
-	}
-	if len(fields) > 0 {
-		return newFieldErrorsError(fields)
 	}
 
 	return nil
