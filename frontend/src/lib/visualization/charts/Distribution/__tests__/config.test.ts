@@ -1,3 +1,7 @@
+import {
+	createTestPlot,
+	resolveHit,
+} from 'lib/uPlotV2/__tests__/fixtures/testPlot';
 import { StackMode } from 'lib/uPlotV2/config/types';
 import type { Hit } from 'lib/uPlotV2/interaction/types';
 import type uPlot from 'uplot';
@@ -38,8 +42,7 @@ function setCursorHook(drawnCounts = counts): {
 	const [resolver] = builder.getHitResolvers();
 	return {
 		hook: hook as (u: uPlot) => void,
-		resolve: (): Hit | null =>
-			resolver.resolve({} as uPlot, {} as never, {} as never),
+		resolve: (): Hit | null => resolveHit(resolver, createTestPlot()),
 	};
 }
 
