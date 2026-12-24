@@ -1,8 +1,12 @@
 import { useCallback } from 'react';
+import { ServiceaccounttypesDSLKeyDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	reflectedValues,
+	withValues,
+} from 'components/ListFilter/dsl/filterQuery';
 import MultiSelectFilter from 'components/ListFilter/FilterZone/MultiSelectFilter';
 
 import { SERVICE_ACCOUNTS_STATUS_OPTIONS } from './list.config';
-import { statusesOfQuery, withStatuses } from './utils';
 
 interface Props {
 	draft: string;
@@ -21,12 +25,16 @@ function ServiceAccountStatusFilter({
 	setDraft,
 }: Props): JSX.Element {
 	const handleChange = useCallback(
-		(statuses: string[]): void => setDraft(withStatuses(draft, statuses)),
+		(statuses: string[]): void =>
+			setDraft(withValues(draft, ServiceaccounttypesDSLKeyDTO.status, statuses)),
 		[draft, setDraft],
 	);
 
 	const handleCommit = useCallback(
-		(statuses: string[]): void => onApplyDraft(withStatuses(draft, statuses)),
+		(statuses: string[]): void =>
+			onApplyDraft(
+				withValues(draft, ServiceaccounttypesDSLKeyDTO.status, statuses),
+			),
 		[draft, onApplyDraft],
 	);
 
@@ -41,7 +49,7 @@ function ServiceAccountStatusFilter({
 
 	return (
 		<MultiSelectFilter
-			value={statusesOfQuery(draft)}
+			value={reflectedValues(draft, ServiceaccounttypesDSLKeyDTO.status)}
 			options={SERVICE_ACCOUNTS_STATUS_OPTIONS}
 			placeholder="Status"
 			testId="sa-filter-status"

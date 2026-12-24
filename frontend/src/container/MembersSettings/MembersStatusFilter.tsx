@@ -1,8 +1,12 @@
 import { useCallback } from 'react';
+import { TypesUserListDSLKeyDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	reflectedValues,
+	withValues,
+} from 'components/ListFilter/dsl/filterQuery';
 import MultiSelectFilter from 'components/ListFilter/FilterZone/MultiSelectFilter';
 
 import { MEMBERS_STATUS_OPTIONS } from './list.config';
-import { statusesOfQuery, withStatuses } from './utils';
 
 interface Props {
 	draft: string;
@@ -21,12 +25,14 @@ function MembersStatusFilter({
 	setDraft,
 }: Props): JSX.Element {
 	const handleChange = useCallback(
-		(statuses: string[]): void => setDraft(withStatuses(draft, statuses)),
+		(statuses: string[]): void =>
+			setDraft(withValues(draft, TypesUserListDSLKeyDTO.status, statuses)),
 		[draft, setDraft],
 	);
 
 	const handleCommit = useCallback(
-		(statuses: string[]): void => onApplyDraft(withStatuses(draft, statuses)),
+		(statuses: string[]): void =>
+			onApplyDraft(withValues(draft, TypesUserListDSLKeyDTO.status, statuses)),
 		[draft, onApplyDraft],
 	);
 
@@ -41,7 +47,7 @@ function MembersStatusFilter({
 
 	return (
 		<MultiSelectFilter
-			value={statusesOfQuery(draft)}
+			value={reflectedValues(draft, TypesUserListDSLKeyDTO.status)}
 			options={MEMBERS_STATUS_OPTIONS}
 			placeholder="Status"
 			testId="members-filter-status"

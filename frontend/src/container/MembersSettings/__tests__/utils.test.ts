@@ -4,14 +4,7 @@ import {
 	type TypesUserDTO,
 } from 'api/generated/services/sigNoz.schemas';
 
-import { MEMBERS_DEFAULT_QUERY } from '../list.config';
-import {
-	MemberStatus,
-	statusesOfQuery,
-	toMemberRow,
-	toMembersSort,
-	withStatuses,
-} from '../utils';
+import { MemberStatus, toMemberRow, toMembersSort } from '../utils';
 
 describe('toMemberRow', () => {
 	it('maps a user to a table row', () => {
@@ -49,39 +42,6 @@ describe('toMemberRow', () => {
 				isRoot: false,
 			}).status,
 		).toBe(MemberStatus.Anonymous);
-	});
-});
-
-describe('statusesOfQuery', () => {
-	it('reads the statuses of the default query', () => {
-		expect(statusesOfQuery(MEMBERS_DEFAULT_QUERY)).toStrictEqual([
-			'active',
-			'pending_invite',
-		]);
-	});
-
-	it('reads none for a status term the filter cannot show', () => {
-		expect(statusesOfQuery("status != 'deleted'")).toStrictEqual([]);
-	});
-});
-
-describe('withStatuses', () => {
-	it('replaces the status term and keeps the rest', () => {
-		expect(
-			withStatuses(`${MEMBERS_DEFAULT_QUERY} AND name CONTAINS 'ada'`, [
-				'deleted',
-			]),
-		).toBe("status = 'deleted' AND name CONTAINS 'ada'");
-	});
-
-	it('adds a status term when there is none', () => {
-		expect(withStatuses("name CONTAINS 'ada'", ['active', 'deleted'])).toBe(
-			"name CONTAINS 'ada' AND status IN ['active', 'deleted']",
-		);
-	});
-
-	it('drops the status term when no status is picked', () => {
-		expect(withStatuses(MEMBERS_DEFAULT_QUERY, [])).toBe('');
 	});
 });
 

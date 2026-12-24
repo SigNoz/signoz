@@ -256,3 +256,10 @@ export const spliceClause = (
 		.map((k, i) => (i === 0 ? k.text : ` ${k.joiner} ${k.text}`))
 		.join('');
 };
+
+// The query with the term for `key` set to `values`, or dropped when empty.
+export const withValues = (
+	query: string,
+	key: string,
+	values: string[],
+): string => spliceClause(query, key, valuesClause(key, values));
