@@ -1,3 +1,4 @@
+import { toSharedSignal } from 'container/AIAssistant/pageContext/utils/signals';
 import {
 	type FilterData,
 	isValidQueryName,
@@ -8,10 +9,7 @@ import type { BuilderQuery } from 'types/api/v5/queryRange';
 
 import { stepClickTimeRange } from '../utils/drilldown/chartClickTimeRange';
 import { getGroupByFilters } from '../utils/drilldown/getGroupByFilters';
-import {
-	resolveDrilldownSignal,
-	resolveSharedSignal,
-} from '../utils/drilldown/signal';
+import { resolveDrilldownSignal } from '../utils/drilldown/signal';
 import type { InteractionContext } from './types';
 
 export interface ResolveContextArgs {
@@ -56,7 +54,7 @@ export function resolveInteractionContext({
 		queryName,
 		signal: builderQuery
 			? resolveDrilldownSignal(builderQuery)
-			: resolveSharedSignal(builderQueries),
+			: toSharedSignal(builderQueries.map(resolveDrilldownSignal)),
 		filters:
 			filters ??
 			(builderQuery ? getGroupByFilters(labels, builderQuery, missingKeys) : []),
