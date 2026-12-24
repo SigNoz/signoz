@@ -2,6 +2,10 @@ import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
 import logEvent from 'api/common/logEvent';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
+import {
+	emptyVariableFormModel,
+	type VariableFormModel,
+} from 'pages/DashboardPage/DashboardContainer/DashboardSettings/Variables/variableFormModel';
 import { render, screen } from 'tests/test-utils';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -204,23 +208,53 @@ describe('filterProvider', () => {
 	});
 });
 
+describe('filterProvider on a boolean cell', () => {
+	it('keeps the value a boolean in the expression', () => {
+		const env = fakeEnv();
+		const [action] = filterProvider(
+			context({ cell: { kind: 'group', key: 'service.name', value: false } }),
+			env,
+		);
+		action.run?.();
+
+		const [, refined] = jest.mocked(env.openView).mock.lastCall ?? [];
+		expect(refined?.builder.queryData[0].filter?.expression).toMatch(
+			/^service\.name \S+ false$/,
+		);
+	});
+});
+
 describe('variablesProvider', () => {
 	const dynamic = (
 		name: string,
 		attribute: string,
 		multiSelect = true,
-	): ActionEnvironment['variables']['all'][number] =>
-		({
-			name,
-			type: 'DYNAMIC',
-			dynamicAttribute: attribute,
-			multiSelect,
-		}) as ActionEnvironment['variables']['all'][number];
+	): VariableFormModel => ({
+		...emptyVariableFormModel(),
+		name,
+		dynamicAttribute: attribute,
+		multiSelect,
+	});
 
-	const children = (env: ActionEnvironment): Action[] => {
-		const [{ children: entries }] = variablesProvider(context(), env);
+	const children = (env: ActionEnvironment, click = context()): Action[] => {
+		const [{ children: entries }] = variablesProvider(click, env);
 		return entries ?? [];
 	};
+
+	it('sets a boolean field as the text its options list', () => {
+		const env = fakeEnv({
+			variables: { ...fakeEnv().variables, all: [dynamic('err', 'has_error')] },
+		});
+		const filters = [
+			{ filterKey: 'has_error', filterValue: false, operator: '=' },
+		];
+		children(env, context({ filters }))[0].run?.();
+
+		expect(env.variables.setSelection).toHaveBeenCalledWith('err', {
+			value: ['false'],
+			allSelected: false,
+		});
+	});
 
 	it('offers nothing when the click has no group-by fields', () => {
 		expect(variablesProvider(context({ filters: [] }), fakeEnv())).toStrictEqual(
@@ -236,7 +270,7 @@ describe('variablesProvider', () => {
 			},
 		});
 		const [set] = children(env);
-		expect(set.testId).toBe('drilldown-var-set');
+		expect(set.testId).toBe('drilldown-var-set-service.name');
 
 		set.run?.();
 
@@ -288,7 +322,7 @@ describe('variablesProvider', () => {
 			},
 		});
 		const [unset] = children(env);
-		expect(unset.testId).toBe('drilldown-var-unset');
+		expect(unset.testId).toBe('drilldown-var-unset-service.name');
 
 		unset.run?.();
 
@@ -302,13 +336,11 @@ describe('variablesProvider', () => {
 		const env = fakeEnv({
 			variables: {
 				...fakeEnv().variables,
-				all: [
-					{ name: 'other', type: 'QUERY', dynamicAttribute: 'service.name' },
-				] as ActionEnvironment['variables']['all'],
+				all: [{ ...dynamic('other', 'service.name'), type: 'QUERY' }],
 			},
 		});
 		const [create] = children(env);
-		expect(create.testId).toBe('drilldown-var-create');
+		expect(create.testId).toBe('drilldown-var-create-service.name');
 		expect(create.state).toBe('ready');
 
 		create.run?.();
@@ -379,7 +411,7 @@ describe('linksProvider', () => {
 		});
 
 		const [link] = linksProvider(context(), env);
-		expect(link.testId).toBe('drilldown-context-link');
+		expect(link.testId).toBe('drilldown-context-link-0');
 		render(<>{link.label}</>);
 		expect(screen.getByText('Runbook for frontend')).toBeInTheDocument();
 
@@ -403,7 +435,7 @@ describe('linksProvider', () => {
 		);
 		expect(actions.map((action) => action.testId)).toStrictEqual([
 			'drilldown-data-link',
-			'drilldown-context-link',
+			'drilldown-context-link-0',
 		]);
 
 		actions[0].run?.();
