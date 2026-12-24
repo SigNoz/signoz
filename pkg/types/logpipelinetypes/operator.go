@@ -27,7 +27,7 @@ type Operator struct {
 func (Operator) JSONSchemaOneOf() []any {
 	oneOf := make([]any, len(operatorVariants))
 	for i, variant := range operatorVariants {
-		oneOf[i] = variant.schema
+		oneOf[i] = variant
 	}
 
 	return oneOf
@@ -36,7 +36,7 @@ func (Operator) JSONSchemaOneOf() []any {
 func (Operator) PrepareJSONSchema(schema *jsonschema.Schema) error {
 	mapping := make(map[string]string, len(operatorVariants))
 	for _, variant := range operatorVariants {
-		mapping[variant.operatorType().StringValue()] = variant.schemaRef
+		mapping[variant.operatorType().StringValue()] = schemaRef(variant)
 	}
 
 	if schema.ExtraProperties == nil {
@@ -56,8 +56,8 @@ func (spec *LogPipelineSpec) UnmarshalJSON(data []byte) error {
 	var raw struct {
 		Operators []json.RawMessage `json:"operators"`
 	}
-	if field := decodeStrict(data, &raw, "a pipeline spec"); field != nil {
-		return newFieldErrorsError([]FieldError{field.withPrefix("spec")})
+	if err := decodeStrict(data, &raw, "spec"); err != nil {
+		return err
 	}
 
 	var operators []Operator
@@ -82,8 +82,8 @@ func (operator *Operator) decode(data []byte, path string) error {
 		Enabled *bool           `json:"enabled"`
 		Spec    json.RawMessage `json:"spec"`
 	}
-	if field := decodeStrict(data, &raw, "an operator"); field != nil {
-		return newFieldErrorsError([]FieldError{field.withPrefix(path)})
+	if err := decodeStrict(data, &raw, path); err != nil {
+		return err
 	}
 
 	operator.Type = raw.Type
@@ -99,9 +99,9 @@ func (operator *Operator) decode(data []byte, path string) error {
 		return newUnknownOperatorTypeError(path, raw.Type)
 	}
 
-	spec, field := variant.decode(raw.Spec)
-	if field != nil {
-		return newFieldErrorsError([]FieldError{field.withPrefix(path + ".spec")})
+	spec, err := decodeSpec(variant, raw.Spec, path+".spec")
+	if err != nil {
+		return err
 	}
 	operator.Spec = spec
 
@@ -122,10 +122,11 @@ func (operator Operator) validate(idx int) error {
 		return newInvalidInputf("spec.operators[%d].spec: is required", idx)
 	}
 
-	if _, ok := lookupVariant(operator.Type); !ok {
+	variant, ok := lookupVariant(operator.Type)
+	if !ok {
 		return newUnknownOperatorTypeError(fmt.Sprintf("spec.operators[%d]", idx), operator.Type)
 	}
-	if spec, ok := operator.Spec.(OperatorSpec); !ok || spec.OperatorType() != operator.Type {
+	if !isSpecOf(variant, operator.Spec) {
 		return newInvalidInputf("spec.operators[%d].spec: is not a %s spec", idx, operator.Type.StringValue())
 	}
 

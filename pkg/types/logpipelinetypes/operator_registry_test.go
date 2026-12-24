@@ -58,11 +58,8 @@ func runOperatorSpecTestCases(t *testing.T, operatorType OperatorType, testCases
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			spec, decodeErr := variant.decode([]byte(testCase.spec))
-			if decodeErr != nil {
-				assert.Equal(t, testCase.errors, []FieldError{*decodeErr})
-				return
-			}
+			spec, err := decodeSpec(variant, []byte(testCase.spec), "spec")
+			require.NoError(t, err)
 
 			assert.Equal(t, testCase.errors, spec.Validate())
 			if len(testCase.errors) > 0 {
@@ -72,8 +69,8 @@ func runOperatorSpecTestCases(t *testing.T, operatorType OperatorType, testCases
 			raw, err := json.Marshal(spec)
 			require.NoError(t, err)
 
-			again, decodeErr := variant.decode(raw)
-			require.Nil(t, decodeErr)
+			again, err := decodeSpec(variant, raw, "spec")
+			require.NoError(t, err)
 			assert.Equal(t, spec, again)
 		})
 	}

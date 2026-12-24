@@ -2,20 +2,20 @@ package logpipelinetypes
 
 import (
 	"bytes"
-	"encoding/json"
 	"reflect"
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/http/binding"
 )
 
-// operatorVariants lists every operator type; adding an operator means adding its variant here.
+// operatorVariants lists every operator type: Go cannot enumerate the types that
+// implement an interface, and decode and the OpenAPI oneOf both need the full set.
 var operatorVariants = []operatorVariant{
-	{spec: RemoveSpec{}, schema: operatorRemove{}, schemaRef: "#/components/schemas/LogpipelinetypesOperatorRemove"},
+	operatorRemove{},
 }
 
 type OperatorSpec interface {
-	OperatorType() OperatorType
 	// Validate returns every problem with the spec; paths are relative to it.
 	Validate() []FieldError
 }
@@ -33,23 +33,11 @@ func (field FieldError) String() string {
 	return field.Path + ": " + field.Message
 }
 
-type operatorVariant struct {
-	spec      OperatorSpec
-	schema    any
-	schemaRef string
-}
-
-func (variant operatorVariant) operatorType() OperatorType {
-	return variant.spec.OperatorType()
-}
-
-func (variant operatorVariant) decode(data []byte) (OperatorSpec, *FieldError) {
-	spec := reflect.New(reflect.TypeOf(variant.spec))
-	if field := decodeStrict(data, spec.Interface(), variant.operatorType().StringValue()); field != nil {
-		return nil, field
-	}
-
-	return spec.Elem().Interface().(OperatorSpec), nil
+// operatorVariant is the OpenAPI schema of an Operator of one type; its zero value
+// also gives the type and the spec struct to decode into.
+type operatorVariant interface {
+	operatorType() OperatorType
+	zeroSpec() OperatorSpec
 }
 
 func lookupVariant(operatorType OperatorType) (operatorVariant, bool) {
@@ -59,49 +47,30 @@ func lookupVariant(operatorType OperatorType) (operatorVariant, bool) {
 		}
 	}
 
-	return operatorVariant{}, false
+	return nil, false
 }
 
-// decodeStrict rejects unknown fields. Its messages avoid the phrase "unknown field",
-// which the request binding would rewrite with the outer struct's field names.
-func decodeStrict(data []byte, target any, subject string) *FieldError {
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
-
-	err := decoder.Decode(target)
-	if err == nil {
-		return nil
+func decodeSpec(variant operatorVariant, data []byte, path string) (OperatorSpec, error) {
+	spec := reflect.New(reflect.TypeOf(variant.zeroSpec()))
+	if err := decodeStrict(data, spec.Interface(), path); err != nil {
+		return nil, err
 	}
 
-	var typeErr *json.UnmarshalTypeError
-	if errors.As(err, &typeErr) {
-		return &FieldError{Path: typeErr.Field, Message: "must be " + jsonTypeName(typeErr.Type)}
-	}
-
-	if field, ok := strings.CutPrefix(err.Error(), "json: unknown field "); ok {
-		return &FieldError{Path: strings.Trim(field, `"`), Message: "is not a field of " + subject}
-	}
-
-	return &FieldError{Message: err.Error()}
+	return spec.Elem().Interface().(OperatorSpec), nil
 }
 
-func jsonTypeName(t reflect.Type) string {
-	switch t.Kind() {
-	case reflect.Bool:
-		return "a boolean"
-	case reflect.String:
-		return "a string"
-	case reflect.Slice, reflect.Array:
-		return "an array"
-	case reflect.Map, reflect.Struct:
-		return "an object"
-	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
-		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64,
-		reflect.Float32, reflect.Float64:
-		return "a number"
-	default:
-		return "a " + t.String()
-	}
+func isSpecOf(variant operatorVariant, spec any) bool {
+	return reflect.TypeOf(spec) == reflect.TypeOf(variant.zeroSpec())
+}
+
+// schemaRef follows how the OpenAPI reflector names a type of this package.
+func schemaRef(variant operatorVariant) string {
+	name := reflect.TypeOf(variant).Name()
+	return "#/components/schemas/Logpipelinetypes" + strings.ToUpper(name[:1]) + name[1:]
+}
+
+func decodeStrict(data []byte, target any, path string) error {
+	return binding.JSON.BindBody(bytes.NewReader(data), target, binding.WithDisallowUnknownFields(true), binding.WithUnknownFieldContext(path))
 }
 
 func newFieldErrorsError(fields []FieldError) error {
