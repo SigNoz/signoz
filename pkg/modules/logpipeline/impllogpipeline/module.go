@@ -23,8 +23,8 @@ func (module *module) Collect(ctx context.Context, orgID valuer.UUID) (map[strin
 	}
 
 	return map[string]any{
-		"logs_pipeline.total.count":   total,
-		"logs_pipeline.enabled.count": enabled,
+		"logpipeline.total.count":   total,
+		"logpipeline.enabled.count": enabled,
 	}, nil
 }
 
