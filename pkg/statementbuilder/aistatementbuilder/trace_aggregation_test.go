@@ -924,3 +924,20 @@ func TestBuild_AggregateOverMismatch(t *testing.T) {
 		})
 	}
 }
+
+// The entry-point predicate is two conditions joined by AND, so the negation has to wrap both.
+func TestBuild_Aggregation_NegatedCompoundPredicateInOr(t *testing.T) {
+	b := newTestBuilder(t)
+	stmt, err := b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeScalar,
+		qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+			Signal:        telemetrytypes.SignalTraces,
+			AggregateOver: qbtypes.AggregateOverTraces,
+			Aggregations:  []qbtypes.TraceAggregation{{Expression: "count()"}},
+			Filter:        &qbtypes.Filter{Expression: "NOT (isEntryPoint = true) OR service.name = 'other'"},
+		}, nil)
+	require.NoError(t, err)
+
+	sql := renderSQL(t, stmt)
+	assert.Contains(t, sql, "NOT (((name, resource_string_service$$name) GLOBAL IN (SELECT DISTINCT name, serviceName from signoz_traces.distributed_top_level_operations WHERE time >= toDateTime(1747947419))) AND parent_span_id != '')")
+	assert.NotContains(t, sql, "NOT ((name, resource_string_service$$name) GLOBAL IN")
+}

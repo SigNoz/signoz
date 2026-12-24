@@ -1,6 +1,7 @@
 package querybuilder
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/huandu/go-sqlbuilder"
@@ -91,7 +92,8 @@ func (visitor *filterExpressionVisitor) traceTerm(primary grammar.IPrimaryContex
 		return nil, nil
 	}
 	if negated {
-		pred = visitor.builder.Not(pred)
+		// A predicate can hold a bare AND, which NOT would otherwise split.
+		pred = fmt.Sprintf("NOT (%s)", pred)
 	}
 	if resource {
 		return []TraceFilterBranch{{Resource: pred}}, nil

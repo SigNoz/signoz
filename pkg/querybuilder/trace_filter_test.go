@@ -43,8 +43,8 @@ func TestPrepareTraceFilter(t *testing.T) {
 			name:   "NegatedGroup_IndependentBranches",
 			filter: "NOT (x = 'ingress' AND a = 'http') OR b = 'llm'",
 			branches: []TraceFilterBranch{
-				{Resource: "NOT x_cond"},
-				{Span: "NOT a_cond"},
+				{Resource: "NOT (x_cond)"},
+				{Span: "NOT (a_cond)"},
 				{Span: "b_cond"},
 			},
 		},
