@@ -8,7 +8,6 @@
 
 .table {
 	--tanstack-cell-padding-override: 12px;
-	--tanstack-cell-padding-right-override: 24px;
 	--tanstack-table-header-cell-bg: var(--l1-background);
 	--tanstack-table-header-cell-color: var(--l2-foreground);
 	--tanstack-table-cell-bg: var(--l1-background);
@@ -27,6 +26,11 @@
 		font-weight: 600;
 		letter-spacing: 0.44px;
 		/* stylelint-enable property-disallowed-list */
+	}
+
+	// Titles wrap instead of truncating in the narrow columns.
+	th span {
+		white-space: normal;
 	}
 
 	th:first-child,
