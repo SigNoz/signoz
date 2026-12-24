@@ -1,5 +1,10 @@
 import type { ComponentProps } from 'react';
 import {
+	type InframonitoringtypesPodCountsByStatusDTO,
+	type InframonitoringtypesPodRecordDTO,
+	InframonitoringtypesPodStatusDTO,
+} from 'api/generated/services/sigNoz.schemas';
+import {
 	InfraMonitoringEntity,
 	VIEW_TYPES,
 } from 'container/InfraMonitoringK8sV2/constants';
@@ -25,10 +30,43 @@ jest.mock('pages/DashboardPage/DashboardContainer', () => ({
 
 type DashboardProps = ComponentProps<typeof DashboardContainer>;
 
-const podNamed = (name: string): never =>
-	({ meta: { 'k8s.pod.name': name } }) as never;
+const POD_COUNTS: InframonitoringtypesPodCountsByStatusDTO = {
+	completed: 0,
+	containerCannotRun: 0,
+	containerCreating: 0,
+	crashLoopBackOff: 0,
+	createContainerConfigError: 0,
+	errImagePull: 0,
+	error: 0,
+	evicted: 0,
+	failed: 0,
+	imagePullBackOff: 0,
+	nodeAffinity: 0,
+	nodeLost: 0,
+	oomKilled: 0,
+	pending: 0,
+	running: 0,
+	shutdown: 0,
+	unexpectedAdmissionError: 0,
+	unknown: 0,
+};
 
-function mount(pod: never): JSX.Element {
+const podNamed = (name: string): InframonitoringtypesPodRecordDTO => ({
+	meta: { 'k8s.pod.name': name },
+	podAge: 0,
+	podCPU: 0,
+	podCPULimit: 0,
+	podCPURequest: 0,
+	podCountsByStatus: POD_COUNTS,
+	podMemory: 0,
+	podMemoryLimit: 0,
+	podMemoryRequest: 0,
+	podRestarts: 0,
+	podStatus: InframonitoringtypesPodStatusDTO.running,
+	podUID: name,
+});
+
+function mount(pod: InframonitoringtypesPodRecordDTO): JSX.Element {
 	return (
 		<GlobalTimeProvider initialTime="30m">
 			<EntityMetrics

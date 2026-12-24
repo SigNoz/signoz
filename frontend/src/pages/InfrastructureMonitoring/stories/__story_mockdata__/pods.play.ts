@@ -8,6 +8,7 @@ import {
 	openKeySuggestions,
 	typeFilter,
 } from 'components/QueryBuilderV2/QueryV2/QuerySearch/stories/__story_mockdata__/querySearch.play';
+import { VIEWS } from 'container/InfraMonitoringK8sV2/constants';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import {
@@ -27,7 +28,11 @@ interface PlayContext {
 export const openDrawerChartActions = async ({
 	args,
 }: PlayContext): Promise<void> => {
-	if (!args.drawer || args.dataState !== 'loaded') {
+	if (
+		!args.drawer ||
+		args.drawerTab !== VIEWS.METRICS ||
+		args.dataState !== 'loaded'
+	) {
 		return;
 	}
 

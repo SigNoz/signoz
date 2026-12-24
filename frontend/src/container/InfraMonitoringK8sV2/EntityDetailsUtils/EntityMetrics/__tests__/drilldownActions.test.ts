@@ -1,3 +1,4 @@
+import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
 import { InfraMonitoringEntity } from 'container/InfraMonitoringK8sV2/constants';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
@@ -31,7 +32,7 @@ const env = fakeActionEnvironment(initialQueriesMap.metrics, {
 const context: InteractionContext = {
 	panelId: 'cpu-usage',
 	queryName: 'A',
-	signal: 'metrics' as InteractionContext['signal'],
+	signal: TelemetrytypesSignalDTO.metrics,
 	filters: [],
 	timeRange: { startTime: START_MS + 60_000, endTime: START_MS + 120_000 },
 };
@@ -61,7 +62,7 @@ function actionsFor(
 
 function explorerParams(selectedInterval?: string): URLSearchParams {
 	actionsFor('signoz/TimeSeriesPanel', selectedInterval)[0].run?.();
-	const [url, newTab] = (env.navigate as jest.Mock).mock.lastCall;
+	const [url, newTab] = jest.mocked(env.navigate).mock.lastCall ?? [''];
 	expect(url).toContain(`${ROUTES.METRICS_EXPLORER_EXPLORER}?`);
 	expect(newTab).toBe(true);
 	return new URLSearchParams(url.split('?')[1]);
