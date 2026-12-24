@@ -18,33 +18,33 @@ func TestLogPipelineSpecUnmarshalJSON(t *testing.T) {
 	testCases := []struct {
 		name   string
 		json   string
-		want   []Operator
+		want   []OperatorEnvelope
 		errMsg string
 	}{
 		{
 			name: "TypedSpec",
 			json: `{"operators": [{"type": "remove", "name": "drop", "enabled": true, "spec": {"field": {"name": "password", "fieldContext": "attribute"}}}]}`,
-			want: []Operator{{Type: OperatorTypeRemove, Name: "drop", Enabled: new(true), Spec: RemoveSpec{Field: attributeField("password")}}},
+			want: []OperatorEnvelope{{Type: OperatorTypeRemove, Name: "drop", Enabled: new(true), Spec: &RemoveSpec{Field: attributeField("password")}}},
 		},
 		{
 			name: "NoOperators",
 			json: `{"operators": []}`,
-			want: []Operator{},
+			want: []OperatorEnvelope{},
 		},
 		{
 			name: "MissingSpec_LeftForValidate",
 			json: `{"operators": [{"type": "remove", "name": "drop", "enabled": true}]}`,
-			want: []Operator{{Type: OperatorTypeRemove, Name: "drop", Enabled: new(true)}},
+			want: []OperatorEnvelope{{Type: OperatorTypeRemove, Name: "drop", Enabled: new(true)}},
 		},
 		{
 			name: "MissingType_LeftForValidate",
 			json: `{"operators": [{"name": "drop", "enabled": false, "spec": {}}]}`,
-			want: []Operator{{Name: "drop", Enabled: new(false)}},
+			want: []OperatorEnvelope{{Name: "drop", Enabled: new(false)}},
 		},
 		{
 			name: "UnknownType_LeftForValidate",
 			json: `{"operators": [{"type": "csv_parser", "name": "csv", "enabled": true, "spec": {}}]}`,
-			want: []Operator{{Type: OperatorType{valuer.NewString("csv_parser")}, Name: "csv", Enabled: new(true), Spec: json.RawMessage(`{}`)}},
+			want: []OperatorEnvelope{{Type: OperatorType{valuer.NewString("csv_parser")}, Name: "csv", Enabled: new(true), Spec: json.RawMessage(`{}`)}},
 		},
 		{
 			name:   "WrongSpecFieldType",
@@ -71,17 +71,17 @@ func TestLogPipelineSpecUnmarshalJSON(t *testing.T) {
 func TestOperatorMarshalJSON(t *testing.T) {
 	testCases := []struct {
 		name     string
-		operator Operator
+		operator OperatorEnvelope
 		want     string
 	}{
 		{
 			name:     "Remove",
-			operator: Operator{Type: OperatorTypeRemove, Name: "drop", Enabled: new(true), Spec: RemoveSpec{Field: attributeField("password")}},
+			operator: OperatorEnvelope{Type: OperatorTypeRemove, Name: "drop", Enabled: new(true), Spec: RemoveSpec{Field: attributeField("password")}},
 			want:     `{"type": "remove", "name": "drop", "enabled": true, "spec": {"field": {"name": "password", "fieldContext": "attribute", "fieldDataType": "", "signal": ""}}}`,
 		},
 		{
 			name:     "Disabled",
-			operator: Operator{Type: OperatorTypeRemove, Name: "drop-token", Enabled: new(false), Spec: RemoveSpec{Field: attributeField("token")}},
+			operator: OperatorEnvelope{Type: OperatorTypeRemove, Name: "drop-token", Enabled: new(false), Spec: RemoveSpec{Field: attributeField("token")}},
 			want:     `{"type": "remove", "name": "drop-token", "enabled": false, "spec": {"field": {"name": "token", "fieldContext": "attribute", "fieldDataType": "", "signal": ""}}}`,
 		},
 	}

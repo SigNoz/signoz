@@ -19,7 +19,7 @@ func validPostableLogPipeline() *PostableLogPipeline {
 		Name:        "checkout",
 		DisplayName: "Checkout",
 		Filter:      `resource["service.name"] == "checkout"`,
-		Spec: LogPipelineSpec{Operators: []Operator{
+		Spec: LogPipelineSpec{Operators: []OperatorEnvelope{
 			{Type: OperatorTypeRemove, Name: "drop-password", Enabled: &enabled, Spec: RemoveSpec{Field: telemetrytypes.TelemetryFieldKey{Name: "password", FieldContext: telemetrytypes.FieldContextAttribute}}},
 		}},
 	}
@@ -32,7 +32,7 @@ func TestPostableLogPipelineValidate(t *testing.T) {
 		errMsg string
 	}{
 		{name: "Valid", change: func(*PostableLogPipeline) {}},
-		{name: "NoOperators_Valid", change: func(p *PostableLogPipeline) { p.Spec.Operators = []Operator{} }},
+		{name: "NoOperators_Valid", change: func(p *PostableLogPipeline) { p.Spec.Operators = []OperatorEnvelope{} }},
 		{name: "LongestName_Valid", change: func(p *PostableLogPipeline) { p.Name = strings.Repeat("a", 63) }},
 		{name: "GenerateName_Valid", change: func(p *PostableLogPipeline) { p.Name, p.GenerateName = "", true }},
 		{name: "NameAndGenerateName", change: func(p *PostableLogPipeline) { p.GenerateName = true }, errMsg: "name: must be empty"},

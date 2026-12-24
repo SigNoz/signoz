@@ -16,7 +16,7 @@ func TestOperatorDiscriminatorMappingResolves(t *testing.T) {
 	require.NoError(t, reflector.AddOperation(operation))
 
 	schemas := reflector.Spec.Components.Schemas.MapOfSchemaOrRefValues
-	operator, ok := schemas["LogpipelinetypesOperator"]
+	operator, ok := schemas["LogpipelinetypesOperatorEnvelope"]
 	require.True(t, ok)
 	require.NotNil(t, operator.Schema)
 
@@ -34,9 +34,9 @@ func TestOperatorDiscriminatorMappingResolves(t *testing.T) {
 	}{
 		{name: "Remove", operatorType: OperatorTypeRemove, schema: "LogpipelinetypesOperatorRemove"},
 	}
-	require.Len(t, testCases, len(operatorSpecs), "every registered operator needs a case")
-	assert.Len(t, mapping, len(operatorSpecs))
-	assert.Len(t, operator.Schema.OneOf, len(operatorSpecs))
+	require.Len(t, testCases, len(registeredOperators), "every registered operator needs a case")
+	assert.Len(t, mapping, len(registeredOperators))
+	assert.Len(t, operator.Schema.OneOf, len(registeredOperators))
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

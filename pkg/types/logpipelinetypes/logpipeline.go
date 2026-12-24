@@ -37,7 +37,7 @@ type LogPipeline struct {
 }
 
 type LogPipelineSpec struct {
-	Operators []Operator `json:"operators" required:"true" nullable:"false" description:"The operators, in the order they run. Can be empty."`
+	Operators []OperatorEnvelope `json:"operators" required:"true" nullable:"false" description:"The operators, in the order they run. Can be empty."`
 }
 
 type GettableLogPipeline = LogPipeline
@@ -190,14 +190,14 @@ func (spec LogPipelineSpec) Validate() error {
 	}
 
 	seen := make(map[string]struct{}, len(spec.Operators))
-	for idx, operator := range spec.Operators {
-		if err := operator.validate(idx); err != nil {
+	for idx, envelope := range spec.Operators {
+		if err := envelope.validate(idx); err != nil {
 			return err
 		}
-		if _, ok := seen[operator.Name]; ok {
-			return newInvalidInputf("spec.operators[%d].name: %q is used by another operator", idx, operator.Name)
+		if _, ok := seen[envelope.Name]; ok {
+			return newInvalidInputf("spec.operators[%d].name: %q is used by another operator", idx, envelope.Name)
 		}
-		seen[operator.Name] = struct{}{}
+		seen[envelope.Name] = struct{}{}
 	}
 
 	return nil

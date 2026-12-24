@@ -21,3 +21,15 @@ type operatorRemove struct {
 	Enabled bool       `json:"enabled" required:"true" description:"Only an enabled operator runs; a disabled one is saved but skipped."`
 	Spec    RemoveSpec `json:"spec" required:"true" description:"Removes a field."`
 }
+
+func (operatorRemove) operatorType() OperatorType {
+	return OperatorTypeRemove
+}
+
+func (operatorRemove) schemaName() string {
+	return "LogpipelinetypesOperatorRemove"
+}
+
+func (operatorRemove) newSpec() OperatorSpec {
+	return &RemoveSpec{}
+}
