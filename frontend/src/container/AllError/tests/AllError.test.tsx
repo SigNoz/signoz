@@ -88,7 +88,7 @@ const postListErrorsSpy = jest.fn();
 
 describe('Exceptions - All Errors', () => {
 	beforeEach(() => {
-		(useSelector as jest.Mock).mockReturnValue({
+		(useSelector as unknown as jest.Mock).mockReturnValue({
 			maxTime: 1000,
 			minTime: 0,
 			loading: false,

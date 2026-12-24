@@ -17,7 +17,7 @@ import {
 import TimezoneProvider from 'providers/Timezone';
 import configureStore from 'redux-mock-store';
 import { createAppContextMock } from 'tests/fixtures/appContextMock';
-import thunk from 'redux-thunk';
+import { thunk } from 'redux-thunk';
 import store from 'store';
 import { AppState } from 'store/reducers';
 import { QueryBuilderContextType } from 'types/common/queryBuilder';

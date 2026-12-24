@@ -11,7 +11,7 @@ export const ApplyForm = styled(Form)`
 	&&& {
 		width: 100%;
 	}
-`;
+` as unknown as typeof Form;
 
 export const LicenseInput = styled(Form.Item)`
 	width: 200px;

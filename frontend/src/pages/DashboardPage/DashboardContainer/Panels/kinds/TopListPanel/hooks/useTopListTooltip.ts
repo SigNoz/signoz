@@ -5,7 +5,7 @@ import {
 	useRef,
 } from 'react';
 import { useTooltip, useTooltipInPortal } from '@visx/tooltip';
-import type { TooltipInPortalProps } from '@visx/tooltip/lib/hooks/useTooltipInPortal';
+import type { TooltipInPortalProps } from '@visx/tooltip';
 
 /** Above the dashboard grid, like the chart tooltips. */
 const TOOLTIP_Z_INDEX = 1000;
