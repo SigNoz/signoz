@@ -6,6 +6,7 @@ import (
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -46,29 +47,14 @@ func TestLogPipelineSpecUnmarshalJSON(t *testing.T) {
 			want: []Operator{{Name: "drop", Enabled: new(false)}},
 		},
 		{
-			name:   "UnknownType",
-			json:   `{"operators": [{"type": "csv_parser", "name": "csv", "enabled": true, "spec": {}}]}`,
-			errMsg: `spec.operators[0].type: "csv_parser" is not an operator type`,
-		},
-		{
-			name:   "UnknownSpecField_PathHasIndex",
-			json:   `{"operators": [{"type": "remove", "name": "a", "enabled": true, "spec": {"field": {"name": "a", "fieldContext": "attribute"}}}, {"type": "remove", "name": "b", "enabled": true, "spec": {"feild": {"name": "b", "fieldContext": "attribute"}}}]}`,
-			errMsg: `unknown field "feild" in spec.operators[1].spec`,
+			name: "UnknownType_LeftForValidate",
+			json: `{"operators": [{"type": "csv_parser", "name": "csv", "enabled": true, "spec": {}}]}`,
+			want: []Operator{{Type: OperatorType{valuer.NewString("csv_parser")}, Name: "csv", Enabled: new(true), Spec: json.RawMessage(`{}`)}},
 		},
 		{
 			name:   "WrongSpecFieldType",
 			json:   `{"operators": [{"type": "remove", "name": "r", "enabled": true, "spec": {"field": {"name": 1}}}]}`,
-			errMsg: "request body contains invalid field value",
-		},
-		{
-			name:   "UnknownEnvelopeField",
-			json:   `{"operators": [{"type": "remove", "name": "a", "enabled": true, "spec": {"field": {"name": "a", "fieldContext": "attribute"}}, "id": "x"}]}`,
-			errMsg: `unknown field "id" in spec.operators[0]`,
-		},
-		{
-			name:   "UnknownSpecLevelField",
-			json:   `{"operators": [], "processors": []}`,
-			errMsg: `unknown field "processors" in spec`,
+			errMsg: "cannot unmarshal number into Go struct field RemoveSpec.field.name of type string",
 		},
 	}
 
@@ -77,8 +63,6 @@ func TestLogPipelineSpecUnmarshalJSON(t *testing.T) {
 			var spec LogPipelineSpec
 			err := json.Unmarshal([]byte(testCase.json), &spec)
 			if testCase.errMsg != "" {
-				require.Error(t, err)
-				assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
 				assert.ErrorContains(t, err, testCase.errMsg)
 				return
 			}

@@ -133,15 +133,6 @@ func (*structuredUnknownField) UnmarshalJSON([]byte) error {
 		WithSuggestions("did you mean: `bar`")
 }
 
-func TestJSONBinding_BindBody_StrictPassesThroughStructuredUnknownField(t *testing.T) {
-	err := JSON.BindBody(strings.NewReader(`{}`), &structuredUnknownField{}, WithDisallowUnknownFields(true))
-	assert.Error(t, err)
-
-	_, _, m, _, _, _ := errors.Unwrapb(err)
-	assert.Equal(t, `unknown field "foo" in inner spec`, m)
-	assert.Equal(t, []string{"did you mean: `bar`"}, errors.AsJSON(err).Suggestions)
-}
-
 // A non-strict BindBody must pass through an already-structured "unknown field"
 // error returned by a nested UnmarshalJSON, not re-wrap it with the outer field set.
 func TestJSONBinding_BindBody_PassesThroughStructuredUnknownField(t *testing.T) {

@@ -1,12 +1,11 @@
 package logpipelinetypes
 
 import (
-	"bytes"
+	"encoding/json"
 	"reflect"
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/http/binding"
 )
 
 // operatorVariants lists every operator type: Go cannot enumerate the types that
@@ -50,9 +49,9 @@ func lookupVariant(operatorType OperatorType) (operatorVariant, bool) {
 	return nil, false
 }
 
-func decodeSpec(variant operatorVariant, data []byte, path string) (OperatorSpec, error) {
+func decodeSpec(variant operatorVariant, data []byte) (OperatorSpec, error) {
 	spec := reflect.New(reflect.TypeOf(variant.zeroSpec()))
-	if err := decodeStrict(data, spec.Interface(), path); err != nil {
+	if err := json.Unmarshal(data, spec.Interface()); err != nil {
 		return nil, err
 	}
 
@@ -67,10 +66,6 @@ func isSpecOf(variant operatorVariant, spec any) bool {
 func schemaRef(variant operatorVariant) string {
 	name := reflect.TypeOf(variant).Name()
 	return "#/components/schemas/Logpipelinetypes" + strings.ToUpper(name[:1]) + name[1:]
-}
-
-func decodeStrict(data []byte, target any, path string) error {
-	return binding.JSON.BindBody(bytes.NewReader(data), target, binding.WithDisallowUnknownFields(true), binding.WithUnknownFieldContext(path))
 }
 
 func newFieldErrorsError(fields []FieldError) error {

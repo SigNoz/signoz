@@ -50,39 +50,14 @@ func (Operator) PrepareJSONSchema(schema *jsonschema.Schema) error {
 	return nil
 }
 
-// UnmarshalJSON decodes each operator's spec into the struct its type registers, so a
-// decode error carries the operator's index in its path.
-func (spec *LogPipelineSpec) UnmarshalJSON(data []byte) error {
-	var raw struct {
-		Operators []json.RawMessage `json:"operators"`
-	}
-	if err := decodeStrict(data, &raw, "spec"); err != nil {
-		return err
-	}
-
-	var operators []Operator
-	if raw.Operators != nil {
-		operators = make([]Operator, len(raw.Operators))
-	}
-	for idx, rawOperator := range raw.Operators {
-		if err := operators[idx].decode(rawOperator, fmt.Sprintf("spec.operators[%d]", idx)); err != nil {
-			return err
-		}
-	}
-
-	spec.Operators = operators
-
-	return nil
-}
-
-func (operator *Operator) decode(data []byte, path string) error {
+func (operator *Operator) UnmarshalJSON(data []byte) error {
 	var raw struct {
 		Type    OperatorType    `json:"type"`
 		Name    string          `json:"name"`
 		Enabled *bool           `json:"enabled"`
 		Spec    json.RawMessage `json:"spec"`
 	}
-	if err := decodeStrict(data, &raw, path); err != nil {
+	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
 
@@ -96,10 +71,12 @@ func (operator *Operator) decode(data []byte, path string) error {
 
 	variant, ok := lookupVariant(raw.Type)
 	if !ok {
-		return newUnknownOperatorTypeError(path, raw.Type)
+		// validate reports the unknown type with the operator's index.
+		operator.Spec = raw.Spec
+		return nil
 	}
 
-	spec, err := decodeSpec(variant, raw.Spec, path+".spec")
+	spec, err := decodeSpec(variant, raw.Spec)
 	if err != nil {
 		return err
 	}

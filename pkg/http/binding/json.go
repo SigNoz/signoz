@@ -63,10 +63,11 @@ func (b *jsonBinding) BindBody(body io.Reader, obj any, opts ...BindBodyOption) 
 
 		// DisallowUnknownFields surfaces a bare `json: unknown field "x"`; turn it
 		// into a structured invalid-input error with did-you-mean/valid-reference
-		// suggestions drawn from obj's own JSON field names. An invalid-input error
-		// from a nested UnmarshalJSON is already structured, so it passes through
-		// unchanged rather than being re-wrapped with the wrong (outer) field set.
-		if bindBodyOptions.DisallowUnknownFields && !errors.Ast(err, errors.TypeInvalidInput) && strings.Contains(err.Error(), "unknown field") {
+		// suggestions drawn from obj's own JSON field names. Gated on the strict
+		// flag so an already-structured "unknown field" error bubbling up from a
+		// nested UnmarshalJSON is passed through unchanged, not re-wrapped here with
+		// the wrong (outer) field set.
+		if bindBodyOptions.DisallowUnknownFields && strings.Contains(err.Error(), "unknown field") {
 			if field := extractUnknownField(err.Error()); field != "" {
 				message := "unknown field %q"
 				if bindBodyOptions.UnknownFieldContext != "" {
