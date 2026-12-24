@@ -21,11 +21,6 @@ jest.mock('container/AIAssistant/ConversationView', () => ({
 	default: (): JSX.Element => <div data-testid="conversation-view" />,
 }));
 
-jest.mock('container/AIAssistant/components/ConversationsList', () => ({
-	__esModule: true,
-	default: (): JSX.Element => <div data-testid="conversations-list" />,
-}));
-
 jest.mock('components/Noz/Noz', () => ({
 	__esModule: true,
 	default: (): JSX.Element => <div data-testid="noz" />,
@@ -206,7 +201,7 @@ describe('AIAssistantPage', () => {
 				state: { fromInApp: true, returnTo: '/dashboard/abc?relativeTime=1h' },
 			});
 		});
-		// …then switched to another conversation, the way the list does it.
+		// …then switched to another conversation, the way the switcher does it.
 		act(() => {
 			useAIAssistantStore.getState().setActiveConversation('second');
 			navigate(ROUTES.AI_ASSISTANT.replace(':conversationId', 'second'));

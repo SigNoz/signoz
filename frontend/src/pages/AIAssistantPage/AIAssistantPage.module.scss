@@ -16,6 +16,13 @@
 	flex-shrink: 0;
 }
 
+.headerStart {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-2);
+	min-width: 0;
+}
+
 .title {
 	display: flex;
 	align-items: center;
@@ -23,6 +30,12 @@
 	font-size: 16px;
 	font-weight: 600;
 	color: var(--l1-foreground);
+}
+
+// Lifts the larger label onto the chat title's baseline.
+.titleLabel {
+	position: relative;
+	top: -1px;
 }
 
 .body {

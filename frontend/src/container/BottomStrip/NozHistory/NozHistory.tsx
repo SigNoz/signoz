@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 import { Button } from '@signozhq/ui/button';
 import {
 	Popover,
@@ -14,6 +14,7 @@ import {
 } from 'container/AIAssistant/events';
 import { normalizePage } from 'container/AIAssistant/hooks/useAIAssistantAnalyticsContext';
 import { useOpenConversation } from 'container/AIAssistant/hooks/useOpenConversation';
+import { useRecentConversations } from 'container/AIAssistant/hooks/useRecentConversations';
 import {
 	openAIAssistant,
 	useAIAssistantStore,
@@ -37,7 +38,6 @@ const AVOID = [supportChatObstacle];
 function NozHistory(): JSX.Element | null {
 	const { pathname } = useAppLocation();
 	const isAIAssistantEnabled = useIsAIAssistantEnabled();
-	const conversations = useAIAssistantStore((s) => s.conversations);
 	const isDrawerOpen = useAIAssistantStore((s) => s.isDrawerOpen);
 	const openConversation = useOpenConversation(
 		AIAssistantOpenSource.BottomStrip,
@@ -74,16 +74,7 @@ function NozHistory(): JSX.Element | null {
 		}
 	}, [clearance, history, isOpen, showHistory]);
 
-	// Chats saved on the server, newest first; unsent drafts don't count.
-	const recent = useMemo(
-		() =>
-			Object.values(conversations)
-				.filter((c) => c.threadId && !c.archived)
-				.sort(
-					(a, b) => (b.updatedAt ?? b.createdAt) - (a.updatedAt ?? a.createdAt),
-				),
-		[conversations],
-	);
+	const recent = useRecentConversations();
 
 	const handleSelect = useCallback(
 		(conversation: Conversation): void => {
@@ -118,7 +109,7 @@ function NozHistory(): JSX.Element | null {
 		}
 	}, []);
 
-	// The full page lists its chats in its own sidebar.
+	// The full page switches chats from its own header.
 	const isAIAssistantPage = !!matchRoute(pathname, ROUTES.AI_ASSISTANT, {
 		exact: true,
 	});
