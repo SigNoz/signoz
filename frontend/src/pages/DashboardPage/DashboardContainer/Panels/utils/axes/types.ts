@@ -39,7 +39,7 @@ export interface ResolveAxesArgs {
 	axes?: DashboardtypesAxesDTO;
 	/** `formatting.unit`: the primary axis unit. */
 	unit?: string;
-	/** `formatting.decimalPrecision`: inherited by a secondary axis with none of its own. */
+	/** `formatting.decimalPrecision`: the primary axis's, inherited by a secondary axis with none of its own. */
 	decimalPrecision?: DashboardtypesPrecisionOptionDTO;
 	thresholds?: DashboardtypesAxisThresholdDTO[] | null;
 	/** Scale keys the panel's series resolved to (`resolveSeriesScaleKey`); decides which axes are drawn. */
