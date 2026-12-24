@@ -68,6 +68,6 @@ func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.U
 	return module.store.Delete(ctx, orgID, id)
 }
 
-func (module *module) UpdatePosition(ctx context.Context, orgID valuer.UUID, updatable *logpipelinetypes.UpdatableLogPipelineOrder) error {
+func (module *module) UpdatePosition(ctx context.Context, orgID valuer.UUID, updatable *logpipelinetypes.UpdatableLogPipelinePosition) error {
 	return module.store.UpdatePositionByOrgID(ctx, orgID, updatable)
 }

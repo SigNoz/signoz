@@ -60,7 +60,7 @@ type UpdatableLogPipeline struct {
 	UpdatedAt   time.Time       `json:"updatedAt" required:"true" description:"The updatedAt of the pipeline this change is based on. The request is rejected if the pipeline changed since."`
 }
 
-type UpdatableLogPipelineOrder struct {
+type UpdatableLogPipelinePosition struct {
 	IDs []valuer.UUID `json:"ids" required:"true" nullable:"false" description:"The ids of all the pipelines, in the order they should run."`
 }
 
@@ -111,13 +111,13 @@ func NewErrLogPipelineStale(id valuer.UUID) error {
 	return errors.Newf(errors.TypeAlreadyExists, ErrCodeLogPipelineStale, "log pipeline %s changed since it was read, read it again and retry", id.StringValue())
 }
 
-func NewErrLogPipelineOrderStale() error {
+func NewErrLogPipelinePositionStale() error {
 	return errors.Newf(errors.TypeAlreadyExists, ErrCodeLogPipelineStale, "log pipelines were reordered concurrently, read them again and retry")
 }
 
 // Apply returns the moves of the pipelines whose position changed. It expects
 // every pipeline of the org, in order.
-func (updatable *UpdatableLogPipelineOrder) Apply(pipelines []*LogPipeline) ([]*LogPipelineMove, error) {
+func (updatable *UpdatableLogPipelinePosition) Apply(pipelines []*LogPipeline) ([]*LogPipelineMove, error) {
 	byID := make(map[valuer.UUID]*LogPipeline, len(pipelines))
 	for _, pipeline := range pipelines {
 		byID[pipeline.ID] = pipeline
@@ -168,7 +168,7 @@ func (updatable *UpdatableLogPipeline) Validate() error {
 	return validateUpdatedAt(updatable.UpdatedAt)
 }
 
-func (updatable *UpdatableLogPipelineOrder) Validate() error {
+func (updatable *UpdatableLogPipelinePosition) Validate() error {
 	if updatable.IDs == nil {
 		return newInvalidInputf("ids: is required")
 	}

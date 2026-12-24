@@ -112,7 +112,7 @@ def test_reorder_after_concurrent_creates(
 ):
     headers = {"Authorization": f"Bearer {get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)}"}
     collection = signoz.self.host_configs["8080"].get(LOG_PIPELINES_BASE)
-    order = signoz.self.host_configs["8080"].get(f"{LOG_PIPELINES_BASE}/order")
+    position = signoz.self.host_configs["8080"].get(f"{LOG_PIPELINES_BASE}/position")
 
     with ThreadPoolExecutor(max_workers=8) as executor:
         responses = list(executor.map(lambda idx: requests.post(collection, json={"name": f"pipeline-{idx}", **CONTENT}, headers=headers, timeout=10), range(8)))
@@ -140,11 +140,11 @@ def test_reorder_after_concurrent_creates(
     assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
     body = {"ids": ids[::-1]}
 
-    response = requests.put(order, json={**body, "ids": ids[1:]}, headers=headers, timeout=5)
+    response = requests.put(position, json={**body, "ids": ids[1:]}, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
-    response = requests.put(order, json={"ids": [*ids, str(uuid.uuid4())]}, headers=headers, timeout=5)
+    response = requests.put(position, json={"ids": [*ids, str(uuid.uuid4())]}, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
-    response = requests.put(order, json=body, headers=headers, timeout=5)
+    response = requests.put(position, json=body, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text
     assert [pipeline["id"] for pipeline in requests.get(collection, headers=headers, timeout=5).json()["data"]["pipelines"]] == ids[::-1]
 
@@ -156,7 +156,7 @@ def test_reorder_after_concurrent_creates(
     remaining = [pipeline_id for pipeline_id in ids[::-1] if pipeline_id != ids[3]]
     assert [pipeline["id"] for pipeline in requests.get(collection, headers=headers, timeout=5).json()["data"]["pipelines"]] == [*remaining, last]
 
-    response = requests.put(order, json={"ids": [last, *remaining]}, headers=headers, timeout=5)
+    response = requests.put(position, json={"ids": [last, *remaining]}, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text
     assert [pipeline["id"] for pipeline in requests.get(collection, headers=headers, timeout=5).json()["data"]["pipelines"]] == [last, *remaining]
 
@@ -177,7 +177,7 @@ def test_roles(
     editor = {"Authorization": f"Bearer {get_token('editor+logpipelines@integration.test', password)}"}
     viewer = {"Authorization": f"Bearer {get_token('viewer+logpipelines@integration.test', password)}"}
     collection = signoz.self.host_configs["8080"].get(LOG_PIPELINES_BASE)
-    order = signoz.self.host_configs["8080"].get(f"{LOG_PIPELINES_BASE}/order")
+    position = signoz.self.host_configs["8080"].get(f"{LOG_PIPELINES_BASE}/position")
 
     response = requests.post(collection, json={"name": "roles", **CONTENT}, headers=editor, timeout=5)
     assert response.status_code == HTTPStatus.CREATED, response.text
@@ -188,13 +188,13 @@ def test_roles(
     assert requests.get(item, headers=viewer, timeout=5).status_code == HTTPStatus.OK
     assert requests.post(collection, json={"name": "viewer", **CONTENT}, headers=viewer, timeout=5).status_code == HTTPStatus.FORBIDDEN
     assert requests.put(item, json={**CONTENT, "state": "enabled", "updatedAt": created["updatedAt"]}, headers=viewer, timeout=5).status_code == HTTPStatus.FORBIDDEN
-    assert requests.put(order, json={"ids": [created["id"]]}, headers=viewer, timeout=5).status_code == HTTPStatus.FORBIDDEN
+    assert requests.put(position, json={"ids": [created["id"]]}, headers=viewer, timeout=5).status_code == HTTPStatus.FORBIDDEN
     assert requests.delete(item, headers=viewer, timeout=5).status_code == HTTPStatus.FORBIDDEN
 
     response = requests.put(item, json={**CONTENT, "state": "enabled", "updatedAt": created["updatedAt"]}, headers=editor, timeout=5)
     assert response.status_code == HTTPStatus.OK, response.text
     pipeline_ids = [pipeline["id"] for pipeline in requests.get(collection, headers=editor, timeout=5).json()["data"]["pipelines"]]
-    assert requests.put(order, json={"ids": pipeline_ids[::-1]}, headers=editor, timeout=5).status_code == HTTPStatus.NO_CONTENT
+    assert requests.put(position, json={"ids": pipeline_ids[::-1]}, headers=editor, timeout=5).status_code == HTTPStatus.NO_CONTENT
 
     response = requests.delete(item, headers=editor, timeout=5)
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text

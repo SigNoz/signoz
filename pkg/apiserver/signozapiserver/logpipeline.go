@@ -65,17 +65,17 @@ func (provider *provider) addLogPipelineRoutes(router *mux.Router) error {
 		return err
 	}
 
-	if err := router.Handle("/api/v2/log_pipelines/order", handler.New(
+	if err := router.Handle("/api/v2/log_pipelines/position", handler.New(
 		provider.authzMiddleware.CheckResources(provider.logPipelineHandler.UpdatePosition, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName),
 		handler.OpenAPIDef{
-			ID:                 "UpdateLogPipelinesOrder",
+			ID:                 "UpdateLogPipelinesPosition",
 			Tags:               []string{"logpipelines"},
 			Summary:            "Reorder log pipelines",
 			Description:        "Sets the order the pipelines run in. ids must list every pipeline. The new order reaches collectors at the next sync.",
-			Request:            new(logpipelinetypes.UpdatableLogPipelineOrder),
+			Request:            new(logpipelinetypes.UpdatableLogPipelinePosition),
 			RequestContentType: "application/json",
 			SuccessStatusCode:  http.StatusNoContent,
-			ErrorStatusCodes:   []int{http.StatusBadRequest, http.StatusNotFound},
+			ErrorStatusCodes:   []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict},
 			SecuritySchemes:    newScopedSecuritySchemes([]string{coretypes.ResourceMetaResourceLogPipeline.Scope(coretypes.VerbUpdate)}),
 			Stability:          handler.StabilityDevelopment,
 		},

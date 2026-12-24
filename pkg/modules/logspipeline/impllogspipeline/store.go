@@ -139,7 +139,7 @@ func (store *store) Update(ctx context.Context, pipeline *logpipelinetypes.LogPi
 	return nil
 }
 
-func (store *store) UpdatePositionByOrgID(ctx context.Context, orgID valuer.UUID, updatable *logpipelinetypes.UpdatableLogPipelineOrder) error {
+func (store *store) UpdatePositionByOrgID(ctx context.Context, orgID valuer.UUID, updatable *logpipelinetypes.UpdatableLogPipelinePosition) error {
 	return store.sqlstore.RunInTxCtx(ctx, nil, func(ctx context.Context) error {
 		pipelines, err := store.listByOrgID(ctx, orgID)
 		if err != nil {
@@ -261,7 +261,7 @@ func (store *store) updatePositions(ctx context.Context, orgID valuer.UUID, move
 		return errors.WrapInternalf(err, errors.CodeInternal, "error in moving log pipelines")
 	}
 	if rowsAffected != int64(len(moves)) {
-		return logpipelinetypes.NewErrLogPipelineOrderStale()
+		return logpipelinetypes.NewErrLogPipelinePositionStale()
 	}
 
 	return nil

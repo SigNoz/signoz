@@ -22,7 +22,7 @@ type Store interface {
 
 	// UpdatePositionByOrgID moves the pipelines of the org into the given order, and fails
 	// with ErrCodeLogPipelineStale if any of them was moved concurrently.
-	UpdatePositionByOrgID(ctx context.Context, orgID valuer.UUID, updatable *UpdatableLogPipelineOrder) error
+	UpdatePositionByOrgID(ctx context.Context, orgID valuer.UUID, updatable *UpdatableLogPipelinePosition) error
 
 	Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error
 

@@ -94,22 +94,22 @@ func TestUpdatableLogPipelineValidate(t *testing.T) {
 	}
 }
 
-func TestUpdatableLogPipelineOrderValidate(t *testing.T) {
+func TestUpdatableLogPipelinePositionValidate(t *testing.T) {
 	first, second := valuer.GenerateUUID(), valuer.GenerateUUID()
 
 	testCases := []struct {
-		name   string
-		order  UpdatableLogPipelineOrder
-		errMsg string
+		name      string
+		updatable UpdatableLogPipelinePosition
+		errMsg    string
 	}{
-		{name: "Valid", order: UpdatableLogPipelineOrder{IDs: []valuer.UUID{first, second}}},
-		{name: "NilIDs", order: UpdatableLogPipelineOrder{}, errMsg: "ids: is required"},
-		{name: "IDTwice", order: UpdatableLogPipelineOrder{IDs: []valuer.UUID{first, second, first}}, errMsg: "is listed more than once"},
+		{name: "Valid", updatable: UpdatableLogPipelinePosition{IDs: []valuer.UUID{first, second}}},
+		{name: "NilIDs", updatable: UpdatableLogPipelinePosition{}, errMsg: "ids: is required"},
+		{name: "IDTwice", updatable: UpdatableLogPipelinePosition{IDs: []valuer.UUID{first, second, first}}, errMsg: "is listed more than once"},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			err := testCase.order.Validate()
+			err := testCase.updatable.Validate()
 			if testCase.errMsg == "" {
 				require.NoError(t, err)
 				return
@@ -119,7 +119,7 @@ func TestUpdatableLogPipelineOrderValidate(t *testing.T) {
 	}
 }
 
-func TestUpdatableLogPipelineOrderApply(t *testing.T) {
+func TestUpdatableLogPipelinePositionApply(t *testing.T) {
 	a, b, c := valuer.GenerateUUID(), valuer.GenerateUUID(), valuer.GenerateUUID()
 	// c sits after a gap left by a delete.
 	pipelines := []*LogPipeline{
@@ -142,7 +142,7 @@ func TestUpdatableLogPipelineOrderApply(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			moves, err := (&UpdatableLogPipelineOrder{IDs: testCase.ids}).Apply(pipelines)
+			moves, err := (&UpdatableLogPipelinePosition{IDs: testCase.ids}).Apply(pipelines)
 			if testCase.errMsg != "" {
 				require.ErrorContains(t, err, testCase.errMsg)
 				return

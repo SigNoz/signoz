@@ -167,7 +167,7 @@ func (handler *handler) UpdatePosition(rw http.ResponseWriter, req *http.Request
 		return
 	}
 
-	in := new(logpipelinetypes.UpdatableLogPipelineOrder)
+	in := new(logpipelinetypes.UpdatableLogPipelinePosition)
 	if err := binding.JSON.BindBody(req.Body, in, binding.WithDisallowUnknownFields(true)); err != nil {
 		render.Error(rw, err)
 		return
