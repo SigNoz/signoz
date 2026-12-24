@@ -8,6 +8,11 @@ import (
 )
 
 type Store interface {
+	RunInTx(ctx context.Context, cb func(ctx context.Context) error) error
+
+	// ListByOrgID returns every pipeline of the org, in order.
+	ListByOrgID(ctx context.Context, orgID valuer.UUID) ([]*LogPipeline, error)
+
 	// Create adds the pipeline after the last one and reads the stored row back into it.
 	Create(ctx context.Context, pipeline *LogPipeline) error
 
