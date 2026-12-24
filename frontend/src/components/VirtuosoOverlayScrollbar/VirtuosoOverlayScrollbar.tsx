@@ -10,9 +10,11 @@ interface VirtuosoOverlayScrollbarProps {
 	options: PartialOptions;
 }
 
+const DEFAULT_STYLE = {};
+
 export default function VirtuosoOverlayScrollbar({
 	children,
-	style,
+	style = DEFAULT_STYLE,
 	options,
 }: VirtuosoOverlayScrollbarProps): JSX.Element {
 	const { rootRef, setScroller } = useInitializeOverlayScrollbar(options);
@@ -33,5 +35,3 @@ export default function VirtuosoOverlayScrollbar({
 		</div>
 	);
 }
-
-VirtuosoOverlayScrollbar.defaultProps = { style: {} };

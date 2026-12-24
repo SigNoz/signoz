@@ -47,6 +47,10 @@ const CHANNEL_TYPE_OPTIONS: SelectItemType[] = [
 	{ type: 'item', value: ChannelKind.telegram, label: 'Telegram' },
 ];
 
+const DEFAULT_TEST_CHECKS: BrandedPermission[] = [];
+
+const DEFAULT_SAVE_CHECKS: BrandedPermission[] = [];
+
 function FormAlertChannels({
 	form,
 	type,
@@ -59,8 +63,8 @@ function FormAlertChannels({
 	editing = false,
 	readOnly = false,
 	hasChanges = true,
-	saveChecks = [],
-	testChecks = [],
+	saveChecks = DEFAULT_SAVE_CHECKS,
+	testChecks = DEFAULT_TEST_CHECKS,
 }: FormAlertChannelsProps): JSX.Element {
 	const { t } = useTranslation('channels');
 	const {
@@ -232,13 +236,5 @@ interface FormAlertChannelsProps {
 	/** Gates a test send, which the API allows with `create`. */
 	testChecks?: BrandedPermission[];
 }
-
-FormAlertChannels.defaultProps = {
-	editing: undefined,
-	readOnly: false,
-	hasChanges: true,
-	saveChecks: [],
-	testChecks: [],
-};
 
 export default FormAlertChannels;

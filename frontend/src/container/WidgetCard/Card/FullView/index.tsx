@@ -376,14 +376,6 @@ function FullView({
 	);
 }
 
-FullView.defaultProps = {
-	fullViewOptions: undefined,
-	onClickHandler: undefined,
-	yAxisUnit: undefined,
-	onDragSelect: undefined,
-	isDependedDataLoaded: undefined,
-};
-
 FullView.displayName = 'FullView';
 
 export default FullView;

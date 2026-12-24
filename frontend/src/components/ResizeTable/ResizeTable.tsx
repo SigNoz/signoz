@@ -155,8 +155,4 @@ function ResizeTable({
 	);
 }
 
-ResizeTable.defaultProps = {
-	onDragColumn: undefined,
-};
-
 export default ResizeTable;

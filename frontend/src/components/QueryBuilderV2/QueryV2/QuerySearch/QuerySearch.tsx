@@ -137,18 +137,18 @@ interface QuerySearchProps {
 }
 
 function QuerySearch({
-	placeholder,
+	placeholder = "Enter your filter query (e.g., http.status_code >= 500 AND service.name = 'frontend')",
 	onChange,
 	queryData,
 	dataSource,
 	onRun,
-	showRunButton,
-	isLoadingQueries,
-	signalSource,
+	showRunButton = false,
+	isLoadingQueries = false,
+	signalSource = '',
 	hardcodedAttributeKeys,
-	showFilterSuggestionsWithoutMetric,
+	showFilterSuggestionsWithoutMetric = false,
 	initialExpression,
-	showScopeChip: showScopeChipProp,
+	showScopeChip: showScopeChipProp = false,
 	metricNamespace,
 	valueSuggestionsOverride,
 }: QuerySearchProps): JSX.Element {
@@ -1875,18 +1875,5 @@ function QuerySearch({
 		</div>
 	);
 }
-
-QuerySearch.defaultProps = {
-	onRun: undefined,
-	showRunButton: false,
-	isLoadingQueries: false,
-	signalSource: '',
-	hardcodedAttributeKeys: undefined,
-	placeholder:
-		"Enter your filter query (e.g., http.status_code >= 500 AND service.name = 'frontend')",
-	showFilterSuggestionsWithoutMetric: false,
-	initialExpression: undefined,
-	showScopeChip: false,
-};
 
 export default QuerySearch;

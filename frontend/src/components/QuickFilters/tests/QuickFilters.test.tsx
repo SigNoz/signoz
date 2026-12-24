@@ -136,11 +136,6 @@ function TestQuickFilters({
 	);
 }
 
-TestQuickFilters.defaultProps = {
-	quickFilterSource: QuickFiltersSource.EXCEPTIONS,
-	config: QuickFiltersConfig,
-};
-
 function renderSettings(): void {
 	render(
 		<QuickFiltersSettings

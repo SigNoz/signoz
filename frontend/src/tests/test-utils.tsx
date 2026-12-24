@@ -110,10 +110,12 @@ export function getAppContextMock(
 	return createAppContextMock(role, appContextOverrides, () => jest.fn());
 }
 
+const DEFAULT_APP_CONTEXT_OVERRIDES = {};
+
 export function AllTheProviders({
 	children,
-	role,
-	appContextOverrides,
+	role = 'ADMIN',
+	appContextOverrides = DEFAULT_APP_CONTEXT_OVERRIDES,
 	queryBuilderOverrides,
 	initialRoute,
 	routePath,
@@ -165,15 +167,6 @@ export function AllTheProviders({
 		</TestRouter>
 	);
 }
-
-AllTheProviders.defaultProps = {
-	role: 'ADMIN',
-	appContextOverrides: {},
-	queryBuilderOverrides: undefined,
-	initialRoute: undefined,
-	routePath: undefined,
-	reduxState: undefined,
-};
 
 interface ProviderProps {
 	role?: string;

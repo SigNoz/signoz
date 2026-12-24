@@ -33,7 +33,7 @@ const classNames = {
 };
 
 function ErrorModal({
-	open,
+	open = false,
 	error,
 	triggerComponent,
 	onClose,
@@ -108,11 +108,5 @@ function ErrorModal({
 		</>
 	);
 }
-
-ErrorModal.defaultProps = {
-	onClose: undefined,
-	triggerComponent: null,
-	open: false,
-};
 
 export default ErrorModal;

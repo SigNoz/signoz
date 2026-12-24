@@ -72,15 +72,4 @@ function ErrorInPlace({
 	);
 }
 
-ErrorInPlace.defaultProps = {
-	className: undefined,
-	style: undefined,
-	bordered: undefined,
-	background: undefined,
-	padding: undefined,
-	height: undefined,
-	width: undefined,
-	children: undefined,
-};
-
 export default ErrorInPlace;

@@ -85,14 +85,14 @@ function CustomTimePicker({
 	open,
 	setOpen,
 	onValidCustomDateChange,
-	onCustomTimeStatusUpdate,
-	newPopover,
-	customDateTimeVisible,
-	setCustomDTPickerVisible,
-	onCustomDateHandler,
-	onGoLive,
-	onExitLiveLogs,
-	showLiveLogs,
+	onCustomTimeStatusUpdate = noop,
+	newPopover = false,
+	customDateTimeVisible = false,
+	setCustomDTPickerVisible = noop,
+	onCustomDateHandler = noop,
+	onGoLive = noop,
+	onExitLiveLogs = noop,
+	showLiveLogs = false,
 	showRecentlyUsed = true,
 	minTime,
 	maxTime,
@@ -677,16 +677,3 @@ function CustomTimePicker({
 }
 
 export default CustomTimePicker;
-
-CustomTimePicker.defaultProps = {
-	newPopover: false,
-	customDateTimeVisible: false,
-	setCustomDTPickerVisible: noop,
-	onCustomDateHandler: noop,
-	onGoLive: noop,
-	onCustomTimeStatusUpdate: noop,
-	onExitLiveLogs: noop,
-	showLiveLogs: false,
-	showRecentlyUsed: true,
-	'data-testid': undefined,
-};

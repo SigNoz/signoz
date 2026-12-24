@@ -45,9 +45,4 @@ function StepsTransitionMetrics({
 	);
 }
 
-StepsTransitionMetrics.defaultProps = {
-	startStep: undefined,
-	endStep: undefined,
-};
-
 export default StepsTransitionMetrics;

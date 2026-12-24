@@ -35,9 +35,11 @@ import './Duration.styles.scss';
 
 export type { FilterType };
 
+const DEFAULT_ON_FILTER_CHANGE = (): void => {};
+
 function Duration({
 	filter,
-	onFilterChange,
+	onFilterChange = DEFAULT_ON_FILTER_CHANGE,
 	quickFilterSource,
 }: {
 	filter: IQuickFiltersConfig;
@@ -327,9 +329,5 @@ function Duration({
 		</div>
 	);
 }
-
-Duration.defaultProps = {
-	onFilterChange: (): void => {},
-};
 
 export default Duration;

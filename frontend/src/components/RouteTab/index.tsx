@@ -29,7 +29,7 @@ function RouteTab({
 	routes,
 	activeKey,
 	onChangeHandler,
-	showRightSection,
+	showRightSection = true,
 	className,
 	...rest
 }: RouteTabProps & TabsProps): JSX.Element {
@@ -99,10 +99,5 @@ function RouteTab({
 		/>
 	);
 }
-
-RouteTab.defaultProps = {
-	onChangeHandler: undefined,
-	showRightSection: true,
-};
 
 export default RouteTab;

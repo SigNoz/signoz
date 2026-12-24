@@ -51,7 +51,7 @@ function WidgetGraphComponent({
 	customSeries,
 	customOnRowClick,
 	customTimeRangeWindowForCoRelation,
-	enableDrillDown,
+	enableDrillDown = false,
 	hidePagination,
 }: WidgetGraphComponentProps): JSX.Element {
 	const { safeNavigate } = useSafeNavigate();
@@ -272,13 +272,5 @@ function WidgetGraphComponent({
 		</div>
 	);
 }
-
-WidgetGraphComponent.defaultProps = {
-	yAxisUnit: undefined,
-	setLayout: undefined,
-	onClickHandler: undefined,
-	customTimeRangeWindowForCoRelation: undefined,
-	enableDrillDown: false,
-};
 
 export default WidgetGraphComponent;

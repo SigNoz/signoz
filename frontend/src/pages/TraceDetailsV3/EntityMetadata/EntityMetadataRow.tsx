@@ -126,15 +126,4 @@ function EntityMetadataRow({
 	);
 }
 
-EntityMetadataRow.defaultProps = {
-	className: undefined,
-	service: undefined,
-	durationMs: undefined,
-	execTimePercent: undefined,
-	timestamp: undefined,
-	statusCode: undefined,
-	tokens: undefined,
-	cost: undefined,
-};
-
 export default EntityMetadataRow;

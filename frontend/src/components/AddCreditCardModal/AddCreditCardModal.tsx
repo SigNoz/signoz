@@ -104,6 +104,4 @@ function AddCreditCardModal({
 	);
 }
 
-AddCreditCardModal.defaultProps = { onAddCreditCard: undefined };
-
 export default AddCreditCardModal;

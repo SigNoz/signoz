@@ -148,7 +148,7 @@ function ListLogView({
 	selectedFields,
 	onSetActiveLog,
 	onAddToQuery,
-	activeLog,
+	activeLog = null,
 	linesPerRow,
 	fontSize,
 	isActiveLog,
@@ -278,14 +278,5 @@ function ListLogView({
 		</>
 	);
 }
-
-ListLogView.defaultProps = {
-	activeLog: null,
-	handleChangeSelectedView: undefined,
-};
-
-LogGeneralField.defaultProps = {
-	linesPerRow: 1,
-};
 
 export default memo(ListLogView);

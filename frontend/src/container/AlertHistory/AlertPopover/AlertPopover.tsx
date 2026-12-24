@@ -18,10 +18,10 @@ type Props = {
 };
 
 function PopoverContent({
-	relatedTracesLink,
-	relatedLogsLink,
-	relatedAuditLogsLink,
-	relatedAITracesLink,
+	relatedTracesLink = '',
+	relatedLogsLink = '',
+	relatedAuditLogsLink = '',
+	relatedAITracesLink = '',
 }: {
 	relatedTracesLink?: Props['relatedTracesLink'];
 	relatedLogsLink?: Props['relatedLogsLink'];
@@ -88,19 +88,13 @@ function PopoverContent({
 		</div>
 	);
 }
-PopoverContent.defaultProps = {
-	relatedTracesLink: '',
-	relatedLogsLink: '',
-	relatedAuditLogsLink: '',
-	relatedAITracesLink: '',
-};
 
 function AlertPopover({
 	children,
-	relatedTracesLink,
-	relatedLogsLink,
-	relatedAuditLogsLink,
-	relatedAITracesLink,
+	relatedTracesLink = '',
+	relatedLogsLink = '',
+	relatedAuditLogsLink = '',
+	relatedAITracesLink = '',
 }: Props): JSX.Element {
 	return (
 		<div className="alert-popover-trigger-action">
@@ -125,13 +119,6 @@ function AlertPopover({
 		</div>
 	);
 }
-
-AlertPopover.defaultProps = {
-	relatedTracesLink: '',
-	relatedLogsLink: '',
-	relatedAuditLogsLink: '',
-	relatedAITracesLink: '',
-};
 
 type ConditionalAlertPopoverProps = {
 	relatedTracesLink: string;

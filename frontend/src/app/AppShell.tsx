@@ -40,8 +40,4 @@ function AppShell({ children, overlays }: AppShellProps): JSX.Element {
 	);
 }
 
-AppShell.defaultProps = {
-	overlays: undefined,
-};
-
 export default AppShell;

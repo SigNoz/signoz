@@ -25,10 +25,4 @@ function ThinkingPart({
 	);
 }
 
-ThinkingPart.defaultProps = {
-	content: undefined,
-	label: 'Thinking',
-	testId: 'ai-message-thinking-toggle',
-};
-
 export default ThinkingPart;

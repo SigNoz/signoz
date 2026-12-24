@@ -142,9 +142,4 @@ interface TimeSeriesViewProps {
 	queryKeyRef?: MutableRefObject<QueryKey | undefined>;
 }
 
-TimeSeriesViewContainer.defaultProps = {
-	dataSource: DataSource.TRACES,
-	queryKeyRef: undefined,
-};
-
 export default TimeSeriesViewContainer;

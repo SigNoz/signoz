@@ -76,9 +76,4 @@ function Overview({
 	);
 }
 
-Overview.defaultProps = {
-	isListViewPanel: false,
-	handleChangeSelectedView: undefined,
-};
-
 export default Overview;

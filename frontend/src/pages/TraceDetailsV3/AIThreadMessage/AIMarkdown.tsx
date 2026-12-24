@@ -37,8 +37,4 @@ function AIMarkdown({ content, className }: AIMarkdownProps): JSX.Element {
 	);
 }
 
-AIMarkdown.defaultProps = {
-	className: undefined,
-};
-
 export default AIMarkdown;

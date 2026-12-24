@@ -91,7 +91,7 @@ const Graph = forwardRef<ToggleGraphProps | undefined, GraphProps>(
 			yAxisUnit = 'short',
 			forceReRender,
 			staticLine,
-			containerHeight,
+			containerHeight = '90%',
 			onDragSelect,
 			dragSelectColor,
 			minTime,
@@ -227,21 +227,6 @@ declare module 'chart.js' {
 		custom: TooltipPositionerFunction<ChartType>;
 	}
 }
-
-Graph.defaultProps = {
-	animate: undefined,
-	title: undefined,
-	isStacked: undefined,
-	onClickHandler: undefined,
-	yAxisUnit: undefined,
-	forceReRender: undefined,
-	staticLine: undefined,
-	containerHeight: '90%',
-	onDragSelect: undefined,
-	dragSelectColor: undefined,
-	minTime: undefined,
-	maxTime: undefined,
-};
 
 Graph.displayName = 'Graph';
 
