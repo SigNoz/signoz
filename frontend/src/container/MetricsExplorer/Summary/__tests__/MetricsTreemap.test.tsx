@@ -20,6 +20,17 @@ jest.mock('d3-hierarchy', () => ({
 			),
 		}),
 	}),
+	treemap: jest.fn().mockReturnValue({
+		tile: jest.fn().mockReturnValue({
+			size: jest.fn().mockReturnValue({
+				round: jest.fn().mockReturnValue(
+					jest.fn().mockReturnValue({
+						descendants: jest.fn().mockReturnValue([]),
+					}),
+				),
+			}),
+		}),
+	}),
 	treemapBinary: jest.fn(),
 }));
 jest.mock('react-use', () => ({

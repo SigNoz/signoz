@@ -1,13 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { Color } from '@signozhq/design-tokens';
-import { Group } from '@visx/group';
-import { Pie } from '@visx/shape';
-import { useTooltip, useTooltipInPortal } from '@visx/tooltip';
 import { getYAxisFormattedValue } from 'components/Graph/yAxisConfig';
 import { themeColors } from 'constants/theme';
+import { arc as d3Arc, pie as d3Pie, PieArcDatum } from 'd3-shape';
 import { getPieChartClickData } from 'container/QueryTable/Drilldown/drilldownUtils';
 import useGraphContextMenu from 'container/QueryTable/Drilldown/useGraphContextMenu';
 import { useIsDarkMode } from 'hooks/useDarkMode';
+import PortalTooltip from 'lib/visualization/components/PortalTooltip/PortalTooltip';
+import { usePortalTooltip } from 'lib/visualization/hooks/usePortalTooltip';
 import ContextMenu, { useCoordinates } from 'periscope/components/ContextMenu';
 
 import {
@@ -38,12 +38,9 @@ function PiePanelWrapper({
 		tooltipData,
 		hideTooltip,
 		showTooltip,
-	} = useTooltip<TooltipData>();
-
-	const { containerRef, TooltipInPortal } = useTooltipInPortal({
-		scroll: true,
-		detectBounds: true,
-	});
+		containerRef,
+		containerBounds,
+	} = usePortalTooltip<TooltipData>();
 
 	const isDarkMode = useIsDarkMode();
 
@@ -153,6 +150,14 @@ function PiePanelWrapper({
 		queryRange: queryResponse,
 	});
 
+	const arcs = d3Pie<(typeof pieChartData)[number]>()
+		.value((data) => parseFloat(data.value))
+		.padAngle(0.01)(pieChartData);
+	const arcGenerator = d3Arc<PieArcDatum<(typeof pieChartData)[number]>>()
+		.innerRadius(innerRadius)
+		.outerRadius(radius)
+		.cornerRadius(3);
+
 	return (
 		<div className="piechart-wrapper">
 			{!pieChartData.length && <div className="piechart-no-data">No data</div>}
@@ -160,153 +165,132 @@ function PiePanelWrapper({
 				<>
 					<div className="piechart-container" ref={chartRef}>
 						<svg width={width} height={height} ref={containerRef}>
-							<Group top={height / 2} left={width / 2}>
-								<Pie
-									data={pieChartData}
-									pieValue={(data: {
-										label: string;
-										value: string;
-										color: string;
-									}): number => parseFloat(data.value)}
-									outerRadius={radius}
-									innerRadius={innerRadius}
-									padAngle={0.01}
-									cornerRadius={3}
-									width={size}
-									height={size}
-								>
-									{
-										// eslint-disable-next-line @typescript-eslint/explicit-function-return-type, sonarjs/cognitive-complexity
-										(pie) =>
-											pie.arcs.map((arc) => {
-												const { label } = arc.data;
-												const [centroidX, centroidY] = pie.path.centroid(arc);
-												const arcPath = pie.path(arc);
-												const arcFill = arc.data.color;
+							<g transform={`translate(${width / 2}, ${height / 2})`}>
+								{arcs.map((arc) => {
+									const { label } = arc.data;
+									const [centroidX, centroidY] = arcGenerator.centroid(arc);
+									const arcPath = arcGenerator(arc);
+									const arcFill = arc.data.color;
 
-												// Calculate angle bisector for the arc (midpoint of the arc)
-												const angle = (arc.startAngle + arc.endAngle) / 2;
+									// Calculate angle bisector for the arc (midpoint of the arc)
+									const angle = (arc.startAngle + arc.endAngle) / 2;
 
-												// Calculate outer point for the label
-												const labelRadius = radius * 1.3; // Label position
-												const labelX = Math.sin(angle) * labelRadius;
-												const labelY = -Math.cos(angle) * labelRadius;
+									// Calculate outer point for the label
+									const labelRadius = radius * 1.3; // Label position
+									const labelX = Math.sin(angle) * labelRadius;
+									const labelY = -Math.cos(angle) * labelRadius;
 
-												// Calculate endpoint for the connecting line
-												const lineEndRadius = radius * 1.1;
-												const lineEndX = Math.sin(angle) * lineEndRadius;
-												const lineEndY = -Math.cos(angle) * lineEndRadius;
+									// Calculate endpoint for the connecting line
+									const lineEndRadius = radius * 1.1;
+									const lineEndX = Math.sin(angle) * lineEndRadius;
+									const lineEndY = -Math.cos(angle) * lineEndRadius;
 
-												// Format the value for display
-												const displayValue = getYAxisFormattedValue(
-													arc.data.value,
-													widget?.yAxisUnit || 'none',
-													widget?.decimalPrecision,
-												);
+									// Format the value for display
+									const displayValue = getYAxisFormattedValue(
+										arc.data.value,
+										widget?.yAxisUnit || 'none',
+										widget?.decimalPrecision,
+									);
 
-												// Determine text anchor based on position in the circle
-												const textAnchor = Math.sin(angle) > 0 ? 'start' : 'end';
+									// Determine text anchor based on position in the circle
+									const textAnchor = Math.sin(angle) > 0 ? 'start' : 'end';
 
-												// Shorten label if too long
-												const shortenedLabel =
-													label.length > 15 ? `${label.substring(0, 12)}...` : label;
+									// Shorten label if too long
+									const shortenedLabel =
+										label.length > 15 ? `${label.substring(0, 12)}...` : label;
 
-												const shouldShowLabel =
-													parseFloat(arc.data.value) /
-														pieChartData.reduce((sum, d) => sum + parseFloat(d.value), 0) >
-													0.03;
+									const shouldShowLabel =
+										parseFloat(arc.data.value) /
+											pieChartData.reduce((sum, d) => sum + parseFloat(d.value), 0) >
+										0.03;
 
-												return (
-													<g
-														key={`arc-${label}-${arc.data.value}-${arc.startAngle.toFixed(
-															6,
-														)}`}
-														onMouseEnter={(): void => {
-															showTooltip({
-																tooltipData: {
-																	label,
-																	value: displayValue,
-																	color: arc.data.color,
-																	key: label,
-																},
-																tooltipTop: centroidY + height / 2,
-																tooltipLeft: centroidX + width / 2,
-															});
-															setActive(arc.data);
-														}}
-														onMouseLeave={(): void => {
-															hideTooltip();
-															setActive(null);
-														}}
-														onClick={(e): void => {
-															if (enableDrillDown) {
-																const data = getPieChartClickData(arc);
-																if (data && data?.queryName) {
-																	onClick(
-																		{ x: e.clientX, y: e.clientY },
-																		{ ...data, label: data.label },
-																	);
-																}
-															}
-														}}
+									return (
+										<g
+											key={`arc-${label}-${arc.data.value}-${arc.startAngle.toFixed(6)}`}
+											onMouseEnter={(): void => {
+												showTooltip({
+													tooltipData: {
+														label,
+														value: displayValue,
+														color: arc.data.color,
+														key: label,
+													},
+													tooltipTop: centroidY + height / 2,
+													tooltipLeft: centroidX + width / 2,
+												});
+												setActive(arc.data);
+											}}
+											onMouseLeave={(): void => {
+												hideTooltip();
+												setActive(null);
+											}}
+											onClick={(e): void => {
+												if (enableDrillDown) {
+													const data = getPieChartClickData(arc);
+													if (data && data?.queryName) {
+														onClick(
+															{ x: e.clientX, y: e.clientY },
+															{ ...data, label: data.label },
+														);
+													}
+												}
+											}}
+										>
+											<path d={arcPath || ''} fill={getFillColor(arcFill)} />
+
+											{shouldShowLabel && (
+												<>
+													{/* Connecting line */}
+													<line
+														x1={centroidX}
+														y1={centroidY}
+														x2={lineEndX}
+														y2={lineEndY}
+														stroke={isDarkMode ? Color.BG_VANILLA_100 : Color.BG_INK_400}
+														strokeWidth={1}
+													/>
+
+													{/* Line from arc edge to label */}
+													<line
+														x1={lineEndX}
+														y1={lineEndY}
+														x2={labelX}
+														y2={labelY}
+														stroke={isDarkMode ? Color.BG_VANILLA_100 : Color.BG_INK_400}
+														strokeWidth={1}
+													/>
+
+													{/* Label text */}
+													<text
+														x={labelX}
+														y={labelY - 8}
+														dy=".33em"
+														fill={isDarkMode ? Color.BG_VANILLA_100 : Color.BG_INK_400}
+														fontSize={10}
+														textAnchor={textAnchor}
+														pointerEvents="none"
 													>
-														<path d={arcPath || ''} fill={getFillColor(arcFill)} />
+														{shortenedLabel}
+													</text>
 
-														{shouldShowLabel && (
-															<>
-																{/* Connecting line */}
-																<line
-																	x1={centroidX}
-																	y1={centroidY}
-																	x2={lineEndX}
-																	y2={lineEndY}
-																	stroke={isDarkMode ? Color.BG_VANILLA_100 : Color.BG_INK_400}
-																	strokeWidth={1}
-																/>
-
-																{/* Line from arc edge to label */}
-																<line
-																	x1={lineEndX}
-																	y1={lineEndY}
-																	x2={labelX}
-																	y2={labelY}
-																	stroke={isDarkMode ? Color.BG_VANILLA_100 : Color.BG_INK_400}
-																	strokeWidth={1}
-																/>
-
-																{/* Label text */}
-																<text
-																	x={labelX}
-																	y={labelY - 8}
-																	dy=".33em"
-																	fill={isDarkMode ? Color.BG_VANILLA_100 : Color.BG_INK_400}
-																	fontSize={10}
-																	textAnchor={textAnchor}
-																	pointerEvents="none"
-																>
-																	{shortenedLabel}
-																</text>
-
-																{/* Value text */}
-																<text
-																	x={labelX}
-																	y={labelY + 8}
-																	dy=".33em"
-																	fill={isDarkMode ? Color.BG_VANILLA_100 : Color.BG_INK_400}
-																	fontSize={10}
-																	fontWeight="bold"
-																	textAnchor={textAnchor}
-																	pointerEvents="none"
-																>
-																	{displayValue}
-																</text>
-															</>
-														)}
-													</g>
-												);
-											})
-									}
-								</Pie>
+													{/* Value text */}
+													<text
+														x={labelX}
+														y={labelY + 8}
+														dy=".33em"
+														fill={isDarkMode ? Color.BG_VANILLA_100 : Color.BG_INK_400}
+														fontSize={10}
+														fontWeight="bold"
+														textAnchor={textAnchor}
+														pointerEvents="none"
+													>
+														{displayValue}
+													</text>
+												</>
+											)}
+										</g>
+									);
+								})}
 								<ContextMenu
 									coordinates={coordinates}
 									popoverPosition={popoverPosition}
@@ -330,10 +314,11 @@ function PiePanelWrapper({
 										</tspan>
 									)}
 								</text>
-							</Group>
+							</g>
 						</svg>
 						{tooltipOpen && tooltipData && (
-							<TooltipInPortal
+							<PortalTooltip
+								containerBounds={containerBounds}
 								top={tooltipTop}
 								left={tooltipLeft}
 								style={{
@@ -351,7 +336,7 @@ function PiePanelWrapper({
 								/>
 								{tooltipData.key}
 								<div className="tooltip-value">{tooltipData.value}</div>
-							</TooltipInPortal>
+							</PortalTooltip>
 						)}
 					</div>
 					<div className="piechart-legend">
