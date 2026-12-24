@@ -1,4 +1,4 @@
-package logspipeline
+package logpipeline
 
 import (
 	"context"

@@ -1,4 +1,4 @@
-package impllogspipeline
+package impllogpipeline
 
 import (
 	"context"
