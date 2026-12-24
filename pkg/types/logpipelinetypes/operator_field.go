@@ -26,9 +26,16 @@ var (
 		telemetrytypes.FieldContextAttribute,
 		telemetrytypes.FieldContextBody,
 	}
-	epochLayouts    = []string{"s", "ms", "us", "ns", "s.ms", "s.us", "s.ns"}
-	severityLevels  = []string{"trace", "debug", "info", "warn", "error", "fatal"}
-	jsonMappingKeys = []string{"host", "service", "environment", "severity", "trace_id", "span_id", "trace_flags", "message"}
+	epochLayouts       = []string{"s", "ms", "us", "ns", "s.ms", "s.us", "s.ns"}
+	severityLevels     = []string{"trace", "debug", "info", "warn", "error", "fatal"}
+	jsonMappingKeys    = []string{"host", "service", "environment", "severity", "trace_id", "span_id", "trace_flags", "message"}
+	jsonMappingOrder   = []string{"host", "service", "trace_id", "span_id", "trace_flags", "severity", "environment", "message"}
+	jsonMappingTargets = map[string]string{
+		"host":        `resource["host.name"]`,
+		"service":     `resource["service.name"]`,
+		"environment": `resource["deployment.environment.name"]`,
+		"message":     "body",
+	}
 )
 
 type Regex string

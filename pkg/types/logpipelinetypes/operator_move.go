@@ -1,6 +1,9 @@
 package logpipelinetypes
 
-import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+import (
+	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+)
 
 type MoveSpec struct {
 	From telemetrytypes.TelemetryFieldKey `json:"from" required:"true" description:"The field to move."`
@@ -13,6 +16,10 @@ func (spec MoveSpec) Validate() error {
 	}
 
 	return validateField("to", spec.To)
+}
+
+func (spec MoveSpec) Compile(id string, _ CompileContext) ([]pipelinetypes.PipelineOperator, error) {
+	return compileFieldTransfer("move", id, spec.From, spec.To)
 }
 
 type operatorMove struct {
