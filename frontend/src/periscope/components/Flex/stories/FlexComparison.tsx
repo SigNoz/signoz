@@ -44,7 +44,11 @@ function FlexComparison({
 			<div className={styles.panel}>
 				<span className={styles.label}>antd</span>
 				<div className={styles.frame}>
-					<AntdFlex data-testid={ANTD_FLEX_TEST_ID} {...flexProps}>
+					<AntdFlex
+						data-testid={ANTD_FLEX_TEST_ID}
+						className={styles.antdFlex}
+						{...flexProps}
+					>
 						{items}
 					</AntdFlex>
 				</div>

@@ -26,8 +26,9 @@ const BOX_TOLERANCE_PX = 0.01;
 
 type Box = [x: number, y: number, width: number, height: number];
 
+/** antd's image carries a `<title>`; ours has none. */
 function elementsOf(root: HTMLElement): Element[] {
-	return [root, ...Array.from(root.querySelectorAll('*'))];
+	return [root, ...Array.from(root.querySelectorAll('*:not(title)'))];
 }
 
 function boxesOf(root: HTMLElement): Box[] {
