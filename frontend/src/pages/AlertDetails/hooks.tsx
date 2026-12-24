@@ -410,25 +410,19 @@ export const useAlertRuleStatusToggle = ({
 		(args: { id: string; data: Partial<RuletypesPostableRuleDTO> }) =>
 			patchRulePartial(args.id, args.data),
 		{
-			onSuccess: (data) => {
+			onSuccess: (data, { id }) => {
 				setAlertRuleState(data.data.state);
-				void invalidateGetRuleByID(queryClient, { id: ruleId });
-				void queryClient.refetchQueries([
-					REACT_QUERY_KEY.ALERT_RULE_DETAILS,
-					ruleId,
-				]);
+				void invalidateGetRuleByID(queryClient, { id });
+				void queryClient.refetchQueries([REACT_QUERY_KEY.ALERT_RULE_DETAILS, id]);
 				notifications.success({
 					message: `Alert has been ${
 						data.data.state === 'disabled' ? 'disabled' : 'enabled'
 					}.`,
 				});
 			},
-			onError: (error) => {
-				void invalidateGetRuleByID(queryClient, { id: ruleId });
-				void queryClient.refetchQueries([
-					REACT_QUERY_KEY.ALERT_RULE_DETAILS,
-					ruleId,
-				]);
+			onError: (error, { id }) => {
+				void invalidateGetRuleByID(queryClient, { id });
+				void queryClient.refetchQueries([REACT_QUERY_KEY.ALERT_RULE_DETAILS, id]);
 				showErrorModal(
 					convertToApiError(error as AxiosError<RenderErrorResponseDTO>) as APIError,
 				);

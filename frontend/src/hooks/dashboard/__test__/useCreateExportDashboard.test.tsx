@@ -51,4 +51,34 @@ describe('useCreateExportDashboard', () => {
 			}),
 		);
 	});
+
+	it('calls the onCreated it was started with when the caller has since moved on', async () => {
+		let answer: (value: unknown) => void = () => undefined;
+		mockCreateV2.mockReturnValue(
+			new Promise((resolve) => {
+				answer = resolve;
+			}),
+		);
+		const client = new QueryClient();
+		const whenStarted = jest.fn();
+		const afterClosing = jest.fn();
+		const { result, rerender } = renderHook(
+			({ onCreated }) => useCreateExportDashboard({ title: TITLE, onCreated }),
+			{
+				initialProps: { onCreated: whenStarted },
+				wrapper: ({ children }: { children?: ReactNode }): JSX.Element => (
+					<QueryClientProvider client={client}>{children}</QueryClientProvider>
+				),
+			},
+		);
+
+		act(() => result.current.create());
+		rerender({ onCreated: afterClosing });
+		answer({ data: { id: 'v2-new' } });
+
+		await waitFor(() =>
+			expect(whenStarted).toHaveBeenCalledWith({ id: 'v2-new', title: TITLE }),
+		);
+		expect(afterClosing).not.toHaveBeenCalled();
+	});
 });

@@ -102,18 +102,19 @@ export function usePublicDashboard(
 	);
 
 	const handleSuccess = useCallback(
-		(message: string): void => {
+		(message: string, id: string): void => {
 			toast.success(message);
-			void invalidateGetPublicDashboard(queryClient, { id: dashboardId });
+			void invalidateGetPublicDashboard(queryClient, { id });
 			refetch();
 		},
-		[queryClient, dashboardId, refetch],
+		[queryClient, refetch],
 	);
 
 	const { mutate: createPublicDashboard, isLoading: isPublishing } =
 		useCreatePublicDashboard({
 			mutation: {
-				onSuccess: () => handleSuccess('Dashboard published successfully'),
+				onSuccess: (_response, { pathParams }) =>
+					handleSuccess('Dashboard published successfully', pathParams.id),
 				onError: handleError,
 			},
 		});
@@ -121,7 +122,8 @@ export function usePublicDashboard(
 	const { mutate: updatePublicDashboard, isLoading: isUpdating } =
 		useUpdatePublicDashboard({
 			mutation: {
-				onSuccess: () => handleSuccess('Public dashboard updated successfully'),
+				onSuccess: (_response, { pathParams }) =>
+					handleSuccess('Public dashboard updated successfully', pathParams.id),
 				onError: handleError,
 			},
 		});
@@ -129,7 +131,8 @@ export function usePublicDashboard(
 	const { mutate: deletePublicDashboard, isLoading: isUnpublishing } =
 		useDeletePublicDashboard({
 			mutation: {
-				onSuccess: () => handleSuccess('Dashboard unpublished successfully'),
+				onSuccess: (_response, { pathParams }) =>
+					handleSuccess('Dashboard unpublished successfully', pathParams.id),
 				onError: handleError,
 			},
 		});

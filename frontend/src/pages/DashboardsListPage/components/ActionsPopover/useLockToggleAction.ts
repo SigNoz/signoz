@@ -32,6 +32,6 @@ export function useLockToggleAction({
 			});
 			void invalidateListDashboardsForUserV2(queryClient);
 		},
-		onError: showErrorModal,
+		onError: (error) => showErrorModal(error),
 	});
 }

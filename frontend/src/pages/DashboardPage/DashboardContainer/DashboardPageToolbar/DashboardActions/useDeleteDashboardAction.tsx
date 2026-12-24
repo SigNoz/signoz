@@ -46,9 +46,12 @@ export function useDeleteDashboardAction({
 
 	const { mutate: deleteDashboard } = useDeleteDashboardV2({
 		mutation: {
-			onSuccess: async (): Promise<void> => {
-				void logEvent(DashboardDetailEvents.Deleted, { dashboardId, panelCount });
-				removePreferences(dashboardId);
+			onSuccess: async (_response, { pathParams: { id } }): Promise<void> => {
+				void logEvent(DashboardDetailEvents.Deleted, {
+					dashboardId: id,
+					panelCount,
+				});
+				removePreferences(id);
 				await invalidateListDashboardsForUserV2(queryClient);
 				toast.success('Dashboard deleted successfully');
 				navigate(ROUTES.ALL_DASHBOARD, { replace: true });
