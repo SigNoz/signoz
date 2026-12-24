@@ -1,6 +1,6 @@
+import { initialQueriesMap } from 'constants/queryBuilder';
 import onClickPlugin from 'lib/uPlotLib/plugins/onClickPlugin';
 import type { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
-import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { prepareStatusCodeBarChartsConfig } from '../utils';
 
@@ -9,14 +9,20 @@ jest.mock('lib/uPlotLib/plugins/onClickPlugin', () => ({
 	default: jest.fn().mockReturnValue({ name: 'onClickPlugin' }),
 }));
 
+const apiResponse: MetricRangePayloadProps = {
+	data: {
+		result: [],
+		resultType: 'matrix',
+		newResult: { data: { result: [], resultType: 'matrix' } },
+	},
+};
+
 const params = {
 	timezone: { name: 'UTC', value: 'UTC', offset: 'UTC', searchIndex: 'UTC' },
 	isDarkMode: true,
-	query: {} as Query,
+	query: initialQueriesMap.metrics,
 	onDragSelect: jest.fn(),
-	apiResponse: {
-		data: { result: [], resultType: 'matrix' },
-	} as unknown as MetricRangePayloadProps,
+	apiResponse,
 };
 
 describe('prepareStatusCodeBarChartsConfig', () => {
@@ -31,7 +37,7 @@ describe('prepareStatusCodeBarChartsConfig', () => {
 
 		expect(onClickPlugin).toHaveBeenCalledWith({
 			onClick,
-			apiResponse: params.apiResponse,
+			apiResponse,
 		});
 		expect(plugins).toContainEqual({ name: 'onClickPlugin' });
 	});
