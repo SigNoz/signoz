@@ -315,7 +315,7 @@ def test_ai_trace_threshold_across_services(
         assert [row["data"]["total_tokens"] for row in get_rows(response)] == expected_tokens, condition
 
         agg = ai_aggregation_query(agent, "count()", filter_extra=condition)
-        agg["spec"]["grain"] = "traces"
+        agg["spec"]["aggregateOver"] = "traces"
         agg["spec"]["aggregations"].append({"expression": "sum(trace.total_tokens)"})
         response = make_query_request(signoz, token, start_ms, end_ms, [agg], request_type=RequestType.SCALAR)
         assert response.status_code == HTTPStatus.OK, response.text
@@ -488,7 +488,7 @@ def test_ai_timeseries_top_model_skips_missing_group(
     start_ms, end_ms = query_window(now)
 
     query = ai_aggregation_query(service, "count()", filter_extra="name = 'POST /api/chat'", group_by=[TelemetryFieldKey(name="gen_ai.request.model")], limit=1, step_interval=60)
-    query["spec"]["grain"] = "traces"
+    query["spec"]["aggregateOver"] = "traces"
     response = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.TIME_SERIES)
     assert response.status_code == HTTPStatus.OK, response.text
     series = get_all_series(response.json(), "A")
@@ -907,28 +907,28 @@ def test_ai_aggregate_over_errors(
         assert resp.json()["error"].get("suggestions", []) == suggestions, resp.text
 
 
-def test_ai_grain_route_filter(
+def test_ai_aggregate_over_route_filter(
     signoz: types.SigNoz,
     create_user_admin: None,
     get_token: Callable[[str, str], str],
     insert_traces: Callable[[list[Traces]], None],
 ) -> None:
     now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
-    service = "ai-it-grain-route"
+    service = "ai-it-aggregate-over-route"
     insert_traces(ai_trace_mixed_spans(now=now, service=service, user="alice") + ai_trace_mixed_spans(now=now, service=service, user="bob"))
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     start_ms, end_ms = query_window(now)
 
-    for grain, expected in [(None, 0), ("spans", 0), ("traces", 2)]:
+    for aggregate_over, expected in [(None, 0), ("spans", 0), ("traces", 2)]:
         query = ai_aggregation_query(service, "count()", filter_extra="name = 'POST /api/chat'")
-        if grain:
-            query["spec"]["grain"] = grain
+        if aggregate_over:
+            query["spec"]["aggregateOver"] = aggregate_over
         response = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.SCALAR)
         assert response.status_code == HTTPStatus.OK, response.text
         assert get_scalar_table_data(response.json()) == [[expected]], response.text
 
     query = ai_aggregation_query(service, "count()", filter_extra="name = 'POST /api/chat'")
-    query["spec"]["grain"] = "traces"
+    query["spec"]["aggregateOver"] = "traces"
     query["spec"]["aggregations"].extend([{"expression": "count_distinct(trace_id)"}, {"expression": "sum(trace.total_tokens)"}])
     response = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.SCALAR)
     assert response.status_code == HTTPStatus.OK, response.text
@@ -941,7 +941,7 @@ def test_ai_grain_route_filter(
     assert get_scalar_table_data(response.json())[0][0] == 0, response.text
 
 
-def test_ai_trace_grain_http_only_service(
+def test_ai_aggregate_over_traces_http_only_service(
     signoz: types.SigNoz,
     create_user_admin: None,
     get_token: Callable[[str, str], str],
@@ -974,7 +974,7 @@ def test_ai_trace_grain_http_only_service(
 
         query.aggregations = [Aggregation(expression="count()")]
         envelope = query.to_dict()
-        envelope["spec"]["grain"] = "traces"
+        envelope["spec"]["aggregateOver"] = "traces"
         response = make_query_request(signoz, token, start_ms, end_ms, [envelope], request_type=RequestType.SCALAR)
         assert response.status_code == HTTPStatus.OK, response.text
         assert get_scalar_table_data(response.json()) == [[expected]], condition

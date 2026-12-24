@@ -200,10 +200,10 @@ func TestQueryRangeResources(t *testing.T) {
 			},
 		},
 		{
-			name: "AIBuilderQuery_ExplicitGrains_Wildcard",
+			name: "AIBuilderQuery_ExplicitAggregateOver_Wildcard",
 			body: `{"requestType":"scalar","compositeQuery":{"queries":[
-    {"type":"builder_ai_query","spec":{"name":"A","grain":"spans","filter":{"expression":"resource.service.name = 'app'"},"aggregations":[{"expression":"count()"}]}},
-    {"type":"builder_ai_query","spec":{"name":"B","grain":"traces","filter":{"expression":"resource.service.name = 'app'"},"aggregations":[{"expression":"count()"}]}}
+    {"type":"builder_ai_query","spec":{"name":"A","aggregateOver":"spans","filter":{"expression":"resource.service.name = 'app'"},"aggregations":[{"expression":"count()"}]}},
+    {"type":"builder_ai_query","spec":{"name":"B","aggregateOver":"traces","filter":{"expression":"resource.service.name = 'app'"},"aggregations":[{"expression":"count()"}]}}
    ]}}`,
 			expected: []coretypes.ResourceWithID{
 				{Resource: coretypes.ResourceTelemetryResourceTraces, ID: "builder_ai_query/*"},

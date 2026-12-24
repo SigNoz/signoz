@@ -50,11 +50,11 @@ def test_ai_queries_require_ai_wildcard(
         response = make_query_request(signoz, reader, start, end, [query.to_dict()], request_type=request_type)
         assert response.status_code == expected, response.text
 
-    for expression, grain in [("count()", None), ("sum(trace.input_tokens)", None), ("count()", "spans"), ("count()", "traces")]:
+    for expression, aggregate_over in [("count()", None), ("sum(trace.input_tokens)", None), ("count()", "spans"), ("count()", "traces")]:
         query.aggregations = [Aggregation(expression)]
         envelope = query.to_dict()
-        if grain:
-            envelope["spec"]["grain"] = grain
+        if aggregate_over:
+            envelope["spec"]["aggregateOver"] = aggregate_over
         response = make_query_request(signoz, reader, start, end, [envelope], request_type=RequestType.SCALAR)
         assert response.status_code == expected, response.text
 
