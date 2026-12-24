@@ -188,7 +188,7 @@ func New(
 	querierHandlerCallback func(factory.ProviderSettings, querier.Querier, analytics.Analytics) querier.Handler,
 	cloudIntegrationCallback func(sqlstore.SQLStore, dashboard.Module, global.Global, zeus.Zeus, gateway.Gateway, licensing.Licensing, serviceaccount.Module, cloudintegration.Config) (cloudintegration.Module, error),
 	metricReductionRuleModuleCallback func(sqlstore.SQLStore, telemetrystore.TelemetryStore, dashboard.Module, queryparser.QueryParser, licensing.Licensing, flagger.Flagger, telemetrytypes.MetadataStore, factory.ProviderSettings, int) metricreductionrule.Module,
-	authClientModuleCallback func(sqlstore.SQLStore, licensing.Licensing, authclient.Config) authclient.Module,
+	authClientModuleCallback func(sqlstore.SQLStore, licensing.Licensing, authclient.Config, pkgtokenizer.Tokenizer) authclient.Module,
 	rulerProviderFactories func(cache.Cache, alertmanager.Alertmanager, sqlstore.SQLStore, telemetrystore.TelemetryStore, telemetrytypes.MetadataStore, prometheus.Prometheus, organization.Getter, rulestatehistory.Module, querier.Querier, queryparser.QueryParser) factory.NamedMap[factory.ProviderFactory[ruler.Ruler, ruler.Config]],
 ) (*SigNoz, error) {
 	// Initialize instrumentation
@@ -529,7 +529,7 @@ func New(
 	}
 
 	metricReductionRuleModule := metricReductionRuleModuleCallback(sqlstore, telemetrystore, dashboard, queryParser, licensing, flagger, telemetryMetadataStore, providerSettings, config.MetricsExplorer.TelemetryStore.Threads)
-	authClientModule := authClientModuleCallback(sqlstore, licensing, config.AuthClient)
+	authClientModule := authClientModuleCallback(sqlstore, licensing, config.AuthClient, tokenizer)
 
 	// Initialize all modules
 	// The default mapping group registry is parsed here so a malformed embedded

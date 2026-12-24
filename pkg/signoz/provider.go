@@ -285,6 +285,7 @@ func NewSQLMigrationProviderFactories(
 		sqlmigration.NewAddLogPipelineTuplesFactory(sqlstore),
 		sqlmigration.NewMigrateLogPipelineTuplesFactory(sqlstore),
 		sqlmigration.NewAddLogPipelineFactory(sqlstore, sqlschema),
+		sqlmigration.NewAddAuthClientIDToAuthTokenFactory(sqlstore, sqlschema),
 	)
 }
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/url"
+	"slices"
 	"strconv"
 	"time"
 
@@ -50,9 +51,10 @@ type Token struct {
 	CreatedAt        time.Time         `bun:"created_at,notnull"`
 	UpdatedAt        time.Time         `bun:"updated_at,notnull"`
 	UserID           valuer.UUID       `bun:"user_id,notnull"`
+	AuthClientID     *valuer.UUID      `bun:"auth_client_id,type:text"`
 }
 
-func NewToken(meta map[string]string, userID valuer.UUID) (*Token, error) {
+func NewToken(meta map[string]string, userID valuer.UUID, authClientID *valuer.UUID) (*Token, error) {
 	accessToken := password.MustGenerate(32, 10, 0, true, true)
 	refreshToken := password.MustGenerate(32, 12, 0, true, true)
 
@@ -68,10 +70,11 @@ func NewToken(meta map[string]string, userID valuer.UUID) (*Token, error) {
 		CreatedAt:        time.Now(),
 		UpdatedAt:        time.Now(),
 		UserID:           userID,
+		AuthClientID:     authClientID,
 	}, nil
 }
 
-func NewTokenFromAccessTokenAndRefreshToken(accessToken string, refreshToken string, meta map[string]string, userID valuer.UUID) (*Token, error) {
+func NewTokenFromAccessTokenAndRefreshToken(accessToken string, refreshToken string, meta map[string]string, userID valuer.UUID, authClientID *valuer.UUID) (*Token, error) {
 	return &Token{
 		ID:               valuer.UUID{},
 		Meta:             meta,
@@ -84,6 +87,7 @@ func NewTokenFromAccessTokenAndRefreshToken(accessToken string, refreshToken str
 		CreatedAt:        time.Now(),
 		UpdatedAt:        time.Now(),
 		UserID:           userID,
+		AuthClientID:     authClientID,
 	}, nil
 }
 
@@ -162,6 +166,10 @@ func (typ *Token) IsRotationRequired(rotationInterval time.Duration) error {
 }
 
 func (typ *Token) Rotate(accessTokenOrPrevAccessToken string, refreshTokenOrPrevRefreshToken string, rotationDuration time.Duration, idleDuration time.Duration, maxDuration time.Duration) error {
+	if typ.AuthClientID != nil {
+		return errors.New(errors.TypeUnauthenticated, errors.CodeUnauthenticated, "token was issued to an auth client")
+	}
+
 	if typ.PrevAccessToken == accessTokenOrPrevAccessToken && typ.PrevRefreshToken == refreshTokenOrPrevRefreshToken {
 		// If the token has been rotated within the rotation duration, do nothing and return the same token.
 		if typ.isRotatedWithin(rotationDuration) {
@@ -193,6 +201,12 @@ func (typ *Token) RotateByRefreshToken(refreshTokenOrPrevRefreshToken string, ro
 	}
 
 	return typ.rotate(idleDuration, maxDuration)
+}
+
+func (typ *Token) IsIssuedToAny(clients []*AuthClient) bool {
+	return typ.AuthClientID != nil && slices.ContainsFunc(clients, func(client *AuthClient) bool {
+		return client.ID == *typ.AuthClientID
+	})
 }
 
 func (typ *Token) RotationAt(rotationInterval time.Duration) time.Time {
@@ -281,6 +295,9 @@ type TokenStore interface {
 
 	// List all tokens by userID.
 	ListByUserID(context.Context, valuer.UUID) ([]*StorableToken, error)
+
+	// List all tokens by auth client ID.
+	ListByAuthClientID(context.Context, valuer.UUID) ([]*StorableToken, error)
 
 	// Update a token only if its stored refresh token still matches, so concurrent rotations cannot overwrite each other. Returns not found otherwise.
 	UpdateByIDAndRefreshToken(context.Context, *StorableToken, string) error

@@ -12,13 +12,19 @@ import (
 
 type Tokenizer interface {
 	factory.Service
-	// Create a new token.
-	CreateToken(context.Context, *authtypes.Identity, map[string]string) (*authtypes.Token, error)
+	// Create a new token. The auth client ID is nil for tokens issued by SigNoz's own login.
+	CreateToken(context.Context, *authtypes.Identity, map[string]string, *valuer.UUID) (*authtypes.Token, error)
+
+	// Get the token by access token.
+	GetTokenByAccessToken(context.Context, string) (*authtypes.Token, error)
+
+	// Get the token by refresh token or previous refresh token.
+	GetTokenByRefreshToken(context.Context, string) (*authtypes.Token, error)
 
 	// Get identity from token.
 	GetIdentity(context.Context, string) (*authtypes.Identity, error)
 
-	// Rotate the input token and return a new token.
+	// Rotate the input token and return a new token. Fails for tokens issued to an auth client.
 	RotateToken(context.Context, string, string) (*authtypes.Token, error)
 
 	// Rotate the token by refresh token. The previous refresh token returns the current pair within the rotation duration and fails after it.
@@ -32,6 +38,9 @@ type Tokenizer interface {
 
 	// Delete all tokens by userID.
 	DeleteTokensByUserID(context.Context, valuer.UUID) error
+
+	// Delete all tokens issued to an auth client.
+	DeleteTokensByAuthClientID(context.Context, valuer.UUID) error
 
 	// Delete the identity by userID.
 	DeleteIdentity(context.Context, valuer.UUID) error
