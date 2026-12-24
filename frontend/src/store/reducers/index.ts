@@ -1,11 +1,5 @@
-// eslint-disable-next-line no-restricted-imports
-import { combineReducers } from 'redux';
-
-import globalTimeReducer from './global';
-
-const reducers = combineReducers({
-	globalTime: globalTimeReducer,
-});
+const reducers = (state: Record<string, never> = {}): Record<string, never> =>
+	state;
 
 export type AppState = ReturnType<typeof reducers>;
 

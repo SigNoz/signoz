@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useDispatch, useSelector } from 'react-redux';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { Check, ChevronDown } from '@signozhq/icons';
 import { Button, Popover } from 'antd';
@@ -11,12 +9,11 @@ import set from 'api/browser/localstorage/set';
 import { DASHBOARD_TIME_IN_DURATION } from 'constants/app';
 import useUrlQuery from 'hooks/useUrlQuery';
 import _omit from 'lodash-es/omit';
-// eslint-disable-next-line no-restricted-imports
-import { Dispatch } from 'redux';
-import { AppState } from 'store/reducers';
-import AppActions from 'types/actions';
-import { UPDATE_AUTO_REFRESH_INTERVAL } from 'types/actions/globalTime';
-import { GlobalReducer } from 'types/reducer/globalTime';
+import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
+import {
+	setAutoRefreshInterval,
+	useGlobalTimeStore,
+} from 'store/globalTime/globalTimeStore';
 import { popupContainer } from 'utils/selectPopupContainer';
 
 import { refreshIntervalOptions } from './constants';
@@ -31,17 +28,15 @@ function AutoRefresh({
 	disabled = false,
 	showAutoRefreshBtnPrimary = true,
 }: AutoRefreshProps): JSX.Element {
-	const globalTime = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
+	const selectedTime = useAppSelectedTime();
+	const isAutoRefreshDisabled = useGlobalTimeStore(
+		(state) => state.isAutoRefreshDisabled,
 	);
 	const { pathname } = useAppLocation();
 
 	const isDisabled = useMemo(
-		() =>
-			disabled ||
-			globalTime.isAutoRefreshDisabled ||
-			globalTime.selectedTime === 'custom',
-		[globalTime.isAutoRefreshDisabled, disabled, globalTime.selectedTime],
+		() => disabled || isAutoRefreshDisabled || selectedTime === 'custom',
+		[isAutoRefreshDisabled, disabled, selectedTime],
 	);
 
 	const localStorageData = JSON.parse(get(DASHBOARD_TIME_IN_DURATION) || '{}');
@@ -55,16 +50,11 @@ function AutoRefresh({
 		Boolean(localStorageValue),
 	);
 
-	const dispatch = useDispatch<Dispatch<AppActions>>();
-
 	useEffect(() => {
 		const isAutoRefreshEnabled = Boolean(localStorageValue);
-		dispatch({
-			type: UPDATE_AUTO_REFRESH_INTERVAL,
-			payload: localStorageValue,
-		});
+		setAutoRefreshInterval(localStorageValue);
 		setIsAutoRefreshfreshEnabled(isAutoRefreshEnabled);
-	}, [localStorageValue, dispatch]);
+	}, [localStorageValue]);
 
 	const params = useUrlQuery();
 
@@ -130,7 +120,7 @@ function AutoRefresh({
 		[localStorageData, pathname, localStorageValue, defaultOption],
 	);
 
-	if (globalTime.selectedTime === 'custom') {
+	if (selectedTime === 'custom') {
 		return <></>;
 	}
 

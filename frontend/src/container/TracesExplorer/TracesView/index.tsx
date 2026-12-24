@@ -7,8 +7,10 @@ import {
 	useEffect,
 	useMemo,
 } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import {
+	useAppSelectedTime,
+	useAppTimeRange,
+} from 'store/globalTime/appTimeHooks';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import DownloadOptionsMenu from 'components/DownloadOptionsMenu/DownloadOptionsMenu';
@@ -23,10 +25,8 @@ import { useKeepRowsForSameQuery } from 'container/TracesExplorer/TracesTable/us
 import { useTracesTablePagination } from 'container/TracesExplorer/TracesTable/useTracesTablePagination';
 import { useGetQueryRange } from 'hooks/queryBuilder/useGetQueryRange';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import { AppState } from 'store/reducers';
 import { Warning } from 'types/api';
 import { DataSource } from 'types/common/queryBuilder';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import DOCLINKS from 'utils/docLinks';
 
 import { columns } from './configs';
@@ -50,11 +50,8 @@ function TracesView({
 }: TracesViewProps): JSX.Element {
 	const { stagedQuery, panelType } = useQueryBuilder();
 
-	const {
-		selectedTime: globalSelectedTime,
-		maxTime,
-		minTime,
-	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
+	const { maxTime, minTime } = useAppTimeRange();
+	const globalSelectedTime = useAppSelectedTime();
 
 	const pagination = useTracesTablePagination();
 

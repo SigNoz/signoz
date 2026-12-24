@@ -1,8 +1,6 @@
 //@ts-nocheck
 
 import { useEffect, useMemo, useRef } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
 import { Card } from 'antd';
 import Spinner from 'components/Spinner';
 import TextToolTip from 'components/TextToolTip';
@@ -10,9 +8,8 @@ import ResourceAttributesFilter from 'container/ResourceAttributesFilter';
 import useResourceAttribute from 'hooks/useResourceAttribute';
 import { whilelistedKeys } from 'hooks/useResourceAttribute/config';
 import { filterServiceMapSupportedQueries } from 'hooks/useResourceAttribute/utils';
-import { AppState } from 'store/reducers';
 import styled from 'styled-components';
-import { GlobalReducer } from 'types/reducer/globalTime';
+import { useGlobalTimeStore } from 'store/globalTime/globalTimeStore';
 
 import Map from './Map';
 import { useServiceMap } from './useServiceMap';
@@ -57,9 +54,8 @@ export interface graphDataType {
 function ServiceMap(): JSX.Element {
 	const fgRef = useRef();
 
-	const globalTime = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	// Not useAppTimeRange: the refresh button re-applies the same custom range.
+	const globalTime = useGlobalTimeStore((state) => state.appliedMinMax);
 
 	const { queries } = useResourceAttribute();
 

@@ -2,8 +2,8 @@ import { Typography } from '@signozhq/ui/typography';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueries } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import { useGlobalTimeStore } from 'store/globalTime/globalTimeStore';
 import { AppLink } from 'lib/router/AppLink';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { Button, Card, Input, TableProps, Tooltip } from 'antd';
@@ -35,10 +35,8 @@ import { navigate } from 'lib/router/navigation';
 import { isUndefined } from 'lodash-es';
 import { useAllErrorsQueryState } from 'pages/AllErrors/QueryStateContext';
 import { useTimezone } from 'providers/Timezone';
-import { AppState } from 'store/reducers';
 import { ErrorResponse, SuccessResponse } from 'types/api';
 import { Exception, PayloadProps } from 'types/api/errors/getAll';
-import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { FilterDropdownExtendsProps } from './types';
 import { useExceptionsStripInfo } from './useExceptionsStripInfo';
@@ -67,9 +65,8 @@ type QueryParams = {
 };
 
 function AllErrors(): JSX.Element {
-	const { maxTime, minTime, loading } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const { maxTime, minTime } = useAppTimeRange();
+	const loading = useGlobalTimeStore((state) => state.loading);
 	const { pathname } = useAppLocation();
 	const params = useUrlQuery();
 	const { t } = useTranslation(['common']);

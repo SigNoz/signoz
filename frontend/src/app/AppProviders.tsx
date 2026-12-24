@@ -6,7 +6,6 @@ import { Provider } from 'react-redux';
 // eslint-disable-next-line no-restricted-imports
 import { Store } from 'redux';
 import { DrawerProvider } from '@signozhq/ui/drawer';
-import { GlobalTimeStoreAdapter } from 'components/GlobalTimeStoreAdapter/GlobalTimeStoreAdapter';
 import { ThemeProvider } from 'hooks/useDarkMode';
 import TimezoneProvider from 'providers/Timezone';
 
@@ -50,7 +49,6 @@ function AppProviders({
 						<QueryClientProvider client={queryClient}>
 							<Provider store={store}>
 								<DrawerProvider pageInset={DRAWER_PAGE_INSET}>
-									<GlobalTimeStoreAdapter />
 									{appContext(children)}
 								</DrawerProvider>
 							</Provider>

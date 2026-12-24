@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useDispatch, useSelector } from 'react-redux';
+import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
 import Col from 'periscope/components/Col/Col';
 import Row from 'periscope/components/Row/Row';
 import { navigate } from 'lib/router/navigation';
@@ -17,10 +17,7 @@ import { useIsDarkMode } from 'hooks/useDarkMode';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { OnClickPluginOpts } from 'lib/uPlotLib/plugins/onClickPlugin';
 import { getStartAndEndTimesInMilliseconds } from 'pages/MessagingQueues/MessagingQueuesUtils';
-import { UpdateTimeInterval } from 'store/actions';
-import { AppState } from 'store/reducers';
 import { DataSource } from 'types/common/queryBuilder';
-import { GlobalReducer } from 'types/reducer/globalTime';
 
 import {
 	applyCeleryFilterOnWidgetData,
@@ -54,7 +51,6 @@ function CeleryTaskLatencyGraph({
 	checkIfDataExists?: (isDataAvailable: boolean) => void;
 }): JSX.Element {
 	const { pathname } = useAppLocation();
-	const dispatch = useDispatch();
 	const urlQuery = useUrlQuery();
 	const isDarkMode = useIsDarkMode();
 
@@ -87,10 +83,10 @@ function CeleryTaskLatencyGraph({
 			navigate(generatedUrl);
 
 			if (startTimestamp !== endTimestamp) {
-				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
+				updateTimeInterval('custom', [startTimestamp, endTimestamp]);
 			}
 		},
-		[dispatch, pathname, urlQuery],
+		[pathname, urlQuery],
 	);
 
 	const selectedFilters = useMemo(
@@ -103,9 +99,7 @@ function CeleryTaskLatencyGraph({
 		[urlQuery],
 	);
 
-	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const { minTime, maxTime } = useAppTimeRange();
 
 	const celeryTaskLatencyData = useMemo(
 		() => celeryTaskLatencyWidgetData(graphState, minTime, maxTime),

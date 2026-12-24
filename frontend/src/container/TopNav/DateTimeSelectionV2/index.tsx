@@ -1,6 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { connect, useDispatch, useSelector } from 'react-redux';
+import { memo, useCallback, useEffect, useState } from 'react';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { useAppNavigationType } from 'lib/router/useAppNavigationType';
 import { RefreshCw, Undo } from '@signozhq/icons';
@@ -18,6 +16,11 @@ import {
 	useGlobalTimeQueryInvalidate,
 	useIsGlobalTimeQueryRefreshing,
 } from 'store/globalTime';
+import {
+	useAppSelectedTime,
+	useAppTimeRange,
+} from 'store/globalTime/appTimeHooks';
+import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useSyncTimeOnStagedQueryChange } from 'hooks/queryBuilder/useSyncTimeOnStagedQueryChange';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
@@ -25,13 +28,6 @@ import { isValidShortHandDateTimeFormat } from 'lib/getMinMax';
 import getTimeString from 'lib/getTimeString';
 import { cloneDeep, isObject } from 'lodash-es';
 import { useTimezone } from 'providers/Timezone';
-// eslint-disable-next-line no-restricted-imports
-import { bindActionCreators, Dispatch } from 'redux';
-import { ThunkDispatch } from 'redux-thunk';
-import { GlobalTimeLoading, UpdateTimeInterval } from 'store/actions';
-import { AppState } from 'store/reducers';
-import AppActions from 'types/actions';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { addCustomTimeRange } from 'utils/customTimeRangeUtils';
 import { persistTimeDurationForRoute } from 'utils/metricsTimeStorageUtils';
 import { normalizeTimeToMs } from 'utils/timeUtils';
@@ -61,8 +57,6 @@ import './DateTimeSelectionV2.styles.scss';
 function DateTimeSelection({
 	showAutoRefresh,
 	showRefreshText = true,
-	updateTimeInterval,
-	globalTimeLoading,
 	showResetButton = false,
 	defaultRelativeTime = RelativeTimeMap['6hr'] as Time,
 	isModalTimeSelection = false,
@@ -75,18 +69,25 @@ function DateTimeSelection({
 	showLiveLogs,
 	disableUrlSync = false,
 	showRecentlyUsed = true,
-}: Props): JSX.Element {
+}: DateTimeSelectionV2Props): JSX.Element {
 	const location = useAppLocation();
 	const [formSelector] = Form.useForm();
 	const { safeNavigate } = useSafeNavigate();
 	const navigationType = useAppNavigationType(); // Returns 'POP' for back/forward navigation
-	const dispatch = useDispatch();
 	useGlobalPageTime(!isModalTimeSelection);
 
-	const { maxTime, minTime, selectedTime } = useSelector<
-		AppState,
-		GlobalReducer
-	>((state) => state.globalTime);
+	const { maxTime, minTime } = useAppTimeRange();
+	const selectedTime = useAppSelectedTime();
+
+	// A modal reports its choice through onTimeChange and leaves the app's range alone.
+	const applyTimeInterval = useCallback(
+		(interval: Time | CustomTimeType, dateTimeRange?: [number, number]): void => {
+			if (!isModalTimeSelection) {
+				updateTimeInterval(interval, dateTimeRange);
+			}
+		},
+		[isModalTimeSelection],
+	);
 
 	const [hasSelectedTimeError, setHasSelectedTimeError] = useState(false);
 	const [isOpen, setIsOpen] = useState<boolean>(false);
@@ -314,7 +315,7 @@ function DateTimeSelection({
 			}
 			if (value !== 'custom') {
 				setIsOpen(false);
-				updateTimeInterval(value);
+				applyTimeInterval(value);
 				updateLocalStorageForRoutes(value);
 				if (refreshButtonHidden) {
 					setRefreshButtonHidden(false);
@@ -352,7 +353,7 @@ function DateTimeSelection({
 			safeNavigate,
 			getUpdatedCompositeQuery,
 			updateLocalStorageForRoutes,
-			updateTimeInterval,
+			applyTimeInterval,
 		],
 	);
 
@@ -404,7 +405,7 @@ function DateTimeSelection({
 				setCustomDTPickerVisible(false);
 				setRefreshButtonHidden(true);
 
-				updateTimeInterval('custom', [
+				applyTimeInterval('custom', [
 					startTime.toDate().getTime(),
 					endTime.toDate().getTime(),
 				]);
@@ -441,7 +442,7 @@ function DateTimeSelection({
 			return;
 		}
 		setIsOpen(false);
-		updateTimeInterval(dateTimeStr);
+		applyTimeInterval(dateTimeStr);
 		updateLocalStorageForRoutes(dateTimeStr);
 
 		const urlQuery = getUnstableCurrentSearchParams();
@@ -521,18 +522,18 @@ function DateTimeSelection({
 				!timeComparison.current.end.isSame(timeComparison.url.end);
 
 			if (hasTimeChanged) {
-				dispatch(UpdateTimeInterval('custom', [startTs, endTs]));
+				updateTimeInterval('custom', [startTs, endTs]);
 			}
 		},
-		[dispatch],
+		[],
 	);
 
 	const handleRelativeTimeSync = useCallback(
 		(relativeTime: string): void => {
-			updateTimeInterval(relativeTime as Time);
+			applyTimeInterval(relativeTime as Time);
 			setRefreshButtonHidden(false);
 		},
-		[updateTimeInterval],
+		[applyTimeInterval],
 	);
 
 	// Sync time picker state with URL on browser navigation
@@ -561,8 +562,7 @@ function DateTimeSelection({
 		selectedTime,
 		minTime,
 		maxTime,
-		dispatch,
-		updateTimeInterval,
+		applyTimeInterval,
 		handleAbsoluteTimeSync,
 		handleRelativeTimeSync,
 	]);
@@ -603,7 +603,7 @@ function DateTimeSelection({
 			(currentRoute === ROUTES.ALERT_OVERVIEW ||
 				currentRoute === ROUTES.ALERT_HISTORY)
 		) {
-			updateTimeInterval(defaultRelativeTime);
+			applyTimeInterval(defaultRelativeTime);
 			const urlQuery = getUnstableCurrentSearchParams();
 			urlQuery.set(QueryParams.relativeTime, defaultRelativeTime);
 			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
@@ -623,9 +623,9 @@ function DateTimeSelection({
 		setRefreshButtonHidden(updatedTime === 'custom');
 
 		if (updatedTime !== 'custom') {
-			updateTimeInterval(updatedTime);
+			applyTimeInterval(updatedTime);
 		} else {
-			updateTimeInterval(updatedTime, [preStartTime, preEndTime]);
+			applyTimeInterval(updatedTime, [preStartTime, preEndTime]);
 		}
 
 		const urlQuery = getUnstableCurrentSearchParams();
@@ -644,7 +644,19 @@ function DateTimeSelection({
 		const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
 		safeNavigate(generatedUrl);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [location.pathname, updateTimeInterval, globalTimeLoading, disableUrlSync]);
+	}, [
+		location.pathname,
+		disableUrlSync,
+		// Leaving live logs or changing a modal range re-applies the range too.
+		showLiveLogs,
+		onGoLive,
+		onExitLiveLogs,
+		showAutoRefresh,
+		onTimeChange,
+		modalSelectedInterval,
+		modalInitialStartTime,
+		modalInitialEndTime,
+	]);
 
 	const { timezone } = useTimezone();
 
@@ -799,44 +811,4 @@ DateTimeSelection.defaultProps = {
 	disableUrlSync: false,
 	showRecentlyUsed: true,
 };
-interface DispatchProps {
-	updateTimeInterval: (
-		interval: Time | CustomTimeType,
-		dateTimeRange?: [number, number],
-	) => (dispatch: Dispatch<AppActions>) => void;
-	globalTimeLoading: () => void;
-}
-
-const mapDispatchToProps = (
-	dispatch: ThunkDispatch<unknown, unknown, AppActions>,
-	{ isModalTimeSelection }: DateTimeSelectionV2Props,
-): DispatchProps => ({
-	updateTimeInterval: (
-		interval: Time | CustomTimeType,
-		dateTimeRange?: [number, number],
-	): ((dispatch: Dispatch<AppActions>) => void) => {
-		/**
-		 * Updates the global time interval only when not in modal view
-		 *
-		 * @param interval - Selected time interval or custom time range
-		 * @param dateTimeRange - Optional tuple of [startTime, endTime]
-		 * @returns Function that updates redux store with new time interval, or empty function for modal view
-		 *
-		 * When in modal view (isModalTimeSelection=true), we don't want to update the global time state
-		 * as the selection is temporary until the modal is confirmed
-		 */
-		if (!isModalTimeSelection) {
-			return bindActionCreators(UpdateTimeInterval, dispatch)(
-				interval,
-				dateTimeRange,
-			);
-		}
-		// Return empty function for modal view as we don't want to update global state
-		return (): void => {};
-	},
-	globalTimeLoading: bindActionCreators(GlobalTimeLoading, dispatch),
-});
-
-type Props = DateTimeSelectionV2Props & DispatchProps;
-
-export default connect(null, mapDispatchToProps)(DateTimeSelection);
+export default memo(DateTimeSelection);

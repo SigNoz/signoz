@@ -1,14 +1,14 @@
 import { MutableRefObject, useMemo } from 'react';
 import { UseQueryOptions, UseQueryResult } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import {
+	useAppSelectedTime,
+	useAppTimeRange,
+} from 'store/globalTime/appTimeHooks';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
-import { AppState } from 'store/reducers';
 import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
-import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { useGetQueryRange } from './useGetQueryRange';
 import { useQueryBuilder } from './useQueryBuilder';
@@ -24,11 +24,8 @@ export const useGetExplorerQueryRange = (
 	selectedTimeInterval?: GetQueryResultsProps['globalSelectedInterval'],
 ): UseQueryResult<MetricQueryRangeSuccessResponse, Error> => {
 	const { isEnabledQuery } = useQueryBuilder();
-	const {
-		selectedTime: globalSelectedInterval,
-		minTime,
-		maxTime,
-	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
+	const { minTime, maxTime } = useAppTimeRange();
+	const globalSelectedInterval = useAppSelectedTime();
 
 	const key =
 		typeof options?.queryKey === 'string'

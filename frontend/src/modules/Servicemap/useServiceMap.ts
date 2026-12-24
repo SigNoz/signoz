@@ -5,12 +5,12 @@ import getDependencyGraph, {
 } from 'api/v1/dependencyGraph/get';
 import { IResourceAttribute } from 'hooks/useResourceAttribute/types';
 import { convertRawQueriesToTraceSelectedTags } from 'hooks/useResourceAttribute/utils';
-import { GlobalReducer } from 'types/reducer/globalTime';
+import { ParsedTimeRange } from 'store/globalTime/types';
 
 const LAST_ITEMS_KEY = ['serviceMapLastItems'];
 
 export function useServiceMap(
-	globalTime: GlobalReducer,
+	globalTime: ParsedTimeRange,
 	queries: IResourceAttribute[],
 ): ServicesMapItem[] | undefined {
 	const queryClient = useQueryClient();

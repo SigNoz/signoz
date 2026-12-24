@@ -197,6 +197,19 @@
  * | `useLastComputedMinMax()` | `ParsedTimeRange` | Get cached min/max values |
  * | `useGlobalTimeStoreApi()` | `GlobalTimeStoreApi` | Get raw store API |
  *
+ * ### App Time (`defaultGlobalTimeStore` only)
+ *
+ * For code that ignores any `GlobalTimeProvider` above it. The range is the one computed when
+ * the time was last applied or auto refresh last ticked.
+ *
+ * | Export | From | Description |
+ * |--------|------|-------------|
+ * | `useAppTimeRange()` | `appTimeHooks` | Applied `minTime` and `maxTime` in ns |
+ * | `useAppSelectedTime()` | `appTimeHooks` | Relative interval, or `'custom'` |
+ * | `getAppTime()` | `globalTimeStore` | Both of the above, outside React |
+ * | `updateTimeInterval(interval, [startMs, endMs]?)` | `globalTimeStore` | Apply a time |
+ * | `setAutoRefreshInterval(key)` | `globalTimeStore` | Apply an auto refresh option |
+ *
  * ### Store Actions
  *
  * | Action | Description |

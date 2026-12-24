@@ -1,5 +1,8 @@
 import { StoreApi } from 'zustand';
-import { Time } from 'container/TopNav/DateTimeSelectionV2/types';
+import {
+	CustomTimeType,
+	Time,
+} from 'container/TopNav/DateTimeSelectionV2/types';
 
 export type CustomTimeRangeSeparator = '||_||';
 export type CustomTimeRange = `${number}${CustomTimeRangeSeparator}${number}`;
@@ -49,6 +52,11 @@ export interface GlobalTimeState {
 	isRefreshEnabled: boolean;
 	lastRefreshTimestamp: number;
 	lastComputedMinMax: ParsedTimeRange;
+	/**
+	 * Range last picked, refreshed or moved by the auto refresh tick.
+	 * `lastComputedMinMax` also moves when a query reads it, so it can't replace this one.
+	 */
+	appliedMinMax: ParsedTimeRange;
 	/**
 	 * Reference to parent store when inheritGlobalTime was used.
 	 * Enables resetToParentTime() functionality.
@@ -102,3 +110,17 @@ export interface GlobalTimeActions {
 }
 
 export type GlobalTimeStore = GlobalTimeState & GlobalTimeActions;
+
+/** Extra state only the app's own store has; stores from `GlobalTimeProvider` don't. */
+export interface AppTimeState {
+	/** True until the first range is applied. */
+	loading: boolean;
+	isAutoRefreshDisabled: boolean;
+}
+
+export type AppTimeStore = GlobalTimeStore & AppTimeState;
+
+/** The app's range, with a custom range named `custom` as the time picker does. */
+export interface AppTime extends ParsedTimeRange {
+	selectedTime: Time | CustomTimeType;
+}

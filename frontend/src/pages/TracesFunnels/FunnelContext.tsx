@@ -10,8 +10,7 @@ import {
 	useState,
 } from 'react';
 import { useQueryClient } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
 import logEvent from 'api/common/logEvent';
 import { ValidateFunnelResponse } from 'api/traceFunnels';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
@@ -27,10 +26,8 @@ import {
 	createInitialStepsData,
 	createSingleStepData,
 } from 'pages/TracesFunnelDetails/constants';
-import { AppState } from 'store/reducers';
 import { ErrorResponse, SuccessResponse } from 'types/api';
 import { FunnelData, FunnelStepData } from 'types/api/traceFunnels';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { v4 } from 'uuid';
 
 interface FunnelContextType {
@@ -79,9 +76,7 @@ export function FunnelProvider({
 	funnelId: string;
 	hasSingleStep?: boolean;
 }): JSX.Element {
-	const { selectedTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const selectedTime = useAppSelectedTime();
 	const { start, end } = getStartEndRangeTime({
 		type: 'GLOBAL_TIME',
 		interval: selectedTime,

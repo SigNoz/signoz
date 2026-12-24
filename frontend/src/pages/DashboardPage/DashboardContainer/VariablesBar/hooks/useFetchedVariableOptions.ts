@@ -1,16 +1,14 @@
 import { useEffect, useMemo } from 'react';
 import { useQuery } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import { useGlobalTimeStore } from 'store/globalTime/globalTimeStore';
 import dashboardVariablesQuery from 'api/dashboard/variables/dashboardVariablesQuery';
 import { getFieldValues } from 'api/dynamicVariables/getFieldValues';
 import {
 	DASHBOARD_CACHE_TIME,
 	DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED,
 } from 'constants/queryCacheTime';
-import type { AppState } from 'store/reducers';
 import { isRetryableError } from 'utils/errorUtils';
-import type { GlobalReducer } from 'types/reducer/globalTime';
 
 import {
 	signalForApi,
@@ -58,10 +56,10 @@ export function useFetchedVariableOptions(
 	variables: VariableFormModel[],
 	selections: VariableSelectionMap,
 ): VariableOptions {
-	const { minTime, maxTime, isAutoRefreshDisabled } = useSelector<
-		AppState,
-		GlobalReducer
-	>((state) => state.globalTime);
+	const { minTime, maxTime } = useAppTimeRange();
+	const isAutoRefreshDisabled = useGlobalTimeStore(
+		(state) => state.isAutoRefreshDisabled,
+	);
 	// Bound cache churn: 0 under auto-refresh so entries don't pile up (V1 parity).
 	const cacheTime = isAutoRefreshDisabled
 		? DASHBOARD_CACHE_TIME
