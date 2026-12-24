@@ -18,12 +18,14 @@ import { GlobalReducer } from 'types/reducer/globalTime';
 import { getScopedKey } from 'utils/storage';
 
 import { COST_METER_DASHBOARD, COST_METER_DASHBOARD_ID } from './dashboard';
+import { COST_METER_DRILLDOWN_ACTIONS } from './drilldownActions';
 import ShortRangeWarning from './ShortRangeWarning';
 
 import styles from './BreakDown.module.scss';
 
 const CONTROLS = withControls(CHARTS_ONLY, {
 	toolbar: { autoRefresh: false },
+	panelActions: { drilldown: true },
 });
 
 // Built in the frontend, never fetched: the container reads it back from this cache entry.
@@ -85,6 +87,7 @@ function BreakDown(): JSX.Element {
 				querySource={QUERY_SOURCE}
 				readOnly
 				controls={CONTROLS}
+				drilldownActions={COST_METER_DRILLDOWN_ACTIONS}
 			/>
 		</div>
 	);
