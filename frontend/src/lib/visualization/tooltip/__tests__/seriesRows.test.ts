@@ -55,7 +55,7 @@ describe('getTooltipBaseValue', () => {
 
 describe('buildSeriesRows', () => {
 	beforeEach(() => {
-		(getToolTipValue as jest.Mock).mockClear();
+		jest.mocked(getToolTipValue).mockClear();
 	});
 
 	it('lists the shown series largest first and skips hidden ones', () => {
