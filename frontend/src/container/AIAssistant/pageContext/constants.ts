@@ -91,7 +91,6 @@ export const ROUTE_SURFACES: Partial<
 	MESSAGING_QUEUES_CELERY_TASK: Surface.messagingcelery,
 	METER: Surface.meteroverview,
 	METER_EXPLORER: Surface.meterexplorer,
-	USAGE_EXPLORER: Surface.usageexplorer,
 	INTEGRATIONS: Surface.integrationcatalog,
 	INTEGRATIONS_DETAIL: Surface.integrationdetail,
 	AI_OBSERVABILITY_OVERVIEW: Surface.ai_observabilityoverview,
