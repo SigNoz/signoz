@@ -1,6 +1,6 @@
 import type { DashboardtypesGettableDashboardV2DTO } from 'api/generated/services/sigNoz.schemas';
 
-import type { DrilldownActionsInput } from '../../../Panels/interactions';
+import type { DrilldownActionsInput } from '../../../Panels/interactions/providers/types';
 import { useDashboardStore } from '../../useDashboardStore';
 import type { DashboardQuerySource } from '../editContextSlice';
 

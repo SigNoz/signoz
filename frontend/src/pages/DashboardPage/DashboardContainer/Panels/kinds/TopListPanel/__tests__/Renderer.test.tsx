@@ -61,7 +61,11 @@ type Interactions = NonNullable<
 
 const interactionsWith = (
 	renderActions: Interactions['renderActions'],
-): Interactions => ({ openMenu: jest.fn(), renderActions });
+): Interactions => ({
+	hasActions: ({ queryName }) => queryName === 'A',
+	openMenu: jest.fn(),
+	renderActions,
+});
 
 const rowLabels = (): string[] =>
 	screen

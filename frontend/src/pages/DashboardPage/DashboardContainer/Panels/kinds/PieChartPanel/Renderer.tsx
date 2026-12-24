@@ -83,11 +83,13 @@ function PiePanelRenderer({
 		[panelId, builderQueries, data.requestPayload],
 	);
 
-	// Slices of only formulas have no actions, so they take no click.
+	// Slices with no actions, such as only formulas, take no click.
 	const hasSliceActions = useMemo(
 		() =>
-			!!interactions &&
-			slices.some((slice) => resolveSliceContext(slice) !== null),
+			slices.some((slice) => {
+				const context = resolveSliceContext(slice);
+				return !!context && !!interactions?.hasActions(context);
+			}),
 		[interactions, slices, resolveSliceContext],
 	);
 	// A slice click docks the actions under the pinned tooltip; a member picked out of

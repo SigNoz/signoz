@@ -15,8 +15,9 @@ import { getPanelDefinition } from '../registry';
 import { getBuilderQueries } from '../utils/getBuilderQueries';
 import { getPanelQueryType } from '../utils/getPanelQueryType';
 import PanelActions from './PanelActions';
-import { type ActionScope, hasActions, sourcesForClick } from './providers';
-import { useDrilldownActions } from './useDrilldownActions';
+import { hasActions, sourcesForClick } from './providers';
+import type { ActionScope } from './providers/types';
+import { useDrilldownSources } from './useDrilldownSources';
 import type {
 	InteractionContext,
 	OpenDrilldownView,
@@ -46,15 +47,14 @@ export function usePanelInteractionHost(
 	const scope = useMemo<ActionScope>(() => {
 		const queryType = getPanelQueryType(panel);
 		return {
-			panelId,
 			kind,
 			hasBuilderQuery:
 				!!queryType &&
 				isBuilderQueryType(queryType) &&
 				getBuilderQueries(queries).some((query) => !query.disabled),
 		};
-	}, [panelId, kind, panel, queries]);
-	const sources = useDrilldownActions();
+	}, [kind, panel, queries]);
+	const sources = useDrilldownSources();
 	const isEnabled =
 		isDrilldownVisible &&
 		getPanelDefinition(kind).actions.drilldown &&
@@ -95,11 +95,12 @@ export function usePanelInteractionHost(
 		if (!isEnabled) {
 			return undefined;
 		}
-		const answers = (context: InteractionContext): boolean =>
+		const hasSourcesForClick = (context: InteractionContext): boolean =>
 			sourcesForClick(sources, context, scope).length > 0;
 		return {
+			hasActions: hasSourcesForClick,
 			renderActions: (context, onClose): ReactNode =>
-				answers(context) && (
+				hasSourcesForClick(context) && (
 					<PanelActions
 						context={context}
 						panel={panel}
@@ -110,7 +111,7 @@ export function usePanelInteractionHost(
 					/>
 				),
 			openMenu: (context, anchor): void => {
-				if (answers(context)) {
+				if (hasSourcesForClick(context)) {
 					setMenuContext(context);
 					menuHandle.showAt(anchor);
 				}

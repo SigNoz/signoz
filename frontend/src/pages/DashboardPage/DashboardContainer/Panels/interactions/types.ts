@@ -22,8 +22,8 @@ export interface InteractionContext {
 	panelId: string;
 	/** The clicked series' or column's query; the one the actions refine. */
 	queryName: string;
-	/** Picks the explorer the actions open. */
-	signal: TelemetrytypesSignalDTO;
+	/** What the clicked data is made of; unset on a formula over mixed signals. */
+	signal?: TelemetrytypesSignalDTO;
 	/** The clicked point's group-by values as equality filters; empty when ungrouped. */
 	filters: FilterData[];
 	/** The explorer window: the clicked bucket plus a step on a time axis, else the fetched window. */
@@ -103,6 +103,8 @@ export type ActionProvider = (
 
 /** What a renderer gets from its host when its clicks have actions. */
 export interface PanelInteractions {
+	/** Whether a click on this context has any action; without one it shouldn't hint or pin. */
+	hasActions: (context: InteractionContext) => boolean;
 	/** The actions for a context, rendered live under a pinned tooltip's rows. */
 	renderActions: (context: InteractionContext, onClose: () => void) => ReactNode;
 	/** Opens the actions in a menu at a viewport point, for a surface with no tooltip. */
