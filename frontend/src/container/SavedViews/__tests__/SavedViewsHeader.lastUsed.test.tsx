@@ -3,7 +3,12 @@ import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
+import {
+	SELECTED_SPAN_ID_PARAM,
+	TRACE_ID_PARAM,
+} from 'pages/TraceDetailsV3/constants';
 import { userEvent } from 'tests/test-utils';
+import { server } from 'mocks-server/server';
 import { DataSource } from 'types/common/queryBuilder';
 
 import SavedViewsHeader from '../SavedViewsHeader';
@@ -54,6 +59,10 @@ describe('SavedViewsHeader last used view', () => {
 		);
 	});
 
+	afterEach(() => {
+		server.events.removeAllListeners('request:start');
+	});
+
 	it('reopens on a bare explorer', async () => {
 		mockSavedViewsApi([errors]);
 		const { history } = renderHeader(explorerUrl(PATH, {}));
@@ -75,6 +84,25 @@ describe('SavedViewsHeader last used view', () => {
 		await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
 		expect(chip()).toHaveTextContent('My view');
 		expect(urlParam(history, QueryParams.viewKey)).toBeNull();
+	});
+
+	it('leaves a span link alone', async () => {
+		mockSavedViewsApi([errors]);
+		const viewRequests: string[] = [];
+		server.events.on('request:start', (req) => {
+			if (req.url.pathname.endsWith(`/${errors.id}`)) {
+				viewRequests.push(req.url.pathname);
+			}
+		});
+		const { history } = renderHeader(
+			`${explorerUrl(PATH, {})}&${TRACE_ID_PARAM}=trace-1&${SELECTED_SPAN_ID_PARAM}=span-1`,
+		);
+
+		await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+		expect(chip()).toHaveTextContent('My view');
+		expect(urlParam(history, QueryParams.viewKey)).toBeNull();
+		expect(urlParam(history, TRACE_ID_PARAM)).toBe('trace-1');
+		expect(viewRequests).toStrictEqual([]);
 	});
 
 	it('does not bring the view back once it is cleared', async () => {

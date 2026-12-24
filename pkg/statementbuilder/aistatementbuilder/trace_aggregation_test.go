@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/flagger/flaggertest"
 	"github.com/SigNoz/signoz/pkg/instrumentation/instrumentationtest"
 	"github.com/SigNoz/signoz/pkg/statementbuilder"
@@ -555,9 +556,13 @@ func TestBuild_Aggregation_MixedDomainsRejected(t *testing.T) {
 				{Expression: "sum(gen_ai.usage.output_tokens)"},
 			},
 		}, nil)
-	require.ErrorContains(t, err, "cannot be mixed")
-	assert.ErrorContains(t, err, "avg(trace.output_tokens)")
-	assert.ErrorContains(t, err, "sum(gen_ai.usage.output_tokens)")
+	require.Error(t, err)
+
+	problems := errors.AsJSON(err).Errors
+	require.Len(t, problems, 1)
+	assert.Contains(t, problems[0].Message, "cannot be mixed")
+	assert.Contains(t, problems[0].Message, "avg(trace.output_tokens)")
+	assert.Contains(t, problems[0].Message, "sum(gen_ai.usage.output_tokens)")
 }
 
 // Output-only aggregates are rejected in trace-level filters on the aggregation
@@ -888,9 +893,12 @@ func TestBuild_AggregateOverMismatch(t *testing.T) {
 			}
 			_, err := b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeScalar, query, nil)
 			require.ErrorContains(t, err, `query "A"`)
-			assert.NotContains(t, err.Error(), "rate()")
+
+			problems := errors.AsJSON(err).Errors
+			require.Len(t, problems, 1)
+			assert.NotContains(t, problems[0].Message, "rate()")
 			for _, expr := range testCase.invalid {
-				assert.ErrorContains(t, err, expr)
+				assert.Contains(t, problems[0].Message, expr)
 			}
 		})
 	}

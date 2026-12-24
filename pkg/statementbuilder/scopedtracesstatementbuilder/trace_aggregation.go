@@ -86,7 +86,7 @@ func (b *scopedTraceStatementBuilder) classifyAggregations(query qbtypes.QueryBu
 		return out, nil
 	}
 
-	err := errors.NewInvalidInputf(errors.CodeInvalidInput, "query %q: %s", query.Name, strings.Join(problems, ". "))
+	err := errors.NewInvalidInputf(errors.CodeInvalidInput, "query %q has invalid aggregations", query.Name).WithAdditional(problems...)
 	if query.AggregateOver != qbtypes.AggregateOverTraces && supportsAggregateOverTraces(query.Aggregations, traceCols) {
 		return nil, err.WithSuggestions(`Set spec.aggregateOver to "traces".`)
 	}

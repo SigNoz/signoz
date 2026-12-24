@@ -8,6 +8,7 @@ import {
 	reflectedValues,
 	spliceClause,
 	updatedWindowFromTimestamp,
+	withValues,
 } from './filterQuery';
 
 describe('createdByClause', () => {
@@ -130,6 +131,26 @@ describe('spliceClause', () => {
 
 	it('is a no-op removing an absent key', () => {
 		expect(spliceClause("name = 'x'", 'updated_at', null)).toBe("name = 'x'");
+	});
+});
+
+describe('withValues', () => {
+	const query = "status IN ['active', 'pending_invite']";
+
+	it('replaces the term for the key and keeps the rest', () => {
+		expect(
+			withValues(`${query} AND name CONTAINS 'ada'`, 'status', ['deleted']),
+		).toBe("status = 'deleted' AND name CONTAINS 'ada'");
+	});
+
+	it('adds a term when there is none', () => {
+		expect(
+			withValues("name CONTAINS 'ada'", 'status', ['active', 'deleted']),
+		).toBe("name CONTAINS 'ada' AND status IN ['active', 'deleted']");
+	});
+
+	it('drops the term when there are no values', () => {
+		expect(withValues(query, 'status', [])).toBe('');
 	});
 });
 
