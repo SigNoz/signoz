@@ -3543,9 +3543,18 @@ func TestMultipleYAxesPanelSpec(t *testing.T) {
 
 // Without side or secondary the axes read as one left axis; a threshold without axis sits on it.
 func TestMultipleYAxesDefaults(t *testing.T) {
-	for _, kind := range []string{"signoz/TimeSeriesPanel", "signoz/AreaChartPanel", "signoz/BarChartPanel"} {
-		t.Run(kind, func(t *testing.T) {
-			d, err := unmarshalDashboard(wrapTimeSeriesPanelSpec(kind, `{"axes": {"softMin": 0, "isLogScale": true}, "thresholds": [{"value": 1, "color": "red"}]}`))
+	testCases := []struct {
+		name string
+		kind string
+	}{
+		{name: "TimeSeriesPanel_FillsDefaults", kind: "signoz/TimeSeriesPanel"},
+		{name: "AreaChartPanel_FillsDefaults", kind: "signoz/AreaChartPanel"},
+		{name: "BarChartPanel_FillsDefaults", kind: "signoz/BarChartPanel"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			d, err := unmarshalDashboard(wrapTimeSeriesPanelSpec(testCase.kind, `{"axes": {"softMin": 0, "isLogScale": true}, "thresholds": [{"value": 1, "color": "red"}]}`))
 			require.NoError(t, err)
 
 			stored, err := json.Marshal(d.Panels["p1"].Spec.Plugin.Spec)
