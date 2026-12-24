@@ -2,17 +2,42 @@ package querybuildertypesv5
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strconv"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/http/binding"
 	"github.com/SigNoz/signoz/pkg/types/metrictypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/swaggest/jsonschema-go"
 )
 
+const (
+	AggregateOverSpans  AggregateOver = "spans"
+	AggregateOverTraces AggregateOver = "traces"
+)
+
+type AggregateOver string
+
+func (AggregateOver) Enum() []any {
+	return []any{AggregateOverSpans, AggregateOverTraces}
+}
+
+func (aggregateOver *AggregateOver) UnmarshalJSON(data []byte) error {
+	var value string
+	if err := json.Unmarshal(data, &value); err != nil || (value != string(AggregateOverSpans) && value != string(AggregateOverTraces)) {
+		return errors.NewInvalidInputf(errors.CodeInvalidInput, "aggregateOver must be either %q or %q", AggregateOverSpans, AggregateOverTraces)
+	}
+
+	*aggregateOver = AggregateOver(value)
+	return nil
+}
+
 type QueryBuilderQuery[T any] struct {
+	AggregateOver AggregateOver `json:"aggregateOver,omitempty" description:"For scalar and time_series AI builder queries, choose whether count() and rate() measure AI spans or traces. Set aggregateOver to traces to use count(), rate() or count_distinct(trace_id) alongside trace.* aggregations. With spans, trace.* aggregations are invalid. If omitted, trace.* aggregations select traces and other aggregations select spans. Mixing the two returns HTTP 400."`
+
 	Name string `json:"name" description:"The unique name of the query, such as A or B; formulas, trace operators and selectedQueryName refer to it."`
 
 	StepInterval Step `json:"stepInterval,omitzero" description:"The time bucket for time_series aggregation: seconds as a number or a Go duration string such as 60s or 1m. Derived from the time range when omitted."`
@@ -67,6 +92,8 @@ type ResolvedOrderBy struct {
 // type T, as an inline single-value enum, and marks it required. This lets a
 // oneOf over the QueryBuilderQuery[T] instantiations be discriminated by signal.
 func (QueryBuilderQuery[T]) PrepareJSONSchema(s *jsonschema.Schema) error {
+	delete(s.Properties, "aggregateOver")
+
 	var signal telemetrytypes.Signal
 	switch any(*new(T)).(type) {
 	case LogAggregation:
@@ -81,9 +108,8 @@ func (QueryBuilderQuery[T]) PrepareJSONSchema(s *jsonschema.Schema) error {
 	if _, ok := s.Properties["signal"]; !ok {
 		return nil
 	}
-	prop := (&jsonschema.Schema{}).WithType(jsonschema.String.Type()).WithEnum(signal.StringValue())
-	prop.Description = propertyDescription(s, "signal")
-	s.Properties["signal"] = prop.ToSchemaOrBool()
+
+	pinBuilderSignal(s, signal)
 	describePropertyForSignal(s, "filter", filterDescriptionsBySignal[signal])
 	if !slices.Contains(s.Required, "signal") {
 		s.Required = append(s.Required, "signal")
@@ -377,6 +403,12 @@ func lookupOrderTarget(targets map[string]orderTarget, key OrderByKey) (orderTar
 	}
 	target, ok := targets[key.Name]
 	return target, ok
+}
+
+func pinBuilderSignal(s *jsonschema.Schema, signal telemetrytypes.Signal) {
+	prop := (&jsonschema.Schema{}).WithType(jsonschema.String.Type()).WithEnum(signal.StringValue())
+	prop.Description = propertyDescription(s, "signal")
+	s.Properties["signal"] = prop.ToSchemaOrBool()
 }
 
 // describePropertyForSignal replaces a property's description with a

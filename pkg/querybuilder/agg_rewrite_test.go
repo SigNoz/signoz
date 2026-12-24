@@ -6,6 +6,8 @@ import (
 	chparser "github.com/AfterShip/clickhouse-sql-parser/parser"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 )
 
 func TestRewriteAggregationFunction(t *testing.T) {
@@ -63,9 +65,9 @@ func TestRewriteTraceAggregation(t *testing.T) {
 		{name: "Avg_TraceCol", expr: "avg(trace.output_tokens)", isTrace: true, want: "avg(output_tokens)", used: []string{"output_tokens"}},
 		{name: "Avg_UppercaseAndWhitespace", expr: "AVG ( trace.output_tokens )", isTrace: true, want: "avg(output_tokens)", used: []string{"output_tokens"}},
 		{name: "Sum_TraceCol", expr: "sum(trace.total_tokens)", isTrace: true, want: "sum(total_tokens)", used: []string{"total_tokens"}},
-		{name: "Count_TraceID", expr: "count(trace.trace_id)", isTrace: true, want: "count(trace_id)"},
+		{name: "Count_TraceID", expr: "count(trace.trace_id)", isTrace: true, want: "count()"},
 		{name: "Count_TooManyArguments_Rejected", expr: "count(trace.output_tokens, trace.input_tokens)", wantErr: `invalid number of arguments for "count": 2`},
-		{name: "CountDistinct_TraceID", expr: "count(DISTINCT trace.trace_id)", isTrace: true, want: "count(DISTINCT trace_id)"},
+		{name: "CountDistinct_TraceID", expr: "count(DISTINCT trace.trace_id)", isTrace: true, want: "count()"},
 		{name: "CountDistinct_TraceCol", expr: "count(DISTINCT trace.output_tokens)", isTrace: true, want: "count(DISTINCT output_tokens)", used: []string{"output_tokens"}},
 		{name: "Percentile_TraceCol", expr: "p90(trace.max_llm_latency_ns)", isTrace: true, want: "quantile(0.90)(max_llm_latency_ns)", used: []string{"max_llm_latency_ns"}},
 		{name: "Sum_ExtraTraceArgument_Rejected", expr: "sum(trace.output_tokens, trace.input_tokens)", wantErr: `invalid number of arguments for "sum": 2`},
@@ -81,7 +83,7 @@ func TestRewriteTraceAggregation(t *testing.T) {
 		{name: "MultipleSelectItems_Rejected", expr: "sum(trace.output_tokens), sum(trace.input_tokens)", wantErr: "invalid aggregation expression"},
 		{name: "TrailingFromClause_Rejected", expr: "sum(trace.output_tokens) FROM system.tables", wantErr: "invalid aggregation expression"},
 		{name: "MultipleStatements_Rejected", expr: "sum(trace.output_tokens); SELECT 1", wantErr: "invalid aggregation expression"},
-		{name: "Ratio_TwoAggregations", expr: "sum(trace.output_tokens)/count(trace.trace_id)", isTrace: true, want: "sum(output_tokens) / count(trace_id)", used: []string{"output_tokens"}},
+		{name: "Ratio_TwoAggregations", expr: "sum(trace.output_tokens)/count(trace.trace_id)", isTrace: true, want: "sum(output_tokens) / count()", used: []string{"output_tokens"}},
 		{name: "Count_Empty_SpanLevel", expr: "count()", isTrace: false},
 		{name: "Count_Star_SpanLevel", expr: "count(*)", isTrace: false},
 		{name: "Rate_Empty_SpanLevel", expr: "rate()", isTrace: false},
@@ -126,7 +128,7 @@ func TestRewriteTraceAggregation(t *testing.T) {
 		{name: "ArithmeticOutsideAggregation_Rejected", expr: "trace.output_tokens + trace.input_tokens", wantErr: "must be inside an aggregation function"},
 		{name: "TraceColBesideAggregation_Rejected", expr: "sum(trace.output_tokens) + trace.input_tokens", wantErr: "must be inside an aggregation function"},
 		{name: "Aggregation_ScaledByConstant", expr: "sum(trace.output_tokens) * 2", isTrace: true, want: "sum(output_tokens) * 2", used: []string{"output_tokens"}},
-		{name: "Rate_TraceID", expr: "rate(trace.trace_id)", isTrace: true, want: "count(trace_id)", isRate: true},
+		{name: "Rate_TraceID", expr: "rate(trace.trace_id)", isTrace: true, want: "count()", isRate: true},
 		{name: "RateSum_TraceCol", expr: "rate_sum(trace.output_tokens)", isTrace: true, want: "sum(output_tokens)", used: []string{"output_tokens"}, isRate: true},
 		{name: "Rate_MixedWithAnotherAggregation_Rejected", expr: "rate(trace.trace_id) + avg(trace.output_tokens)", wantErr: "combines a rate with another aggregation"},
 		{name: "Rate_RatioOfTwoRates_Rejected", expr: "rate_sum(trace.output_tokens)/rate_sum(trace.input_tokens)", wantErr: "combines a rate with another aggregation"},
@@ -134,7 +136,7 @@ func TestRewriteTraceAggregation(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			ta, isTrace, err := RewriteTraceAggregation(testCase.expr, cols)
+			ta, isTrace, err := RewriteTraceAggregation(testCase.expr, cols, "")
 			if testCase.wantErr != "" {
 				require.ErrorContains(t, err, testCase.wantErr)
 				return
@@ -152,6 +154,54 @@ func TestRewriteTraceAggregation(t *testing.T) {
 				assert.Contains(t, ta.Used, u)
 			}
 			assert.Len(t, ta.Used, len(testCase.used))
+		})
+	}
+}
+
+func TestRewriteTraceAggregation_AggregateOver(t *testing.T) {
+	testCases := []struct {
+		name          string
+		expr          string
+		aggregateOver qbtypes.AggregateOver
+		want          string
+		wantErr       string
+	}{
+		{name: "Count", expr: "count()", aggregateOver: qbtypes.AggregateOverTraces, want: "count()"},
+		{name: "CountStar", expr: "count(*)", aggregateOver: qbtypes.AggregateOverTraces, want: "count()"},
+		{name: "Rate", expr: "rate()", aggregateOver: qbtypes.AggregateOverTraces, want: "count()/60"},
+		{name: "RateStar", expr: "rate(*)", aggregateOver: qbtypes.AggregateOverTraces, want: "count()/60"},
+		{name: "RateTraceID", expr: "rate(trace.trace_id)", aggregateOver: qbtypes.AggregateOverTraces, want: "count()/60"},
+		{name: "Ratio", expr: "sum(trace.total_tokens) / count()", aggregateOver: qbtypes.AggregateOverTraces, want: "sum(total_tokens) / count()"},
+		{name: "DistinctID", expr: "count_distinct(trace_id)", aggregateOver: qbtypes.AggregateOverTraces, want: "count()"},
+		{name: "DistinctSpanIDKey", expr: "countDistinct(span.trace_id)", aggregateOver: qbtypes.AggregateOverTraces, want: "count()"},
+		{name: "DistinctDeprecatedID", expr: "count(DISTINCT traceID)", aggregateOver: qbtypes.AggregateOverTraces, want: "count()"},
+		{name: "DistinctTraceID", expr: "count_distinct(trace.trace_id)", aggregateOver: qbtypes.AggregateOverTraces, want: "count()"},
+		{name: "DistinctMultiKey", expr: "count_distinct(trace_id,span_id)", aggregateOver: qbtypes.AggregateOverTraces},
+		{name: "AttributeID", expr: "count_distinct(attribute.trace_id)", aggregateOver: qbtypes.AggregateOverTraces},
+		{name: "ResourceID", expr: "count_distinct(resource.trace_id)", aggregateOver: qbtypes.AggregateOverTraces},
+		{name: "NonDistinctID", expr: "count(trace_id)", aggregateOver: qbtypes.AggregateOverTraces},
+		{name: "NonDistinctRate", expr: "rate(trace_id)", aggregateOver: qbtypes.AggregateOverTraces},
+		{name: "CountIf", expr: "countIf(name = 'chat')", aggregateOver: qbtypes.AggregateOverTraces},
+		{name: "DistinctID_OverSpans", expr: "count_distinct(trace_id)", aggregateOver: qbtypes.AggregateOverSpans},
+		{name: "DistinctID_Omitted", expr: "count_distinct(trace_id)"},
+		{name: "ConditionalDistinctID", expr: "countDistinctIf(trace_id, name = 'chat')", aggregateOver: qbtypes.AggregateOverTraces},
+		{name: "ConditionalTraceID", expr: "countDistinctIf(trace.trace_id, name = 'chat')", aggregateOver: qbtypes.AggregateOverTraces, wantErr: "not supported"},
+		{name: "MultiKeyTraceCount", expr: "count_distinct(trace.trace_id, trace.total_tokens)", aggregateOver: qbtypes.AggregateOverTraces, want: "countDistinct(trace_id, total_tokens)"},
+		{name: "NullableTraceColumn", expr: "count(trace.total_tokens)", aggregateOver: qbtypes.AggregateOverTraces, want: "count(total_tokens)"},
+		{name: "TypedTraceID", expr: "count(trace.trace_id:string)", aggregateOver: qbtypes.AggregateOverTraces, wantErr: "type suffixes"},
+		{name: "Ratio_Omitted", expr: "sum(trace.total_tokens) / count_distinct(trace_id)", wantErr: "mixes trace-level"},
+		{name: "Rate_Mixed", expr: "rate() + sum(trace.total_tokens)", aggregateOver: qbtypes.AggregateOverTraces, wantErr: "combines a rate"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			agg, isTrace, err := RewriteTraceAggregation(testCase.expr, map[string]struct{}{"total_tokens": {}}, testCase.aggregateOver)
+			if testCase.wantErr != "" {
+				require.ErrorContains(t, err, testCase.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, testCase.want != "", isTrace)
+			assert.Equal(t, testCase.want, agg.Rendered(60))
 		})
 	}
 }
