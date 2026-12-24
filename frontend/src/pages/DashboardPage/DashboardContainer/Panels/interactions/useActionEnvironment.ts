@@ -2,7 +2,6 @@ import { useCallback, useMemo } from 'react';
 // eslint-disable-next-line no-restricted-imports -- global time still lives in redux
 import { useSelector } from 'react-redux';
 import { toast } from '@signozhq/ui/toast';
-import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import { foldAISlot, toSlotQuery } from 'lib/query/builderSlot';
 import {
@@ -22,16 +21,12 @@ import type { GlobalReducer } from 'types/reducer/globalTime';
 import { openInNewTab } from 'utils/navigation';
 
 import { toPanelType } from '../types/panelKind';
-import type { ActionEnvironment, OpenDrilldownView } from './types';
+import type {
+	ActionEnvironment,
+	OpenDrilldownView,
+	UseActionEnvironmentArgs,
+} from './types';
 import { useResolvedPanelQuery } from './useResolvedPanelQuery';
-
-interface UseActionEnvironmentArgs {
-	panel: DashboardtypesPanelDTO;
-	panelId: string;
-	/** Defaults to opening the View modal; the modal refines in place. */
-	openView?: OpenDrilldownView;
-	close: () => void;
-}
 
 /** Everything the providers need, read from the app only while the actions show. */
 export function useActionEnvironment({
@@ -77,6 +72,7 @@ export function useActionEnvironment({
 
 	return useMemo<ActionEnvironment>(
 		() => ({
+			dashboardId,
 			panelType,
 			links,
 			query,

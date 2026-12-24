@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
-import { ArrowRight, Loader } from '@signozhq/icons';
-import { Tooltip } from '@signozhq/ui/tooltip';
-import { Typography } from '@signozhq/ui/typography';
+import { ArrowRight } from '@signozhq/icons';
+import { Button } from '@signozhq/ui/button';
 
 import styles from './ActionList.module.scss';
 
@@ -29,43 +28,33 @@ export default function ActionRow({
 	onClick,
 	testId,
 }: ActionRowProps): JSX.Element {
-	const row = (
-		<button
-			type="button"
-			className={styles.row}
-			disabled={disabled || loading}
-			onClick={onClick}
-			data-testid={testId}
-		>
-			<span className={styles.rowStart}>
-				{(icon || loading) && (
-					<span className={styles.rowIcon} aria-hidden="true">
-						{loading ? <Loader className="animate-spin" size={16} /> : icon}
-					</span>
-				)}
-				<Typography
-					variant="label"
-					size="base"
-					weight="medium"
-					color="inherit"
-					as="span"
-					display="block"
-					textOverflow="ellipsis"
-				>
-					{label}
-				</Typography>
-			</span>
-			{opensStack && (
-				<ArrowRight size={14} className={styles.rowArrow} aria-hidden="true" />
-			)}
-		</button>
-	);
-	// A disabled button swallows pointer events, so the tooltip sits on a wrapper.
-	return disabledReason ? (
-		<Tooltip title={disabledReason} side="right">
-			<div>{row}</div>
-		</Tooltip>
-	) : (
-		row
+	return (
+		<div className={styles.row}>
+			<Button
+				variant="ghost"
+				color="secondary"
+				size="md"
+				width="100%"
+				prefix={
+					icon ? (
+						<span className={styles.rowIcon} aria-hidden="true">
+							{icon}
+						</span>
+					) : undefined
+				}
+				suffix={
+					opensStack ? (
+						<ArrowRight className={styles.rowArrow} aria-hidden="true" />
+					) : undefined
+				}
+				loading={loading}
+				disabled={disabled}
+				disabledTooltip={disabledReason}
+				onClick={onClick}
+				testId={testId}
+			>
+				{label}
+			</Button>
+		</div>
 	);
 }

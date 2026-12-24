@@ -1,5 +1,5 @@
 import {
-	type CSSProperties,
+	useCallback,
 	useEffect,
 	useLayoutEffect,
 	useMemo,
@@ -8,7 +8,6 @@ import {
 	useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import cx from 'classnames';
 import { useStore } from 'zustand';
 import type uPlot from 'uplot';
 
@@ -16,15 +15,14 @@ import { usePlotContext } from '../context/PlotContext';
 import { getInteractionStore } from '../interaction/registry';
 import { createInteractionStore } from '../interaction/store';
 import { type HitResolver, HitPriority } from '../interaction/types';
-import Badge from './Badge';
 import {
 	BADGE_GAP_PX,
 	DEFAULT_HIT_TOLERANCE_PX,
-	DEFAULT_LINE_COLOR,
 	FALLBACK_BADGE_SIZE_PX,
 } from './constants';
 import { layoutBadgeRows, resolveOverlayHit } from './geometry';
-import { dashPattern, layoutGroups, shapeFill } from './layout';
+import { layoutGroups } from './layout';
+import OverlayMark from './OverlayMark';
 import type {
 	DrawnGroup,
 	OverlayHit,
@@ -51,7 +49,7 @@ export default function OverlayLayer<K extends string, T>({
 	items,
 	label,
 	clusterPx,
-	veil = false,
+	shouldDimOnHover = false,
 	hitTolerancePx = DEFAULT_HIT_TOLERANCE_PX,
 }: OverlayLayerProps<K, T>): JSX.Element | null {
 	const { getPlotInstance } = usePlotContext();
@@ -61,14 +59,6 @@ export default function OverlayLayer<K extends string, T>({
 	const sizesRef = useRef(new Map<string, Size>());
 	const badgeRefs = useRef(new Map<string, HTMLSpanElement>());
 	const areasRef = useRef<Array<OverlayHitArea & { group: DrawnGroup<T> }>>([]);
-	// One hit test per cursor position: uPlot asks the focus distance once per
-	// series, and the chart's hook and the tooltip ask again.
-	const lastHitRef = useRef({
-		valid: false,
-		left: 0,
-		top: 0,
-		index: null as number | null,
-	});
 
 	useLayoutEffect((): (() => void) => {
 		const removers = [
@@ -88,11 +78,19 @@ export default function OverlayLayer<K extends string, T>({
 	});
 
 	// The crosshair would cut through the hovered badges.
-	useEffect((): void => {
-		plot?.root
-			.querySelectorAll<HTMLElement>('.u-cursor-x, .u-cursor-y')
-			.forEach((line) => {
-				line.style.visibility = hoveredKey === null ? '' : 'hidden';
+	useEffect((): (() => void) | undefined => {
+		if (!plot || hoveredKey === null) {
+			return undefined;
+		}
+		const lines = plot.root.querySelectorAll<HTMLElement>(
+			'.u-cursor-x, .u-cursor-y',
+		);
+		lines.forEach((line) => {
+			line.style.visibility = 'hidden';
+		});
+		return (): void =>
+			lines.forEach((line) => {
+				line.style.visibility = '';
 			});
 	}, [plot, hoveredKey]);
 
@@ -106,19 +104,13 @@ export default function OverlayLayer<K extends string, T>({
 	const resolver = useMemo<HitResolver>(
 		() => ({
 			priority: HitPriority.Overlay,
-			resolve: (_u, cursor): OverlayHit<K, T> | null => {
-				const { left, top } = cursor;
-				const last = lastHitRef.current;
-				let index: number | null;
-				if (last.valid && last.left === left && last.top === top) {
-					({ index } = last);
-				} else {
-					index = resolveOverlayHit(areasRef.current, left, top, hitTolerancePx);
-					last.valid = true;
-					last.left = left;
-					last.top = top;
-					last.index = index;
-				}
+			resolve: (_u, { left, top }): OverlayHit<K, T> | null => {
+				const index = resolveOverlayHit(
+					areasRef.current,
+					left,
+					top,
+					hitTolerancePx,
+				);
 				if (index === null) {
 					return null;
 				}
@@ -142,6 +134,17 @@ export default function OverlayLayer<K extends string, T>({
 	useLayoutEffect(
 		(): (() => void) => config.addHitResolver(resolver),
 		[config, resolver],
+	);
+
+	const registerBadge = useCallback(
+		(key: string, element: HTMLSpanElement | null): void => {
+			if (element) {
+				badgeRefs.current.set(key, element);
+			} else {
+				badgeRefs.current.delete(key);
+			}
+		},
+		[],
 	);
 
 	// A badge is measured once: its text never changes, so a relayout forces no layout.
@@ -189,7 +192,6 @@ export default function OverlayLayer<K extends string, T>({
 		BADGE_GAP_PX,
 	);
 	const plotHeight = plot.over.clientHeight;
-	lastHitRef.current.valid = false;
 	areasRef.current = groups.map((group, index) => {
 		const { width, height } = sizes[index];
 		const offset = rows[index] * (height + BADGE_GAP_PX);
@@ -217,64 +219,17 @@ export default function OverlayLayer<K extends string, T>({
 			data-testid="overlay-layer"
 			data-hovered={hoveredKey !== null}
 		>
-			{veil && <div className={Styles.veil} />}
-			{groups.map((group, index) => {
-				const colors = group.members.map(
-					(item) => item.color ?? DEFAULT_LINE_COLOR,
-				);
-				const dash = colors.length > 1 ? dashPattern(colors) : null;
-				const offset = rows[index] * (sizes[index].height + BADGE_GAP_PX);
-				const style = {
-					left: group.span ? group.span[0] : group.px,
-					width: group.span ? group.span[1] - group.span[0] : undefined,
-					'--line-color': colors[0],
-					'--shape-fill': shapeFill(colors, group.isCluster),
-					'--dash-image': dash?.image,
-					'--dash-period': dash && `${dash.period}px`,
-					'--badge-offset': `${offset}px`,
-				} as CSSProperties;
-				const text = label?.(group.members.map((item) => item.data));
-				const measure = (element: HTMLSpanElement | null): void => {
-					if (element) {
-						badgeRefs.current.set(group.key, element);
-					} else {
-						badgeRefs.current.delete(group.key);
-					}
-				};
-				const groupKind =
-					group.members.length > 1 && (group.isCluster ? 'cluster' : 'stack');
-				return (
-					<div
-						key={group.key}
-						className={cx(Styles.item, { [Styles.range]: group.span })}
-						style={style}
-						data-testid={group.span ? 'overlay-range' : 'overlay-point'}
-						data-key={group.key}
-						data-hovered={hoveredKey === `${kind}:${group.key}`}
-						data-group={groupKind || undefined}
-					>
-						{group.span ? (
-							<>
-								<span className={cx(Styles.rule, Styles.ruleStart)} />
-								<span className={cx(Styles.rule, Styles.ruleEnd)} />
-							</>
-						) : (
-							<span className={Styles.rule} />
-						)}
-						<Badge
-							position={Styles.badgeTop}
-							text={text}
-							count={group.members.length}
-							measure={measure}
-						/>
-						<Badge
-							position={Styles.badgeBottom}
-							text={text}
-							count={group.members.length}
-						/>
-					</div>
-				);
-			})}
+			{shouldDimOnHover && <div className={Styles.dim} />}
+			{groups.map((group, index) => (
+				<OverlayMark
+					key={group.key}
+					group={group}
+					text={label?.(group.members.map((item) => item.data))}
+					badgeOffsetPx={rows[index] * (sizes[index].height + BADGE_GAP_PX)}
+					isHovered={hoveredKey === `${kind}:${group.key}`}
+					registerBadge={registerBadge}
+				/>
+			))}
 		</div>,
 		plot.over,
 	);

@@ -1,6 +1,7 @@
 import { type ReactNode, useMemo } from 'react';
 import type { PrecisionOption } from 'lib/visualization/format/precision';
 import type { TooltipRenderArgs } from 'lib/uPlotV2/components/types';
+import { isHit } from 'lib/uPlotV2/interaction/isHit';
 import {
 	type ScatterChannels,
 	ScatterHitKind,
@@ -37,10 +38,10 @@ export default function ScatterTooltip({
 }: ScatterTooltipProps): JSX.Element | null {
 	const model = useMemo(
 		() =>
-			hit.kind === ScatterHitKind.Point
+			isHit<ScatterPointHit>(hit, ScatterHitKind.Point)
 				? buildScatterTooltip({
-						u: uPlotInstance,
-						point: (hit as ScatterPointHit).data,
+						uPlotInstance,
+						point: hit.data,
 						channels,
 						resolvePointGroupValues,
 						decimalPrecision,

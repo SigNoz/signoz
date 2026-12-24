@@ -1,38 +1,32 @@
 import { useMemo } from 'react';
-import { useQuery } from 'react-query';
-import { getKeySuggestions } from 'api/querySuggestions/getKeySuggestions';
+import { useGetFieldsKeys } from 'api/generated/services/fields';
+import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
 import type { BreakoutAttributeType } from 'container/QueryTable/Drilldown/types';
 import type { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
-import type { MetricAggregation } from 'types/api/v5/queryRange';
 import { fieldDataTypeToDataType } from 'utils/fieldDataType';
 
-interface UseBreakoutOptionsResult {
-	options: BreakoutAttributeType[];
-	isFetching: boolean;
-}
+import type { UseBreakoutOptionsReturn } from '../types';
 
 /** The attributes matching `searchText` that the query can be grouped by, minus those it already is. */
 export function useBreakoutOptions(
 	queryData: IBuilderQuery,
 	searchText: string,
-): UseBreakoutOptionsResult {
+): UseBreakoutOptionsReturn {
+	const aggregation = queryData.aggregations?.[0];
 	const metricName =
-		(queryData.aggregations?.[0] as MetricAggregation | undefined)?.metricName ||
-		queryData.aggregateAttribute?.key;
+		(aggregation && 'metricName' in aggregation && aggregation.metricName) ||
+		queryData.aggregateAttribute?.key ||
+		undefined;
 
-	const { data, isFetching } = useQuery(
-		['keySuggestions', queryData.dataSource, searchText, metricName],
-		() =>
-			getKeySuggestions({
-				signal: queryData.dataSource,
-				searchText,
-				metricName,
-			}),
-	);
+	const { data, isFetching, isError } = useGetFieldsKeys({
+		signal: TelemetrytypesSignalDTO[queryData.dataSource],
+		searchText,
+		metricName,
+	});
 
 	const options = useMemo((): BreakoutAttributeType[] => {
 		const grouped = new Set((queryData.groupBy ?? []).map((item) => item.key));
-		return Object.values(data?.data?.data?.keys ?? {})
+		return Object.values(data?.data.keys ?? {})
 			.flat()
 			.map((key) => ({
 				key: key.name,
@@ -42,5 +36,5 @@ export function useBreakoutOptions(
 			.filter((item) => !grouped.has(item.key));
 	}, [data, queryData.groupBy]);
 
-	return { options, isFetching };
+	return { options, isFetching, isError };
 }

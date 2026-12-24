@@ -1,8 +1,13 @@
 import type uPlot from 'uplot';
 
 import { DASH_GAP_PX, DASH_PX } from './constants';
-import { groupPoints, type PositionedPoint } from './geometry';
-import type { DrawnGroup, OverlayItem, OverlayRange } from './types';
+import { groupPoints } from './geometry';
+import type {
+	DrawnGroup,
+	OverlayItem,
+	OverlayRange,
+	PositionedPoint,
+} from './types';
 
 function isOverlayRange<T>(item: OverlayItem<T>): item is OverlayRange<T> {
 	return 'from' in item;
@@ -22,6 +27,14 @@ export function dashPattern(colors: string[]): {
 		image: `linear-gradient(to bottom, ${stops.join(', ')})`,
 		period: colors.length * unit,
 	};
+}
+
+/** The even mix of the colours, in CSS since they may be theme tokens. */
+export function blendColors(colors: string[]): string {
+	return colors.reduce(
+		(mix, color, index) =>
+			`color-mix(in srgb, ${color} ${100 / (index + 1)}%, ${mix})`,
+	);
 }
 
 /** A cluster keeps every member colour as a ring segment; a stack blends them. */
@@ -77,7 +90,7 @@ export function layoutGroups<T>(
 	const groups = groupPoints(points, clusterPx).map((group): DrawnGroup<T> => ({
 		key: group.key,
 		px: group.px,
-		members: group.points.map((point) => point.data),
+		members: group.members.map((point) => point.data),
 		isCluster: group.isCluster,
 	}));
 	return [...groups, ...ranges];

@@ -1,4 +1,9 @@
-import { type CSSProperties, type ReactNode, useState } from 'react';
+import {
+	type CSSProperties,
+	type ReactNode,
+	useCallback,
+	useState,
+} from 'react';
 import { ArrowLeft } from '@signozhq/icons';
 import { Typography } from '@signozhq/ui/typography';
 import type { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
@@ -40,8 +45,8 @@ export default function ActionList({
 	// open stack must run the new series' callbacks.
 	const [openedId, setOpenedId] = useState<string | null>(null);
 	const opened = openedId === null ? null : findAction(actions, openedId);
-	const open = (action: Action): void => setOpenedId(action.id);
-	const back = (): void => setOpenedId(null);
+	const open = useCallback((action: Action): void => setOpenedId(action.id), []);
+	const back = useCallback((): void => setOpenedId(null), []);
 
 	if (opened) {
 		return (
