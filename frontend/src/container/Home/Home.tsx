@@ -31,7 +31,6 @@ import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import { navigate } from 'lib/router/navigation';
 import cloneDeep from 'lodash-es/cloneDeep';
-import { AnimatePresence, motion } from 'motion/react';
 import Card from 'periscope/components/Card/Card';
 import { useAppContext } from 'providers/App/App';
 import { UserPreference } from 'types/api/preferences/preference';
@@ -651,65 +650,53 @@ export default function Home(): JSX.Element {
 				</div>
 				<div className="home-right-content">
 					{!isWelcomeChecklistSkipped && !loadingUserPreferences && (
-						<AnimatePresence initial={false}>
-							<Card className="checklist-card">
-								<Card.Content>
-									<motion.div
-										initial={{ opacity: 0, scale: 0 }}
-										animate={{ opacity: 1, scale: 1 }}
-										exit={{ opacity: 0, scale: 0 }}
-										key="box"
-									>
-										<div
-											className="checklist-container"
-											data-testid="home-checklist-card"
-										>
-											<div className="checklist-items-container">
-												<StepsProgress checklistItems={checklistItems} />
+						<Card className="checklist-card">
+							<Card.Content>
+								<div className="checklist-container" data-testid="home-checklist-card">
+									<div className="checklist-items-container">
+										<StepsProgress checklistItems={checklistItems} />
 
-												<HomeChecklist
-													checklistItems={checklistItems}
-													onSkip={handleSkipChecklistItem}
-													isLoading={updatingUserPreferences || loadingUserPreferences}
-												/>
-											</div>
-											<div className="checklist-container-right-img">
-												<div className="checklist-img-bg-container">
-													<img
-														src={perilianBackgroundUrl}
-														alt="not-found"
-														className="checklist-img-bg"
-													/>
-												</div>
-
-												<div className="checklist-img-container">
-													<img
-														src={isDarkMode ? allInOneUrl : allInOneLightModeUrl}
-														alt="checklist-img"
-														className="checklist-img"
-													/>
-												</div>
-											</div>
-										</div>
-									</motion.div>
-								</Card.Content>
-
-								<Card.Footer>
-									<div className="checklist-footer-container">
-										<Button
-											size="md"
-											variant="link"
-											color="secondary"
-											onClick={handleWillDoThisLater}
-											loading={updatingUserPreferences}
-											testId="checklist-do-later-btn"
-										>
-											I&apos;ll do this later
-										</Button>
+										<HomeChecklist
+											checklistItems={checklistItems}
+											onSkip={handleSkipChecklistItem}
+											isLoading={updatingUserPreferences || loadingUserPreferences}
+										/>
 									</div>
-								</Card.Footer>
-							</Card>
-						</AnimatePresence>
+									<div className="checklist-container-right-img">
+										<div className="checklist-img-bg-container">
+											<img
+												src={perilianBackgroundUrl}
+												alt="not-found"
+												className="checklist-img-bg"
+											/>
+										</div>
+
+										<div className="checklist-img-container">
+											<img
+												src={isDarkMode ? allInOneUrl : allInOneLightModeUrl}
+												alt="checklist-img"
+												className="checklist-img"
+											/>
+										</div>
+									</div>
+								</div>
+							</Card.Content>
+
+							<Card.Footer>
+								<div className="checklist-footer-container">
+									<Button
+										size="md"
+										variant="link"
+										color="secondary"
+										onClick={handleWillDoThisLater}
+										loading={updatingUserPreferences}
+										testId="checklist-do-later-btn"
+									>
+										I&apos;ll do this later
+									</Button>
+								</div>
+							</Card.Footer>
+						</Card>
 					)}
 
 					{(isLogsIngestionActive ||
