@@ -1,11 +1,7 @@
-import {
-	type CSSProperties,
-	type ReactNode,
-	useCallback,
-	useState,
-} from 'react';
+import { type ReactNode, useCallback, useState } from 'react';
 import { ArrowLeft } from '@signozhq/icons';
 import { Typography } from '@signozhq/ui/typography';
+import type { SeriesColorStyle } from 'lib/visualization/tooltip/types';
 
 import type { Action } from '../types';
 import ActionDivider from './ActionDivider';
@@ -74,11 +70,13 @@ export default function ActionList({
 		);
 	}
 
+	const colorStyle: SeriesColorStyle = { '--series-color': header.color };
+
 	return (
 		<div
 			key="main"
 			className={styles.stage}
-			style={{ '--series-color': header.color } as CSSProperties}
+			style={colorStyle}
 			data-testid="chart-tooltip-action-list"
 		>
 			<div className={styles.heading}>
