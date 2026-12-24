@@ -43,3 +43,15 @@ func (middleware *Gate) On(flag featuretypes.Name, next http.HandlerFunc, sugges
 		next(rw, req)
 	}
 }
+
+// OnWithoutOrg is On for open routes that run before the org is known; the flag is evaluated without an org.
+func (middleware *Gate) OnWithoutOrg(flag featuretypes.Name, next http.HandlerFunc, suggestions ...string) http.HandlerFunc {
+	return func(rw http.ResponseWriter, req *http.Request) {
+		if !middleware.flagger.BooleanOrEmpty(req.Context(), flag, featuretypes.NewFlaggerEvaluationContext(valuer.UUID{})) {
+			render.Error(rw, errors.NewNotFoundf(ErrCodeGateClosed, "this endpoint is not available").WithSuggestions(suggestions...))
+			return
+		}
+
+		next(rw, req)
+	}
+}

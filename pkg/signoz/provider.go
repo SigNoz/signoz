@@ -280,6 +280,10 @@ func NewSQLMigrationProviderFactories(
 		sqlmigration.NewAddOrgPreferenceTuplesFactory(sqlstore),
 		sqlmigration.NewMigrateMSTeamsDefaultTemplatesFactory(),
 		sqlmigration.NewAddAuditQuickFiltersFactory(),
+		sqlmigration.NewAddAuthClientFactory(sqlstore, sqlschema),
+		sqlmigration.NewAddAuthClientTuplesFactory(sqlstore),
+		sqlmigration.NewAddLogPipelineTuplesFactory(sqlstore),
+		sqlmigration.NewMigrateLogPipelineTuplesFactory(sqlstore),
 	)
 }
 
@@ -391,6 +395,7 @@ func NewAPIServerProviderFactories(orgGetter organization.Getter, authz authz.Au
 			rulerService,
 			handlers.StatsHandler,
 			handlers.SavedView,
+			handlers.LogsPipeline,
 			globalConfig,
 			identNResolver,
 			sharder,

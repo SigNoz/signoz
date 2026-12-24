@@ -11,10 +11,16 @@ import {
 	findInDrawer,
 	openMemberDrawer,
 } from './membersAuthz';
-import { openMember, untilLoaded } from '../Members.stories.mocks';
+import {
+	expectSearchEditable,
+	type MembersArgs,
+	openMember,
+	untilLoaded,
+} from '../Members.stories.mocks';
 
 interface PlayContext {
 	canvasElement: HTMLElement;
+	args: MembersArgs;
 }
 
 export const expectListDenied = async ({
@@ -25,11 +31,11 @@ export const expectListDenied = async ({
 		undefined,
 		untilLoaded,
 	);
+	await expectSearchEditable(canvasElement, false);
 	await expectDenied(
-		await findInCanvas(canvasElement, 'members-search-input-field'),
-	);
-	await expectDenied(
-		await findInCanvas(canvasElement, 'members-filter-trigger'),
+		within(await findInCanvas(canvasElement, 'members-filter-status')).getByRole(
+			'combobox',
+		),
 	);
 };
 
@@ -51,7 +57,11 @@ export const expectReadDenied = async ({
 
 export const expectUpdateDenied = async ({
 	canvasElement,
+	args,
 }: PlayContext): Promise<void> => {
+	if (args.memberDetail !== 'loaded') {
+		return;
+	}
 	await openMemberDrawer(canvasElement);
 	await expectDenied(
 		await screen.findByPlaceholderText(/enter name/i, undefined, untilLoaded),
@@ -61,28 +71,44 @@ export const expectUpdateDenied = async ({
 
 export const expectDeleteDenied = async ({
 	canvasElement,
+	args,
 }: PlayContext): Promise<void> => {
+	if (args.memberDetail !== 'loaded') {
+		return;
+	}
 	await openMemberDrawer(canvasElement);
 	await expectDenied(await findInDrawer('member-delete-btn'));
 };
 
 export const expectResetLinkDenied = async ({
 	canvasElement,
+	args,
 }: PlayContext): Promise<void> => {
+	if (args.memberDetail !== 'loaded') {
+		return;
+	}
 	await openMemberDrawer(canvasElement);
 	await expectDenied(await findInDrawer('member-reset-link-btn'));
 };
 
 export const expectInviteLinkDenied = async ({
 	canvasElement,
+	args,
 }: PlayContext): Promise<void> => {
+	if (args.memberDetail !== 'loaded') {
+		return;
+	}
 	await openMemberDrawer(canvasElement, /podrick payne/i);
 	await expectDenied(await findInDrawer('member-reset-link-btn'));
 };
 
 export const expectPasswordListDenied = async ({
 	canvasElement,
+	args,
 }: PlayContext): Promise<void> => {
+	if (args.memberDetail !== 'loaded') {
+		return;
+	}
 	await openMemberDrawer(canvasElement, /podrick payne/i);
 	const button = await findInDrawer('member-reset-link-btn');
 	await waitFor(

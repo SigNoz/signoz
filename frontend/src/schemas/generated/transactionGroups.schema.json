@@ -54,7 +54,7 @@
         "public-dashboard",
         "ingestion-key",
         "ingestion-limit",
-        "pipeline",
+        "log-pipeline",
         "user-preference",
         "org-preference",
         "quick-filter",

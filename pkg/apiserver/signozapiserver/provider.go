@@ -25,6 +25,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/fields"
 	"github.com/SigNoz/signoz/pkg/modules/inframonitoring"
 	"github.com/SigNoz/signoz/pkg/modules/llmpricingrule"
+	"github.com/SigNoz/signoz/pkg/modules/logspipeline"
 	"github.com/SigNoz/signoz/pkg/modules/metricreductionrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer"
 	"github.com/SigNoz/signoz/pkg/modules/organization"
@@ -102,6 +103,7 @@ type provider struct {
 	llmPricingRuleHandler      llmpricingrule.Handler
 	statsHandler               statsreporter.Handler
 	savedViewHandler           savedview.Handler
+	logPipelineHandler         logspipeline.Handler
 	quickFilterModule          quickfilter.Module
 	quickFilterHandler         quickfilter.Handler
 }
@@ -151,6 +153,7 @@ func NewFactory(
 	rulerService ruler.Ruler,
 	statsHandler statsreporter.Handler,
 	savedViewHandler savedview.Handler,
+	logPipelineHandler logspipeline.Handler,
 	globalConfig global.Config,
 	identNResolver identn.IdentNResolver,
 	sharder sharder.Sharder,
@@ -208,6 +211,7 @@ func NewFactory(
 			rulerService,
 			statsHandler,
 			savedViewHandler,
+			logPipelineHandler,
 			globalConfig,
 			identNResolver,
 			sharder,
@@ -267,6 +271,7 @@ func newProvider(
 	rulerService ruler.Ruler,
 	statsHandler statsreporter.Handler,
 	savedViewHandler savedview.Handler,
+	logPipelineHandler logspipeline.Handler,
 	globalConfig global.Config,
 	identNResolver identn.IdentNResolver,
 	sharder sharder.Sharder,
@@ -325,6 +330,7 @@ func newProvider(
 		llmPricingRuleHandler:      llmPricingRuleHandler,
 		statsHandler:               statsHandler,
 		savedViewHandler:           savedViewHandler,
+		logPipelineHandler:         logPipelineHandler,
 		quickFilterModule:          quickFilterModule,
 		quickFilterHandler:         quickFilterHandler,
 	}
@@ -353,11 +359,15 @@ func newProvider(
 
 	routePrefix := globalConfig.ExternalPath()
 	if routePrefix != "" {
+		unprefixed := httpHandler
 		prefixed := http.StripPrefix(routePrefix, httpHandler)
 		httpHandler = http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			switch req.URL.Path {
 			case "/api/v1/health", "/api/v2/healthz", "/api/v2/readyz", "/api/v2/livez":
 				router.ServeHTTP(w, req)
+				return
+			case oauthServerMetadataPath + routePrefix:
+				unprefixed.ServeHTTP(w, req)
 				return
 			}
 
@@ -412,6 +422,10 @@ func (provider *provider) AddToRouter(router *mux.Router) error {
 	}
 
 	if err := provider.addAuthClientRoutes(router); err != nil {
+		return err
+	}
+
+	if err := provider.addOAuthRoutes(router); err != nil {
 		return err
 	}
 
@@ -536,6 +550,10 @@ func (provider *provider) AddToRouter(router *mux.Router) error {
 	}
 
 	if err := provider.addSavedViewRoutes(router); err != nil {
+		return err
+	}
+
+	if err := provider.addLogPipelineRoutes(router); err != nil {
 		return err
 	}
 
