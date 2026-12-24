@@ -431,6 +431,8 @@ export const LIST_LICENSES: AppRoutes = {
 	key: 'LIST_LICENSES',
 };
 
+export const ALL_ROUTES = [...routes, LIST_LICENSES, SUPPORT_ROUTE];
+
 export const oldNewRoutesMapping: Record<string, string> = {
 	'/pipelines': '/logs/pipelines',
 	'/logs-explorer': '/logs/logs-explorer',
@@ -454,6 +456,11 @@ export const oldRoutes = Object.keys(oldNewRoutesMapping);
 export const ROUTES_NOT_TO_BE_OVERRIDEN: string[] = [
 	ROUTES.WORKSPACE_LOCKED,
 	ROUTES.WORKSPACE_SUSPENDED,
+];
+
+export const ROUTES_REQUIRING_AI_ASSISTANT: string[] = [
+	ROUTES.AI_ASSISTANT_BASE,
+	ROUTES.AI_CONNECTORS,
 ];
 
 export interface AppRoutes {

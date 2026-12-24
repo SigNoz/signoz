@@ -4,7 +4,15 @@ import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 
 import AuditLogs from '..';
 import { type AuditLogsArgs, auditLogsMocks } from './AuditLogs.stories.mocks';
-import { openAuditLogDetails } from './__story_mockdata__/auditLogs.play';
+import {
+	filterEmailColumn,
+	filterEventNameColumn,
+	filterResourceKindColumn,
+	keepOneEmailOfMany,
+	openAuditLogDetails,
+	openEditColumns,
+	showMoreEmails,
+} from './__story_mockdata__/auditLogs.play';
 
 const pageStory = storyMocks(auditLogsMocks, { layout: 'app' });
 
@@ -60,6 +68,11 @@ export const DefaultFormat: Story = {
 	args: { format: 'list' },
 };
 
+/** A saved custom column set, with fields the default columns leave out. */
+export const CustomColumns: Story = {
+	args: { columns: 'custom' },
+};
+
 /** Events in the Raw format. */
 export const RawFormat: Story = {
 	args: { format: 'raw', maxLines: 3 },
@@ -78,4 +91,36 @@ export const LinkedLog: Story = {
 /** A row open in the drawer. */
 export const DetailsDrawer: Story = {
 	play: openAuditLogDetails,
+};
+
+/** The Edit columns drawer open. */
+export const EditColumnsOpen: Story = {
+	play: openEditColumns,
+};
+
+/** The Event Name column added and filtered to one event from its header. */
+export const EventNameColumnFilter: Story = {
+	play: filterEventNameColumn,
+};
+
+/** The email column added and filtered to one principal from its header. */
+export const EmailColumnFilter: Story = {
+	play: filterEmailColumn,
+};
+
+/** The resource kind column added and filtered to one kind from its header. */
+export const ResourceKindColumnFilter: Story = {
+	play: filterResourceKindColumn,
+};
+
+/** The email column's filter over 40 principals: ten listed, then ten more from Show More. */
+export const ManyEmailsColumnFilter: Story = {
+	args: { principals: 40 },
+	play: showMoreEmails,
+};
+
+/** One principal kept from the email column's filter: it is ticked on top and the rest stay unticked below. */
+export const OneEmailSelectedColumnFilter: Story = {
+	args: { principals: 40 },
+	play: keepOneEmailOfMany,
 };

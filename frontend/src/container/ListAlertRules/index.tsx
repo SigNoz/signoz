@@ -10,7 +10,6 @@ import ViewsRailGuard from 'components/ListViews/ViewsRail/ViewsRailGuard';
 import TanStackTable from 'components/TanStackTableView';
 import { useCalculatedPageSize } from 'components/TanStackTableView/useCalculatedPageSize';
 import { useTableParams } from 'components/TanStackTableView/useTableParams';
-import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { AuthZGuardContent } from 'lib/authz/components/AuthZGuard/AuthZGuardContent';
 import PermissionDeniedCallout from 'lib/authz/components/PermissionDeniedCallout/PermissionDeniedCallout';
 import { RuleListChecks } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
@@ -29,6 +28,7 @@ import { useAlertRulesStripInfo } from './useAlertRulesStripInfo';
 import { useAlertRulesData } from './useAlertRulesData';
 import { useAlertRulesFilterSource } from './useAlertRulesFilterSource';
 import { useAlertRulesHandlers } from './useAlertRulesHandlers';
+import { useAlertRulesListAssistantContext } from './useAlertRulesListAssistantContext';
 import { useAlertRulesListFilter } from './useAlertRulesListFilter';
 import { useAlertRuleViews } from './useAlertRuleViews';
 import { useAlertRuleViewsStore } from './useAlertRuleViewsStore';
@@ -54,7 +54,6 @@ const DEFAULT_LIMIT = 10;
 
 function ListAlertRules(): JSX.Element {
 	const { user } = useAppContext();
-	const { isCloudUser } = useGetTenantLicense();
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
 
 	const { containerRef, calculatedPageSize } = useCalculatedPageSize({
@@ -137,7 +136,7 @@ function ListAlertRules(): JSX.Element {
 	);
 	const total = clientRules ? clientRules.length : fetchedTotal;
 
-	const { creatorOptions, source } = useAlertRulesFilterSource({
+	const { creator, source } = useAlertRulesFilterSource({
 		rules,
 		labels,
 		reservedKeywords,
@@ -160,6 +159,12 @@ function ListAlertRules(): JSX.Element {
 	useAlertRulesStripInfo({
 		shownCount: rules.length,
 		totalCount: total,
+	});
+	useAlertRulesListAssistantContext({
+		filter,
+		page,
+		pageSize: limit,
+		views: { ...ruleViews, clientView },
 	});
 
 	const columnsWithActions = useMemo(() => {
@@ -205,11 +210,7 @@ function ListAlertRules(): JSX.Element {
 	const listContent = isError ? (
 		<ErrorEmptyState title="Failed to load alert rules" onRefresh={refetch} />
 	) : isEmptyDueToFilters && queryError ? (
-		<InvalidQueryState
-			errorMessage={queryError}
-			isCloudUser={!!isCloudUser}
-			testIdPrefix="alert-rules"
-		/>
+		<InvalidQueryState errorMessage={queryError} testIdPrefix="alert-rules" />
 	) : isEmptyDueToFilters ? (
 		<NoResultsEmptyState
 			title={noResults.title}
@@ -285,7 +286,7 @@ function ListAlertRules(): JSX.Element {
 					<AlertRulesFilterZone
 						query={filter.query}
 						states={filter.states}
-						creatorOptions={creatorOptions}
+						creator={creator}
 						source={source}
 						onQueryChange={submitQuery}
 						onStatesChange={changeStates}

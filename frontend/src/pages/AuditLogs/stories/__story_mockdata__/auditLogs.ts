@@ -17,6 +17,7 @@ import {
 	SavedviewtypesSourceDTO,
 	TelemetrytypesFieldContextDTO,
 	TelemetrytypesFieldDataTypeDTO,
+	TelemetrytypesSignalDTO,
 	type TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import type { Time } from 'container/TopNav/DateTimeSelectionV2/types';
@@ -77,6 +78,30 @@ const PRINCIPALS: Principal[] = [
 	},
 	{ id: 'user-003', email: 'carol@acme.com', type: AuditPrincipalType.USER },
 ];
+
+export const PRINCIPAL_DEFAULT = PRINCIPALS.length;
+
+/** Past the first page of a column filter's values, so its Show More has more to load. */
+export const PRINCIPAL_MAX = 60;
+
+/** The named principals first, then generated members. A count of 0 still has one. */
+const principalAt = (index: number, count: number): Principal => {
+	const slot = index % Math.max(count, 1);
+	const ordinal = String(slot + 1).padStart(3, '0');
+	return (
+		PRINCIPALS[slot] ?? {
+			id: `user-${ordinal}`,
+			email: `member-${ordinal}@acme.com`,
+			type: AuditPrincipalType.USER,
+		}
+	);
+};
+
+export const principalEmails = (count: number): string[] =>
+	Array.from(
+		{ length: Math.max(count, 1) },
+		(_unused, index) => principalAt(index, count).email,
+	);
 
 const VERBS = ['create', 'update', 'delete', 'attach', 'detach'] as const;
 
@@ -144,8 +169,9 @@ export const auditEvent = (
 	index: number,
 	mix: OutcomeMix,
 	endMilli: number,
+	principals = PRINCIPAL_DEFAULT,
 ): AuditEventRow => {
-	const principal = PRINCIPALS[index % PRINCIPALS.length];
+	const principal = principalAt(index, principals);
 	const verb = VERBS[index % VERBS.length];
 	const resourceKind = RESOURCES[index % RESOURCES.length];
 	const resourceId = `${resourceKind}-${hex(index + 1, 3)}-${hex(index * 7919, 6)}`;
@@ -204,6 +230,44 @@ const AUDIT_WARNING: Warning = {
 	warnings: [{ message: 'LIKE without a wildcard matches the exact value.' }],
 };
 
+const FILTERABLE_FIELDS: Record<string, (row: AuditEventRow) => string> = {
+	'signoz.principal.email': (row) =>
+		row.data.attributes['signoz.principal.email'],
+	event_name: (row) => row.data.event_name,
+	'signoz.resource.kind': (row) =>
+		row.data.resource.attributes['signoz.resource.kind'],
+};
+
+/** `key in ['a', 'b']`, `key IN 'a'` or `key = 'a'`: the clauses the column filters write. */
+const CLAUSE = /([\w.]+)\s*(?:\bin\b|=)\s*(?:\[([^\]]*)\]|['"]([^'"]*)['"])/gi;
+
+const unquote = (value: string): string =>
+	value.trim().replace(/^['"]|['"]$/g, '');
+
+/**
+ * Keeps the rows that match every clause on a filterable field. A key may carry
+ * a context prefix (`resource.signoz.resource.kind`).
+ */
+export const auditRowFilter = (
+	expression = '',
+): ((row: AuditEventRow) => boolean) => {
+	const clauses = [...expression.matchAll(CLAUSE)].flatMap(
+		([, key, list, single]) => {
+			const name = Object.keys(FILTERABLE_FIELDS).find(
+				(field) => key === field || key.endsWith(`.${field}`),
+			);
+			if (!name) {
+				return [];
+			}
+			const values = list === undefined ? [single] : list.split(',').map(unquote);
+			return [{ read: FILTERABLE_FIELDS[name], values }];
+		},
+	);
+
+	return (row): boolean =>
+		clauses.every(({ read, values }) => values.includes(read(row)));
+};
+
 export const auditLogsResponse = (
 	total: number,
 	mix: OutcomeMix,
@@ -212,12 +276,22 @@ export const auditLogsResponse = (
 		endMilli,
 		offset,
 		limit,
-	}: { warning: boolean; endMilli: number; offset: number; limit: number },
+		filterExpression,
+		principals,
+	}: {
+		warning: boolean;
+		endMilli: number;
+		offset: number;
+		limit: number;
+		filterExpression?: string;
+		principals: number;
+	},
 ): MetricRangePayloadV5 => {
-	const count = Math.max(0, Math.min(limit, total - offset));
-	const rows = Array.from({ length: count }, (_unused, position) =>
-		auditEvent(offset + position, mix, endMilli),
-	);
+	const rows = Array.from({ length: total }, (_unused, index) =>
+		auditEvent(index, mix, endMilli, principals),
+	)
+		.filter(auditRowFilter(filterExpression))
+		.slice(offset, offset + limit);
 
 	return queryRangeV5RawResponse(rows, {
 		warning: warning ? AUDIT_WARNING : undefined,
@@ -228,6 +302,11 @@ const { attribute, resource } = TelemetrytypesFieldContextDTO;
 const { string: stringType } = TelemetrytypesFieldDataTypeDTO;
 
 const AUDIT_FIELDS: TelemetrytypesTelemetryFieldKeyDTO[] = [
+	{
+		name: 'event_name',
+		fieldContext: TelemetrytypesFieldContextDTO.log,
+		fieldDataType: stringType,
+	},
 	{
 		name: 'signoz.audit.outcome',
 		fieldContext: attribute,
@@ -265,6 +344,71 @@ const AUDIT_FIELDS: TelemetrytypesTelemetryFieldKeyDTO[] = [
 	},
 ];
 
+export const COLUMN_SETS = ['default', 'custom'] as const;
+
+export type ColumnSet = (typeof COLUMN_SETS)[number];
+
+/**
+ * A saved column set: reordered, without the resource id, and with fields the
+ * defaults leave out, including the nested `scope.name`.
+ */
+export const CUSTOM_AUDIT_COLUMNS: TelemetrytypesTelemetryFieldKeyDTO[] = [
+	{
+		name: 'timestamp',
+		signal: TelemetrytypesSignalDTO.logs,
+		fieldContext: TelemetrytypesFieldContextDTO.log,
+		fieldDataType: TelemetrytypesFieldDataTypeDTO[''],
+	},
+	{
+		name: 'signoz.principal.email',
+		signal: TelemetrytypesSignalDTO.logs,
+		fieldContext: attribute,
+		fieldDataType: stringType,
+	},
+	{
+		name: 'signoz.audit.verb',
+		signal: TelemetrytypesSignalDTO.logs,
+		fieldContext: attribute,
+		fieldDataType: stringType,
+	},
+	{
+		name: 'http.route',
+		signal: TelemetrytypesSignalDTO.logs,
+		fieldContext: attribute,
+		fieldDataType: stringType,
+	},
+	{
+		name: 'http.response.status_code',
+		signal: TelemetrytypesSignalDTO.logs,
+		fieldContext: attribute,
+		fieldDataType: stringType,
+	},
+	{
+		name: 'signoz.resource.kind',
+		signal: TelemetrytypesSignalDTO.logs,
+		fieldContext: resource,
+		fieldDataType: stringType,
+	},
+	{
+		name: 'scope.name',
+		signal: TelemetrytypesSignalDTO.logs,
+		fieldContext: TelemetrytypesFieldContextDTO.scope,
+		fieldDataType: stringType,
+	},
+	{
+		name: 'signoz.audit.outcome',
+		signal: TelemetrytypesSignalDTO.logs,
+		fieldContext: attribute,
+		fieldDataType: stringType,
+	},
+	{
+		name: 'body',
+		signal: TelemetrytypesSignalDTO.logs,
+		fieldContext: TelemetrytypesFieldContextDTO.log,
+		fieldDataType: TelemetrytypesFieldDataTypeDTO[''],
+	},
+];
+
 export const auditFieldKeysResponse = (
 	searchText: string,
 ): GetFieldsKeys200 => {
@@ -285,7 +429,7 @@ const STRING_VALUES: Record<string, string[]> = {
 	'signoz.audit.outcome': [AuditOutcome.SUCCESS, AuditOutcome.FAILURE],
 	'signoz.audit.action_category': ['configuration_change', 'access_control'],
 	'signoz.audit.verb': [...VERBS],
-	'signoz.principal.email': PRINCIPALS.map(({ email }) => email),
+	event_name: VERBS.map((verb) => `signoz.audit.${verb}`),
 	'signoz.principal.type': [
 		AuditPrincipalType.USER,
 		AuditPrincipalType.SERVICE_ACCOUNT,
@@ -296,14 +440,16 @@ const STRING_VALUES: Record<string, string[]> = {
 export const auditFieldValuesResponse = (
 	name: string,
 	searchText: string,
+	principals: number,
 ): GetFieldsValues200 => ({
 	status: 'success',
 	data: {
 		complete: true,
 		values: {
-			stringValues: (STRING_VALUES[name] ?? []).filter((value) =>
-				value.toLowerCase().includes(searchText.toLowerCase()),
-			),
+			stringValues: (name === 'signoz.principal.email'
+				? principalEmails(principals)
+				: (STRING_VALUES[name] ?? [])
+			).filter((value) => value.toLowerCase().includes(searchText.toLowerCase())),
 			numberValues: [],
 			relatedValues: [],
 		},

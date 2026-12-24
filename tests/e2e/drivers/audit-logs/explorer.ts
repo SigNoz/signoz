@@ -27,10 +27,10 @@ interface QueryRangeBody {
 
 type AuditFormat = 'Raw' | 'Default' | 'Column';
 
-const FORMATS: Record<AuditFormat, { rowPrefix: string }> = {
-	Raw: { rowPrefix: 'logs-raw-row-' },
-	Default: { rowPrefix: 'logs-list-row-' },
-	Column: { rowPrefix: 'audit-logs-table-row-' },
+const FORMATS: Record<AuditFormat, { rowPrefix: string; mode: string }> = {
+	Raw: { rowPrefix: 'logs-raw-row-', mode: 'raw' },
+	Default: { rowPrefix: 'logs-list-row-', mode: 'list' },
+	Column: { rowPrefix: 'audit-logs-table-row-', mode: 'table' },
 };
 
 const ANY_ROW = Object.values(FORMATS)
@@ -56,6 +56,8 @@ export interface AuditLogs {
 	gotoUntil(email: string): Promise<void>;
 	/** Narrow the list to one principal, through the query bar. */
 	filterTo(expression: string): Promise<void>;
+	/** Pick a format in the options menu and wait until the url carries it. */
+	setFormat(format: AuditFormat): Promise<void>;
 	rows(target?: Page): Locator;
 	rowByBody(text: string, target?: Page): Locator;
 	/** A row by log id, in any format. */
@@ -113,6 +115,24 @@ export function auditLogsDriver(page: Page): AuditLogs {
 
 		filterTo: async (email) => {
 			await search.apply(`signoz.principal.email = '${email}'`);
+		},
+
+		setFormat: async (format) => {
+			const trigger = page.getByTestId(FORMAT_OPTIONS);
+			const option = page.getByTestId(`format-option-${FORMATS[format].mode}`);
+			const applied = new RegExp(`%22format%22%3A%22${FORMATS[format].mode}%22`);
+
+			await expect(async () => {
+				if (!(await option.isVisible())) {
+					await trigger.click();
+					await expect(option).toBeVisible();
+				}
+				await option.click();
+				await expect(page).toHaveURL(applied, { timeout: 3_000 });
+			}).toPass({ timeout: 20_000 });
+
+			await trigger.click();
+			await expect(option).toBeHidden();
 		},
 
 		rows,

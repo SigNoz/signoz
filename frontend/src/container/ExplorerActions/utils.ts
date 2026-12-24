@@ -16,6 +16,7 @@ export const ExplorerActionsSource = {
 	TRACES_EXPLORER: DataSource.TRACES,
 	METRICS_EXPLORER: DataSource.METRICS,
 	AI_OBSERVABILITY_EXPLORER: 'ai_observability',
+	AUDIT_LOGS_EXPLORER: 'audit_logs',
 } as const;
 
 export type ExplorerActionsSource =
@@ -44,6 +45,11 @@ export const EXPLORER_ACTION_EVENTS: Record<
 		createAlert: 'AI Observability Explorer: Create alert',
 		addToDashboard: 'AI Observability Explorer: Add to dashboard clicked',
 		exported: 'AI Observability Explorer: Add to dashboard successful',
+	},
+	[ExplorerActionsSource.AUDIT_LOGS_EXPLORER]: {
+		createAlert: 'Audit Logs Explorer: Create alert',
+		addToDashboard: 'Audit Logs Explorer: Add to dashboard clicked',
+		exported: 'Audit Logs Explorer: Add to dashboard successful',
 	},
 };
 

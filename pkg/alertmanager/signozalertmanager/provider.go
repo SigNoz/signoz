@@ -6,6 +6,7 @@ import (
 	"time"
 
 	amConfig "github.com/prometheus/alertmanager/config"
+	commoncfg "github.com/prometheus/common/config"
 	"github.com/prometheus/common/model"
 
 	"github.com/SigNoz/signoz/pkg/alertmanager"
@@ -14,6 +15,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/alertmanager/nfmanager"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory"
+	"github.com/SigNoz/signoz/pkg/http/egress"
 	"github.com/SigNoz/signoz/pkg/modules/organization"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
 	"github.com/SigNoz/signoz/pkg/types"
@@ -31,6 +33,7 @@ type provider struct {
 	stateStore          alertmanagertypes.StateStore
 	notificationManager nfmanager.NotificationManager
 	maintenanceStore    alertmanagertypes.MaintenanceStore
+	egressGuard         *egress.Guard
 	stopC               chan struct{}
 }
 
@@ -57,6 +60,11 @@ func New(
 	configStore := sqlalertmanagerstore.NewConfigStore(sqlstore)
 	stateStore := sqlalertmanagerstore.NewStateStore(sqlstore)
 
+	egressGuard, err := egress.New(config.Signoz.Egress)
+	if err != nil {
+		return nil, err
+	}
+
 	p := &provider{
 		service: alertmanager.New(
 			settings,
@@ -73,6 +81,7 @@ func New(
 		stateStore:          stateStore,
 		notificationManager: notificationManager,
 		maintenanceStore:    maintenanceStore,
+		egressGuard:         egressGuard,
 		stopC:               make(chan struct{}),
 	}
 
@@ -113,7 +122,16 @@ func (provider *provider) PutAlerts(ctx context.Context, orgID string, alerts al
 }
 
 func (provider *provider) TestReceiver(ctx context.Context, orgID string, receiver *alertmanagertypes.Receiver) error {
-	return provider.service.TestReceiver(ctx, orgID, receiver)
+	channel, err := alertmanagertypes.NewChannelFromReceiver(receiver, orgID)
+	if err != nil {
+		return err
+	}
+
+	if err := channel.ErrIfEgressInvalid(ctx, provider.egressGuard.ErrIfInvalid); err != nil {
+		return err
+	}
+
+	return provider.service.TestReceiver(ctx, orgID, receiver, commoncfg.WithDialContextFunc(provider.egressGuard.DialContext))
 }
 
 func (provider *provider) TestAlert(ctx context.Context, orgID string, ruleID string, receiversMap map[*alertmanagertypes.PostableAlert][]string) error {
@@ -192,6 +210,10 @@ func (provider *provider) UpdateChannelByReceiverAndID(ctx context.Context, orgI
 		return err
 	}
 
+	if err := channel.ErrIfEgressInvalid(ctx, provider.egressGuard.ErrIfInvalid); err != nil {
+		return err
+	}
+
 	return provider.configStore.UpdateChannel(ctx, orgID, channel, alertmanagertypes.WithCb(func(ctx context.Context) error {
 		config, err := provider.configStore.Get(ctx, orgID)
 		if err != nil {
@@ -251,6 +273,10 @@ func (provider *provider) CreateChannel(ctx context.Context, orgID string, recei
 		return nil, err
 	}
 
+	if err := channel.ErrIfEgressInvalid(ctx, provider.egressGuard.ErrIfInvalid); err != nil {
+		return nil, err
+	}
+
 	err = provider.configStore.CreateChannel(ctx, channel, alertmanagertypes.WithCb(func(ctx context.Context) error {
 		config, err := provider.configStore.Get(ctx, orgID)
 		if err != nil {
@@ -275,6 +301,10 @@ func (provider *provider) CreateChannel(ctx context.Context, orgID string, recei
 }
 
 func (provider *provider) CreateNotificationChannel(ctx context.Context, orgID string, postable alertmanagertypes.PostableNotificationChannel) (*alertmanagertypes.Channel, error) {
+	if err := postable.Config.ErrIfEgressInvalid(ctx, provider.egressGuard.ErrIfInvalid); err != nil {
+		return nil, err
+	}
+
 	channel, receiver, err := postable.ToChannel(orgID)
 	if err != nil {
 		return nil, err
@@ -307,6 +337,10 @@ func (provider *provider) CreateNotificationChannel(ctx context.Context, orgID s
 // name is not in the updatable body because it cannot change, so it is read off
 // the stored channel and fed back into the receiver.
 func (provider *provider) UpdateNotificationChannel(ctx context.Context, orgID string, id valuer.UUID, updatable alertmanagertypes.UpdatableNotificationChannel) (*alertmanagertypes.Channel, error) {
+	if err := updatable.Config.ErrIfEgressInvalid(ctx, provider.egressGuard.ErrIfInvalid); err != nil {
+		return nil, err
+	}
+
 	channel, err := provider.configStore.GetChannelByID(ctx, orgID, id)
 	if err != nil {
 		return nil, err
@@ -340,12 +374,16 @@ func (provider *provider) UpdateNotificationChannel(ctx context.Context, orgID s
 }
 
 func (provider *provider) TestNotificationChannel(ctx context.Context, orgID string, testable alertmanagertypes.TestableNotificationChannel) error {
+	if err := testable.Config.ErrIfEgressInvalid(ctx, provider.egressGuard.ErrIfInvalid); err != nil {
+		return err
+	}
+
 	receiver, err := testable.ToReceiver()
 	if err != nil {
 		return err
 	}
 
-	return provider.service.TestReceiver(ctx, orgID, receiver)
+	return provider.service.TestReceiver(ctx, orgID, receiver, commoncfg.WithDialContextFunc(provider.egressGuard.DialContext))
 }
 
 // RepairNotificationChannel refuses a delete while a route policy still names

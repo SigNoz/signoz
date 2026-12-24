@@ -20,6 +20,7 @@ import PromQLQueryContainer from 'container/QueryBuilder/rawQueryEditors/PromQL'
 import RunQueryBtn from 'container/QueryBuilder/components/RunQueryBtn/RunQueryBtn';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useIsDarkMode } from 'hooks/useDarkMode';
+import { useIsAuditLogsAvailable } from 'hooks/auditLogs/useIsAuditLogsAvailable';
 import { useSyncQueryBuilderFields } from 'components/QueryBuilderV2/useSyncQueryBuilderFields';
 import { DATA_SOURCE_TO_SIGNAL, DataSource } from 'types/common/queryBuilder';
 
@@ -89,6 +90,7 @@ function PanelEditorQueryBuilder({
 		[panelDefinition, signal],
 	);
 	const isDarkMode = useIsDarkMode();
+	const isAuditLogsAvailable = useIsAuditLogsAvailable();
 	useSyncQueryBuilderFields(panelDefinition.syncedQueryBuilderFields);
 
 	// Cleared here, not in QueryBuilderV2: builder panes unmount on every tab switch.
@@ -133,6 +135,7 @@ function PanelEditorQueryBuilder({
 							showTraceOperator={!isRawQuery}
 							isRawQuery={isRawQuery}
 							signalSourceChangeEnabled
+							logsSourceChangeEnabled={isAuditLogsAvailable}
 							savePreviousQuery
 						/>
 					</div>
@@ -201,7 +204,14 @@ function PanelEditorQueryBuilder({
 			// QB wants a null data source and AI pins traces: both mounted, they overwrite each other's provider config in a loop.
 			destroyInactiveTabPane: isBuilderQueryType(queryType),
 		}));
-	}, [panelDefinition, queryBuilderFields, panelType, isDarkMode, isRawQuery]);
+	}, [
+		panelDefinition,
+		queryBuilderFields,
+		panelType,
+		isDarkMode,
+		isRawQuery,
+		isAuditLogsAvailable,
+	]);
 
 	return (
 		<div

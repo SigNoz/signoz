@@ -1,7 +1,9 @@
 package contextlinks
 
 import (
+	"net/url"
 	"testing"
+	"time"
 
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/ruletypes"
@@ -9,6 +11,43 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestPrepareParamsForLogsV5(t *testing.T) {
+	start := time.UnixMilli(1705468620000)
+	end := time.UnixMilli(1705468920000)
+
+	testCases := []struct {
+		name              string
+		whereClause       string
+		source            telemetrytypes.Source
+		expectedComposite string
+	}{
+		{
+			name:              "RegularLogs_OmitsSource",
+			whereClause:       "severity_text='ERROR'",
+			source:            telemetrytypes.SourceUnspecified,
+			expectedComposite: `{"queryType":"builder","builder":{"queryData":[{"dataSource":"logs","filter":{"expression":"severity_text='ERROR'"}}],"queryFormulas":[]}}`,
+		},
+		{
+			name:              "AuditLogs_SetsAuditSource",
+			whereClause:       "signoz.audit.outcome='failure'",
+			source:            telemetrytypes.SourceAudit,
+			expectedComposite: `{"queryType":"builder","builder":{"queryData":[{"dataSource":"logs","source":"audit","filter":{"expression":"signoz.audit.outcome='failure'"}}],"queryFormulas":[]}}`,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			params := PrepareParamsForLogsV5(start, end, testCase.whereClause, testCase.source)
+			assert.Equal(t, "1705468620000", params.Get("startTime"))
+			assert.Equal(t, "1705468920000", params.Get("endTime"))
+
+			compositeQuery, err := url.QueryUnescape(params.Get("compositeQuery"))
+			require.NoError(t, err)
+			assert.JSONEq(t, testCase.expectedComposite, compositeQuery)
+		})
+	}
+}
 
 func TestPrepareRuleFilterExpression(t *testing.T) {
 	logQuery := qbtypes.QueryEnvelope{
@@ -34,6 +73,34 @@ func TestPrepareRuleFilterExpression(t *testing.T) {
 		Spec: qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
 			Name:   "C",
 			Signal: telemetrytypes.SignalLogs,
+		},
+	}
+	auditLogQuery := qbtypes.QueryEnvelope{
+		Type: qbtypes.QueryTypeBuilder,
+		Spec: qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+			Name:    "G",
+			Signal:  telemetrytypes.SignalLogs,
+			Source:  telemetrytypes.SourceAudit,
+			Filter:  &qbtypes.Filter{Expression: "signoz.audit.outcome = 'failure'"},
+			GroupBy: []qbtypes.GroupByKey{{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "signoz.principal.email"}}},
+		},
+	}
+	secondAuditLogQuery := qbtypes.QueryEnvelope{
+		Type: qbtypes.QueryTypeBuilder,
+		Spec: qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+			Name:     "H",
+			Signal:   telemetrytypes.SignalLogs,
+			Source:   telemetrytypes.SourceAudit,
+			Disabled: true,
+			Filter:   &qbtypes.Filter{Expression: "signoz.audit.verb = 'delete'"},
+		},
+	}
+	unfilteredAuditLogQuery := qbtypes.QueryEnvelope{
+		Type: qbtypes.QueryTypeBuilder,
+		Spec: qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+			Name:   "I",
+			Signal: telemetrytypes.SignalLogs,
+			Source: telemetrytypes.SourceAudit,
 		},
 	}
 	traceQuery := qbtypes.QueryEnvelope{
@@ -68,6 +135,18 @@ func TestPrepareRuleFilterExpression(t *testing.T) {
 		Type: qbtypes.QueryTypeFormula,
 		Spec: qbtypes.QueryBuilderFormula{Name: "F3", Expression: "A +"},
 	}
+	auditFormula := qbtypes.QueryEnvelope{
+		Type: qbtypes.QueryTypeFormula,
+		Spec: qbtypes.QueryBuilderFormula{Name: "F4", Expression: "H / G * 100"},
+	}
+	unfilteredAuditFormula := qbtypes.QueryEnvelope{
+		Type: qbtypes.QueryTypeFormula,
+		Spec: qbtypes.QueryBuilderFormula{Name: "F5", Expression: "G / I"},
+	}
+	mixedSourceFormula := qbtypes.QueryEnvelope{
+		Type: qbtypes.QueryTypeFormula,
+		Spec: qbtypes.QueryBuilderFormula{Name: "F6", Expression: "G / A"},
+	}
 
 	testCases := []struct {
 		name               string
@@ -76,6 +155,7 @@ func TestPrepareRuleFilterExpression(t *testing.T) {
 		labels             map[string]string
 		expectedError      bool
 		expectedExpression string
+		expectedSource     telemetrytypes.Source
 		expectedFound      bool
 	}{
 		{
@@ -98,6 +178,54 @@ func TestPrepareRuleFilterExpression(t *testing.T) {
 			signal:             telemetrytypes.SignalLogs,
 			labels:             map[string]string{"service.name": "checkout"},
 			expectedExpression: "(severity_text='ERROR') AND service.name='checkout'",
+			expectedFound:      true,
+		},
+		{
+			name: "SelectedAuditLogsQuery_PreservesAuditSource",
+			condition: &ruletypes.RuleCondition{
+				SelectedQuery:  "G",
+				CompositeQuery: &ruletypes.AlertCompositeQuery{Queries: []qbtypes.QueryEnvelope{logQuery, auditLogQuery}},
+			},
+			signal:             telemetrytypes.SignalLogs,
+			labels:             map[string]string{"signoz.principal.email": "alice@acme.com"},
+			expectedExpression: "(signoz.audit.outcome='failure') AND signoz.principal.email='alice@acme.com'",
+			expectedSource:     telemetrytypes.SourceAudit,
+			expectedFound:      true,
+		},
+		{
+			name: "SelectedAuditFormula_AllAuditInputs",
+			condition: &ruletypes.RuleCondition{
+				SelectedQuery:  "F4",
+				CompositeQuery: &ruletypes.AlertCompositeQuery{Queries: []qbtypes.QueryEnvelope{auditLogQuery, secondAuditLogQuery, auditFormula}},
+			},
+			signal:             telemetrytypes.SignalLogs,
+			labels:             map[string]string{"signoz.principal.email": "bob@acme.com"},
+			expectedExpression: "((signoz.audit.outcome='failure') AND signoz.principal.email='bob@acme.com') OR ((signoz.audit.verb='delete') AND signoz.principal.email='bob@acme.com')",
+			expectedSource:     telemetrytypes.SourceAudit,
+			expectedFound:      true,
+		},
+		{
+			name: "SelectedAuditFormula_UnfilteredAuditInputKeepsSource",
+			condition: &ruletypes.RuleCondition{
+				SelectedQuery:  "F5",
+				CompositeQuery: &ruletypes.AlertCompositeQuery{Queries: []qbtypes.QueryEnvelope{auditLogQuery, unfilteredAuditLogQuery, unfilteredAuditFormula}},
+			},
+			signal:             telemetrytypes.SignalLogs,
+			labels:             map[string]string{},
+			expectedExpression: "",
+			expectedSource:     telemetrytypes.SourceAudit,
+			expectedFound:      true,
+		},
+		{
+			name: "SelectedFormula_MixedLogSources_UsesFirstQuerySource",
+			condition: &ruletypes.RuleCondition{
+				SelectedQuery:  "F6",
+				CompositeQuery: &ruletypes.AlertCompositeQuery{Queries: []qbtypes.QueryEnvelope{auditLogQuery, logQuery, mixedSourceFormula}},
+			},
+			signal:             telemetrytypes.SignalLogs,
+			labels:             map[string]string{},
+			expectedExpression: "(signoz.audit.outcome='failure') OR (severity_text='ERROR')",
+			expectedSource:     telemetrytypes.SourceAudit,
 			expectedFound:      true,
 		},
 		{
@@ -211,13 +339,14 @@ func TestPrepareRuleFilterExpression(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			expression, found, err := PrepareRuleFilterExpression(testCase.condition, testCase.signal, testCase.labels)
+			expression, source, found, err := PrepareRuleFilterExpression(testCase.condition, testCase.signal, testCase.labels)
 			if testCase.expectedError {
 				assert.Error(t, err)
 				return
 			}
 			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedExpression, expression)
+			assert.Equal(t, testCase.expectedSource, source)
 			assert.Equal(t, testCase.expectedFound, found)
 		})
 	}

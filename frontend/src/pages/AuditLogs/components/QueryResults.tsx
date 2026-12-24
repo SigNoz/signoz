@@ -1,5 +1,9 @@
 import React, { CSSProperties, useCallback, useMemo, useRef } from 'react';
 import cx from 'classnames';
+import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import { convertKeysToColumnFields } from 'container/LogsExplorerList/utils';
+import useOptionsMenu from 'container/OptionsMenu/useOptionsMenu';
+import { LOCALSTORAGE } from 'constants/localStorage';
 import { Typography } from '@signozhq/ui/typography';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
 import { LogsLoading } from 'container/LogsLoading/LogsLoading';
@@ -9,11 +13,11 @@ import APIError from 'types/api/error';
 import { ILog } from 'types/api/logs/log';
 import TanStackTable, {
 	RowClickContext,
+	TableColumnDef,
 	TanStackTableHandle,
 } from 'components/TanStackTableView';
 
 import { AuditLog } from '../types';
-import { RAW_FIELDS } from '../constants';
 import { asAuditLog, asLogRow, getRowHoverColor } from '../utils';
 
 import styles from './QueryResults.module.scss';
@@ -23,7 +27,6 @@ import { DetailsDrawer } from './DetailsDrawer';
 import { LogsLoadingFooter } from '@/components/Logs/LogsLoadingFooter/LogsLoadingFooter';
 import useScrollToLog from '@/hooks/logs/useScrollToLog';
 import { useCopyLogLink } from '@/hooks/logs/useCopyLogLink';
-import { useAuditLogsOptionsStore } from '../store/useAuditLogsOptionsStore';
 import OverlayScrollbar from '@/components/OverlayScrollbar/OverlayScrollbar';
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
 import RawLogView from '@/components/Logs/RawLogView';
@@ -33,6 +36,8 @@ interface QueryResultsProps {
 	logs: AuditLog[];
 	isLoading: boolean;
 	isFetching: boolean;
+	/** Dims the rows: they are the previous query's while a changed query loads. */
+	isPreviousData: boolean;
 	isError: boolean;
 	error: APIError | null;
 	onEndReached: () => void;
@@ -42,15 +47,28 @@ export function QueryResults({
 	logs,
 	isLoading,
 	isFetching,
+	isPreviousData,
 	isError,
 	error,
 	onEndReached,
 }: QueryResultsProps): JSX.Element {
-	const columns = useAuditLogColumns();
+	const { options, config } = useOptionsMenu({
+		sourcePage: SavedviewtypesSourceDTO.audit,
+	});
+	const { format, maxLines, fontSize, selectColumns: selectedColumns } = options;
+	const columns = useAuditLogColumns({ fontSize, selectedColumns });
 	const isDarkMode = useIsDarkMode();
-	const format = useAuditLogsOptionsStore((state) => state.format);
-	const maxLines = useAuditLogsOptionsStore((state) => state.maxLines);
-	const fontSize = useAuditLogsOptionsStore((state) => state.fontSize);
+
+	const handleColumnOrderChange = useCallback(
+		(orderedColumns: TableColumnDef<AuditLog>[]): void =>
+			config.addColumn.onReorder(orderedColumns.map((column) => column.id)),
+		[config.addColumn],
+	);
+
+	const rawFields = useMemo(
+		() => convertKeysToColumnFields(selectedColumns),
+		[selectedColumns],
+	);
 
 	const tableRef = useRef<TanStackTableHandle>(null);
 	const listRef = useRef<VirtuosoHandle>(null);
@@ -88,7 +106,7 @@ export function QueryResults({
 							data={asLogRow(log)}
 							isActiveLog={activeLog?.id === log.id}
 							linesPerRow={maxLines}
-							selectedFields={RAW_FIELDS}
+							selectedFields={rawFields}
 							fontSize={fontSize}
 							onSetActiveLog={onSetActiveLog}
 							onClearActiveLog={handleCloseLogDetail}
@@ -104,7 +122,7 @@ export function QueryResults({
 							isActiveLog={activeLog?.id === log.id}
 							activeLog={activeLog ? asLogRow(activeLog) : null}
 							linesPerRow={maxLines}
-							selectedFields={RAW_FIELDS}
+							selectedFields={rawFields}
 							fontSize={fontSize}
 							onAddToQuery={onAddToQuery}
 							onSetActiveLog={onSetActiveLog}
@@ -119,6 +137,7 @@ export function QueryResults({
 			format,
 			maxLines,
 			fontSize,
+			rawFields,
 			activeLog,
 			onSetActiveLog,
 			handleCloseLogDetail,
@@ -188,7 +207,8 @@ export function QueryResults({
 
 			{showTable && (
 				<div
-					className={styles.results}
+					className={cx(styles.results, isPreviousData && styles.isStale)}
+					aria-busy={isPreviousData}
 					data-testid="audit-logs-results"
 					data-log-detail-ignore="true"
 				>
@@ -196,6 +216,8 @@ export function QueryResults({
 						<TanStackTable<AuditLog>
 							ref={tableRef}
 							testId="audit-logs-table"
+							columnStorageKey={LOCALSTORAGE.AUDIT_LOGS_LIST_COLUMNS}
+							respectColumnOrder={false}
 							columns={columns}
 							data={logs}
 							isLoading={isFetching}
@@ -203,6 +225,8 @@ export function QueryResults({
 							getRowTestId={getRowTestId}
 							getRowStyle={getRowStyle}
 							onEndReached={onEndReached}
+							onColumnOrderChange={handleColumnOrderChange}
+							onColumnRemove={config.addColumn.onRemove}
 							isRowActive={isRowActive}
 							activeRowIndex={deeplinkActiveLogIndex}
 							getRowClassName={getRowClassName}
