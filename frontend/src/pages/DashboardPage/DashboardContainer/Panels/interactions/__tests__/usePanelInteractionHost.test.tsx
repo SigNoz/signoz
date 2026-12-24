@@ -13,6 +13,7 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import { EQueryType } from 'types/common/dashboard';
 
+import type { ActionSource } from '../providers/types';
 import type { InteractionContext } from '../types';
 import { usePanelInteractionHost } from '../usePanelInteractionHost';
 
@@ -34,6 +35,14 @@ jest.mock(
 			mockGetPanelQueryType(...args),
 	}),
 );
+let mockDrilldownSources: ActionSource[] | null = null;
+jest.mock('../useDrilldownSources', () => {
+	const actual = jest.requireActual('../providers/constants');
+	return {
+		useDrilldownSources: (): readonly ActionSource[] =>
+			mockDrilldownSources ?? actual.DEFAULT_DRILLDOWN_SOURCES,
+	};
+});
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/controls/useDashboardControl',
 	() => ({
@@ -72,8 +81,10 @@ const context: InteractionContext = {
 
 function Host({
 	kind = 'signoz/TimeSeriesPanel',
+	click = context,
 }: {
 	kind?: string;
+	click?: InteractionContext;
 }): JSX.Element {
 	const { interactions, menu } = usePanelInteractionHost(panel(kind), 'p1');
 	return (
@@ -81,7 +92,7 @@ function Host({
 			<button
 				type="button"
 				data-testid="open"
-				onClick={(): void => interactions?.openMenu(context, { x: 10, y: 20 })}
+				onClick={(): void => interactions?.openMenu(click, { x: 10, y: 20 })}
 			>
 				open
 			</button>
@@ -93,6 +104,7 @@ function Host({
 describe('usePanelInteractionHost', () => {
 	beforeEach(() => {
 		mockDrilldownVisible = true;
+		mockDrilldownSources = null;
 		mockGetPanelQueryType.mockReturnValue(EQueryType.QUERY_BUILDER);
 		mockGetBuilderQueries.mockReturnValue([{ name: 'A', disabled: false }]);
 	});
@@ -119,6 +131,17 @@ describe('usePanelInteractionHost', () => {
 		expect(hasInteractions('signoz/ListPanel')).toBe(false);
 	});
 
+	it("arms a panel for the host's own sources, even without a builder query", () => {
+		mockGetPanelQueryType.mockReturnValue(EQueryType.PROM);
+		mockDrilldownSources = [
+			{ id: 'usage', needsBuilderQuery: false, provide: (): [] => [] },
+		];
+		expect(hasInteractions()).toBe(true);
+		mockDrilldownSources = [];
+		mockGetPanelQueryType.mockReturnValue(EQueryType.QUERY_BUILDER);
+		expect(hasInteractions()).toBe(false);
+	});
+
 	it('leaves every panel alone when the host hides the drilldown control', () => {
 		mockDrilldownVisible = false;
 		expect(hasInteractions()).toBe(false);
@@ -138,6 +161,21 @@ describe('usePanelInteractionHost', () => {
 		await waitFor(() =>
 			expect(screen.queryByTestId('panel-actions')).not.toBeInTheDocument(),
 		);
+	});
+
+	it('shows nothing for a click that no source answers, such as a formula', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const formula = { ...context, queryName: 'F1' };
+		const { result } = renderHook(() =>
+			usePanelInteractionHost(panel('signoz/TimeSeriesPanel'), 'p1'),
+		);
+		expect(result.current.interactions?.renderActions(formula, jest.fn())).toBe(
+			false,
+		);
+
+		render(<Host click={formula} />);
+		await user.click(screen.getByTestId('open'));
+		expect(screen.queryByTestId('panel-actions')).not.toBeInTheDocument();
 	});
 
 	it('closes the menu when the page scrolls, since it would stay behind', async () => {

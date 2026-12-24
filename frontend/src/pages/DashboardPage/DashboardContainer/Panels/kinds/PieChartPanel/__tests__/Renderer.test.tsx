@@ -54,7 +54,11 @@ const pieProps = (queryName: string): PieChartProps => {
 			isFetching={false}
 			error={null}
 			panelMode={PanelMode.DASHBOARD_VIEW}
-			interactions={{ openMenu: jest.fn(), renderActions: jest.fn() }}
+			interactions={{
+				hasActions: ({ queryName: clicked }) => clicked === 'A',
+				openMenu: jest.fn(),
+				renderActions: jest.fn(),
+			}}
 		/>,
 	);
 	return mockPie.mock.calls.at(-1)?.[0];

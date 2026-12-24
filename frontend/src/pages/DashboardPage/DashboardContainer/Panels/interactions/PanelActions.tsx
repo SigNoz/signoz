@@ -5,9 +5,11 @@ import { getAggregateColumnHeader } from 'container/QueryTable/Drilldown/drilldo
 import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
 
 import ActionList, { type ActionListHeader } from './components/ActionList';
-import { type ActionScope, collectActions } from './providers';
+import { collectActions } from './providers';
+import type { ActionScope } from './providers/types';
 import type { InteractionContext, OpenDrilldownView } from './types';
 import { useActionEnvironment } from './useActionEnvironment';
+import { useDrilldownSources } from './useDrilldownSources';
 
 interface PanelActionsProps {
 	context: InteractionContext;
@@ -28,9 +30,10 @@ export default function PanelActions({
 	onClose,
 }: PanelActionsProps): JSX.Element {
 	const env = useActionEnvironment({ panel, panelId, openView, close: onClose });
+	const sources = useDrilldownSources();
 	const actions = useMemo(
-		() => collectActions(context, env, scope),
-		[context, env, scope],
+		() => collectActions(sources, context, env, scope),
+		[sources, context, env, scope],
 	);
 
 	useEffect(() => {

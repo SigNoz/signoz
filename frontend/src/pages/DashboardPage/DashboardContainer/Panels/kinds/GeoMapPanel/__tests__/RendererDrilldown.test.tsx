@@ -51,7 +51,7 @@ function renderWithDrilldown(
 			isFetching={false}
 			error={null}
 			panelMode={PanelMode.DASHBOARD_VIEW}
-			interactions={{ openMenu: jest.fn(), renderActions }}
+			interactions={{ hasActions: () => true, openMenu: jest.fn(), renderActions }}
 		/>,
 	);
 	return renderActions;
