@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { PrecisionOption } from 'lib/visualization/format/precision';
-import { getToolTipValue } from 'lib/visualization/format/yAxisConfig';
+import { getToolTipValue } from 'lib/visualization/format/valueFormat';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 
 import { uPlotXAxisValuesFormat } from 'lib/uPlotV2/utils/axisValuesFormat';

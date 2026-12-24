@@ -127,7 +127,7 @@ export default function DistributionTooltip({
 			canPin={canPin}
 			onRowClick={canPickMember ? handleMemberClick : undefined}
 			actions={actions}
-			placeholder="Search groups..."
+			searchPlaceholder="Search groups..."
 			testId="distribution-tooltip"
 		/>
 	);

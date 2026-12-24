@@ -1,11 +1,11 @@
-import { getToolTipValue } from 'lib/visualization/format/yAxisConfig';
+import { getToolTipValue } from 'lib/visualization/format/valueFormat';
 import { uPlotXAxisValuesFormat } from 'lib/uPlotV2/utils/axisValuesFormat';
 import type uPlot from 'uplot';
 
 import type { AxisProps } from '../types';
 import { UPlotAxisBuilder } from '../UPlotAxisBuilder';
 
-jest.mock('lib/visualization/format/yAxisConfig', () => ({
+jest.mock('lib/visualization/format/valueFormat', () => ({
 	getToolTipValue: jest.fn(),
 }));
 
