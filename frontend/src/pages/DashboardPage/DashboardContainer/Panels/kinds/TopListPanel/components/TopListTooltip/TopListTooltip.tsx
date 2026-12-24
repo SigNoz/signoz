@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import type { PrecisionOption } from 'components/Graph/types';
+import { type ReactNode, useMemo } from 'react';
+import type { PrecisionOption } from 'lib/visualization/format/precision';
 import ChartTooltip from 'lib/visualization/tooltip/ChartTooltip';
 import type { TooltipModel } from 'lib/visualization/tooltip/types';
 
@@ -23,6 +23,9 @@ interface TopListTooltipProps {
 	showShare: boolean;
 	/** What a click does; none when rows aren't clickable. */
 	hint?: string;
+	isPinned: boolean;
+	/** Docked under a pinned tooltip: the row's actions. */
+	actions?: ReactNode;
 }
 
 function TopListTooltip({
@@ -34,6 +37,8 @@ function TopListTooltip({
 	barColor,
 	showShare,
 	hint,
+	isPinned,
+	actions,
 }: TopListTooltipProps): JSX.Element {
 	const model = useMemo((): TooltipModel => {
 		const { rows, mutedRows } = getTooltipContent(row, {
@@ -49,15 +54,26 @@ function TopListTooltip({
 				{ id: 'values', rows },
 				{ id: 'labels', rows: mutedRows.map((item) => ({ ...item, muted: true })) },
 			],
-			footer: hint ? { hint } : undefined,
+			footer: hint && !isPinned ? { hint } : undefined,
 		};
-	}, [row, valueName, unit, precision, thresholds, barColor, showShare, hint]);
+	}, [
+		row,
+		valueName,
+		unit,
+		precision,
+		thresholds,
+		barColor,
+		showShare,
+		hint,
+		isPinned,
+	]);
 
 	return (
 		<ChartTooltip
 			model={model}
-			isPinned={false}
+			isPinned={isPinned}
 			canPin={false}
+			actions={actions}
 			testId="top-list-tooltip"
 		/>
 	);

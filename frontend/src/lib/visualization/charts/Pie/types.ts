@@ -4,8 +4,15 @@
  * (PieSlice, PieChartProps) live in the parent charts/types.ts.
  */
 
+import type {
+	MouseEvent as ReactMouseEvent,
+	PointerEvent as ReactPointerEvent,
+	RefObject,
+} from 'react';
 import type { Hit } from 'lib/uPlotV2/interaction/types';
-import type { PieSlice } from 'lib/visualization/charts/types';
+import type { LegendItem } from 'lib/uPlotV2/config/types';
+import type { PieChartProps, PieSlice } from 'lib/visualization/charts/types';
+import type { UseLegendVisibilityResult } from 'lib/visualization/hooks/useLegendVisibility';
 import type { TooltipRow } from 'lib/visualization/tooltip/types';
 
 export interface ScaledFontSizeArgs {
@@ -53,4 +60,54 @@ export interface PieTooltipData {
 	slice: TooltipRow;
 	/** Grouped slice only: every member, largest first; each row's `data` is the member. */
 	groupedMembers?: TooltipRow<PieSlice>[];
+}
+
+export type UsePieSlicesArgs = Pick<
+	PieChartProps,
+	'data' | 'isDarkMode' | 'id'
+>;
+
+export interface UsePieSlicesReturn extends Pick<
+	UseLegendVisibilityResult,
+	'focusedSeriesIndex' | 'setFocusedKey' | 'onLegendAction'
+> {
+	labels: string[];
+	legendItems: LegendItem[];
+	/** The drawn slices, Other included. */
+	visibleData: PieSlice[];
+	/** The arc colour of the series focused in the legend. */
+	focusedColor: string | null;
+}
+
+export interface UsePieTooltipArgs {
+	/** The drawn slices, Other included. */
+	slices: PieSlice[];
+	chartRef: RefObject<HTMLElement>;
+	formatValue: (value: number) => string;
+	setFocusedKey: (key: string | null) => void;
+	onSliceClick: PieChartProps['onSliceClick'];
+	/** Every slice click pins, for actions docked under the tooltip. */
+	pinsOnClick: boolean;
+}
+
+export interface UsePieTooltipReturn {
+	tooltipOpen: boolean;
+	tooltipTop?: number;
+	tooltipLeft?: number;
+	tooltipData?: PieTooltipData;
+	isPinned: boolean;
+	pinnedSlice: PieSlice | null;
+	unpin: () => void;
+	/** The tooltip's `onPointerDownCapture`: a press inside it keeps the pin. */
+	onPressInside: (event: ReactPointerEvent) => void;
+	handleSliceHover: (
+		slice: PieSlice,
+		event: ReactMouseEvent<SVGGElement>,
+	) => void;
+	handleSliceLeave: () => void;
+	handleSliceClick: (
+		slice: PieSlice,
+		event: ReactMouseEvent<SVGGElement>,
+	) => void;
+	handleMemberClick: (row: TooltipRow<PieSlice>, event: ReactMouseEvent) => void;
 }

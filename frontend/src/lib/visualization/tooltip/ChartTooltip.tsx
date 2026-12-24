@@ -30,6 +30,8 @@ export interface ChartTooltipProps<D = never> {
 	canPin?: boolean;
 	/** Makes every row a button. */
 	onRowClick?: (row: TooltipRow<D>, event: ReactMouseEvent) => void;
+	/** The search field's placeholder, naming what the rows are. */
+	searchPlaceholder?: string;
 	/** A second panel under the tooltip: a pinned tooltip's actions. */
 	actions?: ReactNode;
 	/** The root's test id; the parts' ids are fixed. */
@@ -43,6 +45,7 @@ export default function ChartTooltip<D = never>({
 	isPinned,
 	canPin = false,
 	onRowClick,
+	searchPlaceholder = 'Search time series...',
 	actions,
 	testId = 'uplot-tooltip-container',
 	className,
@@ -159,9 +162,21 @@ export default function ChartTooltip<D = never>({
 					</div>
 				)}
 
-				{showSearch && <TooltipSearch value={query} onChange={setQuery} />}
+				{showSearch && (
+					<TooltipSearch
+						value={query}
+						onChange={setQuery}
+						placeholder={searchPlaceholder}
+					/>
+				)}
 
-				<div className={Styles.body}>
+				<div
+					className={cx(Styles.body, {
+						[Styles.hasActive]:
+							showActive ||
+							sections.some((section) => section.rows.some((row) => row.active)),
+					})}
+				>
 					{showActive && (
 						<div className={Styles.active} data-testid="chart-tooltip-active">
 							<TooltipRowView row={{ ...active, active: true }} />
@@ -195,7 +210,7 @@ export default function ChartTooltip<D = never>({
 							paddingY={5}
 							testId="chart-tooltip-empty"
 						>
-							No matching time series
+							No matches
 						</Typography>
 					)}
 				</div>

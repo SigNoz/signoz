@@ -4,7 +4,7 @@ import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import { Input } from '@signozhq/ui/input';
 import cx from 'classnames';
-import { getYAxisFormattedValue } from 'components/Graph/yAxisConfig';
+import { getYAxisFormattedValue } from 'lib/visualization/format/valueFormat';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import dayjs from 'dayjs';
 import { Check, ChevronDown, Loader, Plus } from '@signozhq/icons';

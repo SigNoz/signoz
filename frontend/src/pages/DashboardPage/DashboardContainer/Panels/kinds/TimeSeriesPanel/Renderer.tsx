@@ -29,6 +29,7 @@ import { getPanelTimeRange } from '../../utils/getPanelTimeRange';
 import { sortSeriesByMeanDesc } from '../../utils/sortSeriesByMean';
 
 import { buildTimeSeriesConfig } from './utils/buildConfig';
+import { useTooltipPinAnalytics } from '../../interactions/useTooltipPinAnalytics';
 
 function TimeSeriesPanelRenderer({
 	panelId,
@@ -166,6 +167,8 @@ function TimeSeriesPanelRenderer({
 		response: data.response,
 	});
 
+	const reportPinChange = useTooltipPinAnalytics(panelId, handlePinChange);
+
 	return (
 		<div
 			ref={graphRef}
@@ -195,7 +198,7 @@ function TimeSeriesPanelRenderer({
 						syncFilterMode={dashboardPreference?.syncFilterMode}
 						tooltipHint={interactions ? DRILLDOWN_HINT : undefined}
 						tooltipActions={tooltipActions}
-						onPinChange={handlePinChange}
+						onPinChange={reportPinChange}
 					/>
 				)}
 		</div>

@@ -18,6 +18,7 @@ import { getBuilderQueries } from '../../utils/getBuilderQueries';
 
 import { buildHistogramConfig } from './utils/buildConfig';
 import { prepareHistogramData } from './prepareData';
+import { useTooltipPinAnalytics } from '../../interactions/useTooltipPinAnalytics';
 
 function HistogramPanelRenderer({
 	panelId,
@@ -85,6 +86,8 @@ function HistogramPanelRenderer({
 
 	const isQueriesMerged = spec.histogramBuckets?.mergeAllActiveQueries ?? false;
 
+	const reportPinChange = useTooltipPinAnalytics(panelId);
+
 	return (
 		<div
 			ref={graphRef}
@@ -103,6 +106,7 @@ function HistogramPanelRenderer({
 						data={chartData as uPlot.AlignedData}
 						legendConfig={{ position: legendPosition }}
 						canPinTooltip
+						onPinChange={reportPinChange}
 						isQueriesMerged={isQueriesMerged}
 						width={containerDimensions.width}
 						height={containerDimensions.height}

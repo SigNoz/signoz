@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { useScrollToWidgetIdStore } from 'providers/Dashboard/helpers/scrollToWidgetIdHelper';
 
-import { useScrollWidgetIntoView } from 'lib/visualization/hooks/useScrollWidgetIntoView';
+import { useScrollWidgetIntoView } from 'container/WidgetCard/Card/useScrollWidgetIntoView';
 
 jest.mock('providers/Dashboard/helpers/scrollToWidgetIdHelper');
 

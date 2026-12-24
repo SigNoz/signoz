@@ -1,4 +1,10 @@
-import { render, screen, userEvent, within } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	within,
+} from 'tests/test-utils';
 
 import ChartTooltip, { type ChartTooltipProps } from '../ChartTooltip';
 import type { TooltipModel, TooltipRow } from '../types';
@@ -103,7 +109,9 @@ describe('ChartTooltip', () => {
 			{ onRowClick },
 		);
 
-		await userEvent.setup().click(screen.getByTestId('chart-tooltip-row-button'));
+		await userEvent
+			.setup(NO_DELAY_USER_EVENT)
+			.click(screen.getByTestId('chart-tooltip-row-button'));
 
 		expect(onRowClick).toHaveBeenCalledWith(
 			expect.objectContaining({ id: 'a', data: 7 }),
@@ -114,7 +122,7 @@ describe('ChartTooltip', () => {
 	it('offers a search once pinned with many rows, and says when nothing matches', async () => {
 		const rows = Array.from({ length: 12 }, (_, i) => row(`svc-${i}`));
 		renderTooltip({ sections: [{ id: 's', rows }] }, { isPinned: true });
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 
 		const search = within(screen.getByTestId('chart-tooltip-search')).getByRole(
 			'textbox',
@@ -125,6 +133,26 @@ describe('ChartTooltip', () => {
 		await user.clear(search);
 		await user.type(search, 'nothing');
 		expect(screen.getByTestId('chart-tooltip-empty')).toBeInTheDocument();
+	});
+
+	it('takes the search placeholder from its host', async () => {
+		const rows = Array.from({ length: 12 }, (_, i) => row(`svc-${i}`));
+		renderTooltip(
+			{ sections: [{ id: 's', rows }] },
+			{ isPinned: true, searchPlaceholder: 'Search groups...' },
+		);
+
+		// The test ID lands on the design system's input frame; the input inside it
+		// is markup the app doesn't own.
+		const search = within(screen.getByTestId('chart-tooltip-search')).getByRole(
+			'textbox',
+		);
+		expect(search).toHaveAttribute('placeholder', 'Search groups...');
+		await userEvent.setup(NO_DELAY_USER_EVENT).type(search, 'nothing');
+
+		expect(screen.getByTestId('chart-tooltip-empty')).toHaveTextContent(
+			'No matches',
+		);
 	});
 
 	it.each([

@@ -1,11 +1,13 @@
 import {
 	type CSSProperties,
+	type ReactNode,
 	useCallback,
 	useMemo,
 	useRef,
 	useState,
 } from 'react';
-import type { PrecisionOption } from 'components/Graph/types';
+import type { PrecisionOption } from 'lib/visualization/format/precision';
+import cx from 'classnames';
 import { useResizeObserver } from 'hooks/useDimensions';
 import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
 
@@ -21,6 +23,7 @@ import {
 	getRowHeight,
 	getWidestShare,
 	getWidestValue,
+	resolveRowColors,
 	type RowColors,
 } from '../../utils/rowDisplay';
 import TopListHeader from '../TopListHeader/TopListHeader';
@@ -44,11 +47,12 @@ interface TopListProps {
 	barColor?: string;
 	showRank?: boolean;
 	showShare?: boolean;
-	onSelect?: (
+	/** The actions for a row, docked under its tooltip once a click pins it. */
+	tooltipActions?: (
 		row: TopListRowData,
 		colors: RowColors,
-		coordinates: { x: number; y: number },
-	) => void;
+		dismiss: () => void,
+	) => ReactNode;
 }
 
 function TopList({
@@ -61,19 +65,12 @@ function TopList({
 	barColor,
 	showRank = false,
 	showShare = false,
-	onSelect,
+	tooltipActions,
 }: TopListProps): JSX.Element {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const sizerBarRef = useRef<HTMLSpanElement>(null);
 	const fitLabel = useLabelFitter(sizerBarRef);
-	const tooltip = useTopListTooltip();
-	const hoveredRow = useMemo(
-		() =>
-			tooltip.rowKey === null
-				? undefined
-				: rows.find((row) => row.key === tooltip.rowKey),
-		[rows, tooltip.rowKey],
-	);
+	const tooltip = useTopListTooltip(rows);
 	const { height } = useResizeObserver(containerRef, RESIZE_DEBOUNCE_MS);
 	const rowHeight = getRowHeight(rows.length, height - HEADER_HEIGHT);
 	const { virtualItems, paddingTop, paddingBottom, focusRow } =
@@ -92,6 +89,24 @@ function TopList({
 		() => (showShare ? getWidestShare(rows) : ''),
 		[rows, showShare],
 	);
+
+	const { pin } = tooltip;
+	const handleSelect = useCallback(
+		(
+			row: TopListRowData,
+			coordinates: { x: number; y: number },
+			keyboardTarget?: HTMLElement,
+		): void => pin(row.key, coordinates, keyboardTarget),
+		[pin],
+	);
+	const pinnedActions =
+		tooltip.isPinned && tooltip.row && tooltipActions
+			? tooltipActions(
+					tooltip.row,
+					resolveRowColors(tooltip.row.value, thresholds, unit, barColor),
+					tooltip.dismiss,
+				)
+			: undefined;
 
 	const handleNavigate = useCallback(
 		(index: number, key: string): boolean => {
@@ -118,14 +133,15 @@ function TopList({
 			ref={containerRef}
 			data-testid="top-list-scroller"
 			className={styles.container}
-			onScroll={tooltip.hide}
+			onScroll={tooltip.dismiss}
 			onMouseLeave={tooltip.hide}
 			onMouseMove={tooltip.hideOffRow}
 		>
 			<ol
 				ref={tooltip.listRef}
 				data-testid="top-list"
-				className={styles.list}
+				className={cx(styles.list, { [styles.inert]: tooltip.isPinned })}
+				data-pinned={tooltip.isPinned}
 				style={listStyle}
 			>
 				<TopListHeader
@@ -157,30 +173,34 @@ function TopList({
 						showShare={showShare}
 						fitLabel={fitLabel}
 						onHover={tooltip.show}
-						onSelect={onSelect}
+						onSelect={tooltipActions ? handleSelect : undefined}
 						onNavigate={handleNavigate}
 						onFocus={setFocusedIndex}
 					/>
 				))}
 			</ol>
-			{hoveredRow && (
+			{tooltip.row && (
 				<tooltip.TooltipInPortal
 					top={tooltip.top}
 					left={tooltip.left}
 					unstyled
 					applyPositionStyle
-					className={styles.tooltip}
+					className={cx(styles.tooltip, { [styles.pinned]: tooltip.isPinned })}
 				>
-					<TopListTooltip
-						row={hoveredRow}
-						valueName={valueName}
-						unit={unit}
-						precision={precision}
-						thresholds={thresholds}
-						barColor={barColor}
-						showShare={showShare}
-						hint={onSelect ? DRILLDOWN_HINT : undefined}
-					/>
+					<div ref={tooltip.tooltipRef} onPointerDownCapture={tooltip.onPressInside}>
+						<TopListTooltip
+							row={tooltip.row}
+							valueName={valueName}
+							unit={unit}
+							precision={precision}
+							thresholds={thresholds}
+							barColor={barColor}
+							showShare={showShare}
+							hint={tooltipActions ? DRILLDOWN_HINT : undefined}
+							isPinned={tooltip.isPinned}
+							actions={pinnedActions}
+						/>
+					</div>
 				</tooltip.TooltipInPortal>
 			)}
 		</div>

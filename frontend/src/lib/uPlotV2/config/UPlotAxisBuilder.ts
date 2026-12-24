@@ -1,7 +1,7 @@
-import { getToolTipValue } from 'components/Graph/yAxisConfig';
+import { getToolTipValue } from 'lib/visualization/format/valueFormat';
 import uPlot, { Axis } from 'uplot';
 
-import { uPlotXAxisValuesFormat } from '../../uPlotLib/utils/constants';
+import { uPlotXAxisValuesFormat } from '../utils/axisValuesFormat';
 import getGridColor from '../../uPlotLib/utils/getGridColor';
 import { buildYAxisSizeCalculator } from '../utils/axis';
 import { AxisProps, ConfigBuilder } from './types';

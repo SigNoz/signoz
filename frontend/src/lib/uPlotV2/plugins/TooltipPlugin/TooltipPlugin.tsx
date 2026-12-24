@@ -12,8 +12,6 @@ import cx from 'classnames';
 import type uPlot from 'uplot';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
-import logEvent from 'api/common/logEvent';
-import { Events } from 'constants/events';
 
 import { usePlotContext } from '../../context/PlotContext';
 import { createInteractionPlugin } from '../../interaction/plugin';
@@ -156,21 +154,16 @@ export default function TooltipPlugin({
 
 	const dismiss = useCallback((): void => {
 		const state = store.getState();
-		if (state.pinned) {
-			void logEvent(Events.TOOLTIP_UNPINNED, { id: config.getId() });
-		}
 		state.unpin();
 		lastBodyRef.current = null;
 		// Cleared here too, so the tooltip is gone before uPlot's cursor hook echoes it.
 		store.setState({ hit: null });
 		state.plot?.setCursor({ left: -10, top: -10 });
-	}, [store, config]);
+	}, [store]);
 
 	const pin = useCallback((): void => {
-		if (store.getState().pin()) {
-			void logEvent(Events.TOOLTIP_PINNED, { id: config.getId() });
-		}
-	}, [store, config]);
+		store.getState().pin();
+	}, [store]);
 
 	// A pinned tooltip re-pins on the picked series, so the chart highlight and
 	// the docked actions follow it.
@@ -194,10 +187,13 @@ export default function TooltipPlugin({
 		[store],
 	);
 
-	// uPlot stops moving its cursor while locked, so the crosshair stays put.
+	// While pinned the plot is inert: uPlot's lock holds the crosshair, and with no
+	// pointer events it neither highlights nor drag-selects. A press on it lands
+	// outside the tooltip, which lets go.
 	useEffect((): void => {
 		if (plot) {
 			plot.cursor._lock = isPinned;
+			plot.over.style.pointerEvents = isPinned ? 'none' : '';
 		}
 	}, [plot, isPinned]);
 
@@ -359,13 +355,25 @@ export default function TooltipPlugin({
 		[plot, pinned],
 	);
 
-	useEffect((): (() => void) | undefined => {
-		if (!pinnedClickData) {
-			return undefined;
+	// A re-pin on another series reports the new point without an unpin between.
+	const isPinReportedRef = useRef(false);
+	useEffect((): void => {
+		if (pinnedClickData) {
+			isPinReportedRef.current = true;
+			propsRef.current.onPinChange?.(pinnedClickData);
+		} else if (isPinReportedRef.current) {
+			isPinReportedRef.current = false;
+			propsRef.current.onPinChange?.(null);
 		}
-		propsRef.current.onPinChange?.(pinnedClickData);
-		return (): void => propsRef.current.onPinChange?.(null);
 	}, [pinnedClickData]);
+	useEffect(
+		(): (() => void) => (): void => {
+			if (isPinReportedRef.current) {
+				propsRef.current.onPinChange?.(null);
+			}
+		},
+		[],
+	);
 
 	const isHoverVisible =
 		hit != null &&

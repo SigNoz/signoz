@@ -4,6 +4,7 @@ import { isHit } from 'lib/uPlotV2/interaction/isHit';
 import { formatRowLabel } from 'lib/uPlotV2/plugins/HeatmapPlugin/geometry';
 import ChartTooltip from 'lib/visualization/tooltip/ChartTooltip';
 import { groupedHint } from 'lib/visualization/tooltip/groupedHint';
+import { SEARCH_GROUPS_PLACEHOLDER } from 'lib/visualization/tooltip/hints';
 import type { TooltipModel, TooltipRow } from 'lib/visualization/tooltip/types';
 
 import {
@@ -127,6 +128,7 @@ export default function DistributionTooltip({
 			canPin={canPin}
 			onRowClick={canPickMember ? handleMemberClick : undefined}
 			actions={actions}
+			searchPlaceholder={SEARCH_GROUPS_PLACEHOLDER}
 			testId="distribution-tooltip"
 		/>
 	);

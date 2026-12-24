@@ -1,16 +1,12 @@
 import { Timezone } from 'components/CustomTimePicker/timezoneUtils';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { ThresholdProps } from 'types/api/widgets/threshold';
-import onClickPlugin, {
-	OnClickPluginOpts,
-} from 'lib/uPlotLib/plugins/onClickPlugin';
 import {
 	DistributionType,
 	SelectionPreferencesSource,
 } from 'lib/uPlotV2/config/types';
 import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import { ThresholdsDrawHookOptions } from 'lib/uPlotV2/hooks/types';
-import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 import uPlot from 'uplot';
 
 import { PanelMode } from 'lib/visualization/panels/types';
@@ -19,9 +15,7 @@ import { plotsTimeOnXAxis } from 'lib/visualization/panels/utils/panelAxis';
 export interface BaseConfigBuilderProps {
 	id: string;
 	thresholds?: ThresholdProps[];
-	apiResponse?: MetricRangePayloadProps;
 	isDarkMode: boolean;
-	onClick?: OnClickPluginOpts['onClick'];
 	onDragSelect?: (startTime: number, endTime: number) => void;
 	timezone?: Timezone;
 	panelMode?: PanelMode;
@@ -38,9 +32,7 @@ export interface BaseConfigBuilderProps {
 export function buildBaseConfig({
 	id,
 	isDarkMode,
-	onClick,
 	onDragSelect,
-	apiResponse,
 	timezone,
 	panelMode,
 	panelType,
@@ -109,15 +101,6 @@ export function buildBaseConfig({
 			? DistributionType.Logarithmic
 			: DistributionType.Linear,
 	});
-
-	if (typeof onClick === 'function') {
-		builder.addPlugin(
-			onClickPlugin({
-				onClick,
-				apiResponse,
-			}),
-		);
-	}
 
 	builder.addAxis({
 		scaleKey: 'x',

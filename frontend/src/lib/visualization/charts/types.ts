@@ -1,6 +1,6 @@
 import uPlot from 'uplot';
 import { Timezone } from 'components/CustomTimePicker/timezoneUtils';
-import { PrecisionOption } from 'components/Graph/types';
+import { PrecisionOption } from 'lib/visualization/format/precision';
 import {
 	LegendConfig,
 	LegendPosition,
@@ -171,6 +171,8 @@ export interface HeatmapChartProps {
 	dimOnHover?: boolean;
 	showTooltip?: boolean;
 	canPinTooltip?: boolean;
+	/** Called with the point when the tooltip pins, and with null when it unpins or unmounts. */
+	onPinChange?: (clickData: ChartClickData | null) => void;
 	/** Overrides the opacity-mode fill, which otherwise follows the selected
 	 *  group's legend colour so the grid matches the swatch that was clicked. */
 	seriesColor?: string;
@@ -227,6 +229,8 @@ export interface DistributionChartProps {
 	legendPosition?: LegendPosition;
 	showTooltip?: boolean;
 	canPinTooltip?: boolean;
+	/** Called with the point when the tooltip pins, and with null when it unpins or unmounts. */
+	onPinChange?: (clickData: ChartClickData | null) => void;
 	/** What a click does, shown in the tooltip footer while unpinned. */
 	tooltipHint?: string;
 	tooltipPortalRoot?: HTMLElement | null;

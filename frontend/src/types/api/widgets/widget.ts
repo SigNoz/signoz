@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { PrecisionOption } from 'components/Graph/types';
+import { PrecisionOption } from 'lib/visualization/format/precision';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { timePreferenceType } from 'constants/timePreference';
 import { QueryTableProps } from 'container/QueryTable/QueryTable.intefaces';

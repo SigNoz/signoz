@@ -46,7 +46,6 @@ function VolumeControlChart({ enabled }: VolumeControlChartProps): JSX.Element {
 		const builder = buildBaseConfig({
 			id: 'metric-volume-control',
 			isDarkMode,
-			apiResponse: payload,
 			timezone,
 			panelType: PANEL_TYPES.BAR,
 			yAxisUnit: 'short',

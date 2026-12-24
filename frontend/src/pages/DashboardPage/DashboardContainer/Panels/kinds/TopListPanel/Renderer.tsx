@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { type ReactNode, useCallback, useMemo } from 'react';
 
 import NoData from '../../components/NoData/NoData';
 import PanelStyles from '../../panel.module.scss';
@@ -44,13 +44,9 @@ function TopListPanelRenderer({
 		[panel.spec.queries],
 	);
 
-	const handleSelect = useCallback(
-		(
-			row: TopListRow,
-			colors: RowColors,
-			coordinates: { x: number; y: number },
-		): void => {
-			const context = resolveInteractionContext({
+	const resolveRowContext = useCallback(
+		(row: TopListRow, color?: string) =>
+			resolveInteractionContext({
 				panelId,
 				queryName: row.queryName,
 				builderQueries,
@@ -58,13 +54,20 @@ function TopListPanelRenderer({
 				missingKeys: row.missingLabels,
 				timeRange: getPanelTimeRange(data.requestPayload),
 				label: row.label,
-				color: colors.barColor ?? ACCENT_COLOR,
-			});
-			if (context) {
-				interactions?.openMenu(context, coordinates);
-			}
+				color,
+			}),
+		[panelId, builderQueries, data.requestPayload],
+	);
+	// A click pins the row's tooltip, and the panel's actions for the row dock under it.
+	// Every row ranks the same query, so a formula's rows take no click at all.
+	const hasRowActions =
+		!!interactions && rows.length > 0 && resolveRowContext(rows[0]) !== null;
+	const tooltipActions = useCallback(
+		(row: TopListRow, colors: RowColors, dismiss: () => void): ReactNode => {
+			const context = resolveRowContext(row, colors.barColor ?? ACCENT_COLOR);
+			return context && interactions?.renderActions(context, dismiss);
 		},
-		[interactions, panelId, builderQueries, data.requestPayload],
+		[interactions, resolveRowContext],
 	);
 
 	return (
@@ -85,7 +88,7 @@ function TopListPanelRenderer({
 					barColor={spec.appearance?.barColor ?? undefined}
 					showRank={spec.appearance?.showRank}
 					showShare={spec.appearance?.showShare}
-					onSelect={interactions ? handleSelect : undefined}
+					tooltipActions={hasRowActions ? tooltipActions : undefined}
 				/>
 			)}
 		</div>

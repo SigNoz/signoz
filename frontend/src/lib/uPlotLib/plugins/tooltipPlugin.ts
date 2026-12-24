@@ -1,5 +1,5 @@
-import { PrecisionOption } from 'components/Graph/types';
-import { getToolTipValue } from 'components/Graph/yAxisConfig';
+import { PrecisionOption } from 'lib/visualization/format/precision';
+import { getToolTipValue } from 'lib/visualization/format/valueFormat';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { themeColors } from 'constants/theme';
 import dayjs from 'dayjs';
@@ -11,7 +11,7 @@ import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { placement } from '../placement';
-import { generateColor } from '../utils/generateColor';
+import { generateColor } from 'lib/uPlotV2/utils/generateColor';
 
 dayjs.extend(customParseFormat);
 

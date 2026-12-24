@@ -22,6 +22,7 @@ import { getBuilderQueries } from '../../utils/getBuilderQueries';
 import { getPanelTimeRange } from '../../utils/getPanelTimeRange';
 
 import { prepareDistributionData } from './prepareData';
+import { useTooltipPinAnalytics } from '../../interactions/useTooltipPinAnalytics';
 
 function DistributionPanelRenderer({
 	panelId,
@@ -102,6 +103,8 @@ function DistributionPanelRenderer({
 
 	const hasBars = buckets.length > 0 && series.length > 0;
 
+	const reportPinChange = useTooltipPinAnalytics(panelId);
+
 	return (
 		<div
 			ref={graphRef}
@@ -128,6 +131,7 @@ function DistributionPanelRenderer({
 						customColors={spec.legend?.customColors ?? undefined}
 						percentiles={percentiles}
 						canPinTooltip
+						onPinChange={reportPinChange}
 						tooltipHint={interactions ? DRILLDOWN_HINT : undefined}
 						tooltipActions={tooltipActions}
 						onBarClick={interactions ? handleBarClick : undefined}

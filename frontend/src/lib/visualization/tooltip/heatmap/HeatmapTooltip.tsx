@@ -9,6 +9,7 @@ import {
 import { useTimezone } from 'providers/Timezone';
 
 import ChartTooltip from '../ChartTooltip';
+import { SEARCH_GROUPS_PLACEHOLDER } from '../hints';
 import {
 	buildHeatmapTooltip,
 	type HeatmapTooltipArgs,
@@ -87,6 +88,7 @@ export default function HeatmapTooltip({
 			model={model}
 			isPinned={isPinned}
 			canPin={canPin}
+			searchPlaceholder={SEARCH_GROUPS_PLACEHOLDER}
 			testId="heatmap-tooltip"
 		/>
 	);

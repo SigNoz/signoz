@@ -10,6 +10,7 @@ import {
 	render,
 	screen,
 	userEvent,
+	waitFor,
 	within,
 } from 'tests/test-utils';
 
@@ -17,7 +18,7 @@ jest.mock('hooks/useDimensions', () => ({
 	useResizeObserver: jest.fn().mockReturnValue({ width: 400, height: 300 }),
 }));
 
-jest.mock('components/Graph/yAxisConfig', () => ({
+jest.mock('lib/visualization/format/valueFormat', () => ({
 	getYAxisFormattedValue: jest.fn((value: string) => value),
 }));
 
@@ -174,7 +175,7 @@ describe('Pie', () => {
 	});
 
 	it('pins a plain slice on click and docks the actions under it', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const tooltipActions = jest.fn((slice: { label: string }) => (
 			<span data-testid="docked">{slice.label}</span>
 		));
@@ -445,7 +446,9 @@ describe('Pie', () => {
 
 			await user.click(await hoverOther());
 			await user.click(document.body);
-			expect(screen.queryByTestId('chart-tooltip-rows')).toBeNull();
+			await waitFor(() =>
+				expect(screen.queryByTestId('chart-tooltip-rows')).toBeNull(),
+			);
 		});
 
 		it('unpins when a click lands on another pie', async () => {
@@ -461,7 +464,9 @@ describe('Pie', () => {
 
 			await user.click(arcGroups('other-pie')[0]);
 
-			expect(screen.queryByTestId('chart-tooltip-rows')).toBeNull();
+			await waitFor(() =>
+				expect(screen.queryByTestId('chart-tooltip-rows')).toBeNull(),
+			);
 		});
 
 		it('drops the pinned tooltip when new data arrives', async () => {

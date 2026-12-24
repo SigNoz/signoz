@@ -1,3 +1,4 @@
+import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import {
 	NO_DELAY_USER_EVENT,
@@ -28,7 +29,11 @@ jest.mock('../components/BreakoutPicker', () => ({
 
 const [QUERY_DATA] = initialQueriesMap.traces.builder.queryData;
 
-const header = { label: 'frontend', kind: 'traces', color: '#abc' };
+const header = {
+	label: 'frontend',
+	signal: TelemetrytypesSignalDTO.traces,
+	color: '#abc',
+};
 
 describe('ActionList', () => {
 	it('names the clicked item and runs a plain action', async () => {
@@ -130,6 +135,17 @@ describe('ActionList', () => {
 
 		expect(second).toHaveBeenCalledWith({ key: 'host.name' });
 		expect(first).not.toHaveBeenCalled();
+	});
+
+	it('names the signal above the clicked item', () => {
+		render(<ActionList header={header} actions={[]} />);
+
+		expect(screen.getByTestId('chart-tooltip-action-signal')).toHaveTextContent(
+			'Traces',
+		);
+		expect(screen.getByTestId('chart-tooltip-action-label')).toHaveTextContent(
+			'frontend',
+		);
 	});
 
 	it('disables a loading or disabled action, with its reason as a tooltip', async () => {
