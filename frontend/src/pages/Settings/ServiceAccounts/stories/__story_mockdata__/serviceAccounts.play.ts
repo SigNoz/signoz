@@ -5,9 +5,17 @@
 
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
+import { findVisibleTooltip } from '@/storybook/play/visibleTooltip';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
-import type { serviceAccountsMocks } from '../ServiceAccounts.stories.mocks';
+import {
+	canAddKey,
+	canRevokeKey,
+	canUpdateKey,
+	listsActiveAccounts,
+	opensKeysTab,
+	type serviceAccountsMocks,
+} from '../ServiceAccounts.stories.mocks';
 
 interface PlayContext {
 	args: PageStoryArgs<typeof serviceAccountsMocks>;
@@ -86,15 +94,13 @@ export const saveFailed = async (): Promise<void> => {
 };
 
 export const keysSecondPage = async (): Promise<void> => {
-	const pagination = await waitFor(() => {
-		const rendered = document.querySelector('.sa-drawer__keys-pagination');
-		if (!rendered) {
-			throw new Error('the keys pagination has not rendered yet');
-		}
-		return rendered as HTMLElement;
-	}, untilLoaded);
-
-	await userEvent.click(within(pagination).getByTitle('2'));
+	await userEvent.click(
+		await screen.findByTestId(
+			'keys-tab-pagination-page-2',
+			undefined,
+			untilLoaded,
+		),
+	);
 	await screen.findByText('archive-exporter', undefined, untilLoaded);
 };
 
@@ -250,4 +256,83 @@ export const keyCopiedToast = async (): Promise<void> => {
 		within(key.parentElement as HTMLElement).getByRole('button'),
 	);
 	await screen.findByText(/key copied to clipboard/i);
+};
+
+const ACCOUNT = 'service-account-0';
+
+export const hoverAccountEmail = async ({
+	args,
+}: PlayContext): Promise<void> => {
+	if (!listsActiveAccounts(args)) {
+		return;
+	}
+	const [email] = await screen.findAllByText(
+		/@service\./,
+		undefined,
+		untilLoaded,
+	);
+
+	await userEvent.hover(email);
+	await findVisibleTooltip(email.textContent ?? '', untilLoaded);
+};
+
+export const hoverRevokeKey = async ({ args }: PlayContext): Promise<void> => {
+	if (
+		!opensKeysTab(args, ACCOUNT) ||
+		args.keys === 0 ||
+		!canRevokeKey(args, ACCOUNT, 'factor-api-key-0')
+	) {
+		return;
+	}
+	const revoke = await enabledButton(
+		() => screen.getAllByTestId('keys-tab-revoke-btn')[0],
+	);
+
+	await userEvent.hover(revoke);
+	await findVisibleTooltip('Revoke Key', untilLoaded);
+};
+
+export const pickNewKeyExpiry = async ({
+	args,
+}: PlayContext): Promise<void> => {
+	if (!opensKeysTab(args, ACCOUNT) || !canAddKey(args, ACCOUNT)) {
+		return;
+	}
+	await userEvent.click(
+		await screen.findByText('Set Expiration Date', undefined, untilLoaded),
+	);
+	await userEvent.click(
+		await screen.findByTestId('add-key-expiry-date', undefined, untilLoaded),
+	);
+	await waitFor(
+		() => expect(screen.getByTestId('add-key-expiry-date-popup')).toBeVisible(),
+		untilLoaded,
+	);
+};
+
+/** The third key is the first one dated in the future. */
+const DATED_KEY = 'factor-api-key-2';
+
+export const pickKeyExpiry = async ({ args }: PlayContext): Promise<void> => {
+	if (
+		!opensKeysTab(args, ACCOUNT) ||
+		args.keys < 3 ||
+		!canUpdateKey(args, DATED_KEY)
+	) {
+		return;
+	}
+	// The picker is disabled until the update check answers.
+	const picker = await waitFor(async () => {
+		const trigger = screen.getByTestId('edit-key-expiry-date');
+
+		await expect(trigger).not.toHaveAttribute('aria-disabled', 'true');
+
+		return trigger;
+	}, untilLoaded);
+
+	await userEvent.click(picker);
+	await waitFor(
+		() => expect(screen.getByTestId('edit-key-expiry-date-popup')).toBeVisible(),
+		untilLoaded,
+	);
 };

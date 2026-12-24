@@ -4,58 +4,59 @@ import (
 	"encoding/json"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestNewGettableWaterfallTracePreservesNanosecondTimestamps(t *testing.T) {
-	const start uint64 = 1757500000000123456
-	parent := &WaterfallSpan{
+	const start int64 = 1757500000000123456
+	parent := NewWaterfallSpanFromMinimal("trace", MinimalSpan{
 		SpanID:       "parent",
-		TimeUnix:     start,
+		StartTime:    time.Unix(0, start),
 		DurationNano: 3_000_000,
-	}
-	child := &WaterfallSpan{
-		SpanID:       "child",
-		ParentSpanID: parent.SpanID,
-		TimeUnix:     start + 720_000,
-		DurationNano: 50_000,
-	}
-	trace := NewWaterfallTraceFromSpans([]*WaterfallSpan{parent, child})
-	selectedSpans := trace.GetAllSpans()
-	response := NewGettableWaterfallTrace(trace, selectedSpans, nil, true)
+	})
+	child := NewWaterfallSpanFromStorable("trace", &StorableSpan{
+		Span:      Span{SpanID: "child", ParentSpanID: "parent", DurationNano: 50_000},
+		StartTime: time.Unix(0, start+720_000),
+	})
+	missing := NewMissingWaterfallSpan("missing", "trace", time.Unix(0, start+1), 1)
+	assert.Equal(t, strconv.FormatInt(start+1, 10), missing.TimeUnixNano)
 
-	encoded, err := json.Marshal(response)
+	trace := NewWaterfallTraceFromSpans([]*WaterfallSpan{parent, child})
+
+	// The cache drops StartTime, so the exact times have to survive on their own.
+	cached, err := trace.MarshalBinary()
 	require.NoError(t, err)
-	var payload struct {
-		StartTimestampUnixNano json.RawMessage `json:"startTimestampUnixNano"`
-		EndTimestampUnixNano   json.RawMessage `json:"endTimestampUnixNano"`
-		Spans                  []struct {
-			TimeUnix     json.RawMessage `json:"time_unix"`
-			TimeUnixNano json.RawMessage `json:"time_unix_nano"`
-		} `json:"spans"`
+	restored := new(WaterfallTrace)
+	require.NoError(t, restored.UnmarshalBinary(cached))
+
+	for name, source := range map[string]*WaterfallTrace{"fresh": trace, "cached": restored} {
+		t.Run(name, func(t *testing.T) {
+			spans := []*WaterfallSpan{source.SpanIDToSpanNodeMap["parent"], source.SpanIDToSpanNodeMap["child"]}
+			encoded, err := json.Marshal(NewGettableWaterfallTrace(source, spans, nil, true))
+			require.NoError(t, err)
+			var payload struct {
+				StartTimestampMillis   int64  `json:"startTimestampMillis"`
+				StartTimestampUnixNano string `json:"startTimestampUnixNano"`
+				EndTimestampUnixNano   string `json:"endTimestampUnixNano"`
+				Spans                  []struct {
+					TimeUnix     int64  `json:"time_unix"`
+					TimeUnixNano string `json:"time_unix_nano"`
+				} `json:"spans"`
+			}
+			require.NoError(t, json.Unmarshal(encoded, &payload))
+			require.Len(t, payload.Spans, 2)
+			for index, timestamp := range []int64{start, start + 720_000} {
+				assert.Equal(t, strconv.FormatInt(timestamp, 10), payload.Spans[index].TimeUnixNano)
+				assert.Equal(t, start/1_000_000, payload.Spans[index].TimeUnix)
+			}
+			assert.Equal(t, start/1_000_000, payload.StartTimestampMillis)
+			assert.Equal(t, strconv.FormatInt(start, 10), payload.StartTimestampUnixNano)
+			assert.Equal(t, strconv.FormatInt(start+3_000_000, 10), payload.EndTimestampUnixNano)
+		})
 	}
-	require.NoError(t, json.Unmarshal(encoded, &payload))
-	require.Len(t, payload.Spans, 2)
-	for index, timestamp := range []uint64{start, start + 720_000} {
-		assert.Equal(t, strconv.Quote(strconv.FormatUint(timestamp, 10)), string(payload.Spans[index].TimeUnixNano))
-		assert.Equal(t, strconv.FormatUint(start/1_000_000, 10), string(payload.Spans[index].TimeUnix))
-	}
-	assert.Equal(t, strconv.Quote(strconv.FormatUint(start, 10)), string(payload.StartTimestampUnixNano))
-	assert.Equal(t, strconv.Quote(strconv.FormatUint(start+parent.DurationNano, 10)), string(payload.EndTimestampUnixNano))
-	assert.Equal(t, start/1_000_000, response.StartTimestampMillis)
-	assert.Equal(t, (start+parent.DurationNano)/1_000_000, response.EndTimestampMillis)
-	assert.Equal(t, start, trace.StartTime)
-	assert.Equal(t, start+parent.DurationNano, trace.EndTime)
-	assert.Equal(t, start, parent.TimeUnix)
-	assert.Equal(t, start+720_000, child.TimeUnix)
-	assert.Equal(t, start, selectedSpans[0].TimeUnix)
-	assert.Equal(t, start+720_000, selectedSpans[1].TimeUnix)
-	secondResponse := NewGettableWaterfallTrace(trace, selectedSpans, nil, true)
-	secondEncoded, err := json.Marshal(secondResponse)
-	require.NoError(t, err)
-	assert.JSONEq(t, string(encoded), string(secondEncoded))
 }
 
 func TestWaterfallSpanOmitsUnsetNanosecondTimestamp(t *testing.T) {

@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { useQuery } from 'react-query';
 
-import { getEmptyStateChips } from 'api/ai-assistant/chat';
+import { getEmptyStateChips, NO_SURFACE } from 'api/ai-assistant/chat';
 import type { ChipDTO } from '@signozhq/noz-client';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 
-import { useResolvePageType } from 'hooks/aiAssistant/useResolvePageType';
-
+import { useAssistantPage } from '../../pageContext/hooks/useAssistantPage';
+import { reportAssistantError } from '../../utils/reportAssistantError';
 import { EMPTY_STATE_CHIPS_FALLBACK } from './emptyStateChipsFallback';
 
 interface UseEmptyStateChipsResult {
@@ -15,12 +15,18 @@ interface UseEmptyStateChipsResult {
 }
 
 export function useEmptyStateChips(enabled: boolean): UseEmptyStateChipsResult {
-	const pageType = useResolvePageType();
+	const assistantPage = useAssistantPage();
+	const surface = assistantPage.surface ?? NO_SURFACE;
+	const { activeViewPath } = assistantPage;
 
+	// Keyed by tab, so a slow answer for the previous tab never shows on this one.
 	const { data, isError, isLoading } = useQuery(
-		[REACT_QUERY_KEY.AI_ASSISTANT_EMPTY_STATE_CHIPS, pageType],
-		({ signal }) => getEmptyStateChips(pageType, signal),
-		{ enabled },
+		[REACT_QUERY_KEY.AI_ASSISTANT_EMPTY_STATE_CHIPS, surface, activeViewPath],
+		({ signal }) => getEmptyStateChips({ surface, activeViewPath }, signal),
+		{
+			enabled,
+			onError: (err) => reportAssistantError('getEmptyStateChips', err),
+		},
 	);
 
 	const chips = useMemo(() => {

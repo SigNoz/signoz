@@ -54,6 +54,17 @@
     },
     {
       "type": "metaresource",
+      "kind": "auth-client",
+      "verbs": [
+        "create",
+        "read",
+        "update",
+        "delete",
+        "list"
+      ]
+    },
+    {
+      "type": "metaresource",
       "kind": "cloud-integration",
       "verbs": [
         "create",
@@ -179,7 +190,7 @@
     },
     {
       "type": "metaresource",
-      "kind": "pipeline",
+      "kind": "log-pipeline",
       "verbs": [
         "create",
         "read",
@@ -425,7 +436,7 @@
     },
     {
       "type": "metaresource",
-      "kind": "pipeline",
+      "kind": "log-pipeline",
       "verbs": [
         "create",
         "read",
@@ -658,7 +669,7 @@
     },
     {
       "type": "metaresource",
-      "kind": "pipeline",
+      "kind": "log-pipeline",
       "verbs": [
         "read",
         "list"

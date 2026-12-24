@@ -1,0 +1,50 @@
+import { useState } from 'react';
+import { KnownDataViewKeyDTO } from '@signozhq/noz-client';
+import type {
+	DashboardtypesPanelDTO,
+	Querybuildertypesv5QueryRangeRequestDTO,
+} from 'api/generated/services/sigNoz.schemas';
+import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
+
+import type { PanelPin, PinChange } from '../Panels/types/interactions';
+import {
+	toPanelNode,
+	toPreferenceTimeRange,
+} from '../utils/panelAssistantNode';
+import { useIsSystemDashboard } from './useIsSystemDashboard';
+
+interface UsePanelPinAssistantPathArgs {
+	panelId: string;
+	panel: DashboardtypesPanelDTO;
+	/** The request the panel ran. */
+	requestPayload?: Querybuildertypesv5QueryRangeRequestDTO;
+}
+
+/** Adds the panel with its pinned point as the focused path while a tooltip is pinned; returns the chart's pin handler. */
+export function usePanelPinAssistantPath({
+	panelId,
+	panel,
+	requestPayload,
+}: UsePanelPinAssistantPathArgs): PinChange {
+	const [pin, setPin] = useState<PanelPin | null>(null);
+	const isSystem = useIsSystemDashboard();
+	useAssistantContext({
+		path: () =>
+			pin
+				? [
+						toPanelNode({
+							panelId,
+							spec: panel.spec,
+							view: {
+								key: KnownDataViewKeyDTO.panel_chart,
+								sendQuery: isSystem,
+								time: toPreferenceTimeRange(panel, requestPayload),
+								point: pin.point,
+							},
+						}),
+					]
+				: null,
+		focused: !!pin,
+	});
+	return setPin;
+}

@@ -317,3 +317,14 @@
 	font-size: 13px;
 	color: var(--l2-foreground);
 }
+
+.connectorArgsJson {
+	background: var(--l2-background);
+	border: 1px solid var(--l2-border);
+	border-radius: var(--radius-2);
+	padding: var(--spacing-4) var(--spacing-5);
+	margin: 0;
+	overflow-x: auto;
+	white-space: pre;
+	max-height: 180px;
+}

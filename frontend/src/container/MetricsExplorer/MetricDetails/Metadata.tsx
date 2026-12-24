@@ -157,7 +157,7 @@ function Metadata({
 					<YAxisUnitSelector
 						value={metricMetadataState.unit}
 						onChange={(value): void => {
-							setMetricMetadataState((prev) => ({ ...prev, unit: value }));
+							setMetricMetadataState((prev) => ({ ...prev, unit: value ?? '' }));
 						}}
 						data-testid="unit-select"
 						source={YAxisSource.EXPLORER}

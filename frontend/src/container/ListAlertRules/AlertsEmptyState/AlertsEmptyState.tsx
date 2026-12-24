@@ -6,7 +6,7 @@ import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import ROUTES from 'constants/routes';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
-import { RuleCreatePermission } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
+import { RuleCreateChecks } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import { DataSource } from 'types/common/queryBuilder';
 import { isModifierKeyPressed } from 'utils/app';
@@ -31,8 +31,6 @@ const alertLogEvents = (
 
 	void logEvent(title, dataSource ? { ...attributes, dataSource } : attributes);
 };
-
-const CREATE_CHECKS = [RuleCreatePermission];
 
 interface AlertsEmptyStateProps {
 	onRefresh?: () => void;
@@ -91,7 +89,7 @@ export function AlertsEmptyState({
 						<div className={styles.actionContainer}>
 							<div className={styles.buttonGroup}>
 								<AuthZButton
-									checks={CREATE_CHECKS}
+									checks={RuleCreateChecks}
 									size="md"
 									variant="solid"
 									color="primary"

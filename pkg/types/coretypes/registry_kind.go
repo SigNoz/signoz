@@ -10,6 +10,7 @@ var Kinds = []Kind{
 	KindRoutePolicy,
 	KindApdexSetting,
 	KindAuthDomain,
+	KindAuthClient,
 	KindSession,
 	KindCloudIntegration,
 	KindCloudIntegrationService,
@@ -18,7 +19,7 @@ var Kinds = []Kind{
 	KindPublicDashboard,
 	KindIngestionKey,
 	KindIngestionLimit,
-	KindPipeline,
+	KindLogPipeline,
 	KindUserPreference,
 	KindOrgPreference,
 	KindQuickFilter,
@@ -53,6 +54,7 @@ var (
 	KindRoutePolicy                  = MustNewKind("route-policy")
 	KindApdexSetting                 = MustNewKind("apdex-setting")
 	KindAuthDomain                   = MustNewKind("auth-domain")
+	KindAuthClient                   = MustNewKind("auth-client")
 	KindSession                      = MustNewKind("session")
 	KindCloudIntegration             = MustNewKind("cloud-integration")
 	KindCloudIntegrationService      = MustNewKind("cloud-integration-service")
@@ -61,7 +63,7 @@ var (
 	KindPublicDashboard              = MustNewKind("public-dashboard")
 	KindIngestionKey                 = MustNewKind("ingestion-key")
 	KindIngestionLimit               = MustNewKind("ingestion-limit")
-	KindPipeline                     = MustNewKind("pipeline")
+	KindLogPipeline                  = MustNewKind("log-pipeline")
 	KindUserPreference               = MustNewKind("user-preference")
 	KindOrgPreference                = MustNewKind("org-preference")
 	KindQuickFilter                  = MustNewKind("quick-filter")

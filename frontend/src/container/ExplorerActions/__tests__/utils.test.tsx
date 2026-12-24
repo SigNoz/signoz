@@ -1,3 +1,4 @@
+import { TelemetrytypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
@@ -125,6 +126,21 @@ describe('getCreateAlertLink', () => {
 			expect(queryData.orderBy).toStrictEqual([]);
 		},
 	);
+
+	it('keeps the audit source and the filter of an audit logs query', () => {
+		const expression = "signoz.audit.outcome = 'failure'";
+		const query = withFirstQuery(initialQueriesMap.logs, {
+			source: TelemetrytypesSourceDTO.audit,
+			filter: { expression },
+		});
+
+		const [queryData] = decodeQuery(
+			getCreateAlertLink({ query, panelType: PANEL_TYPES.LIST }),
+		).builder.queryData;
+
+		expect(queryData.source).toBe(TelemetrytypesSourceDTO.audit);
+		expect(queryData.filter?.expression).toBe(expression);
+	});
 
 	it('converts a noop on any query, not only the first', () => {
 		const first = initialQueriesMap.logs.builder.queryData[0];

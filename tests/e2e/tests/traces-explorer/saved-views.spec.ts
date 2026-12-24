@@ -119,4 +119,27 @@ test.describe('Traces explorer, saved views', () => {
 		);
 		await traces.search.expectExpression('');
 	});
+
+	test('TC-06 a span link opens its span, not the last used view', async ({
+		traces,
+		tracesExplorerSeed: seed,
+	}) => {
+		const name = `${seed.stamp}-last`;
+		await traces.views.create(name, {
+			expression: `service.name = '${seed.service}'`,
+			panelType: 'table',
+		});
+		await traces.goto();
+		await traces.views.pick(name);
+
+		await traces.goto({ traceId: seed.traceId, spanId: seed.errorSpanId });
+
+		await expect(traces.spanDrawerTraceId()).toHaveText(seed.traceId);
+		await expect(traces.viewButton('list')).toHaveAttribute(
+			'aria-pressed',
+			'true',
+		);
+		expect(traces.urlParam('viewKey')).toBeNull();
+		expect(traces.urlParam('spanId')).toBe(seed.errorSpanId);
+	});
 });

@@ -3,6 +3,7 @@
  * Do not hand-edit: regenerate instead.
  */
 
+import { MAX_MENTIONS } from 'container/AIAssistant/components/ChatInput/contextPicker';
 import { AT_BOTTOM_THRESHOLD_PX } from 'container/AIAssistant/components/VirtualizedMessages/constants';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
@@ -12,7 +13,7 @@ import {
 	listsConversations,
 	showsThread,
 } from '../AIAssistantPage.stories.mocks';
-import { THREAD_TITLE } from './aiAssistant';
+import { DRAFT, THREAD_TITLE } from './aiAssistant';
 
 interface PlayContext {
 	canvasElement: HTMLElement;
@@ -81,7 +82,7 @@ export const openApprovalDiff = async ({
 		!(
 			showsThread(args) &&
 			args.agent === 'awaiting-approval' &&
-			args.approvalDiff
+			args.approval === 'modify'
 		)
 	) {
 		return;
@@ -285,8 +286,6 @@ export const scrollToTop = async ({
 	}, untilLoaded);
 };
 
-const DRAFT = 'Would a client-side limiter in front of payment.authorize';
-
 /** Types the start of the next question into the composer. */
 export const typeDraft = async ({
 	canvasElement,
@@ -359,4 +358,86 @@ export const renameConversation = async ({
 	}, /^Rename$/);
 	await userEvent.click(screen.getByText('Rename'));
 	await within(canvasElement).findByDisplayValue(THREAD_TITLE);
+};
+
+/** Picks the most dashboards one message carries and hovers the next, whose tooltip says why it is off. */
+export const pickToMentionLimit = async (
+	context: PlayContext,
+): Promise<void> => {
+	if (!composerFree(context.args)) {
+		return;
+	}
+
+	await openContextPicker(context);
+	const options = await waitFor(() => {
+		const found = screen.getAllByTestId(/^ai-context-option-Dashboards-/);
+		if (found.length <= MAX_MENTIONS) {
+			throw new Error(`The picker lists ${found.length} dashboards`);
+		}
+		return found;
+	}, untilLoaded);
+	for (const option of options.slice(0, MAX_MENTIONS)) {
+		await userEvent.click(option);
+	}
+
+	const next = options[MAX_MENTIONS];
+	await expect(next).toHaveAttribute('aria-disabled', 'true');
+	await userEvent.hover(next);
+	await waitFor(async () => {
+		const [tooltip] = await screen.findAllByText(
+			`Up to ${MAX_MENTIONS} per message`,
+		);
+		await expect(tooltip).toBeVisible();
+	});
+};
+
+/** Removes the page pill, so the next message goes without the page. */
+export const dismissPage = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!composerFree(args)) {
+		return;
+	}
+
+	await userEvent.click(
+		await within(canvasElement).findByTestId(
+			'ai-page-pill-remove',
+			undefined,
+			untilLoaded,
+		),
+	);
+	await waitFor(() =>
+		expect(within(canvasElement).queryByTestId('ai-page-pill')).toBeNull(),
+	);
+};
+
+/** Waits for the page pill: the page the next message carries. */
+export const showPagePill = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!composerFree(args)) {
+		return;
+	}
+
+	await within(canvasElement).findByTestId(
+		'ai-page-pill',
+		undefined,
+		untilLoaded,
+	);
+};
+
+/** Picks a dashboard and a service beside the page pill, which stays first. */
+export const pickContextsBesidePage = async (
+	context: PlayContext,
+): Promise<void> => {
+	if (!composerFree(context.args)) {
+		return;
+	}
+
+	await pickContexts(context);
+	// The sent message shows pills too, so the order is checked within the composer's row.
+	const pagePill = within(context.canvasElement).getByTestId('ai-page-pill');
+	await expect(pagePill.parentElement?.firstElementChild).toBe(pagePill);
 };

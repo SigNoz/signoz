@@ -3,6 +3,11 @@
 }
 
 .billingGraphCard {
+	box-sizing: border-box;
+	height: 40vh;
+	padding: var(--spacing-12);
+	background: var(--card-background);
+
 	:global {
 		.uplot-no-data {
 			display: flex;
@@ -10,16 +15,8 @@
 			justify-content: center;
 		}
 
-		.ant-card-body {
-			height: 40vh;
-
-			.uplot-graph-container {
-				padding: 8px;
-			}
+		.uplot-graph-container {
+			padding: 8px;
 		}
-	}
-
-	.totalSpentTitle {
-		color: var(--l2-foreground);
 	}
 }

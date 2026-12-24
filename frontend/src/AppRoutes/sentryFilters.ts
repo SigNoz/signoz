@@ -16,6 +16,10 @@ export const SENTRY_IGNORE_ERRORS = [
 	// Thrown by the bundled posthog-js when its recorder script fails to load, so
 	// its frames point at our own bundle and the URL check below misses it.
 	/Called on script loaded before session recording is available/,
+	// Thrown inside rrweb's StyleSheetMirror, bundled in posthog-js's recorder, so
+	// its frames point at our own bundle too. Matched on the name alone because
+	// Chrome, Firefox and Safari word the message differently.
+	/styleIDMap/,
 ];
 
 // Not UI bugs: 401/403 come from the session or role, ERR_NETWORK from a
@@ -32,13 +36,14 @@ export function isExpectedRequestFailure(error: unknown): boolean {
 
 const APP_ASSETS_PATH = '/assets/';
 const ANONYMOUS_FILENAME = '<anonymous>';
+const PUPPETEER_SCRIPT_PREFIX = 'pptr:';
 
 // Frames without a position are `[native code]` or a browser builtin such as
 // `JSON.parse (<anonymous>)`, which say nothing about the script that threw.
 // A positioned `<anonymous>` throwing (last) frame is code loaded without a
-// URL: the DevTools console, CDP, or an extension's `executeScript`. Sentry's
-// own timer wrapper is bundled with the app, so checking for any app frame
-// alone misses it.
+// URL: the DevTools console, CDP, or an extension's `executeScript`. Puppeteer
+// names the scripts it evaluates `pptr:…` instead. Sentry's own timer wrapper
+// is bundled with the app, so checking for any app frame alone misses it.
 export function isInjectedScriptError(event: ErrorEvent): boolean {
 	const frames = (event.exception?.values ?? [])
 		.flatMap((exception) => exception.stacktrace?.frames ?? [])
@@ -46,10 +51,15 @@ export function isInjectedScriptError(event: ErrorEvent): boolean {
 			(frame) => frame.filename && (frame.lineno != null || frame.colno != null),
 		);
 
+	const throwingFile = frames.at(-1)?.filename;
+	if (!throwingFile) {
+		return false;
+	}
+
 	return (
-		frames.length > 0 &&
-		(frames[frames.length - 1].filename === ANONYMOUS_FILENAME ||
-			!frames.some((frame) => frame.filename?.includes(APP_ASSETS_PATH)))
+		throwingFile === ANONYMOUS_FILENAME ||
+		throwingFile.startsWith(PUPPETEER_SCRIPT_PREFIX) ||
+		!frames.some((frame) => frame.filename?.includes(APP_ASSETS_PATH))
 	);
 }
 

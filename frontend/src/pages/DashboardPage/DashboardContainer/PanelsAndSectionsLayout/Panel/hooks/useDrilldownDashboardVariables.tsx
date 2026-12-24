@@ -12,6 +12,7 @@ import {
 	type VariableFormModel,
 } from 'pages/DashboardPage/DashboardContainer/DashboardSettings/Variables/variableFormModel';
 import { buildVariablesPatch } from 'pages/DashboardPage/DashboardContainer/DashboardSettings/Variables/utils/variablePatchOps';
+import { useDashboardEditContext } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardEditContext';
 import { useDashboardFetchRequired } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired';
 import { useOptimisticPatch } from 'pages/DashboardPage/DashboardContainer/hooks/useOptimisticPatch';
 import { selectVariableValues } from 'pages/DashboardPage/DashboardContainer/store/slices/variableSelectionSlice';
@@ -41,11 +42,11 @@ export interface DrilldownVariableAction {
 	kind: DrilldownVariableActionKind;
 	/** Applies the action and closes the popover. */
 	onClick: () => void;
+	/** Why the action can't run; the entry renders disabled with it. */
+	disabledTooltip?: string;
 }
 
 export interface UseDrilldownDashboardVariablesApi {
-	/** Whether the clicked point exposes any field to bind to a variable (gates the base-menu entry). */
-	hasFieldVariables: boolean;
 	/** Resolved menu entries, one per group-by field on the clicked point. */
 	actions: DrilldownVariableAction[];
 }
@@ -74,6 +75,8 @@ export function useDrilldownDashboardVariables({
 	const selection = useDashboardStore(selectVariableValues(dashboardId));
 	const setVariableValue = useDashboardStore((state) => state.setVariableValue);
 	const { patchAsync } = useOptimisticPatch();
+	// Create writes the dashboard spec; Set/Unset only change this view's selection.
+	const { isEditable, editDisabledTooltip } = useDashboardEditContext();
 
 	const fieldVariables = useMemo<[string, string | number][]>(
 		() =>
@@ -153,6 +156,7 @@ export function useDrilldownDashboardVariables({
 						onClick: (): void => {
 							void handleCreate(fieldName, fieldValue);
 						},
+						disabledTooltip: isEditable ? undefined : editDisabledTooltip,
 					};
 				}
 
@@ -186,6 +190,8 @@ export function useDrilldownDashboardVariables({
 			}),
 		[
 			fieldVariables,
+			isEditable,
+			editDisabledTooltip,
 			dynamicVariables,
 			selection,
 			setSelection,
@@ -195,5 +201,5 @@ export function useDrilldownDashboardVariables({
 		],
 	);
 
-	return { hasFieldVariables: fieldVariables.length > 0, actions };
+	return { actions };
 }

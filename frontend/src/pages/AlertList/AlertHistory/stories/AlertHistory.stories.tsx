@@ -60,3 +60,12 @@ export const AITracesRowActions: Story = {
 	args: { relatedExplorer: 'ai-traces' },
 	play: openRowActions,
 };
+
+/**
+ * A timeline row's actions on a logs rule over the audit source: the popover's
+ * one link opens the audit logs page.
+ */
+export const AuditLogsRowActions: Story = {
+	args: { relatedExplorer: 'audit-logs' },
+	play: openRowActions,
+};

@@ -19,6 +19,7 @@ import configureStore from 'redux-mock-store';
 import { createAppContextMock } from 'tests/fixtures/appContextMock';
 import thunk from 'redux-thunk';
 import store from 'store';
+import { AppState } from 'store/reducers';
 import { QueryBuilderContextType } from 'types/common/queryBuilder';
 
 import { TestRouter } from './router';
@@ -34,7 +35,8 @@ class ResizeObserverMock {
 
 global.ResizeObserver = ResizeObserverMock as unknown as typeof ResizeObserver;
 
-const queryClient = new QueryClient({
+/** The client `AllTheProviders` mounts, cleared after each test; seed or read its cache through it. */
+export const queryClient = new QueryClient({
 	defaultOptions: {
 		queries: {
 			refetchOnWindowFocus: false,
@@ -57,9 +59,10 @@ afterEach(() => {
 });
 
 const mockStore = configureStore([thunk]);
-const mockStored = (role?: string): any =>
+const mockStored = (role?: string, reduxState?: Partial<AppState>): any =>
 	mockStore({
 		...store.getState(),
+		...reduxState,
 		app: {
 			...store.getState().app,
 			role, // Use the role provided
@@ -114,9 +117,11 @@ export function AllTheProviders({
 	queryBuilderOverrides,
 	initialRoute,
 	routePath,
+	reduxState,
 }: {
 	children: React.ReactNode;
 	role?: string;
+	reduxState?: Partial<AppState>;
 	appContextOverrides?: Partial<IAppContext>;
 	queryBuilderOverrides?: Partial<QueryBuilderContextType>;
 	initialRoute?: string;
@@ -142,7 +147,7 @@ export function AllTheProviders({
 		<TestRouter initialRoute={initialRoute} routePath={routePath}>
 			<NuqsAdapter>
 				<QueryClientProvider client={queryClient}>
-					<Provider store={mockStored(roleValue)}>
+					<Provider store={mockStored(roleValue, reduxState)}>
 						<AppContext.Provider value={appContextValue}>
 							<ResourceProvider>
 								<ErrorModalProvider>
@@ -167,10 +172,12 @@ AllTheProviders.defaultProps = {
 	queryBuilderOverrides: undefined,
 	initialRoute: undefined,
 	routePath: undefined,
+	reduxState: undefined,
 };
 
 interface ProviderProps {
 	role?: string;
+	reduxState?: Partial<AppState>;
 	appContextOverrides?: Partial<IAppContext>;
 	queryBuilderOverrides?: Partial<QueryBuilderContextType>;
 	initialRoute?: string;
@@ -188,6 +195,7 @@ const customRender = (
 		queryBuilderOverrides,
 		initialRoute = '/',
 		routePath,
+		reduxState,
 	} = providerProps;
 
 	return render(ui, {
@@ -198,6 +206,7 @@ const customRender = (
 				queryBuilderOverrides={queryBuilderOverrides}
 				initialRoute={initialRoute}
 				routePath={routePath}
+				reduxState={reduxState}
 			>
 				{children}
 			</AllTheProviders>

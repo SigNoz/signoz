@@ -6,6 +6,7 @@ import type { QueryBuilderProps } from 'container/QueryBuilder/QueryBuilder.inte
 import type { useKeyboardHotkeys } from 'hooks/hotkeys/useKeyboardHotkeys';
 import { EQueryType } from 'types/common/dashboard';
 import { DataSource } from 'types/common/queryBuilder';
+import type { IAppContext } from 'providers/App/types';
 
 import QuerySection from '../QuerySection';
 
@@ -46,6 +47,7 @@ type QuerySectionProps = ComponentProps<typeof QuerySection>;
 const renderQuerySection = (
 	alertType: AlertTypes,
 	queryCategory: EQueryType,
+	appContextOverrides?: Partial<IAppContext>,
 ): void => {
 	render(
 		<QuerySection
@@ -62,6 +64,8 @@ const renderQuerySection = (
 			panelType={PANEL_TYPES.TIME_SERIES}
 			ruleId=""
 		/>,
+		undefined,
+		{ appContextOverrides },
 	);
 };
 
@@ -128,5 +132,23 @@ describe('FormAlertRules QuerySection', () => {
 		);
 		expect(screen.getByTestId('promql-tab')).toHaveTextContent('PromQL');
 		expect(screen.queryByTestId('ai-query-builder-tab')).not.toBeInTheDocument();
+	});
+
+	it('offers the audit source on an install with audit logs', () => {
+		renderQuerySection(AlertTypes.LOGS_BASED_ALERT, EQueryType.QUERY_BUILDER);
+
+		expect(mockQueryBuilderV2).toHaveBeenLastCalledWith(
+			expect.objectContaining({ logsSourceChangeEnabled: true }),
+		);
+	});
+
+	it('hides the audit source on an install without audit logs', () => {
+		renderQuerySection(AlertTypes.LOGS_BASED_ALERT, EQueryType.QUERY_BUILDER, {
+			activeLicense: null,
+		});
+
+		expect(mockQueryBuilderV2).toHaveBeenLastCalledWith(
+			expect.objectContaining({ logsSourceChangeEnabled: false }),
+		);
 	});
 });

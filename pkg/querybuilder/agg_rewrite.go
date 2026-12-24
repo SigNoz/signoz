@@ -4,10 +4,16 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
+	"slices"
 	"strings"
 	"unicode"
 
 	chparser "github.com/AfterShip/clickhouse-sql-parser/parser"
+	"github.com/antlr4-go/antlr/v4"
+	"github.com/huandu/go-sqlbuilder"
+
+	"github.com/SigNoz/signoz/pkg/clickhousesql"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/flagger"
@@ -15,21 +21,122 @@ import (
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
-	"github.com/antlr4-go/antlr/v4"
-	"github.com/huandu/go-sqlbuilder"
 )
 
 const argumentPlaceholderPrefix = "__signoz_argument_"
 
-type aggExprRewriter struct {
-	logger         *slog.Logger
-	fullTextColumn *telemetrytypes.TelemetryFieldKey
-	storage        qbtypes.Storage
-	flagger        flagger.Flagger
-	signal         telemetrytypes.Signal
+var _ qbtypes.AggExprRewriter = (*aggExprRewriter)(nil)
+
+// TraceAggregationExpr is a rewritten trace-level aggregation expression over
+// per-trace scan column aliases.
+type TraceAggregationExpr struct {
+	Used   map[string]struct{}
+	expr   string
+	isRate bool
 }
 
-var _ qbtypes.AggExprRewriter = (*aggExprRewriter)(nil)
+func (t TraceAggregationExpr) Rendered(rateInterval uint64) string {
+	if t.isRate {
+		return fmt.Sprintf("%s/%d", t.expr, rateInterval)
+	}
+	return t.expr
+}
+
+// RewriteTraceAggregation classifies and rewrites an aggregation over
+// trace.-prefixed columns to run on the per-trace scan. Pure span-level
+// expressions return (zero, false, nil) for the caller to delegate.
+func RewriteTraceAggregation(expr string, traceCols map[string]struct{}) (TraceAggregationExpr, bool, error) {
+	item, arguments, err := parseAggregation(expr)
+	if err != nil {
+		return TraceAggregationExpr{}, false, err
+	}
+
+	used := make(map[string]struct{})
+	var hasTrace, hasSpan bool
+
+	validateTraceCol := func(ref, col string) error {
+		// trace_id is always selected by the per-trace scan (count(trace.trace_id)
+		// counts traces); everything else must be a scope column.
+		if col == "trace_id" {
+			return nil
+		}
+		if _, known := traceCols[col]; !known {
+			return errors.NewInvalidInputf(errors.CodeInvalidInput,
+				"unknown trace-level aggregation column %q; usable columns: %s", ref, strings.Join(slices.Sorted(maps.Keys(traceCols)), ", "))
+		}
+		return nil
+	}
+
+	visitor := &exprVisitor{
+		arguments: arguments,
+		rewritePredicate: func(fnName string, origPred string, arg chparser.Expr) (chparser.Expr, error) {
+			tree, _, err := parseSearchExpression(origPred)
+			if err != nil {
+				return nil, err
+			}
+			if traceRef, _ := classifyKeys(tree, nil); traceRef {
+				return nil, errTraceColumnInCombinator(fnName)
+			}
+			hasSpan = true
+			return arg, nil
+		},
+		rewriteValue: func(fnName string, aggFunc AggrFunc, key telemetrytypes.TelemetryFieldKey, orig string, arg chparser.Expr) (chparser.Expr, error) {
+			if key.FieldContext != telemetrytypes.FieldContextTrace || key.Name == "" {
+				hasSpan = true
+				return arg, nil
+			}
+			if aggFunc.FuncCombinator {
+				return nil, errTraceColumnInCombinator(fnName)
+			}
+			if key.FieldDataType != telemetrytypes.FieldDataTypeUnspecified {
+				return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "type suffixes are not supported on trace-level aggregation columns")
+			}
+			if err := validateTraceCol(orig, key.Name); err != nil {
+				return nil, err
+			}
+			if key.Name != "trace_id" {
+				used[key.Name] = struct{}{}
+			}
+			hasTrace = true
+			if isBareIdentifier(key.Name) {
+				return &chparser.Ident{Name: key.Name}, nil
+			}
+			return parseFragment(clickhousesql.Identifier(key.Name))
+		},
+		onZeroArg: func() {
+			hasSpan = true
+		},
+		onBareColumn: func(ref string, key telemetrytypes.TelemetryFieldKey) error {
+			if key.FieldContext != telemetrytypes.FieldContextTrace || key.Name == "" {
+				hasSpan = true
+				return nil
+			}
+			if err := validateTraceCol(ref, key.Name); err != nil {
+				return err
+			}
+			return errors.NewInvalidInputf(errors.CodeInvalidInput,
+				"trace-level column %q must be inside an aggregation function (e.g. avg(%s))", ref, ref)
+		},
+	}
+
+	if err := item.Accept(visitor); err != nil {
+		return TraceAggregationExpr{}, false, err
+	}
+	if !hasTrace {
+		return TraceAggregationExpr{}, false, nil
+	}
+	if hasSpan {
+		return TraceAggregationExpr{}, false, errors.NewInvalidInputf(errors.CodeInvalidInput,
+			"aggregation %q mixes trace-level (trace.) and span-level columns; use one domain per aggregation", expr)
+	}
+	// The interval divides the rendered expression as a whole, so a second aggregation
+	// alongside the rate would be divided too.
+	if visitor.isRate && visitor.aggCount > 1 {
+		return TraceAggregationExpr{}, false, errors.NewInvalidInputf(errors.CodeInvalidInput,
+			"aggregation %q combines a rate with another aggregation; the rate interval would divide both, so give each its own aggregation", expr)
+	}
+	return TraceAggregationExpr{expr: chparser.Format(item), Used: used, isRate: visitor.isRate}, true, nil
+}
 
 func NewAggExprRewriter(
 	settings factory.ProviderSettings,
@@ -61,47 +168,75 @@ func (r *aggExprRewriter) Rewrite(
 	rateInterval uint64,
 	keys map[string][]*telemetrytypes.TelemetryFieldKey,
 ) (string, []any, []string, error) {
-
-	arguments := map[string]string{}
-	wrapped := fmt.Sprintf("SELECT %s", extractArguments(expr, arguments))
-	p := chparser.NewParser(wrapped)
-	stmts, err := p.ParseStmts()
-
+	item, arguments, err := parseAggregation(expr)
 	if err != nil {
-		return "", nil, nil, errors.WrapInvalidInputf(err, errors.CodeInvalidInput, "failed to parse aggregation expression %q", expr)
+		return "", nil, nil, err
 	}
 
-	if len(stmts) == 0 {
-		return "", nil, nil, errors.NewInternalf(errors.CodeInternal, "no statements found for %q", expr)
-	}
-
-	sel, ok := stmts[0].(*chparser.SelectQuery)
-	if !ok {
-		return "", nil, nil, errors.NewInternalf(errors.CodeInternal, "expected SelectQuery, got %T", stmts[0])
-	}
-
-	if len(sel.SelectItems) == 0 {
-		return "", nil, nil, errors.NewInternalf(errors.CodeInternal, "no SELECT items for %q", expr)
-	}
+	query := NewQueryInfo(ctx, orgID, r.flagger, r.signal, nil, startNs, endNs)
+	var chArgs []any
+	var warnings []string
 
 	visitor := &exprVisitor{
-		ctx:            ctx,
-		query:          NewQueryInfo(ctx, orgID, r.flagger, r.signal, nil, startNs, endNs),
-		logger:         r.logger,
-		fieldKeys:      keys,
-		fullTextColumn: r.fullTextColumn,
-		storage:        r.storage,
-		arguments:      arguments,
+		arguments: arguments,
+		rewritePredicate: func(fnName string, origPred string, _ chparser.Expr) (chparser.Expr, error) {
+			whereClause, err := PrepareWhereClause(
+				origPred,
+				FilterExprVisitorOpts{
+					Context:        ctx,
+					Query:          query,
+					Storage:        r.storage,
+					Logger:         r.logger,
+					FieldKeys:      keys,
+					FullTextColumn: r.fullTextColumn,
+				},
+			)
+			if err != nil {
+				return nil, err
+			}
+			// The search scan budget applies only to the filter.
+			if whereClause.RequiresCostGuard {
+				return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "function `search` is not supported inside an aggregation").WithSuggestions("use `search` in the filter")
+			}
+			warnings = append(warnings, whereClause.Warnings...)
+			if whereClause.IsEmpty() {
+				return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid predicate argument for %q: %q", strings.ToLower(fnName), origPred)
+			}
+
+			newPred, predArgs := whereClause.WhereClause.BuildWithFlavor(sqlbuilder.ClickHouse)
+			newPred = sqlbuilder.Escape(strings.TrimPrefix(newPred, "WHERE"))
+			parsedPred, err := parseFragment(newPred)
+			if err != nil {
+				return nil, err
+			}
+			chArgs = append(chArgs, predArgs...)
+			return parsedPred, nil
+		},
+		rewriteValue: func(_ string, aggFunc AggrFunc, fieldKey telemetrytypes.TelemetryFieldKey, orig string, _ chparser.Expr) (chparser.Expr, error) {
+			dataType := telemetrytypes.FieldDataTypeString
+			if aggFunc.Numeric {
+				dataType = telemetrytypes.FieldDataTypeFloat64
+			}
+			colExpr, colWarnings, err := ResolveColumn(ctx, query, r.storage, &fieldKey, dataType, keys)
+			if err != nil {
+				if aggFunc.FuncCombinator {
+					return nil, errors.WrapInvalidInputf(err, errors.CodeInvalidInput, "failed to get table field name for %q", orig)
+				}
+				return nil, err
+			}
+			warnings = append(warnings, colWarnings...)
+			return parseFragment(sqlbuilder.Escape(colExpr))
+		},
 	}
-	// Rewrite the first select item (our expression)
-	if err := sel.SelectItems[0].Accept(visitor); err != nil {
+
+	if err := item.Accept(visitor); err != nil {
 		return "", nil, nil, err
 	}
 
 	if visitor.isRate {
-		return fmt.Sprintf("%s/%d", chparser.Format(sel.SelectItems[0]), rateInterval), visitor.chArgs, visitor.warnings, nil
+		return fmt.Sprintf("%s/%d", chparser.Format(item), rateInterval), chArgs, warnings, nil
 	}
-	return chparser.Format(sel.SelectItems[0]), visitor.chArgs, visitor.warnings, nil
+	return chparser.Format(item), chArgs, warnings, nil
 }
 
 // RewriteMulti rewrites a slice of expressions.
@@ -135,150 +270,116 @@ func (r *aggExprRewriter) RewriteMulti(
 	return out, chArgsList, warnings, nil
 }
 
-// exprVisitor walks FunctionExpr nodes and resolves and renders their
-// arguments.
-type exprVisitor struct {
-	ctx   context.Context
-	query qbtypes.QueryInfo
-	chparser.DefaultASTVisitor
+type aggExprRewriter struct {
 	logger         *slog.Logger
-	fieldKeys      map[string][]*telemetrytypes.TelemetryFieldKey
 	fullTextColumn *telemetrytypes.TelemetryFieldKey
 	storage        qbtypes.Storage
-	arguments      map[string]string
-	Modified       bool
-	chArgs         []any
-	warnings       []string
-	isRate         bool
+	flagger        flagger.Flagger
+	signal         telemetrytypes.Signal
 }
 
-// VisitFunctionExpr is invoked for each function call in the AST.
-func (v *exprVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
-	name := strings.ToLower(fn.Name.Name)
+// exprVisitor validates aggregation calls and delegates operand rewriting.
+type exprVisitor struct {
+	chparser.DefaultASTVisitor
+	arguments        map[string]string
+	rewritePredicate func(fnName string, origPred string, arg chparser.Expr) (chparser.Expr, error)
+	rewriteValue     func(fnName string, aggFunc AggrFunc, key telemetrytypes.TelemetryFieldKey, orig string, arg chparser.Expr) (chparser.Expr, error)
+	onZeroArg        func()
+	onBareColumn     func(ref string, key telemetrytypes.TelemetryFieldKey) error
+	stack            []chparser.Expr
+	aggCount         int
+	isRate           bool
+}
 
-	aggFunc, ok := AggreFuncMap[valuer.NewString(name)]
-	if !ok {
-		return errors.NewInvalidInputf(errors.CodeInvalidInput, "unrecognized function: %s", name)
+func (v *exprVisitor) Enter(expr chparser.Expr) { v.stack = append(v.stack, expr) }
+func (v *exprVisitor) Leave(_ chparser.Expr)    { v.stack = v.stack[:len(v.stack)-1] }
+
+func (v *exprVisitor) parent() chparser.Expr {
+	if len(v.stack) < 2 {
+		return nil
 	}
+	return v.stack[len(v.stack)-2]
+}
 
-	var args []chparser.Expr
-	if fn.Params != nil && fn.Params.Items != nil {
-		args = fn.Params.Items.Items
-	}
-
-	// count(*) is count()
-	if len(args) == 1 && aggFunc.MinArgs == 0 && v.arguments[chparser.Format(args[0])] == "*" {
-		fn.Params.Items.Items = nil
-		args = nil
-	}
-
-	// if we know aggregation function, we must ensure that the number of arguments is correct
-	if aggFunc.RequireArgs {
-		if len(args) < aggFunc.MinArgs || len(args) > aggFunc.MaxArgs {
-			return errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid number of arguments for %q: %d", name, len(args))
+func (v *exprVisitor) inFunction() bool {
+	for i := len(v.stack) - 2; i >= 0; i-- {
+		if _, ok := v.stack[i].(*chparser.FunctionExpr); ok {
+			return true
 		}
 	}
-	fn.Name.Name = aggFunc.FuncName
+	return false
+}
+
+func (v *exprVisitor) VisitPath(p *chparser.Path) error {
+	if v.onBareColumn == nil || v.inFunction() {
+		return nil
+	}
+	ref := chparser.Format(p)
+	return v.onBareColumn(ref, telemetrytypes.GetFieldKeyFromKeyText(ref))
+}
+
+func (v *exprVisitor) VisitIdent(i *chparser.Ident) error {
+	if v.onBareColumn == nil || v.inFunction() {
+		return nil
+	}
+	switch parent := v.parent().(type) {
+	case *chparser.Path:
+		return nil
+	case *chparser.ColumnExpr:
+		if parent.Alias == i {
+			return nil
+		}
+	case *chparser.SelectItem:
+		if parent.Alias == i {
+			return nil
+		}
+	}
+	return v.onBareColumn(i.Name, telemetrytypes.GetFieldKeyFromKeyText(i.Name))
+}
+
+func (v *exprVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
+	rawName := fn.Name.Name
+	name := strings.ToLower(rawName)
+	aggFunc, args, err := rewriteAggregationFunction(fn, v.arguments)
+	if err != nil {
+		return err
+	}
+	v.aggCount++
 	if aggFunc.Rate {
 		v.isRate = true
 	}
 
-	dataType := telemetrytypes.FieldDataTypeString
-	if aggFunc.Numeric {
-		dataType = telemetrytypes.FieldDataTypeFloat64
-	}
-
-	// Handle *If functions with predicate + values
 	if aggFunc.FuncCombinator {
-		// Map the predicate (last argument)
 		origPred, err := v.argumentText(name, args[len(args)-1])
 		if err != nil {
 			return err
 		}
-		whereClause, err := PrepareWhereClause(
-			origPred,
-			FilterExprVisitorOpts{
-				Context:        v.ctx,
-				Query:          v.query,
-				Storage:        v.storage,
-				Logger:         v.logger,
-				FieldKeys:      v.fieldKeys,
-				FullTextColumn: v.fullTextColumn,
-			},
-		)
-		if err != nil {
-			return err
-		}
-		// The search scan budget applies only to the filter.
-		if whereClause.RequiresCostGuard {
-			return errors.NewInvalidInputf(errors.CodeInvalidInput, "function `search` is not supported inside an aggregation").WithSuggestions("use `search` in the filter")
-		}
-		v.warnings = append(v.warnings, whereClause.Warnings...)
-		// not possible for whereClause to be empty here but still adding a check.
-		if whereClause.IsEmpty() {
-			return errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid predicate argument for %q: %q", name, origPred)
-		}
-
-		newPred, chArgs := whereClause.WhereClause.BuildWithFlavor(sqlbuilder.ClickHouse)
-		newPred = strings.TrimPrefix(newPred, "WHERE")
-		parsedPred, err := parseFragment(newPred)
+		parsedPred, err := v.rewritePredicate(rawName, origPred, args[len(args)-1])
 		if err != nil {
 			return err
 		}
 		args[len(args)-1] = parsedPred
-		v.Modified = true
-		v.chArgs = append(v.chArgs, chArgs...)
+		args = args[:len(args)-1]
+	}
 
-		// Map each value column argument
-		for i := 0; i < len(args)-1; i++ {
-			origVal, err := v.argumentText(name, args[i])
-			if err != nil {
-				return err
-			}
-			fieldKey, err := fieldKeyFromArgument(name, origVal)
-			if err != nil {
-				return err
-			}
-			expr, warnings, err := ResolveColumn(v.ctx, v.query, v.storage, &fieldKey, dataType, v.fieldKeys)
-			if err != nil {
-				return errors.WrapInvalidInputf(err, errors.CodeInvalidInput, "failed to get table field name for %q", origVal)
-			}
-			v.warnings = append(v.warnings, warnings...)
-			newVal := sqlbuilder.Escape(expr)
-			parsedVal, err := parseFragment(newVal)
-			if err != nil {
-				return err
-			}
-			args[i] = parsedVal
-			v.Modified = true
+	if len(args) == 0 && !aggFunc.FuncCombinator && v.onZeroArg != nil {
+		v.onZeroArg()
+	}
+
+	for i, arg := range args {
+		orig, err := v.argumentText(name, arg)
+		if err != nil {
+			return err
 		}
-	} else {
-		// Non-If functions: map every argument as a column/value
-		for i, arg := range args {
-			orig, err := v.argumentText(name, arg)
-			if err != nil {
-				return err
-			}
-			fieldKey, err := fieldKeyFromArgument(name, orig)
-			if err != nil {
-				return err
-			}
-			expr, warnings, err := ResolveColumn(v.ctx, v.query, v.storage, &fieldKey, dataType, v.fieldKeys)
-			if err != nil {
-				return err
-			}
-			v.warnings = append(v.warnings, warnings...)
-			newCol := sqlbuilder.Escape(expr)
-			parsed, err := parseFragment(newCol)
-			if err != nil {
-				return err
-			}
-			args[i] = parsed
-			v.Modified = true
+		fieldKey, err := fieldKeyFromArgument(name, orig)
+		if err != nil {
+			return err
 		}
-		if aggFunc.Rate {
-			v.Modified = true
+		parsed, err := v.rewriteValue(rawName, aggFunc, fieldKey, orig, arg)
+		if err != nil {
+			return err
 		}
+		args[i] = parsed
 	}
 
 	return nil
@@ -290,6 +391,34 @@ func (v *exprVisitor) argumentText(name string, arg chparser.Expr) (string, erro
 		return "", errors.NewInternalf(errors.CodeInternal, "argument of %q was not extracted before parsing", name)
 	}
 	return text, nil
+}
+
+func rewriteAggregationFunction(fn *chparser.FunctionExpr, arguments map[string]string) (AggrFunc, []chparser.Expr, error) {
+	name := strings.ToLower(fn.Name.Name)
+	aggFunc, ok := AggreFuncMap[valuer.NewString(name)]
+	if !ok {
+		return AggrFunc{}, nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "unrecognized function: %s", name)
+	}
+	if fn.Params != nil && fn.Params.ColumnArgList != nil {
+		return AggrFunc{}, nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid arguments for %q", name)
+	}
+
+	var args []chparser.Expr
+	if fn.Params != nil && fn.Params.Items != nil {
+		args = fn.Params.Items.Items
+	}
+
+	// count(*) is count()
+	if len(args) == 1 && aggFunc.MinArgs == 0 && arguments[chparser.Format(args[0])] == "*" {
+		fn.Params.Items.Items = nil
+		args = nil
+	}
+
+	if len(args) < aggFunc.MinArgs || len(args) > aggFunc.MaxArgs {
+		return AggrFunc{}, nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid number of arguments for %q: %d", name, len(args))
+	}
+	fn.Name.Name = aggFunc.FuncName
+	return aggFunc, args, nil
 }
 
 // parseFragment parses a SQL expression fragment by wrapping in SELECT.
@@ -310,11 +439,47 @@ func parseFragment(sql string) (chparser.Expr, error) {
 	return sel.SelectItems[0].Expr, nil
 }
 
+func parseAggregation(expr string) (*chparser.SelectItem, map[string]string, error) {
+	arguments := make(map[string]string)
+	sql := extractArguments(expr, arguments)
+	stmts, err := chparser.NewParser("SELECT " + sql).ParseStmts()
+	if err != nil {
+		return nil, nil, errors.WrapInvalidInputf(err, errors.CodeInvalidInput, "failed to parse aggregation expression %q", expr)
+	}
+	if len(stmts) != 1 {
+		return nil, nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid aggregation expression %q", expr)
+	}
+	sel, ok := stmts[0].(*chparser.SelectQuery)
+	if !ok || len(sel.SelectItems) != 1 || sel.SelectItems[0].Alias != nil || !isBareSelect(sel) {
+		return nil, nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid aggregation expression %q", expr)
+	}
+	return sel.SelectItems[0], arguments, nil
+}
+
+func isBareSelect(sel *chparser.SelectQuery) bool {
+	return sel.InnerQuery == nil &&
+		sel.With == nil &&
+		sel.Top == nil &&
+		!sel.HasDistinct &&
+		sel.DistinctOn == nil &&
+		sel.From == nil &&
+		sel.Window == nil &&
+		sel.Prewhere == nil &&
+		sel.Where == nil &&
+		sel.GroupBy == nil &&
+		!sel.WithTotal &&
+		sel.Having == nil &&
+		sel.OrderBy == nil &&
+		sel.LimitBy == nil &&
+		sel.Limit == nil &&
+		sel.Settings == nil &&
+		sel.Format == nil
+}
+
 // extractArguments replaces every argument of an aggregation call with a
 // placeholder kept in arguments, because the ClickHouse parser cannot read
-// the predicates such as EXISTS or CONTAINS, and field keys
-// with hyphens or slashes. Unbalanced input is returned unchanged for the
-// parser to reject.
+// filter predicates such as EXISTS or CONTAINS, or field keys with hyphens
+// or slashes. Unbalanced input is returned unchanged for the parser to reject.
 func extractArguments(expr string, arguments map[string]string) string {
 	var out strings.Builder
 	written := 0
@@ -433,10 +598,27 @@ func skipQuoted(expr string, start int) int {
 	return -1
 }
 
+func isBareIdentifier(s string) bool {
+	if len(s) == 0 || !isIdentifierStart(s[0]) {
+		return false
+	}
+	for i := 1; i < len(s); i++ {
+		if !isIdentifierPart(s[i]) {
+			return false
+		}
+	}
+	return true
+}
+
 func isIdentifierStart(c byte) bool {
 	return c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
 }
 
 func isIdentifierPart(c byte) bool {
 	return isIdentifierStart(c) || (c >= '0' && c <= '9')
+}
+
+func errTraceColumnInCombinator(name string) error {
+	return errors.NewInvalidInputf(errors.CodeInvalidInput,
+		"%q over trace-level (trace.) columns is not supported; put the trace-level condition in the filter expression instead", name)
 }

@@ -7,9 +7,10 @@ import type {
 	ApprovalSummaryDTO,
 	ChipsResponseDTO,
 	ClarificationSummaryDTO,
+	ContextTargetRefDTO,
 	MessageActionDTO,
-	MessageSummaryDTO,
-	ThreadDetailResponseDTO,
+	MessageSummaryV2DTO,
+	ThreadDetailResponseV2DTO,
 	ThreadListResponseDTO,
 } from '@signozhq/noz-client';
 import {
@@ -23,13 +24,14 @@ import {
 	MessageContentTypeDTO,
 	MessageRoleDTO,
 } from '@signozhq/noz-client';
+import { CONNECTOR_WRITE_ACTION_TYPE } from 'api/ai-assistant/connectors.types';
 import type {
 	Conversation,
 	ConversationStreamState,
 	MessageBlock,
 } from 'container/AIAssistant/types';
 
-import { FINAL_ANSWER, oneStepBlocks, SENT_CONTEXTS } from './aiAssistantTurns';
+import { FINAL_ANSWER, oneStepBlocks, SENT_CONTEXT } from './aiAssistantTurns';
 
 export const THREAD_ID = 'thread-checkout-latency';
 
@@ -37,6 +39,17 @@ export const THREAD_ID = 'thread-checkout-latency';
 export const NEW_THREAD_ID = 'thread-new';
 
 export const THREAD_TITLE = 'Checkout p99 regression after 14:00';
+
+/** The unsent message the draft plays leave in the composer. */
+export const DRAFT =
+	'Would a client-side limiter in front of payment.authorize';
+
+/** The dashboard the page pill names. Not one the picker offers, so picker plays never find it instead. */
+export const PAGE_DASHBOARD = {
+	kind: 'dashboard',
+	resourceId: 'dashboard-checkout-latency',
+	resourceName: 'Checkout latency',
+} satisfies ContextTargetRefDTO;
 
 /** What the open thread contains, one entry per turn the builder can add. */
 export const THREAD_PARTS = [
@@ -84,6 +97,11 @@ export const AGENT_STATES = [
 ] as const;
 
 export type AgentState = (typeof AGENT_STATES)[number];
+
+/** What the pending approval asks for: `connector_write` runs a tool on an external connector. */
+export const APPROVAL_KINDS = ['modify', 'delete', 'connector_write'] as const;
+
+export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
 
 /**
  * Every interactive block reads `answeredBlocks[messageId]`, so a message holds
@@ -152,12 +170,12 @@ const proseFor = (parts: readonly ThreadPart[]): string =>
 // ---------------------------------------------------------------------------
 // Blocks
 //
-// `MessageSummaryDTO.blocks` is `unknown[]`, so the builders type against the
+// `MessageSummaryV2DTO.blocks` is `unknown[]`, so the builders type against the
 // union the renderer narrows to and cast once on the way into the payload.
 // ---------------------------------------------------------------------------
 
-const asBlocks = (blocks: MessageBlock[]): MessageSummaryDTO['blocks'] =>
-	blocks as unknown as MessageSummaryDTO['blocks'];
+const asBlocks = (blocks: MessageBlock[]): MessageSummaryV2DTO['blocks'] =>
+	blocks as unknown as MessageSummaryV2DTO['blocks'];
 
 const activityBlocks = (text: string): MessageBlock[] => [
 	{
@@ -195,6 +213,16 @@ const activityBlocks = (text: string): MessageBlock[] => [
 		},
 		result:
 			'187 of 200 matching lines read: upstream rate limit hit for tenant=acme quota=payment.authorize window=60s retry_after=1.5s remaining=0 endpoint=payment.svc.cluster.local:8080 request_id=01J9Z4Q0R7X2N8M4K6H1F3D5B7',
+		success: true,
+	},
+	{
+		type: 'tool_call',
+		toolCallId: 'call-datadog-dashboards',
+		toolName: 'mcp__datadog__list_dashboards',
+		displayText: 'Datadog Prod · list_dashboards',
+		iconKey: 'datadog',
+		toolInput: { query: 'checkout' },
+		result: { dashboards: ['Checkout overview', 'Payments upstream'] },
 		success: true,
 	},
 	{ type: 'text', content: text },
@@ -328,7 +356,7 @@ const ACTION_BLOCK = fence('action', {
 // Messages
 // ---------------------------------------------------------------------------
 
-type Turn = Omit<MessageSummaryDTO, 'createdAt' | 'updatedAt'>;
+type Turn = Omit<MessageSummaryV2DTO, 'createdAt' | 'updatedAt'>;
 
 const user = (
 	id: string,
@@ -361,7 +389,7 @@ const turnsFor = (parts: readonly ThreadPart[]): Turn[] => {
 		user(
 			'message-opening',
 			'Why did checkout get slower after 14:00? Deploys look clean.',
-			{ contexts: parts.includes('contexts') ? SENT_CONTEXTS : undefined },
+			{ context: parts.includes('contexts') ? SENT_CONTEXT : undefined },
 		),
 		assistant(MESSAGE_IDS.analysis, prose, {
 			blocks: parts.includes('activity')
@@ -419,7 +447,7 @@ const turnsFor = (parts: readonly ThreadPart[]): Turn[] => {
 };
 
 /** Chronological, ending a few minutes ago so the feedback bar reads fresh. */
-const stamped = (turns: Turn[]): MessageSummaryDTO[] => {
+const stamped = (turns: Turn[]): MessageSummaryV2DTO[] => {
 	const last = Date.now() - 4 * 60_000;
 	const step = 40_000;
 	const first = last - (turns.length - 1) * step;
@@ -487,6 +515,38 @@ const pendingDeleteApproval = (): ApprovalSummaryDTO => ({
 	createdAt: new Date(Date.now() - 30_000).toISOString(),
 });
 
+/** The noz-client enum has no `connector_write` yet, so the action type is cast. */
+const pendingConnectorApproval = (): ApprovalSummaryDTO => ({
+	approvalId: 'approval-datadog-monitor',
+	executionId: EXECUTION_ID,
+	sourceMessageId: MESSAGE_IDS.final,
+	state: ApprovalStateDTO.pending,
+	actionType: CONNECTOR_WRITE_ACTION_TYPE as ApprovalSummaryDTO['actionType'],
+	resourceType: 'datadog:create_monitor',
+	summary: 'Run Datadog Prod tool `create_monitor`',
+	diff: {
+		connector: {
+			connectionId: 'conn-datadog-prod',
+			connectorKey: 'datadog',
+			displayName: 'Datadog Prod',
+			namespaceSlug: 'datadog',
+			toolName: 'create_monitor',
+		},
+		arguments: {
+			name: 'Payment upstream 429s',
+			query: 'sum(last_5m):sum:payment.upstream.429{*} > 50',
+			api_key: '[REDACTED]',
+		},
+	},
+	createdAt: new Date(Date.now() - 30_000).toISOString(),
+});
+
+const PENDING_APPROVALS: Record<ApprovalKind, () => ApprovalSummaryDTO> = {
+	modify: pendingApproval,
+	delete: pendingDeleteApproval,
+	connector_write: pendingConnectorApproval,
+};
+
 const pendingClarification = (): ClarificationSummaryDTO => ({
 	clarificationId: 'clarification-alert-scope',
 	executionId: EXECUTION_ID,
@@ -553,10 +613,9 @@ const pendingClarification = (): ClarificationSummaryDTO => ({
 export const threadDetailResponse = (
 	parts: readonly ThreadPart[],
 	agent: AgentState,
-	approvalDiff = true,
-): ThreadDetailResponseDTO => {
+	approval: ApprovalKind = 'modify',
+): ThreadDetailResponseV2DTO => {
 	const messages = stamped(turnsFor(parts));
-	const approval = approvalDiff ? pendingApproval() : pendingDeleteApproval();
 
 	return {
 		threadId: THREAD_ID,
@@ -568,7 +627,8 @@ export const threadDetailResponse = (
 		// `activeExecutionId` would reconnect the stream and overwrite the seeded
 		// one, so the streaming state is left to the store.
 		activeExecutionId: null,
-		pendingApproval: agent === 'awaiting-approval' ? approval : null,
+		pendingApproval:
+			agent === 'awaiting-approval' ? PENDING_APPROVALS[approval]() : null,
 		pendingClarification:
 			agent === 'awaiting-clarification' ? pendingClarification() : null,
 	};

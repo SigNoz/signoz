@@ -82,6 +82,7 @@ export const panelTypeToExplorerView: Record<PANEL_TYPES, ExplorerViews> = {
 	[PANEL_TYPES.PIE]: ExplorerViews.TIMESERIES,
 	[PANEL_TYPES.HISTOGRAM]: ExplorerViews.TIMESERIES,
 	[PANEL_TYPES.HEATMAP]: ExplorerViews.TIMESERIES,
+	[PANEL_TYPES.DISTRIBUTION]: ExplorerViews.TIMESERIES,
 	[PANEL_TYPES.GEO_MAP]: ExplorerViews.TABLE,
 	[PANEL_TYPES.TOP_LIST]: ExplorerViews.TABLE,
 	// Dashboard-only visualisation; explorers never offer it.
@@ -116,15 +117,6 @@ export const getExplorerViewFromUrl = (
 	const urlPanelType = panelTypesFromUrl || PANEL_TYPES.LIST;
 	return panelTypeToExplorerView[urlPanelType];
 };
-
-/**
- * Get the explorer view for a given panel type
- * @param panelType - The panel type
- * @returns The corresponding ExplorerViews value
- */
-export const getExplorerViewForPanelType = (
-	panelType: PANEL_TYPES,
-): ExplorerViews => panelTypeToExplorerView[panelType];
 
 export interface MetricsExplorerUrlParams {
 	query: Query;

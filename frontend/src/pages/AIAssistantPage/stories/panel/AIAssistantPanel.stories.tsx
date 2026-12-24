@@ -12,9 +12,11 @@ import {
 	BRIEF,
 	COMMITMENTS,
 	INTERACTIVE,
+	PAGE_DASHBOARD,
 	QUESTIONS,
 } from '../__story_mockdata__/aiAssistant';
 import {
+	dismissPage,
 	expandActivity,
 	expandSingleStep,
 	openApprovalDiff,
@@ -24,9 +26,14 @@ import {
 	openNegativeFeedback,
 	openPanel,
 	pickContexts,
+	pickContextsBesidePage,
+	pickToMentionLimit,
+	reopenDraft,
 	scrollToTop,
+	showPagePill,
 	typeDraft,
 } from '../__story_mockdata__/aiAssistantPanel.play';
+import DashboardStandIn from './DashboardStandIn';
 
 function EmptyPage(): JSX.Element {
 	return <div />;
@@ -41,7 +48,8 @@ const pageStory = storyMocks(aiAssistantMocks, {
  * Noz in the floating panel the bottom strip's Ask Noz opens beside any page: the
  * thread, composer and cards of the Noz page at panel width.
  *
- * Route: every page inside the app shell; these stories use `/home`.
+ * Route: every page inside the app shell; these stories use `/home`, which has no
+ * page pill, unless they show one.
  */
 const meta = {
 	title: 'Pages/Noz/Panel',
@@ -99,6 +107,11 @@ export const DraftWhileStreaming: Story = {
 	play: typeDraft,
 };
 
+/** An unsent message and its picked resources, back after the panel was minimized and reopened from the strip. */
+export const RestoredDraft: Story = {
+	play: reopenDraft,
+};
+
 export const ScrolledUp: Story = {
 	args: { agent: 'streaming' },
 	play: scrollToTop,
@@ -110,7 +123,7 @@ export const AwaitingApproval: Story = {
 };
 
 export const AwaitingDeleteApproval: Story = {
-	args: { agent: 'awaiting-approval', approvalDiff: false, contents: BRIEF },
+	args: { agent: 'awaiting-approval', approval: 'delete', contents: BRIEF },
 	play: openPanel,
 };
 
@@ -153,6 +166,40 @@ export const AddContext: Story = {
 
 export const PickedContexts: Story = {
 	play: pickContexts,
+};
+
+/** Eight dashboards picked, the most one message carries; the rest are off, with a tooltip saying so. */
+export const MentionLimit: Story = {
+	play: pickToMentionLimit,
+};
+
+/** On a list page, the page pill reads Current page. */
+export const ListPage: Story = {
+	parameters: { signoz: { route: ROUTES.ALL_DASHBOARD } },
+	play: showPagePill,
+};
+
+/** On a dashboard, the page pill carries the dashboard's name. */
+export const ResourcePage: Story = {
+	parameters: {
+		signoz: {
+			route: ROUTES.DASHBOARD.replace(':dashboardId', PAGE_DASHBOARD.resourceId),
+		},
+	},
+	render: () => <DashboardStandIn />,
+	play: showPagePill,
+};
+
+/** The page pill first, then the @-picked resources beside it. */
+export const PickedContextsBesidePage: Story = {
+	...ResourcePage,
+	play: pickContextsBesidePage,
+};
+
+/** The page pill removed, so the next message goes without the page. */
+export const DismissedPage: Story = {
+	parameters: { signoz: { route: ROUTES.ALL_DASHBOARD } },
+	play: dismissPage,
 };
 
 export const SentContexts: Story = {

@@ -14,8 +14,15 @@ def test_setup(signoz: types.SigNoz) -> None:
     assert response.status_code == HTTPStatus.OK
 
     healthz = requests.get(signoz.self.host_configs["8080"].get("/api/v2/healthz"), timeout=2)
-    logger.info("healthz response: %s", healthz.json())
+    healthz_body = healthz.json()
+    logger.info("healthz response: %s", healthz_body)
     assert healthz.status_code == HTTPStatus.OK
+
+    livez = requests.get(signoz.self.host_configs["8080"].get("/api/v2/livez"), timeout=2)
+    livez_body = livez.json()
+    logger.info("livez response: %s", livez_body)
+    assert livez.status_code == HTTPStatus.OK
+    assert livez_body == {"status": "success", "data": healthz_body["data"]}
 
 
 def test_telemetry_databases_exist(signoz: types.SigNoz) -> None:

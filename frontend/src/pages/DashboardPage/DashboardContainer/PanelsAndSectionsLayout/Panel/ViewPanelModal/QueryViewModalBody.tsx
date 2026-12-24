@@ -13,6 +13,7 @@ import { useOpenPanelEditor } from 'pages/DashboardPage/DashboardContainer/hooks
 import { useDrilldown } from '../hooks/useDrilldown';
 import { usePanelInteractions } from '../hooks/usePanelInteractions';
 import ViewPanelModalHeader from './ViewPanelModalHeader';
+import { useViewPanelAssistantPath } from './useViewPanelAssistantPath';
 import { useViewPanelMode } from './useViewPanelMode';
 import { useViewPanelTimeWindow } from './useViewPanelTimeWindow';
 import styles from './ViewPanelModal.module.scss';
@@ -67,6 +68,13 @@ function QueryViewModalBody({
 		buildSaveSpec,
 		applyDrilldownQuery,
 	} = useViewPanelMode({ panel, panelId, time: timeOverride, draftApi });
+	const onPinChange = useViewPanelAssistantPath({
+		panel,
+		panelId,
+		draft,
+		interval: selectedInterval,
+		timeWindow: timeOverride,
+	});
 	const {
 		data,
 		isFetching,
@@ -187,6 +195,7 @@ function QueryViewModalBody({
 					onCloseStandaloneView={onClose}
 					onClick={drilldown.onPanelClick}
 					enableDrillDown={drilldown.enableDrillDown}
+					onPinChange={onPinChange}
 					hideHeader
 				/>
 			</div>

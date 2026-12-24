@@ -1,0 +1,63 @@
+.usageTable {
+	--tanstack-cell-padding-top-override: 0;
+	--tanstack-cell-padding-bottom-override: 0;
+	--tanstack-cell-padding-left-override: var(--padding-4);
+	--tanstack-cell-padding-right-override: var(--padding-4);
+	--tanstack-table-row-height: 52px;
+	--tanstack-table-header-height: 52px;
+	--tanstack-table-header-cell-bg: var(--l2-background);
+	--tanstack-table-header-cell-color: var(--l3-foreground);
+	--tanstack-table-cell-color: var(--l2-foreground);
+	--tanstack-first-column-color: var(--l1-foreground);
+	--tanstack-table-row-even-bg: color-mix(
+		in srgb,
+		var(--l3-background) 40%,
+		transparent
+	);
+	--tanstack-table-row-hover-bg: color-mix(
+		in srgb,
+		var(--l3-background) 80%,
+		transparent
+	);
+	--tanstack-plain-cell-font-size: var(--label-base-400-font-size);
+
+	margin: var(--spacing-4) 0;
+	border: 1px solid var(--l1-border);
+	border-radius: 2px;
+	background: var(--card-background);
+	overflow: hidden;
+}
+
+// Nested under `.usageTable` to outrank the shared table's pointer cursor on rows.
+.usageTable .row {
+	cursor: default;
+}
+
+// Loading placeholders are drawn by the shared table, so they are aligned here.
+.usageTable td:not(:first-child) {
+	text-align: right;
+}
+
+.headerText {
+	display: block;
+	font-size: var(--uppercase-small-500-font-size);
+	font-weight: var(--uppercase-small-500-font-weight);
+	letter-spacing: 0.48px;
+	text-transform: uppercase;
+}
+
+.numeric {
+	display: block;
+	text-align: right;
+	font-feature-settings:
+		'zero' 1,
+		'lnum' 1,
+		'tnum' 1;
+}
+
+.empty {
+	display: flex;
+	justify-content: center;
+	padding: var(--spacing-12);
+	background: var(--card-background);
+}

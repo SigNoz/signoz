@@ -1,0 +1,11 @@
+.content {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-2);
+}
+
+.icon {
+	display: inline;
+	vertical-align: middle;
+	color: var(--l3-foreground);
+}

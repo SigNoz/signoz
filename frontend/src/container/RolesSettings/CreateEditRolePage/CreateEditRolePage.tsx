@@ -7,7 +7,7 @@ import { Button } from '@signozhq/ui/button';
 import { AlertDialog } from '@signozhq/ui/alert-dialog';
 import { Input } from '@signozhq/ui/input';
 import { Typography } from '@signozhq/ui/typography';
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
 import ROUTES from 'constants/routes';
 import { useRolesFeatureGate } from 'hooks/useRolesFeatureGate';
@@ -156,7 +156,7 @@ function CreateEditRolePageContent(): JSX.Element {
 	if (isFeatureGateLoading) {
 		return (
 			<div className={styles.createEditRolePage}>
-				<Skeleton active paragraph={{ rows: 8 }} />
+				<Skeleton active paragraph={{ rows: 13 }} />
 			</div>
 		);
 	}
@@ -246,7 +246,7 @@ function CreateEditRolePageContent(): JSX.Element {
 						className={styles.createEditRolePage}
 						data-testid="role-editor-loading"
 					>
-						<Skeleton active paragraph={{ rows: 8 }} />
+						<Skeleton active paragraph={{ rows: 13 }} />
 					</div>
 				}
 			>
@@ -256,7 +256,7 @@ function CreateEditRolePageContent(): JSX.Element {
 							className={styles.createEditRolePage}
 							data-testid="role-editor-loading"
 						>
-							<Skeleton active paragraph={{ rows: 8 }} />
+							<Skeleton active paragraph={{ rows: 13 }} />
 						</div>
 					)}
 
@@ -363,7 +363,7 @@ export default withAuthZPage(CreateEditRolePageContent, {
 	checks: authzCheckFn,
 	fallbackOnLoading: (
 		<div className={styles.createEditRolePage} data-testid="role-editor-loading">
-			<Skeleton active paragraph={{ rows: 8 }} />
+			<Skeleton active paragraph={{ rows: 13 }} />
 		</div>
 	),
 });

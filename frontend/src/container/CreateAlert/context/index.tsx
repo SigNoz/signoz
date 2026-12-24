@@ -365,6 +365,7 @@ export function CreateAlertProvider(
 			isEditMode: isEditMode || false,
 			ruleId: ruleId || '',
 			savedChannelNames,
+			initialAlertState,
 		}),
 		[
 			createAlertState,
@@ -385,6 +386,7 @@ export function CreateAlertProvider(
 			isEditMode,
 			ruleId,
 			savedChannelNames,
+			initialAlertState,
 		],
 	);
 

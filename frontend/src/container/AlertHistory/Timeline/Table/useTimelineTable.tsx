@@ -2,6 +2,7 @@ import { Ellipsis } from '@signozhq/icons';
 import { Button, TableColumnsType as ColumnsType, Tooltip } from 'antd';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { ConditionalAlertPopover } from 'container/AlertHistory/AlertPopover/AlertPopover';
+import { TIMELINE_TIME_FIELD } from 'container/AlertHistory/constants';
 import { TimestampInput } from 'hooks/useTimezoneFormatter/useTimezoneFormatter';
 import AlertLabels from 'pages/AlertDetails/AlertHeader/AlertLabels/AlertLabels';
 import AlertState from 'pages/AlertDetails/AlertHeader/AlertState/AlertState';
@@ -33,7 +34,7 @@ export const timelineTableColumns = ({
 	},
 	{
 		title: 'CREATED AT',
-		dataIndex: 'unixMilli',
+		dataIndex: TIMELINE_TIME_FIELD,
 		width: 200,
 		render: (value): JSX.Element => (
 			<div
@@ -52,6 +53,7 @@ export const timelineTableColumns = ({
 			if (
 				!record.relatedTracesLink &&
 				!record.relatedLogsLink &&
+				!record.relatedAuditLogsLink &&
 				!record.relatedAITracesLink
 			) {
 				return (
@@ -67,6 +69,7 @@ export const timelineTableColumns = ({
 				<ConditionalAlertPopover
 					relatedTracesLink={record.relatedTracesLink ?? ''}
 					relatedLogsLink={record.relatedLogsLink ?? ''}
+					relatedAuditLogsLink={record.relatedAuditLogsLink ?? ''}
 					relatedAITracesLink={record.relatedAITracesLink ?? ''}
 				>
 					<Button type="text" ghost data-testid="timeline-row-actions">

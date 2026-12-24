@@ -22,6 +22,7 @@ import {
 	timeRangeState,
 } from '../../stories/__story_mockdata__/messagingQueues';
 import {
+	isQueueOverviewRequest,
 	MESSAGING_SYSTEMS,
 	type MessagingSystemFilter,
 	overviewValueResponse,
@@ -63,26 +64,13 @@ export const queueOverviewMocks = defineStoryMocks({
 	},
 	handlers: (values, response) => [
 		rest.post(
-			'http://localhost/api/v1/messaging-queues/queue-overview',
-			response.json(async (req) => {
-				const body = (await req.json()) as { end: number };
-
-				return {
-					status: 'success',
-					data: queueOverviewResponse(
-						values.queues,
-						values.system,
-						values.failing,
-						body.end / 1e6,
-					),
-				};
-			}),
-		),
-
-		rest.post(
 			'http://localhost/api/v5/query_range',
 			response.json(async (req) => {
 				const body = (await req.json()) as Querybuildertypesv5QueryRangeRequestDTO;
+
+				if (isQueueOverviewRequest(body)) {
+					return queueOverviewResponse(values.queues, values.system, values.failing);
+				}
 
 				return (
 					overviewValueResponse(body, values.failing) ??

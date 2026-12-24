@@ -61,3 +61,7 @@ export enum TraceDetailsTab {
 
 export const LLM_OBSERVABILITY_DOCS_URL =
 	'https://signoz.io/docs/ai-observability/';
+
+export const SELECTED_SPAN_ID_PARAM = 'spanId';
+
+export const TRACE_ID_PARAM = 'traceId';

@@ -184,6 +184,7 @@ describe('PreferencesProvider integration', () => {
 				writable: true,
 				value: {
 					...originalLocation,
+					pathname: ROUTES.LOGS_EXPLORER,
 					search: `?options=${encodeURIComponent(JSON.stringify(options))}`,
 				},
 			});

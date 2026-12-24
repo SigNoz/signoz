@@ -1,5 +1,7 @@
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 
+import { clearDrafts } from '../../../store/useAIAssistantDraftsStore';
+
 // The prefill flow only depends on the context-picker data hooks resolving to
 // empty lists (so the empty state renders) — mock them to skip real fetches.
 jest.mock('api/generated/services/dashboard', () => ({
@@ -34,7 +36,14 @@ jest.mock('hooks/useQueryService', () => ({
 import ChatInput from '../ChatInput';
 
 function renderChatInput(): void {
-	render(<ChatInput onSend={jest.fn()} />);
+	render(
+		<ChatInput
+			conversationId="chat-1"
+			onSend={jest.fn()}
+			page={null}
+			onDismissPage={jest.fn()}
+		/>,
+	);
 }
 
 function getComposer(): HTMLTextAreaElement {
@@ -42,6 +51,8 @@ function getComposer(): HTMLTextAreaElement {
 }
 
 describe('ChatInput — empty-state CTA prefill flow', () => {
+	beforeEach(clearDrafts);
+
 	it('full-replaces existing prose with the query-seeded prompt and closes the picker', async () => {
 		renderChatInput();
 

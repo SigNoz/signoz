@@ -10,6 +10,7 @@ import { settingsNavSections } from 'container/SideNav/menuItems';
 import NavItem from 'container/SideNav/NavItem/NavItem';
 import { SidebarItem } from 'container/SideNav/sideNav.types';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
+import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { navigate } from 'lib/router/navigation';
 import { Cog } from '@signozhq/icons';
@@ -28,6 +29,7 @@ function SettingsPage(): JSX.Element {
 	const { user, featureFlags, trialInfo, isFetchingActiveLicense } =
 		useAppContext();
 	const { isCloudUser, isEnterpriseSelfHostedUser } = useGetTenantLicense();
+	const isAIAssistantEnabled = useIsAIAssistantEnabled();
 
 	const [settingsMenuItems, setSettingsMenuItems] = useState<SidebarItem[]>(
 		settingsNavSections.flatMap((section) => section.items),
@@ -79,7 +81,8 @@ function SettingsPage(): JSX.Element {
 						item.key === ROUTES.SERVICE_ACCOUNTS_SETTINGS ||
 						item.key === ROUTES.MEMBERS_SETTINGS ||
 						item.key === ROUTES.ORG_SETTINGS ||
-						item.key === ROUTES.INGESTION_SETTINGS
+						item.key === ROUTES.INGESTION_SETTINGS ||
+						item.key === ROUTES.INTEGRATIONS
 							? true
 							: item.isEnabled,
 				}));
@@ -88,9 +91,7 @@ function SettingsPage(): JSX.Element {
 					updatedItems = updatedItems.map((item) => ({
 						...item,
 						isEnabled:
-							item.key === ROUTES.INTEGRATIONS ||
-							item.key === ROUTES.SHORTCUTS ||
-							item.key === ROUTES.MCP_SERVER
+							item.key === ROUTES.SHORTCUTS || item.key === ROUTES.MCP_SERVER
 								? true
 								: item.isEnabled,
 					}));
@@ -100,9 +101,7 @@ function SettingsPage(): JSX.Element {
 					updatedItems = updatedItems.map((item) => ({
 						...item,
 						isEnabled:
-							item.key === ROUTES.INTEGRATIONS ||
-							item.key === ROUTES.SHORTCUTS ||
-							item.key === ROUTES.MCP_SERVER
+							item.key === ROUTES.SHORTCUTS || item.key === ROUTES.MCP_SERVER
 								? true
 								: item.isEnabled,
 					}));
@@ -129,7 +128,8 @@ function SettingsPage(): JSX.Element {
 						item.key === ROUTES.SERVICE_ACCOUNTS_SETTINGS ||
 						item.key === ROUTES.MEMBERS_SETTINGS ||
 						item.key === ROUTES.ORG_SETTINGS ||
-						item.key === ROUTES.INGESTION_SETTINGS
+						item.key === ROUTES.INGESTION_SETTINGS ||
+						item.key === ROUTES.INTEGRATIONS
 							? true
 							: item.isEnabled,
 				}));
@@ -137,20 +137,14 @@ function SettingsPage(): JSX.Element {
 				if (isAdmin) {
 					updatedItems = updatedItems.map((item) => ({
 						...item,
-						isEnabled:
-							item.key === ROUTES.INTEGRATIONS || item.key === ROUTES.MCP_SERVER
-								? true
-								: item.isEnabled,
+						isEnabled: item.key === ROUTES.MCP_SERVER ? true : item.isEnabled,
 					}));
 				}
 
 				if (isEditor) {
 					updatedItems = updatedItems.map((item) => ({
 						...item,
-						isEnabled:
-							item.key === ROUTES.INTEGRATIONS || item.key === ROUTES.MCP_SERVER
-								? true
-								: item.isEnabled,
+						isEnabled: item.key === ROUTES.MCP_SERVER ? true : item.isEnabled,
 					}));
 				}
 
@@ -195,6 +189,12 @@ function SettingsPage(): JSX.Element {
 				}));
 			}
 
+			updatedItems = updatedItems.map((item) => ({
+				...item,
+				isEnabled:
+					item.key === ROUTES.AI_CONNECTORS ? isAIAssistantEnabled : item.isEnabled,
+			}));
+
 			return updatedItems;
 		});
 	}, [
@@ -203,6 +203,7 @@ function SettingsPage(): JSX.Element {
 		isViewer,
 		isCloudUser,
 		isEnterpriseSelfHostedUser,
+		isAIAssistantEnabled,
 		isFetchingActiveLicense,
 		trialInfo?.workSpaceBlock,
 		pathname,
@@ -216,6 +217,7 @@ function SettingsPage(): JSX.Element {
 				isWorkspaceBlocked,
 				isCloudUser,
 				isEnterpriseSelfHostedUser,
+				isAIAssistantEnabled,
 				t,
 			),
 		[
@@ -224,6 +226,7 @@ function SettingsPage(): JSX.Element {
 			isWorkspaceBlocked,
 			isCloudUser,
 			isEnterpriseSelfHostedUser,
+			isAIAssistantEnabled,
 			t,
 		],
 	);
