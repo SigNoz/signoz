@@ -1,4 +1,8 @@
-import { type MouseEvent as ReactMouseEvent, useState } from 'react';
+import {
+	type MouseEvent as ReactMouseEvent,
+	useCallback,
+	useState,
+} from 'react';
 import { Virtuoso } from 'react-virtuoso';
 
 import type { TooltipRow } from './types';
@@ -19,6 +23,8 @@ interface TooltipRowListProps<D> {
 	onRowClick?: (row: TooltipRow<D>, event: ReactMouseEvent) => void;
 }
 
+const rowKey = (_: number, row: { id: string }): string => row.id;
+
 export default function TooltipRowList<D>({
 	rows,
 	isPinned,
@@ -26,21 +32,29 @@ export default function TooltipRowList<D>({
 }: TooltipRowListProps<D>): JSX.Element {
 	const [measuredHeight, setMeasuredHeight] = useState(0);
 
-	const renderRow = (row: TooltipRow<D>): JSX.Element => {
-		const view = <TooltipRowView row={row} />;
-		return onRowClick ? (
-			<button
-				type="button"
-				className={Styles.rowButton}
-				data-testid="chart-tooltip-row-button"
-				onClick={(event): void => onRowClick(row, event)}
-			>
-				{view}
-			</button>
-		) : (
-			view
-		);
-	};
+	const renderRow = useCallback(
+		(row: TooltipRow<D>): JSX.Element => {
+			const view = <TooltipRowView row={row} />;
+			return onRowClick ? (
+				<button
+					type="button"
+					className={Styles.rowButton}
+					data-testid="chart-tooltip-row-button"
+					onClick={(event): void => onRowClick(row, event)}
+				>
+					{view}
+				</button>
+			) : (
+				view
+			);
+		},
+		[onRowClick],
+	);
+
+	const renderItem = useCallback(
+		(_: number, row: TooltipRow<D>): JSX.Element => renderRow(row),
+		[renderRow],
+	);
 
 	if (rows.length <= VIRTUAL_ROWS) {
 		return (
@@ -65,8 +79,8 @@ export default function TooltipRowList<D>({
 			data={rows}
 			style={{ height }}
 			totalListHeightChanged={setMeasuredHeight}
-			computeItemKey={(_, row): string => row.id}
-			itemContent={(_, row): JSX.Element => renderRow(row)}
+			computeItemKey={rowKey}
+			itemContent={renderItem}
 		/>
 	);
 }

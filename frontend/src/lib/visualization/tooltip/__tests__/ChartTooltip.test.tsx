@@ -127,17 +127,14 @@ describe('ChartTooltip', () => {
 		renderTooltip({ sections: [{ id: 's', rows }] }, { isPinned: true });
 		const user = userEvent.setup();
 
-		await user.type(
-			screen.getByPlaceholderText('Search time series...'),
-			'svc-1',
+		const search = within(screen.getByTestId('chart-tooltip-search')).getByRole(
+			'textbox',
 		);
+		await user.type(search, 'svc-1');
 		expect(screen.getAllByTestId('chart-tooltip-row')).toHaveLength(3);
 
-		await user.clear(screen.getByPlaceholderText('Search time series...'));
-		await user.type(
-			screen.getByPlaceholderText('Search time series...'),
-			'nothing',
-		);
+		await user.clear(search);
+		await user.type(search, 'nothing');
 		expect(screen.getByTestId('chart-tooltip-empty')).toBeInTheDocument();
 	});
 
