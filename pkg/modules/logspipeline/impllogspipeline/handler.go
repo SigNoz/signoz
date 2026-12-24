@@ -158,7 +158,7 @@ func (handler *handler) Delete(rw http.ResponseWriter, req *http.Request) {
 	render.Success(rw, http.StatusNoContent, nil)
 }
 
-func (handler *handler) UpdateOrder(rw http.ResponseWriter, req *http.Request) {
+func (handler *handler) UpdatePosition(rw http.ResponseWriter, req *http.Request) {
 	ctx := req.Context()
 
 	claims, err := authtypes.ClaimsFromContext(ctx)
@@ -177,7 +177,7 @@ func (handler *handler) UpdateOrder(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	if err := handler.module.UpdateOrder(ctx, valuer.MustNewUUID(claims.OrgID), in); err != nil {
+	if err := handler.module.UpdatePosition(ctx, valuer.MustNewUUID(claims.OrgID), in); err != nil {
 		render.Error(rw, err)
 		return
 	}

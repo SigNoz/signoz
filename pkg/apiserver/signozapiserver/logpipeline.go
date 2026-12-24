@@ -66,7 +66,7 @@ func (provider *provider) addLogPipelineRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/api/v2/log_pipelines/order", handler.New(
-		provider.authzMiddleware.CheckResources(provider.logPipelineHandler.UpdateOrder, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName),
+		provider.authzMiddleware.CheckResources(provider.logPipelineHandler.UpdatePosition, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName),
 		handler.OpenAPIDef{
 			ID:                 "UpdateLogPipelinesOrder",
 			Tags:               []string{"logpipelines"},

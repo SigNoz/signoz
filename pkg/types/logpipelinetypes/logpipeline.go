@@ -31,7 +31,7 @@ type LogPipeline struct {
 	Description string          `json:"description" bun:"description,type:text,notnull" required:"true" description:"What the pipeline is for. Empty when not set."`
 	State       State           `json:"state" bun:"state,type:text,notnull" required:"true" description:"Only an enabled pipeline runs on collectors."`
 	Filter      string          `json:"filter" bun:"filter,type:text,notnull" required:"true" description:"The expression that selects the logs the pipeline processes."`
-	Spec        LogPipelineSpec `json:"spec" bun:"data,type:text,notnull" required:"true" description:"What the pipeline does to the logs it selects."`
+	Spec        LogPipelineSpec `json:"spec" bun:"spec,type:text,notnull" required:"true" description:"What the pipeline does to the logs it selects."`
 	// Position sorts the pipelines of the org; it may have gaps.
 	Position int `json:"-" bun:"position,notnull"`
 }

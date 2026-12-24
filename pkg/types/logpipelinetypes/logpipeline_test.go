@@ -5,8 +5,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
@@ -113,6 +115,40 @@ func TestUpdatableLogPipelineOrderValidate(t *testing.T) {
 				return
 			}
 			require.ErrorContains(t, err, testCase.errMsg)
+		})
+	}
+}
+
+func TestUpdatableLogPipelineOrderApply(t *testing.T) {
+	a, b, c := valuer.GenerateUUID(), valuer.GenerateUUID(), valuer.GenerateUUID()
+	// c sits after a gap left by a delete.
+	pipelines := []*LogPipeline{
+		{Identifiable: types.Identifiable{ID: a}, Position: 0},
+		{Identifiable: types.Identifiable{ID: b}, Position: 1},
+		{Identifiable: types.Identifiable{ID: c}, Position: 3},
+	}
+
+	testCases := []struct {
+		name     string
+		ids      []valuer.UUID
+		expected []*LogPipelineMove
+		errMsg   string
+	}{
+		{name: "Reordered", ids: []valuer.UUID{c, a, b}, expected: []*LogPipelineMove{{ID: c, From: 3, To: 0}, {ID: a, From: 0, To: 1}, {ID: b, From: 1, To: 2}}},
+		{name: "SameOrder_ClosesGap", ids: []valuer.UUID{a, b, c}, expected: []*LogPipelineMove{{ID: c, From: 3, To: 2}}},
+		{name: "MissingID", ids: []valuer.UUID{a, b}, errMsg: "must list every pipeline"},
+		{name: "UnknownID", ids: []valuer.UUID{a, b, c, valuer.GenerateUUID()}, errMsg: "ids[3]: no pipeline with id"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			moves, err := (&UpdatableLogPipelineOrder{IDs: testCase.ids}).Apply(pipelines)
+			if testCase.errMsg != "" {
+				require.ErrorContains(t, err, testCase.errMsg)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, testCase.expected, moves)
 		})
 	}
 }

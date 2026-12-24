@@ -13,18 +13,14 @@ import (
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
+const v1ElementType = "log_pipelines"
+
 type store struct {
 	sqlstore sqlstore.SQLStore
 }
 
 func NewStore(sqlstore sqlstore.SQLStore) logpipelinetypes.Store {
 	return &store{sqlstore: sqlstore}
-}
-
-func (store *store) RunInTx(ctx context.Context, cb func(ctx context.Context) error) error {
-	return store.sqlstore.RunInTxCtx(ctx, nil, func(ctx context.Context) error {
-		return cb(ctx)
-	})
 }
 
 func (store *store) Create(ctx context.Context, pipeline *logpipelinetypes.LogPipeline) error {
@@ -58,23 +54,6 @@ func (store *store) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) 
 	}
 
 	return pipeline, nil
-}
-
-func (store *store) ListByOrgID(ctx context.Context, orgID valuer.UUID) ([]*logpipelinetypes.LogPipeline, error) {
-	pipelines := make([]*logpipelinetypes.LogPipeline, 0)
-	err := store.
-		sqlstore.
-		BunDBCtx(ctx).
-		NewSelect().
-		Model(&pipelines).
-		Where("org_id = ?", orgID).
-		Order("position ASC", "id ASC").
-		Scan(ctx)
-	if err != nil {
-		return nil, errors.WrapInternalf(err, errors.CodeInternal, "error in listing log pipelines")
-	}
-
-	return pipelines, nil
 }
 
 func (store *store) List(ctx context.Context, orgID valuer.UUID, params *logpipelinetypes.ListLogPipelinesParams) ([]*logpipelinetypes.LogPipeline, int64, error) {
@@ -160,7 +139,101 @@ func (store *store) Update(ctx context.Context, pipeline *logpipelinetypes.LogPi
 	return nil
 }
 
-func (store *store) UpdatePositions(ctx context.Context, orgID valuer.UUID, moves []*logpipelinetypes.LogPipelineMove) error {
+func (store *store) UpdatePositionByOrgID(ctx context.Context, orgID valuer.UUID, updatable *logpipelinetypes.UpdatableLogPipelineOrder) error {
+	return store.sqlstore.RunInTxCtx(ctx, nil, func(ctx context.Context) error {
+		pipelines, err := store.listByOrgID(ctx, orgID)
+		if err != nil {
+			return err
+		}
+
+		moves, err := updatable.Apply(pipelines)
+		if err != nil {
+			return err
+		}
+		if len(moves) == 0 {
+			return nil
+		}
+
+		return store.updatePositions(ctx, orgID, moves)
+	})
+}
+
+func (store *store) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
+	result, err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewDelete().
+		Model((*logpipelinetypes.LogPipeline)(nil)).
+		Where("org_id = ?", orgID).
+		Where("id = ?", id).
+		Exec(ctx)
+	if err != nil {
+		return errors.WrapInternalf(err, errors.CodeInternal, "error in deleting log pipeline")
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return errors.WrapInternalf(err, errors.CodeInternal, "error in deleting log pipeline")
+	}
+	if rowsAffected == 0 {
+		return errors.Newf(errors.TypeNotFound, logpipelinetypes.ErrCodeLogPipelineNotFound, "log pipeline %s not found", id.StringValue())
+	}
+
+	return nil
+}
+
+func (store *store) CountV1(ctx context.Context, orgID valuer.UUID) (int, int, error) {
+	latestVersion := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		TableExpr("agent_config_version").
+		ColumnExpr("MAX(version)").
+		Where("org_id = ?", orgID).
+		Where("element_type = ?", v1ElementType)
+
+	var result struct {
+		Total   int `bun:"total"`
+		Enabled int `bun:"enabled_count"`
+	}
+	err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		TableExpr("agent_config_element AS e").
+		Join("JOIN agent_config_version AS v ON v.id = e.version_id").
+		Join("JOIN pipelines AS p ON p.id = e.element_id").
+		Where("v.org_id = ?", orgID).
+		Where("v.element_type = ?", v1ElementType).
+		Where("v.version = (?)", latestVersion).
+		ColumnExpr("COUNT(*) AS total").
+		ColumnExpr("SUM(CASE WHEN p.enabled THEN 1 ELSE 0 END) AS enabled_count").
+		Scan(ctx, &result)
+	if err != nil {
+		return 0, 0, errors.WrapInternalf(err, errors.CodeInternal, "error in counting v1 log pipelines")
+	}
+
+	return result.Total, result.Enabled, nil
+}
+
+func (store *store) listByOrgID(ctx context.Context, orgID valuer.UUID) ([]*logpipelinetypes.LogPipeline, error) {
+	pipelines := make([]*logpipelinetypes.LogPipeline, 0)
+	err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(&pipelines).
+		Where("org_id = ?", orgID).
+		Order("position ASC", "id ASC").
+		Scan(ctx)
+	if err != nil {
+		return nil, errors.WrapInternalf(err, errors.CodeInternal, "error in listing log pipelines")
+	}
+
+	return pipelines, nil
+}
+
+func (store *store) updatePositions(ctx context.Context, orgID valuer.UUID, moves []*logpipelinetypes.LogPipelineMove) error {
 	values := store.
 		sqlstore.
 		BunDBCtx(ctx).
@@ -189,30 +262,6 @@ func (store *store) UpdatePositions(ctx context.Context, orgID valuer.UUID, move
 	}
 	if rowsAffected != int64(len(moves)) {
 		return logpipelinetypes.NewErrLogPipelineOrderStale()
-	}
-
-	return nil
-}
-
-func (store *store) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
-	result, err := store.
-		sqlstore.
-		BunDBCtx(ctx).
-		NewDelete().
-		Model((*logpipelinetypes.LogPipeline)(nil)).
-		Where("org_id = ?", orgID).
-		Where("id = ?", id).
-		Exec(ctx)
-	if err != nil {
-		return errors.WrapInternalf(err, errors.CodeInternal, "error in deleting log pipeline")
-	}
-
-	rowsAffected, err := result.RowsAffected()
-	if err != nil {
-		return errors.WrapInternalf(err, errors.CodeInternal, "error in deleting log pipeline")
-	}
-	if rowsAffected == 0 {
-		return errors.Newf(errors.TypeNotFound, logpipelinetypes.ErrCodeLogPipelineNotFound, "log pipeline %s not found", id.StringValue())
 	}
 
 	return nil
