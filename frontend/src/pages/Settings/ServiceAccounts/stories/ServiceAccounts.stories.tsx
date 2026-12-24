@@ -181,6 +181,11 @@ export const DeletedAccount: Story = {
 	parameters: at('account=service-account-5'),
 };
 
+/** A deleted account's keys, faded, with nothing to click. */
+export const DeletedAccountKeys: Story = {
+	parameters: at('account=service-account-5&tab=keys'),
+};
+
 /** The roles an account can be given. */
 export const AssignRoles: Story = {
 	parameters: at(`account=${ACCOUNT}`),

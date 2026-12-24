@@ -20,24 +20,12 @@
 	overflow: hidden;
 	font-variant-numeric: lining-nums tabular-nums stacked-fractions ordinal
 		slashed-zero;
-
-	:global(tbody td) {
-		border-bottom: 1px solid var(--l1-border);
-		cursor: pointer;
-	}
-
-	:global(tbody tr:last-child td) {
-		border-bottom: none;
-	}
 }
 
-.disabled :global(tbody tr) {
+// Nested under `.table` to outrank the shared table's pointer cursor on rows.
+.table .disabledRow {
 	cursor: not-allowed;
 	opacity: 0.6;
-
-	:global(td) {
-		cursor: not-allowed;
-	}
 }
 
 .headerLabel {

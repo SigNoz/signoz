@@ -3,7 +3,6 @@ import { KeyRound } from '@signozhq/icons';
 import { Pagination } from '@signozhq/ui/pagination';
 import { Skeleton } from '@signozhq/ui/skeleton';
 import type { ServiceaccounttypesGettableFactorAPIKeyDTO } from 'api/generated/services/sigNoz.schemas';
-import cx from 'classnames';
 import TanStackTable, { type SortState } from 'components/TanStackTableView';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import { withAuthZContent } from 'lib/authz/components/withAuthZ/withAuthZContent';
@@ -105,6 +104,11 @@ function KeysTab({
 		[isDisabled, setEditKeyId],
 	);
 
+	const getRowClassName = useCallback(
+		(): string => (isDisabled ? styles.disabledRow : ''),
+		[isDisabled],
+	);
+
 	if (isLoading) {
 		return (
 			<div className="keys-tab__loading" data-testid="keys-tab-loading">
@@ -156,7 +160,8 @@ function KeysTab({
 				onSort={setSort}
 				enableAlternatingRowColors
 				disableVirtualScroll
-				className={cx(styles.table, isDisabled && styles.disabled)}
+				getRowClassName={getRowClassName}
+				className={styles.table}
 			/>
 
 			{keys.length > pageSize && (
