@@ -1,5 +1,11 @@
 import { GlobalTimeProvider, useGlobalTime } from 'store/globalTime';
-import { act, render, screen, userEvent } from 'tests/test-utils';
+import {
+	act,
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import PublicTimeControls from '../PublicTimeControls';
 
@@ -50,8 +56,8 @@ describe('PublicTimeControls', () => {
 	beforeEach(() => {
 		jest.useFakeTimers().setSystemTime(NOW);
 		const user = userEvent.setup({
+			...NO_DELAY_USER_EVENT,
 			advanceTimers: jest.advanceTimersByTime,
-			delay: null,
 		});
 		click = (testId): Promise<void> => user.click(screen.getByTestId(testId));
 		render(

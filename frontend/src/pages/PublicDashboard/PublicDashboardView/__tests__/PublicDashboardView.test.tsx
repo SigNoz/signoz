@@ -147,14 +147,18 @@ describe('PublicDashboardView', () => {
 			publish({ panels: 1, timeRangeEnabled });
 			render(<Host />);
 
-			await screen.findByText('No data in this time range');
-			expect(screen.queryAllByText('Extend time range')).toHaveLength(
-				timeRangeEnabled ? 1 : 0,
+			const { textContent } = await screen.findByTestId('panel-no-data');
+			expect(textContent?.includes('Extend time range')).toBe(timeRangeEnabled);
+			expect(textContent?.includes('Try widening the range')).toBe(
+				timeRangeEnabled,
 			);
-			expect(screen.queryAllByText(/Try widening the range/)).toHaveLength(
-				timeRangeEnabled ? 1 : 0,
-			);
-			expect(screen.getByText('Retry')).toBeInTheDocument();
+			expect(
+				screen.getByTestId(
+					timeRangeEnabled
+						? 'panel-no-data-secondary-action'
+						: 'panel-no-data-action',
+				),
+			).toHaveTextContent('Retry');
 		},
 	);
 
@@ -189,11 +193,8 @@ describe('PublicDashboardView', () => {
 		publish({ panels: 0 });
 		render(<Host />);
 
-		await expect(
-			screen.findByText('This dashboard is empty'),
-		).resolves.toBeInTheDocument();
-		expect(
-			screen.queryByText('Welcome to your new dashboard'),
-		).not.toBeInTheDocument();
+		const empty = await screen.findByTestId('dashboard-empty-state');
+		expect(empty).toHaveTextContent('This dashboard is empty');
+		expect(empty).not.toHaveTextContent('Welcome to your new dashboard');
 	});
 });

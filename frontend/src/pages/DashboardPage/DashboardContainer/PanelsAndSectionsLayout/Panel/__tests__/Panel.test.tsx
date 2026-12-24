@@ -67,7 +67,7 @@ jest.mock(
 );
 
 const mockUsePanelQuery = usePanelQuery as jest.Mock;
-const mockUseUpdatePanelText = useUpdatePanelText as jest.Mock;
+const mockUseUpdatePanelText = jest.mocked(useUpdatePanelText);
 const mockGetPanelDefinition = getPanelDefinition as jest.Mock;
 
 const panel = {
