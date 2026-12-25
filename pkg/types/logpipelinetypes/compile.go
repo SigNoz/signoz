@@ -93,19 +93,19 @@ func (pipeline *LogPipeline) Compile(compileContext CompileContext) ([]pipelinet
 	}
 
 	operators := []pipelinetypes.PipelineOperator{}
-	for idx, envelope := range pipeline.Spec.Operators {
-		if envelope.Enabled == nil || !*envelope.Enabled {
+	for idx, operator := range pipeline.Spec.Operators {
+		if operator.Enabled == nil || !*operator.Enabled {
 			continue
 		}
 
-		spec, ok := envelope.Spec.(OperatorSpec)
+		spec, ok := operator.Config.Spec.(OperatorSpec)
 		if !ok {
-			return nil, newInvalidInputf("spec.operators[%d].spec: is not a %s spec", idx, envelope.Type.StringValue())
+			return nil, newInvalidInputf("spec.operators[%d].config.spec: is not a %s spec", idx, operator.Config.Kind.StringValue())
 		}
 
 		compiled, err := spec.Compile(ids[idx], compileContext)
 		if err != nil {
-			return nil, newInvalidInputf("spec.operators[%d].spec.%s", idx, err.Error())
+			return nil, newInvalidInputf("spec.operators[%d].config.spec.%s", idx, err.Error())
 		}
 		operators = append(operators, compiled...)
 	}
@@ -135,15 +135,15 @@ func (pipeline *LogPipeline) operatorIDs() ([]string, error) {
 	ids := make([]string, len(pipeline.Spec.Operators))
 	seen := make(map[string]int, len(pipeline.Spec.Operators))
 
-	for idx, envelope := range pipeline.Spec.Operators {
-		slug := strings.Trim(operatorIDDisallowedChars.ReplaceAllString(strings.ToLower(envelope.Name), "-"), "-")
+	for idx, operator := range pipeline.Spec.Operators {
+		slug := strings.Trim(operatorIDDisallowedChars.ReplaceAllString(strings.ToLower(operator.Name), "-"), "-")
 		if slug == "" {
 			return nil, newInvalidInputf("spec.operators[%d].name: must contain a letter or a digit", idx)
 		}
 
 		id := pipeline.Name + "-" + slug
 		if other, ok := seen[id]; ok {
-			return nil, newInvalidInputf("spec.operators[%d].name: %q gives the same operator id as spec.operators[%d]", idx, envelope.Name, other)
+			return nil, newInvalidInputf("spec.operators[%d].name: %q gives the same operator id as spec.operators[%d]", idx, operator.Name, other)
 		}
 		seen[id] = idx
 		ids[idx] = id

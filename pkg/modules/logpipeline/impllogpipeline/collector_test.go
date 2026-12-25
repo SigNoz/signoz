@@ -14,16 +14,16 @@ import (
 
 func TestValidateCollectorConfig(t *testing.T) {
 	everyOperator := `{"operators": [
-		{"type": "grok_parser", "name": "grok", "enabled": true, "spec": {"pattern": "%{WORD:verb}"}},
-		{"type": "regex_parser", "name": "regex", "enabled": true, "spec": {"regex": "^(?P<verb>\\w+)"}},
-		{"type": "json_parser", "name": "json", "enabled": true, "spec": {"enableFlattening": true, "mapping": {"host": ["h"], "service": ["s"], "environment": ["e"], "severity": ["l"], "trace_id": ["t"], "span_id": ["sp"], "trace_flags": ["f"], "message": ["m"]}}},
-		{"type": "trace_parser", "name": "trace", "enabled": true, "spec": {"traceId": {"parseFrom": {"name": "tid", "fieldContext": "attribute"}}}},
-		{"type": "time_parser", "name": "time", "enabled": true, "spec": {"parseFrom": {"name": "ts", "fieldContext": "attribute"}, "layoutType": "strptime", "layout": "%Y-%m-%d"}},
-		{"type": "severity_parser", "name": "severity", "enabled": true, "spec": {"parseFrom": {"name": "level", "fieldContext": "attribute"}, "mapping": {"error": ["oops"]}}},
-		{"type": "add", "name": "add", "enabled": true, "spec": {"field": {"name": "bits", "fieldContext": "attribute"}, "expr": "attributes.bytes * 8"}},
-		{"type": "copy", "name": "copy", "enabled": true, "spec": {"from": {"name": "a", "fieldContext": "attribute"}, "to": {"name": "b", "fieldContext": "body"}}},
-		{"type": "move", "name": "move", "enabled": true, "spec": {"from": {"name": "b", "fieldContext": "body"}, "to": {"name": "c", "fieldContext": "resource"}}},
-		{"type": "remove", "name": "remove", "enabled": true, "spec": {"field": {"name": "c", "fieldContext": "resource"}}}
+		{"name": "grok", "enabled": true, "config": {"kind": "grok_parser", "spec": {"pattern": "%{WORD:verb}"}}},
+		{"name": "regex", "enabled": true, "config": {"kind": "regex_parser", "spec": {"regex": "^(?P<verb>\\w+)"}}},
+		{"name": "json", "enabled": true, "config": {"kind": "json_parser", "spec": {"enableFlattening": true, "mapping": {"host": ["h"], "service": ["s"], "environment": ["e"], "severity": ["l"], "trace_id": ["t"], "span_id": ["sp"], "trace_flags": ["f"], "message": ["m"]}}}},
+		{"name": "trace", "enabled": true, "config": {"kind": "trace_parser", "spec": {"traceId": {"parseFrom": {"name": "tid", "fieldContext": "attribute"}}}}},
+		{"name": "time", "enabled": true, "config": {"kind": "time_parser", "spec": {"parseFrom": {"name": "ts", "fieldContext": "attribute"}, "layoutType": "strptime", "layout": "%Y-%m-%d"}}},
+		{"name": "severity", "enabled": true, "config": {"kind": "severity_parser", "spec": {"parseFrom": {"name": "level", "fieldContext": "attribute"}, "mapping": {"error": ["oops"]}}}},
+		{"name": "add", "enabled": true, "config": {"kind": "add", "spec": {"field": {"name": "bits", "fieldContext": "attribute"}, "expr": "attributes.bytes * 8"}}},
+		{"name": "copy", "enabled": true, "config": {"kind": "copy", "spec": {"from": {"name": "a", "fieldContext": "attribute"}, "to": {"name": "b", "fieldContext": "body"}}}},
+		{"name": "move", "enabled": true, "config": {"kind": "move", "spec": {"from": {"name": "b", "fieldContext": "body"}, "to": {"name": "c", "fieldContext": "resource"}}}},
+		{"name": "remove", "enabled": true, "config": {"kind": "remove", "spec": {"field": {"name": "c", "fieldContext": "resource"}}}}
 	]}`
 	compile := func(name string, operators string) *logpipelinetypes.CollectorConfig {
 		var spec logpipelinetypes.LogPipelineSpec

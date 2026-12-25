@@ -121,21 +121,21 @@ func TestOperatorSpecCompile(t *testing.T) {
 
 func TestLogPipelineCompile(t *testing.T) {
 	enabled, disabled := true, false
-	remove := func(name string, on *bool) OperatorEnvelope {
-		return OperatorEnvelope{Type: OperatorTypeRemove, Name: name, Enabled: on, Spec: &RemoveSpec{Field: attributeField(name)}}
+	remove := func(name string, on *bool) LogPipelineOperator {
+		return LogPipelineOperator{Name: name, Enabled: on, Config: OperatorEnvelope{Kind: OperatorKindRemove, Spec: &RemoveSpec{Field: attributeField(name)}}}
 	}
 
 	testCases := []struct {
 		name      string
 		filter    string
-		operators []OperatorEnvelope
+		operators []LogPipelineOperator
 		expected  []pipelinetypes.PipelineOperator
 		errMsg    string
 	}{
 		{
 			name:      "ChainsEnabledOperators",
 			filter:    `resource["service.name"] == "checkout"`,
-			operators: []OperatorEnvelope{remove("Drop A", &enabled), remove("b", &disabled), remove("c", &enabled)},
+			operators: []LogPipelineOperator{remove("Drop A", &enabled), remove("b", &disabled), remove("c", &enabled)},
 			expected: []pipelinetypes.PipelineOperator{
 				{Type: "router", ID: "router_signoz", Routes: &[]pipelinetypes.Route{{Output: "checkout-drop-a", Expr: `resource["service.name"] == "checkout"`}}, Default: "noop"},
 				{Type: "remove", ID: "checkout-drop-a", Output: "checkout-c", Field: `attributes["Drop A"]`, If: `attributes["Drop A"] != nil`},
@@ -146,24 +146,24 @@ func TestLogPipelineCompile(t *testing.T) {
 		{
 			name:      "NoEnabledOperators",
 			filter:    "true",
-			operators: []OperatorEnvelope{remove("a", &disabled)},
+			operators: []LogPipelineOperator{remove("a", &disabled)},
 		},
 		{
 			name:      "FilterNotBool",
 			filter:    `"checkout"`,
-			operators: []OperatorEnvelope{remove("a", &enabled)},
+			operators: []LogPipelineOperator{remove("a", &enabled)},
 			errMsg:    "filter: expected bool, but got string",
 		},
 		{
 			name:      "OperatorIDsCollide",
 			filter:    "true",
-			operators: []OperatorEnvelope{remove("drop a", &enabled), remove("Drop-A", &disabled)},
+			operators: []LogPipelineOperator{remove("drop a", &enabled), remove("Drop-A", &disabled)},
 			errMsg:    `spec.operators[1].name: "Drop-A" gives the same operator id as spec.operators[0]`,
 		},
 		{
 			name:      "OperatorNameWithoutLetters",
 			filter:    "true",
-			operators: []OperatorEnvelope{remove("!!", &enabled)},
+			operators: []LogPipelineOperator{remove("!!", &enabled)},
 			errMsg:    "spec.operators[0].name: must contain a letter or a digit",
 		},
 	}
@@ -186,8 +186,8 @@ func TestLogPipelineCompile(t *testing.T) {
 func TestNewCollectorConfig(t *testing.T) {
 	enabled := true
 	newPipeline := func(name string, state State) *LogPipeline {
-		return &LogPipeline{Name: name, State: state, Filter: "true", Spec: LogPipelineSpec{Operators: []OperatorEnvelope{
-			{Type: OperatorTypeRemove, Name: "a", Enabled: &enabled, Spec: &RemoveSpec{Field: attributeField("a")}},
+		return &LogPipeline{Name: name, State: state, Filter: "true", Spec: LogPipelineSpec{Operators: []LogPipelineOperator{
+			{Name: "a", Enabled: &enabled, Config: OperatorEnvelope{Kind: OperatorKindRemove, Spec: &RemoveSpec{Field: attributeField("a")}}},
 		}}}
 	}
 
