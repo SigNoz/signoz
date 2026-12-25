@@ -1,11 +1,6 @@
 package logpipelinetypes
 
-import (
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
-	"github.com/SigNoz/signoz/pkg/valuer"
-)
-
-var OperatorKindRegexParser = OperatorKind{valuer.NewString("regex_parser")}
+import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 
 type RegexParserSpec struct {
 	Regex     Regex                            `json:"regex" required:"true" description:"The regular expression, in Go syntax. Each named capture group becomes a field."`

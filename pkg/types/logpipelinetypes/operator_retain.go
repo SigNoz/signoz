@@ -4,10 +4,7 @@ import (
 	"fmt"
 
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
-	"github.com/SigNoz/signoz/pkg/valuer"
 )
-
-var OperatorKindRetain = OperatorKind{valuer.NewString("retain")}
 
 type RetainSpec struct {
 	Fields []telemetrytypes.TelemetryFieldKey `json:"fields" required:"true" nullable:"false" description:"The fields to keep."`

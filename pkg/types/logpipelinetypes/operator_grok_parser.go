@@ -1,11 +1,6 @@
 package logpipelinetypes
 
-import (
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
-	"github.com/SigNoz/signoz/pkg/valuer"
-)
-
-var OperatorKindGrokParser = OperatorKind{valuer.NewString("grok_parser")}
+import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 
 type GrokParserSpec struct {
 	Pattern   GrokPattern                      `json:"pattern" required:"true" description:"The grok pattern. Each named capture becomes a field."`

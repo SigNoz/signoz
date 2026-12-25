@@ -1,11 +1,6 @@
 package logpipelinetypes
 
-import (
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
-	"github.com/SigNoz/signoz/pkg/valuer"
-)
-
-var OperatorKindCopy = OperatorKind{valuer.NewString("copy")}
+import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 
 type CopySpec struct {
 	From telemetrytypes.TelemetryFieldKey `json:"from" required:"true" description:"The field to copy."`

@@ -10,7 +10,17 @@ import (
 )
 
 var (
-	OperatorKindRemove = OperatorKind{valuer.NewString("remove")}
+	OperatorKindGrokParser     = OperatorKind{valuer.NewString("grok_parser")}
+	OperatorKindRegexParser    = OperatorKind{valuer.NewString("regex_parser")}
+	OperatorKindJSONParser     = OperatorKind{valuer.NewString("json_parser")}
+	OperatorKindTraceParser    = OperatorKind{valuer.NewString("trace_parser")}
+	OperatorKindTimeParser     = OperatorKind{valuer.NewString("time_parser")}
+	OperatorKindSeverityParser = OperatorKind{valuer.NewString("severity_parser")}
+	OperatorKindAdd            = OperatorKind{valuer.NewString("add")}
+	OperatorKindRemove         = OperatorKind{valuer.NewString("remove")}
+	OperatorKindMove           = OperatorKind{valuer.NewString("move")}
+	OperatorKindCopy           = OperatorKind{valuer.NewString("copy")}
+	OperatorKindRetain         = OperatorKind{valuer.NewString("retain")}
 )
 
 type OperatorKind struct {

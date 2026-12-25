@@ -1,11 +1,6 @@
 package logpipelinetypes
 
-import (
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
-	"github.com/SigNoz/signoz/pkg/valuer"
-)
-
-var OperatorKindTimeParser = OperatorKind{valuer.NewString("time_parser")}
+import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 
 type TimeParserSpec struct {
 	ParseFrom  telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to read the timestamp from."`

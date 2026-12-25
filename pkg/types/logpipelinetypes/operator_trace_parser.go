@@ -1,11 +1,6 @@
 package logpipelinetypes
 
-import (
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
-	"github.com/SigNoz/signoz/pkg/valuer"
-)
-
-var OperatorKindTraceParser = OperatorKind{valuer.NewString("trace_parser")}
+import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 
 type TraceParserSpec struct {
 	TraceID    *TraceField `json:"traceId" description:"Where the trace id is read from."`
