@@ -101,8 +101,8 @@ def test_name_is_unique(
                 **CONTENT,
                 "spec": {
                     "operators": [
-                        {"type": "remove", "name": "drop a", "enabled": True, "spec": {"field": {"name": "a", "fieldContext": "attribute"}}},
-                        {"type": "remove", "name": "Drop-A", "enabled": False, "spec": {"field": {"name": "b", "fieldContext": "attribute"}}},
+                        {"name": "drop a", "enabled": True, "config": {"kind": "remove", "spec": {"field": {"name": "a", "fieldContext": "attribute"}}}},
+                        {"name": "Drop-A", "enabled": False, "config": {"kind": "remove", "spec": {"field": {"name": "b", "fieldContext": "attribute"}}}},
                     ]
                 },
             },
