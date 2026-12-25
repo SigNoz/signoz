@@ -23,7 +23,7 @@ func (provider *provider) addLicensingRoutes(router *mux.Router) error {
 			RequestContentType:  "application/json",
 			Response:            new(types.Identifiable),
 			ResponseContentType: "application/json",
-			SuccessStatusCode:   http.StatusCreated,
+			SuccessStatusCode:   http.StatusAccepted,
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict},
 			Deprecated:          false,
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceMetaResourceLicense.Scope(coretypes.VerbCreate)}),

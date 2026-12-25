@@ -17425,7 +17425,7 @@ export type ListLicenses200 = {
 	status: string;
 };
 
-export type ActivateLicense201 = {
+export type ActivateLicense202 = {
 	data: TypesIdentifiableDTO;
 	/**
 	 * @type string
