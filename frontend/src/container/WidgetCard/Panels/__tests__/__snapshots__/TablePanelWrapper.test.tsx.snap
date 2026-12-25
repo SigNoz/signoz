@@ -1,18 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`Table panel wrappper tests table should render fine with the query response and column units 1`] = `
-.c0 {
-  position: absolute;
-  right: -0.313rem;
-  bottom: 0;
-  z-index: 1;
-  width: 0.625rem;
-  height: 100%;
-  cursor: col-resize;
-  margin-left: 4px;
-  margin-right: 4px;
-}
-
 <div>
   <div>
     <div
@@ -109,7 +97,7 @@ exports[`Table panel wrappper tests table should render fine with the query resp
                             </span>
                           </div>
                           <span
-                            class="c0 resize-handle"
+                            class="resize-handle"
                           />
                         </th>
                         <th
@@ -175,7 +163,7 @@ exports[`Table panel wrappper tests table should render fine with the query resp
                             </span>
                           </div>
                           <span
-                            class="c0 resize-handle"
+                            class="resize-handle"
                           />
                         </th>
                       </tr>
