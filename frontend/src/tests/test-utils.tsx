@@ -1,7 +1,5 @@
 import React, { ReactElement } from 'react';
 import { QueryClient, QueryClientProvider } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
 import { render, RenderOptions, RenderResult } from '@testing-library/react';
 import type userEvent from '@testing-library/user-event';
 import { ResourceProvider } from 'hooks/useResourceAttribute';
@@ -15,10 +13,7 @@ import {
 	QueryBuilderProvider,
 } from 'providers/QueryBuilder';
 import TimezoneProvider from 'providers/Timezone';
-import configureStore from 'redux-mock-store';
 import { createAppContextMock } from 'tests/fixtures/appContextMock';
-import thunk from 'redux-thunk';
-import store from 'store';
 import { QueryBuilderContextType } from 'types/common/queryBuilder';
 
 import './appTime';
@@ -57,9 +52,6 @@ afterEach(() => {
 	queryClient.clear();
 	// jest.useRealTimers();
 });
-
-const mockStore = configureStore([thunk]);
-const mockStored = (): any => mockStore({ ...store.getState() });
 
 jest.mock('react-i18next', () => ({
 	useTranslation: (): {
@@ -119,19 +111,17 @@ export function AllTheProviders({
 		<TestRouter initialRoute={initialRoute} routePath={routePath}>
 			<NuqsAdapter>
 				<QueryClientProvider client={queryClient}>
-					<Provider store={mockStored()}>
-						<AppContext.Provider value={appContextValue}>
-							<ResourceProvider>
-								<ErrorModalProvider>
-									<TimezoneProvider>
-										<PreferenceContextProvider>
-											{queryBuilderContent}
-										</PreferenceContextProvider>
-									</TimezoneProvider>
-								</ErrorModalProvider>
-							</ResourceProvider>
-						</AppContext.Provider>
-					</Provider>
+					<AppContext.Provider value={appContextValue}>
+						<ResourceProvider>
+							<ErrorModalProvider>
+								<TimezoneProvider>
+									<PreferenceContextProvider>
+										{queryBuilderContent}
+									</PreferenceContextProvider>
+								</TimezoneProvider>
+							</ErrorModalProvider>
+						</ResourceProvider>
+					</AppContext.Provider>
 				</QueryClientProvider>
 			</NuqsAdapter>
 		</TestRouter>

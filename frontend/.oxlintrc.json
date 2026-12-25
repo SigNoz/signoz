@@ -318,7 +318,7 @@
         "paths": [
           {
             "name": "redux",
-            "message": "[State mgmt] redux is deprecated. Migrate to Zustand, nuqs, or react-query."
+            "message": "[State mgmt] redux was removed. Use Zustand, nuqs, or react-query."
           },
           {
             "name": "@signozhq/design-tokens",
@@ -327,7 +327,7 @@
           },
           {
             "name": "react-redux",
-            "message": "[State mgmt] react-redux is deprecated. Migrate to Zustand, nuqs, or react-query."
+            "message": "[State mgmt] react-redux was removed. Use Zustand, nuqs, or react-query."
           },
           {
             "name": "react",

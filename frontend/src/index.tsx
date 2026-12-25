@@ -9,7 +9,6 @@ import { AxiosError } from 'axios';
 import { configureOverlayScrollbars } from 'lib/configureOverlayScrollbars';
 import { NuqsAdapter } from 'nuqs/adapters/react-router/v7';
 import { AppProvider } from 'providers/App/App';
-import store from 'store';
 import APIError from 'types/api/error';
 import { installTranslationResilience } from 'translation-resilience';
 
@@ -60,7 +59,6 @@ if (container) {
 	const root = createRoot(container);
 	const router = createAppRouter(
 		<AppProviders
-			store={store}
 			queryClient={queryClient}
 			appContext={appContext}
 			searchParams={searchParams}
