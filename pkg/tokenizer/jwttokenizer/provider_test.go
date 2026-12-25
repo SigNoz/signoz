@@ -9,6 +9,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/SigNoz/signoz/pkg/cache"
 	"github.com/SigNoz/signoz/pkg/cache/cachetest"
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/instrumentation/instrumentationtest"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
 	"github.com/SigNoz/signoz/pkg/sqlstore/sqlstoretest"
@@ -20,7 +21,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func newTestProvider(t *testing.T) tokenizer.Tokenizer {
+func newTestProvider(t *testing.T) (tokenizer.Tokenizer, sqlmock.Sqlmock) {
 	instrumentation := instrumentationtest.New()
 	cache, err := cachetest.New(cache.Config{
 		Memory: cache.Memory{
@@ -49,11 +50,11 @@ func newTestProvider(t *testing.T) tokenizer.Tokenizer {
 	)
 	require.NoError(t, err)
 
-	return provider
+	return provider, sqlstore.Mock()
 }
 
 func TestLastObservedAt_Concurrent(t *testing.T) {
-	provider := newTestProvider(t)
+	provider, _ := newTestProvider(t)
 	orgID := valuer.GenerateUUID()
 
 	token1, err := provider.CreateToken(
@@ -64,6 +65,7 @@ func TestLastObservedAt_Concurrent(t *testing.T) {
 			Email:  valuer.MustNewEmail("test@test.com"),
 		},
 		map[string]string{},
+		nil,
 	)
 	require.NoError(t, err)
 
@@ -75,6 +77,7 @@ func TestLastObservedAt_Concurrent(t *testing.T) {
 			Email:  valuer.MustNewEmail("test@test.com"),
 		},
 		map[string]string{},
+		nil,
 	)
 	require.NoError(t, err)
 
@@ -93,4 +96,22 @@ func TestLastObservedAt_Concurrent(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+}
+
+func TestRotateTokenIssuedToAuthClient(t *testing.T) {
+	ctx := context.Background()
+	provider, mock := newTestProvider(t)
+	authClientID := valuer.GenerateUUID()
+	identity := &authtypes.Identity{UserID: valuer.GenerateUUID(), OrgID: valuer.GenerateUUID(), Email: valuer.MustNewEmail("test@test.com")}
+	mock.ExpectQuery("SELECT .+ FROM \"users\"").WillReturnRows(sqlmock.NewRows([]string{"id", "org_id", "email"}).AddRow(identity.UserID.String(), identity.OrgID.String(), identity.Email.String()))
+
+	token, err := provider.CreateToken(ctx, identity, map[string]string{}, &authClientID)
+	require.NoError(t, err)
+
+	_, err = provider.RotateToken(ctx, token.AccessToken, token.RefreshToken)
+	assert.True(t, errors.Ast(err, errors.TypeUnauthenticated))
+
+	rotatedToken, err := provider.RotateTokenByRefreshToken(ctx, token.RefreshToken)
+	require.NoError(t, err)
+	assert.Equal(t, &authClientID, rotatedToken.AuthClientID)
 }

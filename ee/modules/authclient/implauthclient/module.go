@@ -7,6 +7,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/licensing"
 	"github.com/SigNoz/signoz/pkg/modules/authclient"
 	pkgimplauthclient "github.com/SigNoz/signoz/pkg/modules/authclient/implauthclient"
+	"github.com/SigNoz/signoz/pkg/tokenizer"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
@@ -16,14 +17,16 @@ type module struct {
 	store         authtypes.AuthClientStore
 	config        authclient.Config
 	licensing     licensing.Licensing
+	tokenizer     tokenizer.Tokenizer
 }
 
-func NewModule(store authtypes.AuthClientStore, config authclient.Config, licensing licensing.Licensing) authclient.Module {
+func NewModule(store authtypes.AuthClientStore, config authclient.Config, licensing licensing.Licensing, tokenizer tokenizer.Tokenizer) authclient.Module {
 	return &module{
 		pkgAuthClient: pkgimplauthclient.NewModule(store),
 		store:         store,
 		config:        config,
 		licensing:     licensing,
+		tokenizer:     tokenizer,
 	}
 }
 
@@ -89,6 +92,10 @@ func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.U
 	}
 
 	if err := client.ErrIfManaged(); err != nil {
+		return err
+	}
+
+	if err := module.tokenizer.DeleteTokensByAuthClientID(ctx, id); err != nil {
 		return err
 	}
 

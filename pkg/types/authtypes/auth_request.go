@@ -42,7 +42,7 @@ type GettableAuthRequest struct {
 type GettableAuthRequestAuthClient struct {
 	DisplayName     string         `json:"displayName" required:"true" description:"The human-readable name of the auth client."`
 	Type            AuthClientType `json:"type" required:"true" description:"managed for auth clients SigNoz provisions; custom for auth clients created by an admin."`
-	ConsentRequired bool           `json:"consentRequired" required:"true" description:"Whether the user must be asked before approving; when false the consent page approves without asking."`
+	ConsentRequired bool           `json:"consentRequired" required:"true" description:"Whether the user must approve the auth client before it gets access."`
 }
 
 type GettableAuthRequestRedirect struct {

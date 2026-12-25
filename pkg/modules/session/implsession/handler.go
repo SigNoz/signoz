@@ -246,8 +246,8 @@ func (handler *handler) RevokeOAuthToken(rw http.ResponseWriter, req *http.Reque
 		return
 	}
 
-	// RFC 7009 §2.2: respond 200 whether or not the token existed.
-	if err := handler.module.RevokeSession(ctx, postable.Token, postable.TokenTypeHint); err != nil {
+	// RFC 7009 §2.2: an unknown token is not an error.
+	if err := handler.module.RevokeSession(ctx, postable.Token, postable.TokenTypeHint, postable.ClientID); err != nil {
 		handler.writeOAuthError(rw, req, err)
 		return
 	}
