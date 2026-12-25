@@ -1,5 +1,4 @@
 import { ReactNode } from 'react';
-import { HelmetProvider } from 'react-helmet-async';
 import { QueryClient, QueryClientProvider } from 'react-query';
 import { DrawerProvider } from '@signozhq/ui/drawer';
 import { ThemeProvider } from 'hooks/useDarkMode';
@@ -36,7 +35,7 @@ function AppProviders({
 	searchParams,
 }: AppProvidersProps): JSX.Element {
 	return (
-		<HelmetProvider>
+		<>
 			{searchParams(
 				<ThemeProvider>
 					<TimezoneProvider>
@@ -48,7 +47,7 @@ function AppProviders({
 					</TimezoneProvider>
 				</ThemeProvider>,
 			)}
-		</HelmetProvider>
+		</>
 	);
 }
 

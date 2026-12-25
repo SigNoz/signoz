@@ -325,6 +325,18 @@
             "message": "[Virtualization] react-virtuoso was removed. Use components/VirtualList or components/TanStackTableView."
           },
           {
+            "name": "react-helmet-async",
+            "message": "Use useDocumentTitle from 'hooks/useDocumentTitle'."
+          },
+          {
+            "name": "react-full-screen",
+            "message": "Use useFullScreen from 'pages/DashboardPage/DashboardContainer/hooks/useFullScreen'."
+          },
+          {
+            "name": "js-base64",
+            "message": "Use encodeBase64 and decodeBase64 from 'utils/base64'."
+          },
+          {
             "name": "redux",
             "message": "[State mgmt] redux was removed. Use Zustand, nuqs, or react-query."
           },

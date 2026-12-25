@@ -8,7 +8,6 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery } from 'react-query';
 import { useAppLocation } from 'lib/router/useAppLocation';
@@ -41,6 +40,7 @@ import SideNav from 'container/SideNav';
 import TopNav from 'container/TopNav';
 import dayjs from 'dayjs';
 import { useAppVersion } from 'hooks/useAppVersion';
+import { useDocumentTitle } from 'hooks/useDocumentTitle';
 import { useKeyboardHotkeys } from 'hooks/hotkeys/useKeyboardHotkeys';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
@@ -305,6 +305,7 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 
 	const routeKey = useMemo(() => getRouteKey(pathname), [pathname]);
 	const pageTitle = t(routeKey);
+	useDocumentTitle(pageTitle);
 
 	const isPublicDashboard = pathname.startsWith('/public/dashboard/');
 	const isAIAssistantPage = pathname.startsWith('/ai-assistant/');
@@ -643,10 +644,6 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 	return (
 		<TooltipProvider>
 			<Layout className={cx(isDarkMode ? 'darkMode dark' : 'lightMode')}>
-				<Helmet>
-					<title>{pageTitle}</title>
-				</Helmet>
-
 				{isLoggedIn && (
 					<div className={cx('app-banner-wrapper')}>
 						{SHOW_TRIAL_EXPIRY_BANNER && (
