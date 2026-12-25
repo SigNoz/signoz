@@ -1905,7 +1905,7 @@ export interface AuthtypesGettableAuthDomainDTO {
 export interface AuthtypesGettableAuthRequestAuthClientDTO {
 	/**
 	 * @type boolean
-	 * @description Whether the user must be asked before approving; when false the consent page approves without asking.
+	 * @description Whether the user must approve the auth client before it gets access.
 	 */
 	consentRequired: boolean;
 	/**
@@ -2169,7 +2169,7 @@ export interface AuthtypesOAuthServerMetadataDTO {
 	authorization_endpoint: string;
 	/**
 	 * @type array,null
-	 * @description Always S256.
+	 * @description The supported PKCE code challenge methods.
 	 */
 	code_challenge_methods_supported: string[] | null;
 	/**
@@ -2179,12 +2179,12 @@ export interface AuthtypesOAuthServerMetadataDTO {
 	grant_types_supported: AuthtypesAuthClientGrantTypeDTO[] | null;
 	/**
 	 * @type string
-	 * @description The issuer identifier: global.external_url.
+	 * @description The issuer identifier of the authorization server.
 	 */
 	issuer: string;
 	/**
 	 * @type array,null
-	 * @description Always code.
+	 * @description The supported response types.
 	 */
 	response_types_supported: string[] | null;
 	/**
@@ -2194,7 +2194,7 @@ export interface AuthtypesOAuthServerMetadataDTO {
 	revocation_endpoint: string;
 	/**
 	 * @type array,null
-	 * @description Always none: only public clients are supported.
+	 * @description The client authentication methods supported by the revocation endpoint.
 	 */
 	revocation_endpoint_auth_methods_supported: string[] | null;
 	/**
@@ -2204,7 +2204,7 @@ export interface AuthtypesOAuthServerMetadataDTO {
 	token_endpoint: string;
 	/**
 	 * @type array,null
-	 * @description Always none: only public clients are supported.
+	 * @description The client authentication methods supported by the token endpoint.
 	 */
 	token_endpoint_auth_methods_supported: string[] | null;
 }
@@ -2227,7 +2227,7 @@ export interface AuthtypesOAuthTokenDTO {
 	refresh_token: string;
 	/**
 	 * @type string
-	 * @description Always Bearer.
+	 * @description The token type. Always Bearer.
 	 */
 	token_type: string;
 }
@@ -7369,9 +7369,9 @@ export interface FeaturetypesGettableFeatureDTO {
 export interface FormDataAuthtypesPostableOAuthRevocationDTO {
 	/**
 	 * @type string
-	 * @description The client ID of the auth client. Not checked.
+	 * @description The client ID of the auth client the token was issued to.
 	 */
-	client_id?: string;
+	client_id: string;
 	/**
 	 * @type string
 	 * @description The access or refresh token to revoke.
@@ -7379,7 +7379,7 @@ export interface FormDataAuthtypesPostableOAuthRevocationDTO {
 	token: string;
 	/**
 	 * @type string
-	 * @description access_token or refresh_token; the hinted kind is tried first.
+	 * @description The type of the token: access_token or refresh_token.
 	 */
 	token_type_hint?: string;
 }
@@ -7402,7 +7402,7 @@ export interface FormDataAuthtypesPostableOAuthTokenDTO {
 	code_verifier?: string;
 	/**
 	 * @type string
-	 * @description authorization_code or refresh_token.
+	 * @description The grant type: authorization_code or refresh_token.
 	 */
 	grant_type: string;
 	/**
@@ -9711,6 +9711,85 @@ export interface LlmpricingruletypesUpdatableLLMPricingRulesDTO {
 	rules: LlmpricingruletypesUpdatableLLMPricingRuleDTO[] | null;
 }
 
+export enum LogpipelinetypesStateDTO {
+	enabled = 'enabled',
+	disabled = 'disabled',
+}
+export interface LogpipelinetypesListableLogPipelineDTO {
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	createdAt?: string;
+	/**
+	 * @type string
+	 */
+	createdBy?: string;
+	/**
+	 * @type string
+	 * @description What the pipeline is for. Empty when not set.
+	 */
+	description: string;
+	/**
+	 * @type string
+	 * @description The name shown to people.
+	 */
+	displayName: string;
+	/**
+	 * @type string
+	 * @description The expression that selects the logs the pipeline processes.
+	 */
+	filter: string;
+	/**
+	 * @type string
+	 */
+	id: string;
+	/**
+	 * @type string
+	 * @description The machine name of the pipeline, a DNS-1123 label unique within the organization. Immutable after creation.
+	 */
+	name: string;
+	/**
+	 * @description Only an enabled pipeline runs on collectors.
+	 */
+	state: LogpipelinetypesStateDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	updatedAt?: string;
+	/**
+	 * @type string
+	 */
+	updatedBy?: string;
+}
+
+export enum LogpipelinetypesLogPipelineListDSLKeyDTO {
+	created_at = 'created_at',
+	display_name = 'display_name',
+	name = 'name',
+	state = 'state',
+	updated_at = 'updated_at',
+}
+export interface LogpipelinetypesListableLogPipelinesDTO {
+	/**
+	 * @type array
+	 * @description The pipelines on this page, in the order they run. Get a pipeline for its spec.
+	 */
+	pipelines: LogpipelinetypesListableLogPipelineDTO[];
+	/**
+	 * @type array
+	 * @description The filter keys the query accepts.
+	 */
+	reservedKeywords: LogpipelinetypesLogPipelineListDSLKeyDTO[];
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description The number of pipelines the filter matches across all pages.
+	 */
+	total: number;
+}
+
 /**
  * The settings of the operator. Its fields depend on type.
  */
@@ -9747,24 +9826,7 @@ export interface LogpipelinetypesLogPipelineSpecDTO {
 	operators: LogpipelinetypesOperatorDTO[];
 }
 
-export enum LogpipelinetypesStateDTO {
-	enabled = 'enabled',
-	disabled = 'disabled',
-}
-export interface LogpipelinetypesWarningDTO {
-	/**
-	 * @type string
-	 * @description The path of the field the warning is about, for example spec.operators[0].name.
-	 */
-	field: string;
-	/**
-	 * @type string
-	 * @description What is wrong with the field.
-	 */
-	message: string;
-}
-
-export interface LogpipelinetypesGettableLogPipelineDTO {
+export interface LogpipelinetypesLogPipelineDTO {
 	/**
 	 * @type string
 	 * @format date-time
@@ -9815,37 +9877,6 @@ export interface LogpipelinetypesGettableLogPipelineDTO {
 	 * @type string
 	 */
 	updatedBy?: string;
-	/**
-	 * @type array
-	 * @description Problems that do not stop the pipeline from being saved.
-	 */
-	warnings: LogpipelinetypesWarningDTO[];
-}
-
-export enum LogpipelinetypesLogPipelineListDSLKeyDTO {
-	created_at = 'created_at',
-	display_name = 'display_name',
-	name = 'name',
-	state = 'state',
-	updated_at = 'updated_at',
-}
-export interface LogpipelinetypesListableLogPipelinesDTO {
-	/**
-	 * @type array
-	 * @description The pipelines on this page, in the order they run.
-	 */
-	pipelines: LogpipelinetypesGettableLogPipelineDTO[];
-	/**
-	 * @type array
-	 * @description The filter keys the query accepts.
-	 */
-	reservedKeywords: LogpipelinetypesLogPipelineListDSLKeyDTO[];
-	/**
-	 * @type integer
-	 * @format int64
-	 * @description The number of pipelines the filter matches across all pages.
-	 */
-	total: number;
 }
 
 export interface LogpipelinetypesPostableLogPipelineDTO {
@@ -9912,7 +9943,7 @@ export interface LogpipelinetypesUpdatableLogPipelineDTO {
 	updatedAt: string;
 }
 
-export interface LogpipelinetypesUpdatableLogPipelineOrderDTO {
+export interface LogpipelinetypesUpdatableLogPipelinePositionDTO {
 	/**
 	 * @type array
 	 * @description The ids of all the pipelines, in the order they should run.
@@ -16231,7 +16262,7 @@ export type ListLogPipelines200 = {
 };
 
 export type CreateLogPipeline201 = {
-	data: LogpipelinetypesGettableLogPipelineDTO;
+	data: LogpipelinetypesLogPipelineDTO;
 	/**
 	 * @type string
 	 */
@@ -16245,7 +16276,7 @@ export type GetLogPipelinePathParameters = {
 	id: string;
 };
 export type GetLogPipeline200 = {
-	data: LogpipelinetypesGettableLogPipelineDTO;
+	data: LogpipelinetypesLogPipelineDTO;
 	/**
 	 * @type string
 	 */
@@ -16256,7 +16287,7 @@ export type UpdateLogPipelinePathParameters = {
 	id: string;
 };
 export type UpdateLogPipeline200 = {
-	data: LogpipelinetypesGettableLogPipelineDTO;
+	data: LogpipelinetypesLogPipelineDTO;
 	/**
 	 * @type string
 	 */
@@ -17463,17 +17494,17 @@ export type ReplaceVariables200 = {
 export type AuthorizeOAuthParams = {
 	/**
 	 * @type string
-	 * @description Must be code.
+	 * @description The response type. Must be code.
 	 */
 	response_type: string;
 	/**
 	 * @type string
-	 * @description The client ID of an enabled auth client.
+	 * @description The client ID of the auth client.
 	 */
 	client_id: string;
 	/**
 	 * @type string
-	 * @description One of the auth client's redirect URIs, matched exactly except for the port of an http loopback URI.
+	 * @description The URI to redirect to after authorization. Must be one of the auth client's redirect URIs; for http loopback URIs the port may differ.
 	 */
 	redirect_uri: string;
 	/**
@@ -17483,7 +17514,7 @@ export type AuthorizeOAuthParams = {
 	code_challenge: string;
 	/**
 	 * @type string
-	 * @description Must be S256.
+	 * @description The PKCE code challenge method. Must be S256.
 	 */
 	code_challenge_method: string;
 	/**

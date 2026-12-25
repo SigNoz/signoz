@@ -67,7 +67,7 @@ const withQueryKey = <T extends object, K>(
 };
 
 /**
- * Returns the RFC 8414 authorization server metadata, built from global.external_url including its path prefix.
+ * Returns the OAuth authorization server metadata (RFC 8414).
  * @summary Get OAuth authorization server metadata
  */
 export const getOAuthServerMetadata = (signal?: AbortSignal) => {
@@ -153,7 +153,7 @@ export const invalidateGetOAuthServerMetadata = async (
 };
 
 /**
- * Consumes a pending OAuth auth request and returns the redirect URL carrying error=access_denied and the state (RFC 6749 §4.1.2.1).
+ * Denies a pending OAuth auth request and returns the redirect URL with error=access_denied and the state (RFC 6749 §4.1.2.1). An auth request can be approved or denied only once.
  * @summary Deny OAuth auth request
  */
 export const deleteAuthRequest = (
@@ -232,7 +232,7 @@ export const useDeleteAuthRequest = <
 	return useMutation(getDeleteAuthRequestMutationOptions(options));
 };
 /**
- * Returns what the consent page shows for a pending OAuth auth request. It does not consume the request.
+ * Returns a pending OAuth auth request and the auth client asking for access.
  * @summary Get OAuth auth request
  */
 export const getAuthRequest = (
@@ -333,7 +333,7 @@ export const invalidateGetAuthRequest = async (
 };
 
 /**
- * Consumes a pending OAuth auth request and returns the redirect URL carrying a new auth code and the state.
+ * Approves a pending OAuth auth request and returns the redirect URL with an auth code and the state. An auth request can be approved or denied only once.
  * @summary Approve OAuth auth request
  */
 export const createAuthCode = (
@@ -1027,7 +1027,7 @@ export const useRotateSession = <
 	return useMutation(getRotateSessionMutationOptions(options));
 };
 /**
- * Saves the authorization request and redirects to the consent page. An unknown client or redirect URI returns 400 without redirecting; any other invalid parameter redirects to the redirect URI with error, error_description and state (RFC 6749 §4.1.2.1).
+ * Redirects the user to approve or deny the auth client's request for access. An unknown client or redirect URI returns 400 without redirecting; any other invalid parameter redirects to the redirect URI with error, error_description and state (RFC 6749 §4.1.2.1).
  * @summary Start the OAuth authorization code flow
  */
 export const authorizeOAuth = (
@@ -1124,7 +1124,7 @@ export const invalidateAuthorizeOAuth = async (
 };
 
 /**
- * Revokes an access or refresh token (RFC 7009). Responds 200 whether or not the token existed.
+ * Revokes an access or refresh token (RFC 7009). Responds 200 when the token does not exist and 400 when it was issued to another client.
  * @summary Revoke an OAuth token
  */
 export const revokeOAuthToken = (
@@ -1231,7 +1231,7 @@ export const useRevokeOAuthToken = <
 	return useMutation(getRevokeOAuthTokenMutationOptions(options));
 };
 /**
- * Issues a token for the authorization_code grant (with PKCE S256) or rotates one for the refresh_token grant. Responses are never cached.
+ * Exchanges an auth code or a refresh token for a new access token and refresh token.
  * @summary Create an OAuth token
  */
 export const createOAuthToken = (

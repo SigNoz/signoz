@@ -132,18 +132,19 @@ func TestNewPostableOAuthRevocationFromValues(t *testing.T) {
 	testCases := []struct {
 		name          string
 		values        url.Values
-		expectedError bool
+		expectedError string
 	}{
-		{name: "TokenOnly", values: url.Values{"token": {"token"}}},
-		{name: "WithHintAndClientID", values: url.Values{"token": {"token"}, "token_type_hint": {"refresh_token"}, "client_id": {"lens.signozauthclient.com"}}},
-		{name: "MissingToken_Error", values: url.Values{"token_type_hint": {"refresh_token"}}, expectedError: true},
+		{name: "WithoutHint", values: url.Values{"token": {"token"}, "client_id": {"lens.signozauthclient.com"}}},
+		{name: "WithHint", values: url.Values{"token": {"token"}, "token_type_hint": {"refresh_token"}, "client_id": {"lens.signozauthclient.com"}}},
+		{name: "MissingToken_Error", values: url.Values{"client_id": {"lens.signozauthclient.com"}}, expectedError: "token is required"},
+		{name: "MissingClientID_Error", values: url.Values{"token": {"token"}}, expectedError: "client_id is required"},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			postable, err := NewPostableOAuthRevocationFromValues(testCase.values)
 
-			if !testCase.expectedError {
+			if testCase.expectedError == "" {
 				require.NoError(t, err)
 				assert.Equal(t, testCase.values.Get("token"), postable.Token)
 				assert.Equal(t, testCase.values.Get("token_type_hint"), postable.TokenTypeHint)
@@ -156,7 +157,7 @@ func TestNewPostableOAuthRevocationFromValues(t *testing.T) {
 			assert.Nil(t, postable)
 			assert.Equal(t, http.StatusBadRequest, oauthErr.StatusCode)
 			assert.Equal(t, OAuthErrorCodeInvalidRequest, oauthErr.Code)
-			assert.Equal(t, "token is required", oauthErr.Description)
+			assert.Equal(t, testCase.expectedError, oauthErr.Description)
 		})
 	}
 }
