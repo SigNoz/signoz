@@ -34,12 +34,14 @@ type AuthRequest struct {
 }
 
 type GettableAuthRequest struct {
-	ID         valuer.UUID                    `json:"id" required:"true" description:"The ID of the auth request."`
-	ExpiresAt  time.Time                      `json:"expiresAt" required:"true" description:"When the auth request expires."`
-	AuthClient *GettableAuthRequestAuthClient `json:"authClient" required:"true" description:"The auth client asking for access."`
+	ID          valuer.UUID                    `json:"id" required:"true" description:"The ID of the auth request."`
+	RedirectURI AuthClientRedirectURI          `json:"redirectURI" required:"true" description:"The redirect URI the auth client sent in the auth request."`
+	ExpiresAt   time.Time                      `json:"expiresAt" required:"true" description:"When the auth request expires."`
+	AuthClient  *GettableAuthRequestAuthClient `json:"authClient" required:"true" description:"The auth client asking for access."`
 }
 
 type GettableAuthRequestAuthClient struct {
+	ClientID        string         `json:"clientId" required:"true" description:"The OAuth client ID of the auth client."`
 	DisplayName     string         `json:"displayName" required:"true" description:"The human-readable name of the auth client."`
 	Type            AuthClientType `json:"type" required:"true" description:"managed for auth clients SigNoz provisions; custom for auth clients created by an admin."`
 	ConsentRequired bool           `json:"consentRequired" required:"true" description:"Whether the user must approve the auth client before it gets access."`
@@ -85,9 +87,10 @@ func NewAuthRequest(request *OAuthAuthorizeRequest, redirectURI AuthClientRedire
 
 func NewGettableAuthRequest(request *AuthRequest, client *AuthClient) *GettableAuthRequest {
 	return &GettableAuthRequest{
-		ID:         request.ID,
-		ExpiresAt:  request.ExpiresAt,
-		AuthClient: &GettableAuthRequestAuthClient{DisplayName: client.DisplayName, Type: client.Type, ConsentRequired: client.ConsentRequired},
+		ID:          request.ID,
+		RedirectURI: request.RedirectURI,
+		ExpiresAt:   request.ExpiresAt,
+		AuthClient:  &GettableAuthRequestAuthClient{ClientID: client.ClientID, DisplayName: client.DisplayName, Type: client.Type, ConsentRequired: client.ConsentRequired},
 	}
 }
 

@@ -103,7 +103,8 @@ def test_authorization_code_flow(
     )
     assert response.status_code == HTTPStatus.OK, response.text
     assert response.json()["data"]["id"] == auth_request_id
-    assert response.json()["data"]["authClient"] == {"displayName": "OAuth client", "type": "custom", "consentRequired": True}
+    assert response.json()["data"]["redirectURI"] == _REDIRECT_URI
+    assert response.json()["data"]["authClient"] == {"clientId": client_id, "displayName": "OAuth client", "type": "custom", "consentRequired": True}
 
     response = requests.post(
         signoz.self.host_configs["8080"].get(f"/api/v1/auth_requests/{auth_request_id}/codes"),
