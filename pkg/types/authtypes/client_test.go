@@ -72,7 +72,7 @@ func TestNewManagedAuthClient(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			client, err := NewManagedAuthClient(testCase.clientName, "SigNoz", []AuthClientRedirectURI{MustNewAuthClientRedirectURI("https://example.com/callback")}, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}, "signozauthclient.com", testCase.consentRequired, orgID)
+			client, err := NewManagedAuthClient(testCase.clientName, "SigNoz", []string{"https://example.com/callback"}, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}, "signozauthclient.com", testCase.consentRequired, false, orgID)
 
 			if testCase.expectedError {
 				require.Error(t, err)
@@ -192,7 +192,10 @@ func TestAuthClientCreateGetRoundTrip(t *testing.T) {
 func TestAuthClientGetPutRoundTrip(t *testing.T) {
 	orgID := valuer.MustNewUUID("019b8b36-5ca7-7f5d-9a96-d0994f08a2ca")
 
-	client, err := NewManagedAuthClient("signoz-web", "SigNoz Web", []AuthClientRedirectURI{MustNewAuthClientRedirectURI("https://example.com/callback")}, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode, AuthClientGrantTypeRefreshToken}, "signozauthclient.com", false, orgID)
+	storable, err := NewManagedAuthClient("signoz-web", "SigNoz Web", []string{"https://example.com/callback"}, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode, AuthClientGrantTypeRefreshToken}, "signozauthclient.com", false, false, orgID)
+	require.NoError(t, err)
+
+	client, err := NewAuthClientFromStorableAuthClient(storable, AuthClientURLVariables{})
 	require.NoError(t, err)
 
 	got, err := json.Marshal(client)

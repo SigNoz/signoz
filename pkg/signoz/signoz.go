@@ -16,6 +16,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/authz"
 	"github.com/SigNoz/signoz/pkg/cache"
 	"github.com/SigNoz/signoz/pkg/emailing"
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/flagger"
 	"github.com/SigNoz/signoz/pkg/gateway"
@@ -188,7 +189,7 @@ func New(
 	querierHandlerCallback func(factory.ProviderSettings, querier.Querier, analytics.Analytics) querier.Handler,
 	cloudIntegrationCallback func(sqlstore.SQLStore, dashboard.Module, global.Global, zeus.Zeus, gateway.Gateway, licensing.Licensing, serviceaccount.Module, cloudintegration.Config) (cloudintegration.Module, error),
 	metricReductionRuleModuleCallback func(sqlstore.SQLStore, telemetrystore.TelemetryStore, dashboard.Module, queryparser.QueryParser, licensing.Licensing, flagger.Flagger, telemetrytypes.MetadataStore, factory.ProviderSettings, int) metricreductionrule.Module,
-	authClientModuleCallback func(sqlstore.SQLStore, licensing.Licensing, authclient.Config, pkgtokenizer.Tokenizer) authclient.Module,
+	authClientModuleCallback func(sqlstore.SQLStore, licensing.Licensing, authclient.Config, authtypes.AuthClientURLVariables, pkgtokenizer.Tokenizer) authclient.Module,
 	rulerProviderFactories func(cache.Cache, alertmanager.Alertmanager, sqlstore.SQLStore, telemetrystore.TelemetryStore, telemetrytypes.MetadataStore, prometheus.Prometheus, organization.Getter, rulestatehistory.Module, querier.Querier, queryparser.QueryParser) factory.NamedMap[factory.ProviderFactory[ruler.Ruler, ruler.Config]],
 ) (*SigNoz, error) {
 	// Initialize instrumentation
@@ -529,7 +530,12 @@ func New(
 	}
 
 	metricReductionRuleModule := metricReductionRuleModuleCallback(sqlstore, telemetrystore, dashboard, queryParser, licensing, flagger, telemetryMetadataStore, providerSettings, config.MetricsExplorer.TelemetryStore.Threads)
-	authClientModule := authClientModuleCallback(sqlstore, licensing, config.AuthClient, tokenizer)
+
+	authClientURLVariables, err := authtypes.NewAuthClientURLVariables(config.Global.MCPURL)
+	if err != nil {
+		instrumentation.Logger().WarnContext(ctx, "global::mcp_url cannot be used as an oauth redirect uri, signing in through the mcp server will not work", errors.Attr(err))
+	}
+	authClientModule := authClientModuleCallback(sqlstore, licensing, config.AuthClient, authClientURLVariables, tokenizer)
 
 	// Initialize all modules
 	// The default mapping group registry is parsed here so a malformed embedded

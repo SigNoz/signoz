@@ -22,7 +22,7 @@ type module struct {
 
 func NewModule(store authtypes.AuthClientStore, config authclient.Config, licensing licensing.Licensing, tokenizer tokenizer.Tokenizer) authclient.Module {
 	return &module{
-		pkgAuthClient: pkgimplauthclient.NewModule(store),
+		pkgAuthClient: pkgimplauthclient.NewModule(store, config),
 		store:         store,
 		config:        config,
 		licensing:     licensing,
@@ -46,6 +46,10 @@ func (module *module) ListByClientID(ctx context.Context, clientID string) ([]*a
 	return module.pkgAuthClient.ListByClientID(ctx, clientID)
 }
 
+func (module *module) CreateManaged(ctx context.Context, orgID valuer.UUID) error {
+	return module.pkgAuthClient.CreateManaged(ctx, orgID)
+}
+
 func (module *module) Create(ctx context.Context, orgID valuer.UUID, postable *authtypes.PostableAuthClient) (*authtypes.AuthClient, error) {
 	_, err := module.licensing.GetActive(ctx, orgID)
 	if err != nil {
@@ -57,7 +61,12 @@ func (module *module) Create(ctx context.Context, orgID valuer.UUID, postable *a
 		return nil, err
 	}
 
-	if err := module.store.Create(ctx, client); err != nil {
+	storable, err := authtypes.NewStorableAuthClientFromAuthClient(client)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := module.store.Create(ctx, storable); err != nil {
 		return nil, err
 	}
 
@@ -78,7 +87,12 @@ func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.U
 		return err
 	}
 
-	return module.store.Update(ctx, client)
+	storable, err := authtypes.NewStorableAuthClientFromAuthClient(client)
+	if err != nil {
+		return err
+	}
+
+	return module.store.Update(ctx, storable)
 }
 
 func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {

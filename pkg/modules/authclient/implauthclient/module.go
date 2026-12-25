@@ -10,11 +10,12 @@ import (
 )
 
 type module struct {
-	store authtypes.AuthClientStore
+	store  authtypes.AuthClientStore
+	config authclient.Config
 }
 
-func NewModule(store authtypes.AuthClientStore) authclient.Module {
-	return &module{store: store}
+func NewModule(store authtypes.AuthClientStore, config authclient.Config) authclient.Module {
+	return &module{store: store, config: config}
 }
 
 func (module *module) List(ctx context.Context, orgID valuer.UUID, params *authtypes.ListAuthClientsParams) ([]*authtypes.AuthClient, int64, error) {
@@ -31,6 +32,15 @@ func (module *module) GetByOrgIDAndClientID(ctx context.Context, orgID valuer.UU
 
 func (module *module) ListByClientID(ctx context.Context, clientID string) ([]*authtypes.AuthClient, error) {
 	return module.store.ListByClientID(ctx, clientID)
+}
+
+func (module *module) CreateManaged(ctx context.Context, orgID valuer.UUID) error {
+	client, err := authtypes.NewMCPAuthClient(module.config.Domain, orgID)
+	if err != nil {
+		return err
+	}
+
+	return module.store.Create(ctx, client)
 }
 
 func (module *module) Create(_ context.Context, _ valuer.UUID, _ *authtypes.PostableAuthClient) (*authtypes.AuthClient, error) {
