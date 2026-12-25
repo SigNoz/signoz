@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-// eslint-disable-next-line no-restricted-imports
 import { Button } from 'antd';
+// eslint-disable-next-line no-restricted-imports
 import { useDispatch, useSelector } from 'react-redux';
 import Col from 'periscope/components/Col/Col';
 import Row from 'periscope/components/Row/Row';
