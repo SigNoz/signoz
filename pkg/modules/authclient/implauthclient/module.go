@@ -2,35 +2,89 @@ package implauthclient
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/factory"
+	"github.com/SigNoz/signoz/pkg/global"
 	"github.com/SigNoz/signoz/pkg/modules/authclient"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
 type module struct {
-	store authtypes.AuthClientStore
+	store        authtypes.AuthClientStore
+	config       authclient.Config
+	templateData authtypes.AuthClientTemplateData
 }
 
-func NewModule(store authtypes.AuthClientStore) authclient.Module {
-	return &module{store: store}
+func NewModule(store authtypes.AuthClientStore, config authclient.Config, globalConfig global.Config, providerSettings factory.ProviderSettings) authclient.Module {
+	settings := factory.NewScopedProviderSettings(providerSettings, "github.com/SigNoz/signoz/pkg/modules/authclient/implauthclient")
+	templateData := authtypes.NewAuthClientTemplateData(globalConfig.MCPURL)
+
+	if globalConfig.MCPURL != nil {
+		if _, err := authtypes.NewAuthClientRedirectURI(templateData.MCPURL); err != nil {
+			settings.Logger().WarnContext(context.Background(), "global::mcp_url cannot be used as an oauth redirect target, users cannot sign in through the mcp server", slog.String("mcp_url", globalConfig.MCPURL.Redacted()))
+		}
+	}
+
+	return &module{store: store, config: config, templateData: templateData}
 }
 
 func (module *module) List(ctx context.Context, orgID valuer.UUID, params *authtypes.ListAuthClientsParams) ([]*authtypes.AuthClient, int64, error) {
-	return module.store.List(ctx, orgID, params)
+	storables, total, err := module.store.List(ctx, orgID, params)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	clients, err := authtypes.NewAuthClientsFromStorables(storables, module.templateData)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return clients, total, nil
 }
 
 func (module *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*authtypes.AuthClient, error) {
-	return module.store.Get(ctx, orgID, id)
+	storable, err := module.store.Get(ctx, orgID, id)
+	if err != nil {
+		return nil, err
+	}
+
+	return authtypes.NewAuthClientFromStorable(storable, module.templateData)
 }
 
 func (module *module) GetByOrgIDAndClientID(ctx context.Context, orgID valuer.UUID, clientID string) (*authtypes.AuthClient, error) {
-	return module.store.GetByOrgIDAndClientID(ctx, orgID, clientID)
+	storable, err := module.store.GetByOrgIDAndClientID(ctx, orgID, clientID)
+	if err != nil {
+		return nil, err
+	}
+
+	return authtypes.NewAuthClientFromStorable(storable, module.templateData)
 }
 
 func (module *module) ListByClientID(ctx context.Context, clientID string) ([]*authtypes.AuthClient, error) {
-	return module.store.ListByClientID(ctx, clientID)
+	storables, err := module.store.ListByClientID(ctx, clientID)
+	if err != nil {
+		return nil, err
+	}
+
+	return authtypes.NewAuthClientsFromStorables(storables, module.templateData)
+}
+
+func (module *module) CreateManaged(ctx context.Context, orgID valuer.UUID) error {
+	storables, err := authtypes.NewManagedAuthClients(module.config.Domain, orgID)
+	if err != nil {
+		return err
+	}
+
+	for _, storable := range storables {
+		if err := module.store.Create(ctx, storable); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func (module *module) Create(_ context.Context, _ valuer.UUID, _ *authtypes.PostableAuthClient) (*authtypes.AuthClient, error) {

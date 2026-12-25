@@ -133,8 +133,8 @@ func runServer(ctx context.Context, config signoz.Config, logger *slog.Logger) e
 		func(_ sqlstore.SQLStore, _ telemetrystore.TelemetryStore, _ dashboard.Module, _ queryparser.QueryParser, _ licensing.Licensing, _ flagger.Flagger, _ telemetrytypes.MetadataStore, _ factory.ProviderSettings, _ int) metricreductionrule.Module {
 			return implmetricreductionrule.NewModule()
 		},
-		func(sqlStore sqlstore.SQLStore, _ licensing.Licensing, _ authclient.Config, _ tokenizer.Tokenizer) authclient.Module {
-			return implauthclient.NewModule(implauthclient.NewStore(sqlStore))
+		func(sqlStore sqlstore.SQLStore, _ licensing.Licensing, config authclient.Config, globalConfig global.Config, _ tokenizer.Tokenizer, providerSettings factory.ProviderSettings) authclient.Module {
+			return implauthclient.NewModule(implauthclient.NewStore(sqlStore), config, globalConfig, providerSettings)
 		},
 		func(c cache.Cache, am alertmanager.Alertmanager, ss sqlstore.SQLStore, ts telemetrystore.TelemetryStore, ms telemetrytypes.MetadataStore, p prometheus.Prometheus, og organization.Getter, rsh rulestatehistory.Module, q querier.Querier, qp queryparser.QueryParser) factory.NamedMap[factory.ProviderFactory[ruler.Ruler, ruler.Config]] {
 			return factory.MustNewNamedMap(signozruler.NewFactory(c, am, ss, ts, ms, p, og, rsh, q, qp, nil, nil))

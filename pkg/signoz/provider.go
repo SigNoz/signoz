@@ -31,6 +31,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/identn/tokenizeridentn"
 	"github.com/SigNoz/signoz/pkg/meterreporter"
 	"github.com/SigNoz/signoz/pkg/meterreporter/noopmeterreporter"
+	"github.com/SigNoz/signoz/pkg/modules/authclient"
 	"github.com/SigNoz/signoz/pkg/modules/authdomain/implauthdomain"
 	"github.com/SigNoz/signoz/pkg/modules/organization"
 	"github.com/SigNoz/signoz/pkg/modules/organization/implorganization"
@@ -126,6 +127,7 @@ func NewSQLMigrationProviderFactories(
 	providerSettings factory.ProviderSettings,
 	dashboardStore dashboardtypes.Store,
 	tagModule tag.Module,
+	authClientConfig authclient.Config,
 ) factory.NamedMap[factory.ProviderFactory[sqlmigration.SQLMigration, sqlmigration.Config]] {
 	return factory.MustNewNamedMap(
 		sqlmigration.NewAddDataMigrationsFactory(),
@@ -286,6 +288,7 @@ func NewSQLMigrationProviderFactories(
 		sqlmigration.NewMigrateLogPipelineTuplesFactory(sqlstore),
 		sqlmigration.NewAddLogPipelineFactory(sqlstore, sqlschema),
 		sqlmigration.NewAddAuthClientIDToAuthTokenFactory(sqlstore, sqlschema),
+		sqlmigration.NewAddMCPAuthClientFactory(authClientConfig.Domain),
 	)
 }
 

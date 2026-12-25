@@ -12,6 +12,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/flagger"
 	"github.com/SigNoz/signoz/pkg/global"
 	"github.com/SigNoz/signoz/pkg/instrumentation/instrumentationtest"
+	"github.com/SigNoz/signoz/pkg/modules/authclient"
 	"github.com/SigNoz/signoz/pkg/modules/dashboard/impldashboard"
 	"github.com/SigNoz/signoz/pkg/modules/organization/implorganization"
 	"github.com/SigNoz/signoz/pkg/modules/tag/impltag"
@@ -58,6 +59,7 @@ func TestNewProviderFactories(t *testing.T) {
 			instrumentationtest.New().ToProviderSettings(),
 			impldashboard.NewStore(store),
 			impltag.NewModule(impltag.NewStore(store)),
+			authclient.Config{},
 		)
 	})
 
