@@ -42,7 +42,6 @@ func TestOperatorDiscriminatorMappingResolves(t *testing.T) {
 		{name: "Remove", operatorKind: OperatorKindRemove, schema: "LogpipelinetypesOperatorRemove"},
 		{name: "Move", operatorKind: OperatorKindMove, schema: "LogpipelinetypesOperatorMove"},
 		{name: "Copy", operatorKind: OperatorKindCopy, schema: "LogpipelinetypesOperatorCopy"},
-		{name: "Retain", operatorKind: OperatorKindRetain, schema: "LogpipelinetypesOperatorRetain"},
 	}
 	require.Len(t, testCases, len(registeredOperators), "every registered operator needs a case")
 	assert.Len(t, mapping, len(registeredOperators))

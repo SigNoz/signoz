@@ -20,7 +20,6 @@ var (
 	OperatorKindRemove         = OperatorKind{valuer.NewString("remove")}
 	OperatorKindMove           = OperatorKind{valuer.NewString("move")}
 	OperatorKindCopy           = OperatorKind{valuer.NewString("copy")}
-	OperatorKindRetain         = OperatorKind{valuer.NewString("retain")}
 )
 
 type OperatorKind struct {

@@ -11,7 +11,6 @@ var registeredOperators = []Operator{
 	operatorRemove{},
 	operatorMove{},
 	operatorCopy{},
-	operatorRetain{},
 }
 
 type Operator interface {
