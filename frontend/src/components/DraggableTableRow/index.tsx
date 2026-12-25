@@ -53,7 +53,7 @@ function SortableRow({
 	);
 }
 
-// antd renders its expanded and empty rows through this component too, without a row key
+// Only a row with a key is sortable
 function DraggableTableRow(props: RowProps): JSX.Element {
 	const { 'data-row-key': rowKey } = props;
 

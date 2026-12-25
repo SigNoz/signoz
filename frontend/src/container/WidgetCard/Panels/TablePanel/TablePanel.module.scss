@@ -1,26 +1,6 @@
 .wrapper {
 	height: 95%;
 	overflow: hidden;
-
-	:global(.ant-table-wrapper),
-	:global(.ant-spin-nested-loading) {
-		height: 100%;
-	}
-
-	:global(.ant-spin-container) {
-		height: 100%;
-		display: flex;
-		flex-direction: column;
-	}
-
-	:global(.ant-table) {
-		flex: 1;
-		overflow: auto;
-
-		> :global(.ant-table-container) > :global(.ant-table-content) > table {
-			min-width: 99% !important;
-		}
-	}
 }
 
 .buttonWrapper {

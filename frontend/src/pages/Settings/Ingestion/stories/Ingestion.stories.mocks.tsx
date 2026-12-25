@@ -181,15 +181,22 @@ export async function addTag(
 ): Promise<void> {
 	await userEvent.click(await dialog.findByRole('button', { name: /New Tag/ }));
 	await userEvent.keyboard(`${tag}{Enter}`);
+	// The dialog takes the focus back one frame after the input goes away.
+	await new Promise(requestAnimationFrame);
 }
 
 export async function submitCreateKey(
 	dialog: ReturnType<typeof within>,
 ): Promise<void> {
-	await userEvent.type(dialog.getByLabelText('Name'), 'otel-collectors');
-	await userEvent.click(dialog.getByLabelText('Expiration'));
+	await userEvent.type(
+		dialog.getByTestId('ingestion-key-name-field'),
+		'otel-collectors',
+	);
+	await userEvent.click(dialog.getByTestId('ingestion-key-expiration'));
 	await userEvent.click(
-		await screen.findByTitle(dayjs().add(1, 'day').format('YYYY-MM-DD')),
+		await screen.findByTestId(
+			`ingestion-key-expiration-calendar-button-${dayjs().add(1, 'day').format('DD-MM-YYYY')}`,
+		),
 	);
 	await userEvent.click(
 		dialog.getByRole('button', { name: 'Create new Ingestion key' }),

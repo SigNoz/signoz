@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { X } from '@signozhq/icons';
+import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
 import { Typography } from '@signozhq/ui/typography';
-import { Button, Card } from 'antd';
 import Spinner from 'components/Spinner';
 import TextToolTip from 'components/TextToolTip';
 import {
@@ -15,9 +15,10 @@ import { useSetApDexSettings } from 'hooks/apDex/useSetApDexSettings';
 import { useNotifications } from 'hooks/useNotifications';
 
 import { APPLICATION_SETTINGS } from '../constants';
-import styles from './ApDex.module.scss';
 import { onSaveApDexSettings } from '../utils';
 import { ApDexSettingsProps } from './types';
+
+import styles from './ApDexSettings.module.scss';
 
 function ApDexSettings({
 	servicename,
@@ -57,33 +58,21 @@ function ApDexSettings({
 	}
 
 	return (
-		<Card
-			title={APPLICATION_SETTINGS}
-			extra={<X size="lg" onClick={handlePopOverClose} />}
-			actions={[
-				<div className={styles.actions} key="SaveAndCancelContainer">
-					<Button className={styles.button} onClick={handlePopOverClose}>
-						Cancel
-					</Button>
-					<Button
-						className={styles.saveButton}
-						onClick={onSaveApDexSettings({
-							handlePopOverClose,
-							mutateAsync,
-							notifications,
-							refetchGetApDexSetting,
-							servicename,
-							thresholdValue,
-						})}
-						type="primary"
-						loading={isApDexLoading}
-					>
-						Save
-					</Button>
-				</div>,
-			]}
-		>
-			<div className={styles.thresholdContainer}>
+		<div className={styles.container}>
+			<div className={styles.header}>
+				<span>{APPLICATION_SETTINGS}</span>
+				<Button
+					variant="ghost"
+					color="secondary"
+					size="sm"
+					icon
+					aria-label="Close"
+					onClick={handlePopOverClose}
+				>
+					<X size="lg" />
+				</Button>
+			</div>
+			<div className={styles.threshold}>
 				<Typography
 					variant="paragraph"
 					size="base"
@@ -117,7 +106,33 @@ function ApDexSettings({
 				</Typography.Text>
 				<Input placeholder="e.g. 406, 418" />
 			</ExcludeErrorCodeContainer> */}
-		</Card>
+			<div className={styles.actions}>
+				<Button
+					variant="outlined"
+					color="secondary"
+					size="md"
+					onClick={handlePopOverClose}
+				>
+					Cancel
+				</Button>
+				<Button
+					variant="solid"
+					color="primary"
+					size="md"
+					onClick={onSaveApDexSettings({
+						handlePopOverClose,
+						mutateAsync,
+						notifications,
+						refetchGetApDexSetting,
+						servicename,
+						thresholdValue,
+					})}
+					loading={isApDexLoading}
+				>
+					Save
+				</Button>
+			</div>
+		</div>
 	);
 }
 

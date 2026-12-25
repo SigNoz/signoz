@@ -90,6 +90,16 @@ describe('LogsFormatOptionsMenu (unit)', () => {
 	}
 
 	// Covers: opens menu, changes format selection, updates max-lines, changes font size
+	it('closes on a second click of the trigger', async () => {
+		const { user, getByTestId } = await setup();
+		const trigger = getByTestId('periscope-btn-format-options');
+		expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+		await user.click(trigger);
+
+		expect(trigger).toHaveAttribute('aria-expanded', 'false');
+	});
+
 	it('opens and toggles format selection', async () => {
 		const { user, formatOnChange } = await setup();
 

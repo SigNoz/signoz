@@ -1,6 +1,7 @@
 import { ChangeEvent, useCallback } from 'react';
-import { Input } from 'antd';
 import CodeEditor from 'components/CodeEditor';
+import { Input } from '@signozhq/ui/input';
+import InputPrefixLabel from 'container/QueryBuilder/components/InputPrefixLabel/InputPrefixLabel';
 import { LEGEND } from 'constants/global';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { IClickHouseQuery } from 'types/api/queryBuilder/queryBuilderData';
@@ -90,10 +91,10 @@ function ClickHouseQueryBuilder({
 			<Input
 				onChange={handleUpdateInput}
 				name="legend"
-				size="middle"
+				size="md"
 				defaultValue={queryData?.legend}
 				value={queryData?.legend}
-				addonBefore="Legend Format"
+				prefix={<InputPrefixLabel text="Legend Format" />}
 			/>
 		</QueryHeader>
 	);

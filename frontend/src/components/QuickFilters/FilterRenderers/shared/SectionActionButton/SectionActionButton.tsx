@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { Button } from '@signozhq/ui/button';
-import { Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
 
 interface SectionActionButtonProps {
 	icon: ReactNode;

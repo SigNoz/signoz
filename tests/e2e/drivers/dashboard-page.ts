@@ -68,7 +68,7 @@ export function toolbarAt(page: Page): Toolbar {
 		configure: () => page.getByTestId('show-drawer'),
 		json: () => page.getByTestId('edit-json'),
 		newPanel: () => page.getByTestId('add-panel-header'),
-		timePicker: () => page.getByTestId('dropDown'),
+		timePicker: () => page.getByTestId('dropDown-field'),
 		refresh: () => page.locator('.refresh-btn button'),
 		autoRefresh: () => page.getByRole('button', { name: 'Set auto refresh' }),
 		feedback: () => page.getByRole('button', { name: 'Feedback' }),

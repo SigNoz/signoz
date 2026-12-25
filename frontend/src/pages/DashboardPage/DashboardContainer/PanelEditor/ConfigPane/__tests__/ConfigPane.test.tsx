@@ -156,7 +156,7 @@ describe('ConfigPane', () => {
 		renderConfigPane();
 
 		expect(screen.getByTestId('panel-editor-v2-title-field')).toHaveValue('CPU');
-		expect(screen.getByTestId('panel-editor-v2-description')).toHaveValue(
+		expect(screen.getByTestId('panel-editor-v2-description-field')).toHaveValue(
 			'usage',
 		);
 	});

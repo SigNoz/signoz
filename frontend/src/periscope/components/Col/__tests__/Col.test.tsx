@@ -48,7 +48,7 @@ describe('Col', () => {
 		);
 	});
 
-	it('honours a top-level 0 only for span, like antd', () => {
+	it('honours a top-level 0 only for span', () => {
 		render(
 			<Col
 				data-testid={TEST_ID}

@@ -9,20 +9,6 @@
 	padding: var(--spacing-6);
 	border-radius: var(--radius);
 	border: 1px solid var(--l1-border);
-
-	:global(.ant-select-selector) {
-		border-radius: 2px;
-		border: 1px solid var(--l1-border) !important;
-		background-color: var(--l3-background) !important;
-
-		input {
-			font-size: 12px;
-		}
-
-		:global([data-slot='badge'] .ant-typography) {
-			font-size: 12px;
-		}
-	}
 }
 
 .filterContainerTime {
@@ -57,12 +43,6 @@
 .listCard {
 	width: 100%;
 	margin-top: 12px;
-
-	:global(.ant-card-body) {
-		padding: 0;
-		height: 100%;
-		width: 100%;
-	}
 }
 
 .logsLoadingSkeleton {
@@ -72,8 +52,4 @@
 	justify-content: center;
 	gap: 8px;
 	padding: 8px 0;
-
-	:global(.ant-skeleton-input-sm) {
-		height: 18px;
-	}
 }

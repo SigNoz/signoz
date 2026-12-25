@@ -1,7 +1,7 @@
 import { memo } from 'react';
-import { Tooltip } from 'antd';
 import { usePrefetchRoute } from 'AppRoutes/usePrefetchRoute';
 import { Badge } from '@signozhq/ui/badge';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import cx from 'classnames';
 import { Pin, PinOff } from '@signozhq/icons';
 
@@ -94,7 +94,7 @@ function NavItem({
 				)}
 
 				{onTogglePin && !isPinned && (
-					<Tooltip title="Add to shortcuts" placement="right">
+					<Tooltip title="Add to shortcuts" side="right">
 						<Pin
 							size={12}
 							className="nav-item-pin-icon"
@@ -107,7 +107,7 @@ function NavItem({
 				)}
 
 				{onTogglePin && isPinned && (
-					<Tooltip title="Remove from shortcuts" placement="right">
+					<Tooltip title="Remove from shortcuts" side="right">
 						<PinOff
 							size={12}
 							className="nav-item-pin-icon"
@@ -124,7 +124,7 @@ function NavItem({
 
 	// Only non-pinnable items set `tooltip`; it would nest with the pin tooltip.
 	return (
-		<Tooltip title={tooltip} placement="right">
+		<Tooltip title={tooltip} side="right">
 			{navItem}
 		</Tooltip>
 	);

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Button, Card, Modal } from 'antd';
 import { useAppPathname } from 'lib/router/useAppPathname';
+import { Button } from '@signozhq/ui/button';
+import { Dialog } from '@signozhq/ui/dialog';
 import { getCurrentLocation } from 'lib/router/navigation';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
@@ -203,7 +204,7 @@ export default function Support(): JSX.Element {
 
 				<div className="support-channels">
 					{supportChannels.map((channel): JSX.Element => (
-						<Card className="support-channel" key={channel.key}>
+						<div className="support-channel" key={channel.key}>
 							<div className="support-channel-content">
 								<Typography
 									variant="paragraph"
@@ -235,63 +236,53 @@ export default function Support(): JSX.Element {
 
 							<div className="support-channel-action">
 								<Button
-									className="periscope-btn secondary support-channel-btn"
-									type="default"
+									variant="outlined"
+									color="secondary"
+									size="md"
 									onClick={(): void => handleChannelClick(channel)}
+									suffix={channel.isExternal ? <ArrowUpRight size={14} /> : undefined}
 								>
-									<Typography
-										variant="paragraph"
-										size="base"
-										weight="regular"
-										color="inherit"
-										as="p"
-										textOverflow="ellipsis"
-									>
-										{channel.btnText}{' '}
-									</Typography>
-									{channel.isExternal && <ArrowUpRight size={14} />}
+									{channel.btnText}
 								</Button>
 							</div>
-						</Card>
+						</div>
 					))}
 				</div>
 			</div>
 
 			{/* Add Credit Card Modal */}
-			<Modal
-				className="add-credit-card-modal"
-				title={<span className="title">Add Credit Card for Chat Support</span>}
+			<Dialog
+				title="Add Credit Card for Chat Support"
+				width="narrow"
 				open={isAddCreditCardModalOpen}
-				closable
-				onCancel={(): void => setIsAddCreditCardModalOpen(false)}
-				destroyOnClose
-				footer={[
-					<Button
-						key="cancel"
-						onClick={(): void => setIsAddCreditCardModalOpen(false)}
-						className="cancel-btn"
-						icon={<X size={16} />}
-					>
-						Cancel
-					</Button>,
-					<AuthZTooltip
-						key="submit"
-						checks={[SubscriptionCreatePermission]}
-						withPortal={false}
-					>
+				onClose={(): void => setIsAddCreditCardModalOpen(false)}
+				footerSuffix={
+					<>
 						<Button
-							type="primary"
-							icon={<CreditCard size={16} />}
-							size="middle"
-							loading={isLoadingBilling}
-							disabled={isLoadingBilling}
-							onClick={handleAddCreditCard}
-							className="add-credit-card-btn periscope-btn primary"
+							variant="outlined"
+							color="secondary"
+							size="md"
+							onClick={(): void => setIsAddCreditCardModalOpen(false)}
+							prefix={<X size={16} />}
 						>
-							Add Credit Card
+							Cancel
 						</Button>
-					</AuthZTooltip>,
-				]}
+						<AuthZTooltip checks={[SubscriptionCreatePermission]} withPortal={false}>
+							<Button
+								variant="solid"
+								color="primary"
+								size="md"
+								prefix={<CreditCard size={16} />}
+								loading={isLoadingBilling}
+								disabled={isLoadingBilling}
+								disabledTooltip={undefined}
+								onClick={handleAddCreditCard}
+							>
+								Add Credit Card
+							</Button>
+						</AuthZTooltip>
+					</>
+				}
 			>
 				<Typography
 					variant="paragraph"
@@ -304,7 +295,7 @@ export default function Support(): JSX.Element {
 					You&apos;re currently on <span className="highlight-text">Trial plan</span>
 					. Add a credit card to access SigNoz chat support to your workspace.
 				</Typography>
-			</Modal>
+			</Dialog>
 		</div>
 	);
 }

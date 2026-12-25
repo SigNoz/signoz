@@ -38,7 +38,9 @@ describe('DistributionAxesSection', () => {
 			/>,
 		);
 
-		await user.click(screen.getByTestId('panel-editor-v2-distribution-x-min'));
+		await user.click(
+			screen.getByTestId('panel-editor-v2-distribution-x-min-field'),
+		);
 		await user.paste('10');
 
 		expect(onChange).toHaveBeenCalledWith({

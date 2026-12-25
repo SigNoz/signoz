@@ -1,13 +1,15 @@
 import { useMemo } from 'react';
 import { Input } from '@signozhq/ui/input';
-import { Select } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 
+import OptionSelect, {
+	type SelectOption,
+} from '../../components/OptionSelect/OptionSelect';
+import TimezoneSelect from '../../components/TimezoneSelect/TimezoneSelect';
 import { ADVANCED_OPTIONS_TIME_UNIT_OPTIONS } from '../../context/constants';
 import {
 	getCumulativeWindowDescription,
 	getRollingWindowDescription,
-	TIMEZONE_DATA,
 } from '../constants';
 import TimeInput from '../TimeInput';
 import { IEvaluationWindowDetailsProps } from '../types';
@@ -18,17 +20,17 @@ function EvaluationWindowDetails({
 	setEvaluationWindow,
 }: IEvaluationWindowDetailsProps): JSX.Element {
 	const currentHourOptions = useMemo(() => {
-		const options = [];
+		const options: SelectOption[] = [];
 		for (let i = 0; i < 60; i++) {
-			options.push({ label: i.toString(), value: i });
+			options.push({ label: i.toString(), value: i.toString() });
 		}
 		return options;
 	}, []);
 
 	const currentMonthOptions = useMemo(() => {
-		const options = [];
+		const options: SelectOption[] = [];
 		for (let i = 1; i <= 31; i++) {
-			options.push({ label: i.toString(), value: i });
+			options.push({ label: i.toString(), value: i.toString() });
 		}
 		return options;
 	}, []);
@@ -149,12 +151,14 @@ function EvaluationWindowDetails({
 					>
 						STARTING AT MINUTE
 					</Typography>
-					<Select
+					<OptionSelect
+						ariaLabel="Starting at minute"
+						width="60%"
 						options={currentHourOptions}
 						value={evaluationWindow.startingAt.number || null}
 						onChange={handleNumberChange}
 						placeholder="Select starting at"
-						data-testid="evaluation-window-details-starting-at-select"
+						testId="evaluation-window-details-starting-at-select"
 					/>
 				</div>
 			</div>
@@ -211,12 +215,11 @@ function EvaluationWindowDetails({
 					>
 						SELECT TIMEZONE
 					</Typography>
-					<Select
-						options={TIMEZONE_DATA}
-						value={evaluationWindow.startingAt.timezone || null}
+					<TimezoneSelect
+						width="60%"
+						value={evaluationWindow.startingAt.timezone}
 						onChange={handleTimezoneChange}
-						placeholder="Select timezone"
-						data-testid="evaluation-window-details-timezone-select"
+						testId="evaluation-window-details-timezone-select"
 					/>
 				</div>
 			</div>
@@ -257,12 +260,14 @@ function EvaluationWindowDetails({
 					>
 						STARTING ON DAY
 					</Typography>
-					<Select
+					<OptionSelect
+						ariaLabel="Starting on day"
+						width="60%"
 						options={currentMonthOptions}
 						value={evaluationWindow.startingAt.number || null}
 						onChange={handleNumberChange}
 						placeholder="Select starting at"
-						data-testid="evaluation-window-details-starting-at-select"
+						testId="evaluation-window-details-starting-at-select"
 					/>
 				</div>
 				<div className="select-group time-select-group">
@@ -292,12 +297,11 @@ function EvaluationWindowDetails({
 					>
 						SELECT TIMEZONE
 					</Typography>
-					<Select
-						options={TIMEZONE_DATA}
-						value={evaluationWindow.startingAt.timezone || null}
+					<TimezoneSelect
+						width="60%"
+						value={evaluationWindow.startingAt.timezone}
 						onChange={handleTimezoneChange}
-						placeholder="Select timezone"
-						data-testid="evaluation-window-details-timezone-select"
+						testId="evaluation-window-details-timezone-select"
 					/>
 				</div>
 			</div>
@@ -349,6 +353,7 @@ function EvaluationWindowDetails({
 				</Typography>
 				<Input
 					name="value"
+					width="60%"
 					type="number"
 					value={evaluationWindow.startingAt.number}
 					onChange={(e): void => handleNumberChange(e.target.value)}
@@ -367,12 +372,14 @@ function EvaluationWindowDetails({
 				>
 					UNIT
 				</Typography>
-				<Select
+				<OptionSelect
+					ariaLabel="Unit"
+					width="60%"
 					options={ADVANCED_OPTIONS_TIME_UNIT_OPTIONS}
 					value={evaluationWindow.startingAt.unit || null}
 					onChange={handleUnitChange}
 					placeholder="Select unit"
-					data-testid="evaluation-window-details-custom-rolling-window-unit-select"
+					testId="evaluation-window-details-custom-rolling-window-unit-select"
 				/>
 			</div>
 		</div>

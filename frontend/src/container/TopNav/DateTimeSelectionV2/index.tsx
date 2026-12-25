@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useState } from 'react';
 import { useAppPathname } from 'lib/router/useAppPathname';
 import { useAppNavigationType } from 'lib/router/useAppNavigationType';
 import { RefreshCw, Undo } from '@signozhq/icons';
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import getLocalStorageKey from 'api/browser/localstorage/get';
 import setLocalStorageKey from 'api/browser/localstorage/set';
 import CustomTimePicker from 'components/CustomTimePicker/CustomTimePicker';
@@ -693,13 +693,13 @@ function DateTimeSelection({
 	return (
 		<div className="date-time-selector">
 			{showResetButton && selectedTime !== defaultRelativeTime && (
-				<div>
+				<div className="reset-button" title={`Reset to ${defaultRelativeTime}`}>
 					<Button
-						type="default"
-						className="reset-button"
+						variant="outlined"
+						color="secondary"
+						size="md"
 						onClick={handleReset}
-						title={`Reset to ${defaultRelativeTime}`}
-						icon={<Undo size={14} />}
+						prefix={<Undo size={14} />}
 					>
 						Reset
 					</Button>
@@ -753,10 +753,16 @@ function DateTimeSelection({
 					<div className="refresh-actions">
 						<div hidden={refreshButtonHidden} className="refresh-btn">
 							<Button
-								icon={<RefreshCw size={16} />}
+								icon
+								variant="ghost"
+								color="secondary"
+								size="md"
+								aria-label="Refresh"
 								loading={!!isRefreshingQueries}
 								onClick={onRefreshHandler}
-							/>
+							>
+								<RefreshCw size={16} />
+							</Button>
 						</div>
 
 						<div>

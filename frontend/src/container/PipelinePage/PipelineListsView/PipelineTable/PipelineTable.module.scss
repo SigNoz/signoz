@@ -1,0 +1,57 @@
+.wrapper {
+	width: 100%;
+	overflow-x: auto;
+}
+
+.table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.headerCell {
+	padding: 16px;
+	border-bottom: 1px solid var(--l1-border);
+	background: var(--l2-background);
+	/* stylelint-disable-next-line property-disallowed-list -- resets the th default for the whole cell */
+	text-align: left;
+}
+
+.cell {
+	padding: 16px;
+	border-bottom: 1px solid var(--l1-border);
+	overflow-wrap: break-word;
+}
+
+.expandCell {
+	width: 48px;
+}
+
+.expandedCell {
+	padding: 16px;
+	border-bottom: 1px solid var(--l1-border);
+	background: var(--l2-background);
+}
+
+.nested {
+	background: var(--l1-background);
+
+	.cell {
+		padding: 8px;
+		border: none;
+	}
+}
+
+.alignCenter {
+	/* stylelint-disable-next-line property-disallowed-list -- aligns badges and icons in a table cell */
+	text-align: center;
+}
+
+.alignRight {
+	/* stylelint-disable-next-line property-disallowed-list -- aligns badges and icons in a table cell */
+	text-align: right;
+}
+
+.footer {
+	padding: 16px;
+	background: var(--l2-background);
+}

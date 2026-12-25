@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Search } from '@signozhq/icons';
 import { Typography } from '@signozhq/ui/typography';
-import { Input } from 'antd';
+import { Input } from '@signozhq/ui/input';
 import type { DashboardtypesLegendDTOCustomColors } from 'api/generated/services/sigNoz.schemas';
 import VirtualList from 'components/VirtualList/VirtualList';
 
@@ -27,7 +27,7 @@ interface LegendColorsProps {
 
 /**
  * Per-series color overrides for the legend: a searchable, virtualized list of the
- * panel's resolved series, each with an antd ColorPicker swatch. Picking a color writes
+ * panel's resolved series, each with a ColorPicker swatch. Picking a color writes
  * `{ [seriesLabel]: hex }` into `legend.customColors` — the same label the chart keys its
  * color lookup on; Reset drops the override. Virtualized so panels with hundreds of
  * series stay responsive. Until the query produces series, shows a hint.
@@ -59,7 +59,7 @@ function LegendColors({
 	return (
 		<div className={styles.container} data-testid="panel-editor-v2-legend-colors">
 			<Input
-				data-testid="panel-editor-v2-legend-search"
+				testId="panel-editor-v2-legend-search"
 				placeholder="Search series…"
 				value={query}
 				prefix={<Search size={14} />}

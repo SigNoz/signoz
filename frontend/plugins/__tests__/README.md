@@ -65,7 +65,7 @@ contiguous text run rather than a new item with its own `gap`.
 
 It stays a suggestion because the element is still a DOM child even with no box:
 `> *`, `:nth-child` and sibling selectors still count it, and a component that
-inspects its children — `React.Children.map`, antd `Tooltip`, `Space` — sees an
+inspects its children — `React.Children.map`, `React.Children.toArray` — sees an
 element where a string used to be. That is what oxlint means by "May change
 program behavior" in `--fix-suggestions --help`.
 

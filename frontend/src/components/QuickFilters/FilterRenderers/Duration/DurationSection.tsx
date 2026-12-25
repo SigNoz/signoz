@@ -7,8 +7,9 @@ import {
 	useMemo,
 	useState,
 } from 'react';
-import { Input } from 'antd';
+import { Input } from '@signozhq/ui/input';
 import { Slider, type SliderRangeValue } from '@signozhq/ui/slider';
+import InputPrefixLabel from 'container/QueryBuilder/components/InputPrefixLabel/InputPrefixLabel';
 import { getMs } from 'utils/timeUtils';
 import useDebouncedFn from 'hooks/useDebouncedFunction';
 
@@ -105,23 +106,23 @@ export function DurationSection(props: DurationProps): JSX.Element {
 			<div className="duration-inputs">
 				<Input
 					type="number"
-					addonBefore="MIN"
+					size="md"
+					prefix={<InputPrefixLabel text="MIN" />}
+					suffix="ms"
 					placeholder="0"
-					className="min-max-input"
 					onChange={onChangeMinHandler}
 					value={preMin}
-					data-testid="min-input"
-					addonAfter="ms"
+					testId="min-input"
 				/>
 				<Input
 					type="number"
-					addonBefore="MAX"
+					size="md"
+					prefix={<InputPrefixLabel text="MAX" />}
+					suffix="ms"
 					placeholder="100000000"
-					className="min-max-input"
 					onChange={onChangeMaxHandler}
 					value={preMax}
-					data-testid="max-input"
-					addonAfter="ms"
+					testId="max-input"
 				/>
 			</div>
 			<div className="duration-input-slider">

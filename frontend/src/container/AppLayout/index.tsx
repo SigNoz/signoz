@@ -478,9 +478,10 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 						</span>
 					</div>
 				),
-				duration: 60000,
-				placement: 'topRight',
-				onClose: handleDismissSlowApiWarning,
+				action: {
+					label: "Don't show again",
+					onClick: handleDismissSlowApiWarning,
+				},
 				key: 'slow-api-warning',
 			});
 		}

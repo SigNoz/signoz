@@ -150,6 +150,38 @@ describe('LogsExplorerViews -', () => {
 		expect(queryByText('pending_data_placeholder')).toBeInTheDocument();
 	});
 
+	it('never enables the request of the query before the staged one', () => {
+		(useCopyLogLink as jest.Mock).mockReturnValue({ activeLogId: undefined });
+		const withStagedQuery = (id: string): any => ({
+			...mockQueryBuilderContextValue,
+			panelType: PANEL_TYPES.TIME_SERIES,
+			stagedQuery: { ...mockQueryBuilderContextValue.stagedQuery, id },
+		});
+		const page = (id: string): JSX.Element => (
+			<QueryBuilderValueProvider value={withStagedQuery(id)}>
+				<PreferenceContextProvider>
+					<LogsExplorerViews
+						setIsLoadingQueries={(): void => {}}
+						listQueryKeyRef={{ current: {} }}
+						chartQueryKeyRef={{ current: {} }}
+						setWarning={(): void => {}}
+						showLiveLogs={false}
+						handleChangeSelectedView={(): void => {}}
+					/>
+				</PreferenceContextProvider>
+			</QueryBuilderValueProvider>
+		);
+		const { rerender } = render(page('first'));
+		(useGetExplorerQueryRange as jest.Mock).mockClear();
+
+		rerender(page('second'));
+
+		const enabledIds = (useGetExplorerQueryRange as jest.Mock).mock.calls
+			.filter(([, , options]) => options.enabled)
+			.map(([query]) => query.id);
+		expect(new Set(enabledIds)).toStrictEqual(new Set(['second']));
+	});
+
 	it('should add activeLogId filter when present in URL', async () => {
 		// Mock useCopyLogLink to return an activeLogId
 		(useCopyLogLink as jest.Mock).mockReturnValue({

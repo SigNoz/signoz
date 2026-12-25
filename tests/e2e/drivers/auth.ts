@@ -61,9 +61,9 @@ async function login(page: Page, user: User): Promise<void> {
 		);
 	}
 	await page.goto('/login?password=Y');
-	await page.getByTestId('email').fill(user.email);
+	await page.getByTestId('email-field').fill(user.email);
 	await page.getByTestId('initiate_login').click();
-	await page.getByTestId('password').fill(user.password);
+	await page.getByTestId('password-field').fill(user.password);
 	await page.getByRole('button', { name: 'Sign in with Password' }).click();
 	// Post-login lands somewhere different depending on whether the org is
 	// licensed (onboarding flow on ENTERPRISE) or not (legacy "Hello there"

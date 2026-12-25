@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
 import { Button } from '@signozhq/ui/button';
-import { Form, Input, Select } from 'antd';
+import { Input } from '@signozhq/ui/input';
+import { Select, SelectItemKind } from '@signozhq/ui/select';
 import { Typography } from '@signozhq/ui/typography';
 import getVersion from 'api/v1/version/get';
 import get from 'api/v2/sessions/context/get';
@@ -38,7 +40,6 @@ type FormValues = {
 	email: string;
 	password: string;
 	orgId: string;
-	url: string;
 };
 
 const ENTER_VALID_EMAIL = 'Enter a valid email address';
@@ -65,13 +66,16 @@ function Login(): JSX.Element {
 	const [sessionsOrgId, setSessionsOrgId] = useState<string>('');
 	const [sessionsContextLoading, setIsLoadingSessionsContext] =
 		useState<boolean>(false);
-	const [form] = Form.useForm<FormValues>();
+	const { register, handleSubmit, getValues, setValue, watch } =
+		useForm<FormValues>({
+			defaultValues: { email: '', password: '', orgId: '' },
+		});
 	const [errorMessage, setErrorMessage] = useState<APIError>();
 
 	// Watch form values for validation
-	const email = Form.useWatch('email', form);
-	const password = Form.useWatch('password', form);
-	const orgId = Form.useWatch('orgId', form);
+	const email = watch('email');
+	const password = watch('password');
+	const orgId = watch('orgId');
 
 	// setupCompleted information to route to signup page in case setup is incomplete
 	const {
@@ -98,7 +102,7 @@ function Login(): JSX.Element {
 
 	// fetch the sessions context post user entering the email
 	const onNextHandler = async (): Promise<void> => {
-		const email = form.getFieldValue('email');
+		const email = getValues('email');
 		setIsLoadingSessionsContext(true);
 		setErrorMessage(undefined);
 
@@ -141,28 +145,30 @@ function Login(): JSX.Element {
 		return isPasswordAuthN || isPasswordAuthNEnabled;
 	}, [sessionsContext, sessionsOrgId, isPasswordAuthNEnabled]);
 
-	const isCallbackAuthN = useMemo((): boolean => {
+	const callbackAuthNUrl = useMemo((): string | undefined => {
 		if (!sessionsContext) {
-			return false;
+			return undefined;
 		}
 
 		if (!sessionsOrgId) {
-			return false;
+			return undefined;
 		}
 
-		let isCallbackAuthN = false;
+		let callbackUrl: string | undefined;
 		sessionsContext.orgs.forEach((orgSession) => {
 			if (
 				orgSession.id === sessionsOrgId &&
 				orgSession.authNSupport?.callback?.length > 0
 			) {
-				isCallbackAuthN = true;
-				form.setFieldValue('url', orgSession.authNSupport.callback[0].url);
+				callbackUrl = orgSession.authNSupport.callback[0].url;
 			}
 		});
 
-		return isCallbackAuthN && !isPasswordAuthNEnabled;
-	}, [sessionsContext, sessionsOrgId, isPasswordAuthNEnabled, form]);
+		return callbackUrl;
+	}, [sessionsContext, sessionsOrgId]);
+
+	const isCallbackAuthN =
+		callbackAuthNUrl !== undefined && !isPasswordAuthNEnabled;
 
 	const sessionsOrgWarning = useMemo((): ErrorV2 | null => {
 		if (!sessionsContext) {
@@ -196,9 +202,9 @@ function Login(): JSX.Element {
 
 		try {
 			if (isPasswordAuthN) {
-				const email = form.getFieldValue('email');
+				const email = getValues('email');
 
-				const password = form.getFieldValue('password');
+				const password = getValues('password');
 
 				const createSessionEmailPasswordResponse = await post({
 					email,
@@ -211,11 +217,9 @@ function Login(): JSX.Element {
 					createSessionEmailPasswordResponse.data.refreshToken,
 				);
 			}
-			if (isCallbackAuthN) {
-				const url = form.getFieldValue('url');
-
+			if (isCallbackAuthN && callbackAuthNUrl !== undefined) {
 				// oxlint-disable-next-line signoz/no-raw-absolute-path
-				window.location.href = url;
+				window.location.href = callbackAuthNUrl;
 			}
 		} catch (error) {
 			setErrorMessage(error as APIError);
@@ -225,7 +229,7 @@ function Login(): JSX.Element {
 	};
 
 	const handleForgotPasswordClick = useCallback((): void => {
-		const email = form.getFieldValue('email');
+		const email = getValues('email');
 
 		if (!email || !sessionsContext || !sessionsContext?.orgs?.length) {
 			return;
@@ -238,7 +242,7 @@ function Login(): JSX.Element {
 				orgs: sessionsContext.orgs,
 			},
 		});
-	}, [form, sessionsContext, sessionsOrgId]);
+	}, [getValues, sessionsContext, sessionsOrgId]);
 
 	useEffect(() => {
 		if (callbackAuthError) {
@@ -302,7 +306,7 @@ function Login(): JSX.Element {
 
 	return (
 		<div className="login-form-container">
-			<Form className={styles.form} form={form} onFinish={onSubmitHandler}>
+			<form className={styles.form} onSubmit={handleSubmit(onSubmitHandler)}>
 				<div className="login-form-header">
 					<div className="login-form-emoji">
 						<img src={tvUrl} alt="TV" width="32" height="32" />
@@ -339,18 +343,21 @@ function Login(): JSX.Element {
 						<label className={styles.label} htmlFor="signupEmail">
 							Email address
 						</label>
-						<Form.Item name="email">
-							<Input
-								type="email"
-								id="email"
-								data-testid="email"
-								required
-								placeholder="e.g. john@signoz.io"
-								disabled={versionLoading}
-								className="login-form-input"
-								onPressEnter={onNextHandler}
-							/>
-						</Form.Item>
+						<Input
+							type="email"
+							id="email"
+							testId="email"
+							required
+							placeholder="e.g. john@signoz.io"
+							disabled={versionLoading}
+							disabledTooltip={undefined}
+							onKeyDown={(event): void => {
+								if (event.key === 'Enter') {
+									void onNextHandler();
+								}
+							}}
+							{...register('email')}
+						/>
 					</div>
 
 					{sessionsContext && sessionsContext.orgs.length > 1 && (
@@ -358,21 +365,26 @@ function Login(): JSX.Element {
 							<label className={styles.label} htmlFor="orgId">
 								Organization Name
 							</label>
-							<Form.Item name="orgId">
-								<Select
-									id="orgId"
-									data-testid="orgId"
-									className="login-form-input login-form-select-no-border"
-									placeholder="Select your organization"
-									options={sessionsContext.orgs.map((org) => ({
-										value: org.id,
-										label: org.name || 'default',
-									}))}
-									onChange={(value: string): void => {
-										setSessionsOrgId(value);
-									}}
-								/>
-							</Form.Item>
+							<Select
+								id="orgId"
+								testId="orgId"
+								nullable
+								width="100%"
+								placeholder="Select your organization"
+								items={sessionsContext.orgs.map((org) => ({
+									type: SelectItemKind.Item,
+									value: org.id,
+									label: org.name || 'default',
+								}))}
+								value={orgId || null}
+								onChange={(value): void => {
+									if (value === null) {
+										return;
+									}
+									setValue('orgId', value);
+									setSessionsOrgId(value);
+								}}
+							/>
 						</div>
 					)}
 
@@ -394,16 +406,15 @@ function Login(): JSX.Element {
 									Forgot password?
 								</Button>
 							</div>
-							<Form.Item name="password">
-								<Input.Password
-									required
-									placeholder="Enter password"
-									id="currentPassword"
-									data-testid="password"
-									disabled={isSubmitting}
-									className="login-form-input"
-								/>
-							</Form.Item>
+							<Input.Password
+								required
+								placeholder="Enter password"
+								id="currentPassword"
+								testId="password"
+								disabled={isSubmitting}
+								disabledTooltip="Signing you in"
+								{...register('password')}
+							/>
 						</div>
 					)}
 				</div>
@@ -464,7 +475,7 @@ function Login(): JSX.Element {
 						</Button>
 					)}
 				</div>
-			</Form>
+			</form>
 		</div>
 	);
 }

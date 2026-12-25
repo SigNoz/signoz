@@ -1,9 +1,9 @@
-import { Form } from 'antd';
+import { useForm } from 'react-hook-form';
 import { render } from 'tests/test-utils';
-import { PipelineData } from 'types/api/pipeline/def';
 
 import { pipelineMockData } from '../mocks/pipeline';
 import AddNewPipeline from '../PipelineListsView/AddNewPipeline';
+import { PipelineFormValues } from '../PipelineListsView/AddNewPipeline/types';
 
 export function matchMedia(): void {
 	Object.defineProperty(window, 'matchMedia', {
@@ -28,7 +28,7 @@ function AddNewPipelineWrapper(): JSX.Element {
 	const setActionType = jest.fn();
 	const selectedPipelineData = pipelineMockData[0];
 	const isActionType = 'add-pipeline';
-	const [pipelineForm] = Form.useForm<PipelineData>();
+	const pipelineForm = useForm<PipelineFormValues>();
 
 	return (
 		<AddNewPipeline

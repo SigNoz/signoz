@@ -1,10 +1,8 @@
 import Integrations from 'container/Integrations/Integrations';
 
-import './IntegrationsModulePage.styles.scss';
-
 function IntegrationsModulePage(): JSX.Element {
 	return (
-		<div className="integrations-module-container">
+		<div>
 			<Integrations />
 		</div>
 	);

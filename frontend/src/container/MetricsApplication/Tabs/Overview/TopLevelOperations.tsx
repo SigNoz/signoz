@@ -1,10 +1,10 @@
 import { Typography } from '@signozhq/ui/typography';
-import { Card } from 'antd';
 import axios from 'axios';
 import { SOMETHING_WENT_WRONG } from 'constants/api';
 import Graph from 'container/WidgetCard/Card';
 import { SERVICE_DETAIL_DRILLDOWN_ENABLED } from 'container/MetricsApplication/constant';
 import styles from 'container/MetricsApplication/MetricsApplication.module.scss';
+import { Card } from 'container/MetricsApplication/Cards';
 import { OnClickPluginOpts } from 'lib/uPlotLib/plugins/onClickPlugin';
 import { Widgets } from 'types/api/widgets/widget';
 
@@ -19,7 +19,7 @@ function TopLevelOperation({
 	topLevelOperationsIsLoading,
 }: TopLevelOperationProps): JSX.Element {
 	return (
-		<Card className={styles.card} data-testid={name}>
+		<Card data-testid={name}>
 			{topLevelOperationsIsError ? (
 				<Typography
 					variant="paragraph"

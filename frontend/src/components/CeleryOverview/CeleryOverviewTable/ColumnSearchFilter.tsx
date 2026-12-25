@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { Color } from '@signozhq/design-tokens';
 import { Search } from '@signozhq/icons';
+import { Button } from '@signozhq/ui/button';
+import { Input } from '@signozhq/ui/input';
 import { usePopoverHandle } from '@signozhq/ui/popover';
-import { Button, Input } from 'antd';
 import ColumnHeaderFilter from 'components/TanStackTableView/ColumnHeaderFilter';
-import Flex from 'periscope/components/Flex/Flex';
-import Space from 'periscope/components/Space/Space';
 
 import styles from './CeleryOverviewTable.module.scss';
 
@@ -60,23 +59,30 @@ export default function ColumnSearchFilter({
 			<div className={styles.filter} onKeyDown={(e): void => e.stopPropagation()}>
 				<Input
 					autoFocus
-					className={styles.filterInput}
 					placeholder={`Search ${columnId}`}
-					data-testid={`mq-overview-filter-${columnId}-input`}
+					testId={`mq-overview-filter-${columnId}-input`}
 					value={draft}
 					onChange={(e): void => setDraft(e.target.value)}
-					onPressEnter={handleSearch}
+					onKeyDown={(e): void => {
+						if (e.key === 'Enter') {
+							handleSearch();
+						}
+					}}
 				/>
-				<Space>
-					<Button type="primary" size="small" onClick={handleSearch}>
-						<Flex align="center" gap={4}>
-							<Search size="md" />
-							Search
-						</Flex>
+				<div className={styles.filterActions}>
+					<Button
+						variant="solid"
+						color="primary"
+						size="sm"
+						prefix={<Search size="md" />}
+						onClick={handleSearch}
+					>
+						Search
 					</Button>
 					<Button
-						size="small"
-						className={styles.reset}
+						variant="outlined"
+						color="secondary"
+						size="sm"
 						onClick={(): void => {
 							popover.close();
 							onReset();
@@ -85,8 +91,9 @@ export default function ColumnSearchFilter({
 						Reset
 					</Button>
 					<Button
-						type="link"
-						size="small"
+						variant="link"
+						color="primary"
+						size="sm"
 						onClick={(): void => {
 							popover.close();
 							applyDraft();
@@ -94,7 +101,7 @@ export default function ColumnSearchFilter({
 					>
 						close
 					</Button>
-				</Space>
+				</div>
 			</div>
 		</ColumnHeaderFilter>
 	);

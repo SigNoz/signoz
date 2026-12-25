@@ -1,7 +1,7 @@
 import React from 'react';
 import { AppLink } from 'lib/router/AppLink';
 import { Color } from '@signozhq/design-tokens';
-import { Popover } from 'antd';
+import { Popover } from '@signozhq/ui/popover';
 import LogsIcon from 'assets/AlertHistory/LogsIcon';
 import ROUTES from 'constants/routes';
 import { useIsDarkMode } from 'hooks/useDarkMode';
@@ -97,26 +97,19 @@ function AlertPopover({
 	relatedAITracesLink = '',
 }: Props): JSX.Element {
 	return (
-		<div className="alert-popover-trigger-action">
-			<Popover
-				showArrow={false}
-				placement="bottom"
-				color="linear-gradient(139deg, rgba(18, 19, 23, 1) 0%, rgba(18, 19, 23, 1) 98.68%)"
-				destroyTooltipOnHide
-				rootClassName="alert-history-popover"
-				content={
-					<PopoverContent
-						relatedTracesLink={relatedTracesLink}
-						relatedLogsLink={relatedLogsLink}
-						relatedAuditLogsLink={relatedAuditLogsLink}
-						relatedAITracesLink={relatedAITracesLink}
-					/>
-				}
-				trigger="click"
-			>
-				{children}
-			</Popover>
-		</div>
+		<Popover
+			side="bottom"
+			align="center"
+			nativeButton={false}
+			trigger={<div className="alert-popover-trigger-action">{children}</div>}
+		>
+			<PopoverContent
+				relatedTracesLink={relatedTracesLink}
+				relatedLogsLink={relatedLogsLink}
+				relatedAuditLogsLink={relatedAuditLogsLink}
+				relatedAITracesLink={relatedAITracesLink}
+			/>
+		</Popover>
 	);
 }
 

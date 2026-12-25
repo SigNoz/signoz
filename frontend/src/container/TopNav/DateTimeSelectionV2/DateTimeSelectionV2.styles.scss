@@ -22,49 +22,10 @@
 			border-right: 1px solid
 				var(--date-time-selector-border-color, var(--l1-border));
 		}
-		.ant-btn {
-			display: flex;
-			padding: 4px 8px;
-			align-items: center;
-			box-shadow: none;
-			border: none;
-
-			&.active-tab {
-				background-color: var(--date-time-selector-border-color, var(--l1-border));
-			}
-		}
 	}
 
-	.shareable-link-popover {
-		margin-left: 8px;
-	}
 	.reset-button {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		background: var(--l3-background);
-		border: 1px solid var(--l1-border);
 		margin-right: 16px;
-	}
-}
-
-.date-time-root,
-.header-section-popover-root {
-	.ant-popover-inner {
-		border-radius: 4px !important;
-		border: 1px solid var(--l1-border);
-		box-shadow: 4px 10px 16px 2px rgba(0, 0, 0, 0.2) !important;
-		padding: 0px !important;
-		border-radius: 4px;
-		background: linear-gradient(
-			139deg,
-			color-mix(in srgb, var(--surface-2) 80%, transparent) 0%,
-			color-mix(in srgb, var(--surface-2) 90%, transparent) 98.68%
-		) !important;
-		backdrop-filter: blur(20px);
-	}
-	.ant-popover-arrow {
-		display: none;
 	}
 }
 
@@ -99,16 +60,6 @@
 			) !important;
 		}
 
-		.data-time-live:hover {
-			&.ant-btn-text {
-				background-color: color-mix(
-					in srgb,
-					var(--bg-robin-200) 4%,
-					transparent
-				) !important;
-			}
-		}
-
 		.date-time-options-btn {
 			text-align: start;
 			padding: 8px 13px;
@@ -130,16 +81,6 @@
 				background-color: var(--l3-background);
 				padding: 4px 6px;
 				border-radius: 3px;
-			}
-		}
-
-		.date-time-options-btn:hover {
-			&.ant-btn-text {
-				background-color: color-mix(
-					in srgb,
-					var(--bg-robin-200) 4%,
-					transparent
-				) !important;
 			}
 		}
 	}
@@ -250,11 +191,6 @@
 					gap: 8px;
 					align-items: center;
 					justify-content: flex-end;
-
-					.apply-btn,
-					.cancel-btn {
-						width: 80px;
-					}
 				}
 			}
 		}

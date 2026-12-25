@@ -336,7 +336,27 @@ describe('CustomMultiSelect Component', () => {
 
 		expect(screen.getByTestId('option-item-option49')).toHaveAttribute(
 			'id',
-			'option-49',
+			expect.stringMatching(/-option-49$/),
 		);
+	});
+
+	it('keeps the selected values while a Backspace is held', async () => {
+		const user = userEvent.setup();
+		const handleChange = jest.fn();
+		render(
+			<CustomMultiSelect
+				options={mockOptions}
+				value={['option1', 'option2']}
+				onChange={handleChange}
+			/>,
+		);
+		const combobox = screen.getByRole('combobox');
+		await user.click(combobox);
+
+		fireEvent.keyDown(combobox, { key: 'Backspace', repeat: true });
+		expect(handleChange).not.toHaveBeenCalled();
+
+		fireEvent.keyDown(combobox, { key: 'Backspace' });
+		expect(handleChange).toHaveBeenCalledTimes(1);
 	});
 });

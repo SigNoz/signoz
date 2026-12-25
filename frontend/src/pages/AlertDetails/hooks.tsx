@@ -1,7 +1,6 @@
+import type { SortState } from 'components/TanStackTableView';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
-import { TablePaginationConfig, TableProps } from 'antd';
-import type { FilterValue, SorterResult } from 'antd/es/table/interface';
 import { patchRulePartial } from 'api/alerts/patchRulePartial';
 import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import {
@@ -46,7 +45,6 @@ import GetMinMax, { isValidShortHandDateTimeFormat } from 'lib/getMinMax';
 import { navigate } from 'lib/router/navigation';
 import { useAlertRule } from 'providers/Alert';
 import { useErrorModal } from 'providers/ErrorModalProvider';
-import { AlertRuleTimelineTableResponse } from 'types/api/alerts/def';
 import APIError from 'types/api/error';
 import { nanoToMilli } from 'utils/timeUtils';
 import { Typography } from '@signozhq/ui/typography';
@@ -302,6 +300,13 @@ export const useGetAlertRuleDetailsTimelineTable = ({
 	};
 };
 
+type TimelinePaginationConfig = {
+	pageSize: number;
+	current: number;
+	total: number;
+	showTotal: (total: number, range: [number, number]) => JSX.Element;
+};
+
 export const useTimelineTable = ({
 	totalItems,
 	nextCursor,
@@ -309,8 +314,8 @@ export const useTimelineTable = ({
 	totalItems: number;
 	nextCursor?: string;
 }): {
-	paginationConfig: TablePaginationConfig;
-	onChangeHandler: TableProps<AlertRuleTimelineTableResponse>['onChange'];
+	paginationConfig: TimelinePaginationConfig;
+	onSortChange: (sort: SortState | null) => void;
 	handleNextPage: () => void;
 	handlePrevPage: () => void;
 	hasNextPage: boolean;
@@ -319,23 +324,13 @@ export const useTimelineTable = ({
 	const [page, setPage] = useTimelineTablePage();
 	const [, setOrder] = useTimelineTableOrder();
 
-	const onChangeHandler: TableProps<AlertRuleTimelineTableResponse>['onChange'] =
-		useCallback(
-			(
-				pagination: TablePaginationConfig,
-				filters: Record<string, FilterValue | null>,
-				sorter:
-					| SorterResult<AlertRuleTimelineTableResponse>[]
-					| SorterResult<AlertRuleTimelineTableResponse>,
-			) => {
-				if (!Array.isArray(sorter)) {
-					const { order } = sorter;
-					const updatedOrder = order === 'ascend' ? 'asc' : 'desc';
-					void Promise.all([setOrder(updatedOrder), setPage(1)]);
-				}
-			},
-			[setOrder, setPage],
-		);
+	const onSortChange = useCallback(
+		(sort: SortState | null) => {
+			const updatedOrder = sort?.order === 'asc' ? 'asc' : 'desc';
+			void Promise.all([setOrder(updatedOrder), setPage(1)]);
+		},
+		[setOrder, setPage],
+	);
 
 	const handleNextPage = useCallback(() => {
 		if (!nextCursor) {
@@ -351,7 +346,7 @@ export const useTimelineTable = ({
 		void setPage(page - 1);
 	}, [page, setPage]);
 
-	const paginationConfig: TablePaginationConfig = {
+	const paginationConfig: TimelinePaginationConfig = {
 		pageSize: TIMELINE_TABLE_PAGE_SIZE,
 		showTotal: (total, [start, end]) => (
 			<span>
@@ -379,14 +374,12 @@ export const useTimelineTable = ({
 			</span>
 		),
 		current: page,
-		showSizeChanger: false,
-		hideOnSinglePage: true,
 		total: totalItems,
 	};
 
 	return {
 		paginationConfig,
-		onChangeHandler,
+		onSortChange,
 		handleNextPage,
 		handlePrevPage,
 		hasNextPage: !!nextCursor,

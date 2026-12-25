@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import ROUTES from 'constants/routes';
 import { renderAtRoute } from '@/storybook/renderAtRoute';
-import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
+import { screen, userEvent, within } from 'storybook/test';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
@@ -176,16 +176,12 @@ export const ReadOnly: Story = {
 };
 
 /**
- * The page holds on its spinner until the permission check answers. The
- * spinner's `Loading dashboard...` tip never shows: antd only renders a tip
- * around nested content.
+ * The page holds on its spinner until the permission check answers.
  */
 export const CheckLoading: Story = {
 	args: { authzState: 'loading' },
 	play: async ({ canvasElement }) => {
-		await waitFor(() =>
-			expect(canvasElement.querySelector('.ant-spin')).not.toBeNull(),
-		);
+		await within(canvasElement).findByRole('img', { name: 'loading' });
 	},
 };
 

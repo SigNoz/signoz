@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Tooltip } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
 import { cloneDeep, pullAt } from 'lodash-es';
@@ -183,9 +184,14 @@ export default function QueryFunctions({
 			)}
 		>
 			<Button
-				className="periscope-btn function-btn"
-				data-testid="query-functions-fx-btn"
+				variant="outlined"
+				color="secondary"
+				size="md"
+				icon
+				aria-label="Apply a function"
+				testId="query-functions-fx-btn"
 				disabled={hasFunctions}
+				disabledTooltip={undefined}
 				onClick={handleAddNewFunction}
 			>
 				<FunctionIcon className="function-icon" fillColor="var(--l1-foreground)" />
@@ -232,11 +238,16 @@ export default function QueryFunctions({
 						</div>
 					)
 				}
-				placement="right"
+				side="right"
 			>
 				<Button
-					className="periscope-btn add-function-btn"
+					icon
+					variant="outlined"
+					color="secondary"
+					size="md"
+					aria-label="Add new function"
 					disabled={functions && functions.length >= maxFunctions}
+					disabledTooltip={undefined}
 					onClick={handleAddNewFunction}
 				>
 					<Plus size={14} color="var(--l1-foreground)" />

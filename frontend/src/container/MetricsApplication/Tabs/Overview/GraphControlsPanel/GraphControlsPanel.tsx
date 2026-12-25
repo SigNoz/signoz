@@ -1,6 +1,5 @@
 import React from 'react';
-import { Color } from '@signozhq/design-tokens';
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import { DraftingCompass, ScrollText, Binoculars } from '@signozhq/icons';
 
 import './GraphControlsPanel.styles.scss';
@@ -20,37 +19,39 @@ function GraphControlsPanel({
 }: GraphControlsPanelProps): JSX.Element {
 	return (
 		<div id={id} className="graph-controls-panel">
-			<Button
-				type="link"
-				icon={<DraftingCompass size={14} />}
-				size="small"
-				onClick={onViewTracesClick}
-				style={{ color: Color.BG_VANILLA_100 }}
-			>
-				View traces
-			</Button>
-			{onViewLogsClick && (
+			<div className="graph-controls-panel__actions">
 				<Button
-					type="link"
-					icon={<ScrollText size={14} />}
-					size="small"
-					onClick={onViewLogsClick}
-					style={{ color: Color.BG_VANILLA_100 }}
+					variant="link"
+					color="secondary"
+					size="sm"
+					prefix={<DraftingCompass size={14} />}
+					onClick={onViewTracesClick}
 				>
-					View logs
+					View traces
 				</Button>
-			)}
-			{onViewAPIMonitoringClick && (
-				<Button
-					type="link"
-					icon={<Binoculars size={14} />}
-					size="small"
-					onClick={onViewAPIMonitoringClick}
-					style={{ color: Color.BG_VANILLA_100 }}
-				>
-					View External APIs
-				</Button>
-			)}
+				{onViewLogsClick && (
+					<Button
+						variant="link"
+						color="secondary"
+						size="sm"
+						prefix={<ScrollText size={14} />}
+						onClick={onViewLogsClick}
+					>
+						View logs
+					</Button>
+				)}
+				{onViewAPIMonitoringClick && (
+					<Button
+						variant="link"
+						color="secondary"
+						size="sm"
+						prefix={<Binoculars size={14} />}
+						onClick={onViewAPIMonitoringClick}
+					>
+						View External APIs
+					</Button>
+				)}
+			</div>
 		</div>
 	);
 }

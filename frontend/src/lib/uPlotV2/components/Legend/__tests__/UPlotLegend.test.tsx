@@ -103,7 +103,7 @@ describe('UPlotLegend', () => {
 					'Showing 2 of 3 series',
 				);
 
-				await user.type(screen.getByTestId('legend-search-input'), 'a');
+				await user.type(screen.getByTestId('legend-search-input-field'), 'a');
 
 				// Only A matches, counted against all three.
 				expect(screen.getByTestId('legend-status')).toHaveTextContent(
@@ -126,7 +126,7 @@ describe('UPlotLegend', () => {
 			const user = userEvent.setup();
 			renderLegend(LegendPosition.BOTTOM);
 
-			await user.type(screen.getByTestId('legend-search-input'), 'b');
+			await user.type(screen.getByTestId('legend-search-input-field'), 'b');
 
 			expect(screen.getByText('B')).toBeInTheDocument();
 			expect(screen.queryByText('A')).not.toBeInTheDocument();
@@ -170,7 +170,7 @@ describe('UPlotLegend', () => {
 			const user = userEvent.setup();
 			renderLegend(LegendPosition.RIGHT);
 
-			await user.type(screen.getByTestId('legend-search-input'), 'a');
+			await user.type(screen.getByTestId('legend-search-input-field'), 'a');
 
 			expect(screen.getByText('A')).toBeInTheDocument();
 			expect(screen.queryByText('B')).not.toBeInTheDocument();
@@ -181,7 +181,7 @@ describe('UPlotLegend', () => {
 			const user = userEvent.setup();
 			renderLegend(LegendPosition.RIGHT);
 
-			await user.type(screen.getByTestId('legend-search-input'), 'network');
+			await user.type(screen.getByTestId('legend-search-input-field'), 'network');
 
 			expect(
 				screen.getByText(/No series found matching "network"/i),
@@ -193,7 +193,7 @@ describe('UPlotLegend', () => {
 			const user = userEvent.setup();
 			renderLegend(LegendPosition.RIGHT);
 
-			await user.type(screen.getByTestId('legend-search-input'), '   ');
+			await user.type(screen.getByTestId('legend-search-input-field'), '   ');
 
 			expect(
 				screen.queryByText(/No series found matching/i),

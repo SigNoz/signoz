@@ -71,12 +71,6 @@ export default function useFunnelConfiguration({
 
 	const debouncedSteps = useDebounce(steps, 200);
 
-	// Mutation hooks
-	const updateStepsMutation = useUpdateFunnelSteps(
-		funnel.funnel_id,
-		notifications,
-	);
-
 	// Derived state
 	const lastSavedStepsStateRef = useRef<FunnelStepData[]>(steps);
 	const hasRestoredFromLocalStorage = useRef(false);
@@ -125,124 +119,95 @@ export default function useFunnelConfiguration({
 		lastUpdatedSteps,
 	]);
 
-	const hasFunnelStepDefinitionsChanged = useCallback(
-		(prevSteps: FunnelStepData[], nextSteps: FunnelStepData[]): boolean => {
-			if (prevSteps.length !== nextSteps.length) {
-				return true;
-			}
-			return prevSteps.some((step, index) => {
-				const nextStep = nextSteps[index];
-				return (
-					step.service_name !== nextStep.service_name ||
-					step.span_name !== nextStep.span_name ||
-					!isEqual(step.filters, nextStep.filters) ||
-					step.has_errors !== nextStep.has_errors ||
-					step.latency_pointer !== nextStep.latency_pointer
-				);
-			});
-		},
-		[],
-	);
+	const updateStepsMutation = useUpdateFunnelSteps(
+		funnel.funnel_id,
+		notifications,
+		{
+			onSuccess: (data, { steps: savedSteps }) => {
+				const updatedFunnelSteps = data?.payload?.steps;
 
-	// Mutation payload preparation
-	const getUpdatePayload = useCallback(
-		() => ({
-			funnel_id: funnel.funnel_id,
-			steps: debouncedSteps,
-			timestamp: Date.now(),
-		}),
-		[funnel.funnel_id, debouncedSteps],
-	);
+				if (!updatedFunnelSteps) {
+					return;
+				}
 
-	// eslint-disable-next-line sonarjs/cognitive-complexity
-	useEffect(() => {
-		if (triggerAutoSave && !isEqual(debouncedSteps, lastUpdatedSteps)) {
-			setIsUpdatingFunnel(true);
-			updateStepsMutation.mutate(getUpdatePayload(), {
-				onSuccess: (data) => {
-					const updatedFunnelSteps = data?.payload?.steps;
+				// Clear localStorage since steps are saved successfully
+				clearLocalStorageSavedSteps();
 
-					if (!updatedFunnelSteps) {
-						return;
-					}
-
-					// Clear localStorage since steps are saved successfully
-					clearLocalStorageSavedSteps();
-
-					queryClient.setQueryData(
-						[REACT_QUERY_KEY.GET_FUNNEL_DETAILS, funnel.funnel_id],
-						(oldData: any) => {
-							if (!oldData?.payload) {
-								return oldData;
-							}
-							return {
-								...oldData,
-								payload: {
-									...oldData.payload,
-									steps: updatedFunnelSteps,
-								},
-							};
-						},
-					);
-
-					lastSavedStepsStateRef.current = updatedFunnelSteps;
-
-					const hasIncompleteStepFields = updatedFunnelSteps.some(
-						(step) => step.service_name === '' || step.span_name === '',
-					);
-
-					// Only validate if funnel steps definitions
-					if (!hasIncompleteStepFields) {
-						setLastUpdatedSteps(debouncedSteps);
-					}
-
-					// Show success notification only when requested
-					if (showNotifications) {
-						notifications.success({
-							message: 'Success',
-							description: 'Funnel configuration updated successfully',
-						});
-					}
-				},
-
-				onError: (error: any) => {
-					handleRestoreSteps(lastSavedStepsStateRef.current);
-					queryClient.setQueryData(
-						[REACT_QUERY_KEY.GET_FUNNEL_DETAILS, funnel.funnel_id],
-						(oldData: any) => ({
+				queryClient.setQueryData(
+					[REACT_QUERY_KEY.GET_FUNNEL_DETAILS, funnel.funnel_id],
+					(oldData: any) => {
+						if (!oldData?.payload) {
+							return oldData;
+						}
+						return {
 							...oldData,
 							payload: {
 								...oldData.payload,
-								steps: lastSavedStepsStateRef.current,
+								steps: updatedFunnelSteps,
 							},
-						}),
-					);
+						};
+					},
+				);
 
-					// Show error notification only when requested
-					if (showNotifications) {
-						notifications.error({
-							message: 'Failed to update funnel',
-							description:
-								error?.message ||
-								'An error occurred while updating the funnel configuration',
-						});
-					}
-				},
+				lastSavedStepsStateRef.current = updatedFunnelSteps;
+
+				const hasIncompleteStepFields = updatedFunnelSteps.some(
+					(step) => step.service_name === '' || step.span_name === '',
+				);
+
+				// Only validate if funnel steps definitions
+				if (!hasIncompleteStepFields) {
+					setLastUpdatedSteps(savedSteps);
+				}
+
+				// Show success notification only when requested
+				if (showNotifications) {
+					notifications.success({
+						message: 'Success',
+						description: 'Funnel configuration updated successfully',
+					});
+				}
+			},
+
+			onError: (error) => {
+				handleRestoreSteps(lastSavedStepsStateRef.current);
+				queryClient.setQueryData(
+					[REACT_QUERY_KEY.GET_FUNNEL_DETAILS, funnel.funnel_id],
+					(oldData: any) => ({
+						...oldData,
+						payload: {
+							...oldData.payload,
+							steps: lastSavedStepsStateRef.current,
+						},
+					}),
+				);
+
+				// Show error notification only when requested
+				if (showNotifications) {
+					notifications.error({
+						message: 'Failed to update funnel',
+						description:
+							error?.message ||
+							'An error occurred while updating the funnel configuration',
+					});
+				}
+			},
+		},
+	);
+
+	// Saves `steps`, not `debouncedSteps`: the trigger resets, and the modal in trace
+	// details closes, before the debounce catches up with an edit made just before.
+	useEffect(() => {
+		if (triggerAutoSave && !isEqual(steps, lastUpdatedSteps)) {
+			setIsUpdatingFunnel(true);
+			updateStepsMutation.mutate({
+				funnel_id: funnel.funnel_id,
+				steps,
+				timestamp: Date.now(),
 			});
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [
-		debouncedSteps,
-		getUpdatePayload,
-		hasFunnelStepDefinitionsChanged,
-		hasStepsChanged,
-		lastUpdatedSteps,
-		queryClient,
-		triggerAutoSave,
-		showNotifications,
-		localStorageSavedSteps,
-		clearLocalStorageSavedSteps,
-	]);
+	}, [triggerAutoSave]);
 
 	return {
 		isPopoverOpen,

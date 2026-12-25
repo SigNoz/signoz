@@ -30,9 +30,9 @@ const CASES: PrefillCase[] = [
 		fields: [
 			['webhook-url-textbox-field', 'https://hooks.slack.com/services/T/B/X'],
 			['slack-channel-textbox-field', '#ops'],
-			['title-textarea', 'slack title'],
+			['title-textarea-field', 'slack title'],
 			['title-link-textbox-field', 'https://signoz.io'],
-			['description-textarea', 'slack body'],
+			['description-textarea-field', 'slack body'],
 			['slack-color-textbox-field', 'danger'],
 			['slack-pretext-textbox-field', 'slack pretext'],
 			['slack-fallback-textbox-field', 'slack fallback'],
@@ -75,7 +75,7 @@ const CASES: PrefillCase[] = [
 		},
 		fields: [
 			['pager-routing-key-textbox-field', 'pd-routing-key'],
-			['pager-description-textarea', 'pd description'],
+			['pager-description-textarea-field', 'pd description'],
 			['pager-severity-textbox-field', 'critical'],
 			['pager-group-textarea-field', 'pd group'],
 			['pager-class-textarea-field', 'pd class'],
@@ -93,9 +93,9 @@ const CASES: PrefillCase[] = [
 		},
 		fields: [
 			['opsgenie-api-key-textbox-field', 'og-api-key'],
-			['opsgenie-message-textarea', 'og message'],
-			['opsgenie-description-textarea', 'og description'],
-			['opsgenie-priority-textarea', 'P1'],
+			['opsgenie-message-textarea-field', 'og message'],
+			['opsgenie-description-textarea-field', 'og description'],
+			['opsgenie-priority-textarea-field', 'P1'],
 		],
 	},
 	{
@@ -107,8 +107,8 @@ const CASES: PrefillCase[] = [
 		},
 		fields: [
 			['webhook-url-textbox-field', 'https://teams.example.com/hook'],
-			['title-textarea', 'teams title'],
-			['description-textarea', 'teams body'],
+			['title-textarea-field', 'teams title'],
+			['description-textarea-field', 'teams body'],
 		],
 	},
 	{
@@ -120,8 +120,8 @@ const CASES: PrefillCase[] = [
 		},
 		fields: [
 			['webhook-url-textbox-field', 'https://chat.googleapis.com/v1/spaces/A'],
-			['title-textarea', 'chat title'],
-			['description-textarea', 'chat body'],
+			['title-textarea-field', 'chat title'],
+			['description-textarea-field', 'chat body'],
 		],
 	},
 	{
@@ -146,8 +146,8 @@ const CASES: PrefillCase[] = [
 			['jira-issue-type-textbox-field', 'Task'],
 			['jira-email-textbox-field', 'someone@acme.io'],
 			['jira-api-token-textbox-field', 'jira-token'],
-			['jira-summary-textarea', 'jira summary'],
-			['jira-description-textarea', 'jira description'],
+			['jira-summary-textarea-field', 'jira summary'],
+			['jira-description-textarea-field', 'jira description'],
 			['jira-priority-textbox-field', 'High'],
 			['jira-resolve-transition-textbox-field', 'Done'],
 			['jira-reopen-transition-textbox-field', 'Reopen'],
@@ -180,9 +180,9 @@ const CASES: PrefillCase[] = [
 		},
 		fields: [
 			['jsmops-api-key-textbox-field', 'jsm-api-key'],
-			['jsmops-message-textarea', 'jsm message'],
-			['jsmops-description-textarea', 'jsm description'],
-			['jsmops-priority-textarea', 'P2'],
+			['jsmops-message-textarea-field', 'jsm message'],
+			['jsmops-description-textarea-field', 'jsm description'],
+			['jsmops-priority-textarea-field', 'P2'],
 		],
 	},
 	{
@@ -199,8 +199,8 @@ const CASES: PrefillCase[] = [
 				'https://api.incident.io/v2/alert_events/http/abc',
 			],
 			['incidentio-token-textbox-field', 'incident-token'],
-			['incidentio-title-textarea', 'incident title'],
-			['incidentio-description-textarea', 'incident description'],
+			['incidentio-title-textarea-field', 'incident title'],
+			['incidentio-description-textarea-field', 'incident description'],
 		],
 	},
 	{
@@ -217,8 +217,8 @@ const CASES: PrefillCase[] = [
 			['telegram-bot-token-textbox-field', '123456789:AA-token'],
 			['telegram-chat-id-textbox-field', -1001234567890],
 			['telegram-message-thread-id-textbox-field', 42],
-			['telegram-title-textarea', 'telegram title'],
-			['telegram-message-textarea', 'telegram message'],
+			['telegram-title-textarea-field', 'telegram title'],
+			['telegram-message-textarea-field', 'telegram message'],
 			['telegram-api-url-textbox-field', 'https://api.telegram.org'],
 		],
 	},

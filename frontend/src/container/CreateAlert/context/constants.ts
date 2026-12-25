@@ -183,7 +183,10 @@ export const RE_NOTIFICATION_TIME_UNIT_OPTIONS = [
 export const NOTIFICATION_MESSAGE_PLACEHOLDER =
 	'This alert is fired when the defined metric (current value: {{$value}}) crosses the threshold ({{$threshold}})';
 
-export const RE_NOTIFICATION_CONDITION_OPTIONS = [
+export const RE_NOTIFICATION_CONDITION_OPTIONS: {
+	value: 'firing' | 'nodata';
+	label: string;
+}[] = [
 	{ value: 'firing', label: 'Firing' },
 	{ value: 'nodata', label: 'No Data' },
 ];

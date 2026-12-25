@@ -14,6 +14,7 @@ export default function LogsModulePage(): JSX.Element {
 	return (
 		<RouteTab
 			className="logs-module-container"
+			flushTabBar
 			routes={routes}
 			activeKey={pathname}
 		/>

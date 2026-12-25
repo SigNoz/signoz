@@ -105,7 +105,7 @@ function FormAlertChannels({
 	return (
 		<FormProvider {...form}>
 			<form className={styles.form}>
-				<div className={styles.fields} data-testid="channel-form-fields">
+				<div data-testid="channel-form-fields">
 					<div className={styles.cards}>
 						<FormCard title={t('section_general')}>
 							<FormField

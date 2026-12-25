@@ -44,7 +44,7 @@ type Story = StoryObj<PanelEditorArgs>;
 export const Threshold: Story = {
 	play: async () => {
 		await addThreshold();
-		await screen.findByTestId('threshold-value-0');
+		await screen.findByTestId('threshold-value-0-field');
 	},
 };
 
@@ -54,9 +54,7 @@ export const ThresholdColorOpen: Story = {
 		await Threshold.play?.(context);
 		await userEvent.click(screen.getByTestId('threshold-color-0-custom'));
 		await waitFor(() =>
-			expect(
-				document.querySelector('.ant-color-picker-inner-content'),
-			).toBeVisible(),
+			expect(screen.getByTestId('threshold-color-0-custom-popup')).toBeVisible(),
 		);
 	},
 };
@@ -90,7 +88,7 @@ export const ContextLinkDialog: Story = {
 export const ContextLinkVariables: Story = {
 	play: async () => {
 		await openLinkDialog();
-		await userEvent.click(screen.getByTestId('context-link-url'));
+		await userEvent.click(screen.getByTestId('context-link-url-field'));
 		await screen.findByTestId('context-link-variable-service');
 	},
 };
@@ -100,16 +98,16 @@ export const ContextLinkParams: Story = {
 	play: async () => {
 		await openLinkDialog();
 		await userEvent.type(
-			screen.getByTestId('context-link-label'),
+			screen.getByTestId('context-link-label-field'),
 			'Open service traces',
 		);
-		await userEvent.click(screen.getByTestId('context-link-url'));
+		await userEvent.click(screen.getByTestId('context-link-url-field'));
 		await userEvent.paste(
 			'/traces-explorer?service={{service}}&env={{environment}}',
 		);
 		// Leaving the URL closes the variables list that covers the rows.
-		await userEvent.click(screen.getByTestId('context-link-label'));
-		await screen.findByTestId('context-link-param-key-1');
+		await userEvent.click(screen.getByTestId('context-link-label-field'));
+		await screen.findByTestId('context-link-param-key-1-field');
 	},
 };
 
@@ -117,7 +115,7 @@ export const ContextLinkParams: Story = {
 export const ContextLinkInvalidUrl: Story = {
 	play: async () => {
 		await openLinkDialog();
-		await userEvent.click(screen.getByTestId('context-link-url'));
+		await userEvent.click(screen.getByTestId('context-link-url-field'));
 		await userEvent.paste('traces for {{service}}');
 		await screen.findByTestId('context-link-url-error');
 	},

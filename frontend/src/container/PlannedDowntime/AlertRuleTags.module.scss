@@ -1,0 +1,8 @@
+.tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--spacing-4);
+	margin-bottom: var(--spacing-4);
+	max-height: 104px;
+	overflow: auto;
+}

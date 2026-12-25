@@ -1,29 +1,28 @@
-import { ReactElement } from 'react';
-import { Modal, ModalProps as Props } from 'antd';
+import { ReactElement, ReactNode } from 'react';
+import { Dialog } from '@signozhq/ui/dialog';
 
 function CustomModal({
 	title,
 	children,
 	isModalVisible,
 	footer,
-	closable = true,
 }: ModalProps): JSX.Element {
 	return (
-		<Modal
+		<Dialog
 			title={title}
 			open={isModalVisible}
-			footer={footer}
-			closable={closable}
+			onClose={(): void => {}}
+			footerSuffix={<>{footer}</>}
 		>
 			{children}
-		</Modal>
+		</Dialog>
 	);
 }
 
 interface ModalProps {
 	isModalVisible: boolean;
 	closable?: boolean;
-	footer?: Props['footer'];
+	footer?: ReactNode;
 	title: string;
 	children: ReactElement;
 }

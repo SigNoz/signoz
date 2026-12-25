@@ -1,20 +1,18 @@
-import { ConfigProvider, SelectProps } from 'antd';
-// eslint-disable-next-line no-restricted-imports
-import { useContext } from 'react';
+// eslint-disable-next-line no-restricted-imports -- the container belongs to one subtree, not to app state
+import { createContext, type RefObject, useContext } from 'react';
 
-export const popupContainer: SelectProps['getPopupContainer'] = (
-	trigger,
-): HTMLElement => trigger.parentNode;
+export type PopupContainer = HTMLElement | RefObject<HTMLElement | null>;
 
 /**
- * Popup container for query-builder Selects. Prefers a container supplied by an
- * ancestor antd `ConfigProvider` (set by hosts that render the builder inside a
- * clipped/portaled surface — e.g. the panel editor's `overflow:hidden` resizable
- * pane, or the View modal's focus-trapped dialog) and otherwise falls back to
- * `trigger.parentNode`, the app-wide default. No `ConfigProvider` container is set
- * app-wide, so surfaces that don't opt in keep the legacy behavior unchanged.
+ * Element the popups of a query builder render into. Set by hosts that render the
+ * builder inside a clipped/portaled surface: the panel editor's `overflow:hidden`
+ * resizable pane, or the View modal's focus-trapped dialog.
  */
-export function useSelectPopupContainer(): SelectProps['getPopupContainer'] {
-	const { getPopupContainer } = useContext(ConfigProvider.ConfigContext);
-	return getPopupContainer ?? popupContainer;
+export const PopupContainerContext = createContext<PopupContainer | undefined>(
+	undefined,
+);
+
+/** The host's container as given, for a component with a `container` prop. */
+export function usePopupContainer(): PopupContainer | undefined {
+	return useContext(PopupContainerContext);
 }

@@ -18,14 +18,9 @@
 	}
 
 	&__steps {
+		flex: 1;
+		min-width: 0;
 		padding: 1rem 0rem;
-
-		.ant-steps-item-description {
-			max-width: 160px !important;
-			white-space: nowrap !important;
-			overflow: hidden !important;
-			text-overflow: ellipsis !important;
-		}
 	}
 
 	&__radio-label {
@@ -184,12 +179,6 @@
 	display: flex;
 	flex-direction: column;
 	width: 100%;
-
-	.skeleton-input {
-		width: 100% !important;
-		display: block !important;
-		height: 18px !important;
-	}
 }
 
 .onboarding-filters-item-title {
@@ -221,6 +210,8 @@
 	border-radius: 4px;
 	background: var(--l2-background);
 	box-shadow: 0px 4px 4px 0px rgba(0, 0, 0, 0.19);
+	border: 1px solid transparent;
+	cursor: pointer;
 
 	display: flex;
 	align-items: center;
@@ -284,12 +275,6 @@
 .onboarding-data-source-search {
 	margin-top: 12px;
 	margin-bottom: 24px;
-
-	.ant-input {
-		background: var(--l2-background);
-		border: 1px solid var(--l1-border);
-		height: 40px;
-	}
 }
 
 .onboarding-data-source-options {
@@ -303,10 +288,6 @@
 	display: flex;
 	gap: 16px;
 	margin-bottom: 16px;
-
-	.ant-btn {
-		width: 120px;
-	}
 }
 
 .onboarding-add-data-source-container {
@@ -459,15 +440,6 @@
 			left: -16px;
 			width: 100%;
 			height: 100%;
-		}
-
-		.ant-btn-default {
-			border: none !important;
-			box-shadow: none;
-			background: var(
-				--greyscale-zinc-opacity-zinc-8,
-				color-mix(in srgb, var(--bg-robin-200) 8%, transparent)
-			);
 		}
 	}
 
@@ -673,43 +645,21 @@
 	height: 18px;
 }
 
-.invite-team-member-modal,
-.request-data-source-modal {
-	.ant-modal-content {
-		background-color: var(--l1-background);
-	}
+.request-data-source-modal-content {
+	padding: 12px 0;
+}
 
-	.ant-modal-title {
-		background-color: var(--l1-background);
-	}
+.request-data-source-modal-input {
+	margin-top: 8px;
+}
 
-	.invite-team-member-modal-content,
-	.request-data-source-modal-content {
-		background-color: var(--l1-background);
-	}
-
-	.request-data-source-modal-content {
-		padding: 12px 0;
-	}
-
-	.request-data-source-modal-input {
-		margin-top: 8px;
-	}
-
+.invite-team-member-modal-content {
 	.invite-team-member-modal-footer {
 		display: flex;
 		justify-content: flex-end;
 		gap: var(--spacing-8);
 		border-top: 1px solid var(--l1-border);
 		padding-top: var(--spacing-6);
-	}
-}
-
-.request-data-source-modal {
-	.ant-modal-footer {
-		display: flex;
-		justify-content: flex-end;
-		align-items: center;
 	}
 }
 

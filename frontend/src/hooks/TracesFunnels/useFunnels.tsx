@@ -4,7 +4,7 @@ import {
 	useQuery,
 	UseQueryResult,
 } from '@tanstack/react-query';
-import type { NotificationInstance } from 'antd/es/notification/interface';
+import type { NotificationInstance } from 'hooks/useNotifications';
 import {
 	createFunnel,
 	deleteFunnel,
@@ -96,6 +96,14 @@ export const useDeleteFunnel = (): UseMutationResult<
 export const useUpdateFunnelSteps = (
 	funnelId: string,
 	notification: NotificationInstance,
+	/** Run even if the caller unmounts first, unlike callbacks given to `mutate`. */
+	handlers?: {
+		onSuccess: (
+			data: SuccessResponse<FunnelData> | ErrorResponse,
+			payload: UpdateFunnelStepsPayload,
+		) => void;
+		onError: (error: Error) => void;
+	},
 ): UseMutationResult<
 	SuccessResponse<FunnelData> | ErrorResponse,
 	Error,
@@ -105,11 +113,13 @@ export const useUpdateFunnelSteps = (
 		mutationFn: updateFunnelSteps,
 		mutationKey: [REACT_QUERY_KEY.UPDATE_FUNNEL_STEPS, funnelId],
 
+		onSuccess: handlers?.onSuccess,
 		onError: (error) => {
 			notification.error({
 				message: 'Failed to update funnel steps',
 				description: error.message,
 			});
+			handlers?.onError(error);
 		},
 	});
 

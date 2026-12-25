@@ -2,7 +2,6 @@ import React, { useCallback, useMemo, useRef } from 'react';
 import { ESTIMATED_LOG_HEIGHT } from 'components/Logs/constants';
 import type { VirtualListHandle } from 'components/VirtualList/types';
 import VirtualList from 'components/VirtualList/VirtualList';
-import { Card } from 'antd';
 import LogDetail from 'components/LogDetail';
 import RawLogView from 'components/Logs/RawLogView';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
@@ -236,7 +235,7 @@ function EntityLogsContent({
 
 	const renderContent = useMemo(
 		() => (
-			<Card bordered={false} className={styles.listCard}>
+			<div className={styles.listCard}>
 				<OverlayScrollbar isVirtual>
 					<VirtualList
 						data-testid="entity-logs-scroller"
@@ -248,7 +247,7 @@ function EntityLogsContent({
 						footer={footer}
 					/>
 				</OverlayScrollbar>
-			</Card>
+			</div>
 		),
 		[logs, loadMoreLogs, getItemContent, footer],
 	);

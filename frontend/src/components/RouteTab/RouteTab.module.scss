@@ -1,40 +1,34 @@
 // Hands the parent's height down to the active pane and lets the pane scroll
-// its own content, so TopNav and the tab bar stay put. Child combinators only
-// (nested Tabs must not be caught).
+// its own content, so TopNav and the tab bar stay put.
 .routeTab {
 	flex: 1;
 	min-height: 0;
-}
-
-.routeTab > :global(.ant-tabs-content-holder) {
 	display: flex;
 	flex-direction: column;
 }
 
-.routeTab > :global(.ant-tabs-content-holder) > :global(.ant-tabs-content) {
+.bar {
+	flex-shrink: 0;
+	// The active tab's indicator hangs 8px below the tabs, onto this border.
+	padding: 8px 0;
+	border-bottom: 1px solid var(--l1-border);
+	margin-bottom: 16px;
+
+	&.isFlush {
+		margin-bottom: 0;
+	}
+}
+
+.pane {
 	flex: 1;
 	min-height: 0;
 	display: flex;
 	flex-direction: column;
-}
 
-.routeTab
-	> :global(.ant-tabs-content-holder)
-	> :global(.ant-tabs-content)
-	> :global(.ant-tabs-tabpane-active) {
-	flex: 1;
-	min-height: 0;
-	display: flex;
-	flex-direction: column;
-}
-
-.routeTab
-	> :global(.ant-tabs-content-holder)
-	> :global(.ant-tabs-content)
-	> :global(.ant-tabs-tabpane-active)
 	> :global(.overlay-scrollbar) {
-	flex: 1;
-	min-height: 0;
+		flex: 1;
+		min-height: 0;
+	}
 }
 
 // Catches the hover without a box of its own, so labels lay out as if unwrapped.

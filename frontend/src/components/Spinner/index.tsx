@@ -1,14 +1,11 @@
-import { CSSProperties } from 'react';
+import { CSSProperties, ReactNode } from 'react';
 import { Loader } from '@signozhq/icons';
-import { Spin, SpinProps } from 'antd';
 
 import styles from './Spinner.module.scss';
 
 const DEFAULT_STYLE = {};
 
 function Spinner({
-	size,
-	tip,
 	height,
 	style = DEFAULT_STYLE,
 	testId,
@@ -18,27 +15,17 @@ function Spinner({
 			className={styles.spinner}
 			style={{ '--spinner-height': height ?? '100vh', ...style } as CSSProperties}
 			data-testid={testId}
+			aria-live="polite"
+			aria-busy
 		>
-			<Spin
-				spinning
-				size={size}
-				tip={tip}
-				indicator={
-					<Loader
-						className="animate-spin"
-						role="img"
-						aria-label="loading"
-						size="md"
-					/>
-				}
-			/>
+			<Loader className="animate-spin" role="img" aria-label="loading" size="md" />
 		</div>
 	);
 }
 
 interface SpinnerProps {
-	size?: SpinProps['size'];
-	tip?: SpinProps['tip'];
+	size?: 'small' | 'default' | 'large' | number;
+	tip?: ReactNode;
 	height?: CSSProperties['height'];
 	style?: CSSProperties;
 	testId?: string;

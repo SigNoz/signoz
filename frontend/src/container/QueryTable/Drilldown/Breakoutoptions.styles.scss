@@ -1,7 +1,6 @@
 .breakout-options-skeleton {
-	.ant-skeleton-input {
-		width: 100% !important;
-		height: 20px !important;
-		margin: 8px 5px;
-	}
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 6px 5px;
 }

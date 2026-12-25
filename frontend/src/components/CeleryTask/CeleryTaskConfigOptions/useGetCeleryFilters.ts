@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import type { DefaultOptionType } from 'antd/es/select';
 import type { TelemetrytypesFieldContextDTO } from 'api/generated/services/sigNoz.schemas';
 import { getFieldValueSuggestions } from 'api/querySuggestions/getFieldValueSuggestions';
 import { FIELD_API_CACHE_TIME } from 'constants/queryCacheTime';
@@ -18,8 +17,13 @@ export interface Filters {
 	fieldContext?: TelemetrytypesFieldContextDTO;
 }
 
+export interface FilterOption {
+	label: string;
+	value: string;
+}
+
 export interface GetAllFiltersResponse {
-	options: DefaultOptionType[];
+	options: FilterOption[];
 	isFetching: boolean;
 }
 

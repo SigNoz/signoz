@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Tabs, TabsProps } from 'antd';
+import { Tabs } from '@signozhq/ui/tabs';
 import cx from 'classnames';
 import HeaderRightSection from 'components/HeaderRightSection/HeaderRightSection';
 import { buildRoutePath } from 'lib/router/buildRoutePath';
@@ -30,8 +30,11 @@ function RouteTab({
 	onChangeHandler,
 	showRightSection = true,
 	className,
-	...rest
-}: RouteTabProps & TabsProps): JSX.Element {
+	defaultActiveKey,
+	tabBarExtraContent,
+	tabBarStyle,
+	flushTabBar,
+}: RouteTabProps): JSX.Element {
 	const params = useAppParams<Params>();
 	const pathname = useAppPathname();
 
@@ -53,43 +56,55 @@ function RouteTab({
 		}
 	};
 
+	const selectedKey = currentRoute?.key || activeKey || defaultActiveKey;
+	const selected = routes.find((route) => route.key === selectedKey);
+
 	// Memoized so that a render of this component stops at the open pane.
-	const items = useMemo(
-		() =>
-			routes.map(({ Component, name, route, key }) => ({
-				label: (
-					<span className={styles.tabLabel} onPointerEnter={Component.preload}>
-						{name}
-					</span>
-				),
-				key,
-				tabKey: route,
-				children: <RouteTabPane component={Component} />,
-			})),
-		[routes],
+	const SelectedComponent = selected?.Component;
+	const pane = useMemo(
+		() => SelectedComponent && <RouteTabPane component={SelectedComponent} />,
+		[SelectedComponent],
 	);
 
 	return (
-		<Tabs
-			className={cx(styles.routeTab, className)}
-			data-testid="route-tab"
-			onChange={onChange}
-			destroyInactiveTabPane
-			activeKey={currentRoute?.key || activeKey}
-			defaultActiveKey={currentRoute?.key || activeKey}
-			animated
-			items={items}
-			tabBarExtraContent={
-				showRightSection && (
-					<HeaderRightSection
-						enableAnnouncements={false}
-						enableShare
-						enableFeedback
+		<div className={cx(styles.routeTab, className)} data-testid="route-tab">
+			{tabBarStyle?.display !== 'none' && (
+				<div className={cx(styles.bar, { [styles.isFlush]: flushTabBar })}>
+					<Tabs
+						variant="primary"
+						orientation="horizontal"
+						alignment="start"
+						value={selectedKey ?? ''}
+						onChange={onChange}
+						items={routes.map(({ Component, name, route, key }) => ({
+							key,
+							label: (
+								<span className={styles.tabLabel} onPointerEnter={Component.preload}>
+									{name}
+								</span>
+							),
+							testId: `route-tab-${route}`,
+							render: <button type="button" />,
+						}))}
+						tabBarEndContent={
+							tabBarExtraContent ??
+							(showRightSection && (
+								<HeaderRightSection
+									enableAnnouncements={false}
+									enableShare
+									enableFeedback
+								/>
+							))
+						}
 					/>
-				)
-			}
-			{...rest}
-		/>
+				</div>
+			)}
+			{selected && (
+				<div key={selected.key} className={styles.pane} role="tabpanel">
+					{pane}
+				</div>
+			)}
+		</div>
 	);
 }
 

@@ -79,7 +79,7 @@ const openPreview = async (canvasElement: HTMLElement): Promise<void> => {
 	await screen.findByText(/processed output/i, undefined, untilLoaded);
 };
 
-/** The filter is an antd select: focusing its input opens the suggestions. */
+/** Focusing the filter's input opens the suggestions. */
 const focusPipelineFilter = async (): Promise<HTMLElement> => {
 	const [filter] = await screen.findAllByTestId('qb-search-select');
 	const input = within(filter).getByRole('combobox');
@@ -153,7 +153,7 @@ const findSuggestion = (text: string): Promise<HTMLElement> =>
 	waitFor(async () => {
 		const match = Array.from(
 			document.querySelectorAll<HTMLElement>(
-				'.ant-select-dropdown:not(.ant-select-dropdown-hidden) .option p',
+				'[role="listbox"][aria-label="Suggestions"] [role="option"] p',
 			),
 		).find((element) => element.textContent === text);
 
@@ -218,8 +218,10 @@ export const openSeverityParserProcessor = async ({
 	}
 
 	await openNewProcessorForm(canvasElement);
-	await userEvent.click(await screen.findByText('Grok'));
-	await userEvent.click(await screen.findByTitle('Severity Parser'));
+	await userEvent.click(await screen.findByTestId('processor-type-select'));
+	await userEvent.click(
+		await screen.findByRole('option', { name: 'Severity Parser' }),
+	);
 	await screen.findByText('Parse Severity Value From');
 };
 

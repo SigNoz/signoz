@@ -105,8 +105,6 @@ export const CreateKeyLongTag: Story = {
 
 /** A name with a space and no expiration, submitted: each field names its rule. */
 export const CreateKeyInvalid: Story = {
-	// The page logs the rejected validation through `console.error`.
-	parameters: { allowConsoleErrors: true },
 	play: submitInvalidKey,
 };
 

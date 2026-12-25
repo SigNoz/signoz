@@ -18,8 +18,6 @@ import { allModes } from './modes';
 
 import i18n from '../src/ReactI18';
 
-// Same patch as `src/index.tsx`: antd 5 mounts static calls through `ReactDOM.render`.
-import '@ant-design/v5-patch-for-react-19';
 import '../src/lib/uPlotStylesheet';
 
 import '../src/styles.scss';

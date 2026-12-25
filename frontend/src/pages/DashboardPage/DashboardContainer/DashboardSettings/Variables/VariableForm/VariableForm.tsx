@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react';
 import { Check, X } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
+import { Collapse } from '@signozhq/ui/collapse';
 import { Input } from '@signozhq/ui/input';
 import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
-// eslint-disable-next-line signoz/no-antd-components -- TextArea/Collapse: no @signozhq/ui equivalent
-import { Collapse, Input as AntdInput } from 'antd';
 import { CustomMultiSelect } from 'components/NewSelect';
 
 import DynamicVariableFields from './DynamicVariableFields';
@@ -20,8 +19,7 @@ import VariableInfoForm from '../components/VariableInfoForm/VariableInfoForm';
 
 /**
  * In-drawer variable editor reproducing the V1 VariableItem layout, built on
- * @signozhq components (antd kept only for the TextArea, Collapse
- * and searchable selects). Master→detail: renders in place of the list. Form
+ * @signozhq components. Master→detail: renders in place of the list. Form
  * state/handlers live in {@link useVariableForm}; the shared list-type rows in
  * {@link ListVariableFields}.
  */
@@ -130,7 +128,7 @@ function VariableForm({
 										placeholder="Select panels"
 										options={panelOptions}
 										value={selectedPanelIds}
-										onChange={(value): void => setSelectedPanelIds(value as string[])}
+										onChange={(value): void => setSelectedPanelIds(value)}
 										data-testid="variable-apply-panels"
 										// Resolve the closed-state tags to panel names (else they show the id).
 										showLabels
@@ -154,26 +152,16 @@ function VariableForm({
 						CUSTOM: (
 							<div className={styles.typeContent}>
 								<div className={cx(styles.row, styles.customSection)}>
-									<Collapse
-										collapsible="header"
-										rootClassName="custom-collapse"
-										defaultActiveKey={['1']}
-										items={[
-											{
-												key: '1',
-												label: 'Options',
-												children: (
-													<AntdInput.TextArea
-														value={model.customValue}
-														placeholder="Enter options separated by commas."
-														rootClassName="comma-input"
-														onChange={(e): void => onCustomChange(e.target.value)}
-														data-testid="variable-custom-input"
-													/>
-												),
-											},
-										]}
-									/>
+									<Collapse variant="outlined" size="sm" title="Options" defaultExpanded>
+										<Input.TextArea
+											enterKeyHint="enter"
+											value={model.customValue}
+											placeholder="Enter options separated by commas."
+											rows={5}
+											onChange={(e): void => onCustomChange(e.target.value)}
+											testId="variable-custom-input"
+										/>
+									</Collapse>
 								</div>
 								{listFields}
 							</div>

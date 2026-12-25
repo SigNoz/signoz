@@ -169,13 +169,13 @@ describe('View modal, PromQL panels', () => {
 		renderHarness();
 
 		await user.click(screen.getByTestId('open-a'));
-		expect(screen.getByTestId('promql-query-input')).toHaveValue(
+		expect(screen.getByTestId('promql-query-input-field')).toHaveValue(
 			'up{job="alpha"}',
 		);
 
 		await user.click(screen.getByTestId('close'));
 		await user.click(screen.getByTestId('open-b'));
-		expect(screen.getByTestId('promql-query-input')).toHaveValue(
+		expect(screen.getByTestId('promql-query-input-field')).toHaveValue(
 			'up{job="bravo"}',
 		);
 	});

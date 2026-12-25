@@ -1,6 +1,4 @@
 import { CSSProperties, memo, useCallback, useMemo } from 'react';
-import { blue } from '@ant-design/colors';
-import { Card } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
 import { VIEW_TYPES } from 'components/LogDetail/constants';
@@ -89,8 +87,7 @@ function LogSelectedField({
 			textOverflow="wrap"
 		>
 			<span
-				style={{ color: blue[4] }}
-				className={cx('selected-log-field-key', fontSize)}
+				className={cx('selected-log-field-key log-selected-field-name', fontSize)}
 			>
 				{fieldKey}
 			</span>
@@ -211,8 +208,8 @@ function ListLogView({
 
 	return (
 		<>
-			<Card
-				className={styles.card}
+			<div
+				className={cx(styles.card, 'log-card')}
 				data-testid={`logs-list-row-${logData.id}`}
 				data-active={isHighlighted || activeLog?.id === logData.id}
 				data-font-size={fontSize}
@@ -226,66 +223,72 @@ function ListLogView({
 				}
 				onClick={handleDetailedView}
 			>
-				<div className="log-line">
-					<LogStateIndicator
-						fontSize={fontSize}
-						severityText={logData.severity_text}
-						severityNumber={logData.severity_number}
-					/>
-					<div className="log-line-content">
-						<div className={styles.logContainer} data-font-size={fontSize}>
-							{updatedSelecedFields.some((field) => field.name === 'body') && (
-								<LogGeneralField
-									fieldKey="Log"
-									fieldValue={getBodyDisplay(logData.body)}
-									linesPerRow={linesPerRow}
-									fontSize={fontSize}
-								/>
-							)}
-							{flattenLogData.stream && (
-								<LogGeneralField
-									fieldKey="Stream"
-									fieldValue={flattenLogData.stream}
-									fontSize={fontSize}
-								/>
-							)}
-							{updatedSelecedFields.some((field) => field.name === 'timestamp') && (
-								<LogGeneralField
-									fieldKey="Timestamp"
-									fieldValue={timestampValue}
-									fontSize={fontSize}
-								/>
-							)}
+				<div className="log-card-body">
+					<div className="log-line">
+						<LogStateIndicator
+							fontSize={fontSize}
+							severityText={logData.severity_text}
+							severityNumber={logData.severity_number}
+						/>
+						<div className="log-line-content">
+							<div className={styles.logContainer} data-font-size={fontSize}>
+								{updatedSelecedFields.some((field) => field.name === 'body') && (
+									<LogGeneralField
+										fieldKey="Log"
+										fieldValue={getBodyDisplay(logData.body)}
+										linesPerRow={linesPerRow}
+										fontSize={fontSize}
+									/>
+								)}
+								{flattenLogData.stream && (
+									<LogGeneralField
+										fieldKey="Stream"
+										fieldValue={flattenLogData.stream}
+										fontSize={fontSize}
+									/>
+								)}
+								{updatedSelecedFields.some((field) => field.name === 'timestamp') && (
+									<LogGeneralField
+										fieldKey="Timestamp"
+										fieldValue={timestampValue}
+										fontSize={fontSize}
+									/>
+								)}
 
-							{updatedSelecedFields
-								.filter((field) => !['timestamp', 'body'].includes(field.name))
-								.map((field) => {
-									const value = getLogFieldValue(logData, field.name, isBodyJsonEnabled);
-									if (value == null) {
-										return null;
-									}
-									const queryValue = isScalarFieldValue(value) ? value : undefined;
-									return (
-										<LogSelectedField
-											key={field.name}
-											fieldKey={field.name}
-											fieldValue={queryValue ?? coerceToString(value)}
-											onAddToQuery={queryValue === undefined ? undefined : onAddToQuery}
-											fontSize={fontSize}
-										/>
-									);
-								})}
+								{updatedSelecedFields
+									.filter((field) => !['timestamp', 'body'].includes(field.name))
+									.map((field) => {
+										const value = getLogFieldValue(
+											logData,
+											field.name,
+											isBodyJsonEnabled,
+										);
+										if (value == null) {
+											return null;
+										}
+										const queryValue = isScalarFieldValue(value) ? value : undefined;
+										return (
+											<LogSelectedField
+												key={field.name}
+												fieldKey={field.name}
+												fieldValue={queryValue ?? coerceToString(value)}
+												onAddToQuery={queryValue === undefined ? undefined : onAddToQuery}
+												fontSize={fontSize}
+											/>
+										);
+									})}
+							</div>
 						</div>
 					</div>
-				</div>
 
-				{!isReadOnlyLog && (
-					<LogLinesActionButtons
-						handleShowContext={handleShowContext}
-						onLogCopy={onLogCopy}
-					/>
-				)}
-			</Card>
+					{!isReadOnlyLog && (
+						<LogLinesActionButtons
+							handleShowContext={handleShowContext}
+							onLogCopy={onLogCopy}
+						/>
+					)}
+				</div>
+			</div>
 		</>
 	);
 }

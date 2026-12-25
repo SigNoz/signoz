@@ -1,6 +1,6 @@
-import { TableColumnsType as ColumnsType } from 'antd';
 import { Badge } from '@signozhq/ui/badge';
 import { Typography } from '@signozhq/ui/typography';
+import type { ResizeTableColumn } from 'components/ResizeTable';
 import HttpStatusBadge from 'components/HttpStatusBadge/HttpStatusBadge';
 import { TextNoData } from '../../components/TextNoData';
 import { getMs } from 'utils/timeUtils';
@@ -8,9 +8,10 @@ import {
 	BlockLink,
 	getTraceLink,
 } from 'container/TracesExplorer/ListView/utils';
-import { RowData } from 'lib/query/createTableColumnsFromQuery';
 import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { FormatTimezoneAdjustedTimestamp } from 'hooks/useTimezoneFormatter/useTimezoneFormatter';
+import type { TraceRow } from './hooks';
+
 import styles from './traceListColumns.module.scss';
 
 const keyToLabelMap: Record<string, string> = {
@@ -63,14 +64,14 @@ const getValueForKey = (data: Record<string, any>, key: string): any => {
 export const getTraceListColumns = (
 	selectedColumns: BaseAutocompleteData[],
 	formatTimezoneAdjustedTimestamp: FormatTimezoneAdjustedTimestamp,
-): ColumnsType<RowData> => {
-	const columns: ColumnsType<RowData> =
+): ResizeTableColumn<TraceRow>[] => {
+	const columns: ResizeTableColumn<TraceRow>[] =
 		selectedColumns.map(({ dataType, key, type }) => ({
 			title: keyToLabelMap[getPrimaryKey(key)],
 			dataIndex: key,
 			key: `${key}-${dataType}-${type}`,
-			width: 145,
-			render: (value, item): JSX.Element => {
+			width: getPrimaryKey(key) === 'name' ? 220 : 145,
+			render: (value: string | number, item): JSX.Element => {
 				const itemData = item.data as any;
 				const primaryKey = getPrimaryKey(key);
 
@@ -78,7 +79,7 @@ export const getTraceListColumns = (
 					const date =
 						typeof value === 'string'
 							? formatTimezoneAdjustedTimestamp(value)
-							: formatTimezoneAdjustedTimestamp(value / 1e6);
+							: formatTimezoneAdjustedTimestamp(Number(value) / 1e6);
 
 					return (
 						<BlockLink to={getTraceLink(itemData)} openInNewTab>

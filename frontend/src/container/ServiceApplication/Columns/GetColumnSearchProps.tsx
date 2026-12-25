@@ -1,8 +1,9 @@
 import type { Key } from 'react';
 import { AppLink } from 'lib/router/AppLink';
-import { Info, Search } from '@signozhq/icons';
-import { Popconfirm, PopconfirmProps } from 'antd';
-import type { ColumnType } from 'antd/es/table';
+import { Info } from '@signozhq/icons';
+import { Button } from '@signozhq/ui/button';
+import { Popover } from '@signozhq/ui/popover';
+import type { ResizeTableColumn } from 'components/ResizeTable';
 import ROUTES from 'constants/routes';
 import { routeConfig } from 'container/SideNav/config';
 import { getQueryString } from 'container/SideNav/helper';
@@ -25,10 +26,9 @@ const highTopLevelOperationsPopoverDesc = (metrics: string): JSX.Element => (
 export const getColumnSearchProps = (
 	dataIndex: keyof ServicesList,
 	search: string,
-): ColumnType<ServicesList> => ({
+): ResizeTableColumn<ServicesList> => ({
 	filterDropdown,
-	filterIcon: <Search size="md" />,
-	onFilter: (value: Key | boolean, record: ServicesList): boolean => {
+	onFilter: (value: Key, record: ServicesList): boolean => {
 		if (record[dataIndex]) {
 			return (
 				record[dataIndex]
@@ -46,7 +46,7 @@ export const getColumnSearchProps = (
 		const queryString = getQueryString(avialableParams, urlParams);
 		const topLevelOperations = record?.dataWarning?.topLevelOps || [];
 
-		const handleShowTopLevelOperations: PopconfirmProps['onConfirm'] = () => {
+		const handleShowTopLevelOperations = (): void => {
 			navigate(
 				`${ROUTES.APPLICATION}/${encodeURIComponent(metrics)}/top-level-operations`,
 			);
@@ -58,20 +58,34 @@ export const getColumnSearchProps = (
 			topLevelOperations.length > MAX_TOP_LEVEL_OPERATIONS;
 
 		return (
-			<div className={`serviceName ${hasHighTopLevelOperations ? 'error' : ''} `}>
+			<div
+				className={`service-name-cell ${hasHighTopLevelOperations ? 'error' : ''} `}
+			>
 				{hasHighTopLevelOperations && (
-					<Popconfirm
-						title="Too Many Top Level Operations"
-						description={highTopLevelOperationsPopoverDesc(metrics)}
-						placement="right"
-						overlayClassName="service-high-top-level-operations"
-						onConfirm={handleShowTopLevelOperations}
-						trigger={['hover']}
-						showCancel={false}
-						okText="Show Top Level Operations"
+					<Popover
+						openOnHover
+						side="right"
+						align="center"
+						nativeButton={false}
+						trigger={
+							<span>
+								<Info size={14} />
+							</span>
+						}
 					>
-						<Info size={14} />
-					</Popconfirm>
+						<div className="service-high-top-level-operations">
+							<strong>Too Many Top Level Operations</strong>
+							{highTopLevelOperationsPopoverDesc(metrics)}
+							<Button
+								variant="solid"
+								color="primary"
+								size="sm"
+								onClick={handleShowTopLevelOperations}
+							>
+								Show Top Level Operations
+							</Button>
+						</div>
+					</Popover>
 				)}
 
 				<AppLink

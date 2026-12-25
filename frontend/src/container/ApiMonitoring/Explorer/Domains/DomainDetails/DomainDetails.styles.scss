@@ -1,49 +1,25 @@
-.domain-details-drawer-header {
+.domain-details-drawer-header-right-container {
 	display: flex;
-	justify-content: space-between;
 	align-items: center;
-
-	.domain-navigate-cta {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		border-radius: 2px 0px 0px 2px;
-		border: 1px solid var(--l1-border);
-		background: var(--l3-background);
-		box-shadow: 0px 0px 8px 0px rgba(0, 0, 0, 0.1);
-	}
-
-	.domain-details-drawer-header-right-container {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-	}
+	gap: 12px;
 }
 
-.domain-detail-drawer {
-	border-left: 1px solid var(--l1-border);
-	background: var(--l2-background) !important;
-	box-shadow: -4px 10px 16px 2px rgba(0, 0, 0, 0.2);
+.domain-details-drawer-header-ctas {
+	display: flex;
+	gap: 4px;
+}
 
-	.ant-drawer-header {
-		padding: 8px 16px;
-		border-bottom: none;
+.api-monitoring-cell-right {
+	text-align: right;
+}
 
-		align-items: stretch;
+.api-monitoring-cell-center {
+	text-align: center;
+}
 
-		border-bottom: 1px solid var(--l1-border);
-		background: var(--l2-background);
-	}
-
-	.ant-drawer-close {
-		margin-inline-end: 0px;
-	}
-
-	.ant-drawer-body {
-		display: flex;
-		flex-direction: column;
-		padding: 16px;
-	}
+.domain-details-drawer-body {
+	display: flex;
+	flex-direction: column;
 
 	.title {
 		// Typography's only monospace affordance is `code`, which also draws a chip.
@@ -117,12 +93,6 @@
 					font-weight: 600;
 				}
 			}
-
-			.ant-card {
-				&.ant-card-bordered {
-					border: 1px solid var(--l1-border) !important;
-				}
-			}
 		}
 	}
 
@@ -167,16 +137,52 @@
 			letter-spacing: -0.07px;
 		}
 	}
-	// Add border-bottom to table cells when pagination is not present
-	.ant-spin-container:not(:has(.ant-pagination)) .ant-table-cell {
-		border-bottom: 1px solid var(--l1-border) !important;
-	}
 
 	.endpoints-table-container {
 		display: flex;
 		flex-direction: column;
 		border-radius: 3px;
 		border: 1px solid var(--l1-border);
+		--tanstack-cell-padding-override: 12px;
+		--tanstack-table-header-cell-color: var(--l2-foreground);
+		--tanstack-table-cell-color: var(--l1-foreground);
+
+		th {
+			font-size: 11px;
+			line-height: 18px;
+			letter-spacing: 0.44px;
+			text-transform: uppercase;
+
+			.tanstack-header-title {
+				letter-spacing: inherit;
+				text-transform: inherit;
+			}
+		}
+
+		&.highlight-endpoint-column {
+			--tanstack-first-column-bg: color-mix(
+				in srgb,
+				var(--l3-background) 60%,
+				transparent
+			);
+			--tanstack-first-column-header-bg: var(--tanstack-first-column-bg);
+
+			th:not(:first-child) .tanstack-header-title {
+				text-align: right;
+			}
+		}
+
+		--tanstack-table-row-hover-bg: var(--l2-background);
+
+		.endpoint-name-value {
+			display: flex;
+			align-items: center;
+			gap: 4px;
+			width: 100%;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
 
 		.endpoints-table-header {
 			display: flex;
@@ -186,101 +192,6 @@
 			color: var(--l1-foreground);
 			font-size: 14px;
 			line-height: 18px; /* 128.571% */
-		}
-
-		.ant-table {
-			.ant-table-thead > tr > th {
-				padding: 12px;
-				font-size: 12px;
-				line-height: 18px;
-				border-bottom: none;
-
-				color: var(--l2-foreground);
-				font-size: 11px;
-				line-height: 18px;
-				/* 163.636% */
-				letter-spacing: 0.44px;
-				text-transform: uppercase;
-				background: none;
-
-				&::before {
-					background-color: transparent;
-				}
-			}
-
-			.ant-table-thead > tr > th:has(.endpoint-name-header) {
-				background: color-mix(in srgb, var(--l3-background) 60%, transparent);
-			}
-
-			.ant-table-cell {
-				padding: 12px;
-				line-height: 20px;
-				color: var(--l1-foreground);
-				border-bottom: none;
-			}
-
-			.ant-table-cell:has(.endpoint-name-value) {
-				background: color-mix(in srgb, var(--l3-background) 60%, transparent);
-			}
-
-			.ant-table-tbody > tr:hover > td {
-				background-color: var(--l2-background);
-				cursor: pointer;
-			}
-
-			.ant-table-tbody > tr:hover > td:has(.endpoint-name-value) {
-				background-color: var(--l2-background);
-			}
-
-			.ant-table-cell:first-child {
-				text-align: justify;
-			}
-
-			.ant-table-cell:nth-child(2) {
-				padding-left: 16px;
-				padding-right: 16px;
-			}
-
-			.ant-table-cell:nth-child(n + 3) {
-				padding-right: 24px;
-			}
-
-			.column-header {
-				display: flex;
-				align-items: center;
-				justify-content: flex-end;
-				gap: 4px;
-			}
-
-			.ant-table-tbody > tr > td {
-				border-bottom: none;
-			}
-
-			.ant-table-thead
-				> tr
-				> th:not(:last-child):not(.ant-table-selection-column):not(
-					.ant-table-row-expand-icon-cell
-				):not([colspan])::before {
-				background-color: transparent;
-			}
-
-			.ant-empty-normal {
-				visibility: hidden;
-			}
-
-			.table-row-light {
-				background: none;
-			}
-
-			.endpoint-name-value {
-				display: flex;
-				align-items: center;
-				gap: 4px;
-				width: 100%;
-				overflow: hidden;
-				text-overflow: ellipsis;
-				white-space: nowrap;
-			}
 		}
 
 		.no-filtered-endpoints-message-container {
@@ -366,116 +277,42 @@
 		gap: 8px;
 	}
 
-	.ant-select-item,
-	.ant-select-item-option-content {
-		flex: auto;
-		white-space: normal;
-		overflow-wrap: break-word;
-	}
-
 	.status-code-table-container {
 		border-radius: 3px;
 		border: 1px solid var(--l1-border);
-		.ant-table {
-			.ant-table-thead > tr > th {
-				padding: 12px;
-				font-size: 12px;
-				line-height: 18px;
-				border-bottom: none;
+		--tanstack-cell-padding-override: 12px;
+		--tanstack-table-header-cell-color: var(--l2-foreground);
+		--tanstack-table-cell-color: var(--l1-foreground);
 
-				color: var(--l2-foreground);
-				font-size: 11px;
-				line-height: 18px;
-				/* 163.636% */
-				letter-spacing: 0.44px;
-				text-transform: uppercase;
-				background: none;
+		th {
+			font-size: 11px;
+			line-height: 18px;
+			letter-spacing: 0.44px;
+			text-transform: uppercase;
 
-				&::before {
-					background-color: transparent;
-				}
+			.tanstack-header-title {
+				letter-spacing: inherit;
+				text-transform: inherit;
 			}
 
-			.ant-table-thead > tr > th:has(.status-code-header) {
-				background: color-mix(in srgb, var(--l3-background) 60%, transparent);
-			}
-
-			.ant-table-cell {
-				padding: 12px;
-				line-height: 20px;
-				color: var(--l1-foreground);
-				border-bottom: none;
-			}
-
-			.ant-table-cell:has(.status-code-value) {
-				background: color-mix(in srgb, var(--l3-background) 60%, transparent);
-			}
-
-			.ant-table-tbody > tr:hover > td {
-				background: color-mix(in srgb, var(--l1-background) 4%, transparent);
-			}
-
-			.ant-table-tbody > tr:hover > td:has(.status-code-value) {
-				background: color-mix(
-					in srgb,
-					var(--l1-foreground) 4%,
-					color-mix(in srgb, var(--l3-background) 60%, transparent)
-				);
-			}
-
-			.ant-table-cell:first-child {
-				text-align: justify;
-			}
-
-			.ant-table-cell:nth-child(2) {
-				padding-left: 16px;
-				padding-right: 16px;
-			}
-
-			.ant-table-cell:nth-child(n + 3) {
-				padding-right: 24px;
-			}
-
-			.column-header {
-				display: flex;
-				align-items: center;
+			&:not(:first-child) .tanstack-header-title {
 				justify-content: flex-end;
-				gap: 4px;
+				text-align: right;
 			}
+		}
+		--tanstack-first-column-bg: color-mix(
+			in srgb,
+			var(--l3-background) 60%,
+			transparent
+		);
+		--tanstack-first-column-header-bg: var(--tanstack-first-column-bg);
+		--tanstack-table-row-even-bg: var(--l2-background);
 
-			.ant-table-tbody > tr > td {
-				border-bottom: none;
-			}
-
-			.ant-table-thead
-				> tr
-				> th:not(:last-child):not(.ant-table-selection-column):not(
-					.ant-table-row-expand-icon-cell
-				):not([colspan])::before {
-				background-color: transparent;
-			}
-
-			.ant-empty-normal {
-				visibility: hidden;
-			}
-
-			.table-row-light {
-				background: none;
-			}
-
-			.table-row-dark {
-				background: var(--l2-background);
-			}
-
-			.endpoint-name-value {
-				display: flex;
-				align-items: center;
-				gap: 4px;
-				width: 100%;
-				overflow: hidden;
-				text-overflow: ellipsis;
-				white-space: nowrap;
-			}
+		.column-header {
+			display: flex;
+			align-items: center;
+			justify-content: flex-end;
+			gap: 4px;
 		}
 
 		.no-status-code-data-message-container {
@@ -531,15 +368,6 @@
 				gap: 4px;
 			}
 		}
-
-		.refresh-cta {
-			display: inline-flex;
-			border-radius: 2px;
-			background: var(--l1-border);
-			border: none;
-			align-items: center;
-			width: fit-content;
-		}
 	}
 }
 
@@ -549,6 +377,14 @@
 	padding: 10px;
 
 	border: 1px solid var(--l1-border);
+	border-radius: 6px;
+
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	color: var(--l2-foreground);
+	font-size: 14px;
+	line-height: 18px;
 
 	.header {
 		display: flex;
@@ -556,18 +392,6 @@
 	}
 	.graph-container {
 		height: 300px;
-	}
-
-	.ant-card-body {
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-		padding: 0;
-		height: 100%;
-
-		color: var(--l2-foreground);
-		font-size: 14px;
-		line-height: 18px;
 	}
 
 	.chart-container {
@@ -605,93 +429,48 @@
 	.dependent-services-container {
 		border-radius: 3px;
 		border: 1px solid var(--l1-border);
+		position: relative;
+		--tanstack-cell-padding-override: 12px;
+		--tanstack-table-header-cell-color: var(--l2-foreground);
+		--tanstack-table-cell-color: var(--l1-foreground);
 
-		.ant-table {
-			.ant-table-thead > tr > th {
-				padding: 12px;
-				font-size: 12px;
-				line-height: 18px;
-				border-bottom: none;
+		th {
+			font-size: 11px;
+			line-height: 18px;
+			letter-spacing: 0.44px;
+			text-transform: uppercase;
 
-				color: var(--l2-foreground);
-				font-size: 11px;
-				line-height: 18px;
-				/* 163.636% */
-				letter-spacing: 0.44px;
-				text-transform: uppercase;
-				background: none;
-
-				&::before {
-					background-color: transparent;
-				}
+			.tanstack-header-title {
+				letter-spacing: inherit;
+				text-transform: inherit;
 			}
 
-			.ant-table-thead > tr > th:has(.status-code-header) {
-				background: color-mix(in srgb, var(--l3-background) 60%, transparent);
+			&:not(:first-child) .tanstack-header-title {
+				justify-content: flex-end;
+				text-align: right;
 			}
+		}
+		--tanstack-table-cell-bg: var(--l2-background);
+		--tanstack-table-row-hover-bg: color-mix(
+			in srgb,
+			var(--l1-foreground) 4%,
+			transparent
+		);
 
-			.ant-table-cell {
-				padding: 0px;
-				line-height: 20px;
-				color: var(--l1-foreground);
-				border-bottom: none;
-				background: var(--l2-background);
-			}
+		tbody td {
+			padding: 0 12px 0 0;
 
-			.ant-table-cell:has(.col-title) {
-				background: color-mix(in srgb, var(--bg-robin-200) 4%, transparent);
+			&:not(:first-child) {
+				text-align: right;
 			}
+		}
 
-			.ant-table-cell:has(.top-services-item-latency) {
-				text-align: center;
-				opacity: 0.8;
-			}
-
-			.ant-table-cell:has(.top-services-item-latency-title) {
-				text-align: center;
-				opacity: 0.8;
-			}
-
-			.ant-table-tbody > tr:hover > td {
-				background: color-mix(in srgb, var(--l1-foreground) 4%, transparent);
-			}
-
-			.ant-table-cell:first-child {
-				text-align: justify;
-			}
-
-			.ant-table-cell:nth-child(2) {
-				padding-left: 16px;
-				padding-right: 16px;
-			}
-
-			.ant-table-cell:nth-child(n + 3) {
-				padding-right: 24px;
-			}
-
-			.ant-table-tbody > tr > td {
-				border-bottom: none;
-			}
-
-			.ant-table-thead
-				> tr
-				> th:not(:last-child):not(.ant-table-selection-column):not(
-					.ant-table-row-expand-icon-cell
-				):not([colspan])::before {
-				background-color: transparent;
-			}
-
-			.ant-empty-normal {
-				visibility: hidden;
-			}
-
-			.table-row-dark {
-				background: var(--l2-background);
-			}
-
-			.ant-table-content {
-				margin-bottom: 0px;
-			}
+		.api-monitoring-table-spinner {
+			position: absolute;
+			inset: 0;
+			display: flex;
+			align-items: center;
+			justify-content: center;
 		}
 
 		.no-status-code-data-message-container {
@@ -740,6 +519,7 @@
 					border-radius: 50px;
 					padding: 2px 6px;
 					color: var(--l2-foreground);
+					white-space: nowrap;
 					z-index: 2;
 				}
 

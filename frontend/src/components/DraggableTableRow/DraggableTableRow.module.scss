@@ -3,7 +3,7 @@
 	z-index: 1;
 
 	> td {
-		// antd's hover background would otherwise let the rows below show through
+		// The hover background would otherwise let the rows below show through
 		background: var(--l2-background) !important;
 	}
 }

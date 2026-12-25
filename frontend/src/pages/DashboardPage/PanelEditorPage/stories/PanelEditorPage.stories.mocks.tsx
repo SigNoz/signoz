@@ -387,14 +387,8 @@ export const pickSegment = async (
 	}, PAGE_LOAD);
 };
 
-/**
- * The pane's pickers are antd Selects: the element carrying the test id does
- * nothing on click, the combobox inside it is what opens the list.
- */
 export const openConfigSelect = async (testId: string): Promise<void> => {
-	const select = await screen.findByTestId(testId, {}, PAGE_LOAD);
-
-	await userEvent.click(within(select).getByRole('combobox'));
+	await userEvent.click(await screen.findByTestId(testId, {}, PAGE_LOAD));
 };
 
 /**

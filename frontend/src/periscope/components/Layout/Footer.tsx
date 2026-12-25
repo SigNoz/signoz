@@ -4,7 +4,7 @@ import cx from 'classnames';
 import styles from './Layout.module.scss';
 import type { FooterProps } from './types';
 
-/** Drop-in replacement for antd's `Layout.Footer` (5.11). */
+/** The footer of a `Layout`. */
 const Footer = forwardRef<HTMLElement, FooterProps>(function Footer(
 	{ className, ...rest },
 	ref,

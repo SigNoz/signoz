@@ -6,7 +6,6 @@ import {
 	useState,
 	type MouseEvent as ReactMouseEvent,
 } from 'react';
-import { Table } from 'antd';
 import type { DashboardtypesTablePanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import { useResizeObserver } from 'hooks/useDimensions';
 import { prepareScalarTables } from 'pages/DashboardPage/DashboardContainer/queryV5/prepareScalarTables';
@@ -21,15 +20,14 @@ import { getPanelTimeRange } from '../../utils/getPanelTimeRange';
 import { useResizableColumns } from '../../hooks/useResizableColumns';
 import NoData from '../../components/NoData/NoData';
 
-import { computeTableLayout, filterTableRows } from '../../utils/recordTable';
+import RecordTable from '../../components/ResizableTable/RecordTable';
+import { computePageSize, filterTableRows } from '../../utils/recordTable';
 
 import {
 	buildTableColumns,
 	mapTableThresholds,
 	type TableRowData,
 } from './tableColumns';
-
-import styles from './TablePanel.module.scss';
 
 function TablePanelRenderer({
 	panelId,
@@ -44,10 +42,7 @@ function TablePanelRenderer({
 	// Measure the panel so each page roughly fills it (min 10 rows) with a pinned header.
 	const containerRef = useRef<HTMLDivElement>(null);
 	const { height } = useResizeObserver(containerRef);
-	const { pageSize, scrollY } = useMemo(
-		() => computeTableLayout(height),
-		[height],
-	);
+	const pageSize = computePageSize(height);
 
 	// `panel` is narrowed to this kind by PanelRendererProps, so no cast needed.
 	const spec = useMemo<DashboardtypesTablePanelSpecDTO>(
@@ -132,9 +127,9 @@ function TablePanelRenderer({
 	);
 
 	// User-resizable columns, persisted per panel to localStorage.
-	const { columns: resizableColumns, components } = useResizableColumns({
+	const { columns: resizableColumns } = useResizableColumns({
 		panelId,
-		columns: columns ?? [],
+		columns,
 	});
 
 	const dataSource = useMemo<TableRowData[]>(
@@ -158,16 +153,6 @@ function TablePanelRenderer({
 	const [selectedPageSize, setSelectedPageSize] = useState<number>();
 	const effectivePageSize = selectedPageSize ?? pageSize;
 
-	const handlePaginationChange = useCallback(
-		(nextPage: number, nextPageSize: number): void => {
-			setPage(nextPage);
-			if (nextPageSize !== effectivePageSize) {
-				setSelectedPageSize(nextPageSize);
-			}
-		},
-		[effectivePageSize],
-	);
-
 	return (
 		<div
 			ref={containerRef}
@@ -177,22 +162,16 @@ function TablePanelRenderer({
 			{!table || dataSource.length === 0 ? (
 				<NoData isFetching={isFetching} onRetry={refetch} panel={panel} />
 			) : (
-				<div className={styles.container}>
-					<Table
-						size="small"
-						columns={resizableColumns}
-						components={components}
-						dataSource={filteredDataSource}
-						pagination={{
-							current: page,
-							pageSize: effectivePageSize,
-							hideOnSinglePage: true,
-							size: 'small',
-							onChange: handlePaginationChange,
-						}}
-						scroll={{ x: 'max-content', y: scrollY }}
-					/>
-				</div>
+				<RecordTable
+					columns={resizableColumns}
+					rows={filteredDataSource}
+					pagination={{
+						page,
+						pageSize: effectivePageSize,
+						onPageChange: setPage,
+						onPageSizeChange: setSelectedPageSize,
+					}}
+				/>
 			)}
 		</div>
 	);

@@ -86,7 +86,7 @@ describe('Pipelines drag reorder', () => {
 		).resolves.toBeInTheDocument();
 		expect(pipelineRows()[0]).toHaveTextContent(first);
 
-		await user.click(screen.getByTestId('pipeline-alert-ok'));
+		await user.click(screen.getByTestId('pipeline-alert-confirm'));
 
 		expect(pipelineRows()[0]).toHaveTextContent(second);
 		expect(pipelineRows()[1]).toHaveTextContent(first);
@@ -120,7 +120,7 @@ describe('Pipelines drag reorder', () => {
 			screen.queryByText('reorder_pipeline_description'),
 		).not.toBeInTheDocument();
 
-		await user.click(screen.getByTestId('pipeline-alert-ok'));
+		await user.click(screen.getByTestId('pipeline-alert-confirm'));
 
 		expect(expanded.getAllByTestId('pipeline-delete-action')).toHaveLength(3);
 		expect(

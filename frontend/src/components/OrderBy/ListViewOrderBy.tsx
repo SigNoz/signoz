@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Select, Spin } from 'antd';
+import { Combobox, ComboboxItemType } from '@signozhq/ui/combobox';
+import { Spinner } from '@signozhq/ui/spinner';
 import { FieldKeysConfigProp } from 'api/querySuggestions/types';
 import { useFieldKeysSuggestion } from 'hooks/querySuggestions/useFieldKeysSuggestion';
 import { BuilderQueryType, TelemetryFieldKey } from 'types/api/v5/queryRange';
@@ -24,7 +25,11 @@ interface ListViewOrderByProps {
 function Loader({ isLoading }: { isLoading: boolean }): JSX.Element {
 	return (
 		<div className="order-by-loading-container">
-			{isLoading ? <Spin size="default" /> : 'No results found'}
+			{isLoading ? (
+				<Spinner size={20} role="status" aria-label="Loading" />
+			) : (
+				'No results found'
+			)}
 		</div>
 	);
 }
@@ -40,7 +45,7 @@ function ListViewOrderBy({
 	const [searchInput, setSearchInput] = useState('');
 	const [debouncedInput, setDebouncedInput] = useState('');
 	const [selectOptions, setSelectOptions] = useState<
-		{ label: string; value: string; 'data-testid': string }[]
+		{ label: string; value: string }[]
 	>([]);
 	const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -75,16 +80,8 @@ function ListViewOrderBy({
 
 		setSelectOptions(
 			uniqueKeys.flatMap((key) => [
-				{
-					label: `${key} (desc)`,
-					value: `${key}:desc`,
-					'data-testid': 'list-view-order-by-option',
-				},
-				{
-					label: `${key} (asc)`,
-					value: `${key}:asc`,
-					'data-testid': 'list-view-order-by-option',
-				},
+				{ label: `${key} (desc)`, value: `${key}:desc` },
+				{ label: `${key} (asc)`, value: `${key}:asc` },
 			]),
 		);
 	}, [data, searchInput, extraKeysSignature]);
@@ -110,20 +107,34 @@ function ListViewOrderBy({
 		}
 	};
 
+	const items = selectOptions
+		.filter((option) =>
+			option.value.toLowerCase().includes(searchInput.trim().toLowerCase()),
+		)
+		.map((option): ComboboxItemType => ({
+			...option,
+			type: 'item',
+			testId: 'list-view-order-by-option',
+		}));
+
 	return (
-		<Select
-			showSearch
+		<Combobox
 			value={value}
-			onChange={onChange}
-			onSearch={handleSearch}
-			notFoundContent={<Loader isLoading={isLoading} />}
+			onChange={(next): void => {
+				if (next) {
+					onChange(next);
+				}
+			}}
+			items={items}
+			searchInputProps={{
+				placeholder: 'Search',
+				filter: false,
+				onChange: handleSearch,
+			}}
+			noContent={<Loader isLoading={isLoading} />}
 			placeholder="Select a field"
-			style={{ width: 200 }}
-			options={selectOptions}
-			data-testid="list-view-order-by"
-			filterOption={(input, option): boolean =>
-				(option?.value ?? '').toLowerCase().includes(input.trim().toLowerCase())
-			}
+			width={200}
+			testId="list-view-order-by"
 		/>
 	);
 }

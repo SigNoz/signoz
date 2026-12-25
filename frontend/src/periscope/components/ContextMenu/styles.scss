@@ -77,17 +77,21 @@
 	color: var(--muted-foreground);
 }
 
+.context-menu-title {
+	padding: var(--spacing-2) var(--spacing-6);
+	border-bottom: 1px solid var(--l2-border);
+}
+
 // Body-portaled overlay: stay clickable when a modal sets `body { pointer-events: none }`.
 .context-menu {
+	position: relative;
+	z-index: 10000;
 	pointer-events: auto;
 }
 
-.context-menu .ant-popover-inner {
-	padding: 0;
-	border-radius: 6px;
-	max-width: 300px;
-	background: var(--l2-background) !important;
-	border: 1px solid var(--l2-border) !important;
+.context-menu-popup {
+	position: relative;
+	z-index: 10000;
 }
 
 .context-menu-backdrop {

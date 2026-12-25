@@ -117,11 +117,8 @@ async function selectView(user: User, id: string): Promise<void> {
 	await waitFor(() => expect(urlParam('view')).toBe(id));
 }
 
-// A role query walks the whole table; the antd confirm's button is found by text.
 function findConfirmDelete(): Promise<HTMLElement> {
-	return screen.findByText('Delete', {
-		selector: '.ant-modal-confirm button span',
-	});
+	return screen.findByTestId('delete-confirm-dialog-confirm');
 }
 
 describe('ListAlertRules — saved views rail', () => {

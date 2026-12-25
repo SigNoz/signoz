@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Tooltip } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import { Typography } from '@signozhq/ui/typography';
 import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import { listHosts } from 'api/generated/services/inframonitoring';
@@ -124,10 +125,12 @@ function Hosts(): JSX.Element {
 	const controlListPrefix = !showFilters ? (
 		<div className={styles.quickFiltersToggleContainer}>
 			<Button
-				className="periscope-btn ghost"
-				type="text"
-				size="small"
-				data-testid="quick-filters-toggle"
+				icon
+				variant="ghost"
+				color="secondary"
+				size="sm"
+				aria-label="Toggle quick filters"
+				testId="quick-filters-toggle"
 				onClick={handleFilterVisibilityChange}
 			>
 				<Filter size={14} />

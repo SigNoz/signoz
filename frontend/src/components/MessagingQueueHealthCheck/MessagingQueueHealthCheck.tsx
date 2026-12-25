@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
-import cx from 'classnames';
 import { Bolt, FolderTree } from '@signozhq/icons';
 import { MessagingQueueHealthCheckService } from 'pages/MessagingQueues/MessagingQueuesUtils';
 
@@ -77,20 +76,22 @@ function MessagingQueueHealthCheck({
 	return (
 		<div>
 			<Button
+				variant="outlined"
+				color="secondary"
+				size="md"
 				onClick={(): void => setCheckListOpen(true)}
 				loading={loading}
-				className={cx(
-					'config-btn',
-					missingConfiguration ? 'missing-config-btn' : '',
-				)}
-				icon={<Bolt size={12} />}
+				prefix={
+					<Bolt
+						size={12}
+						color={missingConfiguration ? 'var(--bg-amber-400)' : undefined}
+					/>
+				}
+				suffix={<FolderTree size={14} />}
 			>
-				<div className="config-btn-content">
-					{missingConfiguration
-						? `Missing Configuration (${missingConfiguration})`
-						: 'Configuration'}
-				</div>
-				<FolderTree size={14} />
+				{missingConfiguration
+					? `Missing Configuration (${missingConfiguration})`
+					: 'Configuration'}
 			</Button>
 			<AttributeCheckList
 				visible={checkListOpen}

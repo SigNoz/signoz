@@ -1,0 +1,28 @@
+.container {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-6);
+	padding: var(--spacing-8);
+}
+
+.header,
+.threshold {
+	display: flex;
+	align-items: center;
+}
+
+.threshold {
+	justify-content: space-between;
+	gap: var(--spacing-8);
+}
+
+.header {
+	justify-content: space-between;
+	font-weight: 500;
+}
+
+.actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--spacing-4);
+}

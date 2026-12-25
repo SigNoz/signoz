@@ -14,6 +14,7 @@ function ApiMonitoringPage(): JSX.Element {
 	return (
 		<RouteTab
 			className="api-monitoring-page"
+			flushTabBar
 			routes={routes}
 			activeKey={pathname}
 		/>

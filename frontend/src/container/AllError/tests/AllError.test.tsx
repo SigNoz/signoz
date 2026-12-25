@@ -1,11 +1,6 @@
+import { NuqsAdapter } from 'nuqs/adapters/react-router/v7';
 import { render } from '@testing-library/react';
-import {
-	fireEvent,
-	screen,
-	userEvent,
-	waitFor,
-	within,
-} from 'tests/test-utils';
+import { fireEvent, screen, userEvent, waitFor } from 'tests/test-utils';
 import { ENVIRONMENT } from 'constants/env';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
@@ -62,11 +57,13 @@ function Exceptions({
 }): JSX.Element {
 	return (
 		<TestRouter initialRoute={initUrl ?? '/exceptions'}>
-			<TimezoneProvider>
-				<MockQueryClientProvider>
-					<AllErrors />
-				</MockQueryClientProvider>
-			</TimezoneProvider>
+			<NuqsAdapter>
+				<TimezoneProvider>
+					<MockQueryClientProvider>
+						<AllErrors />
+					</MockQueryClientProvider>
+				</TimezoneProvider>
+			</NuqsAdapter>
 		</TestRouter>
 	);
 }
@@ -104,21 +101,24 @@ describe('Exceptions - All Errors', () => {
 		render(<Exceptions />);
 		await screen.findByText(/redis timeout/i);
 
-		const caretIconUp = screen.getAllByLabelText('caret-up')[0];
-		const caretIconDown = screen.getAllByLabelText('caret-down')[0];
+		const sortButton = screen.getByTitle('Exception Type');
+		const header = screen.getByRole('columnheader', { name: /exception type/i });
 
 		// sort by ascending
-		expect(caretIconUp.className).not.toContain('active');
-		fireEvent.click(caretIconUp);
-		expect(caretIconUp.className).toContain('active');
+		expect(header).not.toHaveAttribute('aria-sort', 'ascending');
+		fireEvent.click(sortButton);
+		await waitFor(() => expect(header).toHaveAttribute('aria-sort', 'ascending'));
 		let queryParams = new URLSearchParams(window.location.search);
 		expect(queryParams.get('order')).toBe('ascending');
 		expect(queryParams.get('orderParam')).toBe('exceptionType');
 
 		// sort by descending
-		expect(caretIconDown.className).not.toContain('active');
-		fireEvent.click(caretIconDown);
-		expect(caretIconDown.className).toContain('active');
+		fireEvent.click(screen.getByTitle('Exception Type'));
+		await waitFor(() =>
+			expect(
+				screen.getByRole('columnheader', { name: /exception type/i }),
+			).toHaveAttribute('aria-sort', 'descending'),
+		);
 		queryParams = new URLSearchParams(window.location.search);
 		expect(queryParams.get('order')).toBe('descending');
 	});
@@ -144,7 +144,7 @@ describe('Exceptions - All Errors', () => {
 			// Wait for initial load
 			await screen.findByText(/redis timeout/i);
 
-			await user.click(within(screen.getByTitle('Next Page')).getByRole('button'));
+			await user.click(screen.getByRole('button', { name: /next page/i }));
 
 			await waitFor(() => {
 				const qp = new URLSearchParams(window.location.search);
@@ -161,7 +161,10 @@ describe('Exceptions - All Errors', () => {
 				<Exceptions initUrl="/exceptions?pageSize=100&offset=100&order=ascending&orderParam=serviceName" />,
 			);
 			await screen.findByText(/redis timeout/i);
-			expect(screen.getByTitle('2')).toHaveClass('ant-pagination-item-active');
+			expect(screen.getByRole('button', { name: 'Page 2' })).toHaveAttribute(
+				'aria-current',
+				'page',
+			);
 			const qp = new URLSearchParams(window.location.search);
 			expect(qp.get('pageSize')).toBe('100');
 			expect(qp.get('offset')).toBe('100');
@@ -174,7 +177,7 @@ describe('Exceptions - All Errors', () => {
 				<Exceptions initUrl="/exceptions?pageSize=100&offset=0&order=ascending&orderParam=serviceName" />,
 			);
 			await screen.findByText(/redis timeout/i);
-			await user.click(within(screen.getByTitle('3')).getByText('3'));
+			await user.click(screen.getByRole('button', { name: 'Page 3' }));
 			await waitFor(() => {
 				const qp = new URLSearchParams(window.location.search);
 				expect(qp.get('offset')).toBe('200');

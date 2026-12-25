@@ -51,21 +51,6 @@
 		max-width: 100%;
 		box-sizing: border-box;
 	}
-
-	> :global(.ant-table-wrapper) {
-		width: 100%;
-		max-width: 100%;
-
-		:global(.ant-spin-container) {
-			display: flex !important;
-			flex-direction: column;
-		}
-
-		:global(.ant-table),
-		:global(.ant-table-container) {
-			max-width: 100%;
-		}
-	}
 }
 
 .listContainerFiltersVisible {

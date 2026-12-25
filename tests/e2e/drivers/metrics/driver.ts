@@ -6,7 +6,11 @@ import {
 	type Response,
 } from '@playwright/test';
 
-import { antdDriver } from '../antd';
+import {
+	addGroupByAt,
+	openSelect,
+	pickMetricAt,
+} from '../query-builder/controls';
 import { apiDriver } from '../api';
 import { comboboxAt } from '../combobox';
 import { inputField } from '../input';
@@ -21,6 +25,7 @@ import { editorDriver, type PanelEditor } from '../panel-editor';
 import { driver, SEEDED_DATA_TIMEOUT, type Layer } from '../kit';
 import { querySearchDriver, type QuerySearch } from '../querysearch';
 import { savedViewsDriver, type SavedViews } from '../savedviews';
+import { toastByText } from '../toast';
 import type {
 	MetricreductionruletypesGettableReductionRuleDTO,
 	MetricsexplorertypesMetricMetadataDTO,
@@ -93,29 +98,19 @@ function body<T>(request: Request): T {
 	return request.postDataJSON() as T;
 }
 
-/** An antd single select: open, optionally search, pick the exact label. */
-async function pickSingle(
+/** A `@signozhq/ui` Select: open and pick the exact label. */
+async function pickOption(
 	page: Page,
 	select: Locator,
 	label: string,
-	search?: string,
 ): Promise<void> {
-	const antd = antdDriver(page);
 	await select.click();
-	if (search !== undefined) {
-		await select.locator('input[role="combobox"]').fill(search);
-	}
-	const dropdown = await antd.ownDropdown(select);
-	await dropdown
-		.locator('.ant-select-item-option')
-		.filter({ has: page.getByText(label, { exact: true }) })
-		.first()
-		.click();
-	await expect(select).not.toHaveClass(/ant-select-open/);
+	await page.getByRole('option', { name: label, exact: true }).click();
+	await expect(select).toHaveAttribute('aria-expanded', 'false');
 }
 
 export function toast(page: Page, text: string | RegExp): Locator {
-	return page.locator('.ant-notification-notice').filter({ hasText: text });
+	return toastByText(page, text);
 }
 
 // ─── Summary, details, inspect ───────────────────────────────────────────────
@@ -198,6 +193,8 @@ export interface Metrics {
 	toast(text: string | RegExp): Locator;
 }
 
+const ROW_TEST_ID = 'metrics-table-row-';
+
 export function metricsDriver(page: Page): Metrics {
 	const api = apiDriver(page);
 	const search = querySearchDriver(page, {
@@ -256,7 +253,7 @@ export function metricsDriver(page: Page): Metrics {
 				.getByRole('button', { name: value, exact: true }),
 
 		attributesSearch: async (text) => {
-			await page.getByTestId('all-attributes-search').fill(text);
+			await inputField(page, 'all-attributes-search').fill(text);
 		},
 	};
 
@@ -287,9 +284,9 @@ export function metricsDriver(page: Page): Metrics {
 		},
 
 		setType: (label) =>
-			pickSingle(page, page.getByTestId('metric-type-select'), label),
+			pickOption(page, page.getByTestId('metric-type-select'), label),
 		setTemporality: (label) =>
-			pickSingle(page, page.getByTestId('temporality-select'), label),
+			pickOption(page, page.getByTestId('temporality-select'), label),
 		setUnit: (label) =>
 			comboboxAt(page, page.getByTestId('unit-select')).pick(label),
 		setDescription: async (text) => {
@@ -372,31 +369,30 @@ export function metricsDriver(page: Page): Metrics {
 		},
 
 		table,
-		row: (name) => table().locator(`tr[data-row-key="${name}"]`),
+		row: (name) => table().getByTestId(`${ROW_TEST_ID}${name}`),
 		cell: (name, column) =>
 			metrics.row(name).locator('td').nth(COLUMN_INDEX[column]),
 
 		rowOrder: async (names) => {
 			const keys = await table()
-				.locator('tr[data-row-key]')
-				.evaluateAll((rows) => rows.map((row) => row.getAttribute('data-row-key')));
-			return keys.filter((key): key is string => !!key && names.includes(key));
+				.locator(`tr[data-testid^="${ROW_TEST_ID}"]`)
+				.evaluateAll((rows) => rows.map((row) => row.getAttribute('data-testid')));
+			return keys
+				.map((key) => key?.slice(ROW_TEST_ID.length) ?? '')
+				.filter((key) => names.includes(key));
 		},
 
 		sortBy: async (column) => {
-			await table().locator('th').filter({ hasText: column }).click();
+			await table()
+				.locator('th button.tanstack-header-title')
+				.filter({ hasText: column })
+				.click();
 		},
 
 		setPageSize: async (size) => {
-			const changer = page
-				.locator('.ant-pagination-options')
-				.locator('.ant-select')
-				.first();
-			await changer.click();
+			await page.getByTestId('metrics-table-pagination-page-size-select').click();
 			await page
-				.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')
-				.locator('.ant-select-item-option')
-				.filter({ hasText: `${size} / page` })
+				.getByTestId(`metrics-table-pagination-page-size-select-item-${size}`)
 				.click();
 		},
 
@@ -406,14 +402,18 @@ export function metricsDriver(page: Page): Metrics {
 			page.getByTestId('metrics-treemap-container').locator('svg').first(),
 
 		setTreemapMode: (label) =>
-			pickSingle(page, page.getByTestId('metrics-treemap-view-select'), label),
+			pickOption(page, page.getByTestId('metrics-treemap-view-select'), label),
 
 		tile: (name) => page.getByTestId(`metrics-treemap-tile-${name}`),
 
 		searchMetricName: async (name) => {
 			await page.getByTestId('metric-name-search-button').click();
-			await page.getByTestId('metric-name-search-input').fill(name);
-			await page.getByRole('menuitem', { name, exact: true }).first().click();
+			await page.getByTestId('metric-name-search-input-field').fill(name);
+			await page
+				.getByTestId('metric-name-search-list')
+				.getByRole('button', { name, exact: true })
+				.first()
+				.click();
 		},
 
 		// A row click can land while the list re-renders from a second stats
@@ -495,7 +495,6 @@ export function metricsExplorerDriver(
 	page: Page,
 	{ path = EXPLORER_PATH }: { path?: string } = {},
 ): MetricsExplorer {
-	const antd = antdDriver(page);
 	const selector = (index = 0): Locator =>
 		page.getByTestId(`metric-name-selector-${index}`);
 
@@ -507,28 +506,15 @@ export function metricsExplorerDriver(
 		},
 
 		metricSelector: selector,
-		metricInput: (index = 0) => selector(index).locator('input'),
+		metricInput: selector,
 
-		openMetricOptions: async (index = 0) => {
-			await selector(index).click();
-			return (await antd.ownDropdown(selector(index))).locator(
-				'.ant-select-item-option',
-			);
-		},
+		openMetricOptions: (index = 0) => openSelect(page, selector(index)),
 
-		pickMetric: async (name, index = 0) => {
-			await selector(index).click();
-			await explorer.metricInput(index).fill(name);
-			const option = (await antd.ownDropdown(selector(index)))
-				.locator('.ant-select-item-option')
-				.filter({ hasText: name })
-				.first();
-			await option.click({ timeout: SEEDED_DATA_TIMEOUT });
-			await expect(explorer.metricInput(index)).toHaveValue(name);
-		},
+		pickMetric: (name, index = 0) =>
+			pickMetricAt(page, selector(index), name, SEEDED_DATA_TIMEOUT),
 
 		groupBy: (attribute) =>
-			antd.pickByName(page.getByTestId('group-by').first(), attribute),
+			addGroupByAt(page, page.getByTestId('group-by').first(), attribute),
 
 		run: async () => {
 			const response = page.waitForResponse((res) => isQueryRange(res.request()));
@@ -567,14 +553,8 @@ export function metricsExplorerDriver(
 			await expect(dialog).toBeVisible();
 			const select = page.getByTestId('export-dashboard-select');
 			await select.click();
-			await select.locator('input[role="combobox"]').fill(title);
-			await (
-				await antd.ownDropdown(select)
-			)
-				.locator('.ant-select-item-option')
-				.filter({ hasText: title })
-				.first()
-				.click();
+			await page.getByPlaceholder('Search dashboards').fill(title);
+			await page.getByRole('option', { name: title }).first().click();
 			await page.getByTestId('export-panel-export').click();
 			await expect(page).toHaveURL(/\/dashboard\/[^/]+\/panel\//);
 		},
@@ -662,7 +642,6 @@ const isRuleWrite = (response: Response): boolean => {
 
 export function volumeControlDriver(page: Page): VolumeControl {
 	const api = apiDriver(page);
-	const antd = antdDriver(page);
 	const tab = (): Locator => page.getByTestId('volume-control-tab');
 	const drawerRoot = (): Locator =>
 		page.getByTestId('volume-control-config-drawer');
@@ -727,7 +706,7 @@ export function volumeControlDriver(page: Page): VolumeControl {
 					url.searchParams.get('search') === text
 				);
 			});
-			await page.getByTestId('volume-control-search').fill(text);
+			await inputField(page, 'volume-control-search').fill(text);
 			expect((await listed).ok()).toBe(true);
 		},
 
@@ -735,7 +714,10 @@ export function volumeControlDriver(page: Page): VolumeControl {
 		stats: () => page.getByTestId('volume-control-stats'),
 		chart: () => page.getByTestId('volume-control-chart'),
 		empty: () => page.getByTestId('volume-control-tab-empty'),
-		row: (metric) => tab().locator(`tr[data-row-key="${metric}"]`),
+		row: (metric) =>
+			tab()
+				.locator('tbody tr')
+				.filter({ has: page.getByTestId(`volume-control-manage-${metric}`) }),
 		// METRIC, STATUS, MODE: the table's column order.
 		mode: (metric) => vc.row(metric).locator('td').nth(2),
 		badge: (metric, state) => vc.row(metric).getByTestId(`vc-badge-${state}`),
@@ -751,28 +733,16 @@ export function volumeControlDriver(page: Page): VolumeControl {
 				await page.getByTestId(`volume-control-mode-${mode}`).click();
 			},
 			pickLabels: async (labels) => {
-				const select = page.getByTestId('volume-control-label-select');
+				const select = comboboxAt(
+					page,
+					page.getByTestId('volume-control-label-select'),
+				);
 				for (const label of labels) {
-					// Escape would close the drawer along with the dropdown, so close
-					// the dropdown by clicking the field's label instead.
+					const before = await select.chips().count();
 					// eslint-disable-next-line no-await-in-loop
-					await expect(select).not.toHaveClass(/ant-select-loading/);
-					const before = await antd.selectedTags(select).count();
-					await select.click();
-					await select.locator('input[role="combobox"]').fill(label);
-					const dropdown = await antd.ownDropdown(select);
-					const option = dropdown
-						.locator('.ant-select-item-option')
-						.filter({ hasText: label })
-						.first();
-					await expect(
-						option,
-						`attribute key "${label}" never listed: the metric has no sample in the tab's 15m window`,
-					).toBeVisible({ timeout: 20_000 });
-					await option.click();
-					await drawerRoot().getByText('Attributes', { exact: true }).click();
-					await expect(select).not.toHaveClass(/ant-select-open/);
-					await expect(antd.selectedTags(select)).toHaveCount(before + 1);
+					await select.pick(label);
+					// eslint-disable-next-line no-await-in-loop
+					await expect(select.chips()).toHaveCount(before + 1);
 				}
 			},
 			impact: () => page.getByTestId('volume-control-impact'),

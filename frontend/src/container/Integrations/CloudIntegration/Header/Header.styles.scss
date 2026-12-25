@@ -10,17 +10,4 @@
 		align-items: center;
 		padding: 6px 0px 6px;
 	}
-
-	&__breadcrumb-link {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-
-	&__breadcrumb-title {
-		color: var(--l1-foreground);
-		font-size: 14px;
-		line-height: 20px; /* 142.857% */
-		letter-spacing: -0.07px;
-	}
 }

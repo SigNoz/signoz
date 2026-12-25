@@ -179,11 +179,8 @@ const openViewPanelModal =
 		await clickPanelAction(canvasElement, panelId, 'View');
 		await screen.findByText(/\(View mode\)/);
 		if (tab) {
-			// Once focused, antd prefixes the tab's name with "Tab 2 of 4".
-			const name = (accessibleName: string): boolean =>
-				accessibleName.endsWith(tab);
-			await userEvent.click(await screen.findByRole('tab', { name }));
-			await screen.findByRole('tab', { name, selected: true });
+			await userEvent.click(await screen.findByRole('tab', { name: tab }));
+			await screen.findByRole('tab', { name: tab, selected: true });
 		}
 	};
 

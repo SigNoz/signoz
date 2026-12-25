@@ -102,7 +102,6 @@ function LogsExplorerViewsContainer({
 	const [page, setPage] = useState<number>(1);
 	const [logs, setLogs] = useState<ILog[]>([]);
 	const [requestData, setRequestData] = useState<Query | null>(null);
-	const [listChartQuery, setListChartQuery] = useState<Query | null>(null);
 
 	const orderBy = useMemo(() => getListOrderBy(stagedQuery), [stagedQuery]);
 
@@ -124,10 +123,10 @@ function LogsExplorerViewsContainer({
 		return logs.length >= listQuery.limit;
 	}, [logs.length, listQuery]);
 
-	useEffect(() => {
-		const modifiedQuery = getFrequencyChartData(stagedQuery, activeLogId);
-		setListChartQuery(modifiedQuery);
-	}, [stagedQuery, activeLogId]);
+	const listChartQuery = useMemo(
+		() => getFrequencyChartData(stagedQuery, activeLogId),
+		[stagedQuery, activeLogId],
+	);
 
 	const exportDefaultQuery = useMemo(
 		() => getExportQueryData(requestData, selectedPanelType),
@@ -173,7 +172,9 @@ function LogsExplorerViewsContainer({
 			{
 				placeholderData: keepPreviousData,
 				showLastVisit: selectedPanelType === PANEL_TYPES.LIST && !activeLogId,
-				enabled: !isLimit && !!requestData,
+				// `requestData` follows the staged query one render late, and the time range
+				// can change in between: that render would fetch the query before it.
+				enabled: !isLimit && !!requestData && requestData.id === stagedQuery?.id,
 			},
 			{
 				...(activeLogId &&

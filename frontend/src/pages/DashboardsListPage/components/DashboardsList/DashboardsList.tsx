@@ -175,6 +175,7 @@ function DashboardsList(): JSX.Element {
 		data: response,
 		isLoading,
 		isFetching,
+		isPlaceholderData,
 		error,
 		refetch,
 	} = useListDashboardsForUserV2(listParams, {
@@ -391,7 +392,7 @@ function DashboardsList(): JSX.Element {
 									onPageChange={setPage}
 									showUpdatedAt={visibleColumns.updatedAt}
 									showUpdatedBy={visibleColumns.updatedBy}
-									loading={isFetching}
+									loading={isLoading || isPlaceholderData}
 								/>
 							</AuthZGuardContent>
 						</div>

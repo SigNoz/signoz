@@ -32,6 +32,7 @@ interface VirtualTableProps<TData, TItemKey> {
 	context: TableRowContext<TData, TItemKey>;
 	colGroup: ReactNode;
 	header: ReactNode;
+	emptyRow?: ReactNode;
 	onEndReached?: (index: number) => void;
 	scrollerProps?: Omit<HTMLAttributes<HTMLDivElement>, 'data'>;
 	className?: string;
@@ -45,6 +46,7 @@ function VirtualTableInner<TData, TItemKey = string>(
 		context,
 		colGroup,
 		header,
+		emptyRow,
 		onEndReached,
 		scrollerProps,
 		className,
@@ -92,9 +94,12 @@ function VirtualTableInner<TData, TItemKey = string>(
 			<div style={VIEWPORT_STYLE}>
 				<table className={tableStyles.tanStackTable}>
 					{colGroup}
-					<thead ref={headRef} style={HEAD_STYLE}>
-						{header}
-					</thead>
+					{header && (
+						<thead ref={headRef} style={HEAD_STYLE}>
+							{header}
+						</thead>
+					)}
+					{emptyRow}
 					<tbody>
 						<VirtualTableSpacer height={virtualRows[0]?.start ?? 0} />
 						{virtualRows.map(({ index }) => (

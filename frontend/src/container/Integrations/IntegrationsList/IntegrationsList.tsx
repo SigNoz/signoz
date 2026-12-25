@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Badge } from '@signozhq/ui/badge';
-import { Button, Skeleton } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import { Typography } from '@signozhq/ui/typography';
 import { useGetAllIntegrations } from 'hooks/Integrations/useGetAllIntegrations';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
@@ -66,10 +67,11 @@ function IntegrationsList(props: IntegrationsListProps): JSX.Element {
 					</Typography>
 					<div className="error-btns">
 						<Button
-							type="primary"
-							className="retry-btn"
+							variant="solid"
+							color="primary"
+							size="md"
 							onClick={(): Promise<any> => refetch()}
-							icon={<RotateCw size={14} />}
+							prefix={<RotateCw size={14} />}
 						>
 							Retry
 						</Button>
@@ -110,11 +112,11 @@ function IntegrationsList(props: IntegrationsListProps): JSX.Element {
 
 			{loading && (
 				<div className="loading-container">
-					<Skeleton.Input active size="large" className="skeleton-item" />
-					<Skeleton.Input active size="large" className="skeleton-item" />
-					<Skeleton.Input active size="large" className="skeleton-item" />
-					<Skeleton.Input active size="large" className="skeleton-item" />
-					<Skeleton.Input active size="large" className="skeleton-item" />
+					<Skeleton.Input size="md" />
+					<Skeleton.Input size="md" />
+					<Skeleton.Input size="md" />
+					<Skeleton.Input size="md" />
+					<Skeleton.Input size="md" />
 				</div>
 			)}
 

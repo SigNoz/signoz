@@ -3,13 +3,10 @@ import { Controller, useFormContext } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
 import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
-import { Input as AntdInput } from 'antd';
 
 import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
 import FormField from '../FormField';
-
-const { TextArea } = AntdInput;
 
 /**
  * The API models the chat and the topic as integers. An empty or half-typed box
@@ -120,9 +117,11 @@ function TelegramSettings({ readOnly }: TelegramSettingsProps): JSX.Element {
 						control={control}
 						name="title"
 						render={({ field }): JSX.Element => (
-							<TextArea
+							<Input.TextArea
+								disabledTooltip={undefined}
+								enterKeyHint="enter"
 								rows={2}
-								data-testid="telegram-title-textarea"
+								testId="telegram-title-textarea"
 								value={(field.value as string) ?? ''}
 								onChange={field.onChange}
 								disabled={readOnly}
@@ -140,9 +139,11 @@ function TelegramSettings({ readOnly }: TelegramSettingsProps): JSX.Element {
 						control={control}
 						name="message"
 						render={({ field }): JSX.Element => (
-							<TextArea
+							<Input.TextArea
+								disabledTooltip={undefined}
+								enterKeyHint="enter"
 								rows={6}
-								data-testid="telegram-message-textarea"
+								testId="telegram-message-textarea"
 								value={(field.value as string) ?? ''}
 								onChange={field.onChange}
 								disabled={readOnly}

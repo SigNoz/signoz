@@ -25,7 +25,7 @@ export const filterLegend = async (
 		{},
 		PANEL_LOAD,
 	);
-	await userEvent.type(search, SEARCH_TERM);
+	await userEvent.type(within(search).getByRole('textbox'), SEARCH_TERM);
 	await waitFor(async () => {
 		const rows = root.querySelectorAll('[data-legend-item-id]');
 		await expect(rows).toHaveLength(1);
@@ -38,7 +38,7 @@ export const filterLegend = async (
 
 const tableRows = (root: HTMLElement): NodeListOf<Element> =>
 	root.querySelectorAll(
-		'[data-testid="table-panel-renderer"] tbody tr.ant-table-row',
+		'[data-testid="table-panel-renderer"] tbody tr[data-index]',
 	);
 
 /** Opens the Table's header search, narrows it to one service, then clears it. */

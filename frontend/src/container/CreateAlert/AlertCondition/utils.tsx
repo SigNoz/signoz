@@ -1,7 +1,6 @@
-import { Button, SelectProps } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
-import type { BaseOptionType, DefaultOptionType } from 'antd/es/select';
 import { getInvolvedQueriesInTraceOperator } from 'components/QueryBuilderV2/QueryV2/TraceOperator/utils/utils';
 import { YAxisSource } from 'components/YAxisUnitSelector/types';
 import { getYAxisCategories } from 'components/YAxisUnitSelector/utils';
@@ -18,26 +17,35 @@ import { QueryFunction } from 'types/api/v5/queryRange';
 import { EQueryType } from 'types/common/dashboard';
 
 import { ROUTING_POLICIES_ROUTE } from './constants';
+import type { SelectOption } from '../components/OptionSelect/OptionSelect';
 import { Threshold } from '../context/types';
 import { RoutingPolicyBannerProps } from './types';
 
-export function getQueryNames(currentQuery: Query): BaseOptionType[] {
+const getQueryNameOptions = (
+	queries: Parameters<typeof getSelectedQueryOptions>[0],
+): SelectOption[] =>
+	(getSelectedQueryOptions(queries) ?? []).map(({ value }) => {
+		const name = String(value);
+		return { label: name, value: name };
+	});
+
+export function getQueryNames(currentQuery: Query): SelectOption[] {
 	const builder = getActiveBuilder(currentQuery);
 	const involvedQueriesInTraceOperator = getInvolvedQueriesInTraceOperator(
 		builder.queryTraceOperator,
 	);
-	const getBuilderQueryNames = (): SelectProps['options'] => [
-		...(getSelectedQueryOptions(builder.queryData)?.filter(
-			(option) => !involvedQueriesInTraceOperator.includes(option.value as string),
-		) || []),
-		...(getSelectedQueryOptions(builder.queryFormulas) || []),
-		...(getSelectedQueryOptions(builder.queryTraceOperator) || []),
+	const getBuilderQueryNames = (): SelectOption[] => [
+		...getQueryNameOptions(builder.queryData).filter(
+			(option) => !involvedQueriesInTraceOperator.includes(option.value),
+		),
+		...getQueryNameOptions(builder.queryFormulas),
+		...getQueryNameOptions(builder.queryTraceOperator),
 	];
-	const queryConfig: Record<EQueryType, () => SelectProps['options']> = {
+	const queryConfig: Record<EQueryType, () => SelectOption[]> = {
 		[EQueryType.QUERY_BUILDER]: getBuilderQueryNames,
-		[EQueryType.PROM]: () => getSelectedQueryOptions(currentQuery.promql),
+		[EQueryType.PROM]: () => getQueryNameOptions(currentQuery.promql),
 		[EQueryType.CLICKHOUSE]: () =>
-			getSelectedQueryOptions(currentQuery.clickhouse_sql),
+			getQueryNameOptions(currentQuery.clickhouse_sql),
 		[EQueryType.AI_QUERY_BUILDER]: getBuilderQueryNames,
 	};
 
@@ -71,7 +79,7 @@ export function getCategoryByOptionId(id: string): string | undefined {
 
 export function getCategorySelectOptionByName(
 	name: string | undefined,
-): DefaultOptionType[] {
+): SelectOption[] {
 	if (!name) {
 		return [];
 	}
@@ -87,7 +95,7 @@ export function getCategorySelectOptionByName(
 			?.units.map((unit) => ({
 				label: unit.name,
 				value: unit.id,
-				'data-testid': `threshold-unit-select-option-${unit.id}`,
+				testId: `threshold-unit-select-option-${unit.id}`,
 			})) || []
 	);
 }
@@ -453,13 +461,14 @@ export function RoutingPolicyBanner({
 					}}
 				/>
 				<Button
-					type="link"
-					className="view-routing-policies-button"
-					data-testid="view-routing-policies-button"
+					variant="link"
+					color="primary"
+					size="md"
+					suffix={<ArrowRight size={14} />}
+					testId="view-routing-policies-button"
 					onClick={(): void => safeNavigate(ROUTING_POLICIES_ROUTE)}
 				>
 					View Routing Policies
-					<ArrowRight size={14} />
 				</Button>
 			</div>
 		</div>

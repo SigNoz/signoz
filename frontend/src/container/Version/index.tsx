@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Form } from 'antd';
 import { CircleCheck, CloudUpload, Info, Wrench } from '@signozhq/icons';
 import { Input } from '@signozhq/ui/input';
 import { useAppVersion } from 'hooks/useAppVersion';
@@ -11,7 +10,6 @@ import { githubReleaseURL } from './constant';
 import './Version.styles.scss';
 
 function Version(): JSX.Element {
-	const [form] = Form.useForm();
 	const { t } = useTranslation();
 
 	const {
@@ -44,40 +42,39 @@ function Version(): JSX.Element {
 
 			<div className="version-page-container">
 				<div className="version-card">
-					<Form
-						wrapperCol={{
-							span: 14,
-						}}
-						labelCol={{
-							span: 3,
-						}}
-						layout="horizontal"
-						form={form}
-						labelAlign="left"
-					>
-						<Form.Item label={t('current_version')}>
+					<div className="version-fields">
+						<label htmlFor="current-version">{t('current_version')}</label>
+						<div className="version-field">
 							<Input
+								id="current-version"
 								readOnly
 								readOnlyTooltip={undefined}
 								maxWidth={183}
 								value={isCurrentVersionError ? t('n_a').toString() : currentVersion}
 								placeholder={t('current_version')}
 							/>
-						</Form.Item>
+						</div>
 
-						<Form.Item label={t('latest_version')}>
+						<label htmlFor="latest-version">{t('latest_version')}</label>
+						<div className="version-field">
 							<Input
+								id="latest-version"
 								readOnly
 								readOnlyTooltip={undefined}
 								maxWidth={183}
 								value={isLatestVersionError ? t('n_a').toString() : latestVersion}
 								placeholder={t('latest_version')}
 							/>
-							<Button href={latestVersionUrl} target="_blank" type="link">
+							<a
+								className="version-release-notes"
+								href={latestVersionUrl}
+								target="_blank"
+								rel="noreferrer"
+							>
 								{t('release_notes')}
-							</Button>
-						</Form.Item>
-					</Form>
+							</a>
+						</div>
+					</div>
 
 					{!isError && isLatestVersion && (
 						<div className="version-page-latest-version-container">
@@ -100,15 +97,15 @@ function Version(): JSX.Element {
 
 					{!isError && !isLatestVersion && (
 						<div className="version-page-upgrade-container">
-							<Button
+							<a
+								className="version-page-upgrade-link"
 								href="https://signoz.io/docs/opentelemetry-collection-agents/docker/overview/"
 								target="_blank"
-								type="primary"
-								className="periscope-btn primary"
-								icon={<CloudUpload size={16} />}
+								rel="noreferrer"
 							>
+								<CloudUpload size={16} />
 								{t('read_how_to_upgrade')}
-							</Button>
+							</a>
 						</div>
 					)}
 				</div>

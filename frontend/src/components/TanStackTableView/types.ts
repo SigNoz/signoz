@@ -74,6 +74,7 @@ export type TableColumnDef<
 		min?: number | string;
 		default?: number | string;
 		max?: number | string;
+		/** With `enableResize: true`, the last column can also be resized. */
 		ignoreLastColumnFill?: boolean;
 		/** When last, hand the fill to the previous column instead of taking it. */
 		passLastColumnFill?: boolean;
@@ -95,10 +96,16 @@ export type RowClickContext = {
 	isActive: boolean;
 };
 
+export type TableRowProps = HTMLAttributes<HTMLElement> & {
+	'data-testid'?: string;
+	'data-row-key'?: string;
+};
+
 export type TableRowContext<TData, TItemKey = string> = {
 	getRowStyle?: (row: TData) => CSSProperties;
 	getRowClassName?: (row: TData) => string;
 	getRowTestId?: (row: TData) => string;
+	getRowProps?: (row: TData) => TableRowProps;
 	isRowActive?: (row: TData) => boolean;
 	renderRowActions?: (row: TData) => ReactNode;
 	onRowClick?: (row: TData, itemKey: TItemKey, context: RowClickContext) => void;
@@ -184,6 +191,8 @@ export type TanStackTableProps<TData, TItemKey = string> = {
 	defaultOrderBy?: SortState | null;
 	pagination?: PaginationProps;
 	paginationClassname?: string;
+	/** Controls the sort shown in the header. Without it the table keeps its own. */
+	orderBy?: SortState | null;
 	/** Callback when sort changes. */
 	onSort?: (sort: SortState | null) => void;
 	onEndReached?: (index: number) => void;
@@ -199,6 +208,8 @@ export type TanStackTableProps<TData, TItemKey = string> = {
 	getRowStyle?: (row: TData) => CSSProperties;
 	getRowClassName?: (row: TData) => string;
 	getRowTestId?: (row: TData) => string;
+	/** Attributes and handlers for the `tr`, for a click handler that needs the event. A new function re-renders every row. */
+	getRowProps?: (row: TData) => TableRowProps;
 	isRowActive?: (row: TData) => boolean;
 	renderRowActions?: (row: TData) => ReactNode;
 	onRowClick?: (row: TData, itemKey: TItemKey, context: RowClickContext) => void;
@@ -223,6 +234,10 @@ export type TanStackTableProps<TData, TItemKey = string> = {
 	tableScrollerProps?: Omit<HTMLAttributes<HTMLDivElement>, 'data'>;
 	className?: string;
 	testId?: string;
+	/** Default: true */
+	showHeader?: boolean;
+	/** Keeps the header and shows this in place of the rows when `data` is empty and not loading. Without it the last rows stay. */
+	emptyContent?: ReactNode;
 	/** Content rendered before the pagination controls */
 	prefixPaginationContent?: ReactNode;
 	/** Content rendered after the pagination controls */

@@ -1,9 +1,6 @@
-import { Color } from '@signozhq/design-tokens';
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import { ArrowUpRight } from '@signozhq/icons';
 import { openInNewTab } from 'utils/navigation';
-
-import './LearnMore.styles.scss';
 
 type LearnMoreProps = {
 	text?: string;
@@ -25,9 +22,14 @@ function LearnMore({
 		}
 	};
 	return (
-		<Button type="link" className="learn-more" onClick={handleClick}>
-			<div className="learn-more__text">{text}</div>
-			<ArrowUpRight size={16} color={Color.BG_ROBIN_400} />
+		<Button
+			variant="link"
+			color="primary"
+			size="md"
+			suffix={<ArrowUpRight size={16} />}
+			onClick={handleClick}
+		>
+			{text}
 		</Button>
 	);
 }

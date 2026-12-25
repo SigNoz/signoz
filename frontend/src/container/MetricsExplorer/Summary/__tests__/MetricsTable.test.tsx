@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import * as metricsGeneratedAPI from 'api/generated/services/metrics';
 import { Filter } from 'api/v5/v5';
 import * as useQueryBuilderOperationsHooks from 'hooks/queryBuilder/useQueryBuilderOperations';
@@ -87,6 +88,7 @@ describe('MetricsTable', () => {
 					onFilterChange={jest.fn()}
 				/>
 			</TestRouter>,
+			{ wrapper: NuqsTestingAdapter },
 		);
 
 		expect(screen.getByText('List View')).toBeInTheDocument();
@@ -111,6 +113,7 @@ describe('MetricsTable', () => {
 					onFilterChange={jest.fn()}
 				/>
 			</TestRouter>,
+			{ wrapper: NuqsTestingAdapter },
 		);
 
 		expect(screen.getByTestId('metrics-table-loading-state')).toBeInTheDocument();
@@ -144,6 +147,7 @@ describe('MetricsTable', () => {
 					onFilterChange={jest.fn()}
 				/>
 			</TestRouter>,
+			{ wrapper: NuqsTestingAdapter },
 		);
 
 		expect(screen.getByText('400')).toBeInTheDocument();
@@ -167,6 +171,7 @@ describe('MetricsTable', () => {
 					onFilterChange={jest.fn()}
 				/>
 			</TestRouter>,
+			{ wrapper: NuqsTestingAdapter },
 		);
 
 		expect(screen.getByTestId('metrics-table-empty-state')).toBeInTheDocument();
@@ -195,6 +200,7 @@ describe('MetricsTable', () => {
 					onFilterChange={jest.fn()}
 				/>
 			</TestRouter>,
+			{ wrapper: NuqsTestingAdapter },
 		);
 
 		fireEvent.click(screen.getByText('Metric 1'));
@@ -223,6 +229,7 @@ describe('MetricsTable', () => {
 					onFilterChange={jest.fn()}
 				/>
 			</TestRouter>,
+			{ wrapper: NuqsTestingAdapter },
 		);
 
 		const samplesHeader = screen.getByText('SAMPLES');

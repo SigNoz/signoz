@@ -15,7 +15,9 @@ import {
 	X,
 } from '@signozhq/icons';
 import { Color } from '@signozhq/design-tokens';
-import { Button, Input, Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import { Button } from '@signozhq/ui/button';
+import { Input } from '@signozhq/ui/input';
 import { Dropdown } from '@signozhq/ui/dropdown';
 import { Typography } from '@signozhq/ui/typography';
 import ErrorContent from 'components/ErrorModal/components/ErrorContent';
@@ -226,22 +228,26 @@ function WidgetHeader({
 		<div className="widget-header-container">
 			{showGlobalSearch ? (
 				<Input
-					addonBefore={<Search size={14} />}
+					prefix={<Search size={14} />}
 					placeholder="Search..."
-					bordered={false}
-					data-testid="widget-header-search-input"
-					addonAfter={
-						<X
-							size={14}
+					variant="unstyled"
+					testId="widget-header-search-input"
+					autoFocus
+					suffix={
+						<button
+							type="button"
+							className="search-header-icons search-header-close"
+							aria-label="Close search"
+							data-testid="widget-header-search-close"
 							onClick={(e): void => {
 								e.stopPropagation();
 								e.preventDefault();
 								setSearchTerm('');
 								setShowGlobalSearch(false);
 							}}
-							className="search-header-icons"
-							data-testid="widget-header-search-close"
-						/>
+						>
+							<X size={14} />
+						</button>
 					}
 					key={widget.id}
 					onChange={(e): void => {
@@ -251,7 +257,7 @@ function WidgetHeader({
 			) : (
 				<>
 					<div className="widget-header-title-container">
-						<Tooltip title={fullText} placement="top">
+						<Tooltip title={fullText} side="top">
 							<Typography
 								variant="paragraph"
 								size="base"
@@ -267,13 +273,10 @@ function WidgetHeader({
 							</Typography>
 						</Tooltip>
 						{widget.description && (
-							<Tooltip
-								title={widget.description}
-								overlayClassName="long-tooltip"
-								className="info-tooltip"
-								placement="right"
-							>
-								<SolidInfoCircle size="md" />
+							<Tooltip title={widget.description} side="right">
+								<span className="info-tooltip">
+									<SolidInfoCircle size="md" />
+								</span>
 							</Tooltip>
 						)}
 					</div>
@@ -286,9 +289,6 @@ function WidgetHeader({
 							<ErrorPopover
 								content={renderErrorMessage}
 								placement={errorTooltipPosition}
-								overlayStyle={{ padding: 0, maxWidth: '600px' }}
-								overlayInnerStyle={{ padding: 0 }}
-								autoAdjustOverflow
 							>
 								<CircleX
 									size={16}
@@ -309,15 +309,24 @@ function WidgetHeader({
 							/>
 						)}
 						{menuItems.length > 0 && (
-							<Dropdown items={menuItems} nativeButton side="bottom" align="end">
-								<Button
-									data-testid="widget-header-options"
-									className={`widget-header-more-options ${
-										globalSearchAvailable ? 'widget-header-more-options-visible' : ''
-									}`}
-									icon={<EllipsisVertical size="md" />}
-								/>
-							</Dropdown>
+							<span
+								className={`widget-header-more-options ${
+									globalSearchAvailable ? 'widget-header-more-options-visible' : ''
+								}`}
+							>
+								<Dropdown items={menuItems} nativeButton side="bottom" align="end">
+									<Button
+										variant="ghost"
+										color="secondary"
+										size="md"
+										testId="widget-header-options"
+										icon
+										aria-label="Panel options"
+									>
+										<EllipsisVertical size="md" />
+									</Button>
+								</Dropdown>
+							</span>
 						)}
 					</div>
 				</>

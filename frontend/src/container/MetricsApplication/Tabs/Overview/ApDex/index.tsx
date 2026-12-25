@@ -1,8 +1,8 @@
 import { memo, useEffect } from 'react';
-import { Card } from 'antd';
 import { useAppParams } from 'lib/router/useAppParams';
 import Spinner from 'components/Spinner';
 import styles from 'container/MetricsApplication/MetricsApplication.module.scss';
+import { Card } from 'container/MetricsApplication/Cards';
 import { useGetApDexSettings } from 'hooks/apDex/useGetApDexSettings';
 import { useNotifications } from 'hooks/useNotifications';
 import ApDexMetricsApplication from './ApDexMetricsApplication';
@@ -32,14 +32,14 @@ function ApDexApplication({
 
 	if (isLoading || isRefetching) {
 		return (
-			<Card className={styles.card}>
+			<Card>
 				<Spinner height="40vh" tip="Loading..." />
 			</Card>
 		);
 	}
 
 	return (
-		<Card className={styles.card} data-testid="apdex">
+		<Card data-testid="apdex">
 			<div className={styles.graphContainer}>
 				<ApDexMetricsApplication
 					handleGraphClick={handleGraphClick}

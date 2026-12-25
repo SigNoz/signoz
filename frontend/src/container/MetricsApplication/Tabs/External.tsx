@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Row from 'periscope/components/Row/Row';
-import { Card } from 'antd';
 import { useAppPathname } from 'lib/router/useAppPathname';
 import { useAppParams } from 'lib/router/useAppParams';
 import Col from 'periscope/components/Col/Col';
@@ -40,6 +39,7 @@ import {
 } from '../constant';
 import { getWidgetQueryBuilder } from '../MetricsApplication.factory';
 import styles from '../MetricsApplication.module.scss';
+import { Card } from '../Cards';
 import GraphControlsPanel from './Overview/GraphControlsPanel/GraphControlsPanel';
 import {
 	handleNonInQueryRange,
@@ -257,7 +257,7 @@ function External(): JSX.Element {
 							safeNavigate,
 						})}
 					/>
-					<Card className={styles.card} data-testid="external_call_error_percentage">
+					<Card data-testid="external_call_error_percentage">
 						<div className={styles.graphContainer}>
 							<Graph
 								headerMenuList={MENU_ITEMS}
@@ -300,7 +300,7 @@ function External(): JSX.Element {
 						})}
 					/>
 
-					<Card className={styles.card} data-testid="external_call_duration">
+					<Card data-testid="external_call_duration">
 						<div className={styles.graphContainer}>
 							<Graph
 								headerMenuList={MENU_ITEMS}
@@ -344,7 +344,7 @@ function External(): JSX.Element {
 							safeNavigate,
 						})}
 					/>
-					<Card className={styles.card} data-testid="external_call_rps_by_address">
+					<Card data-testid="external_call_rps_by_address">
 						<div className={styles.graphContainer}>
 							<Graph
 								widget={externalCallRPSWidget}
@@ -387,10 +387,7 @@ function External(): JSX.Element {
 						})}
 					/>
 
-					<Card
-						className={styles.card}
-						data-testid="external_call_duration_by_address"
-					>
+					<Card data-testid="external_call_duration_by_address">
 						<div className={styles.graphContainer}>
 							<Graph
 								widget={externalCallDurationAddressWidget}

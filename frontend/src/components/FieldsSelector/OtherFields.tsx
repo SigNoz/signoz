@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Button } from '@signozhq/ui/button';
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import cx from 'classnames';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
 import { buildCompositeKey } from 'container/OptionsMenu/utils';
@@ -113,7 +113,7 @@ function OtherFields({
 							key={i}
 							className={cx(styles.fieldItem, styles.otherFieldItem)}
 						>
-							<Skeleton.Input active size="small" block />
+							<Skeleton.Input active size="sm" width="50%" />
 						</div>
 					))}
 				</div>

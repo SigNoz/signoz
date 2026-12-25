@@ -2,13 +2,12 @@ import {
 	Dispatch,
 	SetStateAction,
 	useCallback,
-	useEffect,
 	useMemo,
 	useState,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useForm, UseFormReturn } from 'react-hook-form';
 import { toast } from '@signozhq/ui/toast';
-import { Form, FormInstance } from 'antd';
 import {
 	CreateAccountMutationResult,
 	GetConnectionCredentialsQueryResult,
@@ -24,6 +23,7 @@ import {
 import { INTEGRATION_TYPES } from 'container/Integrations/constants';
 import {
 	ActiveViewEnum,
+	AwsIntegrationFormValues,
 	ModalStateEnum,
 } from 'container/Integrations/HeroSection/types';
 import useAxiosError from 'hooks/useAxiosError';
@@ -38,7 +38,7 @@ interface UseIntegrationModalProps {
 }
 
 interface UseIntegrationModal {
-	form: FormInstance;
+	form: UseFormReturn<AwsIntegrationFormValues>;
 	modalState: ModalStateEnum;
 	setModalState: Dispatch<SetStateAction<ModalStateEnum>>;
 	isLoading: boolean;
@@ -54,8 +54,6 @@ interface UseIntegrationModal {
 	handleClose: () => void;
 	setActiveView: (view: ActiveViewEnum) => void;
 	allRegions: string[];
-	selectedDeploymentRegion: string | undefined;
-	handleRegionChange: (value: string) => void;
 	connectionParams?: CloudintegrationtypesCredentialsDTO;
 	isConnectionParamsLoading: boolean;
 	checkConnectionAgain: () => void;
@@ -65,11 +63,21 @@ export function useIntegrationModal({
 	onClose,
 }: UseIntegrationModalProps): UseIntegrationModal {
 	const queryClient = useQueryClient();
-	const [form] = Form.useForm();
+	const form = useForm<AwsIntegrationFormValues>({
+		mode: 'onChange',
+		defaultValues: {
+			region: '',
+			ingestionUrl: '',
+			ingestionKey: '',
+			sigNozApiUrl: '',
+			sigNozApiKey: '',
+		},
+	});
+	const { handleSubmit: submitForm } = form;
+	const { isSubmitting: isLoading } = form.formState;
 	const [modalState, setModalState] = useState<ModalStateEnum>(
 		ModalStateEnum.FORM,
 	);
-	const [isLoading, setIsLoading] = useState(false);
 	const [accountId, setAccountId] = useState<string | undefined>();
 	const [connectionCommand, setConnectionCommand] = useState<string | null>(
 		null,
@@ -79,21 +87,10 @@ export function useIntegrationModal({
 	);
 	const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
 	const [includeAllRegions, setIncludeAllRegions] = useState(false);
-	const [selectedDeploymentRegion, setSelectedDeploymentRegion] = useState<
-		string | undefined
-	>();
 	const allRegions = useMemo(
 		() => regions.flatMap((r) => r.subRegions.map((sr) => sr.name)),
 		[],
 	);
-
-	useEffect(() => {
-		form.setFieldsValue({ region: selectedDeploymentRegion });
-	}, [selectedDeploymentRegion, form]);
-
-	const handleRegionChange = (value: string): void => {
-		setSelectedDeploymentRegion(value);
-	};
 
 	const handleRegionSelect = useCallback((): void => {
 		setActiveView(ActiveViewEnum.SELECT_REGIONS);
@@ -203,10 +200,7 @@ export function useIntegrationModal({
 	);
 
 	const handleSubmit = useCallback(async (): Promise<void> => {
-		try {
-			setIsLoading(true);
-			const values = await form.validateFields();
-
+		await submitForm((values) => {
 			const payload: CloudintegrationtypesPostableAccountDTO = {
 				config: {
 					aws: {
@@ -223,12 +217,8 @@ export function useIntegrationModal({
 			};
 
 			handleGenerateCommand(payload);
-		} catch (error) {
-			console.error('Form submission failed:', error);
-		} finally {
-			setIsLoading(false);
-		}
-	}, [form, selectedRegions, handleGenerateCommand, connectionParams]);
+		})();
+	}, [submitForm, selectedRegions, handleGenerateCommand, connectionParams]);
 
 	return {
 		form,
@@ -247,8 +237,6 @@ export function useIntegrationModal({
 		setActiveView,
 		allRegions,
 		setModalState,
-		selectedDeploymentRegion,
-		handleRegionChange,
 		connectionParams: connectionParams?.data as
 			| CloudintegrationtypesCredentialsDTO
 			| undefined,

@@ -76,6 +76,26 @@ describe('TanStackTableView Integration', () => {
 			});
 		});
 
+		it.each([true, false])(
+			'shows the empty content in place of the rows (disableVirtualScroll: %s)',
+			(disableVirtualScroll) => {
+				renderTanStackTable({
+					props: { data: [], emptyContent: 'Nothing here', disableVirtualScroll },
+				});
+
+				expect(screen.getByTestId('tanstack-empty-row')).toHaveTextContent(
+					'Nothing here',
+				);
+				expect(screen.getByText('Name')).toBeInTheDocument();
+			},
+		);
+
+		it('renders no header row in a virtual table without a header', () => {
+			renderTanStackTable({ props: { showHeader: false } });
+
+			expect(screen.queryByText('Name')).not.toBeInTheDocument();
+		});
+
 		it('renders table structure when loading with no previous data', async () => {
 			renderTanStackTable({
 				props: { data: [], isLoading: true },
@@ -94,6 +114,19 @@ describe('TanStackTableView Integration', () => {
 			});
 			// Table should still be in the DOM for skeleton rows
 			expect(screen.getByRole('table')).toBeInTheDocument();
+		});
+
+		it('never hands a skeleton row to a cell', () => {
+			const cell = jest.fn(() => null);
+			renderTanStackTable({
+				props: {
+					data: [],
+					isLoading: true,
+					columns: [{ id: 'name', header: 'Name', accessorKey: 'name', cell }],
+				},
+			});
+
+			expect(cell).not.toHaveBeenCalled();
 		});
 
 		it('does not call onRowClick for skeleton rows', async () => {
@@ -816,6 +849,38 @@ describe('TanStackTableView Integration', () => {
 	});
 
 	describe('cell identity', () => {
+		it('renders the cells again when new columns read another value', () => {
+			const getColumns = (total: number): TableColumnDef<TestRow>[] => [
+				{
+					id: 'name',
+					header: 'Name',
+					accessorKey: 'name',
+					cell: ({ row }): string => `${row.name} of ${total}`,
+				},
+			];
+			const Harness = (): JSX.Element => {
+				const [total, setTotal] = useState(0);
+				return (
+					<>
+						<button type="button" onClick={(): void => setTotal(48)}>
+							Load total
+						</button>
+						<TanStackTable<TestRow>
+							columns={getColumns(total)}
+							data={defaultData}
+							disableVirtualScroll
+						/>
+					</>
+				);
+			};
+			renderWithProviders(<Harness />);
+			expect(screen.getByText('Item 1 of 0')).toBeInTheDocument();
+
+			fireEvent.click(screen.getByText('Load total'));
+
+			expect(screen.getByText('Item 1 of 48')).toBeInTheDocument();
+		});
+
 		it('keeps cells mounted across re-renders that pass new inline row callbacks', async () => {
 			const user = userEvent.setup();
 			const onMount = jest.fn();

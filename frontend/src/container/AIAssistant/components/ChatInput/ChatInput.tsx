@@ -11,7 +11,6 @@ import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
 import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
 import { Tooltip } from '@signozhq/ui/tooltip';
-import type { UploadFile } from 'antd';
 import type { ManualReferenceDTO } from '@signozhq/noz-client';
 import { useListDashboardsForUserV2 } from 'api/generated/services/dashboard';
 import { useListRulesV3 } from 'api/generated/services/rules';
@@ -41,6 +40,13 @@ import {
 	MAX_MENTIONS,
 	toMention,
 } from './contextPicker';
+
+interface PendingFile {
+	uid: string;
+	name: string;
+	type?: string;
+	originFileObj?: File;
+}
 
 interface ChatInputProps {
 	/** The chat whose unsent message the field holds. */
@@ -121,7 +127,7 @@ export default function ChatInput({
 	const isCompact = useVariant() === 'panel';
 	const { text, setText, selectedContexts, setSelectedContexts } =
 		useComposerDraft(conversationId);
-	const [pendingFiles, setPendingFiles] = useState<UploadFile[]>([]);
+	const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([]);
 	const [isContextPickerOpen, setIsContextPickerOpen] = useState(false);
 	const [activeContextCategory, setActiveContextCategory] =
 		useState<ContextCategory>('Dashboards');

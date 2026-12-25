@@ -18,7 +18,6 @@ jest.mock('hooks/useNotifications', () => ({
 			error: jest.fn(),
 			info: jest.fn(),
 			warning: jest.fn(),
-			open: jest.fn(),
 			destroy: jest.fn(),
 		},
 	}),

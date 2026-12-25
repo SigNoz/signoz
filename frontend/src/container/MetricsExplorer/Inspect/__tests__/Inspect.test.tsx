@@ -114,7 +114,9 @@ describe('Inspect', () => {
 			</QueryClientProvider>,
 		);
 
-		expect(screen.getByText('test_metric')).toBeInTheDocument();
+		expect(screen.getByTestId('inspect-metric-name')).toHaveTextContent(
+			'test_metric',
+		);
 		expect(screen.getByRole('switch')).toBeInTheDocument(); // Graph/Table view switch
 		expect(screen.getByText('Query Builder')).toBeInTheDocument();
 	});

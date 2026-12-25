@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { useAppLocation } from 'lib/router/useAppLocation';
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import Space from 'periscope/components/Space/Space';
 import { Divider } from '@signozhq/ui/divider';
 import { Typography } from '@signozhq/ui/typography';
@@ -203,9 +203,13 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 				<div>
 					<Space align="end" direction="horizontal">
 						<Button
-							data-testid="error-details-older"
+							variant="outlined"
+							color="secondary"
+							size="md"
+							testId="error-details-older"
 							loading={isNextPrevLoading}
 							disabled={nextPrevData?.payload?.prevErrorID.length === 0}
+							disabledTooltip={undefined}
 							onClick={(): Promise<void> =>
 								onClickErrorIdHandler(
 									nextPrevData?.payload?.prevErrorID || '',
@@ -216,9 +220,13 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 							{t('older')}
 						</Button>
 						<Button
-							data-testid="error-details-newer"
+							variant="outlined"
+							color="secondary"
+							size="md"
+							testId="error-details-newer"
 							loading={isNextPrevLoading}
 							disabled={nextPrevData?.payload?.nextErrorID.length === 0}
+							disabledTooltip={undefined}
 							onClick={(): Promise<void> =>
 								onClickErrorIdHandler(
 									nextPrevData?.payload?.nextErrorID || '',
@@ -244,9 +252,11 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 					{t('see_trace_graph')}
 				</Typography>
 				<Button
-					data-testid="error-details-view-trace"
+					variant="solid"
+					color="primary"
+					size="md"
+					testId="error-details-view-trace"
 					onClick={onClickTraceHandler}
-					type="primary"
 				>
 					{t('see_error_in_trace_graph')}
 				</Button>
@@ -279,7 +289,7 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 				data-testid="error-details-attributes-table"
 			>
 				<Space direction="vertical">
-					<ResizeTable columns={columns} tableLayout="fixed" dataSource={data} />
+					<ResizeTable columns={columns} dataSource={data} />
 				</Space>
 			</div>
 		</div>

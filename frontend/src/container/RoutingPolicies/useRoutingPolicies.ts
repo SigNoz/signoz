@@ -26,8 +26,6 @@ import {
 	mapRoutingPolicyToUpdateApiPayload,
 } from './utils';
 
-import './styles.scss';
-
 function useRoutingPolicies(): UseRoutingPoliciesReturn {
 	const queryClient = useQueryClient();
 	const urlQuery = useUrlQuery();
@@ -224,27 +222,24 @@ function useRoutingPolicies(): UseRoutingPoliciesReturn {
 	}, [policyDetailsModalState.mode, isCreating, isUpdating]);
 
 	// Delete Routing Policy
-	const { mutate: deleteRoutingPolicy, isPending: isDeletingRoutingPolicy } =
-		useDeleteRoutingPolicy();
+	const { mutateAsync: deleteRoutingPolicy } = useDeleteRoutingPolicy();
 
-	const handleDeleteRoutingPolicy = (): void => {
+	const handleDeleteRoutingPolicy = async (): Promise<void> => {
 		if (!selectedRoutingPolicy) {
 			return;
 		}
-		deleteRoutingPolicy(selectedRoutingPolicy.id, {
-			onSuccess: () => {
-				toast.success('Routing policy deleted successfully');
-				void queryClient.invalidateQueries({
-					queryKey: [REACT_QUERY_KEY.GET_ROUTING_POLICIES],
-				});
-				handleDeleteModalClose();
-			},
-			onError: () => {
-				toast.danger('Failed to delete routing policy', {
-					action: { label: 'Dismiss' },
-				});
-			},
-		});
+		try {
+			await deleteRoutingPolicy(selectedRoutingPolicy.id);
+			toast.success('Routing policy deleted successfully');
+			void queryClient.invalidateQueries({
+				queryKey: [REACT_QUERY_KEY.GET_ROUTING_POLICIES],
+			});
+			handleDeleteModalClose();
+		} catch {
+			toast.danger('Failed to delete routing policy', {
+				action: { label: 'Dismiss' },
+			});
+		}
 	};
 
 	return {
@@ -268,7 +263,6 @@ function useRoutingPolicies(): UseRoutingPoliciesReturn {
 		handleDeleteModalOpen,
 		handleDeleteModalClose,
 		handleDeleteRoutingPolicy,
-		isDeletingRoutingPolicy,
 		// Policy Details Modal
 		policyDetailsModalState,
 		isPolicyDetailsModalActionLoading,

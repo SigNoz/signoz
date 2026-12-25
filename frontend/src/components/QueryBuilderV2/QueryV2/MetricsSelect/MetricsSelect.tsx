@@ -1,5 +1,9 @@
 import { memo, useCallback, useMemo } from 'react';
-import { Select } from 'antd';
+import {
+	Select,
+	SelectItemKind,
+	type SelectItemType,
+} from '@signozhq/ui/select';
 import {
 	initialQueriesMap,
 	initialQueryMeterWithType,
@@ -10,7 +14,6 @@ import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useQueryOperations } from 'hooks/queryBuilder/useQueryBuilderOperations';
 import { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource } from 'types/common/queryBuilder';
-import { SelectOption } from 'types/common/select';
 
 import {
 	getPreviousQueryFromKey,
@@ -21,9 +24,9 @@ import {
 
 import './MetricsSelect.styles.scss';
 
-export const SOURCE_OPTIONS: SelectOption<string, string>[] = [
-	{ value: 'metrics', label: 'Metrics' },
-	{ value: 'meter', label: 'Meter' },
+export const SOURCE_OPTIONS: SelectItemType[] = [
+	{ type: SelectItemKind.Item, value: 'metrics', label: 'Metrics' },
+	{ type: SelectItemKind.Item, value: 'meter', label: 'Meter' },
 ];
 
 export const MetricsSelect = memo(function MetricsSelect({
@@ -138,13 +141,11 @@ export const MetricsSelect = memo(function MetricsSelect({
 		<div className="metrics-source-select-container">
 			{signalSourceChangeEnabled && (
 				<Select
-					className="source-selector"
-					popupClassName="qb-select-popover"
 					placeholder="Source"
-					options={SOURCE_OPTIONS}
+					width={120}
+					items={SOURCE_OPTIONS}
 					value={source}
-					defaultValue="metrics"
-					data-testid={`metrics-source-selector-${index}`}
+					testId={`metrics-source-selector-${index}`}
 					onChange={handleSignalSourceChange}
 				/>
 			)}

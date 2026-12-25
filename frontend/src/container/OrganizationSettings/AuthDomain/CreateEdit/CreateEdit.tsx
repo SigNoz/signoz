@@ -1,7 +1,9 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { FormProvider, useForm } from 'react-hook-form';
 import { Button } from '@signozhq/ui/button';
+import { Dialog } from '@signozhq/ui/dialog';
+import { Form } from '@signozhq/ui/form';
 import { toast } from '@signozhq/ui/toast';
-import { Form, Modal } from 'antd';
 import { ErrorResponseHandlerV2 } from 'api/ErrorResponseHandlerV2';
 import {
 	useCreateAuthDomain,
@@ -14,7 +16,6 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import { AxiosError } from 'axios';
 import { FeatureKeys } from 'constants/features';
-import { defaultTo } from 'lodash-es';
 import { useAppContext } from 'providers/App/App';
 import { useErrorModal } from 'providers/ErrorModalProvider';
 import { ErrorV2Resp } from 'types/api';
@@ -24,15 +25,16 @@ import AuthnProviderSelector from './AuthnProviderSelector';
 import {
 	FormValues,
 	kindToProvider,
+	omitUntouchedMappings,
 	prepareConfig,
 	prepareInitialValues,
 	prepareRoleMapping,
 } from './CreateEdit.utils';
+import { getDialogHeader } from './dialogHeader';
 import ConfigureGoogleAuthAuthnProvider from './Providers/AuthnGoogleAuth';
 import ConfigureOIDCAuthnProvider from './Providers/AuthnOIDC';
 import ConfigureSAMLAuthnProvider from './Providers/AuthnSAML';
 
-import './CreateEdit.styles.scss';
 function configureAuthnProvider(
 	authnProvider: string,
 	isCreate: boolean,
@@ -57,7 +59,13 @@ interface CreateOrEditProps {
 
 function CreateOrEdit(props: CreateOrEditProps): JSX.Element {
 	const { isCreate, record, onClose } = props;
-	const [form] = Form.useForm<FormValues>();
+	const initialValues = useMemo(() => prepareInitialValues(record), [record]);
+	const form = useForm<FormValues>({
+		defaultValues: initialValues,
+		mode: 'onChange',
+		shouldFocusError: false,
+	});
+	const { handleSubmit, reset } = form;
 	const [authnProvider, setAuthnProvider] = useState<
 		AuthtypesAuthNProviderDTO | ''
 	>(kindToProvider(record?.config?.kind));
@@ -84,18 +92,12 @@ function CreateOrEdit(props: CreateOrEditProps): JSX.Element {
 	const { mutate: updateAuthDomain, isPending: isUpdating } =
 		useUpdateAuthDomain<AxiosError<RenderErrorResponseDTO>>();
 
-	const onSubmitHandler = useCallback(async (): Promise<void> => {
-		try {
-			await form.validateFields();
-		} catch {
-			return;
-		}
-
+	const saveDomain = (formValues: FormValues): void => {
 		if (authnProvider === '') {
 			return;
 		}
 
-		const values = form.getFieldsValue(true) as FormValues;
+		const values = omitUntouchedMappings(formValues, initialValues);
 		const name = values.name ?? '';
 		const config = prepareConfig(values, authnProvider);
 		const roleMapping = prepareRoleMapping(values);
@@ -145,87 +147,80 @@ function CreateOrEdit(props: CreateOrEditProps): JSX.Element {
 				},
 			);
 		}
-	}, [
-		authnProvider,
-		createAuthDomain,
-		form,
-		handleError,
-		isCreate,
+	};
 
-		onClose,
-		record,
-		updateAuthDomain,
-	]);
+	const onSubmitHandler = handleSubmit(saveDomain);
 
 	const onBackHandler = useCallback((): void => {
-		form.resetFields();
+		reset();
 		setAuthnProvider('');
-	}, [form]);
+	}, [reset]);
+
+	const isSelectingProvider = isCreate && authnProvider === '';
+	const { title, description } = getDialogHeader(authnProvider);
 
 	return (
-		<Modal
+		<Dialog
 			open
-			footer={null}
-			onCancel={onClose}
-			width={authnProvider ? 980 : undefined}
-		>
-			<Form
-				name="auth-domain"
-				data-testid="auth-domain-form"
-				initialValues={defaultTo(prepareInitialValues(record), {
-					name: '',
-					enabled: false,
-				})}
-				form={form}
-				layout="vertical"
-			>
-				{isCreate && authnProvider === '' && (
-					<AuthnProviderSelector
-						setAuthnProvider={setAuthnProvider}
-						samlEnabled={samlEnabled}
-					/>
-				)}
-				{authnProvider !== '' && (
-					<div className="auth-domain-configure">
-						{configureAuthnProvider(authnProvider, isCreate)}
-						<section className="action-buttons">
-							{isCreate && (
-								<Button
-									size="md"
-									onClick={onBackHandler}
-									variant="solid"
-									color="secondary"
-									testId="auth-domain-back"
-								>
-									Back
-								</Button>
-							)}
-							{!isCreate && (
-								<Button
-									size="md"
-									onClick={onClose}
-									variant="solid"
-									color="secondary"
-									testId="auth-domain-cancel"
-								>
-									Cancel
-								</Button>
-							)}
+			onClose={(): void => onClose()}
+			title={title}
+			description={description}
+			width={authnProvider ? 'extra-wide' : 'base'}
+			footerSuffix={
+				authnProvider !== '' && (
+					<>
+						{isCreate && (
 							<Button
 								size="md"
-								onClick={onSubmitHandler}
+								onClick={onBackHandler}
 								variant="solid"
-								color="primary"
-								loading={isCreating || isUpdating}
-								testId="auth-domain-save"
+								color="secondary"
+								testId="auth-domain-back"
 							>
-								Save Changes
+								Back
 							</Button>
-						</section>
-					</div>
-				)}
-			</Form>
-		</Modal>
+						)}
+						{!isCreate && (
+							<Button
+								size="md"
+								onClick={onClose}
+								variant="solid"
+								color="secondary"
+								testId="auth-domain-cancel"
+							>
+								Cancel
+							</Button>
+						)}
+						<Button
+							size="md"
+							onClick={onSubmitHandler}
+							variant="solid"
+							color="primary"
+							loading={isCreating || isUpdating}
+							testId="auth-domain-save"
+						>
+							Save Changes
+						</Button>
+					</>
+				)
+			}
+		>
+			<FormProvider {...form}>
+				<Form
+					id="auth-domain"
+					testId="auth-domain-form"
+					onSubmit={(): void => void onSubmitHandler()}
+				>
+					{isSelectingProvider && (
+						<AuthnProviderSelector
+							setAuthnProvider={setAuthnProvider}
+							samlEnabled={samlEnabled}
+						/>
+					)}
+					{authnProvider !== '' && configureAuthnProvider(authnProvider, isCreate)}
+				</Form>
+			</FormProvider>
+		</Dialog>
 	);
 }
 

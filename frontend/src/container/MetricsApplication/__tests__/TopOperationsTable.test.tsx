@@ -1,4 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import {
 	act,
 	fireEvent,
@@ -64,7 +65,9 @@ const ENTRY_POINT_OPERATIONS_ENDPOINT = 'entry_point_operations';
 const renderComponent = (): any =>
 	render(
 		<QueryClientProvider client={queryClient}>
-			<TopOperation />
+			<NuqsTestingAdapter>
+				<TopOperation />
+			</NuqsTestingAdapter>
 		</QueryClientProvider>,
 	);
 

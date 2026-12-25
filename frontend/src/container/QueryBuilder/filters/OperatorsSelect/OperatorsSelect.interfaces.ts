@@ -1,8 +1,8 @@
-import { SelectProps } from 'antd';
 import { SelectOption } from 'types/common/select';
 
-export type OperatorsSelectProps = Omit<SelectProps, 'onChange' | 'value'> & {
+export type OperatorsSelectProps = {
 	operators: SelectOption<string, string>[];
 	onChange: (value: string) => void;
 	value: string;
+	'data-testid'?: string;
 };

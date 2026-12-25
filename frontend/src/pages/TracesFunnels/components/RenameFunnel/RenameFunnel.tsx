@@ -73,19 +73,14 @@ function RenameFunnel({
 			okButtonProps={{
 				icon: <Check size={14} />,
 				loading: renameFunnelMutation.isPending,
-				type: 'primary',
-				className: 'funnel-modal__ok-btn',
 				onClick: handleRename,
 				disabled: newFunnelName === initialName,
 			}}
 			cancelButtonProps={{
 				icon: <X size={14} />,
-				type: 'text',
-				className: 'funnel-modal__cancel-btn',
 				onClick: handleCancel,
 			}}
 			getContainer={document.getElementById('root') || undefined}
-			destroyOnClose
 		>
 			<div className="funnel-modal-content">
 				<span className="funnel-modal-content__label">Enter a new name</span>

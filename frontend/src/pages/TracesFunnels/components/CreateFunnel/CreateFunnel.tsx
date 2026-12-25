@@ -112,19 +112,14 @@ function CreateFunnel({
 			okButtonProps={{
 				icon: <Check size={14} />,
 				loading: createFunnelMutation.isPending,
-				type: 'primary',
-				className: 'funnel-modal__ok-btn',
 				onClick: handleCreate,
 				disabled: !funnelName.trim(),
 			}}
 			cancelButtonProps={{
 				icon: <X size={14} />,
-				type: 'text',
-				className: 'funnel-modal__cancel-btn',
 				onClick: handleCancel,
 			}}
 			getContainer={document.getElementById('root') || undefined}
-			destroyOnClose
 		>
 			<div className="funnel-modal-content" data-testid="create-funnel-modal">
 				<span className="funnel-modal-content__label">Enter funnel name</span>

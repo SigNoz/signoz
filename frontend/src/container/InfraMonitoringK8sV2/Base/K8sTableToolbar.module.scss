@@ -12,20 +12,6 @@
 	align-items: center;
 	min-width: 300px;
 	max-width: 400px;
-
-	:global(.ant-select-selector) {
-		border-radius: 2px;
-		border: 1px solid var(--l2-border) !important;
-		background-color: var(--l2-background) !important;
-
-		input {
-			font-size: 12px;
-		}
-
-		:global([data-slot='badge'] .ant-typography) {
-			font-size: 12px;
-		}
-	}
 }
 
 .groupByLabel {
@@ -46,13 +32,8 @@
 }
 
 .groupBySelect {
-	width: 100%;
-
-	:global(.ant-select-selector) {
-		border-left: none;
-		border-top-left-radius: 0px !important;
-		border-bottom-left-radius: 0px !important;
-	}
+	flex: 1;
+	min-width: 0;
 }
 
 .spacer {

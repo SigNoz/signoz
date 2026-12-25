@@ -53,14 +53,6 @@ $max-staggered-rows: 6;
 // Shorter vertical padding so the loading state reads as a compact placeholder.
 .skeletonCell {
 	composes: cell;
-	:global(.ant-skeleton-input) {
-		min-height: 18px !important;
-		height: 18px !important;
-	}
-	:global(.ant-skeleton-button) {
-		min-height: 18px !important;
-		height: 18px !important;
-	}
 }
 
 .actionsCell {

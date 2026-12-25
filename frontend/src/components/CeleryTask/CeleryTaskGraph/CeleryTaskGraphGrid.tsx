@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
-import { Card } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import { useIsDarkMode } from 'hooks/useDarkMode';
@@ -137,35 +136,37 @@ export default function CeleryTaskGraphGrid({
 							}
 							analyticsEvent="MQ Celery: Flower metric not enabled"
 						/>
-						<Card className="celery-task-graph-worker-count">
-							<div className="worker-count-header">
-								<Typography
-									variant="paragraph"
-									size="base"
-									weight="regular"
-									color="inherit"
-									as="span"
-									textOverflow="wrap"
-								>
-									Worker Online
-								</Typography>
+						<div className="celery-task-graph-worker-count">
+							<div className="worker-count-body">
+								<div className="worker-count-header">
+									<Typography
+										variant="paragraph"
+										size="base"
+										weight="regular"
+										color="inherit"
+										as="span"
+										textOverflow="wrap"
+									>
+										Worker Online
+									</Typography>
+								</div>
+								<div className="worker-count-text-container">
+									<Typography
+										variant="paragraph"
+										size="base"
+										weight="regular"
+										color="inherit"
+										as="span"
+										display="inline-block"
+										align="center"
+										textOverflow="wrap"
+										testId="celery-worker-count"
+									>
+										{workerCount ?? '-'}
+									</Typography>
+								</div>
 							</div>
-							<div className="worker-count-text-container">
-								<Typography
-									variant="paragraph"
-									size="base"
-									weight="regular"
-									color="inherit"
-									as="span"
-									display="inline-block"
-									align="center"
-									textOverflow="wrap"
-									testId="celery-worker-count"
-								>
-									{workerCount ?? '-'}
-								</Typography>
-							</div>
-						</Card>
+						</div>
 					</div>
 				)}
 			</div>

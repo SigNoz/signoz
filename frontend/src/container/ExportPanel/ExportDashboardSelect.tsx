@@ -1,10 +1,8 @@
 import { useMemo } from 'react';
-// eslint-disable-next-line signoz/no-antd-components
-import { Select, SelectProps } from 'antd';
+import { Combobox } from '@signozhq/ui/combobox';
 import { ExportDashboard } from 'hooks/dashboard/useExportDashboards';
 
 import { getSelectOptions } from './utils';
-import styles from './ExportPanel.module.scss';
 
 interface ExportDashboardSelectProps {
 	dashboards: ExportDashboard[];
@@ -20,8 +18,7 @@ interface ExportDashboardSelectProps {
 /**
  * Dashboard picker for the "Add to dashboard" dialog. Server-side search (`filterOption`
  * off, typing via `onSearch`); the selected dashboard is pinned as an option so its label
- * survives a narrowing search. The dropdown renders in the dialog panel: outside it a click
- * would close the dialog, and inside its scrolling body it is clipped and pushed over the field.
+ * survives a narrowing search.
  */
 function ExportDashboardSelect({
 	dashboards,
@@ -32,36 +29,37 @@ function ExportDashboardSelect({
 	onChange,
 	onSearch,
 }: ExportDashboardSelectProps): JSX.Element {
-	const options = useMemo<SelectProps['options']>(() => {
-		const base = getSelectOptions(dashboards) ?? [];
+	const options = useMemo(() => {
+		const base = getSelectOptions(dashboards);
 		if (
 			selectedDashboard &&
 			!base.some((option) => option.value === selectedDashboard.id)
 		) {
-			return [
-				{ label: selectedDashboard.title, value: selectedDashboard.id },
-				...base,
-			];
+			return [...getSelectOptions([selectedDashboard]), ...base];
 		}
 		return base;
 	}, [dashboards, selectedDashboard]);
 
 	return (
-		<Select
-			className={styles.dashboardSelect}
+		<Combobox
+			width="100%"
 			placeholder="Select a dashboard"
-			showSearch
-			filterOption={false}
-			loading={loading}
+			searchInputProps={{
+				placeholder: 'Search dashboards',
+				filter: false,
+				loading,
+				onChange: onSearch,
+			}}
 			disabled={disabled}
-			value={value}
-			onChange={onChange}
-			onSearch={onSearch}
-			data-testid="export-dashboard-select"
-			options={options}
-			getPopupContainer={(trigger: HTMLElement): HTMLElement =>
-				trigger.closest<HTMLElement>('[role="dialog"]') ?? document.body
-			}
+			disabledTooltip={undefined}
+			value={value ?? undefined}
+			onChange={(dashboardId: string | undefined): void => {
+				if (dashboardId) {
+					onChange(dashboardId);
+				}
+			}}
+			testId="export-dashboard-select"
+			items={options}
 		/>
 	);
 }
