@@ -5,8 +5,6 @@ import React, {
 	useRef,
 	useState,
 } from 'react';
-import { DndProvider } from 'react-dnd';
-import { HTML5Backend } from 'react-dnd-html5-backend';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert, Plus } from '@signozhq/icons';
 import { Card, Form, Modal, Table } from 'antd';
@@ -14,6 +12,7 @@ import { Typography } from '@signozhq/ui/typography';
 import type { ExpandableConfig } from 'antd/es/table/interface';
 import logEvent from 'api/common/logEvent';
 import savePipeline from 'api/pipeline/post';
+import SortableTable from 'components/DraggableTableRow/SortableTable';
 import { useNotifications } from 'hooks/useNotifications';
 import { isEqual, isUndefined } from 'lodash-es';
 import cloneDeep from 'lodash-es/cloneDeep';
@@ -539,15 +538,13 @@ function PipelineListsView({
 		setExpandedRowKeys([]);
 	}, [prevPipelineData, setActionMode]);
 
-	const onRowHandler = (
-		_data: PipelineData,
-		index?: number,
-	): React.HTMLAttributes<unknown> =>
-		({
-			index,
-			moveRow: movePipelineRow,
-			'data-testid': 'pipeline-row',
-		}) as React.HTMLAttributes<unknown>;
+	const onRowHandler = (): React.HTMLAttributes<unknown> =>
+		({ 'data-testid': 'pipeline-row' }) as React.HTMLAttributes<unknown>;
+
+	const rowKeys = useMemo(
+		() => visibleCurrPipelines.map((pipeline) => String(pipeline.id)),
+		[visibleCurrPipelines],
+	);
 
 	const expandableConfig: ExpandableConfig<PipelineData> = {
 		expandedRowKeys,
@@ -594,7 +591,11 @@ function PipelineListsView({
 							isActionMode={isActionMode}
 							version={pipelineData?.version}
 						/>
-						<DndProvider backend={HTML5Backend}>
+						<SortableTable
+							rowKeys={rowKeys}
+							disabled={!isEditingActionMode}
+							onMove={movePipelineRow}
+						>
 							<Table
 								rowKey="id"
 								columns={columns}
@@ -606,7 +607,7 @@ function PipelineListsView({
 								footer={footer}
 								pagination={false}
 							/>
-						</DndProvider>
+						</SortableTable>
 						{isEditingActionMode && (
 							<SaveConfigButton
 								showSaveButton={Boolean(showSaveButton)}

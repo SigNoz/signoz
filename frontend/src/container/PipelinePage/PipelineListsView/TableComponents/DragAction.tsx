@@ -1,5 +1,6 @@
 import { GripVertical } from '@signozhq/icons';
 import { Switch } from '@signozhq/ui/switch';
+import DragHandle from 'components/DraggableTableRow/DragHandle';
 
 import { holdIconStyle } from '../config';
 import { LastActionColumn } from '../styles';
@@ -14,7 +15,9 @@ function DragAction({ isEnabled, onChange }: DragActionProps): JSX.Element {
 				onChange={onChange}
 				testId="pipeline-enabled-switch"
 			/>
-			<GripVertical size="lg" style={holdIconStyle} />
+			<DragHandle>
+				<GripVertical size="lg" style={holdIconStyle} />
+			</DragHandle>
 		</LastActionColumn>
 	);
 }

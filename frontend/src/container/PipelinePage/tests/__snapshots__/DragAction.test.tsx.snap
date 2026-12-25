@@ -46,9 +46,15 @@ exports[`PipelinePage container test should render DragAction section 1`] = `
       tabindex="-1"
       type="checkbox"
     />
-    <svg
-      style="font-size: 1rem; cursor: move;"
-    />
+    <button
+      aria-label="Reorder"
+      data-drag-handle="true"
+      type="button"
+    >
+      <svg
+        style="font-size: 1rem; cursor: move;"
+      />
+    </button>
   </div>
 </DocumentFragment>
 `;
