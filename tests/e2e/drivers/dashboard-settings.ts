@@ -585,8 +585,8 @@ function settingsDriver(page: Page): DashboardSettings {
 				await expect(select).toContainText(field);
 			},
 			textDefault: () => inputField(dialog(), 'variable-text-input'),
-			// Monaco renders a textbox named "Editor content" with no test id.
-			queryEditor: () => dialog().locator('.monaco-editor'),
+			queryEditor: () =>
+				dialog().getByRole('textbox', { name: 'Editor content' }),
 			error: (text) => dialog().getByText(text),
 			save: () => dialog().getByTestId('variable-save'),
 			discard: () => dialog().getByRole('button', { name: 'Discard' }),

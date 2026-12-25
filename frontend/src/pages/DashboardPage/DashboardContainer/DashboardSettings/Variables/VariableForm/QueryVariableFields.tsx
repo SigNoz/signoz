@@ -3,7 +3,7 @@ import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import dashboardVariablesQuery from 'api/dashboard/variables/dashboardVariablesQuery';
-import Editor from 'components/Editor';
+import CodeEditor from 'components/CodeEditor';
 import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
 import type { PayloadVariables } from 'types/api/dashboard/variables/query';
 import type APIError from 'types/api/error';
@@ -85,21 +85,14 @@ function QueryVariableFields({
 				</Typography>
 			</div>
 			<div className={styles.editorWrap}>
-				<Editor
+				<CodeEditor
 					language="sql"
 					value={queryValue}
 					onChange={(value): void => onChange(value)}
 					height="240px"
-					options={{
-						fontSize: 13,
-						wordWrap: 'on',
-						lineNumbers: 'off',
-						glyphMargin: false,
-						folding: false,
-						lineDecorationsWidth: 0,
-						lineNumbersMinChars: 0,
-						minimap: { enabled: false },
-					}}
+					lineHeight={18}
+					lineNumbers={false}
+					folding={false}
 				/>
 			</div>
 			<div className={styles.testRow}>

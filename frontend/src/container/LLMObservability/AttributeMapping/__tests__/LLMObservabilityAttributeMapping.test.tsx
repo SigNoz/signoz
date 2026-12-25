@@ -8,8 +8,8 @@ import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 jest.mock('lib/authz/hooks/useAuthZ/useAuthZ');
 const mockedUseAuthZ = useAuthZ as jest.MockedFunction<typeof useAuthZ>;
 
-// Monaco can't run in jsdom — stand in a textarea so the span input is editable.
-jest.mock('@monaco-editor/react', () => ({
+// CodeMirror takes no typing in jsdom: stand in a textarea so the span input is editable.
+jest.mock('components/CodeEditor', () => ({
 	__esModule: true,
 	default: ({
 		value,
