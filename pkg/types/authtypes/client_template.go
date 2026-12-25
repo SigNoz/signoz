@@ -12,7 +12,7 @@ import (
 // AuthClientTemplateData is everything a managed auth client's templates can read. The API returns
 // the resolved values, so it must never hold secrets or anything taken from a request.
 type AuthClientTemplateData struct {
-	MCPBaseURL string
+	MCPURL string
 }
 
 func NewAuthClientTemplateData(mcpURL *url.URL) AuthClientTemplateData {
@@ -20,9 +20,7 @@ func NewAuthClientTemplateData(mcpURL *url.URL) AuthClientTemplateData {
 		return AuthClientTemplateData{}
 	}
 
-	mcpBaseURL := url.URL{Scheme: mcpURL.Scheme, User: mcpURL.User, Host: mcpURL.Host, Path: strings.TrimSuffix(strings.TrimRight(mcpURL.Path, "/"), "/mcp")}
-
-	return AuthClientTemplateData{MCPBaseURL: mcpBaseURL.String()}
+	return AuthClientTemplateData{MCPURL: strings.TrimRight(mcpURL.String(), "/")}
 }
 
 func (data AuthClientTemplateData) execute(text string) (string, error) {

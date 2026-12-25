@@ -21,7 +21,7 @@ var ManagedAuthClients = []ManagedAuthClient{
 	{
 		Name:            "signoz-mcp",
 		DisplayName:     "SigNoz MCP",
-		RedirectURIs:    []string{"{{.MCPBaseURL}}/oauth/callback"},
+		RedirectURIs:    []string{"{{.MCPURL}}/oauth/callback"},
 		GrantTypes:      []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode, AuthClientGrantTypeRefreshToken},
 		ConsentRequired: true,
 	},

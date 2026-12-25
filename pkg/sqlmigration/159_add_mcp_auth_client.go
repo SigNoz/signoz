@@ -67,7 +67,7 @@ func (migration *addMCPAuthClient) Up(ctx context.Context, db *bun.DB) error {
 			Name:            "signoz-mcp",
 			DisplayName:     "SigNoz MCP",
 			ClientID:        "signoz-mcp." + migration.domain,
-			RedirectURIs:    `["{{.MCPBaseURL}}/oauth/callback"]`,
+			RedirectURIs:    `["{{.MCPURL}}/oauth/callback"]`,
 			GrantTypes:      `["authorization_code","refresh_token"]`,
 			ConsentRequired: true,
 			Enabled:         true,
