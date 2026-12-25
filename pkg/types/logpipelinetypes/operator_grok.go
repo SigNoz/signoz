@@ -5,7 +5,6 @@ import (
 	"github.com/vjeantet/grok"
 
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
@@ -50,14 +49,14 @@ func (GrokPattern) PrepareJSONSchema(schema *jsonschema.Schema) error {
 	return nil
 }
 
-func (spec GrokSpec) Compile(id string, _ CompileContext) ([]pipelinetypes.PipelineOperator, error) {
+func (spec GrokSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
 	parseFrom := stanzaField(spec.ParseFrom)
 	check, err := notNilCheck(parseFrom)
 	if err != nil {
 		return nil, withPath("parseFrom", err)
 	}
 
-	return []pipelinetypes.PipelineOperator{{Type: "grok_parser", ID: id, Pattern: string(spec.Pattern), ParseFrom: parseFrom, ParseTo: stanzaField(spec.ParseTo), If: check}}, nil
+	return []StanzaOperator{{Type: "grok_parser", ID: id, Pattern: string(spec.Pattern), ParseFrom: parseFrom, ParseTo: stanzaField(spec.ParseTo), If: check}}, nil
 }
 
 type operatorGrok struct {

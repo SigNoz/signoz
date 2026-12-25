@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
-	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 )
 
 func TestValidateCollectorConfig(t *testing.T) {
@@ -44,7 +43,7 @@ func TestValidateCollectorConfig(t *testing.T) {
 		{
 			name: "UnknownOutput",
 			config: &logpipelinetypes.CollectorConfig{
-				Processors:     map[string]pipelinetypes.Processor{"signozlogspipeline/pipeline_broken": {Operators: []pipelinetypes.PipelineOperator{{Type: "noop", ID: "a", Output: "missing"}}}},
+				Processors:     map[string]logpipelinetypes.CollectorProcessor{"signozlogspipeline/pipeline_broken": {Operators: []logpipelinetypes.StanzaOperator{{Type: "noop", ID: "a", Output: "missing"}}}},
 				ProcessorNames: []string{"signozlogspipeline/pipeline_broken"},
 			},
 			errMsg: `processor "signozlogspipeline/pipeline_broken" does not load: couldn't build "signozlogspipeline" processor operator 'missing' does not exist`,

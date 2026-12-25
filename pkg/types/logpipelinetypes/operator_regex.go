@@ -9,7 +9,6 @@ import (
 	"github.com/swaggest/jsonschema-go"
 
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
@@ -53,14 +52,14 @@ func (Regex) PrepareJSONSchema(schema *jsonschema.Schema) error {
 	return nil
 }
 
-func (spec RegexSpec) Compile(id string, _ CompileContext) ([]pipelinetypes.PipelineOperator, error) {
+func (spec RegexSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
 	parseFrom := stanzaField(spec.ParseFrom)
 	check, err := notNilCheck(parseFrom)
 	if err != nil {
 		return nil, withPath("parseFrom", err)
 	}
 
-	return []pipelinetypes.PipelineOperator{{
+	return []StanzaOperator{{
 		Type:      "regex_parser",
 		ID:        id,
 		Regex:     string(spec.Regex),

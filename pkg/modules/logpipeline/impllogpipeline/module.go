@@ -6,7 +6,6 @@ import (
 
 	"github.com/SigNoz/signoz/pkg/modules/logpipeline"
 	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
-	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
@@ -125,7 +124,7 @@ func (module *module) validatePipeline(ctx context.Context, pipeline *logpipelin
 
 	name := pipeline.ProcessorName()
 	return validateCollectorConfig(ctx, &logpipelinetypes.CollectorConfig{
-		Processors:     map[string]pipelinetypes.Processor{name: {Operators: operators}},
+		Processors:     map[string]logpipelinetypes.CollectorProcessor{name: {Operators: operators}},
 		ProcessorNames: []string{name},
 	})
 }

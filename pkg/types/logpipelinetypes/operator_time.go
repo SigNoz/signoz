@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
@@ -71,7 +70,7 @@ func (layout TimeLayout) Validate(layoutType TimeLayoutType) error {
 			return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "must be one of %s", strings.Join(epochLayouts, ", "))
 		}
 	case TimeLayoutTypeStrptime:
-		if _, err := pipelinetypes.RegexForStrptimeLayout(string(layout)); err != nil {
+		if _, err := RegexForStrptimeLayout(string(layout)); err != nil {
 			return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "%s", err.Error())
 		}
 	}
@@ -79,7 +78,7 @@ func (layout TimeLayout) Validate(layoutType TimeLayoutType) error {
 	return nil
 }
 
-func (spec TimeSpec) Compile(id string, _ CompileContext) ([]pipelinetypes.PipelineOperator, error) {
+func (spec TimeSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
 	parseFrom := stanzaField(spec.ParseFrom)
 	check, err := notNilCheck(parseFrom)
 	if err != nil {
@@ -89,7 +88,7 @@ func (spec TimeSpec) Compile(id string, _ CompileContext) ([]pipelinetypes.Pipel
 	var condition string
 	switch spec.LayoutType {
 	case TimeLayoutTypeStrptime:
-		regex, err := pipelinetypes.RegexForStrptimeLayout(string(spec.Layout))
+		regex, err := RegexForStrptimeLayout(string(spec.Layout))
 		if err != nil {
 			return nil, withPath("layout", newInvalidInputf("%s", err.Error()))
 		}
@@ -102,7 +101,7 @@ func (spec TimeSpec) Compile(id string, _ CompileContext) ([]pipelinetypes.Pipel
 		condition = fmt.Sprintf(`%s && string(%s) matches "%s"`, check, parseFrom, valueRegex)
 	}
 
-	return []pipelinetypes.PipelineOperator{{Type: "time_parser", ID: id, ParseFrom: parseFrom, LayoutType: spec.LayoutType.StringValue(), Layout: string(spec.Layout), If: condition}}, nil
+	return []StanzaOperator{{Type: "time_parser", ID: id, ParseFrom: parseFrom, LayoutType: spec.LayoutType.StringValue(), Layout: string(spec.Layout), If: condition}}, nil
 }
 
 type operatorTime struct {

@@ -10,6 +10,7 @@ import (
 	v3 "github.com/SigNoz/signoz/pkg/query-service/model/v3"
 	"github.com/SigNoz/signoz/pkg/query-service/queryBuilderToExpr"
 	"github.com/SigNoz/signoz/pkg/types"
+	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
 	"github.com/uptrace/bun"
 )
 
@@ -25,16 +26,6 @@ const (
 	TraceFlags  JSONMappingType = "trace_flags"
 	Message     JSONMappingType = "message"
 )
-
-var DefaultSeverityMapping = map[string][]string{
-	"trace": {"TRACE", "Trace", "trace", "trc", "Trc"},
-	"debug": {"DEBUG", "Debug", "debug", "dbg", "Dbg"},
-	"info":  {"INFO", "Info", "info"},
-	"warn":  {"WARN", "Warn", "warn", "warning", "Warning", "wrn", "Wrn"},
-	"error": {"ERROR", "Error", "error", "err", "Err", "ERR", "fail", "Fail", "FAIL"},
-	"fatal": {"FATAL", "Fatal", "fatal", "critical", "Critical", "CRITICAL", "crit", "Crit", "CRIT",
-		"panic", "Panic", "PANIC"},
-}
 
 var validMappingLevels = []string{"trace", "debug", "info", "warn", "error", "fatal"}
 var validMappingVariableTypes = []string{Host, Service, Environment, Severity, TraceID, SpanID, TraceFlags, Message}
@@ -369,7 +360,7 @@ func isValidOperator(op PipelineOperator) error {
 		// TODO(Raj): Add validation for strptime layouts via
 		// collector simulator maybe.
 		if op.LayoutType == "strptime" {
-			_, err := RegexForStrptimeLayout(op.Layout)
+			_, err := logpipelinetypes.RegexForStrptimeLayout(op.Layout)
 			if err != nil {
 				return errors.WrapInvalidInputf(
 					err, errors.CodeInvalidInput, "invalid strptime format '%s' of time parsing processor %s",

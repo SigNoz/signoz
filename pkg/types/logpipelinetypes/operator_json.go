@@ -9,7 +9,6 @@ import (
 
 	signozstanzahelper "github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor/stanza/operator/helper"
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
@@ -66,9 +65,9 @@ func (mapping JSONMapping) Validate() error {
 	return nil
 }
 
-func (spec JSONSpec) Compile(id string, compileContext CompileContext) ([]pipelinetypes.PipelineOperator, error) {
+func (spec JSONSpec) Compile(id string, compileContext CompileContext) ([]StanzaOperator, error) {
 	parseTo := stanzaField(spec.ParseTo)
-	parser := pipelinetypes.PipelineOperator{
+	parser := StanzaOperator{
 		Type:             "json_parser",
 		ID:               id,
 		ParseFrom:        stanzaField(spec.ParseFrom),
@@ -82,7 +81,7 @@ func (spec JSONSpec) Compile(id string, compileContext CompileContext) ([]pipeli
 		parser.MaxFlatteningDepth = compileContext.MaxFlatteningDepth
 	}
 
-	operators := []pipelinetypes.PipelineOperator{parser}
+	operators := []StanzaOperator{parser}
 	// The keys of a mapping go in reverse so the first key present is applied last and wins.
 	for _, mappingKey := range jsonMappingOrder {
 		keys := spec.Mapping[mappingKey]
@@ -116,30 +115,30 @@ func (operatorJSON) newSpec() OperatorSpec {
 	return &JSONSpec{}
 }
 
-func jsonMappingOperator(mappingKey string, id string, from string) (pipelinetypes.PipelineOperator, error) {
-	operator := pipelinetypes.PipelineOperator{ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}
+func jsonMappingOperator(mappingKey string, id string, from string) (StanzaOperator, error) {
+	operator := StanzaOperator{ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}
 
 	switch mappingKey {
-	case pipelinetypes.TraceID:
+	case "trace_id":
 		operator.Type = "trace_parser"
-		operator.TraceParser = &pipelinetypes.TraceParser{TraceId: &pipelinetypes.ParseFrom{ParseFrom: from}}
+		operator.TraceID = &StanzaParseFrom{ParseFrom: from}
 		return operator, nil
-	case pipelinetypes.SpanID:
+	case "span_id":
 		operator.Type = "trace_parser"
-		operator.TraceParser = &pipelinetypes.TraceParser{SpanId: &pipelinetypes.ParseFrom{ParseFrom: from}}
+		operator.SpanID = &StanzaParseFrom{ParseFrom: from}
 		return operator, nil
-	case pipelinetypes.TraceFlags:
+	case "trace_flags":
 		operator.Type = "trace_parser"
-		operator.TraceParser = &pipelinetypes.TraceParser{TraceFlags: &pipelinetypes.ParseFrom{ParseFrom: from}}
+		operator.TraceFlags = &StanzaParseFrom{ParseFrom: from}
 		return operator, nil
-	case pipelinetypes.Severity:
+	case "severity":
 		condition, err := severityParserCondition(from)
 		if err != nil {
 			return operator, err
 		}
 		operator.Type = "severity_parser"
 		operator.ParseFrom = from
-		operator.Mapping = pipelinetypes.DefaultSeverityMapping
+		operator.Mapping = DefaultSeverityMapping
 		operator.If = condition
 		return operator, nil
 	}
