@@ -4,12 +4,21 @@ import (
 	"strings"
 
 	"github.com/SigNoz/baseplate.go/expr"
+	lru "github.com/hashicorp/golang-lru/v2"
 	"github.com/prometheus/common/model"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 )
 
 var ErrCodeInvalidExpression = errors.MustNewCode("invalid_expression")
+
+// maxCachedPrograms must exceed the expressions of one deployment: matching
+// walks them in order, so a smaller LRU would evict each before its next use.
+const maxCachedPrograms = 4096
+
+// programs holds compiled expressions by their source. A program also keeps
+// what it builds for each set of label types, so it is reused across alerts.
+var programs = mustNewProgramCache(maxCachedPrograms)
 
 // ConvertLabelSetToEnv converts a label set into a map suitable for use as an
 // expr environment. Dotted keys (e.g. "kubernetes.node") are expanded into
@@ -72,7 +81,7 @@ func ConvertLabelSetToEnv(lset model.LabelSet) (map[string]any, bool) {
 // a failed evaluation (the maintenance muter treats a failure as "don't skip"
 // so alerts pass through).
 func EvalExpression(expression string, env map[string]any) (bool, error) {
-	program, err := expr.Compile(expression, expr.TypedDynamic())
+	program, err := compileExpression(expression)
 	if err != nil {
 		return false, errors.Wrapf(err, errors.TypeInvalidInput, ErrCodeInvalidExpression, "compile expression %q", expression)
 	}
@@ -81,4 +90,24 @@ func EvalExpression(expression string, env map[string]any) (bool, error) {
 		return false, errors.Wrapf(err, errors.TypeInvalidInput, ErrCodeInvalidExpression, "run expression %q", expression)
 	}
 	return result, nil
+}
+
+func compileExpression(expression string) (*expr.Program, error) {
+	if program, ok := programs.Get(expression); ok {
+		return program, nil
+	}
+	program, err := expr.Compile(expression, expr.TypedDynamic())
+	if err != nil {
+		return nil, err
+	}
+	programs.Add(expression, program)
+	return program, nil
+}
+
+func mustNewProgramCache(size int) *lru.Cache[string, *expr.Program] {
+	cache, err := lru.New[string, *expr.Program](size)
+	if err != nil {
+		panic(err)
+	}
+	return cache
 }
