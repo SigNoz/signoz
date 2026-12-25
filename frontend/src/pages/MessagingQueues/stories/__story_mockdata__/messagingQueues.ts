@@ -4,7 +4,7 @@
  */
 
 import type { Time } from 'container/TopNav/DateTimeSelectionV2/types';
-import type { AppState } from 'store/reducers';
+import { AppTime } from 'store/globalTime/types';
 
 export const RELATIVE_TIME: Time = '30m';
 
@@ -13,23 +13,18 @@ const THIRTY_MINUTES_IN_MS = 30 * 60 * 1000;
 const NANOSECONDS_IN_MS = 1_000_000;
 
 /**
- * `globalTime` defaults its window from `window.location.pathname`, which in a
+ * The time store defaults its window from `window.location.pathname`, which in a
  * story is the preview's rather than the page's, so the time picker (reading the
  * route) and the queries (reading the store) would ask for different ranges and
  * a chart would draw a range narrower than its own axis.
  */
-export const timeRangeState = (): Partial<AppState> => {
+export const timeRangeState = (): AppTime => {
 	const now = Date.now();
 
 	return {
-		globalTime: {
-			minTime: (now - THIRTY_MINUTES_IN_MS) * NANOSECONDS_IN_MS,
-			maxTime: now * NANOSECONDS_IN_MS,
-			loading: false,
-			selectedTime: RELATIVE_TIME,
-			isAutoRefreshDisabled: false,
-			selectedAutoRefreshInterval: '',
-		},
+		minTime: (now - THIRTY_MINUTES_IN_MS) * NANOSECONDS_IN_MS,
+		maxTime: now * NANOSECONDS_IN_MS,
+		selectedTime: RELATIVE_TIME,
 	};
 };
 

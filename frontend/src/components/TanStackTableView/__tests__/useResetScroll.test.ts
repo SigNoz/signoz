@@ -1,14 +1,13 @@
 import { RefObject } from 'react';
 import { renderHook } from '@testing-library/react';
-import type { TableVirtuosoHandle } from 'react-virtuoso';
 
+import type { VirtualTableHandle } from '../types';
 import { useResetScroll } from '../useResetScroll';
 
-function createMockRef(scrollTo: jest.Mock): RefObject<TableVirtuosoHandle> {
+function createMockRef(scrollTo: jest.Mock): RefObject<VirtualTableHandle> {
 	return {
 		current: {
 			scrollToIndex: jest.fn(),
-			scrollIntoView: jest.fn(),
 			scrollTo,
 			scrollBy: jest.fn(),
 		},
@@ -77,7 +76,7 @@ describe('useResetScroll', () => {
 	});
 
 	it('handles null ref.current gracefully', () => {
-		const ref: RefObject<TableVirtuosoHandle | null> = { current: null };
+		const ref: RefObject<VirtualTableHandle | null> = { current: null };
 
 		const { rerender } = renderHook(
 			({ resetKey }) => useResetScroll(ref, resetKey),

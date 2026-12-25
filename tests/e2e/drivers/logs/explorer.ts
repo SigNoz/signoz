@@ -301,7 +301,7 @@ export function logsExplorerDriver(page: Page): LogsExplorer {
 				expect(new Set(keys).size).toBe(keys.length);
 				keys.forEach((key) => seen.add(key));
 				if (seen.size < expected) {
-					// Virtuoso loads the next page when the last row nears the viewport.
+					// The list loads the next page when the last row nears the viewport.
 					await wheelTo(table.rows().last());
 					await page.mouse.wheel(0, 4_000);
 				}

@@ -2,25 +2,7 @@
 
 exports[`PipelinePage container test should render DragAction section 1`] = `
 <DocumentFragment>
-  .c0 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  gap: 1.25rem;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-}
-
-<div
-    class="c0"
-  >
+  <div>
     <span
       aria-checked="true"
       class="_switch_1huo5_1"
@@ -46,9 +28,15 @@ exports[`PipelinePage container test should render DragAction section 1`] = `
       tabindex="-1"
       type="checkbox"
     />
-    <svg
-      style="font-size: 1rem; cursor: move;"
-    />
+    <button
+      aria-label="Reorder"
+      data-drag-handle="true"
+      type="button"
+    >
+      <svg
+        style="font-size: 1rem; cursor: move;"
+      />
+    </button>
   </div>
 </DocumentFragment>
 `;

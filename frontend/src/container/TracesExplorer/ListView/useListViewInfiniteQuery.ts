@@ -54,7 +54,7 @@ export function useListViewInfiniteQuery({
 					query,
 					graphType: PANEL_TYPES.LIST,
 					selectedTime: 'GLOBAL_TIME',
-					// Every page reads the window in redux, so later pages cannot drift.
+					// Every page reads the app time range, so later pages cannot drift.
 					globalSelectedInterval: 'custom',
 					params: { dataSource: 'traces' },
 					tableParams: {

@@ -1,7 +1,6 @@
 import { Dispatch, MutableRefObject, RefObject, SetStateAction } from 'react';
 import { ToggleGraphProps } from 'components/Graph/types';
 import { UplotProps } from 'components/Uplot/Uplot';
-import { PANEL_TYPES } from 'constants/queryBuilder';
 import { RowData } from 'lib/query/createTableColumnsFromQuery';
 import { OnClickPluginOpts } from 'lib/uPlotLib/plugins/onClickPlugin';
 import { Widgets } from 'types/api/widgets/widget';
@@ -11,11 +10,6 @@ export interface LegendEntryProps {
 	label: string;
 	show: boolean;
 }
-
-export type PanelTypeAndGraphManagerVisibilityProps = Record<
-	keyof typeof PANEL_TYPES,
-	boolean
->;
 
 export interface FullViewProps {
 	widget: Widgets;
@@ -47,8 +41,4 @@ export interface SaveLegendEntriesToLocalStoreProps {
 	options: uPlot.Options;
 	graphVisibilityState: boolean[];
 	name: string;
-}
-
-export interface GraphContainerProps {
-	isGraphLegendToggleAvailable: boolean;
 }

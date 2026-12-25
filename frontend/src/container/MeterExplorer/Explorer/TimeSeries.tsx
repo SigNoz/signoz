@@ -1,6 +1,8 @@
 import { useMemo, useRef } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import {
+	useAppSelectedTime,
+	useAppTimeRange,
+} from 'store/globalTime/appTimeHooks';
 import QueryCancelledPlaceholder from 'components/QueryCancelledPlaceholder';
 import BarChart from 'lib/visualization/charts/BarChart/BarChart';
 import { BuilderUnitsFilter } from 'container/QueryBuilder/filters/BuilderUnitsFilter';
@@ -12,8 +14,6 @@ import { LegendPosition } from 'lib/uPlotV2/components/types';
 import { StackMode } from 'lib/uPlotV2/config/types';
 import { prepareChartData } from 'lib/uPlotV2/utils/dataUtils';
 import { useTimezone } from 'providers/Timezone';
-import { AppState } from 'store/reducers';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import uPlot from 'uplot';
 
 import { buildMeterChartConfig } from './configBuilder';
@@ -43,11 +43,8 @@ function TimeSeries({
 	const { timezone } = useTimezone();
 	const containerDimensions = useResizeObserver(graphRef);
 
-	const {
-		selectedTime: globalSelectedTime,
-		maxTime,
-		minTime,
-	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
+	const { maxTime, minTime } = useAppTimeRange();
+	const globalSelectedTime = useAppSelectedTime();
 
 	const { minTimeScale, maxTimeScale, onDragSelect } =
 		useTimeSeriesTimeManagement({

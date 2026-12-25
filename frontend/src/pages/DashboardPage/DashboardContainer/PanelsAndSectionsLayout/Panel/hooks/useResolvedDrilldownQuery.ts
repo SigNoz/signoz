@@ -1,6 +1,5 @@
 import { useEffect, useMemo } from 'react';
-// eslint-disable-next-line no-restricted-imports -- global time still lives in redux
-import { useSelector } from 'react-redux';
+import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 import { useReplaceVariables } from 'api/generated/services/querier';
 import type { DashboardtypesQueryDTO } from 'api/generated/services/sigNoz.schemas';
 import { buildQueryRangeRequest } from 'pages/DashboardPage/DashboardContainer/queryV5/buildQueryRangeRequest';
@@ -13,9 +12,7 @@ import {
 	toPanelType,
 	type PanelKind,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/panelKind';
-import { AppState } from 'store/reducers';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
-import { GlobalReducer } from 'types/reducer/globalTime';
 
 interface UseResolvedDrilldownQueryArgs {
 	/** Panel's perses queries — the substitution source (carries the `$var` refs). */
@@ -52,9 +49,7 @@ export function useResolvedDrilldownQuery({
 }: UseResolvedDrilldownQueryArgs): UseResolvedDrilldownQueryResult {
 	const dashboardId = useDashboardStore((s) => s.dashboardId);
 	const variables = useDashboardStore(selectResolvedVariables(dashboardId));
-	const { maxTime, minTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const { maxTime, minTime } = useAppTimeRange();
 	const { mutate: substituteVars, data, isLoading } = useReplaceVariables();
 
 	const hasVariables = Object.keys(variables).length > 0;
@@ -63,7 +58,7 @@ export function useResolvedDrilldownQuery({
 		if (!enabled || !hasVariables) {
 			return;
 		}
-		// Redux global time is nanoseconds; the request DTO takes integer epoch ms — the
+		// The app's time range is nanoseconds; the request DTO takes integer epoch ms — the
 		// backend rejects fractional bounds, so floor after the ns→ms divide.
 		substituteVars({
 			data: buildQueryRangeRequest({

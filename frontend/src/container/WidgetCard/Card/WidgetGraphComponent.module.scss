@@ -1,0 +1,6 @@
+.fullViewModal {
+	:global(.ant-modal-content),
+	:global(.ant-modal-body) {
+		min-height: 80vh;
+	}
+}

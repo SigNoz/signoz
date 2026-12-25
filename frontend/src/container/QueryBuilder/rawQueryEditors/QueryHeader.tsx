@@ -1,3 +1,4 @@
+import cx from 'classnames';
 import { ReactNode, useState } from 'react';
 import {
 	ChevronDown,
@@ -9,9 +10,8 @@ import {
 import { Button } from 'antd';
 import Row from 'periscope/components/Row/Row';
 
-import { QueryWrapper } from 'container/QueryBuilder/rawQueryEditors/styles';
-
 import 'container/QueryBuilder/rawQueryEditors/QueryHeader.styles.scss';
+import styles from 'container/QueryBuilder/rawQueryEditors/rawQueryEditors.module.scss';
 
 interface IQueryHeaderProps {
 	disabled: boolean;
@@ -32,7 +32,7 @@ function QueryHeader({
 }: IQueryHeaderProps): JSX.Element {
 	const [collapse, setCollapse] = useState(false);
 	return (
-		<QueryWrapper className="query-header-container">
+		<div className={cx(styles.queryWrapper, 'query-header-container')}>
 			<Row style={{ justifyContent: 'space-between', marginBottom: '0.4rem' }}>
 				<Row>
 					<Button
@@ -62,7 +62,7 @@ function QueryHeader({
 				)}
 			</Row>
 			{!collapse && children}
-		</QueryWrapper>
+		</div>
 	);
 }
 

@@ -1,8 +1,5 @@
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
 import { render, screen } from '@testing-library/react';
 import { MetricsexplorertypesTreemapModeDTO } from 'api/generated/services/sigNoz.schemas';
-import store from 'store';
 import { TestRouter } from 'tests/router';
 
 import MetricsTreemap from '../MetricsTreemap';
@@ -18,6 +15,17 @@ jest.mock('d3-hierarchy', () => ({
 					}),
 				}),
 			),
+		}),
+	}),
+	treemap: jest.fn().mockReturnValue({
+		tile: jest.fn().mockReturnValue({
+			size: jest.fn().mockReturnValue({
+				round: jest.fn().mockReturnValue(
+					jest.fn().mockReturnValue({
+						descendants: jest.fn().mockReturnValue([]),
+					}),
+				),
+			}),
 		}),
 	}),
 	treemapBinary: jest.fn(),
@@ -43,19 +51,17 @@ describe('MetricsTreemap', () => {
 	it('renders treemap with data correctly', () => {
 		render(
 			<TestRouter>
-				<Provider store={store}>
-					<MetricsTreemap
-						isLoading={false}
-						isError={false}
-						data={{
-							timeseries: [mockData[0]],
-							samples: [mockData[1]],
-						}}
-						openMetricDetails={jest.fn()}
-						viewType={MetricsexplorertypesTreemapModeDTO.samples}
-						setHeatmapView={jest.fn()}
-					/>
-				</Provider>
+				<MetricsTreemap
+					isLoading={false}
+					isError={false}
+					data={{
+						timeseries: [mockData[0]],
+						samples: [mockData[1]],
+					}}
+					openMetricDetails={jest.fn()}
+					viewType={MetricsexplorertypesTreemapModeDTO.samples}
+					setHeatmapView={jest.fn()}
+				/>
 			</TestRouter>,
 		);
 
@@ -65,19 +71,17 @@ describe('MetricsTreemap', () => {
 	it('shows loading state', () => {
 		render(
 			<TestRouter>
-				<Provider store={store}>
-					<MetricsTreemap
-						isLoading
-						isError={false}
-						data={{
-							timeseries: [mockData[0]],
-							samples: [mockData[1]],
-						}}
-						openMetricDetails={jest.fn()}
-						viewType={MetricsexplorertypesTreemapModeDTO.samples}
-						setHeatmapView={jest.fn()}
-					/>
-				</Provider>
+				<MetricsTreemap
+					isLoading
+					isError={false}
+					data={{
+						timeseries: [mockData[0]],
+						samples: [mockData[1]],
+					}}
+					openMetricDetails={jest.fn()}
+					viewType={MetricsexplorertypesTreemapModeDTO.samples}
+					setHeatmapView={jest.fn()}
+				/>
 			</TestRouter>,
 		);
 
@@ -89,19 +93,17 @@ describe('MetricsTreemap', () => {
 	it('shows error state', () => {
 		render(
 			<TestRouter>
-				<Provider store={store}>
-					<MetricsTreemap
-						isLoading={false}
-						isError
-						data={{
-							timeseries: [mockData[0]],
-							samples: [mockData[1]],
-						}}
-						openMetricDetails={jest.fn()}
-						viewType={MetricsexplorertypesTreemapModeDTO.samples}
-						setHeatmapView={jest.fn()}
-					/>
-				</Provider>
+				<MetricsTreemap
+					isLoading={false}
+					isError
+					data={{
+						timeseries: [mockData[0]],
+						samples: [mockData[1]],
+					}}
+					openMetricDetails={jest.fn()}
+					viewType={MetricsexplorertypesTreemapModeDTO.samples}
+					setHeatmapView={jest.fn()}
+				/>
 			</TestRouter>,
 		);
 
@@ -116,16 +118,14 @@ describe('MetricsTreemap', () => {
 	it('shows empty state when no data', () => {
 		render(
 			<TestRouter>
-				<Provider store={store}>
-					<MetricsTreemap
-						isLoading={false}
-						isError={false}
-						data={undefined}
-						openMetricDetails={jest.fn()}
-						viewType={MetricsexplorertypesTreemapModeDTO.samples}
-						setHeatmapView={jest.fn()}
-					/>
-				</Provider>
+				<MetricsTreemap
+					isLoading={false}
+					isError={false}
+					data={undefined}
+					openMetricDetails={jest.fn()}
+					viewType={MetricsexplorertypesTreemapModeDTO.samples}
+					setHeatmapView={jest.fn()}
+				/>
 			</TestRouter>,
 		);
 

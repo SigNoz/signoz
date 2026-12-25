@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { QueryKey, useInfiniteQuery } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 import {
 	initialFilters,
 	initialQueriesMap,
@@ -15,11 +14,9 @@ import {
 } from 'container/LogsExplorerViews/explorerUtils';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { GetMetricQueryRange } from 'lib/dashboard/getQueryResults';
-import { AppState } from 'store/reducers';
 import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';
 import { Warning } from 'types/api';
 import APIError from 'types/api/error';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { getListOrderBy } from 'utils/explorerUtils';
 
 import { useCopyLogLink } from '@/hooks/logs/useCopyLogLink';
@@ -44,9 +41,7 @@ export function useAuditLogsQuery(): UseAuditLogsQueryReturn {
 	const { stagedQuery, isEnabledQuery } = useQueryBuilder();
 	const { activeLogId } = useCopyLogLink();
 
-	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const { minTime, maxTime } = useAppTimeRange();
 
 	const listQuery = useMemo(() => getListQuery(stagedQuery), [stagedQuery]);
 	const orderBy = useMemo(() => getListOrderBy(stagedQuery), [stagedQuery]);

@@ -1,13 +1,14 @@
+import { Button } from 'antd';
 import { Plus, SolidInfoCircle } from '@signozhq/icons';
 import { Callout } from '@signozhq/ui/callout';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { EQueryType } from 'types/common/dashboard';
 import DOCLINKS from 'utils/docLinks';
 
-import { QueryButton } from 'container/QueryBuilder/rawQueryEditors/styles';
 import ClickHouseQueryBuilder from 'container/QueryBuilder/rawQueryEditors/ClickHouse/query';
 
 import 'container/QueryBuilder/rawQueryEditors/ClickHouse/ClickHouse.styles.scss';
+import styles from 'container/QueryBuilder/rawQueryEditors/rawQueryEditors.module.scss';
 
 function ClickHouseQueryContainer(): JSX.Element | null {
 	const { currentQuery, addNewQueryItem } = useQueryBuilder();
@@ -39,13 +40,14 @@ function ClickHouseQueryContainer(): JSX.Element | null {
 					queryData={q}
 				/>
 			))}
-			<QueryButton
+			<Button
+				className={styles.queryButton}
 				onClick={addQueryHandler}
 				icon={<Plus size="md" />}
 				style={{ margin: '0.4rem 1rem' }}
 			>
 				Query
-			</QueryButton>
+			</Button>
 		</>
 	);
 }

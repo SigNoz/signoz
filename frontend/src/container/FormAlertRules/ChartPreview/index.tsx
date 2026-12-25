@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-// eslint-disable-next-line no-restricted-imports
-import { useDispatch, useSelector } from 'react-redux';
+import {
+	useAppSelectedTime,
+	useAppTimeRange,
+} from 'store/globalTime/appTimeHooks';
+import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
 import { RuletypesRuleTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
@@ -34,14 +37,11 @@ import { LegendPosition } from 'lib/uPlotV2/components/types';
 import { isEmpty } from 'lodash-es';
 import { useIsAnomalyDetectionAvailable } from 'container/CreateAlert/useIsAnomalyDetectionAvailable';
 import { useTimezone } from 'providers/Timezone';
-import { UpdateTimeInterval } from 'store/actions';
-import { AppState } from 'store/reducers';
 import { Warning } from 'types/api';
 import { AlertDef } from 'types/api/alerts/def';
 import APIError from 'types/api/error';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { getGraphType } from 'utils/getGraphType';
 import { getSortedSeriesData } from 'utils/getSortedSeriesData';
 import { getTimeRange } from 'utils/getTimeRange';
@@ -92,7 +92,6 @@ function ChartPreview({
 	onFetchingStateChange,
 }: ChartPreviewProps): JSX.Element | null {
 	const { t } = useTranslation('alerts');
-	const dispatch = useDispatch();
 	const thresholds: Threshold[] = useMemo(
 		() =>
 			additionalThresholds || [
@@ -113,11 +112,8 @@ function ChartPreview({
 	const [maxTimeScale, setMaxTimeScale] = useState<number>();
 	const { currentQuery } = useQueryBuilder();
 
-	const {
-		minTime,
-		maxTime,
-		selectedTime: globalSelectedInterval,
-	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
+	const { minTime, maxTime } = useAppTimeRange();
+	const globalSelectedInterval = useAppSelectedTime();
 
 	const handleBackNavigation = (): void => {
 		const searchParams = new URLSearchParams(window.location.search);
@@ -125,12 +121,10 @@ function ChartPreview({
 		const endTime = searchParams.get(QueryParams.endTime);
 
 		if (startTime && endTime && startTime !== endTime) {
-			dispatch(
-				UpdateTimeInterval('custom', [
-					Number.parseInt(getTimeString(startTime), 10),
-					Number.parseInt(getTimeString(endTime), 10),
-				]),
-			);
+			updateTimeInterval('custom', [
+				Number.parseInt(getTimeString(startTime), 10),
+				Number.parseInt(getTimeString(endTime), 10),
+			]);
 		}
 	};
 
@@ -232,7 +226,7 @@ function ChartPreview({
 			const endTimestamp = Math.trunc(end);
 
 			if (startTimestamp !== endTimestamp) {
-				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
+				updateTimeInterval('custom', [startTimestamp, endTimestamp]);
 			}
 
 			const { maxTime, minTime } = GetMinMax('custom', [
@@ -245,7 +239,7 @@ function ChartPreview({
 			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
 			navigate(generatedUrl);
 		},
-		[dispatch, location.pathname, urlQuery],
+		[location.pathname, urlQuery],
 	);
 
 	const { timezone } = useTimezone();

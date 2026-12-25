@@ -1,56 +1,32 @@
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
 import { act, render } from '@testing-library/react';
 import set from 'api/browser/localstorage/set';
 import { DASHBOARD_TIME_IN_DURATION } from 'constants/app';
-import configureStore, { MockStoreEnhanced } from 'redux-mock-store';
-import { AppState } from 'store/reducers';
-import { UPDATE_TIME_INTERVAL } from 'types/actions/globalTime';
+import { setAppTime, watchAppTime } from 'tests/appTime';
 import { TestRouter } from 'tests/router';
-import { GlobalReducer } from 'types/reducer/globalTime';
 
 import AutoRefresh from '../index';
 import AutoRefreshTicker from '../AutoRefreshTicker';
 
-const mockStore = configureStore<Partial<AppState>>([]);
-
 const PATHNAME = '/dashboard/test-id';
-const randomTime = 1700000000000000000;
-
-function createGlobalTimeState(
-	overrides: Partial<GlobalReducer> = {},
-): GlobalReducer {
-	return {
-		minTime: randomTime,
-		maxTime: randomTime,
-		loading: false,
-		selectedTime: '15m',
-		isAutoRefreshDisabled: false,
-		selectedAutoRefreshInterval: '5s',
-		...overrides,
-	};
-}
+const APP_TIME = {
+	minTime: 1700000000000000000,
+	maxTime: 1700000000000000000,
+	selectedTime: '15m',
+};
 
 function renderTicker(
-	globalTime: GlobalReducer,
-): MockStoreEnhanced<Partial<AppState>> {
-	const store = mockStore({ globalTime });
+	time: Parameters<typeof setAppTime>[0] = {},
+): ReturnType<typeof watchAppTime> {
+	setAppTime({ ...APP_TIME, ...time });
+	const onApply = watchAppTime();
 
 	render(
 		<TestRouter initialRoute={PATHNAME}>
-			<Provider store={store}>
-				<AutoRefreshTicker />
-			</Provider>
+			<AutoRefreshTicker />
 		</TestRouter>,
 	);
 
-	return store;
-}
-
-function timeIntervalActions(
-	store: MockStoreEnhanced<Partial<AppState>>,
-): unknown[] {
-	return store.getActions().filter((a) => a.type === UPDATE_TIME_INTERVAL);
+	return onApply;
 }
 
 describe('AutoRefreshTicker', () => {
@@ -66,49 +42,47 @@ describe('AutoRefreshTicker', () => {
 	it('advances the global time window on the interval persisted for the route', () => {
 		set(DASHBOARD_TIME_IN_DURATION, JSON.stringify({ [PATHNAME]: '5s' }));
 
-		const store = renderTicker(createGlobalTimeState());
+		const onApply = renderTicker();
 
 		act(() => {
 			jest.advanceTimersByTime(10_000);
 		});
 
-		expect(timeIntervalActions(store)).toHaveLength(2);
+		expect(onApply).toHaveBeenCalledTimes(2);
 	});
 
 	it('does not tick when the route has no persisted interval', () => {
-		const store = renderTicker(createGlobalTimeState());
+		const onApply = renderTicker();
 
 		act(() => {
 			jest.advanceTimersByTime(60_000);
 		});
 
-		expect(timeIntervalActions(store)).toHaveLength(0);
+		expect(onApply).toHaveBeenCalledTimes(0);
 	});
 
 	it('does not tick while auto refresh is globally disabled', () => {
 		set(DASHBOARD_TIME_IN_DURATION, JSON.stringify({ [PATHNAME]: '5s' }));
 
-		const store = renderTicker(
-			createGlobalTimeState({ isAutoRefreshDisabled: true }),
-		);
+		const onApply = renderTicker({ isAutoRefreshDisabled: true });
 
 		act(() => {
 			jest.advanceTimersByTime(60_000);
 		});
 
-		expect(timeIntervalActions(store)).toHaveLength(0);
+		expect(onApply).toHaveBeenCalledTimes(0);
 	});
 
 	it('does not tick on a custom time range', () => {
 		set(DASHBOARD_TIME_IN_DURATION, JSON.stringify({ [PATHNAME]: '5s' }));
 
-		const store = renderTicker(createGlobalTimeState({ selectedTime: 'custom' }));
+		const onApply = renderTicker({ selectedTime: 'custom' });
 
 		act(() => {
 			jest.advanceTimersByTime(60_000);
 		});
 
-		expect(timeIntervalActions(store)).toHaveLength(0);
+		expect(onApply).toHaveBeenCalledTimes(0);
 	});
 });
 
@@ -126,7 +100,8 @@ describe('AutoRefresh full screen handover', () => {
 	it('keeps a single timer running across entering and leaving full screen', () => {
 		set(DASHBOARD_TIME_IN_DURATION, JSON.stringify({ [PATHNAME]: '5s' }));
 
-		const store = mockStore({ globalTime: createGlobalTimeState() });
+		setAppTime(APP_TIME);
+		const onApply = watchAppTime();
 
 		function Harness({ active }: { active: boolean }): JSX.Element {
 			return active ? <AutoRefreshTicker /> : <AutoRefresh />;
@@ -134,9 +109,7 @@ describe('AutoRefresh full screen handover', () => {
 
 		const renderHarness = (active: boolean): JSX.Element => (
 			<TestRouter initialRoute={PATHNAME}>
-				<Provider store={store}>
-					<Harness active={active} />
-				</Provider>
+				<Harness active={active} />
 			</TestRouter>
 		);
 
@@ -145,18 +118,18 @@ describe('AutoRefresh full screen handover', () => {
 		act(() => {
 			jest.advanceTimersByTime(10_000);
 		});
-		expect(timeIntervalActions(store)).toHaveLength(2);
+		expect(onApply).toHaveBeenCalledTimes(2);
 
 		rerender(renderHarness(true));
 		act(() => {
 			jest.advanceTimersByTime(10_000);
 		});
-		expect(timeIntervalActions(store)).toHaveLength(4);
+		expect(onApply).toHaveBeenCalledTimes(4);
 
 		rerender(renderHarness(false));
 		act(() => {
 			jest.advanceTimersByTime(10_000);
 		});
-		expect(timeIntervalActions(store)).toHaveLength(6);
+		expect(onApply).toHaveBeenCalledTimes(6);
 	});
 });

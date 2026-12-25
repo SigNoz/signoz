@@ -5,10 +5,7 @@
 
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
-import {
-	blurActiveElement,
-	findMonacoEditor,
-} from '@/storybook/play/monacoEditor';
+import { blurActiveElement, findCodeEditor } from '@/storybook/play/codeEditor';
 
 import { dashboardDurationError } from '../../DashboardContainer/utils/dashboardDuration';
 import {
@@ -94,7 +91,7 @@ export const showJsonEditor = async ({
 	}
 
 	await openJsonEditor(canvasElement);
-	await findMonacoEditor();
+	await findCodeEditor();
 	blurActiveElement();
 };
 
@@ -103,7 +100,7 @@ export const hoverJsonValidation = async ({
 	args,
 }: DashboardPlayContext): Promise<void> => {
 	await openJsonEditor(canvasElement);
-	await findMonacoEditor();
+	await findCodeEditor();
 	const validation = await screen.findByTestId('json-editor-validation');
 
 	if (args.duration === 'unset' || !dashboardDurationError(args.duration)) {

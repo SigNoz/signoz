@@ -3,7 +3,6 @@ import { Input } from '@signozhq/ui/input';
 import { Switch } from '@signozhq/ui/switch';
 import { Form, Select } from 'antd';
 import Space from 'periscope/components/Space/Space';
-import { ModalFooterTitle } from 'container/PipelinePage/styles';
 import { useIsBodyJsonEnabled } from 'hooks/logs/useIsBodyJsonEnabled';
 import { ProcessorData } from 'types/api/pipeline/def';
 
@@ -11,10 +10,12 @@ import { formValidationRules } from '../config';
 import { ProcessorFormField } from './config';
 import CSVInput from './FormFields/CSVInput';
 import JsonFlattening from './FormFields/JsonFlattening';
-import { FormWrapper, PipelineIndexIcon, StyledSelect } from './styles';
 import { resolveProcessorFields } from './utils';
 
 import './styles.scss';
+import pageStyles from 'container/PipelinePage/PipelinePage.module.scss';
+import PipelineIndexIcon from './PipelineIndexIcon';
+import styles from './AddNewProcessor.module.scss';
 
 // eslint-disable-next-line sonarjs/cognitive-complexity
 function ProcessorFieldInput({
@@ -50,13 +51,13 @@ function ProcessorFieldInput({
 	let inputField;
 	if (fieldData?.options) {
 		inputField = (
-			<StyledSelect>
+			<Select className={styles.select}>
 				{fieldData.options.map(({ value, label }) => (
 					<Select.Option key={value + label} value={value}>
 						{label}
 					</Select.Option>
 				))}
-			</StyledSelect>
+			</Select>
 		);
 	} else if (Array.isArray(fieldData?.initialValue)) {
 		inputField = <CSVInput placeholder={t(fieldData.placeholder)} />;
@@ -82,7 +83,7 @@ function ProcessorFieldInput({
 			{!fieldData?.compact && (
 				<PipelineIndexIcon>{Number(fieldData.id) + 1}</PipelineIndexIcon>
 			)}
-			<FormWrapper>
+			<div className={styles.formWrapper}>
 				{fieldData.name === 'enable_flattening' ? (
 					<Form.Item
 						required={false}
@@ -103,13 +104,19 @@ function ProcessorFieldInput({
 									form.setFieldValue('enable_flattening', checked);
 								}}
 							/>
-							<ModalFooterTitle>{fieldData.fieldName}</ModalFooterTitle>
+							<span className={pageStyles.modalFooterTitle}>
+								{fieldData.fieldName}
+							</span>
 						</Space>
 					</Form.Item>
 				) : (
 					<Form.Item
 						required={false}
-						label={<ModalFooterTitle>{fieldData.fieldName}</ModalFooterTitle>}
+						label={
+							<span className={pageStyles.modalFooterTitle}>
+								{fieldData.fieldName}
+							</span>
+						}
 						name={fieldData.name}
 						initialValue={fieldData.initialValue}
 						rules={fieldData.rules ? fieldData.rules : formValidationRules}
@@ -119,7 +126,7 @@ function ProcessorFieldInput({
 					</Form.Item>
 				)}
 				{fieldData.name === 'enable_flattening' && inputField}
-			</FormWrapper>
+			</div>
 		</div>
 	);
 }

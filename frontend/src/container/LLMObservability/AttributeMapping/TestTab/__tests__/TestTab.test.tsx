@@ -7,7 +7,7 @@ import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
 import { mockUseAuthZGrantAll } from 'lib/authz/utils/authz-test-utils';
 import { act, render, screen, userEvent, waitFor } from 'tests/test-utils';
 
-jest.mock('@monaco-editor/react', () => ({
+jest.mock('components/CodeEditor', () => ({
 	__esModule: true,
 	default: ({
 		value,
@@ -18,7 +18,7 @@ jest.mock('@monaco-editor/react', () => ({
 	}): JSX.Element => (
 		<textarea
 			aria-label="json-editor"
-			data-testid="monaco"
+			data-testid="code-editor"
 			value={value}
 			onChange={(e): void => onChange(e.target.value)}
 		/>
@@ -152,11 +152,13 @@ describe('TestTab — sample-span flow', () => {
 
 		const runBtn = await screen.findByTestId('run-test-button');
 
-		await user.clear(screen.getByTestId('monaco'));
+		await user.clear(screen.getByTestId('code-editor'));
 		await user.paste(SPAN_WITH_EXTRA_KEY_JSON);
 
 		await waitFor(() =>
-			expect(screen.getByTestId('monaco')).toHaveValue(SPAN_WITH_EXTRA_KEY_JSON),
+			expect(screen.getByTestId('code-editor')).toHaveValue(
+				SPAN_WITH_EXTRA_KEY_JSON,
+			),
 		);
 		expect(screen.queryByTestId('test-input-error')).not.toBeInTheDocument();
 
@@ -203,7 +205,7 @@ describe('TestTab — sample-span flow', () => {
 		});
 		const { unmount } = render(<TestTabWithEditor />);
 
-		const editor = await screen.findByTestId('monaco');
+		const editor = await screen.findByTestId('code-editor');
 		expect(editor).toHaveValue(SAMPLE_SPAN_JSON);
 
 		await user.clear(editor);
@@ -218,7 +220,7 @@ describe('TestTab — sample-span flow', () => {
 		unmount();
 		render(<TestTabWithEditor />);
 
-		await expect(screen.findByTestId('monaco')).resolves.toHaveValue(
+		await expect(screen.findByTestId('code-editor')).resolves.toHaveValue(
 			EDITED_SPAN_JSON,
 		);
 	});
@@ -231,12 +233,12 @@ describe('TestTab — sample-span flow', () => {
 
 		const resetBtn = await screen.findByTestId('reset-template-button');
 
-		expect(screen.getByTestId('monaco')).toHaveValue(EDITED_SPAN_JSON);
+		expect(screen.getByTestId('code-editor')).toHaveValue(EDITED_SPAN_JSON);
 		expect(resetBtn).not.toHaveAttribute('aria-disabled', 'true');
 
 		await user.click(resetBtn);
 
-		expect(screen.getByTestId('monaco')).toHaveValue(SAMPLE_SPAN_JSON);
+		expect(screen.getByTestId('code-editor')).toHaveValue(SAMPLE_SPAN_JSON);
 		expect(get(SPAN_INPUT_KEY)).toBeFalsy();
 		expect(resetBtn).toHaveAttribute('aria-disabled', 'true');
 	});

@@ -6,7 +6,6 @@ import type { Plugin, UserConfig } from 'vite';
 import { defineConfig, loadEnv } from 'vite';
 import vitePluginChecker from 'vite-plugin-checker';
 import viteCompression from 'vite-plugin-compression';
-import { MONACO_STRIPPED_FEATURES } from './plugins/rules/shared/monaco-stripped-features.mjs';
 import type {
 	Appcues,
 	Posthog,
@@ -61,10 +60,6 @@ function devBootDataPlugin(env: ImportMetaEnv): Plugin {
 		},
 	};
 }
-
-// Monaco contributions that need a provider SigNoz never registers. monaco-editor
-// declares no `sideEffects`, so its bare imports keep all of them.
-const MONACO_STRIPPED_FEATURE_NAMES = Object.keys(MONACO_STRIPPED_FEATURES);
 
 export default defineConfig(({ mode }): UserConfig => {
 	const env = loadEnv(mode, process.cwd(), '') as ImportMetaEnv;
@@ -133,11 +128,9 @@ export default defineConfig(({ mode }): UserConfig => {
 		resolve: {
 			tsconfigPaths: true,
 			alias: {
-				// @grafana/data imports bare CJS `lodash`, whose UMD footer checks for an
-				// AMD loader before assigning module.exports. Any third-party script that
-				// defines window.define.amd first leaves the bundled namespace empty, so
-				// every lodash method reached through it is undefined at runtime. lodash-es
-				// is the same version, real ESM, and tree-shakes.
+				// Bare CJS `lodash` checks for an AMD loader before assigning
+				// module.exports. A third-party script that defines window.define.amd
+				// first leaves the bundled namespace empty. lodash-es is real ESM.
 				lodash: 'lodash-es',
 				'@': resolve(import.meta.dirname, './src'),
 				utils: resolve(import.meta.dirname, './src/utils'),
@@ -175,16 +168,6 @@ export default defineConfig(({ mode }): UserConfig => {
 			cssMinify: 'esbuild',
 			chunkImportMap: true,
 			rolldownOptions: {
-				treeshake: {
-					moduleSideEffects: [
-						{
-							test: new RegExp(
-								`monaco-editor/esm/vs/editor/contrib/(${MONACO_STRIPPED_FEATURE_NAMES.join('|')})/`,
-							),
-							sideEffects: false,
-						},
-					],
-				},
 				output: {
 					// Export aliases are renumbered whenever a chunk's exports change, which
 					// re-hashes every importer.

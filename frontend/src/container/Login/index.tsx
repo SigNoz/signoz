@@ -18,7 +18,7 @@ import { SessionsContext } from 'types/api/v2/sessions/context/get';
 
 import tvUrl from '@/assets/svgs/tv.svg';
 
-import { FormContainer, Label, ParentContainer } from './styles';
+import styles from './Login.module.scss';
 
 import './Login.styles.scss';
 
@@ -302,7 +302,7 @@ function Login(): JSX.Element {
 
 	return (
 		<div className="login-form-container">
-			<FormContainer form={form} onFinish={onSubmitHandler}>
+			<Form className={styles.form} form={form} onFinish={onSubmitHandler}>
 				<div className="login-form-header">
 					<div className="login-form-emoji">
 						<img src={tvUrl} alt="TV" width="32" height="32" />
@@ -335,9 +335,11 @@ function Login(): JSX.Element {
 				</div>
 
 				<div className="login-form-card">
-					<ParentContainer>
-						<Label htmlFor="signupEmail">Email address</Label>
-						<FormContainer.Item name="email">
+					<div className={styles.parentContainer}>
+						<label className={styles.label} htmlFor="signupEmail">
+							Email address
+						</label>
+						<Form.Item name="email">
 							<Input
 								type="email"
 								id="email"
@@ -348,13 +350,15 @@ function Login(): JSX.Element {
 								className="login-form-input"
 								onPressEnter={onNextHandler}
 							/>
-						</FormContainer.Item>
-					</ParentContainer>
+						</Form.Item>
+					</div>
 
 					{sessionsContext && sessionsContext.orgs.length > 1 && (
-						<ParentContainer>
-							<Label htmlFor="orgId">Organization Name</Label>
-							<FormContainer.Item name="orgId">
+						<div className={styles.parentContainer}>
+							<label className={styles.label} htmlFor="orgId">
+								Organization Name
+							</label>
+							<Form.Item name="orgId">
 								<Select
 									id="orgId"
 									data-testid="orgId"
@@ -368,14 +372,16 @@ function Login(): JSX.Element {
 										setSessionsOrgId(value);
 									}}
 								/>
-							</FormContainer.Item>
-						</ParentContainer>
+							</Form.Item>
+						</div>
 					)}
 
 					{sessionsContext && isPasswordAuthN && (
-						<ParentContainer>
+						<div className={styles.parentContainer}>
 							<div className="password-label-container">
-								<Label htmlFor="Password">Password</Label>
+								<label className={styles.label} htmlFor="Password">
+									Password
+								</label>
 								<Button
 									variant="link"
 									color="secondary"
@@ -388,7 +394,7 @@ function Login(): JSX.Element {
 									Forgot password?
 								</Button>
 							</div>
-							<FormContainer.Item name="password">
+							<Form.Item name="password">
 								<Input.Password
 									required
 									placeholder="Enter password"
@@ -397,8 +403,8 @@ function Login(): JSX.Element {
 									disabled={isSubmitting}
 									className="login-form-input"
 								/>
-							</FormContainer.Item>
-						</ParentContainer>
+							</Form.Item>
+						</div>
 					)}
 				</div>
 
@@ -458,7 +464,7 @@ function Login(): JSX.Element {
 						</Button>
 					)}
 				</div>
-			</FormContainer>
+			</Form>
 		</div>
 	);
 }

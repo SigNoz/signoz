@@ -9,7 +9,7 @@ import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { getCurrentLocation } from 'lib/router/navigation';
-import { UpdateTimeInterval } from 'store/actions';
+import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 import { QueryBuilderContextType } from 'types/common/queryBuilder';
 
@@ -25,14 +25,13 @@ jest.mock('api/common/logEvent', () => ({
 	default: jest.fn(),
 }));
 
-jest.mock('store/actions', () => {
-	const actual =
-		jest.requireActual<typeof import('store/actions')>('store/actions');
-	return { ...actual, UpdateTimeInterval: jest.fn(actual.UpdateTimeInterval) };
-});
+jest.mock('store/globalTime/globalTimeStore', () => ({
+	...jest.requireActual('store/globalTime/globalTimeStore'),
+	updateTimeInterval: jest.fn(),
+}));
 
 const mockUndo = undoExecution as jest.MockedFunction<typeof undoExecution>;
-const mockUpdateTimeInterval = jest.mocked(UpdateTimeInterval);
+const mockUpdateTimeInterval = jest.mocked(updateTimeInterval);
 
 const START_MS = Date.UTC(2026, 6, 26, 10, 34);
 const END_MS = Date.UTC(2026, 6, 26, 10, 49);

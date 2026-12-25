@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
+import { InputNumber } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 
 import { OptionsMenuConfig } from '../types';
-import { MaxLinesFieldWrapper, MaxLinesInput } from './styles';
+import styles from './MaxLinesField.module.scss';
 
 function MaxLinesField({ config }: MaxLinesFieldProps): JSX.Element | null {
 	const { t } = useTranslation(['trace']);
@@ -12,7 +13,7 @@ function MaxLinesField({ config }: MaxLinesFieldProps): JSX.Element | null {
 	}
 
 	return (
-		<MaxLinesFieldWrapper>
+		<div className={styles.wrapper}>
 			<Typography
 				variant="paragraph"
 				size="small"
@@ -23,13 +24,14 @@ function MaxLinesField({ config }: MaxLinesFieldProps): JSX.Element | null {
 			>
 				{t('options_menu.maxLines')}
 			</Typography>
-			<MaxLinesInput
+			<InputNumber
+				className={styles.input}
 				controls
 				size="small"
 				value={config.value}
 				onChange={config.onChange}
 			/>
-		</MaxLinesFieldWrapper>
+		</div>
 	);
 }
 

@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 import { useMutation } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
 import logEvent from 'api/common/logEvent';
 import { getSubstituteVars } from 'api/dashboard/substitute_vars';
 import { prepareQueryRangePayloadV5 } from 'api/v5/v5';
@@ -15,9 +14,7 @@ import { useDynamicVariableSuggestions } from 'hooks/dashboard/useDynamicVariabl
 import { useNotifications } from 'hooks/useNotifications';
 import { mapQueryDataFromApi } from 'lib/newQueryBuilder/queryBuilderMappers/mapQueryDataFromApi';
 import { isEmpty } from 'lodash-es';
-import { AppState } from 'store/reducers';
 import { Widgets } from 'types/api/widgets/widget';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { withBasePath } from 'utils/basePath';
 import { getGraphType } from 'utils/getGraphType';
 
@@ -29,10 +26,7 @@ import { getGraphType } from 'utils/getGraphType';
 const useCreateAlerts = (widget?: Widgets, caller?: string): VoidFunction => {
 	const queryRangeMutation = useMutation(getSubstituteVars);
 
-	const { selectedTime: globalSelectedInterval } = useSelector<
-		AppState,
-		GlobalReducer
-	>((state) => state.globalTime);
+	const globalSelectedInterval = useAppSelectedTime();
 
 	const { notifications } = useNotifications();
 

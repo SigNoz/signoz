@@ -4,7 +4,7 @@ import {
 	CustomTimeType,
 	Time,
 } from 'container/TopNav/DateTimeSelectionV2/types';
-import store from 'store';
+import { getAppTime } from 'store/globalTime/globalTimeStore';
 
 import getMaxMinTime from './getMaxMinTime';
 import getMinMax from './getMinMax';
@@ -15,11 +15,11 @@ const getStartEndRangeTime = ({
 	graphType = null,
 	interval = 'custom',
 }: GetStartEndRangeTimesProps): GetStartEndRangeTimesPayload => {
-	const { globalTime } = store.getState();
+	const appTime = getAppTime();
 
 	const minMax = getMinMax(interval, [
-		globalTime.minTime / 1000000,
-		globalTime.maxTime / 1000000,
+		appTime.minTime / 1000000,
+		appTime.maxTime / 1000000,
 	]);
 
 	const maxMinTime = getMaxMinTime({

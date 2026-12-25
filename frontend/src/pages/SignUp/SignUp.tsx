@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import cx from 'classnames';
 import { Button } from '@signozhq/ui/button';
 import { Callout } from '@signozhq/ui/callout';
 import { Input } from '@signozhq/ui/input';
@@ -16,7 +17,7 @@ import APIError from 'types/api/error';
 
 import tvUrl from '@/assets/svgs/tv.svg';
 
-import { FormContainer, Label } from './styles';
+import styles from './SignUp.module.scss';
 
 import './SignUp.styles.scss';
 
@@ -140,12 +141,18 @@ function SignUp(): JSX.Element {
 					</Typography>
 				</div>
 
-				<FormContainer onFinish={handleSubmit} form={form} className="signup-form">
+				<Form
+					onFinish={handleSubmit}
+					form={form}
+					className={cx(styles.form, 'signup-form')}
+				>
 					<div className="signup-form-container">
 						<div className="signup-form-fields">
 							<div className="signup-field-container">
-								<Label htmlFor="signupEmail">Email address</Label>
-								<FormContainer.Item noStyle name="email">
+								<label className={styles.label} htmlFor="signupEmail">
+									Email address
+								</label>
+								<Form.Item noStyle name="email">
 									<Input
 										placeholder="e.g. john@signoz.io"
 										type="email"
@@ -154,12 +161,14 @@ function SignUp(): JSX.Element {
 										id="signupEmail"
 										testId="signup-email"
 									/>
-								</FormContainer.Item>
+								</Form.Item>
 							</div>
 
 							<div className="signup-field-container">
-								<Label htmlFor="currentPassword">Set your password</Label>
-								<FormContainer.Item
+								<label className={styles.label} htmlFor="currentPassword">
+									Set your password
+								</label>
+								<Form.Item
 									name="password"
 									validateTrigger="onBlur"
 									rules={[{ required: true, message: 'Please enter password!' }]}
@@ -172,12 +181,14 @@ function SignUp(): JSX.Element {
 										disabled={loading}
 										disabledTooltip="Creating your account"
 									/>
-								</FormContainer.Item>
+								</Form.Item>
 							</div>
 
 							<div className="signup-field-container">
-								<Label htmlFor="confirmPassword">Confirm your new password</Label>
-								<FormContainer.Item
+								<label className={styles.label} htmlFor="confirmPassword">
+									Confirm your new password
+								</label>
+								<Form.Item
 									name="confirmPassword"
 									validateTrigger="onBlur"
 									validateStatus={showPasswordMismatchError ? 'error' : undefined}
@@ -198,7 +209,7 @@ function SignUp(): JSX.Element {
 										status={showPasswordMismatchError ? 'danger' : undefined}
 										onBlur={(): void => setConfirmPasswordTouched(true)}
 									/>
-								</FormContainer.Item>
+								</Form.Item>
 							</div>
 						</div>
 					</div>
@@ -229,7 +240,7 @@ function SignUp(): JSX.Element {
 							Access My Workspace
 						</Button>
 					</div>
-				</FormContainer>
+				</Form>
 			</div>
 		</AuthPageContainer>
 	);

@@ -8,8 +8,11 @@ import {
 	useRef,
 	useState,
 } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useDispatch, useSelector } from 'react-redux';
+import {
+	useAppSelectedTime,
+	useAppTimeRange,
+} from 'store/globalTime/appTimeHooks';
+import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import cx from 'classnames';
 import logEvent from 'api/common/logEvent';
@@ -38,15 +41,12 @@ import { getUPlotChartOptions } from 'lib/uPlotLib/getUplotChartOptions';
 import { getUPlotChartData } from 'lib/uPlotLib/utils/getUplotChartData';
 import { isEmpty } from 'lodash-es';
 import { useTimezone } from 'providers/Timezone';
-import { UpdateTimeInterval } from 'store/actions';
-import { AppState } from 'store/reducers';
 import { SuccessResponse, Warning } from 'types/api';
 import { LegendPosition } from 'types/api/widgets/widget';
 import APIError from 'types/api/error';
 import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 import { QueryRangeResponseV5 } from 'types/api/v5/queryRange';
 import { DataSource } from 'types/common/queryBuilder';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import uPlot from 'uplot';
 import { getTimeRange } from 'utils/getTimeRange';
 
@@ -72,7 +72,6 @@ function TimeSeriesView({
 }: TimeSeriesViewProps): JSX.Element {
 	const graphRef = useRef<HTMLDivElement>(null);
 
-	const dispatch = useDispatch();
 	const urlQuery = useUrlQuery();
 	const location = useAppLocation();
 	const { currentQuery } = useQueryBuilder();
@@ -116,11 +115,8 @@ function TimeSeriesView({
 		scrollLeft: 0,
 	});
 
-	const {
-		minTime,
-		maxTime,
-		selectedTime: globalSelectedInterval,
-	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
+	const { minTime, maxTime } = useAppTimeRange();
+	const globalSelectedInterval = useAppSelectedTime();
 
 	useEffect((): void => {
 		const { startTime, endTime } = getTimeRange();
@@ -147,7 +143,7 @@ function TimeSeriesView({
 			const endTimestamp = Math.trunc(end);
 
 			if (startTimestamp !== endTimestamp) {
-				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
+				updateTimeInterval('custom', [startTimestamp, endTimestamp]);
 			}
 
 			const { maxTime, minTime } = GetMinMax('custom', [
@@ -161,7 +157,7 @@ function TimeSeriesView({
 			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
 			navigate(generatedUrl);
 		},
-		[dispatch, location.pathname, urlQuery],
+		[location.pathname, urlQuery],
 	);
 
 	const handleBackNavigation = (): void => {
@@ -173,14 +169,12 @@ function TimeSeriesView({
 		) as CustomTimeType;
 
 		if (relativeTime) {
-			dispatch(UpdateTimeInterval(relativeTime));
+			updateTimeInterval(relativeTime);
 		} else if (startTime && endTime && startTime !== endTime) {
-			dispatch(
-				UpdateTimeInterval('custom', [
-					parseInt(getTimeString(startTime), 10),
-					parseInt(getTimeString(endTime), 10),
-				]),
-			);
+			updateTimeInterval('custom', [
+				parseInt(getTimeString(startTime), 10),
+				parseInt(getTimeString(endTime), 10),
+			]);
 		}
 	};
 

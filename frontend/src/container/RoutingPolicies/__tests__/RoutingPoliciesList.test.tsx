@@ -1,4 +1,4 @@
-import { VirtuosoMockContext } from 'react-virtuoso';
+import { TableLayoutProvider } from 'tests/TableLayoutProvider';
 import { render, screen, userEvent, waitFor, within } from 'tests/test-utils';
 import { server } from 'mocks-server/server';
 import {
@@ -39,9 +39,9 @@ function renderList(
 		...overrides,
 	};
 	render(
-		<VirtuosoMockContext.Provider value={{ viewportHeight: 800, itemHeight: 46 }}>
+		<TableLayoutProvider viewportHeight={800} rowHeight={46}>
 			<RoutingPolicyList {...props} />
-		</VirtuosoMockContext.Provider>,
+		</TableLayoutProvider>,
 	);
 	return props;
 }

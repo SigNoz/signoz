@@ -22,7 +22,7 @@ interface PublicAutoRefreshProps {
 }
 
 // Prop-driven mirror of the app's refresh + auto-refresh cluster (the public viewer owns its
-// own time window, not Redux global time).
+// own time window, not the app's time store).
 function PublicAutoRefresh({
 	enabled,
 	interval,

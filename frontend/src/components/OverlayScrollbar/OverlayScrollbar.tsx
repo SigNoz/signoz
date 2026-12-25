@@ -1,19 +1,19 @@
 import { CSSProperties, ReactElement, useMemo } from 'react';
 import TypicalOverlayScrollbar from 'components/TypicalOverlayScrollbar/TypicalOverlayScrollbar';
-import VirtuosoOverlayScrollbar from 'components/VirtuosoOverlayScrollbar/VirtuosoOverlayScrollbar';
+import VirtualOverlayScrollbar from 'components/VirtualOverlayScrollbar/VirtualOverlayScrollbar';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { PartialOptions } from 'overlayscrollbars';
 
 type Props = {
 	children: ReactElement;
-	isVirtuoso?: boolean;
+	isVirtual?: boolean;
 	style?: CSSProperties;
 	options?: PartialOptions;
 };
 
 function OverlayScrollbar({
 	children,
-	isVirtuoso,
+	isVirtual,
 	style,
 	options: customOptions,
 }: Props): any {
@@ -30,11 +30,11 @@ function OverlayScrollbar({
 		[customOptions, isDarkMode],
 	);
 
-	if (isVirtuoso) {
+	if (isVirtual) {
 		return (
-			<VirtuosoOverlayScrollbar style={style} options={options}>
+			<VirtualOverlayScrollbar style={style} options={options}>
 				{children}
-			</VirtuosoOverlayScrollbar>
+			</VirtualOverlayScrollbar>
 		);
 	}
 
@@ -46,7 +46,7 @@ function OverlayScrollbar({
 }
 
 OverlayScrollbar.defaultProps = {
-	isVirtuoso: false,
+	isVirtual: false,
 	style: {},
 	options: {},
 };

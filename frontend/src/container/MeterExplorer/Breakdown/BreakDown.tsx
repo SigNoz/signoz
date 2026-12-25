@@ -1,5 +1,3 @@
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
 import { SolidAlertTriangle, SolidInfoCircle } from '@signozhq/icons';
 import { Callout } from '@signozhq/ui/callout';
 import { LOCALSTORAGE } from 'constants/localStorage';
@@ -13,8 +11,7 @@ import {
 } from 'pages/DashboardPage/DashboardContainer/controls/presets';
 import type { DashboardQuerySource } from 'pages/DashboardPage/DashboardContainer/store/slices/editContextSlice';
 import { useQuery } from 'react-query';
-import { AppState } from 'store/reducers';
-import { GlobalReducer } from 'types/reducer/globalTime';
+import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 import { getScopedKey } from 'utils/storage';
 
 import { COST_METER_DASHBOARD, COST_METER_DASHBOARD_ID } from './dashboard';
@@ -35,9 +32,7 @@ const QUERY_SOURCE: DashboardQuerySource = {
 
 function BreakDown(): JSX.Element {
 	const { isCloudUser } = useGetTenantLicense();
-	const { maxTime, minTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const { maxTime, minTime } = useAppTimeRange();
 
 	const isDateBeforeAugust22nd2025 = (minTime: number): boolean => {
 		const august22nd2025UTC = dayjs.utc('2025-08-22T00:00:00Z');

@@ -3,7 +3,6 @@ import { TableProps } from 'antd';
 type ColumnWidths = Record<string, number>;
 
 export interface ResizeTableProps extends TableProps<any> {
-	onDragColumn?: (fromIndex: number, toIndex: number) => void;
 	/**
 	 * Pre-resolved column widths for this table, keyed by column dataIndex.
 	 * Use this to apply persisted widths on mount (e.g. from widget.columnWidths).

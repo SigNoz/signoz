@@ -15,9 +15,10 @@ import { popupContainer } from 'utils/selectPopupContainer';
 import { v4 as uuid } from 'uuid';
 
 import QueryChip from './components/QueryChip';
-import { QueryChipItem, SearchContainer } from './styles';
 
 import './ResourceAttributesFilter.styles.scss';
+import QueryChipItem from './components/QueryChipItem';
+import styles from './ResourceAttributesFilter.module.scss';
 
 const renderValueTag: SelectProps['tagRender'] = ({ label }) => (
 	<QueryChipItem>{label}</QueryChipItem>
@@ -101,7 +102,7 @@ function ResourceAttributesFilter({
 			</div>
 
 			<div className="resource-attributes-selector">
-				<SearchContainer>
+				<div className={styles.searchContainer}>
 					<div>
 						{queriesExcludingEnvironment.map((query) => (
 							<QueryChip key={query.id} queryData={query} onClose={handleClose} />
@@ -150,7 +151,7 @@ function ResourceAttributesFilter({
 							type="text"
 						/>
 					) : null}
-				</SearchContainer>
+				</div>
 			</div>
 		</div>
 	);

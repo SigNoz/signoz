@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { Typography } from '@signozhq/ui/typography';
-import { CardContainer } from 'container/WidgetCard/styles';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { Widgets } from 'types/api/widgets/widget';
 
@@ -21,6 +20,7 @@ import {
 	getRequestResponseWidgetData,
 	getRequestTimesWidgetData,
 } from './MetricPageUtil';
+import RowCardContainer from 'container/WidgetCard/RowCardContainer';
 
 interface MetricSectionProps {
 	title: string;
@@ -39,7 +39,7 @@ function MetricSection({
 
 	return (
 		<div className="metric-column-graph">
-			<CardContainer className="row-card" isDarkMode={isDarkMode}>
+			<RowCardContainer className="row-card" isDarkMode={isDarkMode}>
 				<div className="row-panel">
 					<Typography
 						variant="paragraph"
@@ -52,7 +52,7 @@ function MetricSection({
 						{title}
 					</Typography>
 				</div>
-			</CardContainer>
+			</RowCardContainer>
 			<Typography
 				variant="paragraph"
 				size="base"

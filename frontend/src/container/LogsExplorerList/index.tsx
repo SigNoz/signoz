@@ -1,7 +1,9 @@
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useCopyToClipboard } from 'react-use';
-import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
+import { ESTIMATED_LOG_HEIGHT } from 'components/Logs/constants';
+import type { VirtualListHandle } from 'components/VirtualList/types';
+import VirtualList from 'components/VirtualList/VirtualList';
 import { toast } from '@signozhq/ui/toast';
 import { Card } from 'antd';
 import logEvent from 'api/common/logEvent';
@@ -41,7 +43,7 @@ import { getAbsoluteUrl } from 'utils/basePath';
 
 import NoLogs from '../NoLogs/NoLogs';
 import { LogsExplorerListProps } from './LogsExplorerList.interfaces';
-import { InfinityWrapperStyled } from './styles';
+import logsListStyles from './LogsExplorerList.module.scss';
 import {
 	convertKeysToColumnFields,
 	getEmptyLogsListConfig,
@@ -62,7 +64,7 @@ function LogsExplorerList({
 	isFilterApplied,
 	handleChangeSelectedView,
 }: LogsExplorerListProps): JSX.Element {
-	const ref = useRef<TanStackTableHandle | VirtuosoHandle | null>(null);
+	const ref = useRef<TanStackTableHandle | VirtualListHandle | null>(null);
 	const [, setCopy] = useCopyToClipboard();
 	const isDarkMode = useIsDarkMode();
 	const { activeLogId } = useCopyLogLink();
@@ -126,10 +128,7 @@ function LogsExplorerList({
 
 	const handleScrollToLog = useScrollToLog({
 		logs,
-		virtuosoRef: ref as React.RefObject<Pick<
-			VirtuosoHandle,
-			'scrollToIndex'
-		> | null>,
+		listRef: ref,
 	});
 
 	useEffect(() => {
@@ -190,12 +189,6 @@ function LogsExplorerList({
 	);
 
 	const renderContent = useMemo(() => {
-		const components = isLoading
-			? {
-					Footer: LogsLoadingFooter,
-				}
-			: {};
-
 		if (options.format === 'table') {
 			return (
 				<TanStackTable<ILog>
@@ -267,17 +260,21 @@ function LogsExplorerList({
 				style={{ width: '100%', marginTop: getMarginTop() }}
 				bodyStyle={CARD_BODY_STYLE}
 			>
-				<OverlayScrollbar isVirtuoso>
-					<Virtuoso
-						data-testid="logs-list-virtuoso-scroller"
-						key={activeLogIndex || 'logs-virtuoso'}
-						ref={ref as React.Ref<VirtuosoHandle>}
-						initialTopMostItemIndex={activeLogIndex !== -1 ? activeLogIndex : 0}
+				<OverlayScrollbar isVirtual>
+					<VirtualList
+						data-testid="logs-list-scroller"
+						key={activeLogIndex || 'logs'}
+						ref={ref as React.Ref<VirtualListHandle>}
+						initialLocation={{ index: Math.max(activeLogIndex, 0) }}
 						data={logs}
-						endReached={onEndReached}
-						totalCount={logs.length}
+						onEndReached={onEndReached}
+						estimatedItemSize={
+							options.format === 'raw'
+								? ESTIMATED_LOG_HEIGHT.raw
+								: ESTIMATED_LOG_HEIGHT.list
+						}
 						itemContent={getItemContent}
-						components={components}
+						footer={isLoading && <LogsLoadingFooter />}
 					/>
 				</OverlayScrollbar>
 			</Card>
@@ -373,9 +370,12 @@ function LogsExplorerList({
 
 			{!isLoading && !isError && logs.length > 0 && (
 				<>
-					<InfinityWrapperStyled data-testid="logs-list-virtuoso">
+					<div
+						className={logsListStyles.infinityWrapper}
+						data-testid="logs-list-virtuoso"
+					>
 						{renderContent}
-					</InfinityWrapperStyled>
+					</div>
 
 					<LogDetail
 						selectedTab={selectedTab}

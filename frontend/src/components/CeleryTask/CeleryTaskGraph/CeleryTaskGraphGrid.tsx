@@ -1,14 +1,10 @@
 import { useMemo, useState } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 import { Card } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
-import { CardContainer } from 'container/WidgetCard/styles';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { ChevronDown, ChevronUp } from '@signozhq/icons';
-import { AppState } from 'store/reducers';
-import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { CaptureDataProps } from '../CeleryTaskDetail/CeleryTaskDetail';
 import CeleryTaskBar from './CeleryTaskBar';
@@ -23,6 +19,7 @@ import CeleryTaskLatencyGraph from './CeleryTaskLatencyGraph';
 import { useCeleryWorkerCount } from './useCeleryWorkerCount';
 
 import './CeleryTaskGraph.style.scss';
+import RowCardContainer from 'container/WidgetCard/RowCardContainer';
 
 export default function CeleryTaskGraphGrid({
 	onClick,
@@ -33,9 +30,7 @@ export default function CeleryTaskGraphGrid({
 	queryEnabled: boolean;
 	configureOptionComponent?: React.ReactNode;
 }): JSX.Element {
-	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const { minTime, maxTime } = useAppTimeRange();
 
 	const celeryActiveTasksData = useMemo(
 		() => celeryActiveTasksWidgetData(minTime, maxTime),
@@ -101,7 +96,7 @@ export default function CeleryTaskGraphGrid({
 			data-testid="celery-graph-grid"
 		>
 			<div className="metric-based-graphs">
-				<CardContainer className="row-card" isDarkMode={isDarkMode}>
+				<RowCardContainer className="row-card" isDarkMode={isDarkMode}>
 					<div className="row-panel">
 						<div className="row-panel-section">
 							<Typography
@@ -129,7 +124,7 @@ export default function CeleryTaskGraphGrid({
 							)}
 						</div>
 					</div>
-				</CardContainer>
+				</RowCardContainer>
 				{!collapsedSections.metricBasedGraphs && (
 					<div className="metric-page-grid">
 						<CeleryTaskGraph
@@ -176,7 +171,7 @@ export default function CeleryTaskGraphGrid({
 			</div>
 			<div className="trace-based-graphs">
 				<div className="trace-based-graphs-header">
-					<CardContainer className="row-card" isDarkMode={isDarkMode}>
+					<RowCardContainer className="row-card" isDarkMode={isDarkMode}>
 						<div className="row-panel">
 							<div className="row-panel-section">
 								<Typography
@@ -204,7 +199,7 @@ export default function CeleryTaskGraphGrid({
 								)}
 							</div>
 						</div>
-					</CardContainer>
+					</RowCardContainer>
 					<div className="configure-option-Info">
 						{configureOptionComponent}
 						<Typography

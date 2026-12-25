@@ -838,13 +838,6 @@ notifications	-  2050
 	background: color-mix(in srgb, var(--l3-background) 20%, transparent);
 }
 
-// =================================================================
-// Monaco Editor style overrides
-.monaco-editor .find-widget.visible {
-	top: 30px !important;
-	right: 45px !important;
-}
-
 body.bottom-strip-on {
 	// Pylon re-shows its own launcher when the chat window opens, so
 	// `hideChatBubble` cannot hold it down.

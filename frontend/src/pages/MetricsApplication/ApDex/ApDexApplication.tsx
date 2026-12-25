@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Popover } from 'antd';
+import { Button, Popover } from 'antd';
 import { useAppParams } from 'lib/router/useAppParams';
 import { useGetApDexSettings } from 'hooks/apDex/useGetApDexSettings';
 import { useNotifications } from 'hooks/useNotifications';
 
-import { Button, ButtonContainer } from '../styles';
+import styles from './ApDex.module.scss';
 import ApDexSettings from './ApDexSettings';
 import { Settings } from '@signozhq/icons';
 
@@ -58,10 +58,10 @@ function ApDexApplication(): JSX.Element {
 			}
 		>
 			<div className="ap-dex-settings-popover-content">
-				<Button size="middle">
-					<ButtonContainer>
+				<Button className={styles.button} size="middle">
+					<div className={styles.buttonContent}>
 						<Settings size="md" /> Settings
-					</ButtonContainer>
+					</div>
 				</Button>
 			</div>
 		</Popover>

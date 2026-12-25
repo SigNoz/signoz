@@ -1,13 +1,11 @@
 import { useCallback, useMemo } from 'react';
 import { useWindowSize } from 'react-use';
-import { Group } from '@visx/group';
-import { Treemap } from '@visx/hierarchy';
 import { Select, Skeleton, Tooltip } from 'antd';
 import Empty from 'periscope/components/Empty/Empty';
 import { Typography } from '@signozhq/ui/typography';
 import { MetricsexplorertypesTreemapModeDTO } from 'api/generated/services/sigNoz.schemas';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
-import { HierarchyNode, stratify, treemapBinary } from 'd3-hierarchy';
+import { HierarchyNode, stratify, treemap, treemapBinary } from 'd3-hierarchy';
 import { Info } from '@signozhq/icons';
 
 import {
@@ -119,6 +117,11 @@ function MetricsTreemapInternal({
 		);
 	}
 
+	const tiles = treemap<TreemapTile>()
+		.tile(treemapBinary)
+		.size([xMax, yMax])
+		.round(true)(transformedTreemapData);
+
 	return (
 		<svg width={treemapWidth} height={TREEMAP_HEIGHT} className="metrics-treemap">
 			<rect
@@ -127,53 +130,44 @@ function MetricsTreemapInternal({
 				rx={14}
 				fill="transparent"
 			/>
-			<Treemap<TreemapTile>
-				top={TREEMAP_MARGINS.TOP}
-				root={transformedTreemapData}
-				size={[xMax, yMax]}
-				tile={treemapBinary}
-				round
-			>
-				{(treemap): JSX.Element => (
-					<Group>
-						{treemap
-							.descendants()
-							.reverse()
-							.map((node, i) => {
-								const nodeWidth = node.x1 - node.x0 - TREEMAP_SQUARE_PADDING;
-								const nodeHeight = node.y1 - node.y0 - TREEMAP_SQUARE_PADDING;
-								if (nodeWidth < 0 || nodeHeight < 0) {
-									return null;
-								}
-								return (
-									<Group
-										key={node.data.id || `node-${i}`}
-										top={node.y0 + TREEMAP_MARGINS.TOP}
-										left={node.x0 + TREEMAP_MARGINS.LEFT}
+			<g>
+				{tiles
+					.descendants()
+					.reverse()
+					.map((node, i) => {
+						const nodeWidth = node.x1 - node.x0 - TREEMAP_SQUARE_PADDING;
+						const nodeHeight = node.y1 - node.y0 - TREEMAP_SQUARE_PADDING;
+						if (nodeWidth < 0 || nodeHeight < 0) {
+							return null;
+						}
+						return (
+							<g
+								key={node.data.id || `node-${i}`}
+								transform={`translate(${node.x0 + TREEMAP_MARGINS.LEFT}, ${
+									node.y0 + TREEMAP_MARGINS.TOP
+								})`}
+							>
+								{node.depth > 0 && (
+									<Tooltip
+										title={`${node.data.id}: ${node.data.displayValue}%`}
+										placement="top"
 									>
-										{node.depth > 0 && (
-											<Tooltip
-												title={`${node.data.id}: ${node.data.displayValue}%`}
-												placement="top"
-											>
-												<foreignObject
-													data-testid={`metrics-treemap-tile-${node.data.id}`}
-													width={nodeWidth}
-													height={nodeHeight}
-													onClick={(): void => openMetricDetails(node.data.id, 'treemap')}
-												>
-													<div style={treemapTileStyle(node)}>
-														{`${node.data.displayValue}%`}
-													</div>
-												</foreignObject>
-											</Tooltip>
-										)}
-									</Group>
-								);
-							})}
-					</Group>
-				)}
-			</Treemap>
+										<foreignObject
+											data-testid={`metrics-treemap-tile-${node.data.id}`}
+											width={nodeWidth}
+											height={nodeHeight}
+											onClick={(): void => openMetricDetails(node.data.id, 'treemap')}
+										>
+											<div style={treemapTileStyle(node)}>
+												{`${node.data.displayValue}%`}
+											</div>
+										</foreignObject>
+									</Tooltip>
+								)}
+							</g>
+						);
+					})}
+			</g>
 		</svg>
 	);
 }

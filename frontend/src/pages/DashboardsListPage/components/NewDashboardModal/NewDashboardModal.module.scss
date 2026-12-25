@@ -112,6 +112,11 @@
 	flex: 1;
 }
 
+.editorWrap,
+.editorExpanded {
+	--code-editor-background: var(--l2-background);
+}
+
 .editorWrap {
 	position: relative;
 }

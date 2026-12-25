@@ -1,6 +1,6 @@
 import { UseQueryResult } from 'react-query';
 import getStartEndRangeTime from 'lib/getStartEndRangeTime';
-import store from 'store';
+import { getAppTime } from 'store/globalTime/globalTimeStore';
 import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';
 import { QueryRangeRequestV5 } from 'types/api/v5/queryRange';
 
@@ -13,11 +13,11 @@ export const getTimeRangeFromQueryRangeRequest = (
 			endTime: widgetParams.end / 1000,
 		};
 	}
-	const { globalTime } = store.getState();
+	const { selectedTime } = getAppTime();
 
 	const { start: globalStartTime, end: globalEndTime } = getStartEndRangeTime({
 		type: 'GLOBAL_TIME',
-		interval: globalTime.selectedTime,
+		interval: selectedTime,
 	});
 
 	return {

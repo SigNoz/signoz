@@ -1,6 +1,12 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useDispatch, useSelector } from 'react-redux';
+import {
+	useAppSelectedTime,
+	useAppTimeRange,
+} from 'store/globalTime/appTimeHooks';
+import {
+	updateTimeInterval,
+	useGlobalTimeStore,
+} from 'store/globalTime/globalTimeStore';
 import logEvent from 'api/common/logEvent';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
@@ -12,10 +18,7 @@ import { useIntersectionObserver } from 'hooks/useIntersectionObserver';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
 import getTimeString from 'lib/getTimeString';
 import isEmpty from 'lodash-es/isEmpty';
-import { UpdateTimeInterval } from 'store/actions';
-import { AppState } from 'store/reducers';
 import { DataSource } from 'types/common/queryBuilder';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { getGraphType } from 'utils/getGraphType';
 import { getSortedSeriesData } from 'utils/getSortedSeriesData';
 
@@ -57,14 +60,12 @@ function GridCardGraph({
 	customTimeRangeWindowForCoRelation,
 	enableDrillDown,
 }: GridCardGraphProps): JSX.Element {
-	const dispatch = useDispatch();
 	const [errorMessage, setErrorMessage] = useState<string>();
-	const {
-		minTime,
-		maxTime,
-		selectedTime: globalSelectedInterval,
-		isAutoRefreshDisabled,
-	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
+	const { minTime, maxTime } = useAppTimeRange();
+	const globalSelectedInterval = useAppSelectedTime();
+	const isAutoRefreshDisabled = useGlobalTimeStore(
+		(state) => state.isAutoRefreshDisabled,
+	);
 
 	const handleBackNavigation = (): void => {
 		const searchParams = new URLSearchParams(window.location.search);
@@ -75,14 +76,12 @@ function GridCardGraph({
 		) as CustomTimeType;
 
 		if (relativeTime) {
-			dispatch(UpdateTimeInterval(relativeTime));
+			updateTimeInterval(relativeTime);
 		} else if (startTime && endTime && startTime !== endTime) {
-			dispatch(
-				UpdateTimeInterval('custom', [
-					parseInt(getTimeString(startTime), 10),
-					parseInt(getTimeString(endTime), 10),
-				]),
-			);
+			updateTimeInterval('custom', [
+				parseInt(getTimeString(startTime), 10),
+				parseInt(getTimeString(endTime), 10),
+			]);
 		}
 	};
 

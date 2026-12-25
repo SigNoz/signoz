@@ -1,5 +1,4 @@
 import { QueryClient, QueryClientProvider } from 'react-query';
-import { VirtuosoMockContext } from 'react-virtuoso';
 import { render } from '@testing-library/react';
 import TriggeredAlerts from 'container/TriggeredAlerts';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
@@ -7,6 +6,7 @@ import { AppContext } from 'providers/App/App';
 import TimezoneProvider from 'providers/Timezone';
 import { onNuqsUrlUpdate, resetNuqsState } from 'tests/nuqs-helpers';
 import { TestRouter } from 'tests/router';
+import { TableLayoutProvider } from 'tests/TableLayoutProvider';
 import {
 	act,
 	getAppContextMock,
@@ -51,11 +51,9 @@ export function renderTriggeredAlerts(
 				<QueryClientProvider client={queryClient}>
 					<AppContext.Provider value={getAppContextMock('ADMIN')}>
 						<TimezoneProvider>
-							<VirtuosoMockContext.Provider
-								value={{ viewportHeight: 800, itemHeight: 46 }}
-							>
+							<TableLayoutProvider viewportHeight={800} rowHeight={46}>
 								<TriggeredAlerts />
-							</VirtuosoMockContext.Provider>
+							</TableLayoutProvider>
 						</TimezoneProvider>
 					</AppContext.Provider>
 				</QueryClientProvider>
