@@ -386,7 +386,9 @@ describe('AppProvider user preferences loading state', () => {
 			},
 			{ timeout: 3000 },
 		);
-		expect(result.current.isFetchingUserPreferences).toBe(false);
+		await waitFor(() =>
+			expect(result.current.isFetchingUserPreferences).toBe(false),
+		);
 		expect(result.current.userPreferences).toBeNull();
 	});
 });
