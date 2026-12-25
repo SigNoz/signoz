@@ -32,10 +32,10 @@ export default meta;
 
 type Story = StoryObj<OAuthConsentArgs>;
 
-/** A client SigNoz provides, waiting for the user to allow or deny it. */
+/** A managed client, waiting for the user to allow or deny it. */
 export const Default: Story = {};
 
-/** A client an admin of the organization added, with a name long enough to wrap. */
+/** A custom client, with a name long enough to wrap. */
 export const CustomClient: Story = {
 	args: { client: 'custom' },
 };

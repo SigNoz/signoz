@@ -1,10 +1,7 @@
 import { KeyRound } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
-import {
-	AuthtypesAuthClientTypeDTO,
-	type AuthtypesGettableAuthRequestAuthClientDTO,
-} from 'api/generated/services/sigNoz.schemas';
+import type { AuthtypesGettableAuthRequestAuthClientDTO } from 'api/generated/services/sigNoz.schemas';
 import AuthError from 'components/AuthError/AuthError';
 import type APIError from 'types/api/error';
 
@@ -31,11 +28,6 @@ function ConsentPrompt({
 	onApprove,
 	onDeny,
 }: ConsentPromptProps): JSX.Element {
-	const provider =
-		authClient.type === AuthtypesAuthClientTypeDTO.managed
-			? 'SigNoz'
-			: 'An admin of your organization';
-
 	return (
 		<div className={styles.content} data-testid="oauth-consent-prompt">
 			<ConsentHeader
@@ -81,10 +73,10 @@ function ConsentPrompt({
 							as="span"
 							textOverflow="wrap"
 						>
-							App added by
+							Type
 						</Typography>
 					</dt>
-					<dd className={styles.detailValue} data-testid="oauth-consent-provider">
+					<dd className={styles.detailValue} data-testid="oauth-consent-type">
 						<Typography
 							variant="paragraph"
 							size="base"
@@ -93,7 +85,7 @@ function ConsentPrompt({
 							as="span"
 							textOverflow="wrap"
 						>
-							{provider}
+							{authClient.type}
 						</Typography>
 					</dd>
 				</div>

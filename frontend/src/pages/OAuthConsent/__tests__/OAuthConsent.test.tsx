@@ -86,7 +86,7 @@ describe('OAuthConsent', () => {
 		redirectSpy.mockRestore();
 	});
 
-	it('names the client, who added it and the signed-in user', async () => {
+	it('names the client, its type and the signed-in user', async () => {
 		mockAuthRequest();
 		renderPage();
 
@@ -98,9 +98,7 @@ describe('OAuthConsent', () => {
 		expect(screen.getByTestId('oauth-consent-email')).toHaveTextContent(
 			'does-not-matter@signoz.io',
 		);
-		expect(screen.getByTestId('oauth-consent-provider')).toHaveTextContent(
-			'An admin of your organization',
-		);
+		expect(screen.getByTestId('oauth-consent-type')).toHaveTextContent('custom');
 	});
 
 	it('sends the user back with a code on Allow', async () => {
