@@ -105,7 +105,7 @@ func (provider *provider) Start(ctx context.Context) error {
 	}
 }
 
-func (provider *provider) CreateToken(ctx context.Context, identity *authtypes.Identity, meta map[string]string) (*authtypes.Token, error) {
+func (provider *provider) CreateToken(ctx context.Context, identity *authtypes.Identity, meta map[string]string, authClientID *valuer.UUID) (*authtypes.Token, error) {
 	existingTokens, err := provider.tokenStore.ListByUserID(ctx, identity.UserID)
 	if err != nil {
 		return nil, err
@@ -121,7 +121,7 @@ func (provider *provider) CreateToken(ctx context.Context, identity *authtypes.I
 		}
 	}
 
-	token, err := authtypes.NewToken(meta, identity.UserID)
+	token, err := authtypes.NewToken(meta, identity.UserID, authClientID)
 	if err != nil {
 		return nil, err
 	}
@@ -135,6 +135,14 @@ func (provider *provider) CreateToken(ctx context.Context, identity *authtypes.I
 	}
 
 	return token, nil
+}
+
+func (provider *provider) GetTokenByAccessToken(ctx context.Context, accessToken string) (*authtypes.Token, error) {
+	return provider.tokenStore.GetByAccessToken(ctx, accessToken)
+}
+
+func (provider *provider) GetTokenByRefreshToken(ctx context.Context, refreshToken string) (*authtypes.Token, error) {
+	return provider.tokenStore.GetByRefreshTokenOrPrevRefreshToken(ctx, refreshToken)
 }
 
 func (provider *provider) GetIdentity(ctx context.Context, accessToken string) (*authtypes.Identity, error) {
@@ -234,6 +242,28 @@ func (provider *provider) DeleteTokensByUserID(ctx context.Context, userID value
 
 	if err := provider.tokenStore.DeleteByUserID(ctx, userID); err != nil {
 		return err
+	}
+
+	return nil
+}
+
+func (provider *provider) DeleteTokensByAuthClientID(ctx context.Context, authClientID valuer.UUID) error {
+	tokens, err := provider.tokenStore.ListByAuthClientID(ctx, authClientID)
+	if err != nil {
+		return err
+	}
+
+	ids := make([]valuer.UUID, 0, len(tokens))
+	for _, token := range tokens {
+		ids = append(ids, token.ID)
+	}
+
+	if err := provider.tokenStore.DeleteMany(ctx, ids); err != nil {
+		return err
+	}
+
+	for _, token := range tokens {
+		provider.cache.Delete(ctx, emptyOrgID, accessTokenCacheKey(token.AccessToken))
 	}
 
 	return nil
