@@ -69,6 +69,20 @@ type MyUser = GetMyUser200['data'];
 const USER_PREFERENCES_QUERY_KEY = ['getAllUserPreferences', 'app-context'];
 const ORG_PREFERENCES_QUERY_KEY = ['getOrgPreferences', 'app-context'];
 
+type ListedPreferences<T> = SuccessResponseV2<T[]>;
+
+function withPreference(
+	preferences: UserPreference[],
+	preference: UserPreference,
+): UserPreference[] {
+	const isListed = preferences.some(({ name }) => name === preference.name);
+	return isListed
+		? preferences.map((current) =>
+				current.name === preference.name ? preference : current,
+			)
+		: [...preferences, preference];
+}
+
 function withUserData(prev: IUser, data: MyUser): IUser {
 	return {
 		...prev,
@@ -417,23 +431,23 @@ export function AppProvider({ children }: PropsWithChildren): JSX.Element {
 
 	const updateUserPreferenceInContext = useCallback(
 		(userPreference: UserPreference): void => {
-			setUserPreferences((prev) => {
-				const index = prev?.findIndex((e) => e.name === userPreference.name);
-				if (index !== undefined) {
-					return [
-						...(prev?.slice(0, index) || []),
-						userPreference,
-						...(prev?.slice(index + 1, prev.length) || []),
-					];
-				}
-				return prev;
-			});
+			setUserPreferences((prev) => prev && withPreference(prev, userPreference));
+			// The boot cache saves this entry, so the next load starts from it.
+			queryClient.setQueryData<ListedPreferences<UserPreference>>(
+				USER_PREFERENCES_QUERY_KEY,
+				(prev) =>
+					prev?.data && { ...prev, data: withPreference(prev.data, userPreference) },
+			);
 		},
-		[],
+		[queryClient],
 	);
 
 	function updateOrgPreferences(orgPreferences: OrgPreference[]): void {
 		setOrgPreferences(orgPreferences);
+		queryClient.setQueryData<ListedPreferences<OrgPreference>>(
+			ORG_PREFERENCES_QUERY_KEY,
+			(prev) => prev && { ...prev, data: orgPreferences },
+		);
 	}
 
 	const updateOrg = useCallback(

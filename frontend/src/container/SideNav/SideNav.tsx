@@ -303,13 +303,18 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 	}, [computedPinnedMenuItems, isCloudUser, isEnterpriseSelfHostedUser]);
 
 	const [isNavReady, setIsNavReady] = useState(false);
+	const hasEditedShortcutsRef = useRef(false);
 
-	// Sync state only once, so user actions during the session are not overwritten:
-	// when the session has settled, so the role and the license are known, and
-	// userPreferences have loaded for the first time.
+	// Once the session has settled, so the role and the license are known. It syncs
+	// again when the server's answer replaces a session restored from the cache,
+	// until the user edits the shortcuts: a late answer must not undo the edit.
 	// A layout effect, so a session restored from the cache never paints the skeleton.
 	useLayoutEffect(() => {
-		if (!isNavReady && !isSessionPending && isFetchingUserPreferences === false) {
+		if (
+			!hasEditedShortcutsRef.current &&
+			!isSessionPending &&
+			isFetchingUserPreferences === false
+		) {
 			setPinnedMenuItems(computedPinnedMenuItems);
 			setSecondaryMenuItems(computedSecondaryMenuItems);
 			setIsNavReady(true);
@@ -318,7 +323,6 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		computedPinnedMenuItems,
 		computedSecondaryMenuItems,
 		isFetchingUserPreferences,
-		isNavReady,
 		isSessionPending,
 	]);
 
@@ -363,6 +367,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 
 	const updateNavShortcutsPreference = useCallback(
 		(items: SidebarItem[]): void => {
+			hasEditedShortcutsRef.current = true;
 			const navShortcuts = items
 				.map((item) => item.itemKey)
 				.filter(Boolean) as string[];

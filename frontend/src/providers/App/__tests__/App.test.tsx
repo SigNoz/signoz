@@ -1,6 +1,6 @@
 import { ReactElement, ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import setLocalStorageApi from 'api/browser/localstorage/set';
 import { getIsNoAuthMode, setNoAuthMode } from 'utils/noAuthMode';
 import { LOCALSTORAGE } from 'constants/localStorage';
@@ -8,6 +8,7 @@ import { persistBootQueries } from 'lib/bootQueryCache';
 import { SINGLE_FLIGHT_WAIT_TIME_MS } from 'lib/authz/hooks/useAuthZ/constants';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
+import { UserPreference } from 'types/api/preferences/preference';
 import { USER_ROLES } from 'types/roles';
 import {
 	AUTHZ_CHECK_URL,
@@ -970,5 +971,44 @@ describe('AppProvider user preferences', () => {
 			{ name: 'nav_shortcuts', value: ['logs'] },
 		]);
 		expect(result.current.user.email).toBe('');
+	});
+
+	it('writes an edited preference to the entry the boot cache saves', async () => {
+		server.use(
+			rest.get(USER_PREFERENCES_URL, (_, res, ctx) =>
+				res(
+					ctx.status(200),
+					ctx.json({
+						status: 'success',
+						data: [
+							{ name: 'nav_shortcuts', value: ['logs'] },
+							{ name: 'sidenav_pinned', value: true },
+						],
+					}),
+				),
+			),
+		);
+		const { result } = renderHook(() => useAppContext(), {
+			wrapper: createWrapper(),
+		});
+		await waitFor(() => {
+			expect(result.current.userPreferences).toHaveLength(2);
+		});
+
+		act(() => {
+			result.current.updateUserPreferenceInContext({
+				name: 'nav_shortcuts',
+				value: ['traces'],
+			} as unknown as UserPreference);
+		});
+
+		const expected = [
+			{ name: 'nav_shortcuts', value: ['traces'] },
+			{ name: 'sidenav_pinned', value: true },
+		];
+		expect(result.current.userPreferences).toEqual(expected);
+		expect(
+			queryClient.getQueryData(['getAllUserPreferences', 'app-context']),
+		).toMatchObject({ data: expected });
 	});
 });
