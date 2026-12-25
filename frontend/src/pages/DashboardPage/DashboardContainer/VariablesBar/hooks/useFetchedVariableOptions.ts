@@ -1,15 +1,16 @@
 import { useEffect, useMemo } from 'react';
-import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
-import { useGlobalTimeStore } from 'store/globalTime/globalTimeStore';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from 'react-query';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import dashboardVariablesQuery from 'api/dashboard/variables/dashboardVariablesQuery';
 import { getFieldValues } from 'api/dynamicVariables/getFieldValues';
 import {
 	DASHBOARD_CACHE_TIME,
 	DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED,
 } from 'constants/queryCacheTime';
+import type { AppState } from 'store/reducers';
 import { isRetryableError } from 'utils/errorUtils';
-import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
+import type { GlobalReducer } from 'types/reducer/globalTime';
 
 import {
 	signalForApi,
@@ -57,12 +58,12 @@ export function useFetchedVariableOptions(
 	variables: VariableFormModel[],
 	selections: VariableSelectionMap,
 ): VariableOptions {
-	const { minTime, maxTime } = useAppTimeRange();
-	const isAutoRefreshDisabled = useGlobalTimeStore(
-		(state) => state.isAutoRefreshDisabled,
-	);
+	const { minTime, maxTime, isAutoRefreshDisabled } = useSelector<
+		AppState,
+		GlobalReducer
+	>((state) => state.globalTime);
 	// Bound cache churn: 0 under auto-refresh so entries don't pile up (V1 parity).
-	const gcTime = isAutoRefreshDisabled
+	const cacheTime = isAutoRefreshDisabled
 		? DASHBOARD_CACHE_TIME
 		: DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED;
 	const {
@@ -89,25 +90,29 @@ export function useFetchedVariableOptions(
 
 	// QUERY — options from the test-run endpoint; selections feed the payload, not the key.
 	const payload = useMemo(() => selectionToPayload(selections), [selections]);
-	const queryResult = useQuery({
-		queryKey: [
+	const queryResult = useQuery(
+		[
 			'dashboard-variable',
 			variable.name,
 			variable.queryValue,
 			variableFetchCycleId,
 		],
-
-		queryFn: () =>
+		() =>
 			dashboardVariablesQuery({
 				query: variable.queryValue,
 				variables: payload,
 			}),
-
-		enabled: variable.type === 'QUERY' && canFetch,
-		refetchOnWindowFocus: false,
-		gcTime,
-		placeholderData: keepPreviousData,
-	});
+		{
+			enabled: variable.type === 'QUERY' && canFetch,
+			refetchOnWindowFocus: false,
+			cacheTime,
+			keepPreviousData: true,
+			onSettled: (_, error) =>
+				error
+					? onVariableFetchFailure(variable.name)
+					: onVariableFetchComplete(variable.name),
+		},
+	);
 
 	// DYNAMIC — telemetry field values scoped by sibling dynamics via `existingQuery`
 	// (fed to the fetcher only, not the key — see DynamicSelector history).
@@ -115,16 +120,15 @@ export function useFetchedVariableOptions(
 		() => buildExistingDynamicVariableQuery(variables, selections, variable.name),
 		[variables, selections, variable.name],
 	);
-	const dynamicResult = useQuery({
-		queryKey: [
+	const dynamicResult = useQuery(
+		[
 			'dashboard-variable-dynamic',
 			variable.name,
 			variable.dynamicSignal,
 			variable.dynamicAttribute,
 			variableFetchCycleId,
 		],
-
-		queryFn: () =>
+		() =>
 			getFieldValues(
 				signalForApi(variable.dynamicSignal),
 				variable.dynamicAttribute,
@@ -133,21 +137,18 @@ export function useFetchedVariableOptions(
 				maxTime,
 				existingQuery || undefined,
 			),
-
-		enabled:
-			variable.type === 'DYNAMIC' && !!variable.dynamicAttribute && canFetch,
-
-		refetchOnWindowFocus: false,
-		gcTime,
-		placeholderData: keepPreviousData,
-	});
-
-	const fetchCallbacks = {
-		onSuccess: (): void => onVariableFetchComplete(variable.name),
-		onError: (): void => onVariableFetchFailure(variable.name),
-	};
-	useQueryCallbacks(queryResult, fetchCallbacks);
-	useQueryCallbacks(dynamicResult, fetchCallbacks);
+		{
+			enabled:
+				variable.type === 'DYNAMIC' && !!variable.dynamicAttribute && canFetch,
+			refetchOnWindowFocus: false,
+			cacheTime,
+			keepPreviousData: true,
+			onSettled: (_, error) =>
+				error
+					? onVariableFetchFailure(variable.name)
+					: onVariableFetchComplete(variable.name),
+		},
+	);
 
 	const queryOptions = useMemo(
 		() => sortValuesByOrder(queryResult.data ?? [], variable.sort).map(String),

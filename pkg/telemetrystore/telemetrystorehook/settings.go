@@ -2,7 +2,6 @@ package telemetrystorehook
 
 import (
 	"context"
-	"strings"
 
 	"github.com/ClickHouse/clickhouse-go/v2"
 	"github.com/SigNoz/signoz/pkg/factory"
@@ -26,13 +25,7 @@ func NewSettings(ctx context.Context, providerSettings factory.ProviderSettings,
 	}, nil
 }
 
-func (h *provider) BeforeQuery(ctx context.Context, event *telemetrystore.QueryEvent) context.Context {
-	return clickhouse.Context(ctx, clickhouse.WithSettings(h.settingsFor(ctx, event.Query)))
-}
-
-func (h *provider) AfterQuery(ctx context.Context, event *telemetrystore.QueryEvent) {}
-
-func (h *provider) settingsFor(ctx context.Context, query string) clickhouse.Settings {
+func (h *provider) BeforeQuery(ctx context.Context, _ *telemetrystore.QueryEvent) context.Context {
 	settings := clickhouse.Settings{}
 
 	settings["log_comment"] = ctxtypes.CommentFromContext(ctx).String()
@@ -40,16 +33,6 @@ func (h *provider) settingsFor(ctx context.Context, query string) clickhouse.Set
 	// The result model has no Variant type: mismatched types must fail with the
 	// no-common-type error rather than become a Variant (the 26.8 default).
 	settings["use_variant_as_common_type"] = 0
-
-	// Our tables define no column statistics, but ClickHouse still looks for them
-	// in every part while it plans a query.
-	settings["allow_statistics_optimize"] = 0
-
-	// Computing a quantile sorts the samples of its group, on a single thread
-	// unless the groups are split into two levels.
-	if strings.Contains(query, "quantile(") {
-		settings["group_by_two_level_threshold"] = 1
-	}
 
 	if ctx.Value("enforce_max_result_rows") != nil {
 		settings["max_result_rows"] = h.settings.MaxResultRows
@@ -93,5 +76,8 @@ func (h *provider) settingsFor(ctx context.Context, query string) clickhouse.Set
 		settings["result_overflow_mode"] = ctx.Value("result_overflow_mode")
 	}
 
-	return settings
+	ctx = clickhouse.Context(ctx, clickhouse.WithSettings(settings))
+	return ctx
 }
+
+func (h *provider) AfterQuery(ctx context.Context, event *telemetrystore.QueryEvent) {}

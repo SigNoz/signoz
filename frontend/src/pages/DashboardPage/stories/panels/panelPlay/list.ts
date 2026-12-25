@@ -31,13 +31,13 @@ export const expectListPage = async (
 		// Skeleton rows stand in while the next page loads.
 		await expect(
 			renderer.querySelectorAll(
-				'tbody tr[data-index]:not([data-row-key^="skeleton"])',
+				'tbody tr.ant-table-row:not([data-row-key^="skeleton"])',
 			),
 		).toHaveLength(listRowsOnPage(listRows, page));
 	}, PANEL_LOAD);
-	await expect(renderer.querySelector('tbody tr[data-index]')).toHaveTextContent(
-		`log line ${page * LIST_PAGE_SIZE + 1}:`,
-	);
+	await expect(
+		renderer.querySelector('tbody tr.ant-table-row'),
+	).toHaveTextContent(`log line ${page * LIST_PAGE_SIZE + 1}:`);
 	await expect(within(renderer).getByTestId('list-panel-next')).toHaveAttribute(
 		'aria-disabled',
 		String(listRowsOnPage(listRows, page) < LIST_PAGE_SIZE),

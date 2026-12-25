@@ -1,5 +1,5 @@
-import { Button } from '@signozhq/ui/button';
 import { Calendar } from '@signozhq/ui/calendar';
+import { Button } from 'antd';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import dayjs from 'dayjs';
 import { Calendar as CalendarIcon, Check, X } from '@signozhq/icons';
@@ -78,22 +78,20 @@ function CalendarContainer({
 
 				<div className="calendar-actions">
 					<Button
-						variant="solid"
-						color="secondary"
-						size="sm"
-						testId="calendar-cancel-btn"
+						type="primary"
+						className="periscope-btn secondary cancel-btn"
+						data-testid="calendar-cancel-btn"
 						onClick={onCancel}
-						prefix={<X size={12} />}
+						icon={<X size={12} />}
 					>
 						Cancel
 					</Button>
 					<Button
-						variant="solid"
-						color="primary"
-						size="sm"
-						testId="calendar-apply-btn"
+						type="primary"
+						className="periscope-btn primary apply-btn"
+						data-testid="calendar-apply-btn"
 						onClick={onApply}
-						prefix={<Check size={12} />}
+						icon={<Check size={12} />}
 					>
 						Apply
 					</Button>

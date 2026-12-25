@@ -25,7 +25,7 @@ export const playListJsonBody: PanelPlay = async ({ canvasElement, args }) => {
 	await expectPanel(canvasElement, args);
 	const [first, , third] = within(canvasElement)
 		.getByTestId('list-panel-renderer')
-		.querySelectorAll<HTMLElement>('tbody tr[data-index]');
+		.querySelectorAll<HTMLElement>('tbody tr.ant-table-row');
 	await expect(within(first).getByText(/^log line 1:/)).toBeInTheDocument();
 	await expect(
 		within(third).getByText(/^\{"message":"log line 3:/),

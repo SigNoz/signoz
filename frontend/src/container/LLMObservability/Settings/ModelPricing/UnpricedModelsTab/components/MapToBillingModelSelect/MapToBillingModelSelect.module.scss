@@ -11,3 +11,8 @@
 	gap: var(--spacing-3);
 	padding: var(--spacing-3) var(--spacing-4);
 }
+
+.skeletonRow {
+	display: block;
+	width: 100%;
+}

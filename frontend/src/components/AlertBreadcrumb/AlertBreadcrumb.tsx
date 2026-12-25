@@ -1,4 +1,4 @@
-import { Breadcrumb } from '@signozhq/ui/breadcrumb';
+import { Breadcrumb } from 'antd';
 import { Divider } from '@signozhq/ui/divider';
 
 import styles from './AlertBreadcrumb.module.scss';
@@ -23,9 +23,11 @@ function AlertBreadcrumb({
 
 	return (
 		<>
-			<div className={`${styles.breadcrumb} ${className || ''}`}>
-				<Breadcrumb items={breadcrumbItems} testId={testId} />
-			</div>
+			<Breadcrumb
+				className={`${styles.breadcrumb} ${className || ''}`}
+				items={breadcrumbItems}
+				data-testid={testId}
+			/>
 			{showDivider && <Divider spacing="10px 16px" />}
 		</>
 	);

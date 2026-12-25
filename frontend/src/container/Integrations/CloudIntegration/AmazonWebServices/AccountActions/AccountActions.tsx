@@ -2,9 +2,7 @@ import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react';
 import { useAppNavigate } from 'lib/router/useAppNavigate';
 import { Color } from '@signozhq/design-tokens';
 import { Button } from '@signozhq/ui/button';
-import { Select, SelectItemKind } from '@signozhq/ui/select';
-import type { SelectItemType } from '@signozhq/ui/select';
-import { Skeleton } from '@signozhq/ui/skeleton';
+import { Select, SelectProps, Skeleton } from 'antd';
 import logEvent from 'api/common/logEvent';
 import { useListAccounts } from 'api/generated/services/cloudintegration';
 import cx from 'classnames';
@@ -16,7 +14,7 @@ import {
 import useUrlQuery from 'hooks/useUrlQuery';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import { CloudIntegrationCreatePermission } from 'lib/authz/hooks/useAuthZ/permissions/cloud-integration.permissions';
-import { Dot, PencilLine, Plug, Plus } from '@signozhq/icons';
+import { ChevronDown, Dot, PencilLine, Plug, Plus } from '@signozhq/icons';
 
 import AzureCloudAccountSetupModal from '../../AzureCloudServices/AddNewAccount/CloudAccountSetupModal';
 import AzureAccountSettingsModal from '../../AzureCloudServices/EditAccount/AccountSettingsModal';
@@ -47,7 +45,7 @@ function AccountActionsRenderer({
 	accounts: IntegrationCloudAccount[] | undefined;
 	isLoading: boolean;
 	activeAccount: IntegrationCloudAccount | null;
-	selectOptions: SelectItemType[];
+	selectOptions: SelectProps['options'];
 	onAccountChange: (value: string) => void;
 	onIntegrationModalOpen: () => void;
 	onAccountSettingsModalOpen: () => void;
@@ -55,7 +53,7 @@ function AccountActionsRenderer({
 	if (isLoading) {
 		return (
 			<div className="hero-section__actions-with-account">
-				<Skeleton.Input size="md" width={300} />
+				<Skeleton.Input active block className="hero-section__input-skeleton" />
 			</div>
 		);
 	}
@@ -70,20 +68,21 @@ function AccountActionsRenderer({
 
 					<div className="account-selector-label">Account:</div>
 
-					<div
-						className={cx('account-selector', {
-							azure: type === IntegrationType.AZURE_SERVICES,
-						})}
-					>
+					<span className="account-selector">
 						<Select
-							testId="cloud-account-selector"
+							data-testid="cloud-account-selector"
 							aria-label="Cloud account"
-							value={activeAccount?.cloud_account_id ?? ''}
-							items={selectOptions}
+							value={activeAccount?.providerAccountId}
+							options={selectOptions}
+							rootClassName={cx('cloud-account-selector', {
+								[type.toLowerCase()]: type,
+							})}
+							popupMatchSelectWidth={false}
 							placeholder={`Select ${type} Account`}
+							suffixIcon={<ChevronDown size={16} color={Color.BG_VANILLA_400} />}
 							onChange={onAccountChange}
 						/>
-					</div>
+					</span>
 				</div>
 				<div className="hero-section__action-buttons">
 					<Button
@@ -252,11 +251,10 @@ function AccountActions({ type }: { type: IntegrationType }): JSX.Element {
 		}
 	}, [activeAccount, type]);
 
-	const selectOptions = useMemo(
-		(): SelectItemType[] =>
+	const selectOptions: SelectProps['options'] = useMemo(
+		() =>
 			accounts?.length
 				? accounts.map((account) => ({
-						type: SelectItemKind.Item,
 						value: account.cloud_account_id,
 						label: account.providerAccountId,
 					}))

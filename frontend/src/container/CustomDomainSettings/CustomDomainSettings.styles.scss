@@ -106,6 +106,21 @@
 	}
 }
 
+.workspace-url-dropdown {
+	border-radius: 4px;
+	border: 1px solid var(--l1-border);
+	background: var(--l1-background);
+	box-shadow: 4px 10px 16px 2px rgba(0, 0, 0, 0.2);
+	padding: var(--padding-2) 0;
+	min-width: 200px;
+	display: flex;
+	flex-direction: column;
+}
+
+.workspace-url-dropdown-item-label {
+	color: var(--l2-foreground);
+}
+
 .edit-workspace-modal-content {
 	display: flex;
 	flex-direction: column;
@@ -190,4 +205,30 @@
 
 .edit-modal-footer {
 	width: 100%;
+
+	.facing-issue-button {
+		width: 100%;
+
+		.periscope-btn {
+			width: 100%;
+			border-radius: 2px;
+			background: var(--primary);
+			border: none;
+			color: var(--primary-foreground);
+			font-size: var(--paragraph-base-500-font-size);
+			font-weight: var(--paragraph-base-500-font-weight);
+			line-height: var(--paragraph-base-500-line-height);
+			height: 36px;
+
+			.ant-btn-icon {
+				display: none;
+			}
+
+			&:hover {
+				background: var(--primary) !important;
+				border: none !important;
+				color: var(--primary-foreground) !important;
+			}
+		}
+	}
 }

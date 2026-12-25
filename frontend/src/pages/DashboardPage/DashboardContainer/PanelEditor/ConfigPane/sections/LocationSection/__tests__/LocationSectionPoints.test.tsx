@@ -154,8 +154,12 @@ describe('LocationSection points', () => {
 			/>,
 		);
 
-		await userEvent.click(screen.getByTestId('panel-editor-v2-geo-location-lon'));
-		await userEvent.click(await screen.findByRole('option', { name: 'x' }));
+		await userEvent.click(
+			within(screen.getByTestId('panel-editor-v2-geo-location-lon')).getByRole(
+				'combobox',
+			),
+		);
+		await userEvent.click(await screen.findByTitle('x'));
 
 		expect(onChange).toHaveBeenLastCalledWith(
 			expect.objectContaining({

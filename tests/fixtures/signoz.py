@@ -94,7 +94,6 @@ def create_signoz(
                 "SIGNOZ_CLOUDINTEGRATION_AGENT_VERSION": "v0.0.8",
                 # no schema metadata caching in tests
                 "SIGNOZ_QUERIER_SCHEMAMETADATASTORE_CACHE__TTL": "1ns",
-                "SIGNOZ_QUERIER_METADATASTORE_CACHE__TTL": "0s",
             }
             | sqlstore.env
             | clickhouse.env

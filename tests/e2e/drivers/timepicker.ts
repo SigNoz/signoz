@@ -21,7 +21,7 @@ export interface TimePicker {
 
 export function timePickerDriver(page: Page): TimePicker {
 	const picker: TimePicker = {
-		input: () => page.getByTestId('dropDown-field'),
+		input: () => page.getByTestId('dropDown'),
 
 		open: async () => {
 			const input = picker.input();

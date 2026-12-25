@@ -40,7 +40,7 @@ async function enterPassword(
 	testId: 'password' | 'confirmPassword',
 	value: string,
 ): Promise<void> {
-	await user.click(screen.getByTestId(`${testId}-field`));
+	await user.click(screen.getByTestId(testId));
 	await user.paste(value);
 }
 
@@ -78,8 +78,8 @@ describe('ResetPassword Component', () => {
 			});
 
 			expect(screen.getByText(/reset your password/i)).toBeInTheDocument();
-			expect(screen.getByTestId('password-field')).toBeInTheDocument();
-			expect(screen.getByTestId('confirmPassword-field')).toBeInTheDocument();
+			expect(screen.getByTestId('password')).toBeInTheDocument();
+			expect(screen.getByTestId('confirmPassword')).toBeInTheDocument();
 			expect(screen.getByTestId('reset-password-submit')).toHaveTextContent(
 				/reset password/i,
 			);
@@ -145,7 +145,7 @@ describe('ResetPassword Component', () => {
 				expect(screen.getByText(/passwords don't match/i)).toBeInTheDocument();
 			});
 
-			await user.clear(screen.getByTestId('confirmPassword-field'));
+			await user.clear(screen.getByTestId('confirmPassword'));
 			await user.paste('password123');
 			await user.tab(); // Blur again to trigger validation
 
@@ -176,7 +176,7 @@ describe('ResetPassword Component', () => {
 				expect(screen.getByText(/passwords don't match/i)).toBeInTheDocument();
 			});
 
-			await user.clear(screen.getByTestId('confirmPassword-field'));
+			await user.clear(screen.getByTestId('confirmPassword'));
 
 			await waitFor(() => {
 				expect(
@@ -336,7 +336,7 @@ describe('ResetPassword Component', () => {
 				screen.findByText(/password must be at least 8 characters long/i),
 			).resolves.toBeInTheDocument();
 
-			await user.type(screen.getByTestId('password-field'), 'Er1!');
+			await user.type(screen.getByTestId('password'), 'Er1!');
 
 			await waitFor(() => {
 				expect(
@@ -344,7 +344,7 @@ describe('ResetPassword Component', () => {
 				).not.toBeInTheDocument();
 			});
 
-			await user.type(screen.getByTestId('confirmPassword-field'), 'Er1!');
+			await user.type(screen.getByTestId('confirmPassword'), 'Er1!');
 
 			await waitFor(() => {
 				expect(submitButton).not.toHaveAttribute('aria-disabled', 'true');

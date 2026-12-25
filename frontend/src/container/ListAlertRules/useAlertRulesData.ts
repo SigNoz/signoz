@@ -1,5 +1,4 @@
-import { keepPreviousData } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import logEvent from 'api/common/logEvent';
 import { useListRulesV3 } from 'api/generated/services/rules';
 import type {
@@ -18,8 +17,7 @@ interface UseAlertRulesDataReturn {
 	/** Label pairs across the org's rules, for DSL autocomplete. */
 	labels: RuletypesLabelPairDTO[];
 	reservedKeywords: string[] | undefined;
-	/** The rows for these params are not here yet; a refetch keeps them shown. */
-	isLoadingRows: boolean;
+	isFetching: boolean;
 	/** A failure other than an invalid filter query. */
 	isError: boolean;
 	/** The backend's message when the filter query is invalid. */
@@ -33,20 +31,8 @@ export function useAlertRulesData(
 	const hasLoggedEvent = useRef(false);
 
 	const rulesResponse = useListRulesV3(params, {
-		query: { placeholderData: keepPreviousData },
+		query: { keepPreviousData: true },
 	});
-
-	// The first page of another size already holds the rows this one starts with.
-	const firstPageKey =
-		params.offset === 0 ? JSON.stringify({ ...params, limit: undefined }) : null;
-	const [shownFirstPageKey, setShownFirstPageKey] = useState(firstPageKey);
-	if (!rulesResponse.isPlaceholderData && shownFirstPageKey !== firstPageKey) {
-		setShownFirstPageKey(firstPageKey);
-	}
-	const isResizing =
-		rulesResponse.isPlaceholderData &&
-		firstPageKey !== null &&
-		shownFirstPageKey === firstPageKey;
 
 	const rules = useMemo(
 		() => rulesResponse.data?.data.rules ?? [],
@@ -78,8 +64,7 @@ export function useAlertRulesData(
 		total: isQueryError ? 0 : total,
 		labels,
 		reservedKeywords: rulesResponse.data?.data.reservedKeywords,
-		isLoadingRows:
-			rulesResponse.isLoading || (rulesResponse.isPlaceholderData && !isResizing),
+		isFetching: rulesResponse.isFetching,
 		isError: rulesResponse.isError && !isQueryError,
 		queryError,
 		refetch: rulesResponse.refetch,

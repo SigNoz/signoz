@@ -94,7 +94,7 @@ export interface TooltipContent {
 }
 
 interface UseFlamegraphHoverArgs {
-	canvasRef: RefObject<HTMLCanvasElement | null>;
+	canvasRef: RefObject<HTMLCanvasElement>;
 	spanRectsRef: MutableRefObject<SpanRect[]>;
 	eventRectsRef: MutableRefObject<EventRect[]>;
 	traceMetadata: ITraceMetadata;

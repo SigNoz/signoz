@@ -1,4 +1,5 @@
-import { Select } from '@signozhq/ui/select';
+import { Select } from 'antd';
+import cx from 'classnames';
 
 import type { UpdatedWindow } from '../dsl/types';
 import type { CreatedByFilter } from '../types';
@@ -53,24 +54,17 @@ function FilterChips({
 					loading={createdBy.isLoading}
 				/>
 			)}
-			<div className={styles.updated}>
-				<Select
-					aria-label="Updated"
-					placeholder="Updated"
-					value={updated}
-					items={UPDATED_OPTIONS}
-					testId={`${testIdPrefix}-filter-updated`}
-					disabled={disabled}
-					disabledTooltip={undefined}
-					onChange={(value): void => {
-						const option = UPDATED_OPTIONS.find((item) => item.value === value);
-						if (option) {
-							onUpdatedChange(option.value);
-						}
-					}}
-					width="100%"
-				/>
-			</div>
+			<Select
+				showSearch
+				className={cx(styles.select, styles.selectNarrow)}
+				placeholder="Updated"
+				value={updated}
+				options={UPDATED_OPTIONS}
+				optionFilterProp="label"
+				data-testid={`${testIdPrefix}-filter-updated`}
+				disabled={disabled}
+				onChange={(value): void => onUpdatedChange(value as UpdatedWindow)}
+			/>
 		</div>
 	);
 }

@@ -1,18 +1,14 @@
 import React, { useCallback, useMemo } from 'react';
-import { FormProvider, UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@signozhq/ui/button';
-import { Dialog } from '@signozhq/ui/dialog';
-import { Form } from '@signozhq/ui/form';
+import { Form, FormInstance, Modal } from 'antd';
 import { useAppContext } from 'providers/App/App';
 import { ActionMode, ActionType, PipelineData } from 'types/api/pipeline/def';
 import { v4 } from 'uuid';
 
+import { ModalButtonWrapper } from '../styles';
 import { getEditedDataSource, getRecordIndex } from '../utils';
-import { PipelineFormValues } from './types';
 import { renderPipelineForm } from './utils';
-
-const FORM_ID = 'add-new-pipeline';
 
 function AddNewPipeline({
 	form,
@@ -29,7 +25,7 @@ function AddNewPipeline({
 	const isEdit = isActionType === 'edit-pipeline';
 	const isAdd = isActionType === 'add-pipeline';
 
-	const onFinish = (values: PipelineFormValues): void => {
+	const onFinish = (values: PipelineData): void => {
 		const newPipeLineData: PipelineData = {
 			id: v4(),
 			orderId: (currPipelineData?.length || 0) + 1,
@@ -94,49 +90,54 @@ function AddNewPipeline({
 	const isOpen = useMemo(() => isEdit || isAdd, [isAdd, isEdit]);
 
 	return (
-		<Dialog
+		<Modal
 			title={modalTitle}
+			centered
 			open={isOpen}
-			width="extra-wide"
-			onClose={onCancelModalHandler}
-			footerSuffix={
-				<>
-					<Button
-						size="md"
-						variant="outlined"
-						color="secondary"
-						onClick={onCancelModalHandler}
-					>
-						{t('cancel')}
-					</Button>
-					<Button
-						size="md"
-						type="submit"
-						form={FORM_ID}
-						variant="solid"
-						color="primary"
-						onClick={onOkModalHandler}
-					>
-						{isEdit ? t('update') : t('create')}
-					</Button>
-				</>
-			}
+			width={800}
+			footer={null}
+			onCancel={onCancelModalHandler}
 		>
-			<FormProvider {...form}>
-				<Form
-					id={FORM_ID}
-					autoComplete="off"
-					onSubmit={form.handleSubmit(onFinish)}
-				>
-					{renderPipelineForm()}
-				</Form>
-			</FormProvider>
-		</Dialog>
+			<Form
+				name="add-new-pipeline"
+				layout="vertical"
+				onFinish={onFinish}
+				autoComplete="off"
+				form={form}
+				className="add-new-pipeline-form"
+			>
+				{renderPipelineForm()}
+
+				<Form.Item>
+					<ModalButtonWrapper>
+						<Button
+							size="md"
+							key="submit"
+							type="submit"
+							variant="solid"
+							color="primary"
+							onClick={onOkModalHandler}
+						>
+							{isEdit ? t('update') : t('create')}
+						</Button>
+						<Button
+							size="md"
+							key="cancel"
+							variant="solid"
+							color="secondary"
+							onClick={onCancelModalHandler}
+						>
+							{t('cancel')}
+						</Button>
+					</ModalButtonWrapper>
+				</Form.Item>
+			</Form>
+		</Modal>
 	);
 }
 
 interface AddNewPipelineProps {
-	form: UseFormReturn<PipelineFormValues>;
+	form: FormInstance<PipelineData>;
 	isActionType: string;
 	setActionType: (actionType?: ActionType) => void;
 	selectedPipelineData: PipelineData | undefined;

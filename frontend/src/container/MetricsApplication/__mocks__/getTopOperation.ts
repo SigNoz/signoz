@@ -1,4 +1,5 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient } from 'react-query';
+import configureStore from 'redux-mock-store';
 
 import { TopOperationList } from '../TopOperationsTable';
 
@@ -28,6 +29,7 @@ export const defaultApiCallExpectation = {
 	isEntryPoint: false,
 };
 
+export const mockStore = configureStore([]);
 export const queryClient = new QueryClient({
 	defaultOptions: {
 		queries: {
@@ -66,3 +68,11 @@ export const mockEntryPointData: TopOperationList[] = [
 		errorCount: 0,
 	},
 ];
+
+export const createMockStore = (): any =>
+	mockStore({
+		globalTime: {
+			minTime: 1640995200000,
+			maxTime: 1641081600000,
+		},
+	});

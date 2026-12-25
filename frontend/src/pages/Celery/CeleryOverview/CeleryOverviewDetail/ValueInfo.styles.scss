@@ -1,5 +1,4 @@
 .value-info-card {
-	padding: 24px;
 	border-radius: 8px;
 	border: 1px solid var(--border) !important;
 	background: var(--l1-background);
@@ -43,6 +42,19 @@
 
 		.trace-button {
 			margin-top: 8px;
+			background: var(--l3-background);
+			border: none;
+			box-shadow: none;
+			border-radius: 4px;
+
+			&:hover {
+				background: var(--l3-background);
+			}
+
+			&:disabled {
+				opacity: 0.5;
+				cursor: not-allowed;
+			}
 		}
 	}
 }

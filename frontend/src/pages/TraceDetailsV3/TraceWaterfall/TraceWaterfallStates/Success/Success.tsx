@@ -2,7 +2,6 @@
 import {
 	Dispatch,
 	memo,
-	ReactNode,
 	SetStateAction,
 	useCallback,
 	useEffect,
@@ -16,8 +15,8 @@ import { Button } from '@signozhq/ui/button';
 import { usePopoverHandle } from '@signozhq/ui/popover';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import {
-	Cell,
 	createColumnHelper,
+	flexRender,
 	getCoreRowModel,
 	useReactTable,
 } from '@tanstack/react-table';
@@ -503,13 +502,6 @@ export const SpanDuration = memo(function SpanDuration({
 // table config
 const columnDefHelper = createColumnHelper<SpanV3>();
 
-// Called, not mounted as `flexRender` does: the renderer is a new function whenever
-// the selection changes, and as a component that would rebuild every row.
-const renderCell = (cell: Cell<SpanV3, unknown>): ReactNode => {
-	const { cell: render } = cell.column.columnDef;
-	return typeof render === 'function' ? render(cell.getContext()) : render;
-};
-
 const ROW_HEIGHT = 28;
 const WATERFALL_BOTTOM_PADDING = 24;
 const DEFAULT_SIDEBAR_WIDTH = 450;
@@ -537,7 +529,7 @@ function Success(props: ISuccessProps): JSX.Element {
 	const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
 	const scrollContainerRef = useRef<HTMLDivElement>(null);
 	const timelineAreaRef = useRef<HTMLDivElement>(null);
-	const virtualizerRef = useRef<Virtualizer<HTMLDivElement, Element>>(undefined);
+	const virtualizerRef = useRef<Virtualizer<HTMLDivElement, Element>>();
 	const prevHoveredSpanIdRef = useRef<string | null>(null);
 	const autoScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -958,7 +950,7 @@ function Success(props: ISuccessProps): JSX.Element {
 										>
 											{row.getVisibleCells().map((cell) => (
 												<td key={cell.id} className={styles.treeCell}>
-													{renderCell(cell)}
+													{flexRender(cell.column.columnDef.cell, cell.getContext())}
 												</td>
 											))}
 										</tr>

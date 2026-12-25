@@ -1,23 +1,22 @@
-import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from 'react-query';
 import * as Sentry from '@sentry/react';
-import { Tabs } from '@signozhq/ui/tabs';
+import type { TabsProps } from 'antd';
+import { Tabs } from 'antd';
 import getPipeline from 'api/pipeline/get';
 import Spinner from 'components/Spinner';
 import ChangeHistory from 'container/PipelinePage/Layouts/ChangeHistory';
 import PipelinePage from 'container/PipelinePage/Layouts/Pipeline';
 import { useNotifications } from 'hooks/useNotifications';
 import ErrorBoundaryFallback from 'pages/ErrorBoundaryFallback/ErrorBoundaryFallback';
+import { SuccessResponse } from 'types/api';
 import { Pipeline } from 'types/api/pipeline/def';
 
-import PersistentPane from './PersistentPane';
-
-import styles from './Pipelines.module.scss';
+import './Pipelines.styles.scss';
 
 const pipelineRefetchInterval = (
-	pipelineResponse: Awaited<ReturnType<typeof getPipeline>> | undefined,
+	pipelineResponse: SuccessResponse<Pipeline> | undefined,
 ): number | false => {
 	// Refetch pipeline data periodically if deployment of
 	// its latest changes is not complete yet.
@@ -39,18 +38,36 @@ function Pipelines(): JSX.Element {
 		data: pipelineData,
 		isError,
 		refetch: refetchPipelineLists,
-	} = useQuery({
-		queryKey: ['version', 'latest', 'pipeline'],
-
+	} = useQuery(['version', 'latest', 'pipeline'], {
 		queryFn: () =>
 			getPipeline({
 				version: 'latest',
 			}),
-
-		refetchInterval: (query) => pipelineRefetchInterval(query.state.data),
+		refetchInterval: pipelineRefetchInterval,
 	});
 
-	const [pipelinesPane] = useState(() => document.createElement('div'));
+	const tabItems: TabsProps['items'] = useMemo(
+		() => [
+			{
+				key: 'pipelines',
+				label: `Pipelines`,
+				children: (
+					<PipelinePage
+						refetchPipelineLists={refetchPipelineLists}
+						pipelineData={pipelineData?.payload as Pipeline}
+					/>
+				),
+			},
+			{
+				key: 'change-history',
+				label: `Change History`,
+				children: (
+					<ChangeHistory pipelineData={pipelineData?.payload as Pipeline} />
+				),
+			},
+		],
+		[pipelineData?.payload, refetchPipelineLists],
+	);
 
 	useEffect(() => {
 		if (pipelineData?.error && isError) {
@@ -67,38 +84,10 @@ function Pipelines(): JSX.Element {
 	return (
 		<Sentry.ErrorBoundary fallback={<ErrorBoundaryFallback />}>
 			<Tabs
-				variant="primary"
-				orientation="horizontal"
-				alignment="start"
-				defaultValue="pipelines"
-				items={[
-					{
-						key: 'pipelines',
-						label: 'Pipelines',
-						children: (
-							<div className={styles.pane}>
-								<PersistentPane element={pipelinesPane} />
-							</div>
-						),
-					},
-					{
-						key: 'change-history',
-						label: 'Change History',
-						children: (
-							<div className={styles.pane}>
-								<ChangeHistory pipelineData={pipelineData?.payload as Pipeline} />
-							</div>
-						),
-					},
-				]}
+				className="pipeline-tabs"
+				defaultActiveKey="pipelines"
+				items={tabItems}
 			/>
-			{createPortal(
-				<PipelinePage
-					refetchPipelineLists={refetchPipelineLists}
-					pipelineData={pipelineData?.payload as Pipeline}
-				/>,
-				pipelinesPane,
-			)}
 		</Sentry.ErrorBoundary>
 	);
 }

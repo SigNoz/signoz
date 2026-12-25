@@ -5,6 +5,23 @@ import { act, screen, userEvent, within } from 'tests/test-utils';
 import { renderEntityTraces } from './testUtils';
 import { mockQueryRangeV5WithTracesResponse } from '__tests__/query_range_v5.util';
 
+// Trace list columns are hidden below the antd `md` breakpoint. The global
+// matchMedia mock reports `matches: false`, which drops every column, so make
+// all breakpoints match for these rendering tests.
+jest.spyOn(window, 'matchMedia').mockImplementation(
+	(query: string) =>
+		({
+			matches: true,
+			media: query,
+			onchange: null,
+			addListener: jest.fn(),
+			removeListener: jest.fn(),
+			addEventListener: jest.fn(),
+			removeEventListener: jest.fn(),
+			dispatchEvent: jest.fn(),
+		}) as unknown as MediaQueryList,
+);
+
 jest.mock('api/common/logEvent', () => ({
 	__esModule: true,
 	default: jest.fn(() => Promise.resolve()),
@@ -27,9 +44,7 @@ describe('EntityTraces - Table Rendering', () => {
 			'HTTP Method',
 			'Status Code',
 		].forEach((header) => {
-			expect(
-				within(table).getByRole('columnheader', { name: header }),
-			).toBeInTheDocument();
+			expect(within(table).getByText(header)).toBeInTheDocument();
 		});
 	});
 

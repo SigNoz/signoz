@@ -4,22 +4,18 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	CreateMetricReductionRule201,
@@ -101,15 +97,10 @@ export const listMetricReductionRules = (
 export const getListMetricReductionRulesQueryKey = (
 	params?: ListMetricReductionRulesParams,
 ) => {
-	const queryKey = [
+	return [
 		`/api/v2/metric_reduction_rules`,
 		...(params ? [params] : []),
 	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof listMetricReductionRules>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
 };
 
 export const getListMetricReductionRulesQueryOptions = <
@@ -118,12 +109,10 @@ export const getListMetricReductionRulesQueryOptions = <
 >(
 	params?: ListMetricReductionRulesParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listMetricReductionRules>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listMetricReductionRules>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -140,13 +129,7 @@ export const getListMetricReductionRulesQueryOptions = <
 		Awaited<ReturnType<typeof listMetricReductionRules>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listMetricReductionRules>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ListMetricReductionRulesQueryResult = NonNullable<
@@ -156,143 +139,33 @@ export type ListMetricReductionRulesQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns active metric volume-control (label reduction) rules.
  * @summary List metric reduction rules
  */
-export function useListMetricReductionRules<
-	TData = Awaited<ReturnType<typeof listMetricReductionRules>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: undefined | ListMetricReductionRulesParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listMetricReductionRules>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listMetricReductionRules>>,
-					TError,
-					Awaited<ReturnType<typeof listMetricReductionRules>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listMetricReductionRules>>,
-		TError
-	>;
-};
-/**
- * Returns active metric volume-control (label reduction) rules.
- * @summary List metric reduction rules
- */
+
 export function useListMetricReductionRules<
 	TData = Awaited<ReturnType<typeof listMetricReductionRules>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: ListMetricReductionRulesParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listMetricReductionRules>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listMetricReductionRules>>,
-					TError,
-					Awaited<ReturnType<typeof listMetricReductionRules>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listMetricReductionRules>>,
-		TError
-	>;
-};
-/**
- * Returns active metric volume-control (label reduction) rules.
- * @summary List metric reduction rules
- */
-export function useListMetricReductionRules<
-	TData = Awaited<ReturnType<typeof listMetricReductionRules>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListMetricReductionRulesParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listMetricReductionRules>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listMetricReductionRules>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listMetricReductionRules>>,
-		TError
-	>;
-};
-/**
- * Returns active metric volume-control (label reduction) rules.
- * @summary List metric reduction rules
- */
-export function useListMetricReductionRules<
-	TData = Awaited<ReturnType<typeof listMetricReductionRules>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListMetricReductionRulesParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listMetricReductionRules>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listMetricReductionRules>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getListMetricReductionRulesQueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listMetricReductionRules>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useListMetricReductionRules} query
+ * @summary List metric reduction rules
  */
 export const invalidateListMetricReductionRules = async (
 	queryClient: QueryClient,
@@ -324,9 +197,6 @@ export const createMetricReductionRule = (
 	});
 };
 
-export const getCreateMetricReductionRuleMutationKey = () =>
-	['createMetricReductionRule'] as const;
-
 export const getCreateMetricReductionRuleMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -334,16 +204,16 @@ export const getCreateMetricReductionRuleMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createMetricReductionRule>>,
 		TError,
-		CreateMetricReductionRuleMutationVariables,
+		{ data?: BodyType<MetricreductionruletypesPostableReductionRuleDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createMetricReductionRule>>,
 	TError,
-	CreateMetricReductionRuleMutationVariables,
+	{ data?: BodyType<MetricreductionruletypesPostableReductionRuleDTO> },
 	TContext
 > => {
-	const mutationKey = getCreateMetricReductionRuleMutationKey();
+	const mutationKey = ['createMetricReductionRule'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -354,7 +224,7 @@ export const getCreateMetricReductionRuleMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createMetricReductionRule>>,
-		CreateMetricReductionRuleMutationVariables
+		{ data?: BodyType<MetricreductionruletypesPostableReductionRuleDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -372,37 +242,27 @@ export type CreateMetricReductionRuleMutationBody =
 	| undefined;
 export type CreateMetricReductionRuleMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type CreateMetricReductionRuleMutationVariables = {
-	data?: BodyType<MetricreductionruletypesPostableReductionRuleDTO>;
-};
 
 /**
- * Creates a volume-control rule for a metric and returns it with its id; fails if the metric already has a rule.
  * @summary Create a metric reduction rule
  */
 export const useCreateMetricReductionRule = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof createMetricReductionRule>>,
-			TError,
-			CreateMetricReductionRuleMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof createMetricReductionRule>>,
+		TError,
+		{ data?: BodyType<MetricreductionruletypesPostableReductionRuleDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof createMetricReductionRule>>,
 	TError,
-	CreateMetricReductionRuleMutationVariables,
+	{ data?: BodyType<MetricreductionruletypesPostableReductionRuleDTO> },
 	TContext
 > => {
-	return useMutation(
-		getCreateMetricReductionRuleMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getCreateMetricReductionRuleMutationOptions(options));
 };
 /**
  * Deletes a volume-control rule by its id.
@@ -419,9 +279,6 @@ export const deleteMetricReductionRuleByID = (
 	});
 };
 
-export const getDeleteMetricReductionRuleByIDMutationKey = () =>
-	['deleteMetricReductionRuleByID'] as const;
-
 export const getDeleteMetricReductionRuleByIDMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -429,16 +286,16 @@ export const getDeleteMetricReductionRuleByIDMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteMetricReductionRuleByID>>,
 		TError,
-		DeleteMetricReductionRuleByIDMutationVariables,
+		{ pathParams: DeleteMetricReductionRuleByIDPathParameters },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteMetricReductionRuleByID>>,
 	TError,
-	DeleteMetricReductionRuleByIDMutationVariables,
+	{ pathParams: DeleteMetricReductionRuleByIDPathParameters },
 	TContext
 > => {
-	const mutationKey = getDeleteMetricReductionRuleByIDMutationKey();
+	const mutationKey = ['deleteMetricReductionRuleByID'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -449,7 +306,7 @@ export const getDeleteMetricReductionRuleByIDMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteMetricReductionRuleByID>>,
-		DeleteMetricReductionRuleByIDMutationVariables
+		{ pathParams: DeleteMetricReductionRuleByIDPathParameters }
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -465,37 +322,27 @@ export type DeleteMetricReductionRuleByIDMutationResult = NonNullable<
 
 export type DeleteMetricReductionRuleByIDMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type DeleteMetricReductionRuleByIDMutationVariables = {
-	pathParams: DeleteMetricReductionRuleByIDPathParameters;
-};
 
 /**
- * Deletes a volume-control rule by its id.
  * @summary Delete a metric reduction rule by id
  */
 export const useDeleteMetricReductionRuleByID = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof deleteMetricReductionRuleByID>>,
-			TError,
-			DeleteMetricReductionRuleByIDMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof deleteMetricReductionRuleByID>>,
+		TError,
+		{ pathParams: DeleteMetricReductionRuleByIDPathParameters },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof deleteMetricReductionRuleByID>>,
 	TError,
-	DeleteMetricReductionRuleByIDMutationVariables,
+	{ pathParams: DeleteMetricReductionRuleByIDPathParameters },
 	TContext
 > => {
-	return useMutation(
-		getDeleteMetricReductionRuleByIDMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getDeleteMetricReductionRuleByIDMutationOptions(options));
 };
 /**
  * Returns a single volume-control rule by its id.
@@ -515,12 +362,7 @@ export const getMetricReductionRuleByID = (
 export const getGetMetricReductionRuleByIDQueryKey = ({
 	id,
 }: GetMetricReductionRuleByIDPathParameters) => {
-	const queryKey = [`/api/v2/metric_reduction_rules/${id}`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/metric_reduction_rules/${id}`] as const;
 };
 
 export const getGetMetricReductionRuleByIDQueryOptions = <
@@ -529,12 +371,10 @@ export const getGetMetricReductionRuleByIDQueryOptions = <
 >(
 	{ id }: GetMetricReductionRuleByIDPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -556,13 +396,7 @@ export const getGetMetricReductionRuleByIDQueryOptions = <
 		Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetMetricReductionRuleByIDQueryResult = NonNullable<
@@ -572,146 +406,36 @@ export type GetMetricReductionRuleByIDQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns a single volume-control rule by its id.
  * @summary Get a metric reduction rule by id
  */
-export function useGetMetricReductionRuleByID<
-	TData = Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetMetricReductionRuleByIDPathParameters,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
-					TError,
-					Awaited<ReturnType<typeof getMetricReductionRuleByID>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
-		TError
-	>;
-};
-/**
- * Returns a single volume-control rule by its id.
- * @summary Get a metric reduction rule by id
- */
-export function useGetMetricReductionRuleByID<
-	TData = Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetMetricReductionRuleByIDPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
-					TError,
-					Awaited<ReturnType<typeof getMetricReductionRuleByID>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
-		TError
-	>;
-};
-/**
- * Returns a single volume-control rule by its id.
- * @summary Get a metric reduction rule by id
- */
-export function useGetMetricReductionRuleByID<
-	TData = Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetMetricReductionRuleByIDPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
-		TError
-	>;
-};
-/**
- * Returns a single volume-control rule by its id.
- * @summary Get a metric reduction rule by id
- */
+
 export function useGetMetricReductionRuleByID<
 	TData = Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetMetricReductionRuleByIDPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetMetricReductionRuleByIDQueryOptions(
 		{ id },
 		options,
 	);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getMetricReductionRuleByID>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetMetricReductionRuleByID} query
+ * @summary Get a metric reduction rule by id
  */
 export const invalidateGetMetricReductionRuleByID = async (
 	queryClient: QueryClient,
@@ -744,9 +468,6 @@ export const updateMetricReductionRuleByID = (
 	});
 };
 
-export const getUpdateMetricReductionRuleByIDMutationKey = () =>
-	['updateMetricReductionRuleByID'] as const;
-
 export const getUpdateMetricReductionRuleByIDMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -754,16 +475,22 @@ export const getUpdateMetricReductionRuleByIDMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateMetricReductionRuleByID>>,
 		TError,
-		UpdateMetricReductionRuleByIDMutationVariables,
+		{
+			pathParams: UpdateMetricReductionRuleByIDPathParameters;
+			data?: BodyType<MetricreductionruletypesUpdatableReductionRuleDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateMetricReductionRuleByID>>,
 	TError,
-	UpdateMetricReductionRuleByIDMutationVariables,
+	{
+		pathParams: UpdateMetricReductionRuleByIDPathParameters;
+		data?: BodyType<MetricreductionruletypesUpdatableReductionRuleDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getUpdateMetricReductionRuleByIDMutationKey();
+	const mutationKey = ['updateMetricReductionRuleByID'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -774,7 +501,10 @@ export const getUpdateMetricReductionRuleByIDMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateMetricReductionRuleByID>>,
-		UpdateMetricReductionRuleByIDMutationVariables
+		{
+			pathParams: UpdateMetricReductionRuleByIDPathParameters;
+			data?: BodyType<MetricreductionruletypesUpdatableReductionRuleDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -792,38 +522,33 @@ export type UpdateMetricReductionRuleByIDMutationBody =
 	| undefined;
 export type UpdateMetricReductionRuleByIDMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type UpdateMetricReductionRuleByIDMutationVariables = {
-	pathParams: UpdateMetricReductionRuleByIDPathParameters;
-	data?: BodyType<MetricreductionruletypesUpdatableReductionRuleDTO>;
-};
 
 /**
- * Updates the match type and labels of a volume-control rule by its id; the metric name is immutable.
  * @summary Update a metric reduction rule by id
  */
 export const useUpdateMetricReductionRuleByID = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof updateMetricReductionRuleByID>>,
-			TError,
-			UpdateMetricReductionRuleByIDMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof updateMetricReductionRuleByID>>,
+		TError,
+		{
+			pathParams: UpdateMetricReductionRuleByIDPathParameters;
+			data?: BodyType<MetricreductionruletypesUpdatableReductionRuleDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof updateMetricReductionRuleByID>>,
 	TError,
-	UpdateMetricReductionRuleByIDMutationVariables,
+	{
+		pathParams: UpdateMetricReductionRuleByIDPathParameters;
+		data?: BodyType<MetricreductionruletypesUpdatableReductionRuleDTO>;
+	},
 	TContext
 > => {
-	return useMutation(
-		getUpdateMetricReductionRuleByIDMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getUpdateMetricReductionRuleByIDMutationOptions(options));
 };
 /**
  * Estimates the series reduction and related-asset impact of a candidate volume-control rule without persisting it.
@@ -842,9 +567,6 @@ export const previewMetricReductionRule = (
 	});
 };
 
-export const getPreviewMetricReductionRuleMutationKey = () =>
-	['previewMetricReductionRule'] as const;
-
 export const getPreviewMetricReductionRuleMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -852,16 +574,16 @@ export const getPreviewMetricReductionRuleMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof previewMetricReductionRule>>,
 		TError,
-		PreviewMetricReductionRuleMutationVariables,
+		{ data?: BodyType<MetricreductionruletypesPostableReductionRulePreviewDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof previewMetricReductionRule>>,
 	TError,
-	PreviewMetricReductionRuleMutationVariables,
+	{ data?: BodyType<MetricreductionruletypesPostableReductionRulePreviewDTO> },
 	TContext
 > => {
-	const mutationKey = getPreviewMetricReductionRuleMutationKey();
+	const mutationKey = ['previewMetricReductionRule'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -872,7 +594,7 @@ export const getPreviewMetricReductionRuleMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof previewMetricReductionRule>>,
-		PreviewMetricReductionRuleMutationVariables
+		{ data?: BodyType<MetricreductionruletypesPostableReductionRulePreviewDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -890,37 +612,27 @@ export type PreviewMetricReductionRuleMutationBody =
 	| undefined;
 export type PreviewMetricReductionRuleMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type PreviewMetricReductionRuleMutationVariables = {
-	data?: BodyType<MetricreductionruletypesPostableReductionRulePreviewDTO>;
-};
 
 /**
- * Estimates the series reduction and related-asset impact of a candidate volume-control rule without persisting it.
  * @summary Preview a metric reduction rule
  */
 export const usePreviewMetricReductionRule = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof previewMetricReductionRule>>,
-			TError,
-			PreviewMetricReductionRuleMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof previewMetricReductionRule>>,
+		TError,
+		{ data?: BodyType<MetricreductionruletypesPostableReductionRulePreviewDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof previewMetricReductionRule>>,
 	TError,
-	PreviewMetricReductionRuleMutationVariables,
+	{ data?: BodyType<MetricreductionruletypesPostableReductionRulePreviewDTO> },
 	TContext
 > => {
-	return useMutation(
-		getPreviewMetricReductionRuleMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getPreviewMetricReductionRuleMutationOptions(options));
 };
 /**
  * Returns total ingested vs retained series and the estimated monthly savings across all volume-control rules.
@@ -935,24 +647,17 @@ export const getMetricReductionRuleStats = (signal?: AbortSignal) => {
 };
 
 export const getGetMetricReductionRuleStatsQueryKey = () => {
-	const queryKey = [`/api/v2/metric_reduction_rules/stats`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/metric_reduction_rules/stats`] as const;
 };
 
 export const getGetMetricReductionRuleStatsQueryOptions = <
 	TData = Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: Partial<
-		UseQueryOptions<
-			Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
-			TError,
-			TData
-		>
+	query?: UseQueryOptions<
+		Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
+		TError,
+		TData
 	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
@@ -968,13 +673,7 @@ export const getGetMetricReductionRuleStatsQueryOptions = <
 		Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetMetricReductionRuleStatsQueryResult = NonNullable<
@@ -984,139 +683,30 @@ export type GetMetricReductionRuleStatsQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns total ingested vs retained series and the estimated monthly savings across all volume-control rules.
  * @summary Metric reduction stats
  */
+
 export function useGetMetricReductionRuleStats<
 	TData = Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
-					TError,
-					Awaited<ReturnType<typeof getMetricReductionRuleStats>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
+>(options?: {
+	query?: UseQueryOptions<
 		Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
-		TError
+		TError,
+		TData
 	>;
-};
-/**
- * Returns total ingested vs retained series and the estimated monthly savings across all volume-control rules.
- * @summary Metric reduction stats
- */
-export function useGetMetricReductionRuleStats<
-	TData = Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
-					TError,
-					Awaited<ReturnType<typeof getMetricReductionRuleStats>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
-		TError
-	>;
-};
-/**
- * Returns total ingested vs retained series and the estimated monthly savings across all volume-control rules.
- * @summary Metric reduction stats
- */
-export function useGetMetricReductionRuleStats<
-	TData = Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
-		TError
-	>;
-};
-/**
- * Returns total ingested vs retained series and the estimated monthly savings across all volume-control rules.
- * @summary Metric reduction stats
- */
-export function useGetMetricReductionRuleStats<
-	TData = Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
-		TError
-	>;
-} {
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetMetricReductionRuleStatsQueryOptions(options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getMetricReductionRuleStats>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetMetricReductionRuleStats} query
+ * @summary Metric reduction stats
  */
 export const invalidateGetMetricReductionRuleStats = async (
 	queryClient: QueryClient,
@@ -1143,24 +733,17 @@ export const getMetricReductionRuleTimeseries = (signal?: AbortSignal) => {
 };
 
 export const getGetMetricReductionRuleTimeseriesQueryKey = () => {
-	const queryKey = [`/api/v2/metric_reduction_rules/timeseries`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/metric_reduction_rules/timeseries`] as const;
 };
 
 export const getGetMetricReductionRuleTimeseriesQueryOptions = <
 	TData = Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: Partial<
-		UseQueryOptions<
-			Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
-			TError,
-			TData
-		>
+	query?: UseQueryOptions<
+		Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
+		TError,
+		TData
 	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
@@ -1176,13 +759,7 @@ export const getGetMetricReductionRuleTimeseriesQueryOptions = <
 		Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetMetricReductionRuleTimeseriesQueryResult = NonNullable<
@@ -1192,139 +769,30 @@ export type GetMetricReductionRuleTimeseriesQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns ingested vs retained series over time across all volume-control rules (hourly buckets), in the query-range time-series response shape.
  * @summary Metric reduction volume over time
  */
+
 export function useGetMetricReductionRuleTimeseries<
 	TData = Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
-					TError,
-					Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
+>(options?: {
+	query?: UseQueryOptions<
 		Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
-		TError
+		TError,
+		TData
 	>;
-};
-/**
- * Returns ingested vs retained series over time across all volume-control rules (hourly buckets), in the query-range time-series response shape.
- * @summary Metric reduction volume over time
- */
-export function useGetMetricReductionRuleTimeseries<
-	TData = Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
-					TError,
-					Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
-		TError
-	>;
-};
-/**
- * Returns ingested vs retained series over time across all volume-control rules (hourly buckets), in the query-range time-series response shape.
- * @summary Metric reduction volume over time
- */
-export function useGetMetricReductionRuleTimeseries<
-	TData = Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
-		TError
-	>;
-};
-/**
- * Returns ingested vs retained series over time across all volume-control rules (hourly buckets), in the query-range time-series response shape.
- * @summary Metric reduction volume over time
- */
-export function useGetMetricReductionRuleTimeseries<
-	TData = Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
-		TError
-	>;
-} {
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetMetricReductionRuleTimeseriesQueryOptions(options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getMetricReductionRuleTimeseries>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetMetricReductionRuleTimeseries} query
+ * @summary Metric reduction volume over time
  */
 export const invalidateGetMetricReductionRuleTimeseries = async (
 	queryClient: QueryClient,
@@ -1355,12 +823,7 @@ export const listMetrics = (
 };
 
 export const getListMetricsQueryKey = (params?: ListMetricsParams) => {
-	const queryKey = [`/api/v2/metrics`, ...(params ? [params] : [])] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof listMetrics>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/metrics`, ...(params ? [params] : [])] as const;
 };
 
 export const getListMetricsQueryOptions = <
@@ -1369,8 +832,10 @@ export const getListMetricsQueryOptions = <
 >(
 	params?: ListMetricsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listMetrics>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listMetrics>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -1386,9 +851,7 @@ export const getListMetricsQueryOptions = <
 		Awaited<ReturnType<typeof listMetrics>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMetrics>>, TError>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ListMetricsQueryResult = NonNullable<
@@ -1397,107 +860,33 @@ export type ListMetricsQueryResult = NonNullable<
 export type ListMetricsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns a list of distinct metric names within the specified time range
  * @summary List metric names
  */
-export function useListMetrics<
-	TData = Awaited<ReturnType<typeof listMetrics>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: undefined | ListMetricsParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listMetrics>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listMetrics>>,
-					TError,
-					Awaited<ReturnType<typeof listMetrics>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMetrics>>, TError>;
-};
-/**
- * This endpoint returns a list of distinct metric names within the specified time range
- * @summary List metric names
- */
+
 export function useListMetrics<
 	TData = Awaited<ReturnType<typeof listMetrics>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: ListMetricsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listMetrics>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listMetrics>>,
-					TError,
-					Awaited<ReturnType<typeof listMetrics>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMetrics>>, TError>;
-};
-/**
- * This endpoint returns a list of distinct metric names within the specified time range
- * @summary List metric names
- */
-export function useListMetrics<
-	TData = Awaited<ReturnType<typeof listMetrics>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListMetricsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listMetrics>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listMetrics>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMetrics>>, TError>;
-};
-/**
- * This endpoint returns a list of distinct metric names within the specified time range
- * @summary List metric names
- */
-export function useListMetrics<
-	TData = Awaited<ReturnType<typeof listMetrics>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListMetricsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listMetrics>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMetrics>>, TError>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getListMetricsQueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMetrics>>, TError>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useListMetrics} query
+ * @summary List metric names
  */
 export const invalidateListMetrics = async (
 	queryClient: QueryClient,
@@ -1529,15 +918,7 @@ export const getMetricAlerts = (
 };
 
 export const getGetMetricAlertsQueryKey = (params?: GetMetricAlertsParams) => {
-	const queryKey = [
-		`/api/v2/metrics/alerts`,
-		...(params ? [params] : []),
-	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getMetricAlerts>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/metrics/alerts`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetMetricAlertsQueryOptions = <
@@ -1546,8 +927,10 @@ export const getGetMetricAlertsQueryOptions = <
 >(
 	params: GetMetricAlertsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getMetricAlerts>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getMetricAlerts>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -1563,13 +946,7 @@ export const getGetMetricAlertsQueryOptions = <
 		Awaited<ReturnType<typeof getMetricAlerts>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getMetricAlerts>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetMetricAlertsQueryResult = NonNullable<
@@ -1578,127 +955,33 @@ export type GetMetricAlertsQueryResult = NonNullable<
 export type GetMetricAlertsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns associated alerts for a specified metric
  * @summary Get metric alerts
  */
-export function useGetMetricAlerts<
-	TData = Awaited<ReturnType<typeof getMetricAlerts>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: GetMetricAlertsParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getMetricAlerts>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getMetricAlerts>>,
-					TError,
-					Awaited<ReturnType<typeof getMetricAlerts>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricAlerts>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns associated alerts for a specified metric
- * @summary Get metric alerts
- */
+
 export function useGetMetricAlerts<
 	TData = Awaited<ReturnType<typeof getMetricAlerts>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params: GetMetricAlertsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getMetricAlerts>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getMetricAlerts>>,
-					TError,
-					Awaited<ReturnType<typeof getMetricAlerts>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricAlerts>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns associated alerts for a specified metric
- * @summary Get metric alerts
- */
-export function useGetMetricAlerts<
-	TData = Awaited<ReturnType<typeof getMetricAlerts>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: GetMetricAlertsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getMetricAlerts>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getMetricAlerts>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricAlerts>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns associated alerts for a specified metric
- * @summary Get metric alerts
- */
-export function useGetMetricAlerts<
-	TData = Awaited<ReturnType<typeof getMetricAlerts>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: GetMetricAlertsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getMetricAlerts>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricAlerts>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetMetricAlertsQueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getMetricAlerts>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetMetricAlerts} query
+ * @summary Get metric alerts
  */
 export const invalidateGetMetricAlerts = async (
 	queryClient: QueryClient,
@@ -1732,15 +1015,7 @@ export const getMetricAttributes = (
 export const getGetMetricAttributesQueryKey = (
 	params?: GetMetricAttributesParams,
 ) => {
-	const queryKey = [
-		`/api/v2/metrics/attributes`,
-		...(params ? [params] : []),
-	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getMetricAttributes>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/metrics/attributes`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetMetricAttributesQueryOptions = <
@@ -1749,12 +1024,10 @@ export const getGetMetricAttributesQueryOptions = <
 >(
 	params: GetMetricAttributesParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricAttributes>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getMetricAttributes>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -1771,13 +1044,7 @@ export const getGetMetricAttributesQueryOptions = <
 		Awaited<ReturnType<typeof getMetricAttributes>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getMetricAttributes>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetMetricAttributesQueryResult = NonNullable<
@@ -1786,143 +1053,33 @@ export type GetMetricAttributesQueryResult = NonNullable<
 export type GetMetricAttributesQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns attribute keys and their unique values for a specified metric
  * @summary Get metric attributes
  */
-export function useGetMetricAttributes<
-	TData = Awaited<ReturnType<typeof getMetricAttributes>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: GetMetricAttributesParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricAttributes>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getMetricAttributes>>,
-					TError,
-					Awaited<ReturnType<typeof getMetricAttributes>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricAttributes>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns attribute keys and their unique values for a specified metric
- * @summary Get metric attributes
- */
+
 export function useGetMetricAttributes<
 	TData = Awaited<ReturnType<typeof getMetricAttributes>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params: GetMetricAttributesParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricAttributes>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getMetricAttributes>>,
-					TError,
-					Awaited<ReturnType<typeof getMetricAttributes>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricAttributes>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns attribute keys and their unique values for a specified metric
- * @summary Get metric attributes
- */
-export function useGetMetricAttributes<
-	TData = Awaited<ReturnType<typeof getMetricAttributes>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: GetMetricAttributesParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricAttributes>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getMetricAttributes>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricAttributes>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns attribute keys and their unique values for a specified metric
- * @summary Get metric attributes
- */
-export function useGetMetricAttributes<
-	TData = Awaited<ReturnType<typeof getMetricAttributes>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: GetMetricAttributesParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricAttributes>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricAttributes>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetMetricAttributesQueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getMetricAttributes>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetMetricAttributes} query
+ * @summary Get metric attributes
  */
 export const invalidateGetMetricAttributes = async (
 	queryClient: QueryClient,
@@ -1956,15 +1113,7 @@ export const getMetricHighlights = (
 export const getGetMetricHighlightsQueryKey = (
 	params?: GetMetricHighlightsParams,
 ) => {
-	const queryKey = [
-		`/api/v2/metrics/highlights`,
-		...(params ? [params] : []),
-	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getMetricHighlights>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/metrics/highlights`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetMetricHighlightsQueryOptions = <
@@ -1973,12 +1122,10 @@ export const getGetMetricHighlightsQueryOptions = <
 >(
 	params: GetMetricHighlightsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricHighlights>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getMetricHighlights>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -1995,13 +1142,7 @@ export const getGetMetricHighlightsQueryOptions = <
 		Awaited<ReturnType<typeof getMetricHighlights>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getMetricHighlights>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetMetricHighlightsQueryResult = NonNullable<
@@ -2010,143 +1151,33 @@ export type GetMetricHighlightsQueryResult = NonNullable<
 export type GetMetricHighlightsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns highlights like number of datapoints, totaltimeseries, active time series, last received time for a specified metric
  * @summary Get metric highlights
  */
-export function useGetMetricHighlights<
-	TData = Awaited<ReturnType<typeof getMetricHighlights>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: GetMetricHighlightsParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricHighlights>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getMetricHighlights>>,
-					TError,
-					Awaited<ReturnType<typeof getMetricHighlights>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricHighlights>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns highlights like number of datapoints, totaltimeseries, active time series, last received time for a specified metric
- * @summary Get metric highlights
- */
+
 export function useGetMetricHighlights<
 	TData = Awaited<ReturnType<typeof getMetricHighlights>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params: GetMetricHighlightsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricHighlights>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getMetricHighlights>>,
-					TError,
-					Awaited<ReturnType<typeof getMetricHighlights>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricHighlights>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns highlights like number of datapoints, totaltimeseries, active time series, last received time for a specified metric
- * @summary Get metric highlights
- */
-export function useGetMetricHighlights<
-	TData = Awaited<ReturnType<typeof getMetricHighlights>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: GetMetricHighlightsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricHighlights>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getMetricHighlights>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricHighlights>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns highlights like number of datapoints, totaltimeseries, active time series, last received time for a specified metric
- * @summary Get metric highlights
- */
-export function useGetMetricHighlights<
-	TData = Awaited<ReturnType<typeof getMetricHighlights>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: GetMetricHighlightsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricHighlights>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricHighlights>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetMetricHighlightsQueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getMetricHighlights>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetMetricHighlights} query
+ * @summary Get metric highlights
  */
 export const invalidateGetMetricHighlights = async (
 	queryClient: QueryClient,
@@ -2178,8 +1209,6 @@ export const inspectMetrics = (
 	});
 };
 
-export const getInspectMetricsMutationKey = () => ['inspectMetrics'] as const;
-
 export const getInspectMetricsMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -2187,16 +1216,16 @@ export const getInspectMetricsMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof inspectMetrics>>,
 		TError,
-		InspectMetricsMutationVariables,
+		{ data?: BodyType<MetricsexplorertypesInspectMetricsRequestDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof inspectMetrics>>,
 	TError,
-	InspectMetricsMutationVariables,
+	{ data?: BodyType<MetricsexplorertypesInspectMetricsRequestDTO> },
 	TContext
 > => {
-	const mutationKey = getInspectMetricsMutationKey();
+	const mutationKey = ['inspectMetrics'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -2207,7 +1236,7 @@ export const getInspectMetricsMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof inspectMetrics>>,
-		InspectMetricsMutationVariables
+		{ data?: BodyType<MetricsexplorertypesInspectMetricsRequestDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -2224,34 +1253,27 @@ export type InspectMetricsMutationBody =
 	| BodyType<MetricsexplorertypesInspectMetricsRequestDTO>
 	| undefined;
 export type InspectMetricsMutationError = ErrorType<RenderErrorResponseDTO>;
-export type InspectMetricsMutationVariables = {
-	data?: BodyType<MetricsexplorertypesInspectMetricsRequestDTO>;
-};
 
 /**
- * Returns raw time series data points for a metric within a time range (max 30 minutes). Each series includes labels and timestamp/value pairs.
  * @summary Inspect raw metric data points
  */
 export const useInspectMetrics = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof inspectMetrics>>,
-			TError,
-			InspectMetricsMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof inspectMetrics>>,
+		TError,
+		{ data?: BodyType<MetricsexplorertypesInspectMetricsRequestDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof inspectMetrics>>,
 	TError,
-	InspectMetricsMutationVariables,
+	{ data?: BodyType<MetricsexplorertypesInspectMetricsRequestDTO> },
 	TContext
 > => {
-	return useMutation(getInspectMetricsMutationOptions(options), queryClient);
+	return useMutation(getInspectMetricsMutationOptions(options));
 };
 /**
  * This endpoint returns metadata information like metric description, unit, type, temporality, monotonicity for a specified metric
@@ -2272,15 +1294,7 @@ export const getMetricMetadata = (
 export const getGetMetricMetadataQueryKey = (
 	params?: GetMetricMetadataParams,
 ) => {
-	const queryKey = [
-		`/api/v2/metrics/metadata`,
-		...(params ? [params] : []),
-	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getMetricMetadata>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/metrics/metadata`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetMetricMetadataQueryOptions = <
@@ -2289,8 +1303,10 @@ export const getGetMetricMetadataQueryOptions = <
 >(
 	params: GetMetricMetadataParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getMetricMetadata>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getMetricMetadata>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -2307,13 +1323,7 @@ export const getGetMetricMetadataQueryOptions = <
 		Awaited<ReturnType<typeof getMetricMetadata>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getMetricMetadata>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetMetricMetadataQueryResult = NonNullable<
@@ -2322,127 +1332,33 @@ export type GetMetricMetadataQueryResult = NonNullable<
 export type GetMetricMetadataQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns metadata information like metric description, unit, type, temporality, monotonicity for a specified metric
  * @summary Get metric metadata
  */
-export function useGetMetricMetadata<
-	TData = Awaited<ReturnType<typeof getMetricMetadata>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: GetMetricMetadataParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getMetricMetadata>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getMetricMetadata>>,
-					TError,
-					Awaited<ReturnType<typeof getMetricMetadata>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricMetadata>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns metadata information like metric description, unit, type, temporality, monotonicity for a specified metric
- * @summary Get metric metadata
- */
+
 export function useGetMetricMetadata<
 	TData = Awaited<ReturnType<typeof getMetricMetadata>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params: GetMetricMetadataParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getMetricMetadata>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getMetricMetadata>>,
-					TError,
-					Awaited<ReturnType<typeof getMetricMetadata>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricMetadata>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns metadata information like metric description, unit, type, temporality, monotonicity for a specified metric
- * @summary Get metric metadata
- */
-export function useGetMetricMetadata<
-	TData = Awaited<ReturnType<typeof getMetricMetadata>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: GetMetricMetadataParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getMetricMetadata>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getMetricMetadata>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricMetadata>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns metadata information like metric description, unit, type, temporality, monotonicity for a specified metric
- * @summary Get metric metadata
- */
-export function useGetMetricMetadata<
-	TData = Awaited<ReturnType<typeof getMetricMetadata>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: GetMetricMetadataParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getMetricMetadata>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricMetadata>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetMetricMetadataQueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getMetricMetadata>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetMetricMetadata} query
+ * @summary Get metric metadata
  */
 export const invalidateGetMetricMetadata = async (
 	queryClient: QueryClient,
@@ -2474,9 +1390,6 @@ export const updateMetricMetadata = (
 	});
 };
 
-export const getUpdateMetricMetadataMutationKey = () =>
-	['updateMetricMetadata'] as const;
-
 export const getUpdateMetricMetadataMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -2484,16 +1397,16 @@ export const getUpdateMetricMetadataMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateMetricMetadata>>,
 		TError,
-		UpdateMetricMetadataMutationVariables,
+		{ data?: BodyType<MetricsexplorertypesUpdateMetricMetadataRequestDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateMetricMetadata>>,
 	TError,
-	UpdateMetricMetadataMutationVariables,
+	{ data?: BodyType<MetricsexplorertypesUpdateMetricMetadataRequestDTO> },
 	TContext
 > => {
-	const mutationKey = getUpdateMetricMetadataMutationKey();
+	const mutationKey = ['updateMetricMetadata'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -2504,7 +1417,7 @@ export const getUpdateMetricMetadataMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateMetricMetadata>>,
-		UpdateMetricMetadataMutationVariables
+		{ data?: BodyType<MetricsexplorertypesUpdateMetricMetadataRequestDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -2522,37 +1435,27 @@ export type UpdateMetricMetadataMutationBody =
 	| undefined;
 export type UpdateMetricMetadataMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type UpdateMetricMetadataMutationVariables = {
-	data?: BodyType<MetricsexplorertypesUpdateMetricMetadataRequestDTO>;
-};
 
 /**
- * This endpoint helps to update metadata information like metric description, unit, type, temporality, monotonicity for a specified metric
  * @summary Update metric metadata
  */
 export const useUpdateMetricMetadata = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof updateMetricMetadata>>,
-			TError,
-			UpdateMetricMetadataMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof updateMetricMetadata>>,
+		TError,
+		{ data?: BodyType<MetricsexplorertypesUpdateMetricMetadataRequestDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof updateMetricMetadata>>,
 	TError,
-	UpdateMetricMetadataMutationVariables,
+	{ data?: BodyType<MetricsexplorertypesUpdateMetricMetadataRequestDTO> },
 	TContext
 > => {
-	return useMutation(
-		getUpdateMetricMetadataMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getUpdateMetricMetadataMutationOptions(options));
 };
 /**
  * Lightweight endpoint that checks if any non-SigNoz metrics have been ingested, used for onboarding status detection
@@ -2567,24 +1470,17 @@ export const getMetricsOnboardingStatus = (signal?: AbortSignal) => {
 };
 
 export const getGetMetricsOnboardingStatusQueryKey = () => {
-	const queryKey = [`/api/v2/metrics/onboarding`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/metrics/onboarding`] as const;
 };
 
 export const getGetMetricsOnboardingStatusQueryOptions = <
 	TData = Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: Partial<
-		UseQueryOptions<
-			Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
-			TError,
-			TData
-		>
+	query?: UseQueryOptions<
+		Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
+		TError,
+		TData
 	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
@@ -2600,13 +1496,7 @@ export const getGetMetricsOnboardingStatusQueryOptions = <
 		Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetMetricsOnboardingStatusQueryResult = NonNullable<
@@ -2616,139 +1506,30 @@ export type GetMetricsOnboardingStatusQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Lightweight endpoint that checks if any non-SigNoz metrics have been ingested, used for onboarding status detection
  * @summary Check if non-SigNoz metrics have been received
  */
+
 export function useGetMetricsOnboardingStatus<
 	TData = Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
-					TError,
-					Awaited<ReturnType<typeof getMetricsOnboardingStatus>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
+>(options?: {
+	query?: UseQueryOptions<
 		Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
-		TError
+		TError,
+		TData
 	>;
-};
-/**
- * Lightweight endpoint that checks if any non-SigNoz metrics have been ingested, used for onboarding status detection
- * @summary Check if non-SigNoz metrics have been received
- */
-export function useGetMetricsOnboardingStatus<
-	TData = Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
-					TError,
-					Awaited<ReturnType<typeof getMetricsOnboardingStatus>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
-		TError
-	>;
-};
-/**
- * Lightweight endpoint that checks if any non-SigNoz metrics have been ingested, used for onboarding status detection
- * @summary Check if non-SigNoz metrics have been received
- */
-export function useGetMetricsOnboardingStatus<
-	TData = Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
-		TError
-	>;
-};
-/**
- * Lightweight endpoint that checks if any non-SigNoz metrics have been ingested, used for onboarding status detection
- * @summary Check if non-SigNoz metrics have been received
- */
-export function useGetMetricsOnboardingStatus<
-	TData = Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
-		TError
-	>;
-} {
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetMetricsOnboardingStatusQueryOptions(options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getMetricsOnboardingStatus>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetMetricsOnboardingStatus} query
+ * @summary Check if non-SigNoz metrics have been received
  */
 export const invalidateGetMetricsOnboardingStatus = async (
 	queryClient: QueryClient,
@@ -2779,8 +1560,6 @@ export const getMetricsStats = (
 	});
 };
 
-export const getGetMetricsStatsMutationKey = () => ['getMetricsStats'] as const;
-
 export const getGetMetricsStatsMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -2788,16 +1567,16 @@ export const getGetMetricsStatsMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof getMetricsStats>>,
 		TError,
-		GetMetricsStatsMutationVariables,
+		{ data?: BodyType<MetricsexplorertypesStatsRequestDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof getMetricsStats>>,
 	TError,
-	GetMetricsStatsMutationVariables,
+	{ data?: BodyType<MetricsexplorertypesStatsRequestDTO> },
 	TContext
 > => {
-	const mutationKey = getGetMetricsStatsMutationKey();
+	const mutationKey = ['getMetricsStats'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -2808,7 +1587,7 @@ export const getGetMetricsStatsMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof getMetricsStats>>,
-		GetMetricsStatsMutationVariables
+		{ data?: BodyType<MetricsexplorertypesStatsRequestDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -2825,34 +1604,27 @@ export type GetMetricsStatsMutationBody =
 	| BodyType<MetricsexplorertypesStatsRequestDTO>
 	| undefined;
 export type GetMetricsStatsMutationError = ErrorType<RenderErrorResponseDTO>;
-export type GetMetricsStatsMutationVariables = {
-	data?: BodyType<MetricsexplorertypesStatsRequestDTO>;
-};
 
 /**
- * This endpoint provides list of metrics with their number of samples and timeseries for the given time range
  * @summary Get metrics statistics
  */
 export const useGetMetricsStats = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof getMetricsStats>>,
-			TError,
-			GetMetricsStatsMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof getMetricsStats>>,
+		TError,
+		{ data?: BodyType<MetricsexplorertypesStatsRequestDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof getMetricsStats>>,
 	TError,
-	GetMetricsStatsMutationVariables,
+	{ data?: BodyType<MetricsexplorertypesStatsRequestDTO> },
 	TContext
 > => {
-	return useMutation(getGetMetricsStatsMutationOptions(options), queryClient);
+	return useMutation(getGetMetricsStatsMutationOptions(options));
 };
 /**
  * This endpoint returns a treemap visualization showing the proportional distribution of metrics by sample count or time series count
@@ -2871,9 +1643,6 @@ export const getMetricsTreemap = (
 	});
 };
 
-export const getGetMetricsTreemapMutationKey = () =>
-	['getMetricsTreemap'] as const;
-
 export const getGetMetricsTreemapMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -2881,16 +1650,16 @@ export const getGetMetricsTreemapMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof getMetricsTreemap>>,
 		TError,
-		GetMetricsTreemapMutationVariables,
+		{ data?: BodyType<MetricsexplorertypesTreemapRequestDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof getMetricsTreemap>>,
 	TError,
-	GetMetricsTreemapMutationVariables,
+	{ data?: BodyType<MetricsexplorertypesTreemapRequestDTO> },
 	TContext
 > => {
-	const mutationKey = getGetMetricsTreemapMutationKey();
+	const mutationKey = ['getMetricsTreemap'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -2901,7 +1670,7 @@ export const getGetMetricsTreemapMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof getMetricsTreemap>>,
-		GetMetricsTreemapMutationVariables
+		{ data?: BodyType<MetricsexplorertypesTreemapRequestDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -2918,34 +1687,27 @@ export type GetMetricsTreemapMutationBody =
 	| BodyType<MetricsexplorertypesTreemapRequestDTO>
 	| undefined;
 export type GetMetricsTreemapMutationError = ErrorType<RenderErrorResponseDTO>;
-export type GetMetricsTreemapMutationVariables = {
-	data?: BodyType<MetricsexplorertypesTreemapRequestDTO>;
-};
 
 /**
- * This endpoint returns a treemap visualization showing the proportional distribution of metrics by sample count or time series count
  * @summary Get metrics treemap
  */
 export const useGetMetricsTreemap = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof getMetricsTreemap>>,
-			TError,
-			GetMetricsTreemapMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof getMetricsTreemap>>,
+		TError,
+		{ data?: BodyType<MetricsexplorertypesTreemapRequestDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof getMetricsTreemap>>,
 	TError,
-	GetMetricsTreemapMutationVariables,
+	{ data?: BodyType<MetricsexplorertypesTreemapRequestDTO> },
 	TContext
 > => {
-	return useMutation(getGetMetricsTreemapMutationOptions(options), queryClient);
+	return useMutation(getGetMetricsTreemapMutationOptions(options));
 };
 /**
  * This endpoint returns associated v2 dashboards for a specified metric
@@ -2966,15 +1728,7 @@ export const getMetricDashboardsV2 = (
 export const getGetMetricDashboardsV2QueryKey = (
 	params?: GetMetricDashboardsV2Params,
 ) => {
-	const queryKey = [
-		`/api/v3/metrics/dashboards`,
-		...(params ? [params] : []),
-	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getMetricDashboardsV2>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v3/metrics/dashboards`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetMetricDashboardsV2QueryOptions = <
@@ -2983,12 +1737,10 @@ export const getGetMetricDashboardsV2QueryOptions = <
 >(
 	params: GetMetricDashboardsV2Params,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricDashboardsV2>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getMetricDashboardsV2>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -3005,13 +1757,7 @@ export const getGetMetricDashboardsV2QueryOptions = <
 		Awaited<ReturnType<typeof getMetricDashboardsV2>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getMetricDashboardsV2>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetMetricDashboardsV2QueryResult = NonNullable<
@@ -3020,143 +1766,33 @@ export type GetMetricDashboardsV2QueryResult = NonNullable<
 export type GetMetricDashboardsV2QueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns associated v2 dashboards for a specified metric
  * @summary Get metric dashboards (v2)
  */
-export function useGetMetricDashboardsV2<
-	TData = Awaited<ReturnType<typeof getMetricDashboardsV2>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: GetMetricDashboardsV2Params,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricDashboardsV2>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getMetricDashboardsV2>>,
-					TError,
-					Awaited<ReturnType<typeof getMetricDashboardsV2>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricDashboardsV2>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns associated v2 dashboards for a specified metric
- * @summary Get metric dashboards (v2)
- */
+
 export function useGetMetricDashboardsV2<
 	TData = Awaited<ReturnType<typeof getMetricDashboardsV2>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params: GetMetricDashboardsV2Params,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricDashboardsV2>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getMetricDashboardsV2>>,
-					TError,
-					Awaited<ReturnType<typeof getMetricDashboardsV2>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricDashboardsV2>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns associated v2 dashboards for a specified metric
- * @summary Get metric dashboards (v2)
- */
-export function useGetMetricDashboardsV2<
-	TData = Awaited<ReturnType<typeof getMetricDashboardsV2>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: GetMetricDashboardsV2Params,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricDashboardsV2>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getMetricDashboardsV2>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricDashboardsV2>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns associated v2 dashboards for a specified metric
- * @summary Get metric dashboards (v2)
- */
-export function useGetMetricDashboardsV2<
-	TData = Awaited<ReturnType<typeof getMetricDashboardsV2>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: GetMetricDashboardsV2Params,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getMetricDashboardsV2>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getMetricDashboardsV2>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetMetricDashboardsV2QueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getMetricDashboardsV2>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetMetricDashboardsV2} query
+ * @summary Get metric dashboards (v2)
  */
 export const invalidateGetMetricDashboardsV2 = async (
 	queryClient: QueryClient,

@@ -17,9 +17,8 @@
 	border-bottom: 1px solid var(--l2-border);
 }
 
-// The breadcrumb measures itself, so a width taken from its content makes it
-// re-render on every frame.
 .headerLeft {
-	flex: 1;
-	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 8px;
 }

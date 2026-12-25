@@ -23,7 +23,7 @@ export function useSyncQueryBuilderFields(
 	const { currentQuery, handleSetQueryData } = useQueryBuilder();
 	const activeBuilder = getActiveBuilder(currentQuery);
 	const queries = activeBuilder.queryData;
-	const previousRef = useRef<Map<string, IBuilderQuery>>(undefined);
+	const previousRef = useRef<Map<string, IBuilderQuery>>();
 	const enabled = fields.length > 0;
 
 	useEffect(() => {

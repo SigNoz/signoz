@@ -96,17 +96,15 @@ export const expectTable = async (
 	);
 	await waitFor(
 		() =>
-			expect(renderer.querySelectorAll('tbody tr[data-index]')).toHaveLength(
+			expect(renderer.querySelectorAll('tbody tr.ant-table-row')).toHaveLength(
 				args.series,
 			),
 		PANEL_LOAD,
 	);
-	await expect(
-		within(renderer).getByRole('columnheader', { name: 'service.name' }),
-	).toBeInTheDocument();
+	await expect(within(renderer).getByText('service.name')).toBeInTheDocument();
 
 	const rows = [
-		...renderer.querySelectorAll<HTMLElement>('tbody tr[data-index]'),
+		...renderer.querySelectorAll<HTMLElement>('tbody tr.ant-table-row'),
 	];
 	const [, firstValue] = rows[0].querySelectorAll('td');
 	// A unit suffixes the cell (`3.8 s`, `3.71 KiB`); without one it is the bare count.

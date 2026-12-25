@@ -6,27 +6,19 @@
 import * as navigation from 'lib/router/navigation';
 import type { AppLocation, AppParams, NavigateFn } from 'lib/router/types';
 import * as useAppLocationModule from 'lib/router/useAppLocation';
-import * as useAppLocationValueModule from 'lib/router/useAppLocationValue';
 import * as useAppNavigateModule from 'lib/router/useAppNavigate';
 import * as useAppParamsModule from 'lib/router/useAppParams';
 
 export function mockAppLocation(
 	location: Partial<AppLocation> = {},
 ): jest.SpyInstance {
-	const value: AppLocation = {
+	return jest.spyOn(useAppLocationModule, 'useAppLocation').mockReturnValue({
 		pathname: '/',
 		search: '',
 		hash: '',
 		state: undefined,
 		...location,
-	};
-	// `useAppPathname` and `useAppSearchParam` read through this one.
-	jest
-		.spyOn(useAppLocationValueModule, 'useAppLocationValue')
-		.mockImplementation((select) => select(value));
-	return jest
-		.spyOn(useAppLocationModule, 'useAppLocation')
-		.mockReturnValue(value);
+	});
 }
 
 export function mockAppParams(params: AppParams): jest.SpyInstance {

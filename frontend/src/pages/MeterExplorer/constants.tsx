@@ -1,8 +1,13 @@
+import Loadable from 'components/Loadable';
 import { TabRoutes } from 'components/RouteTab/types';
 import ROUTES from 'constants/routes';
 import { Compass, TowerControl } from '@signozhq/icons';
 
-import { BreakDownPage, ExplorerPage } from './lazyTabs';
+const ExplorerPage = Loadable(() => import('container/MeterExplorer/Explorer'));
+
+const BreakDownPage = Loadable(
+	() => import('container/MeterExplorer/Breakdown/BreakDown'),
+);
 
 export const Explorer: TabRoutes = {
 	Component: ExplorerPage,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from 'react-query';
 import { toast } from '@signozhq/ui/toast';
-import type { NotificationInstance } from 'hooks/useNotifications';
+import type { NotificationInstance } from 'antd/es/notification/interface';
 import logEvent from 'api/common/logEvent';
 import { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import { usePutProfile } from 'api/generated/services/zeus';
@@ -86,6 +86,20 @@ function OnboardingQuestionaire(): JSX.Element {
 		queryKey: ['getOrgPreferences'],
 		enabled: false,
 		refetchOnWindowFocus: false,
+		onSuccess: (response) => {
+			if (response.data) {
+				updateOrgPreferences(response.data);
+			}
+
+			setUpdatingOrgOnboardingStatus(false);
+
+			logEvent('Org Onboarding: Redirecting to Get Started', {});
+
+			navigate(ROUTES.GET_STARTED_WITH_CLOUD);
+		},
+		onError: () => {
+			setUpdatingOrgOnboardingStatus(false);
+		},
 	});
 
 	const isNextDisabled =
@@ -93,24 +107,12 @@ function OnboardingQuestionaire(): JSX.Element {
 		optimiseSignozDetails.hostsPerDay === 0 &&
 		optimiseSignozDetails.services === 0;
 
-	const { mutate: updateProfile, isPending: isUpdatingProfile } =
+	const { mutate: updateProfile, isLoading: isUpdatingProfile } =
 		usePutProfile<AxiosError<RenderErrorResponseDTO>>();
 
-	const { mutate: updateOrgPreference } = useMutation({
-		mutationFn: updateOrgPreferenceAPI,
-		onSuccess: async () => {
-			const { data: response, isSuccess } = await refetchOrgPreferences();
-			setUpdatingOrgOnboardingStatus(false);
-			if (!isSuccess) {
-				return;
-			}
-			if (response.data) {
-				updateOrgPreferences(response.data);
-			}
-
-			logEvent('Org Onboarding: Redirecting to Get Started', {});
-
-			navigate(ROUTES.GET_STARTED_WITH_CLOUD);
+	const { mutate: updateOrgPreference } = useMutation(updateOrgPreferenceAPI, {
+		onSuccess: () => {
+			refetchOrgPreferences();
 		},
 		onError: (error) => {
 			showErrorNotification(notifications, error as AxiosError);

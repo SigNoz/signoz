@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import cx from 'classnames';
+import { CardContainer } from 'container/WidgetCard/styles';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { ChevronDown, ChevronUp } from '@signozhq/icons';
 import { Widgets } from 'types/api/widgets/widget';
@@ -21,7 +22,6 @@ import {
 } from './MetricPageUtil';
 
 import './MetricPage.styles.scss';
-import RowCardContainer from 'container/WidgetCard/RowCardContainer';
 
 interface CollapsibleMetricSectionProps {
 	title: string;
@@ -44,7 +44,7 @@ function CollapsibleMetricSection({
 
 	return (
 		<div className="metric-page-container">
-			<RowCardContainer className="row-card" isDarkMode={isDarkMode}>
+			<CardContainer className="row-card" isDarkMode={isDarkMode}>
 				<div className={cx('row-panel')}>
 					<div className="row-panel-section">
 						<Typography
@@ -64,7 +64,7 @@ function CollapsibleMetricSection({
 						)}
 					</div>
 				</div>
-			</RowCardContainer>
+			</CardContainer>
 			{!isCollapsed && (
 				<>
 					<Typography
@@ -94,6 +94,10 @@ function CollapsibleMetricSection({
 		</div>
 	);
 }
+
+CollapsibleMetricSection.defaultProps = {
+	checkIfDataExists: undefined,
+};
 
 function MetricPage(): JSX.Element {
 	const [collapsedSections, setCollapsedSections] = useState<{

@@ -2,9 +2,7 @@
  * AI-owned. Generated and maintained by coding agents alongside the specs that
  * use it. Do not hand-edit: regenerate it with the spec that needs the change.
  */
-import type { Locator, Page } from '@playwright/test';
-
-import { pickMetricAt } from '../query-builder/controls';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export interface QueryPane {
 	builder(): Locator;
@@ -17,7 +15,6 @@ export interface QueryPane {
 	runShortcut(): Promise<void>;
 	/** Picks a metric in the aggregation at `index`; options load as you type. */
 	selectMetric(metricName: string, index?: number): Promise<void>;
-	/** The metric name selector; its text is the picked name. */
 	metricInput(index?: number): Locator;
 }
 
@@ -45,9 +42,22 @@ export function queryPaneAt(page: Page, runLabel: string): QueryPane {
 			]);
 		},
 		async selectMetric(metricName, index = 0) {
-			await pickMetricAt(page, pane.metricInput(index), metricName);
+			// An antd AutoComplete: the testid is on a wrapper.
+			const field = page.getByTestId(`metric-name-selector-${index}`);
+			await field.click();
+			await field.locator('input').fill(metricName);
+			const dropdown = page.locator(
+				'.ant-select-dropdown:not(.ant-select-dropdown-hidden)',
+			);
+			await expect(dropdown).toBeVisible();
+			await dropdown
+				.locator('.ant-select-item-option')
+				.filter({ hasText: metricName })
+				.first()
+				.click();
 		},
-		metricInput: (index = 0) => page.getByTestId(`metric-name-selector-${index}`),
+		metricInput: (index = 0) =>
+			page.getByTestId(`metric-name-selector-${index}`).locator('input'),
 	};
 	return pane;
 }

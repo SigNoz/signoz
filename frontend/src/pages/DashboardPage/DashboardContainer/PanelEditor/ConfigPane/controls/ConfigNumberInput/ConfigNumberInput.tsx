@@ -1,5 +1,5 @@
 import type { ChangeEvent } from 'react';
-import { Input } from '@signozhq/ui/input';
+import { Input } from 'antd';
 
 import ConfigField from '../ConfigField/ConfigField';
 
@@ -29,10 +29,10 @@ function ConfigNumberInput({
 
 	const input = (
 		<Input
-			testId={testId}
+			data-testid={testId}
 			type="number"
 			placeholder={placeholder}
-			status={invalid ? 'danger' : undefined}
+			status={invalid ? 'error' : undefined}
 			value={value ?? ''}
 			onChange={handleChange}
 		/>

@@ -10,9 +10,8 @@ import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { isModifierKeyPressed } from 'utils/app';
 
 import { getOptionList } from './config';
+import { AlertTypeCard, SelectTypeContainer } from './styles';
 import { OptionType } from './types';
-
-import styles from './SelectAlertType.module.scss';
 
 function SelectAlertType({ onSelect }: SelectAlertTypeProps): JSX.Element {
 	const { t } = useTranslation(['alerts']);
@@ -63,17 +62,11 @@ function SelectAlertType({ onSelect }: SelectAlertTypeProps): JSX.Element {
 				{optionList.map((option: OptionType) => {
 					const sampleAlertUrl = getSampleAlertUrl(option.selection);
 					return (
-						<div
+						<AlertTypeCard
 							key={option.selection}
-							className={styles.card}
-							onClick={(e): void => {
-								onSelect(option.selection, isModifierKeyPressed(e));
-							}}
-							data-testid={`alert-type-card-${option.selection}`}
-						>
-							<div className={styles.header}>
-								{option.title}
-								{option.isBeta ? (
+							title={option.title}
+							extra={
+								option.isBeta ? (
 									<Badge
 										variant="solid"
 										color="primary"
@@ -81,29 +74,32 @@ function SelectAlertType({ onSelect }: SelectAlertTypeProps): JSX.Element {
 									>
 										Beta
 									</Badge>
-								) : null}
-							</div>
-							<div className={styles.body}>
-								{option.description}{' '}
-								{sampleAlertUrl ? (
-									<Typography.Link
-										variant="paragraph"
-										size="base"
-										weight="regular"
-										textOverflow="wrap"
-										href={sampleAlertUrl}
-										target="_blank"
-										onClick={(e): void => {
-											e.stopPropagation();
-											handleSampleAlertClick(option.selection);
-										}}
-										testId={`alert-type-sample-link-${option.selection}`}
-									>
-										Click here to see how to create a sample alert.
-									</Typography.Link>
-								) : null}{' '}
-							</div>
-						</div>
+								) : undefined
+							}
+							onClick={(e): void => {
+								onSelect(option.selection, isModifierKeyPressed(e));
+							}}
+							data-testid={`alert-type-card-${option.selection}`}
+						>
+							{option.description}{' '}
+							{sampleAlertUrl ? (
+								<Typography.Link
+									variant="paragraph"
+									size="base"
+									weight="regular"
+									textOverflow="wrap"
+									href={sampleAlertUrl}
+									target="_blank"
+									onClick={(e): void => {
+										e.stopPropagation();
+										handleSampleAlertClick(option.selection);
+									}}
+									testId={`alert-type-sample-link-${option.selection}`}
+								>
+									Click here to see how to create a sample alert.
+								</Typography.Link>
+							) : null}{' '}
+						</AlertTypeCard>
 					);
 				})}
 			</>
@@ -112,7 +108,7 @@ function SelectAlertType({ onSelect }: SelectAlertTypeProps): JSX.Element {
 	);
 
 	return (
-		<div className={styles.container}>
+		<SelectTypeContainer>
 			<Typography
 				variant="label"
 				size="large"
@@ -126,7 +122,7 @@ function SelectAlertType({ onSelect }: SelectAlertTypeProps): JSX.Element {
 				{t('choose_alert_type')}
 			</Typography>
 			<Row>{renderOptions}</Row>
-		</div>
+		</SelectTypeContainer>
 	);
 }
 

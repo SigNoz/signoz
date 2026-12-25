@@ -195,7 +195,7 @@ describe('ValueSelector', () => {
 
 	describe('clearing', () => {
 		function clearIcon(): HTMLElement | null {
-			return screen.queryByLabelText('Clear');
+			return screen.queryByLabelText('close-circle');
 		}
 
 		it('offers no clear icon while the list is closed', () => {

@@ -5,6 +5,7 @@ import {
 	ReactNode,
 	SetStateAction,
 } from 'react';
+import type { TableVirtuosoHandle } from 'react-virtuoso';
 import type {
 	ColumnSizingState,
 	Row as TanStackRowType,
@@ -74,45 +75,29 @@ export type TableColumnDef<
 		min?: number | string;
 		default?: number | string;
 		max?: number | string;
-		/** With `enableResize: true`, the last column can also be resized. */
 		ignoreLastColumnFill?: boolean;
 		/** When last, hand the fill to the previous column instead of taking it. */
 		passLastColumnFill?: boolean;
 	};
 };
 
-type FlatItemRow<TData> = {
-	row: TanStackRowType<TData>;
-	/** Read when the list was built: `row` is reused, so it always answers with the current state. */
-	isExpanded: boolean;
-	canExpand: boolean;
-};
-
 export type FlatItem<TData> =
-	| ({ kind: 'row' } & FlatItemRow<TData>)
-	| ({ kind: 'expansion' } & FlatItemRow<TData>);
+	| { kind: 'row'; row: TanStackRowType<TData> }
+	| { kind: 'expansion'; row: TanStackRowType<TData> };
 
 export type RowClickContext = {
 	isActive: boolean;
-};
-
-export type TableRowProps = HTMLAttributes<HTMLElement> & {
-	'data-testid'?: string;
-	'data-row-key'?: string;
 };
 
 export type TableRowContext<TData, TItemKey = string> = {
 	getRowStyle?: (row: TData) => CSSProperties;
 	getRowClassName?: (row: TData) => string;
 	getRowTestId?: (row: TData) => string;
-	getRowProps?: (row: TData) => TableRowProps;
 	isRowActive?: (row: TData) => boolean;
 	renderRowActions?: (row: TData) => ReactNode;
 	onRowClick?: (row: TData, itemKey: TItemKey, context: RowClickContext) => void;
 	/** Called when ctrl+click or cmd+click on a row */
 	onRowClickNewTab?: (row: TData, itemKey: TItemKey) => void;
-	/** Called once the pointer rests on a row, to load what a click opens. */
-	onRowHover?: (row: TData) => void;
 	renderExpandedRow?: (
 		row: TData,
 		rowKey: string,
@@ -121,8 +106,6 @@ export type TableRowContext<TData, TItemKey = string> = {
 	/** Get key data for a row by index */
 	getRowKeyData?: (index: number) => RowKeyData<TItemKey> | undefined;
 	colCount: number;
-	/** Identity of the column defs, for memo invalidation when they are rebuilt */
-	columnDefs?: unknown;
 	isDarkMode?: boolean;
 	/** When set, primitive cell output (string/number/boolean) is wrapped with typography + line-clamp (see `plainTextCellLineClamp` on the table). */
 	plainTextCellLineClamp?: number;
@@ -187,12 +170,8 @@ export type TanStackTableProps<TData, TItemKey = string> = {
 	/** Number of skeleton rows to show when loading with no data. Default: 10 */
 	skeletonRowCount?: number;
 	enableQueryParams?: boolean | string | TanstackTableQueryParamsConfig;
-	/** Sort applied on mount. Read once. */
-	defaultOrderBy?: SortState | null;
 	pagination?: PaginationProps;
 	paginationClassname?: string;
-	/** Controls the sort shown in the header. Without it the table keeps its own. */
-	orderBy?: SortState | null;
 	/** Callback when sort changes. */
 	onSort?: (sort: SortState | null) => void;
 	onEndReached?: (index: number) => void;
@@ -208,15 +187,11 @@ export type TanStackTableProps<TData, TItemKey = string> = {
 	getRowStyle?: (row: TData) => CSSProperties;
 	getRowClassName?: (row: TData) => string;
 	getRowTestId?: (row: TData) => string;
-	/** Attributes and handlers for the `tr`, for a click handler that needs the event. A new function re-renders every row. */
-	getRowProps?: (row: TData) => TableRowProps;
 	isRowActive?: (row: TData) => boolean;
 	renderRowActions?: (row: TData) => ReactNode;
 	onRowClick?: (row: TData, itemKey: TItemKey, context: RowClickContext) => void;
 	/** Called when ctrl+click or cmd+click on a row */
 	onRowClickNewTab?: (row: TData, itemKey: TItemKey) => void;
-	/** Called once the pointer rests on a row, to load what a click opens. */
-	onRowHover?: (row: TData) => void;
 	activeRowIndex?: number;
 	renderExpandedRow?: (
 		row: TData,
@@ -230,14 +205,10 @@ export type TanStackTableProps<TData, TItemKey = string> = {
 	plainTextCellLineClamp?: number;
 	/** Optional CSS-module typography tier for the scroll root (`--tanstack-plain-cell-font-size` / line-height + header `th`). */
 	cellTypographySize?: CellTypographySize;
-	/** Spread onto the scroll container. */
+	/** Spread onto the Virtuoso scroll container. `data` is omitted — reserved by Virtuoso. */
 	tableScrollerProps?: Omit<HTMLAttributes<HTMLDivElement>, 'data'>;
 	className?: string;
 	testId?: string;
-	/** Default: true */
-	showHeader?: boolean;
-	/** Keeps the header and shows this in place of the rows when `data` is empty and not loading. Without it the last rows stay. */
-	emptyContent?: ReactNode;
 	/** Content rendered before the pagination controls */
 	prefixPaginationContent?: ReactNode;
 	/** Content rendered after the pagination controls */
@@ -250,17 +221,6 @@ export type TanStackTableProps<TData, TItemKey = string> = {
 	resetScrollKey?: string;
 };
 
-export type VirtualTableHandle = {
-	/** Aligns to the area below the sticky header. `align` defaults to `start`. */
-	scrollToIndex: (location: {
-		index: number;
-		align?: 'start' | 'center' | 'end';
-		behavior?: 'auto' | 'smooth';
-	}) => void;
-	scrollTo: (options: ScrollToOptions) => void;
-	scrollBy: (options: ScrollToOptions) => void;
-};
-
-export type TanStackTableHandle = VirtualTableHandle & {
+export type TanStackTableHandle = TableVirtuosoHandle & {
 	goToPage: (page: number) => void;
 };

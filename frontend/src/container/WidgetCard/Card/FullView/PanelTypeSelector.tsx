@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Select, SelectItemKind } from '@signozhq/ui/select';
+import { Select } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
@@ -9,6 +9,8 @@ import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import 'container/WidgetCard/Card/FullView/PanelTypeSelector.scss';
+
+const { Option } = Select;
 
 interface PanelTypeSelectorProps {
 	selectedPanelType: PANEL_TYPES;
@@ -26,13 +28,7 @@ function PanelTypeSelector({
 	const { redirectWithQueryBuilderData } = useQueryBuilder();
 
 	const handleChange = useCallback(
-		(value: string | undefined): void => {
-			const newPanelType = PanelTypesWithData.find(
-				(item) => item.name === value,
-			)?.name;
-			if (!newPanelType) {
-				return;
-			}
+		(newPanelType: PANEL_TYPES): void => {
 			// Transform the query for the new panel type using handleQueryChange
 			const transformedQuery = handleQueryChange(
 				newPanelType as any,
@@ -59,14 +55,13 @@ function PanelTypeSelector({
 			<Select
 				onChange={handleChange}
 				value={selectedPanelType}
-				placeholder="Panel type"
-				testId="panel-change-select"
+				style={{ width: '100%' }}
+				className="panel-type-select"
+				data-testid="panel-change-select"
 				disabled={disabled}
-				disabledTooltip={undefined}
-				items={PanelTypesWithData.map((item) => ({
-					type: SelectItemKind.Item,
-					value: item.name,
-					label: (
+			>
+				{PanelTypesWithData.map((item) => (
+					<Option key={item.name} value={item.name}>
 						<div className="view-panel-select-option">
 							<div className="icon">{item.icon}</div>
 							<Typography
@@ -80,11 +75,15 @@ function PanelTypeSelector({
 								{item.display}
 							</Typography>
 						</div>
-					),
-				}))}
-			/>
+					</Option>
+				))}
+			</Select>
 		</div>
 	);
 }
+
+PanelTypeSelector.defaultProps = {
+	disabled: false,
+};
 
 export default PanelTypeSelector;

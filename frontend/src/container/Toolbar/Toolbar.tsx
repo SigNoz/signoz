@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import ROUTES from 'constants/routes';
 import LiveLogsPauseResume from 'container/LiveLogs/LiveLogsPauseResume/LiveLogsPauseResume';
 import DateTimeSelectionV2 from 'container/TopNav/DateTimeSelectionV2';
@@ -17,26 +17,16 @@ interface ToolbarProps {
 	showLiveLogs?: boolean;
 }
 
-const DEFAULT_ON_EXIT_LIVE_LOGS = (): void => {};
-
-const DEFAULT_ON_GO_LIVE = (): void => noop();
-
-const DEFAULT_WARNING_ELEMENT = <div />;
-
-const DEFAULT_RIGHT_ACTIONS = <div />;
-
-const DEFAULT_LEFT_ACTIONS = <div />;
-
 export default function Toolbar({
 	showAutoRefresh,
-	leftActions = DEFAULT_LEFT_ACTIONS,
-	rightActions = DEFAULT_RIGHT_ACTIONS,
-	warningElement = DEFAULT_WARNING_ELEMENT,
-	showLiveLogs = false,
-	onGoLive = DEFAULT_ON_GO_LIVE,
-	onExitLiveLogs = DEFAULT_ON_EXIT_LIVE_LOGS,
+	leftActions,
+	rightActions,
+	warningElement,
+	showLiveLogs,
+	onGoLive,
+	onExitLiveLogs,
 }: ToolbarProps): JSX.Element {
-	const pathname = useAppPathname();
+	const { pathname } = useAppLocation();
 
 	const isLogsExplorerPage = useMemo(
 		() => pathname === ROUTES.LOGS_EXPLORER,
@@ -71,3 +61,12 @@ export default function Toolbar({
 		</div>
 	);
 }
+
+Toolbar.defaultProps = {
+	leftActions: <div />,
+	rightActions: <div />,
+	warningElement: <div />,
+	showLiveLogs: false,
+	onGoLive: (): void => noop(),
+	onExitLiveLogs: (): void => {},
+};

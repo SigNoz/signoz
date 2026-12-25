@@ -1,6 +1,5 @@
 import { ChangeEvent, useCallback } from 'react';
-import { Input } from '@signozhq/ui/input';
-import InputPrefixLabel from 'container/QueryBuilder/components/InputPrefixLabel/InputPrefixLabel';
+import { Input } from 'antd';
 import { LEGEND } from 'constants/global';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { IPromQLQuery } from 'types/api/queryBuilder/queryBuilderData';
@@ -58,29 +57,29 @@ function PromQLQueryBuilder({
 			onDelete={handleRemoveQuery}
 			deletable={deletable}
 		>
-			<div style={{ marginBottom: '0.5rem' }}>
-				<Input
-					onChange={handleUpdateQuery}
-					size="md"
-					name="query"
-					defaultValue={queryData?.query}
-					prefix={<InputPrefixLabel text="PromQL Query" />}
-					placeholder="e.g. sum(rate(http_requests_total[5m])) by (service)"
-					testId="promql-query-input"
-				/>
-			</div>
+			<Input
+				onChange={handleUpdateQuery}
+				size="middle"
+				name="query"
+				defaultValue={queryData?.query}
+				addonBefore="PromQL Query"
+				placeholder="e.g. sum(rate(http_requests_total[5m])) by (service)"
+				rootClassName="promql-query-field"
+				style={{ marginBottom: '0.5rem' }}
+				data-testid="promql-query-input"
+			/>
 
-			<div style={{ marginBottom: '0.5rem' }}>
-				<Input
-					onChange={handleUpdateQuery}
-					size="md"
-					name="legend"
-					defaultValue={queryData?.legend}
-					prefix={<InputPrefixLabel text="Legend Format" />}
-					placeholder="Write legend format"
-					testId="promql-legend-input"
-				/>
-			</div>
+			<Input
+				onChange={handleUpdateQuery}
+				size="middle"
+				name="legend"
+				defaultValue={queryData?.legend}
+				addonBefore="Legend Format"
+				placeholder="Write legend format"
+				rootClassName="promql-query-field"
+				style={{ marginBottom: '0.5rem' }}
+				data-testid="promql-legend-input"
+			/>
 		</QueryHeader>
 	);
 }

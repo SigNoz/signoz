@@ -30,7 +30,6 @@ HOSTILE_KEYS = {
     "trailing_backslash": "at\\",
     "dollar": "at$0dollar",
     "brace": "at${x}",
-    "bare_brace": "at{x}",
     "injection": "x` OR 1=1 --",
 }
 RESOURCE_KEYS = {

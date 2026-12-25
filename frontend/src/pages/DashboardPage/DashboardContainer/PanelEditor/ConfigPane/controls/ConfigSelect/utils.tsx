@@ -1,62 +1,63 @@
-import {
-	type SelectGroupChildType,
-	type SelectItemType,
-	SelectItemKind,
-	type SelectOptionItemType,
-} from '@signozhq/ui/select';
+import type { ReactNode } from 'react';
+import { Tooltip } from 'antd';
 
 import type { ConfigSelectItem } from './ConfigSelect';
 
-// The ui select reads '' as no selection, but an item may carry it (an "Auto" entry).
-const EMPTY_ROW_VALUE = '__empty__';
+import styles from './ConfigSelect.module.scss';
 
-export const toRowValue = (value: string): string => value || EMPTY_ROW_VALUE;
-
-function toMenuItem(item: ConfigSelectItem): SelectOptionItemType {
-	const row = {
-		type: SelectItemKind.Item,
-		value: toRowValue(item.value),
-		label: item.label,
-		prefix: item.icon,
-	};
-	return item.disabled
-		? { ...row, disabled: true, disabledTooltip: item.tooltip }
-		: row;
+interface SelectOption<T extends string> {
+	value: T;
+	disabled?: boolean;
+	label: ReactNode;
 }
 
-/** Nests items under their `group`, keeping first-seen order; ungrouped stay flat. */
-export function toMenuItems(items: ConfigSelectItem[]): SelectItemType[] {
-	const rows: SelectItemType[] = [];
-	const byGroup = new Map<string, SelectGroupChildType[]>();
-	items.forEach((item) => {
-		const { group } = item;
+export function toOption<T extends string>(
+	item: ConfigSelectItem<T>,
+): SelectOption<T> {
+	const content = item.icon ? (
+		<span className={styles.item}>
+			{item.icon}
+			{item.label}
+		</span>
+	) : (
+		item.label
+	);
+	return {
+		value: item.value,
+		disabled: item.disabled,
+		label: item.tooltip ? (
+			<Tooltip title={item.tooltip} placement="top">
+				<span className={styles.tooltipTrigger}>{content}</span>
+			</Tooltip>
+		) : (
+			content
+		),
+	};
+}
+
+/** Nests options under their item's `group`, keeping first-seen order; ungrouped stay flat. */
+export function groupOptions<T extends string>(
+	options: SelectOption<T>[],
+	items: ConfigSelectItem<T>[],
+): (SelectOption<T> | { label: string; options: SelectOption<T>[] })[] {
+	const grouped: (
+		| SelectOption<T>
+		| { label: string; options: SelectOption<T>[] }
+	)[] = [];
+	const byGroup = new Map<string, SelectOption<T>[]>();
+	options.forEach((option, index) => {
+		const { group } = items[index];
 		if (!group) {
-			rows.push(toMenuItem(item));
+			grouped.push(option);
 			return;
 		}
 		let members = byGroup.get(group);
 		if (!members) {
 			members = [];
 			byGroup.set(group, members);
-			rows.push({
-				type: SelectItemKind.Group,
-				value: `group-${group}`,
-				label: group,
-				items: members,
-			});
+			grouped.push({ label: group, options: members });
 		}
-		members.push(toMenuItem(item));
+		members.push(option);
 	});
-	return rows;
-}
-
-/** Lists a saved value the items no longer carry, so the control shows what is stored. */
-export function withSavedValue<T extends string>(
-	items: ConfigSelectItem<T>[],
-	value: T | undefined,
-): ConfigSelectItem<T>[] {
-	if (!value || items.some((item) => item.value === value)) {
-		return items;
-	}
-	return [...items, { value, label: value }];
+	return grouped;
 }

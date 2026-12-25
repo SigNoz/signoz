@@ -1,12 +1,5 @@
 import { createMockAlertContextState } from 'container/CreateAlert/EvaluationSettings/__tests__/testUtils';
-import {
-	fireEvent,
-	render,
-	screen,
-	userEvent,
-	waitFor,
-	within,
-} from 'tests/test-utils';
+import { render, screen, userEvent, within } from 'tests/test-utils';
 import { ChannelOption } from 'hooks/notificationChannels/useChannelOptions';
 
 import * as context from '../../context';
@@ -74,6 +67,12 @@ describe('AnomalyThreshold', () => {
 		useCreateAlertStateSpy.mockReturnValue(mockContextState);
 	});
 
+	const pickOption = async (testId: string, title: string): Promise<void> => {
+		const user = userEvent.setup();
+		await user.click(within(screen.getByTestId(testId)).getByRole('combobox'));
+		await user.click(await screen.findByTitle(title));
+	};
+
 	it('renders the condition sentence in the same order as threshold alerts', () => {
 		renderAnomalyThreshold();
 		expect(screen.getByTestId('notification-text')).toHaveTextContent(
@@ -136,9 +135,7 @@ describe('AnomalyThreshold', () => {
 		['LAST', AlertThresholdMatchType.LAST],
 	])('offers the %s match type', async (title, matchType) => {
 		renderAnomalyThreshold();
-		const user = userEvent.setup();
-		await user.click(screen.getByTestId('match-type-select'));
-		await user.click(await screen.findByRole('option', { name: title }));
+		await pickOption('match-type-select', title);
 		expect(mockSetThresholdState).toHaveBeenCalledWith({
 			type: 'SET_MATCH_TYPE',
 			payload: matchType,
@@ -147,18 +144,7 @@ describe('AnomalyThreshold', () => {
 
 	it('picks channels by name when routing policies are off', async () => {
 		renderAnomalyThreshold();
-		const user = userEvent.setup();
-		await user.click(
-			within(
-				screen.getByTestId('threshold-notification-channel-select'),
-			).getByRole('combobox'),
-		);
-		const channel = await screen.findByRole('option', { name: 'slack-alerts' });
-		await waitFor(() =>
-			expect(channel).not.toHaveAttribute('aria-disabled', 'true'),
-		);
-		// Base UI prevents the default of `pointerdown`, after which user-event sends no click.
-		fireEvent.click(channel);
+		await pickOption('threshold-notification-channel-select', 'slack-alerts');
 		expect(mockSetThresholdState).toHaveBeenCalledWith({
 			type: 'SET_THRESHOLDS',
 			payload: [expect.objectContaining({ channels: ['slack-alerts'] })],

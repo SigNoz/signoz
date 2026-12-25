@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 import logEvent from 'api/common/logEvent';
 import { invalidateListDashboardsForUserV2 } from 'api/generated/services/dashboard';
 import {
@@ -32,6 +32,6 @@ export function useLockToggleAction({
 			});
 			void invalidateListDashboardsForUserV2(queryClient);
 		},
-		onError: (error) => showErrorModal(error),
+		onError: showErrorModal,
 	});
 }

@@ -25,25 +25,31 @@
 		width: 100% !important;
 	}
 
-	&__table {
-		--tanstack-table-header-cell-bg: var(--l1-background);
-		--tanstack-table-header-border-color: var(--l1-border);
-		--tanstack-table-row-odd-bg: var(--l1-background);
-		--tanstack-table-row-even-bg: var(--l1-background);
-		--tanstack-cell-padding-left-override: 16px;
-		--tanstack-cell-padding-right-override: 16px;
-		--tanstack-cell-padding-top-override: 12px;
-		--tanstack-cell-padding-bottom-override: 12px;
-
-		border-bottom: 1px solid var(--l1-border);
-		border-left: 1px solid var(--l1-border);
-		border-right: 1px solid var(--l1-border);
-		border-radius: 6px;
-	}
-
-	&__actions {
-		display: flex;
-		justify-content: flex-end;
+	.ant-table {
+		background: var(--l1-background);
+		&-placeholder {
+			background: var(--l1-background) !important;
+		}
+		&-cell {
+			padding: 12px 16px !important;
+			vertical-align: baseline;
+			&::before {
+				display: none;
+			}
+		}
+		&-thead > tr > th {
+			border-color: var(--l1-border);
+			background: var(--l1-background);
+			font-size: 12px;
+			font-weight: 500;
+			padding: 12px 16px 8px !important;
+		}
+		&-tbody > tr > td {
+			border: none;
+		}
+		&-footer {
+			background-color: var(--l1-background);
+		}
 	}
 
 	.label-filter {
@@ -71,6 +77,39 @@
 			letter-spacing: -0.07px;
 		}
 	}
+	.ant-table.ant-table-middle {
+		border-bottom: 1px solid var(--l1-border);
+		border-left: 1px solid var(--l1-border);
+		border-right: 1px solid var(--l1-border);
+
+		border-radius: 6px;
+	}
+	.ant-pagination-item {
+		&-active {
+			display: flex;
+			width: 24px;
+			height: 24px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			padding: 1px 8px;
+			border-radius: 2px;
+			background: var(--primary-background);
+
+			& > a {
+				color: var(--primary-foreground);
+				line-height: 20px;
+				font-weight: 500;
+			}
+		}
+	}
+	.alert-history-label-search {
+		.ant-select-selector {
+			border: none;
+			background: var(--l2-background);
+		}
+	}
+
 	&__error {
 		display: flex;
 		align-self: flex-start;
@@ -89,6 +128,19 @@
 		.pagination-controls {
 			display: flex;
 			gap: 4px;
+
+			.ant-btn {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				padding: 4px;
+				min-width: 24px;
+				height: 24px;
+
+				&:disabled {
+					opacity: 0.4;
+				}
+			}
 		}
 	}
 }

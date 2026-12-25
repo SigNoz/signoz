@@ -1,8 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
-import type { SyntheticEvent } from 'react';
+import type { ColumnsType } from 'antd/es/table';
 import type { ResizeCallbackData } from 'react-resizable';
 
-import type { RecordColumn } from '../../components/ResizableTable/types';
 import {
 	readColumnWidths,
 	writeColumnWidths,
@@ -11,19 +10,21 @@ import { useResizableColumns } from '../useResizableColumns';
 
 type Row = { key: string; name: string };
 
-const COLUMNS: RecordColumn<Row>[] = [
+const COLUMNS: ColumnsType<Row> = [
 	{ title: 'Name', dataIndex: 'name', key: 'name' },
 	{ title: 'Status', dataIndex: 'status', key: 'status' },
 ];
 
-// Invokes a column's resize handler the way the header cell would.
-function resize(column: RecordColumn<Row>, width: number): void {
-	column
-		.onHeaderCell?.()
-		.onResize?.(
-			{} as SyntheticEvent<Element>,
-			{ size: { width, height: 0 } } as ResizeCallbackData,
-		);
+// Invokes a column's resize handler the way antd's header cell would.
+function resize(column: ColumnsType<Row>[number], width: number): void {
+	const headerProps = (
+		column.onHeaderCell as (c: unknown) => {
+			onResize?: (e: unknown, data: ResizeCallbackData) => void;
+		}
+	)(column);
+	headerProps.onResize?.({}, {
+		size: { width, height: 0 },
+	} as ResizeCallbackData);
 }
 
 describe('useResizableColumns', () => {

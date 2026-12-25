@@ -4,7 +4,6 @@ import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schem
 import { Querybuildertypesv5VariableTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { useDashboardStore } from 'pages/DashboardPage/DashboardContainer/store/useDashboardStore';
-import { setAppTime } from 'tests/appTime';
 
 import { useCreateAlertFromPanel } from '../useCreateAlertFromPanel';
 
@@ -36,6 +35,11 @@ jest.mock('hooks/useSafeNavigate', () => ({
 const mockToastError = jest.fn();
 jest.mock('@signozhq/ui/toast', () => ({
 	toast: { danger: (...args: unknown[]): void => mockToastError(...args) },
+}));
+
+jest.mock('react-redux', () => ({
+	useSelector: (selector: (state: unknown) => unknown): unknown =>
+		selector({ globalTime: { minTime: 1_000_000, maxTime: 2_000_000 } }),
 }));
 
 const mockSubstituteVars = jest.fn();
@@ -101,7 +105,6 @@ const panel = {
 describe('useCreateAlertFromPanel', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-		setAppTime({ minTime: 1_000_000, maxTime: 2_000_000 });
 		useDashboardStore.setState({ dashboardId: 'dash-1', resolvedVariables: {} });
 	});
 

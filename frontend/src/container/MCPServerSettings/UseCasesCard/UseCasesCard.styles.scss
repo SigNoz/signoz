@@ -14,8 +14,9 @@
 		margin: 0;
 	}
 
-	&__docs-link {
-		align-self: flex-start;
+	.learn-more {
+		width: fit-content;
+		font-size: var(--label-small-400-font-size);
 	}
 
 	&__list {

@@ -20,13 +20,11 @@ interface FunnelMetricsTableProps {
 	emptyState?: JSX.Element;
 }
 
-const DEFAULT_EMPTY_STATE = <Empty className="funnel-metrics--empty-state" />;
-
 function FunnelMetricsContentRenderer({
 	data,
-	isLoading = false,
-	isError = false,
-	emptyState = DEFAULT_EMPTY_STATE,
+	isLoading,
+	isError,
+	emptyState,
 }: {
 	data: MetricItem[];
 	isLoading?: boolean;
@@ -61,14 +59,19 @@ function FunnelMetricsContentRenderer({
 		</div>
 	);
 }
+FunnelMetricsContentRenderer.defaultProps = {
+	isLoading: false,
+	isError: false,
+	emptyState: <Empty className="funnel-metrics--empty-state" />,
+};
 
 function FunnelMetricsTable({
 	title,
 	subtitle,
 	data,
-	isLoading = false,
-	isError = false,
-	emptyState = DEFAULT_EMPTY_STATE,
+	isLoading,
+	isError,
+	emptyState,
 }: FunnelMetricsTableProps): JSX.Element {
 	return (
 		<div className="funnel-metrics">
@@ -91,5 +94,12 @@ function FunnelMetricsTable({
 		</div>
 	);
 }
+
+FunnelMetricsTable.defaultProps = {
+	subtitle: undefined,
+	isLoading: false,
+	emptyState: <Empty className="funnel-metrics--empty-state" />,
+	isError: false,
+};
 
 export default FunnelMetricsTable;

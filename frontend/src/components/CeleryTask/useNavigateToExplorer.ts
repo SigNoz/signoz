@@ -1,13 +1,16 @@
 import { useCallback } from 'react';
-import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import useUpdatedQuery from 'container/WidgetCard/hooks/useResolveQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useNotifications } from 'hooks/useNotifications';
+import { AppState } from 'store/reducers';
 import { Query, TagFilterItem } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource, MetricAggregateOperator } from 'types/common/queryBuilder';
+import { GlobalReducer } from 'types/reducer/globalTime';
 import { withBasePath } from 'utils/basePath';
 
 export interface NavigateToExplorerProps {
@@ -24,7 +27,9 @@ export function useNavigateToExplorer(): (
 	props: NavigateToExplorerProps,
 ) => void {
 	const { currentQuery } = useQueryBuilder();
-	const { minTime, maxTime } = useAppTimeRange();
+	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 
 	const prepareQuery = useCallback(
 		(

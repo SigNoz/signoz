@@ -1,5 +1,5 @@
 import { Dispatch } from 'react';
-import { UseMutateFunction } from '@tanstack/react-query';
+import { UseMutateFunction } from 'react-query';
 import type {
 	CreateRule201,
 	RenderErrorResponseDTO,

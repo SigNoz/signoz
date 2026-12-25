@@ -1,14 +1,15 @@
-import { Combobox, ComboboxItemKind } from '@signozhq/ui/combobox';
+import { Select, SelectProps } from 'antd';
 import cx from 'classnames';
 import Space from 'periscope/components/Space/Space';
 import { Typography } from '@signozhq/ui/typography';
 import { getCategorySelectOptionByName } from 'constants/formats/alertFormatCategories';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import { usePopupContainer } from 'utils/selectPopupContainer';
+import { useSelectPopupContainer } from 'utils/selectPopupContainer';
 
 import { categoryToSupport } from './config';
 import { selectStyles } from './styles';
 import { IBuilderUnitsFilterProps } from './types';
+import { filterOption } from './utils';
 
 function BuilderUnitsFilter({
 	onChange,
@@ -16,23 +17,17 @@ function BuilderUnitsFilter({
 	className,
 	labelClassName,
 }: IBuilderUnitsFilterProps): JSX.Element {
-	const container = usePopupContainer();
+	const getPopupContainer = useSelectPopupContainer();
 	const { currentQuery, handleOnUnitsChange } = useQueryBuilder();
 
 	const selectedValue = yAxisUnit || currentQuery?.unit;
 
 	const allOptions = categoryToSupport.map((category) => ({
-		type: ComboboxItemKind.Group,
 		label: category,
-		value: category,
-		items: getCategorySelectOptionByName(category).map((option) => ({
-			type: ComboboxItemKind.Item,
-			...option,
-		})),
+		options: getCategorySelectOptionByName(category),
 	}));
 
-	const onChangeHandler = (next: string | undefined): void => {
-		const value = next ?? '';
+	const onChangeHandler: SelectProps['onChange'] = (value): void => {
 		if (onChange) {
 			onChange(value);
 		}
@@ -60,18 +55,18 @@ function BuilderUnitsFilter({
 					Y-axis unit
 				</Typography>
 			</span>
-			<div style={selectStyles}>
-				<Combobox
-					aria-label="Y-axis unit"
-					placeholder="Select unit"
-					searchInputProps={{ placeholder: 'Search units' }}
-					items={allOptions}
-					value={selectedValue ?? ''}
-					onChange={onChangeHandler}
-					allowClear
-					container={container}
-				/>
-			</div>
+			<Select
+				getPopupContainer={getPopupContainer}
+				style={selectStyles}
+				onChange={onChangeHandler}
+				value={selectedValue}
+				options={allOptions}
+				allowClear
+				showSearch
+				optionFilterProp="label"
+				placeholder="Select unit"
+				filterOption={filterOption}
+			/>
 		</Space>
 	);
 }

@@ -1,5 +1,4 @@
-import { useEffect } from 'react';
-import { FormProvider, useForm } from 'react-hook-form';
+import { Form } from 'antd';
 import QueryBuilderSearchV2 from 'container/QueryBuilder/filters/QueryBuilderSearchV2/QueryBuilderSearchV2';
 import { server } from 'mocks-server/server';
 import { act, render, waitFor } from 'tests/test-utils';
@@ -12,7 +11,6 @@ import type {
 
 import { pipelineFields } from '../../../../config';
 import { queryRangeV5Handler } from '../../../../Preview/__tests__/fixtures';
-import { PipelineFormValues } from '../../../types';
 import FilterInput from '..';
 
 jest.mock(
@@ -40,31 +38,17 @@ const v5Filter: TagFilter = {
 	],
 };
 
-function FilterForm({
-	onValuesChange,
-}: {
-	onValuesChange?: (values: PipelineFormValues) => void;
-}): JSX.Element {
-	const form = useForm<PipelineFormValues>();
-	useEffect(() => {
-		const subscription = form.watch(() => onValuesChange?.(form.getValues()));
-		return (): void => subscription.unsubscribe();
-	}, [form, onValuesChange]);
-
-	return (
-		<FormProvider {...form}>
-			{filterField && <FilterInput fieldData={filterField} />}
-		</FormProvider>
-	);
-}
-
 describe('Pipeline FilterInput', () => {
 	it('saves the filter with the legacy key types the pipeline builders read', () => {
 		const onValuesChange = jest.fn() as jest.MockedFunction<
-			(values: PipelineFormValues) => void
+			(changedValues: { filter: TagFilter }) => void
 		>;
 
-		render(<FilterForm onValuesChange={onValuesChange} />);
+		render(
+			<Form onValuesChange={onValuesChange}>
+				{filterField && <FilterInput fieldData={filterField} />}
+			</Form>,
+		);
 
 		const { onChange } = jest.mocked(QueryBuilderSearchV2).mock.calls[0][0];
 		act(() => onChange(v5Filter));
@@ -84,7 +68,7 @@ describe('Pipeline FilterInput', () => {
 		const requests: QueryRangePayloadV5[] = [];
 		server.use(queryRangeV5Handler({ rows: [], count: 0, requests }));
 
-		render(<FilterForm />);
+		render(<Form>{filterField && <FilterInput fieldData={filterField} />}</Form>);
 
 		const { onChange } = jest.mocked(QueryBuilderSearchV2).mock.calls[0][0];
 		act(() => onChange(v5Filter));

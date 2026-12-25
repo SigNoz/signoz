@@ -12,8 +12,9 @@ interface ConfirmDeleteDialogProps {
 }
 
 /**
- * Shared destructive-confirm dialog built on @signozhq/ui AlertDialog, so
- * it inherits the design-system styling/theme. Used by the dashboard and section delete flows. `onConfirm` must close the dialog, and
+ * Shared destructive-confirm dialog built on @signozhq/ui AlertDialog (not
+ * antd Modal), so it inherits the design-system styling/theme. Used by the
+ * dashboard and section delete flows. `onConfirm` must close the dialog, and
  * may return a promise to show the confirm button as loading.
  */
 function ConfirmDeleteDialog({

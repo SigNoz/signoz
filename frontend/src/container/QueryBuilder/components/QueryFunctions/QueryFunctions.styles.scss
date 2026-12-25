@@ -4,15 +4,52 @@
 	justify-content: center;
 	align-items: center;
 
-	gap: 4px;
+	.function-btn,
+	.add-function-btn {
+		display: flex;
+		gap: 8px;
 
-	.function-icon {
-		height: 18px;
-		width: 18px;
+		cursor: pointer;
+		border-radius: 3px !important;
+	}
+
+	.function-btn {
+		border-top-right-radius: 0px !important;
+		border-bottom-right-radius: 0px !important;
+
+		.function-icon {
+			height: 18px;
+			width: 18px;
+		}
+	}
+
+	.add-function-btn {
+		border-top-left-radius: 0px !important;
+		border-bottom-left-radius: 0px !important;
+
+		background-color: var(
+			--query-builder-v2-background-color,
+			var(--input-background)
+		) !important;
+		margin-left: -1px;
+
+		&:disabled {
+			opacity: 0.4;
+		}
 	}
 
 	&.hasFunctions {
-		gap: 8px;
+		.function-btn {
+			border-top-right-radius: 3px !important;
+			border-bottom-right-radius: 3px !important;
+			margin-right: 8px;
+		}
+
+		.add-function-btn {
+			border-top-left-radius: 3px !important;
+			border-bottom-left-radius: 3px !important;
+			margin-left: 8px;
+		}
 	}
 }
 
@@ -45,6 +82,60 @@
 			z-index: 0;
 			color: var(--muted-foreground);
 			background-color: var(--l3-background);
+		}
+
+		.query-function-name-selector {
+			border-top-left-radius: 3px;
+			border-bottom-left-radius: 3px;
+
+			.ant-select-selector {
+				border: 1px solid var(--query-builder-v2-border-color, none);
+				background: var(
+					--query-builder-v2-background-color,
+					var(--input-background)
+				);
+			}
+
+			&.showInput {
+				.ant-select-selector {
+					border-top-right-radius: 0;
+					border-bottom-right-radius: 0;
+				}
+			}
+		}
+
+		.query-function-value {
+			width: 70px;
+			border-left: 0;
+			background: var(
+				--query-builder-v2-background-color,
+				var(--input-background)
+			);
+			border-radius: 0;
+			border: 1px solid transparent;
+			border-top: 1px solid var(--query-builder-v2-border-color, var(--l2-border));
+			border-bottom: 1px solid
+				var(--query-builder-v2-border-color, var(--l2-border));
+			height: 32px;
+
+			&:focus {
+				border-color: var(--internal-ant-border-color-focus);
+			}
+
+			&:hover {
+				border-color: var(--internal-ant-border-color-hover);
+			}
+		}
+
+		.query-function-delete-btn {
+			border-top-right-radius: 3px;
+			border-bottom-right-radius: 3px;
+
+			border-left: 1px solid var(--query-builder-v2-border-color, var(--l2-border));
+
+			border-top-left-radius: 0px !important;
+			border-bottom-left-radius: 0px !important;
+			min-width: 24px !important;
 		}
 	}
 }

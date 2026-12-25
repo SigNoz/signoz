@@ -1,19 +1,8 @@
-import { createStore, StateCreator, StoreApi, useStore } from 'zustand';
+import { createStore, StoreApi, useStore } from 'zustand';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
-import { refreshIntervalOptions } from 'container/TopNav/AutoRefreshV2/constants';
-import {
-	DEFAULT_TIME_RANGE,
-	getDefaultOption,
-} from 'container/TopNav/DateTimeSelectionV2/constants';
-import {
-	CustomTimeType,
-	Time,
-} from 'container/TopNav/DateTimeSelectionV2/types';
-import GetMinMax from 'lib/getMinMax';
+import { DEFAULT_TIME_RANGE } from 'container/TopNav/DateTimeSelectionV2/constants';
 
 import {
-	AppTime,
-	AppTimeStore,
 	GlobalTimeSelectedTime,
 	GlobalTimeState,
 	GlobalTimeStoreApiRef,
@@ -22,11 +11,9 @@ import {
 } from './types';
 import {
 	computeRounded5sMinMax,
-	createCustomTimeRange,
 	isCustomTimeRange,
 	parseSelectedTime,
 	safeParseSelectedTime,
-	toTimeInterval,
 } from './utils';
 
 export type GlobalTimeStoreApi = StoreApi<GlobalTimeStore>;
@@ -45,23 +32,21 @@ function computeIsRefreshEnabled(
 	return refreshInterval > 0;
 }
 
-function createGlobalTimeSlice(
+export function createGlobalTimeStore(
 	options?: CreateGlobalTimeStoreOptions,
-): StateCreator<GlobalTimeStore> {
+): GlobalTimeStoreApi {
 	const selectedTime = options?.selectedTime ?? DEFAULT_TIME_RANGE;
 	const refreshInterval = options?.refreshInterval ?? 0;
 	const name = options?.name;
 	const parentStore = options?.parentStore;
-	const minMax = safeParseSelectedTime(selectedTime);
 
-	return (set, get) => ({
+	return createStore<GlobalTimeStore>((set, get) => ({
 		name,
 		selectedTime,
 		refreshInterval,
 		isRefreshEnabled: computeIsRefreshEnabled(selectedTime, refreshInterval),
 		lastRefreshTimestamp: 0,
-		lastComputedMinMax: minMax,
-		appliedMinMax: options?.appliedMinMax ?? minMax,
+		lastComputedMinMax: safeParseSelectedTime(selectedTime),
 		parentStore,
 		shouldClearUrlParams: false,
 
@@ -83,7 +68,6 @@ function createGlobalTimeSlice(
 				refreshInterval: interval,
 				isRefreshEnabled: computeIsRefreshEnabled(time, interval),
 				lastComputedMinMax: computedMinMax,
-				appliedMinMax: computedMinMax,
 				lastRefreshTimestamp: Date.now(),
 			});
 		},
@@ -166,7 +150,6 @@ function createGlobalTimeSlice(
 			set({
 				selectedTime: parentSelectedTime,
 				lastComputedMinMax: computedMinMax,
-				appliedMinMax: computedMinMax,
 				lastRefreshTimestamp: Date.now(),
 				shouldClearUrlParams: true,
 			});
@@ -177,91 +160,16 @@ function createGlobalTimeSlice(
 		clearUrlParamsFlag: (): void => {
 			set({ shouldClearUrlParams: false });
 		},
-	});
+	}));
 }
 
-export function createGlobalTimeStore(
-	options?: CreateGlobalTimeStoreOptions,
-): GlobalTimeStoreApi {
-	return createStore<GlobalTimeStore>(createGlobalTimeSlice(options));
-}
+export const defaultGlobalTimeStore = createGlobalTimeStore();
 
-export const defaultGlobalTimeStore = createStore<AppTimeStore>(
-	(set, get, api) => ({
-		...createGlobalTimeSlice({
-			selectedTime: getDefaultOption(window.location.pathname),
-			appliedMinMax: parseSelectedTime('15m'),
-		})(set, get, api),
-		loading: true,
-		isAutoRefreshDisabled: false,
-	}),
-);
-
-export const useGlobalTimeStore = <T = AppTimeStore>(
-	selector?: (state: AppTimeStore) => T,
+export const useGlobalTimeStore = <T = GlobalTimeStore>(
+	selector?: (state: GlobalTimeStore) => T,
 ): T => {
 	return useStore(
 		defaultGlobalTimeStore,
 		selector ?? ((state) => state as unknown as T),
 	);
 };
-
-/**
- * Applies a range to the whole app. The same relative interval again moves the
- * range to now, which is how the refresh button and the auto refresh tick work.
- *
- * @param dateTimeRange - start and end in milliseconds, read only for `custom`
- */
-export function updateTimeInterval(
-	interval: Time | CustomTimeType,
-	dateTimeRange: [number, number] = [0, 0],
-): void {
-	const minMax = GetMinMax(interval, dateTimeRange);
-	const selectedTime =
-		interval === 'custom'
-			? createCustomTimeRange(minMax.minTime, minMax.maxTime)
-			: (interval as Time);
-
-	defaultGlobalTimeStore.setState((state) => ({
-		appliedMinMax: minMax,
-		loading: false,
-		...(selectedTime !== state.selectedTime && {
-			selectedTime,
-			isRefreshEnabled: computeIsRefreshEnabled(
-				selectedTime,
-				state.refreshInterval,
-			),
-			lastComputedMinMax: minMax,
-			lastRefreshTimestamp: Date.now(),
-		}),
-	}));
-}
-
-/** @param key - a `refreshIntervalOptions` key; anything else turns auto refresh off */
-export function setAutoRefreshInterval(key: string | undefined): void {
-	const option = refreshIntervalOptions.find((item) => item.key === key);
-
-	defaultGlobalTimeStore.setState((state) => {
-		const refreshInterval =
-			option && !state.isAutoRefreshDisabled ? option.value : 0;
-		if (refreshInterval === state.refreshInterval) {
-			return state;
-		}
-
-		return {
-			refreshInterval,
-			isRefreshEnabled: computeIsRefreshEnabled(
-				state.selectedTime,
-				refreshInterval,
-			),
-			lastComputedMinMax: parseSelectedTime(state.selectedTime),
-			lastRefreshTimestamp: Date.now(),
-		};
-	});
-}
-
-/** The app's range for code outside React. Components use `useAppTimeRange` and `useAppSelectedTime`. */
-export function getAppTime(): AppTime {
-	const { appliedMinMax, selectedTime } = defaultGlobalTimeStore.getState();
-	return { ...appliedMinMax, selectedTime: toTimeInterval(selectedTime) };
-}

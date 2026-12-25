@@ -33,7 +33,7 @@ export function exportScalarData({
 	});
 
 	return exportTableData({
-		// The column type allows more; createTableColumnsFromQuery always sets strings
+		// antd widens title/dataIndex; createTableColumnsFromQuery always sets strings
 		columns: columns.map((column) => {
 			const rawIndex = 'dataIndex' in column ? column.dataIndex : undefined;
 			const key =

@@ -33,10 +33,14 @@
 	min-width: 0;
 	height: 100%;
 	background-color: var(--l1-background);
+}
 
-	:global(.log-card) {
-		border: none !important;
-	}
+.list :global(.ant-card) {
+	border: none !important;
+}
+
+.list :global(.ant-card-body) {
+	background-color: var(--l1-background);
 }
 
 .small {

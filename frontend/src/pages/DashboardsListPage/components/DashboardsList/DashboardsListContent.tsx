@@ -1,15 +1,12 @@
 import { useMemo } from 'react';
-import { Pagination } from '@signozhq/ui/pagination';
+import { Table } from 'antd';
+import type { TableProps } from 'antd/lib';
 import logEvent from 'api/common/logEvent';
-import TanStackTable from 'components/TanStackTableView';
-import type { TableColumnDef } from 'components/TanStackTableView/types';
 
 import { DashboardListEvents } from 'pages/DashboardsListPage/constants/events';
 
 import type { DashboardListItem } from '../../utils/helpers';
 import DashboardRow from '../DashboardRow/DashboardRow';
-
-import styles from './DashboardsList.module.scss';
 
 interface Props {
 	dashboards: DashboardListItem[];
@@ -22,9 +19,6 @@ interface Props {
 	loading: boolean;
 }
 
-const getDashboardRowKey = (dashboard: DashboardListItem): string =>
-	dashboard.id;
-
 function DashboardsListContent({
 	dashboards,
 	page,
@@ -35,19 +29,15 @@ function DashboardsListContent({
 	showUpdatedBy,
 	loading,
 }: Props): JSX.Element {
-	const columns: TableColumnDef<DashboardListItem>[] = useMemo(
+	const columns: TableProps<DashboardListItem>['columns'] = useMemo(
 		() => [
 			{
-				id: 'dashboard',
-				header: 'Dashboards',
-				enableMove: false,
-				enableResize: false,
-				enableRemove: false,
-				canBeHidden: false,
-				cell: ({ row, rowIndex }): JSX.Element => (
+				title: 'Dashboards',
+				key: 'dashboard',
+				render: (_, dashboard, index): JSX.Element => (
 					<DashboardRow
-						dashboard={row}
-						index={rowIndex}
+						dashboard={dashboard}
+						index={index}
 						showUpdatedAt={showUpdatedAt}
 						showUpdatedBy={showUpdatedBy}
 					/>
@@ -57,36 +47,27 @@ function DashboardsListContent({
 		[showUpdatedAt, showUpdatedBy],
 	);
 
-	const handlePageChange = (pageNumber: number): void => {
-		void logEvent(DashboardListEvents.Paginated, { pageNumber });
-		onPageChange(pageNumber);
+	const paginationConfig = total > pageSize && {
+		pageSize,
+		showSizeChanger: false,
+		onChange: (pageNumber: number): void => {
+			void logEvent(DashboardListEvents.Paginated, { pageNumber });
+			onPageChange(pageNumber);
+		},
+		current: page,
+		total,
+		hideOnSinglePage: true,
 	};
 
 	return (
-		<>
-			<TanStackTable<DashboardListItem>
-				columns={columns}
-				data={dashboards}
-				getRowKey={getDashboardRowKey}
-				isLoading={loading}
-				showHeader={false}
-				disableVirtualScroll
-				className={styles.table}
-			/>
-			{total > pageSize && (
-				<div className={styles.pagination}>
-					<Pagination
-						testId="dashboards-list-pagination"
-						current={page}
-						pageSize={pageSize}
-						total={total}
-						showTotal={false}
-						align="end"
-						onPageChange={handlePageChange}
-					/>
-				</div>
-			)}
-		</>
+		<Table
+			columns={columns}
+			dataSource={dashboards.map((d) => ({ ...d, key: d.id }))}
+			showSorterTooltip
+			loading={loading}
+			showHeader={false}
+			pagination={paginationConfig}
+		/>
 	);
 }
 

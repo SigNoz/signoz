@@ -172,7 +172,17 @@ describe('ServiceAccountsSettings (integration)', () => {
 		await user.click(
 			within(screen.getByTestId('sa-filter-status')).getByRole('combobox'),
 		);
-		await user.click(await screen.findByTestId('sa-filter-status-option-active'));
+		await user.click(
+			await waitFor(() => {
+				const option = screen
+					.getAllByTitle('Active')
+					.find((el) => el.classList.contains('ant-select-item-option'));
+				if (!option) {
+					throw new Error('the Active option has not rendered yet');
+				}
+				return option;
+			}),
+		);
 		await user.click(document.body);
 
 		await waitFor(() =>
@@ -203,7 +213,15 @@ describe('ServiceAccountsSettings (integration)', () => {
 			within(screen.getByTestId('sa-filter-status')).getByRole('combobox'),
 		);
 		await user.click(
-			await screen.findByTestId('sa-filter-status-option-deleted'),
+			await waitFor(() => {
+				const option = screen
+					.getAllByTitle('Deleted')
+					.find((el) => el.classList.contains('ant-select-item-option'));
+				if (!option) {
+					throw new Error('the Deleted option has not rendered yet');
+				}
+				return option;
+			}),
 		);
 		await user.click(document.body);
 

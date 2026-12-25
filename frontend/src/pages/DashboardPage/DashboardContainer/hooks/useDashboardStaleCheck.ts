@@ -2,7 +2,7 @@ import { getDashboardV2 } from 'api/generated/services/dashboard';
 import type { DashboardtypesGettableDashboardV2DTO } from 'api/generated/services/sigNoz.schemas';
 import { isEqual } from 'lodash-es';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useIsMutating } from '@tanstack/react-query';
+import { useIsMutating } from 'react-query';
 
 interface UseDashboardStaleCheck {
 	// Server copy is a newer version with different content, and not yet dismissed.

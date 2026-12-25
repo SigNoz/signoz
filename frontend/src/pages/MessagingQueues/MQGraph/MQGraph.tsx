@@ -1,23 +1,24 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
+// eslint-disable-next-line no-restricted-imports
+import { useDispatch } from 'react-redux';
 import { navigate } from 'lib/router/navigation';
 import { useAppLocation } from 'lib/router/useAppLocation';
-import { useAppPathname } from 'lib/router/useAppPathname';
 import logEvent from 'api/common/logEvent';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { ViewMenuAction } from 'container/WidgetCard/config';
 import GridCard from 'container/WidgetCard/Card';
+import { Card } from 'container/WidgetCard/styles';
 import { getWidgetQueryBuilder } from 'container/MetricsApplication/MetricsApplication.factory';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import useUrlQuery from 'hooks/useUrlQuery';
+import { UpdateTimeInterval } from 'store/actions';
 
 import {
 	getFiltersFromConfigOptions,
 	getWidgetQuery,
 	setSelectedTimelineQuery,
 } from '../MessagingQueuesUtils';
-import PanelCard from 'container/WidgetCard/PanelCard';
 
 function MessagingQueuesGraph(): JSX.Element {
 	const isDarkMode = useIsDarkMode();
@@ -49,7 +50,8 @@ function MessagingQueuesGraph(): JSX.Element {
 		return customText;
 	};
 
-	const pathname = useAppPathname();
+	const { pathname } = useAppLocation();
+	const dispatch = useDispatch();
 
 	const onDragSelect = useCallback(
 		(start: number, end: number) => {
@@ -62,10 +64,10 @@ function MessagingQueuesGraph(): JSX.Element {
 			navigate(generatedUrl);
 
 			if (startTimestamp !== endTimestamp) {
-				updateTimeInterval('custom', [startTimestamp, endTimestamp]);
+				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
 			}
 		},
-		[pathname, urlQuery],
+		[dispatch, pathname, urlQuery],
 	);
 
 	const checkIfDataExists = (isDataAvailable: boolean): void => {
@@ -77,7 +79,7 @@ function MessagingQueuesGraph(): JSX.Element {
 		}
 	};
 	return (
-		<PanelCard
+		<Card
 			data-testid="mq-consumer-lag-graph"
 			isDarkMode={isDarkMode}
 			$panelType={PANEL_TYPES.TIME_SERIES}
@@ -93,7 +95,7 @@ function MessagingQueuesGraph(): JSX.Element {
 				customTooltipElement={messagingQueueCustomTooltipText()}
 				dataAvailable={checkIfDataExists}
 			/>
-		</PanelCard>
+		</Card>
 	);
 }
 

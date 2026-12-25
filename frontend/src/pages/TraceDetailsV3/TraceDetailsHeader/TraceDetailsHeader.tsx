@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
-import { Skeleton } from '@signozhq/ui/skeleton';
+import { Skeleton } from 'antd';
 import cx from 'classnames';
 import FieldsSelector from 'components/FieldsSelector';
 import ROUTES from 'constants/routes';
@@ -47,7 +47,7 @@ function DetailsLoader(): JSX.Element {
 					data-testid="trace-details-skeleton"
 					className={styles.skeleton}
 				>
-					<Skeleton.Input size="sm" active width={160} />
+					<Skeleton.Input active size="small" />
 				</div>
 			))}
 		</>

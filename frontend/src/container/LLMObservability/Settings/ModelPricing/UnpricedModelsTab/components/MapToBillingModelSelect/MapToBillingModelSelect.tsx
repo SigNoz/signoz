@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Combobox } from '@signozhq/ui/combobox';
 import type { ComboboxItemType } from '@signozhq/ui/combobox';
 import { Plus } from '@signozhq/icons';
-import { Skeleton } from '@signozhq/ui/skeleton';
+import { Skeleton } from 'antd';
 
 import styles from './MapToBillingModelSelect.module.scss';
 import { RULE_OPTIONS_LIMIT } from 'container/LLMObservability/Settings/ModelPricing/constants';
@@ -83,7 +83,13 @@ function MapToBillingModelSelect({
 						data-testid={`map-to-loading-${modelName}`}
 					>
 						{SKELETON_ROW_KEYS.map((key) => (
-							<Skeleton.Input size="sm" key={key} active width="100%" />
+							<Skeleton.Input
+								key={key}
+								active
+								block
+								size="small"
+								className={styles.skeletonRow}
+							/>
 						))}
 					</div>
 				}

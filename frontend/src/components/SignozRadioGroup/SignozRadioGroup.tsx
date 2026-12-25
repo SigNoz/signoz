@@ -42,4 +42,9 @@ function SignozRadioGroup({
 	);
 }
 
+SignozRadioGroup.defaultProps = {
+	disabled: false,
+	disabledTooltip: undefined,
+};
+
 export default SignozRadioGroup;

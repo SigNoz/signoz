@@ -1,15 +1,35 @@
+.query-builder-search {
+	.content {
+		.suggested-filters {
+			color: var(--muted-foreground);
+			padding: 12px 0px 8px 14px;
+		}
+	}
+}
+
 .query-builder-search-v2 {
 	display: flex;
 	gap: 4px;
 	flex: 1;
-}
 
-.query-builder-search-popup {
-	.content {
-		&.shortened-list [data-search-list] {
-			max-height: 115px;
+	.ant-select-dropdown {
+		padding: 0px;
+	}
+
+	.show-all-filters {
+		.content {
+			.rc-virtual-list-holder {
+				height: 115px;
+			}
+			&.non-logs-data-source {
+				.rc-virtual-list-holder {
+					height: 256px;
+				}
+			}
 		}
+	}
 
+	.content {
 		.suggested-filters {
 			color: var(--muted-foreground);
 			font-size: 11px;
@@ -162,5 +182,10 @@
 			margin-left: 12px;
 			gap: 4px;
 		}
+	}
+
+	// Custom tagRender drops antd's tag margins.
+	.ant-select-selection-overflow {
+		gap: var(--spacing-2);
 	}
 }

@@ -1,7 +1,10 @@
 import { useMemo } from 'react';
+// eslint-disable-next-line no-restricted-imports -- context links resolve global-time variables off redux (V1 parity)
+import { useSelector } from 'react-redux';
 import type { DrilldownContext } from 'pages/DashboardPage/DashboardContainer/Panels/types/drilldown';
 import { useDashboardStore } from 'pages/DashboardPage/DashboardContainer/store/useDashboardStore';
-import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import type { AppState } from 'store/reducers';
+import type { GlobalReducer } from 'types/reducer/globalTime';
 
 /**
  * Builds the variable map that resolves context-link templates, mirroring V1's `useContextVariables`
@@ -20,7 +23,9 @@ export function useDrilldownContextVariables(
 	const variableValuesByDashboard = useDashboardStore(
 		(state) => state.variableValues,
 	);
-	const { minTime, maxTime } = useAppTimeRange();
+	const globalTime = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 
 	return useMemo(() => {
 		const result: Record<string, string> = {};
@@ -35,13 +40,19 @@ export function useDrilldownContextVariables(
 		});
 
 		// Global time window, ns → ms (V1 parity).
-		result.timestamp_start = String(Math.floor(minTime / 1e6));
-		result.timestamp_end = String(Math.floor(maxTime / 1e6));
+		result.timestamp_start = String(Math.floor(globalTime.minTime / 1e6));
+		result.timestamp_end = String(Math.floor(globalTime.maxTime / 1e6));
 
 		context?.filters.forEach(({ filterKey, filterValue }) => {
 			result[`_${filterKey}`] = String(filterValue);
 		});
 
 		return result;
-	}, [variableValuesByDashboard, dashboardId, minTime, maxTime, context]);
+	}, [
+		variableValuesByDashboard,
+		dashboardId,
+		globalTime.minTime,
+		globalTime.maxTime,
+		context,
+	]);
 }

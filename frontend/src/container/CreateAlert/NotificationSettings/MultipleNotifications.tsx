@@ -1,10 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { Tooltip } from '@signozhq/ui/tooltip';
-import {
-	Combobox,
-	ComboboxItemKind,
-	type ComboboxItemType,
-} from '@signozhq/ui/combobox';
+import { Select, Tooltip } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { Info } from '@signozhq/icons';
@@ -20,15 +15,13 @@ function MultipleNotifications(): JSX.Element {
 
 	const isAllOptionSelected = useMemo(
 		() =>
-			Boolean(
-				notificationSettings.multipleNotifications?.includes(ALL_SELECTED_VALUE),
-			),
+			notificationSettings.multipleNotifications?.includes(ALL_SELECTED_VALUE),
 		[notificationSettings.multipleNotifications],
 	);
 
 	const { queryData } = getActiveBuilder(currentQuery);
 
-	const spaceAggregationOptions = useMemo<ComboboxItemType[]>(() => {
+	const spaceAggregationOptions = useMemo(() => {
 		const allGroupBys = queryData.reduce<string[]>((acc, query) => {
 			const groupByKeys = query.groupBy?.map((groupBy) => groupBy.key) || [];
 			return [...acc, ...groupByKeys];
@@ -37,18 +30,15 @@ function MultipleNotifications(): JSX.Element {
 		const options = uniqueGroupBys.map((key) => ({
 			label: key,
 			value: key,
-			type: ComboboxItemKind.Item,
 			disabled: isAllOptionSelected,
-			disabledTooltip: 'All is selected',
-			testId: 'multiple-notifications-select-option',
+			'data-testid': 'multiple-notifications-select-option',
 		}));
 		if (options.length > 0) {
 			return [
 				{
 					label: 'All',
 					value: ALL_SELECTED_VALUE,
-					type: ComboboxItemKind.Item,
-					testId: 'multiple-notifications-select-option',
+					'data-testid': 'multiple-notifications-select-option',
 				},
 				...options,
 			];
@@ -96,36 +86,40 @@ function MultipleNotifications(): JSX.Element {
 			? 'Select fields to group by (optional)'
 			: 'No grouping fields available';
 		return (
-			<div className="multiple-notifications-input">
-				<Combobox
-					multiple
-					nullable
-					items={spaceAggregationOptions}
-					onChange={onSelectChange}
-					value={notificationSettings.multipleNotifications}
-					aria-label="Group alerts by"
-					placeholder={placeholder}
-					searchInputProps={{ placeholder: 'Search fields' }}
-					noContent="No grouping fields available"
-					disabled={!isMultipleNotificationsEnabled}
-					disabledTooltip="Add 'Group by' fields to your query to enable alert grouping"
-					maxDisplayedPills={3}
-					testId="multiple-notifications-select"
-				/>
-				{isMultipleNotificationsEnabled && (
-					<Typography
-						variant="paragraph"
-						size="small"
-						weight="regular"
-						color="secondary"
-						as="p"
-						marginTop={2}
-						textOverflow="wrap"
-					>
-						{groupByDescription}
-					</Typography>
-				)}
-			</div>
+			<Tooltip
+				title={
+					isMultipleNotificationsEnabled
+						? undefined
+						: "Add 'Group by' fields to your query to enable alert grouping"
+				}
+			>
+				<div>
+					<Select
+						options={spaceAggregationOptions}
+						onChange={onSelectChange}
+						value={notificationSettings.multipleNotifications}
+						mode="multiple"
+						placeholder={placeholder}
+						disabled={!isMultipleNotificationsEnabled}
+						aria-disabled={!isMultipleNotificationsEnabled}
+						maxTagCount={3}
+						data-testid="multiple-notifications-select"
+					/>
+					{isMultipleNotificationsEnabled && (
+						<Typography
+							variant="paragraph"
+							size="small"
+							weight="regular"
+							color="secondary"
+							as="p"
+							marginTop={2}
+							textOverflow="wrap"
+						>
+							{groupByDescription}
+						</Typography>
+					)}
+				</div>
+			</Tooltip>
 		);
 	}, [
 		groupByDescription,

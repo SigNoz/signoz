@@ -62,6 +62,11 @@ export function TestRouter({
 	);
 }
 
+TestRouter.defaultProps = {
+	initialRoute: undefined,
+	routePath: undefined,
+};
+
 // Registered here rather than in `test-utils` so a suite that mounts
 // `TestRouter` without importing the harness starts every test at `/` too.
 beforeEach(() => {

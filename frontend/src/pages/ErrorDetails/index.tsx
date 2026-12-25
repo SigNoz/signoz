@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from 'react-query';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import { Typography } from '@signozhq/ui/typography';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { Redirect } from 'lib/router/Redirect';
@@ -10,13 +11,17 @@ import getById from 'api/errors/getById';
 import Spinner from 'components/Spinner';
 import ROUTES from 'constants/routes';
 import ErrorDetailsContainer from 'container/ErrorDetails';
+import { AppState } from 'store/reducers';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { urlKey } from './utils';
 
 // eslint-disable-next-line sonarjs/cognitive-complexity
 function ErrorDetails(): JSX.Element {
 	const { t } = useTranslation(['common']);
-	const { maxTime, minTime } = useAppTimeRange();
+	const { maxTime, minTime } = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 	const { search } = useAppLocation();
 	const params = useMemo(() => new URLSearchParams(search), [search]);
 
@@ -26,38 +31,31 @@ function ErrorDetails(): JSX.Element {
 
 	const defaultError = t('something_went_wrong');
 
-	const {
-		data: IdData,
-		status: IdStatus,
-		isLoading: isIdLoading,
-	} = useQuery({
-		queryKey: [errorId, timestamp, groupId],
+	const { data: IdData, status: IdStatus } = useQuery(
+		[errorId, timestamp, groupId],
+		{
+			queryFn: () =>
+				getById({
+					errorID: errorId || '',
+					groupID: groupId || '',
+					timestamp: timestamp || '',
+				}),
+			enabled:
+				errorId !== null &&
+				groupId !== null &&
+				timestamp !== null &&
+				errorId.length !== 0 &&
+				groupId.length !== 0 &&
+				timestamp.length !== 0,
+		},
+	);
 
-		queryFn: () =>
-			getById({
-				errorID: errorId || '',
-				groupID: groupId || '',
-				timestamp: timestamp || '',
-			}),
-
-		enabled:
-			errorId !== null &&
-			groupId !== null &&
-			timestamp !== null &&
-			errorId.length !== 0 &&
-			groupId.length !== 0 &&
-			timestamp.length !== 0,
-	});
-
-	const { data, status, isLoading } = useQuery({
-		queryKey: [maxTime, minTime, groupId, errorId],
-
+	const { data, status } = useQuery([maxTime, minTime, groupId, errorId], {
 		queryFn: () =>
 			getByErrorType({
 				groupID: groupId || '',
 				timestamp: timestamp || '',
 			}),
-
 		enabled: !!groupId && IdStatus !== 'success',
 	});
 
@@ -67,7 +65,7 @@ function ErrorDetails(): JSX.Element {
 	}
 
 	// when the api is in loading state
-	if (isLoading || isIdLoading) {
+	if (status === 'loading' || IdStatus === 'loading') {
 		return <Spinner tip="Loading.." />;
 	}
 

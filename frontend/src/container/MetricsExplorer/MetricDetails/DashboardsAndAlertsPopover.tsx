@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { buildRoutePath } from 'lib/router/buildRoutePath';
 import { Color } from '@signozhq/design-tokens';
 import { Dropdown, type DropdownItemType } from '@signozhq/ui/dropdown';
-import { Skeleton } from '@signozhq/ui/skeleton';
+import { Skeleton } from 'antd';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import {

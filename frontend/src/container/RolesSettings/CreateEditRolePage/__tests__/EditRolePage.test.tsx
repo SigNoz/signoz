@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from 'react-query';
 import ROUTES from 'constants/routes';
 import { customRoleResponse } from 'mocks-server/__mockdata__/roles';
 import { server } from 'mocks-server/server';
@@ -20,7 +20,7 @@ import { getCurrentLocation } from 'lib/router/navigation';
 
 import CreateEditRolePage from '../CreateEditRolePage';
 
-jest.mock('components/CodeEditor', () => ({
+jest.mock('@monaco-editor/react', () => ({
 	__esModule: true,
 	default: ({
 		value,
@@ -30,7 +30,7 @@ jest.mock('components/CodeEditor', () => ({
 		onChange: (next?: string) => void;
 	}): JSX.Element => (
 		<textarea
-			data-testid="code-editor"
+			data-testid="monaco-editor"
 			value={value}
 			onChange={(e): void => onChange(e.target.value)}
 		/>
@@ -469,7 +469,7 @@ describe('EditRolePage', () => {
 
 			renderJsonView();
 
-			const editor = await screen.findByTestId('code-editor');
+			const editor = await screen.findByTestId('monaco-editor');
 			expect(readBuffer(editor)).toStrictEqual(roleGrants);
 		});
 
@@ -492,7 +492,7 @@ describe('EditRolePage', () => {
 
 			renderJsonView();
 
-			const editor = await screen.findByTestId('code-editor');
+			const editor = await screen.findByTestId('monaco-editor');
 			expect(readBuffer(editor)).toStrictEqual(roleGrants);
 		});
 
@@ -537,7 +537,7 @@ describe('EditRolePage', () => {
 			});
 			renderJsonView(client);
 
-			const editor = await screen.findByTestId('code-editor');
+			const editor = await screen.findByTestId('monaco-editor');
 			await user.type(editor, '[[]', {
 				initialSelectionStart: 0,
 				initialSelectionEnd: (editor as HTMLTextAreaElement).value.length,

@@ -64,7 +64,7 @@ export const ConfigurationChecklist: Story = {
 		// The count shows once any one check lands; the button stays loading, and
 		// ignores clicks, until all three have.
 		await waitFor(
-			() => expect(button).not.toHaveAttribute('aria-busy', 'true'),
+			() => expect(button).not.toHaveClass('ant-btn-loading'),
 			untilLoaded,
 		);
 		await userEvent.click(button);

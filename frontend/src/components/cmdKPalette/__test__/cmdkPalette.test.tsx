@@ -81,8 +81,8 @@ jest.mock('hooks/useDarkMode', (): unknown => ({
 
 // mock updateUserPreference API and react-query mutation
 jest.mock('api/v1/user/preferences/name/update', (): jest.Mock => jest.fn());
-jest.mock('@tanstack/react-query', (): unknown => {
-	const actual = jest.requireActual('@tanstack/react-query');
+jest.mock('react-query', (): unknown => {
+	const actual = jest.requireActual('react-query');
 	return {
 		...actual,
 		useMutation: (): { mutate: jest.Mock } => ({ mutate: jest.fn() }),

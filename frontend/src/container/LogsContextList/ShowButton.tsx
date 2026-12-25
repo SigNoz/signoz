@@ -1,7 +1,10 @@
 import { Color } from '@signozhq/design-tokens';
-import { Button } from '@signozhq/ui/button';
+import { Button } from 'antd';
+import cx from 'classnames';
 import { ORDERBY_FILTERS } from 'container/QueryBuilder/filters/OrderByFilter/config';
 import { ArrowDown, ArrowUp, Ban } from '@signozhq/icons';
+
+import './ShowButton.styles.scss';
 
 interface ShowButtonProps {
 	isLoading: boolean;
@@ -32,20 +35,19 @@ function ShowButton({
 	};
 
 	return (
-		<div className="show-more-button">
-			<Button
-				variant="outlined"
-				color="secondary"
-				size="md"
-				disabled={isLoading || isDisabled}
-				disabledTooltip={undefined}
-				loading={isLoading}
-				onClick={onClick}
-				prefix={getIcons()}
-			>
-				Load more
-			</Button>
-		</div>
+		<Button
+			disabled={isLoading || isDisabled}
+			loading={isLoading}
+			onClick={onClick}
+			icon={getIcons()}
+			className={cx(
+				'show-more-button periscope-btn',
+				order === ORDERBY_FILTERS.ASC ? 'up' : 'down',
+				isDisabled && 'disabled',
+			)}
+		>
+			Load more
+		</Button>
 	);
 }
 

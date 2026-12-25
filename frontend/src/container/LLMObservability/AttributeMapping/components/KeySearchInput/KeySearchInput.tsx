@@ -1,4 +1,3 @@
-import { keepPreviousData } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Input } from '@signozhq/ui/input';
 import { useGetFieldsKeys } from 'api/generated/services/fields';
@@ -59,9 +58,7 @@ function KeySearchInput({
 			searchText: debouncedSearch,
 			limit: SUGGESTION_LIMIT,
 		},
-		{
-			query: { enabled: isOpen && !disabled, placeholderData: keepPreviousData },
-		},
+		{ query: { enabled: isOpen && !disabled, keepPreviousData: true } },
 	);
 
 	const suggestions = useMemo(() => {

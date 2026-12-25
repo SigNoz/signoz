@@ -211,7 +211,7 @@ const expectTooltipFor = async (
 	const listed = isOverOther ? args.series - (drawnGroups - 1) : drawnGroups;
 	// The list renders only the rows in view, so a longer one is checked in part.
 	const isWhollyRendered = listed <= TOOLTIP_ROWS_IN_VIEW;
-	// The list draws its rows once it has a size.
+	// Virtuoso draws one row, measures it, then the rest.
 	let rows: HTMLElement[] = [];
 	await waitFor(async () => {
 		rows = within(list).getAllByTestId('uplot-tooltip-item-content');

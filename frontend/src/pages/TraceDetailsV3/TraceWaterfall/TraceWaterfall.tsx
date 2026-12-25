@@ -1,5 +1,5 @@
 import { Dispatch, ReactNode, SetStateAction, useMemo } from 'react';
-import { Skeleton } from '@signozhq/ui/skeleton';
+import { Skeleton } from 'antd';
 import Spinner from 'components/Spinner';
 import { ErrorResponse, SuccessResponse } from 'types/api';
 import { GetTraceV4SuccessResponse, SpanV3 } from 'types/api/trace/getTraceV3';

@@ -24,7 +24,17 @@
 			align-items: center;
 
 			.messaging-queue-options {
-				width: 200px;
+				.ant-select-selector {
+					display: flex;
+					height: 32px;
+					padding: 6px 6px 6px 8px;
+					align-items: center;
+					gap: 4px;
+
+					border-radius: 2px;
+					border: 1px solid var(--l1-border);
+					background: var(--l3-background);
+				}
 			}
 		}
 	}
@@ -41,7 +51,17 @@
 			gap: 8px;
 
 			.config-select-option {
-				min-width: 164px;
+				.ant-select-selector {
+					display: flex;
+					min-height: 32px;
+					align-items: center;
+					gap: 16px;
+					min-width: 164px;
+
+					border-radius: 2px;
+					border: 1px solid var(--l1-border);
+					background: var(--l3-background);
+				}
 			}
 		}
 
@@ -57,6 +77,10 @@
 		display: flex;
 		padding: 16px;
 	}
+}
+
+.messaging-queue-options-popup {
+	width: 264px !important;
 }
 
 .messaging-overview {
@@ -120,6 +144,16 @@
 			.button-grp {
 				display: flex;
 				gap: 8px;
+
+				.ant-btn {
+					min-width: 80px;
+				}
+
+				.ant-btn-default {
+					background-color: var(--l1-border);
+					border: none;
+					box-shadow: none;
+				}
 			}
 		}
 

@@ -17,7 +17,6 @@ func TestStringLiteral(t *testing.T) {
 		{name: "TrailingBackslash", input: `a\`, expected: `'a\\'`},
 		{name: "Backtick", input: "a`b", expected: "'a`b'"},
 		{name: "DollarDigit", input: "a$0b", expected: `'a\x240b'`},
-		{name: "Brace", input: "a{b}", expected: `'a\x7bb}'`},
 		{name: "Empty", input: "", expected: `''`},
 		{name: "Injection", input: "x' OR '1'='1", expected: `'x\' OR \'1\'=\'1'`},
 	}
@@ -39,8 +38,7 @@ func TestIdentifier(t *testing.T) {
 		{name: "Backtick", input: "a`b", expected: "`a\\`b`"},
 		{name: "TrailingBackslash", input: `a\`, expected: "`a\\\\`"},
 		{name: "SingleQuote", input: "k'v", expected: "`k'v`"},
-		{name: "DollarBrace", input: "${x}", expected: "`\\x24\\x7bx}`"},
-		{name: "Brace", input: "{x}", expected: "`\\x7bx}`"},
+		{name: "DollarBrace", input: "${x}", expected: "`\\x24{x}`"},
 		{name: "DollarQuestion", input: "$?", expected: "`\\x24?`"},
 		{name: "DollarLetter", input: "$ref", expected: "`$ref`"},
 		{name: "TrailingDollar", input: "a$", expected: "`a$`"},

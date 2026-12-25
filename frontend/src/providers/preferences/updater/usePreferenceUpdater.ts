@@ -1,4 +1,4 @@
-import { Dispatch, SetStateAction, useMemo } from 'react';
+import { Dispatch, SetStateAction } from 'react';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { TelemetryFieldKey } from 'api/v5/v5';
 import { PANEL_TYPES } from 'constants/queryBuilder';
@@ -83,35 +83,24 @@ export function usePreferenceUpdater({
 } {
 	const { redirectWithQuery: redirectWithOptionsData } =
 		useUrlQueryData<OptionsQuery>(URL_OPTIONS, defaultOptionsQuery);
-
-	return useMemo(() => {
-		const updater = getUpdaterConfig(
-			preferences,
-			redirectWithOptionsData,
-			setSavedViewPreferences,
-			panelType,
-		)[sourcePage];
-
-		return {
-			updateColumns: (
-				newColumns: TelemetryFieldKey[],
-				columnsPanelType?: PANEL_TYPES,
-			): void => {
-				updater.updateColumns(newColumns, mode, columnsPanelType);
-				setReSync(true);
-			},
-			updateFormatting: (newFormatting: FormattingOptions): void => {
-				updater.updateFormatting(newFormatting, mode);
-				setReSync(true);
-			},
-		};
-	}, [
-		mode,
-		panelType,
+	const updater = getUpdaterConfig(
 		preferences,
 		redirectWithOptionsData,
-		setReSync,
 		setSavedViewPreferences,
-		sourcePage,
-	]);
+		panelType,
+	)[sourcePage];
+
+	return {
+		updateColumns: (
+			newColumns: TelemetryFieldKey[],
+			columnsPanelType?: PANEL_TYPES,
+		): void => {
+			updater.updateColumns(newColumns, mode, columnsPanelType);
+			setReSync(true);
+		},
+		updateFormatting: (newFormatting: FormattingOptions): void => {
+			updater.updateFormatting(newFormatting, mode);
+			setReSync(true);
+		},
+	};
 }

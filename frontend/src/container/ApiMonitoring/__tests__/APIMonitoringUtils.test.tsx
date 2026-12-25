@@ -128,7 +128,7 @@ describe('API Monitoring Utils', () => {
 			expect(result.length).toBeGreaterThan(0);
 
 			// Check that we have all the expected columns
-			const columnKeys = result.map((col) => col.id);
+			const columnKeys = result.map((col) => col.dataIndex);
 			expect(columnKeys).toContain('endpointName');
 			expect(columnKeys).toContain('statusCode');
 			expect(columnKeys).toContain('statusMessage');
@@ -762,7 +762,7 @@ describe('API Monitoring Utils', () => {
 			expect(endPointStatusCodeColumns.length).toBeGreaterThan(0);
 
 			// Verify column keys
-			const columnKeys = endPointStatusCodeColumns.map((col) => col.id);
+			const columnKeys = endPointStatusCodeColumns.map((col) => col.dataIndex);
 			expect(columnKeys).toContain('statusCode');
 			expect(columnKeys).toContain('count');
 			expect(columnKeys).toContain('rate');
@@ -772,28 +772,28 @@ describe('API Monitoring Utils', () => {
 		it('should have properly configured columns with render functions', () => {
 			// Check that columns have appropriate render functions
 			const statusCodeColumn = endPointStatusCodeColumns.find(
-				(col) => col.id === 'statusCode',
+				(col) => col.dataIndex === 'statusCode',
 			);
 			expect(statusCodeColumn).toBeDefined();
-			expect(statusCodeColumn?.header).toBeDefined();
+			expect(statusCodeColumn?.title).toBeDefined();
 
 			const countColumn = endPointStatusCodeColumns.find(
-				(col) => col.id === 'count',
+				(col) => col.dataIndex === 'count',
 			);
 			expect(countColumn).toBeDefined();
-			expect(countColumn?.header).toBeDefined();
+			expect(countColumn?.title).toBeDefined();
 
 			const rateColumn = endPointStatusCodeColumns.find(
-				(col) => col.id === 'rate',
+				(col) => col.dataIndex === 'rate',
 			);
 			expect(rateColumn).toBeDefined();
-			expect(rateColumn?.header).toBeDefined();
+			expect(rateColumn?.title).toBeDefined();
 
 			const latencyColumn = endPointStatusCodeColumns.find(
-				(col) => col.id === 'p99Latency',
+				(col) => col.dataIndex === 'p99Latency',
 			);
 			expect(latencyColumn).toBeDefined();
-			expect(latencyColumn?.header).toBeDefined();
+			expect(latencyColumn?.title).toBeDefined();
 		});
 	});
 

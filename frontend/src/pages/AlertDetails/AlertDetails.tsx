@@ -16,7 +16,7 @@ import { getRuleActionChecks } from 'container/ListAlertRules/utils';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { withAuthZPage } from 'lib/authz/components/withAuthZ/withAuthZPage';
 import { buildRuleReadPermission } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { useAlertRule } from 'providers/Alert';
 import { fromRuleDTOToPostableRuleV2 } from 'types/api/alerts/convert';
 
@@ -29,7 +29,7 @@ import { useRouteTabUtils } from './useRouteTabUtils';
 import './AlertDetails.styles.scss';
 
 function AlertDetails(): JSX.Element {
-	const pathname = useAppPathname();
+	const { pathname } = useAppLocation();
 	const { routes } = useRouteTabUtils();
 	const params = useUrlQuery();
 	const { alertRuleName } = useAlertRule();

@@ -1,6 +1,6 @@
-import { Skeleton } from '@signozhq/ui/skeleton';
+import { Skeleton } from 'antd';
 import ROUTES from 'constants/routes';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { matchRoute } from 'lib/router/matchRoute';
 import { Redirect } from 'lib/router/Redirect';
 import { withAuthZPage } from 'lib/authz/components/withAuthZ/withAuthZPage';
@@ -13,7 +13,7 @@ import ChannelsEditPage from './ChannelsEditPage';
 import styles from './ChannelsEdit.module.scss';
 
 function ChannelsEdit(): JSX.Element {
-	const pathname = useAppPathname();
+	const { pathname } = useAppLocation();
 	const channelId = matchRoute<'channelId'>(pathname, ROUTES.CHANNELS_EDIT)
 		?.params?.channelId;
 

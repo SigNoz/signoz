@@ -7,11 +7,9 @@ import {
 	useEffect,
 	useMemo,
 } from 'react';
-import {
-	useAppSelectedTime,
-	useAppTimeRange,
-} from 'store/globalTime/appTimeHooks';
-import { QueryKey } from '@tanstack/react-query';
+import { QueryKey } from 'react-query';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import logEvent from 'api/common/logEvent';
 import ListViewOrderBy from 'components/OrderBy/ListViewOrderBy';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
@@ -30,8 +28,10 @@ import { getListOrderBy, setListOrderBy } from 'utils/explorerUtils';
 import { Pagination } from 'hooks/queryPagination';
 import useUrlQueryData from 'hooks/useUrlQueryData';
 import { ArrowUp10, Minus } from '@signozhq/icons';
+import { AppState } from 'store/reducers';
 import { Warning } from 'types/api';
 import { DataSource } from 'types/common/queryBuilder';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import AIExplorerActions from '../AIExplorerActions/AIExplorerActions';
 import TraceExplorerControls from '../Controls';
@@ -87,8 +87,11 @@ function TracesView({
 		[config],
 	);
 
-	const { maxTime, minTime } = useAppTimeRange();
-	const globalSelectedTime = useAppSelectedTime();
+	const {
+		selectedTime: globalSelectedTime,
+		maxTime,
+		minTime,
+	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
 
 	const { queryData: paginationQueryData } = useUrlQueryData<Pagination>(
 		QueryParams.pagination,
@@ -233,5 +236,9 @@ function TracesView({
 		</div>
 	);
 }
+
+TracesView.defaultProps = {
+	queryKeyRef: undefined,
+};
 
 export default memo(TracesView);

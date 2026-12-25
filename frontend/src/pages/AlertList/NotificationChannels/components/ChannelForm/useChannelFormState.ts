@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 import { useForm, UseFormReturn } from 'react-hook-form';
 import logEvent from 'api/common/logEvent';
 import {
@@ -74,11 +74,11 @@ export function useChannelFormState({
 		disabled: readOnly || undefined,
 	});
 
-	const { mutateAsync: createChannel, isPending: isCreating } =
+	const { mutateAsync: createChannel, isLoading: isCreating } =
 		useCreateNotificationChannel();
-	const { mutateAsync: updateChannel, isPending: isUpdating } =
+	const { mutateAsync: updateChannel, isLoading: isUpdating } =
 		useUpdateNotificationChannel();
-	const { mutateAsync: testChannel, isPending: isTesting } =
+	const { mutateAsync: testChannel, isLoading: isTesting } =
 		useTestNotificationChannel();
 
 	const onTypeChange = useCallback(

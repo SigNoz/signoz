@@ -15,7 +15,7 @@ function TraceExplorerControls({
 	isLoading,
 	totalCount,
 	perPageOptions,
-	config = null,
+	config,
 	fieldKeysConfig,
 	builderQueryType,
 	extraFields,
@@ -80,6 +80,14 @@ type TraceExplorerControlsProps = Pick<
 	builderQueryType?: BuilderQueryType;
 	extraFields?: TelemetryFieldKey[];
 	requiredFields?: readonly string[];
+};
+
+TraceExplorerControls.defaultProps = {
+	config: null,
+	fieldKeysConfig: undefined,
+	builderQueryType: undefined,
+	extraFields: undefined,
+	requiredFields: undefined,
 };
 
 export default memo(TraceExplorerControls);

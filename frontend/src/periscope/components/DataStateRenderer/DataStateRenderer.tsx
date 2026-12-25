@@ -21,8 +21,8 @@ function DataStateRenderer<T>({
 	isRefetching,
 	isError,
 	data,
-	errorMessage = '',
-	loadingMessage = 'Loading...',
+	errorMessage,
+	loadingMessage,
 	children,
 }: DataStateRendererProps<T>): JSX.Element {
 	const { t } = useTranslation('common');
@@ -37,5 +37,10 @@ function DataStateRenderer<T>({
 
 	return <>{children(data)}</>;
 }
+
+DataStateRenderer.defaultProps = {
+	errorMessage: '',
+	loadingMessage: 'Loading...',
+};
 
 export default DataStateRenderer;

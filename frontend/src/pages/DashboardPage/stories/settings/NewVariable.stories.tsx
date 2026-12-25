@@ -66,8 +66,8 @@ export const FieldPickerOpen: Story = {
 export const SignalPickerOpen: Story = {
 	play: async ({ canvasElement }) => {
 		await openNewVariable(canvasElement);
-		await userEvent.click(await screen.findByTestId('variable-signal-select'));
-		await screen.findByRole('option', { name: 'Traces' });
+		await openVariableSelect('variable-signal-select');
+		await screen.findByTitle('Traces');
 	},
 };
 
@@ -158,7 +158,7 @@ export const Custom: Story = {
 		await typeVariableName('region');
 		await pickVariableType('custom');
 		await userEvent.type(
-			await screen.findByTestId('variable-custom-input-field'),
+			await screen.findByTestId('variable-custom-input'),
 			'us-east-1,eu-west-1,ap-south-1',
 		);
 		await userEvent.click(screen.getByTestId('variable-multi-switch'));

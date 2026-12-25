@@ -31,7 +31,7 @@ export interface QuickFilterChangeEventData {
 }
 
 export interface IQuickFiltersProps {
-	config?: IQuickFiltersConfig[];
+	config: IQuickFiltersConfig[];
 	handleFilterVisibilityChange?: () => void;
 	quickFilterSource: QuickFiltersSource;
 	onFilterChange?: (query: Query) => void;

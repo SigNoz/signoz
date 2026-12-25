@@ -1,8 +1,6 @@
 .line-clamped-wrapper {
 	max-height: 300px;
 	overflow-y: auto;
-	padding: 8px 12px;
-	overflow-wrap: anywhere;
 	&__text {
 		display: -webkit-box;
 		-webkit-box-orient: vertical;

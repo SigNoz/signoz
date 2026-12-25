@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { CloudDownload } from '@signozhq/icons';
-import { Button } from '@signozhq/ui/button';
 import { Dropdown, type DropdownItemType } from '@signozhq/ui/dropdown';
-import { exportExcel } from 'lib/exportData/exportExcel';
+import { Button } from 'antd';
+import Flex from 'periscope/components/Flex/Flex';
 import { unparse } from 'papaparse';
 
 import { DownloadProps } from './Download.types';
+
+import './Download.styles.scss';
 
 function Download({ data, isLoading, fileName }: DownloadProps): JSX.Element {
 	const [isDownloading, setIsDownloading] = useState(false);
@@ -14,15 +16,27 @@ function Download({ data, isLoading, fileName }: DownloadProps): JSX.Element {
 		setIsDownloading(true);
 
 		try {
-			const columns = Object.keys(Object.assign({}, ...data)).map((key) => ({
-				key,
-				title: key
+			const headers = Object.keys(Object.assign({}, ...data)).map((item) => {
+				const updatedTitle = item
 					.split('_')
 					.map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-					.join(' '),
-			}));
+					.join(' ');
+				return {
+					title: updatedTitle,
+					dataIndex: item,
+				};
+			});
 
-			await exportExcel(data, columns, fileName);
+			const excelLib = await import('antd-table-saveas-excel');
+
+			const excel = new excelLib.Excel();
+			excel
+				.addSheet(fileName)
+				.addColumns(headers)
+				.addDataSource(data, {
+					str2Percent: true,
+				})
+				.saveAs(`${fileName}.xlsx`);
 		} finally {
 			setIsDownloading(false);
 		}
@@ -57,17 +71,23 @@ function Download({ data, isLoading, fileName }: DownloadProps): JSX.Element {
 	return (
 		<Dropdown items={items} nativeButton align="end" side="bottom">
 			<Button
-				variant="link"
-				color="primary"
-				size="sm"
-				prefix={<CloudDownload />}
+				className="download-button"
+				data-testid="download-menu-trigger"
 				loading={isLoading || isDownloading}
-				testId="download-menu-trigger"
+				size="small"
+				type="link"
 			>
-				Download
+				<Flex align="center" gap={4}>
+					<CloudDownload size="md" />
+					Download
+				</Flex>
 			</Button>
 		</Dropdown>
 	);
 }
+
+Download.defaultProps = {
+	isLoading: undefined,
+};
 
 export default Download;

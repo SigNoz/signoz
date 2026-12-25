@@ -1,12 +1,19 @@
-import { NuqsAdapter } from 'nuqs/adapters/react-router/v7';
+// eslint-disable-next-line no-restricted-imports
+import { Provider, useSelector } from 'react-redux';
 import { render } from '@testing-library/react';
-import { fireEvent, screen, userEvent, waitFor } from 'tests/test-utils';
+import {
+	fireEvent,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from 'tests/test-utils';
 import { ENVIRONMENT } from 'constants/env';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import MockQueryClientProvider from 'providers/test/MockQueryClientProvider';
 import TimezoneProvider from 'providers/Timezone';
-import { setAppTime } from 'tests/appTime';
+import store from 'store';
 import { TestRouter } from 'tests/router';
 
 import '@testing-library/jest-dom';
@@ -25,6 +32,11 @@ jest.mock('hooks/useResourceAttribute', () =>
 		queries: [],
 	})),
 );
+
+jest.mock('react-redux', () => ({
+	...jest.requireActual('react-redux'),
+	useSelector: jest.fn(),
+}));
 
 jest.spyOn(appContextHooks, 'useAppContext').mockReturnValue({
 	user: {
@@ -50,23 +62,23 @@ jest.spyOn(appContextHooks, 'useAppContext').mockReturnValue({
 	},
 } as any);
 
-function Exceptions({
-	initUrl = '/exceptions',
-}: {
-	initUrl?: string;
-}): JSX.Element {
+function Exceptions({ initUrl }: { initUrl?: string }): JSX.Element {
 	return (
 		<TestRouter initialRoute={initUrl ?? '/exceptions'}>
-			<NuqsAdapter>
-				<TimezoneProvider>
+			<TimezoneProvider>
+				<Provider store={store}>
 					<MockQueryClientProvider>
 						<AllErrors />
 					</MockQueryClientProvider>
-				</TimezoneProvider>
-			</NuqsAdapter>
+				</Provider>
+			</TimezoneProvider>
 		</TestRouter>
 	);
 }
+
+Exceptions.defaultProps = {
+	initUrl: '/exceptions',
+};
 
 const BASE_URL = ENVIRONMENT.baseURL;
 const listErrorsURL = `${BASE_URL}/api/v1/listErrors`;
@@ -76,7 +88,11 @@ const postListErrorsSpy = jest.fn();
 
 describe('Exceptions - All Errors', () => {
 	beforeEach(() => {
-		setAppTime({ minTime: 0, maxTime: 1000, loading: false });
+		(useSelector as jest.Mock).mockReturnValue({
+			maxTime: 1000,
+			minTime: 0,
+			loading: false,
+		});
 		server.use(
 			rest.post(listErrorsURL, async (req, res, ctx) => {
 				const body = await req.json();
@@ -101,24 +117,21 @@ describe('Exceptions - All Errors', () => {
 		render(<Exceptions />);
 		await screen.findByText(/redis timeout/i);
 
-		const sortButton = screen.getByTitle('Exception Type');
-		const header = screen.getByRole('columnheader', { name: /exception type/i });
+		const caretIconUp = screen.getAllByLabelText('caret-up')[0];
+		const caretIconDown = screen.getAllByLabelText('caret-down')[0];
 
 		// sort by ascending
-		expect(header).not.toHaveAttribute('aria-sort', 'ascending');
-		fireEvent.click(sortButton);
-		await waitFor(() => expect(header).toHaveAttribute('aria-sort', 'ascending'));
+		expect(caretIconUp.className).not.toContain('active');
+		fireEvent.click(caretIconUp);
+		expect(caretIconUp.className).toContain('active');
 		let queryParams = new URLSearchParams(window.location.search);
 		expect(queryParams.get('order')).toBe('ascending');
 		expect(queryParams.get('orderParam')).toBe('exceptionType');
 
 		// sort by descending
-		fireEvent.click(screen.getByTitle('Exception Type'));
-		await waitFor(() =>
-			expect(
-				screen.getByRole('columnheader', { name: /exception type/i }),
-			).toHaveAttribute('aria-sort', 'descending'),
-		);
+		expect(caretIconDown.className).not.toContain('active');
+		fireEvent.click(caretIconDown);
+		expect(caretIconDown.className).toContain('active');
 		queryParams = new URLSearchParams(window.location.search);
 		expect(queryParams.get('order')).toBe('descending');
 	});
@@ -144,7 +157,7 @@ describe('Exceptions - All Errors', () => {
 			// Wait for initial load
 			await screen.findByText(/redis timeout/i);
 
-			await user.click(screen.getByRole('button', { name: /next page/i }));
+			await user.click(within(screen.getByTitle('Next Page')).getByRole('button'));
 
 			await waitFor(() => {
 				const qp = new URLSearchParams(window.location.search);
@@ -161,10 +174,7 @@ describe('Exceptions - All Errors', () => {
 				<Exceptions initUrl="/exceptions?pageSize=100&offset=100&order=ascending&orderParam=serviceName" />,
 			);
 			await screen.findByText(/redis timeout/i);
-			expect(screen.getByRole('button', { name: 'Page 2' })).toHaveAttribute(
-				'aria-current',
-				'page',
-			);
+			expect(screen.getByTitle('2')).toHaveClass('ant-pagination-item-active');
 			const qp = new URLSearchParams(window.location.search);
 			expect(qp.get('pageSize')).toBe('100');
 			expect(qp.get('offset')).toBe('100');
@@ -177,7 +187,7 @@ describe('Exceptions - All Errors', () => {
 				<Exceptions initUrl="/exceptions?pageSize=100&offset=0&order=ascending&orderParam=serviceName" />,
 			);
 			await screen.findByText(/redis timeout/i);
-			await user.click(screen.getByRole('button', { name: 'Page 3' }));
+			await user.click(within(screen.getByTitle('3')).getByText('3'));
 			await waitFor(() => {
 				const qp = new URLSearchParams(window.location.search);
 				expect(qp.get('offset')).toBe('200');

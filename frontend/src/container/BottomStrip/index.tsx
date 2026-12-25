@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect } from 'react';
+import { useLayoutEffect } from 'react';
 
 import AskNoz from './AskNoz/AskNoz';
 import LeftSlot from './LeftSlot/LeftSlot';
@@ -73,4 +73,4 @@ function BottomStrip(): JSX.Element {
 	);
 }
 
-export default memo(BottomStrip);
+export default BottomStrip;

@@ -58,4 +58,8 @@ function SetupDrawerFooter({
 	);
 }
 
+SetupDrawerFooter.defaultProps = {
+	children: undefined,
+};
+
 export default SetupDrawerFooter;

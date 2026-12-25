@@ -7,7 +7,7 @@ const IGNORED_MESSAGES = [
 	// browser still warns on the real cross-origin one it briefly requests
 	// before msw starts (no CORS headers), regardless of story content.
 	/Can't access cssRules/,
-	// React routes dev-only warnings (missing keys, DOM nesting, API
+	// React and antd route dev-only warnings (missing keys, DOM nesting, API
 	// deprecations) through `console.error` under this prefix; app-wide and
 	// tracked separately from story regressions.
 	/^Warning: /,

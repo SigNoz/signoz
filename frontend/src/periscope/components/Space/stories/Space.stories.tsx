@@ -2,12 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { withCanvas } from '@/storybook/decorators/withCanvas';
 
-import type { ReactNode } from 'react';
-import cx from 'classnames';
-
-import Space from '../Space';
-import type { SpaceProps } from '../types';
-import styles from './Space.stories.module.scss';
+import SpaceComparison from './SpaceComparison';
+import { assertSpaceParity } from './spaceParity.play';
 
 const SIZES = {
 	small: 'small',
@@ -20,74 +16,10 @@ const SIZES = {
 	'[4, 20]': [4, 20],
 } as const;
 
-const ITEM_SIZES = [styles.itemSmall, styles.itemLarge, styles.itemMedium];
-
-type SpaceStoryProps = Pick<
-	SpaceProps,
-	'size' | 'direction' | 'align' | 'wrap' | 'split'
-> & {
-	itemCount: number;
-	/** Interleaves `null` and a child that renders nothing. */
-	withEmptyChildren?: boolean;
-	/** Renders `Space.Compact` instead, which takes only `direction`. */
-	compact?: boolean;
-	block?: boolean;
-};
-
-function RendersNothing(): null {
-	return null;
-}
-
-function SpaceStory({
-	itemCount,
-	withEmptyChildren = false,
-	compact = false,
-	block,
-	...spaceProps
-}: SpaceStoryProps): JSX.Element {
-	const items: ReactNode[] = Array.from({ length: itemCount }, (_, index) => (
-		<div
-			// Items are positional fixtures with no identity of their own.
-			// eslint-disable-next-line react/no-array-index-key
-			key={index}
-			className={cx(styles.item, ITEM_SIZES[index % ITEM_SIZES.length])}
-		>
-			{index + 1}
-		</div>
-	));
-	if (itemCount > 0) {
-		items.push(
-			<span key="text">text</span>,
-			<a key="link" href="#space">
-				link
-			</a>,
-		);
-	}
-	const children = withEmptyChildren
-		? items.flatMap((item, index) => [
-				null,
-				item,
-				// eslint-disable-next-line react/no-array-index-key
-				index === 0 ? <RendersNothing key={`empty-${index}`} /> : undefined,
-			])
-		: items;
-
-	return (
-		<div className={styles.frame}>
-			{compact ? (
-				<Space.Compact direction={spaceProps.direction} block={block}>
-					{children}
-				</Space.Compact>
-			) : (
-				<Space {...spaceProps}>{children}</Space>
-			)}
-		</div>
-	);
-}
-
 const meta = {
 	title: 'Components/Space',
-	component: SpaceStory,
+	component: SpaceComparison,
+	tags: ['play'],
 	decorators: [withCanvas({ maxWidth: 960 })],
 	args: { itemCount: 3 },
 	argTypes: {
@@ -101,7 +33,8 @@ const meta = {
 		compact: { control: 'boolean' },
 		block: { control: 'boolean', if: { arg: 'compact' } },
 	},
-} satisfies Meta<typeof SpaceStory>;
+	play: assertSpaceParity,
+} satisfies Meta<typeof SpaceComparison>;
 
 export default meta;
 

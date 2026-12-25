@@ -4,6 +4,13 @@
 .content {
 	font-family: var(--paragraph-base-400-font-family);
 	font-size: var(--paragraph-base-400-font-size);
+
+	box-sizing: border-box;
+
+	&::before,
+	&::after {
+		box-sizing: border-box;
+	}
 }
 
 :where(.layout, .header, .footer, .content) a {
@@ -53,6 +60,10 @@
 	min-height: 0;
 	background: var(--layout-body-bg);
 
+	* {
+		box-sizing: border-box;
+	}
+
 	&.hasSider {
 		flex-direction: row;
 
@@ -73,6 +84,10 @@
 	color: var(--layout-text-color);
 	line-height: var(--layout-header-height);
 	background: var(--layout-header-bg);
+
+	:global(.ant-menu) {
+		line-height: inherit;
+	}
 }
 
 .footer {

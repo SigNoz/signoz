@@ -1,8 +1,10 @@
+// eslint-disable-next-line no-restricted-imports
+import { Provider } from 'react-redux';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import * as metricsGeneratedAPI from 'api/generated/services/metrics';
 import { Filter } from 'api/v5/v5';
 import * as useQueryBuilderOperationsHooks from 'hooks/queryBuilder/useQueryBuilderOperations';
+import store from 'store';
 import { TestRouter } from 'tests/router';
 import APIError from 'types/api/error';
 
@@ -74,21 +76,22 @@ describe('MetricsTable', () => {
 	it('renders table with data correctly', () => {
 		render(
 			<TestRouter>
-				<MetricsTable
-					isLoading={false}
-					isError={false}
-					data={mockData}
-					pageSize={10}
-					currentPage={1}
-					onPaginationChange={jest.fn()}
-					setOrderBy={jest.fn()}
-					totalCount={2}
-					openMetricDetails={jest.fn()}
-					queryFilterExpression={mockQueryFilterExpression}
-					onFilterChange={jest.fn()}
-				/>
+				<Provider store={store}>
+					<MetricsTable
+						isLoading={false}
+						isError={false}
+						data={mockData}
+						pageSize={10}
+						currentPage={1}
+						onPaginationChange={jest.fn()}
+						setOrderBy={jest.fn()}
+						totalCount={2}
+						openMetricDetails={jest.fn()}
+						queryFilterExpression={mockQueryFilterExpression}
+						onFilterChange={jest.fn()}
+					/>
+				</Provider>
 			</TestRouter>,
-			{ wrapper: NuqsTestingAdapter },
 		);
 
 		expect(screen.getByText('List View')).toBeInTheDocument();
@@ -99,21 +102,22 @@ describe('MetricsTable', () => {
 	it('shows loading state', () => {
 		render(
 			<TestRouter>
-				<MetricsTable
-					isError={false}
-					data={mockData}
-					pageSize={10}
-					currentPage={1}
-					onPaginationChange={jest.fn()}
-					setOrderBy={jest.fn()}
-					totalCount={2}
-					openMetricDetails={jest.fn()}
-					queryFilterExpression={mockQueryFilterExpression}
-					isLoading
-					onFilterChange={jest.fn()}
-				/>
+				<Provider store={store}>
+					<MetricsTable
+						isError={false}
+						data={mockData}
+						pageSize={10}
+						currentPage={1}
+						onPaginationChange={jest.fn()}
+						setOrderBy={jest.fn()}
+						totalCount={2}
+						openMetricDetails={jest.fn()}
+						queryFilterExpression={mockQueryFilterExpression}
+						isLoading
+						onFilterChange={jest.fn()}
+					/>
+				</Provider>
 			</TestRouter>,
-			{ wrapper: NuqsTestingAdapter },
 		);
 
 		expect(screen.getByTestId('metrics-table-loading-state')).toBeInTheDocument();
@@ -132,22 +136,23 @@ describe('MetricsTable', () => {
 
 		render(
 			<TestRouter>
-				<MetricsTable
-					isLoading={false}
-					isError
-					error={mockError}
-					data={[]}
-					pageSize={10}
-					currentPage={1}
-					onPaginationChange={jest.fn()}
-					setOrderBy={jest.fn()}
-					totalCount={2}
-					openMetricDetails={jest.fn()}
-					queryFilterExpression={mockQueryFilterExpression}
-					onFilterChange={jest.fn()}
-				/>
+				<Provider store={store}>
+					<MetricsTable
+						isLoading={false}
+						isError
+						error={mockError}
+						data={[]}
+						pageSize={10}
+						currentPage={1}
+						onPaginationChange={jest.fn()}
+						setOrderBy={jest.fn()}
+						totalCount={2}
+						openMetricDetails={jest.fn()}
+						queryFilterExpression={mockQueryFilterExpression}
+						onFilterChange={jest.fn()}
+					/>
+				</Provider>
 			</TestRouter>,
-			{ wrapper: NuqsTestingAdapter },
 		);
 
 		expect(screen.getByText('400')).toBeInTheDocument();
@@ -157,21 +162,22 @@ describe('MetricsTable', () => {
 	it('shows empty state when no data', () => {
 		render(
 			<TestRouter>
-				<MetricsTable
-					isLoading={false}
-					isError={false}
-					data={[]}
-					pageSize={10}
-					currentPage={1}
-					onPaginationChange={jest.fn()}
-					setOrderBy={jest.fn()}
-					totalCount={2}
-					openMetricDetails={jest.fn()}
-					queryFilterExpression={mockQueryFilterExpression}
-					onFilterChange={jest.fn()}
-				/>
+				<Provider store={store}>
+					<MetricsTable
+						isLoading={false}
+						isError={false}
+						data={[]}
+						pageSize={10}
+						currentPage={1}
+						onPaginationChange={jest.fn()}
+						setOrderBy={jest.fn()}
+						totalCount={2}
+						openMetricDetails={jest.fn()}
+						queryFilterExpression={mockQueryFilterExpression}
+						onFilterChange={jest.fn()}
+					/>
+				</Provider>
 			</TestRouter>,
-			{ wrapper: NuqsTestingAdapter },
 		);
 
 		expect(screen.getByTestId('metrics-table-empty-state')).toBeInTheDocument();
@@ -186,21 +192,22 @@ describe('MetricsTable', () => {
 		const mockOpenMetricDetails = jest.fn();
 		render(
 			<TestRouter>
-				<MetricsTable
-					isLoading={false}
-					isError={false}
-					data={mockData}
-					pageSize={10}
-					currentPage={1}
-					onPaginationChange={jest.fn()}
-					setOrderBy={jest.fn()}
-					totalCount={2}
-					openMetricDetails={mockOpenMetricDetails}
-					queryFilterExpression={mockQueryFilterExpression}
-					onFilterChange={jest.fn()}
-				/>
+				<Provider store={store}>
+					<MetricsTable
+						isLoading={false}
+						isError={false}
+						data={mockData}
+						pageSize={10}
+						currentPage={1}
+						onPaginationChange={jest.fn()}
+						setOrderBy={jest.fn()}
+						totalCount={2}
+						openMetricDetails={mockOpenMetricDetails}
+						queryFilterExpression={mockQueryFilterExpression}
+						onFilterChange={jest.fn()}
+					/>
+				</Provider>
 			</TestRouter>,
-			{ wrapper: NuqsTestingAdapter },
 		);
 
 		fireEvent.click(screen.getByText('Metric 1'));
@@ -215,21 +222,22 @@ describe('MetricsTable', () => {
 		const mockSetOrderBy = jest.fn();
 		render(
 			<TestRouter>
-				<MetricsTable
-					isLoading={false}
-					isError={false}
-					data={mockData}
-					pageSize={10}
-					currentPage={1}
-					onPaginationChange={jest.fn()}
-					setOrderBy={mockSetOrderBy}
-					totalCount={2}
-					openMetricDetails={jest.fn()}
-					queryFilterExpression={mockQueryFilterExpression}
-					onFilterChange={jest.fn()}
-				/>
+				<Provider store={store}>
+					<MetricsTable
+						isLoading={false}
+						isError={false}
+						data={mockData}
+						pageSize={10}
+						currentPage={1}
+						onPaginationChange={jest.fn()}
+						setOrderBy={mockSetOrderBy}
+						totalCount={2}
+						openMetricDetails={jest.fn()}
+						queryFilterExpression={mockQueryFilterExpression}
+						onFilterChange={jest.fn()}
+					/>
+				</Provider>
 			</TestRouter>,
-			{ wrapper: NuqsTestingAdapter },
 		);
 
 		const samplesHeader = screen.getByText('SAMPLES');

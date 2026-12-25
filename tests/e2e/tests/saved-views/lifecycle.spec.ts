@@ -78,26 +78,17 @@ test.describe('Saved views: lifecycle on the logs explorer', () => {
 		);
 		await savedViews.openExplorer();
 		await savedViews.open(view);
-		await expect(savedViews.explorerTab('list')).toHaveAttribute(
-			'aria-pressed',
-			'true',
-		);
+		await expect(savedViews.explorerTab('list')).toHaveClass(/active-tab/);
 
 		await savedViews.applyFilter(EDITED_FILTER);
 		await savedViews.explorerTab('timeseries').click();
-		await expect(savedViews.explorerTab('timeseries')).toHaveAttribute(
-			'aria-pressed',
-			'true',
-		);
+		await expect(savedViews.explorerTab('timeseries')).toHaveClass(/active-tab/);
 		await savedViews.expectDirty(view.displayName);
 
 		await savedViews.discard();
 		await savedViews.expectClean(view.displayName);
 		await expect(savedViews.queryBar()).toHaveText(SAVED_FILTER);
-		await expect(savedViews.explorerTab('list')).toHaveAttribute(
-			'aria-pressed',
-			'true',
-		);
+		await expect(savedViews.explorerTab('list')).toHaveClass(/active-tab/);
 		expect(savedViews.param('panelTypes')).toBe('"list"');
 
 		const stored = await savedViews.get(view.id);

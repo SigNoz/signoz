@@ -130,7 +130,7 @@ export interface AddOns {
 /** The metrics aggregation section: metric picker plus time/space selects. */
 export interface MetricControls {
 	select(name: string): Promise<void>;
-	/** The metric name selector; its text is the picked name. */
+	/** The metric name input. */
 	input(): Locator;
 	/** The selected value. Absent for histograms. */
 	timeAggregation(): Locator;

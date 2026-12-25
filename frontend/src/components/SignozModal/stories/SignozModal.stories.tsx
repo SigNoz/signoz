@@ -68,6 +68,7 @@ export const OpenWithNestedSelect: Story = {
 
 		// The list is sized from the trigger, which the zoom-in keeps scaled until it ends.
 		await waitFor(() => {
+			expect(dialog.className).not.toMatch(/ant-zoom-(appear|enter)/);
 			expect(
 				dialog
 					.getAnimations({ subtree: true })

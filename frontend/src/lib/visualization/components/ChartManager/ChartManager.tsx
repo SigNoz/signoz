@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
+import { Button } from 'antd';
 import { PrecisionOption, PrecisionOptionsEnum } from 'components/Graph/types';
 import { ResizeTable } from 'components/ResizeTable';
 import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
@@ -145,10 +145,10 @@ export default function ChartManager({
 					testId="filter-input"
 				/>
 				<div className="chart-manager-actions-container">
-					<Button variant="outlined" color="secondary" size="md" onClick={onCancel}>
+					<Button type="default" onClick={onCancel}>
 						Cancel
 					</Button>
-					<Button variant="solid" color="primary" size="md" onClick={handleSave}>
+					<Button type="primary" onClick={handleSave}>
 						Save
 					</Button>
 				</div>
@@ -159,6 +159,7 @@ export default function ChartManager({
 					dataSource={dataSource}
 					rowKey="index"
 					scroll={{ y: 200 }}
+					pagination={false}
 					virtual
 				/>
 			</div>

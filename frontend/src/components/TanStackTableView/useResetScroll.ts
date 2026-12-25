@@ -1,9 +1,8 @@
 import { RefObject, useEffect, useRef } from 'react';
-
-import type { VirtualTableHandle } from './types';
+import type { TableVirtuosoHandle } from 'react-virtuoso';
 
 export function useResetScroll(
-	scrollRef: RefObject<VirtualTableHandle | null>,
+	scrollRef: RefObject<TableVirtuosoHandle | null>,
 	resetKey: string | undefined,
 ): void {
 	const prevKeyRef = useRef(resetKey);

@@ -1,4 +1,6 @@
-import type { FieldPath, UseFormReturn } from 'react-hook-form';
+import { FormInstance } from 'antd';
+import type { Rule, RuleRender } from 'antd/es/form';
+import type { NamePath } from 'antd/es/form/interface';
 import { ProcessorData } from 'types/api/pipeline/def';
 
 type ProcessorType = {
@@ -30,31 +32,21 @@ export type ProcessorFieldOption = {
 	value: string;
 };
 
-export type ProcessorFormValues = Partial<ProcessorData> & {
-	overwrite_text?: boolean;
-	fields?: string;
-};
-
-export type ProcessorFieldName = FieldPath<ProcessorFormValues>;
-
-type ProcessorFieldRule = (values: ProcessorFormValues) => string | undefined;
-
 // TODO(Raj): Refactor Processor Form code after putting e2e UI tests in place.
 export type ProcessorFormField = {
 	id: number;
 	fieldName: string;
 	placeholder: string;
-	name: ProcessorFieldName;
-	// A field without rules is required.
-	rules?: Array<ProcessorFieldRule>;
+	name: string | NamePath;
+	rules?: Array<Rule>;
 	hidden?: boolean;
 	initialValue?: boolean | string | Array<string>;
-	dependencies?: Array<ProcessorFieldName>;
+	dependencies?: Array<string | NamePath>;
 	options?: Array<ProcessorFieldOption>;
-	shouldRender?: (values: ProcessorFormValues) => boolean;
-	onValueChanged?: (
-		value: string,
-		form: UseFormReturn<ProcessorFormValues>,
+	shouldRender?: (form: FormInstance) => boolean;
+	onFormValuesChanged?: (
+		changedValues: ProcessorData,
+		form: FormInstance,
 	) => void;
 
 	// Should this field have its own row or should it
@@ -62,14 +54,25 @@ export type ProcessorFormField = {
 	compact?: boolean;
 };
 
-const traceParserFieldValidator: ProcessorFieldRule = (values) =>
-	[values.trace_id, values.span_id, values.trace_flags].some(
-		(field) => (field?.parse_from?.length ?? 0) > 0,
-	)
-		? undefined
-		: 'At least one of the trace parser fields must be specified.';
+const traceParserFieldValidator: RuleRender = (form) => ({
+	validator: (): Promise<void> => {
+		const parseFromValues = [
+			['trace_id', 'parse_from'],
+			['span_id', 'parse_from'],
+			['trace_flags', 'parse_from'],
+		].map((np) => form.getFieldValue(np));
 
-const commonFields: Array<ProcessorFormField> = [
+		if (!parseFromValues.some((v) => v?.length > 0)) {
+			return Promise.reject(
+				new Error('At least one of the trace parser fields must be specified.'),
+			);
+		}
+
+		return Promise.resolve();
+	},
+});
+
+const commonFields = [
 	{
 		id: 3,
 		fieldName: 'Parse From',
@@ -201,25 +204,34 @@ export const processorFields: { [key: string]: Array<ProcessorFormField> } = {
 			id: 2,
 			fieldName: 'Parse Trace Id From',
 			placeholder: 'processor_trace_id_placeholder',
-			name: 'trace_id.parse_from',
+			name: ['trace_id', 'parse_from'],
 			rules: [traceParserFieldValidator],
-			dependencies: ['span_id.parse_from', 'trace_flags.parse_from'],
+			dependencies: [
+				['span_id', 'parse_from'],
+				['trace_flags', 'parse_from'],
+			],
 		},
 		{
 			id: 3,
 			fieldName: 'Parse Span Id From',
 			placeholder: 'processor_span_id_placeholder',
-			name: 'span_id.parse_from',
+			name: ['span_id', 'parse_from'],
 			rules: [traceParserFieldValidator],
-			dependencies: ['trace_id.parse_from', 'trace_flags.parse_from'],
+			dependencies: [
+				['trace_id', 'parse_from'],
+				['trace_flags', 'parse_from'],
+			],
 		},
 		{
 			id: 4,
 			fieldName: 'Parse Trace flags From',
 			placeholder: 'processor_trace_flags_placeholder',
-			name: 'trace_flags.parse_from',
+			name: ['trace_flags', 'parse_from'],
 			rules: [traceParserFieldValidator],
-			dependencies: ['trace_id.parse_from', 'span_id.parse_from'],
+			dependencies: [
+				['trace_id', 'parse_from'],
+				['span_id', 'parse_from'],
+			],
 		},
 	],
 	time_parser: [
@@ -252,12 +264,16 @@ export const processorFields: { [key: string]: Array<ProcessorFormField> } = {
 					value: 'strptime',
 				},
 			],
-			onValueChanged: (layoutType, form): void => {
-				form.setValue(
-					'layout',
-					layoutType === 'strptime' ? '%Y-%m-%dT%H:%M:%S.%f%z' : 's',
-				);
-				form.clearErrors('layout');
+			onFormValuesChanged: (
+				changedValues: ProcessorData,
+				form: FormInstance,
+			): void => {
+				if (changedValues?.layout_type) {
+					const newLayoutValue =
+						changedValues.layout_type === 'strptime' ? '%Y-%m-%dT%H:%M:%S.%f%z' : 's';
+
+					form.setFieldValue('layout', newLayoutValue);
+				}
 			},
 		},
 		{
@@ -266,7 +282,10 @@ export const processorFields: { [key: string]: Array<ProcessorFormField> } = {
 			placeholder: '',
 			name: 'layout',
 			dependencies: ['layout_type'],
-			shouldRender: (values): boolean => values.layout_type === 'epoch',
+			shouldRender: (form: FormInstance): boolean => {
+				const layoutType = form.getFieldValue('layout_type');
+				return layoutType === 'epoch';
+			},
 			initialValue: 's',
 			options: [
 				{
@@ -305,7 +324,10 @@ export const processorFields: { [key: string]: Array<ProcessorFormField> } = {
 			placeholder: 'strptime directives based format. Eg: %Y-%m-%dT%H:%M:%S.%f%z',
 			name: 'layout',
 			dependencies: ['layout_type'],
-			shouldRender: (values): boolean => values.layout_type === 'strptime',
+			shouldRender: (form: FormInstance): boolean => {
+				const layoutType = form.getFieldValue('layout_type');
+				return layoutType === 'strptime';
+			},
 			initialValue: '%Y-%m-%dT%H:%M:%S.%f%z',
 		},
 	],
@@ -327,7 +349,7 @@ export const processorFields: { [key: string]: Array<ProcessorFormField> } = {
 			id: 3,
 			fieldName: 'Values for level TRACE',
 			placeholder: 'Specify comma separated values. Eg: trace, 0',
-			name: 'mapping.trace',
+			name: ['mapping', 'trace'],
 			rules: [],
 			initialValue: ['trace'],
 			compact: true,
@@ -336,7 +358,7 @@ export const processorFields: { [key: string]: Array<ProcessorFormField> } = {
 			id: 4,
 			fieldName: 'Values for level DEBUG',
 			placeholder: 'Specify comma separated values. Eg: debug, 2xx',
-			name: 'mapping.debug',
+			name: ['mapping', 'debug'],
 			rules: [],
 			initialValue: ['debug'],
 			compact: true,
@@ -345,7 +367,7 @@ export const processorFields: { [key: string]: Array<ProcessorFormField> } = {
 			id: 5,
 			fieldName: 'Values for level INFO',
 			placeholder: 'Specify comma separated values. Eg: info, 3xx',
-			name: 'mapping.info',
+			name: ['mapping', 'info'],
 			rules: [],
 			initialValue: ['info'],
 			compact: true,
@@ -354,7 +376,7 @@ export const processorFields: { [key: string]: Array<ProcessorFormField> } = {
 			id: 6,
 			fieldName: 'Values for level WARN',
 			placeholder: 'Specify comma separated values. Eg: warning, 4xx',
-			name: 'mapping.warn',
+			name: ['mapping', 'warn'],
 			rules: [],
 			initialValue: ['warn'],
 			compact: true,
@@ -363,7 +385,7 @@ export const processorFields: { [key: string]: Array<ProcessorFormField> } = {
 			id: 7,
 			fieldName: 'Values for level ERROR',
 			placeholder: 'Specify comma separated values. Eg: error, 5xx',
-			name: 'mapping.error',
+			name: ['mapping', 'error'],
 			rules: [],
 			initialValue: ['error'],
 			compact: true,
@@ -372,7 +394,7 @@ export const processorFields: { [key: string]: Array<ProcessorFormField> } = {
 			id: 8,
 			fieldName: 'Values for level FATAL',
 			placeholder: 'Specify comma separated values. Eg: fatal, panic',
-			name: 'mapping.fatal',
+			name: ['mapping', 'fatal'],
 			rules: [],
 			initialValue: ['fatal'],
 			compact: true,
@@ -382,7 +404,7 @@ export const processorFields: { [key: string]: Array<ProcessorFormField> } = {
 			fieldName: 'Override Severity Text',
 			placeholder:
 				'Should the parsed severity set both severity and severityText?',
-			name: 'overwrite_text',
+			name: ['overwrite_text'],
 			rules: [],
 			initialValue: true,
 			hidden: true,

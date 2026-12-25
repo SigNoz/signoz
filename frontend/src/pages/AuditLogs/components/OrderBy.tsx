@@ -39,12 +39,14 @@ export function OrderBy(): JSX.Element {
 				<Minus size={14} />
 				<ArrowUp10 size={14} />
 			</div>
-			<ListViewOrderBy
-				value={orderBy}
-				onChange={handleOrderChange}
-				dataSource={DataSource.LOGS}
-				fieldKeysConfig={AUDIT_FIELD_KEYS_CONFIG}
-			/>
+			<div className={styles.select}>
+				<ListViewOrderBy
+					value={orderBy}
+					onChange={handleOrderChange}
+					dataSource={DataSource.LOGS}
+					fieldKeysConfig={AUDIT_FIELD_KEYS_CONFIG}
+				/>
+			</div>
 		</div>
 	);
 }

@@ -1,4 +1,3 @@
-import { keepPreviousData } from '@tanstack/react-query';
 import {
 	getGetTraceSummaryQueryKey,
 	useGetTraceSummary,
@@ -25,7 +24,7 @@ interface UseTraceSummaryResult {
 export function useTraceSummary(
 	traceId: string,
 	{
-		keepPreviousData: isPreviousKept = true,
+		keepPreviousData = true,
 		retry,
 		isCacheEnabled = false,
 	}: UseTraceSummaryOptions = {},
@@ -40,7 +39,7 @@ export function useTraceSummary(
 		{
 			query: {
 				enabled: !!traceId,
-				placeholderData: isPreviousKept ? keepPreviousData : undefined,
+				keepPreviousData,
 				staleTime,
 				// An own `retry: undefined` would replace the app's default, which skips 4xx.
 				...(retry === undefined ? {} : { retry }),

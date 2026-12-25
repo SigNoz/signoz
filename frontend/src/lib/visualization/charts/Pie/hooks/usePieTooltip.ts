@@ -6,11 +6,11 @@ import {
 	type MouseEvent as ReactMouseEvent,
 	type RefObject,
 } from 'react';
+import { useTooltip } from '@visx/tooltip';
 
 import { PieChartProps, PieSlice } from 'lib/visualization/charts/types';
 import { PieTooltipData } from 'lib/visualization/charts/Pie/types';
 import { getSliceDisplayLabel } from 'lib/visualization/charts/Pie/utils/slices';
-import { usePortalTooltip } from 'lib/visualization/hooks/usePortalTooltip';
 
 // Keeps the cursor off the tooltip so it never steals the hover.
 const TOOLTIP_CURSOR_OFFSET = 12;
@@ -19,7 +19,7 @@ interface UsePieTooltipArgs {
 	/** The drawn slices, Other included. */
 	slices: PieSlice[];
 	/** The chart's root: a click on its own arcs resolves the pin, one anywhere else unpins. */
-	chartRef: RefObject<HTMLElement | null>;
+	chartRef: RefObject<HTMLElement>;
 	formatValue: (value: number) => string;
 	setFocusedKey: (key: string | null) => void;
 	onSliceClick: PieChartProps['onSliceClick'];
@@ -30,8 +30,6 @@ interface UsePieTooltipResult {
 	tooltipTop?: number;
 	tooltipLeft?: number;
 	tooltipData?: PieTooltipData;
-	containerRef: (element: Element | null) => void;
-	containerBounds: { left: number; top: number };
 	isPinned: boolean;
 	unpin: () => void;
 	handleSliceHover: (
@@ -61,9 +59,7 @@ export function usePieTooltip({
 		tooltipData,
 		hideTooltip,
 		showTooltip,
-		containerRef,
-		containerBounds,
-	} = usePortalTooltip<PieTooltipData>();
+	} = useTooltip<PieTooltipData>();
 
 	// A grouped slice's click pins its tooltip so its members can be drilled into.
 	const [pinnedSlice, setPinnedSlice] = useState<PieSlice | null>(null);
@@ -199,8 +195,6 @@ export function usePieTooltip({
 		tooltipTop,
 		tooltipLeft,
 		tooltipData,
-		containerRef,
-		containerBounds,
 		isPinned: !!pinnedSlice,
 		unpin,
 		handleSliceHover,

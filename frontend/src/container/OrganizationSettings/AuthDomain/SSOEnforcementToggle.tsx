@@ -27,7 +27,7 @@ function SSOEnforcementToggle({
 		setIsChecked(isDefaultChecked);
 	}, [isDefaultChecked]);
 
-	const { mutate: updateAuthDomain, isPending: isLoading } =
+	const { mutate: updateAuthDomain, isLoading } =
 		useUpdateAuthDomain<AxiosError<RenderErrorResponseDTO>>();
 
 	const onChangeHandler = (checked: boolean): void => {

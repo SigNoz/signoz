@@ -4,8 +4,6 @@ import {
 	onAdminPage,
 	test,
 } from '../../drivers/llm-o11y';
-import { waitUntilStill } from '../../drivers/stillness';
-
 test.describe.configure({ mode: 'serial' });
 
 const GROUP_NAME = 'e2e-attr-mapping-happy';
@@ -40,7 +38,6 @@ test.describe('LLM Observability — Attribute Mapping', () => {
 		await expect(groupHeader).toBeVisible();
 		await groupHeader.click();
 
-		await waitUntilStill(llm.mapping.addMapper());
 		await llm.mapping.addMapper().click();
 		const mapperDrawer = llm.mapping.mapperDrawer();
 		await expect(mapperDrawer).toBeVisible();

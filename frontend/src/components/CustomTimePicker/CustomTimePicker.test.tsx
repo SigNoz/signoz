@@ -9,6 +9,15 @@ import CustomTimePicker from './CustomTimePicker';
 
 mockAppLocation({ pathname: '/test-path' });
 
+jest.mock('react-redux', () => ({
+	...jest.requireActual('react-redux'),
+	useDispatch: jest.fn(() => jest.fn()),
+	useSelector: jest.fn(() => ({
+		minTime: 0,
+		maxTime: Date.now(),
+	})),
+}));
+
 jest.mock('providers/Timezone', () => {
 	const actual = jest.requireActual('providers/Timezone');
 
@@ -160,10 +169,9 @@ describe('CustomTimePicker', () => {
 
 		// Open and change value so "changed since open" is true
 		await user.click(input);
-		// In one event: the picker selects the text 100ms after opening, also between two keys.
-		fireEvent.change(input, { target: { value: '5m' } });
-		// `user.tab()` hands jsdom a non-element `relatedTarget`, which Base UI reads.
-		fireEvent.blur(input);
+		await user.clear(input);
+		await user.type(input, '5m');
+		await user.tab();
 
 		// Click the chevron (which triggers handleClose)
 		await user.click(screen.getByTestId('time-picker-close-chevron'));

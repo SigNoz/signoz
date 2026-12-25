@@ -4,22 +4,18 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	GetFlamegraph200,
@@ -97,9 +93,6 @@ export const getTraceAggregations = (
 	});
 };
 
-export const getGetTraceAggregationsMutationKey = () =>
-	['getTraceAggregations'] as const;
-
 export const getGetTraceAggregationsMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -107,16 +100,22 @@ export const getGetTraceAggregationsMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof getTraceAggregations>>,
 		TError,
-		GetTraceAggregationsMutationVariables,
+		{
+			pathParams: GetTraceAggregationsPathParameters;
+			data?: BodyType<SpantypesPostableTraceAggregationsDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof getTraceAggregations>>,
 	TError,
-	GetTraceAggregationsMutationVariables,
+	{
+		pathParams: GetTraceAggregationsPathParameters;
+		data?: BodyType<SpantypesPostableTraceAggregationsDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getGetTraceAggregationsMutationKey();
+	const mutationKey = ['getTraceAggregations'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -127,7 +126,10 @@ export const getGetTraceAggregationsMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof getTraceAggregations>>,
-		GetTraceAggregationsMutationVariables
+		{
+			pathParams: GetTraceAggregationsPathParameters;
+			data?: BodyType<SpantypesPostableTraceAggregationsDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -145,38 +147,33 @@ export type GetTraceAggregationsMutationBody =
 	| undefined;
 export type GetTraceAggregationsMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type GetTraceAggregationsMutationVariables = {
-	pathParams: GetTraceAggregationsPathParameters;
-	data?: BodyType<SpantypesPostableTraceAggregationsDTO>;
-};
 
 /**
- * Computes span aggregations grouped by requested field.
  * @summary Get aggregations for a trace
  */
 export const useGetTraceAggregations = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof getTraceAggregations>>,
-			TError,
-			GetTraceAggregationsMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof getTraceAggregations>>,
+		TError,
+		{
+			pathParams: GetTraceAggregationsPathParameters;
+			data?: BodyType<SpantypesPostableTraceAggregationsDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof getTraceAggregations>>,
 	TError,
-	GetTraceAggregationsMutationVariables,
+	{
+		pathParams: GetTraceAggregationsPathParameters;
+		data?: BodyType<SpantypesPostableTraceAggregationsDTO>;
+	},
 	TContext
 > => {
-	return useMutation(
-		getGetTraceAggregationsMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getGetTraceAggregationsMutationOptions(options));
 };
 /**
  * Returns the spans to look at, for a trace of any size: per-service totals and the first spans of each view of the span list. views names the lists to return; without it all of them are returned. Read more of a list from the span list with the view of the same name. The totals of the trace come from the trace summary.
@@ -199,15 +196,10 @@ export const getGetTraceHighlightsQueryKey = (
 	{ traceID }: GetTraceHighlightsPathParameters,
 	params?: GetTraceHighlightsParams,
 ) => {
-	const queryKey = [
+	return [
 		`/api/v1/traces/${traceID}/highlights`,
 		...(params ? [params] : []),
 	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getTraceHighlights>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
 };
 
 export const getGetTraceHighlightsQueryOptions = <
@@ -217,12 +209,10 @@ export const getGetTraceHighlightsQueryOptions = <
 	{ traceID }: GetTraceHighlightsPathParameters,
 	params?: GetTraceHighlightsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getTraceHighlights>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getTraceHighlights>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -244,13 +234,7 @@ export const getGetTraceHighlightsQueryOptions = <
 		Awaited<ReturnType<typeof getTraceHighlights>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getTraceHighlights>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetTraceHighlightsQueryResult = NonNullable<
@@ -259,106 +243,9 @@ export type GetTraceHighlightsQueryResult = NonNullable<
 export type GetTraceHighlightsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns the spans to look at, for a trace of any size: per-service totals and the first spans of each view of the span list. views names the lists to return; without it all of them are returned. Read more of a list from the span list with the view of the same name. The totals of the trace come from the trace summary.
  * @summary Get highlights of a trace
  */
-export function useGetTraceHighlights<
-	TData = Awaited<ReturnType<typeof getTraceHighlights>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetTraceHighlightsPathParameters,
-	params: undefined | GetTraceHighlightsParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getTraceHighlights>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getTraceHighlights>>,
-					TError,
-					Awaited<ReturnType<typeof getTraceHighlights>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getTraceHighlights>>,
-		TError
-	>;
-};
-/**
- * Returns the spans to look at, for a trace of any size: per-service totals and the first spans of each view of the span list. views names the lists to return; without it all of them are returned. Read more of a list from the span list with the view of the same name. The totals of the trace come from the trace summary.
- * @summary Get highlights of a trace
- */
-export function useGetTraceHighlights<
-	TData = Awaited<ReturnType<typeof getTraceHighlights>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetTraceHighlightsPathParameters,
-	params?: GetTraceHighlightsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getTraceHighlights>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getTraceHighlights>>,
-					TError,
-					Awaited<ReturnType<typeof getTraceHighlights>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getTraceHighlights>>,
-		TError
-	>;
-};
-/**
- * Returns the spans to look at, for a trace of any size: per-service totals and the first spans of each view of the span list. views names the lists to return; without it all of them are returned. Read more of a list from the span list with the view of the same name. The totals of the trace come from the trace summary.
- * @summary Get highlights of a trace
- */
-export function useGetTraceHighlights<
-	TData = Awaited<ReturnType<typeof getTraceHighlights>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetTraceHighlightsPathParameters,
-	params?: GetTraceHighlightsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getTraceHighlights>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getTraceHighlights>>,
-		TError
-	>;
-};
-/**
- * Returns the spans to look at, for a trace of any size: per-service totals and the first spans of each view of the span list. views names the lists to return; without it all of them are returned. Read more of a list from the span list with the view of the same name. The totals of the trace come from the trace summary.
- * @summary Get highlights of a trace
- */
+
 export function useGetTraceHighlights<
 	TData = Awaited<ReturnType<typeof getTraceHighlights>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
@@ -366,44 +253,28 @@ export function useGetTraceHighlights<
 	{ traceID }: GetTraceHighlightsPathParameters,
 	params?: GetTraceHighlightsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getTraceHighlights>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getTraceHighlights>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getTraceHighlights>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetTraceHighlightsQueryOptions(
 		{ traceID },
 		params,
 		options,
 	);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getTraceHighlights>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetTraceHighlights} query
+ * @summary Get highlights of a trace
  */
 export const invalidateGetTraceHighlights = async (
 	queryClient: QueryClient,
@@ -440,15 +311,10 @@ export const getListTraceSpansQueryKey = (
 	{ traceID }: ListTraceSpansPathParameters,
 	params?: ListTraceSpansParams,
 ) => {
-	const queryKey = [
+	return [
 		`/api/v1/traces/${traceID}/spans`,
 		...(params ? [params] : []),
 	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof listTraceSpans>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
 };
 
 export const getListTraceSpansQueryOptions = <
@@ -458,8 +324,10 @@ export const getListTraceSpansQueryOptions = <
 	{ traceID }: ListTraceSpansPathParameters,
 	params?: ListTraceSpansParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listTraceSpans>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listTraceSpans>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -481,13 +349,7 @@ export const getListTraceSpansQueryOptions = <
 		Awaited<ReturnType<typeof listTraceSpans>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listTraceSpans>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ListTraceSpansQueryResult = NonNullable<
@@ -496,94 +358,9 @@ export type ListTraceSpansQueryResult = NonNullable<
 export type ListTraceSpansQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns a page of the spans of a trace, in tree order from the top: a span is followed by the spans below it. view keeps only the spans of one kind, query narrows them, and selectFields names the attributes to fill. Values are returned whole.
  * @summary List spans of a trace
  */
-export function useListTraceSpans<
-	TData = Awaited<ReturnType<typeof listTraceSpans>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: ListTraceSpansPathParameters,
-	params: undefined | ListTraceSpansParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listTraceSpans>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listTraceSpans>>,
-					TError,
-					Awaited<ReturnType<typeof listTraceSpans>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listTraceSpans>>,
-		TError
-	>;
-};
-/**
- * Returns a page of the spans of a trace, in tree order from the top: a span is followed by the spans below it. view keeps only the spans of one kind, query narrows them, and selectFields names the attributes to fill. Values are returned whole.
- * @summary List spans of a trace
- */
-export function useListTraceSpans<
-	TData = Awaited<ReturnType<typeof listTraceSpans>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: ListTraceSpansPathParameters,
-	params?: ListTraceSpansParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listTraceSpans>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listTraceSpans>>,
-					TError,
-					Awaited<ReturnType<typeof listTraceSpans>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listTraceSpans>>,
-		TError
-	>;
-};
-/**
- * Returns a page of the spans of a trace, in tree order from the top: a span is followed by the spans below it. view keeps only the spans of one kind, query narrows them, and selectFields names the attributes to fill. Values are returned whole.
- * @summary List spans of a trace
- */
-export function useListTraceSpans<
-	TData = Awaited<ReturnType<typeof listTraceSpans>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: ListTraceSpansPathParameters,
-	params?: ListTraceSpansParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listTraceSpans>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listTraceSpans>>,
-		TError
-	>;
-};
-/**
- * Returns a page of the spans of a trace, in tree order from the top: a span is followed by the spans below it. view keeps only the spans of one kind, query narrows them, and selectFields names the attributes to fill. Values are returned whole.
- * @summary List spans of a trace
- */
+
 export function useListTraceSpans<
 	TData = Awaited<ReturnType<typeof listTraceSpans>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
@@ -591,40 +368,28 @@ export function useListTraceSpans<
 	{ traceID }: ListTraceSpansPathParameters,
 	params?: ListTraceSpansParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listTraceSpans>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listTraceSpans>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listTraceSpans>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getListTraceSpansQueryOptions(
 		{ traceID },
 		params,
 		options,
 	);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listTraceSpans>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useListTraceSpans} query
+ * @summary List spans of a trace
  */
 export const invalidateListTraceSpans = async (
 	queryClient: QueryClient,
@@ -659,12 +424,7 @@ export const getGetTraceSpanQueryKey = ({
 	traceID,
 	spanID,
 }: GetTraceSpanPathParameters) => {
-	const queryKey = [`/api/v1/traces/${traceID}/spans/${spanID}`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getTraceSpan>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v1/traces/${traceID}/spans/${spanID}`] as const;
 };
 
 export const getGetTraceSpanQueryOptions = <
@@ -673,8 +433,10 @@ export const getGetTraceSpanQueryOptions = <
 >(
 	{ traceID, spanID }: GetTraceSpanPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getTraceSpan>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getTraceSpan>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -700,9 +462,7 @@ export const getGetTraceSpanQueryOptions = <
 		Awaited<ReturnType<typeof getTraceSpan>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTraceSpan>>, TError>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetTraceSpanQueryResult = NonNullable<
@@ -711,107 +471,33 @@ export type GetTraceSpanQueryResult = NonNullable<
 export type GetTraceSpanQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns one span with every attribute, resource attribute and event. Values are returned whole. It returns only the stored span: its tree stats come with it in any span list, and the spans around it come from the children, descendants and ancestors routes.
  * @summary Get span of a trace
  */
-export function useGetTraceSpan<
-	TData = Awaited<ReturnType<typeof getTraceSpan>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetTraceSpanPathParameters,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getTraceSpan>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getTraceSpan>>,
-					TError,
-					Awaited<ReturnType<typeof getTraceSpan>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTraceSpan>>, TError>;
-};
-/**
- * Returns one span with every attribute, resource attribute and event. Values are returned whole. It returns only the stored span: its tree stats come with it in any span list, and the spans around it come from the children, descendants and ancestors routes.
- * @summary Get span of a trace
- */
-export function useGetTraceSpan<
-	TData = Awaited<ReturnType<typeof getTraceSpan>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetTraceSpanPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getTraceSpan>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getTraceSpan>>,
-					TError,
-					Awaited<ReturnType<typeof getTraceSpan>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTraceSpan>>, TError>;
-};
-/**
- * Returns one span with every attribute, resource attribute and event. Values are returned whole. It returns only the stored span: its tree stats come with it in any span list, and the spans around it come from the children, descendants and ancestors routes.
- * @summary Get span of a trace
- */
-export function useGetTraceSpan<
-	TData = Awaited<ReturnType<typeof getTraceSpan>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetTraceSpanPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getTraceSpan>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTraceSpan>>, TError>;
-};
-/**
- * Returns one span with every attribute, resource attribute and event. Values are returned whole. It returns only the stored span: its tree stats come with it in any span list, and the spans around it come from the children, descendants and ancestors routes.
- * @summary Get span of a trace
- */
+
 export function useGetTraceSpan<
 	TData = Awaited<ReturnType<typeof getTraceSpan>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ traceID, spanID }: GetTraceSpanPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getTraceSpan>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getTraceSpan>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTraceSpan>>, TError>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetTraceSpanQueryOptions({ traceID, spanID }, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTraceSpan>>, TError>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetTraceSpan} query
+ * @summary Get span of a trace
  */
 export const invalidateGetTraceSpan = async (
 	queryClient: QueryClient,
@@ -847,15 +533,10 @@ export const getListTraceSpanAncestorsQueryKey = (
 	{ traceID, spanID }: ListTraceSpanAncestorsPathParameters,
 	params?: ListTraceSpanAncestorsParams,
 ) => {
-	const queryKey = [
+	return [
 		`/api/v1/traces/${traceID}/spans/${spanID}/ancestors`,
 		...(params ? [params] : []),
 	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof listTraceSpanAncestors>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
 };
 
 export const getListTraceSpanAncestorsQueryOptions = <
@@ -865,12 +546,10 @@ export const getListTraceSpanAncestorsQueryOptions = <
 	{ traceID, spanID }: ListTraceSpanAncestorsPathParameters,
 	params?: ListTraceSpanAncestorsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listTraceSpanAncestors>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listTraceSpanAncestors>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -898,13 +577,7 @@ export const getListTraceSpanAncestorsQueryOptions = <
 		Awaited<ReturnType<typeof listTraceSpanAncestors>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listTraceSpanAncestors>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ListTraceSpanAncestorsQueryResult = NonNullable<
@@ -914,106 +587,9 @@ export type ListTraceSpanAncestorsQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns a page of the spans above a span: the chain of parents from the span up to its root, the parent first, and nothing from other branches. The span itself is not included. It takes the same parameters as the span list. The list is empty for a root, and stops where a parent was never received.
  * @summary List ancestors of a span
  */
-export function useListTraceSpanAncestors<
-	TData = Awaited<ReturnType<typeof listTraceSpanAncestors>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: ListTraceSpanAncestorsPathParameters,
-	params: undefined | ListTraceSpanAncestorsParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listTraceSpanAncestors>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listTraceSpanAncestors>>,
-					TError,
-					Awaited<ReturnType<typeof listTraceSpanAncestors>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listTraceSpanAncestors>>,
-		TError
-	>;
-};
-/**
- * Returns a page of the spans above a span: the chain of parents from the span up to its root, the parent first, and nothing from other branches. The span itself is not included. It takes the same parameters as the span list. The list is empty for a root, and stops where a parent was never received.
- * @summary List ancestors of a span
- */
-export function useListTraceSpanAncestors<
-	TData = Awaited<ReturnType<typeof listTraceSpanAncestors>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: ListTraceSpanAncestorsPathParameters,
-	params?: ListTraceSpanAncestorsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listTraceSpanAncestors>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listTraceSpanAncestors>>,
-					TError,
-					Awaited<ReturnType<typeof listTraceSpanAncestors>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listTraceSpanAncestors>>,
-		TError
-	>;
-};
-/**
- * Returns a page of the spans above a span: the chain of parents from the span up to its root, the parent first, and nothing from other branches. The span itself is not included. It takes the same parameters as the span list. The list is empty for a root, and stops where a parent was never received.
- * @summary List ancestors of a span
- */
-export function useListTraceSpanAncestors<
-	TData = Awaited<ReturnType<typeof listTraceSpanAncestors>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: ListTraceSpanAncestorsPathParameters,
-	params?: ListTraceSpanAncestorsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listTraceSpanAncestors>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listTraceSpanAncestors>>,
-		TError
-	>;
-};
-/**
- * Returns a page of the spans above a span: the chain of parents from the span up to its root, the parent first, and nothing from other branches. The span itself is not included. It takes the same parameters as the span list. The list is empty for a root, and stops where a parent was never received.
- * @summary List ancestors of a span
- */
+
 export function useListTraceSpanAncestors<
 	TData = Awaited<ReturnType<typeof listTraceSpanAncestors>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
@@ -1021,44 +597,28 @@ export function useListTraceSpanAncestors<
 	{ traceID, spanID }: ListTraceSpanAncestorsPathParameters,
 	params?: ListTraceSpanAncestorsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listTraceSpanAncestors>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listTraceSpanAncestors>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listTraceSpanAncestors>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getListTraceSpanAncestorsQueryOptions(
 		{ traceID, spanID },
 		params,
 		options,
 	);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listTraceSpanAncestors>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useListTraceSpanAncestors} query
+ * @summary List ancestors of a span
  */
 export const invalidateListTraceSpanAncestors = async (
 	queryClient: QueryClient,
@@ -1095,15 +655,10 @@ export const getListTraceSpanChildrenQueryKey = (
 	{ traceID, spanID }: ListTraceSpanChildrenPathParameters,
 	params?: ListTraceSpanChildrenParams,
 ) => {
-	const queryKey = [
+	return [
 		`/api/v1/traces/${traceID}/spans/${spanID}/children`,
 		...(params ? [params] : []),
 	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof listTraceSpanChildren>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
 };
 
 export const getListTraceSpanChildrenQueryOptions = <
@@ -1113,12 +668,10 @@ export const getListTraceSpanChildrenQueryOptions = <
 	{ traceID, spanID }: ListTraceSpanChildrenPathParameters,
 	params?: ListTraceSpanChildrenParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listTraceSpanChildren>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listTraceSpanChildren>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -1145,13 +698,7 @@ export const getListTraceSpanChildrenQueryOptions = <
 		Awaited<ReturnType<typeof listTraceSpanChildren>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listTraceSpanChildren>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ListTraceSpanChildrenQueryResult = NonNullable<
@@ -1160,106 +707,9 @@ export type ListTraceSpanChildrenQueryResult = NonNullable<
 export type ListTraceSpanChildrenQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns a page of the direct children of a span, one level below it and nothing deeper, in start order. It takes the same parameters as the span list. The list is empty for a span without children.
  * @summary List children of a span
  */
-export function useListTraceSpanChildren<
-	TData = Awaited<ReturnType<typeof listTraceSpanChildren>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: ListTraceSpanChildrenPathParameters,
-	params: undefined | ListTraceSpanChildrenParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listTraceSpanChildren>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listTraceSpanChildren>>,
-					TError,
-					Awaited<ReturnType<typeof listTraceSpanChildren>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listTraceSpanChildren>>,
-		TError
-	>;
-};
-/**
- * Returns a page of the direct children of a span, one level below it and nothing deeper, in start order. It takes the same parameters as the span list. The list is empty for a span without children.
- * @summary List children of a span
- */
-export function useListTraceSpanChildren<
-	TData = Awaited<ReturnType<typeof listTraceSpanChildren>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: ListTraceSpanChildrenPathParameters,
-	params?: ListTraceSpanChildrenParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listTraceSpanChildren>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listTraceSpanChildren>>,
-					TError,
-					Awaited<ReturnType<typeof listTraceSpanChildren>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listTraceSpanChildren>>,
-		TError
-	>;
-};
-/**
- * Returns a page of the direct children of a span, one level below it and nothing deeper, in start order. It takes the same parameters as the span list. The list is empty for a span without children.
- * @summary List children of a span
- */
-export function useListTraceSpanChildren<
-	TData = Awaited<ReturnType<typeof listTraceSpanChildren>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: ListTraceSpanChildrenPathParameters,
-	params?: ListTraceSpanChildrenParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listTraceSpanChildren>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listTraceSpanChildren>>,
-		TError
-	>;
-};
-/**
- * Returns a page of the direct children of a span, one level below it and nothing deeper, in start order. It takes the same parameters as the span list. The list is empty for a span without children.
- * @summary List children of a span
- */
+
 export function useListTraceSpanChildren<
 	TData = Awaited<ReturnType<typeof listTraceSpanChildren>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
@@ -1267,44 +717,28 @@ export function useListTraceSpanChildren<
 	{ traceID, spanID }: ListTraceSpanChildrenPathParameters,
 	params?: ListTraceSpanChildrenParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listTraceSpanChildren>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listTraceSpanChildren>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listTraceSpanChildren>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getListTraceSpanChildrenQueryOptions(
 		{ traceID, spanID },
 		params,
 		options,
 	);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listTraceSpanChildren>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useListTraceSpanChildren} query
+ * @summary List children of a span
  */
 export const invalidateListTraceSpanChildren = async (
 	queryClient: QueryClient,
@@ -1341,15 +775,10 @@ export const getListTraceSpanDescendantsQueryKey = (
 	{ traceID, spanID }: ListTraceSpanDescendantsPathParameters,
 	params?: ListTraceSpanDescendantsParams,
 ) => {
-	const queryKey = [
+	return [
 		`/api/v1/traces/${traceID}/spans/${spanID}/descendants`,
 		...(params ? [params] : []),
 	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof listTraceSpanDescendants>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
 };
 
 export const getListTraceSpanDescendantsQueryOptions = <
@@ -1359,12 +788,10 @@ export const getListTraceSpanDescendantsQueryOptions = <
 	{ traceID, spanID }: ListTraceSpanDescendantsPathParameters,
 	params?: ListTraceSpanDescendantsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listTraceSpanDescendants>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listTraceSpanDescendants>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -1392,13 +819,7 @@ export const getListTraceSpanDescendantsQueryOptions = <
 		Awaited<ReturnType<typeof listTraceSpanDescendants>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listTraceSpanDescendants>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ListTraceSpanDescendantsQueryResult = NonNullable<
@@ -1408,106 +829,9 @@ export type ListTraceSpanDescendantsQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns a page of the spans below a span, at any depth, in tree order. It takes the same parameters as the span list, so view=error_origins returns the errors that started below the span.
  * @summary List descendants of a span
  */
-export function useListTraceSpanDescendants<
-	TData = Awaited<ReturnType<typeof listTraceSpanDescendants>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: ListTraceSpanDescendantsPathParameters,
-	params: undefined | ListTraceSpanDescendantsParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listTraceSpanDescendants>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listTraceSpanDescendants>>,
-					TError,
-					Awaited<ReturnType<typeof listTraceSpanDescendants>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listTraceSpanDescendants>>,
-		TError
-	>;
-};
-/**
- * Returns a page of the spans below a span, at any depth, in tree order. It takes the same parameters as the span list, so view=error_origins returns the errors that started below the span.
- * @summary List descendants of a span
- */
-export function useListTraceSpanDescendants<
-	TData = Awaited<ReturnType<typeof listTraceSpanDescendants>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: ListTraceSpanDescendantsPathParameters,
-	params?: ListTraceSpanDescendantsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listTraceSpanDescendants>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listTraceSpanDescendants>>,
-					TError,
-					Awaited<ReturnType<typeof listTraceSpanDescendants>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listTraceSpanDescendants>>,
-		TError
-	>;
-};
-/**
- * Returns a page of the spans below a span, at any depth, in tree order. It takes the same parameters as the span list, so view=error_origins returns the errors that started below the span.
- * @summary List descendants of a span
- */
-export function useListTraceSpanDescendants<
-	TData = Awaited<ReturnType<typeof listTraceSpanDescendants>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: ListTraceSpanDescendantsPathParameters,
-	params?: ListTraceSpanDescendantsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listTraceSpanDescendants>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listTraceSpanDescendants>>,
-		TError
-	>;
-};
-/**
- * Returns a page of the spans below a span, at any depth, in tree order. It takes the same parameters as the span list, so view=error_origins returns the errors that started below the span.
- * @summary List descendants of a span
- */
+
 export function useListTraceSpanDescendants<
 	TData = Awaited<ReturnType<typeof listTraceSpanDescendants>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
@@ -1515,44 +839,28 @@ export function useListTraceSpanDescendants<
 	{ traceID, spanID }: ListTraceSpanDescendantsPathParameters,
 	params?: ListTraceSpanDescendantsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listTraceSpanDescendants>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listTraceSpanDescendants>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listTraceSpanDescendants>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getListTraceSpanDescendantsQueryOptions(
 		{ traceID, spanID },
 		params,
 		options,
 	);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listTraceSpanDescendants>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useListTraceSpanDescendants} query
+ * @summary List descendants of a span
  */
 export const invalidateListTraceSpanDescendants = async (
 	queryClient: QueryClient,
@@ -1588,12 +896,7 @@ export const getTraceSummary = (
 export const getGetTraceSummaryQueryKey = ({
 	traceID,
 }: GetTraceSummaryPathParameters) => {
-	const queryKey = [`/api/v1/traces/${traceID}/summary`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getTraceSummary>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v1/traces/${traceID}/summary`] as const;
 };
 
 export const getGetTraceSummaryQueryOptions = <
@@ -1602,8 +905,10 @@ export const getGetTraceSummaryQueryOptions = <
 >(
 	{ traceID }: GetTraceSummaryPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getTraceSummary>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getTraceSummary>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -1625,13 +930,7 @@ export const getGetTraceSummaryQueryOptions = <
 		Awaited<ReturnType<typeof getTraceSummary>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getTraceSummary>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetTraceSummaryQueryResult = NonNullable<
@@ -1640,127 +939,33 @@ export type GetTraceSummaryQueryResult = NonNullable<
 export type GetTraceSummaryQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns the totals of a trace and no spans: its time range, root span, span and error counts, and whether any spans are missing. AI traces also include model and tool call counts, and token and cost totals. For the spans to look at, use the trace highlights.
  * @summary Get summary for a trace
  */
-export function useGetTraceSummary<
-	TData = Awaited<ReturnType<typeof getTraceSummary>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetTraceSummaryPathParameters,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getTraceSummary>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getTraceSummary>>,
-					TError,
-					Awaited<ReturnType<typeof getTraceSummary>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getTraceSummary>>,
-		TError
-	>;
-};
-/**
- * Returns the totals of a trace and no spans: its time range, root span, span and error counts, and whether any spans are missing. AI traces also include model and tool call counts, and token and cost totals. For the spans to look at, use the trace highlights.
- * @summary Get summary for a trace
- */
-export function useGetTraceSummary<
-	TData = Awaited<ReturnType<typeof getTraceSummary>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetTraceSummaryPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getTraceSummary>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getTraceSummary>>,
-					TError,
-					Awaited<ReturnType<typeof getTraceSummary>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getTraceSummary>>,
-		TError
-	>;
-};
-/**
- * Returns the totals of a trace and no spans: its time range, root span, span and error counts, and whether any spans are missing. AI traces also include model and tool call counts, and token and cost totals. For the spans to look at, use the trace highlights.
- * @summary Get summary for a trace
- */
-export function useGetTraceSummary<
-	TData = Awaited<ReturnType<typeof getTraceSummary>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetTraceSummaryPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getTraceSummary>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getTraceSummary>>,
-		TError
-	>;
-};
-/**
- * Returns the totals of a trace and no spans: its time range, root span, span and error counts, and whether any spans are missing. AI traces also include model and tool call counts, and token and cost totals. For the spans to look at, use the trace highlights.
- * @summary Get summary for a trace
- */
+
 export function useGetTraceSummary<
 	TData = Awaited<ReturnType<typeof getTraceSummary>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ traceID }: GetTraceSummaryPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getTraceSummary>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getTraceSummary>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getTraceSummary>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetTraceSummaryQueryOptions({ traceID }, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getTraceSummary>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetTraceSummary} query
+ * @summary Get summary for a trace
  */
 export const invalidateGetTraceSummary = async (
 	queryClient: QueryClient,
@@ -1796,15 +1001,10 @@ export const getGetTraceThreadQueryKey = (
 	{ traceID }: GetTraceThreadPathParameters,
 	params?: GetTraceThreadParams,
 ) => {
-	const queryKey = [
+	return [
 		`/api/v1/traces/${traceID}/thread`,
 		...(params ? [params] : []),
 	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getTraceThread>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
 };
 
 export const getGetTraceThreadQueryOptions = <
@@ -1814,8 +1014,10 @@ export const getGetTraceThreadQueryOptions = <
 	{ traceID }: GetTraceThreadPathParameters,
 	params?: GetTraceThreadParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getTraceThread>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getTraceThread>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -1837,13 +1039,7 @@ export const getGetTraceThreadQueryOptions = <
 		Awaited<ReturnType<typeof getTraceThread>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getTraceThread>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetTraceThreadQueryResult = NonNullable<
@@ -1852,94 +1048,9 @@ export type GetTraceThreadQueryResult = NonNullable<
 export type GetTraceThreadQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns the gen_ai spans of a trace, LLM calls, tool calls and agent spans, in timestamp order. The messages a span carries are decoded into formattedInput and formattedOutput, with formatterWarnings holding what the converter could not resolve; a span without messages has both empty. Pass nextCursor as after or prevCursor as before to page, or spanId to open the page around a span.
  * @summary Get thread view for a trace
  */
-export function useGetTraceThread<
-	TData = Awaited<ReturnType<typeof getTraceThread>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetTraceThreadPathParameters,
-	params: undefined | GetTraceThreadParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getTraceThread>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getTraceThread>>,
-					TError,
-					Awaited<ReturnType<typeof getTraceThread>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getTraceThread>>,
-		TError
-	>;
-};
-/**
- * Returns the gen_ai spans of a trace, LLM calls, tool calls and agent spans, in timestamp order. The messages a span carries are decoded into formattedInput and formattedOutput, with formatterWarnings holding what the converter could not resolve; a span without messages has both empty. Pass nextCursor as after or prevCursor as before to page, or spanId to open the page around a span.
- * @summary Get thread view for a trace
- */
-export function useGetTraceThread<
-	TData = Awaited<ReturnType<typeof getTraceThread>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetTraceThreadPathParameters,
-	params?: GetTraceThreadParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getTraceThread>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getTraceThread>>,
-					TError,
-					Awaited<ReturnType<typeof getTraceThread>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getTraceThread>>,
-		TError
-	>;
-};
-/**
- * Returns the gen_ai spans of a trace, LLM calls, tool calls and agent spans, in timestamp order. The messages a span carries are decoded into formattedInput and formattedOutput, with formatterWarnings holding what the converter could not resolve; a span without messages has both empty. Pass nextCursor as after or prevCursor as before to page, or spanId to open the page around a span.
- * @summary Get thread view for a trace
- */
-export function useGetTraceThread<
-	TData = Awaited<ReturnType<typeof getTraceThread>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetTraceThreadPathParameters,
-	params?: GetTraceThreadParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getTraceThread>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getTraceThread>>,
-		TError
-	>;
-};
-/**
- * Returns the gen_ai spans of a trace, LLM calls, tool calls and agent spans, in timestamp order. The messages a span carries are decoded into formattedInput and formattedOutput, with formatterWarnings holding what the converter could not resolve; a span without messages has both empty. Pass nextCursor as after or prevCursor as before to page, or spanId to open the page around a span.
- * @summary Get thread view for a trace
- */
+
 export function useGetTraceThread<
 	TData = Awaited<ReturnType<typeof getTraceThread>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
@@ -1947,40 +1058,28 @@ export function useGetTraceThread<
 	{ traceID }: GetTraceThreadPathParameters,
 	params?: GetTraceThreadParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getTraceThread>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getTraceThread>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getTraceThread>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetTraceThreadQueryOptions(
 		{ traceID },
 		params,
 		options,
 	);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getTraceThread>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetTraceThread} query
+ * @summary Get thread view for a trace
  */
 export const invalidateGetTraceThread = async (
 	queryClient: QueryClient,
@@ -2014,8 +1113,6 @@ export const getFlamegraph = (
 	});
 };
 
-export const getGetFlamegraphMutationKey = () => ['getFlamegraph'] as const;
-
 export const getGetFlamegraphMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -2023,16 +1120,22 @@ export const getGetFlamegraphMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof getFlamegraph>>,
 		TError,
-		GetFlamegraphMutationVariables,
+		{
+			pathParams: GetFlamegraphPathParameters;
+			data?: BodyType<SpantypesPostableFlamegraphDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof getFlamegraph>>,
 	TError,
-	GetFlamegraphMutationVariables,
+	{
+		pathParams: GetFlamegraphPathParameters;
+		data?: BodyType<SpantypesPostableFlamegraphDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getGetFlamegraphMutationKey();
+	const mutationKey = ['getFlamegraph'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -2043,7 +1146,10 @@ export const getGetFlamegraphMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof getFlamegraph>>,
-		GetFlamegraphMutationVariables
+		{
+			pathParams: GetFlamegraphPathParameters;
+			data?: BodyType<SpantypesPostableFlamegraphDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -2060,35 +1166,33 @@ export type GetFlamegraphMutationBody =
 	| BodyType<SpantypesPostableFlamegraphDTO>
 	| undefined;
 export type GetFlamegraphMutationError = ErrorType<RenderErrorResponseDTO>;
-export type GetFlamegraphMutationVariables = {
-	pathParams: GetFlamegraphPathParameters;
-	data?: BodyType<SpantypesPostableFlamegraphDTO>;
-};
 
 /**
- * Returns the flamegraph view of spans for a given trace ID.
  * @summary Get flamegraph view for a trace
  */
 export const useGetFlamegraph = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof getFlamegraph>>,
-			TError,
-			GetFlamegraphMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof getFlamegraph>>,
+		TError,
+		{
+			pathParams: GetFlamegraphPathParameters;
+			data?: BodyType<SpantypesPostableFlamegraphDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof getFlamegraph>>,
 	TError,
-	GetFlamegraphMutationVariables,
+	{
+		pathParams: GetFlamegraphPathParameters;
+		data?: BodyType<SpantypesPostableFlamegraphDTO>;
+	},
 	TContext
 > => {
-	return useMutation(getGetFlamegraphMutationOptions(options), queryClient);
+	return useMutation(getGetFlamegraphMutationOptions(options));
 };
 /**
  * Returns the waterfall view of spans including all spans if total spans are under a limit, a max count otherwise. Aggregations are dropped compared to v3. A span carrying gen_ai input or output messages also has them decoded into formattedInput and formattedOutput, with formatterWarnings holding what the converter could not resolve.
@@ -2108,8 +1212,6 @@ export const getWaterfallV4 = (
 	});
 };
 
-export const getGetWaterfallV4MutationKey = () => ['getWaterfallV4'] as const;
-
 export const getGetWaterfallV4MutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -2117,16 +1219,22 @@ export const getGetWaterfallV4MutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof getWaterfallV4>>,
 		TError,
-		GetWaterfallV4MutationVariables,
+		{
+			pathParams: GetWaterfallV4PathParameters;
+			data?: BodyType<SpantypesPostableWaterfallDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof getWaterfallV4>>,
 	TError,
-	GetWaterfallV4MutationVariables,
+	{
+		pathParams: GetWaterfallV4PathParameters;
+		data?: BodyType<SpantypesPostableWaterfallDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getGetWaterfallV4MutationKey();
+	const mutationKey = ['getWaterfallV4'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -2137,7 +1245,10 @@ export const getGetWaterfallV4MutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof getWaterfallV4>>,
-		GetWaterfallV4MutationVariables
+		{
+			pathParams: GetWaterfallV4PathParameters;
+			data?: BodyType<SpantypesPostableWaterfallDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -2154,33 +1265,31 @@ export type GetWaterfallV4MutationBody =
 	| BodyType<SpantypesPostableWaterfallDTO>
 	| undefined;
 export type GetWaterfallV4MutationError = ErrorType<RenderErrorResponseDTO>;
-export type GetWaterfallV4MutationVariables = {
-	pathParams: GetWaterfallV4PathParameters;
-	data?: BodyType<SpantypesPostableWaterfallDTO>;
-};
 
 /**
- * Returns the waterfall view of spans including all spans if total spans are under a limit, a max count otherwise. Aggregations are dropped compared to v3. A span carrying gen_ai input or output messages also has them decoded into formattedInput and formattedOutput, with formatterWarnings holding what the converter could not resolve.
  * @summary Get waterfall view for a trace
  */
 export const useGetWaterfallV4 = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof getWaterfallV4>>,
-			TError,
-			GetWaterfallV4MutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof getWaterfallV4>>,
+		TError,
+		{
+			pathParams: GetWaterfallV4PathParameters;
+			data?: BodyType<SpantypesPostableWaterfallDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof getWaterfallV4>>,
 	TError,
-	GetWaterfallV4MutationVariables,
+	{
+		pathParams: GetWaterfallV4PathParameters;
+		data?: BodyType<SpantypesPostableWaterfallDTO>;
+	},
 	TContext
 > => {
-	return useMutation(getGetWaterfallV4MutationOptions(options), queryClient);
+	return useMutation(getGetWaterfallV4MutationOptions(options));
 };

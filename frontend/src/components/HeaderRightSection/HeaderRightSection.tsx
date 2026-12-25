@@ -1,11 +1,11 @@
-import { useCallback } from 'react';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useCallback, useState } from 'react';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { Dot, Globe, Inbox, SquarePen } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import Noz from 'components/Noz/Noz';
 import { NOZ_TOOLTIP_TITLE } from 'components/Noz/Noz.constants';
-import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
+import { Popover } from 'antd';
 import logEvent from 'api/common/logEvent';
 import { AIAssistantEvents } from 'container/AIAssistant/events';
 import { normalizePage } from 'container/AIAssistant/hooks/useAIAssistantAnalyticsContext';
@@ -38,35 +38,57 @@ function HeaderRightSection({
 	enableFeedback,
 	shareModalExtraOption,
 }: HeaderRightSectionProps): JSX.Element | null {
-	const pathname = useAppPathname();
+	const location = useAppLocation();
 
-	const feedbackPopover = usePopoverHandle();
+	const [openFeedbackModal, setOpenFeedbackModal] = useState(false);
+	const [openShareURLModal, setOpenShareURLModal] = useState(false);
+	const [openAnnouncementsModal, setOpenAnnouncementsModal] = useState(false);
 
 	const { isCloudUser, isEnterpriseSelfHostedUser } = useGetTenantLicense();
 	const isAIAssistantEnabled = useIsAIAssistantEnabled();
 
 	const handleOpenFeedbackModal = useCallback((): void => {
 		logEvent('Feedback: Clicked', {
-			page: pathname,
+			page: location.pathname,
 		});
-	}, [pathname]);
+
+		setOpenFeedbackModal(true);
+		setOpenShareURLModal(false);
+		setOpenAnnouncementsModal(false);
+	}, [location.pathname]);
 
 	const handleOpenAIAssistant = useCallback((): void => {
 		void logEvent(AIAssistantEvents.Opened, {
 			source: 'header',
-			currentPage: normalizePage(pathname),
+			currentPage: normalizePage(location.pathname),
 		});
 		openAIAssistant();
-	}, [pathname]);
+	}, [location.pathname]);
 
 	const handleOpenShareURLModal = useCallback((): void => {
 		logEvent('Share: Clicked', {
-			page: pathname,
+			page: location.pathname,
 		});
-	}, [pathname]);
+
+		setOpenShareURLModal(true);
+		setOpenFeedbackModal(false);
+		setOpenAnnouncementsModal(false);
+	}, [location.pathname]);
 
 	const handleCloseFeedbackModal = (): void => {
-		feedbackPopover.close();
+		setOpenFeedbackModal(false);
+	};
+
+	const handleOpenFeedbackModalChange = (open: boolean): void => {
+		setOpenFeedbackModal(open);
+	};
+
+	const handleOpenAnnouncementsModalChange = (open: boolean): void => {
+		setOpenAnnouncementsModal(open);
+	};
+
+	const handleOpenShareURLModalChange = (open: boolean): void => {
+		setOpenShareURLModal(open);
 	};
 
 	const isLicenseEnabled = isEnterpriseSelfHostedUser || isCloudUser;
@@ -124,78 +146,80 @@ function HeaderRightSection({
 
 			{enableFeedback && isLicenseEnabled && (
 				<Popover
-					handle={feedbackPopover}
-					side="bottom"
-					align="end"
-					width={460}
-					maxWidth={460}
-					nativeButton
-					trigger={
-						<Button
-							color="primary"
-							variant="link"
-							size="md"
-							icon
-							aria-label="Feedback"
-							onClick={handleOpenFeedbackModal}
-						>
-							<SquarePen size={14} />
-						</Button>
-					}
+					rootClassName="header-section-popover-root"
+					className="shareable-link-popover"
+					placement="bottomRight"
+					content={<FeedbackModal onClose={handleCloseFeedbackModal} />}
+					destroyTooltipOnHide
+					arrow={false}
+					trigger="click"
+					open={openFeedbackModal}
+					onOpenChange={handleOpenFeedbackModalChange}
 				>
-					<FeedbackModal onClose={handleCloseFeedbackModal} />
+					<Button
+						color="primary"
+						variant="link"
+						size="md"
+						icon
+						aria-label="Feedback"
+						onClick={handleOpenFeedbackModal}
+					>
+						<SquarePen size={14} />
+					</Button>
 				</Popover>
 			)}
 
 			{enableAnnouncements && (
 				<Popover
-					side="bottom"
-					align="end"
-					width={460}
-					maxWidth={460}
-					nativeButton
-					trigger={
-						<Button
-							color="primary"
-							variant="link"
-							size="md"
-							icon
-							aria-label="Announcements"
-							onClick={(): void => {
-								logEvent('Announcements: Clicked', {
-									page: pathname,
-								});
-							}}
-						>
-							<Inbox size={14} />
-						</Button>
-					}
+					rootClassName="header-section-popover-root"
+					className="shareable-link-popover"
+					placement="bottomRight"
+					content={<AnnouncementsModal />}
+					arrow={false}
+					destroyTooltipOnHide
+					trigger="click"
+					open={openAnnouncementsModal}
+					onOpenChange={handleOpenAnnouncementsModalChange}
 				>
-					<AnnouncementsModal />
+					<Button
+						color="primary"
+						variant="link"
+						size="md"
+						icon
+						aria-label="Announcements"
+						onClick={(): void => {
+							logEvent('Announcements: Clicked', {
+								page: location.pathname,
+							});
+						}}
+					>
+						<Inbox size={14} />
+					</Button>
 				</Popover>
 			)}
 
 			{enableShare && (
 				<Popover
-					side="bottom"
-					align="end"
-					width={460}
-					maxWidth={460}
-					nativeButton
-					trigger={
-						<Button
-							color="primary"
-							variant="link"
-							size="md"
-							icon
-							aria-label="Share"
-							onClick={handleOpenShareURLModal}
-						>
-							<Globe size={14} />
-						</Button>
-					}
+					rootClassName="header-section-popover-root"
+					className="shareable-link-popover"
+					placement="bottomRight"
+					content={<ShareURLModal extraOption={shareModalExtraOption} />}
+					open={openShareURLModal}
+					destroyTooltipOnHide
+					arrow={false}
+					trigger="click"
+					onOpenChange={handleOpenShareURLModalChange}
 				>
-					<ShareURLModal extraOption={shareModalExtraOption} />
+					<Button
+						color="primary"
+						variant="link"
+						size="md"
+						icon
+						aria-label="Share"
+						onClick={handleOpenShareURLModal}
+					>
+						<Globe size={14} />
+					</Button>
 				</Popover>
 			)}
 		</div>

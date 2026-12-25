@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
-import { ResizeTable, type ResizeTableColumn } from 'components/ResizeTable';
+import type { ColumnsType } from 'antd/lib/table';
+import { ResizeTable } from 'components/ResizeTable';
 import FieldRenderer from 'container/LogDetailedView/FieldRenderer';
+import { DataType } from 'container/LogDetailedView/LogDetailedView.types';
 
 import styles from './EventsContent.module.scss';
 
@@ -15,12 +17,14 @@ export function EventContents({
 		[data],
 	);
 
-	const columns: ResizeTableColumn<(typeof tableData)[number]>[] = [
+	const columns: ColumnsType<DataType> = [
 		{
 			title: 'Key',
 			dataIndex: 'key',
 			key: 'key',
 			width: 50,
+			align: 'left',
+			className: 'attribute-pin value-field-container',
 			render: (field: string): JSX.Element => <FieldRenderer field={field} />,
 		},
 		{
@@ -28,7 +32,9 @@ export function EventContents({
 			dataIndex: 'value',
 			key: 'value',
 			width: 50,
+			align: 'left',
 			ellipsis: true,
+			className: 'attribute-name',
 			render: (field: string): JSX.Element => <FieldRenderer field={field} />,
 		},
 	];
@@ -36,6 +42,7 @@ export function EventContents({
 	return (
 		<ResizeTable
 			columns={columns}
+			tableLayout="fixed"
 			dataSource={tableData}
 			pagination={false}
 			showHeader={false}

@@ -1,4 +1,3 @@
-import { keepPreviousData } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Combobox } from '@signozhq/ui/combobox';
 import { TelemetrytypesFieldDataTypeDTO } from 'api/generated/services/sigNoz.schemas';
@@ -40,7 +39,7 @@ export default function DistributionFieldSelect({
 			fieldDataType: TelemetrytypesFieldDataTypeDTO.number,
 		},
 		queryData.builderQueryType,
-		{ placeholderData: keepPreviousData },
+		{ keepPreviousData: true },
 	);
 
 	const [aggregation] = queryData.aggregations ?? [];

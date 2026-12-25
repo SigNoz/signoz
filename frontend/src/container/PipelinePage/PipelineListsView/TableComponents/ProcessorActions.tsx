@@ -1,16 +1,16 @@
+import { IconListStyle } from '../styles';
 import DeleteAction from './TableActions/DeleteAction';
 import EditAction from './TableActions/EditAction';
-import listStyles from 'container/PipelinePage/PipelineListsView/PipelineListsView.module.scss';
 
 function ProcessorActions({
 	editAction,
 	deleteAction,
 }: ProcessorActionsProps): JSX.Element {
 	return (
-		<div className={listStyles.iconList}>
+		<IconListStyle>
 			<EditAction editAction={editAction} isPipelineAction={false} />
 			<DeleteAction deleteAction={deleteAction} isPipelineAction={false} />
-		</div>
+		</IconListStyle>
 	);
 }
 

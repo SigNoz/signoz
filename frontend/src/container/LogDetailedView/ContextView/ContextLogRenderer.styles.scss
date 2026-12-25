@@ -1,5 +1,5 @@
 .context-log-renderer {
-	&__list {
+	.virtuoso-list {
 		overflow-y: hidden !important;
 		&::-webkit-scrollbar {
 			width: 0.3rem;
@@ -22,23 +22,8 @@
 			width: fit-content;
 		}
 	}
-	&__loading {
-		height: 100%;
-		padding: 16px;
-	}
-
 	&__item {
-		display: flex;
-		align-items: center;
 		width: 100%;
-		justify-content: flex-start;
-		min-height: 24px;
-		padding: 0;
-		border: none;
-		background: transparent;
-		color: inherit;
-		font: inherit;
-		text-align: left;
 		.raw-log-content {
 			cursor: pointer;
 		}

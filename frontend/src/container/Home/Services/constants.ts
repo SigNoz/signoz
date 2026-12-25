@@ -1,47 +1,33 @@
-import { SelectItemKind } from '@signozhq/ui/select';
-import { TableColumnDef } from 'components/TanStackTableView';
+import { TableProps } from 'antd';
 import { ServicesList } from 'types/api/metrics/getService';
-
-const STATIC_COLUMN = {
-	enableSort: false,
-	enableMove: false,
-	enableResize: false,
-	enableRemove: false,
-	canBeHidden: false,
-	width: { default: '25%', min: '25%' },
-};
 
 export const getColumns = (
 	isMetricData: boolean,
-): TableColumnDef<ServicesList>[] => [
+): TableProps<ServicesList>['columns'] => [
 	{
-		...STATIC_COLUMN,
-		id: 'serviceName',
-		header: 'APPLICATION',
-		accessorKey: 'serviceName',
-		cell: ({ row }): string => row.serviceName,
+		title: 'APPLICATION',
+		dataIndex: 'serviceName',
+		key: 'serviceName',
 	},
 	{
-		...STATIC_COLUMN,
-		id: 'p99',
-		header: 'P99 LATENCY (in ms)',
-		accessorKey: 'p99',
-		cell: ({ row }): string =>
-			isMetricData ? row.p99.toFixed(2) : (row.p99 / 1000000).toFixed(2),
+		title: 'P99 LATENCY (in ms)',
+		dataIndex: 'p99',
+		key: 'p99',
+		render: (value: number): string =>
+			isMetricData ? value.toFixed(2) : (value / 1000000).toFixed(2),
 	},
 	{
-		...STATIC_COLUMN,
-		id: 'errorRate',
-		header: 'ERROR RATE (% of total)',
-		accessorKey: 'errorRate',
-		cell: ({ row }): string => row.errorRate.toFixed(2),
+		title: 'ERROR RATE (% of total)',
+		dataIndex: 'errorRate',
+		key: 'errorRate',
+
+		render: (value: number): string => value.toFixed(2),
 	},
 	{
-		...STATIC_COLUMN,
-		id: 'callRate',
-		header: 'OPS / SEC',
-		accessorKey: 'callRate',
-		cell: ({ row }): string => row.callRate.toFixed(2),
+		title: 'OPS / SEC',
+		dataIndex: 'callRate',
+		key: 'callRate',
+		render: (value: number): string => value.toFixed(2),
 	},
 ];
 
@@ -95,11 +81,3 @@ export const TIME_PICKER_OPTIONS = [
 		label: 'Last 1 month',
 	},
 ];
-
-export const TIME_PICKER_ITEMS = TIME_PICKER_OPTIONS.map(
-	({ value, label }) => ({
-		type: SelectItemKind.Item,
-		value: String(value),
-		label,
-	}),
-);

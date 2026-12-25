@@ -1,17 +1,21 @@
 import { KeyboardEvent, useCallback } from 'react';
+import MEditor from '@monaco-editor/react';
 import { TriangleAlert } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
-import { Drawer } from '@signozhq/ui/drawer';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
+import { Drawer } from 'antd';
 import logEvent from 'api/common/logEvent';
-import CodeEditor from 'components/CodeEditor';
 import type { DashboardtypesGettableDashboardV2DTO } from 'api/generated/services/sigNoz.schemas';
 import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
 import { useCopyToClipboard } from 'react-use';
 import { toast } from '@signozhq/ui/toast';
 
+import {
+	defineJsonEditorTheme,
+	JSON_EDITOR_THEME,
+} from 'lib/monaco/jsonEditorTheme';
 import styles from './JsonEditorDrawer.module.scss';
 import JsonEditorToolbar from './JsonEditorToolbar';
 import { useJsonEditor } from './useJsonEditor';
@@ -126,112 +130,112 @@ function JsonEditorDrawer({
 
 	return (
 		<Drawer
-			type="task"
-			stack="overlay"
 			title="Dashboard JSON"
-			width="wide"
+			placement="right"
+			width={660}
 			onClose={onClose}
 			open={isOpen}
-			footerPrefix={
-				<div className={styles.footerStatus}>
-					<Tooltip title={validity.valid ? undefined : validationText}>
-						<span
-							className={cx(styles.validation, {
-								[styles.validationValid]: validity.valid,
-								[styles.validationInvalid]: !validity.valid,
-							})}
-						>
-							<Typography
-								variant="code"
-								size="small"
-								weight="regular"
-								color="inherit"
-								as="span"
-								display="inline"
-								textOverflow="visible"
-								data-testid="json-editor-validation"
-							>
-								{validationText}
-							</Typography>
-						</span>
-					</Tooltip>
-					{danglingWarning && (
-						<Tooltip title={danglingPanelIds.join(', ')}>
+			rootClassName={styles.root}
+			footer={
+				<div className={styles.footer}>
+					<div className={styles.footerStatus}>
+						<Tooltip title={validity.valid ? undefined : validationText}>
 							<span
-								className={styles.danglingWarning}
-								data-testid="json-editor-dangling-warning"
+								className={cx(styles.validation, {
+									[styles.validationValid]: validity.valid,
+									[styles.validationInvalid]: !validity.valid,
+								})}
 							>
-								<TriangleAlert size={12} className={styles.warningIcon} />
-								<span className={styles.warningText}>
-									<Typography
-										variant="paragraph"
-										size="small"
-										weight="regular"
-										color="warning"
-										as="span"
-										display="inline"
-										textOverflow="visible"
-									>
-										{danglingWarning}
-									</Typography>
-								</span>
+								<Typography
+									variant="code"
+									size="small"
+									weight="regular"
+									color="inherit"
+									as="span"
+									display="inline"
+									textOverflow="visible"
+									data-testid="json-editor-validation"
+								>
+									{validationText}
+								</Typography>
 							</span>
 						</Tooltip>
-					)}
-					{missingRefWarning && (
-						<Tooltip title={missingPanelRefs.join(', ')}>
-							<span
-								className={styles.danglingWarning}
-								data-testid="json-editor-missing-ref-warning"
-							>
-								<TriangleAlert size={12} className={styles.warningIcon} />
-								<span className={styles.warningText}>
-									<Typography
-										variant="paragraph"
-										size="small"
-										weight="regular"
-										color="warning"
-										as="span"
-										display="inline"
-										textOverflow="visible"
-									>
-										{missingRefWarning}
-									</Typography>
+						{danglingWarning && (
+							<Tooltip title={danglingPanelIds.join(', ')}>
+								<span
+									className={styles.danglingWarning}
+									data-testid="json-editor-dangling-warning"
+								>
+									<TriangleAlert size={12} className={styles.warningIcon} />
+									<span className={styles.warningText}>
+										<Typography
+											variant="paragraph"
+											size="small"
+											weight="regular"
+											color="warning"
+											as="span"
+											display="inline"
+											textOverflow="visible"
+										>
+											{danglingWarning}
+										</Typography>
+									</span>
 								</span>
-							</span>
-						</Tooltip>
-					)}
-				</div>
-			}
-			footerSuffix={
-				<>
-					<Button
-						variant="outlined"
-						color="secondary"
-						size="md"
-						testId="json-editor-cancel"
-						onClick={onClose}
-					>
-						Cancel
-					</Button>
-					<AuthZTooltip
-						checks={readOnlyChecks}
-						disabledTooltip={readOnly ? readOnlyTooltip : undefined}
-					>
+							</Tooltip>
+						)}
+						{missingRefWarning && (
+							<Tooltip title={missingPanelRefs.join(', ')}>
+								<span
+									className={styles.danglingWarning}
+									data-testid="json-editor-missing-ref-warning"
+								>
+									<TriangleAlert size={12} className={styles.warningIcon} />
+									<span className={styles.warningText}>
+										<Typography
+											variant="paragraph"
+											size="small"
+											weight="regular"
+											color="warning"
+											as="span"
+											display="inline"
+											textOverflow="visible"
+										>
+											{missingRefWarning}
+										</Typography>
+									</span>
+								</span>
+							</Tooltip>
+						)}
+					</div>
+					<div className={styles.footerActions}>
 						<Button
-							disabledTooltip={applyDisabledReason}
-							variant="solid"
-							color="primary"
+							variant="outlined"
+							color="secondary"
 							size="md"
-							testId="json-editor-apply"
-							disabled={applyDisabled}
-							loading={isSaving}
-							onClick={readOnly ? undefined : (): void => void apply()}
+							testId="json-editor-cancel"
+							onClick={onClose}
 						>
-							Apply changes
+							Cancel
 						</Button>
-					</AuthZTooltip>
-				</>
+						<AuthZTooltip
+							checks={readOnlyChecks}
+							disabledTooltip={readOnly ? readOnlyTooltip : undefined}
+						>
+							<Button
+								disabledTooltip={applyDisabledReason}
+								variant="solid"
+								color="primary"
+								size="md"
+								testId="json-editor-apply"
+								disabled={applyDisabled}
+								loading={isSaving}
+								onClick={readOnly ? undefined : (): void => void apply()}
+							>
+								Apply changes
+							</Button>
+						</AuthZTooltip>
+					</div>
+				</div>
 			}
 		>
 			{/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
@@ -245,14 +249,24 @@ function JsonEditorDrawer({
 					onReset={reset}
 				/>
 				<div className={styles.editor}>
-					<CodeEditor
+					<MEditor
 						language="json"
+						height="100%"
 						value={draft}
-						onChange={setDraft}
-						readOnly={readOnly}
-						fontFamily="Space Mono"
-						lineHeight={18}
-						wrapLines={false}
+						onChange={(value): void => setDraft(value ?? '')}
+						options={{
+							readOnly,
+							scrollbar: { alwaysConsumeMouseWheel: false },
+							minimap: { enabled: false },
+							fontSize: 13,
+							fontFamily: 'Space Mono',
+						}}
+						theme="vs-dark"
+						onMount={(editor, monaco): void => {
+							defineJsonEditorTheme(monaco, editor.getContainerDomNode());
+							monaco.editor.setTheme(JSON_EDITOR_THEME);
+							void document.fonts.ready.then(() => monaco.editor.remeasureFonts());
+						}}
 					/>
 				</div>
 			</div>

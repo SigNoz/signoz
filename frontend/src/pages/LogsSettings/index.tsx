@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import RouteTab from 'components/RouteTab';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useAppLocation } from 'lib/router/useAppLocation';
 
 import { getLogsSettingsRoute } from './config';
 
 function LogsSettings(): JSX.Element {
-	const pathname = useAppPathname();
+	const { pathname } = useAppLocation();
 	const { t } = useTranslation();
 
 	const routes = useMemo(() => getLogsSettingsRoute(t), [t]);

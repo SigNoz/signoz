@@ -17,10 +17,10 @@ React-based web interface for [SigNoz](https://signoz.io), the open-source obser
 
 ## Tech Stack
 
-- **Framework:** React 19 + TypeScript
+- **Framework:** React 18 + TypeScript
 - **Build:** Vite
-- **State:** React Query, Zustand
-- **Styling:** CSS Modules, `@signozhq/ui`
+- **State:** React Query, Zustand, Redux Toolkit (legacy)
+- **Styling:** CSS Modules, Ant Design (legacy)
 - **Charts:** uPlot
 - **Testing:** Jest
 
@@ -116,7 +116,7 @@ src/
 ├── hooks/        # Custom React hooks
 ├── pages/        # Route pages
 ├── providers/    # React context providers
-├── store/        # Zustand stores
+├── store/        # Redux store
 └── types/        # TypeScript definitions
 ```
 

@@ -4,13 +4,12 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation } from '@tanstack/react-query';
+import { useMutation } from 'react-query';
 import type {
 	MutationFunction,
-	QueryClient,
 	UseMutationOptions,
 	UseMutationResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	QueryRangePreviewV5200,
@@ -43,9 +42,6 @@ export const queryVariableValues = (
 	});
 };
 
-export const getQueryVariableValuesMutationKey = () =>
-	['queryVariableValues'] as const;
-
 export const getQueryVariableValuesMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -53,16 +49,16 @@ export const getQueryVariableValuesMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof queryVariableValues>>,
 		TError,
-		QueryVariableValuesMutationVariables,
+		{ data?: BodyType<Querybuildertypesv5VariableValuesRequestDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof queryVariableValues>>,
 	TError,
-	QueryVariableValuesMutationVariables,
+	{ data?: BodyType<Querybuildertypesv5VariableValuesRequestDTO> },
 	TContext
 > => {
-	const mutationKey = getQueryVariableValuesMutationKey();
+	const mutationKey = ['queryVariableValues'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -73,7 +69,7 @@ export const getQueryVariableValuesMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof queryVariableValues>>,
-		QueryVariableValuesMutationVariables
+		{ data?: BodyType<Querybuildertypesv5VariableValuesRequestDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -91,37 +87,27 @@ export type QueryVariableValuesMutationBody =
 	| undefined;
 export type QueryVariableValuesMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type QueryVariableValuesMutationVariables = {
-	data?: BodyType<Querybuildertypesv5VariableValuesRequestDTO>;
-};
 
 /**
- * Execute the ClickHouse SQL of a query variable and return its values. Every cell of the result becomes one value.
  * @summary Query variable values
  */
 export const useQueryVariableValues = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof queryVariableValues>>,
-			TError,
-			QueryVariableValuesMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof queryVariableValues>>,
+		TError,
+		{ data?: BodyType<Querybuildertypesv5VariableValuesRequestDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof queryVariableValues>>,
 	TError,
-	QueryVariableValuesMutationVariables,
+	{ data?: BodyType<Querybuildertypesv5VariableValuesRequestDTO> },
 	TContext
 > => {
-	return useMutation(
-		getQueryVariableValuesMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getQueryVariableValuesMutationOptions(options));
 };
 /**
  * Execute a composite query over a time range. Supports builder queries (traces, logs, metrics), formulas, trace operators, PromQL, and ClickHouse SQL.
@@ -140,8 +126,6 @@ export const queryRangeV5 = (
 	});
 };
 
-export const getQueryRangeV5MutationKey = () => ['queryRangeV5'] as const;
-
 export const getQueryRangeV5MutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -149,16 +133,16 @@ export const getQueryRangeV5MutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof queryRangeV5>>,
 		TError,
-		QueryRangeV5MutationVariables,
+		{ data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof queryRangeV5>>,
 	TError,
-	QueryRangeV5MutationVariables,
+	{ data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO> },
 	TContext
 > => {
-	const mutationKey = getQueryRangeV5MutationKey();
+	const mutationKey = ['queryRangeV5'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -169,7 +153,7 @@ export const getQueryRangeV5MutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof queryRangeV5>>,
-		QueryRangeV5MutationVariables
+		{ data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -186,34 +170,27 @@ export type QueryRangeV5MutationBody =
 	| BodyType<Querybuildertypesv5QueryRangeRequestDTO>
 	| undefined;
 export type QueryRangeV5MutationError = ErrorType<RenderErrorResponseDTO>;
-export type QueryRangeV5MutationVariables = {
-	data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO>;
-};
 
 /**
- * Execute a composite query over a time range. Supports builder queries (traces, logs, metrics), formulas, trace operators, PromQL, and ClickHouse SQL.
  * @summary Query range
  */
 export const useQueryRangeV5 = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof queryRangeV5>>,
-			TError,
-			QueryRangeV5MutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof queryRangeV5>>,
+		TError,
+		{ data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof queryRangeV5>>,
 	TError,
-	QueryRangeV5MutationVariables,
+	{ data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO> },
 	TContext
 > => {
-	return useMutation(getQueryRangeV5MutationOptions(options), queryClient);
+	return useMutation(getQueryRangeV5MutationOptions(options));
 };
 /**
  * Validate a composite query without executing it. Accepts the same payload as the query range endpoint. By default (verbose=true) returns, for each query, the rendered underlying ClickHouse statement(s) with each statement's EXPLAIN ESTIMATE (per-table parts/rows/marks) and granule index analysis (candidate/surviving granules and the per-index pruning funnel). Pass ?verbose=false for the lightweight per-query verdict (valid/error/warnings) with no rendered SQL and no ClickHouse round trips. Intended for agentic/dry-run consumption: per-query errors are reported in the response rather than failing the whole request.
@@ -234,9 +211,6 @@ export const queryRangePreviewV5 = (
 	});
 };
 
-export const getQueryRangePreviewV5MutationKey = () =>
-	['queryRangePreviewV5'] as const;
-
 export const getQueryRangePreviewV5MutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -244,16 +218,22 @@ export const getQueryRangePreviewV5MutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof queryRangePreviewV5>>,
 		TError,
-		QueryRangePreviewV5MutationVariables,
+		{
+			data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO>;
+			params?: QueryRangePreviewV5Params;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof queryRangePreviewV5>>,
 	TError,
-	QueryRangePreviewV5MutationVariables,
+	{
+		data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO>;
+		params?: QueryRangePreviewV5Params;
+	},
 	TContext
 > => {
-	const mutationKey = getQueryRangePreviewV5MutationKey();
+	const mutationKey = ['queryRangePreviewV5'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -264,7 +244,10 @@ export const getQueryRangePreviewV5MutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof queryRangePreviewV5>>,
-		QueryRangePreviewV5MutationVariables
+		{
+			data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO>;
+			params?: QueryRangePreviewV5Params;
+		}
 	> = (props) => {
 		const { data, params } = props ?? {};
 
@@ -282,38 +265,33 @@ export type QueryRangePreviewV5MutationBody =
 	| undefined;
 export type QueryRangePreviewV5MutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type QueryRangePreviewV5MutationVariables = {
-	data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO>;
-	params?: QueryRangePreviewV5Params;
-};
 
 /**
- * Validate a composite query without executing it. Accepts the same payload as the query range endpoint. By default (verbose=true) returns, for each query, the rendered underlying ClickHouse statement(s) with each statement's EXPLAIN ESTIMATE (per-table parts/rows/marks) and granule index analysis (candidate/surviving granules and the per-index pruning funnel). Pass ?verbose=false for the lightweight per-query verdict (valid/error/warnings) with no rendered SQL and no ClickHouse round trips. Intended for agentic/dry-run consumption: per-query errors are reported in the response rather than failing the whole request.
  * @summary Query range preview
  */
 export const useQueryRangePreviewV5 = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof queryRangePreviewV5>>,
-			TError,
-			QueryRangePreviewV5MutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof queryRangePreviewV5>>,
+		TError,
+		{
+			data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO>;
+			params?: QueryRangePreviewV5Params;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof queryRangePreviewV5>>,
 	TError,
-	QueryRangePreviewV5MutationVariables,
+	{
+		data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO>;
+		params?: QueryRangePreviewV5Params;
+	},
 	TContext
 > => {
-	return useMutation(
-		getQueryRangePreviewV5MutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getQueryRangePreviewV5MutationOptions(options));
 };
 /**
  * Replace variables in a query
@@ -332,9 +310,6 @@ export const replaceVariables = (
 	});
 };
 
-export const getReplaceVariablesMutationKey = () =>
-	['replaceVariables'] as const;
-
 export const getReplaceVariablesMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -342,16 +317,16 @@ export const getReplaceVariablesMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof replaceVariables>>,
 		TError,
-		ReplaceVariablesMutationVariables,
+		{ data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof replaceVariables>>,
 	TError,
-	ReplaceVariablesMutationVariables,
+	{ data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO> },
 	TContext
 > => {
-	const mutationKey = getReplaceVariablesMutationKey();
+	const mutationKey = ['replaceVariables'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -362,7 +337,7 @@ export const getReplaceVariablesMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof replaceVariables>>,
-		ReplaceVariablesMutationVariables
+		{ data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -379,32 +354,25 @@ export type ReplaceVariablesMutationBody =
 	| BodyType<Querybuildertypesv5QueryRangeRequestDTO>
 	| undefined;
 export type ReplaceVariablesMutationError = ErrorType<RenderErrorResponseDTO>;
-export type ReplaceVariablesMutationVariables = {
-	data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO>;
-};
 
 /**
- * Replace variables in a query
  * @summary Replace variables
  */
 export const useReplaceVariables = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof replaceVariables>>,
-			TError,
-			ReplaceVariablesMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof replaceVariables>>,
+		TError,
+		{ data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof replaceVariables>>,
 	TError,
-	ReplaceVariablesMutationVariables,
+	{ data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO> },
 	TContext
 > => {
-	return useMutation(getReplaceVariablesMutationOptions(options), queryClient);
+	return useMutation(getReplaceVariablesMutationOptions(options));
 };

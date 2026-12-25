@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react';
-import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
+// eslint-disable-next-line no-restricted-imports
+import { useDispatch } from 'react-redux';
 import { Color } from '@signozhq/design-tokens';
 import Uplot from 'components/Uplot';
 import { QueryParams } from 'constants/query';
@@ -10,6 +11,7 @@ import heatmapPlugin from 'lib/uPlotLib/plugins/heatmapPlugin';
 import timelinePlugin from 'lib/uPlotLib/plugins/timelinePlugin';
 import { uPlotXAxisValuesFormat } from 'lib/uPlotLib/utils/constants';
 import { useTimezone } from 'providers/Timezone';
+import { UpdateTimeInterval } from 'store/actions';
 import { AlertRuleTimelineGraphResponse } from 'types/api/alerts/def';
 import uPlot, { AlignedData } from 'uplot';
 import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
@@ -47,6 +49,7 @@ function HorizontalTimelineGraph({
 		return [timestamps, states];
 	}, [data]);
 
+	const dispatch = useDispatch();
 	const { timezone } = useTimezone();
 
 	const options: uPlot.Options = useMemo(
@@ -94,7 +97,7 @@ function HorizontalTimelineGraph({
 								const endTimestamp = Math.floor(endTime * 1000);
 
 								if (startTimestamp !== endTimestamp) {
-									updateTimeInterval('custom', [startTimestamp, endTimestamp]);
+									dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
 								}
 
 								urlQuery.set(QueryParams.startTime, startTimestamp.toString());
@@ -122,7 +125,7 @@ function HorizontalTimelineGraph({
 			tzDate: (timestamp: number): Date =>
 				uPlot.tzDate(new Date(timestamp * 1e3), timezone.value),
 		}),
-		[width, isDarkMode, transformedData.length, timezone.value],
+		[width, isDarkMode, transformedData.length, dispatch, timezone.value],
 	);
 	return <Uplot data={transformedData} options={options} />;
 }

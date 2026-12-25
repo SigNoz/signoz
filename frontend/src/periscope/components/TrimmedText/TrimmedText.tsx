@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { Tooltip } from 'antd';
 
 function TrimmedText({
 	text,

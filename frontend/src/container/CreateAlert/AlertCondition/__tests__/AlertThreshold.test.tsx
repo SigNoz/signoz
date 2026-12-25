@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from 'react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TestRouter } from 'tests/router';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
@@ -161,9 +161,8 @@ describe('AlertThreshold', () => {
 		renderAlertThreshold();
 
 		await waitFor(() => {
-			expect(screen.getByTestId('alert-threshold-query-select')).toHaveTextContent(
-				'A',
-			);
+			const querySelect = screen.getByTitle('A');
+			expect(querySelect).toBeInTheDocument();
 		});
 	});
 
@@ -308,7 +307,7 @@ describe('AlertThreshold', () => {
 		'the %s select offers exactly its documented options',
 		(_label, options, expected) => {
 			// Asserted on the options the select is fed rather than on the rendered
-			// dropdown: the list is virtualised, so in jsdom (zero-height viewport)
+			// dropdown: antd virtualises its list, so in jsdom (zero-height viewport)
 			// only the first two items exist in the DOM and their text is the wire
 			// value, not the label.
 			expect(options.map((option) => option.label)).toStrictEqual(expected);

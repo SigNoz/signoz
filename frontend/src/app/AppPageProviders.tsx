@@ -3,7 +3,7 @@ import { KeyboardHotkeysProvider } from 'hooks/hotkeys/useKeyboardHotkeys';
 import { ResourceProvider } from 'hooks/useResourceAttribute';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
 import {
-	QueryBuilderValueProvider,
+	QueryBuilderContext,
 	QueryBuilderProvider,
 } from 'providers/QueryBuilder';
 import { QueryBuilderContextType } from 'types/common/queryBuilder';
@@ -42,14 +42,20 @@ function AppPageProviders({
 	return (
 		<ResourceProvider>
 			{queryBuilder ? (
-				<QueryBuilderValueProvider value={queryBuilder as QueryBuilderContextType}>
+				<QueryBuilderContext.Provider
+					value={queryBuilder as QueryBuilderContextType}
+				>
 					{hotkeys}
-				</QueryBuilderValueProvider>
+				</QueryBuilderContext.Provider>
 			) : (
 				<QueryBuilderProvider>{hotkeys}</QueryBuilderProvider>
 			)}
 		</ResourceProvider>
 	);
 }
+
+AppPageProviders.defaultProps = {
+	queryBuilder: undefined,
+};
 
 export default AppPageProviders;

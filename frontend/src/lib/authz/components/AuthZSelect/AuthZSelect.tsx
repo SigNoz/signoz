@@ -1,10 +1,8 @@
-import { useCallback, useMemo, useRef } from 'react';
-import { Combobox } from '@signozhq/ui/combobox';
+import { useMemo } from 'react';
+import { Select } from 'antd';
 
 import type { AuthZSelectProps } from './types';
-import { toComboboxItem } from './utils';
-
-const SEARCH_INPUT_PROPS = { placeholder: 'Search...' };
+import { renderOption, TAG_LABEL_PROP, toSelectOption } from './utils';
 
 /**
  * A multiple select whose options and selected tags explain why they are
@@ -13,59 +11,25 @@ const SEARCH_INPUT_PROPS = { placeholder: 'Search...' };
  */
 function AuthZSelect({
 	options,
-	value,
-	onChange,
-	placeholder,
-	maxTagCount,
 	maxTagTextLength,
-	tagRender,
-	status,
-	loading,
-	disabled = false,
-	disabledTooltip,
-	notFoundContent,
-	onDropdownVisibleChange,
-	style,
-	'data-testid': testId,
-	...triggerProps
+	...props
 }: AuthZSelectProps): JSX.Element {
-	const hasOptionsShownRef = useRef(false);
-	const items = useMemo(
-		() => options.map((option) => toComboboxItem(option, maxTagTextLength)),
+	const selectOptions = useMemo(
+		() => options.map((option) => toSelectOption(option, maxTagTextLength)),
 		[options, maxTagTextLength],
 	);
 
-	const handleRenderedItemsChange = useCallback(
-		(values: string[]): void => {
-			const hasOptionsShown = values.length > 0;
-			if (hasOptionsShown !== hasOptionsShownRef.current) {
-				hasOptionsShownRef.current = hasOptionsShown;
-				onDropdownVisibleChange?.(hasOptionsShown);
-			}
-		},
-		[onDropdownVisibleChange],
-	);
-
 	return (
-		<div style={style} data-testid={testId}>
-			<Combobox
-				{...triggerProps}
-				multiple
-				items={items}
-				value={value}
-				onChange={onChange}
-				placeholder={placeholder}
-				searchInputProps={SEARCH_INPUT_PROPS}
-				maxDisplayedPills={tagRender ? 0 : maxTagCount}
-				aria-invalid={status === 'error' || undefined}
-				loading={loading}
-				disabled={disabled}
-				disabledTooltip={disabledTooltip}
-				noContent={notFoundContent}
-				onRenderedItemsChange={handleRenderedItemsChange}
-				width="100%"
-			/>
-		</div>
+		<Select<string[]>
+			optionFilterProp="label"
+
+			{...props}
+			mode="multiple"
+			maxTagTextLength={maxTagTextLength}
+			options={selectOptions}
+			optionLabelProp={TAG_LABEL_PROP}
+			optionRender={renderOption}
+		/>
 	);
 }
 

@@ -88,3 +88,8 @@ export default function Noz({ size = 24, className }: NozProps): JSX.Element {
 		</span>
 	);
 }
+
+Noz.defaultProps = {
+	size: 24,
+	className: undefined,
+};

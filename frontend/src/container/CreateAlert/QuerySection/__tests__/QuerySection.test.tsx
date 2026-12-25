@@ -1,4 +1,6 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from 'react-query';
+// eslint-disable-next-line no-restricted-imports
+import { Provider } from 'react-redux';
 import { render } from '@testing-library/react';
 import { screen, userEvent } from 'tests/test-utils';
 import { RuletypesRuleTypeDTO } from 'api/generated/services/sigNoz.schemas';
@@ -7,6 +9,7 @@ import {
 	initialClickHouseData,
 	initialQueryPromQLData,
 } from 'constants/queryBuilder';
+import store from 'store';
 import { TestRouter } from 'tests/router';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { EQueryType } from 'types/common/dashboard';
@@ -37,6 +40,19 @@ jest.mock('uplot', () => {
 		default: uplotMock,
 	};
 });
+jest.mock('react-redux', () => ({
+	...jest.requireActual('react-redux'),
+	useSelector: (): any => ({
+		globalTime: {
+			selectedTime: {
+				startTime: 1713734400000,
+				endTime: 1713738000000,
+			},
+			maxTime: 1713738000000,
+			minTime: 1713734400000,
+		},
+	}),
+}));
 jest.mock(
 	'container/FormAlertRules/QuerySection',
 	() =>
@@ -115,13 +131,15 @@ const queryClient = new QueryClient({
 });
 const renderQuerySection = (search = ''): ReturnType<typeof render> =>
 	render(
-		<QueryClientProvider client={queryClient}>
-			<TestRouter initialRoute={`/alerts/new${search}`}>
-				<CreateAlertProvider initialAlertType={AlertTypes.METRICS_BASED_ALERT}>
-					<QuerySection />
-				</CreateAlertProvider>
-			</TestRouter>
-		</QueryClientProvider>,
+		<Provider store={store}>
+			<QueryClientProvider client={queryClient}>
+				<TestRouter initialRoute={`/alerts/new${search}`}>
+					<CreateAlertProvider initialAlertType={AlertTypes.METRICS_BASED_ALERT}>
+						<QuerySection />
+					</CreateAlertProvider>
+				</TestRouter>
+			</QueryClientProvider>
+		</Provider>,
 	);
 
 const METRICS_TEXT = 'Metrics';
@@ -129,7 +147,7 @@ const QUERY_BUILDER_TEXT = 'query_builder';
 const LOGS_TEXT = 'Logs';
 const TRACES_TEXT = 'Traces';
 const AI_TRACES_TEXT = 'AI Traces';
-const ACTIVE_TAB_ATTR = 'aria-pressed';
+const ACTIVE_TAB_CLASS = 'active-tab';
 const METRICS_TAB_TEST_ID = `query-section-tab-${AlertTypes.METRICS_BASED_ALERT}`;
 const LOGS_TAB_TEST_ID = `query-section-tab-${AlertTypes.LOGS_BASED_ALERT}`;
 const AI_TRACES_TAB_TEST_ID = `query-section-tab-${AlertTypes.AI_TRACES_BASED_ALERT}`;
@@ -185,19 +203,13 @@ describe('QuerySection', () => {
 	it('shows Metrics tab as active by default', () => {
 		renderQuerySection();
 
-		expect(screen.getByTestId(METRICS_TAB_TEST_ID)).toHaveAttribute(
-			ACTIVE_TAB_ATTR,
-			'true',
-		);
+		expect(screen.getByTestId(METRICS_TAB_TEST_ID)).toHaveClass(ACTIVE_TAB_CLASS);
 	});
 
 	it('keeps Metrics active and restricts query types for anomaly alerts', () => {
 		renderQuerySection(`?${QueryParams.ruleType}=anomaly_rule`);
 
-		expect(screen.getByTestId(METRICS_TAB_TEST_ID)).toHaveAttribute(
-			ACTIVE_TAB_ATTR,
-			'true',
-		);
+		expect(screen.getByTestId(METRICS_TAB_TEST_ID)).toHaveClass(ACTIVE_TAB_CLASS);
 		expect(screen.getByTestId('is-anomaly-detection')).toHaveTextContent('true');
 	});
 
@@ -254,15 +266,15 @@ describe('QuerySection', () => {
 
 		// Initially Metrics should be active
 		const metricsTab = screen.getByTestId(METRICS_TAB_TEST_ID);
-		expect(metricsTab).toHaveAttribute(ACTIVE_TAB_ATTR, 'true');
+		expect(metricsTab).toHaveClass(ACTIVE_TAB_CLASS);
 
 		// Click on Logs tab
 		const logsTab = screen.getByTestId(LOGS_TAB_TEST_ID);
 		await user.click(logsTab);
 
 		// Logs should now be active
-		expect(logsTab).toHaveAttribute(ACTIVE_TAB_ATTR, 'true');
-		expect(metricsTab).toHaveAttribute(ACTIVE_TAB_ATTR, 'false');
+		expect(logsTab).toHaveClass(ACTIVE_TAB_CLASS);
+		expect(metricsTab).not.toHaveClass(ACTIVE_TAB_CLASS);
 	});
 
 	it('passes correct props to QuerySectionComponent', () => {
@@ -305,24 +317,23 @@ describe('QuerySection', () => {
 		await user.click(logsTab);
 
 		// Verify Logs is active
-		expect(logsTab).toHaveAttribute(ACTIVE_TAB_ATTR, 'true');
+		expect(logsTab).toHaveClass(ACTIVE_TAB_CLASS);
 
 		// Click back to Metrics
 		const metricsTab = screen.getByTestId(METRICS_TAB_TEST_ID);
 		await user.click(metricsTab);
 
 		// Verify Metrics is active again
-		expect(metricsTab).toHaveAttribute(ACTIVE_TAB_ATTR, 'true');
-		expect(logsTab).toHaveAttribute(ACTIVE_TAB_ATTR, 'false');
+		expect(metricsTab).toHaveClass(ACTIVE_TAB_CLASS);
+		expect(logsTab).not.toHaveClass(ACTIVE_TAB_CLASS);
 	});
 
 	it('updates the query data when the alert type changes', async () => {
 		const user = userEvent.setup();
 		renderQuerySection();
 
-		await user.click(screen.getByText(LOGS_TEXT));
-		mockUseQueryBuilder.redirectWithQueryBuilderData.mockClear();
-		await user.click(screen.getByText(METRICS_TEXT));
+		const metricsTab = screen.getByText(METRICS_TEXT);
+		await user.click(metricsTab);
 
 		const result = mockUseQueryBuilder.redirectWithQueryBuilderData.mock.calls[0];
 
@@ -424,13 +435,15 @@ describe('QuerySection', () => {
 		});
 
 		render(
-			<QueryClientProvider client={queryClient}>
-				<TestRouter>
-					<CreateAlertProvider initialAlertType={AlertTypes.LOGS_BASED_ALERT}>
-						<QuerySection />
-					</CreateAlertProvider>
-				</TestRouter>
-			</QueryClientProvider>,
+			<Provider store={store}>
+				<QueryClientProvider client={queryClient}>
+					<TestRouter>
+						<CreateAlertProvider initialAlertType={AlertTypes.LOGS_BASED_ALERT}>
+							<QuerySection />
+						</CreateAlertProvider>
+					</TestRouter>
+				</QueryClientProvider>
+			</Provider>,
 		);
 
 		const changeToQueryBuilderButton = screen.getByTestId(
@@ -476,13 +489,15 @@ describe('QuerySection', () => {
 		});
 
 		render(
-			<QueryClientProvider client={queryClient}>
-				<TestRouter>
-					<CreateAlertProvider initialAlertType={AlertTypes.TRACES_BASED_ALERT}>
-						<QuerySection />
-					</CreateAlertProvider>
-				</TestRouter>
-			</QueryClientProvider>,
+			<Provider store={store}>
+				<QueryClientProvider client={queryClient}>
+					<TestRouter>
+						<CreateAlertProvider initialAlertType={AlertTypes.TRACES_BASED_ALERT}>
+							<QuerySection />
+						</CreateAlertProvider>
+					</TestRouter>
+				</QueryClientProvider>
+			</Provider>,
 		);
 
 		const changeToQueryBuilderButton = screen.getByTestId(

@@ -26,7 +26,7 @@ const streamsLines = (args: LiveLogsArgs): boolean =>
 const goLive = async (canvasElement: HTMLElement): Promise<void> => {
 	const timePicker = await waitFor(() => {
 		const input = canvasElement.querySelector<HTMLElement>(
-			'.timeSelection-input input',
+			'.timeSelection-input',
 		);
 
 		if (!input) {
@@ -38,7 +38,11 @@ const goLive = async (canvasElement: HTMLElement): Promise<void> => {
 
 	await userEvent.click(timePicker);
 	await userEvent.click(
-		await screen.findByRole('button', { name: 'Live' }, untilLoaded),
+		await within(canvasElement).findByRole(
+			'button',
+			{ name: 'Live' },
+			untilLoaded,
+		),
 	);
 };
 
@@ -85,9 +89,7 @@ export const copyLiveLogLink = async ({
 	await userEvent.hover(await firstLine(canvasElement));
 	await userEvent.click(
 		await waitFor(() => {
-			const button = canvasElement.querySelector<HTMLElement>(
-				'[data-testid="log-line-copy-link"]',
-			);
+			const button = canvasElement.querySelector<HTMLElement>('.copy-log-btn');
 
 			if (!button) {
 				throw new Error('Row actions did not render');

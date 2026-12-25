@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { getPublicDashboardDataV2 } from 'api/generated/services/dashboard';
 import { ReactNode } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from 'react-query';
 
 import {
 	PublicDashboardSchema,

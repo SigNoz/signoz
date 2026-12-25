@@ -52,8 +52,7 @@ func prepareQuerierForMetrics(t *testing.T, telemetryStore telemetrystore.Teleme
 		nil, // bucketCache
 		fl,
 		0,
-		0,     // maxConcurrentQueries (0 means default)
-		false, // readLocalTables
+		0, // maxConcurrentQueries (0 means default)
 	), metadataStore
 }
 
@@ -89,7 +88,6 @@ func prepareQuerierForLogs(t *testing.T, telemetryStore telemetrystore.Telemetry
 		fl,
 		5*time.Minute, // logTraceIDWindowPadding
 		0,             // maxConcurrentQueries (0 means default)
-		false,         // readLocalTables
 	)
 }
 
@@ -125,7 +123,6 @@ func prepareQuerierForAuditLogs(t *testing.T, telemetryStore telemetrystore.Tele
 		fl,
 		5*time.Minute, // logTraceIDWindowPadding
 		0,             // maxConcurrentQueries (0 means default)
-		false,         // readLocalTables
 	)
 }
 
@@ -161,8 +158,7 @@ func prepareQuerierForTraces(t *testing.T, telemetryStore telemetrystore.Telemet
 		nil, // bucketCache
 		fl,
 		0,
-		0,     // maxConcurrentQueries (0 means default)
-		false, // readLocalTables
+		0, // maxConcurrentQueries (0 means default)
 	)
 }
 
@@ -198,7 +194,6 @@ func prepareQuerierForAITraces(t *testing.T, telemetryStore telemetrystore.Telem
 		nil, // bucketCache
 		fl,
 		0,
-		0,     // maxConcurrentQueries (0 means default)
-		false, // readLocalTables
+		0, // maxConcurrentQueries (0 means default)
 	)
 }

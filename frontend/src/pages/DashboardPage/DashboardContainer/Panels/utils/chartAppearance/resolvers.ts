@@ -1,4 +1,4 @@
-import { intervalToSeconds, isValidTimeSpan } from 'lib/timeSpan';
+import { rangeUtil } from '@grafana/data';
 import {
 	type DashboardtypesAreaFillModeDTO,
 	type DashboardtypesDistributionPercentilesDTO,
@@ -73,8 +73,8 @@ export function resolveSpanGaps(
 	if (spanGaps.fillOnlyBelow === false || !fillLessThan) {
 		return true;
 	}
-	const seconds = isValidTimeSpan(fillLessThan)
-		? intervalToSeconds(fillLessThan)
+	const seconds = rangeUtil.isValidTimeSpan(fillLessThan)
+		? rangeUtil.intervalToSeconds(fillLessThan)
 		: Number(fillLessThan);
 	return Number.isFinite(seconds) && seconds > 0 ? seconds : true;
 }

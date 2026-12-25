@@ -1,6 +1,6 @@
 import { Color } from '@signozhq/design-tokens';
 import { Typography } from '@signozhq/ui/typography';
-import { Spinner } from '@signozhq/ui/spinner';
+import { Spin } from 'antd';
 import { useGetMetricReductionRuleTimeseries } from 'api/generated/services/metrics';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import BarChart from 'lib/visualization/charts/BarChart/BarChart';
@@ -96,9 +96,7 @@ function VolumeControlChart({ enabled }: VolumeControlChartProps): JSX.Element {
 						className={styles.chartStatus}
 						data-testid="volume-control-chart-loading"
 					>
-						<output aria-label="Loading">
-							<Spinner size={14} />
-						</output>
+						<Spin size="small" />
 					</div>
 				)}
 				{!isLoading && isError && (

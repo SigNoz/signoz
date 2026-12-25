@@ -1,6 +1,5 @@
-import { useCallback } from 'react';
-import { Spinner } from '@signozhq/ui/spinner';
-import { Combobox, ComboboxItemType } from '@signozhq/ui/combobox';
+import { useCallback, useMemo, useState } from 'react';
+import { Select, Spin } from 'antd';
 import { TelemetrytypesFieldContextDTO } from 'api/generated/services/sigNoz.schemas';
 import Row from 'periscope/components/Row/Row';
 import { navigate } from 'lib/router/navigation';
@@ -10,6 +9,7 @@ import {
 	setQueryParamsFromOptions,
 } from 'components/CeleryTask/CeleryUtils';
 import { useCeleryFilterOptions } from 'components/CeleryTask/useCeleryFilterOptions';
+import { SelectMaxTagPlaceholder } from 'components/MessagingQueues/MQCommon/MQCommon';
 import { QueryParams } from 'constants/query';
 import useUrlQuery from 'hooks/useUrlQuery';
 
@@ -26,19 +26,15 @@ export interface SelectOptionConfig {
 	isMultiple?: boolean;
 }
 
-const DEFAULT_VALUES: string[] = [];
-
-const DEFAULT_ON_CHANGE = (): void => {};
-
 export function FilterSelect({
 	placeholder,
 	queryParam,
 	filterType,
 	fieldContext,
-	values = DEFAULT_VALUES,
-	shouldSetQueryParams = true,
-	onChange = DEFAULT_ON_CHANGE,
-	isMultiple = true,
+	values,
+	shouldSetQueryParams,
+	onChange,
+	isMultiple,
 }: SelectOptionConfig): JSX.Element {
 	const { handleSearch, isFetching, options } = useCeleryFilterOptions(
 		filterType,
@@ -48,24 +44,33 @@ export function FilterSelect({
 	const urlQuery = useUrlQuery();
 	const location = useAppLocation();
 
+	// Add state to track the current search input
+	const [searchValue, setSearchValue] = useState<string>('');
+
 	// Use externally provided `values` if `shouldSetQueryParams` is false, otherwise get from URL params.
 	const selectValue =
 		!shouldSetQueryParams && !!values?.length
 			? values
 			: getValuesFromQueryParams(queryParam, urlQuery) || [];
 
-	const items: ComboboxItemType[] = options.map((option) => ({
-		type: 'item',
-		value: option.value,
-		label: option.value,
-	}));
+	// Memoize options to include the typed value if not present
+	const mergedOptions = useMemo(() => {
+		if (
+			!!searchValue.trim().length &&
+			!options.some((opt) => opt.value === searchValue)
+		) {
+			return [{ value: searchValue, label: searchValue }, ...options];
+		}
+		return options;
+	}, [options, searchValue]);
 
 	const handleSelectChange = useCallback(
 		(value: string | string[]): void => {
 			handleSearch('');
+			setSearchValue(''); // Clear search value after selection
 			if (shouldSetQueryParams) {
 				setQueryParamsFromOptions(
-					[value].flat(),
+					value as string[],
 					urlQuery,
 					navigate,
 					location,
@@ -84,47 +89,47 @@ export function FilterSelect({
 		],
 	);
 
-	const commonProps = {
-		items,
-		placeholder,
-		'aria-label': placeholder,
-		searchInputProps: {
-			placeholder: `Search ${placeholder}`,
-			onChange: handleSearch,
-		},
-		allowClear: true,
-		allowCreate: (query: string): string => query,
-		loading: isFetching,
-		loadingContent: (
-			<span>
-				<Spinner size={14} role="status" aria-label="Loading" /> Loading...
-			</span>
-		),
-		noContent: <span>No {placeholder} found</span>,
-		testId: `celery-filter-${queryParam}`,
-		width: '100%',
+	// Update searchValue on user input
+	const handleSearchInput = (input: string): void => {
+		setSearchValue(input);
+		handleSearch(input);
 	};
 
 	return (
-		<div className="config-select-option" key={filterType.toString()}>
-			{isMultiple ? (
-				<Combobox
-					{...commonProps}
-					multiple
-					maxDisplayedPills={4}
-					value={[selectValue].flat()}
-					onChange={handleSelectChange}
-				/>
-			) : (
-				<Combobox
-					{...commonProps}
-					value={[selectValue].flat()[0] ?? ''}
-					onChange={(value): void => handleSelectChange(value ?? '')}
-				/>
-			)}
-		</div>
+		<Select
+			key={filterType.toString()}
+			placeholder={placeholder}
+			showSearch
+			{...(isMultiple ? { mode: 'multiple' } : {})}
+			options={mergedOptions}
+			loading={isFetching}
+			className="config-select-option"
+			onSearch={handleSearchInput}
+			maxTagCount={4}
+			allowClear
+			maxTagPlaceholder={SelectMaxTagPlaceholder}
+			value={selectValue}
+			notFoundContent={
+				isFetching ? (
+					<span>
+						<Spin size="small" /> Loading...
+					</span>
+				) : (
+					<span>No {placeholder} found</span>
+				)
+			}
+			onChange={handleSelectChange}
+		/>
 	);
 }
+
+FilterSelect.defaultProps = {
+	fieldContext: undefined,
+	shouldSetQueryParams: true,
+	onChange: (): void => {},
+	values: [],
+	isMultiple: true,
+};
 
 function CeleryOverviewConfigOptions(): JSX.Element {
 	const selectConfigs: SelectOptionConfig[] = [

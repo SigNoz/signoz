@@ -36,56 +36,106 @@
 	}
 
 	.api-monitoring-domain-list-table {
-		--tanstack-cell-padding-override: 12px;
-		--tanstack-table-header-cell-color: var(--l2-foreground);
-		--tanstack-table-cell-color: var(--l1-foreground);
+		.ant-table {
+			.ant-table-thead > tr > th {
+				padding: 12px;
+				font-size: 12px;
+				line-height: 18px;
+				border-bottom: none;
 
-		th {
-			font-size: 11px;
-			line-height: 18px;
-			letter-spacing: 0.44px;
-			text-transform: uppercase;
+				color: var(--l2-foreground);
+				font-size: 11px;
+				line-height: 18px;
+				/* 163.636% */
+				letter-spacing: 0.44px;
+				text-transform: uppercase;
+				background: none;
 
-			.tanstack-header-title {
-				letter-spacing: inherit;
-				text-transform: inherit;
+				&::before {
+					background-color: transparent;
+				}
 			}
 
-			&:not(:first-child) .tanstack-header-title {
-				justify-content: flex-end;
-				text-align: right;
+			.ant-table-thead > tr > th:has(.domain-list-name-col-header) {
+				background: var(--l2-background);
 			}
-		}
 
-		--tanstack-table-cell-bg: var(--l2-background);
-		--tanstack-table-row-hover-bg: color-mix(
-			in srgb,
-			var(--l1-foreground) 4%,
-			transparent
-		);
+			.ant-table-cell {
+				padding: 12px;
+				line-height: 20px;
+				color: var(--l1-foreground);
+				border-bottom: none;
+			}
 
-		.round-metric-tag {
-			display: inline-flex;
-			padding: 2px 8px;
-			align-items: center;
-			gap: 6px;
-			width: fit-content;
+			.ant-table-cell:has(.domain-list-name-col-value) {
+				background: var(--l2-background);
+			}
 
-			border-radius: 50px;
-			border: 1px solid var(--l1-border);
-			background: var(--l1-border);
-			text-transform: lowercase;
-		}
+			.round-metric-tag {
+				display: inline-flex;
+				padding: 2px 8px;
+				align-items: center;
+				gap: 6px;
+				width: fit-content;
 
-		.error-rate {
-			width: 120px;
-			margin-left: auto;
-		}
+				border-radius: 50px;
+				border: 1px solid var(--l1-border);
+				background: var(--l1-border);
+				text-transform: lowercase;
+			}
 
-		.api-monitoring-pagination {
-			display: flex;
-			justify-content: flex-end;
-			padding: 12px;
+			.ant-table-tbody > tr:hover > td {
+				background: color-mix(in srgb, var(--l1-foreground) 4%, transparent);
+			}
+
+			.ant-table-tbody > tr:hover > td:has(.domain-list-name-col-value) {
+				background: color-mix(
+					in srgb,
+					var(--l1-foreground) 4%,
+					var(--l2-background)
+				);
+			}
+
+			.ant-table-cell:nth-child(2) {
+				padding-left: 16px;
+				padding-right: 16px;
+			}
+
+			.ant-table-cell:nth-child(n + 3) {
+				padding-right: 24px;
+			}
+
+			.ant-table-tbody > tr > td {
+				border-bottom: none;
+			}
+
+			.ant-table-thead
+				> tr
+				> th:not(:last-child):not(.ant-table-selection-column):not(
+					.ant-table-row-expand-icon-cell
+				):not([colspan])::before {
+				background-color: transparent;
+			}
+
+			.ant-empty-normal {
+				visibility: hidden;
+			}
+
+			.table-row-light {
+				background: none;
+			}
+
+			.table-row-dark {
+				background: var(--l2-background);
+			}
+
+			.expanded-clickable-row {
+				cursor: pointer;
+			}
+
+			.error-rate {
+				width: 120px;
+			}
 		}
 	}
 }

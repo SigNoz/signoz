@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from 'react-query';
 import { useLocation } from 'react-use';
 import { AxiosError } from 'axios';
 import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
@@ -44,9 +44,11 @@ function ResetPassword(): JSX.Element {
 		isLoading: isVerifying,
 		isError: isTokenError,
 		error: tokenError,
-	} = useQuery<true, AxiosError<RenderErrorResponseDTO>>({
-		// The endpoint returns no body, and a query must not resolve to undefined.
-		queryFn: () => verifyResetPasswordToken({ token }).then(() => true),
+	} = useQuery<
+		Awaited<ReturnType<typeof verifyResetPasswordToken>>,
+		AxiosError<RenderErrorResponseDTO>
+	>({
+		queryFn: () => verifyResetPasswordToken({ token }),
 		queryKey: ['verifyResetPasswordToken', token],
 		enabled: !!token,
 		retry: false,

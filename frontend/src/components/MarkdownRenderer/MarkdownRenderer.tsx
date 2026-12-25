@@ -95,13 +95,11 @@ function CustomTag({ color }: { color: string }): JSX.Element {
 	return <h1 style={{ color }}>This is custom element</h1>;
 }
 
-const DEFAULT_ELEMENT_DETAILS = {};
-
 function MarkdownRenderer({
 	markdownContent,
 	variables,
-	trackCopyAction = false,
-	elementDetails = DEFAULT_ELEMENT_DETAILS,
+	trackCopyAction,
+	elementDetails,
 	className,
 }: {
 	markdownContent: any;
@@ -133,5 +131,10 @@ function MarkdownRenderer({
 		</ReactMarkdown>
 	);
 }
+
+MarkdownRenderer.defaultProps = {
+	elementDetails: {},
+	trackCopyAction: false,
+};
 
 export { Code, Link, MarkdownRenderer, Pre };

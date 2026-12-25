@@ -4,13 +4,12 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation } from '@tanstack/react-query';
+import { useMutation } from 'react-query';
 import type {
 	MutationFunction,
-	QueryClient,
 	UseMutationOptions,
 	UseMutationResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	AuthtypesTransactionDTO,
@@ -38,8 +37,6 @@ export const authzCheck = (
 	});
 };
 
-export const getAuthzCheckMutationKey = () => ['authzCheck'] as const;
-
 export const getAuthzCheckMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -47,16 +44,16 @@ export const getAuthzCheckMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof authzCheck>>,
 		TError,
-		AuthzCheckMutationVariables,
+		{ data?: BodyType<AuthtypesTransactionDTO[]> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof authzCheck>>,
 	TError,
-	AuthzCheckMutationVariables,
+	{ data?: BodyType<AuthtypesTransactionDTO[]> },
 	TContext
 > => {
-	const mutationKey = getAuthzCheckMutationKey();
+	const mutationKey = ['authzCheck'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -67,7 +64,7 @@ export const getAuthzCheckMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof authzCheck>>,
-		AuthzCheckMutationVariables
+		{ data?: BodyType<AuthtypesTransactionDTO[]> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -84,32 +81,25 @@ export type AuthzCheckMutationBody =
 	| BodyType<AuthtypesTransactionDTO[]>
 	| undefined;
 export type AuthzCheckMutationError = ErrorType<RenderErrorResponseDTO>;
-export type AuthzCheckMutationVariables = {
-	data?: BodyType<AuthtypesTransactionDTO[]>;
-};
 
 /**
- * Checks if the authenticated user has permissions for given transactions
  * @summary Check permissions
  */
 export const useAuthzCheck = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof authzCheck>>,
-			TError,
-			AuthzCheckMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof authzCheck>>,
+		TError,
+		{ data?: BodyType<AuthtypesTransactionDTO[]> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof authzCheck>>,
 	TError,
-	AuthzCheckMutationVariables,
+	{ data?: BodyType<AuthtypesTransactionDTO[]> },
 	TContext
 > => {
-	return useMutation(getAuthzCheckMutationOptions(options), queryClient);
+	return useMutation(getAuthzCheckMutationOptions(options));
 };

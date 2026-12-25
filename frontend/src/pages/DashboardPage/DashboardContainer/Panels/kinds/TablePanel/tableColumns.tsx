@@ -1,3 +1,4 @@
+import type { TableProps } from 'antd';
 import type { DashboardtypesTableThresholdDTO } from 'api/generated/services/sigNoz.schemas';
 import type { PrecisionOption } from 'components/Graph/types';
 import type {
@@ -6,7 +7,6 @@ import type {
 } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 import { coerceToString } from 'utils/stringUtils';
 
-import type { RecordColumn } from '../../components/ResizableTable/types';
 import type { PanelThreshold } from '../../types/threshold';
 import { resolveActiveThreshold } from '../../utils/evaluateThresholds';
 import { formatPanelValue } from '../../utils/formatPanelValue';
@@ -15,7 +15,7 @@ import { toPanelThreshold } from '../../utils/mapComparisonThreshold';
 
 import styles from './TablePanel.module.scss';
 
-/** A prepared scalar-table row flattened for the table, with its row key. */
+/** A prepared scalar-table row flattened for the antd Table, with the antd key. */
 export type TableRowData = Record<string, unknown> & { key: number };
 
 const NA_TEXT = 'n/a';
@@ -102,7 +102,7 @@ export interface BuildTableColumnsArgs {
 }
 
 /**
- * Builds table columns from a prepared scalar table. Value columns format
+ * Builds antd Table columns from a prepared scalar table. Value columns format
  * their cell through the column's unit + decimal precision and recolor via the
  * matching threshold (text → font colour, background → cell fill); group columns
  * render their raw label. Every column is sortable.
@@ -113,7 +113,7 @@ export function buildTableColumns({
 	decimalPrecision,
 	thresholdsByColumn,
 	onCellClick,
-}: BuildTableColumnsArgs): RecordColumn<TableRowData>[] {
+}: BuildTableColumnsArgs): TableProps<TableRowData>['columns'] {
 	return table.columns.map((col) => {
 		// Column key = query identifier for value columns, group name otherwise. Units
 		// and thresholds are stored against this key (V1 parity), matching the dataIndex.

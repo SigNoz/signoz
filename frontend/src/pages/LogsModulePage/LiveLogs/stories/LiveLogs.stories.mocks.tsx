@@ -211,7 +211,7 @@ export const liveLogsMocks = defineStoryMocks({
 	],
 	config: ({ jsonBody }) => ({
 		route: liveRoute(),
-		appTime: timeRangeState(),
+		reduxState: timeRangeState(),
 		appContext: jsonBody
 			? {
 					featureFlags: [

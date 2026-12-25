@@ -23,13 +23,11 @@ function UseCasesCard({ onDocsLinkClick }: UseCasesCardProps): JSX.Element {
 				<li>Summarize an alert and suggest likely root causes.</li>
 				<li>Generate dashboards or queries from a natural-language description.</li>
 			</ul>
-			<div className="mcp-use-cases-card__docs-link">
-				<LearnMore
-					text="See more use cases"
-					url={MCP_USE_CASES_URL}
-					onClick={handleClick}
-				/>
-			</div>
+			<LearnMore
+				text="See more use cases"
+				url={MCP_USE_CASES_URL}
+				onClick={handleClick}
+			/>
 		</section>
 	);
 }

@@ -30,11 +30,9 @@ import type { FlatItem, TableRowContext } from '../types';
 const makeItem = (id: string): FlatItem<{ id: string }> => ({
 	kind: 'row',
 	row: { original: { id }, id } as never,
-	isExpanded: false,
-	canExpand: false,
 });
 
-const rowAttrs = {
+const virtuosoAttrs = {
 	'data-index': 0,
 	'data-item-index': 0,
 	'data-known-size': 40,
@@ -58,7 +56,7 @@ describe('TanStackCustomTableRow', () => {
 			<table>
 				<tbody>
 					<TanStackCustomTableRow
-						{...rowAttrs}
+						{...virtuosoAttrs}
 						item={makeItem('1')}
 						context={baseContext}
 					/>
@@ -78,7 +76,11 @@ describe('TanStackCustomTableRow', () => {
 		render(
 			<table>
 				<tbody>
-					<TanStackCustomTableRow {...rowAttrs} item={makeItem('1')} context={ctx} />
+					<TanStackCustomTableRow
+						{...virtuosoAttrs}
+						item={makeItem('1')}
+						context={ctx}
+					/>
 				</tbody>
 			</table>,
 		);
@@ -93,7 +95,11 @@ describe('TanStackCustomTableRow', () => {
 		render(
 			<table>
 				<tbody>
-					<TanStackCustomTableRow {...rowAttrs} item={makeItem('1')} context={ctx} />
+					<TanStackCustomTableRow
+						{...virtuosoAttrs}
+						item={makeItem('1')}
+						context={ctx}
+					/>
 				</tbody>
 			</table>,
 		);
@@ -104,40 +110,19 @@ describe('TanStackCustomTableRow', () => {
 		const item: FlatItem<{ id: string }> = {
 			kind: 'expansion',
 			row: { original: { id: '1' }, id: '1' } as never,
-			isExpanded: false,
-			canExpand: false,
 		};
 		render(
 			<table>
 				<tbody>
-					<TanStackCustomTableRow {...rowAttrs} item={item} context={baseContext} />
-				</tbody>
-			</table>,
-		);
-		expect(screen.getByRole('row')).toHaveClass('tableRowExpansion');
-	});
-
-	it('calls onRowHover with the row once the pointer rests on it', () => {
-		jest.useFakeTimers();
-		const onRowHover = jest.fn();
-		render(
-			<table>
-				<tbody>
 					<TanStackCustomTableRow
-						{...rowAttrs}
-						item={makeItem('1')}
-						context={{ ...baseContext, getRowTestId: () => 'row-1', onRowHover }}
+						{...virtuosoAttrs}
+						item={item}
+						context={baseContext}
 					/>
 				</tbody>
 			</table>,
 		);
-
-		fireEvent.mouseEnter(screen.getByTestId('row-1'));
-		expect(onRowHover).not.toHaveBeenCalled();
-		jest.runAllTimers();
-
-		expect(onRowHover).toHaveBeenCalledWith({ id: '1' });
-		jest.useRealTimers();
+		expect(screen.getByRole('row')).toHaveClass('tableRowExpansion');
 	});
 
 	describe('hover state management', () => {
@@ -146,7 +131,7 @@ describe('TanStackCustomTableRow', () => {
 				<table>
 					<tbody>
 						<TanStackCustomTableRow
-							{...rowAttrs}
+							{...virtuosoAttrs}
 							item={makeItem('1')}
 							context={baseContext}
 						/>
@@ -163,7 +148,7 @@ describe('TanStackCustomTableRow', () => {
 				<table>
 					<tbody>
 						<TanStackCustomTableRow
-							{...rowAttrs}
+							{...virtuosoAttrs}
 							item={makeItem('1')}
 							context={baseContext}
 						/>
@@ -176,13 +161,13 @@ describe('TanStackCustomTableRow', () => {
 		});
 	});
 
-	describe('virtual row attributes', () => {
+	describe('virtuoso integration', () => {
 		it('forwards data-index attribute to tr element', () => {
 			render(
 				<table>
 					<tbody>
 						<TanStackCustomTableRow
-							{...rowAttrs}
+							{...virtuosoAttrs}
 							item={makeItem('1')}
 							context={baseContext}
 						/>
@@ -198,7 +183,7 @@ describe('TanStackCustomTableRow', () => {
 				<table>
 					<tbody>
 						<TanStackCustomTableRow
-							{...rowAttrs}
+							{...virtuosoAttrs}
 							item={makeItem('1')}
 							context={baseContext}
 						/>
@@ -214,7 +199,7 @@ describe('TanStackCustomTableRow', () => {
 				<table>
 					<tbody>
 						<TanStackCustomTableRow
-							{...rowAttrs}
+							{...virtuosoAttrs}
 							item={makeItem('1')}
 							context={baseContext}
 						/>
@@ -236,7 +221,7 @@ describe('TanStackCustomTableRow', () => {
 				<table>
 					<tbody>
 						<TanStackCustomTableRow
-							{...rowAttrs}
+							{...virtuosoAttrs}
 							item={makeItem('1')}
 							context={ctx}
 						/>
@@ -256,7 +241,7 @@ describe('TanStackCustomTableRow', () => {
 				<table>
 					<tbody>
 						<TanStackCustomTableRow
-							{...rowAttrs}
+							{...virtuosoAttrs}
 							item={makeItem('1')}
 							context={ctx}
 						/>

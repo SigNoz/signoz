@@ -1,13 +1,9 @@
-import { keepPreviousData } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-	useAppSelectedTime,
-	useAppTimeRange,
-} from 'store/globalTime/appTimeHooks';
-import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
+// eslint-disable-next-line no-restricted-imports
+import { useDispatch, useSelector } from 'react-redux';
 import { RuletypesRuleTypeDTO } from 'api/generated/services/sigNoz.schemas';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
 import QueryCancelledPlaceholder from 'components/QueryCancelledPlaceholder';
 import Spinner from 'components/Spinner';
@@ -38,11 +34,14 @@ import { LegendPosition } from 'lib/uPlotV2/components/types';
 import { isEmpty } from 'lodash-es';
 import { useIsAnomalyDetectionAvailable } from 'container/CreateAlert/useIsAnomalyDetectionAvailable';
 import { useTimezone } from 'providers/Timezone';
+import { UpdateTimeInterval } from 'store/actions';
+import { AppState } from 'store/reducers';
 import { Warning } from 'types/api';
 import { AlertDef } from 'types/api/alerts/def';
 import APIError from 'types/api/error';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
+import { GlobalReducer } from 'types/reducer/globalTime';
 import { getGraphType } from 'utils/getGraphType';
 import { getSortedSeriesData } from 'utils/getSortedSeriesData';
 import { getTimeRange } from 'utils/getTimeRange';
@@ -75,8 +74,6 @@ export interface ChartPreviewProps {
 	onFetchingStateChange?: (isFetching: boolean) => void;
 }
 
-const DEFAULT_SET_QUERY_STATUS = (): void => {};
-
 // eslint-disable-next-line sonarjs/cognitive-complexity
 function ChartPreview({
 	query,
@@ -84,17 +81,18 @@ function ChartPreview({
 	selectedTime = 'GLOBAL_TIME',
 	selectedInterval = '5m',
 	headline,
-	userQueryKey = '',
+	userQueryKey,
 	allowSelectedIntervalForStepGen = false,
 	alertDef,
 	yAxisUnit,
-	setQueryStatus = DEFAULT_SET_QUERY_STATUS,
+	setQueryStatus,
 	showSideLegend = false,
 	additionalThresholds,
 	isCancelled = false,
 	onFetchingStateChange,
 }: ChartPreviewProps): JSX.Element | null {
 	const { t } = useTranslation('alerts');
+	const dispatch = useDispatch();
 	const thresholds: Threshold[] = useMemo(
 		() =>
 			additionalThresholds || [
@@ -115,8 +113,11 @@ function ChartPreview({
 	const [maxTimeScale, setMaxTimeScale] = useState<number>();
 	const { currentQuery } = useQueryBuilder();
 
-	const { minTime, maxTime } = useAppTimeRange();
-	const globalSelectedInterval = useAppSelectedTime();
+	const {
+		minTime,
+		maxTime,
+		selectedTime: globalSelectedInterval,
+	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
 
 	const handleBackNavigation = (): void => {
 		const searchParams = new URLSearchParams(window.location.search);
@@ -124,10 +125,12 @@ function ChartPreview({
 		const endTime = searchParams.get(QueryParams.endTime);
 
 		if (startTime && endTime && startTime !== endTime) {
-			updateTimeInterval('custom', [
-				Number.parseInt(getTimeString(startTime), 10),
-				Number.parseInt(getTimeString(endTime), 10),
-			]);
+			dispatch(
+				UpdateTimeInterval('custom', [
+					Number.parseInt(getTimeString(startTime), 10),
+					Number.parseInt(getTimeString(endTime), 10),
+				]),
+			);
 		}
 	};
 
@@ -162,7 +165,7 @@ function ChartPreview({
 				return false;
 		}
 	}, [query]);
-	const queryResult = useGetQueryRange(
+	const queryResponse = useGetQueryRange(
 		{
 			query: query || initialQueriesMap.metrics,
 			globalSelectedInterval: selectedInterval,
@@ -183,42 +186,42 @@ function ChartPreview({
 				alertDef?.ruleType,
 			],
 			enabled: canQuery,
-			placeholderData: keepPreviousData,
+			keepPreviousData: true,
 		},
 	);
 
 	useEffect(() => {
-		onFetchingStateChange?.(queryResult.isFetching);
-	}, [queryResult.isFetching, onFetchingStateChange]);
+		onFetchingStateChange?.(queryResponse.isFetching);
+	}, [queryResponse.isFetching, onFetchingStateChange]);
 
 	const graphRef = useRef<HTMLDivElement>(null);
 
 	useEffect((): void => {
-		const { startTime, endTime } = getTimeRange(queryResult);
+		const { startTime, endTime } = getTimeRange(queryResponse);
 		if (setQueryStatus) {
-			setQueryStatus(queryResult.status);
+			setQueryStatus(queryResponse.status);
 		}
 		setMinTimeScale(startTime);
 		setMaxTimeScale(endTime);
-	}, [maxTime, minTime, globalSelectedInterval, queryResult, setQueryStatus]);
+	}, [maxTime, minTime, globalSelectedInterval, queryResponse, setQueryStatus]);
 
-	if (queryResult.data && graphType === PANEL_TYPES.BAR) {
+	if (queryResponse.data && graphType === PANEL_TYPES.BAR) {
 		const sortedSeriesData = getSortedSeriesData(
-			queryResult.data?.payload.data.result,
+			queryResponse.data?.payload.data.result,
 		);
-		queryResult.data.payload.data.result = sortedSeriesData;
+		queryResponse.data.payload.data.result = sortedSeriesData;
 	}
 
-	const queryResponse =
-		queryResult.data && graphType === PANEL_TYPES.PIE
-			? { ...queryResult, data: populateMultipleResults(queryResult.data) }
-			: queryResult;
+	if (queryResponse.data && graphType === PANEL_TYPES.PIE) {
+		const transformedData = populateMultipleResults(queryResponse?.data);
+		queryResponse.data = transformedData;
+	}
 
 	const containerDimensions = useResizeObserver(graphRef);
 
 	const isDarkMode = useIsDarkMode();
 	const urlQuery = useUrlQuery();
-	const pathname = useAppPathname();
+	const location = useAppLocation();
 
 	const optionName =
 		getFormatNameByOptionId(alertDef?.condition.targetUnit || '') || '';
@@ -229,7 +232,7 @@ function ChartPreview({
 			const endTimestamp = Math.trunc(end);
 
 			if (startTimestamp !== endTimestamp) {
-				updateTimeInterval('custom', [startTimestamp, endTimestamp]);
+				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
 			}
 
 			const { maxTime, minTime } = GetMinMax('custom', [
@@ -239,10 +242,10 @@ function ChartPreview({
 
 			urlQuery.set(QueryParams.startTime, minTime.toString());
 			urlQuery.set(QueryParams.endTime, maxTime.toString());
-			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
+			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
 			navigate(generatedUrl);
 		},
-		[pathname, urlQuery],
+		[dispatch, location.pathname, urlQuery],
 	);
 
 	const { timezone } = useTimezone();
@@ -351,5 +354,20 @@ function ChartPreview({
 		</div>
 	);
 }
+
+ChartPreview.defaultProps = {
+	graphType: PANEL_TYPES.TIME_SERIES,
+	selectedTime: 'GLOBAL_TIME',
+	selectedInterval: '5min',
+	headline: undefined,
+	userQueryKey: '',
+	allowSelectedIntervalForStepGen: false,
+	alertDef: undefined,
+	setQueryStatus: (): void => {},
+	showSideLegend: false,
+	additionalThresholds: undefined,
+	isCancelled: false,
+	onFetchingStateChange: undefined,
+};
 
 export default ChartPreview;

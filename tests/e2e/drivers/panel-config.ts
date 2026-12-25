@@ -8,7 +8,6 @@ import type { ContextLink, PanelPluginSpec } from './dashboard-spec.types';
 import { SINGLE_PANEL_ID } from '../testdata/dashboards/panels';
 
 import { getViaApi } from './dashboards';
-import { inputField } from './input';
 import { driver } from './kit';
 import { test as editorTest } from './panel-editor';
 
@@ -56,14 +55,14 @@ export interface PanelConfig {
 }
 
 function panelConfigDriver(page: Page): PanelConfig {
-	const contextLinkLabel = (): Locator => inputField(page, 'context-link-label');
+	const contextLinkLabel = (): Locator => page.getByTestId('context-link-label');
 
 	return {
 		thresholds: {
 			addButton: () => page.getByTestId('panel-editor-v2-add-threshold'),
 			row: (index) => ({
-				value: () => inputField(page, `threshold-value-${index}`),
-				label: () => inputField(page, `threshold-label-${index}`),
+				value: () => page.getByTestId(`threshold-value-${index}`),
+				label: () => page.getByTestId(`threshold-label-${index}`),
 				save: () => page.getByTestId(`threshold-save-${index}`),
 			}),
 		},
@@ -72,7 +71,7 @@ function panelConfigDriver(page: Page): PanelConfig {
 			headerAdd: () => page.getByTestId('panel-editor-v2-add-link-header'),
 			dialog: () => page.getByTestId('context-link-dialog'),
 			label: contextLinkLabel,
-			url: () => inputField(page, 'context-link-url'),
+			url: () => page.getByTestId('context-link-url'),
 			save: () => page.getByTestId('context-link-save'),
 			item: (index) => page.getByTestId(`context-link-item-${index}`),
 			async blurFields() {

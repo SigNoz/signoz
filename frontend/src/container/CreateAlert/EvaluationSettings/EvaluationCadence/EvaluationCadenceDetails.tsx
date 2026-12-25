@@ -1,15 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Input } from '@signozhq/ui/input';
-import { Button } from '@signozhq/ui/button';
-import {
-	Combobox,
-	ComboboxItemKind,
-	type ComboboxItemType,
-} from '@signozhq/ui/combobox';
-import { ToggleGroup } from '@signozhq/ui/toggle-group';
+import { Button, DatePicker, Input, Select } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
-import DayjsDatePicker from 'components/DayjsDatePicker/DayjsDatePicker';
-import TimezoneSelect from 'container/CreateAlert/components/TimezoneSelect/TimezoneSelect';
+import classNames from 'classnames';
 import { useCreateAlertState } from 'container/CreateAlert/context';
 import { AdvancedOptionsState } from 'container/CreateAlert/context/types';
 import dayjs from 'dayjs';
@@ -19,6 +11,7 @@ import {
 	EVALUATION_CADENCE_REPEAT_EVERY_MONTH_OPTIONS,
 	EVALUATION_CADENCE_REPEAT_EVERY_OPTIONS,
 	EVALUATION_CADENCE_REPEAT_EVERY_WEEK_OPTIONS,
+	TIMEZONE_DATA,
 } from '../constants';
 import TimeInput from '../TimeInput';
 import { IEvaluationCadenceDetailsProps } from '../types';
@@ -28,28 +21,6 @@ import {
 	isValidRRule,
 } from '../utils';
 import { ScheduleList } from './EvaluationCadencePreview';
-
-const toItems = (
-	options: { label: string; value: string }[],
-): ComboboxItemType[] =>
-	options.map((option) => ({ ...option, type: ComboboxItemKind.Item }));
-
-const REPEAT_EVERY_ITEMS = toItems(EVALUATION_CADENCE_REPEAT_EVERY_OPTIONS);
-const WEEK_DAY_ITEMS = toItems(EVALUATION_CADENCE_REPEAT_EVERY_WEEK_OPTIONS);
-const MONTH_DAY_ITEMS = toItems(EVALUATION_CADENCE_REPEAT_EVERY_MONTH_OPTIONS);
-
-const TABS = [
-	{
-		label: 'Editor',
-		prefix: <PencilLine size={14} />,
-		value: 'editor',
-	},
-	{
-		label: 'RRule',
-		prefix: <Code size={14} />,
-		value: 'rrule',
-	},
-];
 
 function EvaluationCadenceDetails({
 	setIsOpen,
@@ -71,14 +42,30 @@ function EvaluationCadenceDetails({
 		},
 	});
 
+	const [searchTimezoneString, setSearchTimezoneString] = useState('');
+	const [occurenceSearchString, setOccurenceSearchString] = useState('');
+	const [repeatEverySearchString, setRepeatEverySearchString] = useState('');
+
+	const tabs = [
+		{
+			label: 'Editor',
+			icon: <PencilLine size={14} />,
+			value: 'editor',
+		},
+		{
+			label: 'RRule',
+			icon: <Code size={14} />,
+			value: 'rrule',
+		},
+	];
 	const [activeTab, setActiveTab] = useState<'editor' | 'rrule'>(() =>
 		evaluationCadence.mode === 'custom' ? 'editor' : 'rrule',
 	);
 
-	const occurenceItems =
+	const occurenceOptions =
 		evaluationCadence.custom.repeatEvery === 'week'
-			? WEEK_DAY_ITEMS
-			: MONTH_DAY_ITEMS;
+			? EVALUATION_CADENCE_REPEAT_EVERY_WEEK_OPTIONS
+			: EVALUATION_CADENCE_REPEAT_EVERY_MONTH_OPTIONS;
 
 	useEffect(() => {
 		if (!evaluationCadence.custom.occurence.length) {
@@ -115,14 +102,10 @@ function EvaluationCadenceDetails({
 				>
 					REPEAT EVERY
 				</Typography>
-				<Combobox
-					nullable
-					items={REPEAT_EVERY_ITEMS}
+				<Select
+					options={EVALUATION_CADENCE_REPEAT_EVERY_OPTIONS}
 					value={evaluationCadence.custom.repeatEvery || null}
-					onChange={(value): void => {
-						if (!value) {
-							return;
-						}
+					onChange={(value): void =>
 						setEvaluationCadence({
 							...evaluationCadence,
 							custom: {
@@ -130,11 +113,12 @@ function EvaluationCadenceDetails({
 								repeatEvery: value,
 								occurence: [],
 							},
-						});
-					}}
-					aria-label="Repeat every"
+						})
+					}
 					placeholder="Select repeat every"
-					searchInputProps={{ placeholder: 'Search intervals' }}
+					showSearch
+					searchValue={repeatEverySearchString}
+					onSearch={setRepeatEverySearchString}
 				/>
 			</div>
 			{evaluationCadence.custom.repeatEvery !== 'day' && (
@@ -149,11 +133,10 @@ function EvaluationCadenceDetails({
 					>
 						ON DAY(S)
 					</Typography>
-					<Combobox
-						multiple
-						nullable
-						items={occurenceItems}
+					<Select
+						options={occurenceOptions}
 						value={evaluationCadence.custom.occurence || null}
+						mode="multiple"
 						onChange={(value): void =>
 							setEvaluationCadence({
 								...evaluationCadence,
@@ -163,9 +146,10 @@ function EvaluationCadenceDetails({
 								},
 							})
 						}
-						aria-label="On day(s)"
 						placeholder="Select day(s)"
-						searchInputProps={{ placeholder: 'Search days' }}
+						showSearch
+						searchValue={occurenceSearchString}
+						onSearch={setOccurenceSearchString}
 					/>
 				</div>
 			)}
@@ -204,8 +188,9 @@ function EvaluationCadenceDetails({
 				>
 					TIMEZONE
 				</Typography>
-				<TimezoneSelect
-					value={evaluationCadence.custom.timezone}
+				<Select
+					options={TIMEZONE_DATA}
+					value={evaluationCadence.custom.timezone || null}
 					onChange={(value): void =>
 						setEvaluationCadence({
 							...evaluationCadence,
@@ -215,6 +200,10 @@ function EvaluationCadenceDetails({
 							},
 						})
 					}
+					placeholder="Select timezone"
+					onSearch={setSearchTimezoneString}
+					searchValue={searchTimezoneString}
+					showSearch
 				/>
 			</div>
 		</div>
@@ -233,9 +222,7 @@ function EvaluationCadenceDetails({
 				>
 					STARTING ON
 				</Typography>
-				<DayjsDatePicker
-					nullable
-					aria-label="Starting on"
+				<DatePicker
 					value={evaluationCadence.rrule.date}
 					onChange={(value): void =>
 						setEvaluationCadence({
@@ -274,9 +261,7 @@ function EvaluationCadenceDetails({
 				/>
 			</div>
 			<Input.TextArea
-				enterKeyHint="enter"
 				value={evaluationCadence.rrule.rrule}
-				rows={9}
 				placeholder="Enter RRule"
 				onChange={(value): void =>
 					setEvaluationCadence({
@@ -379,36 +364,34 @@ function EvaluationCadenceDetails({
 			</Typography>
 			<div className="evaluation-cadence-details-content">
 				<div className="evaluation-cadence-details-content-row">
-					<ToggleGroup
-						type="single"
-						variant="outlined"
-						color="secondary"
-						size="md"
-						aria-label="Schedule mode"
-						value={activeTab}
-						onChange={(value): void =>
-							handleChangeTab(value === 'editor' ? 'editor' : 'rrule')
-						}
-						items={TABS}
-					/>
+					<div className="query-section-tabs">
+						<div className="query-section-query-actions">
+							{tabs.map((tab) => (
+								<Button
+									key={tab.value}
+									className={classNames('list-view-tab', 'explorer-view-option', {
+										'active-tab': activeTab === tab.value,
+									})}
+									onClick={(): void => {
+										handleChangeTab(tab.value as 'editor' | 'rrule');
+									}}
+								>
+									{tab.icon}
+									{tab.label}
+								</Button>
+							))}
+						</div>
+					</div>
 					{activeTab === 'editor' && EditorView}
 					{activeTab === 'rrule' && RRuleView}
 					<div className="buttons-row">
-						<Button
-							variant="outlined"
-							color="secondary"
-							size="md"
-							onClick={handleDiscard}
-						>
+						<Button type="default" onClick={handleDiscard}>
 							Discard
 						</Button>
 						<Button
-							variant="solid"
-							color="primary"
-							size="md"
+							type="primary"
 							onClick={handleSaveCustomSchedule}
 							disabled={disableSaveButton}
-							disabledTooltip={undefined}
 						>
 							Save Custom Schedule
 						</Button>

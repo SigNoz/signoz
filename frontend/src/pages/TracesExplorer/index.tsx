@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 import { useAppSearchParams } from 'lib/router/useAppSearchParams';
 import * as Sentry from '@sentry/react';
 import logEvent from 'api/common/logEvent';
@@ -32,7 +32,6 @@ import QuerySection from 'container/TracesExplorer/QuerySection';
 import TableView from 'container/TracesExplorer/TableView';
 import TracesView from 'container/TracesExplorer/TracesView';
 import { useGetPanelTypesQueryParam } from 'hooks/queryBuilder/useGetPanelTypesQueryParam';
-import { useGetCurrentQuery } from 'hooks/queryBuilder/useGetCurrentQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
 import {
@@ -71,10 +70,10 @@ function TracesExplorer(): JSX.Element {
 		handleRunQuery,
 		stagedQuery,
 		handleSetConfig,
+		currentQuery,
 		handleSetQueryData,
 		redirectWithQueryBuilderData,
 	} = useQueryBuilder();
-	const getCurrentQuery = useGetCurrentQuery();
 	useExplorerAssistantContext(SavedviewtypesSourceDTO.traces);
 
 	const isAIAssistantEnabled = useIsAIAssistantEnabled();
@@ -90,7 +89,7 @@ function TracesExplorer(): JSX.Element {
 
 	const [searchParams] = useAppSearchParams();
 	const queryClient = useQueryClient();
-	const listQueryKeyRef = useRef<any>(undefined);
+	const listQueryKeyRef = useRef<any>();
 
 	// Get panel type from URL
 	const panelTypesFromUrl = useGetPanelTypesQueryParam(PANEL_TYPES.LIST);
@@ -153,16 +152,12 @@ function TracesExplorer(): JSX.Element {
 			isAIAssistantEnabled
 				? [
 						tracesRunQueryAction({
-							get currentQuery(): Query {
-								return getCurrentQuery();
-							},
+							currentQuery,
 							handleSetQueryData,
 							redirectWithQueryBuilderData,
 						}),
 						tracesAddFilterAction({
-							get currentQuery(): Query {
-								return getCurrentQuery();
-							},
+							currentQuery,
 							handleSetQueryData,
 							redirectWithQueryBuilderData,
 						}),
@@ -181,7 +176,7 @@ function TracesExplorer(): JSX.Element {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		[
 			isAIAssistantEnabled,
-			getCurrentQuery,
+			currentQuery,
 			handleSetQueryData,
 			redirectWithQueryBuilderData,
 			handleChangeSelectedView,

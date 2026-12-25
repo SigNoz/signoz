@@ -1,14 +1,14 @@
 import React, { MutableRefObject } from 'react';
-import {
-	QueryClient,
-	QueryClientProvider,
-	UseQueryResult,
-} from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, UseQueryResult } from 'react-query';
+// eslint-disable-next-line no-restricted-imports
+import { Provider } from 'react-redux';
 import { render as rtlRender, screen, userEvent } from 'tests/test-utils';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { RowData } from 'lib/query/createTableColumnsFromQuery';
 import { AppContext } from 'providers/App/App';
 import { IAppContext } from 'providers/App/types';
+import configureStore from 'redux-mock-store';
+import thunk from 'redux-thunk';
 import { TestRouter } from 'tests/router';
 import { SuccessResponse, Warning } from 'types/api';
 import { Widgets } from 'types/api/widgets/widget';
@@ -26,6 +26,25 @@ const WIDGET_HEADER_SEARCH_INPUT = 'widget-header-search-input';
 const TEST_WIDGET_TITLE_RESOLVED = 'Test Widget Title';
 const CREATE_ALERTS_TEXT = 'Create Alerts';
 const WIDGET_HEADER_OPTIONS_ID = 'widget-header-options';
+
+const mockStore = configureStore([thunk]);
+const createMockStore = (): ReturnType<typeof mockStore> =>
+	mockStore({
+		app: {
+			role: 'ADMIN',
+			user: {
+				userId: 'test-user-id',
+				email: 'test@signoz.io',
+				name: 'TestUser',
+			},
+			isLoggedIn: true,
+			org: [],
+		},
+		globalTime: {
+			minTime: '2023-01-01T00:00:00Z',
+			maxTime: '2023-01-02T00:00:00Z',
+		},
+	});
 
 const queryClient = new QueryClient({
 	defaultOptions: {
@@ -54,9 +73,11 @@ const render = (ui: React.ReactElement): ReturnType<typeof rtlRender> =>
 	rtlRender(
 		<TestRouter>
 			<QueryClientProvider client={queryClient}>
-				<AppContext.Provider value={createMockAppContext() as IAppContext}>
-					{ui}
-				</AppContext.Provider>
+				<Provider store={createMockStore()}>
+					<AppContext.Provider value={createMockAppContext() as IAppContext}>
+						{ui}
+					</AppContext.Provider>
+				</Provider>
 			</QueryClientProvider>
 		</TestRouter>,
 	);
@@ -102,6 +123,11 @@ jest.mock('@signozhq/icons', () => {
 		),
 	});
 });
+jest.mock('antd', () => ({
+	...jest.requireActual('antd'),
+	Spin: (): JSX.Element => <div data-testid="antd-spin" />,
+}));
+
 const mockWidget: Widgets = {
 	id: 'test-widget-id',
 	title: TEST_WIDGET_TITLE,
@@ -233,9 +259,7 @@ describe('WidgetHeader', () => {
 
 		await userEvent.click(searchIcon);
 
-		expect(
-			screen.getByTestId(`${WIDGET_HEADER_SEARCH_INPUT}-field`),
-		).toBeInTheDocument();
+		expect(screen.getByTestId(WIDGET_HEADER_SEARCH_INPUT)).toBeInTheDocument();
 	});
 
 	it('handles search input changes and closing', async () => {
@@ -260,7 +284,7 @@ describe('WidgetHeader', () => {
 		const searchIcon = screen.getByTestId(`${WIDGET_HEADER_SEARCH}`);
 		await userEvent.click(searchIcon);
 
-		const searchInput = screen.getByTestId(`${WIDGET_HEADER_SEARCH_INPUT}-field`);
+		const searchInput = screen.getByTestId(WIDGET_HEADER_SEARCH_INPUT);
 		await userEvent.type(searchInput, 'test search');
 		expect(mockSetSearchTerm).toHaveBeenCalledWith('test search');
 
@@ -364,7 +388,8 @@ describe('WidgetHeader', () => {
 			/>,
 		);
 
-		expect(screen.getByRole('img', { name: 'loading' })).toBeInTheDocument();
+		const antSpin = screen.getByTestId('antd-spin');
+		expect(antSpin).toBeInTheDocument();
 	});
 
 	it('renders menu options icon', () => {

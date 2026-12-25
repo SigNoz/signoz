@@ -132,7 +132,8 @@ describe('MembersSettings (integration)', () => {
 		await user.click(
 			await screen.findByTestId('members-filter-status-option-deleted'),
 		);
-		await user.keyboard('{Escape}');
+		// rc-select reads `keyCode`, which user-event's Escape doesn't set.
+		fireEvent.keyDown(status, { key: 'Escape', keyCode: 27 });
 
 		await waitFor(() =>
 			expect(onRequest).toHaveBeenLastCalledWith({

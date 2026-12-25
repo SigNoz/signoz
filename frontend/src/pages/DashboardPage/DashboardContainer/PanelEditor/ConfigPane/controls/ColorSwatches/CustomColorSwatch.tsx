@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
-import { ColorPicker } from '@signozhq/ui/color-picker';
 import { Tooltip } from '@signozhq/ui/tooltip';
+import { ColorPicker } from 'antd';
 import cx from 'classnames';
-
-import { toHexColor } from './utils';
 
 import styles from './ColorSwatches.module.scss';
 
@@ -22,25 +20,27 @@ function CustomColorSwatch({
 	onChange,
 	pickerFooter,
 }: CustomColorSwatchProps): JSX.Element {
-	const color = toHexColor(value ?? initial);
+	const color = value ?? initial;
 	const title = value ? `Custom ${value.toUpperCase()}` : 'Custom color';
 
 	return (
-		<Tooltip title={title}>
+		<ColorPicker
+			value={color}
+			trigger="click"
+			panelRender={
+				pickerFooter
+					? (panel): ReactNode => (
+							<>
+								{panel}
+								{pickerFooter(color)}
+							</>
+						)
+					: undefined
+			}
+			onChangeComplete={(next): void => onChange(next.toHexString())}
+		>
 			<span className={styles.customAnchor}>
-				<ColorPicker
-					nativeButton
-					side="bottom"
-					align="start"
-					value={color}
-					footer={pickerFooter}
-					onAfterChange={(next): void => {
-						if (next) {
-							onChange(next);
-						}
-					}}
-					testId={testId}
-				>
+				<Tooltip title={title}>
 					<button
 						type="button"
 						aria-label={title}
@@ -48,10 +48,11 @@ function CustomColorSwatch({
 						className={cx(styles.swatch, styles.custom, {
 							[styles.selected]: value !== undefined,
 						})}
+						data-testid={testId}
 					/>
-				</ColorPicker>
+				</Tooltip>
 			</span>
-		</Tooltip>
+		</ColorPicker>
 	);
 }
 

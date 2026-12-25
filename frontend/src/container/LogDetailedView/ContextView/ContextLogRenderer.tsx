@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import VirtualList from 'components/VirtualList/VirtualList';
-import { Skeleton } from '@signozhq/ui/skeleton';
+import { Virtuoso } from 'react-virtuoso';
+import { Button, Skeleton } from 'antd';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import RawLogView from 'components/Logs/RawLogView';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
@@ -125,8 +125,9 @@ function ContextLogRenderer({
 
 	const getItemContent = useCallback(
 		(_: number, logTorender: ILog): JSX.Element => (
-			<button
-				type="button"
+			<Button
+				type="text"
+				size="small"
 				className="context-log-renderer__item"
 				data-testid={`context-log-item-${logTorender.id}`}
 				onClick={(): void => {
@@ -147,7 +148,7 @@ function ContextLogRenderer({
 							: defaultLogsSelectedColumns,
 					)}
 				/>
-			</button>
+			</Button>
 		),
 		[handleLogClick, log.id, options.fontSize, options.selectColumns],
 	);
@@ -161,24 +162,29 @@ function ContextLogRenderer({
 				onClick={handlePreviousLogsShowNextLine}
 			/>
 			{isPreviousLogsFetching && (
-				<div className="context-log-renderer__loading">
-					<Skeleton />
-				</div>
+				<Skeleton
+					style={{
+						height: '100%',
+						padding: '16px',
+					}}
+				/>
 			)}
-			<OverlayScrollbar isVirtual>
-				<VirtualList
-					className="context-log-renderer__list"
-					data-testid="context-log-list"
-					estimatedItemSize={lengthMultipier}
+			<OverlayScrollbar isVirtuoso>
+				<Virtuoso
+					className="virtuoso-list"
+					initialTopMostItemIndex={0}
 					data={logs}
 					itemContent={getItemContent}
 					style={{ height: `calc(${logs.length} * ${lengthMultipier}px)` }}
 				/>
 			</OverlayScrollbar>
 			{isAfterLogsFetching && (
-				<div className="context-log-renderer__loading">
-					<Skeleton />
-				</div>
+				<Skeleton
+					style={{
+						height: '100%',
+						padding: '16px',
+					}}
+				/>
 			)}
 			<ShowButton
 				isLoading={isAfterLogsFetching}

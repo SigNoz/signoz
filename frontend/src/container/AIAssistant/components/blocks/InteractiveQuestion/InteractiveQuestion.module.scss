@@ -1,6 +1,8 @@
 .options {
-	display: flex;
-	flex-direction: column;
+	// Antd Radio.Group / Checkbox.Group renders inline-block by default.
+	// Override so the className we apply fills the block and stacks options vertically.
+	display: flex !important;
+	flex-direction: column !important;
 	gap: 6px;
 	width: 100%;
 

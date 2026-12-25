@@ -5,7 +5,7 @@ import {
 	type QueryRangeV5200,
 } from 'api/generated/services/sigNoz.schemas';
 import { rest, server } from 'mocks-server/server';
-import { getAppTime } from 'store/globalTime/globalTimeStore';
+import store from 'store';
 import { render, screen, waitFor } from 'tests/test-utils';
 
 import CeleryTaskGraphGrid from '../CeleryTaskGraphGrid';
@@ -60,7 +60,7 @@ describe('CeleryTaskGraphGrid worker count', () => {
 			expect(screen.getByTestId('celery-worker-count')).toHaveTextContent('2'),
 		);
 
-		const { minTime, maxTime } = getAppTime();
+		const { minTime, maxTime } = store.getState().globalTime;
 		expect(
 			requests.filter((request) =>
 				request.compositeQuery?.queries?.some(

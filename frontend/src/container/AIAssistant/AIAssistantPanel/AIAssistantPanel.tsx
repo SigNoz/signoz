@@ -2,8 +2,8 @@ import { useCallback } from 'react';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import { matchRoute } from 'lib/router/matchRoute';
-import { getCurrentLocation, navigate } from 'lib/router/navigation';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { navigate } from 'lib/router/navigation';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import ROUTES from 'constants/routes';
 import { Maximize2, Minus, X } from '@signozhq/icons';
@@ -41,7 +41,7 @@ const PANEL_RESIZE_EDGES = {
 const PANEL_AVOID = [supportChatObstacle];
 
 export default function AIAssistantPanel(): JSX.Element | null {
-	const pathname = useAppPathname();
+	const { pathname, search } = useAppLocation();
 
 	const isOpen = useAIAssistantStore((s) => s.isDrawerOpen);
 	const isFullScreenPage = !!matchRoute(pathname, ROUTES.AI_ASSISTANT, {
@@ -75,12 +75,11 @@ export default function AIAssistantPanel(): JSX.Element | null {
 		// Router state tells AIAssistantPage to skip its mount-time Opened fire:
 		// the assistant was already open in the drawer, so this is a surface
 		// switch, not a new open. `returnTo` is where its minimize button comes back to.
-		const { pathname: returnPath, search } = getCurrentLocation();
 		navigate(
 			ROUTES.AI_ASSISTANT.replace(':conversationId', activeConversationId),
-			{ state: { fromInApp: true, returnTo: `${returnPath}${search}` } },
+			{ state: { fromInApp: true, returnTo: `${pathname}${search}` } },
 		);
-	}, [activeConversationId, closeDrawer]);
+	}, [activeConversationId, closeDrawer, pathname, search]);
 
 	// Logging out keeps the page loaded, so the next user would find the drafts.
 	useGlobalEventListener('LOGOUT', clearDrafts);

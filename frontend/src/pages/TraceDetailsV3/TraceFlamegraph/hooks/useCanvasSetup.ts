@@ -1,10 +1,10 @@
 import { RefObject, useCallback, useEffect } from 'react';
 
 export function useCanvasSetup(
-	canvasRef: RefObject<HTMLCanvasElement | null>,
-	containerRef: RefObject<HTMLDivElement | null>,
+	canvasRef: RefObject<HTMLCanvasElement>,
+	containerRef: RefObject<HTMLDivElement>,
 	onDraw: () => void,
-	overlayCanvasRef?: RefObject<HTMLCanvasElement | null>,
+	overlayCanvasRef?: RefObject<HTMLCanvasElement>,
 ): void {
 	const updateCanvasSize = useCallback(() => {
 		const canvas = canvasRef.current;

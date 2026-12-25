@@ -5,7 +5,7 @@ interface CaptureHooks {
 }
 
 /**
- * A list that keeps itself pinned to the bottom (the Noz thread, every virtual
+ * A list that keeps itself pinned to the bottom (the Noz thread, every virtuoso
  * list) settles a few pixels short of it, and where it stops depends on the
  * order its items were measured in. Anything already within a row of its end is
  * snapped onto it; a list parked anywhere else is left where the story put it.
@@ -38,7 +38,7 @@ export const settleForCapture = ({
 
 	snapPinnedScrollers();
 
-	// The local harness runs this again once the page has gone quiet: a virtual
+	// The local harness runs this again once the page has gone quiet: a virtuoso
 	// list is often still measuring when `afterEach` fires, and there is no event
 	// that says it stopped.
 	(window as unknown as CaptureHooks).__signozSnapPinnedScrollers =

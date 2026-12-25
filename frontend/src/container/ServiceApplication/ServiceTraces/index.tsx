@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-	useAppSelectedTime,
-	useAppTimeRange,
-} from 'store/globalTime/appTimeHooks';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import localStorageGet from 'api/browser/localstorage/get';
 import localStorageSet from 'api/browser/localstorage/set';
 import logEvent from 'api/common/logEvent';
@@ -15,18 +13,19 @@ import {
 	getResourceDeploymentKeys,
 } from 'hooks/useResourceAttribute/utils';
 import { isUndefined } from 'lodash-es';
+import { AppState } from 'store/reducers';
+import { GlobalReducer } from 'types/reducer/globalTime';
 import { Tags } from 'hooks/useResourceAttribute/types';
-import type { ServicesList } from 'types/api/metrics/getService';
 
 import SkipOnBoardingModal from '../SkipOnBoardModal';
 import { useServicesStripInfo } from '../useServicesStripInfo';
 import ServiceTraceTable from './ServiceTracesTable';
 
-const NO_SERVICES: ServicesList[] = [];
-
 function ServiceTraces(): JSX.Element {
-	const { maxTime, minTime } = useAppTimeRange();
-	const selectedTime = useAppSelectedTime();
+	const { maxTime, minTime, selectedTime } = useSelector<
+		AppState,
+		GlobalReducer
+	>((state) => state.globalTime);
 	const { queries } = useResourceAttribute();
 	const selectedTags = useMemo(
 		() => (convertRawQueriesToTraceSelectedTags(queries) as Tags[]) || [],
@@ -42,7 +41,7 @@ function ServiceTraces(): JSX.Element {
 
 	useErrorNotification(error);
 
-	const services = data ?? NO_SERVICES;
+	const services = data || [];
 
 	useServicesStripInfo(services.length);
 

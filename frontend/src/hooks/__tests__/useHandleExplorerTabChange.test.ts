@@ -1,11 +1,9 @@
 import { renderHook } from '@testing-library/react';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
-import { useGetCurrentQuery } from 'hooks/queryBuilder/useGetCurrentQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useHandleExplorerTabChange } from 'hooks/useHandleExplorerTabChange';
 import { IBuilderQuery, Query } from 'types/api/queryBuilder/queryBuilderData';
 
-jest.mock('hooks/queryBuilder/useGetCurrentQuery');
 jest.mock('hooks/queryBuilder/useQueryBuilder');
 jest.mock('hooks/saveViews/useGetSavedViewParams', () => ({
 	useGetSavedViewParams: (): { viewKey: string } => ({
@@ -34,8 +32,8 @@ const setUpQueryBuilder = (
 ): jest.Mock => {
 	const redirectWithQueryBuilderData = jest.fn();
 
-	jest.mocked(useGetCurrentQuery).mockReturnValue(() => currentQuery);
 	mockedUseQueryBuilder.mockReturnValue({
+		currentQuery,
 		panelType: from,
 		redirectWithQueryBuilderData,
 		updateAllQueriesOperators: (query: Query): Query => query,

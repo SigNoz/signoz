@@ -1,5 +1,5 @@
-import { useCallback, useMemo } from 'react';
-import { getCurrentLocation, navigate } from 'lib/router/navigation';
+import { useCallback } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { cloneDeep, isEqual } from 'lodash-es';
 import { withBasePath } from 'utils/basePath';
 import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
@@ -90,11 +90,6 @@ const isDefaultNavigation = (currentUrl: URL, targetUrl: URL): boolean => {
 
 	return newKeys.length > 0;
 };
-/**
- * `safeNavigate` keeps its identity for the component's whole life: it reads the
- * location when it is called and the hook subscribes to nothing, so holding one
- * does not render the component on navigation.
- */
 export const useSafeNavigate = (
 	{ preventSameUrlNavigation }: UseSafeNavigateProps = {
 		preventSameUrlNavigation: true,
@@ -105,10 +100,12 @@ export const useSafeNavigate = (
 		options?: NavigateOptions,
 	) => void;
 } => {
+	const navigate = useNavigate();
+	const location = useLocation();
+
 	const safeNavigate = useCallback(
 		// eslint-disable-next-line sonarjs/cognitive-complexity
 		(to: string | SafeNavigateParams, options?: NavigateOptions) => {
-			const location = getCurrentLocation();
 			// oxlint-disable-next-line signoz/no-raw-absolute-path
 			const base = window.location.origin;
 			const currentUrl = new URL(`${location.pathname}${location.search}`, base);
@@ -156,9 +153,9 @@ export const useSafeNavigate = (
 			};
 
 			if (typeof to === 'string') {
-				navigate(to, navigationOptions);
+				void navigate(to, navigationOptions);
 			} else {
-				navigate(
+				void navigate(
 					{
 						pathname: to.pathname || location.pathname,
 						search: to.search,
@@ -167,8 +164,8 @@ export const useSafeNavigate = (
 				);
 			}
 		},
-		[preventSameUrlNavigation],
+		[navigate, location.pathname, location.search, preventSameUrlNavigation],
 	);
 
-	return useMemo(() => ({ safeNavigate }), [safeNavigate]);
+	return { safeNavigate };
 };

@@ -1,4 +1,4 @@
-import { useMutation, UseMutationResult } from '@tanstack/react-query';
+import { useMutation, UseMutationResult } from 'react-query';
 import { setApDexSettings } from 'api/metrics/ApDex/apDexSettings';
 import {
 	ApDexPayloadAndSettingsProps,

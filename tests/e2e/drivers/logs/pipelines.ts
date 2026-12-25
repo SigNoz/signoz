@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+import { antdDriver } from '../antd';
 import { apiDriver } from '../api';
 import { allowFor, SEEDED_DATA_TIMEOUT, SEEDED_TEST_BUDGET } from '../kit';
 
@@ -132,6 +133,7 @@ export interface Pipelines {
 
 export function pipelinesDriver(page: Page): Pipelines {
 	const api = apiDriver(page);
+	const antd = antdDriver(page);
 
 	const dialog = (name: string | RegExp): Locator =>
 		page.getByRole('dialog', { name });
@@ -198,9 +200,12 @@ export function pipelinesDriver(page: Page): Pipelines {
 
 			const processorForm = dialog('Create New Processor');
 			await expect(processorForm).toBeVisible();
-			await processorForm.getByTestId('processor-type-select').click();
-			await page
-				.getByRole('option', { name: processor.type, exact: true })
+			const typeSelect = processorForm.getByTestId('processor-type-select');
+			await typeSelect.click();
+			const dropdown = await antd.ownDropdown(typeSelect);
+			await dropdown
+				.locator('.ant-select-item-option')
+				.filter({ has: page.getByText(processor.type, { exact: true }) })
 				.click();
 			await processorForm
 				.getByPlaceholder('Name', { exact: true })
@@ -238,7 +243,7 @@ export function pipelinesDriver(page: Page): Pipelines {
 			await pipelines.enterEditMode();
 			await pipelines.row(name).getByTestId('pipeline-delete-action').click();
 			const confirm = page
-				.getByRole('alertdialog')
+				.getByRole('dialog')
 				.filter({ hasText: 'Do you want to delete pipeline' });
 			await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
 			await expect(confirm).toBeHidden();
@@ -264,7 +269,7 @@ export function pipelinesDriver(page: Page): Pipelines {
 		changeHistoryRows: () =>
 			page
 				.getByRole('tabpanel', { name: 'Change History' })
-				.getByTestId('change-history-row'),
+				.locator('tbody tr.ant-table-row'),
 
 		openPreview: async (name) => {
 			await pipelines.row(name).getByTestId('pipeline-preview-action').click();

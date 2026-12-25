@@ -3,7 +3,6 @@ import { Order, OrderBy } from 'types/api/errors/getAll';
 import {
 	getDefaultOrder,
 	getLimit,
-	getNanoSeconds,
 	getOffSet,
 	getOrder,
 	getOrderParams,
@@ -106,15 +105,5 @@ describe('Error utils', () => {
 		expect(getOrder('')).toBe('ascending');
 		expect(getOrder('ascending')).toBe('ascending');
 		expect(getOrder('descending')).toBe('descending');
-	});
-
-	it.each([
-		['2026-01-02T03:04:05.123456789Z', '1767323045123456789'],
-		['2026-01-02T03:04:05.000000042Z', '1767323045000000042'],
-		['2026-01-02T03:04:05.5Z', '1767323045500000000'],
-		['2026-01-02T03:04:05Z', '1767323045000000000'],
-		['2026-01-02T03:04:05.123456789+05:30', '1767303245123456789'],
-	])('keeps the nanoseconds of %s', (date, expected) => {
-		expect(getNanoSeconds(date)).toBe(expected);
 	});
 });

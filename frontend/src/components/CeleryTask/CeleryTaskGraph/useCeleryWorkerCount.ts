@@ -1,15 +1,20 @@
 import { useMemo } from 'react';
-import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
-import { useQuery, UseQueryResult } from '@tanstack/react-query';
+import { useQuery, UseQueryResult } from 'react-query';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import { queryRangeV5 } from 'api/generated/services/querier';
 import type { QueryRangeV5200 } from 'api/generated/services/sigNoz.schemas';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { getScalarResults } from 'pages/DashboardPage/DashboardContainer/queryV5/v5ResponseData';
+import { AppState } from 'store/reducers';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { getCeleryWorkerCountRequest } from './CeleryTaskGraphUtils';
 
 export function useCeleryWorkerCount(): UseQueryResult<number, Error> {
-	const { minTime, maxTime } = useAppTimeRange();
+	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 
 	const request = useMemo(
 		() => getCeleryWorkerCountRequest(minTime, maxTime),

@@ -1,21 +1,26 @@
 import { act, renderHook } from '@testing-library/react';
 import GetMinMax from 'lib/getMinMax';
-import { setAppTime } from 'tests/appTime';
 
 import { useViewPanelTimeWindow } from '../ViewPanelModal/useViewPanelTimeWindow';
 
 const NS_PER_MS = 1e6;
 
 // Global time is stored in nanoseconds; the hook must surface milliseconds.
-const APP_TIME = {
-	selectedTime: '6h',
-	minTime: 6_000_000 * NS_PER_MS,
-	maxTime: 7_000_000 * NS_PER_MS,
+const mockState = {
+	globalTime: {
+		selectedTime: '6h',
+		minTime: 6_000_000 * NS_PER_MS,
+		maxTime: 7_000_000 * NS_PER_MS,
+	},
 };
+
+jest.mock('react-redux', () => ({
+	useSelector: (selector: (s: unknown) => unknown): unknown =>
+		selector(mockState),
+}));
 
 jest.mock('lib/getMinMax', () => ({
 	__esModule: true,
-	...jest.requireActual('lib/getMinMax'),
 	default: jest.fn(),
 }));
 
@@ -24,15 +29,14 @@ const mockGetMinMax = GetMinMax as unknown as jest.Mock;
 describe('useViewPanelTimeWindow', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-		setAppTime(APP_TIME);
 	});
 
 	it('seeds the window from global time, converting ns → ms', () => {
 		const { result } = renderHook(() => useViewPanelTimeWindow());
 
 		expect(result.current.timeOverride).toStrictEqual({
-			startMs: APP_TIME.minTime / NS_PER_MS,
-			endMs: APP_TIME.maxTime / NS_PER_MS,
+			startMs: mockState.globalTime.minTime / NS_PER_MS,
+			endMs: mockState.globalTime.maxTime / NS_PER_MS,
 		});
 		expect(result.current.selectedInterval).toBe('6h');
 	});

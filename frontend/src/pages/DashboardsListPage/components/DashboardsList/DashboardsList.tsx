@@ -1,4 +1,3 @@
-import { keepPreviousData } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import logEvent from 'api/common/logEvent';
 import { useListDashboardsForUserV2 } from 'api/generated/services/dashboard';
@@ -9,7 +8,6 @@ import {
 import { useDashboardCollectionPermissions } from 'hooks/dashboards/useDashboardCollectionPermissions';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { AuthZGuardContent } from 'lib/authz/components/AuthZGuard/AuthZGuardContent';
-import { DEFAULT_LIST_PARAMS } from 'pages/DashboardsListPage/constants/listParams';
 import { LIST_CHECKS } from 'pages/DashboardsListPage/constants/permissions';
 import { DashboardListEvents } from 'pages/DashboardsListPage/constants/events';
 import { useAppContext } from 'providers/App/App';
@@ -49,7 +47,7 @@ import WorkspaceEmptyState from './WorkspaceEmptyState';
 
 import styles from './DashboardsList.module.scss';
 
-const PAGE_SIZE = DEFAULT_LIST_PARAMS.limit;
+const PAGE_SIZE = 20;
 // Favorites / recently-viewed are filtered client-side (no server id filter), so
 // we pull a single large page and constrain it in-memory.
 const CLIENT_VIEW_LIMIT = 200;
@@ -175,11 +173,10 @@ function DashboardsList(): JSX.Element {
 		data: response,
 		isLoading,
 		isFetching,
-		isPlaceholderData,
 		error,
 		refetch,
 	} = useListDashboardsForUserV2(listParams, {
-		query: { placeholderData: keepPreviousData, enabled: canList },
+		query: { keepPreviousData: true, enabled: canList },
 	});
 
 	const apiError = useMemo(
@@ -392,7 +389,7 @@ function DashboardsList(): JSX.Element {
 									onPageChange={setPage}
 									showUpdatedAt={visibleColumns.updatedAt}
 									showUpdatedBy={visibleColumns.updatedBy}
-									loading={isLoading || isPlaceholderData}
+									loading={isFetching}
 								/>
 							</AuthZGuardContent>
 						</div>

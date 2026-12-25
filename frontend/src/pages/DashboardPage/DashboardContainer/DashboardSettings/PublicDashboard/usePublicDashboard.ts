@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 import { useCopyToClipboard } from 'react-use';
 import { useDashboardPermissions } from 'hooks/dashboards/useDashboardPermissions';
 import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
@@ -102,37 +102,34 @@ export function usePublicDashboard(
 	);
 
 	const handleSuccess = useCallback(
-		(message: string, id: string): void => {
+		(message: string): void => {
 			toast.success(message);
-			void invalidateGetPublicDashboard(queryClient, { id });
+			void invalidateGetPublicDashboard(queryClient, { id: dashboardId });
 			refetch();
 		},
-		[queryClient, refetch],
+		[queryClient, dashboardId, refetch],
 	);
 
-	const { mutate: createPublicDashboard, isPending: isPublishing } =
+	const { mutate: createPublicDashboard, isLoading: isPublishing } =
 		useCreatePublicDashboard({
 			mutation: {
-				onSuccess: (_response, { pathParams }) =>
-					handleSuccess('Dashboard published successfully', pathParams.id),
+				onSuccess: () => handleSuccess('Dashboard published successfully'),
 				onError: handleError,
 			},
 		});
 
-	const { mutate: updatePublicDashboard, isPending: isUpdating } =
+	const { mutate: updatePublicDashboard, isLoading: isUpdating } =
 		useUpdatePublicDashboard({
 			mutation: {
-				onSuccess: (_response, { pathParams }) =>
-					handleSuccess('Public dashboard updated successfully', pathParams.id),
+				onSuccess: () => handleSuccess('Public dashboard updated successfully'),
 				onError: handleError,
 			},
 		});
 
-	const { mutate: deletePublicDashboard, isPending: isUnpublishing } =
+	const { mutate: deletePublicDashboard, isLoading: isUnpublishing } =
 		useDeletePublicDashboard({
 			mutation: {
-				onSuccess: (_response, { pathParams }) =>
-					handleSuccess('Dashboard unpublished successfully', pathParams.id),
+				onSuccess: () => handleSuccess('Dashboard unpublished successfully'),
 				onError: handleError,
 			},
 		});

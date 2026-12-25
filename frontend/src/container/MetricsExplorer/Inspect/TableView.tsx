@@ -1,34 +1,11 @@
-import { useCallback, useMemo, useState } from 'react';
-import { Pagination } from '@signozhq/ui/pagination';
-import { Spinner } from '@signozhq/ui/spinner';
-import { Typography } from '@signozhq/ui/typography';
-import TanStackTable, {
-	type TableColumnDef,
-} from 'components/TanStackTableView';
+import { useCallback, useMemo } from 'react';
+import type { TableColumnsType as ColumnsType } from 'antd';
+import { Card, Table } from 'antd';
 import Flex from 'periscope/components/Flex/Flex';
+import { Typography } from '@signozhq/ui/typography';
 
 import { InspectMetricsSeries, TableViewProps } from './types';
 import { formatTimestampToFullDateTime } from './utils';
-
-const PAGE_SIZE = 10;
-
-interface TableViewRow {
-	key: string;
-	labels: Record<string, JSX.Element>;
-	values: JSX.Element;
-}
-
-const STATIC_COLUMN: Pick<
-	TableColumnDef<TableViewRow>,
-	'enableMove' | 'enableResize' | 'enableRemove' | 'canBeHidden'
-> = {
-	enableMove: false,
-	enableResize: false,
-	enableRemove: false,
-	canBeHidden: false,
-};
-
-const getRowKey = (row: TableViewRow): string => row.key;
 
 function TableView({
 	inspectMetricsTimeSeries,
@@ -37,7 +14,6 @@ function TableView({
 	isInspectMetricsRefetching,
 	metricInspectionAppliedOptions,
 }: TableViewProps): JSX.Element {
-	const [page, setPage] = useState(1);
 	const isSpaceAggregatedWithoutLabel = useMemo(
 		() =>
 			!!metricInspectionAppliedOptions.spaceAggregationOption &&
@@ -67,20 +43,21 @@ function TableView({
 		return style;
 	};
 
-	const columns = useMemo<TableColumnDef<TableViewRow>[]>(
+	const columns = useMemo(
 		() => [
 			...labelKeys.map((label) => ({
-				...STATIC_COLUMN,
-				id: `label-${label}`,
-				header: label,
-				cell: ({ row }: { row: TableViewRow }): JSX.Element => row.labels[label],
+				title: label,
+				dataIndex: label,
+				align: 'left',
+				render: (text: string): JSX.Element => (
+					<div style={getDynamicColumnStyle()}>{text}</div>
+				),
 			})),
 			{
-				...STATIC_COLUMN,
-				id: 'values',
-				header: 'Values',
-				pin: 'right',
-				cell: ({ row }): JSX.Element => row.values,
+				title: 'Values',
+				dataIndex: 'values',
+				align: 'left',
+				sticky: 'right',
 			},
 		],
 		[labelKeys],
@@ -99,7 +76,7 @@ function TableView({
 		[setShowExpandedView, setExpandedViewOptions],
 	);
 
-	const dataSource = useMemo<TableViewRow[]>(
+	const dataSource = useMemo(
 		() =>
 			inspectMetricsTimeSeries.map((series, index) => {
 				const labelData = labelKeys.reduce(
@@ -115,8 +92,8 @@ function TableView({
 				);
 
 				return {
-					key: String(index),
-					labels: labelData,
+					key: index,
+					...labelData,
 					values: (
 						<div className="table-view-values-header">
 							<Flex gap={8}>
@@ -126,9 +103,8 @@ function TableView({
 										true,
 									)}, ${value.value})`;
 									return (
-										<div
+										<Card
 											key={formattedValue}
-											className="table-view-value"
 											onClick={(): void =>
 												openExpandedView(series, value.value, value.timestamp)
 											}
@@ -143,7 +119,7 @@ function TableView({
 											>
 												{formattedValue}
 											</Typography>
-										</div>
+										</Card>
 									);
 								})}
 							</Flex>
@@ -154,43 +130,19 @@ function TableView({
 		[inspectMetricsTimeSeries, labelKeys, openExpandedView],
 	);
 
-	const lastPage = Math.max(1, Math.ceil(dataSource.length / PAGE_SIZE));
-	const currentPage = Math.min(page, lastPage);
-	const pageRows = dataSource.slice(
-		(currentPage - 1) * PAGE_SIZE,
-		currentPage * PAGE_SIZE,
-	);
-
 	return (
-		<div
+		<Table
 			className="inspect-metrics-table-view"
-			aria-busy={isInspectMetricsRefetching}
-		>
-			<TanStackTable<TableViewRow>
-				className="inspect-metrics-table"
-				columns={columns}
-				data={pageRows}
-				getRowKey={getRowKey}
-				disableVirtualScroll
-			/>
-			{isInspectMetricsRefetching && (
-				<div
-					className="inspect-metrics-table-loading"
-					role="status"
-					aria-label="Loading"
-				>
-					<Spinner />
-				</div>
-			)}
-			{dataSource.length > PAGE_SIZE && (
-				<Pagination
-					current={currentPage}
-					pageSize={PAGE_SIZE}
-					total={dataSource.length}
-					onPageChange={setPage}
-				/>
-			)}
-		</div>
+			dataSource={dataSource}
+			columns={
+				columns as ColumnsType<{
+					values: JSX.Element;
+					key: number;
+				}>
+			}
+			scroll={{ x: '100%' }}
+			loading={isInspectMetricsRefetching}
+		/>
 	);
 }
 

@@ -1,5 +1,5 @@
-import { Button } from '@signozhq/ui/button';
 import { Drawer } from '@signozhq/ui/drawer';
+import { Button } from 'antd';
 import { useState } from 'react';
 
 import { CustomSelect } from '@/components/NewSelect';
@@ -27,10 +27,8 @@ function LayeringFixture({ host }: LayeringFixtureProps): JSX.Element {
 		return (
 			<div className={styles.fixture}>
 				<Button
-					testId="open-layering-modal"
-					variant="solid"
-					color="primary"
-					size="md"
+					data-testid="open-layering-modal"
+					type="primary"
 					onClick={(): void => setIsHostOpen(true)}
 				>
 					Open modal
@@ -59,10 +57,8 @@ function LayeringFixture({ host }: LayeringFixtureProps): JSX.Element {
 		return (
 			<div className={styles.fixture}>
 				<Button
-					testId="open-layering-drawer"
-					variant="solid"
-					color="primary"
-					size="md"
+					data-testid="open-layering-drawer"
+					type="primary"
 					onClick={(): void => setIsHostOpen(true)}
 				>
 					Open drawer

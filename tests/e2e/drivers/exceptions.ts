@@ -153,7 +153,10 @@ export function exceptionsDriver(page: Page): Exceptions {
 		},
 
 		filterByService: async (name) => {
-			await table().getByTestId('column-filter-serviceName').click();
+			await table()
+				.getByRole('columnheader', { name: /Application/ })
+				.getByRole('button')
+				.click();
 			const input = page.getByPlaceholder('Search By Application');
 			await input.fill(name);
 			await input.press('Enter');

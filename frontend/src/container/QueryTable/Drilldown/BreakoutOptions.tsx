@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from 'react-query';
 import { Input } from '@signozhq/ui/input';
-import { Skeleton } from '@signozhq/ui/skeleton';
+import { Skeleton } from 'antd';
 import { getKeySuggestions } from 'api/querySuggestions/getKeySuggestions';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
 import useDebounce from 'hooks/useDebounce';
@@ -19,8 +19,12 @@ function OptionsSkeleton(): JSX.Element {
 	return (
 		<div className="breakout-options-skeleton">
 			{Array.from({ length: 5 }).map((_, index) => (
-				// eslint-disable-next-line react/no-array-index-key
-				<Skeleton.Input size="sm" key={index} />
+				<Skeleton.Input
+					active
+					size="small"
+					// eslint-disable-next-line react/no-array-index-key
+					key={index}
+				/>
 			))}
 		</div>
 	);
@@ -43,15 +47,14 @@ function BreakoutOptions({
 	);
 
 	// Using getKeySuggestions directly like in QuerySearch
-	const { data, isFetching } = useQuery({
-		queryKey: [
+	const { data, isFetching } = useQuery(
+		[
 			'keySuggestions',
 			queryData.dataSource,
 			debouncedSearchText,
 			queryData.aggregateAttribute?.key,
 		],
-
-		queryFn: () =>
+		() =>
 			getKeySuggestions({
 				signal: queryData.dataSource,
 				searchText: debouncedSearchText,
@@ -59,9 +62,10 @@ function BreakoutOptions({
 					(queryData.aggregations?.[0] as MetricAggregation)?.metricName ||
 					queryData.aggregateAttribute?.key,
 			}),
-
-		enabled: !!queryData,
-	});
+		{
+			enabled: !!queryData,
+		},
+	);
 
 	const breakoutOptions = useMemo(() => {
 		if (!data?.data?.data?.keys) {

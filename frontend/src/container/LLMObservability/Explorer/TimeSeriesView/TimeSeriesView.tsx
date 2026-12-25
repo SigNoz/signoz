@@ -5,11 +5,9 @@ import {
 	useEffect,
 	useMemo,
 } from 'react';
-import {
-	useAppSelectedTime,
-	useAppTimeRange,
-} from 'store/globalTime/appTimeHooks';
-import { QueryKey } from '@tanstack/react-query';
+import { QueryKey } from 'react-query';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import TimeSeriesView from 'container/TimeSeriesView/TimeSeriesView';
@@ -18,9 +16,11 @@ import { useGetQueryRange } from 'hooks/queryBuilder/useGetQueryRange';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import useUrlYAxisUnit from 'hooks/useUrlYAxisUnit';
 import { getActiveBuilder } from 'lib/query/builderSlot';
+import { AppState } from 'store/reducers';
 import { Warning } from 'types/api';
 import APIError from 'types/api/error';
 import { DataSource } from 'types/common/queryBuilder';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import AIExplorerActions from '../AIExplorerActions/AIExplorerActions';
 
@@ -57,8 +57,11 @@ function TimeSeriesViewContainer({
 	const defaultUnit = isValidToConvertToMs ? 'ms' : 'short';
 	const { yAxisUnit, onUnitChange } = useUrlYAxisUnit(defaultUnit);
 
-	const { maxTime, minTime } = useAppTimeRange();
-	const globalSelectedTime = useAppSelectedTime();
+	const {
+		selectedTime: globalSelectedTime,
+		maxTime,
+		minTime,
+	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
 
 	const queryKey = useMemo(
 		() => [
@@ -138,5 +141,10 @@ interface TimeSeriesViewProps {
 	setIsLoadingQueries: Dispatch<SetStateAction<boolean>>;
 	queryKeyRef?: MutableRefObject<QueryKey | undefined>;
 }
+
+TimeSeriesViewContainer.defaultProps = {
+	dataSource: DataSource.TRACES,
+	queryKeyRef: undefined,
+};
 
 export default TimeSeriesViewContainer;

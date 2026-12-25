@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import YAxisUnitSelector from 'components/YAxisUnitSelector';
 import { YAxisSource } from 'components/YAxisUnitSelector/types';
@@ -11,9 +12,11 @@ import PlotTag from 'components/PlotTag/PlotTag';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import useGetYAxisUnit from 'hooks/useGetYAxisUnit';
 import { isBuilderQueryType } from 'lib/query/builderSlot';
+import { AppState } from 'store/reducers';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { AlertDef } from 'types/api/alerts/def';
 import { EQueryType } from 'types/common/dashboard';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 export interface ChartPreviewProps {
 	alertDef: AlertDef;
@@ -31,7 +34,10 @@ function ChartPreview({
 	const { currentQuery, panelType, stagedQuery } = useQueryBuilder();
 	const { alertType, thresholdState, alertState, setAlertState, isEditMode } =
 		useCreateAlertState();
-	const globalSelectedInterval = useAppSelectedTime();
+	const { selectedTime: globalSelectedInterval } = useSelector<
+		AppState,
+		GlobalReducer
+	>((state) => state.globalTime);
 	const [, setQueryStatus] = useState<string>('');
 
 	const yAxisUnit = alertState.yAxisUnit || '';

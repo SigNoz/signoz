@@ -1,1 +1,4 @@
-export const HISTORY_PAGE_SIZE = 5;
+export const historyPagination = {
+	defaultPageSize: 5,
+	hideOnSinglePage: true,
+};

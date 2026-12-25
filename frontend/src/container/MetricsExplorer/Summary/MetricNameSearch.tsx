@@ -1,8 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button } from '@signozhq/ui/button';
-import { Input } from '@signozhq/ui/input';
-import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
-import { Spinner } from '@signozhq/ui/spinner';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Button, Input, InputRef, Menu, MenuRef, Popover, Spin } from 'antd';
 import Empty from 'periscope/components/Empty/Empty';
 import {
 	getListMetricsQueryKey,
@@ -24,10 +21,21 @@ function MetricNameSearch({
 	onFilterChange: (value: string) => void;
 }): JSX.Element {
 	const [isPopoverOpen, setIsPopoverOpen] = useState<boolean>(false);
-	const popover = usePopoverHandle(setIsPopoverOpen);
 	const [searchString, setSearchString] = useState<string>('');
 	const [debouncedSearchString, setDebouncedSearchString] = useState<string>('');
 	const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
+	const menuRef = useRef<MenuRef | null>(null);
+	const inputRef = useRef<InputRef | null>(null);
+
+	useEffect(() => {
+		if (isPopoverOpen) {
+			setTimeout(() => {
+				inputRef.current?.focus();
+			}, 0); // Ensures focus happens after popover opens
+			setHighlightedIndex(-1);
+		}
+	}, [isPopoverOpen]);
+
 	const {
 		data: metricNameListData,
 		isLoading: isLoadingMetricNameFilterValues,
@@ -76,9 +84,9 @@ function MetricNameSearch({
 			};
 			const newFilterExpression = convertFiltersToExpression(newFilters);
 			onFilterChange(newFilterExpression.expression);
-			popover.close();
+			setIsPopoverOpen(false);
 		},
-		[queryFilterExpression, onFilterChange, popover],
+		[queryFilterExpression, onFilterChange],
 	);
 
 	const metricNameFilterValues = useMemo(
@@ -86,128 +94,155 @@ function MetricNameSearch({
 		[metricNameListData],
 	);
 
+	const handleKeyDown = useCallback(
+		(event: React.KeyboardEvent<HTMLInputElement>) => {
+			if (!isPopoverOpen) {
+				return;
+			}
+
+			if (event.key === 'ArrowDown') {
+				event.preventDefault();
+				setHighlightedIndex((prev) => {
+					const nextIndex = prev < metricNameFilterValues.length - 1 ? prev + 1 : 0;
+					menuRef.current?.focus();
+					return nextIndex;
+				});
+			} else if (event.key === 'ArrowUp') {
+				event.preventDefault();
+				setHighlightedIndex((prev) => {
+					const prevIndex = prev > 0 ? prev - 1 : metricNameFilterValues.length - 1;
+					menuRef.current?.focus();
+					return prevIndex;
+				});
+			} else if (event.key === 'Enter') {
+				event.preventDefault();
+				// If there is a highlighted item, select it
+				if (highlightedIndex >= 0 && metricNameFilterValues[highlightedIndex]) {
+					handleSelect(metricNameFilterValues[highlightedIndex]);
+				} else if (highlightedIndex === -1 && searchString) {
+					// If there is no highlighted item and there is a search string, select the search string
+					handleSelect(searchString);
+				}
+			}
+		},
+		[
+			isPopoverOpen,
+			highlightedIndex,
+			metricNameFilterValues,
+			searchString,
+			handleSelect,
+		],
+	);
+
+	const popoverItems = useMemo(() => {
+		const items: JSX.Element[] = [];
+		if (searchString) {
+			items.push(
+				<Menu.Item
+					key={searchString}
+					onClick={(): void => handleSelect(searchString)}
+					className={highlightedIndex === 0 ? 'highlighted' : ''}
+				>
+					{searchString}
+				</Menu.Item>,
+			);
+		}
+		if (isLoadingMetricNameFilterValues) {
+			items.push(<Spin />);
+		} else if (isErrorMetricNameFilterValues) {
+			items.push(
+				<Empty
+					className="metric-name-search-popover__empty"
+					description="Error fetching metric names"
+				/>,
+			);
+		} else if (metricNameFilterValues?.length === 0) {
+			items.push(
+				<Empty
+					className="metric-name-search-popover__empty"
+					description="No metric names found"
+				/>,
+			);
+		} else {
+			items.push(
+				...metricNameFilterValues.map((filterValue, index) => (
+					<Menu.Item
+						key={filterValue}
+						onClick={(): void => handleSelect(filterValue)}
+						className={highlightedIndex === index ? 'highlighted' : ''}
+					>
+						{filterValue}
+					</Menu.Item>
+				)),
+			);
+		}
+		return items;
+	}, [
+		handleSelect,
+		highlightedIndex,
+		isErrorMetricNameFilterValues,
+		isLoadingMetricNameFilterValues,
+		metricNameFilterValues,
+		searchString,
+	]);
+
 	const debouncedUpdate = useDebouncedFn((value) => {
 		setDebouncedSearchString(value as string);
 	}, 400);
 
 	const handleInputChange = useCallback(
-		(event: React.ChangeEvent<HTMLInputElement>): void => {
-			const value = event.target.value.trim();
+		(e: React.ChangeEvent<HTMLInputElement>): void => {
+			const value = e.target.value.trim();
 			setSearchString(value);
 			debouncedUpdate(value);
 		},
 		[debouncedUpdate],
 	);
 
-	const handleKeyDown = useCallback(
-		(event: React.KeyboardEvent<HTMLInputElement>): void => {
-			const count = metricNameFilterValues.length;
-			if (event.key === 'ArrowDown') {
-				event.preventDefault();
-				setHighlightedIndex((prev) => (prev < count - 1 ? prev + 1 : 0));
-			} else if (event.key === 'ArrowUp') {
-				event.preventDefault();
-				setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : count - 1));
-			} else if (event.key === 'Enter') {
-				event.preventDefault();
-				if (highlightedIndex >= 0 && metricNameFilterValues[highlightedIndex]) {
-					handleSelect(metricNameFilterValues[highlightedIndex]);
-				} else if (highlightedIndex === -1 && searchString) {
-					handleSelect(searchString);
-				}
-			}
-		},
-		[highlightedIndex, metricNameFilterValues, searchString, handleSelect],
+	const popoverContent = useMemo(
+		() => (
+			<div className="metric-name-search-popover">
+				<Input
+					ref={inputRef}
+					onKeyDown={handleKeyDown}
+					placeholder="Search..."
+					data-testid="metric-name-search-input"
+					value={searchString}
+					onChange={handleInputChange}
+					bordered
+				/>
+				<Menu ref={menuRef} className="metric-name-search-popover-menu">
+					{popoverItems}
+				</Menu>
+			</div>
+		),
+		[handleKeyDown, searchString, handleInputChange, popoverItems],
 	);
 
 	useEffect(() => {
 		if (!isPopoverOpen) {
 			setSearchString('');
 			setDebouncedSearchString('');
-			setHighlightedIndex(-1);
 		}
 	}, [isPopoverOpen]);
 
-	const renderOption = (name: string, isHighlighted: boolean): JSX.Element => {
-		const props = {
-			color: 'secondary',
-			size: 'md',
-			width: '100%',
-			onClick: (): void => handleSelect(name),
-			children: name,
-		} as const;
-		return isHighlighted ? (
-			<Button variant="solid" {...props} />
-		) : (
-			<Button variant="ghost" {...props} />
-		);
-	};
-
-	const renderResults = (): React.ReactNode => {
-		if (isLoadingMetricNameFilterValues) {
-			return (
-				<div className="metric-name-search-popover__status">
-					<Spinner role="status" aria-label="Loading" />
-				</div>
-			);
-		}
-		if (isErrorMetricNameFilterValues) {
-			return (
-				<Empty
-					className="metric-name-search-popover__status"
-					description="Error fetching metric names"
-				/>
-			);
-		}
-		if (metricNameFilterValues.length === 0) {
-			return (
-				<Empty
-					className="metric-name-search-popover__status"
-					description="No metric names found"
-				/>
-			);
-		}
-		return metricNameFilterValues.map((name, index) => (
-			<li key={name}>{renderOption(name, highlightedIndex === index)}</li>
-		));
-	};
-
 	return (
 		<Popover
-			handle={popover}
-			side="bottom"
-			align="start"
-			aria-label="Search metric name"
-			nativeButton
-			trigger={
-				<Button
-					variant="ghost"
-					color="secondary"
-					size="md"
-					icon
-					testId="metric-name-search-button"
-					aria-label="Search metric name"
-				>
-					<Search size={14} />
-				</Button>
-			}
+			content={popoverContent}
+			trigger="click"
+			open={isPopoverOpen}
+			onOpenChange={(val): void => setIsPopoverOpen(val)}
 		>
-			<div className="metric-name-search-popover">
-				<Input
-					testId="metric-name-search-input"
-					placeholder="Search..."
-					value={searchString}
-					onChange={handleInputChange}
-					onKeyDown={handleKeyDown}
-				/>
-				<ul
-					className="metric-name-search-popover-menu"
-					data-testid="metric-name-search-list"
-				>
-					{searchString && <li>{renderOption(searchString, false)}</li>}
-					{renderResults()}
-				</ul>
-			</div>
+			<Button
+				type="text"
+				shape="circle"
+				data-testid="metric-name-search-button"
+				aria-label="Search metric name"
+				onClick={(e): void => {
+					e.stopPropagation();
+				}}
+				icon={<Search size={14} />}
+			/>
 		</Popover>
 	);
 }

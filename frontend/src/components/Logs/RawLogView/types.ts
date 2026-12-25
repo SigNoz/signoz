@@ -23,3 +23,12 @@ export interface RawLogViewProps {
 	) => void;
 	onClearActiveLog?: () => void;
 }
+
+export interface RawLogContentProps {
+	linesPerRow: number;
+	fontSize: FontSize;
+	$isReadOnly?: boolean;
+	$isActiveLog?: boolean;
+	$isDarkMode?: boolean;
+	$isTextOverflowEllipsisDisabled?: boolean;
+}

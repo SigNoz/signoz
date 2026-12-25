@@ -2,17 +2,17 @@ import {
 	Dispatch,
 	lazy,
 	SetStateAction,
+	Suspense,
 	useCallback,
 	useEffect,
 	useMemo,
 	useState,
 } from 'react';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { Color } from '@signozhq/design-tokens';
-import { Button } from '@signozhq/ui/button';
+import { Button } from 'antd';
 import logEvent from 'api/common/logEvent';
 import cx from 'classnames';
-import LazyBoundary from 'components/LazyBoundary';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
@@ -121,7 +121,7 @@ function CustomTimePickerPopoverContent({
 	customDateTimeInputStatus = CustomTimePickerInputStatus.UNSET,
 	inputErrorDetails,
 }: CustomTimePickerPopoverContentProps): JSX.Element {
-	const pathname = useAppPathname();
+	const { pathname } = useAppLocation();
 
 	const isLogsExplorerPage = useMemo(
 		() => pathname === ROUTES.LOGS_EXPLORER,
@@ -183,8 +183,8 @@ function CustomTimePickerPopoverContent({
 		return (
 			<div className="relative-date-time-section">
 				{options.map((option) => (
-					<button
-						type="button"
+					<Button
+						type="text"
 						className="time-btns"
 						key={option.label + option.value}
 						data-testid={`time-chip-${option.value}`}
@@ -194,7 +194,7 @@ function CustomTimePickerPopoverContent({
 						}}
 					>
 						{option.label}
-					</button>
+					</Button>
 				))}
 			</div>
 		);
@@ -255,18 +255,18 @@ function CustomTimePickerPopoverContent({
 			<div className="date-time-popover">
 				<div className="date-time-options">
 					{isLogsExplorerPage && isLogsListView && (
-						<button
+						<Button
 							className={cx('data-time-live', isLiveLogsEnabled ? 'active' : '')}
-							type="button"
+							type="text"
 							data-testid="time-picker-live"
 							onClick={handleGoLive}
 						>
 							Live
-						</button>
+						</Button>
 					)}
 					{options.map((option) => (
-						<button
-							type="button"
+						<Button
+							type="text"
 							key={option.label + option.value}
 							data-testid={`time-option-${option.value}`}
 							onClick={(e: React.MouseEvent<HTMLButtonElement>): void => {
@@ -287,7 +287,7 @@ function CustomTimePickerPopoverContent({
 							{option.value !== 'custom' && option.value !== '1month' && (
 								<span className="time-value">{option.value}</span>
 							)}
-						</button>
+						</Button>
 					))}
 				</div>
 
@@ -298,7 +298,7 @@ function CustomTimePickerPopoverContent({
 					)}
 				>
 					{customDateTimeVisible ? (
-						<LazyBoundary
+						<Suspense
 							fallback={<CalendarContainerFallback month={dateRange?.from} />}
 						>
 							<CalendarContainer
@@ -307,7 +307,7 @@ function CustomTimePickerPopoverContent({
 								onCancel={handleCalendarRangeCancel}
 								onApply={handleCalendarRangeApply}
 							/>
-						</LazyBoundary>
+						</Suspense>
 					) : (
 						<div className="time-selector-container">
 							{customDateTimeInputStatus === CustomTimePickerInputStatus.ERROR &&
@@ -383,11 +383,11 @@ function CustomTimePickerPopoverContent({
 
 					<div className="timezone-container__right">
 						<Button
-							variant="ghost"
-							color="secondary"
-							size="sm"
+							type="text"
+							size="small"
+							className="periscope-btn text timezone-change-button"
 							onClick={handleTimezoneHintClick}
-							prefix={<PenLine size={10} />}
+							icon={<PenLine size={10} />}
 						>
 							Change Timezone
 						</Button>

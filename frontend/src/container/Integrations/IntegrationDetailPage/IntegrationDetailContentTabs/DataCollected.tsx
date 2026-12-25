@@ -1,7 +1,6 @@
+import { Table } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { BarChart, ScrollText } from '@signozhq/icons';
-
-import DataCollectedTable from './DataCollectedTable';
 
 import './IntegrationDetailContentTabs.styles.scss';
 
@@ -14,33 +13,41 @@ function DataCollected(props: DataCollectedProps): JSX.Element {
 	const { logsData, metricsData } = props;
 	const logsColumns = [
 		{
-			key: 'name',
 			title: 'Name',
+			dataIndex: 'name',
+			key: 'name',
 		},
 		{
-			key: 'path',
 			title: 'Path',
+			dataIndex: 'path',
+			key: 'path',
 		},
 		{
-			key: 'type',
 			title: 'Type',
+			dataIndex: 'type',
+			key: 'type',
 		},
 	];
 
 	const metricsColumns = [
 		{
-			key: 'name',
 			title: 'Name',
+			dataIndex: 'name',
+			key: 'name',
 		},
 		{
-			key: 'type',
 			title: 'Type',
+			dataIndex: 'type',
+			key: 'type',
 		},
 		{
-			key: 'unit',
 			title: 'Unit',
+			dataIndex: 'unit',
+			key: 'unit',
 		},
 	];
+
+	const paginationConfig = { pageSize: 20, hideOnSinglePage: true };
 
 	return (
 		<div className="integration-data-collected">
@@ -58,10 +65,15 @@ function DataCollected(props: DataCollectedProps): JSX.Element {
 						Logs
 					</Typography>
 				</div>
-				<DataCollectedTable
-					testId="integration-logs-table"
+				<Table
+					data-testid="integration-logs-table"
 					columns={logsColumns}
-					rows={logsData}
+					rowClassName={(_, index): string =>
+						index % 2 === 0 ? 'table-row-dark' : ''
+					}
+					dataSource={logsData}
+					pagination={paginationConfig}
+					className="logs-section-table"
 				/>
 			</div>
 			<div className="metrics-section">
@@ -78,10 +90,15 @@ function DataCollected(props: DataCollectedProps): JSX.Element {
 						Metrics
 					</Typography>
 				</div>
-				<DataCollectedTable
-					testId="integration-metrics-table"
+				<Table
+					data-testid="integration-metrics-table"
 					columns={metricsColumns}
-					rows={metricsData}
+					rowClassName={(_, index): string =>
+						index % 2 === 0 ? 'table-row-dark' : ''
+					}
+					dataSource={metricsData}
+					pagination={paginationConfig}
+					className="metrics-section-table"
 				/>
 			</div>
 		</div>

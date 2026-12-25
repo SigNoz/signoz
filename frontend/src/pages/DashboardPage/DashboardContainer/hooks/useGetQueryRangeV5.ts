@@ -1,9 +1,4 @@
-import {
-	keepPreviousData,
-	useQuery,
-	useQueryClient,
-	UseQueryResult,
-} from '@tanstack/react-query';
+import { useQuery, useQueryClient, UseQueryResult } from 'react-query';
 import { isAxiosError } from 'axios';
 import { queryRangeV5 } from 'api/generated/services/querier';
 import type {
@@ -19,7 +14,7 @@ export interface UseGetQueryRangeV5Args {
 	/** Retain prior data across a key change (list paging) so the table + pager stay mounted. */
 	keepPreviousData?: boolean;
 	/** Unused-entry TTL; callers drop to 0 under auto-refresh to bound cache growth (V1 parity). */
-	gcTime?: number;
+	cacheTime?: number;
 	/** Replaces the `query_range` call; the caller keys the cache for it. */
 	runQueryRange?: (
 		requestPayload: Querybuildertypesv5QueryRangeRequestDTO,
@@ -57,8 +52,8 @@ export function useGetQueryRangeV5({
 	requestPayload,
 	queryKey,
 	enabled,
-	keepPreviousData: isPreviousKept,
-	gcTime,
+	keepPreviousData,
+	cacheTime,
 	runQueryRange,
 }: UseGetQueryRangeV5Args): UseQueryResult<QueryRangeV5200, Error> {
 	const queryClient = useQueryClient();
@@ -72,8 +67,8 @@ export function useGetQueryRangeV5({
 			(runQueryRange ?? queryRangeV5)(requestPayload, signal),
 		enabled: enabled || hasErrored,
 		retry: retryUnlessClientError,
-		placeholderData: isPreviousKept ? keepPreviousData : undefined,
-		gcTime,
+		keepPreviousData,
+		cacheTime,
 		// A resolved window is immutable per key, so a panel scrolled back into view
 		// serves cache instead of refetching; a key change or manual refetch still runs.
 		staleTime: Infinity,

@@ -92,7 +92,7 @@ export const kafkaDetailMocks = defineStoryMocks({
 	],
 	config: ({ view, selected }) => ({
 		route: kafkaDetailRoute(view, selected),
-		appTime: timeRangeState(),
+		reduxState: timeRangeState(),
 	}),
 });
 

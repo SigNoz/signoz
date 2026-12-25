@@ -1,5 +1,6 @@
+import { Button as SignozButton } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
-import { Button } from '@signozhq/ui/button';
+import { Button } from 'antd';
 import { Check, TableColumnsSplit, X } from '@signozhq/icons';
 import { QuickfiltertypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { TelemetryFieldKey } from 'types/api/v5/queryRange';
@@ -46,7 +47,7 @@ function QuickFiltersSettings({
 					<TableColumnsSplit size={16} />
 					Edit quick filters
 				</div>
-				<Button
+				<SignozButton
 					variant="ghost"
 					color="secondary"
 					size="sm"
@@ -56,7 +57,7 @@ function QuickFiltersSettings({
 					testId="quick-filters-settings-close"
 				>
 					<X size={14} />
-				</Button>
+				</SignozButton>
 			</div>
 			<section className="search">
 				<Input
@@ -81,25 +82,19 @@ function QuickFiltersSettings({
 			{hasUnsavedChanges && (
 				<div className="qf-footer">
 					<Button
-						variant="outlined"
-						color="secondary"
-						size="md"
-						width="50%"
+						type="default"
 						onClick={handleDiscardChanges}
-						testId="quick-filters-settings-discard"
-						prefix={<X size={16} />}
+						data-testid="quick-filters-settings-discard"
+						icon={<X size={16} />}
 					>
 						Discard
 					</Button>
 					<Button
-						variant="solid"
-						color="primary"
-						size="md"
-						width="50%"
+						type="primary"
 						onClick={handleSaveChanges}
-						prefix={<Check size={16} />}
+						icon={<Check size={16} />}
 						loading={isUpdatingCustomFilters}
-						testId="quick-filters-settings-save"
+						data-testid="quick-filters-settings-save"
 					>
 						Save changes
 					</Button>

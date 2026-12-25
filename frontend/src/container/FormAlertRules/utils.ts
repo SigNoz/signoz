@@ -1,3 +1,4 @@
+import { SelectProps } from 'antd';
 import {
 	IBuilderFormula,
 	IBuilderQuery,
@@ -17,7 +18,7 @@ export const getSelectedQueryOptions = (
 		  >
 		| undefined
 		| null,
-): { label: string; value: string }[] => {
+): SelectProps['options'] => {
 	if (!queries) {
 		return [];
 	}

@@ -1,4 +1,3 @@
-import { keepPreviousData } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import type {
 	RenderErrorResponseDTO,
@@ -50,7 +49,7 @@ export function useMembersData({
 			order,
 			...(query ? { query } : {}),
 		},
-		{ query: { enabled, placeholderData: keepPreviousData } },
+		{ query: { enabled, keepPreviousData: true } },
 	);
 
 	const members = useMemo(

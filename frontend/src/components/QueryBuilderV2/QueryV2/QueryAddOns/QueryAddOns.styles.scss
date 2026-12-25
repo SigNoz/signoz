@@ -257,9 +257,6 @@
 			);
 			height: 100%;
 			width: 38px;
-			display: flex;
-			align-items: center;
-			justify-content: center;
 
 			border-top-left-radius: 0px;
 			border-bottom-left-radius: 0px;
@@ -294,24 +291,28 @@
 			font-size: 12px !important;
 		}
 
-		.input-with-label {
-			min-height: 36px;
-		}
-
 		.input-with-label,
 		.periscope-input-with-label {
+			min-height: 36px;
+
 			.label {
 				min-width: 80px;
 			}
 
-			.close-btn {
-				box-sizing: border-box;
-				display: flex;
-				align-items: center;
-				justify-content: center;
-			}
-
 			// `ghost` strips the border.
+			.close-btn.periscope-btn {
+				border: 1px solid var(--input-with-label-border-color, var(--l2-border));
+				border-left-width: 0;
+				background: var(
+					--input-with-label-background-color,
+					var(--input-background)
+				);
+			}
+		}
+
+		.periscope-input-with-label .input .ant-select-selection-placeholder {
+			color: var(--query-builder-v2-placeholder-color, var(--l3-foreground));
+			font-size: 12px;
 		}
 	}
 }

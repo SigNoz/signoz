@@ -1,7 +1,7 @@
 import { Dispatch, SetStateAction, useCallback, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { useForm, UseFormReturn } from 'react-hook-form';
+import { useQueryClient } from 'react-query';
 import { toast } from '@signozhq/ui/toast';
+import { Form, FormInstance } from 'antd';
 import {
 	CreateAccountMutationResult,
 	GetConnectionCredentialsQueryResult,
@@ -15,12 +15,8 @@ import {
 	CloudintegrationtypesPostableAccountDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { INTEGRATION_TYPES } from 'container/Integrations/constants';
-import {
-	AzureIntegrationFormValues,
-	ModalStateEnum,
-} from 'container/Integrations/HeroSection/types';
+import { ModalStateEnum } from 'container/Integrations/HeroSection/types';
 import useAxiosError from 'hooks/useAxiosError';
-import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
 
 import logEvent from '../../../api/common/logEvent';
 import { useAgentConnectionPolling } from '../useAgentConnectionPolling';
@@ -30,7 +26,7 @@ interface UseIntegrationModalProps {
 }
 
 interface UseAzureIntegrationModal {
-	form: UseFormReturn<AzureIntegrationFormValues>;
+	form: FormInstance;
 	modalState: ModalStateEnum;
 	isLoading: boolean;
 	connectionCommand: string | null;
@@ -46,22 +42,11 @@ export function useIntegrationModal({
 	onClose,
 }: UseIntegrationModalProps): UseAzureIntegrationModal {
 	const queryClient = useQueryClient();
-	const form = useForm<AzureIntegrationFormValues>({
-		mode: 'onChange',
-		defaultValues: {
-			region: '',
-			resourceGroups: [],
-			ingestionUrl: '',
-			ingestionKey: '',
-			sigNozApiUrl: '',
-			sigNozApiKey: '',
-		},
-	});
-	const { handleSubmit: submitForm } = form;
-	const { isSubmitting: isLoading } = form.formState;
+	const [form] = Form.useForm();
 	const [modalState, setModalState] = useState<ModalStateEnum>(
 		ModalStateEnum.FORM,
 	);
+	const [isLoading, setIsLoading] = useState(false);
 	const [accountId, setAccountId] = useState<string | undefined>(undefined);
 	const [connectionCommand, setConnectionCommand] = useState<string | null>(
 		null,
@@ -117,22 +102,28 @@ export function useIntegrationModal({
 	const { mutate: createAccount } = useCreateAccount();
 	const handleError = useAxiosError();
 
-	const credentialsQuery =
-		useGetConnectionCredentials<GetConnectionCredentialsQueryResult>({
-			cloudProvider: INTEGRATION_TYPES.AZURE,
-		});
 	const { data: connectionParams, isLoading: isConnectionParamsLoading } =
-		credentialsQuery;
-
-	useQueryCallbacks(credentialsQuery, { onError: handleError });
+		useGetConnectionCredentials<GetConnectionCredentialsQueryResult>(
+			{
+				cloudProvider: INTEGRATION_TYPES.AZURE,
+			},
+			{
+				query: {
+					onError: handleError,
+				},
+			},
+		);
 
 	const handleSubmit = useCallback(async (): Promise<void> => {
-		await submitForm((values) => {
+		try {
+			setIsLoading(true);
+			const values = await form.validateFields();
+
 			const payload: CloudintegrationtypesPostableAccountDTO = {
 				config: {
 					azure: {
 						deploymentRegion: values.region,
-						resourceGroups: values.resourceGroups,
+						resourceGroups: values.resourceGroups || [],
 					},
 				},
 				credentials: {
@@ -178,8 +169,12 @@ export function useIntegrationModal({
 					},
 				},
 			);
-		})();
-	}, [submitForm, connectionParams, createAccount]);
+		} catch (error) {
+			console.error('Form submission failed:', error);
+		} finally {
+			setIsLoading(false);
+		}
+	}, [form, connectionParams, createAccount]);
 
 	return {
 		form,

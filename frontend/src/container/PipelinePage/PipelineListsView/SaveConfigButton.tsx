@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import listStyles from 'container/PipelinePage/PipelineListsView/PipelineListsView.module.scss';
-import { Button } from '@signozhq/ui/button';
+import { Button } from 'antd';
+
+import { SaveConfigWrapper } from './styles';
 
 function SaveConfigButton({
 	showSaveButton,
@@ -10,27 +11,21 @@ function SaveConfigButton({
 	const { t } = useTranslation('pipeline');
 
 	return (
-		<div className={listStyles.saveConfig}>
+		<SaveConfigWrapper>
 			{showSaveButton && (
 				<Button
-					size="md"
-					variant="solid"
-					color="primary"
-					type="submit"
+					key="submit"
+					type="primary"
+					htmlType="submit"
 					onClick={onSaveConfigurationHandler}
 				>
 					{t('save_configuration')}
 				</Button>
 			)}
-			<Button
-				size="md"
-				variant="outlined"
-				color="secondary"
-				onClick={onCancelConfigurationHandler}
-			>
+			<Button key="cancel" onClick={onCancelConfigurationHandler}>
 				{t('cancel')}
 			</Button>
-		</div>
+		</SaveConfigWrapper>
 	);
 }
 export interface SaveConfigButtonTypes {

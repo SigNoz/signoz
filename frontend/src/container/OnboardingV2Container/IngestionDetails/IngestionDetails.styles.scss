@@ -1,5 +1,7 @@
-.ingestion-url-error-content {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
+.ingestion-url-error-tooltip {
+	.ingestion-url-error-content {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
 }

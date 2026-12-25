@@ -100,7 +100,7 @@ const MINUTE_MS = 60 * 1000;
 const backdateWaterfalls = (fetchedAt: number): void =>
 	queryClient
 		.getQueryCache()
-		.findAll({ queryKey: [REACT_QUERY_KEY.GET_TRACE_V4_WATERFALL, 't1'] })
+		.findAll([REACT_QUERY_KEY.GET_TRACE_V4_WATERFALL, 't1'])
 		.forEach(({ queryKey, state }) =>
 			queryClient.setQueryData(queryKey, state.data, { updatedAt: fetchedAt }),
 		);
@@ -387,9 +387,10 @@ describe('useTraceWaterfallData', () => {
 		const requests = serveWaterfall(100);
 
 		await act(() =>
-			queryClient.invalidateQueries({
-				queryKey: [REACT_QUERY_KEY.GET_TRACE_V4_WATERFALL, 't1'],
-			}),
+			queryClient.invalidateQueries([
+				REACT_QUERY_KEY.GET_TRACE_V4_WATERFALL,
+				't1',
+			]),
 		);
 		await waitFor(() => expect(result.current.data.isFullDataLoaded).toBe(false));
 		act(() => result.current.setSpanId('far'));

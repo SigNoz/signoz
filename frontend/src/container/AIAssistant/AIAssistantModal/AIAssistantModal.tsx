@@ -2,8 +2,8 @@ import { useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
-import { getCurrentLocation, navigate } from 'lib/router/navigation';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { navigate } from 'lib/router/navigation';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import ROUTES from 'constants/routes';
 import { Maximize2, Minus, X } from '@signozhq/icons';
@@ -29,7 +29,7 @@ import styles from './AIAssistantModal.module.scss';
  */
 // eslint-disable-next-line sonarjs/cognitive-complexity
 export default function AIAssistantModal(): JSX.Element | null {
-	const pathname = useAppPathname();
+	const { pathname, search } = useAppLocation();
 
 	const isOpen = useAIAssistantStore((s) => s.isModalOpen);
 	const activeConversationId = useAIAssistantStore(
@@ -88,12 +88,11 @@ export default function AIAssistantModal(): JSX.Element | null {
 		// Router state tells AIAssistantPage to skip its mount-time Opened fire:
 		// the assistant was already open in the modal, so this is a surface
 		// switch, not a new open. `returnTo` is where its minimize button comes back to.
-		const { pathname: returnPath, search } = getCurrentLocation();
 		navigate(
 			ROUTES.AI_ASSISTANT.replace(':conversationId', activeConversationId),
-			{ state: { fromInApp: true, returnTo: `${returnPath}${search}` } },
+			{ state: { fromInApp: true, returnTo: `${pathname}${search}` } },
 		);
-	}, [activeConversationId, closeModal]);
+	}, [activeConversationId, closeModal, pathname, search]);
 
 	const handleBackdropClick = useCallback(
 		(e: React.MouseEvent<HTMLDivElement>) => {

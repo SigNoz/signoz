@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
-import { Tooltip } from '@signozhq/ui/tooltip';
-import { ToggleGroup } from '@signozhq/ui/toggle-group';
+import { Button, Tooltip } from 'antd';
+import classNames from 'classnames';
 import { Activity, ChartLine } from '@signozhq/icons';
 import { useChannelOptions } from 'hooks/notificationChannels/useChannelOptions';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
@@ -57,12 +57,11 @@ function AlertCondition(): JSX.Element {
 			: []),
 	];
 
-	const handleAlertTypeChange = (value: string): void => {
-		const selectedTab = tabs.find((tab) => tab.value === value);
-		if (!showMultipleTabs || !selectedTab) {
+	const handleAlertTypeChange = (value: AlertTypes): void => {
+		if (!showMultipleTabs) {
 			return;
 		}
-		setAlertType(selectedTab.value);
+		setAlertType(value);
 	};
 
 	const getTabTooltip = (tab: { value: AlertTypes }): ReactNode => {
@@ -88,25 +87,30 @@ function AlertCondition(): JSX.Element {
 		<div className="alert-condition-container">
 			<Stepper stepNumber={2} label="Set alert conditions" />
 			<div className="alert-condition">
-				<ToggleGroup
-					type="single"
-					variant="outlined"
-					color="secondary"
-					size="md"
-					aria-label="Condition type"
-					value={alertType}
-					onChange={handleAlertTypeChange}
-					items={tabs.map((tab) => ({
-						value: tab.value,
-						prefix: tab.icon,
-						label: (
-							<Tooltip title={getTabTooltip(tab)}>
-								<span>{tab.label}</span>
-							</Tooltip>
-						),
-						testId: `alert-condition-tab-${tab.value}`,
-					}))}
-				/>
+				<div className="alert-condition-tabs">
+					{tabs.map((tab) => (
+						<Tooltip
+							key={tab.value}
+							title={getTabTooltip(tab)}
+							overlayClassName={styles.tabTooltip}
+						>
+							<Button
+								className={classNames('list-view-tab', 'explorer-view-option', {
+									'active-tab': alertType === tab.value,
+								})}
+								data-testid={`alert-condition-tab-${tab.value}`}
+								onClick={(): void => {
+									if (alertType !== tab.value) {
+										handleAlertTypeChange(tab.value as AlertTypes);
+									}
+								}}
+							>
+								{tab.icon}
+								{tab.label}
+							</Button>
+						</Tooltip>
+					))}
+				</div>
 			</div>
 			{alertType !== AlertTypes.ANOMALY_BASED_ALERT && (
 				<AlertThreshold

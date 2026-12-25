@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { UseQueryResult } from '@tanstack/react-query';
+import { UseQueryResult } from 'react-query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { ContextLinksData } from 'types/api/widgets/widget';
 import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';

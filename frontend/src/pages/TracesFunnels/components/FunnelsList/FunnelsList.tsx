@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AppLink } from 'lib/router/AppLink';
 import { buildRoutePath } from 'lib/router/buildRoutePath';
-import { Button } from '@signozhq/ui/button';
+import { Button } from 'antd';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import ROUTES from 'constants/routes';
 import dayjs from 'dayjs';
@@ -22,8 +22,8 @@ interface FunnelListItemProps {
 export function FunnelListItem({
 	funnel,
 	onFunnelClick,
-	shouldRedirectToTracesListOnDeleteSuccess = true,
-	isSpanDetailsPage = false,
+	shouldRedirectToTracesListOnDeleteSuccess,
+	isSpanDetailsPage,
 }: FunnelListItemProps): JSX.Element {
 	const [isPopoverOpen, setIsPopoverOpen] = useState<boolean>(false);
 	const funnelDetailsLink = buildRoutePath(ROUTES.TRACES_FUNNELS_DETAIL, {
@@ -39,10 +39,9 @@ export function FunnelListItem({
 
 				{isSpanDetailsPage ? (
 					<Button
-						variant="outlined"
-						color="secondary"
-						size="md"
-						prefix={<DecimalsArrowRight size={12} />}
+						type="default"
+						className="funnel-item__open-button"
+						icon={<DecimalsArrowRight size={12} />}
 					>
 						Open funnel
 					</Button>
@@ -98,6 +97,12 @@ export function FunnelListItem({
 	);
 }
 
+FunnelListItem.defaultProps = {
+	onFunnelClick: undefined,
+	shouldRedirectToTracesListOnDeleteSuccess: true,
+	isSpanDetailsPage: false,
+};
+
 interface FunnelsListProps {
 	data: FunnelData[];
 	onFunnelClick?: (funnel: FunnelData) => void;
@@ -107,7 +112,7 @@ interface FunnelsListProps {
 function FunnelsList({
 	data,
 	onFunnelClick,
-	shouldRedirectToTracesListOnDeleteSuccess = true,
+	shouldRedirectToTracesListOnDeleteSuccess,
 }: FunnelsListProps): JSX.Element {
 	return (
 		<div className="funnels-list">
@@ -124,5 +129,10 @@ function FunnelsList({
 		</div>
 	);
 }
+
+FunnelsList.defaultProps = {
+	onFunnelClick: undefined,
+	shouldRedirectToTracesListOnDeleteSuccess: true,
+};
 
 export default FunnelsList;

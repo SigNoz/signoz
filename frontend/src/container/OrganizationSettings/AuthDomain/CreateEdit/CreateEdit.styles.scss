@@ -2,6 +2,13 @@
 	display: flex;
 	flex-direction: column;
 
+	.header {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		margin-bottom: 16px;
+	}
+
 	.selector {
 		display: flex;
 		flex-direction: column;
@@ -27,6 +34,13 @@
 	}
 }
 
-.auth-domain-docs-link {
-	color: var(--accent-primary);
+.ant-modal-body {
+	.auth-domain-configure {
+		.action-buttons {
+			display: flex;
+			justify-content: end;
+			gap: 8px;
+			margin-top: 16px;
+		}
+	}
 }

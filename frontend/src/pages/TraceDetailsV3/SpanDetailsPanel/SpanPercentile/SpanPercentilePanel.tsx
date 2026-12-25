@@ -1,5 +1,4 @@
-import { Select, SelectItemKind } from '@signozhq/ui/select';
-import { Skeleton } from '@signozhq/ui/skeleton';
+import { Select, Skeleton } from 'antd';
 import { Checkbox } from '@signozhq/ui/checkbox';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
@@ -155,24 +154,24 @@ function SpanPercentilePanel({
 
 				<div className={styles.timerange}>
 					<Select
+						labelInValue
 						placeholder="Select timerange"
-						width="100%"
-						value={String(selectedTimeRange)}
-						displayValue={(): string =>
-							`${selectedTimeRange}h : ${dayjs(selectedSpan.timestamp)
+						className={styles.timerangeSelect}
+						getPopupContainer={(trigger): HTMLElement =>
+							trigger.parentElement || document.body
+						}
+						value={{
+							label: `${selectedTimeRange}h : ${dayjs(selectedSpan.timestamp)
 								.subtract(selectedTimeRange, 'hour')
 								.format(DATE_TIME_FORMATS.TIME_SPAN_PERCENTILE)} - ${dayjs(
 								selectedSpan.timestamp,
-							).format(DATE_TIME_FORMATS.TIME_SPAN_PERCENTILE)}`
-						}
-						onChange={(value): void => {
-							setSelectedTimeRange(Number(value));
+							).format(DATE_TIME_FORMATS.TIME_SPAN_PERCENTILE)}`,
+							value: selectedTimeRange,
 						}}
-						items={timerangeOptions.map((option) => ({
-							type: SelectItemKind.Item,
-							label: option.label,
-							value: String(option.value),
-						}))}
+						onChange={(value): void => {
+							setSelectedTimeRange(Number(value.value));
+						}}
+						options={timerangeOptions}
 					/>
 				</div>
 
@@ -204,8 +203,8 @@ function SpanPercentilePanel({
 						{isLoadingData || isFetchingData ? (
 							<Skeleton
 								active
-								title={{ width: '100%' }}
-								paragraph={{ rows: 3, width: '100%' }}
+								paragraph={{ rows: 3 }}
+								className={styles.tableSkeleton}
 							/>
 						) : (
 							<>

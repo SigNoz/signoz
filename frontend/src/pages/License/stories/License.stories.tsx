@@ -50,9 +50,7 @@ export const KeyRejected: Story = {
 		await applyKey(canvasElement);
 		// Hovering holds the notification past its 4.5s timer, which the capture outlasts.
 		await userEvent.hover(
-			await screen.findByText('That key is not valid for this deployment.', {
-				selector: '[data-slot="toast-description"]',
-			}),
+			await screen.findByText('That key is not valid for this deployment.'),
 		);
 	},
 };

@@ -48,4 +48,8 @@ function EditAlert({
 	);
 }
 
+EditAlert.defaultProps = {
+	alertType: AlertTypes.METRICS_BASED_ALERT,
+};
+
 export default EditAlert;

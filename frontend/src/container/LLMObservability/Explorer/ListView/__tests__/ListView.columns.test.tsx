@@ -1,6 +1,5 @@
 import type { ComponentProps, MutableRefObject } from 'react';
-import { setAppTime } from 'tests/appTime';
-import type { QueryKey } from '@tanstack/react-query';
+import type { QueryKey } from 'react-query';
 import { ENVIRONMENT } from 'constants/env';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
@@ -10,6 +9,8 @@ import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
 import { initialQueryAIWithType, PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
+import store from 'store';
+import { UPDATE_TIME_INTERVAL } from 'types/actions/globalTime';
 import type {
 	BuilderQuery,
 	QueryRangeRequestV5,
@@ -110,9 +111,16 @@ const renderListView = (
 	);
 
 describe('ListView columns', () => {
-	beforeEach(() => {
+	beforeAll(() => {
 		// The list waits until the global time range has loaded.
-		setAppTime({ loading: false });
+		const { minTime, maxTime, selectedTime } = store.getState().globalTime;
+		store.dispatch({
+			type: UPDATE_TIME_INTERVAL,
+			payload: { minTime, maxTime, selectedTime },
+		});
+	});
+
+	beforeEach(() => {
 		localStorage.clear();
 		requestedFields = [];
 		server.use(

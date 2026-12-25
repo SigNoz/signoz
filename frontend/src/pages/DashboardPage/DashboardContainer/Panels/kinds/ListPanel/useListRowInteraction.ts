@@ -29,7 +29,7 @@ interface UseListRowInteractionArgs {
 }
 
 interface UseListRowInteractionResult {
-	/** Row handlers: opens the log drawer or navigates to a trace. */
+	/** antd `onRow` handler: opens the log drawer or navigates to a trace. */
 	onRow: (row: RawTableRow) => HTMLAttributes<HTMLElement>;
 	/** Log-drawer state — `null` for non-log panels (renderer skips the drawer). */
 	logDetail: ListLogDetail | null;

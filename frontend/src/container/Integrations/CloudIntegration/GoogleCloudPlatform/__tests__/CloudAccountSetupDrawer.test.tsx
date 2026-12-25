@@ -15,8 +15,8 @@ import {
 	GCP_CHECK_IN_URL,
 	GCP_CREDENTIALS_URL,
 } from './mockData';
-import { addTags } from '../../__tests__/tagsTestUtils';
-import { selectRegion } from '../../__tests__/regionTestUtils';
+import { addProjectIds } from './projectIdsTestUtils';
+import { selectRegion } from './regionTestUtils';
 
 // `useManualAccountSetup` imports logEvent by relative path, which the
 // jest.config moduleNameMapper (keyed on the `api/common/logEvent` alias) does
@@ -132,9 +132,12 @@ describe('GCP CloudAccountSetupDrawer', () => {
 		await user.click(screen.getByTestId('gcp-deployment-project-id-input-field'));
 		await user.paste('my-deployment-project-123');
 
-		await selectRegion(user, 'gcp-deployment-region-select', 'Mumbai');
+		await selectRegion(user, 'Mumbai');
 
-		await addTags(user, 'gcp-project-ids-select', ['project-a', 'project-b']);
+		await addProjectIds(user, 'gcp-project-ids-select', [
+			'project-a',
+			'project-b',
+		]);
 
 		await user.click(screen.getByTestId('gcp-connect-account-btn'));
 
@@ -206,9 +209,9 @@ describe('GCP CloudAccountSetupDrawer', () => {
 		await user.paste('my-org');
 		await user.click(screen.getByTestId('gcp-deployment-project-id-input-field'));
 		await user.paste('my-deployment-project-123');
-		await selectRegion(user, 'gcp-deployment-region-select', 'Mumbai');
+		await selectRegion(user, 'Mumbai');
 
-		await addTags(user, 'gcp-project-ids-select', ['project-a']);
+		await addProjectIds(user, 'gcp-project-ids-select', ['project-a']);
 
 		await user.click(screen.getByTestId('gcp-connect-account-btn'));
 

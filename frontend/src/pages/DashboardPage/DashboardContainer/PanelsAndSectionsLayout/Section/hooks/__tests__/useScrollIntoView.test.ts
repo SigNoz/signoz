@@ -4,12 +4,10 @@ import { renderHook } from '@testing-library/react';
 import { useScrollIntoViewStore } from '../../../../store/useScrollIntoViewStore';
 import { useScrollIntoView } from '../useScrollIntoView';
 
-function refWithScroll(
-	scrollIntoView: jest.Mock,
-): RefObject<HTMLElement | null> {
+function refWithScroll(scrollIntoView: jest.Mock): RefObject<HTMLElement> {
 	return {
 		current: { scrollIntoView } as unknown as HTMLElement,
-	} as RefObject<HTMLElement | null>;
+	} as RefObject<HTMLElement>;
 }
 
 describe('useScrollIntoView', () => {

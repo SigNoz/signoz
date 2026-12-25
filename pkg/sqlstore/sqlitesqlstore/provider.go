@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
-	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory"
@@ -17,8 +16,6 @@ import (
 	"modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
 )
-
-const connMaxIdleTime = time.Minute
 
 type provider struct {
 	settings  factory.ScopedProviderSettings
@@ -59,12 +56,6 @@ func New(ctx context.Context, providerSettings factory.ProviderSettings, config 
 	}
 	settings.Logger().InfoContext(ctx, "connected to sqlite", slog.String("path", config.Sqlite.Path))
 	sqldb.SetMaxOpenConns(config.Connection.MaxOpenConns)
-	if config.Connection.MaxOpenConns > 0 {
-		// database/sql keeps 2 idle connections by default, and an authz check
-		// alone uses more than that at once
-		sqldb.SetMaxIdleConns(config.Connection.MaxOpenConns)
-		sqldb.SetConnMaxIdleTime(connMaxIdleTime)
-	}
 	sqldb.SetConnMaxLifetime(config.Connection.MaxConnLifetime)
 
 	sqliteDialect := sqlitedialect.New()

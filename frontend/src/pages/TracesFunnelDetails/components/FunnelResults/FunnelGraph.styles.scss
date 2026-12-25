@@ -99,16 +99,3 @@
 		}
 	}
 }
-
-.funnel-graph__loading {
-	position: relative;
-}
-
-.funnel-graph__spinner {
-	position: absolute;
-	inset: 0;
-	z-index: 1;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-}

@@ -1,12 +1,12 @@
 import { PANEL_TYPES } from 'constants/queryBuilder';
-import { ParsedTimeRange } from 'store/globalTime/types';
+import { GlobalTime } from 'types/actions/globalTime';
 import { Widgets } from 'types/api/widgets/widget';
 
 const GetMaxMinTime = ({
 	graphType,
 	minTime,
 	maxTime,
-}: GetMaxMinProps): ParsedTimeRange => {
+}: GetMaxMinProps): GlobalTime => {
 	if (graphType === PANEL_TYPES.VALUE) {
 		return {
 			maxTime,
@@ -21,8 +21,8 @@ const GetMaxMinTime = ({
 
 interface GetMaxMinProps {
 	graphType: Widgets['panelTypes'] | null;
-	maxTime: ParsedTimeRange['maxTime'];
-	minTime: ParsedTimeRange['minTime'];
+	maxTime: GlobalTime['maxTime'];
+	minTime: GlobalTime['minTime'];
 }
 
 export default GetMaxMinTime;

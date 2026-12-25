@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient } from 'react-query';
 import {
 	invalidateGetSavedView,
 	invalidateListSavedViews,
@@ -14,6 +14,6 @@ export async function invalidateSavedViews(
 		invalidateListSavedViews(queryClient),
 		id ? invalidateGetSavedView(queryClient, { id }) : undefined,
 		// The saved views bar still lists through v1.
-		queryClient.invalidateQueries({ queryKey: [{ sourcepage: source }] }),
+		queryClient.invalidateQueries([{ sourcepage: source }]),
 	]);
 }

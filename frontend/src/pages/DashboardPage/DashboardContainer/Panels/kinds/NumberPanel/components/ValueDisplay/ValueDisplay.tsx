@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { Tooltip } from 'antd';
 import { CircleAlert } from '@signozhq/icons';
 
 import type { PanelThreshold } from '../../../../types/threshold';

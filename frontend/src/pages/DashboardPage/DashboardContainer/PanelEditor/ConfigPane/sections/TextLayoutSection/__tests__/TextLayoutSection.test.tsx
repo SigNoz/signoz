@@ -113,9 +113,8 @@ describe('TextLayoutSection', () => {
 		render(<TextLayoutSection value={value} onChange={onChange} />);
 
 		await user.click(screen.getByTestId('text-layout-background-custom'));
-		const hex = screen.getByTestId('text-layout-background-custom-hex');
-		await user.clear(hex);
-		await user.type(hex, '3A2A64{Enter}');
+		await user.clear(screen.getByRole('textbox'));
+		await user.type(screen.getByRole('textbox'), '3A2A64');
 
 		expect(onChange).toHaveBeenCalledWith({
 			...value,

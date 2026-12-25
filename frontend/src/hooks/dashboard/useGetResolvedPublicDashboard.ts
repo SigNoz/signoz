@@ -2,7 +2,7 @@ import { getPublicDashboardDataV2 } from 'api/generated/services/dashboard';
 import { DashboardtypesGettablePublicDashboardDataV2DTO } from 'api/generated/services/sigNoz.schemas';
 import { AxiosError, isAxiosError } from 'axios';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
-import { useQuery, UseQueryResult } from '@tanstack/react-query';
+import { useQuery, UseQueryResult } from 'react-query';
 import { ErrorV2Resp } from 'types/api';
 
 export enum PublicDashboardSchema {

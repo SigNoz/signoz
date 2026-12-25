@@ -4,22 +4,18 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	GetQuickFilters200,
@@ -66,20 +62,17 @@ export const listQuickFilters = (signal?: AbortSignal) => {
 };
 
 export const getListQuickFiltersQueryKey = () => {
-	const queryKey = [`/api/v2/quick_filters`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof listQuickFilters>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/quick_filters`] as const;
 };
 
 export const getListQuickFiltersQueryOptions = <
 	TData = Awaited<ReturnType<typeof listQuickFilters>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: Partial<
-		UseQueryOptions<Awaited<ReturnType<typeof listQuickFilters>>, TError, TData>
+	query?: UseQueryOptions<
+		Awaited<ReturnType<typeof listQuickFilters>>,
+		TError,
+		TData
 	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
@@ -94,13 +87,7 @@ export const getListQuickFiltersQueryOptions = <
 		Awaited<ReturnType<typeof listQuickFilters>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listQuickFilters>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ListQuickFiltersQueryResult = NonNullable<
@@ -109,123 +96,30 @@ export type ListQuickFiltersQueryResult = NonNullable<
 export type ListQuickFiltersQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns the org's quick filters for every source, each filter as a telemetry field key.
  * @summary List quick filters
  */
+
 export function useListQuickFilters<
 	TData = Awaited<ReturnType<typeof listQuickFilters>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listQuickFilters>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listQuickFilters>>,
-					TError,
-					Awaited<ReturnType<typeof listQuickFilters>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
+>(options?: {
+	query?: UseQueryOptions<
 		Awaited<ReturnType<typeof listQuickFilters>>,
-		TError
+		TError,
+		TData
 	>;
-};
-/**
- * Returns the org's quick filters for every source, each filter as a telemetry field key.
- * @summary List quick filters
- */
-export function useListQuickFilters<
-	TData = Awaited<ReturnType<typeof listQuickFilters>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listQuickFilters>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listQuickFilters>>,
-					TError,
-					Awaited<ReturnType<typeof listQuickFilters>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listQuickFilters>>,
-		TError
-	>;
-};
-/**
- * Returns the org's quick filters for every source, each filter as a telemetry field key.
- * @summary List quick filters
- */
-export function useListQuickFilters<
-	TData = Awaited<ReturnType<typeof listQuickFilters>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listQuickFilters>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listQuickFilters>>,
-		TError
-	>;
-};
-/**
- * Returns the org's quick filters for every source, each filter as a telemetry field key.
- * @summary List quick filters
- */
-export function useListQuickFilters<
-	TData = Awaited<ReturnType<typeof listQuickFilters>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listQuickFilters>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listQuickFilters>>,
-		TError
-	>;
-} {
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getListQuickFiltersQueryOptions(options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listQuickFilters>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useListQuickFilters} query
+ * @summary List quick filters
  */
 export const invalidateListQuickFilters = async (
 	queryClient: QueryClient,
@@ -257,12 +151,7 @@ export const getQuickFilters = (
 export const getGetQuickFiltersQueryKey = ({
 	source,
 }: GetQuickFiltersPathParameters) => {
-	const queryKey = [`/api/v2/quick_filters/${source}`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getQuickFilters>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/quick_filters/${source}`] as const;
 };
 
 export const getGetQuickFiltersQueryOptions = <
@@ -271,8 +160,10 @@ export const getGetQuickFiltersQueryOptions = <
 >(
 	{ source }: GetQuickFiltersPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getQuickFilters>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getQuickFilters>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -294,13 +185,7 @@ export const getGetQuickFiltersQueryOptions = <
 		Awaited<ReturnType<typeof getQuickFilters>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getQuickFilters>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetQuickFiltersQueryResult = NonNullable<
@@ -309,127 +194,33 @@ export type GetQuickFiltersQueryResult = NonNullable<
 export type GetQuickFiltersQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns the org's quick filters for one source, each filter as a telemetry field key.
  * @summary Get a source's quick filters
  */
-export function useGetQuickFilters<
-	TData = Awaited<ReturnType<typeof getQuickFilters>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetQuickFiltersPathParameters,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getQuickFilters>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getQuickFilters>>,
-					TError,
-					Awaited<ReturnType<typeof getQuickFilters>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getQuickFilters>>,
-		TError
-	>;
-};
-/**
- * Returns the org's quick filters for one source, each filter as a telemetry field key.
- * @summary Get a source's quick filters
- */
-export function useGetQuickFilters<
-	TData = Awaited<ReturnType<typeof getQuickFilters>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetQuickFiltersPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getQuickFilters>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getQuickFilters>>,
-					TError,
-					Awaited<ReturnType<typeof getQuickFilters>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getQuickFilters>>,
-		TError
-	>;
-};
-/**
- * Returns the org's quick filters for one source, each filter as a telemetry field key.
- * @summary Get a source's quick filters
- */
-export function useGetQuickFilters<
-	TData = Awaited<ReturnType<typeof getQuickFilters>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetQuickFiltersPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getQuickFilters>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getQuickFilters>>,
-		TError
-	>;
-};
-/**
- * Returns the org's quick filters for one source, each filter as a telemetry field key.
- * @summary Get a source's quick filters
- */
+
 export function useGetQuickFilters<
 	TData = Awaited<ReturnType<typeof getQuickFilters>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ source }: GetQuickFiltersPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getQuickFilters>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getQuickFilters>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getQuickFilters>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetQuickFiltersQueryOptions({ source }, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getQuickFilters>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetQuickFilters} query
+ * @summary Get a source's quick filters
  */
 export const invalidateGetQuickFilters = async (
 	queryClient: QueryClient,
@@ -462,9 +253,6 @@ export const updateQuickFilters = (
 	});
 };
 
-export const getUpdateQuickFiltersMutationKey = () =>
-	['updateQuickFilters'] as const;
-
 export const getUpdateQuickFiltersMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -472,16 +260,22 @@ export const getUpdateQuickFiltersMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateQuickFilters>>,
 		TError,
-		UpdateQuickFiltersMutationVariables,
+		{
+			pathParams: UpdateQuickFiltersPathParameters;
+			data?: BodyType<QuickfiltertypesUpdatableQuickFiltersDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateQuickFilters>>,
 	TError,
-	UpdateQuickFiltersMutationVariables,
+	{
+		pathParams: UpdateQuickFiltersPathParameters;
+		data?: BodyType<QuickfiltertypesUpdatableQuickFiltersDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getUpdateQuickFiltersMutationKey();
+	const mutationKey = ['updateQuickFilters'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -492,7 +286,10 @@ export const getUpdateQuickFiltersMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateQuickFilters>>,
-		UpdateQuickFiltersMutationVariables
+		{
+			pathParams: UpdateQuickFiltersPathParameters;
+			data?: BodyType<QuickfiltertypesUpdatableQuickFiltersDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -509,33 +306,31 @@ export type UpdateQuickFiltersMutationBody =
 	| BodyType<QuickfiltertypesUpdatableQuickFiltersDTO>
 	| undefined;
 export type UpdateQuickFiltersMutationError = ErrorType<RenderErrorResponseDTO>;
-export type UpdateQuickFiltersMutationVariables = {
-	pathParams: UpdateQuickFiltersPathParameters;
-	data?: BodyType<QuickfiltertypesUpdatableQuickFiltersDTO>;
-};
 
 /**
- * Replaces the org's quick filters for the source named in the path.
  * @summary Update quick filters
  */
 export const useUpdateQuickFilters = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof updateQuickFilters>>,
-			TError,
-			UpdateQuickFiltersMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof updateQuickFilters>>,
+		TError,
+		{
+			pathParams: UpdateQuickFiltersPathParameters;
+			data?: BodyType<QuickfiltertypesUpdatableQuickFiltersDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof updateQuickFilters>>,
 	TError,
-	UpdateQuickFiltersMutationVariables,
+	{
+		pathParams: UpdateQuickFiltersPathParameters;
+		data?: BodyType<QuickfiltertypesUpdatableQuickFiltersDTO>;
+	},
 	TContext
 > => {
-	return useMutation(getUpdateQuickFiltersMutationOptions(options), queryClient);
+	return useMutation(getUpdateQuickFiltersMutationOptions(options));
 };

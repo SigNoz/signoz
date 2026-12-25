@@ -1,4 +1,3 @@
-import { keepPreviousData } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { LIVE_TAIL_GRAPH_INTERVAL } from 'constants/liveTail';
 import { PANEL_TYPES } from 'constants/queryBuilder';
@@ -60,7 +59,7 @@ function LiveLogsListChart({
 		{
 			enabled: isConnectionOpen,
 			refetchInterval: LIVE_TAIL_GRAPH_INTERVAL,
-			placeholderData: keepPreviousData,
+			keepPreviousData: true,
 		},
 		{ dataSource: DataSource.LOGS },
 	);

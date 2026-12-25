@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTooltip, useTooltipInPortal } from '@visx/tooltip';
 import { useResizeObserver } from 'hooks/useDimensions';
 import { LegendPosition } from 'lib/uPlotV2/components/types';
-import PortalTooltip from 'lib/visualization/components/PortalTooltip/PortalTooltip';
-import { usePortalTooltip } from 'lib/visualization/hooks/usePortalTooltip';
 
 import CountryTooltip from './components/CountryTooltip/CountryTooltip';
 import MapLegend from './components/MapLegend/MapLegend';
@@ -55,9 +54,11 @@ export default function GeoMap({
 		tooltipData,
 		showTooltip,
 		hideTooltip,
-		containerRef,
-		containerBounds,
-	} = usePortalTooltip<string>();
+	} = useTooltip<string>();
+	const { containerRef, TooltipInPortal } = useTooltipInPortal({
+		scroll: true,
+		detectBounds: true,
+	});
 
 	// On the points layer the scales colour and size points, keyed by point id.
 	const scaleData = useMemo(
@@ -200,11 +201,12 @@ export default function GeoMap({
 					/>
 				)}
 				{hovered && (
-					<PortalTooltip
-						containerBounds={containerBounds}
+					<TooltipInPortal
 						left={tooltipLeft}
 						top={tooltipTop}
 						className={styles.tooltip}
+						unstyled
+						applyPositionStyle
 					>
 						<CountryTooltip
 							datum={hovered}
@@ -224,7 +226,7 @@ export default function GeoMap({
 							sizeMetric={sizeMetric}
 							footer={renderTooltipFooter?.()}
 						/>
-					</PortalTooltip>
+					</TooltipInPortal>
 				)}
 			</div>
 			<MapLegend

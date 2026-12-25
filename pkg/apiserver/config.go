@@ -11,9 +11,8 @@ import (
 // Config holds the configuration for config.
 type Config struct {
 	httpserver.Config `mapstructure:",squash" yaml:",squash"`
-	Timeout           Timeout     `mapstructure:"timeout"`
-	Logging           Logging     `mapstructure:"logging"`
-	Compression       Compression `mapstructure:"compression"`
+	Timeout           Timeout `mapstructure:"timeout"`
+	Logging           Logging `mapstructure:"logging"`
 }
 
 type Timeout struct {
@@ -28,10 +27,6 @@ type Timeout struct {
 type Logging struct {
 	// The list of routes that are excluded from the logging
 	ExcludedRoutes []string `mapstructure:"excluded_routes"`
-}
-
-type Compression struct {
-	Enabled bool `mapstructure:"enabled"`
 }
 
 func NewConfigFactory() factory.ConfigFactory {
@@ -59,9 +54,6 @@ func newConfig() factory.Config {
 				"/api/v1/version",
 				"/",
 			},
-		},
-		Compression: Compression{
-			Enabled: true,
 		},
 	}
 }

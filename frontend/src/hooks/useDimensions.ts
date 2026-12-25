@@ -7,7 +7,7 @@ export type Dimensions = {
 };
 
 export function useResizeObserver<T extends HTMLElement>(
-	ref: React.RefObject<T | null>,
+	ref: React.RefObject<T>,
 	debounceTime = 300,
 ): Dimensions {
 	const [size, setSize] = useState<Dimensions>({

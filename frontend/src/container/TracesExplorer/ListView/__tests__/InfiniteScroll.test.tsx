@@ -1,7 +1,6 @@
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
-import { setAppTime } from 'tests/appTime';
 import { REAL_TIMER_APIS } from 'tests/realTimerApis';
 import { screen } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -16,6 +15,20 @@ import {
 
 // globalTime starts with loading:true, which gates the list query. Force just that
 // slice's loading to false so the query fires; every other selector is untouched.
+jest.mock('react-redux', () => {
+	const actual = jest.requireActual('react-redux');
+	return {
+		...actual,
+		useSelector: (selector: (state: unknown) => unknown): unknown => {
+			const result = actual.useSelector(selector);
+			if (result && typeof result === 'object' && 'loading' in result) {
+				return { ...result, loading: false };
+			}
+			return result;
+		},
+	};
+});
+
 // List columns come from the options menu (server-synced preferences). Pin them
 // so the expected columns render, independent of that API.
 jest.mock('container/OptionsMenu/useOptionsMenu', () => ({
@@ -81,14 +94,10 @@ const mockListPages = (
 	return requests;
 };
 
-// Tall enough that the mocked table layout renders every row and reaches the end.
+// Tall enough that the mocked virtuoso renders every row and reaches the end.
 const FULL_HEIGHT = 200 * 54;
 
 describe('Traces ListView - infinite scroll', () => {
-	beforeEach(() => {
-		setAppTime({ loading: false });
-	});
-
 	afterEach(() => {
 		server.resetHandlers();
 		jest.useRealTimers();

@@ -55,6 +55,97 @@
 	}
 }
 
+.login-form-input {
+	height: 32px;
+	background: var(--l2-background) !important;
+	border: 1px solid var(--l2-border) !important;
+	border-radius: 2px;
+	padding: 6px 8px;
+	font-family: Inter, sans-serif;
+	line-height: 1;
+	letter-spacing: -0.065px;
+	color: var(--l1-foreground);
+
+	&::placeholder {
+		color: var(--l3-foreground);
+	}
+
+	&:hover:not(:disabled) {
+		border-color: var(--l1-border);
+	}
+
+	&:focus {
+		border-color: var(--primary);
+		box-shadow: none;
+	}
+
+	// Select component styling to match Input
+	&.ant-select {
+		width: 100%;
+		height: 32px;
+		margin: 0;
+		padding: 0;
+
+		.ant-select-selector {
+			height: 32px !important;
+			min-height: 32px !important;
+			padding: 0 8px !important;
+			border-radius: 2px !important;
+			font-size: 13px !important;
+			background: var(--l2-background) !important;
+			border: 1px solid var(--l2-border) !important;
+			display: flex !important;
+			align-items: center !important;
+		}
+
+		.ant-select-selection-search {
+			height: 20px;
+		}
+
+		.ant-select-selection-item,
+		.ant-select-selection-placeholder {
+			line-height: 20px !important;
+			height: 20px !important;
+			display: flex !important;
+			align-items: center !important;
+			margin: 0 !important;
+		}
+
+		.ant-select-selection-placeholder {
+			color: var(--l2-foreground) !important;
+		}
+
+		.ant-select-selection-item {
+			color: var(--l1-foreground) !important;
+		}
+
+		&:hover .ant-select-selector {
+			border-color: var(--l1-border) !important;
+		}
+
+		&.ant-select-focused .ant-select-selector {
+			border-color: var(--primary) !important;
+			box-shadow: none !important;
+		}
+	}
+
+	// Remove border for orgId Select only
+	&.login-form-select-no-border {
+		&.ant-select .ant-select-selector {
+			border: none !important;
+		}
+
+		&.ant-select:hover .ant-select-selector {
+			border: none !important;
+		}
+
+		&.ant-select.ant-select-focused .ant-select-selector {
+			border: none !important;
+			box-shadow: none !important;
+		}
+	}
+}
+
 .login-form-actions {
 	width: 100%;
 	margin-top: 24px;

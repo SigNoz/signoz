@@ -13,7 +13,7 @@ import type {
 
 import { toolbarAt } from './dashboard-page';
 import { inputField } from './input';
-import { boxOf, dragBy } from './panels/dom';
+import { boxOf, dragBy, openSelectOption } from './panels/dom';
 import { PATH } from './dashboards';
 import { driver } from './kit';
 import { test as panelsTest } from './panels';
@@ -258,8 +258,10 @@ function timePickerDriver(page: Page): TimePicker {
 				autoRefreshMenu().getByRole('button', { name: label, exact: true }),
 			selected: () =>
 				autoRefreshMenu()
-					.getByRole('button')
-					.filter({ has: page.locator('svg') }),
+					.locator('.refresh-interval-btns')
+					.filter({
+						has: page.locator('svg'),
+					}),
 		},
 	};
 	return picker;
@@ -350,7 +352,7 @@ function variablesBarDriver(page: Page): VariablesBar {
 		},
 		label: (name) => variable(name).getByTitle(`$${name}`, { exact: true }),
 		variable,
-		textbox: (name) => inputField(page, `variable-input-${name}`),
+		textbox: (name) => page.getByTestId(`variable-input-${name}`),
 		async type(name, value) {
 			const input = bar.textbox(name);
 			await input.fill(value);
@@ -358,8 +360,7 @@ function variablesBarDriver(page: Page): VariablesBar {
 		},
 		select,
 		async open(name) {
-			// The middle can be a chip's remove button.
-			await select(name).click({ position: { x: 4, y: 12 } });
+			await select(name).click();
 			await expect(listbox()).toBeVisible();
 		},
 		async close(name) {
@@ -528,7 +529,7 @@ function settingsDriver(page: Page): DashboardSettings {
 		panel: panelLocator,
 		overview: {
 			name: () => inputField(dialog(), 'dashboard-name'),
-			description: () => inputField(dialog(), 'dashboard-desc'),
+			description: () => dialog().getByTestId('dashboard-desc'),
 			tagInput: () => inputField(dialog(), 'tag-key-value-input'),
 			async addTag(tag) {
 				const input = settings.overview.tagInput();
@@ -575,16 +576,17 @@ function settingsDriver(page: Page): DashboardSettings {
 		form: {
 			name: () => inputField(dialog(), 'variable-name'),
 			type: (type) => dialog().getByTestId(`variable-type-${type}`),
-			customValues: () => inputField(dialog(), 'variable-custom-input'),
+			customValues: () => dialog().getByTestId('variable-custom-input'),
 			async dynamicField(field) {
 				const select = dialog().getByTestId('variable-field-select');
 				await select.click();
 				await page.keyboard.type(field);
-				await page.getByTestId(`option-item-${field}`).click();
+				await openSelectOption(page, field).click();
 				await expect(select).toContainText(field);
 			},
 			textDefault: () => inputField(dialog(), 'variable-text-input'),
-			queryEditor: () => dialog().getByRole('textbox', { name: 'Editor content' }),
+			// Monaco renders a textbox named "Editor content" with no test id.
+			queryEditor: () => dialog().locator('.monaco-editor'),
 			error: (text) => dialog().getByText(text),
 			save: () => dialog().getByTestId('variable-save'),
 			discard: () => dialog().getByRole('button', { name: 'Discard' }),

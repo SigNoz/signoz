@@ -155,7 +155,7 @@ export interface GraphPopoverOptions {
 export interface GraphPopoverProps {
 	spaceAggregationSeriesMap: Map<string, InspectMetricsSeries[]>;
 	options: GraphPopoverOptions | null;
-	popoverRef: React.RefObject<HTMLDivElement | null>;
+	popoverRef: React.RefObject<HTMLDivElement>;
 	step: InspectionStep;
 	openInExpandedView: () => void;
 }

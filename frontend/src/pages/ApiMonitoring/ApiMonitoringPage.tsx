@@ -1,20 +1,19 @@
+import { useLocation } from 'react-use';
 import RouteTab from 'components/RouteTab';
 import { TabRoutes } from 'components/RouteTab/types';
-import { useAppPathname } from 'lib/router/useAppPathname';
 
 import { Explorer } from './constants';
 
 import './ApiMonitoringPage.styles.scss';
 
-const routes: TabRoutes[] = [Explorer];
-
 function ApiMonitoringPage(): JSX.Element {
-	const pathname = useAppPathname();
+	const { pathname } = useLocation();
+
+	const routes: TabRoutes[] = [Explorer];
 
 	return (
 		<RouteTab
 			className="api-monitoring-page"
-			flushTabBar
 			routes={routes}
 			activeKey={pathname}
 		/>

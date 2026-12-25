@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Row from 'periscope/components/Row/Row';
-import { useAppPathname } from 'lib/router/useAppPathname';
+// eslint-disable-next-line no-restricted-imports
+import { useDispatch } from 'react-redux';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { useAppParams } from 'lib/router/useAppParams';
 import Col from 'periscope/components/Col/Col';
 import logEvent from 'api/common/logEvent';
@@ -21,10 +22,8 @@ import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import useUrlQuery from 'hooks/useUrlQuery';
 import getStep from 'lib/getStep';
 import { navigate } from 'lib/router/navigation';
-import {
-	getAppTime,
-	updateTimeInterval,
-} from 'store/globalTime/globalTimeStore';
+import store from 'store';
+import { UpdateTimeInterval } from 'store/actions';
 import { TagFilterItem } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
 import { v4 as uuid } from 'uuid';
@@ -36,8 +35,8 @@ import {
 	SERVICE_DETAIL_DRILLDOWN_ENABLED,
 } from '../constant';
 import { getWidgetQueryBuilder } from '../MetricsApplication.factory';
-import styles from '../MetricsApplication.module.scss';
-import { Card, ViewTracesButton } from '../Cards';
+import { Card, GraphContainer, Row } from '../styles';
+import { Button } from './styles';
 import {
 	dbSystemTags,
 	handleNonInQueryRange,
@@ -53,7 +52,8 @@ function DBCall(): JSX.Element {
 	const [selectedTimeStamp, setSelectedTimeStamp] = useState<number>(0);
 	const { queries } = useResourceAttribute();
 	const urlQuery = useUrlQuery();
-	const pathname = useAppPathname();
+	const { pathname } = useAppLocation();
+	const dispatch = useDispatch();
 
 	const onDragSelect = useCallback(
 		(start: number, end: number) => {
@@ -66,10 +66,10 @@ function DBCall(): JSX.Element {
 			navigate(generatedUrl);
 
 			if (startTimestamp !== endTimestamp) {
-				updateTimeInterval('custom', [startTimestamp, endTimestamp]);
+				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
 			}
 		},
-		[pathname, urlQuery],
+		[dispatch, pathname, urlQuery],
 	);
 
 	const tagFilterItems: TagFilterItem[] = useMemo(
@@ -135,9 +135,9 @@ function DBCall(): JSX.Element {
 	const stepInterval = useMemo(
 		() =>
 			getStep({
-				end: getAppTime().maxTime,
+				end: store.getState().globalTime.maxTime,
 				inputFormat: 'ns',
-				start: getAppTime().minTime,
+				start: store.getState().globalTime.minTime,
 			}),
 		[],
 	);
@@ -169,9 +169,11 @@ function DBCall(): JSX.Element {
 	const onGraphClickHandler = useGraphClickHandler(setSelectedTimeStamp);
 
 	return (
-		<Row className={styles.row} gutter={24}>
+		<Row gutter={24}>
 			<Col span={12}>
-				<ViewTracesButton
+				<Button
+					type="default"
+					size="small"
 					id="database_call_rps_button"
 					onClick={onViewTracePopupClick({
 						servicename,
@@ -181,9 +183,11 @@ function DBCall(): JSX.Element {
 						stepInterval,
 						safeNavigate,
 					})}
-				/>
+				>
+					View Traces
+				</Button>
 				<Card data-testid="database_call_rps">
-					<div className={styles.graphContainer}>
+					<GraphContainer>
 						<Graph
 							widget={databaseCallsRPSWidget}
 							onClickHandler={(xValue, yValue, mouseX, mouseY): void => {
@@ -198,12 +202,14 @@ function DBCall(): JSX.Element {
 							onDragSelect={onDragSelect}
 							enableDrillDown={SERVICE_DETAIL_DRILLDOWN_ENABLED}
 						/>
-					</div>
+					</GraphContainer>
 				</Card>
 			</Col>
 
 			<Col span={12}>
-				<ViewTracesButton
+				<Button
+					type="default"
+					size="small"
 					id="database_call_avg_duration_button"
 					onClick={onViewTracePopupClick({
 						servicename,
@@ -213,10 +219,12 @@ function DBCall(): JSX.Element {
 						stepInterval,
 						safeNavigate,
 					})}
-				/>
+				>
+					View Traces
+				</Button>
 
 				<Card data-testid="database_call_avg_duration">
-					<div className={styles.graphContainer}>
+					<GraphContainer>
 						<Graph
 							widget={databaseCallsAverageDurationWidget}
 							headerMenuList={MENU_ITEMS}
@@ -232,7 +240,7 @@ function DBCall(): JSX.Element {
 							onDragSelect={onDragSelect}
 							enableDrillDown={SERVICE_DETAIL_DRILLDOWN_ENABLED}
 						/>
-					</div>
+					</GraphContainer>
 				</Card>
 			</Col>
 		</Row>

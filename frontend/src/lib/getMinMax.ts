@@ -3,6 +3,7 @@ import {
 	Time,
 } from 'container/TopNav/DateTimeSelectionV2/types';
 import { isString } from 'lodash-es';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import getMinAgo from './getStartAndEndTime/getMinAgo';
 
@@ -142,8 +143,8 @@ export const getMinMaxForSelectedTime = (
 		: GetMinMax(selectedTime, [minTime, maxTime]);
 
 export interface GetMinMaxPayload {
-	minTime: number;
-	maxTime: number;
+	minTime: GlobalReducer['minTime'];
+	maxTime: GlobalReducer['maxTime'];
 }
 
 export default GetMinMax;

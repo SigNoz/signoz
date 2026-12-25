@@ -1,5 +1,6 @@
-import { setAppTime } from 'tests/appTime';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
+import { QueryClient, QueryClientProvider } from 'react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { getFieldValues } from 'api/dynamicVariables/getFieldValues';
 import { rest, server } from 'mocks-server/server';
@@ -12,10 +13,13 @@ import { VariableFetchState } from '../../store/slices/variableFetchSlice';
 import { useDashboardStore } from '../../store/useDashboardStore';
 import { useFetchedVariableOptions } from '../hooks/useFetchedVariableOptions';
 
+jest.mock('react-redux', () => ({ useSelector: jest.fn() }));
+
 jest.mock('api/dynamicVariables/getFieldValues', () => ({
 	getFieldValues: jest.fn(),
 }));
 
+const mockUseSelector = useSelector as unknown as jest.Mock;
 const mockGetFieldValues = getFieldValues as unknown as jest.Mock;
 
 function fieldValues(values: string[]): unknown {
@@ -52,11 +56,15 @@ function wrapper({ children }: { children: React.ReactNode }): JSX.Element {
 
 describe('useFetchedVariableOptions', () => {
 	beforeEach(() => {
-		setAppTime({
-			minTime: 1_000,
-			maxTime: 2_000,
-			isAutoRefreshDisabled: true,
-		});
+		mockUseSelector.mockImplementation((selector: (state: unknown) => unknown) =>
+			selector({
+				globalTime: {
+					minTime: 1_000,
+					maxTime: 2_000,
+					isAutoRefreshDisabled: true,
+				},
+			}),
+		);
 	});
 
 	afterEach(() => {

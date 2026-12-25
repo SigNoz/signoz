@@ -13,12 +13,8 @@ describe('AxesSection', () => {
 			/>,
 		);
 
-		expect(
-			screen.getByTestId('panel-editor-v2-soft-min-field'),
-		).toBeInTheDocument();
-		expect(
-			screen.getByTestId('panel-editor-v2-soft-max-field'),
-		).toBeInTheDocument();
+		expect(screen.getByTestId('panel-editor-v2-soft-min')).toBeInTheDocument();
+		expect(screen.getByTestId('panel-editor-v2-soft-max')).toBeInTheDocument();
 		expect(screen.getByTestId('panel-editor-v2-log-scale')).toBeInTheDocument();
 	});
 
@@ -48,7 +44,7 @@ describe('AxesSection', () => {
 			/>,
 		);
 
-		await user.type(screen.getByTestId('panel-editor-v2-soft-min-field'), '5');
+		await user.type(screen.getByTestId('panel-editor-v2-soft-min'), '5');
 
 		expect(onChange).toHaveBeenCalledWith({ softMin: 5 });
 	});
@@ -64,7 +60,7 @@ describe('AxesSection', () => {
 			/>,
 		);
 
-		await user.clear(screen.getByTestId('panel-editor-v2-soft-max-field'));
+		await user.clear(screen.getByTestId('panel-editor-v2-soft-max'));
 
 		expect(onChange).toHaveBeenCalledWith({ softMax: null });
 	});

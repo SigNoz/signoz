@@ -1,8 +1,31 @@
-import type { CodeEditorSnippet, JsonSchema } from 'components/CodeEditor';
+import type { Monaco } from '@monaco-editor/react';
 import permissionsType from 'lib/authz/hooks/useAuthZ/permissions.type';
 import transactionGroupSchema from 'schemas/generated/transactionGroups.schema.json';
 
-export const TRANSACTION_GROUP_SCHEMA: JsonSchema = transactionGroupSchema;
+export const TRANSACTION_GROUP_SCHEMA = transactionGroupSchema;
+
+const SCHEMA_URI = 'inmemory://model/transaction-groups-schema.json';
+export const ROLE_PERMISSIONS_MODEL_PATH = 'role-permissions.json';
+
+export function registerJsonSchema(monaco: Monaco): void {
+	monaco.languages.json.jsonDefaults.setDiagnosticsOptions({
+		validate: true,
+		schemaValidation: 'error',
+		schemas: [
+			{
+				uri: SCHEMA_URI,
+				fileMatch: [ROLE_PERMISSIONS_MODEL_PATH],
+				schema: TRANSACTION_GROUP_SCHEMA,
+			},
+		],
+	});
+}
+
+interface SnippetDef {
+	label: string;
+	insertText: string;
+	documentation: string;
+}
 
 type BasePermissionTypeDataResourcesType =
 	(typeof permissionsType.data)['resources'][number];
@@ -11,7 +34,7 @@ function createGrantAllPermissionSnippet(
 	kind: BasePermissionTypeDataResourcesType['kind'],
 	allowedVerbs: BasePermissionTypeDataResourcesType['allowedVerbs'],
 	type: BasePermissionTypeDataResourcesType['type'],
-): CodeEditorSnippet {
+): SnippetDef {
 	return {
 		label: `${kind}:all`,
 		insertText: allowedVerbs
@@ -33,7 +56,7 @@ function createGrantPermissionToVerbAndKind(
 	kind: BasePermissionTypeDataResourcesType['kind'],
 	verb: string,
 	type: BasePermissionTypeDataResourcesType['type'],
-): CodeEditorSnippet {
+): SnippetDef {
 	return {
 		label: `${kind}:${verb}`,
 		insertText: `{
@@ -49,7 +72,7 @@ function createGrantPermissionToVerbAndKind(
 
 function createGrantPermissionAsReadonly(
 	resources: (typeof permissionsType.data)['resources'],
-): CodeEditorSnippet {
+): SnippetDef {
 	return {
 		label: 'readonly',
 		insertText: resources
@@ -74,9 +97,9 @@ function createGrantPermissionAsReadonly(
 	};
 }
 
-function buildResourceSnippets(): CodeEditorSnippet[] {
+function buildResourceSnippets(): SnippetDef[] {
 	const { resources } = permissionsType.data;
-	const snippets: CodeEditorSnippet[] = [];
+	const snippets: SnippetDef[] = [];
 
 	for (const resource of resources) {
 		const { kind, type, allowedVerbs } = resource;
@@ -98,10 +121,35 @@ function buildResourceSnippets(): CodeEditorSnippet[] {
 	return snippets;
 }
 
-export const PERMISSION_SNIPPETS = buildResourceSnippets();
+const SNIPPETS = buildResourceSnippets();
 
-/** Snippets are whole array items, so they fit only between the items of the root array. */
-export function shouldProvideCompletions(textBeforeCursor: string): boolean {
+type MonacoModel = Parameters<
+	Parameters<
+		Monaco['languages']['registerCompletionItemProvider']
+	>[1]['provideCompletionItems']
+>[0];
+type MonacoPosition = Parameters<
+	Parameters<
+		Monaco['languages']['registerCompletionItemProvider']
+	>[1]['provideCompletionItems']
+>[1];
+
+interface Disposable {
+	dispose(): void;
+}
+
+/**
+ * Check if completions should be provided based on model path and cursor position.
+ * Pure function for testability.
+ */
+export function shouldProvideCompletions(
+	modelPath: string,
+	textBeforeCursor: string,
+): boolean {
+	if (!modelPath.endsWith(ROLE_PERMISSIONS_MODEL_PATH)) {
+		return false;
+	}
+
 	const trimmed = textBeforeCursor.trim();
 	const endsAtArrayPosition = trimmed.endsWith('[') || trimmed.endsWith(',');
 
@@ -119,4 +167,47 @@ export function shouldProvideCompletions(textBeforeCursor: string): boolean {
 	}
 
 	return braceDepth === 0;
+}
+
+/**
+ * Register completion provider for smart snippets.
+ * Returns disposable to clean up on unmount.
+ */
+export function registerCompletionProvider(monaco: Monaco): Disposable {
+	return monaco.languages.registerCompletionItemProvider('json', {
+		triggerCharacters: ['"', '{', '['],
+		provideCompletionItems(model: MonacoModel, position: MonacoPosition) {
+			const textBeforeCursor = model.getValueInRange({
+				startLineNumber: 1,
+				startColumn: 1,
+				endLineNumber: position.lineNumber,
+				endColumn: position.column,
+			});
+
+			if (!shouldProvideCompletions(model.uri.path, textBeforeCursor)) {
+				return { suggestions: [] };
+			}
+
+			const word = model.getWordUntilPosition(position);
+			const range = {
+				startLineNumber: position.lineNumber,
+				endLineNumber: position.lineNumber,
+				startColumn: word.startColumn,
+				endColumn: word.endColumn,
+			};
+
+			const suggestions = SNIPPETS.map((snippet, index) => ({
+				label: snippet.label,
+				kind: monaco.languages.CompletionItemKind.Snippet,
+				insertText: snippet.insertText,
+				insertTextRules:
+					monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+				documentation: snippet.documentation,
+				range,
+				sortText: String(index).padStart(3, '0'),
+			}));
+
+			return { suggestions };
+		},
+	});
 }

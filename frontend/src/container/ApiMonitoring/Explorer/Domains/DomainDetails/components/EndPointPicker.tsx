@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from 'react-query';
 import { Combobox, type ComboboxItemType } from '@signozhq/ui/combobox';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import {

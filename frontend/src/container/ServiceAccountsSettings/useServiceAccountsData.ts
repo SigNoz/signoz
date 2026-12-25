@@ -1,4 +1,3 @@
-import { keepPreviousData } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useListServiceAccounts } from 'api/generated/services/serviceaccount';
 import type { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
@@ -36,7 +35,7 @@ export function useServiceAccountsData({
 			offset: Math.max(0, page - 1) * SA_PAGE_SIZE,
 			...(query ? { query } : {}),
 		},
-		{ query: { enabled, placeholderData: keepPreviousData } },
+		{ query: { enabled, keepPreviousData: true } },
 	);
 
 	const accounts = useMemo(

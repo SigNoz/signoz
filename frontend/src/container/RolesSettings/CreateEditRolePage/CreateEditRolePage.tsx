@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { ArrowLeft, SolidAlertTriangle } from '@signozhq/icons';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { useAppNavigate } from 'lib/router/useAppNavigate';
 import { matchRoute } from 'lib/router/matchRoute';
 import { Button } from '@signozhq/ui/button';
@@ -46,7 +46,7 @@ function authzCheckFn(
 
 function CreateEditRolePageContent(): JSX.Element {
 	const navigate = useAppNavigate();
-	const pathname = useAppPathname();
+	const { pathname } = useAppLocation();
 	const urlQuery = useUrlQuery();
 	const match = matchRoute<'roleId'>(pathname, ROUTES.ROLE_DETAILS);
 	const roleId = match?.params?.roleId ?? 'new';

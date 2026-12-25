@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { toast } from '@signozhq/ui/toast';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 import logEvent from 'api/common/logEvent';
 import {
 	getListLLMPricingRulesQueryKey,

@@ -1,4 +1,4 @@
-import type { ResizeTableColumn } from 'components/ResizeTable';
+import { TableColumnType as ColumnType } from 'antd';
 import { convertUnit } from 'constants/formats/dataFormatCategories';
 import { ThresholdProps } from 'types/api/widgets/threshold';
 import { QUERY_TABLE_CONFIG } from 'container/QueryTable/config';
@@ -9,8 +9,8 @@ import { isEmpty, isNaN } from 'lodash-es';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
 
-// Custom column type that extends ResizeTableColumn to include isValueColumn
-export interface CustomDataColumnType<T> extends ResizeTableColumn<T> {
+// Custom column type that extends ColumnType to include isValueColumn
+export interface CustomDataColumnType<T> extends ColumnType<T> {
 	isValueColumn?: boolean;
 	queryName?: string;
 }

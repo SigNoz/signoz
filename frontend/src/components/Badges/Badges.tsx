@@ -1,8 +1,9 @@
 import React, { Dispatch, SetStateAction, useState } from 'react';
 import { Check, Plus, X } from '@signozhq/icons';
-import { Button } from '@signozhq/ui/button';
-import { Input } from '@signozhq/ui/input';
+import { Button } from 'antd';
+import Flex from 'periscope/components/Flex/Flex';
 import { Pill } from '@signozhq/ui/pill';
+import Input from 'components/Input';
 
 import './Badges.styles.scss';
 
@@ -37,6 +38,13 @@ function Badges({ tags, setTags }: AddTagsProps): JSX.Element {
 		setInputVisible(false);
 	};
 
+	const onChangeHandler = (
+		value: string,
+		func: Dispatch<SetStateAction<string>>,
+	): void => {
+		func(value);
+	};
+
 	return (
 		<div className="tags-container">
 			{tags.map<React.ReactNode>((tag) => (
@@ -56,49 +64,45 @@ function Badges({ tags, setTags }: AddTagsProps): JSX.Element {
 						// oxlint-disable-next-line jsx_a11y/no-autofocus
 						autoFocus
 						value={inputValue}
-						onChange={(event): void => setInputValue(event.target.value)}
-						onKeyDown={(event): void => {
-							if (event.key === 'Enter') {
-								handleInputConfirm();
-							}
-						}}
+						onChangeHandler={(event): void =>
+							onChangeHandler(event.target.value, setInputValue)
+						}
+						onPressEnterHandler={handleInputConfirm}
 					/>
 
 					<div className="confirm-cancel-actions">
 						<Button
-							variant="solid"
-							color="primary"
-							size="sm"
-							icon
-							aria-label="Add tag"
+							type="primary"
+							className="periscope-btn"
+							size="small"
+							icon={<Check size={14} />}
 							onClick={handleInputConfirm}
-						>
-							<Check size={14} />
-						</Button>
+						/>
 
 						<Button
-							variant="solid"
-							color="primary"
-							size="sm"
-							icon
-							aria-label="Cancel tag"
+							type="primary"
+							className="periscope-btn"
+							size="small"
+							icon={<X size={14} />}
 							onClick={hideInput}
-						>
-							<X size={14} />
-						</Button>
+						/>
 					</div>
 				</div>
 			)}
 
 			{!inputVisible && (
 				<Button
-					variant="solid"
-					color="primary"
-					size="sm"
-					prefix={<Plus size="md" />}
+					type="primary"
+					size="small"
+					style={{
+						fontSize: '11px',
+					}}
 					onClick={showInput}
 				>
-					New Tag
+					<Flex justify="center" align="center" gap={4}>
+						<Plus size="md" />
+						New Tag
+					</Flex>
 				</Button>
 			)}
 		</div>

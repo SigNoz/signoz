@@ -84,7 +84,7 @@ export const loadNextListPage = async ({
 	// Scrolls again on every attempt, since each loaded page moves the end.
 	await waitFor(async (): Promise<void> => {
 		const scroller = canvasElement.querySelector<HTMLElement>(
-			'[data-table-scroller]',
+			'[data-virtuoso-scroller]',
 		);
 
 		await expect(scroller).not.toBeNull();

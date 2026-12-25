@@ -363,39 +363,14 @@ export const openConnectFlow = async (
 	);
 };
 
-/**
- * The popup mounts, search row included, a few frames before it opens, and its
- * positioner ignores the pointer until then.
- */
-const openCombobox = async (testId: string): Promise<void> => {
-	const trigger = await screen.findByTestId(testId, undefined, untilLoaded);
-
-	await userEvent.click(trigger);
-	await waitFor(
-		() => expect(trigger).toHaveAttribute('data-popup-open'),
-		untilLoaded,
-	);
-};
-
-const pickFromCombobox = async (
-	testId: string,
-	label: string,
-): Promise<void> => {
-	await openCombobox(testId);
-	await userEvent.type(
-		screen.getByTestId(`${testId}-search`),
-		`${label}{Enter}`,
-	);
-};
-
 export const connectAwsAccount = async (
 	canvasElement: HTMLElement,
 ): Promise<void> => {
 	await openConnectFlow(canvasElement);
-	await pickFromCombobox(
-		'aws-deployment-region-select',
-		'US East (N. Virginia)',
+	await userEvent.click(
+		await screen.findByRole('combobox', undefined, untilLoaded),
 	);
+	await userEvent.click(await screen.findByText('US East (N. Virginia)'));
 	await userEvent.click(
 		await screen.findByRole('checkbox', { name: /us-east-1/i }),
 	);
@@ -408,25 +383,49 @@ export const connectAzureAccount = async (
 	canvasElement: HTMLElement,
 ): Promise<void> => {
 	await openConnectFlow(canvasElement);
-	await pickFromCombobox(
-		'azure-deployment-region-select',
-		'Australia East (australiaeast)',
+	const [region, resourceGroups] = await screen.findAllByRole(
+		'combobox',
+		undefined,
+		untilLoaded,
 	);
-	await pickFromCombobox('azure-resource-groups-select', 'prod-platform-rg');
+
+	await userEvent.click(region);
+	await userEvent.click(
+		await screen.findByText('Australia East (australiaeast)'),
+	);
+	await userEvent.type(resourceGroups, 'prod-platform-rg{Enter}');
 	await userEvent.click(
 		await screen.findByRole('button', { name: /generate command/i }),
 	);
 };
 
+/**
+ * The popup mounts, search row included, a few frames before it opens, and its
+ * positioner ignores the pointer until then.
+ */
+const openGcpCombobox = async (testId: string): Promise<void> => {
+	const trigger = screen.getByTestId(testId);
+
+	await userEvent.click(trigger);
+	await waitFor(
+		() => expect(trigger).toHaveAttribute('data-popup-open'),
+		untilLoaded,
+	);
+};
+
 const selectGcpRegion = async (label: string): Promise<void> => {
-	await pickFromCombobox('gcp-deployment-region-select', label);
+	await openGcpCombobox('gcp-deployment-region-select');
+	await userEvent.type(
+		screen.getByTestId('gcp-deployment-region-select-search'),
+		`${label}{Enter}`,
+	);
 };
 
 const addGcpProjectId = async (
 	testId: string,
 	projectId: string,
 ): Promise<void> => {
-	await openCombobox(testId);
+	await openGcpCombobox(testId);
 	await userEvent.type(
 		await screen.findByPlaceholderText('Type a project ID and press Enter'),
 		`${projectId}{Enter}`,
@@ -521,7 +520,15 @@ export const updateTaggedAccount = async (
 	tag: string,
 ): Promise<void> => {
 	await openEditAccount(canvasElement);
-	await pickFromCombobox('azure-edit-resource-groups-select', tag);
+	const dialog = await screen.findByRole('dialog');
+
+	await userEvent.type(await within(dialog).findByRole('combobox'), tag);
+	const option = await screen.findByText(tag, {
+		selector: '.ant-select-item-option-content',
+	});
+
+	// The drawer disables pointer events outside itself, which the portalled popup is.
+	await userEvent.click(option, { pointerEventsCheck: 0 });
 	await clickWhenEnabled(
 		await screen.findByRole('button', { name: /update changes/i }),
 	);

@@ -2,47 +2,13 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { withCanvas } from '@/storybook/decorators/withCanvas';
 
-import cx from 'classnames';
-
-import Flex from '../Flex';
-import type { FlexProps } from '../types';
-import styles from './Flex.stories.module.scss';
-
-const ITEM_SIZES = [styles.itemSmall, styles.itemLarge, styles.itemMedium];
-
-type FlexStoryProps = Pick<
-	FlexProps,
-	'vertical' | 'wrap' | 'justify' | 'align' | 'gap' | 'flex'
-> & { itemCount: number };
-
-function FlexStory({ itemCount, ...flexProps }: FlexStoryProps): JSX.Element {
-	const items = Array.from({ length: itemCount }, (_, index) => (
-		<div
-			// Items are positional fixtures with no identity of their own.
-			// eslint-disable-next-line react/no-array-index-key
-			key={index}
-			className={cx(styles.item, ITEM_SIZES[index % ITEM_SIZES.length])}
-		/>
-	));
-	if (itemCount > 0) {
-		items.push(
-			<span key="text">text</span>,
-			<a key="link" href="#flex">
-				link
-			</a>,
-		);
-	}
-
-	return (
-		<div className={styles.frame}>
-			<Flex {...flexProps}>{items}</Flex>
-		</div>
-	);
-}
+import FlexComparison from './FlexComparison';
+import { assertFlexParity } from './flexParity.play';
 
 const meta = {
 	title: 'Components/Flex',
-	component: FlexStory,
+	component: FlexComparison,
+	tags: ['play'],
 	decorators: [withCanvas({ maxWidth: 960 })],
 	args: { itemCount: 3 },
 	argTypes: {
@@ -87,7 +53,8 @@ const meta = {
 		},
 		flex: { control: 'text' },
 	},
-} satisfies Meta<typeof FlexStory>;
+	play: assertFlexParity,
+} satisfies Meta<typeof FlexComparison>;
 
 export default meta;
 

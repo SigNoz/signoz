@@ -8,7 +8,6 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 import { authToken } from './api';
 import { ADMIN } from './auth';
-import { comboboxAt } from './combobox';
 import { buildDashboard, createViaApi, deleteViaApi } from './dashboards';
 import { SAMPLE_POD, seedPodMetricsViaSeeder } from './infra/pods';
 import { inputField } from './input';
@@ -89,6 +88,7 @@ export interface Routing {
 	login(): Promise<void>;
 	/** Sidebar entries are `div.nav-item`, not links. */
 	sidebarItem(label: string): Locator;
+	/** antd puts a `RouteTab` item's route on `data-node-key`. */
 	routeTab(route: string): Locator;
 	activeRouteTab(route: string): Locator;
 	/** The picker `TopNav` renders. Several pages mount their own. */
@@ -164,7 +164,7 @@ export interface Routing {
 }
 
 export function routingDriver(page: Page): Routing {
-	const timePicker = (): Locator => page.getByTestId('dropDown-field');
+	const timePicker = (): Locator => page.getByTestId('dropDown');
 
 	const routing: Routing = {
 		goto: async (path) => {
@@ -209,20 +209,20 @@ export function routingDriver(page: Page): Routing {
 		},
 
 		login: async () => {
-			await page.getByTestId('email-field').fill(ADMIN.email);
+			await page.getByTestId('email').fill(ADMIN.email);
 			await page.getByTestId('initiate_login').click();
-			await page.getByTestId('password-field').fill(ADMIN.password);
+			await page.getByTestId('password').fill(ADMIN.password);
 			await page.getByTestId('password_authn_submit').click();
 		},
 
 		sidebarItem: (label) =>
 			page.locator('.nav-item').filter({ hasText: new RegExp(`^${label}$`) }),
-		routeTab: (route) => page.getByTestId(`route-tab-${route}`),
+		routeTab: (route) => page.locator(`.ant-tabs-tab[data-node-key="${route}"]`),
 		activeRouteTab: (route) =>
-			routing.routeTab(route).and(page.getByRole('tab', { selected: true })),
+			routing.routeTab(route).getByRole('tab', { selected: true }),
 
 		globalTimePicker: () =>
-			page.locator('.top-nav-container').getByTestId('dropDown-field'),
+			page.locator('.top-nav-container').getByTestId('dropDown'),
 
 		// A click before the picker is interactive is dropped silently, so retry the
 		// open. The popover unmounts on close, which is what proves the selection
@@ -326,8 +326,13 @@ export function routingDriver(page: Page): Routing {
 				await page.waitForURL((url) => url.searchParams.has('compositeQuery'));
 				await expect(routing.k8s.groupBySelect()).toBeVisible();
 			},
+			// The search input stays readonly until the dropdown opens, and `hasText`
+			// would also match longer keys, so type after opening and match the title.
 			groupBy: async (attribute) => {
-				await comboboxAt(page, routing.k8s.groupBySelect()).pick(attribute);
+				await routing.k8s.groupBySelect().click();
+				await page.keyboard.type(attribute);
+				await page.locator(`.ant-select-item-option[title="${attribute}"]`).click();
+				await page.keyboard.press('Escape');
 				await routing.k8s.waitUntilGrouped(attribute);
 			},
 			waitUntilGrouped: (attribute, grouped = true) =>

@@ -1,13 +1,11 @@
-import { useState } from 'react';
-import { Button } from '@signozhq/ui/button';
+import { useMemo, useState } from 'react';
 import { Input } from '@signozhq/ui/input';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { Button, Select, Tooltip } from 'antd';
 import AuthZSelect from 'lib/authz/components/AuthZSelect/AuthZSelect';
 import { Typography } from '@signozhq/ui/typography';
 import { CircleX, Trash } from '@signozhq/icons';
 import NotificationChannelsNotFound from 'components/NotificationChannelsNotFound/NotificationChannelsNotFound';
 
-import OptionSelect from '../components/OptionSelect/OptionSelect';
 import { useCreateAlertState } from '../context';
 import { AlertThresholdOperator } from '../context/types';
 import { normalizeOperator } from '../utils';
@@ -35,20 +33,35 @@ function ThresholdItem({
 		);
 	const [showRecoveryThreshold, setShowRecoveryThreshold] = useState(false);
 
-	const hasUnits = units.length > 0;
-	const yAxisUnitSelect = (
-		<OptionSelect
-			ariaLabel="Unit"
-			placeholder="Unit"
-			value={threshold.unit || null}
-			onChange={(value): void => updateThreshold(threshold.id, 'unit', value)}
-			width={150}
-			options={units}
-			disabled={!hasUnits}
-			disabledTooltip="No compatible units available"
-			testId="threshold-unit-select"
-		/>
-	);
+	const yAxisUnitSelect = useMemo(() => {
+		let component = (
+			<Select
+				placeholder="Unit"
+				value={threshold.unit ? threshold.unit : null}
+				onChange={(value): void => updateThreshold(threshold.id, 'unit', value)}
+				style={{ width: 150 }}
+				options={units}
+				disabled={units.length === 0}
+				data-testid="threshold-unit-select"
+			/>
+		);
+		if (units.length === 0) {
+			component = (
+				<Tooltip trigger="hover" title="No compatible units available">
+					<Select
+						placeholder="Unit"
+						value={threshold.unit ? threshold.unit : null}
+						onChange={(value): void => updateThreshold(threshold.id, 'unit', value)}
+						style={{ width: 150 }}
+						options={units}
+						disabled={units.length === 0}
+						data-testid="threshold-unit-select"
+					/>
+				</Tooltip>
+			);
+		}
+		return component;
+	}, [units, threshold.unit, updateThreshold, threshold.id]);
 
 	const getOperatorSymbol = (): string => {
 		switch (normalizeOperator(thresholdState.operator)) {
@@ -182,7 +195,11 @@ function ThresholdItem({
 								options={channelOptions}
 								onDropdownVisibleChange={onPickerVisibleChange}
 								placeholder="Select notification channels"
+								showSearch
 								maxTagCount={2}
+								maxTagPlaceholder={(omittedValues): string =>
+									`+${omittedValues.length} more`
+								}
 								maxTagTextLength={10}
 								status={isErrorChannels ? 'error' : undefined}
 								disabled={isLoadingChannels}
@@ -216,21 +233,18 @@ function ThresholdItem({
 							/>
 							<Tooltip title="Remove recovery threshold">
 								<Button
-									icon
-									variant="outlined"
-									color="secondary"
-									size="md"
-									aria-label="Remove recovery threshold"
+									type="default"
+									icon={<Trash size={16} />}
 									onClick={removeRecoveryThreshold}
-									testId="remove-recovery-threshold-button"
-								>
-									<Trash size={16} />
-								</Button>
+									className="icon-btn"
+									data-testid="remove-recovery-threshold-button"
+								/>
 							</Tooltip>
 						</>
 					)}
-					{/* TODO: Add recovery threshold back once the functionality is implemented */}
-					{/* {!showRecoveryThreshold && (
+					<Button.Group>
+						{/* TODO: Add recovery threshold back once the functionality is implemented */}
+						{/* {!showRecoveryThreshold && (
 							<Tooltip title="Add recovery threshold">
 								<Button
 									type="default"
@@ -240,21 +254,18 @@ function ThresholdItem({
 								/>
 							</Tooltip>
 						)} */}
-					{showRemoveButton && (
-						<Tooltip title="Remove threshold">
-							<Button
-								icon
-								variant="outlined"
-								color="secondary"
-								size="md"
-								aria-label="Remove threshold"
-								onClick={(): void => removeThreshold(threshold.id)}
-								testId="remove-threshold-button"
-							>
-								<CircleX size={16} />
-							</Button>
-						</Tooltip>
-					)}
+						{showRemoveButton && (
+							<Tooltip title="Remove threshold">
+								<Button
+									type="default"
+									icon={<CircleX size={16} />}
+									onClick={(): void => removeThreshold(threshold.id)}
+									className="icon-btn"
+									data-testid="remove-threshold-button"
+								/>
+							</Tooltip>
+						)}
+					</Button.Group>
 				</div>
 			</div>
 		</div>

@@ -4,19 +4,16 @@ import {
 	useCallback,
 	useEffect,
 	useMemo,
+	useState,
 } from 'react';
-import { useForm, UseFormReturn } from 'react-hook-form';
 import { toast } from '@signozhq/ui/toast';
+import { Form, FormInstance } from 'antd';
 import { useUpdateAccount } from 'api/generated/services/cloudintegration';
 import { INTEGRATION_TYPES } from 'container/Integrations/constants';
 import { CloudAccount } from 'container/Integrations/types';
 import { isEqual } from 'lodash-es';
 
 import logEvent from '../../../api/common/logEvent';
-
-export interface GcpAccountSettingsFormValues {
-	projectIds: string[];
-}
 
 interface UseAccountSettingsDrawerProps {
 	onClose: () => void;
@@ -25,9 +22,11 @@ interface UseAccountSettingsDrawerProps {
 }
 
 interface UseAccountSettingsDrawer {
-	form: UseFormReturn<GcpAccountSettingsFormValues>;
+	form: FormInstance;
 	isLoading: boolean;
+	projectIds: string[];
 	isSaveDisabled: boolean;
+	setProjectIds: Dispatch<SetStateAction<string[]>>;
 	handleSubmit: () => Promise<void>;
 	handleClose: () => void;
 }
@@ -37,28 +36,31 @@ export function useAccountSettingsDrawer({
 	account,
 	setActiveAccount,
 }: UseAccountSettingsDrawerProps): UseAccountSettingsDrawer {
-	const { mutate: updateAccount, isPending: isLoading } = useUpdateAccount();
+	const [form] = Form.useForm();
+	const { mutate: updateAccount, isLoading } = useUpdateAccount();
 	const accountConfig = useMemo(
 		() => ('project_ids' in account.config ? account.config : null),
 		[account.config],
 	);
-	const form = useForm<GcpAccountSettingsFormValues>({
-		mode: 'onChange',
-		defaultValues: { projectIds: accountConfig?.project_ids || [] },
-	});
-	const { handleSubmit: submitForm, reset } = form;
-	const projectIds = form.watch('projectIds');
+	const [projectIds, setProjectIds] = useState<string[]>(
+		accountConfig?.project_ids || [],
+	);
 
 	useEffect(() => {
 		if (!accountConfig) {
 			return;
 		}
 
-		reset({ projectIds: accountConfig.project_ids });
-	}, [accountConfig, reset]);
+		form.setFieldsValue({
+			projectIds: accountConfig.project_ids,
+		});
+		setProjectIds(accountConfig.project_ids);
+	}, [accountConfig, form]);
 
 	const handleSubmit = useCallback(async (): Promise<void> => {
-		await submitForm((values) => {
+		try {
+			const values = await form.validateFields();
+
 			if (!accountConfig) {
 				return;
 			}
@@ -76,7 +78,7 @@ export function useAccountSettingsDrawer({
 								// Updatable GCP DTO requires all three fields to be sent.
 								deploymentRegion: accountConfig.deployment_region,
 								deploymentProjectId: accountConfig.deployment_project_id,
-								projectIds: values.projectIds,
+								projectIds: values.projectIds || [],
 							},
 						},
 					},
@@ -85,7 +87,7 @@ export function useAccountSettingsDrawer({
 					onSuccess: () => {
 						const nextConfig = {
 							...accountConfig,
-							project_ids: values.projectIds,
+							project_ids: values.projectIds || [],
 						};
 
 						setActiveAccount({
@@ -113,22 +115,20 @@ export function useAccountSettingsDrawer({
 					},
 				},
 			);
-		})();
-	}, [
-		submitForm,
-		updateAccount,
-		account,
-		accountConfig,
-		setActiveAccount,
-		onClose,
-	]);
+		} catch (error) {
+			console.error('Form submission failed:', error);
+		}
+	}, [form, updateAccount, account, accountConfig, setActiveAccount, onClose]);
 
 	const isSaveDisabled = useMemo(() => {
 		if (!accountConfig) {
 			return true;
 		}
 
-		return isEqual([...projectIds].sort(), [...accountConfig.project_ids].sort());
+		return isEqual(
+			[...(projectIds || [])].sort(),
+			[...accountConfig.project_ids].sort(),
+		);
 	}, [accountConfig, projectIds]);
 
 	const handleClose = useCallback(() => {
@@ -138,7 +138,9 @@ export function useAccountSettingsDrawer({
 	return {
 		form,
 		isLoading,
+		projectIds,
 		isSaveDisabled,
+		setProjectIds,
 		handleSubmit,
 		handleClose,
 	};

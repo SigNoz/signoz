@@ -1,12 +1,12 @@
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 import react from '@vitejs/plugin-react';
-import { existsSync } from 'fs';
 import { resolve } from 'path';
 import { visualizer } from 'rollup-plugin-visualizer';
 import type { Plugin, UserConfig } from 'vite';
 import { defineConfig, loadEnv } from 'vite';
 import vitePluginChecker from 'vite-plugin-checker';
 import viteCompression from 'vite-plugin-compression';
+import { MONACO_STRIPPED_FEATURES } from './plugins/rules/shared/monaco-stripped-features.mjs';
 import type {
 	Appcues,
 	Posthog,
@@ -14,9 +14,7 @@ import type {
 	Sentry,
 	WebSettings,
 } from 'types/generated/webSettings';
-import { backgroundPreloadPlugin } from './vite-plugins/backgroundPreloadPlugin';
 import { inlineBootGuardPlugin } from './vite-plugins/inlineBootGuardPlugin';
-import { REACT_COMPILER_SOURCES } from './vite-plugins/reactCompilerSources';
 import { vendorChunkName } from './vite-plugins/vendorChunkName';
 
 // In dev the Go backend is not involved, so replace the [[.BaseHref]] placeholder
@@ -64,21 +62,9 @@ function devBootDataPlugin(env: ImportMetaEnv): Plugin {
 	};
 }
 
-// Vite copies public/ without a content hash, and the Go server caches /assets/ as immutable.
-function noPublicAssetsPlugin(): Plugin {
-	return {
-		name: 'no-public-assets',
-		apply: 'build',
-		configResolved(config): void {
-			const directory = config.publicDir && resolve(config.publicDir, 'assets');
-			if (directory && existsSync(directory)) {
-				throw new Error(
-					`${directory} would be cached for a year under a URL that never changes. Import the file from src/ so it gets a hashed name.`,
-				);
-			}
-		},
-	};
-}
+// Monaco contributions that need a provider SigNoz never registers. monaco-editor
+// declares no `sideEffects`, so its bare imports keep all of them.
+const MONACO_STRIPPED_FEATURE_NAMES = Object.keys(MONACO_STRIPPED_FEATURES);
 
 export default defineConfig(({ mode }): UserConfig => {
 	const env = loadEnv(mode, process.cwd(), '') as ImportMetaEnv;
@@ -86,12 +72,10 @@ export default defineConfig(({ mode }): UserConfig => {
 	const basePath = env.VITE_BASE_PATH || '/';
 
 	const plugins = [
-		noPublicAssetsPlugin(),
 		devBasePathPlugin(basePath),
 		devBootDataPlugin(env),
 		inlineBootGuardPlugin(),
-		backgroundPreloadPlugin(),
-		react({ compiler: { sources: REACT_COMPILER_SOURCES } }),
+		react(),
 		vitePluginChecker({
 			typescript: true,
 			// this doubles the build tim
@@ -149,9 +133,11 @@ export default defineConfig(({ mode }): UserConfig => {
 		resolve: {
 			tsconfigPaths: true,
 			alias: {
-				// Bare CJS `lodash` checks for an AMD loader before assigning
-				// module.exports. A third-party script that defines window.define.amd
-				// first leaves the bundled namespace empty. lodash-es is real ESM.
+				// @grafana/data imports bare CJS `lodash`, whose UMD footer checks for an
+				// AMD loader before assigning module.exports. Any third-party script that
+				// defines window.define.amd first leaves the bundled namespace empty, so
+				// every lodash method reached through it is undefined at runtime. lodash-es
+				// is the same version, real ESM, and tree-shakes.
 				lodash: 'lodash-es',
 				'@': resolve(import.meta.dirname, './src'),
 				utils: resolve(import.meta.dirname, './src/utils'),
@@ -188,13 +174,18 @@ export default defineConfig(({ mode }): UserConfig => {
 			outDir: 'build',
 			cssMinify: 'esbuild',
 			chunkImportMap: true,
-			// The Go server caches /assets/ as immutable, so every file there except source maps must carry a content hash.
-			assetsDir: 'assets',
 			rolldownOptions: {
+				treeshake: {
+					moduleSideEffects: [
+						{
+							test: new RegExp(
+								`monaco-editor/esm/vs/editor/contrib/(${MONACO_STRIPPED_FEATURE_NAMES.join('|')})/`,
+							),
+							sideEffects: false,
+						},
+					],
+				},
 				output: {
-					entryFileNames: 'assets/[name]-[hash].js',
-					chunkFileNames: 'assets/[name]-[hash].js',
-					assetFileNames: 'assets/[name]-[hash].[ext]',
 					// Export aliases are renumbered whenever a chunk's exports change, which
 					// re-hashes every importer.
 					minifyInternalExports: false,

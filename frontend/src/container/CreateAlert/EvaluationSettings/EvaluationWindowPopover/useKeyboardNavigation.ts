@@ -2,13 +2,15 @@ import React, { useCallback, useEffect, useRef } from 'react';
 
 interface UseKeyboardNavigationOptions {
 	onSelect?: (value: string, sectionId: string) => void;
+	onEscape?: () => void;
 }
 
 export const useKeyboardNavigationForEvaluationWindowPopover = ({
 	onSelect,
+	onEscape,
 }: UseKeyboardNavigationOptions = {}): {
-	containerRef: React.RefObject<HTMLDivElement | null>;
-	firstItemRef: React.RefObject<HTMLDivElement | null>;
+	containerRef: React.RefObject<HTMLDivElement>;
+	firstItemRef: React.RefObject<HTMLDivElement>;
 } => {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const firstItemRef = useRef<HTMLDivElement>(null);
@@ -136,16 +138,6 @@ export const useKeyboardNavigationForEvaluationWindowPopover = ({
 
 	const handleKeyDown = useCallback(
 		(event: KeyboardEvent): void => {
-			const target = event.target instanceof Element ? event.target : null;
-			const isActivationKey = event.key === 'Enter' || event.key === ' ';
-			const isVerticalArrow = event.key === 'ArrowDown' || event.key === 'ArrowUp';
-			// Buttons and selects in the details pane act on these keys themselves.
-			if (
-				(isActivationKey && !target?.closest('[data-value]')) ||
-				(isVerticalArrow && target?.closest('[role="combobox"]'))
-			) {
-				return;
-			}
 			switch (event.key) {
 				case 'ArrowDown':
 					event.preventDefault();
@@ -168,11 +160,15 @@ export const useKeyboardNavigationForEvaluationWindowPopover = ({
 					event.preventDefault();
 					handleSelection();
 					break;
+				case 'Escape':
+					event.preventDefault();
+					onEscape?.();
+					break;
 				default:
 					break;
 			}
 		},
-		[navigateWithinSection, navigateBetweenSections, handleSelection],
+		[navigateWithinSection, navigateBetweenSections, handleSelection, onEscape],
 	);
 
 	useEffect((): (() => void) | undefined => {
@@ -192,7 +188,7 @@ export const useKeyboardNavigationForEvaluationWindowPopover = ({
 	}, []);
 
 	return {
-		containerRef: containerRef as React.RefObject<HTMLDivElement | null>,
-		firstItemRef: firstItemRef as React.RefObject<HTMLDivElement | null>,
+		containerRef: containerRef as React.RefObject<HTMLDivElement>,
+		firstItemRef: firstItemRef as React.RefObject<HTMLDivElement>,
 	};
 };

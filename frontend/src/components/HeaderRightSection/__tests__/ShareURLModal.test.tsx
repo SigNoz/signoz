@@ -1,16 +1,21 @@
 // Mock dependencies before imports
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { matchRoute } from 'lib/router/matchRoute';
 import { useCopyToClipboard } from 'react-use';
-import { setAppTime } from 'tests/appTime';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { mockAppLocation } from 'tests/router-mocks';
 import { logEventMock } from '__tests__/logEventMock';
 import ROUTES from 'constants/routes';
 import useUrlQuery from 'hooks/useUrlQuery';
 import GetMinMax from 'lib/getMinMax';
 
 import ShareURLModal from '../ShareURLModal';
+
+jest.mock('lib/router/useAppLocation', () => ({
+	useAppLocation: jest.fn(),
+}));
 
 jest.mock('lib/router/matchRoute', () => ({
 	matchRoute: jest.fn(),
@@ -21,9 +26,13 @@ jest.mock('hooks/useUrlQuery', () => ({
 	default: jest.fn(),
 }));
 
+jest.mock('react-redux', () => ({
+	...jest.requireActual('react-redux'),
+	useSelector: jest.fn(),
+}));
+
 jest.mock('lib/getMinMax', () => ({
 	__esModule: true,
-	...jest.requireActual('lib/getMinMax'),
 	default: jest.fn(),
 }));
 
@@ -42,7 +51,9 @@ Object.defineProperty(window, 'location', {
 	writable: true,
 });
 
+const mockUseAppLocation = useAppLocation as jest.Mock;
 const mockUseUrlQuery = useUrlQuery as jest.Mock;
+const mockUseSelector = useSelector as jest.Mock;
 const mockGetMinMax = GetMinMax as jest.Mock;
 const mockUseCopyToClipboard = useCopyToClipboard as jest.Mock;
 const mockMatchRoute = matchRoute as jest.Mock;
@@ -63,13 +74,13 @@ describe('ShareURLModal', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 
-		mockAppLocation({
+		mockUseAppLocation.mockReturnValue({
 			pathname: TEST_PATH,
 		});
 
 		mockUseUrlQuery.mockReturnValue(mockUrlQuery);
 
-		setAppTime({
+		mockUseSelector.mockReturnValue({
 			selectedTime: '5min',
 		});
 
@@ -139,7 +150,7 @@ describe('ShareURLModal', () => {
 	it('should toggle absolute time switch', async () => {
 		const user = userEvent.setup();
 		mockMatchRoute.mockReturnValue({});
-		setAppTime({
+		mockUseSelector.mockReturnValue({
 			selectedTime: '5min', // Non-custom time should enable absolute time by default
 		});
 
@@ -154,7 +165,7 @@ describe('ShareURLModal', () => {
 	});
 
 	it('should disable toggle when relative time is invalid', () => {
-		setAppTime({
+		mockUseSelector.mockReturnValue({
 			selectedTime: 'custom',
 		});
 
@@ -174,7 +185,7 @@ describe('ShareURLModal', () => {
 	it('should process URL with absolute time for non-custom time', async () => {
 		const user = userEvent.setup();
 		mockMatchRoute.mockReturnValue({});
-		setAppTime({
+		mockUseSelector.mockReturnValue({
 			selectedTime: '5min',
 		});
 
@@ -193,7 +204,7 @@ describe('ShareURLModal', () => {
 	it('should process URL with custom time parameters', async () => {
 		const user = userEvent.setup();
 		mockMatchRoute.mockReturnValue({});
-		setAppTime({
+		mockUseSelector.mockReturnValue({
 			selectedTime: 'custom',
 		});
 
@@ -221,7 +232,7 @@ describe('ShareURLModal', () => {
 	it('should process URL with relative time when absolute time is disabled', async () => {
 		const user = userEvent.setup();
 		mockMatchRoute.mockReturnValue({});
-		setAppTime({
+		mockUseSelector.mockReturnValue({
 			selectedTime: '5min',
 		});
 
@@ -241,7 +252,7 @@ describe('ShareURLModal', () => {
 
 	it('should handle routes that should be shared with time', async () => {
 		const user = userEvent.setup();
-		mockAppLocation({
+		mockUseAppLocation.mockReturnValue({
 			pathname: ROUTES.LOGS_EXPLORER,
 		});
 

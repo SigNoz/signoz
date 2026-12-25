@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { FullScreen, useFullScreenHandle } from 'react-full-screen';
 
 import type { DashboardtypesGettableDashboardV2DTO } from 'api/generated/services/sigNoz.schemas';
 import AutoRefreshTicker from 'container/TopNav/AutoRefreshV2/AutoRefreshTicker';
@@ -23,7 +24,6 @@ import DashboardSettingsDrawer from './components/DashboardSettingsDrawer/Dashbo
 import { useDashboardStaleCheck } from './hooks/useDashboardStaleCheck';
 import { useDashboardDefaultTime } from './hooks/useDashboardDefaultTime';
 import { useDashboardAssistantContext } from './hooks/useDashboardAssistantContext';
-import { useFullScreen } from './hooks/useFullScreen';
 import { resolveDashboardImage } from 'pages/DashboardPage/DashboardContainer/dashboardIcons';
 
 interface DashboardContainerBaseProps {
@@ -64,7 +64,7 @@ function DashboardContainer({
 	const resetVariableFetch = useDashboardStore((s) => s.resetVariableFetch);
 	useEffect(() => resetVariableFetch, [resetVariableFetch]);
 
-	const fullScreenHandle = useFullScreen();
+	const fullScreenHandle = useFullScreenHandle();
 
 	// Seed during render (not an effect) so the first Panel render already sees the id —
 	// useDashboardFetchRequired throws on a missing id. setEditContext self-guards.
@@ -100,7 +100,7 @@ function DashboardContainer({
 	// In full screen show only the sections and panels — the header/toolbar chrome
 	// is hidden for a clean presentation view (exit with Esc).
 	return (
-		<div ref={fullScreenHandle.node}>
+		<FullScreen handle={fullScreenHandle}>
 			<div className={styles.container}>
 				{fullScreenHandle.active ? (
 					// The hidden toolbar owns the auto-refresh timer.
@@ -120,7 +120,7 @@ function DashboardContainer({
 					onDismiss={staleCheck.dismiss}
 				/>
 			</div>
-		</div>
+		</FullScreen>
 	);
 }
 

@@ -10,14 +10,10 @@ interface Props {
 	options?: PartialOptions;
 }
 
-const DEFAULT_OPTIONS = {};
-
-const DEFAULT_STYLE = {};
-
 export default function TypicalOverlayScrollbar({
 	children,
-	style = DEFAULT_STYLE,
-	options = DEFAULT_OPTIONS,
+	style,
+	options,
 }: Props): ReturnType<typeof OverlayScrollbarsComponent> {
 	return (
 		<OverlayScrollbarsComponent
@@ -32,3 +28,5 @@ export default function TypicalOverlayScrollbar({
 		</OverlayScrollbarsComponent>
 	);
 }
+
+TypicalOverlayScrollbar.defaultProps = { style: {}, options: {} };

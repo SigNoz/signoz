@@ -83,9 +83,7 @@ describe('AllAttributes', () => {
 			/>,
 		);
 		await userEvent.click(screen.getByText('attribute1'));
-		await expect(
-			screen.findByText('Open in Metric Explorer'),
-		).resolves.toBeInTheDocument();
+		expect(screen.getByText('Open in Metric Explorer')).toBeInTheDocument();
 		expect(screen.getByText('Copy Key')).toBeInTheDocument();
 	});
 

@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { Button } from '@signozhq/ui/button';
-import { Combobox, ComboboxItemKind } from '@signozhq/ui/combobox';
+import { Select } from 'antd';
 import { Download, SlidersVertical } from '@signozhq/icons';
 import { Tooltip } from '@signozhq/ui/tooltip';
 
@@ -70,24 +70,18 @@ function K8sTableToolbar({
 		<div className={styles.toolbar}>
 			<div className={styles.groupByContainer} data-testid="k8s-table-group-by">
 				<div className={styles.groupByLabel}>Group by</div>
-				<div className={styles.groupBySelect}>
-					<Combobox
-						testId="k8s-table-group-by-select"
-						multiple
-						allowClear
-						loading={isLoadingGroupByFilters}
-						value={groupBy}
-						maxDisplayedPills={2}
-						placeholder="Search for attribute"
-						searchInputProps={{ placeholder: 'Search for attribute' }}
-						items={groupByOptions.map(({ label, value }) => ({
-							type: ComboboxItemKind.Item,
-							label,
-							value,
-						}))}
-						onChange={handleGroupByChange}
-					/>
-				</div>
+				<Select
+					className={styles.groupBySelect}
+					data-testid="k8s-table-group-by-select"
+					loading={isLoadingGroupByFilters}
+					mode="multiple"
+					value={groupBy}
+					allowClear
+					maxTagCount="responsive"
+					placeholder="Search for attribute"
+					options={groupByOptions}
+					onChange={handleGroupByChange}
+				/>
 			</div>
 
 			<div className={styles.spacer} />

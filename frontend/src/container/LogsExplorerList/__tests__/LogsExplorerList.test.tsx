@@ -5,7 +5,7 @@ import { mockQueryBuilderContextValue } from 'container/LogsExplorerViews/tests/
 import { useGetExplorerQueryRange } from 'hooks/queryBuilder/useGetExplorerQueryRange';
 import { logsQueryRangeEmptyResponse } from 'mocks-server/__mockdata__/logs_query_range';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
-import { QueryBuilderValueProvider } from 'providers/QueryBuilder';
+import { QueryBuilderContext } from 'providers/QueryBuilder';
 import { mockAppLocation } from 'tests/router-mocks';
 import { render, screen } from 'tests/test-utils';
 
@@ -98,7 +98,7 @@ describe('LogsExplorerList - empty states', () => {
 		};
 
 		render(
-			<QueryBuilderValueProvider value={mockTraceToLogsContextValue as any}>
+			<QueryBuilderContext.Provider value={mockTraceToLogsContextValue as any}>
 				<PreferenceContextProvider>
 					<LogsExplorerViews
 						setIsLoadingQueries={(): void => {}}
@@ -109,7 +109,7 @@ describe('LogsExplorerList - empty states', () => {
 						handleChangeSelectedView={(): void => {}}
 					/>
 				</PreferenceContextProvider>
-			</QueryBuilderValueProvider>,
+			</QueryBuilderContext.Provider>,
 		);
 
 		// Check for custom empty state message
@@ -163,7 +163,7 @@ describe('LogsExplorerList - empty states', () => {
 		};
 
 		render(
-			<QueryBuilderValueProvider value={mockTraceToLogsContextValue as any}>
+			<QueryBuilderContext.Provider value={mockTraceToLogsContextValue as any}>
 				<PreferenceContextProvider>
 					<LogsExplorerViews
 						setIsLoadingQueries={(): void => {}}
@@ -174,7 +174,7 @@ describe('LogsExplorerList - empty states', () => {
 						handleChangeSelectedView={(): void => {}}
 					/>
 				</PreferenceContextProvider>
-			</QueryBuilderValueProvider>,
+			</QueryBuilderContext.Provider>,
 		);
 
 		// Check for custom empty state message

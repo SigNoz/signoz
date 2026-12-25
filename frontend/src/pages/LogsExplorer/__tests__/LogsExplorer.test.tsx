@@ -1,3 +1,5 @@
+// https://virtuoso.dev/mocking-in-tests/
+import { VirtuosoMockContext } from 'react-virtuoso';
 import {
 	initialQueriesMap,
 	initialQueryBuilderFormValues,
@@ -6,8 +8,7 @@ import {
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { noop } from 'lodash-es';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
-import { TableLayoutProvider } from 'tests/TableLayoutProvider';
-import { QueryBuilderValueProvider } from 'providers/QueryBuilder';
+import { QueryBuilderContext } from 'providers/QueryBuilder';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
@@ -58,7 +59,6 @@ jest.mock('constants/panelTypes', () => ({
 }));
 
 jest.mock('d3-interpolate', () => ({
-	...jest.requireActual('d3-interpolate'),
 	interpolate: jest.fn(),
 }));
 
@@ -138,13 +138,11 @@ describe('Logs Explorer Tests', () => {
 			{ initialRoute: '/logs-explorer/?panelTypes=%22graph%22' },
 		);
 
-		expect(screen.getByTestId('explorer-view-timeseries')).toHaveAttribute(
-			'aria-pressed',
-			'true',
+		expect(screen.getByTestId('explorer-view-timeseries')).toHaveClass(
+			'active-tab',
 		);
-		expect(screen.getByTestId('explorer-view-list')).toHaveAttribute(
-			'aria-pressed',
-			'false',
+		expect(screen.getByTestId('explorer-view-list')).not.toHaveClass(
+			'active-tab',
 		);
 	});
 
@@ -152,9 +150,11 @@ describe('Logs Explorer Tests', () => {
 	it.skip('Logs Explorer Page should render with data', async () => {
 		const { queryByText, queryByTestId } = render(
 			<PreferenceContextProvider>
-				<TableLayoutProvider viewportHeight={300} rowHeight={100}>
+				<VirtuosoMockContext.Provider
+					value={{ viewportHeight: 300, itemHeight: 100 }}
+				>
 					<LogsExplorer />
-				</TableLayoutProvider>
+				</VirtuosoMockContext.Provider>
 			</PreferenceContextProvider>,
 			undefined,
 			{
@@ -180,7 +180,7 @@ describe('Logs Explorer Tests', () => {
 
 	it('Multiple Current Queries', async () => {
 		render(
-			<QueryBuilderValueProvider
+			<QueryBuilderContext.Provider
 				value={{
 					isDefaultQuery: (): boolean => false,
 					currentQuery: {
@@ -226,11 +226,13 @@ describe('Logs Explorer Tests', () => {
 				}}
 			>
 				<PreferenceContextProvider>
-					<TableLayoutProvider viewportHeight={300} rowHeight={100}>
+					<VirtuosoMockContext.Provider
+						value={{ viewportHeight: 300, itemHeight: 100 }}
+					>
 						<LogsExplorer />
-					</TableLayoutProvider>
+					</VirtuosoMockContext.Provider>
 				</PreferenceContextProvider>
-			</QueryBuilderValueProvider>,
+			</QueryBuilderContext.Provider>,
 			undefined,
 			{
 				initialRoute: '/logs-explorer/?panelType=list&selectedExplorerView=list',

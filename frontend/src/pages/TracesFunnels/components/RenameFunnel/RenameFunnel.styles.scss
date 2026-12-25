@@ -1,3 +1,46 @@
+.funnel-modal.signoz-modal {
+	.ant-modal-header,
+	.ant-modal-body,
+	.ant-modal-footer {
+		padding: 16px;
+	}
+	.ant-modal-body {
+		padding-top: 12px;
+	}
+	.ant-modal-footer {
+		margin: 0;
+		padding-top: 4px;
+
+		.funnel-modal__ok-btn,
+		.funnel-modal__cancel-btn {
+			border-radius: 2px;
+			font-size: 12px;
+			line-height: 24px;
+			padding: 4px 8px;
+		}
+
+		.funnel-modal__ok-btn {
+			width: 138px;
+			justify-content: center;
+			background-color: var(--primary-background);
+			margin: 0 !important;
+			color: var(--primary-foreground);
+			font-weight: 500;
+			&:disabled {
+				opacity: 0.5;
+			}
+		}
+
+		.funnel-modal__cancel-btn {
+			background-color: var(--l1-border);
+			color: var(--l2-foreground);
+			font-weight: 400;
+			letter-spacing: -0.07px;
+			width: 74px;
+		}
+	}
+}
+
 .funnel-modal-content {
 	display: flex;
 	flex-direction: column;

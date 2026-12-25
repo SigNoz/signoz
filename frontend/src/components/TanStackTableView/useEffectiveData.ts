@@ -8,8 +8,7 @@ export interface UseEffectiveDataOptions {
 }
 
 /**
- * Keeps the previous rows, or skeletons before the first ones, while `isLoading`. Empty
- * `data` that is not loading empties the table.
+ * Manages effective data for the table, handling loading states gracefully.
  */
 export function useEffectiveData<TData>({
 	data,
@@ -30,10 +29,10 @@ export function useEffectiveData<TData>({
 		if (data.length > 0) {
 			return data as TData[];
 		}
+		if (prevDataRef.current.length > 0) {
+			return prevDataRef.current;
+		}
 		if (isLoading) {
-			if (prevDataRef.current.length > 0) {
-				return prevDataRef.current;
-			}
 			const fakeCount = prevDataSizeRef.current || limit || skeletonRowCount;
 			return Array.from({ length: fakeCount }, (_, i) => ({
 				id: `skeleton-${i}`,

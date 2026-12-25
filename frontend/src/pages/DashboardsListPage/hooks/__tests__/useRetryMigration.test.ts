@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 import { toast } from '@signozhq/ui/toast';
 import {
 	invalidateListDashboardsForUserV2,
@@ -8,7 +8,7 @@ import {
 
 import { useRetryMigration } from '../useRetryMigration';
 
-jest.mock('@tanstack/react-query', () => ({
+jest.mock('react-query', () => ({
 	useQueryClient: jest.fn(),
 }));
 
@@ -34,14 +34,14 @@ let captured: MutationHandlers;
 
 // Stands in for the generated mutation hook: records the handlers the hook wires
 // up so each one can be driven directly, and reports the requested in-flight state.
-function setup(isPending = false): {
+function setup(isLoading = false): {
 	retryMigration: (id: string) => void;
 	isMigrating: boolean;
 } {
 	(useMigrateDashboardV2 as jest.Mock).mockImplementation(
 		(options: { mutation: MutationHandlers }) => {
 			captured = options.mutation;
-			return { mutate: mockMutate, isPending };
+			return { mutate: mockMutate, isLoading };
 		},
 	);
 	return renderHook(() => useRetryMigration(onMigrated)).result.current;

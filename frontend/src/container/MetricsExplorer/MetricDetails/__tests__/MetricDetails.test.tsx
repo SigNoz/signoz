@@ -19,13 +19,20 @@ jest
 		handleExplorerTabChange: mockHandleExplorerTabChange,
 	});
 
+jest.mock('react-redux', () => ({
+	...jest.requireActual('react-redux'),
+	useSelector: jest.fn().mockReturnValue({
+		maxTime: 1700000000000000000,
+		minTime: 1699900000000000000,
+	}),
+}));
 jest.mock('hooks/useSafeNavigate', () => ({
 	useSafeNavigate: (): any => ({
 		safeNavigate: jest.fn(),
 	}),
 }));
-jest.mock('@tanstack/react-query', () => ({
-	...jest.requireActual('@tanstack/react-query'),
+jest.mock('react-query', () => ({
+	...jest.requireActual('react-query'),
 	useQueryClient: (): { invalidateQueries: () => void } => ({
 		invalidateQueries: jest.fn(),
 	}),

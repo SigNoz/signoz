@@ -190,4 +190,11 @@ function TimeInput({
 	);
 }
 
+TimeInput.defaultProps = {
+	value: '00:00:00',
+	onChange: undefined,
+	disabled: false,
+	className: '',
+};
+
 export default TimeInput;

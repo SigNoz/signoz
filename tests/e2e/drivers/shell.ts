@@ -592,18 +592,13 @@ export function shellDriver(page: Page): Shell {
 
 			openManageShortcuts: async () => {
 				await page.getByTestId('manage-shortcuts-btn').click();
-				const dialog = page.getByRole('dialog', { name: 'Manage Shortcuts' });
-				await expect(dialog).toBeVisible();
+				await expect(
+					page.getByRole('dialog').filter({ hasText: 'Manage Shortcuts' }),
+				).toBeVisible();
 				// Rows measured mid zoom-in land the drag off target.
-				await expect
-					.poll(() =>
-						dialog.evaluate(
-							(node) =>
-								!node.hasAttribute('data-starting-style') &&
-								node.getAnimations().length === 0,
-						),
-					)
-					.toBe(true);
+				await expect(
+					page.locator('.ant-modal.ant-zoom-appear, .ant-modal.ant-zoom-enter'),
+				).toHaveCount(0);
 			},
 
 			reorderRows: () => page.locator('[data-testid^="reorder-item-"]'),
@@ -729,8 +724,12 @@ export function shellDriver(page: Page): Shell {
 			},
 		},
 
-		// The badge sits in the input's suffix and has no testid of its own.
-		timezoneBadge: () => page.getByTestId('dropDown').locator('.timezone-badge'),
+		// The badge sits in the antd input's suffix, a sibling of the input that
+		// carries the testid, and has no testid of its own.
+		timezoneBadge: () =>
+			page
+				.locator('.ant-input-affix-wrapper', { has: timePicker.input() })
+				.locator('.timezone-badge'),
 
 		storedTimezone: () =>
 			page.evaluate(() => localStorage.getItem('PREFERRED_TIMEZONE')),

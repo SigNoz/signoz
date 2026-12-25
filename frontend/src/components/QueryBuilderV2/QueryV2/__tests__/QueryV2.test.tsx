@@ -345,11 +345,11 @@ describe('QueryBuilderV2 + QueryV2 - base render', () => {
 
 		const fxButton = screen.getByTestId('query-functions-fx-btn');
 		expect(fxButton).toBeInTheDocument();
-		expect(fxButton).toHaveAttribute('aria-disabled', 'true');
+		expect(fxButton).toBeDisabled();
 
 		const deleteButton = screen.getByTestId('query-function-delete-btn');
 		expect(deleteButton).toBeInTheDocument();
 		await user.click(deleteButton);
-		expect(fxButton).not.toHaveAttribute('aria-disabled', 'true');
+		expect(fxButton).not.toBeDisabled();
 	});
 });

@@ -1,10 +1,10 @@
 import { Dispatch, SetStateAction, useState } from 'react';
-import { Button } from '@signozhq/ui/button';
-import { Calendar } from '@signozhq/ui/calendar';
-import { Dialog } from '@signozhq/ui/dialog';
+import { DatePicker, Modal } from 'antd';
 import dayjs, { Dayjs } from 'dayjs';
 
 export type DateTimeRangeType = [Dayjs | null, Dayjs | null] | null;
+
+const { RangePicker } = DatePicker;
 
 function CustomDateTimeModal({
 	visible,
@@ -14,6 +14,17 @@ function CustomDateTimeModal({
 }: CustomDateTimeModalProps): JSX.Element {
 	const [selectedDate, setDateTime] = useState<DateTimeRangeType>();
 
+	const onModalOkHandler = (date_time: any): void => {
+		setDateTime(date_time);
+	};
+
+	// Using any type here because antd's DatePicker expects its own internal Dayjs type
+	// which conflicts with our project's Dayjs type that has additional plugins (tz, utc etc).
+	const disabledDate = (current: any): boolean => {
+		const currentDay = dayjs(current);
+		return currentDay.isAfter(dayjs());
+	};
+
 	const onOk = (): void => {
 		if (selectedDate) {
 			onCreate(selectedDate);
@@ -22,36 +33,21 @@ function CustomDateTimeModal({
 	};
 
 	return (
-		<Dialog
+		<Modal
 			open={visible}
 			title="Chose date and time range"
-			onClose={onCancel}
-			footerSuffix={
-				<>
-					<Button variant="outlined" color="secondary" size="md" onClick={onCancel}>
-						Cancel
-					</Button>
-					<Button variant="solid" color="primary" size="md" onClick={onOk}>
-						Apply
-					</Button>
-				</>
-			}
+			okText="Apply"
+			cancelText="Cancel"
+			onCancel={onCancel}
+			onOk={onOk}
 		>
-			<Calendar
-				mode="range"
-				selected={{
-					from: selectedDate?.[0]?.toDate(),
-					to: selectedDate?.[1]?.toDate(),
-				}}
-				disabled={{ after: dayjs().toDate() }}
-				onSelect={(range): void => {
-					setDateTime([
-						range?.from ? dayjs(range.from) : null,
-						range?.to ? dayjs(range.to) : null,
-					]);
-				}}
+			<RangePicker
+				disabledDate={disabledDate}
+				allowClear
+				onOk={onModalOkHandler}
+				onCalendarChange={onModalOkHandler}
 			/>
-		</Dialog>
+		</Modal>
 	);
 }
 

@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Button } from '@signozhq/ui/button';
+import { Button, Card } from 'antd';
 import RunQueryBtn from 'container/QueryBuilder/components/RunQueryBtn/RunQueryBtn';
 import { Atom } from '@signozhq/icons';
 
@@ -41,12 +41,10 @@ function QueryBuilder({
 		<div className="inspect-metrics-query-builder">
 			<div className="inspect-metrics-query-builder-header">
 				<Button
-					variant="outlined"
-					color="secondary"
-					size="md"
-					prefix={<Atom size={14} />}
+					className="query-builder-button-label"
+					size="middle"
+					icon={<Atom size={14} />}
 					disabled
-					disabledTooltip={undefined}
 				>
 					Query Builder
 				</Button>
@@ -57,7 +55,7 @@ function QueryBuilder({
 					testId="inspect-run-query"
 				/>
 			</div>
-			<div className="inspect-metrics-query-builder-content">
+			<Card className="inspect-metrics-query-builder-content">
 				<MetricNameSearch
 					currentMetricName={currentMetricName}
 					setCurrentMetricName={setCurrentMetricName}
@@ -79,7 +77,7 @@ function QueryBuilder({
 					currentMetricInspectionOptions={currentMetricInspectionOptions}
 					dispatchMetricInspectionOptions={dispatchMetricInspectionOptions}
 				/>
-			</div>
+			</Card>
 		</div>
 	);
 }

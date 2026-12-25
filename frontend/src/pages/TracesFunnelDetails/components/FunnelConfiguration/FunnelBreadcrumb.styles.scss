@@ -9,6 +9,9 @@
 			color: var(--l1-foreground);
 		}
 	}
+	.ant-breadcrumb-separator {
+		color: var(--l1-foreground);
+	}
 	& > ol {
 		gap: 6px;
 	}

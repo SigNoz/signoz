@@ -25,12 +25,12 @@ jest.mock('container/TimeSeriesView/TimeSeriesView', () => ({
 	),
 }));
 
-jest.mock('@tanstack/react-query', () => ({
-	...jest.requireActual('@tanstack/react-query'),
+jest.mock('react-query', () => ({
+	...jest.requireActual('react-query'),
 	useQueryClient: jest.fn().mockReturnValue({
 		invalidateQueries: jest.fn(),
 	}),
-	useQueries: jest.fn().mockImplementation(({ queries }: { queries: any[] }) =>
+	useQueries: jest.fn().mockImplementation((queries: any[]) =>
 		queries.map(() => ({
 			data: undefined,
 			isLoading: false,
@@ -38,6 +38,17 @@ jest.mock('@tanstack/react-query', () => ({
 			error: undefined,
 		})),
 	),
+}));
+
+jest.mock('react-redux', () => ({
+	...jest.requireActual('react-redux'),
+	useSelector: jest.fn().mockReturnValue({
+		globalTime: {
+			selectedTime: '5min',
+			maxTime: 1713738000000,
+			minTime: 1713734400000,
+		},
+	}),
 }));
 
 const mockSetWarning = jest.fn();

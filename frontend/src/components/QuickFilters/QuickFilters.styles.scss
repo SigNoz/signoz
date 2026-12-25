@@ -104,10 +104,10 @@
 	}
 
 	.quick-filters-skeleton {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-		padding: 8px 12px;
+		.ant-skeleton-input {
+			width: 236px;
+			margin: 8px 12px;
+		}
 	}
 
 	.no-filters-container {

@@ -1,4 +1,7 @@
 import { ReactNode } from 'react';
+import { ConfigProvider } from 'antd';
+import { useThemeConfig } from 'hooks/useDarkMode';
+import { NotificationProvider } from 'hooks/useNotifications';
 import { CmdKProvider } from 'providers/cmdKProvider';
 import { ErrorModalProvider } from 'providers/ErrorModalProvider';
 
@@ -9,24 +12,36 @@ export interface AppShellProps {
 }
 
 /**
- * The layers between a session and a page. Mounted as soon as the user has a
- * token, while the boot fetches are still in flight, above `PrivateRoute`, so
- * it also covers the redirects and the not-found route, and it survives every
- * navigation.
+ * The layers between a resolved session and a page. Mounted once the boot
+ * fetches settle, above `PrivateRoute`, so it also covers the redirects and the
+ * not-found route, and it survives every navigation.
  *
  * A new provider belongs here if it needs the user and has to outlive the page:
  * a global overlay, a shortcut host, anything one route opens and the next one
  * keeps. The router itself is higher up, in `AppProviders`.
+ *
+ * `ConfigProvider` reads `useThemeConfig`, which needs `ThemeProvider` above it,
+ * so the antd theme is settled here instead of by the caller.
  */
 function AppShell({ children, overlays }: AppShellProps): JSX.Element {
+	const themeConfig = useThemeConfig();
+
 	return (
-		<CmdKProvider>
-			<ErrorModalProvider>
-				{overlays}
-				{children}
-			</ErrorModalProvider>
-		</CmdKProvider>
+		<ConfigProvider theme={themeConfig}>
+			<CmdKProvider>
+				<NotificationProvider>
+					<ErrorModalProvider>
+						{overlays}
+						{children}
+					</ErrorModalProvider>
+				</NotificationProvider>
+			</CmdKProvider>
+		</ConfigProvider>
 	);
 }
+
+AppShell.defaultProps = {
+	overlays: undefined,
+};
 
 export default AppShell;

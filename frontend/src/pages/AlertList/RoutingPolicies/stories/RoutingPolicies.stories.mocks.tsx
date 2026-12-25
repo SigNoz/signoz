@@ -4,14 +4,7 @@
  */
 
 import { rest } from 'msw';
-import {
-	expect,
-	fireEvent,
-	screen,
-	userEvent,
-	waitFor,
-	within,
-} from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { choiceControl, countControl } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
@@ -161,20 +154,10 @@ export const fillNewPolicy = async (): Promise<void> => {
 	);
 	const dialog = await screen.findByRole('dialog');
 
-	const picker = await within(dialog).findByRole('combobox');
-	await waitFor(
-		() => expect(picker).not.toHaveAttribute('aria-disabled', 'true'),
-		untilLoaded,
-	);
-	await userEvent.click(picker);
-	const option = await screen.findByRole('option', { name: 'ops-slack' });
-	await waitFor(
-		() => expect(option).not.toHaveAttribute('aria-disabled', 'true'),
-		untilLoaded,
-	);
-	// Base UI prevents the default of `pointerdown`, after which user-event sends no click.
-	await fireEvent.click(option);
-	await userEvent.click(picker);
+	await userEvent.click(await within(dialog).findByRole('combobox'));
+	const options = await screen.findAllByTitle('ops-slack');
+	await userEvent.click(options[options.length - 1]);
+	await userEvent.keyboard('{Escape}');
 	await clickSave();
 };
 

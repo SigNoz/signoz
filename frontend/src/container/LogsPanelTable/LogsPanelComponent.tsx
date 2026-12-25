@@ -6,13 +6,15 @@ import {
 	useMemo,
 	useState,
 } from 'react';
-import { UseQueryResult } from '@tanstack/react-query';
+import { UseQueryResult } from 'react-query';
 import LogDetail from 'components/LogDetail';
+import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
 import { ResizeTable } from 'components/ResizeTable';
 import { SOMETHING_WENT_WRONG } from 'constants/api';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import Controls from 'container/Controls';
 import { PER_PAGE_OPTIONS } from 'container/TracesExplorer/ListView/configs';
+import { tableStyles } from 'container/TracesExplorer/ListView/styles';
 import useLogDetailHandlers from 'hooks/logs/useLogDetailHandlers';
 import { useLogsData } from 'hooks/useLogsData';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
@@ -83,7 +85,7 @@ function LogsPanelComponent({
 		useLogDetailHandlers();
 
 	const handleRow = useCallback(
-		(record: RowData): HTMLAttributes<HTMLElement> => ({
+		(record: RowData): HTMLAttributes<RowData> => ({
 			onClick: (): void => {
 				const log = logs.find((item) => item.id === record.id);
 				if (log) {
@@ -126,16 +128,22 @@ function LogsPanelComponent({
 		<>
 			<div className="logs-table" data-log-detail-ignore="true">
 				<div className="resize-table">
-					<ResizeTable
-						sticky
-						loading={queryResponse.isFetching}
-						dataSource={flattenLogData}
-						columns={columns}
-						onRow={handleRow}
-						rowKey="id"
-						columnWidths={widget.columnWidths}
-						onColumnWidthsChange={onColumnWidthsChange}
-					/>
+					<OverlayScrollbar>
+						<ResizeTable
+							pagination={false}
+							tableLayout="fixed"
+							scroll={{ x: `max-content` }}
+							sticky
+							loading={queryResponse.isFetching}
+							style={tableStyles}
+							dataSource={flattenLogData}
+							columns={columns}
+							onRow={handleRow}
+							rowKey={(record): string => record.id}
+							columnWidths={widget.columnWidths}
+							onColumnWidthsChange={onColumnWidthsChange}
+						/>
+					</OverlayScrollbar>
 				</div>
 				{!hidePagination && !widget.query.builder.queryData[0].limit && (
 					<div className="controller">

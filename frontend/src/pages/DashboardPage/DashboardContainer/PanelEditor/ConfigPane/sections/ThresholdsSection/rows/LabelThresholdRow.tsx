@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { Typography } from '@signozhq/ui/typography';
-import { Input } from '@signozhq/ui/input';
+import { Input } from 'antd';
 import {
 	type DashboardtypesScatterPlotThresholdDTO,
 	DashboardtypesThresholdAxisDTO,
@@ -122,7 +122,7 @@ function LabelThresholdRow({
 					Label <span className={styles.optional}>· optional</span>
 				</Typography>
 				<Input
-					testId={`threshold-label-${index}`}
+					data-testid={`threshold-label-${index}`}
 					aria-label="Label"
 					placeholder="e.g. SLO breach"
 					value={draft.label ?? ''}

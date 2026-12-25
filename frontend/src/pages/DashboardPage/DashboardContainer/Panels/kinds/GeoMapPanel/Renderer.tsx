@@ -1,12 +1,10 @@
-import { lazy } from 'react';
-import LazyBoundary from 'components/LazyBoundary';
-import { lazyRetry } from 'utils/lazyWithRetries';
+import { lazy, Suspense } from 'react';
 
 import PanelStyles from '../../panel.module.scss';
 import type { PanelRendererProps } from '../../types/rendererProps';
 
-const GeoMapPanelBody = lazy(() =>
-	lazyRetry(() => import('./components/GeoMapPanelBody/GeoMapPanelBody')),
+const GeoMapPanelBody = lazy(
+	() => import('./components/GeoMapPanelBody/GeoMapPanelBody'),
 );
 
 function GeoMapPanelRenderer(
@@ -17,9 +15,9 @@ function GeoMapPanelRenderer(
 			data-testid="geo-map-panel-renderer"
 			className={PanelStyles.panelContainer}
 		>
-			<LazyBoundary fallback={null}>
+			<Suspense fallback={null}>
 				<GeoMapPanelBody {...props} />
-			</LazyBoundary>
+			</Suspense>
 		</div>
 	);
 }

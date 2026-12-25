@@ -4,22 +4,18 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	PrometheusErrorResponseSchemaDTO,
@@ -71,15 +67,7 @@ export const prometheusQuery = (
 };
 
 export const getPrometheusQueryQueryKey = (params?: PrometheusQueryParams) => {
-	const queryKey = [
-		`/prometheus/api/v1/query`,
-		...(params ? [params] : []),
-	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof prometheusQuery>>,
-		ErrorType<PrometheusErrorResponseSchemaDTO | RenderErrorResponseDTO>
-	>;
+	return [`/prometheus/api/v1/query`, ...(params ? [params] : [])] as const;
 };
 
 export const getPrometheusQueryQueryOptions = <
@@ -88,8 +76,10 @@ export const getPrometheusQueryQueryOptions = <
 >(
 	params: PrometheusQueryParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof prometheusQuery>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof prometheusQuery>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -105,13 +95,7 @@ export const getPrometheusQueryQueryOptions = <
 		Awaited<ReturnType<typeof prometheusQuery>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof prometheusQuery>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type PrometheusQueryQueryResult = NonNullable<
@@ -122,127 +106,33 @@ export type PrometheusQueryQueryError = ErrorType<
 >;
 
 /**
- * Prometheus-compatible endpoint: the request and response contract is the upstream Prometheus HTTP API (https://prometheus.io/docs/prometheus/latest/querying/api/). Parameters are accepted as URL query parameters or a form-encoded body, on GET and POST alike.
  * @summary Prometheus instant query
  */
-export function usePrometheusQuery<
-	TData = Awaited<ReturnType<typeof prometheusQuery>>,
-	TError = ErrorType<PrometheusErrorResponseSchemaDTO | RenderErrorResponseDTO>,
->(
-	params: PrometheusQueryParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof prometheusQuery>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof prometheusQuery>>,
-					TError,
-					Awaited<ReturnType<typeof prometheusQuery>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof prometheusQuery>>,
-		TError
-	>;
-};
-/**
- * Prometheus-compatible endpoint: the request and response contract is the upstream Prometheus HTTP API (https://prometheus.io/docs/prometheus/latest/querying/api/). Parameters are accepted as URL query parameters or a form-encoded body, on GET and POST alike.
- * @summary Prometheus instant query
- */
+
 export function usePrometheusQuery<
 	TData = Awaited<ReturnType<typeof prometheusQuery>>,
 	TError = ErrorType<PrometheusErrorResponseSchemaDTO | RenderErrorResponseDTO>,
 >(
 	params: PrometheusQueryParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof prometheusQuery>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof prometheusQuery>>,
-					TError,
-					Awaited<ReturnType<typeof prometheusQuery>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof prometheusQuery>>,
-		TError
-	>;
-};
-/**
- * Prometheus-compatible endpoint: the request and response contract is the upstream Prometheus HTTP API (https://prometheus.io/docs/prometheus/latest/querying/api/). Parameters are accepted as URL query parameters or a form-encoded body, on GET and POST alike.
- * @summary Prometheus instant query
- */
-export function usePrometheusQuery<
-	TData = Awaited<ReturnType<typeof prometheusQuery>>,
-	TError = ErrorType<PrometheusErrorResponseSchemaDTO | RenderErrorResponseDTO>,
->(
-	params: PrometheusQueryParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof prometheusQuery>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof prometheusQuery>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof prometheusQuery>>,
-		TError
-	>;
-};
-/**
- * Prometheus-compatible endpoint: the request and response contract is the upstream Prometheus HTTP API (https://prometheus.io/docs/prometheus/latest/querying/api/). Parameters are accepted as URL query parameters or a form-encoded body, on GET and POST alike.
- * @summary Prometheus instant query
- */
-export function usePrometheusQuery<
-	TData = Awaited<ReturnType<typeof prometheusQuery>>,
-	TError = ErrorType<PrometheusErrorResponseSchemaDTO | RenderErrorResponseDTO>,
->(
-	params: PrometheusQueryParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof prometheusQuery>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof prometheusQuery>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getPrometheusQueryQueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof prometheusQuery>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link usePrometheusQuery} query
+ * @summary Prometheus instant query
  */
 export const invalidatePrometheusQuery = async (
 	queryClient: QueryClient,
@@ -273,9 +163,6 @@ export const prometheusQueryPost = (
 	});
 };
 
-export const getPrometheusQueryPostMutationKey = () =>
-	['prometheusQueryPost'] as const;
-
 export const getPrometheusQueryPostMutationOptions = <
 	TError = ErrorType<PrometheusErrorResponseSchemaDTO | RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -283,16 +170,16 @@ export const getPrometheusQueryPostMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof prometheusQueryPost>>,
 		TError,
-		PrometheusQueryPostMutationVariables,
+		{ params: PrometheusQueryPostParams },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof prometheusQueryPost>>,
 	TError,
-	PrometheusQueryPostMutationVariables,
+	{ params: PrometheusQueryPostParams },
 	TContext
 > => {
-	const mutationKey = getPrometheusQueryPostMutationKey();
+	const mutationKey = ['prometheusQueryPost'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -303,7 +190,7 @@ export const getPrometheusQueryPostMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof prometheusQueryPost>>,
-		PrometheusQueryPostMutationVariables
+		{ params: PrometheusQueryPostParams }
 	> = (props) => {
 		const { params } = props ?? {};
 
@@ -320,37 +207,27 @@ export type PrometheusQueryPostMutationResult = NonNullable<
 export type PrometheusQueryPostMutationError = ErrorType<
 	PrometheusErrorResponseSchemaDTO | RenderErrorResponseDTO
 >;
-export type PrometheusQueryPostMutationVariables = {
-	params: PrometheusQueryPostParams;
-};
 
 /**
- * Prometheus-compatible endpoint: the request and response contract is the upstream Prometheus HTTP API (https://prometheus.io/docs/prometheus/latest/querying/api/). Parameters are accepted as URL query parameters or a form-encoded body, on GET and POST alike.
  * @summary Prometheus instant query
  */
 export const usePrometheusQueryPost = <
 	TError = ErrorType<PrometheusErrorResponseSchemaDTO | RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof prometheusQueryPost>>,
-			TError,
-			PrometheusQueryPostMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof prometheusQueryPost>>,
+		TError,
+		{ params: PrometheusQueryPostParams },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof prometheusQueryPost>>,
 	TError,
-	PrometheusQueryPostMutationVariables,
+	{ params: PrometheusQueryPostParams },
 	TContext
 > => {
-	return useMutation(
-		getPrometheusQueryPostMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getPrometheusQueryPostMutationOptions(options));
 };
 /**
  * Prometheus-compatible endpoint: the request and response contract is the upstream Prometheus HTTP API (https://prometheus.io/docs/prometheus/latest/querying/api/). Parameters are accepted as URL query parameters or a form-encoded body, on GET and POST alike.
@@ -371,15 +248,10 @@ export const prometheusQueryRange = (
 export const getPrometheusQueryRangeQueryKey = (
 	params?: PrometheusQueryRangeParams,
 ) => {
-	const queryKey = [
+	return [
 		`/prometheus/api/v1/query_range`,
 		...(params ? [params] : []),
 	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof prometheusQueryRange>>,
-		ErrorType<PrometheusErrorResponseSchemaDTO | RenderErrorResponseDTO>
-	>;
 };
 
 export const getPrometheusQueryRangeQueryOptions = <
@@ -388,12 +260,10 @@ export const getPrometheusQueryRangeQueryOptions = <
 >(
 	params: PrometheusQueryRangeParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof prometheusQueryRange>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof prometheusQueryRange>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -410,13 +280,7 @@ export const getPrometheusQueryRangeQueryOptions = <
 		Awaited<ReturnType<typeof prometheusQueryRange>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof prometheusQueryRange>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type PrometheusQueryRangeQueryResult = NonNullable<
@@ -427,143 +291,33 @@ export type PrometheusQueryRangeQueryError = ErrorType<
 >;
 
 /**
- * Prometheus-compatible endpoint: the request and response contract is the upstream Prometheus HTTP API (https://prometheus.io/docs/prometheus/latest/querying/api/). Parameters are accepted as URL query parameters or a form-encoded body, on GET and POST alike.
  * @summary Prometheus range query
  */
-export function usePrometheusQueryRange<
-	TData = Awaited<ReturnType<typeof prometheusQueryRange>>,
-	TError = ErrorType<PrometheusErrorResponseSchemaDTO | RenderErrorResponseDTO>,
->(
-	params: PrometheusQueryRangeParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof prometheusQueryRange>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof prometheusQueryRange>>,
-					TError,
-					Awaited<ReturnType<typeof prometheusQueryRange>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof prometheusQueryRange>>,
-		TError
-	>;
-};
-/**
- * Prometheus-compatible endpoint: the request and response contract is the upstream Prometheus HTTP API (https://prometheus.io/docs/prometheus/latest/querying/api/). Parameters are accepted as URL query parameters or a form-encoded body, on GET and POST alike.
- * @summary Prometheus range query
- */
+
 export function usePrometheusQueryRange<
 	TData = Awaited<ReturnType<typeof prometheusQueryRange>>,
 	TError = ErrorType<PrometheusErrorResponseSchemaDTO | RenderErrorResponseDTO>,
 >(
 	params: PrometheusQueryRangeParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof prometheusQueryRange>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof prometheusQueryRange>>,
-					TError,
-					Awaited<ReturnType<typeof prometheusQueryRange>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof prometheusQueryRange>>,
-		TError
-	>;
-};
-/**
- * Prometheus-compatible endpoint: the request and response contract is the upstream Prometheus HTTP API (https://prometheus.io/docs/prometheus/latest/querying/api/). Parameters are accepted as URL query parameters or a form-encoded body, on GET and POST alike.
- * @summary Prometheus range query
- */
-export function usePrometheusQueryRange<
-	TData = Awaited<ReturnType<typeof prometheusQueryRange>>,
-	TError = ErrorType<PrometheusErrorResponseSchemaDTO | RenderErrorResponseDTO>,
->(
-	params: PrometheusQueryRangeParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof prometheusQueryRange>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof prometheusQueryRange>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof prometheusQueryRange>>,
-		TError
-	>;
-};
-/**
- * Prometheus-compatible endpoint: the request and response contract is the upstream Prometheus HTTP API (https://prometheus.io/docs/prometheus/latest/querying/api/). Parameters are accepted as URL query parameters or a form-encoded body, on GET and POST alike.
- * @summary Prometheus range query
- */
-export function usePrometheusQueryRange<
-	TData = Awaited<ReturnType<typeof prometheusQueryRange>>,
-	TError = ErrorType<PrometheusErrorResponseSchemaDTO | RenderErrorResponseDTO>,
->(
-	params: PrometheusQueryRangeParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof prometheusQueryRange>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof prometheusQueryRange>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getPrometheusQueryRangeQueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof prometheusQueryRange>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link usePrometheusQueryRange} query
+ * @summary Prometheus range query
  */
 export const invalidatePrometheusQueryRange = async (
 	queryClient: QueryClient,
@@ -594,9 +348,6 @@ export const prometheusQueryRangePost = (
 	});
 };
 
-export const getPrometheusQueryRangePostMutationKey = () =>
-	['prometheusQueryRangePost'] as const;
-
 export const getPrometheusQueryRangePostMutationOptions = <
 	TError = ErrorType<PrometheusErrorResponseSchemaDTO | RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -604,16 +355,16 @@ export const getPrometheusQueryRangePostMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof prometheusQueryRangePost>>,
 		TError,
-		PrometheusQueryRangePostMutationVariables,
+		{ params: PrometheusQueryRangePostParams },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof prometheusQueryRangePost>>,
 	TError,
-	PrometheusQueryRangePostMutationVariables,
+	{ params: PrometheusQueryRangePostParams },
 	TContext
 > => {
-	const mutationKey = getPrometheusQueryRangePostMutationKey();
+	const mutationKey = ['prometheusQueryRangePost'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -624,7 +375,7 @@ export const getPrometheusQueryRangePostMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof prometheusQueryRangePost>>,
-		PrometheusQueryRangePostMutationVariables
+		{ params: PrometheusQueryRangePostParams }
 	> = (props) => {
 		const { params } = props ?? {};
 
@@ -641,35 +392,25 @@ export type PrometheusQueryRangePostMutationResult = NonNullable<
 export type PrometheusQueryRangePostMutationError = ErrorType<
 	PrometheusErrorResponseSchemaDTO | RenderErrorResponseDTO
 >;
-export type PrometheusQueryRangePostMutationVariables = {
-	params: PrometheusQueryRangePostParams;
-};
 
 /**
- * Prometheus-compatible endpoint: the request and response contract is the upstream Prometheus HTTP API (https://prometheus.io/docs/prometheus/latest/querying/api/). Parameters are accepted as URL query parameters or a form-encoded body, on GET and POST alike.
  * @summary Prometheus range query
  */
 export const usePrometheusQueryRangePost = <
 	TError = ErrorType<PrometheusErrorResponseSchemaDTO | RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof prometheusQueryRangePost>>,
-			TError,
-			PrometheusQueryRangePostMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof prometheusQueryRangePost>>,
+		TError,
+		{ params: PrometheusQueryRangePostParams },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof prometheusQueryRangePost>>,
 	TError,
-	PrometheusQueryRangePostMutationVariables,
+	{ params: PrometheusQueryRangePostParams },
 	TContext
 > => {
-	return useMutation(
-		getPrometheusQueryRangePostMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getPrometheusQueryRangePostMutationOptions(options));
 };

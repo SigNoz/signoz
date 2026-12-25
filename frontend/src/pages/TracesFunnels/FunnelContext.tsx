@@ -9,8 +9,9 @@ import {
 	useMemo,
 	useState,
 } from 'react';
-import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import logEvent from 'api/common/logEvent';
 import { ValidateFunnelResponse } from 'api/traceFunnels';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
@@ -26,8 +27,10 @@ import {
 	createInitialStepsData,
 	createSingleStepData,
 } from 'pages/TracesFunnelDetails/constants';
+import { AppState } from 'store/reducers';
 import { ErrorResponse, SuccessResponse } from 'types/api';
 import { FunnelData, FunnelStepData } from 'types/api/traceFunnels';
+import { GlobalReducer } from 'types/reducer/globalTime';
 import { v4 } from 'uuid';
 
 interface FunnelContextType {
@@ -76,7 +79,9 @@ export function FunnelProvider({
 	funnelId: string;
 	hasSingleStep?: boolean;
 }): JSX.Element {
-	const selectedTime = useAppSelectedTime();
+	const { selectedTime } = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 	const { start, end } = getStartEndRangeTime({
 		type: 'GLOBAL_TIME',
 		interval: selectedTime,
@@ -212,29 +217,31 @@ export function FunnelProvider({
 			return;
 		}
 
-		queryClient.refetchQueries({
-			queryKey: [REACT_QUERY_KEY.GET_FUNNEL_OVERVIEW, funnelId, selectedTime],
-		});
-		queryClient.refetchQueries({
-			queryKey: [
-				REACT_QUERY_KEY.GET_FUNNEL_STEPS_OVERVIEW,
-				funnelId,
-				selectedTime,
-			],
-		});
-		queryClient.refetchQueries({
-			queryKey: [
-				REACT_QUERY_KEY.GET_FUNNEL_STEPS_GRAPH_DATA,
-				funnelId,
-				selectedTime,
-			],
-		});
-		queryClient.refetchQueries({
-			queryKey: [REACT_QUERY_KEY.GET_FUNNEL_ERROR_TRACES, funnelId, selectedTime],
-		});
-		queryClient.refetchQueries({
-			queryKey: [REACT_QUERY_KEY.GET_FUNNEL_SLOW_TRACES, funnelId, selectedTime],
-		});
+		queryClient.refetchQueries([
+			REACT_QUERY_KEY.GET_FUNNEL_OVERVIEW,
+			funnelId,
+			selectedTime,
+		]);
+		queryClient.refetchQueries([
+			REACT_QUERY_KEY.GET_FUNNEL_STEPS_OVERVIEW,
+			funnelId,
+			selectedTime,
+		]);
+		queryClient.refetchQueries([
+			REACT_QUERY_KEY.GET_FUNNEL_STEPS_GRAPH_DATA,
+			funnelId,
+			selectedTime,
+		]);
+		queryClient.refetchQueries([
+			REACT_QUERY_KEY.GET_FUNNEL_ERROR_TRACES,
+			funnelId,
+			selectedTime,
+		]);
+		queryClient.refetchQueries([
+			REACT_QUERY_KEY.GET_FUNNEL_SLOW_TRACES,
+			funnelId,
+			selectedTime,
+		]);
 	}, [funnelId, queryClient, selectedTime, validTracesCount]);
 
 	const handleSaveFunnel = useCallback(() => {
@@ -304,6 +311,10 @@ export function FunnelProvider({
 		<FunnelContext.Provider value={value}>{children}</FunnelContext.Provider>
 	);
 }
+
+FunnelProvider.defaultProps = {
+	hasSingleStep: false,
+};
 
 export function useFunnelContext(): FunnelContextType {
 	const context = useContext(FunnelContext);

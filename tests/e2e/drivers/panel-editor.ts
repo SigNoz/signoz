@@ -139,7 +139,7 @@ export function editorDriver(page: Page): PanelEditor {
 	const editor: PanelEditor = {
 		root: () => page.locator(EDITOR_ROOT),
 		title: () => inputField(page, 'panel-editor-v2-title'),
-		description: () => inputField(page, 'panel-editor-v2-description'),
+		description: () => byTestId('description'),
 		saveButton: () => byTestId('save'),
 		unsavedBadge: () => byTestId('unsaved-badge'),
 		switchToView: () => byTestId('switch-to-view'),
@@ -200,10 +200,7 @@ export function editorDriver(page: Page): PanelEditor {
 				await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 			},
 		},
-		control: (name) =>
-			name === 'soft-min' || name === 'soft-max'
-				? inputField(page, `panel-editor-v2-${name}`)
-				: byTestId(name),
+		control: (name) => byTestId(name),
 		tile: (name, value) => byTestId(`${name}-${value}`),
 		async setTile(name, value) {
 			await editor.tile(name, value).click();

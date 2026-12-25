@@ -16,9 +16,40 @@
 
 		.filters {
 			pointer-events: none;
+			.ant-select-selector {
+				cursor: not-allowed;
+			}
+
+			.ant-select {
+				cursor: not-allowed;
+			}
+
+			.query-builder-search-v2 {
+				.ant-select-selector {
+					cursor: not-allowed;
+				}
+
+				.ant-select {
+					cursor: not-allowed;
+				}
+			}
 		}
 	}
 
+	.step-popover {
+		opacity: 0;
+		width: 22px;
+		height: 22px;
+		padding: 4px;
+		background: var(--l2-background);
+		border-radius: 2px;
+		position: absolute;
+		right: -11px;
+		top: -11px;
+	}
+	&:hover .step-popover {
+		opacity: 1;
+	}
 	&__header {
 		display: flex;
 		justify-content: space-between;
@@ -58,12 +89,15 @@
 				display: flex;
 				align-items: center;
 			}
+			.funnel-item__action-btn {
+				border: none;
+				padding: 4px;
+				width: 24px;
+				height: 24px;
+				justify-content: center;
+			}
 		}
 	}
-	&__field {
-		width: 100%;
-	}
-
 	&__content {
 		display: flex;
 		align-items: baseline;
@@ -71,11 +105,25 @@
 		padding: 16px;
 		padding-left: 12px;
 
+		.ant-form-item {
+			margin: 0;
+			width: 100%;
+		}
+
 		.filters {
 			display: flex;
 			flex-direction: column;
 			gap: 10px;
 			width: 100%;
+
+			.ant-select-selector {
+				background: var(--l3-background);
+				border: 1px solid var(--l1-border);
+				.ant-select-selection-placeholder {
+					font-size: 12px;
+					line-height: 16px;
+				}
+			}
 
 			&__service-and-span {
 				display: flex;
@@ -85,6 +133,14 @@
 				.service,
 				.span {
 					flex: 1;
+				}
+
+				.ant-select-selection-placeholder {
+					color: var(--l2-foreground);
+				}
+
+				.ant-select {
+					width: 100%;
 				}
 			}
 			&__where-filter {
@@ -101,6 +157,9 @@
 					width: 100%;
 				}
 			}
+		}
+		.ant-steps.ant-steps-vertical > .ant-steps-item .ant-steps-item-description {
+			padding-bottom: 16px;
 		}
 	}
 	&__footer {

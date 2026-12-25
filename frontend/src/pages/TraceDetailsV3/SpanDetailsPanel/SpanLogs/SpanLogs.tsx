@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { ESTIMATED_LOG_HEIGHT } from 'components/Logs/constants';
-import VirtualList from 'components/VirtualList/VirtualList';
+import { Virtuoso } from 'react-virtuoso';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import RawLogView from 'components/Logs/RawLogView';
@@ -199,7 +198,7 @@ function SpanLogs({
 		[handleLogClick, spanId],
 	);
 
-	const footer = useMemo((): JSX.Element | null => {
+	const renderFooter = useCallback((): JSX.Element | null => {
 		if (isFetching) {
 			return (
 				<div className={styles.logsLoadingSkeleton}> Loading more logs ... </div>
@@ -216,18 +215,23 @@ function SpanLogs({
 	const renderContent = useMemo(
 		() => (
 			<div className={styles.spanLogsListContainer}>
-				<OverlayScrollbar isVirtual>
-					<VirtualList
-						className={styles.spanLogsList}
+				<OverlayScrollbar isVirtuoso>
+					<Virtuoso
+						className={styles.spanLogsVirtuoso}
+						key="span-logs-virtuoso"
+						style={{ height: '100%' }}
 						data={logs}
-						estimatedItemSize={ESTIMATED_LOG_HEIGHT.raw}
+						totalCount={logs.length}
 						itemContent={getItemContent}
-						footer={footer}
+						overscan={200}
+						components={{
+							Footer: renderFooter,
+						}}
 					/>
 				</OverlayScrollbar>
 			</div>
 		),
-		[logs, getItemContent, footer],
+		[logs, getItemContent, renderFooter],
 	);
 
 	const renderNoLogsFound = (): JSX.Element => (
@@ -286,5 +290,8 @@ function SpanLogs({
 
 	return <div className={styles.spanLogs}>{renderSpanLogsContent()}</div>;
 }
+SpanLogs.defaultProps = {
+	emptyStateConfig: undefined,
+};
 
 export default SpanLogs;

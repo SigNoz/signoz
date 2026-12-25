@@ -2,11 +2,6 @@
 	--bg-vanilla-100-rgb: 255, 255, 255;
 }
 .funnel-table {
-	--tanstack-table-row-height: 44px;
-	--tanstack-cell-padding-left-override: 12px;
-	--tanstack-cell-header-padding-left-override: 12px;
-	--tanstack-table-header-cell-color: var(--l2-foreground);
-	--tanstack-table-cell-color: var(--l1-foreground);
 	border-radius: 3px;
 	border: 1px solid var(--l1-border);
 	table {
@@ -31,20 +26,88 @@
 		align-items: center;
 	}
 
-	th {
-		text-transform: uppercase;
-	}
+	.ant-table {
+		.ant-table-thead > tr > th {
+			padding: 2px 12px;
+			border-bottom: none;
+			color: var(--l2-foreground);
+			font-size: 11px;
+			line-height: 18px;
+			letter-spacing: 0.44px;
+			text-transform: uppercase;
+			background: none;
+			.ant-table-cell:first-child {
+				border-radius: 0px 4px 0px 0px !important;
+			}
 
-	.trace-id-cell {
-		color: var(--bg-robin-400);
-		cursor: pointer;
-
-		&:hover {
-			text-decoration: underline;
+			&::before {
+				background-color: transparent;
+			}
 		}
-	}
 
-	tbody tr:nth-child(odd) {
-		background: color-mix(in srgb, var(--l1-foreground) 1%, transparent);
+		.ant-table-cell {
+			padding: 12px;
+			line-height: 20px;
+			color: var(--l1-foreground);
+			border-bottom: none;
+		}
+
+		.ant-table-tbody > tr:hover > td {
+			background: color-mix(in srgb, var(--l1-foreground) 4%, transparent);
+		}
+
+		.ant-table-cell:first-child {
+			text-align: justify;
+			background: color-mix(in srgb, var(--bg-robin-200) 4%, transparent);
+		}
+
+		.ant-table-cell:nth-child(2) {
+			padding-left: 16px;
+			padding-right: 16px;
+		}
+
+		.ant-table-cell:nth-child(n + 3) {
+			padding-right: 24px;
+		}
+
+		.column-header {
+			display: flex;
+			align-items: center;
+			justify-content: flex-end;
+			gap: 4px;
+		}
+
+		.ant-table-tbody > tr > td {
+			border-bottom: none;
+		}
+
+		.ant-table-thead
+			> tr
+			> th:not(:last-child):not(.ant-table-selection-column):not(
+				.ant-table-row-expand-icon-cell
+			):not([colspan])::before {
+			background-color: transparent;
+		}
+
+		.ant-empty-normal {
+			visibility: hidden;
+		}
+
+		.table-row-light {
+			background: none;
+		}
+
+		.table-row-dark {
+			background: color-mix(in srgb, var(--l1-foreground) 1%, transparent);
+		}
+
+		.trace-id-cell {
+			color: var(--bg-robin-400);
+			cursor: pointer;
+
+			&:hover {
+				text-decoration: underline;
+			}
+		}
 	}
 }

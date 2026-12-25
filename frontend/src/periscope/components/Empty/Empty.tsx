@@ -12,6 +12,7 @@ import {
 const PRESENTED_IMAGE_DEFAULT = <DefaultEmptyImage />;
 const PRESENTED_IMAGE_SIMPLE = <SimpleEmptyImage />;
 
+/** Drop-in replacement for antd's `Empty` (5.11). */
 function Empty({
 	className,
 	style,

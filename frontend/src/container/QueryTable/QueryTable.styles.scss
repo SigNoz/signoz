@@ -8,6 +8,12 @@
 		z-index: 1;
 	}
 
+	.ant-table {
+		&::-webkit-scrollbar {
+			width: 0.1rem;
+		}
+	}
+
 	.clickable-cell {
 		cursor: pointer;
 		max-width: fit-content;

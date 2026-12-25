@@ -6,7 +6,7 @@ import { useComposerCaret } from './useComposerCaret';
 import styles from './ComposerCaret.module.scss';
 
 interface ComposerCaretProps {
-	textareaRef: RefObject<HTMLTextAreaElement | null>;
+	textareaRef: RefObject<HTMLTextAreaElement>;
 	value: string;
 }
 

@@ -11,22 +11,13 @@
 		display: flex;
 		border-right: 1px solid var(--l2-border);
 	}
-}
 
-.intervalOption {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	height: 32px;
-	padding: 0 14px;
-	border: none;
-	background: transparent;
-	color: var(--l2-foreground);
-	cursor: pointer;
-
-	&:hover,
-	&:focus-visible {
-		background: var(--l2-background-hover);
-		color: var(--l1-foreground);
+	:global(.ant-btn) {
+		display: flex;
+		padding: 4px 8px;
+		align-items: center;
+		box-shadow: none;
+		border: none;
+		background: transparent;
 	}
 }

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import ROUTES from 'constants/routes';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { useAppNavigate } from 'lib/router/useAppNavigate';
 import { matchRoute } from 'lib/router/matchRoute';
 import useUrlQuery from 'hooks/useUrlQuery';
@@ -26,7 +26,7 @@ interface UseViewRolePageCallbacksResult {
 }
 
 export function useViewRolePageActions(): UseViewRolePageCallbacksResult {
-	const pathname = useAppPathname();
+	const { pathname } = useAppLocation();
 	const navigate = useAppNavigate();
 	const urlQuery = useUrlQuery();
 

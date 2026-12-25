@@ -4,22 +4,18 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	CreateSpanMapper201,
@@ -84,15 +80,7 @@ export const listSpanMapperGroups = (
 export const getListSpanMapperGroupsQueryKey = (
 	params?: ListSpanMapperGroupsParams,
 ) => {
-	const queryKey = [
-		`/api/v1/span_mapper_groups`,
-		...(params ? [params] : []),
-	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof listSpanMapperGroups>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v1/span_mapper_groups`, ...(params ? [params] : [])] as const;
 };
 
 export const getListSpanMapperGroupsQueryOptions = <
@@ -101,12 +89,10 @@ export const getListSpanMapperGroupsQueryOptions = <
 >(
 	params?: ListSpanMapperGroupsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listSpanMapperGroups>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listSpanMapperGroups>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -123,13 +109,7 @@ export const getListSpanMapperGroupsQueryOptions = <
 		Awaited<ReturnType<typeof listSpanMapperGroups>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listSpanMapperGroups>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ListSpanMapperGroupsQueryResult = NonNullable<
@@ -138,143 +118,33 @@ export type ListSpanMapperGroupsQueryResult = NonNullable<
 export type ListSpanMapperGroupsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns all span attribute mapping groups for the authenticated org.
  * @summary List span attribute mapping groups
  */
-export function useListSpanMapperGroups<
-	TData = Awaited<ReturnType<typeof listSpanMapperGroups>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: undefined | ListSpanMapperGroupsParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listSpanMapperGroups>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listSpanMapperGroups>>,
-					TError,
-					Awaited<ReturnType<typeof listSpanMapperGroups>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listSpanMapperGroups>>,
-		TError
-	>;
-};
-/**
- * Returns all span attribute mapping groups for the authenticated org.
- * @summary List span attribute mapping groups
- */
+
 export function useListSpanMapperGroups<
 	TData = Awaited<ReturnType<typeof listSpanMapperGroups>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: ListSpanMapperGroupsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listSpanMapperGroups>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listSpanMapperGroups>>,
-					TError,
-					Awaited<ReturnType<typeof listSpanMapperGroups>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listSpanMapperGroups>>,
-		TError
-	>;
-};
-/**
- * Returns all span attribute mapping groups for the authenticated org.
- * @summary List span attribute mapping groups
- */
-export function useListSpanMapperGroups<
-	TData = Awaited<ReturnType<typeof listSpanMapperGroups>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListSpanMapperGroupsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listSpanMapperGroups>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listSpanMapperGroups>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listSpanMapperGroups>>,
-		TError
-	>;
-};
-/**
- * Returns all span attribute mapping groups for the authenticated org.
- * @summary List span attribute mapping groups
- */
-export function useListSpanMapperGroups<
-	TData = Awaited<ReturnType<typeof listSpanMapperGroups>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListSpanMapperGroupsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listSpanMapperGroups>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listSpanMapperGroups>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getListSpanMapperGroupsQueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listSpanMapperGroups>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useListSpanMapperGroups} query
+ * @summary List span attribute mapping groups
  */
 export const invalidateListSpanMapperGroups = async (
 	queryClient: QueryClient,
@@ -306,9 +176,6 @@ export const createSpanMapperGroup = (
 	});
 };
 
-export const getCreateSpanMapperGroupMutationKey = () =>
-	['createSpanMapperGroup'] as const;
-
 export const getCreateSpanMapperGroupMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -316,16 +183,16 @@ export const getCreateSpanMapperGroupMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createSpanMapperGroup>>,
 		TError,
-		CreateSpanMapperGroupMutationVariables,
+		{ data?: BodyType<SpantypesPostableSpanMapperGroupDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createSpanMapperGroup>>,
 	TError,
-	CreateSpanMapperGroupMutationVariables,
+	{ data?: BodyType<SpantypesPostableSpanMapperGroupDTO> },
 	TContext
 > => {
-	const mutationKey = getCreateSpanMapperGroupMutationKey();
+	const mutationKey = ['createSpanMapperGroup'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -336,7 +203,7 @@ export const getCreateSpanMapperGroupMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createSpanMapperGroup>>,
-		CreateSpanMapperGroupMutationVariables
+		{ data?: BodyType<SpantypesPostableSpanMapperGroupDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -354,37 +221,27 @@ export type CreateSpanMapperGroupMutationBody =
 	| undefined;
 export type CreateSpanMapperGroupMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type CreateSpanMapperGroupMutationVariables = {
-	data?: BodyType<SpantypesPostableSpanMapperGroupDTO>;
-};
 
 /**
- * Creates a new span attribute mapping group for the org.
  * @summary Create a span attribute mapping group
  */
 export const useCreateSpanMapperGroup = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof createSpanMapperGroup>>,
-			TError,
-			CreateSpanMapperGroupMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof createSpanMapperGroup>>,
+		TError,
+		{ data?: BodyType<SpantypesPostableSpanMapperGroupDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof createSpanMapperGroup>>,
 	TError,
-	CreateSpanMapperGroupMutationVariables,
+	{ data?: BodyType<SpantypesPostableSpanMapperGroupDTO> },
 	TContext
 > => {
-	return useMutation(
-		getCreateSpanMapperGroupMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getCreateSpanMapperGroupMutationOptions(options));
 };
 /**
  * Hard-deletes a mapping group and cascades to all its mappers.
@@ -401,9 +258,6 @@ export const deleteSpanMapperGroup = (
 	});
 };
 
-export const getDeleteSpanMapperGroupMutationKey = () =>
-	['deleteSpanMapperGroup'] as const;
-
 export const getDeleteSpanMapperGroupMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -411,16 +265,16 @@ export const getDeleteSpanMapperGroupMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteSpanMapperGroup>>,
 		TError,
-		DeleteSpanMapperGroupMutationVariables,
+		{ pathParams: DeleteSpanMapperGroupPathParameters },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteSpanMapperGroup>>,
 	TError,
-	DeleteSpanMapperGroupMutationVariables,
+	{ pathParams: DeleteSpanMapperGroupPathParameters },
 	TContext
 > => {
-	const mutationKey = getDeleteSpanMapperGroupMutationKey();
+	const mutationKey = ['deleteSpanMapperGroup'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -431,7 +285,7 @@ export const getDeleteSpanMapperGroupMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteSpanMapperGroup>>,
-		DeleteSpanMapperGroupMutationVariables
+		{ pathParams: DeleteSpanMapperGroupPathParameters }
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -447,37 +301,27 @@ export type DeleteSpanMapperGroupMutationResult = NonNullable<
 
 export type DeleteSpanMapperGroupMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type DeleteSpanMapperGroupMutationVariables = {
-	pathParams: DeleteSpanMapperGroupPathParameters;
-};
 
 /**
- * Hard-deletes a mapping group and cascades to all its mappers.
  * @summary Delete a span attribute mapping group
  */
 export const useDeleteSpanMapperGroup = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof deleteSpanMapperGroup>>,
-			TError,
-			DeleteSpanMapperGroupMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof deleteSpanMapperGroup>>,
+		TError,
+		{ pathParams: DeleteSpanMapperGroupPathParameters },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof deleteSpanMapperGroup>>,
 	TError,
-	DeleteSpanMapperGroupMutationVariables,
+	{ pathParams: DeleteSpanMapperGroupPathParameters },
 	TContext
 > => {
-	return useMutation(
-		getDeleteSpanMapperGroupMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getDeleteSpanMapperGroupMutationOptions(options));
 };
 /**
  * Partially updates an existing mapping group's name, condition, or enabled state.
@@ -497,9 +341,6 @@ export const updateSpanMapperGroup = (
 	});
 };
 
-export const getUpdateSpanMapperGroupMutationKey = () =>
-	['updateSpanMapperGroup'] as const;
-
 export const getUpdateSpanMapperGroupMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -507,16 +348,22 @@ export const getUpdateSpanMapperGroupMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateSpanMapperGroup>>,
 		TError,
-		UpdateSpanMapperGroupMutationVariables,
+		{
+			pathParams: UpdateSpanMapperGroupPathParameters;
+			data?: BodyType<SpantypesUpdatableSpanMapperGroupDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateSpanMapperGroup>>,
 	TError,
-	UpdateSpanMapperGroupMutationVariables,
+	{
+		pathParams: UpdateSpanMapperGroupPathParameters;
+		data?: BodyType<SpantypesUpdatableSpanMapperGroupDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getUpdateSpanMapperGroupMutationKey();
+	const mutationKey = ['updateSpanMapperGroup'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -527,7 +374,10 @@ export const getUpdateSpanMapperGroupMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateSpanMapperGroup>>,
-		UpdateSpanMapperGroupMutationVariables
+		{
+			pathParams: UpdateSpanMapperGroupPathParameters;
+			data?: BodyType<SpantypesUpdatableSpanMapperGroupDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -545,38 +395,33 @@ export type UpdateSpanMapperGroupMutationBody =
 	| undefined;
 export type UpdateSpanMapperGroupMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type UpdateSpanMapperGroupMutationVariables = {
-	pathParams: UpdateSpanMapperGroupPathParameters;
-	data?: BodyType<SpantypesUpdatableSpanMapperGroupDTO>;
-};
 
 /**
- * Partially updates an existing mapping group's name, condition, or enabled state.
  * @summary Update a span attribute mapping group
  */
 export const useUpdateSpanMapperGroup = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof updateSpanMapperGroup>>,
-			TError,
-			UpdateSpanMapperGroupMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof updateSpanMapperGroup>>,
+		TError,
+		{
+			pathParams: UpdateSpanMapperGroupPathParameters;
+			data?: BodyType<SpantypesUpdatableSpanMapperGroupDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof updateSpanMapperGroup>>,
 	TError,
-	UpdateSpanMapperGroupMutationVariables,
+	{
+		pathParams: UpdateSpanMapperGroupPathParameters;
+		data?: BodyType<SpantypesUpdatableSpanMapperGroupDTO>;
+	},
 	TContext
 > => {
-	return useMutation(
-		getUpdateSpanMapperGroupMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getUpdateSpanMapperGroupMutationOptions(options));
 };
 /**
  * Returns all mappers belonging to a mapping group.
@@ -596,14 +441,7 @@ export const listSpanMappers = (
 export const getListSpanMappersQueryKey = ({
 	groupId,
 }: ListSpanMappersPathParameters) => {
-	const queryKey = [
-		`/api/v1/span_mapper_groups/${groupId}/span_mappers`,
-	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof listSpanMappers>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v1/span_mapper_groups/${groupId}/span_mappers`] as const;
 };
 
 export const getListSpanMappersQueryOptions = <
@@ -612,8 +450,10 @@ export const getListSpanMappersQueryOptions = <
 >(
 	{ groupId }: ListSpanMappersPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listSpanMappers>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listSpanMappers>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -635,13 +475,7 @@ export const getListSpanMappersQueryOptions = <
 		Awaited<ReturnType<typeof listSpanMappers>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listSpanMappers>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ListSpanMappersQueryResult = NonNullable<
@@ -650,127 +484,33 @@ export type ListSpanMappersQueryResult = NonNullable<
 export type ListSpanMappersQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns all mappers belonging to a mapping group.
  * @summary List span mappers for a group
  */
-export function useListSpanMappers<
-	TData = Awaited<ReturnType<typeof listSpanMappers>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: ListSpanMappersPathParameters,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listSpanMappers>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listSpanMappers>>,
-					TError,
-					Awaited<ReturnType<typeof listSpanMappers>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listSpanMappers>>,
-		TError
-	>;
-};
-/**
- * Returns all mappers belonging to a mapping group.
- * @summary List span mappers for a group
- */
-export function useListSpanMappers<
-	TData = Awaited<ReturnType<typeof listSpanMappers>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: ListSpanMappersPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listSpanMappers>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listSpanMappers>>,
-					TError,
-					Awaited<ReturnType<typeof listSpanMappers>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listSpanMappers>>,
-		TError
-	>;
-};
-/**
- * Returns all mappers belonging to a mapping group.
- * @summary List span mappers for a group
- */
-export function useListSpanMappers<
-	TData = Awaited<ReturnType<typeof listSpanMappers>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: ListSpanMappersPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listSpanMappers>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listSpanMappers>>,
-		TError
-	>;
-};
-/**
- * Returns all mappers belonging to a mapping group.
- * @summary List span mappers for a group
- */
+
 export function useListSpanMappers<
 	TData = Awaited<ReturnType<typeof listSpanMappers>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ groupId }: ListSpanMappersPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listSpanMappers>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listSpanMappers>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listSpanMappers>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getListSpanMappersQueryOptions({ groupId }, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listSpanMappers>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useListSpanMappers} query
+ * @summary List span mappers for a group
  */
 export const invalidateListSpanMappers = async (
 	queryClient: QueryClient,
@@ -803,9 +543,6 @@ export const createSpanMapper = (
 	});
 };
 
-export const getCreateSpanMapperMutationKey = () =>
-	['createSpanMapper'] as const;
-
 export const getCreateSpanMapperMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -813,16 +550,22 @@ export const getCreateSpanMapperMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createSpanMapper>>,
 		TError,
-		CreateSpanMapperMutationVariables,
+		{
+			pathParams: CreateSpanMapperPathParameters;
+			data?: BodyType<SpantypesPostableSpanMapperDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createSpanMapper>>,
 	TError,
-	CreateSpanMapperMutationVariables,
+	{
+		pathParams: CreateSpanMapperPathParameters;
+		data?: BodyType<SpantypesPostableSpanMapperDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getCreateSpanMapperMutationKey();
+	const mutationKey = ['createSpanMapper'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -833,7 +576,10 @@ export const getCreateSpanMapperMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createSpanMapper>>,
-		CreateSpanMapperMutationVariables
+		{
+			pathParams: CreateSpanMapperPathParameters;
+			data?: BodyType<SpantypesPostableSpanMapperDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -850,35 +596,33 @@ export type CreateSpanMapperMutationBody =
 	| BodyType<SpantypesPostableSpanMapperDTO>
 	| undefined;
 export type CreateSpanMapperMutationError = ErrorType<RenderErrorResponseDTO>;
-export type CreateSpanMapperMutationVariables = {
-	pathParams: CreateSpanMapperPathParameters;
-	data?: BodyType<SpantypesPostableSpanMapperDTO>;
-};
 
 /**
- * Adds a new mapper to the specified mapping group.
  * @summary Create a span mapper
  */
 export const useCreateSpanMapper = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof createSpanMapper>>,
-			TError,
-			CreateSpanMapperMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof createSpanMapper>>,
+		TError,
+		{
+			pathParams: CreateSpanMapperPathParameters;
+			data?: BodyType<SpantypesPostableSpanMapperDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof createSpanMapper>>,
 	TError,
-	CreateSpanMapperMutationVariables,
+	{
+		pathParams: CreateSpanMapperPathParameters;
+		data?: BodyType<SpantypesPostableSpanMapperDTO>;
+	},
 	TContext
 > => {
-	return useMutation(getCreateSpanMapperMutationOptions(options), queryClient);
+	return useMutation(getCreateSpanMapperMutationOptions(options));
 };
 /**
  * Hard-deletes a mapper from a mapping group.
@@ -895,9 +639,6 @@ export const deleteSpanMapper = (
 	});
 };
 
-export const getDeleteSpanMapperMutationKey = () =>
-	['deleteSpanMapper'] as const;
-
 export const getDeleteSpanMapperMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -905,16 +646,16 @@ export const getDeleteSpanMapperMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteSpanMapper>>,
 		TError,
-		DeleteSpanMapperMutationVariables,
+		{ pathParams: DeleteSpanMapperPathParameters },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteSpanMapper>>,
 	TError,
-	DeleteSpanMapperMutationVariables,
+	{ pathParams: DeleteSpanMapperPathParameters },
 	TContext
 > => {
-	const mutationKey = getDeleteSpanMapperMutationKey();
+	const mutationKey = ['deleteSpanMapper'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -925,7 +666,7 @@ export const getDeleteSpanMapperMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteSpanMapper>>,
-		DeleteSpanMapperMutationVariables
+		{ pathParams: DeleteSpanMapperPathParameters }
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -940,34 +681,27 @@ export type DeleteSpanMapperMutationResult = NonNullable<
 >;
 
 export type DeleteSpanMapperMutationError = ErrorType<RenderErrorResponseDTO>;
-export type DeleteSpanMapperMutationVariables = {
-	pathParams: DeleteSpanMapperPathParameters;
-};
 
 /**
- * Hard-deletes a mapper from a mapping group.
  * @summary Delete a span mapper
  */
 export const useDeleteSpanMapper = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof deleteSpanMapper>>,
-			TError,
-			DeleteSpanMapperMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof deleteSpanMapper>>,
+		TError,
+		{ pathParams: DeleteSpanMapperPathParameters },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof deleteSpanMapper>>,
 	TError,
-	DeleteSpanMapperMutationVariables,
+	{ pathParams: DeleteSpanMapperPathParameters },
 	TContext
 > => {
-	return useMutation(getDeleteSpanMapperMutationOptions(options), queryClient);
+	return useMutation(getDeleteSpanMapperMutationOptions(options));
 };
 /**
  * Partially updates an existing mapper's field context, config, or enabled state.
@@ -987,9 +721,6 @@ export const updateSpanMapper = (
 	});
 };
 
-export const getUpdateSpanMapperMutationKey = () =>
-	['updateSpanMapper'] as const;
-
 export const getUpdateSpanMapperMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -997,16 +728,22 @@ export const getUpdateSpanMapperMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateSpanMapper>>,
 		TError,
-		UpdateSpanMapperMutationVariables,
+		{
+			pathParams: UpdateSpanMapperPathParameters;
+			data?: BodyType<SpantypesUpdatableSpanMapperDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateSpanMapper>>,
 	TError,
-	UpdateSpanMapperMutationVariables,
+	{
+		pathParams: UpdateSpanMapperPathParameters;
+		data?: BodyType<SpantypesUpdatableSpanMapperDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getUpdateSpanMapperMutationKey();
+	const mutationKey = ['updateSpanMapper'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1017,7 +754,10 @@ export const getUpdateSpanMapperMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateSpanMapper>>,
-		UpdateSpanMapperMutationVariables
+		{
+			pathParams: UpdateSpanMapperPathParameters;
+			data?: BodyType<SpantypesUpdatableSpanMapperDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -1034,35 +774,33 @@ export type UpdateSpanMapperMutationBody =
 	| BodyType<SpantypesUpdatableSpanMapperDTO>
 	| undefined;
 export type UpdateSpanMapperMutationError = ErrorType<RenderErrorResponseDTO>;
-export type UpdateSpanMapperMutationVariables = {
-	pathParams: UpdateSpanMapperPathParameters;
-	data?: BodyType<SpantypesUpdatableSpanMapperDTO>;
-};
 
 /**
- * Partially updates an existing mapper's field context, config, or enabled state.
  * @summary Update a span mapper
  */
 export const useUpdateSpanMapper = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof updateSpanMapper>>,
-			TError,
-			UpdateSpanMapperMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof updateSpanMapper>>,
+		TError,
+		{
+			pathParams: UpdateSpanMapperPathParameters;
+			data?: BodyType<SpantypesUpdatableSpanMapperDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof updateSpanMapper>>,
 	TError,
-	UpdateSpanMapperMutationVariables,
+	{
+		pathParams: UpdateSpanMapperPathParameters;
+		data?: BodyType<SpantypesUpdatableSpanMapperDTO>;
+	},
 	TContext
 > => {
-	return useMutation(getUpdateSpanMapperMutationOptions(options), queryClient);
+	return useMutation(getUpdateSpanMapperMutationOptions(options));
 };
 /**
  * Tests how span mappers would transform sample spans
@@ -1081,8 +819,6 @@ export const testSpanMappers = (
 	});
 };
 
-export const getTestSpanMappersMutationKey = () => ['testSpanMappers'] as const;
-
 export const getTestSpanMappersMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1090,16 +826,16 @@ export const getTestSpanMappersMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof testSpanMappers>>,
 		TError,
-		TestSpanMappersMutationVariables,
+		{ data?: BodyType<SpantypesPostableSpanMapperTestDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof testSpanMappers>>,
 	TError,
-	TestSpanMappersMutationVariables,
+	{ data?: BodyType<SpantypesPostableSpanMapperTestDTO> },
 	TContext
 > => {
-	const mutationKey = getTestSpanMappersMutationKey();
+	const mutationKey = ['testSpanMappers'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1110,7 +846,7 @@ export const getTestSpanMappersMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof testSpanMappers>>,
-		TestSpanMappersMutationVariables
+		{ data?: BodyType<SpantypesPostableSpanMapperTestDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -1127,32 +863,25 @@ export type TestSpanMappersMutationBody =
 	| BodyType<SpantypesPostableSpanMapperTestDTO>
 	| undefined;
 export type TestSpanMappersMutationError = ErrorType<RenderErrorResponseDTO>;
-export type TestSpanMappersMutationVariables = {
-	data?: BodyType<SpantypesPostableSpanMapperTestDTO>;
-};
 
 /**
- * Tests how span mappers would transform sample spans
  * @summary Test span mappers against sample spans
  */
 export const useTestSpanMappers = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof testSpanMappers>>,
-			TError,
-			TestSpanMappersMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof testSpanMappers>>,
+		TError,
+		{ data?: BodyType<SpantypesPostableSpanMapperTestDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof testSpanMappers>>,
 	TError,
-	TestSpanMappersMutationVariables,
+	{ data?: BodyType<SpantypesPostableSpanMapperTestDTO> },
 	TContext
 > => {
-	return useMutation(getTestSpanMappersMutationOptions(options), queryClient);
+	return useMutation(getTestSpanMappersMutationOptions(options));
 };

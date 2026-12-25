@@ -51,25 +51,20 @@ export const openStatusChip = async (): Promise<void> => {
 	await userEvent.click(
 		within(screen.getByTestId('sa-filter-status')).getByRole('combobox'),
 	);
-	await screen.findByTestId(
-		'sa-filter-status-option-deleted',
-		undefined,
-		untilLoaded,
-	);
+	await screen.findByTitle('Deleted', undefined, untilLoaded);
 };
 
-const tagRemove = { name: /^remove tag/i } as const;
+// antd renders a tag's × aria-hidden.
+const tagRemove = { name: 'close', hidden: true } as const;
 
 export const removeStatusTag = async (): Promise<void> => {
 	await editableSearch();
 	const filter = screen.getByTestId('sa-filter-status');
 	await userEvent.click(
-		await within(filter).findByRole('button', tagRemove, untilLoaded),
+		await within(filter).findByRole('img', tagRemove, untilLoaded),
 	);
 	await waitFor(() =>
-		expect(
-			within(filter).queryByRole('button', tagRemove),
-		).not.toBeInTheDocument(),
+		expect(within(filter).queryByRole('img', tagRemove)).not.toBeInTheDocument(),
 	);
 };
 

@@ -11,11 +11,12 @@ import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { AppContext, useAppContext } from 'providers/App/App';
 
 import { createStoryAppContext } from '../mocks/createStoryAppContext';
+import { setStoryStore } from '../mocks/store.mock';
 import { interceptExternalNavigation } from '../navigation/interceptExternalNavigation';
 import NavigationBlockedOverlay from '../navigation/NavigationBlockedOverlay';
 import { ResolvedStoryConfig } from '../types';
 import { createStorybookQueryClient } from './createStorybookQueryClient';
-import { seedStoryTime } from './seedStoryTime';
+import { createStorybookStore } from './createStorybookStore';
 import { useStoryRoute } from './useStoryRoute';
 
 interface StorybookProvidersProps extends ResolvedStoryConfig {
@@ -55,12 +56,17 @@ function StorybookProviders({
 	route = '/',
 	layout = 'none',
 	routeState,
-	appTime,
+	reduxState,
 }: StorybookProvidersProps): JSX.Element {
 	const { router, searchParams } = useStoryRoute(route, routeState);
 	const queryClient = useMemo(createStorybookQueryClient, []);
-	// During render, so the page's first request already asks for this range.
-	useMemo(() => seedStoryTime(appTime), [appTime]);
+	const store = useMemo(() => {
+		const created = createStorybookStore(reduxState);
+		// The modules that read the redux singleton have to answer from this story's
+		// store, not the one the app module created at import time.
+		setStoryStore(created);
+		return created;
+	}, [reduxState]);
 	const appContextValue = useMemo(
 		() => createStoryAppContext(role, appContext),
 		[role, appContext],
@@ -71,6 +77,7 @@ function StorybookProviders({
 	return (
 		<HostRouter router={router}>
 			<AppProviders
+				store={store}
 				queryClient={queryClient}
 				appContext={(scoped): ReactNode => (
 					<AppContext.Provider value={appContextValue}>{scoped}</AppContext.Provider>

@@ -1,4 +1,4 @@
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { Tooltip } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { AxiosError } from 'axios';
 

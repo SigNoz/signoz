@@ -11,7 +11,7 @@ jest.mock('@signozhq/ui/toast', () => ({
 	toast: { success: jest.fn(), danger: jest.fn() },
 }));
 
-// DataViewer pulls in react-json-tree (ESM); mock it (as trace's tests
+// DataViewer pulls in react-json-tree (ESM) + Monaco; mock it (as trace's tests
 // do). These drawer tests assert the header/highlights, not the Overview body.
 jest.mock('periscope/components/DataViewer', () => ({
 	__esModule: true,

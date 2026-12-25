@@ -1,6 +1,6 @@
-import { ReactNode, useLayoutEffect, useRef } from 'react';
+import { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
+import { Popover } from 'antd';
 
 import { Coordinates, PopoverPosition } from './types';
 import { useCoordinates } from './useCoordinates';
@@ -9,9 +9,6 @@ import './styles.scss';
 
 export { useCoordinates };
 export type { ClickedData, Coordinates, PopoverPosition } from './types';
-
-// The popover's own gap from its anchor.
-const POPOVER_OFFSET = 4;
 
 interface ContextMenuProps {
 	coordinates: Coordinates | null;
@@ -64,70 +61,78 @@ function ContextMenuHeader({ children }: ContextMenuHeaderProps): JSX.Element {
 
 export function ContextMenu({
 	coordinates,
-	popoverPosition = null,
-	title = '',
-	items = null,
+	popoverPosition,
+	title,
+	items,
 	onClose,
-	children = null,
+	children,
 }: ContextMenuProps): JSX.Element | null {
-	const handle = usePopoverHandle();
-	const containerRef = useRef<HTMLDivElement>(null);
-	const isOpen = Boolean(coordinates && items);
-	const left = popoverPosition?.left ?? (coordinates?.x ?? 0) + 10;
-	const top = popoverPosition?.top ?? (coordinates?.y ?? 0) - 10;
-
-	useLayoutEffect(() => {
-		if (isOpen) {
-			handle.showAt({ x: left, y: top - POPOVER_OFFSET });
-		}
-	}, [handle, isOpen, left, top]);
-
-	if (!isOpen) {
+	if (!coordinates || !items) {
 		return null;
 	}
 
-	// Portaled to body, not the host container: a modal's transformed dialog would
-	// break `position: fixed` and trap the menu below it.
-	const overlay = createPortal(
-		<div className="context-menu">
-			<div
-				className="context-menu-backdrop"
-				onClick={onClose}
-				onKeyDown={(e): void => {
-					if (e.key === 'Escape') {
-						onClose();
-					}
-				}}
-				role="button"
-				tabIndex={0}
-				aria-label="Close context menu"
-			/>
-			<div ref={containerRef} className="context-menu-popup" />
-		</div>,
+	const position: PopoverPosition = popoverPosition ?? {
+		left: coordinates.x + 10,
+		top: coordinates.y - 10,
+		placement: 'right',
+	};
+
+	// Render backdrop using portal to ensure it covers the entire viewport
+	const backdrop = createPortal(
+		<div
+			className="context-menu-backdrop"
+			onClick={onClose}
+			onKeyDown={(e): void => {
+				if (e.key === 'Escape') {
+					onClose();
+				}
+			}}
+			role="button"
+			tabIndex={0}
+			aria-label="Close context menu"
+		/>,
 		document.body,
 	);
 
 	return (
 		<>
-			{overlay}
-			{children}
+			{backdrop}
 			<Popover
-				handle={handle}
+				content={items}
+				title={title}
+				open={Boolean(coordinates)}
 				onOpenChange={(open: boolean): void => {
 					if (!open) {
 						onClose();
 					}
 				}}
-				side="bottom"
-				align="start"
-				width={300}
-				maxHeight={254}
-				container={containerRef}
-				initialFocus={false}
-				testId="context-menu"
+				trigger="click"
+				// Anchor to body (like the backdrop), not the host container: a modal's
+				// transformed dialog would break `position: fixed` and trap the menu below it.
+				getPopupContainer={(): HTMLElement => document.body}
+				overlayStyle={{
+					position: 'fixed',
+					left: position.left,
+					top: position.top,
+					width: 300,
+					maxHeight: 254,
+				}}
+				arrow={false}
+				placement={position.placement}
+				rootClassName="context-menu"
+				zIndex={10000}
 			>
-				{title && <div className="context-menu-title">{title}</div>}
-				{items}
+				{children}
+				{/* phantom span to force Popover to position relative to viewport */}
+				<span
+					style={{
+						position: 'fixed',
+						left: position.left,
+						top: position.top,
+						width: 0,
+						height: 0,
+					}}
+				/>
 			</Popover>
 		</>
 	);
@@ -136,6 +141,22 @@ export function ContextMenu({
 // Attach Item component to ContextMenu
 ContextMenu.Item = ContextMenuItem;
 ContextMenu.Header = ContextMenuHeader;
+
+// default props for ContextMenuItem
+ContextMenuItem.defaultProps = {
+	onClick: undefined,
+	icon: undefined,
+	disabled: false,
+	danger: false,
+};
+
+// default props
+ContextMenu.defaultProps = {
+	popoverPosition: null,
+	title: '',
+	items: null,
+	children: null,
+};
 export default ContextMenu;
 
 // ENHANCEMENT:

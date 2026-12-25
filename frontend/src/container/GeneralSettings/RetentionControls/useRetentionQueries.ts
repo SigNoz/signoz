@@ -1,4 +1,4 @@
-import { useQueries, UseQueryResult } from '@tanstack/react-query';
+import { useQueries, UseQueryResult } from 'react-query';
 import getDisks from 'api/disks/getDisks';
 import getRetentionPeriodApi from 'api/settings/getRetention';
 import getRetentionPeriodApiV2 from 'api/settings/getRetentionV2';
@@ -26,26 +26,24 @@ type RetentionQueries = [
 export function useRetentionQueries(): RetentionQueries {
 	const { user } = useAppContext();
 
-	return useQueries({
-		queries: [
-			{
-				queryFn: (): TRetentionAPIReturn<'metrics'> =>
-					getRetentionPeriodApi('metrics'),
-				queryKey: ['getRetentionPeriodApiMetrics', user?.accessJwt],
-			},
-			{
-				queryFn: (): TRetentionAPIReturn<'traces'> =>
-					getRetentionPeriodApi('traces'),
-				queryKey: ['getRetentionPeriodApiTraces', user?.accessJwt],
-			},
-			{
-				queryFn: (): TRetentionAPIReturnV2<'logs'> => getRetentionPeriodApiV2(), // Only works for logs
-				queryKey: ['getRetentionPeriodApiLogs', user?.accessJwt],
-			},
-			{
-				queryFn: getDisks,
-				queryKey: ['getDisks', user?.accessJwt],
-			},
-		],
-	});
+	return useQueries([
+		{
+			queryFn: (): TRetentionAPIReturn<'metrics'> =>
+				getRetentionPeriodApi('metrics'),
+			queryKey: ['getRetentionPeriodApiMetrics', user?.accessJwt],
+		},
+		{
+			queryFn: (): TRetentionAPIReturn<'traces'> =>
+				getRetentionPeriodApi('traces'),
+			queryKey: ['getRetentionPeriodApiTraces', user?.accessJwt],
+		},
+		{
+			queryFn: (): TRetentionAPIReturnV2<'logs'> => getRetentionPeriodApiV2(), // Only works for logs
+			queryKey: ['getRetentionPeriodApiLogs', user?.accessJwt],
+		},
+		{
+			queryFn: getDisks,
+			queryKey: ['getDisks', user?.accessJwt],
+		},
+	]);
 }

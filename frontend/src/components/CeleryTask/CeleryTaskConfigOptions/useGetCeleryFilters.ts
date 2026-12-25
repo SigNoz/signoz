@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from 'react-query';
+import type { DefaultOptionType } from 'antd/es/select';
 import type { TelemetrytypesFieldContextDTO } from 'api/generated/services/sigNoz.schemas';
 import { getFieldValueSuggestions } from 'api/querySuggestions/getFieldValueSuggestions';
 import { FIELD_API_CACHE_TIME } from 'constants/queryCacheTime';
@@ -17,13 +18,8 @@ export interface Filters {
 	fieldContext?: TelemetrytypesFieldContextDTO;
 }
 
-export interface FilterOption {
-	label: string;
-	value: string;
-}
-
 export interface GetAllFiltersResponse {
-	options: FilterOption[];
+	options: DefaultOptionType[];
 	isFetching: boolean;
 }
 
@@ -37,8 +33,8 @@ export function useGetAllFilters(props: Filters): GetAllFiltersResponse {
 		fieldContext,
 	} = props;
 
-	const { data, isLoading } = useQuery({
-		queryKey: [
+	const { data, isLoading } = useQuery(
+		[
 			REACT_QUERY_KEY.GET_ATTRIBUTE_VALUES,
 			dataSource,
 			metricName,
@@ -46,8 +42,7 @@ export function useGetAllFilters(props: Filters): GetAllFiltersResponse {
 			fieldContext,
 			searchText,
 		],
-
-		queryFn: async () => {
+		async () => {
 			const keys = Array.isArray(attributeKey) ? attributeKey : [attributeKey];
 
 			const responses = await Promise.all(
@@ -75,9 +70,8 @@ export function useGetAllFilters(props: Filters): GetAllFiltersResponse {
 				value: val,
 			}));
 		},
-
-		staleTime: FIELD_API_CACHE_TIME,
-	});
+		{ staleTime: FIELD_API_CACHE_TIME },
+	);
 
 	return { options: data ?? [], isFetching: isLoading };
 }

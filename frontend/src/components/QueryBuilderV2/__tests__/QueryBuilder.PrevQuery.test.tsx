@@ -1,7 +1,7 @@
 import { jest } from '@jest/globals';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import { render, screen, userEvent } from 'tests/test-utils';
+import { render, screen, userEvent, within } from 'tests/test-utils';
 import {
 	Having,
 	IBuilderQuery,
@@ -153,7 +153,9 @@ describe('MetricsSelect - signal source switching (standalone)', () => {
 				savePreviousQuery
 			/>,
 		);
-		const trigger = screen.getByTestId('metrics-source-selector-0');
+		const trigger = within(
+			screen.getByTestId('metrics-source-selector-0'),
+		).getByRole('combobox');
 
 		await user.click(trigger);
 
@@ -185,7 +187,9 @@ describe('MetricsSelect - signal source switching (standalone)', () => {
 		);
 
 		// open Source and choose Meter
-		const trigger = screen.getByTestId('metrics-source-selector-0');
+		const trigger = within(
+			screen.getByTestId('metrics-source-selector-0'),
+		).getByRole('combobox');
 		await user.click(trigger);
 		const meterOption = await screen.findByText('Meter');
 		await user.click(meterOption);
@@ -302,10 +306,12 @@ describe('DataSource change - Logs to Traces', () => {
 			/>,
 		);
 
-		const logsTrigger = screen.getByTestId('query-data-source-selector-0');
+		const logsTrigger = within(
+			screen.getByTestId('query-data-source-selector-0'),
+		).getByRole('combobox');
 		await user.click(logsTrigger);
 
-		await user.click(await screen.findByRole('option', { name: 'Traces' }));
+		await user.click(screen.getByTitle('Traces'));
 
 		// verify previousQuery store saved the current LOGS snapshot before switch
 		const storeRaw = sessionStorage.getItem(PREVIOUS_QUERY_KEY);
@@ -323,10 +329,12 @@ describe('DataSource change - Logs to Traces', () => {
 			<QueryBuilderV2 panelType={PANEL_TYPES.TABLE} signalSourceChangeEnabled />,
 		);
 
-		const logsTrigger = screen.getByTestId('query-data-source-selector-0');
+		const logsTrigger = within(
+			screen.getByTestId('query-data-source-selector-0'),
+		).getByRole('combobox');
 		await user.click(logsTrigger);
 
-		await user.click(await screen.findByRole('option', { name: 'Traces' }));
+		await user.click(screen.getByTitle('Traces'));
 
 		// Assert that no snapshot was written
 		const storeRaw = sessionStorage.getItem(PREVIOUS_QUERY_KEY);

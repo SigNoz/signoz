@@ -20,7 +20,6 @@ import {
 } from 'types/common/queryBuilder';
 import { extractQueryPairs } from 'utils/queryContextUtils';
 import { validateQuery } from 'utils/queryValidationUtils';
-import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
 
 import { BASE_FILTER_QUERY } from './constants';
 import { useHighlightErrors } from './hooks/useHighlightErrors';
@@ -174,7 +173,7 @@ function Filters({
 
 	const isFilterActive = committedExpression.trim().length > 0;
 
-	const filterQuery = useGetQueryRange(
+	const { isFetching, error } = useGetQueryRange(
 		{
 			query: prepareQuery(committedExpression, traceID),
 			graphType: PANEL_TYPES.LIST,
@@ -203,37 +202,33 @@ function Filters({
 		{
 			queryKey: [committedExpression, traceID, startTime, endTime],
 			enabled: isFilterActive,
-		},
-	);
-	const { isFetching, error } = filterQuery;
+			onSuccess: (data) => {
+				if (data?.payload.data.newResult.data.result[0].list) {
+					const uniqueSpans = uniqBy(
+						data?.payload.data.newResult.data.result[0].list,
+						'data.spanID',
+					);
 
-	useQueryCallbacks(filterQuery, {
-		onSuccess: (data) => {
-			if (data?.payload.data.newResult.data.result[0].list) {
-				const uniqueSpans = uniqBy(
-					data?.payload.data.newResult.data.result[0].list,
-					'data.spanID',
-				);
-
-				const spanIds = uniqueSpans.map((val) => val.data.spanID);
-				setFilteredSpanIds(spanIds);
-				onFilteredSpansChange?.(spanIds, isFilterActive);
-				handlePrevNext(0, spanIds[0]);
+					const spanIds = uniqueSpans.map((val) => val.data.spanID);
+					setFilteredSpanIds(spanIds);
+					onFilteredSpansChange?.(spanIds, isFilterActive);
+					handlePrevNext(0, spanIds[0]);
+					setNoData(false);
+				} else {
+					setNoData(true);
+					setFilteredSpanIds([]);
+					onFilteredSpansChange?.([], isFilterActive);
+					setCurrentSearchedIndex(0);
+				}
+			},
+			onError: () => {
 				setNoData(false);
-			} else {
-				setNoData(true);
 				setFilteredSpanIds([]);
 				onFilteredSpansChange?.([], isFilterActive);
 				setCurrentSearchedIndex(0);
-			}
+			},
 		},
-		onError: () => {
-			setNoData(false);
-			setFilteredSpanIds([]);
-			onFilteredSpansChange?.([], isFilterActive);
-			setCurrentSearchedIndex(0);
-		},
-	});
+	);
 
 	const highlightErrorsToggle = (
 		<div
@@ -428,5 +423,9 @@ function Filters({
 		</div>
 	);
 }
+
+Filters.defaultProps = {
+	onFilteredSpansChange: undefined,
+};
 
 export default Filters;

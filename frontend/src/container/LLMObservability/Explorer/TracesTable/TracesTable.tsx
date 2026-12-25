@@ -108,4 +108,12 @@ function TracesTable({
 	);
 }
 
+TracesTable.defaultProps = {
+	columnStorageKey: undefined,
+	respectColumnOrder: false,
+	onColumnOrderChange: undefined,
+	onColumnRemove: undefined,
+	cellTypographySize: 'medium',
+};
+
 export default TracesTable;

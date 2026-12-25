@@ -1,4 +1,5 @@
 import {
+	fireEvent,
 	NO_DELAY_USER_EVENT,
 	render,
 	screen,
@@ -64,7 +65,8 @@ describe('StatusFilter', () => {
 
 		await user.click(statusInput());
 		await screen.findByTestId('filter-status-option-deleted');
-		await user.keyboard('{Escape}');
+		// rc-select reads `keyCode`, which user-event's Escape doesn't set.
+		fireEvent.keyDown(statusInput(), { key: 'Escape', keyCode: 27 });
 
 		expect(onApplyDraft).toHaveBeenCalledWith(DRAFT);
 	});
@@ -73,7 +75,13 @@ describe('StatusFilter', () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const { onApplyDraft } = renderFilter();
 
-		await user.click(screen.getByRole('button', { name: 'Remove tag Active' }));
+		// antd renders the tag's × aria-hidden.
+		await user.click(
+			within(screen.getByTitle('Active')).getByRole('img', {
+				name: 'close',
+				hidden: true,
+			}),
+		);
 
 		expect(onApplyDraft).toHaveBeenCalledWith("status = 'pending_invite'");
 	});

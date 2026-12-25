@@ -1,13 +1,7 @@
 import { ENVIRONMENT } from 'constants/env';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
-import {
-	fireEvent,
-	render,
-	screen,
-	userEvent,
-	waitFor,
-} from 'tests/test-utils';
+import { render, screen, userEvent, waitFor, within } from 'tests/test-utils';
 import { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource } from 'types/common/queryBuilder';
 
@@ -25,7 +19,8 @@ const fieldKeysBody = (names: string[]): Record<string, unknown> => ({
 	},
 });
 
-const orderByInput = (): HTMLElement => screen.getByTestId('order-by');
+const orderByInput = (): HTMLElement =>
+	within(screen.getByTestId('order-by')).getByRole('combobox');
 
 function setup(query: Partial<IBuilderQuery>): { onChange: jest.Mock } {
 	const onChange = jest.fn();
@@ -80,41 +75,10 @@ describe('OrderByFilter', () => {
 		expect(requests[0].get('signal')).toBe('logs');
 
 		await screen.findByText('service.name desc');
-		// Base UI prevents the row's pointerdown, which makes user-event skip the click.
-		fireEvent.click(await screen.findByText('service.name asc'));
+		await user.click(await screen.findByText('service.name asc'));
 
 		expect(onChange).toHaveBeenCalledWith([
 			{ columnName: 'service.name', order: 'asc' },
 		]);
-	});
-
-	it('commits the typed key on blur, ascending', async () => {
-		const { onChange } = setup({});
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
-
-		await user.click(orderByInput());
-		await user.click(await screen.findByTestId('order-by-search'));
-		await user.keyboard('custom.key');
-		await user.click(document.body);
-
-		await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
-		expect(onChange).toHaveBeenCalledWith([
-			{ columnName: 'custom.key', order: 'asc' },
-		]);
-	});
-
-	it('discards the typed key on Escape', async () => {
-		const { onChange } = setup({});
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
-
-		await user.click(orderByInput());
-		await user.click(await screen.findByTestId('order-by-search'));
-		await user.keyboard('custom.key{Escape}');
-		await user.click(document.body);
-		await new Promise((resolve) => {
-			setTimeout(resolve, 10);
-		});
-
-		expect(onChange).not.toHaveBeenCalled();
 	});
 });

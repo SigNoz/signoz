@@ -233,7 +233,7 @@ export function llmO11yDriver(page: Page): LlmO11y {
 					.filter({ hasText: modelName }),
 		},
 
-		toast: (text) => toastByText(page, text),
+		toast: (text) => page.getByText(text),
 
 		deletePricingRules: (modelNames) => {
 			const wanted = new Set(modelNames);
@@ -264,4 +264,3 @@ export const withLlmO11y: Layer<{ llm: LlmO11y }> = driver('llm', ({ page }) =>
 /** The AI-observability `test`. */
 export const test = withLlmO11y(kit);
 export { expect, onAdminPage } from './kit';
-import { toastByText } from './toast';

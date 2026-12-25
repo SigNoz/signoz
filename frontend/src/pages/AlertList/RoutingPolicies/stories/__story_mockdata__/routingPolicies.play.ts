@@ -51,27 +51,30 @@ const rowAction = (label: string): Promise<HTMLElement> =>
 	screen.findByRole('menuitem', { name: label }, untilLoaded);
 
 const channelOption = async (channelId: string): Promise<HTMLElement> => {
-	const picker = within(
-		await screen.findByTestId('routing-policy-channels-select'),
-	).getByRole('combobox');
-	if (picker.getAttribute('aria-expanded') !== 'true') {
-		await userEvent.click(picker);
-	}
+	await userEvent.click(
+		within(await screen.findByTestId('routing-policy-channels-select')).getByRole(
+			'combobox',
+		),
+	);
 	return screen.findByTestId(`routing-policy-channel-option-${channelId}`);
 };
 
-/** A pending option is disabled too, so a denial is read only once its tooltip names it. */
+/** A pending option is disabled too, so a denial is read only once its description names it. */
 const expectOptionLocked = async (option: HTMLElement): Promise<void> => {
-	await userEvent.hover(within(option).getByText(/./));
-	await expect(
-		screen.findAllByText(/is not authorized/, undefined, untilLoaded),
-	).resolves.not.toHaveLength(0);
+	await waitFor(
+		() =>
+			expect(option).toHaveAttribute(
+				'aria-description',
+				expect.stringMatching(/is not authorized/),
+			),
+		untilLoaded,
+	);
 	await expect(option).toHaveAttribute('aria-disabled', 'true');
 };
 
 const expectOptionOpen = (option: HTMLElement): Promise<void> =>
 	waitFor(
-		() => expect(option).not.toHaveAttribute('aria-disabled', 'true'),
+		() => expect(option).toHaveAttribute('aria-disabled', 'false'),
 		untilLoaded,
 	);
 
@@ -156,9 +159,7 @@ export const submitEmptyForm = async (context: PlayContext): Promise<void> => {
 	const save = await screen.findByTestId('routing-policy-save');
 	await expectDisabled(save, false);
 	await userEvent.click(save);
-	await screen.findByText('Please provide a name for the routing policy', {
-		selector: '[data-slot="field-row-text"]',
-	});
+	await screen.findByText('Please provide a name for the routing policy');
 };
 
 export const createPolicy = async (context: PlayContext): Promise<void> => {
@@ -272,7 +273,7 @@ export const expectNoChannelCreateLink = async (
 		);
 	// The picker is disabled until the channels load.
 	await waitFor(
-		() => expect(picker()).not.toHaveAttribute('aria-disabled', 'true'),
+		() => expect(picker()).not.toHaveAttribute('disabled'),
 		untilLoaded,
 	);
 	await userEvent.click(picker());

@@ -74,7 +74,7 @@ describe('ChartAppearanceSection on a geo map', () => {
 		);
 
 		await userEvent.type(
-			screen.getByTestId('panel-editor-v2-geo-map-max-value-field'),
+			screen.getByTestId('panel-editor-v2-geo-map-max-value'),
 			'5',
 		);
 

@@ -4,22 +4,18 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	CreateSavedView201,
@@ -74,12 +70,7 @@ export const listSavedViews = (
 };
 
 export const getListSavedViewsQueryKey = (params?: ListSavedViewsParams) => {
-	const queryKey = [`/api/v2/saved_views`, ...(params ? [params] : [])] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof listSavedViews>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/saved_views`, ...(params ? [params] : [])] as const;
 };
 
 export const getListSavedViewsQueryOptions = <
@@ -88,8 +79,10 @@ export const getListSavedViewsQueryOptions = <
 >(
 	params?: ListSavedViewsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listSavedViews>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listSavedViews>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -105,13 +98,7 @@ export const getListSavedViewsQueryOptions = <
 		Awaited<ReturnType<typeof listSavedViews>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listSavedViews>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ListSavedViewsQueryResult = NonNullable<
@@ -120,127 +107,33 @@ export type ListSavedViewsQueryResult = NonNullable<
 export type ListSavedViewsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns saved views, optionally filtered by source and name.
  * @summary List saved views
  */
-export function useListSavedViews<
-	TData = Awaited<ReturnType<typeof listSavedViews>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: undefined | ListSavedViewsParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listSavedViews>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listSavedViews>>,
-					TError,
-					Awaited<ReturnType<typeof listSavedViews>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listSavedViews>>,
-		TError
-	>;
-};
-/**
- * Returns saved views, optionally filtered by source and name.
- * @summary List saved views
- */
+
 export function useListSavedViews<
 	TData = Awaited<ReturnType<typeof listSavedViews>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: ListSavedViewsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listSavedViews>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listSavedViews>>,
-					TError,
-					Awaited<ReturnType<typeof listSavedViews>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listSavedViews>>,
-		TError
-	>;
-};
-/**
- * Returns saved views, optionally filtered by source and name.
- * @summary List saved views
- */
-export function useListSavedViews<
-	TData = Awaited<ReturnType<typeof listSavedViews>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListSavedViewsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listSavedViews>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listSavedViews>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listSavedViews>>,
-		TError
-	>;
-};
-/**
- * Returns saved views, optionally filtered by source and name.
- * @summary List saved views
- */
-export function useListSavedViews<
-	TData = Awaited<ReturnType<typeof listSavedViews>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListSavedViewsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listSavedViews>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listSavedViews>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getListSavedViewsQueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listSavedViews>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useListSavedViews} query
+ * @summary List saved views
  */
 export const invalidateListSavedViews = async (
 	queryClient: QueryClient,
@@ -272,8 +165,6 @@ export const createSavedView = (
 	});
 };
 
-export const getCreateSavedViewMutationKey = () => ['createSavedView'] as const;
-
 export const getCreateSavedViewMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -281,16 +172,16 @@ export const getCreateSavedViewMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createSavedView>>,
 		TError,
-		CreateSavedViewMutationVariables,
+		{ data?: BodyType<SavedviewtypesPostableSavedViewDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createSavedView>>,
 	TError,
-	CreateSavedViewMutationVariables,
+	{ data?: BodyType<SavedviewtypesPostableSavedViewDTO> },
 	TContext
 > => {
-	const mutationKey = getCreateSavedViewMutationKey();
+	const mutationKey = ['createSavedView'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -301,7 +192,7 @@ export const getCreateSavedViewMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createSavedView>>,
-		CreateSavedViewMutationVariables
+		{ data?: BodyType<SavedviewtypesPostableSavedViewDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -318,34 +209,27 @@ export type CreateSavedViewMutationBody =
 	| BodyType<SavedviewtypesPostableSavedViewDTO>
 	| undefined;
 export type CreateSavedViewMutationError = ErrorType<RenderErrorResponseDTO>;
-export type CreateSavedViewMutationVariables = {
-	data?: BodyType<SavedviewtypesPostableSavedViewDTO>;
-};
 
 /**
- * Persists a saved view for the explore page. Returns the id of the created view.
  * @summary Create saved view
  */
 export const useCreateSavedView = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof createSavedView>>,
-			TError,
-			CreateSavedViewMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof createSavedView>>,
+		TError,
+		{ data?: BodyType<SavedviewtypesPostableSavedViewDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof createSavedView>>,
 	TError,
-	CreateSavedViewMutationVariables,
+	{ data?: BodyType<SavedviewtypesPostableSavedViewDTO> },
 	TContext
 > => {
-	return useMutation(getCreateSavedViewMutationOptions(options), queryClient);
+	return useMutation(getCreateSavedViewMutationOptions(options));
 };
 /**
  * Deletes a saved view by id.
@@ -362,8 +246,6 @@ export const deleteSavedView = (
 	});
 };
 
-export const getDeleteSavedViewMutationKey = () => ['deleteSavedView'] as const;
-
 export const getDeleteSavedViewMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -371,16 +253,16 @@ export const getDeleteSavedViewMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteSavedView>>,
 		TError,
-		DeleteSavedViewMutationVariables,
+		{ pathParams: DeleteSavedViewPathParameters },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteSavedView>>,
 	TError,
-	DeleteSavedViewMutationVariables,
+	{ pathParams: DeleteSavedViewPathParameters },
 	TContext
 > => {
-	const mutationKey = getDeleteSavedViewMutationKey();
+	const mutationKey = ['deleteSavedView'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -391,7 +273,7 @@ export const getDeleteSavedViewMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteSavedView>>,
-		DeleteSavedViewMutationVariables
+		{ pathParams: DeleteSavedViewPathParameters }
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -406,34 +288,27 @@ export type DeleteSavedViewMutationResult = NonNullable<
 >;
 
 export type DeleteSavedViewMutationError = ErrorType<RenderErrorResponseDTO>;
-export type DeleteSavedViewMutationVariables = {
-	pathParams: DeleteSavedViewPathParameters;
-};
 
 /**
- * Deletes a saved view by id.
  * @summary Delete saved view
  */
 export const useDeleteSavedView = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof deleteSavedView>>,
-			TError,
-			DeleteSavedViewMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof deleteSavedView>>,
+		TError,
+		{ pathParams: DeleteSavedViewPathParameters },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof deleteSavedView>>,
 	TError,
-	DeleteSavedViewMutationVariables,
+	{ pathParams: DeleteSavedViewPathParameters },
 	TContext
 > => {
-	return useMutation(getDeleteSavedViewMutationOptions(options), queryClient);
+	return useMutation(getDeleteSavedViewMutationOptions(options));
 };
 /**
  * Returns a saved view by id.
@@ -451,12 +326,7 @@ export const getSavedView = (
 };
 
 export const getGetSavedViewQueryKey = ({ id }: GetSavedViewPathParameters) => {
-	const queryKey = [`/api/v2/saved_views/${id}`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getSavedView>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/saved_views/${id}`] as const;
 };
 
 export const getGetSavedViewQueryOptions = <
@@ -465,8 +335,10 @@ export const getGetSavedViewQueryOptions = <
 >(
 	{ id }: GetSavedViewPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getSavedView>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getSavedView>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -487,9 +359,7 @@ export const getGetSavedViewQueryOptions = <
 		Awaited<ReturnType<typeof getSavedView>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSavedView>>, TError>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetSavedViewQueryResult = NonNullable<
@@ -498,107 +368,33 @@ export type GetSavedViewQueryResult = NonNullable<
 export type GetSavedViewQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns a saved view by id.
  * @summary Get saved view
  */
-export function useGetSavedView<
-	TData = Awaited<ReturnType<typeof getSavedView>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetSavedViewPathParameters,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getSavedView>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getSavedView>>,
-					TError,
-					Awaited<ReturnType<typeof getSavedView>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSavedView>>, TError>;
-};
-/**
- * Returns a saved view by id.
- * @summary Get saved view
- */
-export function useGetSavedView<
-	TData = Awaited<ReturnType<typeof getSavedView>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetSavedViewPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getSavedView>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getSavedView>>,
-					TError,
-					Awaited<ReturnType<typeof getSavedView>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSavedView>>, TError>;
-};
-/**
- * Returns a saved view by id.
- * @summary Get saved view
- */
-export function useGetSavedView<
-	TData = Awaited<ReturnType<typeof getSavedView>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetSavedViewPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getSavedView>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSavedView>>, TError>;
-};
-/**
- * Returns a saved view by id.
- * @summary Get saved view
- */
+
 export function useGetSavedView<
 	TData = Awaited<ReturnType<typeof getSavedView>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetSavedViewPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getSavedView>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getSavedView>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSavedView>>, TError>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetSavedViewQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSavedView>>, TError>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetSavedView} query
+ * @summary Get saved view
  */
 export const invalidateGetSavedView = async (
 	queryClient: QueryClient,
@@ -631,8 +427,6 @@ export const updateSavedView = (
 	});
 };
 
-export const getUpdateSavedViewMutationKey = () => ['updateSavedView'] as const;
-
 export const getUpdateSavedViewMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -640,16 +434,22 @@ export const getUpdateSavedViewMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateSavedView>>,
 		TError,
-		UpdateSavedViewMutationVariables,
+		{
+			pathParams: UpdateSavedViewPathParameters;
+			data?: BodyType<SavedviewtypesUpdatableSavedViewDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateSavedView>>,
 	TError,
-	UpdateSavedViewMutationVariables,
+	{
+		pathParams: UpdateSavedViewPathParameters;
+		data?: BodyType<SavedviewtypesUpdatableSavedViewDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getUpdateSavedViewMutationKey();
+	const mutationKey = ['updateSavedView'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -660,7 +460,10 @@ export const getUpdateSavedViewMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateSavedView>>,
-		UpdateSavedViewMutationVariables
+		{
+			pathParams: UpdateSavedViewPathParameters;
+			data?: BodyType<SavedviewtypesUpdatableSavedViewDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -677,33 +480,31 @@ export type UpdateSavedViewMutationBody =
 	| BodyType<SavedviewtypesUpdatableSavedViewDTO>
 	| undefined;
 export type UpdateSavedViewMutationError = ErrorType<RenderErrorResponseDTO>;
-export type UpdateSavedViewMutationVariables = {
-	pathParams: UpdateSavedViewPathParameters;
-	data?: BodyType<SavedviewtypesUpdatableSavedViewDTO>;
-};
 
 /**
- * Replaces a saved view's name and query.
  * @summary Update saved view
  */
 export const useUpdateSavedView = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof updateSavedView>>,
-			TError,
-			UpdateSavedViewMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof updateSavedView>>,
+		TError,
+		{
+			pathParams: UpdateSavedViewPathParameters;
+			data?: BodyType<SavedviewtypesUpdatableSavedViewDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof updateSavedView>>,
 	TError,
-	UpdateSavedViewMutationVariables,
+	{
+		pathParams: UpdateSavedViewPathParameters;
+		data?: BodyType<SavedviewtypesUpdatableSavedViewDTO>;
+	},
 	TContext
 > => {
-	return useMutation(getUpdateSavedViewMutationOptions(options), queryClient);
+	return useMutation(getUpdateSavedViewMutationOptions(options));
 };

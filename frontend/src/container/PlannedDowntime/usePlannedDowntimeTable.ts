@@ -41,7 +41,7 @@ function getSortValue(
 }
 
 interface UsePlannedDowntimeTableReturn {
-	containerRef: RefObject<HTMLDivElement | null>;
+	containerRef: RefObject<HTMLDivElement>;
 	calculatedPageSize: number | null;
 	filteredDowntimes: DowntimeSchedulesTableData[];
 	pagedDowntimes: DowntimeSchedulesTableData[];

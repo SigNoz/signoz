@@ -1,17 +1,21 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
-import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
+// eslint-disable-next-line no-restricted-imports
+import { useDispatch, useSelector } from 'react-redux';
 import { Color } from '@signozhq/design-tokens';
 import { navigate } from 'lib/router/navigation';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { ViewMenuAction } from 'container/WidgetCard/config';
 import GridCard from 'container/WidgetCard/Card';
+import { Card } from 'container/WidgetCard/styles';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { getStartAndEndTimesInMilliseconds } from 'pages/MessagingQueues/MessagingQueuesUtils';
+import { UpdateTimeInterval } from 'store/actions';
+import { AppState } from 'store/reducers';
 import { Widgets } from 'types/api/widgets/widget';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { CaptureDataProps } from '../CeleryTaskDetail/CeleryTaskDetail';
 import {
@@ -36,12 +40,9 @@ import {
 } from './CeleryTaskStateGraphConfig';
 
 import './CeleryTaskGraph.style.scss';
-import PanelCard from 'container/WidgetCard/PanelCard';
-
-const DEFAULT_ON_CLICK = (): void => {};
 
 function CeleryTaskBar({
-	onClick = DEFAULT_ON_CLICK,
+	onClick,
 	queryEnabled,
 	checkIfDataExists,
 }: {
@@ -50,11 +51,14 @@ function CeleryTaskBar({
 	queryEnabled: boolean;
 	checkIfDataExists?: (isDataAvailable: boolean) => void;
 }): JSX.Element {
-	const pathname = useAppPathname();
+	const { pathname } = useAppLocation();
+	const dispatch = useDispatch();
 	const urlQuery = useUrlQuery();
 	const isDarkMode = useIsDarkMode();
 
-	const { minTime, maxTime } = useAppTimeRange();
+	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 
 	const onDragSelect = useCallback(
 		(start: number, end: number) => {
@@ -67,10 +71,10 @@ function CeleryTaskBar({
 			navigate(generatedUrl);
 
 			if (startTimestamp !== endTimestamp) {
-				updateTimeInterval('custom', [startTimestamp, endTimestamp]);
+				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
 			}
 		},
-		[pathname, urlQuery],
+		[dispatch, pathname, urlQuery],
 	);
 
 	const [barState, setBarState] = useState<CeleryTaskState>(CeleryTaskState.All);
@@ -164,7 +168,7 @@ function CeleryTaskBar({
 	});
 
 	return (
-		<PanelCard
+		<Card
 			isDarkMode={isDarkMode}
 			$panelType={PANEL_TYPES.BAR}
 			className="celery-task-graph-bar"
@@ -253,8 +257,13 @@ function CeleryTaskBar({
 					/>
 				)}
 			</div>
-		</PanelCard>
+		</Card>
 	);
 }
+
+CeleryTaskBar.defaultProps = {
+	onClick: (): void => {},
+	checkIfDataExists: undefined,
+};
 
 export default CeleryTaskBar;

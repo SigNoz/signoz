@@ -1,4 +1,4 @@
-import { toast } from '@signozhq/ui/toast';
+import { message } from 'antd';
 import { REQUEST_TYPES } from 'api/v5/queryRange/constants';
 import {
 	downloadFile,
@@ -94,9 +94,7 @@ export function useClientExport({
 				const { mime, extension } = FORMAT_META[format];
 				downloadFile(content, getTimestampedFileName(fileName, extension), mime);
 			} catch {
-				toast.danger('Failed to export data. Please try again.', {
-					action: { label: 'Dismiss' },
-				});
+				message.error('Failed to export data. Please try again.');
 			} finally {
 				setIsExporting(false);
 			}

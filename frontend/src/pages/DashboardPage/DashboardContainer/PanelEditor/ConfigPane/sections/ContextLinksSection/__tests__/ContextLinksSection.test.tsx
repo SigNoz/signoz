@@ -44,10 +44,10 @@ describe('ContextLinksSection', () => {
 		const save = await screen.findByTestId('context-link-save');
 		expect(save).toHaveAttribute('aria-disabled', 'true');
 
-		fireEvent.change(screen.getByTestId('context-link-url-field'), {
+		fireEvent.change(screen.getByTestId('context-link-url'), {
 			target: { value: 'https://signoz.io' },
 		});
-		fireEvent.change(screen.getByTestId('context-link-label-field'), {
+		fireEvent.change(screen.getByTestId('context-link-label'), {
 			target: { value: 'Docs' },
 		});
 		expect(save).not.toHaveAttribute('aria-disabled', 'true');
@@ -69,9 +69,9 @@ describe('ContextLinksSection', () => {
 
 		fireEvent.click(screen.getByTestId('context-link-edit-0'));
 
-		const label = await screen.findByTestId('context-link-label-field');
+		const label = await screen.findByTestId('context-link-label');
 		expect(label).toHaveValue('Docs');
-		expect(screen.getByTestId('context-link-url-field')).toHaveValue(
+		expect(screen.getByTestId('context-link-url')).toHaveValue(
 			'https://signoz.io',
 		);
 
@@ -101,7 +101,7 @@ describe('ContextLinksSection', () => {
 		render(<ContextLinksSection value={[]} onChange={jest.fn()} />);
 		fireEvent.click(screen.getByTestId('panel-editor-v2-add-link'));
 
-		const urlInput = await screen.findByTestId('context-link-url-field');
+		const urlInput = await screen.findByTestId('context-link-url');
 
 		fireEvent.change(urlInput, { target: { value: 'not-a-url' } });
 		expect(screen.getByTestId('context-link-url-error')).toBeInTheDocument();
@@ -121,11 +121,11 @@ describe('ContextLinksSection', () => {
 		render(<ContextLinksSection value={[]} onChange={onChange} />);
 		fireEvent.click(screen.getByTestId('panel-editor-v2-add-link'));
 
-		fireEvent.change(await screen.findByTestId('context-link-url-field'), {
+		fireEvent.change(await screen.findByTestId('context-link-url'), {
 			target: { value: '/logs' },
 		});
 		fireEvent.click(screen.getByTestId('context-link-add-param'));
-		fireEvent.change(screen.getByTestId('context-link-param-key-0-field'), {
+		fireEvent.change(screen.getByTestId('context-link-param-key-0'), {
 			target: { value: 'env' },
 		});
 		fireEvent.click(screen.getByTestId('context-link-save'));
@@ -139,7 +139,7 @@ describe('ContextLinksSection', () => {
 		render(<ContextLinksSection value={[]} onChange={jest.fn()} />);
 		fireEvent.click(screen.getByTestId('panel-editor-v2-add-link'));
 
-		const urlInput = await screen.findByTestId('context-link-url-field');
+		const urlInput = await screen.findByTestId('context-link-url');
 		fireEvent.focus(urlInput);
 		fireEvent.click(
 			await screen.findByTestId('context-link-variable-timestamp_start'),

@@ -74,4 +74,10 @@
 
 .skeleton {
 	display: flex;
+
+	:global(.ant-skeleton-input) {
+		width: 160px !important;
+		min-height: 20px !important;
+		height: 20px !important;
+	}
 }

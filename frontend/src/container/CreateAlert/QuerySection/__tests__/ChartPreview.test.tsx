@@ -1,4 +1,6 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from 'react-query';
+// eslint-disable-next-line no-restricted-imports
+import { Provider } from 'react-redux';
 import { render, screen } from 'tests/test-utils';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import {
@@ -6,6 +8,7 @@ import {
 	INITIAL_ALERT_THRESHOLD_STATE,
 } from 'container/CreateAlert/context/constants';
 import { buildInitialAlertDef } from 'container/CreateAlert/context/utils';
+import store from 'store';
 import { TestRouter } from 'tests/router';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { EQueryType } from 'types/common/dashboard';
@@ -66,6 +69,21 @@ jest.mock('uplot', () => {
 	};
 });
 
+// Mock react-redux
+jest.mock('react-redux', () => ({
+	...jest.requireActual('react-redux'),
+	useSelector: (): any => ({
+		globalTime: {
+			selectedTime: {
+				startTime: 1713734400000,
+				endTime: 1713738000000,
+			},
+			maxTime: 1713738000000,
+			minTime: 1713734400000,
+		},
+	}),
+}));
+
 const queryClient = new QueryClient({
 	defaultOptions: {
 		queries: {
@@ -110,13 +128,15 @@ jest.mock('../../context', () => ({
 
 const renderChartPreview = (): ReturnType<typeof render> =>
 	render(
-		<QueryClientProvider client={queryClient}>
-			<TestRouter>
-				<CreateAlertProvider initialAlertType={AlertTypes.METRICS_BASED_ALERT}>
-					<ChartPreview alertDef={mockAlertDef} />
-				</CreateAlertProvider>
-			</TestRouter>
-		</QueryClientProvider>,
+		<Provider store={store}>
+			<QueryClientProvider client={queryClient}>
+				<TestRouter>
+					<CreateAlertProvider initialAlertType={AlertTypes.METRICS_BASED_ALERT}>
+						<ChartPreview alertDef={mockAlertDef} />
+					</CreateAlertProvider>
+				</TestRouter>
+			</QueryClientProvider>
+		</Provider>,
 	);
 
 describe('ChartPreview', () => {

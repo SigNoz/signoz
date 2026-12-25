@@ -2,13 +2,7 @@
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
-	padding: 32px 16px;
-
-	--tanstack-cell-padding-override: 12px;
-
-	th {
-		font-size: 12px;
-	}
+	padding: 16px 0;
 }
 
 // Break between labels, never inside one.
@@ -28,6 +22,6 @@
 }
 
 .unavailable {
-	padding: 64px 32px;
+	padding: 48px 16px;
 	text-align: center;
 }

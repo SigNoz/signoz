@@ -42,8 +42,8 @@ func TestConditionBuilder(t *testing.T) {
 			},
 			op:           qbtypes.FilterOperatorNotEqual,
 			value:        "redis",
-			expected:     "simpleJSONExtractString(labels, 'k8s.namespace.name') <> ?",
-			expectedArgs: []any{"redis"},
+			expected:     "simpleJSONExtractString(labels, 'k8s.namespace.name') <> ? AND labels NOT LIKE ?",
+			expectedArgs: []any{"redis", `%k8s.namespace.name":"redis%`},
 		},
 		{
 			name: "string_like",
@@ -120,30 +120,8 @@ func TestConditionBuilder(t *testing.T) {
 			},
 			op:           qbtypes.FilterOperatorNotIn,
 			value:        []any{"watch", "redis"},
-			expected:     "(simpleJSONExtractString(labels, 'k8s.namespace.name') <> ? AND simpleJSONExtractString(labels, 'k8s.namespace.name') <> ?)",
-			expectedArgs: []any{"watch", "redis"},
-		},
-		{
-			name: "string_in_long_list",
-			key: &telemetrytypes.TelemetryFieldKey{
-				Name:         "k8s.namespace.name",
-				FieldContext: telemetrytypes.FieldContextResource,
-			},
-			op:           qbtypes.FilterOperatorIn,
-			value:        []any{"a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11"},
-			expected:     "simpleJSONExtractString(labels, 'k8s.namespace.name') IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) AND labels LIKE ?",
-			expectedArgs: []any{"a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "%k8s.namespace.name%"},
-		},
-		{
-			name: "string_not_in_long_list",
-			key: &telemetrytypes.TelemetryFieldKey{
-				Name:         "k8s.namespace.name",
-				FieldContext: telemetrytypes.FieldContextResource,
-			},
-			op:           qbtypes.FilterOperatorNotIn,
-			value:        []any{"a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11"},
-			expected:     "simpleJSONExtractString(labels, 'k8s.namespace.name') NOT IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-			expectedArgs: []any{"a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11"},
+			expected:     "(simpleJSONExtractString(labels, 'k8s.namespace.name') <> ? AND simpleJSONExtractString(labels, 'k8s.namespace.name') <> ?) AND (labels NOT LIKE ? AND labels NOT LIKE ?)",
+			expectedArgs: []any{"watch", "redis", "%k8s.namespace.name\":\"watch%", "%k8s.namespace.name\":\"redis%"},
 		},
 		{
 			name: "string_exists",

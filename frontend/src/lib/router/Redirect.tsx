@@ -19,3 +19,8 @@ export function Redirect({
 }: RedirectProps): JSX.Element {
 	return <Navigate to={to} replace={replace} state={state} />;
 }
+
+Redirect.defaultProps = {
+	replace: true,
+	state: undefined,
+};

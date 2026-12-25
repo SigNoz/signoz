@@ -96,19 +96,6 @@ func (b *resourceFilterStatementBuilder[T]) Build(
 	query qbtypes.QueryBuilderQuery[T],
 	variables map[string]qbtypes.VariableItem,
 ) (*qbtypes.Statement, error) {
-	stmt, _, err := b.build(ctx, orgID, start, end, query, variables)
-	return stmt, err
-}
-
-// build also returns the keys that the filter was resolved with.
-func (b *resourceFilterStatementBuilder[T]) build(
-	ctx context.Context,
-	orgID valuer.UUID,
-	start uint64,
-	end uint64,
-	query qbtypes.QueryBuilderQuery[T],
-	variables map[string]qbtypes.VariableItem,
-) (*qbtypes.Statement, map[string][]*telemetrytypes.TelemetryFieldKey, error) {
 	q := sqlbuilder.NewSelectBuilder()
 	q.Select("fingerprint")
 	q.From(fmt.Sprintf("%s.%s", b.dbName, b.tableName))
@@ -116,15 +103,15 @@ func (b *resourceFilterStatementBuilder[T]) build(
 	keySelectors := querybuilder.ExpandKeySelectorsForFamilies(ctx, orgID, b.flagger, b.getKeySelectors(query, start, end))
 	keys, _, err := b.metadataStore.GetKeysMulti(ctx, orgID, keySelectors)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	isNoOp, err := b.addConditions(ctx, orgID, q, start, end, query, keys, variables)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	if isNoOp {
-		return nil, nil, nil
+		return nil, nil //nolint:nilnil
 	}
 
 	// Group by fingerprint instead of using DISTINCT; on ClickHouse GROUP BY
@@ -135,7 +122,7 @@ func (b *resourceFilterStatementBuilder[T]) build(
 	return &qbtypes.Statement{
 		Query: stmt,
 		Args:  args,
-	}, keys, nil
+	}, nil
 }
 
 // BuildCount returns a statement that counts the distinct fingerprints matching
@@ -175,7 +162,18 @@ func (b *resourceFilterStatementBuilder[T]) addConditions(
 	if query.Filter != nil && query.Filter.Expression != "" {
 
 		// warnings would be encountered as part of the main condition already
-		filterWhereClause, err := querybuilder.PrepareWhereClause(query.Filter.Expression, b.filterOptions(ctx, orgID, start, end, keys, variables))
+		filterWhereClause, err := querybuilder.PrepareWhereClause(query.Filter.Expression, querybuilder.FilterExprVisitorOpts{
+			Context:            ctx,
+			Query:              querybuilder.NewQueryInfo(ctx, orgID, b.flagger, b.signal, nil, start, end),
+			Storage:            b.storage,
+			Logger:             b.logger,
+			FieldKeys:          keys,
+			FullTextColumn:     b.fullTextColumn,
+			SkipFullTextFilter: true,
+			// the resource-filter storage ignores keys it can't resolve (and
+			// skips function calls), so no "key not found" error arises here.
+			Variables: variables,
+		})
 
 		if err != nil {
 			return false, err
@@ -194,27 +192,6 @@ func (b *resourceFilterStatementBuilder[T]) addConditions(
 	// Add time filter
 	b.addTimeFilter(sb, start, end)
 	return false, nil
-}
-
-func (b *resourceFilterStatementBuilder[T]) filterOptions(
-	ctx context.Context,
-	orgID valuer.UUID,
-	start, end uint64,
-	keys map[string][]*telemetrytypes.TelemetryFieldKey,
-	variables map[string]qbtypes.VariableItem,
-) querybuilder.FilterExprVisitorOpts {
-	return querybuilder.FilterExprVisitorOpts{
-		Context:            ctx,
-		Query:              querybuilder.NewQueryInfo(ctx, orgID, b.flagger, b.signal, nil, start, end),
-		Storage:            b.storage,
-		Logger:             b.logger,
-		FieldKeys:          keys,
-		FullTextColumn:     b.fullTextColumn,
-		SkipFullTextFilter: true,
-		// the resource-filter storage ignores keys it can't resolve (and
-		// skips function calls), so no "key not found" error arises here.
-		Variables: variables,
-	}
 }
 
 // addTimeFilter adds time-based filtering conditions.

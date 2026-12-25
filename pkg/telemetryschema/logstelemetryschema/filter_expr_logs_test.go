@@ -145,7 +145,7 @@ func TestFilterExprLogs(t *testing.T) {
 			category:              "Key with curly brace",
 			query:                 `{UserId} = "U101"`,
 			shouldPass:            true,
-			expectedQuery:         "WHERE (attributes_string['\\x7bUserId}'] = ? AND mapContains(attributes_string, '\\x7bUserId}'))",
+			expectedQuery:         "WHERE (attributes_string['{UserId}'] = ? AND mapContains(attributes_string, '{UserId}'))",
 			expectedArgs:          []any{"U101"},
 			expectedErrorContains: "",
 		},

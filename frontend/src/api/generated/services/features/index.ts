@@ -4,19 +4,15 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type { GetFeatures200, RenderErrorResponseDTO } from '../sigNoz.schemas';
 
@@ -56,20 +52,17 @@ export const getFeatures = (signal?: AbortSignal) => {
 };
 
 export const getGetFeaturesQueryKey = () => {
-	const queryKey = [`/api/v2/features`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getFeatures>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/features`] as const;
 };
 
 export const getGetFeaturesQueryOptions = <
 	TData = Awaited<ReturnType<typeof getFeatures>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: Partial<
-		UseQueryOptions<Awaited<ReturnType<typeof getFeatures>>, TError, TData>
+	query?: UseQueryOptions<
+		Awaited<ReturnType<typeof getFeatures>>,
+		TError,
+		TData
 	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
@@ -84,9 +77,7 @@ export const getGetFeaturesQueryOptions = <
 		Awaited<ReturnType<typeof getFeatures>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeatures>>, TError>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetFeaturesQueryResult = NonNullable<
@@ -95,103 +86,30 @@ export type GetFeaturesQueryResult = NonNullable<
 export type GetFeaturesQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns the supported features and their details
  * @summary Get features
  */
+
 export function useGetFeatures<
 	TData = Awaited<ReturnType<typeof getFeatures>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getFeatures>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getFeatures>>,
-					TError,
-					Awaited<ReturnType<typeof getFeatures>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeatures>>, TError>;
-};
-/**
- * This endpoint returns the supported features and their details
- * @summary Get features
- */
-export function useGetFeatures<
-	TData = Awaited<ReturnType<typeof getFeatures>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getFeatures>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getFeatures>>,
-					TError,
-					Awaited<ReturnType<typeof getFeatures>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeatures>>, TError>;
-};
-/**
- * This endpoint returns the supported features and their details
- * @summary Get features
- */
-export function useGetFeatures<
-	TData = Awaited<ReturnType<typeof getFeatures>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getFeatures>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeatures>>, TError>;
-};
-/**
- * This endpoint returns the supported features and their details
- * @summary Get features
- */
-export function useGetFeatures<
-	TData = Awaited<ReturnType<typeof getFeatures>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getFeatures>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeatures>>, TError>;
-} {
+>(options?: {
+	query?: UseQueryOptions<
+		Awaited<ReturnType<typeof getFeatures>>,
+		TError,
+		TData
+	>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetFeaturesQueryOptions(options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeatures>>, TError>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetFeatures} query
+ * @summary Get features
  */
 export const invalidateGetFeatures = async (
 	queryClient: QueryClient,

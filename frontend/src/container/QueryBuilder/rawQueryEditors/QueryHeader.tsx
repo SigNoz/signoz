@@ -1,4 +1,3 @@
-import cx from 'classnames';
 import { ReactNode, useState } from 'react';
 import {
 	ChevronDown,
@@ -7,11 +6,12 @@ import {
 	EyeOpen,
 	Trash2,
 } from '@signozhq/icons';
-import { Button } from '@signozhq/ui/button';
+import { Button } from 'antd';
 import Row from 'periscope/components/Row/Row';
 
+import { QueryWrapper } from 'container/QueryBuilder/rawQueryEditors/styles';
+
 import 'container/QueryBuilder/rawQueryEditors/QueryHeader.styles.scss';
-import styles from 'container/QueryBuilder/rawQueryEditors/rawQueryEditors.module.scss';
 
 interface IQueryHeaderProps {
 	disabled: boolean;
@@ -32,45 +32,37 @@ function QueryHeader({
 }: IQueryHeaderProps): JSX.Element {
 	const [collapse, setCollapse] = useState(false);
 	return (
-		<div className={cx(styles.queryWrapper, 'query-header-container')}>
+		<QueryWrapper className="query-header-container">
 			<Row style={{ justifyContent: 'space-between', marginBottom: '0.4rem' }}>
 				<Row>
 					<Button
-						variant="outlined"
-						color="secondary"
-						size="md"
-						prefix={disabled ? <EyeClosed size="md" /> : <EyeOpen size="md" />}
+						type="default"
+						icon={disabled ? <EyeClosed size="md" /> : <EyeOpen size="md" />}
 						onClick={onDisable}
+						className="action-btn"
 					>
 						{name}
 					</Button>
 					<Button
-						variant="outlined"
-						color="secondary"
-						size="md"
-						icon
-						aria-label={collapse ? 'Expand query' : 'Collapse query'}
+						type="default"
+						icon={collapse ? <ChevronRight size="md" /> : <ChevronDown size="md" />}
 						onClick={(): void => setCollapse(!collapse)}
-					>
-						{collapse ? <ChevronRight size="md" /> : <ChevronDown size="md" />}
-					</Button>
+						className="action-btn"
+					/>
 				</Row>
 
 				{deletable && (
 					<Button
-						variant="solid"
-						color="danger"
-						size="md"
-						icon
-						aria-label="Delete query"
+						type="default"
+						danger
+						icon={<Trash2 size="md" />}
 						onClick={onDelete}
-					>
-						<Trash2 size="md" />
-					</Button>
+						className="action-btn"
+					/>
 				)}
 			</Row>
 			{!collapse && children}
-		</div>
+		</QueryWrapper>
 	);
 }
 

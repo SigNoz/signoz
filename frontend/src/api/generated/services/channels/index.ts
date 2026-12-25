@@ -4,22 +4,18 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	AlertmanagertypesPostableNotificationChannelDTO,
@@ -82,15 +78,7 @@ export const listNotificationChannels = (
 export const getListNotificationChannelsQueryKey = (
 	params?: ListNotificationChannelsParams,
 ) => {
-	const queryKey = [
-		`/api/v2/notification_channels`,
-		...(params ? [params] : []),
-	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof listNotificationChannels>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/notification_channels`, ...(params ? [params] : [])] as const;
 };
 
 export const getListNotificationChannelsQueryOptions = <
@@ -99,12 +87,10 @@ export const getListNotificationChannelsQueryOptions = <
 >(
 	params?: ListNotificationChannelsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listNotificationChannels>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listNotificationChannels>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -121,13 +107,7 @@ export const getListNotificationChannelsQueryOptions = <
 		Awaited<ReturnType<typeof listNotificationChannels>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listNotificationChannels>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ListNotificationChannelsQueryResult = NonNullable<
@@ -137,143 +117,33 @@ export type ListNotificationChannelsQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns a page of notification channels for the org. Each entry carries the channel's identity and kind but not its configuration; fetch a channel by ID for that. Supports a case-insensitive display name search (`query`), a kind filter (`kind`), sort (`updated_at`/`created_at`/`name`), order (`asc`/`desc`), and offset-based pagination (`limit`/`offset`).
  * @summary List notification channels
  */
-export function useListNotificationChannels<
-	TData = Awaited<ReturnType<typeof listNotificationChannels>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: undefined | ListNotificationChannelsParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listNotificationChannels>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listNotificationChannels>>,
-					TError,
-					Awaited<ReturnType<typeof listNotificationChannels>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listNotificationChannels>>,
-		TError
-	>;
-};
-/**
- * Returns a page of notification channels for the org. Each entry carries the channel's identity and kind but not its configuration; fetch a channel by ID for that. Supports a case-insensitive display name search (`query`), a kind filter (`kind`), sort (`updated_at`/`created_at`/`name`), order (`asc`/`desc`), and offset-based pagination (`limit`/`offset`).
- * @summary List notification channels
- */
+
 export function useListNotificationChannels<
 	TData = Awaited<ReturnType<typeof listNotificationChannels>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: ListNotificationChannelsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listNotificationChannels>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listNotificationChannels>>,
-					TError,
-					Awaited<ReturnType<typeof listNotificationChannels>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listNotificationChannels>>,
-		TError
-	>;
-};
-/**
- * Returns a page of notification channels for the org. Each entry carries the channel's identity and kind but not its configuration; fetch a channel by ID for that. Supports a case-insensitive display name search (`query`), a kind filter (`kind`), sort (`updated_at`/`created_at`/`name`), order (`asc`/`desc`), and offset-based pagination (`limit`/`offset`).
- * @summary List notification channels
- */
-export function useListNotificationChannels<
-	TData = Awaited<ReturnType<typeof listNotificationChannels>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListNotificationChannelsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listNotificationChannels>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listNotificationChannels>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listNotificationChannels>>,
-		TError
-	>;
-};
-/**
- * Returns a page of notification channels for the org. Each entry carries the channel's identity and kind but not its configuration; fetch a channel by ID for that. Supports a case-insensitive display name search (`query`), a kind filter (`kind`), sort (`updated_at`/`created_at`/`name`), order (`asc`/`desc`), and offset-based pagination (`limit`/`offset`).
- * @summary List notification channels
- */
-export function useListNotificationChannels<
-	TData = Awaited<ReturnType<typeof listNotificationChannels>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListNotificationChannelsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listNotificationChannels>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listNotificationChannels>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getListNotificationChannelsQueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listNotificationChannels>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useListNotificationChannels} query
+ * @summary List notification channels
  */
 export const invalidateListNotificationChannels = async (
 	queryClient: QueryClient,
@@ -305,9 +175,6 @@ export const createNotificationChannel = (
 	});
 };
 
-export const getCreateNotificationChannelMutationKey = () =>
-	['createNotificationChannel'] as const;
-
 export const getCreateNotificationChannelMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -315,16 +182,16 @@ export const getCreateNotificationChannelMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createNotificationChannel>>,
 		TError,
-		CreateNotificationChannelMutationVariables,
+		{ data?: BodyType<AlertmanagertypesPostableNotificationChannelDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createNotificationChannel>>,
 	TError,
-	CreateNotificationChannelMutationVariables,
+	{ data?: BodyType<AlertmanagertypesPostableNotificationChannelDTO> },
 	TContext
 > => {
-	const mutationKey = getCreateNotificationChannelMutationKey();
+	const mutationKey = ['createNotificationChannel'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -335,7 +202,7 @@ export const getCreateNotificationChannelMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createNotificationChannel>>,
-		CreateNotificationChannelMutationVariables
+		{ data?: BodyType<AlertmanagertypesPostableNotificationChannelDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -353,37 +220,27 @@ export type CreateNotificationChannelMutationBody =
 	| undefined;
 export type CreateNotificationChannelMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type CreateNotificationChannelMutationVariables = {
-	data?: BodyType<AlertmanagertypesPostableNotificationChannelDTO>;
-};
 
 /**
- * This endpoint creates a notification channel
  * @summary Create notification channel
  */
 export const useCreateNotificationChannel = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof createNotificationChannel>>,
-			TError,
-			CreateNotificationChannelMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof createNotificationChannel>>,
+		TError,
+		{ data?: BodyType<AlertmanagertypesPostableNotificationChannelDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof createNotificationChannel>>,
 	TError,
-	CreateNotificationChannelMutationVariables,
+	{ data?: BodyType<AlertmanagertypesPostableNotificationChannelDTO> },
 	TContext
 > => {
-	return useMutation(
-		getCreateNotificationChannelMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getCreateNotificationChannelMutationOptions(options));
 };
 /**
  * This endpoint deletes a notification channel by ID
@@ -400,9 +257,6 @@ export const deleteNotificationChannel = (
 	});
 };
 
-export const getDeleteNotificationChannelMutationKey = () =>
-	['deleteNotificationChannel'] as const;
-
 export const getDeleteNotificationChannelMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -410,16 +264,16 @@ export const getDeleteNotificationChannelMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteNotificationChannel>>,
 		TError,
-		DeleteNotificationChannelMutationVariables,
+		{ pathParams: DeleteNotificationChannelPathParameters },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteNotificationChannel>>,
 	TError,
-	DeleteNotificationChannelMutationVariables,
+	{ pathParams: DeleteNotificationChannelPathParameters },
 	TContext
 > => {
-	const mutationKey = getDeleteNotificationChannelMutationKey();
+	const mutationKey = ['deleteNotificationChannel'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -430,7 +284,7 @@ export const getDeleteNotificationChannelMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteNotificationChannel>>,
-		DeleteNotificationChannelMutationVariables
+		{ pathParams: DeleteNotificationChannelPathParameters }
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -446,37 +300,27 @@ export type DeleteNotificationChannelMutationResult = NonNullable<
 
 export type DeleteNotificationChannelMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type DeleteNotificationChannelMutationVariables = {
-	pathParams: DeleteNotificationChannelPathParameters;
-};
 
 /**
- * This endpoint deletes a notification channel by ID
  * @summary Delete notification channel
  */
 export const useDeleteNotificationChannel = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof deleteNotificationChannel>>,
-			TError,
-			DeleteNotificationChannelMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof deleteNotificationChannel>>,
+		TError,
+		{ pathParams: DeleteNotificationChannelPathParameters },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof deleteNotificationChannel>>,
 	TError,
-	DeleteNotificationChannelMutationVariables,
+	{ pathParams: DeleteNotificationChannelPathParameters },
 	TContext
 > => {
-	return useMutation(
-		getDeleteNotificationChannelMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getDeleteNotificationChannelMutationOptions(options));
 };
 /**
  * This endpoint returns a notification channel by ID. A channel written by the v1 API can carry a configuration this API does not model.
@@ -496,12 +340,7 @@ export const getNotificationChannel = (
 export const getGetNotificationChannelQueryKey = ({
 	id,
 }: GetNotificationChannelPathParameters) => {
-	const queryKey = [`/api/v2/notification_channels/${id}`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getNotificationChannel>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/notification_channels/${id}`] as const;
 };
 
 export const getGetNotificationChannelQueryOptions = <
@@ -510,12 +349,10 @@ export const getGetNotificationChannelQueryOptions = <
 >(
 	{ id }: GetNotificationChannelPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getNotificationChannel>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getNotificationChannel>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -537,13 +374,7 @@ export const getGetNotificationChannelQueryOptions = <
 		Awaited<ReturnType<typeof getNotificationChannel>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getNotificationChannel>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetNotificationChannelQueryResult = NonNullable<
@@ -553,143 +384,33 @@ export type GetNotificationChannelQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns a notification channel by ID. A channel written by the v1 API can carry a configuration this API does not model.
  * @summary Get notification channel by ID
  */
-export function useGetNotificationChannel<
-	TData = Awaited<ReturnType<typeof getNotificationChannel>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetNotificationChannelPathParameters,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getNotificationChannel>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getNotificationChannel>>,
-					TError,
-					Awaited<ReturnType<typeof getNotificationChannel>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getNotificationChannel>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns a notification channel by ID. A channel written by the v1 API can carry a configuration this API does not model.
- * @summary Get notification channel by ID
- */
-export function useGetNotificationChannel<
-	TData = Awaited<ReturnType<typeof getNotificationChannel>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetNotificationChannelPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getNotificationChannel>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getNotificationChannel>>,
-					TError,
-					Awaited<ReturnType<typeof getNotificationChannel>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getNotificationChannel>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns a notification channel by ID. A channel written by the v1 API can carry a configuration this API does not model.
- * @summary Get notification channel by ID
- */
-export function useGetNotificationChannel<
-	TData = Awaited<ReturnType<typeof getNotificationChannel>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetNotificationChannelPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getNotificationChannel>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getNotificationChannel>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns a notification channel by ID. A channel written by the v1 API can carry a configuration this API does not model.
- * @summary Get notification channel by ID
- */
+
 export function useGetNotificationChannel<
 	TData = Awaited<ReturnType<typeof getNotificationChannel>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetNotificationChannelPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getNotificationChannel>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getNotificationChannel>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getNotificationChannel>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetNotificationChannelQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getNotificationChannel>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetNotificationChannel} query
+ * @summary Get notification channel by ID
  */
 export const invalidateGetNotificationChannel = async (
 	queryClient: QueryClient,
@@ -722,9 +443,6 @@ export const updateNotificationChannel = (
 	});
 };
 
-export const getUpdateNotificationChannelMutationKey = () =>
-	['updateNotificationChannel'] as const;
-
 export const getUpdateNotificationChannelMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -732,16 +450,22 @@ export const getUpdateNotificationChannelMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateNotificationChannel>>,
 		TError,
-		UpdateNotificationChannelMutationVariables,
+		{
+			pathParams: UpdateNotificationChannelPathParameters;
+			data?: BodyType<AlertmanagertypesUpdatableNotificationChannelDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateNotificationChannel>>,
 	TError,
-	UpdateNotificationChannelMutationVariables,
+	{
+		pathParams: UpdateNotificationChannelPathParameters;
+		data?: BodyType<AlertmanagertypesUpdatableNotificationChannelDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getUpdateNotificationChannelMutationKey();
+	const mutationKey = ['updateNotificationChannel'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -752,7 +476,10 @@ export const getUpdateNotificationChannelMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateNotificationChannel>>,
-		UpdateNotificationChannelMutationVariables
+		{
+			pathParams: UpdateNotificationChannelPathParameters;
+			data?: BodyType<AlertmanagertypesUpdatableNotificationChannelDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -770,38 +497,33 @@ export type UpdateNotificationChannelMutationBody =
 	| undefined;
 export type UpdateNotificationChannelMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type UpdateNotificationChannelMutationVariables = {
-	pathParams: UpdateNotificationChannelPathParameters;
-	data?: BodyType<AlertmanagertypesUpdatableNotificationChannelDTO>;
-};
 
 /**
- * This endpoint replaces a notification channel's configuration in full. Neither name is part of the request body: both are immutable. The kind may change, which replaces the channel's notifier configuration.
  * @summary Update notification channel
  */
 export const useUpdateNotificationChannel = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof updateNotificationChannel>>,
-			TError,
-			UpdateNotificationChannelMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof updateNotificationChannel>>,
+		TError,
+		{
+			pathParams: UpdateNotificationChannelPathParameters;
+			data?: BodyType<AlertmanagertypesUpdatableNotificationChannelDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof updateNotificationChannel>>,
 	TError,
-	UpdateNotificationChannelMutationVariables,
+	{
+		pathParams: UpdateNotificationChannelPathParameters;
+		data?: BodyType<AlertmanagertypesUpdatableNotificationChannelDTO>;
+	},
 	TContext
 > => {
-	return useMutation(
-		getUpdateNotificationChannelMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getUpdateNotificationChannelMutationOptions(options));
 };
 /**
  * This endpoint diagnoses a stored channel that the v2 API cannot read and applies the fitting action: a channel carrying several notifier configurations is split into one channel per configuration, keeping this ID for the first; a channel whose notifier kind v2 does not model is deleted; a channel with an empty stored type has it rewritten from its data. A delete is refused while a routing policy still names the channel. Nothing is written unless apply=true; by default the response only shows what would happen.
@@ -823,9 +545,6 @@ export const repairNotificationChannel = (
 	});
 };
 
-export const getRepairNotificationChannelMutationKey = () =>
-	['repairNotificationChannel'] as const;
-
 export const getRepairNotificationChannelMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -833,16 +552,24 @@ export const getRepairNotificationChannelMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof repairNotificationChannel>>,
 		TError,
-		RepairNotificationChannelMutationVariables,
+		{
+			pathParams: RepairNotificationChannelPathParameters;
+			data?: BodyType<AlertmanagertypesRepairChannelParamsDTO>;
+			params?: RepairNotificationChannelParams;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof repairNotificationChannel>>,
 	TError,
-	RepairNotificationChannelMutationVariables,
+	{
+		pathParams: RepairNotificationChannelPathParameters;
+		data?: BodyType<AlertmanagertypesRepairChannelParamsDTO>;
+		params?: RepairNotificationChannelParams;
+	},
 	TContext
 > => {
-	const mutationKey = getRepairNotificationChannelMutationKey();
+	const mutationKey = ['repairNotificationChannel'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -853,7 +580,11 @@ export const getRepairNotificationChannelMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof repairNotificationChannel>>,
-		RepairNotificationChannelMutationVariables
+		{
+			pathParams: RepairNotificationChannelPathParameters;
+			data?: BodyType<AlertmanagertypesRepairChannelParamsDTO>;
+			params?: RepairNotificationChannelParams;
+		}
 	> = (props) => {
 		const { pathParams, data, params } = props ?? {};
 
@@ -871,39 +602,35 @@ export type RepairNotificationChannelMutationBody =
 	| undefined;
 export type RepairNotificationChannelMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type RepairNotificationChannelMutationVariables = {
-	pathParams: RepairNotificationChannelPathParameters;
-	data?: BodyType<AlertmanagertypesRepairChannelParamsDTO>;
-	params?: RepairNotificationChannelParams;
-};
 
 /**
- * This endpoint diagnoses a stored channel that the v2 API cannot read and applies the fitting action: a channel carrying several notifier configurations is split into one channel per configuration, keeping this ID for the first; a channel whose notifier kind v2 does not model is deleted; a channel with an empty stored type has it rewritten from its data. A delete is refused while a routing policy still names the channel. Nothing is written unless apply=true; by default the response only shows what would happen.
  * @summary Repair notification channel
  */
 export const useRepairNotificationChannel = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof repairNotificationChannel>>,
-			TError,
-			RepairNotificationChannelMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof repairNotificationChannel>>,
+		TError,
+		{
+			pathParams: RepairNotificationChannelPathParameters;
+			data?: BodyType<AlertmanagertypesRepairChannelParamsDTO>;
+			params?: RepairNotificationChannelParams;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof repairNotificationChannel>>,
 	TError,
-	RepairNotificationChannelMutationVariables,
+	{
+		pathParams: RepairNotificationChannelPathParameters;
+		data?: BodyType<AlertmanagertypesRepairChannelParamsDTO>;
+		params?: RepairNotificationChannelParams;
+	},
 	TContext
 > => {
-	return useMutation(
-		getRepairNotificationChannelMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getRepairNotificationChannelMutationOptions(options));
 };
 /**
  * This endpoint sends a test notification for the configuration in the request body. The channel need not exist and nothing is persisted, so the body carries a configuration only.
@@ -922,9 +649,6 @@ export const testNotificationChannel = (
 	});
 };
 
-export const getTestNotificationChannelMutationKey = () =>
-	['testNotificationChannel'] as const;
-
 export const getTestNotificationChannelMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -932,16 +656,16 @@ export const getTestNotificationChannelMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof testNotificationChannel>>,
 		TError,
-		TestNotificationChannelMutationVariables,
+		{ data?: BodyType<AlertmanagertypesTestableNotificationChannelDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof testNotificationChannel>>,
 	TError,
-	TestNotificationChannelMutationVariables,
+	{ data?: BodyType<AlertmanagertypesTestableNotificationChannelDTO> },
 	TContext
 > => {
-	const mutationKey = getTestNotificationChannelMutationKey();
+	const mutationKey = ['testNotificationChannel'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -952,7 +676,7 @@ export const getTestNotificationChannelMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof testNotificationChannel>>,
-		TestNotificationChannelMutationVariables
+		{ data?: BodyType<AlertmanagertypesTestableNotificationChannelDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -970,35 +694,25 @@ export type TestNotificationChannelMutationBody =
 	| undefined;
 export type TestNotificationChannelMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type TestNotificationChannelMutationVariables = {
-	data?: BodyType<AlertmanagertypesTestableNotificationChannelDTO>;
-};
 
 /**
- * This endpoint sends a test notification for the configuration in the request body. The channel need not exist and nothing is persisted, so the body carries a configuration only.
  * @summary Test notification channel
  */
 export const useTestNotificationChannel = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof testNotificationChannel>>,
-			TError,
-			TestNotificationChannelMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof testNotificationChannel>>,
+		TError,
+		{ data?: BodyType<AlertmanagertypesTestableNotificationChannelDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof testNotificationChannel>>,
 	TError,
-	TestNotificationChannelMutationVariables,
+	{ data?: BodyType<AlertmanagertypesTestableNotificationChannelDTO> },
 	TContext
 > => {
-	return useMutation(
-		getTestNotificationChannelMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getTestNotificationChannelMutationOptions(options));
 };

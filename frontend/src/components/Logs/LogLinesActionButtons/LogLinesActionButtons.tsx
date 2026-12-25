@@ -1,7 +1,6 @@
 import { memo, MouseEventHandler } from 'react';
 import { Link, TextSelect } from '@signozhq/icons';
-import { Tooltip } from '@signozhq/ui/tooltip';
-import { Button } from '@signozhq/ui/button';
+import { Button, Tooltip } from 'antd';
 
 import './LogLinesActionButtons.styles.scss';
 
@@ -20,34 +19,28 @@ function LogLinesActionButtons({
 		<div className={`log-line-action-buttons ${customClassName}`}>
 			<Tooltip title="Show in Context">
 				<Button
-					variant="ghost"
-					color="secondary"
-					size="sm"
-					icon
-					aria-label="Show in Context"
+					size="small"
+					icon={<TextSelect size={14} />}
+					className="show-context-btn"
 					onClick={handleShowContext}
-					testId="log-line-show-context"
-				>
-					<TextSelect size={14} />
-				</Button>
+					data-testid="log-line-show-context"
+				/>
 			</Tooltip>
-			<span className="copy-log-btn">
-				<Tooltip title="Copy Link">
-					<Button
-						variant="ghost"
-						color="secondary"
-						size="sm"
-						icon
-						aria-label="Copy Link"
-						onClick={onLogCopy}
-						testId="log-line-copy-link"
-					>
-						<Link size={14} />
-					</Button>
-				</Tooltip>
-			</span>
+			<Tooltip title="Copy Link">
+				<Button
+					size="small"
+					icon={<Link size={14} />}
+					onClick={onLogCopy}
+					className="copy-log-btn"
+					data-testid="log-line-copy-link"
+				/>
+			</Tooltip>
 		</div>
 	);
 }
+
+LogLinesActionButtons.defaultProps = {
+	customClassName: '',
+};
 
 export default memo(LogLinesActionButtons);

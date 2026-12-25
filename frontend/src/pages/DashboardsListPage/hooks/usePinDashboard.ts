@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 import { toast } from '@signozhq/ui/toast';
 import {
 	invalidateListDashboardsForUserV2,
@@ -62,5 +62,5 @@ export function usePinDashboard(): UsePinDashboardResult {
 		[pin, unpin],
 	);
 
-	return { togglePin, isUpdating: pin.isPending || unpin.isPending };
+	return { togglePin, isUpdating: pin.isLoading || unpin.isLoading };
 }

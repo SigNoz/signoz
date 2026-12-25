@@ -4,22 +4,18 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	AuthtypesPostableAuthClientDTO,
@@ -74,15 +70,7 @@ export const listAuthClients = (
 };
 
 export const getListAuthClientsQueryKey = (params?: ListAuthClientsParams) => {
-	const queryKey = [
-		`/api/v1/auth_clients`,
-		...(params ? [params] : []),
-	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof listAuthClients>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v1/auth_clients`, ...(params ? [params] : [])] as const;
 };
 
 export const getListAuthClientsQueryOptions = <
@@ -91,8 +79,10 @@ export const getListAuthClientsQueryOptions = <
 >(
 	params?: ListAuthClientsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listAuthClients>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listAuthClients>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -108,13 +98,7 @@ export const getListAuthClientsQueryOptions = <
 		Awaited<ReturnType<typeof listAuthClients>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listAuthClients>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ListAuthClientsQueryResult = NonNullable<
@@ -123,127 +107,33 @@ export type ListAuthClientsQueryResult = NonNullable<
 export type ListAuthClientsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns a page of the auth clients for an organisation. `query` is a filter expression over name, display_name, type, enabled, created_at and updated_at, for example `type = 'custom' AND enabled = true`; `sort`/`order` pick the ordering and `limit`/`offset` the page.
  * @summary List auth clients
  */
-export function useListAuthClients<
-	TData = Awaited<ReturnType<typeof listAuthClients>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: undefined | ListAuthClientsParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listAuthClients>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listAuthClients>>,
-					TError,
-					Awaited<ReturnType<typeof listAuthClients>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listAuthClients>>,
-		TError
-	>;
-};
-/**
- * Returns a page of the auth clients for an organisation. `query` is a filter expression over name, display_name, type, enabled, created_at and updated_at, for example `type = 'custom' AND enabled = true`; `sort`/`order` pick the ordering and `limit`/`offset` the page.
- * @summary List auth clients
- */
+
 export function useListAuthClients<
 	TData = Awaited<ReturnType<typeof listAuthClients>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: ListAuthClientsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listAuthClients>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listAuthClients>>,
-					TError,
-					Awaited<ReturnType<typeof listAuthClients>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listAuthClients>>,
-		TError
-	>;
-};
-/**
- * Returns a page of the auth clients for an organisation. `query` is a filter expression over name, display_name, type, enabled, created_at and updated_at, for example `type = 'custom' AND enabled = true`; `sort`/`order` pick the ordering and `limit`/`offset` the page.
- * @summary List auth clients
- */
-export function useListAuthClients<
-	TData = Awaited<ReturnType<typeof listAuthClients>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListAuthClientsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listAuthClients>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listAuthClients>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listAuthClients>>,
-		TError
-	>;
-};
-/**
- * Returns a page of the auth clients for an organisation. `query` is a filter expression over name, display_name, type, enabled, created_at and updated_at, for example `type = 'custom' AND enabled = true`; `sort`/`order` pick the ordering and `limit`/`offset` the page.
- * @summary List auth clients
- */
-export function useListAuthClients<
-	TData = Awaited<ReturnType<typeof listAuthClients>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListAuthClientsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listAuthClients>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listAuthClients>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getListAuthClientsQueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listAuthClients>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useListAuthClients} query
+ * @summary List auth clients
  */
 export const invalidateListAuthClients = async (
 	queryClient: QueryClient,
@@ -275,9 +165,6 @@ export const createAuthClient = (
 	});
 };
 
-export const getCreateAuthClientMutationKey = () =>
-	['createAuthClient'] as const;
-
 export const getCreateAuthClientMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -285,16 +172,16 @@ export const getCreateAuthClientMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createAuthClient>>,
 		TError,
-		CreateAuthClientMutationVariables,
+		{ data?: BodyType<AuthtypesPostableAuthClientDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createAuthClient>>,
 	TError,
-	CreateAuthClientMutationVariables,
+	{ data?: BodyType<AuthtypesPostableAuthClientDTO> },
 	TContext
 > => {
-	const mutationKey = getCreateAuthClientMutationKey();
+	const mutationKey = ['createAuthClient'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -305,7 +192,7 @@ export const getCreateAuthClientMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createAuthClient>>,
-		CreateAuthClientMutationVariables
+		{ data?: BodyType<AuthtypesPostableAuthClientDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -322,34 +209,27 @@ export type CreateAuthClientMutationBody =
 	| BodyType<AuthtypesPostableAuthClientDTO>
 	| undefined;
 export type CreateAuthClientMutationError = ErrorType<RenderErrorResponseDTO>;
-export type CreateAuthClientMutationVariables = {
-	data?: BodyType<AuthtypesPostableAuthClientDTO>;
-};
 
 /**
- * Creates a custom auth client in the organisation and returns its ID. SigNoz generates the `clientId`. Names must be unique in the organisation, and names starting with `signoz` are reserved for managed auth clients.
  * @summary Create auth client
  */
 export const useCreateAuthClient = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof createAuthClient>>,
-			TError,
-			CreateAuthClientMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof createAuthClient>>,
+		TError,
+		{ data?: BodyType<AuthtypesPostableAuthClientDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof createAuthClient>>,
 	TError,
-	CreateAuthClientMutationVariables,
+	{ data?: BodyType<AuthtypesPostableAuthClientDTO> },
 	TContext
 > => {
-	return useMutation(getCreateAuthClientMutationOptions(options), queryClient);
+	return useMutation(getCreateAuthClientMutationOptions(options));
 };
 /**
  * Deletes a custom auth client. Managed auth clients cannot be deleted.
@@ -366,9 +246,6 @@ export const deleteAuthClient = (
 	});
 };
 
-export const getDeleteAuthClientMutationKey = () =>
-	['deleteAuthClient'] as const;
-
 export const getDeleteAuthClientMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -376,16 +253,16 @@ export const getDeleteAuthClientMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteAuthClient>>,
 		TError,
-		DeleteAuthClientMutationVariables,
+		{ pathParams: DeleteAuthClientPathParameters },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteAuthClient>>,
 	TError,
-	DeleteAuthClientMutationVariables,
+	{ pathParams: DeleteAuthClientPathParameters },
 	TContext
 > => {
-	const mutationKey = getDeleteAuthClientMutationKey();
+	const mutationKey = ['deleteAuthClient'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -396,7 +273,7 @@ export const getDeleteAuthClientMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteAuthClient>>,
-		DeleteAuthClientMutationVariables
+		{ pathParams: DeleteAuthClientPathParameters }
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -411,34 +288,27 @@ export type DeleteAuthClientMutationResult = NonNullable<
 >;
 
 export type DeleteAuthClientMutationError = ErrorType<RenderErrorResponseDTO>;
-export type DeleteAuthClientMutationVariables = {
-	pathParams: DeleteAuthClientPathParameters;
-};
 
 /**
- * Deletes a custom auth client. Managed auth clients cannot be deleted.
  * @summary Delete auth client
  */
 export const useDeleteAuthClient = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof deleteAuthClient>>,
-			TError,
-			DeleteAuthClientMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof deleteAuthClient>>,
+		TError,
+		{ pathParams: DeleteAuthClientPathParameters },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof deleteAuthClient>>,
 	TError,
-	DeleteAuthClientMutationVariables,
+	{ pathParams: DeleteAuthClientPathParameters },
 	TContext
 > => {
-	return useMutation(getDeleteAuthClientMutationOptions(options), queryClient);
+	return useMutation(getDeleteAuthClientMutationOptions(options));
 };
 /**
  * Returns an auth client of the organisation by ID.
@@ -458,12 +328,7 @@ export const getAuthClient = (
 export const getGetAuthClientQueryKey = ({
 	id,
 }: GetAuthClientPathParameters) => {
-	const queryKey = [`/api/v1/auth_clients/${id}`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getAuthClient>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v1/auth_clients/${id}`] as const;
 };
 
 export const getGetAuthClientQueryOptions = <
@@ -472,8 +337,10 @@ export const getGetAuthClientQueryOptions = <
 >(
 	{ id }: GetAuthClientPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getAuthClient>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getAuthClient>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -494,13 +361,7 @@ export const getGetAuthClientQueryOptions = <
 		Awaited<ReturnType<typeof getAuthClient>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getAuthClient>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetAuthClientQueryResult = NonNullable<
@@ -509,111 +370,33 @@ export type GetAuthClientQueryResult = NonNullable<
 export type GetAuthClientQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns an auth client of the organisation by ID.
  * @summary Get auth client by ID
  */
-export function useGetAuthClient<
-	TData = Awaited<ReturnType<typeof getAuthClient>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetAuthClientPathParameters,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getAuthClient>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getAuthClient>>,
-					TError,
-					Awaited<ReturnType<typeof getAuthClient>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAuthClient>>, TError>;
-};
-/**
- * Returns an auth client of the organisation by ID.
- * @summary Get auth client by ID
- */
-export function useGetAuthClient<
-	TData = Awaited<ReturnType<typeof getAuthClient>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetAuthClientPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getAuthClient>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getAuthClient>>,
-					TError,
-					Awaited<ReturnType<typeof getAuthClient>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAuthClient>>, TError>;
-};
-/**
- * Returns an auth client of the organisation by ID.
- * @summary Get auth client by ID
- */
-export function useGetAuthClient<
-	TData = Awaited<ReturnType<typeof getAuthClient>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetAuthClientPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getAuthClient>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAuthClient>>, TError>;
-};
-/**
- * Returns an auth client of the organisation by ID.
- * @summary Get auth client by ID
- */
+
 export function useGetAuthClient<
 	TData = Awaited<ReturnType<typeof getAuthClient>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetAuthClientPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getAuthClient>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getAuthClient>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAuthClient>>, TError>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetAuthClientQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getAuthClient>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetAuthClient} query
+ * @summary Get auth client by ID
  */
 export const invalidateGetAuthClient = async (
 	queryClient: QueryClient,
@@ -646,9 +429,6 @@ export const updateAuthClient = (
 	});
 };
 
-export const getUpdateAuthClientMutationKey = () =>
-	['updateAuthClient'] as const;
-
 export const getUpdateAuthClientMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -656,16 +436,22 @@ export const getUpdateAuthClientMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateAuthClient>>,
 		TError,
-		UpdateAuthClientMutationVariables,
+		{
+			pathParams: UpdateAuthClientPathParameters;
+			data?: BodyType<AuthtypesUpdatableAuthClientDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateAuthClient>>,
 	TError,
-	UpdateAuthClientMutationVariables,
+	{
+		pathParams: UpdateAuthClientPathParameters;
+		data?: BodyType<AuthtypesUpdatableAuthClientDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getUpdateAuthClientMutationKey();
+	const mutationKey = ['updateAuthClient'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -676,7 +462,10 @@ export const getUpdateAuthClientMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateAuthClient>>,
-		UpdateAuthClientMutationVariables
+		{
+			pathParams: UpdateAuthClientPathParameters;
+			data?: BodyType<AuthtypesUpdatableAuthClientDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -693,33 +482,31 @@ export type UpdateAuthClientMutationBody =
 	| BodyType<AuthtypesUpdatableAuthClientDTO>
 	| undefined;
 export type UpdateAuthClientMutationError = ErrorType<RenderErrorResponseDTO>;
-export type UpdateAuthClientMutationVariables = {
-	pathParams: UpdateAuthClientPathParameters;
-	data?: BodyType<AuthtypesUpdatableAuthClientDTO>;
-};
 
 /**
- * Updates a custom auth client. Only the fields sent change; `name` and `clientId` cannot change. Managed auth clients cannot be updated.
  * @summary Update auth client
  */
 export const useUpdateAuthClient = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof updateAuthClient>>,
-			TError,
-			UpdateAuthClientMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof updateAuthClient>>,
+		TError,
+		{
+			pathParams: UpdateAuthClientPathParameters;
+			data?: BodyType<AuthtypesUpdatableAuthClientDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof updateAuthClient>>,
 	TError,
-	UpdateAuthClientMutationVariables,
+	{
+		pathParams: UpdateAuthClientPathParameters;
+		data?: BodyType<AuthtypesUpdatableAuthClientDTO>;
+	},
 	TContext
 > => {
-	return useMutation(getUpdateAuthClientMutationOptions(options), queryClient);
+	return useMutation(getUpdateAuthClientMutationOptions(options));
 };

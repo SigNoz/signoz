@@ -16,4 +16,9 @@
 		align-items: center;
 		gap: 6px;
 	}
+	&__download {
+		.ant-btn-icon {
+			margin: 0 !important;
+		}
+	}
 }

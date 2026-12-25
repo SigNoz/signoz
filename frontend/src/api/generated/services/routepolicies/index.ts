@@ -4,22 +4,18 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	AlertmanagertypesPostableRoutePolicyDTO,
@@ -69,24 +65,17 @@ export const getAllRoutePolicies = (signal?: AbortSignal) => {
 };
 
 export const getGetAllRoutePoliciesQueryKey = () => {
-	const queryKey = [`/api/v1/route_policies`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getAllRoutePolicies>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v1/route_policies`] as const;
 };
 
 export const getGetAllRoutePoliciesQueryOptions = <
 	TData = Awaited<ReturnType<typeof getAllRoutePolicies>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: Partial<
-		UseQueryOptions<
-			Awaited<ReturnType<typeof getAllRoutePolicies>>,
-			TError,
-			TData
-		>
+	query?: UseQueryOptions<
+		Awaited<ReturnType<typeof getAllRoutePolicies>>,
+		TError,
+		TData
 	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
@@ -101,13 +90,7 @@ export const getGetAllRoutePoliciesQueryOptions = <
 		Awaited<ReturnType<typeof getAllRoutePolicies>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getAllRoutePolicies>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetAllRoutePoliciesQueryResult = NonNullable<
@@ -116,139 +99,30 @@ export type GetAllRoutePoliciesQueryResult = NonNullable<
 export type GetAllRoutePoliciesQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint lists all route policies for the organization
  * @summary List route policies
  */
+
 export function useGetAllRoutePolicies<
 	TData = Awaited<ReturnType<typeof getAllRoutePolicies>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getAllRoutePolicies>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getAllRoutePolicies>>,
-					TError,
-					Awaited<ReturnType<typeof getAllRoutePolicies>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
+>(options?: {
+	query?: UseQueryOptions<
 		Awaited<ReturnType<typeof getAllRoutePolicies>>,
-		TError
+		TError,
+		TData
 	>;
-};
-/**
- * This endpoint lists all route policies for the organization
- * @summary List route policies
- */
-export function useGetAllRoutePolicies<
-	TData = Awaited<ReturnType<typeof getAllRoutePolicies>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getAllRoutePolicies>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getAllRoutePolicies>>,
-					TError,
-					Awaited<ReturnType<typeof getAllRoutePolicies>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getAllRoutePolicies>>,
-		TError
-	>;
-};
-/**
- * This endpoint lists all route policies for the organization
- * @summary List route policies
- */
-export function useGetAllRoutePolicies<
-	TData = Awaited<ReturnType<typeof getAllRoutePolicies>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getAllRoutePolicies>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getAllRoutePolicies>>,
-		TError
-	>;
-};
-/**
- * This endpoint lists all route policies for the organization
- * @summary List route policies
- */
-export function useGetAllRoutePolicies<
-	TData = Awaited<ReturnType<typeof getAllRoutePolicies>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getAllRoutePolicies>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getAllRoutePolicies>>,
-		TError
-	>;
-} {
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetAllRoutePoliciesQueryOptions(options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getAllRoutePolicies>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetAllRoutePolicies} query
+ * @summary List route policies
  */
 export const invalidateGetAllRoutePolicies = async (
 	queryClient: QueryClient,
@@ -279,9 +153,6 @@ export const createRoutePolicy = (
 	});
 };
 
-export const getCreateRoutePolicyMutationKey = () =>
-	['createRoutePolicy'] as const;
-
 export const getCreateRoutePolicyMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -289,16 +160,16 @@ export const getCreateRoutePolicyMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createRoutePolicy>>,
 		TError,
-		CreateRoutePolicyMutationVariables,
+		{ data?: BodyType<AlertmanagertypesPostableRoutePolicyDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createRoutePolicy>>,
 	TError,
-	CreateRoutePolicyMutationVariables,
+	{ data?: BodyType<AlertmanagertypesPostableRoutePolicyDTO> },
 	TContext
 > => {
-	const mutationKey = getCreateRoutePolicyMutationKey();
+	const mutationKey = ['createRoutePolicy'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -309,7 +180,7 @@ export const getCreateRoutePolicyMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createRoutePolicy>>,
-		CreateRoutePolicyMutationVariables
+		{ data?: BodyType<AlertmanagertypesPostableRoutePolicyDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -326,34 +197,27 @@ export type CreateRoutePolicyMutationBody =
 	| BodyType<AlertmanagertypesPostableRoutePolicyDTO>
 	| undefined;
 export type CreateRoutePolicyMutationError = ErrorType<RenderErrorResponseDTO>;
-export type CreateRoutePolicyMutationVariables = {
-	data?: BodyType<AlertmanagertypesPostableRoutePolicyDTO>;
-};
 
 /**
- * This endpoint creates a route policy
  * @summary Create route policy
  */
 export const useCreateRoutePolicy = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof createRoutePolicy>>,
-			TError,
-			CreateRoutePolicyMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof createRoutePolicy>>,
+		TError,
+		{ data?: BodyType<AlertmanagertypesPostableRoutePolicyDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof createRoutePolicy>>,
 	TError,
-	CreateRoutePolicyMutationVariables,
+	{ data?: BodyType<AlertmanagertypesPostableRoutePolicyDTO> },
 	TContext
 > => {
-	return useMutation(getCreateRoutePolicyMutationOptions(options), queryClient);
+	return useMutation(getCreateRoutePolicyMutationOptions(options));
 };
 /**
  * This endpoint deletes a route policy by ID
@@ -370,9 +234,6 @@ export const deleteRoutePolicyByID = (
 	});
 };
 
-export const getDeleteRoutePolicyByIDMutationKey = () =>
-	['deleteRoutePolicyByID'] as const;
-
 export const getDeleteRoutePolicyByIDMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -380,16 +241,16 @@ export const getDeleteRoutePolicyByIDMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteRoutePolicyByID>>,
 		TError,
-		DeleteRoutePolicyByIDMutationVariables,
+		{ pathParams: DeleteRoutePolicyByIDPathParameters },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteRoutePolicyByID>>,
 	TError,
-	DeleteRoutePolicyByIDMutationVariables,
+	{ pathParams: DeleteRoutePolicyByIDPathParameters },
 	TContext
 > => {
-	const mutationKey = getDeleteRoutePolicyByIDMutationKey();
+	const mutationKey = ['deleteRoutePolicyByID'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -400,7 +261,7 @@ export const getDeleteRoutePolicyByIDMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteRoutePolicyByID>>,
-		DeleteRoutePolicyByIDMutationVariables
+		{ pathParams: DeleteRoutePolicyByIDPathParameters }
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -416,37 +277,27 @@ export type DeleteRoutePolicyByIDMutationResult = NonNullable<
 
 export type DeleteRoutePolicyByIDMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type DeleteRoutePolicyByIDMutationVariables = {
-	pathParams: DeleteRoutePolicyByIDPathParameters;
-};
 
 /**
- * This endpoint deletes a route policy by ID
  * @summary Delete route policy
  */
 export const useDeleteRoutePolicyByID = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof deleteRoutePolicyByID>>,
-			TError,
-			DeleteRoutePolicyByIDMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof deleteRoutePolicyByID>>,
+		TError,
+		{ pathParams: DeleteRoutePolicyByIDPathParameters },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof deleteRoutePolicyByID>>,
 	TError,
-	DeleteRoutePolicyByIDMutationVariables,
+	{ pathParams: DeleteRoutePolicyByIDPathParameters },
 	TContext
 > => {
-	return useMutation(
-		getDeleteRoutePolicyByIDMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getDeleteRoutePolicyByIDMutationOptions(options));
 };
 /**
  * This endpoint returns a route policy by ID
@@ -466,12 +317,7 @@ export const getRoutePolicyByID = (
 export const getGetRoutePolicyByIDQueryKey = ({
 	id,
 }: GetRoutePolicyByIDPathParameters) => {
-	const queryKey = [`/api/v1/route_policies/${id}`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getRoutePolicyByID>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v1/route_policies/${id}`] as const;
 };
 
 export const getGetRoutePolicyByIDQueryOptions = <
@@ -480,12 +326,10 @@ export const getGetRoutePolicyByIDQueryOptions = <
 >(
 	{ id }: GetRoutePolicyByIDPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRoutePolicyByID>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getRoutePolicyByID>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -507,13 +351,7 @@ export const getGetRoutePolicyByIDQueryOptions = <
 		Awaited<ReturnType<typeof getRoutePolicyByID>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getRoutePolicyByID>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetRoutePolicyByIDQueryResult = NonNullable<
@@ -522,143 +360,33 @@ export type GetRoutePolicyByIDQueryResult = NonNullable<
 export type GetRoutePolicyByIDQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns a route policy by ID
  * @summary Get route policy by ID
  */
-export function useGetRoutePolicyByID<
-	TData = Awaited<ReturnType<typeof getRoutePolicyByID>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRoutePolicyByIDPathParameters,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRoutePolicyByID>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getRoutePolicyByID>>,
-					TError,
-					Awaited<ReturnType<typeof getRoutePolicyByID>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRoutePolicyByID>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns a route policy by ID
- * @summary Get route policy by ID
- */
-export function useGetRoutePolicyByID<
-	TData = Awaited<ReturnType<typeof getRoutePolicyByID>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRoutePolicyByIDPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRoutePolicyByID>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getRoutePolicyByID>>,
-					TError,
-					Awaited<ReturnType<typeof getRoutePolicyByID>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRoutePolicyByID>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns a route policy by ID
- * @summary Get route policy by ID
- */
-export function useGetRoutePolicyByID<
-	TData = Awaited<ReturnType<typeof getRoutePolicyByID>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRoutePolicyByIDPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRoutePolicyByID>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRoutePolicyByID>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns a route policy by ID
- * @summary Get route policy by ID
- */
+
 export function useGetRoutePolicyByID<
 	TData = Awaited<ReturnType<typeof getRoutePolicyByID>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetRoutePolicyByIDPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRoutePolicyByID>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getRoutePolicyByID>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRoutePolicyByID>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetRoutePolicyByIDQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getRoutePolicyByID>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetRoutePolicyByID} query
+ * @summary Get route policy by ID
  */
 export const invalidateGetRoutePolicyByID = async (
 	queryClient: QueryClient,
@@ -691,9 +419,6 @@ export const updateRoutePolicy = (
 	});
 };
 
-export const getUpdateRoutePolicyMutationKey = () =>
-	['updateRoutePolicy'] as const;
-
 export const getUpdateRoutePolicyMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -701,16 +426,22 @@ export const getUpdateRoutePolicyMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateRoutePolicy>>,
 		TError,
-		UpdateRoutePolicyMutationVariables,
+		{
+			pathParams: UpdateRoutePolicyPathParameters;
+			data?: BodyType<AlertmanagertypesPostableRoutePolicyDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateRoutePolicy>>,
 	TError,
-	UpdateRoutePolicyMutationVariables,
+	{
+		pathParams: UpdateRoutePolicyPathParameters;
+		data?: BodyType<AlertmanagertypesPostableRoutePolicyDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getUpdateRoutePolicyMutationKey();
+	const mutationKey = ['updateRoutePolicy'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -721,7 +452,10 @@ export const getUpdateRoutePolicyMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateRoutePolicy>>,
-		UpdateRoutePolicyMutationVariables
+		{
+			pathParams: UpdateRoutePolicyPathParameters;
+			data?: BodyType<AlertmanagertypesPostableRoutePolicyDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -738,33 +472,31 @@ export type UpdateRoutePolicyMutationBody =
 	| BodyType<AlertmanagertypesPostableRoutePolicyDTO>
 	| undefined;
 export type UpdateRoutePolicyMutationError = ErrorType<RenderErrorResponseDTO>;
-export type UpdateRoutePolicyMutationVariables = {
-	pathParams: UpdateRoutePolicyPathParameters;
-	data?: BodyType<AlertmanagertypesPostableRoutePolicyDTO>;
-};
 
 /**
- * This endpoint updates a route policy by ID
  * @summary Update route policy
  */
 export const useUpdateRoutePolicy = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof updateRoutePolicy>>,
-			TError,
-			UpdateRoutePolicyMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof updateRoutePolicy>>,
+		TError,
+		{
+			pathParams: UpdateRoutePolicyPathParameters;
+			data?: BodyType<AlertmanagertypesPostableRoutePolicyDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof updateRoutePolicy>>,
 	TError,
-	UpdateRoutePolicyMutationVariables,
+	{
+		pathParams: UpdateRoutePolicyPathParameters;
+		data?: BodyType<AlertmanagertypesPostableRoutePolicyDTO>;
+	},
 	TContext
 > => {
-	return useMutation(getUpdateRoutePolicyMutationOptions(options), queryClient);
+	return useMutation(getUpdateRoutePolicyMutationOptions(options));
 };

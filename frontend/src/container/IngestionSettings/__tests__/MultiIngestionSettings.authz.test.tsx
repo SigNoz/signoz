@@ -110,7 +110,9 @@ async function expandKey(
 	user: ReturnType<typeof userEvent.setup>,
 	name: string,
 ): Promise<void> {
-	await user.click(await screen.findByRole('button', { name }));
+	await user.click(
+		await screen.findByRole('button', { name: new RegExp(`right ${name}`, 'i') }),
+	);
 	await screen.findByText('LIMITS');
 }
 
@@ -210,15 +212,10 @@ describe('MultiIngestionSettings authz', () => {
 				settledButton('ingestion-key-add-btn'),
 			).resolves.not.toHaveAttribute('aria-disabled', 'true');
 			await user.click(screen.getByTestId('ingestion-key-add-btn'));
-			await user.type(
-				await screen.findByTestId('ingestion-key-name-field'),
-				'new-key',
-			);
-			await user.click(screen.getByTestId('ingestion-key-expiration'));
+			await user.type(await screen.findByLabelText('Name'), 'new-key');
+			await user.click(screen.getByLabelText('Expiration'));
 			await user.click(
-				await screen.findByTestId(
-					`ingestion-key-expiration-calendar-button-${dayjs().add(1, 'day').format('DD-MM-YYYY')}`,
-				),
+				await screen.findByTitle(dayjs().add(1, 'day').format('YYYY-MM-DD')),
 			);
 			await user.click(screen.getByTestId('create-new-key'));
 

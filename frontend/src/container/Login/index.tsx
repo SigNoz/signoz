@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { useQuery } from 'react-query';
 import { Button } from '@signozhq/ui/button';
-import { Input } from '@signozhq/ui/input';
-import { Select, SelectItemKind } from '@signozhq/ui/select';
+import { Form, Input, Select } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import getVersion from 'api/v1/version/get';
 import get from 'api/v2/sessions/context/get';
@@ -20,7 +18,7 @@ import { SessionsContext } from 'types/api/v2/sessions/context/get';
 
 import tvUrl from '@/assets/svgs/tv.svg';
 
-import styles from './Login.module.scss';
+import { FormContainer, Label, ParentContainer } from './styles';
 
 import './Login.styles.scss';
 
@@ -40,6 +38,7 @@ type FormValues = {
 	email: string;
 	password: string;
 	orgId: string;
+	url: string;
 };
 
 const ENTER_VALID_EMAIL = 'Enter a valid email address';
@@ -66,16 +65,13 @@ function Login(): JSX.Element {
 	const [sessionsOrgId, setSessionsOrgId] = useState<string>('');
 	const [sessionsContextLoading, setIsLoadingSessionsContext] =
 		useState<boolean>(false);
-	const { register, handleSubmit, getValues, setValue, watch } =
-		useForm<FormValues>({
-			defaultValues: { email: '', password: '', orgId: '' },
-		});
+	const [form] = Form.useForm<FormValues>();
 	const [errorMessage, setErrorMessage] = useState<APIError>();
 
 	// Watch form values for validation
-	const email = watch('email');
-	const password = watch('password');
-	const orgId = watch('orgId');
+	const email = Form.useWatch('email', form);
+	const password = Form.useWatch('password', form);
+	const orgId = Form.useWatch('orgId', form);
 
 	// setupCompleted information to route to signup page in case setup is incomplete
 	const {
@@ -102,7 +98,7 @@ function Login(): JSX.Element {
 
 	// fetch the sessions context post user entering the email
 	const onNextHandler = async (): Promise<void> => {
-		const email = getValues('email');
+		const email = form.getFieldValue('email');
 		setIsLoadingSessionsContext(true);
 		setErrorMessage(undefined);
 
@@ -145,30 +141,28 @@ function Login(): JSX.Element {
 		return isPasswordAuthN || isPasswordAuthNEnabled;
 	}, [sessionsContext, sessionsOrgId, isPasswordAuthNEnabled]);
 
-	const callbackAuthNUrl = useMemo((): string | undefined => {
+	const isCallbackAuthN = useMemo((): boolean => {
 		if (!sessionsContext) {
-			return undefined;
+			return false;
 		}
 
 		if (!sessionsOrgId) {
-			return undefined;
+			return false;
 		}
 
-		let callbackUrl: string | undefined;
+		let isCallbackAuthN = false;
 		sessionsContext.orgs.forEach((orgSession) => {
 			if (
 				orgSession.id === sessionsOrgId &&
 				orgSession.authNSupport?.callback?.length > 0
 			) {
-				callbackUrl = orgSession.authNSupport.callback[0].url;
+				isCallbackAuthN = true;
+				form.setFieldValue('url', orgSession.authNSupport.callback[0].url);
 			}
 		});
 
-		return callbackUrl;
-	}, [sessionsContext, sessionsOrgId]);
-
-	const isCallbackAuthN =
-		callbackAuthNUrl !== undefined && !isPasswordAuthNEnabled;
+		return isCallbackAuthN && !isPasswordAuthNEnabled;
+	}, [sessionsContext, sessionsOrgId, isPasswordAuthNEnabled, form]);
 
 	const sessionsOrgWarning = useMemo((): ErrorV2 | null => {
 		if (!sessionsContext) {
@@ -202,9 +196,9 @@ function Login(): JSX.Element {
 
 		try {
 			if (isPasswordAuthN) {
-				const email = getValues('email');
+				const email = form.getFieldValue('email');
 
-				const password = getValues('password');
+				const password = form.getFieldValue('password');
 
 				const createSessionEmailPasswordResponse = await post({
 					email,
@@ -217,9 +211,11 @@ function Login(): JSX.Element {
 					createSessionEmailPasswordResponse.data.refreshToken,
 				);
 			}
-			if (isCallbackAuthN && callbackAuthNUrl !== undefined) {
+			if (isCallbackAuthN) {
+				const url = form.getFieldValue('url');
+
 				// oxlint-disable-next-line signoz/no-raw-absolute-path
-				window.location.href = callbackAuthNUrl;
+				window.location.href = url;
 			}
 		} catch (error) {
 			setErrorMessage(error as APIError);
@@ -229,7 +225,7 @@ function Login(): JSX.Element {
 	};
 
 	const handleForgotPasswordClick = useCallback((): void => {
-		const email = getValues('email');
+		const email = form.getFieldValue('email');
 
 		if (!email || !sessionsContext || !sessionsContext?.orgs?.length) {
 			return;
@@ -242,7 +238,7 @@ function Login(): JSX.Element {
 				orgs: sessionsContext.orgs,
 			},
 		});
-	}, [getValues, sessionsContext, sessionsOrgId]);
+	}, [form, sessionsContext, sessionsOrgId]);
 
 	useEffect(() => {
 		if (callbackAuthError) {
@@ -306,7 +302,7 @@ function Login(): JSX.Element {
 
 	return (
 		<div className="login-form-container">
-			<form className={styles.form} onSubmit={handleSubmit(onSubmitHandler)}>
+			<FormContainer form={form} onFinish={onSubmitHandler}>
 				<div className="login-form-header">
 					<div className="login-form-emoji">
 						<img src={tvUrl} alt="TV" width="32" height="32" />
@@ -339,61 +335,47 @@ function Login(): JSX.Element {
 				</div>
 
 				<div className="login-form-card">
-					<div className={styles.parentContainer}>
-						<label className={styles.label} htmlFor="signupEmail">
-							Email address
-						</label>
-						<Input
-							type="email"
-							id="email"
-							testId="email"
-							required
-							placeholder="e.g. john@signoz.io"
-							disabled={versionLoading}
-							disabledTooltip={undefined}
-							onKeyDown={(event): void => {
-								if (event.key === 'Enter') {
-									void onNextHandler();
-								}
-							}}
-							{...register('email')}
-						/>
-					</div>
+					<ParentContainer>
+						<Label htmlFor="signupEmail">Email address</Label>
+						<FormContainer.Item name="email">
+							<Input
+								type="email"
+								id="email"
+								data-testid="email"
+								required
+								placeholder="e.g. john@signoz.io"
+								disabled={versionLoading}
+								className="login-form-input"
+								onPressEnter={onNextHandler}
+							/>
+						</FormContainer.Item>
+					</ParentContainer>
 
 					{sessionsContext && sessionsContext.orgs.length > 1 && (
-						<div className={styles.parentContainer}>
-							<label className={styles.label} htmlFor="orgId">
-								Organization Name
-							</label>
-							<Select
-								id="orgId"
-								testId="orgId"
-								nullable
-								width="100%"
-								placeholder="Select your organization"
-								items={sessionsContext.orgs.map((org) => ({
-									type: SelectItemKind.Item,
-									value: org.id,
-									label: org.name || 'default',
-								}))}
-								value={orgId || null}
-								onChange={(value): void => {
-									if (value === null) {
-										return;
-									}
-									setValue('orgId', value);
-									setSessionsOrgId(value);
-								}}
-							/>
-						</div>
+						<ParentContainer>
+							<Label htmlFor="orgId">Organization Name</Label>
+							<FormContainer.Item name="orgId">
+								<Select
+									id="orgId"
+									data-testid="orgId"
+									className="login-form-input login-form-select-no-border"
+									placeholder="Select your organization"
+									options={sessionsContext.orgs.map((org) => ({
+										value: org.id,
+										label: org.name || 'default',
+									}))}
+									onChange={(value: string): void => {
+										setSessionsOrgId(value);
+									}}
+								/>
+							</FormContainer.Item>
+						</ParentContainer>
 					)}
 
 					{sessionsContext && isPasswordAuthN && (
-						<div className={styles.parentContainer}>
+						<ParentContainer>
 							<div className="password-label-container">
-								<label className={styles.label} htmlFor="Password">
-									Password
-								</label>
+								<Label htmlFor="Password">Password</Label>
 								<Button
 									variant="link"
 									color="secondary"
@@ -406,16 +388,17 @@ function Login(): JSX.Element {
 									Forgot password?
 								</Button>
 							</div>
-							<Input.Password
-								required
-								placeholder="Enter password"
-								id="currentPassword"
-								testId="password"
-								disabled={isSubmitting}
-								disabledTooltip="Signing you in"
-								{...register('password')}
-							/>
-						</div>
+							<FormContainer.Item name="password">
+								<Input.Password
+									required
+									placeholder="Enter password"
+									id="currentPassword"
+									data-testid="password"
+									disabled={isSubmitting}
+									className="login-form-input"
+								/>
+							</FormContainer.Item>
+						</ParentContainer>
 					)}
 				</div>
 
@@ -475,7 +458,7 @@ function Login(): JSX.Element {
 						</Button>
 					)}
 				</div>
-			</form>
+			</FormContainer>
 		</div>
 	);
 }

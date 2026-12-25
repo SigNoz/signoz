@@ -1,16 +1,18 @@
 import { useCallback, useMemo } from 'react';
-import { useAppPathname } from 'lib/router/useAppPathname';
-import { useAppSearchParam } from 'lib/router/useAppSearchParam';
+import { useAppLocation } from 'lib/router/useAppLocation';
 
 import { useSafeNavigate } from './useSafeNavigate';
+import useUrlQuery from './useUrlQuery';
 
 const useUrlQueryData = <T>(
 	queryKey: string,
 	defaultData?: T,
 ): UseUrlQueryData<T> => {
-	const pathname = useAppPathname();
-	const query = useAppSearchParam(queryKey);
+	const location = useAppLocation();
+	const urlQuery = useUrlQuery();
 	const { safeNavigate } = useSafeNavigate();
+
+	const query = useMemo(() => urlQuery.get(queryKey), [urlQuery, queryKey]);
 
 	const queryData: T = useMemo(() => {
 		if (query) {
@@ -36,11 +38,11 @@ const useUrlQueryData = <T>(
 			currentUrlQuery.set(queryKey, newQuery);
 
 			// Construct the new URL by combining the current pathname with the updated query string
-			const generatedUrl = `${pathname}?${currentUrlQuery.toString()}`;
+			const generatedUrl = `${location.pathname}?${currentUrlQuery.toString()}`;
 
 			safeNavigate(generatedUrl);
 		},
-		[pathname, queryKey, safeNavigate],
+		[location.pathname, queryKey, safeNavigate],
 	);
 
 	return {

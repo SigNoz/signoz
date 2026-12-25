@@ -1,10 +1,15 @@
 .left-toolbar {
 	display: flex;
 	align-items: center;
-	min-width: max-content;
 
-	.filter-toggle {
+	.filter-btn {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		box-shadow: none;
+		height: 32px;
 		margin-right: 12px;
+		border: 1px solid var(--l1-border);
 	}
 
 	.left-toolbar-query-actions {
@@ -13,6 +18,48 @@
 		border: 1px solid var(--l1-border);
 		background: var(--l1-background);
 		flex-direction: row;
+		border-bottom: none;
+		margin-bottom: -1px;
+
+		.explorer-view-option {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			flex-direction: row;
+			border: none;
+			padding: 9px;
+			box-shadow: none;
+			border-radius: 0px;
+			border-left: 1px solid var(--l1-border);
+			border-bottom: 1px solid var(--l1-border);
+
+			gap: 8px;
+
+			&.active-tab {
+				background-color: var(--primary-background);
+				border-bottom: 1px solid var(--primary-background);
+				color: var(--primary-foreground);
+
+				&:hover {
+					background-color: var(--primary-background) !important;
+				}
+			}
+
+			&:disabled {
+				background-color: var(--l3-background);
+				opacity: 0.6;
+			}
+
+			&:first-child {
+				border-left: 1px solid transparent;
+			}
+
+			&:hover {
+				background-color: transparent !important;
+				border-left: 1px solid transparent !important;
+				color: var(--l1-foreground);
+			}
+		}
 	}
 
 	.frequency-chart-view-controller {

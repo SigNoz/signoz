@@ -1,6 +1,9 @@
-import { Button } from '@signozhq/ui/button';
+import { Color } from '@signozhq/design-tokens';
+import { Button } from 'antd';
 import { ArrowUpRight } from '@signozhq/icons';
 import { openInNewTab } from 'utils/navigation';
+
+import './LearnMore.styles.scss';
 
 type LearnMoreProps = {
 	text?: string;
@@ -8,13 +11,7 @@ type LearnMoreProps = {
 	onClick?: () => void;
 };
 
-const DEFAULT_ON_CLICK = (): void => {};
-
-function LearnMore({
-	text = 'Learn more',
-	url = '',
-	onClick = DEFAULT_ON_CLICK,
-}: LearnMoreProps): JSX.Element {
+function LearnMore({ text, url, onClick }: LearnMoreProps): JSX.Element {
 	const handleClick = (): void => {
 		onClick?.();
 		if (url) {
@@ -22,16 +19,17 @@ function LearnMore({
 		}
 	};
 	return (
-		<Button
-			variant="link"
-			color="primary"
-			size="md"
-			suffix={<ArrowUpRight size={16} />}
-			onClick={handleClick}
-		>
-			{text}
+		<Button type="link" className="learn-more" onClick={handleClick}>
+			<div className="learn-more__text">{text}</div>
+			<ArrowUpRight size={16} color={Color.BG_ROBIN_400} />
 		</Button>
 	);
 }
+
+LearnMore.defaultProps = {
+	text: 'Learn more',
+	url: '',
+	onClick: (): void => {},
+};
 
 export default LearnMore;

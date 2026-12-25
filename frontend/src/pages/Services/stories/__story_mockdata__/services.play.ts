@@ -31,9 +31,13 @@ export const openColumnFilter = async ({
 		{ name: /Application/ },
 		{ timeout: TABLE_TIMEOUT },
 	);
-	await waitFor(() => expect(header.closest('[aria-busy="true"]')).toBeNull(), {
-		timeout: TABLE_TIMEOUT,
-	});
+	await waitFor(
+		() =>
+			expect(
+				header.closest('.ant-table-wrapper')?.querySelector('.ant-spin-spinning'),
+			).toBeNull(),
+		{ timeout: TABLE_TIMEOUT },
+	);
 	const trigger = within(header).getByRole('button');
 
 	await userEvent.click(trigger);

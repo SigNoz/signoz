@@ -4,22 +4,18 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	ActivateLicense201,
@@ -74,9 +70,6 @@ export const activateLicenseDeprecated = (
 	});
 };
 
-export const getActivateLicenseDeprecatedMutationKey = () =>
-	['activateLicenseDeprecated'] as const;
-
 export const getActivateLicenseDeprecatedMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -84,16 +77,16 @@ export const getActivateLicenseDeprecatedMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof activateLicenseDeprecated>>,
 		TError,
-		ActivateLicenseDeprecatedMutationVariables,
+		{ data?: BodyType<LicensetypesPostableLicenseDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof activateLicenseDeprecated>>,
 	TError,
-	ActivateLicenseDeprecatedMutationVariables,
+	{ data?: BodyType<LicensetypesPostableLicenseDTO> },
 	TContext
 > => {
-	const mutationKey = getActivateLicenseDeprecatedMutationKey();
+	const mutationKey = ['activateLicenseDeprecated'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -104,7 +97,7 @@ export const getActivateLicenseDeprecatedMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof activateLicenseDeprecated>>,
-		ActivateLicenseDeprecatedMutationVariables
+		{ data?: BodyType<LicensetypesPostableLicenseDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -122,38 +115,28 @@ export type ActivateLicenseDeprecatedMutationBody =
 	| undefined;
 export type ActivateLicenseDeprecatedMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type ActivateLicenseDeprecatedMutationVariables = {
-	data?: BodyType<LicensetypesPostableLicenseDTO>;
-};
 
 /**
- * This endpoint validates the license key with the upstream server and activates the license for the organization.
  * @deprecated
  * @summary Activate a license.
  */
 export const useActivateLicenseDeprecated = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof activateLicenseDeprecated>>,
-			TError,
-			ActivateLicenseDeprecatedMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof activateLicenseDeprecated>>,
+		TError,
+		{ data?: BodyType<LicensetypesPostableLicenseDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof activateLicenseDeprecated>>,
 	TError,
-	ActivateLicenseDeprecatedMutationVariables,
+	{ data?: BodyType<LicensetypesPostableLicenseDTO> },
 	TContext
 > => {
-	return useMutation(
-		getActivateLicenseDeprecatedMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getActivateLicenseDeprecatedMutationOptions(options));
 };
 /**
  * This endpoint refreshes the active license of the organization from the upstream server.
@@ -167,9 +150,6 @@ export const refreshLicenseDeprecated = (signal?: AbortSignal) => {
 		signal,
 	});
 };
-
-export const getRefreshLicenseDeprecatedMutationKey = () =>
-	['refreshLicenseDeprecated'] as const;
 
 export const getRefreshLicenseDeprecatedMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
@@ -187,7 +167,7 @@ export const getRefreshLicenseDeprecatedMutationOptions = <
 	void,
 	TContext
 > => {
-	const mutationKey = getRefreshLicenseDeprecatedMutationKey();
+	const mutationKey = ['refreshLicenseDeprecated'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -214,33 +194,26 @@ export type RefreshLicenseDeprecatedMutationError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint refreshes the active license of the organization from the upstream server.
  * @deprecated
  * @summary Refresh a license.
  */
 export const useRefreshLicenseDeprecated = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof refreshLicenseDeprecated>>,
-			TError,
-			void,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof refreshLicenseDeprecated>>,
+		TError,
+		void,
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof refreshLicenseDeprecated>>,
 	TError,
 	void,
 	TContext
 > => {
-	return useMutation(
-		getRefreshLicenseDeprecatedMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getRefreshLicenseDeprecatedMutationOptions(options));
 };
 /**
  * This endpoint lists all the licenses of the organization.
@@ -255,20 +228,17 @@ export const listLicenses = (signal?: AbortSignal) => {
 };
 
 export const getListLicensesQueryKey = () => {
-	const queryKey = [`/api/v4/licenses`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof listLicenses>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v4/licenses`] as const;
 };
 
 export const getListLicensesQueryOptions = <
 	TData = Awaited<ReturnType<typeof listLicenses>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: Partial<
-		UseQueryOptions<Awaited<ReturnType<typeof listLicenses>>, TError, TData>
+	query?: UseQueryOptions<
+		Awaited<ReturnType<typeof listLicenses>>,
+		TError,
+		TData
 	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
@@ -283,9 +253,7 @@ export const getListLicensesQueryOptions = <
 		Awaited<ReturnType<typeof listLicenses>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listLicenses>>, TError>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ListLicensesQueryResult = NonNullable<
@@ -294,103 +262,30 @@ export type ListLicensesQueryResult = NonNullable<
 export type ListLicensesQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint lists all the licenses of the organization.
  * @summary List licenses.
  */
+
 export function useListLicenses<
 	TData = Awaited<ReturnType<typeof listLicenses>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listLicenses>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listLicenses>>,
-					TError,
-					Awaited<ReturnType<typeof listLicenses>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listLicenses>>, TError>;
-};
-/**
- * This endpoint lists all the licenses of the organization.
- * @summary List licenses.
- */
-export function useListLicenses<
-	TData = Awaited<ReturnType<typeof listLicenses>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listLicenses>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listLicenses>>,
-					TError,
-					Awaited<ReturnType<typeof listLicenses>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listLicenses>>, TError>;
-};
-/**
- * This endpoint lists all the licenses of the organization.
- * @summary List licenses.
- */
-export function useListLicenses<
-	TData = Awaited<ReturnType<typeof listLicenses>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listLicenses>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listLicenses>>, TError>;
-};
-/**
- * This endpoint lists all the licenses of the organization.
- * @summary List licenses.
- */
-export function useListLicenses<
-	TData = Awaited<ReturnType<typeof listLicenses>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listLicenses>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listLicenses>>, TError>;
-} {
+>(options?: {
+	query?: UseQueryOptions<
+		Awaited<ReturnType<typeof listLicenses>>,
+		TError,
+		TData
+	>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getListLicensesQueryOptions(options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listLicenses>>, TError>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useListLicenses} query
+ * @summary List licenses.
  */
 export const invalidateListLicenses = async (
 	queryClient: QueryClient,
@@ -421,8 +316,6 @@ export const activateLicense = (
 	});
 };
 
-export const getActivateLicenseMutationKey = () => ['activateLicense'] as const;
-
 export const getActivateLicenseMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -430,16 +323,16 @@ export const getActivateLicenseMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof activateLicense>>,
 		TError,
-		ActivateLicenseMutationVariables,
+		{ data?: BodyType<LicensetypesPostableLicenseDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof activateLicense>>,
 	TError,
-	ActivateLicenseMutationVariables,
+	{ data?: BodyType<LicensetypesPostableLicenseDTO> },
 	TContext
 > => {
-	const mutationKey = getActivateLicenseMutationKey();
+	const mutationKey = ['activateLicense'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -450,7 +343,7 @@ export const getActivateLicenseMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof activateLicense>>,
-		ActivateLicenseMutationVariables
+		{ data?: BodyType<LicensetypesPostableLicenseDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -467,34 +360,27 @@ export type ActivateLicenseMutationBody =
 	| BodyType<LicensetypesPostableLicenseDTO>
 	| undefined;
 export type ActivateLicenseMutationError = ErrorType<RenderErrorResponseDTO>;
-export type ActivateLicenseMutationVariables = {
-	data?: BodyType<LicensetypesPostableLicenseDTO>;
-};
 
 /**
- * This endpoint validates the license key with the upstream server and activates the license for the organization.
  * @summary Activate a license.
  */
 export const useActivateLicense = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof activateLicense>>,
-			TError,
-			ActivateLicenseMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof activateLicense>>,
+		TError,
+		{ data?: BodyType<LicensetypesPostableLicenseDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof activateLicense>>,
 	TError,
-	ActivateLicenseMutationVariables,
+	{ data?: BodyType<LicensetypesPostableLicenseDTO> },
 	TContext
 > => {
-	return useMutation(getActivateLicenseMutationOptions(options), queryClient);
+	return useMutation(getActivateLicenseMutationOptions(options));
 };
 /**
  * This endpoint deletes the license by id. Licenses managed by SigNoz Cloud cannot be deleted.
@@ -511,8 +397,6 @@ export const deleteLicense = (
 	});
 };
 
-export const getDeleteLicenseMutationKey = () => ['deleteLicense'] as const;
-
 export const getDeleteLicenseMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -520,16 +404,16 @@ export const getDeleteLicenseMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteLicense>>,
 		TError,
-		DeleteLicenseMutationVariables,
+		{ pathParams: DeleteLicensePathParameters },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteLicense>>,
 	TError,
-	DeleteLicenseMutationVariables,
+	{ pathParams: DeleteLicensePathParameters },
 	TContext
 > => {
-	const mutationKey = getDeleteLicenseMutationKey();
+	const mutationKey = ['deleteLicense'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -540,7 +424,7 @@ export const getDeleteLicenseMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteLicense>>,
-		DeleteLicenseMutationVariables
+		{ pathParams: DeleteLicensePathParameters }
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -555,34 +439,27 @@ export type DeleteLicenseMutationResult = NonNullable<
 >;
 
 export type DeleteLicenseMutationError = ErrorType<RenderErrorResponseDTO>;
-export type DeleteLicenseMutationVariables = {
-	pathParams: DeleteLicensePathParameters;
-};
 
 /**
- * This endpoint deletes the license by id. Licenses managed by SigNoz Cloud cannot be deleted.
  * @summary Delete a license.
  */
 export const useDeleteLicense = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof deleteLicense>>,
-			TError,
-			DeleteLicenseMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof deleteLicense>>,
+		TError,
+		{ pathParams: DeleteLicensePathParameters },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof deleteLicense>>,
 	TError,
-	DeleteLicenseMutationVariables,
+	{ pathParams: DeleteLicensePathParameters },
 	TContext
 > => {
-	return useMutation(getDeleteLicenseMutationOptions(options), queryClient);
+	return useMutation(getDeleteLicenseMutationOptions(options));
 };
 /**
  * This endpoint gets the license by id.
@@ -600,12 +477,7 @@ export const getLicense = (
 };
 
 export const getGetLicenseQueryKey = ({ id }: GetLicensePathParameters) => {
-	const queryKey = [`/api/v4/licenses/${id}`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getLicense>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v4/licenses/${id}`] as const;
 };
 
 export const getGetLicenseQueryOptions = <
@@ -614,8 +486,10 @@ export const getGetLicenseQueryOptions = <
 >(
 	{ id }: GetLicensePathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getLicense>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getLicense>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -633,7 +507,7 @@ export const getGetLicenseQueryOptions = <
 		enabled: id !== null && id !== undefined,
 		...queryOptions,
 	} as UseQueryOptions<Awaited<ReturnType<typeof getLicense>>, TError, TData> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLicense>>, TError>;
+		queryKey: QueryKey;
 	};
 };
 
@@ -643,107 +517,33 @@ export type GetLicenseQueryResult = NonNullable<
 export type GetLicenseQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint gets the license by id.
  * @summary Get a license.
  */
-export function useGetLicense<
-	TData = Awaited<ReturnType<typeof getLicense>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetLicensePathParameters,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getLicense>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getLicense>>,
-					TError,
-					Awaited<ReturnType<typeof getLicense>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLicense>>, TError>;
-};
-/**
- * This endpoint gets the license by id.
- * @summary Get a license.
- */
-export function useGetLicense<
-	TData = Awaited<ReturnType<typeof getLicense>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetLicensePathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getLicense>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getLicense>>,
-					TError,
-					Awaited<ReturnType<typeof getLicense>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLicense>>, TError>;
-};
-/**
- * This endpoint gets the license by id.
- * @summary Get a license.
- */
-export function useGetLicense<
-	TData = Awaited<ReturnType<typeof getLicense>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetLicensePathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getLicense>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLicense>>, TError>;
-};
-/**
- * This endpoint gets the license by id.
- * @summary Get a license.
- */
+
 export function useGetLicense<
 	TData = Awaited<ReturnType<typeof getLicense>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetLicensePathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getLicense>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getLicense>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLicense>>, TError>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetLicenseQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLicense>>, TError>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetLicense} query
+ * @summary Get a license.
  */
 export const invalidateGetLicense = async (
 	queryClient: QueryClient,
@@ -773,8 +573,6 @@ export const refreshLicense = (
 	});
 };
 
-export const getRefreshLicenseMutationKey = () => ['refreshLicense'] as const;
-
 export const getRefreshLicenseMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -782,16 +580,16 @@ export const getRefreshLicenseMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof refreshLicense>>,
 		TError,
-		RefreshLicenseMutationVariables,
+		{ pathParams: RefreshLicensePathParameters },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof refreshLicense>>,
 	TError,
-	RefreshLicenseMutationVariables,
+	{ pathParams: RefreshLicensePathParameters },
 	TContext
 > => {
-	const mutationKey = getRefreshLicenseMutationKey();
+	const mutationKey = ['refreshLicense'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -802,7 +600,7 @@ export const getRefreshLicenseMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof refreshLicense>>,
-		RefreshLicenseMutationVariables
+		{ pathParams: RefreshLicensePathParameters }
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -817,34 +615,27 @@ export type RefreshLicenseMutationResult = NonNullable<
 >;
 
 export type RefreshLicenseMutationError = ErrorType<RenderErrorResponseDTO>;
-export type RefreshLicenseMutationVariables = {
-	pathParams: RefreshLicensePathParameters;
-};
 
 /**
- * This endpoint refreshes the active license of the organization from the upstream server.
  * @summary Refresh a license.
  */
 export const useRefreshLicense = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof refreshLicense>>,
-			TError,
-			RefreshLicenseMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof refreshLicense>>,
+		TError,
+		{ pathParams: RefreshLicensePathParameters },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof refreshLicense>>,
 	TError,
-	RefreshLicenseMutationVariables,
+	{ pathParams: RefreshLicensePathParameters },
 	TContext
 > => {
-	return useMutation(getRefreshLicenseMutationOptions(options), queryClient);
+	return useMutation(getRefreshLicenseMutationOptions(options));
 };
 /**
  * This endpoint gets the active license of the organization.
@@ -859,20 +650,17 @@ export const getActiveLicense = (signal?: AbortSignal) => {
 };
 
 export const getGetActiveLicenseQueryKey = () => {
-	const queryKey = [`/api/v4/licenses/active`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getActiveLicense>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v4/licenses/active`] as const;
 };
 
 export const getGetActiveLicenseQueryOptions = <
 	TData = Awaited<ReturnType<typeof getActiveLicense>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: Partial<
-		UseQueryOptions<Awaited<ReturnType<typeof getActiveLicense>>, TError, TData>
+	query?: UseQueryOptions<
+		Awaited<ReturnType<typeof getActiveLicense>>,
+		TError,
+		TData
 	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
@@ -887,13 +675,7 @@ export const getGetActiveLicenseQueryOptions = <
 		Awaited<ReturnType<typeof getActiveLicense>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getActiveLicense>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetActiveLicenseQueryResult = NonNullable<
@@ -902,123 +684,30 @@ export type GetActiveLicenseQueryResult = NonNullable<
 export type GetActiveLicenseQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint gets the active license of the organization.
  * @summary Get the active license.
  */
+
 export function useGetActiveLicense<
 	TData = Awaited<ReturnType<typeof getActiveLicense>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getActiveLicense>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getActiveLicense>>,
-					TError,
-					Awaited<ReturnType<typeof getActiveLicense>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
+>(options?: {
+	query?: UseQueryOptions<
 		Awaited<ReturnType<typeof getActiveLicense>>,
-		TError
+		TError,
+		TData
 	>;
-};
-/**
- * This endpoint gets the active license of the organization.
- * @summary Get the active license.
- */
-export function useGetActiveLicense<
-	TData = Awaited<ReturnType<typeof getActiveLicense>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getActiveLicense>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getActiveLicense>>,
-					TError,
-					Awaited<ReturnType<typeof getActiveLicense>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getActiveLicense>>,
-		TError
-	>;
-};
-/**
- * This endpoint gets the active license of the organization.
- * @summary Get the active license.
- */
-export function useGetActiveLicense<
-	TData = Awaited<ReturnType<typeof getActiveLicense>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getActiveLicense>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getActiveLicense>>,
-		TError
-	>;
-};
-/**
- * This endpoint gets the active license of the organization.
- * @summary Get the active license.
- */
-export function useGetActiveLicense<
-	TData = Awaited<ReturnType<typeof getActiveLicense>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getActiveLicense>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getActiveLicense>>,
-		TError
-	>;
-} {
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetActiveLicenseQueryOptions(options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getActiveLicense>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetActiveLicense} query
+ * @summary Get the active license.
  */
 export const invalidateGetActiveLicense = async (
 	queryClient: QueryClient,

@@ -1,10 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { Tabs } from '@signozhq/ui/tabs';
-import type { TabsItemProps } from '@signozhq/ui/tabs';
-import logEvent from 'api/common/logEvent';
+import { Button, Tabs, TabsProps } from 'antd';
+import { Typography } from '@signozhq/ui/typography';
 import ConfigureIcon from 'assets/Integrations/ConfigureIcon';
 import { CableCar, Group } from '@signozhq/icons';
-import { INTEGRATION_TELEMETRY_EVENTS } from 'container/Integrations/constants';
 import { IntegrationDetailedProps } from 'types/api/integrations/types';
 
 import Configure from './IntegrationDetailContentTabs/Configure';
@@ -25,26 +22,27 @@ function IntegrationDetailContent(
 ): JSX.Element {
 	const { activeDetailTab, integrationData, integrationId, setActiveDetailTab } =
 		props;
-	// A tab unmounts its content, so what must outlive a visit to another tab is here.
-	const [selectedConfigStep, setSelectedConfigStep] = useState(0);
-	const hasLoggedConfigure = useRef(false);
-
-	useEffect(() => {
-		if (activeDetailTab !== 'configuration' || hasLoggedConfigure.current) {
-			return;
-		}
-		hasLoggedConfigure.current = true;
-		logEvent(
-			INTEGRATION_TELEMETRY_EVENTS.INTEGRATIONS_DETAIL_CONFIGURE_INSTRUCTION,
-			{ integration: integrationId },
-		);
-	}, [activeDetailTab, integrationId]);
-
-	const items: TabsItemProps[] = [
+	const items: TabsProps['items'] = [
 		{
 			key: 'overview',
-			label: 'Overview',
-			prefixIcon: <CableCar size={14} />,
+			label: (
+				<Button
+					type="text"
+					className="integration-tab-btns"
+					icon={<CableCar size={14} />}
+				>
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="regular"
+						color="main"
+						as="span"
+						textOverflow="wrap"
+					>
+						Overview
+					</Typography>
+				</Button>
+			),
 			children: (
 				<Overview
 					categories={integrationData.categories}
@@ -55,21 +53,51 @@ function IntegrationDetailContent(
 		},
 		{
 			key: 'configuration',
-			label: 'Configure',
-			prefixIcon: <ConfigureIcon />,
+			label: (
+				<Button
+					type="text"
+					className="integration-tab-btns"
+					icon={<ConfigureIcon />}
+				>
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="regular"
+						color="main"
+						as="span"
+						textOverflow="wrap"
+					>
+						Configure
+					</Typography>
+				</Button>
+			),
 			children: (
 				<Configure
 					configuration={integrationData.configuration}
 					integrationId={integrationId}
-					selectedStep={selectedConfigStep}
-					onSelectStep={setSelectedConfigStep}
 				/>
 			),
 		},
 		{
 			key: 'dataCollected',
-			label: 'Data Collected',
-			prefixIcon: <Group size={14} />,
+			label: (
+				<Button
+					type="text"
+					className="integration-tab-btns"
+					icon={<Group size={14} />}
+				>
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="regular"
+						color="main"
+						as="span"
+						textOverflow="wrap"
+					>
+						Data Collected
+					</Typography>
+				</Button>
+			),
 			children: (
 				<DataCollected
 					logsData={integrationData.data_collected.logs}
@@ -81,10 +109,7 @@ function IntegrationDetailContent(
 	return (
 		<div className="integration-detail-container">
 			<Tabs
-				variant="primary"
-				orientation="horizontal"
-				alignment="start"
-				value={activeDetailTab}
+				activeKey={activeDetailTab}
 				items={items}
 				onChange={setActiveDetailTab}
 			/>

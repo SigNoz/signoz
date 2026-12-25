@@ -1,29 +1,26 @@
-import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { InputField } from '@signozhq/ui/input';
+import { Form, Input } from 'antd';
 
-import { PipelineFieldProps, PipelineFormValues } from '../types';
+import { ProcessorFormField } from '../../AddNewProcessor/config';
 
-function DescriptionTextArea({ fieldData }: PipelineFieldProps): JSX.Element {
+function DescriptionTextArea({
+	fieldData,
+}: DescriptionTextAreaProps): JSX.Element {
 	const { t } = useTranslation('pipeline');
-	const { control } = useFormContext<PipelineFormValues>();
 
 	return (
-		<Controller
-			control={control}
-			name="description"
-			render={({ field }): JSX.Element => (
-				<InputField.TextArea
-					enterKeyHint="enter"
-					{...field}
-					value={field.value ?? ''}
-					label={fieldData.fieldName}
-					rows={3}
-					placeholder={t(fieldData.placeholder)}
-				/>
-			)}
-		/>
+		<Form.Item
+			required={false}
+			name={fieldData.name}
+			label={fieldData.fieldName}
+			key={fieldData.id}
+		>
+			<Input.TextArea rows={3} placeholder={t(fieldData.placeholder)} />
+		</Form.Item>
 	);
 }
 
+interface DescriptionTextAreaProps {
+	fieldData: ProcessorFormField;
+}
 export default DescriptionTextArea;

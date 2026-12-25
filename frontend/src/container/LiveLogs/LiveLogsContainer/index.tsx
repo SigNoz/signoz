@@ -278,4 +278,8 @@ function LiveLogsContainer({
 	);
 }
 
+LiveLogsContainer.defaultProps = {
+	handleChangeSelectedView: undefined,
+};
+
 export default LiveLogsContainer;

@@ -17,7 +17,7 @@ const HOLD_MS = 1_000;
 
 const gapBelowView = (): number => {
 	const scroller = document.querySelector<HTMLElement>(
-		'[data-virtual-scroller]',
+		'[data-virtuoso-scroller]',
 	);
 	return scroller
 		? scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop

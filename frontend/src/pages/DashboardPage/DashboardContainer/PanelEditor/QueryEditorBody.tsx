@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { toast } from '@signozhq/ui/toast';
+import { ConfigProvider } from 'antd';
 import {
 	type DashboardtypesPanelDTO,
 	TelemetrytypesSignalDTO,
@@ -43,9 +44,15 @@ import { useSwitchToViewMode } from './hooks/useSwitchToViewMode';
 import { useTableColumns } from './hooks/useTableColumns';
 
 import logEvent from '@/api/common/logEvent';
-import { PopupContainerContext } from 'utils/selectPopupContainer';
 import { DashboardEvents } from '../../constants/events';
 import type { NewPanelTarget } from '../patchOps';
+
+// The query builder sits in an `overflow:hidden` resizable pane, so its Select
+// popups (group-by, order-by, having, …) clip when they open into the short pane.
+// Portal them to the document body; the query-builder filters honor this via
+// `useSelectPopupContainer`. Scoped to the full-page editor — the View modal keeps
+// its own `ConfigProvider` so popups stay inside the focus-trapped dialog.
+const getBodyPopupContainer = (): HTMLElement => document.body;
 
 interface QueryEditorBodyProps {
 	dashboardId: string;
@@ -313,10 +320,8 @@ function QueryEditorBody({
 					pagination={pagination}
 				/>
 			}
-			// The editor sits in an `overflow:hidden` resizable pane, so its popups clip
-			// unless they portal to the body. The View modal sets its own container.
 			editor={
-				<PopupContainerContext.Provider value={document.body}>
+				<ConfigProvider getPopupContainer={getBodyPopupContainer}>
 					<EditorPane
 						panelDefinition={panelDefinition}
 						signal={listSignal}
@@ -326,7 +331,7 @@ function QueryEditorBody({
 						spec={spec}
 						onChangeSpec={setSpec}
 					/>
-				</PopupContainerContext.Provider>
+				</ConfigProvider>
 			}
 			config={
 				<ConfigPane

@@ -90,9 +90,7 @@ describe('AuthDomain', () => {
 			render(<AuthDomain />);
 
 			await waitFor(() => {
-				expect(
-					screen.getByText(/no data/i, { selector: 'div' }),
-				).toBeInTheDocument();
+				expect(screen.getByText(/no data/i)).toBeInTheDocument();
 			});
 		});
 

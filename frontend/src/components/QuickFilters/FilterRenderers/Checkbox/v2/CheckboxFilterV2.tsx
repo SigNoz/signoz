@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
-import { Skeleton } from '@signozhq/ui/skeleton';
+import { Skeleton } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { LoaderCircle } from '@signozhq/icons';
 import cx from 'classnames';
@@ -12,8 +12,9 @@ import {
 	QuickFiltersSource,
 } from 'components/QuickFilters/types';
 import { DEBOUNCE_DELAY } from 'constants/queryBuilderFilterConfig';
+import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
+import { getActiveBuilder } from 'lib/query/builderSlot';
 import useDebouncedFn from 'hooks/useDebouncedFunction';
-import { useStableCallback } from 'hooks/useStableCallback';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { NON_SELECTED_OPERATORS } from '../checkboxFilterQuery';
@@ -26,7 +27,7 @@ import useCheckboxFilterState, {
 } from '../useCheckboxFilterState';
 import { useFieldValues } from './useFieldValues';
 import { useExistingQuery } from './useExistingQuery';
-import { useFieldFilterItems } from '../useFieldFilterItems';
+import { isKeyMatch } from '../utils';
 
 import { CheckboxFilterV2Header } from './CheckboxFilterV2Header';
 import { CheckboxFilterV2Section } from './CheckboxFilterV2Section';
@@ -59,6 +60,7 @@ export default function CheckboxFilterV2(
 	const [searchText, setSearchText] = useState<string>('');
 	const [userToggleState, setUserToggleState] = useState<boolean | null>(null);
 
+	const { currentQuery } = useQueryBuilder();
 	const activeQueryIndex = useActiveQueryIndex(quickFilterSource);
 
 	const {
@@ -127,19 +129,23 @@ export default function CheckboxFilterV2(
 		setSearchText(args[0] as string);
 	}, DEBOUNCE_DELAY);
 
-	const handleToggleOpen = useStableCallback((): void => {
+	const handleToggleOpen = (): void => {
 		if (isOpen) {
 			setSearchTextDebounced.cancel();
 			setSearchText('');
 		}
 		onToggleOpen();
-	});
+	};
 
-	const [filterItem] = useFieldFilterItems({
-		fieldKey: filter.attributeKey.key,
-		activeQueryIndex,
-	});
-	const currentFilterOp = filterItem?.op;
+	const activeQueryData = currentQuery
+		? getActiveBuilder(currentQuery).queryData
+		: undefined;
+	const currentFilterOp = useMemo(() => {
+		const filterSync = activeQueryData?.[activeQueryIndex]?.filters?.items.find(
+			(item) => isKeyMatch(item.key?.key, filter.attributeKey.key),
+		);
+		return filterSync?.op;
+	}, [activeQueryData, activeQueryIndex, filter.attributeKey.key]);
 
 	const isNotInOperator = NON_SELECTED_OPERATORS.includes(currentFilterOp || '');
 

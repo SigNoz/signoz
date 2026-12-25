@@ -1,4 +1,5 @@
 import { Avatar } from '@signozhq/ui/avatar';
+import { Card } from 'antd';
 import Space from 'periscope/components/Space/Space';
 
 import './customerStoryCard.styles.scss';
@@ -20,20 +21,18 @@ function CustomerStoryCard({
 }: CustomerStoryCardProps): JSX.Element {
 	return (
 		<a href={link} target="_blank" rel="noopener noreferrer">
-			<div className="customer-story-card">
+			<Card className="customer-story-card">
 				<Space size="middle" direction="vertical">
-					<div className="customer-story-card__meta">
-						<div className="customer-story-card__avatar">
+					<Card.Meta
+						avatar={
 							<Avatar name={personName} size="md" color="secondary" src={avatar} />
-						</div>
-						<div>
-							<div className="customer-story-card__name">{personName}</div>
-							<div className="customer-story-card__role">{role}</div>
-						</div>
-					</div>
+						}
+						title={personName}
+						description={role}
+					/>
 					{message}
 				</Space>
-			</div>
+			</Card>
 		</a>
 	);
 }

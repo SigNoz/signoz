@@ -26,7 +26,7 @@ jest.mock('../../../store/useDashboardStore', () => ({
 		}),
 }));
 
-jest.mock('components/CodeEditor', () => ({
+jest.mock('@monaco-editor/react', () => ({
 	__esModule: true,
 	default: ({
 		value,
@@ -37,7 +37,7 @@ jest.mock('components/CodeEditor', () => ({
 	}): JSX.Element => (
 		<textarea
 			aria-label="json-editor"
-			data-testid="code-editor"
+			data-testid="monaco"
 			value={value}
 			onChange={(e): void => onChange(e.target.value)}
 		/>
@@ -109,7 +109,7 @@ describe('JsonEditorDrawer', () => {
 		expect(screen.getByTestId('json-editor-download')).toBeInTheDocument();
 		expect(screen.getByTestId('json-editor-reset')).toBeInTheDocument();
 		expect(screen.getByTestId('json-editor-apply')).toBeInTheDocument();
-		expect(screen.getByTestId('code-editor')).toBeInTheDocument();
+		expect(screen.getByTestId('monaco')).toBeInTheDocument();
 	});
 
 	it('shows a valid status with the line count', () => {
@@ -255,7 +255,7 @@ describe('JsonEditorDrawer', () => {
 		mockUseJsonEditor.mockReturnValue(value);
 		render(<JsonEditorDrawer dashboard={dashboard} isOpen onClose={jest.fn()} />);
 
-		fireEvent.change(screen.getByTestId('code-editor'), {
+		fireEvent.change(screen.getByTestId('monaco'), {
 			target: { value: '{"b":2}' },
 		});
 		expect(value.setDraft).toHaveBeenCalledWith('{"b":2}');
@@ -266,7 +266,7 @@ describe('JsonEditorDrawer', () => {
 		mockUseJsonEditor.mockReturnValue(value);
 		render(<JsonEditorDrawer dashboard={dashboard} isOpen onClose={jest.fn()} />);
 
-		fireEvent.keyDown(screen.getByTestId('code-editor'), {
+		fireEvent.keyDown(screen.getByTestId('monaco'), {
 			key: 'Enter',
 			metaKey: true,
 		});

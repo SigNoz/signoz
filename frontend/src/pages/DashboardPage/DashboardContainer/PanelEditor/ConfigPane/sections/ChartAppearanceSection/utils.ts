@@ -1,11 +1,11 @@
-import { secondsToHms } from 'lib/timeSpan';
+import { rangeUtil } from '@grafana/data';
 
 const DEFAULT_DISCONNECT_DURATION = '1m';
 
 /** The step interval (smallest meaningful gap), else 1m. */
 export function defaultDisconnectDuration(stepInterval?: number): string {
 	return stepInterval && stepInterval > 0
-		? secondsToHms(stepInterval)
+		? rangeUtil.secondsToHms(stepInterval)
 		: DEFAULT_DISCONNECT_DURATION;
 }
 

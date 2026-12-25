@@ -260,7 +260,7 @@ export function getSeriesIndexFromPixel(
 export function onGraphClick(
 	e: MouseEvent,
 	u: uPlot,
-	popoverRef: React.RefObject<HTMLDivElement | null>,
+	popoverRef: React.RefObject<HTMLDivElement>,
 	setPopoverOptions: (options: GraphPopoverOptions | null) => void,
 	inspectMetricsTimeSeries: InspectMetricsSeries[],
 	showPopover: boolean,

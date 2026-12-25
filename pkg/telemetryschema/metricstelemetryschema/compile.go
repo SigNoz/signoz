@@ -54,13 +54,6 @@ func (s *storage) condition(ctx context.Context, q qbtypes.QueryInfo, logical *t
 		if !ok {
 			return "", qbtypes.ErrInValues
 		}
-		if texts, isLong := querybuilder.LongTextList(value); isLong {
-			logicalRead, err := querybuilder.LogicalRead(ctx, q, s, logical)
-			if err != nil {
-				return "", err
-			}
-			return querybuilder.TextListCondition(sb, logicalRead.SQL, operator, texts), nil
-		}
 		itemOperator := qbtypes.FilterOperatorEqual
 		if operator == qbtypes.FilterOperatorNotIn {
 			itemOperator = qbtypes.FilterOperatorNotEqual

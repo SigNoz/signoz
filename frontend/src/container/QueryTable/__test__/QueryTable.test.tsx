@@ -60,7 +60,7 @@ describe('WidgetHeader -', () => {
 		// click and open the search input
 		fireEvent.click(searchWidget);
 		// check if input is opened
-		const searchInput = getByTestId('widget-header-search-input-field');
+		const searchInput = getByTestId('widget-header-search-input');
 		expect(searchInput).toBeInTheDocument();
 
 		// enter search term

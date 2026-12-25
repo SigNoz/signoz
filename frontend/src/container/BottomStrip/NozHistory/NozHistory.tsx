@@ -21,7 +21,7 @@ import {
 import { Conversation } from 'container/AIAssistant/types';
 import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import { matchRoute } from 'lib/router/matchRoute';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { usePopoverAvoidance } from 'lib/obstacles/usePopoverAvoidance';
 import { FolderClock } from '@signozhq/icons';
 
@@ -35,7 +35,7 @@ const AVOID = [supportChatObstacle];
 
 /** Recent Noz conversations from any page; AppLayout has already loaded them. */
 function NozHistory(): JSX.Element | null {
-	const pathname = useAppPathname();
+	const { pathname } = useAppLocation();
 	const isAIAssistantEnabled = useIsAIAssistantEnabled();
 	const conversations = useAIAssistantStore((s) => s.conversations);
 	const isDrawerOpen = useAIAssistantStore((s) => s.isDrawerOpen);

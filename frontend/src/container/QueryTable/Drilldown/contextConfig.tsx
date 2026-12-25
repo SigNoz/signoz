@@ -39,7 +39,7 @@ export function getGroupContextMenuConfig({
 	panelType,
 	onColumnClick,
 }: Omit<ContextMenuConfigParams, 'configType'>): GroupContextMenuConfig {
-	const filterKey = clickedData?.column?.dataIndex as string | undefined;
+	const filterKey = clickedData?.column?.dataIndex;
 
 	const filterDataType = getBaseMeta(query, filterKey as string)?.dataType;
 

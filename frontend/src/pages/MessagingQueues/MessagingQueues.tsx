@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@signozhq/ui/button';
+import { Button } from 'antd';
 import { navigate } from 'lib/router/navigation';
 import logEvent from 'api/common/logEvent';
 import cx from 'classnames';
@@ -92,9 +92,7 @@ function MessagingQueues(): JSX.Element {
 						</div>
 						<div className="button-grp">
 							<Button
-								variant="outlined"
-								color="secondary"
-								size="md"
+								type="default"
 								onClick={(e): void =>
 									getStartedRedirect(
 										`${ROUTES.GET_STARTED_WITH_CLOUD}?${QueryParams.getStartedSource}=self-hosted-kafka&${QueryParams.getStartedSourceService}=${MessagingQueueHealthCheckService.Consumers}`,
@@ -114,9 +112,7 @@ function MessagingQueues(): JSX.Element {
 						</div>
 						<div className="button-grp">
 							<Button
-								variant="outlined"
-								color="secondary"
-								size="md"
+								type="default"
 								onClick={(e): void =>
 									getStartedRedirect(
 										`${ROUTES.GET_STARTED_WITH_CLOUD}?${QueryParams.getStartedSource}=self-hosted-kafka&${QueryParams.getStartedSourceService}=${MessagingQueueHealthCheckService.Producers}`,
@@ -136,9 +132,7 @@ function MessagingQueues(): JSX.Element {
 						</div>
 						<div className="button-grp">
 							<Button
-								variant="outlined"
-								color="secondary"
-								size="md"
+								type="default"
 								onClick={(e): void =>
 									getStartedRedirect(
 										`${ROUTES.GET_STARTED_WITH_CLOUD}?${QueryParams.getStartedSource}=self-hosted-kafka&${QueryParams.getStartedSourceService}=${MessagingQueueHealthCheckService.Kafka}`,
@@ -165,10 +159,8 @@ function MessagingQueues(): JSX.Element {
 						</div>
 						<div className="button-grp">
 							<Button
-								variant="outlined"
-								color="secondary"
-								size="md"
-								testId="mq-view-details-consumerLag"
+								data-testid="mq-view-details-consumerLag"
+								type="default"
 								onClick={(e): void =>
 									redirectToDetailsPage(MessagingQueuesViewType.consumerLag.value, e)
 								}
@@ -186,10 +178,8 @@ function MessagingQueues(): JSX.Element {
 						</div>
 						<div className="button-grp">
 							<Button
-								variant="outlined"
-								color="secondary"
-								size="md"
-								testId="mq-view-details-producerLatency"
+								data-testid="mq-view-details-producerLatency"
+								type="default"
 								onClick={(e): void =>
 									redirectToDetailsPage(MessagingQueuesViewType.producerLatency.value, e)
 								}
@@ -207,10 +197,8 @@ function MessagingQueues(): JSX.Element {
 						</div>
 						<div className="button-grp">
 							<Button
-								variant="outlined"
-								color="secondary"
-								size="md"
-								testId="mq-view-details-partitionLatency"
+								data-testid="mq-view-details-partitionLatency"
+								type="default"
 								onClick={(e): void =>
 									redirectToDetailsPage(
 										MessagingQueuesViewType.partitionLatency.value,
@@ -231,10 +219,8 @@ function MessagingQueues(): JSX.Element {
 						</div>
 						<div className="button-grp">
 							<Button
-								variant="outlined"
-								color="secondary"
-								size="md"
-								testId="mq-view-details-metricPage"
+								data-testid="mq-view-details-metricPage"
+								type="default"
 								onClick={(e): void =>
 									redirectToDetailsPage(MessagingQueuesViewType.metricPage.value, e)
 								}

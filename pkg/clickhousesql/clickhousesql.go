@@ -57,7 +57,6 @@ func Literal(value any) string {
 }
 
 // A "$" followed by a digit, "{" or "?" is written as "\x24"; any other "$" stays as is.
-// A "{" is written as "\x7b".
 func quote(value string, delimiter byte) string {
 	var b strings.Builder
 	b.Grow(len(value) + 2)
@@ -70,8 +69,6 @@ func quote(value string, delimiter byte) string {
 			b.WriteByte(c)
 		case c == '$' && i+1 < len(value) && (value[i+1] == '{' || value[i+1] == '?' || (value[i+1] >= '0' && value[i+1] <= '9')):
 			b.WriteString(`\x24`)
-		case c == '{':
-			b.WriteString(`\x7b`)
 		default:
 			b.WriteByte(c)
 		}

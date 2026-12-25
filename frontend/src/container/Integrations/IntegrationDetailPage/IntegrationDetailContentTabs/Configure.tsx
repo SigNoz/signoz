@@ -1,32 +1,44 @@
+import { useEffect, useState } from 'react';
+import { Button } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import cx from 'classnames';
 import { MarkdownRenderer } from 'components/MarkdownRenderer/MarkdownRenderer';
+import { INTEGRATION_TELEMETRY_EVENTS } from 'container/Integrations/constants';
 
 import './IntegrationDetailContentTabs.styles.scss';
 
 interface ConfigurationProps {
 	configuration: Array<{ title: string; instructions: string }>;
 	integrationId: string;
-	selectedStep: number;
-	onSelectStep: (index: number) => void;
 }
 
 function Configure(props: ConfigurationProps): JSX.Element {
 	// TODO Mardown renderer support once instructions are ready
-	const { configuration, integrationId, selectedStep, onSelectStep } = props;
+	const { configuration, integrationId } = props;
+	const [selectedConfigStep, setSelectedConfigStep] = useState(0);
 
 	const handleMenuClick = (index: number, config: any): void => {
-		onSelectStep(index);
+		setSelectedConfigStep(index);
 		logEvent('Integrations Detail Page: Configure tab', {
 			sectionName: config?.title,
 			integrationId,
 		});
 	};
 
+	useEffect(() => {
+		logEvent(
+			INTEGRATION_TELEMETRY_EVENTS.INTEGRATIONS_DETAIL_CONFIGURE_INSTRUCTION,
+			{
+				integration: integrationId,
+			},
+		);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
 	const markdownDetailsForTracking = {
 		trackingTitle: `Integrations Detail Page: Copy button`,
-		sectionName: configuration[selectedStep].title,
+		sectionName: configuration[selectedConfigStep].title,
 		integrationId,
 	};
 
@@ -34,13 +46,12 @@ function Configure(props: ConfigurationProps): JSX.Element {
 		<div className="integration-detail-configure">
 			<div className="configure-menu">
 				{configuration.map((config, index) => (
-					<button
+					<Button
 						key={config.title}
-						type="button"
 						data-testid="integration-configure-step"
-						aria-current={selectedStep === index ? 'step' : undefined}
+						type="text"
 						className={cx('configure-menu-item', {
-							active: selectedStep === index,
+							active: selectedConfigStep === index,
 						})}
 						onClick={(): void => handleMenuClick(index, config)}
 					>
@@ -56,13 +67,13 @@ function Configure(props: ConfigurationProps): JSX.Element {
 								{config.title}
 							</Typography>
 						</span>
-					</button>
+					</Button>
 				))}
 			</div>
 			<div className="markdown-container">
 				<MarkdownRenderer
 					variables={{}}
-					markdownContent={configuration[selectedStep].instructions}
+					markdownContent={configuration[selectedConfigStep].instructions}
 					elementDetails={markdownDetailsForTracking}
 					trackCopyAction
 				/>

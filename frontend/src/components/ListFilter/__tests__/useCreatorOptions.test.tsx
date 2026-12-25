@@ -1,4 +1,3 @@
-import { keepPreviousData } from '@tanstack/react-query';
 import type { TypesUserDTO } from 'api/generated/services/sigNoz.schemas';
 import { useListUsersV3 } from 'api/generated/services/users';
 import useDebounce from 'hooks/useDebounce';
@@ -29,7 +28,7 @@ const ARGS = {
 };
 
 const FIRST_PAGE = { limit: 50, sort: 'email', order: 'asc' };
-const ENABLED = { query: { enabled: true, placeholderData: keepPreviousData } };
+const ENABLED = { query: { enabled: true, keepPreviousData: true } };
 
 function orgUser(id: string, email: string, displayName: string): TypesUserDTO {
 	return {
@@ -51,7 +50,7 @@ function usersResult(users: TypesUserDTO[]): ReturnType<typeof useListUsersV3> {
 			status: 'success',
 		},
 		isFetching: false,
-		isPlaceholderData: false,
+		isPreviousData: false,
 	} as ReturnType<typeof useListUsersV3>;
 }
 
@@ -122,7 +121,7 @@ describe('useCreatorOptions', () => {
 		jest.mocked(useListUsersV3).mockReturnValue({
 			...firstPage,
 			isFetching: true,
-			isPlaceholderData: true,
+			isPreviousData: true,
 		} as ReturnType<typeof useListUsersV3>);
 		act(() => result.current.onSearch?.('bo'));
 

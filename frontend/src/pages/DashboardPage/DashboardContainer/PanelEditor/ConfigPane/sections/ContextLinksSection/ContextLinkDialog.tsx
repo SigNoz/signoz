@@ -4,7 +4,7 @@ import { Button } from '@signozhq/ui/button';
 import { Dialog } from '@signozhq/ui/dialog';
 import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
-import { Input } from '@signozhq/ui/input';
+import { Input } from 'antd';
 import type { DashboardtypesLinkDTO } from 'api/generated/services/sigNoz.schemas';
 
 import type { UrlParam, VariableItem } from './types';
@@ -137,7 +137,7 @@ function ContextLinkDialog({
 						Label
 					</Typography>
 					<Input
-						testId="context-link-label"
+						data-testid="context-link-label"
 						placeholder="View trace details: {{_traceId}}"
 						value={name}
 						onChange={(e): void => setName(e.target.value)}
@@ -163,10 +163,10 @@ function ContextLinkDialog({
 					>
 						{({ setIsOpen, setCursorPosition, onInputKeyDown }): JSX.Element => (
 							<Input
-								testId="context-link-url"
+								data-testid="context-link-url"
 								placeholder="https://… or /path?var={{variable}}"
 								value={url}
-								status={urlInvalid ? 'danger' : undefined}
+								status={urlInvalid ? 'error' : undefined}
 								autoComplete="off"
 								onChange={(e): void => {
 									setCursorPosition(e.target.selectionStart ?? 0);
@@ -215,7 +215,7 @@ function ContextLinkDialog({
 									key={index}
 								>
 									<Input
-										testId={`context-link-param-key-${index}`}
+										data-testid={`context-link-param-key-${index}`}
 										placeholder="Key"
 										value={param.key}
 										onChange={(e): void => patchParam(index, { key: e.target.value })}
@@ -230,7 +230,7 @@ function ContextLinkDialog({
 									>
 										{({ setIsOpen, setCursorPosition, onInputKeyDown }): JSX.Element => (
 											<Input
-												testId={`context-link-param-value-${index}`}
+												data-testid={`context-link-param-value-${index}`}
 												placeholder="Value"
 												value={param.value}
 												onChange={(e): void => {

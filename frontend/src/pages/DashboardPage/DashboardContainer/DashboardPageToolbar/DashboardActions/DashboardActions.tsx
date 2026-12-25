@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { FullScreenHandle } from '../../hooks/useFullScreen';
+import { FullScreenHandle } from 'react-full-screen';
 import { buildRoutePath } from 'lib/router/buildRoutePath';
 import {
 	Braces,

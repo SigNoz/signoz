@@ -1,7 +1,7 @@
 import React from 'react';
 import { AppLink } from 'lib/router/AppLink';
 import { Color } from '@signozhq/design-tokens';
-import { Popover } from '@signozhq/ui/popover';
+import { Popover } from 'antd';
 import LogsIcon from 'assets/AlertHistory/LogsIcon';
 import ROUTES from 'constants/routes';
 import { useIsDarkMode } from 'hooks/useDarkMode';
@@ -18,10 +18,10 @@ type Props = {
 };
 
 function PopoverContent({
-	relatedTracesLink = '',
-	relatedLogsLink = '',
-	relatedAuditLogsLink = '',
-	relatedAITracesLink = '',
+	relatedTracesLink,
+	relatedLogsLink,
+	relatedAuditLogsLink,
+	relatedAITracesLink,
 }: {
 	relatedTracesLink?: Props['relatedTracesLink'];
 	relatedLogsLink?: Props['relatedLogsLink'];
@@ -88,30 +88,50 @@ function PopoverContent({
 		</div>
 	);
 }
+PopoverContent.defaultProps = {
+	relatedTracesLink: '',
+	relatedLogsLink: '',
+	relatedAuditLogsLink: '',
+	relatedAITracesLink: '',
+};
 
 function AlertPopover({
 	children,
-	relatedTracesLink = '',
-	relatedLogsLink = '',
-	relatedAuditLogsLink = '',
-	relatedAITracesLink = '',
+	relatedTracesLink,
+	relatedLogsLink,
+	relatedAuditLogsLink,
+	relatedAITracesLink,
 }: Props): JSX.Element {
 	return (
-		<Popover
-			side="bottom"
-			align="center"
-			nativeButton={false}
-			trigger={<div className="alert-popover-trigger-action">{children}</div>}
-		>
-			<PopoverContent
-				relatedTracesLink={relatedTracesLink}
-				relatedLogsLink={relatedLogsLink}
-				relatedAuditLogsLink={relatedAuditLogsLink}
-				relatedAITracesLink={relatedAITracesLink}
-			/>
-		</Popover>
+		<div className="alert-popover-trigger-action">
+			<Popover
+				showArrow={false}
+				placement="bottom"
+				color="linear-gradient(139deg, rgba(18, 19, 23, 1) 0%, rgba(18, 19, 23, 1) 98.68%)"
+				destroyTooltipOnHide
+				rootClassName="alert-history-popover"
+				content={
+					<PopoverContent
+						relatedTracesLink={relatedTracesLink}
+						relatedLogsLink={relatedLogsLink}
+						relatedAuditLogsLink={relatedAuditLogsLink}
+						relatedAITracesLink={relatedAITracesLink}
+					/>
+				}
+				trigger="click"
+			>
+				{children}
+			</Popover>
+		</div>
 	);
 }
+
+AlertPopover.defaultProps = {
+	relatedTracesLink: '',
+	relatedLogsLink: '',
+	relatedAuditLogsLink: '',
+	relatedAITracesLink: '',
+};
 
 type ConditionalAlertPopoverProps = {
 	relatedTracesLink: string;

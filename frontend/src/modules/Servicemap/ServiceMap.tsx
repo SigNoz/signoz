@@ -1,18 +1,51 @@
 //@ts-nocheck
 
 import { useEffect, useMemo, useRef } from 'react';
+// eslint-disable-next-line no-restricted-imports
+import { connect } from 'react-redux';
+import { Card } from 'antd';
 import Spinner from 'components/Spinner';
 import TextToolTip from 'components/TextToolTip';
 import ResourceAttributesFilter from 'container/ResourceAttributesFilter';
 import useResourceAttribute from 'hooks/useResourceAttribute';
 import { whilelistedKeys } from 'hooks/useResourceAttribute/config';
+import { IResourceAttribute } from 'hooks/useResourceAttribute/types';
 import { filterServiceMapSupportedQueries } from 'hooks/useResourceAttribute/utils';
-import { useGlobalTimeStore } from 'store/globalTime/globalTimeStore';
+import { getDetailedServiceMapItems, ServiceMapStore } from 'store/actions';
+import { AppState } from 'store/reducers';
+import styled from 'styled-components';
+import { GlobalTime } from 'types/actions/globalTime';
 
 import Map from './Map';
-import styles from './ServiceMap.module.scss';
-import { useServiceMap } from './useServiceMap';
 
+const Container = styled.div`
+	.force-graph-container {
+		overflow: scroll;
+	}
+
+	.force-graph-container .graph-tooltip {
+		background: black;
+		padding: 1px;
+		.keyval {
+			display: flex;
+			.key {
+				margin-right: 4px;
+			}
+			.val {
+				margin-left: auto;
+			}
+		}
+	}
+`;
+
+interface ServiceMapProps {
+	serviceMap: ServiceMapStore;
+	globalTime: GlobalTime;
+	getDetailedServiceMapItems: (
+		time: GlobalTime,
+		queries: IResourceAttribute[],
+	) => void;
+}
 interface graphNode {
 	id: string;
 	group: number;
@@ -30,11 +63,10 @@ export interface graphDataType {
 	links: graphLink[];
 }
 
-function ServiceMap(): JSX.Element {
-	const fgRef = useRef(undefined);
+function ServiceMap(props: ServiceMapProps): JSX.Element {
+	const fgRef = useRef();
 
-	// Not useAppTimeRange: the refresh button re-applies the same custom range.
-	const globalTime = useGlobalTimeStore((state) => state.appliedMinMax);
+	const { getDetailedServiceMapItems, globalTime, serviceMap } = props;
 
 	const { queries } = useResourceAttribute();
 
@@ -43,38 +75,32 @@ function ServiceMap(): JSX.Element {
 		[queries],
 	);
 
-	/*
-		The apis are called only when the route is loaded.
-		Check this issue: https://github.com/SigNoz/signoz/issues/110
-	 */
-	const items = useServiceMap(globalTime, supportedQueries);
-	const serviceMap = useMemo(() => ({ items }), [items]);
+	useEffect(() => {
+		/*
+			Call the apis only when the route is loaded.
+			Check this issue: https://github.com/SigNoz/signoz/issues/110
+		 */
+		getDetailedServiceMapItems(globalTime, supportedQueries);
+	}, [globalTime, getDetailedServiceMapItems, supportedQueries]);
 
 	useEffect(() => {
 		fgRef.current && fgRef.current.d3Force('charge').strength(-400);
 	});
 
 	const renderBody = (): JSX.Element => {
-		if (!items) {
+		if (serviceMap.loading) {
 			return <Spinner size="large" tip="Loading..." />;
 		}
 
-		if (items.length === 0) {
-			return (
-				<div className={styles.emptyState} data-testid="service-map-empty">
-					No Service Found
-				</div>
-			);
+		if (serviceMap.items.length === 0) {
+			return <Card data-testid="service-map-empty">No Service Found</Card>;
 		}
 
 		return <Map fgRef={fgRef} serviceMap={serviceMap} />;
 	};
 
 	return (
-		<div
-			className={`${styles.container} service-map-container`}
-			data-testid="service-map"
-		>
+		<Container className="service-map-container" data-testid="service-map">
 			<ResourceAttributesFilter
 				suffixIcon={
 					<TextToolTip
@@ -88,8 +114,20 @@ function ServiceMap(): JSX.Element {
 			/>
 
 			{renderBody()}
-		</div>
+		</Container>
 	);
 }
 
-export default ServiceMap;
+const mapStateToProps = (
+	state: AppState,
+): {
+	serviceMap: serviceMapStore;
+	globalTime: GlobalTime;
+} => ({
+	serviceMap: state.serviceMap,
+	globalTime: state.globalTime,
+});
+
+export default connect(mapStateToProps, {
+	getDetailedServiceMapItems,
+})(ServiceMap);

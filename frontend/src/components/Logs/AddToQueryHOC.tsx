@@ -1,5 +1,5 @@
-import { memo, MouseEvent, ReactNode } from 'react';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { memo, MouseEvent, ReactNode, useMemo } from 'react';
+import { Popover } from 'antd';
 import cx from 'classnames';
 import { OPERATORS } from 'constants/queryBuilder';
 import { FontSize } from 'container/OptionsMenu/types';
@@ -21,11 +21,20 @@ function AddToQueryHOC({
 		onAddToQuery(fieldKey, fieldValue, OPERATORS['='], dataType);
 	};
 
+	const popOverContent = useMemo(
+		() => <span>Add to query: {fieldKey}</span>,
+		[fieldKey],
+	);
+
 	return (
 		<div className={cx('addToQueryContainer', fontSize)} onClick={handleQueryAdd}>
-			<Tooltip side="top" title={`Add to query: ${fieldKey}`}>
-				<span>{children}</span>
-			</Tooltip>
+			<Popover
+				overlayClassName="drawer-popover"
+				placement="top"
+				content={popOverContent}
+			>
+				{children}
+			</Popover>
 		</div>
 	);
 }
@@ -43,5 +52,9 @@ export interface AddToQueryHOCProps {
 	dataType?: DataTypes;
 	children: ReactNode;
 }
+
+AddToQueryHOC.defaultProps = {
+	dataType: DataTypes.EMPTY,
+};
 
 export default memo(AddToQueryHOC);

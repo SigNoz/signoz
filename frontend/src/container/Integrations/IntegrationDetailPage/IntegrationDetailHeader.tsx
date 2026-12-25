@@ -1,13 +1,11 @@
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
-import { Button } from '@signozhq/ui/button';
-import { Dialog } from '@signozhq/ui/dialog';
-import { Skeleton } from '@signozhq/ui/skeleton';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { useMutation } from 'react-query';
+import { Button, Modal, Skeleton, Tooltip } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import installIntegration from 'api/Integrations/installIntegration';
 import ConfigureIcon from 'assets/Integrations/ConfigureIcon';
+import cx from 'classnames';
 import { SOMETHING_WENT_WRONG } from 'constants/api';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import dayjs from 'dayjs';
@@ -62,17 +60,19 @@ function IntegrationDetailHeader(
 		setIsModalOpen(false);
 	};
 
-	const { mutate, isPending: isInstallLoading } = useMutation({
-		mutationFn: installIntegration,
-		onSuccess: () => {
-			onUnInstallSuccess();
+	const { mutate, isLoading: isInstallLoading } = useMutation(
+		installIntegration,
+		{
+			onSuccess: () => {
+				onUnInstallSuccess();
+			},
+			onError: () => {
+				notifications.error({
+					message: SOMETHING_WENT_WRONG,
+				});
+			},
 		},
-		onError: () => {
-			notifications.error({
-				message: SOMETHING_WENT_WRONG,
-			});
-		},
-	});
+	);
 
 	let latestData: {
 		last_received_ts_ms: number | null;
@@ -118,10 +118,6 @@ function IntegrationDetailHeader(
 	const isConnectionStateNotInstalled =
 		connectionState === ConnectionStates.NotInstalled;
 
-	const connectButtonStyle = isConnectionStateNotInstalled
-		? ({ variant: 'solid', color: 'primary' } as const)
-		: ({ variant: 'outlined', color: 'secondary' } as const);
-
 	return (
 		<div className="integration-connection-header">
 			<div className="integration-detail-header" key={id}>
@@ -137,7 +133,7 @@ function IntegrationDetailHeader(
 					</div>
 					<div className="details">
 						{isLoading ? (
-							<Skeleton.Input size="md" width={160} />
+							<Skeleton.Input active className="skeleton-item" />
 						) : (
 							<>
 								<Typography
@@ -164,62 +160,59 @@ function IntegrationDetailHeader(
 						)}
 					</div>
 				</div>
-				<div className="configure-action">
-					<Button
-						testId="integration-connect-btn"
-						{...connectButtonStyle}
-						size="md"
-						prefix={<ArrowLeftRight size={14} />}
-						disabled={isInstallLoading || isLoading}
-						disabledTooltip={
-							isInstallLoading
-								? 'Connecting the integration'
-								: 'Loading the integration details'
-						}
-						onClick={(): void => {
-							if (connectionState === ConnectionStates.NotInstalled) {
-								logEvent(INTEGRATION_TELEMETRY_EVENTS.INTEGRATIONS_DETAIL_CONNECT, {
+				<Button
+					data-testid="integration-connect-btn"
+					className={cx(
+						'configure-btn',
+						!isConnectionStateNotInstalled && 'test-connection',
+					)}
+					icon={<ArrowLeftRight size={14} />}
+					disabled={isInstallLoading || isLoading}
+					onClick={(): void => {
+						if (connectionState === ConnectionStates.NotInstalled) {
+							logEvent(INTEGRATION_TELEMETRY_EVENTS.INTEGRATIONS_DETAIL_CONNECT, {
+								integration: id,
+							});
+						} else {
+							logEvent(
+								INTEGRATION_TELEMETRY_EVENTS.INTEGRATIONS_DETAIL_TEST_CONNECTION,
+								{
 									integration: id,
-								});
-							} else {
-								logEvent(
-									INTEGRATION_TELEMETRY_EVENTS.INTEGRATIONS_DETAIL_TEST_CONNECTION,
-									{
-										integration: id,
-										connectionStatus: connectionState,
-									},
-								);
-							}
-							showModal();
-						}}
-					>
-						{isConnectionStateNotInstalled ? `Connect ${title}` : `Test Connection`}
-					</Button>
-				</div>
+									connectionStatus: connectionState,
+								},
+							);
+						}
+						showModal();
+					}}
+				>
+					{isConnectionStateNotInstalled ? `Connect ${title}` : `Test Connection`}
+				</Button>
 			</div>
 
 			{connectionState !== ConnectionStates.NotInstalled && (
 				<TestConnection connectionState={connectionState} />
 			)}
 
-			<Dialog
-				testId="integration-connection-dialog"
-				width="base"
+			<Modal
+				className="test-connection-modal"
 				open={isModalOpen}
 				title={
 					isConnectionStateNotInstalled
 						? `Connect ${title}`
 						: `Test ${title} Connection`
 				}
-				onClose={handleCancel}
-				footerSuffix={
-					<>
+				onCancel={handleCancel}
+				footer={
+					<div
+						className={cx(
+							'connection-footer',
+							!isConnectionStatePending && 'not-pending',
+						)}
+					>
 						<Button
-							testId="integration-modal-secondary-btn"
-							variant="outlined"
-							color="secondary"
-							size="md"
-							prefix={
+							data-testid="integration-modal-secondary-btn"
+							type="text"
+							icon={
 								isConnectionStateNotInstalled ? <ConfigureIcon /> : <Check size={14} />
 							}
 							onClick={(): void => {
@@ -228,6 +221,7 @@ function IntegrationDetailHeader(
 								}
 								handleOk();
 							}}
+							className="understandBtn"
 						>
 							{isConnectionStatePending
 								? isConnectionStateNotInstalled
@@ -237,11 +231,9 @@ function IntegrationDetailHeader(
 						</Button>
 						{isConnectionStatePending && (
 							<Button
-								testId="integration-modal-primary-btn"
-								variant="solid"
-								color="primary"
-								size="md"
-								prefix={
+								data-testid="integration-modal-primary-btn"
+								type="primary"
+								icon={
 									isConnectionStateNotInstalled ? <Check size={14} /> : <ConfigureIcon />
 								}
 								onClick={(): void => {
@@ -253,13 +245,14 @@ function IntegrationDetailHeader(
 
 									handleOk();
 								}}
+								className="configureBtn"
 							>
 								{isConnectionStateNotInstalled
 									? 'I have already configured'
 									: 'Show Configuration Steps'}
 							</Button>
 						)}
-					</>
+					</div>
 				}
 			>
 				<div className="connection-content">
@@ -284,7 +277,7 @@ function IntegrationDetailHeader(
 								<Tooltip
 									title={latestData.last_received_from}
 									key={latestData.last_received_from}
-									side="right"
+									placement="right"
 								>
 									<Typography
 										variant="code"
@@ -326,7 +319,7 @@ function IntegrationDetailHeader(
 												)
 											: ''
 									}
-									side="right"
+									placement="right"
 								>
 									<Typography
 										variant="code"
@@ -373,7 +366,7 @@ function IntegrationDetailHeader(
 						</div>
 					) : null}
 				</div>
-			</Dialog>
+			</Modal>
 		</div>
 	);
 }

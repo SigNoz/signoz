@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Select, SelectItemKind } from '@signozhq/ui/select';
+import { Select } from 'antd';
 import { removeKeysFromExpression } from 'components/QueryBuilderV2/utils';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { cloneDeep } from 'lodash-es';
@@ -8,7 +8,6 @@ import {
 	TagFilter,
 	TagFilterItem,
 } from 'types/api/queryBuilder/queryBuilderData';
-import { usePopupContainer } from 'utils/selectPopupContainer';
 import { v4 as uuid } from 'uuid';
 
 enum SpanScope {
@@ -56,9 +55,8 @@ const SELECT_OPTIONS = [
 function SpanScopeSelector({
 	onChange,
 	query,
-	skipQueryBuilderRedirect = false,
+	skipQueryBuilderRedirect,
 }: SpanScopeSelectorProps): JSX.Element {
-	const container = usePopupContainer();
 	const { currentQuery, redirectWithQueryBuilderData } = useQueryBuilder();
 	const [selectedScope, setSelectedScope] = useState<SpanScope>(
 		SpanScope.ALL_SPANS,
@@ -93,14 +91,7 @@ function SpanScopeSelector({
 		setSelectedScope(currentScope);
 	}, [currentQuery, onChange, query]);
 
-	const handleScopeChange = (value: string): void => {
-		const newScope = SELECT_OPTIONS.find(
-			(option) => option.value === value,
-		)?.value;
-		if (!newScope) {
-			return;
-		}
-
+	const handleScopeChange = (newScope: SpanScope): void => {
 		const newQuery = cloneDeep(currentQuery);
 
 		const getUpdatedFilters = (
@@ -154,19 +145,19 @@ function SpanScopeSelector({
 
 	return (
 		<Select
-			aria-label="Span scope"
-			placeholder="Select a span scope"
 			value={selectedScope}
-			testId="span-scope-selector"
+			className="span-scope-selector"
+			data-testid="span-scope-selector"
 			onChange={handleScopeChange}
-			items={SELECT_OPTIONS.map((option) => ({
-				type: SelectItemKind.Item,
-				...option,
-			}))}
-			container={container}
-			width="fit-content"
+			options={SELECT_OPTIONS}
 		/>
 	);
 }
+
+SpanScopeSelector.defaultProps = {
+	onChange: undefined,
+	query: undefined,
+	skipQueryBuilderRedirect: false,
+};
 
 export default SpanScopeSelector;

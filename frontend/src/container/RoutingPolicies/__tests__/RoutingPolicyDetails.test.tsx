@@ -2,14 +2,7 @@ import type { ComponentProps } from 'react';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import type { AuthtypesTransactionDTO } from 'api/generated/services/sigNoz.schemas';
-import {
-	fireEvent,
-	render,
-	screen,
-	userEvent,
-	waitFor,
-	within,
-} from 'tests/test-utils';
+import { render, screen, userEvent, waitFor, within } from 'tests/test-utils';
 import {
 	AUTHZ_CHECK_URL,
 	authzMockResponse,
@@ -49,9 +42,9 @@ const NEW_DESCRIPTION = 'New Description';
 const SAVE_BUTTON_TEXT = 'Save Routing Policy';
 const NO_CHANNELS_FOUND_TEXT = 'No channels yet.';
 
-const NAME_INPUT = 'routing-policy-name-input-field';
-const EXPRESSION_INPUT = 'routing-policy-expression-input-field';
-const DESCRIPTION_INPUT = 'routing-policy-description-input-field';
+const NAME_INPUT = 'routing-policy-name-input';
+const EXPRESSION_INPUT = 'routing-policy-expression-input';
+const DESCRIPTION_INPUT = 'routing-policy-description-input';
 const CHANNELS_SELECT = 'routing-policy-channels-select';
 const CANCEL_BUTTON = 'routing-policy-cancel';
 const SAVE_BUTTON = 'routing-policy-save';
@@ -76,9 +69,9 @@ function renderDetails(props: Partial<Props> = {}): void {
 }
 
 function channelsSelectInput(): HTMLElement {
-	return within(screen.getByTestId(CHANNELS_SELECT)).getByRole('combobox', {
-		name: /Notification Channels/,
-	});
+	return within(screen.getByTestId(CHANNELS_SELECT)).getByLabelText(
+		'Notification Channels',
+	);
 }
 
 async function waitForSaveEnabled(): Promise<void> {
@@ -98,18 +91,6 @@ async function findChannelOption(
 ): Promise<HTMLElement> {
 	await user.click(channelsSelectInput());
 	return screen.findByTestId(`routing-policy-channel-option-${channelId}`);
-}
-
-async function expectOptionReason(
-	user: User,
-	option: HTMLElement,
-	label: string,
-	reason: string,
-): Promise<void> {
-	await user.hover(within(option).getByText(label));
-	await expect(
-		screen.findByText((text) => text.includes(reason)),
-	).resolves.toBeInTheDocument();
 }
 
 describe('RoutingPolicyDetails', () => {
@@ -185,11 +166,8 @@ describe('RoutingPolicyDetails', () => {
 		await user.paste(NEW_DESCRIPTION);
 
 		const option = await findChannelOption(user, MOCK_CHANNEL_1.id);
-		await waitFor(() =>
-			expect(option).not.toHaveAttribute('aria-disabled', 'true'),
-		);
-		// Base UI prevents the default of `pointerdown`, after which user-event sends no click.
-		fireEvent.click(option);
+		await waitFor(() => expect(option).toHaveAttribute('aria-disabled', 'false'));
+		await user.click(option);
 
 		await waitForSaveEnabled();
 		await user.click(screen.getByTestId(SAVE_BUTTON));
@@ -217,12 +195,6 @@ describe('RoutingPolicyDetails', () => {
 			mockRoutingPolicy.description || 'description 1',
 		);
 
-		// The dialog takes focus a frame after it opens.
-		await waitFor(() =>
-			expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(
-				true,
-			),
-		);
 		await user.clear(nameInput);
 		await user.paste(NEW_NAME);
 		await user.clear(expressionTextarea);
@@ -254,10 +226,7 @@ describe('RoutingPolicyDetails', () => {
 	it('buttons should be disabled when loading', () => {
 		renderDetails({ mode: 'edit', isPolicyDetailsModalActionLoading: true });
 
-		expect(screen.getByTestId(CANCEL_BUTTON)).toHaveAttribute(
-			'aria-disabled',
-			'true',
-		);
+		expect(screen.getByTestId(CANCEL_BUTTON)).toBeDisabled();
 
 		const saveButton = screen.getByTestId(SAVE_BUTTON);
 		expect(saveButton).toHaveTextContent(SAVE_BUTTON_TEXT);
@@ -273,21 +242,23 @@ describe('RoutingPolicyDetails', () => {
 		await user.click(screen.getByTestId(SAVE_BUTTON));
 
 		await expect(
-			screen.findByTestId('routing-policy-name-input-message'),
-		).resolves.toHaveTextContent('Please provide a name for the routing policy');
+			screen.findByText('Please provide a name for the routing policy'),
+		).resolves.toBeInTheDocument();
 		expect(mockHandlePolicyDetailsModalAction).not.toHaveBeenCalled();
 	});
 
 	it('notification channels select should be disabled when channels are loading', () => {
 		renderDetails({ channels: [], isLoadingChannels: true });
 
-		expect(channelsSelectInput()).toHaveAttribute('aria-disabled', 'true');
+		expect(channelsSelectInput()).toBeDisabled();
 	});
 
 	it('should show error state when channels fail to load', () => {
 		renderDetails({ channels: [], isErrorChannels: true });
 
-		expect(channelsSelectInput()).toHaveAttribute('aria-invalid', 'true');
+		expect(screen.getByTestId(CHANNELS_SELECT)).toHaveClass(
+			'ant-select-status-error',
+		);
 	});
 
 	it('should show empty state when no channels are available', async () => {
@@ -351,7 +322,7 @@ describe('RoutingPolicyDetails', () => {
 			await waitFor(() =>
 				expect(screen.getByDisplayValue(mockRoutingPolicy.name)).toBeDisabled(),
 			);
-			expect(channelsSelectInput()).toHaveAttribute('aria-disabled', 'true');
+			expect(channelsSelectInput()).toBeDisabled();
 		});
 
 		it('names update when Save is denied on edit', async () => {
@@ -423,7 +394,7 @@ describe('RoutingPolicyDetails', () => {
 
 			const option = await findChannelOption(user, UNLINKED.id);
 			await waitFor(() =>
-				expect(option).not.toHaveAttribute('aria-disabled', 'true'),
+				expect(option).toHaveAttribute('aria-disabled', 'false'),
 			);
 			expect(requested.some(isUnlinkedAttach)).toBe(true);
 		});
@@ -437,11 +408,11 @@ describe('RoutingPolicyDetails', () => {
 			await waitForSaveEnabled();
 
 			const option = await findChannelOption(user, UNLINKED.id);
-			await expectOptionReason(
-				user,
-				option,
-				UNLINKED.name,
-				`attach:notification-channel:${UNLINKED.id}`,
+			await waitFor(() =>
+				expect(option).toHaveAttribute(
+					'aria-description',
+					expect.stringContaining(`attach:notification-channel:${UNLINKED.id}`),
+				),
 			);
 			expect(option).toHaveAttribute('aria-disabled', 'true');
 		});
@@ -455,18 +426,18 @@ describe('RoutingPolicyDetails', () => {
 			await waitForSaveEnabled();
 
 			const linked = await findChannelOption(user, LINKED.id);
-			await expectOptionReason(
-				user,
-				linked,
-				LINKED.name,
-				`detach:notification-channel:${LINKED.id}`,
+			await waitFor(() =>
+				expect(linked).toHaveAttribute(
+					'aria-description',
+					expect.stringContaining(`detach:notification-channel:${LINKED.id}`),
+				),
 			);
 			expect(linked).toHaveAttribute('aria-disabled', 'true');
 			const unlinked = screen.getByTestId(
 				`routing-policy-channel-option-${UNLINKED.id}`,
 			);
 			await waitFor(() =>
-				expect(unlinked).not.toHaveAttribute('aria-disabled', 'true'),
+				expect(unlinked).toHaveAttribute('aria-disabled', 'false'),
 			);
 		});
 
@@ -477,11 +448,11 @@ describe('RoutingPolicyDetails', () => {
 			await waitForSaveEnabled();
 
 			const option = await findChannelOption(user, UNLINKED.id);
-			await expectOptionReason(
-				user,
-				option,
-				UNLINKED.name,
-				`attach:route-policy:${POLICY_ID}`,
+			await waitFor(() =>
+				expect(option).toHaveAttribute(
+					'aria-description',
+					expect.stringContaining(`attach:route-policy:${POLICY_ID}`),
+				),
 			);
 			expect(option).toHaveAttribute('aria-disabled', 'true');
 		});
@@ -495,12 +466,7 @@ describe('RoutingPolicyDetails', () => {
 
 			const option = await findChannelOption(user, UNLINKED.id);
 			expect(option).toHaveAttribute('aria-disabled', 'true');
-			await expectOptionReason(
-				user,
-				option,
-				UNLINKED.name,
-				'Checking permissions',
-			);
+			expect(option).toHaveAttribute('aria-description', 'Checking permissions');
 		});
 
 		it('leaves channels pickable on create when the check fails', async () => {
@@ -512,7 +478,7 @@ describe('RoutingPolicyDetails', () => {
 
 			const option = await findChannelOption(user, UNLINKED.id);
 			await waitFor(() =>
-				expect(option).not.toHaveAttribute('aria-disabled', 'true'),
+				expect(option).toHaveAttribute('aria-disabled', 'false'),
 			);
 		});
 
@@ -545,7 +511,7 @@ describe('RoutingPolicyDetails', () => {
 
 			const unlinked = await findChannelOption(user, UNLINKED.id);
 			await waitFor(() =>
-				expect(unlinked).not.toHaveAttribute('aria-disabled', 'true'),
+				expect(unlinked).toHaveAttribute('aria-disabled', 'false'),
 			);
 			expect(
 				screen.getByTestId(`routing-policy-channel-option-${LINKED.id}`),
@@ -561,7 +527,7 @@ describe('RoutingPolicyDetails', () => {
 
 			const option = await findChannelOption(user, UNLINKED.id);
 			await waitFor(() =>
-				expect(option).not.toHaveAttribute('aria-disabled', 'true'),
+				expect(option).toHaveAttribute('aria-disabled', 'false'),
 			);
 			expect(screen.getByDisplayValue(mockRoutingPolicy.name)).toBeEnabled();
 		});

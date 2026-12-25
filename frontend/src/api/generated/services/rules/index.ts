@@ -4,22 +4,18 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	CloneRuleByID201,
@@ -98,20 +94,17 @@ export const listRuleViews = (signal?: AbortSignal) => {
 };
 
 export const getListRuleViewsQueryKey = () => {
-	const queryKey = [`/api/v2/rule_views`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof listRuleViews>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/rule_views`] as const;
 };
 
 export const getListRuleViewsQueryOptions = <
 	TData = Awaited<ReturnType<typeof listRuleViews>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: Partial<
-		UseQueryOptions<Awaited<ReturnType<typeof listRuleViews>>, TError, TData>
+	query?: UseQueryOptions<
+		Awaited<ReturnType<typeof listRuleViews>>,
+		TError,
+		TData
 	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
@@ -126,13 +119,7 @@ export const getListRuleViewsQueryOptions = <
 		Awaited<ReturnType<typeof listRuleViews>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listRuleViews>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ListRuleViewsQueryResult = NonNullable<
@@ -141,107 +128,30 @@ export type ListRuleViewsQueryResult = NonNullable<
 export type ListRuleViewsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns every saved view in the calling user's org. Saved views are shared org-wide.
  * @summary List rule saved views
  */
+
 export function useListRuleViews<
 	TData = Awaited<ReturnType<typeof listRuleViews>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listRuleViews>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listRuleViews>>,
-					TError,
-					Awaited<ReturnType<typeof listRuleViews>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRuleViews>>, TError>;
-};
-/**
- * Returns every saved view in the calling user's org. Saved views are shared org-wide.
- * @summary List rule saved views
- */
-export function useListRuleViews<
-	TData = Awaited<ReturnType<typeof listRuleViews>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listRuleViews>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listRuleViews>>,
-					TError,
-					Awaited<ReturnType<typeof listRuleViews>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRuleViews>>, TError>;
-};
-/**
- * Returns every saved view in the calling user's org. Saved views are shared org-wide.
- * @summary List rule saved views
- */
-export function useListRuleViews<
-	TData = Awaited<ReturnType<typeof listRuleViews>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listRuleViews>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRuleViews>>, TError>;
-};
-/**
- * Returns every saved view in the calling user's org. Saved views are shared org-wide.
- * @summary List rule saved views
- */
-export function useListRuleViews<
-	TData = Awaited<ReturnType<typeof listRuleViews>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listRuleViews>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRuleViews>>, TError>;
-} {
+>(options?: {
+	query?: UseQueryOptions<
+		Awaited<ReturnType<typeof listRuleViews>>,
+		TError,
+		TData
+	>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getListRuleViewsQueryOptions(options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listRuleViews>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useListRuleViews} query
+ * @summary List rule saved views
  */
 export const invalidateListRuleViews = async (
 	queryClient: QueryClient,
@@ -272,8 +182,6 @@ export const createRuleView = (
 	});
 };
 
-export const getCreateRuleViewMutationKey = () => ['createRuleView'] as const;
-
 export const getCreateRuleViewMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -281,16 +189,16 @@ export const getCreateRuleViewMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createRuleView>>,
 		TError,
-		CreateRuleViewMutationVariables,
+		{ data?: BodyType<RuletypesPostableRuleViewDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createRuleView>>,
 	TError,
-	CreateRuleViewMutationVariables,
+	{ data?: BodyType<RuletypesPostableRuleViewDTO> },
 	TContext
 > => {
-	const mutationKey = getCreateRuleViewMutationKey();
+	const mutationKey = ['createRuleView'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -301,7 +209,7 @@ export const getCreateRuleViewMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createRuleView>>,
-		CreateRuleViewMutationVariables
+		{ data?: BodyType<RuletypesPostableRuleViewDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -318,34 +226,27 @@ export type CreateRuleViewMutationBody =
 	| BodyType<RuletypesPostableRuleViewDTO>
 	| undefined;
 export type CreateRuleViewMutationError = ErrorType<RenderErrorResponseDTO>;
-export type CreateRuleViewMutationVariables = {
-	data?: BodyType<RuletypesPostableRuleViewDTO>;
-};
 
 /**
- * Persists the calling user's rule listing state (query, states, sort, order) as a named, reusable view shared across the org.
  * @summary Create rule saved view
  */
 export const useCreateRuleView = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof createRuleView>>,
-			TError,
-			CreateRuleViewMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof createRuleView>>,
+		TError,
+		{ data?: BodyType<RuletypesPostableRuleViewDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof createRuleView>>,
 	TError,
-	CreateRuleViewMutationVariables,
+	{ data?: BodyType<RuletypesPostableRuleViewDTO> },
 	TContext
 > => {
-	return useMutation(getCreateRuleViewMutationOptions(options), queryClient);
+	return useMutation(getCreateRuleViewMutationOptions(options));
 };
 /**
  * Removes a saved view. Saved views are shared org-wide. Deleting a non-existent view returns 404.
@@ -362,8 +263,6 @@ export const deleteRuleView = (
 	});
 };
 
-export const getDeleteRuleViewMutationKey = () => ['deleteRuleView'] as const;
-
 export const getDeleteRuleViewMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -371,16 +270,16 @@ export const getDeleteRuleViewMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteRuleView>>,
 		TError,
-		DeleteRuleViewMutationVariables,
+		{ pathParams: DeleteRuleViewPathParameters },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteRuleView>>,
 	TError,
-	DeleteRuleViewMutationVariables,
+	{ pathParams: DeleteRuleViewPathParameters },
 	TContext
 > => {
-	const mutationKey = getDeleteRuleViewMutationKey();
+	const mutationKey = ['deleteRuleView'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -391,7 +290,7 @@ export const getDeleteRuleViewMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteRuleView>>,
-		DeleteRuleViewMutationVariables
+		{ pathParams: DeleteRuleViewPathParameters }
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -406,34 +305,27 @@ export type DeleteRuleViewMutationResult = NonNullable<
 >;
 
 export type DeleteRuleViewMutationError = ErrorType<RenderErrorResponseDTO>;
-export type DeleteRuleViewMutationVariables = {
-	pathParams: DeleteRuleViewPathParameters;
-};
 
 /**
- * Removes a saved view. Saved views are shared org-wide. Deleting a non-existent view returns 404.
  * @summary Delete rule saved view
  */
 export const useDeleteRuleView = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof deleteRuleView>>,
-			TError,
-			DeleteRuleViewMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof deleteRuleView>>,
+		TError,
+		{ pathParams: DeleteRuleViewPathParameters },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof deleteRuleView>>,
 	TError,
-	DeleteRuleViewMutationVariables,
+	{ pathParams: DeleteRuleViewPathParameters },
 	TContext
 > => {
-	return useMutation(getDeleteRuleViewMutationOptions(options), queryClient);
+	return useMutation(getDeleteRuleViewMutationOptions(options));
 };
 /**
  * Replaces a saved view's name and data. Saved views are shared org-wide.
@@ -453,8 +345,6 @@ export const updateRuleView = (
 	});
 };
 
-export const getUpdateRuleViewMutationKey = () => ['updateRuleView'] as const;
-
 export const getUpdateRuleViewMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -462,16 +352,22 @@ export const getUpdateRuleViewMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateRuleView>>,
 		TError,
-		UpdateRuleViewMutationVariables,
+		{
+			pathParams: UpdateRuleViewPathParameters;
+			data?: BodyType<RuletypesPostableRuleViewDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateRuleView>>,
 	TError,
-	UpdateRuleViewMutationVariables,
+	{
+		pathParams: UpdateRuleViewPathParameters;
+		data?: BodyType<RuletypesPostableRuleViewDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getUpdateRuleViewMutationKey();
+	const mutationKey = ['updateRuleView'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -482,7 +378,10 @@ export const getUpdateRuleViewMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateRuleView>>,
-		UpdateRuleViewMutationVariables
+		{
+			pathParams: UpdateRuleViewPathParameters;
+			data?: BodyType<RuletypesPostableRuleViewDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -499,35 +398,33 @@ export type UpdateRuleViewMutationBody =
 	| BodyType<RuletypesPostableRuleViewDTO>
 	| undefined;
 export type UpdateRuleViewMutationError = ErrorType<RenderErrorResponseDTO>;
-export type UpdateRuleViewMutationVariables = {
-	pathParams: UpdateRuleViewPathParameters;
-	data?: BodyType<RuletypesPostableRuleViewDTO>;
-};
 
 /**
- * Replaces a saved view's name and data. Saved views are shared org-wide.
  * @summary Update rule saved view
  */
 export const useUpdateRuleView = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof updateRuleView>>,
-			TError,
-			UpdateRuleViewMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof updateRuleView>>,
+		TError,
+		{
+			pathParams: UpdateRuleViewPathParameters;
+			data?: BodyType<RuletypesPostableRuleViewDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof updateRuleView>>,
 	TError,
-	UpdateRuleViewMutationVariables,
+	{
+		pathParams: UpdateRuleViewPathParameters;
+		data?: BodyType<RuletypesPostableRuleViewDTO>;
+	},
 	TContext
 > => {
-	return useMutation(getUpdateRuleViewMutationOptions(options), queryClient);
+	return useMutation(getUpdateRuleViewMutationOptions(options));
 };
 /**
  * This endpoint creates a new alert rule
@@ -546,8 +443,6 @@ export const createRule = (
 	});
 };
 
-export const getCreateRuleMutationKey = () => ['createRule'] as const;
-
 export const getCreateRuleMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -555,16 +450,16 @@ export const getCreateRuleMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createRule>>,
 		TError,
-		CreateRuleMutationVariables,
+		{ data?: BodyType<RuletypesPostableRuleDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createRule>>,
 	TError,
-	CreateRuleMutationVariables,
+	{ data?: BodyType<RuletypesPostableRuleDTO> },
 	TContext
 > => {
-	const mutationKey = getCreateRuleMutationKey();
+	const mutationKey = ['createRule'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -575,7 +470,7 @@ export const getCreateRuleMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createRule>>,
-		CreateRuleMutationVariables
+		{ data?: BodyType<RuletypesPostableRuleDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -592,34 +487,27 @@ export type CreateRuleMutationBody =
 	| BodyType<RuletypesPostableRuleDTO>
 	| undefined;
 export type CreateRuleMutationError = ErrorType<RenderErrorResponseDTO>;
-export type CreateRuleMutationVariables = {
-	data?: BodyType<RuletypesPostableRuleDTO>;
-};
 
 /**
- * This endpoint creates a new alert rule
  * @summary Create alert rule
  */
 export const useCreateRule = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof createRule>>,
-			TError,
-			CreateRuleMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof createRule>>,
+		TError,
+		{ data?: BodyType<RuletypesPostableRuleDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof createRule>>,
 	TError,
-	CreateRuleMutationVariables,
+	{ data?: BodyType<RuletypesPostableRuleDTO> },
 	TContext
 > => {
-	return useMutation(getCreateRuleMutationOptions(options), queryClient);
+	return useMutation(getCreateRuleMutationOptions(options));
 };
 /**
  * This endpoint deletes an alert rule by ID
@@ -636,8 +524,6 @@ export const deleteRuleByID = (
 	});
 };
 
-export const getDeleteRuleByIDMutationKey = () => ['deleteRuleByID'] as const;
-
 export const getDeleteRuleByIDMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -645,16 +531,16 @@ export const getDeleteRuleByIDMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteRuleByID>>,
 		TError,
-		DeleteRuleByIDMutationVariables,
+		{ pathParams: DeleteRuleByIDPathParameters },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteRuleByID>>,
 	TError,
-	DeleteRuleByIDMutationVariables,
+	{ pathParams: DeleteRuleByIDPathParameters },
 	TContext
 > => {
-	const mutationKey = getDeleteRuleByIDMutationKey();
+	const mutationKey = ['deleteRuleByID'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -665,7 +551,7 @@ export const getDeleteRuleByIDMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteRuleByID>>,
-		DeleteRuleByIDMutationVariables
+		{ pathParams: DeleteRuleByIDPathParameters }
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -680,34 +566,27 @@ export type DeleteRuleByIDMutationResult = NonNullable<
 >;
 
 export type DeleteRuleByIDMutationError = ErrorType<RenderErrorResponseDTO>;
-export type DeleteRuleByIDMutationVariables = {
-	pathParams: DeleteRuleByIDPathParameters;
-};
 
 /**
- * This endpoint deletes an alert rule by ID
  * @summary Delete alert rule
  */
 export const useDeleteRuleByID = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof deleteRuleByID>>,
-			TError,
-			DeleteRuleByIDMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof deleteRuleByID>>,
+		TError,
+		{ pathParams: DeleteRuleByIDPathParameters },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof deleteRuleByID>>,
 	TError,
-	DeleteRuleByIDMutationVariables,
+	{ pathParams: DeleteRuleByIDPathParameters },
 	TContext
 > => {
-	return useMutation(getDeleteRuleByIDMutationOptions(options), queryClient);
+	return useMutation(getDeleteRuleByIDMutationOptions(options));
 };
 /**
  * This endpoint returns an alert rule by ID
@@ -725,12 +604,7 @@ export const getRuleByID = (
 };
 
 export const getGetRuleByIDQueryKey = ({ id }: GetRuleByIDPathParameters) => {
-	const queryKey = [`/api/v2/rules/${id}`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getRuleByID>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/rules/${id}`] as const;
 };
 
 export const getGetRuleByIDQueryOptions = <
@@ -739,8 +613,10 @@ export const getGetRuleByIDQueryOptions = <
 >(
 	{ id }: GetRuleByIDPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getRuleByID>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getRuleByID>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -761,9 +637,7 @@ export const getGetRuleByIDQueryOptions = <
 		Awaited<ReturnType<typeof getRuleByID>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRuleByID>>, TError>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetRuleByIDQueryResult = NonNullable<
@@ -772,107 +646,33 @@ export type GetRuleByIDQueryResult = NonNullable<
 export type GetRuleByIDQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns an alert rule by ID
  * @summary Get alert rule by ID
  */
-export function useGetRuleByID<
-	TData = Awaited<ReturnType<typeof getRuleByID>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleByIDPathParameters,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getRuleByID>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getRuleByID>>,
-					TError,
-					Awaited<ReturnType<typeof getRuleByID>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRuleByID>>, TError>;
-};
-/**
- * This endpoint returns an alert rule by ID
- * @summary Get alert rule by ID
- */
-export function useGetRuleByID<
-	TData = Awaited<ReturnType<typeof getRuleByID>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleByIDPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getRuleByID>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getRuleByID>>,
-					TError,
-					Awaited<ReturnType<typeof getRuleByID>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRuleByID>>, TError>;
-};
-/**
- * This endpoint returns an alert rule by ID
- * @summary Get alert rule by ID
- */
-export function useGetRuleByID<
-	TData = Awaited<ReturnType<typeof getRuleByID>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleByIDPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getRuleByID>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRuleByID>>, TError>;
-};
-/**
- * This endpoint returns an alert rule by ID
- * @summary Get alert rule by ID
- */
+
 export function useGetRuleByID<
 	TData = Awaited<ReturnType<typeof getRuleByID>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetRuleByIDPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getRuleByID>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getRuleByID>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRuleByID>>, TError>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetRuleByIDQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRuleByID>>, TError>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetRuleByID} query
+ * @summary Get alert rule by ID
  */
 export const invalidateGetRuleByID = async (
 	queryClient: QueryClient,
@@ -905,8 +705,6 @@ export const patchRuleByID = (
 	});
 };
 
-export const getPatchRuleByIDMutationKey = () => ['patchRuleByID'] as const;
-
 export const getPatchRuleByIDMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -914,16 +712,22 @@ export const getPatchRuleByIDMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof patchRuleByID>>,
 		TError,
-		PatchRuleByIDMutationVariables,
+		{
+			pathParams: PatchRuleByIDPathParameters;
+			data?: BodyType<RuletypesPostableRuleDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof patchRuleByID>>,
 	TError,
-	PatchRuleByIDMutationVariables,
+	{
+		pathParams: PatchRuleByIDPathParameters;
+		data?: BodyType<RuletypesPostableRuleDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getPatchRuleByIDMutationKey();
+	const mutationKey = ['patchRuleByID'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -934,7 +738,10 @@ export const getPatchRuleByIDMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof patchRuleByID>>,
-		PatchRuleByIDMutationVariables
+		{
+			pathParams: PatchRuleByIDPathParameters;
+			data?: BodyType<RuletypesPostableRuleDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -951,35 +758,33 @@ export type PatchRuleByIDMutationBody =
 	| BodyType<RuletypesPostableRuleDTO>
 	| undefined;
 export type PatchRuleByIDMutationError = ErrorType<RenderErrorResponseDTO>;
-export type PatchRuleByIDMutationVariables = {
-	pathParams: PatchRuleByIDPathParameters;
-	data?: BodyType<RuletypesPostableRuleDTO>;
-};
 
 /**
- * This endpoint applies a partial update to an alert rule by ID
  * @summary Patch alert rule
  */
 export const usePatchRuleByID = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof patchRuleByID>>,
-			TError,
-			PatchRuleByIDMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof patchRuleByID>>,
+		TError,
+		{
+			pathParams: PatchRuleByIDPathParameters;
+			data?: BodyType<RuletypesPostableRuleDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof patchRuleByID>>,
 	TError,
-	PatchRuleByIDMutationVariables,
+	{
+		pathParams: PatchRuleByIDPathParameters;
+		data?: BodyType<RuletypesPostableRuleDTO>;
+	},
 	TContext
 > => {
-	return useMutation(getPatchRuleByIDMutationOptions(options), queryClient);
+	return useMutation(getPatchRuleByIDMutationOptions(options));
 };
 /**
  * This endpoint updates an alert rule by ID
@@ -999,8 +804,6 @@ export const updateRuleByID = (
 	});
 };
 
-export const getUpdateRuleByIDMutationKey = () => ['updateRuleByID'] as const;
-
 export const getUpdateRuleByIDMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1008,16 +811,22 @@ export const getUpdateRuleByIDMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateRuleByID>>,
 		TError,
-		UpdateRuleByIDMutationVariables,
+		{
+			pathParams: UpdateRuleByIDPathParameters;
+			data?: BodyType<RuletypesPostableRuleDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateRuleByID>>,
 	TError,
-	UpdateRuleByIDMutationVariables,
+	{
+		pathParams: UpdateRuleByIDPathParameters;
+		data?: BodyType<RuletypesPostableRuleDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getUpdateRuleByIDMutationKey();
+	const mutationKey = ['updateRuleByID'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1028,7 +837,10 @@ export const getUpdateRuleByIDMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateRuleByID>>,
-		UpdateRuleByIDMutationVariables
+		{
+			pathParams: UpdateRuleByIDPathParameters;
+			data?: BodyType<RuletypesPostableRuleDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -1045,35 +857,33 @@ export type UpdateRuleByIDMutationBody =
 	| BodyType<RuletypesPostableRuleDTO>
 	| undefined;
 export type UpdateRuleByIDMutationError = ErrorType<RenderErrorResponseDTO>;
-export type UpdateRuleByIDMutationVariables = {
-	pathParams: UpdateRuleByIDPathParameters;
-	data?: BodyType<RuletypesPostableRuleDTO>;
-};
 
 /**
- * This endpoint updates an alert rule by ID
  * @summary Update alert rule
  */
 export const useUpdateRuleByID = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof updateRuleByID>>,
-			TError,
-			UpdateRuleByIDMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof updateRuleByID>>,
+		TError,
+		{
+			pathParams: UpdateRuleByIDPathParameters;
+			data?: BodyType<RuletypesPostableRuleDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof updateRuleByID>>,
 	TError,
-	UpdateRuleByIDMutationVariables,
+	{
+		pathParams: UpdateRuleByIDPathParameters;
+		data?: BodyType<RuletypesPostableRuleDTO>;
+	},
 	TContext
 > => {
-	return useMutation(getUpdateRuleByIDMutationOptions(options), queryClient);
+	return useMutation(getUpdateRuleByIDMutationOptions(options));
 };
 /**
  * This endpoint creates a new alert rule from the stored definition of an existing one. The clone keeps every modeled field of the source, including its enabled/disabled state, and gets the source's name suffixed with " - Copy" (or a bumped " - Copy (n)" counter when the source is itself a copy). The clone is owned by the caller.
@@ -1090,8 +900,6 @@ export const cloneRuleByID = (
 	});
 };
 
-export const getCloneRuleByIDMutationKey = () => ['cloneRuleByID'] as const;
-
 export const getCloneRuleByIDMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1099,16 +907,16 @@ export const getCloneRuleByIDMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof cloneRuleByID>>,
 		TError,
-		CloneRuleByIDMutationVariables,
+		{ pathParams: CloneRuleByIDPathParameters },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof cloneRuleByID>>,
 	TError,
-	CloneRuleByIDMutationVariables,
+	{ pathParams: CloneRuleByIDPathParameters },
 	TContext
 > => {
-	const mutationKey = getCloneRuleByIDMutationKey();
+	const mutationKey = ['cloneRuleByID'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1119,7 +927,7 @@ export const getCloneRuleByIDMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof cloneRuleByID>>,
-		CloneRuleByIDMutationVariables
+		{ pathParams: CloneRuleByIDPathParameters }
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -1134,34 +942,27 @@ export type CloneRuleByIDMutationResult = NonNullable<
 >;
 
 export type CloneRuleByIDMutationError = ErrorType<RenderErrorResponseDTO>;
-export type CloneRuleByIDMutationVariables = {
-	pathParams: CloneRuleByIDPathParameters;
-};
 
 /**
- * This endpoint creates a new alert rule from the stored definition of an existing one. The clone keeps every modeled field of the source, including its enabled/disabled state, and gets the source's name suffixed with " - Copy" (or a bumped " - Copy (n)" counter when the source is itself a copy). The clone is owned by the caller.
  * @summary Clone alert rule
  */
 export const useCloneRuleByID = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof cloneRuleByID>>,
-			TError,
-			CloneRuleByIDMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof cloneRuleByID>>,
+		TError,
+		{ pathParams: CloneRuleByIDPathParameters },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof cloneRuleByID>>,
 	TError,
-	CloneRuleByIDMutationVariables,
+	{ pathParams: CloneRuleByIDPathParameters },
 	TContext
 > => {
-	return useMutation(getCloneRuleByIDMutationOptions(options), queryClient);
+	return useMutation(getCloneRuleByIDMutationOptions(options));
 };
 /**
  * Returns distinct label keys from rule history entries for the selected range.
@@ -1184,15 +985,10 @@ export const getGetRuleHistoryFilterKeysQueryKey = (
 	{ id }: GetRuleHistoryFilterKeysPathParameters,
 	params?: GetRuleHistoryFilterKeysParams,
 ) => {
-	const queryKey = [
+	return [
 		`/api/v2/rules/${id}/history/filter_keys`,
 		...(params ? [params] : []),
 	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
 };
 
 export const getGetRuleHistoryFilterKeysQueryOptions = <
@@ -1202,12 +998,10 @@ export const getGetRuleHistoryFilterKeysQueryOptions = <
 	{ id }: GetRuleHistoryFilterKeysPathParameters,
 	params?: GetRuleHistoryFilterKeysParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -1229,13 +1023,7 @@ export const getGetRuleHistoryFilterKeysQueryOptions = <
 		Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetRuleHistoryFilterKeysQueryResult = NonNullable<
@@ -1245,106 +1033,9 @@ export type GetRuleHistoryFilterKeysQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns distinct label keys from rule history entries for the selected range.
  * @summary Get rule history filter keys
  */
-export function useGetRuleHistoryFilterKeys<
-	TData = Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleHistoryFilterKeysPathParameters,
-	params: undefined | GetRuleHistoryFilterKeysParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
-					TError,
-					Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
-		TError
-	>;
-};
-/**
- * Returns distinct label keys from rule history entries for the selected range.
- * @summary Get rule history filter keys
- */
-export function useGetRuleHistoryFilterKeys<
-	TData = Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleHistoryFilterKeysPathParameters,
-	params?: GetRuleHistoryFilterKeysParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
-					TError,
-					Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
-		TError
-	>;
-};
-/**
- * Returns distinct label keys from rule history entries for the selected range.
- * @summary Get rule history filter keys
- */
-export function useGetRuleHistoryFilterKeys<
-	TData = Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleHistoryFilterKeysPathParameters,
-	params?: GetRuleHistoryFilterKeysParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
-		TError
-	>;
-};
-/**
- * Returns distinct label keys from rule history entries for the selected range.
- * @summary Get rule history filter keys
- */
+
 export function useGetRuleHistoryFilterKeys<
 	TData = Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
@@ -1352,44 +1043,28 @@ export function useGetRuleHistoryFilterKeys<
 	{ id }: GetRuleHistoryFilterKeysPathParameters,
 	params?: GetRuleHistoryFilterKeysParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetRuleHistoryFilterKeysQueryOptions(
 		{ id },
 		params,
 		options,
 	);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getRuleHistoryFilterKeys>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetRuleHistoryFilterKeys} query
+ * @summary Get rule history filter keys
  */
 export const invalidateGetRuleHistoryFilterKeys = async (
 	queryClient: QueryClient,
@@ -1426,15 +1101,10 @@ export const getGetRuleHistoryFilterValuesQueryKey = (
 	{ id }: GetRuleHistoryFilterValuesPathParameters,
 	params?: GetRuleHistoryFilterValuesParams,
 ) => {
-	const queryKey = [
+	return [
 		`/api/v2/rules/${id}/history/filter_values`,
 		...(params ? [params] : []),
 	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
 };
 
 export const getGetRuleHistoryFilterValuesQueryOptions = <
@@ -1444,12 +1114,10 @@ export const getGetRuleHistoryFilterValuesQueryOptions = <
 	{ id }: GetRuleHistoryFilterValuesPathParameters,
 	params?: GetRuleHistoryFilterValuesParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -1472,13 +1140,7 @@ export const getGetRuleHistoryFilterValuesQueryOptions = <
 		Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetRuleHistoryFilterValuesQueryResult = NonNullable<
@@ -1488,106 +1150,9 @@ export type GetRuleHistoryFilterValuesQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns distinct label values for a given key from rule history entries.
  * @summary Get rule history filter values
  */
-export function useGetRuleHistoryFilterValues<
-	TData = Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleHistoryFilterValuesPathParameters,
-	params: undefined | GetRuleHistoryFilterValuesParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
-					TError,
-					Awaited<ReturnType<typeof getRuleHistoryFilterValues>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
-		TError
-	>;
-};
-/**
- * Returns distinct label values for a given key from rule history entries.
- * @summary Get rule history filter values
- */
-export function useGetRuleHistoryFilterValues<
-	TData = Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleHistoryFilterValuesPathParameters,
-	params?: GetRuleHistoryFilterValuesParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
-					TError,
-					Awaited<ReturnType<typeof getRuleHistoryFilterValues>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
-		TError
-	>;
-};
-/**
- * Returns distinct label values for a given key from rule history entries.
- * @summary Get rule history filter values
- */
-export function useGetRuleHistoryFilterValues<
-	TData = Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleHistoryFilterValuesPathParameters,
-	params?: GetRuleHistoryFilterValuesParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
-		TError
-	>;
-};
-/**
- * Returns distinct label values for a given key from rule history entries.
- * @summary Get rule history filter values
- */
+
 export function useGetRuleHistoryFilterValues<
 	TData = Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
@@ -1595,44 +1160,28 @@ export function useGetRuleHistoryFilterValues<
 	{ id }: GetRuleHistoryFilterValuesPathParameters,
 	params?: GetRuleHistoryFilterValuesParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetRuleHistoryFilterValuesQueryOptions(
 		{ id },
 		params,
 		options,
 	);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getRuleHistoryFilterValues>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetRuleHistoryFilterValues} query
+ * @summary Get rule history filter values
  */
 export const invalidateGetRuleHistoryFilterValues = async (
 	queryClient: QueryClient,
@@ -1669,15 +1218,10 @@ export const getGetRuleHistoryOverallStatusQueryKey = (
 	{ id }: GetRuleHistoryOverallStatusPathParameters,
 	params?: GetRuleHistoryOverallStatusParams,
 ) => {
-	const queryKey = [
+	return [
 		`/api/v2/rules/${id}/history/overall_status`,
 		...(params ? [params] : []),
 	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
 };
 
 export const getGetRuleHistoryOverallStatusQueryOptions = <
@@ -1687,12 +1231,10 @@ export const getGetRuleHistoryOverallStatusQueryOptions = <
 	{ id }: GetRuleHistoryOverallStatusPathParameters,
 	params: GetRuleHistoryOverallStatusParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -1715,13 +1257,7 @@ export const getGetRuleHistoryOverallStatusQueryOptions = <
 		Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetRuleHistoryOverallStatusQueryResult = NonNullable<
@@ -1731,106 +1267,9 @@ export type GetRuleHistoryOverallStatusQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns overall firing/inactive intervals for a rule in the selected time range.
  * @summary Get rule overall status timeline
  */
-export function useGetRuleHistoryOverallStatus<
-	TData = Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleHistoryOverallStatusPathParameters,
-	params: GetRuleHistoryOverallStatusParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
-					TError,
-					Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
-		TError
-	>;
-};
-/**
- * Returns overall firing/inactive intervals for a rule in the selected time range.
- * @summary Get rule overall status timeline
- */
-export function useGetRuleHistoryOverallStatus<
-	TData = Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleHistoryOverallStatusPathParameters,
-	params: GetRuleHistoryOverallStatusParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
-					TError,
-					Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
-		TError
-	>;
-};
-/**
- * Returns overall firing/inactive intervals for a rule in the selected time range.
- * @summary Get rule overall status timeline
- */
-export function useGetRuleHistoryOverallStatus<
-	TData = Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleHistoryOverallStatusPathParameters,
-	params: GetRuleHistoryOverallStatusParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
-		TError
-	>;
-};
-/**
- * Returns overall firing/inactive intervals for a rule in the selected time range.
- * @summary Get rule overall status timeline
- */
+
 export function useGetRuleHistoryOverallStatus<
 	TData = Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
@@ -1838,44 +1277,28 @@ export function useGetRuleHistoryOverallStatus<
 	{ id }: GetRuleHistoryOverallStatusPathParameters,
 	params: GetRuleHistoryOverallStatusParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetRuleHistoryOverallStatusQueryOptions(
 		{ id },
 		params,
 		options,
 	);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getRuleHistoryOverallStatus>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetRuleHistoryOverallStatus} query
+ * @summary Get rule overall status timeline
  */
 export const invalidateGetRuleHistoryOverallStatus = async (
 	queryClient: QueryClient,
@@ -1912,15 +1335,10 @@ export const getGetRuleHistoryStatsQueryKey = (
 	{ id }: GetRuleHistoryStatsPathParameters,
 	params?: GetRuleHistoryStatsParams,
 ) => {
-	const queryKey = [
+	return [
 		`/api/v2/rules/${id}/history/stats`,
 		...(params ? [params] : []),
 	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getRuleHistoryStats>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
 };
 
 export const getGetRuleHistoryStatsQueryOptions = <
@@ -1930,12 +1348,10 @@ export const getGetRuleHistoryStatsQueryOptions = <
 	{ id }: GetRuleHistoryStatsPathParameters,
 	params: GetRuleHistoryStatsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryStats>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getRuleHistoryStats>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -1957,13 +1373,7 @@ export const getGetRuleHistoryStatsQueryOptions = <
 		Awaited<ReturnType<typeof getRuleHistoryStats>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getRuleHistoryStats>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetRuleHistoryStatsQueryResult = NonNullable<
@@ -1972,106 +1382,9 @@ export type GetRuleHistoryStatsQueryResult = NonNullable<
 export type GetRuleHistoryStatsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns trigger and resolution statistics for a rule in the selected time range.
  * @summary Get rule history stats
  */
-export function useGetRuleHistoryStats<
-	TData = Awaited<ReturnType<typeof getRuleHistoryStats>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleHistoryStatsPathParameters,
-	params: GetRuleHistoryStatsParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryStats>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getRuleHistoryStats>>,
-					TError,
-					Awaited<ReturnType<typeof getRuleHistoryStats>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryStats>>,
-		TError
-	>;
-};
-/**
- * Returns trigger and resolution statistics for a rule in the selected time range.
- * @summary Get rule history stats
- */
-export function useGetRuleHistoryStats<
-	TData = Awaited<ReturnType<typeof getRuleHistoryStats>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleHistoryStatsPathParameters,
-	params: GetRuleHistoryStatsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryStats>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getRuleHistoryStats>>,
-					TError,
-					Awaited<ReturnType<typeof getRuleHistoryStats>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryStats>>,
-		TError
-	>;
-};
-/**
- * Returns trigger and resolution statistics for a rule in the selected time range.
- * @summary Get rule history stats
- */
-export function useGetRuleHistoryStats<
-	TData = Awaited<ReturnType<typeof getRuleHistoryStats>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleHistoryStatsPathParameters,
-	params: GetRuleHistoryStatsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryStats>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryStats>>,
-		TError
-	>;
-};
-/**
- * Returns trigger and resolution statistics for a rule in the selected time range.
- * @summary Get rule history stats
- */
+
 export function useGetRuleHistoryStats<
 	TData = Awaited<ReturnType<typeof getRuleHistoryStats>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
@@ -2079,44 +1392,28 @@ export function useGetRuleHistoryStats<
 	{ id }: GetRuleHistoryStatsPathParameters,
 	params: GetRuleHistoryStatsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryStats>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getRuleHistoryStats>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryStats>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetRuleHistoryStatsQueryOptions(
 		{ id },
 		params,
 		options,
 	);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getRuleHistoryStats>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetRuleHistoryStats} query
+ * @summary Get rule history stats
  */
 export const invalidateGetRuleHistoryStats = async (
 	queryClient: QueryClient,
@@ -2153,15 +1450,10 @@ export const getGetRuleHistoryTimelineQueryKey = (
 	{ id }: GetRuleHistoryTimelinePathParameters,
 	params?: GetRuleHistoryTimelineParams,
 ) => {
-	const queryKey = [
+	return [
 		`/api/v2/rules/${id}/history/timeline`,
 		...(params ? [params] : []),
 	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
 };
 
 export const getGetRuleHistoryTimelineQueryOptions = <
@@ -2171,12 +1463,10 @@ export const getGetRuleHistoryTimelineQueryOptions = <
 	{ id }: GetRuleHistoryTimelinePathParameters,
 	params: GetRuleHistoryTimelineParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -2198,13 +1488,7 @@ export const getGetRuleHistoryTimelineQueryOptions = <
 		Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetRuleHistoryTimelineQueryResult = NonNullable<
@@ -2214,106 +1498,9 @@ export type GetRuleHistoryTimelineQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns paginated timeline entries for rule state transitions.
  * @summary Get rule history timeline
  */
-export function useGetRuleHistoryTimeline<
-	TData = Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleHistoryTimelinePathParameters,
-	params: GetRuleHistoryTimelineParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
-					TError,
-					Awaited<ReturnType<typeof getRuleHistoryTimeline>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
-		TError
-	>;
-};
-/**
- * Returns paginated timeline entries for rule state transitions.
- * @summary Get rule history timeline
- */
-export function useGetRuleHistoryTimeline<
-	TData = Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleHistoryTimelinePathParameters,
-	params: GetRuleHistoryTimelineParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
-					TError,
-					Awaited<ReturnType<typeof getRuleHistoryTimeline>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
-		TError
-	>;
-};
-/**
- * Returns paginated timeline entries for rule state transitions.
- * @summary Get rule history timeline
- */
-export function useGetRuleHistoryTimeline<
-	TData = Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleHistoryTimelinePathParameters,
-	params: GetRuleHistoryTimelineParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
-		TError
-	>;
-};
-/**
- * Returns paginated timeline entries for rule state transitions.
- * @summary Get rule history timeline
- */
+
 export function useGetRuleHistoryTimeline<
 	TData = Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
@@ -2321,44 +1508,28 @@ export function useGetRuleHistoryTimeline<
 	{ id }: GetRuleHistoryTimelinePathParameters,
 	params: GetRuleHistoryTimelineParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetRuleHistoryTimelineQueryOptions(
 		{ id },
 		params,
 		options,
 	);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getRuleHistoryTimeline>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetRuleHistoryTimeline} query
+ * @summary Get rule history timeline
  */
 export const invalidateGetRuleHistoryTimeline = async (
 	queryClient: QueryClient,
@@ -2395,15 +1566,10 @@ export const getGetRuleHistoryTopContributorsQueryKey = (
 	{ id }: GetRuleHistoryTopContributorsPathParameters,
 	params?: GetRuleHistoryTopContributorsParams,
 ) => {
-	const queryKey = [
+	return [
 		`/api/v2/rules/${id}/history/top_contributors`,
 		...(params ? [params] : []),
 	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
 };
 
 export const getGetRuleHistoryTopContributorsQueryOptions = <
@@ -2413,12 +1579,10 @@ export const getGetRuleHistoryTopContributorsQueryOptions = <
 	{ id }: GetRuleHistoryTopContributorsPathParameters,
 	params: GetRuleHistoryTopContributorsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -2441,13 +1605,7 @@ export const getGetRuleHistoryTopContributorsQueryOptions = <
 		Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetRuleHistoryTopContributorsQueryResult = NonNullable<
@@ -2457,106 +1615,9 @@ export type GetRuleHistoryTopContributorsQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns top label combinations contributing to rule firing in the selected time range.
  * @summary Get top contributors to rule firing
  */
-export function useGetRuleHistoryTopContributors<
-	TData = Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleHistoryTopContributorsPathParameters,
-	params: GetRuleHistoryTopContributorsParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
-					TError,
-					Awaited<ReturnType<typeof getRuleHistoryTopContributors>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
-		TError
-	>;
-};
-/**
- * Returns top label combinations contributing to rule firing in the selected time range.
- * @summary Get top contributors to rule firing
- */
-export function useGetRuleHistoryTopContributors<
-	TData = Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleHistoryTopContributorsPathParameters,
-	params: GetRuleHistoryTopContributorsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
-					TError,
-					Awaited<ReturnType<typeof getRuleHistoryTopContributors>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
-		TError
-	>;
-};
-/**
- * Returns top label combinations contributing to rule firing in the selected time range.
- * @summary Get top contributors to rule firing
- */
-export function useGetRuleHistoryTopContributors<
-	TData = Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetRuleHistoryTopContributorsPathParameters,
-	params: GetRuleHistoryTopContributorsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
-		TError
-	>;
-};
-/**
- * Returns top label combinations contributing to rule firing in the selected time range.
- * @summary Get top contributors to rule firing
- */
+
 export function useGetRuleHistoryTopContributors<
 	TData = Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
@@ -2564,44 +1625,28 @@ export function useGetRuleHistoryTopContributors<
 	{ id }: GetRuleHistoryTopContributorsPathParameters,
 	params: GetRuleHistoryTopContributorsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetRuleHistoryTopContributorsQueryOptions(
 		{ id },
 		params,
 		options,
 	);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getRuleHistoryTopContributors>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetRuleHistoryTopContributors} query
+ * @summary Get top contributors to rule firing
  */
 export const invalidateGetRuleHistoryTopContributors = async (
 	queryClient: QueryClient,
@@ -2634,8 +1679,6 @@ export const testRule = (
 	});
 };
 
-export const getTestRuleMutationKey = () => ['testRule'] as const;
-
 export const getTestRuleMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -2643,16 +1686,16 @@ export const getTestRuleMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof testRule>>,
 		TError,
-		TestRuleMutationVariables,
+		{ data?: BodyType<RuletypesPostableRuleDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof testRule>>,
 	TError,
-	TestRuleMutationVariables,
+	{ data?: BodyType<RuletypesPostableRuleDTO> },
 	TContext
 > => {
-	const mutationKey = getTestRuleMutationKey();
+	const mutationKey = ['testRule'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -2663,7 +1706,7 @@ export const getTestRuleMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof testRule>>,
-		TestRuleMutationVariables
+		{ data?: BodyType<RuletypesPostableRuleDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -2680,34 +1723,27 @@ export type TestRuleMutationBody =
 	| BodyType<RuletypesPostableRuleDTO>
 	| undefined;
 export type TestRuleMutationError = ErrorType<RenderErrorResponseDTO>;
-export type TestRuleMutationVariables = {
-	data?: BodyType<RuletypesPostableRuleDTO>;
-};
 
 /**
- * This endpoint fires a test notification for the given rule definition
  * @summary Test alert rule
  */
 export const useTestRule = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof testRule>>,
-			TError,
-			TestRuleMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof testRule>>,
+		TError,
+		{ data?: BodyType<RuletypesPostableRuleDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof testRule>>,
 	TError,
-	TestRuleMutationVariables,
+	{ data?: BodyType<RuletypesPostableRuleDTO> },
 	TContext
 > => {
-	return useMutation(getTestRuleMutationOptions(options), queryClient);
+	return useMutation(getTestRuleMutationOptions(options));
 };
 /**
  * Returns a page of alert rules with their current evaluation state, trimmed to the fields the list page renders. Supports a filter DSL (`query`), a repeated `states` filter applied after the state overlay, sort (`updated_at`/`created_at`/`name`/`state`/`thresholds`), order (`asc`/`desc`), and offset-based pagination (`limit`/`offset`). In the filter DSL, a non-reserved key is matched as a rule label directly (`team = infra`); a key that collides with a reserved keyword matches either interpretation (negative operators exclude both), and `labels.<key>` targets only the label. The response also carries the org's label pairs and the reserved filter keys for building filter suggestions.
@@ -2726,12 +1762,7 @@ export const listRulesV3 = (
 };
 
 export const getListRulesV3QueryKey = (params?: ListRulesV3Params) => {
-	const queryKey = [`/api/v3/rules`, ...(params ? [params] : [])] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof listRulesV3>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v3/rules`, ...(params ? [params] : [])] as const;
 };
 
 export const getListRulesV3QueryOptions = <
@@ -2740,8 +1771,10 @@ export const getListRulesV3QueryOptions = <
 >(
 	params?: ListRulesV3Params,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listRulesV3>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listRulesV3>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -2757,9 +1790,7 @@ export const getListRulesV3QueryOptions = <
 		Awaited<ReturnType<typeof listRulesV3>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRulesV3>>, TError>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ListRulesV3QueryResult = NonNullable<
@@ -2768,107 +1799,33 @@ export type ListRulesV3QueryResult = NonNullable<
 export type ListRulesV3QueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns a page of alert rules with their current evaluation state, trimmed to the fields the list page renders. Supports a filter DSL (`query`), a repeated `states` filter applied after the state overlay, sort (`updated_at`/`created_at`/`name`/`state`/`thresholds`), order (`asc`/`desc`), and offset-based pagination (`limit`/`offset`). In the filter DSL, a non-reserved key is matched as a rule label directly (`team = infra`); a key that collides with a reserved keyword matches either interpretation (negative operators exclude both), and `labels.<key>` targets only the label. The response also carries the org's label pairs and the reserved filter keys for building filter suggestions.
  * @summary List alert rules (v3)
  */
-export function useListRulesV3<
-	TData = Awaited<ReturnType<typeof listRulesV3>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: undefined | ListRulesV3Params,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listRulesV3>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listRulesV3>>,
-					TError,
-					Awaited<ReturnType<typeof listRulesV3>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRulesV3>>, TError>;
-};
-/**
- * Returns a page of alert rules with their current evaluation state, trimmed to the fields the list page renders. Supports a filter DSL (`query`), a repeated `states` filter applied after the state overlay, sort (`updated_at`/`created_at`/`name`/`state`/`thresholds`), order (`asc`/`desc`), and offset-based pagination (`limit`/`offset`). In the filter DSL, a non-reserved key is matched as a rule label directly (`team = infra`); a key that collides with a reserved keyword matches either interpretation (negative operators exclude both), and `labels.<key>` targets only the label. The response also carries the org's label pairs and the reserved filter keys for building filter suggestions.
- * @summary List alert rules (v3)
- */
+
 export function useListRulesV3<
 	TData = Awaited<ReturnType<typeof listRulesV3>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: ListRulesV3Params,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listRulesV3>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listRulesV3>>,
-					TError,
-					Awaited<ReturnType<typeof listRulesV3>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRulesV3>>, TError>;
-};
-/**
- * Returns a page of alert rules with their current evaluation state, trimmed to the fields the list page renders. Supports a filter DSL (`query`), a repeated `states` filter applied after the state overlay, sort (`updated_at`/`created_at`/`name`/`state`/`thresholds`), order (`asc`/`desc`), and offset-based pagination (`limit`/`offset`). In the filter DSL, a non-reserved key is matched as a rule label directly (`team = infra`); a key that collides with a reserved keyword matches either interpretation (negative operators exclude both), and `labels.<key>` targets only the label. The response also carries the org's label pairs and the reserved filter keys for building filter suggestions.
- * @summary List alert rules (v3)
- */
-export function useListRulesV3<
-	TData = Awaited<ReturnType<typeof listRulesV3>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListRulesV3Params,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listRulesV3>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listRulesV3>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRulesV3>>, TError>;
-};
-/**
- * Returns a page of alert rules with their current evaluation state, trimmed to the fields the list page renders. Supports a filter DSL (`query`), a repeated `states` filter applied after the state overlay, sort (`updated_at`/`created_at`/`name`/`state`/`thresholds`), order (`asc`/`desc`), and offset-based pagination (`limit`/`offset`). In the filter DSL, a non-reserved key is matched as a rule label directly (`team = infra`); a key that collides with a reserved keyword matches either interpretation (negative operators exclude both), and `labels.<key>` targets only the label. The response also carries the org's label pairs and the reserved filter keys for building filter suggestions.
- * @summary List alert rules (v3)
- */
-export function useListRulesV3<
-	TData = Awaited<ReturnType<typeof listRulesV3>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListRulesV3Params,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listRulesV3>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRulesV3>>, TError>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getListRulesV3QueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRulesV3>>, TError>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useListRulesV3} query
+ * @summary List alert rules (v3)
  */
 export const invalidateListRulesV3 = async (
 	queryClient: QueryClient,

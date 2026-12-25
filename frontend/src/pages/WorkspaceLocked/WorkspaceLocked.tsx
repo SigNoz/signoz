@@ -1,11 +1,9 @@
 /* eslint-disable react/no-unescaped-entities */
 import React, { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMutation } from '@tanstack/react-query';
-import { Button } from '@signozhq/ui/button';
-import { Collapse } from '@signozhq/ui/collapse';
-import { Skeleton } from '@signozhq/ui/skeleton';
-import { Tabs, type TabsItemProps } from '@signozhq/ui/tabs';
+import { useMutation } from 'react-query';
+import type { TabsProps } from 'antd';
+import { Button, Collapse, Modal, Skeleton, Tabs } from 'antd';
 import List from 'periscope/components/List/List';
 import Space from 'periscope/components/Space/Space';
 import Col from 'periscope/components/Col/Col';
@@ -14,9 +12,7 @@ import Flex from 'periscope/components/Flex/Flex';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import { createSubscription } from 'api/generated/services/subscriptions';
-import { SubscriptiontypesPostableSubscriptionDTO } from 'api/generated/services/sigNoz.schemas';
 import RefreshPaymentStatus from 'components/RefreshPaymentStatus/RefreshPaymentStatus';
-import BlockingScreen from 'components/BlockingScreen/BlockingScreen';
 import ROUTES from 'constants/routes';
 import { useNotifications } from 'hooks/useNotifications';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
@@ -61,8 +57,8 @@ export default function WorkspaceBlocked(): JSX.Element {
 		void logEvent('Workspace Blocked: Screen Tabs Clicked', { tabKey: key });
 	};
 
-	const handleCollapseChange = (keys: string[]): void => {
-		const lastKey = keys.slice(-1)[0];
+	const handleCollapseChange = (key: string | string[]): void => {
+		const lastKey = Array.isArray(key) ? key.slice(-1)[0] : key;
 		void logEvent('Workspace Blocked: Screen Tab FAQ Item Clicked', {
 			panelKey: lastKey,
 		});
@@ -85,24 +81,25 @@ export default function WorkspaceBlocked(): JSX.Element {
 		activeLicense?.platform,
 	]);
 
-	const { mutate: updateCreditCard, isPending: isLoading } = useMutation({
-		mutationFn: (payload: SubscriptiontypesPostableSubscriptionDTO) =>
-			createSubscription(payload),
-		onSuccess: (data) => {
-			if (data.data?.redirectURL) {
-				const newTab = document.createElement('a');
-				newTab.href = data.data.redirectURL;
-				newTab.target = '_blank';
-				newTab.rel = 'noopener noreferrer';
-				newTab.click();
-			}
+	const { mutate: updateCreditCard, isLoading } = useMutation(
+		createSubscription,
+		{
+			onSuccess: (data) => {
+				if (data.data?.redirectURL) {
+					const newTab = document.createElement('a');
+					newTab.href = data.data.redirectURL;
+					newTab.target = '_blank';
+					newTab.rel = 'noopener noreferrer';
+					newTab.click();
+				}
+			},
+			onError: (error: APIError) =>
+				notifications.error({
+					message: error.getErrorCode(),
+					description: error.getErrorMessage(),
+				}),
 		},
-		onError: (error: APIError) =>
-			notifications.error({
-				message: error.getErrorCode(),
-				description: error.getErrorMessage(),
-			}),
-	});
+	);
 
 	const handleUpdateCreditCard = useCallback(async () => {
 		void logEvent('Workspace Blocked: User Clicked Update Credit Card', {});
@@ -157,7 +154,7 @@ export default function WorkspaceBlocked(): JSX.Element {
 				/>
 			));
 
-	const tabItems: TabsItemProps[] = [
+	const tabItems: TabsProps['items'] = [
 		{
 			key: 'whyChooseSignoz',
 			label: t('whyChooseSignoz'),
@@ -215,9 +212,9 @@ export default function WorkspaceBlocked(): JSX.Element {
 									withPortal={false}
 								>
 									<Button
-										variant="solid"
-										color="primary"
-										size="md"
+										type="primary"
+										shape="round"
+										size="middle"
 										loading={isLoading}
 										onClick={handleUpdateCreditCard}
 									>
@@ -252,9 +249,9 @@ export default function WorkspaceBlocked(): JSX.Element {
 						<Flex justify="center">
 							<AuthZTooltip checks={[SubscriptionCreatePermission]} withPortal={false}>
 								<Button
-									variant="solid"
-									color="primary"
-									size="md"
+									type="primary"
+									shape="round"
+									size="middle"
 									loading={isLoading}
 									onClick={handleUpdateCreditCard}
 								>
@@ -283,22 +280,16 @@ export default function WorkspaceBlocked(): JSX.Element {
 							direction="vertical"
 							className="workspace-locked__faq-container"
 						>
-							<Collapse.Group
-								variant="outlined"
-								size="sm"
-								items={faqData.map((faq) => ({
-									value: faq.key,
-									title: faq.label,
-									children: faq.children,
-								}))}
-								defaultValue={['signoz-cloud-vs-community']}
+							<Collapse
+								items={faqData}
+								defaultActiveKey={['signoz-cloud-vs-community']}
 								onChange={handleCollapseChange}
 							/>
 							<AuthZTooltip checks={[SubscriptionCreatePermission]} withPortal={false}>
 								<Button
-									variant="solid"
-									color="primary"
-									size="md"
+									type="primary"
+									shape="round"
+									size="middle"
 									loading={isLoading}
 									onClick={handleUpdateCreditCard}
 								>
@@ -313,130 +304,138 @@ export default function WorkspaceBlocked(): JSX.Element {
 	];
 
 	return (
-		<BlockingScreen labelledBy="workspace-locked-title" testId="workspace-locked">
-			<div className="workspace-locked__modal__header">
-				<span
-					className="workspace-locked__modal__title"
-					id="workspace-locked-title"
-				>
-					{t('trialPlanExpired')}
-				</span>
-				<span className="workspace-locked__modal__header__actions">
-					<Flex gap={8} justify="center" align="center">
-						<Button
-							variant="link"
-							color="secondary"
-							size="md"
-							onClick={(e): void => handleViewBilling(e)}
-						>
-							View Billing
-						</Button>
+		<div>
+			<Modal
+				rootClassName="workspace-locked__modal"
+				title={
+					<div className="workspace-locked__modal__header">
+						<span className="workspace-locked__modal__title">
+							{t('trialPlanExpired')}
+						</span>
+						<span className="workspace-locked__modal__header__actions">
+							<Flex gap={8} justify="center" align="center">
+								<Button
+									className="workspace-locked__modal__header__actions__billing"
+									type="link"
+									size="small"
+									role="button"
+									onClick={(e): void => handleViewBilling(e)}
+								>
+									View Billing
+								</Button>
 
-						<RefreshPaymentStatus withPortal={false} />
-					</Flex>
+								<RefreshPaymentStatus withPortal={false} />
+							</Flex>
 
-					<a
-						className="workspace-locked__contact"
-						href="mailto:cloud-support@signoz.io"
-						role="button"
-						onClick={handleContactUsClick}
-					>
-						Contact Us
-					</a>
-				</span>
-			</div>
-
-			<div className="workspace-locked__container">
-				{isFetchingActiveLicense || !trialInfo ? (
-					<Skeleton />
-				) : (
-					<>
-						<Row justify="center" align="middle">
-							<Col>
-								<Space direction="vertical" align="center">
-									<Typography
-										variant="label"
-										size="large"
-										weight="bold"
-										color="inherit"
-										as="h2"
-										marginY={4}
-										textOverflow="wrap"
-									>
-										<div className="workspace-locked__title">Upgrade to Continue</div>
-									</Typography>
-									<span className="workspace-locked__details">
+							<Button
+								type="default"
+								shape="round"
+								size="middle"
+								href="mailto:cloud-support@signoz.io"
+								role="button"
+								className="periscope-btn"
+								onClick={handleContactUsClick}
+							>
+								Contact Us
+							</Button>
+						</span>
+					</div>
+				}
+				open
+				closable={false}
+				footer={null}
+				width="65%"
+			>
+				<div className="workspace-locked__container">
+					{isFetchingActiveLicense || !trialInfo ? (
+						<Skeleton />
+					) : (
+						<>
+							<Row justify="center" align="middle">
+								<Col>
+									<Space direction="vertical" align="center">
 										<Typography
-											variant="paragraph"
-											size="medium"
-											weight="regular"
+											variant="label"
+											size="large"
+											weight="bold"
 											color="inherit"
-											as="span"
-											display="inline-block"
-											align="center"
+											as="h2"
+											marginY={4}
 											textOverflow="wrap"
 										>
-											{t('upgradeNow')}
-											<br />
-											{t('yourDataIsSafe')}{' '}
-											<span className="workspace-locked__details__highlight">
-												{getFormattedDate(trialInfo?.gracePeriodEnd || Date.now())}
-											</span>{' '}
-											{t('actNow')}
+											<div className="workspace-locked__title">Upgrade to Continue</div>
 										</Typography>
-									</span>
-								</Space>
-							</Col>
-						</Row>
-						<Flex gap={8} vertical justify="center" align="center">
-							<Row
-								justify="center"
-								align="middle"
-								className="workspace-locked__modal__cta"
-								gutter={[8, 8]}
-							>
-								<Col>
-									<AuthZTooltip
-										checks={[SubscriptionCreatePermission]}
-										withPortal={false}
-									>
-										<Button
-											variant="solid"
-											color="primary"
-											size="md"
-											loading={isLoading}
-											onClick={handleUpdateCreditCard}
-										>
-											Continue my Journey
-										</Button>
-									</AuthZTooltip>
-								</Col>
-								<Col>
-									<Button
-										variant="outlined"
-										color="secondary"
-										size="md"
-										onClick={handleExtendTrial}
-									>
-										{t('needMoreTime')}
-									</Button>
+										<span className="workspace-locked__details">
+											<Typography
+												variant="paragraph"
+												size="medium"
+												weight="regular"
+												color="inherit"
+												as="span"
+												display="inline-block"
+												align="center"
+												textOverflow="wrap"
+											>
+												{t('upgradeNow')}
+												<br />
+												{t('yourDataIsSafe')}{' '}
+												<span className="workspace-locked__details__highlight">
+													{getFormattedDate(trialInfo?.gracePeriodEnd || Date.now())}
+												</span>{' '}
+												{t('actNow')}
+											</Typography>
+										</span>
+									</Space>
 								</Col>
 							</Row>
-						</Flex>
+							<Flex gap={8} vertical justify="center" align="center">
+								<Row
+									justify="center"
+									align="middle"
+									className="workspace-locked__modal__cta"
+									gutter={[8, 8]}
+								>
+									<Col>
+										<AuthZTooltip
+											checks={[SubscriptionCreatePermission]}
+											withPortal={false}
+										>
+											<Button
+												type="primary"
+												shape="round"
+												size="middle"
+												loading={isLoading}
+												onClick={handleUpdateCreditCard}
+											>
+												Continue my Journey
+											</Button>
+										</AuthZTooltip>
+									</Col>
+									<Col>
+										<Button
+											type="default"
+											shape="round"
+											size="middle"
+											className="periscope-btn"
+											onClick={handleExtendTrial}
+										>
+											{t('needMoreTime')}
+										</Button>
+									</Col>
+								</Row>
+							</Flex>
 
-						<div className="workspace-locked__tabs">
-							<Tabs
-								variant="primary"
-								orientation="horizontal"
-								alignment="center"
-								items={tabItems}
-								defaultValue="youAreInGoodCompany"
-								onChange={handleTabClick}
-							/>
-						</div>
-					</>
-				)}
-			</div>
-		</BlockingScreen>
+							<div className="workspace-locked__tabs">
+								<Tabs
+									items={tabItems}
+									defaultActiveKey="youAreInGoodCompany"
+									onTabClick={handleTabClick}
+								/>
+							</div>
+						</>
+					)}
+				</div>
+			</Modal>
+		</div>
 	);
 }

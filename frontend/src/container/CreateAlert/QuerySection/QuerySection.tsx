@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { ToggleGroup } from '@signozhq/ui/toggle-group';
+import { useQueryClient } from 'react-query';
+import { Button } from 'antd';
+import classNames from 'classnames';
 import { YAxisSource } from 'components/YAxisUnitSelector/types';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
@@ -82,17 +83,15 @@ function QuerySection(): JSX.Element {
 	}, []);
 
 	const handleCancelQuery = useCallback(() => {
-		void queryClient.cancelQueries({
-			queryKey: [REACT_QUERY_KEY.ALERT_RULES_CHART_PREVIEW],
-		});
+		void queryClient.cancelQueries([REACT_QUERY_KEY.ALERT_RULES_CHART_PREVIEW]);
 		setIsCancelled(true);
 	}, [queryClient]);
 
 	const runQueryHandler = useCallback(() => {
 		setIsCancelled(false);
-		void queryClient.invalidateQueries({
-			queryKey: [REACT_QUERY_KEY.ALERT_RULES_CHART_PREVIEW],
-		});
+		void queryClient.invalidateQueries([
+			REACT_QUERY_KEY.ALERT_RULES_CHART_PREVIEW,
+		]);
 		// Reset the source param when the query is changed
 		// Then manually run the query
 		if (source === YAxisSource.DASHBOARDS && didQueryChange) {
@@ -144,13 +143,6 @@ function QuerySection(): JSX.Element {
 		? AlertTypes.METRICS_BASED_ALERT
 		: alertType;
 
-	const handleTabChange = (value: string): void => {
-		const selectedTab = tabs.find((tab) => tab.value === value);
-		if (selectedTab) {
-			setAlertType(selectedTab.value);
-		}
-	};
-
 	return (
 		<div className="query-section">
 			<Stepper stepNumber={1} label="Define the query" />
@@ -161,21 +153,26 @@ function QuerySection(): JSX.Element {
 				onFetchingStateChange={handleFetchingStateChange}
 			/>
 			<div className="query-section-tabs">
-				<ToggleGroup
-					type="single"
-					variant="outlined"
-					color="secondary"
-					size="md"
-					aria-label="Signal"
-					value={activeTab}
-					onChange={handleTabChange}
-					items={tabs.map((tab) => ({
-						value: tab.value,
-						label: tab.label,
-						prefix: tab.icon,
-						testId: `query-section-tab-${tab.value}`,
-					}))}
-				/>
+				<div className="query-section-query-actions">
+					{tabs.map((tab) => (
+						<Button
+							key={tab.value}
+							className={classNames('list-view-tab', 'explorer-view-option', {
+								'active-tab': activeTab === tab.value,
+							})}
+							data-testid={`query-section-tab-${tab.value}`}
+							onClick={(): void => {
+								if (isAnomalyDetection && tab.value === activeTab) {
+									return;
+								}
+								setAlertType(tab.value as AlertTypes);
+							}}
+						>
+							{tab.icon}
+							{tab.label}
+						</Button>
+					))}
+				</div>
 			</div>
 			<QuerySectionComponent
 				queryCategory={currentQuery.queryType}

@@ -25,6 +25,8 @@ import { RoutingPolicy } from './types';
 import useRoutingPolicies from './useRoutingPolicies';
 import useRoutingPoliciesTable from './useRoutingPoliciesTable';
 
+import './styles.scss';
+
 const COLUMNS_STORAGE_KEY = 'routing-policies-columns';
 // Module-level so the useQueries identity stays stable across renders.
 const LIST_CHECKS = [RoutePolicyListPermission];
@@ -52,6 +54,7 @@ function RoutingPolicies(): JSX.Element {
 		handleDeleteModalOpen,
 		handleDeleteModalClose,
 		handleDeleteRoutingPolicy,
+		isDeletingRoutingPolicy,
 		// Policy Details Modal
 		policyDetailsModalState,
 		handlePolicyDetailsModalClose,
@@ -213,6 +216,7 @@ function RoutingPolicies(): JSX.Element {
 			)}
 			{isDeleteModalOpen && (
 				<DeleteRoutingPolicy
+					isDeletingRoutingPolicy={isDeletingRoutingPolicy}
 					handleDelete={handleDeleteRoutingPolicy}
 					handleClose={handleDeleteModalClose}
 					routingPolicy={selectedRoutingPolicy}

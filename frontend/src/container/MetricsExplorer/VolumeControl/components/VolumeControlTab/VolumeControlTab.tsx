@@ -1,6 +1,7 @@
 import { Button } from '@signozhq/ui/button';
-import { Pagination } from '@signozhq/ui/pagination';
 import { Typography } from '@signozhq/ui/typography';
+import { Table } from 'antd';
+import type { TableColumnsType, TableProps } from 'antd';
 import {
 	useGetMetricReductionRuleStats,
 	useListMetricReductionRules,
@@ -11,10 +12,6 @@ import {
 	MetricreductionruletypesOrderDTO,
 	MetricreductionruletypesReductionRuleOrderByDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import TanStackTable, {
-	type SortState,
-	type TableColumnDef,
-} from 'components/TanStackTableView';
 import dayjs from 'dayjs';
 import { useVolumeControlFeatureGate } from 'hooks/metricsExplorer/useVolumeControlFeatureGate';
 import useDebounce from 'hooks/useDebounce';
@@ -34,13 +31,6 @@ import VolumeControlToolbar from './VolumeControlToolbar/VolumeControlToolbar';
 const OrderBy = MetricreductionruletypesReductionRuleOrderByDTO;
 const SortOrder = MetricreductionruletypesOrderDTO;
 const DEFAULT_PAGE_SIZE = 10;
-
-const STATIC_COLUMN = {
-	enableMove: false,
-	enableResize: false,
-	enableRemove: false,
-	canBeHidden: false,
-} as const;
 
 type VolumeControlTableParams = Required<
 	Omit<ListMetricReductionRulesParams, 'metricName'>
@@ -93,16 +83,28 @@ function VolumeControlTab(): JSX.Element {
 	const rules = data?.data.rules ?? [];
 	const total = data?.data.total ?? 0;
 
-	const columns: TableColumnDef<MetricreductionruletypesGettableReductionRuleDTO>[] =
+	const sortOrderFor = useCallback(
+		(
+			key: MetricreductionruletypesReductionRuleOrderByDTO,
+		): 'ascend' | 'descend' | undefined => {
+			if (params.orderBy !== key) {
+				return undefined;
+			}
+			return params.order === SortOrder.desc ? 'descend' : 'ascend';
+		},
+		[params],
+	);
+
+	const columns: TableColumnsType<MetricreductionruletypesGettableReductionRuleDTO> =
 		useMemo(
 			() => [
 				{
-					...STATIC_COLUMN,
-					header: 'METRIC',
-					id: OrderBy.metric,
-					width: { min: 240 },
-					enableSort: true,
-					cell: ({ row }): JSX.Element => (
+					title: 'METRIC',
+					dataIndex: 'metricName',
+					key: OrderBy.metric,
+					sorter: true,
+					sortOrder: sortOrderFor(OrderBy.metric),
+					render: (metricName: string): JSX.Element => (
 						<Typography
 							variant="code"
 							size="small"
@@ -111,23 +113,27 @@ function VolumeControlTab(): JSX.Element {
 							as="span"
 							textOverflow="visible"
 						>
-							{row.metricName}
+							{metricName}
 						</Typography>
 					),
 				},
 				{
-					...STATIC_COLUMN,
-					header: 'STATUS',
-					id: 'status',
-					width: { fixed: 130 },
-					cell: ({ row: rule }): JSX.Element => <VolumeControlBadge rule={rule} />,
+					title: 'STATUS',
+					key: 'status',
+					width: 130,
+					render: (
+						_value: unknown,
+						rule: MetricreductionruletypesGettableReductionRuleDTO,
+					): JSX.Element => <VolumeControlBadge rule={rule} />,
 				},
 				{
-					...STATIC_COLUMN,
-					header: 'MODE',
-					id: 'mode',
-					width: { fixed: 110 },
-					cell: ({ row: rule }): JSX.Element => (
+					title: 'MODE',
+					key: 'mode',
+					width: 110,
+					render: (
+						_value: unknown,
+						rule: MetricreductionruletypesGettableReductionRuleDTO,
+					): JSX.Element => (
 						<Typography
 							variant="paragraph"
 							size="small"
@@ -141,27 +147,27 @@ function VolumeControlTab(): JSX.Element {
 					),
 				},
 				{
-					...STATIC_COLUMN,
-					header: 'ATTRIBUTES',
-					id: 'attributes',
-					cell: ({ row: rule }): JSX.Element => (
-						<div className={styles.attributesCell}>
-							<Typography
-								variant="code"
-								size="small"
-								weight="regular"
-								color="secondary"
-								as="span"
-								textOverflow="wrap"
-							>
-								{`${getLabelVerb(rule.matchType)} ${(rule.labels ?? []).join(', ') || '—'}`}
-							</Typography>
-						</div>
+					title: 'ATTRIBUTES',
+					key: 'attributes',
+					className: styles.attributesCell,
+					render: (
+						_value: unknown,
+						rule: MetricreductionruletypesGettableReductionRuleDTO,
+					): JSX.Element => (
+						<Typography
+							variant="code"
+							size="small"
+							weight="regular"
+							color="secondary"
+							as="span"
+							textOverflow="wrap"
+						>
+							{`${getLabelVerb(rule.matchType)} ${(rule.labels ?? []).join(', ') || '—'}`}
+						</Typography>
 					),
 				},
 				{
-					...STATIC_COLUMN,
-					header: (): JSX.Element => (
+					title: (
 						<>
 							INGESTED{' '}
 							<Typography
@@ -176,10 +182,14 @@ function VolumeControlTab(): JSX.Element {
 							</Typography>
 						</>
 					),
-					id: OrderBy.ingested_volume,
-					width: { fixed: 140 },
-					enableSort: true,
-					cell: ({ row: rule }): JSX.Element => (
+					key: OrderBy.ingested_volume,
+					width: 130,
+					sorter: true,
+					sortOrder: sortOrderFor(OrderBy.ingested_volume),
+					render: (
+						_value: unknown,
+						rule: MetricreductionruletypesGettableReductionRuleDTO,
+					): JSX.Element => (
 						<div className={styles.volumeCell}>
 							<Typography
 								variant="paragraph"
@@ -215,8 +225,7 @@ function VolumeControlTab(): JSX.Element {
 					),
 				},
 				{
-					...STATIC_COLUMN,
-					header: (): JSX.Element => (
+					title: (
 						<>
 							RETAINED{' '}
 							<Typography
@@ -231,10 +240,14 @@ function VolumeControlTab(): JSX.Element {
 							</Typography>
 						</>
 					),
-					id: OrderBy.reduced_volume,
-					width: { fixed: 130 },
-					enableSort: true,
-					cell: ({ row: rule }): JSX.Element => (
+					key: OrderBy.reduced_volume,
+					width: 130,
+					sorter: true,
+					sortOrder: sortOrderFor(OrderBy.reduced_volume),
+					render: (
+						_value: unknown,
+						rule: MetricreductionruletypesGettableReductionRuleDTO,
+					): JSX.Element => (
 						<div className={styles.volumeCell}>
 							<Typography
 								variant="paragraph"
@@ -270,11 +283,12 @@ function VolumeControlTab(): JSX.Element {
 					),
 				},
 				{
-					...STATIC_COLUMN,
-					id: 'change',
-					header: 'CHANGE',
-					width: { fixed: 140 },
-					cell: ({ row: rule }): JSX.Element => {
+					title: 'CHANGE',
+					width: 140,
+					render: (
+						_value: unknown,
+						rule: MetricreductionruletypesGettableReductionRuleDTO,
+					): JSX.Element => {
 						const seriesReduction =
 							rule.ingestedSeries > 0
 								? (1 - rule.retainedSeries / rule.ingestedSeries) * 100
@@ -338,12 +352,15 @@ function VolumeControlTab(): JSX.Element {
 					},
 				},
 				{
-					...STATIC_COLUMN,
-					header: 'LAST CONFIGURED',
-					id: OrderBy.last_updated,
-					width: { fixed: 200 },
-					enableSort: true,
-					cell: ({ row: rule }): JSX.Element => {
+					title: 'LAST CONFIGURED',
+					key: OrderBy.last_updated,
+					width: 240,
+					sorter: true,
+					sortOrder: sortOrderFor(OrderBy.last_updated),
+					render: (
+						_value: unknown,
+						rule: MetricreductionruletypesGettableReductionRuleDTO,
+					): JSX.Element => {
 						const updatedAt = dayjs(rule.updatedAt).format('MMM D, YYYY · h:mm A');
 						const updatedBy = rule.updatedBy ? ` · ${rule.updatedBy}` : '';
 						return (
@@ -363,11 +380,13 @@ function VolumeControlTab(): JSX.Element {
 				...(canManageVolumeControl
 					? ([
 							{
-								...STATIC_COLUMN,
-								header: '',
-								id: 'action',
-								width: { fixed: 110 },
-								cell: ({ row: rule }): JSX.Element => (
+								title: '',
+								key: 'action',
+								width: 110,
+								render: (
+									_value: unknown,
+									rule: MetricreductionruletypesGettableReductionRuleDTO,
+								): JSX.Element => (
 									<Button
 										size="md"
 										variant="ghost"
@@ -379,27 +398,28 @@ function VolumeControlTab(): JSX.Element {
 									</Button>
 								),
 							},
-						] satisfies TableColumnDef<MetricreductionruletypesGettableReductionRuleDTO>[])
+						] as TableColumnsType<MetricreductionruletypesGettableReductionRuleDTO>)
 					: []),
 			],
-			[canManageVolumeControl],
+			[canManageVolumeControl, sortOrderFor],
 		);
 
-	const handleSort = useCallback((sort: SortState | null): void => {
-		const orderBy = Object.values(OrderBy).find(
-			(value) => value === sort?.columnName,
-		);
-		setParams((prev) => ({
-			...prev,
-			orderBy: orderBy ?? DEFAULT_PARAMS.orderBy,
-			order: sort?.order === 'desc' ? SortOrder.desc : SortOrder.asc,
-			offset: 0,
-		}));
-	}, []);
+	const handleTableChange: TableProps<MetricreductionruletypesGettableReductionRuleDTO>['onChange'] =
+		(pagination, _filters, sorter): void => {
+			const active = Array.isArray(sorter) ? sorter[0] : sorter;
+			const pageSize = pagination.pageSize ?? DEFAULT_PAGE_SIZE;
+			const current = pagination.current ?? 1;
 
-	const handlePageChange = useCallback((page: number): void => {
-		setParams((prev) => ({ ...prev, offset: (page - 1) * prev.limit }));
-	}, []);
+			setParams((prev) => ({
+				...prev,
+				orderBy: active?.order
+					? (active.columnKey as MetricreductionruletypesReductionRuleOrderByDTO)
+					: DEFAULT_PARAMS.orderBy,
+				order: active?.order === 'descend' ? SortOrder.desc : SortOrder.asc,
+				limit: pageSize,
+				offset: (current - 1) * pageSize,
+			}));
+		};
 
 	if (!isVolumeControlEnabled) {
 		return (
@@ -437,55 +457,49 @@ function VolumeControlTab(): JSX.Element {
 
 			<VolumeControlToolbar value={searchInput} onChange={setSearchInput} />
 
-			<TanStackTable<MetricreductionruletypesGettableReductionRuleDTO>
+			<Table<MetricreductionruletypesGettableReductionRuleDTO>
+				rowKey="metricName"
+				loading={isLoading}
+				dataSource={rules}
 				columns={columns}
-				data={rules}
-				isLoading={isLoading}
-				getRowKey={(rule): string => rule.metricName}
-				orderBy={{ columnName: params.orderBy, order: params.order }}
-				onSort={handleSort}
-				disableVirtualScroll
+				onChange={handleTableChange}
+				pagination={{
+					current: Math.floor(params.offset / params.limit) + 1,
+					pageSize: params.limit,
+					total,
+					showSizeChanger: false,
+				}}
+				locale={{
+					emptyText: isListError ? (
+						<div className={styles.empty} data-testid="volume-control-tab-error">
+							<Typography
+								variant="paragraph"
+								size="base"
+								weight="regular"
+								color="danger"
+								as="span"
+								textOverflow="wrap"
+							>
+								Failed to load volume control rules. Please try again.
+							</Typography>
+						</div>
+					) : (
+						<div className={styles.empty} data-testid="volume-control-tab-empty">
+							<Typography
+								variant="paragraph"
+								size="base"
+								weight="regular"
+								color="secondary"
+								as="span"
+								textOverflow="wrap"
+							>
+								No volume control rules yet. Open a metric and set one up to start
+								reducing its series volume.
+							</Typography>
+						</div>
+					),
+				}}
 			/>
-
-			{!isLoading &&
-				rules.length === 0 &&
-				(isListError ? (
-					<div className={styles.empty} data-testid="volume-control-tab-error">
-						<Typography
-							variant="paragraph"
-							size="base"
-							weight="regular"
-							color="danger"
-							as="span"
-							textOverflow="wrap"
-						>
-							Failed to load volume control rules. Please try again.
-						</Typography>
-					</div>
-				) : (
-					<div className={styles.empty} data-testid="volume-control-tab-empty">
-						<Typography
-							variant="paragraph"
-							size="base"
-							weight="regular"
-							color="secondary"
-							as="span"
-							textOverflow="wrap"
-						>
-							No volume control rules yet. Open a metric and set one up to start
-							reducing its series volume.
-						</Typography>
-					</div>
-				))}
-
-			{total > 0 && (
-				<Pagination
-					current={Math.floor(params.offset / params.limit) + 1}
-					pageSize={params.limit}
-					total={total}
-					onPageChange={handlePageChange}
-				/>
-			)}
 
 			{canManageVolumeControl && selectedRule && (
 				<VolumeControlConfigDrawer

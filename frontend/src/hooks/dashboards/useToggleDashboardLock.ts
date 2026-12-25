@@ -1,5 +1,4 @@
-import { useCallback } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from 'react-query';
 import { toast } from '@signozhq/ui/toast';
 import {
 	getGetDashboardV2QueryKey,
@@ -14,8 +13,8 @@ interface Args {
 	isLocked: boolean;
 	/** Called with the new lock state — for analytics and any extra invalidation. */
 	onSuccess?: (locked: boolean) => void;
-	/** Called on failure with the state that was asked for — for rolling back optimistic state. */
-	onError?: (error: APIError, locked: boolean) => void;
+	/** Called on failure — for rolling back optimistic state. */
+	onError?: (error: APIError) => void;
 }
 
 export interface ToggleDashboardLock {
@@ -36,14 +35,15 @@ export function useToggleDashboardLock({
 }: Args): ToggleDashboardLock {
 	const queryClient = useQueryClient();
 
-	const { mutate, isPending: isLoading } = useMutation({
-		// The target travels as the variable: these callbacks come from the latest render,
-		// where an optimistic caller has flipped `isLocked` or opened another dashboard.
-		mutationFn: ({ id, next }: { id: string; next: boolean }) =>
-			next ? lockDashboardV2({ id }) : unlockDashboardV2({ id }),
-		onSuccess: (_response, { id, next }) => {
+	const { mutate, isLoading } = useMutation({
+		mutationFn: () =>
+			isLocked
+				? unlockDashboardV2({ id: dashboardId })
+				: lockDashboardV2({ id: dashboardId }),
+		onSuccess: () => {
+			const next = !isLocked;
 			toast.success(next ? 'Dashboard locked' : 'Dashboard unlocked');
-			const key = getGetDashboardV2QueryKey({ id });
+			const key = getGetDashboardV2QueryKey({ id: dashboardId });
 			const cached = queryClient.getQueryData<GetDashboardV2200>(key);
 			if (cached) {
 				queryClient.setQueryData<GetDashboardV2200>(key, {
@@ -53,15 +53,10 @@ export function useToggleDashboardLock({
 			}
 			onSuccess?.(next);
 		},
-		onError: (error: APIError, { next }) => {
-			onError?.(error, next);
+		onError: (error: APIError) => {
+			onError?.(error);
 		},
 	});
 
-	const toggleLock = useCallback(
-		(): void => mutate({ id: dashboardId, next: !isLocked }),
-		[mutate, dashboardId, isLocked],
-	);
-
-	return { toggleLock, isTogglingLock: isLoading };
+	return { toggleLock: mutate, isTogglingLock: isLoading };
 }

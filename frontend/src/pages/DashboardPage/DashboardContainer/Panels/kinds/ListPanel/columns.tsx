@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { TableProps } from 'antd';
 import { Badge } from '@signozhq/ui/badge';
 import { Typography } from '@signozhq/ui/typography';
 import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
@@ -14,7 +15,7 @@ import { coerceToString } from 'utils/stringUtils';
 
 import type { RawTableRow } from 'pages/DashboardPage/DashboardContainer/queryV5/prepareRawTable';
 
-import type { RecordColumn } from '../../components/ResizableTable/types';
+type ListColumns = NonNullable<TableProps<RawTableRow>['columns']>;
 
 const TIMESTAMP_COLUMN = 'timestamp';
 const BODY_COLUMN = 'body';
@@ -191,7 +192,7 @@ export interface BuildListColumnsArgs {
 }
 
 /**
- * Builds the columns for the List panel, rendering cells per the panel's signal
+ * Builds antd columns for the List panel, rendering cells per the panel's signal
  * (V1 parity): the `timestamp` column is timezone-formatted for every signal;
  * traces add tag/duration/clamp rendering; logs widen + ellipsis-truncate `body`.
  * Each id is both the title and the `dataIndex` into the flattened row.
@@ -200,7 +201,7 @@ export function buildListColumns({
 	columns,
 	signal,
 	formatTimestamp,
-}: BuildListColumnsArgs): RecordColumn<RawTableRow>[] {
+}: BuildListColumnsArgs): ListColumns {
 	const isTraces = signal === TelemetrytypesSignalDTO.traces;
 	const renderTimestamp = makeTimestampRenderer(formatTimestamp);
 

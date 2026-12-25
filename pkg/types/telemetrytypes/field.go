@@ -2,7 +2,6 @@ package telemetrytypes
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/clickhousesql"
@@ -130,15 +129,6 @@ func (f *TelemetryFieldKey) OverrideMetadataFrom(src *TelemetryFieldKey) {
 	f.Materialized = src.Materialized
 	f.JSONPlan = src.JSONPlan
 	f.Evolutions = src.Evolutions
-}
-
-// Copy shares the plan nodes and evolution entries, which are never changed once built.
-func (f *TelemetryFieldKey) Copy() *TelemetryFieldKey {
-	copied := *f
-	copied.JSONPlan = slices.Clone(f.JSONPlan)
-	copied.Indexes = slices.Clone(f.Indexes)
-	copied.Evolutions = slices.Clone(f.Evolutions)
-	return &copied
 }
 
 func (f *TelemetryFieldKey) Equal(key *TelemetryFieldKey) bool {

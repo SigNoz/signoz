@@ -457,6 +457,13 @@ func emptyResultFor(kind qbtypes.RequestType, queryName string) *qbtypes.Result 
 
 // executeWithContext executes the query with query window and step context for partial value detection.
 func (q *builderQuery[T]) executeWithContext(ctx context.Context, query string, args []any) (*qbtypes.Result, error) {
+	result, _, err := q.executeSkippingRaw(ctx, query, args, 0)
+	return result, err
+}
+
+// executeSkippingRaw is executeWithContext for a raw query that drops its first
+// skip rows undecoded. It returns how many rows were skipped.
+func (q *builderQuery[T]) executeSkippingRaw(ctx context.Context, query string, args []any, skip int) (*qbtypes.Result, int, error) {
 	ctx = ctxtypes.NewContextWithCommentVals(ctx, map[string]string{
 		instrumentationtypes.TelemetrySignal: q.spec.Signal.StringValue(),
 		instrumentationtypes.QueryDuration:   instrumentationtypes.DurationBucket(q.fromMS, q.toMS),
@@ -475,19 +482,19 @@ func (q *builderQuery[T]) executeWithContext(ctx context.Context, query string, 
 	rows, err := q.telemetryStore.ClickhouseDB().Query(ctx, query, args...)
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {
-			return nil, errors.Newf(errors.TypeTimeout, errors.CodeTimeout, "Query timed out").
+			return nil, 0, errors.Newf(errors.TypeTimeout, errors.CodeTimeout, "Query timed out").
 				WithAdditional("Try refining your search by adding relevant resource attributes filtering")
 		}
 
 		if !errors.Is(err, context.Canceled) {
-			return nil, errors.Newf(
+			return nil, 0, errors.Newf(
 				errors.TypeInternal,
 				errors.CodeInternal,
 				"Something went wrong on our end. It's not you, it's us. Our team is notified about it. Reach out to support if issue persists.",
 			)
 		}
 
-		return nil, err
+		return nil, 0, err
 	}
 	defer rows.Close()
 
@@ -501,9 +508,15 @@ func (q *builderQuery[T]) executeWithContext(ctx context.Context, query string, 
 		kind = qbtypes.RequestTypeTimeSeries
 	}
 
-	payload, err := consume(rows, kind, queryWindow, q.spec.StepInterval, q.spec.Name)
+	var payload any
+	skipped := 0
+	if skip > 0 {
+		payload, skipped, err = readAsRawSkipping(rows, q.spec.Name, skip)
+	} else {
+		payload, err = consume(rows, kind, queryWindow, q.spec.StepInterval, q.spec.Name)
+	}
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 
 	// TODO: This should move to readAsRaw function in consume.go but for now we are keeping it here since it's only relevant for traces
@@ -523,7 +536,7 @@ func (q *builderQuery[T]) executeWithContext(ctx context.Context, query string, 
 			BytesScanned: totalBytes,
 			DurationMS:   uint64(elapsed.Milliseconds()),
 		},
-	}, nil
+	}, skipped, nil
 }
 
 func (q *builderQuery[T]) executeWindowList(ctx context.Context) (*qbtypes.Result, error) {
@@ -552,6 +565,7 @@ func (q *builderQuery[T]) executeWindowList(ctx context.Context) (*qbtypes.Resul
 		reqLimit = 10_000 // sane upper-bound default
 	}
 	offsetLeft := q.spec.Offset
+	need := reqLimit + offsetLeft // rows to fetch from ClickHouse
 
 	var rows []*qbtypes.RawRow
 
@@ -599,76 +613,48 @@ func (q *builderQuery[T]) executeWindowList(ctx context.Context) (*qbtypes.Resul
 	// scan, not each bucket independently.
 	var estimatedScan int64
 
-	// Buckets still running when the page is filled are not needed.
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
+	for _, r := range buckets {
+		q.spec.Offset = 0
+		q.spec.Limit = need
 
-	for next := 0; next < len(buckets) && len(rows) < reqLimit; {
-		batch := buckets[next : next+listBatchSize(buckets, next, len(rows), reqLimit-len(rows), offsetLeft)]
-		q.spec.Offset = offsetLeft
-		q.spec.Limit = reqLimit - len(rows)
-
-		// The builder may change the spec it is given, so only the execution is concurrent.
-		pending := make([]chan listBucketResult, 0, len(batch))
-		for _, r := range batch {
-			stmt, err := q.stmtBuilder.Build(ctx, q.orgID, r.fromNS/1e6, r.toNS/1e6, q.kind, q.spec, q.variables)
-			if err != nil {
-				return nil, err
-			}
-			warnings = stmt.Warnings
-			warningsDocURL = stmt.WarningsDocURL
-			if stmt.CostGuard != nil && stmt.CostGuard.MaxScanRows > 0 && len(pending) > 0 {
-				// A guarded bucket spends its budget only once the buckets before it have not filled the page.
-				break
-			}
-			rowsEst, guarded, err := q.estimateRows(ctx, stmt)
-			if err != nil {
-				return nil, err
-			}
-			if guarded {
-				estimatedScan += rowsEst
-				if budget := stmt.CostGuard.MaxScanRows; estimatedScan > budget {
-					return nil, errors.NewInvalidInputf(errors.CodeInvalidInput,
-						"This query would scan about %d rows per shard across the time range, over the per-shard limit of %d", estimatedScan, budget).
-						WithSuggestions(costGuardSuggestions(stmt.CostGuard.Warning)...)
-				}
-			}
-
-			done := make(chan listBucketResult, 1)
-			pending = append(pending, done)
-			go func() {
-				// Execute with proper context for partial value detection
-				res, err := q.executeWithContext(ctx, stmt.Query, stmt.Args)
-				done <- listBucketResult{result: res, err: err}
-			}()
+		stmt, err := q.stmtBuilder.Build(ctx, q.orgID, r.fromNS/1e6, r.toNS/1e6, q.kind, q.spec, q.variables)
+		if err != nil {
+			return nil, err
 		}
-		next += len(pending)
-
-		for i, done := range pending {
-			bucket := <-done
-			if bucket.err != nil {
-				return nil, bucket.err
+		warnings = stmt.Warnings
+		warningsDocURL = stmt.WarningsDocURL
+		rowsEst, guarded, err := q.estimateRows(ctx, stmt)
+		if err != nil {
+			return nil, err
+		}
+		if guarded {
+			estimatedScan += rowsEst
+			if budget := stmt.CostGuard.MaxScanRows; estimatedScan > budget {
+				return nil, errors.NewInvalidInputf(errors.CodeInvalidInput,
+					"This query would scan about %d rows per shard across the time range, over the per-shard limit of %d", estimatedScan, budget).
+					WithSuggestions(costGuardSuggestions(stmt.CostGuard.Warning)...)
 			}
-			totalRows += bucket.result.Stats.RowsScanned
-			totalBytes += bucket.result.Stats.BytesScanned
+		}
+		// Execute with proper context for partial value detection
+		res, skipped, err := q.executeSkippingRaw(ctx, stmt.Query, stmt.Args, offsetLeft)
+		if err != nil {
+			return nil, err
+		}
+		totalRows += res.Stats.RowsScanned
+		totalBytes += res.Stats.BytesScanned
 
-			rawRows := bucket.result.Value.(*qbtypes.RawData).Rows
-			if len(rawRows) > 0 {
-				offsetLeft = 0
-			} else if offsetLeft > 0 && next < len(buckets) {
-				skipped, stats, err := q.countListRows(ctx, batch[i], offsetLeft)
-				if err != nil {
-					return nil, err
-				}
-				totalRows += stats.RowsScanned
-				totalBytes += stats.BytesScanned
-				offsetLeft -= skipped
-			}
+		rawRows := res.Value.(*qbtypes.RawData).Rows
+		need -= skipped + len(rawRows)
+		offsetLeft -= skipped
 
-			rows = append(rows, rawRows[:min(len(rawRows), reqLimit-len(rows))]...)
+		for _, rr := range rawRows {
+			rows = append(rows, rr)
 			if len(rows) >= reqLimit { // page filled
 				break
 			}
+		}
+		if len(rows) >= reqLimit {
+			break
 		}
 	}
 
@@ -693,60 +679,6 @@ func (q *builderQuery[T]) executeWindowList(ctx context.Context) (*qbtypes.Resul
 			DurationMS:   uint64(time.Since(start).Milliseconds()),
 		},
 	}, nil
-}
-
-type listBucketResult struct {
-	result *qbtypes.Result
-	err    error
-}
-
-// countListRows counts the rows of the list in a bucket, up to limit. A bucket with
-// fewer rows than the offset returns none, which does not say how many it skipped.
-func (q *builderQuery[T]) countListRows(ctx context.Context, bucket tsRange, limit int) (count int, stats qbtypes.ExecStats, err error) {
-	spec := q.spec
-	spec.Offset = 0
-	spec.Limit = limit
-
-	stmt, err := q.stmtBuilder.Build(ctx, q.orgID, bucket.fromNS/1e6, bucket.toNS/1e6, q.kind, spec, q.variables)
-	if err != nil {
-		return 0, qbtypes.ExecStats{}, err
-	}
-
-	result, err := q.executeWithContext(ctx, "SELECT count() AS list_rows FROM ("+stmt.Query+")", stmt.Args)
-	if err != nil {
-		return 0, qbtypes.ExecStats{}, err
-	}
-
-	for _, row := range result.Value.(*qbtypes.RawData).Rows {
-		listRows, _ := row.Data["list_rows"].(uint64)
-		count = int(listRows)
-	}
-	return count, result.Stats, nil
-}
-
-// listBatchSize returns how many of the buckets from next on to query at once: as many as
-// it takes to find the rows still needed, if the buckets before were representative.
-func listBatchSize(buckets []tsRange, next int, found int, need int, offsetLeft int) int {
-	// Rows are skipped in order, so how many a bucket has to skip depends on the one before.
-	if next == 0 || offsetLeft > 0 {
-		return 1
-	}
-
-	var searchedNS uint64
-	for _, bucket := range buckets[:next] {
-		searchedNS += bucket.toNS - bucket.fromNS
-	}
-	rowsPerNS := float64(found) / float64(searchedNS)
-
-	size, expected := 0, 0.0
-	for _, bucket := range buckets[next:] {
-		if size == maxConcurrentListBuckets || expected >= float64(need) {
-			break
-		}
-		expected += rowsPerNS * float64(bucket.toNS-bucket.fromNS)
-		size++
-	}
-	return size
 }
 
 func encodeCursor(tsMilli int64) string {

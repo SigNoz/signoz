@@ -1,6 +1,6 @@
+import type { DefaultOptionType } from 'antd/es/select';
 import { ChannelOption } from 'hooks/notificationChannels/useChannelOptions';
 
-import type { SelectOption } from '../components/OptionSelect/OptionSelect';
 import {
 	NotificationSettingsAction,
 	NotificationSettingsState,
@@ -23,7 +23,7 @@ export interface ThresholdItemProps {
 	showRemoveButton: boolean;
 	channels: ChannelOption[];
 	isLoadingChannels: boolean;
-	units: SelectOption[];
+	units: DefaultOptionType[];
 	isErrorChannels: boolean;
 	refreshChannels: () => void;
 	isAnomaly?: boolean;

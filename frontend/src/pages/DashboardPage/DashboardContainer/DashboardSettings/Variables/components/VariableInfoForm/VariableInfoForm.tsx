@@ -1,5 +1,7 @@
 import { Input } from '@signozhq/ui/input';
 import { Typography } from '@signozhq/ui/typography';
+// eslint-disable-next-line signoz/no-antd-components -- multiline TextArea has no @signozhq/ui equivalent yet
+import { Input as AntdInput } from 'antd';
 
 import styles from './VariableInfoForm.module.scss';
 import { DASHBOARD_NAME_MAX_LENGTH } from '../../../../constants';
@@ -67,11 +69,11 @@ function VariableInfoForm({
 				>
 					Description
 				</Typography>
-				<Input.TextArea
-					enterKeyHint="enter"
+				<AntdInput.TextArea
+					className={styles.descriptionTextArea}
 					value={description}
 					placeholder="Enter a description for the variable"
-					testId="dashboard-desc"
+					data-testid="dashboard-desc"
 					rows={3}
 					onChange={(e): void => onDescriptionChange(e.target.value)}
 				/>

@@ -12,8 +12,8 @@ import { ITraceMetadata } from '../types';
 import { clamp } from '../utils';
 
 interface UseFlamegraphDragArgs {
-	canvasRef: RefObject<HTMLCanvasElement | null>;
-	containerRef: RefObject<HTMLDivElement | null>;
+	canvasRef: RefObject<HTMLCanvasElement>;
+	containerRef: RefObject<HTMLDivElement>;
 	traceMetadata: ITraceMetadata;
 	viewStartRef: MutableRefObject<number>;
 	viewEndRef: MutableRefObject<number>;

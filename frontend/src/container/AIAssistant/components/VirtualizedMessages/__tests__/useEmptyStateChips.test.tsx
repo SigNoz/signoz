@@ -1,4 +1,4 @@
-import { useIsFetching } from '@tanstack/react-query';
+import { useIsFetching } from 'react-query';
 import * as Sentry from '@sentry/react';
 import { ErrorCodeDTO, type ChipDTO } from '@signozhq/noz-client';
 import { setAIBackendUrl } from 'api/AIAPIInstance';

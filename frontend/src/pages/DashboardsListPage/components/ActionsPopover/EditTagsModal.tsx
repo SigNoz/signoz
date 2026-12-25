@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from 'react-query';
 import { Button } from '@signozhq/ui/button';
 import { Dialog } from '@signozhq/ui/dialog';
 import { toast } from '@signozhq/ui/toast';
@@ -51,7 +51,7 @@ function EditTagsModal({
 		}
 	}, [open, tagsKey]);
 
-	const { mutate: runSave, isPending: isLoading } = useMutation({
+	const { mutate: runSave, isLoading } = useMutation({
 		mutationFn: () => {
 			const ops: DashboardtypesJSONPatchOperationDTO[] = [
 				{

@@ -1,12 +1,15 @@
 import { useTranslation } from 'react-i18next';
 import { Controller, useFormContext } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
+import { Input as AntdInput } from 'antd';
 
 import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
 import FormField from '../FormField';
 import SlackActions from './SlackActions';
 import SlackFields from './SlackFields';
+
+const { TextArea } = AntdInput;
 
 interface SlackProps {
 	readOnly: boolean;
@@ -51,10 +54,8 @@ function Slack({ readOnly }: SlackProps): JSX.Element {
 						control={control}
 						name="title"
 						render={({ field }): JSX.Element => (
-							<Input.TextArea
-								disabledTooltip={undefined}
-								enterKeyHint="enter"
-								testId="title-textarea"
+							<TextArea
+								data-testid="title-textarea"
 								rows={4}
 								value={(field.value as string) ?? ''}
 								onChange={field.onChange}
@@ -79,11 +80,9 @@ function Slack({ readOnly }: SlackProps): JSX.Element {
 						control={control}
 						name="text"
 						render={({ field }): JSX.Element => (
-							<Input.TextArea
-								disabledTooltip={undefined}
-								enterKeyHint="enter"
+							<TextArea
 								placeholder={t('placeholder_slack_description')}
-								testId="description-textarea"
+								data-testid="description-textarea"
 								value={(field.value as string) ?? ''}
 								onChange={field.onChange}
 								disabled={readOnly}

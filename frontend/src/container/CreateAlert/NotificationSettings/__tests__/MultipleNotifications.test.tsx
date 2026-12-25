@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, userEvent } from 'tests/test-utils';
+import { render, screen, userEvent } from 'tests/test-utils';
 import { ALL_SELECTED_VALUE } from 'container/CreateAlert/constants';
 import * as createAlertContext from 'container/CreateAlert/context';
 import {
@@ -33,6 +33,7 @@ const TEST_QUERY = 'test-query';
 const TEST_QUERY_2 = 'test-query-2';
 const TEST_GROUP_BY_FIELDS = [{ key: 'service' }, { key: 'environment' }];
 const TRUE = 'true';
+const FALSE = 'false';
 const COMBOBOX_ROLE = 'combobox';
 const ARIA_DISABLED_ATTR = 'aria-disabled';
 const mockSetNotificationSettings = jest.fn();
@@ -104,7 +105,7 @@ describe('MultipleNotifications', () => {
 			),
 		).toBeInTheDocument();
 		const select = screen.getByRole(COMBOBOX_ROLE);
-		expect(select).not.toHaveAttribute(ARIA_DISABLED_ATTR, TRUE);
+		expect(select).toHaveAttribute(ARIA_DISABLED_ATTR, FALSE);
 	});
 
 	it('should render the multiple notifications component with grouping fields and enabled input when space aggregation options are set and multiple notifications are enabled', () => {
@@ -140,7 +141,7 @@ describe('MultipleNotifications', () => {
 			screen.getByText('Alerts with same service, environment will be grouped'),
 		).toBeInTheDocument();
 		const select = screen.getByRole(COMBOBOX_ROLE);
-		expect(select).not.toHaveAttribute(ARIA_DISABLED_ATTR, TRUE);
+		expect(select).toHaveAttribute(ARIA_DISABLED_ATTR, FALSE);
 	});
 
 	it('should list the group by fields of an AI query', async () => {
@@ -164,12 +165,12 @@ describe('MultipleNotifications', () => {
 		render(<MultipleNotifications />);
 
 		const select = screen.getByRole(COMBOBOX_ROLE);
-		expect(select).not.toHaveAttribute(ARIA_DISABLED_ATTR, TRUE);
+		expect(select).toHaveAttribute(ARIA_DISABLED_ATTR, FALSE);
 		await user.click(select);
 		expect(
-			(await screen.findAllByTestId('multiple-notifications-select-option')).map(
-				(option) => option.textContent,
-			),
+			screen
+				.getAllByTestId('multiple-notifications-select-option')
+				.map((option) => option.textContent),
 		).toStrictEqual(['All', 'gen_ai.request.model']);
 	});
 
@@ -196,9 +197,9 @@ describe('MultipleNotifications', () => {
 		const select = screen.getByRole(COMBOBOX_ROLE);
 		await userEvent.click(select);
 
-		await expect(
-			screen.findByRole('option', { name: 'http.status_code' }),
-		).resolves.toBeInTheDocument();
+		expect(
+			screen.getByRole('option', { name: 'http.status_code' }),
+		).toBeInTheDocument();
 	});
 
 	it('selecting the "all" option shows correct group by description', () => {
@@ -249,12 +250,12 @@ describe('MultipleNotifications', () => {
 		const select = screen.getByRole(COMBOBOX_ROLE);
 		await userEvent.click(select);
 
-		const serviceOption = await screen.findAllByTestId(
+		const serviceOption = screen.getAllByTestId(
 			'multiple-notifications-select-option',
 		);
 		expect(serviceOption).toHaveLength(2);
-		expect(serviceOption[0]).not.toHaveAttribute(ARIA_DISABLED_ATTR, TRUE);
-		expect(serviceOption[1]).toHaveAttribute(ARIA_DISABLED_ATTR, TRUE);
+		expect(serviceOption[0]).not.toHaveClass('ant-select-item-option-disabled');
+		expect(serviceOption[1]).toHaveClass('ant-select-item-option-disabled');
 	});
 
 	it('selecting "all" option should remove all other selected options', async () => {
@@ -284,12 +285,11 @@ describe('MultipleNotifications', () => {
 		const select = screen.getByRole(COMBOBOX_ROLE);
 		await userEvent.click(select);
 
-		const serviceOption = await screen.findAllByTestId(
+		const serviceOption = screen.getAllByTestId(
 			'multiple-notifications-select-option',
 		);
 		expect(serviceOption).toHaveLength(2);
-		// Base UI prevents the default of `pointerdown`, after which user-event sends no click.
-		fireEvent.click(serviceOption[0]);
+		await userEvent.click(serviceOption[0]);
 		expect(mockSetNotificationSettings).toHaveBeenCalledWith({
 			type: 'SET_MULTIPLE_NOTIFICATIONS',
 			payload: [ALL_SELECTED_VALUE],

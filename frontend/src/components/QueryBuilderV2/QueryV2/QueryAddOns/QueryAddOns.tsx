@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button } from '@signozhq/ui/button';
+import { Button } from 'antd';
 import cx from 'classnames';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { Tooltip, TooltipProvider } from '@signozhq/ui/tooltip';
@@ -366,18 +366,11 @@ function QueryAddOns({
 										/>
 									</div>
 									{!isPinned(QueryBuilderField.GroupBy) && (
-										<div className="close-btn">
-											<Button
-												variant="ghost"
-												color="secondary"
-												size="md"
-												icon
-												aria-label="Remove Group By"
-												onClick={(): void => handleRemoveView(QueryBuilderField.GroupBy)}
-											>
-												<ChevronUp size={16} />
-											</Button>
-										</div>
+										<Button
+											className="close-btn periscope-btn ghost"
+											icon={<ChevronUp size={16} />}
+											onClick={(): void => handleRemoveView(QueryBuilderField.GroupBy)}
+										/>
 									)}
 								</div>
 							</div>
@@ -449,18 +442,11 @@ function QueryAddOns({
 										/>
 									</div>
 									{!isPinned(QueryBuilderField.OrderBy) && (
-										<div className="close-btn">
-											<Button
-												variant="ghost"
-												color="secondary"
-												size="md"
-												icon
-												aria-label="Remove Order By"
-												onClick={(): void => handleRemoveView(QueryBuilderField.OrderBy)}
-											>
-												<ChevronUp size={16} />
-											</Button>
-										</div>
+										<Button
+											className="close-btn periscope-btn ghost"
+											icon={<ChevronUp size={16} />}
+											onClick={(): void => handleRemoveView(QueryBuilderField.OrderBy)}
+										/>
 									)}
 								</div>
 							</div>
@@ -488,18 +474,11 @@ function QueryAddOns({
 										</div>
 
 										{!isPinned(QueryBuilderField.ReduceTo) && (
-											<div className="close-btn">
-												<Button
-													variant="ghost"
-													color="secondary"
-													size="md"
-													icon
-													aria-label="Remove Reduce to"
-													onClick={(): void => handleRemoveView(QueryBuilderField.ReduceTo)}
-												>
-													<ChevronUp size={16} />
-												</Button>
-											</div>
+											<Button
+												className="close-btn periscope-btn ghost"
+												icon={<ChevronUp size={16} />}
+												onClick={(): void => handleRemoveView(QueryBuilderField.ReduceTo)}
+											/>
 										)}
 									</div>
 								</div>

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Color } from '@signozhq/design-tokens';
-import { Tabs, type TabsItemProps } from '@signozhq/ui/tabs';
+import { Button, Tabs, Tooltip } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import PromQLIcon from 'assets/Dashboard/PromQl';
@@ -22,6 +22,7 @@ import ChQuerySection from './ChQuerySection';
 import PromqlSection from './PromqlSection';
 
 import styles from './QuerySection.module.scss';
+import './QuerySection.styles.scss';
 
 const ANOMALY_QUERY_SUPPORT_CLICKHOUSE_ISSUE =
 	'https://github.com/SigNoz/signoz/issues/11034';
@@ -38,7 +39,7 @@ function QuerySection({
 	handleCancelQuery,
 	panelType,
 	ruleId,
-	isAnomalyDetection = false,
+	isAnomalyDetection,
 }: QuerySectionProps): JSX.Element {
 	const [currentTab, setCurrentTab] = useState(queryCategory);
 	const [signalSource, setSignalSource] = useState<string>('metrics');
@@ -96,13 +97,80 @@ function QuerySection({
 		</span>
 	);
 
-	const aiTabs: TabsItemProps[] = [
+	const tabs = [
 		{
-			label: 'AI Query Builder',
+			label: (
+				<Tooltip title="Query Builder">
+					<Button className="nav-btns" data-testid="query-builder-tab">
+						<Atom size={14} />
+						<Typography
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="inherit"
+							as="span"
+							textOverflow="wrap"
+						>
+							Query Builder
+						</Typography>
+					</Button>
+				</Tooltip>
+			),
+			key: EQueryType.QUERY_BUILDER,
+		},
+		{
+			label: (
+				<Tooltip
+					title={
+						isAnomalyDetection
+							? anomalyDisabledTooltip(ANOMALY_QUERY_SUPPORT_CLICKHOUSE_ISSUE)
+							: 'ClickHouse'
+					}
+				>
+					<Button
+						className="nav-btns"
+						disabled={isAnomalyDetection}
+						data-testid="clickhouse-tab"
+					>
+						<Terminal size={14} />
+						<Typography
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="inherit"
+							as="span"
+							textOverflow="wrap"
+						>
+							ClickHouse Query
+						</Typography>
+					</Button>
+				</Tooltip>
+			),
+			key: EQueryType.CLICKHOUSE,
+			disabled: isAnomalyDetection,
+		},
+	];
+
+	const aiTabs = [
+		{
+			label: (
+				<Tooltip title="AI Query Builder">
+					<Button className="nav-btns" data-testid="ai-query-builder-tab">
+						<Brain size={14} />
+						<Typography
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="inherit"
+							as="span"
+							textOverflow="wrap"
+						>
+							AI Query Builder
+						</Typography>
+					</Button>
+				</Tooltip>
+			),
 			key: EQueryType.AI_QUERY_BUILDER,
-			prefixIcon: <Brain size={14} />,
-			testId: 'ai-query-builder-tab',
-			children: null,
 		},
 	];
 
@@ -113,43 +181,95 @@ function QuerySection({
 		}
 	}, [isAnomalyDetection, queryCategory, setQueryCategory]);
 
-	const tabs: TabsItemProps[] = [
-		{
-			label: 'Query Builder',
-			key: EQueryType.QUERY_BUILDER,
-			prefixIcon: <Atom size={14} />,
-			testId: 'query-builder-tab',
-			children: null,
-		},
-		{
-			label: 'ClickHouse Query',
-			key: EQueryType.CLICKHOUSE,
-			prefixIcon: <Terminal size={14} />,
-			testId: 'clickhouse-tab',
-			children: null,
-			disabled: !!isAnomalyDetection,
-			disabledTooltip: anomalyDisabledTooltip(
-				ANOMALY_QUERY_SUPPORT_CLICKHOUSE_ISSUE,
-			),
-		},
-	];
-
-	const items: TabsItemProps[] = [
-		...tabs,
-		{
-			label: 'PromQL',
-			key: EQueryType.PROM,
-			prefixIcon: (
-				<PromQLIcon
-					fillColor={isDarkMode ? Color.BG_VANILLA_200 : Color.BG_INK_300}
-				/>
-			),
-			testId: 'promql-tab',
-			children: null,
-			disabled: !!isAnomalyDetection,
-			disabledTooltip: anomalyDisabledTooltip(ANOMALY_QUERY_SUPPORT_PROMQL_ISSUE),
-		},
-	];
+	const items = useMemo(
+		() => [
+			{
+				label: (
+					<Tooltip title="Query Builder">
+						<Button className="nav-btns" data-testid="query-builder-tab">
+							<Atom size={14} />
+							<Typography
+								variant="paragraph"
+								size="base"
+								weight="regular"
+								color="inherit"
+								as="span"
+								textOverflow="wrap"
+							>
+								Query Builder
+							</Typography>
+						</Button>
+					</Tooltip>
+				),
+				key: EQueryType.QUERY_BUILDER,
+			},
+			{
+				label: (
+					<Tooltip
+						title={
+							isAnomalyDetection
+								? anomalyDisabledTooltip(ANOMALY_QUERY_SUPPORT_CLICKHOUSE_ISSUE)
+								: 'ClickHouse'
+						}
+					>
+						<Button
+							className="nav-btns"
+							disabled={isAnomalyDetection}
+							data-testid="clickhouse-tab"
+						>
+							<Terminal size={14} />
+							<Typography
+								variant="paragraph"
+								size="base"
+								weight="regular"
+								color="inherit"
+								as="span"
+								textOverflow="wrap"
+							>
+								ClickHouse Query
+							</Typography>
+						</Button>
+					</Tooltip>
+				),
+				key: EQueryType.CLICKHOUSE,
+				disabled: isAnomalyDetection,
+			},
+			{
+				label: (
+					<Tooltip
+						title={
+							isAnomalyDetection
+								? anomalyDisabledTooltip(ANOMALY_QUERY_SUPPORT_PROMQL_ISSUE)
+								: 'PromQL'
+						}
+					>
+						<Button
+							className="nav-btns"
+							disabled={isAnomalyDetection}
+							data-testid="promql-tab"
+						>
+							<PromQLIcon
+								fillColor={isDarkMode ? Color.BG_VANILLA_200 : Color.BG_INK_300}
+							/>
+							<Typography
+								variant="paragraph"
+								size="base"
+								weight="regular"
+								color="inherit"
+								as="span"
+								textOverflow="wrap"
+							>
+								PromQL
+							</Typography>
+						</Button>
+					</Tooltip>
+				),
+				key: EQueryType.PROM,
+				disabled: isAnomalyDetection,
+			},
+		],
+		[isDarkMode, isAnomalyDetection, anomalyDisabledTooltip],
+	);
 
 	const { registerShortcut, deregisterShortcut } = useKeyboardHotkeys();
 
@@ -169,15 +289,14 @@ function QuerySection({
 			case AlertTypes.EXCEPTIONS_BASED_ALERT:
 			case AlertTypes.AI_TRACES_BASED_ALERT:
 				return (
-					<div className={styles.tabs}>
+					<div className="alert-tabs">
 						<Tabs
-							variant="secondary"
-							orientation="horizontal"
-							alignment="start"
-							noTabContentPadding
-							value={currentTab}
+							type="card"
+							style={{ width: '100%', padding: '0px 8px' }}
+							defaultActiveKey={currentTab}
+							activeKey={currentTab}
 							onChange={handleQueryCategoryChange}
-							tabBarEndContent={
+							tabBarExtraContent={
 								<span style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
 									<RunQueryBtn
 										onStageRunQuery={(): void => {
@@ -201,15 +320,14 @@ function QuerySection({
 			case AlertTypes.METRICS_BASED_ALERT:
 			default:
 				return (
-					<div className={styles.tabs}>
+					<div className="alert-tabs">
 						<Tabs
-							variant="secondary"
-							orientation="horizontal"
-							alignment="start"
-							noTabContentPadding
-							value={currentTab}
+							type="card"
+							style={{ width: '100%', padding: '0px 8px' }}
+							defaultActiveKey={currentTab}
+							activeKey={currentTab}
 							onChange={handleQueryCategoryChange}
-							tabBarEndContent={
+							tabBarExtraContent={
 								<span style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
 									<RunQueryBtn
 										onStageRunQuery={runQuery}
@@ -259,5 +377,9 @@ interface QuerySectionProps {
 	ruleId: string;
 	isAnomalyDetection?: boolean;
 }
+
+QuerySection.defaultProps = {
+	isAnomalyDetection: false,
+};
 
 export default QuerySection;

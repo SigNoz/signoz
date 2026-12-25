@@ -1,4 +1,4 @@
-import { Skeleton } from '@signozhq/ui/skeleton';
+import { Skeleton } from 'antd';
 import BackHeader from 'components/BackHeader/BackHeader';
 import ROUTES from 'constants/routes';
 import { navigate } from 'lib/router/navigation';

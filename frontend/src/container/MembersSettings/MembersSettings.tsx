@@ -1,5 +1,5 @@
 import { type ReactElement, useCallback, useMemo, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 import { Plus } from '@signozhq/icons';
 import { TypesUserListDSLKeyDTO } from 'api/generated/services/sigNoz.schemas';
 import { invalidateListUsersV3 } from 'api/generated/services/users';

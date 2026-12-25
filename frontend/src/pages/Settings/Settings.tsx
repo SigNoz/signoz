@@ -1,4 +1,4 @@
-import { MouseEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import logEvent from 'api/common/logEvent';
 import RouteTab from 'components/RouteTab';
@@ -11,8 +11,8 @@ import NavItem from 'container/SideNav/NavItem/NavItem';
 import { SidebarItem } from 'container/SideNav/sideNav.types';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
-import { useAppPathname } from 'lib/router/useAppPathname';
-import { getCurrentLocation, navigate } from 'lib/router/navigation';
+import { useAppLocation } from 'lib/router/useAppLocation';
+import { navigate } from 'lib/router/navigation';
 import { Cog } from '@signozhq/icons';
 import { useAppContext } from 'providers/App/App';
 import { USER_ROLES } from 'types/roles';
@@ -24,7 +24,7 @@ import { getRoutes } from './utils';
 import './Settings.styles.scss';
 
 function SettingsPage(): JSX.Element {
-	const pathname = useAppPathname();
+	const { pathname, search } = useAppLocation();
 
 	const { user, featureFlags, trialInfo, isFetchingActiveLicense } =
 		useAppContext();
@@ -231,35 +231,30 @@ function SettingsPage(): JSX.Element {
 		],
 	);
 
-	const onClickHandler = useCallback((key: string, event: MouseEvent | null) => {
-		const { pathname: currentPathname, search } = getCurrentLocation();
-		const params = new URLSearchParams(search);
-		const availableParams = routeConfig[key];
+	const onClickHandler = useCallback(
+		(key: string, event: MouseEvent | null) => {
+			const params = new URLSearchParams(search);
+			const availableParams = routeConfig[key];
 
-		const queryString = getQueryString(availableParams || [], params);
-		const url = buildNavUrl(key, queryString);
+			const queryString = getQueryString(availableParams || [], params);
+			const url = buildNavUrl(key, queryString);
 
-		if (currentPathname !== key) {
-			if (event && isModifierKeyPressed(event)) {
-				openInNewTab(url);
-			} else {
-				navigate(url, {
-					state: { from: currentPathname },
-				});
+			if (pathname !== key) {
+				if (event && isModifierKeyPressed(event)) {
+					openInNewTab(url);
+				} else {
+					navigate(url, {
+						state: { from: pathname },
+					});
+				}
 			}
-		}
-	}, []);
-
-	const handleMenuItemClick = useCallback(
-		(event: MouseEvent, item: SidebarItem): void => {
-			void logEvent('Settings V2: Menu clicked', {
-				menuLabel: item.label,
-				menuRoute: item.key,
-			});
-			onClickHandler(item.key as string, event);
 		},
-		[onClickHandler],
+		[pathname, search],
 	);
+
+	const handleMenuItemClick = (event: MouseEvent, item: SidebarItem): void => {
+		onClickHandler(item?.key as string, event);
+	};
 
 	const isActiveNavItem = (key: string): boolean => {
 		if (
@@ -313,7 +308,13 @@ function SettingsPage(): JSX.Element {
 										isActive={isActiveNavItem(item.key as string)}
 										isDisabled={false}
 										showIcon={false}
-										onClick={handleMenuItemClick}
+										onClick={(event): void => {
+											void logEvent('Settings V2: Menu clicked', {
+												menuLabel: item.label,
+												menuRoute: item.key,
+											});
+											handleMenuItemClick(event as unknown as MouseEvent, item);
+										}}
 										dataTestId={item.itemKey}
 									/>
 								))}

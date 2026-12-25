@@ -35,7 +35,7 @@
 	flex-direction: column;
 }
 
-// Hosts without the global reset (the explorer span drawer) default to content-box,
+// Hosts without antd's reset (the explorer span drawer) default to content-box,
 // which widens the padded rows and bars past the ruler.
 .splitPanel,
 .sidebarHeader,

@@ -260,7 +260,7 @@ export function tracesExplorerDriver(page: Page): TracesExplorer {
 		rowServices: () =>
 			page.locator(`[data-testid^="${ROW_PREFIX}"]`).getByTestId('service.name'),
 
-		toast: (text) => toastByText(page, text),
+		toast: (text) => page.getByText(text, { exact: true }),
 
 		quickFilterValue: (key, value) =>
 			filterSection(key).getByTestId(`checkbox-value-row-${value}`),
@@ -379,4 +379,3 @@ export const withTracesExplorer: Layer<{ traces: TracesExplorer }> = driver(
 /** The traces explorer `test`. */
 export const test = withTracesExplorer(withTracesExplorerSeed(kit));
 export { expect } from './kit';
-import { toastByText } from './toast';

@@ -1,4 +1,4 @@
-import type { ResizeTableProps } from 'components/ResizeTable';
+import { TableProps } from 'antd';
 import { PrecisionOption } from 'components/Graph/types';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { LogsExplorerTableProps } from 'container/LogsExplorerTable/LogsExplorerTable.interfaces';
@@ -16,6 +16,7 @@ export type GridTableComponentProps = {
 	columnUnits?: ColumnUnit;
 	decimalPrecision?: PrecisionOption;
 	tableProcessedDataRef?: React.MutableRefObject<RowData[]>;
+	sticky?: TableProps<RowData>['sticky'];
 	searchTerm?: string;
 	openTracesButton?: boolean;
 	onOpenTraceBtnClick?: (record: RowData) => void;
@@ -31,4 +32,4 @@ export type GridTableComponentProps = {
 	queryRangeRequest?: QueryRangeRequestV5;
 	hiddenColumns?: string[];
 } & Pick<LogsExplorerTableProps, 'data'> &
-	Omit<ResizeTableProps<RowData>, 'columns' | 'dataSource'>;
+	Omit<TableProps<RowData>, 'columns' | 'dataSource'>;

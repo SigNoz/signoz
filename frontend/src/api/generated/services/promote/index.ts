@@ -4,22 +4,18 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	IndexMaterializedPaths200,
@@ -72,15 +68,7 @@ export const listPromotedPaths = (
 export const getListPromotedPathsQueryKey = (
 	params?: ListPromotedPathsParams,
 ) => {
-	const queryKey = [
-		`/api/v1/promoted_paths`,
-		...(params ? [params] : []),
-	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof listPromotedPaths>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v1/promoted_paths`, ...(params ? [params] : [])] as const;
 };
 
 export const getListPromotedPathsQueryOptions = <
@@ -89,8 +77,10 @@ export const getListPromotedPathsQueryOptions = <
 >(
 	params?: ListPromotedPathsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listPromotedPaths>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listPromotedPaths>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -107,13 +97,7 @@ export const getListPromotedPathsQueryOptions = <
 		Awaited<ReturnType<typeof listPromotedPaths>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listPromotedPaths>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ListPromotedPathsQueryResult = NonNullable<
@@ -122,127 +106,33 @@ export type ListPromotedPathsQueryResult = NonNullable<
 export type ListPromotedPathsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint lists the promoted paths of every JSON column, each annotated with its signal and context. The signal, context, promoted and indexes query parameters filter the listing.
  * @summary List promoted paths
  */
-export function useListPromotedPaths<
-	TData = Awaited<ReturnType<typeof listPromotedPaths>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: undefined | ListPromotedPathsParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listPromotedPaths>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listPromotedPaths>>,
-					TError,
-					Awaited<ReturnType<typeof listPromotedPaths>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listPromotedPaths>>,
-		TError
-	>;
-};
-/**
- * This endpoint lists the promoted paths of every JSON column, each annotated with its signal and context. The signal, context, promoted and indexes query parameters filter the listing.
- * @summary List promoted paths
- */
+
 export function useListPromotedPaths<
 	TData = Awaited<ReturnType<typeof listPromotedPaths>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: ListPromotedPathsParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listPromotedPaths>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listPromotedPaths>>,
-					TError,
-					Awaited<ReturnType<typeof listPromotedPaths>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listPromotedPaths>>,
-		TError
-	>;
-};
-/**
- * This endpoint lists the promoted paths of every JSON column, each annotated with its signal and context. The signal, context, promoted and indexes query parameters filter the listing.
- * @summary List promoted paths
- */
-export function useListPromotedPaths<
-	TData = Awaited<ReturnType<typeof listPromotedPaths>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListPromotedPathsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listPromotedPaths>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listPromotedPaths>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listPromotedPaths>>,
-		TError
-	>;
-};
-/**
- * This endpoint lists the promoted paths of every JSON column, each annotated with its signal and context. The signal, context, promoted and indexes query parameters filter the listing.
- * @summary List promoted paths
- */
-export function useListPromotedPaths<
-	TData = Awaited<ReturnType<typeof listPromotedPaths>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListPromotedPathsParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listPromotedPaths>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listPromotedPaths>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getListPromotedPathsQueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listPromotedPaths>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useListPromotedPaths} query
+ * @summary List promoted paths
  */
 export const invalidateListPromotedPaths = async (
 	queryClient: QueryClient,
@@ -262,7 +152,9 @@ export const invalidateListPromotedPaths = async (
  * @summary Promote paths
  */
 export const promotePaths = (
-	promotetypesPromotePathDTONull?: BodyType<PromotetypesPromotePathDTO[] | null>,
+	promotetypesPromotePathDTONull?: BodyType<
+		PromotetypesPromotePathDTO[] | null
+	> | null,
 	signal?: AbortSignal,
 ) => {
 	return GeneratedAPIInstance<void>({
@@ -274,8 +166,6 @@ export const promotePaths = (
 	});
 };
 
-export const getPromotePathsMutationKey = () => ['promotePaths'] as const;
-
 export const getPromotePathsMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -283,16 +173,16 @@ export const getPromotePathsMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof promotePaths>>,
 		TError,
-		PromotePathsMutationVariables,
+		{ data?: BodyType<PromotetypesPromotePathDTO[] | null> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof promotePaths>>,
 	TError,
-	PromotePathsMutationVariables,
+	{ data?: BodyType<PromotetypesPromotePathDTO[] | null> },
 	TContext
 > => {
-	const mutationKey = getPromotePathsMutationKey();
+	const mutationKey = ['promotePaths'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -303,7 +193,7 @@ export const getPromotePathsMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof promotePaths>>,
-		PromotePathsMutationVariables
+		{ data?: BodyType<PromotetypesPromotePathDTO[] | null> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -320,34 +210,27 @@ export type PromotePathsMutationBody =
 	| BodyType<PromotetypesPromotePathDTO[] | null>
 	| undefined;
 export type PromotePathsMutationError = ErrorType<RenderErrorResponseDTO>;
-export type PromotePathsMutationVariables = {
-	data?: BodyType<PromotetypesPromotePathDTO[] | null>;
-};
 
 /**
- * This endpoint promotes paths of JSON columns to their promoted columns. Each path names its promotion target with its signal and context, e.g. traces/attribute.
  * @summary Promote paths
  */
 export const usePromotePaths = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof promotePaths>>,
-			TError,
-			PromotePathsMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof promotePaths>>,
+		TError,
+		{ data?: BodyType<PromotetypesPromotePathDTO[] | null> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof promotePaths>>,
 	TError,
-	PromotePathsMutationVariables,
+	{ data?: BodyType<PromotetypesPromotePathDTO[] | null> },
 	TContext
 > => {
-	return useMutation(getPromotePathsMutationOptions(options), queryClient);
+	return useMutation(getPromotePathsMutationOptions(options));
 };
 /**
  * This endpoint indexes the JSON sub-columns of materialized paths whose columns are indexed and returns the indexed and skipped paths.
@@ -366,9 +249,6 @@ export const indexMaterializedPaths = (
 	});
 };
 
-export const getIndexMaterializedPathsMutationKey = () =>
-	['indexMaterializedPaths'] as const;
-
 export const getIndexMaterializedPathsMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -376,16 +256,16 @@ export const getIndexMaterializedPathsMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof indexMaterializedPaths>>,
 		TError,
-		IndexMaterializedPathsMutationVariables,
+		{ data?: BodyType<PromotetypesPostableIndexMaterializedPathsDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof indexMaterializedPaths>>,
 	TError,
-	IndexMaterializedPathsMutationVariables,
+	{ data?: BodyType<PromotetypesPostableIndexMaterializedPathsDTO> },
 	TContext
 > => {
-	const mutationKey = getIndexMaterializedPathsMutationKey();
+	const mutationKey = ['indexMaterializedPaths'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -396,7 +276,7 @@ export const getIndexMaterializedPathsMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof indexMaterializedPaths>>,
-		IndexMaterializedPathsMutationVariables
+		{ data?: BodyType<PromotetypesPostableIndexMaterializedPathsDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -414,35 +294,25 @@ export type IndexMaterializedPathsMutationBody =
 	| undefined;
 export type IndexMaterializedPathsMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type IndexMaterializedPathsMutationVariables = {
-	data?: BodyType<PromotetypesPostableIndexMaterializedPathsDTO>;
-};
 
 /**
- * This endpoint indexes the JSON sub-columns of materialized paths whose columns are indexed and returns the indexed and skipped paths.
  * @summary Index materialized paths
  */
 export const useIndexMaterializedPaths = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof indexMaterializedPaths>>,
-			TError,
-			IndexMaterializedPathsMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof indexMaterializedPaths>>,
+		TError,
+		{ data?: BodyType<PromotetypesPostableIndexMaterializedPathsDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof indexMaterializedPaths>>,
 	TError,
-	IndexMaterializedPathsMutationVariables,
+	{ data?: BodyType<PromotetypesPostableIndexMaterializedPathsDTO> },
 	TContext
 > => {
-	return useMutation(
-		getIndexMaterializedPathsMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getIndexMaterializedPathsMutationOptions(options));
 };

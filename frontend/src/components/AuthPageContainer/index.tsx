@@ -34,4 +34,8 @@ function AuthPageContainer({
 	);
 }
 
+AuthPageContainer.defaultProps = {
+	isOnboarding: false,
+};
+
 export default AuthPageContainer;

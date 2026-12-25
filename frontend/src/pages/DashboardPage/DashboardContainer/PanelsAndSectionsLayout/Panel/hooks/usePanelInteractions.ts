@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
-import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
-import { useAppPathname } from 'lib/router/useAppPathname';
+// eslint-disable-next-line no-restricted-imports -- TODO: migrate global time dispatch off redux
+import { useDispatch } from 'react-redux';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { useAppParams } from 'lib/router/useAppParams';
 import { QueryParams } from 'constants/query';
 import { PanelMode } from 'lib/visualization/panels/types';
@@ -11,6 +12,7 @@ import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import useUrlQuery from 'hooks/useUrlQuery';
 import logEvent from 'api/common/logEvent';
 import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
+import { UpdateTimeInterval } from 'store/actions';
 import { useDashboardControl } from 'pages/DashboardPage/DashboardContainer/controls/useDashboardControl';
 
 export interface PanelInteractions {
@@ -25,7 +27,8 @@ export interface PanelInteractions {
  * time selection and the cursor-sync / tooltip-filter preferences.
  */
 export function usePanelInteractions(): PanelInteractions {
-	const pathname = useAppPathname();
+	const dispatch = useDispatch();
+	const { pathname } = useAppLocation();
 	const { safeNavigate } = useSafeNavigate();
 	const urlQuery = useUrlQuery();
 	const { dashboardId } = useAppParams<{ dashboardId: string }>();
@@ -55,11 +58,11 @@ export function usePanelInteractions(): PanelInteractions {
 			safeNavigate(`${pathname}?${urlQuery.toString()}`);
 
 			if (startTimestamp !== endTimestamp) {
-				updateTimeInterval('custom', [startTimestamp, endTimestamp]);
+				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
 				void logEvent(DashboardDetailEvents.PanelZoomed, { context: 'panel' });
 			}
 		},
-		[canZoom, pathname, safeNavigate, urlQuery],
+		[canZoom, dispatch, pathname, safeNavigate, urlQuery],
 	);
 
 	return { onDragSelect, dashboardPreference };

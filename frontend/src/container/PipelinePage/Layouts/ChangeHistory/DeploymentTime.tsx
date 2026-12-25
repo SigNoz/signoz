@@ -1,7 +1,7 @@
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { useTimezone } from 'providers/Timezone';
 
-function DeploymentTime({ deployTime }: { deployTime: string }): JSX.Element {
+function DeploymentTime(deployTime: string): JSX.Element {
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
 	return (
 		<span>

@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
-import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+// eslint-disable-next-line no-restricted-imports -- global time still lives in redux
+import { useSelector } from 'react-redux';
 import { toast } from '@signozhq/ui/toast';
 import logEvent from 'api/common/logEvent';
 import { useReplaceVariables } from 'api/generated/services/querier';
@@ -15,6 +16,8 @@ import { envelopesToQuery } from 'pages/DashboardPage/DashboardContainer/queryV5
 import { selectResolvedVariables } from 'pages/DashboardPage/DashboardContainer/store/slices/variableSelectionSlice';
 import { useDashboardStore } from 'pages/DashboardPage/DashboardContainer/store/useDashboardStore';
 import { requireQueryPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/capabilities';
+import { AppState } from 'store/reducers';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { deriveAlertPrefill } from '../utils/deriveAlertPrefill';
 import {
@@ -38,7 +41,9 @@ export function useCreateAlertFromPanel(): (
 	const dashboardId = useDashboardStore((s) => s.dashboardId);
 	const variables = useDashboardStore(selectResolvedVariables(dashboardId));
 	const eventMeta = useDashboardEventMeta();
-	const { maxTime, minTime } = useAppTimeRange();
+	const { maxTime, minTime } = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 	const { mutate: substituteVars } = useReplaceVariables();
 
 	return useCallback(
@@ -62,7 +67,7 @@ export function useCreateAlertFromPanel(): (
 				return;
 			}
 
-			// The app's time range is nanoseconds; the request DTO takes epoch ms.
+			// Redux global time is nanoseconds; the request DTO takes epoch ms.
 			const request = buildQueryRangeRequest({
 				queries: panel.spec.queries,
 				// Reached only through the menu item `actions.createAlert` gates.

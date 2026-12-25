@@ -5,7 +5,7 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import { isPlainObject } from 'lodash-es';
 
-/** A raw record flattened for the record table: `data` keys + `timestamp` lifted, plus a synthetic row `key`. */
+/** A raw record flattened for the antd Table: `data` keys + `timestamp` lifted, plus a synthetic antd `key`. */
 export type RawTableRow = Record<string, unknown> & { key: number };
 
 /** A `raw`/`trace` result prepared for the List renderer. */

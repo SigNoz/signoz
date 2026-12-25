@@ -9,8 +9,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		min-height: 39px;
-		padding: 3px 12px;
+		padding: 8px 12px;
 
 		border-bottom: 1px solid var(--l1-border);
 		.title {
@@ -21,6 +20,27 @@
 			letter-spacing: 0.52px;
 			text-transform: uppercase;
 		}
+		.view-all {
+			display: flex;
+			align-items: center;
+			gap: 4px;
+			cursor: pointer;
+			padding: 0;
+			height: 20px;
+			&:hover {
+				background-color: transparent !important;
+			}
+
+			.label {
+				color: var(--l2-foreground);
+				font-size: 14px;
+				line-height: 20px;
+				letter-spacing: -0.07px;
+			}
+			.icon {
+				display: flex;
+			}
+		}
 	}
 	.contributors-row {
 		height: 80px;
@@ -30,14 +50,10 @@
 	}
 
 	&__content {
-		.top-contributors-table {
-			--tanstack-cell-padding-left-override: 12px;
-			--tanstack-cell-padding-right-override: 12px;
-			--tanstack-cell-padding-top-override: 12px;
-			--tanstack-cell-padding-bottom-override: 12px;
-			--tanstack-table-row-height: 80px;
-			--tanstack-table-row-odd-bg: var(--l1-background);
-			--tanstack-table-row-even-bg: var(--l1-background);
+		.ant-table {
+			&-cell {
+				padding: 12px !important;
+			}
 		}
 		.contributors-row {
 			background: var(--l1-background);
@@ -85,6 +101,9 @@
 	}
 }
 
+.ant-popover-inner:has(.contributor-row-popover-buttons) {
+	padding: 0 !important;
+}
 .contributor-row-popover-buttons {
 	display: flex;
 	flex-direction: column;
@@ -99,7 +118,6 @@
 		letter-spacing: 0.14px;
 		width: 160px;
 		cursor: pointer;
-		text-decoration: none;
 		background: var(--l1-background);
 		border-color: var(--l1-border);
 
@@ -121,4 +139,8 @@
 			display: flex;
 		}
 	}
+}
+
+.view-all-drawer {
+	border-radius: 4px;
 }

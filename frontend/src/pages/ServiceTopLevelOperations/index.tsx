@@ -1,21 +1,20 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react';
-import {
-	useAppSelectedTime,
-	useAppTimeRange,
-} from 'store/globalTime/appTimeHooks';
-import { Histogram, RefreshCw, Info } from '@signozhq/icons';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
+import { Histogram, RefreshCw } from '@signozhq/icons';
 import { KnownContextTargetKindDTO } from '@signozhq/noz-client';
 import { AppLink } from 'lib/router/AppLink';
 import { useAppParams } from 'lib/router/useAppParams';
-import { Callout } from '@signozhq/ui/callout';
+import { Alert, Table } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
-import { ResizeTable, type ResizeTableColumn } from 'components/ResizeTable';
 import ROUTES from 'constants/routes';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import useErrorNotification from 'hooks/useErrorNotification';
 import { useQueryService } from 'hooks/useQueryService';
 import useResourceAttribute from 'hooks/useResourceAttribute';
 import { convertRawQueriesToTraceSelectedTags } from 'hooks/useResourceAttribute/utils';
+import { AppState } from 'store/reducers';
+import { GlobalReducer } from 'types/reducer/globalTime';
 import { Tags } from 'hooks/useResourceAttribute/types';
 
 import './ServiceTopLevelOperations.styles.scss';
@@ -30,8 +29,10 @@ export default function ServiceTopLevelOperations(): JSX.Element {
 		},
 	});
 
-	const { maxTime, minTime } = useAppTimeRange();
-	const selectedTime = useAppSelectedTime();
+	const { maxTime, minTime, selectedTime } = useSelector<
+		AppState,
+		GlobalReducer
+	>((state) => state.globalTime);
 	const servicename = decodeURIComponent(encodedServiceName || '');
 	const { queries } = useResourceAttribute();
 	const selectedTags = useMemo(
@@ -88,11 +89,10 @@ export default function ServiceTopLevelOperations(): JSX.Element {
 		</div>
 	);
 
-	const columns: ResizeTableColumn<{ operation: string }>[] = [
+	const columns = [
 		{
 			title: 'Top Level Operation',
 			key: 'top-level-operation',
-			dataIndex: 'operation',
 			render: (operation: string): JSX.Element => (
 				<div className="top-level-operations-list-item" key={operation}>
 					<Typography
@@ -137,9 +137,7 @@ export default function ServiceTopLevelOperations(): JSX.Element {
 			</Typography>
 
 			<div className="info-alert">
-				<Callout color="info" size="sm" icon={<Info />}>
-					{alertDesc()}
-				</Callout>
+				<Alert message={alertDesc()} type="info" showIcon />
 			</div>
 
 			{isLoading && (
@@ -163,15 +161,17 @@ export default function ServiceTopLevelOperations(): JSX.Element {
 					className="top-level-operations-list"
 					data-testid="top-level-operations-table"
 				>
-					<ResizeTable
+					<Table
 						columns={columns}
+						bordered
 						title={(): string => 'Top Level Operations'}
-						dataSource={topLevelOperations.map((operation) => ({ operation }))}
-						rowKey="operation"
+						// @ts-expect-error
+						dataSource={topLevelOperations}
 						loading={isLoading}
 						showHeader={false}
 						pagination={{
 							pageSize: 100,
+							hideOnSinglePage: true,
 							showTotal: (total: number, range: number[]): string =>
 								`${range[0]}-${range[1]} of ${total}`,
 						}}

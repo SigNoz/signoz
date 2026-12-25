@@ -14,7 +14,7 @@ import {
 	GCP_CREDENTIALS_URL,
 	pendingAgentAccountResponse,
 } from '../../../__tests__/mockData';
-import { selectRegion } from '../../../../__tests__/regionTestUtils';
+import { selectRegion } from '../../../__tests__/regionTestUtils';
 
 export const DEPLOYMENT_PROJECT_ID = 'my-deployment-project-123';
 
@@ -60,7 +60,7 @@ export const fillAgentForm = async (
 	});
 	await user.click(screen.getByTestId('gcp-deployment-project-id-input-field'));
 	await user.paste(DEPLOYMENT_PROJECT_ID);
-	await selectRegion(user, 'gcp-deployment-region-select', 'Mumbai');
+	await selectRegion(user, 'Mumbai');
 };
 
 export interface AgentSetupApiMock {

@@ -14,7 +14,7 @@ export * from './useRecoverFromEmptyPage';
 export * from './useTableParams';
 
 /**
- * Virtualized data table built on TanStack Table and TanStack Virtual: resizable and pinnable columns,
+ * Virtualized data table built on TanStack Table and `react-virtuoso`: resizable and pinnable columns,
  * optional drag-to-reorder headers, expandable rows, and pagination or infinite scroll.
  *
  * @example Minimal usage
@@ -173,7 +173,7 @@ export * from './useTableParams';
  * />
  * ```
  *
- * @example Imperative handle — `goToPage`, `scrollToIndex`, `scrollTo` and `scrollBy`
+ * @example Imperative handle — `goToPage` plus Virtuoso methods (e.g. `scrollToIndex`)
  * ```tsx
  * import type { TanStackTableHandle } from 'components/TanStackTableView';
  *

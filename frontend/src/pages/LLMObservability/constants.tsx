@@ -1,3 +1,4 @@
+import Loadable from 'components/Loadable';
 import { TabRoutes } from 'components/RouteTab/types';
 import ROUTES from 'constants/routes';
 import {
@@ -7,12 +8,20 @@ import {
 	Compass,
 } from '@signozhq/icons';
 
-import {
-	ExplorerPage,
-	LLMObservabilityAttributeMapping,
-	LLMObservabilityModelPricing,
-	OverviewPage,
-} from './lazyTabs';
+const OverviewPage = Loadable(
+	() => import('container/LLMObservability/Overview/Overview'),
+);
+const ExplorerPage = Loadable(
+	() => import('container/LLMObservability/Explorer/Explorer'),
+);
+const LLMObservabilityModelPricing = Loadable(
+	() =>
+		import('container/LLMObservability/Settings/ModelPricing/LLMObservabilityModelPricing'),
+);
+const LLMObservabilityAttributeMapping = Loadable(
+	() =>
+		import('container/LLMObservability/AttributeMapping/LLMObservabilityAttributeMapping'),
+);
 
 export const Overview: TabRoutes = {
 	Component: OverviewPage,

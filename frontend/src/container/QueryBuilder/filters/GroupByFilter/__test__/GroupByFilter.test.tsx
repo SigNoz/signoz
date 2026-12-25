@@ -8,6 +8,7 @@ import {
 	screen,
 	userEvent,
 	waitFor,
+	within,
 } from 'tests/test-utils';
 
 import { IBuilderQuery } from '../../../../../types/api/queryBuilder/queryBuilderData';
@@ -38,7 +39,8 @@ const fieldKeysBody = (
 	},
 });
 
-const groupByInput = (): HTMLElement => screen.getByTestId('group-by');
+const groupByInput = (): HTMLElement =>
+	within(screen.getByTestId('group-by')).getByRole('combobox');
 
 function setup(queryOverrides?: Partial<IBuilderQuery>): {
 	onChange: jest.Mock;
@@ -57,8 +59,8 @@ function setup(queryOverrides?: Partial<IBuilderQuery>): {
 
 // wait for dropdown and select the option instead of hitting Enter
 async function clickOption(option: Promise<HTMLElement>): Promise<void> {
-	// Base UI prevents the row's pointerdown, which makes user-event skip the click.
-	fireEvent.click(await option);
+	const user = userEvent.setup();
+	await user.click(await option);
 }
 
 describe('GroupByFilter', () => {
@@ -97,9 +99,8 @@ describe('GroupByFilter', () => {
 		expect(requests[0].get('metricName')).toBe('signoz_calls_total');
 
 		const user = userEvent.setup();
-		await user.click(groupByInput());
-		await user.type(await screen.findByTestId('group-by-search'), 'custom.attr');
-		await clickOption(screen.findByTestId('group-by-create'));
+		await user.type(groupByInput(), 'custom.attr');
+		await clickOption(screen.findByTitle('custom.attr'));
 
 		expect(onChange).toHaveBeenCalled();
 		const emitted = onChange.mock.calls[0][0][0];
@@ -143,38 +144,5 @@ describe('GroupByFilter', () => {
 				2,
 			),
 		);
-	});
-
-	it('commits the typed key on blur, as the matching attribute', async () => {
-		useFieldKeys([{ name: 'service.name', fieldContext: 'resource' }]);
-		const { onChange } = setup();
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
-
-		await user.click(groupByInput());
-		await user.click(await screen.findByTestId('group-by-search'));
-		await screen.findByTestId('group-by-option-service.name');
-		await user.keyboard('service.name');
-		await user.click(document.body);
-
-		await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
-		expect(onChange).toHaveBeenCalledWith([
-			expect.objectContaining({ key: 'service.name', type: 'resource' }),
-		]);
-	});
-
-	it('discards the typed key on Escape', async () => {
-		useFieldKeys([]);
-		const { onChange } = setup();
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
-
-		await user.click(groupByInput());
-		await user.click(await screen.findByTestId('group-by-search'));
-		await user.keyboard('custom.key{Escape}');
-		await user.click(document.body);
-		await new Promise((resolve) => {
-			setTimeout(resolve, 10);
-		});
-
-		expect(onChange).not.toHaveBeenCalled();
 	});
 });

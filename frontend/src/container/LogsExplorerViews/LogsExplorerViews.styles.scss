@@ -35,6 +35,10 @@
 					font-weight: var(--label-small-400-font-weight);
 				}
 
+				.ant-btn {
+					box-shadow: none;
+				}
+
 				.tab {
 					border: 1px solid var(--l1-border);
 					width: 114px;
@@ -53,12 +57,25 @@
 				.selected_view::before {
 					background: var(--l1-border);
 				}
+
+				.ant-radio-button-wrapper {
+					min-width: 120px;
+					text-align: center;
+
+					font-style: normal;
+					font-weight: 400;
+					font-size: 12px;
+				}
 			}
 
 			.tab-options {
 				display: flex;
 				gap: 8px;
 				align-items: center;
+
+				.ant-btn {
+					border: 1px solid var(--l1-border);
+				}
 
 				.order-by-container {
 					display: flex;
@@ -124,6 +141,10 @@
 					gap: 8px;
 				}
 			}
+
+			.ant-btn {
+				border: none;
+			}
 		}
 
 		.logs-explorer-views-type-content {
@@ -132,8 +153,16 @@
 			display: flex;
 			flex-direction: column;
 
-			.log-card {
+			.ant-card {
 				border: none !important;
+			}
+
+			.query-table {
+				.ant-table {
+					table {
+						min-width: 99% !important;
+					}
+				}
 			}
 
 			.table-view-container {
@@ -166,6 +195,10 @@
 				}
 			}
 		}
+	}
+
+	.ant-card-body {
+		background-color: var(--l1-background);
 	}
 
 	.logs-frequency-chart-container {

@@ -1,8 +1,4 @@
 .create-alert-tabs {
-	&__bar {
-		padding: 0 8px;
-	}
-
 	&__extra {
 		display: flex;
 		align-items: center;
@@ -24,5 +20,43 @@
 
 	ol {
 		align-items: center;
+	}
+
+	.ant-breadcrumb-separator {
+		color: var(--muted-foreground);
+		font-family: var(--code-base-400-font-family);
+	}
+}
+
+.alerts-container {
+	.top-level-tab.periscope-tab {
+		padding: 2px 0;
+	}
+
+	.ant-tabs {
+		&-nav {
+			padding: 0 8px;
+			margin-bottom: 0 !important;
+
+			&::before {
+				border-bottom: 1px solid var(--l1-border) !important;
+			}
+		}
+
+		&-tab {
+			&[data-node-key='TriggeredAlerts'] {
+				margin-left: 16px;
+			}
+
+			&:not(:first-of-type) {
+				margin-left: 24px !important;
+			}
+
+			[aria-selected='false'] {
+				.periscope-tab {
+					color: var(--l2-foreground);
+				}
+			}
+		}
 	}
 }

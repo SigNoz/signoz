@@ -16,8 +16,8 @@ import {
 } from '../utils';
 
 interface UseFlamegraphDrawArgs {
-	canvasRef: RefObject<HTMLCanvasElement | null>;
-	containerRef: RefObject<HTMLDivElement | null>;
+	canvasRef: RefObject<HTMLCanvasElement>;
+	containerRef: RefObject<HTMLDivElement>;
 	spans: FlamegraphSpan[][];
 	connectors: ConnectorLine[];
 	viewStartTs: number;
@@ -36,8 +36,8 @@ interface UseFlamegraphDrawArgs {
 
 interface UseFlamegraphDrawResult {
 	drawFlamegraph: () => void;
-	spanRectsRef: RefObject<SpanRect[] | null>;
-	eventRectsRef: RefObject<EventRect[] | null>;
+	spanRectsRef: RefObject<SpanRect[]>;
+	eventRectsRef: RefObject<EventRect[]>;
 }
 
 const OVERSCAN_ROWS = 4;

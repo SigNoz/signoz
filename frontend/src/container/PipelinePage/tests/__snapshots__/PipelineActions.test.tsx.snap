@@ -2,7 +2,21 @@
 
 exports[`PipelinePage container test should render PipelineActions section 1`] = `
 <DocumentFragment>
-  <div>
+  .c0 {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: -ms-flexbox;
+  display: flex;
+  gap: 1rem;
+  -webkit-box-pack: end;
+  -webkit-justify-content: flex-end;
+  -ms-flex-pack: end;
+  justify-content: flex-end;
+}
+
+<div
+    class="c0"
+  >
     <svg
       data-testid="pipeline-preview-action"
       style="font-size: 1rem;"

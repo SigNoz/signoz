@@ -9,7 +9,6 @@ import {
 	getElementFromArray,
 	getRecordIndex,
 	getTableColumn,
-	getUpdatedRow,
 } from '../PipelineListsView/utils';
 
 describe('Utils testing of Pipeline Page', () => {
@@ -85,16 +84,5 @@ describe('Utils testing of Pipeline Page', () => {
 			editedData[0].description,
 		);
 		expect(pipelineMockData[0].tags).not.toStrictEqual(editedData[0].tags);
-	});
-
-	it.each([
-		{ from: 0, to: 2, expected: ['b', 'c', 'a'] },
-		{ from: 2, to: 0, expected: ['c', 'a', 'b'] },
-		{ from: 1, to: 1, expected: ['a', 'b', 'c'] },
-	])('moves a row from $from to $to on a copy', ({ from, to, expected }) => {
-		const rows = ['a', 'b', 'c'];
-
-		expect(getUpdatedRow(rows, from, to)).toStrictEqual(expected);
-		expect(rows).toStrictEqual(['a', 'b', 'c']);
 	});
 });

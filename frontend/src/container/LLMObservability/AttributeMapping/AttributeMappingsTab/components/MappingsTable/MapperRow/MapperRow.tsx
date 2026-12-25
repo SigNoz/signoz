@@ -3,6 +3,7 @@ import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
 import { SpantypesFieldContextDTO } from 'api/generated/services/sigNoz.schemas';
 import cx from 'classnames';
+import { motion } from 'motion/react';
 
 import { DraftMapper } from 'container/LLMObservability/AttributeMapping/types';
 import { useCanManageAttributeMapping } from 'container/LLMObservability/AttributeMapping/hooks/useCanManageAttributeMapping';
@@ -11,8 +12,13 @@ import styles from './MapperRow.module.scss';
 
 const MAX_VISIBLE_SOURCES = 3;
 
+const ROW_TRANSITION = { duration: 0.18, ease: 'easeOut' } as const;
+const MAX_STAGGERED_ROWS = 6;
+const STAGGER_STEP = 0.03;
+
 interface MapperRowProps {
 	mapper: DraftMapper;
+	index: number;
 	onEdit: (mapper: DraftMapper) => void;
 	onRemove: (localId: string) => void;
 	onToggle: (localId: string, enabled: boolean) => void;
@@ -20,6 +26,7 @@ interface MapperRowProps {
 
 function MapperRow({
 	mapper,
+	index,
 	onEdit,
 	onRemove,
 	onToggle,
@@ -30,7 +37,16 @@ function MapperRow({
 	const remainingSources = sources.length - visibleSources.length;
 
 	return (
-		<tr className={styles.mapperRow} data-testid={`mapper-row-${mapper.localId}`}>
+		<motion.tr
+			className={styles.mapperRow}
+			data-testid={`mapper-row-${mapper.localId}`}
+			initial={{ opacity: 0, y: -4 }}
+			animate={{ opacity: 1, y: 0 }}
+			transition={{
+				...ROW_TRANSITION,
+				delay: Math.min(index, MAX_STAGGERED_ROWS) * STAGGER_STEP,
+			}}
+		>
 			<td className={cx(styles.cell, styles.targetCell)}>
 				<Typography
 					variant="paragraph"
@@ -103,7 +119,7 @@ function MapperRow({
 					</div>
 				)}
 			</td>
-		</tr>
+		</motion.tr>
 	);
 }
 

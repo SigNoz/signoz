@@ -1,4 +1,3 @@
-import { keepPreviousData } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { useListDashboardsForUserV2 } from 'api/generated/services/dashboard';
 import { DashboardtypesListedDashboardForUserV2DTO } from 'api/generated/services/sigNoz.schemas';
@@ -36,15 +35,12 @@ function toNameQuery(search: string): string | undefined {
 }
 
 /** Picker source: searches the V2 dashboard list server-side (debounced). */
-export function useExportDashboards(
-	search = '',
-	enabled = true,
-): UseExportDashboardsResult {
+export function useExportDashboards(search = ''): UseExportDashboardsResult {
 	const debouncedSearch = useDebounce(search, SEARCH_DEBOUNCE_MS);
 
 	const listQuery = useListDashboardsForUserV2(
 		{ limit: V2_LIST_LIMIT, query: toNameQuery(debouncedSearch) },
-		{ query: { placeholderData: keepPreviousData, enabled } },
+		{ query: { keepPreviousData: true } },
 	);
 
 	const dashboards = useMemo<ExportDashboard[]>(

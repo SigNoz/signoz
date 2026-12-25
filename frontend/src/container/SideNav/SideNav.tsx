@@ -1,16 +1,16 @@
 import {
-	memo,
 	isValidElement,
 	MouseEvent,
 	useCallback,
 	useEffect,
-	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
 } from 'react';
-import { useMutation } from '@tanstack/react-query';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useMutation } from 'react-query';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import {
 	closestCenter,
 	DndContext,
@@ -26,9 +26,7 @@ import {
 	verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Button } from '@signozhq/ui/button';
-import { Dialog } from '@signozhq/ui/dialog';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { Button, Modal, Tooltip } from 'antd';
 import logEvent from 'api/common/logEvent';
 import { Logout } from 'api/utils';
 import updateUserPreference from 'api/v1/user/preferences/name/update';
@@ -40,12 +38,10 @@ import { USER_PREFERENCES } from 'constants/userPreferences';
 import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
 import { useKeyboardHotkeys } from 'hooks/hotkeys/useKeyboardHotkeys';
 import { useIsAuditLogsAvailable } from 'hooks/auditLogs/useIsAuditLogsAvailable';
-import { useAppVersion } from 'hooks/useAppVersion';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import { useNotifications } from 'hooks/useNotifications';
-import { getCurrentLocation, navigate } from 'lib/router/navigation';
-import { usePreloadRoutes } from 'AppRoutes/usePreloadRoutes';
+import { navigate } from 'lib/router/navigation';
 import { isArray } from 'lodash-es';
 import {
 	ArrowUpRight,
@@ -66,6 +62,8 @@ import {
 } from '@signozhq/icons';
 import { Dropdown, type DropdownItemType } from '@signozhq/ui/dropdown';
 import { useAppContext } from 'providers/App/App';
+import { AppState } from 'store/reducers';
+import AppReducer from 'types/reducer/app';
 import { USER_ROLES } from 'types/roles';
 import { checkVersionState, isModifierKeyPressed } from 'utils/app';
 import { showErrorNotification } from 'utils/error';
@@ -77,7 +75,6 @@ import { useCmdK } from '../../providers/cmdKProvider';
 import { routeConfig } from './config';
 import { buildNavUrl, getQueryString } from './helper';
 import {
-	DEFAULT_PINNED_COUNT,
 	defaultMoreMenuItems,
 	getUserSettingsDropdownMenuItems,
 	helpSupportDropdownMenuItems as DefaultHelpSupportDropdownMenuItems,
@@ -89,13 +86,12 @@ import {
 	auditLogsMenuItem,
 } from './menuItems';
 import NavItem from './NavItem/NavItem';
-import NavItemsSkeleton from './NavItemsSkeleton';
 import {
 	CHANGELOG_LABEL,
 	DropdownSeparator,
 	SidebarItem,
 } from './sideNav.types';
-import { useMenuNavigation } from './useMenuNavigation';
+import { getActiveMenuKeyFromPath } from './sideNav.utils';
 
 import './SideNav.styles.scss';
 
@@ -132,17 +128,17 @@ function SortableFilter({ item }: { item: SidebarItem }): JSX.Element {
 // eslint-disable-next-line sonarjs/cognitive-complexity
 function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 	const { openCmdK } = useCmdK();
-	const pathname = useAppPathname();
-	const { activeMenuKey, openMenuItem } = useMenuNavigation(pathname);
-	const { currentVersion, latestVersion, isCurrentVersionError } =
-		useAppVersion();
+	const { pathname, search } = useAppLocation();
+	const { currentVersion, latestVersion, isCurrentVersionError } = useSelector<
+		AppState,
+		AppReducer
+	>((state) => state.app);
 
 	const {
 		user,
 		featureFlags,
 		trialInfo,
 		isLoggedIn,
-		isSessionPending,
 		userPreferences,
 		isFetchingUserPreferences,
 		changelog,
@@ -152,12 +148,14 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 
 	const { notifications } = useNotifications();
 
-	const { mutate: updateUserPreferenceMutation } = useMutation({
-		mutationFn: updateUserPreference,
-		onError: (error: Error) => {
-			showErrorNotification(notifications, error);
+	const { mutate: updateUserPreferenceMutation } = useMutation(
+		updateUserPreference,
+		{
+			onError: (error: Error) => {
+				showErrorNotification(notifications, error);
+			},
 		},
-	});
+	);
 
 	const [helpSupportDropdownMenuItems, setHelpSupportDropdownMenuItems] =
 		useState<(SidebarItem | DropdownSeparator)[]>(
@@ -302,28 +300,21 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		}));
 	}, [computedPinnedMenuItems, isCloudUser, isEnterpriseSelfHostedUser]);
 
-	const [isNavReady, setIsNavReady] = useState(false);
-	const hasEditedShortcutsRef = useRef(false);
+	// Track if we've done the initial sync (to avoid overwriting user actions during session)
+	const hasInitializedRef = useRef(false);
 
-	// Once the session has settled, so the role and the license are known. It syncs
-	// again when the server's answer replaces a session restored from the cache,
-	// until the user edits the shortcuts: a late answer must not undo the edit.
-	// A layout effect, so a session restored from the cache never paints the skeleton.
-	useLayoutEffect(() => {
-		if (
-			!hasEditedShortcutsRef.current &&
-			!isSessionPending &&
-			isFetchingUserPreferences === false
-		) {
+	// Sync state only on initial load when userPreferences first becomes available
+	useEffect(() => {
+		// Only sync once: when userPreferences loads for the first time
+		if (!hasInitializedRef.current && isFetchingUserPreferences === false) {
 			setPinnedMenuItems(computedPinnedMenuItems);
 			setSecondaryMenuItems(computedSecondaryMenuItems);
-			setIsNavReady(true);
+			hasInitializedRef.current = true;
 		}
 	}, [
 		computedPinnedMenuItems,
 		computedSecondaryMenuItems,
 		isFetchingUserPreferences,
-		isSessionPending,
 	]);
 
 	const isChatSupportEnabled = featureFlags?.find(
@@ -367,7 +358,6 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 
 	const updateNavShortcutsPreference = useCallback(
 		(items: SidebarItem[]): void => {
-			hasEditedShortcutsRef.current = true;
 			const navShortcuts = items
 				.map((item) => item.itemKey)
 				.filter(Boolean) as string[];
@@ -439,20 +429,6 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		[pinnedMenuItems, updateNavShortcutsPreference],
 	);
 
-	const handleTogglePin = useCallback(
-		(item: SidebarItem): void => {
-			void logEvent(
-				`Sidebar V2: Menu item ${item.isPinned ? 'unpinned' : 'pinned'}`,
-				{
-					menuRoute: item.key,
-					menuLabel: item.label,
-				},
-			);
-			onTogglePin(item);
-		},
-		[onTogglePin],
-	);
-
 	const handleReorderShortcutNavItems = (): void => {
 		void logEvent('Sidebar V2: Save shortcuts clicked', {
 			shortcuts: tempPinnedMenuItems.map((item) => item.key),
@@ -496,24 +472,28 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 
 	const onClickHandler = useCallback(
 		(key: string, event: MouseEvent | null) => {
-			const { pathname: currentPathname, search } = getCurrentLocation();
 			const params = new URLSearchParams(search);
 			const availableParams = routeConfig[key];
 
 			const queryString = getQueryString(availableParams || [], params);
 			const url = buildNavUrl(key, queryString);
 
-			if (currentPathname !== key) {
+			if (pathname !== key) {
 				if (event && isModifierKeyPressed(event)) {
 					openInNewTab(url);
 				} else {
-					openMenuItem(key, url, {
-						state: { from: currentPathname },
+					navigate(url, {
+						state: { from: pathname },
 					});
 				}
 			}
 		},
-		[openMenuItem],
+		[pathname, search],
+	);
+
+	const activeMenuKey = useMemo(
+		() => getActiveMenuKeyFromPath(pathname),
+		[pathname],
 	);
 
 	const isSettingsPage = useMemo(
@@ -628,42 +608,41 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		changelog,
 	]);
 
-	const handleMenuItemClick = useCallback(
-		(event: MouseEvent, item: SidebarItem): void => {
-			if (item.key === ROUTES.SETTINGS) {
-				if (isModifierKeyPressed(event)) {
-					openInNewTab(ROUTES.ORG_SETTINGS);
-				} else {
-					openMenuItem(ROUTES.SETTINGS, ROUTES.ORG_SETTINGS);
-				}
-			} else if (item.key === 'quick-search') {
-				openCmdK();
-			} else if (item.key === aiAssistantMenuItem.key) {
-				// Resume the active conversation when one exists — without this
-				// every sidenav click hits `/ai-assistant/new` which the page
-				// resolves by spawning a fresh thread. Only fall back to /new
-				// when there's no active conversation to resume.
-				const aiPath = aiAssistantActiveConversationId
-					? ROUTES.AI_ASSISTANT.replace(
-							':conversationId',
-							aiAssistantActiveConversationId,
-						)
-					: aiAssistantMenuItem.key;
-				if (isModifierKeyPressed(event)) {
-					openInNewTab(aiPath);
-				} else {
-					openMenuItem(aiAssistantMenuItem.key, aiPath);
-				}
-			} else if (item) {
-				onClickHandler(item?.key as string, event);
+	const settingsRoute = ROUTES.ORG_SETTINGS;
+
+	const handleMenuItemClick = (event: MouseEvent, item: SidebarItem): void => {
+		if (item.key === ROUTES.SETTINGS) {
+			if (isModifierKeyPressed(event)) {
+				openInNewTab(settingsRoute);
+			} else {
+				navigate(settingsRoute);
 			}
-			void logEvent('Sidebar V2: Menu clicked', {
-				menuRoute: item?.key,
-				menuLabel: item?.label,
-			});
-		},
-		[aiAssistantActiveConversationId, onClickHandler, openCmdK, openMenuItem],
-	);
+		} else if (item.key === 'quick-search') {
+			openCmdK();
+		} else if (item.key === aiAssistantMenuItem.key) {
+			// Resume the active conversation when one exists — without this
+			// every sidenav click hits `/ai-assistant/new` which the page
+			// resolves by spawning a fresh thread. Only fall back to /new
+			// when there's no active conversation to resume.
+			const aiPath = aiAssistantActiveConversationId
+				? ROUTES.AI_ASSISTANT.replace(
+						':conversationId',
+						aiAssistantActiveConversationId,
+					)
+				: aiAssistantMenuItem.key;
+			if (isModifierKeyPressed(event)) {
+				openInNewTab(aiPath);
+			} else {
+				navigate(aiPath);
+			}
+		} else if (item) {
+			onClickHandler(item?.key as string, event);
+		}
+		void logEvent('Sidebar V2: Menu clicked', {
+			menuRoute: item?.key,
+			menuLabel: item?.label,
+		});
+	};
 
 	useEffect(() => {
 		registerShortcut(GlobalShortcuts.NavigateToHome, () =>
@@ -750,12 +729,6 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		};
 	}, [deregisterShortcut, onClickHandler, registerShortcut]);
 
-	usePreloadRoutes(
-		[...primaryMenuItems, ...pinnedMenuItems]
-			.filter((item) => item.isEnabled !== false && !isWorkspaceBlocked)
-			.map((item) => String(item.key)),
-	);
-
 	const isPinnedItem = useMemo(
 		() =>
 			(item: SidebarItem): boolean =>
@@ -793,8 +766,23 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 						item.key !== ROUTES.BILLING &&
 						item.key !== ROUTES.SETTINGS
 					}
-					onTogglePin={allowPin ? handleTogglePin : undefined}
-					onClick={handleMenuItemClick}
+					onTogglePin={
+						allowPin
+							? (item): void => {
+									void logEvent(
+										`Sidebar V2: Menu item ${item.isPinned ? 'unpinned' : 'pinned'}`,
+										{
+											menuRoute: item.key,
+											menuLabel: item.label,
+										},
+									);
+									onTogglePin(item);
+								}
+							: undefined
+					}
+					onClick={(event): void => {
+						handleMenuItemClick(event, item);
+					}}
 					isPinned={isPinnedItem(item)}
 					dataTestId={item.itemKey ? `nav-item-${item.itemKey}` : undefined}
 				/>
@@ -1007,10 +995,12 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 
 									{currentVersion && (
 										<Tooltip
-											side="bottom"
-											align="start"
-											title={
-												showVersionUpdateNotification && changelog ? (
+											placement="bottomLeft"
+											overlayClassName="version-tooltip-overlay"
+											arrow={false}
+											overlay={
+												showVersionUpdateNotification &&
+												changelog && (
 													<div className="version-update-notification-tooltip">
 														<div className="version-update-notification-tooltip-title">
 															There&apos;s a new version available.
@@ -1020,7 +1010,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 															{latestVersion}
 														</div>
 													</div>
-												) : undefined
+												)
 											}
 										>
 											<div
@@ -1060,21 +1050,17 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 						{isCloudUser && user?.role !== USER_ROLES.VIEWER && (
 							<div className="get-started-nav-items">
 								<Button
-									variant="outlined"
-									color="secondary"
-									size="md"
-									width="100%"
+									className="get-started-btn"
 									disabled={isWorkspaceBlocked}
-									disabledTooltip={undefined}
 									onClick={(event: MouseEvent): void => {
 										if (isWorkspaceBlocked) {
 											return;
 										}
 										onClickGetStarted(event);
 									}}
-									prefix={<PackagePlus size={16} />}
 								>
-									<span className="license tag nav-item-label">New source</span>
+									<PackagePlus size={16} />
+									<div className="license tag nav-item-label"> New source </div>
 								</Button>
 							</div>
 						)}
@@ -1083,7 +1069,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 							{renderNavItems(primaryMenuItems)}
 						</div>
 
-						{(!isNavReady || pinnedMenuItems.length > 0 || !isCollapsed) && (
+						{(pinnedMenuItems.length > 0 || !isCollapsed) && (
 							<div
 								className={cx('shortcut-nav-items', isCollapsed && 'sidebar-collapsed')}
 								data-testid="sidenav-shortcuts"
@@ -1098,7 +1084,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 											<div className="nav-section-title-text">SHORTCUTS</div>
 
 											{pinnedMenuItems.length > 1 && (
-												<Tooltip title="Manage shortcuts" side="right">
+												<Tooltip title="Manage shortcuts" placement="right">
 													<div
 														className="nav-section-title-icon reorder"
 														data-testid="manage-shortcuts-btn"
@@ -1113,7 +1099,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 											)}
 										</div>
 
-										{isNavReady && pinnedMenuItems.length === 0 && (
+										{pinnedMenuItems.length === 0 && (
 											<div className="nav-section-subtitle">
 												You have not added any shortcuts yet.
 											</div>
@@ -1121,9 +1107,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 									</div>
 								)}
 
-								{!isNavReady && <NavItemsSkeleton count={DEFAULT_PINNED_COUNT} />}
-
-								{isNavReady && (pinnedMenuItems.length > 0 || isCollapsed) && (
+								{(pinnedMenuItems.length > 0 || isCollapsed) && (
 									<div className="nav-items-section">
 										{renderNavItems(
 											pinnedMenuItems.filter((item) => item.isEnabled),
@@ -1251,40 +1235,37 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 				</div>
 			</div>
 
-			<Dialog
-				title="Manage Shortcuts"
-				width="narrow"
+			<Modal
+				className="reorder-shortcut-nav-items-modal"
+				title={<span className="title">Manage Shortcuts</span>}
 				open={isReorderShortcutNavItemsModalOpen}
-				onClose={(): void => {
+				closable
+				onCancel={(): void => {
 					void logEvent('Sidebar V2: Manage shortcuts dismissed', {});
 					hideReorderShortcutNavItemsModal();
 				}}
-				footerSuffix={
-					<>
-						<Button
-							variant="solid"
-							color="secondary"
-							size="md"
-							onClick={(): void => {
-								void logEvent('Sidebar V2: Manage shortcuts dismissed', {});
-								hideReorderShortcutNavItemsModal();
-							}}
-							prefix={<X size={16} />}
-						>
-							Cancel
-						</Button>
-						<Button
-							variant="solid"
-							color="primary"
-							size="md"
-							prefix={<Check size={16} />}
-							onClick={handleReorderShortcutNavItems}
-							testId="save-changes-btn"
-						>
-							Save Changes
-						</Button>
-					</>
-				}
+				footer={[
+					<Button
+						key="cancel"
+						onClick={(): void => {
+							void logEvent('Sidebar V2: Manage shortcuts dismissed', {});
+							hideReorderShortcutNavItemsModal();
+						}}
+						className="periscope-btn cancel-btn secondary-btn"
+						icon={<X size={16} />}
+					>
+						Cancel
+					</Button>,
+					<Button
+						key="submit"
+						type="primary"
+						icon={<Check size={16} />}
+						onClick={handleReorderShortcutNavItems}
+						data-testid="save-changes-btn"
+					>
+						Save Changes
+					</Button>,
+				]}
 			>
 				<div className="reorder-shortcut-nav-items-container">
 					<div className="reorder-shortcut-nav-items">
@@ -1304,9 +1285,9 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 						</DndContext>
 					</div>
 				</div>
-			</Dialog>
+			</Modal>
 		</div>
 	);
 }
 
-export default memo(SideNav);
+export default SideNav;

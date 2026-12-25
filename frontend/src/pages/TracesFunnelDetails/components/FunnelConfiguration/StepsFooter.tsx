@@ -1,6 +1,5 @@
-import { useIsMutating } from '@tanstack/react-query';
-import { Skeleton } from '@signozhq/ui/skeleton';
-import { Button } from '@signozhq/ui/button';
+import { useIsMutating } from 'react-query';
+import { Button, Skeleton } from 'antd';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { Check, Cone } from '@signozhq/icons';
 import { useFunnelContext } from 'pages/TracesFunnels/FunnelContext';
@@ -21,9 +20,10 @@ function ValidTracesCount(): JSX.Element {
 		funnelId,
 	} = useFunnelContext();
 
-	const isFunnelUpdateMutating = useIsMutating({
-		mutationKey: [REACT_QUERY_KEY.UPDATE_FUNNEL_STEPS, funnelId],
-	});
+	const isFunnelUpdateMutating = useIsMutating([
+		REACT_QUERY_KEY.UPDATE_FUNNEL_STEPS,
+		funnelId,
+	]);
 
 	if (hasAllEmptyStepFields) {
 		return (
@@ -48,7 +48,7 @@ function ValidTracesCount(): JSX.Element {
 	}
 
 	if (isValidateStepsLoading || isFunnelUpdateMutating) {
-		return <Skeleton.Button size="sm" />;
+		return <Skeleton.Button size="small" />;
 	}
 
 	if (validTracesCount === 0) {
@@ -86,14 +86,12 @@ function StepsFooter({ stepsCount, isSaving }: StepsFooterProps): JSX.Element {
 			</div>
 			<div className="steps-footer__right">
 				<Button
-					variant="solid"
-					color="primary"
-					size="md"
 					disabled={hasIncompleteStepFields || !hasUnsavedChanges}
-					disabledTooltip={undefined}
 					onClick={handleSaveFunnel}
-					testId="funnel-save-btn"
-					prefix={<Check size={14} />}
+					data-testid="funnel-save-btn"
+					type="primary"
+					className="steps-footer__button steps-footer__button--run"
+					icon={<Check size={14} />}
 					loading={isSaving}
 				>
 					Save funnel

@@ -1,4 +1,4 @@
-import { QueryKey, useQueryClient } from '@tanstack/react-query';
+import { QueryKey, useQueryClient } from 'react-query';
 
 import { isFetchedAfterSettle } from './utils';
 

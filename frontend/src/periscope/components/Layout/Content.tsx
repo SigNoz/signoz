@@ -4,7 +4,7 @@ import cx from 'classnames';
 import styles from './Layout.module.scss';
 import type { ContentProps } from './types';
 
-/** The main area of a `Layout`, which takes the space left over. */
+/** Drop-in replacement for antd's `Layout.Content` (5.11). */
 const Content = forwardRef<HTMLElement, ContentProps>(function Content(
 	{ className, ...rest },
 	ref,

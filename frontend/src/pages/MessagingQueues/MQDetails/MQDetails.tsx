@@ -1,10 +1,13 @@
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { QueryParams } from 'constants/query';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { isEmpty } from 'lodash-es';
 import { NANO_SECOND_MULTIPLIER } from 'store/globalTime';
-import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import { AppState } from 'store/reducers';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import {
 	ConsumerLagDetailTitle,
@@ -158,7 +161,9 @@ function MessagingQueuesDetails({
 		[configDetails],
 	);
 
-	const { maxTime, minTime } = useAppTimeRange();
+	const { maxTime, minTime } = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 
 	const spec = useMemo(
 		() =>

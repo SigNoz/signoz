@@ -2,7 +2,7 @@ import { RefObject, useCallback, useEffect } from 'react';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 
 interface UseFlamegraphCrosshairArgs {
-	overlayCanvasRef: RefObject<HTMLCanvasElement | null>;
+	overlayCanvasRef: RefObject<HTMLCanvasElement>;
 	cursorX: number | null;
 }
 

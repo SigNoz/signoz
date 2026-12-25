@@ -1,7 +1,6 @@
 import { useCallback, useEffect } from 'react';
+import { Button, Skeleton } from 'antd';
 import { Badge } from '@signozhq/ui/badge';
-import { Button } from '@signozhq/ui/button';
-import { Skeleton } from '@signozhq/ui/skeleton';
 import logEvent from 'api/common/logEvent';
 import type { RuletypesListableRuleDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
@@ -83,10 +82,8 @@ function AlertRules({
 					</AuthZButton>
 
 					<Button
-						variant="link"
-						color="primary"
-						size="sm"
-						suffix={<ArrowUpRight size={12} />}
+						type="link"
+						className="learn-more-link"
 						onClick={(): void => {
 							void logEvent('Homepage: Learn more clicked', {
 								source: 'Alert Rules',
@@ -99,7 +96,7 @@ function AlertRules({
 							);
 						}}
 					>
-						Learn more
+						Learn more <ArrowUpRight size={12} />
 					</Button>
 				</div>
 			</div>
@@ -207,15 +204,13 @@ function AlertRules({
 					<div className="alert-rules-footer home-data-card-footer">
 						<AppLink to={ROUTES.LIST_ALL_ALERT}>
 							<Button
-								variant="link"
-								color="secondary"
-								size="sm"
-								suffix={<ArrowRight size={12} />}
+								type="link"
+								className="periscope-btn link learn-more-link"
 								onClick={(): void => {
 									void logEvent('Homepage: All alert rules clicked', {});
 								}}
 							>
-								All Alert Rules
+								All Alert Rules <ArrowRight size={12} />
 							</Button>
 						</AppLink>
 					</div>

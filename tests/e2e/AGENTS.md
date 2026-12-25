@@ -50,7 +50,7 @@ tests/e2e/
 │   ├── storage.ts        # localStorage helpers
 │   ├── tanstack.ts       # the shared table driver
 │   ├── querysearch.ts    # the expression editor and its URL param
-│   ├── combobox.ts       # the Combobox: open, pick, clear, chips
+│   ├── antd.ts           # antd select primitives
 │   ├── alerts/           # feature driver + seeds + generated payloads
 │   └── infra/            # feature driver + seeds + __generated__/datasets.ts
 ├── tests/<feature>/      # specs, one directory per feature
@@ -129,7 +129,8 @@ feature driver's `goto` also waits for its page to load, which a raw
   for one spec belongs in that spec; a flag that switches behaviour is two
   methods.
 - Locate by testid. A missing one is added to the product in the same change.
-  Role, label and CSS lookups are converted as you touch them.
+  Role, label and CSS lookups are converted as you touch them; antd internals
+  (`antd.ts`) are the exception.
 - A `@signozhq/ui` Input puts its `testId` on the frame `<div>` and
   `${testId}-field` on the native control, so `fill`, `toHaveValue` and
   `toBeDisabled` go through `inputField` (`drivers/input.ts`). Pick from a

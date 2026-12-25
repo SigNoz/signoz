@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-import { comboboxAt } from './combobox';
+import { antdDriver } from './antd';
 import { apiDriver } from './api';
 import { inputField } from './input';
 import {
@@ -179,6 +179,8 @@ export function funnelSeed(page: Page): FunnelSeed {
 const stepResets = new WeakMap<Page, Set<string>>();
 
 export function funnelsDriver(page: Page): Funnels {
+	const antd = antdDriver(page);
+
 	/**
 	 * Unsaved steps live in `FUNNEL_STEPS_<id>` and are restored over the saved
 	 * ones, so the key is cleared before every navigation, reloads included.
@@ -286,7 +288,7 @@ export function funnelsDriver(page: Page): Funnels {
 		stepSelect: (index, which) =>
 			page
 				.getByTestId(`funnel-step-${which}-select-${index}`)
-				.getByRole('combobox'),
+				.locator('.ant-select'),
 
 		setStep: async (index, service, span) => {
 			for (const [which, value] of [
@@ -295,7 +297,18 @@ export function funnelsDriver(page: Page): Funnels {
 			] as const) {
 				const select = funnels.stepSelect(index, which);
 				// eslint-disable-next-line no-await-in-loop
-				await comboboxAt(page, select).pick(value);
+				await select.click();
+				// eslint-disable-next-line no-await-in-loop
+				await select.locator('input[role="combobox"]').fill(value);
+				// eslint-disable-next-line no-await-in-loop
+				const dropdown = await antd.ownDropdown(select);
+				// FilterSelect prepends the typed text as an option, so the exact
+				// title exists even before the options request returns.
+				// eslint-disable-next-line no-await-in-loop
+				await dropdown
+					.locator(`.ant-select-item-option[title="${value}"]`)
+					.first()
+					.click();
 				// eslint-disable-next-line no-await-in-loop
 				await expect(select).toContainText(value);
 			}
@@ -329,11 +342,6 @@ export function funnelsDriver(page: Page): Funnels {
 			await funnels.latencyPointer(index).click();
 			await page.getByRole('menuitemradio', { name: pointer }).click();
 			await expect(funnels.latencyPointer(index)).toContainText(pointer);
-			// The menu stays open after a choice and can cover the save button.
-			await page.keyboard.press('Escape');
-			await expect(
-				page.getByRole('menuitemradio', { name: pointer }),
-			).toBeHidden();
 		},
 
 		saveButton: () => page.getByTestId('funnel-save-btn'),

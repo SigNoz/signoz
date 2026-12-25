@@ -15,7 +15,7 @@ interface UseScrollToSpanArgs {
 	firstSpanAtFetchLevel: string;
 	spans: FlamegraphSpan[][];
 	traceMetadata: ITraceMetadata;
-	containerRef: RefObject<HTMLDivElement | null>;
+	containerRef: RefObject<HTMLDivElement>;
 	viewStartRef: MutableRefObject<number>;
 	viewEndRef: MutableRefObject<number>;
 	scrollTopRef: MutableRefObject<number>;

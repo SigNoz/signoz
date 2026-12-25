@@ -21,14 +21,14 @@ interface HomeAlertRules {
 
 export function useHomeAlertRules(): HomeAlertRules {
 	const firing = useListRulesV3(FIRING_RULES_PARAMS, {
-		query: { gcTime: 0 },
+		query: { cacheTime: 0 },
 	});
 	const firingRules = firing.data?.data.rules;
 	const latest = useListRulesV3(
 		{ limit: HOME_ALERT_RULES_LIMIT },
 		{
 			query: {
-				gcTime: 0,
+				cacheTime: 0,
 				enabled:
 					firingRules !== undefined && firingRules.length < HOME_ALERT_RULES_LIMIT,
 			},

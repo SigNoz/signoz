@@ -1,9 +1,49 @@
-// Inner content wrapper
+// Container — applied to the `.ant-modal` element via SignozModal's className
+// prop. Ant Modal portals into document.body, but the className still lives on
+// the modal root, so descendant overrides work via `:global` nesting.
+.container {
+	:global(.ant-modal-content),
+	:global(.ant-modal-header) {
+		background: var(--l1-background);
+	}
+
+	:global(.ant-modal-header) {
+		border-bottom: none;
+
+		:global(.ant-modal-title) {
+			color: var(--l1-foreground);
+		}
+	}
+
+	:global(.ant-modal-body) {
+		padding: 14px 16px !important;
+		padding-bottom: 0 !important;
+		border-bottom-left-radius: 0;
+		border-bottom-right-radius: 0;
+	}
+
+	:global(.ant-modal-footer) {
+		margin-top: 0;
+		background: var(--l2-background);
+		border-top: 1px solid var(--l2-border);
+		padding: 16px !important;
+
+		:global(.ant-btn) {
+			border-radius: 2px;
+			padding: 4px 8px;
+			margin: 0 !important;
+			border: none;
+			box-shadow: none;
+		}
+	}
+}
+
+// Inner content wrapper (sibling of modal chrome)
 .root {
 	// Funnel-detail view overrides — only when the inner wrapper has
 	// `.isDetails` applied alongside `.root`.
 	&.isDetails {
-		.back {
+		> [data-slot='button'] {
 			margin-bottom: 14px;
 		}
 
@@ -43,18 +83,7 @@
 	}
 }
 
-.loading {
-	position: relative;
-
-	&.isLoading {
-		min-height: 400px;
-	}
-}
-
 .loadingSpinner {
-	position: absolute;
-	inset: 0 0 auto;
-	z-index: 1;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -107,8 +136,7 @@
 	:global(.funnel-configuration__steps) {
 		padding: 0;
 
-		:global(.funnel-step__content .filters__service-and-span > div) {
-			flex: none;
+		:global(.funnel-step__content .filters__service-and-span .ant-select) {
 			width: 170px;
 		}
 

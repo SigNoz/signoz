@@ -1,8 +1,7 @@
 import { ChangeEvent, useCallback } from 'react';
 import cx from 'classnames';
-import { Button } from '@signozhq/ui/button';
-import { Input } from '@signozhq/ui/input';
-import { Search, X } from '@signozhq/icons';
+import { Input } from 'antd';
+import { Search } from '@signozhq/icons';
 
 import { LegendPosition } from '../types';
 
@@ -34,23 +33,13 @@ export default function LegendToolbar({
 	);
 
 	const searchProps = {
+		allowClear: true,
 		prefix: <Search size={12} className={styles.searchIcon} />,
-		suffix: filterQuery ? (
-			<Button
-				variant="ghost"
-				color="secondary"
-				size="sm"
-				icon
-				aria-label="Clear search"
-				onClick={(): void => onFilterQueryChange('')}
-			>
-				<X size={12} />
-			</Button>
-		) : undefined,
 		placeholder: 'Search...',
 		value: filterQuery,
 		onChange: handleFilterChange,
-		testId: 'legend-search-input',
+		className: styles.searchInput,
+		'data-testid': 'legend-search-input',
 	};
 
 	const status = (
@@ -79,7 +68,10 @@ export default function LegendToolbar({
 	return (
 		<div className={styles.inlineToolbar}>
 			<div className={styles.search}>
-				<Input {...searchProps} size="sm" />
+				<Input
+					{...searchProps}
+					className={cx(styles.searchInput, styles.searchInputInline)}
+				/>
 			</div>
 			{status}
 		</div>

@@ -3,7 +3,6 @@ import {
 	FocusEvent,
 	PointerEvent,
 	ReactElement,
-	HTMLAttributes,
 	RefObject,
 	useRef,
 	useState,
@@ -14,9 +13,7 @@ interface TruncatedTooltipProps {
 	title: string;
 	side?: TooltipProps['side'];
 	/** Renders the trigger; attach the ref to the element that may truncate. */
-	children: (
-		textRef: RefObject<HTMLSpanElement | null>,
-	) => ReactElement<HTMLAttributes<HTMLElement>>;
+	children: (textRef: RefObject<HTMLSpanElement>) => ReactElement;
 }
 
 function TruncatedTooltip({

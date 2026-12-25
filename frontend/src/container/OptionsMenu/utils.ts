@@ -1,11 +1,10 @@
+import { SelectProps } from 'antd';
 import { TelemetryFieldKey } from 'api/v5/v5';
-
-import { ColumnOption } from './types';
 
 export const getOptionsFromKeys = (
 	keys: TelemetryFieldKey[],
 	selectedKeys: (string | undefined)[],
-): ColumnOption[] => {
+): SelectProps['options'] => {
 	const options = keys.map(({ name }) => ({
 		label: name,
 		value: name,

@@ -4,11 +4,7 @@ import {
 	TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
-import {
-	keepPreviousData,
-	useQuery,
-	UseQueryResult,
-} from '@tanstack/react-query';
+import { useQuery, UseQueryResult } from 'react-query';
 import { TelemetryFieldKey } from 'types/api/v5/queryRange';
 
 import { useTraceQueryStaleTime } from './useTraceQueryStaleTime';
@@ -50,7 +46,7 @@ const useGetTraceFlamegraphV3 = (
 			).then((res) => res.data),
 		queryKey,
 		enabled: props.enabled,
-		placeholderData: keepPreviousData,
+		keepPreviousData: true,
 		refetchOnWindowFocus: false,
 		staleTime,
 	});

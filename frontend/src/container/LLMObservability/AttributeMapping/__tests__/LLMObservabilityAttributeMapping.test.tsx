@@ -8,8 +8,8 @@ import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 jest.mock('lib/authz/hooks/useAuthZ/useAuthZ');
 const mockedUseAuthZ = useAuthZ as jest.MockedFunction<typeof useAuthZ>;
 
-// CodeMirror takes no typing in jsdom: stand in a textarea so the span input is editable.
-jest.mock('components/CodeEditor', () => ({
+// Monaco can't run in jsdom — stand in a textarea so the span input is editable.
+jest.mock('@monaco-editor/react', () => ({
 	__esModule: true,
 	default: ({
 		value,
@@ -121,7 +121,11 @@ describe('LLMObservabilityAttributeMapping', () => {
 
 		await user.click(screen.getByRole('tab', { name: 'Attribute Mappings' }));
 		await screen.findByTestId('attribute-mappings-tab');
-		expect(screen.queryByTestId('span-json-editor')).not.toBeInTheDocument();
+		// antd keeps a visited pane mounted and marks it aria-hidden, rather than
+		// unmounting it the way the previous tabs did.
+		const [, testPanel] = screen.getAllByRole('tabpanel', { hidden: true });
+		expect(testPanel).toContainElement(screen.getByTestId('span-json-editor'));
+		expect(testPanel).toHaveAttribute('aria-hidden', 'true');
 
 		await user.click(screen.getByRole('tab', { name: 'Test' }));
 

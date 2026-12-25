@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
-import {
-	useAppSelectedTime,
-	useAppTimeRange,
-} from 'store/globalTime/appTimeHooks';
-import { Button } from '@signozhq/ui/button';
-import { Tooltip } from '@signozhq/ui/tooltip';
-import { Drawer } from '@signozhq/ui/drawer';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
+import { Spacing } from '@signozhq/design-tokens';
+import { Button, Drawer } from 'antd';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
+import { Divider } from '@signozhq/ui/divider';
+import { Typography } from '@signozhq/ui/typography';
 import { QuerySearchV2Provider } from 'components/QueryBuilderV2';
 import DateTimeSelectionV2 from 'container/TopNav/DateTimeSelectionV2';
 import {
@@ -14,8 +13,10 @@ import {
 	Time,
 } from 'container/TopNav/DateTimeSelectionV2/types';
 import GetMinMax from 'lib/getMinMax';
-import { ArrowDown, ArrowUp } from '@signozhq/icons';
+import { ArrowDown, ArrowUp, X } from '@signozhq/icons';
+import { AppState } from 'store/reducers';
 import { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import {
 	ALL_ENDPOINTS_EXPRESSION_KEY,
@@ -69,19 +70,6 @@ function DomainDetails({
 		[domainName, selectedEndPointName],
 	);
 
-	// A refetch of the list empties `domainName` for a moment, so the reset follows the URL.
-	const selectedDomain = params.selectedDomain ?? '';
-	const previousDomain = useRef(selectedDomain);
-	useEffect(() => {
-		if (previousDomain.current === selectedDomain) {
-			return;
-		}
-		previousDomain.current = selectedDomain;
-		setSelectedEndPointName('');
-		setEndPointsGroupBy([]);
-		setSelectedView(VIEW_TYPES.ALL_ENDPOINTS);
-	}, [selectedDomain]);
-
 	const handleTabChange = (value: string): void => {
 		setSelectedView(value as VIEWS);
 		setParams({ selectedView: value });
@@ -105,8 +93,10 @@ function DomainDetails({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [params.selectedView, params.selectedEndPointName]);
 
-	const { maxTime, minTime } = useAppTimeRange();
-	const selectedTime = useAppSelectedTime();
+	const { maxTime, minTime, selectedTime } = useSelector<
+		AppState,
+		GlobalReducer
+	>((state) => state.globalTime);
 
 	const startMs = useMemo(
 		() => Math.floor(Number(minTime) / TimeRangeOffset),
@@ -178,64 +168,80 @@ function DomainDetails({
 
 	return (
 		<Drawer
-			type="inspector"
-			stack="overlay"
-			width="entity"
-			open={!!domainData}
-			onClose={handleClose}
-			testId="domain-details-drawer"
-			title={domainName}
-			headerSuffix={
-				<div className="domain-details-drawer-header-right-container">
-					<DateTimeSelectionV2
-						showAutoRefresh={false}
-						showRefreshText={false}
-						onTimeChange={handleTimeChange}
-						defaultRelativeTime="5m"
-						isModalTimeSelection
-						modalSelectedInterval={selectedInterval}
-						modalInitialStartTime={modalTimeRange.startTime * 1000}
-						modalInitialEndTime={modalTimeRange.endTime * 1000}
-					/>
-					<div className="domain-details-drawer-header-ctas">
-						<Tooltip title="Previous domain">
-							<Button
-								variant="outlined"
+			width="60%"
+			title={
+				<div className="domain-details-drawer-header">
+					<div className="domain-details-drawer-header-title">
+						<Divider orientation="vertical" />
+
+						{domainData?.domainName && (
+							<Typography
+								variant="code"
+								size="base"
+								weight="medium"
 								color="secondary"
-								size="md"
+								as="span"
+								textOverflow="wrap"
+								testId="domain-details-title"
+							>
+								{domainData.domainName}
+							</Typography>
+						)}
+					</div>
+					<div className="domain-details-drawer-header-right-container">
+						<DateTimeSelectionV2
+							showAutoRefresh={false}
+							showRefreshText={false}
+							onTimeChange={handleTimeChange}
+							defaultRelativeTime="5m"
+							isModalTimeSelection
+							modalSelectedInterval={selectedInterval}
+							modalInitialStartTime={modalTimeRange.startTime * 1000}
+							modalInitialEndTime={modalTimeRange.endTime * 1000}
+						/>
+						<Button.Group className="domain-details-drawer-header-ctas">
+							<Button
+								className="domain-navigate-cta"
 								onClick={(): void => {
 									setSelectedDomainIndex(selectedDomainIndex - 1);
+									setSelectedEndPointName('');
+									setEndPointsGroupBy([]);
+									setSelectedView(VIEW_TYPES.ALL_ENDPOINTS);
 								}}
-								icon
-								aria-label="Previous domain"
+								icon={<ArrowUp size={16} />}
 								disabled={selectedDomainIndex === 0}
-								disabledTooltip={undefined}
-							>
-								<ArrowUp size={16} />
-							</Button>
-						</Tooltip>
-						<Tooltip title="Next domain">
+								title="Previous domain"
+							/>
 							<Button
-								variant="outlined"
-								color="secondary"
-								size="md"
+								className="domain-navigate-cta"
 								onClick={(): void => {
 									setSelectedDomainIndex(selectedDomainIndex + 1);
+									setSelectedEndPointName('');
+									setEndPointsGroupBy([]);
+									setSelectedView(VIEW_TYPES.ALL_ENDPOINTS);
 								}}
-								icon
-								aria-label="Next domain"
+								icon={<ArrowDown size={16} />}
 								disabled={selectedDomainIndex === domainListLength - 1}
-								disabledTooltip={undefined}
-							>
-								<ArrowDown size={16} />
-							</Button>
-						</Tooltip>
+								title="Next domain"
+							/>
+						</Button.Group>
 					</div>
 				</div>
 			}
+			placement="right"
+			onClose={handleClose}
+			open={!!domainData}
+			style={{
+				overscrollBehavior: 'contain',
+				background: 'var(--l1-background)',
+			}}
+			className="domain-detail-drawer"
+			data-testid="domain-details-drawer"
+			destroyOnClose
+			closeIcon={<X size={16} style={{ marginTop: Spacing.MARGIN_1 }} />}
 		>
-			{domainData ? (
-				<div className="domain-details-drawer-body">
+			{domainData && (
+				<>
 					<DomainMetrics
 						domainName={domainData.domainName}
 						domainListFilterExpression={domainListFilterExpression}
@@ -308,8 +314,8 @@ function DomainDetails({
 							initialFilterExpression={domainListFilterExpression}
 						/>
 					)}
-				</div>
-			) : null}
+				</>
+			)}
 		</Drawer>
 	);
 }

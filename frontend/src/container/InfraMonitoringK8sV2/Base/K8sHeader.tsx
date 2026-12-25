@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef } from 'react';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import QuerySearch from 'components/QueryBuilderV2/QueryV2/QuerySearch/QuerySearch';
 import { QueryParams } from 'constants/query';
 import RunQueryBtn from 'container/QueryBuilder/components/RunQueryBtn/RunQueryBtn';
@@ -42,7 +42,7 @@ function K8sHeader({
 
 	const { currentQuery } = useQueryBuilder();
 	const { safeNavigate } = useSafeNavigate();
-	const pathname = useAppPathname();
+	const location = useAppLocation();
 	const invalidateQueries = useGlobalTimeQueryInvalidate();
 
 	const queryData = useMemo(
@@ -85,7 +85,7 @@ function K8sHeader({
 				encodeURIComponent(JSON.stringify(updatedQuery)),
 			);
 
-			safeNavigate(`${pathname}?${newUrlQuery.toString()}`);
+			safeNavigate(`${location.pathname}?${newUrlQuery.toString()}`);
 			// After the navigation: a navigation drops the nuqs writes still queued.
 			void setCurrentPage(1);
 			void invalidateQueries();
@@ -97,7 +97,7 @@ function K8sHeader({
 		[
 			currentQuery,
 			safeNavigate,
-			pathname,
+			location.pathname,
 			setCurrentPage,
 			entity,
 			invalidateQueries,

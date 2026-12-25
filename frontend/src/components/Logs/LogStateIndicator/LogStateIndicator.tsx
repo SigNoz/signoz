@@ -128,8 +128,8 @@ function getSeverityClass(
 
 function LogStateIndicator({
 	fontSize,
-	severityText = '',
-	severityNumber = 0,
+	severityText,
+	severityNumber,
 }: {
 	fontSize: FontSize;
 	severityText?: string;
@@ -146,5 +146,10 @@ function LogStateIndicator({
 		</div>
 	);
 }
+
+LogStateIndicator.defaultProps = {
+	severityText: '',
+	severityNumber: 0,
+};
 
 export default LogStateIndicator;

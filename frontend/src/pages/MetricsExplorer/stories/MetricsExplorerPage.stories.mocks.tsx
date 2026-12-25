@@ -21,7 +21,7 @@ import {
 } from 'container/MetricsExplorer/Summary/constants';
 import type { Time } from 'container/TopNav/DateTimeSelectionV2/types';
 import { rest } from 'msw';
-import { AppTime } from 'store/globalTime/types';
+import type { AppState } from 'store/reducers';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { defaultFeatureFlags } from 'tests/fixtures/appContextMock';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -99,18 +99,23 @@ const NANOSECONDS_IN_MS = 1_000_000;
 const SIX_HOURS_IN_MS = 6 * 60 * 60 * 1000;
 
 /**
- * The time store defaults its window from `window.location.pathname`, which in a
+ * `globalTime` defaults its window from `window.location.pathname`, which in a
  * story is the preview's rather than the page's, so the time picker (reading the
  * route) and the queries (reading the store) would ask for different ranges and
  * the treemap would size tiles against a window the table never asked for.
  */
-const timeRange = (): AppTime => {
+const timeRange = (): Partial<AppState> => {
 	const now = Date.now();
 
 	return {
-		minTime: (now - THIRTY_MINUTES_IN_MS) * NANOSECONDS_IN_MS,
-		maxTime: now * NANOSECONDS_IN_MS,
-		selectedTime: RELATIVE_TIME,
+		globalTime: {
+			minTime: (now - THIRTY_MINUTES_IN_MS) * NANOSECONDS_IN_MS,
+			maxTime: now * NANOSECONDS_IN_MS,
+			loading: false,
+			selectedTime: RELATIVE_TIME,
+			isAutoRefreshDisabled: false,
+			selectedAutoRefreshInterval: '',
+		},
 	};
 };
 
@@ -526,7 +531,7 @@ export const metricsMocks = defineStoryMocks({
 	],
 	config: (values) => ({
 		route: metricsRoute(values),
-		appTime: timeRange(),
+		reduxState: timeRange(),
 		appContext: {
 			featureFlags: [
 				...defaultFeatureFlags,

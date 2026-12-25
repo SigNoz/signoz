@@ -1,11 +1,9 @@
 import { useCallback, useEffect } from 'react';
-import { Button } from '@signozhq/ui/button';
+import { Button } from 'antd';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useEventSource } from 'providers/EventSource';
 import { validateQuery } from 'utils/queryValidationUtils';
 import { CirclePause, CirclePlay } from '@signozhq/icons';
-
-import styles from './LiveLogsPauseResume.module.scss';
 
 function LiveLogsPauseResume(): JSX.Element {
 	const {
@@ -74,14 +72,14 @@ function LiveLogsPauseResume(): JSX.Element {
 	);
 
 	return (
-		<div className={styles.root}>
+		<div className="live-logs-pause-resume">
 			<Button
-				variant="solid"
-				color={isPlaying ? 'warning' : 'primary'}
-				size="md"
-				prefix={isPlaying ? <CirclePause size="md" /> : <CirclePlay size="md" />}
+				icon={isPlaying ? <CirclePause size="md" /> : <CirclePlay size="md" />}
+				danger={isPlaying}
 				onClick={onLiveButtonClick}
-				testId="live-logs-pause-resume"
+				type="primary"
+				className={`periscope-btn ${isPlaying ? 'warning' : 'success'}`}
+				data-testid="live-logs-pause-resume"
 			>
 				{isPlaying ? 'Pause' : 'Resume'}
 			</Button>

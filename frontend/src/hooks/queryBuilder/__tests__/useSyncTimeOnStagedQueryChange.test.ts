@@ -1,30 +1,51 @@
-import { setAppTime, watchAppTime } from 'tests/appTime';
 import { renderHook } from '@testing-library/react';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
+import { UpdateTimeInterval } from 'store/actions';
 
 import { useSyncTimeOnStagedQueryChange } from '../useSyncTimeOnStagedQueryChange';
 
-const setSelectedTime = (selectedTime: string): void =>
-	setAppTime({ selectedTime });
+const mockDispatch = jest.fn();
+
+jest.mock('react-redux', () => ({
+	useDispatch: (): jest.Mock => mockDispatch,
+	useSelector: jest.fn(),
+}));
+
+jest.mock('store/actions', () => ({
+	UpdateTimeInterval: jest.fn((time: string) => ({
+		type: 'UPDATE_TIME_INTERVAL_THUNK',
+		payload: time,
+	})),
+}));
+
+const mockedUseSelector = useSelector as jest.Mock;
+const mockedUpdateTimeInterval = UpdateTimeInterval as unknown as jest.Mock;
+
+const setSelectedTime = (value: string): void => {
+	mockedUseSelector.mockImplementation(
+		(selector: (state: { globalTime: { selectedTime: string } }) => unknown) =>
+			selector({ globalTime: { selectedTime: value } }),
+	);
+};
 
 describe('useSyncTimeOnStagedQueryChange', () => {
-	let onApply: ReturnType<typeof watchAppTime>;
-
 	beforeEach(() => {
+		jest.clearAllMocks();
 		setSelectedTime('1h');
-		onApply = watchAppTime();
 	});
 
-	it('does not move the range on initial mount when stagedQueryId is undefined', () => {
+	it('does not dispatch on initial mount when stagedQueryId is undefined', () => {
 		renderHook(() => useSyncTimeOnStagedQueryChange(undefined));
-		expect(onApply).not.toHaveBeenCalled();
+		expect(mockDispatch).not.toHaveBeenCalled();
 	});
 
-	it('does not move the range on initial mount when stagedQueryId is already defined', () => {
+	it('does not dispatch on initial mount when stagedQueryId is already defined', () => {
 		renderHook(() => useSyncTimeOnStagedQueryChange('initial-id'));
-		expect(onApply).not.toHaveBeenCalled();
+		expect(mockDispatch).not.toHaveBeenCalled();
 	});
 
-	it('does not move the range when stagedQueryId transitions from undefined to defined (first staged query arriving)', () => {
+	it('does not dispatch when stagedQueryId transitions from undefined to defined (first staged query arriving)', () => {
 		const { rerender } = renderHook(
 			({ id }: { id: string | undefined }) => useSyncTimeOnStagedQueryChange(id),
 			{ initialProps: { id: undefined as string | undefined } },
@@ -32,28 +53,30 @@ describe('useSyncTimeOnStagedQueryChange', () => {
 
 		rerender({ id: 'first-id' });
 
-		expect(onApply).not.toHaveBeenCalled();
+		expect(mockDispatch).not.toHaveBeenCalled();
 	});
 
-	it('moves the current selectedTime to now when stagedQueryId changes', () => {
+	it('dispatches UpdateTimeInterval with current selectedTime when stagedQueryId changes', () => {
 		const { rerender } = renderHook(
 			({ id }: { id: string | undefined }) => useSyncTimeOnStagedQueryChange(id),
 			{ initialProps: { id: 'first-id' as string | undefined } },
 		);
 
-		expect(onApply).not.toHaveBeenCalled();
+		expect(mockDispatch).not.toHaveBeenCalled();
 
 		rerender({ id: 'second-id' });
 
-		expect(onApply).toHaveBeenCalledTimes(1);
-		expect(onApply).toHaveBeenCalledWith(
-			expect.objectContaining({ selectedTime: '1h' }),
-		);
+		expect(mockedUpdateTimeInterval).toHaveBeenCalledTimes(1);
+		expect(mockedUpdateTimeInterval).toHaveBeenCalledWith('1h');
+		expect(mockDispatch).toHaveBeenCalledTimes(1);
+		expect(mockDispatch).toHaveBeenCalledWith({
+			type: 'UPDATE_TIME_INTERVAL_THUNK',
+			payload: '1h',
+		});
 	});
 
-	it('does not move the range when selectedTime is "custom" even if stagedQueryId changes', () => {
+	it('does not dispatch when selectedTime is "custom" even if stagedQueryId changes', () => {
 		setSelectedTime('custom');
-		onApply.mockClear();
 
 		const { rerender } = renderHook(
 			({ id }: { id: string | undefined }) => useSyncTimeOnStagedQueryChange(id),
@@ -62,23 +85,23 @@ describe('useSyncTimeOnStagedQueryChange', () => {
 
 		rerender({ id: 'second-id' });
 
-		expect(onApply).not.toHaveBeenCalled();
+		expect(mockDispatch).not.toHaveBeenCalled();
+		expect(mockedUpdateTimeInterval).not.toHaveBeenCalled();
 	});
 
-	it('does not move the range when only selectedTime changes (stagedQueryId stable)', () => {
+	it('does not dispatch when only selectedTime changes (stagedQueryId stable)', () => {
 		const { rerender } = renderHook(
 			({ id }: { id: string | undefined }) => useSyncTimeOnStagedQueryChange(id),
 			{ initialProps: { id: 'stable-id' as string | undefined } },
 		);
 
 		setSelectedTime('5m');
-		onApply.mockClear();
 		rerender({ id: 'stable-id' });
 
-		expect(onApply).not.toHaveBeenCalled();
+		expect(mockDispatch).not.toHaveBeenCalled();
 	});
 
-	it('moves once per distinct stagedQueryId change', () => {
+	it('dispatches once per distinct stagedQueryId change', () => {
 		const { rerender } = renderHook(
 			({ id }: { id: string | undefined }) => useSyncTimeOnStagedQueryChange(id),
 			{ initialProps: { id: 'a' as string | undefined } },
@@ -86,12 +109,12 @@ describe('useSyncTimeOnStagedQueryChange', () => {
 
 		rerender({ id: 'b' });
 		rerender({ id: 'c' });
-		rerender({ id: 'c' }); // no change — should not move again
+		rerender({ id: 'c' }); // no change — should not dispatch again
 
-		expect(onApply).toHaveBeenCalledTimes(2);
+		expect(mockDispatch).toHaveBeenCalledTimes(2);
 	});
 
-	it('does not move the range when stagedQueryId transitions from defined to undefined', () => {
+	it('does not dispatch when stagedQueryId transitions from defined to undefined', () => {
 		const { rerender } = renderHook(
 			({ id }: { id: string | undefined }) => useSyncTimeOnStagedQueryChange(id),
 			{ initialProps: { id: 'first-id' as string | undefined } },
@@ -99,7 +122,7 @@ describe('useSyncTimeOnStagedQueryChange', () => {
 
 		rerender({ id: undefined });
 
-		expect(onApply).not.toHaveBeenCalled();
+		expect(mockDispatch).not.toHaveBeenCalled();
 	});
 
 	it('uses the latest selectedTime at the moment of stagedQueryId change', () => {
@@ -109,11 +132,8 @@ describe('useSyncTimeOnStagedQueryChange', () => {
 		);
 
 		setSelectedTime('15m');
-		onApply.mockClear();
 		rerender({ id: 'b' });
 
-		expect(onApply).toHaveBeenCalledWith(
-			expect.objectContaining({ selectedTime: '15m' }),
-		);
+		expect(mockedUpdateTimeInterval).toHaveBeenCalledWith('15m');
 	});
 });

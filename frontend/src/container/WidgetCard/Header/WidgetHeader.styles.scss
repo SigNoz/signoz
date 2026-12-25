@@ -9,16 +9,12 @@
 
 	cursor: move;
 
+	.ant-input-group-addon {
+		border: none;
+		background-color: var(--l1-background);
+	}
 	.search-header-icons {
 		cursor: pointer;
-	}
-
-	.search-header-close {
-		display: flex;
-		background: none;
-		border: none;
-		padding: 0;
-		color: inherit;
 	}
 }
 
@@ -39,6 +35,12 @@
 }
 .widget-header-more-options {
 	visibility: hidden;
+	border: none;
+	box-shadow: none;
+	cursor: pointer;
+	font: 14px;
+	font-weight: 600;
+	padding: 8px;
 }
 
 .widget-header-more-options-visible {
@@ -49,7 +51,16 @@
 	padding-right: 0.25rem;
 }
 
+.long-tooltip {
+	.ant-tooltip-content {
+		max-height: 500px;
+		overflow: auto;
+	}
+	&.ant-tooltip {
+		max-width: 500px;
+	}
+}
+
 .info-tooltip {
-	display: flex;
 	cursor: pointer;
 }

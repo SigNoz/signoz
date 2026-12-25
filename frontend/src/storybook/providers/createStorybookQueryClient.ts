@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient } from 'react-query';
 
 /**
  * One client per story: retries off so a deliberately failing handler renders

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { VirtuosoGrid } from 'react-virtuoso';
 import cx from 'classnames';
-import VirtualGrid from 'components/VirtualList/VirtualGrid';
 import { LegendItem } from 'lib/uPlotV2/config/types';
 
 import { LegendAction, LegendPosition, LegendProps } from '../types';
@@ -58,6 +58,7 @@ export default function Legend({
 	const renderLegendItem = useCallback(
 		(item: LegendItem): JSX.Element => (
 			<LegendRow
+				key={item.seriesIndex}
 				item={item}
 				isOneSeriesVisible={onlyVisibleSeriesIndex === item.seriesIndex}
 				areAllSeriesVisible={areAllSeriesVisible}
@@ -100,13 +101,11 @@ export default function Legend({
 					No {itemLabel} found matching &quot;{effectiveQuery}&quot;
 				</div>
 			) : (
-				<VirtualGrid
-					data-testid="legend-list"
+				<VirtuosoGrid
 					className={styles.scroller}
 					listClassName={styles.gridList}
 					itemClassName={styles.gridItem}
 					data={listedItems}
-					getItemKey={(item): number => item.seriesIndex}
 					itemContent={(_, item): JSX.Element => renderLegendItem(item)}
 				/>
 			)}

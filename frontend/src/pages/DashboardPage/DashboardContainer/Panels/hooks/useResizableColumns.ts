@@ -6,16 +6,21 @@ import {
 	useRef,
 	useState,
 } from 'react';
+import type { TableProps } from 'antd';
 import type { ResizeCallbackData } from 'react-resizable';
 import { debounce } from 'lodash-es';
 
-import type { ResizableHeaderProps } from '../components/ResizableTable/ResizableHeader';
-import type { RecordColumn } from '../components/ResizableTable/types';
+import ResizableHeader, {
+	ResizableHeaderProps,
+} from '../components/ResizableTable/ResizableHeader';
 import {
 	ColumnWidths,
 	readColumnWidths,
 	writeColumnWidths,
 } from '../utils/columnWidthStorage';
+
+type Columns<T> = NonNullable<TableProps<T>['columns']>;
+type Column<T> = Columns<T>[number];
 
 // Starting width for a column with no stored or column-declared width. Also the
 // floor that makes every column resizable (a column needs a width to get a grip).
@@ -23,10 +28,26 @@ const DEFAULT_COLUMN_WIDTH = 180;
 // Coalesce the burst of resize events during a drag into a single write.
 const PERSIST_DEBOUNCE_MS = 400;
 
+// A column's key for width storage: its antd `key`, falling back to `dataIndex`.
+// Both Table and List columns set `key`, so this is effectively always present.
+function getColumnKey<T>(column: Column<T>): string | undefined {
+	const raw =
+		'key' in column && column.key != null
+			? column.key
+			: (column as { dataIndex?: unknown }).dataIndex;
+	if (typeof raw === 'string') {
+		return raw;
+	}
+	if (typeof raw === 'number') {
+		return String(raw);
+	}
+	return undefined;
+}
+
 interface UseResizableColumnsArgs<T> {
 	/** Scopes the persisted widths so each panel resizes independently. */
 	panelId: string;
-	columns: RecordColumn<T>[];
+	columns: Columns<T>;
 	defaultWidth?: number;
 	/**
 	 * Column keys that should stay width-less (flexible) unless the user has
@@ -37,14 +58,16 @@ interface UseResizableColumnsArgs<T> {
 }
 
 interface UseResizableColumnsResult<T> {
-	columns: RecordColumn<T>[];
+	columns: Columns<T>;
+	components: TableProps<T>['components'];
 }
 
 /**
- * Makes a table's columns user-resizable, persisting each panel's widths to
+ * Makes an antd Table's columns user-resizable, persisting each panel's widths to
  * localStorage so they survive reloads. Returns the merged columns (seeded with
- * stored/default widths and an `onHeaderCell` resize handler). Shared by the Table
- * and List panel renderers.
+ * stored/default widths and an `onHeaderCell` resize handler) plus the `components`
+ * override that swaps in the resizable header cell. Shared by the Table and List
+ * panel renderers.
  */
 export function useResizableColumns<T>({
 	panelId,
@@ -92,26 +115,33 @@ export function useResizableColumns<T>({
 		[persist],
 	);
 
-	const resizableColumns = useMemo<RecordColumn<T>[]>(
+	const resizableColumns = useMemo<Columns<T>>(
 		() =>
 			columns.map((column) => {
-				const { key } = column;
+				const key = getColumnKey(column);
 				// Flex columns stay width-less (so they fill the remaining width) until
 				// the user resizes them; everything else falls back to the default.
-				const isFlex = flexKeys.has(key);
+				const isFlex = key !== undefined && flexKeys.has(key);
 				const width =
-					widths[key] ?? column.width ?? (isFlex ? undefined : defaultWidth);
+					(key ? widths[key] : undefined) ??
+					(column.width as number | undefined) ??
+					(isFlex ? undefined : defaultWidth);
 				return {
 					...column,
 					width,
 					onHeaderCell: (): ResizableHeaderProps => ({
 						width,
-						onResize: width ? handleResize(key) : undefined,
+						onResize: key && width ? handleResize(key) : undefined,
 					}),
-				};
+				} as Column<T>;
 			}),
 		[columns, widths, defaultWidth, flexKeys, handleResize],
 	);
 
-	return { columns: resizableColumns };
+	const components = useMemo<TableProps<T>['components']>(
+		() => ({ header: { cell: ResizableHeader } }),
+		[],
+	);
+
+	return { columns: resizableColumns, components };
 }

@@ -12,7 +12,7 @@ const FONT_SCALE_DIVISOR = 5;
  * font size (px) to apply to the value text.
  */
 export function useResponsiveFontSize(): {
-	containerRef: RefObject<HTMLDivElement | null>;
+	containerRef: RefObject<HTMLDivElement>;
 	fontSize: string;
 } {
 	const containerRef = useRef<HTMLDivElement>(null);

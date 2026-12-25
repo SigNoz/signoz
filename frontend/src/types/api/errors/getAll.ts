@@ -1,4 +1,4 @@
-import { ParsedTimeRange } from 'store/globalTime/types';
+import { GlobalTime } from 'types/actions/globalTime';
 import { Tags } from 'hooks/useResourceAttribute/types';
 
 export type Order = 'ascending' | 'descending';
@@ -10,8 +10,8 @@ export type OrderBy =
 	| 'exceptionType';
 
 export interface Props {
-	start: ParsedTimeRange['minTime'];
-	end: ParsedTimeRange['maxTime'];
+	start: GlobalTime['minTime'];
+	end: GlobalTime['maxTime'];
 	order?: Order;
 	orderParam?: OrderBy;
 	limit?: number;

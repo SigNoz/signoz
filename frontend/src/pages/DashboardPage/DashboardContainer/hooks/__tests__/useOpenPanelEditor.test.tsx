@@ -1,7 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { NANO_SECOND_MULTIPLIER } from 'store/globalTime';
-import { setAppTime } from 'tests/appTime';
 import { EQueryType } from 'types/common/dashboard';
 
 import { useOpenPanelEditor } from '../useOpenPanelEditor';
@@ -13,6 +12,16 @@ jest.mock('hooks/useSafeNavigate', () => ({
 	}),
 }));
 
+let mockGlobalTime = {
+	selectedTime: '30m',
+	minTime: 0,
+	maxTime: 0,
+};
+jest.mock('react-redux', () => ({
+	useSelector: (selector: (state: unknown) => unknown): unknown =>
+		selector({ globalTime: mockGlobalTime }),
+}));
+
 jest.mock('../../store/useDashboardStore', () => ({
 	useDashboardStore: (selector: (state: unknown) => unknown): unknown =>
 		selector({ dashboardId: 'dash-1' }),
@@ -21,11 +30,11 @@ jest.mock('../../store/useDashboardStore', () => ({
 describe('useOpenPanelEditor', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-		setAppTime({ selectedTime: '30m', minTime: 0, maxTime: 0 });
+		mockGlobalTime = { selectedTime: '30m', minTime: 0, maxTime: 0 };
 	});
 
 	it('carries the relative time window into the editor route', () => {
-		setAppTime({ selectedTime: '6h', minTime: 0, maxTime: 0 });
+		mockGlobalTime = { selectedTime: '6h', minTime: 0, maxTime: 0 };
 		const { result } = renderHook(() => useOpenPanelEditor());
 		result.current('panel-9');
 
@@ -36,11 +45,11 @@ describe('useOpenPanelEditor', () => {
 	});
 
 	it('carries a custom absolute window as a start/end ms pair', () => {
-		setAppTime({
+		mockGlobalTime = {
 			selectedTime: 'custom',
 			minTime: 1000 * NANO_SECOND_MULTIPLIER,
 			maxTime: 2000 * NANO_SECOND_MULTIPLIER,
-		});
+		};
 		const { result } = renderHook(() => useOpenPanelEditor());
 		result.current('panel-9');
 
@@ -52,7 +61,7 @@ describe('useOpenPanelEditor', () => {
 	});
 
 	it('omits the query string for an uninitialized custom window', () => {
-		setAppTime({ selectedTime: 'custom', minTime: 0, maxTime: 0 });
+		mockGlobalTime = { selectedTime: 'custom', minTime: 0, maxTime: 0 };
 		const { result } = renderHook(() => useOpenPanelEditor());
 		result.current('panel-9');
 
@@ -63,7 +72,7 @@ describe('useOpenPanelEditor', () => {
 	});
 
 	it('forwards handoff state as router location state', () => {
-		setAppTime({ selectedTime: '1h', minTime: 0, maxTime: 0 });
+		mockGlobalTime = { selectedTime: '1h', minTime: 0, maxTime: 0 };
 		const { result } = renderHook(() => useOpenPanelEditor());
 		const handoffState = { editSpec: { title: 'x' } } as never;
 		result.current('panel-9', { handoffState });
@@ -75,7 +84,7 @@ describe('useOpenPanelEditor', () => {
 	});
 
 	it("carries the panel's saved query into the editor URL", () => {
-		setAppTime({ selectedTime: '6h', minTime: 0, maxTime: 0 });
+		mockGlobalTime = { selectedTime: '6h', minTime: 0, maxTime: 0 };
 		const panel = {
 			kind: 'Panel',
 			spec: {
@@ -106,7 +115,7 @@ describe('useOpenPanelEditor', () => {
 	});
 
 	it('merges search with the time window (leading ? tolerated)', () => {
-		setAppTime({ selectedTime: '6h', minTime: 0, maxTime: 0 });
+		mockGlobalTime = { selectedTime: '6h', minTime: 0, maxTime: 0 };
 		const { result } = renderHook(() => useOpenPanelEditor());
 		result.current('new', { search: '?panelKind=timeSeries&layoutIndex=2' });
 

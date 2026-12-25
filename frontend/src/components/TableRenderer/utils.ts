@@ -1,22 +1,24 @@
-interface KeyedColumn {
-	key?: string | number | bigint;
-}
+import type {
+	TableColumnsType as ColumnsType,
+	TableColumnType as ColumnType,
+} from 'antd';
 
-interface GeneratorResizeTableColumnsProp<C extends KeyedColumn> {
-	baseColumnOptions: C[];
-	dynamicColumnOption: { key: string; columnOption: Partial<C> }[];
-}
-
-export const generatorResizeTableColumns = <C extends KeyedColumn>({
+export const generatorResizeTableColumns = <T>({
 	baseColumnOptions,
 	dynamicColumnOption,
-}: GeneratorResizeTableColumnsProp<C>): C[] =>
-	baseColumnOptions.map((config) => {
+}: GeneratorResizeTableColumnsProp<T>): ColumnsType<T> =>
+	baseColumnOptions.map((config: ColumnType<T>) => {
+		const { key } = config;
 		const extraConfig = dynamicColumnOption.find(
-			(dynamicConfigItem) => dynamicConfigItem.key === config.key,
+			(dynamicConfigItem) => dynamicConfigItem.key === key,
 		);
 		return {
 			...config,
 			...extraConfig?.columnOption,
 		};
 	});
+
+interface GeneratorResizeTableColumnsProp<T> {
+	baseColumnOptions: ColumnsType<T>;
+	dynamicColumnOption: { key: string; columnOption: ColumnType<T> }[];
+}

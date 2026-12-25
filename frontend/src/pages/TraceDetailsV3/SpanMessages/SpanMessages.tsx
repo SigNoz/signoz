@@ -72,4 +72,8 @@ function SpanMessages({
 	);
 }
 
+SpanMessages.defaultProps = {
+	className: undefined,
+};
+
 export default SpanMessages;

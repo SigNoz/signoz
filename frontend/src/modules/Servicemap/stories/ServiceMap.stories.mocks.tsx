@@ -6,9 +6,9 @@
 import { rest } from 'msw';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
-import { encodeBase64 } from 'utils/base64';
+import { encode } from 'js-base64';
 import type { Tags } from 'hooks/useResourceAttribute/types';
-import { fireEvent, screen, userEvent, waitFor, within } from 'storybook/test';
+import { fireEvent, userEvent, waitFor, within } from 'storybook/test';
 
 import {
 	choiceControl,
@@ -50,7 +50,7 @@ const serviceMapRoute = (filters: readonly ResourceFilter[]): string => {
 	}
 
 	const params = new URLSearchParams({
-		[QueryParams.resourceAttributes]: encodeBase64(
+		[QueryParams.resourceAttributes]: encode(
 			JSON.stringify(resourceFilterQueries(filters)),
 		),
 	});
@@ -136,7 +136,7 @@ export const serviceMapMocks = defineStoryMocks({
 	config: (values) => ({ route: serviceMapRoute(values.filters) }),
 });
 
-/** Opens the select under a test id. */
+/** Opens the select under a test id; it closes again after every pick. */
 export const openSelect = async (
 	canvasElement: HTMLElement,
 	testId: string,
@@ -147,13 +147,17 @@ export const openSelect = async (
 		untilLoaded,
 	);
 
-	await userEvent.click(select);
+	await userEvent.click(within(select).getByRole('combobox'));
 };
 
-export const OPEN_DROPDOWN = '[role=listbox]';
+export const OPEN_DROPDOWN =
+	'.ant-select-dropdown:not(.ant-select-dropdown-hidden)';
 
+/** antd keeps a hidden copy of each label for screen readers; the title skips it. */
 const visibleOption = (title: string): HTMLElement | null =>
-	screen.queryByRole('option', { name: title });
+	document.querySelector<HTMLElement>(
+		`${OPEN_DROPDOWN} .ant-select-item-option[title="${title}"]`,
+	);
 
 /**
  * Picks the option titled `title` in the open dropdown. `userEvent.click`
@@ -175,8 +179,9 @@ export const pickOption = async (title: string): Promise<void> => {
 };
 
 /**
- * Shows the attribute filter on its next step. The list stays open from one step
- * to the next, so this only opens it on the first, and waits until `title` shows.
+ * Opens the attribute filter on its next step. Each single-choice pick closes
+ * the dropdown and swaps the select for the next step's, and a click that lands
+ * before the swap opens nothing, so it opens again until `title` shows.
  */
 export const openAttributeFilterOn = (
 	canvasElement: HTMLElement,

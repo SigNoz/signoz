@@ -1,13 +1,6 @@
-import { lazy, Profiler } from 'react';
+import { lazy } from 'react';
 import { navigate } from 'lib/router/navigation';
-import {
-	fireEvent,
-	NO_DELAY_USER_EVENT,
-	render,
-	screen,
-	userEvent,
-	within,
-} from 'tests/test-utils';
+import { fireEvent, render, screen, within } from 'tests/test-utils';
 
 import RouteTab from './index';
 import { RouteTabProps } from './types';
@@ -105,49 +98,6 @@ describe('RouteTab component', () => {
 		expect(onChangeHandler).toHaveBeenCalled();
 	});
 
-	it('shows the tab the user switches to without a loading step', () => {
-		const loadingCounts: number[] = [];
-		const tabs = (activeKey: string): JSX.Element => (
-			<Profiler
-				id="tabs"
-				onRender={(): void => {
-					loadingCounts.push(screen.queryAllByTestId('route-tab-loading').length);
-				}}
-			>
-				<RouteTab routes={testRoutes} activeKey={activeKey} />
-			</Profiler>
-		);
-
-		const { rerender } = render(tabs('Tab1'));
-		rerender(tabs('Tab2'));
-
-		expect(screen.getByText('Dummy Component 2')).toBeInTheDocument();
-		expect(Math.max(...loadingCounts)).toBe(0);
-	});
-
-	it('downloads a tab when the pointer reaches its label', async () => {
-		const preload = jest.fn();
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		render(
-			<RouteTab
-				routes={[
-					testRoutes[0],
-					{
-						...testRoutes[1],
-						name: <div data-testid="tab-2-label">Tab2</div>,
-						Component: Object.assign((): JSX.Element => <div />, { preload }),
-					},
-				]}
-				activeKey="Tab1"
-			/>,
-		);
-		expect(preload).not.toHaveBeenCalled();
-
-		await user.hover(screen.getByTestId('tab-2-label'));
-
-		expect(preload).toHaveBeenCalledTimes(1);
-	});
-
 	it('keeps the tab bar while a lazy tab loads', async () => {
 		let resolveTab: (module: { default: () => JSX.Element }) => void = () => {};
 		const LazyTab = lazy(
@@ -164,9 +114,10 @@ describe('RouteTab component', () => {
 		);
 
 		expect(screen.getByRole('tab', { name: 'Tab1' })).toBeInTheDocument();
-		expect(screen.getByTestId('route-tab-loading')).toHaveStyle({
-			'--spinner-height': '100%',
-		});
+		expect(screen.getByTestId('route-tab-loading')).toHaveStyleRule(
+			'height',
+			'100%',
+		);
 
 		resolveTab({ default: DummyComponent1 });
 		await expect(

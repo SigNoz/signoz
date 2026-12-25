@@ -20,10 +20,31 @@
 	border-top: 1px solid var(--l2-border);
 }
 
-// Shared frame for both the flamegraph and waterfall collapse panels.
+// Shared Ant Collapse chrome reset for both the flamegraph and waterfall
+// collapse panels.
 .flameCollapse,
 .waterfallCollapse {
-	border-top: 1px solid var(--l2-border);
+	border: none;
+	border-radius: 0;
+	background: transparent;
+
+	:global(.ant-collapse-item) {
+		border: none;
+	}
+
+	:global(.ant-collapse-header) {
+		border-top: 1px solid var(--l2-border);
+		border-bottom: 1px solid var(--l2-border);
+		border-radius: 0 !important;
+	}
+
+	:global(.ant-collapse-content) {
+		background: transparent;
+		border-top: none;
+		// Disable collapse animation — virtualizer and canvas flicker during
+		// height transitions.
+		transition: none !important;
+	}
 }
 
 .collapseLabel {
@@ -41,12 +62,10 @@
 
 .flameCollapse {
 	flex-shrink: 0;
-	border-bottom: 1px solid var(--l2-border);
-}
 
-.flameBody,
-.waterfallBody {
-	border-top: 1px solid var(--l2-border);
+	:global(.ant-collapse-content-box) {
+		padding: 0 !important;
+	}
 }
 
 .waterfallCollapse {
@@ -55,12 +74,29 @@
 	flex-direction: column;
 	overflow: hidden;
 
-	// The flamegraph wrapper above already draws the border at the juncture.
-	border-top: none;
+	// The flamegraph's ResizableBox above renders a 1px resize handle at its
+	// bottom edge; drop the header's own top border so the two don't stack
+	// into a double border at the flamegraph/waterfall juncture.
+	:global(.ant-collapse-header) {
+		border-top: none;
+	}
 
-	// Every box between the frame and the body fills the remaining height.
-	div:has(.waterfallBody),
-	.waterfallBody {
+	:global(.ant-collapse-item) {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+	}
+
+	:global(.ant-collapse-content.ant-collapse-content-active) {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+	}
+
+	:global(.ant-collapse-content-box) {
+		padding: 0 !important;
 		flex: 1;
 		display: flex;
 		flex-direction: column;
@@ -70,8 +106,12 @@
 	&.isDocked {
 		flex: none;
 
-		div:has(.waterfallBody),
-		.waterfallBody {
+		:global(.ant-collapse-item) {
+			flex: none;
+			display: block;
+		}
+
+		:global(.ant-collapse-content-box) {
 			flex: none;
 			display: block;
 		}

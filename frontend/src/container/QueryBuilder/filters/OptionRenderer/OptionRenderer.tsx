@@ -1,9 +1,8 @@
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { Tooltip } from 'antd';
+
+import { TagContainer, TagLabel, TagValue } from './style';
 
 import './OptionRenderer.styles.scss';
-import { Badge } from '@signozhq/ui/badge';
-
-import styles from './OptionRenderer.module.scss';
 
 function OptionRenderer({
 	label,
@@ -14,23 +13,31 @@ function OptionRenderer({
 	return (
 		<span className="option">
 			{type ? (
-				<Tooltip title={`${value}`} side="top" align="start">
+				<Tooltip
+					title={`${value}`}
+					placement="topLeft"
+					rootClassName="option-renderer-tooltip"
+				>
 					<div className="selectOptionContainer">
 						<div className="option-value">{value}</div>
 						<div className="option-meta-data-container">
-							<Badge color="secondary" variant="outlined">
-								<span className={styles.tagLabel}>Type: </span>
-								<span className={styles.tagValue}>{type}</span>
-							</Badge>
-							<Badge color="secondary" variant="outlined">
-								<span className={styles.tagLabel}>Data type: </span>
-								<span className={styles.tagValue}>{dataType}</span>
-							</Badge>
+							<TagContainer>
+								<TagLabel>Type: </TagLabel>
+								<TagValue>{type}</TagValue>
+							</TagContainer>
+							<TagContainer>
+								<TagLabel>Data type: </TagLabel>
+								<TagValue>{dataType}</TagValue>
+							</TagContainer>
 						</div>
 					</div>
 				</Tooltip>
 			) : (
-				<Tooltip title={label} side="top" align="start">
+				<Tooltip
+					title={label}
+					placement="topLeft"
+					rootClassName="option-renderer-tooltip"
+				>
 					<span>{label}</span>
 				</Tooltip>
 			)}

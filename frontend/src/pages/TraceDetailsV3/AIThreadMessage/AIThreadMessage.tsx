@@ -18,7 +18,7 @@ export interface AIThreadMessageProps {
 
 function AIThreadMessage({
 	message,
-	messageType = MessageType.Input,
+	messageType,
 	canLinkToToolCall,
 	onToolLinkClick,
 }: AIThreadMessageProps): JSX.Element {
@@ -88,5 +88,11 @@ function AIThreadMessage({
 		</div>
 	);
 }
+
+AIThreadMessage.defaultProps = {
+	messageType: MessageType.Input,
+	canLinkToToolCall: undefined,
+	onToolLinkClick: undefined,
+};
 
 export default AIThreadMessage;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation } from 'react-query';
 import { Badge } from '@signozhq/ui/badge';
 import { Switch } from '@signozhq/ui/switch';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
@@ -42,9 +42,8 @@ function MySettings(): JSX.Element {
 
 	const {
 		mutate: updateUserPreferenceMutation,
-		isPending: isUpdatingUserPreference,
-	} = useMutation({
-		mutationFn: updateUserPreference,
+		isLoading: isUpdatingUserPreference,
+	} = useMutation(updateUserPreference, {
 		onSuccess: () => {
 			// No need to do anything on success since we've already updated the state optimistically
 		},

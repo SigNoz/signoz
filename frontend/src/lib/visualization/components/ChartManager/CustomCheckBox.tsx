@@ -1,3 +1,4 @@
+import { grey } from '@ant-design/colors';
 import { Checkbox } from '@signozhq/ui/checkbox';
 import { ExtendedChartDataset } from 'lib/visualization/charts/types';
 import { CSSProperties } from 'react';
@@ -20,7 +21,7 @@ function CustomCheckBox({
 	graphVisibilityState = [],
 	checkBoxOnChangeHandler,
 }: CheckBoxProps): JSX.Element {
-	const color = data[index]?.stroke?.toString() || 'var(--l3-foreground)';
+	const color = data[index]?.stroke?.toString() || grey[0];
 	const isChecked = graphVisibilityState[index] || false;
 
 	const colorStyle = {

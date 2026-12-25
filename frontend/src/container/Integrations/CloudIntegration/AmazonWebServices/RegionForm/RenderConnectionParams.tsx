@@ -1,20 +1,14 @@
-import { InputField } from '@signozhq/ui/input';
+import { Input } from '@signozhq/ui/input';
+import { Form } from 'antd';
 import { CloudintegrationtypesCredentialsDTO } from 'api/generated/services/sigNoz.schemas';
-import { ConnectionCredentialsFormValues } from 'container/Integrations/HeroSection/types';
-import { useFormContext } from 'react-hook-form';
 
 function RenderConnectionFields({
-	isConnectionParamsLoading = false,
-	connectionParams = null,
+	isConnectionParamsLoading,
+	connectionParams,
 }: {
 	isConnectionParamsLoading?: boolean;
 	connectionParams?: CloudintegrationtypesCredentialsDTO | null;
 }): JSX.Element | null {
-	const {
-		register,
-		formState: { errors },
-	} = useFormContext<ConnectionCredentialsFormValues>();
-
 	if (
 		isConnectionParamsLoading ||
 		(!!connectionParams?.ingestionUrl &&
@@ -26,53 +20,50 @@ function RenderConnectionFields({
 	}
 
 	return (
-		<div className="cloud-account-setup-form__credentials">
+		<Form.Item name="connectionParams">
 			{!connectionParams?.ingestionUrl && (
-				<InputField
+				<Form.Item
+					name="ingestionUrl"
 					label="Ingestion URL"
-					required
-					placeholder="Enter ingestion URL"
-					error={errors.ingestionUrl?.message}
-					{...register('ingestionUrl', {
-						required: 'Please enter ingestion URL',
-					})}
-				/>
+					rules={[{ required: true, message: 'Please enter ingestion URL' }]}
+				>
+					<Input placeholder="Enter ingestion URL" />
+				</Form.Item>
 			)}
 			{!connectionParams?.ingestionKey && (
-				<InputField
+				<Form.Item
+					name="ingestionKey"
 					label="Ingestion Key"
-					required
-					placeholder="Enter ingestion key"
-					error={errors.ingestionKey?.message}
-					{...register('ingestionKey', {
-						required: 'Please enter ingestion key',
-					})}
-				/>
+					rules={[{ required: true, message: 'Please enter ingestion key' }]}
+				>
+					<Input placeholder="Enter ingestion key" />
+				</Form.Item>
 			)}
 			{!connectionParams?.sigNozApiUrl && (
-				<InputField
+				<Form.Item
+					name="sigNozApiUrl"
 					label="SigNoz API URL"
-					required
-					placeholder="Enter SigNoz API URL"
-					error={errors.sigNozApiUrl?.message}
-					{...register('sigNozApiUrl', {
-						required: 'Please enter SigNoz API URL',
-					})}
-				/>
+					rules={[{ required: true, message: 'Please enter SigNoz API URL' }]}
+				>
+					<Input placeholder="Enter SigNoz API URL" />
+				</Form.Item>
 			)}
 			{!connectionParams?.sigNozApiKey && (
-				<InputField
+				<Form.Item
+					name="sigNozApiKey"
 					label="SigNoz API KEY"
-					required
-					placeholder="Enter SigNoz API Key"
-					error={errors.sigNozApiKey?.message}
-					{...register('sigNozApiKey', {
-						required: 'Please enter SigNoz API Key',
-					})}
-				/>
+					rules={[{ required: true, message: 'Please enter SigNoz API Key' }]}
+				>
+					<Input placeholder="Enter SigNoz API Key" />
+				</Form.Item>
 			)}
-		</div>
+		</Form.Item>
 	);
 }
+
+RenderConnectionFields.defaultProps = {
+	connectionParams: null,
+	isConnectionParamsLoading: false,
+};
 
 export default RenderConnectionFields;

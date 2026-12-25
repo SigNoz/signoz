@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from 'tests/test-utils';
+import { act, fireEvent, render, screen } from 'tests/test-utils';
 
 import ServiceTraces from '.';
 
@@ -45,13 +45,13 @@ describe('ServicesTraces', () => {
 		const tableHeader = await screen.findAllByRole('columnheader');
 		expect(tableHeader).toHaveLength(4);
 
-		fireEvent.click(within(tableHeader[1]).getByRole('button'));
+		fireEvent.click(tableHeader[1]);
 
 		const allSortedRowAsc = screen.getAllByRole('row');
 		expect(allSortedRowAsc).toHaveLength(3);
 		expect(allSortedRowAsc[1].innerHTML).toContain('TestService');
 
-		fireEvent.click(within(tableHeader[1]).getByRole('button'));
+		fireEvent.click(tableHeader[1]);
 		const allSortedRowDsc = screen.getAllByRole('row');
 		expect(allSortedRowDsc).toHaveLength(3);
 		expect(allSortedRowDsc[1].innerHTML).toContain('TestCustomerService');

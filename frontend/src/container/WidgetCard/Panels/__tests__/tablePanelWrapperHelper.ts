@@ -131,6 +131,7 @@ export const tablePanelQueryResponse = {
 	isLoading: false,
 	isSuccess: true,
 	isError: false,
+	isIdle: false,
 	data: {
 		statusCode: 200,
 		error: null,

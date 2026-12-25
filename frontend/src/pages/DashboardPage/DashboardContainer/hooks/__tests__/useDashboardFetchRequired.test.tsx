@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { omit } from 'lodash-es';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from 'react-query';
 import { renderHook } from 'tests/test-utils';
 import {
 	type DashboardtypesGettableDashboardV2DTO,

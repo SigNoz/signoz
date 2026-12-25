@@ -36,7 +36,7 @@ export const prepareUPlotConfig = ({
 	isDarkMode: boolean;
 	currentQuery: Query;
 	onClick?: OnClickPluginOpts['onClick'];
-	onDragSelect?: (startTime: number, endTime: number) => void;
+	onDragSelect: (startTime: number, endTime: number) => void;
 	apiResponse?: MetricRangePayloadProps;
 	timezone: Timezone;
 	panelMode: PanelMode;

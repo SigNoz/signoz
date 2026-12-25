@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Input } from '@signozhq/ui/input';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { Input, Select, Tooltip } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { Info } from '@signozhq/icons';
 
-import OptionSelect from '../../components/OptionSelect/OptionSelect';
 import { useCreateAlertState } from '../../context';
 import { ADVANCED_OPTIONS_TIME_UNIT_OPTIONS } from '../../context/constants';
 import EditCustomSchedule from './EditCustomSchedule';
@@ -77,11 +75,11 @@ function EvaluationCadence(): JSX.Element {
 						className="advanced-option-item-right-content"
 						data-testid="evaluation-cadence-input-group"
 					>
-						<div className="advanced-option-item-input-group">
+						<Input.Group className="advanced-option-item-input-group">
 							<Input
 								type="number"
 								placeholder="Enter time"
-								width={180}
+								style={{ width: 180 }}
 								value={advancedOptions.evaluationCadence.default.value}
 								onChange={(value): void =>
 									setAdvancedOptions({
@@ -95,13 +93,12 @@ function EvaluationCadence(): JSX.Element {
 										},
 									})
 								}
-								testId="evaluation-cadence-duration-input"
+								data-testid="evaluation-cadence-duration-input"
 							/>
-							<OptionSelect
-								ariaLabel="Evaluation cadence unit"
+							<Select
 								options={ADVANCED_OPTIONS_TIME_UNIT_OPTIONS}
 								placeholder="Select time unit"
-								width={120}
+								style={{ width: 120 }}
 								value={advancedOptions.evaluationCadence.default.timeUnit}
 								onChange={(value): void =>
 									setAdvancedOptions({
@@ -115,9 +112,9 @@ function EvaluationCadence(): JSX.Element {
 										},
 									})
 								}
-								testId="evaluation-cadence-unit-select"
+								data-testid="evaluation-cadence-unit-select"
 							/>
-						</div>
+						</Input.Group>
 						{/* TODO: Add custom schedule back once the functionality is implemented */}
 						{/* <Button
 							className="advanced-option-item-button"

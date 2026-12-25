@@ -1,4 +1,3 @@
-import { keepPreviousData } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import { useListDashboardsForUserV2 } from 'api/generated/services/dashboard';
 
@@ -42,7 +41,7 @@ describe('useExportDashboards', () => {
 		expect(mockUseListV2).toHaveBeenCalledWith(
 			expect.objectContaining({ query: undefined }),
 			expect.objectContaining({
-				query: { placeholderData: keepPreviousData, enabled: true },
+				query: { keepPreviousData: true },
 			}),
 		);
 	});
@@ -53,17 +52,6 @@ describe('useExportDashboards', () => {
 		expect(mockUseListV2).toHaveBeenCalledWith(
 			expect.objectContaining({ query: "name CONTAINS 'payments'" }),
 			expect.anything(),
-		);
-	});
-
-	it('requests nothing while its dialog is closed', () => {
-		renderHook(() => useExportDashboards('', false));
-
-		expect(mockUseListV2).toHaveBeenCalledWith(
-			expect.anything(),
-			expect.objectContaining({
-				query: { placeholderData: keepPreviousData, enabled: false },
-			}),
 		);
 	});
 

@@ -75,7 +75,8 @@ export const AnomalyAlert: Story = {
 /**
  * The match-type tooltip on the threshold sentence: a paragraph on what an
  * aggregated data point is, a worked example over five of them, and the docs
- * link. There is one per match type, on the options of the list, and only the
+ * link. There is one per match type, and they are antd tooltips rather than
+ * `@signozhq/ui` ones, so the Tooltips control leaves them alone and only the
  * option under the pointer shows one. This opens the match-type list and holds
  * the tallest of the five, "all the time", whose example runs to two lines.
  */

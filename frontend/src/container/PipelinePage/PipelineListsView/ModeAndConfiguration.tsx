@@ -1,5 +1,6 @@
 import { ActionMode } from 'types/api/pipeline/def';
-import listStyles from 'container/PipelinePage/PipelineListsView/PipelineListsView.module.scss';
+
+import { ModeAndConfigWrapper } from './styles';
 
 function ModeAndConfiguration({
 	isActionMode,
@@ -8,10 +9,10 @@ function ModeAndConfiguration({
 	const actionMode = isActionMode === ActionMode.Editing;
 
 	return (
-		<div className={listStyles.modeAndConfig}>
+		<ModeAndConfigWrapper>
 			Mode: <span>{actionMode ? 'Editing' : 'Viewing'}</span>
 			<div>Configuration Version: {version}</div>
-		</div>
+		</ModeAndConfigWrapper>
 	);
 }
 

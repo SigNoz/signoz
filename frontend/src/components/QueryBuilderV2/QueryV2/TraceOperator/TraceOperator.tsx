@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
-import { Tooltip } from '@signozhq/ui/tooltip';
-import { Button } from '@signozhq/ui/button';
+import { Button, Tooltip } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
@@ -126,15 +125,8 @@ export default function TraceOperator({
 					</div>
 				)}
 			</div>
-			<Tooltip title="Remove Trace Operator" side="top" align="start">
-				<Button
-					icon
-					aria-label="Remove Trace Operator"
-					variant="outlined"
-					color="secondary"
-					size="md"
-					onClick={removeTraceOperator}
-				>
+			<Tooltip title="Remove Trace Operator" placement="topLeft">
+				<Button className="periscope-btn ghost" onClick={removeTraceOperator}>
 					<Trash2 size={14} />
 				</Button>
 			</Tooltip>

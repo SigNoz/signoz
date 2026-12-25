@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useMemo } from 'react';
+import { ReactChild, useMemo } from 'react';
 import getLocalStorageApi from 'api/browser/localstorage/get';
 import setLocalStorageApi from 'api/browser/localstorage/set';
 import { useListUsersV3 } from 'api/generated/services/users';
@@ -47,7 +47,6 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 		activeLicense,
 		isFetchingActiveLicense,
 		trialInfo,
-		isSessionPending,
 	} = useAppContext();
 
 	const isAdmin = user.role === USER_ROLES.ADMIN;
@@ -67,15 +66,6 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 	);
 	const currentRoute = mapRoutes.get('current');
 	const { isCloudUser: isCloudUserVal } = useGetTenantLicense();
-
-	// Cleared on arrival, not where the redirect is rendered: React can throw that
-	// render away and repeat it, and the repeat still needs the path.
-	const hasArrived = isLoggedInState && !!currentRoute?.isPrivate;
-	useEffect(() => {
-		if (hasArrived) {
-			setLocalStorageApi(LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT, '');
-		}
-	}, [hasArrived]);
 
 	const orgData = useMemo(() => {
 		if (org && org.length > 0 && org[0].id !== undefined) {
@@ -133,10 +123,6 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 				}}
 			/>
 		);
-	}
-
-	if (isSessionPending) {
-		return <>{children}</>;
 	}
 
 	// Public dashboard - no redirect needed
@@ -263,6 +249,7 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 				LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT,
 			);
 			if (fromPathname) {
+				setLocalStorageApi(LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT, '');
 				return <Redirect to={fromPathname} />;
 			}
 			if (pathname !== ROUTES.SOMETHING_WENT_WRONG) {
@@ -275,7 +262,8 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 		const fromPathname = getLocalStorageApi(
 			LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT,
 		);
-		if (fromPathname && fromPathname !== pathname) {
+		if (fromPathname) {
+			setLocalStorageApi(LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT, '');
 			return <Redirect to={fromPathname} />;
 		}
 		return <Redirect to={ROUTES.HOME} />;
@@ -292,7 +280,7 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 }
 
 interface PrivateRouteProps {
-	children: ReactNode;
+	children: ReactChild;
 }
 
 export default PrivateRoute;

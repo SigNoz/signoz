@@ -1,4 +1,4 @@
-import { QueryClient, QueryKey } from '@tanstack/react-query';
+import { QueryClient, QueryKey } from 'react-query';
 import type { GetTraceSummary200 } from 'api/generated/services/sigNoz.schemas';
 import { getGetTraceSummaryQueryKey } from 'api/generated/services/tracedetail';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
@@ -61,9 +61,10 @@ export const findCompleteWaterfallParams = (
 	traceId: string,
 ): Omit<GetTraceV4PayloadProps, 'traceId' | 'limit'> | undefined => {
 	const complete = queryClient
-		.getQueriesData<TraceV4Response>({
-			queryKey: [REACT_QUERY_KEY.GET_TRACE_V4_WATERFALL, traceId],
-		})
+		.getQueriesData<TraceV4Response>([
+			REACT_QUERY_KEY.GET_TRACE_V4_WATERFALL,
+			traceId,
+		])
 		.find(
 			([queryKey, data]) =>
 				isCompleteTrace(data) &&

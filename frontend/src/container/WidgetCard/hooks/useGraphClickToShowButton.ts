@@ -4,7 +4,7 @@ import { isUndefined } from 'lodash-es';
 import 'container/WidgetCard/WidgetCard.styles.scss';
 
 interface ClickToShowButtonProps {
-	graphRef: React.RefObject<HTMLDivElement | null>;
+	graphRef: React.RefObject<HTMLDivElement>;
 	buttonClassName?: string;
 	isButtonEnabled?: boolean;
 }

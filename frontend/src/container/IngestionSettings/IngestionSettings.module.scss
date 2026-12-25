@@ -3,24 +3,3 @@
 	align-items: center;
 	gap: var(--spacing-2);
 }
-
-.credentials {
-	width: 100%;
-	margin: var(--spacing-8) 0;
-	border: 1px solid var(--l1-border);
-	border-collapse: collapse;
-	background: var(--l2-background);
-
-	th,
-	td {
-		padding: var(--padding-4);
-		border: 1px solid var(--l1-border);
-		text-align: left;
-		font-weight: 400;
-	}
-
-	thead th {
-		color: var(--l1-foreground);
-		font-weight: 600;
-	}
-}

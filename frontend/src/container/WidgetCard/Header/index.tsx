@@ -1,5 +1,5 @@
 import { ReactNode, useCallback, useMemo, useState } from 'react';
-import { UseQueryResult } from '@tanstack/react-query';
+import { UseQueryResult } from 'react-query';
 import {
 	Bell,
 	CircleX,
@@ -15,9 +15,7 @@ import {
 	X,
 } from '@signozhq/icons';
 import { Color } from '@signozhq/design-tokens';
-import { Tooltip } from '@signozhq/ui/tooltip';
-import { Button } from '@signozhq/ui/button';
-import { Input } from '@signozhq/ui/input';
+import { Button, Input, Tooltip } from 'antd';
 import { Dropdown } from '@signozhq/ui/dropdown';
 import { Typography } from '@signozhq/ui/typography';
 import ErrorContent from 'components/ErrorModal/components/ErrorContent';
@@ -75,8 +73,6 @@ interface IWidgetHeaderProps {
 	setSearchTerm: React.Dispatch<React.SetStateAction<string>>;
 }
 
-const DEFAULT_HEADER_MENU_LIST = [MenuItemKeys.View];
-
 function WidgetHeader({
 	title,
 	widget,
@@ -85,7 +81,7 @@ function WidgetHeader({
 	onClone,
 	queryResponse,
 	threshold,
-	headerMenuList = DEFAULT_HEADER_MENU_LIST,
+	headerMenuList,
 	isWarning,
 	isFetchingResponse,
 	tableProcessedDataRef,
@@ -228,26 +224,22 @@ function WidgetHeader({
 		<div className="widget-header-container">
 			{showGlobalSearch ? (
 				<Input
-					prefix={<Search size={14} />}
+					addonBefore={<Search size={14} />}
 					placeholder="Search..."
-					variant="unstyled"
-					testId="widget-header-search-input"
-					autoFocus
-					suffix={
-						<button
-							type="button"
-							className="search-header-icons search-header-close"
-							aria-label="Close search"
-							data-testid="widget-header-search-close"
+					bordered={false}
+					data-testid="widget-header-search-input"
+					addonAfter={
+						<X
+							size={14}
 							onClick={(e): void => {
 								e.stopPropagation();
 								e.preventDefault();
 								setSearchTerm('');
 								setShowGlobalSearch(false);
 							}}
-						>
-							<X size={14} />
-						</button>
+							className="search-header-icons"
+							data-testid="widget-header-search-close"
+						/>
 					}
 					key={widget.id}
 					onChange={(e): void => {
@@ -257,7 +249,7 @@ function WidgetHeader({
 			) : (
 				<>
 					<div className="widget-header-title-container">
-						<Tooltip title={fullText} side="top">
+						<Tooltip title={fullText} placement="top">
 							<Typography
 								variant="paragraph"
 								size="base"
@@ -273,10 +265,13 @@ function WidgetHeader({
 							</Typography>
 						</Tooltip>
 						{widget.description && (
-							<Tooltip title={widget.description} side="right">
-								<span className="info-tooltip">
-									<SolidInfoCircle size="md" />
-								</span>
+							<Tooltip
+								title={widget.description}
+								overlayClassName="long-tooltip"
+								className="info-tooltip"
+								placement="right"
+							>
+								<SolidInfoCircle size="md" />
 							</Tooltip>
 						)}
 					</div>
@@ -289,6 +284,9 @@ function WidgetHeader({
 							<ErrorPopover
 								content={renderErrorMessage}
 								placement={errorTooltipPosition}
+								overlayStyle={{ padding: 0, maxWidth: '600px' }}
+								overlayInnerStyle={{ padding: 0 }}
+								autoAdjustOverflow
 							>
 								<CircleX
 									size={16}
@@ -309,24 +307,15 @@ function WidgetHeader({
 							/>
 						)}
 						{menuItems.length > 0 && (
-							<span
-								className={`widget-header-more-options ${
-									globalSearchAvailable ? 'widget-header-more-options-visible' : ''
-								}`}
-							>
-								<Dropdown items={menuItems} nativeButton side="bottom" align="end">
-									<Button
-										variant="ghost"
-										color="secondary"
-										size="md"
-										testId="widget-header-options"
-										icon
-										aria-label="Panel options"
-									>
-										<EllipsisVertical size="md" />
-									</Button>
-								</Dropdown>
-							</span>
+							<Dropdown items={menuItems} nativeButton side="bottom" align="end">
+								<Button
+									data-testid="widget-header-options"
+									className={`widget-header-more-options ${
+										globalSearchAvailable ? 'widget-header-more-options-visible' : ''
+									}`}
+									icon={<EllipsisVertical size="md" />}
+								/>
+							</Dropdown>
 						)}
 					</div>
 				</>
@@ -334,5 +323,12 @@ function WidgetHeader({
 		</div>
 	);
 }
+
+WidgetHeader.defaultProps = {
+	onDelete: undefined,
+	onClone: undefined,
+	threshold: undefined,
+	headerMenuList: [MenuItemKeys.View],
+};
 
 export default WidgetHeader;

@@ -380,8 +380,7 @@ export function onboardingDriver(page: Page): Onboarding {
 				wizardRoot().getByRole('button', { name: 'Continue', exact: true }),
 			inviteButton: () =>
 				wizardRoot().getByRole('button', { name: 'Invite a teammate' }),
-			inviteModal: () =>
-				page.getByRole('dialog', { name: 'Invite a team member' }),
+			inviteModal: () => page.locator('.invite-team-member-modal'),
 			invite: async (rows) => {
 				const modal = onboarding.wizard.inviteModal();
 				await fillInviteRows(modal, rows);

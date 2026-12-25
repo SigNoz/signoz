@@ -10,6 +10,6 @@ export interface TableRows {
 
 export function tableAt(root: () => Locator): TableRows {
 	return {
-		rows: () => root().locator('tbody tr[data-index]'),
+		rows: () => root().locator('tbody tr.ant-table-row'),
 	};
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from 'react-query';
 import getSpanPercentiles from 'api/trace/getSpanPercentiles';
 import getUserPreference from 'api/v1/user/preferences/name/get';
 import updateUserPreference from 'api/v1/user/preferences/name/update';
@@ -14,7 +14,6 @@ import {
 } from 'pages/TraceDetailsV3/events';
 import { useTraceDetailLogEvent } from 'pages/TraceDetailsV3/hooks/useTraceDetailLogEvent';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
-import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
 
 export interface IResourceAttribute {
 	key: string;
@@ -107,9 +106,8 @@ function useSpanPercentile(selectedSpan: SpanV3): UseSpanPercentileReturn {
 		[selectedSpan.timestamp, selectedTimeRange],
 	);
 
-	const { mutate: updateUserPreferenceMutation } = useMutation({
-		mutationFn: updateUserPreference,
-	});
+	const { mutate: updateUserPreferenceMutation } =
+		useMutation(updateUserPreference);
 
 	const {
 		data: userSelectedResourceAttributes,
@@ -127,7 +125,13 @@ function useSpanPercentile(selectedSpan: SpanV3): UseSpanPercentileReturn {
 		enabled: selectedSpan.attributes !== undefined,
 	});
 
-	const percentilesQuery = useQuery({
+	const {
+		isLoading: isLoadingData,
+		isFetching: isFetchingData,
+		data,
+		refetch: refetchData,
+		isError: isErrorData,
+	} = useQuery({
 		queryFn: () =>
 			getSpanPercentiles({
 				start: startTime || 0,
@@ -145,17 +149,6 @@ function useSpanPercentile(selectedSpan: SpanV3): UseSpanPercentileReturn {
 		],
 		enabled:
 			shouldFetchData && !showResourceAttributesSelector && initialWaitCompleted,
-		gcTime: 0,
-	});
-	const {
-		isLoading: isLoadingData,
-		isFetching: isFetchingData,
-		data,
-		refetch: refetchData,
-		isError: isErrorData,
-	} = percentilesQuery;
-
-	useQueryCallbacks(percentilesQuery, {
 		onSuccess: (response) => {
 			if (response.httpStatusCode !== 200) {
 				return;
@@ -168,6 +161,8 @@ function useSpanPercentile(selectedSpan: SpanV3): UseSpanPercentileReturn {
 				setShouldUpdateUserPreference(false);
 			}
 		},
+		keepPreviousData: false,
+		cacheTime: 0,
 	});
 
 	// 2-second delay before initial fetch

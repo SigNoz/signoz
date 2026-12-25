@@ -27,11 +27,17 @@
 				align-items: center;
 			}
 			gap: 12px;
+			.funnel-configuration__rename-btn {
+				padding: 4px;
+				width: 24px;
+				height: 24px;
+				justify-content: center;
+			}
 			.copy-to-clipboard {
 				font-size: 12px;
 				line-height: 18px;
 				letter-spacing: -0.06px;
-				width: 112px;
+				width: 90px;
 			}
 		}
 	}
@@ -66,13 +72,4 @@
 	&__divider {
 		--divider-vertical-margin-inline: 0;
 	}
-}
-
-.funnel-item__action-trigger {
-	display: flex;
-	padding: 0;
-	border: none;
-	background: transparent;
-	color: inherit;
-	cursor: pointer;
 }

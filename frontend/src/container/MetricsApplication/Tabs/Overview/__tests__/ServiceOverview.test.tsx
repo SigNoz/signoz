@@ -4,7 +4,7 @@ import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
 import Graph from 'container/WidgetCard/Card';
 import { IResourceAttribute } from 'hooks/useResourceAttribute/types';
-import { encodeBase64 } from 'utils/base64';
+import { encode } from 'js-base64';
 import { defaultFeatureFlags, render } from 'tests/test-utils';
 
 import ServiceOverview from '../ServiceOverview';
@@ -38,7 +38,7 @@ describe('ServiceOverview', () => {
 			undefined,
 			{
 				initialRoute: `/services/frontend?${QueryParams.resourceAttributes}=${encodeURIComponent(
-					encodeBase64(JSON.stringify(resourceAttributes)),
+					encode(JSON.stringify(resourceAttributes)),
 				)}`,
 				routePath: ROUTES.SERVICE_METRICS,
 			},

@@ -32,6 +32,7 @@ function CloudAccountSetupModal({
 		handleSubmit,
 		handleClose,
 		setActiveView,
+		handleRegionChange,
 		connectionParams,
 		isConnectionParamsLoading,
 		checkConnectionAgain,
@@ -54,6 +55,7 @@ function CloudAccountSetupModal({
 					onRegionSelect={handleRegionSelect}
 					onSubmit={handleSubmit}
 					connectionCommand={connectionCommand}
+					handleRegionChange={handleRegionChange}
 					connectionParams={connectionParams}
 					isConnectionParamsLoading={isConnectionParamsLoading}
 					setSelectedRegions={setSelectedRegions}
@@ -69,6 +71,7 @@ function CloudAccountSetupModal({
 		handleRegionSelect,
 		handleSubmit,
 		connectionCommand,
+		handleRegionChange,
 		connectionParams,
 		isConnectionParamsLoading,
 		setSelectedRegions,

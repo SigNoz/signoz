@@ -1,18 +1,10 @@
-import { ChangeEventHandler, useEffect, useRef, useState } from 'react';
-import { Input } from '@signozhq/ui/input';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { useEffect, useRef, useState } from 'react';
+import { Input, InputProps, InputRef, Tooltip } from 'antd';
 import cx from 'classnames';
 
 import './OverflowInputToolTip.scss';
 
-export interface OverflowTooltipInputProps {
-	value?: string;
-	defaultValue?: string;
-	onChange?: ChangeEventHandler<HTMLInputElement>;
-	disabled?: boolean;
-	autoFocus?: boolean;
-	placeholder?: string;
-	className?: string;
+export interface OverflowTooltipInputProps extends InputProps {
 	tooltipPlacement?: 'top' | 'bottom' | 'left' | 'right';
 	minAutoWidth?: number;
 	maxAutoWidth?: number;
@@ -23,20 +15,18 @@ function OverflowInputToolTip({
 	defaultValue,
 	onChange,
 	disabled = false,
-	autoFocus,
-	placeholder,
 	tooltipPlacement = 'top',
 	className,
 	minAutoWidth = 70,
 	maxAutoWidth = 150,
+	...rest
 }: OverflowTooltipInputProps): JSX.Element {
-	const inputRef = useRef<HTMLInputElement>(null);
+	const inputRef = useRef<InputRef>(null);
 	const mirrorRef = useRef<HTMLSpanElement | null>(null);
-	const [width, setWidth] = useState<number>(minAutoWidth);
 	const [isOverflowing, setIsOverflowing] = useState<boolean>(false);
 
 	useEffect(() => {
-		const input = inputRef.current;
+		const input = inputRef.current?.input;
 		const mirror = mirrorRef.current;
 		if (!input || !mirror) {
 			setIsOverflowing(false);
@@ -45,14 +35,15 @@ function OverflowInputToolTip({
 
 		mirror.textContent = String(value ?? '') || ' ';
 		const mirrorWidth = mirror.offsetWidth + 24;
-		setWidth(Math.min(maxAutoWidth, Math.max(minAutoWidth, mirrorWidth)));
+		const newWidth = Math.min(maxAutoWidth, Math.max(minAutoWidth, mirrorWidth));
+		input.style.width = `${newWidth}px`;
 
 		// consider clamped when mirrorWidth reaches maxAutoWidth (allow -5px tolerance)
 		const isClamped = mirrorWidth >= maxAutoWidth - 5;
 		const overflow = input.scrollWidth > input.clientWidth && isClamped;
 
 		setIsOverflowing(overflow);
-	}, [value, disabled, minAutoWidth, maxAutoWidth, width]);
+	}, [value, disabled, minAutoWidth, maxAutoWidth]);
 
 	const tooltipTitle = !disabled && isOverflowing ? String(value ?? '') : '';
 
@@ -64,22 +55,16 @@ function OverflowInputToolTip({
 				className="overflow-input-mirror"
 				data-testid="overflow-input-mirror"
 			/>
-			<Tooltip title={tooltipTitle} side={tooltipPlacement}>
-				<span className={cx('overflow-input', className)}>
-					<Input
-						ref={inputRef}
-						value={value}
-						defaultValue={defaultValue}
-						onChange={onChange}
-						disabled={disabled}
-						disabledTooltip={undefined}
-						// oxlint-disable-next-line jsx_a11y/no-autofocus
-						autoFocus={autoFocus}
-						placeholder={placeholder}
-						width={width}
-						testId="overflow-input"
-					/>
-				</span>
+			<Tooltip title={tooltipTitle} placement={tooltipPlacement}>
+				<Input
+					{...rest}
+					value={value}
+					defaultValue={defaultValue}
+					onChange={onChange}
+					disabled={disabled}
+					ref={inputRef}
+					className={cx('overflow-input', className)}
+				/>
 			</Tooltip>
 		</>
 	);

@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { useAppPathname } from 'lib/router/useAppPathname';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { matchRoute } from 'lib/router/matchRoute';
 import { useCopyToClipboard } from 'react-use';
-import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
 import { Color } from '@signozhq/design-tokens';
-import { Button } from '@signozhq/ui/button';
+import { Button } from 'antd';
 import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
@@ -13,6 +14,8 @@ import ROUTES from 'constants/routes';
 import useUrlQuery from 'hooks/useUrlQuery';
 import GetMinMax from 'lib/getMinMax';
 import { Check, Info, Link2 } from '@signozhq/icons';
+import { AppState } from 'store/reducers';
+import { GlobalReducer } from 'types/reducer/globalTime';
 import { getAbsoluteUrl } from 'utils/basePath';
 
 const routesToBeSharedWithTime = [
@@ -39,8 +42,10 @@ interface ShareURLModalProps {
 
 function ShareURLModal({ extraOption }: ShareURLModalProps): JSX.Element {
 	const urlQuery = useUrlQuery();
-	const pathname = useAppPathname();
-	const selectedTime = useAppSelectedTime();
+	const location = useAppLocation();
+	const { selectedTime } = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 
 	const [enableAbsoluteTime, setEnableAbsoluteTime] = useState(
 		selectedTime !== 'custom',
@@ -71,9 +76,9 @@ function ShareURLModal({ extraOption }: ShareURLModalProps): JSX.Element {
 	const isRouteToBeSharedWithTime = useMemo(
 		() =>
 			routesToBeSharedWithTime.some((route) =>
-				matchRoute(pathname, route, { exact: true }),
+				matchRoute(location.pathname, route, { exact: true }),
 			),
-		[pathname],
+		[location.pathname],
 	);
 
 	// eslint-disable-next-line sonarjs/cognitive-complexity
@@ -97,19 +102,19 @@ function ShareURLModal({ extraOption }: ShareURLModalProps): JSX.Element {
 
 				urlQuery.delete(QueryParams.relativeTime);
 
-				currentUrl = getAbsoluteUrl(`${pathname}?${urlQuery.toString()}`);
+				currentUrl = getAbsoluteUrl(`${location.pathname}?${urlQuery.toString()}`);
 			} else {
 				urlQuery.delete(QueryParams.startTime);
 				urlQuery.delete(QueryParams.endTime);
 
 				urlQuery.set(QueryParams.relativeTime, selectedTime);
-				currentUrl = getAbsoluteUrl(`${pathname}?${urlQuery.toString()}`);
+				currentUrl = getAbsoluteUrl(`${location.pathname}?${urlQuery.toString()}`);
 			}
 		}
 
 		if (extraOption && enableExtraOption) {
 			extraOption.apply(urlQuery);
-			currentUrl = getAbsoluteUrl(`${pathname}?${urlQuery.toString()}`);
+			currentUrl = getAbsoluteUrl(`${location.pathname}?${urlQuery.toString()}`);
 		}
 
 		return currentUrl;
@@ -122,7 +127,7 @@ function ShareURLModal({ extraOption }: ShareURLModalProps): JSX.Element {
 		setIsURLCopied(true);
 
 		logEvent('Share: Copy link clicked', {
-			page: pathname,
+			page: location.pathname,
 			URL,
 		});
 
@@ -221,11 +226,9 @@ function ShareURLModal({ extraOption }: ShareURLModalProps): JSX.Element {
 					</div>
 
 					<Button
-						variant="outlined"
-						color="secondary"
-						size="md"
+						className="periscope-btn secondary"
 						onClick={handleCopyURL}
-						prefix={isURLCopied ? <Check size={14} /> : <Link2 size={14} />}
+						icon={isURLCopied ? <Check size={14} /> : <Link2 size={14} />}
 					>
 						Copy page link
 					</Button>

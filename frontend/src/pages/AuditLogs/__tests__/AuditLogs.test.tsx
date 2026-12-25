@@ -6,7 +6,7 @@ import {
 	userEvent,
 } from 'tests/test-utils';
 
-import { QueryKey } from '@tanstack/react-query';
+import { QueryKey } from 'react-query';
 import { Warning } from 'types/api';
 
 import AuditLogs from '..';
@@ -50,8 +50,8 @@ jest.mock('../components/QueryResults', () => ({
 
 const mockCancelQueries = jest.fn();
 
-jest.mock('@tanstack/react-query', () => ({
-	...jest.requireActual('@tanstack/react-query'),
+jest.mock('react-query', () => ({
+	...jest.requireActual('react-query'),
 	useQueryClient: (): { cancelQueries: jest.Mock } => ({
 		cancelQueries: mockCancelQueries,
 	}),
@@ -89,7 +89,7 @@ describe('AuditLogs cancelling a query', () => {
 
 		await user.click(screen.getByTestId('audit-logs-run-query-btn-cancel'));
 
-		expect(mockCancelQueries).toHaveBeenCalledWith({ queryKey: KEY });
+		expect(mockCancelQueries).toHaveBeenCalledWith(KEY);
 		expect(screen.getByTestId('query-cancelled')).toBeInTheDocument();
 		expect(screen.queryByTestId('results')).not.toBeInTheDocument();
 	});

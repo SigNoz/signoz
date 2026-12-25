@@ -1,13 +1,11 @@
 import { useMemo } from 'react';
-import { UseQueryResult } from '@tanstack/react-query';
+import { UseQueryResult } from 'react-query';
+import { Table } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
-import TanStackTable from 'components/TanStackTableView';
 import {
-	EndPointStatusCodeData,
 	endPointStatusCodeColumns,
 	getFormattedEndPointStatusCodeData,
 } from 'container/ApiMonitoring/utils';
-import { useSortedRows } from 'container/ApiMonitoring/useSortedRows';
 import { SuccessResponse } from 'types/api';
 
 import emptyStateUrl from '@/assets/Icons/emptyState.svg';
@@ -32,12 +30,6 @@ function StatusCodeTable({
 		);
 	}, [data?.payload?.data?.result, isLoading, isRefetching, isError]);
 
-	const { sortedRows, orderBy, onSort } = useSortedRows(
-		statusCodeData,
-		endPointStatusCodeColumns,
-	);
-	const isTableLoading = isLoading || isRefetching;
-
 	if (isError) {
 		return <ErrorState refetch={refetch} />;
 	}
@@ -46,41 +38,42 @@ function StatusCodeTable({
 		<div
 			className="status-code-table-container"
 			data-testid="endpoint-status-code-table"
-			aria-busy={isTableLoading}
 		>
-			<TanStackTable<EndPointStatusCodeData>
+			<Table
+				loading={isLoading || isRefetching}
+				dataSource={statusCodeData || []}
 				columns={endPointStatusCodeColumns}
-				data={sortedRows}
-				orderBy={orderBy}
-				onSort={onSort}
-				isLoading={isTableLoading}
-				emptyContent={
-					<div className="no-status-code-data-message-container">
-						<div className="no-status-code-data-message-content">
-							<img
-								src={emptyStateUrl}
-								alt="thinking-emoji"
-								className="empty-state-svg"
-							/>
-
-							<div className="no-status-code-data-message">
-								<Typography
-									variant="paragraph"
-									size="base"
-									weight="regular"
-									color="inherit"
-									as="p"
-									textOverflow="wrap"
-								>
-									This query had no results. Edit your query and try again!
-								</Typography>
-							</div>
-						</div>
-					</div>
+				pagination={false}
+				rowClassName={(_, index): string =>
+					index % 2 === 0 ? 'table-row-dark' : 'table-row-light'
 				}
-				getRowKey={(row): string => row.key}
-				enableAlternatingRowColors
-				disableVirtualScroll
+				locale={{
+					emptyText:
+						isLoading || isRefetching ? null : (
+							<div className="no-status-code-data-message-container">
+								<div className="no-status-code-data-message-content">
+									<img
+										src={emptyStateUrl}
+										alt="thinking-emoji"
+										className="empty-state-svg"
+									/>
+
+									<div className="no-status-code-data-message">
+										<Typography
+											variant="paragraph"
+											size="base"
+											weight="regular"
+											color="inherit"
+											as="p"
+											textOverflow="wrap"
+										>
+											This query had no results. Edit your query and try again!
+										</Typography>
+									</div>
+								</div>
+							</div>
+						),
+				}}
 			/>
 		</div>
 	);

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strings"
 
 	"github.com/SigNoz/signoz/pkg/clickhousesql"
 	"github.com/SigNoz/signoz/pkg/errors"
@@ -642,7 +643,8 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		int64(query.StepInterval.Seconds()),
 	))
 
-	groupKeys := make([]groupKey, 0, len(query.GroupBy))
+	// Keep original column expressions so we can build the tuple
+	fieldNames := make([]string, 0, len(query.GroupBy))
 	info := querybuilder.NewQueryInfo(ctx, orgID, b.fl, telemetrytypes.SignalTraces, nil, start, end)
 	for i, gb := range query.GroupBy {
 		expr, keyWarnings, err := querybuilder.ResolveColumn(ctx, info, b.storage, &gb.TelemetryFieldKey, telemetrytypes.FieldDataTypeString, keys)
@@ -650,9 +652,9 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 			return nil, err
 		}
 		columnWarnings = append(columnWarnings, keyWarnings...)
-		key := newGroupKey(i, gb.Name, expr)
-		sb.SelectMore(key.selectColumn())
-		groupKeys = append(groupKeys, key)
+		fieldAlias := groupByColumnAlias(i, gb.Name)
+		sb.SelectMore(sqlbuilder.Escape(fmt.Sprintf("toString(%s) AS %s", expr, fieldAlias)))
+		fieldNames = append(fieldNames, sqlbuilder.Escape(fieldAlias))
 	}
 
 	var bucketAliases []string
@@ -705,11 +707,12 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		cteArgs = append(cteArgs, cteStmt.Args)
 
 		// Constrain the main query to the rows that appear in the CTE.
-		sb.Where(limitCTECondition(groupKeys))
+		tuple := fmt.Sprintf("(%s)", strings.Join(fieldNames, ", "))
+		sb.Where(fmt.Sprintf("%s GLOBAL IN (SELECT %s FROM __limit_cte)", tuple, strings.Join(fieldNames, ", ")))
 
 		// Group by all dimensions
 		sb.GroupBy("ts")
-		sb.GroupBy(groupByHash(groupKeys)...)
+		sb.GroupBy(fieldNames...)
 		sb.GroupBy(bucketAliases...)
 		if query.Having != nil && query.Having.Expression != "" {
 			rewriter := querybuilder.NewHavingExpressionRewriter()
@@ -742,7 +745,7 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 
 	} else {
 		sb.GroupBy("ts")
-		sb.GroupBy(groupByHash(groupKeys)...)
+		sb.GroupBy(fieldNames...)
 		sb.GroupBy(bucketAliases...)
 		if query.Having != nil && query.Having.Expression != "" {
 			rewriter := querybuilder.NewHavingExpressionRewriter()
@@ -821,7 +824,7 @@ func (b *traceQueryStatementBuilder) buildScalarQuery(
 
 	allAggChArgs := []any{}
 
-	groupKeys := make([]groupKey, 0, len(query.GroupBy))
+	fieldNames := make([]string, 0, len(query.GroupBy))
 	info := querybuilder.NewQueryInfo(ctx, orgID, b.fl, telemetrytypes.SignalTraces, nil, start, end)
 	for i, gb := range query.GroupBy {
 		expr, keyWarnings, err := querybuilder.ResolveColumn(ctx, info, b.storage, &gb.TelemetryFieldKey, telemetrytypes.FieldDataTypeString, keys)
@@ -829,9 +832,9 @@ func (b *traceQueryStatementBuilder) buildScalarQuery(
 			return nil, err
 		}
 		columnWarnings = append(columnWarnings, keyWarnings...)
-		key := newGroupKey(i, gb.Name, expr)
-		sb.SelectMore(key.selectColumn())
-		groupKeys = append(groupKeys, key)
+		fieldAlias := groupByColumnAlias(i, gb.Name)
+		sb.SelectMore(sqlbuilder.Escape(fmt.Sprintf("toString(%s) AS %s", expr, fieldAlias)))
+		fieldNames = append(fieldNames, sqlbuilder.Escape(fieldAlias))
 	}
 
 	// for scalar queries, the rate would be end-start
@@ -865,7 +868,7 @@ func (b *traceQueryStatementBuilder) buildScalarQuery(
 	}
 
 	// Group by dimensions
-	sb.GroupBy(groupByHash(groupKeys)...)
+	sb.GroupBy(fieldNames...)
 
 	// Add having clause if needed
 	if query.Having != nil && query.Having.Expression != "" && !skipHaving {
@@ -1011,13 +1014,16 @@ func (b *traceQueryStatementBuilder) maybeAttachResourceFilter(
 		}
 	}
 
-	stmt, err := b.resourceFilterResolver.AttachTo(ctx, orgID, sb, b.storage, query, start, end, variables)
+	stmt, err := b.resourceFilterResolver.StatementBuilder().Build(
+		ctx, orgID, start, end, qbtypes.RequestTypeRaw, query, variables,
+	)
 	if err != nil {
 		return "", nil, true, err
 	}
 	if stmt == nil {
 		return "", nil, true, nil
 	}
+	sb.Where("resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)")
 	return fmt.Sprintf("__resource_filter AS (%s)", stmt.Query), stmt.Args, true, nil
 }
 

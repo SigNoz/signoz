@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { render, screen, userEvent } from 'tests/test-utils';
+import { render, screen, userEvent, within } from 'tests/test-utils';
 import {
 	DashboardtypesStackModeDTO,
 	DashboardtypesTimePreferenceDTO,
@@ -26,11 +26,11 @@ jest.mock('pages/DashboardPage/DashboardContainer/Panels/registry', () => ({
 	].map((option) => ({ ...option, icon: (): null => null })),
 }));
 
-// Open the select, then pick the option by label.
+// Open the antd Select by clicking its selector, then pick the option by label.
 async function pickOption(triggerTestId: string, label: string): Promise<void> {
 	const user = userEvent.setup();
 	const trigger = screen.getByTestId(triggerTestId);
-	await user.click(trigger);
+	await user.click(within(trigger).getByRole('combobox'));
 	await user.click(await screen.findByRole('option', { name: label }));
 }
 

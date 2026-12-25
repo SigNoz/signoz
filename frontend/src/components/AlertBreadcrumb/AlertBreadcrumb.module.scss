@@ -1,10 +1,14 @@
 .breadcrumb {
 	padding: var(--spacing-4) 16px var(--spacing-2);
 
-	// The breadcrumb provides the item spacing.
+	// The antd breadcrumb provides the item spacing.
 	--button-padding: 0;
 
 	ol {
 		align-items: center;
+	}
+
+	:global(.ant-breadcrumb-separator) {
+		color: var(--muted-foreground);
 	}
 }

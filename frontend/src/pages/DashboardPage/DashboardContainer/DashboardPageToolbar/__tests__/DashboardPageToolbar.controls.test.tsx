@@ -1,4 +1,4 @@
-import type { FullScreenHandle } from '../../hooks/useFullScreen';
+import type { FullScreenHandle } from 'react-full-screen';
 import { useDashboardLockPermission } from 'hooks/dashboards/useDashboardLockPermission';
 import { render, screen } from 'tests/test-utils';
 
@@ -19,6 +19,7 @@ const { data: dashboard } = dashboardResponse({
 const handle: FullScreenHandle = {
 	active: false,
 	enter: jest.fn(),
+	exit: jest.fn(),
 	node: { current: null },
 };
 

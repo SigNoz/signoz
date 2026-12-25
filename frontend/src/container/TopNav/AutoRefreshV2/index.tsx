@@ -1,22 +1,26 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useAppPathname } from 'lib/router/useAppPathname';
+// eslint-disable-next-line no-restricted-imports
+import { useDispatch, useSelector } from 'react-redux';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { Check, ChevronDown } from '@signozhq/icons';
-import { Button } from '@signozhq/ui/button';
+import { Button, Popover } from 'antd';
 import { Checkbox } from '@signozhq/ui/checkbox';
-import { Popover } from '@signozhq/ui/popover';
 import { Typography } from '@signozhq/ui/typography';
 import get from 'api/browser/localstorage/get';
 import set from 'api/browser/localstorage/set';
 import { DASHBOARD_TIME_IN_DURATION } from 'constants/app';
 import useUrlQuery from 'hooks/useUrlQuery';
 import _omit from 'lodash-es/omit';
-import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
-import {
-	setAutoRefreshInterval,
-	useGlobalTimeStore,
-} from 'store/globalTime/globalTimeStore';
+// eslint-disable-next-line no-restricted-imports
+import { Dispatch } from 'redux';
+import { AppState } from 'store/reducers';
+import AppActions from 'types/actions';
+import { UPDATE_AUTO_REFRESH_INTERVAL } from 'types/actions/globalTime';
+import { GlobalReducer } from 'types/reducer/globalTime';
+import { popupContainer } from 'utils/selectPopupContainer';
 
 import { refreshIntervalOptions } from './constants';
+import { ButtonContainer } from './styles';
 import { useAutoRefreshTick } from './useAutoRefreshTick';
 
 import './AutoRefreshV2.styles.scss';
@@ -27,15 +31,17 @@ function AutoRefresh({
 	disabled = false,
 	showAutoRefreshBtnPrimary = true,
 }: AutoRefreshProps): JSX.Element {
-	const selectedTime = useAppSelectedTime();
-	const isAutoRefreshDisabled = useGlobalTimeStore(
-		(state) => state.isAutoRefreshDisabled,
+	const globalTime = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
 	);
-	const pathname = useAppPathname();
+	const { pathname } = useAppLocation();
 
 	const isDisabled = useMemo(
-		() => disabled || isAutoRefreshDisabled || selectedTime === 'custom',
-		[isAutoRefreshDisabled, disabled, selectedTime],
+		() =>
+			disabled ||
+			globalTime.isAutoRefreshDisabled ||
+			globalTime.selectedTime === 'custom',
+		[globalTime.isAutoRefreshDisabled, disabled, globalTime.selectedTime],
 	);
 
 	const localStorageData = JSON.parse(get(DASHBOARD_TIME_IN_DURATION) || '{}');
@@ -49,11 +55,16 @@ function AutoRefresh({
 		Boolean(localStorageValue),
 	);
 
+	const dispatch = useDispatch<Dispatch<AppActions>>();
+
 	useEffect(() => {
 		const isAutoRefreshEnabled = Boolean(localStorageValue);
-		setAutoRefreshInterval(localStorageValue);
+		dispatch({
+			type: UPDATE_AUTO_REFRESH_INTERVAL,
+			payload: localStorageValue,
+		});
 		setIsAutoRefreshfreshEnabled(isAutoRefreshEnabled);
-	}, [localStorageValue]);
+	}, [localStorageValue, dispatch]);
 
 	const params = useUrlQuery();
 
@@ -119,80 +130,65 @@ function AutoRefresh({
 		[localStorageData, pathname, localStorageValue, defaultOption],
 	);
 
-	if (selectedTime === 'custom') {
+	if (globalTime.selectedTime === 'custom') {
 		return <></>;
 	}
 
 	return (
 		<Popover
-			side="bottom"
-			align="end"
-			width={187}
-			nativeButton
-			trigger={
-				<Button
-					icon
-					{...(showAutoRefreshBtnPrimary
-						? ({ variant: 'solid', color: 'primary' } as const)
-						: ({ variant: 'ghost', color: 'secondary' } as const))}
-					size="md"
-					aria-label="Set auto refresh"
-				>
-					<span title="Set auto refresh">
-						<ChevronDown size={14} />
-					</span>
-				</Button>
-			}
-		>
-			<div className="auto-refresh-menu">
-				<div className="auto-refresh-checkbox">
-					<Checkbox
-						color="primary"
-						onChange={onChangeAutoRefreshHandler}
-						value={isAutoRefreshEnabled}
-						disabled={isDisabled}
-						disabledTooltip="Auto refresh is not available for a custom time range"
-					>
-						Auto Refresh
-					</Checkbox>
-				</div>
-				<div className="refresh-interval-text">
-					<Typography
-						variant="uppercase"
-						size="base"
-						weight="medium"
-						color={isDisabled ? 'tertiary' : 'inherit'}
-						as="p"
-						textOverflow="wrap"
-					>
-						Refresh Interval
-					</Typography>
-				</div>
-				{refreshIntervalOptions
-					.filter((e) => e.label !== 'off')
-					.map((option) => (
-						<button
-							type="button"
-							className="refresh-interval-btns"
-							key={option.label + option.value}
-							onClick={(): void => {
-								onChangeHandler(option.key);
-							}}
+			getPopupContainer={popupContainer}
+			placement="bottomRight"
+			rootClassName="auto-refresh-root"
+			trigger={['click']}
+			content={
+				<div className="auto-refresh-menu">
+					<div className="auto-refresh-checkbox">
+						<Checkbox
+							color="primary"
+							onChange={onChangeAutoRefreshHandler}
+							value={isAutoRefreshEnabled}
+							disabled={isDisabled}
+							disabledTooltip="Auto refresh is not available for a custom time range"
 						>
-							<Typography
-								variant="paragraph"
-								size="base"
-								weight="regular"
-								color="inherit"
-								as="span"
-								textOverflow="visible"
+							Auto Refresh
+						</Checkbox>
+					</div>
+					<div className="refresh-interval-text">
+						<Typography
+							variant="uppercase"
+							size="base"
+							weight="medium"
+							color={isDisabled ? 'tertiary' : 'inherit'}
+							as="p"
+							textOverflow="wrap"
+						>
+							Refresh Interval
+						</Typography>
+					</div>
+					{refreshIntervalOptions
+						.filter((e) => e.label !== 'off')
+						.map((option) => (
+							<Button
+								type="text"
+								className="refresh-interval-btns"
+								key={option.label + option.value}
+								onClick={(): void => {
+									onChangeHandler(option.key);
+								}}
 							>
 								{option.label}
-							</Typography>
-							{option.key === selectedOption ? <Check size={14} /> : null}
-						</button>
-					))}
-			</div>
+								{option.key === selectedOption && <Check size={14} />}
+							</Button>
+						))}
+				</div>
+			}
+		>
+			<ButtonContainer
+				title="Set auto refresh"
+				type={showAutoRefreshBtnPrimary ? 'primary' : 'default'}
+			>
+				<ChevronDown size={14} />
+			</ButtonContainer>
 		</Popover>
 	);
 }
@@ -201,5 +197,10 @@ interface AutoRefreshProps {
 	disabled?: boolean;
 	showAutoRefreshBtnPrimary?: boolean;
 }
+
+AutoRefresh.defaultProps = {
+	disabled: false,
+	showAutoRefreshBtnPrimary: true,
+};
 
 export default AutoRefresh;

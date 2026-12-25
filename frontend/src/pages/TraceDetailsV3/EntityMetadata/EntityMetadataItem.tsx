@@ -12,7 +12,7 @@ interface EntityMetadataItemProps {
 
 function EntityMetadataItem({
 	tooltip,
-	icon = null,
+	icon,
 	children,
 }: EntityMetadataItemProps): JSX.Element {
 	return (
@@ -34,5 +34,9 @@ function EntityMetadataItem({
 		</Tooltip>
 	);
 }
+
+EntityMetadataItem.defaultProps = {
+	icon: null,
+};
 
 export default EntityMetadataItem;

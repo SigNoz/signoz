@@ -207,7 +207,7 @@ function EditMemberDrawer({
 		new Date(String(existingToken.expiresAt)) < new Date();
 
 	// Create/regenerate token mutation
-	const { mutateAsync: createTokenMutation, isPending: isGeneratingLink } =
+	const { mutateAsync: createTokenMutation, isLoading: isGeneratingLink } =
 		useCreateResetPasswordToken();
 
 	const fetchedDisplayName =
@@ -259,7 +259,7 @@ function EditMemberDrawer({
 	const { mutateAsync: updateMyUser } = useUpdateMyUserV2();
 	const { mutateAsync: updateUser } = useUpdateUser();
 
-	const { mutateAsync: deleteUser, isPending: isDeleting } = useDeleteUser({
+	const { mutateAsync: deleteUser, isLoading: isDeleting } = useDeleteUser({
 		mutation: {
 			onSuccess: (): void => {
 				toast.success(

@@ -1,5 +1,8 @@
 import React from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from 'react-query';
+// eslint-disable-next-line no-restricted-imports
+import { Provider } from 'react-redux';
+import { VirtuosoMockContext } from 'react-virtuoso';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { server } from 'mocks-server/server';
@@ -11,8 +14,8 @@ import {
 } from 'nuqs/adapters/testing';
 import { AppProvider } from 'providers/App/App';
 import TimezoneProvider from 'providers/Timezone';
+import store from 'store';
 import { TestRouter } from 'tests/router';
-import { TableLayoutProvider } from 'tests/TableLayoutProvider';
 import { within } from 'tests/test-utils';
 import APIError from 'types/api/error';
 import logEvent from 'api/common/logEvent';
@@ -197,15 +200,12 @@ function renderComponent<
 >({
 	queryParams,
 	onUrlUpdate,
-	urlHasMemory = false,
 	detailsQueryKeyPrefix = 'testEntity',
 	...props
 }: Omit<K8sBaseListProps<T, TItemKey>, 'detailsQueryKeyPrefix'> & {
 	detailsQueryKeyPrefix?: string;
 	queryParams?: Record<string, string>;
 	onUrlUpdate?: OnUrlUpdateFunction;
-	/** Keeps updates in the URL, as the browser does. */
-	urlHasMemory?: boolean;
 }) {
 	const queryClient = new QueryClient({
 		defaultOptions: {
@@ -220,18 +220,18 @@ function renderComponent<
 			<TimezoneProvider>
 				<QueryClientProvider client={queryClient}>
 					<AppProvider>
-						<NuqsTestingAdapter
-							hasMemory={urlHasMemory}
-							searchParams={queryParams}
-							onUrlUpdate={onUrlUpdate}
-						>
-							<TableLayoutProvider viewportHeight={800} rowHeight={50}>
-								<K8sBaseList<T, TItemKey>
-									{...props}
-									detailsQueryKeyPrefix={detailsQueryKeyPrefix}
-								/>
-							</TableLayoutProvider>
-						</NuqsTestingAdapter>
+						<Provider store={store}>
+							<NuqsTestingAdapter searchParams={queryParams} onUrlUpdate={onUrlUpdate}>
+								<VirtuosoMockContext.Provider
+									value={{ viewportHeight: 800, itemHeight: 50 }}
+								>
+									<K8sBaseList<T, TItemKey>
+										{...props}
+										detailsQueryKeyPrefix={detailsQueryKeyPrefix}
+									/>
+								</VirtuosoMockContext.Provider>
+							</NuqsTestingAdapter>
+						</Provider>
 					</AppProvider>
 				</QueryClientProvider>
 			</TimezoneProvider>
@@ -269,7 +269,6 @@ describe('K8sBaseList', () => {
 				onUrlUpdate: onUrlUpdateMock,
 				entity: InfraMonitoringEntity.PODS,
 				fetchListData: fetchListDataMock,
-				urlHasMemory: true,
 				tableColumns: createTestColumnsWithTitle(),
 				getRowKey: (row): string => row.id,
 				getItemKey: (row): string => row.id,
@@ -401,7 +400,7 @@ describe('K8sBaseList', () => {
 			expect(sortButton).toHaveAttribute('data-sort', 'none');
 			fireEvent.click(sortButton);
 
-			// Wait for URL to show ascending. The page reset joins the same URL update.
+			// Wait for URL to show ascending
 			await waitFor(() => {
 				const calls = getOrderByCalls();
 				expect(calls.length).toBeGreaterThan(0);
@@ -714,7 +713,6 @@ describe('K8sBaseList', () => {
 				onUrlUpdate: onUrlUpdateMock,
 				entity: InfraMonitoringEntity.PODS,
 				fetchListData: fetchListDataMock,
-				urlHasMemory: true,
 				queryParams: { page: '7', pageSize: '10' },
 				tableColumns: createTestColumns(),
 				getRowKey: (row): string => row.id,
@@ -1628,10 +1626,8 @@ describe('K8sBaseList', () => {
 			);
 
 			// Wait for options to load and click on the namespace option
-			const namespaceOption = await screen.findByRole('option', {
-				name: 'k8s.namespace.name',
-			});
-			fireEvent.click(namespaceOption);
+			const namespaceOption = await screen.findByTitle('k8s.namespace.name');
+			await user.click(namespaceOption);
 
 			// Verify orderBy was cleared (set to null) for name column
 			await waitFor(() => {
@@ -1672,10 +1668,8 @@ describe('K8sBaseList', () => {
 			);
 
 			// Wait for options to load and click on the namespace option
-			const namespaceOption = await screen.findByRole('option', {
-				name: 'k8s.namespace.name',
-			});
-			fireEvent.click(namespaceOption);
+			const namespaceOption = await screen.findByTitle('k8s.namespace.name');
+			await user.click(namespaceOption);
 
 			// Verify orderBy was NOT cleared for non-name column
 			await waitFor(() => {

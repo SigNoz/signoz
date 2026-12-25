@@ -6,6 +6,7 @@ import { useAppContext } from 'providers/App/App';
 
 import ServiceMetrics from './ServiceMetrics';
 import ServiceTraces from './ServiceTraces';
+import { Container } from './styles';
 import { useServicesListAssistantContext } from './useServicesListAssistantContext';
 
 function Services(): JSX.Element {
@@ -18,7 +19,9 @@ function Services(): JSX.Element {
 
 	return (
 		<Sentry.ErrorBoundary fallback={<ErrorBoundaryFallback />}>
-			<div>{isSpanMetricEnabled ? <ServiceMetrics /> : <ServiceTraces />}</div>
+			<Container style={{ marginTop: 0 }}>
+				{isSpanMetricEnabled ? <ServiceMetrics /> : <ServiceTraces />}
+			</Container>
 		</Sentry.ErrorBoundary>
 	);
 }

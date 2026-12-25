@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@signozhq/ui/button';
+import { Button, Card } from 'antd';
 import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import { useGetRuleByID } from 'api/generated/services/rules';
 import type {
@@ -78,19 +78,14 @@ function EditRules(): JSX.Element {
 		const errorMsg = apiError?.getErrorMessage() || '';
 		return (
 			<div className="edit-rules-container edit-rules-container--error">
-				<div className="edit-rules-card">
+				<Card size="small" className="edit-rules-card">
 					<p className="content">{errorMsg || t('something_went_wrong')}</p>
 					<div className="btn-container">
-						<Button
-							variant="outlined"
-							color="secondary"
-							size="md"
-							onClick={clickHandler}
-						>
+						<Button type="default" size="large" onClick={clickHandler}>
 							Return to Alerts Page
 						</Button>
 					</div>
-				</div>
+				</Card>
 			</div>
 		);
 	}

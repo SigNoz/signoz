@@ -1,6 +1,6 @@
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useAppParams } from 'lib/router/useAppParams';
-import { Skeleton } from '@signozhq/ui/skeleton';
+import { Skeleton } from 'antd';
 import useGetTraceFlamegraphV3 from 'hooks/trace/useGetTraceFlamegraphV3';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
 
@@ -93,22 +93,10 @@ function TraceFlamegraph({
 		error: workerError,
 	} = useVisualLayoutWorker(spans);
 
-	// The worker starts in an effect, so the first render with spans has neither a
-	// layout nor `isComputing`.
-	const isLayoutPending =
-		spans.some((row) => row.length > 0) &&
-		layout.totalVisualRows === 0 &&
-		!workerError;
-
 	const content = useMemo(() => {
 		// Loading: fetching data or worker computing layout, or no response yet (the
 		// query waits for user preferences, so it can be idle before its first fetch)
-		if (
-			isFetching ||
-			isComputing ||
-			(isLayoutPending && !fetchError) ||
-			(!data?.spans && !fetchError)
-		) {
+		if (isFetching || isComputing || (!data?.spans && !fetchError)) {
 			if (layout.totalVisualRows > 0) {
 				return (
 					<FlamegraphCanvas
@@ -173,7 +161,6 @@ function TraceFlamegraph({
 		isComputing,
 		isFilterActive,
 		isFetching,
-		isLayoutPending,
 		layout,
 		loadingFallback,
 		traceId,

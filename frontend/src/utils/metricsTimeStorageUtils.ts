@@ -1,13 +1,6 @@
 import getLocalStorageKey from 'api/browser/localstorage/get';
 import setLocalStorageKey from 'api/browser/localstorage/set';
 import { LOCALSTORAGE } from 'constants/localStorage';
-import {
-	convertOldTimeToNewValidCustomTimeFormat,
-	getDefaultOption,
-	OLD_RELATIVE_TIME_VALUES,
-} from 'container/TopNav/DateTimeSelectionV2/constants';
-import type { Time } from 'container/TopNav/DateTimeSelectionV2/types';
-import { isValidShortHandDateTimeFormat } from 'lib/getMinMax';
 
 function readPersistedTimes(): Record<string, string> {
 	const stored = getLocalStorageKey(LOCALSTORAGE.METRICS_TIME_IN_DURATION);
@@ -20,21 +13,6 @@ function readPersistedTimes(): Record<string, string> {
 
 export function hasPersistedTimeForRoute(pathname: string): boolean {
 	return Boolean(readPersistedTimes()[pathname]);
-}
-
-const isRelativeTime = (value: string): value is Time =>
-	isValidShortHandDateTimeFormat(value);
-
-/**
- * The relative range a page opens on when its URL names none, or undefined when
- * the last pick there was a custom range.
- */
-export function getRelativeTimeForRoute(pathname: string): Time | undefined {
-	const stored = readPersistedTimes()[pathname] ?? getDefaultOption(pathname);
-	const relativeTime = OLD_RELATIVE_TIME_VALUES.includes(stored)
-		? convertOldTimeToNewValidCustomTimeFormat(stored)
-		: stored;
-	return isRelativeTime(relativeTime) ? relativeTime : undefined;
 }
 
 /**

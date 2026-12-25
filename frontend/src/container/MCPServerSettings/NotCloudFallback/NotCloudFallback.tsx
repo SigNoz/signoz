@@ -22,13 +22,11 @@ function NotCloudFallback(): JSX.Element {
 					Users can follow the docs to setup the MCP server against their SigNoz
 					instance.
 				</p>
-				<div className="not-cloud-fallback__docs-link">
-					<LearnMore
-						text="View MCP Server docs"
-						url={MCP_DOCS_URL}
-						onClick={handleDocsClick}
-					/>
-				</div>
+				<LearnMore
+					text="View MCP Server docs"
+					url={MCP_DOCS_URL}
+					onClick={handleDocsClick}
+				/>
 			</div>
 		</div>
 	);

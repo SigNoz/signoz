@@ -1,4 +1,4 @@
-import { Skeleton } from '@signozhq/ui/skeleton';
+import { Skeleton } from 'antd';
 import { Badge } from '@signozhq/ui/badge';
 import { Button } from '@signozhq/ui/button';
 import { Info, KeyRound } from '@signozhq/icons';
@@ -38,7 +38,7 @@ function AuthCard({
 				<span className="mcp-auth-card__field-label">SigNoz Instance URL</span>
 				{isLoadingInstanceUrl ? (
 					<div data-testid="mcp-instance-url-skeleton">
-						<Skeleton.Input size="sm" active />
+						<Skeleton.Input active size="small" />
 					</div>
 				) : (
 					<div className="mcp-auth-card__endpoint-value">

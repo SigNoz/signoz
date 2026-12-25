@@ -48,7 +48,7 @@ describe('ThresholdsSection', () => {
 		render(<ThresholdsSection value={THRESHOLDS} onChange={onChange} />);
 
 		await user.click(screen.getByTestId('threshold-edit-0'));
-		const valueInput = screen.getByTestId('threshold-value-0-field');
+		const valueInput = screen.getByTestId('threshold-value-0');
 		expect(valueInput).toHaveValue(80);
 
 		await user.clear(valueInput);
@@ -82,8 +82,8 @@ describe('ThresholdsSection', () => {
 		render(<ThresholdsSection value={THRESHOLDS} onChange={onChange} />);
 
 		await user.click(screen.getByTestId('threshold-edit-0'));
-		await user.clear(screen.getByTestId('threshold-value-0-field'));
-		await user.type(screen.getByTestId('threshold-value-0-field'), '90');
+		await user.clear(screen.getByTestId('threshold-value-0'));
+		await user.type(screen.getByTestId('threshold-value-0'), '90');
 
 		// No Save click — the edit is pushed up (debounced) for the preview to render.
 		await waitFor(() =>
@@ -98,14 +98,14 @@ describe('ThresholdsSection', () => {
 		render(<Harness initial={THRESHOLDS} />);
 
 		await user.click(screen.getByTestId('threshold-edit-0'));
-		await user.clear(screen.getByTestId('threshold-value-0-field'));
-		await user.type(screen.getByTestId('threshold-value-0-field'), '90');
+		await user.clear(screen.getByTestId('threshold-value-0'));
+		await user.type(screen.getByTestId('threshold-value-0'), '90');
 		await user.click(screen.getByTestId('threshold-discard-0'));
 
 		// Back to view mode, and re-opening shows the rolled-back 80, not 90.
 		expect(screen.queryByTestId('threshold-value-0')).not.toBeInTheDocument();
 		await user.click(screen.getByTestId('threshold-edit-0'));
-		expect(screen.getByTestId('threshold-value-0-field')).toHaveValue(80);
+		expect(screen.getByTestId('threshold-value-0')).toHaveValue(80);
 	});
 
 	it('removes a threshold from view mode', async () => {
@@ -123,7 +123,7 @@ describe('ThresholdsSection', () => {
 		render(<Harness />);
 
 		await user.click(screen.getByTestId('panel-editor-v2-add-threshold'));
-		expect(screen.getByTestId('threshold-value-0-field')).toBeInTheDocument();
+		expect(screen.getByTestId('threshold-value-0')).toBeInTheDocument();
 
 		// Discarding a never-saved row removes it entirely.
 		await user.click(screen.getByTestId('threshold-discard-0'));
@@ -136,10 +136,10 @@ describe('ThresholdsSection', () => {
 		render(<Harness />);
 
 		await user.click(screen.getByTestId('panel-editor-v2-add-threshold'));
-		await user.type(screen.getByTestId('threshold-value-0-field'), '10');
+		await user.type(screen.getByTestId('threshold-value-0'), '10');
 		await user.click(screen.getByTestId('panel-editor-v2-add-threshold'));
 
-		expect(screen.getByTestId('threshold-value-1-field')).toBeInTheDocument();
+		expect(screen.getByTestId('threshold-value-1')).toBeInTheDocument();
 		expect(screen.queryByTestId('threshold-value-0')).not.toBeInTheDocument();
 	});
 

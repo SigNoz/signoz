@@ -1,5 +1,4 @@
 import { ReactNode } from 'react';
-import { setAppTime } from 'tests/appTime';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { QueryBuilderContextType } from 'types/common/queryBuilder';
 import { server } from 'mocks-server/server';
@@ -8,7 +7,12 @@ import { AllTheProviders, renderHook, waitFor } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { useListViewInfiniteQuery } from '../useListViewInfiniteQuery';
-import { listResponse, listRows, QUERY_RANGE_URL } from './testUtils';
+import {
+	listResponse,
+	listRows,
+	LOADED_TIME_STATE,
+	QUERY_RANGE_URL,
+} from './testUtils';
 
 type HarnessProps = { query: Query; enabled: boolean };
 
@@ -27,7 +31,10 @@ const renderListQuery = (initialProps: HarnessProps) => {
 			initialProps,
 			wrapper: function Wrapper({ children }: { children: ReactNode }) {
 				return (
-					<AllTheProviders queryBuilderOverrides={overrides}>
+					<AllTheProviders
+						queryBuilderOverrides={overrides}
+						reduxState={LOADED_TIME_STATE}
+					>
 						{children}
 					</AllTheProviders>
 				);
@@ -43,7 +50,6 @@ const renderListQuery = (initialProps: HarnessProps) => {
 
 describe('useListViewInfiniteQuery', () => {
 	beforeEach(() => {
-		setAppTime({ loading: false });
 		server.use(
 			rest.post(QUERY_RANGE_URL, (_req, res, ctx) =>
 				res(ctx.delay(30), ctx.status(200), ctx.json(listResponse(listRows))),

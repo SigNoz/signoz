@@ -1,12 +1,11 @@
-import { SyntheticEvent, useEffect } from 'react';
+import { useEffect } from 'react';
 import { Button } from '@signozhq/ui/button';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { Select, Tooltip } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import classNames from 'classnames';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { Plus } from '@signozhq/icons';
 
-import OptionSelect from '../components/OptionSelect/OptionSelect';
 import { useCreateAlertState } from '../context';
 import {
 	INITIAL_EVALUATION_WINDOW_STATE,
@@ -32,9 +31,6 @@ import {
 
 import './styles.scss';
 import '../EvaluationSettings/styles.scss';
-
-const stopPropagation = (event: SyntheticEvent): void =>
-	event.stopPropagation();
 
 function AlertThreshold({
 	channels,
@@ -74,32 +70,63 @@ function AlertThreshold({
 
 	const { addThreshold, removeThreshold, updateThreshold } = useThresholdList();
 
+	const onTooltipOpenChange = (open: boolean): void => {
+		// Stop propagation of click events on tooltip text to dropdown
+		if (open) {
+			setTimeout(() => {
+				const tooltipElement = document.querySelector(
+					'.copyable-tooltip .ant-tooltip-inner',
+				);
+				if (tooltipElement) {
+					tooltipElement.addEventListener(
+						'click',
+						(e) => {
+							e.stopPropagation();
+							e.preventDefault();
+						},
+						true,
+					);
+					tooltipElement.addEventListener(
+						'mousedown',
+						(e) => {
+							e.stopPropagation();
+							e.preventDefault();
+						},
+						true,
+					);
+				}
+			}, 0);
+		}
+	};
+
 	const normalizedOperator =
 		normalizeOperator(thresholdState.operator) ?? AlertThresholdOperator.IS_ABOVE;
 
 	const matchTypeOptionsWithTooltips = THRESHOLD_MATCH_TYPE_OPTIONS.map(
 		(option) => ({
-			value: option.value,
-			displayValue: option.label,
+			...option,
 			label: (
 				<Tooltip
-					side="left"
-					title={
-						// The tooltip is a React child of the row, so a click on its text would
-						// pick the row.
-						<div
-							role="presentation"
-							className="match-type-tooltip"
-							onClick={stopPropagation}
-							onMouseDown={stopPropagation}
-							onMouseUp={stopPropagation}
-							onPointerDown={stopPropagation}
-						>
-							{getMatchTypeTooltip(option.value, normalizedOperator)}
-						</div>
-					}
+					title={getMatchTypeTooltip(option.value, normalizedOperator)}
+					placement="left"
+					overlayClassName="copyable-tooltip"
+					overlayStyle={{
+						maxWidth: '450px',
+						minWidth: '400px',
+					}}
+					overlayInnerStyle={{
+						padding: '12px 16px',
+						userSelect: 'text',
+						WebkitUserSelect: 'text',
+						MozUserSelect: 'text',
+						msUserSelect: 'text',
+					}}
+					mouseEnterDelay={0.2}
+					trigger={['hover', 'click']}
+					destroyTooltipOnHide={false}
+					onOpenChange={onTooltipOpenChange}
 				>
-					<span className="match-type-option">{option.label}</span>
+					<span style={{ display: 'block', width: '100%' }}>{option.label}</span>
 				</Tooltip>
 			),
 		}),
@@ -173,14 +200,12 @@ function AlertThreshold({
 					>
 						Send a notification when
 					</Typography>
-					<OptionSelect
-						ariaLabel="Query"
-						placeholder="Query"
+					<Select
 						value={thresholdState.selectedQuery}
 						onChange={handleSelectedQueryChange}
-						width={80}
+						style={{ width: 80 }}
 						options={queryNames}
-						testId="alert-threshold-query-select"
+						data-testid="alert-threshold-query-select"
 					/>
 					<Typography
 						variant="paragraph"
@@ -192,9 +217,10 @@ function AlertThreshold({
 					>
 						is
 					</Typography>
-					<OptionSelect
+					<Select
 						value={
-							normalizeOperator(thresholdState.operator) ?? thresholdState.operator
+							(normalizeOperator(thresholdState.operator) ??
+								thresholdState.operator) as AlertThresholdOperator
 						}
 						onChange={(value): void => {
 							setThresholdState({
@@ -202,11 +228,9 @@ function AlertThreshold({
 								payload: value,
 							});
 						}}
-						width={180}
-						ariaLabel="Operator"
-						placeholder="Select operator"
+						style={{ width: 180 }}
 						options={THRESHOLD_OPERATOR_OPTIONS}
-						testId="alert-threshold-operator-select"
+						data-testid="alert-threshold-operator-select"
 					/>
 					<Typography
 						variant="paragraph"
@@ -218,9 +242,10 @@ function AlertThreshold({
 					>
 						the threshold(s)
 					</Typography>
-					<OptionSelect
+					<Select
 						value={
-							normalizeMatchType(thresholdState.matchType) ?? thresholdState.matchType
+							(normalizeMatchType(thresholdState.matchType) ??
+								thresholdState.matchType) as AlertThresholdMatchType
 						}
 						onChange={(value): void => {
 							setThresholdState({
@@ -228,11 +253,9 @@ function AlertThreshold({
 								payload: value,
 							});
 						}}
-						width={180}
-						ariaLabel="Match type"
-						placeholder="Select match type"
+						style={{ width: 180 }}
 						options={matchTypeOptionsWithTooltips}
-						testId="alert-threshold-match-type-select"
+						data-testid="alert-threshold-match-type-select"
 					/>
 					<Typography
 						variant="paragraph"

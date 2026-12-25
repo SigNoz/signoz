@@ -1,4 +1,4 @@
-import { render, RenderResult, screen } from 'tests/test-utils';
+import { render, RenderResult, screen, within } from 'tests/test-utils';
 import { IntegrationType } from 'container/Integrations/types';
 
 import ServiceDetails from '../ServiceDetails/ServiceDetails';
@@ -52,8 +52,15 @@ const assertS3SyncSpecificElements = async (
 	});
 };
 
+const bucketSelectInput = (region: string): HTMLElement =>
+	within(screen.getByTestId(`s3-buckets-select-${region}`)).getByRole(
+		'combobox',
+		{ hidden: true },
+	);
+
 export {
 	assertGenericModalElements,
 	assertS3SyncSpecificElements,
+	bucketSelectInput,
 	renderServiceDetails,
 };

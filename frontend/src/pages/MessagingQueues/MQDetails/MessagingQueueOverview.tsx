@@ -1,9 +1,12 @@
 import { Dispatch, SetStateAction, useMemo } from 'react';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { NANO_SECOND_MULTIPLIER } from 'store/globalTime';
-import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import { AppState } from 'store/reducers';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import {
 	MessagingQueuesViewType,
@@ -63,7 +66,9 @@ function MessagingQueueOverview({
 	option: ProducerLatencyOptions;
 	setOption: Dispatch<SetStateAction<ProducerLatencyOptions>>;
 }): JSX.Element {
-	const { maxTime, minTime } = useAppTimeRange();
+	const { maxTime, minTime } = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 
 	const spec = useMemo(
 		() => getOverviewTableSpec(selectedView, option),

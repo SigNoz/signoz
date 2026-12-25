@@ -1,4 +1,3 @@
-import { keepPreviousData } from '@tanstack/react-query';
 import {
 	Dispatch,
 	memo,
@@ -10,7 +9,8 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import getFromLocalstorage from 'api/browser/localstorage/get';
 import setToLocalstorage from 'api/browser/localstorage/set';
 import logEvent from 'api/common/logEvent';
@@ -32,7 +32,6 @@ import {
 	getExportQueryData,
 	getFrequencyChartData,
 	getListQuery,
-	getLogsFromResponse,
 	getQueryByPanelType,
 } from 'container/LogsExplorerViews/explorerUtils';
 import ExplorerActions from 'container/ExplorerActions/ExplorerActions';
@@ -40,13 +39,12 @@ import { ExplorerActionsSource } from 'container/ExplorerActions/utils';
 import TimeSeriesView from 'container/TimeSeriesView/TimeSeriesView';
 import { useCopyLogLink } from 'hooks/logs/useCopyLogLink';
 import { useGetExplorerQueryRange } from 'hooks/queryBuilder/useGetExplorerQueryRange';
-import { useIsPreviousData } from 'hooks/useIsPreviousData';
-import { useGetCurrentQuery } from 'hooks/queryBuilder/useGetCurrentQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import useUrlQueryData from 'hooks/useUrlQueryData';
 import useUrlYAxisUnit from 'hooks/useUrlYAxisUnit';
 import { isEmpty, isUndefined } from 'lodash-es';
 import LiveLogs from 'pages/LiveLogs';
+import { AppState } from 'store/reducers';
 import { Warning } from 'types/api';
 import APIError from 'types/api/error';
 import { ILog } from 'types/api/logs/log';
@@ -54,6 +52,7 @@ import { Query, TagFilter } from 'types/api/queryBuilder/queryBuilderData';
 import { Filter } from 'types/api/v5/queryRange';
 import { QueryDataV3 } from 'types/api/widgets/getQuery';
 import { DataSource } from 'types/common/queryBuilder';
+import { GlobalReducer } from 'types/reducer/globalTime';
 import { getListOrderBy, setListOrderBy } from 'utils/explorerUtils';
 
 import LogsActionsContainer from './LogsActionsContainer';
@@ -87,14 +86,15 @@ function LogsExplorerViewsContainer({
 		DEFAULT_PER_PAGE_VALUE,
 	);
 
-	const { minTime, maxTime } = useAppTimeRange();
+	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 
 	const currentMinTimeRef = useRef<number>(minTime);
 
 	// Context
-	const { stagedQuery, redirectWithQueryBuilderData, panelType } =
+	const { stagedQuery, currentQuery, redirectWithQueryBuilderData, panelType } =
 		useQueryBuilder();
-	const getCurrentQuery = useGetCurrentQuery();
 
 	const selectedPanelType = panelType || PANEL_TYPES.LIST;
 
@@ -102,6 +102,7 @@ function LogsExplorerViewsContainer({
 	const [page, setPage] = useState<number>(1);
 	const [logs, setLogs] = useState<ILog[]>([]);
 	const [requestData, setRequestData] = useState<Query | null>(null);
+	const [listChartQuery, setListChartQuery] = useState<Query | null>(null);
 
 	const orderBy = useMemo(() => getListOrderBy(stagedQuery), [stagedQuery]);
 
@@ -123,10 +124,10 @@ function LogsExplorerViewsContainer({
 		return logs.length >= listQuery.limit;
 	}, [logs.length, listQuery]);
 
-	const listChartQuery = useMemo(
-		() => getFrequencyChartData(stagedQuery, activeLogId),
-		[stagedQuery, activeLogId],
-	);
+	useEffect(() => {
+		const modifiedQuery = getFrequencyChartData(stagedQuery, activeLogId);
+		setListChartQuery(modifiedQuery);
+	}, [stagedQuery, activeLogId]);
 
 	const exportDefaultQuery = useMemo(
 		() => getExportQueryData(requestData, selectedPanelType),
@@ -147,12 +148,10 @@ function LogsExplorerViewsContainer({
 		data: listChartData,
 		isFetching: isFetchingListChartData,
 		isLoading: isLoadingListChartData,
-		isPlaceholderData: isLastVisitChart,
 	} = useGetExplorerQueryRange(
 		listChartQuery,
 		PANEL_TYPES.TIME_SERIES,
 		{
-			showLastVisit: true,
 			enabled:
 				showFrequencyChart &&
 				!!listChartQuery &&
@@ -165,16 +164,13 @@ function LogsExplorerViewsContainer({
 		'custom',
 	);
 
-	const { data, isLoading, isFetching, isError, error, isPlaceholderData } =
+	const { data, isLoading, isFetching, isError, error } =
 		useGetExplorerQueryRange(
 			requestData,
 			selectedPanelType,
 			{
-				placeholderData: keepPreviousData,
-				showLastVisit: selectedPanelType === PANEL_TYPES.LIST && !activeLogId,
-				// `requestData` follows the staged query one render late, and the time range
-				// can change in between: that render would fetch the query before it.
-				enabled: !isLimit && !!requestData && requestData.id === stagedQuery?.id,
+				keepPreviousData: true,
+				enabled: !isLimit && !!requestData,
 			},
 			{
 				...(activeLogId &&
@@ -190,13 +186,11 @@ function LogsExplorerViewsContainer({
 			'custom',
 		);
 
-	const isPreviousData = useIsPreviousData({ data, isPlaceholderData });
-
 	const handleOrderChange = useCallback(
 		(value: string): void => {
-			redirectWithQueryBuilderData(setListOrderBy(getCurrentQuery(), value));
+			redirectWithQueryBuilderData(setListOrderBy(currentQuery, value));
 		},
-		[getCurrentQuery, redirectWithQueryBuilderData],
+		[currentQuery, redirectWithQueryBuilderData],
 	);
 
 	const getRequestData = useCallback(
@@ -283,8 +277,12 @@ function LogsExplorerViewsContainer({
 	}, [data?.payload]);
 
 	useEffect(() => {
-		const currentLogs = getLogsFromResponse(data);
-		if (currentLogs.length > 0 && !isPlaceholderData) {
+		const currentData = data?.payload?.data?.newResult?.data?.result || [];
+		if (currentData.length > 0 && currentData[0].list) {
+			const currentLogs: ILog[] = currentData[0].list.map((item) => ({
+				...item.data,
+				timestamp: item.timestamp,
+			}));
 			const newLogs = [...logs, ...currentLogs];
 
 			setLogs(newLogs);
@@ -321,13 +319,6 @@ function LogsExplorerViewsContainer({
 		selectedPanelType,
 		maxTime,
 	]);
-
-	// `logs` follows the response one render late, and never holds the last visit's.
-	const isShowingResponse = logs.length === 0 && !isPreviousData;
-	const shownLogs = useMemo(
-		() => (isShowingResponse ? getLogsFromResponse(data) : logs),
-		[isShowingResponse, data, logs],
-	);
 
 	const chartData = useMemo(() => {
 		if (!stagedQuery) {
@@ -409,7 +400,7 @@ function LogsExplorerViewsContainer({
 						<div className="logs-frequency-chart-container">
 							<LogsExplorerChart
 								className="logs-frequency-chart"
-								isLoading={isFetchingListChartData && !isLastVisitChart}
+								isLoading={isFetchingListChartData || isLoadingListChartData}
 								data={chartData}
 								isLogsExplorerViews={selectedPanelType === PANEL_TYPES.LIST}
 							/>
@@ -428,7 +419,7 @@ function LogsExplorerViewsContainer({
 							isLoading={isLoading}
 							isFetching={isFetching}
 							currentStagedQueryData={listQuery}
-							logs={shownLogs}
+							logs={logs}
 							onEndReached={handleEndReached}
 							isFrequencyChartVisible={showFrequencyChart}
 							isError={isError}

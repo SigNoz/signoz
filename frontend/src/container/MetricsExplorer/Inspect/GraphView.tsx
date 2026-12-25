@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import { Color } from '@signozhq/design-tokens';
-import { Skeleton } from '@signozhq/ui/skeleton';
+import { Button, Skeleton } from 'antd';
 import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import Uplot from 'components/Uplot';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useResizeObserver } from 'hooks/useDimensions';
+import { AppState } from 'store/reducers';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { MetricsExplorerEventKeys, MetricsExplorerEvents } from '../events';
 import { formatNumberIntoHumanReadableFormat } from '../Summary/utils';
@@ -36,7 +39,9 @@ function GraphView({
 	const isDarkMode = useIsDarkMode();
 	const graphRef = useRef<HTMLDivElement>(null);
 	const dimensions = useResizeObserver(graphRef);
-	const { maxTime, minTime } = useAppTimeRange();
+	const { maxTime, minTime } = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 	const start = useMemo(
 		() => Math.floor(Number(minTime) / 1000000000),
 		[minTime],
@@ -179,39 +184,32 @@ function GraphView({
 	return (
 		<div className="inspect-metrics-graph-view" ref={graphRef}>
 			<div className="inspect-metrics-graph-view-header">
-				<div className="inspect-metrics-graph-view-labels">
-					<span
-						className="inspect-metrics-graph-view-label"
-						data-testid="inspect-metric-name"
+				<Button.Group>
+					<Button
+						className="metric-name-button-label"
+						size="middle"
+						icon={
+							MetricTypeIcon && metricType ? (
+								<MetricTypeIcon
+									size={14}
+									color={METRIC_TYPE_TO_COLOR_MAP[metricType]}
+								/>
+							) : null
+						}
+						disabled
 					>
-						{MetricTypeIcon && metricType && (
-							<MetricTypeIcon size={14} color={METRIC_TYPE_TO_COLOR_MAP[metricType]} />
-						)}
-						<Typography
-							variant="paragraph"
-							size="base"
-							weight="regular"
-							color="inherit"
-							as="span"
-							textOverflow="wrap"
-						>
-							{metricName}
-						</Typography>
-					</span>
-					<span data-testid="inspect-time-series-count">
-						<Typography
-							variant="paragraph"
-							size="base"
-							weight="regular"
-							color="secondary"
-							as="span"
-							textOverflow="wrap"
-						>
-							{/* First time series in that of timestamps. Hence -1 */}
-							{`${formattedInspectMetricsTimeSeries.length - 1} time series`}
-						</Typography>
-					</span>
-				</div>
+						{metricName}
+					</Button>
+					<Button
+						className="time-series-button-label"
+						size="middle"
+						disabled
+						data-testid="inspect-time-series-count"
+					>
+						{/* First time series in that of timestamps. Hence -1 */}
+						{`${formattedInspectMetricsTimeSeries.length - 1} time series`}
+					</Button>
+				</Button.Group>
 				<div className="view-toggle-button">
 					<Switch
 						testId="inspect-view-toggle"
@@ -242,7 +240,7 @@ function GraphView({
 			<div className="graph-view-container">
 				{viewType === 'graph' &&
 					(isInspectMetricsRefetching ? (
-						<Skeleton />
+						<Skeleton active />
 					) : (
 						<Uplot data={formattedInspectMetricsTimeSeries} options={options} />
 					))}

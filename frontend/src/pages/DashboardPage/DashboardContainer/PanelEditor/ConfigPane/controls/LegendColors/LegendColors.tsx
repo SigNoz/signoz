@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Search } from '@signozhq/icons';
 import { Typography } from '@signozhq/ui/typography';
-import { Input } from '@signozhq/ui/input';
+import { Input } from 'antd';
 import type { DashboardtypesLegendDTOCustomColors } from 'api/generated/services/sigNoz.schemas';
-import VirtualList from 'components/VirtualList/VirtualList';
+import { Virtuoso } from 'react-virtuoso';
 
 import type { LegendSeries } from 'pages/DashboardPage/DashboardContainer/Panels/utils/legendSeries';
 import LegendColorRow from './LegendColorRow';
@@ -16,8 +16,6 @@ import {
 
 import styles from './LegendColors.module.scss';
 
-const ROW_HEIGHT = 34;
-
 interface LegendColorsProps {
 	/** Panel's resolved series (from the shared preview query). */
 	series: LegendSeries[];
@@ -27,7 +25,7 @@ interface LegendColorsProps {
 
 /**
  * Per-series color overrides for the legend: a searchable, virtualized list of the
- * panel's resolved series, each with a ColorPicker swatch. Picking a color writes
+ * panel's resolved series, each with an antd ColorPicker swatch. Picking a color writes
  * `{ [seriesLabel]: hex }` into `legend.customColors` — the same label the chart keys its
  * color lookup on; Reset drops the override. Virtualized so panels with hundreds of
  * series stay responsive. Until the query produces series, shows a hint.
@@ -59,7 +57,7 @@ function LegendColors({
 	return (
 		<div className={styles.container} data-testid="panel-editor-v2-legend-colors">
 			<Input
-				testId="panel-editor-v2-legend-search"
+				data-testid="panel-editor-v2-legend-search"
 				placeholder="Search series…"
 				value={query}
 				prefix={<Search size={14} />}
@@ -77,10 +75,9 @@ function LegendColors({
 					No series match “{query}”.
 				</Typography>
 			) : (
-				<VirtualList
+				<Virtuoso
 					className={styles.list}
-					style={{ height: Math.min(filtered.length * ROW_HEIGHT, 240) }}
-					estimatedItemSize={ROW_HEIGHT}
+					style={{ height: Math.min(filtered.length * 34, 240) }}
 					data={filtered}
 					itemContent={(_, s): JSX.Element => (
 						<LegendColorRow

@@ -1,6 +1,7 @@
 import React from 'react';
-import { Dialog } from '@signozhq/ui/dialog';
-import { CircleAlert } from '@signozhq/icons';
+import { Color } from '@signozhq/design-tokens';
+import { Button, Modal } from 'antd';
+import { CircleAlert, X } from '@signozhq/icons';
 import KeyValueLabel from 'periscope/components/KeyValueLabel';
 import { useAppContext } from 'providers/App/App';
 import APIError from 'types/api/error';
@@ -12,13 +13,27 @@ import { Badge } from '@signozhq/ui/badge';
 
 type Props = {
 	error: APIError;
-	triggerComponent?: React.ReactElement<{ onClick?: () => void }>;
+	triggerComponent?: React.ReactElement;
 	onClose?: () => void;
 	open?: boolean;
 };
 
+// Above every `@signozhq/ui` dialog (`--dialog-z-index: 1001`, plus one per
+// nested layer), so the error shows over the dialog whose action failed.
+// TODO: temporary. Drop it once this moves to the `@signozhq/ui` Dialog, which
+// stacks above the layer that opened it.
+const ERROR_MODAL_Z_INDEX = 2000;
+
+const classNames = {
+	body: 'error-modal__body',
+	mask: 'error-modal__mask',
+	header: 'error-modal__header',
+	footer: 'error-modal__footer',
+	content: 'error-modal__content',
+};
+
 function ErrorModal({
-	open = false,
+	open,
 	error,
 	triggerComponent,
 	onClose,
@@ -59,24 +74,45 @@ function ErrorModal({
 				})
 			)}
 
-			<Dialog
-				open={Boolean(visible)}
-				title="Error"
-				onClose={handleClose}
-				testId="error-modal"
+			<Modal
+				open={visible}
+				footer={<div className="error-modal__footer" />}
+				title={
+					<>
+						{versionDataPayload ? (
+							<KeyValueLabel
+								badgeKey={versionDataPayload.ee === 'Y' ? 'ENTERPRISE' : 'COMMUNITY'}
+								badgeValue={versionDataPayload.version}
+							/>
+						) : (
+							<div className="error-modal__version-placeholder" />
+						)}
+						<Button
+							type="default"
+							className="close-button"
+							onClick={handleClose}
+							data-testid="close-button"
+						>
+							<X size={16} color={Color.BG_VANILLA_400} />
+						</Button>
+					</>
+				}
+				onCancel={handleClose}
+				closeIcon={false}
+				classNames={classNames}
+				wrapClassName="error-modal__wrap"
+				zIndex={ERROR_MODAL_Z_INDEX}
 			>
-				{versionDataPayload && (
-					<div className="error-modal__version">
-						<KeyValueLabel
-							badgeKey={versionDataPayload.ee === 'Y' ? 'ENTERPRISE' : 'COMMUNITY'}
-							badgeValue={versionDataPayload.version}
-						/>
-					</div>
-				)}
 				<ErrorContent error={error} />
-			</Dialog>
+			</Modal>
 		</>
 	);
 }
+
+ErrorModal.defaultProps = {
+	onClose: undefined,
+	triggerComponent: null,
+	open: false,
+};
 
 export default ErrorModal;

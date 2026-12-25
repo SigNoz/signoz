@@ -176,7 +176,7 @@ export function tanstackDriver(
 			// Skeletons carry the same testids as real rows, so row keys read back
 			// as placeholders while they are up. Short budget: the data has arrived
 			// by now and the skeletons are one render away.
-			await expect(table().getByTestId('tanstack-cell-skeleton')).toHaveCount(0, {
+			await expect(table().locator('.ant-skeleton')).toHaveCount(0, {
 				timeout: 10_000,
 			});
 		},
@@ -309,11 +309,12 @@ export function tanstackDriver(
 			}
 			const select = page.getByTestId(options.groupBySelectTestId);
 			await expect(select).toBeVisible();
+			// antd Select: the search input is readonly until the dropdown opens, so
+			// click first and type through the keyboard. Pick by exact title —
+			// `hasText` would also match a longer key containing this one.
 			await select.click();
 			await page.keyboard.type(attribute);
-			await page
-				.getByTestId(`${options.groupBySelectTestId}-item-${attribute}`)
-				.click();
+			await page.locator(`.ant-select-item-option[title="${attribute}"]`).click();
 			await expect(page).toHaveURL(
 				new RegExp(`groupBy=[^&]*${attribute.replace(/\./g, '\\.')}`),
 			);
@@ -327,7 +328,7 @@ export function tanstackDriver(
 			}
 			const select = page.getByTestId(options.groupBySelectTestId);
 			await select.hover();
-			await page.getByTestId(`${options.groupBySelectTestId}-clear`).click();
+			await select.locator('.ant-select-clear').click();
 			await expect(async () => {
 				expect(new URL(page.url()).searchParams.get('groupBy')).toBeNull();
 			}).toPass();

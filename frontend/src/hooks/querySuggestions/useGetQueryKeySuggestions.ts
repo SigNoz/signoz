@@ -1,9 +1,5 @@
 import { useMemo } from 'react';
-import {
-	useQuery,
-	UseQueryOptions,
-	UseQueryResult,
-} from '@tanstack/react-query';
+import { useQuery, UseQueryOptions, UseQueryResult } from 'react-query';
 import { getKeySuggestions } from 'api/querySuggestions/getKeySuggestions';
 import { AxiosError, AxiosResponse } from 'axios';
 import {

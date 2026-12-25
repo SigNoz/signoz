@@ -7,6 +7,10 @@
 	justify-content: center;
 	width: 100%;
 
+	.ant-btn-icon {
+		margin: 0 !important;
+	}
+
 	&__content {
 		width: calc(100% - 30px);
 		max-width: 736px;
@@ -18,10 +22,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
-		&-skeleton {
-			height: 82px;
-			padding: 8px 16px;
-			border: 1px solid var(--l1-border);
+		.ant-skeleton-button {
+			height: 82px !important;
 		}
 	}
 }

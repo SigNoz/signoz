@@ -1,22 +1,26 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
-import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
+// eslint-disable-next-line no-restricted-imports
+import { useDispatch, useSelector } from 'react-redux';
 import Col from 'periscope/components/Col/Col';
 import Row from 'periscope/components/Row/Row';
 import { navigate } from 'lib/router/navigation';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import logEvent from 'api/common/logEvent';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { ViewMenuAction } from 'container/WidgetCard/config';
 import GridCard from 'container/WidgetCard/Card';
-import { ViewTracesButton } from 'container/MetricsApplication/Cards';
+import { Card } from 'container/WidgetCard/styles';
+import { Button } from 'container/MetricsApplication/Tabs/styles';
 import { useGraphClickHandler } from 'container/MetricsApplication/Tabs/util';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { OnClickPluginOpts } from 'lib/uPlotLib/plugins/onClickPlugin';
 import { getStartAndEndTimesInMilliseconds } from 'pages/MessagingQueues/MessagingQueuesUtils';
+import { UpdateTimeInterval } from 'store/actions';
+import { AppState } from 'store/reducers';
 import { DataSource } from 'types/common/queryBuilder';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import {
 	applyCeleryFilterOnWidgetData,
@@ -30,7 +34,6 @@ import {
 } from './CeleryTaskGraphUtils';
 
 import './CeleryTaskGraph.style.scss';
-import PanelCard from 'container/WidgetCard/PanelCard';
 
 interface TabData {
 	label: string;
@@ -50,7 +53,8 @@ function CeleryTaskLatencyGraph({
 	queryEnabled: boolean;
 	checkIfDataExists?: (isDataAvailable: boolean) => void;
 }): JSX.Element {
-	const pathname = useAppPathname();
+	const { pathname } = useAppLocation();
+	const dispatch = useDispatch();
 	const urlQuery = useUrlQuery();
 	const isDarkMode = useIsDarkMode();
 
@@ -83,10 +87,10 @@ function CeleryTaskLatencyGraph({
 			navigate(generatedUrl);
 
 			if (startTimestamp !== endTimestamp) {
-				updateTimeInterval('custom', [startTimestamp, endTimestamp]);
+				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
 			}
 		},
-		[pathname, urlQuery],
+		[dispatch, pathname, urlQuery],
 	);
 
 	const selectedFilters = useMemo(
@@ -99,7 +103,9 @@ function CeleryTaskLatencyGraph({
 		[urlQuery],
 	);
 
-	const { minTime, maxTime } = useAppTimeRange();
+	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 
 	const celeryTaskLatencyData = useMemo(
 		() => celeryTaskLatencyWidgetData(graphState, minTime, maxTime),
@@ -156,7 +162,7 @@ function CeleryTaskLatencyGraph({
 	}, [entityData, navigateToExplorer, selectedTimeStamp]);
 
 	return (
-		<PanelCard
+		<Card
 			isDarkMode={isDarkMode}
 			$panelType={PANEL_TYPES.TIME_SERIES}
 			className="celery-task-graph-task-latency"
@@ -185,7 +191,14 @@ function CeleryTaskLatencyGraph({
 			<div className="celery-task-graph-grid-content">
 				{graphState === CeleryTaskGraphState.P99 && (
 					<>
-						<ViewTracesButton id="Celery_p99_latency_button" onClick={goToTraces} />
+						<Button
+							type="default"
+							size="small"
+							id="Celery_p99_latency_button"
+							onClick={goToTraces}
+						>
+							View Traces
+						</Button>
 						<GridCard
 							widget={updatedWidgetData}
 							headerMenuList={[...ViewMenuAction]}
@@ -199,7 +212,14 @@ function CeleryTaskLatencyGraph({
 
 				{graphState === CeleryTaskGraphState.P95 && (
 					<>
-						<ViewTracesButton id="Celery_p95_latency_button" onClick={goToTraces} />
+						<Button
+							type="default"
+							size="small"
+							id="Celery_p95_latency_button"
+							onClick={goToTraces}
+						>
+							View Traces
+						</Button>
 						<GridCard
 							widget={updatedWidgetData}
 							headerMenuList={[...ViewMenuAction]}
@@ -212,7 +232,14 @@ function CeleryTaskLatencyGraph({
 				)}
 				{graphState === CeleryTaskGraphState.P90 && (
 					<>
-						<ViewTracesButton id="Celery_p90_latency_button" onClick={goToTraces} />
+						<Button
+							type="default"
+							size="small"
+							id="Celery_p90_latency_button"
+							onClick={goToTraces}
+						>
+							View Traces
+						</Button>
 						<GridCard
 							widget={updatedWidgetData}
 							headerMenuList={[...ViewMenuAction]}
@@ -224,8 +251,12 @@ function CeleryTaskLatencyGraph({
 					</>
 				)}
 			</div>
-		</PanelCard>
+		</Card>
 	);
 }
 
 export default CeleryTaskLatencyGraph;
+
+CeleryTaskLatencyGraph.defaultProps = {
+	checkIfDataExists: undefined,
+};

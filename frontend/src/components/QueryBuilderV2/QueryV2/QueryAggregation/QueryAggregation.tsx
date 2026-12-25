@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { Tooltip } from 'antd';
 import InputWithLabel from 'components/InputWithLabel/InputWithLabel';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import {
@@ -100,7 +100,7 @@ function QueryAggregationOptions({
 									</div>
 								)
 							}
-							side="top"
+							placement="top"
 						>
 							<div
 								className="metrics-aggregation-section-content-item-label"
@@ -128,5 +128,11 @@ function QueryAggregationOptions({
 		</div>
 	);
 }
+
+QueryAggregationOptions.defaultProps = {
+	panelType: null,
+	onChange: undefined,
+	fieldsConfig: undefined,
+};
 
 export default QueryAggregationOptions;

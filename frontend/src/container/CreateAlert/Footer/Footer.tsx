@@ -24,7 +24,7 @@ import {
 	invalidateGetRuleByID,
 	invalidateListRulesV3,
 } from 'api/generated/services/rules';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 
 function Footer(): JSX.Element {
 	const {

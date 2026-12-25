@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Input } from '@signozhq/ui/input';
-import { Collapse } from '@signozhq/ui/collapse';
-import { Dialog } from '@signozhq/ui/dialog';
+import { Collapse, Modal } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { getYAxisFormattedValue } from 'components/Graph/yAxisConfig';
 import { Diamond } from '@signozhq/icons';
@@ -66,104 +65,125 @@ function EventsTable(props: IEventsTableProps): JSX.Element {
 						return (
 							<div className={styles.event} key={eventKey}>
 								<Collapse
-									size="sm"
-									variant="outlined"
-									defaultExpanded
-									prefix={<Diamond size={14} className={styles.diamond} />}
-									title={name}
-								>
-									<div className={styles.eventDetails}>
-										<div className={styles.attributeContainer} key="timeUnixNano">
-											<Typography
-												variant="paragraph"
-												size="base"
-												weight="regular"
-												color="secondary"
-												as="span"
-												textOverflow="wrap"
-											>
-												Start Time
-											</Typography>
-											{startTime !== undefined && (
-												<div className={styles.timestampContainer}>
-													<div className={styles.attributeValue}>
+									size="small"
+									defaultActiveKey="1"
+									expandIconPosition="right"
+									items={[
+										{
+											key: '1',
+											label: (
+												<div className={styles.collapseTitle}>
+													<Diamond size={14} className={styles.diamond} />
+													<Typography
+														variant="paragraph"
+														size="base"
+														weight="regular"
+														color="inherit"
+														as="span"
+														textOverflow="wrap"
+													>
+														{name}
+													</Typography>
+												</div>
+											),
+											children: (
+												<div className={styles.eventDetails}>
+													<div className={styles.attributeContainer} key="timeUnixNano">
 														<Typography
 															variant="paragraph"
 															size="base"
 															weight="regular"
-															color="main"
-															as="p"
+															color="secondary"
+															as="span"
 															textOverflow="wrap"
 														>
-															{getYAxisFormattedValue(
-																`${(timeUnixNano || 0) / 1e6 - startTime}`,
-																'ms',
-															)}
+															Start Time
 														</Typography>
-													</div>
-													<Typography
-														variant="paragraph"
-														size="base"
-														weight="regular"
-														color="secondary"
-														as="span"
-														textOverflow="wrap"
-													>
-														since trace start
-													</Typography>
-												</div>
-											)}
-											<div className={styles.timestampContainer}>
-												<div className={styles.attributeValue}>
-													<Typography
-														variant="paragraph"
-														size="base"
-														weight="regular"
-														color="main"
-														as="p"
-														textOverflow="wrap"
-													>
-														{getYAxisFormattedValue(
-															`${(timeUnixNano || 0) / 1e6 - span.timestamp}`,
-															'ms',
+														{startTime !== undefined && (
+															<div className={styles.timestampContainer}>
+																<div className={styles.attributeValue}>
+																	<Typography
+																		variant="paragraph"
+																		size="base"
+																		weight="regular"
+																		color="main"
+																		as="p"
+																		textOverflow="wrap"
+																	>
+																		{getYAxisFormattedValue(
+																			`${(timeUnixNano || 0) / 1e6 - startTime}`,
+																			'ms',
+																		)}
+																	</Typography>
+																</div>
+																<Typography
+																	variant="paragraph"
+																	size="base"
+																	weight="regular"
+																	color="secondary"
+																	as="span"
+																	textOverflow="wrap"
+																>
+																	since trace start
+																</Typography>
+															</div>
 														)}
-													</Typography>
+														<div className={styles.timestampContainer}>
+															<div className={styles.attributeValue}>
+																<Typography
+																	variant="paragraph"
+																	size="base"
+																	weight="regular"
+																	color="main"
+																	as="p"
+																	textOverflow="wrap"
+																>
+																	{getYAxisFormattedValue(
+																		`${(timeUnixNano || 0) / 1e6 - span.timestamp}`,
+																		'ms',
+																	)}
+																</Typography>
+															</div>
+															<Typography
+																variant="paragraph"
+																size="base"
+																weight="regular"
+																color="secondary"
+																as="span"
+																textOverflow="wrap"
+															>
+																since span start
+															</Typography>
+														</div>
+													</div>
+													{attributeMap &&
+														Object.keys(attributeMap).map((attributeKey) => (
+															<EventAttribute
+																key={attributeKey}
+																attributeKey={attributeKey}
+																attributeValue={attributeMap[attributeKey]}
+																onExpand={showAttributeModal}
+															/>
+														))}
 												</div>
-												<Typography
-													variant="paragraph"
-													size="base"
-													weight="regular"
-													color="secondary"
-													as="span"
-													textOverflow="wrap"
-												>
-													since span start
-												</Typography>
-											</div>
-										</div>
-										{attributeMap &&
-											Object.keys(attributeMap).map((attributeKey) => (
-												<EventAttribute
-													key={attributeKey}
-													attributeKey={attributeKey}
-													attributeValue={attributeMap[attributeKey]}
-													onExpand={showAttributeModal}
-												/>
-											))}
-									</div>
-								</Collapse>
+											),
+										},
+									]}
+								/>
 							</div>
 						);
 					})}
 			</div>
-			<Dialog
-				title={modalContent?.title ?? ''}
+			<Modal
+				title={modalContent?.title}
 				open={!!modalContent}
-				onClose={handleCancel}
-				width="extra-wide"
+				onCancel={handleCancel}
+				footer={null}
+				width="80vw"
+				centered
 			>
 				<pre className={styles.fullView}>{modalContent?.content}</pre>
-			</Dialog>
+			</Modal>
 		</div>
 	);
 }

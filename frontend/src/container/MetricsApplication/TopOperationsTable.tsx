@@ -1,16 +1,26 @@
-import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import { useRef } from 'react';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import { useAppParams } from 'lib/router/useAppParams';
+import { Search } from '@signozhq/icons';
+import {
+	InputRef,
+	TableColumnsType as ColumnsType,
+	TableColumnType as ColumnType,
+} from 'antd';
 import { Switch } from '@signozhq/ui/switch';
 import { Button } from '@signozhq/ui/button';
-import { ResizeTable, type ResizeTableColumn } from 'components/ResizeTable';
+import { ResizeTable } from 'components/ResizeTable';
 import TextToolTip from 'components/TextToolTip';
 import Download from 'container/Download/Download';
 import { filterDropdown } from 'container/ServiceApplication/Filter/FilterDropdown';
 import useResourceAttribute from 'hooks/useResourceAttribute';
 import { convertRawQueriesToTraceSelectedTags } from 'hooks/useResourceAttribute/utils';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
+import { AppState } from 'store/reducers';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { Query, TagFilterItem } from 'types/api/queryBuilder/queryBuilderData';
+import { GlobalReducer } from 'types/reducer/globalTime';
 import { v4 as uuid } from 'uuid';
 
 import { useGetAPMToTracesQueries } from './Tabs/util';
@@ -28,10 +38,13 @@ function TopOperationsTable({
 	isEntryPoint,
 	onEntryPointToggle,
 }: TopOperationsTableProps): JSX.Element {
+	const searchInput = useRef<InputRef>(null);
 	const { servicename: encodedServiceName } = useAppParams<'servicename'>();
 	const { safeNavigate } = useSafeNavigate();
 	const servicename = decodeURIComponent(encodedServiceName || '');
-	const { minTime, maxTime } = useAppTimeRange();
+	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 	const { queries } = useResourceAttribute();
 
 	const selectedTraceTags: string = JSON.stringify(
@@ -87,13 +100,19 @@ function TopOperationsTable({
 		});
 	};
 
-	const getSearchOption = (): ResizeTableColumn<TopOperationList> => ({
+	const getSearchOption = (): ColumnType<TopOperationList> => ({
 		filterDropdown,
+		filterIcon: <Search size="md" />,
 		onFilter: (value, record): boolean =>
 			record.name
 				.toString()
 				.toLowerCase()
 				.includes((value as string).toLowerCase()),
+		onFilterDropdownOpenChange: (visible): void => {
+			if (visible) {
+				setTimeout(() => searchInput.current?.select(), 100);
+			}
+		},
 		render: (text: string): JSX.Element => (
 			<Button
 				variant="link"
@@ -116,7 +135,7 @@ function TopOperationsTable({
 		),
 	});
 
-	const columns: ResizeTableColumn<TopOperationList>[] = [
+	const columns: ColumnsType<TopOperationList> = [
 		{
 			title: 'Name',
 			dataIndex: 'name',
@@ -128,7 +147,7 @@ function TopOperationsTable({
 			title: 'P50  (in ms)',
 			dataIndex: 'p50',
 			key: 'p50',
-			width: 84,
+			width: 50,
 			sorter: (a: TopOperationList, b: TopOperationList): number => a.p50 - b.p50,
 			render: (value: number): string => (value / 1_000_000).toFixed(2),
 		},
@@ -136,7 +155,7 @@ function TopOperationsTable({
 			title: 'P95  (in ms)',
 			dataIndex: 'p95',
 			key: 'p95',
-			width: 84,
+			width: 50,
 			sorter: (a: TopOperationList, b: TopOperationList): number => a.p95 - b.p95,
 			render: (value: number): string => (value / 1_000_000).toFixed(2),
 		},
@@ -144,7 +163,7 @@ function TopOperationsTable({
 			title: 'P99  (in ms)',
 			dataIndex: 'p99',
 			key: 'p99',
-			width: 84,
+			width: 50,
 			sorter: (a: TopOperationList, b: TopOperationList): number => a.p99 - b.p99,
 			render: (value: number): string => (value / 1_000_000).toFixed(2),
 		},
@@ -152,7 +171,7 @@ function TopOperationsTable({
 			title: 'Number of Calls',
 			dataIndex: 'numCalls',
 			key: 'numCalls',
-			width: 110,
+			width: 50,
 			sorter: (a: TopOperationList, b: TopOperationList): number =>
 				a.numCalls - b.numCalls,
 		},
@@ -160,7 +179,7 @@ function TopOperationsTable({
 			title: 'Error Rate',
 			dataIndex: 'errorCount',
 			key: 'errorCount',
-			width: 90,
+			width: 50,
 			sorter: (first: TopOperationList, second: TopOperationList): number =>
 				getErrorRate(first) - getErrorRate(second),
 			render: (_, record: TopOperationList): string =>
@@ -185,11 +204,13 @@ function TopOperationsTable({
 	return (
 		<div className="top-operation" data-testid="top-operations">
 			<div className="top-operation__controls">
-				<Download
-					data={downloadableData}
-					isLoading={isLoading}
-					fileName={`top-operations-${servicename}`}
-				/>
+				<div className="top-operation__download">
+					<Download
+						data={downloadableData}
+						isLoading={isLoading}
+						fileName={`top-operations-${servicename}`}
+					/>
+				</div>
 				<div className="top-operation__entry-point">
 					<Switch
 						testId="top-operations-entrypoint-toggle"
@@ -215,6 +236,7 @@ function TopOperationsTable({
 				title={(): string =>
 					isEntryPoint ? 'Key Entrypoint Operations' : 'Key Operations'
 				}
+				tableLayout="fixed"
 				dataSource={data}
 				rowKey="name"
 				pagination={paginationConfig}

@@ -53,62 +53,48 @@
 	flex-wrap: nowrap;
 }
 
-.updated {
+.select {
 	flex: none;
+
+	// Match the search bar: near-black background, --l2-border border.
+	:global(.ant-select-selector) {
+		background-color: var(--l1-background) !important;
+		border-color: var(--l2-border) !important;
+	}
+}
+
+// The single-select (Updated) is compact; the multi-select (Created-by) is wider
+// to fit a truncated pill + "+N" + clear.
+.selectNarrow {
 	width: 140px;
 }
 
-// Fits a truncated pill + "+N" + clear.
-.select {
-	// Match the search bar: near-black background, --l2-border border.
-	--select-shell-background: var(--l1-background);
-	--select-shell-border: var(--l2-border);
-
-	flex: none;
+.selectWide {
 	width: 240px;
+
+	// Keep the pills on one line and let the first pill shrink + ellipsis to fill
+	// the available width (antd sets `flex: none` on tags, so allow the pill to
+	// shrink; keep the "+N" count and the search area intact).
+	:global(.ant-select-selection-overflow) {
+		flex-wrap: nowrap;
+	}
+
+	:global(.ant-select-selection-overflow-item) {
+		flex-shrink: 1;
+		min-width: 0;
+	}
+
+	:global(.ant-select-selection-overflow-item-rest),
+	:global(.ant-select-selection-overflow-item-suffix) {
+		flex-shrink: 0;
+	}
 }
 
-.popup {
-	z-index: 1050;
-	border: 1px solid var(--l2-border);
-	border-radius: 2px;
-	background-color: var(--l2-background);
-	box-shadow: 0 6px 16px 0 color-mix(in srgb, var(--bg-ink-500) 40%, transparent);
-}
-
-.options {
-	max-height: 256px;
-	padding: 4px;
-	overflow-y: auto;
-	overscroll-behavior: contain;
-}
-
-.noOptions {
-	display: flex;
-	justify-content: center;
-	padding: 12px;
-}
-
-// Multi-select option: a presentational checkbox + label (the row handles the toggle).
+// Multi-select option: a presentational checkbox + label (antd handles the toggle).
 .checkOption {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 5px 12px;
-	border-radius: 2px;
-	cursor: pointer;
-}
-
-.isSelected {
-	background-color: color-mix(
-		in srgb,
-		var(--primary-background) 15%,
-		transparent
-	);
-}
-
-.isActive {
-	background-color: var(--l1-border);
 }
 
 .checkOptionBox {
@@ -116,4 +102,10 @@
 	display: flex;
 	flex-shrink: 0;
 	pointer-events: none;
+}
+
+.checkOptionLabel {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }

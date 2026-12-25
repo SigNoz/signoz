@@ -30,6 +30,10 @@
 		display: flex;
 		align-items: flex-start;
 		gap: 8px;
+
+		.ant-form-item {
+			margin-bottom: 0;
+		}
 	}
 
 	&__field {

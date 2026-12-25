@@ -1,9 +1,9 @@
-import { ParsedTimeRange } from 'store/globalTime/types';
+import { GlobalTime } from 'types/actions/globalTime';
 import { Tags } from 'hooks/useResourceAttribute/types';
 
 export type Props = {
-	start: ParsedTimeRange['minTime'];
-	end: ParsedTimeRange['minTime'];
+	start: GlobalTime['minTime'];
+	end: GlobalTime['minTime'];
 	exceptionType: string;
 	serviceName: string;
 	tags: Tags[];

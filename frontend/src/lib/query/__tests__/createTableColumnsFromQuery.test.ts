@@ -80,7 +80,7 @@ describe('compareTableColumnValues', () => {
 		const numberCell = row(200); // numeric string "200" becomes the number 200
 		const naCell = row('N/A'); // null becomes the string "N/A"
 
-		// Both orderings — the sort compares pairs in both directions.
+		// Both orderings — antd's sorter compares pairs in both directions.
 		expect(() =>
 			compareTableColumnValues(numberCell, naCell, 'col'),
 		).not.toThrow();

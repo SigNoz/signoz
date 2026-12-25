@@ -1,12 +1,13 @@
+import update from 'react-addons-update';
+import { TableColumnType as ColumnType } from 'antd';
 import { DEPRECATED_OPERATORS } from 'constants/antlrQueryConstants';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import dayjs from 'dayjs';
 import { cloneDeep } from 'lodash-es';
 import { TagFilter } from 'types/api/queryBuilder/queryBuilderData';
-import { PipelineData, ProcessorData } from 'types/api/pipeline/def';
+import { ProcessorData } from 'types/api/pipeline/def';
 
-import { PipelineTableColumn } from './PipelineTable/types';
-import TableComponents from './TableComponents';
+import TableComponents, { Record } from './TableComponents';
 
 function toCanonicalFilterOperator(op: string): string {
 	const normalized = op.trim();
@@ -137,22 +138,26 @@ export function getUpdatedRow<T>(
 	dragIndex: number,
 	hoverIndex: number,
 ): Array<T> {
-	const updatedRows = [...data];
-	const [draggedRow] = updatedRows.splice(dragIndex, 1);
-	updatedRows.splice(hoverIndex, 0, draggedRow);
-	return updatedRows;
+	return update(data, {
+		$splice: [
+			[dragIndex, 1],
+			[hoverIndex, 0, data[dragIndex]],
+		],
+	});
 }
 
-export function getTableColumn<T extends PipelineData | ProcessorData>(
-	columnData: Array<Omit<PipelineTableColumn<T>, 'align' | 'render'>>,
-): Array<PipelineTableColumn<T>> {
-	return columnData.map(({ title, key, width }) => ({
+export function getTableColumn<T>(
+	columnData: Array<ColumnType<T>>,
+): Array<ColumnType<T>> {
+	return columnData.map(({ title, key, dataIndex, ellipsis, width }) => ({
 		title,
+		dataIndex,
 		key,
 		align: key === 'id' ? 'right' : 'left',
+		ellipsis,
 		width,
-		render: (record): JSX.Element => (
-			<TableComponents columnKey={key} record={record} />
+		render: (record: Record): JSX.Element => (
+			<TableComponents columnKey={String(key)} record={record} />
 		),
 	}));
 }

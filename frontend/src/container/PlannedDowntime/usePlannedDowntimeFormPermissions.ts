@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useMemo } from 'react';
+import type { DefaultOptionType } from 'antd/es/select';
 import type { AlertmanagertypesPlannedMaintenanceDTO } from 'api/generated/services/sigNoz.schemas';
 import {
 	buildPlannedMaintenanceAttachPermission,
@@ -27,14 +28,13 @@ import { useLinkPickerAccess } from 'lib/authz/hooks/useLinkPickerAccess/useLink
 import { useAppContext } from 'providers/App/App';
 
 import { getDowntimeSaveChecks } from './downtimeSaveChecks';
-import type { DowntimeAlertOption } from './types';
 
 interface UsePlannedDowntimeFormPermissionsArgs {
 	initialValues: Partial<AlertmanagertypesPlannedMaintenanceDTO>;
 	isEditMode: boolean;
-	alertOptions: DowntimeAlertOption[];
+	alertOptions: DefaultOptionType[];
 	isAllRules: boolean;
-	selectedRules: DowntimeAlertOption[];
+	selectedRules: DefaultOptionType[];
 }
 
 export interface UsePlannedDowntimeFormPermissionsReturn {
@@ -53,7 +53,7 @@ export interface UsePlannedDowntimeFormPermissionsReturn {
 	onPickerVisibleChange: (open: boolean) => void;
 }
 
-const toIds = (options: DowntimeAlertOption[]): string[] =>
+const toIds = (options: DefaultOptionType[]): string[] =>
 	options
 		.map((option) => option.value)
 		.filter((value) => value !== undefined && value !== null)

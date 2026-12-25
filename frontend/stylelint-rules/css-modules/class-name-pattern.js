@@ -60,6 +60,7 @@ const DEFAULT_THIRD_PARTY_PREFIXES = [
 	'uplot-', // uPlot
 	'u-', // uPlot legacy
 	'leaflet-', // Leaflet
+	'monaco-', // Monaco editor
 	'react-resizable', // react-resizable
 	'cm-', // CodeMirror
 ];

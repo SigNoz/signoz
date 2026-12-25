@@ -1,9 +1,8 @@
-import { useCallback, useMemo } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useCallback, useEffect, useMemo } from 'react';
 import { ArrowLeft, ArrowRight } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
-import { Select, SelectItemKind } from '@signozhq/ui/select';
+import { Form, Select } from 'antd';
 import { ErrorResponseHandlerForGeneratedAPIs } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import { useForgotPassword } from 'api/generated/services/users';
 import AuthError from 'components/AuthError/AuthError';
@@ -36,9 +35,10 @@ function ForgotPassword({
 	orgId,
 	orgs,
 }: ForgotPasswordRouteState): JSX.Element {
+	const [form] = Form.useForm<FormValues>();
 	const {
 		mutate: forgotPasswordMutate,
-		isPending: isLoading,
+		isLoading,
 		isSuccess,
 		error: mutationError,
 	} = useForgotPassword();
@@ -67,12 +67,15 @@ function ForgotPassword({
 		return undefined;
 	}, [orgId, orgs]);
 
-	const { control, register, handleSubmit, watch } = useForm<FormValues>({
-		values: { email, orgId: initialOrgId ?? '' },
-	});
+	const watchedEmail = Form.useWatch('email', form);
+	const selectedOrgId = Form.useWatch('orgId', form);
 
-	const watchedEmail = watch('email');
-	const selectedOrgId = watch('orgId');
+	useEffect(() => {
+		form.setFieldsValue({
+			email,
+			orgId: initialOrgId,
+		});
+	}, [email, form, initialOrgId]);
 
 	const hasMultipleOrgs = orgs.length > 1;
 
@@ -86,25 +89,23 @@ function ForgotPassword({
 		return currentOrgId ? undefined : 'Select an organization first';
 	}, [watchedEmail, selectedOrgId, initialOrgId, hasMultipleOrgs]);
 
-	const onSubmit = useCallback(
-		(values: FormValues): void => {
-			const currentOrgId = hasMultipleOrgs ? values.orgId : initialOrgId;
+	const handleSubmit = useCallback((): void => {
+		const values = form.getFieldsValue();
+		const currentOrgId = hasMultipleOrgs ? values.orgId : initialOrgId;
 
-			if (!currentOrgId) {
-				return;
-			}
+		if (!currentOrgId) {
+			return;
+		}
 
-			// Call the forgot password API
-			forgotPasswordMutate({
-				data: {
-					email: values.email,
-					orgId: currentOrgId,
-					frontendBaseURL: getBaseUrl(),
-				},
-			});
-		},
-		[forgotPasswordMutate, initialOrgId, hasMultipleOrgs],
-	);
+		// Call the forgot password API
+		forgotPasswordMutate({
+			data: {
+				email: values.email,
+				orgId: currentOrgId,
+				frontendBaseURL: getBaseUrl(),
+			},
+		});
+	}, [form, forgotPasswordMutate, initialOrgId, hasMultipleOrgs]);
 
 	const handleBackToLogin = useCallback((): void => {
 		navigate(ROUTES.LOGIN);
@@ -118,7 +119,15 @@ function ForgotPassword({
 	// Form screen
 	return (
 		<div className="login-form-container">
-			<form onSubmit={handleSubmit(onSubmit)} className="forgot-password-form">
+			<Form
+				form={form}
+				onFinish={handleSubmit}
+				className="forgot-password-form"
+				initialValues={{
+					email,
+					orgId: initialOrgId,
+				}}
+			>
 				<div className="login-form-header">
 					<div className="login-form-emoji">
 						<img src={tvUrl} alt="TV" width="32" height="32" />
@@ -134,15 +143,16 @@ function ForgotPassword({
 						<label className="forgot-password-label" htmlFor="forgotPasswordEmail">
 							Email address
 						</label>
-						<Input
-							type="email"
-							id="forgotPasswordEmail"
-							testId="email"
-							required
-							disabled
-							disabledTooltip={undefined}
-							{...register('email')}
-						/>
+						<Form.Item name="email">
+							<Input
+								type="email"
+								id="forgotPasswordEmail"
+								testId="email"
+								required
+								disabled
+								disabledTooltip={undefined}
+							/>
+						</Form.Item>
 					</div>
 
 					{hasMultipleOrgs && (
@@ -150,34 +160,21 @@ function ForgotPassword({
 							<label className="forgot-password-label" htmlFor="orgId">
 								Organization Name
 							</label>
-							<Controller
-								control={control}
+							<Form.Item
 								name="orgId"
-								rules={{ required: 'Please select your organization' }}
-								render={({ field, fieldState }): JSX.Element => (
-									<>
-										<Select
-											id="orgId"
-											testId="orgId"
-											nullable
-											width="100%"
-											placeholder="Select your organization"
-											items={orgs.map((org) => ({
-												type: SelectItemKind.Item,
-												value: org.id,
-												label: org.name || 'default',
-											}))}
-											value={field.value || null}
-											onChange={(value): void => field.onChange(value ?? '')}
-										/>
-										{fieldState.error && (
-											<span className="forgot-password-error" role="alert">
-												{fieldState.error.message}
-											</span>
-										)}
-									</>
-								)}
-							/>
+								rules={[{ required: true, message: 'Please select your organization' }]}
+							>
+								<Select
+									id="orgId"
+									data-testid="orgId"
+									className="login-form-input login-form-select-no-border"
+									placeholder="Select your organization"
+									options={orgs.map((org) => ({
+										value: org.id,
+										label: org.name || 'default',
+									}))}
+								/>
+							</Form.Item>
 						</div>
 					)}
 				</div>
@@ -213,7 +210,7 @@ function ForgotPassword({
 						{isLoading ? 'Sending...' : 'Send reset link'}
 					</Button>
 				</div>
-			</form>
+			</Form>
 		</div>
 	);
 }

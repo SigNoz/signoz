@@ -1,6 +1,7 @@
 import fs from 'fs';
 import { expect, type Locator, type Page } from '@playwright/test';
 
+import { antdDriver } from '../antd';
 import { allowFor, SEEDED_DATA_TIMEOUT, SEEDED_TEST_BUDGET } from '../kit';
 import {
 	expressionParams,
@@ -9,7 +10,6 @@ import {
 } from '../querysearch';
 import { tanstackDriver, type Tanstack } from '../tanstack';
 import { timePickerDriver, type TimePicker } from '../timepicker';
-import { toastByText } from '../toast';
 
 import { logDetailDriver, type LogDetail } from './detail';
 import { liveTailDriver, type LiveTail } from './liveTail';
@@ -271,7 +271,7 @@ export function logsExplorerDriver(page: Page): LogsExplorer {
 		},
 		queryTable: () => page.getByTestId('query-table'),
 		queryTableRows: () =>
-			page.getByTestId('query-table').locator('tbody tr[data-index]'),
+			page.getByTestId('query-table').locator('tbody tr.ant-table-row'),
 
 		setTimeRange: async (value) => {
 			await timePicker.pickPreset(value);
@@ -280,11 +280,12 @@ export function logsExplorerDriver(page: Page): LogsExplorer {
 		setOrderBy: async (label) => {
 			const select = page.getByTestId('list-view-order-by');
 			await select.click();
-			await page
-				.getByTestId('list-view-order-by-search')
+			await select
+				.locator('input[role="combobox"]')
 				.fill(label.split(' ')[0] ?? label);
-			await page
-				.getByTestId('list-view-order-by-option')
+			const dropdown = await antdDriver(page).ownDropdown(select);
+			await dropdown
+				.locator('.ant-select-item-option')
 				.filter({ has: page.getByText(label, { exact: true }) })
 				.click();
 			await expect(select).toContainText(label);
@@ -300,7 +301,7 @@ export function logsExplorerDriver(page: Page): LogsExplorer {
 				expect(new Set(keys).size).toBe(keys.length);
 				keys.forEach((key) => seen.add(key));
 				if (seen.size < expected) {
-					// The list loads the next page when the last row nears the viewport.
+					// Virtuoso loads the next page when the last row nears the viewport.
 					await wheelTo(table.rows().last());
 					await page.mouse.wheel(0, 4_000);
 				}
@@ -355,7 +356,7 @@ export function logsExplorerDriver(page: Page): LogsExplorer {
 		seedRow: (service, body, offsetMs = 0) =>
 			seedOne(page.request, service, body, offsetMs),
 
-		toast: (text) => toastByText(page, text),
+		toast: (text) => page.getByText(text, { exact: true }),
 
 		reload: async () => {
 			await page.reload();

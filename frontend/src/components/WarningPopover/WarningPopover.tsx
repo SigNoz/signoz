@@ -1,7 +1,8 @@
 import { ReactNode, useMemo } from 'react';
 import { Color } from '@signozhq/design-tokens';
-import { Popover } from '@signozhq/ui/popover';
+import { Button, Popover, PopoverProps } from 'antd';
 import ErrorIcon from 'assets/Error';
+import cx from 'classnames';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
 import { BookOpenText, ChevronsDown, TriangleAlert } from '@signozhq/icons';
 import KeyValueLabel from 'periscope/components/KeyValueLabel';
@@ -45,16 +46,16 @@ export function WarningContent({ warning }: WarningContentProps): JSX.Element {
 
 					{warningUrl && (
 						<div className="warning-content__summary-right">
-							<a
+							<Button
+								type="default"
 								className="warning-content__docs-button"
 								href={warningUrl}
 								target="_blank"
-								rel="noopener noreferrer"
 								data-testid="warning-docs-button"
 							>
 								<BookOpenText size={14} />
 								Open Docs
-							</a>
+							</Button>
 						</div>
 					)}
 				</header>
@@ -127,18 +128,17 @@ function PopoverMessage({
 	);
 }
 
-interface WarningPopoverProps {
+interface WarningPopoverProps extends PopoverProps {
 	children?: ReactNode;
 	warningData?: Warning;
 	message?: string | ReactNode;
-	placement?: 'top' | 'bottomLeft';
 }
 
 function WarningPopover({
 	children,
 	warningData,
-	message = null,
-	placement = 'top',
+	message = '',
+	...popoverProps
 }: WarningPopoverProps): JSX.Element {
 	const content = useMemo(() => {
 		if (message) {
@@ -152,26 +152,31 @@ function WarningPopover({
 
 	return (
 		<Popover
-			trigger={
-				<span>
-					{children || (
-						<TriangleAlert
-							size={16}
-							style={{ cursor: 'pointer' }}
-							color={Color.BG_AMBER_500}
-						/>
-					)}
-				</span>
-			}
-			nativeButton={false}
-			openOnHover
-			side={placement === 'top' ? 'top' : 'bottom'}
-			align={placement === 'top' ? 'center' : 'start'}
-			maxWidth={600}
+			content={content}
+			overlayStyle={{ padding: 0, maxWidth: '600px' }}
+			overlayInnerStyle={{ padding: 0 }}
+			autoAdjustOverflow
+			{...popoverProps}
+			overlayClassName={cx(
+				'warning-popover-overlay',
+				popoverProps.overlayClassName,
+			)}
 		>
-			{content}
+			{children || (
+				<TriangleAlert
+					size={16}
+					style={{ cursor: 'pointer' }}
+					color={Color.BG_AMBER_500}
+				/>
+			)}
 		</Popover>
 	);
 }
+
+WarningPopover.defaultProps = {
+	children: undefined,
+	warningData: null,
+	message: null,
+};
 
 export default WarningPopover;

@@ -16,7 +16,7 @@ import { CloudAccount as AwsCloudAccount } from '../AmazonWebServices/types';
 import AzureAccountSettingsModal from '../AzureCloudServices/EditAccount/AccountSettingsModal';
 import GcpAccountSettingsDrawer from '../GoogleCloudPlatform/EditAccount/AccountSettingsDrawer';
 import { gcpAccount } from '../GoogleCloudPlatform/__tests__/mockData';
-import { addTags } from './tagsTestUtils';
+import { addProjectIds } from '../GoogleCloudPlatform/__tests__/projectIdsTestUtils';
 
 jest.mock('../../../../api/common/logEvent', () => ({
 	__esModule: true,
@@ -81,7 +81,7 @@ const DRAWERS: [
 			user.click(
 				within(
 					screen.getByTestId('azure-edit-resource-groups-select'),
-				).getAllByLabelText(/^Remove /)[0],
+				).getAllByLabelText('close')[0],
 			),
 	],
 	[
@@ -96,7 +96,7 @@ const DRAWERS: [
 			/>
 		),
 		(user): Promise<void> =>
-			addTags(user, 'gcp-edit-project-ids-select', ['new-project']),
+			addProjectIds(user, 'gcp-edit-project-ids-select', ['new-project']),
 	],
 ];
 

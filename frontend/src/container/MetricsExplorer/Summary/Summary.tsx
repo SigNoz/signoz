@@ -1,6 +1,7 @@
 /* eslint-disable no-nested-ternary */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux'; // old code, TODO: fix this correctly
 import { useAppSearchParams } from 'lib/router/useAppSearchParams';
 import * as Sentry from '@sentry/react';
 import { Typography } from '@signozhq/ui/typography';
@@ -26,8 +27,10 @@ import NoLogs from 'container/NoLogs/NoLogs';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
 import ErrorBoundaryFallback from 'pages/ErrorBoundaryFallback/ErrorBoundaryFallback';
+import { AppState } from 'store/reducers';
 import { TagFilter } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource } from 'types/common/queryBuilder';
+import { GlobalReducer } from 'types/reducer/globalTime';
 import { isModifierKeyPressed } from 'utils/app';
 import { openInNewTab } from 'utils/navigation';
 
@@ -87,7 +90,9 @@ function Summary(): JSX.Element {
 		() => searchParams.get(SELECTED_METRIC_NAME_KEY) || null,
 	);
 
-	const { maxTime, minTime } = useAppTimeRange();
+	const { maxTime, minTime } = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 
 	const appliedFilterExpression = query?.filter?.expression || '';
 
@@ -161,7 +166,7 @@ function Summary(): JSX.Element {
 	const {
 		data: metricsData,
 		mutate: getMetricsStats,
-		isPending: isGetMetricsStatsLoading,
+		isLoading: isGetMetricsStatsLoading,
 		isError: isGetMetricsStatsError,
 		error: metricsStatsError,
 		reset: resetMetricsStats,
@@ -170,7 +175,7 @@ function Summary(): JSX.Element {
 	const {
 		data: treeMapData,
 		mutate: getMetricsTreemap,
-		isPending: isGetMetricsTreemapLoading,
+		isLoading: isGetMetricsTreemapLoading,
 		isError: isGetMetricsTreemapError,
 		error: metricsTreemapError,
 		reset: resetMetricsTreemap,

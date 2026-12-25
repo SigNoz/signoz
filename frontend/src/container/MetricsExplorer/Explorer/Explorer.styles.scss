@@ -22,6 +22,10 @@
 	.query-section {
 		max-height: 450px;
 		overflow-y: auto;
+
+		.rc-virtual-list-holder {
+			height: 150px;
+		}
 	}
 
 	.explore-content {
@@ -42,7 +46,16 @@
 				display: flex;
 				align-items: center;
 				gap: 10px;
+
+				.ant-btn {
+					border-radius: 2px;
+				}
 			}
+		}
+
+		.ant-space {
+			margin-top: 10px;
+			margin-bottom: 20px;
 		}
 
 		.empty-metrics-search {

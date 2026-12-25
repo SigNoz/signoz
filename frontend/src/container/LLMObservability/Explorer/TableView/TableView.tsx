@@ -6,11 +6,9 @@ import {
 	useEffect,
 	useMemo,
 } from 'react';
-import {
-	useAppSelectedTime,
-	useAppTimeRange,
-} from 'store/globalTime/appTimeHooks';
-import { QueryKey } from '@tanstack/react-query';
+import { QueryKey } from 'react-query';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import Space from 'periscope/components/Space/Space';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
 import ExportMenu from 'components/ExportMenu/ExportMenu';
@@ -19,10 +17,12 @@ import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { QueryTable } from 'container/QueryTable';
 import { useGetQueryRange } from 'hooks/queryBuilder/useGetQueryRange';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
+import { AppState } from 'store/reducers';
 import { Warning } from 'types/api';
 import APIError from 'types/api/error';
 import { QueryDataV3 } from 'types/api/widgets/getQuery';
 import { DataSource } from 'types/common/queryBuilder';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import AIExplorerActions from '../AIExplorerActions/AIExplorerActions';
 
@@ -39,8 +39,11 @@ function TableView({
 }): JSX.Element {
 	const { stagedQuery, panelType } = useQueryBuilder();
 
-	const { maxTime, minTime } = useAppTimeRange();
-	const globalSelectedTime = useAppSelectedTime();
+	const {
+		selectedTime: globalSelectedTime,
+		maxTime,
+		minTime,
+	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
 
 	const queryKey = useMemo(
 		() => [
@@ -123,5 +126,9 @@ function TableView({
 		</Space.Compact>
 	);
 }
+
+TableView.defaultProps = {
+	queryKeyRef: undefined,
+};
 
 export default memo(TableView);

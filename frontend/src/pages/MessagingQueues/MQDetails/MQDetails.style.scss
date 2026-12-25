@@ -29,6 +29,10 @@
 	}
 }
 
-.mq-table-pagination-left {
-	justify-content: flex-start;
+.pagination-left {
+	&.mq-table {
+		.ant-pagination {
+			justify-content: flex-start;
+		}
+	}
 }

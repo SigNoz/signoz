@@ -1,4 +1,4 @@
-import { Button } from '@signozhq/ui/button';
+import { Button } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import Modal from 'components/Modal';
 
@@ -9,13 +9,7 @@ function SkipOnBoardingModal({ onContinueClick }: Props): JSX.Element {
 			isModalVisible
 			closable={false}
 			footer={[
-				<Button
-					variant="solid"
-					color="primary"
-					size="md"
-					key="submit"
-					onClick={onContinueClick}
-				>
+				<Button key="submit" type="primary" onClick={onContinueClick}>
 					Continue without instrumentation
 				</Button>,
 			]}

@@ -1,8 +1,8 @@
-import type { ResizeTableProps } from 'components/ResizeTable';
+import { TableProps } from 'antd';
 import { RowData } from 'lib/query/createTableColumnsFromQuery';
 
 export const GRID_TABLE_CONFIG: Omit<
-	ResizeTableProps<RowData>,
+	TableProps<RowData>,
 	'columns' | 'dataSource'
 > = {
 	size: 'small',

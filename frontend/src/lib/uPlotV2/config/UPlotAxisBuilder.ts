@@ -43,9 +43,6 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 	private buildBorderConfig(
 		grid: uPlot.Axis.Grid | undefined,
 	): uPlot.Axis.Border | undefined {
-		if (this.props.border) {
-			return this.props.border;
-		}
 		if (this.props.showBorder === false || !grid || grid.show === false) {
 			return undefined;
 		}
@@ -179,7 +176,6 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 			space,
 			splits,
 			filter,
-			font,
 			gap = 5, // default gap is 5
 		} = this.props;
 
@@ -226,9 +222,6 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 		}
 		if (filter) {
 			axisConfig.filter = filter;
-		}
-		if (font) {
-			axisConfig.font = font;
 		}
 		if (size) {
 			axisConfig.size = size;

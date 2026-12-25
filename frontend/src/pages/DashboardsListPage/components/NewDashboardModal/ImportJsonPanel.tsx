@@ -1,6 +1,9 @@
-import { type ChangeEvent, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { buildRoutePath } from 'lib/router/buildRoutePath';
+import { red } from '@ant-design/colors';
+// eslint-disable-next-line signoz/no-antd-components -- Upload has no @signozhq/ui equivalent yet
+import { Upload, UploadProps } from 'antd';
 import { Button } from '@signozhq/ui/button';
 import { toast } from '@signozhq/ui/toast';
 import { Typography } from '@signozhq/ui/typography';
@@ -35,13 +38,9 @@ function ImportJsonPanel({ onClose }: Props): JSX.Element {
 	const [isCreateError, setIsCreateError] = useState(false);
 	const [isCreating, setIsCreating] = useState(false);
 
-	const fileInputRef = useRef<HTMLInputElement>(null);
-
-	const handleUpload = (event: ChangeEvent<HTMLInputElement>): void => {
-		const file = event.target.files?.[0];
-		// Picking the same file again must fire `change`.
-		event.target.value = '';
-		if (!file) {
+	const handleUpload: UploadProps['onChange'] = (info) => {
+		const lastFile = info.fileList[info.fileList.length - 1];
+		if (!lastFile?.originFileObj) {
 			return;
 		}
 		const reader = new FileReader();
@@ -59,7 +58,7 @@ function ImportJsonPanel({ onClose }: Props): JSX.Element {
 				void logEvent(DashboardListEvents.ImportFailed, { reason: 'parse' });
 			}
 		};
-		reader.readAsText(file);
+		reader.readAsText(lastFile.originFileObj);
 	};
 
 	const handleImport = async (): Promise<void> => {
@@ -126,7 +125,7 @@ function ImportJsonPanel({ onClose }: Props): JSX.Element {
 
 			{(isCreateError || isUploadError) && (
 				<div className={styles.jsonError}>
-					<CircleAlert size="md" color="var(--danger-background)" />
+					<CircleAlert size="md" color={red[7]} />
 					<Typography
 						variant="paragraph"
 						size="base"
@@ -141,27 +140,27 @@ function ImportJsonPanel({ onClose }: Props): JSX.Element {
 			)}
 
 			<div className={styles.importFooter}>
-				<input
-					ref={fileInputRef}
-					type="file"
+				<Upload
 					accept=".json"
-					hidden
+					showUploadList={false}
+					multiple={false}
 					onChange={handleUpload}
-					data-testid="upload-json-input"
-				/>
-				<Button
-					variant="outlined"
-					color="secondary"
-					size="md"
-					prefix={<MonitorDot size={14} />}
-					testId="upload-json-file"
-					onClick={(): void => {
-						void logEvent('Dashboard List V2: Upload JSON file clicked', {});
-						fileInputRef.current?.click();
-					}}
+					beforeUpload={(): boolean => false}
+					action="none"
 				>
-					{t('upload_json_file')}
-				</Button>
+					<Button
+						variant="outlined"
+						color="secondary"
+						size="md"
+						prefix={<MonitorDot size={14} />}
+						testId="upload-json-file"
+						onClick={(): void => {
+							void logEvent('Dashboard List V2: Upload JSON file clicked', {});
+						}}
+					>
+						{t('upload_json_file')}
+					</Button>
+				</Upload>
 
 				<Button
 					variant="solid"

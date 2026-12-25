@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 import { toast } from '@signozhq/ui/toast';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
@@ -46,12 +46,9 @@ export function useDeleteDashboardAction({
 
 	const { mutate: deleteDashboard } = useDeleteDashboardV2({
 		mutation: {
-			onSuccess: async (_response, { pathParams: { id } }): Promise<void> => {
-				void logEvent(DashboardDetailEvents.Deleted, {
-					dashboardId: id,
-					panelCount,
-				});
-				removePreferences(id);
+			onSuccess: async (): Promise<void> => {
+				void logEvent(DashboardDetailEvents.Deleted, { dashboardId, panelCount });
+				removePreferences(dashboardId);
 				await invalidateListDashboardsForUserV2(queryClient);
 				toast.success('Dashboard deleted successfully');
 				navigate(ROUTES.ALL_DASHBOARD, { replace: true });

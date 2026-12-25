@@ -24,7 +24,7 @@ function ToolResultPart({
 	type,
 	name,
 	content,
-	isError = false,
+	isError,
 	isLinkEnabled,
 	onLinkClick,
 }: ToolResultPartProps): JSX.Element {
@@ -70,5 +70,11 @@ function ToolResultPart({
 		</div>
 	);
 }
+
+ToolResultPart.defaultProps = {
+	name: undefined,
+	isError: false,
+	onLinkClick: undefined,
+};
 
 export default ToolResultPart;

@@ -2,7 +2,9 @@
  * AI-owned. Generated and maintained by coding agents alongside the specs that
  * use it. Do not hand-edit: regenerate it with the spec that needs the change.
  */
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+
+import { antdDriver } from '../antd';
 
 export interface EditorSelects {
 	/** Picks the panel's own time window, by its exact label. */
@@ -14,8 +16,14 @@ async function select(
 	triggerTestId: string,
 	optionLabel: string,
 ): Promise<void> {
-	await page.getByTestId(triggerTestId).click();
-	await page.getByRole('option', { name: optionLabel, exact: true }).click();
+	const trigger = page.getByTestId(triggerTestId);
+	await trigger.click();
+	const dropdown = await antdDriver(page).ownDropdown(trigger);
+	await expect(dropdown).toBeVisible();
+	await dropdown
+		.locator('.ant-select-item-option')
+		.filter({ has: page.getByText(optionLabel, { exact: true }) })
+		.click();
 }
 
 export function selectsAt(page: Page): EditorSelects {

@@ -11,8 +11,8 @@ import { UseSavedViewHoverCardResult } from '../types';
 // the list owns both when it appears and when it survives the pointer crossing into it.
 export function useSavedViewHoverCard(): UseSavedViewHoverCardResult {
 	const handle = usePopoverHandle<string>();
-	const openTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-	const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+	const openTimer = useRef<ReturnType<typeof setTimeout>>();
+	const closeTimer = useRef<ReturnType<typeof setTimeout>>();
 
 	const cancelOpen = useCallback(
 		(): void => clearTimeout(openTimer.current),

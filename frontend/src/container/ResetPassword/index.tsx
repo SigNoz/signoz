@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-use';
 import { Button } from '@signozhq/ui/button';
 import { Callout } from '@signozhq/ui/callout';
-import { Input } from '@signozhq/ui/input';
+import { Form, Input as AntdInput } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import { useResetPassword } from 'api/generated/services/users';
@@ -14,7 +13,9 @@ import ROUTES from 'constants/routes';
 import { useNotifications } from 'hooks/useNotifications';
 import { navigate } from 'lib/router/navigation';
 import { ArrowRight, CircleAlert, KeyRound } from '@signozhq/icons';
-import signUpStyles from 'pages/SignUp/SignUp.module.scss';
+import { Label } from 'pages/SignUp/styles';
+
+import { FormContainer } from './styles';
 
 import './ResetPassword.styles.scss';
 
@@ -30,7 +31,7 @@ function ResetPassword({ version }: ResetPasswordProps): JSX.Element {
 
 	const {
 		mutate: resetPassword,
-		isPending: isLoading,
+		isLoading,
 		error: mutationError,
 		reset: resetMutation,
 	} = useResetPassword();
@@ -40,19 +41,9 @@ function ResetPassword({ version }: ResetPasswordProps): JSX.Element {
 		[mutationError],
 	);
 
-	const {
-		register,
-		handleSubmit,
-		watch,
-		clearErrors,
-		formState: { errors },
-	} = useForm<FormValues>({
-		defaultValues: { password: '', confirmPassword: '' },
-		mode: 'onBlur',
-		reValidateMode: 'onBlur',
-	});
-	const password = watch('password');
-	const confirmPassword = watch('confirmPassword');
+	const [form] = Form.useForm<FormValues>();
+	const password = Form.useWatch('password', form);
+	const confirmPassword = Form.useWatch('confirmPassword', form);
 
 	const isPasswordMismatch =
 		Boolean(confirmPassword) && password !== confirmPassword;
@@ -62,20 +53,19 @@ function ResetPassword({ version }: ResetPasswordProps): JSX.Element {
 		Boolean(confirmPassword?.trim()) &&
 		password === confirmPassword;
 
-	const handleValueChange = (field: keyof FormValues): void => {
-		clearErrors(field);
+	const handleValuesChange = (): void => {
 		if (mutationError) {
 			resetMutation();
 		}
 	};
 
-	const onSubmit = (values: FormValues): void => {
+	const handleSubmit = (): void => {
 		if (!token) {
 			return;
 		}
 
 		resetPassword(
-			{ data: { password: values.password, token } },
+			{ data: { password: form.getFieldValue('password'), token } },
 			{
 				onSuccess: (): void => {
 					notifications.success({
@@ -123,49 +113,46 @@ function ResetPassword({ version }: ResetPasswordProps): JSX.Element {
 					)}
 				</div>
 
-				<form onSubmit={handleSubmit(onSubmit)} className="reset-password-form">
+				<FormContainer
+					form={form}
+					onFinish={handleSubmit}
+					onValuesChange={handleValuesChange}
+					className="reset-password-form"
+				>
 					<div className="reset-password-form-container">
 						<div className="reset-password-form-fields">
 							<div className="reset-password-field-container">
-								<label className={signUpStyles.label} htmlFor="password">
-									New Password
-								</label>
-								<Input.Password
-									tabIndex={0}
-									id="password"
-									testId="password"
-									placeholder="Enter new password"
-									{...register('password', {
-										required: 'Please enter password!',
-										onChange: () => handleValueChange('password'),
-									})}
-								/>
-								{errors.password && (
-									<span className="reset-password-field-error" role="alert">
-										{errors.password.message}
-									</span>
-								)}
+								<Label htmlFor="password">New Password</Label>
+								<Form.Item
+									name="password"
+									validateTrigger="onBlur"
+									rules={[{ required: true, message: 'Please enter password!' }]}
+								>
+									<AntdInput.Password
+										tabIndex={0}
+										id="password"
+										data-testid="password"
+										placeholder="Enter new password"
+										className="reset-password-form-input"
+									/>
+								</Form.Item>
 							</div>
 
 							<div className="reset-password-field-container">
-								<label className={signUpStyles.label} htmlFor="confirmPassword">
-									Confirm New Password
-								</label>
-								<Input.Password
-									id="confirmPassword"
-									testId="confirmPassword"
-									placeholder="Confirm your new password"
-									{...register('confirmPassword', {
-										required: 'Please enter confirm password!',
-										onChange: () => handleValueChange('confirmPassword'),
-										onBlur: () => setConfirmPasswordTouched(true),
-									})}
-								/>
-								{errors.confirmPassword && (
-									<span className="reset-password-field-error" role="alert">
-										{errors.confirmPassword.message}
-									</span>
-								)}
+								<Label htmlFor="confirmPassword">Confirm New Password</Label>
+								<Form.Item
+									name="confirmPassword"
+									validateTrigger="onBlur"
+									rules={[{ required: true, message: 'Please enter confirm password!' }]}
+								>
+									<AntdInput.Password
+										onBlur={(): void => setConfirmPasswordTouched(true)}
+										id="confirmPassword"
+										data-testid="confirmPassword"
+										placeholder="Confirm your new password"
+										className="reset-password-form-input"
+									/>
+								</Form.Item>
 							</div>
 						</div>
 					</div>
@@ -199,7 +186,7 @@ function ResetPassword({ version }: ResetPasswordProps): JSX.Element {
 							Reset Password
 						</Button>
 					</div>
-				</form>
+				</FormContainer>
 			</div>
 		</AuthPageContainer>
 	);

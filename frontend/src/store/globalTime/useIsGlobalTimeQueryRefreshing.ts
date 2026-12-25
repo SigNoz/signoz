@@ -1,4 +1,4 @@
-import { useIsFetching } from '@tanstack/react-query';
+import { useIsFetching } from 'react-query';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { useGlobalTime } from './hooks';
 

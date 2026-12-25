@@ -2,38 +2,28 @@ import { useCallback, useState } from 'react';
 import {
 	ChevronDown,
 	ChevronRight,
+	LoaderCircle,
 	SolidAlertCircle,
 	SolidInfoCircle,
 } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Callout } from '@signozhq/ui/callout';
 import { Drawer } from '@signozhq/ui/drawer';
-import { Combobox } from '@signozhq/ui/combobox';
-import type { ComboboxItemType } from '@signozhq/ui/combobox';
-import { Form } from '@signozhq/ui/form';
-import { Spinner } from '@signozhq/ui/spinner';
+import { Form, Select, Spin } from 'antd';
 import { AZURE_REGIONS } from 'container/Integrations/constants';
 import {
 	IntegrationModalProps,
 	ModalStateEnum,
 } from 'container/Integrations/HeroSection/types';
-import { Controller, FormProvider } from 'react-hook-form';
+import { popupContainer } from 'utils/selectPopupContainer';
 
 import { useIntegrationModal } from '../../../../../hooks/integration/azure/useIntegrationModal';
 import AgentSetupCommand from '../../AgentSetupCommand/AgentSetupCommand';
 import CloseSetupConfirm from '../../CloseSetupConfirm/CloseSetupConfirm';
 import { useCloseSetupConfirm } from '../../CloseSetupConfirm/useCloseSetupConfirm';
-import FieldErrorMessage from '../../FieldErrorMessage/FieldErrorMessage';
-import TagsInput from 'components/TagsInput/TagsInput';
 import RenderConnectionFields from '../../AmazonWebServices/RegionForm/RenderConnectionParams';
 
 import '../../AmazonWebServices/AddNewAccount/CloudAccountSetupModal.style.scss';
-
-const REGION_ITEMS: ComboboxItemType[] = AZURE_REGIONS.map((region) => ({
-	type: 'item',
-	value: region.value,
-	label: `${region.label} (${region.value})`,
-}));
 
 function CloudAccountSetupModal({
 	onClose,
@@ -64,7 +54,7 @@ function CloudAccountSetupModal({
 				<div className="cloud-account-setup-form__alert">
 					<Callout color="primary" size="sm" icon={<SolidInfoCircle />}>
 						<div className="cloud-account-setup-form__alert-message">
-							<Spinner size={14} />
+							<Spin indicator={<LoaderCircle size={14} className="animate-spin" />} />
 							Waiting for Azure account connection, retrying in{' '}
 							<span className="retry-time">10</span> secs...
 						</div>
@@ -221,93 +211,90 @@ function CloudAccountSetupModal({
 						)}
 					</div>
 
-					<FormProvider {...form}>
-						<Form onSubmit={(): void => void handleSubmit()}>
-							<div className="cloud-account-setup-form">
-								<div className="cloud-account-setup-form__content">
-									{connectionCommand ? (
-										<AgentSetupCommand
-											description="Run this command in Azure Cloud Shell (Bash), or in a terminal where the Azure CLI is signed in to the subscription you want to monitor. It contains your SigNoz keys, so do not share it."
-											command={connectionCommand}
-											testId="azure-agent-command"
-										/>
-									) : (
-										<>
-											<div className="cloud-account-setup-form__form-group">
-												<div className="cloud-account-setup-form__title">
-													Where should we deploy the SigNoz collector resources?
-												</div>
-												<div className="cloud-account-setup-form__description">
-													Choose the Azure region for deployment.
-												</div>
-												<Controller
-													name="region"
-													control={form.control}
-													rules={{ required: 'Please select a region' }}
-													render={({ field, fieldState }): JSX.Element => (
-														<>
-															<Combobox
-																testId="azure-deployment-region-select"
-																aria-label="Deployment region"
-																placeholder="e.g. East US"
-																searchInputProps={{ placeholder: 'Search regions…' }}
-																items={REGION_ITEMS}
-																value={field.value}
-																onChange={(value): void => field.onChange(value ?? '')}
-																onBlur={field.onBlur}
-															/>
-															<FieldErrorMessage error={fieldState.error} />
-														</>
-													)}
-												/>
-											</div>
-
-											<div className="cloud-account-setup-form__form-group">
-												<div className="cloud-account-setup-form__title">
-													Which resource groups do you want to monitor?
-												</div>
-												<div className="cloud-account-setup-form__description">
-													Add one or more Azure resource group names.
-												</div>
-												<Controller
-													name="resourceGroups"
-													control={form.control}
-													rules={{ required: 'Please add at least one resource group' }}
-													render={({ field, fieldState }): JSX.Element => (
-														<>
-															<TagsInput
-																testId="azure-resource-groups-select"
-																ariaLabel="Resource groups"
-																placeholder="e.g. prod-platform-rg"
-																searchPlaceholder="Type a resource group and press Enter"
-																value={field.value}
-																onChange={field.onChange}
-															/>
-															<FieldErrorMessage error={fieldState.error} />
-														</>
-													)}
-												/>
-											</div>
-
-											<RenderConnectionFields
-												isConnectionParamsLoading={isConnectionParamsLoading}
-												connectionParams={connectionParams}
-											/>
-										</>
-									)}
-
-									{renderAlert()}
-
-									{modalState === ModalStateEnum.WAITING && (
-										<div className="cloud-account-setup-status-message">
-											After running the command, return here and wait for automatic
-											connection detection.
+					<Form
+						form={form}
+						className="cloud-account-setup-form"
+						layout="vertical"
+						initialValues={{ resourceGroups: [] }}
+					>
+						<div className="cloud-account-setup-form__content">
+							{connectionCommand ? (
+								<AgentSetupCommand
+									description="Run this command in Azure Cloud Shell (Bash), or in a terminal where the Azure CLI is signed in to the subscription you want to monitor. It contains your SigNoz keys, so do not share it."
+									command={connectionCommand}
+									testId="azure-agent-command"
+								/>
+							) : (
+								<>
+									<div className="cloud-account-setup-form__form-group">
+										<div className="cloud-account-setup-form__title">
+											Where should we deploy the SigNoz collector resources?
 										</div>
-									)}
+										<div className="cloud-account-setup-form__description">
+											Choose the Azure region for deployment.
+										</div>
+										<Form.Item
+											name="region"
+											rules={[{ required: true, message: 'Please select a region' }]}
+											className="cloud-account-setup-form__form-item"
+										>
+											<Select
+												data-testid="azure-deployment-region-select"
+												placeholder="e.g. East US"
+												options={AZURE_REGIONS.map((region) => ({
+													label: `${region.label} (${region.value})`,
+													value: region.value,
+												}))}
+												getPopupContainer={popupContainer}
+											/>
+										</Form.Item>
+									</div>
+
+									<div className="cloud-account-setup-form__form-group">
+										<div className="cloud-account-setup-form__title">
+											Which resource groups do you want to monitor?
+										</div>
+										<div className="cloud-account-setup-form__description">
+											Add one or more Azure resource group names.
+										</div>
+										<Form.Item
+											name="resourceGroups"
+											rules={[
+												{
+													required: true,
+													type: 'array',
+													min: 1,
+													message: 'Please add at least one resource group',
+												},
+											]}
+											className="cloud-account-setup-form__form-item"
+										>
+											<Select
+												data-testid="azure-resource-groups-select"
+												mode="tags"
+												placeholder="e.g. prod-platform-rg"
+												tokenSeparators={[',']}
+											/>
+										</Form.Item>
+									</div>
+
+									<RenderConnectionFields
+										isConnectionParamsLoading={isConnectionParamsLoading}
+										connectionParams={connectionParams}
+									/>
+								</>
+							)}
+
+							{renderAlert()}
+
+							{modalState === ModalStateEnum.WAITING && (
+								<div className="cloud-account-setup-status-message">
+									After running the command, return here and wait for automatic
+									connection detection.
 								</div>
-							</div>
-						</Form>
-					</FormProvider>
+							)}
+						</div>
+					</Form>
 				</div>
 			</Drawer>
 			<CloseSetupConfirm

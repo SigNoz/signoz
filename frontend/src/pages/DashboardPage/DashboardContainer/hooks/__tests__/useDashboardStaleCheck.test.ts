@@ -5,7 +5,7 @@ import type { DashboardtypesGettableDashboardV2DTO } from 'api/generated/service
 import { useDashboardStaleCheck } from '../useDashboardStaleCheck';
 
 const mockUseIsMutating = jest.fn();
-jest.mock('@tanstack/react-query', () => ({
+jest.mock('react-query', () => ({
 	useIsMutating: (): number => mockUseIsMutating(),
 }));
 jest.mock('api/generated/services/dashboard', () => ({

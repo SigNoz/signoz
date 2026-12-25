@@ -1,8 +1,10 @@
-import { Tooltip } from '@signozhq/ui/tooltip';
-import { Button } from '@signozhq/ui/button';
+import { useAppLocation } from 'lib/router/useAppLocation';
+import { Button, Tooltip } from 'antd';
 import Col from 'periscope/components/Col/Col';
 import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
 import cx from 'classnames';
+import ROUTES from 'constants/routes';
+import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { isFunction } from 'lodash-es';
 import noop from 'lodash-es/noop';
 import {
@@ -50,26 +52,27 @@ interface QBEntityOptionsProps {
 // eslint-disable-next-line sonarjs/cognitive-complexity
 export default function QBEntityOptions({
 	query,
-	isMetricsDataSource = false,
+	isMetricsDataSource,
 	isCollapsed,
-	showFunctions = false,
-	areFunctionsDisabled = false,
+	showFunctions,
+	areFunctionsDisabled,
 	functionsDisabledReason,
 	entityType,
 	entityData,
 	onToggleVisibility,
 	onCollapseEntity,
 	onQueryFunctionsUpdates,
-	isRawQuery = false,
+	isRawQuery,
 	allowedDataSources,
-	onDelete = noop,
-	showDeleteButton = false,
-	showCloneOption = true,
-	onCloneQuery = noop,
-	index = 0,
-	queryVariant = 'static',
+	onDelete,
+	showDeleteButton,
+	showCloneOption,
+	onCloneQuery,
+	index,
+	queryVariant,
+	hasTraceOperator = false,
 	showTraceOperator = false,
-	onChangeDataSource = noop,
+	onChangeDataSource,
 }: QBEntityOptionsProps): JSX.Element {
 	const handleCloneEntity = (): void => {
 		if (isFunction(onCloneQuery)) {
@@ -77,38 +80,37 @@ export default function QBEntityOptions({
 		}
 	};
 
+	const { pathname } = useAppLocation();
+
+	const isLogsExplorerPage = pathname === ROUTES.LOGS_EXPLORER;
+
+	const { lastUsedQuery } = useQueryBuilder();
+
 	const isLogsDataSource = query?.dataSource === DataSource.LOGS;
 
 	return (
 		<Col span={24}>
 			<div className="qb-entity-options">
 				<div className="left-col-items">
-					<div className="options">
-						<div className="options-group">
+					<div className="options periscope-btn-group">
+						<Button.Group>
 							<Tooltip title={isCollapsed ? 'Uncollapse' : 'Collapse'}>
 								<Button
-									variant="outlined"
-									color="secondary"
-									size="md"
-									icon
-									aria-label={isCollapsed ? 'Uncollapse' : 'Collapse'}
+									value="search"
+									className="periscope-btn collapse"
 									onClick={onCollapseEntity}
-									testId="qb-entity-collapse"
+									data-testid="qb-entity-collapse"
 								>
 									{isCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
 								</Button>
 							</Tooltip>
 							<Tooltip title={entityData.disabled ? 'Show' : 'Hide'}>
 								<Button
-									variant="outlined"
-									color="secondary"
-									size="md"
-									icon
-									aria-label={entityData.disabled ? 'Show' : 'Hide'}
+									value="query-builder"
+									className="periscope-btn visibility-toggle"
 									onClick={onToggleVisibility}
 									disabled={isRawQuery && !showTraceOperator}
-									disabledTooltip={undefined}
-									testId="qb-entity-visibility"
+									data-testid="qb-entity-visibility"
 								>
 									{entityData.disabled ? <EyeOff size={16} /> : <Eye size={16} />}
 								</Button>
@@ -117,28 +119,29 @@ export default function QBEntityOptions({
 							{entityType === 'query' && showCloneOption && (
 								<Tooltip title={`Clone Query ${entityData.queryName}`}>
 									<Button
-										icon
-										variant="outlined"
-										color="secondary"
-										size="md"
-										aria-label={`Clone Query ${entityData.queryName}`}
+										className={cx('periscope-btn')}
 										onClick={handleCloneEntity}
-										testId="qb-entity-clone"
+										data-testid="qb-entity-clone"
 									>
 										<Copy size={14} />
 									</Button>
 								</Tooltip>
 							)}
 
-							<span
+							<Button
 								className={cx(
-									'entity-name',
+									'periscope-btn',
 									entityType === 'query' ? 'query-name' : 'formula-name',
+									query?.dataSource === DataSource.TRACES &&
+										(hasTraceOperator || (showTraceOperator && isRawQuery))
+										? 'has-trace-operator'
+										: '',
+									isLogsExplorerPage && lastUsedQuery === index ? 'sync-btn' : '',
 								)}
 								data-testid="qb-entity-name"
 							>
 								{entityData.queryName}
-							</span>
+							</Button>
 
 							{queryVariant === 'dropdown' && (
 								<div className="query-data-source">
@@ -151,6 +154,7 @@ export default function QBEntityOptions({
 										data-testid={`query-data-source-selector-${index}`}
 										value={query?.dataSource || DataSource.METRICS}
 										allowedDataSources={allowedDataSources}
+										className="query-data-source-dropdown"
 									/>
 								</div>
 							)}
@@ -177,7 +181,7 @@ export default function QBEntityOptions({
 										</div>
 									</Tooltip>
 								)}
-						</div>
+						</Button.Group>
 					</div>
 
 					{isCollapsed && (
@@ -190,13 +194,9 @@ export default function QBEntityOptions({
 
 				{showDeleteButton && !isRawQuery && (
 					<Button
-						icon
-						variant="ghost"
-						color="secondary"
-						size="md"
-						aria-label={`Delete ${entityType}`}
+						className="periscope-btn ghost"
 						onClick={onDelete}
-						testId="qb-entity-delete"
+						data-testid="qb-entity-delete"
 					>
 						<Trash2 size={14} />
 					</Button>
@@ -205,3 +205,23 @@ export default function QBEntityOptions({
 		</Col>
 	);
 }
+
+QBEntityOptions.defaultProps = {
+	isRawQuery: false,
+	allowedDataSources: undefined,
+	query: undefined,
+	isMetricsDataSource: false,
+	onQueryFunctionsUpdates: undefined,
+	showFunctions: false,
+	areFunctionsDisabled: false,
+	functionsDisabledReason: undefined,
+	onCloneQuery: noop,
+	index: 0,
+	onDelete: noop,
+	showDeleteButton: false,
+	showCloneOption: true,
+	queryVariant: 'static',
+	onChangeDataSource: noop,
+	hasTraceOperator: false,
+	showTraceOperator: false,
+};

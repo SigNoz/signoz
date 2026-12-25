@@ -85,9 +85,9 @@ export const Loading: Story = {
  * Every tooltip the host list carries, held open: the Options button above the
  * table, the Hostname, IOWait and load average headers sharing the generic note
  * and its docs link, the Status header's own sentence about the ten minute
- * window, the CPU, memory and disk headers, whose tooltip is the whole threshold
- * legend rather than a sentence, and the Collapse Filters control beside the
- * quick filters.
+ * window, and the CPU, memory and disk headers, whose tooltip is the whole
+ * threshold legend rather than a sentence. The Collapse Filters control beside
+ * the quick filters is an antd tooltip and stays closed.
  */
 export const Tooltips: Story = {
 	args: { tooltipsOpen: true },

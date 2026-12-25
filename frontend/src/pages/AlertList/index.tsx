@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
-import { useAppPathname } from 'lib/router/useAppPathname';
-import { Tabs } from '@signozhq/ui/tabs';
+import { Tabs, TabsProps } from 'antd';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import ConfigureIcon from 'assets/AlertHistory/ConfigureIcon';
 import HeaderRightSection from 'components/HeaderRightSection/HeaderRightSection';
 import ROUTES from 'constants/routes';
@@ -48,15 +48,16 @@ const CONFIGURATION_SIDEBAR_ITEMS: ConfigurationSidebarItem[] = [
 
 function AllAlertList(): JSX.Element {
 	const urlQuery = useUrlQuery();
-	const pathname = useAppPathname();
+	const location = useAppLocation();
 	const { safeNavigate } = useSafeNavigate();
 
 	const tab = urlQuery.get('tab');
 	const subTab = urlQuery.get('subTab');
 	const isRuleDetails =
-		pathname === ROUTES.ALERT_HISTORY || pathname === ROUTES.ALERT_OVERVIEW;
-	const isChannelsNew = pathname === ROUTES.CHANNELS_NEW;
-	const isChannelsEdit = pathname.startsWith('/alerts/channels/edit/');
+		location.pathname === ROUTES.ALERT_HISTORY ||
+		location.pathname === ROUTES.ALERT_OVERVIEW;
+	const isChannelsNew = location.pathname === ROUTES.CHANNELS_NEW;
+	const isChannelsEdit = location.pathname.startsWith('/alerts/channels/edit/');
 	const isChannelDetails = isChannelsNew || isChannelsEdit;
 	const isDetailsView = isRuleDetails || isChannelDetails;
 
@@ -116,7 +117,7 @@ function AllAlertList(): JSX.Element {
 	);
 
 	// A details page shows its parent tab as active, so a click on that tab must
-	// still navigate back to the list.
+	// still navigate back to the list; antd only fires onChange for a new key.
 	const handleTopTabClick = useCallback(
 		(clickedTab: string): void => {
 			if (clickedTab === getActiveTab() && !isDetailsView) {
@@ -193,16 +194,24 @@ function AllAlertList(): JSX.Element {
 		],
 	);
 
-	const items = [
+	const items: TabsProps['items'] = [
 		{
-			label: 'Triggered Alerts',
-			prefixIcon: <GalleryVerticalEnd size={14} />,
+			label: (
+				<div className="periscope-tab top-level-tab">
+					<GalleryVerticalEnd size={14} />
+					Triggered Alerts
+				</div>
+			),
 			key: AlertListTabs.TRIGGERED_ALERTS,
 			children: <TriggeredAlerts />,
 		},
 		{
-			label: 'Alert Rules',
-			prefixIcon: <Pyramid size={14} />,
+			label: (
+				<div className="periscope-tab top-level-tab">
+					<Pyramid size={14} />
+					Alert Rules
+				</div>
+			),
 			key: AlertListTabs.ALERT_RULES,
 			children: (
 				<div className="alert-rules-container">
@@ -211,44 +220,32 @@ function AllAlertList(): JSX.Element {
 			),
 		},
 		{
-			label: 'Configuration',
-			prefixIcon: <ConfigureIcon width={14} height={14} />,
+			label: (
+				<div className="periscope-tab top-level-tab">
+					<ConfigureIcon width={14} height={14} />
+					Configuration
+				</div>
+			),
 			key: AlertListTabs.CONFIGURATION,
 			children: configurationTab,
 		},
 	];
 
-	const activeTab = getActiveTab();
-
 	return (
-		<div className="alerts-container">
-			<div className="alerts-container__bar">
-				<Tabs
-					variant="primary"
-					orientation="horizontal"
-					alignment="start"
-					value={activeTab}
-					items={items.map(({ key, label, prefixIcon }) => ({
-						key,
-						label,
-						prefixIcon,
-						render: (
-							<button type="button" onClick={(): void => handleTopTabClick(key)} />
-						),
-					}))}
-					tabBarEndContent={
-						<HeaderRightSection
-							enableAnnouncements={false}
-							enableShare
-							enableFeedback
-						/>
-					}
+		<Tabs
+			destroyInactiveTabPane
+			items={items}
+			activeKey={getActiveTab()}
+			onTabClick={handleTopTabClick}
+			className={`alerts-container ${isDetailsView ? 'alert-details-tabs' : ''}`}
+			tabBarExtraContent={
+				<HeaderRightSection
+					enableAnnouncements={false}
+					enableShare
+					enableFeedback
 				/>
-			</div>
-			<div className="alerts-container__pane" role="tabpanel">
-				{items.find((item) => item.key === activeTab)?.children}
-			</div>
-		</div>
+			}
+		/>
 	);
 }
 

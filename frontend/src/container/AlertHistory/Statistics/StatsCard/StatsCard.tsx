@@ -1,5 +1,5 @@
 import { Color } from '@signozhq/design-tokens';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { Tooltip } from 'antd';
 import { QueryParams } from 'constants/query';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { ArrowDownLeft, ArrowUpRight, Calendar } from '@signozhq/icons';
@@ -76,16 +76,14 @@ type StatsCardProps = {
 	timeSeries?: AlertRuleStats['currentTriggersSeries']['values'];
 };
 
-const DEFAULT_TIME_SERIES: NonNullable<StatsCardProps['timeSeries']> = [];
-
 function StatsCard({
-	displayValue = '',
-	totalCurrentCount = 0,
-	totalPastCount = 0,
+	displayValue,
+	totalCurrentCount,
+	totalPastCount,
 	title,
-	isEmpty = false,
-	emptyMessage = 'No Data',
-	timeSeries = DEFAULT_TIME_SERIES,
+	isEmpty,
+	emptyMessage,
+	timeSeries = [],
 }: StatsCardProps): JSX.Element {
 	const urlQuery = useUrlQuery();
 
@@ -161,5 +159,14 @@ function StatsCard({
 		</div>
 	);
 }
+
+StatsCard.defaultProps = {
+	totalCurrentCount: 0,
+	totalPastCount: 0,
+	isEmpty: false,
+	emptyMessage: 'No Data',
+	displayValue: '',
+	timeSeries: [],
+};
 
 export default StatsCard;

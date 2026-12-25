@@ -90,6 +90,11 @@ function TestComponent({
 	return <div data-testid="test-component">{message}</div>;
 }
 
+TestComponent.defaultProps = {
+	shouldThrow: false,
+	message: 'Test Component',
+};
+
 // Test component with display name
 function NamedComponent(): JSX.Element {
 	return <div data-testid="named-component">Named Component</div>;

@@ -1,32 +1,26 @@
-import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { InputField } from '@signozhq/ui/input';
+import { Input } from '@signozhq/ui/input';
+import { Form } from 'antd';
+import { ProcessorFormField } from '../../AddNewProcessor/config';
+import { formValidationRules } from '../../config';
 
-import { getRequiredError } from '../../formRules';
-import { PipelineFieldProps, PipelineFormValues } from '../types';
-
-function NameInput({ fieldData }: PipelineFieldProps): JSX.Element {
+function NameInput({ fieldData }: NameInputProps): JSX.Element {
 	const { t } = useTranslation('pipeline');
-	const { control } = useFormContext<PipelineFormValues>();
 
 	return (
-		<Controller
-			control={control}
-			name="name"
-			rules={{
-				validate: (value) => getRequiredError(value, fieldData.fieldName),
-			}}
-			render={({ field, fieldState }): JSX.Element => (
-				<InputField
-					{...field}
-					value={field.value ?? ''}
-					label={fieldData.fieldName}
-					placeholder={t(fieldData.placeholder)}
-					error={fieldState.error?.message}
-				/>
-			)}
-		/>
+		<Form.Item
+			required={false}
+			label={fieldData.fieldName}
+			key={fieldData.id}
+			rules={formValidationRules}
+			name={fieldData.name}
+		>
+			<Input placeholder={t(fieldData.placeholder)} />
+		</Form.Item>
 	);
 }
 
+interface NameInputProps {
+	fieldData: ProcessorFormField;
+}
 export default NameInput;

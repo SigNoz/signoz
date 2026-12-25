@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Button } from '@signozhq/ui/button';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { Tooltip } from 'antd';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import LogStateIndicator from 'components/Logs/LogStateIndicator/LogStateIndicator';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
@@ -176,7 +176,11 @@ function LogDetailBody({
 						severityNumber={log.severity_number}
 						fontSize={options?.fontSize ?? FontSize.MEDIUM}
 					/>
-					<Tooltip title={removeEscapeCharacters(logBody)} side="left">
+					<Tooltip
+						title={removeEscapeCharacters(logBody)}
+						placement="left"
+						mouseLeaveDelay={0}
+					>
 						<div
 							className="log-body"
 							data-testid="log-detail-body"
@@ -235,9 +239,9 @@ function LogDetailBody({
 						{selectedView === VIEW_TYPES.CONTEXT && (
 							<Tooltip
 								title="Show Filters"
-								side="top"
-								align="start"
+								placement="topLeft"
 								aria-label="Show Filters"
+								mouseLeaveDelay={0}
 							>
 								<Button
 									variant="link"

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 import { useCopyToClipboard } from 'react-use';
 import { Dialog } from '@signozhq/ui/dialog';
 import { toast } from '@signozhq/ui/toast';
@@ -66,7 +66,7 @@ function AddKeyModal(): JSX.Element {
 		}
 	}, [open, reset]);
 
-	const { mutate: createKey, isPending: isSubmitting } =
+	const { mutate: createKey, isLoading: isSubmitting } =
 		useCreateServiceAccountKey({
 			mutation: {
 				onSuccess: async (response) => {

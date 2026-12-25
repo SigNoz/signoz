@@ -1,6 +1,12 @@
 import { ReactNode } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { HelmetProvider } from 'react-helmet-async';
+import { QueryClient, QueryClientProvider } from 'react-query';
+// eslint-disable-next-line no-restricted-imports
+import { Provider } from 'react-redux';
+// eslint-disable-next-line no-restricted-imports
+import { Store } from 'redux';
 import { DrawerProvider } from '@signozhq/ui/drawer';
+import { GlobalTimeStoreAdapter } from 'components/GlobalTimeStoreAdapter/GlobalTimeStoreAdapter';
 import { ThemeProvider } from 'hooks/useDarkMode';
 import TimezoneProvider from 'providers/Timezone';
 
@@ -10,6 +16,7 @@ const DRAWER_PAGE_INSET = { bottom: 'var(--bottom-strip-height, 0px)' };
 
 export interface AppProvidersProps {
 	children: ReactNode;
+	store: Store;
 	queryClient: QueryClient;
 	appContext: AppLayer;
 	searchParams: AppLayer;
@@ -30,24 +37,28 @@ export interface AppProvidersProps {
  */
 function AppProviders({
 	children,
+	store,
 	queryClient,
 	appContext,
 	searchParams,
 }: AppProvidersProps): JSX.Element {
 	return (
-		<>
+		<HelmetProvider>
 			{searchParams(
 				<ThemeProvider>
 					<TimezoneProvider>
 						<QueryClientProvider client={queryClient}>
-							<DrawerProvider pageInset={DRAWER_PAGE_INSET}>
-								{appContext(children)}
-							</DrawerProvider>
+							<Provider store={store}>
+								<DrawerProvider pageInset={DRAWER_PAGE_INSET}>
+									<GlobalTimeStoreAdapter />
+									{appContext(children)}
+								</DrawerProvider>
+							</Provider>
 						</QueryClientProvider>
 					</TimezoneProvider>
 				</ThemeProvider>,
 			)}
-		</>
+		</HelmetProvider>
 	);
 }
 

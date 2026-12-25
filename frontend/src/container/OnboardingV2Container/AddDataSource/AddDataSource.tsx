@@ -1,13 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Goal, Search, UserPlus, X } from '@signozhq/icons';
+import { Button, Input, Modal, Skeleton, Steps } from 'antd';
 import Layout from 'periscope/components/Layout/Layout';
 import Space from 'periscope/components/Space/Space';
 import Flex from 'periscope/components/Flex/Flex';
-import { Button } from '@signozhq/ui/button';
-import { Dialog } from '@signozhq/ui/dialog';
-import { Input } from '@signozhq/ui/input';
-import { Skeleton } from '@signozhq/ui/skeleton';
-import { Steps } from '@signozhq/ui/steps';
+import { Button as SignozButton } from '@signozhq/ui/button';
 import { toast } from '@signozhq/ui/toast';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
@@ -78,15 +75,26 @@ interface Entity {
 
 const setupStepItemsBase = [
 	{
-		label: 'Org Setup',
-		description: '\u00a0',
+		title: 'Org Setup',
+		description: (
+			<Typography
+				variant="paragraph"
+				size="base"
+				weight="regular"
+				color="inherit"
+				as="span"
+				textOverflow="wrap"
+			>
+				&nbsp;
+			</Typography>
+		),
 	},
 	{
-		label: 'Add your first data source',
+		title: 'Add your first data source',
 		description: ' ',
 	},
 	{
-		label: 'Configure Your Product',
+		title: 'Configure Your Product',
 		description: ' ',
 	},
 ];
@@ -189,9 +197,7 @@ function OnboardingAddDataSource(): JSX.Element {
 	const [dataSourceRequestSubmitted, setDataSourceRequestSubmitted] =
 		useState<boolean>(false);
 
-	const handleScrollToStep = (
-		ref: React.RefObject<HTMLDivElement | null>,
-	): void => {
+	const handleScrollToStep = (ref: React.RefObject<HTMLDivElement>): void => {
 		setTimeout(() => {
 			ref.current?.scrollIntoView({
 				behavior: 'smooth',
@@ -534,7 +540,7 @@ function OnboardingAddDataSource(): JSX.Element {
 				dataSource: selectedDataSource?.label,
 				framework: selectedFramework?.label,
 				environment: selectedEnvironment?.label,
-				currentPage: setupStepItems[currentStep]?.label || '',
+				currentPage: setupStepItems[currentStep]?.title || '',
 			},
 		);
 		setShowInviteTeamMembersModal(true);
@@ -602,10 +608,9 @@ function OnboardingAddDataSource(): JSX.Element {
 
 						{!dataSourceRequestSubmitted && (
 							<Button
-								variant="solid"
-								color="secondary"
-								size="md"
-								prefix={<Goal size={16} />}
+								type="default"
+								className="periscope-btn request-data-source-btn secondary"
+								icon={<Goal size={16} />}
 								onClick={handleRequestDataSource}
 							>
 								Request Data Source
@@ -614,10 +619,9 @@ function OnboardingAddDataSource(): JSX.Element {
 
 						{dataSourceRequestSubmitted && (
 							<Button
-								variant="solid"
-								color="secondary"
-								size="md"
-								prefix={<Check size={16} />}
+								type="default"
+								className="periscope-btn request-data-source-btn success"
+								icon={<Check size={16} />}
 							>
 								Request raised
 							</Button>
@@ -657,10 +661,9 @@ function OnboardingAddDataSource(): JSX.Element {
 
 						{!dataSourceRequestSubmitted && (
 							<Button
-								variant="solid"
-								color="secondary"
-								size="md"
-								prefix={<Goal size={16} />}
+								type="default"
+								className="periscope-btn request-data-source-btn secondary"
+								icon={<Goal size={16} />}
 								onClick={handleRaiseRequest}
 							>
 								Raise request
@@ -669,10 +672,9 @@ function OnboardingAddDataSource(): JSX.Element {
 
 						{dataSourceRequestSubmitted && (
 							<Button
-								variant="solid"
-								color="secondary"
-								size="md"
-								prefix={<Check size={16} />}
+								type="default"
+								className="periscope-btn request-data-source-btn success"
+								icon={<Check size={16} />}
 							>
 								Request raised
 							</Button>
@@ -701,7 +703,7 @@ function OnboardingAddDataSource(): JSX.Element {
 									void logEvent(
 										`${ONBOARDING_V3_ANALYTICS_EVENTS_MAP?.BASE}: ${ONBOARDING_V3_ANALYTICS_EVENTS_MAP?.CLOSE_ONBOARDING_CLICKED}`,
 										{
-											currentPage: setupStepItems[currentStep]?.label || '',
+											currentPage: setupStepItems[currentStep]?.title || '',
 										},
 									);
 
@@ -722,12 +724,11 @@ function OnboardingAddDataSource(): JSX.Element {
 
 						<div className="header-right-section">
 							<Button
-								variant="outlined"
-								color="secondary"
-								size="md"
-								testId="invite-teammate-btn"
+								type="default"
+								className="periscope-btn invite-teammate-btn outlined"
+								data-testid="invite-teammate-btn"
 								onClick={handleShowInviteTeamMembersModal}
-								prefix={<UserPlus size={16} />}
+								icon={<UserPlus size={16} />}
 							>
 								Invite a teammate
 							</Button>
@@ -737,7 +738,7 @@ function OnboardingAddDataSource(): JSX.Element {
 									dataSource: selectedDataSource?.dataSource,
 									framework: selectedFramework?.label,
 									environment: selectedEnvironment?.label,
-									currentPage: setupStepItems[currentStep]?.label || '',
+									currentPage: setupStepItems[currentStep]?.title || '',
 								}}
 								eventName={`${ONBOARDING_V3_ANALYTICS_EVENTS_MAP?.BASE}: ${ONBOARDING_V3_ANALYTICS_EVENTS_MAP?.GET_HELP_BUTTON_CLICKED}`}
 								message=""
@@ -751,9 +752,12 @@ function OnboardingAddDataSource(): JSX.Element {
 					className="setup-flow__header setup-flow__header--sticky"
 					style={{ position: 'sticky', top: 0, zIndex: 1, width: '100%' }}
 				>
-					<div className="setup-flow__steps">
-						<Steps current={currentStep + 1} items={setupStepItems} />
-					</div>
+					<Steps
+						size="small"
+						className="setup-flow__steps"
+						current={currentStep}
+						items={setupStepItems}
+					/>
 				</Header>
 
 				<div className="onboarding-product-setup-container">
@@ -806,7 +810,7 @@ function OnboardingAddDataSource(): JSX.Element {
 														placeholder="Search"
 														maxLength={20}
 														onChange={handleSearch}
-														suffix={<Search size="md" />}
+														addonAfter={<Search size="md" />}
 													/>
 												</div>
 
@@ -824,14 +828,14 @@ function OnboardingAddDataSource(): JSX.Element {
 														</Typography>
 														<div className="onboarding-data-source-list">
 															{groupedDataSources[tag].map((dataSource) => (
-																<button
-																	type="button"
+																<Button
 																	key={dataSource.dataSource}
 																	className={`onboarding-data-source-button ${
 																		selectedDataSource?.label === dataSource.label
 																			? 'selected'
 																			: ''
 																	}`}
+																	type="primary"
 																	onClick={(): void => handleSelectDataSource(dataSource)}
 																>
 																	<img
@@ -841,7 +845,7 @@ function OnboardingAddDataSource(): JSX.Element {
 																	/>
 
 																	{dataSource.label}
-																</button>
+																</Button>
 															))}
 														</div>
 													</div>
@@ -1028,12 +1032,12 @@ function OnboardingAddDataSource(): JSX.Element {
 
 															<div className="onboarding-data-source-options">
 																{selectedDataSource?.question?.options.map((option) => (
-																	<button
-																		type="button"
+																	<Button
 																		key={option.label}
 																		className={`onboarding-data-source-button ${
 																			selectedFramework?.label === option.label ? 'selected' : ''
 																		}`}
+																		type="primary"
 																		onClick={(): void => {
 																			if (
 																				selectedDataSource?.question?.entityID === 'environment'
@@ -1053,7 +1057,7 @@ function OnboardingAddDataSource(): JSX.Element {
 																		)}
 
 																		{option.label}
-																	</button>
+																	</Button>
 																))}
 															</div>
 														</>
@@ -1113,12 +1117,12 @@ function OnboardingAddDataSource(): JSX.Element {
 
 															<div className="onboarding-data-source-options">
 																{selectedFramework?.question?.options.map((option) => (
-																	<button
-																		type="button"
+																	<Button
 																		key={option.label}
 																		className={`onboarding-data-source-button ${
 																			selectedEnvironment?.label === option.label ? 'selected' : ''
 																		}`}
+																		type="primary"
 																		onClick={(): void =>
 																			handleSelectEnvironment(option, option.link)
 																		}
@@ -1129,7 +1133,7 @@ function OnboardingAddDataSource(): JSX.Element {
 																			className="onboarding-data-source-button-img"
 																		/>
 																		{option.label}
-																	</button>
+																	</Button>
 																))}
 															</div>
 														</>
@@ -1139,11 +1143,9 @@ function OnboardingAddDataSource(): JSX.Element {
 										{!hasMoreQuestions && showConfigureProduct && (
 											<div className="questionaire-footer" ref={configureProdRef}>
 												<Button
-													variant="solid"
-													color="primary"
-													size="md"
+													type="primary"
 													disabled={!selectedDataSource}
-													disabledTooltip="Select a data source first"
+													shape="round"
 													onClick={(e): void => {
 														void logEvent(
 															`${ONBOARDING_V3_ANALYTICS_EVENTS_MAP?.BASE}: ${ONBOARDING_V3_ANALYTICS_EVENTS_MAP?.CONFIGURED_PRODUCT}`,
@@ -1181,16 +1183,20 @@ function OnboardingAddDataSource(): JSX.Element {
 									<div className="loading-container">
 										<Flex gap="middle" vertical>
 											<Space align="end">
-												<Skeleton.Avatar size="md" shape="square" active />
+												<Skeleton.Avatar
+													style={{ width: 40, height: 40 }}
+													shape="square"
+													active
+												/>
 											</Space>
 											<Space align="start">
-												<Skeleton.Button active size="sm" width="100%" />
-												<Skeleton.Input active size="sm" />
-												<Skeleton.Input active size="sm" />
+												<Skeleton.Button active size="small" block />
+												<Skeleton.Input active size="small" />
+												<Skeleton.Input active size="small" />
 											</Space>
 
-											<Skeleton.Button active size="sm" width="100%" />
-											<Skeleton.Button active size="sm" width="100%" />
+											<Skeleton.Button active size="small" block />
+											<Skeleton.Button active size="small" block />
 										</Flex>
 									</div>
 									<iframe
@@ -1206,10 +1212,8 @@ function OnboardingAddDataSource(): JSX.Element {
 
 								<div className="onboarding-footer">
 									<Button
-										variant="solid"
-										color="secondary"
-										size="md"
-										width={120}
+										type="default"
+										shape="round"
 										onClick={(): void => {
 											void logEvent(
 												`${ONBOARDING_V3_ANALYTICS_EVENTS_MAP?.BASE}: ${ONBOARDING_V3_ANALYTICS_EVENTS_MAP?.BACK_BUTTON_CLICKED}`,
@@ -1217,7 +1221,7 @@ function OnboardingAddDataSource(): JSX.Element {
 													dataSource: selectedDataSource?.label,
 													framework: selectedFramework?.label,
 													environment: selectedEnvironment?.label,
-													currentPage: setupStepItems[currentStep]?.label || '',
+													currentPage: setupStepItems[currentStep]?.title || '',
 												},
 											);
 
@@ -1227,10 +1231,8 @@ function OnboardingAddDataSource(): JSX.Element {
 										Back
 									</Button>
 									<Button
-										variant="solid"
-										color="primary"
-										size="md"
-										width={120}
+										type="primary"
+										shape="round"
 										onClick={(e): void => {
 											void logEvent(
 												`${ONBOARDING_V3_ANALYTICS_EVENTS_MAP?.BASE}: ${ONBOARDING_V3_ANALYTICS_EVENTS_MAP?.CONTINUE_BUTTON_CLICKED}`,
@@ -1238,7 +1240,7 @@ function OnboardingAddDataSource(): JSX.Element {
 													dataSource: selectedDataSource?.label,
 													framework: selectedFramework?.label,
 													environment: selectedEnvironment?.label,
-													currentPage: setupStepItems[currentStep]?.label || '',
+													currentPage: setupStepItems[currentStep]?.title || '',
 												},
 											);
 
@@ -1258,11 +1260,15 @@ function OnboardingAddDataSource(): JSX.Element {
 					</div>
 				</div>
 
-				<Dialog
-					title="Invite a team member"
+				<Modal
+					className="invite-team-member-modal"
+					title={<span className="title">Invite a team member</span>}
 					open={showInviteTeamMembersModal}
-					onClose={(): void => setShowInviteTeamMembersModal(false)}
-					width="base"
+					closable
+					onCancel={(): void => setShowInviteTeamMembersModal(false)}
+					width="640px"
+					footer={null}
+					destroyOnClose
 				>
 					<div className="invite-team-member-modal-content">
 						<InviteMembers
@@ -1289,14 +1295,14 @@ function OnboardingAddDataSource(): JSX.Element {
 							}}
 							renderFooter={({ submit, canSubmit, isSubmitting }): JSX.Element => (
 								<div className="invite-team-member-modal-footer">
-									<Button
+									<SignozButton
 										size="md"
 										variant="solid"
 										color="secondary"
 										onClick={(): void => setShowInviteTeamMembersModal(false)}
 									>
 										Cancel
-									</Button>
+									</SignozButton>
 									<AuthZButton
 										size="md"
 										color="primary"
@@ -1322,37 +1328,37 @@ function OnboardingAddDataSource(): JSX.Element {
 							)}
 						/>
 					</div>
-				</Dialog>
+				</Modal>
 
-				<Dialog
-					title="Request Data Source"
+				<Modal
+					className="request-data-source-modal"
+					title={<span className="title">Request Data Source</span>}
 					open={showRequestDataSourceModal}
-					onClose={(): void => setShowRequestDataSourceModal(false)}
-					width="base"
-					footerSuffix={
-						<>
-							<Button
-								variant="outlined"
-								color="secondary"
-								size="md"
-								onClick={(): void => setShowRequestDataSourceModal(false)}
-								prefix={<X size={16} />}
-							>
-								Cancel
-							</Button>
-							<Button
-								variant="solid"
-								color="primary"
-								size="md"
-								disabled={dataSourceRequest.length <= 0}
-								disabledTooltip="Enter a data source name"
-								onClick={handleSubmitDataSourceRequest}
-								prefix={<Check size={16} />}
-							>
-								Submit request
-							</Button>
-						</>
-					}
+					closable
+					onCancel={(): void => setShowRequestDataSourceModal(false)}
+					width="640px"
+					footer={[
+						<Button
+							type="default"
+							className="periscope-btn outlined"
+							key="back"
+							onClick={(): void => setShowRequestDataSourceModal(false)}
+							icon={<X size={16} />}
+						>
+							Cancel
+						</Button>,
+						<Button
+							key="submit"
+							type="primary"
+							className="periscope-btn primary"
+							disabled={dataSourceRequest.length <= 0}
+							onClick={handleSubmitDataSourceRequest}
+							icon={<Check size={16} />}
+						>
+							Submit request
+						</Button>,
+					]}
+					destroyOnClose
 				>
 					<div className="request-data-source-modal-content">
 						<Typography
@@ -1365,14 +1371,13 @@ function OnboardingAddDataSource(): JSX.Element {
 						>
 							Enter your request
 						</Typography>
-						<div className="request-data-source-modal-input">
-							<Input
-								placeholder="Eg: Kotlin"
-								onChange={(e): void => setDataSourceRequest(e.target.value)}
-							/>
-						</div>
+						<Input
+							placeholder="Eg: Kotlin"
+							className="request-data-source-modal-input"
+							onChange={(e): void => setDataSourceRequest(e.target.value)}
+						/>
 					</div>
-				</Dialog>
+				</Modal>
 			</Layout>
 		</div>
 	);

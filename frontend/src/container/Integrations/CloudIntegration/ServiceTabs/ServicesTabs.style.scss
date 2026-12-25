@@ -2,6 +2,25 @@
 	display: flex;
 	flex-direction: column;
 	height: calc(100% - 54px); /* 54px is the height of the header */
+
+	.ant-tabs-tab {
+		font-family: 'Inter';
+		padding: 16px 4px 14px;
+		font-size: 14px;
+		line-height: 20px;
+		letter-spacing: -0.07px;
+		font-weight: 400;
+
+		&.ant-tabs-tab-active {
+			.ant-tabs-tab-btn {
+				color: var(--l1-foreground);
+			}
+		}
+	}
+
+	.ant-tabs-ink-bar {
+		background: var(--primary-background);
+	}
 }
 
 .services-section {
@@ -264,6 +283,53 @@
 		padding: 8px 12px;
 	}
 
+	&__tabs {
+		padding: 0px 12px 12px 8px;
+
+		.ant-tabs {
+			&-ink-bar {
+				background-color: transparent;
+			}
+			&-nav {
+				padding: 0;
+
+				&-wrap {
+					padding: 0;
+				}
+				&::before {
+					border-bottom: none !important;
+				}
+			}
+			&-tab {
+				margin-left: 0 !important;
+				padding: 0;
+
+				&-btn {
+					padding: 10px 24px;
+					color: var(--l2-foreground) !important;
+					font-family: Inter;
+					font-size: 12px;
+					font-weight: 400;
+					line-height: 18px; /* 150% */
+					letter-spacing: -0.06px;
+					&[aria-selected='true'] {
+						color: var(--l1-foreground) !important;
+					}
+				}
+				&-active {
+					background: var(--l1-border);
+				}
+			}
+			&-extra-content {
+				padding: 0 16px 16px;
+			}
+			&-nav-list {
+				border: 1px solid var(--l1-border);
+				background: var(--l2-background);
+				border-radius: 2px;
+			}
+		}
+	}
 	.cloud-service {
 		&-dashboard-item {
 			display: flex;

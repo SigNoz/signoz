@@ -1,16 +1,15 @@
-import { Button } from '@signozhq/ui/button';
-import { Input } from '@signozhq/ui/input';
+import { Button, Card, Input } from 'antd';
 import Space from 'periscope/components/Space/Space';
-import type { ColumnFilterDropdownProps } from 'components/ResizeTable';
+import type { FilterDropdownProps } from 'antd/es/table/interface';
 
 import { SEARCH_PLACEHOLDER } from '../Columns/ColumnContants';
-import { Search, X } from '@signozhq/icons';
+import { Search } from '@signozhq/icons';
 
 export const filterDropdown = ({
 	setSelectedKeys,
 	selectedKeys,
 	confirm,
-}: ColumnFilterDropdownProps): JSX.Element => {
+}: FilterDropdownProps): JSX.Element => {
 	const handleSearch = (): void => {
 		confirm();
 	};
@@ -20,40 +19,24 @@ export const filterDropdown = ({
 	};
 
 	return (
-		<Space align="start" direction="vertical">
-			<Input
-				placeholder={SEARCH_PLACEHOLDER}
-				value={String(selectedKeys[0] ?? '')}
-				onChange={selectedKeysHandler}
-				onKeyDown={(e): void => {
-					if (e.key === 'Enter') {
-						handleSearch();
-					}
-				}}
-				suffix={
-					selectedKeys[0] ? (
-						<Button
-							variant="ghost"
-							color="secondary"
-							size="sm"
-							icon
-							aria-label="Clear"
-							onClick={(): void => setSelectedKeys([])}
-						>
-							<X size={14} />
-						</Button>
-					) : undefined
-				}
-			/>
-			<Button
-				variant="solid"
-				color="primary"
-				size="sm"
-				onClick={handleSearch}
-				prefix={<Search size="md" />}
-			>
-				Search
-			</Button>
-		</Space>
+		<Card size="small">
+			<Space align="start" direction="vertical">
+				<Input
+					placeholder={SEARCH_PLACEHOLDER}
+					value={selectedKeys[0]}
+					onChange={selectedKeysHandler}
+					allowClear
+					onPressEnter={handleSearch}
+				/>
+				<Button
+					type="primary"
+					onClick={handleSearch}
+					icon={<Search size="md" />}
+					size="small"
+				>
+					Search
+				</Button>
+			</Space>
+		</Card>
 	);
 };

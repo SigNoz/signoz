@@ -1,5 +1,4 @@
 import {
-	AuthtypesAttributeMappingDTO,
 	AuthtypesAuthDomainConfigDTO,
 	AuthtypesAuthDomainConfigGoogleDTOKind,
 	AuthtypesAuthDomainConfigOIDCDTOKind,
@@ -30,8 +29,6 @@ export function kindToProvider(
 			return '';
 	}
 }
-
-export const SIGNOZ_VIEWER_ROLE = 'signoz-viewer';
 
 // Form values interface for internal use (includes array-based fields for UI)
 export interface FormValues {
@@ -166,40 +163,6 @@ export function prepareInitialValues(
 					),
 				}
 			: undefined,
-	};
-}
-
-/**
- * Mounting the inputs of a claim or attribute mapping creates the mapping with no value set.
- * Drops one the user left untouched, unless the record already had it.
- */
-export function omitUntouchedMappings(
-	values: FormValues,
-	initialValues: FormValues,
-): FormValues {
-	const { samlConfig, oidcConfig } = values;
-	const isUntouched = (
-		mapping?: AuthtypesAttributeMappingDTO,
-		initialMapping?: AuthtypesAttributeMappingDTO,
-	): boolean =>
-		!initialMapping &&
-		Object.values(mapping ?? {}).every((value) => value === undefined);
-
-	return {
-		...values,
-		samlConfig:
-			samlConfig &&
-			isUntouched(
-				samlConfig.attributeMapping,
-				initialValues.samlConfig?.attributeMapping,
-			)
-				? { ...samlConfig, attributeMapping: undefined }
-				: samlConfig,
-		oidcConfig:
-			oidcConfig &&
-			isUntouched(oidcConfig.claimMapping, initialValues.oidcConfig?.claimMapping)
-				? { ...oidcConfig, claimMapping: undefined }
-				: oidcConfig,
 	};
 }
 

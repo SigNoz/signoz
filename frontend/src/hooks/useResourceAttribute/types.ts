@@ -25,7 +25,7 @@ export interface IResourceAttributeProps {
 	handleBlur: VoidFunction;
 	handleFocus: VoidFunction;
 	loading: boolean;
-	handleChange: (value: string | string[]) => void;
+	handleChange: (value: string) => void;
 	selectedQuery: string[];
 	optionsData: OptionsData;
 	handleEnvironmentChange: (environments: string[]) => void;

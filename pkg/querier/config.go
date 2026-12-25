@@ -18,8 +18,6 @@ type Config struct {
 	FluxInterval time.Duration `yaml:"flux_interval" mapstructure:"flux_interval"`
 	// MaxConcurrentQueries is the maximum number of concurrent queries for missing ranges
 	MaxConcurrentQueries int `yaml:"max_concurrent_queries" mapstructure:"max_concurrent_queries"`
-	// ReadLocalTables reads the local tables instead of the distributed ones while the cluster has a single shard.
-	ReadLocalTables bool `yaml:"read_local_tables" mapstructure:"read_local_tables"`
 	// LogTraceIDWindowPadding is the padding added to narrowed down timerange from trace summary to logs with trace_id filter.
 	LogTraceIDWindowPadding time.Duration `yaml:"log_trace_id_window_padding" mapstructure:"log_trace_id_window_padding"`
 
@@ -38,7 +36,6 @@ func newConfig() factory.Config {
 		CacheTTL:                168 * time.Hour,
 		FluxInterval:            5 * time.Minute,
 		MaxConcurrentQueries:    DefaultMaxConcurrentQueries,
-		ReadLocalTables:         true,
 		LogTraceIDWindowPadding: 5 * time.Minute,
 		Config:                  statementbuilder.NewConfig(),
 	}

@@ -1,3 +1,4 @@
+import { initialQueriesMap } from 'constants/queryBuilder';
 import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
 import { mapQueryDataFromApi } from 'lib/newQueryBuilder/queryBuilderMappers/mapQueryDataFromApi';
 
@@ -22,5 +23,9 @@ function CreateAlert({ alertType }: CreateAlertProps): JSX.Element {
 		</CreateAlertProvider>
 	);
 }
+
+CreateAlert.defaultProps = {
+	initialQuery: initialQueriesMap.metrics,
+};
 
 export default CreateAlert;

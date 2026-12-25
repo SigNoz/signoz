@@ -4,13 +4,12 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation } from '@tanstack/react-query';
+import { useMutation } from 'react-query';
 import type {
 	MutationFunction,
-	QueryClient,
 	UseMutationOptions,
 	UseMutationResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	HandleExportRawDataPOSTParams,
@@ -40,9 +39,6 @@ export const handleExportRawDataPOST = (
 	});
 };
 
-export const getHandleExportRawDataPOSTMutationKey = () =>
-	['handleExportRawDataPOST'] as const;
-
 export const getHandleExportRawDataPOSTMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -50,16 +46,22 @@ export const getHandleExportRawDataPOSTMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof handleExportRawDataPOST>>,
 		TError,
-		HandleExportRawDataPOSTMutationVariables,
+		{
+			data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO>;
+			params?: HandleExportRawDataPOSTParams;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof handleExportRawDataPOST>>,
 	TError,
-	HandleExportRawDataPOSTMutationVariables,
+	{
+		data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO>;
+		params?: HandleExportRawDataPOSTParams;
+	},
 	TContext
 > => {
-	const mutationKey = getHandleExportRawDataPOSTMutationKey();
+	const mutationKey = ['handleExportRawDataPOST'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -70,7 +72,10 @@ export const getHandleExportRawDataPOSTMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof handleExportRawDataPOST>>,
-		HandleExportRawDataPOSTMutationVariables
+		{
+			data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO>;
+			params?: HandleExportRawDataPOSTParams;
+		}
 	> = (props) => {
 		const { data, params } = props ?? {};
 
@@ -88,36 +93,31 @@ export type HandleExportRawDataPOSTMutationBody =
 	| undefined;
 export type HandleExportRawDataPOSTMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type HandleExportRawDataPOSTMutationVariables = {
-	data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO>;
-	params?: HandleExportRawDataPOSTParams;
-};
 
 /**
- * This endpoint allows exporting raw data for traces, logs, and audit logs (signal: logs, source: audit)
  * @summary Export raw data
  */
 export const useHandleExportRawDataPOST = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof handleExportRawDataPOST>>,
-			TError,
-			HandleExportRawDataPOSTMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof handleExportRawDataPOST>>,
+		TError,
+		{
+			data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO>;
+			params?: HandleExportRawDataPOSTParams;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof handleExportRawDataPOST>>,
 	TError,
-	HandleExportRawDataPOSTMutationVariables,
+	{
+		data?: BodyType<Querybuildertypesv5QueryRangeRequestDTO>;
+		params?: HandleExportRawDataPOSTParams;
+	},
 	TContext
 > => {
-	return useMutation(
-		getHandleExportRawDataPOSTMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getHandleExportRawDataPOSTMutationOptions(options));
 };

@@ -4,19 +4,15 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	Healthz200,
@@ -62,21 +58,14 @@ export const healthz = (signal?: AbortSignal) => {
 };
 
 export const getHealthzQueryKey = () => {
-	const queryKey = [`/api/v2/healthz`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof healthz>>,
-		ErrorType<Healthz503>
-	>;
+	return [`/api/v2/healthz`] as const;
 };
 
 export const getHealthzQueryOptions = <
 	TData = Awaited<ReturnType<typeof healthz>>,
 	TError = ErrorType<Healthz503>,
 >(options?: {
-	query?: Partial<
-		UseQueryOptions<Awaited<ReturnType<typeof healthz>>, TError, TData>
-	>;
+	query?: UseQueryOptions<Awaited<ReturnType<typeof healthz>>, TError, TData>;
 }) => {
 	const { query: queryOptions } = options ?? {};
 
@@ -90,9 +79,7 @@ export const getHealthzQueryOptions = <
 		Awaited<ReturnType<typeof healthz>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthz>>, TError>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type HealthzQueryResult = NonNullable<
@@ -100,92 +87,27 @@ export type HealthzQueryResult = NonNullable<
 >;
 export type HealthzQueryError = ErrorType<Healthz503>;
 
-/** @summary Health check */
+/**
+ * @summary Health check
+ */
+
 export function useHealthz<
 	TData = Awaited<ReturnType<typeof healthz>>,
 	TError = ErrorType<Healthz503>,
->(
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof healthz>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof healthz>>,
-					TError,
-					Awaited<ReturnType<typeof healthz>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthz>>, TError>;
-};
-/** @summary Health check */
-export function useHealthz<
-	TData = Awaited<ReturnType<typeof healthz>>,
-	TError = ErrorType<Healthz503>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof healthz>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof healthz>>,
-					TError,
-					Awaited<ReturnType<typeof healthz>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthz>>, TError>;
-};
-/** @summary Health check */
-export function useHealthz<
-	TData = Awaited<ReturnType<typeof healthz>>,
-	TError = ErrorType<Healthz503>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof healthz>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthz>>, TError>;
-};
-/** @summary Health check */
-export function useHealthz<
-	TData = Awaited<ReturnType<typeof healthz>>,
-	TError = ErrorType<Healthz503>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof healthz>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthz>>, TError>;
-} {
+>(options?: {
+	query?: UseQueryOptions<Awaited<ReturnType<typeof healthz>>, TError, TData>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getHealthzQueryOptions(options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthz>>, TError>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useHealthz} query
+ * @summary Health check
  */
 export const invalidateHealthz = async (
 	queryClient: QueryClient,
@@ -211,21 +133,14 @@ export const livez = (signal?: AbortSignal) => {
 };
 
 export const getLivezQueryKey = () => {
-	const queryKey = [`/api/v2/livez`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof livez>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/livez`] as const;
 };
 
 export const getLivezQueryOptions = <
 	TData = Awaited<ReturnType<typeof livez>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: Partial<
-		UseQueryOptions<Awaited<ReturnType<typeof livez>>, TError, TData>
-	>;
+	query?: UseQueryOptions<Awaited<ReturnType<typeof livez>>, TError, TData>;
 }) => {
 	const { query: queryOptions } = options ?? {};
 
@@ -239,96 +154,33 @@ export const getLivezQueryOptions = <
 		Awaited<ReturnType<typeof livez>>,
 		TError,
 		TData
-	> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof livez>>, TError> };
+	> & { queryKey: QueryKey };
 };
 
 export type LivezQueryResult = NonNullable<Awaited<ReturnType<typeof livez>>>;
 export type LivezQueryError = ErrorType<RenderErrorResponseDTO>;
 
-/** @summary Liveness check */
+/**
+ * @summary Liveness check
+ */
+
 export function useLivez<
 	TData = Awaited<ReturnType<typeof livez>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof livez>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof livez>>,
-					TError,
-					Awaited<ReturnType<typeof livez>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof livez>>, TError>;
-};
-/** @summary Liveness check */
-export function useLivez<
-	TData = Awaited<ReturnType<typeof livez>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof livez>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof livez>>,
-					TError,
-					Awaited<ReturnType<typeof livez>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof livez>>, TError>;
-};
-/** @summary Liveness check */
-export function useLivez<
-	TData = Awaited<ReturnType<typeof livez>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof livez>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof livez>>, TError>;
-};
-/** @summary Liveness check */
-export function useLivez<
-	TData = Awaited<ReturnType<typeof livez>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof livez>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof livez>>, TError>;
-} {
+>(options?: {
+	query?: UseQueryOptions<Awaited<ReturnType<typeof livez>>, TError, TData>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getLivezQueryOptions(options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof livez>>, TError> };
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
+	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useLivez} query
+ * @summary Liveness check
  */
 export const invalidateLivez = async (
 	queryClient: QueryClient,
@@ -351,21 +203,14 @@ export const readyz = (signal?: AbortSignal) => {
 };
 
 export const getReadyzQueryKey = () => {
-	const queryKey = [`/api/v2/readyz`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof readyz>>,
-		ErrorType<Readyz503>
-	>;
+	return [`/api/v2/readyz`] as const;
 };
 
 export const getReadyzQueryOptions = <
 	TData = Awaited<ReturnType<typeof readyz>>,
 	TError = ErrorType<Readyz503>,
 >(options?: {
-	query?: Partial<
-		UseQueryOptions<Awaited<ReturnType<typeof readyz>>, TError, TData>
-	>;
+	query?: UseQueryOptions<Awaited<ReturnType<typeof readyz>>, TError, TData>;
 }) => {
 	const { query: queryOptions } = options ?? {};
 
@@ -379,100 +224,33 @@ export const getReadyzQueryOptions = <
 		Awaited<ReturnType<typeof readyz>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readyz>>, TError>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ReadyzQueryResult = NonNullable<Awaited<ReturnType<typeof readyz>>>;
 export type ReadyzQueryError = ErrorType<Readyz503>;
 
-/** @summary Readiness check */
+/**
+ * @summary Readiness check
+ */
+
 export function useReadyz<
 	TData = Awaited<ReturnType<typeof readyz>>,
 	TError = ErrorType<Readyz503>,
->(
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof readyz>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof readyz>>,
-					TError,
-					Awaited<ReturnType<typeof readyz>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readyz>>, TError>;
-};
-/** @summary Readiness check */
-export function useReadyz<
-	TData = Awaited<ReturnType<typeof readyz>>,
-	TError = ErrorType<Readyz503>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof readyz>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof readyz>>,
-					TError,
-					Awaited<ReturnType<typeof readyz>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readyz>>, TError>;
-};
-/** @summary Readiness check */
-export function useReadyz<
-	TData = Awaited<ReturnType<typeof readyz>>,
-	TError = ErrorType<Readyz503>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof readyz>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readyz>>, TError>;
-};
-/** @summary Readiness check */
-export function useReadyz<
-	TData = Awaited<ReturnType<typeof readyz>>,
-	TError = ErrorType<Readyz503>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof readyz>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readyz>>, TError>;
-} {
+>(options?: {
+	query?: UseQueryOptions<Awaited<ReturnType<typeof readyz>>, TError, TData>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getReadyzQueryOptions(options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof readyz>>, TError>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useReadyz} query
+ * @summary Readiness check
  */
 export const invalidateReadyz = async (
 	queryClient: QueryClient,

@@ -1,8 +1,13 @@
+// eslint-disable-next-line no-restricted-imports
+import { Provider } from 'react-redux';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
-import { setAppTime } from 'tests/appTime';
-import { screen, userEvent, waitFor, within } from 'tests/test-utils';
+import configureStore from 'redux-mock-store';
+import thunk from 'redux-thunk';
+import store from 'store';
+import { act, screen, userEvent, waitFor, within } from 'tests/test-utils';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import SavedViewsPanel from '../SavedViewsPanel';
 import { mockSavedViewsApi } from './savedViewsApiMock';
@@ -25,16 +30,37 @@ jest.mock('react-use', () => ({
 const PATH = ROUTES.TRACES_EXPLORER;
 const slow = makeView({ id: 'view-2', displayName: 'Slow spans' });
 
-function renderPanelWithTime(selectedTime: string): void {
-	setAppTime({ selectedTime });
+// A store whose global time can change while the panel stays mounted.
+function renderPanelWithTime(selectedTime: GlobalReducer['selectedTime']): {
+	setTime: (time: Partial<GlobalReducer>) => void;
+} {
+	let globalTime: GlobalReducer = {
+		...store.getState().globalTime,
+		selectedTime,
+	};
+	const timeStore = configureStore([thunk])(() => ({
+		...store.getState(),
+		globalTime,
+	}));
 
 	renderWithExplorerProviders(
-		<SavedViewsPanel
-			source={SavedviewtypesSourceDTO.traces}
-			onClose={jest.fn()}
-		/>,
+		<Provider store={timeStore}>
+			<SavedViewsPanel
+				source={SavedviewtypesSourceDTO.traces}
+				onClose={jest.fn()}
+			/>
+		</Provider>,
 		explorerUrl(PATH, {}),
 	);
+
+	return {
+		setTime: (time): void => {
+			globalTime = { ...globalTime, ...time };
+			act(() => {
+				timeStore.dispatch({ type: 'TEST_TIME_CHANGED' });
+			});
+		},
+	};
 }
 
 const row = (name: string): HTMLElement =>
@@ -55,20 +81,20 @@ describe('SavedViewsPanel time range', () => {
 	});
 
 	it('moves the row link to the new time range when it changes', async () => {
-		renderPanelWithTime('1h');
+		const { setTime } = renderPanelWithTime('1h');
 		await screen.findByTestId('saved-views-list');
 		const name = within(row('Slow spans')).getByTestId('saved-views-row-name');
 		expect(relativeTimeOf(name.getAttribute('href') as string)).toBe('1h');
 
-		setAppTime({ selectedTime: '6h' });
+		setTime({ selectedTime: '6h' });
 
 		expect(relativeTimeOf(name.getAttribute('href') as string)).toBe('6h');
 	});
 
 	it('copies a link in the time range that is selected when it is copied', async () => {
-		renderPanelWithTime('1h');
+		const { setTime } = renderPanelWithTime('1h');
 		await screen.findByTestId('saved-views-list');
-		setAppTime({ selectedTime: '6h' });
+		setTime({ selectedTime: '6h' });
 
 		await userEvent.click(
 			within(row('Slow spans')).getByTestId('saved-views-row-menu'),

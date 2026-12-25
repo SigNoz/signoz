@@ -8,6 +8,8 @@ import APIError from 'types/api/error';
 
 import { LogsExplorerTableProps } from './LogsExplorerTable.interfaces';
 
+import './LogsExplorerTable.styles.scss';
+
 function LogsExplorerTable({
 	data,
 	isLoading,

@@ -143,11 +143,7 @@ export const submitEmptyProvider = async (
 	await userEvent.click(
 		await screen.findByTestId('auth-domain-save', undefined, untilLoaded),
 	);
-	await screen.findByText(
-		/domain is required/i,
-		{ selector: '[data-slot="field-row-text"]' },
-		untilLoaded,
-	);
+	await screen.findByText(/domain is required/i, undefined, untilLoaded);
 };
 
 export const openDeleteDomain = async ({

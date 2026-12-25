@@ -16,7 +16,7 @@ const WRAP_CLASS: Record<FlexWrap, string> = {
 	'wrap-reverse': styles.wrapWrapReverse,
 };
 
-// An explicit `align="stretch"` gets no class; items fall back
+// antd 5.11 drops the class for an explicit `align="stretch"`; items fall back
 // to `normal`, which lays out the same.
 const ALIGN_CLASS: Record<FlexAlign, string | undefined> = {
 	center: styles.alignCenter,

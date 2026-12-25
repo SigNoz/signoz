@@ -4,22 +4,18 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	AlertmanagertypesPostablePlannedMaintenanceDTO,
@@ -75,15 +71,7 @@ export const listDowntimeSchedules = (
 export const getListDowntimeSchedulesQueryKey = (
 	params?: ListDowntimeSchedulesParams,
 ) => {
-	const queryKey = [
-		`/api/v1/downtime_schedules`,
-		...(params ? [params] : []),
-	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof listDowntimeSchedules>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v1/downtime_schedules`, ...(params ? [params] : [])] as const;
 };
 
 export const getListDowntimeSchedulesQueryOptions = <
@@ -92,12 +80,10 @@ export const getListDowntimeSchedulesQueryOptions = <
 >(
 	params?: ListDowntimeSchedulesParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listDowntimeSchedules>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listDowntimeSchedules>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -114,13 +100,7 @@ export const getListDowntimeSchedulesQueryOptions = <
 		Awaited<ReturnType<typeof listDowntimeSchedules>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listDowntimeSchedules>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ListDowntimeSchedulesQueryResult = NonNullable<
@@ -129,143 +109,33 @@ export type ListDowntimeSchedulesQueryResult = NonNullable<
 export type ListDowntimeSchedulesQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint lists all planned maintenance / downtime schedules
  * @summary List downtime schedules
  */
-export function useListDowntimeSchedules<
-	TData = Awaited<ReturnType<typeof listDowntimeSchedules>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: undefined | ListDowntimeSchedulesParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listDowntimeSchedules>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listDowntimeSchedules>>,
-					TError,
-					Awaited<ReturnType<typeof listDowntimeSchedules>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listDowntimeSchedules>>,
-		TError
-	>;
-};
-/**
- * This endpoint lists all planned maintenance / downtime schedules
- * @summary List downtime schedules
- */
+
 export function useListDowntimeSchedules<
 	TData = Awaited<ReturnType<typeof listDowntimeSchedules>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: ListDowntimeSchedulesParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listDowntimeSchedules>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listDowntimeSchedules>>,
-					TError,
-					Awaited<ReturnType<typeof listDowntimeSchedules>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listDowntimeSchedules>>,
-		TError
-	>;
-};
-/**
- * This endpoint lists all planned maintenance / downtime schedules
- * @summary List downtime schedules
- */
-export function useListDowntimeSchedules<
-	TData = Awaited<ReturnType<typeof listDowntimeSchedules>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListDowntimeSchedulesParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listDowntimeSchedules>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listDowntimeSchedules>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listDowntimeSchedules>>,
-		TError
-	>;
-};
-/**
- * This endpoint lists all planned maintenance / downtime schedules
- * @summary List downtime schedules
- */
-export function useListDowntimeSchedules<
-	TData = Awaited<ReturnType<typeof listDowntimeSchedules>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListDowntimeSchedulesParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof listDowntimeSchedules>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listDowntimeSchedules>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getListDowntimeSchedulesQueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listDowntimeSchedules>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useListDowntimeSchedules} query
+ * @summary List downtime schedules
  */
 export const invalidateListDowntimeSchedules = async (
 	queryClient: QueryClient,
@@ -297,9 +167,6 @@ export const createDowntimeSchedule = (
 	});
 };
 
-export const getCreateDowntimeScheduleMutationKey = () =>
-	['createDowntimeSchedule'] as const;
-
 export const getCreateDowntimeScheduleMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -307,16 +174,16 @@ export const getCreateDowntimeScheduleMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createDowntimeSchedule>>,
 		TError,
-		CreateDowntimeScheduleMutationVariables,
+		{ data?: BodyType<AlertmanagertypesPostablePlannedMaintenanceDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createDowntimeSchedule>>,
 	TError,
-	CreateDowntimeScheduleMutationVariables,
+	{ data?: BodyType<AlertmanagertypesPostablePlannedMaintenanceDTO> },
 	TContext
 > => {
-	const mutationKey = getCreateDowntimeScheduleMutationKey();
+	const mutationKey = ['createDowntimeSchedule'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -327,7 +194,7 @@ export const getCreateDowntimeScheduleMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createDowntimeSchedule>>,
-		CreateDowntimeScheduleMutationVariables
+		{ data?: BodyType<AlertmanagertypesPostablePlannedMaintenanceDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -345,37 +212,27 @@ export type CreateDowntimeScheduleMutationBody =
 	| undefined;
 export type CreateDowntimeScheduleMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type CreateDowntimeScheduleMutationVariables = {
-	data?: BodyType<AlertmanagertypesPostablePlannedMaintenanceDTO>;
-};
 
 /**
- * This endpoint creates a new planned maintenance / downtime schedule
  * @summary Create downtime schedule
  */
 export const useCreateDowntimeSchedule = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof createDowntimeSchedule>>,
-			TError,
-			CreateDowntimeScheduleMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof createDowntimeSchedule>>,
+		TError,
+		{ data?: BodyType<AlertmanagertypesPostablePlannedMaintenanceDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof createDowntimeSchedule>>,
 	TError,
-	CreateDowntimeScheduleMutationVariables,
+	{ data?: BodyType<AlertmanagertypesPostablePlannedMaintenanceDTO> },
 	TContext
 > => {
-	return useMutation(
-		getCreateDowntimeScheduleMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getCreateDowntimeScheduleMutationOptions(options));
 };
 /**
  * This endpoint deletes a downtime schedule by ID
@@ -392,9 +249,6 @@ export const deleteDowntimeScheduleByID = (
 	});
 };
 
-export const getDeleteDowntimeScheduleByIDMutationKey = () =>
-	['deleteDowntimeScheduleByID'] as const;
-
 export const getDeleteDowntimeScheduleByIDMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -402,16 +256,16 @@ export const getDeleteDowntimeScheduleByIDMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteDowntimeScheduleByID>>,
 		TError,
-		DeleteDowntimeScheduleByIDMutationVariables,
+		{ pathParams: DeleteDowntimeScheduleByIDPathParameters },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteDowntimeScheduleByID>>,
 	TError,
-	DeleteDowntimeScheduleByIDMutationVariables,
+	{ pathParams: DeleteDowntimeScheduleByIDPathParameters },
 	TContext
 > => {
-	const mutationKey = getDeleteDowntimeScheduleByIDMutationKey();
+	const mutationKey = ['deleteDowntimeScheduleByID'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -422,7 +276,7 @@ export const getDeleteDowntimeScheduleByIDMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteDowntimeScheduleByID>>,
-		DeleteDowntimeScheduleByIDMutationVariables
+		{ pathParams: DeleteDowntimeScheduleByIDPathParameters }
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -438,37 +292,27 @@ export type DeleteDowntimeScheduleByIDMutationResult = NonNullable<
 
 export type DeleteDowntimeScheduleByIDMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type DeleteDowntimeScheduleByIDMutationVariables = {
-	pathParams: DeleteDowntimeScheduleByIDPathParameters;
-};
 
 /**
- * This endpoint deletes a downtime schedule by ID
  * @summary Delete downtime schedule
  */
 export const useDeleteDowntimeScheduleByID = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof deleteDowntimeScheduleByID>>,
-			TError,
-			DeleteDowntimeScheduleByIDMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof deleteDowntimeScheduleByID>>,
+		TError,
+		{ pathParams: DeleteDowntimeScheduleByIDPathParameters },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof deleteDowntimeScheduleByID>>,
 	TError,
-	DeleteDowntimeScheduleByIDMutationVariables,
+	{ pathParams: DeleteDowntimeScheduleByIDPathParameters },
 	TContext
 > => {
-	return useMutation(
-		getDeleteDowntimeScheduleByIDMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getDeleteDowntimeScheduleByIDMutationOptions(options));
 };
 /**
  * This endpoint returns a downtime schedule by ID
@@ -488,12 +332,7 @@ export const getDowntimeScheduleByID = (
 export const getGetDowntimeScheduleByIDQueryKey = ({
 	id,
 }: GetDowntimeScheduleByIDPathParameters) => {
-	const queryKey = [`/api/v1/downtime_schedules/${id}`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v1/downtime_schedules/${id}`] as const;
 };
 
 export const getGetDowntimeScheduleByIDQueryOptions = <
@@ -502,12 +341,10 @@ export const getGetDowntimeScheduleByIDQueryOptions = <
 >(
 	{ id }: GetDowntimeScheduleByIDPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -529,13 +366,7 @@ export const getGetDowntimeScheduleByIDQueryOptions = <
 		Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetDowntimeScheduleByIDQueryResult = NonNullable<
@@ -545,143 +376,33 @@ export type GetDowntimeScheduleByIDQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns a downtime schedule by ID
  * @summary Get downtime schedule by ID
  */
-export function useGetDowntimeScheduleByID<
-	TData = Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetDowntimeScheduleByIDPathParameters,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
-					TError,
-					Awaited<ReturnType<typeof getDowntimeScheduleByID>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns a downtime schedule by ID
- * @summary Get downtime schedule by ID
- */
-export function useGetDowntimeScheduleByID<
-	TData = Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetDowntimeScheduleByIDPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
-					TError,
-					Awaited<ReturnType<typeof getDowntimeScheduleByID>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns a downtime schedule by ID
- * @summary Get downtime schedule by ID
- */
-export function useGetDowntimeScheduleByID<
-	TData = Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetDowntimeScheduleByIDPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns a downtime schedule by ID
- * @summary Get downtime schedule by ID
- */
+
 export function useGetDowntimeScheduleByID<
 	TData = Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetDowntimeScheduleByIDPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetDowntimeScheduleByIDQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getDowntimeScheduleByID>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetDowntimeScheduleByID} query
+ * @summary Get downtime schedule by ID
  */
 export const invalidateGetDowntimeScheduleByID = async (
 	queryClient: QueryClient,
@@ -714,9 +435,6 @@ export const updateDowntimeScheduleByID = (
 	});
 };
 
-export const getUpdateDowntimeScheduleByIDMutationKey = () =>
-	['updateDowntimeScheduleByID'] as const;
-
 export const getUpdateDowntimeScheduleByIDMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -724,16 +442,22 @@ export const getUpdateDowntimeScheduleByIDMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateDowntimeScheduleByID>>,
 		TError,
-		UpdateDowntimeScheduleByIDMutationVariables,
+		{
+			pathParams: UpdateDowntimeScheduleByIDPathParameters;
+			data?: BodyType<AlertmanagertypesPostablePlannedMaintenanceDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateDowntimeScheduleByID>>,
 	TError,
-	UpdateDowntimeScheduleByIDMutationVariables,
+	{
+		pathParams: UpdateDowntimeScheduleByIDPathParameters;
+		data?: BodyType<AlertmanagertypesPostablePlannedMaintenanceDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getUpdateDowntimeScheduleByIDMutationKey();
+	const mutationKey = ['updateDowntimeScheduleByID'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -744,7 +468,10 @@ export const getUpdateDowntimeScheduleByIDMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateDowntimeScheduleByID>>,
-		UpdateDowntimeScheduleByIDMutationVariables
+		{
+			pathParams: UpdateDowntimeScheduleByIDPathParameters;
+			data?: BodyType<AlertmanagertypesPostablePlannedMaintenanceDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -762,36 +489,31 @@ export type UpdateDowntimeScheduleByIDMutationBody =
 	| undefined;
 export type UpdateDowntimeScheduleByIDMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type UpdateDowntimeScheduleByIDMutationVariables = {
-	pathParams: UpdateDowntimeScheduleByIDPathParameters;
-	data?: BodyType<AlertmanagertypesPostablePlannedMaintenanceDTO>;
-};
 
 /**
- * This endpoint updates a downtime schedule by ID
  * @summary Update downtime schedule
  */
 export const useUpdateDowntimeScheduleByID = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof updateDowntimeScheduleByID>>,
-			TError,
-			UpdateDowntimeScheduleByIDMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof updateDowntimeScheduleByID>>,
+		TError,
+		{
+			pathParams: UpdateDowntimeScheduleByIDPathParameters;
+			data?: BodyType<AlertmanagertypesPostablePlannedMaintenanceDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof updateDowntimeScheduleByID>>,
 	TError,
-	UpdateDowntimeScheduleByIDMutationVariables,
+	{
+		pathParams: UpdateDowntimeScheduleByIDPathParameters;
+		data?: BodyType<AlertmanagertypesPostablePlannedMaintenanceDTO>;
+	},
 	TContext
 > => {
-	return useMutation(
-		getUpdateDowntimeScheduleByIDMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getUpdateDowntimeScheduleByIDMutationOptions(options));
 };

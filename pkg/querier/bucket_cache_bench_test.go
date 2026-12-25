@@ -2,6 +2,7 @@ package querier
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"testing"
 	"time"
@@ -152,7 +153,7 @@ func BenchmarkBucketCache_MergeTimeSeriesValues(b *testing.B) {
 				endMs := uint64((i + 1) * 10000)
 				result := createBenchmarkResultWithSeries(startMs, endMs, 1000, tc.numSeries, tc.numValues)
 
-				valueBytes, _ := result.Value.(*qbtypes.TimeSeriesData).MarshalBinary()
+				valueBytes, _ := json.Marshal(result.Value)
 				buckets[i] = &qbtypes.CachedBucket{
 					StartMs: startMs,
 					EndMs:   endMs,
@@ -435,6 +436,7 @@ func createBucketsWithPattern(numBuckets int, pattern string) []*qbtypes.CachedB
 			StartMs: startMs,
 			EndMs:   endMs,
 			Type:    qbtypes.RequestTypeTimeSeries,
+			Value:   json.RawMessage(`{}`),
 			Stats:   qbtypes.ExecStats{},
 		})
 	}

@@ -66,7 +66,7 @@ describe('ThresholdsSection, color variant', () => {
 		await userEvent.click(screen.getByTestId('comparison-threshold-edit-0'));
 
 		expect(
-			screen.getByTestId('comparison-threshold-value-0-field'),
+			screen.getByTestId('comparison-threshold-value-0'),
 		).toBeInTheDocument();
 		expect(
 			screen.queryByTestId('comparison-threshold-format-0'),

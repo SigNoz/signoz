@@ -1,5 +1,5 @@
 import { ReactNode, useEffect } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation } from 'react-query';
 import updateUserPreferenceAPI from 'api/v1/user/preferences/name/update';
 import { useAppContext } from 'providers/App/App';
 
@@ -24,9 +24,7 @@ interface TraceStoreSyncProps {
  */
 function TraceStoreSync({ children }: TraceStoreSyncProps): JSX.Element | null {
 	const { userPreferences, updateUserPreferenceInContext } = useAppContext();
-	const { mutate: mutateUserPreference } = useMutation({
-		mutationFn: updateUserPreferenceAPI,
-	});
+	const { mutate: mutateUserPreference } = useMutation(updateUserPreferenceAPI);
 
 	useEffect(() => {
 		setTraceStoreUserPreferences(userPreferences ?? null);

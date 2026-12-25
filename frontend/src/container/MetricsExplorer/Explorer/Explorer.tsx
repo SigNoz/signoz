@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 import { useAppSearchParams } from 'lib/router/useAppSearchParams';
 import * as Sentry from '@sentry/react';
 import { Filter } from '@signozhq/icons';
@@ -68,9 +68,7 @@ function Explorer(): JSX.Element {
 	}, [isLoadingQueries]);
 
 	const handleCancelQuery = useCallback(() => {
-		queryClient.cancelQueries({
-			queryKey: [REACT_QUERY_KEY.GET_QUERY_RANGE],
-		});
+		queryClient.cancelQueries([REACT_QUERY_KEY.GET_QUERY_RANGE]);
 		setIsCancelled(true);
 	}, [queryClient]);
 

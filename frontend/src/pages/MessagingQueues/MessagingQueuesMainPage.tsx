@@ -1,18 +1,21 @@
-import { useMemo } from 'react';
+import Loadable from 'components/Loadable';
 import RouteTab from 'components/RouteTab';
 import { TabRoutes } from 'components/RouteTab/types';
 import ROUTES from 'constants/routes';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { ListMinus, Rows3 } from '@signozhq/icons';
 
 import './MessagingQueuesMainPage.styles.scss';
 
-import {
-	CeleryOverview,
-	CeleryTask,
-	MQDetailPage,
-	MessagingQueues,
-} from './lazyTabs';
+const MessagingQueues = Loadable(() => import('./MessagingQueues'));
+
+const MQDetailPage = Loadable(() => import('./MQDetailPage/MQDetailPage'));
+
+const CeleryTask = Loadable(() => import('../Celery/CeleryTask/CeleryTask'));
+
+const CeleryOverview = Loadable(
+	() => import('pages/Celery/CeleryOverview/CeleryOverview'),
+);
 
 export const Kafka: TabRoutes = {
 	Component: MessagingQueues,
@@ -59,14 +62,15 @@ export const Overview: TabRoutes = {
 };
 
 export default function MessagingQueuesMainPage(): JSX.Element {
-	const pathname = useAppPathname();
+	const { pathname } = useAppLocation();
 
 	const isKafkaDetail = pathname === ROUTES.MESSAGING_QUEUES_KAFKA_DETAIL;
 
-	const routes: TabRoutes[] = useMemo(
-		() => [Overview, isKafkaDetail ? KafkaDetail : Kafka, Celery],
-		[isKafkaDetail],
-	);
+	const routes: TabRoutes[] = [
+		Overview,
+		isKafkaDetail ? KafkaDetail : Kafka,
+		Celery,
+	];
 
 	return (
 		<RouteTab

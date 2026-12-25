@@ -12,6 +12,9 @@ interface PlayContext {
 	canvasElement: HTMLElement;
 }
 
+const OPEN_SELECT_DROPDOWN =
+	'.ant-select-dropdown:not(.ant-select-dropdown-hidden)';
+
 /**
  * Query `name`, once the dialog has taken its opening focus: a click before
  * that loses focus to the dialog and closes what it opened.
@@ -40,11 +43,16 @@ const press = async (target: Element): Promise<void> => {
 };
 
 const openSelect = async (field: HTMLElement): Promise<void> => {
-	const trigger = field.matches('[role=combobox]')
+	const selector = field.matches('.ant-select-selector')
 		? field
-		: within(field).getByRole('combobox');
-	await userEvent.click(trigger);
-	await screen.findByRole('listbox');
+		: field.querySelector<HTMLElement>('.ant-select-selector');
+	if (!selector) {
+		throw new Error('no select in field');
+	}
+	await userEvent.click(selector);
+	await waitFor(() =>
+		expect(document.querySelector(OPEN_SELECT_DROPDOWN)).not.toBeNull(),
+	);
 };
 
 const editorIn = (scope: HTMLElement): EditorView => {
@@ -109,7 +117,11 @@ export const addFunction = async ({
 	canvasElement,
 }: PlayContext): Promise<void> => {
 	const query = await findQuery(canvasElement, 'A');
-	await press(within(query).getByTestId('query-functions-fx-btn'));
+	const button = query.querySelector<HTMLElement>('.function-btn');
+	if (!button) {
+		throw new Error('no function button');
+	}
+	await press(button);
 	await waitFor(() =>
 		expect(
 			query.querySelector('.query-functions-list')?.childElementCount,

@@ -56,4 +56,8 @@ function MessagesSection({
 	);
 }
 
+MessagesSection.defaultProps = {
+	title: undefined,
+};
+
 export default MessagesSection;

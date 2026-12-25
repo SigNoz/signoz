@@ -1,6 +1,12 @@
 .steps-content {
 	padding: 0 16px;
 
+	.ant-btn {
+		box-shadow: none;
+		&-icon {
+			margin-inline-end: 0 !important;
+		}
+	}
 	&__description {
 		display: flex;
 		flex-direction: column;
@@ -8,6 +14,99 @@
 		.funnel-step-wrapper {
 			display: flex;
 			gap: 16px;
+
+			&__replace-button {
+				display: flex;
+				height: 28px;
+				padding: 5px 12px;
+				justify-content: center;
+				align-items: center;
+				gap: 6px;
+				border-radius: 3px;
+				border: 1px solid var(--l1-border);
+				background: var(--l3-background);
+				color: var(--l2-foreground);
+				font-family: Inter;
+				font-size: 12px;
+				font-style: normal;
+				font-weight: 400;
+				line-height: 18px;
+				&:disabled {
+					background-color: rgba(209, 209, 209, 0.074);
+					color: var(--muted-foreground);
+				}
+			}
+		}
+	}
+
+	&__add-btn {
+		border-radius: 2px;
+		border: 1px solid var(--l1-border);
+		background: var(--l2-background);
+		box-shadow: 0px 0px 8px 0px rgba(0, 0, 0, 0.1);
+		padding: 6px 12px;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin-top: 2px;
+	}
+
+	.ant-steps-item.steps-content__add-step {
+		.ant-steps-item-icon {
+			margin-left: 4px;
+			margin-right: 20px;
+			width: 12px;
+			height: 12px;
+		}
+		.ant-steps-icon {
+			display: none;
+		}
+	}
+
+	.ant-steps-item-process .ant-steps-item-icon,
+	.ant-steps-item-icon {
+		// margin-left: 6px;
+		height: 20px;
+		width: 20px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border: none;
+		background-color: var(--l1-border) !important;
+
+		& > .ant-steps-icon {
+			line-height: normal;
+			letter-spacing: -0.065px;
+			color: var(--l2-foreground);
+		}
+	}
+
+	.ant-steps.ant-steps-vertical
+		> .ant-steps-item
+		> .ant-steps-item-container
+		> .ant-steps-item-tail {
+		inset-inline-start: 9px;
+	}
+	.ant-steps-item-tail {
+		padding: 20px 0 0 !important;
+
+		&::after {
+			background-color: var(--l1-border) !important;
+		}
+	}
+
+	.latency-step-marker {
+		&::before {
+			content: '';
+			position: absolute;
+			left: 10px;
+			top: 50%;
+			transform: translateY(-50%);
+			width: 12px;
+			height: 12px;
+			background-color: var(--l2-background);
+			border-radius: 50%;
+			z-index: 1;
 		}
 	}
 }

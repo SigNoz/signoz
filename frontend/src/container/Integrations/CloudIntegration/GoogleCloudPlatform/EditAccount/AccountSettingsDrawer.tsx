@@ -1,7 +1,8 @@
 import { Dispatch, SetStateAction, useMemo } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 import { Save } from '@signozhq/icons';
 import { Drawer } from '@signozhq/ui/drawer';
+import { Form } from 'antd';
 import { invalidateListAccounts } from 'api/generated/services/cloudintegration';
 import { CloudintegrationtypesGCPConnectionMethodDTO } from 'api/generated/services/sigNoz.schemas';
 import { INTEGRATION_TYPES } from 'container/Integrations/constants';
@@ -9,9 +10,7 @@ import { CloudAccount } from 'container/Integrations/types';
 import { useAccountSettingsDrawer } from 'hooks/integration/gcp/useAccountSettingsDrawer';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import { buildCloudIntegrationUpdatePermission } from 'lib/authz/hooks/useAuthZ/permissions/cloud-integration.permissions';
-import { Controller } from 'react-hook-form';
 
-import FieldErrorMessage from '../../FieldErrorMessage/FieldErrorMessage';
 import RemoveIntegrationAccount from '../../RemoveAccount/RemoveIntegrationAccount';
 import ProjectIdsInput from '../ProjectIdsInput';
 
@@ -28,8 +27,15 @@ function AccountSettingsDrawer({
 	account,
 	setActiveAccount,
 }: AccountSettingsDrawerProps): JSX.Element {
-	const { form, isLoading, isSaveDisabled, handleSubmit, handleClose } =
-		useAccountSettingsDrawer({ onClose, account, setActiveAccount });
+	const {
+		form,
+		isLoading,
+		projectIds,
+		isSaveDisabled,
+		setProjectIds,
+		handleSubmit,
+		handleClose,
+	} = useAccountSettingsDrawer({ onClose, account, setActiveAccount });
 
 	const queryClient = useQueryClient();
 
@@ -88,72 +94,85 @@ function AccountSettingsDrawer({
 				)
 			}
 		>
-			<div className={styles.body}>
-				<div className={styles.connectedAccountDetails}>
-					<div className={styles.connectedAccountDetailsTitle}>
-						Connected Account details
-					</div>
-					<div className={styles.accountId}>
-						Account Name:{' '}
-						<span className={styles.accountIdValue}>
-							{account?.providerAccountId}
-						</span>
-					</div>
-				</div>
-
-				{gcpConfig?.deployment_project_id && (
-					<div className={styles.regionSelector}>
-						<div className={styles.regionSelectorTitle}>Deployment project ID</div>
-						<div className={styles.regionSelectorDescription}>
-							{gcpConfig.deployment_project_id}
+			<Form
+				form={form}
+				layout="vertical"
+				initialValues={{
+					projectIds: gcpConfig?.project_ids || [],
+				}}
+			>
+				<div className={styles.body}>
+					<div className={styles.connectedAccountDetails}>
+						<div className={styles.connectedAccountDetailsTitle}>
+							Connected Account details
+						</div>
+						<div className={styles.accountId}>
+							Account Name:{' '}
+							<span className={styles.accountIdValue}>
+								{account?.providerAccountId}
+							</span>
 						</div>
 					</div>
-				)}
 
-				{gcpConfig?.deployment_region && (
-					<div className={styles.regionSelector}>
-						<div className={styles.regionSelectorTitle}>Deployment region</div>
-						<div className={styles.regionSelectorDescription}>
-							{gcpConfig.deployment_region}
-						</div>
-					</div>
-				)}
-
-				<div className={styles.regionSelector}>
-					<div className={styles.regionSelectorTitle}>Projects to monitor</div>
-					{isAgentAccount ? (
-						<div
-							className={styles.regionSelectorDescription}
-							data-testid="gcp-agent-monitored-projects"
-						>
-							{gcpConfig?.project_ids.join(', ')}
-						</div>
-					) : (
-						<>
+					{gcpConfig?.deployment_project_id && (
+						<div className={styles.regionSelector}>
+							<div className={styles.regionSelectorTitle}>Deployment project ID</div>
 							<div className={styles.regionSelectorDescription}>
-								Update the GCP project IDs that should be monitored.
+								{gcpConfig.deployment_project_id}
 							</div>
-
-							<Controller
-								name="projectIds"
-								control={form.control}
-								rules={{ required: 'Please add at least one project ID' }}
-								render={({ field, fieldState }): JSX.Element => (
-									<>
-										<ProjectIdsInput
-											id="gcp-edit-project-ids-select"
-											testId="gcp-edit-project-ids-select"
-											value={field.value}
-											onChange={field.onChange}
-										/>
-										<FieldErrorMessage error={fieldState.error} />
-									</>
-								)}
-							/>
-						</>
+						</div>
 					)}
+
+					{gcpConfig?.deployment_region && (
+						<div className={styles.regionSelector}>
+							<div className={styles.regionSelectorTitle}>Deployment region</div>
+							<div className={styles.regionSelectorDescription}>
+								{gcpConfig.deployment_region}
+							</div>
+						</div>
+					)}
+
+					<div className={styles.regionSelector}>
+						<div className={styles.regionSelectorTitle}>Projects to monitor</div>
+						{isAgentAccount ? (
+							<div
+								className={styles.regionSelectorDescription}
+								data-testid="gcp-agent-monitored-projects"
+							>
+								{gcpConfig?.project_ids.join(', ')}
+							</div>
+						) : (
+							<>
+								<div className={styles.regionSelectorDescription}>
+									Update the GCP project IDs that should be monitored.
+								</div>
+
+								<Form.Item
+									name="projectIds"
+									rules={[
+										{
+											required: true,
+											type: 'array',
+											min: 1,
+											message: 'Please add at least one project ID',
+										},
+									]}
+								>
+									<ProjectIdsInput
+										id="gcp-edit-project-ids-select"
+										testId="gcp-edit-project-ids-select"
+										value={projectIds}
+										onChange={(values): void => {
+											setProjectIds(values);
+											form.setFieldValue('projectIds', values);
+										}}
+									/>
+								</Form.Item>
+							</>
+						)}
+					</div>
 				</div>
-			</div>
+			</Form>
 		</Drawer>
 	);
 }

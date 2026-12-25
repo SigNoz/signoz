@@ -15,7 +15,6 @@ import {
 	getUserExpressionFromCombined,
 } from 'components/QueryBuilderV2/QueryV2/QuerySearch/utils';
 import { ResizeTable } from 'components/ResizeTable';
-import type { TableRowProps } from 'components/TanStackTableView';
 import Controls from 'container/Controls';
 import { InfraMonitoringEntity } from 'container/InfraMonitoringK8sV2/constants';
 import RunQueryBtn from 'container/QueryBuilder/components/RunQueryBtn/RunQueryBtn';
@@ -215,11 +214,13 @@ function EntityTracesContent({
 					</div>
 
 					<ResizeTable
+						tableLayout="fixed"
 						pagination={false}
+						scroll={{ x: true }}
 						loading={isFetching && traces.length === 0}
 						dataSource={traces}
 						columns={traceListColumns}
-						onRow={(record: TraceRow): TableRowProps => ({
+						onRow={(record: TraceRow): Record<string, unknown> => ({
 							'data-testid': `entity-traces-row-${String(record.data.span_id)}`,
 							onClick: (): void => handleRowClick(),
 						})}

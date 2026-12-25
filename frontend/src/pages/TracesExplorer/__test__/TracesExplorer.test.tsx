@@ -20,7 +20,6 @@ import {
 	userEvent,
 	waitFor,
 } from 'tests/test-utils';
-import { setAppTime } from 'tests/appTime';
 import { QueryRangePayloadV5 } from 'types/api/v5/queryRange';
 
 import TracesExplorer from '..';
@@ -98,6 +97,13 @@ jest.mock('container/OptionsMenu/useOptionsMenu', () => ({
 	default: (): any => optionMenuReturn,
 }));
 
+jest.mock('react-redux', () => ({
+	...jest.requireActual('react-redux'),
+	useSelector: (): any => ({
+		loading: false,
+	}),
+}));
+
 jest.mock('hooks/useSafeNavigate', () => ({
 	useSafeNavigate: (): any => ({
 		safeNavigate: jest.fn(),
@@ -145,7 +151,6 @@ describe('TracesExplorer -', () => {
 	};
 
 	beforeEach(() => {
-		setAppTime({ loading: false });
 		setupServer();
 	});
 

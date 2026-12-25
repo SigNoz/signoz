@@ -1,5 +1,6 @@
-import { setAppTime } from 'tests/appTime';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation } from 'react-query';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import { act, renderHook } from '@testing-library/react';
 import { QueryParams } from 'constants/query';
 import { mapQueryDataFromApi } from 'lib/newQueryBuilder/queryBuilderMappers/mapQueryDataFromApi';
@@ -8,8 +9,12 @@ import { EQueryType } from 'types/common/dashboard';
 
 import useCreateAlerts from '../useCreateAlerts';
 
-jest.mock('@tanstack/react-query', () => ({
+jest.mock('react-query', () => ({
 	useMutation: jest.fn(),
+}));
+
+jest.mock('react-redux', () => ({
+	useSelector: jest.fn(),
 }));
 
 jest.mock('api/dashboard/substitute_vars', () => ({
@@ -45,6 +50,7 @@ const mockMapQueryDataFromApi = mapQueryDataFromApi as jest.MockedFunction<
 	typeof mapQueryDataFromApi
 >;
 const mockUseMutation = useMutation as jest.MockedFunction<typeof useMutation>;
+const mockUseSelector = useSelector as jest.MockedFunction<typeof useSelector>;
 
 const buildWidget = (queryType: EQueryType | undefined): Widgets =>
 	({
@@ -80,7 +86,7 @@ describe('useCreateAlerts', () => {
 		jest.clearAllMocks();
 		capturedOnSuccess = null;
 
-		setAppTime({ selectedTime: '1h' });
+		mockUseSelector.mockReturnValue({ selectedTime: '1h' });
 
 		mockUseMutation.mockReturnValue({
 			mutate: jest.fn((_payload, opts) => {

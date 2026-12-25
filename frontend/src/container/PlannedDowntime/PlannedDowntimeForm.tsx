@@ -1,37 +1,39 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import { Check } from '@signozhq/icons';
-import { Combobox, ComboboxItemKind } from '@signozhq/ui/combobox';
-import { Dialog } from '@signozhq/ui/dialog';
-import { Field } from '@signozhq/ui/field';
-import { Form } from '@signozhq/ui/form';
-import { InputField } from '@signozhq/ui/input';
-import { RadioGroup } from '@signozhq/ui/radio-group';
-import { SelectField, SelectItemKind } from '@signozhq/ui/select';
-import { Spinner } from '@signozhq/ui/spinner';
+import { Check, Info } from '@signozhq/icons';
+import {
+	DatePicker,
+	Form,
+	FormInstance,
+	Input,
+	Modal,
+	Select,
+	SelectProps,
+	Spin,
+	Tooltip,
+} from 'antd';
+import { Typography } from '@signozhq/ui/typography';
+import type { DefaultOptionType } from 'antd/es/select';
 import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import {
 	createDowntimeSchedule,
 	updateDowntimeScheduleByID,
 } from 'api/generated/services/downtimeschedules';
-import {
-	type AlertmanagertypesPlannedMaintenanceDTO,
-	type AlertmanagertypesPostablePlannedMaintenanceDTO,
-	type AlertmanagertypesRecurrenceDTO,
-	AlertmanagertypesRepeatOnDTO,
-	AlertmanagertypesRepeatTypeDTO,
-	type RenderErrorResponseDTO,
+import type {
+	AlertmanagertypesPlannedMaintenanceDTO,
+	AlertmanagertypesPostablePlannedMaintenanceDTO,
+	AlertmanagertypesRecurrenceDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import { AxiosError } from 'axios';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
+import { ModalButtonWrapper } from 'container/PipelinePage/PipelineListsView/styles';
 import dayjs from 'dayjs';
-import advancedFormat from 'dayjs/plugin/advancedFormat';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
 import { useNotifications } from 'hooks/useNotifications';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import AuthZSelect from 'lib/authz/components/AuthZSelect/AuthZSelect';
-import { defaultTo } from 'lodash-es';
+import { defaultTo, isEmpty } from 'lodash-es';
 import { useErrorModal } from 'providers/ErrorModalProvider';
 import APIError from 'types/api/error';
 import { ALL_TIME_ZONES } from 'utils/timeZoneUtil';
@@ -39,7 +41,6 @@ import { ALL_TIME_ZONES } from 'utils/timeZoneUtil';
 import 'dayjs/locale/en';
 
 import { AlertRuleTags } from './AlertRuleTags';
-import styles from './PlannedDowntimeForm.module.scss';
 import {
 	getAlertOptionsFromIds,
 	getDurationInfo,
@@ -48,41 +49,26 @@ import {
 	recurrenceOptionWithSubmenu,
 	recurrenceWeeklyOptions,
 } from './PlannedDowntimeutils';
-import type { DowntimeAlertOption } from './types';
+
+import './PlannedDowntime.styles.scss';
 import { usePlannedDowntimeFormPermissions } from './usePlannedDowntimeFormPermissions';
-import WallClockDatePicker from './WallClockDatePicker';
+import { RadioGroup } from '@signozhq/ui/radio-group';
 
 dayjs.locale('en');
-dayjs.extend(advancedFormat);
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
 const TIME_FORMAT = DATE_TIME_FORMATS.TIME;
 const DATE_FORMAT = DATE_TIME_FORMATS.ORDINAL_DATE;
 const ORDINAL_FORMAT = DATE_TIME_FORMATS.ORDINAL_ONLY;
-const DATETIME_FORMAT = DATE_TIME_FORMATS.ORDINAL_DATETIME;
 
-const FORM_ID = 'planned-downtime-form';
-
-const TZ_ITEMS = ALL_TIME_ZONES.map((timezone: string) => ({
-	type: ComboboxItemKind.Item,
-	label: timezone,
-	value: timezone,
-}));
-
-const REPEAT_TYPE_ITEMS = recurrenceOptionWithSubmenu.map((option) => ({
-	...option,
-	type: SelectItemKind.Item,
-}));
-
-const REPEAT_ON_ITEMS = Object.values(recurrenceWeeklyOptions).map(
-	(option) => ({ ...option, type: SelectItemKind.Item }),
+const TZ_OPTIONS: DefaultOptionType[] = ALL_TIME_ZONES.map(
+	(timezone: string) => ({
+		label: timezone,
+		value: timezone,
+		key: timezone,
+	}),
 );
-
-const DURATION_UNIT_ITEMS = [
-	{ type: SelectItemKind.Item, value: 'm', label: 'Mins' },
-	{ type: SelectItemKind.Item, value: 'h', label: 'Hours' },
-];
 
 type AlertRuleScope = 'all' | 'specific';
 
@@ -90,45 +76,26 @@ interface PlannedDowntimeFormData {
 	name: string;
 	startTime: dayjs.Dayjs | null;
 	endTime: dayjs.Dayjs | null;
-	repeatType: string;
-	repeatOn: string[];
-	duration: string;
-	durationUnit: string;
+	recurrence?: AlertmanagertypesRecurrenceDTO;
 	alertRuleScope: AlertRuleScope;
-	alertRules: DowntimeAlertOption[];
-	timezone: string;
-	scope: string;
+	alertRules: DefaultOptionType[];
+	recurrenceSelect?: AlertmanagertypesRecurrenceDTO;
+	timezone?: string;
+	scope?: string;
 }
 
-const isRepeatType = (value: string): value is AlertmanagertypesRepeatTypeDTO =>
-	Object.values<string>(AlertmanagertypesRepeatTypeDTO).includes(value);
-
-const isRepeatOn = (value: string): value is AlertmanagertypesRepeatOnDTO =>
-	Object.values<string>(AlertmanagertypesRepeatOnDTO).includes(value);
-
-const getRecurrence = (
-	values: PlannedDowntimeFormData,
-): AlertmanagertypesRecurrenceDTO | undefined =>
-	isRepeatType(values.repeatType)
-		? {
-				duration: `${values.duration}${values.durationUnit}`,
-				repeatOn:
-					values.repeatType === AlertmanagertypesRepeatTypeDTO.weekly
-						? values.repeatOn.filter(isRepeatOn)
-						: undefined,
-				repeatType: values.repeatType,
-			}
-		: undefined;
+const customFormat = DATE_TIME_FORMATS.ORDINAL_DATETIME;
 
 interface PlannedDowntimeFormProps {
 	initialValues: Partial<AlertmanagertypesPlannedMaintenanceDTO>;
-	alertOptions: DowntimeAlertOption[];
+	alertOptions: DefaultOptionType[];
 	isError: boolean;
 	isLoading: boolean;
 	isOpen: boolean;
 	setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
 	refetchAllSchedules: () => void;
 	isEditMode: boolean;
+	form: FormInstance;
 }
 
 export function PlannedDowntimeForm(
@@ -143,69 +110,35 @@ export function PlannedDowntimeForm(
 		setIsOpen,
 		refetchAllSchedules,
 		isEditMode,
+		form,
 	} = props;
 
+	const [selectedTags, setSelectedTags] = React.useState<DefaultOptionType[]>(
+		[],
+	);
+	const alertRuleFormName = 'alertRules';
 	const [saveLoading, setSaveLoading] = useState(false);
-	const [hasEdited, setHasEdited] = useState(false);
+	const [durationUnit, setDurationUnit] = useState<string>(
+		getDurationInfo(initialValues.schedule?.recurrence?.duration)?.unit || 'm',
+	);
+
+	const [formData, setFormData] = useState<Partial<PlannedDowntimeFormData>>({
+		timezone: initialValues.schedule?.timezone,
+	});
+
+	const [recurrenceType, setRecurrenceType] = useState<string>(
+		initialValues.schedule?.recurrence?.repeatType ||
+			recurrenceOptions.doesNotRepeat.value,
+	);
+
+	const [alertRuleScope, setAlertRuleScope] = useState<AlertRuleScope>(
+		initialValues.id && (initialValues.alertIds || []).length === 0
+			? 'all'
+			: 'specific',
+	);
 
 	const { notifications } = useNotifications();
 	const { showErrorModal } = useErrorModal();
-
-	const initialAlertRules = useMemo(
-		() =>
-			getAlertOptionsFromIds(initialValues.alertIds || [], alertOptions, isError),
-		[initialValues.alertIds, alertOptions, isError],
-	);
-
-	const defaultValues = useMemo((): PlannedDowntimeFormData => {
-		const { schedule } = initialValues;
-		const duration = getDurationInfo(schedule?.recurrence?.duration);
-
-		return {
-			name: defaultTo(initialValues.name, ''),
-			alertRuleScope:
-				isEditMode && (initialValues.alertIds || []).length === 0
-					? 'all'
-					: 'specific',
-			alertRules: [],
-			startTime: schedule?.startTime
-				? dayjs(schedule.startTime).tz(schedule.timezone)
-				: null,
-			endTime: schedule?.endTime
-				? dayjs(schedule.endTime).tz(schedule.timezone)
-				: null,
-			repeatType:
-				(isScheduleRecurring(schedule) && schedule?.recurrence?.repeatType) ||
-				recurrenceOptions.doesNotRepeat.value,
-			repeatOn: schedule?.recurrence?.repeatOn ?? [],
-			duration: String(duration?.value ?? ''),
-			durationUnit: duration?.unit || 'm',
-			timezone: schedule?.timezone ?? '',
-			scope: initialValues.scope || '',
-		};
-	}, [initialValues, isEditMode]);
-
-	const {
-		control,
-		register,
-		handleSubmit,
-		getValues,
-		setValue,
-		clearErrors,
-		watch,
-		formState: { errors },
-	} = useForm<PlannedDowntimeFormData>({ mode: 'onChange', defaultValues });
-
-	const {
-		alertRuleScope,
-		alertRules: selectedRules,
-		startTime,
-		endTime,
-		repeatType,
-		repeatOn,
-	} = watch();
-	const isRecurring = repeatType !== recurrenceOptions.doesNotRepeat.value;
-	const isWeekly = repeatType === recurrenceOptions.weekly.value;
 
 	const {
 		isReadOnly,
@@ -220,41 +153,18 @@ export function PlannedDowntimeForm(
 		isEditMode,
 		alertOptions,
 		isAllRules: alertRuleScope === 'all',
-		selectedRules,
+		selectedRules: selectedTags,
 	});
 
-	useEffect(() => {
-		setValue('alertRules', initialAlertRules);
-	}, [setValue, initialAlertRules]);
+	const requiredFieldRule = [{ required: true }];
 
-	// A picked time and a changed timezone both keep the wall clock on screen.
-	const alignTimesToTimezone = useCallback((): void => {
-		const { timezone } = getValues();
-		if (!timezone) {
-			return;
-		}
-		(['startTime', 'endTime'] as const).forEach((name) => {
-			const time = getValues(name);
-			const aligned = time?.tz(timezone, true);
-			if (aligned && aligned.format() !== time?.format()) {
-				setValue(name, aligned);
-				clearErrors(name);
-			}
-		});
-	}, [getValues, setValue, clearErrors]);
-
-	useEffect(() => {
-		const subscription = watch((_values, { type }) => {
-			if (type === 'change') {
-				setHasEdited(true);
-				alignTimesToTimezone();
-			}
-		});
-		return (): void => subscription.unsubscribe();
-	}, [watch, alignTimesToTimezone]);
+	const datePickerFooter = (mode: string): JSX.Element | null =>
+		mode === 'time' ? (
+			<span style={{ color: 'gray' }}>Please select the time</span>
+		) : null;
 
 	const saveHandler = useCallback(
-		async (values: PlannedDowntimeFormData): Promise<void> => {
+		async (values: PlannedDowntimeFormData) => {
 			const { startTime, timezone } = values;
 			if (!startTime || !timezone) {
 				// unreachable: required fields should always be present on submitting.
@@ -264,17 +174,16 @@ export function PlannedDowntimeForm(
 				alertIds:
 					values.alertRuleScope === 'all'
 						? []
-						: values.alertRules
+						: (values.alertRules
 								.map((alert) => alert.value)
-								.filter((value) => value !== undefined && value !== null)
-								.map(String),
+								.filter((alert) => alert !== undefined) as string[]),
 				name: values.name,
 				scope: values.scope,
 				schedule: {
 					startTime: startTime.format(),
 					endTime: values.endTime?.format(),
 					timezone,
-					recurrence: getRecurrence(values),
+					recurrence: values.recurrence,
 				},
 			};
 
@@ -309,38 +218,131 @@ export function PlannedDowntimeForm(
 			showErrorModal,
 		],
 	);
+	const onFinish = async (values: PlannedDowntimeFormData): Promise<void> => {
+		const rec = values.recurrence;
+		const recurrence =
+			rec && rec.repeatType !== recurrenceOptions.doesNotRepeat.value
+				? {
+						duration: `${rec.duration}${durationUnit}`,
+						repeatOn: rec.repeatOn,
+						repeatType: rec.repeatType,
+					}
+				: undefined;
 
-	const toRules = (ids: string[]): DowntimeAlertOption[] => {
-		const known = new Map(
-			[...alertOptions, ...selectedRules].map((option) => [
-				String(option.value),
-				option,
-			]),
-		);
-		return ids.map((id) => known.get(id) ?? { label: id, value: id });
+		await saveHandler({ ...values, recurrence });
 	};
 
-	const handleClose = (removedTag: DowntimeAlertOption['value']): void => {
+	const handleFormData = (data: Partial<PlannedDowntimeFormData>): void => {
+		const { startTime, endTime, timezone } = data;
+		const update: Partial<PlannedDowntimeFormData> = {};
+
+		// If the set timezone doesn't match, update it.
+		if (
+			startTime &&
+			timezone &&
+			startTime.format() !== startTime.tz(timezone, true).format()
+		) {
+			update.startTime = startTime.tz(timezone, true);
+		}
+		if (
+			endTime &&
+			timezone &&
+			endTime.format() !== endTime.tz(timezone, true).format()
+		) {
+			update.endTime = endTime.tz(timezone, true);
+		}
+
+		if (!isEmpty(update)) {
+			data = { ...data, ...update };
+			form.setFieldsValue({ ...update });
+		}
+
+		setFormData(data);
+	};
+
+	const handleOk = async (): Promise<void> => {
+		await form.validateFields().catch(() => {
+			// antd renders inline field-level errors; nothing more to do here.
+		});
+	};
+
+	const handleCancel = (): void => setIsOpen(false);
+
+	const handleAlertRulesChange: SelectProps['onChange'] = (_value, options) => {
+		form.setFieldValue(alertRuleFormName, options);
+		setSelectedTags(Array.isArray(options) ? options : [options]);
+	};
+
+	const noTagRenderer: SelectProps['tagRender'] = () => <></>;
+
+	const handleClose = (removedTag: DefaultOptionType['value']): void => {
 		if (!removedTag) {
 			return;
 		}
-		setValue(
-			'alertRules',
-			selectedRules.filter((tag) => tag.value !== removedTag),
-		);
+		const newTags = selectedTags.filter((tag) => tag.value !== removedTag);
+		form.setFieldValue(alertRuleFormName, newTags);
+		setSelectedTags(newTags);
 	};
 
-	const startTimeText = useMemo((): string | undefined => {
-		if (!hasEdited || !startTime) {
-			return undefined;
+	const formattedInitialValues = useMemo((): Omit<
+		PlannedDowntimeFormData,
+		'alertRules'
+	> => {
+		const { schedule } = initialValues;
+		const initialAlertIds = initialValues.alertIds || [];
+
+		return {
+			name: defaultTo(initialValues.name, ''),
+			alertRuleScope:
+				isEditMode && initialAlertIds.length === 0 ? 'all' : 'specific',
+			startTime: schedule?.startTime
+				? dayjs(schedule.startTime).tz(schedule.timezone)
+				: null,
+			endTime: schedule?.endTime
+				? dayjs(schedule.endTime).tz(schedule.timezone)
+				: null,
+			recurrence: {
+				...schedule?.recurrence,
+				repeatType: !isScheduleRecurring(schedule)
+					? recurrenceOptions.doesNotRepeat.value
+					: schedule?.recurrence?.repeatType,
+				duration: getDurationInfo(schedule?.recurrence?.duration)?.value ?? '',
+			} as AlertmanagertypesRecurrenceDTO,
+			timezone: schedule?.timezone as string,
+			scope: initialValues.scope || '',
+		};
+	}, [initialValues, isEditMode]);
+
+	const initialAlertRules = useMemo(
+		() =>
+			getAlertOptionsFromIds(initialValues.alertIds || [], alertOptions, isError),
+		[initialValues.alertIds, alertOptions, isError],
+	);
+
+	useEffect(() => {
+		setAlertRuleScope(formattedInitialValues.alertRuleScope);
+		form.setFieldsValue({ ...formattedInitialValues });
+	}, [form, formattedInitialValues]);
+
+	useEffect(() => {
+		setSelectedTags(initialAlertRules);
+		form.setFieldValue(alertRuleFormName, initialAlertRules);
+	}, [form, initialAlertRules]);
+
+	const startTimeText = useMemo((): string => {
+		const startTime = formData.startTime;
+		if (!startTime) {
+			return '';
 		}
+
+		const daysOfWeek = formData.recurrence?.repeatOn;
 
 		const formattedStartTime = startTime.format(TIME_FORMAT);
 		const formattedStartDate = startTime.format(DATE_FORMAT);
 		const ordinalFormat = startTime.format(ORDINAL_FORMAT);
 
-		const formattedDaysOfWeek = repeatOn.join(', ');
-		switch (repeatType) {
+		const formattedDaysOfWeek = daysOfWeek?.join(', ');
+		switch (recurrenceType) {
 			case 'daily':
 				return `Scheduled from ${formattedStartDate}, daily starting at ${formattedStartTime}.`;
 			case 'monthly':
@@ -352,302 +354,276 @@ export function PlannedDowntimeForm(
 			default:
 				return `Scheduled for ${formattedStartDate} starting at ${formattedStartTime}.`;
 		}
-	}, [hasEdited, startTime, repeatOn, repeatType]);
+	}, [formData, recurrenceType]);
 
-	const endTimeText = useMemo((): string | undefined => {
-		if (!hasEdited || !endTime) {
-			return undefined;
+	const endTimeText = useMemo((): string => {
+		const endTime = formData.endTime;
+		if (!endTime) {
+			return '';
 		}
 
 		const formattedEndTime = endTime.format(TIME_FORMAT);
 		const formattedEndDate = endTime.format(DATE_FORMAT);
 		return `Scheduled to end maintenance on ${formattedEndDate} at ${formattedEndTime}.`;
-	}, [hasEdited, endTime]);
+	}, [formData]);
 
 	return (
-		<Dialog
-			title={isEditMode ? 'Edit planned downtime' : 'New planned downtime'}
-			open={isOpen}
-			onClose={(): void => setIsOpen(false)}
-			testId="planned-downtime-form"
-			footerSuffix={
-				<AuthZButton
-					checks={saveChecks}
-					size="md"
-					variant="solid"
-					color="primary"
-					type="submit"
-					form={FORM_ID}
-					loading={saveLoading || isLoading}
-					prefix={<Check size={16} />}
-					testId="downtime-save"
+		<Modal
+			title={
+				<Typography
+					variant="label"
+					size="large"
+					weight="bold"
+					color="inherit"
+					as="h4"
+					marginY={4}
+					textOverflow="wrap"
 				>
-					{isEditMode ? 'Update downtime schedule' : 'Add downtime schedule'}
-				</AuthZButton>
+					{isEditMode ? 'Edit planned downtime' : 'New planned downtime'}
+				</Typography>
 			}
+			centered
+			open={isOpen}
+			className="createDowntimeModal"
+			onCancel={handleCancel}
+			footer={null}
 		>
-			<Form id={FORM_ID} onSubmit={handleSubmit(saveHandler)} autoComplete="off">
-				<InputField
-					{...register('name', { required: 'Please enter Name' })}
-					label="Name"
-					required
-					error={errors.name?.message}
-					placeholder="e.g. Upgrade downtime"
-					disabled={isReadOnly}
-					disabledTooltip={readOnlyReason}
-					testId="downtime-name"
-				/>
-				<Controller
-					control={control}
+			<Form<PlannedDowntimeFormData>
+				name={isEditMode ? 'edit-form' : 'create-form'}
+				form={form}
+				layout="vertical"
+				className="createForm"
+				disabled={isReadOnly}
+				onFinish={onFinish}
+				onValuesChange={(): void => {
+					setRecurrenceType(form.getFieldValue('recurrence')?.repeatType as string);
+					setAlertRuleScope(form.getFieldValue('alertRuleScope') as AlertRuleScope);
+					handleFormData(form.getFieldsValue());
+				}}
+				autoComplete="off"
+			>
+				<Form.Item label="Name" name="name" rules={requiredFieldRule}>
+					<Input data-testid="downtime-name" placeholder="e.g. Upgrade downtime" />
+				</Form.Item>
+				<Form.Item
+					label="Starts from"
 					name="startTime"
-					rules={{ required: 'Please enter Starts from' }}
-					render={({ field, fieldState }): JSX.Element => (
-						<Field
-							label="Starts from"
-							required
-							error={fieldState.error?.message}
-							description={startTimeText}
-						>
-							<WallClockDatePicker
-								{...field}
-								nullable
-								allowClear
-								showTime
-								placeholder="Select date"
-								formatValue={(value): string => value.format(DATETIME_FORMAT)}
-								disabled={isReadOnly}
-								disabledTooltip={readOnlyReason}
-								testId="downtime-start-time"
-							/>
-						</Field>
-					)}
-				/>
-				<Controller
-					control={control}
-					name="repeatType"
-					rules={{ required: 'Please enter Repeats every' }}
-					render={({ field, fieldState }): JSX.Element => (
-						<SelectField
-							{...field}
-							label="Repeats every"
-							required
-							error={fieldState.error?.message}
-							placeholder="Select option..."
-							items={REPEAT_TYPE_ITEMS}
-							disabled={isReadOnly}
-							disabledTooltip={readOnlyReason}
-							testId="downtime-repeat-type"
-						/>
-					)}
-				/>
-				{isWeekly && (
-					<Controller
-						control={control}
-						name="repeatOn"
-						rules={{ required: 'Please enter Weekly occurernce' }}
-						render={({ field, fieldState }): JSX.Element => (
-							<SelectField
-								{...field}
-								multiple
-								label="Weekly occurernce"
-								required
-								error={fieldState.error?.message}
-								placeholder="Select option..."
-								items={REPEAT_ON_ITEMS}
-								disabled={isReadOnly}
-								disabledTooltip={readOnlyReason}
-								testId="downtime-repeat-on"
-							/>
-						)}
+					rules={requiredFieldRule}
+					className={!isEmpty(startTimeText) ? 'formItemWithBullet' : ''}
+				>
+					<DatePicker
+						format={(date) => date.format(customFormat)}
+						showTime
+						renderExtraFooter={datePickerFooter}
+						showNow={false}
+						popupClassName="datePicker"
 					/>
+				</Form.Item>
+				{!isEmpty(startTimeText) && (
+					<div className="scheduleTimeInfoText">{startTimeText}</div>
 				)}
-				{isRecurring && (
-					<div className={styles.durationRow}>
-						<div className={styles.duration}>
-							<InputField
-								{...register('duration', {
-									required: 'Please enter Duration',
-									validate: (value) =>
-										(Number.isInteger(Number(value)) && Number(value) >= 1) ||
-										'Duration must be a whole number of at least 1',
-								})}
-								label="Duration"
-								required
-								error={errors.duration?.message}
+				<Form.Item
+					label="Repeats every"
+					name={['recurrence', 'repeatType']}
+					rules={requiredFieldRule}
+				>
+					<Select
+						placeholder="Select option..."
+						options={recurrenceOptionWithSubmenu}
+					/>
+				</Form.Item>
+				{recurrenceType === recurrenceOptions.weekly.value && (
+					<Form.Item
+						label="Weekly occurernce"
+						name={['recurrence', 'repeatOn']}
+						rules={requiredFieldRule}
+					>
+						<Select
+							placeholder="Select option..."
+							mode="multiple"
+							options={Object.values(recurrenceWeeklyOptions)}
+						/>
+					</Form.Item>
+				)}
+				{recurrenceType &&
+					recurrenceType !== recurrenceOptions.doesNotRepeat.value && (
+						<Form.Item
+							label="Duration"
+							name={['recurrence', 'duration']}
+							rules={requiredFieldRule}
+						>
+							<Input
+								addonAfter={
+									<Select
+										defaultValue="m"
+										value={durationUnit}
+										onChange={(value): void => setDurationUnit(value)}
+									>
+										<Select.Option value="m">Mins</Select.Option>
+										<Select.Option value="h">Hours</Select.Option>
+									</Select>
+								}
+								className="duration-input"
 								type="number"
 								placeholder="Enter duration"
 								min={1}
 								onWheel={(e): void => e.currentTarget.blur()}
-								disabled={isReadOnly}
-								disabledTooltip={readOnlyReason}
-								testId="downtime-duration"
 							/>
-						</div>
-						<Controller
-							control={control}
-							name="durationUnit"
-							render={({ field }): JSX.Element => (
-								<SelectField
-									{...field}
-									label="Unit"
-									placeholder="Unit"
-									items={DURATION_UNIT_ITEMS}
-									disabled={isReadOnly}
-									disabledTooltip={readOnlyReason}
-									width={100}
-									testId="downtime-duration-unit"
-								/>
-							)}
-						/>
-					</div>
-				)}
-				<Controller
-					control={control}
-					name="timezone"
-					rules={{ required: 'Please enter Timezone' }}
-					render={({ field, fieldState }): JSX.Element => (
-						<Field label="Timezone" required error={fieldState.error?.message}>
-							<Combobox
-								ref={field.ref}
-								onBlur={field.onBlur}
-								nullable
-								value={field.value || null}
-								onChange={(value: string | null): void => field.onChange(value ?? '')}
-								items={TZ_ITEMS}
-								virtualized
-								placeholder="Select timezone"
-								searchInputProps={{ placeholder: 'Search timezones' }}
-								disabled={isReadOnly}
-								disabledTooltip={readOnlyReason}
-								testId="downtime-timezone"
-							/>
-						</Field>
+						</Form.Item>
 					)}
-				/>
-				<Controller
-					control={control}
+				<Form.Item label="Timezone" name="timezone" rules={requiredFieldRule}>
+					<Select options={TZ_OPTIONS} placeholder="Select timezone" showSearch />
+				</Form.Item>
+				<Form.Item
+					label="Ends on"
 					name="endTime"
-					rules={{ required: isRecurring ? false : 'Please enter Ends on' }}
-					render={({ field, fieldState }): JSX.Element => (
-						<Field
-							label="Ends on"
-							required={!isRecurring}
-							error={fieldState.error?.message}
-							description={endTimeText}
-						>
-							<WallClockDatePicker
-								{...field}
-								nullable
-								allowClear
-								showTime
-								placeholder="Select date"
-								formatValue={(value): string => value.format(DATETIME_FORMAT)}
-								disabled={isReadOnly}
-								disabledTooltip={readOnlyReason}
-								testId="downtime-end-time"
-							/>
-						</Field>
-					)}
-				/>
-				<Field.Group
-					label="Silence Alerts"
-					error={
-						alertRuleScope === 'specific' ? errors.alertRules?.message : undefined
-					}
+					required={recurrenceType === recurrenceOptions.doesNotRepeat.value}
+					rules={[
+						{
+							required: recurrenceType === recurrenceOptions.doesNotRepeat.value,
+						},
+					]}
+					className={!isEmpty(endTimeText) ? 'formItemWithBullet' : ''}
 				>
-					<Controller
-						control={control}
-						name="alertRuleScope"
-						render={({ field }): JSX.Element => (
-							<RadioGroup
-								color="primary"
-								value={field.value}
-								onChange={field.onChange}
-								testId="planned-downtime-alert-scope"
-								readOnly={isReadOnly}
-								readOnlyTooltip={readOnlyReason}
-								items={[
-									{ value: 'all', label: 'All alert rules' },
-									{ value: 'specific', label: 'Specific alert rules' },
-								]}
-							/>
-						)}
+					<DatePicker
+						format={(date) => date.format(customFormat)}
+						showTime
+						showNow={false}
+						renderExtraFooter={datePickerFooter}
+						popupClassName="datePicker"
 					/>
+				</Form.Item>
+				{!isEmpty(endTimeText) && (
+					<div className="scheduleTimeInfoText">{endTimeText}</div>
+				)}
+				<div>
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="regular"
+						color="inherit"
+						as="span"
+						textOverflow="wrap"
+					>
+						Silence Alerts
+					</Typography>
+					<Form.Item
+						name="alertRuleScope"
+						initialValue="specific"
+						className="alert-rule-scope"
+					>
+						<RadioGroup
+							color="primary"
+							testId="planned-downtime-alert-scope"
+							readOnly={isReadOnly}
+							readOnlyTooltip={readOnlyReason}
+							items={[
+								{ value: 'all', label: 'All alert rules' },
+								{ value: 'specific', label: 'Specific alert rules' },
+							]}
+						/>
+					</Form.Item>
 					{alertRuleScope === 'specific' && (
 						<>
-							<AlertRuleTags
-								closable={!isReadOnly}
-								selectedTags={selectedRules}
-								handleClose={handleClose}
-								getLockReason={getRuleLockReason}
-							/>
-							<Controller
-								control={control}
-								name="alertRules"
-								rules={{
-									validate: (value) =>
-										value.length > 0 ||
-										'Select at least one alert rule, or choose "All alert rules" to silence everything.',
-								}}
-								render={({ field }): JSX.Element => (
-									<AuthZSelect
-										aria-label="Alert rules"
-										placeholder="Search for alert rules or groups..."
-										value={field.value.map((rule) => String(rule.value))}
-										status={isError ? 'error' : undefined}
-										loading={isLoading}
-										disabled={isReadOnly}
-										tagRender={(): JSX.Element => <></>}
-										onChange={(ids): void => field.onChange(toRules(ids))}
-										options={ruleOptions}
-										data-testid="downtime-alert-rules"
-										onDropdownVisibleChange={onPickerVisibleChange}
-										notFoundContent={
-											ruleListDenial ? (
-												<span data-testid="downtime-rules-denied">{ruleListDenial}</span>
-											) : isLoading ? (
-												<span>
-													<Spinner size={14} /> Loading...
-												</span>
-											) : (
-												<span>No alert available.</span>
-											)
-										}
-									/>
-								)}
-							/>
+							<Form.Item noStyle shouldUpdate>
+								<AlertRuleTags
+									closable={!isReadOnly}
+									selectedTags={selectedTags}
+									handleClose={handleClose}
+									getLockReason={getRuleLockReason}
+								/>
+							</Form.Item>
+							<Form.Item
+								name={alertRuleFormName}
+								rules={[
+									{
+										validator: async (
+											_rule,
+											value: DefaultOptionType[] | undefined,
+										): Promise<void> => {
+											if (!value || value.length === 0) {
+												throw new Error(
+													'Select at least one alert rule, or choose "All alert rules" to silence everything.',
+												);
+											}
+										},
+									},
+								]}
+							>
+								<AuthZSelect
+									placeholder="Search for alert rules or groups..."
+									status={isError ? 'error' : undefined}
+									loading={isLoading}
+									tagRender={noTagRenderer}
+									onChange={handleAlertRulesChange}
+									showSearch
+									options={ruleOptions}
+									data-testid="downtime-alert-rules"
+									onDropdownVisibleChange={onPickerVisibleChange}
+									notFoundContent={
+										ruleListDenial ? (
+											<span data-testid="downtime-rules-denied">{ruleListDenial}</span>
+										) : isLoading ? (
+											<span>
+												<Spin size="small" /> Loading...
+											</span>
+										) : (
+											<span>No alert available.</span>
+										)
+									}
+								/>
+							</Form.Item>
 						</>
 					)}
-				</Field.Group>
-				<Controller
-					control={control}
+				</div>
+				<Form.Item
+					label={
+						<span>
+							Scope&nbsp;
+							<Tooltip
+								mouseLeaveDelay={0.3}
+								title={
+									<span>
+										Scope the planned downtime by alert labels.{' '}
+										<a
+											href="https://signoz.io/docs/alerts-management/planned-maintenance/#scoping-with-label-expressions"
+											target="_blank"
+											rel="noopener noreferrer"
+										>
+											Learn more
+										</a>
+									</span>
+								}
+							>
+								<Info size={13} />
+							</Tooltip>
+						</span>
+					}
 					name="scope"
-					render={({ field }): JSX.Element => (
-						<InputField.TextArea
-							enterKeyHint="enter"
-							{...field}
-							label="Scope"
-							description={
-								<>
-									Scope the planned downtime by alert labels.{' '}
-									<a
-										href="https://signoz.io/docs/alerts-management/planned-maintenance/#scoping-with-label-expressions"
-										target="_blank"
-										rel="noopener noreferrer"
-									>
-										Learn more
-									</a>
-								</>
-							}
-							placeholder='e.g. env = "prod" AND region = "us-east-1"'
-							rows={2}
-							disabled={isReadOnly}
-							disabledTooltip={readOnlyReason}
-							testId="downtime-scope"
-						/>
-					)}
-				/>
+				>
+					<Input.TextArea
+						placeholder='e.g. env = "prod" AND region = "us-east-1"'
+						autoSize={{ minRows: 2, maxRows: 4 }}
+					/>
+				</Form.Item>
+				<Form.Item style={{ marginBottom: 0 }}>
+					<ModalButtonWrapper>
+						<AuthZButton
+							checks={saveChecks}
+							size="md"
+							variant="solid"
+							color="primary"
+							type="submit"
+							onClick={handleOk}
+							loading={saveLoading || isLoading}
+							prefix={<Check size={16} />}
+							testId="downtime-save"
+						>
+							{isEditMode ? 'Update downtime schedule' : 'Add downtime schedule'}
+						</AuthZButton>
+					</ModalButtonWrapper>
+				</Form.Item>
 			</Form>
-		</Dialog>
+		</Modal>
 	);
 }

@@ -1,9 +1,12 @@
+// eslint-disable-next-line no-restricted-imports
+import { Provider } from 'react-redux';
 import { render, screen, userEvent } from 'tests/test-utils';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { AppProvider } from 'providers/App/App';
 import { ErrorModalProvider } from 'providers/ErrorModalProvider';
 import MockQueryClientProvider from 'providers/test/MockQueryClientProvider';
+import store from 'store';
 import { mockAppLocation } from 'tests/router-mocks';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { EQueryType } from 'types/common/dashboard';
@@ -114,20 +117,15 @@ const mockProps: WidgetGraphComponentProps = {
 		yAxisUnit: 'none',
 	},
 	queryResponse: {
-		status: 'pending',
-		isPending: true,
-		isEnabled: true,
+		status: 'loading',
 		isLoading: true,
 		isSuccess: false,
 		isError: false,
+		isIdle: false,
 		dataUpdatedAt: 0,
 		error: null,
 		errorUpdatedAt: 0,
 		failureCount: 0,
-		failureReason: null,
-		fetchStatus: 'fetching',
-		isInitialLoading: true,
-		isPaused: false,
 		errorUpdateCount: 0,
 		isFetched: false,
 		isFetchedAfterMount: false,
@@ -135,10 +133,12 @@ const mockProps: WidgetGraphComponentProps = {
 		isRefetching: false,
 		isLoadingError: false,
 		isPlaceholderData: false,
+		isPreviousData: false,
 		isRefetchError: false,
 		isStale: true,
 		data: undefined,
 		refetch: jest.fn(),
+		remove: jest.fn(),
 	},
 	errorMessage: '',
 	headerMenuList: [
@@ -163,21 +163,23 @@ describe('WidgetGraphComponent', () => {
 		const { getByTestId, findByRole, getByText } = render(
 			<MockQueryClientProvider>
 				<ErrorModalProvider>
-					<AppProvider>
-						<WidgetGraphComponent
-							widget={mockProps.widget}
-							queryResponse={mockProps.queryResponse}
-							errorMessage={mockProps.errorMessage}
-							headerMenuList={mockProps.headerMenuList}
-							isWarning={mockProps.isWarning}
-							isFetchingResponse={mockProps.isFetchingResponse}
-							setRequestData={mockProps.setRequestData}
-							onClickHandler={mockProps.onClickHandler}
-							onDragSelect={mockProps.onDragSelect}
-							openTracesButton={mockProps.openTracesButton}
-							onOpenTraceBtnClick={mockProps.onOpenTraceBtnClick}
-						/>
-					</AppProvider>
+					<Provider store={store}>
+						<AppProvider>
+							<WidgetGraphComponent
+								widget={mockProps.widget}
+								queryResponse={mockProps.queryResponse}
+								errorMessage={mockProps.errorMessage}
+								headerMenuList={mockProps.headerMenuList}
+								isWarning={mockProps.isWarning}
+								isFetchingResponse={mockProps.isFetchingResponse}
+								setRequestData={mockProps.setRequestData}
+								onClickHandler={mockProps.onClickHandler}
+								onDragSelect={mockProps.onDragSelect}
+								openTracesButton={mockProps.openTracesButton}
+								onOpenTraceBtnClick={mockProps.onOpenTraceBtnClick}
+							/>
+						</AppProvider>
+					</Provider>
 				</ErrorModalProvider>
 			</MockQueryClientProvider>,
 		);

@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-import { comboboxAt } from './combobox';
+import { antdDriver } from './antd';
 import {
 	allowFor,
 	driver,
@@ -186,6 +186,8 @@ export interface MessagingQueues {
 }
 
 export function messagingQueuesDriver(page: Page): MessagingQueues {
+	const antd = antdDriver(page);
+
 	/**
 	 * `goto` and wait for `target`, reloading on a miss. Budgeted for ingestion,
 	 * not render: the page fetches once, so a late row needs a new mount.
@@ -336,9 +338,7 @@ export function messagingQueuesDriver(page: Page): MessagingQueues {
 
 		pickTask: async (name) => {
 			allowFor(SEEDED_TEST_BUDGET);
-			await comboboxAt(page, page.getByTestId('celery-task-name-select')).pick(
-				name,
-			);
+			await antd.pickByName(page.getByTestId('celery-task-name-select'), name);
 			await expect(page).toHaveURL(/taskName=/);
 		},
 

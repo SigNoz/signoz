@@ -49,4 +49,8 @@ function BackHeader({
 	);
 }
 
+BackHeader.defaultProps = {
+	testId: undefined,
+};
+
 export default BackHeader;

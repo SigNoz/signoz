@@ -1,8 +1,11 @@
 import { useMemo } from 'react';
-import { Drawer } from '@signozhq/ui/drawer';
+import { Color, Spacing } from '@signozhq/design-tokens';
+import { Drawer } from 'antd';
 import { Divider } from '@signozhq/ui/divider';
 import { Typography } from '@signozhq/ui/typography';
 import { RowData } from 'components/CeleryOverview/CeleryOverviewTable/CeleryOverviewTable';
+import { useIsDarkMode } from 'hooks/useDarkMode';
+import { X } from '@signozhq/icons';
 import { TagFilterItem } from 'types/api/queryBuilder/queryBuilderData';
 
 import { getFiltersFromKeyValue } from '../CeleryOverviewUtils';
@@ -19,6 +22,8 @@ export default function CeleryOverviewDetails({
 	details: RowData;
 	onClose: () => void;
 }): JSX.Element {
+	const isDarkMode = useIsDarkMode();
+
 	const filters: TagFilterItem[] = useMemo(() => {
 		const keyValues = Object.entries(details).map(([key, value]) => {
 			switch (key) {
@@ -50,60 +55,79 @@ export default function CeleryOverviewDetails({
 
 	return (
 		<Drawer
-			testId="mq-overview-details-drawer"
-			type="inspector"
-			stack="overlay"
-			width="extra-wide"
-			title={String(details.service_name)}
-			onClose={onClose}
-			open={!!details}
-		>
-			<div className="celery-overview-detail-container">
+			data-testid="mq-overview-details-drawer"
+			width="60%"
+			title={
 				<div>
 					<Typography
-						variant="paragraph"
-						size="small"
-						weight="regular"
-						color="secondary"
+						variant="label"
+						size="large"
+						weight="bold"
+						color="main"
 						as="span"
 						textOverflow="wrap"
 					>
-						{details.span_name}
+						{details.service_name}
 					</Typography>
-					<Divider orientation="vertical" />
-					<Typography
-						variant="paragraph"
-						size="small"
-						weight="regular"
-						color="secondary"
-						as="span"
-						textOverflow="wrap"
-					>
-						{details.messaging_system}
-					</Typography>
-					<Divider orientation="vertical" />
-					<Typography
-						variant="paragraph"
-						size="small"
-						weight="regular"
-						color="secondary"
-						as="span"
-						textOverflow="wrap"
-					>
-						{details.destination}
-					</Typography>
-					<Divider orientation="vertical" />
-					<Typography
-						variant="paragraph"
-						size="small"
-						weight="regular"
-						color="secondary"
-						as="span"
-						textOverflow="wrap"
-					>
-						{details.kind_string}
-					</Typography>
+					<div>
+						<Typography
+							variant="paragraph"
+							size="small"
+							weight="regular"
+							color="secondary"
+							as="span"
+							textOverflow="wrap"
+						>
+							{details.span_name}
+						</Typography>
+						<Divider orientation="vertical" />
+						<Typography
+							variant="paragraph"
+							size="small"
+							weight="regular"
+							color="secondary"
+							as="span"
+							textOverflow="wrap"
+						>
+							{details.messaging_system}
+						</Typography>
+						<Divider orientation="vertical" />
+						<Typography
+							variant="paragraph"
+							size="small"
+							weight="regular"
+							color="secondary"
+							as="span"
+							textOverflow="wrap"
+						>
+							{details.destination}
+						</Typography>
+						<Divider orientation="vertical" />
+						<Typography
+							variant="paragraph"
+							size="small"
+							weight="regular"
+							color="secondary"
+							as="span"
+							textOverflow="wrap"
+						>
+							{details.kind_string}
+						</Typography>
+					</div>
 				</div>
+			}
+			placement="right"
+			onClose={onClose}
+			open={!!details}
+			style={{
+				overscrollBehavior: 'contain',
+				background: isDarkMode ? Color.BG_INK_400 : Color.BG_VANILLA_100,
+			}}
+			className="celery-task-detail-drawer"
+			destroyOnClose
+			closeIcon={<X size={16} style={{ marginTop: Spacing.MARGIN_1 }} />}
+		>
+			<div className="celery-overview-detail-container">
 				<ValueInfo filters={filters} />
 				<OverviewRightPanelGraph filters={filters} />
 			</div>

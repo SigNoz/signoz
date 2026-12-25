@@ -211,8 +211,6 @@ func (handler *handler) QueryRawStream(rw http.ResponseWriter, req *http.Request
 		render.Error(rw, errors.Newf(errors.TypeUnsupported, errors.CodeUnsupported, "streaming is not supported"))
 		return
 	}
-	// the compressor only sends the headers once there is a body to flush
-	fmt.Fprint(rw, ": connected\n\n")
 	flusher.Flush()
 
 	client := &qbtypes.RawStream{Name: req.RemoteAddr, Logs: make(chan *qbtypes.RawRow, 1000), Done: make(chan *bool), Error: make(chan error)}

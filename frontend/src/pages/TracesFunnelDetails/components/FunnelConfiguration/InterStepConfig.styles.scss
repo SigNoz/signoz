@@ -2,12 +2,14 @@
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	position: relative;
+	.ant-form-item {
+		margin-bottom: 0;
+	}
 	&::before {
 		content: '';
 		position: absolute;
-		left: -30px;
-		top: 50%;
+		left: 4px;
+		bottom: 16px;
 		transform: translateY(-50%);
 		width: 12px;
 		height: 12px;

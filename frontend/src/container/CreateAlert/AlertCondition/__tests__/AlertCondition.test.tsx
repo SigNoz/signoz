@@ -25,7 +25,7 @@ const THRESHOLD_VIEW_TEST_ID = 'threshold-view';
 const ANOMALY_VIEW_TEST_ID = 'anomaly-view';
 const ANOMALY_TAB_TEXT = 'Anomaly';
 const THRESHOLD_TAB_TEXT = 'Threshold';
-const ACTIVE_TAB_ATTR = 'aria-pressed';
+const ACTIVE_TAB_CLASS = 'active-tab';
 const THRESHOLD_TAB_TEST_ID = `alert-condition-tab-${AlertTypes.METRICS_BASED_ALERT}`;
 const ANOMALY_TAB_TEST_ID = `alert-condition-tab-${AlertTypes.ANOMALY_BASED_ALERT}`;
 
@@ -133,9 +133,8 @@ describe('AlertCondition', () => {
 		).not.toBeInTheDocument();
 
 		// Verify threshold tab is active by default
-		expect(screen.getByTestId(THRESHOLD_TAB_TEST_ID)).toHaveAttribute(
-			ACTIVE_TAB_ATTR,
-			'true',
+		expect(screen.getByTestId(THRESHOLD_TAB_TEST_ID)).toHaveClass(
+			ACTIVE_TAB_CLASS,
 		);
 
 		// Verify both tabs are visible (METRICS_BASED_ALERT supports multiple tabs)
@@ -258,15 +257,15 @@ describe('AlertCondition', () => {
 		const anomalyTab = screen.getByTestId(ANOMALY_TAB_TEST_ID);
 
 		// Threshold tab should be active by default
-		expect(thresholdTab).toHaveAttribute(ACTIVE_TAB_ATTR, 'true');
-		expect(anomalyTab).toHaveAttribute(ACTIVE_TAB_ATTR, 'false');
+		expect(thresholdTab).toHaveClass(ACTIVE_TAB_CLASS);
+		expect(anomalyTab).not.toHaveClass(ACTIVE_TAB_CLASS);
 
 		// Click anomaly tab
 		await clickText(ANOMALY_TAB_TEXT);
 
 		// Anomaly tab should be active now
-		expect(anomalyTab).toHaveAttribute(ACTIVE_TAB_ATTR, 'true');
-		expect(thresholdTab).toHaveAttribute(ACTIVE_TAB_ATTR, 'false');
+		expect(anomalyTab).toHaveClass(ACTIVE_TAB_CLASS);
+		expect(thresholdTab).not.toHaveClass(ACTIVE_TAB_CLASS);
 	});
 
 	it('shows multiple tabs for METRICS_BASED_ALERT', () => {

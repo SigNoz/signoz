@@ -19,6 +19,18 @@
 		display: flex;
 		gap: 12px;
 	}
+
+	.ant-btn {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.ant-btn-default {
+		background-color: var(--l1-background);
+		border: 1px solid var(--l1-border);
+		color: var(--l2-foreground);
+	}
 }
 
 // A pinned side nav is 240px wide, not the collapsed one the left offset clears.

@@ -2,7 +2,6 @@ import type { ComponentType } from 'react';
 import { useOutletContext } from 'react-router';
 import NotFound from 'components/NotFound';
 
-import { RoutePage } from './RoutePage';
 import type { AppRoutes } from './routes';
 
 /**
@@ -26,9 +25,5 @@ export function RouteGate({
 	component: Component,
 }: RouteGateProps): JSX.Element {
 	const enabledRouteKeys = useOutletContext<EnabledRouteKeys>();
-	return enabledRouteKeys.has(routeKey) ? (
-		<RoutePage component={Component} />
-	) : (
-		<NotFound />
-	);
+	return enabledRouteKeys.has(routeKey) ? <Component /> : <NotFound />;
 }

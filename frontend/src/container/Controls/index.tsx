@@ -1,9 +1,11 @@
 import { memo, useMemo } from 'react';
 import { ChevronLeft, ChevronRight } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
-import { Select, SelectItemKind } from '@signozhq/ui/select';
+import { Select } from 'antd';
 import { DEFAULT_PER_PAGE_OPTIONS, Pagination } from 'hooks/queryPagination';
+import { popupContainer } from 'utils/selectPopupContainer';
 
+import { defaultSelectStyle } from './config';
 import styles from './Controls.module.scss';
 
 function Controls({
@@ -68,25 +70,32 @@ function Controls({
 			</Button>
 
 			{showSizeChanger && (
-				<div className={styles.pageSize} data-testid="controls-page-size">
-					<Select
-						aria-label="Items per page"
-						placeholder="Page size"
-						loading={isLoading}
-						width="100%"
-						value={String(countPerPage)}
-						onChange={(value): void => handleCountItemsPerPageChange(Number(value))}
-						items={perPageOptions.map((count) => ({
-							type: SelectItemKind.Item,
-							value: String(count),
-							label: `${count} / page`,
-						}))}
-					/>
-				</div>
+				<Select<Pagination['limit']>
+					data-testid="controls-page-size"
+					style={defaultSelectStyle}
+					loading={isLoading}
+					value={countPerPage}
+					onChange={handleCountItemsPerPageChange}
+					getPopupContainer={popupContainer}
+				>
+					{perPageOptions.map((count) => (
+						<Select.Option
+							key={count}
+							value={count}
+						>{`${count} / page`}</Select.Option>
+					))}
+				</Select>
 			)}
 		</div>
 	);
 }
+
+Controls.defaultProps = {
+	offset: 0,
+	perPageOptions: DEFAULT_PER_PAGE_OPTIONS,
+	isLogPanel: false,
+	showSizeChanger: true,
+};
 
 export interface ControlsProps {
 	offset?: Pagination['offset'];

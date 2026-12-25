@@ -1,10 +1,10 @@
+import { PieArcDatum } from '@visx/shape/lib/shapes/Pie';
 import { convertFiltersToExpressionWithExistingQuery } from 'components/QueryBuilderV2/utils';
 import {
 	initialQueryBuilderFormValuesMap,
 	OPERATORS,
 	QUERY_BUILDER_OPERATORS_BY_TYPES,
 } from 'constants/queryBuilder';
-import { PieArcDatum } from 'd3-shape';
 import { isApmMetric } from 'container/WidgetCard/Panels/utils';
 import {
 	applyMappingsToExpression,

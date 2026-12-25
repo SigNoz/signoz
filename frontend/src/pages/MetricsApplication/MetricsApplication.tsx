@@ -1,5 +1,5 @@
 import { KnownContextTargetKindDTO } from '@signozhq/noz-client';
-import { Tabs, type TabsItemProps } from '@signozhq/ui/tabs';
+import { Tabs, TabsProps } from 'antd';
 import { buildRoutePath } from 'lib/router/buildRoutePath';
 import { useAppParams } from 'lib/router/useAppParams';
 import { QueryParams } from 'constants/query';
@@ -32,7 +32,7 @@ function MetricsApplication(): JSX.Element {
 	const urlQuery = useUrlQuery();
 	const { safeNavigate } = useSafeNavigate();
 
-	const items: TabsItemProps[] = [
+	const items: TabsProps['items'] = [
 		{
 			label: TAB_KEY_VS_LABEL[MetricsApplicationTab.OVER_METRICS],
 			key: MetricsApplicationTab.OVER_METRICS,
@@ -61,16 +61,13 @@ function MetricsApplication(): JSX.Element {
 		<div className="metrics-application-container">
 			<ResourceAttributesFilter />
 			<ApDexApplication />
-			<div className="service-route-tab">
-				<Tabs
-					variant="primary"
-					orientation="horizontal"
-					alignment="start"
-					items={items}
-					value={activeKey}
-					onChange={onTabChange}
-				/>
-			</div>
+			<Tabs
+				items={items}
+				activeKey={activeKey}
+				className="service-route-tab"
+				destroyInactiveTabPane
+				onChange={onTabChange}
+			/>
 		</div>
 	);
 }

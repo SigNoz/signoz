@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useMemo, useRef } from 'react';
+import { useInfiniteQuery } from 'react-query';
 import {
 	getGetTraceThreadQueryKey,
 	getTraceThread,
@@ -22,6 +22,7 @@ interface UseTraceThreadOptions {
 
 interface UseTraceThreadResult {
 	spans: ThreadSpan[];
+	spansAboveFirstPage: number;
 	isLoading: boolean;
 	isError: boolean;
 	/** The interested span (or trace) doesn't exist; an empty thread is not this. */
@@ -44,7 +45,7 @@ export function useTraceThread({
 			{ spanId: interestedSpanId },
 		),
 		queryFn: ({ pageParam, signal }) => {
-			const { after, before } = pageParam;
+			const { after, before } = (pageParam ?? {}) as PageParam;
 			return getTraceThread(
 				{ traceID: traceId },
 				{
@@ -57,7 +58,6 @@ export function useTraceThread({
 				signal,
 			);
 		},
-		initialPageParam: {} as PageParam,
 		getNextPageParam: (lastPage): PageParam | undefined =>
 			lastPage.data.nextCursor ? { after: lastPage.data.nextCursor } : undefined,
 		getPreviousPageParam: (firstPage): PageParam | undefined =>
@@ -78,8 +78,27 @@ export function useTraceThread({
 		[query.data],
 	);
 
+	// Index of the first span shown on mount, so it grows only on prepend (Virtuoso's firstItemIndex).
+	// Not from pageParams: a react-query v3 refetch rebuilds later pages with `after` cursors.
+	const anchorRef = useRef<{ key: string; spanId: string }>();
+	const anchorKey = `${traceId}:${interestedSpanId ?? ''}`;
+	const spansAboveFirstPage = useMemo(() => {
+		if (spans.length === 0) {
+			return 0;
+		}
+		if (anchorRef.current?.key !== anchorKey) {
+			anchorRef.current = { key: anchorKey, spanId: spans[0].span_id };
+		}
+		const { spanId } = anchorRef.current;
+		return Math.max(
+			0,
+			spans.findIndex((span) => span.span_id === spanId),
+		);
+	}, [spans, anchorKey]);
+
 	return {
 		spans,
+		spansAboveFirstPage,
 		isLoading: query.isLoading,
 		isError: query.isError,
 		isNotFound: isNotFoundError(query.error),

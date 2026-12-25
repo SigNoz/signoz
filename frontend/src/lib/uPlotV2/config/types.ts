@@ -84,10 +84,6 @@ export interface AxisProps {
 	filter?: uPlot.Axis.Filter;
 	/** Draw the axis line along the plot edge, styled like the grid. Default true. */
 	showBorder?: boolean;
-	/** Axis line drawn as is, whatever the grid looks like. */
-	border?: uPlot.Axis.Border;
-	/** Canvas font of the tick labels. */
-	font?: string;
 	/** Pixels between the ticks and their labels; also feeds the y axis width calculation. */
 	gap?: number;
 	/** Explicit axis thickness. Left unset, the y axis sizes itself to its widest label. */

@@ -7,11 +7,11 @@ interface LogsIconProps {
 }
 
 function LogsIcon({
-	width = 14,
-	height = 14,
-	fill = 'none',
-	strokeColor = '#C0C1C3',
-	strokeWidth = 1.167,
+	width,
+	height,
+	fill,
+	strokeColor,
+	strokeWidth,
 }: LogsIconProps): JSX.Element {
 	return (
 		<svg
@@ -53,5 +53,13 @@ function LogsIcon({
 		</svg>
 	);
 }
+
+LogsIcon.defaultProps = {
+	width: 14,
+	height: 14,
+	fill: 'none',
+	strokeColor: '#C0C1C3',
+	strokeWidth: 1.167,
+};
 
 export default LogsIcon;

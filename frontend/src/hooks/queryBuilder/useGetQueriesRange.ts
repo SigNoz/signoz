@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import {
 	QueryKey,
+	useQueries,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
-import { useQueriesWithPreviousData } from 'hooks/useQueriesWithPreviousData';
 import {
 	GetMetricQueryRange,
 	GetQueryResultsProps,
@@ -31,5 +31,5 @@ export const useGetQueriesRange = (
 		queryKey: [...queryKey, index] as QueryKey,
 	}));
 
-	return useQueriesWithPreviousData({ queries: queryData });
+	return useQueries(queryData);
 };

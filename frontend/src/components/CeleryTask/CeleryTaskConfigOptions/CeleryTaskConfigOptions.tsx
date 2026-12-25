@@ -1,8 +1,8 @@
-import { Spinner } from '@signozhq/ui/spinner';
-import { Combobox, ComboboxItemType } from '@signozhq/ui/combobox';
+import { Select, Spin } from 'antd';
 import { navigate } from 'lib/router/navigation';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { Typography } from '@signozhq/ui/typography';
+import { SelectMaxTagPlaceholder } from 'components/MessagingQueues/MQCommon/MQCommon';
 import { QueryParams } from 'constants/query';
 import useUrlQuery from 'hooks/useUrlQuery';
 
@@ -34,43 +34,38 @@ function CeleryTaskConfigOptions(): JSX.Element {
 				>
 					Task Name
 				</Typography>
-				<div className="config-select-option">
-					<Combobox
-						multiple
-						testId="celery-task-name-select"
-						aria-label="Task Name"
-						placeholder="Task Name"
-						searchInputProps={{
-							placeholder: 'Search Task Name',
-							onChange: handleSearch,
-						}}
-						items={options.map((option): ComboboxItemType => ({
-							type: 'item',
-							value: option.value,
-							label: option.value,
-						}))}
-						loading={isFetching}
-						loadingContent={
+				<Select
+					data-testid="celery-task-name-select"
+					placeholder="Task Name"
+					showSearch
+					mode="multiple"
+					options={options}
+					loading={isFetching}
+					className="config-select-option"
+					onSearch={handleSearch}
+					maxTagCount={4}
+					maxTagPlaceholder={SelectMaxTagPlaceholder}
+					value={getValuesFromQueryParams(QueryParams.taskName, urlQuery) || []}
+					notFoundContent={
+						isFetching ? (
 							<span>
-								<Spinner size={14} role="status" aria-label="Loading" /> Loading...
+								<Spin size="small" /> Loading...
 							</span>
-						}
-						noContent={<span>No Task Name found</span>}
-						maxDisplayedPills={4}
-						width="100%"
-						value={getValuesFromQueryParams(QueryParams.taskName, urlQuery)}
-						onChange={(value): void => {
-							handleSearch('');
-							setQueryParamsFromOptions(
-								value,
-								urlQuery,
-								navigate,
-								location,
-								QueryParams.taskName,
-							);
-						}}
-					/>
-				</div>
+						) : (
+							<span>No Task Name found</span>
+						)
+					}
+					onChange={(value): void => {
+						handleSearch('');
+						setQueryParamsFromOptions(
+							value,
+							urlQuery,
+							navigate,
+							location,
+							QueryParams.taskName,
+						);
+					}}
+				/>
 			</div>
 		</div>
 	);

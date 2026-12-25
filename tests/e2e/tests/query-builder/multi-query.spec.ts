@@ -60,8 +60,8 @@ test.describe('Query builder — multiple queries', () => {
 		const reAdded = await qb.addQuery('B');
 		expect(await qb.queryNames()).toEqual(['A', 'C', 'B']);
 		await reAdded.metric.select(SUM_METRIC);
-		await expect(reAdded.metric.input()).toHaveText(SUM_METRIC);
-		await expect(qb.query('C').metric.input()).toHaveText(OTHER_SUM_METRIC);
+		await expect(reAdded.metric.input()).toHaveValue(SUM_METRIC);
+		await expect(qb.query('C').metric.input()).toHaveValue(OTHER_SUM_METRIC);
 	});
 
 	test('TC-28 a clone and a hidden query reach the request', async ({

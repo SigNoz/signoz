@@ -5,7 +5,10 @@
 
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
-import { blurActiveElement, findCodeEditor } from '@/storybook/play/codeEditor';
+import {
+	blurActiveElement,
+	findMonacoEditor,
+} from '@/storybook/play/monacoEditor';
 
 import { dashboardDurationError } from '../../DashboardContainer/utils/dashboardDuration';
 import {
@@ -91,7 +94,7 @@ export const showJsonEditor = async ({
 	}
 
 	await openJsonEditor(canvasElement);
-	await findCodeEditor();
+	await findMonacoEditor();
 	blurActiveElement();
 };
 
@@ -100,7 +103,7 @@ export const hoverJsonValidation = async ({
 	args,
 }: DashboardPlayContext): Promise<void> => {
 	await openJsonEditor(canvasElement);
-	await findCodeEditor();
+	await findMonacoEditor();
 	const validation = await screen.findByTestId('json-editor-validation');
 
 	if (args.duration === 'unset' || !dashboardDurationError(args.duration)) {
@@ -180,7 +183,12 @@ const openViewPanelModal =
 		await screen.findByText(/\(View mode\)/);
 		if (tab) {
 			await userEvent.click(await screen.findByRole('tab', { name: tab }));
-			await screen.findByRole('tab', { name: tab, selected: true });
+			await waitFor(() =>
+				expect(screen.getByRole('tab', { name: tab })).toHaveAttribute(
+					'aria-selected',
+					'true',
+				),
+			);
 		}
 	};
 

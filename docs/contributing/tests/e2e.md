@@ -131,7 +131,7 @@ test('TC-01 seeded rules render', async ({ alerts, alertList }) => {
   returning an object of closures — no classes, and no `page` parameter on
   anything a spec calls.
 - **Shared drivers** — `tanstack.ts` (the table), `querysearch.ts` (the
-  expression editor), `combobox.ts` (select primitives), `console.ts`, `api.ts`,
+  expression editor), `antd.ts` (select primitives), `console.ts`, `api.ts`,
   `storage.ts` — are composed into feature drivers by direct call, not by
   reaching for another fixture.
 - **`drivers/` is AI-owned**: coding agents generate and maintain it with the
@@ -175,7 +175,7 @@ Each spec follows these principles:
 4. **Self-contained state**: each spec seeds its own data, scopes its assertions to the names it seeded, and cleans up. The pytest harness creates a fresh stack with **zero** dashboards / alerts / etc. Names carry the worker index, so parallel workers never collide. Pick the scope from the list above.
 5. **Seed through the kit when the UI flow is not under test.** `apiDriver(page)` (`drivers/api.ts`) creates control-plane objects with the session's token, and the seeder takes telemetry. The JWT lives in `localStorage`, so a spec never improvises with `page.request.*`. Feature drivers wrap both (`dashboards.seed`, `alerts.seed.threshold`).
 6. **Reusable static data lives in `tests/e2e/testdata/`.** For example, `traces/large-trace.json` is POSTed to the seeder by `drivers/traces.ts`. Infra monitoring reads the integration suite's fixtures through `seedDataset` (`drivers/infra/seed.ts`) instead of keeping a copy, and asserts on what it returned.
-7. **Locate by testid, in the driver.** A missing testid is added to the product in the same change. Role, label and CSS lookups are a stopgap, converted as that code is touched.
+7. **Locate by testid, in the driver.** A missing testid is added to the product in the same change. Role, label and CSS lookups are a stopgap, converted as that code is touched; antd internals (`.ant-select-dropdown`) are the exception, since the markup is not ours.
 
 ## How to write an E2E test?
 

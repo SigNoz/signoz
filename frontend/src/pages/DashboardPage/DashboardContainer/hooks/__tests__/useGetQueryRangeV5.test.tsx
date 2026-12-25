@@ -1,9 +1,5 @@
 import type { PropsWithChildren } from 'react';
-import {
-	QueryClient,
-	QueryClientProvider,
-	UseQueryResult,
-} from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, UseQueryResult } from 'react-query';
 import { renderHook, RenderHookResult, waitFor } from '@testing-library/react';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { queryRangeV5 } from 'api/generated/services/querier';

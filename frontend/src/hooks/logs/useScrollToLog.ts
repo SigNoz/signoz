@@ -1,31 +1,29 @@
 import { useCallback } from 'react';
-import type { VirtualListLocation } from 'components/VirtualList/types';
+import type { VirtuosoHandle } from 'react-virtuoso';
 
-interface ScrollToIndexHandle {
-	scrollToIndex: (location: VirtualListLocation & { index: number }) => void;
-}
+type ScrollToIndexHandle = Pick<VirtuosoHandle, 'scrollToIndex'>;
 
 type UseScrollToLogParams = {
 	logs: Array<{ id: string }>;
-	listRef: React.RefObject<ScrollToIndexHandle | null>;
+	virtuosoRef: React.RefObject<ScrollToIndexHandle | null>;
 };
 
 function useScrollToLog({
 	logs,
-	listRef,
+	virtuosoRef,
 }: UseScrollToLogParams): (logId: string) => void {
 	return useCallback(
 		(logId: string): void => {
 			const logIndex = logs.findIndex(({ id }) => id === logId);
-			if (logIndex !== -1 && listRef.current) {
-				listRef.current.scrollToIndex({
+			if (logIndex !== -1 && virtuosoRef.current) {
+				virtuosoRef.current.scrollToIndex({
 					index: logIndex,
 					align: 'center',
 					behavior: 'smooth',
 				});
 			}
 		},
-		[logs, listRef],
+		[logs, virtuosoRef],
 	);
 }
 

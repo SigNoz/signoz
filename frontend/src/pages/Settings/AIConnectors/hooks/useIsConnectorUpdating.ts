@@ -1,4 +1,4 @@
-import { useIsMutating } from '@tanstack/react-query';
+import { useIsMutating } from 'react-query';
 
 import { CONNECTOR_UPDATE_MUTATION_KEY } from './useConnectors';
 

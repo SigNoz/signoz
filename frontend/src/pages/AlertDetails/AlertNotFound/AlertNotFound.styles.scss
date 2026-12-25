@@ -50,6 +50,23 @@
 		.action-btns {
 			display: flex;
 			gap: 8px;
+
+			.action-btn {
+				display: flex;
+				width: 160px;
+				padding: 4px 8px;
+				justify-content: center;
+				align-items: center;
+				gap: 8px;
+				border-radius: 2px;
+				border: 1px solid var(--l1-border);
+				background: var(--l1-background);
+				box-shadow: none;
+
+				.ant-btn-icon {
+					margin-inline-end: 0px;
+				}
+			}
 		}
 	}
 }

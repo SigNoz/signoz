@@ -107,10 +107,6 @@ func (s *storage) conditionForKey(
 		if !ok {
 			return "", qbtypes.ErrInValues
 		}
-		if texts, isLong := querybuilder.LongTextList(value); isLong {
-			cond = querybuilder.TextListCondition(sb, fieldExpression, operator, texts)
-			break
-		}
 		// instead of using IN, we use `=` + `OR` to make use of index
 		conditions := []string{}
 		for _, value := range values {
@@ -121,10 +117,6 @@ func (s *storage) conditionForKey(
 		values, ok := value.([]any)
 		if !ok {
 			return "", qbtypes.ErrInValues
-		}
-		if texts, isLong := querybuilder.LongTextList(value); isLong {
-			cond = querybuilder.TextListCondition(sb, fieldExpression, operator, texts)
-			break
 		}
 		// instead of using NOT IN, we use `!=` + `AND` to make use of index
 		conditions := []string{}

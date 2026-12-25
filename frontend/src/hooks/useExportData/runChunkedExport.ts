@@ -7,7 +7,7 @@ import {
 } from 'lib/exportData/downloadFile';
 import { stitchCsvParts, stitchJsonlParts } from 'lib/exportData/stitchParts';
 import { ExportFormat } from 'lib/exportData/types';
-import { getAppTime } from 'store/globalTime/globalTimeStore';
+import store from 'store';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { QueryRangePayloadV5 } from 'types/api/v5/queryRange';
 
@@ -80,7 +80,7 @@ export async function runChunkedExport({
 			selectedTime: 'GLOBAL_TIME',
 			// Read directly (not via hooks) — the absolute bounds below take
 			// precedence over the global picker in the payload anyway.
-			globalSelectedInterval: getAppTime().selectedTime,
+			globalSelectedInterval: store.getState().globalTime.selectedTime,
 			start: timeRange.start,
 			end: timeRange.end,
 		}).queryPayload;

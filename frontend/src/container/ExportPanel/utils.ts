@@ -1,14 +1,10 @@
-import {
-	ComboboxItemKind,
-	type ComboboxOptionItemType,
-} from '@signozhq/ui/combobox';
+import { SelectProps } from 'antd';
 import { ExportDashboard } from 'hooks/dashboard/useExportDashboards';
 
 export const getSelectOptions = (
 	data: ExportDashboard[],
-): ComboboxOptionItemType[] =>
+): SelectProps['options'] =>
 	data.map(({ id, title }) => ({
-		type: ComboboxItemKind.Item,
 		label: title,
 		value: id,
 	}));

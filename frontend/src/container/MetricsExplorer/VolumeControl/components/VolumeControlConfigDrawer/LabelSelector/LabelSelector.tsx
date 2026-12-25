@@ -1,5 +1,6 @@
 import { Typography } from '@signozhq/ui/typography';
-import { Combobox } from '@signozhq/ui/combobox';
+import { Select } from 'antd';
+import { popupContainer } from 'utils/selectPopupContainer';
 
 import { RuleMode } from '../../../types';
 import styles from './LabelSelector.module.scss';
@@ -49,19 +50,17 @@ function LabelSelector({
 			>
 				{helpText}
 			</Typography>
-			<div className={styles.attributeSelect}>
-				<Combobox
-					multiple
-					placeholder="Select attributes"
-					searchInputProps={{ placeholder: 'Search attributes' }}
-					value={value}
-					onChange={onChange}
-					loading={loading}
-					items={options.map((key) => ({ type: 'item', label: key, value: key }))}
-					width="100%"
-					testId="volume-control-label-select"
-				/>
-			</div>
+			<Select
+				mode="multiple"
+				className={styles.attributeSelect}
+				placeholder="Select attributes"
+				value={value}
+				onChange={onChange}
+				loading={loading}
+				options={options.map((key) => ({ label: key, value: key }))}
+				getPopupContainer={popupContainer}
+				data-testid="volume-control-label-select"
+			/>
 		</div>
 	);
 }

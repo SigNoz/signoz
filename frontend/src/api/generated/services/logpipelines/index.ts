@@ -4,22 +4,18 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	CreateLogPipeline201,
@@ -78,15 +74,7 @@ export const listLogPipelines = (
 export const getListLogPipelinesQueryKey = (
 	params?: ListLogPipelinesParams,
 ) => {
-	const queryKey = [
-		`/api/v2/log_pipelines`,
-		...(params ? [params] : []),
-	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof listLogPipelines>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/log_pipelines`, ...(params ? [params] : [])] as const;
 };
 
 export const getListLogPipelinesQueryOptions = <
@@ -95,8 +83,10 @@ export const getListLogPipelinesQueryOptions = <
 >(
 	params?: ListLogPipelinesParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listLogPipelines>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listLogPipelines>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -112,13 +102,7 @@ export const getListLogPipelinesQueryOptions = <
 		Awaited<ReturnType<typeof listLogPipelines>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listLogPipelines>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type ListLogPipelinesQueryResult = NonNullable<
@@ -127,127 +111,33 @@ export type ListLogPipelinesQueryResult = NonNullable<
 export type ListLogPipelinesQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns a page of the pipelines in the order they run. `query` is a filter expression over name, display_name, state, created_at and updated_at, for example `state = 'enabled'`; `limit`/`offset` pick the page.
  * @summary List log pipelines
  */
-export function useListLogPipelines<
-	TData = Awaited<ReturnType<typeof listLogPipelines>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: undefined | ListLogPipelinesParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listLogPipelines>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listLogPipelines>>,
-					TError,
-					Awaited<ReturnType<typeof listLogPipelines>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listLogPipelines>>,
-		TError
-	>;
-};
-/**
- * Returns a page of the pipelines in the order they run. `query` is a filter expression over name, display_name, state, created_at and updated_at, for example `state = 'enabled'`; `limit`/`offset` pick the page.
- * @summary List log pipelines
- */
+
 export function useListLogPipelines<
 	TData = Awaited<ReturnType<typeof listLogPipelines>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: ListLogPipelinesParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listLogPipelines>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof listLogPipelines>>,
-					TError,
-					Awaited<ReturnType<typeof listLogPipelines>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listLogPipelines>>,
-		TError
-	>;
-};
-/**
- * Returns a page of the pipelines in the order they run. `query` is a filter expression over name, display_name, state, created_at and updated_at, for example `state = 'enabled'`; `limit`/`offset` pick the page.
- * @summary List log pipelines
- */
-export function useListLogPipelines<
-	TData = Awaited<ReturnType<typeof listLogPipelines>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListLogPipelinesParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listLogPipelines>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listLogPipelines>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listLogPipelines>>,
-		TError
-	>;
-};
-/**
- * Returns a page of the pipelines in the order they run. `query` is a filter expression over name, display_name, state, created_at and updated_at, for example `state = 'enabled'`; `limit`/`offset` pick the page.
- * @summary List log pipelines
- */
-export function useListLogPipelines<
-	TData = Awaited<ReturnType<typeof listLogPipelines>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: ListLogPipelinesParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof listLogPipelines>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof listLogPipelines>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getListLogPipelinesQueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof listLogPipelines>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useListLogPipelines} query
+ * @summary List log pipelines
  */
 export const invalidateListLogPipelines = async (
 	queryClient: QueryClient,
@@ -279,9 +169,6 @@ export const createLogPipeline = (
 	});
 };
 
-export const getCreateLogPipelineMutationKey = () =>
-	['createLogPipeline'] as const;
-
 export const getCreateLogPipelineMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -289,16 +176,16 @@ export const getCreateLogPipelineMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createLogPipeline>>,
 		TError,
-		CreateLogPipelineMutationVariables,
+		{ data?: BodyType<LogpipelinetypesPostableLogPipelineDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createLogPipeline>>,
 	TError,
-	CreateLogPipelineMutationVariables,
+	{ data?: BodyType<LogpipelinetypesPostableLogPipelineDTO> },
 	TContext
 > => {
-	const mutationKey = getCreateLogPipelineMutationKey();
+	const mutationKey = ['createLogPipeline'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -309,7 +196,7 @@ export const getCreateLogPipelineMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createLogPipeline>>,
-		CreateLogPipelineMutationVariables
+		{ data?: BodyType<LogpipelinetypesPostableLogPipelineDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -326,34 +213,27 @@ export type CreateLogPipelineMutationBody =
 	| BodyType<LogpipelinetypesPostableLogPipelineDTO>
 	| undefined;
 export type CreateLogPipelineMutationError = ErrorType<RenderErrorResponseDTO>;
-export type CreateLogPipelineMutationVariables = {
-	data?: BodyType<LogpipelinetypesPostableLogPipelineDTO>;
-};
 
 /**
- * Creates a pipeline. It is added last in the run order and always created as disabled, so it does not reach collectors until its state is set to enabled.
  * @summary Create log pipeline
  */
 export const useCreateLogPipeline = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof createLogPipeline>>,
-			TError,
-			CreateLogPipelineMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof createLogPipeline>>,
+		TError,
+		{ data?: BodyType<LogpipelinetypesPostableLogPipelineDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof createLogPipeline>>,
 	TError,
-	CreateLogPipelineMutationVariables,
+	{ data?: BodyType<LogpipelinetypesPostableLogPipelineDTO> },
 	TContext
 > => {
-	return useMutation(getCreateLogPipelineMutationOptions(options), queryClient);
+	return useMutation(getCreateLogPipelineMutationOptions(options));
 };
 /**
  * Deletes a pipeline. The change reaches collectors at the next sync.
@@ -370,9 +250,6 @@ export const deleteLogPipeline = (
 	});
 };
 
-export const getDeleteLogPipelineMutationKey = () =>
-	['deleteLogPipeline'] as const;
-
 export const getDeleteLogPipelineMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -380,16 +257,16 @@ export const getDeleteLogPipelineMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteLogPipeline>>,
 		TError,
-		DeleteLogPipelineMutationVariables,
+		{ pathParams: DeleteLogPipelinePathParameters },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteLogPipeline>>,
 	TError,
-	DeleteLogPipelineMutationVariables,
+	{ pathParams: DeleteLogPipelinePathParameters },
 	TContext
 > => {
-	const mutationKey = getDeleteLogPipelineMutationKey();
+	const mutationKey = ['deleteLogPipeline'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -400,7 +277,7 @@ export const getDeleteLogPipelineMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteLogPipeline>>,
-		DeleteLogPipelineMutationVariables
+		{ pathParams: DeleteLogPipelinePathParameters }
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -415,34 +292,27 @@ export type DeleteLogPipelineMutationResult = NonNullable<
 >;
 
 export type DeleteLogPipelineMutationError = ErrorType<RenderErrorResponseDTO>;
-export type DeleteLogPipelineMutationVariables = {
-	pathParams: DeleteLogPipelinePathParameters;
-};
 
 /**
- * Deletes a pipeline. The change reaches collectors at the next sync.
  * @summary Delete log pipeline
  */
 export const useDeleteLogPipeline = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof deleteLogPipeline>>,
-			TError,
-			DeleteLogPipelineMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof deleteLogPipeline>>,
+		TError,
+		{ pathParams: DeleteLogPipelinePathParameters },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof deleteLogPipeline>>,
 	TError,
-	DeleteLogPipelineMutationVariables,
+	{ pathParams: DeleteLogPipelinePathParameters },
 	TContext
 > => {
-	return useMutation(getDeleteLogPipelineMutationOptions(options), queryClient);
+	return useMutation(getDeleteLogPipelineMutationOptions(options));
 };
 /**
  * Returns one pipeline by id.
@@ -462,12 +332,7 @@ export const getLogPipeline = (
 export const getGetLogPipelineQueryKey = ({
 	id,
 }: GetLogPipelinePathParameters) => {
-	const queryKey = [`/api/v2/log_pipelines/${id}`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getLogPipeline>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/log_pipelines/${id}`] as const;
 };
 
 export const getGetLogPipelineQueryOptions = <
@@ -476,8 +341,10 @@ export const getGetLogPipelineQueryOptions = <
 >(
 	{ id }: GetLogPipelinePathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getLogPipeline>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getLogPipeline>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -498,13 +365,7 @@ export const getGetLogPipelineQueryOptions = <
 		Awaited<ReturnType<typeof getLogPipeline>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getLogPipeline>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetLogPipelineQueryResult = NonNullable<
@@ -513,127 +374,33 @@ export type GetLogPipelineQueryResult = NonNullable<
 export type GetLogPipelineQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * Returns one pipeline by id.
  * @summary Get log pipeline
  */
-export function useGetLogPipeline<
-	TData = Awaited<ReturnType<typeof getLogPipeline>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetLogPipelinePathParameters,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getLogPipeline>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getLogPipeline>>,
-					TError,
-					Awaited<ReturnType<typeof getLogPipeline>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getLogPipeline>>,
-		TError
-	>;
-};
-/**
- * Returns one pipeline by id.
- * @summary Get log pipeline
- */
-export function useGetLogPipeline<
-	TData = Awaited<ReturnType<typeof getLogPipeline>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetLogPipelinePathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getLogPipeline>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getLogPipeline>>,
-					TError,
-					Awaited<ReturnType<typeof getLogPipeline>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getLogPipeline>>,
-		TError
-	>;
-};
-/**
- * Returns one pipeline by id.
- * @summary Get log pipeline
- */
-export function useGetLogPipeline<
-	TData = Awaited<ReturnType<typeof getLogPipeline>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetLogPipelinePathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getLogPipeline>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getLogPipeline>>,
-		TError
-	>;
-};
-/**
- * Returns one pipeline by id.
- * @summary Get log pipeline
- */
+
 export function useGetLogPipeline<
 	TData = Awaited<ReturnType<typeof getLogPipeline>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetLogPipelinePathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getLogPipeline>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getLogPipeline>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getLogPipeline>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetLogPipelineQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getLogPipeline>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetLogPipeline} query
+ * @summary Get log pipeline
  */
 export const invalidateGetLogPipeline = async (
 	queryClient: QueryClient,
@@ -666,9 +433,6 @@ export const updateLogPipeline = (
 	});
 };
 
-export const getUpdateLogPipelineMutationKey = () =>
-	['updateLogPipeline'] as const;
-
 export const getUpdateLogPipelineMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -676,16 +440,22 @@ export const getUpdateLogPipelineMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateLogPipeline>>,
 		TError,
-		UpdateLogPipelineMutationVariables,
+		{
+			pathParams: UpdateLogPipelinePathParameters;
+			data?: BodyType<LogpipelinetypesUpdatableLogPipelineDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateLogPipeline>>,
 	TError,
-	UpdateLogPipelineMutationVariables,
+	{
+		pathParams: UpdateLogPipelinePathParameters;
+		data?: BodyType<LogpipelinetypesUpdatableLogPipelineDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getUpdateLogPipelineMutationKey();
+	const mutationKey = ['updateLogPipeline'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -696,7 +466,10 @@ export const getUpdateLogPipelineMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateLogPipeline>>,
-		UpdateLogPipelineMutationVariables
+		{
+			pathParams: UpdateLogPipelinePathParameters;
+			data?: BodyType<LogpipelinetypesUpdatableLogPipelineDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -713,35 +486,33 @@ export type UpdateLogPipelineMutationBody =
 	| BodyType<LogpipelinetypesUpdatableLogPipelineDTO>
 	| undefined;
 export type UpdateLogPipelineMutationError = ErrorType<RenderErrorResponseDTO>;
-export type UpdateLogPipelineMutationVariables = {
-	pathParams: UpdateLogPipelinePathParameters;
-	data?: BodyType<LogpipelinetypesUpdatableLogPipelineDTO>;
-};
 
 /**
- * Replaces the display name, filter, spec and state of a pipeline; the name stays. Send the state to enable or disable it. Changes reach collectors at the next sync.
  * @summary Update log pipeline
  */
 export const useUpdateLogPipeline = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof updateLogPipeline>>,
-			TError,
-			UpdateLogPipelineMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof updateLogPipeline>>,
+		TError,
+		{
+			pathParams: UpdateLogPipelinePathParameters;
+			data?: BodyType<LogpipelinetypesUpdatableLogPipelineDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof updateLogPipeline>>,
 	TError,
-	UpdateLogPipelineMutationVariables,
+	{
+		pathParams: UpdateLogPipelinePathParameters;
+		data?: BodyType<LogpipelinetypesUpdatableLogPipelineDTO>;
+	},
 	TContext
 > => {
-	return useMutation(getUpdateLogPipelineMutationOptions(options), queryClient);
+	return useMutation(getUpdateLogPipelineMutationOptions(options));
 };
 /**
  * Sets the order the pipelines run in. ids must list every pipeline. The new order reaches collectors at the next sync.
@@ -760,9 +531,6 @@ export const updateLogPipelinesPosition = (
 	});
 };
 
-export const getUpdateLogPipelinesPositionMutationKey = () =>
-	['updateLogPipelinesPosition'] as const;
-
 export const getUpdateLogPipelinesPositionMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -770,16 +538,16 @@ export const getUpdateLogPipelinesPositionMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateLogPipelinesPosition>>,
 		TError,
-		UpdateLogPipelinesPositionMutationVariables,
+		{ data?: BodyType<LogpipelinetypesUpdatableLogPipelinePositionDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateLogPipelinesPosition>>,
 	TError,
-	UpdateLogPipelinesPositionMutationVariables,
+	{ data?: BodyType<LogpipelinetypesUpdatableLogPipelinePositionDTO> },
 	TContext
 > => {
-	const mutationKey = getUpdateLogPipelinesPositionMutationKey();
+	const mutationKey = ['updateLogPipelinesPosition'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -790,7 +558,7 @@ export const getUpdateLogPipelinesPositionMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateLogPipelinesPosition>>,
-		UpdateLogPipelinesPositionMutationVariables
+		{ data?: BodyType<LogpipelinetypesUpdatableLogPipelinePositionDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -808,35 +576,25 @@ export type UpdateLogPipelinesPositionMutationBody =
 	| undefined;
 export type UpdateLogPipelinesPositionMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type UpdateLogPipelinesPositionMutationVariables = {
-	data?: BodyType<LogpipelinetypesUpdatableLogPipelinePositionDTO>;
-};
 
 /**
- * Sets the order the pipelines run in. ids must list every pipeline. The new order reaches collectors at the next sync.
  * @summary Reorder log pipelines
  */
 export const useUpdateLogPipelinesPosition = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof updateLogPipelinesPosition>>,
-			TError,
-			UpdateLogPipelinesPositionMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof updateLogPipelinesPosition>>,
+		TError,
+		{ data?: BodyType<LogpipelinetypesUpdatableLogPipelinePositionDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof updateLogPipelinesPosition>>,
 	TError,
-	UpdateLogPipelinesPositionMutationVariables,
+	{ data?: BodyType<LogpipelinetypesUpdatableLogPipelinePositionDTO> },
 	TContext
 > => {
-	return useMutation(
-		getUpdateLogPipelinesPositionMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getUpdateLogPipelinesPositionMutationOptions(options));
 };

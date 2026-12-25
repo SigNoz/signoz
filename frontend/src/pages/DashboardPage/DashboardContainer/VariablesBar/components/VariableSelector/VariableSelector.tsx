@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { Info } from '@signozhq/icons';
 import { Typography } from '@signozhq/ui/typography';
-import { Tooltip } from '@signozhq/ui/tooltip';
+// eslint-disable-next-line signoz/no-antd-components -- lightweight description tooltip, matches V1
+import { Tooltip } from 'antd';
 
 import type { VariableFormModel } from '../../../DashboardSettings/Variables/variableFormModel';
 import type {

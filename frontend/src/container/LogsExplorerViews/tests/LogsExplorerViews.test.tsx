@@ -1,11 +1,11 @@
+import { VirtuosoMockContext } from 'react-virtuoso';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { useCopyLogLink } from 'hooks/logs/useCopyLogLink';
 import { useGetExplorerQueryRange } from 'hooks/queryBuilder/useGetExplorerQueryRange';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
-import { QueryBuilderValueProvider } from 'providers/QueryBuilder';
+import { QueryBuilderContext } from 'providers/QueryBuilder';
 import { mockAppLocation } from 'tests/router-mocks';
-import { TableLayoutProvider } from 'tests/TableLayoutProvider';
 import {
 	fireEvent,
 	render,
@@ -49,7 +49,6 @@ jest.mock('constants/panelTypes', () => ({
 }));
 
 jest.mock('d3-interpolate', () => ({
-	...jest.requireActual('d3-interpolate'),
 	interpolate: jest.fn(),
 }));
 
@@ -98,7 +97,9 @@ beforeEach(() => {
 
 const renderer = (): RenderResult =>
 	render(
-		<TableLayoutProvider viewportHeight={300} rowHeight={100}>
+		<VirtuosoMockContext.Provider
+			value={{ viewportHeight: 300, itemHeight: 100 }}
+		>
 			<PreferenceContextProvider>
 				<LogsExplorerViews
 					setIsLoadingQueries={(): void => {}}
@@ -109,7 +110,7 @@ const renderer = (): RenderResult =>
 					handleChangeSelectedView={(): void => {}}
 				/>
 			</PreferenceContextProvider>
-		</TableLayoutProvider>,
+		</VirtuosoMockContext.Provider>,
 	);
 
 describe('LogsExplorerViews -', () => {
@@ -150,38 +151,6 @@ describe('LogsExplorerViews -', () => {
 		expect(queryByText('pending_data_placeholder')).toBeInTheDocument();
 	});
 
-	it('never enables the request of the query before the staged one', () => {
-		(useCopyLogLink as jest.Mock).mockReturnValue({ activeLogId: undefined });
-		const withStagedQuery = (id: string): any => ({
-			...mockQueryBuilderContextValue,
-			panelType: PANEL_TYPES.TIME_SERIES,
-			stagedQuery: { ...mockQueryBuilderContextValue.stagedQuery, id },
-		});
-		const page = (id: string): JSX.Element => (
-			<QueryBuilderValueProvider value={withStagedQuery(id)}>
-				<PreferenceContextProvider>
-					<LogsExplorerViews
-						setIsLoadingQueries={(): void => {}}
-						listQueryKeyRef={{ current: {} }}
-						chartQueryKeyRef={{ current: {} }}
-						setWarning={(): void => {}}
-						showLiveLogs={false}
-						handleChangeSelectedView={(): void => {}}
-					/>
-				</PreferenceContextProvider>
-			</QueryBuilderValueProvider>
-		);
-		const { rerender } = render(page('first'));
-		(useGetExplorerQueryRange as jest.Mock).mockClear();
-
-		rerender(page('second'));
-
-		const enabledIds = (useGetExplorerQueryRange as jest.Mock).mock.calls
-			.filter(([, , options]) => options.enabled)
-			.map(([query]) => query.id);
-		expect(new Set(enabledIds)).toStrictEqual(new Set(['second']));
-	});
-
 	it('should add activeLogId filter when present in URL', async () => {
 		// Mock useCopyLogLink to return an activeLogId
 		(useCopyLogLink as jest.Mock).mockReturnValue({
@@ -193,7 +162,7 @@ describe('LogsExplorerViews -', () => {
 				.length || 0;
 
 		render(
-			<QueryBuilderValueProvider value={mockQueryBuilderContextValue}>
+			<QueryBuilderContext.Provider value={mockQueryBuilderContextValue}>
 				<PreferenceContextProvider>
 					<LogsExplorerViews
 						setIsLoadingQueries={(): void => {}}
@@ -204,7 +173,7 @@ describe('LogsExplorerViews -', () => {
 						handleChangeSelectedView={(): void => {}}
 					/>
 				</PreferenceContextProvider>
-			</QueryBuilderValueProvider>,
+			</QueryBuilderContext.Provider>,
 		);
 
 		await waitFor(() => {
@@ -268,7 +237,7 @@ describe('LogsExplorerViews -', () => {
 		};
 
 		render(
-			<QueryBuilderValueProvider value={customContext as any}>
+			<QueryBuilderContext.Provider value={customContext as any}>
 				<PreferenceContextProvider>
 					<LogsExplorerViews
 						setIsLoadingQueries={(): void => {}}
@@ -279,7 +248,7 @@ describe('LogsExplorerViews -', () => {
 						handleChangeSelectedView={(): void => {}}
 					/>
 				</PreferenceContextProvider>
-			</QueryBuilderValueProvider>,
+			</QueryBuilderContext.Provider>,
 		);
 
 		await waitFor(() => {
@@ -313,9 +282,11 @@ describe('LogsExplorerViews -', () => {
 
 			// Render with LIST panel type so the frequency chart hook runs with TIME_SERIES
 			render(
-				<TableLayoutProvider viewportHeight={300} rowHeight={100}>
+				<VirtuosoMockContext.Provider
+					value={{ viewportHeight: 300, itemHeight: 100 }}
+				>
 					<PreferenceContextProvider>
-						<QueryBuilderValueProvider
+						<QueryBuilderContext.Provider
 							value={
 								{ ...mockQueryBuilderContextValue, panelType: PANEL_TYPES.LIST } as any
 							}
@@ -328,9 +299,9 @@ describe('LogsExplorerViews -', () => {
 								showLiveLogs={false}
 								handleChangeSelectedView={(): void => {}}
 							/>
-						</QueryBuilderValueProvider>
+						</QueryBuilderContext.Provider>
 					</PreferenceContextProvider>
-				</TableLayoutProvider>,
+				</VirtuosoMockContext.Provider>,
 			);
 
 			await waitFor(() => {
@@ -370,9 +341,11 @@ describe('LogsExplorerViews -', () => {
 			});
 
 			render(
-				<TableLayoutProvider viewportHeight={300} rowHeight={100}>
+				<VirtuosoMockContext.Provider
+					value={{ viewportHeight: 300, itemHeight: 100 }}
+				>
 					<PreferenceContextProvider>
-						<QueryBuilderValueProvider
+						<QueryBuilderContext.Provider
 							value={
 								{ ...mockQueryBuilderContextValue, panelType: PANEL_TYPES.LIST } as any
 							}
@@ -385,9 +358,9 @@ describe('LogsExplorerViews -', () => {
 								showLiveLogs={false}
 								handleChangeSelectedView={(): void => {}}
 							/>
-						</QueryBuilderValueProvider>
+						</QueryBuilderContext.Provider>
 					</PreferenceContextProvider>
-				</TableLayoutProvider>,
+				</VirtuosoMockContext.Provider>,
 			);
 
 			await waitFor(() => {

@@ -17,7 +17,7 @@ export default function RightToolbarActions({
 	onStageRunQuery,
 	isLoadingQueries,
 	handleCancelQuery,
-	showLiveLogs = false,
+	showLiveLogs,
 }: RightToolbarActionsProps): JSX.Element {
 	const { registerShortcut, deregisterShortcut } = useKeyboardHotkeys();
 
@@ -57,3 +57,7 @@ export default function RightToolbarActions({
 		</div>
 	);
 }
+
+RightToolbarActions.defaultProps = {
+	showLiveLogs: false,
+};

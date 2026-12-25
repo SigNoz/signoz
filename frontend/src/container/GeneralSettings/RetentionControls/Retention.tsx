@@ -155,4 +155,7 @@ interface RetentionProps {
 	isS3Field?: boolean;
 }
 
+Retention.defaultProps = {
+	isS3Field: false,
+};
 export default Retention;

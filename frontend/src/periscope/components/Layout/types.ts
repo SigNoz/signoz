@@ -1,7 +1,7 @@
 import type { HTMLAttributes } from 'react';
 
 export interface LayoutProps extends HTMLAttributes<HTMLDivElement> {
-	/** Lays children out in a row, for a layout with a side panel. */
+	/** Lays children out in a row, as antd does when a `Sider` is a child. */
 	hasSider?: boolean;
 	rootClassName?: string;
 }

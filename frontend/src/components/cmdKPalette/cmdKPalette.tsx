@@ -18,7 +18,7 @@ import { useThemeMode } from 'hooks/useDarkMode';
 import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import { IS_DEV } from 'lib/env';
 import { navigate } from 'lib/router/navigation';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { ROLES as UserRole } from 'types/roles';
 
 import {
@@ -65,7 +65,7 @@ export function CmdKPalette({
 	const { open, setOpen } = useCmdK();
 
 	const { setAutoSwitch, setTheme } = useThemeMode();
-	const pathname = useAppPathname();
+	const location = useAppLocation();
 	const isAIAssistantEnabled = useIsAIAssistantEnabled();
 	const startNewConversation = useAIAssistantStore(
 		(s) => s.startNewConversation,
@@ -114,7 +114,7 @@ export function CmdKPalette({
 	const handleOpenAIAssistant = (): void => {
 		void logEvent(AIAssistantEvents.Opened, {
 			source: AIAssistantOpenSource.Cmdk,
-			currentPage: normalizePage(pathname),
+			currentPage: normalizePage(location.pathname),
 		});
 		startNewConversation();
 		openAIAssistantModal();

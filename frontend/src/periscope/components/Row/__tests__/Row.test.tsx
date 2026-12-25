@@ -91,7 +91,7 @@ describe('Row', () => {
 		);
 	});
 
-	it('applies no class for wrap=true or align="stretch"', () => {
+	it('applies no class for wrap=true or align="stretch", like antd', () => {
 		render(<Row data-testid={TEST_ID} wrap align="stretch" />);
 
 		expect(screen.getByTestId(TEST_ID).className).toBe('row');
@@ -176,7 +176,7 @@ describe('Row', () => {
 		expect(el.style.rowGap).toBe('');
 	});
 
-	it('keeps the last align and justify when they resolve to nothing', () => {
+	it('keeps the last align and justify when they resolve to nothing, like antd', () => {
 		const resize = mockViewport(1300);
 		const { rerender } = render(
 			<Row data-testid={TEST_ID} justify={{ lg: 'center' }} align="bottom" />,
@@ -191,7 +191,7 @@ describe('Row', () => {
 		expect(el.className).toBe('row justifyEnd alignBottom');
 	});
 
-	it('resolves a gutter made responsive after mount as if every breakpoint matched', () => {
+	it('resolves a gutter made responsive after mount as if every breakpoint matched, like antd', () => {
 		mockViewport(500);
 		const { rerender } = render(<Row data-testid={TEST_ID} gutter={8} />);
 		rerender(

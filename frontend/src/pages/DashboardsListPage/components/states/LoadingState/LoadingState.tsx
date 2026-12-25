@@ -1,12 +1,14 @@
+import { Skeleton } from 'antd';
+
 import styles from './LoadingState.module.scss';
 
 const ROWS = [0, 1, 2, 3, 4];
 
 function LoadingState(): JSX.Element {
 	return (
-		<div className={styles.wrapper} role="status" aria-label="Loading">
+		<div className={styles.wrapper}>
 			{ROWS.map((row) => (
-				<div key={row} className={styles.skeleton} />
+				<Skeleton.Input key={row} active block className={styles.skeleton} />
 			))}
 		</div>
 	);

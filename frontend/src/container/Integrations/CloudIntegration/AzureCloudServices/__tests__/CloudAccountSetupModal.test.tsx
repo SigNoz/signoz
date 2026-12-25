@@ -1,11 +1,9 @@
 import { ComponentProps } from 'react';
-import { render, screen, userEvent, waitFor } from 'tests/test-utils';
+import { render, screen, userEvent, waitFor, within } from 'tests/test-utils';
 import { rest, server } from 'mocks-server/server';
 import { RestRequest } from 'msw';
 import type logEvent from '../../../../../api/common/logEvent';
 
-import { selectRegion } from '../../__tests__/regionTestUtils';
-import { addTags } from '../../__tests__/tagsTestUtils';
 import CloudAccountSetupModal from '../AddNewAccount/CloudAccountSetupModal';
 
 // `useIntegrationModal` imports logEvent by relative path, which the
@@ -85,13 +83,17 @@ const mockApi = ({ failFirstPoll = false } = {}): {
 
 type User = ReturnType<typeof userEvent.setup>;
 
+const antdSelectInput = (testId: string): HTMLElement =>
+	within(screen.getByTestId(testId)).getByRole('combobox', { hidden: true });
+
 const generateCommand = async (user: User): Promise<void> => {
-	await selectRegion(
-		user,
-		'azure-deployment-region-select',
-		'Australia East (australiaeast)',
-	);
-	await addTags(user, 'azure-resource-groups-select', ['prod-platform-rg']);
+	await screen.findByTestId('azure-deployment-region-select');
+	await user.click(antdSelectInput('azure-deployment-region-select'));
+	await user.click(await screen.findByText('Australia East (australiaeast)'));
+	await user.click(antdSelectInput('azure-resource-groups-select'));
+	// antd reads the legacy keyCode on Enter, which user-event leaves at 0, so
+	// commit the tag with the select's comma separator instead.
+	await user.paste('prod-platform-rg,');
 	await user.click(screen.getByTestId('azure-generate-command-btn'));
 	await screen.findByTestId('azure-agent-command');
 };
@@ -129,23 +131,6 @@ describe('Azure CloudAccountSetupModal', () => {
 		expect(
 			screen.getByText(/waiting for azure account connection/i),
 		).toBeInTheDocument();
-	});
-
-	it('asks for the region and the resource groups before generating', async () => {
-		const api = mockApi();
-		const user = userEvent.setup();
-
-		render(<CloudAccountSetupModal onClose={mockOnClose()} />);
-
-		await user.click(await screen.findByTestId('azure-generate-command-btn'));
-
-		await expect(
-			screen.findByText('Please select a region'),
-		).resolves.toBeInTheDocument();
-		expect(
-			screen.getByText('Please add at least one resource group'),
-		).toBeInTheDocument();
-		expect(api.createAccountPayload).toBeNull();
 	});
 
 	it('asks before closing once a setup command exists', async () => {

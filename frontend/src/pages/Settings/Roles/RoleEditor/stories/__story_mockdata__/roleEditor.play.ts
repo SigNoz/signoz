@@ -9,9 +9,9 @@ import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { grantsAll } from '@/storybook/access/access';
 import {
 	blurActiveElement,
-	findCodeEditor,
-	setCodeEditorText,
-} from '@/storybook/play/codeEditor';
+	findMonacoEditor,
+	setMonacoText,
+} from '@/storybook/play/monacoEditor';
 
 import {
 	CUSTOM_ROLE_NAME,
@@ -66,7 +66,7 @@ const findJsonEditor = async ({
 		PAGE_LOAD,
 	);
 
-	await findCodeEditor(editor);
+	await findMonacoEditor(editor);
 
 	return editor;
 };
@@ -89,8 +89,8 @@ export const enterUnknownRelation = async (
 
 	const editor = await findJsonEditor(context);
 
-	await setCodeEditorText(UNKNOWN_RELATION_JSON, editor);
-	await findCodeEditor(editor, 'approve');
+	await setMonacoText('json', UNKNOWN_RELATION_JSON);
+	await findMonacoEditor(editor, 'approve');
 	await waitFor(
 		() =>
 			expect(

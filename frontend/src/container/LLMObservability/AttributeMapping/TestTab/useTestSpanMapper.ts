@@ -60,7 +60,7 @@ export function useTestSpanMapper(
 		null,
 	);
 
-	const { mutate, isPending: isLoading } = useTestSpanMappers();
+	const { mutate, isLoading } = useTestSpanMappers();
 
 	const persistInput = useMemo(
 		() => debounce(setStoredSpanInput, PERSIST_DEBOUNCE_MS),

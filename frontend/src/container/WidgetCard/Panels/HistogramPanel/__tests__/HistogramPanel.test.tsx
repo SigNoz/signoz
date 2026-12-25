@@ -1,4 +1,4 @@
-import type { UseQueryResult } from '@tanstack/react-query';
+import type { UseQueryResult } from 'react-query';
 import { HistogramChartProps } from 'lib/visualization/charts/types';
 import { PanelMode } from 'lib/visualization/panels/types';
 import { LegendPosition } from 'lib/uPlotV2/components/types';

@@ -1,15 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Skeleton } from '@signozhq/ui/skeleton';
+import { Skeleton, Table } from 'antd';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import type { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import type { ErrorType } from 'api/generatedAPIInstance';
-import TanStackTable, {
-	type TableColumnDef,
-	type TanStackTableHandle,
-} from 'components/TanStackTableView';
+import cx from 'classnames';
+import { ColumnTypeRender } from 'components/Logs/TableView/types';
 import { SOMETHING_WENT_WRONG } from 'constants/api';
 import { QueryParams } from 'constants/query';
 import { navigate } from 'lib/router/navigation';
@@ -37,61 +35,81 @@ import { useKafkaTableRows } from './useKafkaTableRows';
 
 import './MQTables.styles.scss';
 
-const PAGE_SIZE = 10;
+const INITIAL_PAGE_SIZE = 10;
 
-function renderGroupCell(name: string, text: string): JSX.Element {
-	if (name !== 'service_name') {
-		return (
-			<Typography
-				variant="paragraph"
-				size="base"
-				weight="regular"
-				color="inherit"
-				as="span"
-				textOverflow="wrap"
-			>
-				{text}
-			</Typography>
-		);
-	}
-
-	return (
-		<Button
-			variant="link"
-			color="primary"
-			size="md"
-			onClick={(e): void => {
-				e.preventDefault();
-				e.stopPropagation();
-				const path = `/services/${encodeURIComponent(text)}`;
-				if (isModifierKeyPressed(e)) {
-					openInNewTab(path);
-				} else {
-					navigate(path);
-				}
-			}}
-		>
-			{text}
-		</Button>
-	);
-}
-
-function getColumns(spec: KafkaTableSpec): TableColumnDef<RowData>[] {
+function getColumns(spec: KafkaTableSpec): {
+	title: string;
+	dataIndex: string;
+	key: string;
+}[] {
 	const groupColumns = new Set<string>(spec.groupBy);
-	const names = getKafkaTableColumns(spec);
-	return names.map((name) => ({
-		id: name,
-		header: convertToTitleCase(name),
-		accessorFn: (row): string | number => row[name],
-		cell: ({ row }): JSX.Element | string =>
-			groupColumns.has(name)
-				? renderGroupCell(name, String(row[name] ?? ''))
-				: formatKafkaValueCell(row[name]),
-		enableMove: false,
-		enableRemove: false,
-		width: { default: `${100 / names.length}%` },
+	return getKafkaTableColumns(spec).map((name) => ({
+		title: convertToTitleCase(name),
+		dataIndex: name,
+		key: name,
+		render: !groupColumns.has(name)
+			? formatKafkaValueCell
+			: (text: string): ColumnTypeRender<Record<string, unknown>> => ({
+					children:
+						name === 'service_name' ? (
+							<Button
+								variant="link"
+								color="primary"
+								size="md"
+								onClick={(e): void => {
+									e.preventDefault();
+									e.stopPropagation();
+									const path = `/services/${encodeURIComponent(text)}`;
+									if (isModifierKeyPressed(e as React.MouseEvent)) {
+										openInNewTab(path);
+									} else {
+										navigate(path);
+									}
+								}}
+							>
+								{text}
+							</Button>
+						) : (
+							<Typography
+								variant="paragraph"
+								size="base"
+								weight="regular"
+								color="inherit"
+								as="span"
+								textOverflow="wrap"
+							>
+								{text}
+							</Typography>
+						),
+				}),
 	}));
 }
+
+const showPaginationItem = (total: number, range: number[]): JSX.Element => (
+	<>
+		<Typography
+			variant="paragraph"
+			size="base"
+			weight="regular"
+			color="inherit"
+			as="span"
+			textOverflow="wrap"
+		>
+			{range[0]} &#8212; {range[1]}
+		</Typography>
+		<Typography
+			variant="paragraph"
+			size="base"
+			weight="regular"
+			color="inherit"
+			as="span"
+			textOverflow="wrap"
+		>
+			{' '}
+			of {total}
+		</Typography>
+	</>
+);
 
 // eslint-disable-next-line sonarjs/cognitive-complexity
 function MessagingQueuesTable({
@@ -154,21 +172,22 @@ function MessagingQueuesTable({
 	const tableData = useMemo(() => data ?? [], [data]);
 	const columns = useMemo(() => getColumns(spec), [spec]);
 
-	const tableRef = useRef<TanStackTableHandle>(null);
-	const [page, setPage] = useState(1);
-	const pageData = tableData.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+	const paginationConfig = useMemo(
+		() =>
+			tableData?.length > INITIAL_PAGE_SIZE && {
+				pageSize: INITIAL_PAGE_SIZE,
+				showTotal: showPaginationItem,
+				showSizeChanger: false,
+				hideOnSinglePage: true,
+			},
+		[tableData],
+	);
 
-	useEffect(() => {
-		if (page > 1 && (page - 1) * PAGE_SIZE >= tableData.length) {
-			tableRef.current?.goToPage(1);
-		}
-	}, [page, tableData.length]);
-
-	const [selectedRowKey, setSelectedRowKey] = useState<string>();
+	const [selectedRowKey, setSelectedRowKey] = useState<React.Key>();
 	const [, setSelectedRows] = useState<any>();
 	const location = useAppLocation();
 
-	const selectedRowKeyGenerator = (record: RowData): string =>
+	const selectedRowKeyGenerator = (record: RowData): React.Key =>
 		`${record.key}_${selectedView}_${spec.kind}`;
 
 	useEffect(() => {
@@ -202,7 +221,7 @@ function MessagingQueuesTable({
 					configDetailQueryData?.topic || ''
 				} ${configDetailQueryData?.partition || ''}`;
 
-	const prevTableDataRef = useRef<string>(undefined);
+	const prevTableDataRef = useRef<string>();
 
 	useEffect(() => {
 		if (tableData.length > 0 && type === 'Overview') {
@@ -278,41 +297,30 @@ function MessagingQueuesTable({
 							<div className="mq-table-subtitle">{subtitle}</div>
 						</div>
 					)}
-					<TanStackTable<RowData>
-						ref={tableRef}
-						testId={`mq-table-${type.toLowerCase()}`}
-						className="mq-table"
+					<Table
+						data-testid={`mq-table-${type.toLowerCase()}`}
+						className={cx(
+							'mq-table',
+							type !== 'Detail' ? 'mq-overview-row-clickable' : 'pagination-left',
+						)}
+						pagination={paginationConfig}
+						size="middle"
 						columns={columns}
-						data={pageData}
-						isLoading={isFetching}
-						getRowKey={selectedRowKeyGenerator}
-						isRowActive={(record): boolean =>
+						dataSource={tableData}
+						bordered={false}
+						loading={isFetching}
+						onRow={(record): any =>
+							type !== 'Detail'
+								? {
+										onClick: (): void => onRowClick(record),
+									}
+								: {}
+						}
+						rowClassName={(record): any =>
 							selectedRowKeyGenerator(record) === selectedRowKey
+								? 'ant-table-row-selected'
+								: ''
 						}
-						onRowClick={type !== 'Detail' ? onRowClick : undefined}
-						pagination={{
-							total: tableData.length,
-							defaultLimit: PAGE_SIZE,
-							showPageSize: false,
-							showTotalCount: tableData.length > PAGE_SIZE,
-							onPageChange: setPage,
-						}}
-						paginationClassname={
-							type === 'Detail' ? 'mq-table-pagination-left' : undefined
-						}
-						emptyContent={
-							<Typography
-								variant="paragraph"
-								size="base"
-								weight="regular"
-								color="inherit"
-								as="span"
-								textOverflow="wrap"
-							>
-								No data
-							</Typography>
-						}
-						disableVirtualScroll
 					/>
 				</>
 			)}

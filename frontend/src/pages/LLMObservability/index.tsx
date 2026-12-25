@@ -1,6 +1,6 @@
 import RouteTab from 'components/RouteTab';
 import { TabRoutes } from 'components/RouteTab/types';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useAppLocation } from 'lib/router/useAppLocation';
 
 import {
 	AttributeMapping,
@@ -19,14 +19,14 @@ const routes: TabRoutes[] = [
 ];
 
 function LLMObservabilityPage(): JSX.Element {
-	const pathname = useAppPathname();
+	const { pathname } = useAppLocation();
 
 	return (
 		<div
 			className="ai-observability-module-container"
 			data-testid="llm-observability-page"
 		>
-			<RouteTab routes={routes} activeKey={pathname} flushTabBar />
+			<RouteTab routes={routes} activeKey={pathname} />
 		</div>
 	);
 }

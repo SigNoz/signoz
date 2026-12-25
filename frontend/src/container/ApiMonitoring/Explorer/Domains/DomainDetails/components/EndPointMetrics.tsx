@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
-import { UseQueryResult } from '@tanstack/react-query';
-import { Skeleton } from '@signozhq/ui/skeleton';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { UseQueryResult } from 'react-query';
+import { Skeleton, Tooltip } from 'antd';
 import { Progress } from '@signozhq/ui/progress';
 import { Typography } from '@signozhq/ui/typography';
 import {
@@ -92,7 +91,7 @@ function EndPointMetrics({
 							textOverflow="visible"
 						>
 							{isLoading || isRefetching ? (
-								<Skeleton.Button size="sm" active />
+								<Skeleton.Button active size="small" />
 							) : (
 								<Tooltip title={metricsData?.rate}>
 									<span className="round-metric-tag">
@@ -112,12 +111,10 @@ function EndPointMetrics({
 							textOverflow="visible"
 						>
 							{isLoading || isRefetching ? (
-								<Skeleton.Button size="sm" active />
+								<Skeleton.Button active size="small" />
 							) : (
 								<Tooltip title={metricsData?.latency}>
-									<span>
-										{metricsData?.latency !== '-' ? `${metricsData?.latency}ms` : '-'}
-									</span>
+									{metricsData?.latency !== '-' ? `${metricsData?.latency}ms` : '-'}
 								</Tooltip>
 							)}
 						</Typography>
@@ -132,7 +129,7 @@ function EndPointMetrics({
 							textOverflow="visible"
 						>
 							{isLoading || isRefetching ? (
-								<Skeleton.Button size="sm" active />
+								<Skeleton.Button active size="small" />
 							) : (
 								<Tooltip title={metricsData?.errorRate}>
 									{metricsData?.errorRate !== '-' ? (
@@ -150,7 +147,7 @@ function EndPointMetrics({
 											/>
 										</div>
 									) : (
-										<span>-</span>
+										'-'
 									)}
 								</Tooltip>
 							)}
@@ -166,10 +163,10 @@ function EndPointMetrics({
 							textOverflow="visible"
 						>
 							{isLoading || isRefetching ? (
-								<Skeleton.Button size="sm" active />
+								<Skeleton.Button active size="small" />
 							) : (
 								<Tooltip title={metricsData?.lastUsed}>
-									<span>{getDisplayValue(metricsData?.lastUsed)}</span>
+									{getDisplayValue(metricsData?.lastUsed)}
 								</Tooltip>
 							)}
 						</Typography>

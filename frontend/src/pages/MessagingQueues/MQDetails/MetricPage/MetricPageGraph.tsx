@@ -1,28 +1,29 @@
 import { useCallback } from 'react';
-import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
+// eslint-disable-next-line no-restricted-imports
+import { useDispatch } from 'react-redux';
 import { navigate } from 'lib/router/navigation';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { ViewMenuAction } from 'container/WidgetCard/config';
 import GridCard from 'container/WidgetCard/Card';
+import { Card } from 'container/WidgetCard/styles';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import useUrlQuery from 'hooks/useUrlQuery';
+import { UpdateTimeInterval } from 'store/actions';
 import { Widgets } from 'types/api/widgets/widget';
 
 import './MetricPage.styles.scss';
-import PanelCard from 'container/WidgetCard/PanelCard';
-
-const DEFAULT_CHECK_IF_DATA_EXISTS = (): void => {};
 
 function MetricPageGridGraph({
 	widgetData,
-	checkIfDataExists = DEFAULT_CHECK_IF_DATA_EXISTS,
+	checkIfDataExists,
 }: {
 	widgetData: Widgets;
 	checkIfDataExists?: (isDataAvailable: boolean) => void;
 }): JSX.Element {
-	const pathname = useAppPathname();
+	const { pathname } = useAppLocation();
+	const dispatch = useDispatch();
 	const urlQuery = useUrlQuery();
 	const isDarkMode = useIsDarkMode();
 
@@ -37,14 +38,14 @@ function MetricPageGridGraph({
 			navigate(generatedUrl);
 
 			if (startTimestamp !== endTimestamp) {
-				updateTimeInterval('custom', [startTimestamp, endTimestamp]);
+				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
 			}
 		},
-		[pathname, urlQuery],
+		[dispatch, pathname, urlQuery],
 	);
 
 	return (
-		<PanelCard
+		<Card
 			isDarkMode={isDarkMode}
 			$panelType={PANEL_TYPES.TIME_SERIES}
 			className="metric-graph"
@@ -55,8 +56,12 @@ function MetricPageGridGraph({
 				onDragSelect={onDragSelect}
 				dataAvailable={checkIfDataExists}
 			/>
-		</PanelCard>
+		</Card>
 	);
 }
+
+MetricPageGridGraph.defaultProps = {
+	checkIfDataExists: (): void => {},
+};
 
 export default MetricPageGridGraph;

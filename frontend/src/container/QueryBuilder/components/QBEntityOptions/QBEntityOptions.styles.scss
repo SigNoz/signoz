@@ -33,21 +33,23 @@
 
 		border-radius: 2px;
 
-		.options-group {
-			display: flex;
-			align-items: center;
-			gap: 4px;
+		.periscope-btn {
+			min-width: 32px;
+
+			border-radius: 2px;
+			--periscope-btn-border-color: var(
+				--query-builder-v2-border-color,
+				var(--l2-border)
+			);
+			--periscope-btn-background-color: var(
+				--query-builder-v2-background-color,
+				var(--input-background)
+			);
 		}
 
-		.entity-name {
-			display: inline-flex;
-			align-items: center;
-			justify-content: center;
-			box-sizing: border-box;
-			min-width: 32px;
-			height: 32px;
-			padding: 0 6px;
-			cursor: default;
+		// The next button overlaps this edge by 1px and draws the divider.
+		.ant-btn-group > .ant-btn:not(:last-child, :hover, :focus-visible) {
+			border-right-color: transparent;
 		}
 
 		.query-name {

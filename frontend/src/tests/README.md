@@ -50,12 +50,12 @@ The full list is [`.claude/rules/frontend-tests.md`](../../../.claude/rules/fron
 - Pin time only when asserting relative dates; avoid global fake timers otherwise.
 
 Repo-specific reasons:
-- The harness wires React Query, i18n, timezone, preferences, so importing from RTL directly bypasses critical providers.
+- The harness wires Redux, React Query, i18n, timezone, preferences, so importing from RTL directly bypasses critical providers.
 - Some infra deps are globally mocked (e.g., `uplot`) to keep tests fast and stable.
-- `jest.environment.cjs` keeps library CSS (CodeMirror's theme, `@signozhq/ui`'s injected modules) out of the document, as `moduleNameMapper` already does for the app's own stylesheets. jsdom matches every rule on each `getComputedStyle` call, so with them loaded a role query took up to half a second.
-- Nothing is hidden by CSS in tests. Base UI keeps slider thumbs at `visibility: hidden` until it measures layout, which jsdom never does, so query them with `{ hidden: true }`.
+- `jest.environment.cjs` keeps library CSS (antd's runtime styles, CodeMirror's theme, `@signozhq/ui`'s injected modules) out of the document, as `moduleNameMapper` already does for the app's own stylesheets. jsdom matches every rule on each `getComputedStyle` call, so with them loaded a role query took up to half a second.
+- Nothing is hidden by CSS in tests. A closed antd popover stays in the DOM, so unmount it on close (`destroyTooltipOnHide`) when a test checks that it closed. Base UI keeps slider thumbs at `visibility: hidden` until it measures layout, which jsdom never does, so query them with `{ hidden: true }`.
 - `jest.setup.ts` turns off user-event's pointer-events check for every test. Base UI popups sit inside an element with an inline `pointer-events: none`, and the stylesheet that turns it back on never loads.
-- For virtualization, there is no `userEvent` scroll helper; use `fireEvent.scroll` after setting `element.scrollTop`.
+- For virtualization (react-virtuoso), there is no `userEvent` scroll helper; use `fireEvent.scroll` after setting `element.scrollTop`.
 
 #### Example patterns (from `components/QuickFilters/tests/QuickFilters.test.tsx`)
 MSW overrides per test:
@@ -85,9 +85,9 @@ await user.click(screen.getByTestId('save-changes'));
 expect(screen.getByText(/ADDED FILTERS/i)).toBeInTheDocument();
 ```
 
-Virtualized scroll. jsdom has no layout, so give the lists a size with `mockVirtualListLayout` first (`VirtualList` passes its `data-testid` to the scroll element):
+Virtualized scroll (`<Virtuoso>` passes its `data-testid` to the scroll element):
 ```ts
-const scroller = screen.getByTestId('logs-list-scroller');
+const scroller = screen.getByTestId('logs-list-virtuoso-scroller');
 scroller.scrollTop = 500;
 fireEvent.scroll(scroller);
 ```

@@ -11,7 +11,7 @@ import { CACHE_BUCKETS, CACHE_MODE_OPTIONS } from '../../../../../constants';
 import styles from './ExtraPricingBuckets.module.scss';
 import { parsePricingAmount } from '../../../../../utils';
 import type { CacheBucketKey, DrawerDraft } from '../../../../../types';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { Tooltip } from 'antd';
 
 type Pricing = DrawerDraft['pricing'];
 
@@ -109,7 +109,7 @@ function ExtraPricingBuckets({
 						}
 						testId={`drawer-${bucket.testId}-cost`}
 					/>
-					<Tooltip title="Pricing per 1M tokens" side="left">
+					<Tooltip title="Pricing per 1M tokens" placement="left">
 						<Typography
 							variant="paragraph"
 							size="small"

@@ -1,16 +1,33 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Spinner as OverlaySpinner } from '@signozhq/ui/spinner';
+import { Loader } from '@signozhq/icons';
+import { Spin } from 'antd';
 import Empty from 'periscope/components/Empty/Empty';
+import {
+	BarController,
+	BarElement,
+	CategoryScale,
+	Chart,
+	Legend,
+	LinearScale,
+	Title,
+} from 'chart.js';
 import cx from 'classnames';
 import Spinner from 'components/Spinner';
-import { HoveredBar } from 'hooks/TracesFunnels/funnelGraph/types';
 import useFunnelGraph from 'hooks/TracesFunnels/useFunnelGraph';
 import { useFunnelStepsGraphData } from 'hooks/TracesFunnels/useFunnels';
 import { useFunnelContext } from 'pages/TracesFunnels/FunnelContext';
 
-import FunnelGraphChart from './FunnelGraphChart';
-
 import './FunnelGraph.styles.scss';
+
+// Register required components
+Chart.register(
+	BarController,
+	BarElement,
+	CategoryScale,
+	LinearScale,
+	Legend,
+	Title,
+);
 
 function FunnelGraph(): JSX.Element {
 	const { funnelId, startTime, endTime, steps } = useFunnelContext();
@@ -33,23 +50,19 @@ function FunnelGraph(): JSX.Element {
 		[stepsData?.payload?.data],
 	);
 
-	const [hoveredBar, setHoveredBar] = useState<HoveredBar | null>(null);
+	const [hoveredBar, setHoveredBar] = useState<{
+		index: number;
+		type: 'total' | 'error';
+	} | null>(null);
 
-	const {
-		successSteps,
-		errorSteps,
-		totalSteps,
-		config,
-		chartData,
-		plotRef,
-		renderLegendItem,
-	} = useFunnelGraph({
-		data,
-		hoveredBar,
-	});
+	const { successSteps, errorSteps, totalSteps, canvasRef, renderLegendItem } =
+		useFunnelGraph({
+			data,
+			hoveredBar,
+		});
 
 	const handleLegendHover = useCallback(
-		(index: number, type: HoveredBar['type']) => {
+		(index: number, type: 'total' | 'error') => {
 			const hover = { index, type };
 			setHoveredBar(hover);
 		},
@@ -85,14 +98,14 @@ function FunnelGraph(): JSX.Element {
 	}
 
 	return (
-		<div className="funnel-graph__loading" aria-busy={isFetching}>
-			{isFetching && (
-				<div className="funnel-graph__spinner">
-					<OverlaySpinner />
-				</div>
-			)}
+		<Spin
+			spinning={isFetching}
+			indicator={<Loader className="animate-spin" size="md" />}
+		>
 			<div className={cx('funnel-graph', `funnel-graph--${totalSteps}-columns`)}>
-				<FunnelGraphChart config={config} data={chartData} plotRef={plotRef} />
+				<div className="funnel-graph__chart-container">
+					<canvas ref={canvasRef} />
+				</div>
 				<div className="funnel-graph__legends">
 					{Array.from({ length: totalSteps }, (_, index) => {
 						const prevTotalSpans =
@@ -113,7 +126,7 @@ function FunnelGraph(): JSX.Element {
 					})}
 				</div>
 			</div>
-		</div>
+		</Spin>
 	);
 }
 

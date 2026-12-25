@@ -1,6 +1,6 @@
-import { UseQueryResult } from '@tanstack/react-query';
+import { UseQueryResult } from 'react-query';
 import getStartEndRangeTime from 'lib/getStartEndRangeTime';
-import { getAppTime } from 'store/globalTime/globalTimeStore';
+import store from 'store';
 import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';
 import { QueryRangeRequestV5 } from 'types/api/v5/queryRange';
 
@@ -13,11 +13,11 @@ export const getTimeRangeFromQueryRangeRequest = (
 			endTime: widgetParams.end / 1000,
 		};
 	}
-	const { selectedTime } = getAppTime();
+	const { globalTime } = store.getState();
 
 	const { start: globalStartTime, end: globalEndTime } = getStartEndRangeTime({
 		type: 'GLOBAL_TIME',
-		interval: selectedTime,
+		interval: globalTime.selectedTime,
 	});
 
 	return {

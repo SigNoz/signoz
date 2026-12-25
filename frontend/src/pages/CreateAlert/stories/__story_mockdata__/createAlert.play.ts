@@ -66,7 +66,9 @@ export const openMatchTypeTooltip = async ({
 		untilLoaded,
 	);
 
-	await userEvent.click(select);
+	// The select opens off a mousedown on its inner selector, so a click on
+	// the wrapper the test id sits on reaches nothing.
+	await userEvent.click(within(select).getByRole('combobox'));
 
 	await userEvent.hover(
 		await screen.findByText('ALL THE TIME', undefined, untilLoaded),
@@ -148,7 +150,7 @@ const openChannelPicker = async (canvasElement: HTMLElement): Promise<void> => {
 		);
 	// The picker is disabled until the channels load.
 	await waitFor(
-		() => expect(picker()).not.toHaveAttribute('aria-disabled', 'true'),
+		() => expect(picker()).not.toHaveAttribute('disabled'),
 		untilLoaded,
 	);
 	await userEvent.click(picker());
@@ -165,7 +167,7 @@ const storyChannelOption = (): Promise<HTMLElement> =>
 /**
  * The picker offers the channel but will not take it without `attach` on the
  * channel. A pending option is disabled too, so the denial is read from its
- * tooltip.
+ * title.
  */
 export const expectChannelLocked = async ({
 	canvasElement,
@@ -181,8 +183,14 @@ export const expectChannelLocked = async ({
 
 	await openChannelPicker(canvasElement);
 	const option = await storyChannelOption();
-	await userEvent.hover(within(option).getByText(/\S/));
-	await screen.findByText(/is not authorized/, undefined, untilLoaded);
+	await waitFor(
+		() =>
+			expect(option).toHaveAttribute(
+				'aria-description',
+				expect.stringMatching(/is not authorized/),
+			),
+		untilLoaded,
+	);
 	await expect(option).toHaveAttribute('aria-disabled', 'true');
 };
 

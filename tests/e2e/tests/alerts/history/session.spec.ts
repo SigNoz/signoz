@@ -26,10 +26,7 @@ test.describe('Alert history — session', () => {
 
 		await expect(alerts.history.table()).toBeVisible();
 		await expect(alerts.history.contributorsDrawer()).toBeVisible();
-		await expect(alerts.history.stateFilter('fired')).toHaveAttribute(
-			'aria-pressed',
-			'true',
-		);
+		await expect(alerts.history.stateFilter('fired')).toHaveClass(/selected/);
 		await expect(alerts.history.rows()).toHaveCount(1);
 	});
 

@@ -47,7 +47,6 @@ describe('WorkspaceLocked', () => {
 			name: /continue my journey/i,
 		});
 		await waitFor(() => {
-			expect(updateCreditCardBtn).not.toHaveAttribute('aria-disabled', 'true');
 			expect(updateCreditCardBtn).toBeEnabled();
 		});
 	});
@@ -65,7 +64,7 @@ describe('WorkspaceLocked', () => {
 			name: /continue my journey/i,
 		});
 		await waitFor(() => {
-			expect(updateCreditCardBtn).toHaveAttribute('aria-disabled', 'true');
+			expect(updateCreditCardBtn).toBeDisabled();
 		});
 	});
 });

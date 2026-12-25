@@ -18,7 +18,7 @@ export default function RequestConnectorDialog({
 	onClose,
 }: RequestConnectorDialogProps): JSX.Element {
 	const [connector, setConnector] = useState('');
-	const { mutate: requestConnector, isPending: isSubmitting } =
+	const { mutate: requestConnector, isLoading: isSubmitting } =
 		useRequestConnector();
 	const canSubmit = connector.trim().length > 0 && !isSubmitting;
 

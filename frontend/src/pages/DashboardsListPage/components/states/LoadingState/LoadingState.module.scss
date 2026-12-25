@@ -9,13 +9,10 @@
 .skeleton {
 	width: 100%;
 	height: 76px;
-	border-radius: 4px;
-	background: var(--l2-background);
-	animation: pulse 1.4s ease-in-out infinite;
-}
 
-@keyframes pulse {
-	50% {
-		opacity: 0.5;
+	// antd sizes the inner input element; stretch it to fill the row.
+	:global(.ant-skeleton-input) {
+		width: 100% !important;
+		height: 76px !important;
 	}
 }

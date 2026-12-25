@@ -1,5 +1,5 @@
 import type { IAppContext } from 'providers/App/types';
-import type { AppTime } from 'store/globalTime/types';
+import type { AppState } from 'store/reducers';
 import type { QueryBuilderContextType } from 'types/common/queryBuilder';
 import type { ROLES } from 'types/roles';
 
@@ -33,8 +33,11 @@ export interface StoryOwnedConfig {
 	 * `'none'`, the default, leaves the story bare.
 	 */
 	layout?: StoryLayout;
-	/** Range the story opens on, instead of the time store's own initial one. */
-	appTime?: AppTime;
+	/**
+	 * When set, the real redux store is seeded with this state instead of the
+	 * reducers' own initial state.
+	 */
+	reduxState?: Partial<AppState>;
 }
 
 export interface SignozStoryConfig extends StoryOwnedConfig {

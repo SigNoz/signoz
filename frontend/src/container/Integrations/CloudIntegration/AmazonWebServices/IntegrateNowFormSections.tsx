@@ -1,32 +1,20 @@
 import { Dispatch, SetStateAction } from 'react';
-import { Combobox } from '@signozhq/ui/combobox';
-import type { ComboboxItemType } from '@signozhq/ui/combobox';
-import { AwsIntegrationFormValues } from 'container/Integrations/HeroSection/types';
-import { Control, Controller } from 'react-hook-form';
+import { Color } from '@signozhq/design-tokens';
+import { Form, Select } from 'antd';
+import { ChevronDown } from '@signozhq/icons';
 import { Region } from 'utils/regions';
+import { popupContainer } from 'utils/selectPopupContainer';
 
-import FieldErrorMessage from '../FieldErrorMessage/FieldErrorMessage';
 import { RegionSelector } from './RegionForm/RegionSelector';
 
 // Form section components
 function RegionDeploymentSection({
 	regions,
-	control,
+	handleRegionChange,
 }: {
 	regions: Region[];
-	control: Control<AwsIntegrationFormValues>;
+	handleRegionChange: (value: string) => void;
 }): JSX.Element {
-	const items: ComboboxItemType[] = regions.map((region) => ({
-		type: 'group',
-		value: region.id,
-		label: region.name,
-		items: region.subRegions.map((subRegion) => ({
-			type: 'item',
-			value: subRegion.id,
-			label: subRegion.displayName,
-		})),
-	}));
-
 	return (
 		<div className="cloud-account-setup-form__form-group">
 			<div className="cloud-account-setup-form__title">
@@ -35,26 +23,28 @@ function RegionDeploymentSection({
 			<div className="cloud-account-setup-form__description">
 				Choose the AWS region for CloudFormation stack deployment
 			</div>
-			<Controller
+			<Form.Item
 				name="region"
-				control={control}
-				rules={{ required: 'Please select a region' }}
-				render={({ field, fieldState }): JSX.Element => (
-					<>
-						<Combobox
-							testId="aws-deployment-region-select"
-							aria-label="Deployment region"
-							placeholder="e.g. US East (N. Virginia)"
-							searchInputProps={{ placeholder: 'Search regions…' }}
-							items={items}
-							value={field.value}
-							onChange={(value): void => field.onChange(value ?? '')}
-							onBlur={field.onBlur}
-						/>
-						<FieldErrorMessage error={fieldState.error} />
-					</>
-				)}
-			/>
+				rules={[{ required: true, message: 'Please select a region' }]}
+				className="cloud-account-setup-form__form-item"
+			>
+				<Select
+					data-testid="aws-deployment-region-select"
+					placeholder="e.g. US East (N. Virginia)"
+					suffixIcon={<ChevronDown size={16} color={Color.BG_VANILLA_400} />}
+					className="cloud-account-setup-form__select integrations-select"
+					onChange={handleRegionChange}
+					getPopupContainer={popupContainer}
+				>
+					{regions.flatMap((region) =>
+						region.subRegions.map((subRegion) => (
+							<Select.Option key={subRegion.id} value={subRegion.id}>
+								{subRegion.displayName}
+							</Select.Option>
+						)),
+					)}
+				</Select>
+			</Form.Item>
 		</div>
 	);
 }

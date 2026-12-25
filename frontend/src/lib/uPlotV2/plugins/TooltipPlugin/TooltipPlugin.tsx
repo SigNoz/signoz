@@ -58,7 +58,7 @@ export default function TooltipPlugin({
 	const containerRef = useRef<HTMLDivElement>(null);
 	const rafId = useRef<number | null>(null);
 	const dismissTimeoutId = useRef<ReturnType<typeof setTimeout> | null>(null);
-	const layoutRef = useRef<TooltipLayoutInfo>(undefined);
+	const layoutRef = useRef<TooltipLayoutInfo>();
 	const renderRef = useRef(render);
 	renderRef.current = render;
 	const shouldPinOnClickRef = useRef(shouldPinOnClick);

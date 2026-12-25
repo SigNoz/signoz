@@ -1,3 +1,5 @@
+import type { DefaultOptionType } from 'antd/es/select';
+
 import {
 	BooleanFormats,
 	CategoryNames,
@@ -104,7 +106,7 @@ export const alertsCategory = [
 
 export const getCategorySelectOptionByName = (
 	name?: CategoryNames | string,
-): { label: string; value: string }[] =>
+): DefaultOptionType[] =>
 	alertsCategory
 		.find((category) => category.name === name)
 		?.formats.map((format) => ({

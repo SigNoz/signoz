@@ -1,8 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import {
-	useAppSelectedTime,
-	useAppTimeRange,
-} from 'store/globalTime/appTimeHooks';
+// eslint-disable-next-line no-restricted-imports -- global time still lives in redux
+import { useSelector } from 'react-redux';
 import type {
 	CustomTimeType,
 	Time,
@@ -14,6 +12,8 @@ import {
 } from 'pages/DashboardPage/DashboardContainer/Panels/components/NoData/extendWindow';
 import { getNextZoomOutRange } from 'lib/zoomOutUtils';
 import type { PanelQueryTimeOverride } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelQuery';
+import { AppState } from 'store/reducers';
+import { GlobalReducer } from 'types/reducer/globalTime';
 import { NANO_SECOND_MULTIPLIER } from '@/store/globalTime';
 
 export interface ViewPanelTimeWindow {
@@ -41,8 +41,10 @@ export interface ViewPanelTimeWindow {
  * resolve to an absolute ms window via the same `GetMinMax` the app-wide picker uses.
  */
 export function useViewPanelTimeWindow(): ViewPanelTimeWindow {
-	const { minTime, maxTime } = useAppTimeRange();
-	const selectedTime = useAppSelectedTime();
+	const { selectedTime, minTime, maxTime } = useSelector<
+		AppState,
+		GlobalReducer
+	>((state) => state.globalTime);
 
 	const [selectedInterval, setSelectedInterval] = useState<
 		Time | CustomTimeType

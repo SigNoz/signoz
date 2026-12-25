@@ -4,22 +4,18 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	CreateIngestionKey201,
@@ -89,15 +85,10 @@ export const getIngestionKeys = (
 export const getGetIngestionKeysQueryKey = (
 	params?: GetIngestionKeysParams,
 ) => {
-	const queryKey = [
+	return [
 		`/api/v2/gateway/ingestion_keys`,
 		...(params ? [params] : []),
 	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getIngestionKeys>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
 };
 
 export const getGetIngestionKeysQueryOptions = <
@@ -106,8 +97,10 @@ export const getGetIngestionKeysQueryOptions = <
 >(
 	params?: GetIngestionKeysParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getIngestionKeys>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getIngestionKeys>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -123,13 +116,7 @@ export const getGetIngestionKeysQueryOptions = <
 		Awaited<ReturnType<typeof getIngestionKeys>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getIngestionKeys>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetIngestionKeysQueryResult = NonNullable<
@@ -138,127 +125,33 @@ export type GetIngestionKeysQueryResult = NonNullable<
 export type GetIngestionKeysQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns the ingestion keys for a workspace
  * @summary Get ingestion keys for workspace
  */
-export function useGetIngestionKeys<
-	TData = Awaited<ReturnType<typeof getIngestionKeys>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: undefined | GetIngestionKeysParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getIngestionKeys>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getIngestionKeys>>,
-					TError,
-					Awaited<ReturnType<typeof getIngestionKeys>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getIngestionKeys>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns the ingestion keys for a workspace
- * @summary Get ingestion keys for workspace
- */
+
 export function useGetIngestionKeys<
 	TData = Awaited<ReturnType<typeof getIngestionKeys>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: GetIngestionKeysParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getIngestionKeys>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getIngestionKeys>>,
-					TError,
-					Awaited<ReturnType<typeof getIngestionKeys>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getIngestionKeys>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns the ingestion keys for a workspace
- * @summary Get ingestion keys for workspace
- */
-export function useGetIngestionKeys<
-	TData = Awaited<ReturnType<typeof getIngestionKeys>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: GetIngestionKeysParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getIngestionKeys>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getIngestionKeys>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getIngestionKeys>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns the ingestion keys for a workspace
- * @summary Get ingestion keys for workspace
- */
-export function useGetIngestionKeys<
-	TData = Awaited<ReturnType<typeof getIngestionKeys>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: GetIngestionKeysParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getIngestionKeys>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getIngestionKeys>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetIngestionKeysQueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getIngestionKeys>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetIngestionKeys} query
+ * @summary Get ingestion keys for workspace
  */
 export const invalidateGetIngestionKeys = async (
 	queryClient: QueryClient,
@@ -290,9 +183,6 @@ export const createIngestionKey = (
 	});
 };
 
-export const getCreateIngestionKeyMutationKey = () =>
-	['createIngestionKey'] as const;
-
 export const getCreateIngestionKeyMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -300,16 +190,16 @@ export const getCreateIngestionKeyMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createIngestionKey>>,
 		TError,
-		CreateIngestionKeyMutationVariables,
+		{ data?: BodyType<GatewaytypesPostableIngestionKeyDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createIngestionKey>>,
 	TError,
-	CreateIngestionKeyMutationVariables,
+	{ data?: BodyType<GatewaytypesPostableIngestionKeyDTO> },
 	TContext
 > => {
-	const mutationKey = getCreateIngestionKeyMutationKey();
+	const mutationKey = ['createIngestionKey'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -320,7 +210,7 @@ export const getCreateIngestionKeyMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createIngestionKey>>,
-		CreateIngestionKeyMutationVariables
+		{ data?: BodyType<GatewaytypesPostableIngestionKeyDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -337,34 +227,27 @@ export type CreateIngestionKeyMutationBody =
 	| BodyType<GatewaytypesPostableIngestionKeyDTO>
 	| undefined;
 export type CreateIngestionKeyMutationError = ErrorType<RenderErrorResponseDTO>;
-export type CreateIngestionKeyMutationVariables = {
-	data?: BodyType<GatewaytypesPostableIngestionKeyDTO>;
-};
 
 /**
- * This endpoint creates an ingestion key for the workspace
  * @summary Create ingestion key for workspace
  */
 export const useCreateIngestionKey = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof createIngestionKey>>,
-			TError,
-			CreateIngestionKeyMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof createIngestionKey>>,
+		TError,
+		{ data?: BodyType<GatewaytypesPostableIngestionKeyDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof createIngestionKey>>,
 	TError,
-	CreateIngestionKeyMutationVariables,
+	{ data?: BodyType<GatewaytypesPostableIngestionKeyDTO> },
 	TContext
 > => {
-	return useMutation(getCreateIngestionKeyMutationOptions(options), queryClient);
+	return useMutation(getCreateIngestionKeyMutationOptions(options));
 };
 /**
  * This endpoint deletes an ingestion key for the workspace
@@ -381,9 +264,6 @@ export const deleteIngestionKey = (
 	});
 };
 
-export const getDeleteIngestionKeyMutationKey = () =>
-	['deleteIngestionKey'] as const;
-
 export const getDeleteIngestionKeyMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -391,16 +271,16 @@ export const getDeleteIngestionKeyMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteIngestionKey>>,
 		TError,
-		DeleteIngestionKeyMutationVariables,
+		{ pathParams: DeleteIngestionKeyPathParameters },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteIngestionKey>>,
 	TError,
-	DeleteIngestionKeyMutationVariables,
+	{ pathParams: DeleteIngestionKeyPathParameters },
 	TContext
 > => {
-	const mutationKey = getDeleteIngestionKeyMutationKey();
+	const mutationKey = ['deleteIngestionKey'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -411,7 +291,7 @@ export const getDeleteIngestionKeyMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteIngestionKey>>,
-		DeleteIngestionKeyMutationVariables
+		{ pathParams: DeleteIngestionKeyPathParameters }
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -426,34 +306,27 @@ export type DeleteIngestionKeyMutationResult = NonNullable<
 >;
 
 export type DeleteIngestionKeyMutationError = ErrorType<RenderErrorResponseDTO>;
-export type DeleteIngestionKeyMutationVariables = {
-	pathParams: DeleteIngestionKeyPathParameters;
-};
 
 /**
- * This endpoint deletes an ingestion key for the workspace
  * @summary Delete ingestion key for workspace
  */
 export const useDeleteIngestionKey = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof deleteIngestionKey>>,
-			TError,
-			DeleteIngestionKeyMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof deleteIngestionKey>>,
+		TError,
+		{ pathParams: DeleteIngestionKeyPathParameters },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof deleteIngestionKey>>,
 	TError,
-	DeleteIngestionKeyMutationVariables,
+	{ pathParams: DeleteIngestionKeyPathParameters },
 	TContext
 > => {
-	return useMutation(getDeleteIngestionKeyMutationOptions(options), queryClient);
+	return useMutation(getDeleteIngestionKeyMutationOptions(options));
 };
 /**
  * This endpoint returns an ingestion key for the workspace
@@ -473,12 +346,7 @@ export const getIngestionKey = (
 export const getGetIngestionKeyQueryKey = ({
 	keyId,
 }: GetIngestionKeyPathParameters) => {
-	const queryKey = [`/api/v2/gateway/ingestion_keys/${keyId}`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getIngestionKey>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/gateway/ingestion_keys/${keyId}`] as const;
 };
 
 export const getGetIngestionKeyQueryOptions = <
@@ -487,8 +355,10 @@ export const getGetIngestionKeyQueryOptions = <
 >(
 	{ keyId }: GetIngestionKeyPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getIngestionKey>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getIngestionKey>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -510,13 +380,7 @@ export const getGetIngestionKeyQueryOptions = <
 		Awaited<ReturnType<typeof getIngestionKey>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getIngestionKey>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetIngestionKeyQueryResult = NonNullable<
@@ -525,127 +389,33 @@ export type GetIngestionKeyQueryResult = NonNullable<
 export type GetIngestionKeyQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns an ingestion key for the workspace
  * @summary Get ingestion key for workspace
  */
-export function useGetIngestionKey<
-	TData = Awaited<ReturnType<typeof getIngestionKey>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetIngestionKeyPathParameters,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getIngestionKey>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getIngestionKey>>,
-					TError,
-					Awaited<ReturnType<typeof getIngestionKey>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getIngestionKey>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns an ingestion key for the workspace
- * @summary Get ingestion key for workspace
- */
-export function useGetIngestionKey<
-	TData = Awaited<ReturnType<typeof getIngestionKey>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetIngestionKeyPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getIngestionKey>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getIngestionKey>>,
-					TError,
-					Awaited<ReturnType<typeof getIngestionKey>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getIngestionKey>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns an ingestion key for the workspace
- * @summary Get ingestion key for workspace
- */
-export function useGetIngestionKey<
-	TData = Awaited<ReturnType<typeof getIngestionKey>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetIngestionKeyPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getIngestionKey>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getIngestionKey>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns an ingestion key for the workspace
- * @summary Get ingestion key for workspace
- */
+
 export function useGetIngestionKey<
 	TData = Awaited<ReturnType<typeof getIngestionKey>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ keyId }: GetIngestionKeyPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getIngestionKey>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getIngestionKey>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getIngestionKey>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetIngestionKeyQueryOptions({ keyId }, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getIngestionKey>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetIngestionKey} query
+ * @summary Get ingestion key for workspace
  */
 export const invalidateGetIngestionKey = async (
 	queryClient: QueryClient,
@@ -678,9 +448,6 @@ export const updateIngestionKey = (
 	});
 };
 
-export const getUpdateIngestionKeyMutationKey = () =>
-	['updateIngestionKey'] as const;
-
 export const getUpdateIngestionKeyMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -688,16 +455,22 @@ export const getUpdateIngestionKeyMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateIngestionKey>>,
 		TError,
-		UpdateIngestionKeyMutationVariables,
+		{
+			pathParams: UpdateIngestionKeyPathParameters;
+			data?: BodyType<GatewaytypesPostableIngestionKeyDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateIngestionKey>>,
 	TError,
-	UpdateIngestionKeyMutationVariables,
+	{
+		pathParams: UpdateIngestionKeyPathParameters;
+		data?: BodyType<GatewaytypesPostableIngestionKeyDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getUpdateIngestionKeyMutationKey();
+	const mutationKey = ['updateIngestionKey'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -708,7 +481,10 @@ export const getUpdateIngestionKeyMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateIngestionKey>>,
-		UpdateIngestionKeyMutationVariables
+		{
+			pathParams: UpdateIngestionKeyPathParameters;
+			data?: BodyType<GatewaytypesPostableIngestionKeyDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -725,35 +501,33 @@ export type UpdateIngestionKeyMutationBody =
 	| BodyType<GatewaytypesPostableIngestionKeyDTO>
 	| undefined;
 export type UpdateIngestionKeyMutationError = ErrorType<RenderErrorResponseDTO>;
-export type UpdateIngestionKeyMutationVariables = {
-	pathParams: UpdateIngestionKeyPathParameters;
-	data?: BodyType<GatewaytypesPostableIngestionKeyDTO>;
-};
 
 /**
- * This endpoint updates an ingestion key for the workspace
  * @summary Update ingestion key for workspace
  */
 export const useUpdateIngestionKey = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof updateIngestionKey>>,
-			TError,
-			UpdateIngestionKeyMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof updateIngestionKey>>,
+		TError,
+		{
+			pathParams: UpdateIngestionKeyPathParameters;
+			data?: BodyType<GatewaytypesPostableIngestionKeyDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof updateIngestionKey>>,
 	TError,
-	UpdateIngestionKeyMutationVariables,
+	{
+		pathParams: UpdateIngestionKeyPathParameters;
+		data?: BodyType<GatewaytypesPostableIngestionKeyDTO>;
+	},
 	TContext
 > => {
-	return useMutation(getUpdateIngestionKeyMutationOptions(options), queryClient);
+	return useMutation(getUpdateIngestionKeyMutationOptions(options));
 };
 /**
  * This endpoint returns the ingestion limits for an ingestion key
@@ -773,12 +547,7 @@ export const getIngestionKeyLimits = (
 export const getGetIngestionKeyLimitsQueryKey = ({
 	keyId,
 }: GetIngestionKeyLimitsPathParameters) => {
-	const queryKey = [`/api/v2/gateway/ingestion_keys/${keyId}/limits`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getIngestionKeyLimits>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/gateway/ingestion_keys/${keyId}/limits`] as const;
 };
 
 export const getGetIngestionKeyLimitsQueryOptions = <
@@ -787,12 +556,10 @@ export const getGetIngestionKeyLimitsQueryOptions = <
 >(
 	{ keyId }: GetIngestionKeyLimitsPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getIngestionKeyLimits>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getIngestionKeyLimits>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -814,13 +581,7 @@ export const getGetIngestionKeyLimitsQueryOptions = <
 		Awaited<ReturnType<typeof getIngestionKeyLimits>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getIngestionKeyLimits>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetIngestionKeyLimitsQueryResult = NonNullable<
@@ -829,143 +590,33 @@ export type GetIngestionKeyLimitsQueryResult = NonNullable<
 export type GetIngestionKeyLimitsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns the ingestion limits for an ingestion key
  * @summary Get limits for the ingestion key
  */
-export function useGetIngestionKeyLimits<
-	TData = Awaited<ReturnType<typeof getIngestionKeyLimits>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetIngestionKeyLimitsPathParameters,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getIngestionKeyLimits>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getIngestionKeyLimits>>,
-					TError,
-					Awaited<ReturnType<typeof getIngestionKeyLimits>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getIngestionKeyLimits>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns the ingestion limits for an ingestion key
- * @summary Get limits for the ingestion key
- */
-export function useGetIngestionKeyLimits<
-	TData = Awaited<ReturnType<typeof getIngestionKeyLimits>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetIngestionKeyLimitsPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getIngestionKeyLimits>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getIngestionKeyLimits>>,
-					TError,
-					Awaited<ReturnType<typeof getIngestionKeyLimits>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getIngestionKeyLimits>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns the ingestion limits for an ingestion key
- * @summary Get limits for the ingestion key
- */
-export function useGetIngestionKeyLimits<
-	TData = Awaited<ReturnType<typeof getIngestionKeyLimits>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetIngestionKeyLimitsPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getIngestionKeyLimits>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getIngestionKeyLimits>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns the ingestion limits for an ingestion key
- * @summary Get limits for the ingestion key
- */
+
 export function useGetIngestionKeyLimits<
 	TData = Awaited<ReturnType<typeof getIngestionKeyLimits>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ keyId }: GetIngestionKeyLimitsPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getIngestionKeyLimits>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getIngestionKeyLimits>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getIngestionKeyLimits>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetIngestionKeyLimitsQueryOptions({ keyId }, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getIngestionKeyLimits>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetIngestionKeyLimits} query
+ * @summary Get limits for the ingestion key
  */
 export const invalidateGetIngestionKeyLimits = async (
 	queryClient: QueryClient,
@@ -999,9 +650,6 @@ export const createIngestionKeyLimit = (
 	});
 };
 
-export const getCreateIngestionKeyLimitMutationKey = () =>
-	['createIngestionKeyLimit'] as const;
-
 export const getCreateIngestionKeyLimitMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1009,16 +657,22 @@ export const getCreateIngestionKeyLimitMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createIngestionKeyLimit>>,
 		TError,
-		CreateIngestionKeyLimitMutationVariables,
+		{
+			pathParams: CreateIngestionKeyLimitPathParameters;
+			data?: BodyType<GatewaytypesDeprecatedPostableIngestionKeyLimitDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createIngestionKeyLimit>>,
 	TError,
-	CreateIngestionKeyLimitMutationVariables,
+	{
+		pathParams: CreateIngestionKeyLimitPathParameters;
+		data?: BodyType<GatewaytypesDeprecatedPostableIngestionKeyLimitDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getCreateIngestionKeyLimitMutationKey();
+	const mutationKey = ['createIngestionKeyLimit'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1029,7 +683,10 @@ export const getCreateIngestionKeyLimitMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createIngestionKeyLimit>>,
-		CreateIngestionKeyLimitMutationVariables
+		{
+			pathParams: CreateIngestionKeyLimitPathParameters;
+			data?: BodyType<GatewaytypesDeprecatedPostableIngestionKeyLimitDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -1047,39 +704,34 @@ export type CreateIngestionKeyLimitMutationBody =
 	| undefined;
 export type CreateIngestionKeyLimitMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type CreateIngestionKeyLimitMutationVariables = {
-	pathParams: CreateIngestionKeyLimitPathParameters;
-	data?: BodyType<GatewaytypesDeprecatedPostableIngestionKeyLimitDTO>;
-};
 
 /**
- * This endpoint creates an ingestion key limit.
  * @deprecated
  * @summary Create limit for the ingestion key
  */
 export const useCreateIngestionKeyLimit = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof createIngestionKeyLimit>>,
-			TError,
-			CreateIngestionKeyLimitMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof createIngestionKeyLimit>>,
+		TError,
+		{
+			pathParams: CreateIngestionKeyLimitPathParameters;
+			data?: BodyType<GatewaytypesDeprecatedPostableIngestionKeyLimitDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof createIngestionKeyLimit>>,
 	TError,
-	CreateIngestionKeyLimitMutationVariables,
+	{
+		pathParams: CreateIngestionKeyLimitPathParameters;
+		data?: BodyType<GatewaytypesDeprecatedPostableIngestionKeyLimitDTO>;
+	},
 	TContext
 > => {
-	return useMutation(
-		getCreateIngestionKeyLimitMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getCreateIngestionKeyLimitMutationOptions(options));
 };
 /**
  * This endpoint returns the ingestion keys for a workspace
@@ -1100,15 +752,10 @@ export const searchIngestionKeys = (
 export const getSearchIngestionKeysQueryKey = (
 	params?: SearchIngestionKeysParams,
 ) => {
-	const queryKey = [
+	return [
 		`/api/v2/gateway/ingestion_keys/search`,
 		...(params ? [params] : []),
 	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof searchIngestionKeys>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
 };
 
 export const getSearchIngestionKeysQueryOptions = <
@@ -1117,12 +764,10 @@ export const getSearchIngestionKeysQueryOptions = <
 >(
 	params: SearchIngestionKeysParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof searchIngestionKeys>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof searchIngestionKeys>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -1139,13 +784,7 @@ export const getSearchIngestionKeysQueryOptions = <
 		Awaited<ReturnType<typeof searchIngestionKeys>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof searchIngestionKeys>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type SearchIngestionKeysQueryResult = NonNullable<
@@ -1154,143 +793,33 @@ export type SearchIngestionKeysQueryResult = NonNullable<
 export type SearchIngestionKeysQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns the ingestion keys for a workspace
  * @summary Search ingestion keys for workspace
  */
-export function useSearchIngestionKeys<
-	TData = Awaited<ReturnType<typeof searchIngestionKeys>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: SearchIngestionKeysParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof searchIngestionKeys>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof searchIngestionKeys>>,
-					TError,
-					Awaited<ReturnType<typeof searchIngestionKeys>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof searchIngestionKeys>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns the ingestion keys for a workspace
- * @summary Search ingestion keys for workspace
- */
+
 export function useSearchIngestionKeys<
 	TData = Awaited<ReturnType<typeof searchIngestionKeys>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params: SearchIngestionKeysParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof searchIngestionKeys>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof searchIngestionKeys>>,
-					TError,
-					Awaited<ReturnType<typeof searchIngestionKeys>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof searchIngestionKeys>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns the ingestion keys for a workspace
- * @summary Search ingestion keys for workspace
- */
-export function useSearchIngestionKeys<
-	TData = Awaited<ReturnType<typeof searchIngestionKeys>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: SearchIngestionKeysParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof searchIngestionKeys>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof searchIngestionKeys>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof searchIngestionKeys>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns the ingestion keys for a workspace
- * @summary Search ingestion keys for workspace
- */
-export function useSearchIngestionKeys<
-	TData = Awaited<ReturnType<typeof searchIngestionKeys>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: SearchIngestionKeysParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof searchIngestionKeys>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof searchIngestionKeys>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getSearchIngestionKeysQueryOptions(params, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof searchIngestionKeys>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useSearchIngestionKeys} query
+ * @summary Search ingestion keys for workspace
  */
 export const invalidateSearchIngestionKeys = async (
 	queryClient: QueryClient,
@@ -1322,9 +851,6 @@ export const createIngestionLimit = (
 	});
 };
 
-export const getCreateIngestionLimitMutationKey = () =>
-	['createIngestionLimit'] as const;
-
 export const getCreateIngestionLimitMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1332,16 +858,16 @@ export const getCreateIngestionLimitMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createIngestionLimit>>,
 		TError,
-		CreateIngestionLimitMutationVariables,
+		{ data?: BodyType<GatewaytypesPostableIngestionKeyLimitDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createIngestionLimit>>,
 	TError,
-	CreateIngestionLimitMutationVariables,
+	{ data?: BodyType<GatewaytypesPostableIngestionKeyLimitDTO> },
 	TContext
 > => {
-	const mutationKey = getCreateIngestionLimitMutationKey();
+	const mutationKey = ['createIngestionLimit'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1352,7 +878,7 @@ export const getCreateIngestionLimitMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createIngestionLimit>>,
-		CreateIngestionLimitMutationVariables
+		{ data?: BodyType<GatewaytypesPostableIngestionKeyLimitDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -1370,37 +896,27 @@ export type CreateIngestionLimitMutationBody =
 	| undefined;
 export type CreateIngestionLimitMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type CreateIngestionLimitMutationVariables = {
-	data?: BodyType<GatewaytypesPostableIngestionKeyLimitDTO>;
-};
 
 /**
- * This endpoint creates an ingestion limit for the ingestion key referenced by keyId
  * @summary Create ingestion limit
  */
 export const useCreateIngestionLimit = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof createIngestionLimit>>,
-			TError,
-			CreateIngestionLimitMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof createIngestionLimit>>,
+		TError,
+		{ data?: BodyType<GatewaytypesPostableIngestionKeyLimitDTO> },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof createIngestionLimit>>,
 	TError,
-	CreateIngestionLimitMutationVariables,
+	{ data?: BodyType<GatewaytypesPostableIngestionKeyLimitDTO> },
 	TContext
 > => {
-	return useMutation(
-		getCreateIngestionLimitMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getCreateIngestionLimitMutationOptions(options));
 };
 /**
  * This endpoint deletes an ingestion limit
@@ -1417,9 +933,6 @@ export const deleteIngestionLimit = (
 	});
 };
 
-export const getDeleteIngestionLimitMutationKey = () =>
-	['deleteIngestionLimit'] as const;
-
 export const getDeleteIngestionLimitMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1427,16 +940,16 @@ export const getDeleteIngestionLimitMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteIngestionLimit>>,
 		TError,
-		DeleteIngestionLimitMutationVariables,
+		{ pathParams: DeleteIngestionLimitPathParameters },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteIngestionLimit>>,
 	TError,
-	DeleteIngestionLimitMutationVariables,
+	{ pathParams: DeleteIngestionLimitPathParameters },
 	TContext
 > => {
-	const mutationKey = getDeleteIngestionLimitMutationKey();
+	const mutationKey = ['deleteIngestionLimit'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1447,7 +960,7 @@ export const getDeleteIngestionLimitMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteIngestionLimit>>,
-		DeleteIngestionLimitMutationVariables
+		{ pathParams: DeleteIngestionLimitPathParameters }
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -1463,37 +976,27 @@ export type DeleteIngestionLimitMutationResult = NonNullable<
 
 export type DeleteIngestionLimitMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type DeleteIngestionLimitMutationVariables = {
-	pathParams: DeleteIngestionLimitPathParameters;
-};
 
 /**
- * This endpoint deletes an ingestion limit
  * @summary Delete ingestion limit
  */
 export const useDeleteIngestionLimit = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof deleteIngestionLimit>>,
-			TError,
-			DeleteIngestionLimitMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof deleteIngestionLimit>>,
+		TError,
+		{ pathParams: DeleteIngestionLimitPathParameters },
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof deleteIngestionLimit>>,
 	TError,
-	DeleteIngestionLimitMutationVariables,
+	{ pathParams: DeleteIngestionLimitPathParameters },
 	TContext
 > => {
-	return useMutation(
-		getDeleteIngestionLimitMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getDeleteIngestionLimitMutationOptions(options));
 };
 /**
  * This endpoint returns an ingestion limit
@@ -1513,12 +1016,7 @@ export const getIngestionLimit = (
 export const getGetIngestionLimitQueryKey = ({
 	limitId,
 }: GetIngestionLimitPathParameters) => {
-	const queryKey = [`/api/v2/gateway/ingestion_limits/${limitId}`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getIngestionLimit>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v2/gateway/ingestion_limits/${limitId}`] as const;
 };
 
 export const getGetIngestionLimitQueryOptions = <
@@ -1527,8 +1025,10 @@ export const getGetIngestionLimitQueryOptions = <
 >(
 	{ limitId }: GetIngestionLimitPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getIngestionLimit>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getIngestionLimit>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -1550,13 +1050,7 @@ export const getGetIngestionLimitQueryOptions = <
 		Awaited<ReturnType<typeof getIngestionLimit>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getIngestionLimit>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetIngestionLimitQueryResult = NonNullable<
@@ -1565,127 +1059,33 @@ export type GetIngestionLimitQueryResult = NonNullable<
 export type GetIngestionLimitQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns an ingestion limit
  * @summary Get ingestion limit
  */
-export function useGetIngestionLimit<
-	TData = Awaited<ReturnType<typeof getIngestionLimit>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetIngestionLimitPathParameters,
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getIngestionLimit>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getIngestionLimit>>,
-					TError,
-					Awaited<ReturnType<typeof getIngestionLimit>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getIngestionLimit>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns an ingestion limit
- * @summary Get ingestion limit
- */
-export function useGetIngestionLimit<
-	TData = Awaited<ReturnType<typeof getIngestionLimit>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetIngestionLimitPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getIngestionLimit>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getIngestionLimit>>,
-					TError,
-					Awaited<ReturnType<typeof getIngestionLimit>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getIngestionLimit>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns an ingestion limit
- * @summary Get ingestion limit
- */
-export function useGetIngestionLimit<
-	TData = Awaited<ReturnType<typeof getIngestionLimit>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	pathParams: GetIngestionLimitPathParameters,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getIngestionLimit>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getIngestionLimit>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns an ingestion limit
- * @summary Get ingestion limit
- */
+
 export function useGetIngestionLimit<
 	TData = Awaited<ReturnType<typeof getIngestionLimit>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ limitId }: GetIngestionLimitPathParameters,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getIngestionLimit>>, TError, TData>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getIngestionLimit>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getIngestionLimit>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetIngestionLimitQueryOptions({ limitId }, options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getIngestionLimit>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetIngestionLimit} query
+ * @summary Get ingestion limit
  */
 export const invalidateGetIngestionLimit = async (
 	queryClient: QueryClient,
@@ -1718,9 +1118,6 @@ export const updateIngestionLimit = (
 	});
 };
 
-export const getUpdateIngestionLimitMutationKey = () =>
-	['updateIngestionLimit'] as const;
-
 export const getUpdateIngestionLimitMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1728,16 +1125,22 @@ export const getUpdateIngestionLimitMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateIngestionLimit>>,
 		TError,
-		UpdateIngestionLimitMutationVariables,
+		{
+			pathParams: UpdateIngestionLimitPathParameters;
+			data?: BodyType<GatewaytypesUpdatableIngestionKeyLimitDTO>;
+		},
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateIngestionLimit>>,
 	TError,
-	UpdateIngestionLimitMutationVariables,
+	{
+		pathParams: UpdateIngestionLimitPathParameters;
+		data?: BodyType<GatewaytypesUpdatableIngestionKeyLimitDTO>;
+	},
 	TContext
 > => {
-	const mutationKey = getUpdateIngestionLimitMutationKey();
+	const mutationKey = ['updateIngestionLimit'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1748,7 +1151,10 @@ export const getUpdateIngestionLimitMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateIngestionLimit>>,
-		UpdateIngestionLimitMutationVariables
+		{
+			pathParams: UpdateIngestionLimitPathParameters;
+			data?: BodyType<GatewaytypesUpdatableIngestionKeyLimitDTO>;
+		}
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -1766,36 +1172,31 @@ export type UpdateIngestionLimitMutationBody =
 	| undefined;
 export type UpdateIngestionLimitMutationError =
 	ErrorType<RenderErrorResponseDTO>;
-export type UpdateIngestionLimitMutationVariables = {
-	pathParams: UpdateIngestionLimitPathParameters;
-	data?: BodyType<GatewaytypesUpdatableIngestionKeyLimitDTO>;
-};
 
 /**
- * This endpoint updates an ingestion limit
  * @summary Update ingestion limit
  */
 export const useUpdateIngestionLimit = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(
-	options?: {
-		mutation?: UseMutationOptions<
-			Awaited<ReturnType<typeof updateIngestionLimit>>,
-			TError,
-			UpdateIngestionLimitMutationVariables,
-			TContext
-		>;
-	},
-	queryClient?: QueryClient,
-): UseMutationResult<
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof updateIngestionLimit>>,
+		TError,
+		{
+			pathParams: UpdateIngestionLimitPathParameters;
+			data?: BodyType<GatewaytypesUpdatableIngestionKeyLimitDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
 	Awaited<ReturnType<typeof updateIngestionLimit>>,
 	TError,
-	UpdateIngestionLimitMutationVariables,
+	{
+		pathParams: UpdateIngestionLimitPathParameters;
+		data?: BodyType<GatewaytypesUpdatableIngestionKeyLimitDTO>;
+	},
 	TContext
 > => {
-	return useMutation(
-		getUpdateIngestionLimitMutationOptions(options),
-		queryClient,
-	);
+	return useMutation(getUpdateIngestionLimitMutationOptions(options));
 };

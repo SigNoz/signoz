@@ -115,19 +115,7 @@ describe('ColorSwatches', () => {
 
 			await user.click(screen.getByTestId('color-custom'));
 
-			expect(screen.getByTestId('footer')).toHaveTextContent('#3a2a63');
-		});
-
-		it('starts from the hex of a color saved by name', async () => {
-			const user = userEvent.setup();
-			renderSwatches({
-				value: undefined,
-				custom: { value: 'Red', initial: '#000000', onChange: jest.fn() },
-			});
-
-			await user.click(screen.getByTestId('color-custom'));
-
-			expect(screen.getByTestId('color-custom-hex')).toHaveValue('ff0000');
+			expect(screen.getByTestId('footer')).toHaveTextContent('#3A2A63');
 		});
 
 		it('reports the color picked', async () => {
@@ -135,8 +123,8 @@ describe('ColorSwatches', () => {
 			const { onCustom } = renderSwatches();
 
 			await user.click(screen.getByTestId('color-custom'));
-			await user.clear(screen.getByTestId('color-custom-hex'));
-			await user.type(screen.getByTestId('color-custom-hex'), '3A2A64{Enter}');
+			await user.clear(screen.getByRole('textbox'));
+			await user.type(screen.getByRole('textbox'), '3A2A64');
 
 			expect(onCustom).toHaveBeenCalledWith('#3a2a64');
 		});

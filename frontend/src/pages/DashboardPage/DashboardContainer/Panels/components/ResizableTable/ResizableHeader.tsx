@@ -1,17 +1,17 @@
-import type { SyntheticEvent, ThHTMLAttributes } from 'react';
+import type { HTMLAttributes, SyntheticEvent } from 'react';
 import { useMemo } from 'react';
 import { Resizable, ResizeCallbackData } from 'react-resizable';
 
 import styles from './ResizableHeader.module.scss';
 
-// react-resizable's user-select hack injects a global style that breaks
-// text selection elsewhere; disable it (V1 ResizeTable parity).
+// react-resizable's user-select hack injects a global style that fights antd's
+// own selection handling; disable it (V1 ResizeTable parity).
 const DRAGGABLE_OPTS = { enableUserSelectHack: false };
 // Don't let a column collapse past a usable width.
 const MIN_WIDTH = 80;
 
 export interface ResizableHeaderProps extends Omit<
-	ThHTMLAttributes<HTMLTableCellElement>,
+	HTMLAttributes<HTMLTableCellElement>,
 	'onResize'
 > {
 	width?: number;
@@ -19,7 +19,7 @@ export interface ResizableHeaderProps extends Omit<
 }
 
 /**
- * Header cell of the record table that wraps the `<th>` in a
+ * antd header cell (`components.header.cell`) that wraps the `<th>` in a
  * react-resizable handle. `width`/`onResize` are injected per column via the
  * column's `onHeaderCell` (see `useResizableColumns`); a column with neither
  * renders a plain, non-resizable header.
@@ -60,5 +60,10 @@ function ResizableHeader({
 		</Resizable>
 	);
 }
+
+ResizableHeader.defaultProps = {
+	width: undefined,
+	onResize: undefined,
+};
 
 export default ResizableHeader;

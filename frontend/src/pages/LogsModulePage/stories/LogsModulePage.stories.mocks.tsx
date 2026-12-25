@@ -299,7 +299,7 @@ export const logsMocks = defineStoryMocks({
 	},
 	config: ({ view, urlFilter, jsonBody }) => ({
 		route: explorerRoute(view, urlFilter),
-		appTime: timeRangeState(),
+		reduxState: timeRangeState(),
 		appContext: jsonBody
 			? {
 					featureFlags: [

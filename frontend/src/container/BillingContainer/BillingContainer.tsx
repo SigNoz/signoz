@@ -3,9 +3,9 @@ import { Card } from '@signozhq/ui/card';
 import { Skeleton } from '@signozhq/ui/skeleton';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
-import { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation } from 'react-query';
 import {
 	CircleCheck,
 	Landmark,
@@ -23,7 +23,6 @@ import type {
 	GetSubscription200,
 	SubscriptiontypesGettableSubscriptionUsageDTO,
 	SubscriptiontypesSubscriptionUsageBreakdownDTO,
-	SubscriptiontypesPostableSubscriptionDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import {
 	createSubscription,
@@ -59,7 +58,6 @@ import UsageTable from './UsageTable/UsageTable';
 
 import styles from './BillingContainer.module.scss';
 import { LicenseState } from 'types/api/licensesV3/getActive';
-import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
 
 enum SubscriptionStatus {
 	PastDue = 'past_due',
@@ -147,20 +145,16 @@ export default function BillingContainer(): JSX.Element {
 	const isSubscriptionPastDue =
 		apiResponse.subscriptionStatus === SubscriptionStatus.PastDue;
 
-	const subscriptionQuery = useGetSubscription({
-		query: {
-			enabled: canReadSubscription || !!subscriptionAuthZError,
-		},
-	});
 	const {
 		isLoading,
 		isFetching: isFetchingBillingData,
 		data: billingData,
-	} = subscriptionQuery;
-
-	useQueryCallbacks(subscriptionQuery, {
-		onSuccess: processUsageData,
-		onError: handleError,
+	} = useGetSubscription({
+		query: {
+			enabled: canReadSubscription || !!subscriptionAuthZError,
+			onError: handleError,
+			onSuccess: processUsageData,
+		},
 	});
 
 	useEffect(() => {
@@ -204,19 +198,18 @@ export default function BillingContainer(): JSX.Element {
 		});
 	};
 
-	const { mutate: updateCreditCard, isPending: isLoadingBilling } = useMutation({
-		mutationFn: (payload: SubscriptiontypesPostableSubscriptionDTO) =>
-			createSubscription(payload),
-		onSuccess: (data) => {
-			handleBillingOnSuccess(data);
+	const { mutate: updateCreditCard, isLoading: isLoadingBilling } = useMutation(
+		createSubscription,
+		{
+			onSuccess: (data) => {
+				handleBillingOnSuccess(data);
+			},
+			onError: handleBillingOnError,
 		},
-		onError: handleBillingOnError,
-	});
+	);
 
-	const { mutate: manageCreditCard, isPending: isLoadingManageBilling } =
-		useMutation({
-			mutationFn: (payload: SubscriptiontypesPostableSubscriptionDTO) =>
-				updateSubscription(payload),
+	const { mutate: manageCreditCard, isLoading: isLoadingManageBilling } =
+		useMutation(updateSubscription, {
 			onSuccess: (data) => {
 				handleBillingOnSuccess(data);
 			},

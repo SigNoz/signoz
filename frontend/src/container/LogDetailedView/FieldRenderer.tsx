@@ -1,9 +1,8 @@
-import { Badge } from '@signozhq/ui/badge';
 import { Divider } from '@signozhq/ui/divider';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import { Typography } from '@signozhq/ui/typography';
 
-import styles from './FieldRenderer.module.scss';
+import { TagContainer, TagLabel, TagValue } from './FieldRenderer.styles';
 import { FieldRendererProps } from './LogDetailedView.types';
 import { getFieldAttributes } from './utils';
 
@@ -30,19 +29,19 @@ function FieldRenderer({ field }: FieldRendererProps): JSX.Element {
 					</Tooltip>
 
 					<div className="tags">
-						<Badge color="secondary" variant="outlined">
-							<span className={styles.tagLabel}>
+						<TagContainer>
+							<TagLabel>
 								type
 								<Divider orientation="vertical" />{' '}
-							</span>
-							<span className={styles.tagValue}>{logType}</span>
-						</Badge>
-						<Badge color="secondary" variant="outlined">
-							<span className={styles.tagLabel}>
+							</TagLabel>
+							<TagValue>{logType}</TagValue>
+						</TagContainer>
+						<TagContainer>
+							<TagLabel>
 								data type <Divider orientation="vertical" />{' '}
-							</span>
-							<span className={styles.tagValue}>{dataType}</span>
-						</Badge>
+							</TagLabel>
+							<TagValue>{dataType}</TagValue>
+						</TagContainer>
 					</div>
 				</>
 			) : (

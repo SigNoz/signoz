@@ -1,7 +1,8 @@
 import { Dispatch, SetStateAction } from 'react';
 import { Input } from '@signozhq/ui/input';
 import { Typography } from '@signozhq/ui/typography';
-
+// eslint-disable-next-line signoz/no-antd-components -- multiline TextArea has no @signozhq/ui equivalent yet
+import { Input as AntdInput } from 'antd';
 import TagKeyValueInput from 'components/TagKeyValueInput/TagKeyValueInput';
 
 import DashboardImagePicker from '../DashboardImagePicker/DashboardImagePicker';
@@ -73,11 +74,11 @@ function DashboardInfoForm({
 					>
 						Description
 					</Typography>
-					<Input.TextArea
-						enterKeyHint="enter"
-						testId="dashboard-desc"
+					<AntdInput.TextArea
+						data-testid="dashboard-desc"
 						rows={6}
 						value={description}
+						className={styles.descriptionTextArea}
 						onChange={(e): void => onDescriptionChange(e.target.value)}
 					/>
 				</div>

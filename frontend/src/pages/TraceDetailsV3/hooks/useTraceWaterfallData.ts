@@ -2,12 +2,11 @@ import {
 	Dispatch,
 	SetStateAction,
 	useEffect,
-	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
 } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 import useGetTraceV4 from 'hooks/trace/useGetTraceV4';
 import { findCompleteWaterfallParams } from 'hooks/trace/utils';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
@@ -146,7 +145,7 @@ export function useTraceWaterfallData(
 
 	const {
 		data,
-		isPlaceholderData: isPreviousData,
+		isPreviousData,
 		isFetching: isFetchingTraceData,
 		error: errorFetchingTraceData,
 	} = useGetTraceV4(
@@ -159,8 +158,8 @@ export function useTraceWaterfallData(
 		{ enabled, isCacheEnabled },
 	);
 
-	// The placeholder would otherwise hand the last trace's spans to the next one.
-	const dataTraceIdRef = useRef<string | undefined>(undefined);
+	// keepPreviousData would otherwise hand the last trace's spans to the next one.
+	const dataTraceIdRef = useRef<string>();
 	if (data && !isPreviousData) {
 		dataTraceIdRef.current = traceId;
 	}
@@ -206,9 +205,8 @@ export function useTraceWaterfallData(
 		allSpansRef.current = allSpans;
 	}, [allSpans]);
 
-	// Frontend mode: expand all parents by default when full data arrives. Before
-	// paint, or the root row shows alone and is then rebuilt with the rest.
-	useLayoutEffect(() => {
+	// Frontend mode: expand all parents by default when full data arrives
+	useEffect(() => {
 		if (isFullDataLoaded && allSpans.length > 0) {
 			const parentIds = new Set(
 				allSpans.filter((s) => s.has_children).map((s) => s.span_id),

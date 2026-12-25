@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import { QuickFiltersSource } from 'components/QuickFilters/types';
 import { PANEL_TYPES } from 'constants/queryBuilder';
-import { useQueryBuilderSelector } from 'hooks/queryBuilder/useQueryBuilderSelector';
+import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 
 /**
  * Resolves which query-builder query index the checkbox filter reads from and
@@ -10,9 +11,10 @@ import { useQueryBuilderSelector } from 'hooks/queryBuilder/useQueryBuilderSelec
  * mode track the last focused query.
  */
 function useActiveQueryIndex(quickFilterSource: QuickFiltersSource): number {
-	return useQueryBuilderSelector(({ lastUsedQuery, panelType }) => {
-		const isListView = panelType === PANEL_TYPES.LIST;
+	const { lastUsedQuery, panelType } = useQueryBuilder();
+	const isListView = panelType === PANEL_TYPES.LIST;
 
+	return useMemo(() => {
 		// AI observability builds a single query in the row-level views, so its
 		// filters always drive the first one there.
 		if (quickFilterSource === QuickFiltersSource.AI_OBSERVABILITY) {
@@ -27,7 +29,7 @@ function useActiveQueryIndex(quickFilterSource: QuickFiltersSource): number {
 				: 0;
 		}
 		return lastUsedQuery || 0;
-	});
+	}, [isListView, panelType, quickFilterSource, lastUsedQuery]);
 }
 
 export default useActiveQueryIndex;

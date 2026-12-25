@@ -16,7 +16,7 @@ interface ConnectionMethodSelectorProps {
 function ConnectionMethodSelector({
 	value,
 	onChange,
-	disabled = false,
+	disabled,
 }: ConnectionMethodSelectorProps): JSX.Element {
 	return (
 		<div className={cx(styles.drawerSection, styles.drawerSurface)}>
@@ -107,5 +107,9 @@ function ConnectionMethodSelector({
 		</div>
 	);
 }
+
+ConnectionMethodSelector.defaultProps = {
+	disabled: false,
+};
 
 export default ConnectionMethodSelector;

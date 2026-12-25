@@ -7,7 +7,7 @@
 	min-height: 0;
 }
 
-.tanstackTableScroll {
+.tanstackTableVirtuosoScroll {
 	flex: 1;
 	width: 100%;
 	overflow-x: auto;
@@ -115,7 +115,7 @@
 	);
 }
 
-:global(.lightMode) .tanstackTableScroll {
+:global(.lightMode) .tanstackTableVirtuosoScroll {
 	scrollbar-color: var(--tanstack-table-scrollbar-color, var(--bg-vanilla-300))
 		transparent;
 

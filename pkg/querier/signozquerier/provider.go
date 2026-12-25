@@ -52,7 +52,6 @@ func NewFactory(
 				flagger,
 				cfg.LogTraceIDWindowPadding,
 				cfg.MaxConcurrentQueries,
-				cfg.ReadLocalTables,
 			), nil
 		},
 	)

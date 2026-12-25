@@ -1,5 +1,5 @@
 import { MutableRefObject, ReactNode } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from 'react-query';
 import {
 	GetTraceSummary200,
 	SpantypesGettableTraceSummaryDTO,

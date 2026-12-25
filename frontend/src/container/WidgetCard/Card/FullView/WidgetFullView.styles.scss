@@ -31,10 +31,6 @@
 		gap: 16px;
 	}
 
-	.full-view-refresh {
-		margin-left: 4px;
-	}
-
 	.graph-container {
 		height: calc(60% - 40px);
 		min-height: 300px;
@@ -44,13 +40,11 @@
 		margin: 16px 0;
 		border-radius: 3px;
 
-		.global-search-clear {
-			display: flex;
-			background: none;
-			border: none;
-			padding: 0;
-			color: inherit;
-			cursor: pointer;
+		.global-search {
+			.ant-input-group-addon {
+				border: none;
+				background-color: var(--l3-background);
+			}
 		}
 	}
 

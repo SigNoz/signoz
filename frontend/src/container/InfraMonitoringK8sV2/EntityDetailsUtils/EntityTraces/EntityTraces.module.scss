@@ -9,6 +9,20 @@
 	padding: var(--spacing-6);
 	border-radius: var(--radius);
 	border: 1px solid var(--l1-border);
+
+	:global(.ant-select-selector) {
+		border-radius: 2px;
+		border: 1px solid var(--l1-border) !important;
+		background-color: var(--l3-background) !important;
+
+		input {
+			font-size: 12px;
+		}
+
+		:global([data-slot='badge'] .ant-typography) {
+			font-size: 12px;
+		}
+	}
 }
 
 .filterContainerTime {
@@ -26,10 +40,6 @@
 .entityTracesTable {
 	margin-top: var(--spacing-8);
 	--typography-overflow-wrap: normal;
-
-	a {
-		text-decoration: none;
-	}
 }
 
 .controls {

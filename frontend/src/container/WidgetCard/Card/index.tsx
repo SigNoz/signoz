@@ -1,13 +1,6 @@
-import { keepPreviousData } from '@tanstack/react-query';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import {
-	useAppSelectedTime,
-	useAppTimeRange,
-} from 'store/globalTime/appTimeHooks';
-import {
-	updateTimeInterval,
-	useGlobalTimeStore,
-} from 'store/globalTime/globalTimeStore';
+// eslint-disable-next-line no-restricted-imports
+import { useDispatch, useSelector } from 'react-redux';
 import logEvent from 'api/common/logEvent';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
@@ -19,8 +12,10 @@ import { useIntersectionObserver } from 'hooks/useIntersectionObserver';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
 import getTimeString from 'lib/getTimeString';
 import isEmpty from 'lodash-es/isEmpty';
-import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';
+import { UpdateTimeInterval } from 'store/actions';
+import { AppState } from 'store/reducers';
 import { DataSource } from 'types/common/queryBuilder';
+import { GlobalReducer } from 'types/reducer/globalTime';
 import { getGraphType } from 'utils/getGraphType';
 import { getSortedSeriesData } from 'utils/getSortedSeriesData';
 
@@ -37,15 +32,12 @@ import {
 	isDataAvailableByPanelType,
 } from 'container/WidgetCard/Card/utils';
 import WidgetGraphComponent from 'container/WidgetCard/Card/WidgetGraphComponent';
-import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
-
-const DEFAULT_HEADER_MENU_LIST = [MenuItemKeys.View];
 
 // eslint-disable-next-line sonarjs/cognitive-complexity
 function GridCardGraph({
 	widget,
-	headerMenuList = DEFAULT_HEADER_MENU_LIST,
-	isQueryEnabled = true,
+	headerMenuList = [MenuItemKeys.View],
+	isQueryEnabled,
 	threshold,
 	onClickHandler,
 	onDragSelect,
@@ -63,14 +55,16 @@ function GridCardGraph({
 	customTimeRange,
 	customOnRowClick,
 	customTimeRangeWindowForCoRelation,
-	enableDrillDown = false,
+	enableDrillDown,
 }: GridCardGraphProps): JSX.Element {
+	const dispatch = useDispatch();
 	const [errorMessage, setErrorMessage] = useState<string>();
-	const { minTime, maxTime } = useAppTimeRange();
-	const globalSelectedInterval = useAppSelectedTime();
-	const isAutoRefreshDisabled = useGlobalTimeStore(
-		(state) => state.isAutoRefreshDisabled,
-	);
+	const {
+		minTime,
+		maxTime,
+		selectedTime: globalSelectedInterval,
+		isAutoRefreshDisabled,
+	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
 
 	const handleBackNavigation = (): void => {
 		const searchParams = new URLSearchParams(window.location.search);
@@ -81,12 +75,14 @@ function GridCardGraph({
 		) as CustomTimeType;
 
 		if (relativeTime) {
-			updateTimeInterval(relativeTime);
+			dispatch(UpdateTimeInterval(relativeTime));
 		} else if (startTime && endTime && startTime !== endTime) {
-			updateTimeInterval('custom', [
-				parseInt(getTimeString(startTime), 10),
-				parseInt(getTimeString(endTime), 10),
-			]);
+			dispatch(
+				UpdateTimeInterval('custom', [
+					parseInt(getTimeString(startTime), 10),
+					parseInt(getTimeString(endTime), 10),
+				]),
+			);
 		}
 	};
 
@@ -156,7 +152,7 @@ function GridCardGraph({
 		[updatedQuery],
 	);
 
-	const queryResult = useGetQueryRange(
+	const queryResponse = useGetQueryRange(
 		{
 			...requestData,
 			// List panels change only `tableParams`; the query always comes from the widget.
@@ -187,48 +183,42 @@ function GridCardGraph({
 					: []),
 			],
 			retry: 2,
-			placeholderData: keepPreviousData,
-			gcTime: isAutoRefreshDisabled
+			keepPreviousData: true,
+			cacheTime: isAutoRefreshDisabled
 				? DASHBOARD_CACHE_TIME
 				: DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED,
 			enabled: queryEnabledCondition,
 			refetchOnMount: false,
+			onError: (error) => {
+				setErrorMessage(errorDetails(error));
+				if (customErrorMessage && analyticsEvent) {
+					void logEvent(analyticsEvent, {
+						error: error.message,
+					});
+				}
+			},
+			onSettled: (data) => {
+				dataAvailable?.(
+					isDataAvailableByPanelType(data?.payload?.data, widget?.panelTypes),
+				);
+				getGraphData?.(data?.payload?.data);
+			},
 		},
 	);
 
-	const reportData = (data?: MetricQueryRangeSuccessResponse): void => {
-		dataAvailable?.(
-			isDataAvailableByPanelType(data?.payload?.data, widget?.panelTypes),
-		);
-		getGraphData?.(data?.payload?.data);
-	};
-
-	useQueryCallbacks(queryResult, {
-		onSuccess: reportData,
-		onError: (error) => {
-			setErrorMessage(errorDetails(error));
-			if (customErrorMessage && analyticsEvent) {
-				void logEvent(analyticsEvent, {
-					error: error.message,
-				});
-			}
-			reportData();
-		},
-	});
-
 	const isEmptyLayout = widget?.id === PANEL_TYPES.EMPTY_WIDGET;
 
-	if (queryResult.data && widget.panelTypes === PANEL_TYPES.BAR) {
+	if (queryResponse.data && widget.panelTypes === PANEL_TYPES.BAR) {
 		const sortedSeriesData = getSortedSeriesData(
-			queryResult.data?.payload.data.result,
+			queryResponse.data?.payload.data.result,
 		);
-		queryResult.data.payload.data.result = sortedSeriesData;
+		queryResponse.data.payload.data.result = sortedSeriesData;
 	}
 
-	const queryResponse =
-		queryResult.data && widget.panelTypes === PANEL_TYPES.PIE
-			? { ...queryResult, data: populateMultipleResults(queryResult.data) }
-			: queryResult;
+	if (queryResponse.data && widget.panelTypes === PANEL_TYPES.PIE) {
+		const transformedData = populateMultipleResults(queryResponse?.data);
+		queryResponse.data = transformedData;
+	}
 
 	const menuList =
 		widget.panelTypes === PANEL_TYPES.TABLE ||
@@ -266,5 +256,16 @@ function GridCardGraph({
 		</div>
 	);
 }
+
+GridCardGraph.defaultProps = {
+	onDragSelect: undefined,
+	onClickHandler: undefined,
+	isQueryEnabled: true,
+	threshold: undefined,
+	headerMenuList: [MenuItemKeys.View],
+	analyticsEvent: undefined,
+	customTimeRangeWindowForCoRelation: undefined,
+	enableDrillDown: false,
+};
 
 export default memo(GridCardGraph);

@@ -41,4 +41,12 @@ function PartChip({
 	);
 }
 
+PartChip.defaultProps = {
+	value: undefined,
+	tone: 'success',
+	isPlain: false,
+	testId: undefined,
+	children: undefined,
+};
+
 export default PartChip;

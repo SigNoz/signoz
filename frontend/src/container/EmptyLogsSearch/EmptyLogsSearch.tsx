@@ -141,3 +141,7 @@ export default function EmptyLogsSearch({
 		</div>
 	);
 }
+
+EmptyLogsSearch.defaultProps = {
+	customMessage: null,
+};

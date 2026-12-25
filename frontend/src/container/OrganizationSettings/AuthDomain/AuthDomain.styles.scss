@@ -17,35 +17,25 @@
 }
 
 .auth-domain-list {
-	--tanstack-table-row-height: 56px;
-	--tanstack-table-header-height: 54px;
-	--tanstack-cell-padding-left-override: var(--padding-4);
-	--tanstack-cell-padding-right-override: var(--padding-4);
+	.auth-domain-list-column-action {
+		display: flex;
+		flex-direction: row;
+		gap: 24px;
+	}
+
+	.auth-domain-list-na {
+		padding-left: 6px;
+		color: var(--text-secondary);
+	}
 }
 
-.auth-domain-list-copy {
-	width: max-content;
+.delete-ingestion-key-modal {
+	.delete-text {
+		color: var(--text);
+		margin: 0;
+	}
 }
 
-.auth-domain-list-column-action {
-	display: flex;
-	flex-direction: row;
-	gap: 24px;
-}
-
-.auth-domain-list-na {
-	padding-left: 6px;
-	color: var(--text-secondary);
-}
-
-.auth-domain-list-empty {
-	display: flex;
-	justify-content: center;
-	padding: 32px 0;
-	color: var(--l3-foreground);
-}
-
-.auth-domain-list-pagination {
-	display: flex;
-	justify-content: flex-end;
+.auth-domain-delete-modal .ant-modal-footer {
+	gap: 12px;
 }

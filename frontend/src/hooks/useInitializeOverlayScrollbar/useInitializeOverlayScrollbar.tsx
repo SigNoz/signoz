@@ -13,7 +13,7 @@ const useInitializeOverlayScrollbar = (
 	options: PartialOptions,
 ): {
 	setScroller: Dispatch<SetStateAction<null>>;
-	rootRef: RefObject<HTMLDivElement | null>;
+	rootRef: RefObject<HTMLDivElement>;
 } => {
 	const rootRef = useRef(null);
 	const [scroller, setScroller] = useState(null);

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 
@@ -20,7 +20,7 @@ export function useQueryCacheSync(store: GlobalTimeStoreApi): void {
 		const storeName = store.getState().name;
 
 		return queryCache.subscribe((event) => {
-			if (event?.type !== 'updated') {
+			if (event?.type !== 'queryUpdated') {
 				return;
 			}
 

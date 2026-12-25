@@ -45,8 +45,7 @@ function useListHandler(): { calls: () => number } {
 async function openDeleteModal(rowIndex = 0): Promise<void> {
 	const user = userEvent.setup({ pointerEventsCheck: 0 });
 	await screen.findByTestId(FIRST_ROW);
-	const deleteButtons = await screen.findAllByTestId('auth-domain-delete');
-	await user.click(deleteButtons[rowIndex]);
+	await user.click(screen.getAllByTestId('auth-domain-delete')[rowIndex]);
 	await screen.findByTestId('auth-domain-delete-confirm');
 }
 
@@ -106,8 +105,9 @@ describe('AuthDomain — authz', () => {
 				'aria-disabled',
 				'true',
 			);
-			const [configure] = await screen.findAllByTestId('auth-domain-configure');
-			expect(configure).not.toHaveAttribute('aria-disabled', 'true');
+			expect(
+				screen.getAllByTestId('auth-domain-configure')[0],
+			).not.toHaveAttribute('aria-disabled', 'true');
 		});
 	});
 

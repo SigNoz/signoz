@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react';
-import { Tabs } from '@signozhq/ui/tabs';
+import { Tabs, TabsProps } from 'antd';
 import logEvent from 'api/common/logEvent';
 import { RuletypesRuleTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import ConfigureIcon from 'assets/AlertHistory/ConfigureIcon';
@@ -76,58 +76,26 @@ function CreateRules(): JSX.Element {
 		return <CreateAlert alertType={alertType} />;
 	}, [isTypeSelectionMode, handleSelectType, alertType]);
 
-	const items = [
+	const items: TabsProps['items'] = [
 		{
-			label: 'Triggered Alerts',
-			prefixIcon: <GalleryVerticalEnd size={14} />,
+			label: (
+				<div className="periscope-tab top-level-tab">
+					<GalleryVerticalEnd size={14} />
+					Triggered Alerts
+				</div>
+			),
 			key: AlertListTabs.TRIGGERED_ALERTS,
+			children: null,
 		},
 		{
-			label: 'Alert Rules',
-			prefixIcon: <Pyramid size={14} />,
+			label: (
+				<div className="periscope-tab top-level-tab">
+					<Pyramid size={14} />
+					Alert Rules
+				</div>
+			),
 			key: AlertListTabs.ALERT_RULES,
-		},
-		{
-			label: 'Configuration',
-			prefixIcon: <ConfigureIcon width={14} height={14} />,
-			key: AlertListTabs.CONFIGURATION,
-		},
-	];
-
-	return (
-		<div className="alerts-container create-alert-tabs">
-			<div className="create-alert-tabs__bar">
-				<Tabs
-					variant="primary"
-					orientation="horizontal"
-					alignment="start"
-					value={AlertListTabs.ALERT_RULES}
-					items={items.map((item) => ({
-						...item,
-						render: (
-							<button
-								type="button"
-								onClick={(): void => {
-									if (item.key !== AlertListTabs.ALERT_RULES) {
-										handleTabChange(item.key);
-									}
-								}}
-							/>
-						),
-					}))}
-					tabBarEndContent={
-						<div className="create-alert-tabs__extra">
-							<DateTimeSelector showAutoRefresh />
-							<HeaderRightSection
-								enableAnnouncements={false}
-								enableShare
-								enableFeedback
-							/>
-						</div>
-					}
-				/>
-			</div>
-			<div role="tabpanel">
+			children: (
 				<div className="create-alert-wrapper">
 					<AlertBreadcrumb
 						className="create-alert__breadcrumb"
@@ -155,8 +123,38 @@ function CreateRules(): JSX.Element {
 					/>
 					{alertContent}
 				</div>
-			</div>
-		</div>
+			),
+		},
+		{
+			label: (
+				<div className="periscope-tab top-level-tab">
+					<ConfigureIcon width={14} height={14} />
+					Configuration
+				</div>
+			),
+			key: AlertListTabs.CONFIGURATION,
+			children: null,
+		},
+	];
+
+	return (
+		<Tabs
+			destroyInactiveTabPane
+			items={items}
+			activeKey={AlertListTabs.ALERT_RULES}
+			onChange={handleTabChange}
+			className="alerts-container create-alert-tabs"
+			tabBarExtraContent={
+				<div className="create-alert-tabs__extra">
+					<DateTimeSelector showAutoRefresh />
+					<HeaderRightSection
+						enableAnnouncements={false}
+						enableShare
+						enableFeedback
+					/>
+				</div>
+			}
+		/>
 	);
 }
 

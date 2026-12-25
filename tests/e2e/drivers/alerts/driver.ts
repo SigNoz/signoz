@@ -6,8 +6,8 @@ import {
 	type Response,
 } from '@playwright/test';
 
+import { antdDriver, type Antd } from '../antd';
 import { apiDriver } from '../api';
-import { comboboxAt } from '../combobox';
 import { collectRequests } from '../console';
 import { inputField } from '../input';
 import { driver, type Layer } from '../kit';
@@ -45,7 +45,8 @@ import { wheelTo } from '../scroll';
  * The alerts driver: one object per surface, all bound to one page.
  *
  * Everything a spec needs to reach the alerts UI is here — the list, the create
- * builder, the details shell and the history tab — plus `seed` for the API side.
+ * builder, the details shell and the history tab — plus `seed` for the API side
+ * and `antd` for the widget primitives underneath.
  */
 
 // ─── Page shell ──────────────────────────────────────────────────────────────
@@ -349,6 +350,7 @@ export type HistoryEndpoint = (typeof HISTORY_ENDPOINTS)[number];
 
 export interface Alerts {
 	seed: AlertSeeder;
+	antd: Antd;
 	shell: AlertsShell;
 	channels: AlertChannels;
 	list: AlertList;
@@ -361,6 +363,7 @@ export interface Alerts {
 }
 
 export function alertsDriver(page: Page): Alerts {
+	const antd = antdDriver(page);
 	const seed = alertSeeder(page);
 
 	const table = tanstackDriver(page, { tableKey: 'alert-rules' });
@@ -377,7 +380,7 @@ export function alertsDriver(page: Page): Alerts {
 		rulesHeading: () =>
 			page.getByRole('heading', { name: 'Alert Rules', exact: true }),
 		triggeredSearch: () => inputField(page, 'triggered-alerts-search-input'),
-		breadcrumb: () => page.getByRole('navigation', { name: 'Breadcrumb' }),
+		breadcrumb: () => page.locator('.ant-breadcrumb'),
 		crumb: (text) => shell.breadcrumb().getByText(text),
 		crumbButton: (name) => shell.breadcrumb().getByRole('button', { name }),
 		message: (text) => page.getByText(text),
@@ -488,7 +491,10 @@ export function alertsDriver(page: Page): Alerts {
 			await page.getByTestId(`alert-rules-view-delete-${id}`).click();
 			await Promise.all([
 				viewWrite('DELETE'),
-				page.getByTestId('delete-confirm-dialog-confirm').click(),
+				page
+					.locator('.ant-modal-confirm')
+					.getByRole('button', { name: 'Delete' })
+					.click(),
 			]);
 		},
 	};
@@ -578,13 +584,11 @@ export function alertsDriver(page: Page): Alerts {
 			inputField(page, 'threshold-value-input').nth(index),
 
 		selectThresholdChannel: async (index, channelName) => {
-			const select = form.thresholdChannelSelects().nth(index);
-			await wheelTo(select);
-			const channels = comboboxAt(page, select.getByRole('combobox'));
-			const before = await channels.chips().count();
-			await channels.pick(channelName);
-			// Fail here: a missed pick otherwise surfaces as "Save is still disabled".
-			await expect(channels.chips()).toHaveCount(before + 1);
+			await wheelTo(form.thresholdChannelSelects().nth(index));
+			await antd.pickByName(
+				form.thresholdChannelSelects().nth(index),
+				channelName,
+			);
 		},
 
 		/**
@@ -613,7 +617,7 @@ export function alertsDriver(page: Page): Alerts {
 			page.getByTestId(containerTestId).locator('[role="switch"]'),
 
 		/**
-		 * The collapse mounts its content on first open, so the cadence inputs and
+		 * antd's `Collapse` renders panel children lazily, so the cadence inputs and
 		 * the advanced-option containers do not exist in the DOM until this runs.
 		 */
 		expandAdvancedOptions: async () => {
@@ -644,8 +648,8 @@ export function alertsDriver(page: Page): Alerts {
 			page.getByTestId(`${section}-option-${value}`),
 
 		// Waiting for the trigger to reflect the pick matters: a spec that saves
-		// immediately posts the old window. The popover can sit over the controls
-		// below it, so its trigger closes it.
+		// immediately posts the old window. The popover ignores Escape and can sit
+		// over the controls below it, so its trigger closes it.
 		selectEvaluationTimeframe: async (value) => {
 			await form.openEvaluationSettings();
 			await form.evaluationWindowOption('timeframe', value).click();
@@ -657,7 +661,7 @@ export function alertsDriver(page: Page): Alerts {
 		},
 
 		evaluationCadenceInput: () =>
-			inputField(page, 'evaluation-cadence-duration-input'),
+			page.getByTestId('evaluation-cadence-duration-input'),
 		evaluationCadenceUnitSelect: () =>
 			page.getByTestId('evaluation-cadence-unit-select'),
 
@@ -712,11 +716,12 @@ export function alertsDriver(page: Page): Alerts {
 		openChannelDropdown: async (index = 0) => {
 			const select = form.thresholdChannelSelects().nth(index);
 			await wheelTo(select);
-			const dropdown = await comboboxAt(page, select.getByRole('combobox')).open();
+			await select.click();
+			const dropdown = await antd.ownDropdown(select);
 			return {
 				emptyMessage: () => dropdown.getByText('No channels yet.'),
-				createHereButton: () => dropdown.getByTestId('channels-not-found-create'),
-				refreshButton: () => dropdown.getByTestId('channels-not-found-refresh'),
+				createHereButton: () => dropdown.getByRole('button', { name: 'here.' }),
+				refreshButton: () => dropdown.getByRole('button', { name: 'Refresh' }),
 				askAdminMessage: () =>
 					dropdown.getByText('Please ask your admin to create one.'),
 			};
@@ -736,8 +741,8 @@ export function alertsDriver(page: Page): Alerts {
 		minimumDatapointsInput: () =>
 			inputField(page, 'enforce-minimum-datapoints-input'),
 		customScheduleEditor: () => page.locator('.edit-custom-schedule'),
-		errorModal: () => page.getByTestId('error-modal'),
-		errorModalCloseButton: () => page.getByTestId('error-modal-close'),
+		errorModal: () => page.locator('.error-modal__wrap'),
+		errorModalCloseButton: () => page.getByTestId('close-button'),
 	};
 
 	const details: AlertDetails = {
@@ -855,10 +860,12 @@ export function alertsDriver(page: Page): Alerts {
 			}
 			await expect(table_).toBeVisible();
 			// The node is rendered by the first paint, *before* the timeline request
-			// settles, showing skeleton cells. Returning here would leave that
+			// settles — antd only overlays a spinner. Returning here would leave that
 			// request in flight and the spec's next `waitForResponse` would resolve
 			// with the page load instead of its own interaction.
-			await expect(table_.getByTestId('tanstack-cell-skeleton')).toHaveCount(0);
+			await expect(page.locator('.timeline-table .ant-spin-spinning')).toHaveCount(
+				0,
+			);
 		},
 
 		open: async (ruleId) => {
@@ -1041,14 +1048,13 @@ export function alertsDriver(page: Page): Alerts {
 		},
 
 		/**
-		 * The table keeps its own sort state, so its cycle is none → asc → desc
-		 * regardless of the order the hook already sends. Reaching `desc` takes two clicks, and the first only resets
+		 * The antd table is *uncontrolled* — `sorter: true` with no `sortOrder` — so
+		 * its cycle is none → ascend → descend regardless of the order the hook
+		 * already sends. Reaching `desc` takes two clicks, and the first only resets
 		 * the page, because asc is nuqs's default and writes no param.
 		 */
 		sortDescending: async () => {
-			const header = page
-				.getByRole('columnheader', { name: 'STATE' })
-				.getByRole('button');
+			const header = page.getByRole('columnheader', { name: 'STATE' });
 			const descRequest = page.waitForRequest(
 				(req) =>
 					history.isRequest(req, 'timeline') &&
@@ -1085,6 +1091,7 @@ export function alertsDriver(page: Page): Alerts {
 
 	return {
 		seed,
+		antd,
 		shell,
 		channels,
 		list,

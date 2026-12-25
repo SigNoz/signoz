@@ -4,19 +4,15 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type {
 	GetAIObservabilityFieldsKeys200,
@@ -68,15 +64,10 @@ export const getAIObservabilityFieldsKeys = (
 export const getGetAIObservabilityFieldsKeysQueryKey = (
 	params?: GetAIObservabilityFieldsKeysParams,
 ) => {
-	const queryKey = [
+	return [
 		`/api/v1/ai_observability/fields/keys`,
 		...(params ? [params] : []),
 	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
 };
 
 export const getGetAIObservabilityFieldsKeysQueryOptions = <
@@ -85,12 +76,10 @@ export const getGetAIObservabilityFieldsKeysQueryOptions = <
 >(
 	params?: GetAIObservabilityFieldsKeysParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -107,13 +96,7 @@ export const getGetAIObservabilityFieldsKeysQueryOptions = <
 		Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetAIObservabilityFieldsKeysQueryResult = NonNullable<
@@ -123,146 +106,36 @@ export type GetAIObservabilityFieldsKeysQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns the field keys the AI observability explorer can filter on, including the computed per-trace aggregates
  * @summary Get AI observability field keys
  */
-export function useGetAIObservabilityFieldsKeys<
-	TData = Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: undefined | GetAIObservabilityFieldsKeysParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
-					TError,
-					Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns the field keys the AI observability explorer can filter on, including the computed per-trace aggregates
- * @summary Get AI observability field keys
- */
+
 export function useGetAIObservabilityFieldsKeys<
 	TData = Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: GetAIObservabilityFieldsKeysParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
-					TError,
-					Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns the field keys the AI observability explorer can filter on, including the computed per-trace aggregates
- * @summary Get AI observability field keys
- */
-export function useGetAIObservabilityFieldsKeys<
-	TData = Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: GetAIObservabilityFieldsKeysParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns the field keys the AI observability explorer can filter on, including the computed per-trace aggregates
- * @summary Get AI observability field keys
- */
-export function useGetAIObservabilityFieldsKeys<
-	TData = Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: GetAIObservabilityFieldsKeysParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetAIObservabilityFieldsKeysQueryOptions(
 		params,
 		options,
 	);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getAIObservabilityFieldsKeys>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetAIObservabilityFieldsKeys} query
+ * @summary Get AI observability field keys
  */
 export const invalidateGetAIObservabilityFieldsKeys = async (
 	queryClient: QueryClient,
@@ -296,15 +169,10 @@ export const getAIObservabilityFieldsValues = (
 export const getGetAIObservabilityFieldsValuesQueryKey = (
 	params?: GetAIObservabilityFieldsValuesParams,
 ) => {
-	const queryKey = [
+	return [
 		`/api/v1/ai_observability/fields/values`,
 		...(params ? [params] : []),
 	] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
 };
 
 export const getGetAIObservabilityFieldsValuesQueryOptions = <
@@ -313,12 +181,10 @@ export const getGetAIObservabilityFieldsValuesQueryOptions = <
 >(
 	params?: GetAIObservabilityFieldsValuesParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
+			TError,
+			TData
 		>;
 	},
 ) => {
@@ -335,13 +201,7 @@ export const getGetAIObservabilityFieldsValuesQueryOptions = <
 		Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
-			TError
-		>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetAIObservabilityFieldsValuesQueryResult = NonNullable<
@@ -351,146 +211,36 @@ export type GetAIObservabilityFieldsValuesQueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns the values the AI observability explorer can filter a field key on
  * @summary Get AI observability field values
  */
-export function useGetAIObservabilityFieldsValues<
-	TData = Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params: undefined | GetAIObservabilityFieldsValuesParams,
-	options: {
-		query: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
-					TError,
-					Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns the values the AI observability explorer can filter a field key on
- * @summary Get AI observability field values
- */
+
 export function useGetAIObservabilityFieldsValues<
 	TData = Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: GetAIObservabilityFieldsValuesParams,
 	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
-				TError,
-				TData
-			>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
-					TError,
-					Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns the values the AI observability explorer can filter a field key on
- * @summary Get AI observability field values
- */
-export function useGetAIObservabilityFieldsValues<
-	TData = Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: GetAIObservabilityFieldsValuesParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
-				TError,
-				TData
-			>
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
+			TError,
+			TData
 		>;
 	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
-		TError
-	>;
-};
-/**
- * This endpoint returns the values the AI observability explorer can filter a field key on
- * @summary Get AI observability field values
- */
-export function useGetAIObservabilityFieldsValues<
-	TData = Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	params?: GetAIObservabilityFieldsValuesParams,
-	options?: {
-		query?: Partial<
-			UseQueryOptions<
-				Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
-				TError,
-				TData
-			>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<
-		QueryKey,
-		Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
-		TError
-	>;
-} {
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetAIObservabilityFieldsValuesQueryOptions(
 		params,
 		options,
 	);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<
-			QueryKey,
-			Awaited<ReturnType<typeof getAIObservabilityFieldsValues>>,
-			TError
-		>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetAIObservabilityFieldsValues} query
+ * @summary Get AI observability field values
  */
 export const invalidateGetAIObservabilityFieldsValues = async (
 	queryClient: QueryClient,

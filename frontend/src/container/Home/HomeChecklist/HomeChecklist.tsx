@@ -1,6 +1,6 @@
 /* eslint-disable sonarjs/cognitive-complexity */
 import { useEffect, useState } from 'react';
-import { Button } from '@signozhq/ui/button';
+import { Button } from 'antd';
 import logEvent from 'api/common/logEvent';
 import ROUTES from 'constants/routes';
 import { navigate } from 'lib/router/navigation';
@@ -86,10 +86,8 @@ function HomeChecklist({
 										<div className="whats-next-checklist-item-action-buttons">
 											<div className="whats-next-checklist-item-action-buttons-container">
 												<Button
-													variant="solid"
-													color="secondary"
-													size="md"
-													suffix={<ArrowRight size={16} />}
+													type="default"
+													className="periscope-btn secondary"
 													onClick={(): void => {
 														logEvent('Welcome Checklist: Get started clicked', {
 															step: item.id,
@@ -107,16 +105,13 @@ function HomeChecklist({
 														}
 													}}
 												>
-													Get Started
+													Get Started &nbsp; <ArrowRight size={16} />
 												</Button>
 
 												{item.docsLink && (
 													<Button
-														variant="solid"
-														color="secondary"
-														size="md"
-														icon
-														aria-label="Docs"
+														type="default"
+														className="periscope-btn secondary"
 														onClick={(): void => {
 															logEvent('Welcome Checklist: Docs clicked', {
 																step: item.id,
@@ -133,10 +128,9 @@ function HomeChecklist({
 											{!item.isSkipped && item.isSkippable && (
 												<div className="whats-next-checklist-item-action-buttons-container">
 													<Button
-														variant="link"
-														color="secondary"
-														size="sm"
-														testId={`checklist-skip-${item.id}`}
+														type="link"
+														className="periscope-btn link skip-btn"
+														data-testid={`checklist-skip-${item.id}`}
 														onClick={(): void => {
 															logEvent('Welcome Checklist: Skip clicked', {
 																step: item.id,
@@ -144,9 +138,8 @@ function HomeChecklist({
 															onSkip(item);
 														}}
 														disabled={isLoading}
-														disabledTooltip={undefined}
 														loading={isLoading}
-														prefix={<ArrowRightToLine size={16} />}
+														icon={<ArrowRightToLine size={16} />}
 													>
 														Skip for now
 													</Button>

@@ -1,4 +1,4 @@
-// eslint-disable-next-line no-restricted-imports -- RowContext is scoped to the component, not shared state
+// eslint-disable-next-line no-restricted-imports -- mirrors antd's component-scoped RowContext, not shared state
 import { createContext } from 'react';
 
 export interface RowContextState {

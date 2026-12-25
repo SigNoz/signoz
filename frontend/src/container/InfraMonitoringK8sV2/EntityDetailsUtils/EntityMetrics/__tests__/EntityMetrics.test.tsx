@@ -72,8 +72,8 @@ jest.mock('../MetricsTable', () => ({
 }));
 
 const mockUseQuery = jest.fn();
-jest.mock('@tanstack/react-query', () => ({
-	...jest.requireActual('@tanstack/react-query'),
+jest.mock('react-query', () => ({
+	...jest.requireActual('react-query'),
 	useQuery: (config: any): any => mockUseQuery(config),
 }));
 

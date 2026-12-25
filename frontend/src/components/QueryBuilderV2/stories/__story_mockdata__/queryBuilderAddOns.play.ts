@@ -28,7 +28,7 @@ const groupByTags = (scope: HTMLElement): string[] =>
 	Array.from(
 		within(scope)
 			.getByTestId('group-by')
-			.querySelectorAll('[data-slot="combobox-chip"]'),
+			.querySelectorAll('.ant-select-selection-item'),
 	).map((tag) => tag.textContent ?? '');
 
 /** Every add-on the seeded query fills opens on mount, group by with all its keys. */

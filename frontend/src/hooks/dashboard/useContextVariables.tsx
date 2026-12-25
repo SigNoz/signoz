@@ -1,5 +1,8 @@
 import { useMemo } from 'react';
-import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
+import { AppState } from 'store/reducers';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 interface ContextVariable {
 	name: string;
@@ -38,25 +41,27 @@ function useContextVariables({
 	// ! To be noted: This customVariables is not Dashboard Custom Variables
 	customVariables,
 }: UseContextVariablesProps): UseContextVariablesResult {
-	const { minTime, maxTime } = useAppTimeRange();
+	const globalTime = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 
 	// Extract global variables
 	const globalVariables = useMemo(
 		() => [
 			{
 				name: 'timestamp_start',
-				value: Math.floor(minTime / 1000000), // Convert from nanoseconds to milliseconds
+				value: Math.floor(globalTime.minTime / 1000000), // Convert from nanoseconds to milliseconds
 				source: 'global' as const,
-				originalValue: minTime,
+				originalValue: globalTime.minTime,
 			},
 			{
 				name: 'timestamp_end',
-				value: Math.floor(maxTime / 1000000), // Convert from nanoseconds to milliseconds
+				value: Math.floor(globalTime.maxTime / 1000000), // Convert from nanoseconds to milliseconds
 				source: 'global' as const,
-				originalValue: maxTime,
+				originalValue: globalTime.maxTime,
 			},
 		],
-		[minTime, maxTime],
+		[globalTime.minTime, globalTime.maxTime],
 	);
 
 	// Extract custom variables with '_' prefix to avoid conflicts

@@ -1,17 +1,15 @@
 import { Typography } from '@signozhq/ui/typography';
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import {
 	OctagonAlert,
 	Bolt,
 	Check,
 	ChevronDown,
 	ChevronRight,
+	Loader,
+	X,
 } from '@signozhq/icons';
-import { Tooltip } from '@signozhq/ui/tooltip';
-import { Spinner } from '@signozhq/ui/spinner';
-import { Button } from '@signozhq/ui/button';
-import { Dialog } from '@signozhq/ui/dialog';
-import { Select, SelectItemKind } from '@signozhq/ui/select';
+import { Modal, Select, Spin, Tooltip, Tree, TreeDataNode } from 'antd';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
 import { navigate } from 'lib/router/navigation';
@@ -21,6 +19,7 @@ import {
 	MessagingQueueHealthCheckService,
 } from 'pages/MessagingQueues/MessagingQueuesUtils';
 import { openInNewTab } from 'utils/navigation';
+import { v4 as uuid } from 'uuid';
 
 import { OnboardingCheck } from './onboardingStatusQuery';
 
@@ -43,24 +42,19 @@ export enum AttributesFilters {
 	ERROR = 'error',
 }
 
-type TreeNode = {
-	key: string;
-	title: ReactNode;
-	name: string;
-	children?: TreeNode[];
-};
-
 function ErrorTitleAndKey({
 	title,
 	parentTitle,
 	isCloudUserVal,
 	errorMsg,
+	isLeaf,
 }: {
 	title: string;
 	parentTitle: string;
 	isCloudUserVal: boolean;
 	errorMsg?: string;
-}): TreeNode {
+	isLeaf?: boolean;
+}): TreeDataNode {
 	const handleRedirection = (): void => {
 		let link = '';
 
@@ -85,8 +79,7 @@ function ErrorTitleAndKey({
 		}
 	};
 	return {
-		key: title,
-		name: title,
+		key: `${title}-key-${uuid()}`,
 		title: (
 			<div className="attribute-error-title">
 				<div className="tree-text">
@@ -115,6 +108,7 @@ function ErrorTitleAndKey({
 				</Tooltip>
 			</div>
 		),
+		isLeaf,
 	};
 }
 
@@ -133,10 +127,9 @@ function treeTitleAndKey({
 }: {
 	title: string;
 	isLeaf?: boolean;
-}): TreeNode {
+}): TreeDataNode {
 	return {
-		key: title,
-		name: title,
+		key: `${title}-key-${uuid()}`,
 		title: (
 			<div className="attribute-success-title">
 				<div className="tree-text">
@@ -160,52 +153,19 @@ function treeTitleAndKey({
 				)}
 			</div>
 		),
+		isLeaf,
 	};
 }
 
-function TreeItem({ node }: { node: TreeNode }): JSX.Element {
-	const [expanded, setExpanded] = useState(false);
-	const hasChildren = !!node.children?.length;
-
-	return (
-		<li
-			role="treeitem"
-			aria-expanded={hasChildren ? expanded : undefined}
-			aria-selected={false}
-		>
-			<div className="attribute-tree-row">
-				<span className="attribute-tree-switcher">
-					{hasChildren && (
-						<Button
-							variant="ghost"
-							color="secondary"
-							size="sm"
-							icon
-							aria-label={`${expanded ? 'Collapse' : 'Expand'} ${node.name}`}
-							onClick={(): void => setExpanded((prev) => !prev)}
-						>
-							{expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-						</Button>
-					)}
-				</span>
-				{node.title}
-			</div>
-			{expanded && hasChildren && (
-				<ul role="group">
-					{node.children?.map((child) => (
-						<TreeItem key={child.key} node={child} />
-					))}
-				</ul>
-			)}
-		</li>
-	);
+function renderSwitcherIcon(props: { expanded?: boolean }): JSX.Element {
+	return props.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />;
 }
 
 function generateTreeDataNodes(
 	response: OnboardingCheck[],
 	parentTitle: string,
 	isCloudUserVal: boolean,
-): TreeNode[] {
+): TreeDataNode[] {
 	return response.map((item) =>
 		item.passed
 			? treeTitleAndKey({ title: item.attribute, isLeaf: true })
@@ -225,79 +185,90 @@ function AttributeCheckList({
 	loading,
 }: AttributeCheckListProps): JSX.Element {
 	const [filter, setFilter] = useState<AttributesFilters>(AttributesFilters.ALL);
+	const [treeData, setTreeData] = useState<TreeDataNode[]>([]);
+
+	const handleFilterChange = (value: AttributesFilters): void => {
+		setFilter(value);
+	};
 	const { isCloudUser: isCloudUserVal } = useGetTenantLicense();
 
-	const treeData = onboardingStatusResponses.map((response) => {
-		if (response.errorMsg) {
-			return ErrorTitleAndKey({
-				title: response.title,
-				errorMsg: response.errorMsg,
-				parentTitle: response.title,
-				isCloudUserVal,
-			});
-		}
-		let filteredData = response.data;
+	useEffect(() => {
+		const filteredData = onboardingStatusResponses.map((response) => {
+			if (response.errorMsg) {
+				return ErrorTitleAndKey({
+					title: response.title,
+					errorMsg: response.errorMsg,
+					isLeaf: true,
+					parentTitle: response.title,
+					isCloudUserVal,
+				});
+			}
+			let filteredData = response.data;
 
-		if (filter === AttributesFilters.SUCCESS) {
-			filteredData = response.data.filter((item) => item.passed);
-		} else if (filter === AttributesFilters.ERROR) {
-			filteredData = response.data.filter((item) => !item.passed);
-		}
+			if (filter === AttributesFilters.SUCCESS) {
+				filteredData = response.data.filter((item) => item.passed);
+			} else if (filter === AttributesFilters.ERROR) {
+				filteredData = response.data.filter((item) => !item.passed);
+			}
 
-		return {
-			...treeTitleAndKey({ title: response.title }),
-			children: generateTreeDataNodes(
-				filteredData,
-				response.title,
-				isCloudUserVal,
-			),
-		};
-	});
+			return {
+				...treeTitleAndKey({ title: response.title }),
+				children: generateTreeDataNodes(
+					filteredData,
+					response.title,
+					isCloudUserVal,
+				),
+			};
+		});
+
+		setTreeData(filteredData);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [filter, onboardingStatusResponses]);
 
 	return (
-		<Dialog
+		<Modal
 			title="Kafka Service Attributes"
 			open={visible}
-			onClose={onClose}
-			testId="mq-health-check-modal"
+			onCancel={onClose}
+			footer={false}
+			className="mq-health-check-modal"
+			closeIcon={<X size={14} />}
 		>
 			{loading ? (
-				<div className="attribute-check-list-loader">
-					<Spinner size={32} role="status" aria-label="Loading" />
+				<div className="loader-container">
+					<Spin indicator={<Loader className="animate-spin" />} size="large" />
 				</div>
 			) : (
-				<div className="attribute-check-list">
-					<div className="attribute-select">
-						<Select
-							aria-label="Attribute filter"
-							placeholder="Attributes"
-							value={filter}
-							width="100%"
-							onChange={(value): void => {
-								const next = Object.values(AttributesFilters).find(
-									(option) => option === value,
-								);
-								setFilter(next ?? AttributesFilters.ALL);
-							}}
-							items={[
-								{ value: AttributesFilters.ALL, label: 'Attributes: All' },
-								{ value: AttributesFilters.SUCCESS, label: 'Attributes: Success' },
-								{ value: AttributesFilters.ERROR, label: 'Attributes: Error' },
-							].map(({ value, label }) => ({
-								type: SelectItemKind.Item,
-								value,
-								label: <AttributeLabels title={label} />,
-							}))}
-						/>
-					</div>
-					<ul className="attribute-tree" role="tree" aria-label="Attributes">
-						{treeData.map((node) => (
-							<TreeItem key={`${filter}-${node.key}`} node={node} />
-						))}
-					</ul>
+				<div className="modal-content">
+					<Select
+						defaultValue={AttributesFilters.ALL}
+						className="attribute-select"
+						onChange={handleFilterChange}
+						options={[
+							{
+								value: AttributesFilters.ALL,
+								label: AttributeLabels({ title: 'Attributes: All' }),
+							},
+							{
+								value: AttributesFilters.SUCCESS,
+								label: AttributeLabels({ title: 'Attributes: Success' }),
+							},
+							{
+								value: AttributesFilters.ERROR,
+								label: AttributeLabels({ title: 'Attributes: Error' }),
+							},
+						]}
+					/>
+					<Tree
+						showLine
+						switcherIcon={renderSwitcherIcon}
+						treeData={treeData}
+						height={450}
+						className="attribute-tree"
+					/>
 				</div>
 			)}
-		</Dialog>
+		</Modal>
 	);
 }
 

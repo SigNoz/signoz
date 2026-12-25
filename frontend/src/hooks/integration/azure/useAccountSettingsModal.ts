@@ -4,19 +4,16 @@ import {
 	useCallback,
 	useEffect,
 	useMemo,
+	useState,
 } from 'react';
-import { useForm, UseFormReturn } from 'react-hook-form';
 import { toast } from '@signozhq/ui/toast';
+import { Form, FormInstance } from 'antd';
 import { useUpdateAccount } from 'api/generated/services/cloudintegration';
 import { INTEGRATION_TYPES } from 'container/Integrations/constants';
 import { CloudAccount } from 'container/Integrations/types';
 import { isEqual } from 'lodash-es';
 
 import logEvent from '../../../api/common/logEvent';
-
-export interface AzureAccountSettingsFormValues {
-	resourceGroups: string[];
-}
 
 interface UseAccountSettingsModalProps {
 	onClose: () => void;
@@ -25,9 +22,11 @@ interface UseAccountSettingsModalProps {
 }
 
 interface UseAccountSettingsModal {
-	form: UseFormReturn<AzureAccountSettingsFormValues>;
+	form: FormInstance;
 	isLoading: boolean;
+	resourceGroups: string[];
 	isSaveDisabled: boolean;
+	setResourceGroups: Dispatch<SetStateAction<string[]>>;
 	handleSubmit: () => Promise<void>;
 	handleClose: () => void;
 }
@@ -37,7 +36,8 @@ export function useAccountSettingsModal({
 	account,
 	setActiveAccount,
 }: UseAccountSettingsModalProps): UseAccountSettingsModal {
-	const { mutate: updateAccount, isPending: isLoading } = useUpdateAccount();
+	const [form] = Form.useForm();
+	const { mutate: updateAccount, isLoading } = useUpdateAccount();
 	// `account.config` is the shared per-provider union (Azure | AWS | GCP).
 	// Narrow to Azure by `resource_groups` (Azure-only) rather than
 	// `deployment_region`, which GCP also has — so it no longer identifies
@@ -46,23 +46,26 @@ export function useAccountSettingsModal({
 		() => ('resource_groups' in account.config ? account.config : null),
 		[account.config],
 	);
-	const form = useForm<AzureAccountSettingsFormValues>({
-		mode: 'onChange',
-		defaultValues: { resourceGroups: accountConfig?.resource_groups || [] },
-	});
-	const { handleSubmit: submitForm, reset } = form;
-	const resourceGroups = form.watch('resourceGroups');
+	const [resourceGroups, setResourceGroups] = useState<string[]>(
+		accountConfig?.resource_groups || [],
+	);
 
 	useEffect(() => {
 		if (!accountConfig) {
 			return;
 		}
 
-		reset({ resourceGroups: accountConfig.resource_groups });
-	}, [accountConfig, reset]);
+		form.setFieldsValue({
+			region: accountConfig.deployment_region,
+			resourceGroups: accountConfig.resource_groups,
+		});
+		setResourceGroups(accountConfig.resource_groups);
+	}, [accountConfig, form]);
 
 	const handleSubmit = useCallback(async (): Promise<void> => {
-		await submitForm((values) => {
+		try {
+			const values = await form.validateFields();
+
 			updateAccount(
 				{
 					pathParams: {
@@ -72,7 +75,7 @@ export function useAccountSettingsModal({
 					data: {
 						config: {
 							azure: {
-								resourceGroups: values.resourceGroups,
+								resourceGroups: values.resourceGroups || [],
 							},
 						},
 					},
@@ -81,7 +84,7 @@ export function useAccountSettingsModal({
 					onSuccess: () => {
 						const nextConfig = {
 							deployment_region: accountConfig?.deployment_region || '',
-							resource_groups: values.resourceGroups,
+							resource_groups: values.resourceGroups || [],
 						};
 
 						setActiveAccount({
@@ -109,26 +112,23 @@ export function useAccountSettingsModal({
 					},
 				},
 			);
-		})();
-	}, [
-		submitForm,
-		updateAccount,
-		account,
-		accountConfig?.deployment_region,
-		setActiveAccount,
-		onClose,
-	]);
+		} catch (error) {
+			console.error('Form submission failed:', error);
+		}
+	}, [form, updateAccount, account, setActiveAccount, onClose]);
 
 	const isSaveDisabled = useMemo(() => {
 		if (!accountConfig) {
 			return true;
 		}
 
+		const formResourceGroups = resourceGroups || [];
+
 		return isEqual(
-			[...resourceGroups].sort(),
+			[...formResourceGroups].sort(),
 			[...accountConfig.resource_groups].sort(),
 		);
-	}, [accountConfig, resourceGroups]);
+	}, [accountConfig, resourceGroups, form]);
 
 	const handleClose = useCallback(() => {
 		onClose();
@@ -137,7 +137,9 @@ export function useAccountSettingsModal({
 	return {
 		form,
 		isLoading,
+		resourceGroups,
 		isSaveDisabled,
+		setResourceGroups,
 		handleSubmit,
 		handleClose,
 	};

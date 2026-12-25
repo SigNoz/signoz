@@ -1,3 +1,5 @@
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import { act, renderHook } from '@testing-library/react';
 import {
 	type DashboardtypesPanelDTO,
@@ -5,7 +7,6 @@ import {
 	type QueryRangeV5200,
 } from 'api/generated/services/sigNoz.schemas';
 import type { PanelQueryCapabilities } from 'pages/DashboardPage/DashboardContainer/Panels/types/panelCapabilities';
-import { setAppTime } from 'tests/appTime';
 import {
 	DASHBOARD_CACHE_TIME,
 	DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED,
@@ -16,9 +17,13 @@ import { useDashboardStore } from '../../store/useDashboardStore';
 import { usePanelQuery } from '../usePanelQuery';
 import { useGetQueryRangeV5 } from '../useGetQueryRangeV5';
 
+jest.mock('react-redux', () => ({
+	useSelector: jest.fn(),
+}));
+
 // usePanelQuery reads the query client only to cancel in-flight fetches; the
 // fetch hook itself is mocked, so a stub client is enough.
-jest.mock('@tanstack/react-query', () => ({
+jest.mock('react-query', () => ({
 	useQueryClient: (): { cancelQueries: jest.Mock } => ({
 		cancelQueries: jest.fn(),
 	}),
@@ -28,6 +33,7 @@ jest.mock('../useGetQueryRangeV5', () => ({
 	useGetQueryRangeV5: jest.fn(),
 }));
 
+const mockUseSelector = useSelector as unknown as jest.Mock;
 const mockUseGetQueryRangeV5 = useGetQueryRangeV5 as unknown as jest.Mock;
 
 // ---- helpers ---------------------------------------------------------------
@@ -90,7 +96,7 @@ function emptyPanel(): DashboardtypesPanelDTO {
 	} as unknown as DashboardtypesPanelDTO;
 }
 
-// Nanoseconds, as the time store keeps them. 1e15 ns = 1e9 ms.
+// Nanoseconds, as redux globalTime stores them. 1e15 ns = 1e9 ms.
 const DEFAULT_GLOBAL_TIME = {
 	selectedTime: 'GLOBAL_TIME',
 	minTime: 1_000_000_000_000_000,
@@ -100,7 +106,12 @@ const DEFAULT_GLOBAL_TIME = {
 
 beforeEach(() => {
 	jest.clearAllMocks();
-	setAppTime(DEFAULT_GLOBAL_TIME);
+	mockUseSelector.mockImplementation((selector: unknown) => {
+		// usePanelQuery passes a selector `(state) => state.globalTime`.
+		return (
+			selector as (state: { globalTime: typeof DEFAULT_GLOBAL_TIME }) => unknown
+		)({ globalTime: DEFAULT_GLOBAL_TIME });
+	});
 	mockUseGetQueryRangeV5.mockReturnValue({
 		data: undefined,
 		isLoading: false,
@@ -130,7 +141,7 @@ describe('usePanelQuery', () => {
 		]);
 	});
 
-	it('converts global nanosecond time to epoch ms on the request', () => {
+	it('converts redux nanosecond time to epoch ms on the request', () => {
 		renderHook(() =>
 			usePanelQuery({
 				panel: builderPanel(),
@@ -325,7 +336,7 @@ describe('usePanelQuery', () => {
 		);
 	});
 
-	it('uses the time override (not the global time) for the request window and cache key', () => {
+	it('uses the time override (not redux) for the request window and cache key', () => {
 		const panel = builderPanel();
 		renderHook(() =>
 			usePanelQuery({
@@ -336,11 +347,11 @@ describe('usePanelQuery', () => {
 			}),
 		);
 		const [{ requestPayload, queryKey }] = mockUseGetQueryRangeV5.mock.calls[0];
-		// Window comes from the override, not the global nanosecond time.
+		// Window comes from the override, not the redux nanosecond time.
 		expect(requestPayload.start).toBe(1_700_000_000_000);
 		expect(requestPayload.end).toBe(1_700_000_600_000);
 		// Cache key keys off the override so the preview refetches independently
-		// of the dashboard and never collides with its global-time-keyed entry.
+		// of the dashboard and never collides with its redux-keyed entry.
 		expect(queryKey).toStrictEqual(
 			expect.arrayContaining([
 				'p1',
@@ -555,9 +566,13 @@ describe('usePanelQuery', () => {
 		});
 	});
 
-	describe('gcTime (auto-refresh OOM guard)', () => {
+	describe('cacheTime (auto-refresh OOM guard)', () => {
 		const withAutoRefreshDisabled = (disabled: boolean): void => {
-			setAppTime({ ...DEFAULT_GLOBAL_TIME, isAutoRefreshDisabled: disabled });
+			mockUseSelector.mockImplementation((selector: unknown) =>
+				(selector as (state: { globalTime: unknown }) => unknown)({
+					globalTime: { ...DEFAULT_GLOBAL_TIME, isAutoRefreshDisabled: disabled },
+				}),
+			);
 		};
 
 		it('caches for DASHBOARD_CACHE_TIME when auto-refresh is disabled', () => {
@@ -569,11 +584,11 @@ describe('usePanelQuery', () => {
 					queryCapabilities: TIME_SERIES_CAPABILITIES,
 				}),
 			);
-			const [{ gcTime }] = mockUseGetQueryRangeV5.mock.calls[0];
-			expect(gcTime).toBe(DASHBOARD_CACHE_TIME);
+			const [{ cacheTime }] = mockUseGetQueryRangeV5.mock.calls[0];
+			expect(cacheTime).toBe(DASHBOARD_CACHE_TIME);
 		});
 
-		it('drops gcTime to 0 when auto-refresh is enabled', () => {
+		it('drops cacheTime to 0 when auto-refresh is enabled', () => {
 			withAutoRefreshDisabled(false);
 			renderHook(() =>
 				usePanelQuery({
@@ -582,8 +597,8 @@ describe('usePanelQuery', () => {
 					queryCapabilities: TIME_SERIES_CAPABILITIES,
 				}),
 			);
-			const [{ gcTime }] = mockUseGetQueryRangeV5.mock.calls[0];
-			expect(gcTime).toBe(DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED);
+			const [{ cacheTime }] = mockUseGetQueryRangeV5.mock.calls[0];
+			expect(cacheTime).toBe(DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED);
 		});
 	});
 

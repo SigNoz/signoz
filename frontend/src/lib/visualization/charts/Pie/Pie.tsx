@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { Color } from '@signozhq/design-tokens';
+import { Group } from '@visx/group';
+import { Pie as VisxPie } from '@visx/shape';
+import { useTooltipInPortal } from '@visx/tooltip';
 import cx from 'classnames';
 import { getYAxisFormattedValue } from 'components/Graph/yAxisConfig';
-import { arc as d3Arc, pie as d3Pie, PieArcDatum } from 'd3-shape';
 import { useResizeObserver } from 'hooks/useDimensions';
-import PortalTooltip from 'lib/visualization/components/PortalTooltip/PortalTooltip';
 import Legend from 'lib/uPlotV2/components/Legend/Legend';
 import { LegendPosition } from 'lib/uPlotV2/components/types';
 import { LegendItem } from 'lib/uPlotV2/config/types';
@@ -24,7 +25,7 @@ import { getDonutGeometry } from 'lib/visualization/charts/Pie/utils/geometry';
 import { compareSlices } from 'lib/visualization/charts/Pie/utils/slices';
 
 /**
- * Donut chart rendered with d3-shape. Splits its area into chart + legend with the
+ * Donut chart rendered with @visx. Splits its area into chart + legend with the
  * same `calculateChartDimensions` logic as the uPlot charts (right column /
  * up-to-two bottom rows), renders the shared chart Legend, and delegates the
  * arcs and centre total to PieArc / PieCenterLabel. Pure presentation — slices
@@ -80,6 +81,11 @@ export default function Pie({
 		[visibleData],
 	);
 
+	const { containerRef, TooltipInPortal } = useTooltipInPortal({
+		scroll: true,
+		detectBounds: true,
+	});
+
 	const wrapperRef = useRef<HTMLDivElement>(null);
 	const { width: containerWidth, height: containerHeight } =
 		useResizeObserver(wrapperRef);
@@ -131,8 +137,6 @@ export default function Pie({
 		tooltipTop,
 		tooltipLeft,
 		tooltipData,
-		containerRef,
-		containerBounds,
 		isPinned,
 		unpin,
 		handleSliceHover,
@@ -177,15 +181,6 @@ export default function Pie({
 		],
 	);
 
-	const arcs = d3Pie<PieSlice>()
-		.value((slice) => slice.value)
-		.sort(compareSlices)
-		.padAngle(0.01)(visibleData);
-	const arcPath = d3Arc<PieArcDatum<PieSlice>>()
-		.innerRadius(innerRadius)
-		.outerRadius(radius)
-		.cornerRadius(3);
-
 	if (!data.length) {
 		return (
 			<div
@@ -210,28 +205,42 @@ export default function Pie({
 			<div className={styles.pieChartContainer} style={{ width, height }}>
 				{size > 0 && (
 					<svg width={width} height={height} ref={containerRef}>
-						<g transform={`translate(${width / 2}, ${height / 2})`}>
-							{arcs.map((arc) => (
-								<PieArc
-									key={`arc-${arc.data.label}-${arc.data.value}-${arc.startAngle.toFixed(
-										6,
-									)}`}
-									slice={arc.data}
-									arcPath={arcPath(arc) || ''}
-									centroid={arcPath.centroid(arc)}
-									startAngle={arc.startAngle}
-									endAngle={arc.endAngle}
-									radius={radius}
-									totalValue={totalValue}
-									yAxisUnit={yAxisUnit}
-									decimalPrecision={decimalPrecision}
-									labelColor={labelColor}
-									fill={getFillColor(arc.data.color, activeColor)}
-									onHover={handleSliceHover}
-									onLeave={handleSliceLeave}
-									onClick={handleSliceClick}
-								/>
-							))}
+						<Group top={height / 2} left={width / 2}>
+							<VisxPie
+								data={visibleData}
+								pieValue={(slice: PieSlice): number => slice.value}
+								pieSort={compareSlices}
+								outerRadius={radius}
+								innerRadius={innerRadius}
+								padAngle={0.01}
+								cornerRadius={3}
+								width={size}
+								height={size}
+							>
+								{(pie): JSX.Element[] =>
+									pie.arcs.map((arc) => (
+										<PieArc
+											key={`arc-${arc.data.label}-${arc.data.value}-${arc.startAngle.toFixed(
+												6,
+											)}`}
+											slice={arc.data}
+											arcPath={pie.path(arc) || ''}
+											centroid={pie.path.centroid(arc)}
+											startAngle={arc.startAngle}
+											endAngle={arc.endAngle}
+											radius={radius}
+											totalValue={totalValue}
+											yAxisUnit={yAxisUnit}
+											decimalPrecision={decimalPrecision}
+											labelColor={labelColor}
+											fill={getFillColor(arc.data.color, activeColor)}
+											onHover={handleSliceHover}
+											onLeave={handleSliceLeave}
+											onClick={handleSliceClick}
+										/>
+									))
+								}
+							</VisxPie>
 							<PieCenterLabel
 								total={totalValue}
 								yAxisUnit={yAxisUnit}
@@ -240,15 +249,17 @@ export default function Pie({
 								innerRadius={innerRadius}
 								color={labelColor}
 							/>
-						</g>
+						</Group>
 					</svg>
 				)}
 				{tooltipOpen && tooltipData && (
-					<PortalTooltip
-						containerBounds={containerBounds}
+					<TooltipInPortal
 						top={tooltipTop}
 						left={tooltipLeft}
 						className={styles.pieChartTooltip}
+						unstyled
+						applyPositionStyle
+						style={{ pointerEvents: isPinned ? 'auto' : 'none' }}
 						data-pie-tooltip=""
 						data-testid="pie-tooltip"
 					>
@@ -260,7 +271,7 @@ export default function Pie({
 							onMemberClick={handleMemberClick}
 							onUnpin={unpin}
 						/>
-					</PortalTooltip>
+					</TooltipInPortal>
 				)}
 			</div>
 			<div

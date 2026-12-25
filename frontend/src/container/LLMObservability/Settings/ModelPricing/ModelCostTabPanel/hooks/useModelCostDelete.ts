@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { toast } from '@signozhq/ui/toast';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 import logEvent from 'api/common/logEvent';
 import {
 	getListLLMPricingRulesQueryKey,
@@ -30,7 +30,7 @@ export function useModelCostDelete(): UseModelCostDeleteResult {
 	// The rule queued for deletion. Non-null drives the confirm dialog open.
 	const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
 
-	const { mutateAsync: deleteRuleApi, isPending: isDeleting } =
+	const { mutateAsync: deleteRuleApi, isLoading: isDeleting } =
 		useDeleteLLMPricingRule();
 
 	const requestDelete = useCallback((rule: PendingDelete): void => {

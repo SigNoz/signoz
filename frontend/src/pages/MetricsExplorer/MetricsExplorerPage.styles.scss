@@ -1,4 +1,21 @@
 .metrics-explorer-page {
+	.ant-tabs-nav {
+		padding-left: 16px;
+		margin-bottom: 0px;
+
+		&::before {
+			border-bottom: 1px solid var(--l1-border) !important;
+		}
+	}
+
+	.ant-tabs-content-holder {
+		padding: 16px;
+	}
+
+	&.is-explorer-tab .ant-tabs-content-holder {
+		padding: 0;
+	}
+
 	.tab-item {
 		display: flex;
 		justify-content: center;

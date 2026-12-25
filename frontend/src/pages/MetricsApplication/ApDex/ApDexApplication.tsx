@@ -1,10 +1,10 @@
-import { useEffect } from 'react';
-import { Button } from '@signozhq/ui/button';
-import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
+import { useEffect, useState } from 'react';
+import { Popover } from 'antd';
 import { useAppParams } from 'lib/router/useAppParams';
 import { useGetApDexSettings } from 'hooks/apDex/useGetApDexSettings';
 import { useNotifications } from 'hooks/useNotifications';
 
+import { Button, ButtonContainer } from '../styles';
 import ApDexSettings from './ApDexSettings';
 import { Settings } from '@signozhq/icons';
 
@@ -18,7 +18,7 @@ function ApDexApplication(): JSX.Element {
 		error,
 		refetch: refetchGetApDexSetting,
 	} = useGetApDexSettings(servicename);
-	const handle = usePopoverHandle();
+	const [isOpen, setIsOpen] = useState<boolean>(false);
 	const { notifications } = useNotifications();
 
 	useEffect(() => {
@@ -31,29 +31,23 @@ function ApDexApplication(): JSX.Element {
 	}, [error, notifications]);
 
 	const handlePopOverClose = (): void => {
-		handle.close();
+		setIsOpen(false);
+	};
+
+	const handleOpenChange = (newOpen: boolean): void => {
+		setIsOpen(newOpen);
 	};
 
 	return (
-		<div className="ap-dex-settings-popover-content">
-			<Popover
-				handle={handle}
-				side="bottom"
-				align="end"
-				width={460}
-				maxWidth={460}
-				nativeButton
-				trigger={
-					<Button
-						variant="outlined"
-						color="secondary"
-						size="md"
-						prefix={<Settings size="md" />}
-					>
-						Settings
-					</Button>
-				}
-			>
+		<Popover
+			placement="bottomRight"
+			destroyTooltipOnHide
+			trigger={['click']}
+			showArrow={false}
+			open={isOpen}
+			onOpenChange={handleOpenChange}
+			overlayClassName="ap-dex-settings-popover"
+			content={
 				<ApDexSettings
 					servicename={servicename}
 					handlePopOverClose={handlePopOverClose}
@@ -61,8 +55,16 @@ function ApDexApplication(): JSX.Element {
 					data={data}
 					refetchGetApDexSetting={refetchGetApDexSetting}
 				/>
-			</Popover>
-		</div>
+			}
+		>
+			<div className="ap-dex-settings-popover-content">
+				<Button size="middle">
+					<ButtonContainer>
+						<Settings size="md" /> Settings
+					</ButtonContainer>
+				</Button>
+			</div>
+		</Popover>
 	);
 }
 

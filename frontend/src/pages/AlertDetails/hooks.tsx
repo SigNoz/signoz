@@ -1,6 +1,7 @@
-import type { SortState } from 'components/TanStackTableView';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
+import { useMutation, useQueryClient, useQuery } from 'react-query';
+import { TablePaginationConfig, TableProps } from 'antd';
+import type { FilterValue, SorterResult } from 'antd/es/table/interface';
 import { patchRulePartial } from 'api/alerts/patchRulePartial';
 import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import {
@@ -27,7 +28,6 @@ import {
 	type RuletypesPostableRuleDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { AxiosError } from 'axios';
-import { RULE_STALE_TIME_MS } from 'constants/alerts';
 import { QueryParams } from 'constants/query';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import ROUTES from 'constants/routes';
@@ -45,6 +45,7 @@ import GetMinMax, { isValidShortHandDateTimeFormat } from 'lib/getMinMax';
 import { navigate } from 'lib/router/navigation';
 import { useAlertRule } from 'providers/Alert';
 import { useErrorModal } from 'providers/ErrorModalProvider';
+import { AlertRuleTimelineTableResponse } from 'types/api/alerts/def';
 import APIError from 'types/api/error';
 import { nanoToMilli } from 'utils/timeUtils';
 import { Typography } from '@signozhq/ui/typography';
@@ -115,7 +116,6 @@ export const useGetAlertRuleDetails = (): Props => {
 			query: {
 				enabled: isValidRuleId,
 				refetchOnWindowFocus: false,
-				staleTime: RULE_STALE_TIME_MS,
 			},
 		},
 	);
@@ -300,13 +300,6 @@ export const useGetAlertRuleDetailsTimelineTable = ({
 	};
 };
 
-type TimelinePaginationConfig = {
-	pageSize: number;
-	current: number;
-	total: number;
-	showTotal: (total: number, range: [number, number]) => JSX.Element;
-};
-
 export const useTimelineTable = ({
 	totalItems,
 	nextCursor,
@@ -314,8 +307,8 @@ export const useTimelineTable = ({
 	totalItems: number;
 	nextCursor?: string;
 }): {
-	paginationConfig: TimelinePaginationConfig;
-	onSortChange: (sort: SortState | null) => void;
+	paginationConfig: TablePaginationConfig;
+	onChangeHandler: TableProps<AlertRuleTimelineTableResponse>['onChange'];
 	handleNextPage: () => void;
 	handlePrevPage: () => void;
 	hasNextPage: boolean;
@@ -324,13 +317,23 @@ export const useTimelineTable = ({
 	const [page, setPage] = useTimelineTablePage();
 	const [, setOrder] = useTimelineTableOrder();
 
-	const onSortChange = useCallback(
-		(sort: SortState | null) => {
-			const updatedOrder = sort?.order === 'asc' ? 'asc' : 'desc';
-			void Promise.all([setOrder(updatedOrder), setPage(1)]);
-		},
-		[setOrder, setPage],
-	);
+	const onChangeHandler: TableProps<AlertRuleTimelineTableResponse>['onChange'] =
+		useCallback(
+			(
+				pagination: TablePaginationConfig,
+				filters: Record<string, FilterValue | null>,
+				sorter:
+					| SorterResult<AlertRuleTimelineTableResponse>[]
+					| SorterResult<AlertRuleTimelineTableResponse>,
+			) => {
+				if (!Array.isArray(sorter)) {
+					const { order } = sorter;
+					const updatedOrder = order === 'ascend' ? 'asc' : 'desc';
+					void Promise.all([setOrder(updatedOrder), setPage(1)]);
+				}
+			},
+			[setOrder, setPage],
+		);
 
 	const handleNextPage = useCallback(() => {
 		if (!nextCursor) {
@@ -346,7 +349,7 @@ export const useTimelineTable = ({
 		void setPage(page - 1);
 	}, [page, setPage]);
 
-	const paginationConfig: TimelinePaginationConfig = {
+	const paginationConfig: TablePaginationConfig = {
 		pageSize: TIMELINE_TABLE_PAGE_SIZE,
 		showTotal: (total, [start, end]) => (
 			<span>
@@ -374,12 +377,14 @@ export const useTimelineTable = ({
 			</span>
 		),
 		current: page,
+		showSizeChanger: false,
+		hideOnSinglePage: true,
 		total: totalItems,
 	};
 
 	return {
 		paginationConfig,
-		onSortChange,
+		onChangeHandler,
 		handleNextPage,
 		handlePrevPage,
 		hasNextPage: !!nextCursor,
@@ -400,35 +405,36 @@ export const useAlertRuleStatusToggle = ({
 	const queryClient = useQueryClient();
 	const { showErrorModal } = useErrorModal();
 
-	const { mutate: toggleAlertState } = useMutation({
-		mutationKey: [REACT_QUERY_KEY.TOGGLE_ALERT_STATE, ruleId],
-
-		mutationFn: (args: { id: string; data: Partial<RuletypesPostableRuleDTO> }) =>
+	const { mutate: toggleAlertState } = useMutation(
+		[REACT_QUERY_KEY.TOGGLE_ALERT_STATE, ruleId],
+		(args: { id: string; data: Partial<RuletypesPostableRuleDTO> }) =>
 			patchRulePartial(args.id, args.data),
-
-		onSuccess: (data, { id }) => {
-			setAlertRuleState(data.data.state);
-			void invalidateGetRuleByID(queryClient, { id });
-			void queryClient.refetchQueries({
-				queryKey: [REACT_QUERY_KEY.ALERT_RULE_DETAILS, id],
-			});
-			notifications.success({
-				message: `Alert has been ${
-					data.data.state === 'disabled' ? 'disabled' : 'enabled'
-				}.`,
-			});
+		{
+			onSuccess: (data) => {
+				setAlertRuleState(data.data.state);
+				void invalidateGetRuleByID(queryClient, { id: ruleId });
+				void queryClient.refetchQueries([
+					REACT_QUERY_KEY.ALERT_RULE_DETAILS,
+					ruleId,
+				]);
+				notifications.success({
+					message: `Alert has been ${
+						data.data.state === 'disabled' ? 'disabled' : 'enabled'
+					}.`,
+				});
+			},
+			onError: (error) => {
+				void invalidateGetRuleByID(queryClient, { id: ruleId });
+				void queryClient.refetchQueries([
+					REACT_QUERY_KEY.ALERT_RULE_DETAILS,
+					ruleId,
+				]);
+				showErrorModal(
+					convertToApiError(error as AxiosError<RenderErrorResponseDTO>) as APIError,
+				);
+			},
 		},
-
-		onError: (error, { id }) => {
-			void invalidateGetRuleByID(queryClient, { id });
-			void queryClient.refetchQueries({
-				queryKey: [REACT_QUERY_KEY.ALERT_RULE_DETAILS, id],
-			});
-			showErrorModal(
-				convertToApiError(error as AxiosError<RenderErrorResponseDTO>) as APIError,
-			);
-		},
-	});
+	);
 
 	const handleAlertStateToggle = (): void => {
 		const args = {
@@ -454,26 +460,26 @@ export const useAlertRuleClone = ({
 	const params = useUrlQuery();
 
 	const { showErrorModal } = useErrorModal();
-	const { mutate: cloneAlert } = useMutation({
-		mutationKey: [REACT_QUERY_KEY.CLONE_ALERT_RULE],
-		mutationFn: () => cloneRuleByID({ id: ruleId }),
+	const { mutate: cloneAlert } = useMutation(
+		[REACT_QUERY_KEY.CLONE_ALERT_RULE],
+		() => cloneRuleByID({ id: ruleId }),
+		{
+			onSuccess: async (response) => {
+				notifications.success({
+					message: `Success`,
+				});
 
-		onSuccess: async (response) => {
-			notifications.success({
-				message: `Success`,
-			});
+				await invalidateListRulesV3(queryClient);
 
-			await invalidateListRulesV3(queryClient);
-
-			params.set(QueryParams.ruleId, response.data.id);
-			navigate(`${ROUTES.ALERT_OVERVIEW}?${params.toString()}`);
+				params.set(QueryParams.ruleId, response.data.id);
+				navigate(`${ROUTES.ALERT_OVERVIEW}?${params.toString()}`);
+			},
+			onError: (error) =>
+				showErrorModal(
+					convertToApiError(error as AxiosError<RenderErrorResponseDTO>) as APIError,
+				),
 		},
-
-		onError: (error) =>
-			showErrorModal(
-				convertToApiError(error as AxiosError<RenderErrorResponseDTO>) as APIError,
-			),
-	});
+	);
 
 	const handleAlertClone = useCallback((): void => {
 		cloneAlert();
@@ -492,23 +498,23 @@ export const useAlertRuleDelete = ({
 	const { notifications } = useNotifications();
 	const { showErrorModal } = useErrorModal();
 
-	const { mutate: deleteAlert } = useMutation({
-		mutationKey: [REACT_QUERY_KEY.REMOVE_ALERT_RULE, ruleId],
-		mutationFn: (args: { id: string }) => deleteRuleByID({ id: args.id }),
+	const { mutate: deleteAlert } = useMutation(
+		[REACT_QUERY_KEY.REMOVE_ALERT_RULE, ruleId],
+		(args: { id: string }) => deleteRuleByID({ id: args.id }),
+		{
+			onSuccess: async () => {
+				notifications.success({
+					message: `Success`,
+				});
 
-		onSuccess: async () => {
-			notifications.success({
-				message: `Success`,
-			});
-
-			navigate(ROUTES.LIST_ALL_ALERT);
+				navigate(ROUTES.LIST_ALL_ALERT);
+			},
+			onError: (error) =>
+				showErrorModal(
+					convertToApiError(error as AxiosError<RenderErrorResponseDTO>) as APIError,
+				),
 		},
-
-		onError: (error) =>
-			showErrorModal(
-				convertToApiError(error as AxiosError<RenderErrorResponseDTO>) as APIError,
-			),
-	});
+	);
 
 	const handleAlertDelete = useCallback((): void => {
 		const args = { id: ruleId };

@@ -83,7 +83,7 @@ func TestManager_TestNotification_SendUnmatched_ThresholdRule(t *testing.T) {
 
 					mock := telemetryStore.Mock()
 					// Mock metadata queries for FetchTemporalityAndTypeMulti
-					// Only the signoz_metrics time series table: it resolves the metric, so the meter table is not read
+					// First query: fetchMetricsTemporalityAndType (from signoz_metrics time series table)
 					metadataCols := []cmock.ColumnType{
 						{Name: "metric_name", Type: "String"},
 						{Name: "temporality", Type: "String"},
@@ -94,6 +94,9 @@ func TestManager_TestNotification_SendUnmatched_ThresholdRule(t *testing.T) {
 						{"probe_success", metrictypes.Unspecified, metrictypes.GaugeType, false},
 					})
 					mock.ExpectQuery("*distributed_time_series_v4*").WithArgs(nil, nil, nil).WillReturnRows(metadataRows)
+					// Second query: fetchMeterSourceMetricsTemporalityAndType (from signoz_meter table)
+					emptyMetadataRows := cmock.NewRows(metadataCols, [][]any{})
+					mock.ExpectQuery("*meter*").WithArgs(nil).WillReturnRows(emptyMetadataRows)
 
 					// Generate query arguments for the metric query
 					evalTime := time.Now().UTC()

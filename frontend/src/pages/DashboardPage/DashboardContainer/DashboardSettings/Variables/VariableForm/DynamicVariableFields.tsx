@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Info } from '@signozhq/icons';
-import { Select, SelectItemKind } from '@signozhq/ui/select';
 import { Typography } from '@signozhq/ui/typography';
 import { DashboardtypesDynamicVariableSignalDTO } from 'api/generated/services/sigNoz.schemas';
 import cx from 'classnames';
+// eslint-disable-next-line signoz/no-antd-components -- fixed-option signal picker
+import { Select } from 'antd';
 import { CustomSelect } from 'components/NewSelect';
 import TextToolTip from 'components/TextToolTip';
 import { useGetFieldKeys } from 'hooks/dynamicVariables/useGetFieldKeys';
@@ -86,12 +87,13 @@ function DynamicVariableFields({
 			<div className={cx(styles.row, styles.dynamicCombinedRow)}>
 				<CustomSelect
 					className={styles.dynamicFieldSelect}
+					showSearch
 					value={attribute || undefined}
 					placeholder="Select a field"
 					loading={isLoading}
 					options={options}
 					onSearch={setSearch}
-					onChange={(value): void => onChange({ dynamicAttribute: value ?? '' })}
+					onChange={(value): void => onChange({ dynamicAttribute: value as string })}
 					noDataMessage="No fields found"
 					errorMessage={errorMessage}
 					onRetry={(): void => {
@@ -116,19 +118,19 @@ function DynamicVariableFields({
 					outlinedIcon={<Info size={14} />}
 				/>
 				<Select
-					aria-label="Telemetry source"
-					placeholder="Select a source"
-					width="100%"
+					className={styles.dynamicSourceSelect}
+					popupMatchSelectWidth={false}
 					value={signal}
-					items={DYNAMIC_SIGNALS.map((s) => ({
-						type: SelectItemKind.Item,
+					options={DYNAMIC_SIGNALS.map((s) => ({
 						label: DYNAMIC_SIGNAL_LABEL[s],
 						value: s,
 					}))}
 					onChange={(value): void =>
-						onChange({ dynamicSignal: DYNAMIC_SIGNALS.find((s) => s === value) })
+						onChange({
+							dynamicSignal: value as DashboardtypesDynamicVariableSignalDTO,
+						})
 					}
-					testId="variable-signal-select"
+					data-testid="variable-signal-select"
 				/>
 			</div>
 			{attributeError ? (

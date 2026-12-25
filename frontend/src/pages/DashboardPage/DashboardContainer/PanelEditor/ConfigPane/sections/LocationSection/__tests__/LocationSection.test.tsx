@@ -63,11 +63,8 @@ describe('LocationSection', () => {
 		);
 		const area = screen.getByTestId('panel-editor-v2-geo-map-view');
 
-		await user.click(area);
-		await user.type(
-			await screen.findByTestId('panel-editor-v2-geo-map-view-search'),
-			'Germany{Enter}',
-		);
+		await user.type(within(area).getByRole('combobox'), 'Germany');
+		await user.click(await screen.findByRole('option', { name: 'Germany' }));
 
 		expect(onChange).toHaveBeenLastCalledWith({
 			map: {

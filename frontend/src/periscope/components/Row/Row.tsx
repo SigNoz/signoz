@@ -14,12 +14,12 @@ import {
 	resolveResponsive,
 } from './utils';
 
-/** A row of the 24-column grid. Its gutter is shared with the `Col`s inside. */
+/** Drop-in replacement for antd's `Row` (5.11). */
 const Row = forwardRef<HTMLDivElement, RowProps>(function Row(
 	{ className, style, gutter = 0, align, justify, wrap, children, ...rest },
 	ref,
 ) {
-	// Only a gutter responsive on mount follows the viewport; one
+	// Like antd, only a gutter responsive on mount follows the viewport; one
 	// made responsive later resolves as if every breakpoint matched.
 	const [tracksGutter] = useState(() => isResponsiveGutter(gutter));
 	const screens = useScreens(
@@ -32,7 +32,7 @@ const Row = forwardRef<HTMLDivElement, RowProps>(function Row(
 	const mergedAlign = useLastDefined(resolveResponsive(align, screens));
 	const mergedJustify = useLastDefined(resolveResponsive(justify, screens));
 
-	// The type leaves out that Col can get unresolved (`undefined`) gutter entries.
+	// antd hands Col unresolved (`undefined`) gutter entries under this type.
 	const rowContext = useMemo(
 		(): RowContextState => ({
 			gutter: [gutterH, gutterV] as RowContextState['gutter'],

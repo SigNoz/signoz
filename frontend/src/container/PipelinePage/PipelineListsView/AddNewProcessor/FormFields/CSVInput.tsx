@@ -1,38 +1,49 @@
 import { ChangeEventHandler, useState } from 'react';
-import { InputField } from '@signozhq/ui/input';
+import { Input } from '@signozhq/ui/input';
 
 interface CSVInputProps {
-	label: string;
+	// `value` and `onChange` are injected by the surrounding antd <Form.Item>,
+	// which stores this field's value as a string array.
 	value?: string[];
-	onChange: (value: string[]) => void;
-	placeholder: string;
-	error?: string;
+	onChange?: (value: string[]) => void;
+	placeholder?: string;
+	// Injected by <Form.Item> to link the label to the control.
+	id?: string;
 }
 
 function CSVInput({
-	label,
 	value,
 	onChange,
 	placeholder,
-	error,
+	id,
 }: CSVInputProps): JSX.Element {
 	const [inputValue, setInputValue] = useState((value || []).join(', '));
 
 	const onInputChange: ChangeEventHandler<HTMLInputElement> = (e) => {
 		const newValue = e.target.value;
 		setInputValue(newValue);
-		onChange(newValue.split(',').map((v) => v.trim()));
+
+		if (onChange) {
+			const splitValues = newValue.split(',').map((v) => v.trim());
+			onChange(splitValues);
+		}
 	};
 
 	return (
-		<InputField
-			label={label}
+		<Input
+			id={id}
 			placeholder={placeholder}
 			value={inputValue}
 			onChange={onInputChange}
-			error={error}
 		/>
 	);
 }
+
+CSVInput.defaultProps = {
+	value: undefined,
+	onChange: undefined,
+	placeholder: undefined,
+	id: undefined,
+};
 
 export default CSVInput;

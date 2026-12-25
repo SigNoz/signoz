@@ -190,7 +190,7 @@ describe('SSOEnforcementToggle', () => {
 			).toBeInTheDocument();
 		});
 		await waitFor(() =>
-			expect(switchElement).toHaveAttribute('aria-checked', 'true'),
+			expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true'),
 		);
 	});
 

@@ -1,21 +1,19 @@
 import { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient } from 'react-query';
 import AppProviders from 'app/AppProviders';
 import { AppRouterProvider } from 'app/AppRouterProvider';
 import { createAppRouter } from 'app/createAppRouter';
 import AppRoutes from 'AppRoutes';
-import { preloadRoute } from 'AppRoutes/preloadRoute';
-import getLocalStorageApi from 'api/browser/localstorage/get';
 import { AxiosError } from 'axios';
-import { LOCALSTORAGE } from 'constants/localStorage';
-import { persistBootQueries } from 'lib/bootQueryCache';
 import { configureOverlayScrollbars } from 'lib/configureOverlayScrollbars';
-import { getCurrentLocation } from 'lib/router/navigation';
 import { NuqsAdapter } from 'nuqs/adapters/react-router/v7';
 import { AppProvider } from 'providers/App/App';
+import store from 'store';
 import APIError from 'types/api/error';
 import { installTranslationResilience } from 'translation-resilience';
+
+import 'lib/monaco/loader';
 
 import './ReactI18';
 
@@ -28,9 +26,6 @@ configureOverlayScrollbars();
 const queryClient = new QueryClient({
 	defaultOptions: {
 		queries: {
-			// The default pauses requests while the browser reports no network, which
-			// also happens on air-gapped installs that can reach SigNoz.
-			networkMode: 'offlineFirst',
 			refetchOnWindowFocus: false,
 			retry(failureCount, error): boolean {
 				if (
@@ -48,11 +43,8 @@ const queryClient = new QueryClient({
 				return failureCount < 2;
 			},
 		},
-		mutations: { networkMode: 'offlineFirst' },
 	},
 });
-
-persistBootQueries(queryClient);
 
 const searchParams = (children: ReactNode): ReactNode => (
 	<NuqsAdapter>{children}</NuqsAdapter>
@@ -68,6 +60,7 @@ if (container) {
 	const root = createRoot(container);
 	const router = createAppRouter(
 		<AppProviders
+			store={store}
 			queryClient={queryClient}
 			appContext={appContext}
 			searchParams={searchParams}
@@ -75,11 +68,6 @@ if (container) {
 			<AppRoutes />
 		</AppProviders>,
 	);
-
-	// The page mounts only after the session requests, so its chunks download beside them.
-	if (getLocalStorageApi(LOCALSTORAGE.IS_LOGGED_IN) === 'true') {
-		void preloadRoute(getCurrentLocation().pathname);
-	}
 
 	root.render(<AppRouterProvider router={router} />);
 }

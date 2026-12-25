@@ -124,7 +124,6 @@ function ValueSelector({
 		return (
 			<CustomMultiSelect
 				className={styles.control}
-				borderless
 				data-testid={testId}
 				options={optionData}
 				value={isOpen ? draft : committedValues}
@@ -132,6 +131,7 @@ function ValueSelector({
 				errorMessage={errorMessage}
 				onRetry={onRetry}
 				showRetryButton={isRetryable}
+				showSearch
 				// Clearing belongs to the open list: on the closed control the icon would
 				// appear on hover, in a row of variable pills, for an action whose result is
 				// not visible.
@@ -140,7 +140,11 @@ function ValueSelector({
 				maxTagCount={1}
 				maxTagTextLength={10}
 				maxTagPlaceholder={(omitted): JSX.Element => (
-					<OverflowValuesTooltip values={omitted.map((item) => item.label)} />
+					<OverflowValuesTooltip
+						values={omitted.map((item) =>
+							typeof item.label === 'string' ? item.label : String(item.value ?? ''),
+						)}
+					/>
 				)}
 				// Offer ALL only once options load, else a concrete value reads as "all".
 				enableAllSelection={showAllOption && options.length > 0}
@@ -160,7 +164,14 @@ function ValueSelector({
 					dynamic?.onSearchReset();
 					commit(draft);
 				}}
-				onChange={setDraft}
+				onChange={(next): void => {
+					const values = Array.isArray(next)
+						? next.map(String)
+						: next
+							? [String(next)]
+							: [];
+					setDraft(values);
+				}}
 				onClear={(): void => {
 					void logEvent(DashboardDetailEvents.VariableMultiSelectCleared, {
 						variableType,
@@ -177,7 +188,6 @@ function ValueSelector({
 	return (
 		<CustomSelect
 			className={styles.control}
-			borderless
 			data-testid={testId}
 			options={optionData}
 			value={
@@ -189,6 +199,7 @@ function ValueSelector({
 			errorMessage={errorMessage}
 			onRetry={onRetry}
 			showRetryButton={isRetryable}
+			showSearch
 			placeholder="Select value"
 			isDynamicVariable={!!dynamic}
 			onSearch={dynamic?.onSearch}
@@ -202,7 +213,7 @@ function ValueSelector({
 					'track',
 					true,
 				);
-				onChange({ value: next ?? '', allSelected: false });
+				onChange({ value: next == null ? '' : String(next), allSelected: false });
 			}}
 		/>
 	);

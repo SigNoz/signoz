@@ -8,12 +8,9 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import {
-	useAppSelectedTime,
-	useAppTimeRange,
-} from 'store/globalTime/appTimeHooks';
-import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
-import { useAppPathname } from 'lib/router/useAppPathname';
+// eslint-disable-next-line no-restricted-imports
+import { useDispatch, useSelector } from 'react-redux';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import cx from 'classnames';
 import logEvent from 'api/common/logEvent';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
@@ -41,12 +38,15 @@ import { getUPlotChartOptions } from 'lib/uPlotLib/getUplotChartOptions';
 import { getUPlotChartData } from 'lib/uPlotLib/utils/getUplotChartData';
 import { isEmpty } from 'lodash-es';
 import { useTimezone } from 'providers/Timezone';
+import { UpdateTimeInterval } from 'store/actions';
+import { AppState } from 'store/reducers';
 import { SuccessResponse, Warning } from 'types/api';
 import { LegendPosition } from 'types/api/widgets/widget';
 import APIError from 'types/api/error';
 import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 import { QueryRangeResponseV5 } from 'types/api/v5/queryRange';
 import { DataSource } from 'types/common/queryBuilder';
+import { GlobalReducer } from 'types/reducer/globalTime';
 import uPlot from 'uplot';
 import { getTimeRange } from 'utils/getTimeRange';
 
@@ -59,7 +59,7 @@ function TimeSeriesView({
 	isLoading,
 	isError,
 	error,
-	yAxisUnit = 'short',
+	yAxisUnit,
 	isFilterApplied,
 	dataSource,
 	setWarning,
@@ -72,8 +72,9 @@ function TimeSeriesView({
 }: TimeSeriesViewProps): JSX.Element {
 	const graphRef = useRef<HTMLDivElement>(null);
 
+	const dispatch = useDispatch();
 	const urlQuery = useUrlQuery();
-	const pathname = useAppPathname();
+	const location = useAppLocation();
 	const { currentQuery } = useQueryBuilder();
 
 	const rawChartData = useMemo(
@@ -115,8 +116,11 @@ function TimeSeriesView({
 		scrollLeft: 0,
 	});
 
-	const { minTime, maxTime } = useAppTimeRange();
-	const globalSelectedInterval = useAppSelectedTime();
+	const {
+		minTime,
+		maxTime,
+		selectedTime: globalSelectedInterval,
+	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
 
 	useEffect((): void => {
 		const { startTime, endTime } = getTimeRange();
@@ -143,7 +147,7 @@ function TimeSeriesView({
 			const endTimestamp = Math.trunc(end);
 
 			if (startTimestamp !== endTimestamp) {
-				updateTimeInterval('custom', [startTimestamp, endTimestamp]);
+				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
 			}
 
 			const { maxTime, minTime } = GetMinMax('custom', [
@@ -154,10 +158,10 @@ function TimeSeriesView({
 			urlQuery.set(QueryParams.startTime, minTime.toString());
 			urlQuery.set(QueryParams.endTime, maxTime.toString());
 			urlQuery.delete(QueryParams.relativeTime);
-			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
+			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
 			navigate(generatedUrl);
 		},
-		[pathname, urlQuery],
+		[dispatch, location.pathname, urlQuery],
 	);
 
 	const handleBackNavigation = (): void => {
@@ -169,12 +173,14 @@ function TimeSeriesView({
 		) as CustomTimeType;
 
 		if (relativeTime) {
-			updateTimeInterval(relativeTime);
+			dispatch(UpdateTimeInterval(relativeTime));
 		} else if (startTime && endTime && startTime !== endTime) {
-			updateTimeInterval('custom', [
-				parseInt(getTimeString(startTime), 10),
-				parseInt(getTimeString(endTime), 10),
-			]);
+			dispatch(
+				UpdateTimeInterval('custom', [
+					parseInt(getTimeString(startTime), 10),
+					parseInt(getTimeString(endTime), 10),
+				]),
+			);
 		}
 	};
 
@@ -347,5 +353,15 @@ interface TimeSeriesViewProps {
 	// Rendered in the header ahead of the export menu.
 	headerActions?: ReactNode;
 }
+
+TimeSeriesView.defaultProps = {
+	data: undefined,
+	yAxisUnit: 'short',
+	error: undefined,
+	setWarning: undefined,
+	panelType: PANEL_TYPES.TIME_SERIES,
+	stackBarChart: false,
+	exportFileName: undefined,
+};
 
 export default TimeSeriesView;

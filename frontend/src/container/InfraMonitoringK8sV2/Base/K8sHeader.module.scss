@@ -29,4 +29,12 @@
 	:global(.timeSelection-input) {
 		height: 32px;
 	}
+
+	:global(.ant-input-affix-wrapper) {
+		border-color: var(--l2-border);
+
+		&:hover {
+			border-color: var(--l2-border) !important;
+		}
+	}
 }

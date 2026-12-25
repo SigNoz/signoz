@@ -75,4 +75,9 @@ function LogActions({
 	);
 }
 
+LogActions.defaultProps = {
+	showOpenInExplorer: false,
+	onOpenInExplorer: undefined,
+};
+
 export default LogActions;

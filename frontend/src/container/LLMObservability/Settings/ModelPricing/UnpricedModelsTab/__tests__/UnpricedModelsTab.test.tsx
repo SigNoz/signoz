@@ -20,7 +20,7 @@ import {
 import UnpricedModelsTab from '../UnpricedModelsTab';
 import { usePendingMappingStore } from '../usePendingMappingStore';
 
-// One skeleton renders per placeholder row and per dropdown option on every
+// One antd skeleton renders per placeholder row and per dropdown option on every
 // load, so fewer of them keep each test's first paint cheap.
 jest.mock('container/LLMObservability/Settings/ModelPricing/constants', () => ({
 	...jest.requireActual(

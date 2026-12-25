@@ -141,6 +141,7 @@ export function QueryTable({
 	const paginationConfig = {
 		pageSize: 10,
 		showSizeChanger: false,
+		hideOnSinglePage: true,
 	};
 
 	const [filterTable, setFilterTable] = useState<RowData[] | null>(null);
@@ -178,7 +179,9 @@ export function QueryTable({
 				)}
 				<ResizeTable
 					columns={columnsWithClickHandlers}
+					tableLayout="fixed"
 					dataSource={filterTable === null ? newDataSource : filterTable}
+					scroll={{ x: 'max-content' }}
 					pagination={paginationConfig}
 					columnWidths={columnWidths}
 					onColumnWidthsChange={onColumnWidthsChange}

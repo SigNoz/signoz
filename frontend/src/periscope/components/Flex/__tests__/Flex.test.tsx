@@ -56,7 +56,7 @@ describe('Flex', () => {
 		);
 	});
 
-	it('applies no align class for an explicit stretch', () => {
+	it('applies no align class for an explicit stretch, like antd', () => {
 		const { rerender } = render(<Flex data-testid={TEST_ID} align="stretch" />);
 		expect(screen.getByTestId(TEST_ID).className).toBe('flex');
 

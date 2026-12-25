@@ -128,7 +128,6 @@ export default function CustomDomainEditModal({
 							eventName="Custom Domain Settings: Facing Issues Updating Custom Domain"
 							message="Hi Team, I need help with updating custom domain"
 							buttonText="Contact Support"
-							isMainAction
 						/>
 					) : (
 						<Button

@@ -120,7 +120,7 @@ test.describe('Dashboards — panel editor query pane', () => {
 		// No forceReset, so the URL query wins and survives a refresh.
 		await dashboards.reload();
 		await expect(editor.root()).toBeVisible();
-		await expect(editor.query.metricInput()).toHaveText(
+		await expect(editor.query.metricInput()).toHaveValue(
 			GOLDEN.metrics.latencySum,
 		);
 	});

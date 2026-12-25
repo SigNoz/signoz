@@ -15,8 +15,6 @@ import {
 	logOpenTraceClicked,
 	OpenTraceSource,
 } from 'container/TracesExplorer/events';
-import { getTraceRowIds } from 'container/TracesExplorer/ListView/utils';
-import { usePrefetchTrace } from 'hooks/trace/usePrefetchTrace';
 import APIError from 'types/api/error';
 import { DataSource, PanelTypeKeys } from 'types/common/queryBuilder';
 import { noop } from 'lodash-es';
@@ -114,15 +112,6 @@ function TracesTable({
 		[onRowClick, navigate, getRowHref, panelType],
 	);
 
-	const prefetchTrace = usePrefetchTrace();
-	const handleRowHover = useCallback(
-		(row: TracesTableRow): void => {
-			const { traceId, spanId } = getTraceRowIds(row);
-			prefetchTrace(traceId, spanId);
-		},
-		[prefetchTrace],
-	);
-
 	const handleRowClickNewTab = useCallback(
 		(row: TracesTableRow): void => {
 			logOpenTraceClicked(PANEL_TYPES[panelType], OpenTraceSource.Row);
@@ -158,7 +147,6 @@ function TracesTable({
 						onColumnOrderChange={onColumnOrderChange}
 						onColumnRemove={onColumnRemove}
 						onRowClick={handleRowClick}
-						onRowHover={onRowClick ? undefined : handleRowHover}
 						onRowClickNewTab={handleRowClickNewTab}
 						isRowActive={isRowActive}
 						activeRowIndex={activeRowIndex}
@@ -181,5 +169,18 @@ function TracesTable({
 		</>
 	);
 }
+
+TracesTable.defaultProps = {
+	columnStorageKey: undefined,
+	respectColumnOrder: false,
+	onRowClick: undefined,
+	isRowActive: undefined,
+	activeRowIndex: undefined,
+	onColumnOrderChange: undefined,
+	onColumnRemove: undefined,
+	cellTypographySize: 'medium',
+	pagination: undefined,
+	onEndReached: undefined,
+};
 
 export default TracesTable;

@@ -95,7 +95,7 @@ export const celeryTaskMocks = defineStoryMocks({
 	],
 	config: () => ({
 		route: ROUTES.MESSAGING_QUEUES_CELERY_TASK,
-		appTime: timeRangeState(),
+		reduxState: timeRangeState(),
 	}),
 });
 

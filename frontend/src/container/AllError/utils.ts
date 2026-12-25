@@ -1,5 +1,5 @@
-import type { Key } from 'react';
-import type { ColumnSortOrder } from 'components/ResizeTable';
+import type { FilterValue, SortOrder } from 'antd/lib/table/interface';
+import Timestamp from 'timestamp-nano';
 import { Order, OrderBy } from 'types/api/errors/getAll';
 
 import {
@@ -63,7 +63,7 @@ export const getDefaultOrder = (
 	order: Order,
 	data: OrderBy,
 	// eslint-disable-next-line sonarjs/cognitive-complexity
-): ColumnSortOrder | undefined => {
+): SortOrder | undefined => {
 	if (orderBy === 'exceptionType' && data === 'exceptionType') {
 		return order === 'ascending' ? 'ascend' : 'descend';
 	}
@@ -82,11 +82,9 @@ export const getDefaultOrder = (
 	return undefined;
 };
 
-const FRACTIONAL_SECONDS = /\.(\d{1,9})/;
-
 export const getNanoSeconds = (date: string): string =>
 	Math.floor(new Date(date).getTime() / 1e3).toString() +
-	(FRACTIONAL_SECONDS.exec(date)?.[1] ?? '').padEnd(9, '0');
+	String(Timestamp.fromString(date).getNano().toString()).padStart(9, '0');
 
 export const getUpdatePageSize = (pageSize: string | null): number => {
 	if (pageSize) {
@@ -161,7 +159,7 @@ const extractSingleFilterValue = (
 	return String(filterValues[0]);
 };
 
-type Filter = Record<string, Key[] | null>;
+type Filter = Record<string, FilterValue | null>;
 
 export const extractFilterValues = (
 	filters: Filter,

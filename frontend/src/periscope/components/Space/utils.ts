@@ -41,7 +41,7 @@ function isValidGapNumber(size: SpaceSize | undefined): size is number {
 }
 
 /**
- * Flattens arrays and fragments. `false` and `true`
+ * Flattens arrays and fragments like antd's `toArray`. `false` and `true`
  * arrive as `null`. Empty children are kept only when `keepEmpty` is set, and
  * never inside a nested array.
  */

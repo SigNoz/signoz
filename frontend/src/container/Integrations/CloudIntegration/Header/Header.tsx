@@ -1,6 +1,6 @@
 import { AppLink } from 'lib/router/AppLink';
 import { Button } from '@signozhq/ui/button';
-import { Breadcrumb } from '@signozhq/ui/breadcrumb';
+import Breadcrumb from 'antd/es/breadcrumb';
 import ROUTES from 'constants/routes';
 import { IntegrationType } from 'container/Integrations/types';
 import { Blocks, LifeBuoy } from '@signozhq/icons';
@@ -12,14 +12,22 @@ function Header({ type }: { type: IntegrationType }): JSX.Element {
 		<div className="cloud-header">
 			<div className="cloud-header__navigation">
 				<Breadcrumb
-					testId="cloud-header-breadcrumb"
+					data-testid="cloud-header-breadcrumb"
+					className="cloud-header__breadcrumb"
 					items={[
 						{
-							title: 'Integrations',
-							icon: <Blocks size={16} />,
-							render: <AppLink to={ROUTES.INTEGRATIONS} />,
+							title: (
+								<AppLink to={ROUTES.INTEGRATIONS}>
+									<span className="cloud-header__breadcrumb-link">
+										<Blocks size={16} color="var(--l2-foreground)" />
+										<span className="cloud-header__breadcrumb-title">Integrations</span>
+									</span>
+								</AppLink>
+							),
 						},
-						{ title: type },
+						{
+							title: <div className="cloud-header__breadcrumb-title">{type}</div>,
+						},
 					]}
 				/>
 			</div>

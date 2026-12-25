@@ -1,4 +1,4 @@
-// eslint-disable-next-line no-restricted-imports -- ListContext is scoped to the component, not shared state
+// eslint-disable-next-line no-restricted-imports -- mirrors antd's component-scoped ListContext, not shared state
 import { createContext } from 'react';
 
 import type { ListContextValue } from './types';

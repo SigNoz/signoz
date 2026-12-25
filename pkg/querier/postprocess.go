@@ -2,7 +2,6 @@ package querier
 
 import (
 	"context"
-	"encoding/binary"
 	"fmt"
 	"log/slog"
 	"math"
@@ -1051,40 +1050,28 @@ func mergeScalarData(results map[string]*qbtypes.ScalarData, applyDefaultSort bo
 
 // buildRowKey builds a unique key from row values at specified indices.
 func buildRowKey(row []any, indices []int) string {
-	var key []byte
-	for _, idx := range indices {
+	parts := make([]string, len(indices))
+	for i, idx := range indices {
 		if idx < len(row) {
-			key = appendKeyPart(key, row[idx])
+			parts[i] = fmt.Sprintf("%v", row[idx])
 		} else {
-			key = appendKeyPart(key, "n/a")
+			parts[i] = "n/a"
 		}
 	}
-	return string(key)
+	return fmt.Sprintf("%v", parts)
 }
 
 // buildKeyFromGroupCols builds a key from group column values.
 func buildKeyFromGroupCols(row []any, groupMap map[string]int, groupCols []string) string {
-	var key []byte
-	for _, colName := range groupCols {
+	parts := make([]string, len(groupCols))
+	for i, colName := range groupCols {
 		if idx, ok := groupMap[colName]; ok && idx < len(row) {
-			key = appendKeyPart(key, row[idx])
+			parts[i] = fmt.Sprintf("%v", row[idx])
 		} else {
-			key = appendKeyPart(key, "n/a")
+			parts[i] = "n/a"
 		}
 	}
-	return string(key)
-}
-
-// appendKeyPart writes the length before the value, so that the values of two
-// rows cannot join into the same key.
-func appendKeyPart(key []byte, value any) []byte {
-	text, ok := value.(string)
-	if !ok {
-		text = fmt.Sprintf("%v", value)
-	}
-
-	key = binary.AppendUvarint(key, uint64(len(text)))
-	return append(key, text...)
+	return fmt.Sprintf("%v", parts)
 }
 
 // sortByFirstAggregation sorts data by the first aggregation column (descending).

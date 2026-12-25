@@ -73,7 +73,7 @@ test.describe('Metrics explorer summary', () => {
 		await metrics.scopeTo(seed.scope);
 		await metrics.waitForRows(names);
 
-		// An unsorted column cycles to ascending first, then descending.
+		// antd cycles an unsorted column to ascend first, then descend.
 		const ascending = metrics.nextStatsRequest(
 			(body) =>
 				body.orderBy?.key?.name === 'timeseries' &&
@@ -219,7 +219,7 @@ test.describe('Metrics explorer summary', () => {
 		await metrics.details.openInExplorer();
 
 		expect((await plotted).ok()).toBe(true);
-		await expect(metricsExplorer.metricInput()).toHaveText(seed.gauge);
+		await expect(metricsExplorer.metricInput()).toHaveValue(seed.gauge);
 		await expect(metricsExplorer.firstChartCanvas()).toBeVisible();
 	});
 

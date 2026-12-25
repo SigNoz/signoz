@@ -1,4 +1,4 @@
-import { useQuery, UseQueryResult } from '@tanstack/react-query';
+import { useQuery, UseQueryResult } from 'react-query';
 import { getIntegrationStatus } from 'api/Integrations/getIntegrationStatus';
 import { AxiosError, AxiosResponse } from 'axios';
 import { INTEGRATION_TYPES } from 'container/Integrations/constants';

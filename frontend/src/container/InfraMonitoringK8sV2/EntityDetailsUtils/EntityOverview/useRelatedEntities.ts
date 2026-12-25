@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from 'react-query';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import APIError from 'types/api/error';
 

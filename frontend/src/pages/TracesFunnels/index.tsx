@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Skeleton } from '@signozhq/ui/skeleton';
+import { Skeleton } from 'antd';
 import { useFunnelsList } from 'hooks/TracesFunnels/useFunnels';
 import useHandleTraceFunnelsSearch from 'hooks/TracesFunnels/useHandleTraceFunnelsSearch';
 import useHandleTraceFunnelsSort from 'hooks/TracesFunnels/useHandleTraceFunnelsSort';
@@ -28,7 +28,7 @@ export function TracesFunnelsContentRenderer({
 	data,
 	onCreateFunnel,
 	onFunnelClick,
-	shouldRedirectToTracesListOnDeleteSuccess = true,
+	shouldRedirectToTracesListOnDeleteSuccess,
 }: TracesFunnelsContentRendererProps): JSX.Element {
 	if (isLoading) {
 		return (
@@ -36,13 +36,15 @@ export function TracesFunnelsContentRenderer({
 				{Array(2)
 					.fill(0)
 					.map((item, index) => (
-						<div
+						<Skeleton.Button
 							// eslint-disable-next-line react/no-array-index-key
 							key={`skeleton-item ${index}`}
+							active
+							size="large"
+							shape="default"
+							block
 							className="traces-funnels__loading-skeleton"
-						>
-							<Skeleton title={false} paragraph={{ rows: 3, width: '100%' }} active />
-						</div>
+						/>
 					))}
 			</div>
 		);
@@ -66,6 +68,12 @@ export function TracesFunnelsContentRenderer({
 		/>
 	);
 }
+
+TracesFunnelsContentRenderer.defaultProps = {
+	onCreateFunnel: undefined,
+	onFunnelClick: undefined,
+	shouldRedirectToTracesListOnDeleteSuccess: true,
+};
 
 function TracesFunnels(): JSX.Element {
 	const { searchQuery, handleSearch } = useHandleTraceFunnelsSearch();

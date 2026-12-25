@@ -3,7 +3,7 @@
  * Do not hand-edit: regenerate instead.
  */
 
-import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
+import { screen, userEvent, waitFor, within } from 'storybook/test';
 
 interface PlayContext {
 	canvasElement: HTMLElement;
@@ -12,15 +12,13 @@ interface PlayContext {
 export const openDownloadMenu = async ({
 	canvasElement,
 }: PlayContext): Promise<void> => {
-	const trigger = await within(canvasElement).findByTestId(
-		'download-menu-trigger',
-		{},
-		{ timeout: 15000 },
+	await userEvent.click(
+		await within(canvasElement).findByTestId(
+			'download-menu-trigger',
+			{},
+			{ timeout: 15000 },
+		),
 	);
-	await waitFor(() => expect(trigger).not.toHaveAttribute('aria-busy', 'true'), {
-		timeout: 15000,
-	});
-	await userEvent.click(trigger);
 	await screen.findByRole('menu');
 };
 

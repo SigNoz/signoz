@@ -1,7 +1,6 @@
 import { ReactNode } from 'react';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { TableColumnType as ColumnType, Tooltip } from 'antd';
 import { Progress } from '@signozhq/ui/progress';
-import type { TableColumnDef } from 'components/TanStackTableView';
 import { combineInitialAndUserExpression } from 'components/QueryBuilderV2/QueryV2/QuerySearch/utils';
 import { formatValueForExpression } from 'components/QueryBuilderV2/utils';
 import { PANEL_TYPES } from 'constants/queryBuilder';
@@ -109,40 +108,28 @@ export const getLastUsedRelativeTime = (lastRefresh: number): string => {
 	return `${secondsDiff}s ago`;
 };
 
-export type SortableColumn<TData> = TableColumnDef<TData> & {
-	compare?: (a: TData, b: TData) => number;
-};
-
-const STATIC_COLUMN = {
-	enableMove: false,
-	enableResize: false,
-	enableRemove: false,
-	canBeHidden: false,
-};
-
 // Rename this to a proper name
-export const columnsConfig: SortableColumn<APIDomainsRowData>[] = [
+export const columnsConfig: ColumnType<APIDomainsRowData>[] = [
 	{
-		...STATIC_COLUMN,
-		id: 'domainName',
-		accessorKey: 'domainName',
-		header: () => <div className="domain-list-name-col-header">Domain</div>,
-		width: { default: '23.7%', min: 190 },
-		cell: ({ row: { domainName } }): React.ReactNode => (
+		title: <div className="domain-list-name-col-header">Domain</div>,
+		dataIndex: 'domainName',
+		key: 'domainName',
+		width: '23.7%',
+		ellipsis: true,
+		sorter: false,
+		className: 'column column-domain-name',
+		align: 'left',
+		render: (domainName: string): React.ReactNode => (
 			<div className="domain-list-name-col-value">{domainName}</div>
 		),
 	},
 	{
-		...STATIC_COLUMN,
-		id: 'endpointCount',
-		accessorKey: 'endpointCount',
-		header: () => <div>Endpoints in use</div>,
-		width: { default: '14.2%', min: 170 },
-		cell: ({ row }): React.ReactNode => (
-			<div className="api-monitoring-cell-right">{row.endpointCount}</div>
-		),
-		enableSort: true,
-		compare: (rowA: APIDomainsRowData, rowB: APIDomainsRowData): number => {
+		title: <div>Endpoints in use</div>,
+		dataIndex: 'endpointCount',
+		key: 'endpointCount',
+		width: '14.2%',
+		ellipsis: true,
+		sorter: (rowA: APIDomainsRowData, rowB: APIDomainsRowData): number => {
 			const endpointA =
 				rowA.endpointCount === '-' || rowA.endpointCount === 'n/a'
 					? ''
@@ -165,22 +152,17 @@ export const columnsConfig: SortableColumn<APIDomainsRowData>[] = [
 
 			return Number(endpointA) - Number(endpointB);
 		},
+		align: 'right',
+		className: `column`,
 	},
 	{
-		...STATIC_COLUMN,
-		id: 'lastUsed',
-		accessorKey: 'lastUsed',
-		header: () => <div>Last used</div>,
-		width: { default: '14.2%', min: 130 },
-		cell: ({ row: { lastUsed } }): React.ReactNode => (
-			<div className="api-monitoring-cell-right">
-				{lastUsed === 'n/a' || lastUsed === '-'
-					? '-'
-					: getLastUsedRelativeTime(new Date(lastUsed).getTime())}
-			</div>
-		),
-		enableSort: true,
-		compare: (rowA: APIDomainsRowData, rowB: APIDomainsRowData): number => {
+		title: <div>Last used</div>,
+		dataIndex: 'lastUsed',
+		key: 'lastUsed',
+		width: '14.2%',
+		align: 'right',
+		className: `column`,
+		sorter: (rowA: APIDomainsRowData, rowB: APIDomainsRowData): number => {
 			const dateA =
 				rowA.lastUsed === '-' || rowA.lastUsed === 'n/a'
 					? new Date(0).toISOString()
@@ -192,56 +174,38 @@ export const columnsConfig: SortableColumn<APIDomainsRowData>[] = [
 
 			return new Date(dateB).getTime() - new Date(dateA).getTime();
 		},
+		render: (lastUsed: string): string =>
+			lastUsed === 'n/a' || lastUsed === '-'
+				? '-'
+				: getLastUsedRelativeTime(new Date(lastUsed).getTime()),
 	},
 	{
-		...STATIC_COLUMN,
-		id: 'rate',
-		accessorKey: 'rate',
-		header: () => (
+		title: (
 			<div>
 				Rate <span className="round-metric-tag">ops/s</span>
 			</div>
 		),
-		width: { default: '14.2%', min: 140 },
-		cell: ({ row }): React.ReactNode => (
-			<div className="api-monitoring-cell-right">{row.rate}</div>
-		),
-		enableSort: true,
-		compare: (rowA: APIDomainsRowData, rowB: APIDomainsRowData): number => {
+		dataIndex: 'rate',
+		key: 'rate',
+		width: '14.2%',
+		sorter: (rowA: APIDomainsRowData, rowB: APIDomainsRowData): number => {
 			const rateA = rowA.rate === '-' || rowA.rate === 'n/a' ? 0 : rowA.rate;
 			const rateB = rowB.rate === '-' || rowB.rate === 'n/a' ? 0 : rowB.rate;
 			return Number(rateA) - Number(rateB);
 		},
+		align: 'right',
+		className: `column`,
 	},
 	{
-		...STATIC_COLUMN,
-		id: 'errorRate',
-		accessorKey: 'errorRate',
-		header: () => (
+		title: (
 			<div>
 				Error <span className="round-metric-tag">%</span>
 			</div>
 		),
-		width: { default: '14.2%', min: 170 },
-		cell: ({ row: { errorRate } }): React.ReactNode => {
-			const errorRateValue =
-				errorRate === 'n/a' || errorRate === '-' ? 0 : errorRate;
-			return (
-				<div className="api-monitoring-cell-right">
-					<div className="progress-bar error-rate">
-						<Progress
-							percent={Number((errorRateValue as number).toFixed(2))}
-							showInfo
-							color={metricProgressColor(
-								Number((errorRateValue as number).toFixed(2)),
-							)}
-						/>
-					</div>
-				</div>
-			);
-		},
-		enableSort: true,
-		compare: (rowA: APIDomainsRowData, rowB: APIDomainsRowData): number => {
+		dataIndex: 'errorRate',
+		key: 'errorRate',
+		width: '14.2%',
+		sorter: (rowA: APIDomainsRowData, rowB: APIDomainsRowData): number => {
 			const errorRateA =
 				rowA.errorRate === '-' || rowA.errorRate === 'n/a' ? 0 : rowA.errorRate;
 			const errorRateB =
@@ -249,22 +213,32 @@ export const columnsConfig: SortableColumn<APIDomainsRowData>[] = [
 
 			return Number(errorRateA) - Number(errorRateB);
 		},
+		align: 'right',
+		className: `column`,
+		render: (errorRate: number | string): React.ReactNode => {
+			const errorRateValue =
+				errorRate === 'n/a' || errorRate === '-' ? 0 : errorRate;
+			return (
+				<div className="progress-bar error-rate">
+					<Progress
+						percent={Number((errorRateValue as number).toFixed(2))}
+						showInfo
+						color={metricProgressColor(Number((errorRateValue as number).toFixed(2)))}
+					/>
+				</div>
+			);
+		},
 	},
 	{
-		...STATIC_COLUMN,
-		id: 'latency',
-		accessorKey: 'latency',
-		header: () => (
+		title: (
 			<div>
 				Avg. Latency <span className="round-metric-tag">ms</span>
 			</div>
 		),
-		width: { default: '14.2%', min: 190 },
-		cell: ({ row }): React.ReactNode => (
-			<div className="api-monitoring-cell-right">{row.latency}</div>
-		),
-		enableSort: true,
-		compare: (rowA: APIDomainsRowData, rowB: APIDomainsRowData): number => {
+		dataIndex: 'latency',
+		key: 'latency',
+		width: '14.2%',
+		sorter: (rowA: APIDomainsRowData, rowB: APIDomainsRowData): number => {
 			const latencyA =
 				rowA.latency === '-' || rowA.latency === 'n/a' ? 0 : rowA.latency;
 			const latencyB =
@@ -272,6 +246,8 @@ export const columnsConfig: SortableColumn<APIDomainsRowData>[] = [
 
 			return Number(latencyA) - Number(latencyB);
 		},
+		align: 'right',
+		className: `column`,
 	},
 ];
 
@@ -749,15 +725,17 @@ export const getTopErrorsCoRelationQueryFilters = (
 };
 
 export const getTopErrorsColumnsConfig =
-	(): SortableColumn<TopErrorsTableRowData>[] => [
+	(): ColumnType<TopErrorsTableRowData>[] => [
 		{
-			...STATIC_COLUMN,
-			id: 'endpointName',
-			accessorKey: 'endpointName',
-			header: () => <div className="endpoint-name-header">Endpoint</div>,
-			width: { default: '30%' },
-			cell: ({ row }): React.ReactNode => {
-				const { endpoint } = extractPortAndEndpoint(row.endpointName);
+			title: <div className="endpoint-name-header">Endpoint</div>,
+			dataIndex: 'endpointName',
+			key: 'endpointName',
+			width: 180,
+			ellipsis: true,
+			sorter: false,
+			className: 'column',
+			render: (text: string, record: TopErrorsTableRowData): React.ReactNode => {
+				const { endpoint } = extractPortAndEndpoint(record.endpointName);
 				return (
 					<Tooltip title="Click to open traces">
 						<div className="endpoint-name-value">{endpoint}</div>
@@ -766,34 +744,32 @@ export const getTopErrorsColumnsConfig =
 			},
 		},
 		{
-			...STATIC_COLUMN,
-			id: 'statusCode',
-			accessorKey: 'statusCode',
-			header: () => <div className="column-header">Status code</div>,
-			width: { default: '20%' },
-			cell: ({ row }): React.ReactNode => (
-				<div className="api-monitoring-cell-right">{row.statusCode}</div>
-			),
+			title: <div className="column-header">Status code</div>,
+			dataIndex: 'statusCode',
+			key: 'statusCode',
+			width: 180,
+			ellipsis: true,
+			sorter: false,
+			align: 'right',
+			className: `column`,
 		},
 		{
-			...STATIC_COLUMN,
-			id: 'statusMessage',
-			accessorKey: 'statusMessage',
-			header: () => <div className="column-header">Status message</div>,
-			width: { default: '32%' },
-			cell: ({ row }): React.ReactNode => (
-				<div className="api-monitoring-cell-right">{row.statusMessage}</div>
-			),
+			title: <div className="column-header">Status message</div>,
+			dataIndex: 'statusMessage',
+			key: 'statusMessage',
+			width: 180,
+			ellipsis: true,
+			align: 'right',
+			className: `column`,
 		},
 		{
-			...STATIC_COLUMN,
-			id: 'count',
-			accessorKey: 'count',
-			header: () => <div>Count</div>,
-			width: { default: '18%' },
-			cell: ({ row }): React.ReactNode => (
-				<div className="api-monitoring-cell-right">{row.count}</div>
-			),
+			title: <div>Count</div>,
+			dataIndex: 'count',
+			key: 'count',
+			width: 120,
+			sorter: false,
+			align: 'right',
+			className: `column`,
 		},
 	];
 
@@ -1582,7 +1558,7 @@ interface EndPointMetricsData {
 	lastUsed: string;
 }
 
-export interface EndPointStatusCodeData {
+interface EndPointStatusCodeData {
 	key: string;
 	statusCode: string;
 	count: number | string;
@@ -1641,85 +1617,68 @@ export const getFormattedEndPointStatusCodeData = (
 	}));
 };
 
-export const endPointStatusCodeColumns: SortableColumn<EndPointStatusCodeData>[] =
-	[
-		{
-			...STATIC_COLUMN,
-			id: 'statusCode',
-			width: { default: '25%' },
-			accessorKey: 'statusCode',
-			header: () => <div className="status-code-header">STATUS CODE</div>,
-			cell: ({ row: { statusCode: text } }): React.ReactNode => (
-				<div className="status-code-value">{text}</div>
-			),
-			enableSort: true,
-			compare: (a: EndPointStatusCodeData, b: EndPointStatusCodeData): number => {
-				const statusCodeA =
-					a.statusCode === '-' || a.statusCode === 'n/a' ? 0 : Number(a.statusCode);
-				const statusCodeB =
-					b.statusCode === '-' || b.statusCode === 'n/a' ? 0 : Number(b.statusCode);
-				return statusCodeA - statusCodeB;
-			},
+export const endPointStatusCodeColumns: ColumnType<EndPointStatusCodeData>[] = [
+	{
+		title: <div className="status-code-header">STATUS CODE</div>,
+		dataIndex: 'statusCode',
+		key: 'statusCode',
+		render: (text): JSX.Element => (
+			<div className="status-code-value">{text}</div>
+		),
+		sorter: (a: EndPointStatusCodeData, b: EndPointStatusCodeData): number => {
+			const statusCodeA =
+				a.statusCode === '-' || a.statusCode === 'n/a' ? 0 : Number(a.statusCode);
+			const statusCodeB =
+				b.statusCode === '-' || b.statusCode === 'n/a' ? 0 : Number(b.statusCode);
+			return statusCodeA - statusCodeB;
 		},
-		{
-			...STATIC_COLUMN,
-			id: 'count',
-			width: { default: '31%' },
-			accessorKey: 'count',
-			header: () => (
-				<div className="column-header">
-					NUMBER OF CALLS <ArrowUpDown size={14} />
-				</div>
-			),
-			cell: ({ row }): React.ReactNode => (
-				<div className="api-monitoring-cell-right">{row.count}</div>
-			),
-			enableSort: true,
-			compare: (a: EndPointStatusCodeData, b: EndPointStatusCodeData): number => {
-				const countA = a.count === '-' || a.count === 'n/a' ? 0 : Number(a.count);
-				const countB = b.count === '-' || b.count === 'n/a' ? 0 : Number(b.count);
-				return countA - countB;
-			},
+	},
+	{
+		title: (
+			<div className="column-header">
+				NUMBER OF CALLS <ArrowUpDown size={14} />
+			</div>
+		),
+		dataIndex: 'count',
+		key: 'count',
+		align: 'right',
+		sorter: (a: EndPointStatusCodeData, b: EndPointStatusCodeData): number => {
+			const countA = a.count === '-' || a.count === 'n/a' ? 0 : Number(a.count);
+			const countB = b.count === '-' || b.count === 'n/a' ? 0 : Number(b.count);
+			return countA - countB;
 		},
-		{
-			...STATIC_COLUMN,
-			id: 'rate',
-			width: { default: '22%' },
-			accessorKey: 'rate',
-			header: () => 'RATE',
-			cell: ({ row: { rate } }): React.ReactNode => (
-				<div className="api-monitoring-cell-right">
-					{<span>{rate !== '-' && rate !== 'n/a' ? `${rate}ops/sec` : '-'}</span>}
-				</div>
-			),
-			enableSort: true,
-			compare: (a: EndPointStatusCodeData, b: EndPointStatusCodeData): number => {
-				const rateA = a.rate === '-' || a.rate === 'n/a' ? 0 : Number(a.rate);
-				const rateB = b.rate === '-' || b.rate === 'n/a' ? 0 : Number(b.rate);
-				return rateA - rateB;
-			},
+	},
+	{
+		title: 'RATE',
+		dataIndex: 'rate',
+		key: 'rate',
+		align: 'right',
+		render: (rate: number | string): ReactNode => (
+			<span>{rate !== '-' && rate !== 'n/a' ? `${rate}ops/sec` : '-'}</span>
+		),
+		sorter: (a: EndPointStatusCodeData, b: EndPointStatusCodeData): number => {
+			const rateA = a.rate === '-' || a.rate === 'n/a' ? 0 : Number(a.rate);
+			const rateB = b.rate === '-' || b.rate === 'n/a' ? 0 : Number(b.rate);
+			return rateA - rateB;
 		},
-		{
-			...STATIC_COLUMN,
-			id: 'p99Latency',
-			width: { default: '22%' },
-			accessorKey: 'p99Latency',
-			header: () => 'P99 Latency',
-			cell: ({ row: { p99Latency: latency } }): React.ReactNode => (
-				<div className="api-monitoring-cell-right">
-					{<span>{latency !== '-' ? `${latency}ms` : '-'}</span>}
-				</div>
-			),
-			enableSort: true,
-			compare: (a: EndPointStatusCodeData, b: EndPointStatusCodeData): number => {
-				const p99LatencyA =
-					a.p99Latency === '-' || a.p99Latency === 'n/a' ? 0 : Number(a.p99Latency);
-				const p99LatencyB =
-					b.p99Latency === '-' || b.p99Latency === 'n/a' ? 0 : Number(b.p99Latency);
-				return p99LatencyA - p99LatencyB;
-			},
+	},
+	{
+		title: 'P99 Latency',
+		dataIndex: 'p99Latency',
+		key: 'p99Latency',
+		align: 'right',
+		sorter: (a: EndPointStatusCodeData, b: EndPointStatusCodeData): number => {
+			const p99LatencyA =
+				a.p99Latency === '-' || a.p99Latency === 'n/a' ? 0 : Number(a.p99Latency);
+			const p99LatencyB =
+				b.p99Latency === '-' || b.p99Latency === 'n/a' ? 0 : Number(b.p99Latency);
+			return p99LatencyA - p99LatencyB;
 		},
-	];
+		render: (latency: number | string): ReactNode => (
+			<span>{latency !== '-' ? `${latency}ms` : '-'}</span>
+		),
+	},
+];
 
 export const statusCodeWidgetInfo = [
 	{ yAxisUnit: 'calls' },
@@ -1802,135 +1761,118 @@ export const getFormattedDependentServicesData = (
 	}));
 };
 
-export const dependentServicesColumns: SortableColumn<DependentServicesData>[] =
-	[
-		{
-			...STATIC_COLUMN,
-			id: 'serviceData',
-			width: { default: '40%' },
-			accessorKey: 'serviceData',
-			header: () => (
-				<span className="title-wrapper col-title">Dependent Services</span>
-			),
-			cell: ({ row: { serviceData } }): React.ReactNode => (
-				<div className="top-services-item">
-					<div className="top-services-item-progress">
-						<div className="top-services-item-key">{serviceData.serviceName}</div>
-						<div className="top-services-item-count">
-							{serviceData.count !== '-' ? `${serviceData.count} Calls` : '-'}
-						</div>
-						<div
-							className="top-services-item-progress-bar"
-							style={{ width: `${serviceData.percentage}%` }}
-						/>
+export const dependentServicesColumns: ColumnType<DependentServicesData>[] = [
+	{
+		title: <span className="title-wrapper col-title">Dependent Services</span>,
+		dataIndex: 'serviceData',
+		key: 'serviceData',
+		render: (serviceData: ServiceData): ReactNode => (
+			<div className="top-services-item">
+				<div className="top-services-item-progress">
+					<div className="top-services-item-key">{serviceData.serviceName}</div>
+					<div className="top-services-item-count">
+						{serviceData.count !== '-' ? `${serviceData.count} Calls` : '-'}
 					</div>
-					<div className="top-services-item-percentage">
-						{typeof serviceData.percentage === 'number'
-							? `${serviceData.percentage.toFixed(2)}%`
-							: '-'}
-					</div>
+					<div
+						className="top-services-item-progress-bar"
+						style={{ width: `${serviceData.percentage}%` }}
+					/>
 				</div>
-			),
-			enableSort: true,
-			compare: (a: DependentServicesData, b: DependentServicesData): number => {
-				const countA =
-					a.serviceData.count === '-' || a.serviceData.count === 'n/a'
-						? 0
-						: Number(a.serviceData.count);
-				const countB =
-					b.serviceData.count === '-' || b.serviceData.count === 'n/a'
-						? 0
-						: Number(b.serviceData.count);
-				return countA - countB;
-			},
-		},
-		{
-			...STATIC_COLUMN,
-			id: 'latency',
-			width: { default: '20%' },
-			accessorKey: 'latency',
-			header: () => (
-				<span className="top-services-item-latency-title col-title">
-					AVG. LATENCY
-				</span>
-			),
-			cell: ({ row: { latency } }): React.ReactNode => (
-				<div className="top-services-item-latency">
-					{latency !== '-' ? `${latency || '-'}ms` : '-'}
+				<div className="top-services-item-percentage">
+					{typeof serviceData.percentage === 'number'
+						? `${serviceData.percentage.toFixed(2)}%`
+						: '-'}
 				</div>
-			),
-			enableSort: true,
-			compare: (a: DependentServicesData, b: DependentServicesData): number => {
-				const latencyA =
-					a.latency === '-' || a.latency === 'n/a' ? 0 : Number(a.latency);
-				const latencyB =
-					b.latency === '-' || b.latency === 'n/a' ? 0 : Number(b.latency);
-				return latencyA - latencyB;
-			},
+			</div>
+		),
+		sorter: (a: DependentServicesData, b: DependentServicesData): number => {
+			const countA =
+				a.serviceData.count === '-' || a.serviceData.count === 'n/a'
+					? 0
+					: Number(a.serviceData.count);
+			const countB =
+				b.serviceData.count === '-' || b.serviceData.count === 'n/a'
+					? 0
+					: Number(b.serviceData.count);
+			return countA - countB;
 		},
-		{
-			...STATIC_COLUMN,
-			id: 'errorPercentage',
-			width: { default: '20%' },
-			accessorKey: 'errorPercentage',
-			header: () => (
-				<span className="top-services-item-error-percentage-title col-title">
-					ERROR %
-				</span>
-			),
-			cell: ({ row: { errorPercentage } }): React.ReactNode => (
-				<div className="api-monitoring-cell-center">
-					{errorPercentage !== '-' ? (
-						<div className="progress-bar error-rate">
-							<Progress
-								percent={Number(Number(errorPercentage).toFixed(2))}
-								showInfo
-								color={metricProgressColor(Number(Number(errorPercentage).toFixed(2)))}
-							/>
-						</div>
-					) : (
-						'-'
-					)}
+	},
+	{
+		title: (
+			<span className="top-services-item-latency-title col-title">
+				AVG. LATENCY
+			</span>
+		),
+		dataIndex: 'latency',
+		key: 'latency',
+		render: (latency: number | string): ReactNode => (
+			<div className="top-services-item-latency">
+				{latency !== '-' ? `${latency || '-'}ms` : '-'}
+			</div>
+		),
+		sorter: (a: DependentServicesData, b: DependentServicesData): number => {
+			const latencyA =
+				a.latency === '-' || a.latency === 'n/a' ? 0 : Number(a.latency);
+			const latencyB =
+				b.latency === '-' || b.latency === 'n/a' ? 0 : Number(b.latency);
+			return latencyA - latencyB;
+		},
+	},
+	{
+		title: (
+			<span className="top-services-item-error-percentage-title col-title">
+				ERROR %
+			</span>
+		),
+		dataIndex: 'errorPercentage',
+		key: 'errorPercentage',
+		align: 'center',
+		render: (errorPercentage: number | string): React.ReactNode =>
+			errorPercentage !== '-' ? (
+				<div className="progress-bar error-rate">
+					<Progress
+						percent={Number((errorPercentage as number).toFixed(2))}
+						showInfo
+						color={metricProgressColor(
+							Number((errorPercentage as number).toFixed(2)),
+						)}
+					/>
 				</div>
+			) : (
+				'-'
 			),
-			enableSort: true,
-			compare: (a: DependentServicesData, b: DependentServicesData): number => {
-				const errorPercentageA =
-					a.errorPercentage === '-' || a.errorPercentage === 'n/a'
-						? 0
-						: Number(a.errorPercentage);
-				const errorPercentageB =
-					b.errorPercentage === '-' || b.errorPercentage === 'n/a'
-						? 0
-						: Number(b.errorPercentage);
-				return errorPercentageA - errorPercentageB;
-			},
+		sorter: (a: DependentServicesData, b: DependentServicesData): number => {
+			const errorPercentageA =
+				a.errorPercentage === '-' || a.errorPercentage === 'n/a'
+					? 0
+					: Number(a.errorPercentage);
+			const errorPercentageB =
+				b.errorPercentage === '-' || b.errorPercentage === 'n/a'
+					? 0
+					: Number(b.errorPercentage);
+			return errorPercentageA - errorPercentageB;
 		},
-		{
-			...STATIC_COLUMN,
-			id: 'rate',
-			width: { default: '20%' },
-			accessorKey: 'rate',
-			header: () => (
-				<span className="top-services-item-rate-title col-title">AVG. RATE</span>
-			),
-			cell: ({ row: { rate } }): React.ReactNode => (
-				<div className="api-monitoring-cell-right">
-					{
-						<div className="top-services-item-rate">
-							{rate !== '-' ? `${rate || '-'} ops/sec` : '-'}
-						</div>
-					}
-				</div>
-			),
-			enableSort: true,
-			compare: (a: DependentServicesData, b: DependentServicesData): number => {
-				const rateA = a.rate === '-' || a.rate === 'n/a' ? 0 : Number(a.rate);
-				const rateB = b.rate === '-' || b.rate === 'n/a' ? 0 : Number(b.rate);
-				return rateA - rateB;
-			},
+	},
+	{
+		title: (
+			<span className="top-services-item-rate-title col-title">AVG. RATE</span>
+		),
+		dataIndex: 'rate',
+		key: 'rate',
+		align: 'right',
+		render: (rate: number | string): ReactNode => (
+			<div className="top-services-item-rate">
+				{rate !== '-' ? `${rate || '-'} ops/sec` : '-'}
+			</div>
+		),
+		// eslint-disable-next-line sonarjs/no-identical-functions
+		sorter: (a: DependentServicesData, b: DependentServicesData): number => {
+			const rateA = a.rate === '-' || a.rate === 'n/a' ? 0 : Number(a.rate);
+			const rateB = b.rate === '-' || b.rate === 'n/a' ? 0 : Number(b.rate);
+			return rateA - rateB;
 		},
-	];
+	},
+];
 
 const getStatusCodeClass = (statusCode: string): string => {
 	const code = parseInt(statusCode, 10);

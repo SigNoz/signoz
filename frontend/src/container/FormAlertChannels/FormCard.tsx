@@ -46,4 +46,6 @@ function FormCard({
 	);
 }
 
+FormCard.defaultProps = { description: undefined };
+
 export default FormCard;

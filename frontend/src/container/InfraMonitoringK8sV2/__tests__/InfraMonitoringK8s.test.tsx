@@ -1,12 +1,15 @@
 import React from 'react';
 import { safeNavigateMock } from '__tests__/safeNavigateMock';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from 'react-query';
+// eslint-disable-next-line no-restricted-imports
+import { Provider } from 'react-redux';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { NuqsTestingAdapter, UrlUpdateEvent } from 'nuqs/adapters/testing';
 import { AppProvider } from 'providers/App/App';
 import { QueryBuilderProvider } from 'providers/QueryBuilder';
 import TimezoneProvider from 'providers/Timezone';
+import store from 'store';
 import { TestRouter } from 'tests/router';
 import { userEvent } from 'tests/test-utils';
 import { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
@@ -75,11 +78,13 @@ function renderPage(
 			<TimezoneProvider>
 				<QueryClientProvider client={queryClient}>
 					<AppProvider>
-						<NuqsTestingAdapter searchParams={queryParams} onUrlUpdate={onUrlUpdate}>
-							<QueryBuilderProvider>
-								<InfraMonitoringK8s />
-							</QueryBuilderProvider>
-						</NuqsTestingAdapter>
+						<Provider store={store}>
+							<NuqsTestingAdapter searchParams={queryParams} onUrlUpdate={onUrlUpdate}>
+								<QueryBuilderProvider>
+									<InfraMonitoringK8s />
+								</QueryBuilderProvider>
+							</NuqsTestingAdapter>
+						</Provider>
 					</AppProvider>
 				</QueryClientProvider>
 			</TimezoneProvider>

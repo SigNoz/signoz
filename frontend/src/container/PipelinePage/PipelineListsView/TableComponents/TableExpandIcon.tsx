@@ -1,12 +1,13 @@
 import React from 'react';
 import { ChevronDown, ChevronRight } from '@signozhq/icons';
+import { PipelineData } from 'types/api/pipeline/def';
 import Flex from 'periscope/components/Flex/Flex';
 
-function TableExpandIcon<T>({
+function TableExpandIcon({
 	expanded,
 	onExpand,
 	record,
-}: TableExpandIconProps<T>): JSX.Element {
+}: TableExpandIconProps): JSX.Element {
 	const handleOnExpand = (
 		e: React.MouseEvent<HTMLElement, MouseEvent>,
 	): void => {
@@ -37,10 +38,10 @@ function TableExpandIcon<T>({
 	);
 }
 
-interface TableExpandIconProps<T> {
+interface TableExpandIconProps {
 	expanded: boolean;
-	onExpand: (record: T, e: React.MouseEvent<HTMLElement>) => void;
-	record: T;
+	onExpand: (record: PipelineData, e: React.MouseEvent<HTMLElement>) => void;
+	record: PipelineData;
 }
 
 export default TableExpandIcon;

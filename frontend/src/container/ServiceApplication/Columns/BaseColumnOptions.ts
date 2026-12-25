@@ -1,9 +1,14 @@
-import type { ResizeTableColumn } from 'components/ResizeTable';
+import type { TableColumnsType as ColumnsType } from 'antd';
 import { ServicesList } from 'types/api/metrics/getService';
 
-import { ColumnKey, ColumnTitle, ColumnWidth } from './ColumnContants';
+import {
+	ColumnKey,
+	ColumnTitle,
+	ColumnWidth,
+	SORTING_ORDER,
+} from './ColumnContants';
 
-export const baseColumnOptions: ResizeTableColumn<ServicesList>[] = [
+export const baseColumnOptions: ColumnsType<ServicesList> = [
 	{
 		title: ColumnTitle[ColumnKey.Application],
 		dataIndex: ColumnKey.Application,
@@ -14,6 +19,7 @@ export const baseColumnOptions: ResizeTableColumn<ServicesList>[] = [
 		dataIndex: ColumnKey.P99,
 		key: ColumnKey.P99,
 		width: ColumnWidth.P99,
+		defaultSortOrder: SORTING_ORDER,
 	},
 	{
 		title: ColumnTitle[ColumnKey.ErrorRate],

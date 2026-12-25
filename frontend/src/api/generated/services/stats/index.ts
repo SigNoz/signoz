@@ -4,19 +4,15 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from 'react-query';
 import type {
-	DataTag,
-	DefinedInitialDataOptions,
-	DefinedUseQueryResult,
 	InvalidateOptions,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
-	UndefinedInitialDataOptions,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 
 import type { GetStats200, RenderErrorResponseDTO } from '../sigNoz.schemas';
 
@@ -56,21 +52,14 @@ export const getStats = (signal?: AbortSignal) => {
 };
 
 export const getGetStatsQueryKey = () => {
-	const queryKey = [`/api/v1/stats`] as const;
-	return queryKey as DataTag<
-		typeof queryKey,
-		Awaited<ReturnType<typeof getStats>>,
-		ErrorType<RenderErrorResponseDTO>
-	>;
+	return [`/api/v1/stats`] as const;
 };
 
 export const getGetStatsQueryOptions = <
 	TData = Awaited<ReturnType<typeof getStats>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: Partial<
-		UseQueryOptions<Awaited<ReturnType<typeof getStats>>, TError, TData>
-	>;
+	query?: UseQueryOptions<Awaited<ReturnType<typeof getStats>>, TError, TData>;
 }) => {
 	const { query: queryOptions } = options ?? {};
 
@@ -84,9 +73,7 @@ export const getGetStatsQueryOptions = <
 		Awaited<ReturnType<typeof getStats>>,
 		TError,
 		TData
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStats>>, TError>;
-	};
+	> & { queryKey: QueryKey };
 };
 
 export type GetStatsQueryResult = NonNullable<
@@ -95,103 +82,26 @@ export type GetStatsQueryResult = NonNullable<
 export type GetStatsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
- * This endpoint returns the collected stats for the organization
  * @summary Get stats
  */
+
 export function useGetStats<
 	TData = Awaited<ReturnType<typeof getStats>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options: {
-		query: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getStats>>, TError, TData>
-		> &
-			Pick<
-				DefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getStats>>,
-					TError,
-					Awaited<ReturnType<typeof getStats>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStats>>, TError>;
-};
-/**
- * This endpoint returns the collected stats for the organization
- * @summary Get stats
- */
-export function useGetStats<
-	TData = Awaited<ReturnType<typeof getStats>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getStats>>, TError, TData>
-		> &
-			Pick<
-				UndefinedInitialDataOptions<
-					Awaited<ReturnType<typeof getStats>>,
-					TError,
-					Awaited<ReturnType<typeof getStats>>
-				>,
-				'initialData'
-			>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStats>>, TError>;
-};
-/**
- * This endpoint returns the collected stats for the organization
- * @summary Get stats
- */
-export function useGetStats<
-	TData = Awaited<ReturnType<typeof getStats>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getStats>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStats>>, TError>;
-};
-/**
- * This endpoint returns the collected stats for the organization
- * @summary Get stats
- */
-export function useGetStats<
-	TData = Awaited<ReturnType<typeof getStats>>,
-	TError = ErrorType<RenderErrorResponseDTO>,
->(
-	options?: {
-		query?: Partial<
-			UseQueryOptions<Awaited<ReturnType<typeof getStats>>, TError, TData>
-		>;
-	},
-	queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStats>>, TError>;
-} {
+>(options?: {
+	query?: UseQueryOptions<Awaited<ReturnType<typeof getStats>>, TError, TData>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 	const queryOptions = getGetStatsQueryOptions(options);
 
-	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-		TData,
-		TError
-	> & {
-		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStats>>, TError>;
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Invalidates the {@link useGetStats} query
+ * @summary Get stats
  */
 export const invalidateGetStats = async (
 	queryClient: QueryClient,

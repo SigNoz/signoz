@@ -33,7 +33,7 @@ export function useOAuthConsent({
 		mutate: approve,
 		reset: resetApprove,
 		error: approveError,
-		isPending: isApproving,
+		isLoading: isApproving,
 		isSuccess: isApproved,
 	} = useCreateAuthCode({
 		mutation: {
@@ -44,7 +44,7 @@ export function useOAuthConsent({
 		mutate: deny,
 		reset: resetDeny,
 		error: denyError,
-		isPending: isDenying,
+		isLoading: isDenying,
 		isSuccess: isDenied,
 	} = useDeleteAuthRequest({
 		mutation: {

@@ -35,11 +35,9 @@ go-sqlbuilder compiles the text it is given: `$0`, `$1`, `${name}` and `$?` are 
 
 A statement typed into a ClickHouse query panel is validated with `clickhousesql.ErrIfStatementIsNotValid`. It parses the text with [clickhouse-sql-parser](https://github.com/AfterShip/clickhouse-sql-parser) and refuses anything but a single `SELECT`, a table function other than the row generators (`numbers`, `zeros`, `generate_series`), a function that reads a file, a dictionary or the server binary, the `system` and `information_schema` databases, and a `SETTINGS readonly` override. Each refusal carries one of the package's `Code*` values.
 
-## Why are `$` and `{` written as `\x24` and `\x7b`?
+## Why is `$` written as `\x24`?
 
 Inside an identifier or a literal, `clickhousesql` writes a `$` as `\x24` when a digit, `{` or `?` follows; ClickHouse decodes the escape, so the name is unchanged on the server. Two tools between the builder and ClickHouse read such a `$` as a placeholder: go-sqlbuilder resolves `$0` in a compiled fragment to its own WHERE clause and recurses, and clickhouse-go refuses a query that mixes a `$<digits>` numeric placeholder with `?` arguments. Any other `$` stays literal, so `resource_string_service$$name` renders exactly as written.
-
-A `{` is always written as `\x7b`: clickhouse-go takes any query that matches `{.+:.+}` for one with named parameters and refuses its `?` arguments, and a `::String` cast between two names that contain a brace is enough to match.
 
 ## What should I remember?
 

@@ -1,13 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import React, {
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from 'react';
+import { DndProvider } from 'react-dnd';
+import { HTML5Backend } from 'react-dnd-html5-backend';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert, Plus } from '@signozhq/icons';
-import { AlertDialog, AlertDialogColorType } from '@signozhq/ui/alert-dialog';
-import { Button } from '@signozhq/ui/button';
+import { Card, Form, Modal, Table } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
+import type { ExpandableConfig } from 'antd/es/table/interface';
 import logEvent from 'api/common/logEvent';
 import savePipeline from 'api/pipeline/post';
-import SortableTable from 'components/DraggableTableRow/SortableTable';
 import { useNotifications } from 'hooks/useNotifications';
 import { isEqual, isUndefined } from 'lodash-es';
 import cloneDeep from 'lodash-es/cloneDeep';
@@ -22,18 +28,24 @@ import {
 } from 'types/api/pipeline/def';
 import { v4 } from 'uuid';
 
+import { tableComponents } from '../config';
 import PipelinesSearchSection from '../Layouts/Pipeline/PipelinesSearchSection';
 import AddNewPipeline from './AddNewPipeline';
-import { PipelineFormValues } from './AddNewPipeline/types';
 import AddNewProcessor from './AddNewProcessor';
 import { pipelineColumns } from './config';
 import ModeAndConfiguration from './ModeAndConfiguration';
 import PipelineExpanView from './PipelineExpandView';
-import PipelineTable from './PipelineTable/PipelineTable';
 import SaveConfigButton from './SaveConfigButton';
+import {
+	AlertContentWrapper,
+	AlertModalTitle,
+	Container,
+	FooterButton,
+} from './styles';
 import DragAction from './TableComponents/DragAction';
 import PipelineActions from './TableComponents/PipelineActions';
 import PreviewAction from './TableComponents/PipelineActions/components/PreviewAction';
+import TableExpandIcon from './TableComponents/TableExpandIcon';
 import {
 	getDataOnSearch,
 	getEditedDataSource,
@@ -46,7 +58,6 @@ import {
 } from './utils';
 
 import './styles.scss';
-import listStyles from 'container/PipelinePage/PipelineListsView/PipelineListsView.module.scss';
 
 function PipelinesListEmptyState(): JSX.Element {
 	const { t } = useTranslation(['pipeline']);
@@ -55,7 +66,7 @@ function PipelinesListEmptyState(): JSX.Element {
 			className="logs-pipelines-empty-state-centered-container"
 			data-testid="pipelines-empty-state"
 		>
-			<div className="logs-pipelines-empty-state-card">
+			<Card size="small">
 				<div className="logs-pipelines-empty-state-centered-container">
 					<iframe
 						className="logs-pipelines-empty-state-video-iframe"
@@ -86,7 +97,7 @@ function PipelinesListEmptyState(): JSX.Element {
 						</Typography>
 					</div>
 				</div>
-			</div>
+			</Card>
 		</div>
 	);
 }
@@ -100,10 +111,9 @@ function PipelineListsView({
 	refetchPipelineLists,
 }: PipelineListsViewProps): JSX.Element {
 	const { showErrorModal } = useErrorModal();
-	const pipelineForm = useForm<PipelineFormValues>({ mode: 'onChange' });
+	const [pipelineForm] = Form.useForm<PipelineData>();
 	const { t } = useTranslation(['pipeline', 'common']);
-	const [alert, setAlert] = useState<AlertMessage>();
-	const [isAlertOpen, setIsAlertOpen] = useState(false);
+	const [modal, contextHolder] = Modal.useModal();
 	const { notifications } = useNotifications();
 	const [pipelineSearchValue, setPipelineSearchValue] = useState<string>('');
 	const [prevPipelineData, setPrevPipelineData] = useState<Array<PipelineData>>(
@@ -148,7 +158,7 @@ function PipelineListsView({
 	const [selectedPipelineData, setSelectedPipelineData] =
 		useState<PipelineData>();
 
-	const [expandedRowKeys, setExpandedRowKeys] = useState<Array<string>>([]);
+	const [expandedRowKeys, setExpandedRowKeys] = useState<Array<string>>();
 	const [showSaveButton, setShowSaveButton] = useState<string>();
 	const isEditingActionMode = isActionMode === ActionMode.Editing;
 
@@ -161,28 +171,39 @@ function PipelineListsView({
 		);
 	}, [currPipelineData, pipelineSearchValue]);
 
-	const handleAlert = useCallback((message: AlertMessage): void => {
-		setAlert(message);
-		setIsAlertOpen(true);
-	}, []);
-
-	const onAlertConfirm = (): void => {
-		alert?.onOk();
-		setIsAlertOpen(false);
-	};
-
-	const onAlertCancel = (): void => {
-		alert?.onCancel?.();
-		setIsAlertOpen(false);
-	};
+	const handleAlert = useCallback(
+		({
+			title,
+			descrition,
+			buttontext,
+			onCancel,
+			onOk,
+			className,
+		}: AlertMessage) => {
+			modal.confirm({
+				title: <AlertModalTitle>{title}</AlertModalTitle>,
+				icon: <CircleAlert size="xl" className="modal-icon-container" />,
+				content: <AlertContentWrapper>{descrition}</AlertContentWrapper>,
+				okText: (
+					<span className={`${className}-ok-text`} data-testid="pipeline-alert-ok">
+						{buttontext}
+					</span>
+				),
+				cancelText: <span>{t('cancel')}</span>,
+				onOk,
+				className,
+				onCancel,
+			});
+		},
+		[modal, t],
+	);
 
 	const pipelineEditAction = useCallback(
 		(record: PipelineData) => (): void => {
 			setActionType(ActionType.EditPipeline);
 			setSelectedPipelineData(record);
-			pipelineForm.reset({
-				name: record.name,
-				description: record.description,
+			pipelineForm.setFieldsValue({
+				...record,
 				filter: mapTagFilterToCanonicalOperators(record.filter),
 			});
 		},
@@ -208,8 +229,8 @@ function PipelineListsView({
 				title: `${t('delete_pipeline')} : ${record.name}?`,
 				descrition: t('delete_pipeline_description'),
 				buttontext: t('delete'),
-				color: 'danger',
 				onOk: pipelineDeleteHandler(record),
+				className: 'delete-pipeline',
 			});
 		},
 		[handleAlert, pipelineDeleteHandler, t],
@@ -243,14 +264,15 @@ function PipelineListsView({
 	);
 
 	const columns = useMemo(() => {
-		const fieldColumns = getTableColumn<PipelineData>(pipelineColumns);
+		const fieldColumns = getTableColumn(pipelineColumns);
 		if (isEditingActionMode) {
 			fieldColumns.push(
 				{
 					title: 'Actions',
+					dataIndex: 'smartAction',
 					key: 'smartAction',
 					align: 'center',
-					render: (record): JSX.Element => (
+					render: (_value, record): JSX.Element => (
 						<PipelineActions
 							pipeline={record}
 							editAction={pipelineEditAction(record)}
@@ -260,10 +282,11 @@ function PipelineListsView({
 				},
 				{
 					title: '',
+					dataIndex: 'enabled',
 					key: 'enabled',
-					render: (record): JSX.Element => (
+					render: (value, record) => (
 						<DragAction
-							isEnabled={record.enabled}
+							isEnabled={value}
 							onChange={(checked: boolean): void =>
 								onSwitchPipelineChange(checked, record)
 							}
@@ -274,9 +297,12 @@ function PipelineListsView({
 		} else {
 			fieldColumns.push({
 				title: 'Actions',
+				dataIndex: 'smartAction',
 				key: 'smartAction',
 				align: 'center',
-				render: (record): JSX.Element => <PreviewAction pipeline={record} />,
+				render: (_value, record): JSX.Element => (
+					<PreviewAction pipeline={record} />
+				),
 			});
 		}
 		return fieldColumns;
@@ -321,7 +347,6 @@ function PipelineListsView({
 					title: t('reorder_pipeline'),
 					descrition: t('reorder_pipeline_description'),
 					buttontext: t('reorder'),
-					color: 'primary',
 					onOk: updatePipelineSequence(updatedRows),
 					onCancel: onCancelPipelineSequence(rawData),
 				});
@@ -364,7 +389,7 @@ function PipelineListsView({
 
 	const onExpand = useCallback(
 		(expanded: boolean, record: PipelineData): void => {
-			const keys: Array<string> = [];
+			const keys = [];
 			if (expanded && record.id) {
 				keys.push(record?.id);
 			}
@@ -374,18 +399,37 @@ function PipelineListsView({
 		[],
 	);
 
+	const getExpandIcon = (
+		expanded: boolean,
+		onExpand: (record: PipelineData, e: React.MouseEvent<HTMLElement>) => void,
+		record: PipelineData,
+	): JSX.Element => (
+		<TableExpandIcon expanded={expanded} onExpand={onExpand} record={record} />
+	);
+
 	const addNewPipelineHandler = useCallback((): void => {
 		setActionType(ActionType.AddPipeline);
-		pipelineForm.reset({
-			name: undefined,
-			description: undefined,
-			filter: undefined,
-		});
+		pipelineForm.resetFields();
 
 		logEvent('Logs: Pipelines: Clicked Add New Pipeline', {
 			source: 'signoz-ui',
 		});
 	}, [setActionType, pipelineForm]);
+
+	const footer = useCallback((): JSX.Element | undefined => {
+		if (isEditingActionMode) {
+			return (
+				<FooterButton
+					type="link"
+					onClick={addNewPipelineHandler}
+					icon={<Plus size="lg" />}
+				>
+					{t('add_new_pipeline')}
+				</FooterButton>
+			);
+		}
+		return undefined;
+	}, [isEditingActionMode, addNewPipelineHandler, t]);
 
 	const getModifiedJsonFlatteningConfigs = useCallback(
 		() =>
@@ -495,10 +539,22 @@ function PipelineListsView({
 		setExpandedRowKeys([]);
 	}, [prevPipelineData, setActionMode]);
 
-	const rowKeys = useMemo(
-		() => visibleCurrPipelines.map((pipeline) => String(pipeline.id)),
-		[visibleCurrPipelines],
-	);
+	const onRowHandler = (
+		_data: PipelineData,
+		index?: number,
+	): React.HTMLAttributes<unknown> =>
+		({
+			index,
+			moveRow: movePipelineRow,
+			'data-testid': 'pipeline-row',
+		}) as React.HTMLAttributes<unknown>;
+
+	const expandableConfig: ExpandableConfig<PipelineData> = {
+		expandedRowKeys,
+		onExpand,
+		expandIcon: ({ expanded, onExpand, record }: ExpandRowConfig) =>
+			getExpandIcon(expanded, onExpand, record),
+	};
 
 	const logEventCalledRef = useRef(false);
 	useEffect(() => {
@@ -512,19 +568,7 @@ function PipelineListsView({
 
 	return (
 		<>
-			<AlertDialog
-				open={isAlertOpen}
-				testId="pipeline-alert"
-				title={alert?.title ?? ''}
-				titleIcon={<CircleAlert />}
-				color={alert?.color ?? 'primary'}
-				confirmText={alert?.buttontext ?? ''}
-				cancelText={t('cancel')}
-				onConfirm={onAlertConfirm}
-				onCancel={onAlertCancel}
-			>
-				{alert?.descrition}
-			</AlertDialog>
+			{contextHolder}
 			<AddNewPipeline
 				form={pipelineForm}
 				isActionType={isActionType}
@@ -545,42 +589,24 @@ function PipelineListsView({
 			{prevPipelineData?.length > 0 || currPipelineData?.length > 0 ? (
 				<>
 					<PipelinesSearchSection setPipelineSearchValue={setPipelineSearchValue} />
-					<div className={listStyles.listContainer}>
+					<Container>
 						<ModeAndConfiguration
 							isActionMode={isActionMode}
 							version={pipelineData?.version}
 						/>
-						<SortableTable
-							rowKeys={rowKeys}
-							disabled={!isEditingActionMode}
-							onMove={movePipelineRow}
-						>
-							<PipelineTable
+						<DndProvider backend={HTML5Backend}>
+							<Table
+								rowKey="id"
 								columns={columns}
-								data={visibleCurrPipelines}
-								rowTestId="pipeline-row"
-								expandable={{
-									expandedRowKeys,
-									onExpand,
-									renderExpandedRow: expandedRowView,
-								}}
-								footer={
-									isEditingActionMode && (
-										<div className={listStyles.footerButtonWrapper}>
-											<Button
-												size="md"
-												variant="link"
-												color="primary"
-												prefix={<Plus />}
-												onClick={addNewPipelineHandler}
-											>
-												{t('add_new_pipeline')}
-											</Button>
-										</div>
-									)
-								}
+								expandedRowRender={expandedRowView}
+								expandable={expandableConfig}
+								components={tableComponents}
+								dataSource={visibleCurrPipelines}
+								onRow={onRowHandler}
+								footer={footer}
+								pagination={false}
 							/>
-						</SortableTable>
+						</DndProvider>
 						{isEditingActionMode && (
 							<SaveConfigButton
 								showSaveButton={Boolean(showSaveButton)}
@@ -588,12 +614,12 @@ function PipelineListsView({
 								onCancelConfigurationHandler={onCancelConfigurationHandler}
 							/>
 						)}
-					</div>
+					</Container>
 				</>
 			) : (
-				<div className={listStyles.listContainer}>
+				<Container>
 					<PipelinesListEmptyState />
-				</div>
+				</Container>
 			)}
 		</>
 	);
@@ -608,13 +634,19 @@ interface PipelineListsViewProps {
 	refetchPipelineLists: VoidFunction;
 }
 
+interface ExpandRowConfig {
+	expanded: boolean;
+	onExpand: (record: PipelineData, e: React.MouseEvent<HTMLElement>) => void;
+	record: PipelineData;
+}
+
 export interface AlertMessage {
 	title: string;
 	descrition: string;
 	buttontext: string;
 	onOk: VoidFunction;
-	color: AlertDialogColorType;
 	onCancel?: VoidFunction;
+	className?: string;
 }
 
 export default PipelineListsView;

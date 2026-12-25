@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Color } from '@signozhq/design-tokens';
+import { Button } from 'antd';
 import { Badge } from '@signozhq/ui/badge';
-import { Button } from '@signozhq/ui/button';
-import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { TimelineFilter } from 'container/AlertHistory/types';
 import { Undo } from '@signozhq/icons';
 
@@ -12,7 +11,7 @@ interface Tab {
 	value: string;
 	label: string | JSX.Element;
 	disabled?: boolean;
-	icon?: JSX.Element;
+	icon?: string | JSX.Element;
 	isBeta?: boolean;
 	/** Optional `data-testid` for the tab button. */
 	testId?: string;
@@ -23,15 +22,15 @@ interface TimelineTabsProps {
 	onSelectTab?: (selectedTab: TimelineFilter) => void;
 	initialSelectedTab?: string;
 	hasResetButton?: boolean;
+	buttonMinWidth?: string;
 }
-
-const DEFAULT_ON_SELECT_TAB = (): void => {};
 
 function Tabs2({
 	tabs,
-	onSelectTab = DEFAULT_ON_SELECT_TAB,
-	initialSelectedTab = '',
-	hasResetButton = false,
+	onSelectTab,
+	initialSelectedTab,
+	hasResetButton,
+	buttonMinWidth = '114px',
 }: TimelineTabsProps): JSX.Element {
 	const [selectedTab, setSelectedTab] = useState<string>(
 		initialSelectedTab || tabs[0].value,
@@ -48,41 +47,45 @@ function Tabs2({
 		<div className="tabs-wrapper">
 			{hasResetButton && selectedTab !== tabs[0].value && (
 				<Button
-					variant="outlined"
-					color="secondary"
-					size="md"
+					value="Reset"
+					className="tab reset-button"
 					onClick={(): void => handleTabClick(tabs[0].value)}
-					prefix={<Undo size={14} color={Color.TEXT_VANILLA_400} />}
+					icon={<Undo size={14} color={Color.TEXT_VANILLA_400} />}
 				>
 					Reset
 				</Button>
 			)}
-			<ToggleGroup
-				type="single"
-				variant="outlined"
-				color="secondary"
-				size="md"
-				value={selectedTab}
-				onChange={handleTabClick}
-				items={tabs.map((tab) => ({
-					value: tab.value,
-					label: tab.isBeta ? (
-						<>
-							{tab.label}
+			<Button.Group>
+				{tabs.map((tab) => (
+					<Button
+						key={tab.value}
+						value={tab.value}
+						className={`tab ${selectedTab === tab.value ? 'selected' : ''}`}
+						onClick={(): void => handleTabClick(tab.value)}
+						disabled={tab.disabled}
+						icon={tab.icon}
+						style={{ minWidth: buttonMinWidth }}
+						data-testid={tab.testId}
+					>
+						{tab.label}
+
+						{tab.isBeta && (
 							<Badge variant="solid" color="primary">
 								Beta
 							</Badge>
-						</>
-					) : (
-						tab.label
-					),
-					prefix: tab.icon,
-					testId: tab.testId,
-					...(tab.disabled ? { disabled: true, disabledTooltip: undefined } : {}),
-				}))}
-			/>
+						)}
+					</Button>
+				))}
+			</Button.Group>
 		</div>
 	);
 }
+
+Tabs2.defaultProps = {
+	initialSelectedTab: '',
+	onSelectTab: (): void => {},
+	hasResetButton: false,
+	buttonMinWidth: '114px',
+};
 
 export default Tabs2;

@@ -13,7 +13,7 @@ type AlertStateProps = {
 
 export default function AlertState({
 	state,
-	showLabel = false,
+	showLabel,
 	testId,
 }: AlertStateProps): JSX.Element {
 	let icon;
@@ -71,3 +71,8 @@ export default function AlertState({
 		</div>
 	);
 }
+
+AlertState.defaultProps = {
+	showLabel: false,
+	testId: undefined,
+};

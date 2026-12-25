@@ -5,12 +5,12 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
 import cx from 'classnames';
 import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
 import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
 import { Tooltip } from '@signozhq/ui/tooltip';
+import type { UploadFile } from 'antd';
 import type { ManualReferenceDTO } from '@signozhq/noz-client';
 import { useListDashboardsForUserV2 } from 'api/generated/services/dashboard';
 import { useListRulesV3 } from 'api/generated/services/rules';
@@ -21,6 +21,9 @@ import type {
 } from 'api/generated/services/sigNoz.schemas';
 import { useQueryService } from 'hooks/useQueryService';
 // eslint-disable-next-line
+import { useSelector } from 'react-redux';
+import { AppState } from 'store/reducers';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { MessageAttachment } from '../../types';
 import { useVariant } from '../../VariantContext';
@@ -40,13 +43,6 @@ import {
 	MAX_MENTIONS,
 	toMention,
 } from './contextPicker';
-
-interface PendingFile {
-	uid: string;
-	name: string;
-	type?: string;
-	originFileObj?: File;
-}
 
 interface ChatInputProps {
 	/** The chat whose unsent message the field holds. */
@@ -123,11 +119,13 @@ export default function ChatInput({
 	page,
 	onDismissPage,
 }: ChatInputProps): JSX.Element {
-	const selectedTime = useAppSelectedTime();
+	const { selectedTime } = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 	const isCompact = useVariant() === 'panel';
 	const { text, setText, selectedContexts, setSelectedContexts } =
 		useComposerDraft(conversationId);
-	const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([]);
+	const [pendingFiles, setPendingFiles] = useState<UploadFile[]>([]);
 	const [isContextPickerOpen, setIsContextPickerOpen] = useState(false);
 	const [activeContextCategory, setActiveContextCategory] =
 		useState<ContextCategory>('Dashboards');

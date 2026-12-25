@@ -1,18 +1,27 @@
+import { VirtuosoMockContext } from 'react-virtuoso';
 import {
 	fireEvent,
 	render,
+	RenderResult,
 	screen,
 	userEvent,
 	waitFor,
 } from 'tests/test-utils';
-import { mockVirtualListLayout } from 'tests/virtualListLayout';
 
 import CustomMultiSelect from '../CustomMultiSelect';
 
 // Mock scrollIntoView which isn't available in JSDOM
 window.HTMLElement.prototype.scrollIntoView = jest.fn();
 
-mockVirtualListLayout({ viewportHeight: 300, itemHeight: 100 });
+// Helper function to render with VirtuosoMockContext
+const renderWithVirtuoso = (component: React.ReactElement): RenderResult =>
+	render(
+		<VirtuosoMockContext.Provider
+			value={{ viewportHeight: 300, itemHeight: 100 }}
+		>
+			{component}
+		</VirtuosoMockContext.Provider>,
+	);
 
 // Mock options data
 const mockOptions = [
@@ -30,7 +39,7 @@ describe('CustomMultiSelect - Retry Functionality', () => {
 		const mockOnRetry = jest.fn();
 		const errorMessage = 'Internal Server Error (500)';
 
-		render(
+		renderWithVirtuoso(
 			<CustomMultiSelect
 				options={mockOptions}
 				errorMessage={errorMessage}
@@ -57,7 +66,7 @@ describe('CustomMultiSelect - Retry Functionality', () => {
 		const mockOnRetry = jest.fn();
 		const errorMessage = 'Bad Request (400)';
 
-		render(
+		renderWithVirtuoso(
 			<CustomMultiSelect
 				options={mockOptions}
 				errorMessage={errorMessage}
@@ -84,7 +93,7 @@ describe('CustomMultiSelect - Retry Functionality', () => {
 		const mockOnRetry = jest.fn();
 		const errorMessage = 'Internal Server Error (500)';
 
-		render(
+		renderWithVirtuoso(
 			<CustomMultiSelect
 				options={mockOptions}
 				errorMessage={errorMessage}

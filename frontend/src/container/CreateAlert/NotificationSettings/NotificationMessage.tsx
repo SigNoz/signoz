@@ -1,5 +1,4 @@
-import { Tooltip } from '@signozhq/ui/tooltip';
-import { Input } from '@signozhq/ui/input';
+import { Input, Tooltip } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { Info } from '@signozhq/icons';
 
@@ -92,7 +91,6 @@ function NotificationMessage(): JSX.Element {
 				</div>
 			</div>
 			<Input.TextArea
-				enterKeyHint="enter"
 				value={notificationSettings.description}
 				onChange={(e): void =>
 					setNotificationSettings({
@@ -100,7 +98,6 @@ function NotificationMessage(): JSX.Element {
 						payload: e.target.value,
 					})
 				}
-				rows={6}
 				placeholder="Enter notification message..."
 			/>
 		</div>

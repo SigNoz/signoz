@@ -119,16 +119,15 @@ export const selectMetric = async (
 	metricName: string,
 ): Promise<void> => {
 	const field = within(canvasElement).getByTestId('metric-name-selector-0');
-	const trigger = field.matches('[role=combobox]')
-		? field
-		: within(field).getByRole('combobox');
-	await userEvent.click(trigger);
-	await screen.findByRole('listbox');
-	await userEvent.keyboard(metricName);
+	const input = within(field).getByRole('combobox');
+	await userEvent.click(input);
+	await userEvent.type(input, metricName);
 	const option = await waitFor(async () => {
-		const match = screen
-			.queryAllByRole('option')
-			.find((candidate) => candidate.textContent?.includes(metricName));
+		const match = Array.from(
+			document.querySelectorAll<HTMLElement>(
+				'.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option',
+			),
+		).find((candidate) => candidate.textContent?.includes(metricName));
 		await expect(match).toBeDefined();
 		return match as HTMLElement;
 	});

@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from 'react-query';
 import {
 	getGetDashboardV2QueryKey,
 	// eslint-disable-next-line no-restricted-imports -- this hook is the one sanctioned caller of patchDashboardV2; everything else goes through patchAsync.
@@ -14,12 +14,6 @@ import APIError from 'types/api/error';
 import { applyJsonPatch } from '../optimistic/applyJsonPatch';
 import { useDashboardStore } from '../store/useDashboardStore';
 import { useTranslation } from 'react-i18next';
-
-/** The dashboard is named per call: it can change while a patch is in flight. */
-interface OptimisticPatchVariables {
-	id: string;
-	ops: DashboardtypesJSONPatchOperationDTO[];
-}
 
 /** Cached dashboard snapshot, kept for rollback on error. */
 interface OptimisticPatchContext {
@@ -47,17 +41,16 @@ export function useOptimisticPatch(
 	const { t } = useTranslation('dashboard');
 	const readOnly = useDashboardStore((s) => s.readOnly);
 	const queryClient = useQueryClient();
+	const queryKey = getGetDashboardV2QueryKey({ id: dashboardId });
+
 	const mutation = useMutation<
 		Awaited<ReturnType<typeof patchDashboardV2>>,
 		APIError,
-		OptimisticPatchVariables,
+		DashboardtypesJSONPatchOperationDTO[],
 		OptimisticPatchContext
-	>({
-		mutationFn: ({ id, ops }) => patchDashboardV2({ id }, ops),
-
-		onMutate: async ({ id, ops }) => {
-			const queryKey = getGetDashboardV2QueryKey({ id });
-			await queryClient.cancelQueries({ queryKey });
+	>((ops) => patchDashboardV2({ id: dashboardId }, ops), {
+		onMutate: async (ops) => {
+			await queryClient.cancelQueries(queryKey);
 			const previous = queryClient.getQueryData<GetDashboardV2200>(queryKey);
 			if (previous?.data) {
 				// Ops are rooted at the DTO's `/spec`, so patch `.data`, keep the envelope.
@@ -68,21 +61,14 @@ export function useOptimisticPatch(
 			}
 			return { previous };
 		},
-
-		onError: (_error, { id }, context) => {
+		onError: (_error, _ops, context) => {
 			if (context?.previous) {
-				queryClient.setQueryData(
-					getGetDashboardV2QueryKey({ id }),
-					context.previous,
-				);
+				queryClient.setQueryData(queryKey, context.previous);
 			}
 		},
-
-		onSuccess: (response, { id }) => {
-			queryClient.setQueryData<GetDashboardV2200>(
-				getGetDashboardV2QueryKey({ id }),
-				(prev) =>
-					prev ? { ...prev, data: response.data } : (response as GetDashboardV2200),
+		onSuccess: (response) => {
+			queryClient.setQueryData<GetDashboardV2200>(queryKey, (prev) =>
+				prev ? { ...prev, data: response.data } : (response as GetDashboardV2200),
 			);
 		},
 	});
@@ -100,20 +86,18 @@ export function useOptimisticPatch(
 			// Defense-in-depth against a lock, read straight from the cache this hook
 			// already owns. Permission is enforced by the UI and, definitively, by the
 			// backend — checking it here would drag authz into every mutation.
-			const cached = queryClient.getQueryData<GetDashboardV2200>(
-				getGetDashboardV2QueryKey({ id: dashboardId }),
-			);
+			const cached = queryClient.getQueryData<GetDashboardV2200>(queryKey);
 			if (cached?.data?.locked) {
 				return Promise.reject(new Error(t('dashboard_locked')));
 			}
-			return mutateAsync({ id: dashboardId, ops });
+			return mutateAsync(ops);
 		},
-		[readOnly, queryClient, dashboardId, mutateAsync, t],
+		[readOnly, queryClient, queryKey, mutateAsync, t],
 	);
 
 	return {
 		patchAsync,
-		isPatching: mutation.isPending,
+		isPatching: mutation.isLoading,
 		error: mutation.error ?? null,
 	};
 }

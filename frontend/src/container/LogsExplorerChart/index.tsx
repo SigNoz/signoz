@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo, useRef } from 'react';
-import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
-import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
-import { useAppPathname } from 'lib/router/useAppPathname';
+// eslint-disable-next-line no-restricted-imports
+import { useDispatch, useSelector } from 'react-redux';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import Spinner from 'components/Spinner';
 import { QueryParams } from 'constants/query';
 import BarChart from 'lib/visualization/charts/BarChart/BarChart';
@@ -12,6 +12,9 @@ import GetMinMax from 'lib/getMinMax';
 import { LegendPosition } from 'lib/uPlotV2/components/types';
 import { StackMode } from 'lib/uPlotV2/config/types';
 import { useTimezone } from 'providers/Timezone';
+import { UpdateTimeInterval } from 'store/actions';
+import { AppState } from 'store/reducers';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { LogsExplorerChartProps } from './LogsExplorerChart.interfaces';
 import { useLogsExplorerChartConfig } from './useLogsExplorerChartConfig';
@@ -29,12 +32,15 @@ function LogsExplorerChart({
 	isLogsExplorerViews = false,
 	isShowingLiveLogs = false,
 }: LogsExplorerChartProps): JSX.Element {
+	const dispatch = useDispatch();
 	const urlQuery = useUrlQuery();
-	const pathname = useAppPathname();
+	const location = useAppLocation();
 	const { safeNavigate } = useSafeNavigate();
 
 	// Access global time state for min/max range
-	const { minTime, maxTime } = useAppTimeRange();
+	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 
 	const onDragSelect = useCallback(
 		(start: number, end: number): void => {
@@ -47,7 +53,7 @@ function LogsExplorerChart({
 			const endTimestamp = Math.trunc(end);
 
 			if (startTimestamp !== endTimestamp) {
-				updateTimeInterval('custom', [startTimestamp, endTimestamp]);
+				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
 			}
 
 			const { maxTime, minTime } = GetMinMax('custom', [
@@ -60,10 +66,10 @@ function LogsExplorerChart({
 			urlQuery.delete(QueryParams.relativeTime);
 			// Remove Hidden Filters from URL query parameters on time change
 			urlQuery.delete(QueryParams.activeLogId);
-			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
+			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
 			safeNavigate(generatedUrl);
 		},
-		[pathname, safeNavigate, urlQuery, isShowingLiveLogs],
+		[dispatch, location.pathname, safeNavigate, urlQuery, isShowingLiveLogs],
 	);
 
 	// uPlot plots the series on a seconds-based x scale

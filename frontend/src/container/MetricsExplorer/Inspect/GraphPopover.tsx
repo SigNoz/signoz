@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import { createPortal } from 'react-dom';
-import { Button } from '@signozhq/ui/button';
+import { Button, Card } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { ArrowRight } from '@signozhq/icons';
 
@@ -43,7 +42,7 @@ function GraphPopover({
 			: null;
 	}, [timeSeries, closestTimestamp, value]);
 
-	return createPortal(
+	return (
 		<div
 			style={{
 				top: y + 10,
@@ -52,7 +51,7 @@ function GraphPopover({
 			ref={popoverRef}
 			className="inspect-graph-popover"
 		>
-			<div className="inspect-graph-popover-content">
+			<Card className="inspect-graph-popover-content" size="small">
 				<div className="inspect-graph-popover-row">
 					<Typography
 						variant="paragraph"
@@ -76,13 +75,7 @@ function GraphPopover({
 					</Typography>
 				</div>
 				<div className="inspect-graph-popover-button-row">
-					<Button
-						variant="solid"
-						color="primary"
-						size="sm"
-						suffix={<ArrowRight size={10} />}
-						onClick={openInExpandedView}
-					>
+					<Button size="small" type="primary" onClick={openInExpandedView}>
 						<Typography
 							variant="paragraph"
 							size="base"
@@ -93,11 +86,11 @@ function GraphPopover({
 						>
 							View details
 						</Typography>
+						<ArrowRight size={10} />
 					</Button>
 				</div>
-			</div>
-		</div>,
-		document.body,
+			</Card>
+		</div>
 	);
 }
 

@@ -1,5 +1,5 @@
 import { Color } from '@signozhq/design-tokens';
-import { Button } from '@signozhq/ui/button';
+import { Button } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { Info } from '@signozhq/icons';
 
@@ -22,11 +22,7 @@ function MetricDetailsErrorState({
 			>
 				{errorMessage}
 			</Typography>
-			{refetch && (
-				<Button variant="outlined" color="secondary" size="md" onClick={refetch}>
-					Retry
-				</Button>
-			)}
+			{refetch && <Button onClick={refetch}>Retry</Button>}
 		</div>
 	);
 }

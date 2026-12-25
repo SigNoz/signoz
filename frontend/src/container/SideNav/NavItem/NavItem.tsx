@@ -1,7 +1,5 @@
-import { memo } from 'react';
-import { usePrefetchRoute } from 'AppRoutes/usePrefetchRoute';
+import { Tooltip } from 'antd';
 import { Badge } from '@signozhq/ui/badge';
-import { Tooltip } from '@signozhq/ui/tooltip';
 import cx from 'classnames';
 import { Pin, PinOff } from '@signozhq/icons';
 
@@ -9,22 +7,19 @@ import { SidebarItem } from '../sideNav.types';
 
 import './NavItem.styles.scss';
 
-function NavItem({
+export default function NavItem({
 	item,
 	isActive,
 	onClick,
 	isDisabled,
 	onTogglePin,
-	isPinned = false,
-	showIcon = false,
+	isPinned,
+	showIcon,
 	dataTestId,
 }: {
 	item: SidebarItem;
 	isActive: boolean;
-	onClick: (
-		event: React.MouseEvent<HTMLDivElement, MouseEvent>,
-		item: SidebarItem,
-	) => void;
+	onClick: (event: React.MouseEvent<HTMLDivElement, MouseEvent>) => void;
 	isDisabled: boolean;
 	onTogglePin?: (item: SidebarItem) => void;
 	isPinned?: boolean;
@@ -32,8 +27,6 @@ function NavItem({
 	dataTestId?: string;
 }): JSX.Element {
 	const { label, icon, isBeta, isNew, isEarlyAccess, tooltip } = item;
-
-	const { onHoverStart, onHoverEnd } = usePrefetchRoute(String(item.key));
 
 	const handleTogglePinClick = (
 		event: React.MouseEvent<SVGSVGElement, MouseEvent>,
@@ -53,10 +46,8 @@ function NavItem({
 				if (isDisabled) {
 					return;
 				}
-				onClick(event, item);
+				onClick(event);
 			}}
-			onPointerEnter={isDisabled ? undefined : onHoverStart}
-			onPointerLeave={onHoverEnd}
 			data-testid={dataTestId}
 		>
 			{showIcon && <div className="nav-item-active-marker" />}
@@ -94,7 +85,7 @@ function NavItem({
 				)}
 
 				{onTogglePin && !isPinned && (
-					<Tooltip title="Add to shortcuts" side="right">
+					<Tooltip title="Add to shortcuts" placement="right">
 						<Pin
 							size={12}
 							className="nav-item-pin-icon"
@@ -107,7 +98,7 @@ function NavItem({
 				)}
 
 				{onTogglePin && isPinned && (
-					<Tooltip title="Remove from shortcuts" side="right">
+					<Tooltip title="Remove from shortcuts" placement="right">
 						<PinOff
 							size={12}
 							className="nav-item-pin-icon"
@@ -124,10 +115,15 @@ function NavItem({
 
 	// Only non-pinnable items set `tooltip`; it would nest with the pin tooltip.
 	return (
-		<Tooltip title={tooltip} side="right">
+		<Tooltip title={tooltip} placement="right">
 			{navItem}
 		</Tooltip>
 	);
 }
 
-export default memo(NavItem);
+NavItem.defaultProps = {
+	onTogglePin: undefined,
+	isPinned: false,
+	showIcon: false,
+	dataTestId: undefined,
+};

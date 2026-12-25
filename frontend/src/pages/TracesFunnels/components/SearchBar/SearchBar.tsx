@@ -1,9 +1,7 @@
 import { ChangeEvent } from 'react';
 import { Color } from '@signozhq/design-tokens';
 import { Input } from '@signozhq/ui/input';
-import { Button } from '@signozhq/ui/button';
-import { Tooltip } from '@signozhq/ui/tooltip';
-import { Popover } from '@signozhq/ui/popover';
+import { Button, Popover, Tooltip } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { ArrowDownWideNarrow, Check, Plus, Search } from '@signozhq/icons';
 import { useAppContext } from 'providers/App/App';
@@ -31,63 +29,54 @@ function SearchBar({
 	return (
 		<div className="search">
 			<Popover
-				side="bottom"
-				align="end"
-				width={140}
-				nativeButton
-				trigger={
-					<Button
-						variant="outlined"
-						color="secondary"
-						size="md"
-						testId="traces-funnels-sort-btn"
-						prefix={<ArrowDownWideNarrow size={12} data-testid="sort-by" />}
-					>
-						Sort
-					</Button>
+				trigger="click"
+				content={
+					<div className="sort-popover-content">
+						<Typography
+							variant="uppercase"
+							size="small"
+							weight="bold"
+							color="secondary"
+							as="span"
+							display="inline-block"
+							paddingTop={6}
+							paddingRight={8}
+							paddingBottom={3}
+							paddingLeft={7}
+							textOverflow="wrap"
+						>
+							Sort By
+						</Typography>
+						<Button
+							type="text"
+							className="sort-popover-content__button"
+							onClick={(): void => onSort('created_at')}
+						>
+							Last created
+							{sortOrder.columnKey === 'created_at' && <Check size={14} />}
+						</Button>
+						<Button
+							type="text"
+							className="sort-popover-content__button"
+							onClick={(): void => onSort('updated_at')}
+						>
+							Last updated
+							{sortOrder.columnKey === 'updated_at' && <Check size={14} />}
+						</Button>
+					</div>
 				}
+				rootClassName="sort-popover"
+				placement="bottomRight"
+				arrow={false}
 			>
-				<div className="sort-popover-content">
-					<Typography
-						variant="uppercase"
-						size="small"
-						weight="bold"
-						color="secondary"
-						as="span"
-						display="inline-block"
-						paddingTop={6}
-						paddingRight={8}
-						paddingBottom={3}
-						paddingLeft={7}
-						textOverflow="wrap"
-					>
-						Sort By
-					</Typography>
-					<Button
-						variant="ghost"
-						color="secondary"
-						size="md"
-						width="100%"
-						onClick={(): void => onSort('created_at')}
-						suffix={
-							sortOrder.columnKey === 'created_at' ? <Check size={14} /> : undefined
-						}
-					>
-						Last created
-					</Button>
-					<Button
-						variant="ghost"
-						color="secondary"
-						size="md"
-						width="100%"
-						onClick={(): void => onSort('updated_at')}
-						suffix={
-							sortOrder.columnKey === 'updated_at' ? <Check size={14} /> : undefined
-						}
-					>
-						Last updated
-					</Button>
-				</div>
+				<Button
+					type="text"
+					className="search__sort-btn"
+					data-testid="traces-funnels-sort-btn"
+				>
+					<ArrowDownWideNarrow size={12} data-testid="sort-by" />
+					<div className="search__sort-btn-text">Sort</div>
+				</Button>
 			</Popover>
 			<div className="search__input">
 				<Input
@@ -112,14 +101,12 @@ function SearchBar({
 				}
 			>
 				<Button
-					variant="solid"
-					color="primary"
-					size="md"
-					prefix={<Plus size={16} />}
-					testId="traces-funnels-new-btn"
+					type="primary"
+					icon={<Plus size={16} />}
+					className="search__new-btn"
+					data-testid="traces-funnels-new-btn"
 					onClick={onCreateFunnel}
 					disabled={!hasEditPermission}
-					disabledTooltip={undefined}
 				>
 					New funnel
 				</Button>

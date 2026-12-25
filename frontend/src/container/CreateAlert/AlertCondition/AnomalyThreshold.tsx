@@ -1,9 +1,9 @@
 import { Button } from '@signozhq/ui/button';
+import { Select } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { Plus } from '@signozhq/icons';
 
-import OptionSelect from '../components/OptionSelect/OptionSelect';
 import { useCreateAlertState } from '../context';
 import {
 	ANOMALY_ALGORITHM_OPTIONS,
@@ -12,12 +12,18 @@ import {
 	ANOMALY_THRESHOLD_OPERATOR_OPTIONS,
 	INITIAL_ANOMALY_THRESHOLD,
 } from '../context/constants';
+import {
+	AlertThresholdMatchType,
+	AlertThresholdOperator,
+} from '../context/types';
 import EvaluationSettings from '../EvaluationSettings/EvaluationSettings';
 import { normalizeMatchType, normalizeOperator } from '../utils';
 import ThresholdItem from './ThresholdItem';
 import { AnomalyAndThresholdProps } from './types';
 import { useThresholdList } from './useThresholdList';
 import { getQueryNames, RoutingPolicyBanner } from './utils';
+
+import styles from './AnomalyThreshold.module.scss';
 
 function AnomalyThreshold({
 	channels,
@@ -63,12 +69,10 @@ function AnomalyThreshold({
 					>
 						Send a notification when
 					</Typography>
-					<OptionSelect
+					<Select
 						value={thresholdState.selectedQuery}
-						testId="query-select"
-						width={80}
-						ariaLabel="Query"
-						placeholder="Query"
+						data-testid="query-select"
+						className={styles.querySelect}
 						onChange={(value): void => {
 							setThresholdState({
 								type: 'SET_SELECTED_QUERY',
@@ -88,14 +92,13 @@ function AnomalyThreshold({
 					>
 						is
 					</Typography>
-					<OptionSelect
+					<Select
 						value={
-							normalizeOperator(thresholdState.operator) ?? thresholdState.operator
+							(normalizeOperator(thresholdState.operator) ??
+								thresholdState.operator) as AlertThresholdOperator
 						}
-						testId="operator-select"
-						width={180}
-						ariaLabel="Operator"
-						placeholder="Select operator"
+						data-testid="operator-select"
+						className={styles.operatorSelect}
 						onChange={(value): void => {
 							setThresholdState({
 								type: 'SET_OPERATOR',
@@ -115,14 +118,13 @@ function AnomalyThreshold({
 					>
 						the prediction
 					</Typography>
-					<OptionSelect
+					<Select
 						value={
-							normalizeMatchType(thresholdState.matchType) ?? thresholdState.matchType
+							(normalizeMatchType(thresholdState.matchType) ??
+								thresholdState.matchType) as AlertThresholdMatchType
 						}
-						testId="match-type-select"
-						width={180}
-						ariaLabel="Match type"
-						placeholder="Select match type"
+						data-testid="match-type-select"
+						className={styles.matchTypeSelect}
 						onChange={(value): void => {
 							setThresholdState({
 								type: 'SET_MATCH_TYPE',
@@ -158,12 +160,10 @@ function AnomalyThreshold({
 					>
 						using the
 					</Typography>
-					<OptionSelect
+					<Select
 						value={thresholdState.algorithm}
-						testId="algorithm-select"
-						width={140}
-						ariaLabel="Algorithm"
-						placeholder="Select algorithm"
+						data-testid="algorithm-select"
+						className={styles.algorithmSelect}
 						onChange={(value): void => {
 							setThresholdState({
 								type: 'SET_ALGORITHM',
@@ -183,12 +183,10 @@ function AnomalyThreshold({
 					>
 						algorithm with
 					</Typography>
-					<OptionSelect
+					<Select
 						value={thresholdState.seasonality}
-						testId="seasonality-select"
-						width={140}
-						ariaLabel="Seasonality"
-						placeholder="Select seasonality"
+						data-testid="seasonality-select"
+						className={styles.seasonalitySelect}
 						onChange={(value): void => {
 							setThresholdState({
 								type: 'SET_SEASONALITY',

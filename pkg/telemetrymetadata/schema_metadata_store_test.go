@@ -26,7 +26,7 @@ var evolutionColumns = []cmock.ColumnType{
 
 func expectBaseColumnEvolutionsQuery(mock cmock.ClickConnMockCommon, rows [][]any) {
 	mock.ExpectQuery(`SELECT signal, column_name, column_type, field_context, field_name, version, release_time FROM signoz_metadata\.distributed_column_evolution_metadata`).
-		WithArgs(telemetrytypes.SignalTraces, telemetrytypes.FieldContextAttribute, "__all__").
+		WithArgs(telemetrytypes.SignalTraces, telemetrytypes.FieldContextAttribute, "__all__", "__all__").
 		WillReturnRows(cmock.NewRows(evolutionColumns, rows))
 }
 

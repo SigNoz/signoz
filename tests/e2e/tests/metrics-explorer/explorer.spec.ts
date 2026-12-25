@@ -71,7 +71,7 @@ test.describe('Metrics explorer', () => {
 			await expect(page).toHaveURL(
 				new RegExp(`/dashboard/${dashboard.id}/panel/`),
 			);
-			await expect(panelEditor.query.metricInput()).toHaveText(seed.gauge);
+			await expect(panelEditor.query.metricInput()).toHaveValue(seed.gauge);
 			await expect(panelEditor.preview.chart.plotArea()).toBeVisible({
 				timeout: SEEDED_DATA_TIMEOUT,
 			});
@@ -127,10 +127,10 @@ test.describe('Metrics explorer', () => {
 			await savedViews.saveAs(name);
 
 			await savedViews.clear();
-			await expect(explorer.metricInput()).not.toHaveText(seed.gauge);
+			await expect(explorer.metricInput()).not.toHaveValue(seed.gauge);
 
 			await savedViews.pick(name);
-			await expect(explorer.metricInput()).toHaveText(seed.gauge);
+			await expect(explorer.metricInput()).toHaveValue(seed.gauge);
 		} finally {
 			await savedViews.removeByPrefix(prefix);
 		}
@@ -146,7 +146,7 @@ test.describe('Metrics explorer', () => {
 		await explorer.createAlert();
 
 		expect(explorer.compositeQueryFromUrl()).toContain(seed.gauge);
-		await expect(explorer.metricInput()).toHaveText(seed.gauge, {
+		await expect(explorer.metricInput()).toHaveValue(seed.gauge, {
 			timeout: SEEDED_DATA_TIMEOUT,
 		});
 	});

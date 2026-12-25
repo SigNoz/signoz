@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { toast } from '@signozhq/ui/toast';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 import logEvent from 'api/common/logEvent';
 import {
 	getListLLMPricingRulesQueryKey,
@@ -44,7 +44,7 @@ export function useModelCostDrawer(): UseModelCostDrawerResult {
 	const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null);
 	const [saveError, setSaveError] = useState<string | null>(null);
 
-	const { mutateAsync: createOrUpdate, isPending: isSaving } =
+	const { mutateAsync: createOrUpdate, isLoading: isSaving } =
 		useCreateOrUpdateLLMPricingRules();
 
 	// Adding pricing can also resolve a model that was showing up as unpriced, so

@@ -2,7 +2,25 @@
 
 exports[`PipelinePage container test should render DragAction section 1`] = `
 <DocumentFragment>
-  <div>
+  .c0 {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+  gap: 1.25rem;
+  -webkit-align-items: center;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+}
+
+<div
+    class="c0"
+  >
     <span
       aria-checked="true"
       class="_switch_1huo5_1"
@@ -10,7 +28,7 @@ exports[`PipelinePage container test should render DragAction section 1`] = `
       data-color="primary"
       data-slot="switch"
       data-testid="pipeline-enabled-switch"
-      id="base-ui-_r_2_"
+      id="base-ui-:r2:"
       role="switch"
       tabindex="0"
     >
@@ -23,20 +41,14 @@ exports[`PipelinePage container test should render DragAction section 1`] = `
     <input
       aria-hidden="true"
       checked=""
-      id="base-ui-_r_3_"
+      id="base-ui-:r3:"
       style="clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0px; padding: 0px; width: 1px; height: 1px; margin: -1px; position: fixed; top: 0px; left: 0px;"
       tabindex="-1"
       type="checkbox"
     />
-    <button
-      aria-label="Reorder"
-      data-drag-handle="true"
-      type="button"
-    >
-      <svg
-        style="font-size: 1rem; cursor: move;"
-      />
-    </button>
+    <svg
+      style="font-size: 1rem; cursor: move;"
+    />
   </div>
 </DocumentFragment>
 `;

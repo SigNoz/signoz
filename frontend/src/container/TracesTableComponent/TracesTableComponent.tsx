@@ -7,7 +7,7 @@ import {
 	useMemo,
 	useState,
 } from 'react';
-import { UseQueryResult } from '@tanstack/react-query';
+import { UseQueryResult } from 'react-query';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
 import { ResizeTable } from 'components/ResizeTable';
 import { SOMETHING_WENT_WRONG } from 'constants/api';
@@ -84,7 +84,7 @@ function TracesTableComponent({
 	);
 
 	const handleRow = useCallback(
-		(record: RowData): HTMLAttributes<HTMLElement> => ({
+		(record: RowData): HTMLAttributes<RowData> => ({
 			onClick: (event): void => {
 				event.preventDefault();
 				event.stopPropagation();
@@ -127,6 +127,8 @@ function TracesTableComponent({
 				<OverlayScrollbar>
 					<ResizeTable
 						pagination={false}
+						tableLayout="fixed"
+						scroll={{ x: 'max-content' }}
 						loading={queryResponse.isFetching}
 						style={tableStyles}
 						dataSource={transformedQueryTableData}

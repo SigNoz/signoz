@@ -4,7 +4,7 @@
  */
 import { type Locator, type Page } from '@playwright/test';
 
-/** The donut chart. */
+/** The donut @visx draws. */
 export interface PiePanel {
 	/**
 	 * A slice's bounding-box centre can fall in the donut hole, so this clicks the

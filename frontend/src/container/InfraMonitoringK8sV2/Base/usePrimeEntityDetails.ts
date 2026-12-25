@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 import { useGlobalTimeStore } from 'store/globalTime';
 
 import { SelectedItemParams } from '../hooks';

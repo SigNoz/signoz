@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
-import { useQueries } from '@tanstack/react-query';
-import { Skeleton } from '@signozhq/ui/skeleton';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { useQueries } from 'react-query';
+import { Skeleton, Tooltip } from 'antd';
 import { Progress } from '@signozhq/ui/progress';
 import { Typography } from '@signozhq/ui/typography';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
@@ -39,15 +38,15 @@ function DomainMetrics({
 	);
 
 	// Since only one query here
-	const domainMetricsDataQueries = useQueries({
-		queries: queryPayloads.map((payload) => ({
+	const domainMetricsDataQueries = useQueries(
+		queryPayloads.map((payload) => ({
 			queryKey: [REACT_QUERY_KEY.GET_DOMAIN_METRICS_DATA, payload],
 			queryFn: (): Promise<SuccessResponse<MetricRangePayloadProps>> =>
 				GetMetricQueryRange(payload),
 			enabled: !!payload,
 			staleTime: 60 * 1000, // 1 minute stale time : optimize this part
 		})),
-	});
+	);
 
 	const domainMetricsDataQuery = domainMetricsDataQueries[0];
 	// [TODO] handle the case where the data is not available
@@ -136,7 +135,7 @@ function DomainMetrics({
 							textOverflow="visible"
 						>
 							{isLoading || isRefetching ? (
-								<Skeleton.Button size="sm" active testId="domain-metrics-skeleton" />
+								<Skeleton.Button active size="small" />
 							) : (
 								<Tooltip title={formattedDomainMetricsData.endpointCount}>
 									<span className="round-metric-tag">
@@ -157,7 +156,7 @@ function DomainMetrics({
 							textOverflow="visible"
 						>
 							{isLoading || isRefetching ? (
-								<Skeleton.Button size="sm" active testId="domain-metrics-skeleton" />
+								<Skeleton.Button active size="small" />
 							) : (
 								<Tooltip title={formattedDomainMetricsData.latency}>
 									<span className="round-metric-tag">
@@ -180,7 +179,7 @@ function DomainMetrics({
 							textOverflow="visible"
 						>
 							{isLoading || isRefetching ? (
-								<Skeleton.Button size="sm" active testId="domain-metrics-skeleton" />
+								<Skeleton.Button active size="small" />
 							) : (
 								<Tooltip title={formattedDomainMetricsData.errorRate}>
 									{formattedDomainMetricsData.errorRate !== '-' ? (
@@ -200,7 +199,7 @@ function DomainMetrics({
 											/>
 										</div>
 									) : (
-										<span>-</span>
+										'-'
 									)}
 								</Tooltip>
 							)}
@@ -216,10 +215,10 @@ function DomainMetrics({
 							textOverflow="visible"
 						>
 							{isLoading || isRefetching ? (
-								<Skeleton.Button size="sm" active testId="domain-metrics-skeleton" />
+								<Skeleton.Button active size="small" />
 							) : (
 								<Tooltip title={formattedDomainMetricsData.lastUsed}>
-									<span>{formattedDomainMetricsData.lastUsed}</span>
+									{formattedDomainMetricsData.lastUsed}
 								</Tooltip>
 							)}
 						</Typography>

@@ -10,8 +10,7 @@ import {
 } from 'container/MetricsApplication/constant';
 import { getWidgetQueryBuilder } from 'container/MetricsApplication/MetricsApplication.factory';
 import { latency } from 'container/MetricsApplication/MetricsPageQueries/OverviewQueries';
-import styles from 'container/MetricsApplication/MetricsApplication.module.scss';
-import { Card } from 'container/MetricsApplication/Cards';
+import { Card, GraphContainer } from 'container/MetricsApplication/styles';
 import useResourceAttribute from 'hooks/useResourceAttribute';
 import {
 	resourceAttributesToTagFilterItems,
@@ -113,7 +112,7 @@ function ServiceOverview({
 				})}
 			/>
 			<Card data-testid="service_latency">
-				<div className={styles.graphContainer}>
+				<GraphContainer>
 					<Graph
 						onDragSelect={onDragSelect}
 						widget={latencyWidget}
@@ -121,7 +120,7 @@ function ServiceOverview({
 						isQueryEnabled={isQueryEnabled}
 						enableDrillDown={SERVICE_DETAIL_DRILLDOWN_ENABLED}
 					/>
-				</div>
+				</GraphContainer>
 			</Card>
 		</>
 	);

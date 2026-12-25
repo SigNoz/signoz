@@ -1,11 +1,11 @@
 import { useCallback, useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
 import { Button } from '@signozhq/ui/button';
 import { toast } from '@signozhq/ui/toast';
 import { Switch } from '@signozhq/ui/switch';
 import { Tabs } from '@signozhq/ui/tabs';
-import { Skeleton } from '@signozhq/ui/skeleton';
+import { Skeleton } from 'antd';
 import logEvent from 'api/common/logEvent';
 import {
 	getListAccountServicesMetadataQueryKey,
@@ -234,7 +234,7 @@ function ServiceDetails({
 		}
 	}, [cloudAccountId, serviceId, type]);
 
-	const { mutate: updateService, isPending: isUpdatingServiceConfig } =
+	const { mutate: updateService, isLoading: isUpdatingServiceConfig } =
 		useUpdateService();
 
 	const queryClient = useQueryClient();
@@ -362,8 +362,8 @@ function ServiceDetails({
 	if (isServiceDetailsLoading) {
 		return (
 			<div className="service-details-loading">
-				<Skeleton paragraph={{ rows: 5 }} />
-				<Skeleton paragraph={{ rows: 5 }} />
+				<Skeleton active />
+				<Skeleton active />
 			</div>
 		);
 	}

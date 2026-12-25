@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { EyeOpen } from '@signozhq/icons';
-import { Dialog } from '@signozhq/ui/dialog';
+import { Modal } from 'antd';
+import { Divider } from '@signozhq/ui/divider';
 import logEvent from 'api/common/logEvent';
 import PipelineProcessingPreview from 'container/PipelinePage/PipelineListsView/Preview/PipelineProcessingPreview';
 import { PipelineData } from 'types/api/pipeline/def';
@@ -34,17 +35,20 @@ function PreviewAction({ pipeline }: PreviewActionProps): JSX.Element | null {
 				onClick={onOpenPreview}
 				data-testid="pipeline-preview-action"
 			/>
-			<Dialog
-				testId="pipeline-preview-modal"
+			<Modal
+				data-testid="pipeline-preview-modal"
 				open={isModalOpen}
-				onClose={closeModal}
-				width="extra-wide"
+				onCancel={closeModal}
+				centered
+				width={800}
+				footer={null}
 				title={`Logs processing preview for ${pipeline.name}`}
 			>
+				<Divider />
 				{isModalOpen && (
 					<PipelineProcessingPreview pipeline={pipeline} key={previewKey} />
 				)}
-			</Dialog>
+			</Modal>
 		</>
 	);
 }

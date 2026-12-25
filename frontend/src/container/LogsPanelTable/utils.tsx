@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
+import { TableColumnsType as ColumnsType } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
-import type { ResizeTableColumn } from 'components/ResizeTable';
 import { TimestampInput } from 'hooks/useTimezoneFormatter/useTimezoneFormatter';
 import { RowData } from 'lib/query/createTableColumnsFromQuery';
 import { Widgets } from 'types/api/widgets/widget';
@@ -12,10 +12,10 @@ export const getLogPanelColumnsList = (
 		input: TimestampInput,
 		format?: string,
 	) => string,
-): ResizeTableColumn<RowData>[] => {
-	const initialColumns: ResizeTableColumn<RowData>[] = [];
+): ColumnsType<RowData> => {
+	const initialColumns: ColumnsType<RowData> = [];
 
-	const columns: ResizeTableColumn<RowData>[] =
+	const columns: ColumnsType<RowData> =
 		selectedLogFields?.map((field: IField) => {
 			const { name } = field;
 
@@ -70,6 +70,7 @@ export const getLogPanelColumnsList = (
 						</Typography>
 					);
 				},
+				responsive: ['md'],
 			};
 		}) || [];
 

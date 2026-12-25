@@ -312,28 +312,3 @@ func TestMakeBucketsOrder(t *testing.T) {
 	expectedStartNS := querybuilder.ToNanoSecs(startMS)
 	assert.Equal(t, expectedStartNS, buckets[len(buckets)-1].fromNS)
 }
-
-func TestListBatchSize(t *testing.T) {
-	endMS := uint64(1_700_000_000_000)
-	// buckets of 1, 2, 4, 8, 16, 32 and 9 hours
-	buckets := makeBuckets(endMS-72*uint64(time.Hour.Milliseconds()), endMS)
-
-	testCases := []struct {
-		name                          string
-		next, found, need, offsetLeft int
-		expected                      int
-	}{
-		{name: "FirstBucket_Alone", next: 0, need: 100, expected: 1},
-		{name: "NothingFound_UpToTheMaximum", next: 1, need: 100, expected: maxConcurrentListBuckets},
-		{name: "NextBucketIsEnough_Alone", next: 1, found: 60, need: 40, expected: 1},
-		{name: "TwoBucketsAreEnough", next: 1, found: 20, need: 80, expected: 2},
-		{name: "RowsLeftToSkip_Alone", next: 1, found: 0, need: 150, offsetLeft: 50, expected: 1},
-		{name: "LastBucket_Alone", next: len(buckets) - 1, need: 100, expected: 1},
-	}
-
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			assert.Equal(t, testCase.expected, listBatchSize(buckets, testCase.next, testCase.found, testCase.need, testCase.offsetLeft))
-		})
-	}
-}

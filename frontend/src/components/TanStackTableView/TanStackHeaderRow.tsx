@@ -19,7 +19,6 @@ import { flexRender, Header as TanStackHeader } from '@tanstack/react-table';
 import cx from 'classnames';
 
 import { SortState, TableColumnDef } from './types';
-import { getAriaSort } from './utils';
 
 import headerStyles from './TanStackHeaderRow.module.scss';
 import tableStyles from './TanStackTable.module.scss';
@@ -65,7 +64,12 @@ function TanStackHeaderRow<TData>({
 	const isSortable = column.enableSort === true && Boolean(onSort);
 	const currentSortDirection =
 		orderBy?.columnName === columnId ? orderBy.order : null;
-	const ariaSort = getAriaSort(isSortable, currentSortDirection);
+	const sortState =
+		currentSortDirection === 'asc'
+			? 'ascending'
+			: currentSortDirection === 'desc'
+				? 'descending'
+				: 'none';
 	const isResizing = Boolean(header?.column.getIsResizing());
 	const resizeHandler = header?.getResizeHandler();
 	const headerText =
@@ -151,11 +155,11 @@ function TanStackHeaderRow<TData>({
 			ref={setNodeRef}
 			className={thClassName}
 			key={columnId}
-			aria-sort={ariaSort}
 			style={headerCellStyle}
 			data-dark-mode={isDarkMode}
 			data-single-column={hasSingleColumn || undefined}
 			data-testid={`tanstack-header-${columnId}`}
+			aria-sort={isSortable ? sortState : undefined}
 		>
 			<span className={headerContentClassName}>
 				{isDragColumn ? (
@@ -186,7 +190,7 @@ function TanStackHeaderRow<TData>({
 						)}
 						title={headerTitleAttr}
 						onClick={handleSortClick}
-						data-sort={ariaSort ?? 'none'}
+						data-sort={sortState}
 						data-testid={`tanstack-header-${columnId}-sort`}
 					>
 						<span className={headerStyles.tanstackSortLabel}>

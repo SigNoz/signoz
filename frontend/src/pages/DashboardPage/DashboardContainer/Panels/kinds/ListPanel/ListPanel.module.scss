@@ -1,27 +1,49 @@
+@use '../../../../../../styles/scrollbar' as *;
+
+// Scroll the table within the panel rather than letting it grow the card.
+.container {
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	overflow: auto;
+
+	// Match the chart legend scrollbar (shared mixin).
+	@include custom-scrollbar;
+
+	// antd renders its own scroll containers when `scroll={{ x, y }}` is set —
+	// the pinned-header body (vertical) and the content (horizontal). Match them
+	// to the legend scrollbar too.
+	:global(.ant-table-body),
+	:global(.ant-table-content) {
+		@include custom-scrollbar;
+	}
+}
+
 // Logs: drop the row separators for a denser log view (V1 logs table parity).
-.logRows tbody {
+.logRows {
 	// Every row opens the log detail drawer, so flag it as clickable.
-	tr[data-index] {
+	:global(.ant-table-tbody) > tr {
 		cursor: pointer;
 	}
 
-	tr[data-index] td {
+	:global(.ant-table-tbody) > tr > td {
 		border-bottom: none;
 	}
 }
 
 // Traces: every row navigates to its trace, so present the cells as links
 // (V1 wraps each trace cell in an anchor).
-.traceRows tbody {
-	tr[data-index] {
+.traceRows {
+	:global(.ant-table-tbody) > tr {
 		cursor: pointer;
 	}
 
-	tr[data-index] td {
+	:global(.ant-table-tbody) > tr > td,
+	:global(.ant-table-tbody) > tr > td :global(.ant-typography) {
 		color: var(--bg-robin-400);
 	}
 
-	tr[data-index]:hover td {
+	:global(.ant-table-tbody) > tr:hover > td :global(.ant-typography) {
 		text-decoration: underline;
 	}
 }

@@ -74,7 +74,7 @@ function InternalList<T>(
 	);
 }
 
-/** Renders `dataSource` as rows or a grid, with header, footer, loading, empty and pagination. */
+/** Drop-in replacement for antd's `List` (5.11). */
 const List = Object.assign(forwardRef(InternalList) as ListComponent, {
 	Item: ListItem,
 });

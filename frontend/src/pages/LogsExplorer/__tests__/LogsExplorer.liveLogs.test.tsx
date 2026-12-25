@@ -63,7 +63,6 @@ jest.mock('constants/panelTypes', () => ({
 }));
 
 jest.mock('d3-interpolate', () => ({
-	...jest.requireActual('d3-interpolate'),
 	interpolate: jest.fn(),
 }));
 

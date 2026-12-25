@@ -1,7 +1,6 @@
 import getSessionStorageApi from 'api/browser/sessionstorage/get';
 import setSessionStorageApi from 'api/browser/sessionstorage/set';
 import { SESSIONSTORAGE } from 'constants/sessionStorage';
-import { notifyChunkLoad } from 'utils/useChunkLoads';
 
 type ComponentImport = () => Promise<any>;
 
@@ -15,7 +14,6 @@ export const lazyRetry = (componentImport: ComponentImport): Promise<any> =>
 			.then((component: any) => {
 				setSessionStorageApi(SESSIONSTORAGE.RETRY_LAZY_REFRESHED, 'false');
 				resolve(component);
-				notifyChunkLoad();
 			})
 			.catch((error: Error) => {
 				// A stale chunk reference right after a deploy self-heals: one reload pulls a

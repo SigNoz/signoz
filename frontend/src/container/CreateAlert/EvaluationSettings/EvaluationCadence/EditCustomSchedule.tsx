@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ButtonGroup } from '@signozhq/ui/button-group';
+import { Button } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { useCreateAlertState } from 'container/CreateAlert/context';
 import { INITIAL_ADVANCED_OPTIONS_STATE } from 'container/CreateAlert/context/constants';
@@ -189,33 +189,41 @@ function EditCustomSchedule({
 		<div className="edit-custom-schedule" data-testid="edit-custom-schedule">
 			{displayText}
 			<div className="button-row">
-				<ButtonGroup
-					variant="outlined"
-					color="secondary"
-					size="md"
-					aria-label="Custom schedule actions"
-					items={[
-						{
-							value: 'edit',
-							label: 'Edit custom schedule',
-							prefix: <Pencil size={12} />,
-							onClick: handleEdit,
-						},
-						{
-							value: 'preview',
-							label: 'Preview',
-							prefix: <Calendar1 size={12} />,
-							onClick: handlePreview,
-						},
-						{
-							value: 'discard',
-							icon: <Trash size={12} />,
-							ariaLabel: 'Discard custom schedule',
-							onClick: handleDiscard,
-							testId: 'discard-button',
-						},
-					]}
-				/>
+				<Button.Group>
+					<Button type="default" onClick={handleEdit}>
+						<Pencil size={12} />
+						<Typography
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="inherit"
+							as="span"
+							textOverflow="wrap"
+						>
+							Edit custom schedule
+						</Typography>
+					</Button>
+					<Button type="default" onClick={handlePreview}>
+						<Calendar1 size={12} />
+						<Typography
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="inherit"
+							as="span"
+							textOverflow="wrap"
+						>
+							Preview
+						</Typography>
+					</Button>
+					<Button
+						data-testid="discard-button"
+						type="default"
+						onClick={handleDiscard}
+					>
+						<Trash size={12} />
+					</Button>
+				</Button.Group>
 			</div>
 		</div>
 	);

@@ -2,11 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { withCanvas } from '@/storybook/decorators/withCanvas';
 
-import cx from 'classnames';
-
-import Row from '../Row';
-import type { RowProps } from '../types';
-import styles from './Row.stories.module.scss';
+import RowComparison from './RowComparison';
+import { assertRowParity } from './rowParity.play';
 
 const GUTTERS = {
 	none: undefined,
@@ -47,40 +44,10 @@ const ALIGNS = {
 	"{ xs: 'top', lg: 'bottom' }": { xs: 'top', lg: 'bottom' },
 };
 
-const ITEM_SIZES = [styles.itemSmall, styles.itemLarge, styles.itemMedium];
-
-type RowStoryProps = Pick<RowProps, 'gutter' | 'justify' | 'align' | 'wrap'> & {
-	itemCount: number;
-};
-
-function RowStory({ itemCount, ...rowProps }: RowStoryProps): JSX.Element {
-	const items = Array.from({ length: itemCount }, (_, index) => (
-		<div
-			// Items are positional fixtures with no identity of their own.
-			// eslint-disable-next-line react/no-array-index-key
-			key={index}
-			className={cx(styles.item, ITEM_SIZES[index % ITEM_SIZES.length])}
-		/>
-	));
-	if (itemCount > 0) {
-		items.push(
-			<span key="text">text</span>,
-			<a key="link" href="#row">
-				link
-			</a>,
-		);
-	}
-
-	return (
-		<div className={styles.frame}>
-			<Row {...rowProps}>{items}</Row>
-		</div>
-	);
-}
-
 const meta = {
 	title: 'Components/Row',
-	component: RowStory,
+	component: RowComparison,
+	tags: ['play'],
 	decorators: [withCanvas({ maxWidth: 960 })],
 	args: { itemCount: 4 },
 	argTypes: {
@@ -102,7 +69,8 @@ const meta = {
 		},
 		wrap: { control: 'boolean' },
 	},
-} satisfies Meta<typeof RowStory>;
+	play: assertRowParity,
+} satisfies Meta<typeof RowComparison>;
 
 export default meta;
 

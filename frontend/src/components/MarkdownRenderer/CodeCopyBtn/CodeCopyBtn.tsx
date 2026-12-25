@@ -4,11 +4,9 @@ import cx from 'classnames';
 
 import './CodeCopyBtn.scss';
 
-const DEFAULT_ON_COPY_CLICK = (): void => {};
-
 function CodeCopyBtn({
 	children,
-	onCopyClick = DEFAULT_ON_COPY_CLICK,
+	onCopyClick,
 }: {
 	children: React.ReactNode;
 	onCopyClick?: (additionalInfo?: Record<string, unknown>) => void;
@@ -40,5 +38,9 @@ function CodeCopyBtn({
 		</div>
 	);
 }
+
+CodeCopyBtn.defaultProps = {
+	onCopyClick: (): void => {},
+};
 
 export default CodeCopyBtn;

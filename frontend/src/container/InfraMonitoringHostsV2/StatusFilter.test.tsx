@@ -1,4 +1,6 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from 'react-query';
+// eslint-disable-next-line no-restricted-imports
+import { Provider } from 'react-redux';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import {
 	NuqsTestingAdapter,
@@ -7,6 +9,7 @@ import {
 } from 'nuqs/adapters/testing';
 import { AppContext } from 'providers/App/App';
 import TimezoneProvider from 'providers/Timezone';
+import store from 'store';
 import { TestRouter } from 'tests/router';
 import { getAppContextMock } from 'tests/test-utils';
 
@@ -30,11 +33,16 @@ function renderStatusFilter({
 		<TestRouter>
 			<TimezoneProvider>
 				<QueryClientProvider client={queryClient}>
-					<AppContext.Provider value={getAppContextMock('ADMIN')}>
-						<NuqsTestingAdapter searchParams={searchParams} onUrlUpdate={onUrlUpdate}>
-							<StatusFilter />
-						</NuqsTestingAdapter>
-					</AppContext.Provider>
+					<Provider store={store}>
+						<AppContext.Provider value={getAppContextMock('ADMIN')}>
+							<NuqsTestingAdapter
+								searchParams={searchParams}
+								onUrlUpdate={onUrlUpdate}
+							>
+								<StatusFilter />
+							</NuqsTestingAdapter>
+						</AppContext.Provider>
+					</Provider>
 				</QueryClientProvider>
 			</TimezoneProvider>
 		</TestRouter>,

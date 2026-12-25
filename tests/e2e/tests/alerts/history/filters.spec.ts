@@ -288,10 +288,7 @@ test.describe('Alert history — filters', () => {
 			page: '2',
 		});
 		// A deep-linked filter starts on its own tab.
-		await expect(alerts.history.stateFilter('fired')).toHaveAttribute(
-			'aria-pressed',
-			'true',
-		);
+		await expect(alerts.history.stateFilter('fired')).toHaveClass(/selected/);
 
 		// A tab switch can be followed by a late refetch for the previous tab, so
 		// each wait names the state it expects rather than taking the next request.

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Popover, Tooltip } from 'antd';
 import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
-import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
-import { Tooltip } from '@signozhq/ui/tooltip';
 import cx from 'classnames';
 import {
 	LogViewMode,
@@ -257,18 +256,25 @@ function LogsFormatOptionsMenu({
 	onOpenColumns,
 }: LogsFormatOptionsMenuProps): JSX.Element {
 	const [isPopoverOpen, setIsPopoverOpen] = useState<boolean>(false);
-	const popover = usePopoverHandle(setIsPopoverOpen);
-
-	const togglePopover = (event: React.MouseEvent<HTMLElement>): void => {
-		if (isPopoverOpen) {
-			popover.close();
-		} else {
-			popover.showAt(event.currentTarget);
-		}
-	};
-
 	return (
-		<>
+		<Popover
+			content={
+				<OptionsMenu
+					items={items}
+					selectedOptionFormat={selectedOptionFormat}
+					config={config}
+					onOpenColumns={onOpenColumns}
+					closePopover={(): void => setIsPopoverOpen(false)}
+				/>
+			}
+			trigger="click"
+			placement="bottomRight"
+			arrow={false}
+			open={isPopoverOpen}
+			onOpenChange={setIsPopoverOpen}
+			rootClassName="format-options-popover"
+			destroyTooltipOnHide
+		>
 			<Tooltip title="Options">
 				<Button
 					variant="ghost"
@@ -276,25 +282,12 @@ function LogsFormatOptionsMenu({
 					size="sm"
 					icon
 					aria-label="Options"
-					aria-expanded={isPopoverOpen}
 					testId="periscope-btn-format-options"
-					onClick={togglePopover}
 				>
 					<SlidersVertical size={14} />
 				</Button>
 			</Tooltip>
-			<Popover handle={popover} side="bottom" align="end">
-				<div className="format-options-popover">
-					<OptionsMenu
-						items={items}
-						selectedOptionFormat={selectedOptionFormat}
-						config={config}
-						onOpenColumns={onOpenColumns}
-						closePopover={(): void => popover.close()}
-					/>
-				</div>
-			</Popover>
-		</>
+		</Popover>
 	);
 }
 

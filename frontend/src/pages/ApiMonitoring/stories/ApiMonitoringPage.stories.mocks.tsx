@@ -16,7 +16,7 @@ import { ENDPOINT_STATS_EXPRESSION_KEY } from 'container/ApiMonitoring/filterPar
 import { DEFAULT_PARAMS } from 'container/ApiMonitoring/queryParams';
 import type { Time } from 'container/TopNav/DateTimeSelectionV2/types';
 import { rest } from 'msw';
-import { AppTime } from 'store/globalTime/types';
+import type { AppState } from 'store/reducers';
 import type { Props as ListOverviewRequest } from 'types/api/thirdPartyApis/listOverview';
 import type { QueryRangeRequestV5 } from 'types/api/v5/queryRange';
 
@@ -105,17 +105,22 @@ const THIRTY_MINUTES_IN_MS = 30 * 60 * 1000;
 const NANOSECONDS_IN_MS = 1_000_000;
 
 /**
- * The time store derives its window from `window.location.pathname`, which in a
+ * `globalTime` derives its window from `window.location.pathname`, which in a
  * story is the preview's rather than the page's, so without a seeded range the
  * time picker and the queries would disagree about the window.
  */
-const timeRange = (): AppTime => {
+const timeRange = (): Partial<AppState> => {
 	const now = Date.now();
 
 	return {
-		minTime: (now - THIRTY_MINUTES_IN_MS) * NANOSECONDS_IN_MS,
-		maxTime: now * NANOSECONDS_IN_MS,
-		selectedTime: RELATIVE_TIME,
+		globalTime: {
+			minTime: (now - THIRTY_MINUTES_IN_MS) * NANOSECONDS_IN_MS,
+			maxTime: now * NANOSECONDS_IN_MS,
+			loading: false,
+			selectedTime: RELATIVE_TIME,
+			isAutoRefreshDisabled: false,
+			selectedAutoRefreshInterval: '',
+		},
 	};
 };
 
@@ -383,6 +388,6 @@ export const apiMonitoringMocks = defineStoryMocks({
 	],
 	config: (values) => ({
 		route: apiMonitoringRoute(values),
-		appTime: timeRange(),
+		reduxState: timeRange(),
 	}),
 });

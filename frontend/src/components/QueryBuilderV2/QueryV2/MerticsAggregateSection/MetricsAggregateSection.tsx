@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo } from 'react';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { Tooltip } from 'antd';
 import cx from 'classnames';
 import InputWithLabel from 'components/InputWithLabel/InputWithLabel';
 import { ATTRIBUTE_TYPES, PANEL_TYPES } from 'constants/queryBuilder';
@@ -125,6 +125,7 @@ const MetricsAggregateSection = memo(function MetricsAggregateSection({
 										value={queryAggregation.timeAggregation || ''}
 										onChange={handleChangeOperator}
 										operators={operators}
+										className="metrics-operators-select"
 										data-testid="metrics-time-aggregation"
 									/>
 								</div>
@@ -147,7 +148,7 @@ const MetricsAggregateSection = memo(function MetricsAggregateSection({
 												</a>
 											</div>
 										}
-										side="top"
+										placement="top"
 									>
 										<div
 											className="metrics-aggregation-section-content-item-label"
@@ -276,7 +277,7 @@ const MetricsAggregateSection = memo(function MetricsAggregateSection({
 										</a>
 									</div>
 								}
-								side="top"
+								placement="top"
 							>
 								<div
 									className="metrics-aggregation-section-content-item-label"

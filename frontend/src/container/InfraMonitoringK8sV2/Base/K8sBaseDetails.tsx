@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from 'react-query';
 import { Drawer } from '@signozhq/ui/drawer';
 import { toast } from '@signozhq/ui/toast';
 import ErrorContent from 'components/ErrorModal/components/ErrorContent';
@@ -108,7 +108,7 @@ export default function K8sBaseDetails<T>({
 				signal,
 			);
 		},
-		gcTime: INFRA_MONITORING_DETAILS_CACHE_TIME,
+		cacheTime: INFRA_MONITORING_DETAILS_CACHE_TIME,
 		staleTime: INFRA_MONITORING_DETAILS_CACHE_TIME,
 		enabled: !!selectedItem,
 	});

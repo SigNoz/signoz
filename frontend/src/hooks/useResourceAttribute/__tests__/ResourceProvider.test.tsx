@@ -1,8 +1,8 @@
 import { ReactNode } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from 'react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import ROUTES from 'constants/routes';
-import { encodeBase64 } from 'utils/base64';
+import { encode } from 'js-base64';
 import { navigate } from 'lib/router/navigation';
 import {
 	fieldStringValuesResponse,
@@ -96,7 +96,7 @@ describe('ResourceProvider', () => {
 			];
 			const { result } = renderHook(() => useResourceAttribute(), {
 				wrapper: createWrapper({
-					initialRoute: `/?resourceAttribute=${encodeBase64(JSON.stringify(seeded))}`,
+					initialRoute: `/?resourceAttribute=${encode(JSON.stringify(seeded))}`,
 				}),
 			});
 
@@ -297,7 +297,7 @@ describe('ResourceProvider', () => {
 			];
 			const { result } = renderHook(() => useResourceAttribute(), {
 				wrapper: createWrapper({
-					initialRoute: `/?resourceAttribute=${encodeBase64(JSON.stringify(seeded))}`,
+					initialRoute: `/?resourceAttribute=${encode(JSON.stringify(seeded))}`,
 				}),
 			});
 
@@ -319,7 +319,7 @@ describe('ResourceProvider', () => {
 			];
 			const { result } = renderHook(() => useResourceAttribute(), {
 				wrapper: createWrapper({
-					initialRoute: `/?resourceAttribute=${encodeBase64(JSON.stringify(seeded))}`,
+					initialRoute: `/?resourceAttribute=${encode(JSON.stringify(seeded))}`,
 				}),
 			});
 
@@ -375,7 +375,7 @@ describe('ResourceProvider', () => {
 			];
 			const { result } = renderHook(() => useResourceAttribute(), {
 				wrapper: createWrapper({
-					initialRoute: `/?resourceAttribute=${encodeBase64(JSON.stringify(seeded))}`,
+					initialRoute: `/?resourceAttribute=${encode(JSON.stringify(seeded))}`,
 				}),
 			});
 
@@ -401,7 +401,7 @@ describe('ResourceProvider', () => {
 			];
 			const { result } = renderHook(() => useResourceAttribute(), {
 				wrapper: createWrapper({
-					initialRoute: `/?resourceAttribute=${encodeBase64(JSON.stringify(seeded))}`,
+					initialRoute: `/?resourceAttribute=${encode(JSON.stringify(seeded))}`,
 				}),
 			});
 
@@ -455,7 +455,7 @@ describe('ResourceProvider', () => {
 		it('exposes every query from the URL, including ones the map cannot apply', () => {
 			const { result } = renderHook(() => useResourceAttribute(), {
 				wrapper: createWrapper({
-					initialRoute: `${ROUTES.SERVICE_MAP}?resourceAttribute=${encodeBase64(
+					initialRoute: `${ROUTES.SERVICE_MAP}?resourceAttribute=${encode(
 						JSON.stringify(seeded),
 					)}`,
 				}),
@@ -467,7 +467,7 @@ describe('ResourceProvider', () => {
 		it('returns all queries on non-SERVICE_MAP routes', () => {
 			const { result } = renderHook(() => useResourceAttribute(), {
 				wrapper: createWrapper({
-					initialRoute: `/services?resourceAttribute=${encodeBase64(
+					initialRoute: `/services?resourceAttribute=${encode(
 						JSON.stringify(seeded),
 					)}`,
 				}),
@@ -514,7 +514,7 @@ describe('ResourceProvider', () => {
 					tagValue: ['api'],
 				},
 			];
-			const encoded = encodeBase64(JSON.stringify(seeded));
+			const encoded = encode(JSON.stringify(seeded));
 
 			// The effect that re-hydrates reads the URL through lib/router/navigation,
 			// which drives the same router the tree renders in, so one navigation

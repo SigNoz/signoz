@@ -1,6 +1,6 @@
 import React from 'react';
 import { Color } from '@signozhq/design-tokens';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import { Tooltip } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import {
 	FiltersType,
@@ -49,6 +49,7 @@ export function HostnameCell({
 						</a>
 					</div>
 				}
+				trigger={['hover', 'focus']}
 			>
 				<span
 					className="hostname-cell-warning-icon"

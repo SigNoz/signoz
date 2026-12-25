@@ -1,55 +1,27 @@
-import { Tooltip } from '@signozhq/ui/tooltip';
-import TanStackTable, {
-	type TableColumnDef,
-} from 'components/TanStackTableView';
+import { Table, TableColumnProps as ColumnProps, Tooltip } from 'antd';
 import Empty from 'periscope/components/Empty/Empty';
 
 import solidInfoCircleUrl from '@/assets/Icons/solid-info-circle.svg';
 
 import './FunnelTable.styles.scss';
 
-type FunnelTableRow = Record<string, any>;
-
-interface FunnelTableColumn {
-	title: string;
-	dataIndex: string;
-	key: string;
-	render: (value: any) => React.ReactNode;
-}
-
 interface FunnelTableProps {
 	loading?: boolean;
-	data?: FunnelTableRow[];
-	columns: FunnelTableColumn[];
+	data?: any[];
+	columns: Array<ColumnProps<any>>;
 	title: string;
 	tooltip?: string;
 	testId?: string;
 }
 
-const DEFAULT_DATA: any[] = [];
-
 function FunnelTable({
 	loading = false,
-	data = DEFAULT_DATA,
+	data = [],
 	columns = [],
 	title,
-	tooltip = '',
+	tooltip,
 	testId,
 }: FunnelTableProps): JSX.Element {
-	const tableColumns: TableColumnDef<FunnelTableRow>[] = columns.map(
-		(column) => ({
-			id: column.key,
-			accessorKey: column.dataIndex,
-			header: column.title,
-			cell: ({ value }): React.ReactNode => column.render(value),
-			enableMove: false,
-			enableResize: false,
-			enableRemove: false,
-			canBeHidden: false,
-			width: { default: `${100 / columns.length}%` },
-		}),
-	);
-
 	return (
 		<div className="funnel-table" data-testid={testId}>
 			<div className="funnel-table__header">
@@ -60,16 +32,29 @@ function FunnelTable({
 					</Tooltip>
 				</div>
 			</div>
-			<TanStackTable<FunnelTableRow>
-				columns={tableColumns}
-				data={data}
-				isLoading={loading}
-				skeletonRowCount={3}
-				disableVirtualScroll
+			<Table
+				columns={columns}
+				dataSource={data}
+				loading={loading}
+				pagination={false}
+				locale={{
+					emptyText: loading ? null : <Empty />,
+				}}
+				scroll={{ x: true }}
+				tableLayout="fixed"
+				rowClassName={(_, index): string =>
+					index % 2 === 0 ? 'table-row-dark' : 'table-row-light'
+				}
 			/>
-			{!loading && data.length === 0 && <Empty />}
 		</div>
 	);
 }
+
+FunnelTable.defaultProps = {
+	loading: false,
+	data: [],
+	tooltip: '',
+	testId: undefined,
+};
 
 export default FunnelTable;

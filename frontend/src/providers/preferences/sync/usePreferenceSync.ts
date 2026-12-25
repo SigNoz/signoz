@@ -47,7 +47,7 @@ export function usePreferenceSync({
 
 	// Seeded once per view: a refetch of the same view keeps columns edited in
 	// memory. Discard writes the saved ones back through the updater.
-	const seededViewId = useRef<string>(undefined);
+	const seededViewId = useRef<string>();
 	useEffect(() => {
 		const view = viewData?.data;
 		if (view && view.id === savedViewId) {
@@ -92,19 +92,14 @@ export function usePreferenceSync({
 		[savedViewPreferences, panelType, sourcePage],
 	);
 
-	const activePreferences =
-		mode === PreferenceMode.SAVED_VIEW && savedViewId
-			? viewPreferences
-			: preferences;
-
-	return useMemo(
-		() => ({
-			preferences: activePreferences,
-			loading,
-			error,
-			updateColumns,
-			updateFormatting,
-		}),
-		[activePreferences, loading, error, updateColumns, updateFormatting],
-	);
+	return {
+		preferences:
+			mode === PreferenceMode.SAVED_VIEW && savedViewId
+				? viewPreferences
+				: preferences,
+		loading,
+		error,
+		updateColumns,
+		updateFormatting,
+	};
 }

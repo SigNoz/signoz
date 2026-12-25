@@ -339,38 +339,3 @@ def test_logs_scalar_group_by_order_by_grouping_key_asc_limit_2(
         [("service-a", 5), ("service-b", 3)],
         "Logs order by grouping key asc with limit 2",
     )
-
-
-def test_logs_scalar_two_queries_keep_groups_with_spaces_apart(
-    signoz: types.SigNoz,
-    create_user_admin: None,  # pylint: disable=unused-argument
-    get_token: Callable[[str, str], str],
-    insert_logs: Callable[[list[Logs]], None],
-) -> None:
-    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
-    groups = [("cart GET", "items"), ("cart GET", "items"), ("cart", "GET items")]
-    insert_logs(
-        [
-            Logs(
-                timestamp=now - timedelta(seconds=i + 1),
-                resources={"service.name": service, "service.namespace": namespace},
-                body=f"log {i}",
-            )
-            for i, (service, namespace) in enumerate(groups)
-        ]
-    )
-
-    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
-    group_by = ["service.name", "service.namespace"]
-    response = make_scalar_query_request(
-        signoz,
-        token,
-        now,
-        [build_logs_query(name="A", group_by=group_by), build_logs_query(name="B", group_by=group_by)],
-    )
-
-    assert response.status_code == HTTPStatus.OK
-    assert response.json()["status"] == "success"
-
-    data = querier.get_scalar_table_data(response.json())
-    assert data == [["cart GET", "items", 2, 2], ["cart", "GET items", 1, 1]]

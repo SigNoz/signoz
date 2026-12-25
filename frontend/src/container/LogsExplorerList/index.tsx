@@ -1,10 +1,9 @@
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useCopyToClipboard } from 'react-use';
-import { ESTIMATED_LOG_HEIGHT } from 'components/Logs/constants';
-import type { VirtualListHandle } from 'components/VirtualList/types';
-import VirtualList from 'components/VirtualList/VirtualList';
+import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
 import { toast } from '@signozhq/ui/toast';
+import { Card } from 'antd';
 import logEvent from 'api/common/logEvent';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
@@ -21,6 +20,7 @@ import { LogsLoadingFooter } from 'components/Logs/LogsLoadingFooter/LogsLoading
 import type { TanStackTableHandle } from 'components/TanStackTableView';
 import TanStackTable from 'components/TanStackTableView';
 import type { TableColumnDef } from 'components/TanStackTableView/types';
+import { CARD_BODY_STYLE } from 'constants/card';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
 import EmptyLogsSearch from 'container/EmptyLogsSearch/EmptyLogsSearch';
@@ -30,7 +30,6 @@ import { FontSize } from 'container/OptionsMenu/types';
 import { useCopyLogLink } from 'hooks/logs/useCopyLogLink';
 import useLogDetailHandlers from 'hooks/logs/useLogDetailHandlers';
 import useScrollToLog from 'hooks/logs/useScrollToLog';
-import { useGetCurrentQuery } from 'hooks/queryBuilder/useGetCurrentQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import APIError from 'types/api/error';
@@ -42,7 +41,7 @@ import { getAbsoluteUrl } from 'utils/basePath';
 
 import NoLogs from '../NoLogs/NoLogs';
 import { LogsExplorerListProps } from './LogsExplorerList.interfaces';
-import logsListStyles from './LogsExplorerList.module.scss';
+import { InfinityWrapperStyled } from './styles';
 import {
 	convertKeysToColumnFields,
 	getEmptyLogsListConfig,
@@ -63,7 +62,7 @@ function LogsExplorerList({
 	isFilterApplied,
 	handleChangeSelectedView,
 }: LogsExplorerListProps): JSX.Element {
-	const ref = useRef<TanStackTableHandle | VirtualListHandle | null>(null);
+	const ref = useRef<TanStackTableHandle | VirtuosoHandle | null>(null);
 	const [, setCopy] = useCopyToClipboard();
 	const isDarkMode = useIsDarkMode();
 	const { activeLogId } = useCopyLogLink();
@@ -82,8 +81,8 @@ function LogsExplorerList({
 			currentStagedQueryData?.aggregateOperator || StringOperators.NOOP,
 	});
 
-	const { lastUsedQuery, redirectWithQueryBuilderData } = useQueryBuilder();
-	const getCurrentQuery = useGetCurrentQuery();
+	const { currentQuery, lastUsedQuery, redirectWithQueryBuilderData } =
+		useQueryBuilder();
 
 	const activeLogIndex = useMemo(
 		() => logs.findIndex(({ id }) => id === activeLogId),
@@ -127,7 +126,10 @@ function LogsExplorerList({
 
 	const handleScrollToLog = useScrollToLog({
 		logs,
-		listRef: ref,
+		virtuosoRef: ref as React.RefObject<Pick<
+			VirtuosoHandle,
+			'scrollToIndex'
+		> | null>,
 	});
 
 	useEffect(() => {
@@ -188,6 +190,12 @@ function LogsExplorerList({
 	);
 
 	const renderContent = useMemo(() => {
+		const components = isLoading
+			? {
+					Footer: LogsLoadingFooter,
+				}
+			: {};
+
 		if (options.format === 'table') {
 			return (
 				<TanStackTable<ILog>
@@ -255,28 +263,24 @@ function LogsExplorerList({
 		}
 
 		return (
-			<div
-				className="logs-list-card"
+			<Card
 				style={{ width: '100%', marginTop: getMarginTop() }}
+				bodyStyle={CARD_BODY_STYLE}
 			>
-				<OverlayScrollbar isVirtual>
-					<VirtualList
-						data-testid="logs-list-scroller"
-						key={activeLogIndex || 'logs'}
-						ref={ref as React.Ref<VirtualListHandle>}
-						initialLocation={{ index: Math.max(activeLogIndex, 0) }}
+				<OverlayScrollbar isVirtuoso>
+					<Virtuoso
+						data-testid="logs-list-virtuoso-scroller"
+						key={activeLogIndex || 'logs-virtuoso'}
+						ref={ref as React.Ref<VirtuosoHandle>}
+						initialTopMostItemIndex={activeLogIndex !== -1 ? activeLogIndex : 0}
 						data={logs}
-						onEndReached={onEndReached}
-						estimatedItemSize={
-							options.format === 'raw'
-								? ESTIMATED_LOG_HEIGHT.raw
-								: ESTIMATED_LOG_HEIGHT.list
-						}
+						endReached={onEndReached}
+						totalCount={logs.length}
 						itemContent={getItemContent}
-						footer={isLoading && <LogsLoadingFooter />}
+						components={components}
 					/>
 				</OverlayScrollbar>
-			</div>
+			</Card>
 		);
 	}, [
 		isLoading,
@@ -304,7 +308,6 @@ function LogsExplorerList({
 	}, [currentStagedQueryData]);
 
 	const handleClearFilters = useCallback((): void => {
-		const currentQuery = getCurrentQuery();
 		const queryIndex = lastUsedQuery ?? 0;
 		const updatedQuery = currentQuery?.builder.queryData?.[queryIndex];
 
@@ -332,7 +335,7 @@ function LogsExplorerList({
 		};
 
 		redirectWithQueryBuilderData(preparedQuery);
-	}, [getCurrentQuery, lastUsedQuery, redirectWithQueryBuilderData]);
+	}, [currentQuery, lastUsedQuery, redirectWithQueryBuilderData]);
 
 	const getEmptyStateMessage = useMemo(() => {
 		if (!isTraceToLogsNavigation) {
@@ -370,12 +373,9 @@ function LogsExplorerList({
 
 			{!isLoading && !isError && logs.length > 0 && (
 				<>
-					<div
-						className={logsListStyles.infinityWrapper}
-						data-testid="logs-list-virtuoso"
-					>
+					<InfinityWrapperStyled data-testid="logs-list-virtuoso">
 						{renderContent}
-					</div>
+					</InfinityWrapperStyled>
 
 					<LogDetail
 						selectedTab={selectedTab}

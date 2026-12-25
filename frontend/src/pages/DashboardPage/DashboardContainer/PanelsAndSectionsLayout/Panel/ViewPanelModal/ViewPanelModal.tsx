@@ -1,7 +1,7 @@
 import { Dialog } from '@signozhq/ui/dialog';
+import { ConfigProvider } from 'antd';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { useRef } from 'react';
-import { PopupContainerContext } from 'utils/selectPopupContainer';
 
 import ViewPanelModalContent from './ViewPanelModalContent';
 import { useViewPanelTitle } from './useViewPanelTitle';
@@ -25,7 +25,7 @@ function ViewPanelModal({
 	open,
 	onClose,
 }: ViewPanelModalProps): JSX.Element {
-	// Render popups inside the dialog (not document.body) so they stay inside
+	// Render antd popups inside the dialog (not document.body) so they stay inside
 	// the modal's interactive, focus-trapped layer instead of being blocked by it.
 	const surfaceRef = useRef<HTMLDivElement>(null);
 	const title = useViewPanelTitle(panel);
@@ -39,13 +39,15 @@ function ViewPanelModal({
 		>
 			{open && panel && panelId && (
 				<div ref={surfaceRef} className={styles.surface}>
-					<PopupContainerContext.Provider value={surfaceRef}>
+					<ConfigProvider
+						getPopupContainer={(): HTMLElement => surfaceRef.current ?? document.body}
+					>
 						<ViewPanelModalContent
 							panel={panel}
 							panelId={panelId}
 							onClose={onClose}
 						/>
-					</PopupContainerContext.Provider>
+					</ConfigProvider>
 				</div>
 			)}
 		</Dialog>

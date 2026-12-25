@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Typography } from '@signozhq/ui/typography';
+import { CardContainer } from 'container/WidgetCard/styles';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { Widgets } from 'types/api/widgets/widget';
 
@@ -20,7 +21,6 @@ import {
 	getRequestResponseWidgetData,
 	getRequestTimesWidgetData,
 } from './MetricPageUtil';
-import RowCardContainer from 'container/WidgetCard/RowCardContainer';
 
 interface MetricSectionProps {
 	title: string;
@@ -29,19 +29,17 @@ interface MetricSectionProps {
 	checkIfDataExists?: (isDataAvailable: boolean) => void;
 }
 
-const DEFAULT_CHECK_IF_DATA_EXISTS = (): void => {};
-
 function MetricSection({
 	title,
 	description,
 	graphCount,
-	checkIfDataExists = DEFAULT_CHECK_IF_DATA_EXISTS,
+	checkIfDataExists,
 }: MetricSectionProps): JSX.Element {
 	const isDarkMode = useIsDarkMode();
 
 	return (
 		<div className="metric-column-graph">
-			<RowCardContainer className="row-card" isDarkMode={isDarkMode}>
+			<CardContainer className="row-card" isDarkMode={isDarkMode}>
 				<div className="row-panel">
 					<Typography
 						variant="paragraph"
@@ -54,7 +52,7 @@ function MetricSection({
 						{title}
 					</Typography>
 				</div>
-			</RowCardContainer>
+			</CardContainer>
 			<Typography
 				variant="paragraph"
 				size="base"
@@ -77,6 +75,10 @@ function MetricSection({
 		</div>
 	);
 }
+
+MetricSection.defaultProps = {
+	checkIfDataExists: (): void => {},
+};
 
 function MetricColumnGraphs({
 	checkIfDataExists,

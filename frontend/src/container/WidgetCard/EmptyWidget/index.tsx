@@ -1,9 +1,10 @@
 import { Typography } from '@signozhq/ui/typography';
-import styles from './EmptyWidget.module.scss';
+
+import { Container } from 'container/WidgetCard/EmptyWidget/styles';
 
 function EmptyWidget(): JSX.Element {
 	return (
-		<div className={styles.container}>
+		<Container>
 			<Typography
 				variant="paragraph"
 				size="base"
@@ -14,7 +15,7 @@ function EmptyWidget(): JSX.Element {
 			>
 				Click one of the widget types above (Time Series / Value) to add here
 			</Typography>
-		</div>
+		</Container>
 	);
 }
 

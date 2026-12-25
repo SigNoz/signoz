@@ -1,33 +1,56 @@
+// eslint-disable-next-line no-restricted-imports
+import { Provider } from 'react-redux';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import set from 'api/browser/localstorage/set';
 import { DASHBOARD_TIME_IN_DURATION } from 'constants/app';
-import { setAppTime, watchAppTime } from 'tests/appTime';
+import configureStore, { MockStoreEnhanced } from 'redux-mock-store';
+import { AppState } from 'store/reducers';
+import { UPDATE_TIME_INTERVAL } from 'types/actions/globalTime';
 import { TestRouter } from 'tests/router';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import AutoRefresh from '../index';
 
+const mockStore = configureStore<Partial<AppState>>([]);
+
 const PATHNAME = '/dashboard/test-id';
-const APP_TIME = {
-	minTime: 1700000000000000000,
-	maxTime: 1700000000000000000,
-	selectedTime: '15m',
-};
+const randomTime = 1700000000000000000;
+
+function createGlobalTimeState(
+	overrides: Partial<GlobalReducer> = {},
+): GlobalReducer {
+	return {
+		minTime: randomTime,
+		maxTime: randomTime,
+		loading: false,
+		selectedTime: '15m',
+		isAutoRefreshDisabled: false,
+		selectedAutoRefreshInterval: '5s',
+		...overrides,
+	};
+}
 
 function renderAutoRefresh(
-	time: Parameters<typeof setAppTime>[0] = {},
+	globalTime: GlobalReducer,
 	props: { disabled?: boolean } = {},
-): ReturnType<typeof watchAppTime> {
-	setAppTime({ ...APP_TIME, ...time });
-	const onApply = watchAppTime();
+): MockStoreEnhanced<Partial<AppState>> {
+	const store = mockStore({ globalTime });
 
 	render(
 		<TestRouter initialRoute={PATHNAME}>
-			<AutoRefresh {...props} />
+			<Provider store={store}>
+				<AutoRefresh {...props} />
+			</Provider>
 		</TestRouter>,
 	);
 
-	return onApply;
+	return store;
+}
+
+function tickCount(store: MockStoreEnhanced<Partial<AppState>>): number {
+	return store.getActions().filter((a) => a.type === UPDATE_TIME_INTERVAL)
+		.length;
 }
 
 describe('AutoRefresh', () => {
@@ -43,7 +66,7 @@ describe('AutoRefresh', () => {
 	it('renders the trigger and ticks on the persisted interval', () => {
 		set(DASHBOARD_TIME_IN_DURATION, JSON.stringify({ [PATHNAME]: '5s' }));
 
-		const onApply = renderAutoRefresh();
+		const store = renderAutoRefresh(createGlobalTimeState());
 
 		expect(screen.getByTitle('Set auto refresh')).toBeInTheDocument();
 
@@ -51,35 +74,37 @@ describe('AutoRefresh', () => {
 			jest.advanceTimersByTime(15_000);
 		});
 
-		expect(onApply).toHaveBeenCalledTimes(3);
+		expect(tickCount(store)).toBe(3);
 	});
 
 	it('does not tick when auto refresh was never enabled for the route', () => {
-		const onApply = renderAutoRefresh();
+		const store = renderAutoRefresh(createGlobalTimeState());
 
 		act(() => {
 			jest.advanceTimersByTime(60_000);
 		});
 
-		expect(onApply).toHaveBeenCalledTimes(0);
+		expect(tickCount(store)).toBe(0);
 	});
 
 	it('does not tick while the disabled prop is set', () => {
 		set(DASHBOARD_TIME_IN_DURATION, JSON.stringify({ [PATHNAME]: '5s' }));
 
-		const onApply = renderAutoRefresh({}, { disabled: true });
+		const store = renderAutoRefresh(createGlobalTimeState(), { disabled: true });
 
 		act(() => {
 			jest.advanceTimersByTime(60_000);
 		});
 
-		expect(onApply).toHaveBeenCalledTimes(0);
+		expect(tickCount(store)).toBe(0);
 	});
 
 	it('renders nothing on a custom time range', () => {
 		set(DASHBOARD_TIME_IN_DURATION, JSON.stringify({ [PATHNAME]: '5s' }));
 
-		const onApply = renderAutoRefresh({ selectedTime: 'custom' });
+		const store = renderAutoRefresh(
+			createGlobalTimeState({ selectedTime: 'custom' }),
+		);
 
 		expect(screen.queryByTitle('Set auto refresh')).not.toBeInTheDocument();
 
@@ -87,7 +112,7 @@ describe('AutoRefresh', () => {
 			jest.advanceTimersByTime(60_000);
 		});
 
-		expect(onApply).toHaveBeenCalledTimes(0);
+		expect(tickCount(store)).toBe(0);
 	});
 });
 
@@ -98,7 +123,9 @@ describe('AutoRefresh disabled checkbox', () => {
 
 	it('explains why it is disabled and ignores clicks', async () => {
 		const user = userEvent.setup();
-		const onApply = renderAutoRefresh({ isAutoRefreshDisabled: true });
+		const store = renderAutoRefresh(
+			createGlobalTimeState({ isAutoRefreshDisabled: true }),
+		);
 
 		await user.click(screen.getByTitle('Set auto refresh'));
 		const checkbox = await screen.findByRole('checkbox', {
@@ -115,6 +142,6 @@ describe('AutoRefresh disabled checkbox', () => {
 
 		expect(checkbox).not.toBeChecked();
 		expect(localStorage.getItem(DASHBOARD_TIME_IN_DURATION)).toBeNull();
-		expect(onApply).toHaveBeenCalledTimes(0);
+		expect(tickCount(store)).toBe(0);
 	});
 });

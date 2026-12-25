@@ -85,9 +85,11 @@ export function KeyboardHotkeysProvider({
 		}
 
 		const isCodeMirrorEditor = target.closest('.cm-editor') !== null;
+		const isMonacoEditor = target.closest('.monaco-editor') !== null;
 		if (
 			IGNORE_INPUTS.includes(target.tagName.toLowerCase()) ||
-			isCodeMirrorEditor
+			isCodeMirrorEditor ||
+			isMonacoEditor
 		) {
 			return;
 		}

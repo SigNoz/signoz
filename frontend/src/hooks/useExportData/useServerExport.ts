@@ -1,11 +1,14 @@
 import { useCallback, useState } from 'react';
-import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
-import { toast } from '@signozhq/ui/toast';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
+import { message } from 'antd';
 import { downloadExportData } from 'api/v1/download/downloadExportData';
 import { prepareQueryRangePayloadV5, TelemetryFieldKey } from 'api/v5/v5';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
+import { AppState } from 'store/reducers';
 import { DataSource } from 'types/common/queryBuilder';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 interface ExportOptions {
 	format: string;
@@ -32,7 +35,10 @@ export function useExportRawData({
 
 	const { stagedQuery } = useQueryBuilder();
 
-	const globalSelectedInterval = useAppSelectedTime();
+	const { selectedTime: globalSelectedInterval } = useSelector<
+		AppState,
+		GlobalReducer
+	>((state) => state.globalTime);
 
 	const handleExportRawData = useCallback(
 		async ({
@@ -85,11 +91,9 @@ export function useExportRawData({
 				});
 
 				await downloadExportData({ format, body: queryPayload });
-				toast.success('Export completed successfully');
+				message.success('Export completed successfully');
 			} catch (error) {
-				toast.danger(`Failed to export ${dataSource}. Please try again.`, {
-					action: { label: 'Dismiss' },
-				});
+				message.error(`Failed to export ${dataSource}. Please try again.`);
 			} finally {
 				setIsDownloading(false);
 			}

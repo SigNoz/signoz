@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
-import { AlertDialog } from '@signozhq/ui/alert-dialog';
-import { Button } from '@signozhq/ui/button';
+import { useMutation } from 'react-query';
+import { Button, Modal } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import unInstallIntegration from 'api/Integrations/uninstallIntegration';
@@ -34,24 +33,24 @@ function IntergrationsUninstallBar(
 	const { notifications } = useNotifications();
 	const [isModalOpen, setIsModalOpen] = useState(false);
 
-	const { mutateAsync: uninstallIntegration } = useMutation({
-		mutationFn: unInstallIntegration,
-		onSuccess: () => {
-			onUnInstallSuccess?.();
-			setIsModalOpen(false);
-		},
-		onError: () => {
-			notifications.error({
-				message: SOMETHING_WENT_WRONG,
-			});
-		},
-	});
+	const { mutate: uninstallIntegration, isLoading: isUninstallLoading } =
+		useMutation(unInstallIntegration, {
+			onSuccess: () => {
+				onUnInstallSuccess?.();
+				setIsModalOpen(false);
+			},
+			onError: () => {
+				notifications.error({
+					message: SOMETHING_WENT_WRONG,
+				});
+			},
+		});
 
 	const showModal = (): void => {
 		setIsModalOpen(true);
 	};
 
-	const handleOk = async (): Promise<void> => {
+	const handleOk = (): void => {
 		logEvent(
 			INTEGRATION_TELEMETRY_EVENTS.INTEGRATIONS_DETAIL_REMOVE_INTEGRATION,
 			{
@@ -59,7 +58,7 @@ function IntergrationsUninstallBar(
 				integrationStatus: connectionStatus,
 			},
 		);
-		await uninstallIntegration({
+		uninstallIntegration({
 			integration_id: integrationId,
 		});
 	};
@@ -97,23 +96,25 @@ function IntergrationsUninstallBar(
 				</span>
 			</div>
 			<Button
-				testId="integration-remove-btn"
-				variant="solid"
-				color="danger"
-				size="md"
-				prefix={<X size={14} />}
+				data-testid="integration-remove-btn"
+				className="uninstall-integration-btn"
+				icon={<X size={14} />}
 				onClick={(): void => showModal()}
 			>
 				{removeIntegrationTitle}
 			</Button>
-			<AlertDialog
-				testId="integration-remove"
+			<Modal
+				className="remove-integration-modal"
 				open={isModalOpen}
 				title="Remove integration"
-				color="danger"
-				confirmText="Remove Integration"
-				onConfirm={handleOk}
+				onOk={handleOk}
 				onCancel={handleCancel}
+				okText="Remove Integration"
+				okButtonProps={{
+					danger: true,
+					disabled: isUninstallLoading,
+					'data-testid': 'integration-remove-confirm',
+				}}
 			>
 				<Typography
 					variant="paragraph"
@@ -127,9 +128,13 @@ function IntergrationsUninstallBar(
 					{integrationTitle} instances. You would still have to manually remove the
 					configuration in your code to stop sending data.
 				</Typography>
-			</AlertDialog>
+			</Modal>
 		</div>
 	);
 }
+
+IntergrationsUninstallBar.defaultProps = {
+	removeIntegrationTitle: 'Remove from SigNoz',
+};
 
 export default IntergrationsUninstallBar;

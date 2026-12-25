@@ -1,5 +1,5 @@
 import { MouseEventHandler, useCallback } from 'react';
-import { useAppPathname } from 'lib/router/useAppPathname';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { useCopyToClipboard } from 'react-use';
 import { toast } from '@signozhq/ui/toast';
 import { getAbsoluteUrl } from 'utils/basePath';
@@ -15,7 +15,7 @@ interface SpanLike {
 export const useCopySpanLink = (
 	span?: SpanLike,
 ): { onSpanCopy: MouseEventHandler<HTMLElement> } => {
-	const pathname = useAppPathname();
+	const { pathname } = useAppLocation();
 	const [, setCopy] = useCopyToClipboard();
 
 	const onSpanCopy: MouseEventHandler<HTMLElement> = useCallback(

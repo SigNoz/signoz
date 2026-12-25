@@ -1,13 +1,31 @@
 import React from 'react';
 import { render, RenderResult, screen, userEvent } from 'tests/test-utils';
-import { mockVirtualListLayout } from 'tests/virtualListLayout';
+import { LegendItem } from 'lib/uPlotV2/config/types';
 import useLegendsSync from 'lib/uPlotV2/hooks/useLegendsSync';
 
 import { useLegendActions } from '../../../hooks/useLegendActions';
 import UPlotLegend from '../UPlotLegend';
 import { LegendAction, LegendActionPayload, LegendPosition } from '../../types';
 
-mockVirtualListLayout({ viewportHeight: 10_000, itemHeight: 24 });
+jest.mock('react-virtuoso', () => ({
+	VirtuosoGrid: ({
+		data,
+		itemContent,
+		className,
+	}: {
+		data: LegendItem[];
+		itemContent: (index: number, item: LegendItem) => React.ReactNode;
+		className?: string;
+	}): JSX.Element => (
+		<div data-testid="virtuoso-grid" className={className}>
+			{data.map((item, index) => (
+				<div key={item.seriesIndex ?? index} data-testid="legend-item-wrapper">
+					{itemContent(index, item)}
+				</div>
+			))}
+		</div>
+	),
+}));
 
 jest.mock('lib/uPlotV2/hooks/useLegendsSync');
 jest.mock('lib/uPlotV2/hooks/useLegendActions');
@@ -103,7 +121,7 @@ describe('UPlotLegend', () => {
 					'Showing 2 of 3 series',
 				);
 
-				await user.type(screen.getByTestId('legend-search-input-field'), 'a');
+				await user.type(screen.getByTestId('legend-search-input'), 'a');
 
 				// Only A matches, counted against all three.
 				expect(screen.getByTestId('legend-status')).toHaveTextContent(
@@ -126,7 +144,7 @@ describe('UPlotLegend', () => {
 			const user = userEvent.setup();
 			renderLegend(LegendPosition.BOTTOM);
 
-			await user.type(screen.getByTestId('legend-search-input-field'), 'b');
+			await user.type(screen.getByTestId('legend-search-input'), 'b');
 
 			expect(screen.getByText('B')).toBeInTheDocument();
 			expect(screen.queryByText('A')).not.toBeInTheDocument();
@@ -148,7 +166,7 @@ describe('UPlotLegend', () => {
 		it('renders all legend items in the grid by default', () => {
 			renderLegend(LegendPosition.RIGHT);
 
-			expect(screen.getByTestId('legend-list')).toBeInTheDocument();
+			expect(screen.getByTestId('virtuoso-grid')).toBeInTheDocument();
 			expect(screen.getByText('A')).toBeInTheDocument();
 			expect(screen.getByText('B')).toBeInTheDocument();
 			expect(screen.getByText('C')).toBeInTheDocument();
@@ -170,7 +188,7 @@ describe('UPlotLegend', () => {
 			const user = userEvent.setup();
 			renderLegend(LegendPosition.RIGHT);
 
-			await user.type(screen.getByTestId('legend-search-input-field'), 'a');
+			await user.type(screen.getByTestId('legend-search-input'), 'a');
 
 			expect(screen.getByText('A')).toBeInTheDocument();
 			expect(screen.queryByText('B')).not.toBeInTheDocument();
@@ -181,19 +199,19 @@ describe('UPlotLegend', () => {
 			const user = userEvent.setup();
 			renderLegend(LegendPosition.RIGHT);
 
-			await user.type(screen.getByTestId('legend-search-input-field'), 'network');
+			await user.type(screen.getByTestId('legend-search-input'), 'network');
 
 			expect(
 				screen.getByText(/No series found matching "network"/i),
 			).toBeInTheDocument();
-			expect(screen.queryByTestId('legend-list')).not.toBeInTheDocument();
+			expect(screen.queryByTestId('virtuoso-grid')).not.toBeInTheDocument();
 		});
 
 		it('ignores a whitespace-only query', async () => {
 			const user = userEvent.setup();
 			renderLegend(LegendPosition.RIGHT);
 
-			await user.type(screen.getByTestId('legend-search-input-field'), '   ');
+			await user.type(screen.getByTestId('legend-search-input'), '   ');
 
 			expect(
 				screen.queryByText(/No series found matching/i),

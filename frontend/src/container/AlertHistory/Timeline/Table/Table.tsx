@@ -1,10 +1,8 @@
-import { useCallback, useMemo } from 'react';
-import { Skeleton } from '@signozhq/ui/skeleton';
-import { Button } from '@signozhq/ui/button';
+import { HTMLAttributes, useCallback, useMemo } from 'react';
+import { Button, Skeleton, Table } from 'antd';
 import { ChevronLeft, ChevronRight } from '@signozhq/icons';
 import logEvent from 'api/common/logEvent';
 import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
-import TanStackTable from 'components/TanStackTableView';
 import ErrorContent from 'components/ErrorModal/components/ErrorContent';
 import {
 	QuerySearchV2Provider,
@@ -20,7 +18,6 @@ import {
 	useGetAlertRuleDetailsTimelineTable,
 	useTimelineTable,
 } from 'pages/AlertDetails/hooks';
-import Empty from 'periscope/components/Empty/Empty';
 import { labelsArrayToObject } from 'container/AlertHistory/utils/labelAdapters';
 import { useTimezone } from 'providers/Timezone';
 import { AlertRuleTimelineTableResponse } from 'types/api/alerts/def';
@@ -89,7 +86,7 @@ function TimelineTableContent(): JSX.Element {
 
 	const {
 		paginationConfig,
-		onSortChange,
+		onChangeHandler,
 		handleNextPage,
 		handlePrevPage,
 		hasNextPage,
@@ -124,24 +121,19 @@ function TimelineTableContent(): JSX.Element {
 		[expression],
 	);
 
-	const columns = useMemo(
-		() => timelineTableColumns({ formatTimezoneAdjustedTimestamp }),
-		[formatTimezoneAdjustedTimestamp],
-	);
-
-	const handleRowClick = useCallback(
-		(record: AlertRuleTimelineTableResponse): void => {
+	const handleRowClick = (
+		record: AlertRuleTimelineTableResponse,
+	): HTMLAttributes<AlertRuleTimelineTableResponse> & {
+		'data-testid': string;
+	} => ({
+		'data-testid': 'timeline-row',
+		onClick: (): void => {
 			void logEvent('Alert history: Timeline table row: Clicked', {
 				ruleId: record.ruleID,
 				labels: record.labels,
 			});
 		},
-		[],
-	);
-
-	const total = totalItems ?? 0;
-	const currentPage = paginationConfig.current;
-	const { pageSize } = paginationConfig;
+	});
 
 	return (
 		<div className="timeline-table" data-testid="timeline-table">
@@ -171,72 +163,73 @@ function TimelineTableContent(): JSX.Element {
 				</div>
 			) : (
 				<div className="timeline-table__filter timeline-table__filter--loading">
-					<div className="timeline-table__filter--loading-skeleton">
-						<Skeleton.Input size="md" active testId="timeline-filter-skeleton" />
-					</div>
+					<Skeleton.Input
+						className="timeline-table__filter--loading-skeleton"
+						active
+						data-testid="timeline-filter-skeleton"
+					/>
 				</div>
 			)}
-			<TanStackTable<AlertRuleTimelineTableResponse>
-				className="timeline-table__table"
-				columns={columns}
-				data={timelineData ?? []}
-				isLoading={isLoading || isRefetching}
-				getRowKey={(row): string =>
-					`${row.fingerprint}-${row.value}-${row.unixMilli}`
-				}
-				getRowTestId={(): string => 'timeline-row'}
-				onRowClick={handleRowClick}
-				onSort={onSortChange}
-				disableVirtualScroll
-				emptyContent={
-					isError && apiError ? (
-						<div className="timeline-table__error" data-testid="timeline-error">
-							<ErrorContent error={apiError} />
+			<Table
+				rowKey={(row): string => `${row.fingerprint}-${row.value}-${row.unixMilli}`}
+				columns={timelineTableColumns({
+					formatTimezoneAdjustedTimestamp,
+				})}
+				onRow={handleRowClick}
+				dataSource={timelineData}
+				pagination={false}
+				size="middle"
+				onChange={onChangeHandler}
+				loading={isLoading || isRefetching}
+				locale={{
+					emptyText:
+						isError && apiError ? (
+							<div className="timeline-table__error" data-testid="timeline-error">
+								<ErrorContent error={apiError} />
+							</div>
+						) : undefined,
+				}}
+				footer={(): JSX.Element => (
+					<div className="timeline-table__pagination">
+						<div
+							className="timeline-table__pagination-info"
+							data-testid="timeline-footer-range"
+						>
+							{paginationConfig.showTotal?.(totalItems, [
+								totalItems === 0
+									? 0
+									: ((paginationConfig.current ?? 1) - 1) *
+											(paginationConfig.pageSize ?? 10) +
+										1,
+								Math.min(
+									(paginationConfig.current ?? 1) * (paginationConfig.pageSize ?? 10),
+									totalItems,
+								),
+							])}
 						</div>
-					) : (
-						<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No data" />
-					)
-				}
+						<div className="pagination-controls">
+							<Button
+								type="text"
+								size="small"
+								disabled={!hasPrevPage}
+								onClick={handlePrevPage}
+								data-testid="timeline-prev-page"
+							>
+								<ChevronLeft size={14} />
+							</Button>
+							<Button
+								type="text"
+								size="small"
+								disabled={!hasNextPage}
+								onClick={handleNextPage}
+								data-testid="timeline-next-page"
+							>
+								<ChevronRight size={14} />
+							</Button>
+						</div>
+					</div>
+				)}
 			/>
-			<div className="timeline-table__pagination">
-				<div
-					className="timeline-table__pagination-info"
-					data-testid="timeline-footer-range"
-				>
-					{paginationConfig.showTotal(total, [
-						total === 0 ? 0 : (currentPage - 1) * pageSize + 1,
-						Math.min(currentPage * pageSize, total),
-					])}
-				</div>
-				<div className="pagination-controls">
-					<Button
-						icon
-						variant="ghost"
-						color="secondary"
-						size="sm"
-						disabled={!hasPrevPage}
-						disabledTooltip={undefined}
-						onClick={handlePrevPage}
-						testId="timeline-prev-page"
-						aria-label="Previous page"
-					>
-						<ChevronLeft size={14} />
-					</Button>
-					<Button
-						icon
-						variant="ghost"
-						color="secondary"
-						size="sm"
-						disabled={!hasNextPage}
-						disabledTooltip={undefined}
-						onClick={handleNextPage}
-						testId="timeline-next-page"
-						aria-label="Next page"
-					>
-						<ChevronRight size={14} />
-					</Button>
-				</div>
-			</div>
 		</div>
 	);
 }

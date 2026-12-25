@@ -1,11 +1,9 @@
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { getCurrentLocation } from 'lib/router/navigation';
-import { useAppPathname } from 'lib/router/useAppPathname';
-import { useAppSearchParam } from 'lib/router/useAppSearchParam';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { QueryParams } from 'constants/query';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
-import { encodeBase64 } from 'utils/base64';
-import { isEqual } from 'lodash-es';
+import useUrlQuery from 'hooks/useUrlQuery';
+import { encode } from 'js-base64';
 
 import { ResourceContext } from './context';
 import {
@@ -27,7 +25,7 @@ type ResourceStep = 'Idle' | 'TagKey' | 'Operator' | 'TagValue';
 type ResourceEvent = 'NEXT' | 'onBlur' | 'RESET';
 
 function ResourceProvider({ children }: Props): JSX.Element {
-	const pathname = useAppPathname();
+	const { pathname } = useAppLocation();
 	const [loading, setLoading] = useState(true);
 	const [selectedQuery, setSelectedQueries] = useState<string[]>([]);
 	const [staging, setStaging] = useState<string[]>([]);
@@ -36,9 +34,7 @@ function ResourceProvider({ children }: Props): JSX.Element {
 	);
 	const [step, setStep] = useState<ResourceStep>('Idle');
 	const { safeNavigate } = useSafeNavigate();
-	const resourceAttributesParam = useAppSearchParam(
-		QueryParams.resourceAttributes,
-	);
+	const urlQuery = useUrlQuery();
 
 	const [optionsData, setOptionsData] = useState<OptionsData>({
 		mode: undefined,
@@ -48,8 +44,8 @@ function ResourceProvider({ children }: Props): JSX.Element {
 	// Watch for URL query changes
 	useEffect(() => {
 		const queriesFromUrl = getResourceAttributeQueriesFromURL();
-		setQueries((prev) => (isEqual(prev, queriesFromUrl) ? prev : queriesFromUrl));
-	}, [resourceAttributesParam]);
+		setQueries(queriesFromUrl);
+	}, [urlQuery]);
 
 	const handleLoading = (isLoading: boolean): void => {
 		setLoading(isLoading);
@@ -60,16 +56,15 @@ function ResourceProvider({ children }: Props): JSX.Element {
 
 	const dispatchQueries = useCallback(
 		(queries: IResourceAttribute[]): void => {
-			const urlQuery = new URLSearchParams(getCurrentLocation().search);
 			urlQuery.set(
 				QueryParams.resourceAttributes,
-				encodeBase64(JSON.stringify(queries)),
+				encode(JSON.stringify(queries)),
 			);
 			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
 			safeNavigate(generatedUrl);
 			setQueries(queries);
 		},
-		[pathname, safeNavigate],
+		[pathname, safeNavigate, urlQuery],
 	);
 
 	const loadTagKeys = (): void => {
@@ -147,9 +142,9 @@ function ResourceProvider({ children }: Props): JSX.Element {
 	}, [step, staging, selectedQuery, queries, dispatchQueries]);
 
 	const handleChange = useCallback(
-		(value: string | string[]): void => {
+		(value: string): void => {
 			if (!optionsData.mode) {
-				setStaging((prevStaging) => prevStaging.concat(value));
+				setStaging((prevStaging) => [...prevStaging, value]);
 				setSelectedQueries([]);
 				send('NEXT');
 				return;

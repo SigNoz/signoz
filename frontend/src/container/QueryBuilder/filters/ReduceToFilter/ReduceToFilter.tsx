@@ -1,11 +1,10 @@
 import { memo, useEffect, useState } from 'react';
-import { Select, SelectItemKind } from '@signozhq/ui/select';
+import { Select } from 'antd';
 import { REDUCE_TO_VALUES } from 'constants/queryBuilder';
 import { MetricAggregation } from 'types/api/v5/queryRange';
 // ** Types
 import { ReduceOperators } from 'types/common/queryBuilder';
 import { SelectOption } from 'types/common/select';
-import { usePopupContainer } from 'utils/selectPopupContainer';
 
 import { ReduceToFilterProps } from './ReduceToFilter.interfaces';
 
@@ -13,16 +12,13 @@ export const ReduceToFilter = memo(function ReduceToFilter({
 	query,
 	onChange,
 }: ReduceToFilterProps): JSX.Element {
-	const container = usePopupContainer();
 	const [currentValue, setCurrentValue] = useState<
 		SelectOption<ReduceOperators, string>
 	>(REDUCE_TO_VALUES[2]);
 
-	const handleChange = (next: string): void => {
-		const newValue = REDUCE_TO_VALUES.find((option) => option.value === next);
-		if (!newValue) {
-			return;
-		}
+	const handleChange = (
+		newValue: SelectOption<ReduceOperators, string>,
+	): void => {
 		setCurrentValue(newValue);
 		onChange(newValue.value);
 	};
@@ -44,14 +40,11 @@ export const ReduceToFilter = memo(function ReduceToFilter({
 	return (
 		<Select
 			placeholder="Reduce to"
-			items={REDUCE_TO_VALUES.map((option) => ({
-				type: SelectItemKind.Item,
-				value: option.value,
-				label: option.label,
-			}))}
-			value={currentValue.value}
-			testId="reduce-to"
-			container={container}
+			style={{ width: '100%' }}
+			options={REDUCE_TO_VALUES}
+			value={currentValue}
+			data-testid="reduce-to"
+			labelInValue
 			onChange={handleChange}
 		/>
 	);

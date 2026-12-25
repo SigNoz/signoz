@@ -1,10 +1,9 @@
 import {
-	keepPreviousData,
 	QueryKey,
 	useQuery,
 	UseQueryOptions,
 	UseQueryResult,
-} from '@tanstack/react-query';
+} from 'react-query';
 import { ErrorType } from 'api/generatedAPIInstance';
 import {
 	RenderErrorResponseDTO,
@@ -44,8 +43,8 @@ export const getFieldValuesQueryOptions = (
 	queryFn: ({ signal }): Promise<FieldValuesResponse> =>
 		getFieldValueSuggestions(fieldValuesConfig, builderQueryType, signal),
 	select: toFieldValues,
-	gcTime: FIELD_API_CACHE_TIME,
-	placeholderData: keepPreviousData,
+	cacheTime: FIELD_API_CACHE_TIME,
+	keepPreviousData: true,
 });
 
 export const useFieldValuesSuggestion = (

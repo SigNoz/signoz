@@ -1,6 +1,10 @@
-import { SolidAlertCircle, SolidInfoCircle } from '@signozhq/icons';
+import {
+	LoaderCircle,
+	SolidAlertCircle,
+	SolidInfoCircle,
+} from '@signozhq/icons';
 import { Callout } from '@signozhq/ui/callout';
-import { Spinner } from '@signozhq/ui/spinner';
+import { Spin } from 'antd';
 
 import { ModalStateEnum } from '../HeroSection/types';
 
@@ -19,7 +23,7 @@ function AlertMessage({
 					testId="cloud-connect-waiting"
 				>
 					<div className="cloud-account-setup-form__alert-message">
-						<Spinner size={14} />
+						<Spin indicator={<LoaderCircle size={14} className="animate-spin" />} />
 						Waiting for connection, retrying in <span className="retry-time">
 							10
 						</span>{' '}

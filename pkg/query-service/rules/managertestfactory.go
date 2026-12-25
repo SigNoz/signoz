@@ -113,7 +113,7 @@ func NewTestManager(t *testing.T, testOpts *TestManagerOptions) *Manager {
 	}
 
 	// Create querier with test values
-	metadataStore := telemetrymetadata.NewTelemetryMetaStore(providerSettings, telemetryStore, flagger, 0)
+	metadataStore := telemetrymetadata.NewTelemetryMetaStore(providerSettings, telemetryStore, flagger)
 	schemaMetadataStore := telemetrymetadata.NewSchemaMetadataStore(telemetryStore, 0)
 	cfg := statementbuilder.Config{}
 	ctx := context.Background()

@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
-import { useQueries, UseQueryResult } from '@tanstack/react-query';
-import { Skeleton } from '@signozhq/ui/skeleton';
+import { useQueries, UseQueryResult } from 'react-query';
+import { Card, Skeleton } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
 import Uplot from 'components/Uplot';
@@ -57,14 +57,14 @@ function NodeMetrics({
 	}, [nodeName, hostName, clusterName, start, end]);
 
 	const widgetInfo = nodeName ? nodeWidgetInfo : hostWidgetInfo;
-	const queries = useQueries({
-		queries: queryPayloads.map((payload) => ({
+	const queries = useQueries(
+		queryPayloads.map((payload) => ({
 			queryKey: ['metrics', payload, 'NODE'],
 			queryFn: (): Promise<SuccessResponse<MetricRangePayloadProps>> =>
 				GetMetricQueryRange(payload),
 			enabled: !!payload,
 		})),
-	});
+	);
 
 	const isDarkMode = useIsDarkMode();
 	const graphRef = useRef<HTMLDivElement>(null);
@@ -161,9 +161,9 @@ function NodeMetrics({
 					>
 						{widgetInfo[idx].title}
 					</Typography>
-					<div className="infra-metrics-card" ref={graphRef}>
+					<Card bordered className="infra-metrics-card" ref={graphRef}>
 						{renderCardContent(query, idx)}
-					</div>
+					</Card>
 				</div>
 			))}
 		</div>

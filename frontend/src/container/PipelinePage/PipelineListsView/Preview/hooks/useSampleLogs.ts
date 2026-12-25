@@ -54,17 +54,14 @@ const useSampleLogs = ({
 	const errorMsg = data?.error || '';
 	const isError = response.isError || Boolean(errorMsg);
 
-	// Kept stable: a new array would discard the simulation run on these logs.
-	const logs = useMemo((): ILog[] => {
-		if (isLoading || isError) {
-			return [];
-		}
+	let logs: ILog[] = [];
+	if (!(isLoading || isError)) {
 		const logsList = data?.payload?.data?.newResult?.data?.result[0]?.list || [];
-		return logsList.map((item) => ({
+		logs = logsList.map((item) => ({
 			...item.data,
 			timestamp: item.timestamp,
 		}));
-	}, [data, isError, isLoading]);
+	}
 
 	return { isLoading, logs, isError };
 };

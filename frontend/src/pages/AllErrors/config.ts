@@ -1,12 +1,11 @@
-import type { RouteTabProps } from 'components/RouteTab/types';
 import ROUTES from 'constants/routes';
 import AllErrorsContainer from 'container/AllError';
-import type { TFunction } from 'i18next';
+import { t } from 'i18next';
 
-export const getRoutes = (t: TFunction): RouteTabProps['routes'] => [
+export const routes = [
 	{
 		Component: AllErrorsContainer,
-		name: t('routes.all_errors').toString(),
+		name: t('routes.all_errors'),
 		route: ROUTES.ALL_ERROR,
 		key: ROUTES.ALL_ERROR,
 	},

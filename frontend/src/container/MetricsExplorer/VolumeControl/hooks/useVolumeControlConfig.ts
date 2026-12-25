@@ -13,8 +13,11 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import { useNotifications } from 'hooks/useNotifications';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from 'react-query';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
+import { AppState } from 'store/reducers';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { matchTypeForMode, modeFromRule } from '../configUtils';
 import { RuleMode } from '../types';
@@ -56,7 +59,9 @@ export function useVolumeControlConfig({
 }: UseVolumeControlConfigParams): UseVolumeControlConfigResult {
 	const { notifications } = useNotifications();
 	const queryClient = useQueryClient();
-	const { minTime, maxTime } = useAppTimeRange();
+	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
+		(state) => state.globalTime,
+	);
 
 	const initial = useMemo(() => modeFromRule(existingRule), [existingRule]);
 	const [mode, setMode] = useState<RuleMode>(initial.mode);
@@ -214,10 +219,10 @@ export function useVolumeControlConfig({
 		save,
 		remove: removeRule,
 		isSaving:
-			createMutation.isPending ||
-			updateMutation.isPending ||
-			deleteMutation.isPending,
-		isRemoving: deleteMutation.isPending,
+			createMutation.isLoading ||
+			updateMutation.isLoading ||
+			deleteMutation.isLoading,
+		isRemoving: deleteMutation.isLoading,
 		hasExistingRule: !!existingRuleId,
 		isSaveDisabled: mode !== 'all' && labels.length === 0,
 	};

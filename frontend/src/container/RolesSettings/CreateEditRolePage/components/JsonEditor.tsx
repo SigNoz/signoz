@@ -7,27 +7,34 @@ import {
 	useRef,
 } from 'react';
 import { useCopyToClipboard } from 'react-use';
+import MEditor, { Monaco, OnMount } from '@monaco-editor/react';
 import { Color } from '@signozhq/design-tokens';
 import { Check, Copy } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import { Typography } from '@signozhq/ui/typography';
 import type { AuthtypesTransactionGroupDTO } from 'api/generated/services/sigNoz.schemas';
-import CodeEditor, { type CodeEditorError } from 'components/CodeEditor';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 
+import {
+	defineJsonTheme,
+	EDITABLE_EDITOR_OPTIONS,
+	JSON_THEME_DARK,
+} from '../../monaco.config';
 import {
 	transformResourcePermissionsToTransactionGroups,
 	transformTransactionGroupsToResourcePermissions,
 } from '../../hooks/useRolePermissions';
 import {
-	PERMISSION_SNIPPETS,
-	shouldProvideCompletions,
-	TRANSACTION_GROUP_SCHEMA,
+	registerCompletionProvider,
+	registerJsonSchema,
+	ROLE_PERMISSIONS_MODEL_PATH,
 } from './jsonSchema.config';
 
 import styles from './JsonEditor.module.scss';
 import { JsonEditorProps, JsonEditorRef } from './JsonEditor.types';
+
+type MonacoEditor = Parameters<OnMount>[0];
 
 const JsonEditor = forwardRef<JsonEditorRef, JsonEditorProps>(
 	function JsonEditor({ resources, mode, onChange, onValidityChange }, ref) {
@@ -42,6 +49,9 @@ const JsonEditor = forwardRef<JsonEditorRef, JsonEditorProps>(
 			return JSON.stringify(transactionGroups, null, 2);
 		});
 		const prevModeRef = useRef(mode);
+		const completionDisposableRef = useRef<{ dispose(): void } | null>(null);
+		const editorRef = useRef<MonacoEditor | null>(null);
+		const markersListenerRef = useRef<{ dispose(): void } | null>(null);
 
 		const hasError = parseError !== null || schemaErrors.length > 0;
 
@@ -69,7 +79,7 @@ const JsonEditor = forwardRef<JsonEditorRef, JsonEditorProps>(
 		}, [mode, resources]);
 
 		const handleEditorChange = useCallback(
-			(value: string): void => {
+			(value: string | undefined): void => {
 				if (!value) {
 					return;
 				}
@@ -89,11 +99,51 @@ const JsonEditor = forwardRef<JsonEditorRef, JsonEditorProps>(
 			[onChange],
 		);
 
-		const handleErrorsChange = useCallback(
-			(errors: CodeEditorError[]): void =>
-				setSchemaErrors(
-					errors.map(({ line, message }) => `Line ${line}: ${message}`),
-				),
+		const configureMonaco = useCallback((monaco: Monaco): void => {
+			defineJsonTheme(monaco);
+			registerJsonSchema(monaco);
+			completionDisposableRef.current = registerCompletionProvider(monaco);
+		}, []);
+
+		const handleEditorMount: OnMount = useCallback((editorInstance, monaco) => {
+			editorRef.current = editorInstance;
+
+			type MonacoMarker = ReturnType<typeof monaco.editor.getModelMarkers>[number];
+
+			markersListenerRef.current = monaco.editor.onDidChangeMarkers(
+				(uris: readonly Parameters<typeof monaco.Uri.parse>[0][]) => {
+					const model = editorInstance.getModel();
+					if (!model) {
+						return;
+					}
+
+					const modelUri = model.uri.toString();
+					const hasRelevantChange = uris.some((uri) => uri.toString() === modelUri);
+					if (!hasRelevantChange) {
+						return;
+					}
+
+					const markers = monaco.editor.getModelMarkers({ resource: model.uri });
+					const errors = markers
+						.filter(
+							(marker: MonacoMarker) =>
+								marker.severity === monaco.MarkerSeverity.Error,
+						)
+						.map(
+							(marker: MonacoMarker) =>
+								`Line ${marker.startLineNumber}: ${marker.message}`,
+						);
+
+					setSchemaErrors(errors);
+				},
+			);
+		}, []);
+
+		useEffect(
+			() => (): void => {
+				completionDisposableRef.current?.dispose();
+				markersListenerRef.current?.dispose();
+			},
 			[],
 		);
 
@@ -134,14 +184,16 @@ const JsonEditor = forwardRef<JsonEditorRef, JsonEditorProps>(
 							</Button>
 						</Tooltip>
 					</div>
-					<CodeEditor
-						language="json"
+					<MEditor
 						value={jsonBuffer}
+						language="json"
+						path={ROLE_PERMISSIONS_MODEL_PATH}
+						options={EDITABLE_EDITOR_OPTIONS}
 						onChange={handleEditorChange}
-						jsonSchema={TRANSACTION_GROUP_SCHEMA}
-						snippets={PERMISSION_SNIPPETS}
-						canInsertSnippet={shouldProvideCompletions}
-						onErrorsChange={handleErrorsChange}
+						onMount={handleEditorMount}
+						height="100%"
+						theme={isDarkMode ? JSON_THEME_DARK : 'light'}
+						beforeMount={configureMonaco}
 					/>
 				</div>
 				<div className={styles.jsonEditorErrorWrapper}>

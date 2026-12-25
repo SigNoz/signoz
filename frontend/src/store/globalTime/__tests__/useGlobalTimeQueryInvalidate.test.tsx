@@ -1,10 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
-import {
-	QueryClient,
-	QueryClientProvider,
-	useQuery,
-} from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from 'react-query';
 import { ReactNode } from 'react';
 
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
@@ -20,7 +16,7 @@ const createTestQueryClient = (): QueryClient =>
 		defaultOptions: {
 			queries: {
 				retry: false,
-				gcTime: Infinity,
+				cacheTime: Infinity,
 			},
 		},
 	});

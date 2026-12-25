@@ -182,10 +182,7 @@ describe('HeatmapColorsField', () => {
 		const onChange = jest.fn();
 		render(<HeatmapColorsField value={undefined} onChange={onChange} />);
 
-		await user.type(
-			screen.getByTestId('panel-editor-v2-heatmap-max-count-field'),
-			'5',
-		);
+		await user.type(screen.getByTestId('panel-editor-v2-heatmap-max-count'), '5');
 
 		expect(onChange).toHaveBeenLastCalledWith({ maxCount: 5 });
 	});
@@ -195,7 +192,7 @@ describe('HeatmapColorsField', () => {
 		const onChange = jest.fn();
 		render(<HeatmapColorsField value={undefined} onChange={onChange} />);
 
-		const field = screen.getByTestId('panel-editor-v2-heatmap-min-count-field');
+		const field = screen.getByTestId('panel-editor-v2-heatmap-min-count');
 		await user.type(field, 'dsd');
 
 		expect(field).toHaveValue(null);
@@ -207,9 +204,7 @@ describe('HeatmapColorsField', () => {
 		const onChange = jest.fn();
 		render(<HeatmapColorsField value={{ maxCount: 500 }} onChange={onChange} />);
 
-		await user.clear(
-			screen.getByTestId('panel-editor-v2-heatmap-max-count-field'),
-		);
+		await user.clear(screen.getByTestId('panel-editor-v2-heatmap-max-count'));
 
 		expect(onChange).toHaveBeenCalledWith({ maxCount: null });
 	});
