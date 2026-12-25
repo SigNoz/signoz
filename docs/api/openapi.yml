@@ -1546,13 +1546,20 @@ components:
         id:
           description: The ID of the auth request.
           type: string
+        redirectURI:
+          description: The redirect URI the auth client sent in the auth request.
+          type: string
       required:
       - id
+      - redirectURI
       - expiresAt
       - authClient
       type: object
     AuthtypesGettableAuthRequestAuthClient:
       properties:
+        clientId:
+          description: The OAuth client ID of the auth client.
+          type: string
         consentRequired:
           description: Whether the user must approve the auth client before it gets
             access.
@@ -1566,6 +1573,7 @@ components:
           description: managed for auth clients SigNoz provisions; custom for auth
             clients created by an admin.
       required:
+      - clientId
       - displayName
       - type
       - consentRequired
