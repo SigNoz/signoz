@@ -3,10 +3,10 @@ package querier
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"fmt"
 	"log/slog"
 	"slices"
+	"sort"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/cache"
@@ -210,11 +210,17 @@ func (bc *bucketCache) Put(ctx context.Context, orgID valuer.UUID, q qbtypes.Que
 			cellEntry = cellEntries[i].(*qbtypes.CachedData)
 		}
 
-		cellBuckets, changed := bc.mergeFreshBucketIntoCell(ctx, cellEntry.Buckets, freshBucket)
-		if !changed {
+		if slices.ContainsFunc(cellEntry.Buckets, func(cellBucket *qbtypes.CachedBucket) bool { return cellBucket.Contains(freshBucket) }) {
 			continue
 		}
-		cellEntry.Buckets = cellBuckets
+
+		value, err := trimmedResult.EncodeBucketValue(freshBucket, cachableEndMs)
+		if err != nil {
+			bc.logger.ErrorContext(ctx, "failed to encode bucket", errors.Attr(err))
+			continue
+		}
+		freshBucket.Value = value
+		cellEntry.Buckets = bc.mergeFreshBucketIntoCell(ctx, cellEntry.Buckets, freshBucket)
 		cellEntry.Warnings = bc.deduplicateWarnings(append(cellEntry.Warnings, trimmedResult.Warnings...))
 		if err := bc.cache.Set(ctx, orgID, cellKeys[i], cellEntry, bc.cacheTTL); err != nil {
 			bc.logger.ErrorContext(ctx, "error setting cached data", errors.Attr(err))
@@ -224,7 +230,7 @@ func (bc *bucketCache) Put(ctx context.Context, orgID valuer.UUID, q qbtypes.Que
 
 // generateCacheKey names the cache entry holding one grid cell of a query.
 func (bc *bucketCache) generateCacheKey(q qbtypes.Query, cellIdx uint64) string {
-	return fmt.Sprintf("v6:query:%s:cellidx:%d", q.Fingerprint(), cellIdx)
+	return fmt.Sprintf("v7:query:%s:cellidx:%d", q.Fingerprint(), cellIdx)
 }
 
 // deriveCellIdx returns the index of the grid cell holding startMs; with no grid
@@ -515,8 +521,8 @@ func (bc *bucketCache) mergeTimeSeriesValues(ctx context.Context, buckets []*qbt
 	aggregationIndexToLatestStartMs := map[int]uint64{}
 
 	for _, bucket := range buckets {
-		var tsData *qbtypes.TimeSeriesData
-		if err := json.Unmarshal(bucket.Value, &tsData); err != nil {
+		tsData := &qbtypes.TimeSeriesData{}
+		if err := tsData.UnmarshalBinary(bucket.Value); err != nil {
 			bc.logger.ErrorContext(ctx, "failed to unmarshal time series data", errors.Attr(err))
 			continue
 		}
@@ -544,26 +550,7 @@ func (bc *bucketCache) mergeTimeSeriesValues(ctx context.Context, buckets []*qbt
 				}
 
 				if existingSeries, ok := seriesMap[key]; ok {
-					// Merge values, avoiding duplicate timestamps
-					timestampMap := make(map[int64]bool)
-					for _, v := range existingSeries.Values {
-						timestampMap[v.Timestamp] = true
-					}
-
-					// Pre-allocate capacity for merged values
-					newCap := len(existingSeries.Values) + len(series.Values)
-					if cap(existingSeries.Values) < newCap {
-						newValues := make([]*qbtypes.TimeSeriesValue, len(existingSeries.Values), newCap)
-						copy(newValues, existingSeries.Values)
-						existingSeries.Values = newValues
-					}
-
-					// Only add values with new timestamps
-					for _, v := range series.Values {
-						if !timestampMap[v.Timestamp] {
-							existingSeries.Values = append(existingSeries.Values, v)
-						}
-					}
+					existingSeries.MergeValues(series.Values)
 				} else {
 					// New series
 					seriesMap[key] = series
@@ -586,26 +573,7 @@ func (bc *bucketCache) mergeTimeSeriesValues(ctx context.Context, buckets []*qbt
 	for index, seriesList := range aggMap {
 		// Sort values by timestamp for each series
 		for _, s := range seriesList {
-			// Check if already sorted before sorting
-			needsSort := false
-			for i := 1; i < len(s.Values); i++ {
-				if s.Values[i].Timestamp < s.Values[i-1].Timestamp {
-					needsSort = true
-					break
-				}
-			}
-
-			if needsSort {
-				slices.SortFunc(s.Values, func(a, b *qbtypes.TimeSeriesValue) int {
-					if a.Timestamp < b.Timestamp {
-						return -1
-					}
-					if a.Timestamp > b.Timestamp {
-						return 1
-					}
-					return 0
-				})
-			}
+			s.SortValues()
 		}
 
 		aggBucket := &qbtypes.AggregationBucket{
@@ -685,28 +653,19 @@ func (bc *bucketCache) resultToBuckets(ctx context.Context, result *qbtypes.Resu
 	}
 
 	// Empty filtered results still become buckets, so the range is not re-queried
-	perCellBuckets, err := result.SplitIntoCacheCellBuckets(startMs, endMs, cellWidthMs)
-	if err != nil {
-		bc.logger.ErrorContext(ctx, "failed to convert result to buckets", errors.Attr(err))
-		return nil
-	}
-	return perCellBuckets
+	return result.SplitIntoCacheCellBuckets(startMs, endMs, cellWidthMs)
 }
 
-// mergeFreshBucketIntoCell folds a fresh bucket into the buckets of its cell
-// and reports whether the cell changed: a bucket already covering the fresh
-// one leaves it as is, buckets inside the fresh one are replaced, buckets
-// overlapping or edge to edge with it are unioned, and the rest are kept apart.
-func (bc *bucketCache) mergeFreshBucketIntoCell(ctx context.Context, cellBuckets []*qbtypes.CachedBucket, freshBucket *qbtypes.CachedBucket) ([]*qbtypes.CachedBucket, bool) {
+// mergeFreshBucketIntoCell folds a fresh bucket that no bucket of its cell covers
+// into them: buckets inside the fresh one are replaced, buckets overlapping or
+// edge to edge with it are unioned, and the rest are kept apart.
+func (bc *bucketCache) mergeFreshBucketIntoCell(ctx context.Context, cellBuckets []*qbtypes.CachedBucket, freshBucket *qbtypes.CachedBucket) []*qbtypes.CachedBucket {
 	keptBuckets := make([]*qbtypes.CachedBucket, 0, len(cellBuckets)+1)
 	touchingBuckets := []*qbtypes.CachedBucket{}
 	for _, cellBucket := range cellBuckets {
-		switch {
-		case cellBucket.Contains(freshBucket):
-			return cellBuckets, false
-		case cellBucket.Touches(freshBucket):
+		if cellBucket.Touches(freshBucket) {
 			touchingBuckets = append(touchingBuckets, cellBucket)
-		default:
+		} else {
 			keptBuckets = append(keptBuckets, cellBucket)
 		}
 	}
@@ -715,7 +674,7 @@ func (bc *bucketCache) mergeFreshBucketIntoCell(ctx context.Context, cellBuckets
 	slices.SortFunc(keptBuckets, func(a, b *qbtypes.CachedBucket) int {
 		return cmp.Compare(a.StartMs, b.StartMs)
 	})
-	return keptBuckets, true
+	return keptBuckets
 }
 
 // unionBuckets widens the fresh bucket by the buckets it touches. Buckets
@@ -732,7 +691,7 @@ func (bc *bucketCache) unionBuckets(ctx context.Context, freshBucket *qbtypes.Ca
 		return freshBucket
 	}
 
-	value, err := json.Marshal(bc.mergeTimeSeriesValues(ctx, bucketsToMerge))
+	value, err := bc.mergeTimeSeriesValues(ctx, bucketsToMerge).MarshalBinary()
 	if err != nil {
 		bc.logger.ErrorContext(ctx, "failed to marshal unioned bucket", errors.Attr(err))
 		return freshBucket
@@ -786,6 +745,7 @@ func (bc *bucketCache) trimResultToFluxBoundary(result *qbtypes.Result, fluxBoun
 				for _, series := range aggBucket.Series {
 					trimmedSeries := &qbtypes.TimeSeries{
 						Labels: series.Labels,
+						Values: make([]*qbtypes.TimeSeriesValue, 0, len(series.Values)),
 					}
 
 					// Filter values to exclude those beyond flux boundary and partial values
@@ -817,20 +777,6 @@ func (bc *bucketCache) trimResultToFluxBoundary(result *qbtypes.Result, fluxBoun
 	}
 
 	return trimmedResult
-}
-
-func min(a, b uint64) uint64 {
-	if a < b {
-		return a
-	}
-	return b
-}
-
-func max(a, b uint64) uint64 {
-	if a > b {
-		return a
-	}
-	return b
 }
 
 // filterResultToTimeRange narrows the cached result to the requested window, both
@@ -871,15 +817,14 @@ func (bc *bucketCache) filterResultToTimeRange(result *qbtypes.Result, q qbtypes
 				for _, series := range aggBucket.Series {
 					filteredSeries := &qbtypes.TimeSeries{
 						Labels: series.Labels,
-						Values: make([]*qbtypes.TimeSeriesValue, 0, len(series.Values)),
+						Values: []*qbtypes.TimeSeriesValue{},
 					}
 
-					// Filter values to only include those within the requested time range
-					for _, value := range series.Values {
-						timestampMs := uint64(value.Timestamp)
-						if timestampMs >= startMs && timestampMs <= maxTimestampMs {
-							filteredSeries.Values = append(filteredSeries.Values, value)
-						}
+					// The merged values are sorted, so those within the requested time range are contiguous
+					from := sort.Search(len(series.Values), func(i int) bool { return uint64(series.Values[i].Timestamp) >= startMs })
+					to := sort.Search(len(series.Values), func(i int) bool { return uint64(series.Values[i].Timestamp) > maxTimestampMs })
+					if from < to {
+						filteredSeries.Values = slices.Clip(series.Values[from:to])
 					}
 
 					// Always add series to preserve structure (even if empty)

@@ -37,6 +37,28 @@ func TestConditionFor(t *testing.T) {
 			expectedError: nil,
 		},
 		{
+			name: "In operator - long list",
+			key: telemetrytypes.TelemetryFieldKey{
+				Name:         "pod",
+				FieldContext: telemetrytypes.FieldContextAttribute,
+			},
+			operator:     qbtypes.FilterOperatorIn,
+			value:        []any{"a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11"},
+			expectedSQL:  "JSONExtractString(labels, 'pod') IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+			expectedArgs: []any{"a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11"},
+		},
+		{
+			name: "Not In operator - long list",
+			key: telemetrytypes.TelemetryFieldKey{
+				Name:         "pod",
+				FieldContext: telemetrytypes.FieldContextAttribute,
+			},
+			operator:     qbtypes.FilterOperatorNotIn,
+			value:        []any{"a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11"},
+			expectedSQL:  "JSONExtractString(labels, 'pod') NOT IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+			expectedArgs: []any{"a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11"},
+		},
+		{
 			name: "Not Equal operator - metric_name",
 			key: telemetrytypes.TelemetryFieldKey{
 				Name:         "metric_name",

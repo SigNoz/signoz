@@ -69,6 +69,9 @@ func sharedOperator(
 		if !ok {
 			return "", qbtypes.ErrInValues
 		}
+		if texts, isLong := LongTextList(value); isLong && field.FieldDataType == telemetrytypes.FieldDataTypeString {
+			return TextListCondition(sb, sql, operator, texts), nil
+		}
 		itemOperator := qbtypes.FilterOperatorEqual
 		if operator == qbtypes.FilterOperatorNotIn {
 			itemOperator = qbtypes.FilterOperatorNotEqual

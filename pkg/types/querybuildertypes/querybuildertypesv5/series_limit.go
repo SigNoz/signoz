@@ -59,6 +59,7 @@ type seriesOrder struct {
 }
 
 type seriesSortData struct {
+	series   *TimeSeries
 	value    float64
 	groupKey string
 	labels   map[string]string
@@ -78,9 +79,9 @@ func applySeriesLimit(series []*TimeSeries, effectiveOrderBy []seriesOrder, limi
 	needsGroupKey := slices.ContainsFunc(effectiveOrderBy, func(o seriesOrder) bool { return o.groupValues != nil })
 	needsValue := slices.ContainsFunc(effectiveOrderBy, func(o seriesOrder) bool { return o.byValue && o.groupValues == nil })
 	needsLabels := slices.ContainsFunc(effectiveOrderBy, func(o seriesOrder) bool { return !o.byValue })
-	data := make(map[*TimeSeries]seriesSortData, len(series))
-	for _, s := range series {
-		var d seriesSortData
+	data := make([]seriesSortData, len(series))
+	for i, s := range series {
+		d := seriesSortData{series: s}
 		if needsGroupKey {
 			d.groupKey = GetUniqueSeriesKey(s.Labels)
 		}
@@ -93,19 +94,22 @@ func applySeriesLimit(series []*TimeSeries, effectiveOrderBy []seriesOrder, limi
 				d.labels[label.Key.Name] = convertValueToString(label.Value)
 			}
 		}
-		data[s] = d
+		data[i] = d
 	}
 
 	// Sort the series based on the order criteria
-	slices.SortStableFunc(series, func(i, j *TimeSeries) int {
-		if compareSeries(data[i], data[j], effectiveOrderBy) {
+	slices.SortStableFunc(data, func(i, j seriesSortData) int {
+		if compareSeries(&i, &j, effectiveOrderBy) {
 			return -1
 		}
-		if compareSeries(data[j], data[i], effectiveOrderBy) {
+		if compareSeries(&j, &i, effectiveOrderBy) {
 			return 1
 		}
 		return 0
 	})
+	for i := range data {
+		series[i] = data[i].series
+	}
 
 	if offset > 0 {
 		series = series[min(offset, len(series)):]
@@ -121,7 +125,7 @@ func applySeriesLimit(series []*TimeSeries, effectiveOrderBy []seriesOrder, limi
 
 // compareSeries compares two time series based on the order criteria
 // Returns true if series i should come before series j.
-func compareSeries(i, j seriesSortData, orderBy []seriesOrder) bool {
+func compareSeries(i, j *seriesSortData, orderBy []seriesOrder) bool {
 	for _, order := range orderBy {
 		columnName := order.Key.Name
 		direction := order.Direction
