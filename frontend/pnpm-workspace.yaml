@@ -87,9 +87,23 @@ overrides:
  #      which kept 16.18.25 next to the direct ^22
  # remove: once `pnpm dedupe` passes trustPolicy and leaves one @types/node
  '@types/node': '$@types/node'
+peerDependencyRules:
+ allowedVersions:
+  # The client's unused hooks import react-query by its v3 name, so package.json
+  # aliases that name to the installed version.
+  # remove: bump @signozhq/noz-client to a release on @tanstack/react-query
+  '@signozhq/noz-client>react-query': '5'
+  # remove: bump both once a release accepts React 19
+  '@signozhq/noz-client>react': '19'
+  '@signozhq/ui>react': '19'
+  '@signozhq/ui>react-dom': '19'
 trustPolicy: no-downgrade
 trustPolicyExclude:
  - 'semver@6.3.1 || 5.7.2'
  # via: @types/node@22 (undici-types ~6.21.0, no provenance)
  # remove: upgrade @types/node to >=24 (undici-types 7.x has provenance)
  - 'undici-types@6.21.0'
+patchedDependencies:
+ # SigNoz/components#562: under React 19 a tooltip that builds its own content renders forever
+ # remove: bump @signozhq/ui to the release that has it
+ '@signozhq/ui@0.5.0': patches/@signozhq__ui@0.5.0.patch

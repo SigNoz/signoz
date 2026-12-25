@@ -5,11 +5,11 @@ import {
 	useEffect,
 	useMemo,
 } from 'react';
-import { QueryKey } from 'react-query';
 import {
 	useAppSelectedTime,
 	useAppTimeRange,
 } from 'store/globalTime/appTimeHooks';
+import { QueryKey } from '@tanstack/react-query';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import TimeSeriesView from 'container/TimeSeriesView/TimeSeriesView';
@@ -138,10 +138,5 @@ interface TimeSeriesViewProps {
 	setIsLoadingQueries: Dispatch<SetStateAction<boolean>>;
 	queryKeyRef?: MutableRefObject<QueryKey | undefined>;
 }
-
-TimeSeriesViewContainer.defaultProps = {
-	dataSource: DataSource.TRACES,
-	queryKeyRef: undefined,
-};
 
 export default TimeSeriesViewContainer;

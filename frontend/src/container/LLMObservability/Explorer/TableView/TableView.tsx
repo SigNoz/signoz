@@ -6,11 +6,11 @@ import {
 	useEffect,
 	useMemo,
 } from 'react';
-import { QueryKey } from 'react-query';
 import {
 	useAppSelectedTime,
 	useAppTimeRange,
 } from 'store/globalTime/appTimeHooks';
+import { QueryKey } from '@tanstack/react-query';
 import Space from 'periscope/components/Space/Space';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
 import ExportMenu from 'components/ExportMenu/ExportMenu';
@@ -123,9 +123,5 @@ function TableView({
 		</Space.Compact>
 	);
 }
-
-TableView.defaultProps = {
-	queryKeyRef: undefined,
-};
 
 export default memo(TableView);

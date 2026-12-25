@@ -30,10 +30,10 @@ interface FunnelConfigurationProps {
 
 function FunnelConfiguration({
 	funnel,
-	isTraceDetailsPage,
+	isTraceDetailsPage = false,
 	span,
-	triggerAutoSave,
-	showNotifications,
+	triggerAutoSave = false,
+	showNotifications = false,
 }: FunnelConfigurationProps): JSX.Element {
 	const { hasEditPermission } = useAppContext();
 	const { triggerSave } = useFunnelContext();
@@ -128,12 +128,5 @@ function FunnelConfiguration({
 		</div>
 	);
 }
-
-FunnelConfiguration.defaultProps = {
-	isTraceDetailsPage: false,
-	span: undefined,
-	triggerAutoSave: false,
-	showNotifications: false,
-};
 
 export default memo(FunnelConfiguration);

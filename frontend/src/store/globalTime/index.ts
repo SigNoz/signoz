@@ -515,7 +515,7 @@
  *
  * ```tsx
  * import { useMemo } from 'react';
- * import { useQuery } from 'react-query';
+ * import { useQuery } from '@tanstack/react-query';
  * import { useGlobalTime, NANO_SECOND_MULTIPLIER } from 'store/globalTime';
  *
  * function MetricsPanel({ entityId }: { entityId: string }) {

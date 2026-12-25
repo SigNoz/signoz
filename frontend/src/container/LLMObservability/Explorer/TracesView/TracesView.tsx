@@ -7,11 +7,11 @@ import {
 	useEffect,
 	useMemo,
 } from 'react';
-import { QueryKey } from 'react-query';
 import {
 	useAppSelectedTime,
 	useAppTimeRange,
 } from 'store/globalTime/appTimeHooks';
+import { QueryKey } from '@tanstack/react-query';
 import logEvent from 'api/common/logEvent';
 import ListViewOrderBy from 'components/OrderBy/ListViewOrderBy';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
@@ -233,9 +233,5 @@ function TracesView({
 		</div>
 	);
 }
-
-TracesView.defaultProps = {
-	queryKeyRef: undefined,
-};
 
 export default memo(TracesView);

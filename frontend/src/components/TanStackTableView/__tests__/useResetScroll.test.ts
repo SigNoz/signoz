@@ -4,7 +4,9 @@ import { renderHook } from '@testing-library/react';
 import type { VirtualTableHandle } from '../types';
 import { useResetScroll } from '../useResetScroll';
 
-function createMockRef(scrollTo: jest.Mock): RefObject<VirtualTableHandle> {
+function createMockRef(
+	scrollTo: jest.Mock,
+): RefObject<VirtualTableHandle | null> {
 	return {
 		current: {
 			scrollToIndex: jest.fn(),

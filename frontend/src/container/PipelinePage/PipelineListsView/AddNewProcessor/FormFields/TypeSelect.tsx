@@ -5,7 +5,10 @@ import { DEFAULT_PROCESSOR_TYPE, processorTypes } from '../config';
 import PipelineIndexIcon from '../PipelineIndexIcon';
 import styles from '../AddNewProcessor.module.scss';
 
-function TypeSelect({ onChange, value }: TypeSelectProps): JSX.Element {
+function TypeSelect({
+	onChange,
+	value = DEFAULT_PROCESSOR_TYPE,
+}: TypeSelectProps): JSX.Element {
 	const { t } = useTranslation('pipeline');
 
 	return (
@@ -29,10 +32,6 @@ function TypeSelect({ onChange, value }: TypeSelectProps): JSX.Element {
 		</div>
 	);
 }
-
-TypeSelect.defaultProps = {
-	value: DEFAULT_PROCESSOR_TYPE,
-};
 
 interface TypeSelectProps {
 	onChange: (value: string | unknown) => void;

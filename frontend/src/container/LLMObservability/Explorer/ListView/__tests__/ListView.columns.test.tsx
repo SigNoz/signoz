@@ -1,6 +1,6 @@
 import type { ComponentProps, MutableRefObject } from 'react';
-import type { QueryKey } from 'react-query';
 import { setAppTime } from 'tests/appTime';
+import type { QueryKey } from '@tanstack/react-query';
 import { ENVIRONMENT } from 'constants/env';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';

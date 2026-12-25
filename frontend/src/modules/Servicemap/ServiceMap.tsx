@@ -32,7 +32,7 @@ export interface graphDataType {
 }
 
 function ServiceMap(): JSX.Element {
-	const fgRef = useRef();
+	const fgRef = useRef(undefined);
 
 	// Not useAppTimeRange: the refresh button re-applies the same custom range.
 	const globalTime = useGlobalTimeStore((state) => state.appliedMinMax);

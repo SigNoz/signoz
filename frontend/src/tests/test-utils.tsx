@@ -1,5 +1,5 @@
 import React, { ReactElement } from 'react';
-import { QueryClient, QueryClientProvider } from 'react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, RenderOptions, RenderResult } from '@testing-library/react';
 import type userEvent from '@testing-library/user-event';
 import { ResourceProvider } from 'hooks/useResourceAttribute';
@@ -76,10 +76,12 @@ export function getAppContextMock(
 	return createAppContextMock(role, appContextOverrides, () => jest.fn());
 }
 
+const DEFAULT_APP_CONTEXT_OVERRIDES = {};
+
 export function AllTheProviders({
 	children,
-	role,
-	appContextOverrides,
+	role = 'ADMIN',
+	appContextOverrides = DEFAULT_APP_CONTEXT_OVERRIDES,
 	queryBuilderOverrides,
 	initialRoute,
 	routePath,
@@ -127,14 +129,6 @@ export function AllTheProviders({
 		</TestRouter>
 	);
 }
-
-AllTheProviders.defaultProps = {
-	role: 'ADMIN',
-	appContextOverrides: {},
-	queryBuilderOverrides: undefined,
-	initialRoute: undefined,
-	routePath: undefined,
-};
 
 interface ProviderProps {
 	role?: string;

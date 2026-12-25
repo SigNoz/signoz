@@ -4,11 +4,13 @@ import { Spin, SpinProps } from 'antd';
 
 import styles from './Spinner.module.scss';
 
+const DEFAULT_STYLE = {};
+
 function Spinner({
 	size,
 	tip,
 	height,
-	style,
+	style = DEFAULT_STYLE,
 	testId,
 }: SpinnerProps): JSX.Element {
 	return (
@@ -41,12 +43,5 @@ interface SpinnerProps {
 	style?: CSSProperties;
 	testId?: string;
 }
-Spinner.defaultProps = {
-	size: undefined,
-	tip: undefined,
-	height: undefined,
-	style: {},
-	testId: undefined,
-};
 
 export default Spinner;

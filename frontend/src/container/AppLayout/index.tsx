@@ -1,7 +1,6 @@
 import {
 	lazy,
 	ReactNode,
-	Suspense,
 	useCallback,
 	useEffect,
 	useMemo,
@@ -9,8 +8,8 @@ import {
 	useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMutation, useQuery } from 'react-query';
 import { useAppLocation } from 'lib/router/useAppLocation';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import * as Sentry from '@sentry/react';
 import { TooltipProvider } from '@signozhq/ui/tooltip';
 import Flex from 'periscope/components/Flex/Flex';
@@ -20,11 +19,15 @@ import setLocalStorageApi from 'api/browser/localstorage/set';
 import getChangelogByVersion from 'api/changelog/getChangelogByVersion';
 import logEvent from 'api/common/logEvent';
 import { updateSubscription } from 'api/generated/services/subscriptions';
-import type { UpdateSubscription200 } from 'api/generated/services/sigNoz.schemas';
+import type {
+	UpdateSubscription200,
+	SubscriptiontypesPostableSubscriptionDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import updateUserPreference from 'api/v1/user/preferences/name/update';
 import { AxiosError } from 'axios';
 import cx from 'classnames';
 import AppToaster from 'components/AppToaster/AppToaster';
+import LazyBoundary from 'components/LazyBoundary';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
 import RefreshPaymentStatus from 'components/RefreshPaymentStatus/RefreshPaymentStatus';
 import AuthZTooltip from 'lib/authz/components/AuthZTooltip/AuthZTooltip';
@@ -179,8 +182,10 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 		});
 	};
 
-	const { mutate: manageCreditCard, isLoading: isLoadingManageBilling } =
-		useMutation(updateSubscription, {
+	const { mutate: manageCreditCard, isPending: isLoadingManageBilling } =
+		useMutation({
+			mutationFn: (payload: SubscriptiontypesPostableSubscriptionDTO) =>
+				updateSubscription(payload),
 			onSuccess: (data) => {
 				handleBillingOnSuccess(data);
 			},
@@ -560,14 +565,12 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 	const { registerShortcut, deregisterShortcut } = useKeyboardHotkeys();
 	const { updateUserPreferenceInContext } = useAppContext();
 
-	const { mutate: updateUserPreferenceMutation } = useMutation(
-		updateUserPreference,
-		{
-			onError: (error) => {
-				showErrorNotification(notifications, error as AxiosError);
-			},
+	const { mutate: updateUserPreferenceMutation } = useMutation({
+		mutationFn: updateUserPreference,
+		onError: (error) => {
+			showErrorNotification(notifications, error as AxiosError);
 		},
-	);
+	});
 
 	const sideNavPinnedPreference = userPreferences?.find(
 		(preference) => preference.name === USER_PREFERENCES.SIDENAV_PINNED,
@@ -743,19 +746,19 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 
 					{isLoggedIn && isAIAssistantEnabled && (
 						<Sentry.ErrorBoundary>
-							<Suspense fallback={null}>
+							<LazyBoundary fallback={null}>
 								<AIAssistantPanel />
 								<AIAssistantModal />
-							</Suspense>
+							</LazyBoundary>
 						</Sentry.ErrorBoundary>
 					)}
 				</Flex>
 
 				{showChangelogModal && changelog && (
 					<Sentry.ErrorBoundary>
-						<Suspense fallback={null}>
+						<LazyBoundary fallback={null}>
 							<ChangelogModal changelog={changelog} onClose={toggleChangelogModal} />
-						</Suspense>
+						</LazyBoundary>
 					</Sentry.ErrorBoundary>
 				)}
 

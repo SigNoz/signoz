@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
 	useAppSelectedTime,
@@ -18,6 +19,7 @@ import { useIntersectionObserver } from 'hooks/useIntersectionObserver';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
 import getTimeString from 'lib/getTimeString';
 import isEmpty from 'lodash-es/isEmpty';
+import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';
 import { DataSource } from 'types/common/queryBuilder';
 import { getGraphType } from 'utils/getGraphType';
 import { getSortedSeriesData } from 'utils/getSortedSeriesData';
@@ -35,12 +37,15 @@ import {
 	isDataAvailableByPanelType,
 } from 'container/WidgetCard/Card/utils';
 import WidgetGraphComponent from 'container/WidgetCard/Card/WidgetGraphComponent';
+import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
+
+const DEFAULT_HEADER_MENU_LIST = [MenuItemKeys.View];
 
 // eslint-disable-next-line sonarjs/cognitive-complexity
 function GridCardGraph({
 	widget,
-	headerMenuList = [MenuItemKeys.View],
-	isQueryEnabled,
+	headerMenuList = DEFAULT_HEADER_MENU_LIST,
+	isQueryEnabled = true,
 	threshold,
 	onClickHandler,
 	onDragSelect,
@@ -58,7 +63,7 @@ function GridCardGraph({
 	customTimeRange,
 	customOnRowClick,
 	customTimeRangeWindowForCoRelation,
-	enableDrillDown,
+	enableDrillDown = false,
 }: GridCardGraphProps): JSX.Element {
 	const [errorMessage, setErrorMessage] = useState<string>();
 	const { minTime, maxTime } = useAppTimeRange();
@@ -151,7 +156,7 @@ function GridCardGraph({
 		[updatedQuery],
 	);
 
-	const queryResponse = useGetQueryRange(
+	const queryResult = useGetQueryRange(
 		{
 			...requestData,
 			// List panels change only `tableParams`; the query always comes from the widget.
@@ -182,42 +187,48 @@ function GridCardGraph({
 					: []),
 			],
 			retry: 2,
-			keepPreviousData: true,
-			cacheTime: isAutoRefreshDisabled
+			placeholderData: keepPreviousData,
+			gcTime: isAutoRefreshDisabled
 				? DASHBOARD_CACHE_TIME
 				: DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED,
 			enabled: queryEnabledCondition,
 			refetchOnMount: false,
-			onError: (error) => {
-				setErrorMessage(errorDetails(error));
-				if (customErrorMessage && analyticsEvent) {
-					void logEvent(analyticsEvent, {
-						error: error.message,
-					});
-				}
-			},
-			onSettled: (data) => {
-				dataAvailable?.(
-					isDataAvailableByPanelType(data?.payload?.data, widget?.panelTypes),
-				);
-				getGraphData?.(data?.payload?.data);
-			},
 		},
 	);
 
+	const reportData = (data?: MetricQueryRangeSuccessResponse): void => {
+		dataAvailable?.(
+			isDataAvailableByPanelType(data?.payload?.data, widget?.panelTypes),
+		);
+		getGraphData?.(data?.payload?.data);
+	};
+
+	useQueryCallbacks(queryResult, {
+		onSuccess: reportData,
+		onError: (error) => {
+			setErrorMessage(errorDetails(error));
+			if (customErrorMessage && analyticsEvent) {
+				void logEvent(analyticsEvent, {
+					error: error.message,
+				});
+			}
+			reportData();
+		},
+	});
+
 	const isEmptyLayout = widget?.id === PANEL_TYPES.EMPTY_WIDGET;
 
-	if (queryResponse.data && widget.panelTypes === PANEL_TYPES.BAR) {
+	if (queryResult.data && widget.panelTypes === PANEL_TYPES.BAR) {
 		const sortedSeriesData = getSortedSeriesData(
-			queryResponse.data?.payload.data.result,
+			queryResult.data?.payload.data.result,
 		);
-		queryResponse.data.payload.data.result = sortedSeriesData;
+		queryResult.data.payload.data.result = sortedSeriesData;
 	}
 
-	if (queryResponse.data && widget.panelTypes === PANEL_TYPES.PIE) {
-		const transformedData = populateMultipleResults(queryResponse?.data);
-		queryResponse.data = transformedData;
-	}
+	const queryResponse =
+		queryResult.data && widget.panelTypes === PANEL_TYPES.PIE
+			? { ...queryResult, data: populateMultipleResults(queryResult.data) }
+			: queryResult;
 
 	const menuList =
 		widget.panelTypes === PANEL_TYPES.TABLE ||
@@ -255,16 +266,5 @@ function GridCardGraph({
 		</div>
 	);
 }
-
-GridCardGraph.defaultProps = {
-	onDragSelect: undefined,
-	onClickHandler: undefined,
-	isQueryEnabled: true,
-	threshold: undefined,
-	headerMenuList: [MenuItemKeys.View],
-	analyticsEvent: undefined,
-	customTimeRangeWindowForCoRelation: undefined,
-	enableDrillDown: false,
-};
 
 export default memo(GridCardGraph);

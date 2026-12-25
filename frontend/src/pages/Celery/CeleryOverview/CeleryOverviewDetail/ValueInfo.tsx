@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
-import { useQueries } from 'react-query';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import { useQueries } from '@tanstack/react-query';
 import { FileSearch } from '@signozhq/icons';
 import { Button, Card } from 'antd';
 import Col from 'periscope/components/Col/Col';
@@ -51,14 +51,14 @@ export default function ValueInfo({
 		[minTime, maxTime, filters],
 	);
 
-	const queries = useQueries(
-		queryPayloads.map((payload) => ({
+	const queries = useQueries({
+		queries: queryPayloads.map((payload) => ({
 			queryKey: ['overview-detail', payload, 'overview-right-panel'],
 			queryFn: (): Promise<SuccessResponse<MetricRangePayloadProps>> =>
 				GetMetricQueryRange(payload),
 			enabled: !!payload,
 		})),
-	);
+	});
 
 	const getValues = useCallback(
 		() => queries.map((query) => getValueFromScalarResponse(query.data)),
@@ -251,7 +251,3 @@ export default function ValueInfo({
 		</Card>
 	);
 }
-
-ValueInfo.defaultProps = {
-	filters: undefined,
-};

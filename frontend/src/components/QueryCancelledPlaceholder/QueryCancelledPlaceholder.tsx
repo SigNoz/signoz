@@ -32,8 +32,4 @@ function QueryCancelledPlaceholder({
 	);
 }
 
-QueryCancelledPlaceholder.defaultProps = {
-	subText: undefined,
-};
-
 export default QueryCancelledPlaceholder;

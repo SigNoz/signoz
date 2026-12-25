@@ -254,7 +254,3 @@ function CeleryTaskLatencyGraph({
 }
 
 export default CeleryTaskLatencyGraph;
-
-CeleryTaskLatencyGraph.defaultProps = {
-	checkIfDataExists: undefined,
-};

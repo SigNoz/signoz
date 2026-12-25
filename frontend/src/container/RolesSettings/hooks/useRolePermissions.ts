@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from 'react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ErrorType } from 'api/generatedAPIInstance';
 import type {
 	AuthtypesPostableRoleDTO,
@@ -204,8 +204,8 @@ export function useCreateRolePermissions(): ReturnType<
 	const queryClient = useQueryClient();
 	const { mutateAsync: createRoleMutation } = useCreateRole();
 
-	return useMutation(
-		async (payload: CreateRolePayload) => {
+	return useMutation({
+		mutationFn: async (payload: CreateRolePayload) => {
 			const apiPayload: AuthtypesPostableRoleDTO = {
 				name: payload.name,
 				description: payload.description,
@@ -216,12 +216,11 @@ export function useCreateRolePermissions(): ReturnType<
 
 			await createRoleMutation({ data: apiPayload });
 		},
-		{
-			onSuccess: async () => {
-				await invalidateListRoles(queryClient);
-			},
+
+		onSuccess: async () => {
+			await invalidateListRoles(queryClient);
 		},
-	);
+	});
 }
 
 export interface UpdateRolePermissionsPayload {
@@ -236,8 +235,8 @@ export function useUpdateRolePermissions(): ReturnType<
 	const queryClient = useQueryClient();
 	const { mutateAsync: updateRoleMutation } = useUpdateRole();
 
-	return useMutation(
-		async (payload: UpdateRolePermissionsPayload) => {
+	return useMutation({
+		mutationFn: async (payload: UpdateRolePermissionsPayload) => {
 			const apiPayload: AuthtypesUpdatableRoleDTO = {
 				description: payload.description,
 				transactionGroups: transformResourcePermissionsToTransactionGroups(
@@ -250,11 +249,10 @@ export function useUpdateRolePermissions(): ReturnType<
 				data: apiPayload,
 			});
 		},
-		{
-			onSuccess: async (_, variables) => {
-				await invalidateGetRole(queryClient, { id: variables.roleId });
-				await invalidateListRoles(queryClient);
-			},
+
+		onSuccess: async (_, variables) => {
+			await invalidateGetRole(queryClient, { id: variables.roleId });
+			await invalidateListRoles(queryClient);
 		},
-	);
+	});
 }

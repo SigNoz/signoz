@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCopyToClipboard } from 'react-use';
 import { useDashboardPermissions } from 'hooks/dashboards/useDashboardPermissions';
 import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
@@ -102,34 +102,37 @@ export function usePublicDashboard(
 	);
 
 	const handleSuccess = useCallback(
-		(message: string): void => {
+		(message: string, id: string): void => {
 			toast.success(message);
-			void invalidateGetPublicDashboard(queryClient, { id: dashboardId });
+			void invalidateGetPublicDashboard(queryClient, { id });
 			refetch();
 		},
-		[queryClient, dashboardId, refetch],
+		[queryClient, refetch],
 	);
 
-	const { mutate: createPublicDashboard, isLoading: isPublishing } =
+	const { mutate: createPublicDashboard, isPending: isPublishing } =
 		useCreatePublicDashboard({
 			mutation: {
-				onSuccess: () => handleSuccess('Dashboard published successfully'),
+				onSuccess: (_response, { pathParams }) =>
+					handleSuccess('Dashboard published successfully', pathParams.id),
 				onError: handleError,
 			},
 		});
 
-	const { mutate: updatePublicDashboard, isLoading: isUpdating } =
+	const { mutate: updatePublicDashboard, isPending: isUpdating } =
 		useUpdatePublicDashboard({
 			mutation: {
-				onSuccess: () => handleSuccess('Public dashboard updated successfully'),
+				onSuccess: (_response, { pathParams }) =>
+					handleSuccess('Public dashboard updated successfully', pathParams.id),
 				onError: handleError,
 			},
 		});
 
-	const { mutate: deletePublicDashboard, isLoading: isUnpublishing } =
+	const { mutate: deletePublicDashboard, isPending: isUnpublishing } =
 		useDeletePublicDashboard({
 			mutation: {
-				onSuccess: () => handleSuccess('Dashboard unpublished successfully'),
+				onSuccess: (_response, { pathParams }) =>
+					handleSuccess('Dashboard unpublished successfully', pathParams.id),
 				onError: handleError,
 			},
 		});

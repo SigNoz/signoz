@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from 'react-query';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import { useQuery } from '@tanstack/react-query';
 import { useAppParams } from 'lib/router/useAppParams';
 import getTopOperations from 'api/metrics/getTopOperations';
 import TopOperationsTable from 'container/MetricsApplication/TopOperationsTable';

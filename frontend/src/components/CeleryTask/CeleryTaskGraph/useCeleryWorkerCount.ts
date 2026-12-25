@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { useQuery, UseQueryResult } from 'react-query';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import { useQuery, UseQueryResult } from '@tanstack/react-query';
 import { queryRangeV5 } from 'api/generated/services/querier';
 import type { QueryRangeV5200 } from 'api/generated/services/sigNoz.schemas';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';

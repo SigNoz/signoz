@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { screen, userEvent, NO_DELAY_USER_EVENT } from 'tests/test-utils';
 import type { ReactElement } from 'react';
-import { QueryClient, QueryClientProvider } from 'react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { useDashboardFetchRequired } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired';
 import { QueryBuilderProvider } from 'providers/QueryBuilder';

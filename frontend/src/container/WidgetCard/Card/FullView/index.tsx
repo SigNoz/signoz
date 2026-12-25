@@ -6,11 +6,11 @@ import React, {
 	useRef,
 	useState,
 } from 'react';
-import { useQueryClient } from 'react-query';
 import {
 	useAppSelectedTime,
 	useAppTimeRange,
 } from 'store/globalTime/appTimeHooks';
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { Loader, RefreshCw, Search } from '@signozhq/icons';
 import { Button, Input, Spin } from 'antd';
 import cx from 'classnames';
@@ -76,7 +76,7 @@ function FullView({
 		[widget],
 	);
 
-	const fullViewChartRef = useRef<ToggleGraphProps>();
+	const fullViewChartRef = useRef<ToggleGraphProps>(undefined);
 
 	const [selectedTime, setSelectedTime] = useState<timePreferance>({
 		name: getSelectedTime()?.name || '',
@@ -167,7 +167,7 @@ function FullView({
 	const response = useGetQueryRange(requestData, {
 		queryKey: queryRangeKey,
 		enabled: !isDependedDataLoaded,
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 	});
 
 	const [isCancelled, setIsCancelled] = useState(false);
@@ -179,7 +179,7 @@ function FullView({
 	}, [response.isFetching]);
 
 	const handleCancelQuery = useCallback(() => {
-		queryClient.cancelQueries(queryRangeKey);
+		queryClient.cancelQueries({ queryKey: queryRangeKey });
 		setIsCancelled(true);
 	}, [queryClient, queryRangeKey]);
 
@@ -219,10 +219,10 @@ function FullView({
 		response.data.payload.data.result = sortedSeriesData;
 	}
 
-	if (response.data && selectedPanelType === PANEL_TYPES.PIE) {
-		const transformedData = populateMultipleResults(response?.data);
-		response.data = transformedData;
-	}
+	const queryResponse =
+		response.data && selectedPanelType === PANEL_TYPES.PIE
+			? { ...response, data: populateMultipleResults(response.data) }
+			: response;
 
 	useEffect(() => {
 		graphsVisibilityStates?.forEach((e, i) => {
@@ -343,7 +343,7 @@ function FullView({
 							) : (
 								<PanelWrapper
 									panelMode={PanelMode.STANDALONE_VIEW}
-									queryResponse={response}
+									queryResponse={queryResponse}
 									widget={widget}
 									setRequestData={setRequestData}
 									isFullViewMode
@@ -365,14 +365,6 @@ function FullView({
 		</div>
 	);
 }
-
-FullView.defaultProps = {
-	fullViewOptions: undefined,
-	onClickHandler: undefined,
-	yAxisUnit: undefined,
-	onDragSelect: undefined,
-	isDependedDataLoaded: undefined,
-};
 
 FullView.displayName = 'FullView';
 

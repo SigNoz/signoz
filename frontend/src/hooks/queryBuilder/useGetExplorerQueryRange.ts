@@ -1,9 +1,9 @@
 import { MutableRefObject, useMemo } from 'react';
-import { UseQueryOptions, UseQueryResult } from 'react-query';
 import {
 	useAppSelectedTime,
 	useAppTimeRange,
 } from 'store/globalTime/appTimeHooks';
+import { UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
@@ -16,7 +16,7 @@ import { useQueryBuilder } from './useQueryBuilder';
 export const useGetExplorerQueryRange = (
 	requestData: Query | null,
 	panelType: PANEL_TYPES | null,
-	options?: UseQueryOptions<MetricQueryRangeSuccessResponse, Error>,
+	options?: Partial<UseQueryOptions<MetricQueryRangeSuccessResponse, Error>>,
 	params?: Record<string, unknown>,
 	isDependentOnQB = true,
 	keyRef?: MutableRefObject<any>,

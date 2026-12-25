@@ -298,6 +298,8 @@
     // Steers call sites to the src/lib/router facade (allowlisted in overrides below)
     "signoz/no-builder-ai-query-access": "error",
     // Steers AI slot access to lib/query/builderSlot (allowlisted in overrides below)
+    "signoz/no-default-props": "error",
+    // React 19 ignores defaultProps on function components
     "no-restricted-globals": [
       "error",
       {
@@ -314,6 +316,10 @@
       "error",
       {
         "paths": [
+          {
+            "name": "react-query",
+            "message": "[deps] react-query is only an alias for @signozhq/noz-client. Import from '@tanstack/react-query'."
+          },
           {
             "name": "@grafana/data",
             "message": "[bundle] @grafana/data pulls in moment and rxjs. Use lib/valueFormats or lib/timeSpan."

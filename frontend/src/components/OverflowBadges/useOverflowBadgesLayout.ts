@@ -14,8 +14,8 @@ import { computeOverflowBadgesLayout } from './utils';
  */
 export function useOverflowBadgesLayout(
 	items: OverflowBadgeItem[],
-	containerRef: RefObject<HTMLElement>,
-	measureRef: RefObject<HTMLElement>,
+	containerRef: RefObject<HTMLElement | null>,
+	measureRef: RefObject<HTMLElement | null>,
 ): OverflowBadgesLayout & { isMeasuring: boolean } {
 	const itemsKey = items.map((item) => String(item.key)).join('\u0000');
 	const [measurement, setMeasurement] =

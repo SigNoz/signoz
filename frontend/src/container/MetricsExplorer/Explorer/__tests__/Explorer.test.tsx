@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from 'react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import {
 	type DataViewDTO,
@@ -56,8 +56,8 @@ jest.mock('hooks/useDimensions', () => ({
 		height: 400,
 	}),
 }));
-jest.mock('react-query', () => ({
-	...jest.requireActual('react-query'),
+jest.mock('@tanstack/react-query', () => ({
+	...jest.requireActual('@tanstack/react-query'),
 	useQueryClient: jest.fn().mockReturnValue({
 		getQueriesData: jest.fn(),
 	}),

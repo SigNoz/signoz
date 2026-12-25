@@ -1,6 +1,6 @@
 /* eslint-disable sonarjs/cognitive-complexity */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQueries } from 'react-query';
+import { useQueries } from '@tanstack/react-query';
 import {
 	SavedviewtypesSourceDTO,
 	TelemetrytypesSourceDTO,
@@ -88,7 +88,7 @@ const useOptionsMenu = ({
 	const initialQueriesV5 = useMemo(
 		() =>
 			initialOptions?.selectColumns?.map((column) => ({
-				queryKey: column,
+				queryKey: [column],
 				queryFn: (): Promise<AxiosResponse<QueryKeySuggestionsResponseProps>> =>
 					getKeySuggestions({
 						...initialQueryParamsV5,
@@ -99,7 +99,7 @@ const useOptionsMenu = ({
 		[initialOptions?.selectColumns, initialQueryParamsV5, optionsQuery],
 	);
 
-	const initialAttributesResult = useQueries(initialQueriesV5);
+	const initialAttributesResult = useQueries({ queries: initialQueriesV5 });
 
 	const isFetchedInitialAttributes = useMemo(
 		() => initialAttributesResult.every((result) => result.isFetched),

@@ -12,8 +12,8 @@ type TableVirtualizer = Virtualizer<HTMLDivElement, HTMLTableRowElement>;
 
 interface UseRowVirtualizerOptions {
 	count: number;
-	scrollerRef: RefObject<HTMLDivElement>;
-	headRef: RefObject<HTMLTableSectionElement>;
+	scrollerRef: RefObject<HTMLDivElement | null>;
+	headRef: RefObject<HTMLTableSectionElement | null>;
 }
 
 export function useRowVirtualizer({

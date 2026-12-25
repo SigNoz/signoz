@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider, UseQueryResult } from 'react-query';
+import {
+	QueryClient,
+	QueryClientProvider,
+	UseQueryResult,
+} from '@tanstack/react-query';
 import {
 	act,
 	renderHook,
@@ -49,6 +53,7 @@ jest.mock('hooks/routingPolicies/useGetRoutingPolicies', () => ({
 					],
 				},
 			},
+
 			refetch: mockRefetchRoutingPolicies,
 			isFetching: false,
 			isLoading: false,

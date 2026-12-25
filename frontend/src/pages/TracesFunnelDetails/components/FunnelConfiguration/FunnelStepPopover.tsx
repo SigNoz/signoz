@@ -86,7 +86,7 @@ function FunnelStepPopover({
 	isPopoverOpen,
 	setIsPopoverOpen,
 	stepData,
-	className,
+	className = '',
 	onStepRemove,
 	stepsCount,
 	isAddDetailsModalOpen,
@@ -157,9 +157,5 @@ function FunnelStepPopover({
 		</div>
 	);
 }
-
-FunnelStepPopover.defaultProps = {
-	className: '',
-};
 
 export default FunnelStepPopover;

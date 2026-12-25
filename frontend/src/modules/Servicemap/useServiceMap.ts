@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useQuery, useQueryClient } from 'react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import getDependencyGraph, {
 	ServicesMapItem,
 } from 'api/v1/dependencyGraph/get';
@@ -35,7 +35,7 @@ export function useServiceMap(
 	const { data: lastItems } = useQuery<ServicesMapItem[]>({
 		queryKey: LAST_ITEMS_KEY,
 		enabled: false,
-		cacheTime: Infinity,
+		gcTime: Infinity,
 	});
 
 	// A refresh of a fixed range changes `globalTime` but not the query key.

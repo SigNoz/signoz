@@ -13,9 +13,11 @@ import { Widgets } from 'types/api/widgets/widget';
 import './MetricPage.styles.scss';
 import PanelCard from 'container/WidgetCard/PanelCard';
 
+const DEFAULT_CHECK_IF_DATA_EXISTS = (): void => {};
+
 function MetricPageGridGraph({
 	widgetData,
-	checkIfDataExists,
+	checkIfDataExists = DEFAULT_CHECK_IF_DATA_EXISTS,
 }: {
 	widgetData: Widgets;
 	checkIfDataExists?: (isDataAvailable: boolean) => void;
@@ -56,9 +58,5 @@ function MetricPageGridGraph({
 		</PanelCard>
 	);
 }
-
-MetricPageGridGraph.defaultProps = {
-	checkIfDataExists: (): void => {},
-};
 
 export default MetricPageGridGraph;

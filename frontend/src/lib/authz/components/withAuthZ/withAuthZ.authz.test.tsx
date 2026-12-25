@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen, waitFor, act } from 'tests/test-utils';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import {
@@ -464,7 +464,9 @@ describe('withAuthZContent cache invalidation', () => {
 		React.useEffect(() => {
 			onReady(async () => {
 				// Reset query to initial state and trigger refetch (matches devtools behavior)
-				await queryClient.resetQueries(['authz', permission]);
+				await queryClient.resetQueries({
+					queryKey: ['authz', permission],
+				});
 			});
 		}, [queryClient, permission, onReady]);
 

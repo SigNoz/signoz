@@ -7,7 +7,7 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import { useMutation } from 'react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import {
 	closestCenter,
@@ -143,14 +143,12 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 
 	const { notifications } = useNotifications();
 
-	const { mutate: updateUserPreferenceMutation } = useMutation(
-		updateUserPreference,
-		{
-			onError: (error: Error) => {
-				showErrorNotification(notifications, error);
-			},
+	const { mutate: updateUserPreferenceMutation } = useMutation({
+		mutationFn: updateUserPreference,
+		onError: (error: Error) => {
+			showErrorNotification(notifications, error);
 		},
-	);
+	});
 
 	const [helpSupportDropdownMenuItems, setHelpSupportDropdownMenuItems] =
 		useState<(SidebarItem | DropdownSeparator)[]>(

@@ -1,5 +1,5 @@
-import { useMutation } from 'react-query';
 import { setAppTime } from 'tests/appTime';
+import { useMutation } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { QueryParams } from 'constants/query';
 import { mapQueryDataFromApi } from 'lib/newQueryBuilder/queryBuilderMappers/mapQueryDataFromApi';
@@ -8,7 +8,7 @@ import { EQueryType } from 'types/common/dashboard';
 
 import useCreateAlerts from '../useCreateAlerts';
 
-jest.mock('react-query', () => ({
+jest.mock('@tanstack/react-query', () => ({
 	useMutation: jest.fn(),
 }));
 

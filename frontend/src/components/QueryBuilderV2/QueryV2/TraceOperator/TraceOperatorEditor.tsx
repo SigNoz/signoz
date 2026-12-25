@@ -487,9 +487,4 @@ function TraceOperatorEditor({
 	);
 }
 
-TraceOperatorEditor.defaultProps = {
-	onRun: undefined,
-	placeholder: 'Enter your trace operator query',
-};
-
 export default TraceOperatorEditor;

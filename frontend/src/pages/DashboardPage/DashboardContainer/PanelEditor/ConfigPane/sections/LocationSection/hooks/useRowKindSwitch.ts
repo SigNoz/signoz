@@ -44,8 +44,8 @@ export function useRowKindSwitch({
 	detected,
 	suggestedCountry,
 }: UseRowKindSwitchArgs): UseRowKindSwitchApi {
-	const previousView = useRef<DashboardtypesGeoMapViewDTO>();
-	const beforePoints = useRef<BeforePoints>();
+	const previousView = useRef<DashboardtypesGeoMapViewDTO>(undefined);
+	const beforePoints = useRef<BeforePoints>(undefined);
 
 	const switchKind = (to: RowKind | 'auto', areaLayer?: AreaLayer): void => {
 		if (to === RowKind.Point && kind && kind !== RowKind.Point) {

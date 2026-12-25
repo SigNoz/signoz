@@ -19,7 +19,7 @@ interface OptionsMenuProps {
 }
 
 function OptionsMenu({
-	selectedOptionFormat,
+	selectedOptionFormat = 'raw',
 	config,
 }: OptionsMenuProps): JSX.Element {
 	const { t } = useTranslation(['trace']);
@@ -50,9 +50,5 @@ function OptionsMenu({
 }
 
 export default OptionsMenu;
-
-OptionsMenu.defaultProps = {
-	selectedOptionFormat: 'raw',
-};
 
 export { useOptionsMenu };

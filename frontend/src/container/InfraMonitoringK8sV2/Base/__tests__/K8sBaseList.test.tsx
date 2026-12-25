@@ -1,5 +1,5 @@
 import React from 'react';
-import { QueryClient, QueryClientProvider } from 'react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { server } from 'mocks-server/server';
@@ -267,9 +267,9 @@ describe('K8sBaseList', () => {
 
 			renderComponent<TestItemWithTitle>({
 				onUrlUpdate: onUrlUpdateMock,
-				urlHasMemory: true,
 				entity: InfraMonitoringEntity.PODS,
 				fetchListData: fetchListDataMock,
+				urlHasMemory: true,
 				tableColumns: createTestColumnsWithTitle(),
 				getRowKey: (row): string => row.id,
 				getItemKey: (row): string => row.id,
@@ -715,6 +715,7 @@ describe('K8sBaseList', () => {
 				onUrlUpdate: onUrlUpdateMock,
 				entity: InfraMonitoringEntity.PODS,
 				fetchListData: fetchListDataMock,
+				urlHasMemory: true,
 				queryParams: { page: '7', pageSize: '10' },
 				tableColumns: createTestColumns(),
 				getRowKey: (row): string => row.id,

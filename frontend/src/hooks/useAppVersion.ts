@@ -1,4 +1,4 @@
-import { useQuery } from 'react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import getUserVersion from 'api/v1/version/get';
 import getUserLatestVersion from 'api/v1/version/getLatestVersion';
 import { useAppContext } from 'providers/App/App';
@@ -18,7 +18,7 @@ export function useAppVersion(): AppVersion {
 		enabled: isLoggedIn,
 		refetchOnMount: false,
 		retryOnMount: false,
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 	};
 
 	const version = useQuery({

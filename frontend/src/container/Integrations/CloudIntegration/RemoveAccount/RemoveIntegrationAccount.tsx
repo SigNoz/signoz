@@ -33,7 +33,7 @@ function RemoveIntegrationAccount({
 		setIsModalOpen(true);
 	};
 
-	const { mutate: disconnectAccount, isLoading: isRemoveIntegrationLoading } =
+	const { mutate: disconnectAccount, isPending: isRemoveIntegrationLoading } =
 		useDisconnectAccount({
 			mutation: {
 				onSuccess: () => {
@@ -149,9 +149,5 @@ function RemoveIntegrationAccount({
 		</div>
 	);
 }
-
-RemoveIntegrationAccount.defaultProps = {
-	gcpConnectionMethod: undefined,
-};
 
 export default RemoveIntegrationAccount;

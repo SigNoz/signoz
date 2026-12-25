@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Col from 'periscope/components/Col/Col';
 import Row from 'periscope/components/Row/Row';
 import { Button, Card } from 'antd';
-import { useQuery } from 'react-query';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { useAppParams } from 'lib/router/useAppParams';
 import logEvent from 'api/common/logEvent';
@@ -123,7 +123,7 @@ function Application(): JSX.Element {
 			}),
 		// the time range is part of the key, so without this every window change blanks the
 		// operations list and the widgets below are rebuilt with an empty `operation in []`
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 	});
 
 	const selectedTraceTags: string = JSON.stringify(

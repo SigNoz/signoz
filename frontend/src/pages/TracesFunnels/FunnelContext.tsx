@@ -9,8 +9,8 @@ import {
 	useMemo,
 	useState,
 } from 'react';
-import { useQueryClient } from 'react-query';
 import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
+import { useQueryClient } from '@tanstack/react-query';
 import logEvent from 'api/common/logEvent';
 import { ValidateFunnelResponse } from 'api/traceFunnels';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
@@ -212,31 +212,29 @@ export function FunnelProvider({
 			return;
 		}
 
-		queryClient.refetchQueries([
-			REACT_QUERY_KEY.GET_FUNNEL_OVERVIEW,
-			funnelId,
-			selectedTime,
-		]);
-		queryClient.refetchQueries([
-			REACT_QUERY_KEY.GET_FUNNEL_STEPS_OVERVIEW,
-			funnelId,
-			selectedTime,
-		]);
-		queryClient.refetchQueries([
-			REACT_QUERY_KEY.GET_FUNNEL_STEPS_GRAPH_DATA,
-			funnelId,
-			selectedTime,
-		]);
-		queryClient.refetchQueries([
-			REACT_QUERY_KEY.GET_FUNNEL_ERROR_TRACES,
-			funnelId,
-			selectedTime,
-		]);
-		queryClient.refetchQueries([
-			REACT_QUERY_KEY.GET_FUNNEL_SLOW_TRACES,
-			funnelId,
-			selectedTime,
-		]);
+		queryClient.refetchQueries({
+			queryKey: [REACT_QUERY_KEY.GET_FUNNEL_OVERVIEW, funnelId, selectedTime],
+		});
+		queryClient.refetchQueries({
+			queryKey: [
+				REACT_QUERY_KEY.GET_FUNNEL_STEPS_OVERVIEW,
+				funnelId,
+				selectedTime,
+			],
+		});
+		queryClient.refetchQueries({
+			queryKey: [
+				REACT_QUERY_KEY.GET_FUNNEL_STEPS_GRAPH_DATA,
+				funnelId,
+				selectedTime,
+			],
+		});
+		queryClient.refetchQueries({
+			queryKey: [REACT_QUERY_KEY.GET_FUNNEL_ERROR_TRACES, funnelId, selectedTime],
+		});
+		queryClient.refetchQueries({
+			queryKey: [REACT_QUERY_KEY.GET_FUNNEL_SLOW_TRACES, funnelId, selectedTime],
+		});
 	}, [funnelId, queryClient, selectedTime, validTracesCount]);
 
 	const handleSaveFunnel = useCallback(() => {
@@ -306,10 +304,6 @@ export function FunnelProvider({
 		<FunnelContext.Provider value={value}>{children}</FunnelContext.Provider>
 	);
 }
-
-FunnelProvider.defaultProps = {
-	hasSingleStep: false,
-};
 
 export function useFunnelContext(): FunnelContextType {
 	const context = useContext(FunnelContext);

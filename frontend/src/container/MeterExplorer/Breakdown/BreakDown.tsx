@@ -10,8 +10,8 @@ import {
 	withControls,
 } from 'pages/DashboardPage/DashboardContainer/controls/presets';
 import type { DashboardQuerySource } from 'pages/DashboardPage/DashboardContainer/store/slices/editContextSlice';
-import { useQuery } from 'react-query';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import { useQuery } from '@tanstack/react-query';
 import { getScopedKey } from 'utils/storage';
 
 import { COST_METER_DASHBOARD, COST_METER_DASHBOARD_ID } from './dashboard';
@@ -40,7 +40,9 @@ function BreakDown(): JSX.Element {
 	};
 	const showShortRangeWarning = (maxTime - minTime) / 1e6 < 61 * 60 * 1000;
 
-	useQuery(QUERY_KEY, () => COST_METER_DASHBOARD, {
+	useQuery({
+		queryKey: QUERY_KEY,
+		queryFn: () => COST_METER_DASHBOARD,
 		initialData: COST_METER_DASHBOARD,
 		staleTime: Infinity,
 	});

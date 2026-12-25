@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
-import { useQueries } from 'react-query';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import { useQueries } from '@tanstack/react-query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { GetMetricQueryRange } from 'lib/dashboard/getQueryResults';
 import {
@@ -34,14 +34,14 @@ export const useGetValueFromWidget = (
 		[minTime, maxTime, widgetsData],
 	);
 
-	const queries = useQueries(
-		queryPayloads().map((payload) => ({
+	const queries = useQueries({
+		queries: queryPayloads().map((payload) => ({
 			queryKey: [...queryKey, payload],
 			queryFn: (): Promise<SuccessResponse<MetricRangePayloadProps>> =>
 				GetMetricQueryRange(payload),
 			enabled: !!payload,
 		})),
-	);
+	});
 
 	const isLoading = queries.some((query) => query.isLoading);
 	const isError = queries.some((query) => query.isError);

@@ -97,7 +97,7 @@ export default function CeleryOverviewTable({
 		logEvent('MQ Overview Page: Right Panel', { ...record });
 	};
 
-	const prevTableDataRef = useRef<string>();
+	const prevTableDataRef = useRef<string>(undefined);
 
 	useEffect(() => {
 		if (tableData.length > 0) {

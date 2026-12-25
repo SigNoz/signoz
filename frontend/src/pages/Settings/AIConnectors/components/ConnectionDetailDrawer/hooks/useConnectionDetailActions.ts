@@ -7,7 +7,7 @@ import {
 	type UpdateConnectionRequestDTO,
 } from 'api/ai-assistant/connectors.types';
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
-import type { UseQueryResult } from 'react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 
 import {
 	AIConnectorEvents,
@@ -154,9 +154,9 @@ export function useConnectionDetailActions(
 	return {
 		detailQuery,
 		detail,
-		isUpdating: updateMutation.isLoading,
-		isTesting: testMutation.isLoading,
-		isRefreshing: refreshMutation.isLoading,
+		isUpdating: updateMutation.isPending,
+		isTesting: testMutation.isPending,
+		isRefreshing: refreshMutation.isPending,
 		runUpdate,
 		handleTest,
 		handleRefresh,

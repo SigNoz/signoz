@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 import { QueryParams } from 'constants/query';
@@ -136,7 +137,7 @@ export const useLogsData = ({
 		requestData,
 		panelType,
 		{
-			keepPreviousData: true,
+			placeholderData: keepPreviousData,
 			enabled: !isLimit && !!requestData,
 		},
 		{

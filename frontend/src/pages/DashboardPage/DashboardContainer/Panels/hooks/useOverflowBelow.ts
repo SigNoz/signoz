@@ -11,7 +11,7 @@ import {
 const BOTTOM_EPSILON_PX = 16;
 
 interface UseOverflowBelowResult<T extends HTMLElement> {
-	scrollRef: RefObject<T>;
+	scrollRef: RefObject<T | null>;
 	/** Content extends below the fold and the user isn't at the bottom yet. */
 	hasMoreBelow: boolean;
 	scrollToBottom: () => void;

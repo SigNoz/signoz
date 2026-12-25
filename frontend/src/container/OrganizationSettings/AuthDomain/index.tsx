@@ -61,7 +61,7 @@ function AuthDomain(): JSX.Element {
 		refetch: refetchAuthDomainListResponse,
 	} = useListAuthDomains({ query: { enabled: canListAuthDomains } });
 
-	const { mutate: deleteAuthDomain, isLoading } =
+	const { mutate: deleteAuthDomain, isPending: isLoading } =
 		useDeleteAuthDomain<AxiosError<RenderErrorResponseDTO>>();
 
 	const showDeleteModal = useCallback(

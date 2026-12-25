@@ -36,12 +36,12 @@ import styles from './RawLogView.module.scss';
 import { RawLogViewProps } from './types';
 
 function RawLogView({
-	isActiveLog,
-	isReadOnly,
+	isActiveLog = false,
+	isReadOnly = false,
 	data,
 	linesPerRow,
-	isTextOverflowEllipsisDisabled,
-	isHighlighted,
+	isTextOverflowEllipsisDisabled = false,
+	isHighlighted = false,
 	helpTooltip,
 	selectedFields = [],
 	fontSize,
@@ -222,11 +222,5 @@ function RawLogView({
 		</Row>
 	);
 }
-RawLogView.defaultProps = {
-	isActiveLog: false,
-	isReadOnly: false,
-	isTextOverflowEllipsisDisabled: false,
-	isHighlighted: false,
-};
 
 export default memo(RawLogView);

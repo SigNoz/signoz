@@ -10,7 +10,7 @@ interface MessageTipProps {
 }
 
 function MessageTip({
-	show,
+	show = false,
 	message,
 	action,
 }: MessageTipProps): JSX.Element | null {
@@ -28,9 +28,5 @@ function MessageTip({
 		/>
 	);
 }
-
-MessageTip.defaultProps = {
-	show: false,
-};
 
 export default MessageTip;

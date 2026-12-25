@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useGetAccount } from 'api/generated/services/cloudintegration';
 import { CloudintegrationtypesAccountDTO } from 'api/generated/services/sigNoz.schemas';
+import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
 
 export const POLL_INTERVAL_MS = 10 * 1000;
 export const CONNECTION_TIMEOUT_MS = 10 * 60 * 1000;
@@ -33,31 +34,32 @@ export function useAgentConnectionPolling({
 		startTimeRef.current = enabled ? Date.now() : null;
 	}, [enabled]);
 
-	useGetAccount(
+	const accountQuery = useGetAccount(
 		{ cloudProvider, id: accountId },
 		{
 			query: {
 				enabled,
 				refetchInterval: POLL_INTERVAL_MS,
 				select: (response): CloudintegrationtypesAccountDTO => response.data,
-				onSuccess: (account) => {
-					const isConnected =
-						Boolean(account.providerAccountId) && account.removedAt === null;
-
-					if (isConnected) {
-						onConnected(account);
-						return;
-					}
-
-					const startTime = startTimeRef.current ?? Date.now();
-					if (Date.now() - startTime >= CONNECTION_TIMEOUT_MS) {
-						onTimeout();
-					}
-				},
-				onError: () => {
-					onError();
-				},
 			},
 		},
 	);
+
+	useQueryCallbacks(accountQuery, {
+		onSuccess: (account) => {
+			const isConnected =
+				Boolean(account.providerAccountId) && account.removedAt === null;
+
+			if (isConnected) {
+				onConnected(account);
+				return;
+			}
+
+			const startTime = startTimeRef.current ?? Date.now();
+			if (Date.now() - startTime >= CONNECTION_TIMEOUT_MS) {
+				onTimeout();
+			}
+		},
+		onError: () => onError(),
+	});
 }

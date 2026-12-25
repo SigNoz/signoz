@@ -82,14 +82,16 @@ function renderPanel(
 
 describe('TablePanelRenderer', () => {
 	it('renders the group column header and its row values', () => {
-		const { getByText } = renderPanel({
+		const { getByRole, getByText } = renderPanel({
 			data: dataWith([
 				['frontend', 1234],
 				['cartservice', 5678],
 			]),
 		});
 
-		expect(getByText('service.name')).toBeInTheDocument();
+		expect(
+			getByRole('columnheader', { name: 'service.name' }),
+		).toBeInTheDocument();
 		expect(getByText('frontend')).toBeInTheDocument();
 		expect(getByText('cartservice')).toBeInTheDocument();
 	});

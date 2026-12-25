@@ -30,10 +30,10 @@ function CeleryTaskGraph({
 	getGraphData,
 	queryEnabled,
 	rightPanelTitle,
-	panelType,
-	openTracesButton,
+	panelType = PANEL_TYPES.TIME_SERIES,
+	openTracesButton = false,
 	onOpenTraceBtnClick,
-	applyCeleryTaskFilter,
+	applyCeleryTaskFilter = false,
 	customErrorMessage,
 	start,
 	end,
@@ -142,20 +142,5 @@ function CeleryTaskGraph({
 		</PanelCard>
 	);
 }
-
-CeleryTaskGraph.defaultProps = {
-	getGraphData: undefined,
-	onClick: undefined,
-	rightPanelTitle: undefined,
-	panelType: PANEL_TYPES.TIME_SERIES,
-	openTracesButton: false,
-	onOpenTraceBtnClick: undefined,
-	applyCeleryTaskFilter: false,
-	customErrorMessage: undefined,
-	start: undefined,
-	end: undefined,
-	checkIfDataExists: undefined,
-	analyticsEvent: undefined,
-};
 
 export default CeleryTaskGraph;

@@ -1,9 +1,9 @@
 import { Typography } from '@signozhq/ui/typography';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQueries } from 'react-query';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 import { useGlobalTimeStore } from 'store/globalTime/globalTimeStore';
+import { useQueries } from '@tanstack/react-query';
 import { AppLink } from 'lib/router/AppLink';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { Button, Card, Input, TableProps, Tooltip } from 'antd';
@@ -119,47 +119,49 @@ function AllErrors(): JSX.Element {
 	const isCancelled = useAllErrorsQueryState((s) => s.isCancelled);
 
 	const [{ isLoading, isFetching: isErrorsFetching, data }, errorCountResponse] =
-		useQueries([
-			{
-				queryKey: ['getAllErrors', updatedPath, maxTime, minTime, compositeData],
-				queryFn: (): Promise<SuccessResponse<PayloadProps> | ErrorResponse> =>
-					getAll({
-						end: maxTime,
-						start: minTime,
-						order: updatedOrder,
-						limit: getUpdatedPageSize,
-						offset: getUpdatedOffset,
-						orderParam: getUpdatedParams,
-						exceptionType: getUpdatedExceptionType,
-						serviceName: getUpdatedServiceName,
-						tags: convertCompositeQueryToTraceSelectedTags(
-							compositeData?.builder.queryData?.[0]?.filters?.items || [],
-						),
-					}),
-				enabled: !loading,
-			},
-			{
-				queryKey: [
-					'getErrorCounts',
-					maxTime,
-					minTime,
-					getUpdatedExceptionType,
-					getUpdatedServiceName,
-					compositeData,
-				],
-				queryFn: (): Promise<ErrorResponse | SuccessResponse<number>> =>
-					getErrorCounts({
-						end: maxTime,
-						start: minTime,
-						exceptionType: getUpdatedExceptionType,
-						serviceName: getUpdatedServiceName,
-						tags: convertCompositeQueryToTraceSelectedTags(
-							compositeData?.builder.queryData?.[0]?.filters?.items || [],
-						),
-					}),
-				enabled: !loading,
-			},
-		]);
+		useQueries({
+			queries: [
+				{
+					queryKey: ['getAllErrors', updatedPath, maxTime, minTime, compositeData],
+					queryFn: (): Promise<SuccessResponse<PayloadProps> | ErrorResponse> =>
+						getAll({
+							end: maxTime,
+							start: minTime,
+							order: updatedOrder,
+							limit: getUpdatedPageSize,
+							offset: getUpdatedOffset,
+							orderParam: getUpdatedParams,
+							exceptionType: getUpdatedExceptionType,
+							serviceName: getUpdatedServiceName,
+							tags: convertCompositeQueryToTraceSelectedTags(
+								compositeData?.builder.queryData?.[0]?.filters?.items || [],
+							),
+						}),
+					enabled: !loading,
+				},
+				{
+					queryKey: [
+						'getErrorCounts',
+						maxTime,
+						minTime,
+						getUpdatedExceptionType,
+						getUpdatedServiceName,
+						compositeData,
+					],
+					queryFn: (): Promise<ErrorResponse | SuccessResponse<number>> =>
+						getErrorCounts({
+							end: maxTime,
+							start: minTime,
+							exceptionType: getUpdatedExceptionType,
+							serviceName: getUpdatedServiceName,
+							tags: convertCompositeQueryToTraceSelectedTags(
+								compositeData?.builder.queryData?.[0]?.filters?.items || [],
+							),
+						}),
+					enabled: !loading,
+				},
+			],
+		});
 
 	useExceptionsStripInfo({
 		shownCount: data?.payload?.length ?? 0,
@@ -462,7 +464,7 @@ function AllErrors(): JSX.Element {
 					`${pathname}?${createQueryParams({
 						order: updatedOrder,
 						offset: (current - 1) * pageSize,
-						orderParam: columnKey,
+						orderParam: String(columnKey),
 						pageSize,
 						exceptionType,
 						serviceName,
@@ -508,7 +510,7 @@ function AllErrors(): JSX.Element {
 			tableLayout="fixed"
 			dataSource={data?.payload as Exception[]}
 			rowKey="firstSeen"
-			loading={isLoading || false || errorCountResponse.status === 'loading'}
+			loading={isLoading || errorCountResponse.isLoading}
 			pagination={{
 				pageSize: getUpdatedPageSize,
 				responsive: true,

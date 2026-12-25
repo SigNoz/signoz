@@ -34,7 +34,7 @@ function ApDexSettings({
 	});
 	const { notifications } = useNotifications();
 
-	const { isLoading: isApDexLoading, mutateAsync } = useSetApDexSettings({
+	const { isPending: isApDexLoading, mutateAsync } = useSetApDexSettings({
 		servicename,
 		threshold: thresholdValue,
 		excludeStatusCode: '',
@@ -120,11 +120,5 @@ function ApDexSettings({
 		</Card>
 	);
 }
-
-ApDexSettings.defaultProps = {
-	isLoading: undefined,
-	data: undefined,
-	refetchGetApDexSetting: undefined,
-};
 
 export default ApDexSettings;

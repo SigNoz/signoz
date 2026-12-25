@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import {
 	Dispatch,
 	memo,
@@ -164,7 +165,7 @@ function LogsExplorerViewsContainer({
 			requestData,
 			selectedPanelType,
 			{
-				keepPreviousData: true,
+				placeholderData: keepPreviousData,
 				enabled: !isLimit && !!requestData,
 			},
 			{

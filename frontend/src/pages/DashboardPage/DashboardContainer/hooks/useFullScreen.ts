@@ -17,7 +17,7 @@ type WebkitElement = HTMLElement & {
 };
 
 export interface FullScreenHandle {
-	node: RefObject<HTMLDivElement>;
+	node: RefObject<HTMLDivElement | null>;
 	active: boolean;
 	enter: () => Promise<void>;
 }

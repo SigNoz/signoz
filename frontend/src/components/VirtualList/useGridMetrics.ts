@@ -23,7 +23,7 @@ function readMetrics(grid: HTMLElement): Omit<GridMetrics, 'rowHeight'> & {
 }
 
 export function useGridMetrics(
-	gridRef: RefObject<HTMLElement>,
+	gridRef: RefObject<HTMLElement | null>,
 	hasItems: boolean,
 ): GridMetrics {
 	const [metrics, setMetrics] = useState<GridMetrics>({

@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { QueryClient, QueryClientProvider } from 'react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DrawerProvider } from '@signozhq/ui/drawer';
 import { ThemeProvider } from 'hooks/useDarkMode';
 import TimezoneProvider from 'providers/Timezone';

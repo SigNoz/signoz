@@ -137,10 +137,4 @@ interface TimeSeriesViewProps {
 	headerActions?: ReactNode;
 }
 
-TimeSeriesViewContainer.defaultProps = {
-	dataSource: DataSource.TRACES,
-	queryKeyRef: undefined,
-	headerActions: undefined,
-};
-
 export default TimeSeriesViewContainer;

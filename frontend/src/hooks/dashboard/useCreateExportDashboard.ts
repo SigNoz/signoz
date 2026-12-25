@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useMutation } from 'react-query';
+import { useMutation } from '@tanstack/react-query';
 import { createDashboardV2 } from 'api/generated/services/dashboard';
 import { useErrorModal } from 'providers/ErrorModalProvider';
 import APIError from 'types/api/error';
@@ -31,8 +31,10 @@ export function useCreateExportDashboard({
 		[showErrorModal],
 	);
 
-	const createDashboardMutation = useMutation(
-		() =>
+	// `onCreated` travels with the call: it closes over the query being exported,
+	// which the caller drops when the dialog closes before the response.
+	const createDashboardMutation = useMutation({
+		mutationFn: ({ title }: UseCreateExportDashboardParams) =>
 			createDashboardV2({
 				schemaVersion: 'v6',
 				generateName: true,
@@ -44,20 +46,20 @@ export function useCreateExportDashboard({
 					variables: [],
 				},
 			}),
-		{
-			onSuccess: (created) => {
-				onCreated({ id: created.data.id, title });
-			},
-			onError,
+
+		onSuccess: (created, params) => {
+			params.onCreated({ id: created.data.id, title: params.title });
 		},
-	);
+
+		onError,
+	});
 
 	const create = useCallback((): void => {
-		createDashboardMutation.mutate();
-	}, [createDashboardMutation]);
+		createDashboardMutation.mutate({ title, onCreated });
+	}, [createDashboardMutation, title, onCreated]);
 
 	return {
 		create,
-		isLoading: createDashboardMutation.isLoading,
+		isLoading: createDashboardMutation.isPending,
 	};
 }

@@ -1,4 +1,4 @@
-import { useIsMutating } from 'react-query';
+import { useIsMutating } from '@tanstack/react-query';
 import { Button, Skeleton } from 'antd';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { Check, Cone } from '@signozhq/icons';
@@ -20,10 +20,9 @@ function ValidTracesCount(): JSX.Element {
 		funnelId,
 	} = useFunnelContext();
 
-	const isFunnelUpdateMutating = useIsMutating([
-		REACT_QUERY_KEY.UPDATE_FUNNEL_STEPS,
-		funnelId,
-	]);
+	const isFunnelUpdateMutating = useIsMutating({
+		mutationKey: [REACT_QUERY_KEY.UPDATE_FUNNEL_STEPS, funnelId],
+	});
 
 	if (hasAllEmptyStepFields) {
 		return (

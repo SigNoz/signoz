@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useInfiniteQuery } from 'react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import {
 	getGetTraceThreadQueryKey,
 	getTraceThread,
@@ -44,7 +44,7 @@ export function useTraceThread({
 			{ spanId: interestedSpanId },
 		),
 		queryFn: ({ pageParam, signal }) => {
-			const { after, before } = (pageParam ?? {}) as PageParam;
+			const { after, before } = pageParam;
 			return getTraceThread(
 				{ traceID: traceId },
 				{
@@ -57,6 +57,7 @@ export function useTraceThread({
 				signal,
 			);
 		},
+		initialPageParam: {} as PageParam,
 		getNextPageParam: (lastPage): PageParam | undefined =>
 			lastPage.data.nextCursor ? { after: lastPage.data.nextCursor } : undefined,
 		getPreviousPageParam: (firstPage): PageParam | undefined =>

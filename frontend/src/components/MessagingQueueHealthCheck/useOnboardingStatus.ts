@@ -1,4 +1,4 @@
-import { useQuery, UseQueryResult } from 'react-query';
+import { useQuery, UseQueryResult } from '@tanstack/react-query';
 import { queryRangeV5 } from 'api/generated/services/querier';
 import type {
 	QueryRangeV5200,

@@ -131,10 +131,6 @@ function ProcessorFieldInput({
 	);
 }
 
-ProcessorFieldInput.defaultProps = {
-	selectedProcessorData: undefined,
-};
-
 interface ProcessorFieldInputProps {
 	fieldData: ProcessorFormField;
 	selectedProcessorData?: ProcessorData;
@@ -163,10 +159,6 @@ function ProcessorForm({
 		</div>
 	);
 }
-
-ProcessorForm.defaultProps = {
-	selectedProcessorData: undefined,
-};
 
 interface ProcessorFormProps {
 	processorType: string;

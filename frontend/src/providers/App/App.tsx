@@ -9,7 +9,7 @@ import {
 	useMemo,
 	useState,
 } from 'react';
-import { useQuery } from 'react-query';
+import { useQuery } from '@tanstack/react-query';
 import getLocalStorageApi from 'api/browser/localstorage/get';
 import setLocalStorageApi from 'api/browser/localstorage/set';
 import { useGetHosts } from 'api/generated/services/zeus';
@@ -303,7 +303,8 @@ export function AppProvider({ children }: PropsWithChildren): JSX.Element {
 	const {
 		data: userPreferencesData,
 		isFetching: isFetchingUserPreferencesQuery,
-		isIdle: isUserPreferencesQueryIdle,
+		status: userPreferencesStatus,
+		fetchStatus: userPreferencesFetchStatus,
 	} = useQuery({
 		queryFn: () => listUserPreferences(),
 		queryKey: ['getAllUserPreferences', 'app-context'],
@@ -324,7 +325,9 @@ export function AppProvider({ children }: PropsWithChildren): JSX.Element {
 	// arrives.
 	const isFetchingUserPreferences =
 		isFetchingUserPreferencesQuery ||
-		(isUserPreferencesQueryIdle && !userFetchError) ||
+		(userPreferencesStatus === 'pending' &&
+			userPreferencesFetchStatus === 'idle' &&
+			!userFetchError) ||
 		(!!userPreferencesData?.data && userPreferences === null);
 
 	function updateUser(user: IUser): void {

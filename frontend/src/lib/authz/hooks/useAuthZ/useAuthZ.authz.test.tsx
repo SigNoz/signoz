@@ -1,5 +1,5 @@
-import { ReactElement } from 'react';
-import { useQueryClient } from 'react-query';
+import { ReactElement, ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import { act, AllTheProviders, renderHook, waitFor } from 'tests/test-utils';
@@ -12,7 +12,7 @@ import { BrandedPermission } from './types';
 import { useAuthZ } from './useAuthZ';
 import { buildPermission } from './utils';
 
-const wrapper = ({ children }: { children: ReactElement }): ReactElement => (
+const wrapper = ({ children }: { children: ReactNode }): ReactElement => (
 	<AllTheProviders>{children}</AllTheProviders>
 );
 
@@ -618,7 +618,9 @@ describe('useAuthZ cache invalidation', () => {
 		shouldGrant = false;
 
 		await act(async () => {
-			await result.current.queryClient.resetQueries(['authz', permission]);
+			await result.current.queryClient.resetQueries({
+				queryKey: ['authz', permission],
+			});
 		});
 
 		await waitFor(() => {
@@ -676,7 +678,9 @@ describe('useAuthZ cache invalidation', () => {
 		shouldGrant = false;
 
 		await act(async () => {
-			await result1.current.queryClient.resetQueries(['authz', permission]);
+			await result1.current.queryClient.resetQueries({
+				queryKey: ['authz', permission],
+			});
 		});
 
 		// Both hooks should update

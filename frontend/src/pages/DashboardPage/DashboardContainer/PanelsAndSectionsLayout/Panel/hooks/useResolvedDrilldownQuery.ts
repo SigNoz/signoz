@@ -50,7 +50,11 @@ export function useResolvedDrilldownQuery({
 	const dashboardId = useDashboardStore((s) => s.dashboardId);
 	const variables = useDashboardStore(selectResolvedVariables(dashboardId));
 	const { maxTime, minTime } = useAppTimeRange();
-	const { mutate: substituteVars, data, isLoading } = useReplaceVariables();
+	const {
+		mutate: substituteVars,
+		data,
+		isPending: isLoading,
+	} = useReplaceVariables();
 
 	const hasVariables = Object.keys(variables).length > 0;
 

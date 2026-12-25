@@ -1,5 +1,9 @@
 import React, { MutableRefObject } from 'react';
-import { QueryClient, QueryClientProvider, UseQueryResult } from 'react-query';
+import {
+	QueryClient,
+	QueryClientProvider,
+	UseQueryResult,
+} from '@tanstack/react-query';
 import { render as rtlRender, screen, userEvent } from 'tests/test-utils';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { RowData } from 'lib/query/createTableColumnsFromQuery';

@@ -142,9 +142,4 @@ function S3BucketsSelector({
 	);
 }
 
-S3BucketsSelector.defaultProps = {
-	onChange: undefined,
-	initialBucketsByRegion: undefined,
-};
-
 export default S3BucketsSelector;

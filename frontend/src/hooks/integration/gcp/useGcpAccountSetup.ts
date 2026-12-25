@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@signozhq/ui/toast';
 import {
 	GetConnectionCredentialsQueryResult,
@@ -18,6 +18,7 @@ import { INTEGRATION_TYPES } from 'container/Integrations/constants';
 import { GcpSetupFormValues } from 'container/Integrations/CloudIntegration/GoogleCloudPlatform/AddNewAccount/types';
 import useAxiosError from 'hooks/useAxiosError';
 import { toAPIError } from 'utils/errorUtils';
+import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
 
 import logEvent from '../../../api/common/logEvent';
 
@@ -62,17 +63,14 @@ export function useGcpAccountSetup({
 	const { mutateAsync: createAccount } = useCreateAccount();
 	const handleError = useAxiosError();
 
+	const credentialsQuery =
+		useGetConnectionCredentials<GetConnectionCredentialsQueryResult>({
+			cloudProvider: INTEGRATION_TYPES.GCP,
+		});
 	const { data: connectionParams, isLoading: isConnectionParamsLoading } =
-		useGetConnectionCredentials<GetConnectionCredentialsQueryResult>(
-			{
-				cloudProvider: INTEGRATION_TYPES.GCP,
-			},
-			{
-				query: {
-					onError: handleError,
-				},
-			},
-		);
+		credentialsQuery;
+
+	useQueryCallbacks(credentialsQuery, { onError: handleError });
 
 	const createGcpAccount = useCallback(
 		async (

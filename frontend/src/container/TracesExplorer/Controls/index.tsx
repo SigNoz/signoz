@@ -8,7 +8,7 @@ import { OptionsMenuConfig } from 'container/OptionsMenu/types';
 import { DataSource } from 'types/common/queryBuilder';
 
 function TraceExplorerControls({
-	config,
+	config = null,
 }: TraceExplorerControlsProps): JSX.Element | null {
 	const { t } = useTranslation(['trace']);
 	const [isFieldsSelectorOpen, setIsFieldsSelectorOpen] = useState(false);
@@ -48,10 +48,6 @@ function TraceExplorerControls({
 
 type TraceExplorerControlsProps = {
 	config?: OptionsMenuConfig | null;
-};
-
-TraceExplorerControls.defaultProps = {
-	config: null,
 };
 
 export default memo(TraceExplorerControls);

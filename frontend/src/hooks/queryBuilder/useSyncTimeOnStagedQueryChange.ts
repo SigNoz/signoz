@@ -11,7 +11,7 @@ export function useSyncTimeOnStagedQueryChange(
 	stagedQueryId: string | undefined,
 ): void {
 	const selectedTime = useAppSelectedTime();
-	const prevStagedQueryIdRef = useRef<string | undefined>();
+	const prevStagedQueryIdRef = useRef<string | undefined>(undefined);
 
 	useEffect(() => {
 		const prevId = prevStagedQueryIdRef.current;

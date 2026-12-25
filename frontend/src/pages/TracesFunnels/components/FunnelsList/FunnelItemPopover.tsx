@@ -60,7 +60,7 @@ function FunnelItemPopover({
 	isPopoverOpen,
 	setIsPopoverOpen,
 	funnel,
-	shouldRedirectToTracesListOnDeleteSuccess,
+	shouldRedirectToTracesListOnDeleteSuccess = true,
 }: FunnelItemPopoverProps): JSX.Element {
 	const [isRenameModalOpen, setIsRenameModalOpen] = useState<boolean>(false);
 	const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false);
@@ -138,8 +138,4 @@ function FunnelItemPopover({
 		</div>
 	);
 }
-
-FunnelItemPopover.defaultProps = {
-	shouldRedirectToTracesListOnDeleteSuccess: true,
-};
 export default FunnelItemPopover;

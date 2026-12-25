@@ -161,7 +161,7 @@ function Summary(): JSX.Element {
 	const {
 		data: metricsData,
 		mutate: getMetricsStats,
-		isLoading: isGetMetricsStatsLoading,
+		isPending: isGetMetricsStatsLoading,
 		isError: isGetMetricsStatsError,
 		error: metricsStatsError,
 		reset: resetMetricsStats,
@@ -170,7 +170,7 @@ function Summary(): JSX.Element {
 	const {
 		data: treeMapData,
 		mutate: getMetricsTreemap,
-		isLoading: isGetMetricsTreemapLoading,
+		isPending: isGetMetricsTreemapLoading,
 		isError: isGetMetricsTreemapError,
 		error: metricsTreemapError,
 		reset: resetMetricsTreemap,

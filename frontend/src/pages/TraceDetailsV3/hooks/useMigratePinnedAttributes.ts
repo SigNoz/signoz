@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useMutation } from 'react-query';
+import { useMutation } from '@tanstack/react-query';
 import updateUserPreferenceAPI from 'api/v1/user/preferences/name/update';
 import { USER_PREFERENCES } from 'constants/userPreferences';
 import { isV3PinnedAttribute } from 'pages/TraceDetailsV3/utils';
@@ -25,7 +25,7 @@ export function useMigratePinnedAttributes(
 	selectedSpan: SpanV3 | undefined,
 ): void {
 	const { userPreferences, updateUserPreferenceInContext } = useAppContext();
-	const { mutate } = useMutation(updateUserPreferenceAPI);
+	const { mutate } = useMutation({ mutationFn: updateUserPreferenceAPI });
 	const ranRef = useRef(false);
 
 	useEffect(() => {

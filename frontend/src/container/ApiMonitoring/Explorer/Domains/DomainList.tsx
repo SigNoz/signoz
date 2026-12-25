@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQueryClient } from 'react-query';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import { useQueryClient } from '@tanstack/react-query';
 import { Loader, MoveUpRight } from '@signozhq/icons';
 import { Spin, Table } from 'antd';
 import logEvent from 'api/common/logEvent';
@@ -66,13 +66,17 @@ function DomainList(): JSX.Element {
 	const [isCancelled, setIsCancelled] = useState(false);
 
 	const handleCancelQuery = useCallback(() => {
-		queryClient.cancelQueries([REACT_QUERY_KEY.GET_DOMAINS_LIST]);
+		queryClient.cancelQueries({
+			queryKey: [REACT_QUERY_KEY.GET_DOMAINS_LIST],
+		});
 		setIsCancelled(true);
 	}, [queryClient]);
 
 	const handleStageAndRunQuery = useCallback(() => {
 		setIsCancelled(false);
-		queryClient.invalidateQueries([REACT_QUERY_KEY.GET_DOMAINS_LIST]);
+		queryClient.invalidateQueries({
+			queryKey: [REACT_QUERY_KEY.GET_DOMAINS_LIST],
+		});
 		handleRunQuery();
 	}, [queryClient, handleRunQuery]);
 

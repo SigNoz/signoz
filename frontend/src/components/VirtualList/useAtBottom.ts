@@ -3,8 +3,8 @@ import { RefObject, useEffect } from 'react';
 import { useLatestRef } from './useLatestRef';
 
 interface UseAtBottomParams {
-	scrollerRef: RefObject<HTMLElement>;
-	sizerRef: RefObject<HTMLElement>;
+	scrollerRef: RefObject<HTMLElement | null>;
+	sizerRef: RefObject<HTMLElement | null>;
 	threshold: number;
 	onChange?: (isAtBottom: boolean) => void;
 }

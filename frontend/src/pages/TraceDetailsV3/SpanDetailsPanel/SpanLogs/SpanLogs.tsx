@@ -286,8 +286,5 @@ function SpanLogs({
 
 	return <div className={styles.spanLogs}>{renderSpanLogsContent()}</div>;
 }
-SpanLogs.defaultProps = {
-	emptyStateConfig: undefined,
-};
 
 export default SpanLogs;

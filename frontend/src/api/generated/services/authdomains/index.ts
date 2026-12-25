@@ -4,18 +4,22 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from 'react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
+	DataTag,
+	DefinedInitialDataOptions,
+	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
+	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from 'react-query';
+} from '@tanstack/react-query';
 
 import type {
 	AuthtypesPostableAuthDomainDTO,
@@ -65,17 +69,20 @@ export const listAuthDomains = (signal?: AbortSignal) => {
 };
 
 export const getListAuthDomainsQueryKey = () => {
-	return [`/api/v2/auth_domains`] as const;
+	const queryKey = [`/api/v2/auth_domains`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof listAuthDomains>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getListAuthDomainsQueryOptions = <
 	TData = Awaited<ReturnType<typeof listAuthDomains>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: UseQueryOptions<
-		Awaited<ReturnType<typeof listAuthDomains>>,
-		TError,
-		TData
+	query?: Partial<
+		UseQueryOptions<Awaited<ReturnType<typeof listAuthDomains>>, TError, TData>
 	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
@@ -90,7 +97,13 @@ export const getListAuthDomainsQueryOptions = <
 		Awaited<ReturnType<typeof listAuthDomains>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof listAuthDomains>>,
+			TError
+		>;
+	};
 };
 
 export type ListAuthDomainsQueryResult = NonNullable<
@@ -99,30 +112,123 @@ export type ListAuthDomainsQueryResult = NonNullable<
 export type ListAuthDomainsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint lists all auth domains
  * @summary List all auth domains
  */
-
 export function useListAuthDomains<
 	TData = Awaited<ReturnType<typeof listAuthDomains>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(options?: {
-	query?: UseQueryOptions<
+>(
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof listAuthDomains>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listAuthDomains>>,
+					TError,
+					Awaited<ReturnType<typeof listAuthDomains>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
 		Awaited<ReturnType<typeof listAuthDomains>>,
-		TError,
-		TData
+		TError
 	>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+};
+/**
+ * This endpoint lists all auth domains
+ * @summary List all auth domains
+ */
+export function useListAuthDomains<
+	TData = Awaited<ReturnType<typeof listAuthDomains>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof listAuthDomains>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listAuthDomains>>,
+					TError,
+					Awaited<ReturnType<typeof listAuthDomains>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listAuthDomains>>,
+		TError
+	>;
+};
+/**
+ * This endpoint lists all auth domains
+ * @summary List all auth domains
+ */
+export function useListAuthDomains<
+	TData = Awaited<ReturnType<typeof listAuthDomains>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof listAuthDomains>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listAuthDomains>>,
+		TError
+	>;
+};
+/**
+ * This endpoint lists all auth domains
+ * @summary List all auth domains
+ */
+export function useListAuthDomains<
+	TData = Awaited<ReturnType<typeof listAuthDomains>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof listAuthDomains>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listAuthDomains>>,
+		TError
+	>;
+} {
 	const queryOptions = getListAuthDomainsQueryOptions(options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof listAuthDomains>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary List all auth domains
+ * @summary Invalidates the {@link useListAuthDomains} query
  */
 export const invalidateListAuthDomains = async (
 	queryClient: QueryClient,
@@ -153,6 +259,9 @@ export const createAuthDomain = (
 	});
 };
 
+export const getCreateAuthDomainMutationKey = () =>
+	['createAuthDomain'] as const;
+
 export const getCreateAuthDomainMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -160,16 +269,16 @@ export const getCreateAuthDomainMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createAuthDomain>>,
 		TError,
-		{ data?: BodyType<AuthtypesPostableAuthDomainDTO> },
+		CreateAuthDomainMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createAuthDomain>>,
 	TError,
-	{ data?: BodyType<AuthtypesPostableAuthDomainDTO> },
+	CreateAuthDomainMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['createAuthDomain'];
+	const mutationKey = getCreateAuthDomainMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -180,7 +289,7 @@ export const getCreateAuthDomainMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createAuthDomain>>,
-		{ data?: BodyType<AuthtypesPostableAuthDomainDTO> }
+		CreateAuthDomainMutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -197,27 +306,34 @@ export type CreateAuthDomainMutationBody =
 	| BodyType<AuthtypesPostableAuthDomainDTO>
 	| undefined;
 export type CreateAuthDomainMutationError = ErrorType<RenderErrorResponseDTO>;
+export type CreateAuthDomainMutationVariables = {
+	data?: BodyType<AuthtypesPostableAuthDomainDTO>;
+};
 
 /**
+ * This endpoint creates an auth domain
  * @summary Create auth domain
  */
 export const useCreateAuthDomain = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof createAuthDomain>>,
-		TError,
-		{ data?: BodyType<AuthtypesPostableAuthDomainDTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof createAuthDomain>>,
+			TError,
+			CreateAuthDomainMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof createAuthDomain>>,
 	TError,
-	{ data?: BodyType<AuthtypesPostableAuthDomainDTO> },
+	CreateAuthDomainMutationVariables,
 	TContext
 > => {
-	return useMutation(getCreateAuthDomainMutationOptions(options));
+	return useMutation(getCreateAuthDomainMutationOptions(options), queryClient);
 };
 /**
  * This endpoint deletes an auth domain
@@ -234,6 +350,9 @@ export const deleteAuthDomain = (
 	});
 };
 
+export const getDeleteAuthDomainMutationKey = () =>
+	['deleteAuthDomain'] as const;
+
 export const getDeleteAuthDomainMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -241,16 +360,16 @@ export const getDeleteAuthDomainMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteAuthDomain>>,
 		TError,
-		{ pathParams: DeleteAuthDomainPathParameters },
+		DeleteAuthDomainMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteAuthDomain>>,
 	TError,
-	{ pathParams: DeleteAuthDomainPathParameters },
+	DeleteAuthDomainMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['deleteAuthDomain'];
+	const mutationKey = getDeleteAuthDomainMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -261,7 +380,7 @@ export const getDeleteAuthDomainMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteAuthDomain>>,
-		{ pathParams: DeleteAuthDomainPathParameters }
+		DeleteAuthDomainMutationVariables
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -276,27 +395,34 @@ export type DeleteAuthDomainMutationResult = NonNullable<
 >;
 
 export type DeleteAuthDomainMutationError = ErrorType<RenderErrorResponseDTO>;
+export type DeleteAuthDomainMutationVariables = {
+	pathParams: DeleteAuthDomainPathParameters;
+};
 
 /**
+ * This endpoint deletes an auth domain
  * @summary Delete auth domain
  */
 export const useDeleteAuthDomain = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof deleteAuthDomain>>,
-		TError,
-		{ pathParams: DeleteAuthDomainPathParameters },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof deleteAuthDomain>>,
+			TError,
+			DeleteAuthDomainMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof deleteAuthDomain>>,
 	TError,
-	{ pathParams: DeleteAuthDomainPathParameters },
+	DeleteAuthDomainMutationVariables,
 	TContext
 > => {
-	return useMutation(getDeleteAuthDomainMutationOptions(options));
+	return useMutation(getDeleteAuthDomainMutationOptions(options), queryClient);
 };
 /**
  * This endpoint returns an auth domain by ID
@@ -316,7 +442,12 @@ export const getAuthDomain = (
 export const getGetAuthDomainQueryKey = ({
 	id,
 }: GetAuthDomainPathParameters) => {
-	return [`/api/v2/auth_domains/${id}`] as const;
+	const queryKey = [`/api/v2/auth_domains/${id}`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getAuthDomain>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetAuthDomainQueryOptions = <
@@ -325,10 +456,8 @@ export const getGetAuthDomainQueryOptions = <
 >(
 	{ id }: GetAuthDomainPathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getAuthDomain>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getAuthDomain>>, TError, TData>
 		>;
 	},
 ) => {
@@ -349,7 +478,13 @@ export const getGetAuthDomainQueryOptions = <
 		Awaited<ReturnType<typeof getAuthDomain>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getAuthDomain>>,
+			TError
+		>;
+	};
 };
 
 export type GetAuthDomainQueryResult = NonNullable<
@@ -358,33 +493,111 @@ export type GetAuthDomainQueryResult = NonNullable<
 export type GetAuthDomainQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint returns an auth domain by ID
  * @summary Get auth domain by ID
  */
-
+export function useGetAuthDomain<
+	TData = Awaited<ReturnType<typeof getAuthDomain>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetAuthDomainPathParameters,
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getAuthDomain>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getAuthDomain>>,
+					TError,
+					Awaited<ReturnType<typeof getAuthDomain>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAuthDomain>>, TError>;
+};
+/**
+ * This endpoint returns an auth domain by ID
+ * @summary Get auth domain by ID
+ */
+export function useGetAuthDomain<
+	TData = Awaited<ReturnType<typeof getAuthDomain>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetAuthDomainPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getAuthDomain>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getAuthDomain>>,
+					TError,
+					Awaited<ReturnType<typeof getAuthDomain>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAuthDomain>>, TError>;
+};
+/**
+ * This endpoint returns an auth domain by ID
+ * @summary Get auth domain by ID
+ */
+export function useGetAuthDomain<
+	TData = Awaited<ReturnType<typeof getAuthDomain>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetAuthDomainPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getAuthDomain>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAuthDomain>>, TError>;
+};
+/**
+ * This endpoint returns an auth domain by ID
+ * @summary Get auth domain by ID
+ */
 export function useGetAuthDomain<
 	TData = Awaited<ReturnType<typeof getAuthDomain>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetAuthDomainPathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getAuthDomain>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getAuthDomain>>, TError, TData>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAuthDomain>>, TError>;
+} {
 	const queryOptions = getGetAuthDomainQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getAuthDomain>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get auth domain by ID
+ * @summary Invalidates the {@link useGetAuthDomain} query
  */
 export const invalidateGetAuthDomain = async (
 	queryClient: QueryClient,
@@ -417,6 +630,9 @@ export const updateAuthDomain = (
 	});
 };
 
+export const getUpdateAuthDomainMutationKey = () =>
+	['updateAuthDomain'] as const;
+
 export const getUpdateAuthDomainMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -424,22 +640,16 @@ export const getUpdateAuthDomainMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateAuthDomain>>,
 		TError,
-		{
-			pathParams: UpdateAuthDomainPathParameters;
-			data?: BodyType<AuthtypesUpdatableAuthDomainDTO>;
-		},
+		UpdateAuthDomainMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateAuthDomain>>,
 	TError,
-	{
-		pathParams: UpdateAuthDomainPathParameters;
-		data?: BodyType<AuthtypesUpdatableAuthDomainDTO>;
-	},
+	UpdateAuthDomainMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['updateAuthDomain'];
+	const mutationKey = getUpdateAuthDomainMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -450,10 +660,7 @@ export const getUpdateAuthDomainMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateAuthDomain>>,
-		{
-			pathParams: UpdateAuthDomainPathParameters;
-			data?: BodyType<AuthtypesUpdatableAuthDomainDTO>;
-		}
+		UpdateAuthDomainMutationVariables
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -470,31 +677,33 @@ export type UpdateAuthDomainMutationBody =
 	| BodyType<AuthtypesUpdatableAuthDomainDTO>
 	| undefined;
 export type UpdateAuthDomainMutationError = ErrorType<RenderErrorResponseDTO>;
+export type UpdateAuthDomainMutationVariables = {
+	pathParams: UpdateAuthDomainPathParameters;
+	data?: BodyType<AuthtypesUpdatableAuthDomainDTO>;
+};
 
 /**
+ * This endpoint updates an auth domain
  * @summary Update auth domain
  */
 export const useUpdateAuthDomain = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof updateAuthDomain>>,
-		TError,
-		{
-			pathParams: UpdateAuthDomainPathParameters;
-			data?: BodyType<AuthtypesUpdatableAuthDomainDTO>;
-		},
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof updateAuthDomain>>,
+			TError,
+			UpdateAuthDomainMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof updateAuthDomain>>,
 	TError,
-	{
-		pathParams: UpdateAuthDomainPathParameters;
-		data?: BodyType<AuthtypesUpdatableAuthDomainDTO>;
-	},
+	UpdateAuthDomainMutationVariables,
 	TContext
 > => {
-	return useMutation(getUpdateAuthDomainMutationOptions(options));
+	return useMutation(getUpdateAuthDomainMutationOptions(options), queryClient);
 };

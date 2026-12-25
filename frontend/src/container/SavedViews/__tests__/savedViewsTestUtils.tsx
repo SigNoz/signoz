@@ -1,5 +1,5 @@
 import { ReactElement, useEffect, useMemo } from 'react';
-import { QueryClient, QueryClientProvider } from 'react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, RenderResult } from '@testing-library/react';
 import { safeNavigateMock } from '__tests__/safeNavigateMock';
 import {

@@ -4,6 +4,7 @@ exports[`PipelinePage container test should render PipelinePageLayout section 1`
 <DocumentFragment>
   <div>
     <svg
+      aria-describedby="test-id"
       aria-label="Help"
       role="img"
       style="font-size: 1rem; color: rgba(255, 255, 255, 0.835);"
@@ -28,7 +29,7 @@ exports[`PipelinePage container test should render PipelinePageLayout section 1`
       data-testid="pipelines-empty-state"
     >
       <div
-        class="ant-card ant-card-bordered ant-card-small css-dev-only-do-not-override-2i2tap"
+        class="ant-card ant-card-bordered ant-card-small css-dev-only-do-not-override-mncuj7"
       >
         <div
           class="ant-card-body"

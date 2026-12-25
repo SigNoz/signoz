@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { QueryKey } from 'react-query';
 import {
 	useAppSelectedTime,
 	useAppTimeRange,
 } from 'store/globalTime/appTimeHooks';
+import { QueryKey } from '@tanstack/react-query';
 import localStorageGet from 'api/browser/localstorage/get';
 import localStorageSet from 'api/browser/localstorage/set';
 import Spinner from 'components/Spinner';

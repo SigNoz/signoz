@@ -1,6 +1,6 @@
 import React from 'react';
 import { safeNavigateMock } from '__tests__/safeNavigateMock';
-import { QueryClient, QueryClientProvider } from 'react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { NuqsTestingAdapter, UrlUpdateEvent } from 'nuqs/adapters/testing';

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from 'react-query';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import { useQuery } from '@tanstack/react-query';
 import { Typography } from '@signozhq/ui/typography';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { Redirect } from 'lib/router/Redirect';
@@ -26,31 +26,38 @@ function ErrorDetails(): JSX.Element {
 
 	const defaultError = t('something_went_wrong');
 
-	const { data: IdData, status: IdStatus } = useQuery(
-		[errorId, timestamp, groupId],
-		{
-			queryFn: () =>
-				getById({
-					errorID: errorId || '',
-					groupID: groupId || '',
-					timestamp: timestamp || '',
-				}),
-			enabled:
-				errorId !== null &&
-				groupId !== null &&
-				timestamp !== null &&
-				errorId.length !== 0 &&
-				groupId.length !== 0 &&
-				timestamp.length !== 0,
-		},
-	);
+	const {
+		data: IdData,
+		status: IdStatus,
+		isLoading: isIdLoading,
+	} = useQuery({
+		queryKey: [errorId, timestamp, groupId],
 
-	const { data, status } = useQuery([maxTime, minTime, groupId, errorId], {
+		queryFn: () =>
+			getById({
+				errorID: errorId || '',
+				groupID: groupId || '',
+				timestamp: timestamp || '',
+			}),
+
+		enabled:
+			errorId !== null &&
+			groupId !== null &&
+			timestamp !== null &&
+			errorId.length !== 0 &&
+			groupId.length !== 0 &&
+			timestamp.length !== 0,
+	});
+
+	const { data, status, isLoading } = useQuery({
+		queryKey: [maxTime, minTime, groupId, errorId],
+
 		queryFn: () =>
 			getByErrorType({
 				groupID: groupId || '',
 				timestamp: timestamp || '',
 			}),
+
 		enabled: !!groupId && IdStatus !== 'success',
 	});
 
@@ -60,7 +67,7 @@ function ErrorDetails(): JSX.Element {
 	}
 
 	// when the api is in loading state
-	if (status === 'loading' || IdStatus === 'loading') {
+	if (isLoading || isIdLoading) {
 		return <Spinner tip="Loading.." />;
 	}
 

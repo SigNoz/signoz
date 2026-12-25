@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@signozhq/ui/toast';
 import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import {
@@ -70,7 +70,7 @@ export function useRuleViews({
 	enabled,
 }: UseRuleViewsArgs): SavedListViewsApi<RuleListFilter> {
 	const queryClient = useQueryClient();
-	const { data, isLoading, isIdle } = useListRuleViews({ query: { enabled } });
+	const { data, status } = useListRuleViews({ query: { enabled } });
 
 	const views = useMemo<RuleView[]>(
 		() => (data?.data?.views ?? []).map(toRuleView),
@@ -149,7 +149,7 @@ export function useRuleViews({
 
 	return {
 		views,
-		isLoading: isLoading || isIdle,
+		isLoading: status === 'pending',
 		createView,
 		updateView,
 		deleteView,

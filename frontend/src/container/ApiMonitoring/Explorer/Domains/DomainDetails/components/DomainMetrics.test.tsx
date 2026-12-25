@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from 'react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from 'tests/test-utils';
 import { TraceAggregation } from 'api/v5/v5';
 import { GetMetricQueryRange } from 'lib/dashboard/getQueryResults';
@@ -80,7 +80,7 @@ describe('DomainMetrics - V5 Query Payload Tests', () => {
 			defaultOptions: {
 				queries: {
 					retry: false,
-					cacheTime: 0,
+					gcTime: 0,
 				},
 			},
 		});

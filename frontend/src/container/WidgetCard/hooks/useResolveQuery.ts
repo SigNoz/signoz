@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
-import { useMutation } from 'react-query';
 import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
+import { useMutation } from '@tanstack/react-query';
 import { isEmpty } from 'lodash-es';
 import { getSubstituteVars } from 'api/dashboard/substitute_vars';
 import { prepareQueryRangePayloadV5 } from 'api/v5/v5';
@@ -27,7 +27,10 @@ interface UseUpdatedQueryResult {
 function useUpdatedQuery(): UseUpdatedQueryResult {
 	const globalSelectedInterval = useAppSelectedTime();
 
-	const queryRangeMutation = useMutation(getSubstituteVars);
+	const queryRangeMutation = useMutation({
+		mutationFn: (payload: Parameters<typeof getSubstituteVars>[0]) =>
+			getSubstituteVars(payload),
+	});
 
 	const dashboardDynamicVariables = useDynamicVariableSuggestions();
 
@@ -62,7 +65,7 @@ function useUpdatedQuery(): UseUpdatedQueryResult {
 
 	return {
 		getUpdatedQuery,
-		isLoading: queryRangeMutation.isLoading,
+		isLoading: queryRangeMutation.isPending,
 	};
 }
 

@@ -13,8 +13,8 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import { useNotifications } from 'hooks/useNotifications';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQueryClient } from 'react-query';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { matchTypeForMode, modeFromRule } from '../configUtils';
 import { RuleMode } from '../types';
@@ -214,10 +214,10 @@ export function useVolumeControlConfig({
 		save,
 		remove: removeRule,
 		isSaving:
-			createMutation.isLoading ||
-			updateMutation.isLoading ||
-			deleteMutation.isLoading,
-		isRemoving: deleteMutation.isLoading,
+			createMutation.isPending ||
+			updateMutation.isPending ||
+			deleteMutation.isPending,
+		isRemoving: deleteMutation.isPending,
 		hasExistingRule: !!existingRuleId,
 		isSaveDisabled: mode !== 'all' && labels.length === 0,
 	};

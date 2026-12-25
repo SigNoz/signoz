@@ -1,5 +1,5 @@
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
-import { QueryClient, QueryClientProvider } from 'react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppContext } from 'providers/App/App';
 import TimezoneProvider from 'providers/Timezone';
 import { QueryBuilderProvider } from 'providers/QueryBuilder';

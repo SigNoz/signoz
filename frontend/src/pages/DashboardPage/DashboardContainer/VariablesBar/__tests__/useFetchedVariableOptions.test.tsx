@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from 'react-query';
 import { setAppTime } from 'tests/appTime';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { getFieldValues } from 'api/dynamicVariables/getFieldValues';
 import { rest, server } from 'mocks-server/server';

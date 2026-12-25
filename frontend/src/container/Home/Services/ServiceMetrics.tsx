@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { QueryKey } from 'react-query';
 import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
+import { keepPreviousData, QueryKey } from '@tanstack/react-query';
 import { Button, Select, Skeleton, Table } from 'antd';
 import logEvent from 'api/common/logEvent';
 import ROUTES from 'constants/routes';
@@ -165,8 +165,6 @@ function ServiceMetrics({
 		[queries],
 	);
 
-	const [isError, setIsError] = useState(false);
-
 	const queryKey: QueryKey = useMemo(
 		() => [
 			timeRange.startTime,
@@ -229,13 +227,11 @@ function ServiceMetrics({
 			],
 			[globalSelectedInterval, timeRange.endTime, timeRange.startTime],
 		),
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 		enabled: true,
 		refetchOnMount: false,
-		onError: () => {
-			setIsError(true);
-		},
 	});
+	const isError = dataQueries.some((query) => query.isError);
 
 	const isLoading = useMemo(
 		() => dataQueries.some((query) => query.isLoading),

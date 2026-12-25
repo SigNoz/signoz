@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from 'react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { Button } from 'antd';
 import Space from 'periscope/components/Space/Space';
@@ -39,8 +39,8 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 	const errorType = params.get(urlKey.exceptionType);
 	const timestamp = params.get(urlKey.timestamp);
 
-	const { data: nextPrevData, status: nextPrevStatus } = useQuery(
-		[
+	const { data: nextPrevData, isLoading: isNextPrevLoading } = useQuery({
+		queryKey: [
 			idPayload.errorId,
 			idPayload.groupID,
 			idPayload.timestamp,
@@ -49,15 +49,14 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 			errorType,
 			timestamp,
 		],
-		{
-			queryFn: () =>
-				getNextPrevId({
-					errorID: errorId || idPayload.errorId,
-					groupID: idPayload.groupID,
-					timestamp: timestamp || getNanoSeconds(idPayload.timestamp),
-				}),
-		},
-	);
+
+		queryFn: () =>
+			getNextPrevId({
+				errorID: errorId || idPayload.errorId,
+				groupID: idPayload.groupID,
+				timestamp: timestamp || getNanoSeconds(idPayload.timestamp),
+			}),
+	});
 
 	const errorDetail = idPayload;
 
@@ -205,7 +204,7 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 					<Space align="end" direction="horizontal">
 						<Button
 							data-testid="error-details-older"
-							loading={nextPrevStatus === 'loading'}
+							loading={isNextPrevLoading}
 							disabled={nextPrevData?.payload?.prevErrorID.length === 0}
 							onClick={(): Promise<void> =>
 								onClickErrorIdHandler(
@@ -218,7 +217,7 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 						</Button>
 						<Button
 							data-testid="error-details-newer"
-							loading={nextPrevStatus === 'loading'}
+							loading={isNextPrevLoading}
 							disabled={nextPrevData?.payload?.nextErrorID.length === 0}
 							onClick={(): Promise<void> =>
 								onClickErrorIdHandler(

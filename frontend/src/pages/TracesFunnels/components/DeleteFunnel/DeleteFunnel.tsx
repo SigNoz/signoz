@@ -1,4 +1,4 @@
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { navigate } from 'lib/router/navigation';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import SignozModal from 'components/SignozModal/SignozModal';
@@ -25,7 +25,7 @@ function DeleteFunnel({
 	isOpen,
 	onClose,
 	funnelId,
-	shouldRedirectToTracesListOnDeleteSuccess,
+	shouldRedirectToTracesListOnDeleteSuccess = true,
 }: DeleteFunnelProps): JSX.Element {
 	const deleteFunnelMutation = useDeleteFunnel();
 	const { notifications } = useNotifications();
@@ -59,7 +59,9 @@ function DeleteFunnel({
 						navigate(ROUTES.TRACES_FUNNELS);
 						return;
 					}
-					queryClient.invalidateQueries([REACT_QUERY_KEY.GET_FUNNELS_LIST]);
+					queryClient.invalidateQueries({
+						queryKey: [REACT_QUERY_KEY.GET_FUNNELS_LIST],
+					});
 				},
 				onError: () => {
 					notifications.error({
@@ -85,7 +87,7 @@ function DeleteFunnel({
 			okText="Delete Funnel"
 			okButtonProps={{
 				icon: <Trash2 size={14} />,
-				loading: deleteFunnelMutation.isLoading,
+				loading: deleteFunnelMutation.isPending,
 				type: 'primary',
 				className: 'funnel-modal__ok-btn',
 				onClick: handleDelete,
@@ -105,9 +107,5 @@ function DeleteFunnel({
 		</SignozModal>
 	);
 }
-
-DeleteFunnel.defaultProps = {
-	shouldRedirectToTracesListOnDeleteSuccess: true,
-};
 
 export default DeleteFunnel;

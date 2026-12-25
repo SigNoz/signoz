@@ -36,7 +36,7 @@ const isField = (target: EventTarget | null): target is HTMLElement =>
 
 /** Draws the aurora dot grid; the Konami code turns it into Snake. Returns the score line. */
 export function useDotGrid(
-	canvasRef: RefObject<HTMLCanvasElement>,
+	canvasRef: RefObject<HTMLCanvasElement | null>,
 	isDarkMode: boolean,
 	onGameChange?: (isPlaying: boolean) => void,
 ): string | null {

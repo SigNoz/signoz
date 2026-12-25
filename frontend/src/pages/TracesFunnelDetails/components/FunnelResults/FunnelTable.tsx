@@ -14,12 +14,14 @@ interface FunnelTableProps {
 	testId?: string;
 }
 
+const DEFAULT_DATA: any[] = [];
+
 function FunnelTable({
 	loading = false,
-	data = [],
+	data = DEFAULT_DATA,
 	columns = [],
 	title,
-	tooltip,
+	tooltip = '',
 	testId,
 }: FunnelTableProps): JSX.Element {
 	return (
@@ -49,12 +51,5 @@ function FunnelTable({
 		</div>
 	);
 }
-
-FunnelTable.defaultProps = {
-	loading: false,
-	data: [],
-	tooltip: '',
-	testId: undefined,
-};
 
 export default FunnelTable;

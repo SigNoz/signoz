@@ -12,7 +12,7 @@ export function useEndReached({
 	lastRenderedIndex,
 	onEndReached,
 }: UseEndReachedOptions): void {
-	const reportedItemsRef = useRef<unknown[]>();
+	const reportedItemsRef = useRef<unknown[]>(undefined);
 
 	useEffect(() => {
 		if (

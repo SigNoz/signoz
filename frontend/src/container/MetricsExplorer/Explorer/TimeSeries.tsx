@@ -1,9 +1,9 @@
 import { useEffect, useMemo } from 'react';
-import { useQueries, useQueryClient } from 'react-query';
 import {
 	useAppSelectedTime,
 	useAppTimeRange,
 } from 'store/globalTime/appTimeHooks';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { Color } from '@signozhq/design-tokens';
 import { toast } from '@signozhq/ui/toast';
 import { Button, Tooltip } from 'antd';
@@ -93,8 +93,8 @@ function TimeSeries({
 		[showOneChartPerQuery, stagedQuery, JSON.stringify(metricUnits)],
 	);
 
-	const queries = useQueries(
-		queryPayloads.map((payload, index) => ({
+	const queries = useQueries({
+		queries: queryPayloads.map((payload, index) => ({
 			queryKey: [
 				REACT_QUERY_KEY.GET_QUERY_RANGE,
 				payload,
@@ -142,7 +142,7 @@ function TimeSeries({
 				return failureCount < MAX_QUERY_RETRIES;
 			},
 		})),
-	);
+	});
 
 	const isFetching = queries.some((q) => q.isFetching);
 	useEffect(() => {
@@ -181,7 +181,7 @@ function TimeSeries({
 		[metricUnits, metrics, yAxisUnit],
 	);
 
-	const { mutate: updateMetricMetadata, isLoading: isUpdatingMetricMetadata } =
+	const { mutate: updateMetricMetadata, isPending: isUpdatingMetricMetadata } =
 		useUpdateMetricMetadata();
 
 	const handleSaveUnit = (): void => {

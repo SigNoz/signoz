@@ -2,8 +2,8 @@ import { RefObject, useLayoutEffect, useRef, useState } from 'react';
 
 /** Height of the content above the rows. A list scrolled past it keeps its place when it changes. */
 export function useHeaderHeight(
-	headerRef: RefObject<HTMLElement>,
-	scrollerRef: RefObject<HTMLElement>,
+	headerRef: RefObject<HTMLElement | null>,
+	scrollerRef: RefObject<HTMLElement | null>,
 ): number {
 	const [height, setHeight] = useState(0);
 	const heightRef = useRef(0);

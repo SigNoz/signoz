@@ -28,13 +28,15 @@ import {
 import pageStyles from 'container/PipelinePage/PipelinePage.module.scss';
 import listStyles from 'container/PipelinePage/PipelineListsView/PipelineListsView.module.scss';
 
+const DEFAULT_EXPANDED_PIPELINE_DATA = {} as PipelineData;
+
 function PipelineExpandView({
 	handleAlert,
 	setActionType,
 	processorEditAction,
 	isActionMode,
 	setShowSaveButton,
-	expandedPipelineData,
+	expandedPipelineData = DEFAULT_EXPANDED_PIPELINE_DATA,
 	setExpandedPipelineData,
 	prevPipelineData,
 }: PipelineExpandViewProps): JSX.Element {
@@ -253,10 +255,6 @@ function PipelineExpandView({
 		</SortableTable>
 	);
 }
-
-PipelineExpandView.defaultProps = {
-	expandedPipelineData: {},
-};
 
 interface PipelineExpandViewProps {
 	handleAlert: (props: AlertMessage) => void;
