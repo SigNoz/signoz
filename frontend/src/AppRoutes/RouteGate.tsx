@@ -1,6 +1,8 @@
 import type { ComponentType } from 'react';
 import { useOutletContext } from 'react-router';
+import DelayedSpinner from 'components/DelayedSpinner/DelayedSpinner';
 import NotFound from 'components/NotFound';
+import { useIsAIAssistantPending } from 'hooks/useIsAIAssistantEnabled';
 
 import { RoutePage } from './RoutePage';
 import type { AppRoutes } from './routes';
@@ -26,8 +28,15 @@ export function RouteGate({
 	component: Component,
 }: RouteGateProps): JSX.Element {
 	const enabledRouteKeys = useOutletContext<EnabledRouteKeys>();
-	return enabledRouteKeys.has(routeKey) ? (
-		<RoutePage component={Component} />
+	if (enabledRouteKeys.has(routeKey)) {
+		return <RoutePage component={Component} />;
+	}
+	return routeKey === 'AI_ASSISTANT' ? <AIAssistantOff /> : <NotFound />;
+}
+
+function AIAssistantOff(): JSX.Element {
+	return useIsAIAssistantPending() ? (
+		<DelayedSpinner testId="route-loading" />
 	) : (
 		<NotFound />
 	);

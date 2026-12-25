@@ -8,7 +8,10 @@ import { LOCALSTORAGE } from 'constants/localStorage';
 import { ORG_PREFERENCES } from 'constants/orgPreferences';
 import ROUTES from 'constants/routes';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
-import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
+import {
+	useIsAIAssistantEnabled,
+	useIsAIAssistantPending,
+} from 'hooks/useIsAIAssistantEnabled';
 import { isEmpty } from 'lodash-es';
 import { matchRoute } from 'lib/router/matchRoute';
 import { Redirect } from 'lib/router/Redirect';
@@ -52,6 +55,7 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 
 	const isAdmin = user.role === USER_ROLES.ADMIN;
 	const isAIAssistantEnabled = useIsAIAssistantEnabled();
+	const isAIAssistantPending = useIsAIAssistantPending();
 	const mapRoutes = useMemo(
 		() =>
 			new Map(
@@ -148,7 +152,7 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 	const requiresAIAssistant = ROUTES_REQUIRING_AI_ASSISTANT.some(
 		(route) => matchRoute(pathname, route) !== null,
 	);
-	if (requiresAIAssistant && !isAIAssistantEnabled) {
+	if (requiresAIAssistant && !isAIAssistantEnabled && !isAIAssistantPending) {
 		return <Redirect to={ROUTES.HOME} />;
 	}
 

@@ -1665,6 +1665,41 @@ describe('PrivateRoute', () => {
 		});
 	});
 
+	describe('Assistant route', () => {
+		it.each([
+			[
+				'stays when the config enables Noz',
+				'https://noz.example.com',
+				'/ai-assistant/new',
+			],
+			['goes home when the config has no Noz', '', ROUTES.HOME],
+		])('waits for the config, then %s', async (_, url, expectedRoute) => {
+			let sendConfig = (): void => {};
+			const held = new Promise<void>((resolve) => {
+				sendConfig = resolve;
+			});
+			server.use(
+				rest.get('*/api/v1/global/config', async (_req, res, ctx) => {
+					await held;
+					return res(
+						ctx.json({ status: 'success', data: { ai_assistant_url: url } }),
+					);
+				}),
+			);
+			queryClient.clear();
+
+			renderPrivateRoute({
+				initialRoute: '/ai-assistant/new',
+				appContext: { isLoggedIn: true },
+			});
+			assertStaysOnRoute('/ai-assistant/new');
+
+			sendConfig();
+			await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+			assertStaysOnRoute(expectedRoute);
+		});
+	});
+
 	describe('Role-based Route Access', () => {
 		it('should allow ADMIN to access /licenses route', () => {
 			renderPrivateRoute({

@@ -46,3 +46,12 @@ export function useIsAIAssistantEnabled(): boolean {
 
 	return !!url;
 }
+
+/** True until the global config settles, while on and off look the same. */
+export function useIsAIAssistantPending(): boolean {
+	const { isLoggedIn } = useAppContext();
+	const { isPending } = useGetGlobalConfig({
+		query: { enabled: isLoggedIn, staleTime: Infinity },
+	});
+	return isLoggedIn && isPending;
+}
