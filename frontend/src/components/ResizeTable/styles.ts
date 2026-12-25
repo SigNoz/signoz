@@ -14,9 +14,3 @@ export const SpanStyle = styled.span<SpanProps>`
 	margin-left: 4px;
 	margin-right: 4px;
 `;
-
-export const DragSpanStyle = styled.span<SpanProps>`
-	display: flex;
-	margin: -1rem;
-	padding: 1rem;
-`;

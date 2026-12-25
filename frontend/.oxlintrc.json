@@ -337,6 +337,10 @@
             "message": "Use encodeBase64 and decodeBase64 from 'utils/base64'."
           },
           {
+            "name": "react-drag-listview",
+            "message": "Use TanStackTableView from components/TanStackTableView, which reorders columns with dnd-kit."
+          },
+          {
             "name": "redux",
             "message": "[State mgmt] redux was removed. Use Zustand, nuqs, or react-query."
           },

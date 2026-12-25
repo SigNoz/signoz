@@ -169,6 +169,8 @@ export type TanStackTableProps<TData, TItemKey = string> = {
 	/** Number of skeleton rows to show when loading with no data. Default: 10 */
 	skeletonRowCount?: number;
 	enableQueryParams?: boolean | string | TanstackTableQueryParamsConfig;
+	/** Sort applied on mount. Read once. */
+	defaultOrderBy?: SortState | null;
 	pagination?: PaginationProps;
 	paginationClassname?: string;
 	/** Callback when sort changes. */
