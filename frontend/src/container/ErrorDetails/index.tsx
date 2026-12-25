@@ -266,13 +266,13 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 			</Typography>
 			<div className="error-container" data-testid="error-details-stacktrace">
 				<CodeEditor
-	value={stackTraceValue}
-	readOnly
-	height="40vh"
-	fontSize={16}
-	lineHeight={22}
-	wrapLines={false}
-/>
+					value={stackTraceValue}
+					readOnly
+					height="40vh"
+					fontSize={16}
+					lineHeight={22}
+					wrapLines={false}
+				/>
 			</div>
 
 			<div

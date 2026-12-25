@@ -156,7 +156,9 @@ describe('TestTab — sample-span flow', () => {
 		await user.paste(SPAN_WITH_EXTRA_KEY_JSON);
 
 		await waitFor(() =>
-			expect(screen.getByTestId('code-editor')).toHaveValue(SPAN_WITH_EXTRA_KEY_JSON),
+			expect(screen.getByTestId('code-editor')).toHaveValue(
+				SPAN_WITH_EXTRA_KEY_JSON,
+			),
 		);
 		expect(screen.queryByTestId('test-input-error')).not.toBeInTheDocument();
 
