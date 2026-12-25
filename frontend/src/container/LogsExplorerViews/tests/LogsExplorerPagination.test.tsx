@@ -1,5 +1,4 @@
 import React from 'react';
-import { VirtuosoMockContext } from 'react-virtuoso';
 import { ENVIRONMENT } from 'constants/env';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
@@ -395,19 +394,9 @@ function LogsExplorerWithMockContext({
 		[currentQuery, stagedQuery, handleRunQuery],
 	);
 
-	const virtuosoContextValue = React.useMemo(
-		() => ({
-			viewportHeight: 500,
-			itemHeight: 100,
-		}),
-		[],
-	);
-
 	return (
 		<AllTheProviders queryBuilderOverrides={contextValue as any}>
-			<VirtuosoMockContext.Provider value={virtuosoContextValue}>
-				<LogsExplorer />
-			</VirtuosoMockContext.Provider>
+			<LogsExplorer />
 		</AllTheProviders>
 	);
 }

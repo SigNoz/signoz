@@ -1,4 +1,3 @@
-// https://virtuoso.dev/mocking-in-tests/
 import {
 	initialQueriesMap,
 	initialQueryBuilderFormValues,

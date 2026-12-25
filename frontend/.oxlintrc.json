@@ -317,6 +317,10 @@
       {
         "paths": [
           {
+            "name": "react-virtuoso",
+            "message": "[Virtualization] react-virtuoso was removed. Use components/VirtualList or components/TanStackTableView."
+          },
+          {
             "name": "redux",
             "message": "[State mgmt] redux is deprecated. Migrate to Zustand, nuqs, or react-query."
           },

@@ -284,9 +284,6 @@ importers:
       react-use:
         specifier: ^17.3.2
         version: 17.5.1(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
-      react-virtuoso:
-        specifier: 4.0.3
-        version: 4.0.3(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       redux:
         specifier: ^4.0.5
         version: 4.2.1
@@ -7900,13 +7897,6 @@ packages:
     peerDependencies:
       react: '*'
       react-dom: '*'
-
-  react-virtuoso@4.0.3:
-    resolution: {integrity: sha512-tyqt8FBWxO+smve/kUgJbhCI2MEOvH2hHgFYPKWBMA2cJmV+cHIDDh1BL/6w4pg/dcCdlHCNVwi6aiztPxWttw==}
-    engines: {node: '>=10'}
-    peerDependencies:
-      react: '>=16 || >=17 || >= 18'
-      react-dom: '>=16 || >=17 || >= 18'
 
   react@18.2.0:
     resolution: {integrity: sha512-/3IjMdb2L9QbBdWiW5e3P2/npwMBaU9mHCSCUzNln0ZCYbcfTsGbTJrU/kGemdH2IWmB2ioZ+zkxtmq6g09fGQ==}
@@ -17808,11 +17798,6 @@ snapshots:
       throttle-debounce: 3.0.1
       ts-easing: 0.2.0
       tslib: 2.8.1
-
-  react-virtuoso@4.0.3(react-dom@18.2.0(react@18.2.0))(react@18.2.0):
-    dependencies:
-      react: 18.2.0
-      react-dom: 18.2.0(react@18.2.0)
 
   react@18.2.0:
     dependencies:
