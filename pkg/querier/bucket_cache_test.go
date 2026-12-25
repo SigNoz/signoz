@@ -2,7 +2,6 @@ package querier
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log/slog"
 	"testing"
@@ -1491,7 +1490,7 @@ func TestBucketCachePutSlicesAtCellBoundaries(t *testing.T) {
 		require.NoError(t, bc.cache.Get(ctx, orgID, bc.generateCacheKey(query, cell), &cellEntry))
 		for _, bucket := range cellEntry.Buckets {
 			var tsData qbtypes.TimeSeriesData
-			require.NoError(t, json.Unmarshal(bucket.Value, &tsData))
+			require.NoError(t, tsData.UnmarshalBinary(bucket.Value))
 			require.Len(t, tsData.Aggregations, 1)
 			require.Len(t, tsData.Aggregations[0].Series, 1)
 			shapes = append(shapes, bucketShape{cell, bucket.StartMs, bucket.EndMs, bucket.Stats.RowsScanned, len(tsData.Aggregations[0].Series[0].Values)})

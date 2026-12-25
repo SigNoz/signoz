@@ -180,6 +180,8 @@ querier:
   flux_interval: 5m
   # The maximum number of queries a single query range request runs at once.
   max_concurrent_queries: 8
+  # Whether to read the local tables instead of the distributed ones while the cluster has a single shard.
+  read_local_tables: true
   # When filtering logs by trace_id, clamp the query window to the trace time
   # range with padding to include slightly delayed log exports. Logs only; set
   # to 0 to disable.
@@ -187,6 +189,10 @@ querier:
   schemametadatastore:
     # How long found schema metadata stays cached; 0 caches it for the life of the process.
     cache_ttl: 0s
+  metadatastore:
+    # How long field key, table schema and metric temporality lookups stay cached; 0 turns the
+    # cache off. A new type or context of a known key can take this long to show up.
+    cache_ttl: 1m
 
 ##################### TelemetryStore #####################
 telemetrystore:

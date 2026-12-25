@@ -1,6 +1,7 @@
 package querier
 
 import (
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -33,6 +34,9 @@ var (
 	// to be considered as final result (or target).
 	legacyReservedColumnTargetAliases = []string{"__result", "__value", "result", "res", "value"}
 )
+
+// timeSeriesPointsChunk is how many points readAsTimeSeries allocates together.
+const timeSeriesPointsChunk = 256
 
 // stripKeyAlias removes the __SELECT_KEY_<n>_ / __GROUP_BY_KEY_<n>_ prefix from a result
 // column name, recovering the field name; unprefixed names are returned unchanged.
@@ -104,12 +108,23 @@ func consume(rows driver.Rows, kind qbtypes.RequestType, queryWindow *qbtypes.Ti
 	return payload, err
 }
 
-func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbtypes.Step, queryName string) (*qbtypes.TimeSeriesData, error) {
+// timeSeriesColumn is what readAsTimeSeries needs to know about a column on every row.
+type timeSeriesColumn struct {
+	name string
+	// aggregation is the N of a __result_N column, or -1.
+	aggregation int
+	// slot is the position of aggregation among the aggregations of the query.
+	slot int
+	// isFallback marks the value column of a query without __result_N columns.
+	isFallback bool
+}
+
+func newTimeSeriesColumns(rows driver.Rows) (columns []timeSeriesColumn, slots []any) {
 	colTypes := rows.ColumnTypes()
 	colNames := rows.Columns()
 
-	slots := make([]any, len(colTypes))
 	numericColsCount := 0
+	slots = make([]any, len(colTypes))
 	for i, ct := range colTypes {
 		slots[i] = reflect.New(ct.ScanType()).Interface()
 		if isNumericKind(ct.ScanType()) {
@@ -117,19 +132,116 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 		}
 	}
 
-	type sKey struct {
-		agg int
-		key string // deterministic join of label values
+	columns = make([]timeSeriesColumn, len(colNames))
+	for i, colName := range colNames {
+		name := stripKeyAlias(colName)
+		columns[i] = timeSeriesColumn{
+			name:        name,
+			aggregation: -1,
+			isFallback:  numericColsCount == 1 || slices.Contains(legacyReservedColumnTargetAliases, name),
+		}
+		if m := aggRe.FindStringSubmatch(name); m != nil {
+			columns[i].aggregation, _ = strconv.Atoi(m[1])
+		}
 	}
-	seriesMap := map[sKey]*qbtypes.TimeSeries{}
 
+	return columns, slots
+}
+
+// listAggregations returns the sorted aggregations of the columns and sets their
+// slots. Slot 0 is aggregation 0, where the value of a fallback column goes.
+func listAggregations(columns []timeSeriesColumn) []int {
+	aggregations := []int{0}
+	for _, column := range columns {
+		if column.aggregation >= 0 {
+			aggregations = append(aggregations, column.aggregation)
+		}
+	}
+	slices.Sort(aggregations)
+	aggregations = slices.Compact(aggregations)
+
+	for i := range columns {
+		if columns[i].aggregation >= 0 {
+			columns[i].slot, _ = slices.BinarySearch(aggregations, columns[i].aggregation)
+		}
+	}
+	return aggregations
+}
+
+// readNumericSlot returns the value of a scan slot of a numeric column. A type
+// that a time series does not read is not numeric, and NULL is not valid.
+func readNumericSlot(slot any) (value float64, isNumeric bool, isValid bool) {
+	switch v := slot.(type) {
+	case *float64:
+		return *v, true, true
+	case *float32:
+		return float64(*v), true, true
+	case *int64:
+		return float64(*v), true, true
+	case *int32:
+		return float64(*v), true, true
+	case *uint64:
+		return float64(*v), true, true
+	case *uint32:
+		return float64(*v), true, true
+	case **float64:
+		return derefNumeric(*v)
+	case **float32:
+		return derefNumeric(*v)
+	case **int64:
+		return derefNumeric(*v)
+	case **int32:
+		return derefNumeric(*v)
+	case **uint64:
+		return derefNumeric(*v)
+	case **uint32:
+		return derefNumeric(*v)
+	default:
+		return 0, false, false
+	}
+}
+
+func derefNumeric[T float64 | float32 | int64 | int32 | uint64 | uint32](v *T) (float64, bool, bool) {
+	if v == nil {
+		return 0, true, false
+	}
+	return float64(*v), true, true
+}
+
+func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbtypes.Step, queryName string) (*qbtypes.TimeSeriesData, error) {
+	columns, slots := newTimeSeriesColumns(rows)
+
+	type labelValueAt struct {
+		column int
+		value  any
+	}
+	type aggregationValue struct {
+		slot  int
+		value float64
+	}
+
+	aggregations := listAggregations(columns)
+
+	// the labels of a row lead to its group, and a group has one series for each of aggregations
+	groupByLabels := map[string]int{}
+	var groups [][]*qbtypes.TimeSeries
 	stepMs := uint64(step.Milliseconds())
 
-	// Pre-allocate for labels based on column count
-	lblValsCapacity := len(colNames) - 1 // -1 for timestamp
-	if lblValsCapacity < 0 {
-		lblValsCapacity = 0
+	// reused by every row
+	var (
+		key       []byte
+		labels    = make([]labelValueAt, 0, len(columns))
+		aggValues = make([]aggregationValue, 0, len(columns))
+	)
+	// the column index and the length keep apart rows whose labels hold the same values in another order
+	addLabel := func(column int, value string) {
+		labels = append(labels, labelValueAt{column: column, value: value})
+		key = binary.AppendUvarint(key, uint64(column))
+		key = binary.AppendUvarint(key, uint64(len(value)))
+		key = append(key, value...)
 	}
+
+	var points []qbtypes.TimeSeriesValue
 
 	for rows.Next() {
 		if err := rows.Scan(slots...); err != nil {
@@ -138,152 +250,110 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 
 		var (
 			ts            int64
-			lblVals       = make([]string, 0, lblValsCapacity)
-			lblObjs       = make([]*qbtypes.Label, 0, lblValsCapacity)
-			aggValues     = map[int]float64{} // all __result_N in this row
-			fallbackValue float64             // value when NO __result_N columns exist
+			fallbackValue float64 // value when NO __result_N columns exist
 			fallbackSeen  bool
 		)
+		key, labels, aggValues = key[:0], labels[:0], aggValues[:0]
 
 		for idx, ptr := range slots {
-			name := stripKeyAlias(colNames[idx])
-
 			switch v := ptr.(type) {
 			case *time.Time:
 				ts = v.UnixMilli()
 
-			case *float64, *float32, *int64, *int32, *uint64, *uint32:
-				val := numericAsFloat(reflect.ValueOf(ptr).Elem().Interface())
-				if m := aggRe.FindStringSubmatch(name); m != nil {
-					id, _ := strconv.Atoi(m[1])
-					aggValues[id] = val
-				} else if numericColsCount == 1 { // classic single-value query
-					fallbackValue = val
-					fallbackSeen = true
-				} else if slices.Contains(legacyReservedColumnTargetAliases, name) {
-					fallbackValue = val
-					fallbackSeen = true
-				} else {
-					// numeric label
-					lblVals = append(lblVals, fmt.Sprint(val))
-					lblObjs = append(lblObjs, &qbtypes.Label{
-						Key:   telemetrytypes.TelemetryFieldKey{Name: name},
-						Value: val,
-					})
-				}
-
-			case **float64, **float32, **int64, **int32, **uint64, **uint32:
-				tempVal := reflect.ValueOf(ptr)
-				if tempVal.IsValid() && !tempVal.IsNil() && !tempVal.Elem().IsNil() {
-					val := numericAsFloat(tempVal.Elem().Elem().Interface())
-					if m := aggRe.FindStringSubmatch(name); m != nil {
-						id, _ := strconv.Atoi(m[1])
-						aggValues[id] = val
-					} else if numericColsCount == 1 { // classic single-value query
-						fallbackValue = val
-						fallbackSeen = true
-					} else if slices.Contains(legacyReservedColumnTargetAliases, name) {
-						fallbackValue = val
-						fallbackSeen = true
-					} else {
-						// numeric label
-						lblVals = append(lblVals, fmt.Sprint(val))
-						lblObjs = append(lblObjs, &qbtypes.Label{
-							Key:   telemetrytypes.TelemetryFieldKey{Name: name},
-							Value: val,
-						})
-					}
-				}
-
 			case *string:
-				lblVals = append(lblVals, *v)
-				lblObjs = append(lblObjs, &qbtypes.Label{
-					Key:   telemetrytypes.TelemetryFieldKey{Name: name},
-					Value: *v,
-				})
+				addLabel(idx, *v)
 
 			case **string:
-				val := *v
-				if val == nil {
-					var empty string
-					val = &empty
+				var val string
+				if *v != nil {
+					val = **v
 				}
-				lblVals = append(lblVals, *val)
-				lblObjs = append(lblObjs, &qbtypes.Label{
-					Key:   telemetrytypes.TelemetryFieldKey{Name: name},
-					Value: *val,
-				})
+				addLabel(idx, val)
 
 			case *telemetrystoretypes.JSONValue, *chcol.Variant:
-				val := labelValue(derefValue(ptr))
-				lblVals = append(lblVals, val)
-				lblObjs = append(lblObjs, &qbtypes.Label{
-					Key:   telemetrytypes.TelemetryFieldKey{Name: name},
-					Value: val,
-				})
+				addLabel(idx, labelValue(derefValue(ptr)))
 
 			default:
-				continue
+				val, isNumeric, isValid := readNumericSlot(ptr)
+				switch column := columns[idx]; {
+				case !isNumeric || !isValid:
+					continue
+				case column.aggregation >= 0:
+					aggValues = append(aggValues, aggregationValue{slot: column.slot, value: val})
+				case column.isFallback:
+					fallbackValue = val
+					fallbackSeen = true
+				default:
+					// numeric label
+					labels = append(labels, labelValueAt{column: idx, value: val})
+					key = binary.AppendUvarint(key, uint64(idx))
+					key = binary.LittleEndian.AppendUint64(key, math.Float64bits(val))
+				}
 			}
 		}
 
 		// Edge-case: no __result_N columns, but a single numeric column present
 		if len(aggValues) == 0 && fallbackSeen {
-			aggValues[0] = fallbackValue
+			aggValues = append(aggValues, aggregationValue{value: fallbackValue})
 		}
 
 		if ts == 0 || len(aggValues) == 0 {
 			continue // nothing useful
 		}
 
-		sort.Strings(lblVals)
-		labelsKey := strings.Join(lblVals, ",")
+		group, ok := groupByLabels[string(key)]
+		if !ok {
+			group = len(groups)
+			groupByLabels[string(key)] = group
+			groups = append(groups, make([]*qbtypes.TimeSeries, len(aggregations)))
+		}
 
 		// one point per aggregation in this row
-		for aggIdx, val := range aggValues {
-			if math.IsNaN(val) || math.IsInf(val, 0) {
+		for _, agg := range aggValues {
+			if math.IsNaN(agg.value) || math.IsInf(agg.value, 0) {
 				continue
 			}
 
-			key := sKey{agg: aggIdx, key: labelsKey}
-
-			series, ok := seriesMap[key]
-			if !ok {
-				series = &qbtypes.TimeSeries{Labels: lblObjs}
-				seriesMap[key] = series
+			series := groups[group][agg.slot]
+			if series == nil {
+				series = &qbtypes.TimeSeries{Labels: make([]*qbtypes.Label, len(labels))}
+				for i, label := range labels {
+					series.Labels[i] = &qbtypes.Label{
+						Key:   telemetrytypes.TelemetryFieldKey{Name: columns[label.column].name},
+						Value: label.value,
+					}
+				}
+				groups[group][agg.slot] = series
 			}
-			series.Values = append(series.Values, &qbtypes.TimeSeriesValue{
+
+			if len(points) == cap(points) {
+				points = make([]qbtypes.TimeSeriesValue, 0, timeSeriesPointsChunk)
+			}
+			points = append(points, qbtypes.TimeSeriesValue{
 				Timestamp: ts,
-				Value:     val,
+				Value:     agg.value,
 				Partial:   isPartialValue(ts, queryWindow, stepMs),
 			})
+			series.Values = append(series.Values, &points[len(points)-1])
 		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 
-	maxAgg := -1
-	for k := range seriesMap {
-		if k.agg > maxAgg {
-			maxAgg = k.agg
+	buckets := make([]*qbtypes.AggregationBucket, len(aggregations))
+	for slot, aggregation := range aggregations {
+		buckets[slot] = &qbtypes.AggregationBucket{
+			Index: aggregation,
+			Alias: "__result_" + strconv.Itoa(aggregation),
 		}
 	}
-	if maxAgg < 0 {
-		return &qbtypes.TimeSeriesData{
-			QueryName: queryName,
-		}, nil
-	}
-
-	buckets := make([]*qbtypes.AggregationBucket, maxAgg+1)
-	for i := range buckets {
-		buckets[i] = &qbtypes.AggregationBucket{
-			Index: i,
-			Alias: "__result_" + strconv.Itoa(i),
+	for _, group := range groups {
+		for slot, series := range group {
+			if series != nil {
+				buckets[slot].Series = append(buckets[slot].Series, series)
+			}
 		}
-	}
-	for k, s := range seriesMap {
-		buckets[k.agg].Series = append(buckets[k.agg].Series, s)
 	}
 
 	var nonEmpty []*qbtypes.AggregationBucket
@@ -488,7 +558,7 @@ func readAsScalar(rows driver.Rows, queryName string) (*qbtypes.ScalarData, erro
 		// 2. deref each slot into the output row
 		row := make([]any, len(scan))
 		for i, cell := range scan {
-			row[i] = unwrapVariant(stripKeyAlias(colNames[i]), derefValue(cell))
+			row[i] = unwrapVariant(cd[i].Name, derefValue(cell))
 		}
 		data = append(data, row)
 	}
@@ -521,45 +591,36 @@ func derefValue(v any) any {
 }
 
 func readAsRaw(rows driver.Rows, queryName string) (*qbtypes.RawData, error) {
-	data, _, err := readAsRawSkipping(rows, queryName, 0)
-	return data, err
-}
-
-// readAsRawSkipping advances past the first skip rows without scanning them, so
-// rows dropped for an offset are never decoded. It returns how many were skipped.
-func readAsRawSkipping(rows driver.Rows, queryName string, skip int) (*qbtypes.RawData, int, error) {
-	colNames := rows.Columns()
 	colTypes := rows.ColumnTypes()
-	colCnt := len(colNames)
+	colNames := rows.Columns()
+	names := make([]string, len(colNames))
+	slots := make([]reflect.Value, len(colTypes))
+	scan := make([]any, len(colTypes))
+	for i := range colTypes {
+		names[i] = stripKeyAlias(colNames[i])
+		slots[i] = reflect.New(colTypes[i].ScanType())
+		scan[i] = slots[i].Interface()
+	}
 
 	var outRows []*qbtypes.RawRow
-	skipped := 0
 
 	for rows.Next() {
-		if skipped < skip {
-			skipped++
-			continue
-		}
-
-		// fresh copy of the scan slice (otherwise the driver reuses pointers)
-		scan := make([]any, colCnt)
-		for i := range colTypes {
-			scan[i] = reflect.New(colTypes[i].ScanType()).Interface()
+		// a cleared slot keeps the driver from writing into the map or slice of an earlier row
+		for i := range slots {
+			slots[i].Elem().SetZero()
 		}
 
 		if err := rows.Scan(scan...); err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 
 		rr := qbtypes.RawRow{
-			Data: make(map[string]any, colCnt),
+			Data: make(map[string]any, len(names)),
 		}
 
-		for i, cellPtr := range scan {
-			name := stripKeyAlias(colNames[i])
-
+		for i, name := range names {
 			// de-reference the typed pointer to any
-			val := unwrapVariant(name, reflect.ValueOf(cellPtr).Elem().Interface())
+			val := unwrapVariant(name, slots[i].Elem().Interface())
 
 			// special-case: timestamp column
 			if name == "timestamp" || name == "timestamp_datetime" {
@@ -580,13 +641,13 @@ func readAsRawSkipping(rows driver.Rows, queryName string, skip int) (*qbtypes.R
 		outRows = append(outRows, &rr)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 
 	return &qbtypes.RawData{
 		QueryName: queryName,
 		Rows:      outRows,
-	}, skipped, nil
+	}, nil
 }
 
 // mergeSpanAttributeColumns merges (attributes_string, attributes_number, attributes_bool, resources_string) into
