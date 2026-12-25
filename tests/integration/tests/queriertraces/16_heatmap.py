@@ -10,9 +10,11 @@ from fixtures.querier import (
     RequestType,
     assert_distribution_sums_heatmap,
     build_formula_query,
+    build_group_by_field,
     build_heatmap_query,
     build_linear_bucket_options,
     build_log_bucket_options,
+    get_all_series,
     get_buckets,
     get_error_message,
     get_heatmap_columns,
@@ -183,3 +185,49 @@ def test_formula_over_traces_query(
     )
     assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
     assert 'formula "F1" reads logs or traces query "A", but logs and traces heatmaps do not support formulas' in get_error_message(response.json())
+
+
+def test_grouped_heatmap_limit_keeps_whole_window_group_order(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    # heatmap-steady: one span in each of three minutes, 3 in all. heatmap-spike: two spans in one minute.
+    # steady has the larger total, spike the larger average per minute.
+    insert_traces(
+        [
+            Traces(
+                timestamp=now - timedelta(minutes=minute, seconds=second),
+                duration=timedelta(milliseconds=5),
+                trace_id=TraceIdGenerator.trace_id(),
+                span_id=TraceIdGenerator.span_id(),
+                name="GET /cart",
+                kind=TracesKind.SPAN_KIND_SERVER,
+                resources={"service.name": service},
+            )
+            for service, minute, second in [("heatmap-steady", 1, 1), ("heatmap-steady", 2, 1), ("heatmap-steady", 3, 1), ("heatmap-spike", 1, 2), ("heatmap-spike", 1, 3)]
+        ]
+    )
+
+    response = make_query_request(
+        signoz,
+        get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD),
+        int((now - timedelta(minutes=5)).timestamp() * 1000),
+        int(now.timestamp() * 1000),
+        [
+            build_heatmap_query(
+                "A",
+                "traces",
+                "duration_nano",
+                group_by=[build_group_by_field("service.name", "string", "resource")],
+                limit=2,
+                filter_expression="service.name IN ('heatmap-steady', 'heatmap-spike')",
+                bucket_options=build_log_bucket_options(0),
+            )
+        ],
+        request_type=RequestType.HEATMAP,
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert [series["labels"][0]["value"] for series in get_all_series(response.json(), "A")] == ["heatmap-steady", "heatmap-spike"]

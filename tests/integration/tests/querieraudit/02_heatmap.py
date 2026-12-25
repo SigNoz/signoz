@@ -81,3 +81,47 @@ def test_audit_heatmap(
         "update": [0, 1, 1, 0],
         "delete": [0, 0, 0, 1],
     }
+
+
+def test_audit_heatmap_limit_keeps_whole_window_group_order(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_audit_logs: Callable[[list[AuditLog]], None],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    # update: one event in each of three minutes, 3 in all. delete: two events in one minute.
+    # update has the larger total, delete the larger average per minute.
+    insert_audit_logs(
+        [
+            AuditLog(
+                timestamp=now - timedelta(minutes=minute, seconds=second),
+                resources={"service.name": "signoz", "signoz.resource.kind": "dashboard"},
+                attributes={"signoz.audit.verb": verb, "signoz.audit.fields_changed": 3},
+                event_name=f"signoz.audit.{verb}",
+            )
+            for verb, minute, second in [("update", 1, 10), ("update", 2, 10), ("update", 3, 10), ("delete", 1, 20), ("delete", 1, 30)]
+        ]
+    )
+
+    response = make_query_request(
+        signoz,
+        get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD),
+        int((now - timedelta(minutes=5)).timestamp() * 1000),
+        int((now + timedelta(seconds=5)).timestamp() * 1000),
+        [
+            build_heatmap_query(
+                "A",
+                "logs",
+                "signoz.audit.fields_changed",
+                source="audit",
+                group_by=[build_group_by_field("signoz.audit.verb", "string", "attribute")],
+                limit=2,
+                filter_expression="signoz.resource.kind = 'dashboard'",
+                bucket_options=build_linear_bucket_options(20, 4),
+            )
+        ],
+        request_type=RequestType.HEATMAP,
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert [series["labels"][0]["value"] for series in get_all_series(response.json(), "A")] == ["update", "delete"]

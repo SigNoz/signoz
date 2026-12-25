@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"strings"
 
 	"github.com/SigNoz/signoz/pkg/clickhousesql"
 	"github.com/SigNoz/signoz/pkg/errors"
@@ -707,8 +706,7 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		cteArgs = append(cteArgs, cteStmt.Args)
 
 		// Constrain the main query to the rows that appear in the CTE.
-		tuple := fmt.Sprintf("(%s)", strings.Join(fieldNames, ", "))
-		sb.Where(fmt.Sprintf("%s GLOBAL IN (SELECT %s FROM __limit_cte)", tuple, strings.Join(fieldNames, ", ")))
+		querybuilder.JoinRankedGroups(sb, query.ResolvedOrder(), query.GroupBy, fieldNames, fieldNames)
 
 		// Group by all dimensions
 		sb.GroupBy("ts")
@@ -723,18 +721,7 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 			sb.Having(rewrittenExpr)
 		}
 
-		if len(query.Order) != 0 {
-			for _, orderBy := range query.ResolvedOrder() {
-				if !orderBy.IsAggregation {
-					orderCol := clickhousesql.Identifier(orderBy.Key.Name)
-					if alias, ok := groupByOrderAlias(orderBy.Key.Name, query.GroupBy); ok {
-						orderCol = alias
-					}
-					sb.OrderBy(fmt.Sprintf("%s %s", sqlbuilder.Escape(orderCol), orderBy.Direction.StringValue()))
-				}
-			}
-			sb.OrderBy("ts desc")
-		}
+		sb.OrderBy("min(__page.__rank)", "ts desc")
 
 		combinedArgs := allAggChArgs
 		mainSQL, mainArgs := sb.BuildWithFlavor(sqlbuilder.ClickHouse, combinedArgs...)

@@ -196,6 +196,13 @@ func orderColumn(orderKey string, groupBy []qbtypes.GroupByKey) string {
 	return clickhousesql.Identifier(orderKey)
 }
 
+type rankedGroups struct {
+	order      []qbtypes.ResolvedOrderBy
+	groups     []qbtypes.GroupByKey
+	groupExprs []string
+	limitKeys  []string
+}
+
 // perTraceScanOpts parametrize one windowed, mask-pruned GROUP BY trace_id scan.
 // All expressions are already resolved against the scan's builder.
 type perTraceScanOpts struct {
@@ -205,7 +212,7 @@ type perTraceScanOpts struct {
 	spanPred     string              // resolved span-level filter, ANDed per span
 	resourcePred string              // resource-fingerprint prune (CTE reference or inline subquery)
 	qualified    bool                // constrain to __qualified
-	limitPred    string              // top-N group prune (GLOBAL IN __limit_cte)
+	ranked       *rankedGroups       // top-N group prune, carrying each group's rank from __limit_cte
 	havingPred   string              // resolved HAVING predicate over the selected aliases
 }
 
@@ -245,8 +252,9 @@ func (b *scopedTraceStatementBuilder) buildPerTraceScan(sb *sqlbuilder.SelectBui
 	if o.qualified {
 		where = append(where, "trace_id GLOBAL IN (SELECT trace_id FROM __qualified)")
 	}
-	if o.limitPred != "" {
-		where = append(where, o.limitPred)
+	if o.ranked != nil {
+		querybuilder.JoinRankedGroups(sb, o.ranked.order, o.ranked.groups, o.ranked.groupExprs, o.ranked.limitKeys)
+		sb.SelectMore("min(__page.__rank) AS __group_rank")
 	}
 	sb.Where(where...)
 
@@ -444,7 +452,7 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 
 	// grouped, limited time series → rank groups on whole-window per-trace values
 	// (exact for non-composable aggregates) and prune the main scan to the top-N.
-	limitPred := ""
+	var ranked *rankedGroups
 	if requestType == qbtypes.RequestTypeTimeSeries && query.Limit > 0 && len(groupCols) > 0 {
 		tsc, err := b.newScanContext(ctx, orgID, start, end, keys, spanExpr, "", variables)
 		if err != nil {
@@ -468,8 +476,7 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 		for _, gc := range groupCols {
 			exprs = append(exprs, "toString("+gc.expr+")")
 		}
-		limitPred = fmt.Sprintf("(%s) GLOBAL IN (SELECT %s FROM __limit_cte)",
-			strings.Join(exprs, ", "), strings.Join(groupNames, ", "))
+		ranked = &rankedGroups{order: query.ResolvedOrder(), groups: query.GroupBy, groupExprs: exprs, limitKeys: groupNames}
 	}
 
 	msc, err := b.newScanContext(ctx, orgID, start, end, keys, spanExpr, "", variables)
@@ -483,7 +490,7 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 		spanPred:     msc.spanPred,
 		resourcePred: resourcePred,
 		qualified:    qualified,
-		limitPred:    limitPred,
+		ranked:       ranked,
 	})
 	cteFragments = append(cteFragments, fmt.Sprintf("__scoped_traces AS (%s)", perTraceSQL))
 	cteArgs = append(cteArgs, perTraceArgs)
@@ -506,7 +513,9 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 	}
 
 	if requestType == qbtypes.RequestTypeTimeSeries {
-		if len(query.Order) != 0 {
+		if ranked != nil {
+			sb.OrderBy("min(__group_rank)", "ts desc")
+		} else if len(query.Order) != 0 {
 			for _, orderBy := range query.ResolvedOrder() {
 				if !orderBy.IsAggregation {
 					sb.OrderBy(fmt.Sprintf("%s %s", sqlbuilder.Escape(orderColumn(orderBy.Key.Name, query.GroupBy)), orderBy.Direction.StringValue()))

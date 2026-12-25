@@ -408,3 +408,39 @@ func TestPostProcessBuilderQuery_ResultOrder(t *testing.T) {
 		})
 	}
 }
+
+func TestPostProcessBuilderQuery_RankedGroupOrder(t *testing.T) {
+	testCases := []struct {
+		name  string
+		limit int
+		want  []any
+	}{
+		{name: "Limit_KeepsSQLOrder", limit: 2, want: []any{"error", "info"}},
+		{name: "NoLimit_SortsByBucketAverage", want: []any{"info", "error"}},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			severity := telemetrytypes.TelemetryFieldKey{Name: "severity_text"}
+			// error arrives first; info has the larger bucket average (6 against 5).
+			data := &qbtypes.TimeSeriesData{Aggregations: []*qbtypes.AggregationBucket{{Series: []*qbtypes.TimeSeries{
+				{Labels: []*qbtypes.Label{{Key: severity, Value: "error"}}, Values: []*qbtypes.TimeSeriesValue{{Timestamp: 1, Value: 10}, {Timestamp: 2, Value: 0}}},
+				{Labels: []*qbtypes.Label{{Key: severity, Value: "info"}}, Values: []*qbtypes.TimeSeriesValue{{Timestamp: 1, Value: 6}, {Timestamp: 2, Value: 6}}},
+			}}}}
+			query := qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+				Signal:       telemetrytypes.SignalLogs,
+				Aggregations: []qbtypes.LogAggregation{{Expression: "max(duration)"}},
+				GroupBy:      []qbtypes.GroupByKey{{TelemetryFieldKey: severity}},
+				Limit:        testCase.limit,
+			}
+
+			postProcessBuilderQuery(&querier{}, &qbtypes.Result{Value: data}, query, &qbtypes.QueryRangeRequest{RequestType: qbtypes.RequestTypeTimeSeries})
+
+			got := make([]any, 0, len(testCase.want))
+			for _, series := range data.Aggregations[0].Series {
+				got = append(got, series.Labels[0].Value)
+			}
+			assert.Equal(t, testCase.want, got)
+		})
+	}
+}

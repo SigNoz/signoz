@@ -222,3 +222,47 @@ def test_traces_time_series_offset_pages_are_disjoint(
 
     # Pages follow the total count over the window: steady (10) first, then spike (6).
     assert pages == [[("steady", [2, 2, 2, 2, 2])], [("spike", [6])]]
+
+
+def test_traces_time_series_limit_keeps_whole_window_group_order(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    # steady: one span in each of three minutes, 3 in all. spike: two spans in one minute.
+    # steady has the larger total, spike the larger average per minute.
+    insert_traces(
+        [
+            Traces(
+                timestamp=now - timedelta(minutes=minute, seconds=second),
+                kind=TracesKind.SPAN_KIND_SERVER,
+                status_code=TracesStatusCode.STATUS_CODE_OK,
+                trace_id=TraceIdGenerator.trace_id(),
+                span_id=TraceIdGenerator.span_id(),
+                resources={"service.name": service},
+                name=f"{service} span {minute}-{second}",
+            )
+            for service, minute, second in [("steady", 1, 1), ("steady", 2, 1), ("steady", 3, 1), ("spike", 1, 2), ("spike", 1, 3)]
+        ]
+    )
+
+    response = make_query_request(
+        signoz,
+        get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD),
+        start_ms=int((now - timedelta(minutes=10)).timestamp() * 1000),
+        end_ms=int(now.timestamp() * 1000),
+        request_type=RequestType.TIME_SERIES,
+        queries=[
+            BuilderQuery(
+                signal="traces",
+                aggregations=[Aggregation("count()")],
+                group_by=[TelemetryFieldKey("service.name", "string", "resource")],
+                step_interval=60,
+                limit=2,
+            ).to_dict()
+        ],
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert [next(label["value"] for label in series["labels"] if label["key"]["name"] == "service.name") for series in get_all_series(response.json(), "A")] == ["steady", "spike"]
