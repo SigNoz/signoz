@@ -2,8 +2,10 @@ package implauthclient
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/global"
 	"github.com/SigNoz/signoz/pkg/modules/authclient"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
@@ -16,8 +18,17 @@ type module struct {
 	templateData authtypes.AuthClientTemplateData
 }
 
-func NewModule(store authtypes.AuthClientStore, config authclient.Config, globalConfig global.Config) authclient.Module {
-	return &module{store: store, config: config, templateData: authtypes.NewAuthClientTemplateData(globalConfig.MCPURL)}
+func NewModule(store authtypes.AuthClientStore, config authclient.Config, globalConfig global.Config, providerSettings factory.ProviderSettings) authclient.Module {
+	settings := factory.NewScopedProviderSettings(providerSettings, "github.com/SigNoz/signoz/pkg/modules/authclient/implauthclient")
+	templateData := authtypes.NewAuthClientTemplateData(globalConfig.MCPURL)
+
+	if globalConfig.MCPURL != nil {
+		if _, err := authtypes.NewAuthClientRedirectURI(templateData.MCPURL); err != nil {
+			settings.Logger().WarnContext(context.Background(), "global::mcp_url cannot be used as an oauth redirect target, users cannot sign in through the mcp server", slog.String("mcp_url", globalConfig.MCPURL.Redacted()))
+		}
+	}
+
+	return &module{store: store, config: config, templateData: templateData}
 }
 
 func (module *module) List(ctx context.Context, orgID valuer.UUID, params *authtypes.ListAuthClientsParams) ([]*authtypes.AuthClient, int64, error) {

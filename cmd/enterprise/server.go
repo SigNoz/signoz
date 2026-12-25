@@ -203,8 +203,8 @@ func runServer(ctx context.Context, config signoz.Config, logger *slog.Logger) e
 		func(sqlStore sqlstore.SQLStore, ts telemetrystore.TelemetryStore, dashboardModule dashboard.Module, queryParser queryparser.QueryParser, lic licensing.Licensing, flgr pkgflagger.Flagger, ms telemetrytypes.MetadataStore, ps factory.ProviderSettings, threads int) metricreductionrule.Module {
 			return eeimplmetricreductionrule.NewModule(sqlStore, ts, dashboardModule, queryParser, lic, flgr, ms, ps, threads)
 		},
-		func(sqlStore sqlstore.SQLStore, lic licensing.Licensing, config authclient.Config, globalConfig global.Config, tokenizer tokenizer.Tokenizer) authclient.Module {
-			return eeimplauthclient.NewModule(pkgimplauthclient.NewStore(sqlStore), config, globalConfig, lic, tokenizer)
+		func(sqlStore sqlstore.SQLStore, lic licensing.Licensing, config authclient.Config, globalConfig global.Config, tokenizer tokenizer.Tokenizer, providerSettings factory.ProviderSettings) authclient.Module {
+			return eeimplauthclient.NewModule(pkgimplauthclient.NewStore(sqlStore), config, globalConfig, lic, tokenizer, providerSettings)
 		},
 		func(c cache.Cache, am alertmanager.Alertmanager, ss sqlstore.SQLStore, ts telemetrystore.TelemetryStore, ms telemetrytypes.MetadataStore, p prometheus.Prometheus, og organization.Getter, rsh rulestatehistory.Module, q querier.Querier, qp queryparser.QueryParser) factory.NamedMap[factory.ProviderFactory[ruler.Ruler, ruler.Config]] {
 			return factory.MustNewNamedMap(signozruler.NewFactory(c, am, ss, ts, ms, p, og, rsh, q, qp, eerules.PrepareTaskFunc, eerules.TestNotification))

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/global"
 	"github.com/SigNoz/signoz/pkg/licensing"
 	"github.com/SigNoz/signoz/pkg/modules/authclient"
@@ -21,9 +22,9 @@ type module struct {
 	tokenizer     tokenizer.Tokenizer
 }
 
-func NewModule(store authtypes.AuthClientStore, config authclient.Config, globalConfig global.Config, licensing licensing.Licensing, tokenizer tokenizer.Tokenizer) authclient.Module {
+func NewModule(store authtypes.AuthClientStore, config authclient.Config, globalConfig global.Config, licensing licensing.Licensing, tokenizer tokenizer.Tokenizer, providerSettings factory.ProviderSettings) authclient.Module {
 	return &module{
-		pkgAuthClient: pkgimplauthclient.NewModule(store, config, globalConfig),
+		pkgAuthClient: pkgimplauthclient.NewModule(store, config, globalConfig, providerSettings),
 		store:         store,
 		config:        config,
 		licensing:     licensing,

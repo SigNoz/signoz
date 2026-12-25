@@ -9,6 +9,9 @@ import (
 	"github.com/SigNoz/signoz/pkg/errors"
 )
 
+// sampleAuthClientTemplateData tells an invalid template apart from an unusable configured URL.
+var sampleAuthClientTemplateData = AuthClientTemplateData{MCPURL: "https://example.com"}
+
 // AuthClientTemplateData is everything a managed auth client's templates can read. The API returns
 // the resolved values, so it must never hold secrets or anything taken from a request.
 type AuthClientTemplateData struct {
@@ -21,6 +24,15 @@ func NewAuthClientTemplateData(mcpURL *url.URL) AuthClientTemplateData {
 	}
 
 	return AuthClientTemplateData{MCPURL: strings.TrimRight(mcpURL.String(), "/")}
+}
+
+func (data AuthClientTemplateData) resolve(text string) (AuthClientRedirectURI, error) {
+	val, err := data.execute(text)
+	if err != nil {
+		return AuthClientRedirectURI{}, err
+	}
+
+	return NewAuthClientRedirectURI(val)
 }
 
 func (data AuthClientTemplateData) execute(text string) (string, error) {

@@ -117,44 +117,25 @@ func NewManagedAuthClient(name, displayName string, redirectURIs []string, grant
 		return nil, errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "managed auth client name must start with %q", authClientManagedNamePrefix)
 	}
 
-	if !authClientNameRegex.MatchString(name) {
-		return nil, errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "name must contain only lowercase letters (a-z) and hyphens (-), start and end with a letter, and be at most 50 characters long")
-	}
+	resolved := make([]AuthClientRedirectURI, len(redirectURIs))
 
-	if strings.TrimSpace(displayName) == "" {
-		return nil, errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "displayName is required")
-	}
-
-	if len(redirectURIs) == 0 {
-		return nil, errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "managed auth client must have at least 1 redirect URI")
-	}
-
-	for _, redirectURI := range redirectURIs {
-		if _, err := (AuthClientTemplateData{}).execute(redirectURI); err != nil {
-			return nil, err
+	for index, redirectURI := range redirectURIs {
+		var err error
+		resolved[index], err = sampleAuthClientTemplateData.resolve(redirectURI)
+		if err != nil {
+			return nil, errors.Wrapf(err, errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "managed auth client redirect URI %q is invalid", redirectURI)
 		}
 	}
 
-	grantTypes, err := NewAuthClientGrantTypes(grantTypes)
+	client, err := newAuthClient(name, displayName, AuthClientTypeManaged, name+"."+domain, resolved, grantTypes, consentRequired, true, orgID)
 	if err != nil {
 		return nil, err
 	}
 
-	now := time.Now()
+	storable := NewStorableAuthClient(client)
+	storable.RedirectURIs = slices.Clone(redirectURIs)
 
-	return &StorableAuthClient{
-		Identifiable:    types.Identifiable{ID: valuer.GenerateUUID()},
-		TimeAuditable:   types.TimeAuditable{CreatedAt: now, UpdatedAt: now},
-		Name:            name,
-		DisplayName:     displayName,
-		Type:            AuthClientTypeManaged,
-		ClientID:        name + "." + domain,
-		RedirectURIs:    redirectURIs,
-		GrantTypes:      grantTypes,
-		ConsentRequired: consentRequired,
-		Enabled:         true,
-		OrgID:           orgID,
-	}, nil
+	return storable, nil
 }
 
 func NewCustomAuthClient(orgID valuer.UUID, postable *PostableAuthClient, domain string) (*AuthClient, error) {
@@ -199,21 +180,26 @@ func NewStorableAuthClient(client *AuthClient) *StorableAuthClient {
 	}
 }
 
-// NewAuthClientFromStorable skips invalid redirect URIs, such as one built from a URL that is not configured.
+// NewAuthClientFromStorable skips a managed auth client's redirect URI when the configured URL it needs is unset or unusable.
 func NewAuthClientFromStorable(storable *StorableAuthClient, data AuthClientTemplateData) (*AuthClient, error) {
 	redirectURIs := make([]AuthClientRedirectURI, 0, len(storable.RedirectURIs))
 
 	for _, val := range storable.RedirectURIs {
-		if storable.Type == AuthClientTypeManaged {
-			resolved, err := data.execute(val)
+		if storable.Type != AuthClientTypeManaged {
+			redirectURI, err := NewAuthClientRedirectURI(val)
 			if err != nil {
-				return nil, err
+				return nil, errors.Wrapf(err, errors.TypeInternal, ErrCodeAuthClientInternal, "auth client %q has an invalid redirect URI", storable.Name)
 			}
 
-			val = resolved
+			redirectURIs = append(redirectURIs, redirectURI)
+			continue
 		}
 
-		redirectURI, err := NewAuthClientRedirectURI(val)
+		if _, err := sampleAuthClientTemplateData.resolve(val); err != nil {
+			return nil, errors.Wrapf(err, errors.TypeInternal, ErrCodeAuthClientInternal, "auth client %q has an invalid redirect URI", storable.Name)
+		}
+
+		redirectURI, err := data.resolve(val)
 		if err != nil {
 			continue
 		}
