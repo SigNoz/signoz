@@ -49,7 +49,6 @@ import {
 	TracesFunnelDetails,
 	TracesFunnels,
 	UnAuthorized,
-	UsageExplorerPage,
 	WorkspaceAccessRestricted,
 	WorkspaceBlocked,
 	WorkspaceSuspended,
@@ -124,12 +123,6 @@ const routes: AppRoutes[] = [
 		component: SettingsPage,
 		isPrivate: true,
 		key: 'SETTINGS',
-	},
-	{
-		path: ROUTES.USAGE_EXPLORER,
-		component: UsageExplorerPage,
-		isPrivate: true,
-		key: 'USAGE_EXPLORER',
 	},
 	{
 		path: ROUTES.ALL_DASHBOARD,

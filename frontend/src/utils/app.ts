@@ -1,12 +1,7 @@
-import getLocalStorage from 'api/browser/localstorage/get';
 import { SIGNOZ_ADMIN_EMAIL } from 'constants/app';
-import { SKIP_ONBOARDING } from 'constants/onboarding';
 import dayjs from 'dayjs';
 import { getCurrentLocation } from 'lib/router/navigation';
 import { get } from 'lodash-es';
-
-export const isOnboardingSkipped = (): boolean =>
-	getLocalStorage(SKIP_ONBOARDING) === 'true';
 
 export function extractDomain(email: string): string {
 	const emailParts = email.split('@');

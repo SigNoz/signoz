@@ -137,15 +137,6 @@ importers:
       babel-jest:
         specifier: ^29.6.4
         version: 29.6.4(@babel/core@7.29.7)
-      chart.js:
-        specifier: 3.9.1
-        version: 3.9.1
-      chartjs-adapter-date-fns:
-        specifier: ^2.0.0
-        version: 2.0.1(chart.js@3.9.1)
-      chartjs-plugin-annotation:
-        specifier: ^1.4.0
-        version: 1.4.0(chart.js@3.9.1)
       classnames:
         specifier: 2.3.2
         version: 2.3.2
@@ -4348,19 +4339,6 @@ packages:
 
   chardet@0.7.0:
     resolution: {integrity: sha512-mT8iDcrh03qDGRRmoA2hmBJnxpllMR+0/0qlzjqZES6NdiWDcZkCNAk4rPFZ9Q85r27unkiNNg8ZOiwZXBHwcA==}
-
-  chart.js@3.9.1:
-    resolution: {integrity: sha512-Ro2JbLmvg83gXF5F4sniaQ+lTbSv18E+TIf2cOeiH1Iqd2PGFOtem+DUufMZsCJwFE7ywPOpfXFBwRTGq7dh6w==}
-
-  chartjs-adapter-date-fns@2.0.1:
-    resolution: {integrity: sha512-v3WV9rdnQ05ce3A0ZCjzUekJCAbfm6+3HqSoeY2BIkdMYZoYr/4T+ril1tZyDl869lz6xdNVMXejUFT9YKpw4A==}
-    peerDependencies:
-      chart.js: '>=2.8.0'
-
-  chartjs-plugin-annotation@1.4.0:
-    resolution: {integrity: sha512-OC0eGoVvdxTtGGi8mV3Dr+G1YmMhtYYQWqGMb2uWcgcnyiBslaRKPofKwAYWPbh7ABnmQNsNDQLIKPH+XiaZLA==}
-    peerDependencies:
-      chart.js: ^3.1.0
 
   check-error@2.1.3:
     resolution: {integrity: sha512-PAJdDJusoxnwm1VwW07VWwUN1sl7smmC3OKggvndJFadxxDRyFJBX/ggnu/KE4kQAB7a3Dp8f/YXC1FlUprWmA==}
@@ -13467,16 +13445,6 @@ snapshots:
   character-reference-invalid@1.1.4: {}
 
   chardet@0.7.0: {}
-
-  chart.js@3.9.1: {}
-
-  chartjs-adapter-date-fns@2.0.1(chart.js@3.9.1):
-    dependencies:
-      chart.js: 3.9.1
-
-  chartjs-plugin-annotation@1.4.0(chart.js@3.9.1):
-    dependencies:
-      chart.js: 3.9.1
 
   check-error@2.1.3: {}
 

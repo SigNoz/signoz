@@ -339,6 +339,10 @@
             "message": "[State mgmt] React Context and hand-rolled external stores are deprecated. Migrate shared state to Zustand."
           },
           {
+            "name": "chart.js",
+            "message": "[bundle] chart.js was removed. Use the uPlot charts in lib/visualization."
+          },
+          {
             "name": "immer",
             "message": "[State mgmt] Direct immer usage is deprecated. Use Zustand (which integrates immer via the immer middleware) instead."
           },
