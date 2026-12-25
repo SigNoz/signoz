@@ -317,6 +317,10 @@
       {
         "paths": [
           {
+            "name": "@grafana/data",
+            "message": "[bundle] @grafana/data pulls in moment and rxjs. Use lib/valueFormats or lib/timeSpan."
+          },
+          {
             "name": "redux",
             "message": "[State mgmt] redux was removed. Use Zustand, nuqs, or react-query."
           },
