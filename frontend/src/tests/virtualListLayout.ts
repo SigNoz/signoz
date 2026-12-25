@@ -28,12 +28,16 @@ export function mockVirtualListLayout({
 
 	const defineHeight = (
 		name: 'offsetHeight' | 'clientHeight' | 'scrollHeight',
-		read: (element: HTMLElement) => number,
+		read: (element: HTMLElement) => number | undefined,
 	): void => {
+		const own = Object.getOwnPropertyDescriptor(prototype, name);
 		Object.defineProperty(prototype, name, {
 			configurable: true,
 			get(this: HTMLElement) {
-				return read(this);
+				// Read late: `TableLayoutProvider` replaces the `Element` getters on mount.
+				const fallback =
+					own ?? Object.getOwnPropertyDescriptor(Element.prototype, name);
+				return read(this) ?? fallback?.get?.call(this) ?? 0;
 			},
 		});
 	};
@@ -48,18 +52,19 @@ export function mockVirtualListLayout({
 			if (isScroller(element)) {
 				return viewportHeight;
 			}
-			return isRow(element) ? itemHeight : 0;
+			return isRow(element) ? itemHeight : undefined;
 		});
 		defineHeight('clientHeight', (element) =>
-			isScroller(element) ? viewportHeight : 0,
+			isScroller(element) ? viewportHeight : undefined,
 		);
 		defineHeight('scrollHeight', (element) => {
-			const sizer = isScroller(element)
-				? Array.from(element.children).find(
-						(child): child is HTMLElement =>
-							child instanceof HTMLElement && child.style.height !== '',
-					)
-				: undefined;
+			if (!isScroller(element)) {
+				return undefined;
+			}
+			const sizer = Array.from(element.children).find(
+				(child): child is HTMLElement =>
+					child instanceof HTMLElement && child.style.height !== '',
+			);
 			return sizer ? parseFloat(sizer.style.height) : 0;
 		});
 		Object.defineProperty(prototype, 'scrollTo', {

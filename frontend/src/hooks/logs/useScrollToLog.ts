@@ -1,7 +1,9 @@
 import { useCallback } from 'react';
-import type { VirtualListHandle } from 'components/VirtualList/types';
+import type { VirtualListLocation } from 'components/VirtualList/types';
 
-type ScrollToIndexHandle = Pick<VirtualListHandle, 'scrollToIndex'>;
+interface ScrollToIndexHandle {
+	scrollToIndex: (location: VirtualListLocation & { index: number }) => void;
+}
 
 type UseScrollToLogParams = {
 	logs: Array<{ id: string }>;
