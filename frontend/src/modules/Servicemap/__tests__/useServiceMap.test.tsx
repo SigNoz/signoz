@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from 'react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
-import { GlobalReducer } from 'types/reducer/globalTime';
+import { ParsedTimeRange } from 'store/globalTime/types';
 
 import { useServiceMap } from '../useServiceMap';
 
@@ -28,11 +28,13 @@ const respond = (status: number, child = 'b'): void => {
 	);
 };
 
-const time = (minTime: number): GlobalReducer =>
-	({ minTime, maxTime: 20 }) as GlobalReducer;
+const time = (minTime: number): ParsedTimeRange => ({
+	minTime,
+	maxTime: 20,
+});
 
 const renderServiceMap = (): ReturnType<
-	typeof renderHook<ReturnType<typeof useServiceMap>, GlobalReducer>
+	typeof renderHook<ReturnType<typeof useServiceMap>, ParsedTimeRange>
 > => {
 	const client = new QueryClient();
 	return renderHook((globalTime) => useServiceMap(globalTime, []), {

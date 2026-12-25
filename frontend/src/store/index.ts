@@ -1,11 +1,11 @@
 // eslint-disable-next-line no-restricted-imports
 import {
+	AnyAction,
 	applyMiddleware,
 	compose,
 	legacy_createStore as createStore,
 } from 'redux';
 import thunk, { ThunkMiddleware } from 'redux-thunk';
-import AppActions from 'types/actions';
 
 import reducers, { AppState } from './reducers';
 
@@ -15,7 +15,7 @@ const composeEnhancers =
 const store = createStore(
 	reducers,
 	composeEnhancers(
-		applyMiddleware(thunk as ThunkMiddleware<AppState, AppActions>),
+		applyMiddleware(thunk as ThunkMiddleware<AppState, AnyAction>),
 	),
 );
 
