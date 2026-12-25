@@ -339,6 +339,10 @@
             "message": "Use TanStackTableView from components/TanStackTableView, which reorders columns with dnd-kit."
           },
           {
+            "name": "styled-components",
+            "message": "[Styles] styled-components was removed. Use CSS Modules."
+          },
+          {
             "name": "redux",
             "message": "[State mgmt] redux was removed. Use Zustand, nuqs, or react-query."
           },
