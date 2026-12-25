@@ -2,11 +2,10 @@ import type { Querybuildertypesv5QueryRangeRequestDTO } from 'api/generated/serv
 
 import { getPanelTimeRange } from '../getPanelTimeRange';
 
-// Fallback path reads the redux global-time selection; stub both so the no-payload branch
+// Fallback path reads the global time store; stub both so the no-payload branch
 // is deterministic.
-jest.mock('store', () => ({
-	__esModule: true,
-	default: { getState: (): unknown => ({ globalTime: { selectedTime: '5m' } }) },
+jest.mock('store/globalTime/globalTimeStore', () => ({
+	getAppTime: (): unknown => ({ selectedTime: '5m' }),
 }));
 jest.mock('lib/getStartEndRangeTime', () => ({
 	__esModule: true,
