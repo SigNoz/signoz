@@ -33,7 +33,6 @@ func compressedRequest(t *testing.T, handler http.HandlerFunc, header http.Heade
 
 	res, err := server.Client().Do(req)
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = res.Body.Close() })
 	return res
 }
 
@@ -77,6 +76,7 @@ func TestCompressEncoding(t *testing.T) {
 				rw.WriteHeader(http.StatusAccepted)
 				_, _ = io.WriteString(rw, testCase.body)
 			}, testCase.header)
+			defer func() { _ = res.Body.Close() }()
 
 			assert.Equal(t, http.StatusAccepted, res.StatusCode)
 			assert.Equal(t, testCase.expected, res.Header.Get("Content-Encoding"))
@@ -103,6 +103,7 @@ func TestCompressStreamsFlushedEvents(t *testing.T) {
 					}
 				}
 			}, http.Header{"Accept-Encoding": {encoding}})
+			defer func() { _ = res.Body.Close() }()
 
 			assert.Equal(t, encoding, res.Header.Get("Content-Encoding"))
 			reader := bufio.NewReader(decoder(t, encoding, res.Body))

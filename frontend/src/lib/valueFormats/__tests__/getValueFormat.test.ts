@@ -34,7 +34,8 @@ describe('getValueFormat', () => {
 			Object.keys(units).map((id) => [
 				id,
 				(/^(date|time:)/.test(id) ? DATE_SAMPLES : NUMBER_SAMPLES).map(([v, d]) =>
-					formattedValueToString(getValueFormat(id)(v, d)),
+					// Node 22 puts a narrow space before AM and PM, newer versions a plain one.
+					formattedValueToString(getValueFormat(id)(v, d)).replace(/\u202f/g, ' '),
 				),
 			]),
 		);
