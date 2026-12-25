@@ -1,22 +1,23 @@
-package impllogspipeline
+package impllogpipeline
 
 import (
 	"net/http"
 
+	"github.com/gorilla/mux"
+
 	"github.com/SigNoz/signoz/pkg/http/binding"
 	"github.com/SigNoz/signoz/pkg/http/render"
-	"github.com/SigNoz/signoz/pkg/modules/logspipeline"
+	"github.com/SigNoz/signoz/pkg/modules/logpipeline"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
-	"github.com/gorilla/mux"
 )
 
 type handler struct {
-	module logspipeline.Module
+	module logpipeline.Module
 }
 
-func NewHandler(module logspipeline.Module) logspipeline.Handler {
+func NewHandler(module logpipeline.Module) logpipeline.Handler {
 	return &handler{module: module}
 }
 
@@ -157,7 +158,7 @@ func (handler *handler) Delete(rw http.ResponseWriter, req *http.Request) {
 	render.Success(rw, http.StatusNoContent, nil)
 }
 
-func (handler *handler) UpdateOrder(rw http.ResponseWriter, req *http.Request) {
+func (handler *handler) UpdatePosition(rw http.ResponseWriter, req *http.Request) {
 	ctx := req.Context()
 
 	claims, err := authtypes.ClaimsFromContext(ctx)
@@ -166,7 +167,7 @@ func (handler *handler) UpdateOrder(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	in := new(logpipelinetypes.UpdatableLogPipelineOrder)
+	in := new(logpipelinetypes.UpdatableLogPipelinePosition)
 	if err := binding.JSON.BindBody(req.Body, in, binding.WithDisallowUnknownFields(true)); err != nil {
 		render.Error(rw, err)
 		return
@@ -176,7 +177,7 @@ func (handler *handler) UpdateOrder(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	if err := handler.module.UpdateOrder(ctx, valuer.MustNewUUID(claims.OrgID), claims.Email, in); err != nil {
+	if err := handler.module.UpdatePosition(ctx, valuer.MustNewUUID(claims.OrgID), in); err != nil {
 		render.Error(rw, err)
 		return
 	}

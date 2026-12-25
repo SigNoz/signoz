@@ -42,7 +42,7 @@ func (p *PostableNotificationChannel) UnmarshalJSON(data []byte) error {
 	}
 
 	if p.GenerateName {
-		p.Name = generateChannelName(p.DisplayName)
+		p.Name = valuer.NewDisplayName(p.DisplayName).GenerateName()
 	}
 
 	return nil
