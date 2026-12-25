@@ -41,10 +41,12 @@ func logPipelineExampleSpec() map[string]any {
 	return map[string]any{
 		"operators": []any{
 			map[string]any{
-				"type":    "remove",
 				"name":    "drop-password",
 				"enabled": true,
-				"spec":    map[string]any{"field": map[string]any{"name": "password", "fieldContext": "attribute"}},
+				"config": map[string]any{
+					"kind": "remove",
+					"spec": map[string]any{"field": map[string]any{"name": "password", "fieldContext": "attribute"}},
+				},
 			},
 		},
 	}

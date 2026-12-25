@@ -10,18 +10,22 @@ import (
 )
 
 var (
-	OperatorTypeRemove = OperatorType{valuer.NewString("remove")}
+	OperatorKindRemove = OperatorKind{valuer.NewString("remove")}
 )
 
-type OperatorType struct {
+type OperatorKind struct {
 	valuer.String
 }
 
+type LogPipelineOperator struct {
+	Name    string           `json:"name" required:"true" description:"The name of the operator, unique within the pipeline."`
+	Enabled *bool            `json:"enabled" required:"true" nullable:"false" description:"Only an enabled operator runs; a disabled one is saved but skipped."`
+	Config  OperatorEnvelope `json:"config" required:"true" description:"What the operator does."`
+}
+
 type OperatorEnvelope struct {
-	Type    OperatorType `json:"type" required:"true" description:"The kind of operator. It decides the shape of spec."`
-	Name    string       `json:"name" required:"true" description:"The name of the operator, unique within the pipeline."`
-	Enabled *bool        `json:"enabled" required:"true" nullable:"false" description:"Only an enabled operator runs; a disabled one is saved but skipped."`
-	Spec    any          `json:"spec" required:"true" nullable:"false" description:"The settings of the operator. Its fields depend on type."`
+	Kind OperatorKind `json:"kind" required:"true" description:"The kind of operator. It decides the shape of spec."`
+	Spec any          `json:"spec" required:"true" nullable:"false" description:"The settings of the operator. Its fields depend on kind."`
 }
 
 func (OperatorEnvelope) JSONSchemaOneOf() []any {
@@ -34,18 +38,18 @@ func (OperatorEnvelope) JSONSchemaOneOf() []any {
 }
 
 // PrepareJSONSchema marks the envelope for signoz.attachDiscriminators, which turns it
-// into an OpenAPI discriminator on type.
+// into an OpenAPI discriminator on kind.
 func (OperatorEnvelope) PrepareJSONSchema(schema *jsonschema.Schema) error {
 	mapping := make(map[string]string, len(registeredOperators))
 	for _, operator := range registeredOperators {
-		mapping[operator.operatorType().StringValue()] = "#/components/schemas/" + operator.schemaName()
+		mapping[operator.operatorKind().StringValue()] = "#/components/schemas/" + operator.schemaName()
 	}
 
 	if schema.ExtraProperties == nil {
 		schema.ExtraProperties = map[string]any{}
 	}
 	schema.ExtraProperties["x-signoz-discriminator"] = map[string]any{
-		"propertyName": "type",
+		"propertyName": "kind",
 		"mapping":      mapping,
 	}
 
@@ -53,25 +57,23 @@ func (OperatorEnvelope) PrepareJSONSchema(schema *jsonschema.Schema) error {
 }
 
 func (envelope *OperatorEnvelope) UnmarshalJSON(data []byte) error {
-	type envelopeFields OperatorEnvelope
-
 	var raw struct {
-		envelopeFields
+		Kind OperatorKind    `json:"kind"`
 		Spec json.RawMessage `json:"spec"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
 
-	*envelope = OperatorEnvelope(raw.envelopeFields)
+	*envelope = OperatorEnvelope{Kind: raw.Kind}
 
-	if raw.Type.IsZero() || isJSONNull(raw.Spec) {
+	if raw.Kind.IsZero() || isJSONNull(raw.Spec) {
 		return nil
 	}
 
-	operator, ok := lookupOperator(raw.Type)
+	operator, ok := lookupOperator(raw.Kind)
 	if !ok {
-		// validate reports the unknown type with the operator's index.
+		// validate reports the unknown kind with the operator's index.
 		envelope.Spec = raw.Spec
 		return nil
 	}
@@ -85,34 +87,42 @@ func (envelope *OperatorEnvelope) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-func (envelope OperatorEnvelope) validate(idx int) error {
-	if envelope.Type.IsZero() {
-		return newInvalidInputf("spec.operators[%d].type: is required", idx)
-	}
-	if envelope.Name == "" {
+func (operator LogPipelineOperator) validate(idx int) error {
+	if operator.Name == "" {
 		return newInvalidInputf("spec.operators[%d].name: is required", idx)
 	}
-	if envelope.Enabled == nil {
+	if operator.Enabled == nil {
 		return newInvalidInputf("spec.operators[%d].enabled: is required", idx)
 	}
-	if envelope.Spec == nil {
-		return newInvalidInputf("spec.operators[%d].spec: is required", idx)
+	if err := operator.Config.validate(); err != nil {
+		return newInvalidInputf("spec.operators[%d].config.%s", idx, err.Error())
 	}
 
-	if _, ok := lookupOperator(envelope.Type); !ok {
-		types := make([]string, len(registeredOperators))
+	return nil
+}
+
+func (envelope OperatorEnvelope) validate() error {
+	if envelope.Kind.IsZero() {
+		return newInvalidInputf("kind: is required")
+	}
+	if envelope.Spec == nil {
+		return newInvalidInputf("spec: is required")
+	}
+
+	if _, ok := lookupOperator(envelope.Kind); !ok {
+		kinds := make([]string, len(registeredOperators))
 		for i, operator := range registeredOperators {
-			types[i] = operator.operatorType().StringValue()
+			kinds[i] = operator.operatorKind().StringValue()
 		}
-		return newInvalidInputf("spec.operators[%d].type: %q is not an operator type; use one of %s", idx, envelope.Type.StringValue(), strings.Join(types, ", "))
+		return newInvalidInputf("kind: %q is not an operator kind; use one of %s", envelope.Kind.StringValue(), strings.Join(kinds, ", "))
 	}
 
 	spec, ok := envelope.Spec.(OperatorSpec)
 	if !ok {
-		return newInvalidInputf("spec.operators[%d].spec: is not a %s spec", idx, envelope.Type.StringValue())
+		return newInvalidInputf("spec: is not a %s spec", envelope.Kind.StringValue())
 	}
 	if err := spec.Validate(); err != nil {
-		return newInvalidInputf("spec.operators[%d].spec.%s", idx, err.Error())
+		return newInvalidInputf("spec.%s", err.Error())
 	}
 
 	return nil

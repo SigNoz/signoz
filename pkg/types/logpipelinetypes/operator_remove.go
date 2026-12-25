@@ -11,14 +11,12 @@ func (spec RemoveSpec) Validate() error {
 }
 
 type operatorRemove struct {
-	Type    string     `json:"type" required:"true" enum:"remove" description:"The kind of operator."`
-	Name    string     `json:"name" required:"true" description:"The name of the operator, unique within the pipeline."`
-	Enabled bool       `json:"enabled" required:"true" description:"Only an enabled operator runs; a disabled one is saved but skipped."`
-	Spec    RemoveSpec `json:"spec" required:"true" description:"Removes a field."`
+	Kind string     `json:"kind" required:"true" enum:"remove" description:"The kind of operator."`
+	Spec RemoveSpec `json:"spec" required:"true" description:"Removes a field."`
 }
 
-func (operatorRemove) operatorType() OperatorType {
-	return OperatorTypeRemove
+func (operatorRemove) operatorKind() OperatorKind {
+	return OperatorKindRemove
 }
 
 func (operatorRemove) schemaName() string {

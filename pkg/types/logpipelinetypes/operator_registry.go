@@ -5,7 +5,7 @@ var registeredOperators = []Operator{
 }
 
 type Operator interface {
-	operatorType() OperatorType
+	operatorKind() OperatorKind
 	schemaName() string
 	newSpec() OperatorSpec
 }
@@ -14,9 +14,9 @@ type OperatorSpec interface {
 	Validate() error
 }
 
-func lookupOperator(operatorType OperatorType) (Operator, bool) {
+func lookupOperator(kind OperatorKind) (Operator, bool) {
 	for _, operator := range registeredOperators {
-		if operator.operatorType() == operatorType {
+		if operator.operatorKind() == kind {
 			return operator, true
 		}
 	}

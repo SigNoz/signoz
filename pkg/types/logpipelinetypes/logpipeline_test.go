@@ -19,8 +19,8 @@ func validPostableLogPipeline() *PostableLogPipeline {
 		Name:        "checkout",
 		DisplayName: "Checkout",
 		Filter:      `resource["service.name"] == "checkout"`,
-		Spec: LogPipelineSpec{Operators: []OperatorEnvelope{
-			{Type: OperatorTypeRemove, Name: "drop-password", Enabled: &enabled, Spec: RemoveSpec{Field: telemetrytypes.TelemetryFieldKey{Name: "password", FieldContext: telemetrytypes.FieldContextAttribute}}},
+		Spec: LogPipelineSpec{Operators: []LogPipelineOperator{
+			{Name: "drop-password", Enabled: &enabled, Config: OperatorEnvelope{Kind: OperatorKindRemove, Spec: RemoveSpec{Field: telemetrytypes.TelemetryFieldKey{Name: "password", FieldContext: telemetrytypes.FieldContextAttribute}}}},
 		}},
 	}
 }
@@ -32,7 +32,7 @@ func TestPostableLogPipelineValidate(t *testing.T) {
 		errMsg string
 	}{
 		{name: "Valid", change: func(*PostableLogPipeline) {}},
-		{name: "NoOperators_Valid", change: func(p *PostableLogPipeline) { p.Spec.Operators = []OperatorEnvelope{} }},
+		{name: "NoOperators_Valid", change: func(p *PostableLogPipeline) { p.Spec.Operators = []LogPipelineOperator{} }},
 		{name: "LongestName_Valid", change: func(p *PostableLogPipeline) { p.Name = strings.Repeat("a", 63) }},
 		{name: "GenerateName_Valid", change: func(p *PostableLogPipeline) { p.Name, p.GenerateName = "", true }},
 		{name: "NameAndGenerateName", change: func(p *PostableLogPipeline) { p.GenerateName = true }, errMsg: "name: must be empty"},
@@ -42,19 +42,19 @@ func TestPostableLogPipelineValidate(t *testing.T) {
 		{name: "BlankDisplayName", change: func(p *PostableLogPipeline) { p.DisplayName = " " }, errMsg: "displayName: is required"},
 		{name: "BlankFilter", change: func(p *PostableLogPipeline) { p.Filter = " " }, errMsg: "filter: is required"},
 		{name: "NilOperators", change: func(p *PostableLogPipeline) { p.Spec.Operators = nil }, errMsg: "spec.operators: is required"},
-		{name: "OperatorNoType", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Type = OperatorType{} }, errMsg: "spec.operators[0].type: is required"},
+		{name: "OperatorNoKind", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Config.Kind = OperatorKind{} }, errMsg: "spec.operators[0].config.kind: is required"},
 		{name: "OperatorNoName", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Name = "" }, errMsg: "spec.operators[0].name: is required"},
 		{name: "OperatorNoEnabled", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Enabled = nil }, errMsg: "spec.operators[0].enabled: is required"},
-		{name: "OperatorNoSpec", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Spec = nil }, errMsg: "spec.operators[0].spec: is required"},
-		{name: "OperatorUnregisteredType", change: func(p *PostableLogPipeline) {
-			p.Spec.Operators[0].Type = OperatorType{valuer.NewString("csv_parser")}
-		}, errMsg: `spec.operators[0].type: "csv_parser" is not an operator type`},
+		{name: "OperatorNoSpec", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Config.Spec = nil }, errMsg: "spec.operators[0].config.spec: is required"},
+		{name: "OperatorUnregisteredKind", change: func(p *PostableLogPipeline) {
+			p.Spec.Operators[0].Config.Kind = OperatorKind{valuer.NewString("csv_parser")}
+		}, errMsg: `spec.operators[0].config.kind: "csv_parser" is not an operator kind`},
 		{name: "OperatorInvalidSpec", change: func(p *PostableLogPipeline) {
-			p.Spec.Operators[0].Spec = RemoveSpec{Field: telemetrytypes.TelemetryFieldKey{Name: "password", FieldContext: telemetrytypes.FieldContextScope}}
-		}, errMsg: "spec.operators[0].spec.field.fieldContext: must be resource, attribute or body"},
+			p.Spec.Operators[0].Config.Spec = RemoveSpec{Field: telemetrytypes.TelemetryFieldKey{Name: "password", FieldContext: telemetrytypes.FieldContextScope}}
+		}, errMsg: "spec.operators[0].config.spec.field.fieldContext: must be resource, attribute or body"},
 		{name: "OperatorSpecNotOperatorSpec", change: func(p *PostableLogPipeline) {
-			p.Spec.Operators[0].Spec = map[string]any{}
-		}, errMsg: "spec.operators[0].spec: is not a remove spec"},
+			p.Spec.Operators[0].Config.Spec = map[string]any{}
+		}, errMsg: "spec.operators[0].config.spec: is not a remove spec"},
 		{name: "OperatorNameTwice", change: func(p *PostableLogPipeline) {
 			p.Spec.Operators = append(p.Spec.Operators, p.Spec.Operators[0])
 		}, errMsg: `spec.operators[1].name: "drop-password" is used by another operator`},

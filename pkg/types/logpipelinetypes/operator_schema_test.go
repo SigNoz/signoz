@@ -16,36 +16,36 @@ func TestOperatorDiscriminatorMappingResolves(t *testing.T) {
 	require.NoError(t, reflector.AddOperation(operation))
 
 	schemas := reflector.Spec.Components.Schemas.MapOfSchemaOrRefValues
-	operator, ok := schemas["LogpipelinetypesOperatorEnvelope"]
+	envelope, ok := schemas["LogpipelinetypesOperatorEnvelope"]
 	require.True(t, ok)
-	require.NotNil(t, operator.Schema)
+	require.NotNil(t, envelope.Schema)
 
-	marker, ok := operator.Schema.MapOfAnything["x-signoz-discriminator"].(map[string]any)
+	marker, ok := envelope.Schema.MapOfAnything["x-signoz-discriminator"].(map[string]any)
 	require.True(t, ok)
-	assert.Equal(t, "type", marker["propertyName"])
+	assert.Equal(t, "kind", marker["propertyName"])
 
 	mapping, ok := marker["mapping"].(map[string]string)
 	require.True(t, ok)
 
 	testCases := []struct {
 		name         string
-		operatorType OperatorType
+		operatorKind OperatorKind
 		schema       string
 	}{
-		{name: "Remove", operatorType: OperatorTypeRemove, schema: "LogpipelinetypesOperatorRemove"},
+		{name: "Remove", operatorKind: OperatorKindRemove, schema: "LogpipelinetypesOperatorRemove"},
 	}
 	require.Len(t, testCases, len(registeredOperators), "every registered operator needs a case")
 	assert.Len(t, mapping, len(registeredOperators))
-	assert.Len(t, operator.Schema.OneOf, len(registeredOperators))
+	assert.Len(t, envelope.Schema.OneOf, len(registeredOperators))
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			assert.Equal(t, "#/components/schemas/"+testCase.schema, mapping[testCase.operatorType.StringValue()])
+			assert.Equal(t, "#/components/schemas/"+testCase.schema, mapping[testCase.operatorKind.StringValue()])
 
 			variant, ok := schemas[testCase.schema]
 			require.True(t, ok)
 			require.NotNil(t, variant.Schema)
-			assert.Equal(t, []any{testCase.operatorType.StringValue()}, variant.Schema.Properties["type"].Schema.Enum)
+			assert.Equal(t, []any{testCase.operatorKind.StringValue()}, variant.Schema.Properties["kind"].Schema.Enum)
 		})
 	}
 }

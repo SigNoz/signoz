@@ -15,7 +15,7 @@ CONTENT = {
     "description": "Drops passwords from the checkout logs.",
     "filter": 'resource["service.name"] == "checkout"',
     "spec": {
-        "operators": [{"type": "remove", "name": "drop-password", "enabled": True, "spec": {"field": {"name": "password", "fieldContext": "attribute"}}}],
+        "operators": [{"name": "drop-password", "enabled": True, "config": {"kind": "remove", "spec": {"field": {"name": "password", "fieldContext": "attribute"}}}}],
     },
 }
 
