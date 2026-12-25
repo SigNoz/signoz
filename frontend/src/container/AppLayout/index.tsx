@@ -8,13 +8,13 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import { Layout } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery } from 'react-query';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import * as Sentry from '@sentry/react';
 import { TooltipProvider } from '@signozhq/ui/tooltip';
 import Flex from 'periscope/components/Flex/Flex';
+import Layout from 'periscope/components/Layout/Layout';
 import getLocalStorageApi from 'api/browser/localstorage/get';
 import setLocalStorageApi from 'api/browser/localstorage/set';
 import getChangelogByVersion from 'api/changelog/getChangelogByVersion';
