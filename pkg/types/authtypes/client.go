@@ -242,15 +242,14 @@ func (client *AuthClient) Update(updatable *UpdatableAuthClient) error {
 }
 
 type AuthClientStore interface {
-	Create(context.Context, *AuthClient) error
-	CreateManaged(context.Context, []*StorableAuthClient) error
-	Get(context.Context, valuer.UUID, valuer.UUID) (*AuthClient, error)
-	GetByOrgIDAndName(context.Context, valuer.UUID, string) (*AuthClient, error)
-	GetByOrgIDAndClientID(context.Context, valuer.UUID, string) (*AuthClient, error)
-	List(context.Context, valuer.UUID, *ListAuthClientsParams) ([]*AuthClient, int64, error)
-	ListByOrgID(context.Context, valuer.UUID) ([]*AuthClient, error)
-	ListByClientID(context.Context, string) ([]*AuthClient, error)
-	Update(context.Context, *AuthClient) error
+	Create(context.Context, *StorableAuthClient) error
+	Get(context.Context, valuer.UUID, valuer.UUID) (*StorableAuthClient, error)
+	GetByOrgIDAndName(context.Context, valuer.UUID, string) (*StorableAuthClient, error)
+	GetByOrgIDAndClientID(context.Context, valuer.UUID, string) (*StorableAuthClient, error)
+	List(context.Context, valuer.UUID, *ListAuthClientsParams) ([]*StorableAuthClient, int64, error)
+	ListByOrgID(context.Context, valuer.UUID) ([]*StorableAuthClient, error)
+	ListByClientID(context.Context, string) ([]*StorableAuthClient, error)
+	Update(context.Context, *StorableAuthClient) error
 	Delete(context.Context, valuer.UUID, valuer.UUID) error
 }
 
