@@ -33,19 +33,17 @@ func NewManagedAuthClients(domain string, orgID valuer.UUID) []*StorableAuthClie
 	clients := make([]*StorableAuthClient, len(ManagedAuthClients))
 	for index, managed := range ManagedAuthClients {
 		clients[index] = &StorableAuthClient{
-			AuthClient: AuthClient{
-				Identifiable:    types.Identifiable{ID: valuer.GenerateUUID()},
-				TimeAuditable:   types.TimeAuditable{CreatedAt: now, UpdatedAt: now},
-				Name:            managed.Name,
-				DisplayName:     managed.DisplayName,
-				Type:            AuthClientTypeManaged,
-				ClientID:        managed.Name + "." + domain,
-				GrantTypes:      managed.GrantTypes,
-				ConsentRequired: managed.ConsentRequired,
-				Enabled:         true,
-				OrgID:           orgID,
-			},
-			RedirectURIs: managed.RedirectURIs,
+			Identifiable:    types.Identifiable{ID: valuer.GenerateUUID()},
+			TimeAuditable:   types.TimeAuditable{CreatedAt: now, UpdatedAt: now},
+			Name:            managed.Name,
+			DisplayName:     managed.DisplayName,
+			Type:            AuthClientTypeManaged,
+			ClientID:        managed.Name + "." + domain,
+			RedirectURIs:    managed.RedirectURIs,
+			GrantTypes:      managed.GrantTypes,
+			ConsentRequired: managed.ConsentRequired,
+			Enabled:         true,
+			OrgID:           orgID,
 		}
 	}
 
