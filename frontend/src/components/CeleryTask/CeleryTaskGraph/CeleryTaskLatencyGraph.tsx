@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { Button } from 'antd';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
 import Col from 'periscope/components/Col/Col';
@@ -11,7 +12,7 @@ import { PANEL_TYPES } from 'constants/queryBuilder';
 import { ViewMenuAction } from 'container/WidgetCard/config';
 import GridCard from 'container/WidgetCard/Card';
 import { Card } from 'container/WidgetCard/styles';
-import { Button } from 'container/MetricsApplication/Tabs/styles';
+import tabStyles from 'container/MetricsApplication/Tabs/Tabs.module.scss';
 import { useGraphClickHandler } from 'container/MetricsApplication/Tabs/util';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import useUrlQuery from 'hooks/useUrlQuery';
@@ -186,6 +187,7 @@ function CeleryTaskLatencyGraph({
 				{graphState === CeleryTaskGraphState.P99 && (
 					<>
 						<Button
+							className={tabStyles.viewTracesButton}
 							type="default"
 							size="small"
 							id="Celery_p99_latency_button"
@@ -207,6 +209,7 @@ function CeleryTaskLatencyGraph({
 				{graphState === CeleryTaskGraphState.P95 && (
 					<>
 						<Button
+							className={tabStyles.viewTracesButton}
 							type="default"
 							size="small"
 							id="Celery_p95_latency_button"
@@ -227,6 +230,7 @@ function CeleryTaskLatencyGraph({
 				{graphState === CeleryTaskGraphState.P90 && (
 					<>
 						<Button
+							className={tabStyles.viewTracesButton}
 							type="default"
 							size="small"
 							id="Celery_p90_latency_button"

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Card } from 'antd';
 import { useAppParams } from 'lib/router/useAppParams';
 import { FeatureKeys } from 'constants/features';
 import { PANEL_TYPES } from 'constants/queryBuilder';
@@ -10,7 +11,7 @@ import {
 } from 'container/MetricsApplication/constant';
 import { getWidgetQueryBuilder } from 'container/MetricsApplication/MetricsApplication.factory';
 import { latency } from 'container/MetricsApplication/MetricsPageQueries/OverviewQueries';
-import { Card, GraphContainer } from 'container/MetricsApplication/styles';
+import styles from 'container/MetricsApplication/MetricsApplication.module.scss';
 import useResourceAttribute from 'hooks/useResourceAttribute';
 import {
 	resourceAttributesToTagFilterItems,
@@ -111,8 +112,8 @@ function ServiceOverview({
 					safeNavigate,
 				})}
 			/>
-			<Card data-testid="service_latency">
-				<GraphContainer>
+			<Card className={styles.card} data-testid="service_latency">
+				<div className={styles.graphContainer}>
 					<Graph
 						onDragSelect={onDragSelect}
 						widget={latencyWidget}
@@ -120,7 +121,7 @@ function ServiceOverview({
 						isQueryEnabled={isQueryEnabled}
 						enableDrillDown={SERVICE_DETAIL_DRILLDOWN_ENABLED}
 					/>
-				</GraphContainer>
+				</div>
 			</Card>
 		</>
 	);

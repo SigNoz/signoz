@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Row from 'periscope/components/Row/Row';
+import { Button, Card } from 'antd';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { useAppParams } from 'lib/router/useAppParams';
 import Col from 'periscope/components/Col/Col';
@@ -35,8 +37,8 @@ import {
 	SERVICE_DETAIL_DRILLDOWN_ENABLED,
 } from '../constant';
 import { getWidgetQueryBuilder } from '../MetricsApplication.factory';
-import { Card, GraphContainer, Row } from '../styles';
-import { Button } from './styles';
+import styles from '../MetricsApplication.module.scss';
+import tabStyles from './Tabs.module.scss';
 import {
 	dbSystemTags,
 	handleNonInQueryRange,
@@ -168,9 +170,10 @@ function DBCall(): JSX.Element {
 	const onGraphClickHandler = useGraphClickHandler(setSelectedTimeStamp);
 
 	return (
-		<Row gutter={24}>
+		<Row className={styles.row} gutter={24}>
 			<Col span={12}>
 				<Button
+					className={tabStyles.viewTracesButton}
 					type="default"
 					size="small"
 					id="database_call_rps_button"
@@ -185,8 +188,8 @@ function DBCall(): JSX.Element {
 				>
 					View Traces
 				</Button>
-				<Card data-testid="database_call_rps">
-					<GraphContainer>
+				<Card className={styles.card} data-testid="database_call_rps">
+					<div className={styles.graphContainer}>
 						<Graph
 							widget={databaseCallsRPSWidget}
 							onClickHandler={(xValue, yValue, mouseX, mouseY): void => {
@@ -201,12 +204,13 @@ function DBCall(): JSX.Element {
 							onDragSelect={onDragSelect}
 							enableDrillDown={SERVICE_DETAIL_DRILLDOWN_ENABLED}
 						/>
-					</GraphContainer>
+					</div>
 				</Card>
 			</Col>
 
 			<Col span={12}>
 				<Button
+					className={tabStyles.viewTracesButton}
 					type="default"
 					size="small"
 					id="database_call_avg_duration_button"
@@ -222,8 +226,8 @@ function DBCall(): JSX.Element {
 					View Traces
 				</Button>
 
-				<Card data-testid="database_call_avg_duration">
-					<GraphContainer>
+				<Card className={styles.card} data-testid="database_call_avg_duration">
+					<div className={styles.graphContainer}>
 						<Graph
 							widget={databaseCallsAverageDurationWidget}
 							headerMenuList={MENU_ITEMS}
@@ -239,7 +243,7 @@ function DBCall(): JSX.Element {
 							onDragSelect={onDragSelect}
 							enableDrillDown={SERVICE_DETAIL_DRILLDOWN_ENABLED}
 						/>
-					</GraphContainer>
+					</div>
 				</Card>
 			</Col>
 		</Row>

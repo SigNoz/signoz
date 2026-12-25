@@ -8,6 +8,7 @@ import {
 	useRef,
 	useState,
 } from 'react';
+import { Layout } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery } from 'react-query';
 import { useAppLocation } from 'lib/router/useAppLocation';
@@ -73,7 +74,7 @@ import {
 	getRemainingDays,
 } from 'utils/timeUtils';
 
-import { ChildrenContainer, Layout, LayoutContent } from './styles';
+import styles from './AppLayout.module.scss';
 import { getRouteKey } from './utils';
 
 import './AppLayout.styles.scss';
@@ -643,7 +644,9 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 
 	return (
 		<TooltipProvider>
-			<Layout className={cx(isDarkMode ? 'darkMode dark' : 'lightMode')}>
+			<Layout
+				className={cx(styles.layout, isDarkMode ? 'darkMode dark' : 'lightMode')}
+			>
 				{isLoggedIn && (
 					<div className={cx('app-banner-wrapper')}>
 						{SHOW_TRIAL_EXPIRY_BANNER && (
@@ -720,16 +723,19 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 							fallback={<ErrorBoundaryFallback />}
 							ref={errorBoundaryRef}
 						>
-							<LayoutContent data-overlayscrollbars-initialize>
+							<Layout.Content
+								className={styles.content}
+								data-overlayscrollbars-initialize
+							>
 								<OverlayScrollbar>
-									<ChildrenContainer>
+									<div className={styles.childrenContainer}>
 										{isToDisplayLayout && !renderFullScreen && !isAIAssistantPage && (
 											<TopNav />
 										)}
 										{children}
-									</ChildrenContainer>
+									</div>
 								</OverlayScrollbar>
-							</LayoutContent>
+							</Layout.Content>
 						</Sentry.ErrorBoundary>
 
 						{showBottomStrip && <BottomStrip />}

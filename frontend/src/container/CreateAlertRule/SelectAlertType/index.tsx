@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Card } from 'antd';
 import { useTranslation } from 'react-i18next';
 import Row from 'periscope/components/Row/Row';
 import { Badge } from '@signozhq/ui/badge';
@@ -10,7 +11,7 @@ import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { isModifierKeyPressed } from 'utils/app';
 
 import { getOptionList } from './config';
-import { AlertTypeCard, SelectTypeContainer } from './styles';
+import styles from './SelectAlertType.module.scss';
 import { OptionType } from './types';
 
 function SelectAlertType({ onSelect }: SelectAlertTypeProps): JSX.Element {
@@ -62,7 +63,8 @@ function SelectAlertType({ onSelect }: SelectAlertTypeProps): JSX.Element {
 				{optionList.map((option: OptionType) => {
 					const sampleAlertUrl = getSampleAlertUrl(option.selection);
 					return (
-						<AlertTypeCard
+						<Card
+							className={styles.card}
 							key={option.selection}
 							title={option.title}
 							extra={
@@ -99,7 +101,7 @@ function SelectAlertType({ onSelect }: SelectAlertTypeProps): JSX.Element {
 									Click here to see how to create a sample alert.
 								</Typography.Link>
 							) : null}{' '}
-						</AlertTypeCard>
+						</Card>
 					);
 				})}
 			</>
@@ -108,7 +110,7 @@ function SelectAlertType({ onSelect }: SelectAlertTypeProps): JSX.Element {
 	);
 
 	return (
-		<SelectTypeContainer>
+		<div className={styles.container}>
 			<Typography
 				variant="label"
 				size="large"
@@ -122,7 +124,7 @@ function SelectAlertType({ onSelect }: SelectAlertTypeProps): JSX.Element {
 				{t('choose_alert_type')}
 			</Typography>
 			<Row>{renderOptions}</Row>
-		</SelectTypeContainer>
+		</div>
 	);
 }
 

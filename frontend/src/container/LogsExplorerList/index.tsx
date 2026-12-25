@@ -43,7 +43,7 @@ import { getAbsoluteUrl } from 'utils/basePath';
 
 import NoLogs from '../NoLogs/NoLogs';
 import { LogsExplorerListProps } from './LogsExplorerList.interfaces';
-import { InfinityWrapperStyled } from './styles';
+import logsListStyles from './LogsExplorerList.module.scss';
 import {
 	convertKeysToColumnFields,
 	getEmptyLogsListConfig,
@@ -370,9 +370,12 @@ function LogsExplorerList({
 
 			{!isLoading && !isError && logs.length > 0 && (
 				<>
-					<InfinityWrapperStyled data-testid="logs-list-virtuoso">
+					<div
+						className={logsListStyles.infinityWrapper}
+						data-testid="logs-list-virtuoso"
+					>
 						{renderContent}
-					</InfinityWrapperStyled>
+					</div>
 
 					<LogDetail
 						selectedTab={selectedTab}

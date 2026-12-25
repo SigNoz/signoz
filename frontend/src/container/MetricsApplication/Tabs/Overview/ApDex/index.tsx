@@ -1,7 +1,8 @@
 import { memo, useEffect } from 'react';
+import { Card } from 'antd';
 import { useAppParams } from 'lib/router/useAppParams';
 import Spinner from 'components/Spinner';
-import { Card, GraphContainer } from 'container/MetricsApplication/styles';
+import styles from 'container/MetricsApplication/MetricsApplication.module.scss';
 import { useGetApDexSettings } from 'hooks/apDex/useGetApDexSettings';
 import { useNotifications } from 'hooks/useNotifications';
 import ApDexMetricsApplication from './ApDexMetricsApplication';
@@ -31,15 +32,15 @@ function ApDexApplication({
 
 	if (isLoading || isRefetching) {
 		return (
-			<Card>
+			<Card className={styles.card}>
 				<Spinner height="40vh" tip="Loading..." />
 			</Card>
 		);
 	}
 
 	return (
-		<Card data-testid="apdex">
-			<GraphContainer>
+		<Card className={styles.card} data-testid="apdex">
+			<div className={styles.graphContainer}>
 				<ApDexMetricsApplication
 					handleGraphClick={handleGraphClick}
 					onDragSelect={onDragSelect}
@@ -47,7 +48,7 @@ function ApDexApplication({
 					tagFilterItems={tagFilterItems}
 					thresholdValue={data?.data[0].threshold}
 				/>
-			</GraphContainer>
+			</div>
 		</Card>
 	);
 }

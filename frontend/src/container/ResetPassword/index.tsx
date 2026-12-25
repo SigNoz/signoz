@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import cx from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-use';
 import { Button } from '@signozhq/ui/button';
@@ -13,9 +14,9 @@ import ROUTES from 'constants/routes';
 import { useNotifications } from 'hooks/useNotifications';
 import { navigate } from 'lib/router/navigation';
 import { ArrowRight, CircleAlert, KeyRound } from '@signozhq/icons';
-import { Label } from 'pages/SignUp/styles';
+import signUpStyles from 'pages/SignUp/SignUp.module.scss';
 
-import { FormContainer } from './styles';
+import styles from './ResetPassword.module.scss';
 
 import './ResetPassword.styles.scss';
 
@@ -113,16 +114,18 @@ function ResetPassword({ version }: ResetPasswordProps): JSX.Element {
 					)}
 				</div>
 
-				<FormContainer
+				<Form
 					form={form}
 					onFinish={handleSubmit}
 					onValuesChange={handleValuesChange}
-					className="reset-password-form"
+					className={cx(styles.form, 'reset-password-form')}
 				>
 					<div className="reset-password-form-container">
 						<div className="reset-password-form-fields">
 							<div className="reset-password-field-container">
-								<Label htmlFor="password">New Password</Label>
+								<label className={signUpStyles.label} htmlFor="password">
+									New Password
+								</label>
 								<Form.Item
 									name="password"
 									validateTrigger="onBlur"
@@ -139,7 +142,9 @@ function ResetPassword({ version }: ResetPasswordProps): JSX.Element {
 							</div>
 
 							<div className="reset-password-field-container">
-								<Label htmlFor="confirmPassword">Confirm New Password</Label>
+								<label className={signUpStyles.label} htmlFor="confirmPassword">
+									Confirm New Password
+								</label>
 								<Form.Item
 									name="confirmPassword"
 									validateTrigger="onBlur"
@@ -186,7 +191,7 @@ function ResetPassword({ version }: ResetPasswordProps): JSX.Element {
 							Reset Password
 						</Button>
 					</div>
-				</FormContainer>
+				</Form>
 			</div>
 		</AuthPageContainer>
 	);

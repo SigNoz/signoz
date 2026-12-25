@@ -2,7 +2,7 @@ import { CSSProperties } from 'react';
 import { Loader } from '@signozhq/icons';
 import { Spin, SpinProps } from 'antd';
 
-import { SpinerStyle } from './styles';
+import styles from './Spinner.module.scss';
 
 function Spinner({
 	size,
@@ -12,7 +12,11 @@ function Spinner({
 	testId,
 }: SpinnerProps): JSX.Element {
 	return (
-		<SpinerStyle height={height} style={style} data-testid={testId}>
+		<div
+			className={styles.spinner}
+			style={{ '--spinner-height': height ?? '100vh', ...style } as CSSProperties}
+			data-testid={testId}
+		>
 			<Spin
 				spinning
 				size={size}
@@ -26,7 +30,7 @@ function Spinner({
 					/>
 				}
 			/>
-		</SpinerStyle>
+		</div>
 	);
 }
 
