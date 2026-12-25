@@ -19,8 +19,8 @@ type storableMCPAuthClient struct {
 	Name            string      `bun:"name"`
 	DisplayName     string      `bun:"display_name"`
 	ClientID        string      `bun:"client_id"`
-	RedirectURIs    string      `bun:"redirect_uris"`
-	GrantTypes      string      `bun:"grant_types"`
+	RedirectURIs    []string    `bun:"redirect_uris,type:text"`
+	GrantTypes      []string    `bun:"grant_types,type:text"`
 	ConsentRequired bool        `bun:"consent_required"`
 	Enabled         bool        `bun:"enabled"`
 	OrgID           string      `bun:"org_id"`
@@ -68,8 +68,8 @@ func (migration *addMCPAuthClient) Up(ctx context.Context, db *bun.DB) error {
 			Name:            "signoz-mcp",
 			DisplayName:     "SigNoz MCP",
 			ClientID:        "signoz-mcp." + migration.domain,
-			RedirectURIs:    `["{{.MCPURL}}/oauth/callback"]`,
-			GrantTypes:      `["authorization_code","refresh_token"]`,
+			RedirectURIs:    []string{"{{.MCPURL}}/oauth/callback"},
+			GrantTypes:      []string{"authorization_code", "refresh_token"},
 			ConsentRequired: true,
 			Enabled:         true,
 			OrgID:           orgID,
