@@ -156,12 +156,10 @@ describe('OAuthConsent', () => {
 		).resolves.toHaveTextContent(NOT_FOUND_MESSAGE);
 	});
 
-	it('says req is required when the URL has none', async () => {
-		renderPage('');
+	it.each(['', '?req='])('shows Not Found for "%s"', async (search) => {
+		renderPage(search);
 
-		await expect(
-			screen.findByTestId('oauth-consent-invalid'),
-		).resolves.toHaveTextContent('req is required');
+		await expect(screen.findByTestId('not-found')).resolves.toBeInTheDocument();
 	});
 
 	it('shows the backend error when the request expires before the answer', async () => {

@@ -1,87 +1,16 @@
-import { KeyRound } from '@signozhq/icons';
-import { Button } from '@signozhq/ui/button';
-import { Skeleton } from '@signozhq/ui/skeleton';
-import AuthError from 'components/AuthError/AuthError';
-import AuthPageContainer from 'components/AuthPageContainer';
+import NotFound from 'components/NotFound';
 import { parseAsString, useQueryState } from 'nuqs';
-import { useAppContext } from 'providers/App/App';
 
-import ConsentHeader from './components/ConsentHeader';
-import ConsentPrompt from './components/ConsentPrompt';
-import styles from './OAuthConsent.module.scss';
-import { useOAuthConsent } from './useOAuthConsent';
+import ConsentRequest from './components/ConsentRequest';
 
 function OAuthConsent(): JSX.Element {
-	const [authRequestId] = useQueryState('req', parseAsString.withDefault(''));
-	const { user } = useAppContext();
-	const {
-		status,
-		authClient,
-		redirectURI,
-		error,
-		pendingDecision,
-		onApprove,
-		onDeny,
-		onRetry,
-	} = useOAuthConsent({ authRequestId });
+	const [authRequestId] = useQueryState('req', parseAsString);
 
-	return (
-		<AuthPageContainer>
-			<div className={styles.page}>
-				{status === 'loading' && (
-					<div className={styles.content}>
-						<Skeleton testId="oauth-consent-loading" />
-					</div>
-				)}
+	if (!authRequestId) {
+		return <NotFound />;
+	}
 
-				{status === 'invalid' && error && (
-					<div className={styles.content} data-testid="oauth-consent-invalid">
-						<AuthError error={error} />
-					</div>
-				)}
-
-				{status === 'failed' && error && (
-					<div className={styles.content} data-testid="oauth-consent-failed">
-						<AuthError error={error} />
-						<div className={styles.actions}>
-							<Button
-								variant="solid"
-								color="primary"
-								size="md"
-								width="100%"
-								testId="oauth-consent-retry"
-								onClick={onRetry}
-							>
-								Try again
-							</Button>
-						</div>
-					</div>
-				)}
-
-				{status === 'redirecting' && authClient && (
-					<div className={styles.content} data-testid="oauth-consent-redirecting">
-						<ConsentHeader
-							icon={<KeyRound size={32} />}
-							title={`Connecting ${authClient.displayName} to SigNoz`}
-							description="Taking you back to the app…"
-						/>
-					</div>
-				)}
-
-				{status === 'prompt' && authClient && redirectURI && (
-					<ConsentPrompt
-						authClient={authClient}
-						redirectURI={redirectURI}
-						email={user.email}
-						error={error}
-						pendingDecision={pendingDecision}
-						onApprove={onApprove}
-						onDeny={onDeny}
-					/>
-				)}
-			</div>
-		</AuthPageContainer>
-	);
+	return <ConsentRequest authRequestId={authRequestId} />;
 }
 
 export default OAuthConsent;

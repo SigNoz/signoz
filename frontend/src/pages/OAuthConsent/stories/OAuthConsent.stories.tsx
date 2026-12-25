@@ -68,6 +68,11 @@ export const Expired: Story = {
 	parameters: { allowConsoleErrors: true },
 };
 
+/** Opened without an auth request ID in the URL. */
+export const MissingRequest: Story = {
+	args: { request: 'missing' },
+};
+
 /** The auth request still loading. */
 export const Loading: Story = {
 	args: { dataState: 'loading' },

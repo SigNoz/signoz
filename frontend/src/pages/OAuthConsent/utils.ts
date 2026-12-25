@@ -13,20 +13,17 @@ export function isInvalidAuthRequestError(error: unknown): boolean {
 }
 
 interface ConsentStatusArgs {
-	authRequestId: string;
 	consentRequired: boolean | undefined;
 	loadError: unknown;
 	decisionError: unknown;
 }
 
 export function getConsentStatus({
-	authRequestId,
 	consentRequired,
 	loadError,
 	decisionError,
 }: ConsentStatusArgs): ConsentStatus {
 	if (
-		!authRequestId ||
 		isInvalidAuthRequestError(loadError) ||
 		isInvalidAuthRequestError(decisionError)
 	) {
