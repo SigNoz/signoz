@@ -1,11 +1,10 @@
-import Loadable from 'components/Loadable';
 import { TabRoutes } from 'components/RouteTab/types';
 import ROUTES from 'constants/routes';
 import { Compass } from '@signozhq/icons';
 
 import styles from './AuditLogsModule.module.scss';
 
-const AuditLogsExplorer = Loadable(() => import('pages/AuditLogs'));
+import { AuditLogsExplorer } from './lazyTabs';
 
 export const auditLogsExplorer: TabRoutes = {
 	Component: AuditLogsExplorer,

@@ -80,9 +80,16 @@ export type TableColumnDef<
 	};
 };
 
+type FlatItemRow<TData> = {
+	row: TanStackRowType<TData>;
+	/** Read when the list was built: `row` is reused, so it always answers with the current state. */
+	isExpanded: boolean;
+	canExpand: boolean;
+};
+
 export type FlatItem<TData> =
-	| { kind: 'row'; row: TanStackRowType<TData> }
-	| { kind: 'expansion'; row: TanStackRowType<TData> };
+	| ({ kind: 'row' } & FlatItemRow<TData>)
+	| ({ kind: 'expansion' } & FlatItemRow<TData>);
 
 export type RowClickContext = {
 	isActive: boolean;
@@ -97,6 +104,8 @@ export type TableRowContext<TData, TItemKey = string> = {
 	onRowClick?: (row: TData, itemKey: TItemKey, context: RowClickContext) => void;
 	/** Called when ctrl+click or cmd+click on a row */
 	onRowClickNewTab?: (row: TData, itemKey: TItemKey) => void;
+	/** Called once the pointer rests on a row, to load what a click opens. */
+	onRowHover?: (row: TData) => void;
 	renderExpandedRow?: (
 		row: TData,
 		rowKey: string,
@@ -105,6 +114,8 @@ export type TableRowContext<TData, TItemKey = string> = {
 	/** Get key data for a row by index */
 	getRowKeyData?: (index: number) => RowKeyData<TItemKey> | undefined;
 	colCount: number;
+	/** Identity of the column defs, for memo invalidation when they are rebuilt */
+	columnDefs?: unknown;
 	isDarkMode?: boolean;
 	/** When set, primitive cell output (string/number/boolean) is wrapped with typography + line-clamp (see `plainTextCellLineClamp` on the table). */
 	plainTextCellLineClamp?: number;
@@ -193,6 +204,8 @@ export type TanStackTableProps<TData, TItemKey = string> = {
 	onRowClick?: (row: TData, itemKey: TItemKey, context: RowClickContext) => void;
 	/** Called when ctrl+click or cmd+click on a row */
 	onRowClickNewTab?: (row: TData, itemKey: TItemKey) => void;
+	/** Called once the pointer rests on a row, to load what a click opens. */
+	onRowHover?: (row: TData) => void;
 	activeRowIndex?: number;
 	renderExpandedRow?: (
 		row: TData,

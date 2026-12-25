@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { QueryParams } from 'constants/query';
 import {
 	CustomTimeType,
@@ -30,7 +30,7 @@ export function useTimeSeriesTimeManagement({
 	minTime,
 }: UseTimeSeriesTimeManagementProps): UseTimeSeriesTimeManagementResult {
 	const urlQuery = useUrlQuery();
-	const location = useAppLocation();
+	const pathname = useAppPathname();
 
 	const [minTimeScale, setMinTimeScale] = useState<number>();
 	const [maxTimeScale, setMaxTimeScale] = useState<number>();
@@ -58,10 +58,10 @@ export function useTimeSeriesTimeManagement({
 			urlQuery.set(QueryParams.startTime, minTime.toString());
 			urlQuery.set(QueryParams.endTime, maxTime.toString());
 			urlQuery.delete(QueryParams.relativeTime);
-			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
 			navigate(generatedUrl);
 		},
-		[location.pathname, urlQuery],
+		[pathname, urlQuery],
 	);
 
 	const handleBackNavigation = useCallback((): void => {

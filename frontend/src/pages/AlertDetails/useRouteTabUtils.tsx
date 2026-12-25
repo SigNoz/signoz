@@ -1,4 +1,3 @@
-import Loadable from 'components/Loadable';
 import { TabRoutes } from 'components/RouteTab/types';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
@@ -8,8 +7,7 @@ import { buildRoutePath } from 'lib/router/buildRoutePath';
 import { History, Table } from '@signozhq/icons';
 import BetaTag from 'periscope/components/BetaTag/BetaTag';
 
-const EditRules = Loadable(() => import('pages/EditRules'));
-const AlertHistory = Loadable(() => import('container/AlertHistory'));
+import { AlertHistory, EditRules } from './lazyTabs';
 
 export const useRouteTabUtils = (): { routes: TabRoutes[] } => {
 	const urlQuery = useUrlQuery();

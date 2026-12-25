@@ -13,7 +13,7 @@ import {
 	useAppTimeRange,
 } from 'store/globalTime/appTimeHooks';
 import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import cx from 'classnames';
 import logEvent from 'api/common/logEvent';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
@@ -73,7 +73,7 @@ function TimeSeriesView({
 	const graphRef = useRef<HTMLDivElement>(null);
 
 	const urlQuery = useUrlQuery();
-	const location = useAppLocation();
+	const pathname = useAppPathname();
 	const { currentQuery } = useQueryBuilder();
 
 	const rawChartData = useMemo(
@@ -154,10 +154,10 @@ function TimeSeriesView({
 			urlQuery.set(QueryParams.startTime, minTime.toString());
 			urlQuery.set(QueryParams.endTime, maxTime.toString());
 			urlQuery.delete(QueryParams.relativeTime);
-			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
 			navigate(generatedUrl);
 		},
-		[location.pathname, urlQuery],
+		[pathname, urlQuery],
 	);
 
 	const handleBackNavigation = (): void => {

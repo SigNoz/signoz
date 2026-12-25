@@ -6,10 +6,12 @@ import {
 } from '@tanstack/react-query';
 import type { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import type { ErrorType } from 'api/generatedAPIInstance';
-import getTraceV4 from 'api/trace/getTraceV4';
-import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { GetTraceV4PayloadProps } from 'types/api/trace/getTraceV3';
 
+import {
+	getTraceV4QueryOptions,
+	TRACE_PREFETCH_STALE_TIME_MS,
+} from './getTraceV4QueryOptions';
 import { TraceV4Response } from './types';
 import { useTraceQueryStaleTime } from './useTraceQueryStaleTime';
 import { isCompleteTrace } from './utils';
@@ -17,7 +19,7 @@ import { isCompleteTrace } from './utils';
 type UseGetTraceV4Options = {
 	/** Defaults to true; the query also needs a trace id. */
 	enabled?: boolean;
-	/** Serve a settled trace from the cache for 5 minutes. The explorer's span drawer turns it on; the trace page refetches on every open. */
+	/** Serve a settled trace from the cache for 5 minutes. The explorer's span drawer turns it on; the trace page refetches on every open, except for a trace its row just prefetched. */
 	isCacheEnabled?: boolean;
 };
 
@@ -26,12 +28,7 @@ const useGetTraceV4 = (
 	{ enabled = true, isCacheEnabled = false }: UseGetTraceV4Options = {},
 ): UseTraceV4 => {
 	const queryClient = useQueryClient();
-	const queryKey = [
-		REACT_QUERY_KEY.GET_TRACE_V4_WATERFALL,
-		props.traceId,
-		props.selectedSpanId,
-		props.isSelectedSpanIDUnCollapsed,
-	];
+	const { queryKey, queryFn } = getTraceV4QueryOptions(props);
 	const traceStaleTime = useTraceQueryStaleTime(
 		props.traceId,
 		queryKey,
@@ -43,13 +40,16 @@ const useGetTraceV4 = (
 	const isCachedTraceComplete = isCompleteTrace(
 		queryClient.getQueryData<UseTraceV4['data']>(queryKey),
 	);
+	const cachedStaleTime = isCachedTraceComplete ? traceStaleTime : 0;
+	// The prefetch asks for no uncollapsed spans, so only such a request can reuse it.
+	const isPrefetchable = !isCacheEnabled && props.uncollapsedSpans.length === 0;
 	return useQuery({
-		queryFn: ({ signal }) => getTraceV4(props, signal),
+		queryFn,
 		queryKey,
 		enabled: enabled && !!props.traceId,
 		placeholderData: keepPreviousData,
 		refetchOnWindowFocus: false,
-		staleTime: isCachedTraceComplete ? traceStaleTime : 0,
+		staleTime: isPrefetchable ? TRACE_PREFETCH_STALE_TIME_MS : cachedStaleTime,
 	});
 };
 

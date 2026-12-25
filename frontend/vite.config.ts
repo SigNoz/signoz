@@ -13,7 +13,9 @@ import type {
 	Sentry,
 	WebSettings,
 } from 'types/generated/webSettings';
+import { backgroundPreloadPlugin } from './vite-plugins/backgroundPreloadPlugin';
 import { inlineBootGuardPlugin } from './vite-plugins/inlineBootGuardPlugin';
+import { REACT_COMPILER_SOURCES } from './vite-plugins/reactCompilerSources';
 import { vendorChunkName } from './vite-plugins/vendorChunkName';
 
 // In dev the Go backend is not involved, so replace the [[.BaseHref]] placeholder
@@ -70,7 +72,8 @@ export default defineConfig(({ mode }): UserConfig => {
 		devBasePathPlugin(basePath),
 		devBootDataPlugin(env),
 		inlineBootGuardPlugin(),
-		react(),
+		backgroundPreloadPlugin(),
+		react({ compiler: { sources: REACT_COMPILER_SOURCES } }),
 		vitePluginChecker({
 			typescript: true,
 			// this doubles the build tim

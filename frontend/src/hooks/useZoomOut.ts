@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { QueryParams } from 'constants/query';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import useUrlQuery from 'hooks/useUrlQuery';
@@ -29,7 +29,7 @@ export function useZoomOut(options: UseZoomOutOptions = {}): () => void {
 
 	const { minTime, maxTime } = useAppTimeRange();
 	const urlQuery = useUrlQuery();
-	const location = useAppLocation();
+	const pathname = useAppPathname();
 	const { safeNavigate } = useSafeNavigate();
 
 	return useCallback((): void => {
@@ -50,7 +50,7 @@ export function useZoomOut(options: UseZoomOutOptions = {}): () => void {
 			urlQuery.delete(QueryParams.startTime);
 			urlQuery.delete(QueryParams.endTime);
 			urlQuery.set(QueryParams.relativeTime, preset);
-			persistTimeDurationForRoute(location.pathname, preset);
+			persistTimeDurationForRoute(pathname, preset);
 		} else {
 			updateTimeInterval('custom', [newStartMs, newEndMs]);
 			urlQuery.set(QueryParams.startTime, String(newStartMs));
@@ -60,6 +60,6 @@ export function useZoomOut(options: UseZoomOutOptions = {}): () => void {
 		for (const param of urlParamsToDeleteRef.current) {
 			urlQuery.delete(param);
 		}
-		safeNavigate(`${location.pathname}?${urlQuery.toString()}`);
-	}, [isDisabled, location.pathname, maxTime, minTime, safeNavigate, urlQuery]);
+		safeNavigate(`${pathname}?${urlQuery.toString()}`);
+	}, [isDisabled, pathname, maxTime, minTime, safeNavigate, urlQuery]);
 }

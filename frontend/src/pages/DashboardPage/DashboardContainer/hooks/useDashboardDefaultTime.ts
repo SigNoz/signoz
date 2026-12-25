@@ -3,7 +3,7 @@ import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
 import { QueryParams } from 'constants/query';
 import { getDefaultOption } from 'container/TopNav/DateTimeSelectionV2/constants';
 import type { Time } from 'container/TopNav/DateTimeSelectionV2/types';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { useAppNavigate } from 'lib/router/useAppNavigate';
 import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
 import { hasPersistedTimeForRoute } from 'utils/metricsTimeStorageUtils';
@@ -18,7 +18,7 @@ export function useDashboardDefaultTime(
 	dashboardId: string,
 	duration: string | undefined,
 ): boolean {
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 	const navigate = useAppNavigate();
 	const previousDuration = useRef(duration);
 	const [initialized, setInitialized] = useState<{

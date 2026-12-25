@@ -7,7 +7,7 @@ import {
 	within,
 } from 'tests/test-utils';
 import { initialQueriesMap } from 'constants/queryBuilder';
-import { QueryBuilderContext } from 'providers/QueryBuilder';
+import { QueryBuilderValueProvider } from 'providers/QueryBuilder';
 import {
 	IBuilderQuery,
 	Query,
@@ -94,7 +94,7 @@ const renderWithContext = (
 	skipQueryBuilderRedirect = false,
 ): RenderResult =>
 	render(
-		<QueryBuilderContext.Provider
+		<QueryBuilderValueProvider
 			value={
 				{
 					currentQuery: initialQuery,
@@ -107,7 +107,7 @@ const renderWithContext = (
 				query={queryProp}
 				skipQueryBuilderRedirect={skipQueryBuilderRedirect}
 			/>
-		</QueryBuilderContext.Provider>,
+		</QueryBuilderValueProvider>,
 	);
 
 const selectOption = async (optionText: string): Promise<void> => {
@@ -402,7 +402,7 @@ describe('SpanScopeSelector', () => {
 			};
 			render(
 				<QueryClientProvider client={queryClient}>
-					<QueryBuilderContext.Provider
+					<QueryBuilderValueProvider
 						value={
 							{
 								currentQuery: query,
@@ -415,7 +415,7 @@ describe('SpanScopeSelector', () => {
 							onChange={mockOnChange}
 							hideSpanScopeSelector={false}
 						/>
-					</QueryBuilderContext.Provider>
+					</QueryBuilderValueProvider>
 				</QueryClientProvider>,
 			);
 

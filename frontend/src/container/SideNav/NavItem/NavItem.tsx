@@ -1,4 +1,6 @@
+import { memo } from 'react';
 import { Tooltip } from 'antd';
+import { usePrefetchRoute } from 'AppRoutes/usePrefetchRoute';
 import { Badge } from '@signozhq/ui/badge';
 import cx from 'classnames';
 import { Pin, PinOff } from '@signozhq/icons';
@@ -7,7 +9,7 @@ import { SidebarItem } from '../sideNav.types';
 
 import './NavItem.styles.scss';
 
-export default function NavItem({
+function NavItem({
 	item,
 	isActive,
 	onClick,
@@ -19,7 +21,10 @@ export default function NavItem({
 }: {
 	item: SidebarItem;
 	isActive: boolean;
-	onClick: (event: React.MouseEvent<HTMLDivElement, MouseEvent>) => void;
+	onClick: (
+		event: React.MouseEvent<HTMLDivElement, MouseEvent>,
+		item: SidebarItem,
+	) => void;
 	isDisabled: boolean;
 	onTogglePin?: (item: SidebarItem) => void;
 	isPinned?: boolean;
@@ -27,6 +32,8 @@ export default function NavItem({
 	dataTestId?: string;
 }): JSX.Element {
 	const { label, icon, isBeta, isNew, isEarlyAccess, tooltip } = item;
+
+	const { onHoverStart, onHoverEnd } = usePrefetchRoute(String(item.key));
 
 	const handleTogglePinClick = (
 		event: React.MouseEvent<SVGSVGElement, MouseEvent>,
@@ -46,8 +53,10 @@ export default function NavItem({
 				if (isDisabled) {
 					return;
 				}
-				onClick(event);
+				onClick(event, item);
 			}}
+			onPointerEnter={isDisabled ? undefined : onHoverStart}
+			onPointerLeave={onHoverEnd}
 			data-testid={dataTestId}
 		>
 			{showIcon && <div className="nav-item-active-marker" />}
@@ -120,3 +129,5 @@ export default function NavItem({
 		</Tooltip>
 	);
 }
+
+export default memo(NavItem);

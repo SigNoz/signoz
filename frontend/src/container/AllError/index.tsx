@@ -5,7 +5,7 @@ import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 import { useGlobalTimeStore } from 'store/globalTime/globalTimeStore';
 import { useQueries } from '@tanstack/react-query';
 import { AppLink } from 'lib/router/AppLink';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { Button, Card, Input, TableProps, Tooltip } from 'antd';
 import Space from 'periscope/components/Space/Space';
 import Flex from 'periscope/components/Flex/Flex';
@@ -67,7 +67,7 @@ type QueryParams = {
 function AllErrors(): JSX.Element {
 	const { maxTime, minTime } = useAppTimeRange();
 	const loading = useGlobalTimeStore((state) => state.loading);
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 	const params = useUrlQuery();
 	const { t } = useTranslation(['common']);
 	const {

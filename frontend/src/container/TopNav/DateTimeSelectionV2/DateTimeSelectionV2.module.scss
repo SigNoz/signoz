@@ -1,11 +1,3 @@
-form.form.form {
-	justify-content: flex-end;
-}
-
-div.formItem.formItem {
-	margin: 0;
-}
-
 .refreshText {
 	padding-right: 8px;
 	visibility: visible;
@@ -13,8 +5,4 @@ div.formItem.formItem {
 	&.isHidden {
 		visibility: hidden;
 	}
-}
-
-.formContainer {
-	display: flex;
 }

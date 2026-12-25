@@ -1,4 +1,5 @@
 import {
+	memo,
 	isValidElement,
 	MouseEvent,
 	useCallback,
@@ -8,7 +9,7 @@ import {
 	useState,
 } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import {
 	closestCenter,
 	DndContext,
@@ -40,7 +41,8 @@ import { useAppVersion } from 'hooks/useAppVersion';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import { useNotifications } from 'hooks/useNotifications';
-import { navigate } from 'lib/router/navigation';
+import { getCurrentLocation, navigate } from 'lib/router/navigation';
+import { usePreloadRoutes } from 'AppRoutes/usePreloadRoutes';
 import { isArray } from 'lodash-es';
 import {
 	ArrowUpRight,
@@ -88,7 +90,7 @@ import {
 	DropdownSeparator,
 	SidebarItem,
 } from './sideNav.types';
-import { getActiveMenuKeyFromPath } from './sideNav.utils';
+import { useMenuNavigation } from './useMenuNavigation';
 
 import './SideNav.styles.scss';
 
@@ -125,7 +127,8 @@ function SortableFilter({ item }: { item: SidebarItem }): JSX.Element {
 // eslint-disable-next-line sonarjs/cognitive-complexity
 function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 	const { openCmdK } = useCmdK();
-	const { pathname, search } = useAppLocation();
+	const pathname = useAppPathname();
+	const { activeMenuKey, openMenuItem } = useMenuNavigation(pathname);
 	const { currentVersion, latestVersion, isCurrentVersionError } =
 		useAppVersion();
 
@@ -422,6 +425,20 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		[pinnedMenuItems, updateNavShortcutsPreference],
 	);
 
+	const handleTogglePin = useCallback(
+		(item: SidebarItem): void => {
+			void logEvent(
+				`Sidebar V2: Menu item ${item.isPinned ? 'unpinned' : 'pinned'}`,
+				{
+					menuRoute: item.key,
+					menuLabel: item.label,
+				},
+			);
+			onTogglePin(item);
+		},
+		[onTogglePin],
+	);
+
 	const handleReorderShortcutNavItems = (): void => {
 		void logEvent('Sidebar V2: Save shortcuts clicked', {
 			shortcuts: tempPinnedMenuItems.map((item) => item.key),
@@ -465,28 +482,24 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 
 	const onClickHandler = useCallback(
 		(key: string, event: MouseEvent | null) => {
+			const { pathname: currentPathname, search } = getCurrentLocation();
 			const params = new URLSearchParams(search);
 			const availableParams = routeConfig[key];
 
 			const queryString = getQueryString(availableParams || [], params);
 			const url = buildNavUrl(key, queryString);
 
-			if (pathname !== key) {
+			if (currentPathname !== key) {
 				if (event && isModifierKeyPressed(event)) {
 					openInNewTab(url);
 				} else {
-					navigate(url, {
-						state: { from: pathname },
+					openMenuItem(key, url, {
+						state: { from: currentPathname },
 					});
 				}
 			}
 		},
-		[pathname, search],
-	);
-
-	const activeMenuKey = useMemo(
-		() => getActiveMenuKeyFromPath(pathname),
-		[pathname],
+		[openMenuItem],
 	);
 
 	const isSettingsPage = useMemo(
@@ -601,41 +614,42 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		changelog,
 	]);
 
-	const settingsRoute = ROUTES.ORG_SETTINGS;
-
-	const handleMenuItemClick = (event: MouseEvent, item: SidebarItem): void => {
-		if (item.key === ROUTES.SETTINGS) {
-			if (isModifierKeyPressed(event)) {
-				openInNewTab(settingsRoute);
-			} else {
-				navigate(settingsRoute);
+	const handleMenuItemClick = useCallback(
+		(event: MouseEvent, item: SidebarItem): void => {
+			if (item.key === ROUTES.SETTINGS) {
+				if (isModifierKeyPressed(event)) {
+					openInNewTab(ROUTES.ORG_SETTINGS);
+				} else {
+					openMenuItem(ROUTES.SETTINGS, ROUTES.ORG_SETTINGS);
+				}
+			} else if (item.key === 'quick-search') {
+				openCmdK();
+			} else if (item.key === aiAssistantMenuItem.key) {
+				// Resume the active conversation when one exists — without this
+				// every sidenav click hits `/ai-assistant/new` which the page
+				// resolves by spawning a fresh thread. Only fall back to /new
+				// when there's no active conversation to resume.
+				const aiPath = aiAssistantActiveConversationId
+					? ROUTES.AI_ASSISTANT.replace(
+							':conversationId',
+							aiAssistantActiveConversationId,
+						)
+					: aiAssistantMenuItem.key;
+				if (isModifierKeyPressed(event)) {
+					openInNewTab(aiPath);
+				} else {
+					openMenuItem(aiAssistantMenuItem.key, aiPath);
+				}
+			} else if (item) {
+				onClickHandler(item?.key as string, event);
 			}
-		} else if (item.key === 'quick-search') {
-			openCmdK();
-		} else if (item.key === aiAssistantMenuItem.key) {
-			// Resume the active conversation when one exists — without this
-			// every sidenav click hits `/ai-assistant/new` which the page
-			// resolves by spawning a fresh thread. Only fall back to /new
-			// when there's no active conversation to resume.
-			const aiPath = aiAssistantActiveConversationId
-				? ROUTES.AI_ASSISTANT.replace(
-						':conversationId',
-						aiAssistantActiveConversationId,
-					)
-				: aiAssistantMenuItem.key;
-			if (isModifierKeyPressed(event)) {
-				openInNewTab(aiPath);
-			} else {
-				navigate(aiPath);
-			}
-		} else if (item) {
-			onClickHandler(item?.key as string, event);
-		}
-		void logEvent('Sidebar V2: Menu clicked', {
-			menuRoute: item?.key,
-			menuLabel: item?.label,
-		});
-	};
+			void logEvent('Sidebar V2: Menu clicked', {
+				menuRoute: item?.key,
+				menuLabel: item?.label,
+			});
+		},
+		[aiAssistantActiveConversationId, onClickHandler, openCmdK, openMenuItem],
+	);
 
 	useEffect(() => {
 		registerShortcut(GlobalShortcuts.NavigateToHome, () =>
@@ -722,6 +736,12 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		};
 	}, [deregisterShortcut, onClickHandler, registerShortcut]);
 
+	usePreloadRoutes(
+		[...primaryMenuItems, ...pinnedMenuItems]
+			.filter((item) => item.isEnabled !== false && !isWorkspaceBlocked)
+			.map((item) => String(item.key)),
+	);
+
 	const isPinnedItem = useMemo(
 		() =>
 			(item: SidebarItem): boolean =>
@@ -759,23 +779,8 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 						item.key !== ROUTES.BILLING &&
 						item.key !== ROUTES.SETTINGS
 					}
-					onTogglePin={
-						allowPin
-							? (item): void => {
-									void logEvent(
-										`Sidebar V2: Menu item ${item.isPinned ? 'unpinned' : 'pinned'}`,
-										{
-											menuRoute: item.key,
-											menuLabel: item.label,
-										},
-									);
-									onTogglePin(item);
-								}
-							: undefined
-					}
-					onClick={(event): void => {
-						handleMenuItemClick(event, item);
-					}}
+					onTogglePin={allowPin ? handleTogglePin : undefined}
+					onClick={handleMenuItemClick}
 					isPinned={isPinnedItem(item)}
 					dataTestId={item.itemKey ? `nav-item-${item.itemKey}` : undefined}
 				/>
@@ -1283,4 +1288,4 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 	);
 }
 
-export default SideNav;
+export default memo(SideNav);

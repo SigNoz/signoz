@@ -13,7 +13,7 @@ import {
 	SavedviewtypesSourceDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { ErrorType } from 'api/generatedAPIInstance';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { getAbsoluteUrl } from 'utils/basePath';
 import { toAPIError } from 'utils/errorUtils';
 import { useTimeSearchParams } from 'hooks/useTimeSearchParams';
@@ -42,7 +42,7 @@ export function useSavedViewRowActions(
 	source: SavedviewtypesSourceDTO,
 ): UseSavedViewRowActionsResult {
 	const queryClient = useQueryClient();
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 	const timeSearch = useTimeSearchParams();
 	const [, copyToClipboard] = useCopyToClipboard();
 	const logSavedViewEvent = useSavedViewLogEvent(source);

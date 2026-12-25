@@ -1,5 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Filter } from '@signozhq/icons';
 import { Button, Tooltip } from 'antd';
 import getLocalStorageKey from 'api/browser/localstorage/get';
@@ -14,16 +15,18 @@ import RightToolbarActions from 'container/QueryBuilder/components/ToolbarAction
 import ResourceAttributesFilterV2 from 'container/ResourceAttributeFilterV2/ResourceAttributesFilterV2';
 import Toolbar from 'container/Toolbar/Toolbar';
 import { useRunQueryWithFilterItems } from 'hooks/queryBuilder/useRunQueryWithFilterItems';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { isNull } from 'lodash-es';
 
-import { routes } from './config';
+import { getRoutes } from './config';
 import { useAllErrorsQueryState } from './QueryStateContext';
 
 import './AllErrors.styles.scss';
 
 function AllErrors(): JSX.Element {
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
+	const { t } = useTranslation();
+	const routes = useMemo(() => getRoutes(t), [t]);
 	const handleRunQuery = useRunQueryWithFilterItems();
 	const queryClient = useQueryClient();
 

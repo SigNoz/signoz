@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { Check, ChevronDown } from '@signozhq/icons';
 import { Button, Popover } from 'antd';
 import { Checkbox } from '@signozhq/ui/checkbox';
@@ -32,7 +32,7 @@ function AutoRefresh({
 	const isAutoRefreshDisabled = useGlobalTimeStore(
 		(state) => state.isAutoRefreshDisabled,
 	);
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 
 	const isDisabled = useMemo(
 		() => disabled || isAutoRefreshDisabled || selectedTime === 'custom',

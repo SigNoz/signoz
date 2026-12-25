@@ -9,6 +9,7 @@ import {
 import { useDashboardCollectionPermissions } from 'hooks/dashboards/useDashboardCollectionPermissions';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { AuthZGuardContent } from 'lib/authz/components/AuthZGuard/AuthZGuardContent';
+import { DEFAULT_LIST_PARAMS } from 'pages/DashboardsListPage/constants/listParams';
 import { LIST_CHECKS } from 'pages/DashboardsListPage/constants/permissions';
 import { DashboardListEvents } from 'pages/DashboardsListPage/constants/events';
 import { useAppContext } from 'providers/App/App';
@@ -48,7 +49,7 @@ import WorkspaceEmptyState from './WorkspaceEmptyState';
 
 import styles from './DashboardsList.module.scss';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = DEFAULT_LIST_PARAMS.limit;
 // Favorites / recently-viewed are filtered client-side (no server id filter), so
 // we pull a single large page and constrain it in-memory.
 const CLIENT_VIEW_LIMIT = 200;

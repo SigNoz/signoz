@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import type { LoadableComponent } from 'components/Loadable/types';
 import ROUTES from 'constants/routes';
 
 import {
@@ -457,7 +458,7 @@ export const ROUTES_REQUIRING_AI_ASSISTANT: string[] = [
 ];
 
 export interface AppRoutes {
-	component: ComponentType;
+	component: ComponentType & Partial<Pick<LoadableComponent, 'preload'>>;
 	/** An array registers the same component under each pattern. */
 	path: string | string[];
 	/**

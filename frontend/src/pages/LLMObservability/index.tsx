@@ -1,6 +1,6 @@
 import RouteTab from 'components/RouteTab';
 import { TabRoutes } from 'components/RouteTab/types';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 
 import {
 	AttributeMapping,
@@ -19,7 +19,7 @@ const routes: TabRoutes[] = [
 ];
 
 function LLMObservabilityPage(): JSX.Element {
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 
 	return (
 		<div

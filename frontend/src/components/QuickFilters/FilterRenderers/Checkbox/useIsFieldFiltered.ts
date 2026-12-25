@@ -1,8 +1,4 @@
-import { useMemo } from 'react';
-import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import { getActiveBuilder } from 'lib/query/builderSlot';
-
-import { isKeyMatch } from './utils';
+import { useFieldFilterItems } from './useFieldFilterItems';
 
 interface UseIsFieldFilteredProps {
 	fieldKey: string;
@@ -16,16 +12,7 @@ function useIsFieldFiltered({
 	fieldKey,
 	activeQueryIndex,
 }: UseIsFieldFilteredProps): boolean {
-	const { currentQuery } = useQueryBuilder();
-	const { queryData } = getActiveBuilder(currentQuery);
-
-	return useMemo(
-		() =>
-			!!queryData?.[activeQueryIndex]?.filters?.items?.some((item) =>
-				isKeyMatch(item.key?.key, fieldKey),
-			),
-		[queryData, activeQueryIndex, fieldKey],
-	);
+	return useFieldFilterItems({ fieldKey, activeQueryIndex }).length > 0;
 }
 
 export default useIsFieldFiltered;

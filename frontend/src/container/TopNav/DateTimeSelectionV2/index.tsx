@@ -1,9 +1,8 @@
 import { memo, useCallback, useEffect, useState } from 'react';
-import cx from 'classnames';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { useAppNavigationType } from 'lib/router/useAppNavigationType';
 import { RefreshCw, Undo } from '@signozhq/icons';
-import { Button, Form } from 'antd';
+import { Button } from 'antd';
 import getLocalStorageKey from 'api/browser/localstorage/get';
 import setLocalStorageKey from 'api/browser/localstorage/set';
 import CustomTimePicker from 'components/CustomTimePicker/CustomTimePicker';
@@ -22,6 +21,7 @@ import {
 	useAppTimeRange,
 } from 'store/globalTime/appTimeHooks';
 import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
+import { useGetCurrentQuery } from 'hooks/queryBuilder/useGetCurrentQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useSyncTimeOnStagedQueryChange } from 'hooks/queryBuilder/useSyncTimeOnStagedQueryChange';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
@@ -53,7 +53,6 @@ import {
 import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
 
 import './DateTimeSelectionV2.styles.scss';
-import styles from './DateTimeSelectionV2.module.scss';
 
 const DEFAULT_ON_EXIT_LIVE_LOGS = (): void => {};
 
@@ -77,8 +76,7 @@ function DateTimeSelection({
 	disableUrlSync = false,
 	showRecentlyUsed = true,
 }: DateTimeSelectionV2Props): JSX.Element {
-	const location = useAppLocation();
-	const [formSelector] = Form.useForm();
+	const pathname = useAppPathname();
 	const { safeNavigate } = useSafeNavigate();
 	const navigationType = useAppNavigationType(); // Returns 'POP' for back/forward navigation
 	useGlobalPageTime(!isModalTimeSelection);
@@ -142,7 +140,7 @@ function DateTimeSelection({
 
 			if (routes !== null) {
 				const routesObject = JSON.parse(routes || '{}');
-				const selectedTime = routesObject[location.pathname];
+				const selectedTime = routesObject[pathname];
 
 				if (selectedTime) {
 					let parsedSelectedTime: TimeRange;
@@ -189,12 +187,13 @@ function DateTimeSelection({
 		searchStartTime,
 	]);
 
-	const [options, setOptions] = useState(getOptions(location.pathname));
+	const [options, setOptions] = useState(getOptions(pathname));
 	const [refreshButtonHidden, setRefreshButtonHidden] = useState<boolean>(false);
 	const [customDateTimeVisible, setCustomDTPickerVisible] =
 		useState<boolean>(false);
 
-	const { stagedQuery, currentQuery, initQueryBuilderData } = useQueryBuilder();
+	const { stagedQuery, initQueryBuilderData } = useQueryBuilder();
+	const getCurrentQuery = useGetCurrentQuery();
 
 	useSyncTimeOnStagedQueryChange(stagedQuery?.id);
 
@@ -248,9 +247,9 @@ function DateTimeSelection({
 
 	const updateLocalStorageForRoutes = useCallback(
 		(value: Time | string): void => {
-			persistTimeDurationForRoute(location.pathname, String(value));
+			persistTimeDurationForRoute(pathname, String(value));
 		},
-		[location.pathname],
+		[pathname],
 	);
 
 	const onLastRefreshHandler = useCallback(() => {
@@ -287,7 +286,7 @@ function DateTimeSelection({
 	}, [maxTime, minTime, selectedTime]);
 
 	const getUpdatedCompositeQuery = useCallback((): string => {
-		let updatedCompositeQuery = cloneDeep(currentQuery);
+		let updatedCompositeQuery = cloneDeep(getCurrentQuery());
 		updatedCompositeQuery.id = uuid();
 		// Remove the filters
 		updatedCompositeQuery = {
@@ -308,7 +307,7 @@ function DateTimeSelection({
 			},
 		};
 		return encodeURIComponent(JSON.stringify(updatedCompositeQuery));
-	}, [currentQuery]);
+	}, [getCurrentQuery]);
 
 	const onSelectHandler = useCallback(
 		(value: Time | CustomTimeType): void => {
@@ -347,14 +346,14 @@ function DateTimeSelection({
 				urlQuery.set(QueryParams.compositeQuery, updatedCompositeQuery);
 			}
 
-			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
 			safeNavigate(generatedUrl);
 
 			// // For logs explorer - time range handling is managed in useCopyLogLink.ts:52
 		},
 		[
 			isModalTimeSelection,
-			location.pathname,
+			pathname,
 			onTimeChange,
 			refreshButtonHidden,
 			safeNavigate,
@@ -437,7 +436,7 @@ function DateTimeSelection({
 					urlQuery.set(QueryParams.compositeQuery, updatedCompositeQuery);
 				}
 
-				const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+				const generatedUrl = `${pathname}?${urlQuery.toString()}`;
 				safeNavigate(generatedUrl);
 			}
 		}
@@ -458,7 +457,7 @@ function DateTimeSelection({
 
 		urlQuery.set(QueryParams.relativeTime, dateTimeStr);
 
-		const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+		const generatedUrl = `${pathname}?${urlQuery.toString()}`;
 		safeNavigate(generatedUrl);
 
 		if (!stagedQuery) {
@@ -592,7 +591,7 @@ function DateTimeSelection({
 			);
 		}
 
-		const currentRoute = location.pathname;
+		const currentRoute = pathname;
 
 		// Give priority to relativeTime from URL if it exists and start /end time are not present in the url, to sync the relative time in URL param with the time picker
 		if (
@@ -613,7 +612,7 @@ function DateTimeSelection({
 			applyTimeInterval(defaultRelativeTime);
 			const urlQuery = getUnstableCurrentSearchParams();
 			urlQuery.set(QueryParams.relativeTime, defaultRelativeTime);
-			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
 			safeNavigate(generatedUrl);
 			return;
 		}
@@ -648,11 +647,11 @@ function DateTimeSelection({
 			urlQuery.set(QueryParams.endTime, endTime);
 			urlQuery.delete(QueryParams.relativeTime);
 		}
-		const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+		const generatedUrl = `${pathname}?${urlQuery.toString()}`;
 		safeNavigate(generatedUrl);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [
-		location.pathname,
+		pathname,
 		disableUrlSync,
 		// Leaving live logs or changing a modal range re-applies the range too.
 		showLiveLogs,
@@ -694,7 +693,7 @@ function DateTimeSelection({
 	return (
 		<div className="date-time-selector">
 			{showResetButton && selectedTime !== defaultRelativeTime && (
-				<Form.Item className={styles.formItem}>
+				<div>
 					<Button
 						type="default"
 						className="reset-button"
@@ -704,7 +703,7 @@ function DateTimeSelection({
 					>
 						Reset
 					</Button>
-				</Form.Item>
+				</div>
 			)}
 
 			{!hasSelectedTimeError && !refreshButtonHidden && showRefreshText && (
@@ -718,67 +717,57 @@ function DateTimeSelection({
 				</div>
 			)}
 
-			<Form
-				className={styles.form}
-				form={formSelector}
-				layout="inline"
-				initialValues={{ interval: selectedTime }}
-			>
-				<div className={styles.formContainer}>
-					<CustomTimePicker
-						open={isOpen}
-						setOpen={setIsOpen}
-						onSelect={(value: unknown): void => {
-							onSelectHandler(value as Time);
-						}}
-						onError={(hasError: boolean): void => {
-							setHasSelectedTimeError(hasError);
-						}}
-						selectedTime={
-							isModalTimeSelection ? (modalSelectedInterval as Time) : selectedTime
-						}
-						onValidCustomDateChange={(dateTime): void => {
-							onValidCustomDateHandler(dateTime.timeStr as CustomTimeType);
-						}}
-						selectedValue={getSelectedValue()}
-						data-testid="dropDown"
-						items={options}
-						showLiveLogs={showLiveLogs}
-						newPopover
-						onGoLive={onGoLive}
-						onCustomDateHandler={onCustomDateHandler}
-						customDateTimeVisible={customDateTimeVisible}
-						setCustomDTPickerVisible={setCustomDTPickerVisible}
-						onExitLiveLogs={onExitLiveLogs}
-						showRecentlyUsed={showRecentlyUsed}
-						minTime={minTimeForDateTimePicker}
-						maxTime={maxTimeForDateTimePicker}
-						isModalTimeSelection={isModalTimeSelection}
-					/>
+			<div className="date-time-controls">
+				<CustomTimePicker
+					open={isOpen}
+					setOpen={setIsOpen}
+					onSelect={(value: unknown): void => {
+						onSelectHandler(value as Time);
+					}}
+					onError={(hasError: boolean): void => {
+						setHasSelectedTimeError(hasError);
+					}}
+					selectedTime={
+						isModalTimeSelection ? (modalSelectedInterval as Time) : selectedTime
+					}
+					onValidCustomDateChange={(dateTime): void => {
+						onValidCustomDateHandler(dateTime.timeStr as CustomTimeType);
+					}}
+					selectedValue={getSelectedValue()}
+					data-testid="dropDown"
+					items={options}
+					showLiveLogs={showLiveLogs}
+					newPopover
+					onGoLive={onGoLive}
+					onCustomDateHandler={onCustomDateHandler}
+					customDateTimeVisible={customDateTimeVisible}
+					setCustomDTPickerVisible={setCustomDTPickerVisible}
+					onExitLiveLogs={onExitLiveLogs}
+					showRecentlyUsed={showRecentlyUsed}
+					minTime={minTimeForDateTimePicker}
+					maxTime={maxTimeForDateTimePicker}
+					isModalTimeSelection={isModalTimeSelection}
+				/>
 
-					{showAutoRefresh && selectedTime !== 'custom' && (
-						<div className="refresh-actions">
-							<Form.Item
-								hidden={refreshButtonHidden}
-								className={cx(styles.formItem, 'refresh-btn')}
-							>
-								<Button
-									icon={<RefreshCw size={16} />}
-									loading={!!isRefreshingQueries}
-									onClick={onRefreshHandler}
-								/>
-							</Form.Item>
-
-							<Form.Item className={styles.formItem}>
-								<AutoRefresh
-									disabled={refreshButtonHidden}
-									showAutoRefreshBtnPrimary={false}
-								/>
-							</Form.Item>
+				{showAutoRefresh && selectedTime !== 'custom' && (
+					<div className="refresh-actions">
+						<div hidden={refreshButtonHidden} className="refresh-btn">
+							<Button
+								icon={<RefreshCw size={16} />}
+								loading={!!isRefreshingQueries}
+								onClick={onRefreshHandler}
+							/>
 						</div>
-					)}
-				</div>
-			</Form>
+
+						<div>
+							<AutoRefresh
+								disabled={refreshButtonHidden}
+								showAutoRefreshBtnPrimary={false}
+							/>
+						</div>
+					</div>
+				)}
+			</div>
 		</div>
 	);
 }

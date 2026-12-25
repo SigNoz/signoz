@@ -45,16 +45,25 @@ export const transformDataWithDate = (
 	data[0]?.list?.map(({ data, timestamp }) => ({ ...data, date: timestamp })) ||
 	[];
 
-export const getTraceLink = (record: Record<string, unknown>): string => {
-	function readId(value: unknown): string {
-		if (typeof value === 'string' || typeof value === 'number') {
-			return String(value);
-		}
-		return '';
+function readId(value: unknown): string {
+	if (typeof value === 'string' || typeof value === 'number') {
+		return String(value);
 	}
+	return '';
+}
 
-	const traceId = readId(record.traceID) || readId(record.trace_id);
-	const spanId = readId(record.spanID) || readId(record.span_id);
+export function getTraceRowIds(record: Record<string, unknown>): {
+	traceId: string;
+	spanId: string;
+} {
+	return {
+		traceId: readId(record.traceID) || readId(record.trace_id),
+		spanId: readId(record.spanID) || readId(record.span_id),
+	};
+}
+
+export const getTraceLink = (record: Record<string, unknown>): string => {
+	const { traceId, spanId } = getTraceRowIds(record);
 
 	if (!traceId) {
 		return '';

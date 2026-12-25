@@ -105,7 +105,9 @@ describe('EntityLogs', () => {
 
 		await waitFor(async () => {
 			const scrollableElement = screen.getByTestId('entity-logs-scroller');
-			scrollableElement.scrollTop = 99 * itemHeight;
+			// jsdom does not clamp: past the end, every new page still mounts the last row.
+			scrollableElement.scrollTop =
+				scrollableElement.scrollHeight - scrollableElement.clientHeight;
 
 			act(() => {
 				fireEvent.scroll(scrollableElement);
@@ -136,7 +138,8 @@ describe('EntityLogs', () => {
 
 		await waitFor(async () => {
 			const scrollableElement = screen.getByTestId('entity-logs-scroller');
-			scrollableElement.scrollTop = 199 * itemHeight;
+			scrollableElement.scrollTop =
+				scrollableElement.scrollHeight - scrollableElement.clientHeight;
 
 			act(() => {
 				fireEvent.scroll(scrollableElement);
@@ -144,7 +147,7 @@ describe('EntityLogs', () => {
 		});
 
 		await waitFor(() => {
-			expect(capturedQueryRangePayloads.length).toBeGreaterThanOrEqual(3);
+			expect(capturedQueryRangePayloads).toHaveLength(3);
 		});
 
 		const thirdPayload = capturedQueryRangePayloads[2];
