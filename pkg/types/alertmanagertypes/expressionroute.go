@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/expr-lang/expr"
+	"github.com/SigNoz/baseplate.go/expr"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types"
@@ -45,7 +45,7 @@ func (p *PostableRoutePolicy) Validate() error {
 		return errors.NewInvalidInputf(errors.CodeInvalidInput, "unsupported expression kind: %s", p.ExpressionKind.StringValue())
 	}
 
-	_, err := expr.Compile(p.Expression)
+	_, err := expr.Compile(p.Expression, expr.TypedDynamic())
 	if err != nil {
 		return errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid expression syntax: %v", err)
 	}
