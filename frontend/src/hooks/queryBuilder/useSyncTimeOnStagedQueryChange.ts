@@ -1,23 +1,17 @@
 import { useEffect, useRef } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useDispatch, useSelector } from 'react-redux';
-import { UpdateTimeInterval } from 'store/actions';
-import { AppState } from 'store/reducers';
-import { GlobalReducer } from 'types/reducer/globalTime';
+import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
+import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
 
-// Push fresh min/max back into Redux whenever the staged query changes for a
-// relative time interval. The data hooks that read minTime/maxTime from Redux
+// Push fresh min/max back into the time store whenever the staged query changes for a
+// relative time interval. The data hooks that read minTime/maxTime from it
 // otherwise keep refetching with the originally frozen window and the time
 // picker displays a stale absolute range.
 // ref - SigNoz/signoz#8277
 export function useSyncTimeOnStagedQueryChange(
 	stagedQueryId: string | undefined,
 ): void {
-	const dispatch = useDispatch();
-	const selectedTime = useSelector<AppState, GlobalReducer['selectedTime']>(
-		(state) => state.globalTime.selectedTime,
-	);
-	const prevStagedQueryIdRef = useRef<string | undefined>();
+	const selectedTime = useAppSelectedTime();
+	const prevStagedQueryIdRef = useRef<string | undefined>(undefined);
 
 	useEffect(() => {
 		const prevId = prevStagedQueryIdRef.current;
@@ -30,7 +24,7 @@ export function useSyncTimeOnStagedQueryChange(
 			prevId !== currentId &&
 			selectedTime !== 'custom'
 		) {
-			dispatch(UpdateTimeInterval(selectedTime));
+			updateTimeInterval(selectedTime);
 		}
-	}, [stagedQueryId, selectedTime, dispatch]);
+	}, [stagedQueryId, selectedTime]);
 }

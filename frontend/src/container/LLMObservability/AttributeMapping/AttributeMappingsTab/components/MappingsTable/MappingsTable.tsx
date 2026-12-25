@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
-import { ChevronDown, ChevronRight, Layers, Plus } from '@signozhq/icons';
-import { Collapse, type CollapseProps, Skeleton } from 'antd';
+import { Collapse } from '@signozhq/ui/collapse';
+import { Skeleton } from '@signozhq/ui/skeleton';
+import { Layers, Plus } from '@signozhq/icons';
 
 import MapperFormDrawer from 'container/LLMObservability/AttributeMapping/components/MapperFormDrawer/MapperFormDrawer';
 import { useMapperFormDrawer } from 'container/LLMObservability/AttributeMapping/components/MapperFormDrawer/hooks/useMapperFormDrawer';
@@ -74,10 +75,10 @@ function MappingsTable({
 
 	const isEmpty = !editor.isLoading && editor.groups.length === 0;
 
-	const items: CollapseProps['items'] = editor.groups.map((group) => ({
-		key: group.localId,
-		label: <GroupHeader group={group} />,
-		extra: (
+	const items = editor.groups.map((group) => ({
+		value: group.localId,
+		title: <GroupHeader group={group} />,
+		headerSuffix: (
 			<GroupHeaderActions
 				group={group}
 				onToggle={editor.toggleGroup}
@@ -104,16 +105,12 @@ function MappingsTable({
 					className={styles.skeletonBanner}
 				>
 					<div className={styles.skeletonGroupLeft}>
-						<Skeleton.Input
-							active
-							size="small"
-							style={{ width: index % 2 === 0 ? 200 : 140 }}
-						/>
-						<Skeleton.Input active size="small" style={{ width: 64 }} />
+						<Skeleton.Input active size="sm" width={index % 2 === 0 ? 200 : 140} />
+						<Skeleton.Input active size="sm" width={64} />
 					</div>
 					<div className={styles.skeletonGroupRight}>
-						<Skeleton.Button active size="small" shape="round" />
-						<Skeleton.Avatar active size={16} shape="square" />
+						<Skeleton.Button active size="sm" />
+						<Skeleton.Avatar active size="sm" shape="square" />
 					</div>
 				</div>
 			))}
@@ -167,17 +164,12 @@ function MappingsTable({
 					{editor.isLoading ? (
 						skeletonBanners
 					) : (
-						<Collapse
-							className={styles.groupsCollapse}
-							activeKey={expandedGroups}
-							onChange={(keys): void =>
-								setExpandedGroups(Array.isArray(keys) ? keys : [keys])
-							}
-							bordered={false}
-							destroyInactivePanel
-							expandIcon={({ isActive }): JSX.Element =>
-								isActive ? <ChevronDown size={14} /> : <ChevronRight size={14} />
-							}
+						<Collapse.Group
+							size="sm"
+							variant="outlined"
+							noContentPadding
+							value={expandedGroups}
+							onChange={setExpandedGroups}
 							items={items}
 						/>
 					)}

@@ -1,10 +1,10 @@
-import { useQueries } from 'react-query';
+import { useQueries } from '@tanstack/react-query';
 import { render, screen } from 'tests/test-utils';
 
 import RetentionControls from '../RetentionControls';
 
-jest.mock('react-query', () => ({
-	...jest.requireActual('react-query'),
+jest.mock('@tanstack/react-query', () => ({
+	...jest.requireActual('@tanstack/react-query'),
 	useQueries: jest.fn(),
 }));
 

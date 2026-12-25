@@ -1,13 +1,14 @@
-import { Form } from 'antd';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { ENVIRONMENT } from 'constants/env';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
 import { render, screen, userEvent, within } from 'tests/test-utils';
-import { PipelineData } from 'types/api/pipeline/def';
 
 import { pipelineApiResponseMockData } from '../mocks/pipeline';
 import AddNewPipeline from '../PipelineListsView/AddNewPipeline';
+import { PipelineFormValues } from '../PipelineListsView/AddNewPipeline/types';
 import PipelineListsView from '../PipelineListsView';
 
 // Mock useUrlQuery hook
@@ -79,8 +80,22 @@ jest.mock('providers/preferences/sync/usePreferenceSync', () => ({
 	}),
 }));
 
+function EditablePipelineList(): JSX.Element {
+	const [actionType, setActionType] = useState<string>();
+	return (
+		<PipelineListsView
+			setActionType={setActionType}
+			isActionMode="editing-mode"
+			setActionMode={jest.fn()}
+			pipelineData={pipelineApiResponseMockData}
+			isActionType={String(actionType)}
+			refetchPipelineLists={jest.fn()}
+		/>
+	);
+}
+
 function EditPipelineForm(): JSX.Element {
-	const [form] = Form.useForm<PipelineData>();
+	const form = useForm<PipelineFormValues>();
 	return (
 		<AddNewPipeline
 			form={form}
@@ -209,7 +224,7 @@ describe('PipelinePage container test', () => {
 		// delete pipeline
 		await user.click(deleteBtns[0]);
 
-		await user.click(await screen.findByTestId('pipeline-alert-ok'));
+		await user.click(await screen.findByTestId('pipeline-alert-confirm'));
 
 		expect(
 			within(screen.getByTestId('pipeline-expand-view')).getAllByTestId(
@@ -252,18 +267,21 @@ describe('PipelinePage container test', () => {
 			within(viewPipelineModal).findByTestId('pipeline-simulate-processing'),
 		).resolves.toHaveTextContent('Simulate Processing');
 
-		await user.click(within(viewPipelineModal).getByLabelText('Close'));
+		await user.click(
+			within(viewPipelineModal).getByRole('button', { name: 'Close' }),
+		);
 
 		const deleteBtns = screen.getAllByTestId('pipeline-delete-action');
 
 		// delete pipeline
 		await user.click(deleteBtns[0]);
 
-		await expect(
-			screen.findByText('delete_pipeline : Apache common parser?'),
-		).resolves.toBeInTheDocument();
+		const confirmDelete = await screen.findByTestId('pipeline-alert-confirm');
+		expect(
+			screen.getByText('delete_pipeline : Apache common parser?'),
+		).toBeInTheDocument();
 
-		await user.click(screen.getByTestId('pipeline-alert-ok'));
+		await user.click(confirmDelete);
 
 		expect(screen.getAllByTestId('pipeline-delete-action')).toHaveLength(1);
 
@@ -276,14 +294,7 @@ describe('PipelinePage container test', () => {
 		const user = userEvent.setup();
 		render(
 			<PreferenceContextProvider>
-				<PipelineListsView
-					setActionType={jest.fn()}
-					isActionMode="editing-mode"
-					setActionMode={jest.fn()}
-					pipelineData={pipelineApiResponseMockData}
-					isActionType="edit-pipeline"
-					refetchPipelineLists={jest.fn()}
-				/>
+				<EditablePipelineList />
 			</PreferenceContextProvider>,
 		);
 

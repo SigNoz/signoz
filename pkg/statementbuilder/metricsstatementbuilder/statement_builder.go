@@ -601,6 +601,13 @@ func (b *StatementBuilder) buildTemporalAggregationCTE(
 	return b.buildTemporalAggForMultipleTemporalities(ctx, start, end, query, metricNames, samplesTable, timeSeriesCTE, timeSeriesCTEArgs)
 }
 
+// seriesLabel reads a group by key of a row grouped by fingerprint, which has
+// one value for each label.
+func seriesLabel(i int, name string) string {
+	alias := GroupByColumnAlias(i, name)
+	return fmt.Sprintf("any(filtered_time_series.%s) AS %s", alias, alias)
+}
+
 func (b *StatementBuilder) buildTemporalAggDelta(
 	_ context.Context,
 	start, end uint64,
@@ -620,7 +627,7 @@ func (b *StatementBuilder) buildTemporalAggDelta(
 		stepSec,
 	))
 	for i, g := range query.GroupBy {
-		sb.SelectMore(sqlbuilder.Escape(GroupByColumnAlias(i, g.Name)))
+		sb.SelectMore(sqlbuilder.Escape(seriesLabel(i, g.Name)))
 	}
 
 	aggCol, err := metricstelemetryschema.AggregationColumnForSamplesTable(samplesTable, query.Aggregations[0].Temporality, query.Aggregations[0].TimeAggregation)
@@ -642,8 +649,6 @@ func (b *StatementBuilder) buildTemporalAggDelta(
 		sb.LT("unix_milli", end),
 	)
 	sb.GroupBy("fingerprint", "ts")
-	sb.GroupBy(GroupByAliases(query.GroupBy)...)
-	sb.OrderBy("fingerprint", "ts")
 
 	q, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse, timeSeriesCTEArgs...)
 	return fmt.Sprintf("__temporal_aggregation_cte AS (%s)", q), args, nil
@@ -660,6 +665,11 @@ func (b *StatementBuilder) buildTemporalAggCumulativeOrUnspecified(
 ) (string, []any, error) {
 	stepSec := int64(query.StepInterval.Seconds())
 
+	if ratesFromSampleArrays(query, samplesTable) {
+		q, args := buildRateFromSampleArrays(start, end, query, metricNames, samplesTable, timeSeriesCTE, timeSeriesCTEArgs)
+		return fmt.Sprintf("__temporal_aggregation_cte AS (%s)", q), args, nil
+	}
+
 	baseSb := sqlbuilder.NewSelectBuilder()
 	baseSb.Select("fingerprint")
 	baseSb.SelectMore(fmt.Sprintf(
@@ -667,7 +677,7 @@ func (b *StatementBuilder) buildTemporalAggCumulativeOrUnspecified(
 		stepSec,
 	))
 	for i, g := range query.GroupBy {
-		baseSb.SelectMore(sqlbuilder.Escape(GroupByColumnAlias(i, g.Name)))
+		baseSb.SelectMore(sqlbuilder.Escape(seriesLabel(i, g.Name)))
 	}
 
 	aggCol, err := metricstelemetryschema.AggregationColumnForSamplesTable(samplesTable, query.Aggregations[0].Temporality, query.Aggregations[0].TimeAggregation)
@@ -684,8 +694,12 @@ func (b *StatementBuilder) buildTemporalAggCumulativeOrUnspecified(
 		baseSb.LT("unix_milli", end),
 	)
 	baseSb.GroupBy("fingerprint", "ts")
-	baseSb.GroupBy(GroupByAliases(query.GroupBy)...)
-	baseSb.OrderBy("fingerprint", "ts")
+
+	switch query.Aggregations[0].TimeAggregation {
+	case metrictypes.TimeAggregationRate, metrictypes.TimeAggregationIncrease:
+		// rate_window returns wrong values on rows that arrive unsorted
+		baseSb.OrderBy("fingerprint", "ts")
+	}
 
 	innerQuery, innerArgs := baseSb.BuildWithFlavor(sqlbuilder.ClickHouse, timeSeriesCTEArgs...)
 
@@ -899,7 +913,6 @@ func buildAggregationFinalSelect(
 			sb.Where(rewrittenExpr)
 		}
 	}
-	sb.OrderBy(GroupByAliases(query.GroupBy)...)
 	sb.OrderBy("ts")
 	if metricType == metrictypes.HistogramType && spaceAgg == metrictypes.SpaceAggregationCount && query.Aggregations[0].ComparisonSpaceAggregationParam == nil {
 		sb.OrderBy("toFloat64(le)")

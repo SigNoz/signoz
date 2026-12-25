@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { UseQueryResult } from 'react-query';
+import { UseQueryResult } from '@tanstack/react-query';
 import { useInterval } from 'react-use';
 import { BarChart, Compass, ScrollText } from '@signozhq/icons';
 import { AlertDialog } from '@signozhq/ui/alert-dialog';
@@ -368,13 +368,11 @@ function RetentionForm({
 					notifications.error({
 						message: 'Error',
 						description: t('retention_request_race_condition'),
-						placement: 'topRight',
 					});
 				} else {
 					notifications.error({
 						message: 'Error',
 						description: (error as APIError).getErrorMessage(),
-						placement: 'topRight',
 					});
 				}
 			}
@@ -420,7 +418,6 @@ function RetentionForm({
 			notifications.error({
 				message: 'Error',
 				description: t('retention_failed_message'),
-				placement: 'topRight',
 			});
 		}
 

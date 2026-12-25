@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FullScreenHandle } from 'react-full-screen';
+import { FullScreenHandle } from '../hooks/useFullScreen';
 import { toast } from '@signozhq/ui/toast';
 import logEvent from 'api/common/logEvent';
 import type {
@@ -107,8 +107,8 @@ function DashboardPageToolbar(props: DashboardPageToolbarProps): JSX.Element {
 				source: lockSource.current,
 			});
 		},
-		onError: (error) => {
-			setIsDashboardLocked(isDashboardLocked);
+		onError: (error, locked) => {
+			setIsDashboardLocked(!locked);
 			showErrorModal(error);
 		},
 	});

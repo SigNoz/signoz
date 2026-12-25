@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Modal } from 'antd';
+import { Dialog } from '@signozhq/ui/dialog';
 import { Typography } from '@signozhq/ui/typography';
 import { Calendar, Info } from '@signozhq/icons';
 
@@ -110,25 +110,19 @@ function EvaluationCadencePreview({
 	}, [advancedOptions.evaluationCadence]);
 
 	return (
-		<Modal
+		<Dialog
 			open={isOpen}
-			onCancel={(): void => setIsOpen(false)}
-			footer={null}
-			className="evaluation-cadence-preview-modal"
-			width={800}
-			centered
+			onClose={(): void => setIsOpen(false)}
+			title="Evaluation cadence"
+			width="wide"
 		>
-			<div className="evaluation-cadence-details evaluation-cadence-preview">
-				<div className="evaluation-cadence-details-content">
-					<div className="evaluation-cadence-details-content-row">
-						<ScheduleList
-							schedule={schedule}
-							currentTimezone={advancedOptions.evaluationCadence.custom.timezone}
-						/>
-					</div>
-				</div>
+			<div className="evaluation-cadence-preview">
+				<ScheduleList
+					schedule={schedule}
+					currentTimezone={advancedOptions.evaluationCadence.custom.timezone}
+				/>
 			</div>
-		</Modal>
+		</Dialog>
 	);
 }
 

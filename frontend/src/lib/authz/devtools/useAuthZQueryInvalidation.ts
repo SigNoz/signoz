@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 
 import type { OverrideState } from './types';
 
@@ -21,7 +21,9 @@ export function useAuthZQueryInvalidation(overrides: Overrides): void {
 		for (const key of allKeys) {
 			if (prevOverrides[key] !== overrides[key]) {
 				// Reset query to initial state and trigger refetch for active observers
-				void queryClient.resetQueries(['authz', key]);
+				void queryClient.resetQueries({
+					queryKey: ['authz', key],
+				});
 			}
 		}
 	}, [overrides, queryClient]);

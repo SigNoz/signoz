@@ -49,6 +49,7 @@
 .support-channel {
 	flex: 0 0 calc(33.333% - 32px);
 	min-height: 200px;
+	padding: 24px;
 	position: relative;
 	border: none !important;
 
@@ -75,18 +76,6 @@
 		bottom: 24px;
 		left: 24px;
 		width: calc(100% - 48px);
-
-		button {
-			max-width: 100%;
-			padding: 4px 16px;
-		}
-
-		.support-channel-btn {
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			gap: 8px;
-		}
 	}
 }
 

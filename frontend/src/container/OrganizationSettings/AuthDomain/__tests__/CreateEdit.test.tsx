@@ -11,6 +11,9 @@ import {
 	mockSamlWithAttributeMapping,
 } from './mocks';
 
+/** A field repeats its error in a live region; this is the visible one. */
+const FIELD_ERROR = { selector: '[data-slot="field-row-text"]' };
+
 const mockOnClose = jest.fn();
 
 describe('CreateEdit Modal', () => {
@@ -115,7 +118,7 @@ describe('CreateEdit Modal', () => {
 			await user.click(await screen.findByTestId('auth-domain-save'));
 
 			await expect(
-				screen.findByText(/domain is required/i),
+				screen.findByText(/domain is required/i, FIELD_ERROR),
 			).resolves.toBeInTheDocument();
 		});
 	});
@@ -280,7 +283,7 @@ describe('CreateEdit Modal', () => {
 			await user.click(screen.getByTestId('role-mapping-header'));
 
 			await waitFor(() => {
-				expect(screen.getByText(/default role/i)).toBeInTheDocument();
+				expect(screen.getByText(/^default role$/i)).toBeInTheDocument();
 				expect(
 					screen.getByText(/use role attribute directly/i),
 				).toBeInTheDocument();

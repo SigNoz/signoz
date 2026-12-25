@@ -13,7 +13,7 @@ import {
 	OperatorValues,
 	Tags,
 } from 'hooks/useResourceAttribute/types';
-import { decode } from 'js-base64';
+import { decodeBase64 } from 'utils/base64';
 import { getCurrentLocation } from 'lib/router/navigation';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { TagFilterItem } from 'types/api/queryBuilder/queryBuilderData';
@@ -194,7 +194,9 @@ export function getResourceAttributeQueriesFromURL(): IResourceAttribute[] {
 
 	try {
 		if (resourceAttributeQuery) {
-			return JSON.parse(decode(resourceAttributeQuery)) as IResourceAttribute[];
+			return JSON.parse(
+				decodeBase64(resourceAttributeQuery),
+			) as IResourceAttribute[];
 		}
 	} catch (error) {
 		console.error(error);

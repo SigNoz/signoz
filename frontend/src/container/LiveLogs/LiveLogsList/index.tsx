@@ -1,9 +1,10 @@
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useCopyToClipboard } from 'react-use';
-import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
+import { ESTIMATED_LOG_HEIGHT } from 'components/Logs/constants';
+import type { VirtualListHandle } from 'components/VirtualList/types';
+import VirtualList from 'components/VirtualList/VirtualList';
 import { toast } from '@signozhq/ui/toast';
-import { Card } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import LogDetail from 'components/LogDetail';
@@ -21,7 +22,7 @@ import { CARD_BODY_STYLE } from 'constants/card';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { OptionFormatTypes } from 'constants/optionsFormatTypes';
 import { QueryParams } from 'constants/query';
-import { InfinityWrapperStyled } from 'container/LogsExplorerList/styles';
+import logsListStyles from 'container/LogsExplorerList/LogsExplorerList.module.scss';
 import { convertKeysToColumnFields } from 'container/LogsExplorerList/utils';
 import { useOptionsMenu } from 'container/OptionsMenu';
 import { useCopyLogLink } from 'hooks/logs/useCopyLogLink';
@@ -45,7 +46,7 @@ function LiveLogsList({
 	isLoading,
 	handleChangeSelectedView,
 }: LiveLogsListProps): JSX.Element {
-	const ref = useRef<TanStackTableHandle | VirtuosoHandle | null>(null);
+	const ref = useRef<TanStackTableHandle | VirtualListHandle | null>(null);
 	const [, setCopy] = useCopyToClipboard();
 	const isDarkMode = useIsDarkMode();
 
@@ -105,10 +106,7 @@ function LiveLogsList({
 
 	const handleScrollToLog = useScrollToLog({
 		logs: formattedLogs,
-		virtuosoRef: ref as React.RefObject<Pick<
-			VirtuosoHandle,
-			'scrollToIndex'
-		> | null>,
+		listRef: ref,
 	});
 
 	const getItemContent = useCallback(
@@ -201,7 +199,7 @@ function LiveLogsList({
 				renderLoading()}
 
 			{formattedLogs.length !== 0 && (
-				<InfinityWrapperStyled>
+				<div className={logsListStyles.infinityWrapper}>
 					{options.format === OptionFormatTypes.TABLE ? (
 						<TanStackTable<ILog>
 							ref={ref as React.Ref<TanStackTableHandle>}
@@ -250,19 +248,26 @@ function LiveLogsList({
 							)}
 						/>
 					) : (
-						<Card style={{ width: '100%' }} bodyStyle={CARD_BODY_STYLE}>
-							<OverlayScrollbar isVirtuoso>
-								<Virtuoso
-									ref={ref as React.Ref<VirtuosoHandle>}
-									initialTopMostItemIndex={activeLogIndex !== -1 ? activeLogIndex : 0}
+						<div
+							className="live-logs-list-card"
+							style={{ ...CARD_BODY_STYLE, width: '100%' }}
+						>
+							<OverlayScrollbar isVirtual>
+								<VirtualList
+									ref={ref as React.Ref<VirtualListHandle>}
+									initialLocation={{ index: Math.max(activeLogIndex, 0) }}
 									data={formattedLogs}
-									totalCount={formattedLogs.length}
+									estimatedItemSize={
+										options.format === 'raw'
+											? ESTIMATED_LOG_HEIGHT.raw
+											: ESTIMATED_LOG_HEIGHT.list
+									}
 									itemContent={getItemContent}
 								/>
 							</OverlayScrollbar>
-						</Card>
+						</div>
 					)}
-				</InfinityWrapperStyled>
+				</div>
 			)}
 
 			<LogDetail

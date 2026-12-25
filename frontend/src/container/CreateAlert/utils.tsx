@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import { Color } from '@signozhq/design-tokens';
-import { Spin } from 'antd';
+import { Spinner as UISpinner } from '@signozhq/ui/spinner';
 import { RuletypesRuleTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import { TIMEZONE_DATA } from 'components/CustomTimePicker/timezoneUtils';
 import { UniversalYAxisUnit } from 'components/YAxisUnitSelector/types';
@@ -36,7 +36,7 @@ export function Spinner(): JSX.Element | null {
 
 	return createPortal(
 		<div className="sticky-page-spinner">
-			<Spin size="large" spinning />
+			<UISpinner size={32} role="status" aria-label="Loading" />
 		</div>,
 		document.body,
 	);

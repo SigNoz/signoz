@@ -1,7 +1,11 @@
 import { useCallback, useMemo } from 'react';
-import { QueryKey, useInfiniteQuery } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import {
+	InfiniteData,
+	keepPreviousData,
+	QueryKey,
+	useInfiniteQuery,
+} from '@tanstack/react-query';
 import {
 	initialFilters,
 	initialQueriesMap,
@@ -15,11 +19,9 @@ import {
 } from 'container/LogsExplorerViews/explorerUtils';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { GetMetricQueryRange } from 'lib/dashboard/getQueryResults';
-import { AppState } from 'store/reducers';
 import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';
 import { Warning } from 'types/api';
 import APIError from 'types/api/error';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { getListOrderBy } from 'utils/explorerUtils';
 
 import { useCopyLogLink } from '@/hooks/logs/useCopyLogLink';
@@ -44,9 +46,7 @@ export function useAuditLogsQuery(): UseAuditLogsQueryReturn {
 	const { stagedQuery, isEnabledQuery } = useQueryBuilder();
 	const { activeLogId } = useCopyLogLink();
 
-	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const { minTime, maxTime } = useAppTimeRange();
 
 	const listQuery = useMemo(() => getListQuery(stagedQuery), [stagedQuery]);
 	const orderBy = useMemo(() => getListOrderBy(stagedQuery), [stagedQuery]);
@@ -71,15 +71,21 @@ export function useAuditLogsQuery(): UseAuditLogsQueryReturn {
 		hasNextPage,
 		fetchNextPage,
 		isFetchingNextPage,
-		isPreviousData,
-	} = useInfiniteQuery<MetricQueryRangeSuccessResponse, APIError>({
+		isPlaceholderData: isPreviousData,
+	} = useInfiniteQuery<
+		MetricQueryRangeSuccessResponse,
+		APIError,
+		InfiniteData<MetricQueryRangeSuccessResponse>,
+		QueryKey,
+		number
+	>({
 		queryKey,
-		queryFn: ({ pageParam = 1, signal }) =>
+		queryFn: ({ pageParam, signal }) =>
 			GetMetricQueryRange(
 				{
 					query:
 						getQueryByPanelType(stagedQuery, PANEL_TYPES.LIST, {
-							page: pageParam as number,
+							page: pageParam,
 							pageSize: PAGE_SIZE,
 							filters: listQuery?.filters || initialFilters,
 							filter: listQuery?.filter || { expression: '' },
@@ -93,6 +99,7 @@ export function useAuditLogsQuery(): UseAuditLogsQueryReturn {
 				undefined,
 				signal,
 			),
+		initialPageParam: 1,
 		getNextPageParam: (lastPage, allPages) =>
 			(lastPage.payload.data.newResult.data.result[0]?.list?.length ?? 0) ===
 			PAGE_SIZE
@@ -101,7 +108,7 @@ export function useAuditLogsQuery(): UseAuditLogsQueryReturn {
 		enabled: !!stagedQuery && isEnabledQuery,
 		// Keeps the table, and an open column filter in its header, mounted while
 		// a changed query loads.
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 	});
 
 	const logs = useMemo(

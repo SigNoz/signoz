@@ -1,49 +1,66 @@
-import React, { useCallback, useRef } from 'react';
-import { useDrag, useDrop } from 'react-dnd';
+import React from 'react';
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import cx from 'classnames';
 
-import { dragHandler, dropHandler } from './utils';
+import styles from './DraggableTableRow.module.scss';
 
-const type = 'DraggableTableRow';
+type RowProps = React.HTMLAttributes<HTMLTableRowElement> & {
+	'data-row-key'?: React.Key;
+};
 
-function DraggableTableRow({
-	index,
-	moveRow,
+function SortableRow({
 	className,
 	style,
+	children,
 	...restProps
-}: DraggableTableRowProps): JSX.Element {
-	const ref = useRef<HTMLTableRowElement>(null);
-
-	const handleDrop = useCallback(
-		(item: { index: number }) => {
-			if (moveRow) {
-				moveRow(item.index, index);
-			}
-		},
-		[moveRow, index],
-	);
-
-	const [, drop] = useDrop({
-		accept: type,
-		collect: dropHandler,
-		drop: handleDrop,
-	});
-
-	const [, drag] = useDrag({
-		type,
-		item: { index },
-		collect: dragHandler,
-	});
-	drop(drag(ref));
+}: RowProps & { 'data-row-key': React.Key }): JSX.Element {
+	const {
+		listeners,
+		setNodeRef,
+		setActivatorNodeRef,
+		transform,
+		transition,
+		isDragging,
+	} = useSortable({ id: String(restProps['data-row-key']) });
 
 	return (
-		<tr ref={ref} className={className} style={{ ...style }} {...restProps} />
+		<tr
+			{...restProps}
+			ref={setNodeRef}
+			className={cx(className, { [styles.dragging]: isDragging })}
+			style={{
+				...style,
+				transform: CSS.Translate.toString(transform),
+				transition,
+			}}
+			onPointerDown={(event): void => {
+				// React bubbles events from portals (modals opened by a cell) to the row
+				if (event.currentTarget.contains(event.target as Node)) {
+					listeners?.onPointerDown(event);
+				}
+			}}
+			onKeyDown={(event): void => {
+				const target = event.target as HTMLElement;
+				if (target.matches('[data-drag-handle]')) {
+					setActivatorNodeRef(target);
+					listeners?.onKeyDown(event);
+				}
+			}}
+		>
+			{children}
+		</tr>
 	);
 }
 
-interface DraggableTableRowProps extends React.HTMLAttributes<HTMLTableRowElement> {
-	index: number;
-	moveRow: (dragIndex: number, hoverIndex: number) => void;
+// Only a row with a key is sortable
+function DraggableTableRow(props: RowProps): JSX.Element {
+	const { 'data-row-key': rowKey } = props;
+
+	if (rowKey === undefined) {
+		return <tr {...props} />;
+	}
+	return <SortableRow {...props} data-row-key={rowKey} />;
 }
 
 export default DraggableTableRow;

@@ -8,7 +8,7 @@ import RenameDashboardModal from './RenameDashboardModal';
 import { useDashboardActionItems } from './useDashboardActionItems';
 import { DashboardtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 
-interface Props {
+export interface ActionsPopoverProps {
 	link: string;
 	dashboardId: string;
 	dashboardName: string;
@@ -32,7 +32,7 @@ function ActionsPopover({
 	tags,
 	onView,
 	isLegacy = false,
-}: Props): JSX.Element {
+}: ActionsPopoverProps): JSX.Element {
 	const [hasOpened, setHasOpened] = useState(false);
 	const [isRenameOpen, setIsRenameOpen] = useState(false);
 	const [isEditTagsOpen, setIsEditTagsOpen] = useState(false);

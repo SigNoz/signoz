@@ -2,98 +2,107 @@
 
 exports[`PipelinePage container test should render PipelinePageLayout section 1`] = `
 <DocumentFragment>
-  .c0.c0.c0 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-box-pack: end;
-  -webkit-justify-content: flex-end;
-  -ms-flex-pack: end;
-  justify-content: flex-end;
-  margin-bottom: 2rem;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-}
-
-.c1.c1.c1 {
-  margin-left: 1rem;
-}
-
-<div
-    class="c0"
-  >
-    <svg
-      aria-label="Help"
-      role="img"
-      style="font-size: 1rem; color: rgba(255, 255, 255, 0.835);"
-    />
-    <button
-      class="ant-btn css-dev-only-do-not-override-2i2tap ant-btn-primary c1"
-      type="button"
+  <div>
+    <span
+      aria-describedby="_r_0_"
+      data-base-ui-tooltip-trigger=""
+      data-slot="tooltip-trigger"
+      id="base-ui-_r_1_"
     >
-      <span
-        class="ant-btn-icon"
+      <svg
+        aria-label="Help"
+        role="img"
+        style="font-size: 1rem; color: rgba(255, 255, 255, 0.835);"
+      />
+    </span>
+    <div>
+      <button
+        aria-disabled="false"
+        class="_button_w8fgs_1"
+        data-color="primary"
+        data-icon="false"
+        data-size="md"
+        data-slot="button"
+        data-text-overflow="ellipsis"
+        data-trigger-disabled=""
+        data-variant="solid"
+        id="base-ui-_r_7_"
+        tabindex="0"
+        type="button"
       >
-        <svg />
-      </span>
-      <span>
-        new_pipeline
-      </span>
-    </button>
+        <span
+          class="_button__prefix-wrapper_w8fgs_149"
+          data-empty="false"
+          data-slot="button-prefix-wrapper"
+        >
+          <span
+            class="_button__prefix-slot_w8fgs_351"
+            data-slot="button-prefix-slot"
+          >
+            <svg
+              class="_button__prefix_w8fgs_149"
+            />
+          </span>
+          <span
+            aria-hidden="true"
+            class="_button__loader-slot_w8fgs_352"
+            data-slot="button-prefix-loading"
+          >
+            <div
+              class="_spinner_i6bms_1"
+              data-slot="spinner"
+            />
+          </span>
+        </span>
+        <span
+          class="_button__label_w8fgs_110"
+          data-slot="button-label"
+        >
+          new_pipeline
+        </span>
+      </button>
+    </div>
   </div>
-  .c0 {
-  margin-top: 3rem;
-}
-
-<div
-    class="c0"
-  >
+  <div>
     <div
       class="logs-pipelines-empty-state-centered-container"
       data-testid="pipelines-empty-state"
     >
       <div
-        class="ant-card ant-card-bordered ant-card-small css-dev-only-do-not-override-2i2tap"
+        class="logs-pipelines-empty-state-card"
       >
         <div
-          class="ant-card-body"
+          class="logs-pipelines-empty-state-centered-container"
         >
-          <div
-            class="logs-pipelines-empty-state-centered-container"
-          >
-            <iframe
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowfullscreen=""
-              class="logs-pipelines-empty-state-video-iframe"
-              frameborder="0"
-              sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-              src="https://www.youtube.com/embed/OneENGNmLd0"
-              title="learn_more"
-            />
-            <div>
-              <span
-                class="_typography_vsdib_1"
-                data-color="inherit"
-                data-display="inline"
-                data-size="base"
-                data-slot="typography"
-                data-text-overflow="wrap"
-                data-variant="paragraph"
-                data-weight="regular"
+          <iframe
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen=""
+            class="logs-pipelines-empty-state-video-iframe"
+            frameborder="0"
+            sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+            src="https://www.youtube.com/embed/OneENGNmLd0"
+            title="learn_more"
+          />
+          <div>
+            <span
+              class="_typography_vsdib_1"
+              data-color="inherit"
+              data-display="inline"
+              data-size="base"
+              data-slot="typography"
+              data-text-overflow="wrap"
+              data-variant="paragraph"
+              data-weight="regular"
+            >
+              learn_more 
+              <a
+                href="https://signoz.io/docs/logs-pipelines/introduction/?utm_source=product&utm_medium=pipelines-tab"
+                rel="noopener noreferrer"
+                target="_blank"
               >
-                learn_more 
-                <a
-                  href="https://signoz.io/docs/logs-pipelines/introduction/?utm_source=product&utm_medium=pipelines-tab"
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  here
-                </a>
-              </span>
-            </div>
+                here
+              </a>
+            </span>
           </div>
         </div>
       </div>

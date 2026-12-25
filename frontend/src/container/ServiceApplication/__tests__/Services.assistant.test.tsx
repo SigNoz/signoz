@@ -1,7 +1,7 @@
 import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import type { IResourceAttribute } from 'hooks/useResourceAttribute/types';
-import { encode } from 'js-base64';
+import { encodeBase64 } from 'utils/base64';
 import { render } from 'tests/test-utils';
 
 import Services from '..';
@@ -27,7 +27,7 @@ const PROD: IResourceAttribute[] = [
 describe('Services — assistant context', () => {
 	it('adds the services table with the resource filter from the url', () => {
 		render(<Services />, undefined, {
-			initialRoute: `/services?resourceAttribute=${encode(JSON.stringify(PROD))}`,
+			initialRoute: `/services?resourceAttribute=${encodeBase64(JSON.stringify(PROD))}`,
 		});
 
 		expect(

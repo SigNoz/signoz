@@ -1,7 +1,6 @@
 import { ReactNode, useMemo } from 'react';
-import { blue, grey } from '@ant-design/colors';
 import { CircleHelp } from '@signozhq/icons';
-import { Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import { themeColors } from 'constants/theme';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 
@@ -11,9 +10,9 @@ import './TextToolTip.style.scss';
 
 function TextToolTip({
 	text,
-	url,
+	url = '',
 	useFilledIcon = true,
-	urlText,
+	urlText = '',
 	filledIcon,
 	outlinedIcon,
 }: TextToolTipProps): JSX.Element {
@@ -48,7 +47,7 @@ function TextToolTip({
 	const iconStyle = useMemo(
 		() => ({
 			...style,
-			color: isDarkMode ? themeColors.whiteCream : grey[0],
+			color: isDarkMode ? themeColors.whiteCream : '#a6a6a6',
 		}),
 		[isDarkMode],
 	);
@@ -56,7 +55,7 @@ function TextToolTip({
 	const iconOutlinedStyle = useMemo(
 		() => ({
 			...style,
-			color: isDarkMode ? themeColors.navyBlue : blue[6],
+			color: isDarkMode ? themeColors.navyBlue : '#096dd9',
 		}),
 		[isDarkMode],
 	);
@@ -88,16 +87,12 @@ function TextToolTip({
 		);
 	};
 
-	return <Tooltip overlay={overlay}>{renderIcon()}</Tooltip>;
+	return (
+		<Tooltip title={overlay}>
+			<span>{renderIcon()}</span>
+		</Tooltip>
+	);
 }
-
-TextToolTip.defaultProps = {
-	url: '',
-	urlText: '',
-	useFilledIcon: true,
-	filledIcon: undefined,
-	outlinedIcon: undefined,
-};
 interface TextToolTipProps {
 	url?: string;
 	text: string;

@@ -32,7 +32,7 @@ export interface ExportPanelProps {
  * created one. Navigation is the caller's job via `onExport` (flag-aware V1/V2 editor).
  */
 function ExportPanelContainer({
-	isLoading,
+	isLoading = false,
 	onExport,
 	open,
 	onClose,
@@ -48,7 +48,7 @@ function ExportPanelContainer({
 		dashboards,
 		isLoading: isAllDashboardsLoading,
 		isFetching: isDashboardsFetching,
-	} = useExportDashboards(searchText);
+	} = useExportDashboards(searchText, open);
 
 	const { create: createNewDashboard, isLoading: createDashboardLoading } =
 		useCreateExportDashboard({
@@ -165,9 +165,5 @@ function ExportPanelContainer({
 		</Dialog>
 	);
 }
-
-ExportPanelContainer.defaultProps = {
-	isLoading: false,
-};
 
 export default ExportPanelContainer;

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Color } from '@signozhq/design-tokens';
-import { Button, Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import { Button } from '@signozhq/ui/button';
 import { Divider } from '@signozhq/ui/divider';
 import { Switch } from '@signozhq/ui/switch';
 import { getRuleActionChecks } from 'container/ListAlertRules/utils';
@@ -126,15 +127,18 @@ function AlertActionButtons({
 				<span className="dropdown-trigger-wrapper">
 					<AuthZDropdown items={menuItems} nativeButton align="end" side="bottom">
 						<Button
-							type="text"
-							data-testid="alert-actions-menu"
-							icon={
-								<Ellipsis
-									size={16}
-									color={isDarkMode ? Color.BG_VANILLA_400 : Color.BG_INK_400}
-								/>
-							}
-						/>
+							variant="ghost"
+							color="secondary"
+							size="md"
+							testId="alert-actions-menu"
+							aria-label="More options"
+							icon
+						>
+							<Ellipsis
+								size={16}
+								color={isDarkMode ? Color.BG_VANILLA_400 : Color.BG_INK_400}
+							/>
+						</Button>
 					</AuthZDropdown>
 				</span>
 			</Tooltip>

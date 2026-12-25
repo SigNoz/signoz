@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Collapse } from 'antd';
+import { Collapse } from '@signozhq/ui/collapse';
 import { Typography } from '@signozhq/ui/typography';
-import { ChevronDown, ChevronRight, Undo2 } from '@signozhq/icons';
+import { Undo2 } from '@signozhq/icons';
 import useActiveQueryIndex from 'components/QuickFilters/hooks/useActiveQueryIndex';
 import {
 	IQuickFiltersConfig,
@@ -51,9 +51,7 @@ function Duration({
 				{ values: string[] | string; keys: BaseAutocompleteData }
 			>
 		>();
-	const [activeKeys, setActiveKeys] = useState<string[]>([
-		filter.defaultOpen ? 'durationNano' : '',
-	]);
+	const [isExpanded, setIsExpanded] = useState(!!filter.defaultOpen);
 
 	const { currentQuery, redirectWithQueryBuilderData } = useQueryBuilder();
 
@@ -281,55 +279,45 @@ function Duration({
 	};
 
 	return (
-		<div className="section-body-header" data-testid="collapse-duration">
+		<div className="duration-filter" data-testid="collapse-duration">
 			<Collapse
-				bordered={false}
-				className="collapseContainer"
-				activeKey={activeKeys}
-				onChange={(keys): void => setActiveKeys(keys as string[])}
-				expandIcon={({ isActive }): JSX.Element =>
-					isActive ? <ChevronDown size={13} /> : <ChevronRight size={13} />
+				variant="ghost"
+				size="sm"
+				title={
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="regular"
+						color="secondary"
+						as="span"
+						textOverflow="wrap"
+					>
+						Duration
+					</Typography>
 				}
-				items={[
-					{
-						key: 'durationNano',
-						children: (
-							<DurationSection
-								setSelectedFilters={setSelectedFilters}
-								selectedFilters={selectedFilters}
+				keepMounted
+				expanded={isExpanded}
+				onExpandedChange={setIsExpanded}
+				headerSuffix={
+					isExpanded ? (
+						<div className="duration-reset">
+							<SectionActionButton
+								icon={<Undo2 size={14} />}
+								tooltip="Reset"
+								onClick={onClearHandler}
+								testId="collapse-duration-clearBtn"
 							/>
-						),
-						label: (
-							<Typography
-								variant="paragraph"
-								size="base"
-								weight="regular"
-								color="secondary"
-								as="span"
-								textOverflow="visible"
-							>
-								Duration
-							</Typography>
-						),
-						extra: activeKeys.includes('durationNano') ? (
-							<div className="duration-reset">
-								<SectionActionButton
-									icon={<Undo2 size={14} />}
-									tooltip="Reset"
-									onClick={onClearHandler}
-									testId="collapse-duration-clearBtn"
-								/>
-							</div>
-						) : undefined,
-					},
-				]}
-			/>
+						</div>
+					) : undefined
+				}
+			>
+				<DurationSection
+					setSelectedFilters={setSelectedFilters}
+					selectedFilters={selectedFilters}
+				/>
+			</Collapse>
 		</div>
 	);
 }
-
-Duration.defaultProps = {
-	onFilterChange: (): void => {},
-};
 
 export default Duration;

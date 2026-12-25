@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { UseQueryResult } from 'react-query';
+import { UseQueryResult } from '@tanstack/react-query';
 import {
 	getTimeRangeFromStepInterval,
 	isApmMetric,

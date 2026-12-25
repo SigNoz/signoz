@@ -1,8 +1,10 @@
 package render
 
 import (
+	stdjson "encoding/json"
 	"math"
 	"net/http"
+	"reflect"
 	"strconv"
 
 	"github.com/SigNoz/signoz/pkg/errors"
@@ -28,7 +30,7 @@ type ErrorResponse struct {
 }
 
 func Success(rw http.ResponseWriter, httpCode int, data interface{}) {
-	body, err := json.Marshal(&SuccessResponse{Status: StatusSuccess.s, Data: data})
+	parts, err := marshalSuccess(data)
 	if err != nil {
 		Error(rw, err)
 		return
@@ -41,7 +43,27 @@ func Success(rw http.ResponseWriter, httpCode int, data interface{}) {
 	rw.Header().Set("Content-Type", "application/json")
 
 	rw.WriteHeader(httpCode)
-	_, _ = rw.Write(body)
+	for _, part := range parts {
+		_, _ = rw.Write(part)
+	}
+}
+
+// marshalSuccess returns the consecutive parts of the body. Data that encodes
+// itself is a part of its own, since json.Marshal would copy it twice, which
+// shows on responses of several megabytes.
+func marshalSuccess(data interface{}) ([][]byte, error) {
+	marshaler, ok := data.(stdjson.Marshaler)
+	if value := reflect.ValueOf(data); !ok || (value.Kind() == reflect.Pointer && value.IsNil()) {
+		body, err := json.Marshal(&SuccessResponse{Status: StatusSuccess.s, Data: data})
+		return [][]byte{body}, err
+	}
+
+	encoded, err := marshaler.MarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+
+	return [][]byte{[]byte(`{"status":"` + StatusSuccess.s + `","data":`), encoded, []byte("}")}, nil
 }
 
 func ErrorTypeFromStatusCode(statusCode int) string {

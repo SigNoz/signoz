@@ -1,7 +1,6 @@
 import { Dispatch, SetStateAction, useCallback, useMemo } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Drawer } from '@signozhq/ui/drawer';
-import { Form } from 'antd';
 import { invalidateListAccounts } from 'api/generated/services/cloudintegration';
 import { INTEGRATION_TYPES } from 'container/Integrations/constants';
 import { useAccountSettingsModal } from 'hooks/integration/aws/useAccountSettingsModal';
@@ -30,10 +29,8 @@ function AccountSettingsModal({
 	setActiveAccount,
 }: AccountSettingsModalProps): JSX.Element {
 	const {
-		form,
 		isLoading,
 		selectedRegions,
-		includeAllRegions,
 		isSaveDisabled,
 		setSelectedRegions,
 		setIncludeAllRegions,
@@ -68,50 +65,39 @@ function AccountSettingsModal({
 
 	const renderAccountDetails = useCallback(() => {
 		return (
-			<Form
-				form={form}
-				layout="vertical"
-				initialValues={{
-					selectedRegions,
-					includeAllRegions,
-				}}
-			>
-				<div className="account-settings-modal__body">
-					<div className="account-settings-modal__body-account-info">
-						<div className="account-settings-modal__body-account-info-connected-account-details">
-							<div className="account-settings-modal__body-account-info-connected-account-details-title">
-								Connected Account details
-							</div>
-							<div className="account-settings-modal__body-account-info-connected-account-details-account-id">
-								AWS Account:{' '}
-								<span className="account-settings-modal__body-account-info-connected-account-details-account-id-account-id">
-									{account?.providerAccountId}
-								</span>
-							</div>
+			<div className="account-settings-modal__body">
+				<div className="account-settings-modal__body-account-info">
+					<div className="account-settings-modal__body-account-info-connected-account-details">
+						<div className="account-settings-modal__body-account-info-connected-account-details-title">
+							Connected Account details
 						</div>
-					</div>
-
-					<div className="account-settings-modal__body-region-selector">
-						<div className="account-settings-modal__body-region-selector-title">
-							Which regions do you want to monitor?
+						<div className="account-settings-modal__body-account-info-connected-account-details-account-id">
+							AWS Account:{' '}
+							<span className="account-settings-modal__body-account-info-connected-account-details-account-id-account-id">
+								{account?.providerAccountId}
+							</span>
 						</div>
-						<div className="account-settings-modal__body-region-selector-description">
-							Choose only the regions you want SigNoz to monitor.
-						</div>
-
-						<RegionSelector
-							selectedRegions={selectedRegions}
-							setSelectedRegions={setSelectedRegions}
-							setIncludeAllRegions={setIncludeAllRegions}
-						/>
 					</div>
 				</div>
-			</Form>
+
+				<div className="account-settings-modal__body-region-selector">
+					<div className="account-settings-modal__body-region-selector-title">
+						Which regions do you want to monitor?
+					</div>
+					<div className="account-settings-modal__body-region-selector-description">
+						Choose only the regions you want SigNoz to monitor.
+					</div>
+
+					<RegionSelector
+						selectedRegions={selectedRegions}
+						setSelectedRegions={setSelectedRegions}
+						setIncludeAllRegions={setIncludeAllRegions}
+					/>
+				</div>
+			</div>
 		);
 	}, [
-		form,
 		selectedRegions,
-		includeAllRegions,
 		account?.providerAccountId,
 		setSelectedRegions,
 		setIncludeAllRegions,

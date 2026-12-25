@@ -4,7 +4,7 @@ import type { Screens } from './types';
 import { ALL_SCREENS, BREAKPOINTS, readScreens, SCREEN_QUERIES } from './utils';
 
 /**
- * Which antd breakpoints match the viewport. Disabled, it reports every
+ * Which breakpoints match the viewport. Disabled, it reports every
  * breakpoint as matching without touching `matchMedia`.
  */
 export default function useScreens(enabled: boolean): Screens {

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useCopyToClipboard } from 'react-use';
-import { Button, Skeleton, Tooltip } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Skeleton } from '@signozhq/ui/skeleton';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import { useGetIngestionKeys } from 'api/generated/services/gateway';
@@ -134,10 +136,10 @@ export default function OnboardingIngestionDetails(): JSX.Element {
 						<div className="ingestion-key-details-section-key">
 							{isIngestionKeysLoading || isLoadingGlobalConfig ? (
 								<div className="skeleton-container">
-									<Skeleton.Input active className="skeleton-input" />
-									<Skeleton.Input active className="skeleton-input" />
-									<Skeleton.Input active className="skeleton-input" />
-									<Skeleton.Input active className="skeleton-input" />
+									<Skeleton.Input active size="sm" width="100%" />
+									<Skeleton.Input active size="sm" width="100%" />
+									<Skeleton.Input active size="sm" width="100%" />
+									<Skeleton.Input active size="sm" width="100%" />
 								</div>
 							) : (
 								<div className="ingestion-key-region-details-section">
@@ -190,8 +192,6 @@ export default function OnboardingIngestionDetails(): JSX.Element {
 
 											{isErrorGlobalConfig && (
 												<Tooltip
-													rootClassName="ingestion-url-error-tooltip"
-													arrow={false}
 													title={
 														<div className="ingestion-url-error-content">
 															<Typography
@@ -217,9 +217,18 @@ export default function OnboardingIngestionDetails(): JSX.Element {
 															</Typography>
 														</div>
 													}
-													placement="topLeft"
+													side="top"
+													align="start"
 												>
-													<Button type="text" icon={<TriangleAlert size={14} />} />
+													<Button
+														variant="ghost"
+														color="secondary"
+														size="sm"
+														icon
+														aria-label="Ingestion URL error"
+													>
+														<TriangleAlert size={14} />
+													</Button>
 												</Tooltip>
 											)}
 										</div>

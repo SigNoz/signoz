@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { buildRoutePath } from 'lib/router/buildRoutePath';
 import { matchRoute } from 'lib/router/matchRoute';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { Input } from '@signozhq/ui/input';
 import logEvent from 'api/common/logEvent';
 import axios from 'axios';
@@ -25,7 +25,7 @@ interface CreateFunnelProps {
 function CreateFunnel({
 	isOpen,
 	onClose,
-	redirectToDetails,
+	redirectToDetails = true,
 }: CreateFunnelProps): JSX.Element {
 	const [funnelName, setFunnelName] = useState<string>('');
 	const [inputError, setInputError] = useState<string>('');
@@ -33,7 +33,7 @@ function CreateFunnel({
 	const { notifications } = useNotifications();
 	const queryClient = useQueryClient();
 	const { safeNavigate } = useSafeNavigate();
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 
 	const handleCreate = (): void => {
 		createFunnelMutation.mutate(
@@ -55,7 +55,9 @@ function CreateFunnel({
 
 					setFunnelName('');
 					setInputError('');
-					queryClient.invalidateQueries([REACT_QUERY_KEY.GET_FUNNELS_LIST]);
+					queryClient.invalidateQueries({
+						queryKey: [REACT_QUERY_KEY.GET_FUNNELS_LIST],
+					});
 
 					const funnelId = data?.payload?.funnel_id;
 
@@ -109,20 +111,15 @@ function CreateFunnel({
 			okText="Create Funnel"
 			okButtonProps={{
 				icon: <Check size={14} />,
-				loading: createFunnelMutation.isLoading,
-				type: 'primary',
-				className: 'funnel-modal__ok-btn',
+				loading: createFunnelMutation.isPending,
 				onClick: handleCreate,
 				disabled: !funnelName.trim(),
 			}}
 			cancelButtonProps={{
 				icon: <X size={14} />,
-				type: 'text',
-				className: 'funnel-modal__cancel-btn',
 				onClick: handleCancel,
 			}}
 			getContainer={document.getElementById('root') || undefined}
-			destroyOnClose
 		>
 			<div className="funnel-modal-content" data-testid="create-funnel-modal">
 				<span className="funnel-modal-content__label">Enter funnel name</span>
@@ -146,8 +143,4 @@ function CreateFunnel({
 		</SignozModal>
 	);
 }
-
-CreateFunnel.defaultProps = {
-	redirectToDetails: true,
-};
 export default CreateFunnel;

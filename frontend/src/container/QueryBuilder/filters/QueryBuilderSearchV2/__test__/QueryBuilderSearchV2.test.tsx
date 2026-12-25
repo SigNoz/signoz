@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from 'react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
 	render,
 	RenderResult,
@@ -15,7 +15,7 @@ import { TelemetrytypesTelemetryFieldValuesDTO } from 'api/generated/services/si
 import { DynamicVariableSuggestion } from 'providers/Dashboard/store/dynamicVariableSuggestions';
 import { useFieldKeysSuggestion } from 'hooks/querySuggestions/useFieldKeysSuggestion';
 import { useFieldValuesSuggestion } from 'hooks/querySuggestions/useFieldValuesSuggestion';
-import { QueryBuilderContext } from 'providers/QueryBuilder';
+import { QueryBuilderValueProvider } from 'providers/QueryBuilder';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { FieldDataType, TelemetryFieldKey } from 'types/api/v5/queryRange';
 import { DataSource } from 'types/common/queryBuilder';
@@ -82,7 +82,7 @@ const renderWithContext = (props = {}): RenderResult => {
 
 	return render(
 		<QueryClientProvider client={queryClient}>
-			<QueryBuilderContext.Provider
+			<QueryBuilderValueProvider
 				value={
 					{
 						currentQuery: initialQueriesMap.traces,
@@ -91,7 +91,7 @@ const renderWithContext = (props = {}): RenderResult => {
 				}
 			>
 				<QueryBuilderSearchV2 {...mergedProps} />
-			</QueryBuilderContext.Provider>
+			</QueryBuilderValueProvider>
 		</QueryClientProvider>,
 	);
 };

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo } from 'react';
-import { useQuery, useQueryClient } from 'react-query';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { Querybuildertypesv5QueryWarnDataDTO } from 'api/generated/services/sigNoz.schemas';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
@@ -98,7 +98,7 @@ export function K8sExpandedRow<
 	const [, setSelectedItemParams] = useInfraMonitoringSelectedItemParams();
 	const [, setMainOrderBy] = useInfraMonitoringOrderBy();
 	const { safeNavigate } = useSafeNavigate();
-	const location = useAppLocation();
+	const pathname = useAppPathname();
 	const queryClient = useQueryClient();
 
 	const orderByParamKey = useMemo(
@@ -285,7 +285,7 @@ export function K8sExpandedRow<
 			);
 		}
 
-		safeNavigate(`${location.pathname}?${searchParams.toString()}`);
+		safeNavigate(`${pathname}?${searchParams.toString()}`);
 	};
 
 	const total = data?.total ?? 0;

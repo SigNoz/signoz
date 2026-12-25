@@ -1,5 +1,5 @@
-// eslint-disable-next-line signoz/no-antd-components -- Popover/Tooltip not yet migrated for this menu
-import { Popover, Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
 import { Button } from '@signozhq/ui/button';
 import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
@@ -53,6 +53,8 @@ function ListHeader({
 	const setVisibleColumns = useDashboardsListVisibleColumnsStore(
 		(s) => s.setVisibleColumns,
 	);
+
+	const columnsPopover = usePopoverHandle();
 
 	const metadataContent = (
 		<div className={styles.metaPanel}>
@@ -115,169 +117,167 @@ function ListHeader({
 			</Typography>
 			<section className={styles.rightActions}>
 				<Popover
-					trigger="click"
-					content={
-						<div className={styles.sortContent}>
-							<Typography
-								variant="uppercase"
-								size="small"
-								weight="bold"
-								color="tertiary"
-								as="span"
-								display="inline-block"
-								paddingTop={6}
-								paddingRight={8}
-								paddingBottom={3}
-								paddingLeft={7}
-								textOverflow="wrap"
-							>
-								Sort By
-							</Typography>
-							<Button
-								size="md"
-								variant="ghost"
-								color="secondary"
-								width="100%"
-								onClick={(): void => onSortChange(DashboardtypesListSortDTO.name)}
-								testId="sort-by-name"
-								suffix={
-									sortColumn === DashboardtypesListSortDTO.name ? (
-										<Check size={14} />
-									) : undefined
-								}
-							>
-								Name
-							</Button>
-							<Button
-								size="md"
-								variant="ghost"
-								color="secondary"
-								width="100%"
-								onClick={(): void => onSortChange(DashboardtypesListSortDTO.created_at)}
-								testId="sort-by-last-created"
-								suffix={
-									sortColumn === DashboardtypesListSortDTO.created_at ? (
-										<Check size={14} />
-									) : undefined
-								}
-							>
-								Last created
-							</Button>
-							<Button
-								size="md"
-								variant="ghost"
-								color="secondary"
-								width="100%"
-								onClick={(): void => onSortChange(DashboardtypesListSortDTO.updated_at)}
-								testId="sort-by-last-updated"
-								suffix={
-									sortColumn === DashboardtypesListSortDTO.updated_at ? (
-										<Check size={14} />
-									) : undefined
-								}
-							>
-								Last updated
-							</Button>
-							<div className={styles.sortDivider} />
-							<Typography
-								variant="uppercase"
-								size="small"
-								weight="bold"
-								color="tertiary"
-								as="span"
-								display="inline-block"
-								paddingTop={6}
-								paddingRight={8}
-								paddingBottom={3}
-								paddingLeft={7}
-								textOverflow="wrap"
-							>
-								Order
-							</Typography>
-							<Button
-								size="md"
-								variant="ghost"
-								color="secondary"
-								width="100%"
-								onClick={(): void => onOrderChange(DashboardtypesListOrderDTO.asc)}
-								testId="sort-order-asc"
-								suffix={
-									sortOrder === DashboardtypesListOrderDTO.asc ? (
-										<Check size={14} />
-									) : undefined
-								}
-							>
-								Ascending
-							</Button>
-							<Button
-								size="md"
-								variant="ghost"
-								color="secondary"
-								width="100%"
-								onClick={(): void => onOrderChange(DashboardtypesListOrderDTO.desc)}
-								testId="sort-order-desc"
-								suffix={
-									sortOrder === DashboardtypesListOrderDTO.desc ? (
-										<Check size={14} />
-									) : undefined
-								}
-							>
-								Descending
-							</Button>
-						</div>
-					}
-					rootClassName="sortDashboardsPopover"
-					placement="bottomRight"
-					arrow={false}
-				>
-					<Button
-						variant="outlined"
-						color="secondary"
-						size="sm"
-						testId="sort-by"
-						aria-label="Sort"
-						suffix={
-							sortOrder === DashboardtypesListOrderDTO.asc ? (
-								<ArrowUp size={12} />
-							) : (
-								<ArrowDown size={12} />
-							)
-						}
-					>
-						<Typography
-							variant="paragraph"
-							size="base"
-							weight="regular"
-							color="tertiary"
-							as="span"
-							textOverflow="wrap"
-						>
-							Sort:
-						</Typography>{' '}
-						{SORT_LABELS[sortColumn]}{' '}
-					</Button>
-				</Popover>
-
-				<Popover
-					trigger="click"
-					content={metadataContent}
-					rootClassName="configureGroupPopover"
-					placement="bottomRight"
-					arrow={false}
-				>
-					<Tooltip title="Columns">
+					side="bottom"
+					align="end"
+					nativeButton
+					trigger={
 						<Button
-							variant="ghost"
+							variant="outlined"
 							color="secondary"
 							size="sm"
-							icon
-							aria-label="Columns"
-							testId="configure-columns-trigger"
+							testId="sort-by"
+							aria-label="Sort"
+							suffix={
+								sortOrder === DashboardtypesListOrderDTO.asc ? (
+									<ArrowUp size={12} />
+								) : (
+									<ArrowDown size={12} />
+								)
+							}
 						>
-							<Columns3 size={14} />
+							<Typography
+								variant="paragraph"
+								size="base"
+								weight="regular"
+								color="tertiary"
+								as="span"
+								textOverflow="wrap"
+							>
+								Sort:
+							</Typography>{' '}
+							{SORT_LABELS[sortColumn]}{' '}
 						</Button>
-					</Tooltip>
+					}
+				>
+					<div className={styles.sortContent}>
+						<Typography
+							variant="uppercase"
+							size="small"
+							weight="bold"
+							color="tertiary"
+							as="span"
+							display="inline-block"
+							paddingTop={6}
+							paddingRight={8}
+							paddingBottom={3}
+							paddingLeft={7}
+							textOverflow="wrap"
+						>
+							Sort By
+						</Typography>
+						<Button
+							size="md"
+							variant="ghost"
+							color="secondary"
+							width="100%"
+							onClick={(): void => onSortChange(DashboardtypesListSortDTO.name)}
+							testId="sort-by-name"
+							suffix={
+								sortColumn === DashboardtypesListSortDTO.name ? (
+									<Check size={14} />
+								) : undefined
+							}
+						>
+							Name
+						</Button>
+						<Button
+							size="md"
+							variant="ghost"
+							color="secondary"
+							width="100%"
+							onClick={(): void => onSortChange(DashboardtypesListSortDTO.created_at)}
+							testId="sort-by-last-created"
+							suffix={
+								sortColumn === DashboardtypesListSortDTO.created_at ? (
+									<Check size={14} />
+								) : undefined
+							}
+						>
+							Last created
+						</Button>
+						<Button
+							size="md"
+							variant="ghost"
+							color="secondary"
+							width="100%"
+							onClick={(): void => onSortChange(DashboardtypesListSortDTO.updated_at)}
+							testId="sort-by-last-updated"
+							suffix={
+								sortColumn === DashboardtypesListSortDTO.updated_at ? (
+									<Check size={14} />
+								) : undefined
+							}
+						>
+							Last updated
+						</Button>
+						<div className={styles.sortDivider} />
+						<Typography
+							variant="uppercase"
+							size="small"
+							weight="bold"
+							color="tertiary"
+							as="span"
+							display="inline-block"
+							paddingTop={6}
+							paddingRight={8}
+							paddingBottom={3}
+							paddingLeft={7}
+							textOverflow="wrap"
+						>
+							Order
+						</Typography>
+						<Button
+							size="md"
+							variant="ghost"
+							color="secondary"
+							width="100%"
+							onClick={(): void => onOrderChange(DashboardtypesListOrderDTO.asc)}
+							testId="sort-order-asc"
+							suffix={
+								sortOrder === DashboardtypesListOrderDTO.asc ? (
+									<Check size={14} />
+								) : undefined
+							}
+						>
+							Ascending
+						</Button>
+						<Button
+							size="md"
+							variant="ghost"
+							color="secondary"
+							width="100%"
+							onClick={(): void => onOrderChange(DashboardtypesListOrderDTO.desc)}
+							testId="sort-order-desc"
+							suffix={
+								sortOrder === DashboardtypesListOrderDTO.desc ? (
+									<Check size={14} />
+								) : undefined
+							}
+						>
+							Descending
+						</Button>
+					</div>
 				</Popover>
+
+				<Popover handle={columnsPopover} side="bottom" align="end">
+					{metadataContent}
+				</Popover>
+				<Tooltip title="Columns">
+					<span>
+						<Popover.Trigger handle={columnsPopover} nativeButton>
+							<Button
+								variant="ghost"
+								color="secondary"
+								size="sm"
+								icon
+								aria-label="Columns"
+								testId="configure-columns-trigger"
+							>
+								<Columns3 size={14} />
+							</Button>
+						</Popover.Trigger>
+					</span>
+				</Tooltip>
 			</section>
 		</div>
 	);

@@ -28,7 +28,9 @@ import { LogsLoadingFooter } from '@/components/Logs/LogsLoadingFooter/LogsLoadi
 import useScrollToLog from '@/hooks/logs/useScrollToLog';
 import { useCopyLogLink } from '@/hooks/logs/useCopyLogLink';
 import OverlayScrollbar from '@/components/OverlayScrollbar/OverlayScrollbar';
-import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
+import { ESTIMATED_LOG_HEIGHT } from '@/components/Logs/constants';
+import type { VirtualListHandle } from '@/components/VirtualList/types';
+import VirtualList from '@/components/VirtualList/VirtualList';
 import RawLogView from '@/components/Logs/RawLogView';
 import ListLogView from '@/components/Logs/ListLogView';
 
@@ -71,7 +73,7 @@ export function QueryResults({
 	);
 
 	const tableRef = useRef<TanStackTableHandle>(null);
-	const listRef = useRef<VirtuosoHandle>(null);
+	const listRef = useRef<VirtualListHandle>(null);
 
 	const { activeLog, handleSetActiveLog, handleCloseLogDetail, onAddToQuery } =
 		useAuditLogDetail();
@@ -89,7 +91,7 @@ export function QueryResults({
 
 	const handleScrollToLog = useScrollToLog({
 		logs,
-		virtuosoRef: format === 'table' ? tableRef : listRef,
+		listRef: format === 'table' ? tableRef : listRef,
 	});
 
 	const onSetActiveLog = useCallback(
@@ -242,19 +244,21 @@ export function QueryResults({
 								[styles.large]: fontSize === FontSize.LARGE,
 							})}
 						>
-							<OverlayScrollbar isVirtuoso>
-								<Virtuoso
-									data-testid="logs-list-virtuoso-scroller"
-									key={deeplinkActiveLogIndex || 'logs-virtuoso'}
+							<OverlayScrollbar isVirtual>
+								<VirtualList
+									data-testid="logs-list-scroller"
+									key={deeplinkActiveLogIndex || 'logs'}
 									ref={listRef}
-									initialTopMostItemIndex={
-										deeplinkActiveLogIndex !== -1 ? deeplinkActiveLogIndex : 0
-									}
+									initialLocation={{ index: Math.max(deeplinkActiveLogIndex, 0) }}
 									data={logs}
-									endReached={onEndReached}
-									totalCount={logs.length}
+									onEndReached={onEndReached}
+									estimatedItemSize={
+										format === 'raw'
+											? ESTIMATED_LOG_HEIGHT.raw
+											: ESTIMATED_LOG_HEIGHT.list
+									}
 									itemContent={getItemContent}
-									components={isFetching ? { Footer: LogsLoadingFooter } : {}}
+									footer={isFetching && <LogsLoadingFooter />}
 								/>
 							</OverlayScrollbar>
 						</div>

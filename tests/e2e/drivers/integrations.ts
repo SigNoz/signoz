@@ -5,9 +5,9 @@ import {
 	type Response,
 } from '@playwright/test';
 
-import { antdDriver } from './antd';
 import { apiDriver } from './api';
 import { withAuthFlows } from './auth-flows';
+import { comboboxAt } from './combobox';
 import type { ConsoleWatch } from './console';
 import { inputField } from './input';
 import {
@@ -313,7 +313,6 @@ export interface Cloud {
 
 export function cloudDriver(page: Page, provider: CloudProvider): Cloud {
 	const api = apiDriver(page);
-	const antd = antdDriver(page);
 	const base = cloudApi(provider);
 
 	const awsConfig = (regions: string[]): Record<string, unknown> => ({
@@ -398,11 +397,7 @@ export function cloudDriver(page: Page, provider: CloudProvider): Cloud {
 			await expect(select).toBeVisible();
 			if (!((await select.textContent()) ?? '').includes(label!)) {
 				await select.click();
-				const dropdown = await antd.ownDropdown(select);
-				await dropdown
-					.locator('.ant-select-item-option')
-					.filter({ has: page.getByText(label!, { exact: true }) })
-					.click();
+				await page.getByTestId(`cloud-account-selector-item-${accountId}`).click();
 			}
 			await expect(select).toContainText(label!);
 			await expect(page).toHaveURL(new RegExp(`cloudAccountId=${accountId}`));
@@ -503,12 +498,7 @@ export function cloudDriver(page: Page, provider: CloudProvider): Cloud {
 		aws: {
 			pickDeploymentRegion: async (label) => {
 				const select = page.getByTestId('aws-deployment-region-select');
-				await select.click();
-				const dropdown = await antd.ownDropdown(select);
-				await dropdown
-					.locator('.ant-select-item-option')
-					.filter({ has: page.getByText(label, { exact: true }) })
-					.click();
+				await comboboxAt(page, select).pick(label);
 				await expect(select).toContainText(label);
 			},
 

@@ -1,4 +1,4 @@
-import { Select } from 'antd';
+import { Select, SelectItemKind } from '@signozhq/ui/select';
 import { RelativeDurationOptions } from 'container/TopNav/DateTimeSelectionV2/constants';
 import { Time } from 'container/TopNav/DateTimeSelectionV2/types';
 import { TagFilter } from 'types/api/queryBuilder/queryBuilderData';
@@ -12,7 +12,14 @@ function PreviewIntervalSelector({
 	value,
 	onChange,
 }: PreviewIntervalSelectorProps): JSX.Element {
-	const onSelectInterval = (value: unknown): void => onChange(value as Time);
+	const onSelectInterval = (interval: string | undefined): void => {
+		const option = RelativeDurationOptions.find(
+			(option) => option.value === interval,
+		);
+		if (option) {
+			onChange(option.value);
+		}
+	};
 
 	const isEmptyFilter = (previewFilter?.items?.length || 0) < 1;
 
@@ -22,13 +29,17 @@ function PreviewIntervalSelector({
 				<LogsCountInInterval filter={previewFilter} timeInterval={value} />
 			)}
 			<div>
-				<Select value={value} onSelect={onSelectInterval}>
-					{RelativeDurationOptions.map(({ value, label }) => (
-						<Select.Option key={value + label} value={value}>
-							{label}
-						</Select.Option>
-					))}
-				</Select>
+				<Select
+					aria-label="Preview interval"
+					placeholder=""
+					items={RelativeDurationOptions.map(({ value, label }) => ({
+						type: SelectItemKind.Item,
+						value,
+						label,
+					}))}
+					value={value}
+					onChange={onSelectInterval}
+				/>
 			</div>
 		</div>
 	);

@@ -1,4 +1,4 @@
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import Card from 'periscope/components/Card/Card';
 
 export default function AlertRulesLoading(): JSX.Element {

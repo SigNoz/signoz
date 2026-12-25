@@ -1,5 +1,5 @@
 import { Color } from '@signozhq/design-tokens';
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import classNames from 'classnames';
 import { RefreshCcw, SquareArrowOutUpRight } from '@signozhq/icons';
@@ -125,7 +125,13 @@ function Stepper({
 						>
 							You can inspect a new metric or reset the query builder.
 						</Typography>
-						<Button icon={<RefreshCcw size={12} />} onClick={resetInspection}>
+						<Button
+							variant="outlined"
+							color="secondary"
+							size="md"
+							prefix={<RefreshCcw size={12} />}
+							onClick={resetInspection}
+						>
 							Reset query
 						</Button>
 					</>

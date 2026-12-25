@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import {
 	TypesUserListOrderDTO,
@@ -33,7 +34,11 @@ export function useCreatorOptions({
 
 	// Without `list:user` the list isn't fetched: options shrink to "me" and the
 	// page's authors, with bare emails instead of display names.
-	const { data, isFetching, isPreviousData } = useListUsersV3(
+	const {
+		data,
+		isFetching,
+		isPlaceholderData: isPreviousData,
+	} = useListUsersV3(
 		{
 			limit: CREATOR_OPTIONS_LIMIT,
 			sort: TypesUserListSortDTO.email,
@@ -43,7 +48,7 @@ export function useCreatorOptions({
 				? { query: escapeLiteral(debouncedSearchText) }
 				: {}),
 		},
-		{ query: { enabled: canListUsers, keepPreviousData: true } },
+		{ query: { enabled: canListUsers, placeholderData: keepPreviousData } },
 	);
 
 	// The text the shown response answers. `data` stays the previous response

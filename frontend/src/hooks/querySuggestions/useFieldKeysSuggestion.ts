@@ -3,7 +3,7 @@ import {
 	useQuery,
 	UseQueryOptions,
 	UseQueryResult,
-} from 'react-query';
+} from '@tanstack/react-query';
 import { ErrorType } from 'api/generatedAPIInstance';
 import { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import { getFieldKeySuggestions } from 'api/querySuggestions/getFieldKeySuggestions';
@@ -23,7 +23,12 @@ export const toFieldKeys = (
 ): TelemetryFieldKey[] =>
 	Object.values(res?.data?.keys ?? {})
 		.flat()
-		.map((key) => ({ ...key }) as TelemetryFieldKey);
+		.map(
+			(key) =>
+				({
+					...key,
+				}) as TelemetryFieldKey,
+		);
 
 export const getFieldKeysQueryOptions = (
 	fieldKeysConfig: FieldKeysConfig,
@@ -38,7 +43,7 @@ export const getFieldKeysQueryOptions = (
 		getFieldKeySuggestions(fieldKeysConfig, builderQueryType, signal),
 	select: toFieldKeys,
 	staleTime: FIELD_API_CACHE_TIME,
-	cacheTime: FIELD_API_CACHE_TIME,
+	gcTime: FIELD_API_CACHE_TIME,
 	refetchOnMount: false,
 	refetchOnWindowFocus: false,
 });

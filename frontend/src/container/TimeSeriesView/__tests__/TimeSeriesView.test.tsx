@@ -1,8 +1,4 @@
 import { render } from '@testing-library/react';
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
-import configureStore from 'redux-mock-store';
-import store from 'store';
 import { TestRouter } from 'tests/router';
 import { DataSource } from 'types/common/queryBuilder';
 
@@ -62,8 +58,6 @@ jest.mock('api/common/logEvent', () => ({
 	default: jest.fn(),
 }));
 
-const mockStore = configureStore([])({ ...store.getState() });
-
 const rawV5Response = {
 	type: 'time_series',
 	data: { results: [] },
@@ -87,19 +81,17 @@ function renderView(props: {
 }): ReturnType<typeof render> {
 	const { allowExport, withRawV5 = true, onYAxisUnitChange } = props;
 	return render(
-		<Provider store={mockStore}>
-			<TestRouter>
-				<TimeSeriesView
-					isLoading={false}
-					isError={false}
-					isFilterApplied
-					dataSource={DataSource.LOGS}
-					data={makeData(withRawV5)}
-					allowExport={allowExport}
-					onYAxisUnitChange={onYAxisUnitChange}
-				/>
-			</TestRouter>
-		</Provider>,
+		<TestRouter>
+			<TimeSeriesView
+				isLoading={false}
+				isError={false}
+				isFilterApplied
+				dataSource={DataSource.LOGS}
+				data={makeData(withRawV5)}
+				allowExport={allowExport}
+				onYAxisUnitChange={onYAxisUnitChange}
+			/>
+		</TestRouter>,
 	);
 }
 

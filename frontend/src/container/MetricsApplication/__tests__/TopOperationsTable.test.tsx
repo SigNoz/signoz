@@ -1,6 +1,5 @@
-import { QueryClientProvider } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import {
 	act,
 	fireEvent,
@@ -11,10 +10,10 @@ import {
 import useResourceAttribute from 'hooks/useResourceAttribute';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
+import { setAppTime } from 'tests/appTime';
 import { mockAppParams } from 'tests/router-mocks';
 
 import {
-	createMockStore,
 	defaultApiCallExpectation,
 	mockEntryPointData,
 	mockTopOperationsData,
@@ -63,13 +62,13 @@ const ENTRY_POINT_SPANS_TEXT = 'Entrypoint Spans';
 const TOP_OPERATIONS_ENDPOINT = 'top_operations';
 const ENTRY_POINT_OPERATIONS_ENDPOINT = 'entry_point_operations';
 
-const renderComponent = (store = createMockStore()): any =>
+const renderComponent = (): any =>
 	render(
-		<Provider store={store}>
-			<QueryClientProvider client={queryClient}>
+		<QueryClientProvider client={queryClient}>
+			<NuqsTestingAdapter>
 				<TopOperation />
-			</QueryClientProvider>
-		</Provider>,
+			</NuqsTestingAdapter>
+		</QueryClientProvider>,
 	);
 
 // Helper function to wait for initial render and verify basic functionality
@@ -98,6 +97,10 @@ describe('TopOperation API Integration', () => {
 	let apiCalls: { endpoint: string; body: any }[] = [];
 
 	beforeEach(() => {
+		setAppTime({
+			minTime: defaultApiCallExpectation.start,
+			maxTime: defaultApiCallExpectation.end,
+		});
 		jest.clearAllMocks();
 		queryClient.clear();
 		apiCalls = [];

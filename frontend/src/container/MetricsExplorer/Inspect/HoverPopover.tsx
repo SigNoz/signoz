@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Card } from 'antd';
+import { createPortal } from 'react-dom';
 import { Typography } from '@signozhq/ui/typography';
 
 import {
@@ -90,8 +90,8 @@ function HoverPopover({
 		);
 	}, [step, options.timeSeries, metricInspectionAppliedOptions]);
 
-	return (
-		<Card
+	return createPortal(
+		<div
 			className="hover-popover-card"
 			style={{
 				top: options.y + 10,
@@ -136,7 +136,8 @@ function HoverPopover({
 					</Typography>
 				</span>
 			)}
-		</Card>
+		</div>,
+		document.body,
 	);
 }
 

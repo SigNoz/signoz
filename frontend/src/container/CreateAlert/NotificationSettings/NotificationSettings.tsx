@@ -1,7 +1,8 @@
 import { Input } from '@signozhq/ui/input';
-import { Select } from 'antd';
+import { Select, SelectItemKind } from '@signozhq/ui/select';
 import { Typography } from '@signozhq/ui/typography';
 
+import OptionSelect from '../components/OptionSelect/OptionSelect';
 import { useCreateAlertState } from '../context';
 import {
 	RE_NOTIFICATION_CONDITION_OPTIONS,
@@ -13,6 +14,11 @@ import MultipleNotifications from './MultipleNotifications';
 import NotificationMessage from './NotificationMessage';
 
 import './styles.scss';
+
+const CONDITION_ITEMS = RE_NOTIFICATION_CONDITION_OPTIONS.map((option) => ({
+	...option,
+	type: SelectItemKind.Item,
+}));
 
 function NotificationSettings(): JSX.Element {
 	const { notificationSettings, setNotificationSettings } =
@@ -50,7 +56,9 @@ function NotificationSettings(): JSX.Element {
 				}}
 				testId="repeat-notifications-time-input"
 			/>
-			<Select
+			<OptionSelect
+				ariaLabel="Repeat interval unit"
+				width={120}
 				value={notificationSettings.reNotification.unit || null}
 				placeholder="Select unit"
 				disabled={!notificationSettings.reNotification.enabled}
@@ -66,7 +74,7 @@ function NotificationSettings(): JSX.Element {
 						},
 					});
 				}}
-				data-testid="repeat-notifications-unit-select"
+				testId="repeat-notifications-unit-select"
 			/>
 			<Typography
 				variant="paragraph"
@@ -79,11 +87,15 @@ function NotificationSettings(): JSX.Element {
 				while
 			</Typography>
 			<Select
-				mode="multiple"
+				multiple
+				nullable
+				aria-label="Repeat conditions"
+				width={200}
 				value={notificationSettings.reNotification.conditions || null}
 				placeholder="Select conditions"
 				disabled={!notificationSettings.reNotification.enabled}
-				options={RE_NOTIFICATION_CONDITION_OPTIONS}
+				disabledTooltip={undefined}
+				items={CONDITION_ITEMS}
 				onChange={(value): void => {
 					setNotificationSettings({
 						type: 'SET_RE_NOTIFICATION',
@@ -91,11 +103,13 @@ function NotificationSettings(): JSX.Element {
 							enabled: notificationSettings.reNotification.enabled,
 							value: notificationSettings.reNotification.value,
 							unit: notificationSettings.reNotification.unit,
-							conditions: value,
+							conditions: RE_NOTIFICATION_CONDITION_OPTIONS.map(
+								(option) => option.value,
+							).filter((condition) => value.includes(condition)),
 						},
 					});
 				}}
-				data-testid="repeat-notifications-conditions-select"
+				testId="repeat-notifications-conditions-select"
 			/>
 		</div>
 	);

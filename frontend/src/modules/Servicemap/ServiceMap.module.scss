@@ -1,0 +1,29 @@
+.container {
+	:global(.force-graph-container) {
+		overflow: scroll;
+	}
+
+	:global(.force-graph-container .graph-tooltip) {
+		background: black;
+		padding: 1px;
+
+		:global(.keyval) {
+			display: flex;
+
+			:global(.key) {
+				margin-right: 4px;
+			}
+
+			:global(.val) {
+				margin-left: auto;
+			}
+		}
+	}
+}
+
+.emptyState {
+	padding: var(--spacing-12);
+	border: 1px solid var(--l1-border);
+	border-radius: var(--radius);
+	background: var(--l2-background);
+}

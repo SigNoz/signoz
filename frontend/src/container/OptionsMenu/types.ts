@@ -1,4 +1,3 @@
-import { InputNumberProps, RadioProps, SelectProps } from 'antd';
 import { TelemetryFieldKey } from 'api/v5/v5';
 
 export type LogViewMode = 'raw' | 'table' | 'list';
@@ -28,16 +27,27 @@ export interface InitialOptions extends Omit<
 	selectColumns?: string[];
 }
 
+export interface ColumnOption {
+	label: string;
+	value: string;
+}
+
 export type OptionsMenuConfig = {
-	format?: Pick<RadioProps, 'value'> & {
+	format?: {
+		value: LogViewMode;
 		onChange: (value: LogViewMode) => void;
 	};
-	maxLines?: Pick<InputNumberProps, 'value' | 'onChange'>;
+	maxLines?: {
+		value: number;
+		onChange: (value: string | number | null) => void;
+	};
 	fontSize?: FontSizeProps;
-	addColumn?: Pick<
-		SelectProps,
-		'options' | 'onSelect' | 'onFocus' | 'onSearch' | 'onBlur'
-	> & {
+	addColumn?: {
+		options: ColumnOption[];
+		onSelect: (key: string) => void;
+		onFocus: () => void;
+		onSearch: (searchText: string) => void;
+		onBlur: () => void;
 		isFetching: boolean;
 		value: TelemetryFieldKey[];
 		onRemove: (key: string) => void;

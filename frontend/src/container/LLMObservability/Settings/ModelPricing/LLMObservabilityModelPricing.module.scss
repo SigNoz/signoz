@@ -5,32 +5,30 @@
 	flex-direction: column;
 	gap: var(--spacing-8);
 	height: 100%;
+}
 
-	> :global(.ant-tabs) {
+// Every box between the tabs and the panel content fills the remaining height.
+.tabs {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+
+	> *,
+	[role='tabpanel']:not([hidden]) {
+		display: flex;
+		flex-direction: column;
 		flex: 1;
 		min-height: 0;
 	}
+}
 
-	> :global(.ant-tabs) > :global(.ant-tabs-content-holder) {
-		display: flex;
-		flex-direction: column;
-		min-height: 0;
-	}
-
-	> :global(.ant-tabs) :global(.ant-tabs-content) {
-		flex: 1;
-		min-height: 0;
-	}
-
-	:global(.ant-tabs-tabpane) {
-		padding: var(--spacing-0) var(--spacing-8) var(--spacing-8);
-	}
-
-	:global(.ant-tabs-tabpane-active) {
-		display: flex;
-		flex-direction: column;
-		height: 100%;
-	}
+.tabPanel {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+	padding: var(--spacing-0) var(--spacing-8) var(--spacing-8);
 }
 
 .tabLabel {

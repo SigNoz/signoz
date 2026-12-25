@@ -3,7 +3,7 @@ import ROUTES from 'constants/routes';
 import { useAIAssistantActiveChats } from 'container/AIAssistant/hooks/useAIAssistantActiveChats';
 import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import { matchRoute } from 'lib/router/matchRoute';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 
 import StripTabs from '../components/StripTabs/StripTabs';
 import type { StripTabItem } from '../types';
@@ -14,7 +14,7 @@ const UNTITLED = 'New conversation';
 
 /** One tab per open Noz conversation; a dot marks an unseen reply or Noz waiting on the user. */
 function NozActiveChat(): JSX.Element | null {
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 	const isAIAssistantEnabled = useIsAIAssistantEnabled();
 	const isAIAssistantPage = !!matchRoute(pathname, ROUTES.AI_ASSISTANT, {
 		exact: true,

@@ -123,7 +123,9 @@ describe('ChannelForm save', () => {
 
 			// the box is empty on screen, and an empty box must not become an empty
 			// string in the request: that would overwrite the backend's default
-			expect(screen.getByTestId('telegram-message-textarea')).toHaveValue('');
+			expect(screen.getByTestId('telegram-message-textarea-field')).toHaveValue(
+				'',
+			);
 
 			const save = screen.getByTestId('save-channel-button');
 			await waitFor(
@@ -611,7 +613,11 @@ describe('ChannelForm save', () => {
 			await user.click(discard);
 
 			// the test harness stubs `t`, so the modal renders the keys themselves
-			await screen.findByText('discard_changes_title', {}, FIND);
+			await screen.findByRole(
+				'alertdialog',
+				{ name: 'discard_changes_title' },
+				FIND,
+			);
 			expect(onDone).toHaveBeenCalledTimes(1);
 
 			await user.click(
@@ -672,7 +678,7 @@ describe('ChannelForm save', () => {
 			const user = userEvent.setup(NO_DELAY_USER_EVENT);
 			await pickChannelType(user, ChannelKind.telegram);
 
-			expect(screen.getByTestId('telegram-title-textarea')).toHaveValue('');
+			expect(screen.getByTestId('telegram-title-textarea-field')).toHaveValue('');
 
 			await user.type(
 				screen.getByTestId('channel-name-textbox-field'),
@@ -727,9 +733,9 @@ describe('ChannelForm save', () => {
 
 			const teamsTitle =
 				'[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}';
-			expect(screen.getByTestId('title-textarea')).toHaveValue(teamsTitle);
+			expect(screen.getByTestId('title-textarea-field')).toHaveValue(teamsTitle);
 			const description = screen.getByTestId(
-				'description-textarea',
+				'description-textarea-field',
 			) as HTMLTextAreaElement;
 			expect(description.value).toContain(
 				'**Alert:** {{ .Labels.alertname }}{{ if .Labels.severity }} ({{ .Labels.severity }}){{ end }} - {{ .Status }}',

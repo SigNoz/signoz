@@ -1,4 +1,4 @@
-import { useQuery, UseQueryResult } from 'react-query';
+import { useQuery, UseQueryResult } from '@tanstack/react-query';
 import { listNotificationChannels } from 'api/generated/services/channels';
 import {
 	AlertmanagertypesChannelListOrderDTO,
@@ -59,10 +59,10 @@ async function fetchAllChannels(): Promise<ChannelOption[]> {
 }
 
 export function useChannelOptions(): UseChannelOptionsResult {
-	const query = useQuery<ChannelOption[], Error>(
-		CHANNEL_OPTIONS_QUERY_KEY,
-		fetchAllChannels,
-	);
+	const query = useQuery<ChannelOption[], Error>({
+		queryKey: CHANNEL_OPTIONS_QUERY_KEY,
+		queryFn: fetchAllChannels,
+	});
 
 	return { ...query, data: query.data ?? [] };
 }

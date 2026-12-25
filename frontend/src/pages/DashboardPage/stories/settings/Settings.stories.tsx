@@ -70,7 +70,7 @@ export const OverviewUnsavedChanges: Story = {
 			' (v2)',
 		);
 		await userEvent.type(
-			screen.getByTestId('dashboard-desc'),
+			screen.getByTestId('dashboard-desc-field'),
 			' Owned by the platform team.',
 		);
 		await screen.findByText('2 unsaved changes');

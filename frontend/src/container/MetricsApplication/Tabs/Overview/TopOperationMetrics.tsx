@@ -1,6 +1,9 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { ReactNode, useMemo } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import {
+	useAppSelectedTime,
+	useAppTimeRange,
+} from 'store/globalTime/appTimeHooks';
 import { useAppParams } from 'lib/router/useAppParams';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { topOperationMetricsDownloadOptions } from 'container/MetricsApplication/constant';
@@ -13,11 +16,10 @@ import { useNotifications } from 'hooks/useNotifications';
 import useResourceAttribute from 'hooks/useResourceAttribute';
 import { convertRawQueriesToTraceSelectedTags } from 'hooks/useResourceAttribute/utils';
 import { RowData } from 'lib/query/createTableColumnsFromQuery';
-import { AppState } from 'store/reducers';
 import { QueryDataV3 } from 'types/api/widgets/getQuery';
 import { EQueryType } from 'types/common/dashboard';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { v4 as uuid } from 'uuid';
+import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
 
 import { title } from './config';
 import ColumnWithLink from './TableRenderer/ColumnWithLink';
@@ -29,11 +31,8 @@ function TopOperationMetrics(): JSX.Element {
 
 	const { notifications } = useNotifications();
 
-	const {
-		minTime,
-		maxTime,
-		selectedTime: globalSelectedInterval,
-	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
+	const { minTime, maxTime } = useAppTimeRange();
+	const globalSelectedInterval = useAppSelectedTime();
 
 	const { queries } = useResourceAttribute();
 
@@ -62,7 +61,7 @@ function TopOperationMetrics(): JSX.Element {
 
 	const isEmptyWidget = keyOperationWidget.id === PANEL_TYPES.EMPTY_WIDGET;
 
-	const { data, isLoading } = useGetQueryRange(
+	const topOperationsQuery = useGetQueryRange(
 		{
 			selectedTime: keyOperationWidget?.timePreferance,
 			graphType: keyOperationWidget?.panelTypes,
@@ -78,14 +77,18 @@ function TopOperationMetrics(): JSX.Element {
 				minTime,
 				globalSelectedInterval,
 			],
-			keepPreviousData: true,
+			placeholderData: keepPreviousData,
 			enabled: !isEmptyWidget,
 			refetchOnMount: false,
-			onError: (error) => {
-				notifications.error({ message: error.message });
-			},
 		},
 	);
+	const { data, isLoading } = topOperationsQuery;
+
+	useQueryCallbacks(topOperationsQuery, {
+		onError: (error) => {
+			notifications.error({ message: error.message });
+		},
+	});
 
 	const queryTableData = (data?.payload?.data?.newResult?.data?.result ||
 		data?.payload?.data?.result ||

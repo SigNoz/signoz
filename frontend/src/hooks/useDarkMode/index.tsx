@@ -11,31 +11,11 @@ import {
 	useMemo,
 	useState,
 } from 'react';
-import { theme as antdTheme, ThemeConfig } from 'antd';
 import get from 'api/browser/localstorage/get';
 import set from 'api/browser/localstorage/set';
 import { LOCALSTORAGE } from 'constants/localStorage';
 
 import { THEME_MODE } from './constant';
-
-// antd tokens take literal colours, not CSS variables: these mirror the dark
-// design tokens named next to each value.
-const DARK_FIELD: ThemeConfig['token'] = {
-	colorBgContainer: 'rgba(236, 238, 242, 0.035)', // --input-background
-	colorBorder: 'rgba(236, 238, 242, 0.093)', // --l2-border
-	colorTextPlaceholder: '#747b8b', // --l3-foreground
-};
-
-const DARK_ROWS: ThemeConfig['token'] = {
-	controlItemBgHover: 'rgba(236, 238, 242, 0.07)', // --dropdown-item-background-hover
-	controlItemBgActive: 'rgba(78, 116, 248, 0.16)', // --primary-background at 16%
-};
-
-// Translucent: styles.scss blurs what is behind these popups.
-const DARK_POPUP: ThemeConfig['token'] = {
-	...DARK_ROWS,
-	colorBgElevated: 'rgba(35, 38, 46, 0.6)', // --surface-3
-};
 
 export const ThemeContext = createContext({
 	theme: THEME_MODE.DARK,
@@ -147,66 +127,6 @@ export const useIsDarkMode = (): boolean => {
 	const { theme } = useContext(ThemeContext);
 
 	return theme === THEME_MODE.DARK;
-};
-
-export const useThemeConfig = (): ThemeConfig => {
-	const isDarkMode = useIsDarkMode();
-
-	return {
-		algorithm: isDarkMode ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
-		token: {
-			borderRadius: 2,
-			borderRadiusLG: 2,
-			borderRadiusSM: 2,
-			borderRadiusXS: 2,
-			fontFamily: 'Inter',
-			fontSize: 13,
-			colorPrimary: '#4E74F8',
-			colorBgBase: isDarkMode ? '#0B0C0E' : '#fff',
-			colorBgContainer: isDarkMode ? '#121317' : '#fff',
-			colorLink: '#4E74F8',
-			colorPrimaryText: '#3F5ECC',
-		},
-		components: {
-			Dropdown: {
-				colorBgElevated: '#fff',
-				controlItemBgHover: '#fff',
-				...(isDarkMode && { colorBgElevated: '#121317', ...DARK_ROWS }),
-				colorText: isDarkMode ? '#C0C1C3' : '#121317',
-				fontSize: 12,
-			},
-			Select: {
-				colorBgElevated: '#fff',
-				controlItemBgHover: '#fff',
-				...(isDarkMode && { ...DARK_FIELD, ...DARK_POPUP }),
-				boxShadowSecondary: isDarkMode
-					? '4px 10px 16px 2px rgba(0, 0, 0, 0.30)'
-					: '#fff',
-				colorText: isDarkMode ? '#C0C1C3' : '#121317',
-				fontSize: 12,
-			},
-			Button: {
-				paddingInline: 12,
-				fontSize: 12,
-				defaultShadow: 'none',
-				primaryShadow: 'none',
-				dangerShadow: 'none',
-				...(isDarkMode && {
-					defaultBg: 'rgba(236, 238, 242, 0.04)', // --secondary-background
-					defaultBorderColor: 'rgba(236, 238, 242, 0.093)', // --l2-border
-				}),
-			},
-			Input: {
-				colorBorder: '#E9E9E9',
-				...(isDarkMode && DARK_FIELD),
-			},
-			InputNumber: { ...(isDarkMode && DARK_FIELD) },
-			DatePicker: { ...(isDarkMode && { ...DARK_FIELD, ...DARK_POPUP }) },
-			Breadcrumb: {
-				separatorMargin: 4,
-			},
-		},
-	};
 };
 
 export default useThemeMode;

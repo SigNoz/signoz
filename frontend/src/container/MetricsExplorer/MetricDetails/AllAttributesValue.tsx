@@ -1,8 +1,12 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useCopyToClipboard } from 'react-use';
-import { Button, Input, Menu, Popover, Tooltip } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Dropdown, type DropdownItemType } from '@signozhq/ui/dropdown';
+import { Input } from '@signozhq/ui/input';
+import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import { Typography } from '@signozhq/ui/typography';
-import { Check, Copy, Search, SquareArrowOutUpRight } from '@signozhq/icons';
+import { Check, Copy, Search, SquareArrowOutUpRight, X } from '@signozhq/icons';
 
 import MetricDetailsErrorState from './MetricDetailsErrorState';
 import { AllAttributesEmptyTextProps, AllAttributesValueProps } from './types';
@@ -43,14 +47,10 @@ export function AllAttributesValue({
 	filterValue,
 	goToMetricsExploreWithAppliedAttribute,
 }: AllAttributesValueProps): JSX.Element {
-	const [attributePopoverKey, setAttributePopoverKey] = useState<string | null>(
-		null,
-	);
-	const [allValuesOpen, setAllValuesOpen] = useState(false);
 	const [allValuesSearch, setAllValuesSearch] = useState('');
 	const [copiedValue, setCopiedValue] = useState<string | null>(null);
 	const [, copyToClipboard] = useCopyToClipboard();
-	const copyTimerRef = useRef<ReturnType<typeof setTimeout>>();
+	const copyTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
 	const handleCopyWithFeedback = useCallback(
 		(value: string): void => {
@@ -64,45 +64,33 @@ export function AllAttributesValue({
 		[copyToClipboard],
 	);
 
-	const handleMenuItemClick = useCallback(
-		(key: string, attribute: string): void => {
-			switch (key) {
-				case 'open-in-explorer':
-					goToMetricsExploreWithAppliedAttribute(filterKey, attribute);
-					break;
-				case 'copy-value':
-					handleCopyWithFeedback(attribute);
-					break;
-				default:
-					break;
-			}
-			setAttributePopoverKey(null);
-		},
+	const getMenuItems = useCallback(
+		(attribute: string): DropdownItemType[] => [
+			{
+				type: 'item',
+				prefix: <SquareArrowOutUpRight size={14} />,
+				label: 'Open in Metric Explorer',
+				value: 'open-in-explorer',
+				onClick: (): void =>
+					goToMetricsExploreWithAppliedAttribute(filterKey, attribute),
+			},
+			{
+				type: 'item',
+				prefix: <Copy size={14} />,
+				label: 'Copy Value',
+				value: 'copy-value',
+				onClick: (): void => handleCopyWithFeedback(attribute),
+			},
+		],
 		[goToMetricsExploreWithAppliedAttribute, filterKey, handleCopyWithFeedback],
 	);
 
-	const attributePopoverContent = useCallback(
-		(attribute: string) => (
-			<Menu
-				items={[
-					{
-						icon: <SquareArrowOutUpRight size={14} />,
-						label: 'Open in Metric Explorer',
-						key: 'open-in-explorer',
-					},
-					{
-						icon: <Copy size={14} />,
-						label: 'Copy Value',
-						key: 'copy-value',
-					},
-				]}
-				onClick={(info): void => {
-					handleMenuItemClick(info.key, attribute);
-				}}
-			/>
-		),
-		[handleMenuItemClick],
-	);
+	const allValuesHandle = usePopoverHandle((open): void => {
+		if (!open) {
+			setAllValuesSearch('');
+			setCopiedValue(null);
+		}
+	});
 
 	const filteredAllValues = useMemo(
 		() =>
@@ -118,57 +106,79 @@ export function AllAttributesValue({
 		<div className="all-values-popover">
 			<Input
 				placeholder="Search values"
-				size="small"
 				prefix={<Search size={12} />}
 				value={allValuesSearch}
 				onChange={(e): void => setAllValuesSearch(e.target.value)}
-				allowClear
+				suffix={
+					allValuesSearch ? (
+						<Button
+							variant="ghost"
+							color="secondary"
+							size="sm"
+							icon
+							aria-label="Clear search"
+							onClick={(): void => setAllValuesSearch('')}
+						>
+							<X size={12} />
+						</Button>
+					) : undefined
+				}
 			/>
 			<div className="all-values-list">
-				{allValuesOpen &&
-					filteredAllValues.map((attribute) => {
-						const isCopied = copiedValue === attribute;
-						return (
-							<div key={attribute} className="all-values-item">
-								<Typography
-									variant="code"
-									size="small"
-									weight="regular"
-									color="inherit"
-									as="p"
-									minWidth={0}
-									textOverflow="ellipsis"
-								>
-									{attribute}
-								</Typography>
-								<div className="all-values-item-actions">
-									<Tooltip title={isCopied ? 'Copied!' : 'Copy value'}>
-										<Button
-											type="text"
-											size="small"
-											className={isCopied ? 'copy-success' : ''}
-											icon={isCopied ? <Check size={12} /> : <Copy size={12} />}
-											onClick={(): void => {
-												handleCopyWithFeedback(attribute);
-											}}
-										/>
-									</Tooltip>
-									<Tooltip title="Open in Metric Explorer">
-										<Button
-											type="text"
-											size="small"
-											icon={<SquareArrowOutUpRight size={12} />}
-											onClick={(): void => {
-												goToMetricsExploreWithAppliedAttribute(filterKey, attribute);
-												setAllValuesOpen(false);
-											}}
-										/>
-									</Tooltip>
-								</div>
+				{filteredAllValues.map((attribute) => {
+					const isCopied = copiedValue === attribute;
+					return (
+						<div key={attribute} className="all-values-item">
+							<Typography
+								variant="code"
+								size="small"
+								weight="regular"
+								color="inherit"
+								as="p"
+								minWidth={0}
+								textOverflow="ellipsis"
+							>
+								{attribute}
+							</Typography>
+							<div className="all-values-item-actions">
+								<Tooltip title={isCopied ? 'Copied!' : 'Copy value'}>
+									<Button
+										variant="ghost"
+										color="secondary"
+										size="sm"
+										icon
+										aria-label="Copy value"
+										onClick={(): void => {
+											handleCopyWithFeedback(attribute);
+										}}
+									>
+										{isCopied ? (
+											<Check size={12} color="var(--bg-forest-500)" />
+										) : (
+											<Copy size={12} />
+										)}
+									</Button>
+								</Tooltip>
+								<Tooltip title="Open in Metric Explorer">
+									<Button
+										variant="ghost"
+										color="secondary"
+										size="sm"
+										icon
+										aria-label="Open in Metric Explorer"
+										onClick={(): void => {
+											goToMetricsExploreWithAppliedAttribute(filterKey, attribute);
+											allValuesHandle.close();
+										}}
+									>
+										<SquareArrowOutUpRight size={12} />
+									</Button>
+								</Tooltip>
 							</div>
-						);
-					})}
-				{allValuesOpen && filteredAllValues.length === 0 && (
+						</div>
+					);
+				})}
+				{filteredAllValues.length === 0 && (
 					<Typography
 						variant="paragraph"
 						size="base"
@@ -193,20 +203,13 @@ export function AllAttributesValue({
 				const isCopied = copiedValue === attribute;
 				return (
 					<div key={attribute} className="all-attributes-value-item">
-						<Popover
-							content={attributePopoverContent(attribute)}
-							trigger="click"
-							overlayClassName="metric-details-popover attribute-value-popover-overlay"
-							open={attributePopoverKey === `${filterKey}-${attribute}`}
-							onOpenChange={(open): void => {
-								if (!open) {
-									setAttributePopoverKey(null);
-								} else {
-									setAttributePopoverKey(`${filterKey}-${attribute}`);
-								}
-							}}
+						<Dropdown
+							nativeButton
+							items={getMenuItems(attribute)}
+							side="top"
+							align="center"
 						>
-							<Button type="text">
+							<Button variant="solid" color="secondary" size="sm" maxWidth="100%">
 								<Typography
 									variant="code"
 									size="base"
@@ -219,7 +222,7 @@ export function AllAttributesValue({
 									{attribute}
 								</Typography>
 							</Button>
-						</Popover>
+						</Dropdown>
 						{isCopied && (
 							<span className="copy-feedback">
 								<Check size={12} />
@@ -230,21 +233,17 @@ export function AllAttributesValue({
 			})}
 			{filterValue.length > INITIAL_VISIBLE_COUNT && (
 				<Popover
-					content={allValuesPopoverContent}
-					trigger="click"
-					open={allValuesOpen}
-					onOpenChange={(open): void => {
-						setAllValuesOpen(open);
-						if (!open) {
-							setAllValuesSearch('');
-							setCopiedValue(null);
-						}
-					}}
-					overlayClassName="metric-details-popover all-values-popover-overlay"
+					handle={allValuesHandle}
+					nativeButton
+					side="top"
+					align="center"
+					trigger={
+						<Button variant="link" color="primary" size="sm">
+							All values ({filterValue.length})
+						</Button>
+					}
 				>
-					<Button type="text" className="all-values-button">
-						All values ({filterValue.length})
-					</Button>
+					{allValuesPopoverContent}
 				</Popover>
 			)}
 		</div>

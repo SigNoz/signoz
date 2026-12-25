@@ -1,6 +1,6 @@
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { navigate } from 'lib/router/navigation';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import SignozModal from 'components/SignozModal/SignozModal';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
@@ -12,7 +12,6 @@ import { Trash2, X } from '@signozhq/icons';
 import { FunnelStepData } from 'types/api/traceFunnels';
 
 import '../RenameFunnel/RenameFunnel.styles.scss';
-import './DeleteFunnel.styles.scss';
 
 interface DeleteFunnelProps {
 	isOpen: boolean;
@@ -25,13 +24,13 @@ function DeleteFunnel({
 	isOpen,
 	onClose,
 	funnelId,
-	shouldRedirectToTracesListOnDeleteSuccess,
+	shouldRedirectToTracesListOnDeleteSuccess = true,
 }: DeleteFunnelProps): JSX.Element {
 	const deleteFunnelMutation = useDeleteFunnel();
 	const { notifications } = useNotifications();
 	const queryClient = useQueryClient();
 
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 
 	// localStorage hook for funnel steps
 	const localStorageKey = `${LOCALSTORAGE.FUNNEL_STEPS}_${funnelId}`;
@@ -59,7 +58,9 @@ function DeleteFunnel({
 						navigate(ROUTES.TRACES_FUNNELS);
 						return;
 					}
-					queryClient.invalidateQueries([REACT_QUERY_KEY.GET_FUNNELS_LIST]);
+					queryClient.invalidateQueries({
+						queryKey: [REACT_QUERY_KEY.GET_FUNNELS_LIST],
+					});
 				},
 				onError: () => {
 					notifications.error({
@@ -84,19 +85,15 @@ function DeleteFunnel({
 			cancelText="Cancel"
 			okText="Delete Funnel"
 			okButtonProps={{
+				color: 'danger',
 				icon: <Trash2 size={14} />,
-				loading: deleteFunnelMutation.isLoading,
-				type: 'primary',
-				className: 'funnel-modal__ok-btn',
+				loading: deleteFunnelMutation.isPending,
 				onClick: handleDelete,
 			}}
 			cancelButtonProps={{
 				icon: <X size={14} />,
-				type: 'text',
-				className: 'funnel-modal__cancel-btn',
 				onClick: handleCancel,
 			}}
-			destroyOnClose
 		>
 			<div className="delete-funnel-modal-content">
 				Deleting the funnel would stop further analytics using this funnel. This is
@@ -105,9 +102,5 @@ function DeleteFunnel({
 		</SignozModal>
 	);
 }
-
-DeleteFunnel.defaultProps = {
-	shouldRedirectToTracesListOnDeleteSuccess: true,
-};
 
 export default DeleteFunnel;

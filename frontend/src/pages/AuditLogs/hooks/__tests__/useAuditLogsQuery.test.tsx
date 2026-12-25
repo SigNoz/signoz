@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { setAppTime } from 'tests/appTime';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { UseCopyLogLink } from 'hooks/logs/types';
@@ -9,7 +10,6 @@ import { act, AllTheProviders, renderHook, waitFor } from 'tests/test-utils';
 import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import APIError from 'types/api/error';
-import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { buildLog } from '../../__tests__/buildLog';
 import { useAuditLogsQuery } from '../useAuditLogsQuery';
@@ -24,26 +24,12 @@ type QueryBuilder = ReturnType<typeof useQueryBuilder>;
 
 const stagedQuery: Query = { ...initialQueriesMap.logs, id: 'query-a' };
 
-const GLOBAL_TIME_DEFAULTS = {
-	loading: false,
-	selectedTime: '15m',
-	isAutoRefreshDisabled: false,
-	selectedAutoRefreshInterval: '',
-} satisfies Omit<GlobalReducer, 'minTime' | 'maxTime'>;
-
-let timeRange = { minTime: 1_000, maxTime: 2_000 };
 let pageRows: Record<number, number> = {};
 let gate: Promise<void> | null = null;
 const requests: Query[] = [];
 
 function Wrapper({ children }: { children: ReactNode }): JSX.Element {
-	return (
-		<AllTheProviders
-			reduxState={{ globalTime: { ...GLOBAL_TIME_DEFAULTS, ...timeRange } }}
-		>
-			{children}
-		</AllTheProviders>
-	);
+	return <AllTheProviders>{children}</AllTheProviders>;
 }
 
 function buildResponse(
@@ -109,7 +95,7 @@ function offsetOf(query: Query): number {
 }
 
 beforeEach(() => {
-	timeRange = { minTime: 1_000, maxTime: 2_000 };
+	setAppTime({ minTime: 1_000, maxTime: 2_000, selectedTime: '15m' });
 	pageRows = { 0: PAGE_SIZE, 100: 40 };
 	gate = null;
 	requests.length = 0;
@@ -286,7 +272,7 @@ describe('useAuditLogsQuery', () => {
 			act(() => result.current.onEndReached());
 			await waitFor(() => expect(result.current.logs).toHaveLength(140));
 			pageRows = { 0: 5 };
-			timeRange = nextRange;
+			setAppTime(nextRange);
 
 			rerender();
 

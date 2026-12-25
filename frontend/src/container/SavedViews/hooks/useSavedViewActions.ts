@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@signozhq/ui/toast';
 import {
 	useCreateSavedView,
@@ -15,11 +15,12 @@ import { ErrorType } from 'api/generatedAPIInstance';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import useOptionsMenu from 'container/OptionsMenu/useOptionsMenu';
+import { useGetCurrentQuery } from 'hooks/queryBuilder/useGetCurrentQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useGetSavedViewParams } from 'hooks/saveViews/useGetSavedViewParams';
 import { useHandleExplorerTabChange } from 'hooks/useHandleExplorerTabChange';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { usePreferenceSlice } from 'providers/preferences/context/usePreferenceSlice';
 import {
 	hasPreferences,
@@ -53,10 +54,11 @@ export function useSavedViewActions(
 	source: SavedviewtypesSourceDTO,
 ): UseSavedViewActionsResult {
 	const queryClient = useQueryClient();
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 	const { safeNavigate } = useSafeNavigate();
-	const { currentQuery, stagedQuery, panelType, redirectWithQueryBuilderData } =
+	const { stagedQuery, panelType, redirectWithQueryBuilderData } =
 		useQueryBuilder();
+	const getCurrentQuery = useGetCurrentQuery();
 	const { handleExplorerTabChange } = useHandleExplorerTabChange();
 	const { setLastUsedView, clearLastUsedView } = useLastUsedView(source);
 	const { viewKey } = useGetSavedViewParams();
@@ -71,9 +73,9 @@ export function useSavedViewActions(
 	});
 	const preferenceSlice = usePreferenceSlice(source);
 
-	const { mutateAsync: createSavedView, isLoading: isCreating } =
+	const { mutateAsync: createSavedView, isPending: isCreating } =
 		useCreateSavedView();
-	const { mutateAsync: updateSavedView, isLoading: isUpdating } =
+	const { mutateAsync: updateSavedView, isPending: isUpdating } =
 		useUpdateSavedView();
 
 	const invalidateViews = useCallback(
@@ -84,13 +86,13 @@ export function useSavedViewActions(
 	const toCurrentSpec = useCallback(
 		(displayName: string, color?: string): SavedviewtypesSavedViewSpecDTO =>
 			toSavedViewSpec({
-				query: stagedQuery ?? currentQuery,
+				query: stagedQuery ?? getCurrentQuery(),
 				panelType: viewPanelType,
 				displayName,
 				options: hasOptions ? options : undefined,
 				color,
 			}),
-		[stagedQuery, currentQuery, viewPanelType, hasOptions, options],
+		[stagedQuery, getCurrentQuery, viewPanelType, hasOptions, options],
 	);
 
 	const selectView = useCallback(
@@ -156,7 +158,7 @@ export function useSavedViewActions(
 					},
 				});
 				await invalidateViews();
-				redirectWithQueryBuilderData(stagedQuery ?? currentQuery, {
+				redirectWithQueryBuilderData(stagedQuery ?? getCurrentQuery(), {
 					[QueryParams.viewKey]: data.id,
 				});
 				setLastUsedView(data.id, displayName);
@@ -186,7 +188,7 @@ export function useSavedViewActions(
 			invalidateViews,
 			redirectWithQueryBuilderData,
 			stagedQuery,
-			currentQuery,
+			getCurrentQuery,
 			setLastUsedView,
 			logSavedViewEvent,
 		],

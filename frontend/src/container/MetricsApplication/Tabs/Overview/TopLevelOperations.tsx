@@ -3,7 +3,8 @@ import axios from 'axios';
 import { SOMETHING_WENT_WRONG } from 'constants/api';
 import Graph from 'container/WidgetCard/Card';
 import { SERVICE_DETAIL_DRILLDOWN_ENABLED } from 'container/MetricsApplication/constant';
-import { Card, GraphContainer } from 'container/MetricsApplication/styles';
+import styles from 'container/MetricsApplication/MetricsApplication.module.scss';
+import { Card } from 'container/MetricsApplication/Cards';
 import { OnClickPluginOpts } from 'lib/uPlotLib/plugins/onClickPlugin';
 import { Widgets } from 'types/api/widgets/widget';
 
@@ -33,7 +34,7 @@ function TopLevelOperation({
 						: SOMETHING_WENT_WRONG}
 				</Typography>
 			) : (
-				<GraphContainer>
+				<div className={styles.graphContainer}>
 					<Graph
 						widget={widget}
 						onClickHandler={handleGraphClick(opName)}
@@ -41,7 +42,7 @@ function TopLevelOperation({
 						isQueryEnabled={!topLevelOperationsIsLoading}
 						enableDrillDown={SERVICE_DETAIL_DRILLDOWN_ENABLED}
 					/>
-				</GraphContainer>
+				</div>
 			)}
 		</Card>
 	);

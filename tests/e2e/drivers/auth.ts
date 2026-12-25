@@ -35,6 +35,24 @@ const contextDefaults: { baseURL?: string } = process.env.SIGNOZ_E2E_BASE_URL
 type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
 const storageByUser = new Map<string, Promise<StorageState>>();
 
+/**
+ * The app opens at the pin this browser saw last, and it loaded once before
+ * `pinSidenav` ran.
+ */
+function withPinnedSidenav(state: StorageState): StorageState {
+	const name = storageKey('sidenav_pinned');
+	return {
+		...state,
+		origins: state.origins.map((origin) => ({
+			...origin,
+			localStorage: [
+				...origin.localStorage.filter((item) => item.name !== name),
+				{ name, value: 'true' },
+			],
+		})),
+	};
+}
+
 async function login(page: Page, user: User): Promise<void> {
 	if (!user.email || !user.password) {
 		throw new Error(
@@ -43,9 +61,9 @@ async function login(page: Page, user: User): Promise<void> {
 		);
 	}
 	await page.goto('/login?password=Y');
-	await page.getByTestId('email').fill(user.email);
+	await page.getByTestId('email-field').fill(user.email);
 	await page.getByTestId('initiate_login').click();
-	await page.getByTestId('password').fill(user.password);
+	await page.getByTestId('password-field').fill(user.password);
 	await page.getByRole('button', { name: 'Sign in with Password' }).click();
 	// Post-login lands somewhere different depending on whether the org is
 	// licensed (onboarding flow on ENTERPRISE) or not (legacy "Hello there"
@@ -99,7 +117,7 @@ export function storageStateFor(
 		const page = await ctx.newPage();
 		await login(page, user);
 		await pinSidenav(page);
-		const state = await ctx.storageState();
+		const state = withPinnedSidenav(await ctx.storageState());
 		await ctx.close();
 		return state;
 	})();

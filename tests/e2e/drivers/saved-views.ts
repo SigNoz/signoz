@@ -423,7 +423,7 @@ export function savedViewsFor(page: Page): SavedViews {
 				.filter({ has: page.locator('svg') }),
 		logsMaxLines: () => inputField(formatMenu(), 'max-lines-per-row'),
 		logsFontSize: () => formatMenu().getByTestId('font-size-select'),
-		explorerTab: (tab) => page.locator(`.${tab}-view-tab`),
+		explorerTab: (tab) => tid(`explorer-view-${tab}`),
 		documentId: () => page.evaluate(() => performance.timeOrigin),
 		queryBar: () =>
 			page.locator('.query-where-clause-editor .cm-content').first(),

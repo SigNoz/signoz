@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from 'react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useAppLocation } from 'lib/router/useAppLocation';
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import Space from 'periscope/components/Space/Space';
 import { Divider } from '@signozhq/ui/divider';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import getNextPrevId from 'api/errors/getNextPrevId';
-import Editor from 'components/Editor';
+import CodeEditor from 'components/CodeEditor';
 import { ResizeTable } from 'components/ResizeTable';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { getNanoSeconds } from 'container/AllError/utils';
@@ -23,7 +23,7 @@ import { isModifierKeyPressed } from 'utils/app';
 import { openInNewTab } from 'utils/navigation';
 
 import { keyToExclude } from './config';
-import { DashedContainer, EditorContainer, EventContainer } from './styles';
+import styles from './ErrorDetails.module.scss';
 
 import './styles.scss';
 
@@ -39,8 +39,8 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 	const errorType = params.get(urlKey.exceptionType);
 	const timestamp = params.get(urlKey.timestamp);
 
-	const { data: nextPrevData, status: nextPrevStatus } = useQuery(
-		[
+	const { data: nextPrevData, isLoading: isNextPrevLoading } = useQuery({
+		queryKey: [
 			idPayload.errorId,
 			idPayload.groupID,
 			idPayload.timestamp,
@@ -49,15 +49,14 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 			errorType,
 			timestamp,
 		],
-		{
-			queryFn: () =>
-				getNextPrevId({
-					errorID: errorId || idPayload.errorId,
-					groupID: idPayload.groupID,
-					timestamp: timestamp || getNanoSeconds(idPayload.timestamp),
-				}),
-		},
-	);
+
+		queryFn: () =>
+			getNextPrevId({
+				errorID: errorId || idPayload.errorId,
+				groupID: idPayload.groupID,
+				timestamp: timestamp || getNanoSeconds(idPayload.timestamp),
+			}),
+	});
 
 	const errorDetail = idPayload;
 
@@ -174,7 +173,7 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 			</Typography>
 			<Divider />
 
-			<EventContainer>
+			<div className={styles.eventContainer}>
 				<div>
 					<Typography
 						variant="paragraph"
@@ -204,9 +203,13 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 				<div>
 					<Space align="end" direction="horizontal">
 						<Button
-							data-testid="error-details-older"
-							loading={nextPrevStatus === 'loading'}
+							variant="outlined"
+							color="secondary"
+							size="md"
+							testId="error-details-older"
+							loading={isNextPrevLoading}
 							disabled={nextPrevData?.payload?.prevErrorID.length === 0}
+							disabledTooltip={undefined}
 							onClick={(): Promise<void> =>
 								onClickErrorIdHandler(
 									nextPrevData?.payload?.prevErrorID || '',
@@ -217,9 +220,13 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 							{t('older')}
 						</Button>
 						<Button
-							data-testid="error-details-newer"
-							loading={nextPrevStatus === 'loading'}
+							variant="outlined"
+							color="secondary"
+							size="md"
+							testId="error-details-newer"
+							loading={isNextPrevLoading}
 							disabled={nextPrevData?.payload?.nextErrorID.length === 0}
+							disabledTooltip={undefined}
 							onClick={(): Promise<void> =>
 								onClickErrorIdHandler(
 									nextPrevData?.payload?.nextErrorID || '',
@@ -231,9 +238,9 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 						</Button>
 					</Space>
 				</div>
-			</EventContainer>
+			</div>
 
-			<DashedContainer>
+			<div className={styles.dashedContainer}>
 				<Typography
 					variant="paragraph"
 					size="base"
@@ -245,13 +252,15 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 					{t('see_trace_graph')}
 				</Typography>
 				<Button
-					data-testid="error-details-view-trace"
+					variant="solid"
+					color="primary"
+					size="md"
+					testId="error-details-view-trace"
 					onClick={onClickTraceHandler}
-					type="primary"
 				>
 					{t('see_error_in_trace_graph')}
 				</Button>
-			</DashedContainer>
+			</div>
 
 			<Typography
 				variant="label"
@@ -265,14 +274,24 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 				{t('stack_trace')}
 			</Typography>
 			<div className="error-container" data-testid="error-details-stacktrace">
-				<Editor value={stackTraceValue} readOnly />
+				<CodeEditor
+					value={stackTraceValue}
+					readOnly
+					height="40vh"
+					fontSize={16}
+					lineHeight={22}
+					wrapLines={false}
+				/>
 			</div>
 
-			<EditorContainer data-testid="error-details-attributes-table">
+			<div
+				className={styles.editorContainer}
+				data-testid="error-details-attributes-table"
+			>
 				<Space direction="vertical">
-					<ResizeTable columns={columns} tableLayout="fixed" dataSource={data} />
+					<ResizeTable columns={columns} dataSource={data} />
 				</Space>
-			</EditorContainer>
+			</div>
 		</div>
 	);
 }

@@ -1,0 +1,8 @@
+.refreshText {
+	padding-right: 8px;
+	visibility: visible;
+
+	&.isHidden {
+		visibility: hidden;
+	}
+}

@@ -1,14 +1,14 @@
-import { useMemo, useRef } from 'react';
-import { Select, Skeleton, Table } from 'antd';
+import { useMemo } from 'react';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import cx from 'classnames';
 import { Button } from '@signozhq/ui/button';
+import { Select, SelectItemKind } from '@signozhq/ui/select';
 import { ChevronLeft, ChevronRight } from '@signozhq/icons';
 import {
 	type DashboardtypesListPanelSpecDTO,
 	TelemetrytypesSignalDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import LogDetail from 'components/LogDetail';
-import { useResizeObserver } from 'hooks/useDimensions';
 import { useTimezone } from 'providers/Timezone';
 import { prepareRawTable } from 'pages/DashboardPage/DashboardContainer/queryV5/prepareRawTable';
 import { getRawResults } from 'pages/DashboardPage/DashboardContainer/queryV5/v5ResponseData';
@@ -19,7 +19,8 @@ import { PanelRendererProps } from '../../types/rendererProps';
 import { useResizableColumns } from '../../hooks/useResizableColumns';
 import { getBuilderQueries } from '../../utils/getBuilderQueries';
 import NoData from '../../components/NoData/NoData';
-import { computeTableLayout, filterTableRows } from '../../utils/recordTable';
+import RecordTable from '../../components/ResizableTable/RecordTable';
+import { filterTableRows } from '../../utils/recordTable';
 
 import { buildListColumns } from './columns';
 import { useListRowInteraction } from './useListRowInteraction';
@@ -39,11 +40,6 @@ function ListPanelRenderer({
 	pagination,
 	isPreviousData = false,
 }: PanelRendererProps<'signoz/ListPanel'>): JSX.Element {
-	// Pin the header while the body scrolls (shared with the Table kind).
-	const containerRef = useRef<HTMLDivElement>(null);
-	const { height } = useResizeObserver(containerRef);
-	const { scrollY } = useMemo(() => computeTableLayout(height), [height]);
-
 	// `panel` is narrowed to this kind by PanelRendererProps, so no cast needed.
 	const spec = useMemo<DashboardtypesListPanelSpecDTO>(
 		() => panel.spec.plugin.spec,
@@ -84,7 +80,7 @@ function ListPanelRenderer({
 	);
 
 	// User-resizable columns, persisted per panel.
-	const { columns: resizableColumns, components } = useResizableColumns({
+	const { columns: resizableColumns } = useResizableColumns({
 		panelId,
 		columns,
 		flexColumns: BODY_FLEX_COLUMNS,
@@ -126,7 +122,7 @@ function ListPanelRenderer({
 				...col,
 				render: (): JSX.Element => (
 					<div data-testid="list-panel-skeleton">
-						<Skeleton.Input active block size="small" />
+						<Skeleton.Input size="sm" active width="100%" />
 					</div>
 				),
 			})),
@@ -141,33 +137,20 @@ function ListPanelRenderer({
 	);
 
 	return (
-		<div
-			ref={containerRef}
-			data-testid="list-panel-renderer"
-			className={PanelStyles.panelContainer}
-		>
+		<div data-testid="list-panel-renderer" className={PanelStyles.panelContainer}>
 			{!table || dataSource.length === 0 ? (
 				<NoData isFetching={isFetching} onRetry={refetch} panel={panel} />
 			) : (
 				<>
-					<div
-						className={cx(styles.container, {
+					<RecordTable
+						className={cx({
 							[styles.logRows]: signal === TelemetrytypesSignalDTO.logs,
 							[styles.traceRows]: signal === TelemetrytypesSignalDTO.traces,
 						})}
-					>
-						<Table
-							size="small"
-							tableLayout="fixed"
-							columns={isPreviousData ? skeletonColumns : resizableColumns}
-							components={components}
-							dataSource={isPreviousData ? skeletonRows : filteredDataSource}
-							pagination={false}
-							// Vertical scroll only; `x: 'max-content'` forced a content-width min that pushed columns off-screen.
-							scroll={{ y: scrollY }}
-							onRow={isPreviousData ? undefined : onRow}
-						/>
-					</div>
+						columns={isPreviousData ? skeletonColumns : resizableColumns}
+						rows={isPreviousData ? skeletonRows : filteredDataSource}
+						onRow={isPreviousData ? undefined : onRow}
+					/>
 					{showPager && pagination && (
 						<div className={styles.pager} data-testid="list-panel-pager">
 							<Button
@@ -201,17 +184,20 @@ function ListPanelRenderer({
 							>
 								<ChevronRight size={14} />
 							</Button>
-							<Select<number>
-								size="small"
-								className={styles.pageSize}
-								value={pagination.pageSize}
-								onChange={(value): void => pagination.setPageSize(value)}
-								data-testid="list-panel-page-size"
-								options={pagination.pageSizeOptions.map((count) => ({
-									value: count,
-									label: `${count} / page`,
-								}))}
-							/>
+							<div className={styles.pageSize}>
+								<Select
+									aria-label="Page size"
+									placeholder="Page size"
+									value={String(pagination.pageSize)}
+									onChange={(value): void => pagination.setPageSize(Number(value))}
+									testId="list-panel-page-size"
+									items={pagination.pageSizeOptions.map((count) => ({
+										type: SelectItemKind.Item,
+										value: String(count),
+										label: `${count} / page`,
+									}))}
+								/>
+							</div>
 						</div>
 					)}
 				</>

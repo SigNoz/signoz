@@ -1,0 +1,50 @@
+// The CodeMirror theme in `extensions/theme` reads these, and it can't see SCSS.
+.codeEditor {
+	--code-editor-key: var(--text-vanilla-400);
+	--code-editor-string: var(--text-robin-400);
+	--code-editor-number: var(--text-forest-300);
+	--code-editor-keyword: var(--text-sienna-400);
+	--code-editor-comment: var(--l3-foreground);
+	--code-editor-selection: color-mix(
+		in srgb,
+		var(--bg-robin-500) 35%,
+		transparent
+	);
+	--code-editor-match: color-mix(in srgb, var(--bg-robin-500) 20%, transparent);
+	--code-editor-search-match: color-mix(
+		in srgb,
+		var(--bg-amber-500) 35%,
+		transparent
+	);
+	--code-editor-search-match-border: var(--bg-amber-500);
+	--code-editor-active-line: var(--l1-border);
+
+	position: relative;
+	width: 100%;
+	min-height: 0;
+	background: var(--code-editor-background, var(--l1-background));
+}
+
+// stylelint-disable-next-line selector-pseudo-class-disallowed-list -- the theme class is on body
+:global(body.lightMode) .codeEditor {
+	--code-editor-key: var(--text-cherry-700);
+	--code-editor-string: var(--text-robin-600);
+	--code-editor-number: var(--text-forest-700);
+	--code-editor-keyword: var(--text-robin-700);
+}
+
+.view {
+	height: 100%;
+
+	> div {
+		height: 100%;
+	}
+}
+
+.loading {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	color: var(--l1-foreground);
+}

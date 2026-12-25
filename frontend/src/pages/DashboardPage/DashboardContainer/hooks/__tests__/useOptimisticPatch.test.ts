@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { useMutation, useQueryClient } from 'react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports -- the hook's own test mocks and asserts the underlying patchDashboardV2 call.
 import { patchDashboardV2 } from 'api/generated/services/dashboard';
 import type { GetDashboardV2200 } from 'api/generated/services/sigNoz.schemas';
@@ -9,7 +9,7 @@ import { useOptimisticPatch } from '../useOptimisticPatch';
 
 const QUERY_KEY = ['/api/v2/dashboards/dash-1'];
 
-jest.mock('react-query', () => ({
+jest.mock('@tanstack/react-query', () => ({
 	useMutation: jest.fn(),
 	useQueryClient: jest.fn(),
 }));
@@ -36,7 +36,7 @@ const queryClient = {
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-let captured: { fn: (ops: any) => unknown; options: any };
+let captured: { fn: (variables: any) => unknown; options: any };
 let mockMutateAsync: jest.Mock;
 
 function dashboardEnvelope(name: string): GetDashboardV2200 {
@@ -51,21 +51,23 @@ const replaceNameOp = {
 	value: 'B',
 };
 
+const variables = { id: 'dash-1', ops: [replaceNameOp] };
+
 beforeEach(() => {
 	jest.clearAllMocks();
 	mockReadOnly = false;
 	mockMutateAsync = jest.fn().mockResolvedValue(undefined);
 	(useQueryClient as jest.Mock).mockReturnValue(queryClient);
-	(useMutation as jest.Mock).mockImplementation((fn, options) => {
-		captured = { fn, options };
-		return { mutateAsync: mockMutateAsync, isLoading: false };
+	(useMutation as jest.Mock).mockImplementation((options) => {
+		captured = { fn: options.mutationFn, options };
+		return { mutateAsync: mockMutateAsync, isPending: false };
 	});
 	renderHook(() => useOptimisticPatch());
 });
 
 describe('useOptimisticPatch', () => {
 	it('mutationFn sends the ops to patchDashboardV2 for the current dashboard', () => {
-		captured.fn([replaceNameOp]);
+		captured.fn(variables);
 		expect(patchDashboardV2).toHaveBeenCalledWith({ id: 'dash-1' }, [
 			replaceNameOp,
 		]);
@@ -75,9 +77,11 @@ describe('useOptimisticPatch', () => {
 		const previous = dashboardEnvelope('A');
 		queryClient.getQueryData.mockReturnValue(previous);
 
-		const context = await captured.options.onMutate([replaceNameOp]);
+		const context = await captured.options.onMutate(variables);
 
-		expect(queryClient.cancelQueries).toHaveBeenCalledWith(QUERY_KEY);
+		expect(queryClient.cancelQueries).toHaveBeenCalledWith({
+			queryKey: QUERY_KEY,
+		});
 		// Optimistic write reflects the op immediately.
 		expect(queryClient.setQueryData).toHaveBeenCalledWith(QUERY_KEY, {
 			data: { spec: { display: { name: 'B' } } },
@@ -89,19 +93,19 @@ describe('useOptimisticPatch', () => {
 
 	it('onMutate is a no-op write when there is no cached dashboard', async () => {
 		queryClient.getQueryData.mockReturnValue(undefined);
-		const context = await captured.options.onMutate([replaceNameOp]);
+		const context = await captured.options.onMutate(variables);
 		expect(queryClient.setQueryData).not.toHaveBeenCalled();
 		expect(context).toStrictEqual({ previous: undefined });
 	});
 
 	it('onError rolls the cache back to the snapshot', () => {
 		const previous = dashboardEnvelope('A');
-		captured.options.onError(new Error('boom'), [replaceNameOp], { previous });
+		captured.options.onError(new Error('boom'), variables, { previous });
 		expect(queryClient.setQueryData).toHaveBeenCalledWith(QUERY_KEY, previous);
 	});
 
 	it('onError without a snapshot does not touch the cache', () => {
-		captured.options.onError(new Error('boom'), [replaceNameOp], {});
+		captured.options.onError(new Error('boom'), variables, {});
 		expect(queryClient.setQueryData).not.toHaveBeenCalled();
 	});
 
@@ -110,7 +114,7 @@ describe('useOptimisticPatch', () => {
 			data: { spec: { display: { name: 'B' } } },
 			status: 'success',
 		};
-		captured.options.onSuccess(response);
+		captured.options.onSuccess(response, variables);
 
 		expect(queryClient.setQueryData).toHaveBeenCalledWith(
 			QUERY_KEY,
@@ -140,6 +144,6 @@ describe('useOptimisticPatch', () => {
 
 		await result.current.patchAsync([replaceNameOp]);
 
-		expect(mockMutateAsync).toHaveBeenCalledWith([replaceNameOp]);
+		expect(mockMutateAsync).toHaveBeenCalledWith(variables);
 	});
 });

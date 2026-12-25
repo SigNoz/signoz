@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from 'tests/test-utils';
 import { getFormattedDependentServicesData } from 'container/ApiMonitoring/utils';
 import { SuccessResponse } from 'types/api';
 
@@ -16,13 +16,8 @@ interface MockQueryResult {
 
 // Mock the utility function
 jest.mock('container/ApiMonitoring/utils', () => ({
+	...jest.requireActual('container/ApiMonitoring/utils'),
 	getFormattedDependentServicesData: jest.fn(),
-	dependentServicesColumns: [
-		{ title: 'Dependent Services', dataIndex: 'serviceData', key: 'serviceData' },
-		{ title: 'AVG. LATENCY', dataIndex: 'latency', key: 'latency' },
-		{ title: 'ERROR %', dataIndex: 'errorPercentage', key: 'errorPercentage' },
-		{ title: 'AVG. RATE', dataIndex: 'rate', key: 'rate' },
-	],
 }));
 
 // Mock the ErrorState component
@@ -37,40 +32,8 @@ jest.mock('../Explorer/Domains/DomainDetails/components/ErrorState', () => ({
 	)),
 }));
 
-// Mock antd components
-jest.mock('antd', () => {
-	const originalModule = jest.requireActual('antd');
-	return {
-		...originalModule,
-		Table: jest
-			.fn()
-			.mockImplementation(({ dataSource, loading, pagination, onRow }) => (
-				<div data-testid="table-mock">
-					<div data-testid="loading-state">
-						{loading ? 'Loading' : 'Not Loading'}
-					</div>
-					<div data-testid="row-count">{dataSource?.length || 0}</div>
-					<div data-testid="page-size">{pagination?.pageSize}</div>
-					{dataSource?.map((item: any, index: number) => (
-						<div
-							key={`service-${item.key || index}`}
-							data-testid={`table-row-${index}`}
-							onClick={(): void => onRow?.(item)?.onClick?.()}
-							onKeyDown={(e: React.KeyboardEvent<HTMLDivElement>): void => {
-								if (e.key === 'Enter' || e.key === ' ') {
-									onRow?.(item)?.onClick?.();
-								}
-							}}
-							role="button"
-							tabIndex={0}
-						>
-							{item.serviceData.serviceName}
-						</div>
-					))}
-				</div>
-			)),
-	};
-});
+const serviceRows = (): HTMLElement[] =>
+	screen.getAllByTestId(/^dependent-services-row-/);
 
 describe('DependentServices', () => {
 	// Sample mock data to use in tests
@@ -131,7 +94,10 @@ describe('DependentServices', () => {
 		);
 
 		expect(screen.getByTestId('dependent-services-table')).toBeInTheDocument();
-		expect(screen.getByTestId('loading-state')).toHaveTextContent('Loading');
+		expect(screen.getByTestId('dependent-services-table')).toHaveAttribute(
+			'aria-busy',
+			'true',
+		);
 	});
 
 	it('renders error state correctly', () => {
@@ -156,7 +122,7 @@ describe('DependentServices', () => {
 		expect(screen.getByTestId('error-state-mock')).toBeInTheDocument();
 		expect(ErrorState).toHaveBeenCalledWith(
 			{ refetch: expect.any(Function) },
-			expect.anything(),
+			undefined,
 		);
 	});
 
@@ -208,12 +174,11 @@ describe('DependentServices', () => {
 		);
 
 		// Check the table was rendered with the correct data
-		expect(screen.getByTestId('table-mock')).toBeInTheDocument();
-		expect(screen.getByTestId('loading-state')).toHaveTextContent('Not Loading');
-		expect(screen.getByTestId('row-count')).toHaveTextContent('2');
-
-		// Default (collapsed) pagination should be 5
-		expect(screen.getByTestId('page-size')).toHaveTextContent('5');
+		expect(screen.getByTestId('dependent-services-table')).toHaveAttribute(
+			'aria-busy',
+			'false',
+		);
+		expect(serviceRows()).toHaveLength(2);
 	});
 
 	it('shows the rows under the spinner while refetching', () => {
@@ -232,9 +197,9 @@ describe('DependentServices', () => {
 			/>,
 		);
 
-		expect(screen.getByTestId('loading-state')).toHaveTextContent('Loading');
-		expect(screen.getByTestId('row-count')).toHaveTextContent('2');
-		expect(screen.getByTestId('table-row-0')).toHaveTextContent('auth-service');
+		expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
+		expect(serviceRows()).toHaveLength(2);
+		expect(serviceRows()[0]).toHaveTextContent('auth-service');
 	});
 
 	it('handles row click correctly', () => {
@@ -284,7 +249,7 @@ describe('DependentServices', () => {
 		);
 
 		// Click on the first row
-		fireEvent.click(screen.getByTestId('table-row-0'));
+		fireEvent.click(screen.getByText('auth-service'));
 
 		// Assert
 		expect(window.open).toHaveBeenCalledWith(
@@ -337,14 +302,14 @@ describe('DependentServices', () => {
 		const showMoreButton = screen.getByText(/Show more/i);
 		expect(showMoreButton).toBeInTheDocument();
 
-		// Initial page size should be 5
-		expect(screen.getByTestId('page-size')).toHaveTextContent('5');
+		// Only 5 rows while collapsed
+		expect(serviceRows()).toHaveLength(5);
 
 		// Click the button to expand
 		fireEvent.click(showMoreButton);
 
-		// Page size should now be the full data length
-		expect(screen.getByTestId('page-size')).toHaveTextContent('8');
+		// All rows once expanded
+		expect(serviceRows()).toHaveLength(8);
 
 		// Text should have changed to "Show less"
 		expect(screen.getByText(/Show less/i)).toBeInTheDocument();

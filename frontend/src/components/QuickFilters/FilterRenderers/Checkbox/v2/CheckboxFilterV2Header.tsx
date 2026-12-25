@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import { useCallback } from 'react';
+import { memo, useCallback } from 'react';
 import { Typography } from '@signozhq/ui/typography';
 import { ChevronDown, ChevronRight, Undo2 } from '@signozhq/icons';
 import cx from 'classnames';
@@ -18,7 +18,7 @@ interface CheckboxFilterHeaderProps {
 	collapsible?: boolean;
 }
 
-export function CheckboxFilterV2Header({
+function CheckboxFilterV2HeaderBase({
 	title,
 	isOpen,
 	canReset,
@@ -79,3 +79,5 @@ export function CheckboxFilterV2Header({
 		</section>
 	);
 }
+
+export const CheckboxFilterV2Header = memo(CheckboxFilterV2HeaderBase);

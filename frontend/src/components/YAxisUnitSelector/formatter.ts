@@ -1,12 +1,15 @@
-import { formattedValueToString, getValueFormat } from '@grafana/data';
 import { PrecisionOption, PrecisionOptionsEnum } from 'components/Graph/types';
-import { formatDecimalWithLeadingZeros } from 'components/Graph/utils';
+import { formatDecimalWithLeadingZeros } from 'components/Graph/formatDecimalWithLeadingZeros';
 import {
 	AdditionalLabelsMappingForGrafanaUnits,
 	CUSTOM_SCALING_FAMILIES,
 	UniversalUnitToGrafanaUnit,
 } from 'components/YAxisUnitSelector/constants';
 import { UniversalYAxisUnit } from 'components/YAxisUnitSelector/types';
+import {
+	formattedValueToString,
+	getValueFormat,
+} from 'lib/valueFormats/getValueFormat';
 
 function scaleValue(
 	value: number,

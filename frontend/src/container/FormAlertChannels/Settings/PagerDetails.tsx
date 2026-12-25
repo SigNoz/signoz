@@ -1,12 +1,10 @@
 import { useState } from 'react';
+import { Input } from '@signozhq/ui/input';
 import { useTranslation } from 'react-i18next';
 import { useFormContext } from 'react-hook-form';
-import { Input as AntdInput } from 'antd';
 
 import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
 import FormField from '../FormField';
-
-const { TextArea } = AntdInput;
 
 const serialize = (details?: Record<string, string>): string =>
 	details && Object.keys(details).length > 0 ? JSON.stringify(details) : '';
@@ -47,11 +45,13 @@ function PagerDetails({ readOnly }: PagerDetailsProps): JSX.Element {
 			help={t('help_pager_details')}
 			label={t('field_pager_details')}
 		>
-			<TextArea
+			<Input.TextArea
+				disabledTooltip={undefined}
+				enterKeyHint="enter"
 				rows={4}
 				value={text}
 				onChange={(event): void => onChange(event.target.value)}
-				data-testid="pager-additional-details-textarea"
+				testId="pager-additional-details-textarea"
 				disabled={readOnly}
 			/>
 		</FormField>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import { CircleAlert } from '@signozhq/icons';
 import { ThresholdProps } from 'types/api/widgets/threshold';
 
@@ -140,11 +140,13 @@ function ValueGraph({
 					}
 				>
 					<Tooltip title={t('this_value_satisfies_multiple_thresholds')}>
-						<CircleAlert
-							className="value-graph-icon"
-							data-testid="conflicting-thresholds"
-							size="md"
-						/>
+						<span>
+							<CircleAlert
+								className="value-graph-icon"
+								data-testid="conflicting-thresholds"
+								size="md"
+							/>
+						</span>
 					</Tooltip>
 				</div>
 			)}

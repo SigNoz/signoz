@@ -3,7 +3,9 @@ import {
 	QuickFilterChangeEventData,
 	QuickFiltersSource,
 } from 'components/QuickFilters/types';
+import { useGetCurrentQuery } from 'hooks/queryBuilder/useGetCurrentQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
+import { useStableCallback } from 'hooks/useStableCallback';
 import { getActiveBuilder } from 'lib/query/builderSlot';
 import { isEqual, isFunction } from 'lodash-es';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -45,7 +47,8 @@ function useCheckboxFilterActions({
 	onFilterChange,
 	onQuickFilterChange,
 }: UseCheckboxFilterActionsProps): UseCheckboxFilterActionsReturn {
-	const { currentQuery, redirectWithQueryBuilderData } = useQueryBuilder();
+	const { redirectWithQueryBuilderData } = useQueryBuilder();
+	const getCurrentQuery = useGetCurrentQuery();
 
 	const dispatch = (query: Query): void => {
 		if (onFilterChange && isFunction(onFilterChange)) {
@@ -55,44 +58,48 @@ function useCheckboxFilterActions({
 		}
 	};
 
-	const onChange = (
-		value: string,
-		checked: boolean,
-		isOnlyOrAllClicked: boolean,
-		previousState?: CheckedState,
-		sectionType?: SectionType,
-	): void => {
-		const updatedQuery = applyCheckboxToggle({
-			currentQuery,
-			activeQueryIndex,
-			filter,
-			quickFilterSource,
-			attributeValues,
-			value,
-			checked,
-			isOnlyOrAllClicked,
-			previousState,
-			sectionType,
-		});
-
-		dispatch(updatedQuery);
-
-		if (onQuickFilterChange) {
-			const queryData = getActiveBuilder(updatedQuery).queryData[activeQueryIndex];
-			const expression = queryData?.filter?.expression || '';
-			const filterItemKeys = (queryData?.filters?.items || [])
-				.map((item) => item.key?.key)
-				.filter((key): key is string => !!key);
-
-			onQuickFilterChange({
-				filterKey: filter.attributeKey.key,
-				expression,
-				filterItemKeys,
+	const onChange = useStableCallback(
+		(
+			value: string,
+			checked: boolean,
+			isOnlyOrAllClicked: boolean,
+			previousState?: CheckedState,
+			sectionType?: SectionType,
+		): void => {
+			const updatedQuery = applyCheckboxToggle({
+				currentQuery: getCurrentQuery(),
+				activeQueryIndex,
+				filter,
+				quickFilterSource,
+				attributeValues,
+				value,
+				checked,
+				isOnlyOrAllClicked,
+				previousState,
+				sectionType,
 			});
-		}
-	};
 
-	const onClear = (): void => {
+			dispatch(updatedQuery);
+
+			if (onQuickFilterChange) {
+				const queryData =
+					getActiveBuilder(updatedQuery).queryData[activeQueryIndex];
+				const expression = queryData?.filter?.expression || '';
+				const filterItemKeys = (queryData?.filters?.items || [])
+					.map((item) => item.key?.key)
+					.filter((key): key is string => !!key);
+
+				onQuickFilterChange({
+					filterKey: filter.attributeKey.key,
+					expression,
+					filterItemKeys,
+				});
+			}
+		},
+	);
+
+	const onClear = useStableCallback((): void => {
+		const currentQuery = getCurrentQuery();
 		const clearedQuery = clearFilterFromQuery({
 			currentQuery,
 			filterKey: filter.attributeKey.key,
@@ -104,7 +111,7 @@ function useCheckboxFilterActions({
 			return;
 		}
 		dispatch(clearedQuery);
-	};
+	});
 
 	return { onChange, onClear };
 }

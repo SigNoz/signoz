@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import type { LoadableComponent } from 'components/Loadable/types';
 import ROUTES from 'constants/routes';
 
 import {
@@ -50,7 +51,6 @@ import {
 	TracesFunnelDetails,
 	TracesFunnels,
 	UnAuthorized,
-	UsageExplorerPage,
 	WorkspaceAccessRestricted,
 	WorkspaceBlocked,
 	WorkspaceSuspended,
@@ -125,12 +125,6 @@ const routes: AppRoutes[] = [
 		component: SettingsPage,
 		isPrivate: true,
 		key: 'SETTINGS',
-	},
-	{
-		path: ROUTES.USAGE_EXPLORER,
-		component: UsageExplorerPage,
-		isPrivate: true,
-		key: 'USAGE_EXPLORER',
 	},
 	{
 		path: ROUTES.ALL_DASHBOARD,
@@ -472,7 +466,7 @@ export const ROUTES_REQUIRING_AI_ASSISTANT: string[] = [
 ];
 
 export interface AppRoutes {
-	component: ComponentType;
+	component: ComponentType & Partial<Pick<LoadableComponent, 'preload'>>;
 	/** An array registers the same component under each pattern. */
 	path: string | string[];
 	/**

@@ -2,15 +2,96 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { withCanvas } from '@/storybook/decorators/withCanvas';
 
-import ColComparison from './ColComparison';
-import { assertColParity } from './colParity.play';
+import Row from '../../Row/Row';
+import Col from '../Col';
+import type { ColProps } from '../types';
+import styles from './Col.stories.module.scss';
 
 const SPAN_CONTROL = { control: { type: 'range', min: 0, max: 24 } } as const;
 
+type ColStoryProps = Pick<
+	ColProps,
+	| 'span'
+	| 'order'
+	| 'offset'
+	| 'push'
+	| 'pull'
+	| 'flex'
+	| 'xs'
+	| 'sm'
+	| 'md'
+	| 'lg'
+	| 'xl'
+	| 'xxl'
+> & {
+	gutterX: number;
+	gutterY: number;
+	wrap?: boolean;
+	/** Span of each sibling column; `0` leaves them unsized. */
+	siblingSpan: number;
+	siblingCount: number;
+};
+
+function ColStory({
+	gutterX,
+	gutterY,
+	wrap,
+	siblingSpan,
+	siblingCount,
+	span,
+	order,
+	offset,
+	push,
+	pull,
+	flex,
+	xs,
+	sm,
+	md,
+	lg,
+	xl,
+	xxl,
+}: ColStoryProps): JSX.Element {
+	// Picked one by one: Storybook also passes its global args to the story.
+	const colProps = {
+		span,
+		order,
+		offset,
+		push,
+		pull,
+		flex,
+		xs,
+		sm,
+		md,
+		lg,
+		xl,
+		xxl,
+	};
+	const siblingSpanProp = siblingSpan > 0 ? siblingSpan : undefined;
+	const siblingKeys = Array.from(
+		{ length: siblingCount },
+		(_, index) => `sibling-${index}`,
+	);
+
+	return (
+		<div className={styles.frame}>
+			<Row className={styles.row} gutter={[gutterX, gutterY]} wrap={wrap}>
+				<Col {...colProps}>
+					<div className={styles.subject}>col</div>
+					<span>text</span> <a href="#col">link</a>
+				</Col>
+				{siblingKeys.map((key) => (
+					<Col key={key} span={siblingSpanProp}>
+						<div className={styles.sibling}>sibling</div>
+					</Col>
+				))}
+			</Row>
+		</div>
+	);
+}
+
 const meta = {
 	title: 'Components/Col',
-	component: ColComparison,
-	tags: ['play'],
+	component: ColStory,
 	decorators: [withCanvas({ maxWidth: 1200 })],
 	args: {
 		span: 8,
@@ -38,8 +119,7 @@ const meta = {
 		siblingSpan: SPAN_CONTROL,
 		siblingCount: { control: { type: 'range', min: 0, max: 6 } },
 	},
-	play: assertColParity,
-} satisfies Meta<typeof ColComparison>;
+} satisfies Meta<typeof ColStory>;
 
 export default meta;
 

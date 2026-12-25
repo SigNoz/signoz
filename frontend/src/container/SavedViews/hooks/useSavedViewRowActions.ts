@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useMutation, useQueryClient } from 'react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCopyToClipboard } from 'react-use';
 import { toast } from '@signozhq/ui/toast';
 import {
@@ -13,7 +13,7 @@ import {
 	SavedviewtypesSourceDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { ErrorType } from 'api/generatedAPIInstance';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { getAbsoluteUrl } from 'utils/basePath';
 import { toAPIError } from 'utils/errorUtils';
 import { useTimeSearchParams } from 'hooks/useTimeSearchParams';
@@ -42,15 +42,15 @@ export function useSavedViewRowActions(
 	source: SavedviewtypesSourceDTO,
 ): UseSavedViewRowActionsResult {
 	const queryClient = useQueryClient();
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 	const timeSearch = useTimeSearchParams();
 	const [, copyToClipboard] = useCopyToClipboard();
 	const logSavedViewEvent = useSavedViewLogEvent(source);
 	// The update replaces the whole spec, so it starts from the stored view, not
 	// the list row, which can be stale. Without read on the view, the list row is
 	// the only copy there is.
-	const { mutateAsync: renameSavedView, isLoading: isRenaming } = useMutation(
-		async ({
+	const { mutateAsync: renameSavedView, isPending: isRenaming } = useMutation({
+		mutationFn: async ({
 			view,
 			displayName,
 		}: {
@@ -78,8 +78,8 @@ export function useSavedViewRowActions(
 				},
 			);
 		},
-	);
-	const { mutateAsync: deleteSavedView, isLoading: isDeleting } =
+	});
+	const { mutateAsync: deleteSavedView, isPending: isDeleting } =
 		useDeleteSavedView();
 
 	const copyViewLink = useCallback(

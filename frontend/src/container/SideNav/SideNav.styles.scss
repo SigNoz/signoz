@@ -165,47 +165,9 @@
 		display: flex;
 		margin: 4px 10px 12px 8px;
 
-		.get-started-btn {
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			padding: 8px;
-			gap: 8px;
-
-			width: 100%;
-			height: 32px;
-
-			border-radius: 3px;
-			border: 1px solid var(--l1-border);
-			background: var(--l1-background-hover);
-
-			box-shadow: none !important;
-
-			color: var(--l2-foreground);
-
-			svg {
-				color: var(--l2-foreground);
-			}
-
-			.nav-item-label {
-				color: var(--l2-foreground);
-			}
-
-			&:hover:not(:disabled) {
-				background: var(--l2-background);
-				border-color: var(--l2-background);
-
-				color: var(--l1-foreground);
-
-				svg {
-					color: var(--l1-foreground);
-				}
-
-				.nav-item-label {
-					color: var(--l1-foreground);
-				}
-			}
-		}
+		--button-padding: var(--spacing-4);
+		--button-icon-size: 16px;
+		--button-gap: 0;
 	}
 
 	.nav-wrapper {
@@ -529,12 +491,6 @@
 				}
 			}
 		}
-
-		.get-started-nav-items {
-			.get-started-btn {
-				justify-content: center;
-			}
-		}
 	}
 
 	.nav-item-label {
@@ -749,9 +705,8 @@
 		}
 
 		.get-started-nav-items {
-			.get-started-btn {
-				justify-content: flex-start;
-			}
+			--button-justify-content: flex-start;
+			--button-gap: var(--spacing-4);
 		}
 
 		.nav-item-label {
@@ -920,9 +875,8 @@
 		}
 
 		.get-started-nav-items {
-			.get-started-btn {
-				justify-content: flex-start;
-			}
+			--button-justify-content: flex-start;
+			--button-gap: var(--spacing-4);
 		}
 
 		.nav-item-label {
@@ -1005,136 +959,61 @@
 	}
 }
 
-.reorder-shortcut-nav-items-modal {
-	width: 384px !important;
+.reorder-shortcut-nav-items-container {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-bottom: 16px;
+	border: 1px solid var(--l1-border);
+	border-radius: 4px;
 
-	.ant-modal-content {
-		padding: 0;
-		border-radius: 4px;
-		border: 1px solid var(--l1-border);
-		background: var(--l3-background);
-		box-shadow: 0px -4px 16px 2px rgba(0, 0, 0, 0.2);
+	.reorder-shortcut-nav-item {
+		display: flex;
+		align-items: center;
+		gap: 8px;
 
-		.ant-modal-header {
-			padding: 16px;
-			background: var(--surface-2);
-			border-bottom: 1px solid var(--l1-border);
-		}
+		display: flex;
+		height: 32px;
+		padding: 6px 8px;
+		align-items: center;
+		gap: 16px;
+		border-bottom: 1px solid var(--l1-border);
 
-		.ant-modal-body {
-			padding: 12px 16px 0px 16px;
-
-			.update-name-input {
-				margin-top: 8px;
-				display: flex;
-				gap: 8px;
-			}
-
-			.reorder-shortcut-nav-items-container {
-				display: flex;
-				flex-direction: column;
-				gap: 8px;
-				margin-bottom: 16px;
-				border: 1px solid var(--l1-border);
-				border-radius: 4px;
-
-				.reorder-shortcut-nav-item {
-					display: flex;
-					align-items: center;
-					gap: 8px;
-
-					display: flex;
-					height: 32px;
-					padding: 6px 8px;
-					align-items: center;
-					gap: 16px;
-					border-bottom: 1px solid var(--l1-border);
-
-					.reorder-shortcut-nav-item-grab-icon {
-						display: flex;
-						cursor: grab;
-					}
-
-					.reorder-shortcut-nav-item-icon {
-						display: flex;
-
-						color: var(--l1-foreground);
-						font-family: Inter;
-						font-size: 13px;
-						font-style: normal;
-						font-weight: 400;
-						line-height: 18px; /* 128.571% */
-					}
-
-					.reorder-shortcut-nav-item-label {
-						display: flex;
-
-						color: var(--l1-foreground);
-						font-family: Inter;
-						font-size: 13px;
-						font-style: normal;
-						font-weight: 400;
-						line-height: 18px; /* 128.571% */
-					}
-				}
-			}
-		}
-
-		.ant-modal-footer {
+		.reorder-shortcut-nav-item-grab-icon {
 			display: flex;
-			justify-content: flex-end;
-			padding: 16px 16px;
-			margin: 0;
-
-			> button {
-				display: flex;
-				align-items: center;
-				border-radius: 2px;
-				background: var(--primary-background) !important;
-				color: var(--primary-foreground) !important;
-				font-family: Inter;
-				font-size: 12px;
-				font-style: normal;
-				font-weight: 500;
-				line-height: 24px;
-
-				&.secondary-btn {
-					background-color: var(--secondary-background) !important;
-					border: 1px solid var(--secondary-border) !important;
-
-					color: var(--secondary-foreground) !important;
-
-					/* button/ small  */
-					font-family: Inter;
-					font-size: 12px;
-					font-style: normal;
-					font-weight: 500;
-					line-height: 24px; /* 200% */
-				}
-			}
+			cursor: grab;
 		}
-	}
 
-	.title {
-		color: var(--l1-foreground);
-		font-family: Inter;
-		font-size: 13px;
-		font-style: normal;
-		font-weight: 400;
-		line-height: 20px;
+		.reorder-shortcut-nav-item-icon {
+			display: flex;
+
+			color: var(--l1-foreground);
+			font-family: Inter;
+			font-size: 13px;
+			font-style: normal;
+			font-weight: 400;
+			line-height: 18px; /* 128.571% */
+		}
+
+		.reorder-shortcut-nav-item-label {
+			display: flex;
+
+			color: var(--l1-foreground);
+			font-family: Inter;
+			font-size: 13px;
+			font-style: normal;
+			font-weight: 400;
+			line-height: 18px; /* 128.571% */
+		}
 	}
 }
 
-.version-tooltip-overlay {
-	.ant-tooltip-inner {
-		background-color: var(--surface-2);
-		color: var(--l1-foreground);
+.version-update-notification-tooltip {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
 
-		font-size: 11px;
-
-		border-radius: 2px;
-		border: 1px solid var(--l1-border);
-
+	.version-update-notification-tooltip-title {
 		color: var(--l1-foreground);
 		font-family: Inter;
 		font-size: 11px;
@@ -1144,30 +1023,14 @@
 		letter-spacing: 0.4px;
 	}
 
-	.version-update-notification-tooltip {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-
-		.version-update-notification-tooltip-title {
-			color: var(--l1-foreground);
-			font-family: Inter;
-			font-size: 11px;
-			font-style: normal;
-			font-weight: 400;
-			line-height: 14px; /* 150% */
-			letter-spacing: 0.4px;
-		}
-
-		.version-update-notification-tooltip-content {
-			color: var(--l1-foreground);
-			font-family: Inter;
-			font-size: 10px;
-			font-style: normal;
-			font-weight: 400;
-			line-height: 14px; /* 150% */
-			letter-spacing: 0.4px;
-		}
+	.version-update-notification-tooltip-content {
+		color: var(--l1-foreground);
+		font-family: Inter;
+		font-size: 10px;
+		font-style: normal;
+		font-weight: 400;
+		line-height: 14px; /* 150% */
+		letter-spacing: 0.4px;
 	}
 }
 

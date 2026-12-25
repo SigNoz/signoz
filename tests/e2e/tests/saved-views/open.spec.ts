@@ -60,7 +60,10 @@ test.describe('Saved views: opening from the list', () => {
 			const response = await savedViews.open(view);
 
 			expect(savedViews.param('panelTypes')).toBe(JSON.stringify(panelType));
-			await expect(savedViews.explorerTab(tab)).toHaveClass(/active-tab/);
+			await expect(savedViews.explorerTab(tab)).toHaveAttribute(
+				'aria-pressed',
+				'true',
+			);
 			await expect(savedViews.queryBar()).toHaveText(FILTER);
 			await expect(savedViews.rowLink(view.id)).toHaveAttribute(
 				'aria-current',

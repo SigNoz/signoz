@@ -1,6 +1,8 @@
+import { Dialog } from '@signozhq/ui/dialog';
 import { RefObject, useEffect, useRef, useState } from 'react';
-import { useAppLocation } from 'lib/router/useAppLocation';
-import { Skeleton, Tooltip } from 'antd';
+import { getCurrentLocation } from 'lib/router/navigation';
+import { useAppSearchParam } from 'lib/router/useAppSearchParam';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import cx from 'classnames';
 import { useNavigateToExplorer } from 'components/CeleryTask/useNavigateToExplorer';
 import { ToggleGraphProps } from 'components/Graph/types';
@@ -8,10 +10,8 @@ import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { PanelMode } from 'lib/visualization/panels/types';
 import PanelWrapper from 'container/WidgetCard/Panels/PanelWrapper';
-import useGetResolvedText from 'hooks/dashboard/useGetResolvedText';
 import { useNotifications } from 'hooks/useNotifications';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
-import useUrlQuery from 'hooks/useUrlQuery';
 import createQueryParams from 'lib/createQueryParams';
 import { getActiveBuilder, isBuilderQueryType } from 'lib/query/builderSlot';
 import { RowData } from 'lib/query/createTableColumnsFromQuery';
@@ -25,7 +25,6 @@ import { useGraphClickToShowButton } from 'container/WidgetCard/hooks/useGraphCl
 import useNavigateToExplorerPages from 'container/WidgetCard/hooks/useNavigateToExplorerPages';
 import WidgetHeader from 'container/WidgetCard/Header';
 import FullView from 'container/WidgetCard/Card/FullView';
-import { Modal } from 'container/WidgetCard/Card/styles';
 import { WidgetGraphComponentProps } from 'container/WidgetCard/Card/types';
 import {
 	getLocalStorageGraphVisibilityState,
@@ -51,25 +50,22 @@ function WidgetGraphComponent({
 	customSeries,
 	customOnRowClick,
 	customTimeRangeWindowForCoRelation,
-	enableDrillDown,
+	enableDrillDown = false,
 	hidePagination,
 }: WidgetGraphComponentProps): JSX.Element {
 	const { safeNavigate } = useSafeNavigate();
 	const { notifications } = useNotifications();
-	const { pathname, search } = useAppLocation();
+	const isFullViewOpen =
+		useAppSearchParam(QueryParams.expandedWidgetId) === widget.id;
 
-	const params = useUrlQuery();
-
-	const isFullViewOpen = params.get(QueryParams.expandedWidgetId) === widget.id;
-
-	const lineChartRef = useRef<ToggleGraphProps>();
+	const lineChartRef = useRef<ToggleGraphProps>(undefined);
 	const [graphVisibility, setGraphVisibility] = useState<boolean[]>(
 		Array(queryResponse.data?.payload?.data?.result?.length || 0).fill(true),
 	);
 	const graphRef = useRef<HTMLDivElement>(null);
 
 	const [currentGraphRef, setCurrentGraphRef] =
-		useState<RefObject<HTMLDivElement> | null>(graphRef);
+		useState<RefObject<HTMLDivElement | null> | null>(graphRef);
 
 	useEffect(() => {
 		if (!lineChartRef.current) {
@@ -87,6 +83,7 @@ function WidgetGraphComponent({
 	const navigateToExplorerPages = useNavigateToExplorerPages();
 
 	const handleOnView = (): void => {
+		const { pathname, search } = getCurrentLocation();
 		const queryParams = {
 			[QueryParams.expandedWidgetId]: widget.id,
 		};
@@ -108,6 +105,7 @@ function WidgetGraphComponent({
 	};
 
 	const onToggleModelHandler = (): void => {
+		const { pathname, search } = getCurrentLocation();
 		const existingSearchParams = new URLSearchParams(search);
 		existingSearchParams.delete(QueryParams.expandedWidgetId);
 		existingSearchParams.delete(QueryParams.compositeQuery);
@@ -177,10 +175,8 @@ function WidgetGraphComponent({
 		});
 	};
 
-	const { truncatedText, fullText } = useGetResolvedText({
-		text: widget.title as string,
-		maxLength: 100,
-	});
+	const fullViewTitle =
+		typeof widget.title === 'string' && widget.title ? widget.title : 'View';
 
 	return (
 		<div
@@ -190,19 +186,11 @@ function WidgetGraphComponent({
 			id={widget.id}
 			className="widget-graph-component-container"
 		>
-			<Modal
-				title={
-					<Tooltip title={fullText} placement="top">
-						<span>{truncatedText || fullText || 'View'}</span>
-					</Tooltip>
-				}
-				footer={[]}
-				centered
+			<Dialog
+				title={fullViewTitle}
 				open={isFullViewOpen}
-				onCancel={onToggleModelHandler}
-				width="85%"
-				destroyOnClose
-				className="widget-full-view"
+				onClose={onToggleModelHandler}
+				width="full"
 			>
 				<FullView
 					name={`${widget.id}expanded`}
@@ -218,7 +206,7 @@ function WidgetGraphComponent({
 						enableDrillDown && isBuilderQueryType(widget.query.queryType)
 					}
 				/>
-			</Modal>
+			</Dialog>
 
 			<div className="drag-handle">
 				<WidgetHeader
@@ -272,13 +260,5 @@ function WidgetGraphComponent({
 		</div>
 	);
 }
-
-WidgetGraphComponent.defaultProps = {
-	yAxisUnit: undefined,
-	setLayout: undefined,
-	onClickHandler: undefined,
-	customTimeRangeWindowForCoRelation: undefined,
-	enableDrillDown: false,
-};
 
 export default WidgetGraphComponent;

@@ -77,9 +77,7 @@ const isOff = (button: HTMLElement): boolean =>
 	button.hasAttribute('disabled') ||
 	button.getAttribute('aria-disabled') === 'true';
 
-/** Spinning either way a button library shows a pending request: its class or `aria-busy`. */
 const isBusy = (button: HTMLElement): boolean =>
-	button.classList.contains('ant-btn-loading') ||
 	button.getAttribute('aria-busy') === 'true';
 
 /** A request left pending spins the button and locks every field it sent. */

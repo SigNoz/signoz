@@ -2,7 +2,7 @@ import { ErrorResponseHandlerV2 } from 'api/ErrorResponseHandlerV2';
 import { queryVariableValues } from 'api/generated/services/querier';
 import { AxiosError } from 'axios';
 import getStartEndRangeTime from 'lib/getStartEndRangeTime';
-import store from 'store';
+import { getAppTime } from 'store/globalTime/globalTimeStore';
 import { ErrorV2Resp } from 'types/api';
 import { Props } from 'types/api/dashboard/variables/query';
 
@@ -10,10 +10,10 @@ const dashboardVariablesQuery = async (
 	props: Props,
 ): Promise<(string | number)[]> => {
 	try {
-		const { globalTime } = store.getState();
+		const { selectedTime } = getAppTime();
 		const { start, end } = getStartEndRangeTime({
 			type: 'GLOBAL_TIME',
-			interval: globalTime.selectedTime,
+			interval: selectedTime,
 		});
 
 		const timeVariables: Record<string, number> = {

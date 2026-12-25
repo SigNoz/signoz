@@ -1,4 +1,5 @@
 import {
+	CSSProperties,
 	memo,
 	MouseEvent,
 	MouseEventHandler,
@@ -6,7 +7,9 @@ import {
 	useMemo,
 } from 'react';
 import { Color } from '@signozhq/design-tokens';
-import { Tooltip } from 'antd';
+import { Info } from '@signozhq/icons';
+import cx from 'classnames';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import { VIEW_TYPES } from 'components/LogDetail/constants';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { getSanitizedLogBody } from 'container/LogDetailedView/utils';
@@ -18,22 +21,27 @@ import { getLogFieldValue } from 'lib/logs/flatLogData';
 import { getBodyDisplay } from 'lib/logs/logBody';
 import { isBoolean, isEmpty, isNumber, isUndefined } from 'lodash-es';
 import { useTimezone } from 'providers/Timezone';
+import Row from 'periscope/components/Row/Row';
+import {
+	getActiveLogBackgroundColor,
+	getCustomHighlightBackgroundColor,
+} from 'utils/logs';
 import { coerceToString } from 'utils/stringUtils';
 
 import LogLinesActionButtons from '../LogLinesActionButtons/LogLinesActionButtons';
 import LogStateIndicator from '../LogStateIndicator/LogStateIndicator';
 import { getLogIndicatorType } from '../LogStateIndicator/utils';
 // styles
-import { InfoIconWrapper, RawLogContent, RawLogViewContainer } from './styles';
+import styles from './RawLogView.module.scss';
 import { RawLogViewProps } from './types';
 
 function RawLogView({
-	isActiveLog,
-	isReadOnly,
+	isActiveLog = false,
+	isReadOnly = false,
 	data,
 	linesPerRow,
-	isTextOverflowEllipsisDisabled,
-	isHighlighted,
+	isTextOverflowEllipsisDisabled = false,
+	isHighlighted = false,
 	helpTooltip,
 	selectedFields = [],
 	fontSize,
@@ -156,19 +164,29 @@ function RawLogView({
 	);
 
 	return (
-		<RawLogViewContainer
-			className="raw-log-row"
+		<Row
+			className={cx(styles.row, 'raw-log-row')}
 			data-testid={`logs-raw-row-${data.id}`}
 			onClick={handleClickExpand}
 			wrap={false}
 			align="middle"
-			$isDarkMode={isDarkMode}
-			$isReadOnly={isReadOnly}
-			$isHightlightedLog={isUrlHighlighted}
-			$isActiveLog={isActiveLog}
-			$isCustomHighlighted={isHighlighted}
-			$logType={logType}
-			fontSize={fontSize}
+			data-font-size={fontSize}
+			data-active={!!isActiveLog}
+			data-hoverable={!isActiveLog && !isReadOnly}
+			data-url-highlighted={isUrlHighlighted}
+			data-custom-highlighted={!!isHighlighted}
+			style={
+				{
+					'--log-active-background': getActiveLogBackgroundColor(
+						isDarkMode,
+						logType,
+					),
+					'--log-highlight-background': isDarkMode
+						? Color.BG_ROBIN_600
+						: Color.BG_VANILLA_400,
+					'--log-custom-highlight-background': getCustomHighlightBackgroundColor(),
+				} as CSSProperties
+			}
 		>
 			<LogStateIndicator
 				fontSize={fontSize}
@@ -176,23 +194,22 @@ function RawLogView({
 				severityNumber={data.severity_number}
 			/>
 			{helpTooltip && (
-				<Tooltip title={helpTooltip} placement="top" mouseEnterDelay={0.5}>
-					<InfoIconWrapper
+				<Tooltip title={helpTooltip} side="top">
+					<Info
 						size={14}
-						className="help-tooltip-icon"
+						className={cx(styles.infoIcon, 'help-tooltip-icon')}
 						color={Color.BG_VANILLA_400}
 					/>
 				</Tooltip>
 			)}
 
-			<RawLogContent
-				className="raw-log-content"
-				$isReadOnly={isReadOnly}
-				$isActiveLog={isActiveLog}
-				$isDarkMode={isDarkMode}
-				$isTextOverflowEllipsisDisabled={isTextOverflowEllipsisDisabled}
-				linesPerRow={linesPerRow}
-				fontSize={fontSize}
+			<div
+				className={cx(styles.content, 'raw-log-content')}
+				data-font-size={fontSize}
+				data-dark={isDarkMode}
+				data-no-wrap={!!isTextOverflowEllipsisDisabled}
+				data-static={!!(isActiveLog || isReadOnly)}
+				style={{ '--log-lines-per-row': linesPerRow } as CSSProperties}
 				dangerouslySetInnerHTML={html}
 			/>
 
@@ -202,14 +219,8 @@ function RawLogView({
 					onLogCopy={onLogCopy}
 				/>
 			)}
-		</RawLogViewContainer>
+		</Row>
 	);
 }
-RawLogView.defaultProps = {
-	isActiveLog: false,
-	isReadOnly: false,
-	isTextOverflowEllipsisDisabled: false,
-	isHighlighted: false,
-};
 
 export default memo(RawLogView);

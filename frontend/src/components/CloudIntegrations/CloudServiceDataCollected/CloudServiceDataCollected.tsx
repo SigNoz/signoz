@@ -1,10 +1,10 @@
-import { Table } from 'antd';
 import {
 	CloudintegrationtypesCollectedLogAttributeDTO,
 	CloudintegrationtypesCollectedMetricDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { BarChart, Info, ScrollText } from '@signozhq/icons';
 import { Tooltip } from '@signozhq/ui/tooltip';
+import { ResizeTable } from 'components/ResizeTable';
 
 import './CloudServiceDataCollected.styles.scss';
 
@@ -60,10 +60,8 @@ function CloudServiceDataCollected({
 	];
 
 	const tableProps = {
-		pagination: { pageSize: 20, hideOnSinglePage: true },
-		showHeader: true,
+		pagination: { pageSize: 20 },
 		size: 'middle' as const,
-		bordered: false,
 	};
 
 	return (
@@ -74,7 +72,7 @@ function CloudServiceDataCollected({
 						<ScrollText size={14} />
 						Logs
 					</div>
-					<Table
+					<ResizeTable
 						columns={logsColumns}
 						dataSource={logsData}
 						{...tableProps}
@@ -99,7 +97,7 @@ function CloudServiceDataCollected({
 							</Tooltip>
 						)}
 					</div>
-					<Table
+					<ResizeTable
 						columns={metricsColumns}
 						dataSource={metricsData}
 						{...tableProps}
@@ -110,9 +108,5 @@ function CloudServiceDataCollected({
 		</div>
 	);
 }
-
-CloudServiceDataCollected.defaultProps = {
-	metricsInfoTooltip: undefined,
-};
 
 export default CloudServiceDataCollected;

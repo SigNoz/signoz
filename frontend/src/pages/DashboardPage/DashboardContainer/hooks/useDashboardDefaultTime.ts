@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-// eslint-disable-next-line no-restricted-imports -- TODO: migrate global time dispatch off redux
-import { useDispatch } from 'react-redux';
+import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
 import { QueryParams } from 'constants/query';
 import { getDefaultOption } from 'container/TopNav/DateTimeSelectionV2/constants';
 import type { Time } from 'container/TopNav/DateTimeSelectionV2/types';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { useAppNavigate } from 'lib/router/useAppNavigate';
-import { UpdateTimeInterval } from 'store/actions';
 import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
 import { hasPersistedTimeForRoute } from 'utils/metricsTimeStorageUtils';
 
@@ -20,9 +18,8 @@ export function useDashboardDefaultTime(
 	dashboardId: string,
 	duration: string | undefined,
 ): boolean {
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 	const navigate = useAppNavigate();
-	const dispatch = useDispatch();
 	const previousDuration = useRef(duration);
 	const [initialized, setInitialized] = useState<{
 		dashboardId: string;
@@ -78,8 +75,8 @@ export function useDashboardDefaultTime(
 		const next = toPickerRelativeTime(duration) ?? routeDefault;
 		params.set(QueryParams.relativeTime, next);
 		navigate(`${pathname}?${params.toString()}`, { replace: true });
-		dispatch(UpdateTimeInterval(next as Time));
-	}, [duration, followsDefault, pathname, navigate, dispatch]);
+		updateTimeInterval(next as Time);
+	}, [duration, followsDefault, pathname, navigate]);
 
 	return isInitialized;
 }

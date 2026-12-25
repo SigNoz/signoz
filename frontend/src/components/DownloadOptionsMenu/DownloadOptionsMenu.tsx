@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Popover, Tooltip } from 'antd';
 import { Button } from '@signozhq/ui/button';
+import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
 import { RadioGroup } from '@signozhq/ui/radio-group';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import { Typography } from '@signozhq/ui/typography';
 import { TelemetryFieldKey } from 'api/v5/v5';
 import { PANEL_TYPES } from 'constants/queryBuilder';
@@ -34,6 +35,7 @@ export default function DownloadOptionsMenu({
 		DownloadColumnsScopes.ALL,
 	);
 	const [isPopoverOpen, setIsPopoverOpen] = useState<boolean>(false);
+	const popover = usePopoverHandle();
 
 	const { isDownloading, handleExportRawData } = useExportRawData({
 		dataSource,
@@ -41,7 +43,7 @@ export default function DownloadOptionsMenu({
 	});
 
 	const handleExport = useCallback(async (): Promise<void> => {
-		setIsPopoverOpen(false);
+		popover.close();
 		await handleExportRawData({
 			format: exportFormat,
 			rowLimit,
@@ -57,16 +59,12 @@ export default function DownloadOptionsMenu({
 		selectedColumns,
 		handleExportRawData,
 		dataSource,
+		popover,
 	]);
 
 	const popoverContent = useMemo(
 		() => (
-			<div
-				className="export-options-container"
-				role="dialog"
-				aria-label="Export options"
-				aria-modal="true"
-			>
+			<div className="export-options-container">
 				<div className="export-format">
 					<Typography
 						variant="uppercase"
@@ -169,29 +167,32 @@ export default function DownloadOptionsMenu({
 	);
 
 	return (
-		<Popover
-			content={popoverContent}
-			trigger="click"
-			placement="bottomRight"
-			arrow={false}
-			open={isPopoverOpen}
-			onOpenChange={setIsPopoverOpen}
-			destroyTooltipOnHide
-			rootClassName="download-popover"
-		>
-			<Tooltip title="Download" placement="top">
-				<Button
-					variant="ghost"
-					color="secondary"
-					size="sm"
-					icon
-					aria-label="Download"
-					testId={`periscope-btn-download-${dataSource}`}
-					loading={isDownloading}
+		<Tooltip title={isPopoverOpen ? undefined : 'Download'} side="top">
+			<span>
+				<Popover
+					handle={popover}
+					side="bottom"
+					align="end"
+					aria-label="Export options"
+					onOpenChange={setIsPopoverOpen}
+					nativeButton
+					trigger={
+						<Button
+							variant="ghost"
+							color="secondary"
+							size="sm"
+							icon
+							aria-label="Download"
+							testId={`periscope-btn-download-${dataSource}`}
+							loading={isDownloading}
+						>
+							<Download size={14} />
+						</Button>
+					}
 				>
-					<Download size={14} />
-				</Button>
-			</Tooltip>
-		</Popover>
+					{popoverContent}
+				</Popover>
+			</span>
+		</Tooltip>
 	);
 }

@@ -23,7 +23,7 @@ const ARROW_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 const EDIT_KEYS = new Set(['Backspace', 'Delete']);
 
 export function useComposerCaret(
-	textareaRef: RefObject<HTMLTextAreaElement>,
+	textareaRef: RefObject<HTMLTextAreaElement | null>,
 	value: string,
 ): UseComposerCaretResult {
 	const [caret, setCaret] = useState<CaretBox | null>(null);
@@ -31,7 +31,7 @@ export function useComposerCaret(
 	const [trails, setTrails] = useState<CaretTrail[]>([]);
 	const lastCaretRef = useRef<CaretBox | null>(null);
 	const trailIdRef = useRef(0);
-	const typingTimerRef = useRef<number>();
+	const typingTimerRef = useRef<number>(undefined);
 
 	const measure = useCallback((): CaretBox | null => {
 		const el = textareaRef.current;

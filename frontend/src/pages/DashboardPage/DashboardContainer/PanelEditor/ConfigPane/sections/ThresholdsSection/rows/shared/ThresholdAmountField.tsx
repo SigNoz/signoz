@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { TriangleAlert } from '@signozhq/icons';
 import { Typography } from '@signozhq/ui/typography';
-import { Input } from 'antd';
+import { Input } from '@signozhq/ui/input';
 import YAxisUnitSelector from 'components/YAxisUnitSelector';
 import { YAxisSource } from 'components/YAxisUnitSelector/types';
 import { getUniversalNameFromMetricUnit } from 'components/YAxisUnitSelector/utils';
@@ -63,7 +63,7 @@ function ThresholdAmountField({
 			</Typography>
 			<div className={styles.amountRow}>
 				<Input
-					data-testid={`${testIdPrefix}-value-${index}`}
+					testId={`${testIdPrefix}-value-${index}`}
 					type="number"
 					placeholder="e.g. 500"
 					aria-label="Value"

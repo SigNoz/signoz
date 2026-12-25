@@ -14,7 +14,7 @@ jest.mock('../../../hooks/useOptimisticPatch', () => ({
 }));
 
 // The hook reads getQueryData only for the isNew branch; a stub client is enough here.
-jest.mock('react-query', () => ({
+jest.mock('@tanstack/react-query', () => ({
 	useQueryClient: (): { getQueryData: jest.Mock } => ({
 		getQueryData: jest.fn(),
 	}),

@@ -10,7 +10,14 @@ import { getCreateAlertLink } from 'container/ExplorerActions/utils';
 import { DEFAULT_PANEL_TYPE } from 'container/LLMObservability/Explorer/constants';
 import { getAlertQuery } from 'container/LLMObservability/Explorer/explorerUtils';
 import { rest } from 'msw';
-import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
+import {
+	expect,
+	fireEvent,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from 'storybook/test';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
 
 import { getRuleCreateChecks } from 'container/CreateAlert/ruleSaveChecks';
@@ -235,7 +242,14 @@ export const fillValidAlert = async (
 	);
 
 	await userEvent.click(within(channels).getByRole('combobox'));
-	await userEvent.click(await screen.findByTitle('ops-slack'));
+	const channel = await screen.findByRole('option', { name: 'ops-slack' });
+	// Locked until its permission check answers.
+	await waitFor(
+		() => expect(channel).not.toHaveAttribute('aria-disabled', 'true'),
+		untilLoaded,
+	);
+	// Base UI prevents the default of `pointerdown`, after which user-event sends no click.
+	await fireEvent.click(channel);
 	await userEvent.keyboard('{Escape}');
 };
 

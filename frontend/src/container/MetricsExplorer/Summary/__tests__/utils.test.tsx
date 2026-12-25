@@ -18,63 +18,63 @@ describe('metricsTableColumns', () => {
 		).toHaveLength(6);
 
 		// Metric Name column
-		expect(
-			getMetricsTableColumns(mockQueryExpression, mockOnChange)[0].dataIndex,
-		).toBe('metric_name');
+		expect(getMetricsTableColumns(mockQueryExpression, mockOnChange)[0].id).toBe(
+			'metric_name',
+		);
 		expect(
 			getMetricsTableColumns(mockQueryExpression, mockOnChange)[0].width,
-		).toBe(400);
+		).toStrictEqual({ default: '28%', min: 280 });
 		expect(
-			getMetricsTableColumns(mockQueryExpression, mockOnChange)[0].sorter,
+			getMetricsTableColumns(mockQueryExpression, mockOnChange)[0].enableSort,
 		).toBe(false);
 
 		// Description column
-		expect(
-			getMetricsTableColumns(mockQueryExpression, mockOnChange)[1].dataIndex,
-		).toBe('description');
+		expect(getMetricsTableColumns(mockQueryExpression, mockOnChange)[1].id).toBe(
+			'description',
+		);
 		expect(
 			getMetricsTableColumns(mockQueryExpression, mockOnChange)[1].width,
-		).toBe(400);
+		).toStrictEqual({ default: '28%', min: 280 });
 
 		// Type column
-		expect(
-			getMetricsTableColumns(mockQueryExpression, mockOnChange)[2].dataIndex,
-		).toBe('metric_type');
+		expect(getMetricsTableColumns(mockQueryExpression, mockOnChange)[2].id).toBe(
+			'metric_type',
+		);
 		expect(
 			getMetricsTableColumns(mockQueryExpression, mockOnChange)[2].width,
-		).toBe(150);
+		).toMatchObject({ default: '11%' });
 		expect(
-			getMetricsTableColumns(mockQueryExpression, mockOnChange)[2].sorter,
+			getMetricsTableColumns(mockQueryExpression, mockOnChange)[2].enableSort,
 		).toBe(false);
 
 		// Unit column
-		expect(
-			getMetricsTableColumns(mockQueryExpression, mockOnChange)[3].dataIndex,
-		).toBe('unit');
+		expect(getMetricsTableColumns(mockQueryExpression, mockOnChange)[3].id).toBe(
+			'unit',
+		);
 		expect(
 			getMetricsTableColumns(mockQueryExpression, mockOnChange)[3].width,
-		).toBe(150);
+		).toMatchObject({ default: '11%' });
 
 		// Samples column
-		expect(
-			getMetricsTableColumns(mockQueryExpression, mockOnChange)[4].dataIndex,
-		).toBe(TreemapViewType.SAMPLES);
+		expect(getMetricsTableColumns(mockQueryExpression, mockOnChange)[4].id).toBe(
+			TreemapViewType.SAMPLES,
+		);
 		expect(
 			getMetricsTableColumns(mockQueryExpression, mockOnChange)[4].width,
-		).toBe(150);
+		).toMatchObject({ default: '11%' });
 		expect(
-			getMetricsTableColumns(mockQueryExpression, mockOnChange)[4].sorter,
+			getMetricsTableColumns(mockQueryExpression, mockOnChange)[4].enableSort,
 		).toBe(true);
 
 		// Time Series column
-		expect(
-			getMetricsTableColumns(mockQueryExpression, mockOnChange)[5].dataIndex,
-		).toBe(TreemapViewType.TIMESERIES);
+		expect(getMetricsTableColumns(mockQueryExpression, mockOnChange)[5].id).toBe(
+			TreemapViewType.TIMESERIES,
+		);
 		expect(
 			getMetricsTableColumns(mockQueryExpression, mockOnChange)[5].width,
-		).toBe(150);
+		).toMatchObject({ default: '11%' });
 		expect(
-			getMetricsTableColumns(mockQueryExpression, mockOnChange)[5].sorter,
+			getMetricsTableColumns(mockQueryExpression, mockOnChange)[5].enableSort,
 		).toBe(true);
 	});
 });

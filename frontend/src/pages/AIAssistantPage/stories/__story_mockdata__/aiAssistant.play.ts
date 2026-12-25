@@ -63,9 +63,7 @@ export const expandActivity = async ({
 	// The list mounts only messages in view, and a pending reply has its own activity row.
 	const first = (text: RegExp): Promise<HTMLElement> =>
 		waitFor(() => {
-			canvasElement
-				.querySelector('[data-virtuoso-scroller]')
-				?.scrollTo({ top: 0 });
+			canvasElement.querySelector('[data-virtual-scroller]')?.scrollTo({ top: 0 });
 			return canvas.getAllByText(text)[0];
 		}, untilLoaded);
 
@@ -254,7 +252,7 @@ export const scrollToTop = async ({
 	let since = 0;
 	const scroller = await waitFor(() => {
 		const list = canvasElement.querySelector<HTMLElement>(
-			'[data-virtuoso-scroller]',
+			'[data-virtual-scroller]',
 		);
 		if (!list) {
 			throw new Error('The thread has not loaded');

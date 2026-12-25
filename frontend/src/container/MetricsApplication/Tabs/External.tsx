@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useDispatch } from 'react-redux';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import Row from 'periscope/components/Row/Row';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { useAppParams } from 'lib/router/useAppParams';
 import Col from 'periscope/components/Col/Col';
 import logEvent from 'api/common/logEvent';
@@ -24,8 +23,10 @@ import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import useUrlQuery from 'hooks/useUrlQuery';
 import getStep from 'lib/getStep';
 import { navigate } from 'lib/router/navigation';
-import store from 'store';
-import { UpdateTimeInterval } from 'store/actions';
+import {
+	getAppTime,
+	updateTimeInterval,
+} from 'store/globalTime/globalTimeStore';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { EQueryType } from 'types/common/dashboard';
 import { v4 as uuid } from 'uuid';
@@ -37,7 +38,8 @@ import {
 	SERVICE_DETAIL_DRILLDOWN_ENABLED,
 } from '../constant';
 import { getWidgetQueryBuilder } from '../MetricsApplication.factory';
-import { Card, GraphContainer, Row } from '../styles';
+import styles from '../MetricsApplication.module.scss';
+import { Card } from '../Cards';
 import GraphControlsPanel from './Overview/GraphControlsPanel/GraphControlsPanel';
 import {
 	handleNonInQueryRange,
@@ -56,8 +58,7 @@ function External(): JSX.Element {
 	const { queries } = useResourceAttribute();
 
 	const urlQuery = useUrlQuery();
-	const { pathname } = useAppLocation();
-	const dispatch = useDispatch();
+	const pathname = useAppPathname();
 
 	const onDragSelect = useCallback(
 		(start: number, end: number) => {
@@ -70,10 +71,10 @@ function External(): JSX.Element {
 			navigate(generatedUrl);
 
 			if (startTimestamp !== endTimestamp) {
-				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
+				updateTimeInterval('custom', [startTimestamp, endTimestamp]);
 			}
 		},
-		[dispatch, pathname, urlQuery],
+		[pathname, urlQuery],
 	);
 
 	const tagFilterItems = useMemo(
@@ -152,9 +153,9 @@ function External(): JSX.Element {
 	const stepInterval = useMemo(
 		() =>
 			getStep({
-				end: store.getState().globalTime.maxTime,
+				end: getAppTime().maxTime,
 				inputFormat: 'ns',
-				start: store.getState().globalTime.minTime,
+				start: getAppTime().minTime,
 			}),
 		[],
 	);
@@ -235,7 +236,7 @@ function External(): JSX.Element {
 
 	return (
 		<>
-			<Row gutter={24}>
+			<Row className={styles.row} gutter={24}>
 				<Col span={12}>
 					<GraphControlsPanel
 						id="external_call_error_percentage_button"
@@ -257,7 +258,7 @@ function External(): JSX.Element {
 						})}
 					/>
 					<Card data-testid="external_call_error_percentage">
-						<GraphContainer>
+						<div className={styles.graphContainer}>
 							<Graph
 								headerMenuList={MENU_ITEMS}
 								widget={externalCallErrorWidget}
@@ -274,7 +275,7 @@ function External(): JSX.Element {
 								onDragSelect={onDragSelect}
 								enableDrillDown={SERVICE_DETAIL_DRILLDOWN_ENABLED}
 							/>
-						</GraphContainer>
+						</div>
 					</Card>
 				</Col>
 
@@ -300,7 +301,7 @@ function External(): JSX.Element {
 					/>
 
 					<Card data-testid="external_call_duration">
-						<GraphContainer>
+						<div className={styles.graphContainer}>
 							<Graph
 								headerMenuList={MENU_ITEMS}
 								widget={externalCallDurationWidget}
@@ -317,12 +318,12 @@ function External(): JSX.Element {
 								onDragSelect={onDragSelect}
 								enableDrillDown={SERVICE_DETAIL_DRILLDOWN_ENABLED}
 							/>
-						</GraphContainer>
+						</div>
 					</Card>
 				</Col>
 			</Row>
 
-			<Row gutter={24}>
+			<Row className={styles.row} gutter={24}>
 				<Col span={12}>
 					<GraphControlsPanel
 						id="external_call_rps_by_address_button"
@@ -344,7 +345,7 @@ function External(): JSX.Element {
 						})}
 					/>
 					<Card data-testid="external_call_rps_by_address">
-						<GraphContainer>
+						<div className={styles.graphContainer}>
 							<Graph
 								widget={externalCallRPSWidget}
 								headerMenuList={MENU_ITEMS}
@@ -361,7 +362,7 @@ function External(): JSX.Element {
 								onDragSelect={onDragSelect}
 								enableDrillDown={SERVICE_DETAIL_DRILLDOWN_ENABLED}
 							/>
-						</GraphContainer>
+						</div>
 					</Card>
 				</Col>
 
@@ -387,7 +388,7 @@ function External(): JSX.Element {
 					/>
 
 					<Card data-testid="external_call_duration_by_address">
-						<GraphContainer>
+						<div className={styles.graphContainer}>
 							<Graph
 								widget={externalCallDurationAddressWidget}
 								headerMenuList={MENU_ITEMS}
@@ -404,7 +405,7 @@ function External(): JSX.Element {
 								onDragSelect={onDragSelect}
 								enableDrillDown={SERVICE_DETAIL_DRILLDOWN_ENABLED}
 							/>
-						</GraphContainer>
+						</div>
 					</Card>
 				</Col>
 			</Row>

@@ -50,9 +50,7 @@ export async function dragBy(
 	await page.mouse.up();
 }
 
-/** A visible option of whichever antd Select is open. */
+/** An option of whichever select is open. */
 export function openSelectOption(page: Page, label: string): Locator {
-	return page
-		.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')
-		.getByText(label, { exact: true });
+	return page.getByRole('option', { name: label, exact: true });
 }

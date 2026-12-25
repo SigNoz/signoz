@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux'; // old code, TODO: fix this correctly
-import { Button, Select, Skeleton, Table } from 'antd';
+import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
+import { Button } from '@signozhq/ui/button';
+import { Select } from '@signozhq/ui/select';
+import { Skeleton } from '@signozhq/ui/skeleton';
+import TanStackTable from 'components/TanStackTableView';
 import logEvent from 'api/common/logEvent';
 import ROUTES from 'constants/routes';
 import { useQueryService } from 'hooks/useQueryService';
@@ -11,18 +13,19 @@ import { navigate } from 'lib/router/navigation';
 import { ArrowRight, ArrowUpRight } from '@signozhq/icons';
 import Card from 'periscope/components/Card/Card';
 import { useAppContext } from 'providers/App/App';
-import { AppState } from 'store/reducers';
 import { LicensePlatform } from 'types/api/licensesV3/getActive';
 import { ServicesList } from 'types/api/metrics/getService';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { USER_ROLES } from 'types/roles';
-import { isModifierKeyPressed } from 'utils/app';
 import { openInNewTab } from 'utils/navigation';
 
 import triangleRulerUrl from '@/assets/Icons/triangle-ruler.svg';
 
 import { DOCS_LINKS } from '../constants';
-import { getColumns, TIME_PICKER_OPTIONS } from './constants';
+import {
+	getColumns,
+	TIME_PICKER_ITEMS,
+	TIME_PICKER_OPTIONS,
+} from './constants';
 
 const homeInterval = 30 * 60 * 1000;
 
@@ -35,9 +38,7 @@ export default function ServiceTraces({
 	onUpdateChecklistDoneItem: (itemKey: string) => void;
 	loadingUserPreferences: boolean;
 }): JSX.Element {
-	const { selectedTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const selectedTime = useAppSelectedTime();
 
 	const { user, activeLicense } = useAppContext();
 
@@ -125,8 +126,10 @@ export default function ServiceTraces({
 					{user?.role !== USER_ROLES.VIEWER && (
 						<div className="empty-actions-container">
 							<Button
-								type="default"
-								className="periscope-btn secondary"
+								variant="solid"
+								color="secondary"
+								size="md"
+								suffix={<ArrowRight size={16} />}
 								onClick={(): void => {
 									void logEvent('Homepage: Get Started clicked', {
 										source: 'Service Traces',
@@ -142,12 +145,14 @@ export default function ServiceTraces({
 									}
 								}}
 							>
-								Get Started &nbsp; <ArrowRight size={16} />
+								Get Started
 							</Button>
 
 							<Button
-								type="link"
-								className="learn-more-link"
+								variant="link"
+								color="primary"
+								size="sm"
+								suffix={<ArrowUpRight size={12} />}
 								onClick={(): void => {
 									void logEvent('Homepage: Learn more clicked', {
 										source: 'Service Traces',
@@ -158,7 +163,7 @@ export default function ServiceTraces({
 									);
 								}}
 							>
-								Learn more <ArrowUpRight size={12} />
+								Learn more
 							</Button>
 						</div>
 					)}
@@ -168,6 +173,17 @@ export default function ServiceTraces({
 		[user?.role, activeLicense],
 	);
 
+	const openService = useCallback(
+		(record: ServicesList, newTab: boolean): void => {
+			void logEvent('Homepage: Service clicked', {
+				serviceName: record.serviceName,
+			});
+
+			safeNavigate(`${ROUTES.APPLICATION}/${record.serviceName}`, { newTab });
+		},
+		[safeNavigate],
+	);
+
 	const renderDashboardsList = useCallback(
 		() => (
 			<div
@@ -175,29 +191,21 @@ export default function ServiceTraces({
 				data-testid="home-services-table"
 			>
 				<div className="services-list">
-					<Table<ServicesList>
+					<TanStackTable<ServicesList>
 						columns={columns}
-						dataSource={top5Services}
-						pagination={false}
-						rowKey="serviceName"
-						className="services-table"
-						onRow={(record: ServicesList): Record<string, unknown> => ({
-							'data-testid': `home-services-row-${record.serviceName}`,
-							onClick: (event: React.MouseEvent): void => {
-								void logEvent('Homepage: Service clicked', {
-									serviceName: record.serviceName,
-								});
-
-								safeNavigate(`${ROUTES.APPLICATION}/${record.serviceName}`, {
-									newTab: isModifierKeyPressed(event),
-								});
-							},
-						})}
+						data={top5Services}
+						getRowKey={(record): string => record.serviceName}
+						getRowTestId={(record): string =>
+							`home-services-row-${record.serviceName}`
+						}
+						onRowClick={(record): void => openService(record, false)}
+						onRowClickNewTab={(record): void => openService(record, true)}
+						disableVirtualScroll
 					/>
 				</div>
 			</div>
 		),
-		[top5Services, safeNavigate],
+		[top5Services, openService],
 	);
 
 	if (isServicesLoading || isServicesFetching) {
@@ -231,10 +239,13 @@ export default function ServiceTraces({
 						Services
 						<div className="services-header-actions">
 							<Select
-								value={timeRange.selectedInterval}
-								onChange={handleTimeIntervalChange}
-								options={TIME_PICKER_OPTIONS}
-								className="services-header-select"
+								value={String(timeRange.selectedInterval)}
+								onChange={(value: string): void =>
+									handleTimeIntervalChange(Number(value))
+								}
+								items={TIME_PICKER_ITEMS}
+								placeholder="Select time range"
+								width={150}
 							/>
 						</div>
 					</div>
@@ -249,13 +260,15 @@ export default function ServiceTraces({
 					<div className="services-footer home-data-card-footer">
 						<AppLink to="/services">
 							<Button
-								type="link"
-								className="periscope-btn link learn-more-link"
+								variant="link"
+								color="secondary"
+								size="sm"
+								suffix={<ArrowRight size={12} />}
 								onClick={(): void => {
 									void logEvent('Homepage: All Services clicked', {});
 								}}
 							>
-								All Services <ArrowRight size={12} />
+								All Services
 							</Button>
 						</AppLink>
 					</div>

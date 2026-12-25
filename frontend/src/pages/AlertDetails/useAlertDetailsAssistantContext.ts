@@ -4,7 +4,7 @@ import {
 } from '@signozhq/noz-client';
 import ROUTES from 'constants/routes';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 
 interface UseAlertDetailsAssistantContextArgs {
 	ruleId: string | null;
@@ -19,7 +19,7 @@ export function useAlertDetailsAssistantContext({
 	ruleName,
 	isError,
 }: UseAlertDetailsAssistantContextArgs): void {
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 
 	useAssistantContext({
 		root:

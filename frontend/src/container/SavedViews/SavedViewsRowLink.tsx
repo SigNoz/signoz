@@ -1,7 +1,7 @@
 import { MouseEvent, useMemo } from 'react';
 import { Typography } from '@signozhq/ui/typography';
 import { AppLink } from 'lib/router/AppLink';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { isModifierKeyPressed } from 'utils/app';
 import { useTimeSearchParams } from 'hooks/useTimeSearchParams';
 
@@ -15,7 +15,7 @@ function SavedViewsRowLink({
 	isActive,
 	onSelect,
 }: SavedViewsRowLinkProps): JSX.Element {
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 	const timeSearch = useTimeSearchParams();
 	const path = useMemo(
 		() => getSavedViewPath(pathname, view, timeSearch),

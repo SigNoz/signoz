@@ -7,7 +7,6 @@ import {
 	useState,
 } from 'react';
 import { toast } from '@signozhq/ui/toast';
-import { Form, FormInstance } from 'antd';
 import { useUpdateAccount } from 'api/generated/services/cloudintegration';
 import { CloudAccount } from 'container/Integrations/CloudIntegration/AmazonWebServices/types';
 import { INTEGRATION_TYPES } from 'container/Integrations/constants';
@@ -23,14 +22,13 @@ interface UseAccountSettingsModalProps {
 }
 
 interface UseAccountSettingsModal {
-	form: FormInstance;
 	isLoading: boolean;
 	selectedRegions: string[];
 	includeAllRegions: boolean;
 	isSaveDisabled: boolean;
 	setSelectedRegions: Dispatch<SetStateAction<string[]>>;
 	setIncludeAllRegions: Dispatch<SetStateAction<boolean>>;
-	handleSubmit: () => Promise<void>;
+	handleSubmit: () => void;
 	handleClose: () => void;
 }
 
@@ -42,8 +40,7 @@ export function useAccountSettingsModal({
 	account,
 	setActiveAccount,
 }: UseAccountSettingsModalProps): UseAccountSettingsModal {
-	const [form] = Form.useForm();
-	const { mutate: updateAccount, isLoading } = useUpdateAccount();
+	const { mutate: updateAccount, isPending: isLoading } = useUpdateAccount();
 	const accountRegions = useMemo(
 		() => account?.config?.regions || [],
 		[account?.config?.regions],
@@ -67,58 +64,53 @@ export function useAccountSettingsModal({
 		}
 	}, [accountRegions, isInitialRegionsSet]);
 
-	const handleSubmit = useCallback(async (): Promise<void> => {
-		try {
-			await form.validateFields();
-			const payload = {
-				config: {
-					aws: {
-						regions: selectedRegions,
-					},
+	const handleSubmit = useCallback((): void => {
+		const payload = {
+			config: {
+				aws: {
+					regions: selectedRegions,
 				},
-			};
+			},
+		};
 
-			updateAccount(
-				{
-					pathParams: {
-						cloudProvider: INTEGRATION_TYPES.AWS,
-						id: account?.id || '',
-					},
-					data: payload,
+		updateAccount(
+			{
+				pathParams: {
+					cloudProvider: INTEGRATION_TYPES.AWS,
+					id: account?.id || '',
 				},
-				{
-					onSuccess: () => {
-						const newActiveAccount = {
-							...account,
-							config: {
-								...account.config,
-								regions: selectedRegions,
-							},
-						};
-						setActiveAccount(newActiveAccount);
-						onClose();
-						toast.success('Account settings updated successfully', {
-							position: 'bottom-right',
-						});
+				data: payload,
+			},
+			{
+				onSuccess: () => {
+					const newActiveAccount = {
+						...account,
+						config: {
+							...account.config,
+							regions: selectedRegions,
+						},
+					};
+					setActiveAccount(newActiveAccount);
+					onClose();
+					toast.success('Account settings updated successfully', {
+						position: 'bottom-right',
+					});
 
-						logEvent('AWS Integration: Account settings Updated', {
-							cloudAccountId: newActiveAccount.cloud_account_id,
-							enabledRegions: newActiveAccount.config.regions,
-						});
-					},
-					onError: (error) => {
-						toast.danger('Failed to update account settings', {
-							action: { label: 'Dismiss' },
-							description: error?.message,
-							position: 'bottom-right',
-						});
-					},
+					logEvent('AWS Integration: Account settings Updated', {
+						cloudAccountId: newActiveAccount.cloud_account_id,
+						enabledRegions: newActiveAccount.config.regions,
+					});
 				},
-			);
-		} catch (error) {
-			console.error('Form submission failed:', error);
-		}
-	}, [form, selectedRegions, updateAccount, account, setActiveAccount, onClose]);
+				onError: (error) => {
+					toast.danger('Failed to update account settings', {
+						action: { label: 'Dismiss' },
+						description: error?.message,
+						position: 'bottom-right',
+					});
+				},
+			},
+		);
+	}, [selectedRegions, updateAccount, account, setActiveAccount, onClose]);
 
 	const isSaveDisabled = useMemo(
 		() =>
@@ -132,7 +124,6 @@ export function useAccountSettingsModal({
 	}, [onClose]);
 
 	return {
-		form,
 		isLoading,
 		selectedRegions,
 		includeAllRegions,

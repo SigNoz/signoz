@@ -1,5 +1,6 @@
 import { EQueryType } from 'types/common/dashboard';
 import {
+	Fragment,
 	type KeyboardEvent,
 	type ReactNode,
 	useCallback,
@@ -8,9 +9,8 @@ import {
 } from 'react';
 import { Color } from '@signozhq/design-tokens';
 import { Atom, Brain, Terminal } from '@signozhq/icons';
-import { Tabs } from 'antd';
+import { Tabs } from '@signozhq/ui/tabs';
 import cx from 'classnames';
-import { Typography } from '@signozhq/ui/typography';
 import PromQLIcon from 'assets/Dashboard/PromQl';
 import { QueryBuilderV2 } from 'components/QueryBuilderV2/QueryBuilderV2';
 import { clearPreviousQuery } from 'components/QueryBuilderV2/QueryV2/previousQuery.utils';
@@ -31,7 +31,6 @@ import {
 } from '../../Panels/types/panelCapabilities';
 import type { RenderableQueryPanelDefinition } from '../../Panels/types/panelDefinition';
 import { toPanelType } from '../../Panels/types/panelKind';
-import { isBuilderQueryType } from 'lib/query/builderSlot';
 
 import { useQueryTypeChange } from './useQueryTypeChange';
 import styles from './PanelEditorQueryBuilder.module.scss';
@@ -115,7 +114,7 @@ function PanelEditorQueryBuilder({
 		[onStageRunQuery],
 	);
 
-	const items = useMemo(() => {
+	const { items, panels } = useMemo(() => {
 		const queryTypeComponents: Record<
 			EQueryType,
 			{ icon: ReactNode; label: string; component: ReactNode }
@@ -180,30 +179,16 @@ function PanelEditorQueryBuilder({
 			panelDefinition.supportedQueryTypesKindMap,
 		) as EQueryType[];
 
-		return modes.map((queryType) => ({
-			key: queryType,
-			label: (
-				<div
-					className={styles.queryTypeTab}
-					data-testid={`query-type-tab-${queryType}`}
-				>
-					{queryTypeComponents[queryType].icon}
-					<Typography
-						variant="paragraph"
-						size="base"
-						weight="regular"
-						color="inherit"
-						as="span"
-						textOverflow="wrap"
-					>
-						{queryTypeComponents[queryType].label}
-					</Typography>
-				</div>
-			),
-			children: queryTypeComponents[queryType].component,
-			// QB wants a null data source and AI pins traces: both mounted, they overwrite each other's provider config in a loop.
-			destroyInactiveTabPane: isBuilderQueryType(queryType),
-		}));
+		return {
+			items: modes.map((queryType) => ({
+				key: queryType,
+				label: queryTypeComponents[queryType].label,
+				prefixIcon: queryTypeComponents[queryType].icon,
+				testId: `query-type-tab-${queryType}`,
+				children: null,
+			})),
+			panels: queryTypeComponents,
+		};
 	}, [
 		panelDefinition,
 		queryBuilderFields,
@@ -222,27 +207,40 @@ function PanelEditorQueryBuilder({
 		>
 			<div className={styles.scrollArea}>
 				{banner}
-				<Tabs
-					type="card"
-					className={cx(styles.tabsContainer, {
-						[styles.stickyNav]: stickyHeader,
-					})}
-					activeKey={currentQuery.queryType}
-					onChange={(key): void => onChangeQueryType(key as EQueryType)}
-					tabBarExtraContent={
-						<span className={styles.runQueryBtnContainer}>
-							<TextToolTip text="This will temporarily save the current query and graph state. This will persist across tab change" />
-							<RunQueryBtn
-								label="Run Query"
-								testId="panel-editor-v2-run-query"
-								onStageRunQuery={onStageRunQuery}
-								isLoadingQueries={isLoadingQueries}
-								handleCancelQuery={onCancelQuery}
-							/>
-						</span>
-					}
-					items={items}
-				/>
+				{/* The bar sits in its own box so it can be pinned while the query scrolls. */}
+				<div className={cx(styles.tabBar, { [styles.stickyNav]: stickyHeader })}>
+					<Tabs
+						variant="secondary"
+						orientation="horizontal"
+						alignment="start"
+						noTabContentPadding
+						value={currentQuery.queryType}
+						onChange={(key): void => {
+							const next = items.find((item) => item.key === key);
+							if (next) {
+								onChangeQueryType(next.key);
+							}
+						}}
+						tabBarEndContent={
+							<span className={styles.runQueryBtnContainer}>
+								<TextToolTip text="This will temporarily save the current query and graph state. This will persist across tab change" />
+								<RunQueryBtn
+									label="Run Query"
+									testId="panel-editor-v2-run-query"
+									onStageRunQuery={onStageRunQuery}
+									isLoadingQueries={isLoadingQueries}
+									handleCancelQuery={onCancelQuery}
+								/>
+							</span>
+						}
+						items={items}
+					/>
+				</div>
+				{/* One pane at a time: QB wants a null data source and AI pins traces, so both mounted overwrite each other's provider config in a loop. */}
+				<Fragment key={currentQuery.queryType}>
+					{items.some((item) => item.key === currentQuery.queryType) &&
+						panels[currentQuery.queryType].component}
+				</Fragment>
 			</div>
 			{footer}
 		</div>

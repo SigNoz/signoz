@@ -76,7 +76,7 @@ export const NoResourceAttributes: Story = {
 			untilLoaded,
 		);
 
-		await userEvent.click(within(filter).getByRole('combobox'));
+		await userEvent.click(filter);
 		await screen.findByText(
 			/No resource attributes available to filter/i,
 			undefined,
@@ -98,9 +98,7 @@ export const FilterAttributes: Story = {
 			untilLoaded,
 		);
 
-		// The select opens on a press inside it: a click on the wrapper the test id
-		// sits on never reaches the handler that opens the list.
-		await userEvent.click(within(filter).getByRole('combobox'));
+		await userEvent.click(filter);
 		await screen.findByText('k8s.cluster.name', undefined, untilLoaded);
 	},
 };
@@ -130,7 +128,7 @@ export const FilterValuesSelected: Story = {
 		await waitFor(
 			() =>
 				expect(
-					document.querySelectorAll('.ant-select-item-option-selected'),
+					document.querySelectorAll('[data-slot="combobox-item"][data-selected]'),
 				).toHaveLength(2),
 			untilLoaded,
 		);
@@ -144,7 +142,7 @@ export const EnvironmentOptions: Story = {
 		await waitFor(
 			() =>
 				expect(
-					document.querySelector(`${OPEN_DROPDOWN} .ant-select-item-option`),
+					document.querySelector(`${OPEN_DROPDOWN} [role=option]`),
 				).not.toBeNull(),
 			untilLoaded,
 		);

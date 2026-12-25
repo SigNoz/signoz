@@ -1,6 +1,4 @@
-import { QueryClient, QueryClientProvider } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import {
 	type DataViewDTO,
@@ -20,7 +18,6 @@ import * as appContextHooks from 'providers/App/App';
 import { ErrorModalProvider } from 'providers/ErrorModalProvider';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
 import * as timezoneHooks from 'providers/Timezone';
-import store from 'store';
 import { TestRouter } from 'tests/router';
 import { LicenseEvent } from 'types/api/licensesV3/getActive';
 import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteResponse';
@@ -59,12 +56,6 @@ jest.mock('hooks/useDimensions', () => ({
 		height: 400,
 	}),
 }));
-jest.mock('react-query', () => ({
-	...jest.requireActual('react-query'),
-	useQueryClient: jest.fn().mockReturnValue({
-		getQueriesData: jest.fn(),
-	}),
-}));
 jest.mock('hooks/useSafeNavigate', () => ({
 	useSafeNavigate: (): any => ({
 		safeNavigate: jest.fn(),
@@ -77,20 +68,6 @@ jest.mock('hooks/useNotifications', () => ({
 		},
 	}),
 }));
-jest.mock('react-redux', () => ({
-	...jest.requireActual('react-redux'),
-	useSelector: (): any => ({
-		globalTime: {
-			selectedTime: {
-				startTime: 1713734400000,
-				endTime: 1713738000000,
-			},
-			maxTime: 1713738000000,
-			minTime: 1713734400000,
-		},
-	}),
-}));
-
 jest.spyOn(useOptionsMenuHooks, 'useOptionsMenu').mockReturnValue({
 	options: {
 		selectColumns: [],
@@ -143,13 +120,11 @@ function renderExplorer(initialRoute = '/'): void {
 		<QueryClientProvider client={queryClient}>
 			<TestRouter initialRoute={initialRoute}>
 				<NuqsAdapter>
-					<Provider store={store}>
-						<ErrorModalProvider>
-							<PreferenceContextProvider>
-								<Explorer />
-							</PreferenceContextProvider>
-						</ErrorModalProvider>
-					</Provider>
+					<ErrorModalProvider>
+						<PreferenceContextProvider>
+							<Explorer />
+						</PreferenceContextProvider>
+					</ErrorModalProvider>
 				</NuqsAdapter>
 			</TestRouter>
 		</QueryClientProvider>,

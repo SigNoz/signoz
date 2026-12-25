@@ -40,6 +40,15 @@ import { QuickFiltersConfig, QuickFiltersFieldApis } from './constants';
 jest.mock('hooks/queryBuilder/useQueryBuilder', () => ({
 	useQueryBuilder: jest.fn(),
 }));
+jest.mock('hooks/queryBuilder/useQueryBuilderSelector', () => ({
+	useQueryBuilderSelector: <T,>(
+		selector: (state: QueryBuilderContextType) => T,
+	): T => selector(jest.mocked(useQueryBuilder)()),
+}));
+jest.mock('hooks/queryBuilder/useGetCurrentQuery', () => ({
+	useGetCurrentQuery: () => (): QueryBuilderContextType['currentQuery'] =>
+		jest.mocked(useQueryBuilder)().currentQuery,
+}));
 jest.mock('container/ApiMonitoring/queryParams');
 jest.mock('lib/authz/hooks/useAuthZ/useAuthZ');
 jest.mock(
@@ -135,11 +144,6 @@ function TestQuickFilters({
 		/>
 	);
 }
-
-TestQuickFilters.defaultProps = {
-	quickFilterSource: QuickFiltersSource.EXCEPTIONS,
-	config: QuickFiltersConfig,
-};
 
 function renderSettings(): void {
 	render(
@@ -370,8 +374,7 @@ describe('Quick Filters with custom filters', () => {
 		expect(screen.getByText(QUERY_NAME)).toBeInTheDocument();
 
 		await screen.findByText(FILTER_SERVICE_NAME);
-		const allByText = await screen.findAllByText('otel-demo');
-		expect(allByText).toHaveLength(2);
+		await waitFor(() => expect(screen.getAllByText('otel-demo')).toHaveLength(2));
 	});
 
 	it('opens the settings with the saved filters added and the rest under other filters', async () => {
@@ -550,8 +553,8 @@ describe('Quick Filters with custom filters', () => {
 		// Open the duration section (use role if it’s a button/collapse)
 		await user.click(screen.getByText('Duration'));
 
-		const minDuration = screen.getByTestId('min-input') as HTMLInputElement;
-		const maxDuration = screen.getByTestId('max-input') as HTMLInputElement;
+		const minDuration = screen.getByTestId('min-input-field') as HTMLInputElement;
+		const maxDuration = screen.getByTestId('max-input-field') as HTMLInputElement;
 
 		expect(minDuration).toHaveValue(null);
 		expect(minDuration).toHaveProperty('placeholder', '0');

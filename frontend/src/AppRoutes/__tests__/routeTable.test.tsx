@@ -7,6 +7,7 @@ import {
 } from 'react-router';
 import { act, render, screen } from '@testing-library/react';
 import ROUTES from 'constants/routes';
+import { attachRouter } from 'lib/router/navigation';
 import { resetTestRoute } from 'tests/router-utils';
 
 import type { EnabledRouteKeys } from '../RouteGate';
@@ -14,6 +15,7 @@ import { createGatedRoutes } from '../routeTable';
 import type { AppRoutes } from '../routes';
 
 let mounts = 0;
+let detachRouter = (): void => {};
 
 function Page(): JSX.Element {
 	const [mount] = useState(() => {
@@ -51,6 +53,7 @@ function renderRoutes(): DataRouter {
 			children: createGatedRoutes(routes),
 		},
 	]);
+	detachRouter = attachRouter(router);
 	render(<RouterProvider router={router} useTransitions={false} />);
 	return router;
 }
@@ -61,6 +64,7 @@ describe('createGatedRoutes', () => {
 	});
 
 	afterEach(() => {
+		detachRouter();
 		resetTestRoute();
 	});
 

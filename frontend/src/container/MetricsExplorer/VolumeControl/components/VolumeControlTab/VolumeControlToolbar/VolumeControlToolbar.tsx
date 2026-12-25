@@ -1,4 +1,6 @@
-import { Input } from 'antd';
+import { X } from '@signozhq/icons';
+import { Button } from '@signozhq/ui/button';
+import { Input } from '@signozhq/ui/input';
 
 import styles from './VolumeControlToolbar.module.scss';
 
@@ -13,14 +15,28 @@ function VolumeControlToolbar({
 }: VolumeControlToolbarProps): JSX.Element {
 	return (
 		<div className={styles.toolbar}>
-			<Input
-				className={styles.search}
-				placeholder="Search metrics"
-				allowClear
-				value={value}
-				onChange={(e): void => onChange(e.target.value)}
-				data-testid="volume-control-search"
-			/>
+			<div className={styles.search}>
+				<Input
+					placeholder="Search metrics"
+					value={value}
+					onChange={(e): void => onChange(e.target.value)}
+					suffix={
+						value ? (
+							<Button
+								variant="ghost"
+								color="secondary"
+								size="sm"
+								icon
+								aria-label="Clear search"
+								onClick={(): void => onChange('')}
+							>
+								<X size={12} />
+							</Button>
+						) : undefined
+					}
+					testId="volume-control-search"
+				/>
+			</div>
 		</div>
 	);
 }

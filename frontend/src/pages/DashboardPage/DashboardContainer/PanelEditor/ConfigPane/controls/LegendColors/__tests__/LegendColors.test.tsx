@@ -25,7 +25,7 @@ describe('LegendColors', () => {
 		);
 
 		expect(
-			screen.getByTestId('panel-editor-v2-legend-search'),
+			screen.getByTestId('panel-editor-v2-legend-search-field'),
 		).toBeInTheDocument();
 	});
 
@@ -35,8 +35,11 @@ describe('LegendColors', () => {
 			<LegendColors series={SERIES} value={undefined} onChange={jest.fn()} />,
 		);
 
-		await user.clear(screen.getByTestId('panel-editor-v2-legend-search'));
-		await user.type(screen.getByTestId('panel-editor-v2-legend-search'), 'zzz');
+		await user.clear(screen.getByTestId('panel-editor-v2-legend-search-field'));
+		await user.type(
+			screen.getByTestId('panel-editor-v2-legend-search-field'),
+			'zzz',
+		);
 
 		expect(screen.getByText(/no series match/i)).toBeInTheDocument();
 	});

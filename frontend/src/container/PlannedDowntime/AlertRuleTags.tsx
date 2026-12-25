@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 import { Badge } from '@signozhq/ui/badge';
 import { Pill } from '@signozhq/ui/pill';
 import { Tooltip } from '@signozhq/ui/tooltip';
-import cx from 'classnames';
 
 import type { DowntimeAlertOption } from './types';
+
+import styles from './AlertRuleTags.module.scss';
 
 interface AlertRuleTagsProps {
 	selectedTags: DowntimeAlertOption[];
@@ -12,16 +13,11 @@ interface AlertRuleTagsProps {
 	handleClose?: (removedTag: DowntimeAlertOption['value']) => void;
 	/** Why a closable tag must stay, which keeps it without its close button. */
 	getLockReason?: (value: string) => ReactNode;
-	classname?: string;
 }
 export function AlertRuleTags(props: AlertRuleTagsProps): JSX.Element {
-	const { closable, selectedTags, handleClose, getLockReason, classname } =
-		props;
+	const { closable, selectedTags, handleClose, getLockReason } = props;
 	return (
-		<div
-			style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}
-			className={cx('alert-rule-tags', classname)}
-		>
+		<div className={styles.tags} data-testid="downtime-alert-rule-tags">
 			{selectedTags?.map((tag: DowntimeAlertOption, index: number) => {
 				const lockReason = closable
 					? getLockReason?.(String(tag.value))

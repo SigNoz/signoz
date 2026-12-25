@@ -10,6 +10,7 @@ import { rest } from 'msw';
 import { holdResponse } from 'tests/holdResponse';
 import { getCurrentNuqsSearchParams } from 'tests/nuqs-helpers';
 import {
+	act,
 	getAppContextMock,
 	screen,
 	userEvent,
@@ -116,11 +117,8 @@ async function selectView(user: User, id: string): Promise<void> {
 	await waitFor(() => expect(urlParam('view')).toBe(id));
 }
 
-// A role query walks the whole table; the antd confirm's button is found by text.
 function findConfirmDelete(): Promise<HTMLElement> {
-	return screen.findByText('Delete', {
-		selector: '.ant-modal-confirm button span',
-	});
+	return screen.findByTestId('delete-confirm-dialog-confirm');
 }
 
 describe('ListAlertRules — saved views rail', () => {
@@ -604,6 +602,8 @@ describe('ListAlertRules — saved views rail', () => {
 
 			await runSearchQuery(user, 'foo');
 			await waitFor(() => expect(urlParam('query')).toBe('foo'));
+			// The testing adapter reports a write before its own state holds it.
+			await act(urlSettled);
 			views.release();
 
 			await screen.findByTestId('alert-rules-view-save-changes');

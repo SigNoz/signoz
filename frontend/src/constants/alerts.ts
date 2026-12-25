@@ -11,6 +11,9 @@ export const ALERTS_DATA_SOURCE_MAP: Record<AlertTypes, DataSource> = {
 	[AlertTypes.AI_TRACES_BASED_ALERT]: DataSource.TRACES,
 };
 
+/** How long a rule loaded on row hover opens without a second request. */
+export const RULE_STALE_TIME_MS = 10_000;
+
 export function dataSourceForAlertType(
 	alertType: RuletypesAlertTypeDTO | undefined,
 ): DataSource {

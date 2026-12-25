@@ -36,7 +36,7 @@ function renderSelector(
 }
 
 function input(): HTMLInputElement {
-	return screen.getByTestId('variable-input-service') as HTMLInputElement;
+	return screen.getByTestId('variable-input-service-field') as HTMLInputElement;
 }
 
 describe('TextSelector', () => {

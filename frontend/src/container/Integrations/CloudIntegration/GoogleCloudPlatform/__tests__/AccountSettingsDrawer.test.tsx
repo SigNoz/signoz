@@ -13,7 +13,7 @@ import {
 	gcpAccountConfig,
 	listAccountsResponse,
 } from './mockData';
-import { addProjectIds } from './projectIdsTestUtils';
+import { addTags } from '../../__tests__/tagsTestUtils';
 
 // `useAccountSettingsDrawer` imports logEvent by relative path, which the
 // jest.config moduleNameMapper (keyed on the `api/common/logEvent` alias) does
@@ -100,7 +100,7 @@ describe('GCP AccountSettingsDrawer', () => {
 			'true',
 		);
 
-		await addProjectIds(user, 'gcp-edit-project-ids-select', ['project-c']);
+		await addTags(user, 'gcp-edit-project-ids-select', ['project-c']);
 
 		await waitFor(() => {
 			expect(screen.getByTestId('gcp-update-account-btn')).not.toHaveAttribute(
@@ -114,7 +114,7 @@ describe('GCP AccountSettingsDrawer', () => {
 		const user = userEvent.setup();
 		renderDrawer();
 
-		await addProjectIds(user, 'gcp-edit-project-ids-select', ['project-c']);
+		await addTags(user, 'gcp-edit-project-ids-select', ['project-c']);
 		await waitFor(() => {
 			expect(screen.getByTestId('gcp-update-account-btn')).not.toHaveAttribute(
 				'aria-disabled',
@@ -193,7 +193,7 @@ describe('GCP AccountSettingsDrawer', () => {
 		const user = userEvent.setup();
 		renderDrawer();
 
-		await addProjectIds(user, 'gcp-edit-project-ids-select', ['project-c']);
+		await addTags(user, 'gcp-edit-project-ids-select', ['project-c']);
 		await waitFor(() => {
 			expect(screen.getByTestId('gcp-update-account-btn')).not.toHaveAttribute(
 				'aria-disabled',

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal } from 'antd';
+import { AlertDialog } from '@signozhq/ui/alert-dialog';
 import logEvent from 'api/common/logEvent';
 import { useDisconnectAccount } from 'api/generated/services/cloudintegration';
 import { CloudintegrationtypesGCPConnectionMethodDTO } from 'api/generated/services/sigNoz.schemas';
@@ -12,8 +12,6 @@ import { useNotifications } from 'hooks/useNotifications';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import { buildCloudIntegrationDeletePermission } from 'lib/authz/hooks/useAuthZ/permissions/cloud-integration.permissions';
 import { Unlink } from '@signozhq/icons';
-
-import './RemoveIntegrationAccount.scss';
 
 function RemoveIntegrationAccount({
 	cloudProvider,
@@ -33,26 +31,28 @@ function RemoveIntegrationAccount({
 		setIsModalOpen(true);
 	};
 
-	const { mutate: disconnectAccount, isLoading: isRemoveIntegrationLoading } =
-		useDisconnectAccount({
-			mutation: {
-				onSuccess: () => {
-					onRemoveIntegrationAccountSuccess?.();
-					setIsModalOpen(false);
-				},
-				onError: () => {
-					notifications.error({
-						message: SOMETHING_WENT_WRONG,
-					});
-				},
+	const {
+		mutateAsync: disconnectAccount,
+		isPending: isRemoveIntegrationLoading,
+	} = useDisconnectAccount({
+		mutation: {
+			onSuccess: () => {
+				onRemoveIntegrationAccountSuccess?.();
+				setIsModalOpen(false);
 			},
-		});
-	const handleOk = (): void => {
+			onError: () => {
+				notifications.error({
+					message: SOMETHING_WENT_WRONG,
+				});
+			},
+		},
+	});
+	const handleOk = async (): Promise<void> => {
 		void logEvent(INTEGRATION_TELEMETRY_EVENTS.INTEGRATION_ACCOUNT_REMOVED, {
 			accountId,
 			integration: cloudProvider,
 		});
-		disconnectAccount({
+		await disconnectAccount({
 			pathParams: {
 				cloudProvider,
 				id: accountId,
@@ -131,27 +131,19 @@ function RemoveIntegrationAccount({
 				Disconnect
 			</AuthZButton>
 
-			<Modal
-				className="remove-integration-account-modal"
+			<AlertDialog
+				testId="cloud-remove-account"
 				open={isModalOpen}
 				title="Remove integration"
-				onOk={handleOk}
+				color="danger"
+				confirmText="Remove Account"
+				onConfirm={handleOk}
 				onCancel={handleCancel}
-				okText="Remove Account"
-				okButtonProps={{
-					danger: true,
-					loading: isRemoveIntegrationLoading,
-					'data-testid': 'cloud-remove-account-confirm',
-				}}
 			>
 				{modalDescription}
-			</Modal>
+			</AlertDialog>
 		</div>
 	);
 }
-
-RemoveIntegrationAccount.defaultProps = {
-	gcpConnectionMethod: undefined,
-};
 
 export default RemoveIntegrationAccount;

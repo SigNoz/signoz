@@ -140,7 +140,9 @@ test.describe('Alert create', () => {
 		await alerts.form.selectThresholdChannel(1, alertChannel.name);
 
 		await alerts.form.thresholdOperatorSelect().click();
-		await alerts.antd.option(ThresholdOperator.BELOW.label).click();
+		await page
+			.getByRole('option', { name: ThresholdOperator.BELOW.label, exact: true })
+			.click();
 
 		await alerts.form.addLabel('team', 'payments');
 		await expect(alerts.form.labelPill('team', 'payments')).toBeVisible();

@@ -174,8 +174,7 @@ export function dashboardListDriver(page: Page): DashboardList {
 	const rowMenu = (): Locator => page.getByRole('menu', { name: 'Action' });
 	const newDashboardDialog = (): Locator =>
 		page.getByRole('dialog', { name: 'New dashboard' });
-	// The antd confirm carries no test id.
-	const deleteConfirm = (): Locator => page.locator('.ant-modal-confirm');
+	const deleteConfirm = (): Locator => page.getByRole('alertdialog');
 
 	// The sort popover stays open after a pick, and its trigger toggles it.
 	const pickSortOption = async (testId: string): Promise<void> => {
@@ -222,7 +221,7 @@ export function dashboardListDriver(page: Page): DashboardList {
 		},
 		newDashboardButton: () => page.getByTestId('new-dashboard-cta'),
 		nameInput: () => inputField(page, 'create-dashboard-name'),
-		descriptionInput: () => page.getByTestId('create-dashboard-description'),
+		descriptionInput: () => inputField(page, 'create-dashboard-description'),
 		tagsInput: () => inputField(page, 'create-dashboard-tags'),
 		tagChips: () => page.getByTestId('create-dashboard-tags-chip'),
 		submit: () => page.getByTestId('create-dashboard-submit'),
@@ -407,7 +406,8 @@ export function dashboardListDriver(page: Page): DashboardList {
 			}
 		},
 		newDashboardTabs: () => newDashboardDialog().getByRole('tab'),
-		jsonEditor: () => newDashboardDialog().locator('.monaco-editor'),
+		jsonEditor: () =>
+			newDashboardDialog().getByRole('textbox', { name: 'Editor content' }),
 		uploadJsonButton: () => page.getByTestId('upload-json-file'),
 		importJsonSubmit: () => page.getByTestId('import-json-submit'),
 		async dismissWithEscape() {

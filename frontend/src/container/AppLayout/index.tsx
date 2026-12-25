@@ -1,34 +1,34 @@
 import {
 	lazy,
 	ReactNode,
-	Suspense,
 	useCallback,
 	useEffect,
 	useMemo,
 	useRef,
 	useState,
 } from 'react';
-import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
-import { useMutation, useQueries } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useDispatch, useSelector } from 'react-redux';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import * as Sentry from '@sentry/react';
 import { TooltipProvider } from '@signozhq/ui/tooltip';
 import Flex from 'periscope/components/Flex/Flex';
+import Layout from 'periscope/components/Layout/Layout';
+import { usePreloadNextRoute } from 'AppRoutes/usePreloadNextRoute';
 import getLocalStorageApi from 'api/browser/localstorage/get';
 import setLocalStorageApi from 'api/browser/localstorage/set';
 import getChangelogByVersion from 'api/changelog/getChangelogByVersion';
 import logEvent from 'api/common/logEvent';
 import { updateSubscription } from 'api/generated/services/subscriptions';
-import type { UpdateSubscription200 } from 'api/generated/services/sigNoz.schemas';
+import type {
+	UpdateSubscription200,
+	SubscriptiontypesPostableSubscriptionDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import updateUserPreference from 'api/v1/user/preferences/name/update';
-import getUserVersion from 'api/v1/version/get';
-import getUserLatestVersion from 'api/v1/version/getLatestVersion';
 import { AxiosError } from 'axios';
 import cx from 'classnames';
 import AppToaster from 'components/AppToaster/AppToaster';
+import LazyBoundary from 'components/LazyBoundary';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
 import RefreshPaymentStatus from 'components/RefreshPaymentStatus/RefreshPaymentStatus';
 import AuthZTooltip from 'lib/authz/components/AuthZTooltip/AuthZTooltip';
@@ -44,6 +44,8 @@ import BottomStrip from 'container/BottomStrip';
 import SideNav from 'container/SideNav';
 import TopNav from 'container/TopNav';
 import dayjs from 'dayjs';
+import { useAppVersion } from 'hooks/useAppVersion';
+import { useDocumentTitle } from 'hooks/useDocumentTitle';
 import { useKeyboardHotkeys } from 'hooks/hotkeys/useKeyboardHotkeys';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
@@ -54,16 +56,6 @@ import { navigate } from 'lib/router/navigation';
 import { isNull } from 'lodash-es';
 import ErrorBoundaryFallback from 'pages/ErrorBoundaryFallback/ErrorBoundaryFallback';
 import { useAppContext } from 'providers/App/App';
-// eslint-disable-next-line no-restricted-imports
-import { Dispatch } from 'redux';
-import { AppState } from 'store/reducers';
-import AppActions from 'types/actions';
-import {
-	UPDATE_CURRENT_ERROR,
-	UPDATE_CURRENT_VERSION,
-	UPDATE_LATEST_VERSION,
-	UPDATE_LATEST_VERSION_ERROR,
-} from 'types/actions/app';
 import { ErrorResponse, SuccessResponse } from 'types/api';
 import {
 	ChangelogSchema,
@@ -76,7 +68,6 @@ import {
 	LicenseState,
 } from 'types/api/licensesV3/getActive';
 import { UserPreference } from 'types/api/preferences/preference';
-import AppReducer from 'types/reducer/app';
 import { getBaseUrl } from 'utils/basePath';
 import { showErrorNotification } from 'utils/error';
 import { eventEmitter } from 'utils/getEventEmitter';
@@ -87,7 +78,8 @@ import {
 	getRemainingDays,
 } from 'utils/timeUtils';
 
-import { ChildrenContainer, Layout, LayoutContent } from './styles';
+import styles from './AppLayout.module.scss';
+import { useSideNavPin } from './useSideNavPin';
 import { getRouteKey } from './utils';
 
 import './AppLayout.styles.scss';
@@ -109,12 +101,12 @@ const ChangelogModal = lazy(() =>
 function AppLayout(props: AppLayoutProps): JSX.Element {
 	const {
 		isLoggedIn,
+		isSessionPending,
 		user,
 		trialInfo,
 		activeLicense,
 		isFetchingActiveLicense,
 		userPreferences,
-		isFetchingUserPreferences,
 		updateChangelog,
 		toggleChangelogModal,
 		showChangelogModal,
@@ -144,9 +136,8 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 	const [showSlowApiWarning, setShowSlowApiWarning] = useState(false);
 	const [slowApiWarningShown, setSlowApiWarningShown] = useState(false);
 
-	const { currentVersion } = useSelector<AppState, AppReducer>(
-		(state) => state.app,
-	);
+	const { currentVersion, isCurrentVersionError, isLatestVersionError } =
+		useAppVersion();
 
 	const isWorkspaceAccessRestricted = useMemo(() => {
 		if (!activeLicense) {
@@ -193,8 +184,10 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 		});
 	};
 
-	const { mutate: manageCreditCard, isLoading: isLoadingManageBilling } =
-		useMutation(updateSubscription, {
+	const { mutate: manageCreditCard, isPending: isLoadingManageBilling } =
+		useMutation({
+			mutationFn: (payload: SubscriptiontypesPostableSubscriptionDTO) =>
+				updateSubscription(payload),
 			onSuccess: (data) => {
 				handleBillingOnSuccess(data);
 			},
@@ -203,7 +196,8 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 
 	const isDarkMode = useIsDarkMode();
 
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
+	usePreloadNextRoute();
 	const { t } = useTranslation(['titles']);
 
 	const { isCloudUser: isCloudUserVal } = useGetTenantLicense();
@@ -219,28 +213,12 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 
 	const isVisible = useTabVisibility();
 
-	const [
-		getUserVersionResponse,
-		getUserLatestVersionResponse,
-		getChangelogByVersionResponse,
-	] = useQueries([
-		{
-			queryFn: getUserVersion,
-			queryKey: ['getUserVersion', user?.accessJwt],
-			enabled: isLoggedIn,
-		},
-		{
-			queryFn: getUserLatestVersion,
-			queryKey: ['getUserLatestVersion', user?.accessJwt],
-			enabled: isLoggedIn,
-		},
-		{
-			queryFn: (): Promise<SuccessResponse<ChangelogSchema> | ErrorResponse> =>
-				getChangelogByVersion(currentVersion, changelogForTenant),
-			queryKey: ['getChangelogByVersion', currentVersion, changelogForTenant],
-			enabled: isLoggedIn && Boolean(currentVersion),
-		},
-	]);
+	const getChangelogByVersionResponse = useQuery({
+		queryFn: (): Promise<SuccessResponse<ChangelogSchema> | ErrorResponse> =>
+			getChangelogByVersion(currentVersion, changelogForTenant),
+		queryKey: ['getChangelogByVersion', currentVersion, changelogForTenant],
+		enabled: isLoggedIn && !isSessionPending && Boolean(currentVersion),
+	});
 
 	useEffect(() => {
 		// refetch the changelog only when the current tab becomes active + there isn't an active request
@@ -249,6 +227,7 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 			!changelog &&
 			!getChangelogByVersionResponse.isLoading &&
 			isLoggedIn &&
+			!isSessionPending &&
 			Boolean(currentVersion)
 		) {
 			getChangelogByVersionResponse.refetch();
@@ -284,106 +263,28 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 		isWorkspaceAccessRestricted,
 	]);
 
-	useEffect(() => {
-		if (getUserLatestVersionResponse.status === 'idle' && isLoggedIn) {
-			getUserLatestVersionResponse.refetch();
-		}
-
-		if (getUserVersionResponse.status === 'idle' && isLoggedIn) {
-			getUserVersionResponse.refetch();
-		}
-	}, [getUserLatestVersionResponse, getUserVersionResponse, isLoggedIn]);
-
 	const { children } = props;
-
-	const dispatch = useDispatch<Dispatch<AppActions | any>>();
 
 	const latestCurrentCounter = useRef(0);
 	const latestVersionCounter = useRef(0);
 
 	useEffect(() => {
-		if (
-			getUserLatestVersionResponse.isFetched &&
-			getUserLatestVersionResponse.isError &&
-			latestCurrentCounter.current === 0
-		) {
+		if (isLatestVersionError && latestCurrentCounter.current === 0) {
 			latestCurrentCounter.current = 1;
 
-			dispatch({
-				type: UPDATE_LATEST_VERSION_ERROR,
-				payload: {
-					isError: true,
-				},
-			});
 			notifications.error({
 				message: t('oops_something_went_wrong_version'),
 			});
 		}
 
-		if (
-			getUserVersionResponse.isFetched &&
-			getUserVersionResponse.isError &&
-			latestVersionCounter.current === 0
-		) {
+		if (isCurrentVersionError && latestVersionCounter.current === 0) {
 			latestVersionCounter.current = 1;
 
-			dispatch({
-				type: UPDATE_CURRENT_ERROR,
-				payload: {
-					isError: true,
-				},
-			});
 			notifications.error({
 				message: t('oops_something_went_wrong_version'),
 			});
 		}
-
-		if (
-			getUserVersionResponse.isFetched &&
-			getUserVersionResponse.isSuccess &&
-			getUserVersionResponse.data &&
-			getUserVersionResponse.data.data
-		) {
-			dispatch({
-				type: UPDATE_CURRENT_VERSION,
-				payload: {
-					currentVersion: getUserVersionResponse.data.data.version,
-					ee: getUserVersionResponse.data.data.ee,
-					setupCompleted: getUserVersionResponse.data.data.setupCompleted,
-				},
-			});
-		}
-
-		if (
-			getUserLatestVersionResponse.isFetched &&
-			getUserLatestVersionResponse.isSuccess &&
-			getUserLatestVersionResponse.data &&
-			getUserLatestVersionResponse.data.payload
-		) {
-			dispatch({
-				type: UPDATE_LATEST_VERSION,
-				payload: {
-					latestVersion: getUserLatestVersionResponse.data.payload.tag_name,
-				},
-			});
-		}
-	}, [
-		dispatch,
-		isLoggedIn,
-		pathname,
-		t,
-		getUserLatestVersionResponse.isLoading,
-		getUserLatestVersionResponse.isError,
-		getUserLatestVersionResponse.data,
-		getUserVersionResponse.isLoading,
-		getUserVersionResponse.isError,
-		getUserVersionResponse.data,
-		getUserVersionResponse.isSuccess,
-		getUserLatestVersionResponse.isFetched,
-		getUserVersionResponse.isFetched,
-		getUserLatestVersionResponse.isSuccess,
-		notifications,
-	]);
+	}, [isCurrentVersionError, isLatestVersionError, notifications, t]);
 
 	useEffect(() => {
 		if (
@@ -414,6 +315,7 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 
 	const routeKey = useMemo(() => getRouteKey(pathname), [pathname]);
 	const pageTitle = t(routeKey);
+	useDocumentTitle(pageTitle);
 
 	const isPublicDashboard = pathname.startsWith('/public/dashboard/');
 	const isAIAssistantPage = pathname.startsWith('/ai-assistant/');
@@ -576,9 +478,10 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 						</span>
 					</div>
 				),
-				duration: 60000,
-				placement: 'topRight',
-				onClose: handleDismissSlowApiWarning,
+				action: {
+					label: "Don't show again",
+					onClick: handleDismissSlowApiWarning,
+				},
 				key: 'slow-api-warning',
 			});
 		}
@@ -668,43 +571,14 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 	const { registerShortcut, deregisterShortcut } = useKeyboardHotkeys();
 	const { updateUserPreferenceInContext } = useAppContext();
 
-	const { mutate: updateUserPreferenceMutation } = useMutation(
-		updateUserPreference,
-		{
-			onError: (error) => {
-				showErrorNotification(notifications, error as AxiosError);
-			},
+	const { mutate: updateUserPreferenceMutation } = useMutation({
+		mutationFn: updateUserPreference,
+		onError: (error) => {
+			showErrorNotification(notifications, error as AxiosError);
 		},
-	);
+	});
 
-	const sideNavPinnedPreference = userPreferences?.find(
-		(preference) => preference.name === USER_PREFERENCES.SIDENAV_PINNED,
-	)?.value as boolean;
-
-	// Add loading state to prevent layout shift during initial load
-	const [isSidebarLoaded, setIsSidebarLoaded] = useState(false);
-
-	// Get sidebar state from localStorage as fallback until preferences are loaded
-	const getSidebarStateFromLocalStorage = useCallback((): boolean => {
-		try {
-			const storedValue = getLocalStorageApi(USER_PREFERENCES.SIDENAV_PINNED);
-			return storedValue === 'true';
-		} catch {
-			return false;
-		}
-	}, []);
-
-	// Set sidebar as loaded after user preferences fetch completes (success or error)
-	useEffect(() => {
-		if (!isFetchingUserPreferences) {
-			setIsSidebarLoaded(true);
-		}
-	}, [isFetchingUserPreferences]);
-
-	// Use localStorage value as fallback until preferences are loaded
-	const isSideNavPinned = isSidebarLoaded
-		? sideNavPinnedPreference
-		: getSidebarStateFromLocalStorage();
+	const { isPinned: isSideNavPinned, isWidthKnown } = useSideNavPin();
 
 	const handleToggleSidebar = useCallback((): void => {
 		const newState = !isSideNavPinned;
@@ -752,11 +626,9 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 
 	return (
 		<TooltipProvider>
-			<Layout className={cx(isDarkMode ? 'darkMode dark' : 'lightMode')}>
-				<Helmet>
-					<title>{pageTitle}</title>
-				</Helmet>
-
+			<Layout
+				className={cx(styles.layout, isDarkMode ? 'darkMode dark' : 'lightMode')}
+			>
 				{isLoggedIn && (
 					<div className={cx('app-banner-wrapper')}>
 						{SHOW_TRIAL_EXPIRY_BANNER && (
@@ -833,16 +705,19 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 							fallback={<ErrorBoundaryFallback />}
 							ref={errorBoundaryRef}
 						>
-							<LayoutContent data-overlayscrollbars-initialize>
+							<Layout.Content
+								className={styles.content}
+								data-overlayscrollbars-initialize
+							>
 								<OverlayScrollbar>
-									<ChildrenContainer>
+									<div className={styles.childrenContainer}>
 										{isToDisplayLayout && !renderFullScreen && !isAIAssistantPage && (
 											<TopNav />
 										)}
-										{children}
-									</ChildrenContainer>
+										{(isWidthKnown || !isToDisplayLayout) && children}
+									</div>
 								</OverlayScrollbar>
-							</LayoutContent>
+							</Layout.Content>
 						</Sentry.ErrorBoundary>
 
 						{showBottomStrip && <BottomStrip />}
@@ -850,19 +725,19 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 
 					{isLoggedIn && isAIAssistantEnabled && (
 						<Sentry.ErrorBoundary>
-							<Suspense fallback={null}>
+							<LazyBoundary fallback={null}>
 								<AIAssistantPanel />
 								<AIAssistantModal />
-							</Suspense>
+							</LazyBoundary>
 						</Sentry.ErrorBoundary>
 					)}
 				</Flex>
 
 				{showChangelogModal && changelog && (
 					<Sentry.ErrorBoundary>
-						<Suspense fallback={null}>
+						<LazyBoundary fallback={null}>
 							<ChangelogModal changelog={changelog} onClose={toggleChangelogModal} />
-						</Suspense>
+						</LazyBoundary>
 					</Sentry.ErrorBoundary>
 				)}
 

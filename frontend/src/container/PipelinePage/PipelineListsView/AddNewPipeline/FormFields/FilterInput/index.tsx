@@ -1,14 +1,15 @@
+import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Form } from 'antd';
+import { Field } from '@signozhq/ui/field';
 import { initialQueryBuilderFormValuesMap } from 'constants/queryBuilder';
 import QueryBuilderSearchV2 from 'container/QueryBuilder/filters/QueryBuilderSearchV2/QueryBuilderSearchV2';
 import isEqual from 'lodash-es/isEqual';
 import { TagFilter } from 'types/api/queryBuilder/queryBuilderData';
 import { toLegacyLogsFilter } from 'utils/fieldContext';
 
-import { ProcessorFormField } from '../../../AddNewProcessor/config';
-import { formValidationRules } from '../../../config';
+import { getRequiredError } from '../../../formRules';
 import LogsFilterPreview from '../../../Preview/LogsFilterPreview';
+import { PipelineFieldProps, PipelineFormValues } from '../../types';
 
 import './styles.scss';
 
@@ -35,6 +36,7 @@ function TagFilterInput({
 			query={query}
 			onChange={onQueryChange}
 			placeholder={placeholder}
+			hasPopupContainer={false}
 		/>
 	);
 }
@@ -64,25 +66,28 @@ function TagFilterInputWithLogsResultPreview({
 	);
 }
 
-function FilterInput({ fieldData }: FilterInputProps): JSX.Element {
+function FilterInput({ fieldData }: PipelineFieldProps): JSX.Element {
 	const { t } = useTranslation('pipeline');
+	const { control } = useFormContext<PipelineFormValues>();
+
 	return (
-		<Form.Item
-			required={false}
-			label={fieldData.fieldName}
-			key={fieldData.id}
-			rules={formValidationRules}
-			name={fieldData.name}
-		>
-			{/* Antd form will supply value and onChange here.
-      // @ts-expect-error */}
-			<TagFilterInputWithLogsResultPreview
-				placeholder={t(fieldData.placeholder)}
-			/>
-		</Form.Item>
+		<Controller
+			control={control}
+			name="filter"
+			rules={{
+				validate: (value) => getRequiredError(value, fieldData.fieldName),
+			}}
+			render={({ field, fieldState }): JSX.Element => (
+				<Field.Group label={fieldData.fieldName} error={fieldState.error?.message}>
+					<TagFilterInputWithLogsResultPreview
+						placeholder={t(fieldData.placeholder)}
+						value={field.value}
+						onChange={field.onChange}
+					/>
+				</Field.Group>
+			)}
+		/>
 	);
 }
-interface FilterInputProps {
-	fieldData: ProcessorFormField;
-}
+
 export default FilterInput;

@@ -70,12 +70,4 @@ function TokenBreakdown({
 	);
 }
 
-TokenBreakdown.defaultProps = {
-	input: undefined,
-	output: undefined,
-	cacheRead: undefined,
-	cacheWrite: undefined,
-	reasoning: undefined,
-};
-
 export default TokenBreakdown;

@@ -1,4 +1,4 @@
-import { useQueries } from 'react-query';
+import { useQueries, UseQueryOptions } from '@tanstack/react-query';
 import QuerySearch from 'components/QueryBuilderV2/QueryV2/QuerySearch/QuerySearch';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { ENDPOINT_STATS_EXPRESSION_KEY } from 'container/ApiMonitoring/filterParamKeys';
@@ -22,8 +22,8 @@ import EndPointDetails from '../Explorer/Domains/DomainDetails/EndPointDetails';
 import { FilterProviders } from './FilterProviders';
 
 // Mock dependencies
-jest.mock('react-query', () => ({
-	...jest.requireActual('react-query'),
+jest.mock('@tanstack/react-query', () => ({
+	...jest.requireActual('@tanstack/react-query'),
 	useQueries: jest.fn(),
 }));
 
@@ -272,14 +272,14 @@ describe('EndPointDetails Component', () => {
 					filter: { expression: "service.name = 'checkout'" },
 				}),
 			}),
-			expect.anything(),
+			undefined,
 		);
 		expect(EndPointPicker).toHaveBeenLastCalledWith(
 			expect.objectContaining({
 				filterExpression: "service.name = 'checkout'",
 				value: '/api/test',
 			}),
-			expect.anything(),
+			undefined,
 		);
 	});
 
@@ -324,11 +324,13 @@ describe('EndPointDetails Component', () => {
 	it('keeps the previous dependent services while a new filter loads', () => {
 		renderStats(<EndPointDetails {...mockProps} />);
 
-		const queries = jest.mocked(useQueries).mock.calls[0][0];
+		const [{ queries }] = (
+			useQueries as unknown as jest.Mock<unknown, [{ queries: UseQueryOptions[] }]>
+		).mock.calls[0];
 		expect(
-			queries.map(({ queryKey, keepPreviousData }) => [
-				(queryKey as unknown[])[0],
-				keepPreviousData,
+			queries.map(({ queryKey, placeholderData }) => [
+				queryKey[0],
+				placeholderData !== undefined,
 			]),
 		).toStrictEqual(
 			END_POINT_DETAILS_QUERY_KEYS_ARRAY.map((key) => [
@@ -343,15 +345,17 @@ describe('EndPointDetails Component', () => {
 
 		// Check if useQueries was called with correct parameters
 		expect(useQueries).toHaveBeenCalledWith(
-			expect.arrayContaining([
-				expect.objectContaining({
-					queryKey: expect.arrayContaining([END_POINT_DETAILS_QUERY_KEYS_ARRAY[0]]),
-				}),
-				expect.objectContaining({
-					queryKey: expect.arrayContaining([END_POINT_DETAILS_QUERY_KEYS_ARRAY[1]]),
-				}),
-				// ... and so on for other queries
-			]),
+			expect.objectContaining({
+				queries: expect.arrayContaining([
+					expect.objectContaining({
+						queryKey: expect.arrayContaining([END_POINT_DETAILS_QUERY_KEYS_ARRAY[0]]),
+					}),
+					expect.objectContaining({
+						queryKey: expect.arrayContaining([END_POINT_DETAILS_QUERY_KEYS_ARRAY[1]]),
+					}),
+					// ... and so on for other queries
+				]),
+			}),
 		);
 	});
 });

@@ -1,13 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { Controller, useFormContext } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
-import { Input as AntdInput } from 'antd';
 
 import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
 import FormField from '../FormField';
-
-const { TextArea } = AntdInput;
 
 interface OpsgenieFormProps {
 	readOnly: boolean;
@@ -46,10 +43,12 @@ function OpsgenieForm({ readOnly }: OpsgenieFormProps): JSX.Element {
 						control={control}
 						name="message"
 						render={({ field }): JSX.Element => (
-							<TextArea
+							<Input.TextArea
+								disabledTooltip={undefined}
+								enterKeyHint="enter"
 								rows={4}
 								placeholder={t('placeholder_opsgenie_message')}
-								data-testid="opsgenie-message-textarea"
+								testId="opsgenie-message-textarea"
 								value={(field.value as string) ?? ''}
 								onChange={field.onChange}
 								disabled={readOnly}
@@ -67,10 +66,12 @@ function OpsgenieForm({ readOnly }: OpsgenieFormProps): JSX.Element {
 						control={control}
 						name="description"
 						render={({ field }): JSX.Element => (
-							<TextArea
+							<Input.TextArea
+								disabledTooltip={undefined}
+								enterKeyHint="enter"
 								rows={4}
 								placeholder={t('placeholder_opsgenie_description')}
-								data-testid="opsgenie-description-textarea"
+								testId="opsgenie-description-textarea"
 								value={(field.value as string) ?? ''}
 								onChange={field.onChange}
 								disabled={readOnly}
@@ -88,10 +89,12 @@ function OpsgenieForm({ readOnly }: OpsgenieFormProps): JSX.Element {
 						control={control}
 						name="priority"
 						render={({ field }): JSX.Element => (
-							<TextArea
+							<Input.TextArea
+								disabledTooltip={undefined}
+								enterKeyHint="enter"
 								rows={4}
 								placeholder={t('placeholder_opsgenie_priority')}
-								data-testid="opsgenie-priority-textarea"
+								testId="opsgenie-priority-textarea"
 								value={(field.value as string) ?? ''}
 								onChange={field.onChange}
 								disabled={readOnly}

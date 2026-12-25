@@ -1,13 +1,10 @@
-import { QueryClient, QueryClientProvider } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import * as metricsGeneratedAPI from 'api/generated/services/metrics';
 import { MetrictypesTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import * as appContextHooks from 'providers/App/App';
-import store from 'store';
 
 import { LicenseEvent } from '../../../../types/api/licensesV3/getActive';
 import { INITIAL_INSPECT_METRICS_OPTIONS } from '../constants';
@@ -113,13 +110,13 @@ describe('Inspect', () => {
 
 		render(
 			<QueryClientProvider client={queryClient}>
-				<Provider store={store}>
-					<Inspect {...defaultProps} />
-				</Provider>
+				<Inspect {...defaultProps} />
 			</QueryClientProvider>,
 		);
 
-		expect(screen.getByText('test_metric')).toBeInTheDocument();
+		expect(screen.getByTestId('inspect-metric-name')).toHaveTextContent(
+			'test_metric',
+		);
 		expect(screen.getByRole('switch')).toBeInTheDocument(); // Graph/Table view switch
 		expect(screen.getByText('Query Builder')).toBeInTheDocument();
 	});
@@ -131,9 +128,7 @@ describe('Inspect', () => {
 
 		render(
 			<QueryClientProvider client={queryClient}>
-				<Provider store={store}>
-					<Inspect {...defaultProps} />
-				</Provider>
+				<Inspect {...defaultProps} />
 			</QueryClientProvider>,
 		);
 
@@ -163,9 +158,7 @@ describe('Inspect', () => {
 
 		render(
 			<QueryClientProvider client={queryClient}>
-				<Provider store={store}>
-					<Inspect {...defaultProps} />
-				</Provider>
+				<Inspect {...defaultProps} />
 			</QueryClientProvider>,
 		);
 
@@ -180,9 +173,7 @@ describe('Inspect', () => {
 
 		render(
 			<QueryClientProvider client={queryClient}>
-				<Provider store={store}>
-					<Inspect {...defaultProps} />
-				</Provider>
+				<Inspect {...defaultProps} />
 			</QueryClientProvider>,
 		);
 
@@ -197,9 +188,7 @@ describe('Inspect', () => {
 
 		render(
 			<QueryClientProvider client={queryClient}>
-				<Provider store={store}>
-					<Inspect {...defaultProps} />
-				</Provider>
+				<Inspect {...defaultProps} />
 			</QueryClientProvider>,
 		);
 

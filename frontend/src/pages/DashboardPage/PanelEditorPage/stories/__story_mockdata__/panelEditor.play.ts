@@ -8,15 +8,14 @@ import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import {
 	blurActiveElement,
-	findMonacoEditor,
-	setMonacoText,
-} from '@/storybook/play/monacoEditor';
+	findCodeEditor,
+	setCodeEditorText,
+} from '@/storybook/play/codeEditor';
 
 import {
 	hasClickHouseTab,
 	hasDisconnectValues,
 	hasPromQLTab,
-	openConfigSelect,
 	type PanelEditorArgs,
 	pickSegment,
 	savePanel,
@@ -125,8 +124,10 @@ export const openAIQueryBuilder = async ({
 export const pickHeatmapTracesField = async ({
 	args,
 }: Pick<PlayContext, 'args'>): Promise<void> => {
-	await openConfigSelect('query-data-source-selector-0');
-	await userEvent.click(await screen.findByTitle('Traces'));
+	await userEvent.click(
+		await screen.findByTestId('query-data-source-selector-0', {}, EDITOR_LOAD),
+	);
+	await userEvent.click(await screen.findByRole('option', { name: 'Traces' }));
 
 	await userEvent.click(
 		await screen.findByTestId('distribution-field-select', {}, EDITOR_LOAD),
@@ -157,7 +158,7 @@ export const openClickHouseQuery = async ({
 		timeout: 15000,
 	});
 	// A new query starts empty, so the editor has no text to wait for.
-	await findMonacoEditor(document, '');
+	await findCodeEditor(document, '');
 	blurActiveElement();
 };
 
@@ -178,8 +179,8 @@ export const writeClickHouseQuery = async (
 	}
 
 	await openClickHouseQuery(context);
-	await setMonacoText('sql', CLICKHOUSE_SQL);
-	await findMonacoEditor(document, 'distributed_signoz_index_v3');
+	await setCodeEditorText(CLICKHOUSE_SQL);
+	await findCodeEditor(document, 'distributed_signoz_index_v3');
 	blurActiveElement();
 };
 
@@ -210,7 +211,9 @@ export const enterInvalidDisconnectThreshold = async ({
 
 	await openChartAppearance();
 	await pickSegment('panel-editor-v2-span-gaps', 'threshold');
-	const input = await screen.findByTestId('panel-editor-v2-span-gaps-value');
+	const input = within(
+		await screen.findByTestId('panel-editor-v2-span-gaps-value'),
+	).getByRole('textbox');
 
 	await userEvent.clear(input);
 	await userEvent.type(input, '5x');

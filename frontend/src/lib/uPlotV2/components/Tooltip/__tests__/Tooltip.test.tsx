@@ -1,54 +1,16 @@
 import React from 'react';
-import { VirtuosoMockContext } from 'react-virtuoso';
 import userEvent from '@testing-library/user-event';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import dayjs from 'dayjs';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { render, RenderResult, screen } from 'tests/test-utils';
+import { mockVirtualListLayout } from 'tests/virtualListLayout';
 import uPlot from 'uplot';
 
 import { IRenderTooltipFooterArgs, TooltipContentItem } from '../../types';
 import Tooltip from '../Tooltip';
 
-type MockVirtuosoProps = {
-	data: TooltipContentItem[];
-	itemContent: (index: number, item: TooltipContentItem) => React.ReactNode;
-	className?: string;
-	style?: React.CSSProperties;
-	totalListHeightChanged?: (height: number) => void;
-	'data-testid'?: string;
-};
-
-let mockTotalListHeight = 200;
-
-jest.mock('react-virtuoso', () => {
-	const actual = jest.requireActual('react-virtuoso');
-
-	return {
-		...actual,
-		Virtuoso: ({
-			data,
-			itemContent,
-			className,
-			style,
-			totalListHeightChanged,
-			'data-testid': dataTestId,
-		}: MockVirtuosoProps): JSX.Element => {
-			if (totalListHeightChanged) {
-				// Simulate Virtuoso reporting total list height
-				totalListHeightChanged(mockTotalListHeight);
-			}
-
-			return (
-				<div className={className} style={style} data-testid={dataTestId}>
-					{data.map((item, index) => (
-						<div key={item.label ?? index.toString()}>{itemContent(index, item)}</div>
-					))}
-				</div>
-			);
-		},
-	};
-});
+mockVirtualListLayout({ viewportHeight: 300, itemHeight: 98 });
 
 jest.mock('hooks/useDarkMode', () => ({
 	useIsDarkMode: jest.fn(),
@@ -96,18 +58,13 @@ function renderTooltip(props: Partial<TooltipTestProps> = {}): RenderResult {
 		viaSync: false,
 	} as TooltipTestProps;
 
-	return render(
-		<VirtuosoMockContext.Provider value={{ viewportHeight: 300, itemHeight: 38 }}>
-			<Tooltip {...defaultProps} {...props} />
-		</VirtuosoMockContext.Provider>,
-	);
+	return render(<Tooltip {...defaultProps} {...props} />);
 }
 
 describe('Tooltip', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		mockUseIsDarkMode.mockReturnValue(false);
-		mockTotalListHeight = 200;
 	});
 
 	it('renders header title when showTooltipHeader is true and cursor index is present', () => {
@@ -204,27 +161,27 @@ describe('Tooltip', () => {
 		expect(list).toBeNull();
 	});
 
-	it('sets tooltip list height based on content length, height returned by Virtuoso', () => {
+	it('sizes the tooltip list to its measured rows', () => {
 		const uPlotInstance = createUPlotInstance(null);
 		const content = [createTooltipContent(), createTooltipContent()];
 
 		renderTooltip({ uPlotInstance, content });
 
-		const list = screen.getByTestId('uplot-tooltip-list');
-		// Measured height (200) + the scroll viewport's vertical padding (16)
-		expect(list).toHaveStyle({ height: '216px' });
+		// Two 98px rows, the 4px gap between them, and the list's vertical padding (16).
+		expect(screen.getByTestId('uplot-tooltip-list')).toHaveStyle({
+			height: '216px',
+		});
 	});
 
-	it('sets tooltip list height based on content length when Virtuoso reports 0 height', () => {
+	it('caps the height of the tooltip list', () => {
 		const uPlotInstance = createUPlotInstance(null);
-		const content = [createTooltipContent(), createTooltipContent()];
-		mockTotalListHeight = 0;
+		const content = Array.from({ length: 4 }, () => createTooltipContent());
 
 		renderTooltip({ uPlotInstance, content });
 
-		const list = screen.getByTestId('uplot-tooltip-list');
-		// Falls back to content length (2 * 38 = 76) + vertical padding (16) = 92px
-		expect(list).toHaveStyle({ height: '92px' });
+		expect(screen.getByTestId('uplot-tooltip-list')).toHaveStyle({
+			height: '300px',
+		});
 	});
 });
 

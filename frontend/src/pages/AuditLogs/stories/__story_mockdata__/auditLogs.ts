@@ -21,7 +21,7 @@ import {
 	type TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import type { Time } from 'container/TopNav/DateTimeSelectionV2/types';
-import type { AppState } from 'store/reducers';
+import { AppTime } from 'store/globalTime/types';
 import type { Warning } from 'types/api';
 import type { MetricRangePayloadV5 } from 'types/api/v5/queryRange';
 
@@ -39,22 +39,17 @@ const NANOSECONDS_IN_MS = 1_000_000;
 const ONE_MINUTE_IN_MS = 60 * 1000;
 
 /**
- * `globalTime` defaults its window from `window.location.pathname`, which in a
+ * The time store defaults its window from `window.location.pathname`, which in a
  * story is the preview's rather than the page's, so the time picker (reading the
  * route) and the queries (reading the store) would ask for different ranges.
  */
-export const timeRangeState = (): Partial<AppState> => {
+export const timeRangeState = (): AppTime => {
 	const now = Date.now();
 
 	return {
-		globalTime: {
-			minTime: (now - THIRTY_MINUTES_IN_MS) * NANOSECONDS_IN_MS,
-			maxTime: now * NANOSECONDS_IN_MS,
-			loading: false,
-			selectedTime: RELATIVE_TIME,
-			isAutoRefreshDisabled: false,
-			selectedAutoRefreshInterval: '',
-		},
+		minTime: (now - THIRTY_MINUTES_IN_MS) * NANOSECONDS_IN_MS,
+		maxTime: now * NANOSECONDS_IN_MS,
+		selectedTime: RELATIVE_TIME,
 	};
 };
 

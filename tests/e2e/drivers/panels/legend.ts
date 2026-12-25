@@ -14,6 +14,6 @@ export function legendAt(root: () => Locator): Legend {
 	return {
 		item: (label) =>
 			root().locator('[data-legend-item-id]').filter({ hasText: label }),
-		search: () => root().getByTestId('legend-search-input'),
+		search: () => root().getByTestId('legend-search-input-field'),
 	};
 }

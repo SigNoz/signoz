@@ -1,9 +1,9 @@
 import { Check, ChevronDown, RefreshCw } from '@signozhq/icons';
 import { Checkbox } from '@signozhq/ui/checkbox';
 import { Typography } from '@signozhq/ui/typography';
-import { Button, Popover } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Popover } from '@signozhq/ui/popover';
 import { refreshIntervalOptions } from 'container/TopNav/AutoRefreshV2/constants';
-import { popupContainer } from 'utils/selectPopupContainer';
 
 import styles from './PublicAutoRefresh.module.scss';
 
@@ -22,7 +22,7 @@ interface PublicAutoRefreshProps {
 }
 
 // Prop-driven mirror of the app's refresh + auto-refresh cluster (the public viewer owns its
-// own time window, not Redux global time).
+// own time window, not the app's time store).
 function PublicAutoRefresh({
 	enabled,
 	interval,
@@ -36,64 +36,86 @@ function PublicAutoRefresh({
 		<div className={styles.refreshActions}>
 			<div className={styles.refreshButton}>
 				<Button
-					icon={<RefreshCw size={16} />}
+					variant="ghost"
+					color="secondary"
+					size="md"
+					icon
+					aria-label="Refresh"
 					onClick={onRefresh}
-					title="Refresh"
-					data-testid="public-dashboard-refresh"
-				/>
+					testId="public-dashboard-refresh"
+				>
+					<span title="Refresh">
+						<RefreshCw size={16} />
+					</span>
+				</Button>
 			</div>
 			<Popover
-				getPopupContainer={popupContainer}
-				placement="bottomRight"
-				rootClassName="auto-refresh-root"
-				trigger={['click']}
-				content={
-					<div className="auto-refresh-menu">
-						<div className="auto-refresh-checkbox">
-							<Checkbox
-								color="primary"
-								disabledTooltip={disabledTooltip}
-								onChange={(value): void => onToggle(value === true)}
-								value={enabled}
-								disabled={disabled}
-							>
-								Auto Refresh
-							</Checkbox>
-						</div>
-						<span className="refresh-interval-text">
-							<Typography
-								variant="uppercase"
-								size="base"
-								weight="medium"
-								color={disabled ? 'tertiary' : 'inherit'}
-								as="span"
-								textOverflow="wrap"
-							>
-								Refresh Interval
-							</Typography>
+				side="bottom"
+				align="end"
+				width={187}
+				nativeButton
+				trigger={
+					<Button
+						icon
+						variant="ghost"
+						color="secondary"
+						size="md"
+						aria-label="Set auto refresh"
+						testId="public-dashboard-auto-refresh"
+					>
+						<span title="Set auto refresh">
+							<ChevronDown size={14} />
 						</span>
-						{refreshIntervalOptions
-							.filter((option) => option.label !== 'off')
-							.map((option) => (
-								<Button
-									type="text"
-									className="refresh-interval-btns"
-									key={option.label + option.value}
-									onClick={(): void => onIntervalChange(option.key)}
-								>
-									{option.label}
-									{option.key === interval && enabled && <Check size={14} />}
-								</Button>
-							))}
-					</div>
+					</Button>
 				}
 			>
-				<Button
-					title="Set auto refresh"
-					data-testid="public-dashboard-auto-refresh"
-				>
-					<ChevronDown size={14} />
-				</Button>
+				<div className="auto-refresh-menu">
+					<div className="auto-refresh-checkbox">
+						<Checkbox
+							color="primary"
+							disabledTooltip={disabledTooltip}
+							onChange={(value): void => onToggle(value === true)}
+							value={enabled}
+							disabled={disabled}
+						>
+							Auto Refresh
+						</Checkbox>
+					</div>
+					<div className="refresh-interval-text">
+						<Typography
+							variant="uppercase"
+							size="base"
+							weight="medium"
+							color={disabled ? 'tertiary' : 'inherit'}
+							as="p"
+							textOverflow="wrap"
+						>
+							Refresh Interval
+						</Typography>
+					</div>
+					{refreshIntervalOptions
+						.filter((option) => option.label !== 'off')
+						.map((option) => (
+							<button
+								type="button"
+								className={styles.intervalOption}
+								key={option.label + option.value}
+								onClick={(): void => onIntervalChange(option.key)}
+							>
+								<Typography
+									variant="paragraph"
+									size="base"
+									weight="regular"
+									color="inherit"
+									as="span"
+									textOverflow="visible"
+								>
+									{option.label}
+								</Typography>
+								{option.key === interval && enabled ? <Check size={14} /> : null}
+							</button>
+						))}
+				</div>
 			</Popover>
 		</div>
 	);

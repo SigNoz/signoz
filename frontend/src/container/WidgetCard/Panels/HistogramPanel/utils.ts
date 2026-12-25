@@ -1,6 +1,8 @@
-import { histogramBucketSizes } from '@grafana/data';
 import { PANEL_TYPES } from 'constants/queryBuilder';
-import { DEFAULT_BUCKET_COUNT } from 'lib/visualization/constants';
+import {
+	DEFAULT_BUCKET_COUNT,
+	HISTOGRAM_BUCKET_SIZES,
+} from 'lib/visualization/constants';
 import { getLegend } from 'lib/dashboard/getQueryResults';
 import getLabelName from 'lib/getLabelName';
 import { DrawStyle } from 'lib/uPlotV2/config/types';
@@ -70,7 +72,7 @@ function selectBucketSize({
 		return bucketWidthOverride;
 	}
 	const targetSize = range / bucketCount;
-	for (const candidate of histogramBucketSizes) {
+	for (const candidate of HISTOGRAM_BUCKET_SIZES) {
 		if (targetSize < candidate && candidate >= smallestDelta) {
 			return candidate;
 		}

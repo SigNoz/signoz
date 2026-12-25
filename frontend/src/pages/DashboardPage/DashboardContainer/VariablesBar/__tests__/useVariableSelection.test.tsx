@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import type { DashboardtypesGettableDashboardV2DTO } from 'api/generated/services/sigNoz.schemas';
+import { setAppTime } from 'tests/appTime';
 
 import {
 	emptyVariableFormModel,
@@ -11,13 +12,6 @@ import { useVariableSelection } from '../hooks/useVariableSelection';
 jest.mock('nuqs', () => ({
 	parseAsJson: (): unknown => ({ withOptions: (): unknown => ({}) }),
 	useQueryState: (): unknown => [null, jest.fn()],
-}));
-
-const mockGlobalTime = { minTime: 1, maxTime: 2, selectedTime: '5m' };
-
-jest.mock('react-redux', () => ({
-	useSelector: (selector: (state: unknown) => unknown): unknown =>
-		selector({ globalTime: mockGlobalTime }),
 }));
 
 jest.mock('../../DashboardSettings/Variables/variableAdapters', () => ({
@@ -52,6 +46,7 @@ function svcCycleId(): number {
 
 describe('useVariableSelection — setSelection', () => {
 	beforeEach(() => {
+		setAppTime({ minTime: 1, maxTime: 2, selectedTime: '5m' });
 		useDashboardStore.setState({
 			variableValues: {},
 			variableFetchStates: {},
@@ -202,7 +197,7 @@ describe('useVariableSelection — what a time-range change enqueues', () => {
 
 	beforeEach(() => {
 		jest.useFakeTimers();
-		mockGlobalTime.selectedTime = '5m';
+		setAppTime({ minTime: 1, maxTime: 2, selectedTime: '5m' });
 		useDashboardStore.setState({
 			variableValues: {},
 			variableFetchStates: {},
@@ -236,7 +231,7 @@ describe('useVariableSelection — what a time-range change enqueues', () => {
 		});
 		expect(reasons().svc).toBe('value-cascade');
 
-		mockGlobalTime.selectedTime = '30m';
+		setAppTime({ minTime: 1, maxTime: 2, selectedTime: '30m' });
 		rerender();
 		act(() => {
 			jest.advanceTimersByTime(PAST_DEBOUNCE);

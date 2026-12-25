@@ -1,7 +1,9 @@
+import cx from 'classnames';
 import { memo, ReactNode, useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert, Compass } from '@signozhq/icons';
-import { Tooltip, TableColumnType as ColumnType } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import type { ResizeTableColumn } from 'components/ResizeTable';
 import Space from 'periscope/components/Space/Space';
 import { getYAxisFormattedValue } from 'components/Graph/yAxisConfig';
 import { Events } from 'constants/events';
@@ -9,10 +11,8 @@ import { QueryTable } from 'container/QueryTable';
 import { getColumnUnit, RowData } from 'lib/query/createTableColumnsFromQuery';
 import { cloneDeep, get, isEmpty } from 'lodash-es';
 import LineClampedText from 'periscope/components/LineClampedText/LineClampedText';
-import styled from 'styled-components';
 import { eventEmitter } from 'utils/getEventEmitter';
 
-import { WrapperStyled } from 'container/WidgetCard/Panels/TablePanel/styles';
 import { GridTableComponentProps } from 'container/WidgetCard/Panels/TablePanel/types';
 import {
 	createColumnsAndDataSource,
@@ -21,17 +21,7 @@ import {
 } from 'container/WidgetCard/Panels/TablePanel/utils';
 
 import 'container/WidgetCard/Panels/TablePanel/GridTableComponent.styles.scss';
-
-const ButtonWrapper = styled.div`
-	position: absolute;
-	right: 0;
-	top: 50%;
-	transform: translateY(-50%);
-`;
-
-const RelativeWrapper = styled.div`
-	position: relative;
-`;
+import styles from './TablePanel.module.scss';
 
 function GridTableComponent({
 	data,
@@ -138,7 +128,7 @@ function GridTableComponent({
 		...e,
 		render: (text: string, ...rest: any): ReactNode => {
 			let textForThreshold = text;
-			const dataIndex = (e as ColumnType<RowData>)?.dataIndex || e.title;
+			const dataIndex = (e as ResizeTableColumn<RowData>)?.dataIndex || e.title;
 			const unit = getColumnUnit(dataIndex as string, columnUnits || {});
 			if (unit) {
 				textForThreshold = rest[0][`${dataIndex}_without_unit`];
@@ -171,7 +161,6 @@ function GridTableComponent({
 									lines={3}
 									tooltipProps={{
 										placement: 'right',
-										autoAdjustOverflow: true,
 										overlayClassName: 'long-text-tooltip',
 									}}
 								/>
@@ -192,7 +181,6 @@ function GridTableComponent({
 						lines={3}
 						tooltipProps={{
 							placement: 'right',
-							autoAdjustOverflow: true,
 							overlayClassName: 'long-text-tooltip',
 						}}
 					/>
@@ -212,7 +200,6 @@ function GridTableComponent({
 							lines={3}
 							tooltipProps={{
 								placement: 'right',
-								autoAdjustOverflow: true,
 								overlayClassName: 'long-text-tooltip',
 							}}
 						/>
@@ -222,15 +209,15 @@ function GridTableComponent({
 					}
 
 					return (
-						<RelativeWrapper>
+						<div className={styles.relativeWrapper}>
 							{LineClampedTextComponent}
-							<ButtonWrapper className="hover-button">
+							<div className={cx(styles.buttonWrapper, 'hover-button')}>
 								<button type="button" className="open-traces-button">
 									<Compass size={12} />
 									Open Trace
 								</button>
-							</ButtonWrapper>
-						</RelativeWrapper>
+							</div>
+						</div>
 					);
 				},
 			})),
@@ -269,7 +256,7 @@ function GridTableComponent({
 	}, [dataSource, newColumnData]);
 
 	return (
-		<WrapperStyled>
+		<div className={styles.wrapper}>
 			<QueryTable
 				query={query}
 				queryTableData={data}
@@ -300,7 +287,7 @@ function GridTableComponent({
 				}
 				{...props}
 			/>
-		</WrapperStyled>
+		</div>
 	);
 }
 

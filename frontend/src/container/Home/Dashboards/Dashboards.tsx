@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
-import { Button, Skeleton } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import { AppLink } from 'lib/router/AppLink';
 import { Badge } from '@signozhq/ui/badge';
 import logEvent from 'api/common/logEvent';
@@ -81,9 +82,10 @@ export default function Dashboards({
 					<div className="empty-actions-container">
 						<AppLink to={ROUTES.ALL_DASHBOARD}>
 							<Button
-								type="default"
-								className="periscope-btn secondary"
-								icon={<Plus size={16} />}
+								variant="solid"
+								color="secondary"
+								size="md"
+								prefix={<Plus size={16} />}
 								onClick={(): void => {
 									logEvent('Homepage: Create dashboard clicked', {});
 								}}
@@ -93,8 +95,10 @@ export default function Dashboards({
 						</AppLink>
 
 						<Button
-							type="link"
-							className="learn-more-link"
+							variant="link"
+							color="primary"
+							size="sm"
+							suffix={<ArrowUpRight size={12} />}
 							onClick={(): void => {
 								logEvent('Homepage: Learn more clicked', {
 									source: 'Dashboards',
@@ -105,7 +109,7 @@ export default function Dashboards({
 								);
 							}}
 						>
-							Learn more <ArrowUpRight size={12} />
+							Learn more
 						</Button>
 					</div>
 				)}
@@ -219,13 +223,15 @@ export default function Dashboards({
 					<div className="dashboards-footer home-data-card-footer">
 						<AppLink to={ROUTES.ALL_DASHBOARD}>
 							<Button
-								type="link"
-								className="periscope-btn link learn-more-link"
+								variant="link"
+								color="secondary"
+								size="sm"
+								suffix={<ArrowRight size={12} />}
 								onClick={(): void => {
 									logEvent('Homepage: All dashboards clicked', {});
 								}}
 							>
-								All Dashboards <ArrowRight size={12} />
+								All Dashboards
 							</Button>
 						</AppLink>
 					</div>

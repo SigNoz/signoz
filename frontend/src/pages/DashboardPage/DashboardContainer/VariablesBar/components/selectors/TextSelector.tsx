@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { InputRef } from 'antd';
-// eslint-disable-next-line signoz/no-antd-components -- match V1 textbox behaviour (commit on blur/Enter, borderless)
-import { Input } from 'antd';
+import { Input } from '@signozhq/ui/input';
 import logEvent from 'api/common/logEvent';
 import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
 
@@ -26,7 +24,7 @@ function TextSelector({
 	onChange,
 	testId,
 }: TextSelectorProps): JSX.Element {
-	const inputRef = useRef<InputRef>(null);
+	const inputRef = useRef<HTMLInputElement>(null);
 	const [value, setValue] = useState<string>(
 		typeof selection.value === 'string' ? selection.value : (defaultValue ?? ''),
 	);
@@ -73,22 +71,22 @@ function TextSelector({
 	);
 
 	return (
-		<Input
-			ref={inputRef}
-			className={styles.control}
-			bordered={false}
-			placeholder="Enter value"
-			value={value}
-			title={value}
-			onChange={(e): void => setValue(e.target.value)}
-			onBlur={handleBlur}
-			onKeyDown={(e): void => {
-				if (e.key === 'Enter') {
-					inputRef.current?.blur();
-				}
-			}}
-			data-testid={testId}
-		/>
+		<div className={styles.control} title={value}>
+			<Input
+				ref={inputRef}
+				variant="unstyled"
+				placeholder="Enter value"
+				value={value}
+				onChange={(e): void => setValue(e.target.value)}
+				onBlur={handleBlur}
+				onKeyDown={(e): void => {
+					if (e.key === 'Enter') {
+						inputRef.current?.blur();
+					}
+				}}
+				testId={testId}
+			/>
+		</div>
 	);
 }
 

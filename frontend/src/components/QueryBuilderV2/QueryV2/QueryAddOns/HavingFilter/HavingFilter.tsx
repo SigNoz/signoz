@@ -13,7 +13,7 @@ import { javascript } from '@codemirror/lang-javascript';
 import { copilot } from '@uiw/codemirror-theme-copilot';
 import { githubLight } from '@uiw/codemirror-theme-github';
 import CodeMirror, { EditorView, keymap } from '@uiw/react-codemirror';
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import { Having } from 'api/v5/v5';
 import { useQueryBuilderV2Context } from 'components/QueryBuilderV2/QueryBuilderV2Context';
 import { useEditorDraft } from 'components/QueryBuilderV2/QueryV2/useEditorDraft';
@@ -359,11 +359,18 @@ function HavingFilter({
 						}
 					}}
 				/>
-				<Button
-					className="close-btn periscope-btn ghost"
-					icon={<ChevronUp size={16} />}
-					onClick={onClose}
-				/>
+				<div className="close-btn">
+					<Button
+						variant="ghost"
+						color="secondary"
+						size="md"
+						icon
+						aria-label="Remove Having"
+						onClick={onClose}
+					>
+						<ChevronUp size={16} />
+					</Button>
+				</div>
 			</div>
 		</div>
 	);

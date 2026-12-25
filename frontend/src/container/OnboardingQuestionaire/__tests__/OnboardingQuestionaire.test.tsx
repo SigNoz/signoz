@@ -3,7 +3,7 @@ import { enterInviteEmail } from 'components/InviteMembers/__tests__/testUtils';
 import ROUTES from 'constants/routes';
 import { navigate } from 'lib/router/navigation';
 import { rest, server } from 'mocks-server/server';
-import type { NotificationInstance } from 'antd/es/notification/interface';
+import type { NotificationInstance } from 'hooks/useNotifications';
 import { IAppContext } from 'providers/App/types';
 import { act, render, screen, userEvent, waitFor } from 'tests/test-utils';
 

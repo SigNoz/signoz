@@ -10,8 +10,8 @@ const mockVersionData = {
 		version: '1.0.0',
 	},
 };
-jest.mock('react-query', () => ({
-	...jest.requireActual('react-query'),
+jest.mock('@tanstack/react-query', () => ({
+	...jest.requireActual('@tanstack/react-query'),
 	useQueryClient: (): { getQueryData: () => typeof mockVersionData } => ({
 		getQueryData: jest.fn(() => mockVersionData),
 	}),
@@ -52,7 +52,7 @@ describe('ErrorModal Component', () => {
 		render(<ErrorModal error={mockError} open onClose={onCloseMock} />);
 
 		// Click the close button
-		const closeButton = screen.getByTestId('close-button');
+		const closeButton = screen.getByTestId('error-modal-close');
 		const user = userEvent.setup();
 		await user.click(closeButton);
 
@@ -174,13 +174,13 @@ it('should close the modal when the onCancel event is triggered', async () => {
 	const modal = screen.getByRole('dialog');
 
 	// Trigger the onCancel event
-	await user.click(screen.getByTestId('close-button'));
+	await user.click(screen.getByTestId('error-modal-close'));
 
 	// Check if the modal is closed
 	expect(onCloseMock).toHaveBeenCalledTimes(1);
 
 	await waitFor(() => {
 		// check if the modal is not visible
-		expect(modal).toHaveStyle({ display: 'none' });
+		expect(modal).not.toBeInTheDocument();
 	});
 });

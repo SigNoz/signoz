@@ -1,15 +1,23 @@
-import { useCallback } from 'react';
-import { Info, Loader } from '@signozhq/icons';
-import { Spin, Table, TablePaginationConfig, TableProps, Tooltip } from 'antd';
+import { useCallback, useMemo, useRef } from 'react';
+import { Info } from '@signozhq/icons';
+import { Pagination } from '@signozhq/ui/pagination';
+import { Spinner } from '@signozhq/ui/spinner';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import { Typography } from '@signozhq/ui/typography';
-import type { SorterResult } from 'antd/es/table/interface';
 import { Querybuildertypesv5OrderDirectionDTO } from 'api/generated/services/sigNoz.schemas';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
+import TanStackTable, { type SortState } from 'components/TanStackTableView';
 
 import emptyStateUrl from '@/assets/Icons/emptyState.svg';
 
 import { MetricsListItemRowData, MetricsTableProps } from './types';
 import { getMetricsTableColumns } from './utils';
+
+const PAGE_SIZE_OPTIONS = { items: [10, 20, 50, 100] };
+
+const getRowKey = (row: MetricsListItemRowData): string => row.key;
+const getRowTestId = (row: MetricsListItemRowData): string =>
+	`metrics-table-row-${row.key}`;
 
 function MetricsTable({
 	isLoading,
@@ -25,36 +33,37 @@ function MetricsTable({
 	queryFilterExpression,
 	onFilterChange,
 }: MetricsTableProps): JSX.Element {
-	const handleTableChange: TableProps<MetricsListItemRowData>['onChange'] =
-		useCallback(
-			(
-				_pagination: TablePaginationConfig,
-				_filters: Record<string, (string | number | boolean)[] | null>,
-				sorter:
-					| SorterResult<MetricsListItemRowData>
-					| SorterResult<MetricsListItemRowData>[],
-			): void => {
-				if ('field' in sorter && sorter.order) {
-					setOrderBy({
-						key: {
-							name: sorter.field as string,
-						},
-						direction:
-							sorter.order === 'ascend'
-								? Querybuildertypesv5OrderDirectionDTO.asc
-								: Querybuildertypesv5OrderDirectionDTO.desc,
-					});
-				} else {
-					setOrderBy({
-						key: {
-							name: 'samples',
-						},
-						direction: Querybuildertypesv5OrderDirectionDTO.desc,
-					});
-				}
-			},
-			[setOrderBy],
-		);
+	// The row callbacks of the table carry no event, and modifier clicks open a new tab.
+	const clickEventRef = useRef<React.MouseEvent>(undefined);
+	// Changing the page size also reports page 1, before `pageSize` has updated.
+	const pageSizeRef = useRef(pageSize);
+	pageSizeRef.current = pageSize;
+
+	const columns = useMemo(
+		() => getMetricsTableColumns(queryFilterExpression, onFilterChange),
+		[queryFilterExpression, onFilterChange],
+	);
+
+	const handleSort = useCallback(
+		(sort: SortState | null): void => {
+			setOrderBy({
+				key: {
+					name: sort?.columnName ?? 'samples',
+				},
+				direction:
+					sort?.order === 'asc'
+						? Querybuildertypesv5OrderDirectionDTO.asc
+						: Querybuildertypesv5OrderDirectionDTO.desc,
+			});
+		},
+		[setOrderBy],
+	);
+
+	const handleRowClick = useCallback(
+		(row: MetricsListItemRowData): void =>
+			openMetricDetails(row.key, 'list', clickEventRef.current),
+		[openMetricDetails],
+	);
 
 	return (
 		<div className="metrics-table-container">
@@ -73,29 +82,46 @@ function MetricsTable({
 				</Typography>
 				<Tooltip
 					title="The table displays all metrics in the selected time range. Each row represents a unique metric, and its metric name, and metadata like description, type, unit, and samples/timeseries cardinality observed in the selected time range."
-					placement="right"
+					side="right"
 				>
-					<Info size={16} />
+					<span>
+						<Info size={16} />
+					</span>
 				</Tooltip>
 			</div>
 			{isError && error ? (
 				<ErrorInPlace error={error} />
 			) : (
-				<Table
-					data-testid="metrics-table"
-					loading={{
-						spinning: isLoading,
-						indicator: (
-							<Spin
+				<>
+					<div
+						className="metrics-table-body"
+						data-testid="metrics-table"
+						aria-busy={isLoading}
+						onClickCapture={(event): void => {
+							clickEventRef.current = event;
+						}}
+					>
+						<TanStackTable<MetricsListItemRowData>
+							columns={columns}
+							data={data}
+							getRowKey={getRowKey}
+							getRowTestId={getRowTestId}
+							onSort={handleSort}
+							onRowClick={handleRowClick}
+							onRowClickNewTab={handleRowClick}
+							disableVirtualScroll
+						/>
+						{isLoading && (
+							<div
+								className="metrics-table-loading"
 								data-testid="metrics-table-loading-state"
-								indicator={<Loader size={14} className="animate-spin" />}
-							/>
-						),
-					}}
-					dataSource={data}
-					columns={getMetricsTableColumns(queryFilterExpression, onFilterChange)}
-					locale={{
-						emptyText: isLoading ? null : (
+								role="status"
+								aria-label="Loading"
+							>
+								<Spinner />
+							</div>
+						)}
+						{!isLoading && data.length === 0 && (
 							<div
 								className="no-metrics-message-container"
 								data-testid="metrics-table-empty-state"
@@ -116,24 +142,26 @@ function MetricsTable({
 									This query had no results. Edit your query and try again!
 								</Typography>
 							</div>
-						),
-					}}
-					tableLayout="fixed"
-					onChange={handleTableChange}
-					pagination={{
-						current: currentPage,
-						pageSize,
-						showSizeChanger: true,
-						hideOnSinglePage: false,
-						onChange: onPaginationChange,
-						total: totalCount,
-					}}
-					onRow={(record): Record<string, unknown> => ({
-						onClick: (event: React.MouseEvent): void =>
-							openMetricDetails(record.key, 'list', event),
-						className: 'clickable-row',
-					})}
-				/>
+						)}
+					</div>
+					{totalCount > 0 && (
+						<div className="metrics-table-pagination">
+							<Pagination
+								testId="metrics-table-pagination"
+								current={currentPage}
+								pageSize={pageSize}
+								total={totalCount}
+								pageSizeOptions={PAGE_SIZE_OPTIONS}
+								onPageChange={(page): void =>
+									onPaginationChange(page, pageSizeRef.current)
+								}
+								onPageSizeChange={(size): void => {
+									pageSizeRef.current = size;
+								}}
+							/>
+						</div>
+					)}
+				</>
 			)}
 		</div>
 	);

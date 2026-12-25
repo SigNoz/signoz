@@ -1,4 +1,7 @@
-import { Time } from 'container/TopNav/DateTimeSelectionV2/types';
+import {
+	CustomTimeType,
+	Time,
+} from 'container/TopNav/DateTimeSelectionV2/types';
 import { getMinMaxForSelectedTime } from 'lib/getMinMax';
 
 import { REACT_QUERY_KEY } from '../../constants/reactQueryKeys';
@@ -21,6 +24,13 @@ export function isCustomTimeRange(
 	selectedTime: string,
 ): selectedTime is CustomTimeRange {
 	return selectedTime.includes(CUSTOM_TIME_SEPARATOR);
+}
+
+/** The name the time picker and the URL use for a selected time. */
+export function toTimeInterval(
+	selectedTime: GlobalTimeSelectedTime,
+): Time | CustomTimeType {
+	return isCustomTimeRange(selectedTime) ? 'custom' : selectedTime;
 }
 
 /**

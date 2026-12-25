@@ -84,7 +84,6 @@ export const routePermission: Record<keyof typeof ROUTES, ROLES[]> = {
 	// Every role must be able to land here - a role missing from this list is
 	// redirected to /un-authorized and then redirected off it again, looping.
 	UN_AUTHORIZED: ['ADMIN', 'EDITOR', 'VIEWER', 'ANONYMOUS', 'AUTHOR'],
-	USAGE_EXPLORER: ['ADMIN', 'EDITOR', 'VIEWER'],
 	VERSION: ['ADMIN', 'EDITOR', 'VIEWER'],
 	LOGS: ['ADMIN', 'EDITOR', 'VIEWER'],
 	LOGS_EXPLORER: ['ADMIN', 'EDITOR', 'VIEWER'],

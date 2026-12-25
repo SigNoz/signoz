@@ -1,8 +1,9 @@
 import { ReactNode } from 'react';
-import { QueryClient, QueryClientProvider } from 'react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { getTraceThread } from 'api/generated/services/tracedetail';
 import { act, renderHook, waitFor } from 'tests/test-utils';
 
+import type { ThreadSpan } from '../../types';
 import { useTraceThread } from '../useTraceThread';
 
 jest.mock('api/generated/services/tracedetail', () => ({
@@ -58,6 +59,16 @@ function httpError(status: number): Error {
 	});
 }
 
+// Results reach the hook on a timer after the request resolves.
+async function settle(request: () => Promise<unknown>): Promise<void> {
+	await act(async () => {
+		await request();
+		await new Promise((resolve) => {
+			setTimeout(resolve, 0);
+		});
+	});
+}
+
 function renderThread(interestedSpanId = 'span'): {
 	result: { current: ReturnType<typeof useTraceThread> };
 	rerender: (props: { interestedSpanId: string }) => void;
@@ -77,52 +88,56 @@ function renderThread(interestedSpanId = 'span'): {
 	return { result, rerender, queryClient };
 }
 
+const getId = (span: ThreadSpan): string => span.span_id;
+
 describe('useTraceThread', () => {
 	beforeEach(() => {
 		mockGetTraceThread.mockReset();
 		mockThread();
 	});
 
-	it('counts spans prepended above the first page', async () => {
+	it('puts previous pages above the first page', async () => {
 		const { result } = renderThread();
 		await waitFor(() => expect(result.current.spans).toHaveLength(3));
-		expect(result.current.spansAboveFirstPage).toBe(0);
+		const [firstSpan] = result.current.spans;
 
-		await act(() => result.current.fetchPreviousPage());
-		await act(() => result.current.fetchPreviousPage());
+		await settle(() => result.current.fetchPreviousPage());
+		await settle(() => result.current.fetchPreviousPage());
 
 		expect(result.current.spans).toHaveLength(9);
-		expect(result.current.spansAboveFirstPage).toBe(6);
+		expect(result.current.spans.map(getId).indexOf(firstSpan.span_id)).toBe(6);
 	});
 
-	it('does not count spans appended below the first page', async () => {
+	it('puts next pages below the first page', async () => {
 		mockThread({ span: 0 });
 		const { result } = renderThread();
 		await waitFor(() => expect(result.current.spans).toHaveLength(3));
+		const [firstSpan] = result.current.spans;
 
-		await act(() => result.current.fetchNextPage());
-		await act(() => result.current.fetchNextPage());
+		await settle(() => result.current.fetchNextPage());
+		await settle(() => result.current.fetchNextPage());
 
 		expect(result.current.spans).toHaveLength(9);
-		expect(result.current.spansAboveFirstPage).toBe(0);
+		expect(result.current.spans.map(getId).indexOf(firstSpan.span_id)).toBe(0);
 	});
 
-	it('keeps spansAboveFirstPage stable across a refetch', async () => {
+	it('keeps the first page in its place across a refetch', async () => {
 		const { result, queryClient } = renderThread();
 		await waitFor(() => expect(result.current.spans).toHaveLength(3));
-		await act(() => result.current.fetchPreviousPage());
-		await act(() => result.current.fetchPreviousPage());
+		const [firstSpan] = result.current.spans;
+		await settle(() => result.current.fetchPreviousPage());
+		await settle(() => result.current.fetchPreviousPage());
 
-		await act(() => queryClient.refetchQueries());
+		await settle(() => queryClient.refetchQueries());
 
 		expect(result.current.spans).toHaveLength(9);
-		expect(result.current.spansAboveFirstPage).toBe(6);
+		expect(result.current.spans.map(getId).indexOf(firstSpan.span_id)).toBe(6);
 	});
 
 	it('sends the interested span only with the first request', async () => {
 		const { result } = renderThread();
 		await waitFor(() => expect(result.current.spans).toHaveLength(3));
-		await act(() => result.current.fetchPreviousPage());
+		await settle(() => result.current.fetchPreviousPage());
 
 		const params = mockGetTraceThread.mock.calls.map(([, query]) => query);
 		expect(params).toStrictEqual([
@@ -131,21 +146,22 @@ describe('useTraceThread', () => {
 		]);
 	});
 
-	it('re-anchors when the interested span changes', async () => {
+	it('starts over from the new first page when the interested span changes', async () => {
 		mockThread({ other: 1 });
 		const { result, rerender } = renderThread();
 		await waitFor(() => expect(result.current.spans).toHaveLength(3));
-		await act(() => result.current.fetchPreviousPage());
-		expect(result.current.spansAboveFirstPage).toBe(3);
+		const [firstSpan] = result.current.spans;
+		await settle(() => result.current.fetchPreviousPage());
+		expect(result.current.spans.map(getId).indexOf(firstSpan.span_id)).toBe(3);
 
 		rerender({ interestedSpanId: 'other' });
 		await waitFor(() =>
 			expect(result.current.spans[0]?.span_id).toBe('span-1-0'),
 		);
-		await act(() => result.current.fetchPreviousPage());
+		await settle(() => result.current.fetchPreviousPage());
 
 		expect(result.current.spans).toHaveLength(6);
-		expect(result.current.spansAboveFirstPage).toBe(3);
+		expect(result.current.spans.map(getId).indexOf('span-1-0')).toBe(3);
 	});
 
 	it('does not retry a 404', async () => {

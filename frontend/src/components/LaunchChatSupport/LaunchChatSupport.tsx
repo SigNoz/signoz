@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { useAppLocation } from 'lib/router/useAppLocation';
-import { Button, Tooltip } from 'antd';
+import { useAppPathname } from 'lib/router/useAppPathname';
+import { Button } from '@signozhq/ui/button';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import AddCreditCardModal from 'components/AddCreditCardModal/AddCreditCardModal';
 import logEvent from 'api/common/logEvent';
 import cx from 'classnames';
@@ -10,8 +11,6 @@ import { defaultTo } from 'lodash-es';
 import { CircleHelp } from '@signozhq/icons';
 import { useAppContext } from 'providers/App/App';
 
-import './LaunchChatSupport.styles.scss';
-
 export interface LaunchChatSupportProps {
 	eventName: string;
 	attributes: Record<string, unknown>;
@@ -20,7 +19,12 @@ export interface LaunchChatSupportProps {
 	className?: string;
 	onHoverText?: string;
 	chatMessageDisabled?: boolean;
+	/** A full-width main button, for a dialog where it is the only action. */
+	isMainAction?: boolean;
 }
+
+const MAIN_ACTION = { variant: 'solid', color: 'primary' } as const;
+const SECONDARY_ACTION = { variant: 'outlined', color: 'secondary' } as const;
 
 // eslint-disable-next-line sonarjs/cognitive-complexity
 function LaunchChatSupport({
@@ -31,6 +35,7 @@ function LaunchChatSupport({
 	className = '',
 	onHoverText = '',
 	chatMessageDisabled = false,
+	isMainAction = false,
 }: LaunchChatSupportProps): JSX.Element | null {
 	const { isCloudUser: isCloudUserVal } = useGetTenantLicense();
 	const {
@@ -43,7 +48,7 @@ function LaunchChatSupport({
 	const [isAddCreditCardModalOpen, setIsAddCreditCardModalOpen] =
 		useState(false);
 
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 
 	const isChatSupportEnabled = useMemo(() => {
 		if (!isFetchingFeatureFlags && (featureFlags || featureFlagsFetchError)) {
@@ -119,17 +124,14 @@ function LaunchChatSupport({
 	};
 
 	return isCloudUserVal && isChatSupportEnabled ? ( // Note: we would need to move this condition to license based in future
-		<div className="facing-issue-button">
-			<Tooltip
-				title={onHoverText}
-				autoAdjustOverflow
-				style={{ padding: 8 }}
-				overlayClassName="tooltip-overlay"
-			>
+		<div className={cx('facing-issue-button', className)}>
+			<Tooltip title={onHoverText}>
 				<Button
-					className={cx('periscope-btn', 'facing-issue-button', className)}
+					{...(isMainAction ? MAIN_ACTION : SECONDARY_ACTION)}
+					width={isMainAction ? '100%' : undefined}
+					size="md"
 					onClick={handleFacingIssuesClick}
-					icon={<CircleHelp size={14} />}
+					prefix={isMainAction ? undefined : <CircleHelp size={14} />}
 				>
 					{buttonText || 'Facing issues?'}
 				</Button>
@@ -143,13 +145,5 @@ function LaunchChatSupport({
 		</div>
 	) : null;
 }
-
-LaunchChatSupport.defaultProps = {
-	message: '',
-	buttonText: '',
-	className: '',
-	onHoverText: '',
-	chatMessageDisabled: false,
-};
 
 export default LaunchChatSupport;

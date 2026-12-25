@@ -1,13 +1,9 @@
 import React from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Button } from 'antd';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import ContextMenu, { useCoordinates } from 'periscope/components/ContextMenu';
 import MockQueryClientProvider from 'providers/test/MockQueryClientProvider';
-import store from 'store';
 import { TestRouter } from 'tests/router';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
@@ -44,20 +40,6 @@ jest.mock('container/WidgetCard/hooks/useResolveQuery', () => ({
 	}),
 }));
 
-jest.mock('react-redux', () => ({
-	...jest.requireActual('react-redux'),
-	useSelector: (): any => ({
-		globalTime: {
-			selectedTime: {
-				startTime: 1713734400000,
-				endTime: 1713738000000,
-			},
-			maxTime: 1713738000000,
-			minTime: 1713734400000,
-		},
-	}),
-}));
-
 function MockTableDrilldown(): JSX.Element {
 	const {
 		coordinates,
@@ -89,13 +71,13 @@ function MockTableDrilldown(): JSX.Element {
 
 	return (
 		<div style={{ padding: '20px' }}>
-			<Button type="primary" onClick={(): void => handleClick('aggregate')}>
+			<button type="button" onClick={(): void => handleClick('aggregate')}>
 				Aggregate
-			</Button>
+			</button>
 
-			<Button type="primary" onClick={(): void => handleClick('filter')}>
+			<button type="button" onClick={(): void => handleClick('filter')}>
 				Filter
-			</Button>
+			</button>
 
 			<ContextMenu
 				coordinates={coordinates}
@@ -117,9 +99,7 @@ const renderWithProviders = (
 ): ReturnType<typeof render> =>
 	render(
 		<MockQueryClientProvider>
-			<TestRouter>
-				<Provider store={store}>{component}</Provider>
-			</TestRouter>
+			<TestRouter>{component}</TestRouter>
 		</MockQueryClientProvider>,
 	);
 

@@ -1,5 +1,5 @@
-import { UseMutateAsyncFunction } from 'react-query';
-import type { NotificationInstance } from 'antd/es/notification/interface';
+import { UseMutateAsyncFunction } from '@tanstack/react-query';
+import type { NotificationInstance } from 'hooks/useNotifications';
 import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import type {
 	DeleteDowntimeScheduleByIDPathParameters,
@@ -113,7 +113,7 @@ type DeleteDowntimeScheduleProps = {
 	clearSearch: () => void;
 };
 
-export const deleteDowntimeHandler = ({
+export const deleteDowntimeHandler = async ({
 	deleteDowntimeScheduleAsync,
 	refetchAllSchedules,
 	deleteId,
@@ -121,30 +121,27 @@ export const deleteDowntimeHandler = ({
 	clearSearch,
 	notifications,
 	showErrorModal,
-}: DeleteDowntimeScheduleProps): void => {
+}: DeleteDowntimeScheduleProps): Promise<void> => {
 	if (!deleteId) {
 		console.error('Unable to delete, please provide correct deleteId');
 		notifications.error({ message: 'Something went wrong' });
-	} else {
-		void deleteDowntimeScheduleAsync(
-			{ pathParams: { id: String(deleteId) } },
-			{
-				onSuccess: () => {
-					hideDeleteDowntimeScheduleModal();
-					clearSearch();
-					notifications.success({
-						message: 'Downtime schedule Deleted Successfully',
-					});
-					refetchAllSchedules();
-				},
-				onError: (err) => {
-					showErrorModal(
-						convertToApiError(err as AxiosError<RenderErrorResponseDTO>) as APIError,
-					);
-				},
-			},
-		);
+		return;
 	}
+
+	try {
+		await deleteDowntimeScheduleAsync({ pathParams: { id: String(deleteId) } });
+	} catch (err) {
+		showErrorModal(
+			convertToApiError(err as AxiosError<RenderErrorResponseDTO>) as APIError,
+		);
+		return;
+	}
+	hideDeleteDowntimeScheduleModal();
+	clearSearch();
+	notifications.success({
+		message: 'Downtime schedule Deleted Successfully',
+	});
+	refetchAllSchedules();
 };
 
 export const recurrenceOptions = {
