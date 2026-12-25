@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/global"
 	"github.com/SigNoz/signoz/pkg/parser/filterquery/sqlcompiler"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
@@ -13,22 +14,41 @@ import (
 
 type store struct {
 	sqlstore     sqlstore.SQLStore
-	urlVariables authtypes.AuthClientURLVariables
+	templateData authtypes.AuthClientTemplateData
 }
 
-func NewStore(sqlstore sqlstore.SQLStore, urlVariables authtypes.AuthClientURLVariables) authtypes.AuthClientStore {
-	return &store{sqlstore: sqlstore, urlVariables: urlVariables}
+func NewStore(sqlstore sqlstore.SQLStore, globalConfig global.Config) authtypes.AuthClientStore {
+	return &store{sqlstore: sqlstore, templateData: authtypes.NewAuthClientTemplateData(globalConfig.MCPURL)}
 }
 
-func (store *store) Create(ctx context.Context, client *authtypes.StorableAuthClient) error {
+func (store *store) Create(ctx context.Context, client *authtypes.AuthClient) error {
+	storable, err := authtypes.NewStorableAuthClient(client)
+	if err != nil {
+		return err
+	}
+
+	_, err = store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewInsert().
+		Model(storable).
+		Exec(ctx)
+	if err != nil {
+		return store.sqlstore.WrapAlreadyExistsErrf(err, authtypes.ErrCodeAuthClientAlreadyExists, "auth client with name %s or client id %s already exists", client.Name, client.ClientID)
+	}
+
+	return nil
+}
+
+func (store *store) CreateManaged(ctx context.Context, clients []*authtypes.StorableAuthClient) error {
 	_, err := store.
 		sqlstore.
 		BunDBCtx(ctx).
 		NewInsert().
-		Model(client).
+		Model(&clients).
 		Exec(ctx)
 	if err != nil {
-		return store.sqlstore.WrapAlreadyExistsErrf(err, authtypes.ErrCodeAuthClientAlreadyExists, "auth client with name %s or client id %s already exists", client.Name, client.ClientID)
+		return store.sqlstore.WrapAlreadyExistsErrf(err, authtypes.ErrCodeAuthClientAlreadyExists, "managed auth clients already exist")
 	}
 
 	return nil
@@ -49,7 +69,7 @@ func (store *store) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) 
 		return nil, store.sqlstore.WrapNotFoundErrf(err, authtypes.ErrCodeAuthClientNotFound, "auth client with id %s and org id %s does not exist", id, orgID)
 	}
 
-	return authtypes.NewAuthClientFromStorableAuthClient(storable, store.urlVariables)
+	return authtypes.NewAuthClientFromStorable(storable, store.templateData)
 }
 
 func (store *store) GetByOrgIDAndName(ctx context.Context, orgID valuer.UUID, name string) (*authtypes.AuthClient, error) {
@@ -67,7 +87,7 @@ func (store *store) GetByOrgIDAndName(ctx context.Context, orgID valuer.UUID, na
 		return nil, store.sqlstore.WrapNotFoundErrf(err, authtypes.ErrCodeAuthClientNotFound, "auth client with name %s and org id %s does not exist", name, orgID)
 	}
 
-	return authtypes.NewAuthClientFromStorableAuthClient(storable, store.urlVariables)
+	return authtypes.NewAuthClientFromStorable(storable, store.templateData)
 }
 
 func (store *store) GetByOrgIDAndClientID(ctx context.Context, orgID valuer.UUID, clientID string) (*authtypes.AuthClient, error) {
@@ -85,7 +105,7 @@ func (store *store) GetByOrgIDAndClientID(ctx context.Context, orgID valuer.UUID
 		return nil, store.sqlstore.WrapNotFoundErrf(err, authtypes.ErrCodeAuthClientNotFound, "auth client with client id %s and org id %s does not exist", clientID, orgID)
 	}
 
-	return authtypes.NewAuthClientFromStorableAuthClient(storable, store.urlVariables)
+	return authtypes.NewAuthClientFromStorable(storable, store.templateData)
 }
 
 func (store *store) List(ctx context.Context, orgID valuer.UUID, params *authtypes.ListAuthClientsParams) ([]*authtypes.AuthClient, int64, error) {
@@ -143,7 +163,7 @@ func (store *store) List(ctx context.Context, orgID valuer.UUID, params *authtyp
 		storables[index] = row.StorableAuthClient
 	}
 
-	clients, err := authtypes.NewAuthClientsFromStorableAuthClients(storables, store.urlVariables)
+	clients, err := authtypes.NewAuthClientsFromStorables(storables, store.templateData)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -166,7 +186,7 @@ func (store *store) ListByClientID(ctx context.Context, clientID string) ([]*aut
 		return nil, err
 	}
 
-	return authtypes.NewAuthClientsFromStorableAuthClients(storables, store.urlVariables)
+	return authtypes.NewAuthClientsFromStorables(storables, store.templateData)
 }
 
 func (store *store) ListByOrgID(ctx context.Context, orgID valuer.UUID) ([]*authtypes.AuthClient, error) {
@@ -184,15 +204,20 @@ func (store *store) ListByOrgID(ctx context.Context, orgID valuer.UUID) ([]*auth
 		return nil, err
 	}
 
-	return authtypes.NewAuthClientsFromStorableAuthClients(storables, store.urlVariables)
+	return authtypes.NewAuthClientsFromStorables(storables, store.templateData)
 }
 
-func (store *store) Update(ctx context.Context, client *authtypes.StorableAuthClient) error {
+func (store *store) Update(ctx context.Context, client *authtypes.AuthClient) error {
+	storable, err := authtypes.NewStorableAuthClient(client)
+	if err != nil {
+		return err
+	}
+
 	result, err := store.
 		sqlstore.
 		BunDBCtx(ctx).
 		NewUpdate().
-		Model(client).
+		Model(storable).
 		WherePK().
 		Where("org_id = ?", client.OrgID).
 		Exec(ctx)

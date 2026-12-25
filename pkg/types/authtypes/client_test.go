@@ -56,39 +56,6 @@ func TestNewAuthClient(t *testing.T) {
 	}
 }
 
-func TestNewManagedAuthClient(t *testing.T) {
-	orgID := valuer.MustNewUUID("019b8b36-5ca7-7f5d-9a96-d0994f08a2ca")
-
-	testCases := []struct {
-		name            string
-		clientName      string
-		consentRequired bool
-		expectedError   bool
-	}{
-		{name: "ConsentRequired", clientName: "signoz-mcp", consentRequired: true},
-		{name: "ConsentNotRequired", clientName: "signoz-web", consentRequired: false},
-		{name: "UnprefixedName_Error", clientName: "lens", consentRequired: true, expectedError: true},
-	}
-
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			client, err := NewManagedAuthClient(testCase.clientName, "SigNoz", []string{"https://example.com/callback"}, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}, "signozauthclient.com", testCase.consentRequired, false, orgID)
-
-			if testCase.expectedError {
-				require.Error(t, err)
-				assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
-				assert.Contains(t, err.Error(), "must start with")
-				return
-			}
-
-			require.NoError(t, err)
-			assert.Equal(t, AuthClientTypeManaged, client.Type)
-			assert.Equal(t, testCase.clientName+".signozauthclient.com", client.ClientID)
-			assert.Equal(t, testCase.consentRequired, client.ConsentRequired)
-		})
-	}
-}
-
 func TestNewCustomAuthClient(t *testing.T) {
 	orgID := valuer.MustNewUUID("019b8b36-5ca7-7f5d-9a96-d0994f08a2ca")
 
@@ -192,10 +159,7 @@ func TestAuthClientCreateGetRoundTrip(t *testing.T) {
 func TestAuthClientGetPutRoundTrip(t *testing.T) {
 	orgID := valuer.MustNewUUID("019b8b36-5ca7-7f5d-9a96-d0994f08a2ca")
 
-	storable, err := NewManagedAuthClient("signoz-web", "SigNoz Web", []string{"https://example.com/callback"}, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode, AuthClientGrantTypeRefreshToken}, "signozauthclient.com", false, false, orgID)
-	require.NoError(t, err)
-
-	client, err := NewAuthClientFromStorableAuthClient(storable, AuthClientURLVariables{})
+	client, err := newAuthClient("signoz-web", "SigNoz Web", AuthClientTypeManaged, "signoz-web.signozauthclient.com", []AuthClientRedirectURI{MustNewAuthClientRedirectURI("https://example.com/callback")}, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode, AuthClientGrantTypeRefreshToken}, false, false, orgID)
 	require.NoError(t, err)
 
 	got, err := json.Marshal(client)

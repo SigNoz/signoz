@@ -35,12 +35,7 @@ func (module *module) ListByClientID(ctx context.Context, clientID string) ([]*a
 }
 
 func (module *module) CreateManaged(ctx context.Context, orgID valuer.UUID) error {
-	client, err := authtypes.NewMCPAuthClient(module.config.Domain, orgID)
-	if err != nil {
-		return err
-	}
-
-	return module.store.Create(ctx, client)
+	return module.store.CreateManaged(ctx, authtypes.NewManagedAuthClients(module.config.Domain, orgID))
 }
 
 func (module *module) Create(_ context.Context, _ valuer.UUID, _ *authtypes.PostableAuthClient) (*authtypes.AuthClient, error) {

@@ -33,8 +33,8 @@ func NewAuthClientRedirectURI(val string) (AuthClientRedirectURI, error) {
 		return AuthClientRedirectURI{}, errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must be at most %d characters", val, authClientRedirectURIMaxLength)
 	}
 
-	if strings.Contains(val, authClientRedirectURITemplateDelimiter) {
-		return AuthClientRedirectURI{}, errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must not contain %q", val, authClientRedirectURITemplateDelimiter)
+	if strings.Contains(val, "{{") {
+		return AuthClientRedirectURI{}, errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must not contain '{{'", val)
 	}
 
 	parsed, err := url.Parse(val)
