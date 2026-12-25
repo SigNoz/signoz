@@ -9,7 +9,30 @@ import (
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/swaggest/jsonschema-go"
 )
+
+func TestAIBuilderQuerySpecSchema(t *testing.T) {
+	reflector := jsonschema.Reflector{}
+	ai, err := reflector.Reflect(AIBuilderQuerySpec{})
+	require.NoError(t, err)
+	assert.Contains(t, ai.Properties, "aggregateOver")
+	assert.NotContains(t, ai.Required, "aggregateOver")
+	assert.NotContains(t, ai.Required, "signal")
+	for _, unused := range []string{"source", "bucketOptions", "limitBy", "secondaryAggregations"} {
+		assert.NotContains(t, ai.Properties, unused)
+	}
+
+	aggregations := ai.Properties["aggregations"].TypeObject
+	require.NotNil(t, aggregations)
+	require.NotNil(t, aggregations.Description)
+	assert.NotContains(t, *aggregations.Description, "metrics")
+
+	traces, err := reflector.Reflect(QueryBuilderQuery[TraceAggregation]{})
+	require.NoError(t, err)
+	assert.NotContains(t, traces.Properties, "aggregateOver")
+	assert.Contains(t, traces.Required, "signal")
+}
 
 func TestQueryBuilderQuery_Copy(t *testing.T) {
 	t.Run("copy with all fields populated", func(t *testing.T) {

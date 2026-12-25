@@ -50,6 +50,9 @@ const IS_CARRIED = {
 	legend: true,
 	// Identifies an AI query, so the panel keeps authoring in AI mode after the switch.
 	builderQueryType: true,
+	// Decides what `aggregations` count, so it travels with them; the request drops it
+	// where the backend rejects it.
+	aggregateOver: true,
 	// `dataSource` is appended by the provider; the rest drive surfaces this switch
 	// does not reach.
 	// Heatmap only; listed for it below.

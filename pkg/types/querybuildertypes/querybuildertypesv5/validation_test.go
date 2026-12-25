@@ -1830,3 +1830,72 @@ func TestValidateBucketCountingFormulaInputs(t *testing.T) {
 		})
 	}
 }
+
+func TestAggregateOver(t *testing.T) {
+	testCases := []struct {
+		name          string
+		queryType     QueryType
+		kind          RequestType
+		aggregateOver AggregateOver
+		valid         bool
+	}{
+		{"Scalar_Traces", QueryTypeBuilderAI, RequestTypeScalar, AggregateOverTraces, true},
+		{"TimeSeries_Spans", QueryTypeBuilderAI, RequestTypeTimeSeries, AggregateOverSpans, true},
+		{"Scalar_Omitted", QueryTypeBuilderAI, RequestTypeScalar, "", true},
+		{"Raw_Omitted", QueryTypeBuilderAI, RequestTypeRaw, "", true},
+		{"Raw", QueryTypeBuilderAI, RequestTypeRaw, AggregateOverSpans, false},
+		{"RawStream", QueryTypeBuilderAI, RequestTypeRawStream, AggregateOverTraces, false},
+		{"Trace", QueryTypeBuilderAI, RequestTypeTrace, AggregateOverTraces, false},
+		{"Heatmap", QueryTypeBuilderAI, RequestTypeHeatmap, AggregateOverSpans, false},
+		{"Distribution", QueryTypeBuilderAI, RequestTypeDistribution, AggregateOverTraces, false},
+		{"RegularTraces", QueryTypeBuilder, RequestTypeScalar, AggregateOverSpans, false},
+		{"SubQuery", QueryTypeSubQuery, RequestTypeTimeSeries, AggregateOverTraces, false},
+		{"Unknown", QueryTypeBuilderAI, RequestTypeTimeSeries, "users", false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			query := QueryEnvelope{Type: testCase.queryType, Spec: QueryBuilderQuery[TraceAggregation]{
+				Name: "A", Signal: telemetrytypes.SignalTraces, AggregateOver: testCase.aggregateOver, Aggregations: []TraceAggregation{{Expression: "count()"}},
+			}}
+			opts := GetValidationOptions(testCase.kind)
+			err := query.Validate(opts...)
+			if !testCase.valid {
+				require.ErrorContains(t, err, "aggregateOver")
+				return
+			}
+			require.NoError(t, err)
+
+			data, err := json.Marshal(query)
+			require.NoError(t, err)
+			if testCase.aggregateOver == "" {
+				assert.NotContains(t, string(data), `"aggregateOver"`)
+			}
+			var decoded QueryEnvelope
+			require.NoError(t, json.Unmarshal(data, &decoded))
+			require.NoError(t, decoded.Validate(opts...))
+			spec, ok := decoded.Spec.(QueryBuilderQuery[TraceAggregation])
+			require.True(t, ok)
+			assert.Equal(t, testCase.aggregateOver, spec.Copy().AggregateOver)
+		})
+	}
+}
+
+func TestInvalidAggregateOverJSON(t *testing.T) {
+	testCases := []struct {
+		name  string
+		value string
+	}{
+		{name: "Null", value: `null`},
+		{name: "EmptyString", value: `""`},
+		{name: "Singular", value: `"trace"`},
+		{name: "UpperCase", value: `"SPANS"`},
+		{name: "Number", value: `1`},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			var envelope QueryEnvelope
+			err := json.Unmarshal([]byte(fmt.Sprintf(`{"type":"builder_ai_query","spec":{"name":"A","aggregateOver":%s}}`, testCase.value)), &envelope)
+			assert.ErrorContains(t, err, "aggregateOver")
+		})
+	}
+}

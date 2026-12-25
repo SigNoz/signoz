@@ -1,4 +1,7 @@
-import { Querybuildertypesv5BucketOptionsDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	Querybuildertypesv5AggregateOverDTO,
+	Querybuildertypesv5BucketOptionsDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import { TelemetryFieldKey } from 'api/v5/v5';
 import { Format } from 'constants/formats/types';
 import { EQueryType } from 'types/common/dashboard';
@@ -86,6 +89,8 @@ export type IBuilderQuery = {
 	selectColumns?: BaseAutocompleteData[] | TelemetryFieldKey[];
 	source?: BuilderQuerySource;
 	builderQueryType?: BuilderQueryType;
+	/** AI builder queries only, on scalar and time series requests. */
+	aggregateOver?: Querybuildertypesv5AggregateOverDTO;
 	/** Heatmap only. */
 	bucketOptions?: Querybuildertypesv5BucketOptionsDTO;
 };

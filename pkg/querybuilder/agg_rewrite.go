@@ -42,10 +42,9 @@ func (t TraceAggregationExpr) Rendered(rateInterval uint64) string {
 	return t.expr
 }
 
-// RewriteTraceAggregation classifies and rewrites an aggregation over
-// trace.-prefixed columns to run on the per-trace scan. Pure span-level
-// expressions return (zero, false, nil) for the caller to delegate.
-func RewriteTraceAggregation(expr string, traceCols map[string]struct{}) (TraceAggregationExpr, bool, error) {
+// RewriteTraceAggregation returns (zero, false, nil) for span expressions.
+// Bare counts, rates and distinct trace IDs use spans unless aggregateOver is explicitly traces.
+func RewriteTraceAggregation(expr string, traceCols map[string]struct{}, aggregateOver qbtypes.AggregateOver) (TraceAggregationExpr, bool, error) {
 	item, arguments, err := parseAggregation(expr)
 	if err != nil {
 		return TraceAggregationExpr{}, false, err
@@ -104,7 +103,30 @@ func RewriteTraceAggregation(expr string, traceCols map[string]struct{}) (TraceA
 			return parseFragment(clickhousesql.Identifier(key.Name))
 		},
 		onZeroArg: func() {
-			hasSpan = true
+			if aggregateOver == qbtypes.AggregateOverTraces {
+				hasTrace = true
+			} else {
+				hasSpan = true
+			}
+		},
+		countTraceID: func(key telemetrytypes.TelemetryFieldKey, distinct bool) bool {
+			if key.FieldDataType != telemetrytypes.FieldDataTypeUnspecified {
+				return false
+			}
+			switch key.FieldContext {
+			case telemetrytypes.FieldContextTrace:
+				if key.Name != "trace_id" {
+					return false
+				}
+			case telemetrytypes.FieldContextSpan, telemetrytypes.FieldContextUnspecified:
+				if aggregateOver != qbtypes.AggregateOverTraces || !distinct || (key.Name != "trace_id" && key.Name != "traceID") {
+					return false
+				}
+			default:
+				return false
+			}
+			hasTrace = true
+			return true
 		},
 		onBareColumn: func(ref string, key telemetrytypes.TelemetryFieldKey) error {
 			if key.FieldContext != telemetrytypes.FieldContextTrace || key.Name == "" {
@@ -285,6 +307,7 @@ type exprVisitor struct {
 	rewritePredicate func(fnName string, origPred string, arg chparser.Expr) (chparser.Expr, error)
 	rewriteValue     func(fnName string, aggFunc AggrFunc, key telemetrytypes.TelemetryFieldKey, orig string, arg chparser.Expr) (chparser.Expr, error)
 	onZeroArg        func()
+	countTraceID     func(telemetrytypes.TelemetryFieldKey, bool) bool
 	onBareColumn     func(ref string, key telemetrytypes.TelemetryFieldKey) error
 	stack            []chparser.Expr
 	aggCount         int
@@ -375,6 +398,11 @@ func (v *exprVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
 		if err != nil {
 			return err
 		}
+
+		if v.rewriteTraceCount(fn, aggFunc, fieldKey) {
+			return nil
+		}
+
 		parsed, err := v.rewriteValue(rawName, aggFunc, fieldKey, orig, arg)
 		if err != nil {
 			return err
@@ -383,6 +411,33 @@ func (v *exprVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
 	}
 
 	return nil
+}
+
+// Each group and time bucket already has one row per trace, so both
+// count(trace.trace_id) and count(DISTINCT trace.trace_id) become count().
+// Keep predicates and multi-key counts intact.
+func (v *exprVisitor) rewriteTraceCount(fn *chparser.FunctionExpr, agg AggrFunc, key telemetrytypes.TelemetryFieldKey) bool {
+	if v.countTraceID == nil || agg.FuncCombinator || len(fn.Params.Items.Items) != 1 {
+		return false
+	}
+
+	distinct := fn.Params.Items.HasDistinct
+	switch agg.Name {
+	case AggrFuncCount.Name, AggrFuncRate.Name:
+		// rate uses count() with the interval applied when rendering the expression.
+	case AggrFuncCountDistinct.Name:
+		distinct = true
+	default:
+		return false
+	}
+	if !v.countTraceID(key, distinct) {
+		return false
+	}
+
+	fn.Name.Name = "count"
+	fn.Params.Items.HasDistinct = false
+	fn.Params.Items.Items = nil
+	return true
 }
 
 func (v *exprVisitor) argumentText(name string, arg chparser.Expr) (string, error) {
