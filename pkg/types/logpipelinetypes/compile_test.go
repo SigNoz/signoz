@@ -6,8 +6,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 )
 
 func TestOperatorSpecCompile(t *testing.T) {
@@ -17,36 +15,36 @@ func TestOperatorSpecCompile(t *testing.T) {
 		name     string
 		operator Operator
 		spec     string
-		expected []pipelinetypes.PipelineOperator
+		expected []StanzaOperator
 	}{
 		{
 			name:     "GrokParser_Defaults",
 			operator: operatorGrokParser{},
 			spec:     `{"pattern": "%{WORD:verb}"}`,
-			expected: []pipelinetypes.PipelineOperator{{Type: "grok_parser", ID: "op", Pattern: "%{WORD:verb}", ParseFrom: "body", ParseTo: "attributes", If: "body != nil"}},
+			expected: []StanzaOperator{{Type: "grok_parser", ID: "op", Pattern: "%{WORD:verb}", ParseFrom: "body", ParseTo: "attributes", If: "body != nil"}},
 		},
 		{
 			name:     "RegexParser_FromAttribute",
 			operator: operatorRegexParser{},
 			spec:     `{"regex": "^(?P<verb>\\w+) \"x\"", "parseFrom": {"name": "message", "fieldContext": "attribute"}, "parseTo": {"name": "parsed", "fieldContext": "attribute"}}`,
-			expected: []pipelinetypes.PipelineOperator{{Type: "regex_parser", ID: "op", Regex: `^(?P<verb>\w+) "x"`, ParseFrom: `attributes["message"]`, ParseTo: `attributes["parsed"]`, If: `attributes["message"] != nil && attributes["message"] matches "^(?P<verb>\\w+) \"x\""`}},
+			expected: []StanzaOperator{{Type: "regex_parser", ID: "op", Regex: `^(?P<verb>\w+) "x"`, ParseFrom: `attributes["message"]`, ParseTo: `attributes["parsed"]`, If: `attributes["message"] != nil && attributes["message"] matches "^(?P<verb>\\w+) \"x\""`}},
 		},
 		{
 			name:     "JSONParser_Flattening",
 			operator: operatorJSONParser{},
 			spec:     `{"enableFlattening": true, "enablePaths": true, "pathPrefix": "p"}`,
-			expected: []pipelinetypes.PipelineOperator{{Type: "json_parser", ID: "op", ParseFrom: "body", ParseTo: "attributes", OnError: "send_quiet", EnableFlattening: true, MaxFlatteningDepth: 2, EnablePaths: true, PathPrefix: "p"}},
+			expected: []StanzaOperator{{Type: "json_parser", ID: "op", ParseFrom: "body", ParseTo: "attributes", OnError: "send_quiet", EnableFlattening: true, MaxFlatteningDepth: 2, EnablePaths: true, PathPrefix: "p"}},
 		},
 		{
 			name:     "JSONParser_Mapping",
 			operator: operatorJSONParser{},
 			spec:     `{"mapping": {"host": ["h1", "h2"], "trace_id": ["tid"], "severity": ["lvl"], "message": ["msg"]}}`,
-			expected: []pipelinetypes.PipelineOperator{
+			expected: []StanzaOperator{
 				{Type: "json_parser", ID: "op", ParseFrom: "body", ParseTo: "attributes", OnError: "send_quiet"},
 				{Type: "move", ID: "op-host-1", OnError: "send_quiet", From: `attributes["h2"]`, To: `resource["host.name"]`, If: `attributes["h2"] != nil`},
 				{Type: "move", ID: "op-host-0", OnError: "send_quiet", From: `attributes["h1"]`, To: `resource["host.name"]`, If: `attributes["h1"] != nil`},
-				{Type: "trace_parser", ID: "op-trace_id-0", OnError: "send_quiet", TraceParser: &pipelinetypes.TraceParser{TraceId: &pipelinetypes.ParseFrom{ParseFrom: `attributes["tid"]`}}},
-				{Type: "severity_parser", ID: "op-severity-0", OnError: "send_quiet", ParseFrom: `attributes["lvl"]`, Mapping: pipelinetypes.DefaultSeverityMapping, If: `attributes["lvl"] != nil && ( type(attributes["lvl"]) == "string" || ( type(attributes["lvl"]) in ["int", "float"] && attributes["lvl"] == float(int(attributes["lvl"])) ) )`},
+				{Type: "trace_parser", ID: "op-trace_id-0", OnError: "send_quiet", TraceID: &StanzaParseFrom{ParseFrom: `attributes["tid"]`}},
+				{Type: "severity_parser", ID: "op-severity-0", OnError: "send_quiet", ParseFrom: `attributes["lvl"]`, Mapping: DefaultSeverityMapping, If: `attributes["lvl"] != nil && ( type(attributes["lvl"]) == "string" || ( type(attributes["lvl"]) in ["int", "float"] && attributes["lvl"] == float(int(attributes["lvl"])) ) )`},
 				{Type: "move", ID: "op-message-0", OnError: "send_quiet", From: `attributes["msg"]`, To: "body", If: `attributes["msg"] != nil`},
 			},
 		},
@@ -54,55 +52,55 @@ func TestOperatorSpecCompile(t *testing.T) {
 			name:     "TraceParser",
 			operator: operatorTraceParser{},
 			spec:     `{"traceId": {"parseFrom": {"name": "tid", "fieldContext": "attribute"}}, "spanId": {"parseFrom": {"name": "sid", "fieldContext": "body"}}}`,
-			expected: []pipelinetypes.PipelineOperator{{Type: "trace_parser", ID: "op", TraceParser: &pipelinetypes.TraceParser{TraceId: &pipelinetypes.ParseFrom{ParseFrom: `attributes["tid"]`}, SpanId: &pipelinetypes.ParseFrom{ParseFrom: "body.sid"}}}},
+			expected: []StanzaOperator{{Type: "trace_parser", ID: "op", TraceID: &StanzaParseFrom{ParseFrom: `attributes["tid"]`}, SpanID: &StanzaParseFrom{ParseFrom: "body.sid"}}},
 		},
 		{
 			name:     "TimeParser_Epoch",
 			operator: operatorTimeParser{},
 			spec:     `{"parseFrom": {"name": "ts", "fieldContext": "attribute"}, "layoutType": "epoch", "layout": "s.ms"}`,
-			expected: []pipelinetypes.PipelineOperator{{Type: "time_parser", ID: "op", ParseFrom: `attributes["ts"]`, LayoutType: "epoch", Layout: "s.ms", If: `attributes["ts"] != nil && string(attributes["ts"]) matches "^\\s*[0-9]+\\.[0-9]+\\s*$"`}},
+			expected: []StanzaOperator{{Type: "time_parser", ID: "op", ParseFrom: `attributes["ts"]`, LayoutType: "epoch", Layout: "s.ms", If: `attributes["ts"] != nil && string(attributes["ts"]) matches "^\\s*[0-9]+\\.[0-9]+\\s*$"`}},
 		},
 		{
 			name:     "TimeParser_Strptime",
 			operator: operatorTimeParser{},
 			spec:     `{"parseFrom": {"name": "ts", "fieldContext": "body"}, "layoutType": "strptime", "layout": "%Y-%m-%d"}`,
-			expected: []pipelinetypes.PipelineOperator{{Type: "time_parser", ID: "op", ParseFrom: "body.ts", LayoutType: "strptime", Layout: "%Y-%m-%d", If: `body?.ts != nil && body.ts matches "[0-9]{4}-[0-9]{2}-[0-9]{2}"`}},
+			expected: []StanzaOperator{{Type: "time_parser", ID: "op", ParseFrom: "body.ts", LayoutType: "strptime", Layout: "%Y-%m-%d", If: `body?.ts != nil && body.ts matches "[0-9]{4}-[0-9]{2}-[0-9]{2}"`}},
 		},
 		{
 			name:     "SeverityParser",
 			operator: operatorSeverityParser{},
 			spec:     `{"parseFrom": {"name": "level", "fieldContext": "resource"}, "mapping": {"error": ["oops"]}, "overwriteText": true}`,
-			expected: []pipelinetypes.PipelineOperator{{Type: "severity_parser", ID: "op", ParseFrom: `resource["level"]`, Mapping: map[string][]string{"error": {"oops"}}, OverwriteSeverityText: true, If: `resource["level"] != nil && ( type(resource["level"]) == "string" || ( type(resource["level"]) in ["int", "float"] && resource["level"] == float(int(resource["level"])) ) )`}},
+			expected: []StanzaOperator{{Type: "severity_parser", ID: "op", ParseFrom: `resource["level"]`, Mapping: map[string][]string{"error": {"oops"}}, OverwriteText: true, If: `resource["level"] != nil && ( type(resource["level"]) == "string" || ( type(resource["level"]) in ["int", "float"] && resource["level"] == float(int(resource["level"])) ) )`}},
 		},
 		{
 			name:     "Add_Value",
 			operator: operatorAdd{},
 			spec:     `{"field": {"name": "env", "fieldContext": "resource"}, "value": "prod"}`,
-			expected: []pipelinetypes.PipelineOperator{{Type: "add", ID: "op", Field: `resource["env"]`, Value: "prod"}},
+			expected: []StanzaOperator{{Type: "add", ID: "op", Field: `resource["env"]`, Value: "prod"}},
 		},
 		{
 			name:     "Add_Expr",
 			operator: operatorAdd{},
 			spec:     `{"field": {"name": "bits", "fieldContext": "attribute"}, "expr": "attributes.bytes * 8"}`,
-			expected: []pipelinetypes.PipelineOperator{{Type: "add", ID: "op", Field: `attributes["bits"]`, Value: "EXPR(attributes.bytes * 8)", If: "(attributes?.bytes != nil)"}},
+			expected: []StanzaOperator{{Type: "add", ID: "op", Field: `attributes["bits"]`, Value: "EXPR(attributes.bytes * 8)", If: "(attributes?.bytes != nil)"}},
 		},
 		{
 			name:     "Remove",
 			operator: operatorRemove{},
 			spec:     `{"field": {"name": "a.b", "fieldContext": "attribute"}}`,
-			expected: []pipelinetypes.PipelineOperator{{Type: "remove", ID: "op", Field: `attributes["a.b"]`, If: `attributes["a.b"] != nil`}},
+			expected: []StanzaOperator{{Type: "remove", ID: "op", Field: `attributes["a.b"]`, If: `attributes["a.b"] != nil`}},
 		},
 		{
 			name:     "Move",
 			operator: operatorMove{},
 			spec:     `{"from": {"name": "msg", "fieldContext": "attribute"}, "to": {"name": "message", "fieldContext": "body"}}`,
-			expected: []pipelinetypes.PipelineOperator{{Type: "move", ID: "op", From: `attributes["msg"]`, To: "body.message", If: `attributes["msg"] != nil`}},
+			expected: []StanzaOperator{{Type: "move", ID: "op", From: `attributes["msg"]`, To: "body.message", If: `attributes["msg"] != nil`}},
 		},
 		{
 			name:     "Copy",
 			operator: operatorCopy{},
 			spec:     `{"from": {"name": "service.name", "fieldContext": "resource"}, "to": {"name": "service", "fieldContext": "attribute"}}`,
-			expected: []pipelinetypes.PipelineOperator{{Type: "copy", ID: "op", From: `resource["service.name"]`, To: `attributes["service"]`, If: `resource["service.name"] != nil`}},
+			expected: []StanzaOperator{{Type: "copy", ID: "op", From: `resource["service.name"]`, To: `attributes["service"]`, If: `resource["service.name"] != nil`}},
 		},
 	}
 
@@ -129,15 +127,15 @@ func TestLogPipelineCompile(t *testing.T) {
 		name      string
 		filter    string
 		operators []LogPipelineOperator
-		expected  []pipelinetypes.PipelineOperator
+		expected  []StanzaOperator
 		errMsg    string
 	}{
 		{
 			name:      "ChainsEnabledOperators",
 			filter:    `resource["service.name"] == "checkout"`,
 			operators: []LogPipelineOperator{remove("Drop A", &enabled), remove("b", &disabled), remove("c", &enabled)},
-			expected: []pipelinetypes.PipelineOperator{
-				{Type: "router", ID: "router_signoz", Routes: &[]pipelinetypes.Route{{Output: "checkout-drop-a", Expr: `resource["service.name"] == "checkout"`}}, Default: "noop"},
+			expected: []StanzaOperator{
+				{Type: "router", ID: "router_signoz", Routes: []StanzaRoute{{Output: "checkout-drop-a", Expr: `resource["service.name"] == "checkout"`}}, Default: "noop"},
 				{Type: "remove", ID: "checkout-drop-a", Output: "checkout-c", Field: `attributes["Drop A"]`, If: `attributes["Drop A"] != nil`},
 				{Type: "remove", ID: "checkout-c", Field: `attributes["c"]`, If: `attributes["c"] != nil`},
 				{Type: "noop", ID: "noop"},

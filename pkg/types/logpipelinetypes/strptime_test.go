@@ -1,4 +1,4 @@
-package pipelinetypes
+package logpipelinetypes
 
 import (
 	"fmt"

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
@@ -25,7 +24,7 @@ func (spec TimeParserSpec) Validate() error {
 	return withPath("layout", spec.Layout.Validate(spec.LayoutType))
 }
 
-func (spec TimeParserSpec) Compile(id string, _ CompileContext) ([]pipelinetypes.PipelineOperator, error) {
+func (spec TimeParserSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
 	parseFrom := stanzaField(spec.ParseFrom)
 	check, err := notNilCheck(parseFrom)
 	if err != nil {
@@ -35,7 +34,7 @@ func (spec TimeParserSpec) Compile(id string, _ CompileContext) ([]pipelinetypes
 	var condition string
 	switch spec.LayoutType {
 	case TimeLayoutTypeStrptime:
-		regex, err := pipelinetypes.RegexForStrptimeLayout(string(spec.Layout))
+		regex, err := RegexForStrptimeLayout(string(spec.Layout))
 		if err != nil {
 			return nil, withPath("layout", newInvalidInputf("%s", err.Error()))
 		}
@@ -48,7 +47,7 @@ func (spec TimeParserSpec) Compile(id string, _ CompileContext) ([]pipelinetypes
 		condition = fmt.Sprintf(`%s && string(%s) matches "%s"`, check, parseFrom, valueRegex)
 	}
 
-	return []pipelinetypes.PipelineOperator{{Type: "time_parser", ID: id, ParseFrom: parseFrom, LayoutType: spec.LayoutType.StringValue(), Layout: string(spec.Layout), If: condition}}, nil
+	return []StanzaOperator{{Type: "time_parser", ID: id, ParseFrom: parseFrom, LayoutType: spec.LayoutType.StringValue(), Layout: string(spec.Layout), If: condition}}, nil
 }
 
 type operatorTimeParser struct {

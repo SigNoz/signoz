@@ -1,7 +1,6 @@
 package logpipelinetypes
 
 import (
-	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
@@ -18,7 +17,7 @@ func (spec CopySpec) Validate() error {
 	return validateField("to", spec.To)
 }
 
-func (spec CopySpec) Compile(id string, _ CompileContext) ([]pipelinetypes.PipelineOperator, error) {
+func (spec CopySpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
 	return compileFieldTransfer("copy", id, spec.From, spec.To)
 }
 

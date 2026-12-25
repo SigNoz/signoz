@@ -3,9 +3,19 @@ package logpipelinetypes
 import (
 	"fmt"
 
-	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
+
+// DefaultSeverityMapping is what a severity parser without a mapping of its own uses.
+var DefaultSeverityMapping = map[string][]string{
+	"trace": {"TRACE", "Trace", "trace", "trc", "Trc"},
+	"debug": {"DEBUG", "Debug", "debug", "dbg", "Dbg"},
+	"info":  {"INFO", "Info", "info"},
+	"warn":  {"WARN", "Warn", "warn", "warning", "Warning", "wrn", "Wrn"},
+	"error": {"ERROR", "Error", "error", "err", "Err", "ERR", "fail", "Fail", "FAIL"},
+	"fatal": {"FATAL", "Fatal", "fatal", "critical", "Critical", "CRITICAL", "crit", "Crit", "CRIT",
+		"panic", "Panic", "PANIC"},
+}
 
 type SeverityParserSpec struct {
 	ParseFrom     telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to read the severity from."`
@@ -21,7 +31,7 @@ func (spec SeverityParserSpec) Validate() error {
 	return withPath("mapping", spec.Mapping.Validate())
 }
 
-func (spec SeverityParserSpec) Compile(id string, _ CompileContext) ([]pipelinetypes.PipelineOperator, error) {
+func (spec SeverityParserSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
 	parseFrom := stanzaField(spec.ParseFrom)
 	condition, err := severityParserCondition(parseFrom)
 	if err != nil {
@@ -33,7 +43,7 @@ func (spec SeverityParserSpec) Compile(id string, _ CompileContext) ([]pipelinet
 		mapping = spec.Mapping
 	}
 
-	return []pipelinetypes.PipelineOperator{{Type: "severity_parser", ID: id, ParseFrom: parseFrom, Mapping: mapping, OverwriteSeverityText: spec.OverwriteText, If: condition}}, nil
+	return []StanzaOperator{{Type: "severity_parser", ID: id, ParseFrom: parseFrom, Mapping: mapping, OverwriteText: spec.OverwriteText, If: condition}}, nil
 }
 
 type operatorSeverityParser struct {

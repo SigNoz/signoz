@@ -1,7 +1,5 @@
 package logpipelinetypes
 
-import "github.com/SigNoz/signoz/pkg/types/pipelinetypes"
-
 var registeredOperators = []Operator{
 	operatorGrokParser{},
 	operatorRegexParser{},
@@ -26,7 +24,7 @@ type OperatorSpec interface {
 
 	// Compile returns the stanza operators of a valid spec. Helper operators get
 	// ids derived from id.
-	Compile(id string, compileContext CompileContext) ([]pipelinetypes.PipelineOperator, error)
+	Compile(id string, compileContext CompileContext) ([]StanzaOperator, error)
 }
 
 func lookupOperator(operatorKind OperatorKind) (Operator, bool) {

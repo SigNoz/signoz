@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/swaggest/jsonschema-go"
@@ -136,7 +135,7 @@ func (layout TimeLayout) Validate(layoutType TimeLayoutType) error {
 			return newInvalidInputf("must be one of %s", strings.Join(epochLayouts, ", "))
 		}
 	case TimeLayoutTypeStrptime:
-		if _, err := pipelinetypes.RegexForStrptimeLayout(string(layout)); err != nil {
+		if _, err := RegexForStrptimeLayout(string(layout)); err != nil {
 			return newInvalidInputf("%s", err.Error())
 		}
 	}

@@ -1,7 +1,6 @@
 package logpipelinetypes
 
 import (
-	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
@@ -22,14 +21,14 @@ func (spec GrokParserSpec) Validate() error {
 	return validateFieldOrContext("parseTo", spec.ParseTo)
 }
 
-func (spec GrokParserSpec) Compile(id string, _ CompileContext) ([]pipelinetypes.PipelineOperator, error) {
+func (spec GrokParserSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
 	parseFrom := stanzaField(spec.ParseFrom)
 	check, err := notNilCheck(parseFrom)
 	if err != nil {
 		return nil, withPath("parseFrom", err)
 	}
 
-	return []pipelinetypes.PipelineOperator{{Type: "grok_parser", ID: id, Pattern: string(spec.Pattern), ParseFrom: parseFrom, ParseTo: stanzaField(spec.ParseTo), If: check}}, nil
+	return []StanzaOperator{{Type: "grok_parser", ID: id, Pattern: string(spec.Pattern), ParseFrom: parseFrom, ParseTo: stanzaField(spec.ParseTo), If: check}}, nil
 }
 
 type operatorGrokParser struct {

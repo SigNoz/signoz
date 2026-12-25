@@ -12,7 +12,6 @@ import (
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
-	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 )
 
 // validateCollectorConfig builds every processor of config the way a collector
@@ -27,7 +26,7 @@ func validateCollectorConfig(ctx context.Context, config *logpipelinetypes.Colle
 	return nil
 }
 
-func validateProcessor(ctx context.Context, processor pipelinetypes.Processor) error {
+func validateProcessor(ctx context.Context, processor logpipelinetypes.CollectorProcessor) error {
 	// The collector reads YAML into a string map before decoding components.
 	data, err := yaml.Marshal(processor)
 	if err != nil {

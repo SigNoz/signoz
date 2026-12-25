@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
@@ -28,14 +27,14 @@ func (spec RegexParserSpec) Validate() error {
 	return validateFieldOrContext("parseTo", spec.ParseTo)
 }
 
-func (spec RegexParserSpec) Compile(id string, _ CompileContext) ([]pipelinetypes.PipelineOperator, error) {
+func (spec RegexParserSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
 	parseFrom := stanzaField(spec.ParseFrom)
 	check, err := notNilCheck(parseFrom)
 	if err != nil {
 		return nil, withPath("parseFrom", err)
 	}
 
-	return []pipelinetypes.PipelineOperator{{
+	return []StanzaOperator{{
 		Type:      "regex_parser",
 		ID:        id,
 		Regex:     string(spec.Regex),

@@ -10,6 +10,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/query-service/constants"
 	"github.com/SigNoz/signoz/pkg/query-service/queryBuilderToExpr"
+	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/antonmedv/expr"
 	"github.com/antonmedv/expr/ast"
@@ -176,7 +177,7 @@ func getOperators(ops []pipelinetypes.PipelineOperator) ([]pipelinetypes.Pipelin
 				operator.If = parseFromNotNilCheck
 
 				if operator.LayoutType == "strptime" {
-					regex, err := pipelinetypes.RegexForStrptimeLayout(operator.Layout)
+					regex, err := logpipelinetypes.RegexForStrptimeLayout(operator.Layout)
 					if err != nil {
 						return nil, fmt.Errorf(
 							"couldn't generate layout regex for time_parser %s: %w", operator.Name, err,
@@ -368,7 +369,7 @@ func processJSONParser(parent *pipelinetypes.PipelineOperator) ([]pipelinetypes.
 			return nil, err
 		}
 
-		operator.Mapping = pipelinetypes.DefaultSeverityMapping
+		operator.Mapping = logpipelinetypes.DefaultSeverityMapping
 		children = append(children, operator)
 	}
 

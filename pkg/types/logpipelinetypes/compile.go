@@ -8,7 +8,6 @@ import (
 	signozstanzahelper "github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor/stanza/operator/helper"
 	"gopkg.in/yaml.v3"
 
-	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
@@ -28,13 +27,13 @@ type CompileContext struct {
 
 // CollectorConfig is the part of a collector config the enabled pipelines make.
 type CollectorConfig struct {
-	Processors     map[string]pipelinetypes.Processor
+	Processors     map[string]CollectorProcessor
 	ProcessorNames []string
 }
 
 // NewCollectorConfig compiles the enabled pipelines, in the order given.
 func NewCollectorConfig(pipelines []*LogPipeline, compileContext CompileContext) (*CollectorConfig, error) {
-	config := &CollectorConfig{Processors: map[string]pipelinetypes.Processor{}, ProcessorNames: []string{}}
+	config := &CollectorConfig{Processors: map[string]CollectorProcessor{}, ProcessorNames: []string{}}
 
 	for _, pipeline := range pipelines {
 		if pipeline.State != StateEnabled {
@@ -50,7 +49,7 @@ func NewCollectorConfig(pipelines []*LogPipeline, compileContext CompileContext)
 		}
 
 		name := pipeline.ProcessorName()
-		config.Processors[name] = pipelinetypes.Processor{Operators: operators}
+		config.Processors[name] = CollectorProcessor{Operators: operators}
 		config.ProcessorNames = append(config.ProcessorNames, name)
 	}
 
@@ -60,7 +59,7 @@ func NewCollectorConfig(pipelines []*LogPipeline, compileContext CompileContext)
 // YAML is deterministic: the same config always gives the same bytes.
 func (config *CollectorConfig) YAML() ([]byte, error) {
 	var document struct {
-		Processors map[string]pipelinetypes.Processor `yaml:"processors"`
+		Processors map[string]CollectorProcessor `yaml:"processors"`
 		Service    struct {
 			Pipelines struct {
 				Logs struct {
@@ -81,7 +80,7 @@ func (pipeline *LogPipeline) ProcessorName() string {
 
 // Compile returns the stanza operators of the pipeline, or nil when none of its
 // operators is enabled. It compiles the pipeline whatever its state.
-func (pipeline *LogPipeline) Compile(compileContext CompileContext) ([]pipelinetypes.PipelineOperator, error) {
+func (pipeline *LogPipeline) Compile(compileContext CompileContext) ([]StanzaOperator, error) {
 	ids, err := pipeline.operatorIDs()
 	if err != nil {
 		return nil, err
@@ -92,7 +91,7 @@ func (pipeline *LogPipeline) Compile(compileContext CompileContext) ([]pipelinet
 		return nil, err
 	}
 
-	operators := []pipelinetypes.PipelineOperator{}
+	operators := []StanzaOperator{}
 	for idx, operator := range pipeline.Spec.Operators {
 		if operator.Enabled == nil || !*operator.Enabled {
 			continue
@@ -117,16 +116,16 @@ func (pipeline *LogPipeline) Compile(compileContext CompileContext) ([]pipelinet
 		operators[idx-1].Output = operators[idx].ID
 	}
 
-	router := pipelinetypes.PipelineOperator{
+	router := StanzaOperator{
 		Type:    "router",
 		ID:      routerOperatorID,
-		Routes:  &[]pipelinetypes.Route{{Output: operators[0].ID, Expr: filter}},
+		Routes:  []StanzaRoute{{Output: operators[0].ID, Expr: filter}},
 		Default: noopOperatorID,
 	}
 	// The noop is the router's default so that logs the filter skips are not dropped.
-	noop := pipelinetypes.PipelineOperator{Type: noopOperatorID, ID: noopOperatorID}
+	noop := StanzaOperator{Type: noopOperatorID, ID: noopOperatorID}
 
-	return append(append([]pipelinetypes.PipelineOperator{router}, operators...), noop), nil
+	return append(append([]StanzaOperator{router}, operators...), noop), nil
 }
 
 // operatorIDs derives an id for every operator, enabled or not, so that enabling
@@ -185,12 +184,12 @@ func mapField(context string, name string) string {
 	return context + "[" + strconv.Quote(name) + "]"
 }
 
-func compileFieldTransfer(operatorType string, id string, from telemetrytypes.TelemetryFieldKey, to telemetrytypes.TelemetryFieldKey) ([]pipelinetypes.PipelineOperator, error) {
+func compileFieldTransfer(operatorType string, id string, from telemetrytypes.TelemetryFieldKey, to telemetrytypes.TelemetryFieldKey) ([]StanzaOperator, error) {
 	fromField := stanzaField(from)
 	check, err := notNilCheck(fromField)
 	if err != nil {
 		return nil, withPath("from", err)
 	}
 
-	return []pipelinetypes.PipelineOperator{{Type: operatorType, ID: id, From: fromField, To: stanzaField(to), If: check}}, nil
+	return []StanzaOperator{{Type: operatorType, ID: id, From: fromField, To: stanzaField(to), If: check}}, nil
 }

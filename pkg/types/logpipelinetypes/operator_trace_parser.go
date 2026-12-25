@@ -1,7 +1,6 @@
 package logpipelinetypes
 
 import (
-	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
@@ -36,19 +35,19 @@ func (spec TraceParserSpec) Validate() error {
 	return nil
 }
 
-func (spec TraceParserSpec) Compile(id string, _ CompileContext) ([]pipelinetypes.PipelineOperator, error) {
-	traceParser := &pipelinetypes.TraceParser{}
+func (spec TraceParserSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
+	operator := StanzaOperator{Type: "trace_parser", ID: id}
 	if spec.TraceID != nil {
-		traceParser.TraceId = &pipelinetypes.ParseFrom{ParseFrom: stanzaField(spec.TraceID.ParseFrom)}
+		operator.TraceID = &StanzaParseFrom{ParseFrom: stanzaField(spec.TraceID.ParseFrom)}
 	}
 	if spec.SpanID != nil {
-		traceParser.SpanId = &pipelinetypes.ParseFrom{ParseFrom: stanzaField(spec.SpanID.ParseFrom)}
+		operator.SpanID = &StanzaParseFrom{ParseFrom: stanzaField(spec.SpanID.ParseFrom)}
 	}
 	if spec.TraceFlags != nil {
-		traceParser.TraceFlags = &pipelinetypes.ParseFrom{ParseFrom: stanzaField(spec.TraceFlags.ParseFrom)}
+		operator.TraceFlags = &StanzaParseFrom{ParseFrom: stanzaField(spec.TraceFlags.ParseFrom)}
 	}
 
-	return []pipelinetypes.PipelineOperator{{Type: "trace_parser", ID: id, TraceParser: traceParser}}, nil
+	return []StanzaOperator{operator}, nil
 }
 
 type operatorTraceParser struct {
