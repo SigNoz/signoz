@@ -27,6 +27,15 @@ func TestLogPipelineSpecUnmarshalJSON(t *testing.T) {
 			want: []LogPipelineOperator{{Name: "drop", Enabled: new(true), Config: OperatorEnvelope{Kind: OperatorKindRemove, Spec: &RemoveSpec{Field: attributeField("password")}}}},
 		},
 		{
+			name: "TypedSpecWithDefaults",
+			json: `{"operators": [{"name": "level", "enabled": true, "config": {"kind": "regex_parser", "spec": {"regex": "^(?P<level>\\w+)"}}}]}`,
+			want: []LogPipelineOperator{{Name: "level", Enabled: new(true), Config: OperatorEnvelope{Kind: OperatorKindRegexParser, Spec: &RegexParserSpec{
+				Regex:     `^(?P<level>\w+)`,
+				ParseFrom: telemetrytypes.TelemetryFieldKey{FieldContext: telemetrytypes.FieldContextBody},
+				ParseTo:   telemetrytypes.TelemetryFieldKey{FieldContext: telemetrytypes.FieldContextAttribute},
+			}}}},
+		},
+		{
 			name: "NoOperators",
 			json: `{"operators": []}`,
 			want: []LogPipelineOperator{},

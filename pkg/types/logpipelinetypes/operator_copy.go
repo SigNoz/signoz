@@ -1,0 +1,38 @@
+package logpipelinetypes
+
+import (
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+	"github.com/SigNoz/signoz/pkg/valuer"
+)
+
+var OperatorKindCopy = OperatorKind{valuer.NewString("copy")}
+
+type CopySpec struct {
+	From telemetrytypes.TelemetryFieldKey `json:"from" required:"true" description:"The field to copy."`
+	To   telemetrytypes.TelemetryFieldKey `json:"to" required:"true" description:"The field to copy it to."`
+}
+
+func (spec CopySpec) Validate() error {
+	if err := validateField("from", spec.From); err != nil {
+		return err
+	}
+
+	return validateField("to", spec.To)
+}
+
+type operatorCopy struct {
+	Kind string   `json:"kind" required:"true" enum:"copy" description:"The kind of operator."`
+	Spec CopySpec `json:"spec" required:"true" description:"Copies a field to another field, replacing its value."`
+}
+
+func (operatorCopy) operatorKind() OperatorKind {
+	return OperatorKindCopy
+}
+
+func (operatorCopy) schemaName() string {
+	return "LogpipelinetypesOperatorCopy"
+}
+
+func (operatorCopy) newSpec() OperatorSpec {
+	return &CopySpec{}
+}
