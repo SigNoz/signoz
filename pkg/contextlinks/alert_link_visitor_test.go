@@ -127,6 +127,23 @@ func TestPrepareFiltersV5(t *testing.T) {
 		},
 
 		{
+			name: "digit_prefixed_non_numeric_values",
+			labels: map[string]string{
+				"host.ip":          "10.0.0.1",
+				"http.status_code": "500",
+				"service.version":  "1.2.3",
+			},
+			whereClause: "severity_text = 'ERROR'",
+			groupByItems: []qbtypes.GroupByKey{
+				{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "host.ip"}},
+				{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "http.status_code"}},
+				{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "service.version"}},
+			},
+			expected:    "(severity_text='ERROR') AND host.ip='10.0.0.1' AND http.status_code=500 AND service.version='1.2.3'",
+			description: "Values that only start with a number must be quoted, plain numbers stay unquoted",
+		},
+
+		{
 			name: "like_operator",
 			labels: map[string]string{
 				"path": "/api/users",
