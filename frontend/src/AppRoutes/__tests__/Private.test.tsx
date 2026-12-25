@@ -8,6 +8,8 @@ import {
 	useNavigationType,
 } from 'react-router';
 import { act, render, screen, waitFor } from '@testing-library/react';
+import { getGetGlobalConfigQueryKey } from 'api/generated/services/global';
+import type { GetGlobalConfig200 } from 'api/generated/services/sigNoz.schemas';
 import { useListUsersV3 } from 'api/generated/services/users';
 import { SIGNOZ_ADMIN_EMAIL } from 'constants/app';
 import { LOCALSTORAGE } from 'constants/localStorage';
@@ -1698,6 +1700,43 @@ describe('PrivateRoute', () => {
 			await waitFor(() => expect(queryClient.isFetching()).toBe(0));
 			assertStaysOnRoute(expectedRoute);
 		});
+
+		it.each([
+			[
+				'stays when the refresh enables Noz',
+				'https://noz.example.com',
+				'/ai-assistant/new',
+			],
+			['goes home when the refresh has no Noz', null, ROUTES.HOME],
+		])(
+			'ignores a restored config without Noz, then %s',
+			async (_, url, expectedRoute) => {
+				const config = (assistantUrl: string | null): GetGlobalConfig200 => ({
+					status: 'success',
+					data: {
+						ai_assistant_url: assistantUrl,
+						external_url: '',
+						ingestion_url: '',
+						mcp_url: null,
+					},
+				});
+				queryClient.clear();
+				queryClient.setQueryData(getGetGlobalConfigQueryKey(), config(null), {
+					updatedAt: 1,
+				});
+
+				renderPrivateRoute({
+					initialRoute: '/ai-assistant/new',
+					appContext: { isLoggedIn: true },
+				});
+				assertStaysOnRoute('/ai-assistant/new');
+
+				act(() => {
+					queryClient.setQueryData(getGetGlobalConfigQueryKey(), config(url));
+				});
+				await waitFor(() => assertStaysOnRoute(expectedRoute));
+			},
+		);
 	});
 
 	describe('Role-based Route Access', () => {

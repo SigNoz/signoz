@@ -47,11 +47,15 @@ export function useIsAIAssistantEnabled(): boolean {
 	return !!url;
 }
 
-/** True until the global config settles, while on and off look the same. */
+/**
+ * True until this page load has an answer for the global config. The boot cache
+ * restores the one from the last visit, where the assistant may have been off.
+ */
 export function useIsAIAssistantPending(): boolean {
 	const { isLoggedIn } = useAppContext();
-	const { isPending } = useGetGlobalConfig({
+	const { isPending, isError, dataUpdatedAt } = useGetGlobalConfig({
 		query: { enabled: isLoggedIn, staleTime: Infinity },
 	});
-	return isLoggedIn && isPending;
+	const isRestored = !isError && dataUpdatedAt < performance.timeOrigin;
+	return isLoggedIn && (isPending || isRestored);
 }
