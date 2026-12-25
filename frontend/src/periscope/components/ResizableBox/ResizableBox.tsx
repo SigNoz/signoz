@@ -39,14 +39,16 @@ function ResizableBox({
 	const isStartHandle = handle === 'top' || handle === 'left';
 	const [size, setSize] = useState(isHorizontal ? defaultWidth : defaultHeight);
 	const containerRef = useRef<HTMLDivElement>(null);
+	const minSize = isHorizontal ? minWidth : minHeight;
+	const maxSize = isHorizontal ? maxWidth : maxHeight;
+	// Bounds can change after a drag (a caller fitting the box to its container).
+	const shownSize = Math.min(maxSize, Math.max(minSize, size));
 
 	const handleMouseDown = useCallback(
 		(e: React.MouseEvent): void => {
 			e.preventDefault();
 			const startPos = isHorizontal ? e.clientX : e.clientY;
-			const startSize = size;
-			const min = isHorizontal ? minWidth : minHeight;
-			const max = isHorizontal ? maxWidth : maxHeight;
+			const startSize = shownSize;
 			// Start-edge handle: pointer moving away from content (negative delta)
 			// grows the box, so invert the sign.
 			const deltaSign = isStartHandle ? -1 : 1;
@@ -54,7 +56,7 @@ function ResizableBox({
 			const onMouseMove = (moveEvent: MouseEvent): void => {
 				const currentPos = isHorizontal ? moveEvent.clientX : moveEvent.clientY;
 				const delta = (currentPos - startPos) * deltaSign;
-				const newSize = Math.min(max, Math.max(min, startSize + delta));
+				const newSize = Math.min(maxSize, Math.max(minSize, startSize + delta));
 				setSize(newSize);
 				onResize?.(newSize);
 			};
@@ -71,23 +73,14 @@ function ResizableBox({
 			document.addEventListener('mousemove', onMouseMove);
 			document.addEventListener('mouseup', onMouseUp);
 		},
-		[
-			size,
-			isHorizontal,
-			isStartHandle,
-			minWidth,
-			maxWidth,
-			minHeight,
-			maxHeight,
-			onResize,
-		],
+		[shownSize, isHorizontal, isStartHandle, minSize, maxSize, onResize],
 	);
 
 	const containerStyle = disabled
 		? undefined
 		: isHorizontal
-			? { width: size }
-			: { height: size };
+			? { width: shownSize }
+			: { height: shownSize };
 	const handleClass = `resizable-box__handle resizable-box__handle--${handle}`;
 
 	return (

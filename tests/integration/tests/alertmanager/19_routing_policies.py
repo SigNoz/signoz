@@ -64,7 +64,7 @@ def test_routing_policies(  # pylint: disable=too-many-arguments,too-many-positi
         create_notification_channel(
             {
                 "name": channel_name,
-                "webhook_configs": [{"url": notification_channel.container_configs["8080"].get(f"/alert/{channel_name}"), "send_resolved": False}],
+                "config": {"kind": "webhook", "spec": {"url": notification_channel.container_configs["8080"].get(f"/alert/{channel_name}"), "sendResolved": False}},
             }
         )
         create_route_policy({"name": channel_name, "expression": policy.expression, "channels": [channel_name]})

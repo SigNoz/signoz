@@ -30,6 +30,7 @@ import {
 	MessagingQueuesMainPage,
 	MeterExplorerPage,
 	MetricsExplorer,
+	OAuthConsent,
 	OnboardingV2,
 	OrgOnboarding,
 	PasswordReset,
@@ -259,6 +260,12 @@ const routes: AppRoutes[] = [
 		key: 'FORGOT_PASSWORD',
 	},
 	{
+		path: ROUTES.OAUTH_CONSENT,
+		component: OAuthConsent,
+		isPrivate: true,
+		key: 'OAUTH_CONSENT',
+	},
+	{
 		path: ROUTES.UN_AUTHORIZED,
 		component: UnAuthorized,
 		key: 'UN_AUTHORIZED',
@@ -431,6 +438,8 @@ export const LIST_LICENSES: AppRoutes = {
 	key: 'LIST_LICENSES',
 };
 
+export const ALL_ROUTES = [...routes, LIST_LICENSES, SUPPORT_ROUTE];
+
 export const oldNewRoutesMapping: Record<string, string> = {
 	'/pipelines': '/logs/pipelines',
 	'/logs-explorer': '/logs/logs-explorer',
@@ -454,6 +463,7 @@ export const oldRoutes = Object.keys(oldNewRoutesMapping);
 export const ROUTES_NOT_TO_BE_OVERRIDEN: string[] = [
 	ROUTES.WORKSPACE_LOCKED,
 	ROUTES.WORKSPACE_SUSPENDED,
+	ROUTES.OAUTH_CONSENT,
 ];
 
 export const ROUTES_REQUIRING_AI_ASSISTANT: string[] = [

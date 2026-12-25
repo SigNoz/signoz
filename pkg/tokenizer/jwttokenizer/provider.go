@@ -71,11 +71,12 @@ func (provider *provider) Start(ctx context.Context) error {
 	return nil
 }
 
-func (provider *provider) CreateToken(ctx context.Context, identity *authtypes.Identity, meta map[string]string) (*authtypes.Token, error) {
+func (provider *provider) CreateToken(ctx context.Context, identity *authtypes.Identity, meta map[string]string, authClientID *valuer.UUID) (*authtypes.Token, error) {
 	accessTokenClaims := Claims{
-		UserID: identity.UserID.String(),
-		Email:  identity.Email.String(),
-		OrgID:  identity.OrgID.String(),
+		UserID:       identity.UserID.String(),
+		Email:        identity.Email.String(),
+		OrgID:        identity.OrgID.String(),
+		AuthClientID: authClientID,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(provider.config.Rotation.Interval)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
@@ -88,9 +89,10 @@ func (provider *provider) CreateToken(ctx context.Context, identity *authtypes.I
 	}
 
 	refreshTokenClaims := Claims{
-		UserID: identity.UserID.String(),
-		Email:  identity.Email.String(),
-		OrgID:  identity.OrgID.String(),
+		UserID:       identity.UserID.String(),
+		Email:        identity.Email.String(),
+		OrgID:        identity.OrgID.String(),
+		AuthClientID: authClientID,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(provider.config.Lifetime.Max)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
@@ -102,7 +104,25 @@ func (provider *provider) CreateToken(ctx context.Context, identity *authtypes.I
 		return nil, err
 	}
 
-	return authtypes.NewTokenFromAccessTokenAndRefreshToken(accessToken, refreshToken, meta, identity.UserID)
+	return authtypes.NewTokenFromAccessTokenAndRefreshToken(accessToken, refreshToken, meta, identity.UserID, authClientID)
+}
+
+func (provider *provider) GetTokenByAccessToken(_ context.Context, accessToken string) (*authtypes.Token, error) {
+	claims, err := provider.getClaimsFromToken(accessToken)
+	if err != nil {
+		return nil, err
+	}
+
+	return authtypes.NewTokenFromAccessTokenAndRefreshToken(accessToken, "", map[string]string{}, valuer.MustNewUUID(claims.UserID), claims.AuthClientID)
+}
+
+func (provider *provider) GetTokenByRefreshToken(_ context.Context, refreshToken string) (*authtypes.Token, error) {
+	claims, err := provider.getClaimsFromToken(refreshToken)
+	if err != nil {
+		return nil, err
+	}
+
+	return authtypes.NewTokenFromAccessTokenAndRefreshToken("", refreshToken, map[string]string{}, valuer.MustNewUUID(claims.UserID), claims.AuthClientID)
 }
 
 func (provider *provider) GetIdentity(ctx context.Context, accessToken string) (*authtypes.Identity, error) {
@@ -125,16 +145,34 @@ func (provider *provider) RotateToken(ctx context.Context, _ string, refreshToke
 		return nil, err
 	}
 
-	identity, err := provider.getOrSetIdentity(ctx, emptyOrgID, valuer.MustNewUUID(claims.UserID))
+	if claims.AuthClientID != nil {
+		return nil, errors.New(errors.TypeUnauthenticated, errors.CodeUnauthenticated, "token was issued to an auth client")
+	}
+
+	return provider.createTokenFromClaims(ctx, claims)
+}
+
+func (provider *provider) RotateTokenByRefreshToken(ctx context.Context, refreshToken string) (*authtypes.Token, error) {
+	claims, err := provider.getClaimsFromToken(refreshToken)
 	if err != nil {
 		return nil, err
 	}
 
-	return provider.CreateToken(ctx, identity, map[string]string{})
+	return provider.createTokenFromClaims(ctx, claims)
+}
+
+func (provider *provider) DeleteTokenByRefreshToken(ctx context.Context, _ string) error {
+	provider.settings.Logger().WarnContext(ctx, "Deleting token by refresh token is not supported for this tokenizer, this is a no-op", slog.String("tokenizer_provider", provider.config.Provider))
+	return nil
 }
 
 func (provider *provider) DeleteTokensByUserID(ctx context.Context, userID valuer.UUID) error {
 	provider.settings.Logger().WarnContext(ctx, "Deleting token by user id is not supported for this tokenizer, this is a no-op", slog.String("tokenizer_provider", provider.config.Provider))
+	return nil
+}
+
+func (provider *provider) DeleteTokensByAuthClientID(ctx context.Context, _ valuer.UUID) error {
+	provider.settings.Logger().WarnContext(ctx, "Deleting token by auth client id is not supported for this tokenizer, this is a no-op", slog.String("tokenizer_provider", provider.config.Provider))
 	return nil
 }
 
@@ -189,6 +227,15 @@ func (provider *provider) Collect(ctx context.Context, orgID valuer.UUID) (map[s
 	}
 
 	return stats, nil
+}
+
+func (provider *provider) createTokenFromClaims(ctx context.Context, claims Claims) (*authtypes.Token, error) {
+	identity, err := provider.getOrSetIdentity(ctx, emptyOrgID, valuer.MustNewUUID(claims.UserID))
+	if err != nil {
+		return nil, err
+	}
+
+	return provider.CreateToken(ctx, identity, map[string]string{}, claims.AuthClientID)
 }
 
 func (provider *provider) getClaimsFromToken(token string) (Claims, error) {

@@ -1,13 +1,18 @@
 import { useCallback } from 'react';
+import { ErrorCodeDTO } from '@signozhq/noz-client';
 import { toast } from '@signozhq/ui/toast';
+import logEvent from 'api/common/logEvent';
 import {
-	ConnectorErrorCodeDTO,
 	type ConnectionDetailDTO,
 	type UpdateConnectionRequestDTO,
 } from 'api/ai-assistant/connectors.types';
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
 import type { UseQueryResult } from 'react-query';
 
+import {
+	AIConnectorEvents,
+	type ConnectorUpdatedEventProps,
+} from 'pages/Settings/AIConnectors/events';
 import {
 	useConnectorConnectionDetail,
 	useDeleteConnectorConnection,
@@ -25,6 +30,7 @@ interface ConnectionDetailActions {
 	runUpdate: (
 		body: UpdateConnectionRequestDTO,
 		successMessage: string,
+		analytics: ConnectorUpdatedEventProps,
 	) => Promise<boolean>;
 	handleTest: () => Promise<void>;
 	handleRefresh: () => Promise<void>;
@@ -49,6 +55,7 @@ export function useConnectionDetailActions(
 		async (
 			body: UpdateConnectionRequestDTO,
 			successMessage: string,
+			analytics: ConnectorUpdatedEventProps,
 		): Promise<boolean> => {
 			if (!detail) {
 				return false;
@@ -59,12 +66,17 @@ export function useConnectionDetailActions(
 					body,
 					configGeneration: detail.configGeneration,
 				});
+				void logEvent(AIConnectorEvents.Updated, {
+					...analytics,
+					connectorKey: detail.connectorKey,
+					connectionId: detail.id,
+				});
 				toast.success(successMessage);
 				return true;
 			} catch (err) {
 				const resolved = resolveAssistantError(err, 'Failed to update connector.');
 				toast.danger(resolved.message, { action: { label: 'Dismiss' } });
-				if (resolved.code === ConnectorErrorCodeDTO.connector_generation_conflict) {
+				if (resolved.code === ErrorCodeDTO.connector_generation_conflict) {
 					void refetchDetail();
 				}
 				return false;
@@ -124,12 +136,16 @@ export function useConnectionDetailActions(
 				connectionId: detail.id,
 				configGeneration: detail.configGeneration,
 			});
+			void logEvent(AIConnectorEvents.Deleted, {
+				connectorKey: detail.connectorKey,
+				connectionId: detail.id,
+			});
 			toast.success(`${detail.displayName} deleted`);
 			onDeleted();
 		} catch (err) {
 			const resolved = resolveAssistantError(err, 'Failed to delete connector.');
 			toast.danger(resolved.message, { action: { label: 'Dismiss' } });
-			if (resolved.code === ConnectorErrorCodeDTO.connector_generation_conflict) {
+			if (resolved.code === ErrorCodeDTO.connector_generation_conflict) {
 				void detailQuery.refetch();
 			}
 		}

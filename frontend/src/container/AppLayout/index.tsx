@@ -418,14 +418,18 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 	const isPublicDashboard = pathname.startsWith('/public/dashboard/');
 	const isAIAssistantPage = pathname.startsWith('/ai-assistant/');
 	// The V2 panel editor is a chromeless full-page route (no side nav / top nav),
-	// like the onboarding and public-dashboard screens.
+	// like the onboarding and public-dashboard screens, but keeps the bottom strip.
 	const isPanelEditorV2 = routeKey === 'DASHBOARD_PANEL_EDITOR';
 
 	const renderFullScreen =
 		pathname === ROUTES.ONBOARDING ||
 		pathname === ROUTES.GET_STARTED_WITH_CLOUD ||
+		pathname === ROUTES.OAUTH_CONSENT ||
 		isPublicDashboard ||
 		isPanelEditorV2;
+
+	const showBottomStrip =
+		isToDisplayLayout && (!renderFullScreen || isPanelEditorV2);
 
 	const [showTrialExpiryBanner, setShowTrialExpiryBanner] = useState(false);
 
@@ -841,7 +845,7 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 							</LayoutContent>
 						</Sentry.ErrorBoundary>
 
-						{isToDisplayLayout && !renderFullScreen && <BottomStrip />}
+						{showBottomStrip && <BottomStrip />}
 					</div>
 
 					{isLoggedIn && isAIAssistantEnabled && (

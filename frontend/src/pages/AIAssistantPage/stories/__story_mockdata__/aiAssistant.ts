@@ -7,9 +7,10 @@ import type {
 	ApprovalSummaryDTO,
 	ChipsResponseDTO,
 	ClarificationSummaryDTO,
+	ContextTargetRefDTO,
 	MessageActionDTO,
-	MessageSummaryDTO,
-	ThreadDetailResponseDTO,
+	MessageSummaryV2DTO,
+	ThreadDetailResponseV2DTO,
 	ThreadListResponseDTO,
 } from '@signozhq/noz-client';
 import {
@@ -30,7 +31,7 @@ import type {
 	MessageBlock,
 } from 'container/AIAssistant/types';
 
-import { FINAL_ANSWER, oneStepBlocks, SENT_CONTEXTS } from './aiAssistantTurns';
+import { FINAL_ANSWER, oneStepBlocks, SENT_CONTEXT } from './aiAssistantTurns';
 
 export const THREAD_ID = 'thread-checkout-latency';
 
@@ -38,6 +39,17 @@ export const THREAD_ID = 'thread-checkout-latency';
 export const NEW_THREAD_ID = 'thread-new';
 
 export const THREAD_TITLE = 'Checkout p99 regression after 14:00';
+
+/** The unsent message the draft plays leave in the composer. */
+export const DRAFT =
+	'Would a client-side limiter in front of payment.authorize';
+
+/** The dashboard the page pill names. Not one the picker offers, so picker plays never find it instead. */
+export const PAGE_DASHBOARD = {
+	kind: 'dashboard',
+	resourceId: 'dashboard-checkout-latency',
+	resourceName: 'Checkout latency',
+} satisfies ContextTargetRefDTO;
 
 /** What the open thread contains, one entry per turn the builder can add. */
 export const THREAD_PARTS = [
@@ -158,12 +170,12 @@ const proseFor = (parts: readonly ThreadPart[]): string =>
 // ---------------------------------------------------------------------------
 // Blocks
 //
-// `MessageSummaryDTO.blocks` is `unknown[]`, so the builders type against the
+// `MessageSummaryV2DTO.blocks` is `unknown[]`, so the builders type against the
 // union the renderer narrows to and cast once on the way into the payload.
 // ---------------------------------------------------------------------------
 
-const asBlocks = (blocks: MessageBlock[]): MessageSummaryDTO['blocks'] =>
-	blocks as unknown as MessageSummaryDTO['blocks'];
+const asBlocks = (blocks: MessageBlock[]): MessageSummaryV2DTO['blocks'] =>
+	blocks as unknown as MessageSummaryV2DTO['blocks'];
 
 const activityBlocks = (text: string): MessageBlock[] => [
 	{
@@ -344,7 +356,7 @@ const ACTION_BLOCK = fence('action', {
 // Messages
 // ---------------------------------------------------------------------------
 
-type Turn = Omit<MessageSummaryDTO, 'createdAt' | 'updatedAt'>;
+type Turn = Omit<MessageSummaryV2DTO, 'createdAt' | 'updatedAt'>;
 
 const user = (
 	id: string,
@@ -377,7 +389,7 @@ const turnsFor = (parts: readonly ThreadPart[]): Turn[] => {
 		user(
 			'message-opening',
 			'Why did checkout get slower after 14:00? Deploys look clean.',
-			{ contexts: parts.includes('contexts') ? SENT_CONTEXTS : undefined },
+			{ context: parts.includes('contexts') ? SENT_CONTEXT : undefined },
 		),
 		assistant(MESSAGE_IDS.analysis, prose, {
 			blocks: parts.includes('activity')
@@ -435,7 +447,7 @@ const turnsFor = (parts: readonly ThreadPart[]): Turn[] => {
 };
 
 /** Chronological, ending a few minutes ago so the feedback bar reads fresh. */
-const stamped = (turns: Turn[]): MessageSummaryDTO[] => {
+const stamped = (turns: Turn[]): MessageSummaryV2DTO[] => {
 	const last = Date.now() - 4 * 60_000;
 	const step = 40_000;
 	const first = last - (turns.length - 1) * step;
@@ -602,7 +614,7 @@ export const threadDetailResponse = (
 	parts: readonly ThreadPart[],
 	agent: AgentState,
 	approval: ApprovalKind = 'modify',
-): ThreadDetailResponseDTO => {
+): ThreadDetailResponseV2DTO => {
 	const messages = stamped(turnsFor(parts));
 
 	return {

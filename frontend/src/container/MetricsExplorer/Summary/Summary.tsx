@@ -22,6 +22,7 @@ import eyesEmojiUrl from 'assets/Images/eyesEmoji.svg';
 import { convertExpressionToFilters } from 'components/QueryBuilderV2/utils';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { usePageSize } from './usePageSize';
+import { useMetricsSummaryAssistantContext } from './useMetricsSummaryAssistantContext';
 import NoLogs from 'container/NoLogs/NoLogs';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
@@ -108,6 +109,14 @@ function Summary(): JSX.Element {
 		() => ({ expression: appliedFilterExpression }),
 		[appliedFilterExpression],
 	);
+
+	useMetricsSummaryAssistantContext({
+		filterExpression: appliedFilterExpression,
+		orderBy,
+		page: currentPage,
+		pageSize,
+		treemapMode: heatmapView,
+	});
 
 	useEffect(() => {
 		logEvent(MetricsExplorerEvents.TabChanged, {

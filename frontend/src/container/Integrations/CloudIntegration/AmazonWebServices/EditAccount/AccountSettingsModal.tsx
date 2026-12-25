@@ -1,12 +1,13 @@
-import { Dispatch, SetStateAction, useCallback } from 'react';
+import { Dispatch, SetStateAction, useCallback, useMemo } from 'react';
 import { useQueryClient } from 'react-query';
-import { Button } from '@signozhq/ui/button';
 import { Drawer } from '@signozhq/ui/drawer';
 import { Form } from 'antd';
 import { invalidateListAccounts } from 'api/generated/services/cloudintegration';
 import { INTEGRATION_TYPES } from 'container/Integrations/constants';
 import { useAccountSettingsModal } from 'hooks/integration/aws/useAccountSettingsModal';
 import useUrlQuery from 'hooks/useUrlQuery';
+import { buildCloudIntegrationUpdatePermission } from 'lib/authz/hooks/useAuthZ/permissions/cloud-integration.permissions';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import { navigate } from 'lib/router/navigation';
 import { Save } from '@signozhq/icons';
 
@@ -52,7 +53,7 @@ function AccountSettingsModal({
 		handleClose();
 		navigate({ search: urlQuery.toString() }, { replace: true });
 
-		logEvent('AWS Integration: Account removed', {
+		void logEvent('AWS Integration: Account removed', {
 			id: account?.id,
 			cloudAccountId: account?.cloud_account_id,
 		});
@@ -124,24 +125,30 @@ function AccountSettingsModal({
 		/>
 	);
 
+	const saveDisabledTooltip = useMemo((): string | undefined => {
+		if (selectedRegions.length === 0) {
+			return 'Select at least one region';
+		}
+		if (isSaveDisabled) {
+			return 'Change the regions first';
+		}
+		return undefined;
+	}, [selectedRegions.length, isSaveDisabled]);
+
 	const footerSuffix = (
-		<Button
-			disabledTooltip={
-				selectedRegions.length === 0
-					? 'Select at least one region'
-					: 'Change the regions first'
-			}
+		<AuthZButton
+			checks={[buildCloudIntegrationUpdatePermission(account.id)]}
+			disabledTooltip={saveDisabledTooltip}
 			size="md"
 			variant="solid"
 			color="secondary"
-			disabled={isSaveDisabled}
 			onClick={handleSubmit}
 			loading={isLoading}
 			prefix={<Save size={14} />}
 			testId="aws-update-account-btn"
 		>
 			Update Changes
-		</Button>
+		</AuthZButton>
 	);
 
 	return (

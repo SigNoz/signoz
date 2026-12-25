@@ -1,3 +1,4 @@
+import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import {
 	useGetMetricReductionRuleStats,
 	useListMetricReductionRules,
@@ -6,8 +7,14 @@ import {
 	MetricreductionruletypesGettableReductionRuleDTO,
 	MetricreductionruletypesMatchTypeDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import { useVolumeControlFeatureGate } from 'hooks/metricsExplorer/useVolumeControlFeatureGate';
-import { render, screen } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import VolumeControlTab from '../VolumeControlTab';
 
@@ -19,6 +26,10 @@ jest.mock('hooks/metricsExplorer/useVolumeControlFeatureGate', () => ({
 	useVolumeControlFeatureGate: jest.fn(),
 }));
 jest.mock('../../VolumeControlChart/VolumeControlChart', () => ({
+	__esModule: true,
+	default: (): null => null,
+}));
+jest.mock('../../VolumeControlConfigDrawer/VolumeControlConfigDrawer', () => ({
 	__esModule: true,
 	default: (): null => null,
 }));
@@ -65,5 +76,31 @@ describe('VolumeControlTab', () => {
 		expect(screen.getByText('Exclude').getAttribute('data-text-overflow')).toBe(
 			'visible',
 		);
+	});
+
+	it('adds the metric being managed to the assistant page', async () => {
+		jest.mocked(useVolumeControlFeatureGate).mockReturnValue({
+			isVolumeControlEnabled: true,
+			canManageVolumeControl: true,
+			isLoading: false,
+		});
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(<VolumeControlTab />);
+
+		await user.click(
+			screen.getByTestId(`volume-control-manage-${RULE.metricName}`),
+		);
+
+		expect(
+			snapshotAssistantContext({
+				surface: KnownAssistantSurfaceDTO.metricvolume_control,
+				activeViewPath: [],
+			})?.activePaths,
+		).toStrictEqual([
+			{
+				focused: true,
+				nodes: [{ target: { kind: 'metric', resourceId: RULE.metricName } }],
+			},
+		]);
 	});
 });

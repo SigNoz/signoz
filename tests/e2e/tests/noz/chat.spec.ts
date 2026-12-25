@@ -101,8 +101,6 @@ test.describe('Noz — chat', () => {
 
 		await expect(noz.message(REPLY)).toBeVisible();
 		const [sent] = assistant.sentMessages();
-		expect(sent.body.contexts).toContainEqual(
-			expect.objectContaining({ source: 'auto', type: 'logs_explorer' }),
-		);
+		expect(sent.body.context?.page).toMatchObject({ surface: 'log.explorer' });
 	});
 });

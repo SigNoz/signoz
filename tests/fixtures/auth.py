@@ -1,9 +1,10 @@
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Generator
 from http import HTTPStatus
 
 import pytest
 import requests
+from sqlalchemy import sql
 from wiremock.client import Mappings
 from wiremock.constants import Config
 from wiremock.resources.mappings import (
@@ -33,6 +34,7 @@ USER_VIEWER_EMAIL = "viewer@integration.test"
 USER_VIEWER_PASSWORD = "password123Z$"
 
 USERS_BASE = "/api/v2/users"
+USERS_V3_BASE = "/api/v3/users"
 USER_ROLES_BASE = "/api/v2/user_roles"
 
 
@@ -442,3 +444,53 @@ def change_user_role(
         timeout=5,
     )
     assert response.status_code == HTTPStatus.CREATED, response.text
+
+
+@pytest.fixture(name="create_user", scope="function")
+def create_user(
+    signoz: types.SigNoz,
+    get_token: Callable[[str, str], str],
+) -> Generator[Callable[..., str]]:
+    admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    created_ids: list[str] = []
+
+    def _create(
+        email: str,
+        role: str,
+        name: str = "",
+        password: str | None = None,
+    ) -> str:
+        if password is not None:
+            user_id = create_active_user(signoz, admin_token, email=email, role=role, password=password, name=name)
+        else:
+            response = requests.post(
+                signoz.self.host_configs["8080"].get(USERS_BASE),
+                json={
+                    "email": email,
+                    "displayName": name,
+                    "userRoles": [{"id": find_role_by_name(signoz, admin_token, role)}],
+                },
+                headers=headers,
+                timeout=5,
+            )
+            assert response.status_code == HTTPStatus.CREATED, response.text
+            user_id = response.json()["data"]["id"]
+
+        created_ids.append(user_id)
+        return user_id
+
+    yield _create
+
+    for user_id in created_ids:
+        requests.delete(
+            signoz.self.host_configs["8080"].get(f"{USERS_BASE}/{user_id}"),
+            headers=headers,
+            timeout=5,
+        )
+
+    if created_ids:
+        with signoz.sqlstore.conn.connect() as conn:
+            for user_id in created_ids:
+                conn.execute(sql.text("DELETE FROM users WHERE id = :id"), {"id": user_id})
+            conn.commit()
