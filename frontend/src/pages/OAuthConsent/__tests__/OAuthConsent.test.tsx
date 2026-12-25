@@ -12,7 +12,7 @@ import {
 	waitFor,
 } from 'tests/test-utils';
 
-import OAuthConsent from '../OAuthConsent';
+import OAuthConsent from '../index';
 import * as utils from '../utils';
 
 const AUTH_REQUEST_ID = '019b5a10-7c1e-7f3a-9a53-0d6a4f1f2c11';
