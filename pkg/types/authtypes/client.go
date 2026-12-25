@@ -121,7 +121,7 @@ func NewManagedAuthClient(name, displayName string, redirectURIs []string, grant
 
 	for index, redirectURI := range redirectURIs {
 		var err error
-		resolved[index], err = sampleAuthClientTemplateData.resolve(redirectURI)
+		resolved[index], err = AuthClientTemplateData{}.resolveWithDummyData(redirectURI)
 		if err != nil {
 			return nil, errors.Wrapf(err, errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "managed auth client redirect URI %q is invalid", redirectURI)
 		}
@@ -195,7 +195,7 @@ func NewAuthClientFromStorable(storable *StorableAuthClient, data AuthClientTemp
 			continue
 		}
 
-		if _, err := sampleAuthClientTemplateData.resolve(val); err != nil {
+		if _, err := data.resolveWithDummyData(val); err != nil {
 			return nil, errors.Wrapf(err, errors.TypeInternal, ErrCodeAuthClientInternal, "auth client %q has an invalid redirect URI", storable.Name)
 		}
 
