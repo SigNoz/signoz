@@ -9790,6 +9790,12 @@ export interface LogpipelinetypesListableLogPipelinesDTO {
 	total: number;
 }
 
+/**
+ * The kind of operator.
+ */
+export enum LogpipelinetypesOperatorRemoveDTOKind {
+	remove = 'remove',
+}
 export interface LogpipelinetypesRemoveSpecDTO {
 	/**
 	 * @description The field to remove.
@@ -9797,13 +9803,27 @@ export interface LogpipelinetypesRemoveSpecDTO {
 	field: TelemetrytypesTelemetryFieldKeyDTO;
 }
 
-/**
- * The kind of operator.
- */
-export enum LogpipelinetypesOperatorRemoveDTOType {
-	remove = 'remove',
-}
 export interface LogpipelinetypesOperatorRemoveDTO {
+	/**
+	 * @enum remove
+	 * @type string
+	 * @description The kind of operator.
+	 */
+	kind: LogpipelinetypesOperatorRemoveDTOKind;
+	/**
+	 * @description Removes a field.
+	 */
+	spec: LogpipelinetypesRemoveSpecDTO;
+}
+
+export type LogpipelinetypesOperatorEnvelopeDTO =
+	LogpipelinetypesOperatorRemoveDTO;
+
+export interface LogpipelinetypesLogPipelineOperatorDTO {
+	/**
+	 * @description What the operator does.
+	 */
+	config: LogpipelinetypesOperatorEnvelopeDTO;
 	/**
 	 * @type boolean
 	 * @description Only an enabled operator runs; a disabled one is saved but skipped.
@@ -9814,27 +9834,14 @@ export interface LogpipelinetypesOperatorRemoveDTO {
 	 * @description The name of the operator, unique within the pipeline.
 	 */
 	name: string;
-	/**
-	 * @description Removes a field.
-	 */
-	spec: LogpipelinetypesRemoveSpecDTO;
-	/**
-	 * @enum remove
-	 * @type string
-	 * @description The kind of operator.
-	 */
-	type: LogpipelinetypesOperatorRemoveDTOType;
 }
-
-export type LogpipelinetypesOperatorEnvelopeDTO =
-	LogpipelinetypesOperatorRemoveDTO;
 
 export interface LogpipelinetypesLogPipelineSpecDTO {
 	/**
 	 * @type array
 	 * @description The operators, in the order they run. Can be empty.
 	 */
-	operators: LogpipelinetypesOperatorEnvelopeDTO[];
+	operators: LogpipelinetypesLogPipelineOperatorDTO[];
 }
 
 export interface LogpipelinetypesLogPipelineDTO {

@@ -8285,12 +8285,30 @@ components:
       - state
       - updated_at
       type: string
+    LogpipelinetypesLogPipelineOperator:
+      properties:
+        config:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesOperatorEnvelope'
+          description: What the operator does.
+        enabled:
+          description: Only an enabled operator runs; a disabled one is saved but
+            skipped.
+          type: boolean
+        name:
+          description: The name of the operator, unique within the pipeline.
+          type: string
+      required:
+      - name
+      - enabled
+      - config
+      type: object
     LogpipelinetypesLogPipelineSpec:
       properties:
         operators:
           description: The operators, in the order they run. Can be empty.
           items:
-            $ref: '#/components/schemas/LogpipelinetypesOperatorEnvelope'
+            $ref: '#/components/schemas/LogpipelinetypesLogPipelineOperator'
           type: array
       required:
       - operators
@@ -8299,32 +8317,23 @@ components:
       discriminator:
         mapping:
           remove: '#/components/schemas/LogpipelinetypesOperatorRemove'
-        propertyName: type
+        propertyName: kind
       oneOf:
       - $ref: '#/components/schemas/LogpipelinetypesOperatorRemove'
       type: object
     LogpipelinetypesOperatorRemove:
       properties:
-        enabled:
-          description: Only an enabled operator runs; a disabled one is saved but
-            skipped.
-          type: boolean
-        name:
-          description: The name of the operator, unique within the pipeline.
+        kind:
+          description: The kind of operator.
+          enum:
+          - remove
           type: string
         spec:
           allOf:
           - $ref: '#/components/schemas/LogpipelinetypesRemoveSpec'
           description: Removes a field.
-        type:
-          description: The kind of operator.
-          enum:
-          - remove
-          type: string
       required:
-      - type
-      - name
-      - enabled
+      - kind
       - spec
       type: object
     LogpipelinetypesPostableLogPipeline:
@@ -24073,13 +24082,14 @@ paths:
                   name: checkout-drop-password
                   spec:
                     operators:
-                    - enabled: true
+                    - config:
+                        kind: remove
+                        spec:
+                          field:
+                            fieldContext: attribute
+                            name: password
+                      enabled: true
                       name: drop-password
-                      spec:
-                        field:
-                          fieldContext: attribute
-                          name: password
-                      type: remove
             schema:
               $ref: '#/components/schemas/LogpipelinetypesPostableLogPipeline'
       responses:
@@ -24285,13 +24295,14 @@ paths:
                   filter: resource["service.name"] == "checkout-v2"
                   spec:
                     operators:
-                    - enabled: true
+                    - config:
+                        kind: remove
+                        spec:
+                          field:
+                            fieldContext: attribute
+                            name: password
+                      enabled: true
                       name: drop-password
-                      spec:
-                        field:
-                          fieldContext: attribute
-                          name: password
-                      type: remove
                   state: enabled
                   updatedAt: "2026-01-02T15:04:05.123456Z"
             schema:
