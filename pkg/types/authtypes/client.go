@@ -134,6 +134,7 @@ func NewCustomAuthClient(orgID valuer.UUID, postable *PostableAuthClient, domain
 
 func NewStorableAuthClient(client *AuthClient) *StorableAuthClient {
 	redirectURIs := make([]string, len(client.RedirectURIs))
+
 	for index, redirectURI := range client.RedirectURIs {
 		redirectURIs[index] = redirectURI.String()
 	}
@@ -192,6 +193,7 @@ func NewAuthClientFromStorable(storable *StorableAuthClient, data AuthClientTemp
 
 func NewAuthClientsFromStorables(storables []*StorableAuthClient, data AuthClientTemplateData) ([]*AuthClient, error) {
 	clients := make([]*AuthClient, len(storables))
+
 	for index, storable := range storables {
 		client, err := NewAuthClientFromStorable(storable, data)
 		if err != nil {

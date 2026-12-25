@@ -7,14 +7,6 @@ import (
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
-type ManagedAuthClient struct {
-	Name            string
-	DisplayName     string
-	RedirectURIs    []string
-	GrantTypes      []AuthClientGrantType
-	ConsentRequired bool
-}
-
 // ManagedAuthClients are created for every new org. An entry added later also needs a migration for
 // existing orgs. RedirectURIs are templates over AuthClientTemplateData.
 var ManagedAuthClients = []ManagedAuthClient{
@@ -27,10 +19,19 @@ var ManagedAuthClients = []ManagedAuthClient{
 	},
 }
 
+type ManagedAuthClient struct {
+	Name            string
+	DisplayName     string
+	RedirectURIs    []string
+	GrantTypes      []AuthClientGrantType
+	ConsentRequired bool
+}
+
 func NewManagedAuthClients(domain string, orgID valuer.UUID) []*StorableAuthClient {
 	now := time.Now()
 
 	clients := make([]*StorableAuthClient, len(ManagedAuthClients))
+
 	for index, managed := range ManagedAuthClients {
 		clients[index] = &StorableAuthClient{
 			Identifiable:    types.Identifiable{ID: valuer.GenerateUUID()},

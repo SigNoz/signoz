@@ -60,6 +60,7 @@ func (migration *addMCPAuthClient) Up(ctx context.Context, db *bun.DB) error {
 
 	now := time.Now()
 	clients := make([]*storableMCPAuthClient, 0, len(orgIDs))
+
 	for _, orgID := range orgIDs {
 		clients = append(clients, &storableMCPAuthClient{
 			ID:              valuer.GenerateUUID(),
