@@ -32,7 +32,7 @@ func (data AuthClientTemplateData) execute(text string) (string, error) {
 	}
 
 	for _, node := range tmpl.Root.Nodes {
-		if !isTextOrField(node) {
+		if !data.isTextOrField(node) {
 			return "", errors.Newf(errors.TypeInternal, ErrCodeAuthClientInternal, "auth client template %q must contain only text and fields", text)
 		}
 	}
@@ -46,7 +46,7 @@ func (data AuthClientTemplateData) execute(text string) (string, error) {
 }
 
 // isTextOrField rejects functions this way because text/template cannot remove its builtins.
-func isTextOrField(node parse.Node) bool {
+func (data AuthClientTemplateData) isTextOrField(node parse.Node) bool {
 	if node.Type() == parse.NodeText {
 		return true
 	}
