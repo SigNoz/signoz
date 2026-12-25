@@ -149,6 +149,18 @@ func PrepareWhereClause(query string, opts FilterExprVisitorOpts) (PreparedWhere
 	return PreparedWhereClause{WhereClause: whereClause, Expr: cond, Warnings: visitor.warnings, WarningsDocURL: visitor.mainWarnURL, RequiresCostGuard: visitor.requiresCostGuard, SearchTerms: visitor.searchTerms}, nil
 }
 
+// HasNegation reports whether the expression contains a NOT, on its own or in an operator.
+func HasNegation(expression string) bool {
+	lexer := grammar.NewFilterQueryLexer(antlr.NewInputStream(expression))
+	lexer.RemoveErrorListeners()
+	for tok := lexer.NextToken(); tok.GetTokenType() != antlr.TokenEOF; tok = lexer.NextToken() {
+		if tok.GetTokenType() == grammar.FilterQueryLexerNOT {
+			return true
+		}
+	}
+	return false
+}
+
 func parseSearchExpression(query string) (grammar.IQueryContext, *antlr.CommonTokenStream, error) {
 	// Setup the ANTLR parsing pipeline
 	input := antlr.NewInputStream(query)

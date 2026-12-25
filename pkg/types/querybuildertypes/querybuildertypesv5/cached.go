@@ -12,11 +12,12 @@ import (
 var _ cachetypes.Cacheable = (*CachedData)(nil)
 
 type CachedBucket struct {
-	StartMs uint64          `json:"startMs"`
-	EndMs   uint64          `json:"endMs"`
-	Type    RequestType     `json:"type"`
-	Value   json.RawMessage `json:"value"`
-	Stats   ExecStats       `json:"stats"`
+	StartMs uint64      `json:"startMs"`
+	EndMs   uint64      `json:"endMs"`
+	Type    RequestType `json:"type"`
+	// Value is the binary encoding of a TimeSeriesData.
+	Value []byte    `json:"value"`
+	Stats ExecStats `json:"stats"`
 }
 
 func (c *CachedBucket) Clone() *CachedBucket {
@@ -72,7 +73,7 @@ func (c *CachedData) Clone() cachetypes.Cacheable {
 
 // Cost approximates the retained bytes of this CachedData for use as the
 // ristretto cache cost. The dominant contributor is the serialized bucket
-// values (json.RawMessage); other fields are fixed-size or small strings.
+// values; other fields are fixed-size or small strings.
 func (c *CachedData) Cost() int64 {
 	var size int64
 	for _, b := range c.Buckets {
@@ -88,39 +89,40 @@ func (c *CachedData) Cost() int64 {
 	return size
 }
 
-func (r *Result) SplitIntoCacheCellBuckets(startMs, endMs, cellWidthMs uint64) ([]*CachedBucket, error) {
-	tsData, ok := r.Value.(*TimeSeriesData)
-	if !ok || tsData == nil {
-		return nil, errors.NewInternalf(errors.CodeInternal, "result of type %s cannot be bucketed", r.Type.StringValue())
-	}
-
+// SplitIntoCacheCellBuckets returns a bucket without a value for every cell the window spans.
+func (r *Result) SplitIntoCacheCellBuckets(startMs, endMs, cellWidthMs uint64) []*CachedBucket {
 	cellBuckets := make([]*CachedBucket, 0, 1)
 	for from := startMs; from < endMs; {
 		to := endMs
 		if cellWidthMs > 0 {
 			to = min(endMs, (from/cellWidthMs+1)*cellWidthMs)
 		}
-		// A promql value stamped exactly at the window end is an instant inside
-		// the window, so the last slice keeps it. A builder value never sits
-		// there, since the end is step-aligned and partial steps are dropped.
-		sliceEndMs := to
-		if to == endMs {
-			sliceEndMs = endMs + 1
-		}
-		value, err := json.Marshal(tsData.FilterToTimeRange(from, sliceEndMs))
-		if err != nil {
-			return nil, err
-		}
 		cellBuckets = append(cellBuckets, &CachedBucket{
 			StartMs: from,
 			EndMs:   to,
 			Type:    r.Type,
-			Value:   value,
 			Stats:   r.Stats.prorate(to-from, endMs-startMs),
 		})
 		from = to
 	}
-	return cellBuckets, nil
+	return cellBuckets
+}
+
+// EncodeBucketValue encodes the part of the result that falls into a bucket of a window ending at windowEndMs.
+func (r *Result) EncodeBucketValue(bucket *CachedBucket, windowEndMs uint64) ([]byte, error) {
+	tsData, ok := r.Value.(*TimeSeriesData)
+	if !ok || tsData == nil {
+		return nil, errors.NewInternalf(errors.CodeInternal, "result of type %s cannot be bucketed", r.Type.StringValue())
+	}
+
+	// A promql value stamped exactly at the window end is an instant inside
+	// the window, so the last slice keeps it. A builder value never sits
+	// there, since the end is step-aligned and partial steps are dropped.
+	sliceEndMs := bucket.EndMs
+	if sliceEndMs == windowEndMs {
+		sliceEndMs++
+	}
+	return tsData.FilterToTimeRange(bucket.StartMs, sliceEndMs).MarshalBinary()
 }
 
 // prorate returns the share of the stats that partMs out of wholeMs of the

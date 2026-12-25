@@ -311,6 +311,12 @@ func (s *storage) conditionForResolvedKey(
 		}
 	}
 
+	if operator == qbtypes.FilterOperatorIn || operator == qbtypes.FilterOperatorNotIn {
+		if texts, isLong := querybuilder.LongTextList(value); isLong && key.FieldDataType == telemetrytypes.FieldDataTypeString && !isBodyJSONSearch(key, columns) {
+			return querybuilder.TextListCondition(sb, fieldExpression, operator, texts), nil
+		}
+	}
+
 	// regular operators
 	switch operator {
 	// regular operators

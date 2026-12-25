@@ -19,6 +19,12 @@ type SchemaMetadataStore struct {
 	CacheTTL time.Duration `yaml:"cache_ttl" mapstructure:"cache_ttl"`
 }
 
+// MetadataStore configures the telemetry metadata store.
+type MetadataStore struct {
+	// CacheTTL is how long field key, table schema and metric temporality lookups stay cached; 0 turns the cache off.
+	CacheTTL time.Duration `yaml:"cache_ttl" mapstructure:"cache_ttl"`
+}
+
 // Config represents the configuration for the statement builders.
 type Config struct {
 	// SkipResourceFingerprint configures when the resource fingerprint subquery is skipped in favor of main-table filtering.
@@ -31,6 +37,8 @@ type Config struct {
 	SearchMaxScanRowsJSONBody int64 `yaml:"search_max_scan_rows_json_body" mapstructure:"search_max_scan_rows_json_body"`
 	// SchemaMetadataStore configures the schema metadata store.
 	SchemaMetadataStore SchemaMetadataStore `yaml:"schemametadatastore" mapstructure:"schemametadatastore"`
+	// MetadataStore configures the telemetry metadata store.
+	MetadataStore MetadataStore `yaml:"metadatastore" mapstructure:"metadatastore"`
 }
 
 func NewConfig() Config {
@@ -41,6 +49,7 @@ func NewConfig() Config {
 		},
 		SearchMaxScanRows:         60_000_000,
 		SearchMaxScanRowsJSONBody: 6_000_000,
+		MetadataStore:             MetadataStore{CacheTTL: time.Minute},
 	}
 }
 
@@ -57,6 +66,9 @@ func (c Config) Validate() error {
 	}
 	if c.SchemaMetadataStore.CacheTTL < 0 {
 		return errors.NewInvalidInputf(errors.CodeInvalidInput, "schemametadatastore.cache_ttl must not be negative, got %v", c.SchemaMetadataStore.CacheTTL)
+	}
+	if c.MetadataStore.CacheTTL < 0 {
+		return errors.NewInvalidInputf(errors.CodeInvalidInput, "metadatastore.cache_ttl must not be negative, got %v", c.MetadataStore.CacheTTL)
 	}
 	return nil
 }
