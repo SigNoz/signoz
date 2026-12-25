@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { act } from '@testing-library/react';
 import { render, screen, userEvent } from 'tests/test-utils';
 
@@ -222,5 +223,25 @@ describe('ResizeTable', () => {
 		expect(onColumnWidthsChange).toHaveBeenCalledWith(
 			expect.objectContaining({ name: 100, value: 150 }),
 		);
+	});
+
+	it('has its columns in the first commit', () => {
+		const onFirstCommit = jest.fn();
+		function Harness(): JSX.Element {
+			useLayoutEffect(() => {
+				onFirstCommit(screen.queryByText('Alice') !== null);
+			}, []);
+			return (
+				<ResizeTable
+					columns={baseColumns}
+					dataSource={baseDataSource}
+					rowKey="key"
+				/>
+			);
+		}
+
+		render(<Harness />);
+
+		expect(onFirstCommit.mock.calls).toStrictEqual([[true]]);
 	});
 });

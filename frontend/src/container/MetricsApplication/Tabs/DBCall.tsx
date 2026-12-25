@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Row from 'periscope/components/Row/Row';
 import { Button, Card } from 'antd';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { useAppParams } from 'lib/router/useAppParams';
 import Col from 'periscope/components/Col/Col';
 import logEvent from 'api/common/logEvent';
@@ -54,7 +54,7 @@ function DBCall(): JSX.Element {
 	const [selectedTimeStamp, setSelectedTimeStamp] = useState<number>(0);
 	const { queries } = useResourceAttribute();
 	const urlQuery = useUrlQuery();
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 
 	const onDragSelect = useCallback(
 		(start: number, end: number) => {

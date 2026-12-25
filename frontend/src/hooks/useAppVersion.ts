@@ -11,7 +11,7 @@ interface AppVersion {
 }
 
 export function useAppVersion(): AppVersion {
-	const { isLoggedIn, user } = useAppContext();
+	const { isLoggedIn, isSessionPending, user } = useAppContext();
 
 	// Several components mount these queries: a later mount must not refetch.
 	const options = {
@@ -25,6 +25,7 @@ export function useAppVersion(): AppVersion {
 		queryFn: getUserVersion,
 		queryKey: ['getUserVersion', user?.accessJwt],
 		...options,
+		enabled: isLoggedIn && !isSessionPending,
 	});
 
 	const latest = useQuery({

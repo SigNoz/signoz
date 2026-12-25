@@ -36,3 +36,8 @@
 	flex: 1;
 	min-height: 0;
 }
+
+// Catches the hover without a box of its own, so labels lay out as if unwrapped.
+.tabLabel {
+	display: contents;
+}

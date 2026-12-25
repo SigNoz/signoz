@@ -1,5 +1,6 @@
 import logEvent from 'api/common/logEvent';
 import {
+	type ListRulesV3Params,
 	RuletypesListOrderDTO,
 	RuletypesListSortDTO,
 } from 'api/generated/services/sigNoz.schemas';
@@ -137,12 +138,33 @@ export const DEFAULT_RULE_LIST_FILTER: RuleListFilter = {
 	order: DEFAULT_RULE_LIST_ORDER,
 };
 
+interface ListRulesParamsArgs {
+	filter: RuleListFilter;
+	limit: number;
+	offset: number;
+}
+
+export function toListRulesParams({
+	filter,
+	limit,
+	offset,
+}: ListRulesParamsArgs): ListRulesV3Params {
+	return {
+		query: filter.query || undefined,
+		states: filter.states.length ? filter.states : undefined,
+		sort: filter.sort,
+		order: filter.order,
+		limit,
+		offset,
+	};
+}
+
 export function isDefaultRuleListFilter(filter: RuleListFilter): boolean {
 	return isSameRuleListFilter(filter, DEFAULT_RULE_LIST_FILTER);
 }
 
 interface RuleListEmptyStateArgs {
-	isFetching: boolean;
+	isLoadingRows: boolean;
 	isError: boolean;
 	queryError: string | null;
 	hasActiveFilters: boolean;
@@ -160,7 +182,7 @@ interface RuleListEmptyState {
 }
 
 export function ruleListEmptyState({
-	isFetching,
+	isLoadingRows,
 	isError,
 	queryError,
 	hasActiveFilters,
@@ -170,7 +192,7 @@ export function ruleListEmptyState({
 }: RuleListEmptyStateArgs): RuleListEmptyState {
 	const viewEmptyCopy =
 		hasActiveFilters || queryError ? undefined : viewEmptyState;
-	const isEmpty = !isFetching && total === 0;
+	const isEmpty = !isLoadingRows && total === 0;
 	const noResults: EmptyStateCopy = viewEmptyCopy ?? {
 		title: 'No matching alert rules',
 		description:

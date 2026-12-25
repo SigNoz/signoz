@@ -3,6 +3,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { apiDriver } from './api';
 import { inputField } from './input';
 import { driver, kit, type Layer } from './kit';
+import { waitUntilStill } from './stillness';
 
 // ─── Constants ───────────────────────────────────────────────────────────
 
@@ -109,6 +110,7 @@ async function openConfigureAuthDomain(
 	const row = await findAuthDomainRow(page, name);
 	await row.getByTestId('auth-domain-configure').click();
 	await expect(page.getByTestId('auth-domain-form')).toBeVisible();
+	await waitUntilStill(page.getByTestId('auth-domain-save'));
 }
 
 // ─── The driver ──────────────────────────────────────────────────────────────

@@ -31,6 +31,7 @@ import TraceExplorerControls from 'container/TracesExplorer/Controls';
 import { getListViewQuery } from 'container/TracesExplorer/explorerUtils';
 import SpanDrawer from 'container/TracesExplorer/SpanDrawer/SpanDrawer';
 import { useSpanListDrawer } from 'container/TracesExplorer/SpanDrawer/useSpanListDrawer';
+import { useGetCurrentQuery } from 'hooks/queryBuilder/useGetCurrentQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { getListOrderBy, setListOrderBy } from 'utils/explorerUtils';
 import { ArrowUp10, Minus } from '@signozhq/icons';
@@ -60,10 +61,10 @@ function ListView({
 }: ListViewProps): JSX.Element {
 	const {
 		stagedQuery,
-		currentQuery,
 		redirectWithQueryBuilderData,
 		panelType: panelTypeFromQueryBuilder,
 	} = useQueryBuilder();
+	const getCurrentQuery = useGetCurrentQuery();
 
 	const panelType = panelTypeFromQueryBuilder || PANEL_TYPES.LIST;
 
@@ -167,9 +168,9 @@ function ListView({
 
 	const handleOrderChange = useCallback(
 		(value: string) => {
-			redirectWithQueryBuilderData(setListOrderBy(currentQuery, value));
+			redirectWithQueryBuilderData(setListOrderBy(getCurrentQuery(), value));
 		},
-		[currentQuery, redirectWithQueryBuilderData],
+		[getCurrentQuery, redirectWithQueryBuilderData],
 	);
 
 	useEffect(() => {

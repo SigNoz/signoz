@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import ROUTES from 'constants/routes';
 import LiveLogsPauseResume from 'container/LiveLogs/LiveLogsPauseResume/LiveLogsPauseResume';
 import DateTimeSelectionV2 from 'container/TopNav/DateTimeSelectionV2';
@@ -36,7 +36,7 @@ export default function Toolbar({
 	onGoLive = DEFAULT_ON_GO_LIVE,
 	onExitLiveLogs = DEFAULT_ON_EXIT_LIVE_LOGS,
 }: ToolbarProps): JSX.Element {
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 
 	const isLogsExplorerPage = useMemo(
 		() => pathname === ROUTES.LOGS_EXPLORER,

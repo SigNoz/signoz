@@ -10,11 +10,15 @@ import { ResizeCallbackData } from 'react-resizable';
 import { Table } from 'antd';
 import type { ColumnsType } from 'antd/lib/table';
 import cx from 'classnames';
-import { getColumnWidth, RowData } from 'lib/query/createTableColumnsFromQuery';
+import type { RowData } from 'lib/query/createTableColumnsFromQuery';
 import { debounce, set } from 'lodash-es';
 
 import ResizableHeader from './ResizableHeader';
 import { ResizeTableProps } from './types';
+import { getInitialColumns } from './getInitialColumns';
+import { withStoredWidths } from './withStoredWidths';
+
+const TABLE_COMPONENTS = { header: { cell: ResizableHeader } };
 
 // eslint-disable-next-line sonarjs/cognitive-complexity
 function ResizeTable({
@@ -24,7 +28,10 @@ function ResizeTable({
 	onColumnWidthsChange,
 	...restProps
 }: ResizeTableProps): JSX.Element {
-	const [columnsData, setColumns] = useState<ColumnsType>([]);
+	const [columnsData, setColumns] = useState<ColumnsType>(() =>
+		getInitialColumns(columns ?? [], columnWidths),
+	);
+	const appliedColumns = useRef({ columns, columnWidths });
 	const onColumnWidthsChangeRef = useRef(onColumnWidthsChange);
 
 	const updateAllColumnWidths = useRef(
@@ -71,7 +78,7 @@ function ResizeTable({
 	const tableParams = useMemo(() => {
 		const props = {
 			...restProps,
-			components: { header: { cell: ResizableHeader } },
+			components: TABLE_COMPONENTS,
 			columns: mergedColumns,
 			className: cx('resize-main-table', restProps.className),
 		};
@@ -86,22 +93,16 @@ function ResizeTable({
 	}, [mergedColumns, pagination, restProps]);
 
 	useEffect(() => {
-		if (!columns) {
+		const applied = appliedColumns.current;
+		if (
+			!columns ||
+			(applied.columns === columns && applied.columnWidths === columnWidths)
+		) {
 			return;
 		}
+		appliedColumns.current = { columns, columnWidths };
 
-		const columnsWithStoredWidths = columns.map((col) => {
-			const dataIndex = (col as RowData).dataIndex as string;
-			if (dataIndex && columnWidths) {
-				const width = getColumnWidth(dataIndex, columnWidths);
-				if (width) {
-					return { ...col, width };
-				}
-			}
-			return col;
-		});
-
-		setColumns(columnsWithStoredWidths);
+		setColumns(withStoredWidths(columns, columnWidths));
 	}, [columns, columnWidths]);
 
 	const lastReportedWidthsRef = useRef<Record<string, number>>({});

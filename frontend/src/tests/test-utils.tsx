@@ -9,7 +9,7 @@ import { IAppContext } from 'providers/App/types';
 import { ErrorModalProvider } from 'providers/ErrorModalProvider';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
 import {
-	QueryBuilderContext,
+	QueryBuilderValueProvider,
 	QueryBuilderProvider,
 } from 'providers/QueryBuilder';
 import TimezoneProvider from 'providers/Timezone';
@@ -98,11 +98,11 @@ export function AllTheProviders({
 	const appContextOverridesValue = appContextOverrides || {};
 
 	const queryBuilderContent = queryBuilderOverrides ? (
-		<QueryBuilderContext.Provider
+		<QueryBuilderValueProvider
 			value={queryBuilderOverrides as QueryBuilderContextType}
 		>
 			{children}
-		</QueryBuilderContext.Provider>
+		</QueryBuilderValueProvider>
 	) : (
 		<QueryBuilderProvider>{children}</QueryBuilderProvider>
 	);

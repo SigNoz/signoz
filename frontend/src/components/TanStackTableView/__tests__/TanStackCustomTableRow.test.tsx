@@ -30,6 +30,8 @@ import type { FlatItem, TableRowContext } from '../types';
 const makeItem = (id: string): FlatItem<{ id: string }> => ({
 	kind: 'row',
 	row: { original: { id }, id } as never,
+	isExpanded: false,
+	canExpand: false,
 });
 
 const rowAttrs = {
@@ -102,6 +104,8 @@ describe('TanStackCustomTableRow', () => {
 		const item: FlatItem<{ id: string }> = {
 			kind: 'expansion',
 			row: { original: { id: '1' }, id: '1' } as never,
+			isExpanded: false,
+			canExpand: false,
 		};
 		render(
 			<table>
@@ -111,6 +115,29 @@ describe('TanStackCustomTableRow', () => {
 			</table>,
 		);
 		expect(screen.getByRole('row')).toHaveClass('tableRowExpansion');
+	});
+
+	it('calls onRowHover with the row once the pointer rests on it', () => {
+		jest.useFakeTimers();
+		const onRowHover = jest.fn();
+		render(
+			<table>
+				<tbody>
+					<TanStackCustomTableRow
+						{...rowAttrs}
+						item={makeItem('1')}
+						context={{ ...baseContext, getRowTestId: () => 'row-1', onRowHover }}
+					/>
+				</tbody>
+			</table>,
+		);
+
+		fireEvent.mouseEnter(screen.getByTestId('row-1'));
+		expect(onRowHover).not.toHaveBeenCalled();
+		jest.runAllTimers();
+
+		expect(onRowHover).toHaveBeenCalledWith({ id: '1' });
+		jest.useRealTimers();
 	});
 
 	describe('hover state management', () => {

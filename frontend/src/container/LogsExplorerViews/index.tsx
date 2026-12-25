@@ -32,6 +32,7 @@ import {
 	getExportQueryData,
 	getFrequencyChartData,
 	getListQuery,
+	getLogsFromResponse,
 	getQueryByPanelType,
 } from 'container/LogsExplorerViews/explorerUtils';
 import ExplorerActions from 'container/ExplorerActions/ExplorerActions';
@@ -39,6 +40,8 @@ import { ExplorerActionsSource } from 'container/ExplorerActions/utils';
 import TimeSeriesView from 'container/TimeSeriesView/TimeSeriesView';
 import { useCopyLogLink } from 'hooks/logs/useCopyLogLink';
 import { useGetExplorerQueryRange } from 'hooks/queryBuilder/useGetExplorerQueryRange';
+import { useIsPreviousData } from 'hooks/useIsPreviousData';
+import { useGetCurrentQuery } from 'hooks/queryBuilder/useGetCurrentQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import useUrlQueryData from 'hooks/useUrlQueryData';
 import useUrlYAxisUnit from 'hooks/useUrlYAxisUnit';
@@ -89,8 +92,9 @@ function LogsExplorerViewsContainer({
 	const currentMinTimeRef = useRef<number>(minTime);
 
 	// Context
-	const { stagedQuery, currentQuery, redirectWithQueryBuilderData, panelType } =
+	const { stagedQuery, redirectWithQueryBuilderData, panelType } =
 		useQueryBuilder();
+	const getCurrentQuery = useGetCurrentQuery();
 
 	const selectedPanelType = panelType || PANEL_TYPES.LIST;
 
@@ -144,10 +148,12 @@ function LogsExplorerViewsContainer({
 		data: listChartData,
 		isFetching: isFetchingListChartData,
 		isLoading: isLoadingListChartData,
+		isPlaceholderData: isLastVisitChart,
 	} = useGetExplorerQueryRange(
 		listChartQuery,
 		PANEL_TYPES.TIME_SERIES,
 		{
+			showLastVisit: true,
 			enabled:
 				showFrequencyChart &&
 				!!listChartQuery &&
@@ -160,12 +166,13 @@ function LogsExplorerViewsContainer({
 		'custom',
 	);
 
-	const { data, isLoading, isFetching, isError, error } =
+	const { data, isLoading, isFetching, isError, error, isPlaceholderData } =
 		useGetExplorerQueryRange(
 			requestData,
 			selectedPanelType,
 			{
 				placeholderData: keepPreviousData,
+				showLastVisit: selectedPanelType === PANEL_TYPES.LIST && !activeLogId,
 				enabled: !isLimit && !!requestData,
 			},
 			{
@@ -182,11 +189,13 @@ function LogsExplorerViewsContainer({
 			'custom',
 		);
 
+	const isPreviousData = useIsPreviousData({ data, isPlaceholderData });
+
 	const handleOrderChange = useCallback(
 		(value: string): void => {
-			redirectWithQueryBuilderData(setListOrderBy(currentQuery, value));
+			redirectWithQueryBuilderData(setListOrderBy(getCurrentQuery(), value));
 		},
-		[currentQuery, redirectWithQueryBuilderData],
+		[getCurrentQuery, redirectWithQueryBuilderData],
 	);
 
 	const getRequestData = useCallback(
@@ -273,12 +282,8 @@ function LogsExplorerViewsContainer({
 	}, [data?.payload]);
 
 	useEffect(() => {
-		const currentData = data?.payload?.data?.newResult?.data?.result || [];
-		if (currentData.length > 0 && currentData[0].list) {
-			const currentLogs: ILog[] = currentData[0].list.map((item) => ({
-				...item.data,
-				timestamp: item.timestamp,
-			}));
+		const currentLogs = getLogsFromResponse(data);
+		if (currentLogs.length > 0 && !isPlaceholderData) {
 			const newLogs = [...logs, ...currentLogs];
 
 			setLogs(newLogs);
@@ -315,6 +320,13 @@ function LogsExplorerViewsContainer({
 		selectedPanelType,
 		maxTime,
 	]);
+
+	// `logs` follows the response one render late, and never holds the last visit's.
+	const isShowingResponse = logs.length === 0 && !isPreviousData;
+	const shownLogs = useMemo(
+		() => (isShowingResponse ? getLogsFromResponse(data) : logs),
+		[isShowingResponse, data, logs],
+	);
 
 	const chartData = useMemo(() => {
 		if (!stagedQuery) {
@@ -396,7 +408,7 @@ function LogsExplorerViewsContainer({
 						<div className="logs-frequency-chart-container">
 							<LogsExplorerChart
 								className="logs-frequency-chart"
-								isLoading={isFetchingListChartData || isLoadingListChartData}
+								isLoading={isFetchingListChartData && !isLastVisitChart}
 								data={chartData}
 								isLogsExplorerViews={selectedPanelType === PANEL_TYPES.LIST}
 							/>
@@ -415,7 +427,7 @@ function LogsExplorerViewsContainer({
 							isLoading={isLoading}
 							isFetching={isFetching}
 							currentStagedQueryData={listQuery}
-							logs={logs}
+							logs={shownLogs}
 							onEndReached={handleEndReached}
 							isFrequencyChartVisible={showFrequencyChart}
 							isError={isError}

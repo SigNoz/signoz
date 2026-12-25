@@ -6,8 +6,8 @@ import {
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { noop } from 'lodash-es';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
-import { QueryBuilderContext } from 'providers/QueryBuilder';
 import { TableLayoutProvider } from 'tests/TableLayoutProvider';
+import { QueryBuilderValueProvider } from 'providers/QueryBuilder';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
@@ -178,7 +178,7 @@ describe('Logs Explorer Tests', () => {
 
 	it('Multiple Current Queries', async () => {
 		render(
-			<QueryBuilderContext.Provider
+			<QueryBuilderValueProvider
 				value={{
 					isDefaultQuery: (): boolean => false,
 					currentQuery: {
@@ -228,7 +228,7 @@ describe('Logs Explorer Tests', () => {
 						<LogsExplorer />
 					</TableLayoutProvider>
 				</PreferenceContextProvider>
-			</QueryBuilderContext.Provider>,
+			</QueryBuilderValueProvider>,
 			undefined,
 			{
 				initialRoute: '/logs-explorer/?panelType=list&selectedExplorerView=list',

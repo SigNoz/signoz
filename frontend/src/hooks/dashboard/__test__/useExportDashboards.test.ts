@@ -42,7 +42,7 @@ describe('useExportDashboards', () => {
 		expect(mockUseListV2).toHaveBeenCalledWith(
 			expect.objectContaining({ query: undefined }),
 			expect.objectContaining({
-				query: { placeholderData: keepPreviousData },
+				query: { placeholderData: keepPreviousData, enabled: true },
 			}),
 		);
 	});
@@ -53,6 +53,17 @@ describe('useExportDashboards', () => {
 		expect(mockUseListV2).toHaveBeenCalledWith(
 			expect.objectContaining({ query: "name CONTAINS 'payments'" }),
 			expect.anything(),
+		);
+	});
+
+	it('requests nothing while its dialog is closed', () => {
+		renderHook(() => useExportDashboards('', false));
+
+		expect(mockUseListV2).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining({
+				query: { placeholderData: keepPreviousData, enabled: false },
+			}),
 		);
 	});
 

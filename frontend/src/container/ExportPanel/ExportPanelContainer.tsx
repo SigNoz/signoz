@@ -48,7 +48,7 @@ function ExportPanelContainer({
 		dashboards,
 		isLoading: isAllDashboardsLoading,
 		isFetching: isDashboardsFetching,
-	} = useExportDashboards(searchText);
+	} = useExportDashboards(searchText, open);
 
 	const { create: createNewDashboard, isLoading: createDashboardLoading } =
 		useCreateExportDashboard({

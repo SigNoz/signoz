@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
 import { Color } from '@signozhq/design-tokens';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { navigate } from 'lib/router/navigation';
 import { Card, Button } from 'antd';
 import logEvent from 'api/common/logEvent';
@@ -33,7 +33,7 @@ export default function OverviewRightPanelGraph({
 	groupByFilter?: BaseAutocompleteData;
 	filters?: TagFilterItem[];
 }): JSX.Element {
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 	const urlQuery = useUrlQuery();
 
 	const onDragSelect = useCallback(

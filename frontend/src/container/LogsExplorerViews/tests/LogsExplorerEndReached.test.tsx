@@ -2,7 +2,7 @@ import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { useGetExplorerQueryRange } from 'hooks/queryBuilder/useGetExplorerQueryRange';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
-import { QueryBuilderContext } from 'providers/QueryBuilder';
+import { QueryBuilderValueProvider } from 'providers/QueryBuilder';
 import { mockAppLocation } from 'tests/router-mocks';
 import { TableLayoutProvider } from 'tests/TableLayoutProvider';
 import { act, render } from 'tests/test-utils';
@@ -85,7 +85,7 @@ const getRequestedOffsets = (): number[] => {
 function views(): JSX.Element {
 	return (
 		<TableLayoutProvider viewportHeight={300} rowHeight={100}>
-			<QueryBuilderContext.Provider
+			<QueryBuilderValueProvider
 				value={{
 					...mockQueryBuilderContextValue,
 					panelType: PANEL_TYPES.LIST,
@@ -101,7 +101,7 @@ function views(): JSX.Element {
 						handleChangeSelectedView={(): void => {}}
 					/>
 				</PreferenceContextProvider>
-			</QueryBuilderContext.Provider>
+			</QueryBuilderValueProvider>
 		</TableLayoutProvider>
 	);
 }

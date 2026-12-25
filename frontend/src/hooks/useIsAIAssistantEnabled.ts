@@ -35,7 +35,7 @@ function validUrl(value: string | null | undefined): string | null {
 export function useIsAIAssistantEnabled(): boolean {
 	const { isLoggedIn } = useAppContext();
 	const { data, isLoading, isError } = useGetGlobalConfig({
-		query: { enabled: isLoggedIn },
+		query: { enabled: isLoggedIn, staleTime: Infinity },
 	});
 	const url =
 		isLoggedIn && !isLoading && !isError

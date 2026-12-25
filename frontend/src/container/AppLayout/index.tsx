@@ -8,12 +8,13 @@ import {
 	useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAppLocation } from 'lib/router/useAppLocation';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import * as Sentry from '@sentry/react';
 import { TooltipProvider } from '@signozhq/ui/tooltip';
 import Flex from 'periscope/components/Flex/Flex';
 import Layout from 'periscope/components/Layout/Layout';
+import { usePreloadNextRoute } from 'AppRoutes/usePreloadNextRoute';
 import getLocalStorageApi from 'api/browser/localstorage/get';
 import setLocalStorageApi from 'api/browser/localstorage/set';
 import getChangelogByVersion from 'api/changelog/getChangelogByVersion';
@@ -78,6 +79,7 @@ import {
 } from 'utils/timeUtils';
 
 import styles from './AppLayout.module.scss';
+import { useSideNavPin } from './useSideNavPin';
 import { getRouteKey } from './utils';
 
 import './AppLayout.styles.scss';
@@ -99,12 +101,12 @@ const ChangelogModal = lazy(() =>
 function AppLayout(props: AppLayoutProps): JSX.Element {
 	const {
 		isLoggedIn,
+		isSessionPending,
 		user,
 		trialInfo,
 		activeLicense,
 		isFetchingActiveLicense,
 		userPreferences,
-		isFetchingUserPreferences,
 		updateChangelog,
 		toggleChangelogModal,
 		showChangelogModal,
@@ -194,7 +196,8 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 
 	const isDarkMode = useIsDarkMode();
 
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
+	usePreloadNextRoute();
 	const { t } = useTranslation(['titles']);
 
 	const { isCloudUser: isCloudUserVal } = useGetTenantLicense();
@@ -214,7 +217,7 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 		queryFn: (): Promise<SuccessResponse<ChangelogSchema> | ErrorResponse> =>
 			getChangelogByVersion(currentVersion, changelogForTenant),
 		queryKey: ['getChangelogByVersion', currentVersion, changelogForTenant],
-		enabled: isLoggedIn && Boolean(currentVersion),
+		enabled: isLoggedIn && !isSessionPending && Boolean(currentVersion),
 	});
 
 	useEffect(() => {
@@ -224,6 +227,7 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 			!changelog &&
 			!getChangelogByVersionResponse.isLoading &&
 			isLoggedIn &&
+			!isSessionPending &&
 			Boolean(currentVersion)
 		) {
 			getChangelogByVersionResponse.refetch();
@@ -573,34 +577,7 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 		},
 	});
 
-	const sideNavPinnedPreference = userPreferences?.find(
-		(preference) => preference.name === USER_PREFERENCES.SIDENAV_PINNED,
-	)?.value as boolean;
-
-	// Add loading state to prevent layout shift during initial load
-	const [isSidebarLoaded, setIsSidebarLoaded] = useState(false);
-
-	// Get sidebar state from localStorage as fallback until preferences are loaded
-	const getSidebarStateFromLocalStorage = useCallback((): boolean => {
-		try {
-			const storedValue = getLocalStorageApi(USER_PREFERENCES.SIDENAV_PINNED);
-			return storedValue === 'true';
-		} catch {
-			return false;
-		}
-	}, []);
-
-	// Set sidebar as loaded after user preferences fetch completes (success or error)
-	useEffect(() => {
-		if (!isFetchingUserPreferences) {
-			setIsSidebarLoaded(true);
-		}
-	}, [isFetchingUserPreferences]);
-
-	// Use localStorage value as fallback until preferences are loaded
-	const isSideNavPinned = isSidebarLoaded
-		? sideNavPinnedPreference
-		: getSidebarStateFromLocalStorage();
+	const { isPinned: isSideNavPinned, isWidthKnown } = useSideNavPin();
 
 	const handleToggleSidebar = useCallback((): void => {
 		const newState = !isSideNavPinned;
@@ -736,7 +713,7 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 										{isToDisplayLayout && !renderFullScreen && !isAIAssistantPage && (
 											<TopNav />
 										)}
-										{children}
+										{(isWidthKnown || !isToDisplayLayout) && children}
 									</div>
 								</OverlayScrollbar>
 							</Layout.Content>

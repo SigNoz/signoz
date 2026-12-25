@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Typography } from '@signozhq/ui/typography';
 import TanStackTable, {
 	SortState,
@@ -11,8 +11,6 @@ import TanStackTable, {
 } from 'components/TanStackTableView';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useGlobalTimeStore } from 'store/globalTime';
-import { NANO_SECOND_MULTIPLIER } from 'store/globalTime/utils';
-import { Querybuildertypesv5QueryWarnDataDTO } from 'api/generated/services/sigNoz.schemas';
 import { openInNewTab } from 'utils/navigation';
 import APIError from 'types/api/error';
 
@@ -41,7 +39,10 @@ import K8sHeader from './K8sHeader';
 import { K8sPaginationWarning } from './K8sPaginationWarning';
 import K8sTableToolbar from './K8sTableToolbar';
 import { resetDrawerHistory } from './useDrawerHistoryStore';
-import { K8sBaseFilters } from './types';
+import { useK8sListQuery } from './useK8sListQuery';
+import { DEFAULT_K8S_PAGE_SIZE } from './constants';
+import type { FetchK8sList, K8sListRequest } from './types';
+import { getK8sTableStorageKey } from './k8sListRequest';
 import { getGroupedByMeta } from './utils';
 import { K8sInstrumentationChecksCallout } from './components/K8sInstrumentationChecksCallout/K8sInstrumentationChecksCallout';
 
@@ -74,19 +75,7 @@ export type K8sBaseListProps<
 	leftFilters?: React.ReactNode;
 	entity: InfraMonitoringEntity;
 	tableColumns: TableColumnDef<T>[];
-	fetchListData: (
-		filters: K8sBaseFilters,
-		signal?: AbortSignal,
-	) => Promise<{
-		type?: 'list' | 'grouped_list';
-		records?: T[];
-		data?: T[];
-		total: number;
-		error?: APIError | null;
-		rawData?: unknown;
-		endTimeBeforeRetention?: boolean;
-		warning?: Querybuildertypesv5QueryWarnDataDTO | null;
-	}>;
+	fetchListData: FetchK8sList<T>;
 	/** Function to get the unique key for a row. */
 	getRowKey: (record: T) => string;
 	/** Function to get the item key used for selection. Can return string or SelectedItemParams. */
@@ -98,9 +87,7 @@ export type K8sBaseListProps<
 	detailsQueryKeyPrefix: string;
 };
 
-function emptyToUndefined<T>(values: T[]): T[] | undefined {
-	return values.length > 0 ? values : undefined;
-}
+const NO_EXTRA_QUERY_KEY_PARTS: string[] = [];
 
 export function K8sBaseList<
 	T extends K8sEntityData,
@@ -114,7 +101,7 @@ export function K8sBaseList<
 	getRowKey,
 	getItemKey,
 	renderEmptyState,
-	extraQueryKeyParts = [],
+	extraQueryKeyParts = NO_EXTRA_QUERY_KEY_PARTS,
 	detailsQueryKeyPrefix,
 }: K8sBaseListProps<T, TItemKey>): JSX.Element {
 	const { currentQuery } = useQueryBuilder();
@@ -153,97 +140,49 @@ export function K8sBaseList<
 		},
 		{
 			page: 1,
-			limit: 10,
-			storageKey: `k8s-${entity}`,
+			limit: DEFAULT_K8S_PAGE_SIZE,
+			storageKey: getK8sTableStorageKey(entity),
 			calculatedPageSize,
 		},
 	);
 
+	const request = useMemo<K8sListRequest>(
+		() => ({
+			entity,
+			page: currentPage,
+			pageSize: currentPageSize,
+			expression,
+			orderBy,
+			groupBy,
+			status: statusFilter,
+			podStatus: podStatusFilter,
+			nodeReadiness: nodeReadinessFilter,
+			containerStatus: containerStatusFilter,
+			extraQueryKeyParts,
+		}),
+		[
+			entity,
+			currentPage,
+			currentPageSize,
+			expression,
+			orderBy,
+			groupBy,
+			statusFilter,
+			podStatusFilter,
+			nodeReadinessFilter,
+			containerStatusFilter,
+			extraQueryKeyParts,
+		],
+	);
+
+	const queryClient = useQueryClient();
 	const selectedTime = useGlobalTimeStore((s) => s.selectedTime);
-	const refreshInterval = useGlobalTimeStore((s) => s.refreshInterval);
-	const isRefreshEnabled = useGlobalTimeStore((s) => s.isRefreshEnabled);
-	const getMinMaxTime = useGlobalTimeStore((s) => s.getMinMaxTime);
 	const getAutoRefreshQueryKey = useGlobalTimeStore(
 		(s) => s.getAutoRefreshQueryKey,
 	);
-
-	const queryKey = useMemo(() => {
-		return getAutoRefreshQueryKey(
-			selectedTime,
-			'k8sBaseList',
-			entity,
-			String(currentPageSize),
-			String(currentPage),
-			expression || '',
-			JSON.stringify(orderBy),
-			JSON.stringify(groupBy),
-			statusFilter,
-			podStatusFilter.join(),
-			nodeReadinessFilter.join(),
-			containerStatusFilter.join(),
-			...extraQueryKeyParts,
-		);
-	}, [
-		getAutoRefreshQueryKey,
-		selectedTime,
-		entity,
-		currentPageSize,
-		currentPage,
-		expression,
-		orderBy,
-		groupBy,
-		statusFilter,
-		podStatusFilter,
-		nodeReadinessFilter,
-		containerStatusFilter,
-		extraQueryKeyParts,
-	]);
-
-	const queryClient = useQueryClient();
-
-	const { data, isLoading, isFetching, isError } = useQuery({
-		queryKey,
-		queryFn: async ({ signal }) => {
-			const { minTime, maxTime } = getMinMaxTime();
-			const start = Math.floor(minTime / NANO_SECOND_MULTIPLIER);
-			const end = Math.floor(maxTime / NANO_SECOND_MULTIPLIER);
-
-			const response = await fetchListData(
-				{
-					filter: {
-						expression: expression || '',
-						filterByStatus:
-							statusFilter === 'active' || statusFilter === 'inactive'
-								? statusFilter
-								: undefined,
-						filterByPodStatus: emptyToUndefined(podStatusFilter),
-						filterByNodeReadiness: emptyToUndefined(nodeReadinessFilter),
-						filterByContainerStatus: emptyToUndefined(containerStatusFilter),
-					},
-					groupBy:
-						groupBy && groupBy.length > 0
-							? groupBy.map((g) => ({ name: g }))
-							: undefined,
-					offset: (currentPage - 1) * currentPageSize,
-					limit: currentPageSize,
-					start,
-					end,
-					orderBy: orderBy
-						? { key: { name: orderBy.columnName }, direction: orderBy.order }
-						: undefined,
-				},
-				signal,
-			);
-			return {
-				data: response.records || response.data || [],
-				total: response.total,
-				error: response.error,
-				endTimeBeforeRetention: response.endTimeBeforeRetention,
-				rawData: response.rawData ?? response,
-				warning: response.warning ?? null,
-			};
-		},
-		refetchInterval: isRefreshEnabled ? refreshInterval : false,
+	const { data, isLoading, isFetching, isError, queryKey } = useK8sListQuery({
+		request,
+		fetchListData,
 	});
 
 	const cancelQuery = useCallback((): void => {

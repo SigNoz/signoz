@@ -6,10 +6,10 @@ import setLocalStorageApi from 'api/browser/localstorage/set';
 import logEvent from 'api/common/logEvent';
 import AppPageProviders from 'app/AppPageProviders';
 import AppShell from 'app/AppShell';
-import AppLoading from 'components/AppLoading/AppLoading';
 import LazyBoundary from 'components/LazyBoundary';
 import { CmdKPalette } from 'components/cmdKPalette/cmdKPalette';
 import { ShiftHoldOverlayController } from 'components/ShiftOverlay/ShiftHoldOverlayController';
+import DelayedSpinner from 'components/DelayedSpinner/DelayedSpinner';
 import Spinner from 'components/Spinner';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import ROUTES from 'constants/routes';
@@ -21,10 +21,14 @@ import { ChatSupportState, useChatSupport } from 'hooks/useChatSupport';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { StatusCodes } from 'http-status-codes';
+import {
+	getLoadedPostHog,
+	loadPostHog,
+	resetPostHog,
+	withPostHog,
+} from 'lib/analytics/posthog';
 import { IS_PROD } from 'lib/env';
-import { getCurrentLocation, navigate, subscribe } from 'lib/router/navigation';
 import ErrorBoundaryFallback from 'pages/ErrorBoundaryFallback/ErrorBoundaryFallback';
-import posthog from 'posthog-js';
 import { useAppContext } from 'providers/App/App';
 import { IUser } from 'providers/App/types';
 import { LicenseStatus } from 'types/api/licensesV3/getActive';
@@ -37,6 +41,8 @@ import defaultRoutes, {
 	SUPPORT_ROUTE,
 } from './routes';
 import type { EnabledRouteKeys } from './RouteGate';
+import { useHideChatBubble } from './useHideChatBubble';
+import { UserErrorRedirect } from './UserErrorRedirect';
 import {
 	isInjectedScriptError,
 	isExpectedRequestFailure,
@@ -52,16 +58,15 @@ function App(): JSX.Element {
 	const {
 		user,
 		isFetchingUser,
-		isFetchingFeatureFlags,
 		trialInfo,
 		activeLicense,
 		isFetchingActiveLicense,
 		activeLicenseFetchError,
 		userFetchError,
 		isLoggedIn: isLoggedInState,
-		featureFlags,
 		org,
 		isPreflightLoading,
+		isSessionPending,
 	} = useAppContext();
 	const [routes, setRoutes] = useState<AppRoutes[]>(defaultRoutes);
 	const enabledRouteKeys = useMemo<EnabledRouteKeys>(
@@ -72,19 +77,10 @@ function App(): JSX.Element {
 	const chatSupport = useChatSupport();
 
 	const { hostname } = window.location;
-	// Through the facade, not the raw history: the router owns the base path
-	// now, so `history.location.pathname` would still carry it.
-	const [pathname, setPathname] = useState(getCurrentLocation().pathname);
 
 	const { isCloudUser, isEnterpriseSelfHostedUser } = useGetTenantLicense();
 
 	const [isSentryInitialized, setIsSentryInitialized] = useState(false);
-
-	useEffect(() => {
-		return subscribe(({ location }) => {
-			setPathname(location.pathname);
-		});
-	}, []);
 
 	const enableAnalytics = useCallback(
 		(user: IUser): void => {
@@ -120,11 +116,11 @@ function App(): JSX.Element {
 				};
 
 				if (email) {
-					logEvent('Email Identified', identifyPayload, 'identify');
+					void logEvent('Email Identified', identifyPayload, 'identify');
 				}
 
 				if (domain) {
-					logEvent('Domain Identified', groupTraits, 'group');
+					void logEvent('Domain Identified', groupTraits, 'group');
 				}
 				if (window && window.Appcues) {
 					window.Appcues.identify(id, {
@@ -139,26 +135,28 @@ function App(): JSX.Element {
 					});
 				}
 
-				posthog?.identify(id, {
-					email,
-					name: displayName,
-					orgName,
-					deployment_name: hostNameParts[0],
-					data_region: hostNameParts[1],
-					deployment_url: hostname,
-					company_domain: domain,
-					source: 'signoz-ui',
-					isPaidUser: !!trialInfo?.trialConvertedToSubscription,
-				});
+				void withPostHog((posthog) => {
+					posthog.identify(id, {
+						email,
+						name: displayName,
+						orgName,
+						deployment_name: hostNameParts[0],
+						data_region: hostNameParts[1],
+						deployment_url: hostname,
+						company_domain: domain,
+						source: 'signoz-ui',
+						isPaidUser: !!trialInfo?.trialConvertedToSubscription,
+					});
 
-				posthog?.group('company', orgId, {
-					name: orgName,
-					deployment_name: hostNameParts[0],
-					data_region: hostNameParts[1],
-					deployment_url: hostname,
-					company_domain: domain,
-					source: 'signoz-ui',
-					isPaidUser: !!trialInfo?.trialConvertedToSubscription,
+					posthog.group('company', orgId, {
+						name: orgName,
+						deployment_name: hostNameParts[0],
+						data_region: hostNameParts[1],
+						deployment_url: hostname,
+						company_domain: domain,
+						source: 'signoz-ui',
+						isPaidUser: !!trialInfo?.trialConvertedToSubscription,
+					});
 				});
 			}
 		},
@@ -258,10 +256,7 @@ function App(): JSX.Element {
 		window.Pylon?.('setTheme', isDarkMode ? 'dark' : 'light');
 	}, [isDarkMode]);
 
-	useEffect(() => {
-		// The bottom strip carries Support, so the floating bubble goes entirely.
-		window.Pylon?.('hideChatBubble');
-	}, [pathname]);
+	useHideChatBubble();
 
 	// Identity for the Pylon widget. Whether this user gets Pylon at all is
 	// `useChatSupport`'s call — this only fills in who they are.
@@ -296,16 +291,7 @@ function App(): JSX.Element {
 
 	useEffect(() => {
 		if (isCloudUser || isEnterpriseSelfHostedUser) {
-			if (
-				window.signozBootData?.settings?.posthog?.enabled &&
-				window.signozBootData?.settings?.posthog?.key
-			) {
-				posthog.init(window.signozBootData.settings.posthog.key, {
-					api_host: window.signozBootData.settings.posthog.apiHost,
-					ui_host: window.signozBootData.settings.posthog.uiHost,
-					person_profiles: 'identified_only', // or 'always' to create profiles for anonymous users as well
-				});
-			}
+			void loadPostHog();
 
 			if (
 				!isSentryInitialized &&
@@ -321,10 +307,6 @@ function App(): JSX.Element {
 						// Kept for the `transaction` tag used in routing, even though
 						// tracing is disabled. Ref: https://github.com/SigNoz/platform-pod/issues/2393#issuecomment-4603658055
 						Sentry.browserTracingIntegration(),
-						Sentry.replayIntegration({
-							maskAllText: false,
-							blockAllMedia: false,
-						}),
 					],
 					tracesSampleRate: 0, // Ref: https://github.com/SigNoz/platform-pod/issues/2393#issuecomment-4603658055
 					replaysSessionSampleRate: 0.1, // This sets the sample rate at 10%. You may want to change it to 100% while in development and then sample at a lower rate in production.
@@ -358,7 +340,7 @@ function App(): JSX.Element {
 							return null;
 						}
 
-						const sessionReplayUrl = posthog.get_session_replay_url?.({
+						const sessionReplayUrl = getLoadedPostHog()?.get_session_replay_url?.({
 							withTimestamp: true,
 						});
 						if (sessionReplayUrl) {
@@ -373,47 +355,28 @@ function App(): JSX.Element {
 				});
 
 				setIsSentryInitialized(true);
+
+				import('lib/analytics/sentryReplay')
+					.then(({ addSentryReplay }) => addSentryReplay())
+					.catch(() => undefined);
 			}
 		} else {
-			posthog.reset();
-			Sentry.close();
+			void resetPostHog();
+			void Sentry.close();
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [isCloudUser, isEnterpriseSelfHostedUser]);
 
-	if (isPreflightLoading) {
+	if (isPreflightLoading && !isLoggedInState) {
 		return <Spinner tip="Loading..." />;
-	}
-
-	// if the user is in logged in state
-	if (isLoggedInState) {
-		// if the setup calls are loading then return a spinner
-		if (isFetchingActiveLicense || isFetchingUser || isFetchingFeatureFlags) {
-			return <AppLoading />;
-		}
-
-		// if the required calls fails then return a something went wrong error
-		// this needs to be on top of data missing error because if there is an error, data will never be loaded and it will
-		// move to indefinitive loading
-		if (userFetchError && pathname !== ROUTES.SOMETHING_WENT_WRONG) {
-			navigate(ROUTES.SOMETHING_WENT_WRONG, { replace: true });
-		}
-
-		// if all of the data is not set then return a spinner, this is required because there is some gap between loading states and data setting
-		if (
-			(!activeLicense || !user.email || !featureFlags) &&
-			!userFetchError &&
-			!activeLicenseFetchError
-		) {
-			return <Spinner tip="Loading..." />;
-		}
 	}
 
 	return (
 		<Sentry.ErrorBoundary fallback={<ErrorBoundaryFallback />}>
 			<AppShell
 				overlays={
-					isLoggedInState && (
+					isLoggedInState &&
+					!isSessionPending && (
 						<>
 							<CmdKPalette userRole={user.role} />
 							<ShiftHoldOverlayController userRole={user.role} />
@@ -421,10 +384,17 @@ function App(): JSX.Element {
 					)
 				}
 			>
+				{isLoggedInState && !isSessionPending && !!userFetchError && (
+					<UserErrorRedirect />
+				)}
 				<PrivateRoute>
 					<AppPageProviders layout={appLayout}>
-						<LazyBoundary fallback={<Spinner size="large" tip="Loading..." />}>
-							<Outlet context={enabledRouteKeys} />
+						<LazyBoundary fallback={<DelayedSpinner testId="route-loading" />}>
+							{isSessionPending ? (
+								<DelayedSpinner testId="route-loading" />
+							) : (
+								<Outlet context={enabledRouteKeys} />
+							)}
 						</LazyBoundary>
 					</AppPageProviders>
 				</PrivateRoute>

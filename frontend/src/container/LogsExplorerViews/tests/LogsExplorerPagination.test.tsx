@@ -429,7 +429,7 @@ describe('Logs Explorer -> stage and run query', () => {
 
 		// Click the Run Query button
 		const user = userEvent.setup();
-		await user.click(screen.getByTestId('explorer-run-query-btn'));
+		await user.click(await screen.findByTestId('explorer-run-query-btn'));
 
 		// Wait for additional API calls to be made after clicking Run Query
 		await waitFor(() => {

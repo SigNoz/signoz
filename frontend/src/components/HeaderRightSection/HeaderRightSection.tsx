@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { Dot, Globe, Inbox, SquarePen } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
@@ -38,7 +38,7 @@ function HeaderRightSection({
 	enableFeedback,
 	shareModalExtraOption,
 }: HeaderRightSectionProps): JSX.Element | null {
-	const location = useAppLocation();
+	const pathname = useAppPathname();
 
 	const [openFeedbackModal, setOpenFeedbackModal] = useState(false);
 	const [openShareURLModal, setOpenShareURLModal] = useState(false);
@@ -49,31 +49,31 @@ function HeaderRightSection({
 
 	const handleOpenFeedbackModal = useCallback((): void => {
 		logEvent('Feedback: Clicked', {
-			page: location.pathname,
+			page: pathname,
 		});
 
 		setOpenFeedbackModal(true);
 		setOpenShareURLModal(false);
 		setOpenAnnouncementsModal(false);
-	}, [location.pathname]);
+	}, [pathname]);
 
 	const handleOpenAIAssistant = useCallback((): void => {
 		void logEvent(AIAssistantEvents.Opened, {
 			source: 'header',
-			currentPage: normalizePage(location.pathname),
+			currentPage: normalizePage(pathname),
 		});
 		openAIAssistant();
-	}, [location.pathname]);
+	}, [pathname]);
 
 	const handleOpenShareURLModal = useCallback((): void => {
 		logEvent('Share: Clicked', {
-			page: location.pathname,
+			page: pathname,
 		});
 
 		setOpenShareURLModal(true);
 		setOpenFeedbackModal(false);
 		setOpenAnnouncementsModal(false);
-	}, [location.pathname]);
+	}, [pathname]);
 
 	const handleCloseFeedbackModal = (): void => {
 		setOpenFeedbackModal(false);
@@ -189,7 +189,7 @@ function HeaderRightSection({
 						aria-label="Announcements"
 						onClick={(): void => {
 							logEvent('Announcements: Clicked', {
-								page: location.pathname,
+								page: pathname,
 							});
 						}}
 					>

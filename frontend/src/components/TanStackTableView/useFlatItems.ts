@@ -33,9 +33,11 @@ export function useFlatItems<TData>({
 	const flatItems = useMemo<FlatItem<TData>[]>(() => {
 		const result: FlatItem<TData>[] = [];
 		for (const row of tableRows) {
-			result.push({ kind: 'row', row });
-			if (renderExpandedRow && row.getIsExpanded()) {
-				result.push({ kind: 'expansion', row });
+			const isExpanded = row.getIsExpanded();
+			const canExpand = row.getCanExpand();
+			result.push({ kind: 'row', row, isExpanded, canExpand });
+			if (renderExpandedRow && isExpanded) {
+				result.push({ kind: 'expansion', row, isExpanded, canExpand });
 			}
 		}
 		return result;

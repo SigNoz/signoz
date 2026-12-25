@@ -10,16 +10,18 @@ import { buildRoutePath } from 'lib/router/buildRoutePath';
 import { resolveDashboardImage } from 'pages/DashboardPage/DashboardContainer/dashboardIcons';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import ROUTES from 'constants/routes';
+import { useHoverIntent } from 'hooks/useHoverIntent';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import { DashboardListEvents } from 'pages/DashboardsListPage/constants/events';
 import { useTimezone } from 'providers/Timezone';
 import { isModifierKeyPressed } from 'utils/app';
 
 import { usePinDashboard } from '../../hooks/usePinDashboard';
+import { usePrefetchDashboard } from '../../hooks/usePrefetchDashboard';
 import { useDashboardViewsStore } from '../../store/useDashboardViewsStore';
 import type { DashboardListItem } from '../../utils/helpers';
 import { lastUpdatedLabel, tagsToStrings } from '../../utils/helpers';
-import ActionsPopover from '../ActionsPopover/ActionsPopover';
+import DeferredActionsPopover from '../ActionsPopover/DeferredActionsPopover';
 import DashboardRowTags from './DashboardRowTags/DashboardRowTags';
 import LegacyDashboardDialog from '../LegacyDashboardDialog/LegacyDashboardDialog';
 
@@ -43,6 +45,13 @@ function DashboardRow({
 
 	const markViewed = useDashboardViewsStore((s) => s.markViewed);
 	const { togglePin, isUpdating } = usePinDashboard();
+
+	const prefetchDashboard = usePrefetchDashboard();
+	const { onHoverStart, onHoverEnd } = useHoverIntent(() => {
+		if (!isLegacy) {
+			void prefetchDashboard(id);
+		}
+	});
 
 	const [isLegacyDialogOpen, setIsLegacyDialogOpen] = useState(false);
 
@@ -128,7 +137,12 @@ function DashboardRow({
 
 	return (
 		<>
-			<div className={styles.row} onClick={onClickHandler}>
+			<div
+				className={styles.row}
+				onClick={onClickHandler}
+				onPointerEnter={onHoverStart}
+				onPointerLeave={onHoverEnd}
+			>
 				<div className={styles.titleWithAction}>
 					<div className={styles.titleBlock}>
 						<Tooltip title={name.length > 50 ? name : undefined} side="bottom">
@@ -190,7 +204,7 @@ function DashboardRow({
 						</Tooltip>
 					</span>
 
-					<ActionsPopover
+					<DeferredActionsPopover
 						link={link}
 						dashboardId={id}
 						dashboardName={name}

@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo, useRef } from 'react';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import Spinner from 'components/Spinner';
 import { QueryParams } from 'constants/query';
 import BarChart from 'lib/visualization/charts/BarChart/BarChart';
@@ -30,7 +30,7 @@ function LogsExplorerChart({
 	isShowingLiveLogs = false,
 }: LogsExplorerChartProps): JSX.Element {
 	const urlQuery = useUrlQuery();
-	const location = useAppLocation();
+	const pathname = useAppPathname();
 	const { safeNavigate } = useSafeNavigate();
 
 	// Access global time state for min/max range
@@ -60,10 +60,10 @@ function LogsExplorerChart({
 			urlQuery.delete(QueryParams.relativeTime);
 			// Remove Hidden Filters from URL query parameters on time change
 			urlQuery.delete(QueryParams.activeLogId);
-			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
 			safeNavigate(generatedUrl);
 		},
-		[location.pathname, safeNavigate, urlQuery, isShowingLiveLogs],
+		[pathname, safeNavigate, urlQuery, isShowingLiveLogs],
 	);
 
 	// uPlot plots the series on a seconds-based x scale

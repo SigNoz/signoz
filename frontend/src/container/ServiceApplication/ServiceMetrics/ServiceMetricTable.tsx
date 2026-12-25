@@ -11,7 +11,6 @@ import {
 	useAppSelectedTime,
 	useAppTimeRange,
 } from 'store/globalTime/appTimeHooks';
-import { useAppLocation } from 'lib/router/useAppLocation';
 import { SolidAlertTriangle } from '@signozhq/icons';
 import Flex from 'periscope/components/Flex/Flex';
 import { Typography } from '@signozhq/ui/typography';
@@ -25,7 +24,7 @@ import { useAppContext } from 'providers/App/App';
 import { ServicesList } from 'types/api/metrics/getService';
 import { getTotalRPS } from 'utils/services';
 
-import { getColumns } from '../Columns/ServiceColumn';
+import { useServiceColumns } from '../Columns/useServiceColumns';
 import { ServiceMetricsTableProps } from '../types';
 import { useServicesStripInfo } from '../useServicesStripInfo';
 import { getServiceListFromQuery } from '../utils';
@@ -78,8 +77,7 @@ function ServiceMetricTable({
 
 	useServicesStripInfo(services.length);
 
-	const { search } = useAppLocation();
-	const tableColumns = useMemo(() => getColumns(search, true), [search]);
+	const tableColumns = useServiceColumns(true);
 	const [RPS, setRPS] = useState(0);
 
 	useEffect(() => {

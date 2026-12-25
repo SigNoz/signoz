@@ -6,6 +6,8 @@ import {
 	useLayoutEffect,
 } from 'react';
 import cx from 'classnames';
+import { useHoverIntent } from 'hooks/useHoverIntent';
+import { isEqual } from 'lodash-es';
 
 import {
 	chromePerformanceTanstackTableBeginHover,
@@ -45,10 +47,20 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 	const setHovered = useSetRowHovered(rowId);
 	const clearHovered = useClearRowHovered(rowId);
 
+	const { onHoverStart, onHoverEnd } = useHoverIntent(() =>
+		context?.onRowHover?.(rowData),
+	);
+
 	const handleMouseEnter = useCallback((): void => {
 		chromePerformanceTanstackTableBeginHover(rowId);
 		setHovered();
-	}, [rowId, setHovered]);
+		onHoverStart();
+	}, [rowId, setHovered, onHoverStart]);
+
+	const handleMouseLeave = useCallback((): void => {
+		clearHovered();
+		onHoverEnd();
+	}, [clearHovered, onHoverEnd]);
 
 	useLayoutEffect(() => {
 		chromePerformanceMeasureTanstackTable('Row render', renderStart, {
@@ -62,12 +74,17 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 		});
 	});
 
+	const isActive = context?.isRowActive?.(rowData) ?? false;
+
 	if (item.kind === 'expansion') {
 		return (
 			<tr {...props} ref={measureRef} className={tableStyles.tableRowExpansion}>
 				<TanStackRowCells
 					row={item.row}
 					itemKind={item.kind}
+					isActive={isActive}
+					isExpanded={item.isExpanded}
+					canExpand={item.canExpand}
 					context={context}
 					hasSingleColumn={context?.hasSingleColumn ?? false}
 					columnOrderKey={context?.columnOrderKey ?? ''}
@@ -77,7 +94,6 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 		);
 	}
 
-	const isActive = context?.isRowActive?.(rowData) ?? false;
 	const extraClass = context?.getRowClassName?.(rowData) ?? '';
 	const rowStyle = context?.getRowStyle?.(rowData);
 	const enableAlternatingRowColors =
@@ -101,11 +117,14 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 			style={rowStyle}
 			data-testid={context?.getRowTestId?.(rowData)}
 			onMouseEnter={handleMouseEnter}
-			onMouseLeave={clearHovered}
+			onMouseLeave={handleMouseLeave}
 		>
 			<TanStackRowCells
 				row={item.row}
 				itemKind={item.kind}
+				isActive={isActive}
+				isExpanded={item.isExpanded}
+				canExpand={item.canExpand}
 				context={context}
 				hasSingleColumn={context?.hasSingleColumn ?? false}
 				columnOrderKey={context?.columnOrderKey ?? ''}
@@ -127,6 +146,13 @@ function areTableRowPropsEqual<TData, TItemKey = string>(
 		return false;
 	}
 	if (prev.item.kind !== next.item.kind) {
+		return false;
+	}
+	if (
+		prev.item.row.index !== next.item.row.index ||
+		prev.item.isExpanded !== next.item.isExpanded ||
+		prev.item.canExpand !== next.item.canExpand
+	) {
 		return false;
 	}
 
@@ -153,6 +179,17 @@ function areTableRowPropsEqual<TData, TItemKey = string>(
 		return false;
 	}
 
+	if (prev.context?.columnDefs !== next.context?.columnDefs) {
+		return false;
+	}
+	if (
+		next.item.kind === 'expansion' &&
+		(prev.context?.renderExpandedRow !== next.context?.renderExpandedRow ||
+			prev.context?.colCount !== next.context?.colCount)
+	) {
+		return false;
+	}
+
 	if (prev.context !== next.context) {
 		const prevActive = prev.context?.isRowActive?.(prevData) ?? false;
 		const nextActive = next.context?.isRowActive?.(nextData) ?? false;
@@ -174,7 +211,7 @@ function areTableRowPropsEqual<TData, TItemKey = string>(
 
 		const prevStyle = prev.context?.getRowStyle?.(prevData);
 		const nextStyle = next.context?.getRowStyle?.(nextData);
-		if (prevStyle !== nextStyle) {
+		if (!isEqual(prevStyle, nextStyle)) {
 			return false;
 		}
 	}

@@ -5,8 +5,13 @@ import AppProviders from 'app/AppProviders';
 import { AppRouterProvider } from 'app/AppRouterProvider';
 import { createAppRouter } from 'app/createAppRouter';
 import AppRoutes from 'AppRoutes';
+import { preloadRoute } from 'AppRoutes/preloadRoute';
+import getLocalStorageApi from 'api/browser/localstorage/get';
 import { AxiosError } from 'axios';
+import { LOCALSTORAGE } from 'constants/localStorage';
+import { persistBootQueries } from 'lib/bootQueryCache';
 import { configureOverlayScrollbars } from 'lib/configureOverlayScrollbars';
+import { getCurrentLocation } from 'lib/router/navigation';
 import { NuqsAdapter } from 'nuqs/adapters/react-router/v7';
 import { AppProvider } from 'providers/App/App';
 import APIError from 'types/api/error';
@@ -51,6 +56,8 @@ const queryClient = new QueryClient({
 	},
 });
 
+persistBootQueries(queryClient);
+
 const searchParams = (children: ReactNode): ReactNode => (
 	<NuqsAdapter>{children}</NuqsAdapter>
 );
@@ -72,6 +79,11 @@ if (container) {
 			<AppRoutes />
 		</AppProviders>,
 	);
+
+	// The page mounts only after the session requests, so its chunks download beside them.
+	if (getLocalStorageApi(LOCALSTORAGE.IS_LOGGED_IN) === 'true') {
+		void preloadRoute(getCurrentLocation().pathname);
+	}
 
 	root.render(<AppRouterProvider router={router} />);
 }

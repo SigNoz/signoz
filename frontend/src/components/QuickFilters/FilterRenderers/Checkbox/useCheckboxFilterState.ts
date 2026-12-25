@@ -1,10 +1,8 @@
 import { useMemo } from 'react';
 import { IQuickFiltersConfig } from 'components/QuickFilters/types';
-import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import { getActiveBuilder } from 'lib/query/builderSlot';
 
 import { deriveCheckboxState } from './checkboxFilterQuery';
-import { isKeyMatch } from './utils';
+import { useFieldFilterItems } from './useFieldFilterItems';
 
 interface UseCheckboxFilterStateProps {
 	filter: IQuickFiltersConfig;
@@ -31,30 +29,24 @@ function useCheckboxFilterState({
 	attributeValues,
 	activeQueryIndex,
 }: UseCheckboxFilterStateProps): UseCheckboxFilterStateReturn {
-	const { currentQuery } = useQueryBuilder();
-	const activeQueryData = currentQuery
-		? getActiveBuilder(currentQuery).queryData
-		: undefined;
+	const filterItems = useFieldFilterItems({
+		fieldKey: filter.attributeKey.key,
+		activeQueryIndex,
+	});
 
 	// derive the state of each filter key here and keep it in sync with current query
 	const currentFilterState = useMemo(
 		() =>
 			deriveCheckboxState({
 				attributeValues,
-				filterItems: activeQueryData?.[activeQueryIndex]?.filters?.items,
+				filterItems,
 				filterKey: filter.attributeKey.key,
 			}),
-		[attributeValues, activeQueryData, filter.attributeKey, activeQueryIndex],
+		[attributeValues, filterItems, filter.attributeKey],
 	);
 
 	// disable the filter when there are multiple entries of the same attribute key present in the filter bar
-	const isFilterDisabled = useMemo(
-		() =>
-			(activeQueryData?.[activeQueryIndex]?.filters?.items?.filter((item) =>
-				isKeyMatch(item.key?.key, filter.attributeKey.key),
-			)?.length || 0) > 1,
-		[activeQueryData, activeQueryIndex, filter.attributeKey],
-	);
+	const isFilterDisabled = filterItems.length > 1;
 
 	// whether the current filter has multiple values to its name in the key op value section
 	const isMultipleValuesTrueForTheKey =

@@ -12,9 +12,8 @@ import {
 	QuickFiltersSource,
 } from 'components/QuickFilters/types';
 import { DEBOUNCE_DELAY } from 'constants/queryBuilderFilterConfig';
-import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import { getActiveBuilder } from 'lib/query/builderSlot';
 import useDebouncedFn from 'hooks/useDebouncedFunction';
+import { useStableCallback } from 'hooks/useStableCallback';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { NON_SELECTED_OPERATORS } from '../checkboxFilterQuery';
@@ -27,7 +26,7 @@ import useCheckboxFilterState, {
 } from '../useCheckboxFilterState';
 import { useFieldValues } from './useFieldValues';
 import { useExistingQuery } from './useExistingQuery';
-import { isKeyMatch } from '../utils';
+import { useFieldFilterItems } from '../useFieldFilterItems';
 
 import { CheckboxFilterV2Header } from './CheckboxFilterV2Header';
 import { CheckboxFilterV2Section } from './CheckboxFilterV2Section';
@@ -60,7 +59,6 @@ export default function CheckboxFilterV2(
 	const [searchText, setSearchText] = useState<string>('');
 	const [userToggleState, setUserToggleState] = useState<boolean | null>(null);
 
-	const { currentQuery } = useQueryBuilder();
 	const activeQueryIndex = useActiveQueryIndex(quickFilterSource);
 
 	const {
@@ -129,23 +127,19 @@ export default function CheckboxFilterV2(
 		setSearchText(args[0] as string);
 	}, DEBOUNCE_DELAY);
 
-	const handleToggleOpen = (): void => {
+	const handleToggleOpen = useStableCallback((): void => {
 		if (isOpen) {
 			setSearchTextDebounced.cancel();
 			setSearchText('');
 		}
 		onToggleOpen();
-	};
+	});
 
-	const activeQueryData = currentQuery
-		? getActiveBuilder(currentQuery).queryData
-		: undefined;
-	const currentFilterOp = useMemo(() => {
-		const filterSync = activeQueryData?.[activeQueryIndex]?.filters?.items.find(
-			(item) => isKeyMatch(item.key?.key, filter.attributeKey.key),
-		);
-		return filterSync?.op;
-	}, [activeQueryData, activeQueryIndex, filter.attributeKey.key]);
+	const [filterItem] = useFieldFilterItems({
+		fieldKey: filter.attributeKey.key,
+		activeQueryIndex,
+	});
+	const currentFilterOp = filterItem?.op;
 
 	const isNotInOperator = NON_SELECTED_OPERATORS.includes(currentFilterOp || '');
 

@@ -1,4 +1,4 @@
-import { ReactElement, ReactNode } from 'react';
+import { ReactElement, ReactNode, useLayoutEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
@@ -9,6 +9,7 @@ import {
 } from 'lib/authz/utils/authz-test-utils';
 
 import { BrandedPermission } from './types';
+import { fetchIsGranted } from './fetchIsGranted';
 import { useAuthZ } from './useAuthZ';
 import { buildPermission } from './utils';
 
@@ -56,6 +57,32 @@ describe('useAuthZ', () => {
 		expect(result.current.permissions).toStrictEqual(expectedResponse);
 		expect(result.current.allowed).toBe(false);
 		expect(result.current.deniedPermissions).toStrictEqual([permission2]);
+	});
+
+	it('shows a check another caller started that settles before the hook subscribes', () => {
+		const permission = buildPermission('read', 'role:*');
+		const granted = { [permission]: { isGranted: true } };
+		server.use(
+			rest.post(AUTHZ_CHECK_URL, (_req, res, ctx) => res(ctx.delay('infinite'))),
+		);
+
+		const { result } = renderHook(
+			() => {
+				const queryClient = useQueryClient();
+				useState(() => {
+					fetchIsGranted(queryClient, [permission]).catch(() => undefined);
+				});
+				const authz = useAuthZ([permission]);
+				useLayoutEffect(() => {
+					queryClient.setQueryData(['authz', permission], granted);
+				}, [queryClient]);
+				return authz;
+			},
+			{ wrapper },
+		);
+
+		expect(result.current.permissions).toStrictEqual(granted);
+		expect(result.current.allowed).toBe(true);
 	});
 
 	it('should return error and null permissions when API errors', async () => {

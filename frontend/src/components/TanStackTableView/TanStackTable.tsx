@@ -27,6 +27,7 @@ import {
 import { Spin } from 'antd';
 import cx from 'classnames';
 import { useIsDarkMode } from 'hooks/useDarkMode';
+import { useStableCallback } from 'hooks/useStableCallback';
 
 import { TableColGroup } from './TableColGroup';
 import TanStackCustomTableRow from './TanStackCustomTableRow';
@@ -98,6 +99,7 @@ function TanStackTableInner<TData, TItemKey = string>(
 		renderRowActions,
 		onRowClick,
 		onRowClickNewTab,
+		onRowHover,
 		onSort,
 		activeRowIndex,
 		renderExpandedRow,
@@ -385,17 +387,25 @@ function TanStackTableInner<TData, TItemKey = string>(
 		[effectiveVisibility, columnIds],
 	);
 
+	const stableRenderRowActions = useStableCallback(renderRowActions);
+	const stableOnRowClick = useStableCallback(onRowClick);
+	const stableOnRowClickNewTab = useStableCallback(onRowClickNewTab);
+	const stableOnRowHover = useStableCallback(onRowHover);
+	const stableGetRowKeyData = useStableCallback(getRowKeyData);
+
 	const rowContext = useMemo<TableRowContext<TData, TItemKey>>(
 		() => ({
 			getRowStyle,
 			getRowClassName,
 			getRowTestId,
 			isRowActive,
-			renderRowActions,
-			onRowClick,
-			onRowClickNewTab,
+			renderRowActions: stableRenderRowActions,
+			onRowClick: stableOnRowClick,
+			onRowClickNewTab: stableOnRowClickNewTab,
+			onRowHover: stableOnRowHover,
 			renderExpandedRow,
-			getRowKeyData,
+			getRowKeyData: stableGetRowKeyData,
+			columnDefs: tanstackColumns,
 			colCount: visibleColumnsCount,
 			isDarkMode,
 			plainTextCellLineClamp,
@@ -409,11 +419,13 @@ function TanStackTableInner<TData, TItemKey = string>(
 			getRowClassName,
 			getRowTestId,
 			isRowActive,
-			renderRowActions,
-			onRowClick,
-			onRowClickNewTab,
+			stableRenderRowActions,
+			stableOnRowClick,
+			stableOnRowClickNewTab,
+			stableOnRowHover,
 			renderExpandedRow,
-			getRowKeyData,
+			stableGetRowKeyData,
+			tanstackColumns,
 			visibleColumnsCount,
 			isDarkMode,
 			plainTextCellLineClamp,

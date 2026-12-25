@@ -11,7 +11,7 @@ import { initialQueriesMap } from 'constants/queryBuilder';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import { ErrorModalProvider } from 'providers/ErrorModalProvider';
-import { QueryBuilderContext } from 'providers/QueryBuilder';
+import { QueryBuilderValueProvider } from 'providers/QueryBuilder';
 import MockQueryClientProvider from 'providers/test/MockQueryClientProvider';
 import TimezoneProvider from 'providers/Timezone';
 import { TestRouter } from 'tests/router';
@@ -75,7 +75,7 @@ const renderContextLogRenderer = (): RenderResult => {
 			<TimezoneProvider>
 				<ErrorModalProvider>
 					<MockQueryClientProvider>
-						<QueryBuilderContext.Provider
+						<QueryBuilderValueProvider
 							value={
 								{
 									currentQuery: initialQueriesMap.traces,
@@ -89,7 +89,7 @@ const renderContextLogRenderer = (): RenderResult => {
 								log={defaultProps.log}
 								filters={defaultProps.filters}
 							/>
-						</QueryBuilderContext.Provider>
+						</QueryBuilderValueProvider>
 					</MockQueryClientProvider>
 				</ErrorModalProvider>
 			</TimezoneProvider>

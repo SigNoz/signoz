@@ -17,7 +17,7 @@ import {
 	useAIAssistantStore,
 } from 'container/AIAssistant/store/useAIAssistantStore';
 import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import ROUTES from 'constants/routes';
 
 import styles from './AskNoz.module.scss';
@@ -28,7 +28,7 @@ import styles from './AskNoz.module.scss';
  * the drawer is open, where it is the way to start another chat.
  */
 function AskNoz(): JSX.Element | null {
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 	const isAIAssistantEnabled = useIsAIAssistantEnabled();
 	const isDrawerOpen = useAIAssistantStore((state) => state.isDrawerOpen);
 

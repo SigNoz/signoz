@@ -1,4 +1,5 @@
 import { expect, test } from '../../drivers/sso';
+import { waitUntilStill } from '../../drivers/stillness';
 
 test.describe('SSO auth domains', () => {
 	// Every test seeds its own uniquely-named domain so the file can run fully
@@ -83,6 +84,7 @@ test.describe('SSO auth domains', () => {
 		await expect(rows).toHaveCount(2);
 		// Go marshals map keys sorted, so "engineers" is always the first row.
 		await expect(sso.roleMapping.groupName(0)).toHaveValue('engineers');
+		await waitUntilStill(sso.roleMapping.remove(0));
 		await sso.roleMapping.remove(0).click();
 		await expect(rows).toHaveCount(1);
 

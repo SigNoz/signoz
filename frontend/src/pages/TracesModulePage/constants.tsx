@@ -1,12 +1,9 @@
-import Loadable from 'components/Loadable';
 import { TabRoutes } from 'components/RouteTab/types';
-import { matchRoute } from 'lib/router/matchRoute';
 import ROUTES from 'constants/routes';
 import { Compass, Cone } from '@signozhq/icons';
 
-const TracesExplorer = Loadable(() => import('pages/TracesExplorer'));
-const TracesFunnelDetails = Loadable(() => import('pages/TracesFunnelDetails'));
-const TracesFunnels = Loadable(() => import('pages/TracesFunnels'));
+import { TracesExplorer } from './lazyTabs';
+import TracesFunnelTab from './TracesFunnelTab';
 
 export const tracesExplorer: TabRoutes = {
 	Component: TracesExplorer,
@@ -19,12 +16,8 @@ export const tracesExplorer: TabRoutes = {
 	key: ROUTES.TRACES_EXPLORER,
 };
 
-export const tracesFunnel = (pathname: string): TabRoutes => ({
-	Component: (): JSX.Element => {
-		const isFunnelDetails = matchRoute(pathname, ROUTES.TRACES_FUNNELS_DETAIL);
-
-		return isFunnelDetails ? <TracesFunnelDetails /> : <TracesFunnels />;
-	},
+export const tracesFunnel: TabRoutes = {
+	Component: TracesFunnelTab,
 	name: (
 		<div className="tab-item">
 			<Cone className="funnel-icon" size={16} /> Funnels
@@ -32,4 +25,4 @@ export const tracesFunnel = (pathname: string): TabRoutes => ({
 	),
 	route: ROUTES.TRACES_FUNNELS,
 	key: ROUTES.TRACES_FUNNELS,
-});
+};
