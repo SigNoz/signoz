@@ -5,6 +5,7 @@ import ROUTES from 'constants/routes';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import { NANO_SECOND_MULTIPLIER } from 'store/globalTime';
+import { setAppTime } from 'tests/appTime';
 import { holdResponse } from 'tests/holdResponse';
 import { screen, userEvent, waitFor, within } from 'tests/test-utils';
 
@@ -19,7 +20,6 @@ import {
 	renderWithExplorerProviders,
 	urlParam,
 	viewUrl,
-	withGlobalTime,
 } from './savedViewsTestUtils';
 
 const mockCopy = jest.fn() as jest.MockedFunction<(text: string) => void>;
@@ -141,18 +141,16 @@ describe('SavedViewsPanel row menu', () => {
 	it('copies a link that opens the view with its query, tab and time range', async () => {
 		const user = userEvent.setup();
 		mockSavedViewsApi([errors, slow]);
+		setAppTime({
+			selectedTime: 'custom',
+			minTime: START_MS * NANO_SECOND_MULTIPLIER,
+			maxTime: END_MS * NANO_SECOND_MULTIPLIER,
+		});
 		renderWithExplorerProviders(
-			withGlobalTime(
-				<SavedViewsPanel
-					source={SavedviewtypesSourceDTO.traces}
-					onClose={jest.fn()}
-				/>,
-				{
-					selectedTime: 'custom',
-					minTime: START_MS * NANO_SECOND_MULTIPLIER,
-					maxTime: END_MS * NANO_SECOND_MULTIPLIER,
-				},
-			),
+			<SavedViewsPanel
+				source={SavedviewtypesSourceDTO.traces}
+				onClose={jest.fn()}
+			/>,
 			explorerUrl(PATH, {}),
 		);
 

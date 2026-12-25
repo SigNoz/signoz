@@ -8,7 +8,7 @@ import type {
 	Tags,
 } from 'hooks/useResourceAttribute/types';
 import { getResourceDeploymentKeys } from 'hooks/useResourceAttribute/utils';
-import type { ServicesMapItem } from 'store/actions/serviceMap';
+import type { ServicesMapItem } from 'api/v1/dependencyGraph/get';
 
 export const SERVICE_HEALTH = ['healthy', 'degraded', 'failing'] as const;
 

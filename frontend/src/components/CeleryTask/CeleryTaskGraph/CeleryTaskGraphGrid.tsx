@@ -1,14 +1,11 @@
 import { useMemo, useState } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 import { Card } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import { CardContainer } from 'container/WidgetCard/styles';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { ChevronDown, ChevronUp } from '@signozhq/icons';
-import { AppState } from 'store/reducers';
-import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { CaptureDataProps } from '../CeleryTaskDetail/CeleryTaskDetail';
 import CeleryTaskBar from './CeleryTaskBar';
@@ -33,9 +30,7 @@ export default function CeleryTaskGraphGrid({
 	queryEnabled: boolean;
 	configureOptionComponent?: React.ReactNode;
 }): JSX.Element {
-	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const { minTime, maxTime } = useAppTimeRange();
 
 	const celeryActiveTasksData = useMemo(
 		() => celeryActiveTasksWidgetData(minTime, maxTime),

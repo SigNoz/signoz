@@ -1,12 +1,9 @@
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
 import { render, screen, userEvent } from 'tests/test-utils';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { AppProvider } from 'providers/App/App';
 import { ErrorModalProvider } from 'providers/ErrorModalProvider';
 import MockQueryClientProvider from 'providers/test/MockQueryClientProvider';
-import store from 'store';
 import { mockAppLocation } from 'tests/router-mocks';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { EQueryType } from 'types/common/dashboard';
@@ -163,23 +160,21 @@ describe('WidgetGraphComponent', () => {
 		const { getByTestId, findByRole, getByText } = render(
 			<MockQueryClientProvider>
 				<ErrorModalProvider>
-					<Provider store={store}>
-						<AppProvider>
-							<WidgetGraphComponent
-								widget={mockProps.widget}
-								queryResponse={mockProps.queryResponse}
-								errorMessage={mockProps.errorMessage}
-								headerMenuList={mockProps.headerMenuList}
-								isWarning={mockProps.isWarning}
-								isFetchingResponse={mockProps.isFetchingResponse}
-								setRequestData={mockProps.setRequestData}
-								onClickHandler={mockProps.onClickHandler}
-								onDragSelect={mockProps.onDragSelect}
-								openTracesButton={mockProps.openTracesButton}
-								onOpenTraceBtnClick={mockProps.onOpenTraceBtnClick}
-							/>
-						</AppProvider>
-					</Provider>
+					<AppProvider>
+						<WidgetGraphComponent
+							widget={mockProps.widget}
+							queryResponse={mockProps.queryResponse}
+							errorMessage={mockProps.errorMessage}
+							headerMenuList={mockProps.headerMenuList}
+							isWarning={mockProps.isWarning}
+							isFetchingResponse={mockProps.isFetchingResponse}
+							setRequestData={mockProps.setRequestData}
+							onClickHandler={mockProps.onClickHandler}
+							onDragSelect={mockProps.onDragSelect}
+							openTracesButton={mockProps.openTracesButton}
+							onOpenTraceBtnClick={mockProps.onOpenTraceBtnClick}
+						/>
+					</AppProvider>
 				</ErrorModalProvider>
 			</MockQueryClientProvider>,
 		);

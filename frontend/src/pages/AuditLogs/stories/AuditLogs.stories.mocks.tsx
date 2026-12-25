@@ -235,7 +235,7 @@ export const auditLogsMocks = defineStoryMocks({
 	],
 	config: ({ linkedLog }) => ({
 		route: auditRoute(linkedLog),
-		reduxState: timeRangeState(),
+		appTime: timeRangeState(),
 	}),
 	effect: ({ format, maxLines, fontSize, columns, filtersPanel }) => {
 		useAuditLogsOptionsStore.setState({ showQuickFilters: filtersPanel });

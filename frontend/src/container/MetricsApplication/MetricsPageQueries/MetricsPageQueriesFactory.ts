@@ -9,7 +9,7 @@ import {
 	initialQueryBuilderFormValuesMap,
 } from 'constants/queryBuilder';
 import getStep from 'lib/getStep';
-import store from 'store';
+import { getAppTime } from 'store/globalTime/globalTimeStore';
 import { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
 import {
 	DataSource,
@@ -92,9 +92,9 @@ export const getQueryBuilderQueries = ({
 				dataSource === DataSource.METRICS
 					? null
 					: getStep({
-							end: store.getState().globalTime.maxTime,
+							end: getAppTime().maxTime,
 							inputFormat: 'ns',
-							start: store.getState().globalTime.minTime,
+							start: getAppTime().minTime,
 						}),
 			filters: {
 				items: filterItems[index],

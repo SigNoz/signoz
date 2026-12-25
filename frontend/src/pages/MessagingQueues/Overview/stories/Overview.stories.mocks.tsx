@@ -96,6 +96,6 @@ export const queueOverviewMocks = defineStoryMocks({
 	],
 	config: () => ({
 		route: ROUTES.MESSAGING_QUEUES_OVERVIEW,
-		reduxState: timeRangeState(),
+		appTime: timeRangeState(),
 	}),
 });

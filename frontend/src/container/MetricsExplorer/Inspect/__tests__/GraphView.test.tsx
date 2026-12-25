@@ -1,9 +1,6 @@
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MetrictypesTypeDTO } from 'api/generated/services/sigNoz.schemas';
-import store from 'store';
 import { AlignedData } from 'uplot';
 
 import GraphView from '../GraphView';
@@ -67,21 +64,13 @@ describe('GraphView', () => {
 	});
 
 	it('renders graph view by default', () => {
-		render(
-			<Provider store={store}>
-				<GraphView {...defaultProps} />
-			</Provider>,
-		);
+		render(<GraphView {...defaultProps} />);
 		expect(screen.getByRole('switch')).toBeInTheDocument();
 		expect(screen.getByText('Graph View')).toBeInTheDocument();
 	});
 
 	it('switches between graph and table view', async () => {
-		render(
-			<Provider store={store}>
-				<GraphView {...defaultProps} />
-			</Provider>,
-		);
+		render(<GraphView {...defaultProps} />);
 
 		const switchButton = screen.getByRole('switch');
 		expect(screen.getByText('Graph View')).toBeInTheDocument();
@@ -91,11 +80,7 @@ describe('GraphView', () => {
 	});
 
 	it('renders metric name and number of series', () => {
-		render(
-			<Provider store={store}>
-				<GraphView {...defaultProps} />
-			</Provider>,
-		);
+		render(<GraphView {...defaultProps} />);
 		expect(screen.getByText('test_metric')).toBeInTheDocument();
 		expect(screen.getByText('1 time series')).toBeInTheDocument();
 	});

@@ -1,5 +1,3 @@
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
 import { VirtuosoMockContext } from 'react-virtuoso';
 import {
 	act,
@@ -17,7 +15,6 @@ import { ErrorModalProvider } from 'providers/ErrorModalProvider';
 import { QueryBuilderContext } from 'providers/QueryBuilder';
 import MockQueryClientProvider from 'providers/test/MockQueryClientProvider';
 import TimezoneProvider from 'providers/Timezone';
-import store from 'store';
 import { TestRouter } from 'tests/router';
 import { QueryRangePayload } from 'types/api/metrics/getQueryRange';
 import { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
@@ -76,31 +73,29 @@ const renderContextLogRenderer = (): RenderResult => {
 	return render(
 		<TestRouter>
 			<TimezoneProvider>
-				<Provider store={store}>
-					<ErrorModalProvider>
-						<MockQueryClientProvider>
-							<QueryBuilderContext.Provider
-								value={
-									{
-										currentQuery: initialQueriesMap.traces,
-										handleRunQuery: mockHandleRunQuery,
-									} as any
-								}
+				<ErrorModalProvider>
+					<MockQueryClientProvider>
+						<QueryBuilderContext.Provider
+							value={
+								{
+									currentQuery: initialQueriesMap.traces,
+									handleRunQuery: mockHandleRunQuery,
+								} as any
+							}
+						>
+							<VirtuosoMockContext.Provider
+								value={{ viewportHeight: 300, itemHeight: 50 }}
 							>
-								<VirtuosoMockContext.Provider
-									value={{ viewportHeight: 300, itemHeight: 50 }}
-								>
-									<ContextLogRenderer
-										isEdit={defaultProps.isEdit}
-										query={defaultProps.query}
-										log={defaultProps.log}
-										filters={defaultProps.filters}
-									/>
-								</VirtuosoMockContext.Provider>
-							</QueryBuilderContext.Provider>
-						</MockQueryClientProvider>
-					</ErrorModalProvider>
-				</Provider>
+								<ContextLogRenderer
+									isEdit={defaultProps.isEdit}
+									query={defaultProps.query}
+									log={defaultProps.log}
+									filters={defaultProps.filters}
+								/>
+							</VirtuosoMockContext.Provider>
+						</QueryBuilderContext.Provider>
+					</MockQueryClientProvider>
+				</ErrorModalProvider>
 			</TimezoneProvider>
 		</TestRouter>,
 	);

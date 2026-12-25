@@ -1,5 +1,3 @@
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { QueryClient, QueryClientProvider } from 'react-query';
 import {
@@ -13,9 +11,6 @@ import { parseAsString, useQueryState } from 'nuqs';
 import { AppContext } from 'providers/App/App';
 import TimezoneProvider from 'providers/Timezone';
 import { QueryBuilderProvider } from 'providers/QueryBuilder';
-import configureStore from 'redux-mock-store';
-import thunk from 'redux-thunk';
-import store from 'store';
 import { getAppContextMock } from 'tests/test-utils';
 import { TestRouter } from 'tests/router';
 
@@ -31,8 +26,6 @@ const queryClient = new QueryClient({
 		mutations: { retry: false },
 	},
 });
-
-const mockStore = configureStore([thunk]);
 
 const mockSafeNavigate = jest.fn();
 jest.mock('hooks/useSafeNavigate', () => ({
@@ -96,23 +89,6 @@ function TestWrapper({
 		? `${initialPath}?${initialSearchParams}`
 		: initialPath;
 
-	const mockedStore = mockStore({
-		...store.getState(),
-		app: {
-			...store.getState().app,
-			role: 'ADMIN',
-			user: {
-				userId: 'test-user-id',
-				email: 'test@signoz.io',
-				name: 'TestUser',
-				profilePictureURL: '',
-				accessJwt: '',
-				refreshJwt: '',
-			},
-			isLoggedIn: true,
-		},
-	});
-
 	return (
 		<TestRouter initialRoute={initialEntry}>
 			<NuqsTestingAdapter
@@ -120,13 +96,11 @@ function TestWrapper({
 				onUrlUpdate={onUrlUpdate}
 			>
 				<QueryClientProvider client={queryClient}>
-					<Provider store={mockedStore}>
-						<AppContext.Provider value={getAppContextMock('ADMIN')}>
-							<TimezoneProvider>
-								<QueryBuilderProvider>{children}</QueryBuilderProvider>
-							</TimezoneProvider>
-						</AppContext.Provider>
-					</Provider>
+					<AppContext.Provider value={getAppContextMock('ADMIN')}>
+						<TimezoneProvider>
+							<QueryBuilderProvider>{children}</QueryBuilderProvider>
+						</TimezoneProvider>
+					</AppContext.Provider>
 				</QueryClientProvider>
 			</NuqsTestingAdapter>
 		</TestRouter>

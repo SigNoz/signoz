@@ -14,10 +14,7 @@ import {
 import { useNotifications } from 'hooks/useNotifications';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
-import { AppState } from 'store/reducers';
-import { GlobalReducer } from 'types/reducer/globalTime';
+import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 
 import { matchTypeForMode, modeFromRule } from '../configUtils';
 import { RuleMode } from '../types';
@@ -59,9 +56,7 @@ export function useVolumeControlConfig({
 }: UseVolumeControlConfigParams): UseVolumeControlConfigResult {
 	const { notifications } = useNotifications();
 	const queryClient = useQueryClient();
-	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const { minTime, maxTime } = useAppTimeRange();
 
 	const initial = useMemo(() => modeFromRule(existingRule), [existingRule]);
 	const [mode, setMode] = useState<RuleMode>(initial.mode);

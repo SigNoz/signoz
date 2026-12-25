@@ -146,7 +146,7 @@ export const pipelinesMocks = defineStoryMocks({
 	},
 	config: () => ({
 		route: ROUTES.LOGS_PIPELINES,
-		reduxState: timeRangeState(),
+		appTime: timeRangeState(),
 	}),
 });
 

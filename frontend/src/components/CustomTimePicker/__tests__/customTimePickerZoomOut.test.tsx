@@ -1,35 +1,17 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryParams } from 'constants/query';
+import { setAppTime, watchAppTime } from 'tests/appTime';
 import { mockAppLocation } from 'tests/router-mocks';
-import { GlobalReducer } from 'types/reducer/globalTime';
 
 import CustomTimePicker from '../CustomTimePicker';
 
 const MS_PER_MIN = 60 * 1000;
 const NOW_MS = 1705312800000;
 
-const mockDispatch = jest.fn();
 const mockSafeNavigate = jest.fn();
 const mockUrlQueryDelete = jest.fn();
 const mockUrlQuerySet = jest.fn();
-
-interface MockAppState {
-	globalTime: Pick<GlobalReducer, 'minTime' | 'maxTime'>;
-}
-
-jest.mock('react-redux', () => ({
-	useDispatch: (): jest.Mock => mockDispatch,
-	useSelector: (selector: (state: MockAppState) => unknown): unknown => {
-		const mockState: MockAppState = {
-			globalTime: {
-				minTime: (NOW_MS - 15 * MS_PER_MIN) * 1e6,
-				maxTime: NOW_MS * 1e6,
-			},
-		};
-		return selector(mockState);
-	},
-}));
 
 jest.mock('hooks/useSafeNavigate', () => ({
 	useSafeNavigate: (): { safeNavigate: jest.Mock } => ({
@@ -79,8 +61,15 @@ const defaultProps = {
 };
 
 describe('CustomTimePicker - zoom out button', () => {
+	let onApply: ReturnType<typeof watchAppTime>;
+
 	beforeEach(() => {
 		jest.clearAllMocks();
+		setAppTime({
+			minTime: (NOW_MS - 15 * MS_PER_MIN) * 1e6,
+			maxTime: NOW_MS * 1e6,
+		});
+		onApply = watchAppTime();
 		jest.spyOn(Date, 'now').mockReturnValue(NOW_MS);
 		mockAppLocation({ pathname: '/logs-explorer' });
 	});
@@ -119,7 +108,7 @@ describe('CustomTimePicker - zoom out button', () => {
 		const zoomOutBtn = screen.getByTestId('zoom-out-btn');
 		await userEvent.click(zoomOutBtn);
 
-		expect(mockDispatch).toHaveBeenCalled();
+		expect(onApply).toHaveBeenCalled();
 		expect(mockUrlQuerySet).toHaveBeenCalledWith(QueryParams.relativeTime, '45m');
 		expect(mockSafeNavigate).toHaveBeenCalledWith(
 			expect.stringMatching(/\/logs-explorer\?relativeTime=45m/),
@@ -138,7 +127,7 @@ describe('CustomTimePicker - zoom out button', () => {
 		expect(mockSafeNavigate).toHaveBeenCalledWith(
 			expect.stringMatching(/\/logs-explorer\?relativeTime=45m/),
 		);
-		expect(mockDispatch).toHaveBeenCalled();
+		expect(onApply).toHaveBeenCalled();
 	});
 
 	it('should delete activeLogId when zoom out is clicked', async () => {

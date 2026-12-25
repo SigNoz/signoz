@@ -1,7 +1,5 @@
 import { ReactElement, useEffect, useMemo } from 'react';
 import { QueryClient, QueryClientProvider } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
 import { render, RenderResult } from '@testing-library/react';
 import { safeNavigateMock } from '__tests__/safeNavigateMock';
 import {
@@ -21,14 +19,10 @@ import { AppContext } from 'providers/App/App';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
 import { QueryBuilderProvider } from 'providers/QueryBuilder';
 import TimezoneProvider from 'providers/Timezone';
-import configureStore from 'redux-mock-store';
-import thunk from 'redux-thunk';
-import store from 'store';
 import { TestRouter } from 'tests/router';
 import { getAppContextMock } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource } from 'types/common/queryBuilder';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { __setSearchParamsGetterForTest } from 'utils/getUnstableCurrentSearchParams';
 
 import { getSavedViewQuery } from '../utils/getSavedViewQuery';
@@ -159,25 +153,6 @@ export function viewUrl(
 	});
 }
 
-const mockStore = configureStore([thunk]);
-
-export function withGlobalTime(
-	ui: ReactElement,
-	globalTime: Partial<GlobalReducer>,
-): ReactElement {
-	const state = store.getState();
-	return (
-		<Provider
-			store={mockStore({
-				...state,
-				globalTime: { ...state.globalTime, ...globalTime },
-			})}
-		>
-			{ui}
-		</Provider>
-	);
-}
-
 // What the explorer page does around the header: writes its default query to a
 // bare url, and sets the provider's tab from the url (the provider alone seeds
 // it from the raw, still JSON-quoted param).
@@ -244,18 +219,16 @@ export function renderWithExplorerProviders(
 		<TestRouter initialRoute={initialUrl}>
 			<NuqsAdapter>
 				<QueryClientProvider client={queryClient}>
-					<Provider store={mockStore(store.getState())}>
-						<AppContext.Provider value={appContext}>
-							<TimezoneProvider>
-								<PreferenceContextProvider>
-									<QueryBuilderProvider>
-										<ExplorerShell dataSource={dataSource} />
-										{ui}
-									</QueryBuilderProvider>
-								</PreferenceContextProvider>
-							</TimezoneProvider>
-						</AppContext.Provider>
-					</Provider>
+					<AppContext.Provider value={appContext}>
+						<TimezoneProvider>
+							<PreferenceContextProvider>
+								<QueryBuilderProvider>
+									<ExplorerShell dataSource={dataSource} />
+									{ui}
+								</QueryBuilderProvider>
+							</PreferenceContextProvider>
+						</TimezoneProvider>
+					</AppContext.Provider>
 				</QueryClientProvider>
 			</NuqsAdapter>
 		</TestRouter>,

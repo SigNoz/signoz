@@ -7,8 +7,10 @@ import React, {
 	useState,
 } from 'react';
 import { useQueryClient } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux'; // old code, TODO: fix this correctly
+import {
+	useAppSelectedTime,
+	useAppTimeRange,
+} from 'store/globalTime/appTimeHooks';
 import { Loader, RefreshCw, Search } from '@signozhq/icons';
 import { Button, Input, Spin } from 'antd';
 import cx from 'classnames';
@@ -34,9 +36,7 @@ import useUrlQuery from 'hooks/useUrlQuery';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
 import GetMinMax from 'lib/getMinMax';
 import { isEmpty } from 'lodash-es';
-import { AppState } from 'store/reducers';
 import { Warning } from 'types/api';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { getGraphType } from 'utils/getGraphType';
 import { getSortedSeriesData } from 'utils/getSortedSeriesData';
 
@@ -63,11 +63,8 @@ function FullView({
 	setCurrentGraphRef,
 	enableDrillDown = false,
 }: FullViewProps): JSX.Element {
-	const {
-		selectedTime: globalSelectedTime,
-		minTime,
-		maxTime,
-	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
+	const { minTime, maxTime } = useAppTimeRange();
+	const globalSelectedTime = useAppSelectedTime();
 	const urlQuery = useUrlQuery();
 
 	const fullViewRef = useRef<HTMLDivElement>(null);

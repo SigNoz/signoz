@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useDispatch } from 'react-redux';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { useAppParams } from 'lib/router/useAppParams';
 import Col from 'periscope/components/Col/Col';
@@ -24,8 +22,10 @@ import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import useUrlQuery from 'hooks/useUrlQuery';
 import getStep from 'lib/getStep';
 import { navigate } from 'lib/router/navigation';
-import store from 'store';
-import { UpdateTimeInterval } from 'store/actions';
+import {
+	getAppTime,
+	updateTimeInterval,
+} from 'store/globalTime/globalTimeStore';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { EQueryType } from 'types/common/dashboard';
 import { v4 as uuid } from 'uuid';
@@ -57,7 +57,6 @@ function External(): JSX.Element {
 
 	const urlQuery = useUrlQuery();
 	const { pathname } = useAppLocation();
-	const dispatch = useDispatch();
 
 	const onDragSelect = useCallback(
 		(start: number, end: number) => {
@@ -70,10 +69,10 @@ function External(): JSX.Element {
 			navigate(generatedUrl);
 
 			if (startTimestamp !== endTimestamp) {
-				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
+				updateTimeInterval('custom', [startTimestamp, endTimestamp]);
 			}
 		},
-		[dispatch, pathname, urlQuery],
+		[pathname, urlQuery],
 	);
 
 	const tagFilterItems = useMemo(
@@ -152,9 +151,9 @@ function External(): JSX.Element {
 	const stepInterval = useMemo(
 		() =>
 			getStep({
-				end: store.getState().globalTime.maxTime,
+				end: getAppTime().maxTime,
 				inputFormat: 'ns',
-				start: store.getState().globalTime.minTime,
+				start: getAppTime().minTime,
 			}),
 		[],
 	);

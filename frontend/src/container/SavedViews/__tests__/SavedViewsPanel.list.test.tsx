@@ -3,6 +3,7 @@ import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
+import { setAppTime } from 'tests/appTime';
 import {
 	fireEvent,
 	screen,
@@ -21,7 +22,6 @@ import {
 	renderWithExplorerProviders,
 	urlParam,
 	viewUrl,
-	withGlobalTime,
 } from './savedViewsTestUtils';
 
 jest.mock('@signozhq/ui/toast', () => ({
@@ -108,14 +108,12 @@ describe('SavedViewsPanel list', () => {
 
 	it('links each row to its view in the current time range', async () => {
 		mockSavedViewsApi([mine, alsoMine]);
+		setAppTime({ selectedTime: '1h' });
 		renderWithExplorerProviders(
-			withGlobalTime(
-				<SavedViewsPanel
-					source={SavedviewtypesSourceDTO.traces}
-					onClose={jest.fn()}
-				/>,
-				{ selectedTime: '1h' },
-			),
+			<SavedViewsPanel
+				source={SavedviewtypesSourceDTO.traces}
+				onClose={jest.fn()}
+			/>,
 			explorerUrl(PATH, {}),
 		);
 

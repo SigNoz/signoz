@@ -50,7 +50,7 @@ The full list is [`.claude/rules/frontend-tests.md`](../../../.claude/rules/fron
 - Pin time only when asserting relative dates; avoid global fake timers otherwise.
 
 Repo-specific reasons:
-- The harness wires Redux, React Query, i18n, timezone, preferences, so importing from RTL directly bypasses critical providers.
+- The harness wires React Query, i18n, timezone, preferences, so importing from RTL directly bypasses critical providers.
 - Some infra deps are globally mocked (e.g., `uplot`) to keep tests fast and stable.
 - `jest.environment.cjs` keeps library CSS (antd's runtime styles, CodeMirror's theme, `@signozhq/ui`'s injected modules) out of the document, as `moduleNameMapper` already does for the app's own stylesheets. jsdom matches every rule on each `getComputedStyle` call, so with them loaded a role query took up to half a second.
 - Nothing is hidden by CSS in tests. A closed antd popover stays in the DOM, so unmount it on close (`destroyTooltipOnHide`) when a test checks that it closed. Base UI keeps slider thumbs at `visibility: hidden` until it measures layout, which jsdom never does, so query them with `{ hidden: true }`.

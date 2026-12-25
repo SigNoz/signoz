@@ -1,6 +1,8 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import {
+	useAppSelectedTime,
+	useAppTimeRange,
+} from 'store/globalTime/appTimeHooks';
 import { Histogram, RefreshCw } from '@signozhq/icons';
 import { KnownContextTargetKindDTO } from '@signozhq/noz-client';
 import { AppLink } from 'lib/router/AppLink';
@@ -13,8 +15,6 @@ import useErrorNotification from 'hooks/useErrorNotification';
 import { useQueryService } from 'hooks/useQueryService';
 import useResourceAttribute from 'hooks/useResourceAttribute';
 import { convertRawQueriesToTraceSelectedTags } from 'hooks/useResourceAttribute/utils';
-import { AppState } from 'store/reducers';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { Tags } from 'hooks/useResourceAttribute/types';
 
 import './ServiceTopLevelOperations.styles.scss';
@@ -29,10 +29,8 @@ export default function ServiceTopLevelOperations(): JSX.Element {
 		},
 	});
 
-	const { maxTime, minTime, selectedTime } = useSelector<
-		AppState,
-		GlobalReducer
-	>((state) => state.globalTime);
+	const { maxTime, minTime } = useAppTimeRange();
+	const selectedTime = useAppSelectedTime();
 	const servicename = decodeURIComponent(encodedServiceName || '');
 	const { queries } = useResourceAttribute();
 	const selectedTags = useMemo(
