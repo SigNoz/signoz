@@ -201,7 +201,7 @@ function AllErrors(): JSX.Element {
 		>
 			{formatTimezoneAdjustedTimestamp(
 				value,
-				DATE_TIME_FORMATS.UK_DATETIME_SECONDS,
+				DATE_TIME_FORMATS.ISO_DATETIME_SECONDS,
 			)}
 		</Typography>
 	);
