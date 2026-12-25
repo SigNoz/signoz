@@ -1,11 +1,6 @@
 package logpipelinetypes
 
-import (
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
-	"github.com/SigNoz/signoz/pkg/valuer"
-)
-
-var OperatorKindJSONParser = OperatorKind{valuer.NewString("json_parser")}
+import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 
 type JSONParserSpec struct {
 	ParseFrom        telemetrytypes.TelemetryFieldKey `json:"parseFrom" description:"The field to parse. Defaults to the whole body."`

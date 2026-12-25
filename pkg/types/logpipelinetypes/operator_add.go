@@ -2,11 +2,8 @@ package logpipelinetypes
 
 import (
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
-	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/expr-lang/expr/parser"
 )
-
-var OperatorKindAdd = OperatorKind{valuer.NewString("add")}
 
 type AddSpec struct {
 	Field telemetrytypes.TelemetryFieldKey `json:"field" required:"true" description:"The field to set."`

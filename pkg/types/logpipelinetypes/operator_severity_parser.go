@@ -1,11 +1,6 @@
 package logpipelinetypes
 
-import (
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
-	"github.com/SigNoz/signoz/pkg/valuer"
-)
-
-var OperatorKindSeverityParser = OperatorKind{valuer.NewString("severity_parser")}
+import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 
 type SeverityParserSpec struct {
 	ParseFrom     telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to read the severity from."`

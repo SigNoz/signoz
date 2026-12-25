@@ -1,11 +1,6 @@
 package logpipelinetypes
 
-import (
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
-	"github.com/SigNoz/signoz/pkg/valuer"
-)
-
-var OperatorKindMove = OperatorKind{valuer.NewString("move")}
+import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 
 type MoveSpec struct {
 	From telemetrytypes.TelemetryFieldKey `json:"from" required:"true" description:"The field to move."`
