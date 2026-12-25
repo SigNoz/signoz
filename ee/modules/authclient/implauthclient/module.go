@@ -62,12 +62,7 @@ func (module *module) Create(ctx context.Context, orgID valuer.UUID, postable *a
 		return nil, err
 	}
 
-	storable, err := authtypes.NewStorableAuthClient(client)
-	if err != nil {
-		return nil, err
-	}
-
-	if err := module.store.Create(ctx, storable); err != nil {
+	if err := module.store.Create(ctx, authtypes.NewStorableAuthClient(client)); err != nil {
 		return nil, err
 	}
 
@@ -88,12 +83,7 @@ func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.U
 		return err
 	}
 
-	storable, err := authtypes.NewStorableAuthClient(client)
-	if err != nil {
-		return err
-	}
-
-	return module.store.Update(ctx, storable)
+	return module.store.Update(ctx, authtypes.NewStorableAuthClient(client))
 }
 
 func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {

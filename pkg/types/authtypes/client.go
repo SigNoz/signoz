@@ -132,12 +132,7 @@ func NewCustomAuthClient(orgID valuer.UUID, postable *PostableAuthClient, domain
 	return newAuthClient(postable.Name, postable.DisplayName, AuthClientTypeCustom, clientID, postable.RedirectURIs, postable.GrantTypes, true, enabled, orgID)
 }
 
-func NewStorableAuthClient(client *AuthClient) (*StorableAuthClient, error) {
-	// A managed auth client's templates are lost once resolved.
-	if err := client.ErrIfManaged(); err != nil {
-		return nil, err
-	}
-
+func NewStorableAuthClient(client *AuthClient) *StorableAuthClient {
 	redirectURIs := make([]string, len(client.RedirectURIs))
 	for index, redirectURI := range client.RedirectURIs {
 		redirectURIs[index] = redirectURI.String()
@@ -155,7 +150,7 @@ func NewStorableAuthClient(client *AuthClient) (*StorableAuthClient, error) {
 		ConsentRequired: client.ConsentRequired,
 		Enabled:         client.Enabled,
 		OrgID:           client.OrgID,
-	}, nil
+	}
 }
 
 // NewAuthClientFromStorable skips invalid redirect URIs, such as one built from a URL that is not configured.
