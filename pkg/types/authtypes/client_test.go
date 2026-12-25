@@ -2,6 +2,7 @@ package authtypes
 
 import (
 	"encoding/json"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -176,6 +177,79 @@ func TestAuthClientGetPutRoundTrip(t *testing.T) {
 	assert.Equal(t, client.GrantTypes, *updatable.GrantTypes)
 	require.NotNil(t, updatable.Enabled)
 	assert.False(t, *updatable.Enabled)
+}
+
+func TestNewAuthClientFromStorable(t *testing.T) {
+	testCases := []struct {
+		name                 string
+		clientType           AuthClientType
+		redirectURI          string
+		mcpURL               *url.URL
+		expectedRedirectURIs []string
+		expectedMessage      string
+	}{
+		{
+			name:                 "Managed_PrefixAndTrailingSlash",
+			clientType:           AuthClientTypeManaged,
+			redirectURI:          "{{.MCPURL}}/oauth/callback",
+			mcpURL:               &url.URL{Scheme: "https", Host: "obs.example.com", Path: "/signoz/mcp/"},
+			expectedRedirectURIs: []string{"https://obs.example.com/signoz/mcp/oauth/callback"},
+		},
+		{
+			name:                 "Managed_MCPURLUnset_Skipped",
+			clientType:           AuthClientTypeManaged,
+			redirectURI:          "{{.MCPURL}}/oauth/callback",
+			mcpURL:               nil,
+			expectedRedirectURIs: []string{},
+		},
+		{
+			name:            "Managed_Function_Error",
+			clientType:      AuthClientTypeManaged,
+			redirectURI:     "{{printf .MCPURL}}/oauth/callback",
+			mcpURL:          &url.URL{Scheme: "https", Host: "mcp.example.com", Path: "/mcp"},
+			expectedMessage: "must contain only text and fields",
+		},
+		{
+			name:            "Managed_Condition_Error",
+			clientType:      AuthClientTypeManaged,
+			redirectURI:     "{{if .MCPURL}}https://example.com{{end}}/oauth/callback",
+			mcpURL:          &url.URL{Scheme: "https", Host: "mcp.example.com", Path: "/mcp"},
+			expectedMessage: "must contain only text and fields",
+		},
+		{
+			name:            "Managed_UnknownField_Error",
+			clientType:      AuthClientTypeManaged,
+			redirectURI:     "{{.Unknown}}/oauth/callback",
+			mcpURL:          &url.URL{Scheme: "https", Host: "mcp.example.com", Path: "/mcp"},
+			expectedMessage: "can't evaluate field Unknown",
+		},
+		{
+			name:                 "Custom_Template_NotExecuted",
+			clientType:           AuthClientTypeCustom,
+			redirectURI:          "https://example.com/{{.MCPURL}}",
+			mcpURL:               &url.URL{Scheme: "https", Host: "mcp.example.com", Path: "/mcp"},
+			expectedRedirectURIs: []string{"https://example.com/{{.MCPURL}}"},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			client, err := NewAuthClientFromStorable(&StorableAuthClient{Type: testCase.clientType, RedirectURIs: []string{testCase.redirectURI}}, NewAuthClientTemplateData(testCase.mcpURL))
+
+			if testCase.expectedMessage != "" {
+				require.Error(t, err)
+				assert.Contains(t, err.Error(), testCase.expectedMessage)
+				return
+			}
+
+			require.NoError(t, err)
+			redirectURIs := make([]string, len(client.RedirectURIs))
+			for index, redirectURI := range client.RedirectURIs {
+				redirectURIs[index] = redirectURI.String()
+			}
+			assert.Equal(t, testCase.expectedRedirectURIs, redirectURIs)
+		})
+	}
 }
 
 func TestAuthClientUpdate(t *testing.T) {

@@ -8,7 +8,7 @@ from wiremock.resources.mappings import Mapping
 
 from fixtures import types
 from fixtures.auth import USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD, add_license
-from fixtures.authclient import AUTH_CLIENT_BASE, AUTH_CLIENT_DOMAIN, create_auth_client, delete_auth_client, find_auth_client_by_name, get_auth_client
+from fixtures.authclient import AUTH_CLIENT_BASE, AUTH_CLIENT_DOMAIN, MCP_URL, create_auth_client, delete_auth_client, find_auth_client_by_name, get_auth_client
 from fixtures.oauth import create_auth_code, create_auth_request, create_oauth_token, new_pkce_pair
 
 _EXTERNAL_URL = "http://localhost:8080"
@@ -69,13 +69,24 @@ def test_server_metadata(signoz: types.SigNoz) -> None:
     }
 
 
+@pytest.mark.parametrize(
+    ("client_name", "display_name", "client_type", "redirect_uri"),
+    [
+        pytest.param(_CLIENT_NAME, "OAuth client", "custom", _REDIRECT_URI, id="custom"),
+        pytest.param("signoz-mcp", "SigNoz MCP", "managed", f"{MCP_URL}/oauth/callback", id="managed_mcp"),
+    ],
+)
 def test_authorization_code_flow(
     signoz: types.SigNoz,
     create_user_admin: types.Operation,  # pylint: disable=unused-argument
     get_token: Callable[[str, str], str],
+    client_name: str,
+    display_name: str,
+    client_type: str,
+    redirect_uri: str,
 ) -> None:
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
-    client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, _CLIENT_NAME)["id"])["clientId"]
+    client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, client_name)["id"])["clientId"]
     verifier, challenge = new_pkce_pair()
 
     response = requests.get(
@@ -83,7 +94,7 @@ def test_authorization_code_flow(
         params={
             "response_type": "code",
             "client_id": client_id,
-            "redirect_uri": _REDIRECT_URI,
+            "redirect_uri": redirect_uri,
             "code_challenge": challenge,
             "code_challenge_method": "S256",
             "state": "flow-state",
@@ -103,8 +114,8 @@ def test_authorization_code_flow(
     )
     assert response.status_code == HTTPStatus.OK, response.text
     assert response.json()["data"]["id"] == auth_request_id
-    assert response.json()["data"]["redirectURI"] == _REDIRECT_URI
-    assert response.json()["data"]["authClient"] == {"clientId": client_id, "displayName": "OAuth client", "type": "custom", "consentRequired": True}
+    assert response.json()["data"]["redirectURI"] == redirect_uri
+    assert response.json()["data"]["authClient"] == {"clientId": client_id, "displayName": display_name, "type": client_type, "consentRequired": True}
 
     response = requests.post(
         signoz.self.host_configs["8080"].get(f"/api/v1/auth_requests/{auth_request_id}/codes"),
@@ -113,11 +124,11 @@ def test_authorization_code_flow(
     )
     assert response.status_code == HTTPStatus.CREATED, response.text
     redirect_url = urlparse(response.json()["data"]["redirectURL"])
-    assert f"{redirect_url.scheme}://{redirect_url.netloc}{redirect_url.path}" == _REDIRECT_URI
+    assert f"{redirect_url.scheme}://{redirect_url.netloc}{redirect_url.path}" == redirect_uri
     assert parse_qs(redirect_url.query)["state"] == ["flow-state"]
     code = parse_qs(redirect_url.query)["code"][0]
 
-    exchange = {"grant_type": "authorization_code", "code": code, "code_verifier": verifier, "redirect_uri": _REDIRECT_URI, "client_id": client_id}
+    exchange = {"grant_type": "authorization_code", "code": code, "code_verifier": verifier, "redirect_uri": redirect_uri, "client_id": client_id}
     response = requests.post(signoz.self.host_configs["8080"].get("/oauth/token"), data=exchange, timeout=5)
     assert response.status_code == HTTPStatus.OK, response.text
     assert response.headers["Cache-Control"] == "no-store"
