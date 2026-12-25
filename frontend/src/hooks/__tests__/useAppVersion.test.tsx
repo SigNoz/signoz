@@ -1,4 +1,3 @@
-import { HelmetProvider } from 'react-helmet-async';
 import AppLayout from 'container/AppLayout';
 import Version from 'container/Version';
 import { useAppVersion } from 'hooks/useAppVersion';
@@ -66,13 +65,13 @@ describe('useAppVersion', () => {
 	it('requests each endpoint once for layout, side nav and version page', async () => {
 		server.use(...versionHandlers(200));
 		const { findByDisplayValue } = render(
-			<HelmetProvider>
+			<>
 				<CmdKProvider>
 					<AppLayout>
 						<Version />
 					</AppLayout>
 				</CmdKProvider>
-			</HelmetProvider>,
+			</>,
 		);
 
 		await expect(findByDisplayValue('v1.0.0')).resolves.toBeInTheDocument();
