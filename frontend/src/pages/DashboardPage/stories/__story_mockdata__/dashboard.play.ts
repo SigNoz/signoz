@@ -5,10 +5,7 @@
 
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
-import {
-	blurActiveElement,
-	findCodeEditor,
-} from '@/storybook/play/codeEditor';
+import { blurActiveElement, findCodeEditor } from '@/storybook/play/codeEditor';
 
 import { dashboardDurationError } from '../../DashboardContainer/utils/dashboardDuration';
 import {
