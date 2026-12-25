@@ -132,10 +132,10 @@ func TestLogPipelineCompile(t *testing.T) {
 	}{
 		{
 			name:      "ChainsEnabledOperators",
-			filter:    `resource["service.name"] == "checkout"`,
+			filter:    `resource.service.name = 'checkout'`,
 			operators: []LogPipelineOperator{remove("Drop A", &enabled), remove("b", &disabled), remove("c", &enabled)},
 			expected: []StanzaOperator{
-				{Type: "router", ID: "router_signoz", Routes: []StanzaRoute{{Output: "checkout-drop-a", Expr: `resource["service.name"] == "checkout"`}}, Default: "noop"},
+				{Type: "router", ID: "router_signoz", Routes: []StanzaRoute{{Output: "checkout-drop-a", Filter: `resource.service.name = 'checkout'`}}, Default: "noop"},
 				{Type: "remove", ID: "checkout-drop-a", Output: "checkout-c", Field: `attributes["Drop A"]`, If: `attributes["Drop A"] != nil`},
 				{Type: "remove", ID: "checkout-c", Field: `attributes["c"]`, If: `attributes["c"] != nil`},
 				{Type: "noop", ID: "noop"},
@@ -143,24 +143,24 @@ func TestLogPipelineCompile(t *testing.T) {
 		},
 		{
 			name:      "NoEnabledOperators",
-			filter:    "true",
+			filter:    "attribute.a EXISTS",
 			operators: []LogPipelineOperator{remove("a", &disabled)},
 		},
 		{
-			name:      "FilterNotBool",
-			filter:    `"checkout"`,
+			name:      "FilterNotComparison",
+			filter:    `'checkout'`,
 			operators: []LogPipelineOperator{remove("a", &enabled)},
-			errMsg:    "filter: expected bool, but got string",
+			errMsg:    `filter: "'checkout'" is not a comparison`,
 		},
 		{
 			name:      "OperatorIDsCollide",
-			filter:    "true",
+			filter:    "attribute.a EXISTS",
 			operators: []LogPipelineOperator{remove("drop a", &enabled), remove("Drop-A", &disabled)},
 			errMsg:    `spec.operators[1].name: "Drop-A" gives the same operator id as spec.operators[0]`,
 		},
 		{
 			name:      "OperatorNameWithoutLetters",
-			filter:    "true",
+			filter:    "attribute.a EXISTS",
 			operators: []LogPipelineOperator{remove("!!", &enabled)},
 			errMsg:    "spec.operators[0].name: must contain a letter or a digit",
 		},
@@ -184,7 +184,7 @@ func TestLogPipelineCompile(t *testing.T) {
 func TestNewCollectorConfig(t *testing.T) {
 	enabled := true
 	newPipeline := func(name string, state State) *LogPipeline {
-		return &LogPipeline{Name: name, State: state, Filter: "true", Spec: LogPipelineSpec{Operators: []LogPipelineOperator{
+		return &LogPipeline{Name: name, State: state, Filter: "body EXISTS", Spec: LogPipelineSpec{Operators: []LogPipelineOperator{
 			{Name: "a", Enabled: &enabled, Config: OperatorEnvelope{Kind: OperatorKindRemove, Spec: &RemoveSpec{Field: attributeField("a")}}},
 		}}}
 	}
@@ -205,7 +205,7 @@ func TestNewCollectorConfig(t *testing.T) {
               id: router_signoz
               routes:
                 - output: alpha-a
-                  expr: "true"
+                  filter: body EXISTS
               default: noop
             - type: remove
               id: alpha-a
@@ -219,7 +219,7 @@ func TestNewCollectorConfig(t *testing.T) {
               id: router_signoz
               routes:
                 - output: zeta-a
-                  expr: "true"
+                  filter: body EXISTS
               default: noop
             - type: remove
               id: zeta-a
@@ -247,10 +247,8 @@ service:
 		},
 		{
 			name:      "InvalidPipeline",
-			pipelines: []*LogPipeline{{Name: "broken", State: StateEnabled, Filter: "1 +", Spec: newPipeline("x", StateEnabled).Spec}},
-			errMsg: `pipeline "broken": filter: unexpected token EOF (1:3)
- | 1 +
- | ..^`,
+			pipelines: []*LogPipeline{{Name: "broken", State: StateEnabled, Filter: "service.name = 'x'", Spec: newPipeline("x", StateEnabled).Spec}},
+			errMsg:    `pipeline "broken": filter: service.name: fields are resource.<key>, attribute.<key>, body, body.<path>, severity_text and severity_number`,
 		},
 	}
 

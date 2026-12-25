@@ -26,7 +26,7 @@ type ListableLogPipeline struct {
 	DisplayName string `json:"displayName" required:"true" description:"The name shown to people."`
 	Description string `json:"description" required:"true" description:"What the pipeline is for. Empty when not set."`
 	State       State  `json:"state" required:"true" description:"Only an enabled pipeline runs on collectors."`
-	Filter      string `json:"filter" required:"true" description:"The expression that selects the logs the pipeline processes."`
+	Filter      string `json:"filter" required:"true" description:"Selects the logs the pipeline processes, such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'. Conditions are field, operator and value, joined by AND, OR and NOT (...). Fields are resource.<key>, attribute.<key>, body, body.<path>, severity_text and severity_number; operators are =, !=, <, <=, >, >=, IN [...], NOT IN [...], CONTAINS, NOT CONTAINS, REGEXP, NOT REGEXP, EXISTS and NOT EXISTS."`
 }
 
 type ListableLogPipelines struct {

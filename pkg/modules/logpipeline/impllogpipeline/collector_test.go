@@ -29,7 +29,7 @@ func TestValidateCollectorConfig(t *testing.T) {
 		require.NoError(t, json.Unmarshal([]byte(operators), &spec))
 		require.NoError(t, spec.Validate())
 
-		config, err := logpipelinetypes.NewCollectorConfig([]*logpipelinetypes.LogPipeline{{Name: name, State: logpipelinetypes.StateEnabled, Filter: `resource["service.name"] == "checkout"`, Spec: spec}}, logpipelinetypes.CompileContext{MaxFlatteningDepth: 1})
+		config, err := logpipelinetypes.NewCollectorConfig([]*logpipelinetypes.LogPipeline{{Name: name, State: logpipelinetypes.StateEnabled, Filter: `resource.service.name = 'checkout'`, Spec: spec}}, logpipelinetypes.CompileContext{MaxFlatteningDepth: 1})
 		require.NoError(t, err)
 		return config
 	}

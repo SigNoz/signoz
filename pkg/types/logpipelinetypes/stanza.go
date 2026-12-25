@@ -45,5 +45,6 @@ type StanzaParseFrom struct {
 
 type StanzaRoute struct {
 	Output string `yaml:"output"`
-	Expr   string `yaml:"expr"`
+	Expr   string `yaml:"expr,omitempty"`
+	Filter string `yaml:"filter,omitempty"`
 }

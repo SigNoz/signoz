@@ -14,7 +14,7 @@ LOG_PIPELINES_BASE = "/api/v2/log_pipelines"
 CONTENT = {
     "displayName": "Checkout logs",
     "description": "Drops passwords from the checkout logs.",
-    "filter": 'resource["service.name"] == "checkout"',
+    "filter": "resource.service.name = 'checkout'",
     "spec": {
         "operators": [{"name": "drop-password", "enabled": True, "config": {"kind": "remove", "spec": {"field": {"name": "password", "fieldContext": "attribute"}}}}],
     },
@@ -95,7 +95,7 @@ def test_name_is_unique(
 @pytest.mark.parametrize(
     "content",
     [
-        pytest.param({**CONTENT, "filter": '"checkout"'}, id="filter_not_bool"),
+        pytest.param({**CONTENT, "filter": "service.name = 'checkout'"}, id="filter_without_context"),
         pytest.param(
             {
                 **CONTENT,
