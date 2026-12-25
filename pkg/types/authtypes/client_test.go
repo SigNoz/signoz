@@ -57,6 +57,43 @@ func TestNewAuthClient(t *testing.T) {
 	}
 }
 
+func TestNewManagedAuthClient(t *testing.T) {
+	orgID := valuer.MustNewUUID("019b8b36-5ca7-7f5d-9a96-d0994f08a2ca")
+
+	testCases := []struct {
+		name            string
+		clientName      string
+		redirectURIs    []string
+		consentRequired bool
+		expectedMessage string
+	}{
+		{name: "ConsentRequired", clientName: "signoz-mcp", redirectURIs: []string{"{{.MCPURL}}/oauth/callback"}, consentRequired: true},
+		{name: "ConsentNotRequired", clientName: "signoz-web", redirectURIs: []string{"{{.MCPURL}}/oauth/callback"}, consentRequired: false},
+		{name: "UnprefixedName_Error", clientName: "lens", redirectURIs: []string{"{{.MCPURL}}/oauth/callback"}, expectedMessage: "must start with"},
+		{name: "InvalidName_Error", clientName: "signoz-", redirectURIs: []string{"{{.MCPURL}}/oauth/callback"}, expectedMessage: "name must contain"},
+		{name: "NoRedirectURIs_Error", clientName: "signoz-mcp", redirectURIs: nil, expectedMessage: "at least 1 redirect URI"},
+		{name: "InvalidTemplate_Error", clientName: "signoz-mcp", redirectURIs: []string{"{{.Unknown}}/oauth/callback"}, expectedMessage: "can't evaluate field Unknown"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			client, err := NewManagedAuthClient(testCase.clientName, "SigNoz", testCase.redirectURIs, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}, "signozauthclient.com", testCase.consentRequired, orgID)
+
+			if testCase.expectedMessage != "" {
+				require.Error(t, err)
+				assert.Contains(t, err.Error(), testCase.expectedMessage)
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, AuthClientTypeManaged, client.Type)
+			assert.Equal(t, testCase.clientName+".signozauthclient.com", client.ClientID)
+			assert.Equal(t, testCase.redirectURIs, client.RedirectURIs)
+			assert.Equal(t, testCase.consentRequired, client.ConsentRequired)
+		})
+	}
+}
+
 func TestNewCustomAuthClient(t *testing.T) {
 	orgID := valuer.MustNewUUID("019b8b36-5ca7-7f5d-9a96-d0994f08a2ca")
 

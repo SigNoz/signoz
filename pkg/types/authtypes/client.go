@@ -112,6 +112,51 @@ func NewAuthClientGrantTypes(grantTypes []AuthClientGrantType) ([]AuthClientGran
 	return slices.Clone(grantTypes), nil
 }
 
+func NewManagedAuthClient(name, displayName string, redirectURIs []string, grantTypes []AuthClientGrantType, domain string, consentRequired bool, orgID valuer.UUID) (*StorableAuthClient, error) {
+	if !strings.HasPrefix(name, authClientManagedNamePrefix) {
+		return nil, errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "managed auth client name must start with %q", authClientManagedNamePrefix)
+	}
+
+	if !authClientNameRegex.MatchString(name) {
+		return nil, errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "name must contain only lowercase letters (a-z) and hyphens (-), start and end with a letter, and be at most 50 characters long")
+	}
+
+	if strings.TrimSpace(displayName) == "" {
+		return nil, errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "displayName is required")
+	}
+
+	if len(redirectURIs) == 0 {
+		return nil, errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "managed auth client must have at least 1 redirect URI")
+	}
+
+	for _, redirectURI := range redirectURIs {
+		if _, err := (AuthClientTemplateData{}).execute(redirectURI); err != nil {
+			return nil, err
+		}
+	}
+
+	grantTypes, err := NewAuthClientGrantTypes(grantTypes)
+	if err != nil {
+		return nil, err
+	}
+
+	now := time.Now()
+
+	return &StorableAuthClient{
+		Identifiable:    types.Identifiable{ID: valuer.GenerateUUID()},
+		TimeAuditable:   types.TimeAuditable{CreatedAt: now, UpdatedAt: now},
+		Name:            name,
+		DisplayName:     displayName,
+		Type:            AuthClientTypeManaged,
+		ClientID:        name + "." + domain,
+		RedirectURIs:    redirectURIs,
+		GrantTypes:      grantTypes,
+		ConsentRequired: consentRequired,
+		Enabled:         true,
+		OrgID:           orgID,
+	}, nil
+}
+
 func NewCustomAuthClient(orgID valuer.UUID, postable *PostableAuthClient, domain string) (*AuthClient, error) {
 	if postable == nil {
 		return nil, errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "input is nil")

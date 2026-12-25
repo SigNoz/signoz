@@ -62,7 +62,12 @@ func (module *module) ListByClientID(ctx context.Context, clientID string) ([]*a
 }
 
 func (module *module) CreateManaged(ctx context.Context, orgID valuer.UUID) error {
-	for _, storable := range authtypes.NewManagedAuthClients(module.config.Domain, orgID) {
+	storables, err := authtypes.NewManagedAuthClients(module.config.Domain, orgID)
+	if err != nil {
+		return err
+	}
+
+	for _, storable := range storables {
 		if err := module.store.Create(ctx, storable); err != nil {
 			return err
 		}

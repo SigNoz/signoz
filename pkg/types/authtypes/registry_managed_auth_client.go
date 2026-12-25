@@ -1,11 +1,6 @@
 package authtypes
 
-import (
-	"time"
-
-	"github.com/SigNoz/signoz/pkg/types"
-	"github.com/SigNoz/signoz/pkg/valuer"
-)
+import "github.com/SigNoz/signoz/pkg/valuer"
 
 // ManagedAuthClients are created for every new org. An entry added later also needs a migration for
 // existing orgs. RedirectURIs are templates over AuthClientTemplateData.
@@ -27,26 +22,17 @@ type ManagedAuthClient struct {
 	ConsentRequired bool
 }
 
-func NewManagedAuthClients(domain string, orgID valuer.UUID) []*StorableAuthClient {
-	now := time.Now()
-
+func NewManagedAuthClients(domain string, orgID valuer.UUID) ([]*StorableAuthClient, error) {
 	clients := make([]*StorableAuthClient, len(ManagedAuthClients))
 
 	for index, managed := range ManagedAuthClients {
-		clients[index] = &StorableAuthClient{
-			Identifiable:    types.Identifiable{ID: valuer.GenerateUUID()},
-			TimeAuditable:   types.TimeAuditable{CreatedAt: now, UpdatedAt: now},
-			Name:            managed.Name,
-			DisplayName:     managed.DisplayName,
-			Type:            AuthClientTypeManaged,
-			ClientID:        managed.Name + "." + domain,
-			RedirectURIs:    managed.RedirectURIs,
-			GrantTypes:      managed.GrantTypes,
-			ConsentRequired: managed.ConsentRequired,
-			Enabled:         true,
-			OrgID:           orgID,
+		client, err := NewManagedAuthClient(managed.Name, managed.DisplayName, managed.RedirectURIs, managed.GrantTypes, domain, managed.ConsentRequired, orgID)
+		if err != nil {
+			return nil, err
 		}
+
+		clients[index] = client
 	}
 
-	return clients
+	return clients, nil
 }
