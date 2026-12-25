@@ -9,6 +9,7 @@ import { preloadRoute } from 'AppRoutes/preloadRoute';
 import getLocalStorageApi from 'api/browser/localstorage/get';
 import { AxiosError } from 'axios';
 import { LOCALSTORAGE } from 'constants/localStorage';
+import { persistBootQueries } from 'lib/bootQueryCache';
 import { configureOverlayScrollbars } from 'lib/configureOverlayScrollbars';
 import { getCurrentLocation } from 'lib/router/navigation';
 import { NuqsAdapter } from 'nuqs/adapters/react-router/v7';
@@ -54,6 +55,8 @@ const queryClient = new QueryClient({
 		mutations: { networkMode: 'offlineFirst' },
 	},
 });
+
+persistBootQueries(queryClient);
 
 const searchParams = (children: ReactNode): ReactNode => (
 	<NuqsAdapter>{children}</NuqsAdapter>
