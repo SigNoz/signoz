@@ -371,6 +371,26 @@
           {
             "name": "motion/react",
             "message": "[motion] motion was removed for bundle size. Animate with CSS transitions or @keyframes."
+          },
+          {
+            "name": "@visx/group",
+            "message": "[bundle] @visx was removed. Use an SVG <g transform> instead."
+          },
+          {
+            "name": "@visx/hierarchy",
+            "message": "[bundle] @visx was removed. Use d3-hierarchy instead."
+          },
+          {
+            "name": "@visx/shape",
+            "message": "[bundle] @visx was removed. Use d3-shape instead."
+          },
+          {
+            "name": "@visx/tooltip",
+            "message": "[bundle] @visx was removed. Use PortalTooltip and usePortalTooltip from lib/visualization instead."
+          },
+          {
+            "name": "motion/react-client",
+            "message": "[motion] motion/react-client is for React Server Components only. Use 'motion/react' instead — it provides the same exports and works correctly in client-side SPAs."
           }
         ]
       }
