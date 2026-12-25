@@ -29,7 +29,9 @@ const authRequest = (consentRequired: boolean): GetAuthRequest200 => ({
 	data: {
 		id: AUTH_REQUEST_ID,
 		expiresAt: '2099-01-01T00:00:00Z',
+		redirectURI: 'https://client.example.com/callback',
 		authClient: {
+			clientId: 'acme.signozauthclient.com',
 			displayName: 'Test Client',
 			type: AuthtypesAuthClientTypeDTO.custom,
 			consentRequired,

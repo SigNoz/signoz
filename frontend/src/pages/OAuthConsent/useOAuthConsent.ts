@@ -7,16 +7,13 @@ import {
 import type APIError from 'types/api/error';
 import { toAPIError } from 'utils/errorUtils';
 
+import { MISSING_AUTH_REQUEST_ERROR } from './constants';
 import type {
 	ConsentDecision,
 	UseOAuthConsentArgs,
 	UseOAuthConsentReturn,
 } from './types';
-import {
-	getConsentStatus,
-	MISSING_AUTH_REQUEST_ERROR,
-	redirectToAuthClient,
-} from './utils';
+import { getConsentStatus, redirectToAuthClient } from './utils';
 
 export function useOAuthConsent({
 	authRequestId,

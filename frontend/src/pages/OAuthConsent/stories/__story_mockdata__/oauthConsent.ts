@@ -10,6 +10,8 @@ import {
 
 export const AUTH_REQUEST_ID = '019b5a10-7c1e-7f3a-9a53-0d6a4f1f2c11';
 
+const AUTH_CLIENT_ID = 'acme.signozauthclient.com';
+
 export const AUTH_CLIENT_TYPES = ['managed', 'custom'] as const;
 
 export type AuthClientType = (typeof AUTH_CLIENT_TYPES)[number];
@@ -27,7 +29,9 @@ export const authRequestResponse = (
 	data: {
 		id: AUTH_REQUEST_ID,
 		expiresAt: '2099-01-01T00:00:00Z',
+		redirectURI: 'https://client.example.com/callback',
 		authClient: {
+			clientId: AUTH_CLIENT_ID,
 			displayName: DISPLAY_NAMES[type],
 			type: AuthtypesAuthClientTypeDTO[type],
 			consentRequired,
