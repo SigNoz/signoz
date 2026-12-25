@@ -91,7 +91,7 @@ export const QueryCancelled: Story = {
 	args: { dataState: 'loading' },
 	play: async ({ canvasElement }): Promise<void> => {
 		await userEvent.click(
-			await within(canvasElement).findByText(/cancel/i, undefined, untilLoaded),
+			await within(canvasElement).findByText('Cancel', undefined, untilLoaded),
 		);
 
 		await screen.findByText(/query cancelled/i, undefined, untilLoaded);

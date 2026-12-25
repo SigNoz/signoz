@@ -369,6 +369,15 @@ export const dashboardsListMocks = defineStoryMocks({
 			),
 		),
 
+		// Hovering a row preloads the dashboard it opens.
+		rest.get('http://localhost/api/v2/dashboards/:id', (req, res, ctx) => {
+			const { status, data } = writtenDashboard();
+			return res(
+				ctx.status(200),
+				ctx.json({ status, data: { ...data, id: String(req.params.id) } }),
+			);
+		}),
+
 		rest.get(
 			'http://localhost/api/v2/dashboard_views',
 			response.json(() => dashboardViewsResponse(values.savedViews)),

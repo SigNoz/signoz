@@ -38,6 +38,7 @@ import {
 	STORY_USER_EMAIL,
 } from '../../../DashboardsListPage/stories/__story_mockdata__/orgUsers';
 import {
+	alertRuleByIdResponse,
 	alertRulesResponse,
 	RULE_MAX,
 	RULE_STATE_CHOICES,
@@ -237,6 +238,19 @@ export const alertRulesMocks = defineStoryMocks({
 		rest.get(
 			'http://localhost/api/v3/users',
 			response.json((req) => orgUsersResponse(req.url.searchParams)),
+		),
+
+		// Hovering a row preloads the rule it opens.
+		rest.get('http://localhost/api/v2/rules/:id', (req, res, ctx) =>
+			res(
+				ctx.status(200),
+				ctx.json(
+					alertRuleByIdResponse(String(req.params.id), {
+						severity: values.ruleSeverity,
+						state: values.ruleState,
+					}),
+				),
+			),
 		),
 
 		rest.get('http://localhost/api/v2/rule_views', (_req, res, ctx) =>

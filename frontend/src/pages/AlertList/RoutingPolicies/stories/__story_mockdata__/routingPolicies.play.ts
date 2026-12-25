@@ -156,7 +156,9 @@ export const submitEmptyForm = async (context: PlayContext): Promise<void> => {
 	const save = await screen.findByTestId('routing-policy-save');
 	await expectDisabled(save, false);
 	await userEvent.click(save);
-	await screen.findByText('Please provide a name for the routing policy');
+	await screen.findByText('Please provide a name for the routing policy', {
+		selector: '[data-slot="field-row-text"]',
+	});
 };
 
 export const createPolicy = async (context: PlayContext): Promise<void> => {

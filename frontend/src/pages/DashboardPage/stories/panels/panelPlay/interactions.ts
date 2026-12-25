@@ -25,7 +25,7 @@ export const filterLegend = async (
 		{},
 		PANEL_LOAD,
 	);
-	await userEvent.type(search, SEARCH_TERM);
+	await userEvent.type(within(search).getByRole('textbox'), SEARCH_TERM);
 	await waitFor(async () => {
 		const rows = root.querySelectorAll('[data-legend-item-id]');
 		await expect(rows).toHaveLength(1);

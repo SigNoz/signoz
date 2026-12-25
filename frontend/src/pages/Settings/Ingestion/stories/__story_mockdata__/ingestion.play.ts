@@ -118,7 +118,7 @@ export const submitRejectedKey = async ({
 	await submitCreateKey(dialog);
 	await screen.findByText(
 		'An ingestion key with this name already exists.',
-		undefined,
+		{ selector: '[data-slot="toast-description"]' },
 		untilLoaded,
 	);
 };

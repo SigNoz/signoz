@@ -165,7 +165,9 @@ export const submitEmptyForm = async (context: PlayContext): Promise<void> => {
 	const save = await saveButton();
 	await expectLocked(save, false);
 	await userEvent.click(save);
-	await screen.findByText('Please enter Name');
+	await screen.findByText('Please enter Name', {
+		selector: '[data-slot="field-row-text"]',
+	});
 };
 
 export const expectListDenied = async ({
