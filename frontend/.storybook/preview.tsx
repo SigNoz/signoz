@@ -214,7 +214,13 @@ const preview: Preview = {
 							'Keyboard Shortcuts',
 						],
 						'Auth',
-						['Login', 'Sign Up', 'Forgot Password', 'Reset Password'],
+						[
+							'Login',
+							'Sign Up',
+							'Forgot Password',
+							'Reset Password',
+							'OAuth Consent',
+						],
 						'System',
 						[
 							'Status',

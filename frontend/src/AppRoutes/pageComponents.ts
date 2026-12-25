@@ -145,6 +145,10 @@ export const ForgotPassword = Loadable(
 	() => import(/* webpackChunkName: "ForgotPassword" */ 'pages/ForgotPassword'),
 );
 
+export const OAuthConsent = Loadable(
+	() => import(/* webpackChunkName: "OAuthConsent" */ 'pages/OAuthConsent'),
+);
+
 export const UnAuthorized = Loadable(
 	() => import(/* webpackChunkName: "UnAuthorized" */ 'pages/UnAuthorized'),
 );

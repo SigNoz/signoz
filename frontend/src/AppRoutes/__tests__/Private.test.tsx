@@ -419,6 +419,20 @@ describe('PrivateRoute', () => {
 			await assertRedirectsTo(ROUTES.LOGIN);
 		});
 
+		it('should save the query string with the pathname before redirecting to login', async () => {
+			const consentRoute = `${ROUTES.OAUTH_CONSENT}?req=some-auth-request`;
+
+			renderPrivateRoute({
+				initialRoute: consentRoute,
+				appContext: { isLoggedIn: false },
+			});
+
+			await assertRedirectsTo(ROUTES.LOGIN);
+			expect(mockLocalStorage[LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT]).toBe(
+				consentRoute,
+			);
+		});
+
 		it('should redirect to login for /services route when not logged in', async () => {
 			renderPrivateRoute({
 				initialRoute: ROUTES.APPLICATION,
@@ -1796,6 +1810,7 @@ describe('PrivateRoute', () => {
 				path: ROUTES.INTEGRATIONS_DETAIL.replace(':integrationId', 'aws'),
 				deniedRoles: DENIED_ROLES,
 			},
+			OAUTH_CONSENT: { path: ROUTES.OAUTH_CONSENT, deniedRoles: DENIED_ROLES },
 		};
 
 		const authzRouteRolePairs: [string, string, ROLES][] = Object.entries(
