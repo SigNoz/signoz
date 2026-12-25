@@ -103,6 +103,7 @@ export function useOAuthConsent({
 			decisionError,
 		}),
 		authClient,
+		redirectURI: data?.data.redirectURI,
 		error,
 		pendingDecision,
 		onApprove,

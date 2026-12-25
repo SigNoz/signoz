@@ -17,6 +17,7 @@ export interface UseOAuthConsentArgs {
 export interface UseOAuthConsentReturn {
 	status: ConsentStatus;
 	authClient: AuthtypesGettableAuthRequestAuthClientDTO | undefined;
+	redirectURI: string | undefined;
 	error: APIError | undefined;
 	pendingDecision: ConsentDecision | undefined;
 	onApprove: () => void;

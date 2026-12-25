@@ -88,7 +88,7 @@ describe('OAuthConsent', () => {
 		redirectSpy.mockRestore();
 	});
 
-	it('names the client, its type and the signed-in user', async () => {
+	it('shows the signed-in user and the details of the request', async () => {
 		mockAuthRequest();
 		renderPage();
 
@@ -101,6 +101,12 @@ describe('OAuthConsent', () => {
 			'does-not-matter@signoz.io',
 		);
 		expect(screen.getByTestId('oauth-consent-type')).toHaveTextContent('custom');
+		expect(screen.getByTestId('oauth-consent-client-id')).toHaveTextContent(
+			'acme.signozauthclient.com',
+		);
+		expect(screen.getByTestId('oauth-consent-redirect-uri')).toHaveTextContent(
+			'https://client.example.com/callback',
+		);
 	});
 
 	it('sends the user back with a code on Allow', async () => {

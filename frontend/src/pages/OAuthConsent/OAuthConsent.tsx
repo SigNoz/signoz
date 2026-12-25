@@ -17,6 +17,7 @@ function OAuthConsent(): JSX.Element {
 	const {
 		status,
 		authClient,
+		redirectURI,
 		error,
 		pendingDecision,
 		onApprove,
@@ -67,9 +68,10 @@ function OAuthConsent(): JSX.Element {
 					</div>
 				)}
 
-				{status === 'prompt' && authClient && (
+				{status === 'prompt' && authClient && redirectURI && (
 					<ConsentPrompt
 						authClient={authClient}
+						redirectURI={redirectURI}
 						email={user.email}
 						error={error}
 						pendingDecision={pendingDecision}

@@ -1,18 +1,19 @@
 import { KeyRound } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
-import { Typography } from '@signozhq/ui/typography';
 import type { AuthtypesGettableAuthRequestAuthClientDTO } from 'api/generated/services/sigNoz.schemas';
 import AuthError from 'components/AuthError/AuthError';
 import type APIError from 'types/api/error';
 
 import styles from '../OAuthConsent.module.scss';
 import type { ConsentDecision } from '../types';
+import ConsentDetail from './ConsentDetail';
 import ConsentHeader from './ConsentHeader';
 
 const DECISION_PENDING = 'Your answer is being sent';
 
 interface ConsentPromptProps {
 	authClient: AuthtypesGettableAuthRequestAuthClientDTO;
+	redirectURI: string;
 	email: string;
 	error: APIError | undefined;
 	pendingDecision: ConsentDecision | undefined;
@@ -22,6 +23,7 @@ interface ConsentPromptProps {
 
 function ConsentPrompt({
 	authClient,
+	redirectURI,
 	email,
 	error,
 	pendingDecision,
@@ -37,58 +39,26 @@ function ConsentPrompt({
 			/>
 
 			<dl className={styles.card}>
-				<div className={styles.detail}>
-					<dt>
-						<Typography
-							variant="label"
-							size="base"
-							weight="regular"
-							color="secondary"
-							as="span"
-							textOverflow="wrap"
-						>
-							Signed in as
-						</Typography>
-					</dt>
-					<dd className={styles.detailValue} data-testid="oauth-consent-email">
-						<Typography
-							variant="paragraph"
-							size="base"
-							weight="regular"
-							color="main"
-							as="span"
-							textOverflow="wrap"
-						>
-							{email}
-						</Typography>
-					</dd>
-				</div>
-				<div className={styles.detail}>
-					<dt>
-						<Typography
-							variant="label"
-							size="base"
-							weight="regular"
-							color="secondary"
-							as="span"
-							textOverflow="wrap"
-						>
-							Type
-						</Typography>
-					</dt>
-					<dd className={styles.detailValue} data-testid="oauth-consent-type">
-						<Typography
-							variant="paragraph"
-							size="base"
-							weight="regular"
-							color="main"
-							as="span"
-							textOverflow="wrap"
-						>
-							{authClient.type}
-						</Typography>
-					</dd>
-				</div>
+				<ConsentDetail
+					label="Signed in as"
+					value={email}
+					testId="oauth-consent-email"
+				/>
+				<ConsentDetail
+					label="Type"
+					value={authClient.type}
+					testId="oauth-consent-type"
+				/>
+				<ConsentDetail
+					label="Client ID"
+					value={authClient.clientId}
+					testId="oauth-consent-client-id"
+				/>
+				<ConsentDetail
+					label="Redirect URI"
+					value={redirectURI}
+					testId="oauth-consent-redirect-uri"
+				/>
 			</dl>
 
 			{error && <AuthError error={error} />}
