@@ -150,6 +150,7 @@ These habits cover the rest:
   - A field error is in the page twice, once for screen readers: narrow it with `{ selector: '[data-slot="field-row-text"]' }`.
   - A toast's message is in the page twice as well: narrow it with `{ selector: '[data-slot="toast-description"]' }`.
   - An `Input`'s test id sits on its frame, and typing into the frame does nothing: use `within(frame).getByRole('textbox')`. The legend filter play typed into nothing for that reason.
+  - When a focused element goes away inside a dialog, the dialog takes the focus again one frame later: `await new Promise(requestAnimationFrame)` before the next step. The ingestion tag play failed about 1 run in 24 without it.
   - A `Button` with `loading` ignores clicks: wait until it has no `aria-busy="true"`, as the service detail download play does.
   - A confirmation is an `alertdialog`, not a `dialog`.
   - A disabled row or button gives its reason in a tooltip, not in `aria-description`: hover it and find the text.

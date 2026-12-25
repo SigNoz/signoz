@@ -181,6 +181,8 @@ export async function addTag(
 ): Promise<void> {
 	await userEvent.click(await dialog.findByRole('button', { name: /New Tag/ }));
 	await userEvent.keyboard(`${tag}{Enter}`);
+	// The dialog takes the focus back one frame after the input goes away.
+	await new Promise(requestAnimationFrame);
 }
 
 export async function submitCreateKey(
