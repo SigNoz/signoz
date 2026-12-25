@@ -927,7 +927,7 @@ describe('TanStackTableView Integration', () => {
 				expect(screen.getByText('Item 1')).toBeInTheDocument();
 			});
 
-			// Virtuoso will call onEndReached based on scroll position
+			// The table calls onEndReached based on scroll position
 			// In mock context, we verify the prop is wired correctly
 			expect(onEndReached).toBeDefined();
 		});

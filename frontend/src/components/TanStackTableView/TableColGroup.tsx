@@ -3,7 +3,7 @@ import type { Table } from '@tanstack/react-table';
 import type { TableColumnDef } from './types';
 import { getColumnWidthStyle, getFillColumnIndex } from './utils';
 
-export function VirtuosoTableColGroup<TData>({
+export function TableColGroup<TData>({
 	columns,
 	table,
 }: {

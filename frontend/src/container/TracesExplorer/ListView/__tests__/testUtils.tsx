@@ -2,8 +2,8 @@ import { ENVIRONMENT } from 'constants/env';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
-import { VirtuosoMockContext } from 'react-virtuoso';
 import { setAppTime } from 'tests/appTime';
+import { TableLayoutProvider } from 'tests/TableLayoutProvider';
 import { render } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
@@ -96,13 +96,13 @@ export const renderListView = (
 	setAppTime({ loading: false });
 
 	return render(
-		<VirtuosoMockContext.Provider value={{ viewportHeight, itemHeight: 54 }}>
+		<TableLayoutProvider viewportHeight={viewportHeight} rowHeight={54}>
 			<ListView
 				isFilterApplied={false}
 				setWarning={jest.fn()}
 				setIsLoadingQueries={jest.fn()}
 			/>
-		</VirtuosoMockContext.Provider>,
+		</TableLayoutProvider>,
 		{},
 		{
 			initialRoute: route,

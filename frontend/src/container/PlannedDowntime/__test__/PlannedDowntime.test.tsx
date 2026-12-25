@@ -1,5 +1,4 @@
 import { UseQueryResult } from 'react-query';
-import { VirtuosoMockContext } from 'react-virtuoso';
 import type {
 	ListDowntimeSchedules200,
 	RenderErrorResponseDTO,
@@ -11,6 +10,7 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import type { ErrorType } from 'api/generatedAPIInstance';
 import { mockAppLocation, mockNavigate } from 'tests/router-mocks';
+import { TableLayoutProvider } from 'tests/TableLayoutProvider';
 import {
 	render,
 	screen,
@@ -43,9 +43,9 @@ const RESIZE_HANDLE_TITLE = 'Drag to resize column';
 
 function renderPage(): void {
 	render(
-		<VirtuosoMockContext.Provider value={{ viewportHeight: 800, itemHeight: 46 }}>
+		<TableLayoutProvider viewportHeight={800} rowHeight={46}>
 			<PlannedDowntime />
-		</VirtuosoMockContext.Provider>,
+		</TableLayoutProvider>,
 	);
 }
 

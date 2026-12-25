@@ -1,4 +1,4 @@
-import type { VirtuosoHandle } from 'react-virtuoso';
+import type { VirtualListHandle } from 'components/VirtualList/types';
 import { renderHook } from 'tests/test-utils';
 
 import type { Message } from '../../../types';
@@ -24,22 +24,15 @@ const followUp: Message = {
 };
 
 const scrollToIndex = jest.fn() as jest.MockedFunction<
-	VirtuosoHandle['scrollToIndex']
+	VirtualListHandle['scrollToIndex']
 >;
-const virtuoso: VirtuosoHandle = {
-	scrollToIndex,
-	scrollIntoView: jest.fn(),
-	scrollTo: jest.fn(),
-	scrollBy: jest.fn(),
-	autoscrollToBottom: jest.fn(),
-};
+const list: VirtualListHandle = { scrollToIndex };
 
 function renderScrollToSent(initial: Message[]): {
 	rerender: (messages: Message[]) => void;
 } {
 	return renderHook(
-		(messages: Message[]) =>
-			useScrollToSentMessage({ current: virtuoso }, messages),
+		(messages: Message[]) => useScrollToSentMessage({ current: list }, messages),
 		{ initialProps: initial },
 	);
 }

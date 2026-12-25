@@ -1,5 +1,4 @@
 import React from 'react';
-import { VirtuosoMockContext } from 'react-virtuoso';
 import { ENVIRONMENT } from 'constants/env';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
@@ -19,6 +18,7 @@ import {
 	userEvent,
 	waitFor,
 } from 'tests/test-utils';
+import { mockVirtualListLayout } from 'tests/virtualListLayout';
 import { IBuilderQuery, Query } from 'types/api/queryBuilder/queryBuilderData';
 import { QueryRangePayloadV5 } from 'types/api/v5/queryRange';
 import { v4 as uuid } from 'uuid';
@@ -190,8 +190,10 @@ describe.skip('LogsExplorerViews Pagination', () => {
 		// Clean up mock state completely
 	});
 
+	mockVirtualListLayout({ viewportHeight: 500, itemHeight: 100 });
+
 	it('should fetch next page with correct payload when scrolled to end', async () => {
-		// Define item height and viewport height for Virtuoso mock
+		// Define item height and viewport height, as mocked above
 		const itemHeight = 100;
 		const viewportHeight = 500;
 		// Get the initial number of items from the mock response
@@ -202,11 +204,7 @@ describe.skip('LogsExplorerViews Pagination', () => {
 		const targetScrollTop = totalHeight - viewportHeight;
 
 		act(() => {
-			render(
-				<VirtuosoMockContext.Provider value={{ viewportHeight, itemHeight }}>
-					<LogsExplorer />
-				</VirtuosoMockContext.Provider>,
-			);
+			render(<LogsExplorer />);
 		});
 
 		// Wait for the initial data load to complete (pending_data_placeholder disappears)
@@ -222,9 +220,7 @@ describe.skip('LogsExplorerViews Pagination', () => {
 		verifyPayload({ payload: firstPayload, expectedOffset: 0 });
 
 		// Wait for the scrollable element to be available and simulate scrolling
-		const scrollableElement = await screen.findByTestId(
-			'logs-list-virtuoso-scroller',
-		);
+		const scrollableElement = await screen.findByTestId('logs-list-scroller');
 
 		// Set the scrollTop property to simulate scrolling to the calculated end position
 		scrollableElement.scrollTop = targetScrollTop;
@@ -360,19 +356,9 @@ function LogsExplorerWithMockContext({
 		[currentQuery, stagedQuery, handleRunQuery],
 	);
 
-	const virtuosoContextValue = React.useMemo(
-		() => ({
-			viewportHeight: 500,
-			itemHeight: 100,
-		}),
-		[],
-	);
-
 	return (
 		<AllTheProviders queryBuilderOverrides={contextValue as any}>
-			<VirtuosoMockContext.Provider value={virtuosoContextValue}>
-				<LogsExplorer />
-			</VirtuosoMockContext.Provider>
+			<LogsExplorer />
 		</AllTheProviders>
 	);
 }

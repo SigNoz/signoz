@@ -32,7 +32,7 @@ const makeItem = (id: string): FlatItem<{ id: string }> => ({
 	row: { original: { id }, id } as never,
 });
 
-const virtuosoAttrs = {
+const rowAttrs = {
 	'data-index': 0,
 	'data-item-index': 0,
 	'data-known-size': 40,
@@ -56,7 +56,7 @@ describe('TanStackCustomTableRow', () => {
 			<table>
 				<tbody>
 					<TanStackCustomTableRow
-						{...virtuosoAttrs}
+						{...rowAttrs}
 						item={makeItem('1')}
 						context={baseContext}
 					/>
@@ -76,11 +76,7 @@ describe('TanStackCustomTableRow', () => {
 		render(
 			<table>
 				<tbody>
-					<TanStackCustomTableRow
-						{...virtuosoAttrs}
-						item={makeItem('1')}
-						context={ctx}
-					/>
+					<TanStackCustomTableRow {...rowAttrs} item={makeItem('1')} context={ctx} />
 				</tbody>
 			</table>,
 		);
@@ -95,11 +91,7 @@ describe('TanStackCustomTableRow', () => {
 		render(
 			<table>
 				<tbody>
-					<TanStackCustomTableRow
-						{...virtuosoAttrs}
-						item={makeItem('1')}
-						context={ctx}
-					/>
+					<TanStackCustomTableRow {...rowAttrs} item={makeItem('1')} context={ctx} />
 				</tbody>
 			</table>,
 		);
@@ -114,11 +106,7 @@ describe('TanStackCustomTableRow', () => {
 		render(
 			<table>
 				<tbody>
-					<TanStackCustomTableRow
-						{...virtuosoAttrs}
-						item={item}
-						context={baseContext}
-					/>
+					<TanStackCustomTableRow {...rowAttrs} item={item} context={baseContext} />
 				</tbody>
 			</table>,
 		);
@@ -131,7 +119,7 @@ describe('TanStackCustomTableRow', () => {
 				<table>
 					<tbody>
 						<TanStackCustomTableRow
-							{...virtuosoAttrs}
+							{...rowAttrs}
 							item={makeItem('1')}
 							context={baseContext}
 						/>
@@ -148,7 +136,7 @@ describe('TanStackCustomTableRow', () => {
 				<table>
 					<tbody>
 						<TanStackCustomTableRow
-							{...virtuosoAttrs}
+							{...rowAttrs}
 							item={makeItem('1')}
 							context={baseContext}
 						/>
@@ -161,13 +149,13 @@ describe('TanStackCustomTableRow', () => {
 		});
 	});
 
-	describe('virtuoso integration', () => {
+	describe('virtual row attributes', () => {
 		it('forwards data-index attribute to tr element', () => {
 			render(
 				<table>
 					<tbody>
 						<TanStackCustomTableRow
-							{...virtuosoAttrs}
+							{...rowAttrs}
 							item={makeItem('1')}
 							context={baseContext}
 						/>
@@ -183,7 +171,7 @@ describe('TanStackCustomTableRow', () => {
 				<table>
 					<tbody>
 						<TanStackCustomTableRow
-							{...virtuosoAttrs}
+							{...rowAttrs}
 							item={makeItem('1')}
 							context={baseContext}
 						/>
@@ -199,7 +187,7 @@ describe('TanStackCustomTableRow', () => {
 				<table>
 					<tbody>
 						<TanStackCustomTableRow
-							{...virtuosoAttrs}
+							{...rowAttrs}
 							item={makeItem('1')}
 							context={baseContext}
 						/>
@@ -221,7 +209,7 @@ describe('TanStackCustomTableRow', () => {
 				<table>
 					<tbody>
 						<TanStackCustomTableRow
-							{...virtuosoAttrs}
+							{...rowAttrs}
 							item={makeItem('1')}
 							context={ctx}
 						/>
@@ -241,7 +229,7 @@ describe('TanStackCustomTableRow', () => {
 				<table>
 					<tbody>
 						<TanStackCustomTableRow
-							{...virtuosoAttrs}
+							{...rowAttrs}
 							item={makeItem('1')}
 							context={ctx}
 						/>

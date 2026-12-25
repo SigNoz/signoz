@@ -1,18 +1,18 @@
-import { ReactNode, useCallback, useMemo } from 'react';
-import { Virtuoso } from 'react-virtuoso';
+import { ReactNode, useCallback } from 'react';
+import VirtualList from 'components/VirtualList/VirtualList';
 
 import ThreadPageLoader from './ThreadPageLoader';
 import { ThreadSpan } from './types';
 
 import styles from './ThreadSpanList.module.scss';
 
-// Virtuoso needs a positive index it can decrease as older spans are prepended.
-const FIRST_ITEM_INDEX_BASE = 1_000_000;
-const LOAD_AHEAD_PX = 200;
+const ESTIMATED_SPAN_HEIGHT = 320;
+const SPANS_AHEAD = 2;
+
+const getSpanKey = (_: number, span: ThreadSpan): string => span.span_id;
 
 interface ThreadSpanListProps {
 	spans: ThreadSpan[];
-	spansAboveFirstPage: number;
 	initialSpanIndex?: number;
 	hasNextPage: boolean;
 	hasPreviousPage: boolean;
@@ -25,7 +25,6 @@ interface ThreadSpanListProps {
 
 function ThreadSpanList({
 	spans,
-	spansAboveFirstPage,
 	initialSpanIndex,
 	hasNextPage,
 	hasPreviousPage,
@@ -47,15 +46,36 @@ function ThreadSpanList({
 		}
 	}, [hasPreviousPage, isFetchingPreviousPage, fetchPreviousPage]);
 
-	const components = useMemo(
-		() => ({
-			Header: (): JSX.Element | null =>
-				hasPreviousPage || isFetchingPreviousPage ? (
+	const renderItem = useCallback(
+		(_: number, span: ThreadSpan): JSX.Element => (
+			<div className={styles.item}>{renderSpan(span)}</div>
+		),
+		[renderSpan],
+	);
+
+	return (
+		<VirtualList
+			className={styles.list}
+			data-testid="thread-span-list"
+			data={spans}
+			getItemKey={getSpanKey}
+			itemContent={renderItem}
+			estimatedItemSize={ESTIMATED_SPAN_HEIGHT}
+			overscan={SPANS_AHEAD}
+			initialLocation={
+				initialSpanIndex === undefined ? undefined : { index: initialSpanIndex }
+			}
+			keepPositionOnPrepend
+			onStartReached={handleStartReached}
+			onEndReached={handleEndReached}
+			header={
+				(hasPreviousPage || isFetchingPreviousPage) && (
 					<div className={styles.item}>
 						<ThreadPageLoader testId="thread-loading-previous" />
 					</div>
-				) : null,
-			Footer: (): JSX.Element => (
+				)
+			}
+			footer={
 				<div className={styles.footer}>
 					{isFetchingNextPage && (
 						<div className={styles.item}>
@@ -63,30 +83,7 @@ function ThreadSpanList({
 						</div>
 					)}
 				</div>
-			),
-		}),
-		[hasPreviousPage, isFetchingPreviousPage, isFetchingNextPage],
-	);
-
-	return (
-		<Virtuoso
-			className={styles.list}
-			data-testid="thread-span-list"
-			data={spans}
-			// 0 is allowed, negative is not (Virtuoso warns); the base fits 1,000,000 prepended spans.
-			firstItemIndex={FIRST_ITEM_INDEX_BASE - spansAboveFirstPage}
-			// Omitted, not undefined: an explicit undefined blanks the list, and 0 resets an early scroll.
-			{...(initialSpanIndex === undefined
-				? {}
-				: { initialTopMostItemIndex: initialSpanIndex })}
-			increaseViewportBy={LOAD_AHEAD_PX}
-			computeItemKey={(_, span): string => span.span_id}
-			itemContent={(_, span): JSX.Element => (
-				<div className={styles.item}>{renderSpan(span)}</div>
-			)}
-			startReached={handleStartReached}
-			endReached={handleEndReached}
-			components={components}
+			}
 		/>
 	);
 }

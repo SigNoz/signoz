@@ -1,27 +1,12 @@
 import type React from 'react';
-import type { LegendItem } from 'lib/uPlotV2/config/types';
 import { StackMode } from 'lib/uPlotV2/config/types';
 import { render, screen, userEvent } from 'tests/test-utils';
+import { mockVirtualListLayout } from 'tests/virtualListLayout';
 
 import Distribution from '../Distribution';
 import type { DistributionSeries } from '../types';
 
-// The shared Legend virtualises its items; render them all so they are queryable.
-jest.mock('react-virtuoso', () => ({
-	VirtuosoGrid: ({
-		data,
-		itemContent,
-	}: {
-		data: LegendItem[];
-		itemContent: (index: number, item: LegendItem) => React.ReactNode;
-	}): JSX.Element => (
-		<div>
-			{data.map((item, index) => (
-				<div key={item.seriesIndex}>{itemContent(index, item)}</div>
-			))}
-		</div>
-	),
-}));
+mockVirtualListLayout({ viewportHeight: 10_000, itemHeight: 24 });
 
 const BUCKETS = [5, 10, 100, 1000];
 

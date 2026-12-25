@@ -7,7 +7,7 @@
 	@include scrollbar;
 }
 
-// Room around the thread lives in its rows: Virtuoso measures only rows, so padding outside them leaves its scrolls short.
+// Room around the thread lives in its rows: the list measures only rows, so padding outside them leaves its scrolls short.
 .row.first {
 	padding-top: var(--spacing-12);
 }

@@ -1,4 +1,4 @@
-import type { ComponentProps, CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import {
 	forwardRef,
 	memo,
@@ -9,8 +9,6 @@ import {
 	useMemo,
 	useRef,
 } from 'react';
-import type { TableComponents } from 'react-virtuoso';
-import { TableVirtuoso, TableVirtuosoHandle } from 'react-virtuoso';
 import { Loader } from '@signozhq/icons';
 import { DndContext, pointerWithin } from '@dnd-kit/core';
 import {
@@ -30,19 +28,19 @@ import { Spin } from 'antd';
 import cx from 'classnames';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 
+import { TableColGroup } from './TableColGroup';
 import TanStackCustomTableRow from './TanStackCustomTableRow';
 import TanStackHeaderRow from './TanStackHeaderRow';
 import {
 	ColumnVisibilitySync,
-	TableLoadingSync,
 	TanStackTableStateProvider,
 } from './TanStackTableStateContext';
 import {
-	FlatItem,
 	SortState,
 	TableRowContext,
 	TanStackTableHandle,
 	TanStackTableProps,
+	VirtualTableHandle,
 } from './types';
 import { chromePerformanceMeasureTanstackTable } from './perfDevtools';
 import { useColumnDnd } from './useColumnDnd';
@@ -58,7 +56,7 @@ import {
 	buildTanstackColumnDef,
 	getFillColumnIndex,
 } from './utils';
-import { VirtuosoTableColGroup } from './VirtuosoTableColGroup';
+import VirtualTable from './VirtualTable';
 
 import tableStyles from './TanStackTable.module.scss';
 import viewStyles from './TanStackTableView.module.scss';
@@ -68,8 +66,6 @@ const COLUMN_DND_AUTO_SCROLL = {
 	layoutShiftCompensation: false as const,
 	threshold: { x: 0.2, y: 0 },
 };
-
-const INCREASE_VIEWPORT_BY = { top: 500, bottom: 500 };
 
 const noopColumnVisibility = (): void => {};
 
@@ -126,7 +122,7 @@ function TanStackTableInner<TData, TItemKey = string>(
 
 	const renderStart = chromePerformanceNow();
 
-	const virtuosoRef = useRef<TableVirtuosoHandle | null>(null);
+	const virtualTableRef = useRef<VirtualTableHandle | null>(null);
 	const isDarkMode = useIsDarkMode();
 
 	const {
@@ -305,12 +301,6 @@ function TanStackTableInner<TData, TItemKey = string>(
 		},
 	});
 
-	// Keep refs to avoid recreating virtuosoComponents on every resize/render
-	const tableRef = useRef(table);
-	tableRef.current = table;
-	const columnsRef = useRef(effectiveColumns);
-	columnsRef.current = effectiveColumns;
-
 	const tableRows = table.getRowModel().rows;
 
 	const { flatItems, flatIndexForActiveRow } = useFlatItems({
@@ -329,18 +319,19 @@ function TanStackTableInner<TData, TItemKey = string>(
 		? pagination?.total || 0
 		: prevTotalCountRef.current;
 
-	useEffect(() => {
+	// Before paint, so a table that opens on a deep row does not show its top first.
+	useLayoutEffect(() => {
 		if (flatIndexForActiveRow < 0) {
 			return;
 		}
-		virtuosoRef.current?.scrollToIndex({
+		virtualTableRef.current?.scrollToIndex({
 			index: flatIndexForActiveRow,
 			align: 'center',
 			behavior: 'auto',
 		});
 	}, [flatIndexForActiveRow]);
 
-	useResetScroll(virtuosoRef, resetScrollKey);
+	useResetScroll(virtualTableRef, resetScrollKey);
 
 	const { sensors, columnIds, handleDragEnd } = useColumnDnd({
 		columns: effectiveColumns,
@@ -392,7 +383,7 @@ function TanStackTableInner<TData, TItemKey = string>(
 		[effectiveVisibility, columnIds],
 	);
 
-	const virtuosoContext = useMemo<TableRowContext<TData, TItemKey>>(
+	const rowContext = useMemo<TableRowContext<TData, TItemKey>>(
 		() => ({
 			getRowStyle,
 			getRowClassName,
@@ -482,43 +473,21 @@ function TanStackTableInner<TData, TItemKey = string>(
 		setOrderBy,
 	]);
 
-	const handleEndReached = useCallback(
-		(index: number): void => {
-			onEndReached?.(index);
-		},
-		[onEndReached],
-	);
-
 	const isInfiniteScrollMode = Boolean(onEndReached);
 	const showInfiniteScrollLoader = isInfiniteScrollMode && isLoading;
 
 	useImperativeHandle(
 		forwardedRef,
-		(): TanStackTableHandle =>
-			new Proxy(
-				{
-					goToPage: (p: number): void => {
-						setPage(p);
-						virtuosoRef.current?.scrollToIndex({
-							index: 0,
-							align: 'start',
-						});
-					},
-				} as TanStackTableHandle,
-				{
-					get(target, prop): unknown {
-						if (prop in target) {
-							return Reflect.get(target, prop);
-						}
-						const v = virtuosoRef.current as unknown as Record<string, unknown>;
-						const value = v?.[prop as string];
-						if (typeof value === 'function') {
-							return (value as (...a: unknown[]) => unknown).bind(virtuosoRef.current);
-						}
-						return value;
-					},
-				},
-			),
+		(): TanStackTableHandle => ({
+			goToPage: (p): void => {
+				setPage(p);
+				virtualTableRef.current?.scrollToIndex({ index: 0 });
+			},
+			scrollToIndex: (location): void =>
+				virtualTableRef.current?.scrollToIndex(location),
+			scrollTo: (options): void => virtualTableRef.current?.scrollTo(options),
+			scrollBy: (options): void => virtualTableRef.current?.scrollBy(options),
+		}),
 		[setPage],
 	);
 
@@ -540,17 +509,17 @@ function TanStackTableInner<TData, TItemKey = string>(
 		return undefined;
 	}, [cellTypographySize]);
 
-	const virtuosoClassName = useMemo(
+	const scrollerClassName = useMemo(
 		() =>
 			cx(
-				viewStyles.tanstackTableVirtuosoScroll,
+				viewStyles.tanstackTableScroll,
 				cellTypographyClass,
 				tableScrollerClassName,
 			),
 		[cellTypographyClass, tableScrollerClassName],
 	);
 
-	const virtuosoTableStyle = useMemo(
+	const tableStyle = useMemo(
 		() =>
 			({
 				'--tanstack-plain-body-line-clamp': plainTextCellLineClamp,
@@ -558,50 +527,26 @@ function TanStackTableInner<TData, TItemKey = string>(
 		[plainTextCellLineClamp],
 	);
 
-	type VirtuosoTableComponentProps = ComponentProps<
-		NonNullable<
-			TableComponents<FlatItem<TData>, TableRowContext<TData, TItemKey>>['Table']
-		>
-	>;
-
-	// Use refs in virtuosoComponents to keep the component reference stable during resize
-	// This prevents Virtuoso from re-rendering all rows when columns are resized
-	const virtuosoComponents = useMemo(
-		(): TableComponents<FlatItem<TData>, TableRowContext<TData, TItemKey>> => ({
-			Table: ({ style, children }: VirtuosoTableComponentProps): JSX.Element => (
-				<table className={tableStyles.tanStackTable} style={style}>
-					<VirtuosoTableColGroup
-						columns={columnsRef.current}
-						table={tableRef.current}
-					/>
-					{children}
-				</table>
-			),
-			TableRow: TanStackCustomTableRow,
-		}),
-		[],
-	);
+	const header = useMemo(() => tableHeader(), [tableHeader]);
 
 	return (
 		<div
 			className={cx(viewStyles.tanstackTableViewWrapper, className)}
 			data-has-group-by={(groupBy?.length || 0) > 0}
 		>
-			<TanStackTableStateProvider>
-				<TableLoadingSync
-					isLoading={isLoading}
-					isInfiniteScrollMode={isInfiniteScrollMode}
-				/>
+			<TanStackTableStateProvider
+				showCellSkeleton={isLoading && !isInfiniteScrollMode}
+			>
 				<ColumnVisibilitySync visibility={effectiveVisibility} />
 				{disableVirtualScroll ? (
 					<div
-						className={virtuosoClassName}
+						className={scrollerClassName}
 						{...restTableScrollerProps}
 						data-testid={testId}
 					>
-						<table className={tableStyles.tanStackTable} style={virtuosoTableStyle}>
-							<VirtuosoTableColGroup columns={effectiveColumns} table={table} />
-							<thead>{tableHeader()}</thead>
+						<table className={tableStyles.tanStackTable} style={tableStyle}>
+							<TableColGroup columns={effectiveColumns} table={table} />
+							<thead>{header}</thead>
 							<tbody>
 								{(isLoading && data.length === 0
 									? flatItems.slice(0, skeletonRowCount)
@@ -612,32 +557,25 @@ function TanStackTableInner<TData, TItemKey = string>(
 											item.kind === 'expansion' ? `${item.row.id}-expansion` : item.row.id
 										}
 										item={item}
-										context={virtuosoContext}
+										context={rowContext}
 										data-index={index}
-										data-item-index={index}
-										data-known-size={0}
 									/>
 								))}
 							</tbody>
 						</table>
 					</div>
 				) : (
-					<TableVirtuoso<FlatItem<TData>, TableRowContext<TData, TItemKey>>
-						className={virtuosoClassName}
-						ref={virtuosoRef}
-						{...restTableScrollerProps}
-						data={flatItems}
-						totalCount={flatItems.length}
-						context={virtuosoContext}
-						increaseViewportBy={INCREASE_VIEWPORT_BY}
-						initialTopMostItemIndex={
-							flatIndexForActiveRow >= 0 ? flatIndexForActiveRow : 0
-						}
-						fixedHeaderContent={tableHeader}
-						style={virtuosoTableStyle}
-						components={virtuosoComponents}
-						endReached={onEndReached ? handleEndReached : undefined}
-						data-testid={testId}
+					<VirtualTable<TData, TItemKey>
+						ref={virtualTableRef}
+						items={flatItems}
+						context={rowContext}
+						colGroup={<TableColGroup columns={effectiveColumns} table={table} />}
+						header={header}
+						onEndReached={onEndReached}
+						scrollerProps={restTableScrollerProps}
+						className={scrollerClassName}
+						style={tableStyle}
+						testId={testId}
 					/>
 				)}
 				{showInfiniteScrollLoader && (

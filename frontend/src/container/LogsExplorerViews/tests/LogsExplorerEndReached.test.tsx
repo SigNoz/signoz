@@ -1,10 +1,10 @@
-import { VirtuosoMockContext } from 'react-virtuoso';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { useGetExplorerQueryRange } from 'hooks/queryBuilder/useGetExplorerQueryRange';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
 import { QueryBuilderContext } from 'providers/QueryBuilder';
 import { mockAppLocation } from 'tests/router-mocks';
+import { TableLayoutProvider } from 'tests/TableLayoutProvider';
 import { act, render } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
@@ -84,9 +84,7 @@ const getRequestedOffsets = (): number[] => {
 
 function views(): JSX.Element {
 	return (
-		<VirtuosoMockContext.Provider
-			value={{ viewportHeight: 300, itemHeight: 100 }}
-		>
+		<TableLayoutProvider viewportHeight={300} rowHeight={100}>
 			<QueryBuilderContext.Provider
 				value={{
 					...mockQueryBuilderContextValue,
@@ -104,7 +102,7 @@ function views(): JSX.Element {
 					/>
 				</PreferenceContextProvider>
 			</QueryBuilderContext.Provider>
-		</VirtuosoMockContext.Provider>
+		</TableLayoutProvider>
 	);
 }
 

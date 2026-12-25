@@ -5,7 +5,6 @@ import {
 	ReactNode,
 	SetStateAction,
 } from 'react';
-import type { TableVirtuosoHandle } from 'react-virtuoso';
 import type {
 	ColumnSizingState,
 	Row as TanStackRowType,
@@ -205,7 +204,7 @@ export type TanStackTableProps<TData, TItemKey = string> = {
 	plainTextCellLineClamp?: number;
 	/** Optional CSS-module typography tier for the scroll root (`--tanstack-plain-cell-font-size` / line-height + header `th`). */
 	cellTypographySize?: CellTypographySize;
-	/** Spread onto the Virtuoso scroll container. `data` is omitted — reserved by Virtuoso. */
+	/** Spread onto the scroll container. */
 	tableScrollerProps?: Omit<HTMLAttributes<HTMLDivElement>, 'data'>;
 	className?: string;
 	testId?: string;
@@ -221,6 +220,17 @@ export type TanStackTableProps<TData, TItemKey = string> = {
 	resetScrollKey?: string;
 };
 
-export type TanStackTableHandle = TableVirtuosoHandle & {
+export type VirtualTableHandle = {
+	/** Aligns to the area below the sticky header. `align` defaults to `start`. */
+	scrollToIndex: (location: {
+		index: number;
+		align?: 'start' | 'center' | 'end';
+		behavior?: 'auto' | 'smooth';
+	}) => void;
+	scrollTo: (options: ScrollToOptions) => void;
+	scrollBy: (options: ScrollToOptions) => void;
+};
+
+export type TanStackTableHandle = VirtualTableHandle & {
 	goToPage: (page: number) => void;
 };
