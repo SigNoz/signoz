@@ -1,5 +1,6 @@
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 import react from '@vitejs/plugin-react';
+import { existsSync } from 'fs';
 import { resolve } from 'path';
 import { visualizer } from 'rollup-plugin-visualizer';
 import type { Plugin, UserConfig } from 'vite';
@@ -62,6 +63,22 @@ function devBootDataPlugin(env: ImportMetaEnv): Plugin {
 	};
 }
 
+// Vite copies public/ without a content hash, and the Go server caches /assets/ as immutable.
+function noPublicAssetsPlugin(): Plugin {
+	return {
+		name: 'no-public-assets',
+		apply: 'build',
+		configResolved(config): void {
+			const directory = config.publicDir && resolve(config.publicDir, 'assets');
+			if (directory && existsSync(directory)) {
+				throw new Error(
+					`${directory} would be cached for a year under a URL that never changes. Import the file from src/ so it gets a hashed name.`,
+				);
+			}
+		},
+	};
+}
+
 // Monaco contributions that need a provider SigNoz never registers. monaco-editor
 // declares no `sideEffects`, so its bare imports keep all of them.
 const MONACO_STRIPPED_FEATURE_NAMES = Object.keys(MONACO_STRIPPED_FEATURES);
@@ -72,6 +89,7 @@ export default defineConfig(({ mode }): UserConfig => {
 	const basePath = env.VITE_BASE_PATH || '/';
 
 	const plugins = [
+		noPublicAssetsPlugin(),
 		devBasePathPlugin(basePath),
 		devBootDataPlugin(env),
 		inlineBootGuardPlugin(),
@@ -174,6 +192,8 @@ export default defineConfig(({ mode }): UserConfig => {
 			outDir: 'build',
 			cssMinify: 'esbuild',
 			chunkImportMap: true,
+			// The Go server caches /assets/ as immutable, so every file there except source maps must carry a content hash.
+			assetsDir: 'assets',
 			rolldownOptions: {
 				treeshake: {
 					moduleSideEffects: [
@@ -186,6 +206,9 @@ export default defineConfig(({ mode }): UserConfig => {
 					],
 				},
 				output: {
+					entryFileNames: 'assets/[name]-[hash].js',
+					chunkFileNames: 'assets/[name]-[hash].js',
+					assetFileNames: 'assets/[name]-[hash].[ext]',
 					// Export aliases are renumbered whenever a chunk's exports change, which
 					// re-hashes every importer.
 					minifyInternalExports: false,
