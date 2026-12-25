@@ -5,7 +5,6 @@ import (
 	"strconv"
 	"strings"
 
-	signozstanzahelper "github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor/stanza/operator/helper"
 	"gopkg.in/yaml.v3"
 
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
@@ -86,8 +85,7 @@ func (pipeline *LogPipeline) Compile(compileContext CompileContext) ([]StanzaOpe
 		return nil, err
 	}
 
-	filter, err := compileFilter(pipeline.Filter)
-	if err != nil {
+	if err := validateFilter(pipeline.Filter); err != nil {
 		return nil, err
 	}
 
@@ -119,7 +117,7 @@ func (pipeline *LogPipeline) Compile(compileContext CompileContext) ([]StanzaOpe
 	router := StanzaOperator{
 		Type:    "router",
 		ID:      routerOperatorID,
-		Routes:  []StanzaRoute{{Output: operators[0].ID, Expr: filter}},
+		Routes:  []StanzaRoute{{Output: operators[0].ID, Filter: pipeline.Filter}},
 		Default: noopOperatorID,
 	}
 	// The noop is the router's default so that logs the filter skips are not dropped.
@@ -149,16 +147,6 @@ func (pipeline *LogPipeline) operatorIDs() ([]string, error) {
 	}
 
 	return ids, nil
-}
-
-// compileFilter turns a stored filter into the router's expression. The filter is
-// stored as expr-lang for now, so it is only checked.
-func compileFilter(filter string) (string, error) {
-	if _, _, _, err := signozstanzahelper.ExprCompileBool(filter); err != nil {
-		return "", newInvalidInputf("filter: %s", err.Error())
-	}
-
-	return filter, nil
 }
 
 // stanzaField addresses field the way stanza operators and their expressions do.

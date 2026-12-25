@@ -30,7 +30,7 @@ type LogPipeline struct {
 	DisplayName string          `json:"displayName" bun:"display_name,type:text,notnull" required:"true" description:"The name shown to people."`
 	Description string          `json:"description" bun:"description,type:text,notnull" required:"true" description:"What the pipeline is for. Empty when not set."`
 	State       State           `json:"state" bun:"state,type:text,notnull" required:"true" description:"Only an enabled pipeline runs on collectors."`
-	Filter      string          `json:"filter" bun:"filter,type:text,notnull" required:"true" description:"The expression that selects the logs the pipeline processes."`
+	Filter      string          `json:"filter" bun:"filter,type:text,notnull" required:"true" description:"Selects the logs the pipeline processes, such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'. Conditions are field, operator and value, joined by AND, OR and NOT (...). Fields are resource.<key>, attribute.<key>, body, body.<path>, severity_text and severity_number; operators are =, !=, <, <=, >, >=, IN [...], NOT IN [...], CONTAINS, NOT CONTAINS, REGEXP, NOT REGEXP, EXISTS and NOT EXISTS."`
 	Spec        LogPipelineSpec `json:"spec" bun:"spec,type:text,notnull" required:"true" description:"What the pipeline does to the logs it selects."`
 	// Position sorts the pipelines of the org; it may have gaps.
 	Position int `json:"-" bun:"position,notnull"`
@@ -47,14 +47,14 @@ type PostableLogPipeline struct {
 	GenerateName bool            `json:"generateName" description:"When true the server derives name from displayName and appends a random suffix. Defaults to false."`
 	DisplayName  string          `json:"displayName" required:"true" description:"The name shown to people."`
 	Description  string          `json:"description" description:"What the pipeline is for."`
-	Filter       string          `json:"filter" required:"true" description:"The expression that selects the logs the pipeline processes."`
+	Filter       string          `json:"filter" required:"true" description:"Selects the logs the pipeline processes, such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'. Conditions are field, operator and value, joined by AND, OR and NOT (...). Fields are resource.<key>, attribute.<key>, body, body.<path>, severity_text and severity_number; operators are =, !=, <, <=, >, >=, IN [...], NOT IN [...], CONTAINS, NOT CONTAINS, REGEXP, NOT REGEXP, EXISTS and NOT EXISTS."`
 	Spec         LogPipelineSpec `json:"spec" required:"true" description:"What the pipeline does to the logs it selects."`
 }
 
 type UpdatableLogPipeline struct {
 	DisplayName string          `json:"displayName" required:"true" description:"The name shown to people."`
 	Description string          `json:"description" description:"What the pipeline is for. Left out, it is cleared."`
-	Filter      string          `json:"filter" required:"true" description:"The expression that selects the logs the pipeline processes."`
+	Filter      string          `json:"filter" required:"true" description:"Selects the logs the pipeline processes, such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'. Conditions are field, operator and value, joined by AND, OR and NOT (...). Fields are resource.<key>, attribute.<key>, body, body.<path>, severity_text and severity_number; operators are =, !=, <, <=, >, >=, IN [...], NOT IN [...], CONTAINS, NOT CONTAINS, REGEXP, NOT REGEXP, EXISTS and NOT EXISTS."`
 	Spec        LogPipelineSpec `json:"spec" required:"true" description:"The full replacement spec. Fields left out are reset, not preserved."`
 	State       State           `json:"state" required:"true" description:"Whether the pipeline runs on collectors."`
 	UpdatedAt   time.Time       `json:"updatedAt" required:"true" description:"The updatedAt of the pipeline this change is based on. The request is rejected if the pipeline changed since."`

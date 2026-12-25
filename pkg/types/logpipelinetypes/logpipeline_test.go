@@ -18,7 +18,7 @@ func validPostableLogPipeline() *PostableLogPipeline {
 	return &PostableLogPipeline{
 		Name:        "checkout",
 		DisplayName: "Checkout",
-		Filter:      `resource["service.name"] == "checkout"`,
+		Filter:      `resource.service.name = 'checkout'`,
 		Spec: LogPipelineSpec{Operators: []LogPipelineOperator{
 			{Name: "drop-password", Enabled: &enabled, Config: OperatorEnvelope{Kind: OperatorKindRemove, Spec: RemoveSpec{Field: telemetrytypes.TelemetryFieldKey{Name: "password", FieldContext: telemetrytypes.FieldContextAttribute}}}},
 		}},

@@ -2,6 +2,7 @@ package impllogpipeline
 
 import (
 	"context"
+	"slices"
 
 	_ "github.com/SigNoz/signoz-otel-collector/pkg/parser/grok"
 	"github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor"
@@ -28,7 +29,7 @@ func validateCollectorConfig(ctx context.Context, config *logpipelinetypes.Colle
 
 func validateProcessor(ctx context.Context, processor logpipelinetypes.CollectorProcessor) error {
 	// The collector reads YAML into a string map before decoding components.
-	data, err := yaml.Marshal(processor)
+	data, err := yaml.Marshal(withoutFilters(processor))
 	if err != nil {
 		return err
 	}
@@ -48,4 +49,21 @@ func validateProcessor(ctx context.Context, processor logpipelinetypes.Collector
 
 	_, err = factory.CreateLogs(ctx, processortest.NewNopSettings(factory.Type()), processorConfig, consumertest.NewNop())
 	return err
+}
+
+// withoutFilters replaces route filters, which the pinned collector cannot read
+// yet, with an expr that loads.
+func withoutFilters(processor logpipelinetypes.CollectorProcessor) logpipelinetypes.CollectorProcessor {
+	operators := slices.Clone(processor.Operators)
+	for idx, operator := range operators {
+		routes := slices.Clone(operator.Routes)
+		for routeIdx := range routes {
+			if routes[routeIdx].Filter != "" {
+				routes[routeIdx].Expr, routes[routeIdx].Filter = "true", ""
+			}
+		}
+		operators[idx].Routes = routes
+	}
+
+	return logpipelinetypes.CollectorProcessor{Operators: operators}
 }
