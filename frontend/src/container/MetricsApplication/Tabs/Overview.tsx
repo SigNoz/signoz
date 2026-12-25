@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Col from 'periscope/components/Col/Col';
 import Row from 'periscope/components/Row/Row';
-import { Button, Card } from 'antd';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -51,7 +50,7 @@ import ServiceOverview from './Overview/ServiceOverview';
 import TopLevelOperation from './Overview/TopLevelOperations';
 import TopOperation from './Overview/TopOperation';
 import TopOperationMetrics from './Overview/TopOperationMetrics';
-import tabStyles from './Tabs.module.scss';
+import { PaddedCard, ViewTracesButton } from '../Cards';
 import {
 	generateExplorerPath,
 	handleNonInQueryRange,
@@ -315,10 +314,7 @@ function Application(): JSX.Element {
 				</Col>
 
 				<Col span={12}>
-					<Button
-						className={tabStyles.viewTracesButton}
-						type="default"
-						size="small"
+					<ViewTracesButton
 						id="Rate_button"
 						onClick={onViewTracePopupClick({
 							servicename,
@@ -328,9 +324,7 @@ function Application(): JSX.Element {
 							stepInterval,
 							safeNavigate,
 						})}
-					>
-						View Traces
-					</Button>
+					/>
 					<TopLevelOperation
 						handleGraphClick={handleGraphClick}
 						onDragSelect={onDragSelect}
@@ -346,10 +340,7 @@ function Application(): JSX.Element {
 			<Row className={styles.row} gutter={24}>
 				<Col span={12}>
 					<Col className={styles.colApDex}>
-						<Button
-							className={tabStyles.viewTracesButton}
-							type="default"
-							size="small"
+						<ViewTracesButton
 							id="ApDex_button"
 							onClick={onViewTracePopupClick({
 								servicename,
@@ -359,9 +350,7 @@ function Application(): JSX.Element {
 								stepInterval,
 								safeNavigate,
 							})}
-						>
-							View Traces
-						</Button>
+						/>
 						<ApDex
 							handleGraphClick={handleGraphClick}
 							onDragSelect={onDragSelect}
@@ -397,9 +386,9 @@ function Application(): JSX.Element {
 				</Col>
 
 				<Col span={12}>
-					<Card className={tabStyles.card}>
+					<PaddedCard>
 						{isSpanMetricEnabled ? <TopOperationMetrics /> : <TopOperation />}{' '}
-					</Card>
+					</PaddedCard>
 				</Col>
 			</Row>
 		</>

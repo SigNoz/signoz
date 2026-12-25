@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Skeleton, Table, TableColumnsType as ColumnsType } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import { Typography } from '@signozhq/ui/typography';
 import getIngestionData from 'api/settings/getIngestionData';
 import CopyButton from 'periscope/components/CopyButton/CopyButton';
@@ -16,60 +16,6 @@ export default function IngestionSettings(): JSX.Element {
 		queryFn: getIngestionData,
 		queryKey: ['getIngestionData', user?.id],
 	});
-
-	const columns: ColumnsType<IngestionDataType> = [
-		{
-			title: 'Name',
-			dataIndex: 'name',
-			key: 'name',
-			render: (text): JSX.Element => (
-				<Typography
-					variant="paragraph"
-					size="base"
-					weight="regular"
-					color="inherit"
-					as="span"
-					textOverflow="wrap"
-				>
-					{' '}
-					{text}{' '}
-				</Typography>
-			),
-		},
-		{
-			title: '',
-			dataIndex: 'value',
-			key: 'value',
-			render: (text, record): JSX.Element => (
-				<div className={styles.value}>
-					{isFetching ? (
-						<Skeleton.Input active style={{ height: 20 }} />
-					) : (
-						<>
-							<Typography
-								variant="paragraph"
-								size="base"
-								weight="regular"
-								color="inherit"
-								as="span"
-								textOverflow="wrap"
-							>
-								{text}
-							</Typography>
-							{text && (
-								<CopyButton
-									value={text}
-									size={12}
-									ariaLabel={`Copy ${record.name}`}
-									testId={`ingestion-settings-copy-${record.key}`}
-								/>
-							)}
-						</>
-					)}
-				</div>
-			),
-		},
-	];
 
 	const injectionDataPayload =
 		ingestionData &&
@@ -109,15 +55,38 @@ export default function IngestionSettings(): JSX.Element {
 				telemetry data to SigNoz
 			</Typography>
 
-			<Table
-				style={{
-					margin: '16px 0px',
-				}}
-				pagination={false}
-				columns={columns}
-				dataSource={data}
-				bordered
-			/>
+			<table className={styles.credentials}>
+				<thead>
+					<tr>
+						<th scope="col">Name</th>
+						<th scope="col" aria-label="Value" />
+					</tr>
+				</thead>
+				<tbody>
+					{data.map(({ key, name, value }) => (
+						<tr key={key}>
+							<th scope="row">{name}</th>
+							<td>
+								{isFetching ? (
+									<Skeleton.Input size="sm" active />
+								) : (
+									<div className={styles.value}>
+										{value}
+										{value && (
+											<CopyButton
+												value={value}
+												size={12}
+												ariaLabel={`Copy ${name}`}
+												testId={`ingestion-settings-copy-${key}`}
+											/>
+										)}
+									</div>
+								)}
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
 		</div>
 	);
 }

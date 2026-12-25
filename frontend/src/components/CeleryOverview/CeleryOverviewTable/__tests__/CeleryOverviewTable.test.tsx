@@ -111,7 +111,9 @@ describe('CeleryOverviewTable', () => {
 	it('searches across all columns and reports no data', async () => {
 		const user = userEvent.setup({ pointerEventsCheck: 0 });
 		renderPage();
-		const search = screen.getByTestId('mq-overview-search');
+		const search = within(screen.getByTestId('mq-overview-search')).getByRole(
+			'textbox',
+		);
 
 		await user.type(search, 'publish');
 		expect(bodyRows()).toHaveLength(1);
@@ -128,12 +130,16 @@ describe('CeleryOverviewTable', () => {
 
 		await user.click(screen.getByTestId('mq-overview-filter-span_name'));
 		await user.type(
-			await screen.findByTestId('mq-overview-filter-span_name-input'),
+			within(
+				await screen.findByTestId('mq-overview-filter-span_name-input'),
+			).getByRole('textbox'),
 			'publish{Enter}',
 		);
 
 		await waitFor(() => expect(bodyRows()).toHaveLength(1));
-		expect(screen.getByTestId('mq-overview-search')).toHaveValue('publish');
+		expect(
+			within(screen.getByTestId('mq-overview-search')).getByRole('textbox'),
+		).toHaveValue('publish');
 	});
 
 	it('opens the drawer for the clicked row', async () => {

@@ -16,7 +16,6 @@ import {
 	hasClickHouseTab,
 	hasDisconnectValues,
 	hasPromQLTab,
-	openConfigSelect,
 	type PanelEditorArgs,
 	pickSegment,
 	savePanel,
@@ -125,8 +124,10 @@ export const openAIQueryBuilder = async ({
 export const pickHeatmapTracesField = async ({
 	args,
 }: Pick<PlayContext, 'args'>): Promise<void> => {
-	await openConfigSelect('query-data-source-selector-0');
-	await userEvent.click(await screen.findByTitle('Traces'));
+	await userEvent.click(
+		await screen.findByTestId('query-data-source-selector-0', {}, EDITOR_LOAD),
+	);
+	await userEvent.click(await screen.findByRole('option', { name: 'Traces' }));
 
 	await userEvent.click(
 		await screen.findByTestId('distribution-field-select', {}, EDITOR_LOAD),

@@ -164,7 +164,7 @@ function panelHandle(page: Page, id: string): PanelHandle {
 }
 
 function panelsDriver(page: Page): Panels {
-	const menu = (): Locator => page.locator('.context-menu');
+	const menu = (): Locator => page.getByTestId('context-menu-popup');
 	const viewContent = (): Locator =>
 		page.getByTestId('view-panel-modal-content');
 

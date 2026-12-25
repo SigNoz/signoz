@@ -120,12 +120,10 @@ function Explorer(): JSX.Element {
 							showFunctions={false}
 						/>
 
-						<div className="explore-content">
-							<TimeSeries
-								onFetchingStateChange={setIsLoadingQueries}
-								isCancelled={isCancelled}
-							/>
-						</div>
+						<TimeSeries
+							onFetchingStateChange={setIsLoadingQueries}
+							isCancelled={isCancelled}
+						/>
 					</div>
 				</div>
 			</QuickFiltersLayout>

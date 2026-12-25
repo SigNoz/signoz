@@ -35,13 +35,18 @@ const OPTIONS = [
 	}),
 ];
 
-const renderSelect = (value: string[] = []): void => {
+const renderSelect = (
+	value: string[] = [],
+	onChange?: (values: string[]) => void,
+): void => {
 	render(
 		<TooltipProvider delay={0}>
 			<AuthZSelect
 				data-testid="picker"
 				options={OPTIONS}
+				placeholder="Pick channels"
 				value={value}
+				onChange={onChange}
 				maxTagTextLength={6}
 			/>
 		</TooltipProvider>,
@@ -55,36 +60,39 @@ const openPicker = async (
 };
 
 describe('AuthZSelect', () => {
-	it('names why each locked option is locked, and no reason for the others', async () => {
+	it('locks the options that cannot be linked, and no others', async () => {
 		const user = userEvent.setup();
 		renderSelect();
 		await openPicker(user);
 
-		const locked = await screen.findByTestId('option-locked-channel');
-		expect(locked).toHaveAttribute('aria-disabled', 'true');
-		expect(locked).toHaveAttribute('aria-description', DENIAL);
+		await expect(
+			screen.findByTestId('option-locked-channel'),
+		).resolves.toHaveAttribute('aria-disabled', 'true');
 		expect(screen.getByTestId('option-pending')).toHaveAttribute(
-			'aria-description',
-			'Checking permissions',
+			'aria-disabled',
+			'true',
 		);
 		expect(screen.getByTestId('option-open')).not.toHaveAttribute(
-			'aria-description',
+			'aria-disabled',
+			'true',
 		);
 	});
 
-	it('shows the denial when hovering a locked option', async () => {
-		const user = userEvent.setup();
-		renderSelect();
-		await openPicker(user);
+	it.each([
+		['option-locked-channel', 'locked-channel', DENIAL],
+		['option-pending', 'pending', 'Checking permissions'],
+	])(
+		'names why %s is locked when hovering it',
+		async (testId, label, reason) => {
+			const user = userEvent.setup();
+			renderSelect();
+			await openPicker(user);
 
-		await user.hover(
-			within(await screen.findByTestId('option-locked-channel')).getByText(
-				'locked-channel',
-			),
-		);
+			await user.hover(within(await screen.findByTestId(testId)).getByText(label));
 
-		await expect(screen.findByText(DENIAL)).resolves.toBeInTheDocument();
-	});
+			await expect(screen.findByText(reason)).resolves.toBeInTheDocument();
+		},
+	);
 
 	it('shows the denial when hovering a locked tag, truncated like the others', async () => {
 		const user = userEvent.setup();
@@ -99,12 +107,23 @@ describe('AuthZSelect', () => {
 		const user = userEvent.setup();
 		renderSelect();
 
-		await user.type(
-			within(screen.getByTestId('picker')).getByRole('combobox'),
-			'pagerduty',
-		);
+		await openPicker(user);
+		await user.type(await screen.findByPlaceholderText('Search...'), 'pagerduty');
 
 		await expect(screen.findByTestId('option-c-9')).resolves.toBeInTheDocument();
 		expect(screen.queryByTestId('option-open')).not.toBeInTheDocument();
+	});
+
+	it('keeps a locked tag from being removed', async () => {
+		const user = userEvent.setup();
+		const onChange = jest.fn() as jest.MockedFunction<(values: string[]) => void>;
+		renderSelect(['open', 'locked-channel'], onChange);
+
+		expect(
+			screen.queryByRole('button', { name: /Remove locked/ }),
+		).not.toBeInTheDocument();
+
+		await user.click(screen.getByRole('button', { name: /Remove open/ }));
+		expect(onChange).toHaveBeenCalledWith(['locked-channel']);
 	});
 });

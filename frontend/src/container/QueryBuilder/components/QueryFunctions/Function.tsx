@@ -1,20 +1,20 @@
 import { useMemo, useState } from 'react';
-import { Button, Select } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Select, SelectItemKind } from '@signozhq/ui/select';
 import Flex from 'periscope/components/Flex/Flex';
-import cx from 'classnames';
 import OverflowInputToolTip from 'components/OverflowInputToolTip';
 import {
 	logsQueryFunctionOptions,
 	metricQueryFunctionOptions,
 	queryFunctionsTypesConfig,
 } from 'constants/queryFunctionOptions';
-import { useIsDarkMode } from 'hooks/useDarkMode';
 import { debounce, isNil } from 'lodash-es';
 import { X } from '@signozhq/icons';
 import { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
 import { QueryFunction } from 'types/api/v5/queryRange';
 import { DataSource, QueryFunctionsTypes } from 'types/common/queryBuilder';
 import { normalizeFunctionName } from 'utils/functionNameNormalizer';
+import { usePopupContainer } from 'utils/selectPopupContainer';
 
 interface FunctionProps {
 	query: IBuilderQuery;
@@ -33,7 +33,7 @@ export default function Function({
 	handleUpdateFunctionName,
 	handleDeleteFunction,
 }: FunctionProps): JSX.Element {
-	const isDarkMode = useIsDarkMode();
+	const container = usePopupContainer();
 	// Normalize function name to handle backend response case sensitivity
 	const normalizedFunctionName = normalizeFunctionName(funcData.name);
 	const { showInput, disabled } =
@@ -72,23 +72,21 @@ export default function Function({
 	return (
 		<Flex className="query-function">
 			<Select
-				className={cx('query-function-name-selector', showInput ? 'showInput' : '')}
+				aria-label="Function"
+				placeholder="Select a function"
 				value={normalizedFunctionName}
 				disabled={disabled}
-				style={{ minWidth: '100px' }}
+				disabledTooltip={undefined}
+				width="10rem"
+				container={container}
 				onChange={(value): void => {
 					handleUpdateFunctionName(funcData, index, value);
 				}}
-				dropdownStyle={{
-					minWidth: 200,
-					borderRadius: '4px',
-					border: isDarkMode
-						? '1px solid var(--bg-slate-400)'
-						: '1px solid var(--bg-vanilla-300)',
-					boxShadow: `4px 10px 16px 2px rgba(0, 0, 0, 0.20)`,
-				}}
-				placement="bottomRight"
-				options={functionOptions}
+				items={functionOptions.map((option) => ({
+					type: SelectItemKind.Item,
+					value: option.value,
+					label: option.label,
+				}))}
 			/>
 
 			{showInput && (
@@ -103,14 +101,18 @@ export default function Function({
 					tooltipPlacement="top"
 					minAutoWidth={70}
 					maxAutoWidth={150}
-					className="query-function-value"
 				/>
 			)}
 
 			<Button
-				className="periscope-btn query-function-delete-btn"
-				data-testid="query-function-delete-btn"
+				variant="outlined"
+				color="secondary"
+				size="md"
+				icon
+				aria-label="Remove function"
+				testId="query-function-delete-btn"
 				disabled={disableRemoveFunction}
+				disabledTooltip={undefined}
 				onClick={(): void => {
 					handleDeleteFunction(funcData, index);
 				}}

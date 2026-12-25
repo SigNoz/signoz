@@ -53,8 +53,8 @@ export interface RoutingPolicyDetailsProps {
 
 export interface DeleteRoutingPolicyProps {
 	routingPolicy: RoutingPolicy | null;
-	isDeletingRoutingPolicy: boolean;
-	handleDelete: () => void;
+	/** The dialog shows its loading state until the promise settles. */
+	handleDelete: () => Promise<void>;
 	handleClose: () => void;
 }
 
@@ -78,8 +78,7 @@ export interface UseRoutingPoliciesReturn {
 	isDeleteModalOpen: boolean;
 	handleDeleteModalOpen: (routingPolicy: RoutingPolicy) => void;
 	handleDeleteModalClose: () => void;
-	handleDeleteRoutingPolicy: () => void;
-	isDeletingRoutingPolicy: boolean;
+	handleDeleteRoutingPolicy: () => Promise<void>;
 	// Policy Details Modal
 	policyDetailsModalState: PolicyDetailsModalState;
 	handlePolicyDetailsModalClose: () => void;

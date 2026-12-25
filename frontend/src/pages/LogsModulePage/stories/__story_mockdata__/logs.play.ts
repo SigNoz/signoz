@@ -486,7 +486,9 @@ export const copyLogLinkFromRow = async ({
 	await userEvent.hover(target);
 	await userEvent.click(
 		await waitFor(() => {
-			const button = canvasElement.querySelector<HTMLElement>('.copy-log-btn');
+			const button = canvasElement.querySelector<HTMLElement>(
+				'[data-testid="log-line-copy-link"]',
+			);
 
 			if (!button) {
 				throw new Error('Row actions did not render');

@@ -1,7 +1,6 @@
 //@ts-nocheck
 
 import { useEffect, useMemo, useRef } from 'react';
-import { Card } from 'antd';
 import Spinner from 'components/Spinner';
 import TextToolTip from 'components/TextToolTip';
 import ResourceAttributesFilter from 'container/ResourceAttributesFilter';
@@ -61,7 +60,11 @@ function ServiceMap(): JSX.Element {
 		}
 
 		if (items.length === 0) {
-			return <Card data-testid="service-map-empty">No Service Found</Card>;
+			return (
+				<div className={styles.emptyState} data-testid="service-map-empty">
+					No Service Found
+				</div>
+			);
 		}
 
 		return <Map fgRef={fgRef} serviceMap={serviceMap} />;

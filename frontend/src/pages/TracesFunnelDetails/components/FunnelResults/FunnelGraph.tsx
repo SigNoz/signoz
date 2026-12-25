@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Loader } from '@signozhq/icons';
-import { Spin } from 'antd';
+import { Spinner as OverlaySpinner } from '@signozhq/ui/spinner';
 import Empty from 'periscope/components/Empty/Empty';
 import cx from 'classnames';
 import Spinner from 'components/Spinner';
@@ -86,10 +85,12 @@ function FunnelGraph(): JSX.Element {
 	}
 
 	return (
-		<Spin
-			spinning={isFetching}
-			indicator={<Loader className="animate-spin" size="md" />}
-		>
+		<div className="funnel-graph__loading" aria-busy={isFetching}>
+			{isFetching && (
+				<div className="funnel-graph__spinner">
+					<OverlaySpinner />
+				</div>
+			)}
 			<div className={cx('funnel-graph', `funnel-graph--${totalSteps}-columns`)}>
 				<FunnelGraphChart config={config} data={chartData} plotRef={plotRef} />
 				<div className="funnel-graph__legends">
@@ -112,7 +113,7 @@ function FunnelGraph(): JSX.Element {
 					})}
 				</div>
 			</div>
-		</Spin>
+		</div>
 	);
 }
 

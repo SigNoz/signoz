@@ -4,7 +4,7 @@ import { matchRoute } from 'lib/router/matchRoute';
 import { useCopyToClipboard } from 'react-use';
 import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
 import { Color } from '@signozhq/design-tokens';
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
@@ -221,9 +221,11 @@ function ShareURLModal({ extraOption }: ShareURLModalProps): JSX.Element {
 					</div>
 
 					<Button
-						className="periscope-btn secondary"
+						variant="outlined"
+						color="secondary"
+						size="md"
 						onClick={handleCopyURL}
-						icon={isURLCopied ? <Check size={14} /> : <Link2 size={14} />}
+						prefix={isURLCopied ? <Check size={14} /> : <Link2 size={14} />}
 					>
 						Copy page link
 					</Button>

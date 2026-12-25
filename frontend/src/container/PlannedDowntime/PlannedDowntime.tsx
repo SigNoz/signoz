@@ -1,10 +1,4 @@
-import React, {
-	ChangeEvent,
-	useCallback,
-	useEffect,
-	useMemo,
-	useState,
-} from 'react';
+import React, { ChangeEvent, useCallback, useMemo, useState } from 'react';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { navigate } from 'lib/router/navigation';
 import { Plus, Search } from '@signozhq/icons';
@@ -12,7 +6,6 @@ import { Badge } from '@signozhq/ui/badge';
 import { Input } from '@signozhq/ui/input';
 import { Skeleton } from '@signozhq/ui/skeleton';
 import { Typography } from '@signozhq/ui/typography';
-import { Form } from 'antd';
 import {
 	useDeleteDowntimeScheduleByID,
 	useListDowntimeSchedules,
@@ -50,8 +43,6 @@ import { getPlannedDowntimeColumns } from './table.config';
 import { DowntimeSchedulesTableData } from './types';
 import usePlannedDowntimeTable from './usePlannedDowntimeTable';
 
-import './PlannedDowntime.styles.scss';
-
 const COLUMNS_STORAGE_KEY = 'planned-downtime-columns';
 // Module-level so the useQueries identity stays stable across renders.
 const LIST_CHECKS = [PlannedMaintenanceListPermission];
@@ -66,7 +57,6 @@ export function PlannedDowntime(): JSX.Element {
 		isFetching: isFetchingAlerts,
 	} = useListAllRules({ gcTime: 0 });
 	const [isOpen, setIsOpen] = React.useState(false);
-	const [form] = Form.useForm();
 	const { showErrorModal } = useErrorModal();
 	const location = useAppLocation();
 	const urlQuery = useUrlQuery();
@@ -85,12 +75,6 @@ export function PlannedDowntime(): JSX.Element {
 			})) ?? [],
 		[alertsData],
 	);
-
-	useEffect(() => {
-		if (!isOpen) {
-			form.resetFields();
-		}
-	}, [form, isOpen]);
 
 	const [searchValue, setSearchValue] = React.useState<string>(() => {
 		const searchFromUrlQuery = urlQuery.get('search');
@@ -158,8 +142,7 @@ export function PlannedDowntime(): JSX.Element {
 		setInitialValues(defaultInitialValues);
 		setIsOpen(true);
 		setEditMode(false);
-		form.resetFields();
-	}, [form]);
+	}, []);
 
 	const handleEdit = useCallback(
 		(downtime: DowntimeSchedulesTableData): void => {
@@ -190,12 +173,10 @@ export function PlannedDowntime(): JSX.Element {
 		void downtimeSchedules.refetch();
 	};
 
-	const {
-		mutateAsync: deleteDowntimeScheduleAsync,
-		isPending: isDeleteLoading,
-	} = useDeleteDowntimeScheduleByID();
+	const { mutateAsync: deleteDowntimeScheduleAsync } =
+		useDeleteDowntimeScheduleByID();
 
-	const onDeleteHandler = (): void => {
+	const onDeleteHandler = (): Promise<void> =>
 		deleteDowntimeHandler({
 			deleteDowntimeScheduleAsync,
 			notifications,
@@ -205,7 +186,6 @@ export function PlannedDowntime(): JSX.Element {
 			hideDeleteDowntimeScheduleModal,
 			clearSearch,
 		});
-	};
 
 	const isFetching = useMemo(
 		() => downtimeSchedules.isLoading || downtimeSchedules.isFetching,
@@ -327,11 +307,9 @@ export function PlannedDowntime(): JSX.Element {
 					setIsOpen={setIsOpen}
 					refetchAllSchedules={refetchAllSchedules}
 					isEditMode={isEditMode}
-					form={form}
 				/>
 			)}
 			<PlannedDowntimeDeleteModal
-				isDeleteLoading={isDeleteLoading}
 				isDeleteModalOpen={isDeleteModalOpen}
 				onDeleteHandler={onDeleteHandler}
 				setIsDeleteModalOpen={setIsDeleteModalOpen}

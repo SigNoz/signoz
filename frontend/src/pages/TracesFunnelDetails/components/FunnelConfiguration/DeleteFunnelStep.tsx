@@ -2,8 +2,6 @@ import SignozModal from 'components/SignozModal/SignozModal';
 import { Trash2, X } from '@signozhq/icons';
 import { useFunnelContext } from 'pages/TracesFunnels/FunnelContext';
 
-import './DeleteFunnelStep.styles.scss';
-
 interface DeleteFunnelStepProps {
 	isOpen: boolean;
 	onClose: () => void;
@@ -32,18 +30,14 @@ function DeleteFunnelStep({
 			cancelText="Cancel"
 			okText="Delete Step"
 			okButtonProps={{
+				color: 'danger',
 				icon: <Trash2 size={14} />,
-				type: 'primary',
-				className: 'funnel-modal__ok-btn',
 				onClick: handleStepRemoval,
 			}}
 			cancelButtonProps={{
 				icon: <X size={14} />,
-				type: 'text',
-				className: 'funnel-modal__cancel-btn',
 				onClick: onClose,
 			}}
-			destroyOnClose
 		>
 			<div className="delete-funnel-modal-content">
 				Deleting this step would stop further analytics using this step of the

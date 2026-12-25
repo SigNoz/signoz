@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Color } from '@signozhq/design-tokens';
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { navigate } from 'lib/router/navigation';
@@ -46,18 +46,19 @@ function TopContributorsCard({
 					<div className="title">top contributors</div>
 					{topContributorsData.length > 3 && (
 						<Button
-							type="text"
-							className="view-all"
+							variant="ghost"
+							color="secondary"
+							size="md"
 							onClick={toggleViewAllDrawer}
-							data-testid="top-contributors-view-all"
-						>
-							<div className="label">View all</div>
-							<div className="icon">
+							testId="top-contributors-view-all"
+							suffix={
 								<ArrowRight
 									size={14}
 									color={isDarkMode ? Color.BG_VANILLA_400 : Color.BG_INK_400}
 								/>
-							</div>
+							}
+						>
+							View all
 						</Button>
 					)}
 				</div>

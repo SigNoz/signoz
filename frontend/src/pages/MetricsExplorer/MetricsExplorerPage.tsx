@@ -1,7 +1,5 @@
 import { useMemo } from 'react';
-import cx from 'classnames';
 import RouteTab from 'components/RouteTab';
-import ROUTES from 'constants/routes';
 import { TabRoutes } from 'components/RouteTab/types';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { useVolumeControlFeatureGate } from 'hooks/metricsExplorer/useVolumeControlFeatureGate';
@@ -39,9 +37,8 @@ function MetricsExplorerPage(): JSX.Element {
 
 	return (
 		<RouteTab
-			className={cx('metrics-explorer-page', {
-				'is-explorer-tab': pathname === ROUTES.METRICS_EXPLORER_EXPLORER,
-			})}
+			className="metrics-explorer-page"
+			flushTabBar
 			routes={routes}
 			activeKey={pathname}
 		/>

@@ -1,15 +1,29 @@
-import { HTMLAttributes } from 'react';
-import { Table, TableColumnsType as ColumnsType } from 'antd';
+import { useMemo, useState } from 'react';
 import { Progress } from '@signozhq/ui/progress';
 import logEvent from 'api/common/logEvent';
+import TanStackTable, {
+	type TableColumnDef,
+} from 'components/TanStackTableView';
 import { ConditionalAlertPopover } from 'container/AlertHistory/AlertPopover/AlertPopover';
 import AlertLabels from 'pages/AlertDetails/AlertHeader/AlertLabels/AlertLabels';
 import PaginationInfoText from 'periscope/components/PaginationInfoText/PaginationInfoText';
-import {
-	AlertRuleStats,
-	AlertRuleTimelineTableResponse,
-	AlertRuleTopContributors,
-} from 'types/api/alerts/def';
+import { AlertRuleStats, AlertRuleTopContributors } from 'types/api/alerts/def';
+
+const PAGE_SIZE = 10;
+
+type ContributorRow = AlertRuleTopContributors & {
+	totalCurrentTriggers: AlertRuleStats['totalCurrentTriggers'];
+};
+
+const STATIC_COLUMN: Pick<
+	TableColumnDef<ContributorRow>,
+	'enableMove' | 'enableResize' | 'enableRemove' | 'canBeHidden'
+> = {
+	enableMove: false,
+	enableResize: false,
+	enableRemove: false,
+	canBeHidden: false,
+};
 
 function TopContributorsRows({
 	topContributors,
@@ -18,16 +32,22 @@ function TopContributorsRows({
 	topContributors: AlertRuleTopContributors[];
 	totalCurrentTriggers: AlertRuleStats['totalCurrentTriggers'];
 }): JSX.Element {
-	const columns: ColumnsType<AlertRuleTopContributors> = [
+	const [page, setPage] = useState(1);
+	// Cells re-render only when their row changes, so the total travels in the row.
+	const rows = useMemo<ContributorRow[]>(
+		() =>
+			topContributors
+				.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+				.map((contributor) => ({ ...contributor, totalCurrentTriggers })),
+		[topContributors, page, totalCurrentTriggers],
+	);
+	const columns: TableColumnDef<ContributorRow>[] = [
 		{
-			title: 'labels',
-			dataIndex: 'labels',
-			key: 'labels',
-			width: '51%',
-			render: (
-				labels: AlertRuleTopContributors['labels'],
-				record,
-			): JSX.Element => (
+			...STATIC_COLUMN,
+			id: 'labels',
+			header: 'labels',
+			width: { default: '62%', min: 0 },
+			cell: ({ row: record }): JSX.Element => (
 				<ConditionalAlertPopover
 					relatedTracesLink={record.relatedTracesLink}
 					relatedLogsLink={record.relatedLogsLink}
@@ -35,17 +55,17 @@ function TopContributorsRows({
 					relatedAITracesLink={record.relatedAITracesLink}
 				>
 					<div>
-						<AlertLabels labels={labels} />
+						<AlertLabels labels={record.labels} />
 					</div>
 				</ConditionalAlertPopover>
 			),
 		},
 		{
-			title: 'progressBar',
-			dataIndex: 'count',
-			key: 'progressBar',
-			width: '39%',
-			render: (count: AlertRuleTopContributors['count'], record): JSX.Element => (
+			...STATIC_COLUMN,
+			id: 'progressBar',
+			header: 'progressBar',
+			width: { default: '38%', min: 0 },
+			cell: ({ row: record }): JSX.Element => (
 				<ConditionalAlertPopover
 					relatedTracesLink={record.relatedTracesLink}
 					relatedLogsLink={record.relatedLogsLink}
@@ -54,7 +74,7 @@ function TopContributorsRows({
 				>
 					<div className="top-contributors-progress">
 						<Progress
-							percent={(count / totalCurrentTriggers) * 100}
+							percent={(record.count / record.totalCurrentTriggers) * 100}
 							showInfo={false}
 							color="primary"
 						/>
@@ -63,11 +83,11 @@ function TopContributorsRows({
 			),
 		},
 		{
-			title: 'count',
-			dataIndex: 'count',
-			key: 'count',
-			width: '10%',
-			render: (count: AlertRuleTopContributors['count'], record): JSX.Element => (
+			...STATIC_COLUMN,
+			id: 'count',
+			header: 'count',
+			width: { fixed: 120, ignoreLastColumnFill: true },
+			cell: ({ row: record }): JSX.Element => (
 				<ConditionalAlertPopover
 					relatedTracesLink={record.relatedTracesLink}
 					relatedLogsLink={record.relatedLogsLink}
@@ -78,36 +98,50 @@ function TopContributorsRows({
 						className="total-contribution"
 						data-testid="top-contributors-row-count"
 					>
-						{count}/{totalCurrentTriggers}
+						{record.count}/{record.totalCurrentTriggers}
 					</div>
 				</ConditionalAlertPopover>
 			),
 		},
 	];
 
-	const handleRowClick = (
-		record: AlertRuleTopContributors,
-	): HTMLAttributes<AlertRuleTimelineTableResponse> & {
-		'data-testid': string;
-	} => ({
-		'data-testid': 'top-contributors-row',
-		onClick: (): void => {
-			logEvent('Alert history: Top contributors row: Clicked', {
-				labels: record.labels,
-			});
-		},
-	});
+	const handleRowClick = (record: AlertRuleTopContributors): void => {
+		logEvent('Alert history: Top contributors row: Clicked', {
+			labels: record.labels,
+		});
+	};
+
+	const total = topContributors.length;
+	const isPaginated = total > PAGE_SIZE;
 
 	return (
-		<Table
-			rowClassName="contributors-row"
-			rowKey={(row): string => `top-contributor-${row.fingerprint}`}
-			onRow={handleRowClick}
+		<TanStackTable<ContributorRow>
+			className="top-contributors-table"
+			getRowClassName={(): string => 'contributors-row'}
+			getRowKey={(row): string => `top-contributor-${row.fingerprint}`}
+			getRowTestId={(): string => 'top-contributors-row'}
+			onRowClick={handleRowClick}
 			columns={columns}
 			showHeader={false}
-			dataSource={topContributors}
+			disableVirtualScroll
+			data={rows}
 			pagination={
-				topContributors.length > 10 ? { showTotal: PaginationInfoText } : false
+				isPaginated
+					? {
+							total,
+							defaultLimit: PAGE_SIZE,
+							showPageSize: false,
+							onPageChange: setPage,
+						}
+					: undefined
+			}
+			prefixPaginationContent={
+				isPaginated
+					? PaginationInfoText(total, [
+							(page - 1) * PAGE_SIZE + 1,
+							Math.min(page * PAGE_SIZE, total),
+						])
+					: undefined
 			}
 		/>
 	);

@@ -8,7 +8,7 @@ import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
 import { encodeBase64 } from 'utils/base64';
 import type { Tags } from 'hooks/useResourceAttribute/types';
-import { fireEvent, userEvent, waitFor, within } from 'storybook/test';
+import { fireEvent, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import {
 	choiceControl,
@@ -136,7 +136,7 @@ export const serviceMapMocks = defineStoryMocks({
 	config: (values) => ({ route: serviceMapRoute(values.filters) }),
 });
 
-/** Opens the select under a test id; it closes again after every pick. */
+/** Opens the select under a test id. */
 export const openSelect = async (
 	canvasElement: HTMLElement,
 	testId: string,
@@ -147,17 +147,13 @@ export const openSelect = async (
 		untilLoaded,
 	);
 
-	await userEvent.click(within(select).getByRole('combobox'));
+	await userEvent.click(select);
 };
 
-export const OPEN_DROPDOWN =
-	'.ant-select-dropdown:not(.ant-select-dropdown-hidden)';
+export const OPEN_DROPDOWN = '[role=listbox]';
 
-/** antd keeps a hidden copy of each label for screen readers; the title skips it. */
 const visibleOption = (title: string): HTMLElement | null =>
-	document.querySelector<HTMLElement>(
-		`${OPEN_DROPDOWN} .ant-select-item-option[title="${title}"]`,
-	);
+	screen.queryByRole('option', { name: title });
 
 /**
  * Picks the option titled `title` in the open dropdown. `userEvent.click`
@@ -179,9 +175,8 @@ export const pickOption = async (title: string): Promise<void> => {
 };
 
 /**
- * Opens the attribute filter on its next step. Each single-choice pick closes
- * the dropdown and swaps the select for the next step's, and a click that lands
- * before the swap opens nothing, so it opens again until `title` shows.
+ * Shows the attribute filter on its next step. The list stays open from one step
+ * to the next, so this only opens it on the first, and waits until `title` shows.
  */
 export const openAttributeFilterOn = (
 	canvasElement: HTMLElement,

@@ -69,13 +69,11 @@ const useQuickFilterSettings = ({
 					});
 					notifications.success({
 						message: 'Quick filters updated successfully',
-						placement: 'bottomRight',
 					});
 				},
 				onError: (error) => {
 					notifications.error({
 						message: error.message || SOMETHING_WENT_WRONG,
-						placement: 'bottomRight',
 					});
 				},
 			},

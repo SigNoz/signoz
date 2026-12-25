@@ -1,12 +1,12 @@
-import { TableColumnType as ColumnType } from 'antd';
 import { DEPRECATED_OPERATORS } from 'constants/antlrQueryConstants';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import dayjs from 'dayjs';
 import { cloneDeep } from 'lodash-es';
 import { TagFilter } from 'types/api/queryBuilder/queryBuilderData';
-import { ProcessorData } from 'types/api/pipeline/def';
+import { PipelineData, ProcessorData } from 'types/api/pipeline/def';
 
-import TableComponents, { Record } from './TableComponents';
+import { PipelineTableColumn } from './PipelineTable/types';
+import TableComponents from './TableComponents';
 
 function toCanonicalFilterOperator(op: string): string {
 	const normalized = op.trim();
@@ -143,18 +143,16 @@ export function getUpdatedRow<T>(
 	return updatedRows;
 }
 
-export function getTableColumn<T>(
-	columnData: Array<ColumnType<T>>,
-): Array<ColumnType<T>> {
-	return columnData.map(({ title, key, dataIndex, ellipsis, width }) => ({
+export function getTableColumn<T extends PipelineData | ProcessorData>(
+	columnData: Array<Omit<PipelineTableColumn<T>, 'align' | 'render'>>,
+): Array<PipelineTableColumn<T>> {
+	return columnData.map(({ title, key, width }) => ({
 		title,
-		dataIndex,
 		key,
 		align: key === 'id' ? 'right' : 'left',
-		ellipsis,
 		width,
-		render: (record: Record): JSX.Element => (
-			<TableComponents columnKey={String(key)} record={record} />
+		render: (record): JSX.Element => (
+			<TableComponents columnKey={key} record={record} />
 		),
 	}));
 }

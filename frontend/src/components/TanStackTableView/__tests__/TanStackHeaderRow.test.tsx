@@ -300,6 +300,10 @@ describe('TanStackHeaderRow', () => {
 			);
 			const sortButton = screen.getByTitle('Sortable');
 			expect(sortButton).toHaveAttribute('data-sort', 'ascending');
+			expect(screen.getByTestId('tanstack-header-sortable')).toHaveAttribute(
+				'aria-sort',
+				'ascending',
+			);
 		});
 
 		it('shows descending indicator when orderBy matches column with desc', () => {

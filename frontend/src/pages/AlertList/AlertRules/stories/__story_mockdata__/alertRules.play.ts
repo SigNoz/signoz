@@ -165,14 +165,14 @@ export const openStatesFilter = async ({
 		untilLoaded,
 	);
 
-	await userEvent.click(filter.querySelector('.ant-select-selector') ?? filter);
-	const option = (await screen.findAllByText('Firing')).find((node) =>
-		node.closest('.ant-select-dropdown'),
+	await userEvent.click(within(filter).getByRole('combobox'));
+	const option = await screen.findByTestId(
+		'alert-rules-filter-states-option-firing',
 	);
-	if (screen.queryAllByRole('checkbox', { checked: true }).length === 0) {
-		await userEvent.click(option ?? filter);
+	if (screen.queryAllByRole('option', { selected: true }).length === 0) {
+		await userEvent.click(option);
 	}
-	await screen.findAllByRole('checkbox', { checked: true });
+	await screen.findAllByRole('option', { selected: true });
 };
 
 export const toggleAlert = async ({

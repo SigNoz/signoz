@@ -139,13 +139,18 @@ Make those checks with the page's own code instead of restating a condition. Bui
 These habits cover the rest:
 
 - Wait for a row's content, not the row. `TanStackTableView` renders skeleton rows (`<prefix>-skeleton-N`) on a first load and skeleton cells for one render after the data lands, so the first `sa-row-*` the service accounts email play found had no email in it. Find the text itself: `findAllByText(/@service\./)`.
-- Click the row's text, never the `<tr>`. `TanStackTableView` handles a row click on each `<td>`, and a click dispatched on the `<tr>` reaches none of them. The members plays clicked `closest('tr')`, which worked on the antd table and opened nothing after the swap.
+- Click the row's text, never the `<tr>`. `TanStackTableView` handles a row click on each `<td>`, and a click dispatched on the `<tr>` reaches none of them. The members plays once clicked `closest('tr')` and opened nothing.
 - Use `findAllBy*` and take the first whenever the text can appear twice, such as in a tooltip or a popover title.
-- Find an antd table header by role: `getByRole('columnheader', { name })`. A scrolling antd table repeats every header title in a hidden measuring row, so the Table panel play's `getByText('service.name')` found two.
-- Match the end of an antd tab's name, not all of it. A tab focused by `userEvent.click` is announced as "Tab 2 of 4" ahead of its label, so the view panel plays' `{ name: 'PromQL' }` found the tab before the click and nothing after. Pass `name: (text) => text.endsWith(label)`.
 - Wrap `toBeVisible` in `waitFor` for anything that fades in. A tooltip or toast found the moment it mounts is not visible yet. For a tooltip, call `findVisibleTooltip` from `play/visibleTooltip`; the members and service accounts plays each had their own copy.
 - Wait for what a click depends on before clicking. A control can do something else until a request answers: in the cloud account setup, Cancel closes the drawer outright until the agent command exists, and asks to confirm only after. Clicking Cancel straight after Generate raced the account POST on CI; find `<provider>-agent-command` first.
 - Close a drawer through its own Esc as well as the footer button. They run different handlers: in the cloud account setup, Cancel calls `requestClose` and Esc, × and the backdrop call the drawer's `onClose`, which refuses with `cancel()`. The close-confirm plays clicked Cancel only, so that refusal went untested. Press Esc, answer the confirm, and check the drawer is still open.
+- Drive `@signozhq/ui` through what it renders, and check the state the play opened: a play that hits the wrong element still shoots as an ordinary screen.
+  - A `Combobox` row ignores `userEvent.click`: use `fireEvent.click`, or press Enter on the active row.
+  - A field error is in the page twice, once for screen readers: narrow it with `{ selector: '[data-slot="field-row-text"]' }`.
+  - A disabled row or button gives its reason in a tooltip, not in `aria-description`: hover it and find the text.
+  - A calendar cell and a time option have no `title`: use the text, or `getByRole('option', { name })`.
+  - A popover renders outside `canvasElement`: find its content from `screen`.
+- Click the element that holds the handler. `TanStackTableView` puts the row click on the `td`: the members play clicked the `tr`, so its drawer never opened.
 
 ## Rules
 

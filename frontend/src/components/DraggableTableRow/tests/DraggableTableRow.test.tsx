@@ -1,39 +1,24 @@
 import { render, screen } from '@testing-library/react';
-import { Table } from 'antd';
 
 import DraggableTableRow from '..';
 import SortableTable from '../SortableTable';
 import { dragRow } from './dragRow';
 
-beforeAll(() => {
-	Object.defineProperty(window, 'matchMedia', {
-		writable: true,
-		value: jest.fn().mockImplementation((query) => ({
-			matches: false,
-			media: query,
-			onchange: null,
-			addListener: jest.fn(),
-			removeListener: jest.fn(),
-			addEventListener: jest.fn(),
-			removeEventListener: jest.fn(),
-			dispatchEvent: jest.fn(),
-		})),
-	});
-});
-
-describe('DraggableTableRow Snapshot test', () => {
-	it('should render DraggableTableRow', async () => {
-		const { asFragment } = render(
-			<Table
-				components={{
-					body: {
-						row: DraggableTableRow,
-					},
-				}}
-				pagination={false}
-			/>,
+describe('DraggableTableRow', () => {
+	it('renders a row without a key as a plain one', () => {
+		render(
+			<table>
+				<tbody>
+					<DraggableTableRow className="pipeline-row" style={{ opacity: 0.5 }}>
+						<td>Cell</td>
+					</DraggableTableRow>
+				</tbody>
+			</table>,
 		);
-		expect(asFragment()).toMatchSnapshot();
+
+		const plainRow = screen.getByRole('row', { name: 'Cell' });
+		expect(plainRow).toHaveClass('pipeline-row');
+		expect(plainRow).toHaveStyle({ opacity: 0.5 });
 	});
 });
 
@@ -46,13 +31,15 @@ function renderRows(onMove: jest.Mock, disabled = false): void {
 			disabled={disabled}
 			onMove={onMove}
 		>
-			<Table
-				rowKey="id"
-				columns={[{ key: 'id', dataIndex: 'id' }]}
-				dataSource={data}
-				components={{ body: { row: DraggableTableRow } }}
-				pagination={false}
-			/>
+			<table>
+				<tbody>
+					{data.map(({ id }) => (
+						<DraggableTableRow key={id} data-row-key={id}>
+							<td>{id}</td>
+						</DraggableTableRow>
+					))}
+				</tbody>
+			</table>
 		</SortableTable>,
 	);
 }

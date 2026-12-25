@@ -22,7 +22,9 @@ import CodeMirror, {
 	ViewPlugin,
 	ViewUpdate,
 } from '@uiw/react-codemirror';
-import { Button, Popover, Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import { Button } from '@signozhq/ui/button';
+import { Popover } from '@signozhq/ui/popover';
 import { TelemetrytypesFieldDataTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import { tracesAggregateOperatorOptions } from 'constants/queryBuilderOperators';
 import { useBuilderQueryType } from 'hooks/queryBuilder/useBuilderQueryType';
@@ -670,7 +672,7 @@ function QueryAggregationSelect({
 						</a>
 					</div>
 				}
-				placement="left"
+				side="left"
 			>
 				<div
 					style={{
@@ -695,20 +697,26 @@ function QueryAggregationSelect({
 			{validationError && (
 				<div className="query-aggregation-error-container">
 					<Popover
-						placement="bottomRight"
-						showArrow={false}
-						content={
-							<div className="query-aggregation-error-content">
-								<div className="query-aggregation-error-message">{validationError}</div>
-							</div>
+						side="bottom"
+						align="end"
+						openOnHover
+						initialFocus={false}
+						nativeButton
+						trigger={
+							<Button
+								variant="ghost"
+								color="secondary"
+								size="sm"
+								icon
+								aria-label="Show aggregation error"
+							>
+								<TriangleAlert size={14} color={Color.BG_CHERRY_500} />
+							</Button>
 						}
-						overlayClassName="query-aggregation-error-popover"
 					>
-						<Button
-							type="text"
-							icon={<TriangleAlert size={14} color={Color.BG_CHERRY_500} />}
-							className="periscope-btn ghost query-aggregation-error-btn"
-						/>
+						<div className="query-aggregation-error-content">
+							<div className="query-aggregation-error-message">{validationError}</div>
+						</div>
 					</Popover>
 				</div>
 			)}

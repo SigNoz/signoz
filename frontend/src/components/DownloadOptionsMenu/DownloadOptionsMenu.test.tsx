@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { message } from 'antd';
+import { toast } from '@signozhq/ui/toast';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
 import { DataSource, StringOperators } from 'types/common/queryBuilder';
@@ -16,16 +16,10 @@ jest.mock('api/v1/download/downloadExportData', () => ({
 	default: (...args: any[]): any => mockDownloadExportData(...args),
 }));
 
-jest.mock('antd', () => {
-	const actual = jest.requireActual('antd');
-	return {
-		...actual,
-		message: {
-			success: jest.fn(),
-			error: jest.fn(),
-		},
-	};
-});
+jest.mock('@signozhq/ui/toast', () => ({
+	...jest.requireActual('@signozhq/ui/toast'),
+	toast: { success: jest.fn(), danger: jest.fn() },
+}));
 
 const mockUseQueryBuilder = jest.fn();
 jest.mock('hooks/queryBuilder/useQueryBuilder', () => ({
@@ -81,8 +75,8 @@ describe.each([
 
 	beforeEach(() => {
 		mockDownloadExportData.mockReset().mockResolvedValue(undefined);
-		(message.success as jest.Mock).mockReset();
-		(message.error as jest.Mock).mockReset();
+		(toast.success as jest.Mock).mockReset();
+		(toast.danger as jest.Mock).mockReset();
 		mockUseQueryBuilder.mockReturnValue({
 			stagedQuery: createMockStagedQuery(dataSource),
 		});
@@ -277,9 +271,7 @@ describe.each([
 		fireEvent.click(screen.getByText('Export'));
 
 		await waitFor(() => {
-			expect(message.success).toHaveBeenCalledWith(
-				'Export completed successfully',
-			);
+			expect(toast.success).toHaveBeenCalledWith('Export completed successfully');
 		});
 	});
 
@@ -290,8 +282,9 @@ describe.each([
 		fireEvent.click(screen.getByText('Export'));
 
 		await waitFor(() => {
-			expect(message.error).toHaveBeenCalledWith(
+			expect(toast.danger).toHaveBeenCalledWith(
 				`Failed to export ${dataSource}. Please try again.`,
+				{ action: { label: 'Dismiss' } },
 			);
 		});
 	});
@@ -331,7 +324,7 @@ describe('DownloadOptionsMenu for traces with queryTraceOperator', () => {
 
 	beforeEach(() => {
 		mockDownloadExportData.mockReset().mockResolvedValue(undefined);
-		(message.success as jest.Mock).mockReset();
+		(toast.success as jest.Mock).mockReset();
 	});
 
 	it('applies limit and clears groupBy on queryTraceOperator entries', async () => {

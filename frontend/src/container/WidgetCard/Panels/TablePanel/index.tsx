@@ -2,7 +2,8 @@ import cx from 'classnames';
 import { memo, ReactNode, useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert, Compass } from '@signozhq/icons';
-import { Tooltip, TableColumnType as ColumnType } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import type { ResizeTableColumn } from 'components/ResizeTable';
 import Space from 'periscope/components/Space/Space';
 import { getYAxisFormattedValue } from 'components/Graph/yAxisConfig';
 import { Events } from 'constants/events';
@@ -127,7 +128,7 @@ function GridTableComponent({
 		...e,
 		render: (text: string, ...rest: any): ReactNode => {
 			let textForThreshold = text;
-			const dataIndex = (e as ColumnType<RowData>)?.dataIndex || e.title;
+			const dataIndex = (e as ResizeTableColumn<RowData>)?.dataIndex || e.title;
 			const unit = getColumnUnit(dataIndex as string, columnUnits || {});
 			if (unit) {
 				textForThreshold = rest[0][`${dataIndex}_without_unit`];
@@ -160,7 +161,6 @@ function GridTableComponent({
 									lines={3}
 									tooltipProps={{
 										placement: 'right',
-										autoAdjustOverflow: true,
 										overlayClassName: 'long-text-tooltip',
 									}}
 								/>
@@ -181,7 +181,6 @@ function GridTableComponent({
 						lines={3}
 						tooltipProps={{
 							placement: 'right',
-							autoAdjustOverflow: true,
 							overlayClassName: 'long-text-tooltip',
 						}}
 					/>
@@ -201,7 +200,6 @@ function GridTableComponent({
 							lines={3}
 							tooltipProps={{
 								placement: 'right',
-								autoAdjustOverflow: true,
 								overlayClassName: 'long-text-tooltip',
 							}}
 						/>

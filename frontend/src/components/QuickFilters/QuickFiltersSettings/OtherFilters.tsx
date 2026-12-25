@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { Button, Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
+import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import { QuickfiltertypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { FieldKeysConfig } from 'api/querySuggestions/types';
@@ -19,17 +20,17 @@ import {
 
 function OtherFiltersSkeleton(): JSX.Element {
 	return (
-		<>
+		<div className="qf-other-filters-skeleton">
 			{Array.from({ length: 5 }).map((_, index) => (
 				<Skeleton.Input
+					size="sm"
 					active
-					size="small"
-					className="qf-other-filters-skeleton"
+					width={300}
 					// eslint-disable-next-line react/no-array-index-key
 					key={index}
 				/>
 			))}
-		</>
+		</div>
 	);
 }
 
@@ -108,14 +109,17 @@ function OtherFilters({
 				>
 					{filter.name}
 				</Typography>
-				<Button
-					className="add-filter-btn periscope-btn"
-					size="small"
-					data-testid={`quick-filters-add-${filter.key}`}
-					onClick={(): void => handleAddFilter(filter)}
-				>
-					Add
-				</Button>
+				<div className="add-filter-btn">
+					<Button
+						variant="outlined"
+						color="secondary"
+						size="sm"
+						testId={`quick-filters-add-${filter.key}`}
+						onClick={(): void => handleAddFilter(filter)}
+					>
+						Add
+					</Button>
+				</div>
 			</div>
 		));
 	};

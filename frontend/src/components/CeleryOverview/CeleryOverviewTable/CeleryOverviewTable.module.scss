@@ -76,14 +76,12 @@
 }
 
 .filter {
-	padding: 8px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
 }
 
-.filterInput {
-	display: block;
-	margin-bottom: 8px;
-}
-
-.reset {
-	width: 90px;
+.filterActions {
+	display: flex;
+	gap: 8px;
 }

@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { Card } from 'antd';
 import { useAppParams } from 'lib/router/useAppParams';
 import { FeatureKeys } from 'constants/features';
 import { PANEL_TYPES } from 'constants/queryBuilder';
@@ -12,6 +11,7 @@ import {
 import { getWidgetQueryBuilder } from 'container/MetricsApplication/MetricsApplication.factory';
 import { latency } from 'container/MetricsApplication/MetricsPageQueries/OverviewQueries';
 import styles from 'container/MetricsApplication/MetricsApplication.module.scss';
+import { Card } from 'container/MetricsApplication/Cards';
 import useResourceAttribute from 'hooks/useResourceAttribute';
 import {
 	resourceAttributesToTagFilterItems,
@@ -112,7 +112,7 @@ function ServiceOverview({
 					safeNavigate,
 				})}
 			/>
-			<Card className={styles.card} data-testid="service_latency">
+			<Card data-testid="service_latency">
 				<div className={styles.graphContainer}>
 					<Graph
 						onDragSelect={onDragSelect}

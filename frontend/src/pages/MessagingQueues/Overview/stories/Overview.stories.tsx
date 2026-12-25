@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { screen, userEvent, waitFor, within } from 'storybook/test';
+import { screen, userEvent, waitFor } from 'storybook/test';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
@@ -46,18 +46,22 @@ export const FailingQueues: Story = {
 /** One queue opened up: its rate, error rate and latency over the range. */
 export const QueueDetails: Story = {
 	play: async ({ canvasElement }): Promise<void> => {
-		// The header is there before the fetch returns, so wait on a body row.
-		const firstRow = await waitFor(() => {
-			const row = canvasElement.querySelector('tbody tr');
-			if (!row) {
-				throw new Error('the queue table has not rendered a row yet');
+		// Every row opens the same panel, so the first one will do. The header row
+		// is there before the fetch returns, so wait for a body row with data.
+		const firstCell = await waitFor(() => {
+			const cell = canvasElement.querySelector<HTMLElement>(
+				'[data-testid="mq-overview-table"] tbody tr td',
+			);
+
+			if (!cell?.textContent?.trim()) {
+				throw new Error('the queue table has not rendered a clickable row yet');
 			}
 
-			return row;
+			return cell;
 		}, untilLoaded);
 
-		const [cell] = within(firstRow as HTMLElement).getAllByRole('cell');
-		await userEvent.click(cell);
+		// The click handler is on the cells, so a click on the row does not reach it.
+		await userEvent.click(firstCell);
 		await screen.findByText('Request Rate', undefined, untilLoaded);
 	},
 };

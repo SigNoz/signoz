@@ -8,8 +8,8 @@ import {
 } from 'react';
 import { Color } from '@signozhq/design-tokens';
 import { Info } from '@signozhq/icons';
-import { Tooltip } from 'antd';
 import cx from 'classnames';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import { VIEW_TYPES } from 'components/LogDetail/constants';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { getSanitizedLogBody } from 'container/LogDetailedView/utils';
@@ -194,7 +194,7 @@ function RawLogView({
 				severityNumber={data.severity_number}
 			/>
 			{helpTooltip && (
-				<Tooltip title={helpTooltip} placement="top" mouseEnterDelay={0.5}>
+				<Tooltip title={helpTooltip} side="top">
 					<Info
 						size={14}
 						className={cx(styles.infoIcon, 'help-tooltip-icon')}

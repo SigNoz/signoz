@@ -1,16 +1,13 @@
 import { Dispatch, SetStateAction, useCallback, useMemo } from 'react';
 import { ChevronDown, Globe } from '@signozhq/icons';
 import { Dropdown, type DropdownItemType } from '@signozhq/ui/dropdown';
-import { Button } from 'antd';
-import { Typography } from '@signozhq/ui/typography';
+import { Button } from '@signozhq/ui/button';
 import TimeItems, {
 	timePreferance,
 	timePreferenceType,
 } from 'constants/timePreference';
 
 import { menuItems } from './config';
-
-import './TimePreference.styles.scss';
 
 function TimePreference({
 	setSelectedTime,
@@ -38,21 +35,14 @@ function TimePreference({
 
 	return (
 		<Dropdown items={items} nativeButton align="end" side="bottom">
-			<Button className="time-selection-target">
-				<div className="button-selected-text">
-					<Globe size={14} />
-					<Typography
-						variant="paragraph"
-						size="small"
-						weight="regular"
-						color="secondary"
-						as="span"
-						textOverflow="wrap"
-					>
-						{selectedTime.name}
-					</Typography>
-				</div>
-				<ChevronDown size="md" />
+			<Button
+				variant="outlined"
+				color="secondary"
+				size="md"
+				prefix={<Globe size={14} />}
+				suffix={<ChevronDown size="md" />}
+			>
+				{selectedTime.name}
 			</Button>
 		</Dropdown>
 	);

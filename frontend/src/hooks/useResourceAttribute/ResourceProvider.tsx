@@ -147,9 +147,9 @@ function ResourceProvider({ children }: Props): JSX.Element {
 	}, [step, staging, selectedQuery, queries, dispatchQueries]);
 
 	const handleChange = useCallback(
-		(value: string): void => {
+		(value: string | string[]): void => {
 			if (!optionsData.mode) {
-				setStaging((prevStaging) => [...prevStaging, value]);
+				setStaging((prevStaging) => prevStaging.concat(value));
 				setSelectedQueries([]);
 				send('NEXT');
 				return;

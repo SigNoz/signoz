@@ -1,5 +1,5 @@
 import type { TableColumnDef } from '../types';
-import { getFillColumnIndex } from '../utils';
+import { getColumnWidthStyle, getFillColumnIndex } from '../utils';
 
 const column = (
 	id: string,
@@ -24,5 +24,13 @@ describe('getFillColumnIndex', () => {
 				column('actions', { fixed: '96px', passLastColumnFill: true }),
 			]),
 		).toBe(1);
+	});
+});
+
+describe('getColumnWidthStyle', () => {
+	it('keeps the fixed width of the filling column when the table overflows', () => {
+		expect(
+			getColumnWidthStyle(column('actions', { fixed: 110 }), undefined, true),
+		).toStrictEqual({ width: '100%', minWidth: 110 });
 	});
 });

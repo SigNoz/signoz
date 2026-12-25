@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Tooltip } from 'antd';
 import { Clock } from '@signozhq/icons';
 import cx from 'classnames';
+import { Tooltip } from '@signozhq/ui/tooltip';
 
 import styles from './DateTimeSelectionV2.module.scss';
 

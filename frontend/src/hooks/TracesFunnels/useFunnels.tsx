@@ -4,7 +4,7 @@ import {
 	useQuery,
 	UseQueryResult,
 } from '@tanstack/react-query';
-import type { NotificationInstance } from 'antd/es/notification/interface';
+import type { NotificationInstance } from 'hooks/useNotifications';
 import {
 	createFunnel,
 	deleteFunnel,

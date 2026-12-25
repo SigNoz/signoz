@@ -20,48 +20,21 @@
 	padding: 0 12px 12px 12px;
 }
 
-.tabsContainer {
-	width: 100%;
-
-	:global(.ant-tabs-tab) {
-		background-color: var(--l2-background) !important;
-		border-color: var(
-			--query-builder-v2-border-color,
-			var(--l2-border)
-		) !important;
-	}
-	:global(.ant-tabs-tab-active) {
-		background-color: var(
-			--query-builder-v2-background-color,
-			var(--l1-background)
-		) !important;
-	}
-	:global(.ant-tabs-nav) {
-		// `padding-top` owns the nav's top spacing (moved off `.scrollArea`).
-		padding-top: 12px;
-
-		&::before {
-			border-color: var(--l2-border);
-		}
-	}
+.tabBar {
+	// Owns the bar's top spacing (moved off `.scrollArea`).
+	padding-top: 12px;
 }
 
 // Opt-in pin to the top of the scroll area; the View modal opts out (shares a scroll area with its own header).
-.stickyNav :global(.ant-tabs-nav) {
+.stickyNav {
 	position: sticky;
 	top: 0px;
 	z-index: 1100;
 	// Opaque so scrolled queries do not show through the pinned nav.
 	background-color: var(--l1-background);
 }
-.queryTypeTab {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 4px;
-}
+
 .runQueryBtnContainer {
-	padding: 4px 0 8px 0;
 	display: flex;
 	flex-direction: row;
 	align-items: center;

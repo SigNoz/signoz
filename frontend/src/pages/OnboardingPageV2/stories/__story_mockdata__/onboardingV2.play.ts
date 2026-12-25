@@ -112,7 +112,7 @@ export const openInviteModal = async ({
 		within(canvasElement).getByRole('button', { name: /invite a teammate/i }),
 	);
 
-	// antd portals the modal out of the story root.
+	// The modal is portalled out of the story root.
 	await screen.findByText('Invite a team member', undefined, untilRendered);
 };
 
@@ -219,6 +219,6 @@ export const openAddCreditCard = async ({
 		),
 	);
 
-	// antd portals the modal out of the story root.
+	// The modal is portalled out of the story root.
 	await screen.findByRole('dialog', ADD_CARD_DIALOG, untilRendered);
 };

@@ -5,7 +5,6 @@ import { ESTIMATED_LOG_HEIGHT } from 'components/Logs/constants';
 import type { VirtualListHandle } from 'components/VirtualList/types';
 import VirtualList from 'components/VirtualList/VirtualList';
 import { toast } from '@signozhq/ui/toast';
-import { Card } from 'antd';
 import logEvent from 'api/common/logEvent';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
@@ -22,7 +21,6 @@ import { LogsLoadingFooter } from 'components/Logs/LogsLoadingFooter/LogsLoading
 import type { TanStackTableHandle } from 'components/TanStackTableView';
 import TanStackTable from 'components/TanStackTableView';
 import type { TableColumnDef } from 'components/TanStackTableView/types';
-import { CARD_BODY_STYLE } from 'constants/card';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
 import EmptyLogsSearch from 'container/EmptyLogsSearch/EmptyLogsSearch';
@@ -257,9 +255,9 @@ function LogsExplorerList({
 		}
 
 		return (
-			<Card
+			<div
+				className="logs-list-card"
 				style={{ width: '100%', marginTop: getMarginTop() }}
-				bodyStyle={CARD_BODY_STYLE}
 			>
 				<OverlayScrollbar isVirtual>
 					<VirtualList
@@ -278,7 +276,7 @@ function LogsExplorerList({
 						footer={isLoading && <LogsLoadingFooter />}
 					/>
 				</OverlayScrollbar>
-			</Card>
+			</div>
 		);
 	}, [
 		isLoading,

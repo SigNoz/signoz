@@ -1,5 +1,6 @@
 import { Color } from '@signozhq/design-tokens';
-import { Button, Spin } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Spinner } from '@signozhq/ui/spinner';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import { Typography } from '@signozhq/ui/typography';
 import { useGetMetricHighlights } from 'api/generated/services/metrics';
@@ -69,8 +70,9 @@ function Highlights({ metricName }: HighlightsProps): JSX.Element {
 						Something went wrong while fetching metric highlights
 					</Typography>
 					<Button
-						type="link"
-						size="large"
+						variant="link"
+						color="primary"
+						size="md"
 						onClick={(): void => {
 							refetchMetricHighlights();
 						}}
@@ -119,7 +121,9 @@ function Highlights({ metricName }: HighlightsProps): JSX.Element {
 			<div className="values-row">
 				{isLoadingMetricHighlights ? (
 					<div className="metric-highlights-loading-inline">
-						<Spin size="small" />
+						<output aria-label="Loading">
+							<Spinner size={14} />
+						</output>
 						<Typography
 							variant="paragraph"
 							size="base"

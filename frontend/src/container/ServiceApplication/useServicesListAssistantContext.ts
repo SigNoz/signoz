@@ -5,7 +5,7 @@ import { toViewFilter } from 'container/AIAssistant/pageContext/utils/listViews'
 import type { IResourceAttribute } from 'hooks/useResourceAttribute/types';
 import { resourceAttributesToTracesFilterItems } from 'hooks/useResourceAttribute/utils';
 
-/** Adds the services table with its resource filter; search, sort and page live inside the antd table, out of reach. */
+/** Adds the services table with its resource filter; search, sort and page live inside the table, out of reach. */
 export function useServicesListAssistantContext(
 	resourceFilters: IResourceAttribute[],
 ): void {

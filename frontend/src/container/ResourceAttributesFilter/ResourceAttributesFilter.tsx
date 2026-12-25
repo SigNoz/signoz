@@ -1,6 +1,8 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { SolidXCircle } from '@signozhq/icons';
-import { Button, Select, SelectProps, Spin } from 'antd';
+import { Spinner } from '@signozhq/ui/spinner';
+import { Button } from '@signozhq/ui/button';
+import { Combobox, ComboboxItemKind } from '@signozhq/ui/combobox';
 import useResourceAttribute, {
 	isResourceEmpty,
 } from 'hooks/useResourceAttribute';
@@ -11,7 +13,6 @@ import {
 	getResourceDeploymentKeys,
 } from 'hooks/useResourceAttribute/utils';
 import { SelectOption } from 'types/common/select';
-import { popupContainer } from 'utils/selectPopupContainer';
 import { v4 as uuid } from 'uuid';
 
 import QueryChip from './components/QueryChip';
@@ -19,10 +20,6 @@ import QueryChip from './components/QueryChip';
 import './ResourceAttributesFilter.styles.scss';
 import QueryChipItem from './components/QueryChipItem';
 import styles from './ResourceAttributesFilter.module.scss';
-
-const renderValueTag: SelectProps['tagRender'] = ({ label }) => (
-	<QueryChipItem>{label}</QueryChipItem>
-);
 
 function ResourceAttributesFilter({
 	suffixIcon,
@@ -83,22 +80,20 @@ function ResourceAttributesFilter({
 	return (
 		<div className="resourceAttributesFilter-container">
 			<div className="environment-selector">
-				<Select
-					getPopupContainer={popupContainer}
-					showSearch
-					mode="multiple"
+				<Combobox
+					multiple
+					items={environments.map(({ value, label }) => ({
+						type: ComboboxItemKind.Item,
+						value,
+						label,
+					}))}
 					value={selectedEnvironments}
 					placeholder="Select Environment/s"
-					data-testid="resource-environment-filter"
-					style={{ minWidth: 200, height: 34 }}
+					searchInputProps={{ placeholder: 'Search environments' }}
+					noContent="No environments found"
+					testId="resource-environment-filter"
 					onChange={handleEnvironmentChange}
-				>
-					{environments.map((opt) => (
-						<Select.Option key={opt.value} value={opt.value}>
-							{opt.label}
-						</Select.Option>
-					))}
-				</Select>
+				/>
 			</div>
 
 			<div className="resource-attributes-selector">
@@ -113,43 +108,54 @@ function ResourceAttributesFilter({
 							</QueryChipItem>
 						))}
 					</div>
-					<Select
-						getPopupContainer={popupContainer}
-						placeholder={
-							!isEmpty && 'Search and Filter based on resource attributes.'
-						}
-						onChange={handleChange}
-						bordered={false}
-						value={selectedQuery as never}
-						style={{ flex: 1 }}
-						options={optionsData.options}
-						mode={optionsData?.mode}
-						tagRender={renderValueTag}
-						data-testid="resource-attributes-filter"
+					<div
+						className="resource-attributes-combobox"
+						role="presentation"
 						onClick={handleFocus}
-						onBlur={handleBlur}
-						onClear={handleClearAll}
-						suffixIcon={suffixIcon}
-						notFoundContent={
-							loading ? (
-								<span>
-									<Spin size="small" /> Loading...
-								</span>
-							) : (
-								<span>
-									No resource attributes available to filter. Please refer docs to send
-									attributes.
-								</span>
-							)
-						}
-					/>
+					>
+						<Combobox
+							multiple
+							items={optionsData.options.map(({ value, label }) => ({
+								type: ComboboxItemKind.Item,
+								value,
+								label,
+							}))}
+							value={selectedQuery}
+							placeholder={
+								isEmpty ? '' : 'Search and Filter based on resource attributes.'
+							}
+							aria-label="Filter by resource attributes"
+							searchInputProps={{ placeholder: 'Search' }}
+							noContent={
+								loading ? (
+									<span>
+										<Spinner size={14} role="status" aria-label="Loading" /> Loading...
+									</span>
+								) : (
+									<span>
+										No resource attributes available to filter. Please refer docs to send
+										attributes.
+									</span>
+								)
+							}
+							testId="resource-attributes-filter"
+							onChange={handleChange}
+							onBlur={handleBlur}
+						/>
+					</div>
+					{suffixIcon}
 
 					{queries.length || staging.length || selectedQuery.length ? (
 						<Button
+							variant="ghost"
+							color="secondary"
+							size="md"
 							onClick={handleClearAll}
-							icon={<SolidXCircle size="lg" />}
-							type="text"
-						/>
+							icon
+							aria-label="Clear all filters"
+						>
+							<SolidXCircle size="lg" />
+						</Button>
 					) : null}
 				</div>
 			</div>

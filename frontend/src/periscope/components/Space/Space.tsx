@@ -11,7 +11,7 @@ import {
 	toChildArray,
 } from './utils';
 
-/** Drop-in replacement for antd's `Space` (5.11). */
+/** Lays children out with an even gap, each in its own item. */
 const SpaceRoot = forwardRef<HTMLDivElement, SpaceProps>(function Space(
 	{
 		size = 'small',

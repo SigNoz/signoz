@@ -1,4 +1,4 @@
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import { RotateCw } from '@signozhq/icons';
 
@@ -36,9 +36,11 @@ function ErrorState({ refetch }: { refetch: () => void }): JSX.Element {
 					</div>
 				</div>
 				<Button
-					className="refresh-cta"
+					variant="outlined"
+					color="secondary"
+					size="md"
 					onClick={(): void => refetch()}
-					icon={<RotateCw size={16} />}
+					prefix={<RotateCw size={16} />}
 				>
 					Refresh this panel
 				</Button>

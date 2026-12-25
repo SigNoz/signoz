@@ -12,31 +12,16 @@
 		line-height: 16px;
 		white-space: nowrap;
 	}
-
-	.panel-type-select {
-		.view-panel-select-option {
-			display: flex;
-			align-items: center;
-			gap: 8px;
-
-			.icon {
-				display: flex;
-				align-items: center;
-				justify-content: center;
-			}
-
-			.display {
-				font-size: 14px;
-				line-height: 20px;
-			}
-		}
-	}
 }
 
-.ant-select-item-option-content {
-	.view-panel-select-option {
+.view-panel-select-option {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+
+	.icon {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		justify-content: center;
 	}
 }

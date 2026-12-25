@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Loader } from '@signozhq/icons';
+import { Search, X } from '@signozhq/icons';
+import { Button } from '@signozhq/ui/button';
+import { Input } from '@signozhq/ui/input';
 import { Typography } from '@signozhq/ui/typography';
-import { Input, Spin } from 'antd';
 import logEvent from 'api/common/logEvent';
 import TanStackTable from 'components/TanStackTableView';
 import type {
@@ -113,72 +114,68 @@ export default function CeleryOverviewTable({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [JSON.stringify(tableData)]);
 
-	const isEmpty = filteredData.length === 0;
-
-	const emptyState = (
-		<div className={styles.empty}>
-			{!isLoading && (
-				<Typography
-					variant="paragraph"
-					size="base"
-					weight="regular"
-					color="inherit"
-					as="span"
-					textOverflow="wrap"
-				>
-					No data
-				</Typography>
-			)}
-		</div>
-	);
-
 	return (
 		<div className={styles.container}>
-			<Input.Search
-				className={styles.search}
-				placeholder="Search across all columns"
-				data-testid="mq-overview-search"
-				onChange={(e): void => setSearchText(e.target.value)}
-				value={searchText}
-				allowClear
-			/>
-			<div data-testid="mq-overview-table">
-				<Spin
-					spinning={isLoading}
-					indicator={<Loader size={14} className="animate-spin" />}
-				>
-					{tableData.length === 0 ? (
-						emptyState
-					) : (
-						<>
-							<TanStackTable<RowData>
-								// TanStackTable keeps the last rows when given none; remounting drops them.
-								key={isEmpty ? 'without-rows' : 'with-rows'}
-								ref={tableRef}
-								className={styles.table}
-								columns={tableColumns}
-								columnStorageKey={COLUMN_STORAGE_KEY}
-								data={pageData}
-								getRowKey={getRowKey}
-								defaultOrderBy={orderBy}
-								onSort={handleSort}
-								onRowClick={handleRowClick}
-								paginationClassname={styles.pagination}
-								pagination={{
-									total: filteredData.length,
-									defaultPage: currentPage,
-									defaultLimit: PAGE_SIZE,
-									showPageSize: false,
-									showTotalCount: filteredData.length > PAGE_SIZE,
-									onPageChange: setPage,
-								}}
-								disableVirtualScroll
-							/>
-							{isEmpty && emptyState}
-						</>
-					)}
-				</Spin>
+			<div className={styles.search}>
+				<Input
+					placeholder="Search across all columns"
+					testId="mq-overview-search"
+					prefix={<Search size="md" />}
+					onChange={(e): void => setSearchText(e.target.value)}
+					value={searchText}
+					suffix={
+						searchText ? (
+							<Button
+								variant="ghost"
+								color="secondary"
+								size="sm"
+								icon
+								aria-label="Clear search"
+								onClick={(): void => setSearchText('')}
+							>
+								<X size="md" />
+							</Button>
+						) : undefined
+					}
+				/>
 			</div>
+			<TanStackTable<RowData>
+				ref={tableRef}
+				testId="mq-overview-table"
+				className={styles.table}
+				columns={tableColumns}
+				columnStorageKey={COLUMN_STORAGE_KEY}
+				data={pageData}
+				isLoading={isLoading}
+				getRowKey={getRowKey}
+				orderBy={orderBy}
+				onSort={handleSort}
+				onRowClick={handleRowClick}
+				paginationClassname={styles.pagination}
+				pagination={{
+					total: filteredData.length,
+					defaultPage: currentPage,
+					defaultLimit: PAGE_SIZE,
+					showPageSize: false,
+					showTotalCount: filteredData.length > PAGE_SIZE,
+					onPageChange: setPage,
+				}}
+				emptyContent={
+					<div className={styles.empty}>
+						<Typography
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="inherit"
+							as="span"
+							textOverflow="wrap"
+						>
+							No data
+						</Typography>
+					</div>
+				}
+				disableVirtualScroll
+			/>
 		</div>
 	);
 }

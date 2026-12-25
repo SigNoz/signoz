@@ -138,11 +138,13 @@ describe('Logs Explorer Tests', () => {
 			{ initialRoute: '/logs-explorer/?panelTypes=%22graph%22' },
 		);
 
-		expect(screen.getByTestId('explorer-view-timeseries')).toHaveClass(
-			'active-tab',
+		expect(screen.getByTestId('explorer-view-timeseries')).toHaveAttribute(
+			'aria-pressed',
+			'true',
 		);
-		expect(screen.getByTestId('explorer-view-list')).not.toHaveClass(
-			'active-tab',
+		expect(screen.getByTestId('explorer-view-list')).toHaveAttribute(
+			'aria-pressed',
+			'false',
 		);
 	});
 

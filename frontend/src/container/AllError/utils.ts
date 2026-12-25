@@ -1,4 +1,5 @@
-import type { FilterValue, SortOrder } from 'antd/lib/table/interface';
+import type { Key } from 'react';
+import type { ColumnSortOrder } from 'components/ResizeTable';
 import { Order, OrderBy } from 'types/api/errors/getAll';
 
 import {
@@ -62,7 +63,7 @@ export const getDefaultOrder = (
 	order: Order,
 	data: OrderBy,
 	// eslint-disable-next-line sonarjs/cognitive-complexity
-): SortOrder | undefined => {
+): ColumnSortOrder | undefined => {
 	if (orderBy === 'exceptionType' && data === 'exceptionType') {
 		return order === 'ascending' ? 'ascend' : 'descend';
 	}
@@ -160,7 +161,7 @@ const extractSingleFilterValue = (
 	return String(filterValues[0]);
 };
 
-type Filter = Record<string, FilterValue | null>;
+type Filter = Record<string, Key[] | null>;
 
 export const extractFilterValues = (
 	filters: Filter,

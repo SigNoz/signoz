@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Button } from 'antd';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
 import Col from 'periscope/components/Col/Col';
@@ -11,7 +10,7 @@ import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { ViewMenuAction } from 'container/WidgetCard/config';
 import GridCard from 'container/WidgetCard/Card';
-import tabStyles from 'container/MetricsApplication/Tabs/Tabs.module.scss';
+import { ViewTracesButton } from 'container/MetricsApplication/Cards';
 import { useGraphClickHandler } from 'container/MetricsApplication/Tabs/util';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import useUrlQuery from 'hooks/useUrlQuery';
@@ -186,15 +185,7 @@ function CeleryTaskLatencyGraph({
 			<div className="celery-task-graph-grid-content">
 				{graphState === CeleryTaskGraphState.P99 && (
 					<>
-						<Button
-							className={tabStyles.viewTracesButton}
-							type="default"
-							size="small"
-							id="Celery_p99_latency_button"
-							onClick={goToTraces}
-						>
-							View Traces
-						</Button>
+						<ViewTracesButton id="Celery_p99_latency_button" onClick={goToTraces} />
 						<GridCard
 							widget={updatedWidgetData}
 							headerMenuList={[...ViewMenuAction]}
@@ -208,15 +199,7 @@ function CeleryTaskLatencyGraph({
 
 				{graphState === CeleryTaskGraphState.P95 && (
 					<>
-						<Button
-							className={tabStyles.viewTracesButton}
-							type="default"
-							size="small"
-							id="Celery_p95_latency_button"
-							onClick={goToTraces}
-						>
-							View Traces
-						</Button>
+						<ViewTracesButton id="Celery_p95_latency_button" onClick={goToTraces} />
 						<GridCard
 							widget={updatedWidgetData}
 							headerMenuList={[...ViewMenuAction]}
@@ -229,15 +212,7 @@ function CeleryTaskLatencyGraph({
 				)}
 				{graphState === CeleryTaskGraphState.P90 && (
 					<>
-						<Button
-							className={tabStyles.viewTracesButton}
-							type="default"
-							size="small"
-							id="Celery_p90_latency_button"
-							onClick={goToTraces}
-						>
-							View Traces
-						</Button>
+						<ViewTracesButton id="Celery_p90_latency_button" onClick={goToTraces} />
 						<GridCard
 							widget={updatedWidgetData}
 							headerMenuList={[...ViewMenuAction]}

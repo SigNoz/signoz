@@ -264,7 +264,7 @@ describe('ChartAppearanceSection', () => {
 			/>,
 		);
 
-		const input = screen.getByTestId('panel-editor-v2-span-gaps-value');
+		const input = screen.getByTestId('panel-editor-v2-span-gaps-value-field');
 		expect(input).toHaveValue('1m');
 
 		await user.clear(input);
@@ -287,7 +287,7 @@ describe('ChartAppearanceSection', () => {
 			/>,
 		);
 
-		const input = screen.getByTestId('panel-editor-v2-span-gaps-value');
+		const input = screen.getByTestId('panel-editor-v2-span-gaps-value-field');
 		await user.clear(input);
 		await user.type(input, '300');
 		await user.tab();
@@ -341,7 +341,7 @@ describe('ChartAppearanceSection', () => {
 			/>,
 		);
 
-		const input = screen.getByTestId('panel-editor-v2-span-gaps-value');
+		const input = screen.getByTestId('panel-editor-v2-span-gaps-value-field');
 		await user.clear(input);
 		await user.type(input, '10');
 		await user.tab();
@@ -363,7 +363,7 @@ describe('ChartAppearanceSection', () => {
 			/>,
 		);
 
-		const input = screen.getByTestId('panel-editor-v2-span-gaps-value');
+		const input = screen.getByTestId('panel-editor-v2-span-gaps-value-field');
 		await user.clear(input);
 		await user.type(input, 'abc');
 		await user.tab();
@@ -384,7 +384,7 @@ describe('ChartAppearanceSection', () => {
 			/>,
 		);
 
-		const input = screen.getByTestId('panel-editor-v2-span-gaps-value');
+		const input = screen.getByTestId('panel-editor-v2-span-gaps-value-field');
 		// 1m (60s) is below the 2m (120s) step interval.
 		await user.clear(input);
 		await user.type(input, '1m');
@@ -452,7 +452,7 @@ describe('ChartAppearanceSection', () => {
 			/>,
 		);
 
-		const input = screen.getByTestId('panel-editor-v2-span-gaps-value');
+		const input = screen.getByTestId('panel-editor-v2-span-gaps-value-field');
 		await user.clear(input);
 		await user.type(input, 'abc');
 		// No blur / Enter — the error must already be visible.
@@ -471,7 +471,7 @@ describe('ChartAppearanceSection', () => {
 			/>,
 		);
 
-		const input = screen.getByTestId('panel-editor-v2-span-gaps-value');
+		const input = screen.getByTestId('panel-editor-v2-span-gaps-value-field');
 		await user.click(input);
 		await user.tab();
 
@@ -483,11 +483,11 @@ describe('ChartAppearanceSection', () => {
 		render(<StatefulSpanGaps initial={{ spanGaps: { fillLessThan: '1m' } }} />);
 
 		expect(
-			screen.getByTestId('panel-editor-v2-span-gaps-value'),
+			screen.getByTestId('panel-editor-v2-span-gaps-value-field'),
 		).toBeInTheDocument();
 
 		// Focus the input first so clicking Never also fires its blur (the toggle race).
-		await user.click(screen.getByTestId('panel-editor-v2-span-gaps-value'));
+		await user.click(screen.getByTestId('panel-editor-v2-span-gaps-value-field'));
 		await user.click(screen.getByTestId('panel-editor-v2-span-gaps-never'));
 
 		expect(
@@ -502,8 +502,8 @@ describe('ChartAppearanceSection', () => {
 		await user.click(screen.getByTestId('panel-editor-v2-span-gaps-never'));
 		await user.click(screen.getByTestId('panel-editor-v2-span-gaps-threshold'));
 
-		expect(screen.getByTestId('panel-editor-v2-span-gaps-value')).toHaveValue(
-			'5m',
-		);
+		expect(
+			screen.getByTestId('panel-editor-v2-span-gaps-value-field'),
+		).toHaveValue('5m');
 	});
 });

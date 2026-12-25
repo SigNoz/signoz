@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 import { useQueryClient } from '@tanstack/react-query';
-import { Loader, MoveUpRight } from '@signozhq/icons';
-import { Spin, Table } from 'antd';
+import { MoveUpRight } from '@signozhq/icons';
+import { Pagination } from '@signozhq/ui/pagination';
 import logEvent from 'api/common/logEvent';
 import emptyStateUrl from 'assets/Icons/emptyState.svg';
 import cx from 'classnames';
 import QuerySearch from 'components/QueryBuilderV2/QueryV2/QuerySearch/QuerySearch';
 import QueryCancelledPlaceholder from 'components/QueryCancelledPlaceholder';
+import TanStackTable from 'components/TanStackTableView';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import RightToolbarActions from 'container/QueryBuilder/components/ToolbarActions/RightToolbarActions';
@@ -30,11 +31,17 @@ import {
 	ENDPOINT_STATS_EXPRESSION_KEY,
 } from '../../filterParamKeys';
 import { DEFAULT_PARAMS, useApiMonitoringParams } from '../../queryParams';
+import { APIDomainsRowData } from '../../types';
+import { useSortedRows } from '../../useSortedRows';
 import { columnsConfig, formatDataForTable } from '../../utils';
 import DomainDetails from './DomainDetails/DomainDetails';
 import { useConvertLegacyFilterLinks } from './hooks/useConvertLegacyFilterLinks';
 
 import '../Explorer.styles.scss';
+
+const PAGE_SIZES = [10, 20, 50, 100];
+// Below this the page-size picker has nothing useful to offer.
+const PAGE_SIZE_PICKER_MIN_ROWS = 50;
 
 function DomainList(): JSX.Element {
 	const [params, setParams] = useApiMonitoringParams();
@@ -132,6 +139,40 @@ function DomainList(): JSX.Element {
 		[data],
 	);
 
+	const { sortedRows, orderBy, onSort } = useSortedRows(
+		formattedDataForTable,
+		columnsConfig,
+	);
+	const [page, setPage] = useState(1);
+	const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
+	const lastPage = Math.max(1, Math.ceil(sortedRows.length / pageSize));
+	const currentPage = Math.min(page, lastPage);
+	const isTableLoading = isFetching || isLoading;
+	const pageRows = isTableLoading
+		? []
+		: sortedRows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+	const selectDomain = (index: number): void => {
+		setSelectedDomainIndex(index);
+		setParams({
+			selectedDomain: formattedDataForTable[index]?.domainName,
+			selectedView: DEFAULT_PARAMS.selectedView,
+			selectedEndPointName: DEFAULT_PARAMS.selectedEndPointName,
+		});
+	};
+
+	const handleRowClick = (record: APIDomainsRowData): void => {
+		selectDomain(
+			formattedDataForTable.findIndex((item) => item.key === record.key),
+		);
+		// The drawer tabs start from the list's filter
+		void setDrawerFilters({
+			[ALL_ENDPOINTS_EXPRESSION_KEY]: listFilterExpression || null,
+			[ENDPOINT_STATS_EXPRESSION_KEY]: listFilterExpression || null,
+		});
+		logEvent('API Monitoring: Domain name row clicked', {});
+	};
+
 	// Auto-reset cancelled state when a new fetch starts
 	useEffect(() => {
 		if (isFetching) {
@@ -213,51 +254,48 @@ function DomainList(): JSX.Element {
 					</div>
 				)}
 			{(isFetching || isLoading || formattedDataForTable.length > 0) && (
-				<Table
-					className="api-monitoring-domain-list-table"
-					data-testid="api-monitoring-domain-table"
-					dataSource={isFetching || isLoading ? [] : formattedDataForTable}
-					columns={columnsConfig}
-					loading={{
-						spinning: isFetching || isLoading,
-						indicator: (
-							<Spin indicator={<Loader size={14} className="animate-spin" />} />
-						),
-					}}
-					scroll={{ x: true }}
-					tableLayout="fixed"
-					onRow={(
-						record,
-						index,
-					): { onClick: () => void; className: string; 'data-testid': string } => ({
-						onClick: (): void => {
-							if (index !== undefined) {
-								const dataIndex = formattedDataForTable.findIndex(
-									(item) => item.key === record.key,
-								);
-								setSelectedDomainIndex(dataIndex);
-								setParams({ selectedDomain: record.domainName });
-								// The drawer tabs start from the list's filter
-								void setDrawerFilters({
-									[ALL_ENDPOINTS_EXPRESSION_KEY]: listFilterExpression || null,
-									[ENDPOINT_STATS_EXPRESSION_KEY]: listFilterExpression || null,
-								});
-								logEvent('API Monitoring: Domain name row clicked', {});
-							}
-						},
-						className: 'expanded-clickable-row',
-						'data-testid': `domain-row-${record.domainName}`,
-					})}
-					rowClassName={(_, index): string =>
-						index % 2 === 0 ? 'table-row-dark' : 'table-row-light'
-					}
-				/>
+				<div className="api-monitoring-domain-list-table">
+					<TanStackTable<APIDomainsRowData>
+						testId="api-monitoring-domain-table"
+						data={pageRows}
+						columns={columnsConfig}
+						orderBy={orderBy}
+						onSort={onSort}
+						isLoading={isTableLoading}
+						emptyContent={null}
+						getRowKey={(row): string => row.key}
+						getRowTestId={(row): string => `domain-row-${row.domainName}`}
+						onRowClick={handleRowClick}
+						disableVirtualScroll
+					/>
+					{!isTableLoading && sortedRows.length > pageSize && (
+						<div className="api-monitoring-pagination">
+							<Pagination
+								current={currentPage}
+								pageSize={pageSize}
+								total={sortedRows.length}
+								showTotal={false}
+								onPageChange={setPage}
+								onPageSizeChange={setPageSize}
+								pageSizeOptions={
+									sortedRows.length > PAGE_SIZE_PICKER_MIN_ROWS && {
+										label: 'Page Size',
+										items: PAGE_SIZES.map((size) => ({
+											value: size,
+											label: `${size} / page`,
+										})),
+									}
+								}
+							/>
+						</div>
+					)}
+				</div>
 			)}
 			{selectedDomainIndex !== -1 && (
 				<DomainDetails
 					domainData={formattedDataForTable[selectedDomainIndex]}
 					selectedDomainIndex={selectedDomainIndex}
-					setSelectedDomainIndex={setSelectedDomainIndex}
+					setSelectedDomainIndex={selectDomain}
 					domainListLength={formattedDataForTable.length}
 					handleClose={(): void => {
 						setSelectedDomainIndex(-1);

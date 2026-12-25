@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import ROUTES from 'constants/routes';
 import { handleContactSupport } from 'container/Integrations/utils';
@@ -125,15 +125,21 @@ function AlertNotFound({ isTestAlert }: AlertNotFoundProps): JSX.Element {
 				</Typography>
 				<div className="action-btns">
 					<Button
-						className="action-btn"
-						icon={<List size={14} />}
+						variant="outlined"
+						color="secondary"
+						size="md"
+						width={160}
+						prefix={<List size={14} />}
 						onClick={checkAllRulesHandler}
 					>
 						Check all rules
 					</Button>
 					<Button
-						className="action-btn"
-						icon={<LifeBuoy size={14} />}
+						variant="outlined"
+						color="secondary"
+						size="md"
+						width={160}
+						prefix={<LifeBuoy size={14} />}
 						onClick={contactSupportHandler}
 					>
 						Contact Support

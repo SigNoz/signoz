@@ -18,7 +18,7 @@ describe('PipelinePage container test', () => {
 		expect(asFragment()).toMatchSnapshot();
 	});
 
-	it.skip('should handle search', async () => {
+	it('should handle search', async () => {
 		const user = userEvent.setup();
 		const setPipelineValue = jest.fn();
 		const { getByPlaceholderText } = render(
@@ -34,11 +34,7 @@ describe('PipelinePage container test', () => {
 		// Type into the search input
 		await user.type(searchInput, 'sample_pipeline');
 
-		jest.advanceTimersByTime(299);
 		expect(setPipelineValue).not.toHaveBeenCalled();
-
-		// Fast-forward time by 1ms to reach the debounce delay
-		jest.advanceTimersByTime(1);
 
 		// Wait for the debounce delay to pass and expect the callback to be called
 		await waitFor(() => {
@@ -46,7 +42,7 @@ describe('PipelinePage container test', () => {
 		});
 
 		// clear button
-		await user.click(screen.getByRole('button'));
+		await user.click(screen.getByRole('button', { name: 'Clear search' }));
 
 		// Wait for the debounce delay to pass
 		await waitFor(() => {

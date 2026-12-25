@@ -61,28 +61,11 @@
 		border-bottom: 1px solid var(--l1-border);
 	}
 
-	.qf-other-filters-list {
-		.ant-skeleton-input {
-			width: 300px;
-			margin: 8px 12px;
-		}
-	}
-
 	.qf-footer {
 		display: flex;
 		gap: 12px;
 		padding: 12px;
 		border-top: 1px solid var(--l1-border);
-		button {
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			width: 50%;
-
-			.ant-btn-icon {
-				margin: 3px !important;
-			}
-		}
 	}
 }
 
@@ -117,11 +100,18 @@
 	overflow: hidden;
 }
 
+.qf-other-filters-skeleton {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding: 8px 12px;
+}
+
 .qf-filter-item {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding: 8px;
+	padding: 6px 8px;
 	border-radius: 4px;
 	color: var(--l2-foreground);
 	user-select: none;
@@ -158,7 +148,6 @@
 	.remove-filter-btn,
 	.add-filter-btn {
 		flex-shrink: 0;
-		padding: 6px 12px;
 		opacity: 0;
 		transition: opacity 0.2s ease-in-out;
 	}

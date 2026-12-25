@@ -4,7 +4,6 @@ import {
 	screen,
 	userEvent,
 	waitFor,
-	within,
 	NO_DELAY_USER_EVENT,
 } from 'tests/test-utils';
 import { rest, server } from 'mocks-server/server';
@@ -12,6 +11,7 @@ import { RestRequest } from 'msw';
 import type { Region } from 'utils/regions';
 import type logEvent from '../../../../../api/common/logEvent';
 
+import { selectRegion } from '../../__tests__/regionTestUtils';
 import CloudAccountSetupModal from '../AddNewAccount/CloudAccountSetupModal';
 
 // `useIntegrationModal` imports logEvent by relative path, which the
@@ -110,9 +110,11 @@ const mockApi = ({ failFirstPoll = false } = {}): {
 type User = ReturnType<typeof userEvent.setup>;
 
 const generateCommand = async (user: User): Promise<void> => {
-	const select = await screen.findByTestId('aws-deployment-region-select');
-	await user.click(within(select).getByRole('combobox', { hidden: true }));
-	await user.click(await screen.findByText('US East (N. Virginia)'));
+	await selectRegion(
+		user,
+		'aws-deployment-region-select',
+		'US East (N. Virginia)',
+	);
 	await user.click(screen.getByTestId('aws-region-us-east-1'));
 	await user.click(screen.getByTestId('aws-generate-command-btn'));
 	await screen.findByTestId('aws-agent-command');

@@ -1,5 +1,7 @@
 import { memo, useCallback } from 'react';
-import { Button, Steps, Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import { Button } from '@signozhq/ui/button';
+import { Steps } from '@signozhq/ui/steps';
 import logEvent from 'api/common/logEvent';
 import { Plus, Undo2 } from '@signozhq/icons';
 import { useFunnelContext } from 'pages/TracesFunnels/FunnelContext';
@@ -10,8 +12,6 @@ import FunnelStep from './FunnelStep';
 import InterStepConfig from './InterStepConfig';
 
 import './StepsContent.styles.scss';
-
-const { Step } = Steps;
 
 function StepsContent({
 	isTraceDetailsPage = false,
@@ -40,15 +40,14 @@ function StepsContent({
 
 	return (
 		<div className="steps-content">
-			<Steps direction="vertical">
-				{steps.map((step, index) => (
-					<Step
-						key={`step-${index + 1}`}
-						description={
-							<div className="steps-content__description">
-								<div className="funnel-step-wrapper">
-									<FunnelStep stepData={step} index={index} stepsCount={steps.length} />
-									{isTraceDetailsPage && span && (
+			<Steps.List
+				items={steps.map((step, index) => ({
+					children: (
+						<div key={`step-${index + 1}`} className="steps-content__description">
+							<div className="funnel-step-wrapper">
+								<FunnelStep stepData={step} index={index} stepsCount={steps.length} />
+								{isTraceDetailsPage && span && (
+									<div>
 										<Tooltip
 											title={
 												!hasEditPermission
@@ -57,14 +56,16 @@ function StepsContent({
 											}
 										>
 											<Button
-												type="default"
-												className="funnel-step-wrapper__replace-button"
-												icon={<Undo2 size={12} />}
+												variant="outlined"
+												color="secondary"
+												size="md"
+												prefix={<Undo2 size={12} />}
 												disabled={
 													(step.service_name === span['service.name'] &&
 														step.span_name === span.name) ||
 													!hasEditPermission
 												}
+												disabledTooltip={undefined}
 												onClick={(): void =>
 													handleReplaceStep(index, span['service.name'], span.name)
 												}
@@ -72,39 +73,38 @@ function StepsContent({
 												Replace
 											</Button>
 										</Tooltip>
-									)}
-								</div>
-								{/* Display InterStepConfig only between steps */}
-								{index < steps.length - 1 && (
-									// the latency type should be sent with the n+1th step
-									<InterStepConfig index={index + 1} step={steps[index + 1]} />
+									</div>
 								)}
 							</div>
+							{/* Display InterStepConfig only between steps */}
+							{index < steps.length - 1 && (
+								// the latency type should be sent with the n+1th step
+								<InterStepConfig index={index + 1} step={steps[index + 1]} />
+							)}
+						</div>
+					),
+				}))}
+				footer={
+					<Tooltip
+						title={
+							!hasEditPermission ? 'You need editor or admin access to add steps' : ''
 						}
-					/>
-				))}
-				<Step
-					className="steps-content__add-step"
-					description={
-						<Tooltip
-							title={
-								!hasEditPermission ? 'You need editor or admin access to add steps' : ''
-							}
+					>
+						<Button
+							variant="outlined"
+							color="secondary"
+							size="md"
+							testId="funnel-add-step-btn"
+							onClick={isTraceDetailsPage ? handleAddForNewStep : handleAddStep}
+							prefix={<Plus size={14} />}
+							disabled={!hasEditPermission}
+							disabledTooltip={undefined}
 						>
-							<Button
-								type="default"
-								className="steps-content__add-btn"
-								data-testid="funnel-add-step-btn"
-								onClick={isTraceDetailsPage ? handleAddForNewStep : handleAddStep}
-								icon={<Plus size={14} />}
-								disabled={!hasEditPermission}
-							>
-								{isTraceDetailsPage ? 'Add for new Step' : 'Add Funnel Step'}
-							</Button>
-						</Tooltip>
-					}
-				/>
-			</Steps>
+							{isTraceDetailsPage ? 'Add for new Step' : 'Add Funnel Step'}
+						</Button>
+					</Tooltip>
+				}
+			/>
 		</div>
 	);
 }

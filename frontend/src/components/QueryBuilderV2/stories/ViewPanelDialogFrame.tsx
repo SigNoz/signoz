@@ -1,6 +1,6 @@
 import { type ReactNode, useRef, useState } from 'react';
 import { Dialog } from '@signozhq/ui/dialog';
-import { ConfigProvider } from 'antd';
+import { PopupContainerContext } from 'utils/selectPopupContainer';
 
 import styles from './ViewPanelDialogFrame.module.scss';
 
@@ -30,13 +30,9 @@ function ViewPanelDialogFrame({
 					testId="view-panel-dialog-frame"
 				>
 					<div ref={surfaceRef} className={styles.surface}>
-						<ConfigProvider
-							getPopupContainer={(): HTMLElement =>
-								surfaceRef.current ?? document.body
-							}
-						>
+						<PopupContainerContext.Provider value={surfaceRef}>
 							<div className={styles.content}>{children}</div>
-						</ConfigProvider>
+						</PopupContainerContext.Provider>
 					</div>
 				</Dialog>
 			)}

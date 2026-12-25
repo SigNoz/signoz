@@ -133,7 +133,7 @@ export interface SsoRoleMapping {
 export interface SsoWorkspaceGroups {
 	header(): Locator;
 	fetchGroups(): Locator;
-	/** The chosen allowed groups, one per antd select item. */
+	/** The chosen allowed groups, one per combobox chip. */
 	allowedGroups(): Locator;
 }
 
@@ -203,9 +203,9 @@ export function ssoDriver(page: Page): Sso {
 			allowedGroups: () =>
 				page
 					.getByTestId('google-auth-allowed-groups')
-					.locator('.ant-select-selection-item'),
+					.locator('[data-slot="combobox-chip"]'),
 		},
-		toast: (text) => page.getByText(text),
+		toast: (text) => toastByText(page, text),
 	};
 }
 
@@ -216,3 +216,4 @@ export const withSso: Layer<{ sso: Sso }> = driver('sso', ({ page }) =>
 /** The SSO `test`. */
 export const test = withSso(kit);
 export { expect } from './kit';
+import { toastByText } from './toast';

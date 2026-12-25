@@ -160,9 +160,10 @@ describe('CustomTimePicker', () => {
 
 		// Open and change value so "changed since open" is true
 		await user.click(input);
-		await user.clear(input);
-		await user.type(input, '5m');
-		await user.tab();
+		// In one event: the picker selects the text 100ms after opening, also between two keys.
+		fireEvent.change(input, { target: { value: '5m' } });
+		// `user.tab()` hands jsdom a non-element `relatedTarget`, which Base UI reads.
+		fireEvent.blur(input);
 
 		// Click the chevron (which triggers handleClose)
 		await user.click(screen.getByTestId('time-picker-close-chevron'));

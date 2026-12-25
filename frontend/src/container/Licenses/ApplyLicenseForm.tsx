@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@signozhq/ui/input';
-import { Button, Form } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Form } from '@signozhq/ui/form';
 import { activateLicense } from 'api/generated/services/licenses';
 import { useNotifications } from 'hooks/useNotifications';
 import { toAPIError } from 'utils/errorUtils';
@@ -14,23 +16,19 @@ function ApplyLicenseForm({
 }: ApplyLicenseFormProps): JSX.Element {
 	const { t } = useTranslation(['licenses']);
 	const [isLoading, setIsLoading] = useState(false);
-	const [form] = Form.useForm<FormValues>();
+	const {
+		register,
+		handleSubmit,
+		watch,
+		formState: { errors },
+	} = useForm<FormValues>({ defaultValues: { key: '' }, mode: 'onChange' });
 
 	const { notifications } = useNotifications();
-	const key = Form.useWatch('key', form);
+	const key = watch('key');
 
 	const isDisabled = isLoading || !key;
 
-	const onFinish = async (values: unknown): Promise<void> => {
-		const params = values as { key: string };
-		if (params.key === '' || !params.key) {
-			notifications.error({
-				message: 'Error',
-				description: t('enter_license_key'),
-			});
-			return;
-		}
-
+	const onSubmit = handleSubmit(async (params): Promise<void> => {
 		setIsLoading(true);
 		try {
 			await activateLicense({
@@ -49,34 +47,37 @@ function ApplyLicenseForm({
 			});
 		}
 		setIsLoading(false);
-	};
+	});
 
 	return (
 		<div className={styles.container}>
-			<Form
-				className={styles.form}
-				form={form}
-				layout="inline"
-				onFinish={onFinish}
-				autoComplete="off"
-			>
-				<Form.Item
-					className={styles.licenseInput}
-					name="key"
-					rules={[{ required: true, message: requireErrorMessage('License Key') }]}
+			<Form layout="inline" onSubmit={onSubmit} autoComplete="off">
+				<div className={styles.field}>
+					<Input
+						placeholder={t('placeholder_license_key')}
+						aria-label={t('placeholder_license_key')}
+						status={errors.key ? 'danger' : undefined}
+						{...register('key', {
+							required: requireErrorMessage('License Key'),
+						})}
+					/>
+					{errors.key && (
+						<p className={styles.error} role="alert">
+							{errors.key.message}
+						</p>
+					)}
+				</div>
+				<Button
+					variant="solid"
+					color="primary"
+					size="md"
+					loading={isLoading}
+					disabled={isDisabled}
+					disabledTooltip={undefined}
+					type="submit"
 				>
-					<Input placeholder={t('placeholder_license_key')} />
-				</Form.Item>
-				<Form.Item>
-					<Button
-						loading={isLoading}
-						disabled={isDisabled}
-						type="primary"
-						htmlType="submit"
-					>
-						{t('button_apply')}
-					</Button>
-				</Form.Item>
+					{t('button_apply')}
+				</Button>
 			</Form>
 			{key && <div className={styles.keyPreview}>{key}</div>}
 		</div>

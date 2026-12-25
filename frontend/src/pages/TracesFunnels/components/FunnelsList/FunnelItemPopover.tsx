@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Button, Popover, Tooltip } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
 import cx from 'classnames';
 import { Ellipsis, PencilLine, Trash2 } from '@signozhq/icons';
 import { useAppContext } from 'providers/App/App';
@@ -29,10 +31,12 @@ function FunnelItemActions({
 	return (
 		<div className="funnel-item__actions">
 			<Button
-				type="text"
-				className="funnel-item__action-btn"
-				icon={<PencilLine size={14} />}
-				data-testid="funnel-action-rename"
+				variant="ghost"
+				color="secondary"
+				size="md"
+				width="100%"
+				prefix={<PencilLine size={14} />}
+				testId="funnel-action-rename"
 				onClick={(): void => {
 					setIsPopoverOpen(false);
 					setIsRenameModalOpen(true);
@@ -41,10 +45,12 @@ function FunnelItemActions({
 				Rename
 			</Button>
 			<Button
-				type="text"
-				className="funnel-item__action-btn funnel-item__action-btn--delete"
-				icon={<Trash2 size={14} />}
-				data-testid="funnel-action-delete"
+				variant="link"
+				color="danger"
+				size="md"
+				width="100%"
+				prefix={<Trash2 size={14} />}
+				testId="funnel-action-delete"
 				onClick={(): void => {
 					setIsPopoverOpen(false);
 					setIsDeleteModalOpen(true);
@@ -65,6 +71,7 @@ function FunnelItemPopover({
 	const [isRenameModalOpen, setIsRenameModalOpen] = useState<boolean>(false);
 	const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false);
 	const { hasEditPermission } = useAppContext();
+	const popover = usePopoverHandle(setIsPopoverOpen);
 
 	const handleRenameCancel = (): void => {
 		setIsRenameModalOpen(false);
@@ -79,11 +86,16 @@ function FunnelItemPopover({
 		return (
 			<Tooltip title="You need editor or admin access to edit funnels">
 				<Button
-					type="text"
-					className="funnel-item__action-btn"
-					icon={<Ellipsis size={14} />}
+					variant="ghost"
+					color="secondary"
+					size="md"
+					icon
+					aria-label="You need editor or admin access to edit funnels"
 					disabled
-				/>
+					disabledTooltip={undefined}
+				>
+					<Ellipsis size={14} />
+				</Button>
 			</Tooltip>
 		);
 	}
@@ -96,27 +108,31 @@ function FunnelItemPopover({
 			className="funnel-item__actions-popover"
 		>
 			<Popover
-				trigger="click"
-				rootClassName="funnel-item__actions"
-				open={isPopoverOpen}
-				onOpenChange={setIsPopoverOpen}
-				content={
-					<FunnelItemActions
-						setIsDeleteModalOpen={setIsDeleteModalOpen}
-						setIsPopoverOpen={setIsPopoverOpen}
-						setIsRenameModalOpen={setIsRenameModalOpen}
-					/>
+				handle={popover}
+				side="bottom"
+				align="end"
+				width={187}
+				nativeButton
+				trigger={
+					<button
+						type="button"
+						className="funnel-item__action-trigger"
+						data-testid="funnel-actions-trigger"
+						aria-label="Funnel actions"
+					>
+						<Ellipsis
+							className={cx('funnel-item__action-icon', {
+								'funnel-item__action-icon--active': isPopoverOpen,
+							})}
+							size={14}
+						/>
+					</button>
 				}
-				placement="bottomRight"
-				arrow={false}
 			>
-				<Ellipsis
-					className={cx('funnel-item__action-icon', {
-						'funnel-item__action-icon--active': isPopoverOpen,
-					})}
-					size={14}
-					data-testid="funnel-actions-trigger"
-					aria-label="Funnel actions"
+				<FunnelItemActions
+					setIsDeleteModalOpen={setIsDeleteModalOpen}
+					setIsPopoverOpen={(): void => popover.close()}
+					setIsRenameModalOpen={setIsRenameModalOpen}
 				/>
 			</Popover>
 

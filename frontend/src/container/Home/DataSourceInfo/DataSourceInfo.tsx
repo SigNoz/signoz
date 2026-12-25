@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Button } from '@signozhq/ui/button';
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import logEvent from 'api/common/logEvent';
 import { useGetHosts } from 'api/generated/services/zeus';
 import ROUTES from 'constants/routes';
@@ -145,7 +145,7 @@ function DataSourceInfo({
 
 			{isLoading && (
 				<>
-					<Skeleton.Avatar active size={36} shape="square" />
+					<Skeleton.Avatar active size="md" shape="square" />
 					<Skeleton active />
 				</>
 			)}

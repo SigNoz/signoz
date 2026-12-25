@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 
 import TableView from '../TableView';
 import {
@@ -51,7 +52,7 @@ describe('TableView', () => {
 	});
 
 	it('renders table with correct columns', () => {
-		render(<TableView {...defaultProps} />);
+		render(<TableView {...defaultProps} />, { wrapper: NuqsTestingAdapter });
 		expect(
 			screen.getByRole('columnheader', { name: 'label1' }),
 		).toBeInTheDocument();
@@ -62,7 +63,7 @@ describe('TableView', () => {
 	});
 
 	it('renders time series titles correctly when inspection is completed', () => {
-		render(<TableView {...defaultProps} />);
+		render(<TableView {...defaultProps} />, { wrapper: NuqsTestingAdapter });
 		expect(
 			screen.getByRole('columnheader', { name: 'label1' }),
 		).toBeInTheDocument();
@@ -70,7 +71,7 @@ describe('TableView', () => {
 	});
 
 	it('renders time series values in correct format', () => {
-		render(<TableView {...defaultProps} />);
+		render(<TableView {...defaultProps} />, { wrapper: NuqsTestingAdapter });
 		const formattedValues = mockTimeSeries.map(
 			(series) =>
 				series.values.map(
@@ -83,7 +84,7 @@ describe('TableView', () => {
 	});
 
 	it('applies correct styling to time series titles', () => {
-		render(<TableView {...defaultProps} />);
+		render(<TableView {...defaultProps} />, { wrapper: NuqsTestingAdapter });
 		const titles = screen.getByText('value1');
 		expect(titles).toHaveStyle({ color: mockTimeSeries[0].strokeColor });
 	});

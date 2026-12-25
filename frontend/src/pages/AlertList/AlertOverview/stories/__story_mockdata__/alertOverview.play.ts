@@ -239,7 +239,7 @@ export const expectSavedChannelLocked = async ({
 			)[0],
 		).getByRole('combobox');
 	await waitFor(
-		() => expect(combobox()).not.toHaveAttribute('disabled'),
+		() => expect(combobox()).not.toHaveAttribute('aria-disabled', 'true'),
 		untilLoaded,
 	);
 	await userEvent.click(combobox());
@@ -248,13 +248,8 @@ export const expectSavedChannelLocked = async ({
 		undefined,
 		untilLoaded,
 	);
-	await waitFor(
-		() =>
-			expect(option).toHaveAttribute(
-				'aria-description',
-				expect.stringMatching(/is not authorized/),
-			),
-		untilLoaded,
-	);
+	// A pending option is disabled too, so the denial is read from its tooltip.
+	await userEvent.hover(within(option).getByText(/\S/));
+	await screen.findAllByText(/is not authorized/, undefined, untilLoaded);
 	await expect(option).toHaveAttribute('aria-disabled', 'true');
 };

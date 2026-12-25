@@ -1,5 +1,4 @@
-import { ComponentType } from 'react';
-import { TabsProps } from 'antd';
+import { ComponentType, CSSProperties } from 'react';
 import type { LoadableComponent } from 'components/Loadable/types';
 
 export type TabRoutes = {
@@ -11,7 +10,14 @@ export type TabRoutes = {
 
 export interface RouteTabProps {
 	routes: TabRoutes[];
-	activeKey: TabsProps['activeKey'];
+	activeKey: string | undefined;
+	defaultActiveKey?: string;
+	className?: string;
+	tabBarExtraContent?: React.ReactNode;
+	/** Only `display: 'none'` is honoured: it removes the tab bar. */
+	tabBarStyle?: CSSProperties;
+	/** Drops the gap under the tab bar, for panes that start with a toolbar. */
+	flushTabBar?: boolean;
 	onChangeHandler?: (key: string) => void;
 	showRightSection?: boolean;
 }

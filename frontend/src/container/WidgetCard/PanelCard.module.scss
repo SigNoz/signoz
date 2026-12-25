@@ -1,9 +1,9 @@
-// 0,2,1: beats antd, loses to page overrides such as the celery drawer's `.ant-card`
 div.card.card {
 	height: 100%;
 	overflow: hidden;
 	border-radius: 3px;
 	border: 1px solid var(--bg-slate-500);
+	background: var(--l2-background);
 
 	&:where(.isLightMode) {
 		border: 1px solid var(--bg-vanilla-300);
@@ -11,11 +11,11 @@ div.card.card {
 	}
 }
 
-.card :global(.ant-card-body) {
+.body {
 	height: calc(100% - 30px);
 	padding: 0;
 }
 
-.card:where(.isTable) :global(.ant-card-body) {
+.card:where(.isTable) .body {
 	height: 100%;
 }

@@ -1,0 +1,10 @@
+.durationRow {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--spacing-4);
+}
+
+.duration {
+	flex: 1;
+	min-width: 0;
+}

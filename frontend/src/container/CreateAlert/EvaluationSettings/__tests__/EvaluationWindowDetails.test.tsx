@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { UniversalYAxisUnit } from 'components/YAxisUnitSelector/types';
 
 import EvaluationWindowDetails from '../EvaluationWindowPopover/EvaluationWindowDetails';
@@ -6,6 +7,14 @@ import { createMockEvaluationWindowState } from './testUtils';
 
 const mockEvaluationWindowState = createMockEvaluationWindowState();
 const mockSetEvaluationWindow = jest.fn();
+
+const pickStartingAt = async (name: string): Promise<void> => {
+	const user = userEvent.setup();
+	await user.click(
+		screen.getByTestId('evaluation-window-details-starting-at-select'),
+	);
+	await user.click(await screen.findByRole('option', { name }));
+};
 
 describe('EvaluationWindowDetails', () => {
 	it('should render the evaluation window details for rolling mode with custom timeframe', () => {
@@ -120,7 +129,7 @@ describe('EvaluationWindowDetails', () => {
 		});
 	});
 
-	it('should be able to change the value in cumulative mode with current hour', () => {
+	it('should be able to change the value in cumulative mode with current hour', async () => {
 		render(
 			<EvaluationWindowDetails
 				evaluationWindow={createMockEvaluationWindowState({
@@ -136,15 +145,12 @@ describe('EvaluationWindowDetails', () => {
 			/>,
 		);
 
-		const selectComponent = screen.getByRole('combobox');
-		fireEvent.mouseDown(selectComponent);
-		const option = screen.getByText('9');
-		fireEvent.click(option);
+		await pickStartingAt('10');
 		expect(mockSetEvaluationWindow).toHaveBeenCalledWith({
 			type: 'SET_STARTING_AT',
 			payload: {
 				...mockEvaluationWindowState.startingAt,
-				number: 9,
+				number: '10',
 				timezone: 'UTC',
 			},
 		});
@@ -179,7 +185,7 @@ describe('EvaluationWindowDetails', () => {
 		});
 	});
 
-	it('should be able to change the value in cumulative mode with current month', () => {
+	it('should be able to change the value in cumulative mode with current month', async () => {
 		render(
 			<EvaluationWindowDetails
 				evaluationWindow={createMockEvaluationWindowState({
@@ -190,14 +196,10 @@ describe('EvaluationWindowDetails', () => {
 			/>,
 		);
 
-		const comboboxes = screen.getAllByRole('combobox');
-		const daySelectComponent = comboboxes[0];
-		fireEvent.mouseDown(daySelectComponent);
-		const option = screen.getByText('10');
-		fireEvent.click(option);
+		await pickStartingAt('10');
 		expect(mockSetEvaluationWindow).toHaveBeenCalledWith({
 			type: 'SET_STARTING_AT',
-			payload: { ...mockEvaluationWindowState.startingAt, number: 10 },
+			payload: { ...mockEvaluationWindowState.startingAt, number: '10' },
 		});
 	});
 });

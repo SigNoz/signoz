@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
-import { message } from 'antd';
+import { toast } from '@signozhq/ui/toast';
 import { downloadExportData } from 'api/v1/download/downloadExportData';
 import { prepareQueryRangePayloadV5, TelemetryFieldKey } from 'api/v5/v5';
 import { PANEL_TYPES } from 'constants/queryBuilder';
@@ -85,9 +85,11 @@ export function useExportRawData({
 				});
 
 				await downloadExportData({ format, body: queryPayload });
-				message.success('Export completed successfully');
+				toast.success('Export completed successfully');
 			} catch (error) {
-				message.error(`Failed to export ${dataSource}. Please try again.`);
+				toast.danger(`Failed to export ${dataSource}. Please try again.`, {
+					action: { label: 'Dismiss' },
+				});
 			} finally {
 				setIsDownloading(false);
 			}

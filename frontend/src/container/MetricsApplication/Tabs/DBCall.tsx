@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Row from 'periscope/components/Row/Row';
-import { Button, Card } from 'antd';
 import { useAppPathname } from 'lib/router/useAppPathname';
 import { useAppParams } from 'lib/router/useAppParams';
 import Col from 'periscope/components/Col/Col';
@@ -38,7 +37,7 @@ import {
 } from '../constant';
 import { getWidgetQueryBuilder } from '../MetricsApplication.factory';
 import styles from '../MetricsApplication.module.scss';
-import tabStyles from './Tabs.module.scss';
+import { Card, ViewTracesButton } from '../Cards';
 import {
 	dbSystemTags,
 	handleNonInQueryRange,
@@ -172,10 +171,7 @@ function DBCall(): JSX.Element {
 	return (
 		<Row className={styles.row} gutter={24}>
 			<Col span={12}>
-				<Button
-					className={tabStyles.viewTracesButton}
-					type="default"
-					size="small"
+				<ViewTracesButton
 					id="database_call_rps_button"
 					onClick={onViewTracePopupClick({
 						servicename,
@@ -185,10 +181,8 @@ function DBCall(): JSX.Element {
 						stepInterval,
 						safeNavigate,
 					})}
-				>
-					View Traces
-				</Button>
-				<Card className={styles.card} data-testid="database_call_rps">
+				/>
+				<Card data-testid="database_call_rps">
 					<div className={styles.graphContainer}>
 						<Graph
 							widget={databaseCallsRPSWidget}
@@ -209,10 +203,7 @@ function DBCall(): JSX.Element {
 			</Col>
 
 			<Col span={12}>
-				<Button
-					className={tabStyles.viewTracesButton}
-					type="default"
-					size="small"
+				<ViewTracesButton
 					id="database_call_avg_duration_button"
 					onClick={onViewTracePopupClick({
 						servicename,
@@ -222,11 +213,9 @@ function DBCall(): JSX.Element {
 						stepInterval,
 						safeNavigate,
 					})}
-				>
-					View Traces
-				</Button>
+				/>
 
-				<Card className={styles.card} data-testid="database_call_avg_duration">
+				<Card data-testid="database_call_avg_duration">
 					<div className={styles.graphContainer}>
 						<Graph
 							widget={databaseCallsAverageDurationWidget}

@@ -2,7 +2,8 @@ import { useCallback, useState, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Filter } from '@signozhq/icons';
-import { Button, Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import { Button } from '@signozhq/ui/button';
 import getLocalStorageKey from 'api/browser/localstorage/get';
 import setLocalStorageApi from 'api/browser/localstorage/set';
 import HeaderRightSection from 'components/HeaderRightSection/HeaderRightSection';
@@ -79,7 +80,14 @@ function AllErrors(): JSX.Element {
 				leftActions={
 					!showFilters ? (
 						<Tooltip title="Show Filters">
-							<Button onClick={handleFilterVisibilityChange} className="filter-btn">
+							<Button
+								icon
+								aria-label="Show Filters"
+								variant="outlined"
+								color="secondary"
+								size="md"
+								onClick={handleFilterVisibilityChange}
+							>
 								<Filter size="md" />
 							</Button>
 						</Tooltip>
@@ -101,7 +109,9 @@ function AllErrors(): JSX.Element {
 				}
 			/>
 			<ResourceAttributesFilterV2 />
-			<RouteTab routes={routes} activeKey={pathname} showRightSection={false} />
+			<div className="all-errors-tabs">
+				<RouteTab routes={routes} activeKey={pathname} showRightSection={false} />
+			</div>
 		</QuickFiltersLayout>
 	);
 }

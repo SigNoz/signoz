@@ -1,15 +1,14 @@
-import { Select, SelectProps } from 'antd';
+import { Combobox, ComboboxItemKind } from '@signozhq/ui/combobox';
 import cx from 'classnames';
 import Space from 'periscope/components/Space/Space';
 import { Typography } from '@signozhq/ui/typography';
 import { getCategorySelectOptionByName } from 'constants/formats/alertFormatCategories';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import { useSelectPopupContainer } from 'utils/selectPopupContainer';
+import { usePopupContainer } from 'utils/selectPopupContainer';
 
 import { categoryToSupport } from './config';
 import { selectStyles } from './styles';
 import { IBuilderUnitsFilterProps } from './types';
-import { filterOption } from './utils';
 
 function BuilderUnitsFilter({
 	onChange,
@@ -17,17 +16,23 @@ function BuilderUnitsFilter({
 	className,
 	labelClassName,
 }: IBuilderUnitsFilterProps): JSX.Element {
-	const getPopupContainer = useSelectPopupContainer();
+	const container = usePopupContainer();
 	const { currentQuery, handleOnUnitsChange } = useQueryBuilder();
 
 	const selectedValue = yAxisUnit || currentQuery?.unit;
 
 	const allOptions = categoryToSupport.map((category) => ({
+		type: ComboboxItemKind.Group,
 		label: category,
-		options: getCategorySelectOptionByName(category),
+		value: category,
+		items: getCategorySelectOptionByName(category).map((option) => ({
+			type: ComboboxItemKind.Item,
+			...option,
+		})),
 	}));
 
-	const onChangeHandler: SelectProps['onChange'] = (value): void => {
+	const onChangeHandler = (next: string | undefined): void => {
+		const value = next ?? '';
 		if (onChange) {
 			onChange(value);
 		}
@@ -55,18 +60,18 @@ function BuilderUnitsFilter({
 					Y-axis unit
 				</Typography>
 			</span>
-			<Select
-				getPopupContainer={getPopupContainer}
-				style={selectStyles}
-				onChange={onChangeHandler}
-				value={selectedValue}
-				options={allOptions}
-				allowClear
-				showSearch
-				optionFilterProp="label"
-				placeholder="Select unit"
-				filterOption={filterOption}
-			/>
+			<div style={selectStyles}>
+				<Combobox
+					aria-label="Y-axis unit"
+					placeholder="Select unit"
+					searchInputProps={{ placeholder: 'Search units' }}
+					items={allOptions}
+					value={selectedValue ?? ''}
+					onChange={onChangeHandler}
+					allowClear
+					container={container}
+				/>
+			</div>
 		</Space>
 	);
 }

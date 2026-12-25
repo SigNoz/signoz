@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 
-import { RowKeyData, TableColumnDef } from './types';
+import { RowKeyData, SortState, TableColumnDef } from './types';
 import type { ComboboxItemType } from '@signozhq/ui/combobox';
 
 const DEFAULT_MIN_WIDTH = 192; // 12rem * 16px
@@ -24,18 +24,25 @@ const parsePixelValue = (
 	return match ? parseFloat(match[1]) : undefined;
 };
 
+// A share such as `10%` already divides the whole table, so nothing is left to fill.
+const isPartialPercent = (width?: number | string): boolean =>
+	typeof width === 'string' && /^(?!100%)[\d.]+%$/.test(width);
+
 export const getColumnWidthStyle = <TData>(
 	column: TableColumnDef<TData>,
 	/** Persisted width from user resizing (overrides defined width) */
 	persistedWidth?: number,
-	/** Last column always gets width: 100% and ignores other width settings */
+	/** Fills the spare width, unless its own width is a share of the table */
 	isLastColumn?: boolean,
 ): CSSProperties => {
-	// Last column always fills remaining space
-	if (isLastColumn && column?.width?.ignoreLastColumnFill !== true) {
+	if (
+		isLastColumn &&
+		column?.width?.ignoreLastColumnFill !== true &&
+		!isPartialPercent(column?.width?.default)
+	) {
 		return {
 			width: '100%',
-			minWidth: persistedWidth ?? column?.width?.min,
+			minWidth: persistedWidth ?? column?.width?.fixed ?? column?.width?.min,
 		};
 	}
 
@@ -55,7 +62,9 @@ export const getColumnWidthStyle = <TData>(
 	}
 	return {
 		width: persistedWidth ?? width.default ?? width.min,
-		minWidth: width.min ?? DEFAULT_MIN_WIDTH,
+		minWidth:
+			width.min ??
+			(isPartialPercent(width.default) ? undefined : DEFAULT_MIN_WIDTH),
 		maxWidth: width.max,
 	};
 };
@@ -73,7 +82,7 @@ export const getFillColumnIndex = <TData>(
 		: lastIndex;
 };
 
-const isSkeletonRow = (row: unknown): boolean => {
+export const isSkeletonRow = (row: unknown): boolean => {
 	const r = row as Record<string, unknown>;
 	return typeof r?.id === 'string' && r.id.startsWith('skeleton-');
 };
@@ -185,4 +194,17 @@ export function buildPageSizeItems(
 	}
 
 	return items;
+}
+
+export function getAriaSort(
+	isSortable: boolean,
+	direction: SortState['order'] | null,
+): 'ascending' | 'descending' | 'none' | undefined {
+	if (!isSortable) {
+		return undefined;
+	}
+	if (!direction) {
+		return 'none';
+	}
+	return direction === 'asc' ? 'ascending' : 'descending';
 }

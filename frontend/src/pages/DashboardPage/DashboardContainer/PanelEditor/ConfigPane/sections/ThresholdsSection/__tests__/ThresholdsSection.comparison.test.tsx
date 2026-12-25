@@ -115,7 +115,7 @@ describe('ComparisonThresholdsSection', () => {
 		);
 
 		await user.click(screen.getByTestId('comparison-threshold-edit-0'));
-		const valueInput = screen.getByTestId('comparison-threshold-value-0');
+		const valueInput = screen.getByTestId('comparison-threshold-value-0-field');
 		expect(valueInput).toHaveValue(80);
 
 		await user.clear(valueInput);
@@ -140,7 +140,7 @@ describe('ComparisonThresholdsSection', () => {
 		);
 
 		await user.click(screen.getByTestId('comparison-threshold-edit-0'));
-		const valueInput = screen.getByTestId('comparison-threshold-value-0');
+		const valueInput = screen.getByTestId('comparison-threshold-value-0-field');
 
 		// Regression: clearing used to coerce "" → 0 and refill the field, so the
 		// seeded value could never be removed.
@@ -160,8 +160,11 @@ describe('ComparisonThresholdsSection', () => {
 		);
 
 		await user.click(screen.getByTestId('comparison-threshold-edit-0'));
-		await user.clear(screen.getByTestId('comparison-threshold-value-0'));
-		await user.type(screen.getByTestId('comparison-threshold-value-0'), '90');
+		await user.clear(screen.getByTestId('comparison-threshold-value-0-field'));
+		await user.type(
+			screen.getByTestId('comparison-threshold-value-0-field'),
+			'90',
+		);
 
 		// No Save click — the latest edit is pushed up (debounced) for the preview.
 		await waitFor(() =>
@@ -182,8 +185,11 @@ describe('ComparisonThresholdsSection', () => {
 		render(<Harness initial={THRESHOLDS} />);
 
 		await user.click(screen.getByTestId('comparison-threshold-edit-0'));
-		await user.clear(screen.getByTestId('comparison-threshold-value-0'));
-		await user.type(screen.getByTestId('comparison-threshold-value-0'), '90');
+		await user.clear(screen.getByTestId('comparison-threshold-value-0-field'));
+		await user.type(
+			screen.getByTestId('comparison-threshold-value-0-field'),
+			'90',
+		);
 		await user.click(screen.getByTestId('comparison-threshold-discard-0'));
 
 		// Back to view mode, and re-opening shows the rolled-back 80, not 90.
@@ -191,7 +197,9 @@ describe('ComparisonThresholdsSection', () => {
 			screen.queryByTestId('comparison-threshold-value-0'),
 		).not.toBeInTheDocument();
 		await user.click(screen.getByTestId('comparison-threshold-edit-0'));
-		expect(screen.getByTestId('comparison-threshold-value-0')).toHaveValue(80);
+		expect(screen.getByTestId('comparison-threshold-value-0-field')).toHaveValue(
+			80,
+		);
 	});
 
 	it('removes a threshold from view mode', async () => {
@@ -215,7 +223,7 @@ describe('ComparisonThresholdsSection', () => {
 		);
 		// New row opens in edit mode.
 		expect(
-			screen.getByTestId('comparison-threshold-value-0'),
+			screen.getByTestId('comparison-threshold-value-0-field'),
 		).toBeInTheDocument();
 
 		await user.click(screen.getByTestId('comparison-threshold-discard-0'));

@@ -38,7 +38,7 @@ export const filterLegend = async (
 
 const tableRows = (root: HTMLElement): NodeListOf<Element> =>
 	root.querySelectorAll(
-		'[data-testid="table-panel-renderer"] tbody tr.ant-table-row',
+		'[data-testid="table-panel-renderer"] tbody tr[data-index]',
 	);
 
 /** Opens the Table's header search, narrows it to one service, then clears it. */

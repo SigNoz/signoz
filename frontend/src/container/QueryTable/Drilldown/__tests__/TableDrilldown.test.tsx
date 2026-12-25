@@ -1,6 +1,5 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Button } from 'antd';
 import ROUTES from 'constants/routes';
 import ContextMenu, { useCoordinates } from 'periscope/components/ContextMenu';
 import MockQueryClientProvider from 'providers/test/MockQueryClientProvider';
@@ -67,13 +66,13 @@ function MockTableDrilldown(): JSX.Element {
 
 	return (
 		<div style={{ padding: '20px' }}>
-			<Button type="primary" onClick={(): void => handleClick('aggregate')}>
+			<button type="button" onClick={(): void => handleClick('aggregate')}>
 				Aggregate
-			</Button>
+			</button>
 
-			<Button type="primary" onClick={(): void => handleClick('filter')}>
+			<button type="button" onClick={(): void => handleClick('filter')}>
 				Filter
-			</Button>
+			</button>
 
 			<ContextMenu
 				coordinates={coordinates}

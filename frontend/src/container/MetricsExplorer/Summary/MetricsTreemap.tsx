@@ -1,6 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import { useWindowSize } from 'react-use';
-import { Select, Skeleton, Tooltip } from 'antd';
+import { Select, SelectItemKind } from '@signozhq/ui/select';
+import { Skeleton } from '@signozhq/ui/skeleton';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import Empty from 'periscope/components/Empty/Empty';
 import { Typography } from '@signozhq/ui/typography';
 import { MetricsexplorertypesTreemapModeDTO } from 'api/generated/services/sigNoz.schemas';
@@ -88,7 +90,9 @@ function MetricsTreemapInternal({
 	if (isLoading) {
 		return (
 			<div data-testid="metrics-treemap-loading-state">
-				<Skeleton style={treemapStylesWithoutPadding} active />
+				<div style={treemapStylesWithoutPadding}>
+					<Skeleton />
+				</div>
 			</div>
 		);
 	}
@@ -150,7 +154,7 @@ function MetricsTreemapInternal({
 								{node.depth > 0 && (
 									<Tooltip
 										title={`${node.data.id}: ${node.data.displayValue}%`}
-										placement="top"
+										side="top"
 									>
 										<foreignObject
 											data-testid={`metrics-treemap-tile-${node.data.id}`}
@@ -201,17 +205,31 @@ function MetricsTreemap({
 					</Typography>
 					<Tooltip
 						title="The treemap displays the proportion of samples/timeseries in the selected time range. Each tile represents a unique metric, and its size indicates the percentage of samples/timeseries it contributes to the total."
-						placement="right"
+						side="right"
 					>
-						<Info size={16} />
+						<span>
+							<Info size={16} />
+						</span>
 					</Tooltip>
 				</div>
 				<Select
-					data-testid="metrics-treemap-view-select"
-					options={TREEMAP_VIEW_OPTIONS}
+					testId="metrics-treemap-view-select"
+					placeholder="Select view"
+					items={TREEMAP_VIEW_OPTIONS.map((option) => ({
+						type: SelectItemKind.Item,
+						value: option.value,
+						label: option.label,
+					}))}
 					value={viewType}
-					onChange={setHeatmapView}
+					onChange={(value): void => {
+						const option = TREEMAP_VIEW_OPTIONS.find((item) => item.value === value);
+						if (option) {
+							setHeatmapView(option.value);
+						}
+					}}
 					disabled={isLoading}
+					disabledTooltip={undefined}
+					width={140}
 				/>
 			</div>
 			<MetricsTreemapInternal

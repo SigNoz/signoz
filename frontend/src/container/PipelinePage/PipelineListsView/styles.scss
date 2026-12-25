@@ -1,6 +1,3 @@
-// Define the color variable (referencing the theme for consistency)
-$modal-icon-color: #d89614; // Matches themeColors.gamboge
-
 .logs-pipelines-empty-state-centered-container {
 	display: flex;
 	flex-direction: column;
@@ -14,11 +11,9 @@ $modal-icon-color: #d89614; // Matches themeColors.gamboge
 	margin-bottom: 1em;
 }
 
-.modal-icon-container {
-	margin-inline-end: 12px;
-	// ant design uses svg icons with currentColor, so we can change the color of the icon by changing the text color of the container
-	color: $modal-icon-color;
-	// ant design add margin to the title of the modal, so we need to add it to the icon container to align the icon with the title.
-	margin-block-end: 0.67em;
-	margin-block-start: 0.67em;
+.logs-pipelines-empty-state-card {
+	padding: 12px;
+	border: 1px solid var(--l1-border);
+	border-radius: 2px;
+	background: var(--l2-background);
 }

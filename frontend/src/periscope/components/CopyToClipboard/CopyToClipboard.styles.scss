@@ -1,28 +1,6 @@
 .copy-to-clipboard {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	font-size: 14px;
-	padding: 4px 6px;
-	width: 100px;
-
-	&:hover {
-		background-color: transparent !important;
-	}
-
-	.ant-btn-icon {
-		margin: 0 !important;
-	}
-	& > * {
-		color: var(--l2-foreground);
-		line-height: 20px;
-		letter-spacing: -0.07px;
-	}
-
-	&--success {
-		& span,
-		&:hover {
-			color: var(--bg-forest-400);
-		}
-	}
+	flex-shrink: 0;
+	min-width: 100px;
 }

@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { Card } from 'antd';
 import { useTranslation } from 'react-i18next';
 import Row from 'periscope/components/Row/Row';
 import { Badge } from '@signozhq/ui/badge';
@@ -11,8 +10,9 @@ import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { isModifierKeyPressed } from 'utils/app';
 
 import { getOptionList } from './config';
-import styles from './SelectAlertType.module.scss';
 import { OptionType } from './types';
+
+import styles from './SelectAlertType.module.scss';
 
 function SelectAlertType({ onSelect }: SelectAlertTypeProps): JSX.Element {
 	const { t } = useTranslation(['alerts']);
@@ -63,12 +63,17 @@ function SelectAlertType({ onSelect }: SelectAlertTypeProps): JSX.Element {
 				{optionList.map((option: OptionType) => {
 					const sampleAlertUrl = getSampleAlertUrl(option.selection);
 					return (
-						<Card
-							className={styles.card}
+						<div
 							key={option.selection}
-							title={option.title}
-							extra={
-								option.isBeta ? (
+							className={styles.card}
+							onClick={(e): void => {
+								onSelect(option.selection, isModifierKeyPressed(e));
+							}}
+							data-testid={`alert-type-card-${option.selection}`}
+						>
+							<div className={styles.header}>
+								{option.title}
+								{option.isBeta ? (
 									<Badge
 										variant="solid"
 										color="primary"
@@ -76,32 +81,29 @@ function SelectAlertType({ onSelect }: SelectAlertTypeProps): JSX.Element {
 									>
 										Beta
 									</Badge>
-								) : undefined
-							}
-							onClick={(e): void => {
-								onSelect(option.selection, isModifierKeyPressed(e));
-							}}
-							data-testid={`alert-type-card-${option.selection}`}
-						>
-							{option.description}{' '}
-							{sampleAlertUrl ? (
-								<Typography.Link
-									variant="paragraph"
-									size="base"
-									weight="regular"
-									textOverflow="wrap"
-									href={sampleAlertUrl}
-									target="_blank"
-									onClick={(e): void => {
-										e.stopPropagation();
-										handleSampleAlertClick(option.selection);
-									}}
-									testId={`alert-type-sample-link-${option.selection}`}
-								>
-									Click here to see how to create a sample alert.
-								</Typography.Link>
-							) : null}{' '}
-						</Card>
+								) : null}
+							</div>
+							<div className={styles.body}>
+								{option.description}{' '}
+								{sampleAlertUrl ? (
+									<Typography.Link
+										variant="paragraph"
+										size="base"
+										weight="regular"
+										textOverflow="wrap"
+										href={sampleAlertUrl}
+										target="_blank"
+										onClick={(e): void => {
+											e.stopPropagation();
+											handleSampleAlertClick(option.selection);
+										}}
+										testId={`alert-type-sample-link-${option.selection}`}
+									>
+										Click here to see how to create a sample alert.
+									</Typography.Link>
+								) : null}{' '}
+							</div>
+						</div>
 					);
 				})}
 			</>

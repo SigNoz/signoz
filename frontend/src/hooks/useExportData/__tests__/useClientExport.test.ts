@@ -1,3 +1,4 @@
+import { toast } from '@signozhq/ui/toast';
 import { act, renderHook } from '@testing-library/react';
 import {
 	downloadFile,
@@ -14,14 +15,11 @@ jest.mock('lib/exportData/downloadFile', () => ({
 	downloadFile: jest.fn(),
 }));
 
-const mockMessageError = jest.fn();
-jest.mock('antd', () => {
-	const actual = jest.requireActual('antd');
-	return {
-		...actual,
-		message: { error: (...args: unknown[]): void => mockMessageError(...args) },
-	};
-});
+jest.mock('@signozhq/ui/toast', () => ({
+	toast: { danger: jest.fn() },
+}));
+
+const mockToastDanger = jest.mocked(toast.danger);
 
 const mockDownloadFile = downloadFile as jest.Mock;
 
@@ -178,7 +176,7 @@ describe('useClientExport', () => {
 		});
 
 		expect(mockDownloadFile).not.toHaveBeenCalled();
-		expect(mockMessageError).not.toHaveBeenCalled();
+		expect(mockToastDanger).not.toHaveBeenCalled();
 	});
 
 	it('shows an error for unsupported result types', () => {
@@ -195,6 +193,6 @@ describe('useClientExport', () => {
 		});
 
 		expect(mockDownloadFile).not.toHaveBeenCalled();
-		expect(mockMessageError).toHaveBeenCalled();
+		expect(mockToastDanger).toHaveBeenCalled();
 	});
 });

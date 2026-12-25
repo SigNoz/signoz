@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
 import { RadioGroup } from '@signozhq/ui/radio-group';
-import { Input as AntdInput, Select } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
+import TagsInput from 'components/TagsInput/TagsInput';
 
 import {
 	ChannelSpecFormValues,
@@ -13,8 +14,6 @@ import FormCard from '../FormCard';
 import FormField from '../FormField';
 
 import styles from './Jira.module.scss';
-
-const { TextArea } = AntdInput;
 
 interface JiraSettingsProps {
 	readOnly: boolean;
@@ -29,6 +28,7 @@ function JiraSettings({ readOnly }: JiraSettingsProps): JSX.Element {
 	} = useFormContext<ChannelSpecFormValues>();
 	const deployment = useWatch({ control, name: 'deployment' });
 	const selfHosted = deployment === JiraDeployment.selfhosted;
+	const [labels, setLabels] = useState<string[]>([]);
 
 	const advanced = (
 		<>
@@ -49,12 +49,13 @@ function JiraSettings({ readOnly }: JiraSettingsProps): JSX.Element {
 				help={t('help_jira_labels')}
 				error={errors.labels?.message}
 			>
-				<Select
+				<TagsInput
+					value={labels}
+					onChange={setLabels}
 					disabled={readOnly}
-					mode="tags"
-					open={false}
+					ariaLabel={t('field_jira_labels')}
 					placeholder={t('placeholder_jira_labels')}
-					data-testid="jira-labels-select"
+					testId="jira-labels-select"
 				/>
 			</FormField>
 
@@ -290,10 +291,12 @@ function JiraSettings({ readOnly }: JiraSettingsProps): JSX.Element {
 						control={control}
 						name="summary"
 						render={({ field }): JSX.Element => (
-							<TextArea
+							<Input.TextArea
+								disabledTooltip={undefined}
+								enterKeyHint="enter"
 								disabled={readOnly}
 								rows={2}
-								data-testid="jira-summary-textarea"
+								testId="jira-summary-textarea"
 								value={(field.value as string) ?? ''}
 								onChange={field.onChange}
 							/>
@@ -312,10 +315,12 @@ function JiraSettings({ readOnly }: JiraSettingsProps): JSX.Element {
 						control={control}
 						name="description"
 						render={({ field }): JSX.Element => (
-							<TextArea
+							<Input.TextArea
+								disabledTooltip={undefined}
+								enterKeyHint="enter"
 								disabled={readOnly}
 								rows={6}
-								data-testid="jira-description-textarea"
+								testId="jira-description-textarea"
 								value={(field.value as string) ?? ''}
 								onChange={field.onChange}
 							/>

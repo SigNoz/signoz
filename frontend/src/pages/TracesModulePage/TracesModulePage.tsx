@@ -22,6 +22,7 @@ function TracesModulePage(): JSX.Element {
 	return (
 		<RouteTab
 			className="traces-module-container"
+			flushTabBar
 			routes={routes}
 			activeKey={
 				pathname.includes(ROUTES.TRACES_FUNNELS) ? ROUTES.TRACES_FUNNELS : pathname

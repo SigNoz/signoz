@@ -1,4 +1,11 @@
-import ResizableHeader from './ResizableHeader';
 import ResizeTable from './ResizeTable';
 
-export { ResizableHeader, ResizeTable };
+export { ResizeTable };
+export type {
+	ColumnFilterDropdownProps,
+	ColumnSortOrder,
+	ResizeTableColumn,
+	ResizeTablePagination,
+	ResizeTableProps,
+	ResizeTableSorterResult,
+} from './types';

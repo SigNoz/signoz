@@ -37,21 +37,8 @@
 
 .timerange {
 	width: 100%;
-}
-
-.timerangeSelect {
-	width: 100%;
 	margin-top: 8px;
 	margin-bottom: 16px;
-
-	:global(.ant-select-selector) {
-		border-radius: 50px;
-		border: 1px solid var(--l1-border);
-		background: var(--l1-background);
-		color: var(--l1-foreground);
-		font-size: 12px;
-		height: 32px;
-	}
 }
 
 .tableHeader {
@@ -66,22 +53,6 @@
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
-}
-
-.tableSkeleton {
-	:global(.ant-skeleton-title) {
-		width: 100% !important;
-		margin-top: 0 !important;
-	}
-
-	:global(.ant-skeleton-paragraph) {
-		margin-top: 8px;
-
-		& > li + li {
-			margin-top: 10px;
-			width: 100% !important;
-		}
-	}
 }
 
 .tableRow {

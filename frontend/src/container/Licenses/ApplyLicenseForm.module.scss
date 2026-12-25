@@ -1,24 +1,20 @@
-.container.container.container {
-	padding: 16px;
-}
-
-.form.form.form {
+.container {
+	box-sizing: border-box;
 	width: 100%;
+	padding: var(--padding-4);
 }
 
-.licenseInput {
+.field {
 	width: 200px;
+}
 
-	&:focus {
-		width: 350px;
-
-		:global(input) {
-			width: 350px;
-		}
-	}
+.error {
+	margin: var(--spacing-2) 0 0;
+	color: var(--danger-background);
+	font-size: var(--paragraph-small-400-font-size);
 }
 
 .keyPreview {
 	padding-left: 0.5em;
-	color: #666;
+	color: var(--l3-foreground);
 }

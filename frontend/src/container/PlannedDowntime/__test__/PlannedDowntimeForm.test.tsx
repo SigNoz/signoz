@@ -1,4 +1,3 @@
-import { Form } from 'antd';
 import type {
 	AlertmanagertypesPlannedMaintenanceDTO,
 	AuthtypesTransactionDTO,
@@ -56,7 +55,6 @@ function FormHarness({
 	alertOptions?: typeof ALERT_OPTIONS;
 	isError?: boolean;
 }): JSX.Element {
-	const [form] = Form.useForm();
 	return (
 		<PlannedDowntimeForm
 			initialValues={initialValues}
@@ -67,7 +65,6 @@ function FormHarness({
 			setIsOpen={jest.fn()}
 			refetchAllSchedules={jest.fn()}
 			isEditMode={isEditMode}
-			form={form}
 		/>
 	);
 }
@@ -160,7 +157,7 @@ describe('PlannedDowntimeForm seeding', () => {
 			/>,
 		);
 
-		await user.type(await screen.findByTestId('downtime-name'), 'Upgrade');
+		await user.type(await screen.findByTestId('downtime-name-field'), 'Upgrade');
 		rerender(
 			<FormHarness
 				initialValues={NEW_DOWNTIME}
@@ -169,7 +166,7 @@ describe('PlannedDowntimeForm seeding', () => {
 			/>,
 		);
 
-		expect(screen.getByTestId('downtime-name')).toHaveValue('Upgrade');
+		expect(screen.getByTestId('downtime-name-field')).toHaveValue('Upgrade');
 	});
 });
 
@@ -195,7 +192,6 @@ describe('PlannedDowntimeForm authz', () => {
 		screen.getByTestId(SAVE).getAttribute('data-denied-permissions');
 
 	const openRulePicker = async (user: User): Promise<void> => {
-		// antd's search input is the only markup of the picker that opens it
 		await user.click(
 			within(await screen.findByTestId('downtime-alert-rules')).getByRole(
 				'combobox',
@@ -209,6 +205,17 @@ describe('PlannedDowntimeForm authz', () => {
 	): Promise<HTMLElement> => {
 		await openRulePicker(user);
 		return screen.findByTestId(`downtime-rule-option-${ruleId}`);
+	};
+
+	const expectOptionReason = async (
+		user: User,
+		option: HTMLElement,
+		reason: string,
+	): Promise<void> => {
+		await user.hover(within(option).getByText('Disk full'));
+		await expect(
+			screen.findByText((text) => text.includes(reason)),
+		).resolves.toBeInTheDocument();
 	};
 
 	it('opens read-only with Save disabled without update', async () => {
@@ -226,7 +233,7 @@ describe('PlannedDowntimeForm authz', () => {
 		render(<FormHarness initialValues={scoped} />);
 
 		await waitFor(() =>
-			expect(screen.getByTestId('downtime-name')).toBeDisabled(),
+			expect(screen.getByTestId('downtime-name-field')).toBeDisabled(),
 		);
 		expect(screen.getByTestId('planned-downtime-alert-scope')).toHaveAttribute(
 			'aria-readonly',
@@ -336,7 +343,9 @@ describe('PlannedDowntimeForm authz', () => {
 		expect(requested.some(isRule2Attach)).toBe(false);
 
 		const option = await findRuleOption(user, 'rule-2');
-		await waitFor(() => expect(option).toHaveAttribute('aria-disabled', 'false'));
+		await waitFor(() =>
+			expect(option).not.toHaveAttribute('aria-disabled', 'true'),
+		);
 		expect(requested.some(isRule2Attach)).toBe(true);
 	});
 
@@ -349,12 +358,7 @@ describe('PlannedDowntimeForm authz', () => {
 		);
 
 		const option = await findRuleOption(user, 'rule-2');
-		await waitFor(() =>
-			expect(option).toHaveAttribute(
-				'aria-description',
-				expect.stringContaining('attach:rule:rule-2'),
-			),
-		);
+		await expectOptionReason(user, option, 'attach:rule:rule-2');
 		expect(option).toHaveAttribute('aria-disabled', 'true');
 	});
 
@@ -367,7 +371,7 @@ describe('PlannedDowntimeForm authz', () => {
 
 		const option = await findRuleOption(user, 'rule-2');
 		expect(option).toHaveAttribute('aria-disabled', 'true');
-		expect(option).toHaveAttribute('aria-description', 'Checking permissions');
+		await expectOptionReason(user, option, 'Checking permissions');
 	});
 
 	it('locks a silenced rule the user cannot detach, naming the permission', async () => {
@@ -401,7 +405,9 @@ describe('PlannedDowntimeForm authz', () => {
 		render(<FormHarness initialValues={{ alertIds: [] }} isEditMode={false} />);
 
 		const option = await findRuleOption(user, 'rule-2');
-		await waitFor(() => expect(option).toHaveAttribute('aria-disabled', 'false'));
+		await waitFor(() =>
+			expect(option).not.toHaveAttribute('aria-disabled', 'true'),
+		);
 	});
 
 	it('keeps a denied silenced rule locked when only the picker check fails', async () => {
@@ -431,7 +437,9 @@ describe('PlannedDowntimeForm authz', () => {
 		);
 
 		const option = await findRuleOption(user, 'rule-2');
-		await waitFor(() => expect(option).toHaveAttribute('aria-disabled', 'false'));
+		await waitFor(() =>
+			expect(option).not.toHaveAttribute('aria-disabled', 'true'),
+		);
 		expect(
 			screen.getByTestId('alert-rule-tag-locked-rule-1'),
 		).toBeInTheDocument();

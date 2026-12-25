@@ -30,7 +30,7 @@ describe('ScatterAxesSection', () => {
 			/>,
 		);
 
-		await user.type(screen.getByTestId('panel-editor-v2-y-soft-max'), '5');
+		await user.type(screen.getByTestId('panel-editor-v2-y-soft-max-field'), '5');
 
 		expect(onChange).toHaveBeenCalledWith({
 			x: { scale: DashboardtypesAxisScaleDTO.log },
@@ -132,7 +132,7 @@ describe('ScatterAxesSection', () => {
 			<ScatterAxesSection value={{ x: { softMin: 10 } }} onChange={onChange} />,
 		);
 
-		await user.clear(screen.getByTestId('panel-editor-v2-x-soft-min'));
+		await user.clear(screen.getByTestId('panel-editor-v2-x-soft-min-field'));
 
 		expect(onChange).toHaveBeenCalledWith({ x: { softMin: null } });
 	});

@@ -1,6 +1,6 @@
-import { ReactNode } from 'react';
+import { ReactNode, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Popover } from 'antd';
+import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
 
 import { Coordinates, PopoverPosition } from './types';
 import { useCoordinates } from './useCoordinates';
@@ -9,6 +9,9 @@ import './styles.scss';
 
 export { useCoordinates };
 export type { ClickedData, Coordinates, PopoverPosition } from './types';
+
+// The popover's own gap from its anchor.
+const POPOVER_OFFSET = 4;
 
 interface ContextMenuProps {
 	coordinates: Coordinates | null;
@@ -67,72 +70,64 @@ export function ContextMenu({
 	onClose,
 	children = null,
 }: ContextMenuProps): JSX.Element | null {
-	if (!coordinates || !items) {
+	const handle = usePopoverHandle();
+	const containerRef = useRef<HTMLDivElement>(null);
+	const isOpen = Boolean(coordinates && items);
+	const left = popoverPosition?.left ?? (coordinates?.x ?? 0) + 10;
+	const top = popoverPosition?.top ?? (coordinates?.y ?? 0) - 10;
+
+	useLayoutEffect(() => {
+		if (isOpen) {
+			handle.showAt({ x: left, y: top - POPOVER_OFFSET });
+		}
+	}, [handle, isOpen, left, top]);
+
+	if (!isOpen) {
 		return null;
 	}
 
-	const position: PopoverPosition = popoverPosition ?? {
-		left: coordinates.x + 10,
-		top: coordinates.y - 10,
-		placement: 'right',
-	};
-
-	// Render backdrop using portal to ensure it covers the entire viewport
-	const backdrop = createPortal(
-		<div
-			className="context-menu-backdrop"
-			onClick={onClose}
-			onKeyDown={(e): void => {
-				if (e.key === 'Escape') {
-					onClose();
-				}
-			}}
-			role="button"
-			tabIndex={0}
-			aria-label="Close context menu"
-		/>,
+	// Portaled to body, not the host container: a modal's transformed dialog would
+	// break `position: fixed` and trap the menu below it.
+	const overlay = createPortal(
+		<div className="context-menu">
+			<div
+				className="context-menu-backdrop"
+				onClick={onClose}
+				onKeyDown={(e): void => {
+					if (e.key === 'Escape') {
+						onClose();
+					}
+				}}
+				role="button"
+				tabIndex={0}
+				aria-label="Close context menu"
+			/>
+			<div ref={containerRef} className="context-menu-popup" />
+		</div>,
 		document.body,
 	);
 
 	return (
 		<>
-			{backdrop}
+			{overlay}
+			{children}
 			<Popover
-				content={items}
-				title={title}
-				open={Boolean(coordinates)}
+				handle={handle}
 				onOpenChange={(open: boolean): void => {
 					if (!open) {
 						onClose();
 					}
 				}}
-				trigger="click"
-				// Anchor to body (like the backdrop), not the host container: a modal's
-				// transformed dialog would break `position: fixed` and trap the menu below it.
-				getPopupContainer={(): HTMLElement => document.body}
-				overlayStyle={{
-					position: 'fixed',
-					left: position.left,
-					top: position.top,
-					width: 300,
-					maxHeight: 254,
-				}}
-				arrow={false}
-				placement={position.placement}
-				rootClassName="context-menu"
-				zIndex={10000}
+				side="bottom"
+				align="start"
+				width={300}
+				maxHeight={254}
+				container={containerRef}
+				initialFocus={false}
+				testId="context-menu"
 			>
-				{children}
-				{/* phantom span to force Popover to position relative to viewport */}
-				<span
-					style={{
-						position: 'fixed',
-						left: position.left,
-						top: position.top,
-						width: 0,
-						height: 0,
-					}}
-				/>
+				{title && <div className="context-menu-title">{title}</div>}
+				{items}
 			</Popover>
 		</>
 	);

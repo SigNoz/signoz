@@ -1,19 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
-import { Tooltip, TooltipProps } from 'antd';
+import { Popover } from '@signozhq/ui/popover';
+import cx from 'classnames';
 import { isBoolean } from 'lodash-es';
 
 import './LineClampedText.styles.scss';
 
-const DEFAULT_TOOLTIP_PROPS = {};
+interface LineClampedTextTooltipProps {
+	placement?: 'top' | 'bottom' | 'left' | 'right';
+	overlayClassName?: string;
+}
 
 function LineClampedText({
 	text,
 	lines = 1,
-	tooltipProps = DEFAULT_TOOLTIP_PROPS,
+	tooltipProps,
 }: {
 	text: string | boolean;
 	lines?: number;
-	tooltipProps?: TooltipProps;
+	tooltipProps?: LineClampedTextTooltipProps;
 }): JSX.Element {
 	const [isOverflowing, setIsOverflowing] = useState(false);
 	const textRef = useRef<HTMLDivElement>(null);
@@ -47,18 +51,26 @@ function LineClampedText({
 		</div>
 	);
 
+	if (!isOverflowing) {
+		return content;
+	}
+
 	return (
-		<Tooltip
-			title={
-				isOverflowing ? (
-					<div onClick={(e): void => e.stopPropagation()}>{text}</div>
-				) : undefined
-			}
-			overlayClassName="line-clamped-wrapper"
-			{...tooltipProps}
+		<Popover
+			trigger={content}
+			nativeButton={false}
+			openOnHover
+			side={tooltipProps?.placement ?? 'top'}
+			align="center"
+			maxWidth={420}
 		>
-			{content}
-		</Tooltip>
+			<div
+				className={cx('line-clamped-wrapper', tooltipProps?.overlayClassName)}
+				onClick={(e): void => e.stopPropagation()}
+			>
+				{text}
+			</div>
+		</Popover>
 	);
 }
 

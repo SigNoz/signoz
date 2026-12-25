@@ -1,5 +1,5 @@
-import { TableColumnType as ColumnType } from 'antd';
 import { PrecisionOption, PrecisionOptionsEnum } from 'components/Graph/types';
+import type { ResizeTableColumn } from 'components/ResizeTable';
 import CustomCheckBox from 'lib/visualization/components/ChartManager/CustomCheckBox';
 
 import { SeriesLabel } from 'lib/visualization/components/ChartManager/SeriesLabel';
@@ -25,7 +25,7 @@ export function getChartManagerColumns({
 	onToggleSeriesVisibility,
 	yAxisUnit,
 	decimalPrecision = PrecisionOptionsEnum.TWO,
-}: GetChartManagerColumnsParams): ColumnType<ExtendedChartDataset>[] {
+}: GetChartManagerColumnsParams): ResizeTableColumn<ExtendedChartDataset>[] {
 	return [
 		{
 			title: '',

@@ -35,12 +35,18 @@ body {
 	--badge-max-width: min(300px, 100%); // ignore max-width of badges
 	--dropdown-internal-max-block-size: none; // ignore max-height of dropdowns
 	--toggle-group-label-max-inline-size: 300px;
+	--tabs-label-max-inline-size: 300px;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
 }
 
 body {
 	padding: 0;
 	margin: 0;
-	box-sizing: border-box;
 	font-feature-settings: 'ss01' 1;
 }
 
@@ -477,12 +483,6 @@ body {
 	background-color: rgba(236, 236, 241, var(--tw-bg-opacity));
 }
 
-.flexBtn {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-}
-
 // =================================================================
 // The surface under the query builder's opaque parts (QBEntityOptions), read
 // from whichever @signozhq/ui popup hosts it.
@@ -502,151 +502,11 @@ body {
 	);
 }
 
-// AntD style overrides
-// The theme (hooks/useDarkMode) gives these popups a translucent surface.
-.ant-select-dropdown,
-.ant-picker-dropdown .ant-picker-panel-container {
-	backdrop-filter: blur(40px);
-}
-
-// antd fills the wrapper and the input inside it; a translucent fill would
-// stack, so only the wrapper paints it.
-.ant-input-affix-wrapper > input.ant-input {
-	background-color: transparent;
-}
-
-.ant-dropdown-menu {
-	margin-top: 2px;
-	min-width: 160px;
-
-	border-radius: 4px;
-	padding: 16px;
-	border: 1px solid var(--l1-border);
-	background: linear-gradient(
-		139deg,
-		color-mix(in srgb, var(--surface-2) 80%, transparent) 0%,
-		color-mix(in srgb, var(--surface-2) 90%, transparent) 98.68%
-	);
-	box-shadow: 4px 10px 16px 2px rgba(0, 0, 0, 0.2);
-	backdrop-filter: blur(20px);
-
-	.ant-dropdown-menu-item-group-title {
-		font-size: 11px;
-		font-weight: 500;
-		line-height: 18px;
-		letter-spacing: 0.08em;
-		text-align: left;
-	}
-
-	.ant-dropdown-menu-item-group {
-		.ant-dropdown-menu-item-group-list {
-			margin: 0 !important;
-
-			.ant-dropdown-menu-item {
-				font-size: 13px;
-				font-weight: 400;
-				line-height: 17px;
-				letter-spacing: 0.01em;
-				text-align: left;
-			}
-		}
-	}
-}
-
-// these are default styles but are overridden by above dropdown styles
-.ant-dropdown-menu-submenu-popup {
-	padding: 0 !important;
-	z-index: 1050 !important;
-	box-shadow: none !important;
-	border: 0 !important;
-}
-
-// https://github.com/ant-design/ant-design/issues/41307
-.ant-picker-panels > *:first-child button.ant-picker-header-next-btn {
-	visibility: visible !important;
-}
-
-.ant-picker-panels > *:first-child button.ant-picker-header-super-next-btn {
-	visibility: visible !important;
-}
-
-.ant-picker-panels > *:last-child:not(:only-child) {
-	display: none !important;
-}
-
-.ant-picker-panel-container,
-.ant-picker-footer-extra > div {
-	flex-wrap: wrap !important;
-}
-
-.ant-picker-range-arrow {
-	display: none !important;
-}
-
-.ant-picker-panel-container {
-	background: none !important;
-	box-shadow: none !important;
-}
-
-// antd sets its own text colour here, which would replace the page's.
-.ant-drawer {
-	color: inherit;
-}
-
-// antd gives this button a fixed 24px width, so the browser's default padding squeezes the icon.
-.ant-drawer-close {
-	padding: 0;
-}
-
-.ant-tooltip {
-	--antd-arrow-background-color: var(--l2-background);
-
-	.ant-tooltip-inner {
-		background-color: var(--l2-background);
-	}
-	.flexBtn {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-}
-
-.members-count {
-	display: inline-block;
-	margin-left: 8px;
-	margin-right: 8px;
-}
-
 .lightMode {
 	#overlay {
 		color: var(--l1-foreground);
 		background: var(--l1-background);
 		border: 1px solid var(--l1-border);
-	}
-
-	.ant-tooltip {
-		--antd-arrow-background-color: var(--l1-background);
-
-		.ant-tooltip-inner {
-			background-color: var(--l1-background);
-			color: var(--l1-foreground);
-		}
-	}
-
-	.ant-dropdown-menu {
-		border: 1px solid var(--l1-border);
-		background: var(--l1-background);
-		box-shadow: 4px 10px 16px 2px rgba(0, 0, 0, 0.2);
-	}
-
-	.ant-dropdown-menu-item {
-		&:hover {
-			background-color: var(--l3-background) !important;
-
-			&.ant-dropdown-menu-item-danger {
-				background-color: var(--danger-background) !important;
-			}
-		}
 	}
 
 	// Enhanced legend light mode styles
@@ -738,30 +598,6 @@ body {
 	}
 }
 
-.ant-notification-notice-message {
-	padding-right: 20px;
-}
-
-// we want the z-index to be less than 1000 (z-index for antd drawers) as we do not want intercom to interfare when drawers are open
-.intercom-lightweight-app {
-	z-index: 980 !important;
-}
-
-/**
-
-z-index chart for components across application
-
-intercom        -  980
-tooltip			-  1070
-popover 		-  1030
-drawer  		-  1000
-time picker 	-  1050
-dropdown 		-  1050
-modal 			-  1000
-notifications	-  2050
-
-*/
-
 @keyframes spin {
 	from {
 		transform: rotate(0deg);
@@ -817,30 +653,6 @@ notifications	-  2050
 	cursor: pointer;
 }
 
-.ant-modal {
-	.ant-modal-content {
-		background: var(--l1-background);
-		border: 1px solid var(--l1-border);
-		padding: 0;
-	}
-
-	.ant-modal-header {
-		background: var(--l1-background);
-		border-bottom: 1px solid var(--l1-border);
-		padding: 12px;
-	}
-
-	.ant-modal-body,
-	&.ant-modal-confirm .ant-modal-body {
-		padding: 12px;
-	}
-
-	.ant-modal-footer {
-		padding: 12px;
-		border-top: 1px solid var(--l1-border);
-	}
-}
-
 .border {
 	border: 1px solid var(--l1-border);
 }
@@ -863,18 +675,12 @@ body.bottom-strip-on {
 
 // overrides
 :root {
-	// @signozhq/ui dropdown content portals to body with a default z-index of 50,
-	// antd defines it at z-index of 1050. Keeping this till we have components from both
-	// design libraries.
+	// @signozhq/ui layers default to a z-index of 50, below the page chrome that is
+	// fixed at up to 1000 (side panels, the cmd-K overlay). A dialog goes above that
+	// chrome, and a menu above both.
 	--dropdown-z-index: 1050;
-
-	// Above antd modals and drawers (z-index 1000) and fixed page chrome, where
-	// main's cmd-K rules put dialogs. ErrorModal sets its own z-index above this.
 	--dialog-z-index: 1001;
 	--alert-dialog-z-index: 1001;
-
-	--internal-ant-border-color-focus: #3a52a8;
-	--internal-ant-border-color-hover: #6e8de8;
 }
 
 div[data-slot='callout'] {

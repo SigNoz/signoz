@@ -29,9 +29,7 @@ function OverflowValuesTooltip({
 				</TooltipScrollArea>
 			}
 		>
-			{/* rc-select copies this node into the overflow wrapper's `title`; an empty
-			    one keeps the browser's own "[object Object]" tooltip out of the way. */}
-			<span title="">+{values.length}</span>
+			<span>+{values.length}</span>
 		</Tooltip>
 	);
 }

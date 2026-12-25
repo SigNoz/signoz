@@ -9,7 +9,6 @@ import {
 	useMemo,
 	useRef,
 } from 'react';
-import { Loader } from '@signozhq/icons';
 import { DndContext, pointerWithin } from '@dnd-kit/core';
 import {
 	horizontalListSortingStrategy,
@@ -17,6 +16,7 @@ import {
 } from '@dnd-kit/sortable';
 import { Combobox } from '@signozhq/ui/combobox';
 import { Pagination } from '@signozhq/ui/pagination';
+import { Spinner } from '@signozhq/ui/spinner';
 import type { Row } from '@tanstack/react-table';
 import {
 	ColumnDef,
@@ -24,13 +24,13 @@ import {
 	getCoreRowModel,
 	useReactTable,
 } from '@tanstack/react-table';
-import { Spin } from 'antd';
 import cx from 'classnames';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useStableCallback } from 'hooks/useStableCallback';
 
 import { TableColGroup } from './TableColGroup';
 import TanStackCustomTableRow from './TanStackCustomTableRow';
+import TanStackEmptyRow from './TanStackEmptyRow';
 import TanStackHeaderRow from './TanStackHeaderRow';
 import {
 	ColumnVisibilitySync,
@@ -95,10 +95,12 @@ function TanStackTableInner<TData, TItemKey = string>(
 		getRowStyle,
 		getRowClassName,
 		getRowTestId,
+		getRowProps,
 		isRowActive,
 		renderRowActions,
 		onRowClick,
 		onRowClickNewTab,
+		orderBy: orderByProp,
 		onRowHover,
 		onSort,
 		activeRowIndex,
@@ -109,6 +111,8 @@ function TanStackTableInner<TData, TItemKey = string>(
 		cellTypographySize,
 		className,
 		testId,
+		showHeader = true,
+		emptyContent,
 		prefixPaginationContent,
 		suffixPaginationContent,
 		enableAlternatingRowColors,
@@ -133,7 +137,7 @@ function TanStackTableInner<TData, TItemKey = string>(
 		limit,
 		setPage: internalSetPage,
 		setLimit: internalSetLimit,
-		orderBy,
+		orderBy: internalOrderBy,
 		setOrderBy: internalSetOrderBy,
 		expanded,
 		setExpanded,
@@ -142,6 +146,8 @@ function TanStackTableInner<TData, TItemKey = string>(
 		limit: pagination?.defaultLimit ?? pagination?.calculatedPageSize ?? 10,
 		orderBy: defaultOrderBy,
 	});
+
+	const orderBy = orderByProp === undefined ? internalOrderBy : orderByProp;
 
 	const pageSizeItems = useMemo(
 		() => buildPageSizeItems(pagination?.calculatedPageSize),
@@ -307,12 +313,18 @@ function TanStackTableInner<TData, TItemKey = string>(
 
 	const tableRows = table.getRowModel().rows;
 
-	const { flatItems, flatIndexForActiveRow } = useFlatItems({
+	const { flatItems: allFlatItems, flatIndexForActiveRow } = useFlatItems({
 		tableRows,
 		renderExpandedRow,
 		expanded,
 		activeRowIndex,
 	});
+
+	const isEmpty = emptyContent !== undefined && !isLoading && data.length === 0;
+	const flatItems = useMemo(
+		() => (isEmpty ? [] : allFlatItems),
+		[isEmpty, allFlatItems],
+	);
 
 	// keep previous count just to avoid flashing the pagination component
 	const prevTotalCountRef = useRef(pagination?.total || 0);
@@ -398,6 +410,7 @@ function TanStackTableInner<TData, TItemKey = string>(
 			getRowStyle,
 			getRowClassName,
 			getRowTestId,
+			getRowProps,
 			isRowActive,
 			renderRowActions: stableRenderRowActions,
 			onRowClick: stableOnRowClick,
@@ -405,19 +418,20 @@ function TanStackTableInner<TData, TItemKey = string>(
 			onRowHover: stableOnRowHover,
 			renderExpandedRow,
 			getRowKeyData: stableGetRowKeyData,
-			columnDefs: tanstackColumns,
 			colCount: visibleColumnsCount,
 			isDarkMode,
 			plainTextCellLineClamp,
 			hasSingleColumn,
 			columnOrderKey,
 			columnVisibilityKey,
+			columnDefs: tanstackColumns,
 			enableAlternatingRowColors,
 		}),
 		[
 			getRowStyle,
 			getRowClassName,
 			getRowTestId,
+			getRowProps,
 			isRowActive,
 			stableRenderRowActions,
 			stableOnRowClick,
@@ -425,13 +439,13 @@ function TanStackTableInner<TData, TItemKey = string>(
 			stableOnRowHover,
 			renderExpandedRow,
 			stableGetRowKeyData,
-			tanstackColumns,
 			visibleColumnsCount,
 			isDarkMode,
 			plainTextCellLineClamp,
 			hasSingleColumn,
 			columnOrderKey,
 			columnVisibilityKey,
+			tanstackColumns,
 			enableAlternatingRowColors,
 		],
 	);
@@ -454,6 +468,9 @@ function TanStackTableInner<TData, TItemKey = string>(
 							if (!column) {
 								return null;
 							}
+							const isResizableFill =
+								column.enableResize === true &&
+								column.width?.ignoreLastColumnFill === true;
 							return (
 								<TanStackHeaderRow
 									key={header.id}
@@ -465,7 +482,7 @@ function TanStackTableInner<TData, TItemKey = string>(
 									canRemoveColumn={canRemoveColumn}
 									orderBy={orderBy}
 									onSort={setOrderBy}
-									isLastColumn={index >= fillColumnIndex}
+									isLastColumn={index >= fillColumnIndex && !isResizableFill}
 								/>
 							);
 						})}
@@ -541,7 +558,15 @@ function TanStackTableInner<TData, TItemKey = string>(
 		[plainTextCellLineClamp],
 	);
 
-	const header = useMemo(() => tableHeader(), [tableHeader]);
+	const header = useMemo(
+		() => (showHeader ? tableHeader() : null),
+		[showHeader, tableHeader],
+	);
+	const emptyRow = isEmpty ? (
+		<TanStackEmptyRow colCount={visibleColumnsCount}>
+			{emptyContent}
+		</TanStackEmptyRow>
+	) : null;
 
 	return (
 		<div
@@ -560,7 +585,8 @@ function TanStackTableInner<TData, TItemKey = string>(
 					>
 						<table className={tableStyles.tanStackTable} style={tableStyle}>
 							<TableColGroup columns={effectiveColumns} table={table} />
-							<thead>{header}</thead>
+							{header && <thead>{header}</thead>}
+							{emptyRow}
 							<tbody>
 								{(isLoading && data.length === 0
 									? flatItems.slice(0, skeletonRowCount)
@@ -585,6 +611,7 @@ function TanStackTableInner<TData, TItemKey = string>(
 						context={rowContext}
 						colGroup={<TableColGroup columns={effectiveColumns} table={table} />}
 						header={header}
+						emptyRow={emptyRow}
 						onEndReached={onEndReached}
 						scrollerProps={restTableScrollerProps}
 						className={scrollerClassName}
@@ -597,10 +624,7 @@ function TanStackTableInner<TData, TItemKey = string>(
 						className={viewStyles.tanstackLoadingOverlay}
 						data-testid="tanstack-infinite-loader"
 					>
-						<Spin
-							indicator={<Loader className="animate-spin" />}
-							tip="Loading more..."
-						/>
+						<Spinner size={20} role="status" aria-label="Loading more" />
 					</div>
 				)}
 				{showPagination && pagination && (

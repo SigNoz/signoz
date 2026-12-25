@@ -1,12 +1,14 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useCopyToClipboard } from 'react-use';
-import type { TableColumnsType as ColumnsType } from 'antd';
-import { Button, Collapse, Input, Menu, Popover, Tooltip } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Collapse } from '@signozhq/ui/collapse';
+import { Dropdown } from '@signozhq/ui/dropdown';
+import { Input } from '@signozhq/ui/input';
+import { Spinner } from '@signozhq/ui/spinner';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import { useGetMetricAttributes } from 'api/generated/services/metrics';
-import { ResizeTable } from 'components/ResizeTable';
-import { DataType } from 'container/LogDetailedView/LogDetailedView.types';
 import {
 	Check,
 	Copy,
@@ -26,7 +28,6 @@ import {
 import { AllAttributesProps } from './types';
 import { getMetricDetailsQuery } from './utils';
 
-const ALL_ATTRIBUTES_KEY = 'all-attributes';
 const COPY_FEEDBACK_DURATION_MS = 1500;
 
 function AllAttributes({
@@ -38,8 +39,6 @@ function AllAttributes({
 	maxTime,
 }: AllAttributesProps): JSX.Element {
 	const [searchString, setSearchString] = useState('');
-	const [activeKey, setActiveKey] = useState<string[]>([ALL_ATTRIBUTES_KEY]);
-	const [keyPopoverOpen, setKeyPopoverOpen] = useState<string | null>(null);
 	const [copiedKey, setCopiedKey] = useState<string | null>(null);
 	const [, copyToClipboard] = useCopyToClipboard();
 	const copyTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -122,26 +121,16 @@ function AllAttributes({
 		[metricName, metricType, isMonotonic, temporality, handleExplorerTabChange],
 	);
 
-	const handleKeyMenuItemClick = useCallback(
-		(menuKey: string, attributeKey: string, valueCount?: number): void => {
-			switch (menuKey) {
-				case 'open-in-explorer':
-					goToMetricsExplorerwithAppliedSpaceAggregation(attributeKey, valueCount);
-					break;
-				case 'copy-key':
-					copyToClipboard(attributeKey);
-					setCopiedKey(attributeKey);
-					clearTimeout(copyTimerRef.current);
-					copyTimerRef.current = setTimeout(() => {
-						setCopiedKey(null);
-					}, COPY_FEEDBACK_DURATION_MS);
-					break;
-				default:
-					break;
-			}
-			setKeyPopoverOpen(null);
+	const copyKey = useCallback(
+		(attributeKey: string): void => {
+			copyToClipboard(attributeKey);
+			setCopiedKey(attributeKey);
+			clearTimeout(copyTimerRef.current);
+			copyTimerRef.current = setTimeout(() => {
+				setCopiedKey(null);
+			}, COPY_FEEDBACK_DURATION_MS);
 		},
-		[goToMetricsExplorerwithAppliedSpaceAggregation, copyToClipboard],
+		[copyToClipboard],
 	);
 
 	const filteredAttributes = useMemo(
@@ -156,209 +145,150 @@ function AllAttributes({
 		[attributes, searchString],
 	);
 
-	const tableData = useMemo(
-		() =>
-			filteredAttributes
-				? filteredAttributes.map((attribute) => ({
-						key: {
-							label: attribute.key,
-							contribution: attribute.valueCount,
-						},
-						value: {
-							key: attribute.key,
-							value: attribute.values,
-						},
-					}))
-				: [],
-		[filteredAttributes],
-	);
-
-	const columns: ColumnsType<DataType> = useMemo(
-		() => [
-			{
-				title: 'Key',
-				dataIndex: 'key',
-				key: 'key',
-				width: 50,
-				align: 'left',
-				className: 'metric-metadata-key',
-				render: (field: { label: string; contribution: number }): JSX.Element => {
-					const isCopied = copiedKey === field.label;
-					return (
-						<div className="all-attributes-key">
-							<Popover
-								content={
-									<Menu
-										items={[
-											{
-												icon: <SquareArrowOutUpRight size={14} />,
-												label: 'Open in Metric Explorer',
-												key: 'open-in-explorer',
-											},
-											{
-												icon: <Copy size={14} />,
-												label: 'Copy Key',
-												key: 'copy-key',
-											},
-										]}
-										onClick={(info): void => {
-											handleKeyMenuItemClick(info.key, field.label, field.contribution);
-										}}
-									/>
-								}
-								trigger="click"
-								placement="right"
-								overlayClassName="metric-details-popover attribute-key-popover-overlay"
-								open={keyPopoverOpen === field.label}
-								onOpenChange={(open): void => {
-									if (!open) {
-										setKeyPopoverOpen(null);
-									} else {
-										setKeyPopoverOpen(field.label);
-									}
-								}}
-							>
-								<Button type="text" data-testid={`attribute-key-${field.label}`}>
-									<Typography
-										variant="code"
-										size="base"
-										weight="regular"
-										color="primary"
-										as="span"
-										display="block"
-										textOverflow="ellipsis"
-									>
-										{field.label}
-									</Typography>
-								</Button>
-							</Popover>
-							{isCopied && (
-								<span className="copy-feedback">
-									<Check size={12} />
-								</span>
-							)}
-							<Typography
-								variant="code"
-								size="base"
-								weight="regular"
+	const renderRows = (): JSX.Element[] =>
+		filteredAttributes.map((attribute) => (
+			<tr key={attribute.key} data-row-key={attribute.key}>
+				<td className="metric-metadata-key">
+					<div className="all-attributes-key">
+						<Dropdown
+							nativeButton
+							side="right"
+							align="center"
+							items={[
+								{
+									type: 'item',
+									prefix: <SquareArrowOutUpRight size={14} />,
+									label: 'Open in Metric Explorer',
+									value: 'open-in-explorer',
+									onClick: (): void =>
+										goToMetricsExplorerwithAppliedSpaceAggregation(
+											attribute.key,
+											attribute.valueCount,
+										),
+								},
+								{
+									type: 'item',
+									prefix: <Copy size={14} />,
+									label: 'Copy Key',
+									value: 'copy-key',
+									onClick: (): void => copyKey(attribute.key),
+								},
+							]}
+						>
+							<Button
+								variant="ghost"
 								color="secondary"
-								as="span"
-								textOverflow="wrap"
+								size="sm"
+								maxWidth="100%"
+								testId={`attribute-key-${attribute.key}`}
 							>
-								{field.contribution}
-							</Typography>
-						</div>
-					);
-				},
-			},
-			{
-				title: 'Value',
-				dataIndex: 'value',
-				key: 'value',
-				width: 50,
-				align: 'left',
-				ellipsis: true,
-				className: 'metric-metadata-value',
-				render: (field: { key: string; value: string[] }): JSX.Element => (
+								<Typography
+									variant="code"
+									size="base"
+									weight="regular"
+									color="primary"
+									as="span"
+									display="block"
+									textOverflow="ellipsis"
+								>
+									{attribute.key}
+								</Typography>
+							</Button>
+						</Dropdown>
+						{copiedKey === attribute.key && (
+							<span className="copy-feedback">
+								<Check size={12} />
+							</span>
+						)}
+						<Typography
+							variant="code"
+							size="base"
+							weight="regular"
+							color="secondary"
+							as="span"
+							textOverflow="wrap"
+						>
+							{attribute.valueCount}
+						</Typography>
+					</div>
+				</td>
+				<td className="metric-metadata-value">
 					<AllAttributesValue
-						filterKey={field.key}
-						filterValue={field.value}
+						filterKey={attribute.key}
+						filterValue={attribute.values ?? []}
 						goToMetricsExploreWithAppliedAttribute={
 							goToMetricsExploreWithAppliedAttribute
 						}
 					/>
-				),
-			},
-		],
-		[
-			goToMetricsExploreWithAppliedAttribute,
-			handleKeyMenuItemClick,
-			keyPopoverOpen,
-			copiedKey,
-		],
-	);
+				</td>
+			</tr>
+		));
 
-	const items = useMemo(
-		() => [
-			{
-				label: (
-					<div className="metrics-accordion-header">
-						<div className="all-attributes-header-title">
-							<Typography
-								variant="paragraph"
-								size="base"
-								weight="regular"
-								color="inherit"
-								as="span"
-								textOverflow="wrap"
-							>
-								All Attributes
-							</Typography>
-							<Tooltip title="Showing attributes for the selected time range">
+	const renderContent = (): JSX.Element => {
+		if (isLoadingAttributes) {
+			return (
+				<div className="metrics-accordion-loading-state">
+					<output aria-label="Loading">
+						<Spinner size={20} />
+					</output>
+				</div>
+			);
+		}
+		if (filteredAttributes.length === 0) {
+			return (
+				<div className="all-attributes-empty">
+					<AllAttributesEmptyText
+						isErrorAttributes={isErrorAttributes}
+						refetchAttributes={refetchAttributes}
+					/>
+				</div>
+			);
+		}
+		return (
+			<table className="metrics-accordion-table">
+				<tbody>{renderRows()}</tbody>
+			</table>
+		);
+	};
+
+	return (
+		<div className="metrics-accordion">
+			<Collapse
+				variant="outlined"
+				size="sm"
+				noContentPadding
+				defaultExpanded
+				title={
+					<span className="all-attributes-header-title">
+						All Attributes
+						<Tooltip title="Showing attributes for the selected time range">
+							<span>
 								<Info size={14} />
-							</Tooltip>
-						</div>
+							</span>
+						</Tooltip>
+					</span>
+				}
+				headerSuffix={
+					<div className="all-attributes-search-input">
 						<Input
-							data-testid="all-attributes-search"
-							className="all-attributes-search-input"
+							testId="all-attributes-search"
 							placeholder="Search"
 							value={searchString}
-							size="small"
 							suffix={<Search size={12} />}
 							onChange={(e): void => {
 								setSearchString(e.target.value);
 							}}
-							onClick={(e): void => {
-								e.stopPropagation();
-							}}
 							disabled={isLoadingAttributes || isErrorAttributes}
+							disabledTooltip={undefined}
 						/>
 					</div>
-				),
-				key: 'all-attributes',
-				children: (
-					<ResizeTable
-						data-testid="all-attributes-table"
-						columns={columns}
-						loading={isLoadingAttributes}
-						tableLayout="fixed"
-						dataSource={tableData}
-						pagination={false}
-						showHeader={false}
-						className="metrics-accordion-content all-attributes-content"
-						scroll={{ y: 600 }}
-						locale={{
-							emptyText: isLoadingAttributes ? (
-								' '
-							) : (
-								<AllAttributesEmptyText
-									isErrorAttributes={isErrorAttributes}
-									refetchAttributes={refetchAttributes}
-								/>
-							),
-						}}
-					/>
-				),
-			},
-		],
-		[
-			searchString,
-			isLoadingAttributes,
-			isErrorAttributes,
-			columns,
-			tableData,
-			refetchAttributes,
-		],
-	);
-
-	return (
-		<Collapse
-			bordered
-			className="metrics-accordion"
-			activeKey={activeKey}
-			onChange={(keys): void => setActiveKey(keys as string[])}
-			items={items}
-		/>
+				}
+			>
+				<div className="all-attributes-content" data-testid="all-attributes-table">
+					{renderContent()}
+				</div>
+			</Collapse>
+		</div>
 	);
 }
 

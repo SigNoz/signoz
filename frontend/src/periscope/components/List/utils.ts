@@ -61,7 +61,7 @@ function hasTextAmongSiblings(children: ReactNode): boolean {
 	return hasText && Children.count(children) > 1;
 }
 
-/** Mirrors antd: a vertical item is flex only with `extra`; a horizontal one unless text sits beside other children. */
+/** A vertical item is flex only with `extra`; a horizontal one unless text sits beside other children. */
 export function isItemFlexMode(
 	children: ReactNode,
 	itemLayout: ListItemLayout | undefined,

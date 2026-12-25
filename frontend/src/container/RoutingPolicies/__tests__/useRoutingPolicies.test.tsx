@@ -74,7 +74,7 @@ jest.mock('hooks/routingPolicies/useUpdateRoutingPolicy', () => ({
 }));
 jest.mock('hooks/routingPolicies/useDeleteRoutingPolicy', () => ({
 	useDeleteRoutingPolicy: (): any => ({
-		mutate: mockDeleteRoutingPolicy,
+		mutateAsync: mockDeleteRoutingPolicy,
 		isLoading: false,
 	}),
 }));

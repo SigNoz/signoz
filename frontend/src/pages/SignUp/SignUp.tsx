@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
-import cx from 'classnames';
+import { useForm } from 'react-hook-form';
 import { Button } from '@signozhq/ui/button';
 import { Callout } from '@signozhq/ui/callout';
 import { Input } from '@signozhq/ui/input';
-import { Form } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import signUpApi from 'api/v1/register/post';
@@ -37,12 +36,22 @@ function SignUp(): JSX.Element {
 	const [formError, setFormError] = useState<APIError | null>();
 
 	const { notifications } = useNotifications();
-	const [form] = Form.useForm<FormValues>();
+	const {
+		register,
+		handleSubmit,
+		watch,
+		clearErrors,
+		formState: { errors },
+	} = useForm<FormValues>({
+		defaultValues: { email: '', password: '', confirmPassword: '' },
+		mode: 'onBlur',
+		reValidateMode: 'onBlur',
+	});
 
 	// Watch form values for reactive validation
-	const email = Form.useWatch('email', form);
-	const password = Form.useWatch('password', form);
-	const confirmPassword = Form.useWatch('confirmPassword', form);
+	const email = watch('email');
+	const password = watch('password');
+	const confirmPassword = watch('confirmPassword');
 
 	const signUp = async (values: FormValues): Promise<void> => {
 		try {
@@ -65,10 +74,9 @@ function SignUp(): JSX.Element {
 		}
 	};
 
-	const handleSubmit = (): void => {
+	const onSubmit = (values: FormValues): void => {
 		(async (): Promise<void> => {
 			try {
-				const values = form.getFieldsValue();
 				setLoading(true);
 				setFormError(null);
 
@@ -141,75 +149,72 @@ function SignUp(): JSX.Element {
 					</Typography>
 				</div>
 
-				<Form
-					onFinish={handleSubmit}
-					form={form}
-					className={cx(styles.form, 'signup-form')}
-				>
+				<form onSubmit={handleSubmit(onSubmit)} className="signup-form">
 					<div className="signup-form-container">
 						<div className="signup-form-fields">
 							<div className="signup-field-container">
 								<label className={styles.label} htmlFor="signupEmail">
 									Email address
 								</label>
-								<Form.Item noStyle name="email">
-									<Input
-										placeholder="e.g. john@signoz.io"
-										type="email"
-										autoFocus
-										required
-										id="signupEmail"
-										testId="signup-email"
-									/>
-								</Form.Item>
+								<Input
+									placeholder="e.g. john@signoz.io"
+									type="email"
+									autoFocus
+									required
+									id="signupEmail"
+									testId="signup-email"
+									{...register('email')}
+								/>
 							</div>
 
 							<div className="signup-field-container">
 								<label className={styles.label} htmlFor="currentPassword">
 									Set your password
 								</label>
-								<Form.Item
-									name="password"
-									validateTrigger="onBlur"
-									rules={[{ required: true, message: 'Please enter password!' }]}
-								>
-									<Input.Password
-										required
-										id="currentPassword"
-										testId="signup-password"
-										placeholder="Enter new password"
-										disabled={loading}
-										disabledTooltip="Creating your account"
-									/>
-								</Form.Item>
+								<Input.Password
+									required
+									id="currentPassword"
+									testId="signup-password"
+									placeholder="Enter new password"
+									disabled={loading}
+									disabledTooltip="Creating your account"
+									{...register('password', {
+										required: 'Please enter password!',
+										onChange: () => clearErrors('password'),
+									})}
+								/>
+								{errors.password && (
+									<span className="signup-field-error" role="alert">
+										{errors.password.message}
+									</span>
+								)}
 							</div>
 
 							<div className="signup-field-container">
 								<label className={styles.label} htmlFor="confirmPassword">
 									Confirm your new password
 								</label>
-								<Form.Item
-									name="confirmPassword"
-									validateTrigger="onBlur"
-									validateStatus={showPasswordMismatchError ? 'error' : undefined}
-									help={
-										showPasswordMismatchError
+								<Input.Password
+									required
+									id="confirmPassword"
+									testId="signup-confirm-password"
+									placeholder="Confirm your new password"
+									disabled={loading}
+									disabledTooltip="Creating your account"
+									status={showPasswordMismatchError ? 'danger' : undefined}
+									{...register('confirmPassword', {
+										required: 'Please enter confirm password!',
+										onChange: () => clearErrors('confirmPassword'),
+										onBlur: () => setConfirmPasswordTouched(true),
+									})}
+								/>
+								{(showPasswordMismatchError || errors.confirmPassword) && (
+									<span className="signup-field-error" role="alert">
+										{showPasswordMismatchError
 											? "Passwords don't match. Please try again."
-											: undefined
-									}
-									rules={[{ required: true, message: 'Please enter confirm password!' }]}
-								>
-									<Input.Password
-										required
-										id="confirmPassword"
-										testId="signup-confirm-password"
-										placeholder="Confirm your new password"
-										disabled={loading}
-										disabledTooltip="Creating your account"
-										status={showPasswordMismatchError ? 'danger' : undefined}
-										onBlur={(): void => setConfirmPasswordTouched(true)}
-									/>
-								</Form.Item>
+											: errors.confirmPassword?.message}
+									</span>
+								)}
 							</div>
 						</div>
 					</div>
@@ -240,7 +245,7 @@ function SignUp(): JSX.Element {
 							Access My Workspace
 						</Button>
 					</div>
-				</Form>
+				</form>
 			</div>
 		</AuthPageContainer>
 	);

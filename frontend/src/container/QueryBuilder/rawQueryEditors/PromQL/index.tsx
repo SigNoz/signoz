@@ -1,11 +1,10 @@
-import { Button } from 'antd';
 import { Plus } from '@signozhq/icons';
+import { Button } from '@signozhq/ui/button';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { IPromQLQuery } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
 
 import PromQLQueryBuilder from 'container/QueryBuilder/rawQueryEditors/PromQL/query';
-import styles from 'container/QueryBuilder/rawQueryEditors/rawQueryEditors.module.scss';
 
 function PromQLQueryContainer(): JSX.Element | null {
 	const { addNewQueryItem, currentQuery } = useQueryBuilder();
@@ -24,14 +23,17 @@ function PromQLQueryContainer(): JSX.Element | null {
 					queryData={q}
 				/>
 			))}
-			<Button
-				className={styles.queryButton}
-				onClick={addQueryHandler}
-				icon={<Plus size="md" />}
-				style={{ margin: '0.4rem 1rem' }}
-			>
-				Query
-			</Button>
+			<div style={{ margin: '0.4rem 1rem' }}>
+				<Button
+					variant="outlined"
+					color="secondary"
+					size="md"
+					onClick={addQueryHandler}
+					prefix={<Plus size="md" />}
+				>
+					Query
+				</Button>
+			</div>
 		</>
 	);
 }

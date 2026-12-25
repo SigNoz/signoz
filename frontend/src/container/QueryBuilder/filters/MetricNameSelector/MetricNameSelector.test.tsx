@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fireEvent, render, screen, waitFor, within } from 'tests/test-utils';
+import { render, screen, userEvent, waitFor, within } from 'tests/test-utils';
 import {
 	MetricsexplorertypesListMetricDTO,
 	MetrictypesTypeDTO,
@@ -13,15 +13,34 @@ import { DataSource, ReduceOperators } from 'types/common/queryBuilder';
 
 import { MetricNameSelector } from './MetricNameSelector';
 
+const typeMetricName = async (name: string): Promise<HTMLElement> => {
+	const user = userEvent.setup({ pointerEventsCheck: 0 });
+	const trigger = screen.getByRole('combobox');
+	await user.click(trigger);
+	await user.click(
+		within(await screen.findByRole('dialog')).getByRole('combobox'),
+	);
+	await user.paste(name);
+	return trigger;
+};
+
+const enterMetricName = async (name: string): Promise<void> => {
+	const trigger = await typeMetricName(name);
+	const user = userEvent.setup({ pointerEventsCheck: 0 });
+	await user.click(document.body);
+	await waitFor(() => expect(trigger).toHaveTextContent(name));
+};
+
 const mockUseListMetrics = jest.fn();
 jest.mock('api/generated/services/metrics', () => ({
 	useListMetrics: (...args: unknown[]): ReturnType<typeof mockUseListMetrics> =>
 		mockUseListMetrics(...args),
 }));
 
+const mockDebounce = { isPending: false };
 jest.mock('hooks/useDebounce', () => ({
 	__esModule: true,
-	default: <T,>(value: T): T => value,
+	default: (value: string): string => (mockDebounce.isPending ? '' : value),
 }));
 
 jest.mock('../OptionRenderer/OptionRenderer', () => ({
@@ -148,7 +167,7 @@ describe('MetricNameSelector', () => {
 		returnMetrics([]);
 	});
 
-	it('shows metric names from API as dropdown options', () => {
+	it('shows metric names from API as dropdown options', async () => {
 		returnMetrics([
 			makeMetric({ metricName: 'http_requests_total' }),
 			makeMetric({
@@ -159,8 +178,7 @@ describe('MetricNameSelector', () => {
 
 		render(<MetricNameSelector query={makeQuery()} onChange={jest.fn()} />);
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, { target: { value: 'h' } });
+		await typeMetricName('h');
 
 		expect(
 			screen.getAllByText('http_requests_total').length,
@@ -170,19 +188,17 @@ describe('MetricNameSelector', () => {
 		).toBeGreaterThanOrEqual(1);
 	});
 
-	it('retains typed metric name in input after blur', () => {
+	it('retains typed metric name in input after blur', async () => {
 		returnMetrics([makeMetric({ metricName: 'http_requests_total' })]);
 
 		render(<MetricNameSelector query={makeQuery()} onChange={jest.fn()} />);
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, { target: { value: 'http_requests_total' } });
-		fireEvent.blur(input);
+		await enterMetricName('http_requests_total');
 
-		expect(input).toHaveValue('http_requests_total');
+		expect(screen.getByRole('combobox')).toHaveTextContent('http_requests_total');
 	});
 
-	it('shows error message when API request fails', () => {
+	it('shows error message when API request fails', async () => {
 		mockUseListMetrics.mockReturnValue({
 			isFetching: false,
 			isError: true,
@@ -192,14 +208,12 @@ describe('MetricNameSelector', () => {
 
 		render(<MetricNameSelector query={makeQuery()} onChange={jest.fn()} />);
 
-		const input = screen.getByRole('combobox');
-		fireEvent.focus(input);
-		fireEvent.change(input, { target: { value: 'test' } });
+		await typeMetricName('test');
 
 		expect(screen.getByText('Failed to load metrics')).toBeInTheDocument();
 	});
 
-	it('shows loading spinner while fetching metrics', () => {
+	it('shows loading spinner while fetching metrics', async () => {
 		mockUseListMetrics.mockReturnValue({
 			isFetching: true,
 			isError: false,
@@ -209,13 +223,29 @@ describe('MetricNameSelector', () => {
 
 		render(<MetricNameSelector query={makeQuery()} onChange={jest.fn()} />);
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, { target: { value: 'test' } });
+		await typeMetricName('test');
 
 		expect(screen.getByTestId('metric-name-selector-loading')).toHaveAttribute(
-			'aria-busy',
-			'true',
+			'role',
+			'status',
 		);
+	});
+
+	it('offers to create a metric only once the typed name was searched', async () => {
+		returnMetrics([]);
+		mockDebounce.isPending = true;
+
+		const { rerender } = render(
+			<MetricNameSelector query={makeQuery()} onChange={jest.fn()} />,
+		);
+		await typeMetricName('http_requests_total');
+		expect(screen.queryByText(/^Create/)).not.toBeInTheDocument();
+
+		mockDebounce.isPending = false;
+		rerender(
+			<MetricNameSelector query={{ ...makeQuery() }} onChange={jest.fn()} />,
+		);
+		await expect(screen.findByText(/^Create/)).resolves.toBeInTheDocument();
 	});
 
 	it('preserves metric search text for signalSource normalization transition (undefined -> empty)', async () => {
@@ -328,7 +358,7 @@ describe('selecting a metric type updates the aggregation options', () => {
 		returnMetrics([]);
 	});
 
-	it('Sum metric shows Rate/Increase time options and Sum/Avg/Min/Max space options', () => {
+	it('Sum metric shows Rate/Increase time options and Sum/Avg/Min/Max space options', async () => {
 		returnMetrics([
 			makeMetric({
 				metricName: 'http_requests_total',
@@ -339,9 +369,7 @@ describe('selecting a metric type updates the aggregation options', () => {
 
 		render(<MetricQueryHarness query={makeQuery()} />);
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, { target: { value: 'http_requests_total' } });
-		fireEvent.blur(input);
+		await enterMetricName('http_requests_total');
 
 		expect(getOptionLabels('time-agg-options')).toStrictEqual([
 			'Rate',
@@ -355,7 +383,7 @@ describe('selecting a metric type updates the aggregation options', () => {
 		]);
 	});
 
-	it('Gauge metric shows Latest/Sum/Avg/Min/Max/Count/Count Distinct time options and Sum/Avg/Min/Max space options', () => {
+	it('Gauge metric shows Latest/Sum/Avg/Min/Max/Count/Count Distinct time options and Sum/Avg/Min/Max space options', async () => {
 		returnMetrics([
 			makeMetric({
 				metricName: 'cpu_usage_percent',
@@ -365,9 +393,7 @@ describe('selecting a metric type updates the aggregation options', () => {
 
 		render(<MetricQueryHarness query={makeQuery()} />);
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, { target: { value: 'cpu_usage_percent' } });
-		fireEvent.blur(input);
+		await enterMetricName('cpu_usage_percent');
 
 		expect(getOptionLabels('time-agg-options')).toStrictEqual([
 			'Latest',
@@ -386,7 +412,7 @@ describe('selecting a metric type updates the aggregation options', () => {
 		]);
 	});
 
-	it('cumulative non-monotonic Sum metric is treated as Gauge', () => {
+	it('cumulative non-monotonic Sum metric is treated as Gauge', async () => {
 		returnMetrics([
 			makeMetric({
 				metricName: 'active_connections',
@@ -398,11 +424,7 @@ describe('selecting a metric type updates the aggregation options', () => {
 
 		render(<MetricQueryHarness query={makeQuery()} />);
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, {
-			target: { value: 'active_connections' },
-		});
-		fireEvent.blur(input);
+		await enterMetricName('active_connections');
 
 		expect(getOptionLabels('time-agg-options')).toStrictEqual([
 			'Latest',
@@ -421,7 +443,7 @@ describe('selecting a metric type updates the aggregation options', () => {
 		]);
 	});
 
-	it('delta non-monotonic Sum metric is treated as Sum', () => {
+	it('delta non-monotonic Sum metric is treated as Sum', async () => {
 		returnMetrics([
 			makeMetric({
 				metricName: 'queue_depth_delta',
@@ -433,11 +455,7 @@ describe('selecting a metric type updates the aggregation options', () => {
 
 		render(<MetricQueryHarness query={makeQuery()} />);
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, {
-			target: { value: 'queue_depth_delta' },
-		});
-		fireEvent.blur(input);
+		await enterMetricName('queue_depth_delta');
 
 		expect(getOptionLabels('time-agg-options')).toStrictEqual([
 			'Rate',
@@ -451,7 +469,7 @@ describe('selecting a metric type updates the aggregation options', () => {
 		]);
 	});
 
-	it('Histogram metric shows no time options and P50–P99 space options', () => {
+	it('Histogram metric shows no time options and P50–P99 space options', async () => {
 		returnMetrics([
 			makeMetric({
 				metricName: 'request_duration_seconds',
@@ -461,11 +479,7 @@ describe('selecting a metric type updates the aggregation options', () => {
 
 		render(<MetricQueryHarness query={makeQuery()} />);
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, {
-			target: { value: 'request_duration_seconds' },
-		});
-		fireEvent.blur(input);
+		await enterMetricName('request_duration_seconds');
 
 		expect(getOptionLabels('time-agg-options')).toStrictEqual([]);
 		expect(getOptionLabels('space-agg-options')).toStrictEqual([
@@ -477,7 +491,7 @@ describe('selecting a metric type updates the aggregation options', () => {
 		]);
 	});
 
-	it('ExponentialHistogram metric shows no time options and P50–P99 space options', () => {
+	it('ExponentialHistogram metric shows no time options and P50–P99 space options', async () => {
 		returnMetrics([
 			makeMetric({
 				metricName: 'request_duration_exp',
@@ -487,11 +501,7 @@ describe('selecting a metric type updates the aggregation options', () => {
 
 		render(<MetricQueryHarness query={makeQuery()} />);
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, {
-			target: { value: 'request_duration_exp' },
-		});
-		fireEvent.blur(input);
+		await enterMetricName('request_duration_exp');
 
 		expect(getOptionLabels('time-agg-options')).toStrictEqual([]);
 		expect(getOptionLabels('space-agg-options')).toStrictEqual([
@@ -503,14 +513,12 @@ describe('selecting a metric type updates the aggregation options', () => {
 		]);
 	});
 
-	it('unknown metric (typed name not in API results) shows all time and space options', () => {
+	it('unknown metric (typed name not in API results) shows all time and space options', async () => {
 		returnMetrics([makeMetric({ metricName: 'known_metric' })]);
 
 		render(<MetricQueryHarness query={makeQuery()} />);
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, { target: { value: 'unknown_metric' } });
-		fireEvent.blur(input);
+		await enterMetricName('unknown_metric');
 
 		expect(getOptionLabels('time-agg-options')).toStrictEqual([
 			'Max',
@@ -600,7 +608,7 @@ describe('switching between metrics of the same type preserves aggregation setti
 		returnMetrics([]);
 	});
 
-	it('Sum: preserves non-default increase/avg when switching to another Sum metric', () => {
+	it('Sum: preserves non-default increase/avg when switching to another Sum metric', async () => {
 		returnMetrics([
 			makeMetric({
 				metricName: 'metric_a',
@@ -637,9 +645,7 @@ describe('switching between metrics of the same type preserves aggregation setti
 		expect(screen.getByTestId('selected-time-agg')).toHaveTextContent('increase');
 		expect(screen.getByTestId('selected-space-agg')).toHaveTextContent('avg');
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, { target: { value: 'metric_b' } });
-		fireEvent.blur(input);
+		await enterMetricName('metric_b');
 
 		expect(screen.getByTestId('selected-time-agg')).toHaveTextContent('increase');
 		expect(screen.getByTestId('selected-space-agg')).toHaveTextContent('avg');
@@ -648,7 +654,7 @@ describe('switching between metrics of the same type preserves aggregation setti
 		);
 	});
 
-	it('Gauge: preserves non-default min/max when switching to another Gauge metric', () => {
+	it('Gauge: preserves non-default min/max when switching to another Gauge metric', async () => {
 		returnMetrics([
 			makeMetric({
 				metricName: 'cpu_usage',
@@ -683,9 +689,7 @@ describe('switching between metrics of the same type preserves aggregation setti
 		expect(screen.getByTestId('selected-time-agg')).toHaveTextContent('min');
 		expect(screen.getByTestId('selected-space-agg')).toHaveTextContent('max');
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, { target: { value: 'mem_usage' } });
-		fireEvent.blur(input);
+		await enterMetricName('mem_usage');
 
 		expect(screen.getByTestId('selected-time-agg')).toHaveTextContent('min');
 		expect(screen.getByTestId('selected-space-agg')).toHaveTextContent('max');
@@ -694,7 +698,7 @@ describe('switching between metrics of the same type preserves aggregation setti
 		);
 	});
 
-	it('Histogram: preserves non-default p99 when switching to another Histogram metric', () => {
+	it('Histogram: preserves non-default p99 when switching to another Histogram metric', async () => {
 		returnMetrics([
 			makeMetric({
 				metricName: 'req_duration',
@@ -728,9 +732,7 @@ describe('switching between metrics of the same type preserves aggregation setti
 
 		expect(screen.getByTestId('selected-space-agg')).toHaveTextContent('p99');
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, { target: { value: 'db_latency' } });
-		fireEvent.blur(input);
+		await enterMetricName('db_latency');
 
 		expect(screen.getByTestId('selected-space-agg')).toHaveTextContent('p99');
 		expect(screen.getByTestId('selected-metric-name')).toHaveTextContent(
@@ -738,7 +740,7 @@ describe('switching between metrics of the same type preserves aggregation setti
 		);
 	});
 
-	it('ExponentialHistogram: preserves non-default p75 when switching to another ExponentialHistogram metric', () => {
+	it('ExponentialHistogram: preserves non-default p75 when switching to another ExponentialHistogram metric', async () => {
 		returnMetrics([
 			makeMetric({
 				metricName: 'exp_hist_a',
@@ -772,9 +774,7 @@ describe('switching between metrics of the same type preserves aggregation setti
 
 		expect(screen.getByTestId('selected-space-agg')).toHaveTextContent('p75');
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, { target: { value: 'exp_hist_b' } });
-		fireEvent.blur(input);
+		await enterMetricName('exp_hist_b');
 
 		expect(screen.getByTestId('selected-space-agg')).toHaveTextContent('p75');
 		expect(screen.getByTestId('selected-metric-name')).toHaveTextContent(
@@ -790,7 +790,7 @@ describe('switching to a different metric type resets aggregation to new default
 		returnMetrics([]);
 	});
 
-	it('Sum to Gauge: resets from increase/avg to the Gauge defaults avg/avg', () => {
+	it('Sum to Gauge: resets from increase/avg to the Gauge defaults avg/avg', async () => {
 		returnMetrics([
 			makeMetric({
 				metricName: 'sum_metric',
@@ -823,9 +823,7 @@ describe('switching to a different metric type resets aggregation to new default
 			/>,
 		);
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, { target: { value: 'gauge_metric' } });
-		fireEvent.blur(input);
+		await enterMetricName('gauge_metric');
 
 		expect(screen.getByTestId('selected-time-agg')).toHaveTextContent('avg');
 		expect(screen.getByTestId('selected-space-agg')).toHaveTextContent('avg');
@@ -834,7 +832,7 @@ describe('switching to a different metric type resets aggregation to new default
 		);
 	});
 
-	it('Gauge to Histogram: resets from min/max to the Histogram defaults (no time, p90 space)', () => {
+	it('Gauge to Histogram: resets from min/max to the Histogram defaults (no time, p90 space)', async () => {
 		returnMetrics([
 			makeMetric({
 				metricName: 'gauge_metric',
@@ -866,9 +864,7 @@ describe('switching to a different metric type resets aggregation to new default
 			/>,
 		);
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, { target: { value: 'hist_metric' } });
-		fireEvent.blur(input);
+		await enterMetricName('hist_metric');
 
 		expect(screen.getByTestId('selected-time-agg')).toHaveTextContent('');
 		expect(screen.getByTestId('selected-space-agg')).toHaveTextContent('p90');
@@ -877,7 +873,7 @@ describe('switching to a different metric type resets aggregation to new default
 		);
 	});
 
-	it('Histogram to Sum: resets from p99 to the Sum defaults rate/sum', () => {
+	it('Histogram to Sum: resets from p99 to the Sum defaults rate/sum', async () => {
 		returnMetrics([
 			makeMetric({
 				metricName: 'hist_metric',
@@ -910,9 +906,7 @@ describe('switching to a different metric type resets aggregation to new default
 			/>,
 		);
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, { target: { value: 'sum_metric' } });
-		fireEvent.blur(input);
+		await enterMetricName('sum_metric');
 
 		expect(screen.getByTestId('selected-time-agg')).toHaveTextContent('rate');
 		expect(screen.getByTestId('selected-space-agg')).toHaveTextContent('sum');
@@ -929,7 +923,7 @@ describe('typed metric not in search results is committed with unknown defaults'
 		returnMetrics([]);
 	});
 
-	it('Gauge to unknown metric: resets from Gauge aggregations to unknown defaults (avg/avg)', () => {
+	it('Gauge to unknown metric: resets from Gauge aggregations to unknown defaults (avg/avg)', async () => {
 		returnMetrics([
 			makeMetric({
 				metricName: 'cpu_usage',
@@ -960,9 +954,7 @@ describe('typed metric not in search results is committed with unknown defaults'
 		expect(screen.getByTestId('selected-time-agg')).toHaveTextContent('min');
 		expect(screen.getByTestId('selected-space-agg')).toHaveTextContent('max');
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, { target: { value: 'unknown_metric' } });
-		fireEvent.blur(input);
+		await enterMetricName('unknown_metric');
 
 		// Metric not in search results is committed with empty type resets to unknown defaults
 		expect(screen.getByTestId('selected-time-agg')).toHaveTextContent('avg');
@@ -980,7 +972,7 @@ describe('Summary metric type is treated as Gauge', () => {
 		returnMetrics([]);
 	});
 
-	it('selecting a Summary metric shows Gauge aggregation options', () => {
+	it('selecting a Summary metric shows Gauge aggregation options', async () => {
 		returnMetrics([
 			makeMetric({
 				metricName: 'rpc_duration_summary',
@@ -990,11 +982,7 @@ describe('Summary metric type is treated as Gauge', () => {
 
 		render(<MetricQueryHarness query={makeQuery()} />);
 
-		const input = screen.getByRole('combobox');
-		fireEvent.change(input, {
-			target: { value: 'rpc_duration_summary' },
-		});
-		fireEvent.blur(input);
+		await enterMetricName('rpc_duration_summary');
 
 		expect(getOptionLabels('time-agg-options')).toStrictEqual([
 			'Latest',

@@ -21,27 +21,12 @@
 	}
 
 	.mq-table {
+		box-sizing: border-box;
 		width: 100%;
-
-		.ant-table-content {
-			border-radius: 6px;
-			border: 1px solid var(--l1-border);
-			box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.1);
-		}
-
-		.ant-table-tbody {
-			.ant-table-cell {
-				max-width: 250px;
-				border-bottom: none;
-			}
-		}
-
-		.ant-table-thead {
-			.ant-table-cell {
-				background-color: var(--l1-background);
-				border-bottom: 1px solid var(--l1-border);
-			}
-		}
+		--tanstack-cell-padding-override: 12px;
+		border-radius: 6px;
+		border: 1px solid var(--l1-border);
+		box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.1);
 	}
 
 	.no-data-style {
@@ -54,22 +39,5 @@
 		padding: 24px;
 		border: 1px solid var(--l1-border);
 		border-radius: 6px;
-	}
-}
-
-.mq-table {
-	&.mq-overview-row-clickable {
-		.ant-table-row {
-			background-color: var(--l2-background);
-
-			&:hover {
-				cursor: pointer;
-				background-color: var(--l1-border) !important;
-				color: var(--l2-foreground);
-				transition:
-					background-color 0.3s ease,
-					color 0.3s ease;
-			}
-		}
 	}
 }

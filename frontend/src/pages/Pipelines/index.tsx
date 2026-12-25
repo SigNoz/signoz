@@ -1,9 +1,9 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import * as Sentry from '@sentry/react';
-import type { TabsProps } from 'antd';
-import { Tabs } from 'antd';
+import { Tabs } from '@signozhq/ui/tabs';
 import getPipeline from 'api/pipeline/get';
 import Spinner from 'components/Spinner';
 import ChangeHistory from 'container/PipelinePage/Layouts/ChangeHistory';
@@ -12,7 +12,9 @@ import { useNotifications } from 'hooks/useNotifications';
 import ErrorBoundaryFallback from 'pages/ErrorBoundaryFallback/ErrorBoundaryFallback';
 import { Pipeline } from 'types/api/pipeline/def';
 
-import './Pipelines.styles.scss';
+import PersistentPane from './PersistentPane';
+
+import styles from './Pipelines.module.scss';
 
 const pipelineRefetchInterval = (
 	pipelineResponse: Awaited<ReturnType<typeof getPipeline>> | undefined,
@@ -48,28 +50,7 @@ function Pipelines(): JSX.Element {
 		refetchInterval: (query) => pipelineRefetchInterval(query.state.data),
 	});
 
-	const tabItems: TabsProps['items'] = useMemo(
-		() => [
-			{
-				key: 'pipelines',
-				label: `Pipelines`,
-				children: (
-					<PipelinePage
-						refetchPipelineLists={refetchPipelineLists}
-						pipelineData={pipelineData?.payload as Pipeline}
-					/>
-				),
-			},
-			{
-				key: 'change-history',
-				label: `Change History`,
-				children: (
-					<ChangeHistory pipelineData={pipelineData?.payload as Pipeline} />
-				),
-			},
-		],
-		[pipelineData?.payload, refetchPipelineLists],
-	);
+	const [pipelinesPane] = useState(() => document.createElement('div'));
 
 	useEffect(() => {
 		if (pipelineData?.error && isError) {
@@ -86,10 +67,38 @@ function Pipelines(): JSX.Element {
 	return (
 		<Sentry.ErrorBoundary fallback={<ErrorBoundaryFallback />}>
 			<Tabs
-				className="pipeline-tabs"
-				defaultActiveKey="pipelines"
-				items={tabItems}
+				variant="primary"
+				orientation="horizontal"
+				alignment="start"
+				defaultValue="pipelines"
+				items={[
+					{
+						key: 'pipelines',
+						label: 'Pipelines',
+						children: (
+							<div className={styles.pane}>
+								<PersistentPane element={pipelinesPane} />
+							</div>
+						),
+					},
+					{
+						key: 'change-history',
+						label: 'Change History',
+						children: (
+							<div className={styles.pane}>
+								<ChangeHistory pipelineData={pipelineData?.payload as Pipeline} />
+							</div>
+						),
+					},
+				]}
 			/>
+			{createPortal(
+				<PipelinePage
+					refetchPipelineLists={refetchPipelineLists}
+					pipelineData={pipelineData?.payload as Pipeline}
+				/>,
+				pipelinesPane,
+			)}
 		</Sentry.ErrorBoundary>
 	);
 }

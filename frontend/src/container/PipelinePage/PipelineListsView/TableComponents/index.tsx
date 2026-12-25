@@ -1,4 +1,3 @@
-import React from 'react';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { useTimezone } from 'providers/Timezone';
 import { PipelineData, ProcessorData } from 'types/api/pipeline/def';
@@ -8,47 +7,49 @@ import listStyles from 'container/PipelinePage/PipelineListsView/PipelineListsVi
 import PipelineIndexIcon from '../AddNewProcessor/PipelineIndexIcon';
 import ProcessorIndexIcon from '../ProcessorIndexIcon';
 
-function CreatedAtComponent({ record }: { record: Record }): JSX.Element {
+function CreatedAtComponent({ createdAt }: { createdAt: string }): JSX.Element {
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
 	return (
 		<span className={listStyles.columnData}>
-			{formatTimezoneAdjustedTimestamp(record, DATE_TIME_FORMATS.UTC_MONTH_FULL)}
+			{formatTimezoneAdjustedTimestamp(
+				createdAt,
+				DATE_TIME_FORMATS.UTC_MONTH_FULL,
+			)}
 		</span>
 	);
 }
 
-const componentMap: ComponentMap = {
-	orderId: ({ record }) => <PipelineIndexIcon>{record}</PipelineIndexIcon>,
-	createdAt: ({ record }) => <CreatedAtComponent record={record} />,
-	id: ({ record }) => <ProcessorIndexIcon>{record}</ProcessorIndexIcon>,
-	name: ({ record }) => <div className={listStyles.listData}>{record}</div>,
-	filter: ({ record }) => <PipelineFilterSummary filter={record} />,
-};
-
 function TableComponents({
 	columnKey,
 	record,
-}: TableComponentsProps): JSX.Element {
-	const Component =
-		componentMap[columnKey] ??
-		(({ record }): JSX.Element => (
-			<span className={listStyles.columnData}>{record}</span>
-		));
-
-	return <Component record={record} />;
+}: TableComponentsProps): JSX.Element | null {
+	switch (columnKey) {
+		case 'orderId':
+			return <PipelineIndexIcon>{record.orderId}</PipelineIndexIcon>;
+		case 'id':
+			return <ProcessorIndexIcon>{record.orderId}</ProcessorIndexIcon>;
+		case 'name':
+			return <div className={listStyles.listData}>{record.name}</div>;
+		case 'filter':
+			return 'filter' in record ? (
+				<PipelineFilterSummary filter={record.filter} />
+			) : null;
+		case 'createdAt':
+			return 'createdAt' in record ? (
+				<CreatedAtComponent createdAt={record.createdAt} />
+			) : null;
+		case 'createdBy':
+			return 'createdBy' in record ? (
+				<span className={listStyles.columnData}>{record.createdBy}</span>
+			) : null;
+		default:
+			return null;
+	}
 }
-
-type ComponentMap = {
-	[key: string]: React.FC<{ record: Record }>;
-};
-
-export type Record = PipelineData['orderId'] &
-	PipelineData['filter'] &
-	ProcessorData;
 
 interface TableComponentsProps {
 	columnKey: string;
-	record: Record;
+	record: PipelineData | ProcessorData;
 }
 
 export default TableComponents;

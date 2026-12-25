@@ -14,7 +14,7 @@
 	margin-right: 0.5rem;
 
 	&:hover > * {
-		background: #66666644;
+		background: color-mix(in srgb, var(--l3-foreground) 27%, transparent);
 	}
 }
 

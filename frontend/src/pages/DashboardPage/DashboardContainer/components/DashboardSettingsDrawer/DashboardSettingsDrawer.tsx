@@ -22,7 +22,6 @@ function DashboardSettingsDrawer({
 		<SettingsDrawer
 			drawerTitle="Dashboard Configuration"
 			isOpen={!!settingsRequest}
-			destroyOnClose
 			onClose={clearSettingsRequest}
 		>
 			<DashboardSettings dashboard={dashboard} />

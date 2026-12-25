@@ -2,6 +2,10 @@
 	width: 100% !important;
 	margin-bottom: 0.3rem;
 	cursor: pointer;
+	position: relative;
+	border: 1px solid var(--l1-border);
+	border-radius: 8px;
+	background: var(--l1-background);
 
 	&:where([data-font-size='small']) {
 		margin-bottom: 0.1rem;
@@ -15,21 +19,22 @@
 		display: none;
 	}
 
-	:global(.ant-card-body) {
+	:global(.log-card-body) {
+		border-radius: inherit;
 		padding: 0.3rem 0.6rem;
 	}
 
-	&:where([data-font-size='small']) :global(.ant-card-body) {
+	&:where([data-font-size='small']) :global(.log-card-body) {
 		padding: 0.1rem 0.6rem;
 	}
 
-	&:where([data-font-size='medium']) :global(.ant-card-body) {
+	&:where([data-font-size='medium']) :global(.log-card-body) {
 		padding: 0.2rem 0.6rem;
 	}
 
-	&[data-active='true'] :global(.ant-card-body),
-	&:hover :global(.ant-card-body) {
-		background-color: var(--log-active-background) !important;
+	&[data-active='true'] :global(.log-card-body),
+	&:hover :global(.log-card-body) {
+		background-color: var(--log-active-background);
 	}
 }
 

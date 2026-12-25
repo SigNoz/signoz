@@ -4,6 +4,7 @@
 
 	display: flex;
 	flex-wrap: wrap;
+	row-gap: 16px;
 }
 
 .processor-field-container {
@@ -23,8 +24,4 @@
 	min-width: 40%;
 	flex-grow: 1;
 	margin-left: 2.5rem;
-}
-
-.enable-flattening-switch .ant-form-item-control-input {
-	min-height: unset !important;
 }

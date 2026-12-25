@@ -1,4 +1,4 @@
-import type { ColumnsType, ColumnType } from 'antd/es/table';
+import type { ResizeTableColumn } from 'components/ResizeTable';
 import { generatorResizeTableColumns } from 'components/TableRenderer/utils';
 import { ServicesList } from 'types/api/metrics/getService';
 
@@ -9,10 +9,10 @@ import { getColumnSearchProps } from './GetColumnSearchProps';
 export const getColumns = (
 	search: string,
 	isMetricData: boolean,
-): ColumnsType<ServicesList> => {
+): ResizeTableColumn<ServicesList>[] => {
 	const dynamicColumnOption: {
 		key: string;
-		columnOption: ColumnType<ServicesList>;
+		columnOption: ResizeTableColumn<ServicesList>;
 	}[] = [
 		{
 			key: ColumnKey.Application,
@@ -51,7 +51,7 @@ export const getColumns = (
 		},
 	];
 
-	return generatorResizeTableColumns<ServicesList>({
+	return generatorResizeTableColumns({
 		baseColumnOptions,
 		dynamicColumnOption,
 	});

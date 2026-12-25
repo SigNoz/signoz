@@ -1,4 +1,4 @@
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import classNames from 'classnames';
 import { Check } from '@signozhq/icons';
@@ -40,12 +40,6 @@ function EvaluationWindowPopover({
 						payload: value as RollingWindowTimeframes | CumulativeWindowTimeframes,
 					});
 				}
-			},
-			onEscape: (): void => {
-				const triggerElement = document.querySelector(
-					'[aria-haspopup="true"]',
-				) as HTMLElement;
-				triggerElement?.focus();
 			},
 		});
 
@@ -129,7 +123,9 @@ function EvaluationWindowPopover({
 					>
 						{getRollingWindowDescription(evaluationWindow.timeframe)}
 					</Typography>
-					<Button type="link">Read the docs</Button>
+					<Button variant="link" color="primary" size="md">
+						Read the docs
+					</Button>
 				</div>
 			);
 		}
@@ -150,7 +146,9 @@ function EvaluationWindowPopover({
 					>
 						{getCumulativeWindowDescription(evaluationWindow.timeframe)}
 					</Typography>
-					<Button type="link">Read the docs</Button>
+					<Button variant="link" color="primary" size="md">
+						Read the docs
+					</Button>
 				</div>
 			);
 		}

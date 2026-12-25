@@ -77,19 +77,26 @@ export const submitInvalidKey = async ({
 	canvasElement,
 }: PlayContext): Promise<void> => {
 	const dialog = await openCreateKey(canvasElement);
-	await userEvent.type(dialog.getByLabelText('Name'), 'otel collectors');
+	await userEvent.type(
+		dialog.getByTestId('ingestion-key-name-field'),
+		'otel collectors',
+	);
 	await userEvent.click(
 		dialog.getByRole('button', { name: 'Create new Ingestion key' }),
 	);
-	await dialog.findByText(/should only contain letters/);
+	await expect(
+		dialog.findByTestId('ingestion-key-name-message'),
+	).resolves.toHaveTextContent(/should only contain letters/);
 };
 
 export const openExpiration = async ({
 	canvasElement,
 }: PlayContext): Promise<void> => {
 	const dialog = await openCreateKey(canvasElement);
-	await userEvent.click(dialog.getByLabelText('Expiration'));
-	await screen.findByTitle(dayjs().format('YYYY-MM-DD'));
+	await userEvent.click(dialog.getByTestId('ingestion-key-expiration'));
+	await screen.findByTestId(
+		`ingestion-key-expiration-calendar-button-${dayjs().format('DD-MM-YYYY')}`,
+	);
 };
 
 export const submitHeldKey = async ({

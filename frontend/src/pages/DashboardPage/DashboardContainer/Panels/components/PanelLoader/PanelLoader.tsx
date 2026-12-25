@@ -1,5 +1,4 @@
-import { Spin } from 'antd';
-import { Loader } from '@signozhq/icons';
+import { Spinner } from '@signozhq/ui/spinner';
 
 import styles from './PanelLoader.module.scss';
 
@@ -13,7 +12,7 @@ function PanelLoader({
 }: PanelLoaderProps): JSX.Element {
 	return (
 		<div className={styles.loader} data-testid={testId}>
-			<Spin indicator={<Loader size={14} className="animate-spin" />} />
+			<Spinner size={20} role="status" aria-label="Loading" />
 		</div>
 	);
 }

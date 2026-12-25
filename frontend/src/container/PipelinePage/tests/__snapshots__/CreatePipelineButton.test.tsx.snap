@@ -3,24 +3,65 @@
 exports[`PipelinePage container test should render CreatePipelineButton section 1`] = `
 <DocumentFragment>
   <div>
-    <svg
-      aria-describedby="test-id"
-      aria-label="Help"
-      role="img"
-      style="font-size: 1rem; color: rgba(255, 255, 255, 0.835);"
-    />
-    <button
-      class="ant-btn css-dev-only-do-not-override-2i2tap ant-btn-default"
-      type="button"
+    <span
+      aria-describedby="_r_0_"
+      data-base-ui-tooltip-trigger=""
+      data-slot="tooltip-trigger"
+      id="base-ui-_r_1_"
     >
-      <div
-        class=""
-        style="gap: 4px;"
+      <svg
+        aria-label="Help"
+        role="img"
+        style="font-size: 1rem; color: rgba(255, 255, 255, 0.835);"
+      />
+    </span>
+    <div>
+      <button
+        aria-disabled="false"
+        class="_button_w8fgs_1"
+        data-color="secondary"
+        data-icon="false"
+        data-size="md"
+        data-slot="button"
+        data-text-overflow="ellipsis"
+        data-trigger-disabled=""
+        data-variant="outlined"
+        id="base-ui-_r_7_"
+        tabindex="0"
+        type="button"
       >
-        <svg />
-        enter_edit_mode
-      </div>
-    </button>
+        <span
+          class="_button__prefix-wrapper_w8fgs_149"
+          data-empty="false"
+          data-slot="button-prefix-wrapper"
+        >
+          <span
+            class="_button__prefix-slot_w8fgs_351"
+            data-slot="button-prefix-slot"
+          >
+            <svg
+              class="_button__prefix_w8fgs_149"
+            />
+          </span>
+          <span
+            aria-hidden="true"
+            class="_button__loader-slot_w8fgs_352"
+            data-slot="button-prefix-loading"
+          >
+            <div
+              class="_spinner_i6bms_1"
+              data-slot="spinner"
+            />
+          </span>
+        </span>
+        <span
+          class="_button__label_w8fgs_110"
+          data-slot="button-label"
+        >
+          enter_edit_mode
+        </span>
+      </button>
+    </div>
   </div>
 </DocumentFragment>
 `;

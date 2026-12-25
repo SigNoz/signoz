@@ -1,17 +1,16 @@
-import type { ReactNode } from 'react';
-import { Select } from 'antd';
+import type { ReactElement } from 'react';
+import { Combobox } from '@signozhq/ui/combobox';
+import { Select } from '@signozhq/ui/select';
 
-import { groupOptions, toOption } from './utils';
-
-import styles from './ConfigSelect.module.scss';
+import { toMenuItems, toRowValue, withSavedValue } from './utils';
 
 export interface ConfigSelectItem<T extends string = string> {
 	value: T;
 	label: string;
 	/** Optional leading icon node rendered before the label. */
-	icon?: ReactNode;
+	icon?: ReactElement;
 	disabled?: boolean;
-	/** Hover hint shown on the option — typically the reason a disabled item is disabled. */
+	/** The reason a disabled item is disabled, shown on hover. */
 	tooltip?: string;
 	/** Heading the option is listed under; items sharing one are grouped in order. */
 	group?: string;
@@ -28,35 +27,38 @@ interface ConfigSelectProps<T extends string = string> {
 }
 
 /**
- * Single-select dropdown for the panel editor's config sections. Built on antd's
- * `Select` so it matches the rest of the editor's antd controls; the menu portals to
- * `document.body` (antd default) so the surrounding `overflow:auto` pane can't clip it.
+ * Single-select dropdown for the panel editor's config sections. The menu portals to
+ * `document.body` so the surrounding `overflow:auto` pane can't clip it.
  */
 function ConfigSelect<T extends string = string>({
 	testId,
 	value,
 	placeholder,
-	items,
+	items: givenItems,
 	onChange,
 	showSearch,
 }: ConfigSelectProps<T>): JSX.Element {
-	return (
-		<Select<T>
-			className={styles.select}
-			data-testid={testId}
-			value={value}
-			placeholder={placeholder}
-			onChange={onChange}
-			virtual={false}
-			showSearch={showSearch}
-			filterOption={(input, option): boolean =>
-				!!items
-					.find((item) => item.value === option?.value)
-					?.label.toLowerCase()
-					.includes(input.toLowerCase())
-			}
-			options={groupOptions(items.map(toOption), items)}
-		/>
+	const items = withSavedValue(givenItems, value);
+	const selected = items.find((item) => item.value === value);
+	const handleChange = (next: string | undefined): void => {
+		const picked = items.find((item) => toRowValue(item.value) === next);
+		if (picked) {
+			onChange(picked.value);
+		}
+	};
+	const shared = {
+		testId,
+		value: selected && toRowValue(selected.value),
+		placeholder: placeholder ?? 'Select',
+		items: toMenuItems(items),
+		width: '100%',
+		onChange: handleChange,
+	};
+
+	return showSearch ? (
+		<Combobox {...shared} searchInputProps={{ placeholder: 'Search' }} />
+	) : (
+		<Select {...shared} />
 	);
 }
 
