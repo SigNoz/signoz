@@ -6,12 +6,12 @@ import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { ViewMenuAction } from 'container/WidgetCard/config';
 import GridCard from 'container/WidgetCard/Card';
-import { Card } from 'container/WidgetCard/styles';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { Widgets } from 'types/api/widgets/widget';
 
 import './MetricPage.styles.scss';
+import PanelCard from 'container/WidgetCard/PanelCard';
 
 function MetricPageGridGraph({
 	widgetData,
@@ -42,7 +42,7 @@ function MetricPageGridGraph({
 	);
 
 	return (
-		<Card
+		<PanelCard
 			isDarkMode={isDarkMode}
 			$panelType={PANEL_TYPES.TIME_SERIES}
 			className="metric-graph"
@@ -53,7 +53,7 @@ function MetricPageGridGraph({
 				onDragSelect={onDragSelect}
 				dataAvailable={checkIfDataExists}
 			/>
-		</Card>
+		</PanelCard>
 	);
 }
 

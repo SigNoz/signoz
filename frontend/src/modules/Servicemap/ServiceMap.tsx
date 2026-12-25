@@ -8,31 +8,11 @@ import ResourceAttributesFilter from 'container/ResourceAttributesFilter';
 import useResourceAttribute from 'hooks/useResourceAttribute';
 import { whilelistedKeys } from 'hooks/useResourceAttribute/config';
 import { filterServiceMapSupportedQueries } from 'hooks/useResourceAttribute/utils';
-import styled from 'styled-components';
 import { useGlobalTimeStore } from 'store/globalTime/globalTimeStore';
 
 import Map from './Map';
+import styles from './ServiceMap.module.scss';
 import { useServiceMap } from './useServiceMap';
-
-const Container = styled.div`
-	.force-graph-container {
-		overflow: scroll;
-	}
-
-	.force-graph-container .graph-tooltip {
-		background: black;
-		padding: 1px;
-		.keyval {
-			display: flex;
-			.key {
-				margin-right: 4px;
-			}
-			.val {
-				margin-left: auto;
-			}
-		}
-	}
-`;
 
 interface graphNode {
 	id: string;
@@ -88,7 +68,10 @@ function ServiceMap(): JSX.Element {
 	};
 
 	return (
-		<Container className="service-map-container" data-testid="service-map">
+		<div
+			className={`${styles.container} service-map-container`}
+			data-testid="service-map"
+		>
 			<ResourceAttributesFilter
 				suffixIcon={
 					<TextToolTip
@@ -102,7 +85,7 @@ function ServiceMap(): JSX.Element {
 			/>
 
 			{renderBody()}
-		</Container>
+		</div>
 	);
 }
 

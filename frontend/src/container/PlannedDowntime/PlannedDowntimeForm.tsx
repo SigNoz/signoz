@@ -26,7 +26,6 @@ import type {
 import { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import { AxiosError } from 'axios';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
-import { ModalButtonWrapper } from 'container/PipelinePage/PipelineListsView/styles';
 import dayjs from 'dayjs';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
@@ -53,6 +52,7 @@ import {
 import './PlannedDowntime.styles.scss';
 import { usePlannedDowntimeFormPermissions } from './usePlannedDowntimeFormPermissions';
 import { RadioGroup } from '@signozhq/ui/radio-group';
+import listStyles from 'container/PipelinePage/PipelineListsView/PipelineListsView.module.scss';
 
 dayjs.locale('en');
 dayjs.extend(utc);
@@ -607,7 +607,7 @@ export function PlannedDowntimeForm(
 					/>
 				</Form.Item>
 				<Form.Item style={{ marginBottom: 0 }}>
-					<ModalButtonWrapper>
+					<div className={listStyles.modalButtonWrapper}>
 						<AuthZButton
 							checks={saveChecks}
 							size="md"
@@ -621,7 +621,7 @@ export function PlannedDowntimeForm(
 						>
 							{isEditMode ? 'Update downtime schedule' : 'Add downtime schedule'}
 						</AuthZButton>
-					</ModalButtonWrapper>
+					</div>
 				</Form.Item>
 			</Form>
 		</Modal>

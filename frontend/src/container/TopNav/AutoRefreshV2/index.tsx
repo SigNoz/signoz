@@ -17,10 +17,10 @@ import {
 import { popupContainer } from 'utils/selectPopupContainer';
 
 import { refreshIntervalOptions } from './constants';
-import { ButtonContainer } from './styles';
 import { useAutoRefreshTick } from './useAutoRefreshTick';
 
 import './AutoRefreshV2.styles.scss';
+import styles from './AutoRefreshV2.module.scss';
 
 const DEFAULT_REFRESH_INTERVAL = '30s';
 
@@ -173,12 +173,13 @@ function AutoRefresh({
 				</div>
 			}
 		>
-			<ButtonContainer
+			<Button
+				className={styles.button}
 				title="Set auto refresh"
 				type={showAutoRefreshBtnPrimary ? 'primary' : 'default'}
 			>
 				<ChevronDown size={14} />
-			</ButtonContainer>
+			</Button>
 		</Popover>
 	);
 }

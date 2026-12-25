@@ -7,7 +7,6 @@ import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { ViewMenuAction } from 'container/WidgetCard/config';
 import GridCard from 'container/WidgetCard/Card';
-import { Card } from 'container/WidgetCard/styles';
 import { getWidgetQueryBuilder } from 'container/MetricsApplication/MetricsApplication.factory';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import useUrlQuery from 'hooks/useUrlQuery';
@@ -17,6 +16,7 @@ import {
 	getWidgetQuery,
 	setSelectedTimelineQuery,
 } from '../MessagingQueuesUtils';
+import PanelCard from 'container/WidgetCard/PanelCard';
 
 function MessagingQueuesGraph(): JSX.Element {
 	const isDarkMode = useIsDarkMode();
@@ -76,7 +76,7 @@ function MessagingQueuesGraph(): JSX.Element {
 		}
 	};
 	return (
-		<Card
+		<PanelCard
 			data-testid="mq-consumer-lag-graph"
 			isDarkMode={isDarkMode}
 			$panelType={PANEL_TYPES.TIME_SERIES}
@@ -92,7 +92,7 @@ function MessagingQueuesGraph(): JSX.Element {
 				customTooltipElement={messagingQueueCustomTooltipText()}
 				dataAvailable={checkIfDataExists}
 			/>
-		</Card>
+		</PanelCard>
 	);
 }
 

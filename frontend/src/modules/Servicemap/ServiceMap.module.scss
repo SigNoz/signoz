@@ -1,0 +1,22 @@
+.container {
+	:global(.force-graph-container) {
+		overflow: scroll;
+	}
+
+	:global(.force-graph-container) :global(.graph-tooltip) {
+		background: black;
+		padding: 1px;
+
+		:global(.keyval) {
+			display: flex;
+
+			:global(.key) {
+				margin-right: 4px;
+			}
+
+			:global(.val) {
+				margin-left: auto;
+			}
+		}
+	}
+}

@@ -3,12 +3,12 @@ import { Table } from 'antd';
 import { Pipeline } from 'types/api/pipeline/def';
 
 import { changeHistoryColumns } from '../../PipelineListsView/config';
-import { HistoryTableWrapper } from '../../styles';
 import { historyPagination } from '../config';
+import pageStyles from 'container/PipelinePage/PipelinePage.module.scss';
 
 function ChangeHistory({ pipelineData }: ChangeHistoryProps): JSX.Element {
 	return (
-		<HistoryTableWrapper>
+		<div className={pageStyles.historyTableWrapper}>
 			<Table
 				columns={changeHistoryColumns}
 				dataSource={pipelineData?.history ?? []}
@@ -18,7 +18,7 @@ function ChangeHistory({ pipelineData }: ChangeHistoryProps): JSX.Element {
 					'data-testid': 'change-history-row',
 				})}
 			/>
-		</HistoryTableWrapper>
+		</div>
 	);
 }
 

@@ -31,7 +31,6 @@ import PanelWrapper from 'container/WidgetCard/Panels/PanelWrapper';
 import RightToolbarActions from 'container/QueryBuilder/components/ToolbarActions/RightToolbarActions';
 import { useGetQueryRange } from 'hooks/queryBuilder/useGetQueryRange';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import { useChartMutable } from 'hooks/useChartMutable';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
 import GetMinMax from 'lib/getMinMax';
@@ -41,15 +40,11 @@ import { getGraphType } from 'utils/getGraphType';
 import { getSortedSeriesData } from 'utils/getSortedSeriesData';
 
 import { getLocalStorageGraphVisibilityState } from 'container/WidgetCard/Card/utils';
-import { PANEL_TYPES_VS_FULL_VIEW_TABLE } from 'container/WidgetCard/Card/FullView/contants';
 import PanelTypeSelector from 'container/WidgetCard/Card/FullView/PanelTypeSelector';
-import {
-	GraphContainer,
-	TimeContainer,
-} from 'container/WidgetCard/Card/FullView/styles';
 import { FullViewProps } from 'container/WidgetCard/Card/FullView/types';
 
 import 'container/WidgetCard/Card/FullView/WidgetFullView.styles.scss';
+import styles from './FullView.module.scss';
 
 function FullView({
 	widget,
@@ -217,11 +212,6 @@ function FullView({
 		setGraphsVisibilityStates(localStoredVisibilityState);
 	}, [originalName, response.data?.payload.data.result]);
 
-	const canModifyChart = useChartMutable({
-		panelType: selectedPanelType,
-		panelTypeAndGraphManagerVisibility: PANEL_TYPES_VS_FULL_VIEW_TABLE,
-	});
-
 	if (response.data && selectedPanelType === PANEL_TYPES.BAR) {
 		const sortedSeriesData = getSortedSeriesData(
 			response.data?.payload.data.result,
@@ -256,7 +246,11 @@ function FullView({
 				<>
 					<div className="full-view-header-container">
 						{fullViewOptions && (
-							<TimeContainer $panelType={selectedPanelType}>
+							<div
+								className={cx(styles.timeContainer, {
+									[styles.isTable]: selectedPanelType === PANEL_TYPES.TABLE,
+								})}
+							>
 								{enableDrillDown && (
 									<div className="drildown-options-container">
 										{showResetQuery && (
@@ -297,7 +291,7 @@ function FullView({
 										icon={<RefreshCw size="md" />}
 									/>
 								</div>
-							</TimeContainer>
+							</div>
 						)}
 						{enableDrillDown && (
 							<>
@@ -327,11 +321,10 @@ function FullView({
 						})}
 						ref={fullViewRef}
 					>
-						<GraphContainer
+						<div
 							style={{
 								height: isListView ? '100%' : '90%',
 							}}
-							isGraphLegendToggleAvailable={canModifyChart}
 						>
 							{isTablePanel && (
 								<Input
@@ -365,7 +358,7 @@ function FullView({
 									selectedGraph={selectedPanelType}
 								/>
 							)}
-						</GraphContainer>
+						</div>
 					</div>
 				</>
 			</OverlayScrollbar>

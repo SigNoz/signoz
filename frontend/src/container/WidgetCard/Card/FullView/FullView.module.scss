@@ -1,0 +1,26 @@
+.notFoundContainer {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-height: 55vh;
+}
+
+.timeContainer {
+	display: flex;
+	justify-content: flex-end;
+	gap: 16px;
+	align-items: center;
+
+	&.isTable {
+		margin-bottom: 1rem;
+	}
+
+	:global(.time-container) {
+		display: flex;
+	}
+
+	:global(.drildown-options-container) {
+		display: flex;
+		align-items: center;
+	}
+}

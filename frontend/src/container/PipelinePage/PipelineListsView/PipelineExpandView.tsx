@@ -1,3 +1,5 @@
+import { Button, Table } from 'antd';
+import cx from 'classnames';
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CirclePlus } from '@signozhq/icons';
@@ -13,10 +15,8 @@ import {
 } from 'types/api/pipeline/def';
 
 import { tableComponents } from '../config';
-import { ModalFooterTitle } from '../styles';
 import { processorColumns } from './config';
 import { AlertMessage } from './PipelineListsView';
-import { FooterButton, StyledTable } from './styles';
 import DragAction from './TableComponents/DragAction';
 import ProcessorActions from './TableComponents/ProcessorActions';
 import {
@@ -25,6 +25,8 @@ import {
 	getRecordIndex,
 	getTableColumn,
 } from './utils';
+import pageStyles from 'container/PipelinePage/PipelinePage.module.scss';
+import listStyles from 'container/PipelinePage/PipelineListsView/PipelineListsView.module.scss';
 
 function PipelineExpandView({
 	handleAlert,
@@ -201,10 +203,16 @@ function PipelineExpandView({
 		const prevPipelinesCount = prevPipelineData?.length || 0;
 		if (prevPipelinesCount === 0 || isEditingActionMode) {
 			return (
-				<FooterButton type="link" onClick={addNewProcessorHandler}>
+				<Button
+					className={listStyles.footerButton}
+					type="link"
+					onClick={addNewProcessorHandler}
+				>
 					<CirclePlus size="lg" />
-					<ModalFooterTitle>{t('add_new_processor')}</ModalFooterTitle>
-				</FooterButton>
+					<span className={pageStyles.modalFooterTitle}>
+						{t('add_new_processor')}
+					</span>
+				</Button>
 			);
 		}
 		return undefined;
@@ -226,10 +234,13 @@ function PipelineExpandView({
 			disabled={!isEditingActionMode}
 			onMove={moveProcessorRow}
 		>
-			<StyledTable
+			<Table
+				className={cx(
+					listStyles.expandedTable,
+					isDarkMode && listStyles.isDarkMode,
+				)}
 				data-testid="pipeline-expand-view"
 				locale={getLocales()}
-				isDarkMode={isDarkMode}
 				showHeader={false}
 				columns={columns}
 				rowKey="id"
