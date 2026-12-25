@@ -54,6 +54,7 @@ function ListComparison({
 				<span className={styles.label}>antd</span>
 				<AntdList
 					data-testid={ANTD_LIST_TEST_ID}
+					className={styles.antdList}
 					{...sharedProps}
 					renderItem={(item): JSX.Element => (
 						<AntdList.Item {...getFixtureItemProps(item, options)}>

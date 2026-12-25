@@ -8,7 +8,7 @@ import { useScrollIntoViewStore } from '../../../store/useScrollIntoViewStore';
  */
 export function useScrollIntoView(
 	id: string,
-	ref: RefObject<HTMLElement>,
+	ref: RefObject<HTMLElement | null>,
 	block: ScrollLogicalPosition = 'center',
 ): void {
 	const scrollTargetId = useScrollIntoViewStore((s) => s.scrollTargetId);

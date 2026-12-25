@@ -1,14 +1,5 @@
-import {
-	type FC,
-	type MouseEvent as ReactMouseEvent,
-	useCallback,
-	useRef,
-} from 'react';
-import { useTooltip, useTooltipInPortal } from '@visx/tooltip';
-import type { TooltipInPortalProps } from '@visx/tooltip/lib/hooks/useTooltipInPortal';
-
-/** Above the dashboard grid, like the chart tooltips. */
-const TOOLTIP_Z_INDEX = 1000;
+import { type MouseEvent as ReactMouseEvent, useCallback, useRef } from 'react';
+import { usePortalTooltip } from 'lib/visualization/hooks/usePortalTooltip';
 
 interface TopListTooltip {
 	/** The hovered row's key, or null when the tooltip is hidden. */
@@ -21,7 +12,7 @@ interface TopListTooltip {
 	hideOffRow: (event: ReactMouseEvent<HTMLElement>) => void;
 	/** The element the tooltip is positioned against. */
 	listRef: (element: HTMLElement | null) => void;
-	TooltipInPortal: FC<TooltipInPortalProps>;
+	containerBounds: { left: number; top: number };
 }
 
 /** One tooltip for the whole list, following the pointer the way the chart tooltips do. */
@@ -33,12 +24,9 @@ export function useTopListTooltip(): TopListTooltip {
 		tooltipLeft,
 		showTooltip,
 		hideTooltip,
-	} = useTooltip<string>();
-	const { containerRef, containerBounds, TooltipInPortal } = useTooltipInPortal({
-		scroll: true,
-		detectBounds: true,
-		zIndex: TOOLTIP_Z_INDEX,
-	});
+		containerRef,
+		containerBounds,
+	} = usePortalTooltip<string>();
 
 	// Read at event time so `show` stays stable for the memoised rows.
 	const boundsRef = useRef(containerBounds);
@@ -73,6 +61,6 @@ export function useTopListTooltip(): TopListTooltip {
 		hide: hideTooltip,
 		hideOffRow,
 		listRef: containerRef,
-		TooltipInPortal,
+		containerBounds,
 	};
 }

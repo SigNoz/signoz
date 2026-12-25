@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { QueryClient } from 'react-query';
+import { QueryClient } from '@tanstack/react-query';
 import AppProviders from 'app/AppProviders';
 import { AppRouterProvider } from 'app/AppRouterProvider';
 import { createAppRouter } from 'app/createAppRouter';
@@ -9,11 +9,12 @@ import { AxiosError } from 'axios';
 import { configureOverlayScrollbars } from 'lib/configureOverlayScrollbars';
 import { NuqsAdapter } from 'nuqs/adapters/react-router/v7';
 import { AppProvider } from 'providers/App/App';
-import store from 'store';
 import APIError from 'types/api/error';
 import { installTranslationResilience } from 'translation-resilience';
 
-import 'lib/monaco/loader';
+// antd 5 mounts static calls (`message.success`) and the button wave through
+// `ReactDOM.render`, which React 19 removed.
+import '@ant-design/v5-patch-for-react-19';
 
 import './ReactI18';
 
@@ -26,6 +27,9 @@ configureOverlayScrollbars();
 const queryClient = new QueryClient({
 	defaultOptions: {
 		queries: {
+			// The default pauses requests while the browser reports no network, which
+			// also happens on air-gapped installs that can reach SigNoz.
+			networkMode: 'offlineFirst',
 			refetchOnWindowFocus: false,
 			retry(failureCount, error): boolean {
 				if (
@@ -43,6 +47,7 @@ const queryClient = new QueryClient({
 				return failureCount < 2;
 			},
 		},
+		mutations: { networkMode: 'offlineFirst' },
 	},
 });
 
@@ -60,7 +65,6 @@ if (container) {
 	const root = createRoot(container);
 	const router = createAppRouter(
 		<AppProviders
-			store={store}
 			queryClient={queryClient}
 			appContext={appContext}
 			searchParams={searchParams}

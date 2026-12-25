@@ -1,7 +1,5 @@
 import React, { ReactElement } from 'react';
-import { QueryClient, QueryClientProvider } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, RenderOptions, RenderResult } from '@testing-library/react';
 import type userEvent from '@testing-library/user-event';
 import { ResourceProvider } from 'hooks/useResourceAttribute';
@@ -15,13 +13,10 @@ import {
 	QueryBuilderProvider,
 } from 'providers/QueryBuilder';
 import TimezoneProvider from 'providers/Timezone';
-import configureStore from 'redux-mock-store';
 import { createAppContextMock } from 'tests/fixtures/appContextMock';
-import thunk from 'redux-thunk';
-import store from 'store';
-import { AppState } from 'store/reducers';
 import { QueryBuilderContextType } from 'types/common/queryBuilder';
 
+import './appTime';
 import { TestRouter } from './router';
 
 // Mock ResizeObserver
@@ -58,35 +53,6 @@ afterEach(() => {
 	// jest.useRealTimers();
 });
 
-const mockStore = configureStore([thunk]);
-const mockStored = (role?: string, reduxState?: Partial<AppState>): any =>
-	mockStore({
-		...store.getState(),
-		...reduxState,
-		app: {
-			...store.getState().app,
-			role, // Use the role provided
-			user: {
-				userId: '6f532456-8cc0-4514-a93b-aed665c32b47',
-				email: 'test@signoz.io',
-				name: 'TestUser',
-				profilePictureURL: '',
-				accessJwt: '',
-				refreshJwt: '',
-			},
-			isLoggedIn: true,
-			org: [
-				{
-					createdAt: 0,
-					hasOptedUpdates: false,
-					id: 'xyz',
-					isAnonymous: false,
-					name: 'Test Inc. - India',
-				},
-			],
-		},
-	});
-
 jest.mock('react-i18next', () => ({
 	useTranslation: (): {
 		t: (str: string) => string;
@@ -110,18 +76,18 @@ export function getAppContextMock(
 	return createAppContextMock(role, appContextOverrides, () => jest.fn());
 }
 
+const DEFAULT_APP_CONTEXT_OVERRIDES = {};
+
 export function AllTheProviders({
 	children,
-	role,
-	appContextOverrides,
+	role = 'ADMIN',
+	appContextOverrides = DEFAULT_APP_CONTEXT_OVERRIDES,
 	queryBuilderOverrides,
 	initialRoute,
 	routePath,
-	reduxState,
 }: {
 	children: React.ReactNode;
 	role?: string;
-	reduxState?: Partial<AppState>;
 	appContextOverrides?: Partial<IAppContext>;
 	queryBuilderOverrides?: Partial<QueryBuilderContextType>;
 	initialRoute?: string;
@@ -147,37 +113,25 @@ export function AllTheProviders({
 		<TestRouter initialRoute={initialRoute} routePath={routePath}>
 			<NuqsAdapter>
 				<QueryClientProvider client={queryClient}>
-					<Provider store={mockStored(roleValue, reduxState)}>
-						<AppContext.Provider value={appContextValue}>
-							<ResourceProvider>
-								<ErrorModalProvider>
-									<TimezoneProvider>
-										<PreferenceContextProvider>
-											{queryBuilderContent}
-										</PreferenceContextProvider>
-									</TimezoneProvider>
-								</ErrorModalProvider>
-							</ResourceProvider>
-						</AppContext.Provider>
-					</Provider>
+					<AppContext.Provider value={appContextValue}>
+						<ResourceProvider>
+							<ErrorModalProvider>
+								<TimezoneProvider>
+									<PreferenceContextProvider>
+										{queryBuilderContent}
+									</PreferenceContextProvider>
+								</TimezoneProvider>
+							</ErrorModalProvider>
+						</ResourceProvider>
+					</AppContext.Provider>
 				</QueryClientProvider>
 			</NuqsAdapter>
 		</TestRouter>
 	);
 }
 
-AllTheProviders.defaultProps = {
-	role: 'ADMIN',
-	appContextOverrides: {},
-	queryBuilderOverrides: undefined,
-	initialRoute: undefined,
-	routePath: undefined,
-	reduxState: undefined,
-};
-
 interface ProviderProps {
 	role?: string;
-	reduxState?: Partial<AppState>;
 	appContextOverrides?: Partial<IAppContext>;
 	queryBuilderOverrides?: Partial<QueryBuilderContextType>;
 	initialRoute?: string;
@@ -195,7 +149,6 @@ const customRender = (
 		queryBuilderOverrides,
 		initialRoute = '/',
 		routePath,
-		reduxState,
 	} = providerProps;
 
 	return render(ui, {
@@ -206,7 +159,6 @@ const customRender = (
 				queryBuilderOverrides={queryBuilderOverrides}
 				initialRoute={initialRoute}
 				routePath={routePath}
-				reduxState={reduxState}
 			>
 				{children}
 			</AllTheProviders>

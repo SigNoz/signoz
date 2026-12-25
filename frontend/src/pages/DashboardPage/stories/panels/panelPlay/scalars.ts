@@ -101,7 +101,9 @@ export const expectTable = async (
 			),
 		PANEL_LOAD,
 	);
-	await expect(within(renderer).getByText('service.name')).toBeInTheDocument();
+	await expect(
+		within(renderer).getByRole('columnheader', { name: 'service.name' }),
+	).toBeInTheDocument();
 
 	const rows = [
 		...renderer.querySelectorAll<HTMLElement>('tbody tr.ant-table-row'),

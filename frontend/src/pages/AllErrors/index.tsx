@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Filter } from '@signozhq/icons';
 import { Button, Tooltip } from 'antd';
 import getLocalStorageKey from 'api/browser/localstorage/get';
@@ -30,8 +30,12 @@ function AllErrors(): JSX.Element {
 	const isLoadingQueries = useAllErrorsQueryState((s) => s.isFetching);
 	const setIsCancelled = useAllErrorsQueryState((s) => s.setIsCancelled);
 	const handleCancelQuery = useCallback(() => {
-		queryClient.cancelQueries(['getAllErrors']);
-		queryClient.cancelQueries(['getErrorCounts']);
+		queryClient.cancelQueries({
+			queryKey: ['getAllErrors'],
+		});
+		queryClient.cancelQueries({
+			queryKey: ['getErrorCounts'],
+		});
 		setIsCancelled(true);
 	}, [queryClient, setIsCancelled]);
 

@@ -1,11 +1,8 @@
 import { I18nextProvider } from 'react-i18next';
-import { QueryClient, QueryClientProvider } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import TimezoneProvider from 'providers/Timezone';
 import i18n from 'ReactI18';
-import store from 'store';
 import { TestRouter } from 'tests/router';
 
 import ChangeHistory from '../index';
@@ -24,13 +21,11 @@ describe('ChangeHistory test', () => {
 		const { getAllByText, getByText } = render(
 			<TestRouter>
 				<QueryClientProvider client={queryClient}>
-					<Provider store={store}>
-						<I18nextProvider i18n={i18n}>
-							<TimezoneProvider>
-								<ChangeHistory pipelineData={pipelineData} />
-							</TimezoneProvider>
-						</I18nextProvider>
-					</Provider>
+					<I18nextProvider i18n={i18n}>
+						<TimezoneProvider>
+							<ChangeHistory pipelineData={pipelineData} />
+						</TimezoneProvider>
+					</I18nextProvider>
 				</QueryClientProvider>
 			</TestRouter>,
 		);
@@ -53,18 +48,16 @@ describe('ChangeHistory test', () => {
 		const { getByText } = render(
 			<TestRouter>
 				<QueryClientProvider client={queryClient}>
-					<Provider store={store}>
-						<I18nextProvider i18n={i18n}>
-							<TimezoneProvider>
-								<ChangeHistory
-									pipelineData={{
-										...pipelineData,
-										history: pipelineDataHistory,
-									}}
-								/>
-							</TimezoneProvider>
-						</I18nextProvider>
-					</Provider>
+					<I18nextProvider i18n={i18n}>
+						<TimezoneProvider>
+							<ChangeHistory
+								pipelineData={{
+									...pipelineData,
+									history: pipelineDataHistory,
+								}}
+							/>
+						</TimezoneProvider>
+					</I18nextProvider>
 				</QueryClientProvider>
 			</TestRouter>,
 		);

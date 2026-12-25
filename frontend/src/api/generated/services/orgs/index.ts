@@ -4,18 +4,22 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from 'react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
+	DataTag,
+	DefinedInitialDataOptions,
+	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
+	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from 'react-query';
+} from '@tanstack/react-query';
 
 import type {
 	GetMyOrganization200,
@@ -59,17 +63,20 @@ export const getMyOrganization = (signal?: AbortSignal) => {
 };
 
 export const getGetMyOrganizationQueryKey = () => {
-	return [`/api/v2/orgs/me`] as const;
+	const queryKey = [`/api/v2/orgs/me`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getMyOrganization>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetMyOrganizationQueryOptions = <
 	TData = Awaited<ReturnType<typeof getMyOrganization>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: UseQueryOptions<
-		Awaited<ReturnType<typeof getMyOrganization>>,
-		TError,
-		TData
+	query?: Partial<
+		UseQueryOptions<Awaited<ReturnType<typeof getMyOrganization>>, TError, TData>
 	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
@@ -84,7 +91,13 @@ export const getGetMyOrganizationQueryOptions = <
 		Awaited<ReturnType<typeof getMyOrganization>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getMyOrganization>>,
+			TError
+		>;
+	};
 };
 
 export type GetMyOrganizationQueryResult = NonNullable<
@@ -93,30 +106,123 @@ export type GetMyOrganizationQueryResult = NonNullable<
 export type GetMyOrganizationQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint returns the organization I belong to
  * @summary Get my organization
  */
-
 export function useGetMyOrganization<
 	TData = Awaited<ReturnType<typeof getMyOrganization>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(options?: {
-	query?: UseQueryOptions<
+>(
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getMyOrganization>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getMyOrganization>>,
+					TError,
+					Awaited<ReturnType<typeof getMyOrganization>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
 		Awaited<ReturnType<typeof getMyOrganization>>,
-		TError,
-		TData
+		TError
 	>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+};
+/**
+ * This endpoint returns the organization I belong to
+ * @summary Get my organization
+ */
+export function useGetMyOrganization<
+	TData = Awaited<ReturnType<typeof getMyOrganization>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getMyOrganization>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getMyOrganization>>,
+					TError,
+					Awaited<ReturnType<typeof getMyOrganization>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getMyOrganization>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns the organization I belong to
+ * @summary Get my organization
+ */
+export function useGetMyOrganization<
+	TData = Awaited<ReturnType<typeof getMyOrganization>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getMyOrganization>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getMyOrganization>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns the organization I belong to
+ * @summary Get my organization
+ */
+export function useGetMyOrganization<
+	TData = Awaited<ReturnType<typeof getMyOrganization>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getMyOrganization>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getMyOrganization>>,
+		TError
+	>;
+} {
 	const queryOptions = getGetMyOrganizationQueryOptions(options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getMyOrganization>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get my organization
+ * @summary Invalidates the {@link useGetMyOrganization} query
  */
 export const invalidateGetMyOrganization = async (
 	queryClient: QueryClient,
@@ -147,6 +253,9 @@ export const updateMyOrganization = (
 	});
 };
 
+export const getUpdateMyOrganizationMutationKey = () =>
+	['updateMyOrganization'] as const;
+
 export const getUpdateMyOrganizationMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -154,16 +263,16 @@ export const getUpdateMyOrganizationMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateMyOrganization>>,
 		TError,
-		{ data?: BodyType<TypesOrganizationDTO> },
+		UpdateMyOrganizationMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateMyOrganization>>,
 	TError,
-	{ data?: BodyType<TypesOrganizationDTO> },
+	UpdateMyOrganizationMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['updateMyOrganization'];
+	const mutationKey = getUpdateMyOrganizationMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -174,7 +283,7 @@ export const getUpdateMyOrganizationMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateMyOrganization>>,
-		{ data?: BodyType<TypesOrganizationDTO> }
+		UpdateMyOrganizationMutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -192,25 +301,35 @@ export type UpdateMyOrganizationMutationBody =
 	| undefined;
 export type UpdateMyOrganizationMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type UpdateMyOrganizationMutationVariables = {
+	data?: BodyType<TypesOrganizationDTO>;
+};
 
 /**
+ * This endpoint updates the organization I belong to
  * @summary Update my organization
  */
 export const useUpdateMyOrganization = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof updateMyOrganization>>,
-		TError,
-		{ data?: BodyType<TypesOrganizationDTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof updateMyOrganization>>,
+			TError,
+			UpdateMyOrganizationMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof updateMyOrganization>>,
 	TError,
-	{ data?: BodyType<TypesOrganizationDTO> },
+	UpdateMyOrganizationMutationVariables,
 	TContext
 > => {
-	return useMutation(getUpdateMyOrganizationMutationOptions(options));
+	return useMutation(
+		getUpdateMyOrganizationMutationOptions(options),
+		queryClient,
+	);
 };

@@ -43,7 +43,7 @@ export function useAccountSettingsModal({
 	setActiveAccount,
 }: UseAccountSettingsModalProps): UseAccountSettingsModal {
 	const [form] = Form.useForm();
-	const { mutate: updateAccount, isLoading } = useUpdateAccount();
+	const { mutate: updateAccount, isPending: isLoading } = useUpdateAccount();
 	const accountRegions = useMemo(
 		() => account?.config?.regions || [],
 		[account?.config?.regions],

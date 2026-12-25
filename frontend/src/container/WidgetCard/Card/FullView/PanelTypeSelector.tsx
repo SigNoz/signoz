@@ -82,8 +82,4 @@ function PanelTypeSelector({
 	);
 }
 
-PanelTypeSelector.defaultProps = {
-	disabled: false,
-};
-
 export default PanelTypeSelector;

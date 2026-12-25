@@ -1,9 +1,8 @@
 import {
-	QueryKey,
 	useQuery,
 	UseQueryOptions,
 	UseQueryResult,
-} from 'react-query';
+} from '@tanstack/react-query';
 import getService from 'api/metrics/getService';
 import { AxiosError } from 'axios';
 import {
@@ -31,5 +30,5 @@ interface UseQueryServiceProps {
 	maxTime: number;
 	selectedTime: Time | CustomTimeType;
 	selectedTags: Tags[];
-	options?: UseQueryOptions<PayloadProps, AxiosError, PayloadProps, QueryKey>;
+	options?: Omit<UseQueryOptions<PayloadProps, AxiosError>, 'queryKey'>;
 }

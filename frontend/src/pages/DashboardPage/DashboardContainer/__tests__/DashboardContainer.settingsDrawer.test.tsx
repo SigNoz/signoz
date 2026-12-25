@@ -1,4 +1,4 @@
-import { useQuery } from 'react-query';
+import { useQuery } from '@tanstack/react-query';
 import { getGetDashboardV2QueryKey } from 'api/generated/services/dashboard';
 import { act, render, screen } from 'tests/test-utils';
 
@@ -17,14 +17,17 @@ jest.mock('../DashboardSettings', () => ({
 const QUERY_KEY = getGetDashboardV2QueryKey({ id: STORY_DASHBOARD_ID });
 
 function Host(): JSX.Element | null {
-	const { data } = useQuery(QUERY_KEY, () =>
-		dashboardResponse({
-			panels: 0,
-			sectioned: false,
-			variables: [],
-			locked: false,
-		}),
-	);
+	const { data } = useQuery({
+		queryKey: QUERY_KEY,
+
+		queryFn: () =>
+			dashboardResponse({
+				panels: 0,
+				sectioned: false,
+				variables: [],
+				locked: false,
+			}),
+	});
 	if (!data) {
 		return null;
 	}

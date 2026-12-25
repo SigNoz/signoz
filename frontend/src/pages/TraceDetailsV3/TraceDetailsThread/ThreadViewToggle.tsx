@@ -16,7 +16,7 @@ interface ThreadViewToggleProps {
 function ThreadViewToggle({
 	value,
 	onChange,
-	testId,
+	testId = 'thread-view-toggle',
 }: ThreadViewToggleProps): JSX.Element {
 	const handleChange = (next: string): void => {
 		// Clicking the active item deselects it and reports ''.
@@ -38,9 +38,5 @@ function ThreadViewToggle({
 		/>
 	);
 }
-
-ThreadViewToggle.defaultProps = {
-	testId: 'thread-view-toggle',
-};
 
 export default ThreadViewToggle;

@@ -238,7 +238,7 @@ export interface PieSlice {
 
 /**
  * Props for the Pie chart. Unlike the others above, Pie is NOT uPlot-based
- * (it renders with @visx), so it deliberately does not extend BaseChartProps /
+ * (it renders its own SVG), so it deliberately does not extend BaseChartProps /
  * UPlotBasedChartProps — it takes pre-resolved slices and self-measures its
  * draw area rather than receiving a uPlot config + aligned data.
  */

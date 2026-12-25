@@ -1,5 +1,5 @@
 import { type ChangeEvent, useEffect, useState } from 'react';
-import { rangeUtil } from '@grafana/data';
+import { intervalToSeconds, isValidTimeSpan, secondsToHms } from 'lib/timeSpan';
 import { CircleAlert } from '@signozhq/icons';
 import { Callout } from '@signozhq/ui/callout';
 import { Input } from 'antd';
@@ -22,9 +22,7 @@ interface DisconnectValuesThresholdInputProps {
 function validationError(raw: string, minValue?: number): string | null {
 	let seconds: number;
 	try {
-		seconds = rangeUtil.isValidTimeSpan(raw)
-			? rangeUtil.intervalToSeconds(raw)
-			: NaN;
+		seconds = isValidTimeSpan(raw) ? intervalToSeconds(raw) : NaN;
 	} catch {
 		seconds = NaN;
 	}
@@ -32,7 +30,7 @@ function validationError(raw: string, minValue?: number): string | null {
 		return 'Enter a valid duration (e.g. 30s, 1m, 1h)';
 	}
 	if (minValue !== undefined && seconds < minValue) {
-		return `Threshold should be > ${rangeUtil.secondsToHms(minValue)}`;
+		return `Threshold should be > ${secondsToHms(minValue)}`;
 	}
 	return null;
 }

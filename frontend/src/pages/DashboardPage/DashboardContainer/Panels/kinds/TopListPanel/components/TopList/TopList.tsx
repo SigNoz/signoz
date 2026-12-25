@@ -12,6 +12,7 @@ import TooltipFooter from 'lib/visualization/panels/components/TooltipFooter';
 import type { PanelThreshold } from '../../../../types/threshold';
 import { HEADER_HEIGHT, LIST_PADDING_Y } from '../../constants';
 import { useLabelFitter } from '../../hooks/useLabelFitter';
+import PortalTooltip from 'lib/visualization/components/PortalTooltip/PortalTooltip';
 import { useTopListTooltip } from '../../hooks/useTopListTooltip';
 import { useTopListVirtualizer } from '../../hooks/useTopListVirtualizer';
 import type { TopListRow as TopListRowData } from '../../types';
@@ -30,6 +31,9 @@ import TopListTooltip from '../TopListTooltip/TopListTooltip';
 import styles from './TopList.module.scss';
 
 const RESIZE_DEBOUNCE_MS = 100;
+
+/** Above the dashboard grid, like the chart tooltips. */
+const TOOLTIP_Z_INDEX = 1000;
 
 interface TopListProps {
 	/** Identifies the panel in tooltip analytics. */
@@ -167,11 +171,11 @@ function TopList({
 				))}
 			</ol>
 			{hoveredRow && (
-				<tooltip.TooltipInPortal
+				<PortalTooltip
+					containerBounds={tooltip.containerBounds}
 					top={tooltip.top}
 					left={tooltip.left}
-					unstyled
-					applyPositionStyle
+					zIndex={TOOLTIP_Z_INDEX}
 					className={styles.tooltip}
 				>
 					<TopListTooltip
@@ -193,7 +197,7 @@ function TopList({
 							)
 						}
 					/>
-				</tooltip.TooltipInPortal>
+				</PortalTooltip>
 			)}
 		</div>
 	);

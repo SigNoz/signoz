@@ -2,9 +2,8 @@ import { ENVIRONMENT } from 'constants/env';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
-import { VirtuosoMockContext } from 'react-virtuoso';
-import store from 'store';
-import { AppState } from 'store/reducers';
+import { setAppTime } from 'tests/appTime';
+import { TableLayoutProvider } from 'tests/TableLayoutProvider';
 import { render } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
@@ -89,28 +88,24 @@ export const mockSuccess = (rows: unknown[] = listRows): void => {
 	);
 };
 
-// The list query waits for the global time to finish loading, which it never does in jsdom.
-export const LOADED_TIME_STATE: Partial<AppState> = {
-	globalTime: { ...store.getState().globalTime, loading: false },
-};
-
 export const renderListView = (
 	stagedQuery: Query = initialQueriesMap.traces,
 	viewportHeight = 500,
 	route = '/traces-explorer',
-): ReturnType<typeof render> =>
-	render(
-		<VirtuosoMockContext.Provider value={{ viewportHeight, itemHeight: 54 }}>
+): ReturnType<typeof render> => {
+	setAppTime({ loading: false });
+
+	return render(
+		<TableLayoutProvider viewportHeight={viewportHeight} rowHeight={54}>
 			<ListView
 				isFilterApplied={false}
 				setWarning={jest.fn()}
 				setIsLoadingQueries={jest.fn()}
 			/>
-		</VirtuosoMockContext.Provider>,
+		</TableLayoutProvider>,
 		{},
 		{
 			initialRoute: route,
-			reduxState: LOADED_TIME_STATE,
 			queryBuilderOverrides: {
 				panelType: PANEL_TYPES.LIST,
 				stagedQuery,
@@ -119,3 +114,4 @@ export const renderListView = (
 			} as any,
 		},
 	);
+};

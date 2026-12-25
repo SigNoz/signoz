@@ -1,4 +1,9 @@
-import { useQuery, useQueryClient, UseQueryResult } from 'react-query';
+import {
+	keepPreviousData,
+	useQuery,
+	useQueryClient,
+	UseQueryResult,
+} from '@tanstack/react-query';
 import type { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import type { ErrorType } from 'api/generatedAPIInstance';
 import getTraceV4 from 'api/trace/getTraceV4';
@@ -42,7 +47,7 @@ const useGetTraceV4 = (
 		queryFn: ({ signal }) => getTraceV4(props, signal),
 		queryKey,
 		enabled: enabled && !!props.traceId,
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 		refetchOnWindowFocus: false,
 		staleTime: isCachedTraceComplete ? traceStaleTime : 0,
 	});

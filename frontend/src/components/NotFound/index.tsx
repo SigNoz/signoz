@@ -1,32 +1,29 @@
+import { AppLink } from 'lib/router/AppLink';
 import NotFoundImage from 'assets/NotFound';
 import ROUTES from 'constants/routes';
 
 import { defaultText } from './constant';
-import { Button, Container, Text, TextContainer } from './styles';
+import styles from './NotFound.module.scss';
 
 function NotFound({ text = defaultText }: Props): JSX.Element {
 	return (
-		<Container data-testid="not-found">
+		<div className={styles.container} data-testid="not-found">
 			<NotFoundImage />
 
-			<TextContainer>
-				<Text>{text}</Text>
-				<Text>Page Not Found</Text>
-			</TextContainer>
+			<div className={styles.textContainer}>
+				<p className={styles.text}>{text}</p>
+				<p className={styles.text}>Page Not Found</p>
+			</div>
 
-			<Button to={ROUTES.HOME} tabIndex={0}>
+			<AppLink className={styles.button} to={ROUTES.HOME} tabIndex={0}>
 				Return Home
-			</Button>
-		</Container>
+			</AppLink>
+		</div>
 	);
 }
 
 interface Props {
 	text?: string;
 }
-
-NotFound.defaultProps = {
-	text: defaultText,
-};
 
 export default NotFound;

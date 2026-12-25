@@ -1,0 +1,27 @@
+.button.button.button {
+	width: min-content;
+	align-self: flex-end;
+}
+
+.buttonContent {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.thresholdContainer {
+	display: flex;
+	align-items: center;
+}
+
+.actions {
+	display: flex;
+	justify-content: flex-end;
+	margin-right: 1rem;
+}
+
+.saveButton.saveButton.saveButton {
+	margin: 0 0.5rem;
+	display: flex;
+	align-items: center;
+}

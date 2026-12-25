@@ -115,6 +115,8 @@ describe('ServicesUsingMetrics', () => {
 		expect(within(table()).queryAllByTestId(/^services-table-row-/)).toHaveLength(
 			0,
 		);
-		expect(within(table()).getByText('No data')).toBeInTheDocument();
+		expect(
+			within(table()).getByText('No data', { selector: 'div' }),
+		).toBeInTheDocument();
 	});
 });

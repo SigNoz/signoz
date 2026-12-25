@@ -4,18 +4,22 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from 'react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
+	DataTag,
+	DefinedInitialDataOptions,
+	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
+	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from 'react-query';
+} from '@tanstack/react-query';
 
 import type {
 	CloneDashboardV2201,
@@ -103,6 +107,9 @@ export const deletePublicDashboard = (
 	});
 };
 
+export const getDeletePublicDashboardMutationKey = () =>
+	['deletePublicDashboard'] as const;
+
 export const getDeletePublicDashboardMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -110,16 +117,16 @@ export const getDeletePublicDashboardMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deletePublicDashboard>>,
 		TError,
-		{ pathParams: DeletePublicDashboardPathParameters },
+		DeletePublicDashboardMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deletePublicDashboard>>,
 	TError,
-	{ pathParams: DeletePublicDashboardPathParameters },
+	DeletePublicDashboardMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['deletePublicDashboard'];
+	const mutationKey = getDeletePublicDashboardMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -130,7 +137,7 @@ export const getDeletePublicDashboardMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deletePublicDashboard>>,
-		{ pathParams: DeletePublicDashboardPathParameters }
+		DeletePublicDashboardMutationVariables
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -146,27 +153,37 @@ export type DeletePublicDashboardMutationResult = NonNullable<
 
 export type DeletePublicDashboardMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type DeletePublicDashboardMutationVariables = {
+	pathParams: DeletePublicDashboardPathParameters;
+};
 
 /**
+ * This endpoint deletes the public sharing config and disables the public sharing of a dashboard
  * @summary Delete public dashboard
  */
 export const useDeletePublicDashboard = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof deletePublicDashboard>>,
-		TError,
-		{ pathParams: DeletePublicDashboardPathParameters },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof deletePublicDashboard>>,
+			TError,
+			DeletePublicDashboardMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof deletePublicDashboard>>,
 	TError,
-	{ pathParams: DeletePublicDashboardPathParameters },
+	DeletePublicDashboardMutationVariables,
 	TContext
 > => {
-	return useMutation(getDeletePublicDashboardMutationOptions(options));
+	return useMutation(
+		getDeletePublicDashboardMutationOptions(options),
+		queryClient,
+	);
 };
 /**
  * This endpoint returns public sharing config for a dashboard
@@ -186,7 +203,12 @@ export const getPublicDashboard = (
 export const getGetPublicDashboardQueryKey = ({
 	id,
 }: GetPublicDashboardPathParameters) => {
-	return [`/api/v1/dashboards/${id}/public`] as const;
+	const queryKey = [`/api/v1/dashboards/${id}/public`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getPublicDashboard>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetPublicDashboardQueryOptions = <
@@ -195,10 +217,12 @@ export const getGetPublicDashboardQueryOptions = <
 >(
 	{ id }: GetPublicDashboardPathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getPublicDashboard>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getPublicDashboard>>,
+				TError,
+				TData
+			>
 		>;
 	},
 ) => {
@@ -220,7 +244,13 @@ export const getGetPublicDashboardQueryOptions = <
 		Awaited<ReturnType<typeof getPublicDashboard>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getPublicDashboard>>,
+			TError
+		>;
+	};
 };
 
 export type GetPublicDashboardQueryResult = NonNullable<
@@ -229,33 +259,143 @@ export type GetPublicDashboardQueryResult = NonNullable<
 export type GetPublicDashboardQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint returns public sharing config for a dashboard
  * @summary Get public dashboard
  */
-
+export function useGetPublicDashboard<
+	TData = Awaited<ReturnType<typeof getPublicDashboard>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetPublicDashboardPathParameters,
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getPublicDashboard>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getPublicDashboard>>,
+					TError,
+					Awaited<ReturnType<typeof getPublicDashboard>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getPublicDashboard>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns public sharing config for a dashboard
+ * @summary Get public dashboard
+ */
+export function useGetPublicDashboard<
+	TData = Awaited<ReturnType<typeof getPublicDashboard>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetPublicDashboardPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getPublicDashboard>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getPublicDashboard>>,
+					TError,
+					Awaited<ReturnType<typeof getPublicDashboard>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getPublicDashboard>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns public sharing config for a dashboard
+ * @summary Get public dashboard
+ */
+export function useGetPublicDashboard<
+	TData = Awaited<ReturnType<typeof getPublicDashboard>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetPublicDashboardPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getPublicDashboard>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getPublicDashboard>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns public sharing config for a dashboard
+ * @summary Get public dashboard
+ */
 export function useGetPublicDashboard<
 	TData = Awaited<ReturnType<typeof getPublicDashboard>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetPublicDashboardPathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getPublicDashboard>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getPublicDashboard>>,
+				TError,
+				TData
+			>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getPublicDashboard>>,
+		TError
+	>;
+} {
 	const queryOptions = getGetPublicDashboardQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getPublicDashboard>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get public dashboard
+ * @summary Invalidates the {@link useGetPublicDashboard} query
  */
 export const invalidateGetPublicDashboard = async (
 	queryClient: QueryClient,
@@ -288,6 +428,9 @@ export const createPublicDashboard = (
 	});
 };
 
+export const getCreatePublicDashboardMutationKey = () =>
+	['createPublicDashboard'] as const;
+
 export const getCreatePublicDashboardMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -295,22 +438,16 @@ export const getCreatePublicDashboardMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createPublicDashboard>>,
 		TError,
-		{
-			pathParams: CreatePublicDashboardPathParameters;
-			data?: BodyType<DashboardtypesPostablePublicDashboardDTO>;
-		},
+		CreatePublicDashboardMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createPublicDashboard>>,
 	TError,
-	{
-		pathParams: CreatePublicDashboardPathParameters;
-		data?: BodyType<DashboardtypesPostablePublicDashboardDTO>;
-	},
+	CreatePublicDashboardMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['createPublicDashboard'];
+	const mutationKey = getCreatePublicDashboardMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -321,10 +458,7 @@ export const getCreatePublicDashboardMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createPublicDashboard>>,
-		{
-			pathParams: CreatePublicDashboardPathParameters;
-			data?: BodyType<DashboardtypesPostablePublicDashboardDTO>;
-		}
+		CreatePublicDashboardMutationVariables
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -342,33 +476,38 @@ export type CreatePublicDashboardMutationBody =
 	| undefined;
 export type CreatePublicDashboardMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type CreatePublicDashboardMutationVariables = {
+	pathParams: CreatePublicDashboardPathParameters;
+	data?: BodyType<DashboardtypesPostablePublicDashboardDTO>;
+};
 
 /**
+ * This endpoint creates public sharing config and enables public sharing of the dashboard
  * @summary Create public dashboard
  */
 export const useCreatePublicDashboard = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof createPublicDashboard>>,
-		TError,
-		{
-			pathParams: CreatePublicDashboardPathParameters;
-			data?: BodyType<DashboardtypesPostablePublicDashboardDTO>;
-		},
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof createPublicDashboard>>,
+			TError,
+			CreatePublicDashboardMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof createPublicDashboard>>,
 	TError,
-	{
-		pathParams: CreatePublicDashboardPathParameters;
-		data?: BodyType<DashboardtypesPostablePublicDashboardDTO>;
-	},
+	CreatePublicDashboardMutationVariables,
 	TContext
 > => {
-	return useMutation(getCreatePublicDashboardMutationOptions(options));
+	return useMutation(
+		getCreatePublicDashboardMutationOptions(options),
+		queryClient,
+	);
 };
 /**
  * This endpoint updates the public sharing config for a dashboard
@@ -388,6 +527,9 @@ export const updatePublicDashboard = (
 	});
 };
 
+export const getUpdatePublicDashboardMutationKey = () =>
+	['updatePublicDashboard'] as const;
+
 export const getUpdatePublicDashboardMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -395,22 +537,16 @@ export const getUpdatePublicDashboardMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updatePublicDashboard>>,
 		TError,
-		{
-			pathParams: UpdatePublicDashboardPathParameters;
-			data?: BodyType<DashboardtypesUpdatablePublicDashboardDTO>;
-		},
+		UpdatePublicDashboardMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updatePublicDashboard>>,
 	TError,
-	{
-		pathParams: UpdatePublicDashboardPathParameters;
-		data?: BodyType<DashboardtypesUpdatablePublicDashboardDTO>;
-	},
+	UpdatePublicDashboardMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['updatePublicDashboard'];
+	const mutationKey = getUpdatePublicDashboardMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -421,10 +557,7 @@ export const getUpdatePublicDashboardMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updatePublicDashboard>>,
-		{
-			pathParams: UpdatePublicDashboardPathParameters;
-			data?: BodyType<DashboardtypesUpdatablePublicDashboardDTO>;
-		}
+		UpdatePublicDashboardMutationVariables
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -442,33 +575,38 @@ export type UpdatePublicDashboardMutationBody =
 	| undefined;
 export type UpdatePublicDashboardMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type UpdatePublicDashboardMutationVariables = {
+	pathParams: UpdatePublicDashboardPathParameters;
+	data?: BodyType<DashboardtypesUpdatablePublicDashboardDTO>;
+};
 
 /**
+ * This endpoint updates the public sharing config for a dashboard
  * @summary Update public dashboard
  */
 export const useUpdatePublicDashboard = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof updatePublicDashboard>>,
-		TError,
-		{
-			pathParams: UpdatePublicDashboardPathParameters;
-			data?: BodyType<DashboardtypesUpdatablePublicDashboardDTO>;
-		},
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof updatePublicDashboard>>,
+			TError,
+			UpdatePublicDashboardMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof updatePublicDashboard>>,
 	TError,
-	{
-		pathParams: UpdatePublicDashboardPathParameters;
-		data?: BodyType<DashboardtypesUpdatablePublicDashboardDTO>;
-	},
+	UpdatePublicDashboardMutationVariables,
 	TContext
 > => {
-	return useMutation(getUpdatePublicDashboardMutationOptions(options));
+	return useMutation(
+		getUpdatePublicDashboardMutationOptions(options),
+		queryClient,
+	);
 };
 /**
  * Returns every saved view in the calling user's org. Saved views are shared org-wide.
@@ -483,17 +621,20 @@ export const listDashboardViews = (signal?: AbortSignal) => {
 };
 
 export const getListDashboardViewsQueryKey = () => {
-	return [`/api/v2/dashboard_views`] as const;
+	const queryKey = [`/api/v2/dashboard_views`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof listDashboardViews>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getListDashboardViewsQueryOptions = <
 	TData = Awaited<ReturnType<typeof listDashboardViews>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: UseQueryOptions<
-		Awaited<ReturnType<typeof listDashboardViews>>,
-		TError,
-		TData
+	query?: Partial<
+		UseQueryOptions<Awaited<ReturnType<typeof listDashboardViews>>, TError, TData>
 	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
@@ -508,7 +649,13 @@ export const getListDashboardViewsQueryOptions = <
 		Awaited<ReturnType<typeof listDashboardViews>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof listDashboardViews>>,
+			TError
+		>;
+	};
 };
 
 export type ListDashboardViewsQueryResult = NonNullable<
@@ -517,30 +664,139 @@ export type ListDashboardViewsQueryResult = NonNullable<
 export type ListDashboardViewsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * Returns every saved view in the calling user's org. Saved views are shared org-wide.
  * @summary List dashboard saved views
  */
-
 export function useListDashboardViews<
 	TData = Awaited<ReturnType<typeof listDashboardViews>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(options?: {
-	query?: UseQueryOptions<
+>(
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listDashboardViews>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listDashboardViews>>,
+					TError,
+					Awaited<ReturnType<typeof listDashboardViews>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
 		Awaited<ReturnType<typeof listDashboardViews>>,
-		TError,
-		TData
+		TError
 	>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+};
+/**
+ * Returns every saved view in the calling user's org. Saved views are shared org-wide.
+ * @summary List dashboard saved views
+ */
+export function useListDashboardViews<
+	TData = Awaited<ReturnType<typeof listDashboardViews>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listDashboardViews>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listDashboardViews>>,
+					TError,
+					Awaited<ReturnType<typeof listDashboardViews>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listDashboardViews>>,
+		TError
+	>;
+};
+/**
+ * Returns every saved view in the calling user's org. Saved views are shared org-wide.
+ * @summary List dashboard saved views
+ */
+export function useListDashboardViews<
+	TData = Awaited<ReturnType<typeof listDashboardViews>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listDashboardViews>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listDashboardViews>>,
+		TError
+	>;
+};
+/**
+ * Returns every saved view in the calling user's org. Saved views are shared org-wide.
+ * @summary List dashboard saved views
+ */
+export function useListDashboardViews<
+	TData = Awaited<ReturnType<typeof listDashboardViews>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listDashboardViews>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listDashboardViews>>,
+		TError
+	>;
+} {
 	const queryOptions = getListDashboardViewsQueryOptions(options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof listDashboardViews>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary List dashboard saved views
+ * @summary Invalidates the {@link useListDashboardViews} query
  */
 export const invalidateListDashboardViews = async (
 	queryClient: QueryClient,
@@ -571,6 +827,9 @@ export const createDashboardView = (
 	});
 };
 
+export const getCreateDashboardViewMutationKey = () =>
+	['createDashboardView'] as const;
+
 export const getCreateDashboardViewMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -578,16 +837,16 @@ export const getCreateDashboardViewMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createDashboardView>>,
 		TError,
-		{ data?: BodyType<DashboardtypesPostableDashboardViewDTO> },
+		CreateDashboardViewMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createDashboardView>>,
 	TError,
-	{ data?: BodyType<DashboardtypesPostableDashboardViewDTO> },
+	CreateDashboardViewMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['createDashboardView'];
+	const mutationKey = getCreateDashboardViewMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -598,7 +857,7 @@ export const getCreateDashboardViewMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createDashboardView>>,
-		{ data?: BodyType<DashboardtypesPostableDashboardViewDTO> }
+		CreateDashboardViewMutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -616,27 +875,37 @@ export type CreateDashboardViewMutationBody =
 	| undefined;
 export type CreateDashboardViewMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type CreateDashboardViewMutationVariables = {
+	data?: BodyType<DashboardtypesPostableDashboardViewDTO>;
+};
 
 /**
+ * Persists the calling user's dashboard listing state (query, sort, order) as a named, reusable view shared across the org.
  * @summary Create dashboard saved view
  */
 export const useCreateDashboardView = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof createDashboardView>>,
-		TError,
-		{ data?: BodyType<DashboardtypesPostableDashboardViewDTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof createDashboardView>>,
+			TError,
+			CreateDashboardViewMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof createDashboardView>>,
 	TError,
-	{ data?: BodyType<DashboardtypesPostableDashboardViewDTO> },
+	CreateDashboardViewMutationVariables,
 	TContext
 > => {
-	return useMutation(getCreateDashboardViewMutationOptions(options));
+	return useMutation(
+		getCreateDashboardViewMutationOptions(options),
+		queryClient,
+	);
 };
 /**
  * Removes a saved view. Saved views are shared org-wide. Deleting a non-existent view returns 404.
@@ -653,6 +922,9 @@ export const deleteDashboardView = (
 	});
 };
 
+export const getDeleteDashboardViewMutationKey = () =>
+	['deleteDashboardView'] as const;
+
 export const getDeleteDashboardViewMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -660,16 +932,16 @@ export const getDeleteDashboardViewMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteDashboardView>>,
 		TError,
-		{ pathParams: DeleteDashboardViewPathParameters },
+		DeleteDashboardViewMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteDashboardView>>,
 	TError,
-	{ pathParams: DeleteDashboardViewPathParameters },
+	DeleteDashboardViewMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['deleteDashboardView'];
+	const mutationKey = getDeleteDashboardViewMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -680,7 +952,7 @@ export const getDeleteDashboardViewMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteDashboardView>>,
-		{ pathParams: DeleteDashboardViewPathParameters }
+		DeleteDashboardViewMutationVariables
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -696,27 +968,37 @@ export type DeleteDashboardViewMutationResult = NonNullable<
 
 export type DeleteDashboardViewMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type DeleteDashboardViewMutationVariables = {
+	pathParams: DeleteDashboardViewPathParameters;
+};
 
 /**
+ * Removes a saved view. Saved views are shared org-wide. Deleting a non-existent view returns 404.
  * @summary Delete dashboard saved view
  */
 export const useDeleteDashboardView = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof deleteDashboardView>>,
-		TError,
-		{ pathParams: DeleteDashboardViewPathParameters },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof deleteDashboardView>>,
+			TError,
+			DeleteDashboardViewMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof deleteDashboardView>>,
 	TError,
-	{ pathParams: DeleteDashboardViewPathParameters },
+	DeleteDashboardViewMutationVariables,
 	TContext
 > => {
-	return useMutation(getDeleteDashboardViewMutationOptions(options));
+	return useMutation(
+		getDeleteDashboardViewMutationOptions(options),
+		queryClient,
+	);
 };
 /**
  * Replaces a saved view's name and data. Saved views are shared org-wide.
@@ -736,6 +1018,9 @@ export const updateDashboardView = (
 	});
 };
 
+export const getUpdateDashboardViewMutationKey = () =>
+	['updateDashboardView'] as const;
+
 export const getUpdateDashboardViewMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -743,22 +1028,16 @@ export const getUpdateDashboardViewMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateDashboardView>>,
 		TError,
-		{
-			pathParams: UpdateDashboardViewPathParameters;
-			data?: BodyType<DashboardtypesPostableDashboardViewDTO>;
-		},
+		UpdateDashboardViewMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateDashboardView>>,
 	TError,
-	{
-		pathParams: UpdateDashboardViewPathParameters;
-		data?: BodyType<DashboardtypesPostableDashboardViewDTO>;
-	},
+	UpdateDashboardViewMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['updateDashboardView'];
+	const mutationKey = getUpdateDashboardViewMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -769,10 +1048,7 @@ export const getUpdateDashboardViewMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateDashboardView>>,
-		{
-			pathParams: UpdateDashboardViewPathParameters;
-			data?: BodyType<DashboardtypesPostableDashboardViewDTO>;
-		}
+		UpdateDashboardViewMutationVariables
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -790,33 +1066,38 @@ export type UpdateDashboardViewMutationBody =
 	| undefined;
 export type UpdateDashboardViewMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type UpdateDashboardViewMutationVariables = {
+	pathParams: UpdateDashboardViewPathParameters;
+	data?: BodyType<DashboardtypesPostableDashboardViewDTO>;
+};
 
 /**
+ * Replaces a saved view's name and data. Saved views are shared org-wide.
  * @summary Update dashboard saved view
  */
 export const useUpdateDashboardView = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof updateDashboardView>>,
-		TError,
-		{
-			pathParams: UpdateDashboardViewPathParameters;
-			data?: BodyType<DashboardtypesPostableDashboardViewDTO>;
-		},
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof updateDashboardView>>,
+			TError,
+			UpdateDashboardViewMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof updateDashboardView>>,
 	TError,
-	{
-		pathParams: UpdateDashboardViewPathParameters;
-		data?: BodyType<DashboardtypesPostableDashboardViewDTO>;
-	},
+	UpdateDashboardViewMutationVariables,
 	TContext
 > => {
-	return useMutation(getUpdateDashboardViewMutationOptions(options));
+	return useMutation(
+		getUpdateDashboardViewMutationOptions(options),
+		queryClient,
+	);
 };
 /**
  * Returns a page of v2-shape dashboards for the org. This is the pure, user-independent list — it carries no pin state. Use ListDashboardsForUserV2 for the personalized, pin-aware list. Supports a filter DSL (`query`), sort (`updated_at`/`created_at`/`name`), order (`asc`/`desc`), and offset-based pagination (`limit`/`offset`).
@@ -837,7 +1118,12 @@ export const listDashboardsV2 = (
 export const getListDashboardsV2QueryKey = (
 	params?: ListDashboardsV2Params,
 ) => {
-	return [`/api/v2/dashboards`, ...(params ? [params] : [])] as const;
+	const queryKey = [`/api/v2/dashboards`, ...(params ? [params] : [])] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof listDashboardsV2>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getListDashboardsV2QueryOptions = <
@@ -846,10 +1132,8 @@ export const getListDashboardsV2QueryOptions = <
 >(
 	params?: ListDashboardsV2Params,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof listDashboardsV2>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof listDashboardsV2>>, TError, TData>
 		>;
 	},
 ) => {
@@ -865,7 +1149,13 @@ export const getListDashboardsV2QueryOptions = <
 		Awaited<ReturnType<typeof listDashboardsV2>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof listDashboardsV2>>,
+			TError
+		>;
+	};
 };
 
 export type ListDashboardsV2QueryResult = NonNullable<
@@ -874,33 +1164,127 @@ export type ListDashboardsV2QueryResult = NonNullable<
 export type ListDashboardsV2QueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * Returns a page of v2-shape dashboards for the org. This is the pure, user-independent list — it carries no pin state. Use ListDashboardsForUserV2 for the personalized, pin-aware list. Supports a filter DSL (`query`), sort (`updated_at`/`created_at`/`name`), order (`asc`/`desc`), and offset-based pagination (`limit`/`offset`).
  * @summary List dashboards (v2)
  */
-
+export function useListDashboardsV2<
+	TData = Awaited<ReturnType<typeof listDashboardsV2>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params: undefined | ListDashboardsV2Params,
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof listDashboardsV2>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listDashboardsV2>>,
+					TError,
+					Awaited<ReturnType<typeof listDashboardsV2>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listDashboardsV2>>,
+		TError
+	>;
+};
+/**
+ * Returns a page of v2-shape dashboards for the org. This is the pure, user-independent list — it carries no pin state. Use ListDashboardsForUserV2 for the personalized, pin-aware list. Supports a filter DSL (`query`), sort (`updated_at`/`created_at`/`name`), order (`asc`/`desc`), and offset-based pagination (`limit`/`offset`).
+ * @summary List dashboards (v2)
+ */
 export function useListDashboardsV2<
 	TData = Awaited<ReturnType<typeof listDashboardsV2>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: ListDashboardsV2Params,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof listDashboardsV2>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof listDashboardsV2>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listDashboardsV2>>,
+					TError,
+					Awaited<ReturnType<typeof listDashboardsV2>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listDashboardsV2>>,
+		TError
+	>;
+};
+/**
+ * Returns a page of v2-shape dashboards for the org. This is the pure, user-independent list — it carries no pin state. Use ListDashboardsForUserV2 for the personalized, pin-aware list. Supports a filter DSL (`query`), sort (`updated_at`/`created_at`/`name`), order (`asc`/`desc`), and offset-based pagination (`limit`/`offset`).
+ * @summary List dashboards (v2)
+ */
+export function useListDashboardsV2<
+	TData = Awaited<ReturnType<typeof listDashboardsV2>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params?: ListDashboardsV2Params,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof listDashboardsV2>>, TError, TData>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listDashboardsV2>>,
+		TError
+	>;
+};
+/**
+ * Returns a page of v2-shape dashboards for the org. This is the pure, user-independent list — it carries no pin state. Use ListDashboardsForUserV2 for the personalized, pin-aware list. Supports a filter DSL (`query`), sort (`updated_at`/`created_at`/`name`), order (`asc`/`desc`), and offset-based pagination (`limit`/`offset`).
+ * @summary List dashboards (v2)
+ */
+export function useListDashboardsV2<
+	TData = Awaited<ReturnType<typeof listDashboardsV2>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params?: ListDashboardsV2Params,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof listDashboardsV2>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listDashboardsV2>>,
+		TError
+	>;
+} {
 	const queryOptions = getListDashboardsV2QueryOptions(params, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof listDashboardsV2>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary List dashboards (v2)
+ * @summary Invalidates the {@link useListDashboardsV2} query
  */
 export const invalidateListDashboardsV2 = async (
 	queryClient: QueryClient,
@@ -932,6 +1316,9 @@ export const createDashboardV2 = (
 	});
 };
 
+export const getCreateDashboardV2MutationKey = () =>
+	['createDashboardV2'] as const;
+
 export const getCreateDashboardV2MutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -939,16 +1326,16 @@ export const getCreateDashboardV2MutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createDashboardV2>>,
 		TError,
-		{ data?: BodyType<DashboardtypesPostableDashboardV2DTO> },
+		CreateDashboardV2MutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createDashboardV2>>,
 	TError,
-	{ data?: BodyType<DashboardtypesPostableDashboardV2DTO> },
+	CreateDashboardV2MutationVariables,
 	TContext
 > => {
-	const mutationKey = ['createDashboardV2'];
+	const mutationKey = getCreateDashboardV2MutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -959,7 +1346,7 @@ export const getCreateDashboardV2MutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createDashboardV2>>,
-		{ data?: BodyType<DashboardtypesPostableDashboardV2DTO> }
+		CreateDashboardV2MutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -976,27 +1363,34 @@ export type CreateDashboardV2MutationBody =
 	| BodyType<DashboardtypesPostableDashboardV2DTO>
 	| undefined;
 export type CreateDashboardV2MutationError = ErrorType<RenderErrorResponseDTO>;
+export type CreateDashboardV2MutationVariables = {
+	data?: BodyType<DashboardtypesPostableDashboardV2DTO>;
+};
 
 /**
+ * This endpoint creates a dashboard in the v2 format that follows Perses spec.
  * @summary Create dashboard (v2)
  */
 export const useCreateDashboardV2 = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof createDashboardV2>>,
-		TError,
-		{ data?: BodyType<DashboardtypesPostableDashboardV2DTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof createDashboardV2>>,
+			TError,
+			CreateDashboardV2MutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof createDashboardV2>>,
 	TError,
-	{ data?: BodyType<DashboardtypesPostableDashboardV2DTO> },
+	CreateDashboardV2MutationVariables,
 	TContext
 > => {
-	return useMutation(getCreateDashboardV2MutationOptions(options));
+	return useMutation(getCreateDashboardV2MutationOptions(options), queryClient);
 };
 /**
  * This endpoint deletes a v2-shape dashboard along with its tag relations. Locked dashboards are rejected.
@@ -1013,6 +1407,9 @@ export const deleteDashboardV2 = (
 	});
 };
 
+export const getDeleteDashboardV2MutationKey = () =>
+	['deleteDashboardV2'] as const;
+
 export const getDeleteDashboardV2MutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1020,16 +1417,16 @@ export const getDeleteDashboardV2MutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteDashboardV2>>,
 		TError,
-		{ pathParams: DeleteDashboardV2PathParameters },
+		DeleteDashboardV2MutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteDashboardV2>>,
 	TError,
-	{ pathParams: DeleteDashboardV2PathParameters },
+	DeleteDashboardV2MutationVariables,
 	TContext
 > => {
-	const mutationKey = ['deleteDashboardV2'];
+	const mutationKey = getDeleteDashboardV2MutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1040,7 +1437,7 @@ export const getDeleteDashboardV2MutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteDashboardV2>>,
-		{ pathParams: DeleteDashboardV2PathParameters }
+		DeleteDashboardV2MutationVariables
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -1055,27 +1452,34 @@ export type DeleteDashboardV2MutationResult = NonNullable<
 >;
 
 export type DeleteDashboardV2MutationError = ErrorType<RenderErrorResponseDTO>;
+export type DeleteDashboardV2MutationVariables = {
+	pathParams: DeleteDashboardV2PathParameters;
+};
 
 /**
+ * This endpoint deletes a v2-shape dashboard along with its tag relations. Locked dashboards are rejected.
  * @summary Delete dashboard (v2)
  */
 export const useDeleteDashboardV2 = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof deleteDashboardV2>>,
-		TError,
-		{ pathParams: DeleteDashboardV2PathParameters },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof deleteDashboardV2>>,
+			TError,
+			DeleteDashboardV2MutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof deleteDashboardV2>>,
 	TError,
-	{ pathParams: DeleteDashboardV2PathParameters },
+	DeleteDashboardV2MutationVariables,
 	TContext
 > => {
-	return useMutation(getDeleteDashboardV2MutationOptions(options));
+	return useMutation(getDeleteDashboardV2MutationOptions(options), queryClient);
 };
 /**
  * This endpoint returns a v2-shape dashboard.
@@ -1095,7 +1499,12 @@ export const getDashboardV2 = (
 export const getGetDashboardV2QueryKey = ({
 	id,
 }: GetDashboardV2PathParameters) => {
-	return [`/api/v2/dashboards/${id}`] as const;
+	const queryKey = [`/api/v2/dashboards/${id}`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getDashboardV2>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetDashboardV2QueryOptions = <
@@ -1104,10 +1513,8 @@ export const getGetDashboardV2QueryOptions = <
 >(
 	{ id }: GetDashboardV2PathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getDashboardV2>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getDashboardV2>>, TError, TData>
 		>;
 	},
 ) => {
@@ -1128,7 +1535,13 @@ export const getGetDashboardV2QueryOptions = <
 		Awaited<ReturnType<typeof getDashboardV2>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getDashboardV2>>,
+			TError
+		>;
+	};
 };
 
 export type GetDashboardV2QueryResult = NonNullable<
@@ -1137,33 +1550,127 @@ export type GetDashboardV2QueryResult = NonNullable<
 export type GetDashboardV2QueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint returns a v2-shape dashboard.
  * @summary Get dashboard (v2)
  */
-
+export function useGetDashboardV2<
+	TData = Awaited<ReturnType<typeof getDashboardV2>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetDashboardV2PathParameters,
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getDashboardV2>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getDashboardV2>>,
+					TError,
+					Awaited<ReturnType<typeof getDashboardV2>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getDashboardV2>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns a v2-shape dashboard.
+ * @summary Get dashboard (v2)
+ */
+export function useGetDashboardV2<
+	TData = Awaited<ReturnType<typeof getDashboardV2>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetDashboardV2PathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getDashboardV2>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getDashboardV2>>,
+					TError,
+					Awaited<ReturnType<typeof getDashboardV2>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getDashboardV2>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns a v2-shape dashboard.
+ * @summary Get dashboard (v2)
+ */
+export function useGetDashboardV2<
+	TData = Awaited<ReturnType<typeof getDashboardV2>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetDashboardV2PathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getDashboardV2>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getDashboardV2>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns a v2-shape dashboard.
+ * @summary Get dashboard (v2)
+ */
 export function useGetDashboardV2<
 	TData = Awaited<ReturnType<typeof getDashboardV2>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetDashboardV2PathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getDashboardV2>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getDashboardV2>>, TError, TData>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getDashboardV2>>,
+		TError
+	>;
+} {
 	const queryOptions = getGetDashboardV2QueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getDashboardV2>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get dashboard (v2)
+ * @summary Invalidates the {@link useGetDashboardV2} query
  */
 export const invalidateGetDashboardV2 = async (
 	queryClient: QueryClient,
@@ -1184,7 +1691,7 @@ export const invalidateGetDashboardV2 = async (
  */
 export const patchDashboardV2 = (
 	{ id }: PatchDashboardV2PathParameters,
-	dashboardtypesPatchableDashboardV2DTONull?: BodyType<DashboardtypesPatchableDashboardV2DTO | null> | null,
+	dashboardtypesPatchableDashboardV2DTONull?: BodyType<DashboardtypesPatchableDashboardV2DTO | null>,
 	signal?: AbortSignal,
 ) => {
 	return GeneratedAPIInstance<PatchDashboardV2200>({
@@ -1196,6 +1703,9 @@ export const patchDashboardV2 = (
 	});
 };
 
+export const getPatchDashboardV2MutationKey = () =>
+	['patchDashboardV2'] as const;
+
 export const getPatchDashboardV2MutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1203,22 +1713,16 @@ export const getPatchDashboardV2MutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof patchDashboardV2>>,
 		TError,
-		{
-			pathParams: PatchDashboardV2PathParameters;
-			data?: BodyType<DashboardtypesPatchableDashboardV2DTO | null>;
-		},
+		PatchDashboardV2MutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof patchDashboardV2>>,
 	TError,
-	{
-		pathParams: PatchDashboardV2PathParameters;
-		data?: BodyType<DashboardtypesPatchableDashboardV2DTO | null>;
-	},
+	PatchDashboardV2MutationVariables,
 	TContext
 > => {
-	const mutationKey = ['patchDashboardV2'];
+	const mutationKey = getPatchDashboardV2MutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1229,10 +1733,7 @@ export const getPatchDashboardV2MutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof patchDashboardV2>>,
-		{
-			pathParams: PatchDashboardV2PathParameters;
-			data?: BodyType<DashboardtypesPatchableDashboardV2DTO | null>;
-		}
+		PatchDashboardV2MutationVariables
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -1249,33 +1750,35 @@ export type PatchDashboardV2MutationBody =
 	| BodyType<DashboardtypesPatchableDashboardV2DTO | null>
 	| undefined;
 export type PatchDashboardV2MutationError = ErrorType<RenderErrorResponseDTO>;
+export type PatchDashboardV2MutationVariables = {
+	pathParams: PatchDashboardV2PathParameters;
+	data?: BodyType<DashboardtypesPatchableDashboardV2DTO | null>;
+};
 
 /**
+ * This endpoint applies an RFC 6902 JSON Patch to a v2-shape dashboard. The patch is applied against the postable view of the dashboard (metadata, data, tags), so individual panels, queries, variables, layouts, or tags can be updated without re-sending the rest of the dashboard. Apply is lenient: `remove` on a missing path is a no-op (idempotent) and `add` creates any missing parent objects, rather than failing as strict RFC 6902 would. The resulting dashboard is still validated. Locked dashboards are rejected.
  * @summary Patch dashboard (v2)
  */
 export const usePatchDashboardV2 = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof patchDashboardV2>>,
-		TError,
-		{
-			pathParams: PatchDashboardV2PathParameters;
-			data?: BodyType<DashboardtypesPatchableDashboardV2DTO | null>;
-		},
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof patchDashboardV2>>,
+			TError,
+			PatchDashboardV2MutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof patchDashboardV2>>,
 	TError,
-	{
-		pathParams: PatchDashboardV2PathParameters;
-		data?: BodyType<DashboardtypesPatchableDashboardV2DTO | null>;
-	},
+	PatchDashboardV2MutationVariables,
 	TContext
 > => {
-	return useMutation(getPatchDashboardV2MutationOptions(options));
+	return useMutation(getPatchDashboardV2MutationOptions(options), queryClient);
 };
 /**
  * This endpoint updates a v2-shape dashboard's metadata, data, and tag set. Locked dashboards are rejected.
@@ -1295,6 +1798,9 @@ export const updateDashboardV2 = (
 	});
 };
 
+export const getUpdateDashboardV2MutationKey = () =>
+	['updateDashboardV2'] as const;
+
 export const getUpdateDashboardV2MutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1302,22 +1808,16 @@ export const getUpdateDashboardV2MutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateDashboardV2>>,
 		TError,
-		{
-			pathParams: UpdateDashboardV2PathParameters;
-			data?: BodyType<DashboardtypesUpdatableDashboardV2DTO>;
-		},
+		UpdateDashboardV2MutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateDashboardV2>>,
 	TError,
-	{
-		pathParams: UpdateDashboardV2PathParameters;
-		data?: BodyType<DashboardtypesUpdatableDashboardV2DTO>;
-	},
+	UpdateDashboardV2MutationVariables,
 	TContext
 > => {
-	const mutationKey = ['updateDashboardV2'];
+	const mutationKey = getUpdateDashboardV2MutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1328,10 +1828,7 @@ export const getUpdateDashboardV2MutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateDashboardV2>>,
-		{
-			pathParams: UpdateDashboardV2PathParameters;
-			data?: BodyType<DashboardtypesUpdatableDashboardV2DTO>;
-		}
+		UpdateDashboardV2MutationVariables
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -1348,33 +1845,35 @@ export type UpdateDashboardV2MutationBody =
 	| BodyType<DashboardtypesUpdatableDashboardV2DTO>
 	| undefined;
 export type UpdateDashboardV2MutationError = ErrorType<RenderErrorResponseDTO>;
+export type UpdateDashboardV2MutationVariables = {
+	pathParams: UpdateDashboardV2PathParameters;
+	data?: BodyType<DashboardtypesUpdatableDashboardV2DTO>;
+};
 
 /**
+ * This endpoint updates a v2-shape dashboard's metadata, data, and tag set. Locked dashboards are rejected.
  * @summary Update dashboard (v2)
  */
 export const useUpdateDashboardV2 = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof updateDashboardV2>>,
-		TError,
-		{
-			pathParams: UpdateDashboardV2PathParameters;
-			data?: BodyType<DashboardtypesUpdatableDashboardV2DTO>;
-		},
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof updateDashboardV2>>,
+			TError,
+			UpdateDashboardV2MutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof updateDashboardV2>>,
 	TError,
-	{
-		pathParams: UpdateDashboardV2PathParameters;
-		data?: BodyType<DashboardtypesUpdatableDashboardV2DTO>;
-	},
+	UpdateDashboardV2MutationVariables,
 	TContext
 > => {
-	return useMutation(getUpdateDashboardV2MutationOptions(options));
+	return useMutation(getUpdateDashboardV2MutationOptions(options), queryClient);
 };
 /**
  * This endpoint clones an existing v2-shape dashboard. User and integration dashboards can be cloned; system dashboards are rejected. The clone keeps the source's display name, panels, and tags, but gets a freshly generated unique internal name and is always created as an unlocked user dashboard owned by the caller.
@@ -1391,6 +1890,9 @@ export const cloneDashboardV2 = (
 	});
 };
 
+export const getCloneDashboardV2MutationKey = () =>
+	['cloneDashboardV2'] as const;
+
 export const getCloneDashboardV2MutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1398,16 +1900,16 @@ export const getCloneDashboardV2MutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof cloneDashboardV2>>,
 		TError,
-		{ pathParams: CloneDashboardV2PathParameters },
+		CloneDashboardV2MutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof cloneDashboardV2>>,
 	TError,
-	{ pathParams: CloneDashboardV2PathParameters },
+	CloneDashboardV2MutationVariables,
 	TContext
 > => {
-	const mutationKey = ['cloneDashboardV2'];
+	const mutationKey = getCloneDashboardV2MutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1418,7 +1920,7 @@ export const getCloneDashboardV2MutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof cloneDashboardV2>>,
-		{ pathParams: CloneDashboardV2PathParameters }
+		CloneDashboardV2MutationVariables
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -1433,27 +1935,34 @@ export type CloneDashboardV2MutationResult = NonNullable<
 >;
 
 export type CloneDashboardV2MutationError = ErrorType<RenderErrorResponseDTO>;
+export type CloneDashboardV2MutationVariables = {
+	pathParams: CloneDashboardV2PathParameters;
+};
 
 /**
+ * This endpoint clones an existing v2-shape dashboard. User and integration dashboards can be cloned; system dashboards are rejected. The clone keeps the source's display name, panels, and tags, but gets a freshly generated unique internal name and is always created as an unlocked user dashboard owned by the caller.
  * @summary Clone dashboard (v2)
  */
 export const useCloneDashboardV2 = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof cloneDashboardV2>>,
-		TError,
-		{ pathParams: CloneDashboardV2PathParameters },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof cloneDashboardV2>>,
+			TError,
+			CloneDashboardV2MutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof cloneDashboardV2>>,
 	TError,
-	{ pathParams: CloneDashboardV2PathParameters },
+	CloneDashboardV2MutationVariables,
 	TContext
 > => {
-	return useMutation(getCloneDashboardV2MutationOptions(options));
+	return useMutation(getCloneDashboardV2MutationOptions(options), queryClient);
 };
 /**
  * This endpoint unlocks a v2-shape dashboard. Only the dashboard's creator or an org admin may lock or unlock.
@@ -1470,6 +1979,9 @@ export const unlockDashboardV2 = (
 	});
 };
 
+export const getUnlockDashboardV2MutationKey = () =>
+	['unlockDashboardV2'] as const;
+
 export const getUnlockDashboardV2MutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1477,16 +1989,16 @@ export const getUnlockDashboardV2MutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof unlockDashboardV2>>,
 		TError,
-		{ pathParams: UnlockDashboardV2PathParameters },
+		UnlockDashboardV2MutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof unlockDashboardV2>>,
 	TError,
-	{ pathParams: UnlockDashboardV2PathParameters },
+	UnlockDashboardV2MutationVariables,
 	TContext
 > => {
-	const mutationKey = ['unlockDashboardV2'];
+	const mutationKey = getUnlockDashboardV2MutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1497,7 +2009,7 @@ export const getUnlockDashboardV2MutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof unlockDashboardV2>>,
-		{ pathParams: UnlockDashboardV2PathParameters }
+		UnlockDashboardV2MutationVariables
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -1512,27 +2024,34 @@ export type UnlockDashboardV2MutationResult = NonNullable<
 >;
 
 export type UnlockDashboardV2MutationError = ErrorType<RenderErrorResponseDTO>;
+export type UnlockDashboardV2MutationVariables = {
+	pathParams: UnlockDashboardV2PathParameters;
+};
 
 /**
+ * This endpoint unlocks a v2-shape dashboard. Only the dashboard's creator or an org admin may lock or unlock.
  * @summary Unlock dashboard (v2)
  */
 export const useUnlockDashboardV2 = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof unlockDashboardV2>>,
-		TError,
-		{ pathParams: UnlockDashboardV2PathParameters },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof unlockDashboardV2>>,
+			TError,
+			UnlockDashboardV2MutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof unlockDashboardV2>>,
 	TError,
-	{ pathParams: UnlockDashboardV2PathParameters },
+	UnlockDashboardV2MutationVariables,
 	TContext
 > => {
-	return useMutation(getUnlockDashboardV2MutationOptions(options));
+	return useMutation(getUnlockDashboardV2MutationOptions(options), queryClient);
 };
 /**
  * This endpoint locks a v2-shape dashboard. Only the dashboard's creator or an org admin may lock or unlock.
@@ -1549,6 +2068,8 @@ export const lockDashboardV2 = (
 	});
 };
 
+export const getLockDashboardV2MutationKey = () => ['lockDashboardV2'] as const;
+
 export const getLockDashboardV2MutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1556,16 +2077,16 @@ export const getLockDashboardV2MutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof lockDashboardV2>>,
 		TError,
-		{ pathParams: LockDashboardV2PathParameters },
+		LockDashboardV2MutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof lockDashboardV2>>,
 	TError,
-	{ pathParams: LockDashboardV2PathParameters },
+	LockDashboardV2MutationVariables,
 	TContext
 > => {
-	const mutationKey = ['lockDashboardV2'];
+	const mutationKey = getLockDashboardV2MutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1576,7 +2097,7 @@ export const getLockDashboardV2MutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof lockDashboardV2>>,
-		{ pathParams: LockDashboardV2PathParameters }
+		LockDashboardV2MutationVariables
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -1591,27 +2112,34 @@ export type LockDashboardV2MutationResult = NonNullable<
 >;
 
 export type LockDashboardV2MutationError = ErrorType<RenderErrorResponseDTO>;
+export type LockDashboardV2MutationVariables = {
+	pathParams: LockDashboardV2PathParameters;
+};
 
 /**
+ * This endpoint locks a v2-shape dashboard. Only the dashboard's creator or an org admin may lock or unlock.
  * @summary Lock dashboard (v2)
  */
 export const useLockDashboardV2 = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof lockDashboardV2>>,
-		TError,
-		{ pathParams: LockDashboardV2PathParameters },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof lockDashboardV2>>,
+			TError,
+			LockDashboardV2MutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof lockDashboardV2>>,
 	TError,
-	{ pathParams: LockDashboardV2PathParameters },
+	LockDashboardV2MutationVariables,
 	TContext
 > => {
-	return useMutation(getLockDashboardV2MutationOptions(options));
+	return useMutation(getLockDashboardV2MutationOptions(options), queryClient);
 };
 /**
  * This endpoint retries the v1→v2 (Perses) migration on a dashboard still stored in the v1 schema and returns the v2-shape result. It is idempotent: a dashboard already in the v2 schema is returned unchanged.
@@ -1628,6 +2156,9 @@ export const migrateDashboardV2 = (
 	});
 };
 
+export const getMigrateDashboardV2MutationKey = () =>
+	['migrateDashboardV2'] as const;
+
 export const getMigrateDashboardV2MutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1635,16 +2166,16 @@ export const getMigrateDashboardV2MutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof migrateDashboardV2>>,
 		TError,
-		{ pathParams: MigrateDashboardV2PathParameters },
+		MigrateDashboardV2MutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof migrateDashboardV2>>,
 	TError,
-	{ pathParams: MigrateDashboardV2PathParameters },
+	MigrateDashboardV2MutationVariables,
 	TContext
 > => {
-	const mutationKey = ['migrateDashboardV2'];
+	const mutationKey = getMigrateDashboardV2MutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1655,7 +2186,7 @@ export const getMigrateDashboardV2MutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof migrateDashboardV2>>,
-		{ pathParams: MigrateDashboardV2PathParameters }
+		MigrateDashboardV2MutationVariables
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -1670,27 +2201,34 @@ export type MigrateDashboardV2MutationResult = NonNullable<
 >;
 
 export type MigrateDashboardV2MutationError = ErrorType<RenderErrorResponseDTO>;
+export type MigrateDashboardV2MutationVariables = {
+	pathParams: MigrateDashboardV2PathParameters;
+};
 
 /**
+ * This endpoint retries the v1→v2 (Perses) migration on a dashboard still stored in the v1 schema and returns the v2-shape result. It is idempotent: a dashboard already in the v2 schema is returned unchanged.
  * @summary Migrate dashboard to v2
  */
 export const useMigrateDashboardV2 = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof migrateDashboardV2>>,
-		TError,
-		{ pathParams: MigrateDashboardV2PathParameters },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof migrateDashboardV2>>,
+			TError,
+			MigrateDashboardV2MutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof migrateDashboardV2>>,
 	TError,
-	{ pathParams: MigrateDashboardV2PathParameters },
+	MigrateDashboardV2MutationVariables,
 	TContext
 > => {
-	return useMutation(getMigrateDashboardV2MutationOptions(options));
+	return useMutation(getMigrateDashboardV2MutationOptions(options), queryClient);
 };
 /**
  * Returns a dashboard SigNoz ships and owns, addressed by its stable definition name (e.g. `ai-o11y-overview`) rather than its id. System dashboards are read-only and upgraded through releases. The dashboard's own `name` field carries a reserved prefix that the path segment must not include.
@@ -1710,7 +2248,12 @@ export const getSystemDashboard = (
 export const getGetSystemDashboardQueryKey = ({
 	name,
 }: GetSystemDashboardPathParameters) => {
-	return [`/api/v2/dashboards/system/${name}`] as const;
+	const queryKey = [`/api/v2/dashboards/system/${name}`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getSystemDashboard>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetSystemDashboardQueryOptions = <
@@ -1719,10 +2262,12 @@ export const getGetSystemDashboardQueryOptions = <
 >(
 	{ name }: GetSystemDashboardPathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getSystemDashboard>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getSystemDashboard>>,
+				TError,
+				TData
+			>
 		>;
 	},
 ) => {
@@ -1744,7 +2289,13 @@ export const getGetSystemDashboardQueryOptions = <
 		Awaited<ReturnType<typeof getSystemDashboard>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getSystemDashboard>>,
+			TError
+		>;
+	};
 };
 
 export type GetSystemDashboardQueryResult = NonNullable<
@@ -1753,33 +2304,143 @@ export type GetSystemDashboardQueryResult = NonNullable<
 export type GetSystemDashboardQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * Returns a dashboard SigNoz ships and owns, addressed by its stable definition name (e.g. `ai-o11y-overview`) rather than its id. System dashboards are read-only and upgraded through releases. The dashboard's own `name` field carries a reserved prefix that the path segment must not include.
  * @summary Get system dashboard
  */
-
+export function useGetSystemDashboard<
+	TData = Awaited<ReturnType<typeof getSystemDashboard>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetSystemDashboardPathParameters,
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getSystemDashboard>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getSystemDashboard>>,
+					TError,
+					Awaited<ReturnType<typeof getSystemDashboard>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getSystemDashboard>>,
+		TError
+	>;
+};
+/**
+ * Returns a dashboard SigNoz ships and owns, addressed by its stable definition name (e.g. `ai-o11y-overview`) rather than its id. System dashboards are read-only and upgraded through releases. The dashboard's own `name` field carries a reserved prefix that the path segment must not include.
+ * @summary Get system dashboard
+ */
+export function useGetSystemDashboard<
+	TData = Awaited<ReturnType<typeof getSystemDashboard>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetSystemDashboardPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getSystemDashboard>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getSystemDashboard>>,
+					TError,
+					Awaited<ReturnType<typeof getSystemDashboard>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getSystemDashboard>>,
+		TError
+	>;
+};
+/**
+ * Returns a dashboard SigNoz ships and owns, addressed by its stable definition name (e.g. `ai-o11y-overview`) rather than its id. System dashboards are read-only and upgraded through releases. The dashboard's own `name` field carries a reserved prefix that the path segment must not include.
+ * @summary Get system dashboard
+ */
+export function useGetSystemDashboard<
+	TData = Awaited<ReturnType<typeof getSystemDashboard>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetSystemDashboardPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getSystemDashboard>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getSystemDashboard>>,
+		TError
+	>;
+};
+/**
+ * Returns a dashboard SigNoz ships and owns, addressed by its stable definition name (e.g. `ai-o11y-overview`) rather than its id. System dashboards are read-only and upgraded through releases. The dashboard's own `name` field carries a reserved prefix that the path segment must not include.
+ * @summary Get system dashboard
+ */
 export function useGetSystemDashboard<
 	TData = Awaited<ReturnType<typeof getSystemDashboard>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ name }: GetSystemDashboardPathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getSystemDashboard>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getSystemDashboard>>,
+				TError,
+				TData
+			>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getSystemDashboard>>,
+		TError
+	>;
+} {
 	const queryOptions = getGetSystemDashboardQueryOptions({ name }, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getSystemDashboard>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get system dashboard
+ * @summary Invalidates the {@link useGetSystemDashboard} query
  */
 export const invalidateGetSystemDashboard = async (
 	queryClient: QueryClient,
@@ -1812,7 +2473,12 @@ export const getPublicDashboardDataV2 = (
 export const getGetPublicDashboardDataV2QueryKey = ({
 	id,
 }: GetPublicDashboardDataV2PathParameters) => {
-	return [`/api/v2/public/dashboards/${id}`] as const;
+	const queryKey = [`/api/v2/public/dashboards/${id}`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetPublicDashboardDataV2QueryOptions = <
@@ -1821,10 +2487,12 @@ export const getGetPublicDashboardDataV2QueryOptions = <
 >(
 	{ id }: GetPublicDashboardDataV2PathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
+				TError,
+				TData
+			>
 		>;
 	},
 ) => {
@@ -1846,7 +2514,13 @@ export const getGetPublicDashboardDataV2QueryOptions = <
 		Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
+			TError
+		>;
+	};
 };
 
 export type GetPublicDashboardDataV2QueryResult = NonNullable<
@@ -1856,33 +2530,143 @@ export type GetPublicDashboardDataV2QueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint returns the sanitized v2-shape dashboard data for public access. Each panel query is reduced to a safe field subset, so filters and raw query strings are not exposed.
  * @summary Get public dashboard data (v2)
  */
-
+export function useGetPublicDashboardDataV2<
+	TData = Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetPublicDashboardDataV2PathParameters,
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
+					TError,
+					Awaited<ReturnType<typeof getPublicDashboardDataV2>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns the sanitized v2-shape dashboard data for public access. Each panel query is reduced to a safe field subset, so filters and raw query strings are not exposed.
+ * @summary Get public dashboard data (v2)
+ */
+export function useGetPublicDashboardDataV2<
+	TData = Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetPublicDashboardDataV2PathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
+					TError,
+					Awaited<ReturnType<typeof getPublicDashboardDataV2>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns the sanitized v2-shape dashboard data for public access. Each panel query is reduced to a safe field subset, so filters and raw query strings are not exposed.
+ * @summary Get public dashboard data (v2)
+ */
+export function useGetPublicDashboardDataV2<
+	TData = Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetPublicDashboardDataV2PathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns the sanitized v2-shape dashboard data for public access. Each panel query is reduced to a safe field subset, so filters and raw query strings are not exposed.
+ * @summary Get public dashboard data (v2)
+ */
 export function useGetPublicDashboardDataV2<
 	TData = Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetPublicDashboardDataV2PathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
+				TError,
+				TData
+			>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
+		TError
+	>;
+} {
 	const queryOptions = getGetPublicDashboardDataV2QueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getPublicDashboardDataV2>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get public dashboard data (v2)
+ * @summary Invalidates the {@link useGetPublicDashboardDataV2} query
  */
 export const invalidateGetPublicDashboardDataV2 = async (
 	queryClient: QueryClient,
@@ -1918,10 +2702,15 @@ export const getGetPublicDashboardPanelQueryRangeV2QueryKey = (
 	{ id, key }: GetPublicDashboardPanelQueryRangeV2PathParameters,
 	params?: GetPublicDashboardPanelQueryRangeV2Params,
 ) => {
-	return [
+	const queryKey = [
 		`/api/v2/public/dashboards/${id}/panels/${key}/query_range`,
 		...(params ? [params] : []),
 	] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetPublicDashboardPanelQueryRangeV2QueryOptions = <
@@ -1931,10 +2720,12 @@ export const getGetPublicDashboardPanelQueryRangeV2QueryOptions = <
 	{ id, key }: GetPublicDashboardPanelQueryRangeV2PathParameters,
 	params?: GetPublicDashboardPanelQueryRangeV2Params,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
+				TError,
+				TData
+			>
 		>;
 	},
 ) => {
@@ -1958,7 +2749,13 @@ export const getGetPublicDashboardPanelQueryRangeV2QueryOptions = <
 		Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
+			TError
+		>;
+	};
 };
 
 export type GetPublicDashboardPanelQueryRangeV2QueryResult = NonNullable<
@@ -1968,9 +2765,106 @@ export type GetPublicDashboardPanelQueryRangeV2QueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint returns query range results for a panel of a v2-shape public dashboard. The panel is addressed by its key in spec.panels.
  * @summary Get query range result (v2)
  */
-
+export function useGetPublicDashboardPanelQueryRangeV2<
+	TData = Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetPublicDashboardPanelQueryRangeV2PathParameters,
+	params: undefined | GetPublicDashboardPanelQueryRangeV2Params,
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
+					TError,
+					Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns query range results for a panel of a v2-shape public dashboard. The panel is addressed by its key in spec.panels.
+ * @summary Get query range result (v2)
+ */
+export function useGetPublicDashboardPanelQueryRangeV2<
+	TData = Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetPublicDashboardPanelQueryRangeV2PathParameters,
+	params?: GetPublicDashboardPanelQueryRangeV2Params,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
+					TError,
+					Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns query range results for a panel of a v2-shape public dashboard. The panel is addressed by its key in spec.panels.
+ * @summary Get query range result (v2)
+ */
+export function useGetPublicDashboardPanelQueryRangeV2<
+	TData = Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetPublicDashboardPanelQueryRangeV2PathParameters,
+	params?: GetPublicDashboardPanelQueryRangeV2Params,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns query range results for a panel of a v2-shape public dashboard. The panel is addressed by its key in spec.panels.
+ * @summary Get query range result (v2)
+ */
 export function useGetPublicDashboardPanelQueryRangeV2<
 	TData = Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
@@ -1978,28 +2872,44 @@ export function useGetPublicDashboardPanelQueryRangeV2<
 	{ id, key }: GetPublicDashboardPanelQueryRangeV2PathParameters,
 	params?: GetPublicDashboardPanelQueryRangeV2Params,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
+				TError,
+				TData
+			>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
+		TError
+	>;
+} {
 	const queryOptions = getGetPublicDashboardPanelQueryRangeV2QueryOptions(
 		{ id, key },
 		params,
 		options,
 	);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getPublicDashboardPanelQueryRangeV2>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get query range result (v2)
+ * @summary Invalidates the {@link useGetPublicDashboardPanelQueryRangeV2} query
  */
 export const invalidateGetPublicDashboardPanelQueryRangeV2 = async (
 	queryClient: QueryClient,
@@ -2039,7 +2949,15 @@ export const listDashboardsForUserV2 = (
 export const getListDashboardsForUserV2QueryKey = (
 	params?: ListDashboardsForUserV2Params,
 ) => {
-	return [`/api/v2/users/me/dashboards`, ...(params ? [params] : [])] as const;
+	const queryKey = [
+		`/api/v2/users/me/dashboards`,
+		...(params ? [params] : []),
+	] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof listDashboardsForUserV2>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getListDashboardsForUserV2QueryOptions = <
@@ -2048,10 +2966,12 @@ export const getListDashboardsForUserV2QueryOptions = <
 >(
 	params?: ListDashboardsForUserV2Params,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof listDashboardsForUserV2>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listDashboardsForUserV2>>,
+				TError,
+				TData
+			>
 		>;
 	},
 ) => {
@@ -2068,7 +2988,13 @@ export const getListDashboardsForUserV2QueryOptions = <
 		Awaited<ReturnType<typeof listDashboardsForUserV2>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof listDashboardsForUserV2>>,
+			TError
+		>;
+	};
 };
 
 export type ListDashboardsForUserV2QueryResult = NonNullable<
@@ -2078,33 +3004,143 @@ export type ListDashboardsForUserV2QueryError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * Same as ListDashboardsV2 but personalized for the calling user: each dashboard carries the caller's `pinned` state, and pinned dashboards float to the top of the requested ordering. Supports the same filter DSL, sort, order, and pagination.
  * @summary List dashboards for the current user (v2)
  */
-
+export function useListDashboardsForUserV2<
+	TData = Awaited<ReturnType<typeof listDashboardsForUserV2>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params: undefined | ListDashboardsForUserV2Params,
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listDashboardsForUserV2>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listDashboardsForUserV2>>,
+					TError,
+					Awaited<ReturnType<typeof listDashboardsForUserV2>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listDashboardsForUserV2>>,
+		TError
+	>;
+};
+/**
+ * Same as ListDashboardsV2 but personalized for the calling user: each dashboard carries the caller's `pinned` state, and pinned dashboards float to the top of the requested ordering. Supports the same filter DSL, sort, order, and pagination.
+ * @summary List dashboards for the current user (v2)
+ */
 export function useListDashboardsForUserV2<
 	TData = Awaited<ReturnType<typeof listDashboardsForUserV2>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: ListDashboardsForUserV2Params,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof listDashboardsForUserV2>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listDashboardsForUserV2>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listDashboardsForUserV2>>,
+					TError,
+					Awaited<ReturnType<typeof listDashboardsForUserV2>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listDashboardsForUserV2>>,
+		TError
+	>;
+};
+/**
+ * Same as ListDashboardsV2 but personalized for the calling user: each dashboard carries the caller's `pinned` state, and pinned dashboards float to the top of the requested ordering. Supports the same filter DSL, sort, order, and pagination.
+ * @summary List dashboards for the current user (v2)
+ */
+export function useListDashboardsForUserV2<
+	TData = Awaited<ReturnType<typeof listDashboardsForUserV2>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params?: ListDashboardsForUserV2Params,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listDashboardsForUserV2>>,
+				TError,
+				TData
+			>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listDashboardsForUserV2>>,
+		TError
+	>;
+};
+/**
+ * Same as ListDashboardsV2 but personalized for the calling user: each dashboard carries the caller's `pinned` state, and pinned dashboards float to the top of the requested ordering. Supports the same filter DSL, sort, order, and pagination.
+ * @summary List dashboards for the current user (v2)
+ */
+export function useListDashboardsForUserV2<
+	TData = Awaited<ReturnType<typeof listDashboardsForUserV2>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params?: ListDashboardsForUserV2Params,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof listDashboardsForUserV2>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof listDashboardsForUserV2>>,
+		TError
+	>;
+} {
 	const queryOptions = getListDashboardsForUserV2QueryOptions(params, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof listDashboardsForUserV2>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary List dashboards for the current user (v2)
+ * @summary Invalidates the {@link useListDashboardsForUserV2} query
  */
 export const invalidateListDashboardsForUserV2 = async (
 	queryClient: QueryClient,
@@ -2134,6 +3170,9 @@ export const unpinDashboardV2 = (
 	});
 };
 
+export const getUnpinDashboardV2MutationKey = () =>
+	['unpinDashboardV2'] as const;
+
 export const getUnpinDashboardV2MutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -2141,16 +3180,16 @@ export const getUnpinDashboardV2MutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof unpinDashboardV2>>,
 		TError,
-		{ pathParams: UnpinDashboardV2PathParameters },
+		UnpinDashboardV2MutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof unpinDashboardV2>>,
 	TError,
-	{ pathParams: UnpinDashboardV2PathParameters },
+	UnpinDashboardV2MutationVariables,
 	TContext
 > => {
-	const mutationKey = ['unpinDashboardV2'];
+	const mutationKey = getUnpinDashboardV2MutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -2161,7 +3200,7 @@ export const getUnpinDashboardV2MutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof unpinDashboardV2>>,
-		{ pathParams: UnpinDashboardV2PathParameters }
+		UnpinDashboardV2MutationVariables
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -2176,27 +3215,34 @@ export type UnpinDashboardV2MutationResult = NonNullable<
 >;
 
 export type UnpinDashboardV2MutationError = ErrorType<RenderErrorResponseDTO>;
+export type UnpinDashboardV2MutationVariables = {
+	pathParams: UnpinDashboardV2PathParameters;
+};
 
 /**
+ * Removes the pin for the calling user. Idempotent — unpinning a dashboard that wasn't pinned still returns 204.
  * @summary Unpin a dashboard for the current user (v2)
  */
 export const useUnpinDashboardV2 = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof unpinDashboardV2>>,
-		TError,
-		{ pathParams: UnpinDashboardV2PathParameters },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof unpinDashboardV2>>,
+			TError,
+			UnpinDashboardV2MutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof unpinDashboardV2>>,
 	TError,
-	{ pathParams: UnpinDashboardV2PathParameters },
+	UnpinDashboardV2MutationVariables,
 	TContext
 > => {
-	return useMutation(getUnpinDashboardV2MutationOptions(options));
+	return useMutation(getUnpinDashboardV2MutationOptions(options), queryClient);
 };
 /**
  * Pins the dashboard for the calling user. A user can pin at most 10 dashboards; pinning when at the limit returns 409. Re-pinning an already-pinned dashboard is a no-op success.
@@ -2213,6 +3259,8 @@ export const pinDashboardV2 = (
 	});
 };
 
+export const getPinDashboardV2MutationKey = () => ['pinDashboardV2'] as const;
+
 export const getPinDashboardV2MutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -2220,16 +3268,16 @@ export const getPinDashboardV2MutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof pinDashboardV2>>,
 		TError,
-		{ pathParams: PinDashboardV2PathParameters },
+		PinDashboardV2MutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof pinDashboardV2>>,
 	TError,
-	{ pathParams: PinDashboardV2PathParameters },
+	PinDashboardV2MutationVariables,
 	TContext
 > => {
-	const mutationKey = ['pinDashboardV2'];
+	const mutationKey = getPinDashboardV2MutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -2240,7 +3288,7 @@ export const getPinDashboardV2MutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof pinDashboardV2>>,
-		{ pathParams: PinDashboardV2PathParameters }
+		PinDashboardV2MutationVariables
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -2255,25 +3303,32 @@ export type PinDashboardV2MutationResult = NonNullable<
 >;
 
 export type PinDashboardV2MutationError = ErrorType<RenderErrorResponseDTO>;
+export type PinDashboardV2MutationVariables = {
+	pathParams: PinDashboardV2PathParameters;
+};
 
 /**
+ * Pins the dashboard for the calling user. A user can pin at most 10 dashboards; pinning when at the limit returns 409. Re-pinning an already-pinned dashboard is a no-op success.
  * @summary Pin a dashboard for the current user (v2)
  */
 export const usePinDashboardV2 = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof pinDashboardV2>>,
-		TError,
-		{ pathParams: PinDashboardV2PathParameters },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof pinDashboardV2>>,
+			TError,
+			PinDashboardV2MutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof pinDashboardV2>>,
 	TError,
-	{ pathParams: PinDashboardV2PathParameters },
+	PinDashboardV2MutationVariables,
 	TContext
 > => {
-	return useMutation(getPinDashboardV2MutationOptions(options));
+	return useMutation(getPinDashboardV2MutationOptions(options), queryClient);
 };

@@ -42,7 +42,7 @@ function AllAttributes({
 	const [keyPopoverOpen, setKeyPopoverOpen] = useState<string | null>(null);
 	const [copiedKey, setCopiedKey] = useState<string | null>(null);
 	const [, copyToClipboard] = useCopyToClipboard();
-	const copyTimerRef = useRef<ReturnType<typeof setTimeout>>();
+	const copyTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
 	const {
 		data: attributesData,

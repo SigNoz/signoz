@@ -1,5 +1,5 @@
 import { isEqual } from 'lodash-es';
-import type { QueryKey } from 'react-query';
+import type { QueryKey } from '@tanstack/react-query';
 import type { StateCreator } from 'zustand';
 import type {
 	DashboardtypesGettableDashboardV2DTO,

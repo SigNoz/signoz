@@ -1,0 +1,93 @@
+.footerButton {
+	display: flex;
+	gap: 0.5rem;
+	margin-left: 6.2rem;
+	align-items: center;
+	font-weight: 400;
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+}
+
+.iconList {
+	display: flex;
+	gap: 1rem;
+	justify-content: flex-end;
+}
+
+.columnData {
+	font-size: 0.75rem;
+}
+
+.listData {
+	margin: 0.125rem;
+	padding: 0.313rem;
+	border: none;
+	font-style: normal;
+	font-weight: 400;
+	font-size: 0.75rem;
+	line-height: 1.25rem;
+}
+
+.expandedTable {
+	:global(.ant-table-tbody) > tr > td {
+		border: none;
+	}
+
+	:global(.ant-table-tbody) > tr:last-child > td {
+		border: none;
+	}
+
+	:global(.ant-table-content) {
+		background: #fafafa;
+	}
+
+	&.isDarkMode :global(.ant-table-content) {
+		background: #1d1d1d;
+	}
+}
+
+.alertContent {
+	font-weight: 400;
+	font-style: normal;
+	font-size: 0.75rem;
+	margin-bottom: 0.5rem;
+}
+
+.alertModalTitle {
+	font-weight: 600;
+	font-size: 0.875rem;
+	line-height: 1rem;
+}
+
+.listContainer {
+	margin-top: 3rem;
+}
+
+.lastActionColumn {
+	display: flex;
+	justify-content: center;
+	gap: 1.25rem;
+	align-items: center;
+}
+
+.modalButtonWrapper {
+	display: flex;
+	flex-direction: row-reverse;
+	gap: 0.625rem;
+}
+
+.modeAndConfig {
+	display: flex;
+	gap: 0.5rem;
+	justify-content: flex-end;
+	color: #d89614;
+	margin: 0.125rem;
+	padding: 0.313rem;
+}
+
+.saveConfig {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.938rem;
+	margin-top: 1.25rem;
+}

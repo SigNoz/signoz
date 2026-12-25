@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMutation } from 'react-query';
+import { useMutation } from '@tanstack/react-query';
 import { Button, Modal } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
@@ -33,8 +33,9 @@ function IntergrationsUninstallBar(
 	const { notifications } = useNotifications();
 	const [isModalOpen, setIsModalOpen] = useState(false);
 
-	const { mutate: uninstallIntegration, isLoading: isUninstallLoading } =
-		useMutation(unInstallIntegration, {
+	const { mutate: uninstallIntegration, isPending: isUninstallLoading } =
+		useMutation({
+			mutationFn: unInstallIntegration,
 			onSuccess: () => {
 				onUnInstallSuccess?.();
 				setIsModalOpen(false);
@@ -132,9 +133,5 @@ function IntergrationsUninstallBar(
 		</div>
 	);
 }
-
-IntergrationsUninstallBar.defaultProps = {
-	removeIntegrationTitle: 'Remove from SigNoz',
-};
 
 export default IntergrationsUninstallBar;

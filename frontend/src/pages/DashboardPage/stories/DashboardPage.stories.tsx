@@ -1,11 +1,11 @@
 import type { ComponentType } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { monaco } from 'lib/monaco/setup';
 import ROUTES from 'constants/routes';
 import { renderAtRoute } from '@/storybook/renderAtRoute';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
+import { findCodeEditorView } from '@/storybook/play/codeEditor';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
@@ -600,18 +600,8 @@ export const JsonDurationRejected: Story = {
 export const JsonAppliedToast: Story = {
 	play: async ({ canvasElement, args }): Promise<void> => {
 		await openJsonEditor(canvasElement);
-		await waitFor(
-			() => {
-				if (monaco.editor.getModels().length === 0) {
-					throw new Error('Monaco has not mounted');
-				}
-			},
-			{ timeout: 20000 },
-		);
-		// Typing into Monaco's hidden textarea never reaches its model in this runner.
-		monaco.editor
-			.getModels()[0]
-			.applyEdits([{ range: new monaco.Range(1, 1, 1, 1), text: ' ' }]);
+		const view = await findCodeEditorView();
+		view.dispatch({ changes: { from: 0, insert: ' ' } });
 		await waitFor(() =>
 			expect(screen.getByTestId('json-editor-apply')).not.toHaveAttribute(
 				'aria-disabled',

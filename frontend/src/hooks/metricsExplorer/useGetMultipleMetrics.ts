@@ -1,4 +1,8 @@
-import { useQueries, UseQueryOptions, UseQueryResult } from 'react-query';
+import {
+	useQueries,
+	UseQueryOptions,
+	UseQueryResult,
+} from '@tanstack/react-query';
 import {
 	getGetMetricMetadataQueryKey,
 	getMetricMetadata,
@@ -9,7 +13,7 @@ type QueryResult = UseQueryResult<GetMetricMetadata200, Error>;
 
 type UseGetMultipleMetrics = (
 	metricNames: string[],
-	options?: UseQueryOptions<GetMetricMetadata200, Error>,
+	options?: Omit<UseQueryOptions<GetMetricMetadata200, Error>, 'queryKey'>,
 	headers?: Record<string, string>,
 ) => QueryResult[];
 
@@ -17,13 +21,14 @@ export const useGetMultipleMetrics: UseGetMultipleMetrics = (
 	metricNames,
 	options,
 ) =>
-	useQueries(
-		metricNames.map(
+	useQueries({
+		queries: metricNames.map(
 			(metricName) =>
 				({
 					queryKey: getGetMetricMetadataQueryKey({
 						metricName,
 					}),
+
 					queryFn: ({ signal }) =>
 						getMetricMetadata(
 							{
@@ -31,7 +36,8 @@ export const useGetMultipleMetrics: UseGetMultipleMetrics = (
 							},
 							signal,
 						),
+
 					...options,
 				}) as UseQueryOptions<GetMetricMetadata200, Error>,
 		),
-	);
+	});

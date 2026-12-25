@@ -6,23 +6,19 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import ReactDragListView from 'react-drag-listview';
 import { ResizeCallbackData } from 'react-resizable';
 import { Table } from 'antd';
 import type { ColumnsType } from 'antd/lib/table';
 import cx from 'classnames';
-import { dragColumnParams } from 'hooks/useDragColumns/configs';
 import { getColumnWidth, RowData } from 'lib/query/createTableColumnsFromQuery';
 import { debounce, set } from 'lodash-es';
 
 import ResizableHeader from './ResizableHeader';
-import { DragSpanStyle } from './styles';
 import { ResizeTableProps } from './types';
 
 // eslint-disable-next-line sonarjs/cognitive-complexity
 function ResizeTable({
 	columns,
-	onDragColumn,
 	pagination,
 	columnWidths,
 	onColumnWidthsChange,
@@ -64,19 +60,12 @@ function ResizeTable({
 		() =>
 			columnsData.map((col, index) => ({
 				...col,
-				...(onDragColumn && {
-					title: (
-						<DragSpanStyle className="dragHandler" data-testid="drag-column-title">
-							{col?.title?.toString() || ''}
-						</DragSpanStyle>
-					),
-				}),
 				onHeaderCell: (column: ColumnsType<unknown>[number]): unknown => ({
 					width: column.width,
 					onResize: handleResize(index),
 				}),
 			})) as ColumnsType<any>,
-		[columnsData, onDragColumn, handleResize],
+		[columnsData, handleResize],
 	);
 
 	const tableParams = useMemo(() => {
@@ -146,17 +135,7 @@ function ResizeTable({
 		}
 	}, [mergedColumns, updateAllColumnWidths, onColumnWidthsChange]);
 
-	return onDragColumn ? (
-		<ReactDragListView.DragColumn {...dragColumnParams} onDragEnd={onDragColumn}>
-			<Table {...tableParams} />
-		</ReactDragListView.DragColumn>
-	) : (
-		<Table {...tableParams} />
-	);
+	return <Table {...tableParams} />;
 }
-
-ResizeTable.defaultProps = {
-	onDragColumn: undefined,
-};
 
 export default ResizeTable;

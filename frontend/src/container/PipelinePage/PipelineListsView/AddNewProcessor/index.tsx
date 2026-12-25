@@ -10,18 +10,20 @@ import {
 } from 'types/api/pipeline/def';
 import { v4 } from 'uuid';
 
-import { ModalButtonWrapper } from '../styles';
 import { getEditedDataSource, getRecordIndex } from '../utils';
 import { DEFAULT_PROCESSOR_TYPE, processorFields } from './config';
 import TypeSelect from './FormFields/TypeSelect';
 import ProcessorForm from './ProcessorForm';
+import listStyles from 'container/PipelinePage/PipelineListsView/PipelineListsView.module.scss';
+
+const DEFAULT_EXPANDED_PIPELINE_DATA = {} as PipelineData;
 
 function AddNewProcessor({
 	isActionType,
 	setActionType,
 	selectedProcessorData,
 	setShowSaveButton,
-	expandedPipelineData,
+	expandedPipelineData = DEFAULT_EXPANDED_PIPELINE_DATA,
 	setExpandedPipelineData,
 }: AddNewProcessorProps): JSX.Element {
 	const [form] = Form.useForm();
@@ -192,7 +194,7 @@ function AddNewProcessor({
 				/>
 
 				<Form.Item>
-					<ModalButtonWrapper>
+					<div className={listStyles.modalButtonWrapper}>
 						<Button
 							key="submit"
 							type="primary"
@@ -204,17 +206,12 @@ function AddNewProcessor({
 						<Button key="cancel" onClick={onCancelModal}>
 							{t('cancel')}
 						</Button>
-					</ModalButtonWrapper>
+					</div>
 				</Form.Item>
 			</Form>
 		</Modal>
 	);
 }
-
-AddNewProcessor.defaultProps = {
-	selectedProcessorData: undefined,
-	expandedPipelineData: {},
-};
 
 interface AddNewProcessorProps {
 	isActionType: string;

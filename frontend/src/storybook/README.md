@@ -97,7 +97,7 @@ props.
 
 | Component               | What it holds                                                         | What the runner chooses               |
 | ----------------------- | --------------------------------------------------------------------- | ------------------------------------- |
-| `app/AppProviders`      | Helmet, nuqs, theme, timezone, react-query, redux, `AppContext`         | store, query client, nuqs adapter, `AppContext` |
+| `app/AppProviders`      | nuqs, theme, timezone, react-query, `AppContext`                        | query client, nuqs adapter, `AppContext` |
 | `app/AppShell`          | antd config, router, cmd-K, notifications, the error modal              | router, the overlays beside the routes |
 | `app/AppPageProviders`  | resource attributes, query builder, hotkeys, the layout, preferences    | the layout, a fixed query-builder context |
 
@@ -115,7 +115,7 @@ Storybook fills the seams with:
 
 - `AppContext` from `tests/fixtures/appContextMock`, the same fixture the jest
   suite uses, so a story and a test see the same user, license and flags.
-- A fresh react-query client and redux store per story: no cache or state bleed.
+- A fresh react-query client per story: no cache or state bleed.
 - `nuqs` on its testing adapter, so query-param state lives in memory and never
   touches the iframe URL.
 - A clock frozen at the instant `.storybook/preview-head.html` names, so chart
@@ -177,7 +177,7 @@ export const Elsewhere: Story = {
 		signoz: {
 			route: '/home?relativeTime=1h',
 			appContext: { featureFlags: [] },
-			reduxState: { globalTime: { ... } },
+			appTime: { minTime, maxTime, selectedTime: '30m' },
 			theme: 'light',
 		},
 		msw: {
@@ -355,16 +355,9 @@ rather than a story that fails at render:
 
 | Module                | Replacement                        | Why                                        |
 | --------------------- | ---------------------------------- | ------------------------------------------ |
-| `store`               | `mocks/store.mock.ts`              | the singleton answers from the story's store |
 | `api/common/logEvent` | `mocks/logEvent.mock.ts`           | analytics never leave the iframe           |
 | `constants/env`       | `mocks/env.mock.ts`                | pins the API origin the handlers answer on |
 | `@signozhq/ui/tooltip` | `mocks/tooltip.mock.tsx`          | the Tooltips control, see below             |
-
-`store` is the redux singleton, not the provider. A story mounts its own store,
-but around a dozen modules read `store.getState()` directly, and one of them,
-`lib/getStartEndRangeTime`, is how every query decides the time range it asks
-for. Without the alias those modules answer from a store no story seeded, so the
-time picker shows one range and the data covers another.
 
 Mocks use `fn()` from `storybook/test`, so a play function can assert on them:
 

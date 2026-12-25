@@ -1,6 +1,4 @@
-import { QueryClient, QueryClientProvider } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { screen, userEvent } from 'tests/test-utils';
 import { RuletypesRuleTypeDTO } from 'api/generated/services/sigNoz.schemas';
@@ -9,7 +7,6 @@ import {
 	initialClickHouseData,
 	initialQueryPromQLData,
 } from 'constants/queryBuilder';
-import store from 'store';
 import { TestRouter } from 'tests/router';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { EQueryType } from 'types/common/dashboard';
@@ -40,19 +37,6 @@ jest.mock('uplot', () => {
 		default: uplotMock,
 	};
 });
-jest.mock('react-redux', () => ({
-	...jest.requireActual('react-redux'),
-	useSelector: (): any => ({
-		globalTime: {
-			selectedTime: {
-				startTime: 1713734400000,
-				endTime: 1713738000000,
-			},
-			maxTime: 1713738000000,
-			minTime: 1713734400000,
-		},
-	}),
-}));
 jest.mock(
 	'container/FormAlertRules/QuerySection',
 	() =>
@@ -131,15 +115,13 @@ const queryClient = new QueryClient({
 });
 const renderQuerySection = (search = ''): ReturnType<typeof render> =>
 	render(
-		<Provider store={store}>
-			<QueryClientProvider client={queryClient}>
-				<TestRouter initialRoute={`/alerts/new${search}`}>
-					<CreateAlertProvider initialAlertType={AlertTypes.METRICS_BASED_ALERT}>
-						<QuerySection />
-					</CreateAlertProvider>
-				</TestRouter>
-			</QueryClientProvider>
-		</Provider>,
+		<QueryClientProvider client={queryClient}>
+			<TestRouter initialRoute={`/alerts/new${search}`}>
+				<CreateAlertProvider initialAlertType={AlertTypes.METRICS_BASED_ALERT}>
+					<QuerySection />
+				</CreateAlertProvider>
+			</TestRouter>
+		</QueryClientProvider>,
 	);
 
 const METRICS_TEXT = 'Metrics';
@@ -435,15 +417,13 @@ describe('QuerySection', () => {
 		});
 
 		render(
-			<Provider store={store}>
-				<QueryClientProvider client={queryClient}>
-					<TestRouter>
-						<CreateAlertProvider initialAlertType={AlertTypes.LOGS_BASED_ALERT}>
-							<QuerySection />
-						</CreateAlertProvider>
-					</TestRouter>
-				</QueryClientProvider>
-			</Provider>,
+			<QueryClientProvider client={queryClient}>
+				<TestRouter>
+					<CreateAlertProvider initialAlertType={AlertTypes.LOGS_BASED_ALERT}>
+						<QuerySection />
+					</CreateAlertProvider>
+				</TestRouter>
+			</QueryClientProvider>,
 		);
 
 		const changeToQueryBuilderButton = screen.getByTestId(
@@ -489,15 +469,13 @@ describe('QuerySection', () => {
 		});
 
 		render(
-			<Provider store={store}>
-				<QueryClientProvider client={queryClient}>
-					<TestRouter>
-						<CreateAlertProvider initialAlertType={AlertTypes.TRACES_BASED_ALERT}>
-							<QuerySection />
-						</CreateAlertProvider>
-					</TestRouter>
-				</QueryClientProvider>
-			</Provider>,
+			<QueryClientProvider client={queryClient}>
+				<TestRouter>
+					<CreateAlertProvider initialAlertType={AlertTypes.TRACES_BASED_ALERT}>
+						<QuerySection />
+					</CreateAlertProvider>
+				</TestRouter>
+			</QueryClientProvider>,
 		);
 
 		const changeToQueryBuilderButton = screen.getByTestId(

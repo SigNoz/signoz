@@ -4,15 +4,19 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useQuery } from 'react-query';
+import { useQuery } from '@tanstack/react-query';
 import type {
+	DataTag,
+	DefinedInitialDataOptions,
+	DefinedUseQueryResult,
 	InvalidateOptions,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
+	UndefinedInitialDataOptions,
 	UseQueryOptions,
 	UseQueryResult,
-} from 'react-query';
+} from '@tanstack/react-query';
 
 import type {
 	GetFieldsKeys200,
@@ -62,7 +66,12 @@ export const getFieldsKeys = (
 };
 
 export const getGetFieldsKeysQueryKey = (params?: GetFieldsKeysParams) => {
-	return [`/api/v1/fields/keys`, ...(params ? [params] : [])] as const;
+	const queryKey = [`/api/v1/fields/keys`, ...(params ? [params] : [])] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getFieldsKeys>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetFieldsKeysQueryOptions = <
@@ -71,10 +80,8 @@ export const getGetFieldsKeysQueryOptions = <
 >(
 	params?: GetFieldsKeysParams,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getFieldsKeys>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getFieldsKeys>>, TError, TData>
 		>;
 	},
 ) => {
@@ -90,7 +97,13 @@ export const getGetFieldsKeysQueryOptions = <
 		Awaited<ReturnType<typeof getFieldsKeys>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getFieldsKeys>>,
+			TError
+		>;
+	};
 };
 
 export type GetFieldsKeysQueryResult = NonNullable<
@@ -99,33 +112,111 @@ export type GetFieldsKeysQueryResult = NonNullable<
 export type GetFieldsKeysQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint returns field keys
  * @summary Get field keys
  */
-
+export function useGetFieldsKeys<
+	TData = Awaited<ReturnType<typeof getFieldsKeys>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params: undefined | GetFieldsKeysParams,
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getFieldsKeys>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getFieldsKeys>>,
+					TError,
+					Awaited<ReturnType<typeof getFieldsKeys>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFieldsKeys>>, TError>;
+};
+/**
+ * This endpoint returns field keys
+ * @summary Get field keys
+ */
 export function useGetFieldsKeys<
 	TData = Awaited<ReturnType<typeof getFieldsKeys>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: GetFieldsKeysParams,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getFieldsKeys>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getFieldsKeys>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getFieldsKeys>>,
+					TError,
+					Awaited<ReturnType<typeof getFieldsKeys>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFieldsKeys>>, TError>;
+};
+/**
+ * This endpoint returns field keys
+ * @summary Get field keys
+ */
+export function useGetFieldsKeys<
+	TData = Awaited<ReturnType<typeof getFieldsKeys>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params?: GetFieldsKeysParams,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getFieldsKeys>>, TError, TData>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFieldsKeys>>, TError>;
+};
+/**
+ * This endpoint returns field keys
+ * @summary Get field keys
+ */
+export function useGetFieldsKeys<
+	TData = Awaited<ReturnType<typeof getFieldsKeys>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params?: GetFieldsKeysParams,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getFieldsKeys>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFieldsKeys>>, TError>;
+} {
 	const queryOptions = getGetFieldsKeysQueryOptions(params, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getFieldsKeys>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get field keys
+ * @summary Invalidates the {@link useGetFieldsKeys} query
  */
 export const invalidateGetFieldsKeys = async (
 	queryClient: QueryClient,
@@ -157,7 +248,15 @@ export const getFieldsValues = (
 };
 
 export const getGetFieldsValuesQueryKey = (params?: GetFieldsValuesParams) => {
-	return [`/api/v1/fields/values`, ...(params ? [params] : [])] as const;
+	const queryKey = [
+		`/api/v1/fields/values`,
+		...(params ? [params] : []),
+	] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getFieldsValues>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetFieldsValuesQueryOptions = <
@@ -166,10 +265,8 @@ export const getGetFieldsValuesQueryOptions = <
 >(
 	params?: GetFieldsValuesParams,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getFieldsValues>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getFieldsValues>>, TError, TData>
 		>;
 	},
 ) => {
@@ -185,7 +282,13 @@ export const getGetFieldsValuesQueryOptions = <
 		Awaited<ReturnType<typeof getFieldsValues>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getFieldsValues>>,
+			TError
+		>;
+	};
 };
 
 export type GetFieldsValuesQueryResult = NonNullable<
@@ -194,33 +297,127 @@ export type GetFieldsValuesQueryResult = NonNullable<
 export type GetFieldsValuesQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint returns field values
  * @summary Get field values
  */
-
+export function useGetFieldsValues<
+	TData = Awaited<ReturnType<typeof getFieldsValues>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params: undefined | GetFieldsValuesParams,
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getFieldsValues>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getFieldsValues>>,
+					TError,
+					Awaited<ReturnType<typeof getFieldsValues>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getFieldsValues>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns field values
+ * @summary Get field values
+ */
 export function useGetFieldsValues<
 	TData = Awaited<ReturnType<typeof getFieldsValues>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: GetFieldsValuesParams,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getFieldsValues>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getFieldsValues>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getFieldsValues>>,
+					TError,
+					Awaited<ReturnType<typeof getFieldsValues>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getFieldsValues>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns field values
+ * @summary Get field values
+ */
+export function useGetFieldsValues<
+	TData = Awaited<ReturnType<typeof getFieldsValues>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params?: GetFieldsValuesParams,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getFieldsValues>>, TError, TData>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getFieldsValues>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns field values
+ * @summary Get field values
+ */
+export function useGetFieldsValues<
+	TData = Awaited<ReturnType<typeof getFieldsValues>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params?: GetFieldsValuesParams,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getFieldsValues>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getFieldsValues>>,
+		TError
+	>;
+} {
 	const queryOptions = getGetFieldsValuesQueryOptions(params, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getFieldsValues>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get field values
+ * @summary Invalidates the {@link useGetFieldsValues} query
  */
 export const invalidateGetFieldsValues = async (
 	queryClient: QueryClient,

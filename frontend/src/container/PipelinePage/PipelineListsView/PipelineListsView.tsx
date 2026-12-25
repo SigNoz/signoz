@@ -5,15 +5,14 @@ import React, {
 	useRef,
 	useState,
 } from 'react';
-import { DndProvider } from 'react-dnd';
-import { HTML5Backend } from 'react-dnd-html5-backend';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert, Plus } from '@signozhq/icons';
-import { Card, Form, Modal, Table } from 'antd';
+import { Card, Form, Modal, Table, Button } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import type { ExpandableConfig } from 'antd/es/table/interface';
 import logEvent from 'api/common/logEvent';
 import savePipeline from 'api/pipeline/post';
+import SortableTable from 'components/DraggableTableRow/SortableTable';
 import { useNotifications } from 'hooks/useNotifications';
 import { isEqual, isUndefined } from 'lodash-es';
 import cloneDeep from 'lodash-es/cloneDeep';
@@ -36,12 +35,6 @@ import { pipelineColumns } from './config';
 import ModeAndConfiguration from './ModeAndConfiguration';
 import PipelineExpanView from './PipelineExpandView';
 import SaveConfigButton from './SaveConfigButton';
-import {
-	AlertContentWrapper,
-	AlertModalTitle,
-	Container,
-	FooterButton,
-} from './styles';
 import DragAction from './TableComponents/DragAction';
 import PipelineActions from './TableComponents/PipelineActions';
 import PreviewAction from './TableComponents/PipelineActions/components/PreviewAction';
@@ -58,6 +51,7 @@ import {
 } from './utils';
 
 import './styles.scss';
+import listStyles from 'container/PipelinePage/PipelineListsView/PipelineListsView.module.scss';
 
 function PipelinesListEmptyState(): JSX.Element {
 	const { t } = useTranslation(['pipeline']);
@@ -181,9 +175,9 @@ function PipelineListsView({
 			className,
 		}: AlertMessage) => {
 			modal.confirm({
-				title: <AlertModalTitle>{title}</AlertModalTitle>,
+				title: <h1 className={listStyles.alertModalTitle}>{title}</h1>,
 				icon: <CircleAlert size="xl" className="modal-icon-container" />,
-				content: <AlertContentWrapper>{descrition}</AlertContentWrapper>,
+				content: <div className={listStyles.alertContent}>{descrition}</div>,
 				okText: (
 					<span className={`${className}-ok-text`} data-testid="pipeline-alert-ok">
 						{buttontext}
@@ -419,13 +413,14 @@ function PipelineListsView({
 	const footer = useCallback((): JSX.Element | undefined => {
 		if (isEditingActionMode) {
 			return (
-				<FooterButton
+				<Button
+					className={listStyles.footerButton}
 					type="link"
 					onClick={addNewPipelineHandler}
 					icon={<Plus size="lg" />}
 				>
 					{t('add_new_pipeline')}
-				</FooterButton>
+				</Button>
 			);
 		}
 		return undefined;
@@ -539,15 +534,13 @@ function PipelineListsView({
 		setExpandedRowKeys([]);
 	}, [prevPipelineData, setActionMode]);
 
-	const onRowHandler = (
-		_data: PipelineData,
-		index?: number,
-	): React.HTMLAttributes<unknown> =>
-		({
-			index,
-			moveRow: movePipelineRow,
-			'data-testid': 'pipeline-row',
-		}) as React.HTMLAttributes<unknown>;
+	const onRowHandler = (): React.HTMLAttributes<unknown> =>
+		({ 'data-testid': 'pipeline-row' }) as React.HTMLAttributes<unknown>;
+
+	const rowKeys = useMemo(
+		() => visibleCurrPipelines.map((pipeline) => String(pipeline.id)),
+		[visibleCurrPipelines],
+	);
 
 	const expandableConfig: ExpandableConfig<PipelineData> = {
 		expandedRowKeys,
@@ -589,12 +582,16 @@ function PipelineListsView({
 			{prevPipelineData?.length > 0 || currPipelineData?.length > 0 ? (
 				<>
 					<PipelinesSearchSection setPipelineSearchValue={setPipelineSearchValue} />
-					<Container>
+					<div className={listStyles.listContainer}>
 						<ModeAndConfiguration
 							isActionMode={isActionMode}
 							version={pipelineData?.version}
 						/>
-						<DndProvider backend={HTML5Backend}>
+						<SortableTable
+							rowKeys={rowKeys}
+							disabled={!isEditingActionMode}
+							onMove={movePipelineRow}
+						>
 							<Table
 								rowKey="id"
 								columns={columns}
@@ -606,7 +603,7 @@ function PipelineListsView({
 								footer={footer}
 								pagination={false}
 							/>
-						</DndProvider>
+						</SortableTable>
 						{isEditingActionMode && (
 							<SaveConfigButton
 								showSaveButton={Boolean(showSaveButton)}
@@ -614,12 +611,12 @@ function PipelineListsView({
 								onCancelConfigurationHandler={onCancelConfigurationHandler}
 							/>
 						)}
-					</Container>
+					</div>
 				</>
 			) : (
-				<Container>
+				<div className={listStyles.listContainer}>
 					<PipelinesListEmptyState />
-				</Container>
+				</div>
 			)}
 		</>
 	);

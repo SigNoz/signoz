@@ -7,9 +7,7 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import { useMutation } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import { useMutation } from '@tanstack/react-query';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import {
 	closestCenter,
@@ -38,6 +36,7 @@ import { USER_PREFERENCES } from 'constants/userPreferences';
 import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
 import { useKeyboardHotkeys } from 'hooks/hotkeys/useKeyboardHotkeys';
 import { useIsAuditLogsAvailable } from 'hooks/auditLogs/useIsAuditLogsAvailable';
+import { useAppVersion } from 'hooks/useAppVersion';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import { useNotifications } from 'hooks/useNotifications';
@@ -62,8 +61,6 @@ import {
 } from '@signozhq/icons';
 import { Dropdown, type DropdownItemType } from '@signozhq/ui/dropdown';
 import { useAppContext } from 'providers/App/App';
-import { AppState } from 'store/reducers';
-import AppReducer from 'types/reducer/app';
 import { USER_ROLES } from 'types/roles';
 import { checkVersionState, isModifierKeyPressed } from 'utils/app';
 import { showErrorNotification } from 'utils/error';
@@ -129,10 +126,8 @@ function SortableFilter({ item }: { item: SidebarItem }): JSX.Element {
 function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 	const { openCmdK } = useCmdK();
 	const { pathname, search } = useAppLocation();
-	const { currentVersion, latestVersion, isCurrentVersionError } = useSelector<
-		AppState,
-		AppReducer
-	>((state) => state.app);
+	const { currentVersion, latestVersion, isCurrentVersionError } =
+		useAppVersion();
 
 	const {
 		user,
@@ -148,14 +143,12 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 
 	const { notifications } = useNotifications();
 
-	const { mutate: updateUserPreferenceMutation } = useMutation(
-		updateUserPreference,
-		{
-			onError: (error: Error) => {
-				showErrorNotification(notifications, error);
-			},
+	const { mutate: updateUserPreferenceMutation } = useMutation({
+		mutationFn: updateUserPreference,
+		onError: (error: Error) => {
+			showErrorNotification(notifications, error);
 		},
-	);
+	});
 
 	const [helpSupportDropdownMenuItems, setHelpSupportDropdownMenuItems] =
 		useState<(SidebarItem | DropdownSeparator)[]>(

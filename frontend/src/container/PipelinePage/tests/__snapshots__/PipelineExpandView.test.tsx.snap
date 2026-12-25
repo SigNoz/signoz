@@ -2,39 +2,17 @@
 
 exports[`PipelinePage should render PipelineExpandView section 1`] = `
 <DocumentFragment>
-  .c1 {
-  margin: 0.125rem;
-  padding: 0.313rem;
-  border: none;
-  font-style: normal;
-  font-weight: 400;
-  font-size: 0.75rem;
-  line-height: 1.25rem;
-}
-
-.c0 .ant-table-tbody > tr > td {
-  border: none;
-}
-
-.c0 .ant-table-tbody > tr:last-child > td {
-  border: none;
-}
-
-.c0 .ant-table-content {
-  background: #1d1d1d;
-}
-
-<div
-    class="ant-table-wrapper c0 css-dev-only-do-not-override-2i2tap"
+  <div
+    class="ant-table-wrapper css-dev-only-do-not-override-2i2tap"
   >
     <div
-      class="ant-spin-nested-loading css-dev-only-do-not-override-2i2tap"
+      class="ant-spin-nested-loading css-dev-only-do-not-override-mncuj7"
     >
       <div
         class="ant-spin-container"
       >
         <div
-          class="ant-table ant-table-small"
+          class="ant-table ant-table-small css-dev-only-do-not-override-mncuj7"
           data-testid="pipeline-expand-view"
         >
           <div
@@ -57,7 +35,6 @@ exports[`PipelinePage should render PipelineExpandView section 1`] = `
                   <tr
                     class="ant-table-row ant-table-row-level-0"
                     data-row-key="grokusecommon"
-                    draggable="true"
                   >
                     <td
                       class="ant-table-cell"
@@ -72,7 +49,7 @@ exports[`PipelinePage should render PipelineExpandView section 1`] = `
                         data-text-transform="uppercase"
                         data-trigger-disabled=""
                         data-variant="solid"
-                        id="base-ui-:r1:"
+                        id="base-ui-_r_1_"
                       >
                         <span
                           class="_badge__label_1wurm_141"
@@ -86,9 +63,7 @@ exports[`PipelinePage should render PipelineExpandView section 1`] = `
                       class="ant-table-cell"
                       style="text-align: left;"
                     >
-                      <div
-                        class="c1"
-                      >
+                      <div>
                         grok use common asd
                       </div>
                     </td>
@@ -96,7 +71,6 @@ exports[`PipelinePage should render PipelineExpandView section 1`] = `
                   <tr
                     class="ant-table-row ant-table-row-level-0"
                     data-row-key="renameauth"
-                    draggable="true"
                   >
                     <td
                       class="ant-table-cell"
@@ -111,7 +85,7 @@ exports[`PipelinePage should render PipelineExpandView section 1`] = `
                         data-text-transform="uppercase"
                         data-trigger-disabled=""
                         data-variant="solid"
-                        id="base-ui-:r3:"
+                        id="base-ui-_r_3_"
                       >
                         <span
                           class="_badge__label_1wurm_141"
@@ -125,9 +99,7 @@ exports[`PipelinePage should render PipelineExpandView section 1`] = `
                       class="ant-table-cell"
                       style="text-align: left;"
                     >
-                      <div
-                        class="c1"
-                      >
+                      <div>
                         rename auth
                       </div>
                     </td>
@@ -135,7 +107,6 @@ exports[`PipelinePage should render PipelineExpandView section 1`] = `
                   <tr
                     class="ant-table-row ant-table-row-level-0"
                     data-row-key="jsonparser"
-                    draggable="true"
                   >
                     <td
                       class="ant-table-cell"
@@ -150,7 +121,7 @@ exports[`PipelinePage should render PipelineExpandView section 1`] = `
                         data-text-transform="uppercase"
                         data-trigger-disabled=""
                         data-variant="solid"
-                        id="base-ui-:r5:"
+                        id="base-ui-_r_5_"
                       >
                         <span
                           class="_badge__label_1wurm_141"
@@ -164,9 +135,7 @@ exports[`PipelinePage should render PipelineExpandView section 1`] = `
                       class="ant-table-cell"
                       style="text-align: left;"
                     >
-                      <div
-                        class="c1"
-                      >
+                      <div>
                         json parser
                       </div>
                     </td>

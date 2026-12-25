@@ -3,7 +3,7 @@ import { useAppLocation } from 'lib/router/useAppLocation';
 import { QueryParams } from 'constants/query';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import useUrlQuery from 'hooks/useUrlQuery';
-import { encode } from 'js-base64';
+import { encodeBase64 } from 'utils/base64';
 
 import { ResourceContext } from './context';
 import {
@@ -58,7 +58,7 @@ function ResourceProvider({ children }: Props): JSX.Element {
 		(queries: IResourceAttribute[]): void => {
 			urlQuery.set(
 				QueryParams.resourceAttributes,
-				encode(JSON.stringify(queries)),
+				encodeBase64(JSON.stringify(queries)),
 			);
 			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
 			safeNavigate(generatedUrl);

@@ -1,5 +1,3 @@
-// eslint-disable-next-line no-restricted-imports
-import { Provider, useSelector } from 'react-redux';
 import { render } from '@testing-library/react';
 import {
 	fireEvent,
@@ -13,7 +11,7 @@ import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import MockQueryClientProvider from 'providers/test/MockQueryClientProvider';
 import TimezoneProvider from 'providers/Timezone';
-import store from 'store';
+import { setAppTime } from 'tests/appTime';
 import { TestRouter } from 'tests/router';
 
 import '@testing-library/jest-dom';
@@ -32,11 +30,6 @@ jest.mock('hooks/useResourceAttribute', () =>
 		queries: [],
 	})),
 );
-
-jest.mock('react-redux', () => ({
-	...jest.requireActual('react-redux'),
-	useSelector: jest.fn(),
-}));
 
 jest.spyOn(appContextHooks, 'useAppContext').mockReturnValue({
 	user: {
@@ -62,23 +55,21 @@ jest.spyOn(appContextHooks, 'useAppContext').mockReturnValue({
 	},
 } as any);
 
-function Exceptions({ initUrl }: { initUrl?: string }): JSX.Element {
+function Exceptions({
+	initUrl = '/exceptions',
+}: {
+	initUrl?: string;
+}): JSX.Element {
 	return (
 		<TestRouter initialRoute={initUrl ?? '/exceptions'}>
 			<TimezoneProvider>
-				<Provider store={store}>
-					<MockQueryClientProvider>
-						<AllErrors />
-					</MockQueryClientProvider>
-				</Provider>
+				<MockQueryClientProvider>
+					<AllErrors />
+				</MockQueryClientProvider>
 			</TimezoneProvider>
 		</TestRouter>
 	);
 }
-
-Exceptions.defaultProps = {
-	initUrl: '/exceptions',
-};
 
 const BASE_URL = ENVIRONMENT.baseURL;
 const listErrorsURL = `${BASE_URL}/api/v1/listErrors`;
@@ -88,11 +79,7 @@ const postListErrorsSpy = jest.fn();
 
 describe('Exceptions - All Errors', () => {
 	beforeEach(() => {
-		(useSelector as jest.Mock).mockReturnValue({
-			maxTime: 1000,
-			minTime: 0,
-			loading: false,
-		});
+		setAppTime({ minTime: 0, maxTime: 1000, loading: false });
 		server.use(
 			rest.post(listErrorsURL, async (req, res, ctx) => {
 				const body = await req.json();

@@ -3,13 +3,11 @@ import {
 	type ContextStateDTOTime,
 } from '@signozhq/noz-client';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
-import { defaultGlobalTimeStore } from 'store/globalTime/globalTimeStore';
 import { render } from 'tests/test-utils';
 
 import DateTimeSelection from '../index';
 
 const HOUR_MS = 60 * 60 * 1000;
-const initialTimeState = defaultGlobalTimeStore.getState();
 
 function pageTime(): ContextStateDTOTime | undefined {
 	return snapshotAssistantContext({
@@ -19,17 +17,9 @@ function pageTime(): ContextStateDTOTime | undefined {
 }
 
 describe('DateTimeSelectionV2 - assistant page time', () => {
-	beforeEach(() => {
-		defaultGlobalTimeStore.setState({ selectedTime: '1h' });
-	});
-
-	afterEach(() => {
-		defaultGlobalTimeStore.setState(initialTimeState, true);
-	});
-
 	it('adds the global time to the page', () => {
 		render(<DateTimeSelection showAutoRefresh={false} />, undefined, {
-			initialRoute: '/services',
+			initialRoute: '/services?relativeTime=1h',
 		});
 
 		const time = pageTime();

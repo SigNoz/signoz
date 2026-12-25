@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@signozhq/ui/toast';
 import {
 	useCreateSavedView,
@@ -71,9 +71,9 @@ export function useSavedViewActions(
 	});
 	const preferenceSlice = usePreferenceSlice(source);
 
-	const { mutateAsync: createSavedView, isLoading: isCreating } =
+	const { mutateAsync: createSavedView, isPending: isCreating } =
 		useCreateSavedView();
-	const { mutateAsync: updateSavedView, isLoading: isUpdating } =
+	const { mutateAsync: updateSavedView, isPending: isUpdating } =
 		useUpdateSavedView();
 
 	const invalidateViews = useCallback(

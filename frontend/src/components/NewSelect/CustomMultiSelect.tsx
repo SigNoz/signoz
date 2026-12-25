@@ -6,7 +6,7 @@ import React, {
 	useRef,
 	useState,
 } from 'react';
-import { Virtuoso } from 'react-virtuoso';
+import VirtualList from 'components/VirtualList/VirtualList';
 import {
 	ArrowDown,
 	ArrowLeft,
@@ -1548,22 +1548,25 @@ const CustomMultiSelect: React.FC<CustomMultiSelectProps> = ({
 		// Determine if ALL option should be shown
 		const showAllOption = enableAllSelection && !searchText;
 
-		// Initialize optionIndex based on whether the ALL option is shown
-		// If ALL option is shown, it gets index 0, and other options start at index 1
-		let optionIndex = showAllOption ? 1 : 0;
+		// The ALL option takes index 0 when it is shown.
+		const firstOptionIndex = showAllOption ? 1 : 0;
 
-		// Helper function to map options with index tracking
-		const mapOptions = (options: OptionData[]): React.ReactNode =>
-			options.map((option) => {
-				const optionValue = option.value || '';
-				const result = renderOptionWithIndex(
+		// Indexes follow the keyboard order: every option, not only the mounted ones.
+		const renderOptionsFrom =
+			(startIndex: number) =>
+			(index: number, option: OptionData): React.ReactNode =>
+				renderOptionWithIndex(
 					option,
-					selectedValues.includes(optionValue),
-					optionIndex,
+					selectedValues.includes(option.value || ''),
+					startIndex + index,
 				);
-				optionIndex += 1;
-				return result;
-			});
+
+		let nextSectionIndex = firstOptionIndex + enhancedNonSectionOptions.length;
+		const sections = sectionOptions.map((section) => {
+			const startIndex = nextSectionIndex;
+			nextSectionIndex += section.options?.length ?? 0;
+			return { ...section, startIndex };
+		});
 
 		const customMenu = (
 			<div
@@ -1657,25 +1660,20 @@ const CustomMultiSelect: React.FC<CustomMultiSelectProps> = ({
 				{/* Non-section options when not searching */}
 				{enhancedNonSectionOptions.length > 0 && (
 					<div className="no-section-options">
-						<Virtuoso
-							style={{
-								minHeight: Math.min(300, enhancedNonSectionOptions.length * 40),
-								maxHeight: enhancedNonSectionOptions.length * 40,
-							}}
+						<VirtualList
+							style={{ height: Math.min(300, enhancedNonSectionOptions.length * 40) }}
+							estimatedItemSize={40}
+							data-testid="custom-multiselect-options"
 							data={enhancedNonSectionOptions}
-							itemContent={(index, item): React.ReactNode =>
-								mapOptions([item]) as unknown as React.ReactElement
-							}
-							totalCount={enhancedNonSectionOptions.length}
-							itemSize={(): number => 40}
+							itemContent={renderOptionsFrom(firstOptionIndex)}
 							overscan={5}
 						/>
 					</div>
 				)}
 
 				{/* Section options when not searching */}
-				{sectionOptions.length > 0 &&
-					sectionOptions.map((section) =>
+				{sections.length > 0 &&
+					sections.map((section) =>
 						!isEmpty(section.options) ? (
 							<div className="select-group" key={section.label}>
 								<div className="group-label" role="heading" aria-level={2}>
@@ -1699,17 +1697,11 @@ const CustomMultiSelect: React.FC<CustomMultiSelectProps> = ({
 									)}
 								</div>
 								<div role="group" aria-label={`${section.label} options`}>
-									<Virtuoso
-										style={{
-											minHeight: Math.min(300, (section.options?.length || 0) * 40),
-											maxHeight: (section.options?.length || 0) * 40,
-										}}
+									<VirtualList
+										style={{ height: Math.min(300, (section.options?.length || 0) * 40) }}
+										estimatedItemSize={40}
 										data={section.options || []}
-										itemContent={(index, item): React.ReactNode =>
-											mapOptions([item]) as unknown as React.ReactElement
-										}
-										totalCount={section.options?.length || 0}
-										itemSize={(): number => 40}
+										itemContent={renderOptionsFrom(section.startIndex)}
 										overscan={5}
 									/>
 								</div>
@@ -1910,7 +1902,7 @@ const CustomMultiSelect: React.FC<CustomMultiSelectProps> = ({
 	// Custom Tag Render (needs significant updates)
 	const tagRender = useCallback(
 		(props: CustomTagProps): React.ReactElement => {
-			const { label: labelProp, value, closable, onClose } = props;
+			const { label: labelProp, value, closable, onClose, isMaxTag } = props;
 
 			const label = showLabels
 				? findOptionLabel(options, value) || labelProp
@@ -1920,6 +1912,14 @@ const CustomMultiSelect: React.FC<CustomMultiSelectProps> = ({
 			if (allOptionShown) {
 				// Don't render a visible tag - will be shown as placeholder
 				return <div style={{ display: 'none' }} />;
+			}
+
+			if (isMaxTag) {
+				return (
+					<span className="ant-select-selection-item">
+						<span className="ant-select-selection-item-content">{labelProp}</span>
+					</span>
+				);
 			}
 
 			// If not isAllSelected, render individual tags using previous logic
@@ -1932,20 +1932,6 @@ const CustomMultiSelect: React.FC<CustomMultiSelectProps> = ({
 
 				const isActive = index === activeChipIndex;
 				const isSelected = selectedChips.includes(index);
-
-				const isPlusNTag =
-					typeof value === 'string' &&
-					value.startsWith('+') &&
-					!selectedValues.includes(value);
-
-				if (isPlusNTag) {
-					// Render the "+N more" tag as before
-					return (
-						<div className="ant-select-selection-item">
-							<span className="ant-select-selection-item-content">{label}</span>
-						</div>
-					);
-				}
 
 				// Check visibility based on original selectedValues length and maxTagCount
 				const visibleCount =

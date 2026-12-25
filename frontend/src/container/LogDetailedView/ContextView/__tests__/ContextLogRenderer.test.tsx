@@ -1,6 +1,3 @@
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
-import { VirtuosoMockContext } from 'react-virtuoso';
 import {
 	act,
 	render,
@@ -17,7 +14,6 @@ import { ErrorModalProvider } from 'providers/ErrorModalProvider';
 import { QueryBuilderContext } from 'providers/QueryBuilder';
 import MockQueryClientProvider from 'providers/test/MockQueryClientProvider';
 import TimezoneProvider from 'providers/Timezone';
-import store from 'store';
 import { TestRouter } from 'tests/router';
 import { QueryRangePayload } from 'types/api/metrics/getQueryRange';
 import { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
@@ -29,6 +25,7 @@ import {
 	mockQueryRangeResponse,
 	mockTagFilter,
 } from './mockData';
+import { mockVirtualListLayout } from 'tests/virtualListLayout';
 
 // Mock the useContextLogData hook
 const mockHandleRunQuery = jest.fn();
@@ -76,35 +73,31 @@ const renderContextLogRenderer = (): RenderResult => {
 	return render(
 		<TestRouter>
 			<TimezoneProvider>
-				<Provider store={store}>
-					<ErrorModalProvider>
-						<MockQueryClientProvider>
-							<QueryBuilderContext.Provider
-								value={
-									{
-										currentQuery: initialQueriesMap.traces,
-										handleRunQuery: mockHandleRunQuery,
-									} as any
-								}
-							>
-								<VirtuosoMockContext.Provider
-									value={{ viewportHeight: 300, itemHeight: 50 }}
-								>
-									<ContextLogRenderer
-										isEdit={defaultProps.isEdit}
-										query={defaultProps.query}
-										log={defaultProps.log}
-										filters={defaultProps.filters}
-									/>
-								</VirtuosoMockContext.Provider>
-							</QueryBuilderContext.Provider>
-						</MockQueryClientProvider>
-					</ErrorModalProvider>
-				</Provider>
+				<ErrorModalProvider>
+					<MockQueryClientProvider>
+						<QueryBuilderContext.Provider
+							value={
+								{
+									currentQuery: initialQueriesMap.traces,
+									handleRunQuery: mockHandleRunQuery,
+								} as any
+							}
+						>
+							<ContextLogRenderer
+								isEdit={defaultProps.isEdit}
+								query={defaultProps.query}
+								log={defaultProps.log}
+								filters={defaultProps.filters}
+							/>
+						</QueryBuilderContext.Provider>
+					</MockQueryClientProvider>
+				</ErrorModalProvider>
 			</TimezoneProvider>
 		</TestRouter>,
 	);
 };
+
+mockVirtualListLayout({ viewportHeight: 1000, itemHeight: 24 });
 
 describe('ContextLogRenderer', () => {
 	let capturedQueryRangePayload: QueryRangePayload;
@@ -202,6 +195,13 @@ describe('ContextLogRenderer', () => {
 			expectedOpChange: { before: string; after: string },
 		): Promise<void> => {
 			const initialQuery = (initialPayload.compositeQuery as any).queries[0].spec;
+
+			// Disabled until the first page loads
+			await waitFor(() =>
+				expect(
+					screen.getAllByRole('button', { name: /load more/i })[buttonIndex],
+				).toBeEnabled(),
+			);
 
 			// Click the load more button (previous or next)
 			await act(async () => {

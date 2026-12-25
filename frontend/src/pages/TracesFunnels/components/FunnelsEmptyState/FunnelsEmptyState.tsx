@@ -52,8 +52,4 @@ function FunnelsEmptyState({
 	);
 }
 
-FunnelsEmptyState.defaultProps = {
-	onCreateFunnel: undefined,
-};
-
 export default FunnelsEmptyState;

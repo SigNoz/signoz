@@ -1,11 +1,4 @@
-import {
-	ReactNode,
-	Suspense,
-	useCallback,
-	useEffect,
-	useMemo,
-	useState,
-} from 'react';
+import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet } from 'react-router';
 import * as Sentry from '@sentry/react';
 import getLocalStorageApi from 'api/browser/localstorage/get';
@@ -14,6 +7,7 @@ import logEvent from 'api/common/logEvent';
 import AppPageProviders from 'app/AppPageProviders';
 import AppShell from 'app/AppShell';
 import AppLoading from 'components/AppLoading/AppLoading';
+import LazyBoundary from 'components/LazyBoundary';
 import { CmdKPalette } from 'components/cmdKPalette/cmdKPalette';
 import { ShiftHoldOverlayController } from 'components/ShiftOverlay/ShiftHoldOverlayController';
 import Spinner from 'components/Spinner';
@@ -350,11 +344,6 @@ function App(): JSX.Element {
 						if (isExpectedRequestFailure(hint?.originalException)) {
 							return null;
 						}
-						// Ignore benign Monaco cancellation errors (name 'Canceled').
-						if (error?.name === 'Canceled') {
-							return null;
-						}
-
 						// Drop the event if its level is 'warning' or 'info'
 						if (event.level === 'warning' || event.level === 'info') {
 							return null;
@@ -434,9 +423,9 @@ function App(): JSX.Element {
 			>
 				<PrivateRoute>
 					<AppPageProviders layout={appLayout}>
-						<Suspense fallback={<Spinner size="large" tip="Loading..." />}>
+						<LazyBoundary fallback={<Spinner size="large" tip="Loading..." />}>
 							<Outlet context={enabledRouteKeys} />
-						</Suspense>
+						</LazyBoundary>
 					</AppPageProviders>
 				</PrivateRoute>
 			</AppShell>

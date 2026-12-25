@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { QueryFunctionContext, useQuery } from 'react-query';
+import { QueryFunctionContext, useQuery } from '@tanstack/react-query';
 import { Spin, Table, Tooltip } from 'antd';
 import { Info, Loader } from '@signozhq/icons';
 import { Switch } from '@signozhq/ui/switch';
@@ -83,7 +83,7 @@ function TopErrors({
 			getQueryRangeV5(queryPayload, signal),
 		enabled: !!queryPayload,
 		staleTime: 0,
-		cacheTime: 0,
+		gcTime: 0,
 	});
 
 	const topErrorsColumnsConfig = useMemo(() => getTopErrorsColumnsConfig(), []);

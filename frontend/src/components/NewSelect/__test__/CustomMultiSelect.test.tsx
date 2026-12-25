@@ -1,28 +1,19 @@
-import { VirtuosoMockContext } from 'react-virtuoso';
 import {
 	fireEvent,
 	render,
-	RenderResult,
 	screen,
 	userEvent,
 	waitFor,
 	within,
 } from 'tests/test-utils';
+import { mockVirtualListLayout } from 'tests/virtualListLayout';
 
 import CustomMultiSelect from '../CustomMultiSelect';
 
 // Mock scrollIntoView which isn't available in JSDOM
 window.HTMLElement.prototype.scrollIntoView = jest.fn();
 
-// Helper function to render with VirtuosoMockContext
-const renderWithVirtuoso = (component: React.ReactElement): RenderResult =>
-	render(
-		<VirtuosoMockContext.Provider
-			value={{ viewportHeight: 300, itemHeight: 100 }}
-		>
-			{component}
-		</VirtuosoMockContext.Provider>,
-	);
+mockVirtualListLayout({ viewportHeight: 300, itemHeight: 100 });
 
 // Mock options data
 const mockOptions = [
@@ -51,7 +42,7 @@ const mockGroupedOptions = [
 describe('CustomMultiSelect Component', () => {
 	it('renders with placeholder', () => {
 		const handleChange = jest.fn();
-		renderWithVirtuoso(
+		render(
 			<CustomMultiSelect
 				placeholder="Select multiple options"
 				options={mockOptions}
@@ -66,9 +57,7 @@ describe('CustomMultiSelect Component', () => {
 
 	it('opens dropdown when clicked', async () => {
 		const handleChange = jest.fn();
-		renderWithVirtuoso(
-			<CustomMultiSelect options={mockOptions} onChange={handleChange} />,
-		);
+		render(<CustomMultiSelect options={mockOptions} onChange={handleChange} />);
 
 		// Click to open the dropdown
 		const selectElement = screen.getByRole('combobox');
@@ -87,7 +76,7 @@ describe('CustomMultiSelect Component', () => {
 		const handleChange = jest.fn();
 
 		// Start with option1 already selected
-		renderWithVirtuoso(
+		render(
 			<CustomMultiSelect
 				options={mockOptions}
 				onChange={handleChange}
@@ -114,7 +103,7 @@ describe('CustomMultiSelect Component', () => {
 
 	it('selects ALL options when ALL is clicked', async () => {
 		const handleChange = jest.fn();
-		renderWithVirtuoso(
+		render(
 			<CustomMultiSelect
 				options={mockOptions}
 				onChange={handleChange}
@@ -147,7 +136,7 @@ describe('CustomMultiSelect Component', () => {
 	});
 
 	it('displays selected options as tags', async () => {
-		renderWithVirtuoso(
+		render(
 			<CustomMultiSelect options={mockOptions} value={['option1', 'option2']} />,
 		);
 
@@ -159,7 +148,7 @@ describe('CustomMultiSelect Component', () => {
 	it('removes a tag when clicked', async () => {
 		const user = userEvent.setup();
 		const handleChange = jest.fn();
-		renderWithVirtuoso(
+		render(
 			<CustomMultiSelect
 				options={mockOptions}
 				value={['option1', 'option2']}
@@ -179,7 +168,7 @@ describe('CustomMultiSelect Component', () => {
 
 	it('filters options when searching', async () => {
 		const user = userEvent.setup();
-		renderWithVirtuoso(<CustomMultiSelect options={mockOptions} />);
+		render(<CustomMultiSelect options={mockOptions} />);
 
 		// Open dropdown
 		const selectElement = screen.getByRole('combobox');
@@ -199,7 +188,7 @@ describe('CustomMultiSelect Component', () => {
 	});
 
 	it('renders grouped options correctly', async () => {
-		renderWithVirtuoso(<CustomMultiSelect options={mockGroupedOptions} />);
+		render(<CustomMultiSelect options={mockGroupedOptions} />);
 
 		// Open dropdown
 		const selectElement = screen.getByRole('combobox');
@@ -217,7 +206,7 @@ describe('CustomMultiSelect Component', () => {
 	});
 
 	it('shows loading state', () => {
-		renderWithVirtuoso(<CustomMultiSelect options={mockOptions} loading />);
+		render(<CustomMultiSelect options={mockOptions} loading />);
 
 		// Open dropdown
 		const selectElement = screen.getByRole('combobox');
@@ -228,7 +217,7 @@ describe('CustomMultiSelect Component', () => {
 	});
 
 	it('shows error message', () => {
-		renderWithVirtuoso(
+		render(
 			<CustomMultiSelect
 				options={mockOptions}
 				errorMessage="Test error message"
@@ -244,9 +233,7 @@ describe('CustomMultiSelect Component', () => {
 	});
 
 	it('shows no data message', () => {
-		renderWithVirtuoso(
-			<CustomMultiSelect options={[]} noDataMessage="No data available" />,
-		);
+		render(<CustomMultiSelect options={[]} noDataMessage="No data available" />);
 
 		// Open dropdown
 		const selectElement = screen.getByRole('combobox');
@@ -257,7 +244,7 @@ describe('CustomMultiSelect Component', () => {
 	});
 
 	it('shows "ALL" tag when all options are selected', () => {
-		renderWithVirtuoso(
+		render(
 			<CustomMultiSelect
 				options={mockOptions}
 				value={['option1', 'option2', 'option3']}
@@ -272,7 +259,7 @@ describe('CustomMultiSelect Component', () => {
 	describe('section visibility when ALL is selected', () => {
 		it('keeps group headers visible when every grouped value is selected', async () => {
 			const user = userEvent.setup();
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockGroupedOptions}
 					value={['g1-option1', 'g1-option2', 'g2-option1', 'g2-option2']}
@@ -289,7 +276,7 @@ describe('CustomMultiSelect Component', () => {
 
 		it('keeps every grouped option visible within its section when all are selected', async () => {
 			const user = userEvent.setup();
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockGroupedOptions}
 					value={['g1-option1', 'g1-option2', 'g2-option1', 'g2-option2']}
@@ -317,7 +304,7 @@ describe('CustomMultiSelect Component', () => {
 
 		it('keeps group headers visible when value is the ALL sentinel', async () => {
 			const user = userEvent.setup();
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockGroupedOptions}
 					value={'__ALL__' as unknown as string[]}
@@ -331,5 +318,25 @@ describe('CustomMultiSelect Component', () => {
 				expect(screen.getByText('Group 2')).toBeInTheDocument();
 			});
 		});
+	});
+
+	it('numbers an option by its place in the list, also when it mounts after a scroll', async () => {
+		const options = Array.from({ length: 50 }, (_, index) => ({
+			label: `Option ${index}`,
+			value: `option${index}`,
+		}));
+		render(<CustomMultiSelect options={options} enableAllSelection={false} />);
+		fireEvent.mouseDown(screen.getByRole('combobox'));
+
+		const first = await screen.findByText('Option 0');
+		expect(first).toBeInTheDocument();
+		const scroller = screen.getByTestId('custom-multiselect-options');
+		scroller.scrollTop = scroller.scrollHeight;
+		fireEvent.scroll(scroller);
+
+		expect(screen.getByTestId('option-item-option49')).toHaveAttribute(
+			'id',
+			'option-49',
+		);
 	});
 });

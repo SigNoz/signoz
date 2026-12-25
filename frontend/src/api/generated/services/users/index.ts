@@ -4,18 +4,22 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from 'react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
+	DataTag,
+	DefinedInitialDataOptions,
+	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
+	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from 'react-query';
+} from '@tanstack/react-query';
 
 import type {
 	AuthtypesPostableUserDTO,
@@ -86,17 +90,24 @@ export const getMyUserDeprecated = (signal?: AbortSignal) => {
 };
 
 export const getGetMyUserDeprecatedQueryKey = () => {
-	return [`/api/v1/user/me`] as const;
+	const queryKey = [`/api/v1/user/me`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getMyUserDeprecated>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetMyUserDeprecatedQueryOptions = <
 	TData = Awaited<ReturnType<typeof getMyUserDeprecated>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: UseQueryOptions<
-		Awaited<ReturnType<typeof getMyUserDeprecated>>,
-		TError,
-		TData
+	query?: Partial<
+		UseQueryOptions<
+			Awaited<ReturnType<typeof getMyUserDeprecated>>,
+			TError,
+			TData
+		>
 	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
@@ -111,7 +122,13 @@ export const getGetMyUserDeprecatedQueryOptions = <
 		Awaited<ReturnType<typeof getMyUserDeprecated>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getMyUserDeprecated>>,
+			TError
+		>;
+	};
 };
 
 export type GetMyUserDeprecatedQueryResult = NonNullable<
@@ -120,24 +137,136 @@ export type GetMyUserDeprecatedQueryResult = NonNullable<
 export type GetMyUserDeprecatedQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint is deprecated and always fails. Use GET /api/v2/users/me instead.
  * @deprecated
  * @summary Get my user
  */
-
 export function useGetMyUserDeprecated<
 	TData = Awaited<ReturnType<typeof getMyUserDeprecated>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(options?: {
-	query?: UseQueryOptions<
+>(
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getMyUserDeprecated>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getMyUserDeprecated>>,
+					TError,
+					Awaited<ReturnType<typeof getMyUserDeprecated>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
 		Awaited<ReturnType<typeof getMyUserDeprecated>>,
-		TError,
-		TData
+		TError
 	>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+};
+/**
+ * This endpoint is deprecated and always fails. Use GET /api/v2/users/me instead.
+ * @deprecated
+ * @summary Get my user
+ */
+export function useGetMyUserDeprecated<
+	TData = Awaited<ReturnType<typeof getMyUserDeprecated>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getMyUserDeprecated>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getMyUserDeprecated>>,
+					TError,
+					Awaited<ReturnType<typeof getMyUserDeprecated>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getMyUserDeprecated>>,
+		TError
+	>;
+};
+/**
+ * This endpoint is deprecated and always fails. Use GET /api/v2/users/me instead.
+ * @deprecated
+ * @summary Get my user
+ */
+export function useGetMyUserDeprecated<
+	TData = Awaited<ReturnType<typeof getMyUserDeprecated>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getMyUserDeprecated>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getMyUserDeprecated>>,
+		TError
+	>;
+};
+/**
+ * This endpoint is deprecated and always fails. Use GET /api/v2/users/me instead.
+ * @deprecated
+ * @summary Get my user
+ */
+export function useGetMyUserDeprecated<
+	TData = Awaited<ReturnType<typeof getMyUserDeprecated>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getMyUserDeprecated>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getMyUserDeprecated>>,
+		TError
+	>;
+} {
 	const queryOptions = getGetMyUserDeprecatedQueryOptions(options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getMyUserDeprecated>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
@@ -145,7 +274,7 @@ export function useGetMyUserDeprecated<
 
 /**
  * @deprecated
- * @summary Get my user
+ * @summary Invalidates the {@link useGetMyUserDeprecated} query
  */
 export const invalidateGetMyUserDeprecated = async (
 	queryClient: QueryClient,
@@ -176,6 +305,8 @@ export const forgotPassword = (
 	});
 };
 
+export const getForgotPasswordMutationKey = () => ['forgotPassword'] as const;
+
 export const getForgotPasswordMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -183,16 +314,16 @@ export const getForgotPasswordMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof forgotPassword>>,
 		TError,
-		{ data?: BodyType<TypesPostableForgotPasswordDTO> },
+		ForgotPasswordMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof forgotPassword>>,
 	TError,
-	{ data?: BodyType<TypesPostableForgotPasswordDTO> },
+	ForgotPasswordMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['forgotPassword'];
+	const mutationKey = getForgotPasswordMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -203,7 +334,7 @@ export const getForgotPasswordMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof forgotPassword>>,
-		{ data?: BodyType<TypesPostableForgotPasswordDTO> }
+		ForgotPasswordMutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -220,27 +351,34 @@ export type ForgotPasswordMutationBody =
 	| BodyType<TypesPostableForgotPasswordDTO>
 	| undefined;
 export type ForgotPasswordMutationError = ErrorType<RenderErrorResponseDTO>;
+export type ForgotPasswordMutationVariables = {
+	data?: BodyType<TypesPostableForgotPasswordDTO>;
+};
 
 /**
+ * This endpoint initiates the forgot password flow by sending a reset password email
  * @summary Forgot password
  */
 export const useForgotPassword = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof forgotPassword>>,
-		TError,
-		{ data?: BodyType<TypesPostableForgotPasswordDTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof forgotPassword>>,
+			TError,
+			ForgotPasswordMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof forgotPassword>>,
 	TError,
-	{ data?: BodyType<TypesPostableForgotPasswordDTO> },
+	ForgotPasswordMutationVariables,
 	TContext
 > => {
-	return useMutation(getForgotPasswordMutationOptions(options));
+	return useMutation(getForgotPasswordMutationOptions(options), queryClient);
 };
 /**
  * This endpoint resets the password using a single use reset password token
@@ -259,6 +397,8 @@ export const resetPassword = (
 	});
 };
 
+export const getResetPasswordMutationKey = () => ['resetPassword'] as const;
+
 export const getResetPasswordMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -266,16 +406,16 @@ export const getResetPasswordMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof resetPassword>>,
 		TError,
-		{ data?: BodyType<TypesPostableResetPasswordDTO> },
+		ResetPasswordMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof resetPassword>>,
 	TError,
-	{ data?: BodyType<TypesPostableResetPasswordDTO> },
+	ResetPasswordMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['resetPassword'];
+	const mutationKey = getResetPasswordMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -286,7 +426,7 @@ export const getResetPasswordMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof resetPassword>>,
-		{ data?: BodyType<TypesPostableResetPasswordDTO> }
+		ResetPasswordMutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -303,27 +443,34 @@ export type ResetPasswordMutationBody =
 	| BodyType<TypesPostableResetPasswordDTO>
 	| undefined;
 export type ResetPasswordMutationError = ErrorType<RenderErrorResponseDTO>;
+export type ResetPasswordMutationVariables = {
+	data?: BodyType<TypesPostableResetPasswordDTO>;
+};
 
 /**
+ * This endpoint resets the password using a single use reset password token
  * @summary Reset password
  */
 export const useResetPassword = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof resetPassword>>,
-		TError,
-		{ data?: BodyType<TypesPostableResetPasswordDTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof resetPassword>>,
+			TError,
+			ResetPasswordMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof resetPassword>>,
 	TError,
-	{ data?: BodyType<TypesPostableResetPasswordDTO> },
+	ResetPasswordMutationVariables,
 	TContext
 > => {
-	return useMutation(getResetPasswordMutationOptions(options));
+	return useMutation(getResetPasswordMutationOptions(options), queryClient);
 };
 /**
  * This endpoint verifies whether a reset password token exists and is not expired
@@ -342,6 +489,9 @@ export const verifyResetPasswordToken = (
 	});
 };
 
+export const getVerifyResetPasswordTokenMutationKey = () =>
+	['verifyResetPasswordToken'] as const;
+
 export const getVerifyResetPasswordTokenMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -349,16 +499,16 @@ export const getVerifyResetPasswordTokenMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof verifyResetPasswordToken>>,
 		TError,
-		{ data?: BodyType<TypesPostableVerifyResetPasswordTokenDTO> },
+		VerifyResetPasswordTokenMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof verifyResetPasswordToken>>,
 	TError,
-	{ data?: BodyType<TypesPostableVerifyResetPasswordTokenDTO> },
+	VerifyResetPasswordTokenMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['verifyResetPasswordToken'];
+	const mutationKey = getVerifyResetPasswordTokenMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -369,7 +519,7 @@ export const getVerifyResetPasswordTokenMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof verifyResetPasswordToken>>,
-		{ data?: BodyType<TypesPostableVerifyResetPasswordTokenDTO> }
+		VerifyResetPasswordTokenMutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -387,27 +537,37 @@ export type VerifyResetPasswordTokenMutationBody =
 	| undefined;
 export type VerifyResetPasswordTokenMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type VerifyResetPasswordTokenMutationVariables = {
+	data?: BodyType<TypesPostableVerifyResetPasswordTokenDTO>;
+};
 
 /**
+ * This endpoint verifies whether a reset password token exists and is not expired
  * @summary Verify a reset password token
  */
 export const useVerifyResetPasswordToken = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof verifyResetPasswordToken>>,
-		TError,
-		{ data?: BodyType<TypesPostableVerifyResetPasswordTokenDTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof verifyResetPasswordToken>>,
+			TError,
+			VerifyResetPasswordTokenMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof verifyResetPasswordToken>>,
 	TError,
-	{ data?: BodyType<TypesPostableVerifyResetPasswordTokenDTO> },
+	VerifyResetPasswordTokenMutationVariables,
 	TContext
 > => {
-	return useMutation(getVerifyResetPasswordTokenMutationOptions(options));
+	return useMutation(
+		getVerifyResetPasswordTokenMutationOptions(options),
+		queryClient,
+	);
 };
 /**
  * This endpoint returns the users having the role by role id
@@ -427,7 +587,12 @@ export const getUsersByRoleID = (
 export const getGetUsersByRoleIDQueryKey = ({
 	id,
 }: GetUsersByRoleIDPathParameters) => {
-	return [`/api/v2/roles/${id}/users`] as const;
+	const queryKey = [`/api/v2/roles/${id}/users`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getUsersByRoleID>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetUsersByRoleIDQueryOptions = <
@@ -436,10 +601,8 @@ export const getGetUsersByRoleIDQueryOptions = <
 >(
 	{ id }: GetUsersByRoleIDPathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getUsersByRoleID>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getUsersByRoleID>>, TError, TData>
 		>;
 	},
 ) => {
@@ -460,7 +623,13 @@ export const getGetUsersByRoleIDQueryOptions = <
 		Awaited<ReturnType<typeof getUsersByRoleID>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getUsersByRoleID>>,
+			TError
+		>;
+	};
 };
 
 export type GetUsersByRoleIDQueryResult = NonNullable<
@@ -469,33 +638,127 @@ export type GetUsersByRoleIDQueryResult = NonNullable<
 export type GetUsersByRoleIDQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint returns the users having the role by role id
  * @summary Get users by role id
  */
-
+export function useGetUsersByRoleID<
+	TData = Awaited<ReturnType<typeof getUsersByRoleID>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetUsersByRoleIDPathParameters,
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getUsersByRoleID>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getUsersByRoleID>>,
+					TError,
+					Awaited<ReturnType<typeof getUsersByRoleID>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getUsersByRoleID>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns the users having the role by role id
+ * @summary Get users by role id
+ */
+export function useGetUsersByRoleID<
+	TData = Awaited<ReturnType<typeof getUsersByRoleID>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetUsersByRoleIDPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getUsersByRoleID>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getUsersByRoleID>>,
+					TError,
+					Awaited<ReturnType<typeof getUsersByRoleID>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getUsersByRoleID>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns the users having the role by role id
+ * @summary Get users by role id
+ */
+export function useGetUsersByRoleID<
+	TData = Awaited<ReturnType<typeof getUsersByRoleID>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetUsersByRoleIDPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getUsersByRoleID>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getUsersByRoleID>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns the users having the role by role id
+ * @summary Get users by role id
+ */
 export function useGetUsersByRoleID<
 	TData = Awaited<ReturnType<typeof getUsersByRoleID>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetUsersByRoleIDPathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getUsersByRoleID>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getUsersByRoleID>>, TError, TData>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getUsersByRoleID>>,
+		TError
+	>;
+} {
 	const queryOptions = getGetUsersByRoleIDQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getUsersByRoleID>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get users by role id
+ * @summary Invalidates the {@link useGetUsersByRoleID} query
  */
 export const invalidateGetUsersByRoleID = async (
 	queryClient: QueryClient,
@@ -527,6 +790,8 @@ export const createUserRole = (
 	});
 };
 
+export const getCreateUserRoleMutationKey = () => ['createUserRole'] as const;
+
 export const getCreateUserRoleMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -534,16 +799,16 @@ export const getCreateUserRoleMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createUserRole>>,
 		TError,
-		{ data?: BodyType<AuthtypesPostableUserRoleDTO> },
+		CreateUserRoleMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createUserRole>>,
 	TError,
-	{ data?: BodyType<AuthtypesPostableUserRoleDTO> },
+	CreateUserRoleMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['createUserRole'];
+	const mutationKey = getCreateUserRoleMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -554,7 +819,7 @@ export const getCreateUserRoleMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createUserRole>>,
-		{ data?: BodyType<AuthtypesPostableUserRoleDTO> }
+		CreateUserRoleMutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -571,27 +836,34 @@ export type CreateUserRoleMutationBody =
 	| BodyType<AuthtypesPostableUserRoleDTO>
 	| undefined;
 export type CreateUserRoleMutationError = ErrorType<RenderErrorResponseDTO>;
+export type CreateUserRoleMutationVariables = {
+	data?: BodyType<AuthtypesPostableUserRoleDTO>;
+};
 
 /**
+ * This endpoint assigns a role to a user
  * @summary Create user role
  */
 export const useCreateUserRole = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof createUserRole>>,
-		TError,
-		{ data?: BodyType<AuthtypesPostableUserRoleDTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof createUserRole>>,
+			TError,
+			CreateUserRoleMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof createUserRole>>,
 	TError,
-	{ data?: BodyType<AuthtypesPostableUserRoleDTO> },
+	CreateUserRoleMutationVariables,
 	TContext
 > => {
-	return useMutation(getCreateUserRoleMutationOptions(options));
+	return useMutation(getCreateUserRoleMutationOptions(options), queryClient);
 };
 /**
  * This endpoint revokes a role from a user
@@ -608,6 +880,8 @@ export const deleteUserRole = (
 	});
 };
 
+export const getDeleteUserRoleMutationKey = () => ['deleteUserRole'] as const;
+
 export const getDeleteUserRoleMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -615,16 +889,16 @@ export const getDeleteUserRoleMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteUserRole>>,
 		TError,
-		{ pathParams: DeleteUserRolePathParameters },
+		DeleteUserRoleMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteUserRole>>,
 	TError,
-	{ pathParams: DeleteUserRolePathParameters },
+	DeleteUserRoleMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['deleteUserRole'];
+	const mutationKey = getDeleteUserRoleMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -635,7 +909,7 @@ export const getDeleteUserRoleMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteUserRole>>,
-		{ pathParams: DeleteUserRolePathParameters }
+		DeleteUserRoleMutationVariables
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -650,27 +924,34 @@ export type DeleteUserRoleMutationResult = NonNullable<
 >;
 
 export type DeleteUserRoleMutationError = ErrorType<RenderErrorResponseDTO>;
+export type DeleteUserRoleMutationVariables = {
+	pathParams: DeleteUserRolePathParameters;
+};
 
 /**
+ * This endpoint revokes a role from a user
  * @summary Delete user role
  */
 export const useDeleteUserRole = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof deleteUserRole>>,
-		TError,
-		{ pathParams: DeleteUserRolePathParameters },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof deleteUserRole>>,
+			TError,
+			DeleteUserRoleMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof deleteUserRole>>,
 	TError,
-	{ pathParams: DeleteUserRolePathParameters },
+	DeleteUserRoleMutationVariables,
 	TContext
 > => {
-	return useMutation(getDeleteUserRoleMutationOptions(options));
+	return useMutation(getDeleteUserRoleMutationOptions(options), queryClient);
 };
 /**
  * This endpoint gets an existing user role
@@ -688,7 +969,12 @@ export const getUserRole = (
 };
 
 export const getGetUserRoleQueryKey = ({ id }: GetUserRolePathParameters) => {
-	return [`/api/v2/user_roles/${id}`] as const;
+	const queryKey = [`/api/v2/user_roles/${id}`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getUserRole>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetUserRoleQueryOptions = <
@@ -697,10 +983,8 @@ export const getGetUserRoleQueryOptions = <
 >(
 	{ id }: GetUserRolePathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getUserRole>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getUserRole>>, TError, TData>
 		>;
 	},
 ) => {
@@ -721,7 +1005,9 @@ export const getGetUserRoleQueryOptions = <
 		Awaited<ReturnType<typeof getUserRole>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserRole>>, TError>;
+	};
 };
 
 export type GetUserRoleQueryResult = NonNullable<
@@ -730,33 +1016,107 @@ export type GetUserRoleQueryResult = NonNullable<
 export type GetUserRoleQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint gets an existing user role
  * @summary Get user role
  */
-
+export function useGetUserRole<
+	TData = Awaited<ReturnType<typeof getUserRole>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetUserRolePathParameters,
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getUserRole>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getUserRole>>,
+					TError,
+					Awaited<ReturnType<typeof getUserRole>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserRole>>, TError>;
+};
+/**
+ * This endpoint gets an existing user role
+ * @summary Get user role
+ */
+export function useGetUserRole<
+	TData = Awaited<ReturnType<typeof getUserRole>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetUserRolePathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getUserRole>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getUserRole>>,
+					TError,
+					Awaited<ReturnType<typeof getUserRole>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserRole>>, TError>;
+};
+/**
+ * This endpoint gets an existing user role
+ * @summary Get user role
+ */
+export function useGetUserRole<
+	TData = Awaited<ReturnType<typeof getUserRole>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetUserRolePathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getUserRole>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserRole>>, TError>;
+};
+/**
+ * This endpoint gets an existing user role
+ * @summary Get user role
+ */
 export function useGetUserRole<
 	TData = Awaited<ReturnType<typeof getUserRole>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetUserRolePathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getUserRole>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getUserRole>>, TError, TData>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserRole>>, TError>;
+} {
 	const queryOptions = getGetUserRoleQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserRole>>, TError>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get user role
+ * @summary Invalidates the {@link useGetUserRole} query
  */
 export const invalidateGetUserRole = async (
 	queryClient: QueryClient,
@@ -784,14 +1144,21 @@ export const listUsers = (signal?: AbortSignal) => {
 };
 
 export const getListUsersQueryKey = () => {
-	return [`/api/v2/users`] as const;
+	const queryKey = [`/api/v2/users`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof listUsers>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getListUsersQueryOptions = <
 	TData = Awaited<ReturnType<typeof listUsers>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData>;
+	query?: Partial<
+		UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData>
+	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
 
@@ -805,7 +1172,9 @@ export const getListUsersQueryOptions = <
 		Awaited<ReturnType<typeof listUsers>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError>;
+	};
 };
 
 export type ListUsersQueryResult = NonNullable<
@@ -814,26 +1183,103 @@ export type ListUsersQueryResult = NonNullable<
 export type ListUsersQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint lists all users for the organization
  * @summary List users v2
  */
-
 export function useListUsers<
 	TData = Awaited<ReturnType<typeof listUsers>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(options?: {
-	query?: UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+>(
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listUsers>>,
+					TError,
+					Awaited<ReturnType<typeof listUsers>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError>;
+};
+/**
+ * This endpoint lists all users for the organization
+ * @summary List users v2
+ */
+export function useListUsers<
+	TData = Awaited<ReturnType<typeof listUsers>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listUsers>>,
+					TError,
+					Awaited<ReturnType<typeof listUsers>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError>;
+};
+/**
+ * This endpoint lists all users for the organization
+ * @summary List users v2
+ */
+export function useListUsers<
+	TData = Awaited<ReturnType<typeof listUsers>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError>;
+};
+/**
+ * This endpoint lists all users for the organization
+ * @summary List users v2
+ */
+export function useListUsers<
+	TData = Awaited<ReturnType<typeof listUsers>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError>;
+} {
 	const queryOptions = getListUsersQueryOptions(options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary List users v2
+ * @summary Invalidates the {@link useListUsers} query
  */
 export const invalidateListUsers = async (
 	queryClient: QueryClient,
@@ -864,6 +1310,8 @@ export const createUser = (
 	});
 };
 
+export const getCreateUserMutationKey = () => ['createUser'] as const;
+
 export const getCreateUserMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -871,16 +1319,16 @@ export const getCreateUserMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createUser>>,
 		TError,
-		{ data?: BodyType<AuthtypesPostableUserDTO> },
+		CreateUserMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createUser>>,
 	TError,
-	{ data?: BodyType<AuthtypesPostableUserDTO> },
+	CreateUserMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['createUser'];
+	const mutationKey = getCreateUserMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -891,7 +1339,7 @@ export const getCreateUserMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createUser>>,
-		{ data?: BodyType<AuthtypesPostableUserDTO> }
+		CreateUserMutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -908,27 +1356,34 @@ export type CreateUserMutationBody =
 	| BodyType<AuthtypesPostableUserDTO>
 	| undefined;
 export type CreateUserMutationError = ErrorType<RenderErrorResponseDTO>;
+export type CreateUserMutationVariables = {
+	data?: BodyType<AuthtypesPostableUserDTO>;
+};
 
 /**
+ * This endpoint creates a user for the organization
  * @summary Create user
  */
 export const useCreateUser = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof createUser>>,
-		TError,
-		{ data?: BodyType<AuthtypesPostableUserDTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof createUser>>,
+			TError,
+			CreateUserMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof createUser>>,
 	TError,
-	{ data?: BodyType<AuthtypesPostableUserDTO> },
+	CreateUserMutationVariables,
 	TContext
 > => {
-	return useMutation(getCreateUserMutationOptions(options));
+	return useMutation(getCreateUserMutationOptions(options), queryClient);
 };
 /**
  * This endpoint deletes the user by id
@@ -945,6 +1400,8 @@ export const deleteUser = (
 	});
 };
 
+export const getDeleteUserMutationKey = () => ['deleteUser'] as const;
+
 export const getDeleteUserMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -952,16 +1409,16 @@ export const getDeleteUserMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteUser>>,
 		TError,
-		{ pathParams: DeleteUserPathParameters },
+		DeleteUserMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteUser>>,
 	TError,
-	{ pathParams: DeleteUserPathParameters },
+	DeleteUserMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['deleteUser'];
+	const mutationKey = getDeleteUserMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -972,7 +1429,7 @@ export const getDeleteUserMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteUser>>,
-		{ pathParams: DeleteUserPathParameters }
+		DeleteUserMutationVariables
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -987,27 +1444,34 @@ export type DeleteUserMutationResult = NonNullable<
 >;
 
 export type DeleteUserMutationError = ErrorType<RenderErrorResponseDTO>;
+export type DeleteUserMutationVariables = {
+	pathParams: DeleteUserPathParameters;
+};
 
 /**
+ * This endpoint deletes the user by id
  * @summary Delete user
  */
 export const useDeleteUser = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof deleteUser>>,
-		TError,
-		{ pathParams: DeleteUserPathParameters },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof deleteUser>>,
+			TError,
+			DeleteUserMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof deleteUser>>,
 	TError,
-	{ pathParams: DeleteUserPathParameters },
+	DeleteUserMutationVariables,
 	TContext
 > => {
-	return useMutation(getDeleteUserMutationOptions(options));
+	return useMutation(getDeleteUserMutationOptions(options), queryClient);
 };
 /**
  * This endpoint returns the user by id
@@ -1025,7 +1489,12 @@ export const getUser = (
 };
 
 export const getGetUserQueryKey = ({ id }: GetUserPathParameters) => {
-	return [`/api/v2/users/${id}`] as const;
+	const queryKey = [`/api/v2/users/${id}`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getUser>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetUserQueryOptions = <
@@ -1034,7 +1503,9 @@ export const getGetUserQueryOptions = <
 >(
 	{ id }: GetUserPathParameters,
 	options?: {
-		query?: UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>;
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>
+		>;
 	},
 ) => {
 	const { query: queryOptions } = options ?? {};
@@ -1051,7 +1522,7 @@ export const getGetUserQueryOptions = <
 		enabled: id !== null && id !== undefined,
 		...queryOptions,
 	} as UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData> & {
-		queryKey: QueryKey;
+		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError>;
 	};
 };
 
@@ -1061,29 +1532,107 @@ export type GetUserQueryResult = NonNullable<
 export type GetUserQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint returns the user by id
  * @summary Get user by user id
  */
-
+export function useGetUser<
+	TData = Awaited<ReturnType<typeof getUser>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetUserPathParameters,
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getUser>>,
+					TError,
+					Awaited<ReturnType<typeof getUser>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError>;
+};
+/**
+ * This endpoint returns the user by id
+ * @summary Get user by user id
+ */
+export function useGetUser<
+	TData = Awaited<ReturnType<typeof getUser>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetUserPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getUser>>,
+					TError,
+					Awaited<ReturnType<typeof getUser>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError>;
+};
+/**
+ * This endpoint returns the user by id
+ * @summary Get user by user id
+ */
+export function useGetUser<
+	TData = Awaited<ReturnType<typeof getUser>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetUserPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError>;
+};
+/**
+ * This endpoint returns the user by id
+ * @summary Get user by user id
+ */
 export function useGetUser<
 	TData = Awaited<ReturnType<typeof getUser>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetUserPathParameters,
 	options?: {
-		query?: UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>;
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>
+		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError>;
+} {
 	const queryOptions = getGetUserQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get user by user id
+ * @summary Invalidates the {@link useGetUser} query
  */
 export const invalidateGetUser = async (
 	queryClient: QueryClient,
@@ -1116,6 +1665,8 @@ export const updateUser = (
 	});
 };
 
+export const getUpdateUserMutationKey = () => ['updateUser'] as const;
+
 export const getUpdateUserMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1123,22 +1674,16 @@ export const getUpdateUserMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateUser>>,
 		TError,
-		{
-			pathParams: UpdateUserPathParameters;
-			data?: BodyType<TypesUpdatableUserDTO>;
-		},
+		UpdateUserMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateUser>>,
 	TError,
-	{
-		pathParams: UpdateUserPathParameters;
-		data?: BodyType<TypesUpdatableUserDTO>;
-	},
+	UpdateUserMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['updateUser'];
+	const mutationKey = getUpdateUserMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1149,10 +1694,7 @@ export const getUpdateUserMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateUser>>,
-		{
-			pathParams: UpdateUserPathParameters;
-			data?: BodyType<TypesUpdatableUserDTO>;
-		}
+		UpdateUserMutationVariables
 	> = (props) => {
 		const { pathParams, data } = props ?? {};
 
@@ -1169,33 +1711,35 @@ export type UpdateUserMutationBody =
 	| BodyType<TypesUpdatableUserDTO>
 	| undefined;
 export type UpdateUserMutationError = ErrorType<RenderErrorResponseDTO>;
+export type UpdateUserMutationVariables = {
+	pathParams: UpdateUserPathParameters;
+	data?: BodyType<TypesUpdatableUserDTO>;
+};
 
 /**
+ * This endpoint updates the user by id
  * @summary Update user v2
  */
 export const useUpdateUser = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof updateUser>>,
-		TError,
-		{
-			pathParams: UpdateUserPathParameters;
-			data?: BodyType<TypesUpdatableUserDTO>;
-		},
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof updateUser>>,
+			TError,
+			UpdateUserMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof updateUser>>,
 	TError,
-	{
-		pathParams: UpdateUserPathParameters;
-		data?: BodyType<TypesUpdatableUserDTO>;
-	},
+	UpdateUserMutationVariables,
 	TContext
 > => {
-	return useMutation(getUpdateUserMutationOptions(options));
+	return useMutation(getUpdateUserMutationOptions(options), queryClient);
 };
 /**
  * This endpoint returns the existing reset password token for a user.
@@ -1215,7 +1759,12 @@ export const getResetPasswordToken = (
 export const getGetResetPasswordTokenQueryKey = ({
 	id,
 }: GetResetPasswordTokenPathParameters) => {
-	return [`/api/v2/users/${id}/reset_password_tokens`] as const;
+	const queryKey = [`/api/v2/users/${id}/reset_password_tokens`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getResetPasswordToken>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetResetPasswordTokenQueryOptions = <
@@ -1224,10 +1773,12 @@ export const getGetResetPasswordTokenQueryOptions = <
 >(
 	{ id }: GetResetPasswordTokenPathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getResetPasswordToken>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getResetPasswordToken>>,
+				TError,
+				TData
+			>
 		>;
 	},
 ) => {
@@ -1249,7 +1800,13 @@ export const getGetResetPasswordTokenQueryOptions = <
 		Awaited<ReturnType<typeof getResetPasswordToken>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getResetPasswordToken>>,
+			TError
+		>;
+	};
 };
 
 export type GetResetPasswordTokenQueryResult = NonNullable<
@@ -1258,33 +1815,143 @@ export type GetResetPasswordTokenQueryResult = NonNullable<
 export type GetResetPasswordTokenQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint returns the existing reset password token for a user.
  * @summary Get reset password token for a user
  */
-
+export function useGetResetPasswordToken<
+	TData = Awaited<ReturnType<typeof getResetPasswordToken>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetResetPasswordTokenPathParameters,
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getResetPasswordToken>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getResetPasswordToken>>,
+					TError,
+					Awaited<ReturnType<typeof getResetPasswordToken>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getResetPasswordToken>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns the existing reset password token for a user.
+ * @summary Get reset password token for a user
+ */
+export function useGetResetPasswordToken<
+	TData = Awaited<ReturnType<typeof getResetPasswordToken>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetResetPasswordTokenPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getResetPasswordToken>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getResetPasswordToken>>,
+					TError,
+					Awaited<ReturnType<typeof getResetPasswordToken>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getResetPasswordToken>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns the existing reset password token for a user.
+ * @summary Get reset password token for a user
+ */
+export function useGetResetPasswordToken<
+	TData = Awaited<ReturnType<typeof getResetPasswordToken>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetResetPasswordTokenPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getResetPasswordToken>>,
+				TError,
+				TData
+			>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getResetPasswordToken>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns the existing reset password token for a user.
+ * @summary Get reset password token for a user
+ */
 export function useGetResetPasswordToken<
 	TData = Awaited<ReturnType<typeof getResetPasswordToken>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetResetPasswordTokenPathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getResetPasswordToken>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof getResetPasswordToken>>,
+				TError,
+				TData
+			>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getResetPasswordToken>>,
+		TError
+	>;
+} {
 	const queryOptions = getGetResetPasswordTokenQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getResetPasswordToken>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get reset password token for a user
+ * @summary Invalidates the {@link useGetResetPasswordToken} query
  */
 export const invalidateGetResetPasswordToken = async (
 	queryClient: QueryClient,
@@ -1314,6 +1981,9 @@ export const createResetPasswordToken = (
 	});
 };
 
+export const getCreateResetPasswordTokenMutationKey = () =>
+	['createResetPasswordToken'] as const;
+
 export const getCreateResetPasswordTokenMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1321,16 +1991,16 @@ export const getCreateResetPasswordTokenMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof createResetPasswordToken>>,
 		TError,
-		{ pathParams: CreateResetPasswordTokenPathParameters },
+		CreateResetPasswordTokenMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof createResetPasswordToken>>,
 	TError,
-	{ pathParams: CreateResetPasswordTokenPathParameters },
+	CreateResetPasswordTokenMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['createResetPasswordToken'];
+	const mutationKey = getCreateResetPasswordTokenMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1341,7 +2011,7 @@ export const getCreateResetPasswordTokenMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof createResetPasswordToken>>,
-		{ pathParams: CreateResetPasswordTokenPathParameters }
+		CreateResetPasswordTokenMutationVariables
 	> = (props) => {
 		const { pathParams } = props ?? {};
 
@@ -1357,27 +2027,37 @@ export type CreateResetPasswordTokenMutationResult = NonNullable<
 
 export type CreateResetPasswordTokenMutationError =
 	ErrorType<RenderErrorResponseDTO>;
+export type CreateResetPasswordTokenMutationVariables = {
+	pathParams: CreateResetPasswordTokenPathParameters;
+};
 
 /**
+ * This endpoint creates or regenerates a reset password token for a user. If a valid token exists, it is returned. If expired, a new one is created.
  * @summary Create or regenerate reset password token for a user
  */
 export const useCreateResetPasswordToken = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof createResetPasswordToken>>,
-		TError,
-		{ pathParams: CreateResetPasswordTokenPathParameters },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof createResetPasswordToken>>,
+			TError,
+			CreateResetPasswordTokenMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof createResetPasswordToken>>,
 	TError,
-	{ pathParams: CreateResetPasswordTokenPathParameters },
+	CreateResetPasswordTokenMutationVariables,
 	TContext
 > => {
-	return useMutation(getCreateResetPasswordTokenMutationOptions(options));
+	return useMutation(
+		getCreateResetPasswordTokenMutationOptions(options),
+		queryClient,
+	);
 };
 /**
  * This endpoint returns the user roles by user id
@@ -1397,7 +2077,12 @@ export const getRolesByUserID = (
 export const getGetRolesByUserIDQueryKey = ({
 	id,
 }: GetRolesByUserIDPathParameters) => {
-	return [`/api/v2/users/${id}/roles`] as const;
+	const queryKey = [`/api/v2/users/${id}/roles`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getRolesByUserID>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetRolesByUserIDQueryOptions = <
@@ -1406,10 +2091,8 @@ export const getGetRolesByUserIDQueryOptions = <
 >(
 	{ id }: GetRolesByUserIDPathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getRolesByUserID>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getRolesByUserID>>, TError, TData>
 		>;
 	},
 ) => {
@@ -1430,7 +2113,13 @@ export const getGetRolesByUserIDQueryOptions = <
 		Awaited<ReturnType<typeof getRolesByUserID>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getRolesByUserID>>,
+			TError
+		>;
+	};
 };
 
 export type GetRolesByUserIDQueryResult = NonNullable<
@@ -1439,33 +2128,127 @@ export type GetRolesByUserIDQueryResult = NonNullable<
 export type GetRolesByUserIDQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint returns the user roles by user id
  * @summary Get user roles
  */
-
+export function useGetRolesByUserID<
+	TData = Awaited<ReturnType<typeof getRolesByUserID>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetRolesByUserIDPathParameters,
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getRolesByUserID>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getRolesByUserID>>,
+					TError,
+					Awaited<ReturnType<typeof getRolesByUserID>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getRolesByUserID>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns the user roles by user id
+ * @summary Get user roles
+ */
+export function useGetRolesByUserID<
+	TData = Awaited<ReturnType<typeof getRolesByUserID>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetRolesByUserIDPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getRolesByUserID>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getRolesByUserID>>,
+					TError,
+					Awaited<ReturnType<typeof getRolesByUserID>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getRolesByUserID>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns the user roles by user id
+ * @summary Get user roles
+ */
+export function useGetRolesByUserID<
+	TData = Awaited<ReturnType<typeof getRolesByUserID>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	pathParams: GetRolesByUserIDPathParameters,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getRolesByUserID>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getRolesByUserID>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns the user roles by user id
+ * @summary Get user roles
+ */
 export function useGetRolesByUserID<
 	TData = Awaited<ReturnType<typeof getRolesByUserID>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	{ id }: GetRolesByUserIDPathParameters,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof getRolesByUserID>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getRolesByUserID>>, TError, TData>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getRolesByUserID>>,
+		TError
+	>;
+} {
 	const queryOptions = getGetRolesByUserIDQueryOptions({ id }, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getRolesByUserID>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get user roles
+ * @summary Invalidates the {@link useGetRolesByUserID} query
  */
 export const invalidateGetRolesByUserID = async (
 	queryClient: QueryClient,
@@ -1493,14 +2276,21 @@ export const getMyUser = (signal?: AbortSignal) => {
 };
 
 export const getGetMyUserQueryKey = () => {
-	return [`/api/v2/users/me`] as const;
+	const queryKey = [`/api/v2/users/me`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getMyUser>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetMyUserQueryOptions = <
 	TData = Awaited<ReturnType<typeof getMyUser>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: UseQueryOptions<Awaited<ReturnType<typeof getMyUser>>, TError, TData>;
+	query?: Partial<
+		UseQueryOptions<Awaited<ReturnType<typeof getMyUser>>, TError, TData>
+	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
 
@@ -1514,7 +2304,9 @@ export const getGetMyUserQueryOptions = <
 		Awaited<ReturnType<typeof getMyUser>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyUser>>, TError>;
+	};
 };
 
 export type GetMyUserQueryResult = NonNullable<
@@ -1523,26 +2315,103 @@ export type GetMyUserQueryResult = NonNullable<
 export type GetMyUserQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint returns the user I belong to
  * @summary Get my user v2
  */
-
 export function useGetMyUser<
 	TData = Awaited<ReturnType<typeof getMyUser>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(options?: {
-	query?: UseQueryOptions<Awaited<ReturnType<typeof getMyUser>>, TError, TData>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+>(
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getMyUser>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getMyUser>>,
+					TError,
+					Awaited<ReturnType<typeof getMyUser>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyUser>>, TError>;
+};
+/**
+ * This endpoint returns the user I belong to
+ * @summary Get my user v2
+ */
+export function useGetMyUser<
+	TData = Awaited<ReturnType<typeof getMyUser>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getMyUser>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getMyUser>>,
+					TError,
+					Awaited<ReturnType<typeof getMyUser>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyUser>>, TError>;
+};
+/**
+ * This endpoint returns the user I belong to
+ * @summary Get my user v2
+ */
+export function useGetMyUser<
+	TData = Awaited<ReturnType<typeof getMyUser>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getMyUser>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyUser>>, TError>;
+};
+/**
+ * This endpoint returns the user I belong to
+ * @summary Get my user v2
+ */
+export function useGetMyUser<
+	TData = Awaited<ReturnType<typeof getMyUser>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getMyUser>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyUser>>, TError>;
+} {
 	const queryOptions = getGetMyUserQueryOptions(options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyUser>>, TError>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get my user v2
+ * @summary Invalidates the {@link useGetMyUser} query
  */
 export const invalidateGetMyUser = async (
 	queryClient: QueryClient,
@@ -1573,6 +2442,8 @@ export const updateMyUserV2 = (
 	});
 };
 
+export const getUpdateMyUserV2MutationKey = () => ['updateMyUserV2'] as const;
+
 export const getUpdateMyUserV2MutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1580,16 +2451,16 @@ export const getUpdateMyUserV2MutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateMyUserV2>>,
 		TError,
-		{ data?: BodyType<TypesUpdatableUserDTO> },
+		UpdateMyUserV2MutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateMyUserV2>>,
 	TError,
-	{ data?: BodyType<TypesUpdatableUserDTO> },
+	UpdateMyUserV2MutationVariables,
 	TContext
 > => {
-	const mutationKey = ['updateMyUserV2'];
+	const mutationKey = getUpdateMyUserV2MutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1600,7 +2471,7 @@ export const getUpdateMyUserV2MutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateMyUserV2>>,
-		{ data?: BodyType<TypesUpdatableUserDTO> }
+		UpdateMyUserV2MutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -1617,27 +2488,34 @@ export type UpdateMyUserV2MutationBody =
 	| BodyType<TypesUpdatableUserDTO>
 	| undefined;
 export type UpdateMyUserV2MutationError = ErrorType<RenderErrorResponseDTO>;
+export type UpdateMyUserV2MutationVariables = {
+	data?: BodyType<TypesUpdatableUserDTO>;
+};
 
 /**
+ * This endpoint updates the user I belong to
  * @summary Update my user v2
  */
 export const useUpdateMyUserV2 = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof updateMyUserV2>>,
-		TError,
-		{ data?: BodyType<TypesUpdatableUserDTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof updateMyUserV2>>,
+			TError,
+			UpdateMyUserV2MutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof updateMyUserV2>>,
 	TError,
-	{ data?: BodyType<TypesUpdatableUserDTO> },
+	UpdateMyUserV2MutationVariables,
 	TContext
 > => {
-	return useMutation(getUpdateMyUserV2MutationOptions(options));
+	return useMutation(getUpdateMyUserV2MutationOptions(options), queryClient);
 };
 /**
  * This endpoint updates the password of the user I belong to
@@ -1656,6 +2534,9 @@ export const updateMyPassword = (
 	});
 };
 
+export const getUpdateMyPasswordMutationKey = () =>
+	['updateMyPassword'] as const;
+
 export const getUpdateMyPasswordMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -1663,16 +2544,16 @@ export const getUpdateMyPasswordMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof updateMyPassword>>,
 		TError,
-		{ data?: BodyType<TypesChangePasswordRequestDTO> },
+		UpdateMyPasswordMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof updateMyPassword>>,
 	TError,
-	{ data?: BodyType<TypesChangePasswordRequestDTO> },
+	UpdateMyPasswordMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['updateMyPassword'];
+	const mutationKey = getUpdateMyPasswordMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -1683,7 +2564,7 @@ export const getUpdateMyPasswordMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof updateMyPassword>>,
-		{ data?: BodyType<TypesChangePasswordRequestDTO> }
+		UpdateMyPasswordMutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -1700,27 +2581,34 @@ export type UpdateMyPasswordMutationBody =
 	| BodyType<TypesChangePasswordRequestDTO>
 	| undefined;
 export type UpdateMyPasswordMutationError = ErrorType<RenderErrorResponseDTO>;
+export type UpdateMyPasswordMutationVariables = {
+	data?: BodyType<TypesChangePasswordRequestDTO>;
+};
 
 /**
+ * This endpoint updates the password of the user I belong to
  * @summary Updates my password
  */
 export const useUpdateMyPassword = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof updateMyPassword>>,
-		TError,
-		{ data?: BodyType<TypesChangePasswordRequestDTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof updateMyPassword>>,
+			TError,
+			UpdateMyPasswordMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof updateMyPassword>>,
 	TError,
-	{ data?: BodyType<TypesChangePasswordRequestDTO> },
+	UpdateMyPasswordMutationVariables,
 	TContext
 > => {
-	return useMutation(getUpdateMyPasswordMutationOptions(options));
+	return useMutation(getUpdateMyPasswordMutationOptions(options), queryClient);
 };
 /**
  * Returns a page of the users for an organisation. `query` is a filter expression over name, email, status, created_at and updated_at, for example `status = 'active'`; `sort`/`order` pick the ordering and `limit`/`offset` the page.
@@ -1739,7 +2627,12 @@ export const listUsersV3 = (
 };
 
 export const getListUsersV3QueryKey = (params?: ListUsersV3Params) => {
-	return [`/api/v3/users`, ...(params ? [params] : [])] as const;
+	const queryKey = [`/api/v3/users`, ...(params ? [params] : [])] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof listUsersV3>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getListUsersV3QueryOptions = <
@@ -1748,10 +2641,8 @@ export const getListUsersV3QueryOptions = <
 >(
 	params?: ListUsersV3Params,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof listUsersV3>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof listUsersV3>>, TError, TData>
 		>;
 	},
 ) => {
@@ -1767,7 +2658,9 @@ export const getListUsersV3QueryOptions = <
 		Awaited<ReturnType<typeof listUsersV3>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsersV3>>, TError>;
+	};
 };
 
 export type ListUsersV3QueryResult = NonNullable<
@@ -1776,33 +2669,107 @@ export type ListUsersV3QueryResult = NonNullable<
 export type ListUsersV3QueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * Returns a page of the users for an organisation. `query` is a filter expression over name, email, status, created_at and updated_at, for example `status = 'active'`; `sort`/`order` pick the ordering and `limit`/`offset` the page.
  * @summary List users (v3)
  */
-
+export function useListUsersV3<
+	TData = Awaited<ReturnType<typeof listUsersV3>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params: undefined | ListUsersV3Params,
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof listUsersV3>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listUsersV3>>,
+					TError,
+					Awaited<ReturnType<typeof listUsersV3>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsersV3>>, TError>;
+};
+/**
+ * Returns a page of the users for an organisation. `query` is a filter expression over name, email, status, created_at and updated_at, for example `status = 'active'`; `sort`/`order` pick the ordering and `limit`/`offset` the page.
+ * @summary List users (v3)
+ */
 export function useListUsersV3<
 	TData = Awaited<ReturnType<typeof listUsersV3>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(
 	params?: ListUsersV3Params,
 	options?: {
-		query?: UseQueryOptions<
-			Awaited<ReturnType<typeof listUsersV3>>,
-			TError,
-			TData
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof listUsersV3>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof listUsersV3>>,
+					TError,
+					Awaited<ReturnType<typeof listUsersV3>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsersV3>>, TError>;
+};
+/**
+ * Returns a page of the users for an organisation. `query` is a filter expression over name, email, status, created_at and updated_at, for example `status = 'active'`; `sort`/`order` pick the ordering and `limit`/`offset` the page.
+ * @summary List users (v3)
+ */
+export function useListUsersV3<
+	TData = Awaited<ReturnType<typeof listUsersV3>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params?: ListUsersV3Params,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof listUsersV3>>, TError, TData>
 		>;
 	},
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsersV3>>, TError>;
+};
+/**
+ * Returns a page of the users for an organisation. `query` is a filter expression over name, email, status, created_at and updated_at, for example `status = 'active'`; `sort`/`order` pick the ordering and `limit`/`offset` the page.
+ * @summary List users (v3)
+ */
+export function useListUsersV3<
+	TData = Awaited<ReturnType<typeof listUsersV3>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params?: ListUsersV3Params,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof listUsersV3>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsersV3>>, TError>;
+} {
 	const queryOptions = getListUsersV3QueryOptions(params, options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsersV3>>, TError>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary List users (v3)
+ * @summary Invalidates the {@link useListUsersV3} query
  */
 export const invalidateListUsersV3 = async (
 	queryClient: QueryClient,

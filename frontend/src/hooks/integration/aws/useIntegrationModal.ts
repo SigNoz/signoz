@@ -6,7 +6,7 @@ import {
 	useMemo,
 	useState,
 } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@signozhq/ui/toast';
 import { Form, FormInstance } from 'antd';
 import {
@@ -28,6 +28,7 @@ import {
 } from 'container/Integrations/HeroSection/types';
 import useAxiosError from 'hooks/useAxiosError';
 import { regions } from 'utils/regions';
+import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
 
 import logEvent from '../../../api/common/logEvent';
 import { useAgentConnectionPolling } from '../useAgentConnectionPolling';
@@ -148,21 +149,18 @@ export function useIntegrationModal({
 		onError: handleConnectionError,
 	});
 
-	const { mutate: createAccount, isLoading: isGeneratingCommand } =
+	const { mutate: createAccount, isPending: isGeneratingCommand } =
 		useCreateAccount();
 
 	const handleError = useAxiosError();
+	const credentialsQuery =
+		useGetConnectionCredentials<GetConnectionCredentialsQueryResult>({
+			cloudProvider: INTEGRATION_TYPES.AWS,
+		});
 	const { data: connectionParams, isLoading: isConnectionParamsLoading } =
-		useGetConnectionCredentials<GetConnectionCredentialsQueryResult>(
-			{
-				cloudProvider: INTEGRATION_TYPES.AWS,
-			},
-			{
-				query: {
-					onError: handleError,
-				},
-			},
-		);
+		credentialsQuery;
+
+	useQueryCallbacks(credentialsQuery, { onError: handleError });
 
 	const handleGenerateCommand = useCallback(
 		(payload: CloudintegrationtypesPostableAccountDTO): void => {

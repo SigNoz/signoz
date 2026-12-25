@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { matchRoute } from 'lib/router/matchRoute';
 import { useCopyToClipboard } from 'react-use';
+import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
 import { Color } from '@signozhq/design-tokens';
 import { Button } from 'antd';
 import { Switch } from '@signozhq/ui/switch';
@@ -14,8 +13,6 @@ import ROUTES from 'constants/routes';
 import useUrlQuery from 'hooks/useUrlQuery';
 import GetMinMax from 'lib/getMinMax';
 import { Check, Info, Link2 } from '@signozhq/icons';
-import { AppState } from 'store/reducers';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { getAbsoluteUrl } from 'utils/basePath';
 
 const routesToBeSharedWithTime = [
@@ -43,9 +40,7 @@ interface ShareURLModalProps {
 function ShareURLModal({ extraOption }: ShareURLModalProps): JSX.Element {
 	const urlQuery = useUrlQuery();
 	const location = useAppLocation();
-	const { selectedTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const selectedTime = useAppSelectedTime();
 
 	const [enableAbsoluteTime, setEnableAbsoluteTime] = useState(
 		selectedTime !== 'custom',

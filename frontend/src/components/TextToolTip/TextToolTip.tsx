@@ -11,9 +11,9 @@ import './TextToolTip.style.scss';
 
 function TextToolTip({
 	text,
-	url,
+	url = '',
 	useFilledIcon = true,
-	urlText,
+	urlText = '',
 	filledIcon,
 	outlinedIcon,
 }: TextToolTipProps): JSX.Element {
@@ -90,14 +90,6 @@ function TextToolTip({
 
 	return <Tooltip overlay={overlay}>{renderIcon()}</Tooltip>;
 }
-
-TextToolTip.defaultProps = {
-	url: '',
-	urlText: '',
-	useFilledIcon: true,
-	filledIcon: undefined,
-	outlinedIcon: undefined,
-};
 interface TextToolTipProps {
 	url?: string;
 	text: string;

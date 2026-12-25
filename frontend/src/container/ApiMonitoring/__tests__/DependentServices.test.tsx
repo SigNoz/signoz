@@ -156,7 +156,7 @@ describe('DependentServices', () => {
 		expect(screen.getByTestId('error-state-mock')).toBeInTheDocument();
 		expect(ErrorState).toHaveBeenCalledWith(
 			{ refetch: expect.any(Function) },
-			expect.anything(),
+			undefined,
 		);
 	});
 

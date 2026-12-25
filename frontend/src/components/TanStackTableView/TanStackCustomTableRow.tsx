@@ -1,5 +1,10 @@
-import { ComponentProps, memo, useCallback, useLayoutEffect } from 'react';
-import { TableComponents } from 'react-virtuoso';
+import {
+	ComponentPropsWithoutRef,
+	memo,
+	Ref,
+	useCallback,
+	useLayoutEffect,
+} from 'react';
 import cx from 'classnames';
 
 import {
@@ -16,17 +21,22 @@ import { FlatItem, TableRowContext } from './types';
 import tableStyles from './TanStackTable.module.scss';
 import { chromePerformanceNow } from 'lib/chromePerformanceDevTools';
 
-type VirtuosoTableRowProps<TData, TItemKey = string> = ComponentProps<
-	NonNullable<
-		TableComponents<FlatItem<TData>, TableRowContext<TData, TItemKey>>['TableRow']
-	>
->;
+type TableRowProps<
+	TData,
+	TItemKey = string,
+> = ComponentPropsWithoutRef<'tr'> & {
+	item: FlatItem<TData>;
+	context?: TableRowContext<TData, TItemKey>;
+	measureRef?: Ref<HTMLTableRowElement>;
+	'data-index': number;
+};
 
 function TanStackCustomTableRow<TData, TItemKey = string>({
 	item,
 	context,
+	measureRef,
 	...props
-}: VirtuosoTableRowProps<TData, TItemKey>): JSX.Element {
+}: TableRowProps<TData, TItemKey>): JSX.Element {
 	const renderStart = chromePerformanceNow();
 	const rowId = item.row.id;
 	const rowData = item.row.original;
@@ -54,7 +64,7 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 
 	if (item.kind === 'expansion') {
 		return (
-			<tr {...props} className={tableStyles.tableRowExpansion}>
+			<tr {...props} ref={measureRef} className={tableStyles.tableRowExpansion}>
 				<TanStackRowCells
 					row={item.row}
 					itemKind={item.kind}
@@ -86,6 +96,7 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 	return (
 		<tr
 			{...props}
+			ref={measureRef}
 			className={rowClassName}
 			style={rowStyle}
 			data-testid={context?.getRowTestId?.(rowData)}
@@ -109,8 +120,8 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 // If you add any new prop to context, remember to update this function
 // eslint-disable-next-line sonarjs/cognitive-complexity
 function areTableRowPropsEqual<TData, TItemKey = string>(
-	prev: Readonly<VirtuosoTableRowProps<TData, TItemKey>>,
-	next: Readonly<VirtuosoTableRowProps<TData, TItemKey>>,
+	prev: Readonly<TableRowProps<TData, TItemKey>>,
+	next: Readonly<TableRowProps<TData, TItemKey>>,
 ): boolean {
 	if (prev.item.row.id !== next.item.row.id) {
 		return false;
@@ -175,5 +186,5 @@ export default memo(TanStackCustomTableRow, areTableRowPropsEqual as any) as <
 	TData,
 	TItemKey = string,
 >(
-	props: VirtuosoTableRowProps<TData, TItemKey>,
+	props: TableRowProps<TData, TItemKey>,
 ) => JSX.Element;

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQueryClient } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import { useQueryClient } from '@tanstack/react-query';
 import { Loader, MoveUpRight } from '@signozhq/icons';
 import { Spin, Table } from 'antd';
 import logEvent from 'api/common/logEvent';
@@ -20,11 +19,9 @@ import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
 import { useListOverview } from 'hooks/thirdPartyApis/useListOverview';
 import { get } from 'lodash-es';
 import { parseAsString, useQueryStates } from 'nuqs';
-import { AppState } from 'store/reducers';
 import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { HandleChangeQueryDataV5 } from 'types/common/operations.types';
 import { DataSource } from 'types/common/queryBuilder';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import DOCLINKS from 'utils/docLinks';
 
 import { ApiMonitoringHardcodedAttributeKeys } from '../../constants';
@@ -48,9 +45,7 @@ function DomainList(): JSX.Element {
 	});
 	const [selectedDomainIndex, setSelectedDomainIndex] = useState<number>(-1);
 	useConvertLegacyFilterLinks();
-	const { maxTime, minTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const { maxTime, minTime } = useAppTimeRange();
 
 	const queryClient = useQueryClient();
 	const { currentQuery, handleRunQuery } = useQueryBuilder();
@@ -71,13 +66,17 @@ function DomainList(): JSX.Element {
 	const [isCancelled, setIsCancelled] = useState(false);
 
 	const handleCancelQuery = useCallback(() => {
-		queryClient.cancelQueries([REACT_QUERY_KEY.GET_DOMAINS_LIST]);
+		queryClient.cancelQueries({
+			queryKey: [REACT_QUERY_KEY.GET_DOMAINS_LIST],
+		});
 		setIsCancelled(true);
 	}, [queryClient]);
 
 	const handleStageAndRunQuery = useCallback(() => {
 		setIsCancelled(false);
-		queryClient.invalidateQueries([REACT_QUERY_KEY.GET_DOMAINS_LIST]);
+		queryClient.invalidateQueries({
+			queryKey: [REACT_QUERY_KEY.GET_DOMAINS_LIST],
+		});
 		handleRunQuery();
 	}, [queryClient, handleRunQuery]);
 

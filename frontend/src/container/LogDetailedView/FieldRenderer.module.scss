@@ -1,0 +1,12 @@
+.tagLabel {
+	color: var(--foreground);
+	font-weight: 400;
+	font-size: 12px;
+}
+
+.tagValue {
+	color: var(--text-sakura-400);
+	text-transform: capitalize;
+	font-size: var(--label-small-400-font-size);
+	font-weight: 400;
+}

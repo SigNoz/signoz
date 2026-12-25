@@ -3,7 +3,6 @@ import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import { ArrowLeftRight, Plus, TriangleAlert } from '@signozhq/icons';
 import { useListSpanMappers } from 'api/generated/services/spanmapper';
-import { motion } from 'motion/react';
 
 import {
 	DraftGroup,
@@ -19,12 +18,6 @@ import MappingsColgroup from '../MappingsColgroup/MappingsColgroup';
 import styles from './GroupMappers.module.scss';
 
 const MAPPER_SKELETON_ROWS = 1;
-
-const STATE_ROW_MOTION = {
-	initial: { opacity: 0 },
-	animate: { opacity: 1 },
-	transition: { duration: 0.18, ease: 'easeOut' },
-} as const;
 
 interface GroupMappersProps {
 	group: DraftGroup;
@@ -71,11 +64,7 @@ function GroupMappers({
 	);
 
 	const errorRow = (
-		<motion.tr
-			key="error"
-			className={styles.mapperStateRow}
-			{...STATE_ROW_MOTION}
-		>
+		<tr key="error" className={styles.mapperStateRow}>
 			<td
 				colSpan={COLUMN_COUNT}
 				className={styles.stateCell}
@@ -95,15 +84,11 @@ function GroupMappers({
 					</Typography>
 				</span>
 			</td>
-		</motion.tr>
+		</tr>
 	);
 
 	const emptyRow = (
-		<motion.tr
-			key="empty"
-			className={styles.mapperStateRow}
-			{...STATE_ROW_MOTION}
-		>
+		<tr key="empty" className={styles.mapperStateRow}>
 			<td
 				colSpan={COLUMN_COUNT}
 				className={styles.stateCell}
@@ -123,15 +108,11 @@ function GroupMappers({
 					</Typography>
 				</span>
 			</td>
-		</motion.tr>
+		</tr>
 	);
 
 	const addMapperRow = (
-		<motion.tr
-			key="add-mapper"
-			className={styles.addMapperRow}
-			{...STATE_ROW_MOTION}
-		>
+		<tr key="add-mapper" className={styles.addMapperRow}>
 			<td colSpan={COLUMN_COUNT} className={styles.addMapperCell}>
 				<Button
 					variant="link"
@@ -144,14 +125,13 @@ function GroupMappers({
 					Add mapping
 				</Button>
 			</td>
-		</motion.tr>
+		</tr>
 	);
 
-	const mapperRows = group.mappers.map((mapper, index) => (
+	const mapperRows = group.mappers.map((mapper) => (
 		<MapperRow
 			key={mapper.localId}
 			mapper={mapper}
-			index={index}
 			onEdit={(next): void => onEditMapper(group.localId, next)}
 			onRemove={(localId): void => removeMapper(group.localId, localId)}
 			onToggle={(localId, enabled): void =>

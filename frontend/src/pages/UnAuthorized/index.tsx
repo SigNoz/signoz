@@ -1,9 +1,10 @@
 import { useCallback } from 'react';
+import cx from 'classnames';
 import Space from 'periscope/components/Space/Space';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import UnAuthorized from 'assets/UnAuthorized';
-import { Container } from 'components/NotFound/styles';
+import notFoundStyles from 'components/NotFound/NotFound.module.scss';
 import { handleContactSupport } from 'container/Integrations/utils';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { useQueryState } from 'nuqs';
@@ -30,7 +31,7 @@ function UnAuthorizePage(): JSX.Element {
 	}, [isCloudUserVal]);
 
 	return (
-		<Container className="unauthorized-page">
+		<div className={cx(notFoundStyles.container, 'unauthorized-page')}>
 			<Space align="center" direction="vertical">
 				<UnAuthorized width={64} height={64} />
 				<Typography
@@ -63,7 +64,7 @@ function UnAuthorizePage(): JSX.Element {
 					) : null}
 				</p>
 			</Space>
-		</Container>
+		</div>
 	);
 }
 

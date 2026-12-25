@@ -2,17 +2,23 @@ import { CSSProperties } from 'react';
 import { Loader } from '@signozhq/icons';
 import { Spin, SpinProps } from 'antd';
 
-import { SpinerStyle } from './styles';
+import styles from './Spinner.module.scss';
+
+const DEFAULT_STYLE = {};
 
 function Spinner({
 	size,
 	tip,
 	height,
-	style,
+	style = DEFAULT_STYLE,
 	testId,
 }: SpinnerProps): JSX.Element {
 	return (
-		<SpinerStyle height={height} style={style} data-testid={testId}>
+		<div
+			className={styles.spinner}
+			style={{ '--spinner-height': height ?? '100vh', ...style } as CSSProperties}
+			data-testid={testId}
+		>
 			<Spin
 				spinning
 				size={size}
@@ -26,7 +32,7 @@ function Spinner({
 					/>
 				}
 			/>
-		</SpinerStyle>
+		</div>
 	);
 }
 
@@ -37,12 +43,5 @@ interface SpinnerProps {
 	style?: CSSProperties;
 	testId?: string;
 }
-Spinner.defaultProps = {
-	size: undefined,
-	tip: undefined,
-	height: undefined,
-	style: {},
-	testId: undefined,
-};
 
 export default Spinner;

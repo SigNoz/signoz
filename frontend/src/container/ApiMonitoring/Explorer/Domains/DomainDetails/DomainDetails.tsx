@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import {
+	useAppSelectedTime,
+	useAppTimeRange,
+} from 'store/globalTime/appTimeHooks';
 import { Spacing } from '@signozhq/design-tokens';
 import { Button, Drawer } from 'antd';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
@@ -14,9 +16,7 @@ import {
 } from 'container/TopNav/DateTimeSelectionV2/types';
 import GetMinMax from 'lib/getMinMax';
 import { ArrowDown, ArrowUp, X } from '@signozhq/icons';
-import { AppState } from 'store/reducers';
 import { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
-import { GlobalReducer } from 'types/reducer/globalTime';
 
 import {
 	ALL_ENDPOINTS_EXPRESSION_KEY,
@@ -93,10 +93,8 @@ function DomainDetails({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [params.selectedView, params.selectedEndPointName]);
 
-	const { maxTime, minTime, selectedTime } = useSelector<
-		AppState,
-		GlobalReducer
-	>((state) => state.globalTime);
+	const { maxTime, minTime } = useAppTimeRange();
+	const selectedTime = useAppSelectedTime();
 
 	const startMs = useMemo(
 		() => Math.floor(Number(minTime) / TimeRangeOffset),

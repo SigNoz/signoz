@@ -1,4 +1,3 @@
-import { VirtuosoMockContext } from 'react-virtuoso';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { useCopyLogLink } from 'hooks/logs/useCopyLogLink';
@@ -6,6 +5,7 @@ import { useGetExplorerQueryRange } from 'hooks/queryBuilder/useGetExplorerQuery
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
 import { QueryBuilderContext } from 'providers/QueryBuilder';
 import { mockAppLocation } from 'tests/router-mocks';
+import { TableLayoutProvider } from 'tests/TableLayoutProvider';
 import {
 	fireEvent,
 	render,
@@ -49,6 +49,7 @@ jest.mock('constants/panelTypes', () => ({
 }));
 
 jest.mock('d3-interpolate', () => ({
+	...jest.requireActual('d3-interpolate'),
 	interpolate: jest.fn(),
 }));
 
@@ -97,9 +98,7 @@ beforeEach(() => {
 
 const renderer = (): RenderResult =>
 	render(
-		<VirtuosoMockContext.Provider
-			value={{ viewportHeight: 300, itemHeight: 100 }}
-		>
+		<TableLayoutProvider viewportHeight={300} rowHeight={100}>
 			<PreferenceContextProvider>
 				<LogsExplorerViews
 					setIsLoadingQueries={(): void => {}}
@@ -110,7 +109,7 @@ const renderer = (): RenderResult =>
 					handleChangeSelectedView={(): void => {}}
 				/>
 			</PreferenceContextProvider>
-		</VirtuosoMockContext.Provider>,
+		</TableLayoutProvider>,
 	);
 
 describe('LogsExplorerViews -', () => {
@@ -282,9 +281,7 @@ describe('LogsExplorerViews -', () => {
 
 			// Render with LIST panel type so the frequency chart hook runs with TIME_SERIES
 			render(
-				<VirtuosoMockContext.Provider
-					value={{ viewportHeight: 300, itemHeight: 100 }}
-				>
+				<TableLayoutProvider viewportHeight={300} rowHeight={100}>
 					<PreferenceContextProvider>
 						<QueryBuilderContext.Provider
 							value={
@@ -301,7 +298,7 @@ describe('LogsExplorerViews -', () => {
 							/>
 						</QueryBuilderContext.Provider>
 					</PreferenceContextProvider>
-				</VirtuosoMockContext.Provider>,
+				</TableLayoutProvider>,
 			);
 
 			await waitFor(() => {
@@ -341,9 +338,7 @@ describe('LogsExplorerViews -', () => {
 			});
 
 			render(
-				<VirtuosoMockContext.Provider
-					value={{ viewportHeight: 300, itemHeight: 100 }}
-				>
+				<TableLayoutProvider viewportHeight={300} rowHeight={100}>
 					<PreferenceContextProvider>
 						<QueryBuilderContext.Provider
 							value={
@@ -360,7 +355,7 @@ describe('LogsExplorerViews -', () => {
 							/>
 						</QueryBuilderContext.Provider>
 					</PreferenceContextProvider>
-				</VirtuosoMockContext.Provider>,
+				</TableLayoutProvider>,
 			);
 
 			await waitFor(() => {

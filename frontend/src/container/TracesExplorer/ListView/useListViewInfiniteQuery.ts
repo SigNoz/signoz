@@ -1,5 +1,9 @@
 import { useCallback, useMemo } from 'react';
-import { QueryKey, useInfiniteQuery } from 'react-query';
+import {
+	keepPreviousData,
+	QueryKey,
+	useInfiniteQuery,
+} from '@tanstack/react-query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { DEFAULT_PER_PAGE_VALUE } from 'container/Controls/config';
 import { TracesTableRow } from 'container/TracesExplorer/TracesTable/getFieldColumn';
@@ -37,31 +41,31 @@ export function useListViewInfiniteQuery({
 
 	const {
 		data,
+		status,
 		isLoading,
-		isIdle,
 		isFetching,
 		isFetchingNextPage,
 		isError,
 		error,
 		hasNextPage,
 		fetchNextPage,
-		isPreviousData,
+		isPlaceholderData: isPreviousData,
 	} = useInfiniteQuery({
 		queryKey,
-		queryFn: ({ pageParam = 0, signal }) =>
+		queryFn: ({ pageParam, signal }) =>
 			GetMetricQueryRange(
 				{
 					query,
 					graphType: PANEL_TYPES.LIST,
 					selectedTime: 'GLOBAL_TIME',
-					// Every page reads the window in redux, so later pages cannot drift.
+					// Every page reads the app time range, so later pages cannot drift.
 					globalSelectedInterval: 'custom',
 					params: { dataSource: 'traces' },
 					tableParams: {
 						pagination: {
-							offset: pageParam as number,
+							offset: pageParam,
 							limit: limit
-								? Math.min(DEFAULT_PER_PAGE_VALUE, limit - (pageParam as number))
+								? Math.min(DEFAULT_PER_PAGE_VALUE, limit - pageParam)
 								: DEFAULT_PER_PAGE_VALUE,
 						},
 					},
@@ -69,6 +73,7 @@ export function useListViewInfiniteQuery({
 				undefined,
 				signal,
 			),
+		initialPageParam: 0,
 		getNextPageParam: (_lastPage, allPages) =>
 			getNextPageOffset(
 				allPages.map(
@@ -77,7 +82,7 @@ export function useListViewInfiniteQuery({
 				DEFAULT_PER_PAGE_VALUE,
 				limit,
 			),
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 		enabled,
 	});
 
@@ -103,10 +108,10 @@ export function useListViewInfiniteQuery({
 		rows,
 		warning: data?.pages[data.pages.length - 1]?.warning,
 		isLoading,
-		isFirstPageLoading: isLoading || isIdle || !keepRows,
+		isFirstPageLoading: status === 'pending' || !keepRows,
 		isFetching,
 		isError,
-		error: error as Error | null,
+		error,
 		loadMore,
 	};
 }

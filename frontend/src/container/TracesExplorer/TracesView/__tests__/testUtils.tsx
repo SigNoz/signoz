@@ -1,6 +1,6 @@
 import { ENVIRONMENT } from 'constants/env';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
-import { VirtuosoMockContext } from 'react-virtuoso';
+import { TableLayoutProvider } from 'tests/TableLayoutProvider';
 import { render } from 'tests/test-utils';
 
 import TracesView from '../index';
@@ -39,14 +39,14 @@ export const renderTracesView = (
 	props: Record<string, unknown> = {},
 ): ReturnType<typeof render> =>
 	render(
-		<VirtuosoMockContext.Provider value={{ viewportHeight: 500, itemHeight: 54 }}>
+		<TableLayoutProvider viewportHeight={500} rowHeight={54}>
 			<TracesView
 				isFilterApplied={false}
 				setWarning={jest.fn()}
 				setIsLoadingQueries={jest.fn()}
 				{...props}
 			/>
-		</VirtuosoMockContext.Provider>,
+		</TableLayoutProvider>,
 		{},
 		{
 			initialRoute: '/traces-explorer',

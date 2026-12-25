@@ -112,8 +112,4 @@ function JsonFlattening({
 	);
 }
 
-JsonFlattening.defaultProps = {
-	selectedProcessorData: undefined,
-};
-
 export default JsonFlattening;

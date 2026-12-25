@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import type { TableColumnsType as ColumnsType } from 'antd';
 import { Input } from '@signozhq/ui/input';
 import { Button, Collapse, Select, Spin } from 'antd';
@@ -55,7 +55,7 @@ function Metadata({
 			isMonotonic: false,
 		});
 	const { notifications } = useNotifications();
-	const { mutate: updateMetricMetadata, isLoading: isUpdatingMetricsMetadata } =
+	const { mutate: updateMetricMetadata, isPending: isUpdatingMetricsMetadata } =
 		useUpdateMetricMetadata();
 	const [activeKey, setActiveKey] = useState<string | string[]>(
 		'metric-metadata',

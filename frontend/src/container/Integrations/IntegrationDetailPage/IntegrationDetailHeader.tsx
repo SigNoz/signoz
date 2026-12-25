@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMutation } from 'react-query';
+import { useMutation } from '@tanstack/react-query';
 import { Button, Modal, Skeleton, Tooltip } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
@@ -60,19 +60,17 @@ function IntegrationDetailHeader(
 		setIsModalOpen(false);
 	};
 
-	const { mutate, isLoading: isInstallLoading } = useMutation(
-		installIntegration,
-		{
-			onSuccess: () => {
-				onUnInstallSuccess();
-			},
-			onError: () => {
-				notifications.error({
-					message: SOMETHING_WENT_WRONG,
-				});
-			},
+	const { mutate, isPending: isInstallLoading } = useMutation({
+		mutationFn: installIntegration,
+		onSuccess: () => {
+			onUnInstallSuccess();
 		},
-	);
+		onError: () => {
+			notifications.error({
+				message: SOMETHING_WENT_WRONG,
+			});
+		},
+	});
 
 	let latestData: {
 		last_received_ts_ms: number | null;

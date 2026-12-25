@@ -1,6 +1,5 @@
 import { useRef } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 import { useAppParams } from 'lib/router/useAppParams';
 import { Search } from '@signozhq/icons';
 import {
@@ -17,10 +16,8 @@ import { filterDropdown } from 'container/ServiceApplication/Filter/FilterDropdo
 import useResourceAttribute from 'hooks/useResourceAttribute';
 import { convertRawQueriesToTraceSelectedTags } from 'hooks/useResourceAttribute/utils';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
-import { AppState } from 'store/reducers';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { Query, TagFilterItem } from 'types/api/queryBuilder/queryBuilderData';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { v4 as uuid } from 'uuid';
 
 import { useGetAPMToTracesQueries } from './Tabs/util';
@@ -42,9 +39,7 @@ function TopOperationsTable({
 	const { servicename: encodedServiceName } = useAppParams<'servicename'>();
 	const { safeNavigate } = useSafeNavigate();
 	const servicename = decodeURIComponent(encodedServiceName || '');
-	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const { minTime, maxTime } = useAppTimeRange();
 	const { queries } = useResourceAttribute();
 
 	const selectedTraceTags: string = JSON.stringify(

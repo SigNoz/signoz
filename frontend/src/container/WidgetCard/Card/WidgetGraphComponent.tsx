@@ -1,6 +1,6 @@
 import { RefObject, useEffect, useRef, useState } from 'react';
 import { useAppLocation } from 'lib/router/useAppLocation';
-import { Skeleton, Tooltip } from 'antd';
+import { Modal, Skeleton, Tooltip } from 'antd';
 import cx from 'classnames';
 import { useNavigateToExplorer } from 'components/CeleryTask/useNavigateToExplorer';
 import { ToggleGraphProps } from 'components/Graph/types';
@@ -25,7 +25,6 @@ import { useGraphClickToShowButton } from 'container/WidgetCard/hooks/useGraphCl
 import useNavigateToExplorerPages from 'container/WidgetCard/hooks/useNavigateToExplorerPages';
 import WidgetHeader from 'container/WidgetCard/Header';
 import FullView from 'container/WidgetCard/Card/FullView';
-import { Modal } from 'container/WidgetCard/Card/styles';
 import { WidgetGraphComponentProps } from 'container/WidgetCard/Card/types';
 import {
 	getLocalStorageGraphVisibilityState,
@@ -33,6 +32,7 @@ import {
 } from 'container/WidgetCard/Card/utils';
 
 import 'container/WidgetCard/WidgetCard.styles.scss';
+import styles from './WidgetGraphComponent.module.scss';
 
 function WidgetGraphComponent({
 	widget,
@@ -51,7 +51,7 @@ function WidgetGraphComponent({
 	customSeries,
 	customOnRowClick,
 	customTimeRangeWindowForCoRelation,
-	enableDrillDown,
+	enableDrillDown = false,
 	hidePagination,
 }: WidgetGraphComponentProps): JSX.Element {
 	const { safeNavigate } = useSafeNavigate();
@@ -62,14 +62,14 @@ function WidgetGraphComponent({
 
 	const isFullViewOpen = params.get(QueryParams.expandedWidgetId) === widget.id;
 
-	const lineChartRef = useRef<ToggleGraphProps>();
+	const lineChartRef = useRef<ToggleGraphProps>(undefined);
 	const [graphVisibility, setGraphVisibility] = useState<boolean[]>(
 		Array(queryResponse.data?.payload?.data?.result?.length || 0).fill(true),
 	);
 	const graphRef = useRef<HTMLDivElement>(null);
 
 	const [currentGraphRef, setCurrentGraphRef] =
-		useState<RefObject<HTMLDivElement> | null>(graphRef);
+		useState<RefObject<HTMLDivElement | null> | null>(graphRef);
 
 	useEffect(() => {
 		if (!lineChartRef.current) {
@@ -202,7 +202,7 @@ function WidgetGraphComponent({
 				onCancel={onToggleModelHandler}
 				width="85%"
 				destroyOnClose
-				className="widget-full-view"
+				className={cx(styles.fullViewModal, 'widget-full-view')}
 			>
 				<FullView
 					name={`${widget.id}expanded`}
@@ -272,13 +272,5 @@ function WidgetGraphComponent({
 		</div>
 	);
 }
-
-WidgetGraphComponent.defaultProps = {
-	yAxisUnit: undefined,
-	setLayout: undefined,
-	onClickHandler: undefined,
-	customTimeRangeWindowForCoRelation: undefined,
-	enableDrillDown: false,
-};
 
 export default WidgetGraphComponent;

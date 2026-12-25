@@ -16,7 +16,7 @@ import type {
 	PanelPagination,
 } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 import { useCallback, useMemo } from 'react';
-import { useQuery, useQueryClient } from 'react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 export interface UsePublicPanelQueryArgs {
 	panel: DashboardtypesPanelDTO;
@@ -119,14 +119,14 @@ export function usePublicPanelQuery({
 
 	const queryClient = useQueryClient();
 	const cancelQuery = useCallback((): void => {
-		void queryClient.cancelQueries(queryKey);
+		void queryClient.cancelQueries({ queryKey: queryKey });
 	}, [queryClient, queryKey]);
 
 	return {
 		data,
 		isLoading: response.isLoading,
 		isFetching: response.isFetching,
-		isPreviousData: response.isPreviousData,
+		isPreviousData: response.isPlaceholderData,
 		error: response.error ?? null,
 		refetch: response.refetch,
 		cancelQuery,

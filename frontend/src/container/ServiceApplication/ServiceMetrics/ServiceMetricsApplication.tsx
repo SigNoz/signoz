@@ -1,8 +1,5 @@
 import { useMemo } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
-import { AppState } from 'store/reducers';
-import { GlobalReducer } from 'types/reducer/globalTime';
+import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
 
 import { ServiceMetricsProps } from '../types';
 import { getQueryRangeRequestData } from '../utils';
@@ -11,10 +8,7 @@ import ServiceMetricTable from './ServiceMetricTable';
 function ServiceMetricsApplication({
 	topLevelOperations,
 }: ServiceMetricsProps): JSX.Element {
-	const { selectedTime: globalSelectedInterval } = useSelector<
-		AppState,
-		GlobalReducer
-	>((state) => state.globalTime);
+	const globalSelectedInterval = useAppSelectedTime();
 
 	const queryRangeRequestData = useMemo(
 		() =>

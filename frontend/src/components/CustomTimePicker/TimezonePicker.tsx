@@ -114,11 +114,6 @@ function TimezoneItem({
 	);
 }
 
-TimezoneItem.defaultProps = {
-	isSelected: false,
-	onClick: undefined,
-};
-
 interface TimezonePickerProps {
 	setActiveView: Dispatch<SetStateAction<'datetime' | 'timezone'>>;
 	setIsOpen: Dispatch<SetStateAction<boolean>>;

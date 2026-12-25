@@ -5,6 +5,7 @@ import {
 	useRef,
 	useState,
 } from 'react';
+import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
 import cx from 'classnames';
 import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
@@ -21,9 +22,6 @@ import type {
 } from 'api/generated/services/sigNoz.schemas';
 import { useQueryService } from 'hooks/useQueryService';
 // eslint-disable-next-line
-import { useSelector } from 'react-redux';
-import { AppState } from 'store/reducers';
-import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { MessageAttachment } from '../../types';
 import { useVariant } from '../../VariantContext';
@@ -119,9 +117,7 @@ export default function ChatInput({
 	page,
 	onDismissPage,
 }: ChatInputProps): JSX.Element {
-	const { selectedTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const selectedTime = useAppSelectedTime();
 	const isCompact = useVariant() === 'panel';
 	const { text, setText, selectedContexts, setSelectedContexts } =
 		useComposerDraft(conversationId);

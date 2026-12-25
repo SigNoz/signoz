@@ -1,8 +1,9 @@
 import { SyntheticEvent, useMemo } from 'react';
 import { Resizable, ResizeCallbackData } from 'react-resizable';
+import cx from 'classnames';
 
 import { enableUserSelectHack } from './config';
-import { SpanStyle } from './styles';
+import styles from './ResizableHeader.module.scss';
 
 import './ResizeTable.styles.scss';
 
@@ -11,9 +12,9 @@ function ResizableHeader(props: ResizableHeaderProps): JSX.Element {
 
 	const handle = useMemo(
 		() => (
-			<SpanStyle
+			<span
 				onClick={(e): void => e.stopPropagation()}
-				className="resize-handle"
+				className={cx('resize-handle', styles.handle)}
 			/>
 		),
 		[],

@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
-import { useMutation } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
+import { useMutation } from '@tanstack/react-query';
 import { isEmpty } from 'lodash-es';
 import { getSubstituteVars } from 'api/dashboard/substitute_vars';
 import { prepareQueryRangePayloadV5 } from 'api/v5/v5';
@@ -9,9 +8,7 @@ import { PANEL_TYPES } from 'constants/queryBuilder';
 import { timePreferenceType } from 'constants/timePreference';
 import { useDynamicVariableSuggestions } from 'hooks/dashboard/useDynamicVariableSuggestions';
 import { mapQueryDataFromApi } from 'lib/newQueryBuilder/queryBuilderMappers/mapQueryDataFromApi';
-import { AppState } from 'store/reducers';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { getGraphType } from 'utils/getGraphType';
 
 interface UseUpdatedQueryOptions {
@@ -28,12 +25,12 @@ interface UseUpdatedQueryResult {
 }
 
 function useUpdatedQuery(): UseUpdatedQueryResult {
-	const { selectedTime: globalSelectedInterval } = useSelector<
-		AppState,
-		GlobalReducer
-	>((state) => state.globalTime);
+	const globalSelectedInterval = useAppSelectedTime();
 
-	const queryRangeMutation = useMutation(getSubstituteVars);
+	const queryRangeMutation = useMutation({
+		mutationFn: (payload: Parameters<typeof getSubstituteVars>[0]) =>
+			getSubstituteVars(payload),
+	});
 
 	const dashboardDynamicVariables = useDynamicVariableSuggestions();
 
@@ -68,7 +65,7 @@ function useUpdatedQuery(): UseUpdatedQueryResult {
 
 	return {
 		getUpdatedQuery,
-		isLoading: queryRangeMutation.isLoading,
+		isLoading: queryRangeMutation.isPending,
 	};
 }
 

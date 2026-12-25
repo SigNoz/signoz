@@ -1,14 +1,11 @@
 import { useCallback, useState } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
 import { message } from 'antd';
 import { downloadExportData } from 'api/v1/download/downloadExportData';
 import { prepareQueryRangePayloadV5, TelemetryFieldKey } from 'api/v5/v5';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import { AppState } from 'store/reducers';
 import { DataSource } from 'types/common/queryBuilder';
-import { GlobalReducer } from 'types/reducer/globalTime';
 
 interface ExportOptions {
 	format: string;
@@ -35,10 +32,7 @@ export function useExportRawData({
 
 	const { stagedQuery } = useQueryBuilder();
 
-	const { selectedTime: globalSelectedInterval } = useSelector<
-		AppState,
-		GlobalReducer
-	>((state) => state.globalTime);
+	const globalSelectedInterval = useAppSelectedTime();
 
 	const handleExportRawData = useCallback(
 		async ({

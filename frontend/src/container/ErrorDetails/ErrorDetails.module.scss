@@ -1,0 +1,20 @@
+.dashedContainer {
+	border: 1px dashed #a6a6a6;
+	box-sizing: border-box;
+	border-radius: 0.25rem;
+	display: flex;
+	justify-content: space-between;
+	padding: 1rem;
+	margin-top: 1.875rem;
+	margin-bottom: 1.625rem;
+	align-items: center;
+}
+
+.eventContainer {
+	display: flex;
+	justify-content: space-between;
+}
+
+.editorContainer {
+	margin-top: 1.5rem;
+}

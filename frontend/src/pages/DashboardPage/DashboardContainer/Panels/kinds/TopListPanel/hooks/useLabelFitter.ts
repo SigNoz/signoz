@@ -21,7 +21,7 @@ function getCanvasContext(): CanvasRenderingContext2D | null {
  * label's font. Labels pass through unchanged until the column has a width.
  */
 export function useLabelFitter(
-	barRef: RefObject<HTMLElement>,
+	barRef: RefObject<HTMLElement | null>,
 ): (label: string) => string {
 	const { width } = useResizeObserver(barRef, RESIZE_DEBOUNCE_MS);
 	const maxWidth = width - LABEL_INSET_X;

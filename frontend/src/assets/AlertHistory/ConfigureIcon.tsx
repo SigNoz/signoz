@@ -5,9 +5,9 @@ interface ConfigureIconProps {
 }
 
 function ConfigureIcon({
-	width,
-	height,
-	color,
+	width = 16,
+	height = 16,
+	color = 'currentColor',
 }: ConfigureIconProps): JSX.Element {
 	return (
 		<svg
@@ -32,10 +32,4 @@ function ConfigureIcon({
 		</svg>
 	);
 }
-
-ConfigureIcon.defaultProps = {
-	width: 16,
-	height: 16,
-	color: 'currentColor',
-};
 export default ConfigureIcon;

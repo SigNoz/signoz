@@ -1,60 +1,26 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Color } from '@signozhq/design-tokens';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { FunnelStepGraphMetrics } from 'api/traceFunnels';
-import { Chart, ChartConfiguration } from 'chart.js';
 import ChangePercentagePill from 'components/ChangePercentagePill/ChangePercentagePill';
+import { useIsDarkMode } from 'hooks/useDarkMode';
+import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
+import uPlot from 'uplot';
 
-const CHART_CONFIG: Partial<ChartConfiguration> = {
-	type: 'bar',
-	options: {
-		responsive: true,
-		maintainAspectRatio: false,
-		scales: {
-			x: {
-				stacked: true,
-				grid: {
-					display: false,
-				},
-				ticks: {
-					font: {
-						family: "'Geist Mono', monospace",
-					},
-				},
-			},
-			y: {
-				stacked: true,
-				beginAtZero: true,
-				grid: {
-					color: 'rgba(192, 193, 195, 0.04)',
-				},
-				ticks: {
-					font: {
-						family: "'Geist Mono', monospace",
-					},
-				},
-			},
-		},
-		plugins: {
-			legend: {
-				display: false,
-			},
-			tooltip: {
-				enabled: false,
-			},
-		},
-	},
-};
+import { buildFunnelGraphConfig } from './funnelGraph/config';
+import { HoveredBar } from './funnelGraph/types';
+import { getStepGraphData } from './funnelGraph/utils';
 
 interface UseFunnelGraphProps {
 	data: FunnelStepGraphMetrics | undefined;
-	hoveredBar?: { index: number; type: 'total' | 'error' } | null;
+	hoveredBar?: HoveredBar | null;
 }
 
 interface UseFunnelGraph {
 	successSteps: number[];
 	errorSteps: number[];
 	totalSteps: number;
-	canvasRef: React.RefObject<HTMLCanvasElement>;
+	config: UPlotConfigBuilder;
+	chartData: uPlot.AlignedData;
+	plotRef: (plot: uPlot | null) => void;
 	renderLegendItem: (
 		step: number,
 		successSpans: number,
@@ -72,12 +38,9 @@ function useFunnelGraph({
 	data,
 	hoveredBar,
 }: UseFunnelGraphProps): UseFunnelGraph {
-	const canvasRef = useRef<HTMLCanvasElement>(null);
-	const chartRef = useRef<Chart | null>(null);
-	const [localHoveredBar, setLocalHoveredBar] = useState<{
-		index: number;
-		type: 'total' | 'error';
-	} | null>(null);
+	const isDarkMode = useIsDarkMode();
+	const plotInstanceRef = useRef<uPlot | null>(null);
+	const hoveredBarRef = useRef<HoveredBar | null>(null);
 
 	const getPercentageChange = useCallback(
 		(current: number, previous: number): number => {
@@ -89,120 +52,39 @@ function useFunnelGraph({
 		[],
 	);
 
-	interface StepGraphData {
-		successSteps: number[];
-		errorSteps: number[];
-		totalSteps: number;
-	}
-	const getStepGraphData = useCallback((): StepGraphData => {
-		const successSteps: number[] = [];
-		const errorSteps: number[] = [];
-		let stepCount = 1;
+	const { successSteps, errorSteps, totalSteps } = useMemo(
+		() => getStepGraphData(data),
+		[data],
+	);
 
-		if (!data) {
-			return { successSteps, errorSteps, totalSteps: 0 };
-		}
+	const config = useMemo(
+		() =>
+			buildFunnelGraphConfig({
+				successSteps,
+				errorSteps,
+				totalSteps,
+				isDarkMode,
+				getHoveredBar: () => hoveredBarRef.current,
+			}),
+		[successSteps, errorSteps, totalSteps, isDarkMode],
+	);
 
-		while (
-			data[`total_s${stepCount}_spans`] !== undefined &&
-			data[`total_s${stepCount}_errored_spans`] !== undefined
-		) {
-			const totalSpans = data[`total_s${stepCount}_spans`];
-			const erroredSpans = data[`total_s${stepCount}_errored_spans`];
-			const successSpans = totalSpans - erroredSpans;
-
-			successSteps.push(successSpans);
-			errorSteps.push(erroredSpans);
-			stepCount += 1;
-		}
-
-		return {
+	const chartData = useMemo<uPlot.AlignedData>(
+		() => [
+			Array.from({ length: totalSteps }, (_, i) => i),
 			successSteps,
 			errorSteps,
-			totalSteps: stepCount - 1,
-		};
-	}, [data]);
+		],
+		[successSteps, errorSteps, totalSteps],
+	);
+
+	const plotRef = useCallback((plot: uPlot | null): void => {
+		plotInstanceRef.current = plot;
+	}, []);
 
 	useEffect(() => {
-		if (!canvasRef.current) {
-			return;
-		}
-
-		if (chartRef.current) {
-			chartRef.current.destroy();
-		}
-
-		const ctx = canvasRef.current.getContext('2d');
-		if (!ctx) {
-			return;
-		}
-
-		const { successSteps, errorSteps, totalSteps } = getStepGraphData();
-
-		chartRef.current = new Chart(ctx, {
-			...CHART_CONFIG,
-			data: {
-				labels: Array.from({ length: totalSteps }, (_, i) => String(i + 1)),
-				datasets: [
-					{
-						label: 'Success spans',
-						data: successSteps,
-						backgroundColor: successSteps.map(() => Color.BG_ROBIN_500),
-						stack: 'Stack 0',
-						borderRadius: 2,
-						borderSkipped: false,
-					},
-					{
-						label: 'Error spans',
-						data: errorSteps,
-						backgroundColor: errorSteps.map(() => Color.BG_CHERRY_500),
-						stack: 'Stack 0',
-						borderRadius: 2,
-						borderSkipped: false,
-						borderWidth: {
-							top: 2,
-							bottom: 2,
-						},
-						borderColor: 'rgba(0, 0, 0, 0)',
-					},
-				],
-			},
-			options: CHART_CONFIG.options,
-		} as ChartConfiguration);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [data]);
-
-	useEffect(() => {
-		const chart = chartRef.current;
-		if (!chart) {
-			return;
-		}
-
-		const { successSteps, errorSteps } = getStepGraphData();
-
-		if (chart.data.datasets && chart.data.datasets.length >= 2) {
-			chart.data.datasets[0].backgroundColor = successSteps.map((_, i) =>
-				localHoveredBar &&
-				localHoveredBar.index === i &&
-				localHoveredBar.type === 'total'
-					? '#2655ff'
-					: Color.BG_ROBIN_500,
-			);
-
-			chart.data.datasets[1].backgroundColor = errorSteps.map((_, i) =>
-				localHoveredBar &&
-				localHoveredBar.index === i &&
-				localHoveredBar.type === 'error'
-					? '#ff1018'
-					: Color.BG_CHERRY_500,
-			);
-
-			chart.update();
-		}
-	}, [localHoveredBar, getStepGraphData]);
-
-	useEffect(() => {
-		setLocalHoveredBar(hoveredBar ?? null);
+		hoveredBarRef.current = hoveredBar ?? null;
+		plotInstanceRef.current?.redraw(true, false);
 	}, [hoveredBar]);
 
 	const renderLegendItem = useCallback(
@@ -259,13 +141,13 @@ function useFunnelGraph({
 		[getPercentageChange],
 	);
 
-	const { successSteps, errorSteps, totalSteps } = getStepGraphData();
-
 	return {
 		successSteps,
 		errorSteps,
 		totalSteps,
-		canvasRef,
+		config,
+		chartData,
+		plotRef,
 		renderLegendItem,
 	};
 }

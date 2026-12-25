@@ -6,9 +6,11 @@ import React, {
 	useRef,
 	useState,
 } from 'react';
-import { useQueryClient } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux'; // old code, TODO: fix this correctly
+import {
+	useAppSelectedTime,
+	useAppTimeRange,
+} from 'store/globalTime/appTimeHooks';
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { Loader, RefreshCw, Search } from '@signozhq/icons';
 import { Button, Input, Spin } from 'antd';
 import cx from 'classnames';
@@ -29,27 +31,20 @@ import PanelWrapper from 'container/WidgetCard/Panels/PanelWrapper';
 import RightToolbarActions from 'container/QueryBuilder/components/ToolbarActions/RightToolbarActions';
 import { useGetQueryRange } from 'hooks/queryBuilder/useGetQueryRange';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import { useChartMutable } from 'hooks/useChartMutable';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
 import GetMinMax from 'lib/getMinMax';
 import { isEmpty } from 'lodash-es';
-import { AppState } from 'store/reducers';
 import { Warning } from 'types/api';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { getGraphType } from 'utils/getGraphType';
 import { getSortedSeriesData } from 'utils/getSortedSeriesData';
 
 import { getLocalStorageGraphVisibilityState } from 'container/WidgetCard/Card/utils';
-import { PANEL_TYPES_VS_FULL_VIEW_TABLE } from 'container/WidgetCard/Card/FullView/contants';
 import PanelTypeSelector from 'container/WidgetCard/Card/FullView/PanelTypeSelector';
-import {
-	GraphContainer,
-	TimeContainer,
-} from 'container/WidgetCard/Card/FullView/styles';
 import { FullViewProps } from 'container/WidgetCard/Card/FullView/types';
 
 import 'container/WidgetCard/Card/FullView/WidgetFullView.styles.scss';
+import styles from './FullView.module.scss';
 
 function FullView({
 	widget,
@@ -63,11 +58,8 @@ function FullView({
 	setCurrentGraphRef,
 	enableDrillDown = false,
 }: FullViewProps): JSX.Element {
-	const {
-		selectedTime: globalSelectedTime,
-		minTime,
-		maxTime,
-	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
+	const { minTime, maxTime } = useAppTimeRange();
+	const globalSelectedTime = useAppSelectedTime();
 	const urlQuery = useUrlQuery();
 
 	const fullViewRef = useRef<HTMLDivElement>(null);
@@ -84,7 +76,7 @@ function FullView({
 		[widget],
 	);
 
-	const fullViewChartRef = useRef<ToggleGraphProps>();
+	const fullViewChartRef = useRef<ToggleGraphProps>(undefined);
 
 	const [selectedTime, setSelectedTime] = useState<timePreferance>({
 		name: getSelectedTime()?.name || '',
@@ -175,7 +167,7 @@ function FullView({
 	const response = useGetQueryRange(requestData, {
 		queryKey: queryRangeKey,
 		enabled: !isDependedDataLoaded,
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 	});
 
 	const [isCancelled, setIsCancelled] = useState(false);
@@ -187,7 +179,7 @@ function FullView({
 	}, [response.isFetching]);
 
 	const handleCancelQuery = useCallback(() => {
-		queryClient.cancelQueries(queryRangeKey);
+		queryClient.cancelQueries({ queryKey: queryRangeKey });
 		setIsCancelled(true);
 	}, [queryClient, queryRangeKey]);
 
@@ -220,11 +212,6 @@ function FullView({
 		setGraphsVisibilityStates(localStoredVisibilityState);
 	}, [originalName, response.data?.payload.data.result]);
 
-	const canModifyChart = useChartMutable({
-		panelType: selectedPanelType,
-		panelTypeAndGraphManagerVisibility: PANEL_TYPES_VS_FULL_VIEW_TABLE,
-	});
-
 	if (response.data && selectedPanelType === PANEL_TYPES.BAR) {
 		const sortedSeriesData = getSortedSeriesData(
 			response.data?.payload.data.result,
@@ -232,10 +219,10 @@ function FullView({
 		response.data.payload.data.result = sortedSeriesData;
 	}
 
-	if (response.data && selectedPanelType === PANEL_TYPES.PIE) {
-		const transformedData = populateMultipleResults(response?.data);
-		response.data = transformedData;
-	}
+	const queryResponse =
+		response.data && selectedPanelType === PANEL_TYPES.PIE
+			? { ...response, data: populateMultipleResults(response.data) }
+			: response;
 
 	useEffect(() => {
 		graphsVisibilityStates?.forEach((e, i) => {
@@ -259,7 +246,11 @@ function FullView({
 				<>
 					<div className="full-view-header-container">
 						{fullViewOptions && (
-							<TimeContainer $panelType={selectedPanelType}>
+							<div
+								className={cx(styles.timeContainer, {
+									[styles.isTable]: selectedPanelType === PANEL_TYPES.TABLE,
+								})}
+							>
 								{enableDrillDown && (
 									<div className="drildown-options-container">
 										{showResetQuery && (
@@ -300,7 +291,7 @@ function FullView({
 										icon={<RefreshCw size="md" />}
 									/>
 								</div>
-							</TimeContainer>
+							</div>
 						)}
 						{enableDrillDown && (
 							<>
@@ -330,11 +321,10 @@ function FullView({
 						})}
 						ref={fullViewRef}
 					>
-						<GraphContainer
+						<div
 							style={{
 								height: isListView ? '100%' : '90%',
 							}}
-							isGraphLegendToggleAvailable={canModifyChart}
 						>
 							{isTablePanel && (
 								<Input
@@ -353,7 +343,7 @@ function FullView({
 							) : (
 								<PanelWrapper
 									panelMode={PanelMode.STANDALONE_VIEW}
-									queryResponse={response}
+									queryResponse={queryResponse}
 									widget={widget}
 									setRequestData={setRequestData}
 									isFullViewMode
@@ -368,21 +358,13 @@ function FullView({
 									selectedGraph={selectedPanelType}
 								/>
 							)}
-						</GraphContainer>
+						</div>
 					</div>
 				</>
 			</OverlayScrollbar>
 		</div>
 	);
 }
-
-FullView.defaultProps = {
-	fullViewOptions: undefined,
-	onClickHandler: undefined,
-	yAxisUnit: undefined,
-	onDragSelect: undefined,
-	isDependedDataLoaded: undefined,
-};
 
 FullView.displayName = 'FullView';
 

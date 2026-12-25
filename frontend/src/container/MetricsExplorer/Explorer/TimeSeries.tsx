@@ -1,7 +1,9 @@
 import { useEffect, useMemo } from 'react';
-import { useQueries, useQueryClient } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import {
+	useAppSelectedTime,
+	useAppTimeRange,
+} from 'store/globalTime/appTimeHooks';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { Color } from '@signozhq/design-tokens';
 import { toast } from '@signozhq/ui/toast';
 import { Button, Tooltip } from 'antd';
@@ -26,12 +28,10 @@ import { convertDataValueToMs } from 'container/TimeSeriesView/utils';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { GetMetricQueryRange } from 'lib/dashboard/getQueryResults';
 import { TriangleAlert } from '@signozhq/icons';
-import { AppState } from 'store/reducers';
 import { SuccessResponse } from 'types/api';
 import APIError from 'types/api/error';
 import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 import { DataSource } from 'types/common/queryBuilder';
-import { GlobalReducer } from 'types/reducer/globalTime';
 
 import EmptyMetricsSearch from './EmptyMetricsSearch';
 import { TimeSeriesProps } from './types';
@@ -57,11 +57,8 @@ function TimeSeries({
 }: TimeSeriesProps): JSX.Element {
 	const { stagedQuery, currentQuery } = useQueryBuilder();
 
-	const {
-		selectedTime: globalSelectedTime,
-		maxTime,
-		minTime,
-	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
+	const { maxTime, minTime } = useAppTimeRange();
+	const globalSelectedTime = useAppSelectedTime();
 	const queryClient = useQueryClient();
 
 	const isValidToConvertToMs = useMemo(() => {
@@ -96,8 +93,8 @@ function TimeSeries({
 		[showOneChartPerQuery, stagedQuery, JSON.stringify(metricUnits)],
 	);
 
-	const queries = useQueries(
-		queryPayloads.map((payload, index) => ({
+	const queries = useQueries({
+		queries: queryPayloads.map((payload, index) => ({
 			queryKey: [
 				REACT_QUERY_KEY.GET_QUERY_RANGE,
 				payload,
@@ -145,7 +142,7 @@ function TimeSeries({
 				return failureCount < MAX_QUERY_RETRIES;
 			},
 		})),
-	);
+	});
 
 	const isFetching = queries.some((q) => q.isFetching);
 	useEffect(() => {
@@ -184,7 +181,7 @@ function TimeSeries({
 		[metricUnits, metrics, yAxisUnit],
 	);
 
-	const { mutate: updateMetricMetadata, isLoading: isUpdatingMetricMetadata } =
+	const { mutate: updateMetricMetadata, isPending: isUpdatingMetricMetadata } =
 		useUpdateMetricMetadata();
 
 	const handleSaveUnit = (): void => {

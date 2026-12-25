@@ -1,17 +1,13 @@
 import { useTranslation } from 'react-i18next';
-import { Search } from '@signozhq/icons';
-import { Input, Spin } from 'antd';
+import cx from 'classnames';
+import Space from 'periscope/components/Space/Space';
+import { Search, Trash2 } from '@signozhq/icons';
+import { Input, Spin, Card, Select } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 
 import { OptionsMenuConfig } from '../types';
-import {
-	AddColumnItem,
-	AddColumnSelect,
-	AddColumnWrapper,
-	DeleteOutlinedIcon,
-	SearchIconWrapper,
-} from './styles';
+import styles from './AddColumnField.module.scss';
 
 function AddColumnField({ config }: AddColumnFieldProps): JSX.Element | null {
 	const { t } = useTranslation(['trace']);
@@ -22,7 +18,7 @@ function AddColumnField({ config }: AddColumnFieldProps): JSX.Element | null {
 	}
 
 	return (
-		<AddColumnWrapper direction="vertical">
+		<Space className={styles.wrapper} direction="vertical">
 			<Typography
 				variant="paragraph"
 				size="small"
@@ -35,7 +31,8 @@ function AddColumnField({ config }: AddColumnFieldProps): JSX.Element | null {
 			</Typography>
 
 			<Input.Group compact>
-				<AddColumnSelect
+				<Select
+					className={styles.select}
 					loading={config.isFetching}
 					size="small"
 					mode="multiple"
@@ -48,13 +45,15 @@ function AddColumnField({ config }: AddColumnFieldProps): JSX.Element | null {
 					onBlur={config.onBlur}
 					notFoundContent={config.isFetching ? <Spin size="small" /> : null}
 				/>
-				<SearchIconWrapper $isDarkMode={isDarkMode}>
+				<Card
+					className={cx(styles.searchIcon, { [styles.searchIconDark]: isDarkMode })}
+				>
 					<Search size="md" />
-				</SearchIconWrapper>
+				</Card>
 			</Input.Group>
 
 			{config.value?.map(({ name }) => (
-				<AddColumnItem direction="horizontal" key={name}>
+				<Space className={styles.item} direction="horizontal" key={name}>
 					<Typography
 						variant="paragraph"
 						size="base"
@@ -65,13 +64,14 @@ function AddColumnField({ config }: AddColumnFieldProps): JSX.Element | null {
 					>
 						{name}
 					</Typography>
-					<DeleteOutlinedIcon
+					<Trash2
+						className={styles.deleteIcon}
 						size="md"
 						onClick={(): void => config.onRemove(name)}
 					/>
-				</AddColumnItem>
+				</Space>
 			))}
-		</AddColumnWrapper>
+		</Space>
 	);
 }
 

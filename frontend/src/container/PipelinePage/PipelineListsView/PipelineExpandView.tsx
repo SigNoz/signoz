@@ -1,10 +1,11 @@
+import { Button, Table } from 'antd';
+import cx from 'classnames';
 import React, { useCallback, useMemo } from 'react';
-import { DndProvider } from 'react-dnd';
-import { HTML5Backend } from 'react-dnd-html5-backend';
 import { useTranslation } from 'react-i18next';
 import { CirclePlus } from '@signozhq/icons';
 import type { TableLocale } from 'antd/es/table/interface';
 import logEvent from 'api/common/logEvent';
+import SortableTable from 'components/DraggableTableRow/SortableTable';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import {
 	ActionMode,
@@ -14,10 +15,8 @@ import {
 } from 'types/api/pipeline/def';
 
 import { tableComponents } from '../config';
-import { ModalFooterTitle } from '../styles';
 import { processorColumns } from './config';
 import { AlertMessage } from './PipelineListsView';
-import { FooterButton, StyledTable } from './styles';
 import DragAction from './TableComponents/DragAction';
 import ProcessorActions from './TableComponents/ProcessorActions';
 import {
@@ -26,6 +25,10 @@ import {
 	getRecordIndex,
 	getTableColumn,
 } from './utils';
+import pageStyles from 'container/PipelinePage/PipelinePage.module.scss';
+import listStyles from 'container/PipelinePage/PipelineListsView/PipelineListsView.module.scss';
+
+const DEFAULT_EXPANDED_PIPELINE_DATA = {} as PipelineData;
 
 function PipelineExpandView({
 	handleAlert,
@@ -33,7 +36,7 @@ function PipelineExpandView({
 	processorEditAction,
 	isActionMode,
 	setShowSaveButton,
-	expandedPipelineData,
+	expandedPipelineData = DEFAULT_EXPANDED_PIPELINE_DATA,
 	setExpandedPipelineData,
 	prevPipelineData,
 }: PipelineExpandViewProps): JSX.Element {
@@ -202,34 +205,44 @@ function PipelineExpandView({
 		const prevPipelinesCount = prevPipelineData?.length || 0;
 		if (prevPipelinesCount === 0 || isEditingActionMode) {
 			return (
-				<FooterButton type="link" onClick={addNewProcessorHandler}>
+				<Button
+					className={listStyles.footerButton}
+					type="link"
+					onClick={addNewProcessorHandler}
+				>
 					<CirclePlus size="lg" />
-					<ModalFooterTitle>{t('add_new_processor')}</ModalFooterTitle>
-				</FooterButton>
+					<span className={pageStyles.modalFooterTitle}>
+						{t('add_new_processor')}
+					</span>
+				</Button>
 			);
 		}
 		return undefined;
 	}, [isEditingActionMode, prevPipelineData, addNewProcessorHandler, t]);
 
-	const onRowHandler = (
-		_data: ProcessorData,
-		index?: number,
-	): React.HTMLAttributes<unknown> =>
-		({
-			index,
-			moveRow: moveProcessorRow,
-		}) as React.HTMLAttributes<unknown>;
+	const rowKeys = useMemo(
+		() =>
+			expandedPipelineData?.config?.map((processor) => String(processor.id)) ?? [],
+		[expandedPipelineData?.config],
+	);
 
 	const getLocales = (): TableLocale => ({
 		emptyText: <span />,
 	});
 
 	return (
-		<DndProvider backend={HTML5Backend}>
-			<StyledTable
+		<SortableTable
+			rowKeys={rowKeys}
+			disabled={!isEditingActionMode}
+			onMove={moveProcessorRow}
+		>
+			<Table
+				className={cx(
+					listStyles.expandedTable,
+					isDarkMode && listStyles.isDarkMode,
+				)}
 				data-testid="pipeline-expand-view"
 				locale={getLocales()}
-				isDarkMode={isDarkMode}
 				showHeader={false}
 				columns={columns}
 				rowKey="id"
@@ -237,16 +250,11 @@ function PipelineExpandView({
 				components={tableComponents}
 				dataSource={expandedPipelineData?.config}
 				pagination={false}
-				onRow={onRowHandler}
 				footer={footer}
 			/>
-		</DndProvider>
+		</SortableTable>
 	);
 }
-
-PipelineExpandView.defaultProps = {
-	expandedPipelineData: {},
-};
 
 interface PipelineExpandViewProps {
 	handleAlert: (props: AlertMessage) => void;

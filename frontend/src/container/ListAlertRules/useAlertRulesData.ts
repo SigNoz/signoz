@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 import logEvent from 'api/common/logEvent';
 import { useListRulesV3 } from 'api/generated/services/rules';
@@ -31,7 +32,7 @@ export function useAlertRulesData(
 	const hasLoggedEvent = useRef(false);
 
 	const rulesResponse = useListRulesV3(params, {
-		query: { keepPreviousData: true },
+		query: { placeholderData: keepPreviousData },
 	});
 
 	const rules = useMemo(

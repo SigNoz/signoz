@@ -7,7 +7,6 @@ import type { Plugin, UserConfig } from 'vite';
 import { defineConfig, loadEnv } from 'vite';
 import vitePluginChecker from 'vite-plugin-checker';
 import viteCompression from 'vite-plugin-compression';
-import { MONACO_STRIPPED_FEATURES } from './plugins/rules/shared/monaco-stripped-features.mjs';
 import type {
 	Appcues,
 	Posthog,
@@ -79,10 +78,6 @@ function noPublicAssetsPlugin(): Plugin {
 	};
 }
 
-// Monaco contributions that need a provider SigNoz never registers. monaco-editor
-// declares no `sideEffects`, so its bare imports keep all of them.
-const MONACO_STRIPPED_FEATURE_NAMES = Object.keys(MONACO_STRIPPED_FEATURES);
-
 export default defineConfig(({ mode }): UserConfig => {
 	const env = loadEnv(mode, process.cwd(), '') as ImportMetaEnv;
 	// Base path for serving the app (e.g., '/signoz/'). Defaults to '/'.
@@ -151,11 +146,9 @@ export default defineConfig(({ mode }): UserConfig => {
 		resolve: {
 			tsconfigPaths: true,
 			alias: {
-				// @grafana/data imports bare CJS `lodash`, whose UMD footer checks for an
-				// AMD loader before assigning module.exports. Any third-party script that
-				// defines window.define.amd first leaves the bundled namespace empty, so
-				// every lodash method reached through it is undefined at runtime. lodash-es
-				// is the same version, real ESM, and tree-shakes.
+				// Bare CJS `lodash` checks for an AMD loader before assigning
+				// module.exports. A third-party script that defines window.define.amd
+				// first leaves the bundled namespace empty. lodash-es is real ESM.
 				lodash: 'lodash-es',
 				'@': resolve(import.meta.dirname, './src'),
 				utils: resolve(import.meta.dirname, './src/utils'),
@@ -195,16 +188,6 @@ export default defineConfig(({ mode }): UserConfig => {
 			// The Go server caches /assets/ as immutable, so every file there except source maps must carry a content hash.
 			assetsDir: 'assets',
 			rolldownOptions: {
-				treeshake: {
-					moduleSideEffects: [
-						{
-							test: new RegExp(
-								`monaco-editor/esm/vs/editor/contrib/(${MONACO_STRIPPED_FEATURE_NAMES.join('|')})/`,
-							),
-							sideEffects: false,
-						},
-					],
-				},
 				output: {
 					entryFileNames: 'assets/[name]-[hash].js',
 					chunkFileNames: 'assets/[name]-[hash].js',

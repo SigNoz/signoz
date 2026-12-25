@@ -1,10 +1,10 @@
 import React from 'react';
-import { LegendPosition } from 'lib/uPlotV2/components/types';
-import { LegendItem } from 'lib/uPlotV2/config/types';
+import { LegendPosition, LegendProps } from 'lib/uPlotV2/components/types';
 
 import { PieChartProps, PieSlice } from 'lib/visualization/charts/types';
 import Pie from 'lib/visualization/charts/Pie/Pie';
 import { fireEvent, render, screen, userEvent, within } from 'tests/test-utils';
+import { mockVirtualListLayout } from 'tests/virtualListLayout';
 
 jest.mock('hooks/useDimensions', () => ({
 	useResizeObserver: jest.fn().mockReturnValue({ width: 400, height: 300 }),
@@ -16,42 +16,20 @@ jest.mock('components/Graph/yAxisConfig', () => ({
 
 let mockLegendRenders = 0;
 
-// Virtuoso only renders a window in jsdom; render every item so we can
-// assert on legend entries and tooltip rows.
-jest.mock('react-virtuoso', () => ({
-	Virtuoso: ({
-		data,
-		itemContent,
-		'data-testid': testId,
-	}: {
-		data: unknown[];
-		itemContent: (index: number, item: unknown) => React.ReactNode;
-		'data-testid'?: string;
-	}): JSX.Element => (
-		<div data-testid={testId}>
-			{data.map((item, index) => (
-				// eslint-disable-next-line react/no-array-index-key
-				<div key={index}>{itemContent(index, item)}</div>
-			))}
-		</div>
-	),
-	VirtuosoGrid: ({
-		data,
-		itemContent,
-	}: {
-		data: LegendItem[];
-		itemContent: (index: number, item: LegendItem) => React.ReactNode;
-	}): JSX.Element => {
-		mockLegendRenders += 1;
-		return (
-			<div data-testid="virtuoso-grid">
-				{data.map((item, index) => (
-					<div key={item.seriesIndex ?? index}>{itemContent(index, item)}</div>
-				))}
-			</div>
-		);
-	},
-}));
+jest.mock('lib/uPlotV2/components/Legend/Legend', () => {
+	const { default: Legend } = jest.requireActual(
+		'lib/uPlotV2/components/Legend/Legend',
+	);
+	return {
+		__esModule: true,
+		default: (props: LegendProps): JSX.Element => {
+			mockLegendRenders += 1;
+			return <Legend {...props} />;
+		},
+	};
+});
+
+mockVirtualListLayout({ viewportHeight: 10_000, itemHeight: 24 });
 
 const DATA: PieSlice[] = [
 	{ label: 'frontend', value: 100, color: '#aa0000' },
@@ -87,7 +65,7 @@ describe('Pie', () => {
 
 		expect(arcs()).toHaveLength(DATA.length);
 
-		const legend = screen.getByTestId('virtuoso-grid');
+		const legend = screen.getByTestId('legend-list');
 		expect(within(legend).getByText('frontend')).toBeInTheDocument();
 		expect(within(legend).getByText('cart')).toBeInTheDocument();
 		expect(within(legend).getByText('checkout')).toBeInTheDocument();
@@ -213,7 +191,7 @@ describe('Pie', () => {
 
 			expect(arcs()).toHaveLength(4);
 			expect(screen.getByText('Other (12)')).toBeInTheDocument();
-			const legend = screen.getByTestId('virtuoso-grid');
+			const legend = screen.getByTestId('legend-list');
 			expect(within(legend).getByText('svc-11')).toBeInTheDocument();
 			expect(within(legend).queryByText(/^Other/)).toBeNull();
 		});

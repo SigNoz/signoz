@@ -39,7 +39,7 @@ function QuerySection({
 	handleCancelQuery,
 	panelType,
 	ruleId,
-	isAnomalyDetection,
+	isAnomalyDetection = false,
 }: QuerySectionProps): JSX.Element {
 	const [currentTab, setCurrentTab] = useState(queryCategory);
 	const [signalSource, setSignalSource] = useState<string>('metrics');
@@ -377,9 +377,5 @@ interface QuerySectionProps {
 	ruleId: string;
 	isAnomalyDetection?: boolean;
 }
-
-QuerySection.defaultProps = {
-	isAnomalyDetection: false,
-};
 
 export default QuerySection;

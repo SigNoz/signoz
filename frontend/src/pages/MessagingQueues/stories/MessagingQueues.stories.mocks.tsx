@@ -42,6 +42,6 @@ export const kafkaOverviewMocks = defineStoryMocks({
 	],
 	config: () => ({
 		route: ROUTES.MESSAGING_QUEUES_KAFKA,
-		reduxState: timeRangeState(),
+		appTime: timeRangeState(),
 	}),
 });

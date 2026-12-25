@@ -298,8 +298,8 @@
     // Steers call sites to the src/lib/router facade (allowlisted in overrides below)
     "signoz/no-builder-ai-query-access": "error",
     // Steers AI slot access to lib/query/builderSlot (allowlisted in overrides below)
-    "signoz/no-monaco-stripped-features": "error",
-    // Bans Monaco features the production build strips, and monaco-editor value imports outside src/lib/monaco/setup.ts (allowlisted in overrides below)
+    "signoz/no-default-props": "error",
+    // React 19 ignores defaultProps on function components
     "no-restricted-globals": [
       "error",
       {
@@ -317,8 +317,40 @@
       {
         "paths": [
           {
+            "name": "react-query",
+            "message": "[deps] react-query is only an alias for @signozhq/noz-client. Import from '@tanstack/react-query'."
+          },
+          {
+            "name": "@grafana/data",
+            "message": "[bundle] @grafana/data pulls in moment and rxjs. Use lib/valueFormats or lib/timeSpan."
+          },
+          {
+            "name": "react-virtuoso",
+            "message": "[Virtualization] react-virtuoso was removed. Use components/VirtualList or components/TanStackTableView."
+          },
+          {
+            "name": "react-helmet-async",
+            "message": "Use useDocumentTitle from 'hooks/useDocumentTitle'."
+          },
+          {
+            "name": "react-full-screen",
+            "message": "Use useFullScreen from 'pages/DashboardPage/DashboardContainer/hooks/useFullScreen'."
+          },
+          {
+            "name": "js-base64",
+            "message": "Use encodeBase64 and decodeBase64 from 'utils/base64'."
+          },
+          {
+            "name": "react-drag-listview",
+            "message": "Use TanStackTableView from components/TanStackTableView, which reorders columns with dnd-kit."
+          },
+          {
+            "name": "styled-components",
+            "message": "[Styles] styled-components was removed. Use CSS Modules."
+          },
+          {
             "name": "redux",
-            "message": "[State mgmt] redux is deprecated. Migrate to Zustand, nuqs, or react-query."
+            "message": "[State mgmt] redux was removed. Use Zustand, nuqs, or react-query."
           },
           {
             "name": "@signozhq/design-tokens",
@@ -326,8 +358,24 @@
             "message": "[bundle] Style is a large object of CSS variable strings and is not tree-shaken. Write the CSS variable directly, for example 'var(--l3-foreground)'."
           },
           {
+            "name": "react-dnd",
+            "message": "[bundle] Use @dnd-kit/core and @dnd-kit/sortable."
+          },
+          {
+            "name": "react-dnd-html5-backend",
+            "message": "[bundle] Use the @dnd-kit/core sensors."
+          },
+          {
+            "name": "@monaco-editor/react",
+            "message": "[bundle] Monaco was removed. Use components/CodeEditor."
+          },
+          {
+            "name": "monaco-editor",
+            "message": "[bundle] Monaco was removed. Use components/CodeEditor."
+          },
+          {
             "name": "react-redux",
-            "message": "[State mgmt] react-redux is deprecated. Migrate to Zustand, nuqs, or react-query."
+            "message": "[State mgmt] react-redux was removed. Use Zustand, nuqs, or react-query."
           },
           {
             "name": "react",
@@ -337,6 +385,10 @@
               "useSyncExternalStore"
             ],
             "message": "[State mgmt] React Context and hand-rolled external stores are deprecated. Migrate shared state to Zustand."
+          },
+          {
+            "name": "chart.js",
+            "message": "[bundle] chart.js was removed. Use the uPlot charts in lib/visualization."
           },
           {
             "name": "immer",
@@ -351,6 +403,30 @@
             "name": "antd/lib",
             "allowTypeImports": true,
             "message": "[bundle] antd/lib is the CommonJS root and bundles every antd component. Import from 'antd' instead."
+          },
+          {
+            "name": "motion",
+            "message": "[motion] motion was removed for bundle size. Animate with CSS transitions or @keyframes."
+          },
+          {
+            "name": "motion/react",
+            "message": "[motion] motion was removed for bundle size. Animate with CSS transitions or @keyframes."
+          },
+          {
+            "name": "@visx/group",
+            "message": "[bundle] @visx was removed. Use an SVG <g transform> instead."
+          },
+          {
+            "name": "@visx/hierarchy",
+            "message": "[bundle] @visx was removed. Use d3-hierarchy instead."
+          },
+          {
+            "name": "@visx/shape",
+            "message": "[bundle] @visx was removed. Use d3-shape instead."
+          },
+          {
+            "name": "@visx/tooltip",
+            "message": "[bundle] @visx was removed. Use PortalTooltip and usePortalTooltip from lib/visualization instead."
           },
           {
             "name": "motion/react-client",
@@ -644,13 +720,6 @@
       ],
       "rules": {
         "signoz/no-builder-ai-query-access": "off"
-      }
-    },
-    {
-      // setup.ts owns the monaco-editor imports that pick the languages and workers
-      "files": ["src/lib/monaco/setup.ts"],
-      "rules": {
-        "signoz/no-monaco-stripped-features": "off"
       }
     }
   ]

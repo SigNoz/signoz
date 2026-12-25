@@ -716,9 +716,4 @@ function QueryAggregationSelect({
 	);
 }
 
-QueryAggregationSelect.defaultProps = {
-	onChange: undefined,
-	maxAggregations: undefined,
-};
-
 export default QueryAggregationSelect;

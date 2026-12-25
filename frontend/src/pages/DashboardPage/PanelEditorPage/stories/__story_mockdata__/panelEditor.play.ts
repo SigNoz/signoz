@@ -8,9 +8,9 @@ import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import {
 	blurActiveElement,
-	findMonacoEditor,
-	setMonacoText,
-} from '@/storybook/play/monacoEditor';
+	findCodeEditor,
+	setCodeEditorText,
+} from '@/storybook/play/codeEditor';
 
 import {
 	hasClickHouseTab,
@@ -157,7 +157,7 @@ export const openClickHouseQuery = async ({
 		timeout: 15000,
 	});
 	// A new query starts empty, so the editor has no text to wait for.
-	await findMonacoEditor(document, '');
+	await findCodeEditor(document, '');
 	blurActiveElement();
 };
 
@@ -178,8 +178,8 @@ export const writeClickHouseQuery = async (
 	}
 
 	await openClickHouseQuery(context);
-	await setMonacoText('sql', CLICKHOUSE_SQL);
-	await findMonacoEditor(document, 'distributed_signoz_index_v3');
+	await setCodeEditorText(CLICKHOUSE_SQL);
+	await findCodeEditor(document, 'distributed_signoz_index_v3');
 	blurActiveElement();
 };
 

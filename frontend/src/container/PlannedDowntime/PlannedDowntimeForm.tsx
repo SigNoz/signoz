@@ -26,7 +26,6 @@ import type {
 import { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import { AxiosError } from 'axios';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
-import { ModalButtonWrapper } from 'container/PipelinePage/PipelineListsView/styles';
 import dayjs from 'dayjs';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
@@ -49,10 +48,12 @@ import {
 	recurrenceOptionWithSubmenu,
 	recurrenceWeeklyOptions,
 } from './PlannedDowntimeutils';
+import type { DowntimeAlertOption } from './types';
 
 import './PlannedDowntime.styles.scss';
 import { usePlannedDowntimeFormPermissions } from './usePlannedDowntimeFormPermissions';
 import { RadioGroup } from '@signozhq/ui/radio-group';
+import listStyles from 'container/PipelinePage/PipelineListsView/PipelineListsView.module.scss';
 
 dayjs.locale('en');
 dayjs.extend(utc);
@@ -78,7 +79,7 @@ interface PlannedDowntimeFormData {
 	endTime: dayjs.Dayjs | null;
 	recurrence?: AlertmanagertypesRecurrenceDTO;
 	alertRuleScope: AlertRuleScope;
-	alertRules: DefaultOptionType[];
+	alertRules: DowntimeAlertOption[];
 	recurrenceSelect?: AlertmanagertypesRecurrenceDTO;
 	timezone?: string;
 	scope?: string;
@@ -88,7 +89,7 @@ const customFormat = DATE_TIME_FORMATS.ORDINAL_DATETIME;
 
 interface PlannedDowntimeFormProps {
 	initialValues: Partial<AlertmanagertypesPlannedMaintenanceDTO>;
-	alertOptions: DefaultOptionType[];
+	alertOptions: DowntimeAlertOption[];
 	isError: boolean;
 	isLoading: boolean;
 	isOpen: boolean;
@@ -113,7 +114,7 @@ export function PlannedDowntimeForm(
 		form,
 	} = props;
 
-	const [selectedTags, setSelectedTags] = React.useState<DefaultOptionType[]>(
+	const [selectedTags, setSelectedTags] = React.useState<DowntimeAlertOption[]>(
 		[],
 	);
 	const alertRuleFormName = 'alertRules';
@@ -270,12 +271,12 @@ export function PlannedDowntimeForm(
 
 	const handleAlertRulesChange: SelectProps['onChange'] = (_value, options) => {
 		form.setFieldValue(alertRuleFormName, options);
-		setSelectedTags(Array.isArray(options) ? options : [options]);
+		setSelectedTags(options as DowntimeAlertOption[]);
 	};
 
 	const noTagRenderer: SelectProps['tagRender'] = () => <></>;
 
-	const handleClose = (removedTag: DefaultOptionType['value']): void => {
+	const handleClose = (removedTag: DowntimeAlertOption['value']): void => {
 		if (!removedTag) {
 			return;
 		}
@@ -539,7 +540,7 @@ export function PlannedDowntimeForm(
 									{
 										validator: async (
 											_rule,
-											value: DefaultOptionType[] | undefined,
+											value: DowntimeAlertOption[] | undefined,
 										): Promise<void> => {
 											if (!value || value.length === 0) {
 												throw new Error(
@@ -607,7 +608,7 @@ export function PlannedDowntimeForm(
 					/>
 				</Form.Item>
 				<Form.Item style={{ marginBottom: 0 }}>
-					<ModalButtonWrapper>
+					<div className={listStyles.modalButtonWrapper}>
 						<AuthZButton
 							checks={saveChecks}
 							size="md"
@@ -621,7 +622,7 @@ export function PlannedDowntimeForm(
 						>
 							{isEditMode ? 'Update downtime schedule' : 'Add downtime schedule'}
 						</AuthZButton>
-					</ModalButtonWrapper>
+					</div>
 				</Form.Item>
 			</Form>
 		</Modal>

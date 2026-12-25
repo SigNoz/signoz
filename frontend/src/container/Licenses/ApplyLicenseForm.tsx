@@ -7,12 +7,7 @@ import { useNotifications } from 'hooks/useNotifications';
 import { toAPIError } from 'utils/errorUtils';
 import { requireErrorMessage } from 'utils/form/requireErrorMessage';
 
-import {
-	ApplyForm,
-	ApplyFormContainer,
-	KeyPreview,
-	LicenseInput,
-} from './styles';
+import styles from './ApplyLicenseForm.module.scss';
 
 function ApplyLicenseForm({
 	licenseRefetch,
@@ -57,19 +52,21 @@ function ApplyLicenseForm({
 	};
 
 	return (
-		<ApplyFormContainer>
-			<ApplyForm
+		<div className={styles.container}>
+			<Form
+				className={styles.form}
 				form={form}
 				layout="inline"
 				onFinish={onFinish}
 				autoComplete="off"
 			>
-				<LicenseInput
+				<Form.Item
+					className={styles.licenseInput}
 					name="key"
 					rules={[{ required: true, message: requireErrorMessage('License Key') }]}
 				>
 					<Input placeholder={t('placeholder_license_key')} />
-				</LicenseInput>
+				</Form.Item>
 				<Form.Item>
 					<Button
 						loading={isLoading}
@@ -80,9 +77,9 @@ function ApplyLicenseForm({
 						{t('button_apply')}
 					</Button>
 				</Form.Item>
-			</ApplyForm>
-			{key && <KeyPreview>{key}</KeyPreview>}
-		</ApplyFormContainer>
+			</Form>
+			{key && <div className={styles.keyPreview}>{key}</div>}
+		</div>
 	);
 }
 

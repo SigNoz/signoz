@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { useMutation, useQueryClient, useQuery } from 'react-query';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { TablePaginationConfig, TableProps } from 'antd';
 import type { FilterValue, SorterResult } from 'antd/es/table/interface';
 import { patchRulePartial } from 'api/alerts/patchRulePartial';
@@ -405,36 +405,35 @@ export const useAlertRuleStatusToggle = ({
 	const queryClient = useQueryClient();
 	const { showErrorModal } = useErrorModal();
 
-	const { mutate: toggleAlertState } = useMutation(
-		[REACT_QUERY_KEY.TOGGLE_ALERT_STATE, ruleId],
-		(args: { id: string; data: Partial<RuletypesPostableRuleDTO> }) =>
+	const { mutate: toggleAlertState } = useMutation({
+		mutationKey: [REACT_QUERY_KEY.TOGGLE_ALERT_STATE, ruleId],
+
+		mutationFn: (args: { id: string; data: Partial<RuletypesPostableRuleDTO> }) =>
 			patchRulePartial(args.id, args.data),
-		{
-			onSuccess: (data) => {
-				setAlertRuleState(data.data.state);
-				void invalidateGetRuleByID(queryClient, { id: ruleId });
-				void queryClient.refetchQueries([
-					REACT_QUERY_KEY.ALERT_RULE_DETAILS,
-					ruleId,
-				]);
-				notifications.success({
-					message: `Alert has been ${
-						data.data.state === 'disabled' ? 'disabled' : 'enabled'
-					}.`,
-				});
-			},
-			onError: (error) => {
-				void invalidateGetRuleByID(queryClient, { id: ruleId });
-				void queryClient.refetchQueries([
-					REACT_QUERY_KEY.ALERT_RULE_DETAILS,
-					ruleId,
-				]);
-				showErrorModal(
-					convertToApiError(error as AxiosError<RenderErrorResponseDTO>) as APIError,
-				);
-			},
+
+		onSuccess: (data, { id }) => {
+			setAlertRuleState(data.data.state);
+			void invalidateGetRuleByID(queryClient, { id });
+			void queryClient.refetchQueries({
+				queryKey: [REACT_QUERY_KEY.ALERT_RULE_DETAILS, id],
+			});
+			notifications.success({
+				message: `Alert has been ${
+					data.data.state === 'disabled' ? 'disabled' : 'enabled'
+				}.`,
+			});
 		},
-	);
+
+		onError: (error, { id }) => {
+			void invalidateGetRuleByID(queryClient, { id });
+			void queryClient.refetchQueries({
+				queryKey: [REACT_QUERY_KEY.ALERT_RULE_DETAILS, id],
+			});
+			showErrorModal(
+				convertToApiError(error as AxiosError<RenderErrorResponseDTO>) as APIError,
+			);
+		},
+	});
 
 	const handleAlertStateToggle = (): void => {
 		const args = {
@@ -460,26 +459,26 @@ export const useAlertRuleClone = ({
 	const params = useUrlQuery();
 
 	const { showErrorModal } = useErrorModal();
-	const { mutate: cloneAlert } = useMutation(
-		[REACT_QUERY_KEY.CLONE_ALERT_RULE],
-		() => cloneRuleByID({ id: ruleId }),
-		{
-			onSuccess: async (response) => {
-				notifications.success({
-					message: `Success`,
-				});
+	const { mutate: cloneAlert } = useMutation({
+		mutationKey: [REACT_QUERY_KEY.CLONE_ALERT_RULE],
+		mutationFn: () => cloneRuleByID({ id: ruleId }),
 
-				await invalidateListRulesV3(queryClient);
+		onSuccess: async (response) => {
+			notifications.success({
+				message: `Success`,
+			});
 
-				params.set(QueryParams.ruleId, response.data.id);
-				navigate(`${ROUTES.ALERT_OVERVIEW}?${params.toString()}`);
-			},
-			onError: (error) =>
-				showErrorModal(
-					convertToApiError(error as AxiosError<RenderErrorResponseDTO>) as APIError,
-				),
+			await invalidateListRulesV3(queryClient);
+
+			params.set(QueryParams.ruleId, response.data.id);
+			navigate(`${ROUTES.ALERT_OVERVIEW}?${params.toString()}`);
 		},
-	);
+
+		onError: (error) =>
+			showErrorModal(
+				convertToApiError(error as AxiosError<RenderErrorResponseDTO>) as APIError,
+			),
+	});
 
 	const handleAlertClone = useCallback((): void => {
 		cloneAlert();
@@ -498,23 +497,23 @@ export const useAlertRuleDelete = ({
 	const { notifications } = useNotifications();
 	const { showErrorModal } = useErrorModal();
 
-	const { mutate: deleteAlert } = useMutation(
-		[REACT_QUERY_KEY.REMOVE_ALERT_RULE, ruleId],
-		(args: { id: string }) => deleteRuleByID({ id: args.id }),
-		{
-			onSuccess: async () => {
-				notifications.success({
-					message: `Success`,
-				});
+	const { mutate: deleteAlert } = useMutation({
+		mutationKey: [REACT_QUERY_KEY.REMOVE_ALERT_RULE, ruleId],
+		mutationFn: (args: { id: string }) => deleteRuleByID({ id: args.id }),
 
-				navigate(ROUTES.LIST_ALL_ALERT);
-			},
-			onError: (error) =>
-				showErrorModal(
-					convertToApiError(error as AxiosError<RenderErrorResponseDTO>) as APIError,
-				),
+		onSuccess: async () => {
+			notifications.success({
+				message: `Success`,
+			});
+
+			navigate(ROUTES.LIST_ALL_ALERT);
 		},
-	);
+
+		onError: (error) =>
+			showErrorModal(
+				convertToApiError(error as AxiosError<RenderErrorResponseDTO>) as APIError,
+			),
+	});
 
 	const handleAlertDelete = useCallback((): void => {
 		const args = { id: ruleId };

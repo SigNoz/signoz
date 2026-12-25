@@ -1,7 +1,7 @@
 import { TelemetryFieldKey } from 'api/v5/v5';
 import ROUTES from 'constants/routes';
-import { VirtuosoMockContext } from 'react-virtuoso';
 import APIError from 'types/api/error';
+import { TableLayoutProvider } from 'tests/TableLayoutProvider';
 import {
 	NO_DELAY_USER_EVENT,
 	render,
@@ -9,6 +9,7 @@ import {
 	userEvent,
 	within,
 } from 'tests/test-utils';
+import { mockVirtualListLayout } from 'tests/virtualListLayout';
 
 import { buildAuditLog } from '../../__tests__/auditLogFixture';
 import { seedAuditFormatting } from '../../__tests__/auditFormatting';
@@ -35,6 +36,8 @@ const logs = [
 	buildAuditLog({ id: 'log-3', body: 'third body' }),
 ];
 
+mockVirtualListLayout({ viewportHeight: 800, itemHeight: 40 });
+
 type Props = Partial<Parameters<typeof QueryResults>[0]>;
 
 function renderResults(
@@ -42,7 +45,7 @@ function renderResults(
 	initialRoute = ROUTES.AUDIT_LOGS,
 ): void {
 	render(
-		<VirtuosoMockContext.Provider value={{ viewportHeight: 800, itemHeight: 40 }}>
+		<TableLayoutProvider viewportHeight={800} rowHeight={40}>
 			<QueryResults
 				logs={logs}
 				isLoading={false}
@@ -53,7 +56,7 @@ function renderResults(
 				onEndReached={jest.fn()}
 				{...props}
 			/>
-		</VirtuosoMockContext.Provider>,
+		</TableLayoutProvider>,
 		undefined,
 		{ initialRoute },
 	);

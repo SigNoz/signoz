@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@signozhq/ui/toast';
 import {
 	invalidateListDashboardsForUserV2,
@@ -46,5 +46,5 @@ export function useRetryMigration(
 		[migrate],
 	);
 
-	return { retryMigration, isMigrating: migrate.isLoading };
+	return { retryMigration, isMigrating: migrate.isPending };
 }

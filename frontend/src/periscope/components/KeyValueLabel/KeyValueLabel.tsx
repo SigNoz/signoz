@@ -67,9 +67,3 @@ export default function KeyValueLabel({
 		</div>
 	);
 }
-
-KeyValueLabel.defaultProps = {
-	maxCharacters: 20,
-	direction: 'row',
-	onClick: undefined,
-};

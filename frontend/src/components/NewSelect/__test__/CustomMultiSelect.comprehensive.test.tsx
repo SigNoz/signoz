@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { VirtuosoMockContext } from 'react-virtuoso';
 import { render, screen, userEvent, waitFor, within } from 'tests/test-utils';
+import { mockVirtualListLayout } from 'tests/virtualListLayout';
 
 import CustomMultiSelect from '../CustomMultiSelect';
 import type { CustomMultiSelectProps } from '../types';
@@ -8,15 +8,7 @@ import type { CustomMultiSelectProps } from '../types';
 // Mock scrollIntoView which isn't available in JSDOM
 window.HTMLElement.prototype.scrollIntoView = jest.fn();
 
-// Helper function to render with VirtuosoMockContext
-const renderWithVirtuoso = (
-	component: React.ReactElement,
-): ReturnType<typeof render> =>
-	render(
-		<VirtuosoMockContext.Provider value={{ viewportHeight: 300, itemHeight: 40 }}>
-			{component}
-		</VirtuosoMockContext.Provider>,
-	);
+mockVirtualListLayout({ viewportHeight: 300, itemHeight: 40 });
 
 // Mock clipboard API
 Object.assign(navigator, {
@@ -83,7 +75,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 	// ===== 1. CUSTOM VALUES SUPPORT =====
 	describe('Custom Values Support (CS)', () => {
 		it('CS-01: Custom values persist in selected state', async () => {
-			const { rerender } = renderWithVirtuoso(
+			const { rerender } = render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -109,7 +101,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('CS-02: Partial matches create custom values', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -125,7 +117,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 				expect(screen.getByText('ALL')).toBeInTheDocument();
 			});
 
-			// Wait for Virtuoso to render the options
+			// Wait for the list to render the options
 			await waitFor(
 				() => {
 					expect(screen.getByText('Frontend')).toBeInTheDocument();
@@ -143,9 +135,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('CS-03: Exact match filtering behavior', async () => {
-			renderWithVirtuoso(
-				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />,
-			);
+			render(<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />);
 
 			const combobox = screen.getByRole('combobox');
 			await user.click(combobox);
@@ -180,9 +170,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('CS-04: Search filtering with "end" pattern', async () => {
-			renderWithVirtuoso(
-				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />,
-			);
+			render(<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />);
 
 			const combobox = screen.getByRole('combobox');
 			await user.click(combobox);
@@ -220,9 +208,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('CS-05: Comma-separated values behavior', async () => {
-			renderWithVirtuoso(
-				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />,
-			);
+			render(<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />);
 
 			const combobox = screen.getByRole('combobox');
 			await user.click(combobox);
@@ -260,7 +246,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 	// ===== 2. SEARCH AND FILTERING =====
 	describe('Search and Filtering (SF)', () => {
 		it('SF-01: Selected values pushed to top', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -283,9 +269,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('SF-02: Filtering with search text', async () => {
-			renderWithVirtuoso(
-				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />,
-			);
+			render(<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />);
 
 			const combobox = screen.getByRole('combobox');
 			await user.click(combobox);
@@ -318,9 +302,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('SF-03: Highlighting search matches', async () => {
-			renderWithVirtuoso(
-				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />,
-			);
+			render(<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />);
 
 			const combobox = screen.getByRole('combobox');
 			await user.click(combobox);
@@ -341,9 +323,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('SF-04: Search with no results', async () => {
-			renderWithVirtuoso(
-				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />,
-			);
+			render(<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />);
 
 			const combobox = screen.getByRole('combobox');
 			await user.click(combobox);
@@ -375,7 +355,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 	// ===== 3. KEYBOARD NAVIGATION =====
 	describe('Keyboard Navigation (KN)', () => {
 		it('KN-01: Arrow key navigation in dropdown', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -412,7 +392,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('KN-02: Tab navigation to dropdown', async () => {
-			renderWithVirtuoso(
+			render(
 				<div>
 					<input data-testid="prev-input" />
 					<CustomMultiSelect
@@ -457,7 +437,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('KN-03: Enter selection in dropdown', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -482,7 +462,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('KN-04: Chip deletion with keyboard', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -525,7 +505,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 	// ===== 5. UI/UX BEHAVIORS =====
 	describe('UI/UX Behaviors (UI)', () => {
 		it('UI-01: Loading state does not block interaction', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} loading />,
 			);
 
@@ -542,7 +522,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('UI-02: Component remains editable in all states', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} loading />,
 			);
 
@@ -550,7 +530,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 			expect(combobox).not.toBeDisabled();
 
 			// Rerender with error state
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -561,7 +541,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 			expect(combobox).not.toBeDisabled();
 
 			// Rerender with no data
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={[]}
 					onChange={mockOnChange}
@@ -573,7 +553,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('UI-03: Toggle/Only labels in dropdown', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -595,7 +575,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('UI-03b: clicking "Only" selects just that value', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -617,7 +597,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('UI-03c: clicking an option checkbox toggles it exactly once', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -635,7 +615,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('UI-03d: clicking an option label toggles it exactly once', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -653,7 +633,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('UI-03e: clicking "Toggle" does not also toggle the wrapping checkbox', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -671,7 +651,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('UI-04: Should display values with loading info at bottom', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} loading />,
 			);
 
@@ -691,7 +671,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('UI-05: Error state display in footer', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -709,7 +689,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('UI-06: No data state display', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={[]}
 					onChange={mockOnChange}
@@ -729,7 +709,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 	// ===== 6. CLEAR ACTIONS =====
 	describe('Clear Actions (CA)', () => {
 		it('CA-01: Ctrl+A selects all chips', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -769,7 +749,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('CA-02: Clear icon removes all selections', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -783,7 +763,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('CA-03: Individual chip removal', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -810,7 +790,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		it('ST-01: ESC triggers save action', async () => {
 			const mockDropdownChange = jest.fn();
 
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -842,9 +822,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('ST-02: Mouse selection works', async () => {
-			renderWithVirtuoso(
-				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />,
-			);
+			render(<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />);
 
 			const combobox = screen.getByRole('combobox');
 			await user.click(combobox);
@@ -864,9 +842,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('ST-03: ENTER in input field creates custom value', async () => {
-			renderWithVirtuoso(
-				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />,
-			);
+			render(<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />);
 
 			const combobox = screen.getByRole('combobox');
 			await user.click(combobox);
@@ -890,9 +866,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('ST-04: Search text persistence', async () => {
-			renderWithVirtuoso(
-				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />,
-			);
+			render(<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />);
 
 			const combobox = screen.getByRole('combobox');
 			await user.click(combobox);
@@ -922,7 +896,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 	// ===== 8. SPECIAL OPTIONS AND STATES =====
 	describe('Special Options and States (SO)', () => {
 		it('SO-01: ALL option appears first and separated', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -943,7 +917,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('SO-02: ALL selection behavior', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -970,7 +944,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('SO-03: ALL tag display when all selected', () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -985,9 +959,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('SO-04: Footer information display', async () => {
-			renderWithVirtuoso(
-				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />,
-			);
+			render(<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />);
 
 			const combobox = screen.getByRole('combobox');
 			await user.click(combobox);
@@ -1005,7 +977,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 	// ===== GROUPED OPTIONS SUPPORT =====
 	describe('Grouped Options Support', () => {
 		it('handles grouped options correctly', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect options={mockGroupedOptions} onChange={mockOnChange} />,
 			);
 
@@ -1029,9 +1001,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 	// ===== ACCESSIBILITY TESTS =====
 	describe('Accessibility', () => {
 		it('has proper ARIA attributes', async () => {
-			renderWithVirtuoso(
-				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />,
-			);
+			render(<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />);
 
 			const combobox = screen.getByRole('combobox');
 			expect(combobox).toHaveAttribute('aria-expanded');
@@ -1046,9 +1016,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('supports screen reader navigation', async () => {
-			renderWithVirtuoso(
-				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />,
-			);
+			render(<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />);
 
 			const combobox = screen.getByRole('combobox');
 			await user.click(combobox);
@@ -1067,7 +1035,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 	// ===== 9. ADVANCED KEYBOARD NAVIGATION =====
 	describe('Advanced Keyboard Navigation (AKN)', () => {
 		it('AKN-01: Shift + Arrow + Del chip deletion', async () => {
-			renderWithVirtuoso(
+			render(
 				<StatefulMultiSelect
 					initialValue={['frontend', 'backend', 'database']}
 					onChange={mockOnChange}
@@ -1121,9 +1089,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('AKN-03: Mouse out closes dropdown', async () => {
-			renderWithVirtuoso(
-				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />,
-			);
+			render(<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />);
 
 			const combobox = screen.getByRole('combobox');
 			await user.click(combobox);
@@ -1147,9 +1113,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 	// ===== 10. ADVANCED FILTERING AND HIGHLIGHTING =====
 	describe('Advanced Filtering and Highlighting (AFH)', () => {
 		it('AFH-01: Highlighted values pushed to top', async () => {
-			renderWithVirtuoso(
-				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />,
-			);
+			render(<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />);
 
 			const combobox = screen.getByRole('combobox');
 			await user.click(combobox);
@@ -1191,9 +1155,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('AFH-02: Distinction between selection Enter and save Enter', async () => {
-			renderWithVirtuoso(
-				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />,
-			);
+			render(<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />);
 
 			const combobox = screen.getByRole('combobox');
 			await user.click(combobox);
@@ -1240,7 +1202,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 					}),
 			);
 
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChangeWithDelay}
@@ -1263,7 +1225,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 	// ===== 12. ADVANCED UI STATES =====
 	describe('Advanced UI States (AUS)', () => {
 		it('AUS-01: No data with previous value selected', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={[]}
 					onChange={mockOnChange}
@@ -1285,7 +1247,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('AUS-02: Always editable accessibility', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} loading />,
 			);
 
@@ -1301,9 +1263,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 		});
 
 		it('AUS-03: Sufficient space for search value', async () => {
-			renderWithVirtuoso(
-				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />,
-			);
+			render(<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />);
 
 			const combobox = screen.getByRole('combobox');
 			await user.click(combobox);
@@ -1329,7 +1289,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 	// ===== 13. REGEX AND CUSTOM VALUES =====
 	describe('Regex and Custom Values (RCV)', () => {
 		it('RCV-01: Regex pattern support', async () => {
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={mockOptions}
 					onChange={mockOnChange}
@@ -1371,7 +1331,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 				{ label: 'custom-value', value: 'custom-value', type: 'custom' as const },
 			];
 
-			renderWithVirtuoso(
+			render(
 				<CustomMultiSelect
 					options={customOptions}
 					onChange={mockOnChange}
@@ -1404,9 +1364,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 	// ===== 14. DROPDOWN PERSISTENCE =====
 	describe('Dropdown Persistence (DP)', () => {
 		it('DP-01: Dropdown stays open for non-save actions', async () => {
-			renderWithVirtuoso(
-				<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />,
-			);
+			render(<CustomMultiSelect options={mockOptions} onChange={mockOnChange} />);
 
 			const combobox = screen.getByRole('combobox');
 			await user.click(combobox);

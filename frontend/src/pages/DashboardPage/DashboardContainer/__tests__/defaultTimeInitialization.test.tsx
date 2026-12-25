@@ -1,20 +1,20 @@
-import { StrictMode, type ReactNode } from 'react';
+import { StrictMode } from 'react';
 import type { DashboardtypesGettableDashboardV2DTO } from 'api/generated/services/sigNoz.schemas';
 import { DashboardtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { getCurrentLocation, navigate } from 'lib/router/navigation';
-import { UpdateTimeInterval } from 'store/actions';
+import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
 import { act, render, screen } from 'tests/test-utils';
 import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
 
 import { resolveControls } from '../controls/dashboardControls';
 import DashboardContainer from '../index';
 
-jest.mock('store/actions', () => ({
-	...jest.requireActual('store/actions'),
-	UpdateTimeInterval: jest.fn(() => (): void => {}),
+jest.mock('store/globalTime/globalTimeStore', () => ({
+	...jest.requireActual('store/globalTime/globalTimeStore'),
+	updateTimeInterval: jest.fn(),
 }));
-const mockUpdateTimeInterval = jest.mocked(UpdateTimeInterval);
+const mockUpdateTimeInterval = jest.mocked(updateTimeInterval);
 
 const mockSelectorMount = jest.fn() as jest.MockedFunction<
 	(search: string) => void
@@ -48,10 +48,6 @@ jest.mock('../hooks/useDashboardStaleCheck', () => ({
 }));
 jest.mock('../dashboardIcons', () => ({
 	resolveDashboardImage: (): string => '',
-}));
-jest.mock('react-full-screen', () => ({
-	FullScreen: ({ children }: { children: ReactNode }): ReactNode => children,
-	useFullScreenHandle: (): object => ({ active: false }),
 }));
 jest.mock('../DashboardPageToolbar', () => ({
 	__esModule: true,

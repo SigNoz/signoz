@@ -50,7 +50,6 @@ function TraceDetailsThread({
 	} = useThreadSpanSelection();
 	const {
 		spans,
-		spansAboveFirstPage,
 		isLoading,
 		isError,
 		isNotFound,
@@ -154,7 +153,6 @@ function TraceDetailsThread({
 				<ThreadSpanList
 					key={interestedSpanId}
 					spans={spans}
-					spansAboveFirstPage={spansAboveFirstPage}
 					initialSpanIndex={
 						interestedSpanIndex === -1 ? undefined : interestedSpanIndex
 					}

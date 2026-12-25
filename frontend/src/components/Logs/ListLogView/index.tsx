@@ -1,5 +1,6 @@
-import { memo, useCallback, useMemo } from 'react';
+import { CSSProperties, memo, useCallback, useMemo } from 'react';
 import { blue } from '@ant-design/colors';
+import { Card } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
 import { VIEW_TYPES } from 'components/LogDetail/constants';
@@ -17,6 +18,7 @@ import { useTimezone } from 'providers/Timezone';
 // interfaces
 import { IField } from 'types/api/logs/fields';
 import { ILog } from 'types/api/logs/log';
+import { getActiveLogBackgroundColor } from 'utils/logs';
 import { coerceToString, isScalarFieldValue } from 'utils/stringUtils';
 
 // components
@@ -25,7 +27,7 @@ import LogLinesActionButtons from '../LogLinesActionButtons/LogLinesActionButton
 import LogStateIndicator from '../LogStateIndicator/LogStateIndicator';
 import { getLogIndicatorType } from '../LogStateIndicator/utils';
 // styles
-import { Container, LogContainer, LogText } from './styles';
+import styles from './ListLogView.module.scss';
 
 import './ListLogView.styles.scss';
 
@@ -59,11 +61,13 @@ function LogGeneralField({
 				{fieldKey}
 			</p>
 			<span className={cx('log-field-key-colon', fontSize)}>&nbsp;:&nbsp;</span>
-			<LogText
+			<div
 				dangerouslySetInnerHTML={html}
-				className={cx('log-value', fontSize)}
+				className={cx(styles.logText, 'log-value', fontSize, {
+					[styles.logTextClamped]: linesPerRow > 1,
+				})}
+				style={{ '--log-lines-per-row': linesPerRow } as CSSProperties}
 				title={fieldValue}
-				linesPerRow={linesPerRow > 1 ? linesPerRow : undefined}
 			/>
 		</div>
 	);
@@ -148,7 +152,7 @@ function ListLogView({
 	selectedFields,
 	onSetActiveLog,
 	onAddToQuery,
-	activeLog,
+	activeLog = null,
 	linesPerRow,
 	fontSize,
 	isActiveLog,
@@ -207,13 +211,20 @@ function ListLogView({
 
 	return (
 		<>
-			<Container
+			<Card
+				className={styles.card}
 				data-testid={`logs-list-row-${logData.id}`}
-				$isActiveLog={isHighlighted || activeLog?.id === logData.id}
-				$isDarkMode={isDarkMode}
-				$logType={logType}
+				data-active={isHighlighted || activeLog?.id === logData.id}
+				data-font-size={fontSize}
+				style={
+					{
+						'--log-active-background': getActiveLogBackgroundColor(
+							isDarkMode,
+							logType,
+						),
+					} as CSSProperties
+				}
 				onClick={handleDetailedView}
-				fontSize={fontSize}
 			>
 				<div className="log-line">
 					<LogStateIndicator
@@ -222,7 +233,7 @@ function ListLogView({
 						severityNumber={logData.severity_number}
 					/>
 					<div className="log-line-content">
-						<LogContainer fontSize={fontSize}>
+						<div className={styles.logContainer} data-font-size={fontSize}>
 							{updatedSelecedFields.some((field) => field.name === 'body') && (
 								<LogGeneralField
 									fieldKey="Log"
@@ -264,7 +275,7 @@ function ListLogView({
 										/>
 									);
 								})}
-						</LogContainer>
+						</div>
 					</div>
 				</div>
 
@@ -274,18 +285,9 @@ function ListLogView({
 						onLogCopy={onLogCopy}
 					/>
 				)}
-			</Container>
+			</Card>
 		</>
 	);
 }
-
-ListLogView.defaultProps = {
-	activeLog: null,
-	handleChangeSelectedView: undefined,
-};
-
-LogGeneralField.defaultProps = {
-	linesPerRow: 1,
-};
 
 export default memo(ListLogView);

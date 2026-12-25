@@ -1,7 +1,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { QueryKey } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import { useAppSelectedTime } from 'store/globalTime/appTimeHooks';
+import { keepPreviousData, QueryKey } from '@tanstack/react-query';
 import { Button, Select, Skeleton, Table } from 'antd';
 import logEvent from 'api/common/logEvent';
 import ROUTES from 'constants/routes';
@@ -20,13 +19,11 @@ import { ArrowRight, ArrowUpRight } from '@signozhq/icons';
 import Card from 'periscope/components/Card/Card';
 import { useAppContext } from 'providers/App/App';
 import { IUser } from 'providers/App/types';
-import { AppState } from 'store/reducers';
 import {
 	LicensePlatform,
 	LicenseResModel,
 } from 'types/api/licensesV3/getActive';
 import { ServicesList } from 'types/api/metrics/getService';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { Tags } from 'hooks/useResourceAttribute/types';
 import { USER_ROLES } from 'types/roles';
 import { isModifierKeyPressed } from 'utils/app';
@@ -147,10 +144,7 @@ function ServiceMetrics({
 	onUpdateChecklistDoneItem: (itemKey: string) => void;
 	loadingUserPreferences: boolean;
 }): JSX.Element {
-	const { selectedTime: globalSelectedInterval } = useSelector<
-		AppState,
-		GlobalReducer
-	>((state) => state.globalTime);
+	const globalSelectedInterval = useAppSelectedTime();
 
 	const { user, activeLicense } = useAppContext();
 
@@ -170,8 +164,6 @@ function ServiceMetrics({
 		() => (convertRawQueriesToTraceSelectedTags(queries) as Tags[]) || [],
 		[queries],
 	);
-
-	const [isError, setIsError] = useState(false);
 
 	const queryKey: QueryKey = useMemo(
 		() => [
@@ -235,13 +227,11 @@ function ServiceMetrics({
 			],
 			[globalSelectedInterval, timeRange.endTime, timeRange.startTime],
 		),
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 		enabled: true,
 		refetchOnMount: false,
-		onError: () => {
-			setIsError(true);
-		},
 	});
+	const isError = dataQueries.some((query) => query.isError);
 
 	const isLoading = useMemo(
 		() => dataQueries.some((query) => query.isLoading),

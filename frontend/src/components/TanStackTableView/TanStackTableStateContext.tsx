@@ -18,10 +18,6 @@ type TanStackTableState = {
 	clearTimeoutId: ReturnType<typeof setTimeout> | null;
 	setHoveredRowId: (id: string | null) => void;
 	scheduleClearHover: (rowId: string) => void;
-	isLoading: boolean;
-	setIsLoading: (loading: boolean) => void;
-	isInfiniteScrollMode: boolean;
-	setIsInfiniteScrollMode: (enabled: boolean) => void;
 	columnVisibility: VisibilityState;
 	setColumnVisibility: (visibility: VisibilityState) => void;
 };
@@ -51,14 +47,6 @@ const createTableStateStore = (): StoreApi<TanStackTableState> =>
 			}, CLEAR_HOVER_DELAY_MS);
 			set({ clearTimeoutId: timeoutId });
 		},
-		isLoading: false,
-		setIsLoading: (loading: boolean): void => {
-			set({ isLoading: loading });
-		},
-		isInfiniteScrollMode: false,
-		setIsInfiniteScrollMode: (enabled: boolean): void => {
-			set({ isInfiniteScrollMode: enabled });
-		},
 		columnVisibility: {},
 		setColumnVisibility: (visibility: VisibilityState): void => {
 			set({ columnVisibility: visibility });
@@ -69,9 +57,14 @@ type TableStateStore = StoreApi<TanStackTableState>;
 
 const TanStackTableStateContext = createContext<TableStateStore | null>(null);
 
+/** Outside the store so that new rows and the end of their load render together. */
+const CellSkeletonContext = createContext(false);
+
 export function TanStackTableStateProvider({
+	showCellSkeleton = false,
 	children,
 }: {
+	showCellSkeleton?: boolean;
 	children: ReactNode;
 }): JSX.Element {
 	const storeRef = useRef<TableStateStore | null>(null);
@@ -80,7 +73,9 @@ export function TanStackTableStateProvider({
 	}
 	return (
 		<TanStackTableStateContext.Provider value={storeRef.current}>
-			{children}
+			<CellSkeletonContext.Provider value={showCellSkeleton}>
+				{children}
+			</CellSkeletonContext.Provider>
 		</TanStackTableStateContext.Provider>
 	);
 }
@@ -117,33 +112,8 @@ export const useClearRowHovered = (rowId: string): (() => void) => {
 	}, [store, rowId]);
 };
 
-export function TableLoadingSync({
-	isLoading,
-	isInfiniteScrollMode,
-}: {
-	isLoading: boolean;
-	isInfiniteScrollMode: boolean;
-}): null {
-	const store = useContext(TanStackTableStateContext);
-
-	// Sync on mount and when props change
-	useEffect(() => {
-		if (store) {
-			store.getState().setIsLoading(isLoading);
-			store.getState().setIsInfiniteScrollMode(isInfiniteScrollMode);
-		}
-	}, [isLoading, isInfiniteScrollMode, store]);
-
-	return null;
-}
-
-export const useShouldShowCellSkeleton = (): boolean => {
-	const store = useContext(TanStackTableStateContext);
-	return useStore(
-		store ?? defaultStore,
-		(s) => s.isLoading && !s.isInfiniteScrollMode,
-	);
-};
+export const useShouldShowCellSkeleton = (): boolean =>
+	useContext(CellSkeletonContext);
 
 export const useSetColumnVisibility = (): ((
 	visibility: VisibilityState,

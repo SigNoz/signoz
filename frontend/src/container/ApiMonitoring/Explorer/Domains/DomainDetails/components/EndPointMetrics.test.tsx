@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider, UseQueryResult } from 'react-query';
+import {
+	QueryClient,
+	QueryClientProvider,
+	UseQueryResult,
+} from '@tanstack/react-query';
 import { render, screen, waitFor } from 'tests/test-utils';
 import { getEndPointDetailsQueryPayload } from 'container/ApiMonitoring/utils';
 import { GetMetricQueryRange } from 'lib/dashboard/getQueryResults';
@@ -56,7 +60,7 @@ describe('EndPointMetrics - V5 Query Payload Tests', () => {
 			defaultOptions: {
 				queries: {
 					retry: false,
-					cacheTime: 0,
+					gcTime: 0,
 				},
 			},
 		});
@@ -76,7 +80,6 @@ describe('EndPointMetrics - V5 Query Payload Tests', () => {
 			data: response,
 			error: null,
 			isError: false,
-			isIdle: false,
 			isLoading: false,
 			isLoadingError: false,
 			isRefetchError: false,
@@ -92,9 +95,7 @@ describe('EndPointMetrics - V5 Query Payload Tests', () => {
 			isFetchedAfterMount: true,
 			isFetching: false,
 			isPlaceholderData: false,
-			isPreviousData: false,
 			refetch: jest.fn(),
-			remove: jest.fn(),
 			...overrides,
 		}) as UseQueryResult<SuccessResponse<any>, unknown>;
 

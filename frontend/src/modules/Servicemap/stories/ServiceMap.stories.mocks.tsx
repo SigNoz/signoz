@@ -6,7 +6,7 @@
 import { rest } from 'msw';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
-import { encode } from 'js-base64';
+import { encodeBase64 } from 'utils/base64';
 import type { Tags } from 'hooks/useResourceAttribute/types';
 import { fireEvent, userEvent, waitFor, within } from 'storybook/test';
 
@@ -50,7 +50,7 @@ const serviceMapRoute = (filters: readonly ResourceFilter[]): string => {
 	}
 
 	const params = new URLSearchParams({
-		[QueryParams.resourceAttributes]: encode(
+		[QueryParams.resourceAttributes]: encodeBase64(
 			JSON.stringify(resourceFilterQueries(filters)),
 		),
 	});

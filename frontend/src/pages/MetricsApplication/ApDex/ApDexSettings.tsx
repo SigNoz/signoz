@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { X } from '@signozhq/icons';
 import { Input } from '@signozhq/ui/input';
 import { Typography } from '@signozhq/ui/typography';
-import { Card } from 'antd';
+import { Button, Card } from 'antd';
 import Spinner from 'components/Spinner';
 import TextToolTip from 'components/TextToolTip';
 import {
@@ -15,12 +15,7 @@ import { useSetApDexSettings } from 'hooks/apDex/useSetApDexSettings';
 import { useNotifications } from 'hooks/useNotifications';
 
 import { APPLICATION_SETTINGS } from '../constants';
-import {
-	AppDexThresholdContainer,
-	Button,
-	SaveAndCancelContainer,
-	SaveButton,
-} from '../styles';
+import styles from './ApDex.module.scss';
 import { onSaveApDexSettings } from '../utils';
 import { ApDexSettingsProps } from './types';
 
@@ -39,7 +34,7 @@ function ApDexSettings({
 	});
 	const { notifications } = useNotifications();
 
-	const { isLoading: isApDexLoading, mutateAsync } = useSetApDexSettings({
+	const { isPending: isApDexLoading, mutateAsync } = useSetApDexSettings({
 		servicename,
 		threshold: thresholdValue,
 		excludeStatusCode: '',
@@ -66,9 +61,12 @@ function ApDexSettings({
 			title={APPLICATION_SETTINGS}
 			extra={<X size="lg" onClick={handlePopOverClose} />}
 			actions={[
-				<SaveAndCancelContainer key="SaveAndCancelContainer">
-					<Button onClick={handlePopOverClose}>Cancel</Button>
-					<SaveButton
+				<div className={styles.actions} key="SaveAndCancelContainer">
+					<Button className={styles.button} onClick={handlePopOverClose}>
+						Cancel
+					</Button>
+					<Button
+						className={styles.saveButton}
 						onClick={onSaveApDexSettings({
 							handlePopOverClose,
 							mutateAsync,
@@ -81,11 +79,11 @@ function ApDexSettings({
 						loading={isApDexLoading}
 					>
 						Save
-					</SaveButton>
-				</SaveAndCancelContainer>,
+					</Button>
+				</div>,
 			]}
 		>
-			<AppDexThresholdContainer>
+			<div className={styles.thresholdContainer}>
 				<Typography
 					variant="paragraph"
 					size="base"
@@ -111,7 +109,7 @@ function ApDexSettings({
 					step={0.1}
 					width={90}
 				/>
-			</AppDexThresholdContainer>
+			</div>
 			{/* TODO: Add this feature later when backend is ready to support it. */}
 			{/* <ExcludeErrorCodeContainer>
 				<Typography.Text>
@@ -122,11 +120,5 @@ function ApDexSettings({
 		</Card>
 	);
 }
-
-ApDexSettings.defaultProps = {
-	isLoading: undefined,
-	data: undefined,
-	refetchGetApDexSetting: undefined,
-};
 
 export default ApDexSettings;

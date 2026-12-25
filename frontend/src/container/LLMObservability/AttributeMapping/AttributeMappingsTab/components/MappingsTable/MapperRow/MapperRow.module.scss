@@ -1,6 +1,33 @@
+$stagger-step: 30ms;
+$max-staggered-rows: 6;
+
 .mapperRow {
+	// backwards: hidden during the delay, no transform or opacity left after.
+	animation: mapper-row-enter 180ms ease-out backwards;
+
+	@for $i from 1 through $max-staggered-rows {
+		&:nth-child(#{$i + 1}) {
+			animation-delay: $i * $stagger-step;
+		}
+	}
+
+	&:nth-child(n + #{$max-staggered-rows + 2}) {
+		animation-delay: $max-staggered-rows * $stagger-step;
+	}
+
 	&:hover {
 		background: var(--l2-background-hover);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+
+@keyframes mapper-row-enter {
+	from {
+		opacity: 0;
+		transform: translateY(-4px);
 	}
 }
 

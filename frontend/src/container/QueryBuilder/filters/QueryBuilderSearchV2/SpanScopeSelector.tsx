@@ -55,7 +55,7 @@ const SELECT_OPTIONS = [
 function SpanScopeSelector({
 	onChange,
 	query,
-	skipQueryBuilderRedirect,
+	skipQueryBuilderRedirect = false,
 }: SpanScopeSelectorProps): JSX.Element {
 	const { currentQuery, redirectWithQueryBuilderData } = useQueryBuilder();
 	const [selectedScope, setSelectedScope] = useState<SpanScope>(
@@ -153,11 +153,5 @@ function SpanScopeSelector({
 		/>
 	);
 }
-
-SpanScopeSelector.defaultProps = {
-	onChange: undefined,
-	query: undefined,
-	skipQueryBuilderRedirect: false,
-};
 
 export default SpanScopeSelector;

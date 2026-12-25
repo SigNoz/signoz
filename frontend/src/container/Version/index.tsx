@@ -1,12 +1,9 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
 import { Button, Form } from 'antd';
 import { CircleCheck, CloudUpload, Info, Wrench } from '@signozhq/icons';
 import { Input } from '@signozhq/ui/input';
-import { AppState } from 'store/reducers';
-import AppReducer from 'types/reducer/app';
+import { useAppVersion } from 'hooks/useAppVersion';
 import { checkVersionState } from 'utils/app';
 
 import { githubReleaseURL } from './constant';
@@ -22,7 +19,7 @@ function Version(): JSX.Element {
 		latestVersion,
 		isCurrentVersionError,
 		isLatestVersionError,
-	} = useSelector<AppState, AppReducer>((state) => state.app);
+	} = useAppVersion();
 
 	const isLatestVersion = checkVersionState(currentVersion, latestVersion);
 

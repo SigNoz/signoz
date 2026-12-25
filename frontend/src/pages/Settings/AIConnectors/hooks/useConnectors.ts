@@ -4,7 +4,7 @@ import {
 	useQueryClient,
 	type UseMutationResult,
 	type UseQueryResult,
-} from 'react-query';
+} from '@tanstack/react-query';
 import {
 	CONNECTIONS_PAGE_LIMIT,
 	createConnectorConnection,
@@ -27,6 +27,7 @@ import type {
 	UpdateConnectionRequestDTO,
 } from 'api/ai-assistant/connectors.types';
 import { reportAssistantError } from 'container/AIAssistant/utils/reportAssistantError';
+import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
 
 export const CONNECTOR_QUERY_KEYS = {
 	all: ['ai-assistant', 'connectors'] as const,
@@ -50,43 +51,53 @@ export const CONNECTOR_UPDATE_MUTATION_KEY = [
 ] as const;
 
 export function useConnectorCatalog(): UseQueryResult<CatalogListResponseDTO> {
-	return useQuery(
-		CONNECTOR_QUERY_KEYS.catalog(),
-		({ signal }) => listConnectorCatalog(signal),
-		{
-			retry: false,
-			staleTime: 5 * 60 * 1000,
-			onError: (err) => reportAssistantError('listConnectorCatalog', err),
-		},
-	);
+	const query = useQuery({
+		queryKey: CONNECTOR_QUERY_KEYS.catalog(),
+		queryFn: ({ signal }) => listConnectorCatalog(signal),
+		retry: false,
+		staleTime: 5 * 60 * 1000,
+	});
+
+	useQueryCallbacks(query, {
+		onError: (err) => reportAssistantError('listConnectorCatalog', err),
+	});
+
+	return query;
 }
 
 export function useConnectorConnections(): UseQueryResult<ConnectionListResponseDTO> {
-	return useQuery(
-		CONNECTOR_QUERY_KEYS.connections(),
-		({ signal }) => listConnectorConnections(signal),
-		{
-			retry: false,
-			onError: (err) => reportAssistantError('listConnectorConnections', err),
-		},
-	);
+	const query = useQuery({
+		queryKey: CONNECTOR_QUERY_KEYS.connections(),
+		queryFn: ({ signal }) => listConnectorConnections(signal),
+		retry: false,
+	});
+
+	useQueryCallbacks(query, {
+		onError: (err) => reportAssistantError('listConnectorConnections', err),
+	});
+
+	return query;
 }
 
 export function useConnectorConnectionDetail(
 	connectionId: string | null,
 ): UseQueryResult<ConnectionDetailDTO> {
-	return useQuery(
-		CONNECTOR_QUERY_KEYS.detail(connectionId),
-		({ signal }) =>
+	const query = useQuery({
+		queryKey: CONNECTOR_QUERY_KEYS.detail(connectionId),
+
+		queryFn: ({ signal }) =>
 			connectionId
 				? getConnectorConnection(connectionId, signal)
 				: Promise.reject(new Error('No connection selected')),
-		{
-			enabled: Boolean(connectionId),
-			retry: false,
-			onError: (err) => reportAssistantError('getConnectorConnection', err),
-		},
-	);
+		enabled: Boolean(connectionId),
+		retry: false,
+	});
+
+	useQueryCallbacks(query, {
+		onError: (err) => reportAssistantError('getConnectorConnection', err),
+	});
+
+	return query;
 }
 
 export interface CreateConnectionVariables {
@@ -100,17 +111,19 @@ export function useCreateConnectorConnection(): UseMutationResult<
 	CreateConnectionVariables
 > {
 	const queryClient = useQueryClient();
-	return useMutation(
-		({ body, idempotencyKey }: CreateConnectionVariables) =>
+	return useMutation({
+		mutationFn: ({ body, idempotencyKey }: CreateConnectionVariables) =>
 			createConnectorConnection(body, idempotencyKey),
-		{
-			onError: (err) => reportAssistantError('createConnectorConnection', err),
-			onSuccess: (created) => {
-				queryClient.setQueryData(CONNECTOR_QUERY_KEYS.detail(created.id), created);
-				void queryClient.invalidateQueries(CONNECTOR_QUERY_KEYS.connectionsRoot);
-			},
+
+		onError: (err) => reportAssistantError('createConnectorConnection', err),
+
+		onSuccess: (created) => {
+			queryClient.setQueryData(CONNECTOR_QUERY_KEYS.detail(created.id), created);
+			void queryClient.invalidateQueries({
+				queryKey: CONNECTOR_QUERY_KEYS.connectionsRoot,
+			});
 		},
-	);
+	});
 }
 
 export interface UpdateConnectionVariables {
@@ -125,18 +138,24 @@ export function useUpdateConnectorConnection(): UseMutationResult<
 	UpdateConnectionVariables
 > {
 	const queryClient = useQueryClient();
-	return useMutation(
-		({ connectionId, body, configGeneration }: UpdateConnectionVariables) =>
+	return useMutation({
+		mutationKey: CONNECTOR_UPDATE_MUTATION_KEY,
+		mutationFn: ({
+			connectionId,
+			body,
+			configGeneration,
+		}: UpdateConnectionVariables) =>
 			updateConnectorConnection(connectionId, body, configGeneration),
-		{
-			mutationKey: CONNECTOR_UPDATE_MUTATION_KEY,
-			onError: (err) => reportAssistantError('updateConnectorConnection', err),
-			onSuccess: (updated) => {
-				queryClient.setQueryData(CONNECTOR_QUERY_KEYS.detail(updated.id), updated);
-				void queryClient.invalidateQueries(CONNECTOR_QUERY_KEYS.connectionsRoot);
-			},
+
+		onError: (err) => reportAssistantError('updateConnectorConnection', err),
+
+		onSuccess: (updated) => {
+			queryClient.setQueryData(CONNECTOR_QUERY_KEYS.detail(updated.id), updated);
+			void queryClient.invalidateQueries({
+				queryKey: CONNECTOR_QUERY_KEYS.connectionsRoot,
+			});
 		},
-	);
+	});
 }
 
 export interface DeleteConnectionVariables {
@@ -150,19 +169,21 @@ export function useDeleteConnectorConnection(): UseMutationResult<
 	DeleteConnectionVariables
 > {
 	const queryClient = useQueryClient();
-	return useMutation(
-		({ connectionId, configGeneration }: DeleteConnectionVariables) =>
+	return useMutation({
+		mutationFn: ({ connectionId, configGeneration }: DeleteConnectionVariables) =>
 			deleteConnectorConnection(connectionId, configGeneration),
-		{
-			onError: (err) => reportAssistantError('deleteConnectorConnection', err),
-			onSuccess: (_, variables) => {
-				queryClient.removeQueries(
-					CONNECTOR_QUERY_KEYS.detail(variables.connectionId),
-				);
-				void queryClient.invalidateQueries(CONNECTOR_QUERY_KEYS.connectionsRoot);
-			},
+
+		onError: (err) => reportAssistantError('deleteConnectorConnection', err),
+
+		onSuccess: (_, variables) => {
+			queryClient.removeQueries({
+				queryKey: CONNECTOR_QUERY_KEYS.detail(variables.connectionId),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: CONNECTOR_QUERY_KEYS.connectionsRoot,
+			});
 		},
-	);
+	});
 }
 
 export interface TestConnectionVariables {
@@ -176,19 +197,21 @@ export function useTestConnectorConnection(): UseMutationResult<
 	TestConnectionVariables
 > {
 	const queryClient = useQueryClient();
-	return useMutation(
-		({ connectionId, body }: TestConnectionVariables) =>
+	return useMutation({
+		mutationFn: ({ connectionId, body }: TestConnectionVariables) =>
 			testConnectorConnection(connectionId, body),
-		{
-			onError: (err) => reportAssistantError('testConnectorConnection', err),
-			onSuccess: (_, variables) => {
-				void queryClient.invalidateQueries(
-					CONNECTOR_QUERY_KEYS.detail(variables.connectionId),
-				);
-				void queryClient.invalidateQueries(CONNECTOR_QUERY_KEYS.connectionsRoot);
-			},
+
+		onError: (err) => reportAssistantError('testConnectorConnection', err),
+
+		onSuccess: (_, variables) => {
+			void queryClient.invalidateQueries({
+				queryKey: CONNECTOR_QUERY_KEYS.detail(variables.connectionId),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: CONNECTOR_QUERY_KEYS.connectionsRoot,
+			});
 		},
-	);
+	});
 }
 
 export function useRefreshConnectorConnection(): UseMutationResult<
@@ -197,16 +220,18 @@ export function useRefreshConnectorConnection(): UseMutationResult<
 	string
 > {
 	const queryClient = useQueryClient();
-	return useMutation(
-		(connectionId: string) => refreshConnectorConnection(connectionId),
-		{
-			onError: (err) => reportAssistantError('refreshConnectorConnection', err),
-			onSuccess: (_, connectionId) => {
-				void queryClient.invalidateQueries(
-					CONNECTOR_QUERY_KEYS.detail(connectionId),
-				);
-				void queryClient.invalidateQueries(CONNECTOR_QUERY_KEYS.connectionsRoot);
-			},
+	return useMutation({
+		mutationFn: (connectionId: string) =>
+			refreshConnectorConnection(connectionId),
+		onError: (err) => reportAssistantError('refreshConnectorConnection', err),
+
+		onSuccess: (_, connectionId) => {
+			void queryClient.invalidateQueries({
+				queryKey: CONNECTOR_QUERY_KEYS.detail(connectionId),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: CONNECTOR_QUERY_KEYS.connectionsRoot,
+			});
 		},
-	);
+	});
 }
