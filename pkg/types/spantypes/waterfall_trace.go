@@ -126,7 +126,7 @@ func NewWaterfallTraceFromSpans(nodes []*WaterfallSpan) *WaterfallTrace {
 func (wt *WaterfallTrace) GetAllSpans() []*WaterfallSpan {
 	var preOrderedSpans []*WaterfallSpan
 	for _, root := range wt.TraceRoots {
-		preOrderedSpans = append(preOrderedSpans, root.getPreOrderedSpans(nil, true, 0)...)
+		preOrderedSpans = root.appendPreOrder(preOrderedSpans, nil, true, 0)
 	}
 	return preOrderedSpans
 }
@@ -140,11 +140,11 @@ func (wt *WaterfallTrace) GetSelectedSpans(uncollapsedSpanIDs []string, selected
 		selectedSpanIndex = -1
 	)
 	for _, root := range wt.TraceRoots {
-		preOrderedSpansForRoot := root.getPreOrderedSpans(uncollapsedSpanIDsMap, false, 0)
-		if idx := getSpanIndex(preOrderedSpansForRoot, selectedSpanID); idx != -1 {
-			selectedSpanIndex = idx + len(preOrderedSpans)
+		start := len(preOrderedSpans)
+		preOrderedSpans = root.appendPreOrder(preOrderedSpans, uncollapsedSpanIDsMap, false, 0)
+		if idx := getSpanIndex(preOrderedSpans[start:], selectedSpanID); idx != -1 {
+			selectedSpanIndex = start + idx
 		}
-		preOrderedSpans = append(preOrderedSpans, preOrderedSpansForRoot...)
 	}
 	startIndex, endIndex := windowAroundIndex(selectedSpanIndex, len(preOrderedSpans), spanLimitPerRequest)
 	return preOrderedSpans[startIndex:endIndex], slices.Collect(maps.Keys(uncollapsedSpanIDsMap))
@@ -162,11 +162,9 @@ func (wt *WaterfallTrace) CalculateUncollapsedSpanIDs(uncollapsedSpanIDs []strin
 		uncollapsedSpanMap[spanID] = struct{}{}
 	}
 
-	// Uncollapse every ancestor so the selected span is reachable in the tree.
-	path, _ := wt.getPathFromRoot(selectedSpanID)
-	for _, spanID := range path {
-		if spanID != selectedSpanID {
-			uncollapsedSpanMap[spanID] = struct{}{}
+	for _, root := range wt.TraceRoots {
+		if root.expandAncestors(selectedSpanID, uncollapsedSpanMap) {
+			break
 		}
 	}
 
@@ -195,15 +193,6 @@ func (wt *WaterfallTrace) Clone() cachetypes.Cacheable {
 		TraceRoots:          copyOfTraceRoots,
 		HasMissingSpans:     wt.HasMissingSpans,
 	}
-}
-
-func (wt *WaterfallTrace) getPathFromRoot(selectedSpanID string) ([]string, bool) {
-	for _, root := range wt.TraceRoots {
-		if path, found := root.getPathToSelectedSpanID(selectedSpanID); found {
-			return path, found
-		}
-	}
-	return nil, false
 }
 
 func (wt *WaterfallTrace) MarshalBinary() (data []byte, err error) {
