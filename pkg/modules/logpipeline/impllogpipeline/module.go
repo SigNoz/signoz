@@ -1,0 +1,73 @@
+package impllogpipeline
+
+import (
+	"context"
+
+	"github.com/SigNoz/signoz/pkg/modules/logpipeline"
+	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
+	"github.com/SigNoz/signoz/pkg/valuer"
+)
+
+type module struct {
+	store logpipelinetypes.Store
+}
+
+func NewModule(store logpipelinetypes.Store) logpipeline.Module {
+	return &module{store: store}
+}
+
+func (module *module) Collect(ctx context.Context, orgID valuer.UUID) (map[string]any, error) {
+	total, enabled, err := module.store.CountV1(ctx, orgID)
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]any{
+		"logpipeline.total.count":   total,
+		"logpipeline.enabled.count": enabled,
+	}, nil
+}
+
+func (module *module) List(ctx context.Context, orgID valuer.UUID, params *logpipelinetypes.ListLogPipelinesParams) (*logpipelinetypes.ListableLogPipelines, error) {
+	pipelines, total, err := module.store.List(ctx, orgID, params)
+	if err != nil {
+		return nil, err
+	}
+
+	return logpipelinetypes.NewListableLogPipelines(pipelines, total), nil
+}
+
+func (module *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*logpipelinetypes.GettableLogPipeline, error) {
+	pipeline, err := module.store.Get(ctx, orgID, id)
+	if err != nil {
+		return nil, err
+	}
+
+	return pipeline, nil
+}
+
+func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy string, postable *logpipelinetypes.PostableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
+	pipeline := logpipelinetypes.NewLogPipeline(orgID, createdBy, postable)
+	if err := module.store.Create(ctx, pipeline); err != nil {
+		return nil, err
+	}
+
+	return pipeline, nil
+}
+
+func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, updatable *logpipelinetypes.UpdatableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
+	pipeline := logpipelinetypes.NewUpdatedLogPipeline(orgID, id, updatedBy, updatable)
+	if err := module.store.Update(ctx, pipeline, updatable.UpdatedAt, "display_name", "description", "filter", "spec", "state"); err != nil {
+		return nil, err
+	}
+
+	return pipeline, nil
+}
+
+func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
+	return module.store.Delete(ctx, orgID, id)
+}
+
+func (module *module) UpdatePosition(ctx context.Context, orgID valuer.UUID, updatable *logpipelinetypes.UpdatableLogPipelinePosition) error {
+	return module.store.UpdatePositionByOrgID(ctx, orgID, updatable)
+}

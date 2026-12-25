@@ -41,3 +41,15 @@ def create_auth_code(signoz: types.SigNoz, token: str, auth_request_id: str) -> 
     )
     assert response.status_code == HTTPStatus.CREATED, response.text
     return parse_qs(urlparse(response.json()["data"]["redirectURL"]).query)["code"][0]
+
+
+def create_oauth_token(signoz: types.SigNoz, token: str, client_id: str, redirect_uri: str) -> dict:
+    verifier, challenge = new_pkce_pair()
+    code = create_auth_code(signoz, token, create_auth_request(signoz, client_id, redirect_uri, challenge))
+    response = requests.post(
+        signoz.self.host_configs["8080"].get("/oauth/token"),
+        data={"grant_type": "authorization_code", "code": code, "code_verifier": verifier, "redirect_uri": redirect_uri, "client_id": client_id},
+        timeout=5,
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    return response.json()
