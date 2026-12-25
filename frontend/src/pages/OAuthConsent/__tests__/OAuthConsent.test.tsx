@@ -21,6 +21,9 @@ const APPROVED_URL = 'https://client.example.com/callback?code=abc&state=xyz';
 const DENIED_URL =
 	'https://client.example.com/callback?error=access_denied&state=xyz';
 
+const NOT_FOUND_MESSAGE = `auth request ${AUTH_REQUEST_ID} does not exist`;
+const INTERNAL_MESSAGE = 'an unexpected error occurred';
+
 const authRequest = (consentRequired: boolean): GetAuthRequest200 => ({
 	status: 'success',
 	data: {
@@ -34,9 +37,9 @@ const authRequest = (consentRequired: boolean): GetAuthRequest200 => ({
 	},
 });
 
-const errorBody = (code: string): object => ({
+const errorBody = (code: string, message: string): object => ({
 	status: 'error',
-	error: { code, message: code },
+	error: { code, message },
 });
 
 const mockAuthRequest = (consentRequired = true): void => {
@@ -131,33 +134,39 @@ describe('OAuthConsent', () => {
 		expect(screen.queryByTestId('oauth-consent-prompt')).not.toBeInTheDocument();
 	});
 
-	it('says the request is no longer valid when it does not exist', async () => {
+	it('shows the backend error when the request does not exist', async () => {
 		server.use(
 			rest.get(AUTH_REQUEST_URL, (_req, res, ctx) =>
-				res(ctx.status(404), ctx.json(errorBody('auth_request_not_found'))),
+				res(
+					ctx.status(404),
+					ctx.json(errorBody('auth_request_not_found', NOT_FOUND_MESSAGE)),
+				),
 			),
 		);
 		renderPage();
 
 		await expect(
 			screen.findByTestId('oauth-consent-invalid'),
-		).resolves.toHaveTextContent('This request is no longer valid');
+		).resolves.toHaveTextContent(NOT_FOUND_MESSAGE);
 	});
 
-	it('says the request is no longer valid when the URL has none', async () => {
+	it('says req is required when the URL has none', async () => {
 		renderPage('');
 
 		await expect(
 			screen.findByTestId('oauth-consent-invalid'),
-		).resolves.toHaveTextContent('This request is no longer valid');
+		).resolves.toHaveTextContent('req is required');
 	});
 
-	it('says the request is no longer valid when it expires before the answer', async () => {
+	it('shows the backend error when the request expires before the answer', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		mockAuthRequest();
 		server.use(
 			rest.post(`${AUTH_REQUEST_URL}/codes`, (_req, res, ctx) =>
-				res(ctx.status(404), ctx.json(errorBody('auth_request_not_found'))),
+				res(
+					ctx.status(404),
+					ctx.json(errorBody('auth_request_not_found', NOT_FOUND_MESSAGE)),
+				),
 			),
 		);
 		renderPage();
@@ -166,7 +175,7 @@ describe('OAuthConsent', () => {
 
 		await expect(
 			screen.findByTestId('oauth-consent-invalid'),
-		).resolves.toHaveTextContent('This request is no longer valid');
+		).resolves.toHaveTextContent(NOT_FOUND_MESSAGE);
 		expect(redirectSpy).not.toHaveBeenCalled();
 	});
 
@@ -175,14 +184,17 @@ describe('OAuthConsent', () => {
 		mockAuthRequest();
 		server.use(
 			rest.post(`${AUTH_REQUEST_URL}/codes`, (_req, res, ctx) =>
-				res.once(ctx.status(500), ctx.json(errorBody('internal'))),
+				res.once(
+					ctx.status(500),
+					ctx.json(errorBody('internal', INTERNAL_MESSAGE)),
+				),
 			),
 		);
 		renderPage();
 
 		await user.click(await screen.findByTestId('oauth-consent-approve'));
 		await expect(screen.findByTestId('auth-error')).resolves.toHaveTextContent(
-			'internal',
+			INTERNAL_MESSAGE,
 		);
 
 		await user.click(screen.getByTestId('oauth-consent-approve'));
@@ -194,12 +206,18 @@ describe('OAuthConsent', () => {
 		mockAuthRequest();
 		server.use(
 			rest.get(AUTH_REQUEST_URL, (_req, res, ctx) =>
-				res.once(ctx.status(500), ctx.json(errorBody('internal'))),
+				res.once(
+					ctx.status(500),
+					ctx.json(errorBody('internal', INTERNAL_MESSAGE)),
+				),
 			),
 		);
 		renderPage();
 
-		await user.click(await screen.findByTestId('oauth-consent-retry'));
+		await expect(screen.findByTestId('auth-error')).resolves.toHaveTextContent(
+			INTERNAL_MESSAGE,
+		);
+		await user.click(screen.getByTestId('oauth-consent-retry'));
 
 		await expect(
 			screen.findByTestId('oauth-consent-prompt'),

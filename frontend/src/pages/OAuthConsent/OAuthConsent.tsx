@@ -1,4 +1,4 @@
-import { KeyRound, Unlink } from '@signozhq/icons';
+import { KeyRound } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Skeleton } from '@signozhq/ui/skeleton';
 import AuthError from 'components/AuthError/AuthError';
@@ -33,23 +33,14 @@ function OAuthConsent(): JSX.Element {
 					</div>
 				)}
 
-				{status === 'invalid' && (
+				{status === 'invalid' && error && (
 					<div className={styles.content} data-testid="oauth-consent-invalid">
-						<ConsentHeader
-							icon={<Unlink size={32} />}
-							title="This request is no longer valid"
-							description="It may have expired or already been answered. Go back to the app you came from and connect to SigNoz again."
-						/>
+						<AuthError error={error} />
 					</div>
 				)}
 
 				{status === 'failed' && error && (
 					<div className={styles.content} data-testid="oauth-consent-failed">
-						<ConsentHeader
-							icon={<Unlink size={32} />}
-							title="We couldn't load this request"
-							description="Try again. If it keeps failing, go back to the app you came from and connect to SigNoz again."
-						/>
 						<AuthError error={error} />
 						<div className={styles.actions}>
 							<Button
