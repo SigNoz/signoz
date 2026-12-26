@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { TableProps } from 'antd';
-import { Badge } from '@signozhq/ui/badge';
 import { Typography } from '@signozhq/ui/typography';
+import HttpFieldBadge from 'components/HttpFieldBadge/HttpFieldBadge';
 import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { getMs } from 'utils/timeUtils';
@@ -150,16 +150,7 @@ function makeTraceRenderer(name: string) {
 			);
 		}
 		if (HTTP_FIELDS.has(name)) {
-			return (
-				<Badge
-					textTransform="none"
-					color="highlight-danger"
-					variant="outlined"
-					testId={name}
-				>
-					{coerceToString(value)}
-				</Badge>
-			);
+			return <HttpFieldBadge name={name} value={coerceToString(value)} />;
 		}
 		if (DURATION_FIELDS.has(name)) {
 			return (

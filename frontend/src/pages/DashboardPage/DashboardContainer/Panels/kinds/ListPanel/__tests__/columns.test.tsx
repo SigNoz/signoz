@@ -103,6 +103,23 @@ describe('buildListColumns', () => {
 		);
 	});
 
+	it.each([
+		['200', 'success'],
+		['404', 'warning'],
+		['503', 'danger'],
+	])('colors the trace status code %s as %s', (code, color) => {
+		const cols = buildListColumns({
+			columns: ['response_status_code'],
+			signal: TelemetrytypesSignalDTO.traces,
+			formatTimestamp: fmt,
+		}) as Col[];
+		renderCell(colByKey(cols, 'response_status_code'), code);
+		expect(screen.getByTestId('response_status_code')).toHaveAttribute(
+			'data-color',
+			color,
+		);
+	});
+
 	it('renders trace duration in milliseconds', () => {
 		const cols = buildListColumns({
 			columns: ['duration_nano'],
