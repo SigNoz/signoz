@@ -115,6 +115,11 @@ export interface InteractionActions {
 
 export type InteractionStore = StoreApi<InteractionState & InteractionActions>;
 
+export interface Registration {
+	store: InteractionStore;
+	getSyncMeta: () => SyncMeta | undefined;
+}
+
 export interface SyncMatchArgs {
 	sourceMeta: SyncMeta | undefined;
 	/** The source's focused series labels; null when nothing is focused there. */
@@ -150,6 +155,9 @@ export interface InteractionPlugin {
 	hooks: InteractionHooks;
 	/** The cursor sync to set on the builder; absent when sync is off. */
 	cursorSync?: uPlot.Cursor.Sync;
+	/** uPlot's series focus distance to set on the builder: infinite while an
+	 *  overlay is under the cursor, so no series focuses behind a mark. */
+	focusDistance: NonNullable<uPlot.Cursor.Focus['dist']>;
 	/** Drops the series resolver and the store subscription. The plot's own
 	 *  destroy does not: a plot is destroyed and recreated when its data empties
 	 *  and refills. */

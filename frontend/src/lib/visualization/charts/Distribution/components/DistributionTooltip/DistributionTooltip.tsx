@@ -6,10 +6,15 @@ import ChartTooltip from 'lib/visualization/tooltip/ChartTooltip';
 import { groupedHint } from 'lib/visualization/tooltip/groupedHint';
 import type { TooltipModel, TooltipRow } from 'lib/visualization/tooltip/types';
 
-import { type DistributionBarHit, DistributionHitKind } from '../../types';
+import {
+	type DistributionBarHit,
+	DistributionHitKind,
+	type DistributionPercentileHit,
+} from '../../types';
 import {
 	buildDistributionTooltipRows,
 	buildOtherMemberRows,
+	buildPercentileTooltip,
 } from './distributionTooltipContent';
 import { DistributionTooltipProps } from './types';
 
@@ -43,6 +48,9 @@ export default function DistributionTooltip({
 	const canPickMember = isOtherHovered && isPinned && !!onOtherMemberClick;
 
 	const model = useMemo((): TooltipModel<number> | null => {
+		if (isHit<DistributionPercentileHit>(hit, DistributionHitKind.Percentile)) {
+			return buildPercentileTooltip(hit.data.members, formatBound);
+		}
 		if (!hover) {
 			return null;
 		}
@@ -75,6 +83,7 @@ export default function DistributionTooltip({
 			footer: footerHint ? { hint: footerHint } : undefined,
 		};
 	}, [
+		hit,
 		hover,
 		labels,
 		colors,

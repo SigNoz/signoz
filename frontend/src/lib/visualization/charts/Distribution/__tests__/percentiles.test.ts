@@ -2,9 +2,8 @@ import { resolveDistributionXAxis } from '../layout';
 import {
 	computeDistributionPercentiles,
 	formatPercentileBadge,
+	formatPercentileEstimate,
 	formatPercentileName,
-	formatPercentileValue,
-	groupPercentileMarkers,
 } from '../percentiles';
 
 // Buckets ≤ 10, (10, 20], (20, 40], > 40 in slots [0, 1] … [3, 4].
@@ -70,36 +69,19 @@ describe('formatPercentileName', () => {
 	});
 });
 
-describe('percentile marker groups', () => {
+describe('percentile marker text', () => {
 	const formatBound = (value: number): string => `${value} ms`;
 	const p50 = { percentile: 50, value: 15, axisValue: 1.5, isOverflow: false };
 	const p99 = { percentile: 99, value: 40, axisValue: 3, isOverflow: true };
 	const p90 = { percentile: 90, value: 40, axisValue: 3, isOverflow: true };
 
-	it('groups markers on the same spot, lowest percentile first', () => {
-		expect(groupPercentileMarkers([p50, p99, p90])).toStrictEqual([
-			[p50],
-			[p90, p99],
-		]);
-	});
-
-	it('names a group by its lowest percentile', () => {
+	it('names a stack by its lowest percentile', () => {
 		expect(formatPercentileBadge([p50])).toBe('p50');
 		expect(formatPercentileBadge([p90, p99])).toBe('p90+');
 	});
 
-	it('shows the estimate, or the overflow bound once for the group', () => {
-		expect(formatPercentileValue([p50], formatBound)).toBe('p50 ≈ 15 ms');
-		expect(formatPercentileValue([p90, p99], formatBound)).toBe(
-			'p90, p99 > 40 ms',
-		);
-	});
-
-	it('keeps an estimate ending at the overflow edge apart from the overflow', () => {
-		const p90AtEdge = { ...p90, isOverflow: false };
-
-		expect(formatPercentileValue([p90AtEdge, p99], formatBound)).toBe(
-			'p90 ≈ 40 ms, p99 > 40 ms',
-		);
+	it('shows the estimate, or the bound the overflow exceeds', () => {
+		expect(formatPercentileEstimate(p50, formatBound)).toBe('≈ 15 ms');
+		expect(formatPercentileEstimate(p99, formatBound)).toBe('> 40 ms');
 	});
 });

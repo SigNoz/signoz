@@ -2,6 +2,14 @@ import type uPlot from 'uplot';
 
 import type { ExtendedSeries } from '../config/types';
 import { seriesHitResolver } from './seriesResolver';
+import {
+	getInteractionStore,
+	getRegistration,
+	isOverlayUnderCursor,
+	register,
+	unregister,
+} from './registry';
+import { areIdxsEqual, snapshotCursor } from './snapshotCursor';
 import { getCommonGroupByKeys, matchSyncedSeries } from './sync';
 import {
 	type CursorSnapshot,
@@ -19,46 +27,6 @@ declare module 'uplot' {
 		/** uPlot's own lock flag, toggled by its `cursor.lock` option; untyped upstream. */
 		_lock?: boolean;
 	}
-}
-
-interface Registration {
-	store: InteractionStore;
-	getSyncMeta: () => SyncMeta | undefined;
-}
-
-/** How a receiver reads the source chart's state: uPlot hands it the source
- *  plot, and this maps the plot to its store. */
-const registrations = new WeakMap<uPlot, Registration>();
-
-export function getInteractionStore(u: uPlot): InteractionStore | undefined {
-	return registrations.get(u)?.store;
-}
-
-function areIdxsEqual(
-	a: ReadonlyArray<number | null> | null,
-	b: ReadonlyArray<number | null> | null,
-): boolean {
-	return (
-		a === b ||
-		(a != null &&
-			b != null &&
-			a.length === b.length &&
-			a.every((idx, i) => idx === b[i]))
-	);
-}
-
-/** Keeps the previous `idxs` array when nothing in it moved, so a pixel move
- *  that stays on the same points is a cheap change for subscribers. */
-function snapshotCursor(
-	u: uPlot,
-	viaSync: boolean,
-	previous: CursorSnapshot | null,
-): CursorSnapshot {
-	const { left = -10, top = -10, idx = null } = u.cursor;
-	const raw = u.cursor.idxs ?? [];
-	const idxs =
-		previous && areIdxsEqual(previous.idxs, raw) ? previous.idxs : [...raw];
-	return { left, top, idx, idxs, viaSync };
 }
 
 function sameSnapshot(a: CursorSnapshot | null, b: CursorSnapshot): boolean {
@@ -139,7 +107,7 @@ export function createInteractionPlugin(
 	const applySync = (u: uPlot, options: InteractionSyncOptions): void => {
 		yCrosshair ??= u.root.querySelector<HTMLElement>('.u-cursor-y');
 		const source = sourceRef?.deref();
-		const sourceRegistration = source ? registrations.get(source) : undefined;
+		const sourceRegistration = source ? getRegistration(source) : undefined;
 		if (!source || !sourceRegistration || (u.cursor.left ?? -1) < 0) {
 			store.setState({ sync: null });
 			u.setSeries(null, { focus: true });
@@ -183,7 +151,7 @@ export function createInteractionPlugin(
 	return {
 		hooks: {
 			init: (u): void => {
-				registrations.set(u, {
+				register(u, {
 					store,
 					getSyncMeta: sync?.getMeta ?? ((): undefined => undefined),
 				});
@@ -218,7 +186,7 @@ export function createInteractionPlugin(
 				store.getState().unpin();
 			},
 			destroy: (u): void => {
-				registrations.delete(u);
+				unregister(u);
 				store.setState({
 					plot: null,
 					cursor: null,
@@ -232,6 +200,8 @@ export function createInteractionPlugin(
 			unsubscribeResolvers();
 			removeSeriesResolver();
 		},
+		focusDistance: (u, _seriesIdx, _dataIdx, valPos, curPos): number =>
+			isOverlayUnderCursor(u) ? Infinity : Math.abs(valPos - curPos),
 		cursorSync:
 			sync && sync.mode !== DashboardCursorSync.None
 				? {

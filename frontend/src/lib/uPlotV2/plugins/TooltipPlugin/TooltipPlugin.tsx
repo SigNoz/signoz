@@ -97,9 +97,12 @@ export default function TooltipPlugin({
 					}
 				: undefined,
 		});
-		if (plugin.cursorSync) {
-			config.setCursor({ sync: plugin.cursorSync });
-		}
+		const { focus } = config.getCursorConfig();
+		config.setCursor({
+			// The chart's own proximity stays, a disabled one included.
+			...(focus && { focus: { ...focus, dist: plugin.focusDistance } }),
+			...(plugin.cursorSync && { sync: plugin.cursorSync }),
+		});
 		const removers = [
 			config.addHook('init', plugin.hooks.init),
 			config.addHook('setSeries', plugin.hooks.setSeries),
