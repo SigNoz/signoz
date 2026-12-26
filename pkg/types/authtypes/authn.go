@@ -38,8 +38,12 @@ type Identity struct {
 	OrgID            valuer.UUID    `json:"orgId"`
 	IdenNProvider    IdentNProvider `json:"identNProvider"`
 	Email            valuer.Email   `json:"email"`
+}
+
+// TokenIdentity describes the access token of a request, not its user. It must not be cached with Identity, which all of a user's tokens share.
+type TokenIdentity struct {
 	// AuthClientID is nil unless the access token was issued to an auth client.
-	AuthClientID *valuer.UUID `json:"authClientId,omitempty"`
+	AuthClientID *valuer.UUID
 }
 
 type CallbackIdentity struct {
@@ -120,6 +124,10 @@ func NewPrincipalServiceAccountIdentity(serviceAccountID valuer.UUID, orgID valu
 	}
 }
 
+func NewTokenIdentity(authClientID *valuer.UUID) *TokenIdentity {
+	return &TokenIdentity{AuthClientID: authClientID}
+}
+
 func NewCallbackIdentity(name string, email valuer.Email, orgID valuer.UUID, state State, groups []string, role string) *CallbackIdentity {
 	return &CallbackIdentity{
 		Name:   name,
@@ -148,11 +156,6 @@ func (typ *Identity) UnmarshalBinary(data []byte) error {
 }
 
 func (typ *Identity) ToClaims() Claims {
-	var authClientID string
-	if typ.AuthClientID != nil {
-		authClientID = typ.AuthClientID.String()
-	}
-
 	return Claims{
 		UserID:           typ.UserID.String(),
 		ServiceAccountID: typ.ServiceAccountID.String(),
@@ -160,7 +163,6 @@ func (typ *Identity) ToClaims() Claims {
 		Email:            typ.Email.String(),
 		OrgID:            typ.OrgID.String(),
 		IdentNProvider:   typ.IdenNProvider,
-		AuthClientID:     authClientID,
 	}
 }
 
