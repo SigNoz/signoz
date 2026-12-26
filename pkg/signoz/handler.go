@@ -18,6 +18,8 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/apdex/implapdex"
 	"github.com/SigNoz/signoz/pkg/modules/authclient"
 	"github.com/SigNoz/signoz/pkg/modules/authclient/implauthclient"
+	"github.com/SigNoz/signoz/pkg/modules/changes"
+	"github.com/SigNoz/signoz/pkg/modules/changes/implchanges"
 	"github.com/SigNoz/signoz/pkg/modules/cloudintegration"
 	"github.com/SigNoz/signoz/pkg/modules/cloudintegration/implcloudintegration"
 	"github.com/SigNoz/signoz/pkg/modules/dashboard"
@@ -34,6 +36,8 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/metricreductionrule/implmetricreductionrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer/implmetricsexplorer"
+	"github.com/SigNoz/signoz/pkg/modules/overlays"
+	"github.com/SigNoz/signoz/pkg/modules/overlays/imploverlays"
 	"github.com/SigNoz/signoz/pkg/modules/quickfilter"
 	"github.com/SigNoz/signoz/pkg/modules/quickfilter/implquickfilter"
 	"github.com/SigNoz/signoz/pkg/modules/rawdataexport"
@@ -82,6 +86,8 @@ type Handlers struct {
 	GatewayHandler          gateway.Handler
 	Fields                  fields.Handler
 	AIObservability         aiobservability.Handler
+	Changes                 changes.Handler
+	Overlays                overlays.Handler
 	AuthzHandler            authz.Handler
 	ZeusHandler             zeus.Handler
 	LicensingHandler        licensing.Handler
@@ -138,6 +144,8 @@ func NewHandlers(
 		GatewayHandler:          gateway.NewHandler(gatewayService),
 		Fields:                  implfields.NewHandler(providerSettings, telemetryMetadataStore),
 		AIObservability:         implaiobservability.NewHandler(providerSettings, telemetryMetadataStore),
+		Changes:                 implchanges.NewHandler(modules.Changes),
+		Overlays:                imploverlays.NewHandler(modules.Overlays),
 		AuthzHandler:            signozauthzapi.NewHandler(authz),
 		ZeusHandler:             zeus.NewHandler(zeusService, licensingService),
 		LicensingHandler:        licensing.NewHandler(licensingService),
