@@ -1,8 +1,8 @@
 import { TelemetrytypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
-import { QueryParams } from 'constants/query';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { useGetCompositeQueryParam } from 'hooks/queryBuilder/useGetCompositeQueryParam';
+import { readCompleteQuery } from 'tests/composite-query';
 import { AllTheProviders, renderHook } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { StringOperators } from 'types/common/queryBuilder';
@@ -23,9 +23,7 @@ function withFirstQuery(
 }
 
 function decodeQuery(link: string): Query {
-	const search = link.split('?')[1];
-	const raw = new URLSearchParams(search).get(QueryParams.compositeQuery);
-	return JSON.parse(decodeURIComponent(raw as string));
+	return readCompleteQuery(new URLSearchParams(link.split('?')[1]));
 }
 
 describe('getExportPanelType', () => {

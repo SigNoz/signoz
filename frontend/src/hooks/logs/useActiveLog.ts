@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScalarFieldValue } from 'utils/stringUtils';
-import { QueryParams } from 'constants/query';
 import { getFilterQueryData } from 'container/LogDetailedView/logAttributeActions.utils';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import useUrlQuery from 'hooks/useUrlQuery';
+import { deserialize } from 'lib/compositeQuery/serializer';
 import { ILog } from 'types/api/logs/log';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -17,7 +17,10 @@ export const useActiveLog = <T extends LogWithId = ILog>(): UseActiveLog<T> => {
 
 	// Close drawer/clear active log when query in URL changes
 	const urlQuery = useUrlQuery();
-	const compositeQuery = urlQuery.get(QueryParams.compositeQuery) ?? '';
+	const compositeQuery = useMemo(
+		() => JSON.stringify(deserialize(urlQuery)),
+		[urlQuery],
+	);
 	const prevQueryRef = useRef<string | null>(null);
 	useEffect(() => {
 		if (

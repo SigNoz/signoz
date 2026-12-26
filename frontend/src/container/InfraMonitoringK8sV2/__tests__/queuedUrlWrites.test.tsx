@@ -1,6 +1,7 @@
 import { usePreferredPageSizeStore } from 'components/TanStackTableView/usePreferredPageSize.store';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
+import { deserialize, serializeToParams } from 'lib/compositeQuery/serializer';
 import { DataSource } from 'types/common/queryBuilder';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 
@@ -148,7 +149,7 @@ describe('K8s URL writes queued by nuqs', () => {
 		};
 		const params = new URLSearchParams({
 			[INFRA_MONITORING_K8S_PARAMS_KEYS.CATEGORY]: K8sCategories.PODS,
-			compositeQuery: encodeURIComponent(JSON.stringify(filteredQuery)),
+			...serializeToParams(filteredQuery),
 		});
 
 		render(<InfraMonitoringK8s />, undefined, {
@@ -160,10 +161,8 @@ describe('K8s URL writes queued by nuqs', () => {
 		);
 
 		await waitFor(() => {
-			const compositeQuery = JSON.parse(
-				decodeURIComponent(getUrlParam('compositeQuery') ?? ''),
-			);
-			expect(compositeQuery.builder.queryData[0].filter.expression).toBe(
+			const query = deserialize(new URLSearchParams(window.location.search));
+			expect(query?.builder?.queryData[0].filter?.expression).toBe(
 				"k8s.node.name = 'node-1'",
 			);
 		});
@@ -188,10 +187,8 @@ describe('K8s URL writes queued by nuqs', () => {
 		await userEvent.click(screen.getByTestId('run-filter'));
 
 		await waitFor(() => {
-			const compositeQuery = JSON.parse(
-				decodeURIComponent(getUrlParam('compositeQuery') ?? ''),
-			);
-			expect(compositeQuery.builder.queryData[0].filter.expression).toBe(
+			const query = deserialize(new URLSearchParams(window.location.search));
+			expect(query?.builder?.queryData[0].filter?.expression).toBe(
 				"k8s.pod.name = 'pod-1'",
 			);
 		});

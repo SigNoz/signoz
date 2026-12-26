@@ -20,6 +20,7 @@ import {
 import { useNotifications } from 'hooks/useNotifications';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import useUrlQuery from 'hooks/useUrlQuery';
+import { clearSerializedParams } from 'lib/compositeQuery/serializer';
 import { navigate } from 'lib/router/navigation';
 import { fromRuleDTOToPostableRuleV2 } from 'types/api/alerts/convert';
 
@@ -47,7 +48,7 @@ function EditRules(): JSX.Element {
 	const { notifications } = useNotifications();
 
 	const clickHandler = (): void => {
-		params.delete(QueryParams.compositeQuery);
+		clearSerializedParams(params);
 		params.delete(QueryParams.panelTypes);
 		params.delete(QueryParams.ruleId);
 		params.delete(QueryParams.relativeTime);
@@ -81,7 +82,12 @@ function EditRules(): JSX.Element {
 				<Card size="small" className="edit-rules-card">
 					<p className="content">{errorMsg || t('something_went_wrong')}</p>
 					<div className="btn-container">
-						<Button type="default" size="large" onClick={clickHandler}>
+						<Button
+							type="default"
+							size="large"
+							data-testid="edit-rules-return-button"
+							onClick={clickHandler}
+						>
 							Return to Alerts Page
 						</Button>
 					</div>

@@ -89,15 +89,10 @@ export function querySearchDriver(
 		if (!raw) {
 			return { kind: 'absent', expression: '' };
 		}
-		// The app writes `encodeURIComponent(JSON.stringify(query))` into a
-		// URLSearchParams value, so one decode remains after `searchParams.get`.
-		let json = raw;
 		try {
-			json = decodeURIComponent(raw);
-		} catch {
-			// A hand-written deep link arrives already decoded.
-		}
-		try {
+			// `expressionParam` links are encoded twice, as older links are; the app
+			// writes plain JSON.
+			const json = raw.startsWith('%') ? decodeURIComponent(raw) : raw;
 			const parsed = JSON.parse(json) as CompositeQuery;
 			return {
 				kind: 'ok',

@@ -119,6 +119,9 @@ const navigate = mockAppNavigate(); // what useAppNavigate() returns
 const navigateSpy = mockNavigate(); // module-level navigate()
 ```
 
+`useSafeNavigate` is a mock that never navigates. When a test needs the URL to change, call
+`unmockSafeNavigate()` from `tests/router-mocks` before rendering.
+
 #### Notes
 - Global mocks configured in Jest: `uplot` → `__mocks__/uplotMock.ts`; `@testing-library/user-event` in `jest.setup.ts`.
 - If a test needs custom behavior (e.g., different API response), override with `server.use(...)` locally.

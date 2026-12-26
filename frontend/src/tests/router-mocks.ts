@@ -3,6 +3,7 @@
 // change at a router upgrade, the facade does not.
 // Spies last for the rest of the file unless restored.
 
+import * as useSafeNavigateModule from 'hooks/useSafeNavigate';
 import * as navigation from 'lib/router/navigation';
 import type { AppLocation, AppParams, NavigateFn } from 'lib/router/types';
 import * as useAppLocationModule from 'lib/router/useAppLocation';
@@ -42,4 +43,18 @@ export function mockNavigate(): jest.SpyInstance<
 	Parameters<typeof navigation.navigate>
 > {
 	return jest.spyOn(navigation, 'navigate').mockImplementation(() => {});
+}
+
+/**
+ * Runs the real `useSafeNavigate` in place of the mock `jest.config.ts` maps.
+ * Call it before rendering.
+ */
+export function unmockSafeNavigate(): jest.SpyInstance {
+	// The mapped patterns end at the hook's name, so the extension reaches the real file.
+	const { useSafeNavigate } = jest.requireActual<typeof useSafeNavigateModule>(
+		'hooks/useSafeNavigate.ts',
+	);
+	return jest
+		.spyOn(useSafeNavigateModule, 'useSafeNavigate')
+		.mockImplementation(useSafeNavigate);
 }

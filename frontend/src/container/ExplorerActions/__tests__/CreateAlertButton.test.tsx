@@ -1,5 +1,4 @@
 import logEvent from 'api/common/logEvent';
-import { QueryParams } from 'constants/query';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import {
@@ -8,6 +7,7 @@ import {
 } from 'container/LogsExplorerViews/explorerUtils';
 import { getQueryByPanelType as getTracesQueryByPanelType } from 'container/TracesExplorer/explorerUtils';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
+import { readCompleteQuery } from 'tests/composite-query';
 import { mockAppNavigate } from 'tests/router-mocks';
 import { render, screen, userEvent } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -60,8 +60,7 @@ function pushedQuery(): Query {
 	expect(mockedNavigate).toHaveBeenCalledTimes(1);
 	const [path, search] = (mockedNavigate.mock.calls[0][0] as string).split('?');
 	expect(path).toBe(ROUTES.ALERTS_NEW);
-	const raw = new URLSearchParams(search).get(QueryParams.compositeQuery);
-	return JSON.parse(decodeURIComponent(raw as string));
+	return readCompleteQuery(new URLSearchParams(search));
 }
 
 function setPanelType(panelType: PANEL_TYPES): void {

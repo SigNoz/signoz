@@ -1,3 +1,5 @@
+import { parseContextLinkUrl } from 'utils/contextLinks/parseContextLinkUrl';
+
 import type { UrlParam } from './types';
 
 // A link URL must be absolute (http/https), root-relative (`/path`), or start with a
@@ -29,45 +31,16 @@ export function insertVariableAtCursor(
 	);
 }
 
-// Users can type raw `%` into the URL field (e.g. `?q=95%`), which is not valid
-// percent-encoding — treat undecodable input as literal text instead of throwing.
-function safeDecodeURIComponent(value: string): string {
-	try {
-		return decodeURIComponent(value);
-	} catch {
-		return value;
-	}
-}
-
-// Values may be double-encoded on the wire, so decode twice; a second decode is a
-// no-op once nothing is left to unescape, leaving single-encoded values intact.
-function decodeForDisplay(value: string): string {
-	return safeDecodeURIComponent(safeDecodeURIComponent(value));
-}
-
 /** Parses the `?a=b&c=d` query string of a URL into decoded key/value rows. */
 export function getUrlParams(url: string): UrlParam[] {
-	const [, queryString] = url.split('?');
-	if (!queryString) {
-		return [];
-	}
-
-	const params: UrlParam[] = [];
-	queryString.split('&').forEach((pair) => {
-		const [key, value] = pair.split('=');
-		if (key) {
-			params.push({
-				key: safeDecodeURIComponent(key),
-				value: decodeForDisplay(value || ''),
-			});
-		}
-	});
-	return params;
+	return parseContextLinkUrl(url)
+		.params.filter(([key]) => key !== '')
+		.map(([key, value]) => ({ key, value }));
 }
 
 /** Rewrites `url`'s query string from `params`, dropping rows with an empty key. */
 export function updateUrlWithParams(url: string, params: UrlParam[]): string {
-	const [baseUrl] = url.split('?');
+	const { baseUrl } = parseContextLinkUrl(url);
 	const queryString = params
 		.filter((param) => param.key.trim() !== '')
 		.map(
