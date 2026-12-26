@@ -70,35 +70,6 @@ function AlertThreshold({
 
 	const { addThreshold, removeThreshold, updateThreshold } = useThresholdList();
 
-	const onTooltipOpenChange = (open: boolean): void => {
-		// Stop propagation of click events on tooltip text to dropdown
-		if (open) {
-			setTimeout(() => {
-				const tooltipElement = document.querySelector(
-					'.copyable-tooltip .ant-tooltip-inner',
-				);
-				if (tooltipElement) {
-					tooltipElement.addEventListener(
-						'click',
-						(e) => {
-							e.stopPropagation();
-							e.preventDefault();
-						},
-						true,
-					);
-					tooltipElement.addEventListener(
-						'mousedown',
-						(e) => {
-							e.stopPropagation();
-							e.preventDefault();
-						},
-						true,
-					);
-				}
-			}, 0);
-		}
-	};
-
 	const normalizedOperator =
 		normalizeOperator(thresholdState.operator) ?? AlertThresholdOperator.IS_ABOVE;
 
@@ -124,7 +95,6 @@ function AlertThreshold({
 					mouseEnterDelay={0.2}
 					trigger={['hover', 'click']}
 					destroyTooltipOnHide={false}
-					onOpenChange={onTooltipOpenChange}
 				>
 					<span style={{ display: 'block', width: '100%' }}>{option.label}</span>
 				</Tooltip>

@@ -14,8 +14,8 @@ import {
 
 import AlertDetailsPage from '..';
 
-// The rename is in the header; the history tab only slows the render.
-jest.mock('container/AlertHistory', () => ({
+// The rename is in the header; the overview tab only slows the render.
+jest.mock('pages/EditRules', () => ({
 	__esModule: true,
 	default: (): null => null,
 }));
@@ -52,7 +52,7 @@ describe('AlertDetails assistant context', () => {
 
 	it('names the root by the saved rule while a rename is unsaved', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		renderDetails(ROUTES.ALERT_HISTORY);
+		renderDetails(ROUTES.ALERT_OVERVIEW);
 
 		const nameInput = await screen.findByTestId('alert-name-input-field');
 		await waitFor(() => expect(nameInput).toBeEnabled());

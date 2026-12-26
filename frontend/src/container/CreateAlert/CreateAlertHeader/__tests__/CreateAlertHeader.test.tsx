@@ -1,3 +1,4 @@
+import { TooltipProvider } from '@signozhq/ui/tooltip';
 import { initialQueryAIWithType } from 'constants/queryBuilder';
 import { buildRuleUpdatePermission } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
 import { denyPermissions } from 'lib/authz/utils/authz-test-utils';
@@ -5,7 +6,13 @@ import { defaultPostableAlertRuleV2 } from 'container/CreateAlert/constants';
 import { getCreateAlertLocalStateFromAlertDef } from 'container/CreateAlert/utils';
 import { getActiveBuilder } from 'lib/query/builderSlot';
 import { mockAppLocation } from 'tests/router-mocks';
-import { fireEvent, render, screen, userEvent } from 'tests/test-utils';
+import {
+	fireEvent,
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
@@ -153,6 +160,7 @@ describe('CreateAlertHeader', () => {
 
 	describe('authz', () => {
 		const RULE_ID = 'rule-1';
+		const LOCKED_REASON = 'Locked for this test';
 		const renderEdit = (): void => {
 			render(
 				<CreateAlertProvider
@@ -191,6 +199,32 @@ describe('CreateAlertHeader', () => {
 				'true',
 			);
 			expect(screen.getByTestId('label-remove-severity')).toBeEnabled();
+		});
+
+		it('locks renaming and relabelling with the reason it is given', async () => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			render(
+				<TooltipProvider delay={0}>
+					<CreateAlertProvider
+						isEditMode
+						ruleId={RULE_ID}
+						initialAlertType={AlertTypes.METRICS_BASED_ALERT}
+						initialAlertState={getCreateAlertLocalStateFromAlertDef(
+							defaultPostableAlertRuleV2,
+						)}
+					>
+						<CreateAlertHeader lockedReason={LOCKED_REASON} />
+					</CreateAlertProvider>
+				</TooltipProvider>,
+			);
+
+			expect(nameField()).toBeDisabled();
+			const addLabel = screen.getByTestId('alert-add-label-button');
+			expect(addLabel).toHaveAttribute('aria-disabled', 'true');
+
+			await user.hover(addLabel);
+
+			await expect(screen.findByText(LOCKED_REASON)).resolves.toBeInTheDocument();
 		});
 
 		it('never locks naming a new rule', () => {

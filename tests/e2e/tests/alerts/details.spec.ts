@@ -177,15 +177,11 @@ test.describe('Alert details', () => {
 		await alerts.shell.goto({ query: nameContains(renamed) });
 		await expect(alerts.list.ruleName(renamed)).toBeVisible();
 
-		// The History tab renders the same name input with no save button, so an
-		// edit made there is discarded rather than persisted.
+		// The History tab has no save button, so it locks the name instead.
 		await alerts.history.goto(ruleId);
-		await alerts.details.nameInput().fill(`${renamed}-unsaved`);
+		await expect(alerts.details.nameInput()).toHaveValue(renamed);
+		await expect(alerts.details.nameInput()).toBeDisabled();
 		await expect(alerts.details.footerSaveButton()).toHaveCount(0);
-
-		await alerts.shell.goto({ query: nameContains(renamed) });
-		await expect(alerts.list.ruleName(renamed)).toBeVisible();
-		await expect(alerts.list.ruleName(`${renamed}-unsaved`)).toHaveCount(0);
 	});
 
 	test('TC-08 the tabs preserve ruleId and relativeTime', async ({

@@ -216,6 +216,7 @@ function TooltipContent({
 		<div
 			role="button"
 			tabIndex={0}
+			data-testid="match-type-tooltip"
 			onClick={handleTooltipClick}
 			onKeyDown={(e): void => {
 				if (e.key === 'Enter' || e.key === ' ') {
@@ -262,11 +263,15 @@ function TooltipExample({
 	);
 }
 
+const MATCH_TYPE_DOCS_URL =
+	'https://signoz.io/docs/alerts-management/metrics-based-alerts/?utm_source=product&utm_medium=alert-condition-match-type#match-type';
+
 function TooltipLink(): JSX.Element {
 	return (
 		<div className="tooltip-link">
 			<a
-				href="https://signoz.io/docs"
+				href={MATCH_TYPE_DOCS_URL}
+				data-testid="match-type-learn-more"
 				target="_blank"
 				rel="noopener noreferrer"
 				className="tooltip-link-text"
