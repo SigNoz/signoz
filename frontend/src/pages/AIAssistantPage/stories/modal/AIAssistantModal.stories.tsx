@@ -79,6 +79,11 @@ export const SavedPanelChart: Story = {
 	play: openModal,
 };
 
+export const QueryChart: Story = {
+	args: { contents: ['query-chart'] },
+	play: openModal,
+};
+
 export const AnsweredBlocks: Story = {
 	args: { contents: INTERACTIVE, answered: true },
 	play: openModal,

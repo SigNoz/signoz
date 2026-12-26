@@ -31,7 +31,11 @@ import type {
 	MessageBlock,
 } from 'container/AIAssistant/types';
 
-import { savedPanelBlocks } from './aiAssistantCharts';
+import {
+	type QueryChart,
+	queryChartPayload,
+	savedPanelBlocks,
+} from './aiAssistantCharts';
 import { FINAL_ANSWER, oneStepBlocks, SENT_CONTEXT } from './aiAssistantTurns';
 
 export const THREAD_ID = 'thread-checkout-latency';
@@ -66,6 +70,7 @@ export const THREAD_PARTS = [
 	'confirm',
 	'suggested-action',
 	'saved-panel',
+	'query-chart',
 	'voted',
 ] as const;
 
@@ -117,6 +122,7 @@ export const MESSAGE_IDS = {
 	confirm: 'message-confirm',
 	suggestedAction: 'message-suggested-action',
 	savedPanel: 'message-saved-panel',
+	queryChart: 'message-query-chart',
 	final: 'message-final',
 } as const;
 
@@ -386,7 +392,10 @@ const assistant = (
 	...extra,
 });
 
-const turnsFor = (parts: readonly ThreadPart[]): Turn[] => {
+const turnsFor = (
+	parts: readonly ThreadPart[],
+	queryChart: QueryChart,
+): Turn[] => {
 	const prose = proseFor(parts);
 	const turns: Turn[] = [
 		user(
@@ -442,6 +451,16 @@ const turnsFor = (parts: readonly ThreadPart[]): Turn[] => {
 			assistant(MESSAGE_IDS.savedPanel, 'Here is the panel.', {
 				blocks: asBlocks(savedPanelBlocks()),
 			}),
+		);
+	}
+
+	if (parts.includes('query-chart')) {
+		turns.push(
+			user('message-chart-ask', 'Chart p99 per service for that hour.'),
+			assistant(
+				MESSAGE_IDS.queryChart,
+				`Here is p99 for the three services.\n\n${fence('chart', queryChartPayload(queryChart))}\n\n\`checkout\` peaks at about **690 ms**, and \`payment\` rises with it.`,
+			),
 		);
 	}
 
@@ -626,8 +645,9 @@ export const threadDetailResponse = (
 	parts: readonly ThreadPart[],
 	agent: AgentState,
 	approval: ApprovalKind = 'modify',
+	queryChart: QueryChart = 'line',
 ): ThreadDetailResponseV2DTO => {
-	const messages = stamped(turnsFor(parts));
+	const messages = stamped(turnsFor(parts, queryChart));
 
 	return {
 		threadId: THREAD_ID,
