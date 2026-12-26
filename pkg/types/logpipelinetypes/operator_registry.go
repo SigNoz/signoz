@@ -1,7 +1,16 @@
 package logpipelinetypes
 
 var registeredOperators = []Operator{
+	operatorGrokParser{},
+	operatorRegexParser{},
+	operatorJSONParser{},
+	operatorTraceParser{},
+	operatorTimeParser{},
+	operatorSeverityParser{},
+	operatorAdd{},
 	operatorRemove{},
+	operatorMove{},
+	operatorCopy{},
 }
 
 type Operator interface {
@@ -14,9 +23,9 @@ type OperatorSpec interface {
 	Validate() error
 }
 
-func lookupOperator(kind OperatorKind) (Operator, bool) {
+func lookupOperator(operatorKind OperatorKind) (Operator, bool) {
 	for _, operator := range registeredOperators {
-		if operator.operatorKind() == kind {
+		if operator.operatorKind() == operatorKind {
 			return operator, true
 		}
 	}

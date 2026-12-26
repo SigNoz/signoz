@@ -32,7 +32,16 @@ func TestOperatorDiscriminatorMappingResolves(t *testing.T) {
 		operatorKind OperatorKind
 		schema       string
 	}{
+		{name: "GrokParser", operatorKind: OperatorKindGrokParser, schema: "LogpipelinetypesOperatorGrokParser"},
+		{name: "RegexParser", operatorKind: OperatorKindRegexParser, schema: "LogpipelinetypesOperatorRegexParser"},
+		{name: "JSONParser", operatorKind: OperatorKindJSONParser, schema: "LogpipelinetypesOperatorJSONParser"},
+		{name: "TraceParser", operatorKind: OperatorKindTraceParser, schema: "LogpipelinetypesOperatorTraceParser"},
+		{name: "TimeParser", operatorKind: OperatorKindTimeParser, schema: "LogpipelinetypesOperatorTimeParser"},
+		{name: "SeverityParser", operatorKind: OperatorKindSeverityParser, schema: "LogpipelinetypesOperatorSeverityParser"},
+		{name: "Add", operatorKind: OperatorKindAdd, schema: "LogpipelinetypesOperatorAdd"},
 		{name: "Remove", operatorKind: OperatorKindRemove, schema: "LogpipelinetypesOperatorRemove"},
+		{name: "Move", operatorKind: OperatorKindMove, schema: "LogpipelinetypesOperatorMove"},
+		{name: "Copy", operatorKind: OperatorKindCopy, schema: "LogpipelinetypesOperatorCopy"},
 	}
 	require.Len(t, testCases, len(registeredOperators), "every registered operator needs a case")
 	assert.Len(t, mapping, len(registeredOperators))

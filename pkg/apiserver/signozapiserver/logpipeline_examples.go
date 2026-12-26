@@ -5,13 +5,13 @@ import "github.com/SigNoz/signoz/pkg/http/handler"
 func postableLogPipelineExamples() []handler.OpenAPIExample {
 	return []handler.OpenAPIExample{
 		{
-			Name:        "drop_password",
-			Summary:     "Drop an attribute",
-			Description: "Removes the password attribute from the logs of one service.",
+			Name:        "parse_json_body",
+			Summary:     "Parse a JSON body",
+			Description: "Parses the body of the logs of one service into attributes. The server derives the name from displayName.",
 			Value: map[string]any{
-				"name":        "checkout-drop-password",
-				"displayName": "Checkout drop password",
-				"description": "Keeps passwords out of stored logs.",
+				"name":        "checkout-json-logs",
+				"displayName": "Checkout JSON logs",
+				"description": "Moves the fields of the JSON body to attributes.",
 				"filter":      `resource["service.name"] == "checkout"`,
 				"spec":        logPipelineExampleSpec(),
 			},
@@ -26,8 +26,8 @@ func updatableLogPipelineExamples() []handler.OpenAPIExample {
 			Summary:     "Change the filter",
 			Description: "Every field is replaced, so the spec and state are sent again unchanged. updatedAt comes from the pipeline that was read.",
 			Value: map[string]any{
-				"displayName": "Checkout drop password",
-				"description": "Keeps passwords out of stored logs.",
+				"displayName": "Checkout JSON logs",
+				"description": "Moves the fields of the JSON body to attributes.",
 				"filter":      `resource["service.name"] == "checkout-v2"`,
 				"spec":        logPipelineExampleSpec(),
 				"state":       "enabled",
@@ -41,11 +41,11 @@ func logPipelineExampleSpec() map[string]any {
 	return map[string]any{
 		"operators": []any{
 			map[string]any{
-				"name":    "drop-password",
+				"name":    "parse-body",
 				"enabled": true,
 				"config": map[string]any{
-					"kind": "remove",
-					"spec": map[string]any{"field": map[string]any{"name": "password", "fieldContext": "attribute"}},
+					"kind": "json_parser",
+					"spec": map[string]any{"parseFrom": map[string]any{"fieldContext": "body"}, "parseTo": map[string]any{"fieldContext": "attribute"}},
 				},
 			},
 		},
