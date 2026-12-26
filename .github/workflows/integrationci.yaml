@@ -8,6 +8,12 @@ on:
     types:
       - labeled
 
+# Adding safe-to-integrate again cancels the suite still running for this pull request. Every other
+# label gets a group of its own, so it never cancels one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number }}${{ github.event.label.name != 'safe-to-integrate' && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: true
+
 jobs:
   fmtlint:
     if: |
