@@ -3,8 +3,8 @@ package alertmanagertypes
 import (
 	"strings"
 
-	"github.com/expr-lang/expr"
-	"github.com/expr-lang/expr/ast"
+	"github.com/SigNoz/baseplate.go/expr"
+	lru "github.com/hashicorp/golang-lru/v2"
 	"github.com/prometheus/common/model"
 
 	"github.com/SigNoz/signoz/pkg/errors"
@@ -12,26 +12,13 @@ import (
 
 var ErrCodeInvalidExpression = errors.MustNewCode("invalid_expression")
 
-const nilSafeMemberFunc = "__nilSafeMember"
+// maxCachedPrograms must exceed the expressions of one deployment: matching
+// walks them in order, so a smaller LRU would evict each before its next use.
+const maxCachedPrograms = 4096
 
-// NilSafeMemberAccess rewrites every string-keyed member access a.b into a
-// lookup that yields nil unless a is a map, so a dotted label that is missing,
-// or whose prefix is a plain label, evaluates to nil instead of failing the run.
-type NilSafeMemberAccess struct{}
-
-func (NilSafeMemberAccess) Visit(node *ast.Node) {
-	member, ok := (*node).(*ast.MemberNode)
-	if !ok {
-		return
-	}
-	if _, ok := member.Property.(*ast.StringNode); !ok {
-		return
-	}
-	ast.Patch(node, &ast.CallNode{
-		Callee:    &ast.IdentifierNode{Value: nilSafeMemberFunc},
-		Arguments: []ast.Node{member.Node, member.Property},
-	})
-}
+// programs holds compiled expressions by their source. A program also keeps
+// what it builds for each set of label types, so it is reused across alerts.
+var programs = mustNewProgramCache(maxCachedPrograms)
 
 // ConvertLabelSetToEnv converts a label set into a map suitable for use as an
 // expr environment. Dotted keys (e.g. "kubernetes.node") are expanded into
@@ -89,27 +76,38 @@ func ConvertLabelSetToEnv(lset model.LabelSet) (map[string]any, bool) {
 }
 
 // EvalExpression compiles and runs the expression against env, as built by
-// ConvertLabelSetToEnv. Callers should log the error and decide how to handle
+// ConvertLabelSetToEnv. A dotted label that is missing, or whose prefix is a
+// plain label, reads as nil. Callers should log the error and decide how to handle
 // a failed evaluation (the maintenance muter treats a failure as "don't skip"
 // so alerts pass through).
 func EvalExpression(expression string, env map[string]any) (bool, error) {
-	program, err := expr.Compile(expression, expr.Env(env), expr.AllowUndefinedVariables(), expr.Function(nilSafeMemberFunc, nilSafeMember), expr.Patch(NilSafeMemberAccess{}))
+	program, err := compileExpression(expression)
 	if err != nil {
 		return false, errors.Wrapf(err, errors.TypeInvalidInput, ErrCodeInvalidExpression, "compile expression %q", expression)
 	}
-	output, err := expr.Run(program, env)
+	result, err := program.Bool(env)
 	if err != nil {
-		return false, errors.Wrapf(err, errors.TypeInternal, ErrCodeInvalidExpression, "run expression %q", expression)
-	}
-	result, ok := output.(bool)
-	if !ok {
-		return false, errors.Newf(errors.TypeInvalidInput, ErrCodeInvalidExpression, "expression %q returned non-bool value %T (%v)", expression, output, output)
+		return false, errors.Wrapf(err, errors.TypeInvalidInput, ErrCodeInvalidExpression, "run expression %q", expression)
 	}
 	return result, nil
 }
 
-func nilSafeMember(params ...any) (any, error) {
-	m, _ := params[0].(map[string]any)
-	key, _ := params[1].(string)
-	return m[key], nil
+func compileExpression(expression string) (*expr.Program, error) {
+	if program, ok := programs.Get(expression); ok {
+		return program, nil
+	}
+	program, err := expr.Compile(expression, expr.TypedDynamic())
+	if err != nil {
+		return nil, err
+	}
+	programs.Add(expression, program)
+	return program, nil
+}
+
+func mustNewProgramCache(size int) *lru.Cache[string, *expr.Program] {
+	cache, err := lru.New[string, *expr.Program](size)
+	if err != nil {
+		panic(err)
+	}
+	return cache
 }

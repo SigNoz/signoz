@@ -2,6 +2,7 @@ package alertmanagertypes
 
 import (
 	"reflect"
+	"sync"
 	"testing"
 
 	"github.com/prometheus/common/model"
@@ -484,5 +485,55 @@ func TestConvertLabelSetToEnv(t *testing.T) {
 				t.Errorf("ConvertLabelSetToEnv() conflict = %v, want %v", gotConflict, c.wantConflict)
 			}
 		})
+	}
+}
+
+func TestEvalExpression_SameExpression_DifferentLabelTypes(t *testing.T) {
+	expression := `service.name = "checkout" OR team = "legacy"`
+
+	testCases := []struct {
+		name string
+		lset model.LabelSet
+		want bool
+	}{
+		{name: "PlainLabel_Match", lset: model.LabelSet{"service": "checkout", "team": "legacy"}, want: true},
+		{name: "DottedLabel_Match", lset: model.LabelSet{"service.name": "checkout"}, want: true},
+		{name: "PlainLabel_NoMatch", lset: model.LabelSet{"service": "checkout"}, want: false},
+		{name: "DottedLabel_NoMatch", lset: model.LabelSet{"service.name": "billing"}, want: false},
+		{name: "MissingLabel_NoMatch", lset: model.LabelSet{"team": "platform"}, want: false},
+	}
+
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			for range 20 {
+				for _, testCase := range testCases {
+					env, _ := ConvertLabelSetToEnv(testCase.lset)
+					got, err := EvalExpression(expression, env)
+					assert.NoError(t, err, testCase.name)
+					assert.Equal(t, testCase.want, got, testCase.name)
+				}
+			}
+		})
+	}
+	wg.Wait()
+}
+
+func TestEvalExpression_FailedRun_DoesNotAffectLaterRuns(t *testing.T) {
+	expression := `replicas > 80 OR zone = "b"`
+
+	_, err := EvalExpression(expression, map[string]any{"replicas": "90"})
+	require.Error(t, err)
+
+	got, err := EvalExpression(expression, map[string]any{"replicas": 90})
+	require.NoError(t, err)
+	assert.True(t, got)
+}
+
+func BenchmarkEvalExpression(b *testing.B) {
+	env, _ := ConvertLabelSetToEnv(model.LabelSet{"service.name": "api", "env": "prod"})
+
+	for b.Loop() {
+		_, _ = EvalExpression(`service.name = "api" AND env IN ["prod"]`, env)
 	}
 }
