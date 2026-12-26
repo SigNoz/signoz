@@ -4,6 +4,7 @@ import (
 	"context"
 	"regexp"
 	"testing"
+	"time"
 
 	cmock "github.com/SigNoz/clickhouse-go-mock"
 	"github.com/SigNoz/signoz/pkg/errors"
@@ -117,6 +118,113 @@ func TestGetAllValuesExactNameFirst(t *testing.T) {
 	assert.Equal(t, []string{"warn", "info"}, values.StringValues)
 	assert.False(t, complete)
 	assert.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestGetKeysMulti_MetricKeyLookupWindow(t *testing.T) {
+	now := time.UnixMilli(1_700_000_000_000)
+	since := now.Add(-metricsKeysRecentWindow).UnixMilli()
+	columns := []cmock.ColumnType{
+		{Name: "name", Type: "String"},
+		{Name: "field_context", Type: "String"},
+		{Name: "field_data_type", Type: "String"},
+		{Name: "priority", Type: "UInt8"},
+	}
+	type lookup struct {
+		query string
+		args  []any
+		rows  [][]any
+	}
+
+	testCases := []struct {
+		name      string
+		matchType telemetrytypes.FieldSelectorMatchType
+		keys      []string
+		lookups   []lookup
+		expected  []string
+	}{
+		{
+			name:      "Exact_AllReportedRecently",
+			matchType: telemetrytypes.FieldSelectorMatchTypeExact,
+			keys:      []string{"host.name", "__result"},
+			lookups: []lookup{
+				{
+					query: `metric_name = \?\)\) AND last_reported_unix_milli >= \? GROUP BY`,
+					args:  []any{"host.name", "\\_\\_%", "cpu", since, 1001},
+					rows:  [][]any{{"host.name", "resource", "Str", uint8(1)}},
+				},
+			},
+			expected: []string{"host.name"},
+		},
+		{
+			name:      "Exact_OneNotReportedRecently",
+			matchType: telemetrytypes.FieldSelectorMatchTypeExact,
+			keys:      []string{"host.name", "state"},
+			lookups: []lookup{
+				{
+					query: `metric_name = \?\)\) AND last_reported_unix_milli >= \? GROUP BY`,
+					args:  []any{"host.name", "\\_\\_%", "cpu", "state", "\\_\\_%", "cpu", since, 1001},
+					rows:  [][]any{{"host.name", "resource", "Str", uint8(1)}},
+				},
+				{
+					query: `metric_name = \?\)\) GROUP BY`,
+					args:  []any{"state", "\\_\\_%", "cpu", 1001},
+					rows:  [][]any{{"state", "point", "Str", uint8(3)}},
+				},
+			},
+			expected: []string{"host.name", "state"},
+		},
+		{
+			name:      "Exact_OnlyInternalNames",
+			matchType: telemetrytypes.FieldSelectorMatchTypeExact,
+			keys:      []string{"__result"},
+			expected:  []string{},
+		},
+		{
+			name:      "Fuzzy_ReadsAllPartitions",
+			matchType: telemetrytypes.FieldSelectorMatchTypeFuzzy,
+			keys:      []string{"host"},
+			lookups: []lookup{
+				{
+					query: `metric_name = \?\)\) GROUP BY`,
+					args:  []any{"%host%", "\\_\\_%", "cpu", 1001},
+					rows:  [][]any{{"host.name", "resource", "Str", uint8(1)}},
+				},
+			},
+			expected: []string{"host.name"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			mockTelemetryStore := telemetrystoretest.New(telemetrystore.Config{}, &regexMatcher{})
+			mock := mockTelemetryStore.Mock()
+			metadata := NewTelemetryMetaStore(instrumentationtest.New().ToProviderSettings(), mockTelemetryStore, flaggertest.New(t))
+			metadata.(*telemetryMetaStore).now = func() time.Time { return now }
+
+			selectors := []*telemetrytypes.FieldKeySelector{}
+			for _, key := range testCase.keys {
+				selectors = append(selectors, &telemetrytypes.FieldKeySelector{
+					Name:              key,
+					Signal:            telemetrytypes.SignalMetrics,
+					SelectorMatchType: testCase.matchType,
+					MetricContext:     &telemetrytypes.MetricContext{MetricName: "cpu"},
+				})
+			}
+			for _, lookup := range testCase.lookups {
+				mock.ExpectQuery(lookup.query).WithArgs(lookup.args...).WillReturnRows(cmock.NewRows(columns, lookup.rows))
+			}
+
+			keys, complete, err := metadata.GetKeysMulti(context.Background(), valuer.GenerateUUID(), selectors)
+			require.NoError(t, err)
+
+			names := []string{}
+			for name := range keys {
+				names = append(names, name)
+			}
+			assert.ElementsMatch(t, testCase.expected, names)
+			assert.True(t, complete)
+			assert.NoError(t, mock.ExpectationsWereMet())
+		})
+	}
 }
 
 func TestMergeFieldValues(t *testing.T) {
