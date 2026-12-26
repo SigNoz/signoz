@@ -20,7 +20,7 @@ function StripKeyValue({
 	label,
 	value,
 	prefix,
-	tone,
+	tone = StripTone.Default,
 }: StripKeyValueProps): JSX.Element {
 	return (
 		<span className={styles.keyValue}>
@@ -66,7 +66,5 @@ function StripKeyValue({
 		</span>
 	);
 }
-
-StripKeyValue.defaultProps = { prefix: undefined, tone: StripTone.Default };
 
 export default StripKeyValue;

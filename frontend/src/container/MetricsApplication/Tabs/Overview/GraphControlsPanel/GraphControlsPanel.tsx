@@ -55,9 +55,4 @@ function GraphControlsPanel({
 	);
 }
 
-GraphControlsPanel.defaultProps = {
-	onViewLogsClick: undefined,
-	onViewAPIMonitoringClick: undefined,
-};
-
 export default GraphControlsPanel;

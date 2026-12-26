@@ -49,6 +49,7 @@ import {
 	recurrenceOptionWithSubmenu,
 	recurrenceWeeklyOptions,
 } from './PlannedDowntimeutils';
+import type { DowntimeAlertOption } from './types';
 
 import './PlannedDowntime.styles.scss';
 import { usePlannedDowntimeFormPermissions } from './usePlannedDowntimeFormPermissions';
@@ -78,7 +79,7 @@ interface PlannedDowntimeFormData {
 	endTime: dayjs.Dayjs | null;
 	recurrence?: AlertmanagertypesRecurrenceDTO;
 	alertRuleScope: AlertRuleScope;
-	alertRules: DefaultOptionType[];
+	alertRules: DowntimeAlertOption[];
 	recurrenceSelect?: AlertmanagertypesRecurrenceDTO;
 	timezone?: string;
 	scope?: string;
@@ -88,7 +89,7 @@ const customFormat = DATE_TIME_FORMATS.ORDINAL_DATETIME;
 
 interface PlannedDowntimeFormProps {
 	initialValues: Partial<AlertmanagertypesPlannedMaintenanceDTO>;
-	alertOptions: DefaultOptionType[];
+	alertOptions: DowntimeAlertOption[];
 	isError: boolean;
 	isLoading: boolean;
 	isOpen: boolean;
@@ -113,7 +114,7 @@ export function PlannedDowntimeForm(
 		form,
 	} = props;
 
-	const [selectedTags, setSelectedTags] = React.useState<DefaultOptionType[]>(
+	const [selectedTags, setSelectedTags] = React.useState<DowntimeAlertOption[]>(
 		[],
 	);
 	const alertRuleFormName = 'alertRules';
@@ -270,12 +271,12 @@ export function PlannedDowntimeForm(
 
 	const handleAlertRulesChange: SelectProps['onChange'] = (_value, options) => {
 		form.setFieldValue(alertRuleFormName, options);
-		setSelectedTags(Array.isArray(options) ? options : [options]);
+		setSelectedTags(options as DowntimeAlertOption[]);
 	};
 
 	const noTagRenderer: SelectProps['tagRender'] = () => <></>;
 
-	const handleClose = (removedTag: DefaultOptionType['value']): void => {
+	const handleClose = (removedTag: DowntimeAlertOption['value']): void => {
 		if (!removedTag) {
 			return;
 		}
@@ -539,7 +540,7 @@ export function PlannedDowntimeForm(
 									{
 										validator: async (
 											_rule,
-											value: DefaultOptionType[] | undefined,
+											value: DowntimeAlertOption[] | undefined,
 										): Promise<void> => {
 											if (!value || value.length === 0) {
 												throw new Error(

@@ -29,11 +29,13 @@ interface MetricSectionProps {
 	checkIfDataExists?: (isDataAvailable: boolean) => void;
 }
 
+const DEFAULT_CHECK_IF_DATA_EXISTS = (): void => {};
+
 function MetricSection({
 	title,
 	description,
 	graphCount,
-	checkIfDataExists,
+	checkIfDataExists = DEFAULT_CHECK_IF_DATA_EXISTS,
 }: MetricSectionProps): JSX.Element {
 	const isDarkMode = useIsDarkMode();
 
@@ -75,10 +77,6 @@ function MetricSection({
 		</div>
 	);
 }
-
-MetricSection.defaultProps = {
-	checkIfDataExists: (): void => {},
-};
 
 function MetricColumnGraphs({
 	checkIfDataExists,

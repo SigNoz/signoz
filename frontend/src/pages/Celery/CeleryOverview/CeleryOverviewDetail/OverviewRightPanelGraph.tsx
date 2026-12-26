@@ -206,8 +206,3 @@ export default function OverviewRightPanelGraph({
 		</Card>
 	);
 }
-
-OverviewRightPanelGraph.defaultProps = {
-	groupByFilter: undefined,
-	filters: undefined,
-};

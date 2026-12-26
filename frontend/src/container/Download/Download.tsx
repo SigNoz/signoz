@@ -86,8 +86,4 @@ function Download({ data, isLoading, fileName }: DownloadProps): JSX.Element {
 	);
 }
 
-Download.defaultProps = {
-	isLoading: undefined,
-};
-
 export default Download;

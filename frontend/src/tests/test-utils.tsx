@@ -17,7 +17,7 @@ import {
 import TimezoneProvider from 'providers/Timezone';
 import configureStore from 'redux-mock-store';
 import { createAppContextMock } from 'tests/fixtures/appContextMock';
-import thunk from 'redux-thunk';
+import { thunk } from 'redux-thunk';
 import store from 'store';
 import { AppState } from 'store/reducers';
 import { QueryBuilderContextType } from 'types/common/queryBuilder';
@@ -110,10 +110,12 @@ export function getAppContextMock(
 	return createAppContextMock(role, appContextOverrides, () => jest.fn());
 }
 
+const DEFAULT_APP_CONTEXT_OVERRIDES = {};
+
 export function AllTheProviders({
 	children,
-	role,
-	appContextOverrides,
+	role = 'ADMIN',
+	appContextOverrides = DEFAULT_APP_CONTEXT_OVERRIDES,
 	queryBuilderOverrides,
 	initialRoute,
 	routePath,
@@ -165,15 +167,6 @@ export function AllTheProviders({
 		</TestRouter>
 	);
 }
-
-AllTheProviders.defaultProps = {
-	role: 'ADMIN',
-	appContextOverrides: {},
-	queryBuilderOverrides: undefined,
-	initialRoute: undefined,
-	routePath: undefined,
-	reduxState: undefined,
-};
 
 interface ProviderProps {
 	role?: string;

@@ -123,10 +123,4 @@ function ApDexSettings({
 	);
 }
 
-ApDexSettings.defaultProps = {
-	isLoading: undefined,
-	data: undefined,
-	refetchGetApDexSetting: undefined,
-};
-
 export default ApDexSettings;

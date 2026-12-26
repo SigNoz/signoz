@@ -7,9 +7,11 @@ interface KeyValueListProps {
 	onChange?: (value: Record<string, string[]>) => void;
 }
 
+const DEFAULT_ON_CHANGE = (): void => {};
+
 function KeyValueList({
 	value = PREDEFINED_MAPPING,
-	onChange,
+	onChange = DEFAULT_ON_CHANGE,
 }: KeyValueListProps): JSX.Element {
 	const handleValueChange = (key: string, newValue: string[]): void => {
 		const newMapping = {
@@ -38,10 +40,5 @@ function KeyValueList({
 		</div>
 	);
 }
-
-KeyValueList.defaultProps = {
-	value: PREDEFINED_MAPPING,
-	onChange: (): void => {},
-};
 
 export default KeyValueList;

@@ -165,7 +165,6 @@ export default function ServiceTopLevelOperations(): JSX.Element {
 						columns={columns}
 						bordered
 						title={(): string => 'Top Level Operations'}
-						// @ts-expect-error
 						dataSource={topLevelOperations}
 						loading={isLoading}
 						showHeader={false}

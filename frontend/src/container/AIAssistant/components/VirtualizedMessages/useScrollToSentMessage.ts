@@ -5,7 +5,7 @@ import { Message } from '../../types';
 
 /** Brings the end of the thread into view when the user sends a message, and at no other time. */
 export function useScrollToSentMessage(
-	virtuosoRef: RefObject<VirtuosoHandle>,
+	virtuosoRef: RefObject<VirtuosoHandle | null>,
 	messages: Message[],
 ): void {
 	const lastSentIdRef = useRef<string | null>(null);

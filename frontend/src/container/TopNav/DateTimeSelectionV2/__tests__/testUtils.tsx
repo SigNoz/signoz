@@ -6,7 +6,7 @@ import { AppContext } from 'providers/App/App';
 import TimezoneProvider from 'providers/Timezone';
 import { QueryBuilderProvider } from 'providers/QueryBuilder';
 import configureStore from 'redux-mock-store';
-import thunk from 'redux-thunk';
+import { thunk } from 'redux-thunk';
 import store from 'store';
 import { getAppContextMock } from 'tests/test-utils';
 import { TestRouter } from 'tests/router';

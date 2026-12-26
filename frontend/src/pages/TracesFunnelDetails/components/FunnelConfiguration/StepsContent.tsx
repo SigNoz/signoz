@@ -14,7 +14,7 @@ import './StepsContent.styles.scss';
 const { Step } = Steps;
 
 function StepsContent({
-	isTraceDetailsPage,
+	isTraceDetailsPage = false,
 	span,
 }: {
 	isTraceDetailsPage?: boolean;
@@ -108,10 +108,5 @@ function StepsContent({
 		</div>
 	);
 }
-
-StepsContent.defaultProps = {
-	isTraceDetailsPage: false,
-	span: undefined,
-};
 
 export default memo(StepsContent);

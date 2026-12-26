@@ -16,12 +16,14 @@ import { DEFAULT_PROCESSOR_TYPE, processorFields } from './config';
 import TypeSelect from './FormFields/TypeSelect';
 import ProcessorForm from './ProcessorForm';
 
+const DEFAULT_EXPANDED_PIPELINE_DATA = {} as PipelineData;
+
 function AddNewProcessor({
 	isActionType,
 	setActionType,
 	selectedProcessorData,
 	setShowSaveButton,
-	expandedPipelineData,
+	expandedPipelineData = DEFAULT_EXPANDED_PIPELINE_DATA,
 	setExpandedPipelineData,
 }: AddNewProcessorProps): JSX.Element {
 	const [form] = Form.useForm();
@@ -210,11 +212,6 @@ function AddNewProcessor({
 		</Modal>
 	);
 }
-
-AddNewProcessor.defaultProps = {
-	selectedProcessorData: undefined,
-	expandedPipelineData: {},
-};
 
 interface AddNewProcessorProps {
 	isActionType: string;

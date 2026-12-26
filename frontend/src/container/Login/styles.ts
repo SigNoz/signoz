@@ -58,7 +58,7 @@ export const FormContainer = styled(Form)`
 		border-color: var(--primary) !important;
 		box-shadow: none !important;
 	}
-`;
+` as unknown as typeof Form;
 
 export const ParentContainer = styled.div`
 	width: 100%;

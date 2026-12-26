@@ -79,7 +79,7 @@ export function useVariableSelection(
 		selectedTime === 'custom' ? `custom:${minTime}-${maxTime}` : selectedTime;
 	// A re-mount re-runs this effect with the same key, which enqueueFetchAll skips.
 	const fetchCycleKey = `${dashboardId}|${orderKey}|${timeKey}`;
-	const fetchCycleTimer = useRef<ReturnType<typeof setTimeout>>();
+	const fetchCycleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	useEffect(() => {
 		if (!dashboardId || variables.length === 0) {
 			return undefined;

@@ -77,7 +77,7 @@ function ProgressRender(item: string | number): JSX.Element {
 }
 
 const getColumnSearchProps = (
-	searchInput: React.RefObject<InputRef>,
+	searchInput: React.RefObject<InputRef | null>,
 	handleReset: (
 		clearFilters: () => void,
 		confirm: FilterDropdownProps['confirm'],
@@ -374,7 +374,7 @@ export default function CeleryOverviewTable({
 		[getFilteredData, tableData],
 	);
 
-	const prevTableDataRef = useRef<string>();
+	const prevTableDataRef = useRef<string>(undefined);
 
 	useEffect(() => {
 		if (tableData.length > 0) {

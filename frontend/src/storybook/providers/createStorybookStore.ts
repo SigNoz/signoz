@@ -4,7 +4,7 @@ import {
 	legacy_createStore as createStore,
 	Store,
 } from 'redux';
-import thunk from 'redux-thunk';
+import { thunk } from 'redux-thunk';
 import reducers, { AppState } from 'store/reducers';
 
 /**
@@ -16,6 +16,6 @@ import reducers, { AppState } from 'store/reducers';
 export const createStorybookStore = (reduxState?: Partial<AppState>): Store =>
 	createStore(
 		reducers,
-		reduxState as ReturnType<typeof reducers> | undefined,
+		reduxState as AppState | undefined,
 		applyMiddleware(thunk),
 	);

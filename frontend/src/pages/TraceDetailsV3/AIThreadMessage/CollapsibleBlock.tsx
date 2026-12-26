@@ -46,9 +46,4 @@ function CollapsibleBlock({
 	);
 }
 
-CollapsibleBlock.defaultProps = {
-	isBoxed: false,
-	testId: undefined,
-};
-
 export default CollapsibleBlock;

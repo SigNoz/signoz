@@ -17,6 +17,23 @@
 	color: var(--l2-foreground);
 }
 
+/* stylelint-disable selector-pseudo-class-disallowed-list -- antd 5.29 dropped the reset on its wrappers and rounds the header and footer, and has no hook for either; ours keeps the older look. */
+.antdList {
+	:global(.ant-spin-nested-loading),
+	:global(.ant-spin-container) {
+		box-sizing: border-box;
+		font-size: var(--paragraph-base-400-font-size);
+	}
+
+	&:global(.ant-list-bordered) {
+		:global(.ant-list-header),
+		:global(.ant-list-footer) {
+			border-radius: 0;
+		}
+	}
+}
+/* stylelint-enable selector-pseudo-class-disallowed-list */
+
 .extra {
 	width: var(--spacing-40);
 	height: var(--spacing-24);

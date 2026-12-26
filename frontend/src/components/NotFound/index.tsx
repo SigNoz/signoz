@@ -25,8 +25,4 @@ interface Props {
 	text?: string;
 }
 
-NotFound.defaultProps = {
-	text: defaultText,
-};
-
 export default NotFound;

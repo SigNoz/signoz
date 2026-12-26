@@ -4,7 +4,9 @@ import type { TableVirtuosoHandle } from 'react-virtuoso';
 
 import { useResetScroll } from '../useResetScroll';
 
-function createMockRef(scrollTo: jest.Mock): RefObject<TableVirtuosoHandle> {
+function createMockRef(
+	scrollTo: jest.Mock,
+): RefObject<TableVirtuosoHandle | null> {
 	return {
 		current: {
 			scrollToIndex: jest.fn(),

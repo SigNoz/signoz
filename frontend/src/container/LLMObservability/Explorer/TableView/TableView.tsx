@@ -127,8 +127,4 @@ function TableView({
 	);
 }
 
-TableView.defaultProps = {
-	queryKeyRef: undefined,
-};
-
 export default memo(TableView);

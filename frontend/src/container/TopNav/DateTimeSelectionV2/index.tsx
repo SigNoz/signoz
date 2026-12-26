@@ -58,6 +58,12 @@ import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchPa
 
 import './DateTimeSelectionV2.styles.scss';
 
+const DEFAULT_ON_EXIT_LIVE_LOGS = (): void => {};
+
+const DEFAULT_ON_GO_LIVE = (): void => {};
+
+const DEFAULT_ON_TIME_CHANGE = (): void => {};
+
 function DateTimeSelection({
 	showAutoRefresh,
 	showRefreshText = true,
@@ -66,13 +72,13 @@ function DateTimeSelection({
 	showResetButton = false,
 	defaultRelativeTime = RelativeTimeMap['6hr'] as Time,
 	isModalTimeSelection = false,
-	onTimeChange,
-	modalSelectedInterval,
+	onTimeChange = DEFAULT_ON_TIME_CHANGE,
+	modalSelectedInterval = RelativeTimeMap['5m'] as Time,
 	modalInitialStartTime,
 	modalInitialEndTime,
-	onGoLive,
-	onExitLiveLogs,
-	showLiveLogs,
+	onGoLive = DEFAULT_ON_GO_LIVE,
+	onExitLiveLogs = DEFAULT_ON_EXIT_LIVE_LOGS,
+	showLiveLogs = false,
 	disableUrlSync = false,
 	showRecentlyUsed = true,
 }: Props): JSX.Element {
@@ -782,23 +788,6 @@ interface DateTimeSelectionV2Props {
 	/** When false, hides the "Recently Used" time ranges section in the time picker */
 	showRecentlyUsed?: boolean;
 }
-
-DateTimeSelection.defaultProps = {
-	hideShareModal: false,
-	showRefreshText: true,
-	showResetButton: false,
-	defaultRelativeTime: RelativeTimeMap['6hr'] as Time,
-	isModalTimeSelection: false,
-	onTimeChange: (): void => {},
-	modalSelectedInterval: RelativeTimeMap['5m'] as Time,
-	modalInitialStartTime: undefined,
-	modalInitialEndTime: undefined,
-	onGoLive: (): void => {},
-	onExitLiveLogs: (): void => {},
-	showLiveLogs: false,
-	disableUrlSync: false,
-	showRecentlyUsed: true,
-};
 interface DispatchProps {
 	updateTimeInterval: (
 		interval: Time | CustomTimeType,

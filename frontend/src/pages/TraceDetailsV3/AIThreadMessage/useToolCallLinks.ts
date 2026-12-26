@@ -13,7 +13,7 @@ interface ToolCallLinks {
 
 /** Links tool results to their calls in `rootRef`; enabled only for keys in `toolCallKeys`. */
 export function useToolCallLinks(
-	rootRef: RefObject<HTMLElement>,
+	rootRef: RefObject<HTMLElement | null>,
 	toolCallKeys: Set<string>,
 ): ToolCallLinks {
 	const canLinkToToolCall = useCallback(

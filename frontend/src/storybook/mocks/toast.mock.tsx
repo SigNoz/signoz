@@ -39,7 +39,7 @@ const toastModule: Pick<
 	typeof import('@signozhq/ui/toast'),
 	'Toaster' | 'toast'
 > = {
-	Toaster: PersistentToaster,
+	Toaster: PersistentToaster as typeof UiToaster,
 	toast,
 };
 

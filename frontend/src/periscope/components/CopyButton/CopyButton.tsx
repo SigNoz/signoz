@@ -73,11 +73,4 @@ function CopyButton({
 	);
 }
 
-CopyButton.defaultProps = {
-	size: 14,
-	ariaLabel: 'Copy',
-	testId: undefined,
-	onCopy: undefined,
-};
-
 export default CopyButton;

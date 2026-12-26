@@ -54,17 +54,4 @@ interface InputComponentProps extends InputProps {
 	addonBefore?: ReactNode;
 }
 
-InputComponent.defaultProps = {
-	type: undefined,
-	onChangeHandler: undefined,
-	placeholder: undefined,
-	ref: undefined,
-	size: undefined,
-	onBlurHandler: undefined,
-	onPressEnterHandler: undefined,
-	label: undefined,
-	labelOnTop: undefined,
-	addonBefore: undefined,
-};
-
 export default InputComponent;

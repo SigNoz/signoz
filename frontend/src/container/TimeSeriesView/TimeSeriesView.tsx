@@ -59,7 +59,7 @@ function TimeSeriesView({
 	isLoading,
 	isError,
 	error,
-	yAxisUnit,
+	yAxisUnit = 'short',
 	isFilterApplied,
 	dataSource,
 	setWarning,
@@ -353,15 +353,5 @@ interface TimeSeriesViewProps {
 	// Rendered in the header ahead of the export menu.
 	headerActions?: ReactNode;
 }
-
-TimeSeriesView.defaultProps = {
-	data: undefined,
-	yAxisUnit: 'short',
-	error: undefined,
-	setWarning: undefined,
-	panelType: PANEL_TYPES.TIME_SERIES,
-	stackBarChart: false,
-	exportFileName: undefined,
-};
 
 export default TimeSeriesView;

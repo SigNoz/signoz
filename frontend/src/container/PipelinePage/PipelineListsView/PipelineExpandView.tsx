@@ -27,13 +27,15 @@ import {
 	getTableColumn,
 } from './utils';
 
+const DEFAULT_EXPANDED_PIPELINE_DATA = {} as PipelineData;
+
 function PipelineExpandView({
 	handleAlert,
 	setActionType,
 	processorEditAction,
 	isActionMode,
 	setShowSaveButton,
-	expandedPipelineData,
+	expandedPipelineData = DEFAULT_EXPANDED_PIPELINE_DATA,
 	setExpandedPipelineData,
 	prevPipelineData,
 }: PipelineExpandViewProps): JSX.Element {
@@ -243,10 +245,6 @@ function PipelineExpandView({
 		</DndProvider>
 	);
 }
-
-PipelineExpandView.defaultProps = {
-	expandedPipelineData: {},
-};
 
 interface PipelineExpandViewProps {
 	handleAlert: (props: AlertMessage) => void;

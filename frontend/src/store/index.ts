@@ -4,7 +4,7 @@ import {
 	compose,
 	legacy_createStore as createStore,
 } from 'redux';
-import thunk, { ThunkMiddleware } from 'redux-thunk';
+import { thunk, ThunkMiddleware } from 'redux-thunk';
 import AppActions from 'types/actions';
 
 import reducers, { AppState } from './reducers';

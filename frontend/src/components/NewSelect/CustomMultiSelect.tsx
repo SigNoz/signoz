@@ -1910,7 +1910,7 @@ const CustomMultiSelect: React.FC<CustomMultiSelectProps> = ({
 	// Custom Tag Render (needs significant updates)
 	const tagRender = useCallback(
 		(props: CustomTagProps): React.ReactElement => {
-			const { label: labelProp, value, closable, onClose } = props;
+			const { label: labelProp, value, closable, onClose, isMaxTag } = props;
 
 			const label = showLabels
 				? findOptionLabel(options, value) || labelProp
@@ -1920,6 +1920,14 @@ const CustomMultiSelect: React.FC<CustomMultiSelectProps> = ({
 			if (allOptionShown) {
 				// Don't render a visible tag - will be shown as placeholder
 				return <div style={{ display: 'none' }} />;
+			}
+
+			if (isMaxTag) {
+				return (
+					<span className="ant-select-selection-item">
+						<span className="ant-select-selection-item-content">{labelProp}</span>
+					</span>
+				);
 			}
 
 			// If not isAllSelected, render individual tags using previous logic
@@ -1932,20 +1940,6 @@ const CustomMultiSelect: React.FC<CustomMultiSelectProps> = ({
 
 				const isActive = index === activeChipIndex;
 				const isSelected = selectedChips.includes(index);
-
-				const isPlusNTag =
-					typeof value === 'string' &&
-					value.startsWith('+') &&
-					!selectedValues.includes(value);
-
-				if (isPlusNTag) {
-					// Render the "+N more" tag as before
-					return (
-						<div className="ant-select-selection-item">
-							<span className="ant-select-selection-item-content">{label}</span>
-						</div>
-					);
-				}
 
 				// Check visibility based on original selectedValues length and maxTagCount
 				const visibleCount =

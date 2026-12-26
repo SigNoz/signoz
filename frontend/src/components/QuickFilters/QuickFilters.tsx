@@ -38,14 +38,21 @@ import Duration from './FilterRenderers/Duration/Duration';
 import Slider from './FilterRenderers/Slider/Slider';
 import useFilterConfig from './hooks/useFilterConfig';
 import QuickFiltersSettings from './QuickFiltersSettings/QuickFiltersSettings';
-import { FiltersType, IQuickFiltersProps, QuickFiltersSource } from './types';
+import {
+	FiltersType,
+	IQuickFiltersConfig,
+	IQuickFiltersProps,
+	QuickFiltersSource,
+} from './types';
 
 import './QuickFilters.styles.scss';
+
+const DEFAULT_CONFIG: IQuickFiltersConfig[] = [];
 
 export default function QuickFilters(props: IQuickFiltersProps): JSX.Element {
 	const {
 		className,
-		config,
+		config = DEFAULT_CONFIG,
 		handleFilterVisibilityChange,
 		quickFilterSource,
 		onFilterChange,
@@ -440,10 +447,3 @@ export default function QuickFilters(props: IQuickFiltersProps): JSX.Element {
 		</div>
 	);
 }
-
-QuickFilters.defaultProps = {
-	onFilterChange: null,
-	config: [],
-	showFilterCollapse: true,
-	showQueryName: true,
-};

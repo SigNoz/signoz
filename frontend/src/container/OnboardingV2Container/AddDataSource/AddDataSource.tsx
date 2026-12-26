@@ -197,7 +197,9 @@ function OnboardingAddDataSource(): JSX.Element {
 	const [dataSourceRequestSubmitted, setDataSourceRequestSubmitted] =
 		useState<boolean>(false);
 
-	const handleScrollToStep = (ref: React.RefObject<HTMLDivElement>): void => {
+	const handleScrollToStep = (
+		ref: React.RefObject<HTMLDivElement | null>,
+	): void => {
 		setTimeout(() => {
 			ref.current?.scrollIntoView({
 				behavior: 'smooth',

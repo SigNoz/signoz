@@ -4,7 +4,7 @@ import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
 import configureStore from 'redux-mock-store';
-import thunk from 'redux-thunk';
+import { thunk } from 'redux-thunk';
 import store from 'store';
 import { act, screen, userEvent, waitFor, within } from 'tests/test-utils';
 import { GlobalReducer } from 'types/reducer/globalTime';

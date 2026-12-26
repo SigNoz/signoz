@@ -1,7 +1,6 @@
 import {
 	lazy,
 	ReactNode,
-	Suspense,
 	useCallback,
 	useEffect,
 	useMemo,
@@ -29,6 +28,7 @@ import getUserLatestVersion from 'api/v1/version/getLatestVersion';
 import { AxiosError } from 'axios';
 import cx from 'classnames';
 import AppToaster from 'components/AppToaster/AppToaster';
+import LazyBoundary from 'components/LazyBoundary';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
 import RefreshPaymentStatus from 'components/RefreshPaymentStatus/RefreshPaymentStatus';
 import AuthZTooltip from 'lib/authz/components/AuthZTooltip/AuthZTooltip';
@@ -860,19 +860,19 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 
 					{isLoggedIn && isAIAssistantEnabled && (
 						<Sentry.ErrorBoundary>
-							<Suspense fallback={null}>
+							<LazyBoundary fallback={null}>
 								<AIAssistantPanel />
 								<AIAssistantModal />
-							</Suspense>
+							</LazyBoundary>
 						</Sentry.ErrorBoundary>
 					)}
 				</Flex>
 
 				{showChangelogModal && changelog && (
 					<Sentry.ErrorBoundary>
-						<Suspense fallback={null}>
+						<LazyBoundary fallback={null}>
 							<ChangelogModal changelog={changelog} onClose={toggleChangelogModal} />
-						</Suspense>
+						</LazyBoundary>
 					</Sentry.ErrorBoundary>
 				)}
 

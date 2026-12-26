@@ -133,8 +133,4 @@ function IntergrationsUninstallBar(
 	);
 }
 
-IntergrationsUninstallBar.defaultProps = {
-	removeIntegrationTitle: 'Remove from SigNoz',
-};
-
 export default IntergrationsUninstallBar;
