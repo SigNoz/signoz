@@ -1,4 +1,6 @@
 import type { DashboardtypesBarChartPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
+import { resolvePanelAxes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/resolvePanelAxes';
+import { setSecondaryStackModes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/setSecondaryStackModes';
 import {
 	buildBaseConfig,
 	type TimeAxisChromeArgs,
@@ -37,17 +39,18 @@ export function buildBarChartConfig({
 	minTimeScale,
 	maxTimeScale,
 }: BuildBarChartConfigArgs): UPlotConfigBuilder {
+	const { axes, scaleKeyOfSeries } = resolvePanelAxes({
+		spec,
+		series,
+		builderQueries,
+	});
 	const builder = buildBaseConfig({
 		panelId,
 		isTimeAxis: true,
 		isDarkMode,
 		timezone,
 		panelMode,
-		isLogScale: spec.axes?.isLogScale,
-		softMin: spec.axes?.softMin ?? undefined,
-		softMax: spec.axes?.softMax ?? undefined,
-		formatting: spec.formatting,
-		thresholds: spec.thresholds,
+		axes,
 		stepIntervals,
 		clickPayload: toClickPluginPayload(series),
 		minTimeScale,
@@ -55,10 +58,12 @@ export function buildBarChartConfig({
 		onDragSelect,
 		onClick,
 	});
+	setSecondaryStackModes(builder, spec.axes);
 
 	addSeries({
 		builder,
 		spec,
+		scaleKeyOfSeries,
 		builderQueries,
 		series,
 		stepIntervals,
@@ -71,6 +76,8 @@ export function buildBarChartConfig({
 interface AddSeriesArgs {
 	builder: UPlotConfigBuilder;
 	spec: DashboardtypesBarChartPanelSpecDTO;
+	/** Each entry's scale key, aligned with `series`. */
+	scaleKeyOfSeries: string[];
 	builderQueries: BuilderQuery[];
 	series: PanelSeries[];
 	stepIntervals?: Record<string, number>;
@@ -85,6 +92,7 @@ interface AddSeriesArgs {
 function addSeries({
 	builder,
 	spec,
+	scaleKeyOfSeries,
 	builderQueries,
 	series,
 	stepIntervals,
@@ -92,13 +100,13 @@ function addSeries({
 }: AddSeriesArgs): void {
 	const colorMapping = spec.legend?.customColors ?? {};
 
-	series.forEach((s) => {
+	series.forEach((s, index) => {
 		const baseLabel = getLabelName(s.labels, s.queryName, s.legend);
 		const label = resolveSeriesLabelV5(s, builderQueries, baseLabel);
 		const stepInterval = s.queryName ? stepIntervals?.[s.queryName] : undefined;
 
 		builder.addSeries({
-			scaleKey: 'y',
+			scaleKey: scaleKeyOfSeries[index],
 			drawStyle: DrawStyle.Bar,
 			label,
 			colorMapping,

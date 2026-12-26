@@ -18,6 +18,22 @@ describe('ChartManager utils', () => {
 			height: 100,
 		});
 
+		it("rounds each row to its own scale's decimals", () => {
+			const options: uPlot.Options = {
+				series: [{}, { scale: 'y' }, { scale: 'y:lat' }],
+				width: 100,
+				height: 100,
+			};
+			const data: uPlot.AlignedData = [[1000], [1.234], [1.234]];
+
+			const result = getDefaultTableDataSet(options, data, 0, {
+				'y:lat': { decimalPrecision: 3 },
+			});
+
+			expect(result[1].avg).toBe(1);
+			expect(result[2].avg).toBe(1.234);
+		});
+
 		it('returns one row per series with computed stats', () => {
 			const options = createOptions(3);
 			const data: uPlot.AlignedData = [

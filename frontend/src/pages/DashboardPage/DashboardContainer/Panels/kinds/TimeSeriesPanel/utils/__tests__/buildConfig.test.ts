@@ -1,9 +1,20 @@
-import type { DashboardtypesTimeSeriesPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	DashboardtypesLineStyleDTO,
+	DashboardtypesPrecisionOptionDTO,
+	type DashboardtypesSecondaryAxisDTO,
+	DashboardtypesSecondaryAxisSideDTO,
+	type DashboardtypesTimeSeriesPanelSpecDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import { UTC_TIMEZONE } from 'components/CustomTimePicker/timezoneUtils';
-import type { ExtendedSeries } from 'lib/uPlotV2/config/types';
+import { type ExtendedSeries, LineStyle } from 'lib/uPlotV2/config/types';
 import { PanelMode } from 'lib/visualization/panels/types';
+import type { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 
+import {
+	axesOf,
+	secondaryAxisOf,
+} from '../../../../utils/axes/__tests__/fixtures';
 import { buildTimeSeriesConfig } from '../buildConfig';
 
 const series: PanelSeries[] = [
@@ -80,7 +91,7 @@ describe('buildTimeSeriesConfig partial buckets', () => {
 	it('passes partial timestamps (epoch seconds) to the series', () => {
 		const config = buildTimeSeriesConfig({
 			panelId: 'p1',
-			spec: {} as DashboardtypesTimeSeriesPanelSpecDTO,
+			spec: {},
 			builderQueries: [],
 			series: [
 				{
@@ -97,5 +108,210 @@ describe('buildTimeSeriesConfig partial buckets', () => {
 		}).getConfig().series?.[1] as ExtendedSeries;
 
 		expect(config.partialTimestamps).toStrictEqual(new Set([61]));
+	});
+});
+
+const LEFT = DashboardtypesSecondaryAxisSideDTO.left;
+
+describe('buildTimeSeriesConfig secondary axes', () => {
+	it('draws a series named by a secondary axis on that scale with the axis appearance', () => {
+		const spec: DashboardtypesTimeSeriesPanelSpecDTO = {
+			formatting: { unit: 'reqps' },
+			axes: axesOf({
+				secondary: [
+					secondaryAxisOf({
+						id: 'lat',
+						unit: 'ms',
+						series: ['B'],
+						chartAppearance: { lineStyle: DashboardtypesLineStyleDTO.dashed },
+					}),
+				],
+			}),
+			thresholds: [{ value: 500, color: '#f00', axisId: 'lat' }],
+		};
+		const config = buildTimeSeriesConfig({
+			panelId: 'p1',
+			spec,
+			builderQueries: [],
+			series: [series[0], { ...series[0], queryName: 'B', legend: 'B' }],
+			isDarkMode: false,
+			timezone: UTC_TIMEZONE,
+			panelMode: PanelMode.DASHBOARD_VIEW,
+		});
+		const plot = config.getConfig();
+
+		expect(plot.series?.map((s) => s.scale)).toStrictEqual([
+			undefined,
+			'y',
+			'y:lat',
+		]);
+		expect(plot.axes?.map((axis) => [axis.scale, axis.side])).toStrictEqual([
+			['x', 2],
+			['y', 3],
+			['y:lat', 1],
+		]);
+		expect(plot.axes?.[2].grid?.show).toBe(false);
+		expect(Object.keys(plot.scales ?? {})).toStrictEqual(['x', 'y', 'y:lat']);
+		expect(config.getScaleFormats()).toMatchObject({
+			y: { unit: 'reqps' },
+			'y:lat': { unit: 'ms' },
+		});
+		expect(config.series[1].props.lineStyle).toBe(LineStyle.Dashed);
+		expect(config.series[0].props.lineStyle).toBe(LineStyle.Solid);
+	});
+
+	it('titles each labelled axis, with the secondary decimals on its scale', () => {
+		const build = (
+			secondary: DashboardtypesSecondaryAxisDTO[],
+		): UPlotConfigBuilder =>
+			buildTimeSeriesConfig({
+				panelId: 'p1',
+				spec: {
+					axes: axesOf({ label: 'Traffic', secondary }),
+				},
+				builderQueries: [],
+				series: [series[0], { ...series[0], queryName: 'B', legend: 'B' }],
+				isDarkMode: false,
+				timezone: UTC_TIMEZONE,
+				panelMode: PanelMode.DASHBOARD_VIEW,
+			});
+
+		const alone = build([]);
+		expect(alone.getScaleFormats().y.label).toBe('Traffic');
+
+		const paired = build([
+			secondaryAxisOf({
+				id: 'lat',
+				label: 'Latency',
+				decimalPrecision: DashboardtypesPrecisionOptionDTO.NUMBER_3,
+				series: ['B'],
+			}),
+		]);
+		expect(
+			Object.values(paired.getScaleFormats()).map(({ label }) => label),
+		).toStrictEqual(['Traffic', 'Latency']);
+		expect(paired.getScaleFormats()['y:lat'].decimalPrecision).toBe(3);
+	});
+
+	it.each([
+		{ secondaryKeys: [], strokeType: 'string' },
+		{ secondaryKeys: ['B'], strokeType: 'function' },
+	])(
+		'lets axes dim on focus only past one: $secondaryKeys',
+		({ secondaryKeys, strokeType }) => {
+			const plot = buildTimeSeriesConfig({
+				panelId: 'p1',
+				spec: {
+					axes: axesOf({
+						secondary: secondaryKeys.map((key) =>
+							secondaryAxisOf({ id: key, series: [key] }),
+						),
+					}),
+				},
+				builderQueries: [],
+				series: ['A', ...secondaryKeys].map((queryName) => ({
+					...series[0],
+					queryName,
+					legend: queryName,
+				})),
+				isDarkMode: true,
+				timezone: UTC_TIMEZONE,
+				panelMode: PanelMode.DASHBOARD_VIEW,
+			}).getConfig();
+
+			expect(plot.axes?.slice(1).map((axis) => typeof axis.stroke)).toStrictEqual(
+				['A', ...secondaryKeys].map(() => strokeType),
+			);
+		},
+	);
+
+	it('gives a secondary axis the panel decimals', () => {
+		const spec: DashboardtypesTimeSeriesPanelSpecDTO = {
+			formatting: { decimalPrecision: DashboardtypesPrecisionOptionDTO.NUMBER_0 },
+			axes: axesOf({ secondary: [secondaryAxisOf({ id: 'lat', series: ['A'] })] }),
+		};
+		const config = buildTimeSeriesConfig({
+			panelId: 'p1',
+			spec,
+			builderQueries: [],
+			series,
+			isDarkMode: false,
+			timezone: UTC_TIMEZONE,
+			panelMode: PanelMode.DASHBOARD_VIEW,
+		});
+
+		expect(config.getScaleFormats()['y:lat'].decimalPrecision).toBe(0);
+	});
+
+	it('hands the gridlines to the secondary axis when every series sits on it', () => {
+		const spec: DashboardtypesTimeSeriesPanelSpecDTO = {
+			axes: axesOf({
+				secondary: [secondaryAxisOf({ id: 'lat', unit: 'ms', series: ['A'] })],
+			}),
+		};
+		const plot = buildTimeSeriesConfig({
+			panelId: 'p1',
+			spec,
+			builderQueries: [],
+			series,
+			isDarkMode: false,
+			timezone: UTC_TIMEZONE,
+			panelMode: PanelMode.DASHBOARD_VIEW,
+		}).getConfig();
+
+		expect(plot.axes?.map((axis) => [axis.scale, axis.show])).toStrictEqual([
+			['x', true],
+			['y', false],
+			['y:lat', true],
+		]);
+		expect(plot.axes?.[1].grid?.show).toBe(false);
+		expect(plot.axes?.[2].grid?.show).toBe(true);
+	});
+
+	it('reserves the same margin on every same-side axis that has another outside it', () => {
+		const spec: DashboardtypesTimeSeriesPanelSpecDTO = {
+			axes: axesOf({
+				secondary: [
+					secondaryAxisOf({
+						id: 'lat',
+						label: 'Latency',
+						series: ['B'],
+						side: LEFT,
+					}),
+					secondaryAxisOf({ id: 'pct', series: ['C'], side: LEFT }),
+				],
+			}),
+		};
+		const config = buildTimeSeriesConfig({
+			panelId: 'p1',
+			spec,
+			builderQueries: [],
+			series: ['A', 'B', 'C'].map((queryName) => ({
+				...series[0],
+				queryName,
+				legend: queryName,
+			})),
+			isDarkMode: false,
+			timezone: UTC_TIMEZONE,
+			panelMode: PanelMode.DASHBOARD_VIEW,
+		});
+		// Every axis sits on the left: the primary and the first secondary have one outside them.
+		const plot = config.getConfig();
+		// Without a font the labels add no width, leaving only the margins to compare.
+		const fakeInstance: Partial<uPlot> = {
+			axes: (plot.axes ?? []).map(({ font: _font, ...axis }) => axis),
+		};
+		const widths = (plot.axes ?? []).slice(1).map((axis, index) => {
+			const size =
+				typeof axis.size === 'function'
+					? axis.size(fakeInstance as uPlot, ['1'], index + 1, 0)
+					: (axis.size ?? 0);
+			return size + (axis.labelSize ?? 0);
+		});
+		const [primary, titled, outermost] = widths;
+
+		expect(primary).toBe(outermost + 8);
+		// The title's own 19px band, then the same margin.
+		expect(titled).toBe(outermost + 19 + 8);
 	});
 });

@@ -152,6 +152,8 @@ export interface ScaleProps {
 	auto?: boolean;
 	logBase?: uPlot.Scale.LogBase;
 	distribution?: DistributionType;
+	/** Default true. False for a scale with only thresholds: with no data to fit, it spans its soft limits. */
+	hasSeries?: boolean;
 	/** Half-width of a `SymmetricLog` scale's linear band around zero. Default 1. */
 	asinhThreshold?: number;
 }

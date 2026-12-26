@@ -4,12 +4,13 @@ import {
 	minStepInterval,
 	type TimeAxisChromeArgs,
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/baseConfigBuilder';
-import {
-	LINE_INTERPOLATION_MAP,
-	LINE_STYLE_MAP,
-} from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/enumMaps';
+import { resolvePanelAxes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/resolvePanelAxes';
+import { setSecondaryStackModes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/setSecondaryStackModes';
+import type { ResolvedAxis } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/types';
 import {
 	resolveAreaFillMode,
+	resolveLineInterpolation,
+	resolveLineStyle,
 	resolveSpanGaps,
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/resolvers';
 import { resolveSeriesLabelV5 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/resolveSeriesLabel';
@@ -20,11 +21,7 @@ import {
 	toClickPluginPayload,
 } from 'pages/DashboardPage/DashboardContainer/queryV5/uplotData';
 import getLabelName from 'lib/getLabelName';
-import {
-	DrawStyle,
-	LineInterpolation,
-	LineStyle,
-} from 'lib/uPlotV2/config/types';
+import { DrawStyle } from 'lib/uPlotV2/config/types';
 import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import type { BuilderQuery } from 'types/api/v5/queryRange';
 
@@ -40,8 +37,8 @@ export interface BuildAreaChartConfigArgs extends TimeAxisChromeArgs {
 
 /**
  * Builds a `UPlotConfigBuilder` for an Area panel: shared scaffolding plus one filled
- * series per result. Stacking is declared on the chart component instead, which hands
- * it to the builder.
+ * series per result. The primary axis's stacking is declared on the chart component,
+ * which hands it to the builder; each secondary axis stacks in its own mode.
  */
 export function buildAreaChartConfig({
 	panelId,
@@ -57,17 +54,18 @@ export function buildAreaChartConfig({
 	minTimeScale,
 	maxTimeScale,
 }: BuildAreaChartConfigArgs): UPlotConfigBuilder {
+	const { axes, scaleKeyOfSeries } = resolvePanelAxes({
+		spec,
+		series,
+		builderQueries,
+	});
 	const builder = buildBaseConfig({
 		panelId,
 		isTimeAxis: true,
 		isDarkMode,
 		timezone,
 		panelMode,
-		isLogScale: spec.axes?.isLogScale,
-		softMin: spec.axes?.softMin ?? undefined,
-		softMax: spec.axes?.softMax ?? undefined,
-		formatting: spec.formatting,
-		thresholds: spec.thresholds,
+		axes,
 		stepIntervals,
 		clickPayload: toClickPluginPayload(series),
 		minTimeScale,
@@ -75,10 +73,13 @@ export function buildAreaChartConfig({
 		onDragSelect,
 		onClick,
 	});
+	setSecondaryStackModes(builder, spec.axes);
 
 	addSeries({
 		builder,
 		spec,
+		axes,
+		scaleKeyOfSeries,
 		builderQueries,
 		series,
 		stepIntervals,
@@ -91,6 +92,9 @@ export function buildAreaChartConfig({
 interface AddSeriesArgs {
 	builder: UPlotConfigBuilder;
 	spec: DashboardtypesAreaChartPanelSpecDTO;
+	axes: ResolvedAxis[];
+	/** Each entry's scale key, aligned with `series`. */
+	scaleKeyOfSeries: string[];
 	builderQueries: BuilderQuery[];
 	series: PanelSeries[];
 	/** Per-query step intervals (seconds); floor for a numeric spanGaps threshold. */
@@ -105,12 +109,17 @@ interface AddSeriesArgs {
 function addSeries({
 	builder,
 	spec,
+	axes,
+	scaleKeyOfSeries,
 	builderQueries,
 	series,
 	stepIntervals,
 	isDarkMode,
 }: AddSeriesArgs): void {
 	const chartAppearance = spec.chartAppearance;
+	const appearanceByScale = new Map(
+		axes.map((axis) => [axis.scaleKey, axis.appearance]),
+	);
 	// `customColors` is nullable on the spec; coerce so `addSeries` always gets
 	// a defined record (it dereferences keys without a guard).
 	const colorMapping = spec.legend?.customColors ?? {};
@@ -125,31 +134,31 @@ function addSeries({
 			? Math.max(minStep, resolvedSpanGaps)
 			: resolvedSpanGaps;
 
-	const lineStyle = chartAppearance?.lineStyle
-		? LINE_STYLE_MAP[chartAppearance.lineStyle]
-		: LineStyle.Solid;
-	const lineInterpolation = chartAppearance?.lineInterpolation
-		? LINE_INTERPOLATION_MAP[chartAppearance.lineInterpolation]
-		: LineInterpolation.Spline;
 	const fillMode = resolveAreaFillMode(chartAppearance?.fillMode);
 	// Null and undefined both mean "kind default", which the chart layer resolves.
 	const fillOpacity = chartAppearance?.fillOpacity ?? undefined;
 
-	series.forEach((s) => {
+	series.forEach((s, index) => {
 		const hasSingleValidPoint = hasSingleVisiblePoint(s.values);
 		const baseLabel = getLabelName(s.labels, s.queryName, s.legend);
 		const label = resolveSeriesLabelV5(s, builderQueries, baseLabel);
+		const scaleKey = scaleKeyOfSeries[index];
+		const axisAppearance = appearanceByScale.get(scaleKey);
 
 		builder.addSeries({
-			scaleKey: 'y',
+			scaleKey,
 			// A single visible point can't be drawn as a line — degrade to points
 			// so the user still sees the datum (matches V1 behavior).
 			drawStyle: hasSingleValidPoint ? DrawStyle.Points : DrawStyle.Line,
 			label,
 			colorMapping,
 			spanGaps,
-			lineStyle,
-			lineInterpolation,
+			lineStyle: resolveLineStyle(
+				axisAppearance?.lineStyle ?? chartAppearance?.lineStyle,
+			),
+			lineInterpolation: resolveLineInterpolation(
+				axisAppearance?.lineInterpolation ?? chartAppearance?.lineInterpolation,
+			),
 			showPoints: chartAppearance?.showPoints || hasSingleValidPoint,
 			pointSize: DEFAULT_POINT_SIZE,
 			fillMode,

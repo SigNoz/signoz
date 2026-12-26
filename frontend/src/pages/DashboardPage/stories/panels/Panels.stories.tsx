@@ -68,6 +68,21 @@ export const BarStacked: Story = {
 	play: playPanel,
 };
 
+/**
+ * p99 latency on the left with requests/s on the right and error % further
+ * left, each line read in its own unit, with a threshold on the first two axes.
+ */
+export const TimeSeriesSecondaryAxes: Story = {
+	args: { secondaryAxes: 2, thresholds: true },
+	play: playPanel,
+};
+
+/** The services' bars stacked on the left axis beside a lone requests/s bar series on the right. */
+export const BarStackedSecondaryAxis: Story = {
+	args: { kind: 'Bar', stack: StackMode.normal, secondaryAxes: 1 },
+	play: playPanel,
+};
+
 /** The services as filled areas, drawn independently. */
 export const Area: Story = {
 	args: { kind: 'Area' },
@@ -77,6 +92,12 @@ export const Area: Story = {
 /** The services' areas stacked on one another, each band filling to the one below. */
 export const AreaStacked: Story = {
 	args: { kind: 'Area', stack: StackMode.normal },
+	play: playPanel,
+};
+
+/** The services' areas stacked on the left axis beside a lone requests/s area on the right. */
+export const AreaStackedSecondaryAxis: Story = {
+	args: { kind: 'Area', stack: StackMode.normal, secondaryAxes: 1 },
 	play: playPanel,
 };
 

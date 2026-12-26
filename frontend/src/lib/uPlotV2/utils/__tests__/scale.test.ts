@@ -130,6 +130,33 @@ describe('scale utils', () => {
 			expect(result).toStrictEqual([null, null]);
 		});
 
+		it.each([
+			{ hasSeries: false, expected: [0, 80] },
+			{ hasSeries: true, expected: [null, null] },
+			{ hasSeries: undefined, expected: [null, null] },
+		])(
+			'spans the soft limits without data only on a scale with no series: $hasSeries',
+			({ hasSeries, expected }) => {
+				const rangeFn = scaleUtils.createRangeFunction({
+					...scaleUtils.getRangeConfig(null, null, 0, 80, 0, 0),
+					hasSeries,
+					min: null,
+					max: null,
+				});
+				// No distr skips uPlot.rangeNum, which the uplot mock lacks.
+				const u = Object.assign(
+					new uPlot(
+						{ width: 0, height: 0, series: [] },
+						[[]],
+						document.createElement('div'),
+					),
+					{ scales: { y: {} } },
+				);
+
+				expect(rangeFn(u, null, null, 'y')).toStrictEqual(expected);
+			},
+		);
+
 		it('applies hard min/max for linear scale when only hard limits are set', () => {
 			const params = {
 				rangeConfig: {} as uPlot.Range.Config,

@@ -1,15 +1,19 @@
-import type { DashboardtypesBarChartPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
+import { DashboardtypesStackModeDTO } from 'api/generated/services/sigNoz.schemas';
 import { UTC_TIMEZONE } from 'components/CustomTimePicker/timezoneUtils';
-import type { ExtendedSeries } from 'lib/uPlotV2/config/types';
+import { type ExtendedSeries, StackMode } from 'lib/uPlotV2/config/types';
 import { PanelMode } from 'lib/visualization/panels/types';
 
+import {
+	axesOf,
+	secondaryAxisOf,
+} from '../../../../utils/axes/__tests__/fixtures';
 import { buildBarChartConfig } from '../buildConfig';
 
 describe('buildBarChartConfig partial buckets', () => {
 	it('passes partial timestamps (epoch seconds) to the series', () => {
 		const config = buildBarChartConfig({
 			panelId: 'p1',
-			spec: {} as DashboardtypesBarChartPanelSpecDTO,
+			spec: {},
 			builderQueries: [],
 			series: [
 				{
@@ -30,5 +34,33 @@ describe('buildBarChartConfig partial buckets', () => {
 		}).getConfig().series?.[1] as ExtendedSeries;
 
 		expect(config.partialTimestamps).toStrictEqual(new Set([61]));
+	});
+
+	it('stacks each secondary axis in its own mode, leaving the primary to the chart', () => {
+		const config = buildBarChartConfig({
+			panelId: 'p1',
+			spec: {
+				axes: axesOf({
+					secondary: [
+						secondaryAxisOf({
+							id: 'lat',
+							stack: DashboardtypesStackModeDTO.normal,
+							series: ['A'],
+						}),
+						secondaryAxisOf({ id: 'err', series: ['B'] }),
+					],
+				}),
+			},
+			builderQueries: [],
+			series: [],
+			isDarkMode: false,
+			timezone: UTC_TIMEZONE,
+			panelMode: PanelMode.DASHBOARD_VIEW,
+		});
+
+		expect(config.getStackModes()).toStrictEqual({
+			'y:lat': StackMode.Normal,
+			'y:err': StackMode.None,
+		});
 	});
 });

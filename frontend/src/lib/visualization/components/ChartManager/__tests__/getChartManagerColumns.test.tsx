@@ -97,6 +97,44 @@ describe('getChartManagerColumns', () => {
 		expect(output).toBe('123.45 ms');
 	});
 
+	it('formats each row in its own scale unit and drops the unit from mixed headers', () => {
+		const rows = [
+			createMockDataset(0, { label: 'Time' }),
+			createMockDataset(1, { scale: 'y' }),
+			createMockDataset(2, { scale: 'y:rate' }),
+		];
+		const columns = getChartManagerColumns({
+			tableDataSet: rows,
+			graphVisibilityState,
+			onToggleSeriesOnOff,
+			onToggleSeriesVisibility,
+			yAxisUnit: 'ms',
+			scaleFormats: { y: { unit: 'ms' }, 'y:rate': { unit: 'reqps' } },
+		});
+
+		const avgCol = columns.find((c) => c.key === 'avg');
+		expect(avgCol?.title).toBe('Avg');
+		expect(avgCol?.render?.(10, rows[1], 1)).toBe('10 ms');
+		expect(avgCol?.render?.(10, rows[2], 2)).toBe('10 req/s');
+	});
+
+	it('titles the columns in the secondary unit when every row is on that axis', () => {
+		const rows = [
+			createMockDataset(0, { label: 'Time' }),
+			createMockDataset(1, { scale: 'y:rate' }),
+		];
+		const columns = getChartManagerColumns({
+			tableDataSet: rows,
+			graphVisibilityState,
+			onToggleSeriesOnOff,
+			onToggleSeriesVisibility,
+			yAxisUnit: 'ms',
+			scaleFormats: { y: { unit: 'ms' }, 'y:rate': { unit: 'reqps' } },
+		});
+
+		expect(columns.find((c) => c.key === 'avg')!.title).toBe('Avg (in reqps)');
+	});
+
 	it('numeric column render formats zero when value is undefined', () => {
 		const columns = getChartManagerColumns({
 			tableDataSet,
