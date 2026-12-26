@@ -31,6 +31,20 @@ func (m *regexMatcher) Match(expectedSQL, actualSQL string) error {
 	return nil
 }
 
+func TestUpdateColumnEvolutionMetadataForKeys_CanceledQuery(t *testing.T) {
+	telemetryStore := telemetrystoretest.New(telemetrystore.Config{}, &regexMatcher{})
+	telemetryStore.Mock().ExpectQuery("SELECT").WithArgs(telemetrytypes.SignalLogs, telemetrytypes.FieldContextResource, "service.name", "__all__").WillReturnError(context.Canceled)
+	metadata := NewTelemetryMetaStore(instrumentationtest.New().ToProviderSettings(), telemetryStore, flaggertest.New(t)).(*telemetryMetaStore)
+
+	err := metadata.updateColumnEvolutionMetadataForKeys(context.Background(), []*telemetrytypes.TelemetryFieldKey{{
+		Name:         "service.name",
+		Signal:       telemetrytypes.SignalLogs,
+		FieldContext: telemetrytypes.FieldContextResource,
+	}})
+	require.Error(t, err)
+	assert.ErrorIs(t, err, context.Canceled)
+}
+
 func TestGetFirstSeenFromMetricMetadata(t *testing.T) {
 	mockTelemetryStore := telemetrystoretest.New(telemetrystore.Config{}, &regexMatcher{})
 	mock := mockTelemetryStore.Mock()
