@@ -429,6 +429,28 @@ def test_rotate_session_with_oauth_token_rejected(
     assert response.status_code == HTTPStatus.OK, response.text
 
 
+def test_consent_with_oauth_token_rejected(
+    signoz: types.SigNoz,
+    create_user_admin: types.Operation,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+) -> None:
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, _CLIENT_NAME)["id"])["clientId"]
+    access_token = create_oauth_token(signoz, token, client_id, _REDIRECT_URI)["access_token"]
+    auth_request_id = create_auth_request(signoz, client_id, _REDIRECT_URI, new_pkce_pair()[1])
+
+    for method, path in [
+        ("GET", f"/api/v1/auth_requests/{auth_request_id}"),
+        ("POST", f"/api/v1/auth_requests/{auth_request_id}/codes"),
+        ("DELETE", f"/api/v1/auth_requests/{auth_request_id}"),
+    ]:
+        response = requests.request(method, signoz.self.host_configs["8080"].get(path), headers={"Authorization": f"Bearer {access_token}"}, timeout=5)
+        assert response.status_code == HTTPStatus.FORBIDDEN, f"{method}: {response.text}"
+
+    # The rejected calls must not consume the auth request, and the login token of the same user must still work.
+    assert create_auth_code(signoz, token, auth_request_id)
+
+
 def test_revoke_access_token(
     signoz: types.SigNoz,
     create_user_admin: types.Operation,  # pylint: disable=unused-argument
