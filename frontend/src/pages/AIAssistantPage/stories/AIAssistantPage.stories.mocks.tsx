@@ -4,6 +4,7 @@
  */
 
 import { AI_API_PATH, setAIBackendUrl } from 'api/AIAPIInstance';
+import type { Querybuildertypesv5QueryRangeRequestDTO } from 'api/generated/services/sigNoz.schemas';
 import ROUTES from 'constants/routes';
 import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
 import type { ConversationStreamState } from 'container/AIAssistant/types';
@@ -41,6 +42,13 @@ import {
 	threadDetailResponse,
 	threadListResponse,
 } from './__story_mockdata__/aiAssistant';
+import {
+	CHART_DASHBOARD_ID,
+	CHART_PANELS,
+	chartDashboardResponse,
+	type ChartPanel,
+	chartQueryResponse,
+} from './__story_mockdata__/aiAssistantCharts';
 
 const THREAD = 'AI assistant · thread';
 const AGENT = 'AI assistant · agent';
@@ -117,7 +125,7 @@ export const aiAssistantMocks = defineStoryMocks({
 		contents: multiChoiceControl<ThreadPart>('Thread contents', {
 			group: THREAD,
 			description:
-				'What the open thread holds. Each interactive block arrives as its own turn, `contexts` are the picks the opening question was sent with, `one-step` is the last answer working in a single step, and `voted` is a rating already on it.',
+				'What the open thread holds. Each interactive block arrives as its own turn, `contexts` are the picks the opening question was sent with, `one-step` is the last answer working in a single step, `saved-panel` is a dashboard panel Noz queried, drawn in the reply, and `voted` is a rating already on it.',
 			options: THREAD_PARTS,
 			value: ANALYSIS,
 		}),
@@ -126,6 +134,13 @@ export const aiAssistantMocks = defineStoryMocks({
 			description:
 				'The question, confirm and action blocks after the user has picked. The choice lives in the store, keyed by message, so it survives a remount.',
 			value: false,
+		}),
+		chartPanel: choiceControl<ChartPanel>('Saved panel', {
+			group: THREAD,
+			description:
+				'What the `saved-panel` turn draws. `removed` is a panel deleted from its dashboard since Noz queried it.',
+			options: CHART_PANELS,
+			value: 'line',
 		}),
 		agent: choiceControl<AgentState>('Agent', {
 			group: AGENT,
@@ -232,6 +247,19 @@ export const aiAssistantMocks = defineStoryMocks({
 				ctx.set('Content-Type', 'text/event-stream'),
 				ctx.body(executionEvents()),
 			),
+		),
+
+		rest.get(
+			`http://localhost/api/v2/dashboards/${CHART_DASHBOARD_ID}`,
+			response.json(() => chartDashboardResponse(values.chartPanel)),
+		),
+		rest.post(
+			'http://localhost/api/v5/query_range',
+			response.json(async (req) => {
+				const { requestType } =
+					(await req.json()) as Querybuildertypesv5QueryRangeRequestDTO;
+				return chartQueryResponse(requestType);
+			}),
 		),
 
 		// The composer's `@` picker. Alert rules and services are answered by the
