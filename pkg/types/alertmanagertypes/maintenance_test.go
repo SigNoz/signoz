@@ -816,6 +816,68 @@ func TestIsActiveRecurringSchedule(t *testing.T) {
 			now:    time.Date(2024, 5, 5, 13, 0, 0, 0, time.UTC),
 			active: false,
 		},
+		{
+			// April has no 31st, so the previous occurrence is April 30.
+			name:      "monthly: day 31, mid-month after a 30-day month",
+			startTime: time.Date(2024, 1, 31, 22, 0, 0, 0, time.UTC),
+			recurrence: &Recurrence{
+				Duration:   valuer.MustParseTextDuration("2h"),
+				RepeatType: RepeatTypeMonthly,
+			},
+			now:    time.Date(2024, 5, 15, 12, 0, 0, 0, time.UTC),
+			active: false,
+		},
+		{
+			name:      "monthly: day 31, on the day before the start time",
+			startTime: time.Date(2024, 1, 31, 22, 0, 0, 0, time.UTC),
+			recurrence: &Recurrence{
+				Duration:   valuer.MustParseTextDuration("2h"),
+				RepeatType: RepeatTypeMonthly,
+			},
+			now:    time.Date(2024, 5, 31, 12, 0, 0, 0, time.UTC),
+			active: false,
+		},
+		{
+			name:      "monthly: day 31, on the day within window",
+			startTime: time.Date(2024, 1, 31, 22, 0, 0, 0, time.UTC),
+			recurrence: &Recurrence{
+				Duration:   valuer.MustParseTextDuration("2h"),
+				RepeatType: RepeatTypeMonthly,
+			},
+			now:    time.Date(2024, 5, 31, 23, 0, 0, 0, time.UTC),
+			active: true,
+		},
+		{
+			name:      "monthly: day 30, mid-month after february",
+			startTime: time.Date(2024, 1, 30, 22, 0, 0, 0, time.UTC),
+			recurrence: &Recurrence{
+				Duration:   valuer.MustParseTextDuration("2h"),
+				RepeatType: RepeatTypeMonthly,
+			},
+			now:    time.Date(2024, 3, 15, 12, 0, 0, 0, time.UTC),
+			active: false,
+		},
+		{
+			// The February occurrence is clamped to the 29th and ends at 02:00 on March 1.
+			name:      "monthly: day 31, window from end of february runs into march",
+			startTime: time.Date(2024, 1, 31, 22, 0, 0, 0, time.UTC),
+			recurrence: &Recurrence{
+				Duration:   valuer.MustParseTextDuration("4h"),
+				RepeatType: RepeatTypeMonthly,
+			},
+			now:    time.Date(2024, 3, 1, 1, 0, 0, 0, time.UTC),
+			active: true,
+		},
+		{
+			name:      "monthly: day 31, window from december runs into january",
+			startTime: time.Date(2024, 1, 31, 22, 0, 0, 0, time.UTC),
+			recurrence: &Recurrence{
+				Duration:   valuer.MustParseTextDuration("4h"),
+				RepeatType: RepeatTypeMonthly,
+			},
+			now:    time.Date(2025, 1, 1, 1, 0, 0, 0, time.UTC),
+			active: true,
+		},
 	}
 
 	for _, c := range cases {
