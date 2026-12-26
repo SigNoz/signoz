@@ -44,14 +44,14 @@ func (m *IdentN) Wrap(next http.Handler) http.Handler {
 			r = pre.Pre(r)
 		}
 
-		identity, err := idn.GetIdentity(r)
+		identity, tokenIdentity, err := idn.GetIdentity(r)
 		if err != nil {
 			next.ServeHTTP(w, r)
 			return
 		}
 
 		ctx := r.Context()
-		claims := identity.ToClaims()
+		claims := authtypes.NewClaims(identity, tokenIdentity)
 		if err := m.sharder.IsMyOwnedKey(ctx, types.NewOrganizationKey(valuer.MustNewUUID(claims.OrgID))); err != nil {
 			m.logger.ErrorContext(ctx, identityCrossOrgMessage, slog.Any("claims", claims), errors.Attr(err))
 			next.ServeHTTP(w, r)

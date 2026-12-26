@@ -528,7 +528,7 @@ func (_c *MockTokenizer_DeleteTokensByUserID_Call) RunAndReturn(run func(context
 }
 
 // GetIdentity provides a mock function for the type MockTokenizer
-func (_mock *MockTokenizer) GetIdentity(context1 context.Context, s string) (*authtypes.Identity, error) {
+func (_mock *MockTokenizer) GetIdentity(context1 context.Context, s string) (*authtypes.Identity, *authtypes.TokenIdentity, error) {
 	ret := _mock.Called(context1, s)
 
 	if len(ret) == 0 {
@@ -536,8 +536,9 @@ func (_mock *MockTokenizer) GetIdentity(context1 context.Context, s string) (*au
 	}
 
 	var r0 *authtypes.Identity
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*authtypes.Identity, error)); ok {
+	var r1 *authtypes.TokenIdentity
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*authtypes.Identity, *authtypes.TokenIdentity, error)); ok {
 		return returnFunc(context1, s)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *authtypes.Identity); ok {
@@ -547,12 +548,19 @@ func (_mock *MockTokenizer) GetIdentity(context1 context.Context, s string) (*au
 			r0 = ret.Get(0).(*authtypes.Identity)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) *authtypes.TokenIdentity); ok {
 		r1 = returnFunc(context1, s)
 	} else {
-		r1 = ret.Error(1)
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(*authtypes.TokenIdentity)
+		}
 	}
-	return r0, r1
+	if returnFunc, ok := ret.Get(2).(func(context.Context, string) error); ok {
+		r2 = returnFunc(context1, s)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
 }
 
 // MockTokenizer_GetIdentity_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetIdentity'
@@ -585,12 +593,12 @@ func (_c *MockTokenizer_GetIdentity_Call) Run(run func(context1 context.Context,
 	return _c
 }
 
-func (_c *MockTokenizer_GetIdentity_Call) Return(identity *authtypes.Identity, err error) *MockTokenizer_GetIdentity_Call {
-	_c.Call.Return(identity, err)
+func (_c *MockTokenizer_GetIdentity_Call) Return(identity *authtypes.Identity, tokenIdentity *authtypes.TokenIdentity, err error) *MockTokenizer_GetIdentity_Call {
+	_c.Call.Return(identity, tokenIdentity, err)
 	return _c
 }
 
-func (_c *MockTokenizer_GetIdentity_Call) RunAndReturn(run func(context1 context.Context, s string) (*authtypes.Identity, error)) *MockTokenizer_GetIdentity_Call {
+func (_c *MockTokenizer_GetIdentity_Call) RunAndReturn(run func(context1 context.Context, s string) (*authtypes.Identity, *authtypes.TokenIdentity, error)) *MockTokenizer_GetIdentity_Call {
 	_c.Call.Return(run)
 	return _c
 }

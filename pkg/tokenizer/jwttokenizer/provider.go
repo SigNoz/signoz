@@ -125,16 +125,15 @@ func (provider *provider) GetTokenByRefreshToken(_ context.Context, refreshToken
 	return authtypes.NewTokenFromAccessTokenAndRefreshToken("", refreshToken, map[string]string{}, valuer.MustNewUUID(claims.UserID), claims.AuthClientID)
 }
 
-func (provider *provider) GetIdentity(ctx context.Context, accessToken string) (*authtypes.Identity, error) {
+func (provider *provider) GetIdentity(ctx context.Context, accessToken string) (*authtypes.Identity, *authtypes.TokenIdentity, error) {
 	claims, err := provider.getClaimsFromToken(accessToken)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	identity := authtypes.NewPrincipalUserIdentity(valuer.MustNewUUID(claims.UserID), valuer.MustNewUUID(claims.OrgID), valuer.MustNewEmail(claims.Email), authtypes.IdentNProviderTokenizer)
-	identity.AuthClientID = claims.AuthClientID
 
-	return identity, nil
+	return identity, authtypes.NewTokenIdentity(claims.AuthClientID), nil
 }
 
 func (provider *provider) DeleteToken(ctx context.Context, accessToken string) error {

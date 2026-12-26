@@ -22,6 +22,16 @@ type Claims struct {
 	AuthClientID string
 }
 
+// NewClaims builds claims from an identity. The token identity is nil for requests without an access token.
+func NewClaims(identity *Identity, tokenIdentity *TokenIdentity) Claims {
+	claims := identity.ToClaims()
+	if tokenIdentity != nil && tokenIdentity.AuthClientID != nil {
+		claims.AuthClientID = tokenIdentity.AuthClientID.String()
+	}
+
+	return claims
+}
+
 // NewContextWithClaims attaches individual claims to the context.
 func NewContextWithClaims(ctx context.Context, claims Claims) context.Context {
 	ctx = context.WithValue(ctx, claimsKey{}, claims)

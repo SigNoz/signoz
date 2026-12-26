@@ -14,18 +14,17 @@ func TestClaimsErrIfCannotConsent(t *testing.T) {
 	authClientID := valuer.GenerateUUID()
 	email := valuer.MustNewEmail("user@example.com")
 
-	authClientIdentity := NewPrincipalUserIdentity(userID, orgID, email, IdentNProviderTokenizer)
-	authClientIdentity.AuthClientID = &authClientID
-
 	testCases := []struct {
 		name                 string
 		identity             *Identity
+		tokenIdentity        *TokenIdentity
 		expectedAuthClientID string
 		expectedForbidden    bool
 	}{
 		{
-			name:     "LoginToken",
-			identity: NewPrincipalUserIdentity(userID, orgID, email, IdentNProviderTokenizer),
+			name:          "LoginToken",
+			identity:      NewPrincipalUserIdentity(userID, orgID, email, IdentNProviderTokenizer),
+			tokenIdentity: NewTokenIdentity(nil),
 		},
 		{
 			name:     "Impersonation",
@@ -33,7 +32,8 @@ func TestClaimsErrIfCannotConsent(t *testing.T) {
 		},
 		{
 			name:                 "AuthClientToken",
-			identity:             authClientIdentity,
+			identity:             NewPrincipalUserIdentity(userID, orgID, email, IdentNProviderTokenizer),
+			tokenIdentity:        NewTokenIdentity(&authClientID),
 			expectedAuthClientID: authClientID.String(),
 			expectedForbidden:    true,
 		},
@@ -46,7 +46,7 @@ func TestClaimsErrIfCannotConsent(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			claims := testCase.identity.ToClaims()
+			claims := NewClaims(testCase.identity, testCase.tokenIdentity)
 			assert.Equal(t, testCase.expectedAuthClientID, claims.AuthClientID)
 
 			err := claims.ErrIfCannotConsent()
