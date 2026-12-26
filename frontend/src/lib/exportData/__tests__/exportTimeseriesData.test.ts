@@ -2,6 +2,7 @@ import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { TimeSeries, TimeSeriesData } from 'types/api/v5/queryRange';
 
 import { exportTimeseriesData } from '../exportTimeseriesData';
+import { toJsonl } from '../toJsonl';
 
 const iso = (ms: number): string => new Date(ms).toISOString();
 
@@ -196,5 +197,61 @@ describe('exportTimeseriesData', () => {
 			headers: ['timestamp', 'query', 'series', 'value'],
 			rows: [],
 		});
+	});
+
+	it('disambiguates labels colliding with reserved headers in JSONL/CSV', () => {
+		const data = [
+			makeQuery('A', [
+				{
+					index: 0,
+					alias: '',
+					series: [
+						makeSeries(
+							{ timestamp: 'batch-clock', query: 'custom-q', value: 'raw-label' },
+							[
+								[1000, 12],
+								[2000, 15],
+							],
+						),
+					],
+				},
+			]),
+		];
+
+		const table = exportTimeseriesData({ data });
+		expect(table.headers).toStrictEqual([
+			'timestamp',
+			'query',
+			'series',
+			'label_query',
+			'label_timestamp',
+			'label_value',
+			'value',
+		]);
+		expect(new Set(table.headers).size).toBe(table.headers.length);
+
+		const records = toJsonl(table)
+			.split('\n')
+			.map((line) => JSON.parse(line));
+		expect(records).toStrictEqual([
+			{
+				timestamp: iso(1000),
+				query: 'A',
+				series: expect.any(String),
+				label_query: 'custom-q',
+				label_timestamp: 'batch-clock',
+				label_value: 'raw-label',
+				value: 12,
+			},
+			{
+				timestamp: iso(2000),
+				query: 'A',
+				series: expect.any(String),
+				label_query: 'custom-q',
+				label_timestamp: 'batch-clock',
+				label_value: 'raw-label',
+				value: 15,
+			},
+		]);
 	});
 });
