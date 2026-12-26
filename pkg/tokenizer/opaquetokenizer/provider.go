@@ -160,6 +160,9 @@ func (provider *provider) GetIdentity(ctx context.Context, accessToken string) (
 		return nil, err
 	}
 
+	// Set after the cache read: the identity is cached per user and shared by all of the user's tokens.
+	identity.AuthClientID = token.AuthClientID
+
 	return identity, nil
 }
 

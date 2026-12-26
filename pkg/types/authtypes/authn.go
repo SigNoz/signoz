@@ -38,6 +38,8 @@ type Identity struct {
 	OrgID            valuer.UUID    `json:"orgId"`
 	IdenNProvider    IdentNProvider `json:"identNProvider"`
 	Email            valuer.Email   `json:"email"`
+	// AuthClientID is nil unless the access token was issued to an auth client.
+	AuthClientID *valuer.UUID `json:"authClientId,omitempty"`
 }
 
 type CallbackIdentity struct {
@@ -146,6 +148,11 @@ func (typ *Identity) UnmarshalBinary(data []byte) error {
 }
 
 func (typ *Identity) ToClaims() Claims {
+	var authClientID string
+	if typ.AuthClientID != nil {
+		authClientID = typ.AuthClientID.String()
+	}
+
 	return Claims{
 		UserID:           typ.UserID.String(),
 		ServiceAccountID: typ.ServiceAccountID.String(),
@@ -153,6 +160,7 @@ func (typ *Identity) ToClaims() Claims {
 		Email:            typ.Email.String(),
 		OrgID:            typ.OrgID.String(),
 		IdentNProvider:   typ.IdenNProvider,
+		AuthClientID:     authClientID,
 	}
 }
 
