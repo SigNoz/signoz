@@ -62,8 +62,12 @@ export default function NavItem({
 
 				{isBeta && (
 					<div className="nav-item-beta">
-						<Badge variant="solid" color="primary">
-							Beta
+						<Badge
+							variant="solid"
+							color="warning"
+							testId={`nav-item-demo-${item.itemKey}`}
+						>
+							Demo
 						</Badge>
 					</div>
 				)}
