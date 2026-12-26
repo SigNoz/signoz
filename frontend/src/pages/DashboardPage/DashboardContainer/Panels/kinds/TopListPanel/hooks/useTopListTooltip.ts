@@ -7,9 +7,6 @@ import {
 import { useTooltip, useTooltipInPortal } from '@visx/tooltip';
 import type { TooltipInPortalProps } from '@visx/tooltip/lib/hooks/useTooltipInPortal';
 
-/** Above the dashboard grid, like the chart tooltips. */
-const TOOLTIP_Z_INDEX = 1000;
-
 interface TopListTooltip {
 	/** The hovered row's key, or null when the tooltip is hidden. */
 	rowKey: string | null;
@@ -37,7 +34,6 @@ export function useTopListTooltip(): TopListTooltip {
 	const { containerRef, containerBounds, TooltipInPortal } = useTooltipInPortal({
 		scroll: true,
 		detectBounds: true,
-		zIndex: TOOLTIP_Z_INDEX,
 	});
 
 	// Read at event time so `show` stays stable for the memoised rows.

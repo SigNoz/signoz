@@ -17,10 +17,13 @@ import DashboardPage from '../../DashboardPage';
 import { panelsMocks } from './Panels.stories.mocks';
 import {
 	playDistributionTooltip,
+	playHeatmapTooltip,
 	playLegendRight,
 	playListJsonBody,
 	playListPaginated,
 	playPanel,
+	playSeriesTooltip,
+	playSeriesTooltipPinned,
 	playTableSearch,
 } from './panelPlay/plays';
 
@@ -55,6 +58,12 @@ type Story = StoryObj<PanelsArgs>;
 
 /** A time series panel: p99 latency, one line per service, with a bottom legend. */
 export const Default: Story = { play: playPanel };
+
+/** The tooltip over a point: the hovered service first, the others after it. */
+export const TimeSeriesTooltip: Story = { play: playSeriesTooltip };
+
+/** The tooltip pinned with P: it stays put and takes the pointer. */
+export const TimeSeriesTooltipPinned: Story = { play: playSeriesTooltipPinned };
 
 /** One bar series per service over time, side by side. */
 export const Bar: Story = {
@@ -105,6 +114,12 @@ export const HistogramBucketWidth: Story = {
 export const Heatmap: Story = {
 	args: { kind: 'Heatmap' },
 	play: playPanel,
+};
+
+/** The tooltip over a cell: its bucket range and count, and the buckets around it. */
+export const HeatmapTooltip: Story = {
+	args: { kind: 'Heatmap' },
+	play: playHeatmapTooltip,
 };
 
 /** The heatmap's bucket rows laid out on a log scale. */

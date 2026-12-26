@@ -1,4 +1,4 @@
-import { DashboardCursorSync } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
+import { DashboardCursorSync } from 'lib/uPlotV2/interaction/types';
 
 import { useDashboardPreference } from './useDashboardPreference';
 import { PanelMode } from 'lib/visualization/panels/types';
