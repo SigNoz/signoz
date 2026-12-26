@@ -8,6 +8,51 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func TestPrepareFilterExpressionGroupedPredicates(t *testing.T) {
+	testCases := []struct {
+		name     string
+		filter   string
+		expected string
+	}{
+		{
+			name:     "NegatedGroup_PreservesExclusion",
+			filter:   "NOT (service.name = 'worker')",
+			expected: "(NOT (service.name='worker')) AND service.name='api'",
+		},
+		{
+			name:     "Disjunction_ConstrainBothBranches",
+			filter:   "service.name = 'worker' OR severity_text = 'ERROR'",
+			expected: "(service.name='worker' OR severity_text='ERROR') AND service.name='api'",
+		},
+		{
+			name:     "NestedDisjunction_PreservesOtherFilters",
+			filter:   "env = 'prod' AND (service.name IN ('worker', 'api') OR status_code > 400)",
+			expected: "(env='prod' AND (service.name IN ('worker', 'api') OR status_code>400)) AND service.name='api'",
+		},
+		{
+			name:     "FunctionInDisjunction_ConstrainBothBranches",
+			filter:   "hasToken(service.name, 'api') OR severity_text = 'ERROR'",
+			expected: "(hasToken(service.name, 'api') OR severity_text='ERROR') AND service.name='api'",
+		},
+		{
+			name:     "RequiredComparison_StillReplaced",
+			filter:   "service.name IN ('worker', 'api') AND (env = 'prod' OR env = 'test')",
+			expected: "service.name='api' AND (env='prod' OR env='test')",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			labels := map[string]string{"service.name": "api"}
+			groupBy := []qbtypes.GroupByKey{
+				{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "service.name"}},
+			}
+			got := PrepareFilterExpression(labels, testCase.filter, groupBy)
+			assert.Equal(t, testCase.expected, got)
+		})
+	}
+}
+
 func TestPrepareFiltersV5(t *testing.T) {
 	tests := []struct {
 		name         string
