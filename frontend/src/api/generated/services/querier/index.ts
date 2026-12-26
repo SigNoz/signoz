@@ -4,12 +4,12 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation } from 'react-query';
+import { useMutation } from '@tanstack/react-query';
 import type {
 	MutationFunction,
 	UseMutationOptions,
 	UseMutationResult,
-} from 'react-query';
+} from '@tanstack/react-query';
 
 import type {
 	QueryRangePreviewV5200,

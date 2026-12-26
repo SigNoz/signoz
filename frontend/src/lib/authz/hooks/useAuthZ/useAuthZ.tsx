@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useQueries } from 'react-query';
+import { useQueries } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { authzCheck } from 'api/generated/services/authz';
 import type {
@@ -154,8 +154,8 @@ export function useAuthZ(
 ): UseAuthZResult {
 	const { enabled } = options ?? { enabled: true };
 
-	const queryResults = useQueries(
-		permissions.map((permission) => {
+	const queryResults = useQueries({
+		queries: permissions.map((permission) => {
 			return {
 				queryKey: ['authz', permission],
 				cacheTime: AUTHZ_CACHE_TIME,
@@ -206,7 +206,7 @@ export function useAuthZ(
 				},
 			};
 		}),
-	);
+	});
 
 	const isLoading = useMemo(
 		() => queryResults.some((q) => q.isLoading),

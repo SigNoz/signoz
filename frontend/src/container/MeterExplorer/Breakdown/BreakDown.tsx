@@ -12,7 +12,7 @@ import {
 	withControls,
 } from 'pages/DashboardPage/DashboardContainer/controls/presets';
 import type { DashboardQuerySource } from 'pages/DashboardPage/DashboardContainer/store/slices/editContextSlice';
-import { useQuery } from 'react-query';
+import { useQuery } from '@tanstack/react-query';
 import { AppState } from 'store/reducers';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import { getScopedKey } from 'utils/storage';

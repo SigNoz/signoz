@@ -1,5 +1,5 @@
 import { MutableRefObject, useMemo } from 'react';
-import { UseQueryOptions, UseQueryResult } from 'react-query';
+import { UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';

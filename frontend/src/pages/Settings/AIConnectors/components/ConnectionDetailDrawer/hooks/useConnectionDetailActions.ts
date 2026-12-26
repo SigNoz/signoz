@@ -7,7 +7,7 @@ import {
 	type UpdateConnectionRequestDTO,
 } from 'api/ai-assistant/connectors.types';
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
-import type { UseQueryResult } from 'react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 
 import {
 	AIConnectorEvents,

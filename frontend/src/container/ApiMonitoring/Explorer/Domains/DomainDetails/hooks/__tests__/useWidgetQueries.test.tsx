@@ -1,5 +1,9 @@
 import { ReactNode } from 'react';
-import { QueryClient, QueryClientProvider, QueryObserver } from 'react-query';
+import {
+	QueryClient,
+	QueryClientProvider,
+	QueryObserver,
+} from '@tanstack/react-query';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { getWidgetQueryBuilder } from 'container/MetricsApplication/MetricsApplication.factory';

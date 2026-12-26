@@ -1,5 +1,5 @@
-import { ReactElement } from 'react';
-import { QueryClient, QueryClientProvider } from 'react-query';
+import { ReactElement, StrictMode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
 	MemoryRouter,
 	Route,
@@ -544,6 +544,22 @@ describe('PrivateRoute', () => {
 			await assertRedirectsTo(ROUTES.ALL_DASHBOARD);
 		});
 
+		it('should keep the saved route when React repeats the redirect render', async () => {
+			mockLocalStorage[LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT] =
+				ROUTES.ALL_DASHBOARD;
+
+			render(
+				<StrictMode>
+					{buildPrivateRouteTree({
+						initialRoute: ROUTES.LOGIN,
+						appContext: { isLoggedIn: true },
+					})}
+				</StrictMode>,
+			);
+
+			await assertRedirectsTo(ROUTES.ALL_DASHBOARD);
+		});
+
 		it('should replace the login entry when redirecting to the saved route', async () => {
 			mockLocalStorage[LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT] =
 				ROUTES.ALL_DASHBOARD;
@@ -694,6 +710,18 @@ describe('PrivateRoute', () => {
 			await assertRedirectsTo(ROUTES.ALL_DASHBOARD);
 			expect(screen.getByTestId('navigation-type')).toHaveTextContent('REPLACE');
 		});
+	});
+
+	it('should go home when the saved route is the unknown route itself', async () => {
+		const unknownRoute = '/unknown-route-that-does-not-exist';
+		mockLocalStorage[LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT] = unknownRoute;
+
+		renderPrivateRoute({
+			initialRoute: unknownRoute,
+			appContext: { isLoggedIn: true },
+		});
+
+		await assertRedirectsTo(ROUTES.HOME);
 	});
 
 	describe('Workspace Blocked - Trial Expired (Cloud Users)', () => {

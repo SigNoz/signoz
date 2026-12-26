@@ -141,6 +141,19 @@ describe('TraceFlamegraph - before the first response', () => {
 		expect(screen.queryByTestId('flamegraph-canvas')).not.toBeInTheDocument();
 	});
 
+	it('keeps its loader until the spans have a layout', () => {
+		mockUseGetTraceFlamegraph.mockReturnValue({
+			data: { spans: [[{ spanId: 'root' }]] },
+			isFetching: false,
+			error: null,
+		} as never);
+
+		renderWithFallback();
+
+		expect(screen.getByTestId('flamegraph-fallback')).toBeInTheDocument();
+		expect(screen.queryByTestId('flamegraph-canvas')).not.toBeInTheDocument();
+	});
+
 	it('shows the error when the query fails before any data', () => {
 		mockUseGetTraceFlamegraph.mockReturnValue(
 			unansweredResult(new Error('Request failed with status code 500')),

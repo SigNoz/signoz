@@ -1,0 +1,61 @@
+diff --git a/build/lib/queryObserver.esm.js b/build/lib/queryObserver.esm.js
+index 2c904ba3b87a8351dcb6cc4ba1cc7ddbc176502d..d676e7ee9d47f75c0cd8071c16c76b446452187c 100644
+--- a/build/lib/queryObserver.esm.js
++++ b/build/lib/queryObserver.esm.js
+@@ -370,7 +370,7 @@ class QueryObserver extends Subscribable {
+     const result = {
+       status,
+       fetchStatus,
+-      isLoading,
++      isLoading: isLoading && isFetching,
+       isSuccess: status === 'success',
+       isError,
+       isInitialLoading: isLoading && isFetching,
+diff --git a/build/lib/queryObserver.js b/build/lib/queryObserver.js
+index f940eca38a9a5296afa5875518b8686164db3f11..f48e7035b7962846f0da1ed908c3a638eb136c3f 100644
+--- a/build/lib/queryObserver.js
++++ b/build/lib/queryObserver.js
+@@ -374,7 +374,7 @@ class QueryObserver extends subscribable.Subscribable {
+     const result = {
+       status,
+       fetchStatus,
+-      isLoading,
++      isLoading: isLoading && isFetching,
+       isSuccess: status === 'success',
+       isError,
+       isInitialLoading: isLoading && isFetching,
+diff --git a/build/lib/queryObserver.mjs b/build/lib/queryObserver.mjs
+index 83854ad07f0b29c00a3b901d5405d741e4342590..e3f56d26ab535785e02029a85ac58ffcb878dbf1 100644
+--- a/build/lib/queryObserver.mjs
++++ b/build/lib/queryObserver.mjs
+@@ -370,7 +370,7 @@ class QueryObserver extends Subscribable {
+     const result = {
+       status,
+       fetchStatus,
+-      isLoading,
++      isLoading: isLoading && isFetching,
+       isSuccess: status === 'success',
+       isError,
+       isInitialLoading: isLoading && isFetching,
+diff --git a/build/lib/types.d.ts b/build/lib/types.d.ts
+index a80ff3aee99685f5a6ec3d17c764185bc54dac46..6180bf8388af7948e9ecef4e92279fbc80f671a5 100644
+--- a/build/lib/types.d.ts
++++ b/build/lib/types.d.ts
+@@ -265,7 +265,7 @@ export interface QueryObserverLoadingResult<TData = unknown, TError = unknown> e
+     data: undefined;
+     error: null;
+     isError: false;
+-    isLoading: true;
++    isLoading: boolean;
+     isLoadingError: false;
+     isRefetchError: false;
+     isSuccess: false;
+@@ -315,7 +315,7 @@ export interface InfiniteQueryObserverLoadingResult<TData = unknown, TError = un
+     data: undefined;
+     error: null;
+     isError: false;
+-    isLoading: true;
++    isLoading: boolean;
+     isLoadingError: false;
+     isRefetchError: false;
+     isSuccess: false;

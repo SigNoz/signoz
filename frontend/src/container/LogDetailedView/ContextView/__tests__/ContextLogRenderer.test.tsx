@@ -203,6 +203,13 @@ describe('ContextLogRenderer', () => {
 		): Promise<void> => {
 			const initialQuery = (initialPayload.compositeQuery as any).queries[0].spec;
 
+			// Disabled until the first page loads
+			await waitFor(() =>
+				expect(
+					screen.getAllByRole('button', { name: /load more/i })[buttonIndex],
+				).toBeEnabled(),
+			);
+
 			// Click the load more button (previous or next)
 			await act(async () => {
 				await userEvent.click(loadMoreButtons[buttonIndex]);

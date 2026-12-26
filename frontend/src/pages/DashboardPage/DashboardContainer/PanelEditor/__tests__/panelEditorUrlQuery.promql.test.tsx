@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { screen, userEvent } from 'tests/test-utils';
 import { useState } from 'react';
-import { QueryClient, QueryClientProvider } from 'react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { Provider as ReduxProvider } from 'react-redux';
 import { matchRoute } from 'lib/router/matchRoute';

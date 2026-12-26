@@ -1,4 +1,4 @@
-import { useQuery, UseQueryResult } from 'react-query';
+import { useQuery, UseQueryResult } from '@tanstack/react-query';
 import { listNotificationChannels } from 'api/generated/services/channels';
 import {
 	AlertmanagertypesChannelListOrderDTO,

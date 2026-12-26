@@ -3,7 +3,7 @@ import {
 	useQuery,
 	UseQueryOptions,
 	UseQueryResult,
-} from 'react-query';
+} from '@tanstack/react-query';
 import { ErrorType } from 'api/generatedAPIInstance';
 import { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import { getFieldKeySuggestions } from 'api/querySuggestions/getFieldKeySuggestions';

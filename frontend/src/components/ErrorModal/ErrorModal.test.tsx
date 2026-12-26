@@ -10,8 +10,8 @@ const mockVersionData = {
 		version: '1.0.0',
 	},
 };
-jest.mock('react-query', () => ({
-	...jest.requireActual('react-query'),
+jest.mock('@tanstack/react-query', () => ({
+	...jest.requireActual('@tanstack/react-query'),
 	useQueryClient: (): { getQueryData: () => typeof mockVersionData } => ({
 		getQueryData: jest.fn(() => mockVersionData),
 	}),

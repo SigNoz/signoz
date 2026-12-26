@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMutation } from 'react-query';
+import { useMutation } from '@tanstack/react-query';
 import { Button, Modal, Skeleton } from 'antd';
 import Space from 'periscope/components/Space/Space';
 import Col from 'periscope/components/Col/Col';

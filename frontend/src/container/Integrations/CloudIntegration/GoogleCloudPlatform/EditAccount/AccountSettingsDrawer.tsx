@@ -1,5 +1,5 @@
 import { Dispatch, SetStateAction, useMemo } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Save } from '@signozhq/icons';
 import { Drawer } from '@signozhq/ui/drawer';
 import { Form } from 'antd';
