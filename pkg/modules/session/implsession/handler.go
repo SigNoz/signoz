@@ -265,7 +265,7 @@ func (handler *handler) GetAuthRequest(rw http.ResponseWriter, req *http.Request
 		return
 	}
 
-	if err := claims.ErrIfCannotConsent(); err != nil {
+	if err := claims.ErrIfNotUserOrIsAuthClient(); err != nil {
 		render.Error(rw, err)
 		return
 	}
@@ -295,7 +295,7 @@ func (handler *handler) CreateAuthCode(rw http.ResponseWriter, req *http.Request
 		return
 	}
 
-	if err := claims.ErrIfCannotConsent(); err != nil {
+	if err := claims.ErrIfNotUserOrIsAuthClient(); err != nil {
 		render.Error(rw, err)
 		return
 	}
@@ -325,7 +325,7 @@ func (handler *handler) DeleteAuthRequest(rw http.ResponseWriter, req *http.Requ
 		return
 	}
 
-	if err := claims.ErrIfCannotConsent(); err != nil {
+	if err := claims.ErrIfNotUserOrIsAuthClient(); err != nil {
 		render.Error(rw, err)
 		return
 	}
