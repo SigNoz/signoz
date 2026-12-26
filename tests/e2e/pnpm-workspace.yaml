@@ -1,3 +1,4 @@
+engineStrict: true
 # Security floors for vulnerable transitive deps. Where possible, targets are
 # capped to avoid crossing breaking versions (major; and minor for 0.x).
 overrides:
