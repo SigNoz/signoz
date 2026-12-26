@@ -5,6 +5,7 @@ import {
 	buildYAxisSizeCalculator,
 	calculateTextWidth,
 	getExistingAxisSize,
+	isAxisUnfocused,
 } from '../axis';
 
 describe('axis utils', () => {
@@ -182,6 +183,18 @@ describe('axis utils', () => {
 			expect(result).toBe(expected);
 		});
 
+		it('keeps the outer margin free beyond the labels', () => {
+			const sizeCalculator = buildYAxisSizeCalculator(5, 8);
+			// No font: the labels add no width, leaving ticks + gap + margin.
+			const self: Partial<uPlot> = { axes: [{ ticks: { size: 10 } }] };
+
+			if (typeof sizeCalculator === 'number') {
+				throw new Error('Size calculator is a number');
+			}
+
+			expect(sizeCalculator(self as uPlot, ['1'], 0, 0)).toBe(23);
+		});
+
 		it('uses 0 ticks size when ticks are not defined', () => {
 			const gap = 4;
 			const sizeCalculator = buildYAxisSizeCalculator(gap);
@@ -210,6 +223,29 @@ describe('axis utils', () => {
 			const result = sizeCalculator(self, ['1', '123'], 0, 1);
 
 			expect(result).toBe(expected);
+		});
+	});
+
+	describe('isAxisUnfocused', () => {
+		const plot = (alphaA?: number, alphaB?: number): Pick<uPlot, 'series'> => ({
+			series: [
+				{},
+				{ scale: 'y', alpha: alphaA },
+				{ scale: 'y', alpha: alphaB },
+				{ scale: 'y:lat', alpha: alphaA === undefined ? undefined : 0.3 },
+			],
+		});
+
+		it('is false for every axis while no series is focused', () => {
+			expect(isAxisUnfocused(plot(), 'y')).toBe(false);
+			expect(isAxisUnfocused(plot(), 'y:lat')).toBe(false);
+			expect(isAxisUnfocused(plot(), 'y:empty')).toBe(false);
+		});
+
+		it('is true for every axis but the focused series own', () => {
+			expect(isAxisUnfocused(plot(1, 0.3), 'y')).toBe(false);
+			expect(isAxisUnfocused(plot(1, 0.3), 'y:lat')).toBe(true);
+			expect(isAxisUnfocused(plot(1, 0.3), 'y:empty')).toBe(true);
 		});
 	});
 });

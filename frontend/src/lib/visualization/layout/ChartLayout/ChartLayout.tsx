@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { legendUnitSuffix } from 'lib/uPlotV2/components/Legend/utils';
 import cx from 'classnames';
 import { calculateChartDimensions } from 'lib/visualization/charts/utils';
 import { MAX_LEGEND_WIDTH } from 'lib/uPlotV2/components/Legend/constants';
@@ -62,8 +63,11 @@ export default function ChartLayout({
 			const seriesLabels =
 				seriesLabelsOverride ??
 				Object.values(config.getLegendItems())
-					.map((item) => item.label)
-					.filter((label): label is string => label !== undefined);
+					.filter(
+						(item): item is typeof item & { label: string } =>
+							item.label !== undefined,
+					)
+					.map((item) => item.label + legendUnitSuffix(item.unit));
 			return calculateChartDimensions({
 				containerWidth,
 				containerHeight,

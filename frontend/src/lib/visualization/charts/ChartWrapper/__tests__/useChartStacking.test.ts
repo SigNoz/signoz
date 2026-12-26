@@ -7,13 +7,17 @@ import { useChartStacking } from 'lib/visualization/charts/ChartWrapper/useChart
 
 type Hooks = Record<string, (...args: unknown[]) => void>;
 
-function createConfig(stack: StackMode): {
+function createConfig(stack: StackMode | Record<string, StackMode>): {
 	config: UPlotConfigBuilder;
 	hooks: Hooks;
 } {
 	const hooks: Hooks = {};
+	const stackModes = typeof stack === 'string' ? { y: stack } : stack;
 	const config = {
-		getStackMode: (): StackMode => stack,
+		series: [],
+		getStackModes: (): Record<string, StackMode> => ({ ...stackModes }),
+		hasStacking: (): boolean =>
+			Object.values(stackModes).some((mode) => mode !== StackMode.None),
 		addHook: jest.fn((type: string, hook: (...args: unknown[]) => void) => {
 			hooks[type] = hook;
 			return jest.fn();
@@ -50,6 +54,61 @@ describe('useChartStacking', () => {
 		const { config } = createConfig(StackMode.Percent);
 		const { result } = renderHook(() => useChartStacking({ data, config }));
 
+		expect(result.current).toStrictEqual([[1], [100], [25]]);
+	});
+
+	it('leaves series on a scale with no stack mode raw', () => {
+		const { config } = createConfig(StackMode.Percent);
+		(config as { series: unknown[] }).series = [
+			{ props: { scaleKey: 'y' } },
+			{ props: { scaleKey: 'y:lat' } },
+		];
+		const { result } = renderHook(() => useChartStacking({ data, config }));
+
+		expect(result.current).toStrictEqual([[1], [100], [10]]);
+	});
+
+	it('stacks each scale in its own mode', () => {
+		const { config } = createConfig({
+			y: StackMode.Normal,
+			'y:lat': StackMode.Percent,
+		});
+		(config as { series: unknown[] }).series = [
+			{ props: { scaleKey: 'y' } },
+			{ props: { scaleKey: 'y' } },
+			{ props: { scaleKey: 'y:lat' } },
+			{ props: { scaleKey: 'y:lat' } },
+		];
+		const wide: uPlot.AlignedData = [[1], [30], [10], [3], [1]];
+		const { result } = renderHook(() => useChartStacking({ data: wide, config }));
+
+		expect(result.current).toStrictEqual([[1], [40], [10], [100], [25]]);
+	});
+
+	it('stacks an axis whose id holds a comma or an equals sign', () => {
+		const { config } = createConfig({ 'y:a,b=c': StackMode.Normal });
+		(config as { series: unknown[] }).series = [
+			{ props: { scaleKey: 'y:a,b=c' } },
+			{ props: { scaleKey: 'y:a,b=c' } },
+		];
+		const { result } = renderHook(() => useChartStacking({ data, config }));
+
+		expect(result.current).toStrictEqual([[1], [40], [10]]);
+	});
+
+	it('restacks when a mode on the same config changes, and only then', () => {
+		const stackModes = { y: StackMode.Normal };
+		const { config } = createConfig(stackModes);
+		const { result, rerender } = renderHook(() =>
+			useChartStacking({ data, config }),
+		);
+		const stacked = result.current;
+
+		rerender();
+		expect(result.current).toBe(stacked);
+
+		stackModes.y = StackMode.Percent;
+		rerender();
 		expect(result.current).toStrictEqual([[1], [100], [25]]);
 	});
 

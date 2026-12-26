@@ -96,6 +96,7 @@ export default function TooltipHeader({
 					<TooltipItem
 						item={activeItem}
 						isItemActive={true}
+						groupLabel={activeItem.axisLabel}
 						containerTestId="uplot-tooltip-pinned"
 						markerTestId="uplot-tooltip-pinned-marker"
 						contentTestId="uplot-tooltip-pinned-content"

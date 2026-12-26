@@ -1,5 +1,8 @@
 import { PrecisionOption } from 'components/Graph/types';
 import { getToolTipValue } from 'components/Graph/yAxisConfig';
+import type { ScaleFormat } from 'lib/uPlotV2/config/types';
+import { PRIMARY_SCALE_KEY, X_SCALE_KEY } from 'lib/uPlotV2/constants';
+import { resolveScaleFormat } from 'lib/uPlotV2/utils/scaleFormat';
 import uPlot, { AlignedData, Series } from 'uplot';
 
 import { SyncTooltipFilterMode } from '../../plugins/TooltipPlugin/types';
@@ -62,6 +65,78 @@ export function getTooltipBaseValue({
 	return baseValue;
 }
 
+/** A synced receiver row for a series with nothing at the cursor. */
+function noDataItem(
+	seriesItem: Series,
+	uPlotInstance: uPlot,
+	seriesIndex: number,
+	isHighlighted: boolean,
+): TooltipContentItem {
+	return {
+		label: String(seriesItem.label ?? ''),
+		value: 0,
+		tooltipValue: 'No Data',
+		scaleKey: seriesItem.scale,
+		color: resolveSeriesColor(seriesItem.stroke, uPlotInstance, seriesIndex),
+		isActive: false,
+		isHighlighted,
+	};
+}
+
+/**
+ * What names an axis in a tooltip heading: its title, else which axis it is. A unit alone
+ * can't tell two axes apart. Secondary axes are numbered in `scaleFormats` order, which
+ * includes the axes that aren't drawn.
+ */
+function axisHeading(
+	scaleKey: string,
+	scaleFormats: Record<string, ScaleFormat> | undefined,
+): string {
+	const label = scaleFormats?.[scaleKey]?.label;
+	if (label) {
+		return label;
+	}
+	if (scaleKey === PRIMARY_SCALE_KEY) {
+		return 'Primary axis';
+	}
+	const position = Object.keys(scaleFormats ?? {})
+		.filter((key) => key !== PRIMARY_SCALE_KEY)
+		.indexOf(scaleKey);
+	return position < 0 ? 'Secondary axis' : `Secondary axis ${position + 1}`;
+}
+
+/** Names each row's axis and heads the first row of each, once sorted, when more than one axis shows. */
+function setAxisGroupLabels(
+	items: TooltipContentItem[],
+	scaleFormats: Record<string, ScaleFormat> | undefined,
+): void {
+	const scaleKeyOf = (item: TooltipContentItem): string =>
+		item.scaleKey ?? PRIMARY_SCALE_KEY;
+	if (new Set(items.map(scaleKeyOf)).size < 2) {
+		return;
+	}
+	items.forEach((item, index) => {
+		const scaleKey = scaleKeyOf(item);
+		item.axisLabel = axisHeading(scaleKey, scaleFormats);
+		if (index === 0 || scaleKeyOf(items[index - 1]) !== scaleKey) {
+			item.groupLabel = item.axisLabel;
+		}
+	});
+}
+
+/** Rows group by axis, in axis order, so values in different units never interleave. */
+function axisRankOf(
+	uPlotInstance: uPlot,
+): (item: TooltipContentItem) => number {
+	const scaleOrder = (uPlotInstance.axes ?? [])
+		.map((axis) => axis.scale)
+		.filter(
+			(scale): scale is string => scale !== undefined && scale !== X_SCALE_KEY,
+		);
+	return (item): number =>
+		item.scaleKey === undefined ? -1 : scaleOrder.indexOf(item.scaleKey);
+}
+
 export function buildTooltipContent({
 	data,
 	unstackedData,
@@ -70,6 +145,7 @@ export function buildTooltipContent({
 	activeSeriesIndex,
 	uPlotInstance,
 	yAxisUnit,
+	scaleFormats,
 	decimalPrecision,
 	isStackedBarChart,
 	syncedSeriesIndexes,
@@ -81,7 +157,11 @@ export function buildTooltipContent({
 	dataIndexes: Array<number | null>;
 	activeSeriesIndex: number | null;
 	uPlotInstance: uPlot;
+	/** Unit for a series whose scale is missing from `scaleFormats`; a listed scale without a unit stays unitless. */
 	yAxisUnit: string;
+	/** Unit and decimals per value scale key (`UPlotConfigBuilder.getScaleFormats`). */
+	scaleFormats?: Record<string, ScaleFormat>;
+	/** Fallback for a series whose scale has no decimals in `scaleFormats`. */
 	decimalPrecision?: PrecisionOption;
 	isStackedBarChart?: boolean;
 	syncedSeriesIndexes?: number[] | null;
@@ -111,14 +191,9 @@ export function buildTooltipContent({
 
 		if (dataIndex === null) {
 			if (isSync) {
-				items.push({
-					label: String(seriesItem.label ?? ''),
-					value: 0,
-					tooltipValue: 'No Data',
-					color: resolveSeriesColor(seriesItem.stroke, uPlotInstance, seriesIndex),
-					isActive: false,
-					isHighlighted,
-				});
+				items.push(
+					noDataItem(seriesItem, uPlotInstance, seriesIndex, isHighlighted),
+				);
 			}
 			continue;
 		}
@@ -133,27 +208,30 @@ export function buildTooltipContent({
 		});
 
 		if (Number.isFinite(baseValue) && baseValue !== null) {
+			const { unit, decimalPrecision: precision } = resolveScaleFormat(
+				scaleFormats,
+				seriesItem.scale,
+				{ unit: yAxisUnit, decimalPrecision },
+			);
 			items.push({
 				label: String(seriesItem.label ?? ''),
 				value: baseValue,
-				tooltipValue: getToolTipValue(baseValue, yAxisUnit, decimalPrecision),
+				tooltipValue: getToolTipValue(baseValue, unit, precision),
+				scaleKey: seriesItem.scale,
 				color: resolveSeriesColor(seriesItem.stroke, uPlotInstance, seriesIndex),
 				isActive: seriesIndex === activeSeriesIndex,
 				isHighlighted,
 			});
 		} else if (isSync) {
-			items.push({
-				label: String(seriesItem.label ?? ''),
-				value: 0,
-				tooltipValue: 'No Data',
-				color: resolveSeriesColor(seriesItem.stroke, uPlotInstance, seriesIndex),
-				isActive: false,
-				isHighlighted,
-			});
+			items.push(
+				noDataItem(seriesItem, uPlotInstance, seriesIndex, isHighlighted),
+			);
 		}
 	}
 
-	items.sort((a, b) => b.value - a.value);
+	const rankOf = axisRankOf(uPlotInstance);
+	items.sort((a, b) => rankOf(a) - rankOf(b) || b.value - a.value);
+	setAxisGroupLabels(items, scaleFormats);
 
 	return items;
 }

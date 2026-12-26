@@ -4,6 +4,7 @@ import { partialPointsDrawHook } from 'lib/uPlotV2/hooks/partialPointsDrawHook';
 import { ThresholdsDrawHookOptions } from 'lib/uPlotV2/hooks/types';
 import { thresholdsDrawHook } from 'lib/uPlotV2/hooks/useThresholdsDrawHook';
 import { resolveSeriesVisibility } from 'lib/uPlotV2/utils/seriesVisibility';
+import { buildFillBands } from 'lib/visualization/charts/utils/stackSeriesUtils';
 import { merge } from 'lodash-es';
 import noop from 'lodash-es/noop';
 import uPlot, { Cursor, Hooks, Options } from 'uplot';
@@ -12,7 +13,9 @@ import {
 	DEFAULT_CURSOR_CONFIG,
 	DEFAULT_HOVER_PROXIMITY_VALUE,
 	DEFAULT_PLOT_CONFIG,
+	PRIMARY_SCALE_KEY,
 	STEP_INTERVAL_MULTIPLIER,
+	X_SCALE_KEY,
 } from '../constants';
 import { calculateWidthBasedOnStepInterval } from '../utils';
 import { SeriesSpanGapsOption } from '../utils/dataUtils';
@@ -22,6 +25,7 @@ import {
 	LegendItem,
 	PlotMode,
 	SelectionPreferencesSource,
+	ScaleFormat,
 	StackMode,
 } from './types';
 import { AxisProps, UPlotAxisBuilder } from './UPlotAxisBuilder';
@@ -65,7 +69,8 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 
 	private bands: uPlot.Band[] = [];
 
-	private stackMode: StackMode = StackMode.None;
+	/** Stack mode per value scale key; a scale with no entry does not stack. */
+	private stackModes: Record<string, StackMode> = {};
 
 	private mode: PlotMode = PlotMode.Aligned;
 
@@ -129,8 +134,11 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 				// Only trigger onDragSelect when there's an actual drag range (width > 0)
 				// A click without dragging produces width === 0, which should be ignored
 				if (selection && selection.width > 0) {
-					const startTime = self.posToVal(selection.left, 'x');
-					const endTime = self.posToVal(selection.left + selection.width, 'x');
+					const startTime = self.posToVal(selection.left, X_SCALE_KEY);
+					const endTime = self.posToVal(
+						selection.left + selection.width,
+						X_SCALE_KEY,
+					);
 
 					this.onDragSelect(startTime * 1000, endTime * 1000);
 				}
@@ -158,12 +166,20 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 	}
 
 	/** Drives the fill bands, the percent axis unit and the percent range below. */
-	setStackMode(stackMode: StackMode): void {
-		this.stackMode = stackMode;
+	setStackMode(stackMode: StackMode, scaleKey = PRIMARY_SCALE_KEY): void {
+		this.stackModes[scaleKey] = stackMode;
 	}
 
-	getStackMode(): StackMode {
-		return this.stackMode;
+	getStackMode(scaleKey = PRIMARY_SCALE_KEY): StackMode {
+		return this.stackModes[scaleKey] ?? StackMode.None;
+	}
+
+	getStackModes(): Record<string, StackMode> {
+		return { ...this.stackModes };
+	}
+
+	hasStacking(): boolean {
+		return Object.values(this.stackModes).some((mode) => mode !== StackMode.None);
 	}
 
 	setMode(mode: PlotMode): void {
@@ -247,7 +263,7 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 	 * normalised. Soft rather than hard, so mixed-sign shares outside 0–100 stay visible.
 	 */
 	private resolveScale(scale: UPlotScaleBuilder): UPlotScaleBuilder {
-		if (this.stackMode !== StackMode.Percent || scale.props.scaleKey !== 'y') {
+		if (this.getStackMode(scale.props.scaleKey) !== StackMode.Percent) {
 			return scale;
 		}
 		return new UPlotScaleBuilder({
@@ -261,19 +277,46 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 		});
 	}
 
-	/** Explicit bands win; otherwise a stack fills between consecutive series. */
+	/** Explicit bands win; otherwise a stack fills between consecutive series on the same scale. */
 	private resolveBands(): uPlot.Band[] | undefined {
 		if (this.bands.length > 0) {
 			return this.bands;
 		}
-		if (this.stackMode === StackMode.None || this.series.length < 2) {
+		if (!this.hasStacking() || this.series.length < 2) {
 			return undefined;
 		}
+		// uPlot series are 1-based (index 0 is the timestamp axis).
+		const scaleKeyOf = (seriesIndex: number): string =>
+			this.series[seriesIndex - 1].props.scaleKey;
+		const bands = buildFillBands(
+			this.series.length + 1,
+			(seriesIndex) =>
+				this.getStackMode(scaleKeyOf(seriesIndex)) === StackMode.None,
+			scaleKeyOf,
+		);
+		return bands.length > 0 ? bands : undefined;
+	}
+
+	/** Unit and decimals of each value scale, in axis order; the source of truth for tooltips and legends. */
+	getScaleFormats(): Record<string, ScaleFormat> {
+		const formats: Record<string, ScaleFormat> = {};
+		Object.values(this.axes).forEach(({ props }) => {
+			if (props.scaleKey !== X_SCALE_KEY) {
+				formats[props.scaleKey] = {
+					label: props.title,
+					unit: props.yAxisUnit,
+					decimalPrecision: props.decimalPrecision,
+				};
+			}
+		});
+		return formats;
+	}
+
+	private hasMultipleValueAxes(): boolean {
 		return (
-			this.series
-				.slice(0, -1)
-				// uPlot series are 1-based (index 0 is the timestamp axis).
-				.map((_, index) => ({ series: [index + 1, index + 2] as [number, number] }))
+			Object.values(this.axes).filter(
+				({ props }) => props.scaleKey !== X_SCALE_KEY && props.show !== false,
+			).length > 1
 		);
 	}
 
@@ -421,11 +464,15 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 	getLegendItems(): Record<number, LegendItem> {
 		const { visibleStoredLabels, hiddenStoredLabels, hasActivePreference } =
 			this.getVisibilityResolutionState();
+		const scaleFormats = this.hasMultipleValueAxes()
+			? this.getScaleFormats()
+			: {};
 
 		return this.series.reduce(
 			(acc, s: UPlotSeriesBuilder, index: number) => {
 				const seriesConfig = s.getConfig();
 				const label = seriesConfig.label ?? '';
+				const unit = scaleFormats[seriesConfig.scale ?? '']?.unit;
 				// +1 because uPlot series 0 is x-axis/time; data series are at 1, 2, ... (also matches stored visibility[0]=time, visibility[1]=first data, ...)
 				const seriesIndex = index + 1;
 				const show = resolveSeriesVisibility({
@@ -441,6 +488,7 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 					color: seriesConfig.stroke,
 					label,
 					show,
+					...(unit && { unit }),
 				};
 
 				return acc;
@@ -511,7 +559,7 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 			}),
 		];
 		config.axes = Object.entries(this.axes).map(([scaleKey, axis]) => {
-			if (scaleKey !== 'y' || this.stackMode !== StackMode.Percent) {
+			if (this.getStackMode(scaleKey) !== StackMode.Percent) {
 				return axis.getConfig();
 			}
 			// Ticks read as percentages; the panel unit still applies to tooltips and

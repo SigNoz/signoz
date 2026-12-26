@@ -28,6 +28,8 @@ export interface ScatterStoryProps {
 	withZeros: boolean;
 	shape: Shape;
 	thresholds: boolean;
+	/** Names each axis beside its ticks. */
+	axisTitles: boolean;
 	pointSize: number;
 	/** 0–1. */
 	fillOpacity: number;

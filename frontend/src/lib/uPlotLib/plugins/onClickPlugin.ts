@@ -1,5 +1,6 @@
 import { themeColors } from 'constants/theme';
 import { generateColor } from 'lib/uPlotLib/utils/generateColor';
+import { PRIMARY_SCALE_KEY } from 'lib/uPlotV2/constants';
 import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 
 function isSeriesValueValid(seriesValue: number | undefined | null): boolean {
@@ -54,7 +55,10 @@ function getPreferredSeriesIndex(
 		const seriesValue = series?.[timestampIndex];
 
 		if (isSeriesValueValid(seriesValue) && u.series[i].show !== false) {
-			const yPx = u.valToPos(seriesValue as number, 'y');
+			const yPx = u.valToPos(
+				seriesValue as number,
+				u.series[i].scale ?? PRIMARY_SCALE_KEY,
+			);
 			const diff = Math.abs(yPx - top);
 			if (diff < closestPixelDiff) {
 				closestPixelDiff = diff;

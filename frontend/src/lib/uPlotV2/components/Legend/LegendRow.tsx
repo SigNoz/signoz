@@ -1,11 +1,13 @@
 import { KeyboardEvent, memo, MouseEvent, useCallback } from 'react';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
+import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
 import { LegendItem } from 'lib/uPlotV2/config/types';
 import CopyButton from 'periscope/components/CopyButton/CopyButton';
 
 import { LegendAction, OnLegendAction } from '../types';
+import { legendUnitSuffix } from './utils';
 
 import styles from './LegendRow.module.scss';
 
@@ -131,7 +133,23 @@ function LegendRow({
 				data-testid={`legend-marker-${seriesIndex}`}
 			/>
 			<Tooltip title={label} side="top">
-				<span className={styles.label}>{label}</span>
+				<span className={styles.label}>
+					{label}
+					{/* Inside the label so it truncates with it and the hover actions mask it the same way. */}
+					{item.unit && (
+						<Typography
+							variant="code"
+							size="small"
+							weight="regular"
+							color="tertiary"
+							as="span"
+							// Inherits the label's single line; `wrap` let the suffix drop under it.
+							textOverflow="visible"
+						>
+							{legendUnitSuffix(item.unit)}
+						</Typography>
+					)}
+				</span>
 			</Tooltip>
 			<div className={styles.actions}>
 				<Tooltip title={scopeActionLabel} side="top">

@@ -4,6 +4,7 @@ import {
 	DrawStyle,
 } from 'lib/uPlotV2/config/types';
 import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
+import { axisTitlesDrawHook } from 'lib/uPlotV2/hooks/axisTitlesDrawHook';
 import type { ThresholdsDrawHookOptions } from 'lib/uPlotV2/hooks/types';
 import {
 	applyScatterPlugin,
@@ -164,7 +165,7 @@ export function buildScatterConfig({
 	builder.addAxis({
 		scaleKey: 'x',
 		side: 2,
-		label: x.label || undefined,
+		title: x.label || undefined,
 		isDarkMode,
 		isTimeAxis: false,
 		yAxisUnit: x.unit ?? '',
@@ -176,13 +177,16 @@ export function buildScatterConfig({
 	builder.addAxis({
 		scaleKey: 'y',
 		side: 3,
-		label: y.label || undefined,
+		title: y.label || undefined,
 		isDarkMode,
 		yAxisUnit: y.unit ?? '',
 		decimalPrecision,
 		isLogScale: yDistribution.distribution !== DistributionType.Linear,
 		...getLogAxisTicks(yDistribution),
 	});
+	if (x.label || y.label) {
+		builder.addHook('draw', axisTitlesDrawHook);
+	}
 
 	series.forEach((entry) => {
 		builder.addSeries({

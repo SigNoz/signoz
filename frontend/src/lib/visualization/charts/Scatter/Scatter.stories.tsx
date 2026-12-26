@@ -20,6 +20,7 @@ function ScatterStory(props: ScatterStoryProps): JSX.Element {
 		yScale,
 		sized,
 		thresholds,
+		axisTitles,
 		pointSize,
 		fillOpacity,
 		width,
@@ -37,18 +38,29 @@ function ScatterStory(props: ScatterStoryProps): JSX.Element {
 				isDarkMode,
 				x: {
 					unit: 'reqps',
+					label: axisTitles ? 'Throughput' : undefined,
 					scale: xScale,
 					thresholds: thresholds ? X_THRESHOLDS : undefined,
 				},
 				y: {
 					unit: 'ms',
+					label: axisTitles ? 'p99 latency' : undefined,
 					scale: yScale,
 					thresholds: thresholds ? Y_THRESHOLDS : undefined,
 				},
 				pointSize: { fixed: pointSize, min: 4, max: pointSize * 4 },
 				fillOpacity,
 			}),
-		[series, isDarkMode, xScale, yScale, pointSize, fillOpacity, thresholds],
+		[
+			series,
+			isDarkMode,
+			xScale,
+			yScale,
+			pointSize,
+			fillOpacity,
+			thresholds,
+			axisTitles,
+		],
 	);
 
 	const data = useMemo(() => prepareScatterChartData(series), [series]);
@@ -97,6 +109,7 @@ const meta = {
 		withZeros: false,
 		shape: 'spread',
 		thresholds: false,
+		axisTitles: false,
 		pointSize: 6,
 		fillOpacity: 0.7,
 		width: 800,
@@ -152,6 +165,11 @@ export const SameX: Story = {
 /** Labelled lines on both axes; each scale stretches to include its line. */
 export const Thresholds: Story = {
 	args: { groups: 3, pointsPerGroup: 40, thresholds: true },
+};
+
+/** Muted titles: x level under its ticks, y rotated beside them. */
+export const AxisTitles: Story = {
+	args: { groups: 3, pointsPerGroup: 40, axisTitles: true },
 };
 
 /** Perf harness: raise `pointsPerGroup` and read the draw time under the chart. */

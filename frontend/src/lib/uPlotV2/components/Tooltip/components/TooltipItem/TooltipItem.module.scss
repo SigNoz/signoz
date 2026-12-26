@@ -12,6 +12,16 @@
 	}
 }
 
+// Heads the rows of one axis when the tooltip spans several.
+.uplotTooltipGroupLabel {
+	padding: 0 var(--spacing-3) var(--spacing-1);
+
+	&[data-has-divider='true'] {
+		padding-top: var(--spacing-2);
+		border-top: 1px solid var(--l2-border);
+	}
+}
+
 // Matches the legend row's marker.
 .uplotTooltipItemMarker {
 	border-radius: var(--radius);
