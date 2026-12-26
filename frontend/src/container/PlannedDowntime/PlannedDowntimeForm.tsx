@@ -28,8 +28,6 @@ import { AxiosError } from 'axios';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { ModalButtonWrapper } from 'container/PipelinePage/PipelineListsView/styles';
 import dayjs from 'dayjs';
-import timezone from 'dayjs/plugin/timezone';
-import utc from 'dayjs/plugin/utc';
 import { useNotifications } from 'hooks/useNotifications';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import AuthZSelect from 'lib/authz/components/AuthZSelect/AuthZSelect';
@@ -44,6 +42,8 @@ import { AlertRuleTags } from './AlertRuleTags';
 import {
 	getAlertOptionsFromIds,
 	getDurationInfo,
+	getPickerDate,
+	getScheduleTime,
 	isScheduleRecurring,
 	recurrenceOptions,
 	recurrenceOptionWithSubmenu,
@@ -55,8 +55,6 @@ import { usePlannedDowntimeFormPermissions } from './usePlannedDowntimeFormPermi
 import { RadioGroup } from '@signozhq/ui/radio-group';
 
 dayjs.locale('en');
-dayjs.extend(utc);
-dayjs.extend(timezone);
 
 const TIME_FORMAT = DATE_TIME_FORMATS.TIME;
 const DATE_FORMAT = DATE_TIME_FORMATS.ORDINAL_DATE;
@@ -180,8 +178,18 @@ export function PlannedDowntimeForm(
 				name: values.name,
 				scope: values.scope,
 				schedule: {
-					startTime: startTime.format(),
-					endTime: values.endTime?.format(),
+					startTime: getScheduleTime(
+						startTime,
+						timezone,
+						initialValues.schedule?.startTime,
+					),
+					endTime: values.endTime
+						? getScheduleTime(
+								values.endTime,
+								timezone,
+								initialValues.schedule?.endTime,
+							)
+						: undefined,
 					timezone,
 					recurrence: values.recurrence,
 				},
@@ -211,6 +219,7 @@ export function PlannedDowntimeForm(
 		},
 		[
 			initialValues.id,
+			initialValues.schedule,
 			isEditMode,
 			notifications,
 			refetchAllSchedules,
@@ -230,34 +239,6 @@ export function PlannedDowntimeForm(
 				: undefined;
 
 		await saveHandler({ ...values, recurrence });
-	};
-
-	const handleFormData = (data: Partial<PlannedDowntimeFormData>): void => {
-		const { startTime, endTime, timezone } = data;
-		const update: Partial<PlannedDowntimeFormData> = {};
-
-		// If the set timezone doesn't match, update it.
-		if (
-			startTime &&
-			timezone &&
-			startTime.format() !== startTime.tz(timezone, true).format()
-		) {
-			update.startTime = startTime.tz(timezone, true);
-		}
-		if (
-			endTime &&
-			timezone &&
-			endTime.format() !== endTime.tz(timezone, true).format()
-		) {
-			update.endTime = endTime.tz(timezone, true);
-		}
-
-		if (!isEmpty(update)) {
-			data = { ...data, ...update };
-			form.setFieldsValue({ ...update });
-		}
-
-		setFormData(data);
 	};
 
 	const handleOk = async (): Promise<void> => {
@@ -296,10 +277,10 @@ export function PlannedDowntimeForm(
 			alertRuleScope:
 				isEditMode && initialAlertIds.length === 0 ? 'all' : 'specific',
 			startTime: schedule?.startTime
-				? dayjs(schedule.startTime).tz(schedule.timezone)
+				? getPickerDate(schedule.startTime, schedule.timezone)
 				: null,
 			endTime: schedule?.endTime
-				? dayjs(schedule.endTime).tz(schedule.timezone)
+				? getPickerDate(schedule.endTime, schedule.timezone)
 				: null,
 			recurrence: {
 				...schedule?.recurrence,
@@ -398,7 +379,7 @@ export function PlannedDowntimeForm(
 				onValuesChange={(): void => {
 					setRecurrenceType(form.getFieldValue('recurrence')?.repeatType as string);
 					setAlertRuleScope(form.getFieldValue('alertRuleScope') as AlertRuleScope);
-					handleFormData(form.getFieldsValue());
+					setFormData(form.getFieldsValue());
 				}}
 				autoComplete="off"
 			>
@@ -472,7 +453,12 @@ export function PlannedDowntimeForm(
 						</Form.Item>
 					)}
 				<Form.Item label="Timezone" name="timezone" rules={requiredFieldRule}>
-					<Select options={TZ_OPTIONS} placeholder="Select timezone" showSearch />
+					<Select
+						options={TZ_OPTIONS}
+						placeholder="Select timezone"
+						showSearch
+						data-testid="downtime-timezone"
+					/>
 				</Form.Item>
 				<Form.Item
 					label="Ends on"

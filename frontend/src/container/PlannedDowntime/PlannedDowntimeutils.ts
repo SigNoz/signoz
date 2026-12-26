@@ -11,12 +11,62 @@ import type { ErrorType } from 'api/generatedAPIInstance';
 import { AxiosError } from 'axios';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import dayjs, { Dayjs } from 'dayjs';
+import utc from 'dayjs/plugin/utc';
 import { isEmpty } from 'lodash-es';
 
 import type { DowntimeAlertOption } from './types';
 import APIError from 'types/api/error';
 
+dayjs.extend(utc);
+
 type DateTimeString = string | null | undefined;
+
+const WALL_CLOCK_FORMAT = 'YYYY-MM-DDTHH:mm:ss';
+
+/**
+ * The wall clock in `timezone` at `moment`, held as a UTC date. Read through Intl:
+ * dayjs's `tz()` can be an hour off near a clock change of the browser's own timezone.
+ */
+const getWallClock = (moment: Dayjs, timezone: string): Dayjs =>
+	// The Swedish locale prints an ISO 8601 date and time.
+	dayjs.utc(moment.toDate().toLocaleString('sv-SE', { timeZone: timezone }));
+
+/** `savedTime` as the date picker shows it: the wall clock in `timezone`, as a local date. */
+export const getPickerDate = (savedTime: string, timezone: string): Dayjs =>
+	dayjs(getWallClock(dayjs(savedTime), timezone).format(WALL_CLOCK_FORMAT));
+
+/**
+ * RFC 3339 time at which clocks in `timezone` show the wall clock of `date`. A saved
+ * time that already shows it is returned as is, so an unchanged field never moves.
+ */
+export const getScheduleTime = (
+	date: Dayjs,
+	timezone: string,
+	savedTime?: string,
+): string => {
+	if (savedTime && getPickerDate(savedTime, timezone).isSame(date, 'second')) {
+		return savedTime;
+	}
+
+	const wallClock = dayjs.utc(date.format(WALL_CLOCK_FORMAT));
+	const getOffset = (moment: Dayjs): number =>
+		getWallClock(moment, timezone).diff(moment, 'minute');
+	const isShownAt = (moment: Dayjs): boolean =>
+		getWallClock(moment, timezone).isSame(wallClock);
+
+	// Clocks can change on this day. The offset from before the change gives the first
+	// pass of an hour that clocks repeat, and moves an hour that they skip forward.
+	const before = wallClock.subtract(
+		getOffset(wallClock.subtract(1, 'day')),
+		'minute',
+	);
+	const after = wallClock.subtract(getOffset(wallClock.add(1, 'day')), 'minute');
+	const moment = !isShownAt(before) && isShownAt(after) ? after : before;
+
+	return getWallClock(moment, timezone)
+		.utcOffset(getOffset(moment), true)
+		.format();
+};
 
 export const getDuration = (
 	startTime: DateTimeString,
@@ -47,12 +97,11 @@ export const formatDateTime = (
 		return 'N/A';
 	}
 
-	let dt = dayjs(dateTimeString);
-	if (timezone) {
-		dt = dt.tz(timezone);
-	}
+	const dt = dayjs(dateTimeString);
 
-	return dt.format(DATE_TIME_FORMATS.MONTH_DATETIME);
+	return (timezone ? getWallClock(dt, timezone) : dt).format(
+		DATE_TIME_FORMATS.MONTH_DATETIME,
+	);
 };
 
 /**

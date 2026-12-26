@@ -4,7 +4,14 @@ import type {
 	AuthtypesTransactionDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { updateDowntimeScheduleByID } from 'api/generated/services/downtimeschedules';
-import { render, screen, userEvent, waitFor, within } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from 'tests/test-utils';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import {
@@ -170,6 +177,59 @@ describe('PlannedDowntimeForm seeding', () => {
 		);
 
 		expect(screen.getByTestId('downtime-name')).toHaveValue('Upgrade');
+	});
+});
+
+describe('PlannedDowntimeForm schedule times', () => {
+	beforeEach(() => {
+		server.use(setupAuthzAdmin());
+	});
+
+	afterEach(() => {
+		server.resetHandlers();
+	});
+
+	it('keeps the clock times when the timezone changes on the day of a clock change', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(
+			<FormHarness
+				initialValues={createMockDowntime({
+					id: 'd1',
+					name: 'Nightly',
+					schedule: {
+						timezone: 'UTC',
+						startTime: '2027-03-14T03:00:00Z',
+						endTime: '2027-03-14T05:00:00Z',
+					},
+				})}
+			/>,
+		);
+
+		await waitFor(() =>
+			expect(screen.getByTestId('downtime-save')).toHaveAttribute(
+				'aria-disabled',
+				'false',
+			),
+		);
+		await user.click(
+			within(screen.getByTestId('downtime-timezone')).getByRole('combobox'),
+		);
+		await user.paste('America/New_York');
+		await user.click(await screen.findByTitle('America/New_York'));
+		await user.click(screen.getByTestId('downtime-save'));
+
+		await waitFor(() =>
+			expect(jest.mocked(updateDowntimeScheduleByID)).toHaveBeenCalledWith(
+				{ id: 'd1' },
+				expect.objectContaining({
+					schedule: expect.objectContaining({
+						timezone: 'America/New_York',
+						startTime: '2027-03-14T03:00:00-04:00',
+						endTime: '2027-03-14T05:00:00-04:00',
+					}),
+				}),
+			),
+		);
 	});
 });
 
