@@ -1,5 +1,6 @@
 import { rest } from 'msw';
 import { AI_API_PATH } from 'api/AIAPIInstance';
+import { clearDrafts } from 'container/AIAssistant/store/useAIAssistantDraftsStore';
 import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
 import type { ConversationStreamState } from 'container/AIAssistant/types';
 import {
@@ -133,6 +134,7 @@ export const nozMocks = defineStoryMocks({
 			.threads.map((thread) => thread.threadId)
 			.reverse();
 		useAIAssistantOpenConversationsStore.setState({ threadIds: openThreadIds });
+		clearDrafts();
 
 		// The store is a singleton another story's mocks may have seeded, so
 		// only this module's own streams are replaced.
