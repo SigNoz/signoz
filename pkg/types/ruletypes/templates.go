@@ -18,6 +18,7 @@ import (
 	texttpl "text/template"
 
 	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
 )
 
 // this file contains all the methods and structs
@@ -115,7 +116,7 @@ func NewTemplateExpander(
 				return htmltpl.HTML(text)
 			},
 			"match":   regexp.MatchString,
-			"title":   cases.Title,
+			"title":   cases.Title(language.Und, cases.NoLower).String,
 			"toUpper": strings.ToUpper,
 			"toLower": strings.ToLower,
 			"sortByLabel": func(label string, v tmplQueryResults) tmplQueryResults {
