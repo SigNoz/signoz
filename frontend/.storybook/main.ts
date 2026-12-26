@@ -66,7 +66,7 @@ const isExcluded = (plugin: PluginOption): boolean =>
 const config: StorybookConfig = {
 	framework: '@storybook/react-vite',
 	stories: ['../src/storybook/docs/**/*.mdx', '../src/**/*.stories.@(ts|tsx)'],
-	// `../public` carries the fonts, icons and i18n bundles the app expects at
+	// `../public` carries the favicon and i18n bundles the app expects at
 	// the root; `./public` carries the msw worker, which must not ship in a
 	// production build.
 	staticDirs: ['../public', './public'],
