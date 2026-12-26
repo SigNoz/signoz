@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/huandu/go-sqlbuilder"
 	"golang.org/x/exp/maps"
 
+	"github.com/SigNoz/signoz/pkg/cache"
 	"github.com/SigNoz/signoz/pkg/clickhousesql"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory"
@@ -22,6 +24,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/telemetryschema/metricstelemetryschema"
 	"github.com/SigNoz/signoz/pkg/telemetryschema/tracestelemetryschema"
 	"github.com/SigNoz/signoz/pkg/telemetrystore"
+	"github.com/SigNoz/signoz/pkg/types/cachetypes"
 	"github.com/SigNoz/signoz/pkg/types/ctxtypes"
 	"github.com/SigNoz/signoz/pkg/types/featuretypes"
 	"github.com/SigNoz/signoz/pkg/types/instrumentationtypes"
@@ -66,16 +69,37 @@ type telemetryMetaStore struct {
 	relatedMetadataTblName         string
 	columnEvolutionMetadataTblName string
 
-	storage            qbtypes.Storage
-	fl                 flagger.Flagger
-	jsonColumnMetadata map[telemetrytypes.Signal]map[telemetrytypes.FieldContext]telemetrytypes.JSONColumnMetadata
-	now                func() time.Time
+	storage                qbtypes.Storage
+	fl                     flagger.Flagger
+	cache                  cache.Cache
+	temporalityCacheConfig TemporalityCacheConfig
+	temporalityInFlight    sync.Map
+	jsonColumnMetadata     map[telemetrytypes.Signal]map[telemetrytypes.FieldContext]telemetrytypes.JSONColumnMetadata
+	now                    func() time.Time
+}
+
+// TelemetryMetaStoreOption configures optional behavior on telemetryMetaStore.
+type TelemetryMetaStoreOption func(*telemetryMetaStore)
+
+// WithCache enables cache-aside lookups for metric temporality and type metadata.
+func WithCache(c cache.Cache) TelemetryMetaStoreOption {
+	return func(t *telemetryMetaStore) {
+		t.cache = c
+	}
+}
+
+// WithTemporalityCacheConfig overrides the default soft/hard TTL and jitter settings.
+func WithTemporalityCacheConfig(cfg TemporalityCacheConfig) TelemetryMetaStoreOption {
+	return func(t *telemetryMetaStore) {
+		t.temporalityCacheConfig = cfg
+	}
 }
 
 func NewTelemetryMetaStore(
 	settings factory.ProviderSettings,
 	telemetrystore telemetrystore.TelemetryStore,
 	fl flagger.Flagger,
+	opts ...TelemetryMetaStoreOption,
 ) telemetrytypes.MetadataStore {
 	metadataSettings := factory.NewScopedProviderSettings(settings, "github.com/SigNoz/signoz/pkg/telemetrymetadata")
 
@@ -109,9 +133,16 @@ func NewTelemetryMetaStore(
 				},
 			},
 		},
-		fl:      fl,
-		storage: NewStorage(),
-		now:     time.Now,
+		fl:                     fl,
+		temporalityCacheConfig: defaultTemporalityCacheConfig(),
+		storage:                NewStorage(),
+		now:                    time.Now,
+	}
+
+	for _, opt := range opts {
+		if opt != nil {
+			opt(t)
+		}
 	}
 
 	return t
@@ -2030,6 +2061,81 @@ func (t *telemetryMetaStore) FetchTemporalityAndTypeMulti(ctx context.Context, o
 	}
 
 	reductionEnabled := t.fl.BooleanOrEmpty(ctx, flagger.FeatureEnableMetricsReduction, featuretypes.NewFlaggerEvaluationContext(orgID))
+
+	if t.cache == nil {
+		return t.fetchTemporalityAndTypeMultiFromDB(ctx, orgID, queryTimeRangeStartTs, queryTimeRangeEndTs, reductionEnabled, metricNames...)
+	}
+
+	uniqueNames := make([]string, 0, len(metricNames))
+	seen := make(map[string]struct{}, len(metricNames))
+	for _, metricName := range metricNames {
+		if _, ok := seen[metricName]; !ok {
+			seen[metricName] = struct{}{}
+			uniqueNames = append(uniqueNames, metricName)
+		}
+	}
+
+	keys := make([]string, len(uniqueNames))
+	dests := make([]cachetypes.Cacheable, len(uniqueNames))
+	for i, metricName := range uniqueNames {
+		keys[i] = temporalityCacheKey(reductionEnabled, metricName)
+		dests[i] = &cachedTemporalityEntry{}
+	}
+
+	if err := t.cache.GetMany(ctx, orgID, keys, dests); err != nil {
+		t.logger.WarnContext(ctx, "failed to get metric temporality from cache", errors.Attr(err))
+	}
+
+	now := t.now()
+	temporalities := make(map[string]metrictypes.Temporality, len(uniqueNames))
+	types := make(map[string]metrictypes.Type, len(uniqueNames))
+	reduced := make(map[string]bool)
+	var staleMetrics []string
+	var missedMetrics []string
+
+	for i, metricName := range uniqueNames {
+		if dests[i] != nil {
+			if entry, ok := dests[i].(*cachedTemporalityEntry); ok && now.Before(entry.HardExpiresAt) {
+				temporalities[metricName] = entry.Temporality
+				types[metricName] = entry.Type
+				if entry.Reduced {
+					reduced[metricName] = true
+				}
+				if !now.Before(entry.SoftExpiresAt) {
+					staleMetrics = append(staleMetrics, metricName)
+				}
+				continue
+			}
+		}
+		missedMetrics = append(missedMetrics, metricName)
+	}
+
+	if len(staleMetrics) > 0 {
+		t.refreshTemporalityAsync(ctx, orgID, queryTimeRangeStartTs, queryTimeRangeEndTs, reductionEnabled, staleMetrics)
+	}
+
+	if len(missedMetrics) > 0 {
+		dbTemporalities, dbTypes, dbReduced, err := t.fetchTemporalityAndTypeMultiFromDB(ctx, orgID, queryTimeRangeStartTs, queryTimeRangeEndTs, reductionEnabled, missedMetrics...)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		for _, metricName := range missedMetrics {
+			temporalities[metricName] = dbTemporalities[metricName]
+			types[metricName] = dbTypes[metricName]
+			if dbReduced[metricName] {
+				reduced[metricName] = true
+			}
+		}
+		t.setTemporalityCacheEntries(ctx, orgID, reductionEnabled, missedMetrics, dbTemporalities, dbTypes, dbReduced)
+	}
+
+	return temporalities, types, reduced, nil
+}
+
+func (t *telemetryMetaStore) fetchTemporalityAndTypeMultiFromDB(ctx context.Context, _ valuer.UUID, queryTimeRangeStartTs, queryTimeRangeEndTs uint64, reductionEnabled bool, metricNames ...string) (map[string]metrictypes.Temporality, map[string]metrictypes.Type, map[string]bool, error) {
+	if len(metricNames) == 0 {
+		return make(map[string]metrictypes.Temporality), make(map[string]metrictypes.Type), make(map[string]bool), nil
+	}
 
 	temporalities := make(map[string]metrictypes.Temporality)
 	types := make(map[string]metrictypes.Type)
