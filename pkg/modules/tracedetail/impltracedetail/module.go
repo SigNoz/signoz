@@ -118,8 +118,7 @@ func (m *module) GetTraceAggregations(ctx context.Context, traceID string, req *
 		return nil, err
 	}
 
-	traceDurationNs := uint64(bounds.End.UnixNano()) - uint64(bounds.Start.UnixNano())
-
+	var traceDurationNs uint64
 	results := make([]spantypes.SpanAggregationResult, 0, len(req.Aggregations))
 	for _, agg := range req.Aggregations {
 		result := spantypes.SpanAggregationResult{Field: agg.Field, Aggregation: agg.Aggregation}
@@ -142,6 +141,12 @@ func (m *module) GetTraceAggregations(ctx context.Context, traceID string, req *
 			durationNs, err2 := m.store.GetSpanDurationByField(ctx, traceID, bounds, agg.Field)
 			if err2 != nil {
 				return nil, err2
+			}
+			if traceDurationNs == 0 {
+				traceDurationNs, err = m.store.GetTraceDuration(ctx, traceID, bounds)
+				if err != nil {
+					return nil, err
+				}
 			}
 			result.Value = make(map[string]uint64, len(durationNs))
 			if traceDurationNs > 0 {
