@@ -117,7 +117,9 @@ const mockProps: WidgetGraphComponentProps = {
 		yAxisUnit: 'none',
 	},
 	queryResponse: {
-		status: 'loading',
+		status: 'pending',
+		isPending: true,
+		isEnabled: true,
 		isLoading: true,
 		isSuccess: false,
 		isError: false,
@@ -136,12 +138,10 @@ const mockProps: WidgetGraphComponentProps = {
 		isRefetching: false,
 		isLoadingError: false,
 		isPlaceholderData: false,
-		isPreviousData: false,
 		isRefetchError: false,
 		isStale: true,
 		data: undefined,
 		refetch: jest.fn(),
-		remove: jest.fn(),
 	},
 	errorMessage: '',
 	headerMenuList: [

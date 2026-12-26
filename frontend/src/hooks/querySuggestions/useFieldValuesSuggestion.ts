@@ -1,4 +1,5 @@
 import {
+	keepPreviousData,
 	QueryKey,
 	useQuery,
 	UseQueryOptions,
@@ -43,8 +44,8 @@ export const getFieldValuesQueryOptions = (
 	queryFn: ({ signal }): Promise<FieldValuesResponse> =>
 		getFieldValueSuggestions(fieldValuesConfig, builderQueryType, signal),
 	select: toFieldValues,
-	cacheTime: FIELD_API_CACHE_TIME,
-	keepPreviousData: true,
+	gcTime: FIELD_API_CACHE_TIME,
+	placeholderData: keepPreviousData,
 });
 
 export const useFieldValuesSuggestion = (

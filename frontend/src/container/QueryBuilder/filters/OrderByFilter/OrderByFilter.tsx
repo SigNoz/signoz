@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { Select, Spin } from 'antd';
 import { useFieldKeysSuggestion } from 'hooks/querySuggestions/useFieldKeysSuggestion';
@@ -44,7 +45,7 @@ export function OrderByFilter({
 		builderQueryType,
 		{
 			enabled: !!query.aggregateAttribute?.key || isRawQuery,
-			keepPreviousData: true,
+			placeholderData: keepPreviousData,
 		},
 	);
 

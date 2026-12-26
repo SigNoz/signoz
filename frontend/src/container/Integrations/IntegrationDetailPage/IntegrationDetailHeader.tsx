@@ -60,19 +60,17 @@ function IntegrationDetailHeader(
 		setIsModalOpen(false);
 	};
 
-	const { mutate, isLoading: isInstallLoading } = useMutation(
-		installIntegration,
-		{
-			onSuccess: () => {
-				onUnInstallSuccess();
-			},
-			onError: () => {
-				notifications.error({
-					message: SOMETHING_WENT_WRONG,
-				});
-			},
+	const { mutate, isPending: isInstallLoading } = useMutation({
+		mutationFn: installIntegration,
+		onSuccess: () => {
+			onUnInstallSuccess();
 		},
-	);
+		onError: () => {
+			notifications.error({
+				message: SOMETHING_WENT_WRONG,
+			});
+		},
+	});
 
 	let latestData: {
 		last_received_ts_ms: number | null;

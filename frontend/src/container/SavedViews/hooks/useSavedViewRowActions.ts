@@ -49,8 +49,8 @@ export function useSavedViewRowActions(
 	// The update replaces the whole spec, so it starts from the stored view, not
 	// the list row, which can be stale. Without read on the view, the list row is
 	// the only copy there is.
-	const { mutateAsync: renameSavedView, isLoading: isRenaming } = useMutation(
-		async ({
+	const { mutateAsync: renameSavedView, isPending: isRenaming } = useMutation({
+		mutationFn: async ({
 			view,
 			displayName,
 		}: {
@@ -78,8 +78,8 @@ export function useSavedViewRowActions(
 				},
 			);
 		},
-	);
-	const { mutateAsync: deleteSavedView, isLoading: isDeleting } =
+	});
+	const { mutateAsync: deleteSavedView, isPending: isDeleting } =
 		useDeleteSavedView();
 
 	const copyViewLink = useCallback(

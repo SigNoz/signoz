@@ -30,8 +30,12 @@ function AllErrors(): JSX.Element {
 	const isLoadingQueries = useAllErrorsQueryState((s) => s.isFetching);
 	const setIsCancelled = useAllErrorsQueryState((s) => s.setIsCancelled);
 	const handleCancelQuery = useCallback(() => {
-		queryClient.cancelQueries(['getAllErrors']);
-		queryClient.cancelQueries(['getErrorCounts']);
+		queryClient.cancelQueries({
+			queryKey: ['getAllErrors'],
+		});
+		queryClient.cancelQueries({
+			queryKey: ['getErrorCounts'],
+		});
 		setIsCancelled(true);
 	}, [queryClient, setIsCancelled]);
 

@@ -49,7 +49,7 @@ function CreateServiceAccountModal(): JSX.Element {
 		},
 	});
 
-	const { mutate: createServiceAccount, isLoading: isSubmitting } =
+	const { mutate: createServiceAccount, isPending: isSubmitting } =
 		useCreateServiceAccount({
 			mutation: {
 				onSuccess: async (response) => {

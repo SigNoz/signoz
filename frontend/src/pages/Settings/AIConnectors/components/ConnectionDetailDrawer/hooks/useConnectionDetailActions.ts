@@ -154,9 +154,9 @@ export function useConnectionDetailActions(
 	return {
 		detailQuery,
 		detail,
-		isUpdating: updateMutation.isLoading,
-		isTesting: testMutation.isLoading,
-		isRefreshing: refreshMutation.isLoading,
+		isUpdating: updateMutation.isPending,
+		isTesting: testMutation.isPending,
+		isRefreshing: refreshMutation.isPending,
 		runUpdate,
 		handleTest,
 		handleRefresh,

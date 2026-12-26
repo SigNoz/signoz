@@ -46,6 +46,7 @@ import wrenchUrl from '@/assets/Icons/wrench.svg';
 import allInOneUrl from '@/assets/Images/allInOne.svg';
 import allInOneLightModeUrl from '@/assets/Images/allInOneLightMode.svg';
 import perilianBackgroundUrl from '@/assets/Images/perilianBackground.svg';
+import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
 
 import AlertRules from './AlertRules/AlertRules';
 import { defaultChecklistItemsState } from './constants';
@@ -174,11 +175,15 @@ export default function Home(): JSX.Element {
 	};
 
 	// Fetch User Preferences
-	const { refetch: refetchUserPreferences } = useQuery({
+	const userPreferencesQuery = useQuery({
 		queryFn: () => listUserPreferences(),
 		queryKey: ['getUserPreferences'],
 		enabled: true,
 		refetchOnWindowFocus: false,
+	});
+	const { refetch: refetchUserPreferences } = userPreferencesQuery;
+
+	useQueryCallbacks(userPreferencesQuery, {
 		onSuccess: (response) => {
 			if (response.data) {
 				processUserPreferences(response.data);
@@ -193,7 +198,8 @@ export default function Home(): JSX.Element {
 		},
 	});
 
-	const { mutate: updateUserPreference } = useMutation(updateUserPreferenceAPI, {
+	const { mutate: updateUserPreference } = useMutation({
+		mutationFn: updateUserPreferenceAPI,
 		onSuccess: () => {
 			setUpdatingUserPreferences(false);
 			void refetchUserPreferences();

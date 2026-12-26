@@ -219,10 +219,10 @@ export function useVolumeControlConfig({
 		save,
 		remove: removeRule,
 		isSaving:
-			createMutation.isLoading ||
-			updateMutation.isLoading ||
-			deleteMutation.isLoading,
-		isRemoving: deleteMutation.isLoading,
+			createMutation.isPending ||
+			updateMutation.isPending ||
+			deleteMutation.isPending,
+		isRemoving: deleteMutation.isPending,
 		hasExistingRule: !!existingRuleId,
 		isSaveDisabled: mode !== 'all' && labels.length === 0,
 	};

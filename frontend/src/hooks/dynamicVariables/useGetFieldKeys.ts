@@ -1,4 +1,8 @@
-import { useQuery, UseQueryResult } from '@tanstack/react-query';
+import {
+	keepPreviousData,
+	useQuery,
+	UseQueryResult,
+} from '@tanstack/react-query';
 import { getFieldKeys } from 'api/dynamicVariables/getFieldKeys';
 import { SuccessResponseV2 } from 'types/api';
 import { FieldKeyResponse } from 'types/api/dynamicVariables/getFieldKeys';
@@ -31,5 +35,5 @@ export const useGetFieldKeys = ({
 		queryFn: () => getFieldKeys(signal, name),
 		enabled,
 		// Keep prior keys during a search refetch so the dropdown doesn't blank out.
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 	});

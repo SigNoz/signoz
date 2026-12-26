@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import dashboardVariablesQuery from 'api/dashboard/variables/dashboardVariablesQuery';
@@ -11,6 +11,7 @@ import {
 import type { AppState } from 'store/reducers';
 import { isRetryableError } from 'utils/errorUtils';
 import type { GlobalReducer } from 'types/reducer/globalTime';
+import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
 
 import {
 	signalForApi,
@@ -63,7 +64,7 @@ export function useFetchedVariableOptions(
 		GlobalReducer
 	>((state) => state.globalTime);
 	// Bound cache churn: 0 under auto-refresh so entries don't pile up (V1 parity).
-	const cacheTime = isAutoRefreshDisabled
+	const gcTime = isAutoRefreshDisabled
 		? DASHBOARD_CACHE_TIME
 		: DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED;
 	const {
@@ -90,29 +91,25 @@ export function useFetchedVariableOptions(
 
 	// QUERY — options from the test-run endpoint; selections feed the payload, not the key.
 	const payload = useMemo(() => selectionToPayload(selections), [selections]);
-	const queryResult = useQuery(
-		[
+	const queryResult = useQuery({
+		queryKey: [
 			'dashboard-variable',
 			variable.name,
 			variable.queryValue,
 			variableFetchCycleId,
 		],
-		() =>
+
+		queryFn: () =>
 			dashboardVariablesQuery({
 				query: variable.queryValue,
 				variables: payload,
 			}),
-		{
-			enabled: variable.type === 'QUERY' && canFetch,
-			refetchOnWindowFocus: false,
-			cacheTime,
-			keepPreviousData: true,
-			onSettled: (_, error) =>
-				error
-					? onVariableFetchFailure(variable.name)
-					: onVariableFetchComplete(variable.name),
-		},
-	);
+
+		enabled: variable.type === 'QUERY' && canFetch,
+		refetchOnWindowFocus: false,
+		gcTime,
+		placeholderData: keepPreviousData,
+	});
 
 	// DYNAMIC — telemetry field values scoped by sibling dynamics via `existingQuery`
 	// (fed to the fetcher only, not the key — see DynamicSelector history).
@@ -120,15 +117,16 @@ export function useFetchedVariableOptions(
 		() => buildExistingDynamicVariableQuery(variables, selections, variable.name),
 		[variables, selections, variable.name],
 	);
-	const dynamicResult = useQuery(
-		[
+	const dynamicResult = useQuery({
+		queryKey: [
 			'dashboard-variable-dynamic',
 			variable.name,
 			variable.dynamicSignal,
 			variable.dynamicAttribute,
 			variableFetchCycleId,
 		],
-		() =>
+
+		queryFn: () =>
 			getFieldValues(
 				signalForApi(variable.dynamicSignal),
 				variable.dynamicAttribute,
@@ -137,18 +135,21 @@ export function useFetchedVariableOptions(
 				maxTime,
 				existingQuery || undefined,
 			),
-		{
-			enabled:
-				variable.type === 'DYNAMIC' && !!variable.dynamicAttribute && canFetch,
-			refetchOnWindowFocus: false,
-			cacheTime,
-			keepPreviousData: true,
-			onSettled: (_, error) =>
-				error
-					? onVariableFetchFailure(variable.name)
-					: onVariableFetchComplete(variable.name),
-		},
-	);
+
+		enabled:
+			variable.type === 'DYNAMIC' && !!variable.dynamicAttribute && canFetch,
+
+		refetchOnWindowFocus: false,
+		gcTime,
+		placeholderData: keepPreviousData,
+	});
+
+	const fetchCallbacks = {
+		onSuccess: (): void => onVariableFetchComplete(variable.name),
+		onError: (): void => onVariableFetchFailure(variable.name),
+	};
+	useQueryCallbacks(queryResult, fetchCallbacks);
+	useQueryCallbacks(dynamicResult, fetchCallbacks);
 
 	const queryOptions = useMemo(
 		() => sortValuesByOrder(queryResult.data ?? [], variable.sort).map(String),

@@ -82,7 +82,7 @@ function EditKeyModal({ keyItem }: EditKeyModalProps): JSX.Element {
 			false;
 	const canUpdate = !isAuthZLoading && !isUpdateDenied;
 
-	const { mutate: updateKey, isLoading: isSaving } = useUpdateServiceAccountKey({
+	const { mutate: updateKey, isPending: isSaving } = useUpdateServiceAccountKey({
 		mutation: {
 			onSuccess: async () => {
 				toast.success('Key updated successfully');
@@ -103,7 +103,7 @@ function EditKeyModal({ keyItem }: EditKeyModalProps): JSX.Element {
 		},
 	});
 
-	const { mutate: revokeKey, isLoading: isRevoking } =
+	const { mutate: revokeKey, isPending: isRevoking } =
 		useRevokeServiceAccountKey({
 			mutation: {
 				onSuccess: async () => {

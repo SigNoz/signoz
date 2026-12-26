@@ -279,14 +279,14 @@ export function usePanelQuery({
 		// Hold the current page while the next loads (offset re-keys) so the pager doesn't flash.
 		keepPreviousData: isPaginated,
 		// 0 under auto-refresh so time-keyed entries don't accumulate and OOM the tab (V1 parity).
-		cacheTime: isAutoRefreshDisabled
+		gcTime: isAutoRefreshDisabled
 			? DASHBOARD_CACHE_TIME
 			: DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED,
 	});
 
 	const queryClient = useQueryClient();
 	const cancelQuery = useCallback((): void => {
-		void queryClient.cancelQueries(queryKey);
+		void queryClient.cancelQueries({ queryKey: queryKey });
 	}, [queryClient, queryKey]);
 
 	const data = useMemo<PanelQueryData>(
@@ -345,7 +345,7 @@ export function usePanelQuery({
 		// fold the wait in — else the panel body falls through to "No data" mid-load.
 		isLoading: isWaitingOnVariable || response.isLoading,
 		isFetching: isWaitingOnVariable || response.isFetching,
-		isPreviousData: response.isPreviousData,
+		isPreviousData: response.isPlaceholderData,
 		error: response.error ?? null,
 		refetch: response.refetch,
 		cancelQuery,

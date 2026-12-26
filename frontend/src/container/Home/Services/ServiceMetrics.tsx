@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { QueryKey } from '@tanstack/react-query';
+import { keepPreviousData, QueryKey } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { Button, Select, Skeleton, Table } from 'antd';
@@ -171,8 +171,6 @@ function ServiceMetrics({
 		[queries],
 	);
 
-	const [isError, setIsError] = useState(false);
-
 	const queryKey: QueryKey = useMemo(
 		() => [
 			timeRange.startTime,
@@ -235,13 +233,11 @@ function ServiceMetrics({
 			],
 			[globalSelectedInterval, timeRange.endTime, timeRange.startTime],
 		),
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 		enabled: true,
 		refetchOnMount: false,
-		onError: () => {
-			setIsError(true);
-		},
 	});
+	const isError = dataQueries.some((query) => query.isError);
 
 	const isLoading = useMemo(
 		() => dataQueries.some((query) => query.isLoading),

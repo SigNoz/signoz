@@ -9,6 +9,7 @@ import type { ErrorType } from 'api/generatedAPIInstance';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { getScalarResults } from 'pages/DashboardPage/DashboardContainer/queryV5/v5ResponseData';
 import { RowData } from 'pages/MessagingQueues/MessagingQueuesUtils';
+import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
 
 import { getKafkaTableRequest, getKafkaTableRows } from './kafkaTableQuery';
 import { KafkaTableSpec } from './types';
@@ -36,13 +37,18 @@ export function useKafkaTableRows({
 		[spec, startMs, endMs],
 	);
 
-	return useQuery<QueryRangeV5200, ErrorType<RenderErrorResponseDTO>, RowData[]>(
-		{
-			queryKey: [REACT_QUERY_KEY.GET_KAFKA_TABLE_ROWS, request],
-			queryFn: ({ signal }) => queryRangeV5(request, signal),
-			select: (response) => getKafkaTableRows(spec, getScalarResults(response)),
-			enabled,
-			onError,
-		},
-	);
+	const query = useQuery<
+		QueryRangeV5200,
+		ErrorType<RenderErrorResponseDTO>,
+		RowData[]
+	>({
+		queryKey: [REACT_QUERY_KEY.GET_KAFKA_TABLE_ROWS, request],
+		queryFn: ({ signal }) => queryRangeV5(request, signal),
+		select: (response) => getKafkaTableRows(spec, getScalarResults(response)),
+		enabled,
+	});
+
+	useQueryCallbacks(query, { onError });
+
+	return query;
 }

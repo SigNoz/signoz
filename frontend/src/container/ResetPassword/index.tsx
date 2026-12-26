@@ -31,7 +31,7 @@ function ResetPassword({ version }: ResetPasswordProps): JSX.Element {
 
 	const {
 		mutate: resetPassword,
-		isLoading,
+		isPending: isLoading,
 		error: mutationError,
 		reset: resetMutation,
 	} = useResetPassword();

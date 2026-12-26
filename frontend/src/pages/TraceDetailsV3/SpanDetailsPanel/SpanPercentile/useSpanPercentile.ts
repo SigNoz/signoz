@@ -14,6 +14,7 @@ import {
 } from 'pages/TraceDetailsV3/events';
 import { useTraceDetailLogEvent } from 'pages/TraceDetailsV3/hooks/useTraceDetailLogEvent';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
+import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
 
 export interface IResourceAttribute {
 	key: string;
@@ -106,8 +107,9 @@ function useSpanPercentile(selectedSpan: SpanV3): UseSpanPercentileReturn {
 		[selectedSpan.timestamp, selectedTimeRange],
 	);
 
-	const { mutate: updateUserPreferenceMutation } =
-		useMutation(updateUserPreference);
+	const { mutate: updateUserPreferenceMutation } = useMutation({
+		mutationFn: updateUserPreference,
+	});
 
 	const {
 		data: userSelectedResourceAttributes,
@@ -125,13 +127,7 @@ function useSpanPercentile(selectedSpan: SpanV3): UseSpanPercentileReturn {
 		enabled: selectedSpan.attributes !== undefined,
 	});
 
-	const {
-		isLoading: isLoadingData,
-		isFetching: isFetchingData,
-		data,
-		refetch: refetchData,
-		isError: isErrorData,
-	} = useQuery({
+	const percentilesQuery = useQuery({
 		queryFn: () =>
 			getSpanPercentiles({
 				start: startTime || 0,
@@ -149,6 +145,17 @@ function useSpanPercentile(selectedSpan: SpanV3): UseSpanPercentileReturn {
 		],
 		enabled:
 			shouldFetchData && !showResourceAttributesSelector && initialWaitCompleted,
+		gcTime: 0,
+	});
+	const {
+		isLoading: isLoadingData,
+		isFetching: isFetchingData,
+		data,
+		refetch: refetchData,
+		isError: isErrorData,
+	} = percentilesQuery;
+
+	useQueryCallbacks(percentilesQuery, {
 		onSuccess: (response) => {
 			if (response.httpStatusCode !== 200) {
 				return;
@@ -161,8 +168,6 @@ function useSpanPercentile(selectedSpan: SpanV3): UseSpanPercentileReturn {
 				setShouldUpdateUserPreference(false);
 			}
 		},
-		keepPreviousData: false,
-		cacheTime: 0,
 	});
 
 	// 2-second delay before initial fetch

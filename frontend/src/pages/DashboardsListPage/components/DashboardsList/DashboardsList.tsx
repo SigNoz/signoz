@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import logEvent from 'api/common/logEvent';
 import { useListDashboardsForUserV2 } from 'api/generated/services/dashboard';
@@ -176,7 +177,7 @@ function DashboardsList(): JSX.Element {
 		error,
 		refetch,
 	} = useListDashboardsForUserV2(listParams, {
-		query: { keepPreviousData: true, enabled: canList },
+		query: { placeholderData: keepPreviousData, enabled: canList },
 	});
 
 	const apiError = useMemo(

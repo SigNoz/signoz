@@ -4,6 +4,7 @@ import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { SuccessResponseV2 } from 'types/api';
 import APIError from 'types/api/error';
 import { FeatureFlagProps } from 'types/api/features/getFeaturesFlags';
+import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
 
 type UseGetFeatureFlag = UseQueryResult<
 	SuccessResponseV2<FeatureFlagProps[]>,
@@ -13,13 +14,17 @@ type UseGetFeatureFlag = UseQueryResult<
 export const useGetFeatureFlag = (
 	onSuccessHandler: (routes: FeatureFlagProps[]) => void,
 	isLoggedIn: boolean,
-): UseGetFeatureFlag =>
-	useQuery<SuccessResponseV2<FeatureFlagProps[]>, APIError>({
+): UseGetFeatureFlag => {
+	const query = useQuery<SuccessResponseV2<FeatureFlagProps[]>, APIError>({
 		queryKey: [REACT_QUERY_KEY.GET_FEATURES_FLAGS],
 		queryFn: () => list(),
-		onSuccess: (data) => {
-			onSuccessHandler(data.data);
-		},
 		retryOnMount: false,
 		enabled: !!isLoggedIn,
 	});
+
+	useQueryCallbacks(query, {
+		onSuccess: (response) => onSuccessHandler(response.data),
+	});
+
+	return query;
+};

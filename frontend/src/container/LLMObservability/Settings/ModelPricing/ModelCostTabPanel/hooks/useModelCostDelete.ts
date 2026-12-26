@@ -30,7 +30,7 @@ export function useModelCostDelete(): UseModelCostDeleteResult {
 	// The rule queued for deletion. Non-null drives the confirm dialog open.
 	const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
 
-	const { mutateAsync: deleteRuleApi, isLoading: isDeleting } =
+	const { mutateAsync: deleteRuleApi, isPending: isDeleting } =
 		useDeleteLLMPricingRule();
 
 	const requestDelete = useCallback((rule: PendingDelete): void => {

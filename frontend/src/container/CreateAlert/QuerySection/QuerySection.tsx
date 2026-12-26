@@ -83,15 +83,17 @@ function QuerySection(): JSX.Element {
 	}, []);
 
 	const handleCancelQuery = useCallback(() => {
-		void queryClient.cancelQueries([REACT_QUERY_KEY.ALERT_RULES_CHART_PREVIEW]);
+		void queryClient.cancelQueries({
+			queryKey: [REACT_QUERY_KEY.ALERT_RULES_CHART_PREVIEW],
+		});
 		setIsCancelled(true);
 	}, [queryClient]);
 
 	const runQueryHandler = useCallback(() => {
 		setIsCancelled(false);
-		void queryClient.invalidateQueries([
-			REACT_QUERY_KEY.ALERT_RULES_CHART_PREVIEW,
-		]);
+		void queryClient.invalidateQueries({
+			queryKey: [REACT_QUERY_KEY.ALERT_RULES_CHART_PREVIEW],
+		});
 		// Reset the source param when the query is changed
 		// Then manually run the query
 		if (source === YAxisSource.DASHBOARDS && didQueryChange) {

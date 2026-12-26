@@ -39,8 +39,8 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 	const errorType = params.get(urlKey.exceptionType);
 	const timestamp = params.get(urlKey.timestamp);
 
-	const { data: nextPrevData, isLoading: isNextPrevLoading } = useQuery(
-		[
+	const { data: nextPrevData, isLoading: isNextPrevLoading } = useQuery({
+		queryKey: [
 			idPayload.errorId,
 			idPayload.groupID,
 			idPayload.timestamp,
@@ -49,15 +49,14 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 			errorType,
 			timestamp,
 		],
-		{
-			queryFn: () =>
-				getNextPrevId({
-					errorID: errorId || idPayload.errorId,
-					groupID: idPayload.groupID,
-					timestamp: timestamp || getNanoSeconds(idPayload.timestamp),
-				}),
-		},
-	);
+
+		queryFn: () =>
+			getNextPrevId({
+				errorID: errorId || idPayload.errorId,
+				groupID: idPayload.groupID,
+				timestamp: timestamp || getNanoSeconds(idPayload.timestamp),
+			}),
+	});
 
 	const errorDetail = idPayload;
 

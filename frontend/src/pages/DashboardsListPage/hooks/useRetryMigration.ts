@@ -46,5 +46,5 @@ export function useRetryMigration(
 		[migrate],
 	);
 
-	return { retryMigration, isMigrating: migrate.isLoading };
+	return { retryMigration, isMigrating: migrate.isPending };
 }
