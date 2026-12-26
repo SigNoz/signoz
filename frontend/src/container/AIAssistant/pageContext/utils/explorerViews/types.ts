@@ -11,6 +11,8 @@ import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 export interface ExplorerView {
 	key: KnownDataViewKeyDTO;
 	signal: KnownDataSignalDTO;
+	/** The only panel an explorer without a panel switch draws; its URL names none. */
+	panelType?: PANEL_TYPES;
 	/** Panels that show the user's columns. */
 	columnPanels?: PANEL_TYPES[];
 	/** Panels that pin the timestamp column first. */

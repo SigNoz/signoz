@@ -29,12 +29,12 @@ export function useExplorerAssistantContext(
 	const columns = isPreferenceSourcePage(source)
 		? (preferences[source].preferences?.columns ?? [])
 		: [];
-	const viewPanelType = panelType ?? PANEL_TYPES.LIST;
+	const explorerView = EXPLORER_VIEWS[source];
+	const viewPanelType = explorerView?.panelType ?? panelType ?? PANEL_TYPES.LIST;
 	const urlParams = useExplorerUrlParams();
 
 	useAssistantContext({
 		state: () => {
-			const explorerView = EXPLORER_VIEWS[source];
 			if (!explorerView || !enabled) {
 				return null;
 			}
