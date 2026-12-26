@@ -3,6 +3,7 @@ import QuerySearch from 'components/QueryBuilderV2/QueryV2/QuerySearch/QuerySear
 import { combineInitialAndUserExpression } from 'components/QueryBuilderV2/QueryV2/QuerySearch/utils';
 import {
 	getAllEndpointsWidgetData,
+	getEndpointListFilterExpression,
 	getGroupByExpressionFromRowData,
 } from 'container/ApiMonitoring/utils';
 import GridCard from 'container/WidgetCard/Card';
@@ -16,6 +17,7 @@ import { DataSource } from 'types/common/queryBuilder';
 import { ENDPOINT_STATS_EXPRESSION_KEY } from '../../../filterParamKeys';
 import { useApiMonitoringParams } from '../../../queryParams';
 import { SPAN_ATTRIBUTES, VIEWS } from './constants';
+import { useDomainAssistantPath } from './hooks/useDomainAssistantPath';
 import { useFilterExpression } from './hooks/useFilterExpression';
 import { useWidgetQueries } from './hooks/useWidgetQueries';
 
@@ -53,6 +55,17 @@ function AllEndPoints({
 		onBlur: handleFilterBlur,
 	} = useFilterExpression({
 		groupBy,
+	});
+
+	useDomainAssistantPath({
+		domainName,
+		view: VIEWS.ALL_ENDPOINTS,
+		timeRange,
+		filterExpression: getEndpointListFilterExpression(
+			domainName,
+			filterExpression,
+		),
+		groupBy: groupBy.map(({ key }) => key),
 	});
 
 	const allEndpointsWidgetData = useMemo(

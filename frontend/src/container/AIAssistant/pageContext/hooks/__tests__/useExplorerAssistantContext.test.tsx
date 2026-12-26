@@ -13,6 +13,7 @@ import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import {
 	initialQueriesMap,
 	initialQueryAIWithType,
+	initialQueryMeterWithType,
 	PANEL_TYPES,
 } from 'constants/queryBuilder';
 import { QueryParams } from 'constants/query';
@@ -136,6 +137,21 @@ describe('useExplorerAssistantContext', () => {
 
 		expect(explorerView()).toMatchObject({ shape: DataShapeDTO.timeseries });
 		expect(explorerView()?.visibleFields).toBeUndefined();
+	});
+
+	it('sends the meter explorer chart as a time series, though its url names no panel type', () => {
+		renderWithExplorerProviders(
+			<Explorer source={SavedviewtypesSourceDTO.meter} />,
+			explorerUrl(ROUTES.METER_EXPLORER, { query: initialQueryMeterWithType }),
+			DataSource.METRICS,
+		);
+
+		expect(explorerView()).toMatchObject({
+			key: 'metric_chart',
+			shape: DataShapeDTO.timeseries,
+			signal: 'metrics',
+			query: { requestType: 'time_series' },
+		});
 	});
 
 	it('sends the traces list with its pinned timestamp column first', () => {

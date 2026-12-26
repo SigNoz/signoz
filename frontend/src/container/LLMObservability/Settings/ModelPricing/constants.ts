@@ -45,6 +45,15 @@ export const RULE_OPTIONS_LIMIT = 10;
 export const TAB_KEY = 'tab';
 export const MODEL_COSTS_TAB = 'model-costs';
 export const UNPRICED_MODELS_TAB = 'unpriced-models';
+export type ModelPricingTab =
+	| typeof MODEL_COSTS_TAB
+	| typeof UNPRICED_MODELS_TAB;
+
+/** The open tab as the assistant knows it; its keys can't hold a hyphen. */
+export const ASSISTANT_VIEWS: Record<ModelPricingTab, string> = {
+	[MODEL_COSTS_TAB]: 'model_costs',
+	[UNPRICED_MODELS_TAB]: 'unpriced_models',
+};
 
 export const PROVIDER_OPTIONS: SelectItemType[] = [
 	{ type: 'item', value: 'OpenAI', label: 'OpenAI' },

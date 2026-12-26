@@ -12,6 +12,7 @@ import {
 } from 'container/LLMObservability/AttributeMapping/types';
 import { AttributeMappingEditor } from 'container/LLMObservability/AttributeMapping/hooks/useAttributeMappingEditor';
 import { useCanManageAttributeMapping } from 'container/LLMObservability/AttributeMapping/hooks/useCanManageAttributeMapping';
+import { useMapperAssistantPath } from 'container/LLMObservability/AttributeMapping/hooks/useMapperAssistantPath';
 import GroupHeader from './GroupHeader/GroupHeader';
 import GroupHeaderActions from './GroupHeaderActions/GroupHeaderActions';
 import GroupMappers from './GroupMappers/GroupMappers';
@@ -35,6 +36,13 @@ function MappingsTable({
 	const [targetGroupId, setTargetGroupId] = useState<string | null>(null);
 	const drawer = useMapperFormDrawer();
 	const canManage = useCanManageAttributeMapping();
+
+	useMapperAssistantPath({
+		isOpen: drawer.isOpen,
+		groups: editor.groups,
+		groupLocalId: targetGroupId,
+		draft: drawer.draft,
+	});
 
 	const { upsertMapper, removeMapper } = editor;
 

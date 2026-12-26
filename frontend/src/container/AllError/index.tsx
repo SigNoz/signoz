@@ -41,6 +41,7 @@ import { Exception, PayloadProps } from 'types/api/errors/getAll';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { FilterDropdownExtendsProps } from './types';
+import { useExceptionsListAssistantContext } from './useExceptionsListAssistantContext';
 import { useExceptionsStripInfo } from './useExceptionsStripInfo';
 import {
 	extractFilterValues,
@@ -117,6 +118,18 @@ function AllErrors(): JSX.Element {
 
 	const { queries } = useResourceAttribute();
 	const compositeData = useGetCompositeQueryParam();
+	const filters = compositeData?.builder.queryData?.[0]?.filters;
+	const page = Math.floor(getUpdatedOffset / getUpdatedPageSize) + 1;
+
+	useExceptionsListAssistantContext({
+		filters,
+		exceptionType: getUpdatedExceptionType,
+		serviceName: getUpdatedServiceName,
+		orderBy: getUpdatedParams,
+		order: updatedOrder,
+		page,
+		pageSize: getUpdatedPageSize,
+	});
 
 	const setIsFetching = useAllErrorsQueryState((s) => s.setIsFetching);
 	const isCancelled = useAllErrorsQueryState((s) => s.isCancelled);
@@ -135,9 +148,7 @@ function AllErrors(): JSX.Element {
 						orderParam: getUpdatedParams,
 						exceptionType: getUpdatedExceptionType,
 						serviceName: getUpdatedServiceName,
-						tags: convertCompositeQueryToTraceSelectedTags(
-							compositeData?.builder.queryData?.[0]?.filters?.items || [],
-						),
+						tags: convertCompositeQueryToTraceSelectedTags(filters?.items || []),
 					}),
 				enabled: !loading,
 			},
@@ -156,9 +167,7 @@ function AllErrors(): JSX.Element {
 						start: minTime,
 						exceptionType: getUpdatedExceptionType,
 						serviceName: getUpdatedServiceName,
-						tags: convertCompositeQueryToTraceSelectedTags(
-							compositeData?.builder.queryData?.[0]?.filters?.items || [],
-						),
+						tags: convertCompositeQueryToTraceSelectedTags(filters?.items || []),
 					}),
 				enabled: !loading,
 			},
@@ -487,12 +496,8 @@ function AllErrors(): JSX.Element {
 			logEvent('Exception: List page visited', {
 				numberOfExceptions: errorCountResponse?.data?.payload,
 				selectedEnvironments,
-				resourceAttributeUsed: !!(
-					compositeData?.builder.queryData?.[0]?.filters?.items?.length || 0
-				),
-				tags: convertCompositeQueryToTraceSelectedTags(
-					compositeData?.builder.queryData?.[0]?.filters?.items || [],
-				),
+				resourceAttributeUsed: !!(filters?.items?.length || 0),
+				tags: convertCompositeQueryToTraceSelectedTags(filters?.items || []),
 			});
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -515,7 +520,7 @@ function AllErrors(): JSX.Element {
 			pagination={{
 				pageSize: getUpdatedPageSize,
 				responsive: true,
-				current: Math.floor(getUpdatedOffset / getUpdatedPageSize) + 1,
+				current: page,
 				position: ['bottomLeft'],
 				total: errorCountResponse.data?.payload || 0,
 			}}
