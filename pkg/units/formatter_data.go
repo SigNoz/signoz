@@ -2,6 +2,7 @@ package units
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/dustin/go-humanize"
 )
@@ -17,7 +18,24 @@ func (*dataFormatter) Name() string {
 	return "data"
 }
 
+// humanize takes unsigned byte counts. Scale the magnitude first, then
+// restore the sign unless the fractional byte count was truncated to zero.
+func formatSignedData(value float64, unit string, formatMagnitude func(float64, string) string) string {
+	if math.IsInf(value, 0) || math.IsNaN(value) {
+		return fmt.Sprint(value)
+	}
+	formatted := formatMagnitude(math.Abs(value), unit)
+	if value < 0 && formatted != "0 B" && formatted != "0 B/s" {
+		return "-" + formatted
+	}
+	return formatted
+}
+
 func (f *dataFormatter) Format(value float64, unit string) string {
+	return formatSignedData(value, unit, formatDataMagnitude)
+}
+
+func formatDataMagnitude(value float64, unit string) string {
 	switch unit {
 	case "bytes", "By":
 		return humanize.IBytes(uint64(value))
