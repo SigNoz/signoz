@@ -52,14 +52,21 @@ type StoreGetter = () => AIAssistantStore;
 interface SSEStreamCtx {
 	conversationId: string;
 	set: StoreSetter;
-	signal?: AbortSignal;
+	signal: AbortSignal;
 }
 
 // ---------------------------------------------------------------------------
 // Per-conversation AbortControllers
 // ---------------------------------------------------------------------------
 
+/** Tracks a run across its initial request, SSE reads and retry delays. */
 const streamControllers = new Map<string, AbortController>();
+
+/** Writes the text a live run has buffered for its next frame. */
+const streamTextFlushes = new Map<string, () => void>();
+
+// A POST before /cancel settles can get a 409 and reconnect to the stopped execution.
+const pendingCancellations = new Map<string, Promise<unknown>>();
 
 /**
  * Per-conversation retry thunks for the most recent failed turn. Populated by
@@ -85,14 +92,37 @@ function newStreamController(conversationId: string): AbortController {
 	return ctrl;
 }
 
-/**
- * Gracefully disconnects from a conversation's SSE stream:
- * 1. Aborts the HTTP connection (backend execution keeps running).
- * 2. Commits any buffered text as a message so it's not lost.
- * 3. Removes the stream entry.
- *
- * Safe to call even if the conversation is not currently streaming.
- */
+function releaseStreamController(
+	conversationId: string,
+	ctrl: AbortController,
+): void {
+	if (streamControllers.get(conversationId) === ctrl) {
+		streamControllers.delete(conversationId);
+	}
+}
+
+/** Ends a stopped or replaced run the way callers already treat a cancel. */
+function throwIfAborted(signal: AbortSignal): void {
+	if (signal.aborted) {
+		throw new DOMException('The stream was stopped.', 'AbortError');
+	}
+}
+
+async function createThreadForSend(conversationId: string): Promise<string> {
+	const ctrl = newStreamController(conversationId);
+	let threadId: string;
+	try {
+		threadId = await createThread(ctrl.signal);
+	} catch (err) {
+		throwIfAborted(ctrl.signal);
+		throw err;
+	} finally {
+		releaseStreamController(conversationId, ctrl);
+	}
+	throwIfAborted(ctrl.signal);
+	return threadId;
+}
+
 async function fetchAllThreadSummaries(
 	archived: 'true' | 'false',
 ): Promise<ThreadSummary[]> {
@@ -112,11 +142,16 @@ async function fetchAllThreadSummaries(
 	return allThreads;
 }
 
+/**
+ * Keeps all text received before disconnecting. The backend execution keeps
+ * running unless the caller also requests cancellation.
+ */
 function disconnectAndCommit(
 	conversationId: string,
 	set: StoreSetter,
 	get: StoreGetter,
 ): void {
+	streamTextFlushes.get(conversationId)?.();
 	abortStream(conversationId);
 
 	const stream = get().streams[conversationId];
@@ -150,21 +185,56 @@ function disconnectAndCommit(
 // ---------------------------------------------------------------------------
 
 /**
- * Drips a text chunk word-by-word with small random delays to produce a
- * smooth typing effect when large SSE deltas arrive all at once.
+ * Joins streamed text into one write per frame, so the reader never waits on
+ * rendering. A hidden tab pauses frames, so text arriving there is written at
+ * once, and the timer covers frames that stall.
  */
-async function animateDelta(
-	delta: string,
-	onWord: (word: string) => void,
-): Promise<void> {
-	const words = delta.split(/(?<=\s)/);
-	for (const word of words) {
-		// eslint-disable-next-line no-await-in-loop
-		await new Promise<void>((resolve) => {
-			setTimeout(resolve, 12 + Math.random() * 18);
-		});
-		onWord(word);
-	}
+function createTextFrameBuffer(write: (text: string) => void): {
+	append: (text: string) => void;
+	flush: () => void;
+	dispose: () => void;
+} {
+	let pending = '';
+	let frame: number | null = null;
+	let fallback: ReturnType<typeof setTimeout> | null = null;
+
+	const flush = (): void => {
+		if (frame !== null) {
+			cancelAnimationFrame(frame);
+			frame = null;
+		}
+		if (fallback !== null) {
+			clearTimeout(fallback);
+			fallback = null;
+		}
+		if (!pending) {
+			return;
+		}
+		const text = pending;
+		pending = '';
+		write(text);
+	};
+
+	document.addEventListener('visibilitychange', flush);
+
+	return {
+		append: (text: string): void => {
+			pending += text;
+			if (document.visibilityState === 'hidden') {
+				flush();
+				return;
+			}
+			if (frame === null) {
+				frame = requestAnimationFrame(flush);
+				fallback = setTimeout(flush, 100);
+			}
+		},
+		flush,
+		dispose: (): void => {
+			flush();
+			document.removeEventListener('visibilitychange', flush);
+		},
+	};
 }
 
 /**
@@ -256,6 +326,9 @@ function isAutoRetryableError(err: unknown): boolean {
  *
  * Both reset the stream state before re-attempting so a dead execution's
  * partial output isn't concatenated onto the retry.
+ *
+ * Once Stop or a newer run aborts this one, it throws `AbortError` instead of
+ * retrying, failing or finalizing over the newer run's state.
  */
 async function streamWithRetry(
 	conversationId: string,
@@ -264,45 +337,55 @@ async function streamWithRetry(
 ): Promise<void> {
 	let authRetried = false;
 	let autoRetries = 0;
+	const ctrl = newStreamController(conversationId);
 
-	for (;;) {
-		// eslint-disable-next-line no-await-in-loop
-		const executionId = await start();
-		const ctrl = newStreamController(conversationId);
-		try {
-			// eslint-disable-next-line no-await-in-loop
-			await runStreamingLoop(executionId, {
-				conversationId,
-				set,
-				signal: ctrl.signal,
-			});
-			streamControllers.delete(conversationId);
-			return;
-		} catch (err) {
-			streamControllers.delete(conversationId);
-
-			if (err instanceof AuthExpiredError && !authRetried) {
-				authRetried = true;
-			} else if (isAutoRetryableError(err) && autoRetries < MAX_AUTO_RETRIES) {
-				// eslint-disable-next-line no-await-in-loop
-				await delay(AUTO_RETRY_BACKOFF_MS[autoRetries] ?? 1500);
-				autoRetries += 1;
-			} else {
-				if (isAutoRetryableError(err)) {
-					// Auto-retry budget spent — present the failure as manually
-					// retryable so the caller surfaces a Retry button rather than
-					// silently giving up.
-					(err as { retryAction?: RetryActionDTO }).retryAction =
-						RetryActionDTO.manual;
-				}
-				throw err;
-			}
-
-			// Drop partial content/events from the failed attempt before retrying.
-			set((s) => {
-				resetStreamingState(s, conversationId);
-			});
+	try {
+		const cancellation = pendingCancellations.get(conversationId);
+		if (cancellation) {
+			await cancellation;
+			throwIfAborted(ctrl.signal);
 		}
+		for (;;) {
+			try {
+				// eslint-disable-next-line no-await-in-loop
+				const executionId = await start();
+				throwIfAborted(ctrl.signal);
+				// eslint-disable-next-line no-await-in-loop
+				await runStreamingLoop(executionId, {
+					conversationId,
+					set,
+					signal: ctrl.signal,
+				});
+				return;
+			} catch (err) {
+				throwIfAborted(ctrl.signal);
+
+				if (err instanceof AuthExpiredError && !authRetried) {
+					authRetried = true;
+				} else if (isAutoRetryableError(err) && autoRetries < MAX_AUTO_RETRIES) {
+					// eslint-disable-next-line no-await-in-loop
+					await delay(AUTO_RETRY_BACKOFF_MS[autoRetries] ?? 1500);
+					throwIfAborted(ctrl.signal);
+					autoRetries += 1;
+				} else {
+					if (isAutoRetryableError(err)) {
+						// Auto-retry budget spent — present the failure as manually
+						// retryable so the caller surfaces a Retry button rather than
+						// silently giving up.
+						(err as { retryAction?: RetryActionDTO }).retryAction =
+							RetryActionDTO.manual;
+					}
+					throw err;
+				}
+
+				// Drop partial content/events from the failed attempt before retrying.
+				set((s) => {
+					resetStreamingState(s, conversationId);
+				});
+			}
+		}
+	} finally {
+		releaseStreamController(conversationId, ctrl);
 	}
 }
 
@@ -325,152 +408,171 @@ async function runStreamingLoop(
 	ctx: SSEStreamCtx,
 ): Promise<void> {
 	const { conversationId, set, signal } = ctx;
-
-	for await (const event of streamEvents(executionId, signal)) {
-		if (signal?.aborted) {
+	let messageId = '';
+	const text = createTextFrameBuffer((chunk) => {
+		if (signal.aborted) {
 			return;
 		}
-
-		if (event.type === 'status') {
-			set((s) => {
-				const st = s.streams[conversationId];
-				if (st) {
-					st.streamingStatus = event.state;
-				}
-			});
-		} else if (event.type === 'message') {
-			if (event.delta) {
-				// eslint-disable-next-line no-await-in-loop
-				await animateDelta(event.delta, (word) => {
-					set((s) => {
-						const st = s.streams[conversationId];
-						if (st) {
-							appendTextToStream(st, event.messageId, word);
-						}
-					});
-				});
+		set((s) => {
+			const st = s.streams[conversationId];
+			if (st) {
+				appendTextToStream(st, messageId, chunk);
 			}
-			if (event.done) {
+		});
+	});
+	streamTextFlushes.set(conversationId, text.flush);
+
+	try {
+		for await (const event of streamEvents(executionId, signal)) {
+			throwIfAborted(signal);
+
+			// Text waits for the next frame; anything else lands after the text before it.
+			if (event.type !== 'message' || event.messageId !== messageId) {
+				text.flush();
+			}
+
+			if (event.type === 'status') {
 				set((s) => {
 					const st = s.streams[conversationId];
-					if (st && event.actions && event.actions.length > 0) {
-						// MessageActionEventDTO is structurally identical to MessageActionDTO.
-						st.streamingActions = event.actions as MessageActionDTO[];
+					if (st) {
+						st.streamingStatus = event.state;
 					}
 				});
-				// Don't break here — `message.done` marks the end of this
-				// message, not the stream. A clarification/approval event may
-				// follow in the same stream. The loop ends on the explicit
-				// `done` event type (or `approval`/`clarification`, which
-				// pause the stream).
-			}
-		} else if (event.type === 'thinking') {
-			set((s) => {
-				const st = s.streams[conversationId];
-				if (!st) {
-					return;
+			} else if (event.type === 'message') {
+				messageId = event.messageId;
+				if (event.delta) {
+					text.append(event.delta);
 				}
-				const last = st.streamingEvents[st.streamingEvents.length - 1];
-				if (last?.kind === 'thinking') {
-					last.content += event.content;
-				} else {
-					st.streamingEvents.push({
-						kind: 'thinking',
-						content: event.content,
+				if (event.done) {
+					text.flush();
+					set((s) => {
+						const st = s.streams[conversationId];
+						if (st && event.actions && event.actions.length > 0) {
+							// MessageActionEventDTO is structurally identical to MessageActionDTO.
+							st.streamingActions = event.actions as MessageActionDTO[];
+						}
 					});
+					// Don't break here — `message.done` marks the end of this
+					// message, not the stream. A clarification/approval event may
+					// follow in the same stream. The loop ends on the explicit
+					// `done` event type (or `approval`/`clarification`, which
+					// pause the stream).
 				}
-			});
-		} else if (event.type === 'tool_call') {
-			set((s) => {
-				const st = s.streams[conversationId];
-				if (st) {
-					st.streamingEvents.push({
-						kind: 'tool',
-						toolCall: {
-							toolName: event.toolName,
-							input: event.toolInput,
-							done: false,
-							displayText: event.displayText,
-							iconKey: event.iconKey,
-						},
-					});
-				}
-			});
-		} else if (event.type === 'tool_result') {
-			set((s) => {
-				const st = s.streams[conversationId];
-				if (!st) {
-					return;
-				}
-				const toolEvent = [...st.streamingEvents]
-					.reverse()
-					.find(
-						(e) =>
-							e.kind === 'tool' &&
-							e.toolCall.toolName === event.toolName &&
-							!e.toolCall.done,
-					);
-				if (toolEvent?.kind === 'tool') {
-					toolEvent.toolCall.result = event.result;
-					toolEvent.toolCall.done = true;
-					if (event.displayText) {
-						toolEvent.toolCall.displayText = event.displayText;
+			} else if (event.type === 'thinking') {
+				set((s) => {
+					const st = s.streams[conversationId];
+					if (!st) {
+						return;
 					}
-					if (event.iconKey) {
-						toolEvent.toolCall.iconKey = event.iconKey;
+					const last = st.streamingEvents[st.streamingEvents.length - 1];
+					if (last?.kind === 'thinking') {
+						last.content += event.content;
+					} else {
+						st.streamingEvents.push({
+							kind: 'thinking',
+							content: event.content,
+						});
 					}
+				});
+			} else if (event.type === 'tool_call') {
+				set((s) => {
+					const st = s.streams[conversationId];
+					if (st) {
+						st.streamingEvents.push({
+							kind: 'tool',
+							toolCall: {
+								toolName: event.toolName,
+								input: event.toolInput,
+								done: false,
+								displayText: event.displayText,
+								iconKey: event.iconKey,
+							},
+						});
+					}
+				});
+			} else if (event.type === 'tool_result') {
+				set((s) => {
+					const st = s.streams[conversationId];
+					if (!st) {
+						return;
+					}
+					const toolEvent = [...st.streamingEvents]
+						.reverse()
+						.find(
+							(e) =>
+								e.kind === 'tool' &&
+								e.toolCall.toolName === event.toolName &&
+								!e.toolCall.done,
+						);
+					if (toolEvent?.kind === 'tool') {
+						toolEvent.toolCall.result = event.result;
+						toolEvent.toolCall.done = true;
+						if (event.displayText) {
+							toolEvent.toolCall.displayText = event.displayText;
+						}
+						if (event.iconKey) {
+							toolEvent.toolCall.iconKey = event.iconKey;
+						}
+					}
+				});
+			} else if (event.type === 'approval') {
+				set((s) => {
+					const st = s.streams[conversationId];
+					if (st) {
+						// The SSE event is already an `ApprovalEventDTO`, the same
+						// shape the slot is typed against — pass through verbatim
+						// rather than re-projecting (which previously dropped any
+						// fields the projection didn't enumerate explicitly).
+						st.pendingApproval = event;
+						st.streamingStatus = 'awaiting_approval';
+						st.isStreaming = false;
+					}
+				});
+				break;
+			} else if (event.type === 'clarification') {
+				set((s) => {
+					const st = s.streams[conversationId];
+					if (st) {
+						// Same rationale as the approval branch — `event` is a
+						// `ClarificationEventDTO` whose `fields` already carry
+						// `allowCustom` (which the previous manual projection
+						// silently stripped).
+						st.pendingClarification = event;
+						st.streamingStatus = 'awaiting_clarification';
+						st.isStreaming = false;
+					}
+				});
+				break;
+			} else if (event.type === 'error') {
+				// MCP/SigNoz auth expired mid-execution — signal the caller to
+				// re-issue the originating action. The retry's REST call will hit
+				// 401 and the shared axios `interceptorRejected` will rotate the
+				// access token + replay, so we don't refresh here ourselves.
+				// (Backend sets `retryAction: 'manual'`, so the failed execution
+				// can't itself be resumed — only a fresh one helps.)
+				if (event.error.code === 'invalid_token') {
+					throw new AuthExpiredError();
 				}
-			});
-		} else if (event.type === 'approval') {
-			set((s) => {
-				const st = s.streams[conversationId];
-				if (st) {
-					// The SSE event is already an `ApprovalEventDTO`, the same
-					// shape the slot is typed against — pass through verbatim
-					// rather than re-projecting (which previously dropped any
-					// fields the projection didn't enumerate explicitly).
-					st.pendingApproval = event;
-					st.streamingStatus = 'awaiting_approval';
-					st.isStreaming = false;
-				}
-			});
-			break;
-		} else if (event.type === 'clarification') {
-			set((s) => {
-				const st = s.streams[conversationId];
-				if (st) {
-					// Same rationale as the approval branch — `event` is a
-					// `ClarificationEventDTO` whose `fields` already carry
-					// `allowCustom` (which the previous manual projection
-					// silently stripped).
-					st.pendingClarification = event;
-					st.streamingStatus = 'awaiting_clarification';
-					st.isStreaming = false;
-				}
-			});
-			break;
-		} else if (event.type === 'error') {
-			// MCP/SigNoz auth expired mid-execution — signal the caller to
-			// re-issue the originating action. The retry's REST call will hit
-			// 401 and the shared axios `interceptorRejected` will rotate the
-			// access token + replay, so we don't refresh here ourselves.
-			// (Backend sets `retryAction: 'manual'`, so the failed execution
-			// can't itself be resumed — only a fresh one helps.)
-			if (event.error.code === 'invalid_token') {
-				throw new AuthExpiredError();
+				throw Object.assign(new Error(event.error.message), {
+					retryAction: event.retryAction,
+					code: event.error.code,
+				});
+			} else if (event.type === 'conversation' && event.title) {
+				set((s) => {
+					if (s.conversations[conversationId]) {
+						s.conversations[conversationId].title = event.title;
+					}
+				});
+			} else if (event.type === 'done') {
+				break;
 			}
-			throw Object.assign(new Error(event.error.message), {
-				retryAction: event.retryAction,
-				code: event.error.code,
-			});
-		} else if (event.type === 'conversation' && event.title) {
-			set((s) => {
-				if (s.conversations[conversationId]) {
-					s.conversations[conversationId].title = event.title;
-				}
-			});
-		} else if (event.type === 'done') {
-			break;
+		}
+		// An aborted reader can end normally without yielding another event.
+		throwIfAborted(signal);
+	} finally {
+		text.dispose();
+		if (streamTextFlushes.get(conversationId) === text.flush) {
+			streamTextFlushes.delete(conversationId);
 		}
 	}
 }
@@ -1058,7 +1160,7 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 								signal: ctrl.signal,
 							});
 						} finally {
-							streamControllers.delete(threadId);
+							releaseStreamController(threadId, ctrl);
 						}
 						if (!hasPendingInput(threadId, get)) {
 							finalizeStreamingMessage(threadId, set, get);
@@ -1167,7 +1269,7 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 				}
 				updateThread(conv.threadId, { archived: false })
 					.then(() => {
-						set((state) => {
+						return set((state) => {
 							const c = state.conversations[id];
 							if (c) {
 								c.archived = false;
@@ -1237,23 +1339,8 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 					return;
 				}
 
-				// If a previous reply is still streaming (typical when the user
-				// clicks a suggested-action button before the assistant has
-				// finished), tear it down before we queue the new one. We commit
-				// any partial text as a message so it's not lost, then await
-				// the backend cancel so `sendMessageToThread` doesn't race a
-				// 409 "thread busy" against the still-active execution.
-				const inFlight = get().streams[convId];
-				if (inFlight?.isStreaming) {
-					const existingThreadId = get().conversations[convId]?.threadId;
-					disconnectAndCommit(convId, set, get);
-					if (existingThreadId) {
-						try {
-							await cancelExecution(existingThreadId);
-						} catch (err) {
-							reportAssistantError('cancelExecution', err);
-						}
-					}
+				if (get().streams[convId]?.isStreaming) {
+					get().cancelStream(convId);
 				}
 
 				const userMessage: Message = {
@@ -1284,7 +1371,7 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 					try {
 						let { threadId } = get().conversations[targetConvId];
 						if (!threadId) {
-							threadId = await createThread();
+							threadId = await createThreadForSend(targetConvId);
 							// Re-key the conversation from client UUID to backend threadId
 							// so fetchThreads won't create a duplicate entry later.
 							const oldId = targetConvId;
@@ -1392,16 +1479,19 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 			},
 
 			cancelStream: (conversationId: string): void => {
-				// 1. Abort the client-side SSE reader
 				disconnectAndCommit(conversationId, set, get);
-
-				// 2. Cancel the backend execution (fire-and-forget)
-				const conv = get().conversations[conversationId];
-				if (conv?.threadId) {
-					cancelExecution(conv.threadId).catch((err) => {
-						reportAssistantError('cancelExecution', err);
-					});
+				const threadId = get().conversations[conversationId]?.threadId;
+				if (!threadId || pendingCancellations.has(conversationId)) {
+					return;
 				}
+				const cancellation = cancelExecution(threadId)
+					.catch((err) => {
+						reportAssistantError('cancelExecution', err);
+					})
+					.finally(() => {
+						pendingCancellations.delete(conversationId);
+					});
+				pendingCancellations.set(conversationId, cancellation);
 			},
 
 			regenerateAssistantMessage: async (
@@ -1537,14 +1627,14 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 				// A reply needs a thread, and a chat is re-keyed to its threadId on first send.
 				unreadReplyIds: state.unreadReplyIds,
 			}),
-			migrate: () => ({
+			migrate: (): Partial<AIAssistantStore> => ({
 				isDrawerOpen: false,
 				answeredBlocks: {},
 				activeConversationId: null,
 			}),
 			onRehydrateStorage:
 				() =>
-				(state: any): void => {
+				(state): void => {
 					if (!state) {
 						return;
 					}
