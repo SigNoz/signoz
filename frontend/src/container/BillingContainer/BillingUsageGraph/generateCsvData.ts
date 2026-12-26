@@ -1,13 +1,10 @@
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import dayjs from 'dayjs';
 
-export interface QuantityData {
+interface QuantityData {
 	metric: string;
-	values: [number, number][];
-	queryName: string;
-	legend: string;
-	quantity: number[];
-	unit: string;
+	quantity: ArrayLike<number | null>;
+	cost: ArrayLike<number | null | undefined>;
 }
 
 interface DataPoint {
@@ -39,51 +36,29 @@ interface CsvData {
 const formatDate = (timestamp: number): string =>
 	dayjs.unix(timestamp).format(DATE_TIME_FORMATS.US_DATE);
 
-const getQuantityData = (
-	data: QuantityData[],
-	metricName: string,
-): QuantityData => {
-	const defaultData: QuantityData = {
-		metric: metricName,
-		values: [],
-		queryName: metricName,
-		legend: metricName,
-		quantity: [],
-		unit: '',
-	};
-	return data.find((d) => d.metric === metricName) || defaultData;
-};
+const generateCsvData = (
+	timestamps: number[],
+	quantityData: QuantityData[],
+): CsvData[] => {
+	const metrics = quantityData.find((series) => series.metric === 'Metrics');
+	const traces = quantityData.find((series) => series.metric === 'Traces');
+	const logs = quantityData.find((series) => series.metric === 'Logs');
 
-const generateCsvData = (quantityData: QuantityData[]): any[] => {
-	const convertData = (data: QuantityData[]): DataPoint[] => {
-		const metricsData = getQuantityData(data, 'Metrics');
-		const tracesData = getQuantityData(data, 'Traces');
-		const logsData = getQuantityData(data, 'Logs');
-
-		const timestamps = metricsData.values.map((value) => value[0]);
-
-		return timestamps.map((timestamp, index) => {
-			const date = formatDate(timestamp);
-
-			return {
-				date,
-				metric: {
-					total: metricsData.quantity[index] ?? 0,
-					cost: metricsData.values[index]?.[1] ?? 0,
-				},
-				trace: {
-					total: tracesData.quantity[index] ?? 0,
-					cost: tracesData.values[index]?.[1] ?? 0,
-				},
-				log: {
-					total: logsData.quantity[index] ?? 0,
-					cost: logsData.values[index]?.[1] ?? 0,
-				},
-			};
-		});
-	};
-
-	const formattedData = convertData(quantityData);
+	const formattedData: DataPoint[] = timestamps.map((timestamp, index) => ({
+		date: formatDate(timestamp),
+		metric: {
+			total: metrics?.quantity[index] ?? 0,
+			cost: metrics?.cost[index] ?? 0,
+		},
+		trace: {
+			total: traces?.quantity[index] ?? 0,
+			cost: traces?.cost[index] ?? 0,
+		},
+		log: {
+			total: logs?.quantity[index] ?? 0,
+			cost: logs?.cost[index] ?? 0,
+		},
+	}));
 
 	// Calculate totals
 	const totals = formattedData.reduce(
