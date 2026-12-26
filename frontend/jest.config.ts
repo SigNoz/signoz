@@ -46,6 +46,7 @@ const config: Config.InitialOptions = {
 	testMatch: [
 		'<rootDir>/src/**/*?(*.)(test).(ts|js)?(x)',
 		'<rootDir>/vite-plugins/**/*.test.ts',
+		'<rootDir>/scripts/**/*.test.ts',
 	],
 	preset: 'ts-jest/presets/js-with-ts-esm',
 	transform: {

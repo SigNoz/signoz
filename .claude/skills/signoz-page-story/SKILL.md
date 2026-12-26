@@ -143,6 +143,7 @@ These habits cover the rest:
 - Use `findAllBy*` and take the first whenever the text can appear twice, such as in a tooltip or a popover title.
 - Wrap `toBeVisible` in `waitFor` for anything that fades in. A tooltip or toast found the moment it mounts is not visible yet. For a tooltip, call `findVisibleTooltip` from `play/visibleTooltip`; the members and service accounts plays each had their own copy.
 - Wait for what a click depends on before clicking. A control can do something else until a request answers: in the cloud account setup, Cancel closes the drawer outright until the agent command exists, and asks to confirm only after. Clicking Cancel straight after Generate raced the account POST on CI; find `<provider>-agent-command` first.
+- End a play after the page's requests, even when its target shows up first. The next story swaps the mocks, so a request a slow runner has not answered yet fails that story with "no msw handler". The Meter banner plays ended at the notice, before the panels on screen had sent their queries, and the story after them failed on CI. They now end with `waitForPanelsOnScreen`, unless `State` is loading.
 - Close a drawer through its own Esc as well as the footer button. They run different handlers: in the cloud account setup, Cancel calls `requestClose` and Esc, × and the backdrop call the drawer's `onClose`, which refuses with `cancel()`. The close-confirm plays clicked Cancel only, so that refusal went untested. Press Esc, answer the confirm, and check the drawer is still open.
 
 ## Rules

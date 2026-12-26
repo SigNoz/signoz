@@ -81,6 +81,7 @@
 		"./jest.setup.ts",
 		"./vite.config.ts",
 		"./vite-plugins",
+		"./scripts/__tests__",
 		"./commitlint.config.ts"
 	]
 }
