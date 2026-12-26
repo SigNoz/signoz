@@ -539,6 +539,8 @@ func (v *filterExpressionVisitor) VisitComparison(ctx *grammar.ComparisonContext
 	if len(values) > 0 {
 		value := v.Visit(values[0])
 
+		var variableName string
+		var variableValueCount int
 		if var_, ok := value.(string); ok {
 			// check if this is a variables
 			var ok bool
@@ -557,6 +559,8 @@ func (v *filterExpressionVisitor) VisitComparison(ctx *grammar.ComparisonContext
 						return ErrorConditionLiteral
 					}
 					value = varValues[0]
+					variableName = strings.TrimPrefix(var_, "$")
+					variableValueCount = len(varValues)
 				case any:
 					value = varValues
 				}
@@ -602,6 +606,10 @@ func (v *filterExpressionVisitor) VisitComparison(ctx *grammar.ComparisonContext
 			}
 		}
 
+		if variableValueCount > 1 {
+			v.warnFirstVariableValueUsed(variableName, variableValueCount, op)
+		}
+
 		conds, ok := v.buildConditions(key, op, value)
 		if !ok {
 			return ErrorConditionLiteral
@@ -633,6 +641,19 @@ func (v *filterExpressionVisitor) warnIfLikeWithoutWildcards(op string, value an
 	if v.mainWarnURL == "" {
 		v.mainWarnURL = stringMatchingOperatorDocURL
 	}
+}
+
+func (v *filterExpressionVisitor) warnFirstVariableValueUsed(name string, valueCount int, op qbtypes.FilterOperator) {
+	msg := fmt.Sprintf("Only the first of the %d values of variable `%s` is used.", valueCount, name)
+
+	switch op {
+	case qbtypes.FilterOperatorEqual:
+		msg += " Use the `IN` operator to match any of them."
+	case qbtypes.FilterOperatorNotEqual:
+		msg += " Use the `NOT IN` operator to exclude all of them."
+	}
+
+	v.addWarnings([]string{msg}, false)
 }
 
 // VisitInClause handles IN expressions.
