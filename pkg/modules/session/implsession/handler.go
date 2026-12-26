@@ -265,8 +265,8 @@ func (handler *handler) GetAuthRequest(rw http.ResponseWriter, req *http.Request
 		return
 	}
 
-	if claims.Principal != authtypes.PrincipalUser {
-		render.Error(rw, errors.New(errors.TypeForbidden, errors.CodeForbidden, "only users can consent to auth clients"))
+	if err := claims.ErrIfCannotConsent(); err != nil {
+		render.Error(rw, err)
 		return
 	}
 
@@ -295,8 +295,8 @@ func (handler *handler) CreateAuthCode(rw http.ResponseWriter, req *http.Request
 		return
 	}
 
-	if claims.Principal != authtypes.PrincipalUser {
-		render.Error(rw, errors.New(errors.TypeForbidden, errors.CodeForbidden, "only users can consent to auth clients"))
+	if err := claims.ErrIfCannotConsent(); err != nil {
+		render.Error(rw, err)
 		return
 	}
 
@@ -325,8 +325,8 @@ func (handler *handler) DeleteAuthRequest(rw http.ResponseWriter, req *http.Requ
 		return
 	}
 
-	if claims.Principal != authtypes.PrincipalUser {
-		render.Error(rw, errors.New(errors.TypeForbidden, errors.CodeForbidden, "only users can consent to auth clients"))
+	if err := claims.ErrIfCannotConsent(); err != nil {
+		render.Error(rw, err)
 		return
 	}
 

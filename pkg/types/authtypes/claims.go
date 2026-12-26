@@ -18,6 +18,8 @@ type Claims struct {
 	Email            string
 	OrgID            string
 	IdentNProvider   IdentNProvider
+	// AuthClientID is empty unless the access token was issued to an auth client.
+	AuthClientID string
 }
 
 // NewContextWithClaims attaches individual claims to the context.
@@ -70,6 +72,19 @@ func (c *Claims) LogValue() slog.Value {
 		slog.String("org_id", c.OrgID),
 		slog.String("identn_provider", c.IdentNProvider.StringValue()),
 	)
+}
+
+// ErrIfCannotConsent rejects everyone but a user acting directly: an auth client must not approve auth requests on the user's behalf.
+func (c *Claims) ErrIfCannotConsent() error {
+	if c.Principal != PrincipalUser {
+		return errors.New(errors.TypeForbidden, errors.CodeForbidden, "only users can consent to auth clients")
+	}
+
+	if c.AuthClientID != "" {
+		return errors.New(errors.TypeForbidden, errors.CodeForbidden, "tokens issued to auth clients cannot consent to auth clients")
+	}
+
+	return nil
 }
 
 func (c *Claims) IdentityID() string {
