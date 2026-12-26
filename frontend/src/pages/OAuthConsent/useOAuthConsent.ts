@@ -4,10 +4,8 @@ import {
 	useDeleteAuthRequest,
 	useGetAuthRequest,
 } from 'api/generated/services/sessions';
-import type APIError from 'types/api/error';
 import { toAPIError } from 'utils/errorUtils';
 
-import { MISSING_AUTH_REQUEST_ERROR } from './constants';
 import type {
 	ConsentDecision,
 	UseOAuthConsentArgs,
@@ -22,10 +20,7 @@ export function useOAuthConsent({
 		data,
 		error: loadError,
 		refetch,
-	} = useGetAuthRequest(
-		{ id: authRequestId },
-		{ query: { enabled: authRequestId !== '' } },
-	);
+	} = useGetAuthRequest({ id: authRequestId });
 	const authClient = data?.data.authClient;
 	const consentRequired = authClient?.consentRequired;
 
@@ -80,13 +75,6 @@ export function useOAuthConsent({
 	const decisionError = approveError ?? denyError;
 	const requestError = loadError ?? decisionError;
 
-	let error: APIError | undefined;
-	if (!authRequestId) {
-		error = MISSING_AUTH_REQUEST_ERROR;
-	} else if (requestError) {
-		error = toAPIError(requestError);
-	}
-
 	// Stays pending after success, until the browser leaves for the auth client.
 	let pendingDecision: ConsentDecision | undefined;
 	if (isApproving || isApproved) {
@@ -97,14 +85,13 @@ export function useOAuthConsent({
 
 	return {
 		status: getConsentStatus({
-			authRequestId,
 			consentRequired,
 			loadError,
 			decisionError,
 		}),
 		authClient,
 		redirectURI: data?.data.redirectURI,
-		error,
+		error: requestError ? toAPIError(requestError) : undefined,
 		pendingDecision,
 		onApprove,
 		onDeny,

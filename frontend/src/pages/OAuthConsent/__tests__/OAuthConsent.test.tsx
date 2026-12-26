@@ -17,11 +17,15 @@ import * as utils from '../utils';
 
 const AUTH_REQUEST_ID = '019b5a10-7c1e-7f3a-9a53-0d6a4f1f2c11';
 const AUTH_REQUEST_URL = '*/api/v1/auth_requests/:id';
-const APPROVED_URL = 'https://client.example.com/callback?code=abc&state=xyz';
-const DENIED_URL =
-	'https://client.example.com/callback?error=access_denied&state=xyz';
+const CLIENT_ID = 'acme.signozauthclient.com';
+const REDIRECT_URI = 'https://client.example.com/callback';
+const APPROVED_URL = `${REDIRECT_URI}?code=abc&state=xyz`;
+const DENIED_URL = `${REDIRECT_URI}?error=access_denied&state=xyz`;
 
+const PROMPT_TITLE = 'Test Client wants to access your SigNoz account';
+const NOT_FOUND_CODE = 'auth_request_not_found';
 const NOT_FOUND_MESSAGE = `auth request ${AUTH_REQUEST_ID} does not exist`;
+const INTERNAL_CODE = 'internal';
 const INTERNAL_MESSAGE = 'an unexpected error occurred';
 
 const authRequest = (consentRequired: boolean): GetAuthRequest200 => ({
@@ -29,9 +33,9 @@ const authRequest = (consentRequired: boolean): GetAuthRequest200 => ({
 	data: {
 		id: AUTH_REQUEST_ID,
 		expiresAt: '2099-01-01T00:00:00Z',
-		redirectURI: 'https://client.example.com/callback',
+		redirectURI: REDIRECT_URI,
 		authClient: {
-			clientId: 'acme.signozauthclient.com',
+			clientId: CLIENT_ID,
 			displayName: 'Test Client',
 			type: AuthtypesAuthClientTypeDTO.custom,
 			consentRequired,
@@ -94,18 +98,16 @@ describe('OAuthConsent', () => {
 
 		await expect(
 			screen.findByTestId('oauth-consent-prompt'),
-		).resolves.toHaveTextContent(
-			'Test Client wants to access your SigNoz account',
-		);
+		).resolves.toHaveTextContent(PROMPT_TITLE);
 		expect(screen.getByTestId('oauth-consent-email')).toHaveTextContent(
 			'does-not-matter@signoz.io',
 		);
 		expect(screen.getByTestId('oauth-consent-type')).toHaveTextContent('custom');
 		expect(screen.getByTestId('oauth-consent-client-id')).toHaveTextContent(
-			'acme.signozauthclient.com',
+			CLIENT_ID,
 		);
 		expect(screen.getByTestId('oauth-consent-redirect-uri')).toHaveTextContent(
-			'https://client.example.com/callback',
+			REDIRECT_URI,
 		);
 	});
 
@@ -145,7 +147,7 @@ describe('OAuthConsent', () => {
 			rest.get(AUTH_REQUEST_URL, (_req, res, ctx) =>
 				res(
 					ctx.status(404),
-					ctx.json(errorBody('auth_request_not_found', NOT_FOUND_MESSAGE)),
+					ctx.json(errorBody(NOT_FOUND_CODE, NOT_FOUND_MESSAGE)),
 				),
 			),
 		);
@@ -156,12 +158,12 @@ describe('OAuthConsent', () => {
 		).resolves.toHaveTextContent(NOT_FOUND_MESSAGE);
 	});
 
-	it('says req is required when the URL has none', async () => {
-		renderPage('');
+	it.each(['', '?req='])('shows Not Found for "%s"', async (search) => {
+		renderPage(search);
 
-		await expect(
-			screen.findByTestId('oauth-consent-invalid'),
-		).resolves.toHaveTextContent('req is required');
+		await expect(screen.findByTestId('not-found')).resolves.toHaveTextContent(
+			'Page Not Found',
+		);
 	});
 
 	it('shows the backend error when the request expires before the answer', async () => {
@@ -171,7 +173,7 @@ describe('OAuthConsent', () => {
 			rest.post(`${AUTH_REQUEST_URL}/codes`, (_req, res, ctx) =>
 				res(
 					ctx.status(404),
-					ctx.json(errorBody('auth_request_not_found', NOT_FOUND_MESSAGE)),
+					ctx.json(errorBody(NOT_FOUND_CODE, NOT_FOUND_MESSAGE)),
 				),
 			),
 		);
@@ -192,7 +194,7 @@ describe('OAuthConsent', () => {
 			rest.post(`${AUTH_REQUEST_URL}/codes`, (_req, res, ctx) =>
 				res.once(
 					ctx.status(500),
-					ctx.json(errorBody('internal', INTERNAL_MESSAGE)),
+					ctx.json(errorBody(INTERNAL_CODE, INTERNAL_MESSAGE)),
 				),
 			),
 		);
@@ -214,7 +216,7 @@ describe('OAuthConsent', () => {
 			rest.get(AUTH_REQUEST_URL, (_req, res, ctx) =>
 				res.once(
 					ctx.status(500),
-					ctx.json(errorBody('internal', INTERNAL_MESSAGE)),
+					ctx.json(errorBody(INTERNAL_CODE, INTERNAL_MESSAGE)),
 				),
 			),
 		);
@@ -227,6 +229,6 @@ describe('OAuthConsent', () => {
 
 		await expect(
 			screen.findByTestId('oauth-consent-prompt'),
-		).resolves.toBeInTheDocument();
+		).resolves.toHaveTextContent(PROMPT_TITLE);
 	});
 });
