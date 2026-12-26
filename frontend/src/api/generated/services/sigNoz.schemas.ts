@@ -15857,6 +15857,17 @@ export type CreateDashboardView201 = {
 export type DeleteDashboardViewPathParameters = {
 	id: string;
 };
+export type GetDashboardViewPathParameters = {
+	id: string;
+};
+export type GetDashboardView200 = {
+	data: DashboardtypesDashboardViewDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
 export type UpdateDashboardViewPathParameters = {
 	id: string;
 };
