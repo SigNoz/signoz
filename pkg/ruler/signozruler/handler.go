@@ -219,37 +219,22 @@ func (handler *handler) ListDowntimeSchedules(rw http.ResponseWriter, req *http.
 		return
 	}
 
+	orgID, err := valuer.NewUUID(claims.OrgID)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
 	var params alertmanagertypes.ListPlannedMaintenanceParams
 	if err := binding.Query.BindQuery(req.URL.Query(), &params); err != nil {
 		render.Error(rw, err)
 		return
 	}
 
-	schedules, err := handler.ruler.MaintenanceStore().ListPlannedMaintenance(ctx, claims.OrgID)
+	schedules, err := handler.ruler.ListDowntimeSchedules(ctx, orgID, params)
 	if err != nil {
 		render.Error(rw, err)
 		return
-	}
-
-	if params.Active != nil {
-		activeSchedules := make([]*alertmanagertypes.PlannedMaintenance, 0)
-		for _, schedule := range schedules {
-			now := time.Now().In(time.FixedZone(schedule.Schedule.Timezone, 0))
-			if schedule.IsActive(now) == *params.Active {
-				activeSchedules = append(activeSchedules, schedule)
-			}
-		}
-		schedules = activeSchedules
-	}
-
-	if params.Recurring != nil {
-		recurringSchedules := make([]*alertmanagertypes.PlannedMaintenance, 0)
-		for _, schedule := range schedules {
-			if schedule.IsRecurring() == *params.Recurring {
-				recurringSchedules = append(recurringSchedules, schedule)
-			}
-		}
-		schedules = recurringSchedules
 	}
 
 	render.Success(rw, http.StatusOK, schedules)
@@ -271,7 +256,13 @@ func (handler *handler) GetDowntimeScheduleByID(rw http.ResponseWriter, req *htt
 		return
 	}
 
-	schedule, err := handler.ruler.MaintenanceStore().GetPlannedMaintenanceByID(ctx, claims.OrgID, id)
+	orgID, err := valuer.NewUUID(claims.OrgID)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	schedule, err := handler.ruler.GetDowntimeSchedule(ctx, orgID, id)
 	if err != nil {
 		render.Error(rw, err)
 		return
@@ -295,7 +286,7 @@ func (handler *handler) CreateDowntimeSchedule(rw http.ResponseWriter, req *http
 		return
 	}
 
-	created, err := handler.ruler.MaintenanceStore().CreatePlannedMaintenance(ctx, schedule)
+	created, err := handler.ruler.CreateDowntimeSchedule(ctx, schedule)
 	if err != nil {
 		render.Error(rw, err)
 		return
@@ -325,7 +316,7 @@ func (handler *handler) UpdateDowntimeScheduleByID(rw http.ResponseWriter, req *
 		return
 	}
 
-	err = handler.ruler.MaintenanceStore().UpdatePlannedMaintenance(ctx, schedule, id)
+	err = handler.ruler.UpdateDowntimeSchedule(ctx, schedule, id)
 	if err != nil {
 		render.Error(rw, err)
 		return
@@ -350,7 +341,13 @@ func (handler *handler) DeleteDowntimeScheduleByID(rw http.ResponseWriter, req *
 		return
 	}
 
-	err = handler.ruler.MaintenanceStore().DeletePlannedMaintenance(ctx, claims.OrgID, id)
+	orgID, err := valuer.NewUUID(claims.OrgID)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	err = handler.ruler.DeleteDowntimeSchedule(ctx, orgID, id)
 	if err != nil {
 		render.Error(rw, err)
 		return
