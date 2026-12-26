@@ -4,7 +4,8 @@
  * (PieSlice, PieChartProps) live in the parent charts/types.ts.
  */
 
-import type { TooltipContentItem } from 'lib/uPlotV2/components/types';
+import type { PieSlice } from 'lib/visualization/charts/types';
+import type { TooltipRow } from 'lib/visualization/tooltip/types';
 
 export interface ScaledFontSizeArgs {
 	text: string;
@@ -41,7 +42,7 @@ export interface ParsedRgb {
 
 /** Resolved tooltip payload shown when a slice is hovered. */
 export interface PieTooltipData {
-	slice: TooltipContentItem;
-	/** Grouped slice only: every member, largest first. */
-	groupedMembers?: TooltipContentItem[];
+	slice: TooltipRow;
+	/** Grouped slice only: every member, largest first; each row's `data` is the member. */
+	groupedMembers?: TooltipRow<PieSlice>[];
 }

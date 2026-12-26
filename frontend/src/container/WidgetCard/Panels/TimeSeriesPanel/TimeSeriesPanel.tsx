@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import TimeSeries from 'lib/visualization/charts/TimeSeries/TimeSeries';
 import ChartManager from 'lib/visualization/components/ChartManager/ChartManager';
 import { usePanelContextMenu } from 'container/WidgetCard/Panels/hooks/usePanelContextMenu';
 import { PanelWrapperProps } from 'container/WidgetCard/Panels/panelWrapper.types';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useResizeObserver } from 'hooks/useDimensions';
-import {
-	IRenderTooltipFooterArgs,
-	LegendPosition,
-} from 'lib/uPlotV2/components/types';
+import { LegendPosition } from 'lib/uPlotV2/components/types';
 import {
 	DashboardCursorSync,
 	SyncTooltipFilterMode,
@@ -22,7 +20,6 @@ import { prepareUPlotConfig } from 'container/WidgetCard/Panels/TimeSeriesPanel/
 import { PanelMode } from 'lib/visualization/panels/types';
 
 import 'container/WidgetCard/Panels/Panel.styles.scss';
-import TooltipFooter from 'lib/visualization/panels/components/TooltipFooter';
 import { prepareChartData } from 'lib/uPlotV2/utils/dataUtils';
 
 function TimeSeriesPanel(props: PanelWrapperProps): JSX.Element {
@@ -126,15 +123,6 @@ function TimeSeriesPanel(props: PanelWrapperProps): JSX.Element {
 		widget.decimalPrecision,
 	]);
 
-	const renderTooltipFooter = useCallback(
-		({ isPinned, dismiss }: IRenderTooltipFooterArgs) => {
-			return (
-				<TooltipFooter id={widget.id} isPinned={isPinned} dismiss={dismiss} />
-			);
-		},
-		[],
-	);
-
 	return (
 		<div className="panel-container" ref={graphRef}>
 			{containerDimensions.width > 0 && containerDimensions.height > 0 && (
@@ -154,7 +142,7 @@ function TimeSeriesPanel(props: PanelWrapperProps): JSX.Element {
 					syncMode={syncMode}
 					syncFilterMode={SyncTooltipFilterMode.Filtered}
 					layoutChildren={layoutChildren}
-					renderTooltipFooter={renderTooltipFooter}
+					tooltipHint={DRILLDOWN_HINT}
 				>
 					<ContextMenu
 						coordinates={coordinates}

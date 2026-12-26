@@ -1,19 +1,17 @@
-import type { TooltipContentItem } from 'lib/uPlotV2/components/types';
+import type { TooltipRow } from 'lib/visualization/tooltip/types';
 
-import { DistributionOtherMember, DistributionOtherMemberItem } from './types';
+import { DistributionOtherMember } from './types';
 
-function toItem(
+function toRow(
+	id: string,
 	label: string,
 	color: string,
 	count: number,
 	isActive: boolean,
-): TooltipContentItem {
+): { row: TooltipRow; value: number } {
 	return {
-		label,
 		value: count,
-		tooltipValue: count.toLocaleString(),
-		color,
-		isActive,
+		row: { id, label, value: count.toLocaleString(), color, active: isActive },
 	};
 }
 
@@ -21,10 +19,10 @@ const byValueDesc = (a: { value: number }, b: { value: number }): number =>
 	b.value - a.value;
 
 /**
- * Every drawn group's item for `bucket`, largest first, as the time-series tooltip
+ * Every drawn group's row for `bucket`, largest first, as the time-series tooltip
  * sorts; the hovered one is also returned as `active`.
  */
-export function buildDistributionTooltipItems({
+export function buildDistributionTooltipRows({
 	labels,
 	colors,
 	counts,
@@ -39,9 +37,10 @@ export function buildDistributionTooltipItems({
 	bucket: number;
 	hoveredSeries: number | null;
 	formatLabel: (label: string, series: number) => string;
-}): { active: TooltipContentItem | null; items: TooltipContentItem[] } {
-	const items = labels.map((label, series) =>
-		toItem(
+}): { active: TooltipRow | null; rows: TooltipRow[]; total: number } {
+	const entries = labels.map((label, series) =>
+		toRow(
+			`group-${series}`,
 			formatLabel(label, series),
 			colors[series],
 			counts[series]?.[bucket] ?? 0,
@@ -49,23 +48,32 @@ export function buildDistributionTooltipItems({
 		),
 	);
 	return {
-		active: items.find((item) => item.isActive) ?? null,
-		items: [...items].sort(byValueDesc),
+		active: entries.find((entry) => entry.row.active)?.row ?? null,
+		rows: [...entries].sort(byValueDesc).map((entry) => entry.row),
+		total: entries.reduce((sum, entry) => sum + entry.value, 0),
 	};
 }
 
-/** Every member of Other with its count in `bucket`, largest first. */
-export function buildOtherMemberItems({
+/** Every member of Other with its count in `bucket`, largest first. The row's
+ *  `data` is the member's source index, for the drill-down. */
+export function buildOtherMemberRows({
 	members,
 	bucket,
 }: {
 	members: DistributionOtherMember[];
 	bucket: number;
-}): DistributionOtherMemberItem[] {
+}): TooltipRow<number>[] {
 	return members
 		.map((member) => ({
+			...toRow(
+				`member-${member.sourceIndex}`,
+				member.label,
+				member.color,
+				member.counts[bucket] ?? 0,
+				false,
+			),
 			sourceIndex: member.sourceIndex,
-			item: toItem(member.label, member.color, member.counts[bucket] ?? 0, false),
 		}))
-		.sort((a, b) => byValueDesc(a.item, b.item));
+		.sort(byValueDesc)
+		.map((entry) => ({ ...entry.row, data: entry.sourceIndex }));
 }

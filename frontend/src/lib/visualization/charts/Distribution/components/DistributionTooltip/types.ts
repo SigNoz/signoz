@@ -1,8 +1,4 @@
-import type {
-	IRenderTooltipFooterArgs,
-	TooltipContentItem,
-	TooltipRenderArgs,
-} from 'lib/uPlotV2/components/types';
+import type { TooltipRenderArgs } from 'lib/uPlotV2/components/types';
 
 import type { DistributionBarsLayout, DistributionXAxis } from '../../types';
 
@@ -16,18 +12,10 @@ export interface DistributionOtherMember {
 	counts: number[];
 }
 
-/** A member of Other as a tooltip row, with the group it drills into. */
-export interface DistributionOtherMemberItem {
-	sourceIndex: number;
-	item: TooltipContentItem;
-}
-
 export interface DistributionTooltipProps extends Pick<
 	TooltipRenderArgs,
 	'uPlotInstance' | 'isPinned' | 'dismiss'
 > {
-	/** Widget id, for the list's analytics. */
-	id: string;
 	xAxis: DistributionXAxis;
 	layout: DistributionBarsLayout;
 	labels: string[];
@@ -42,5 +30,8 @@ export interface DistributionTooltipProps extends Pick<
 		coordinates: { x: number; y: number },
 	) => void;
 	formatBound: (value: number) => string;
-	renderTooltipFooter?: (args: IRenderTooltipFooterArgs) => React.ReactNode;
+	canPin?: boolean;
+	pinKey?: string;
+	/** What a click does, shown while unpinned. */
+	hint?: string;
 }
