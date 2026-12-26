@@ -2,6 +2,8 @@ import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { TimeSeries, TimeSeriesData } from 'types/api/v5/queryRange';
 
 import { exportTimeseriesData } from '../exportTimeseriesData';
+import { toCsv } from '../toCsv';
+import { toJsonl } from '../toJsonl';
 
 const iso = (ms: number): string => new Date(ms).toISOString();
 
@@ -196,5 +198,136 @@ describe('exportTimeseriesData', () => {
 			headers: ['timestamp', 'query', 'series', 'value'],
 			rows: [],
 		});
+	});
+
+	it('a label named timestamp keeps sample times distinct in JSONL and CSV', () => {
+		const data = [
+			makeQuery('A', [
+				{
+					series: [
+						makeSeries({ timestamp: 'batch-clock' }, [
+							[1000, 12],
+							[2000, 15],
+						]),
+					],
+				},
+			]),
+		];
+
+		const table = exportTimeseriesData({
+			data,
+			legendMap: { A: '{{timestamp}}' },
+		});
+
+		expect(table.headers).toStrictEqual([
+			'timestamp',
+			'query',
+			'series',
+			'timestamp (label)',
+			'value',
+		]);
+		expect(table.rows).toStrictEqual([
+			[iso(1000), 'A', 'batch-clock', 'batch-clock', 12],
+			[iso(2000), 'A', 'batch-clock', 'batch-clock', 15],
+		]);
+
+		const records = toJsonl(table)
+			.split('\n')
+			.map((line) => JSON.parse(line) as Record<string, unknown>);
+		expect(records).toStrictEqual([
+			{
+				timestamp: iso(1000),
+				query: 'A',
+				series: 'batch-clock',
+				'timestamp (label)': 'batch-clock',
+				value: 12,
+			},
+			{
+				timestamp: iso(2000),
+				query: 'A',
+				series: 'batch-clock',
+				'timestamp (label)': 'batch-clock',
+				value: 15,
+			},
+		]);
+
+		expect(toCsv(table).split(/\r?\n/)).toStrictEqual([
+			'timestamp,query,series,timestamp (label),value',
+			`${iso(1000)},A,batch-clock,batch-clock,12`,
+			`${iso(2000)},A,batch-clock,batch-clock,15`,
+		]);
+	});
+
+	it('disambiguates labels named query, series and value', () => {
+		const data = [
+			makeQuery('A', [
+				{
+					series: [
+						makeSeries({ query: 'q-value', series: 's-value', value: 'v-value' }, [
+							[1000, 3],
+						]),
+					],
+				},
+			]),
+		];
+
+		const unitless = exportTimeseriesData({
+			data,
+			legendMap: { A: '{{query}}' },
+		});
+		expect(unitless.headers).toStrictEqual([
+			'timestamp',
+			'query',
+			'series',
+			'query (label)',
+			'series (label)',
+			'value (label)',
+			'value',
+		]);
+		expect(unitless.rows).toStrictEqual([
+			[iso(1000), 'A', 'q-value', 'q-value', 's-value', 'v-value', 3],
+		]);
+
+		const withUnit = exportTimeseriesData({
+			data,
+			yAxisUnit: 'ms',
+			legendMap: { A: '{{query}}' },
+		});
+		expect(withUnit.headers).toStrictEqual([
+			'timestamp',
+			'query',
+			'series',
+			'query (label)',
+			'series (label)',
+			'value',
+			'value (ms)',
+		]);
+	});
+
+	it('keeps headers unique when a label key matches a generated header', () => {
+		const data = [
+			makeQuery('A', [
+				{
+					series: [
+						makeSeries({ timestamp: 'first', 'timestamp (label)': 'second' }, [
+							[1000, 1],
+						]),
+					],
+				},
+			]),
+		];
+
+		const table = exportTimeseriesData({ data });
+
+		expect(table.headers).toStrictEqual([
+			'timestamp',
+			'query',
+			'series',
+			'timestamp (label)',
+			'timestamp (label) (label)',
+			'value',
+		]);
+		expect(new Set(table.headers).size).toBe(table.headers.length);
+		expect(table.rows[0].slice(3)).toStrictEqual(['first', 'second', 1]);
 	});
 });
