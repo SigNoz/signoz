@@ -1,5 +1,6 @@
 import type { PanelTable } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 
+import { enrichPieClick } from '../../../utils/drilldown/enrichPieClick';
 import { preparePieData } from '../prepareData';
 
 function tableWith(
@@ -211,4 +212,46 @@ describe('preparePieData', () => {
 		expect(slice.queryName).toBe('A');
 		expect(slice.labels).toStrictEqual({});
 	});
+
+	it.each([1, 2])(
+		'filters a missing group value once for %i column(s)',
+		(envColumns) => {
+			const table = tableWith(
+				[
+					{
+						name: 'service.name',
+						queryName: 'A',
+						isValueColumn: false,
+						id: 'service',
+					},
+					...Array.from({ length: envColumns }, () => ({
+						name: 'env',
+						queryName: 'A',
+						isValueColumn: false,
+						id: 'env',
+					})),
+					{ name: 'count', queryName: 'A', isValueColumn: true, id: 'A' },
+				],
+				[{ data: { service: 'checkout', env: null, A: 12 } }],
+			);
+			const [slice] = preparePieData(args([table]));
+
+			const click = enrichPieClick({
+				slice,
+				builderQueries: [
+					{
+						name: 'A',
+						signal: 'logs',
+						groupBy: [{ name: 'service.name' }, { name: 'env' }],
+					},
+				],
+				coordinates: { x: 1, y: 2 },
+			});
+
+			expect(click?.context.filters).toStrictEqual([
+				{ filterKey: 'service.name', filterValue: 'checkout', operator: '=' },
+				{ filterKey: 'env', filterValue: '', operator: 'NOT EXISTS' },
+			]);
+		},
+	);
 });

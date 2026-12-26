@@ -40,12 +40,16 @@ export function preparePieData({
 
 			// Group-by key→value, keyed by field name for drilldown filters (`enrichPieClick`).
 			const labels: Record<string, string> = {};
+			const missingLabelKeys = new Set<string>();
 			labelColumns.forEach((column) => {
 				const value = row.data[column.id || column.name];
-				if (value != null) {
+				if (value == null) {
+					missingLabelKeys.add(column.name);
+				} else {
 					labels[column.name] = String(value as string | number);
 				}
 			});
+			const missingLabels = [...missingLabelKeys];
 
 			valueColumns.forEach((column) => {
 				let label: string;
@@ -63,6 +67,7 @@ export function preparePieData({
 					color,
 					queryName: column.queryName,
 					labels,
+					missingLabels,
 				});
 			});
 		});
