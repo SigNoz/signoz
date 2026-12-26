@@ -292,7 +292,15 @@ func (p *BaseSeasonalProvider) getScore(
 	if expectedValue < 0 {
 		expectedValue = p.getMovingAvg(prevSeries, movingAvgWindowSize, idx)
 	}
-	return (value - expectedValue) / p.getStdDev(weekSeries)
+	stdDev := p.getStdDev(weekSeries)
+	if stdDev == 0 && weekSeries != nil && len(weekSeries.Values) >= 2 {
+		diff := value - expectedValue
+		if diff == 0 {
+			return 0
+		}
+		return math.Copysign(math.MaxFloat64, diff)
+	}
+	return (value - expectedValue) / stdDev
 }
 
 // getAnomalyScores gets the anomaly scores for the given series
