@@ -14,6 +14,7 @@ import {
 	initialQueryState,
 } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
+import { BOTTOM_STRIP_HEIGHT } from 'container/BottomStrip';
 import InfraMetrics from 'container/LogDetailedView/InfraMetrics/InfraMetrics';
 import { getEmptyLogsListConfig } from 'container/LogsExplorerList/utils';
 import dayjs from 'dayjs';
@@ -485,7 +486,7 @@ function SpanDetailsPanel({
 	const PANEL_WIDTH = SPAN_DETAILS_PANEL_MIN_WIDTH;
 	const PANEL_MARGIN_RIGHT = 20;
 	const PANEL_MARGIN_TOP = 50;
-	const PANEL_MARGIN_BOTTOM = 25;
+	const PANEL_MARGIN_BOTTOM = BOTTOM_STRIP_HEIGHT + 1;
 
 	const spanContent = selectedSpan ? (
 		<SpanDetailsContent

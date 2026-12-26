@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ROUTES from 'constants/routes';
+import { BOTTOM_STRIP_HEIGHT } from 'container/BottomStrip';
 import { render, NO_DELAY_USER_EVENT } from 'tests/test-utils';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
 
@@ -298,5 +299,27 @@ describe('SpanDetailsPanel – drawer', () => {
 				'span-details-skeleton',
 			),
 		).toBeInTheDocument();
+	});
+});
+
+describe('SpanDetailsPanel – floating', () => {
+	it('ends above the bottom strip', () => {
+		render(
+			<SpanDetailsPanel
+				panelState={panelState}
+				selectedSpan={createMockSpan()}
+				variant={SpanDetailVariant.DIALOG}
+				traceStartTime={1}
+				traceEndTime={101}
+			/>,
+		);
+
+		const top = 50;
+		const height = parseInt(
+			screen.getByTestId('floating-panel').style.height,
+			10,
+		);
+
+		expect(top + height).toBe(window.innerHeight - BOTTOM_STRIP_HEIGHT - 1);
 	});
 });
