@@ -24,6 +24,11 @@ import {
 	type SectionSpecMap,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import { fitBubbleRadius } from 'pages/DashboardPage/DashboardContainer/Panels/kinds/GeoMapPanel/utils/chartOptions';
+import { reassignDanglingThresholds } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/reconcileAxes';
+import {
+	getPluginSlice,
+	updatePluginSlice,
+} from 'pages/DashboardPage/DashboardContainer/Panels/utils/pluginSlice';
 import type { SeededPluginSpec } from 'pages/DashboardPage/DashboardContainer/Panels/utils/buildPluginSpec';
 
 import type { SectionEditorContext } from './sectionContext';
@@ -56,29 +61,6 @@ export interface SectionDescriptor<K extends SectionKind> {
 	update: (spec: PanelSpec, value: SectionSpecMap[K]) => PanelSpec;
 }
 
-// The plugin spec is a discriminated union over panel kinds; reading/writing a shared
-// slice (formatting, axes, …) by key is the one place the union must be narrowed. The
-// helper concentrates that cast so the registry entries stay declarative.
-type PluginSpecSlice = Partial<Record<string, unknown>>;
-
-function getPluginSlice<T>(spec: PanelSpec, key: string): T | undefined {
-	return (spec.plugin.spec as PluginSpecSlice)[key] as T | undefined;
-}
-
-function updatePluginSlice(
-	spec: PanelSpec,
-	key: string,
-	value: unknown,
-): PanelSpec {
-	return {
-		...spec,
-		plugin: {
-			...spec.plugin,
-			spec: { ...(spec.plugin.spec as PluginSpecSlice), [key]: value },
-		},
-	} as PanelSpec;
-}
-
 /**
  * Registry of section editors. Partial by design: only sections with a built editor
  * appear here, so ConfigPane renders exactly those and silently skips the rest. Adding
@@ -94,11 +76,23 @@ export const SECTION_REGISTRY: {
 		update: (spec, formatting): PanelSpec =>
 			updatePluginSlice(spec, 'formatting', formatting),
 	},
+	// Removing a secondary axis moves its thresholds to the primary axis, or drops those
+	// whose unit doesn't convert.
 	[SectionKind.Axes]: {
 		Component: AxesSection,
 		get: (spec): PanelAxesSlice | undefined =>
 			getPluginSlice<PanelAxesSlice>(spec, 'axes'),
-		update: (spec, axes): PanelSpec => updatePluginSlice(spec, 'axes', axes),
+		update: (spec, axes): PanelSpec => {
+			const thresholds = getPluginSlice<AnyThreshold[]>(spec, 'thresholds');
+			const next = updatePluginSlice(spec, 'axes', axes);
+			return thresholds?.length
+				? updatePluginSlice(
+						next,
+						'thresholds',
+						reassignDanglingThresholds(spec, thresholds, axes),
+					)
+				: next;
+		},
 	},
 	// Same `axes` key as above, in Scatter Plot's per-axis shape.
 	[SectionKind.ScatterAxes]: {
@@ -212,8 +206,17 @@ export const SECTION_REGISTRY: {
 		Component: ThresholdsSection,
 		get: (spec): AnyThreshold[] | undefined =>
 			getPluginSlice<AnyThreshold[]>(spec, 'thresholds'),
+		// A threshold draft opened before its axis was removed must not bring the id back.
 		update: (spec, thresholds): PanelSpec =>
-			updatePluginSlice(spec, 'thresholds', thresholds),
+			updatePluginSlice(
+				spec,
+				'thresholds',
+				reassignDanglingThresholds(
+					spec,
+					thresholds,
+					getPluginSlice<PanelAxesSlice>(spec, 'axes'),
+				),
+			),
 	},
 };
 

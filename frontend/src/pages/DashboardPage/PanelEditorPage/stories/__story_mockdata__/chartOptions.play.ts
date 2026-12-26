@@ -6,10 +6,21 @@
 import { expect, screen, userEvent, waitFor } from 'storybook/test';
 
 import {
+	MAX_READABLE_AXES,
+	SAME_UNIT_LABEL_HINT,
+	TOO_MANY_AXES_HINT,
+} from '../../../DashboardContainer/PanelEditor/ConfigPane/sections/AxesSection/options';
+import {
 	expandSection,
+	hasSecondaryAxes,
 	openConfigSelect,
 	pickSegment,
+	type PanelEditorArgs,
 } from '../PanelEditorPage.stories.mocks';
+
+interface PanelEditorPlayContext {
+	args: PanelEditorArgs;
+}
 
 export const openTimePreference = async (): Promise<void> => {
 	await openConfigSelect('panel-editor-v2-time-preference');
@@ -42,6 +53,90 @@ export const pickMismatchedUnit = async (): Promise<void> => {
 export const openAxes = async (): Promise<void> => {
 	await expandSection('Axes');
 	await screen.findByTestId('panel-editor-v2-log-scale');
+};
+
+export const addSecondaryAxis = async ({
+	args,
+}: PanelEditorPlayContext): Promise<void> => {
+	if (!hasSecondaryAxes(args)) {
+		return;
+	}
+	await expandSection('Axes');
+	await userEvent.click(await screen.findByTestId('panel-editor-v2-add-axis'));
+	await screen.findByTestId('axis-pane');
+};
+
+export const keepSecondaryAxis = async (
+	context: PanelEditorPlayContext,
+): Promise<void> => {
+	if (!hasSecondaryAxes(context.args)) {
+		return;
+	}
+	await addSecondaryAxis(context);
+	await userEvent.click(screen.getByTestId('axis-pane-save'));
+	await waitFor(() => expect(screen.queryByTestId('axis-pane')).toBeNull());
+	await screen.findByTestId('primary-axis-view-0');
+};
+
+/** The primary axis is a card once a secondary axis is kept. */
+export const editPrimaryAxis = async (
+	context: PanelEditorPlayContext,
+): Promise<void> => {
+	if (!hasSecondaryAxes(context.args)) {
+		return;
+	}
+	await keepSecondaryAxis(context);
+	await userEvent.click(screen.getByTestId('primary-axis-edit-0'));
+	await waitFor(() =>
+		expect(screen.getByTestId('axis-pane-title')).toHaveTextContent(
+			'Primary axis',
+		),
+	);
+};
+
+const pickUnit = async (testId: string, unit: string): Promise<void> => {
+	await userEvent.click(await screen.findByTestId(testId));
+	await userEvent.type(await screen.findByTestId(`${testId}-search`), 'bytes');
+	await userEvent.click(await screen.findByTestId(`${testId}-item-${unit}`));
+};
+
+export const shareUnitAcrossAxes = async (
+	context: PanelEditorPlayContext,
+): Promise<void> => {
+	if (!hasSecondaryAxes(context.args)) {
+		return;
+	}
+	await openFormatting();
+	await pickUnit('panel-editor-v2-unit', 'By');
+	await addSecondaryAxis(context);
+	await pickUnit('secondary-axis-0-unit', 'By');
+	await userEvent.click(screen.getByTestId('axis-pane-save'));
+	await screen.findByText(SAME_UNIT_LABEL_HINT);
+};
+
+export const addTooManyAxes = async (
+	context: PanelEditorPlayContext,
+): Promise<void> => {
+	if (!hasSecondaryAxes(context.args)) {
+		return;
+	}
+	for (let count = 0; count < MAX_READABLE_AXES; count += 1) {
+		await keepSecondaryAxis(context);
+	}
+	await screen.findByText(TOO_MANY_AXES_HINT);
+};
+
+export const leaveEditedAxis = async (
+	context: PanelEditorPlayContext,
+): Promise<void> => {
+	if (!hasSecondaryAxes(context.args)) {
+		return;
+	}
+	await addSecondaryAxis(context);
+	await userEvent.click(screen.getByTestId('secondary-axis-0-side-button-left'));
+	await userEvent.click(screen.getByTestId('axis-pane-back'));
+	const prompt = await screen.findByTestId('axis-pane-discard-prompt');
+	await waitFor(() => expect(prompt).toBeVisible());
 };
 
 export const pickLogScale = async (): Promise<void> => {

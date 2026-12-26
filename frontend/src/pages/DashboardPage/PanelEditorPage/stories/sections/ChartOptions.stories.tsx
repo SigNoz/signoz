@@ -8,6 +8,11 @@ import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import { panelEditorMocks } from '../PanelEditorPage.stories.mocks';
 import {
+	addSecondaryAxis,
+	addTooManyAxes,
+	editPrimaryAxis,
+	keepSecondaryAxis,
+	leaveEditedAxis,
 	moveLegendRight,
 	openAreaChartAppearance,
 	openAxes,
@@ -22,6 +27,7 @@ import {
 	pickDashedGradientWithPoints,
 	pickMismatchedUnit,
 	pickLogScale,
+	shareUnitAcrossAxes,
 	stackBars,
 } from '../__story_mockdata__/chartOptions.play';
 import { enterInvalidDisconnectThreshold } from '../__story_mockdata__/panelEditor.play';
@@ -78,6 +84,48 @@ export const UnitMismatchWarning: Story = {
 /** Axes: soft bounds for the y axis and its scale. */
 export const Axes: Story = {
 	play: openAxes,
+};
+
+/** A secondary axis just added, its form in place of the config pane. */
+export const AxesSecondaryAxis: Story = {
+	play: addSecondaryAxis,
+};
+
+/** An area chart's secondary axis, which adds how its series are stacked. */
+export const AxesSecondaryAxisArea: Story = {
+	args: { panel: 'new', newPanelKind: 'area-chart' },
+	play: addSecondaryAxis,
+};
+
+/** A bar chart's secondary axis: overlapping or stacked bars, and no line look. */
+export const AxesSecondaryAxisBar: Story = {
+	args: { panel: 'new', newPanelKind: 'bar-chart' },
+	play: addSecondaryAxis,
+};
+
+/** A saved secondary axis: each axis of the panel is a card. */
+export const AxesList: Story = {
+	play: keepSecondaryAxis,
+};
+
+/** Two axes in one unit without labels, which asks for labels. */
+export const AxesSameUnitHint: Story = {
+	play: shareUnitAcrossAxes,
+};
+
+/** More axes than the plot has room for. */
+export const AxesTooManyHint: Story = {
+	play: addTooManyAxes,
+};
+
+/** The primary axis opened from its card, in the same form. */
+export const AxesPrimaryAxis: Story = {
+	play: editPrimaryAxis,
+};
+
+/** Going back from an edited axis without saving asks before dropping the edits. */
+export const AxesDiscardPrompt: Story = {
+	play: leaveEditedAxis,
 };
 
 /** The y axis on a log scale, which the preview redraws with. */

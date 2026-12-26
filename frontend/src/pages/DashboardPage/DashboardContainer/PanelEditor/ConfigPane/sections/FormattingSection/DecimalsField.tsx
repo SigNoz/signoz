@@ -13,13 +13,15 @@ import {
 
 import styles from './FormattingSection.module.scss';
 
-interface DecimalsFieldProps extends FieldResetProps {
+interface DecimalsFieldProps extends Partial<FieldResetProps> {
+	testId?: string;
 	value: DashboardtypesPrecisionOptionDTO | undefined;
 	unit?: string;
 	onChange: (next: DashboardtypesPrecisionOptionDTO) => void;
 }
 
 function DecimalsField({
+	testId = 'panel-editor-v2-decimals',
 	value = DEFAULT_DECIMAL_PRECISION,
 	unit,
 	changed,
@@ -30,7 +32,7 @@ function DecimalsField({
 		<ConfigField label="Decimal places" changed={changed} onReset={onReset}>
 			<ConfigTiles
 				compact
-				testId="panel-editor-v2-decimals"
+				testId={testId}
 				aria-label="Decimal places"
 				value={value}
 				items={DECIMAL_OPTIONS}

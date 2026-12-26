@@ -13,9 +13,11 @@ import {
 	AnyThreshold,
 	SECTION_METADATA,
 	SectionKind,
+	ThresholdAxisPicker,
 	ThresholdVariant,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import { ThresholdColor } from 'pages/DashboardPage/DashboardContainer/Panels/types/threshold';
+import { PRIMARY_AXIS_ID } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/constants';
 
 import type { TableColumnOption } from '../../../hooks/useTableColumns';
 import type { SectionEditorContext } from '../../sectionContext';
@@ -23,6 +25,7 @@ import { resolveColorColumn } from './colorColumn';
 import ComparisonThresholdRow from './rows/ComparisonThresholdRow';
 import LabelThresholdRow from './rows/LabelThresholdRow';
 import TableThresholdRow from './rows/TableThresholdRow';
+import { secondaryAxisOptions } from './secondaryAxisOptions';
 
 import styles from './ThresholdsSection.module.scss';
 
@@ -51,7 +54,7 @@ const ADD_TESTID: Record<ThresholdVariant, string> = {
 function defaultThreshold(
 	variant: ThresholdVariant,
 	tableColumns: TableColumnOption[],
-	withAxis: boolean,
+	axisPicker: ThresholdAxisPicker | undefined,
 ): AnyThreshold {
 	switch (variant) {
 		case 'comparison':
@@ -80,7 +83,12 @@ function defaultThreshold(
 				value: 0,
 				color: DEFAULT_THRESHOLD_COLOR,
 				label: '',
-				...(withAxis && { axis: DashboardtypesThresholdAxisDTO.y }),
+				...(axisPicker === ThresholdAxisPicker.SCATTER && {
+					axis: DashboardtypesThresholdAxisDTO.y,
+				}),
+				...(axisPicker === ThresholdAxisPicker.SECONDARY && {
+					axisId: PRIMARY_AXIS_ID,
+				}),
 			};
 	}
 }
@@ -88,13 +96,15 @@ function defaultThreshold(
 type ThresholdsSectionProps = {
 	value: AnyThreshold[] | undefined;
 	/** `variant` picks the row editor + element shape; defaults to `label`. */
-	controls?: { variant?: ThresholdVariant; axis?: boolean };
+	controls?: { variant?: ThresholdVariant; axis?: ThresholdAxisPicker };
 	onChange: (next: AnyThreshold[]) => void;
 } & Pick<
 	SectionEditorContext,
 	| 'yAxisUnit'
 	| 'tableColumns'
 	| 'axisColumnUnits'
+	| 'primaryAxisLabel'
+	| 'secondaryAxes'
 	| 'registerHeaderAction'
 	| 'geoMapPlacement'
 >;
@@ -112,6 +122,8 @@ function ThresholdsSection({
 	yAxisUnit,
 	tableColumns = [],
 	axisColumnUnits,
+	primaryAxisLabel,
+	secondaryAxes,
 	registerHeaderAction,
 	geoMapPlacement,
 }: ThresholdsSectionProps): JSX.Element {
@@ -120,7 +132,12 @@ function ThresholdsSection({
 		variant === ThresholdVariant.COLOR
 			? resolveColorColumn(geoMapPlacement, tableColumns)
 			: undefined;
-	const withAxis = !!controls?.axis;
+	const withAxis = controls?.axis === ThresholdAxisPicker.SCATTER;
+	// Offered only once there is an axis to pick besides the primary.
+	const axisOptions =
+		controls?.axis === ThresholdAxisPicker.SECONDARY && secondaryAxes?.length
+			? secondaryAxisOptions(yAxisUnit, primaryAxisLabel, secondaryAxes)
+			: undefined;
 	const thresholds = value ?? [];
 	// Which row is being edited, and whether it was just added (so Discard removes it).
 	const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -128,6 +145,16 @@ function ThresholdsSection({
 	// The saved threshold captured on edit entry, restored if the edit is discarded
 	// (edits stream into the spec live, so Discard can't just drop a local draft).
 	const editSnapshot = useRef<AnyThreshold | null>(null);
+
+	// Removing an axis can drop thresholds from outside, which shifts the indices above.
+	const [thresholdCount, setThresholdCount] = useState(thresholds.length);
+	if (thresholds.length !== thresholdCount) {
+		setThresholdCount(thresholds.length);
+		if (thresholds.length < thresholdCount) {
+			setEditingIndex(null);
+			setUnsavedIndex(null);
+		}
+	}
 
 	const updateAt =
 		(index: number) =>
@@ -137,10 +164,13 @@ function ThresholdsSection({
 
 	const addThreshold = useCallback((): void => {
 		const current = value ?? [];
-		onChange([...current, defaultThreshold(variant, tableColumns, withAxis)]);
+		onChange([
+			...current,
+			defaultThreshold(variant, tableColumns, controls?.axis),
+		]);
 		setEditingIndex(current.length);
 		setUnsavedIndex(current.length);
-	}, [value, onChange, variant, tableColumns, withAxis]);
+	}, [value, onChange, variant, tableColumns, controls?.axis]);
 
 	useEffect(() => {
 		registerHeaderAction?.(addThreshold);
@@ -237,6 +267,7 @@ function ThresholdsSection({
 				threshold={threshold as DashboardtypesScatterPlotThresholdDTO}
 				showAxis={withAxis}
 				axisUnits={axisColumnUnits}
+				axisOptions={axisOptions}
 				{...common}
 			/>
 		);

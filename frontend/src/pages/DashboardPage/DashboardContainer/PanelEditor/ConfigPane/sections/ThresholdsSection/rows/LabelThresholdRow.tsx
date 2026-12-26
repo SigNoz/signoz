@@ -2,13 +2,18 @@ import { useCallback } from 'react';
 import { Typography } from '@signozhq/ui/typography';
 import { Input } from 'antd';
 import {
+	type DashboardtypesAxisThresholdDTO,
 	type DashboardtypesScatterPlotThresholdDTO,
 	DashboardtypesThresholdAxisDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import { PRIMARY_AXIS_ID } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/constants';
 import { formatPanelValue } from 'pages/DashboardPage/DashboardContainer/Panels/utils/formatPanelValue';
 
 import ThresholdAmountField from './shared/ThresholdAmountField';
 import ThresholdAxisField from './shared/ThresholdAxisField';
+import ThresholdAxisSelect, {
+	type ThresholdAxisOption,
+} from './shared/ThresholdAxisSelect';
 import ThresholdColorField from './shared/ThresholdColorField';
 import ThresholdMarker from './shared/ThresholdMarker';
 import ThresholdRowShell from './shared/ThresholdRowShell';
@@ -16,17 +21,20 @@ import { useThresholdDraft } from './shared/useThresholdDraft';
 
 import styles from '../ThresholdsSection.module.scss';
 
-/** `axis` is set only where the row picks one (Scatter Plot). */
-type LabelThreshold = DashboardtypesScatterPlotThresholdDTO;
+/** Scatter Plot sets `axis`; the time charts set `axisId`. */
+type LabelThreshold = DashboardtypesScatterPlotThresholdDTO &
+	Partial<Pick<DashboardtypesAxisThresholdDTO, 'axisId'>>;
 
 interface LabelThresholdRowProps {
 	index: number;
 	threshold: LabelThreshold;
 	/** Panel formatting unit — scopes the unit picker to its category (V1 parity). */
 	yAxisUnit?: string;
-	/** Shows the axis picker; the unit picker then scopes to the picked axis's unit. */
+	/** Shows the x/y picker; the unit picker then scopes to the picked axis's unit. */
 	showAxis?: boolean;
 	axisUnits?: { x?: string; y?: string };
+	/** The primary and secondary axes to pick from; set only when there is a choice. */
+	axisOptions?: ThresholdAxisOption[];
 	isEditing: boolean;
 	isNew: boolean;
 	onEdit: () => void;
@@ -43,6 +51,7 @@ function LabelThresholdRow({
 	yAxisUnit,
 	showAxis,
 	axisUnits,
+	axisOptions,
 	isEditing,
 	isNew,
 	onEdit,
@@ -62,16 +71,28 @@ function LabelThresholdRow({
 		onSave({ ...draft, label: draft.label ?? '' });
 	}, [onSave, draft]);
 
+	const handleAxisIdChange = useCallback(
+		(axisId: string): void => setDraft((d) => ({ ...d, axisId })),
+		[setDraft],
+	);
+
 	const draftAxis = draft.axis ?? DashboardtypesThresholdAxisDTO.y;
-	const scopeUnit = showAxis ? axisUnits?.[draftAxis] : yAxisUnit;
-	const subtitle = showAxis
-		? [
-				`${(threshold.axis ?? DashboardtypesThresholdAxisDTO.y).toUpperCase()} axis`,
-				threshold.label,
-			]
-				.filter(Boolean)
-				.join(' · ')
-		: threshold.label;
+	const draftAxisOption = axisOptions?.find(
+		(option) => option.value === (draft.axisId ?? PRIMARY_AXIS_ID),
+	);
+	const scopeUnit = axisOptions
+		? draftAxisOption?.unit
+		: showAxis
+			? axisUnits?.[draftAxis]
+			: yAxisUnit;
+	const axisName = axisOptions
+		? axisOptions.find(
+				(option) => option.value === (threshold.axisId ?? PRIMARY_AXIS_ID),
+			)?.label
+		: showAxis
+			? `${(threshold.axis ?? DashboardtypesThresholdAxisDTO.y).toUpperCase()} axis`
+			: undefined;
+	const subtitle = [axisName, threshold.label].filter(Boolean).join(' · ');
 
 	return (
 		<ThresholdRowShell
@@ -94,6 +115,14 @@ function LabelThresholdRow({
 					onChange={(axis): void => setDraft((d) => ({ ...d, axis }))}
 				/>
 			)}
+			{axisOptions && (
+				<ThresholdAxisSelect
+					testId={`threshold-axis-${index}`}
+					value={draft.axisId ?? PRIMARY_AXIS_ID}
+					options={axisOptions}
+					onChange={handleAxisIdChange}
+				/>
+			)}
 			<ThresholdAmountField
 				label="Draw a line at"
 				testIdPrefix="threshold"
@@ -102,7 +131,9 @@ function LabelThresholdRow({
 				onValueChange={setValue}
 				unit={draft.unit}
 				scopeUnit={scopeUnit}
-				scopeLabel={`${showAxis ? draftAxis : 'y'}-axis unit`}
+				scopeLabel={
+					axisOptions ? 'axis unit' : `${showAxis ? draftAxis : 'y'}-axis unit`
+				}
 				onUnitChange={(unit): void => setDraft((d) => ({ ...d, unit }))}
 			/>
 			<ThresholdColorField

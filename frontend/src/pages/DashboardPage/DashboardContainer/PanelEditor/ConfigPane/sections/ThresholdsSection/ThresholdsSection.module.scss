@@ -9,46 +9,6 @@
 	color: var(--l2-foreground);
 }
 
-// ── View mode: compact summary row ──────────────────────────────────────────
-.viewRow {
-	display: flex;
-	align-items: center;
-	gap: 14px;
-	padding: 8px 10px 8px 16px;
-	border: 1px solid var(--l1-border);
-	border-radius: 4px;
-	background-color: var(--l2-background);
-
-	&:hover {
-		border-color: var(--l2-border);
-	}
-}
-
-.viewText {
-	display: flex;
-	flex: 1;
-	flex-direction: column;
-	gap: 2px;
-	min-width: 0;
-}
-
-.viewValue {
-	overflow: hidden;
-	font-family: var(--code-base-400-font-family);
-	font-size: 13px;
-	color: var(--l1-foreground);
-	white-space: nowrap;
-	text-overflow: ellipsis;
-}
-
-.viewLabel {
-	overflow: hidden;
-	font-size: 12px;
-	color: var(--l2-foreground);
-	white-space: nowrap;
-	text-overflow: ellipsis;
-}
-
 .marker {
 	flex: none;
 }

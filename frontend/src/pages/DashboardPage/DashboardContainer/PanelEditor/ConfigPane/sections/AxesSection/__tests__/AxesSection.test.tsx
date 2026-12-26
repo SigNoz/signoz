@@ -1,17 +1,44 @@
+import type { ComponentProps } from 'react';
 import { DashboardtypesHeatmapYScaleDTO } from 'api/generated/services/sigNoz.schemas';
-import { render, screen, userEvent } from 'tests/test-utils';
+import { secondaryAxisOf } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/__tests__/fixtures';
+import { PRIMARY_AXIS_ID } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/constants';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import AxesSection from '../AxesSection';
+import { SAME_UNIT_LABEL_HINT } from '../options';
+
+type AxesSectionProps = ComponentProps<typeof AxesSection>;
+
+/** Renders the section over `value` with only the props a test is about. */
+function setup(
+	controls: AxesSectionProps['controls'],
+	props: Partial<Omit<AxesSectionProps, 'controls' | 'onChange'>> = {},
+): {
+	user: ReturnType<typeof userEvent.setup>;
+	onChange: jest.MockedFunction<AxesSectionProps['onChange']>;
+} {
+	const onChange = jest.fn() as jest.MockedFunction<
+		AxesSectionProps['onChange']
+	>;
+	render(
+		<AxesSection
+			value={undefined}
+			{...props}
+			controls={controls}
+			onChange={onChange}
+		/>,
+	);
+	return { user: userEvent.setup(NO_DELAY_USER_EVENT), onChange };
+}
 
 describe('AxesSection', () => {
 	it('renders soft bounds and the log-scale switch when both controls are enabled', () => {
-		render(
-			<AxesSection
-				value={undefined}
-				controls={{ minMax: true, logScale: true }}
-				onChange={jest.fn()}
-			/>,
-		);
+		setup({ minMax: true, logScale: true });
 
 		expect(screen.getByTestId('panel-editor-v2-soft-min')).toBeInTheDocument();
 		expect(screen.getByTestId('panel-editor-v2-soft-max')).toBeInTheDocument();
@@ -19,13 +46,7 @@ describe('AxesSection', () => {
 	});
 
 	it('hides the soft bounds when minMax is off', () => {
-		render(
-			<AxesSection
-				value={undefined}
-				controls={{ logScale: true }}
-				onChange={jest.fn()}
-			/>,
-		);
+		setup({ logScale: true });
 
 		expect(
 			screen.queryByTestId('panel-editor-v2-soft-min'),
@@ -34,15 +55,7 @@ describe('AxesSection', () => {
 	});
 
 	it('writes a numeric soft min through onChange', async () => {
-		const user = userEvent.setup();
-		const onChange = jest.fn();
-		render(
-			<AxesSection
-				value={undefined}
-				controls={{ minMax: true }}
-				onChange={onChange}
-			/>,
-		);
+		const { user, onChange } = setup({ minMax: true });
 
 		await user.type(screen.getByTestId('panel-editor-v2-soft-min'), '5');
 
@@ -50,14 +63,9 @@ describe('AxesSection', () => {
 	});
 
 	it('clears a soft bound to null when the field is emptied', async () => {
-		const user = userEvent.setup();
-		const onChange = jest.fn();
-		render(
-			<AxesSection
-				value={{ softMax: 100 }}
-				controls={{ minMax: true }}
-				onChange={onChange}
-			/>,
+		const { user, onChange } = setup(
+			{ minMax: true },
+			{ value: { softMax: 100 } },
 		);
 
 		await user.clear(screen.getByTestId('panel-editor-v2-soft-max'));
@@ -66,13 +74,7 @@ describe('AxesSection', () => {
 	});
 
 	it('offers the bucket-axis scale instead of the soft bounds when y is on', () => {
-		render(
-			<AxesSection
-				value={undefined}
-				controls={{ y: true }}
-				onChange={jest.fn()}
-			/>,
-		);
+		setup({ y: true });
 
 		expect(screen.getByTestId('panel-editor-v2-y-scale')).toBeInTheDocument();
 		expect(
@@ -84,11 +86,7 @@ describe('AxesSection', () => {
 	});
 
 	it('offers every bucket-axis scale, symmetric log included', async () => {
-		const user = userEvent.setup();
-		const onChange = jest.fn();
-		render(
-			<AxesSection value={undefined} controls={{ y: true }} onChange={onChange} />,
-		);
+		const { user, onChange } = setup({ y: true });
 
 		['auto', 'linear', 'log', 'symlog'].forEach((scale) =>
 			expect(
@@ -104,26 +102,18 @@ describe('AxesSection', () => {
 	});
 
 	it('shows the help for the scale the spec asks for', () => {
-		render(
-			<AxesSection
-				value={{ y: { scale: DashboardtypesHeatmapYScaleDTO.symlog } }}
-				controls={{ y: true }}
-				onChange={jest.fn()}
-			/>,
+		setup(
+			{ y: true },
+			{ value: { y: { scale: DashboardtypesHeatmapYScaleDTO.symlog } } },
 		);
 
 		expect(screen.getByText(/Log on both sides of zero/)).toBeInTheDocument();
 	});
 
 	it('toggles the logarithmic scale through onChange', async () => {
-		const user = userEvent.setup();
-		const onChange = jest.fn();
-		render(
-			<AxesSection
-				value={{ isLogScale: false }}
-				controls={{ logScale: true }}
-				onChange={onChange}
-			/>,
+		const { user, onChange } = setup(
+			{ logScale: true },
+			{ value: { isLogScale: false } },
 		);
 
 		await user.click(screen.getByTestId('panel-editor-v2-log-scale-log'));
@@ -132,13 +122,7 @@ describe('AxesSection', () => {
 	});
 
 	it('flags a soft min above the soft max', () => {
-		render(
-			<AxesSection
-				value={{ softMin: 23, softMax: 12 }}
-				controls={{ minMax: true }}
-				onChange={jest.fn()}
-			/>,
-		);
+		setup({ minMax: true }, { value: { softMin: 23, softMax: 12 } });
 
 		expect(
 			screen.getByText("Min can't be greater than Max."),
@@ -146,5 +130,107 @@ describe('AxesSection', () => {
 		expect(
 			screen.queryByText(/The axis always shows at least this range/),
 		).not.toBeInTheDocument();
+	});
+
+	it('writes the primary axis side', async () => {
+		const { user, onChange } = setup({ side: true }, { value: { softMin: 0 } });
+
+		await user.click(
+			screen.getByTestId('panel-editor-v2-axis-side-button-right'),
+		);
+
+		expect(onChange).toHaveBeenCalledWith({ softMin: 0, side: 'right' });
+	});
+
+	it('adds a secondary axis on the right and opens it', async () => {
+		const onEditAxis = jest.fn() as jest.MockedFunction<(id: string) => void>;
+		const { user, onChange } = setup(
+			{ secondary: true },
+			{ value: {}, onEditAxis },
+		);
+		expect(screen.queryByTestId('primary-axis-view-0')).not.toBeInTheDocument();
+
+		await user.click(screen.getByTestId('panel-editor-v2-add-axis'));
+
+		const added = onChange.mock.calls[0][0].secondary?.[0];
+		expect(added).toMatchObject({
+			side: 'right',
+			stack: 'none',
+			series: [],
+		});
+		expect(added?.id).not.toBe('');
+		expect(onEditAxis).toHaveBeenCalledWith(added?.id);
+	});
+
+	it('removes a secondary axis from its card', async () => {
+		const { user, onChange } = setup(
+			{ secondary: true },
+			{ value: { secondary: [secondaryAxisOf({ id: 'a', series: [] })] } },
+		);
+
+		await user.click(screen.getByTestId('secondary-axis-remove-0'));
+
+		expect(onChange).toHaveBeenLastCalledWith({ secondary: [] });
+	});
+
+	it('collapses the primary axis to a card once there is a secondary axis', async () => {
+		const onEditAxis = jest.fn() as jest.MockedFunction<(id: string) => void>;
+		const { user } = setup(
+			{ minMax: true, side: true, secondary: true },
+			{
+				value: {
+					label: 'Traffic',
+					secondary: [secondaryAxisOf({ id: 'a', series: ['B'] })],
+				},
+				valueColumnKeys: ['A', 'B'],
+				yAxisUnit: 'ms',
+				onEditAxis,
+			},
+		);
+
+		const card = screen.getByTestId('primary-axis-view-0');
+		expect(card).toHaveTextContent('Traffic · ms');
+		expect(card).toHaveTextContent('Left · A');
+		expect(screen.queryByTestId('primary-axis-remove-0')).not.toBeInTheDocument();
+		expect(
+			screen.queryByTestId('panel-editor-v2-soft-min'),
+		).not.toBeInTheDocument();
+
+		await user.click(screen.getByTestId('primary-axis-edit-0'));
+		expect(onEditAxis).toHaveBeenCalledWith(PRIMARY_AXIS_ID);
+	});
+
+	it('summarises each saved axis by side and series', () => {
+		setup(
+			{ secondary: true },
+			{
+				value: {
+					secondary: [
+						secondaryAxisOf({ id: 'a', series: ['A'] }),
+						secondaryAxisOf({ id: 'b', series: [] }),
+					],
+				},
+				valueColumnKeys: ['A', 'B'],
+			},
+		);
+
+		expect(screen.getByTestId('secondary-axis-view-1')).toHaveTextContent(
+			'Right · no series',
+		);
+		expect(screen.getByTestId('secondary-axis-view-0')).toHaveTextContent('A');
+	});
+
+	it('asks for labels when two axes share a unit', () => {
+		setup(
+			{ secondary: true },
+			{
+				value: {
+					secondary: [secondaryAxisOf({ id: 'a', unit: 'ms', series: [] })],
+				},
+				yAxisUnit: 'ms',
+			},
+		);
+
+		expect(screen.getByText(SAME_UNIT_LABEL_HINT)).toBeInTheDocument();
 	});
 });

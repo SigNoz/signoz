@@ -1,12 +1,15 @@
 import { type ReactNode, useCallback, useRef, useState } from 'react';
 import type { DashboardtypesPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import {
+	type PanelAxesSlice,
 	type PanelFormattingSlice,
 	SECTION_METADATA,
 	type SectionConfig,
 	SectionKind,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import type { SeededPluginSpec } from 'pages/DashboardPage/DashboardContainer/Panels/utils/buildPluginSpec';
+import { getPluginSlice } from 'pages/DashboardPage/DashboardContainer/Panels/utils/pluginSlice';
+import { getTableColumnKeys } from 'pages/DashboardPage/DashboardContainer/Panels/utils/getTableColumnKeys';
 
 import type { SectionEditorContext } from '../sectionContext';
 import { getSectionDefault, resolveSectionEditor } from '../sectionRegistry';
@@ -19,7 +22,7 @@ import {
 import { getSizeColumnLabel } from '../utils/sizeColumnLabel';
 import SectionHeaderQuickAdd from './SectionHeaderQuickAdd';
 
-type SectionSlotProps = {
+export type SectionSlotProps = {
 	config: SectionConfig;
 	spec: DashboardtypesPanelSpecDTO;
 	/** Last saved spec; a section whose slice differs from it is marked changed. */
@@ -29,6 +32,7 @@ type SectionSlotProps = {
 	defaults: SeededPluginSpec;
 	/** Renders the editor alone, for a section promoted into the Panel Details fields. */
 	bare?: boolean;
+	defaultOpen?: boolean;
 } & Omit<SectionEditorContext, 'yAxisUnit' | 'registerHeaderAction'>;
 
 // Per-section header content; `trigger` expands the section and runs the editor's handler.
@@ -66,6 +70,7 @@ function SectionSlot({
 	onChangeSpec,
 	defaults,
 	bare,
+	defaultOpen,
 	legendSeries,
 	tableColumns,
 	groupColumns,
@@ -77,11 +82,13 @@ function SectionSlot({
 	stepInterval,
 	metricUnit,
 	geoMapPlacement,
+	onEditAxis,
 }: SectionSlotProps): JSX.Element | null {
 	const editor = resolveSectionEditor(config.kind);
 	// Controlled so the header slot can expand on click; list sections open when populated.
 	const [open, setOpen] = useState(() => {
 		if (
+			defaultOpen ||
 			config.kind === SectionKind.Visualization ||
 			config.kind === SectionKind.Dimensions ||
 			config.kind === SectionKind.Location
@@ -131,8 +138,12 @@ function SectionSlot({
 	// Atomic sections carry no `controls`; controlled ones do.
 	const controls = 'controls' in config ? config.controls : undefined;
 	// Forwarded to editors that scope to the panel's unit (e.g. the thresholds unit picker).
-	const yAxisUnit = (spec.plugin.spec as { formatting?: PanelFormattingSlice })
-		.formatting?.unit;
+	const yAxisUnit = getPluginSlice<PanelFormattingSlice>(
+		spec,
+		'formatting',
+	)?.unit;
+
+	const axes = getPluginSlice<PanelAxesSlice>(spec, 'axes');
 
 	const headerSlot = SECTION_HEADER_SLOT[config.kind]?.(triggerHeaderAction);
 
@@ -144,6 +155,10 @@ function SectionSlot({
 		sizeColumnLabel: getSizeColumnLabel(spec, tableColumns),
 		axisColumnNames: getScatterAxisColumnNames(spec, tableColumns),
 		axisColumnUnits: getScatterAxisColumnUnits(spec, tableColumns),
+		valueColumnKeys: getTableColumnKeys(spec.queries ?? []),
+		primaryAxisLabel: axes?.label,
+		secondaryAxes: axes?.secondary,
+		onEditAxis,
 		signal,
 		panelKind,
 		onChangePanelKind,

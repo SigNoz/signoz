@@ -1,7 +1,13 @@
-import { DashboardtypesHeatmapYScaleDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	type DashboardtypesAxesDTO,
+	DashboardtypesAxisSideDTO,
+	DashboardtypesHeatmapYScaleDTO,
+	DashboardtypesSecondaryAxisSideDTO,
+} from 'api/generated/services/sigNoz.schemas';
 
 import type { ConfigTileItem } from '../../controls/ConfigTiles/ConfigTiles';
 import { TILE_DRAWINGS } from '../../controls/drawings/tileDrawings';
+import type { AxisSideItem } from './AxisSideField';
 
 /** Every axis scale a panel can offer; each section picks the ones its spec stores. */
 export type AxisScale = 'auto' | 'linear' | 'log' | 'symlog';
@@ -29,6 +35,17 @@ export const SCALE_HELP: Record<AxisScale, string> = {
 };
 
 export const LOG_SCALE_OPTIONS = pickScaleOptions(['linear', 'log'] as const);
+
+export const PRIMARY_SIDE_ITEMS: AxisSideItem<DashboardtypesAxisSideDTO>[] = [
+	{ value: DashboardtypesAxisSideDTO.left, label: 'Left' },
+	{ value: DashboardtypesAxisSideDTO.right, label: 'Right' },
+];
+
+export const SECONDARY_SIDE_ITEMS: AxisSideItem<DashboardtypesSecondaryAxisSideDTO>[] =
+	[
+		{ value: DashboardtypesSecondaryAxisSideDTO.left, label: 'Left' },
+		{ value: DashboardtypesSecondaryAxisSideDTO.right, label: 'Right' },
+	];
 
 /** Heatmap bucket-axis scales; their values match `DashboardtypesHeatmapYScaleDTO`. */
 export const BUCKET_SCALE_OPTIONS: ConfigTileItem<DashboardtypesHeatmapYScaleDTO>[] =
@@ -67,3 +84,26 @@ export const RANGE_HELP =
 	'The axis always shows at least this range. Data outside it still stretches the axis.';
 
 export const RANGE_INVERTED_ERROR = "Min can't be greater than Max.";
+
+/** Past this many axes the plot has little room left. */
+export const MAX_READABLE_AXES = 3;
+
+export const TOO_MANY_AXES_HINT = `More than ${MAX_READABLE_AXES} axes squeeze the plot.`;
+
+export const SAME_UNIT_LABEL_HINT =
+	'Two axes share a unit; give each a label so the chart tells them apart.';
+
+export const NO_SERIES_HINT =
+	'Pick the series to draw on this axis. Until then it shows only if a threshold uses it.';
+
+export const NO_SERIES_KEYS_HINT =
+	'Series keys are known once the query runs; a ClickHouse SQL query cannot list them here.';
+
+/** The `axes` keys that hold the primary axis. */
+export const PRIMARY_FIELDS = [
+	'softMin',
+	'softMax',
+	'isLogScale',
+	'side',
+	'label',
+] as const satisfies readonly (keyof DashboardtypesAxesDTO)[];

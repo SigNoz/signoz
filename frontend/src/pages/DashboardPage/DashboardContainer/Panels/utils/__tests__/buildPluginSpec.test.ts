@@ -1,4 +1,5 @@
 import {
+	DashboardtypesAxisSideDTO,
 	DashboardtypesComparisonOperatorDTO,
 	DashboardtypesFillModeDTO,
 	DashboardtypesHeatmapYScaleDTO,
@@ -16,6 +17,7 @@ import {
 import { DEFAULT_BAR_COLOR } from '../../../PanelEditor/ConfigPane/sections/AppearanceSection/barColorOptions';
 import { defaultColumnsForSignal } from '../../../PanelEditor/ListColumnsEditor/selectFields';
 import { sections as areaSections } from '../../kinds/AreaChartPanel/sections';
+import { sections as barSections } from '../../kinds/BarChartPanel/sections';
 import { sections as distributionSections } from '../../kinds/DistributionPanel/sections';
 import { sections as geoMapSections } from '../../kinds/GeoMapPanel/sections';
 import { sections as heatmapSections } from '../../kinds/HeatmapPanel/sections';
@@ -23,9 +25,11 @@ import { sections as listSections } from '../../kinds/ListPanel/sections';
 import { sections as timeSeriesSections } from '../../kinds/TimeSeriesPanel/sections';
 import {
 	SectionKind,
+	ThresholdAxisPicker,
 	ThresholdVariant,
 	type SectionConfig,
 } from '../../types/sections';
+import { secondaryAxisOf } from '../axes/__tests__/fixtures';
 import { buildPluginSpec } from '../buildPluginSpec';
 
 jest.mock('../../../PanelEditor/ListColumnsEditor/selectFields', () => ({
@@ -318,6 +322,20 @@ describe('buildPluginSpec', () => {
 			});
 		});
 
+		it('carries the primary side and title with the side control', () => {
+			const sections: SectionConfig[] = [
+				{ kind: SectionKind.Axes, controls: { side: true } },
+			];
+			const oldSpec = oldSpecWith({
+				axes: { side: DashboardtypesAxisSideDTO.right, label: 'Traffic' },
+			});
+
+			expect(buildPluginSpec(sections, { oldSpec }).axes).toStrictEqual({
+				side: DashboardtypesAxisSideDTO.right,
+				label: 'Traffic',
+			});
+		});
+
 		it('carries only the y scale, dropping fields a scatter y axis adds', () => {
 			const sections: SectionConfig[] = [
 				{ kind: SectionKind.Axes, controls: { y: true } },
@@ -342,6 +360,24 @@ describe('buildPluginSpec', () => {
 				}),
 			).toStrictEqual({});
 		});
+
+		it.each([
+			['Bar', barSections, DashboardtypesStackModeDTO.normal],
+			['Area', areaSections, DashboardtypesStackModeDTO.percent],
+		])(
+			'carries a secondary axis to %s, its percent stack only where the kind offers one',
+			(_kind, sections, expectedStack) => {
+				const axis = secondaryAxisOf({
+					id: 'x',
+					stack: DashboardtypesStackModeDTO.percent,
+				});
+				const { axes } = buildPluginSpec(sections, {
+					oldSpec: oldSpecWith({ axes: { secondary: [axis] } }),
+				});
+
+				expect(axes?.secondary).toStrictEqual([{ ...axis, stack: expectedStack }]);
+			},
+		);
 	});
 
 	describe('appearance seed', () => {
@@ -703,7 +739,7 @@ describe('buildPluginSpec', () => {
 			variant: ThresholdVariant | undefined,
 			thresholds: unknown[],
 			queries: unknown[] = [],
-			axis?: boolean,
+			axis?: ThresholdAxisPicker,
 		): unknown {
 			const sections: SectionConfig[] = [
 				{ kind: SectionKind.Thresholds, controls: { variant, axis } },
@@ -824,10 +860,33 @@ describe('buildPluginSpec', () => {
 						{ value: 80, color: '#F1575F' },
 					],
 					[],
-					true,
+					ThresholdAxisPicker.SCATTER,
 				),
 			).toStrictEqual([
 				{ value: 5, color: '#F1575F', axis: DashboardtypesThresholdAxisDTO.x },
+				{ value: 80, color: '#F1575F', axis: DashboardtypesThresholdAxisDTO.y },
+			]);
+		});
+
+		it('carries a secondary axis id only to a kind that keeps the axis', () => {
+			const oldSpec = oldSpecWith({
+				axes: { secondary: [{ id: 'x' }] },
+				thresholds: [
+					{ value: 5, color: '#F1575F', axisId: 'x' },
+					{ value: 80, color: '#F1575F', axisId: 'gone' },
+				],
+			});
+			const seedFor = (axis: ThresholdAxisPicker): unknown =>
+				buildPluginSpec([{ kind: SectionKind.Thresholds, controls: { axis } }], {
+					oldSpec,
+				}).thresholds;
+
+			expect(seedFor(ThresholdAxisPicker.SECONDARY)).toStrictEqual([
+				{ value: 5, color: '#F1575F', axisId: 'x' },
+				{ value: 80, color: '#F1575F', axisId: '' },
+			]);
+			expect(seedFor(ThresholdAxisPicker.SCATTER)).toStrictEqual([
+				{ value: 5, color: '#F1575F', axis: DashboardtypesThresholdAxisDTO.y },
 				{ value: 80, color: '#F1575F', axis: DashboardtypesThresholdAxisDTO.y },
 			]);
 		});

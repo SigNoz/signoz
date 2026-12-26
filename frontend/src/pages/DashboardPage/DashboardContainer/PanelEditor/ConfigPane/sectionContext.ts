@@ -1,4 +1,7 @@
-import type { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
+import type {
+	DashboardtypesSecondaryAxisDTO,
+	TelemetrytypesSignalDTO,
+} from 'api/generated/services/sigNoz.schemas';
 
 import type { GeoMapPlacement } from 'pages/DashboardPage/DashboardContainer/Panels/kinds/GeoMapPanel/types';
 
@@ -23,6 +26,14 @@ export interface SectionEditorContext {
 	axisColumnNames?: { x?: string; y?: string };
 	/** Unit of the column each Scatter Plot axis plots. */
 	axisColumnUnits?: { x?: string; y?: string };
+	/** Value column keys the panel's queries produce; empty when only a run can tell. */
+	valueColumnKeys?: string[];
+	/** The primary axis's own label, for the threshold axis picker. */
+	primaryAxisLabel?: string;
+	/** The panel's `axes.secondary`, for the threshold axis picker. */
+	secondaryAxes?: DashboardtypesSecondaryAxisDTO[];
+	/** Slides the pane over to one axis's form; `PRIMARY_AXIS_ID` for the primary axis. */
+	onEditAxis?: (axisId: string) => void;
 	/** Geo Map's rows as the preview places them, for the location status and circle size. */
 	geoMapPlacement?: GeoMapPlacement;
 	signal?: TelemetrytypesSignalDTO;

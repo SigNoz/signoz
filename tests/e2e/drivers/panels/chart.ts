@@ -18,6 +18,8 @@ export interface UPlotScaleState {
 export interface Chart {
 	/** uPlot binds its cursor to `.u-over`, so this is the pointer target. */
 	plotArea(): Locator;
+	/** Every drawn axis: x first, then one per y scale. */
+	axes(): Locator;
 	/** Throws when there is no plot, usually because the panel shows No Data. */
 	scales(): Promise<Record<string, UPlotScaleState>>;
 	click(): Promise<void>;
@@ -34,6 +36,7 @@ export function chartAt(page: Page, host: () => Locator): Chart {
 	const plotArea = (): Locator => host().locator('.u-over');
 	return {
 		plotArea,
+		axes: () => host().locator('.u-axis'),
 		async scales() {
 			await expect(host()).toBeVisible();
 			return host().evaluate((node) => {
