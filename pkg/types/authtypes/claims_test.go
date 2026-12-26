@@ -9,7 +9,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
-func TestClaimsErrIfCannotConsent(t *testing.T) {
+func TestClaimsErrIfNotUserOrIsAuthClient(t *testing.T) {
 	userID, serviceAccountID, orgID := valuer.GenerateUUID(), valuer.GenerateUUID(), valuer.GenerateUUID()
 	authClientID := valuer.GenerateUUID()
 	email := valuer.MustNewEmail("user@example.com")
@@ -49,7 +49,7 @@ func TestClaimsErrIfCannotConsent(t *testing.T) {
 			claims := NewClaims(testCase.identity, testCase.tokenIdentity)
 			assert.Equal(t, testCase.expectedAuthClientID, claims.AuthClientID)
 
-			err := claims.ErrIfCannotConsent()
+			err := claims.ErrIfNotUserOrIsAuthClient()
 			if testCase.expectedForbidden {
 				assert.True(t, errors.Ast(err, errors.TypeForbidden))
 				return

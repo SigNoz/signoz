@@ -84,14 +84,14 @@ func (c *Claims) LogValue() slog.Value {
 	)
 }
 
-// ErrIfCannotConsent rejects everyone but a user acting directly: an auth client must not approve auth requests on the user's behalf.
-func (c *Claims) ErrIfCannotConsent() error {
+// ErrIfNotUserOrIsAuthClient rejects service accounts, and auth clients acting on a user's behalf.
+func (c *Claims) ErrIfNotUserOrIsAuthClient() error {
 	if c.Principal != PrincipalUser {
-		return errors.New(errors.TypeForbidden, errors.CodeForbidden, "only users can consent to auth clients")
+		return errors.New(errors.TypeForbidden, errors.CodeForbidden, "only users can access this resource")
 	}
 
 	if c.AuthClientID != "" {
-		return errors.New(errors.TypeForbidden, errors.CodeForbidden, "tokens issued to auth clients cannot consent to auth clients")
+		return errors.New(errors.TypeForbidden, errors.CodeForbidden, "auth clients cannot access this resource")
 	}
 
 	return nil
