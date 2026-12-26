@@ -70,17 +70,17 @@ func (wrapped *wrappedTokenizer) GetTokenByRefreshToken(ctx context.Context, ref
 	return token, nil
 }
 
-func (wrapped *wrappedTokenizer) GetIdentity(ctx context.Context, accessToken string) (*authtypes.Identity, error) {
+func (wrapped *wrappedTokenizer) GetIdentity(ctx context.Context, accessToken string) (*authtypes.Identity, *authtypes.TokenIdentity, error) {
 	ctx, span := wrapped.settings.Tracer().Start(ctx, "tokenizer.GetIdentity", trace.WithAttributes(attribute.String("tokenizer.provider", wrapped.tokenizer.Config().Provider)))
 	defer span.End()
 
-	identity, err := wrapped.tokenizer.GetIdentity(ctx, accessToken)
+	identity, tokenIdentity, err := wrapped.tokenizer.GetIdentity(ctx, accessToken)
 	if err != nil {
 		span.RecordError(err)
-		return nil, err
+		return nil, nil, err
 	}
 
-	return identity, nil
+	return identity, tokenIdentity, nil
 }
 
 func (wrapped *wrappedTokenizer) RotateToken(ctx context.Context, accessToken string, refreshToken string) (*authtypes.Token, error) {

@@ -115,3 +115,30 @@ func TestRotateTokenIssuedToAuthClient(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, &authClientID, rotatedToken.AuthClientID)
 }
+
+func TestGetIdentityReturnsTokenIdentity(t *testing.T) {
+	ctx := context.Background()
+	provider, _ := newTestProvider(t)
+	authClientID := valuer.GenerateUUID()
+	identity := &authtypes.Identity{UserID: valuer.GenerateUUID(), OrgID: valuer.GenerateUUID(), Email: valuer.MustNewEmail("test@test.com")}
+
+	testCases := []struct {
+		name         string
+		authClientID *valuer.UUID
+	}{
+		{name: "LoginToken", authClientID: nil},
+		{name: "AuthClientToken", authClientID: &authClientID},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			token, err := provider.CreateToken(ctx, identity, map[string]string{}, testCase.authClientID)
+			require.NoError(t, err)
+
+			actualIdentity, tokenIdentity, err := provider.GetIdentity(ctx, token.AccessToken)
+			require.NoError(t, err)
+			assert.Equal(t, identity.UserID, actualIdentity.UserID)
+			assert.Equal(t, testCase.authClientID, tokenIdentity.AuthClientID)
+		})
+	}
+}

@@ -18,6 +18,18 @@ type Claims struct {
 	Email            string
 	OrgID            string
 	IdentNProvider   IdentNProvider
+	// AuthClientID is empty unless the access token was issued to an auth client.
+	AuthClientID string
+}
+
+// NewClaims builds claims from an identity. The token identity is nil for requests without an access token.
+func NewClaims(identity *Identity, tokenIdentity *TokenIdentity) Claims {
+	claims := identity.ToClaims()
+	if tokenIdentity != nil && tokenIdentity.AuthClientID != nil {
+		claims.AuthClientID = tokenIdentity.AuthClientID.String()
+	}
+
+	return claims
 }
 
 // NewContextWithClaims attaches individual claims to the context.
@@ -70,6 +82,19 @@ func (c *Claims) LogValue() slog.Value {
 		slog.String("org_id", c.OrgID),
 		slog.String("identn_provider", c.IdentNProvider.StringValue()),
 	)
+}
+
+// ErrIfNotUserOrIsAuthClient rejects service accounts, and auth clients acting on a user's behalf.
+func (c *Claims) ErrIfNotUserOrIsAuthClient() error {
+	if c.Principal != PrincipalUser {
+		return errors.New(errors.TypeForbidden, errors.CodeForbidden, "only users can access this resource")
+	}
+
+	if c.AuthClientID != "" {
+		return errors.New(errors.TypeForbidden, errors.CodeForbidden, "auth clients cannot access this resource")
+	}
+
+	return nil
 }
 
 func (c *Claims) IdentityID() string {

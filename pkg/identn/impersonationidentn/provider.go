@@ -56,13 +56,13 @@ func (provider *provider) Test(_ *http.Request) bool {
 	return true
 }
 
-func (provider *provider) GetIdentity(req *http.Request) (*authtypes.Identity, error) {
+func (provider *provider) GetIdentity(req *http.Request) (*authtypes.Identity, *authtypes.TokenIdentity, error) {
 	ctx := req.Context()
 
 	provider.mu.RLock()
 	if provider.identity != nil {
 		provider.mu.RUnlock()
-		return provider.identity, nil
+		return provider.identity, nil, nil
 	}
 	provider.mu.RUnlock()
 
@@ -71,17 +71,17 @@ func (provider *provider) GetIdentity(req *http.Request) (*authtypes.Identity, e
 
 	// Re-check after acquiring write lock; another goroutine may have resolved it.
 	if provider.identity != nil {
-		return provider.identity, nil
+		return provider.identity, nil, nil
 	}
 
 	org, _, err := provider.orgGetter.GetByIDOrName(ctx, provider.userConfig.Root.Org.ID, provider.userConfig.Root.Org.Name)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	rootUser, _, err := provider.userGetter.GetRootUserByOrgID(ctx, org.ID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	provider.identity = authtypes.NewPrincipalUserIdentity(
@@ -91,5 +91,5 @@ func (provider *provider) GetIdentity(req *http.Request) (*authtypes.Identity, e
 		authtypes.IdentNProviderImpersonation,
 	)
 
-	return provider.identity, nil
+	return provider.identity, nil, nil
 }
