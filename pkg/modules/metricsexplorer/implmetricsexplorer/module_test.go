@@ -18,11 +18,13 @@ import (
 	"github.com/SigNoz/signoz/pkg/telemetrystore"
 	"github.com/SigNoz/signoz/pkg/telemetrystore/telemetrystoretest"
 	"github.com/SigNoz/signoz/pkg/types/metricsexplorertypes"
+	"github.com/SigNoz/signoz/pkg/types/metrictypes"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes/telemetrytypestest"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 const (
@@ -44,6 +46,9 @@ const (
 	statsWithFilterRawSQL           = "WITH __time_series_counts AS (SELECT metric_name, uniq(fingerprint) AS timeseries FROM signoz_metrics.distributed_time_series_v4 WHERE unix_milli BETWEEN ? AND ? AND NOT startsWith(metric_name, 'signoz') AND JSONExtractString(labels, 'host.name') = ? GROUP BY metric_name), __filtered_fingerprints AS (SELECT fingerprint FROM signoz_metrics.time_series_v4 WHERE unix_milli BETWEEN ? AND ? AND NOT startsWith(metric_name, 'signoz') AND JSONExtractString(labels, 'host.name') = ? GROUP BY fingerprint), __sample_counts AS (SELECT metric_name, count(*) AS samples FROM signoz_metrics.distributed_samples_v4 WHERE unix_milli BETWEEN ? AND ? AND NOT startsWith(metric_name, 'signoz') AND fingerprint IN (SELECT fingerprint FROM __filtered_fingerprints) GROUP BY metric_name) SELECT COALESCE(ts.metric_name, s.metric_name) AS metric_name, COALESCE(ts.timeseries, 0) AS timeseries, COALESCE(s.samples, 0) AS samples, COUNT(*) OVER() AS total FROM __time_series_counts ts FULL OUTER JOIN __sample_counts s ON ts.metric_name = s.metric_name WHERE (COALESCE(ts.timeseries, 0) > 0 OR COALESCE(s.samples, 0) > 0) ORDER BY samples DESC, metric_name ASC LIMIT ? OFFSET ?"
 	treemapTimeseriesNoFilterRawSQL = "WITH __total_time_series AS (SELECT uniq(fingerprint) AS total_time_series FROM signoz_metrics.distributed_time_series_v4 WHERE unix_milli BETWEEN ? AND ?), __metric_totals AS (SELECT metric_name, uniq(fingerprint) AS total_value FROM signoz_metrics.distributed_time_series_v4 WHERE unix_milli BETWEEN ? AND ? AND NOT startsWith(metric_name, 'signoz') GROUP BY metric_name) SELECT mt.metric_name, mt.total_value, CASE WHEN tts.total_time_series = 0 THEN 0 ELSE (mt.total_value * 100.0 / tts.total_time_series) END AS percentage FROM __metric_totals mt JOIN __total_time_series tts ON 1=1 ORDER BY percentage DESC LIMIT ?"
 	treemapSamplesNoFilterRawSQL    = "WITH __metric_candidates AS (SELECT metric_name FROM signoz_metrics.distributed_time_series_v4 WHERE NOT startsWith(metric_name, 'signoz') AND unix_milli BETWEEN ? AND ? GROUP BY metric_name ORDER BY uniq(fingerprint) DESC LIMIT ?), __sample_counts AS (SELECT metric_name, count(*) AS samples FROM signoz_metrics.distributed_samples_v4 WHERE unix_milli BETWEEN ? AND ? AND metric_name GLOBAL IN (SELECT metric_name FROM __metric_candidates) GROUP BY metric_name), __total_samples AS (SELECT count(*) AS total_samples FROM signoz_metrics.distributed_samples_v4 WHERE unix_milli BETWEEN ? AND ?) SELECT mc.metric_name, COALESCE(sc.samples, 0) AS samples, CASE WHEN ts.total_samples = 0 THEN 0 ELSE (COALESCE(sc.samples, 0) * 100.0 / ts.total_samples) END AS percentage FROM __metric_candidates mc LEFT JOIN __sample_counts sc ON mc.metric_name = sc.metric_name JOIN __total_samples ts ON 1=1 ORDER BY percentage DESC LIMIT ?"
+	metadataUpdatedSQL              = "SELECT metric_name, argMax(description, created_at) AS description, argMax(type, created_at) AS type, argMax(unit, created_at) AS unit, argMax(temporality, created_at) AS temporality, argMax(is_monotonic, created_at) AS is_monotonic FROM signoz_metrics.distributed_updated_metadata WHERE metric_name IN (?) GROUP BY metric_name"
+	metadataTimeseriesSQL           = "SELECT metric_name, anyLast(description) AS description, anyLast(type) AS metric_type, argMax(unit, unix_milli) AS metric_unit, anyLast(temporality) AS temporality, argMax(is_monotonic, unix_milli) AS is_monotonic FROM signoz_metrics.distributed_time_series_v4 WHERE metric_name IN (?) GROUP BY metric_name"
+	metadataReducedTimeseriesSQL    = "SELECT metric_name, anyLast(description) AS description, anyLast(type) AS metric_type, argMax(unit, unix_milli) AS metric_unit, anyLast(temporality) AS temporality, argMax(is_monotonic, unix_milli) AS is_monotonic FROM signoz_metrics.distributed_time_series_v4_reduced WHERE metric_name IN (?) GROUP BY metric_name"
 )
 
 var testOrgID = valuer.GenerateUUID()
@@ -305,6 +310,91 @@ func TestGetTreemap(t *testing.T) {
 			if tc.wantSamples != nil {
 				assert.Equal(t, tc.wantSamples, resp.Samples)
 			}
+		})
+	}
+}
+
+func metadataRows(metricName, description, metricType, unit, temporality string, isMonotonic bool) *cmock.Rows {
+	return cmock.NewRows(
+		[]cmock.ColumnType{
+			{Name: "metric_name", Type: "String"},
+			{Name: "description", Type: "String"},
+			{Name: "metric_type", Type: "String"},
+			{Name: "metric_unit", Type: "String"},
+			{Name: "temporality", Type: "String"},
+			{Name: "is_monotonic", Type: "Bool"},
+		},
+		[][]any{{metricName, description, metricType, unit, temporality, isMonotonic}},
+	)
+}
+
+func TestGetMetricMetadataMulti(t *testing.T) {
+	testCases := []struct {
+		name             string
+		metricName       string
+		reductionEnabled bool
+		rawRows          *cmock.Rows
+		expectReduced    bool
+		reducedRows      *cmock.Rows
+		want             *metricsexplorertypes.MetricMetadata
+	}{
+		{
+			name:             "RawHit_ReducedNotQueried",
+			metricName:       "http.server.duration",
+			reductionEnabled: true,
+			rawRows:          metadataRows("http.server.duration", "request latency", "Histogram", "ms", "Delta", false),
+			want:             &metricsexplorertypes.MetricMetadata{Description: "request latency", MetricType: metrictypes.HistogramType, MetricUnit: "ms", Temporality: metrictypes.Delta},
+		},
+		{
+			name:             "RawMiss_ReducedHit",
+			metricName:       "system.cpu.time",
+			reductionEnabled: true,
+			expectReduced:    true,
+			reducedRows:      metadataRows("system.cpu.time", "cpu seconds", "Sum", "s", "Delta", true),
+			want:             &metricsexplorertypes.MetricMetadata{Description: "cpu seconds", MetricType: metrictypes.SumType, MetricUnit: "s", Temporality: metrictypes.Delta, IsMonotonic: true},
+		},
+		{
+			name:       "RawMiss_ReductionOff_ReducedNotQueried",
+			metricName: "system.memory.usage",
+		},
+		{
+			name:             "RawMiss_ReducedMiss_NotFound",
+			metricName:       "k8s.pod.cpu.usage",
+			reductionEnabled: true,
+			expectReduced:    true,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			mod, mock, _ := newTestModule(t, sqlmock.QueryMatcherRegexp, testCase.reductionEnabled)
+
+			mock.ExpectQuery(regexp.QuoteMeta(metadataUpdatedSQL)).WithArgs(anyArgs(1)...).WillReturnRows(cmock.NewRows(nil, nil))
+
+			rawRows := testCase.rawRows
+			if rawRows == nil {
+				rawRows = cmock.NewRows(nil, nil)
+			}
+			mock.ExpectQuery(regexp.QuoteMeta(metadataTimeseriesSQL)).WithArgs(anyArgs(1)...).WillReturnRows(rawRows)
+
+			if testCase.expectReduced {
+				reducedRows := testCase.reducedRows
+				if reducedRows == nil {
+					reducedRows = cmock.NewRows(nil, nil)
+				}
+				mock.ExpectQuery(regexp.QuoteMeta(metadataReducedTimeseriesSQL)).WithArgs(anyArgs(1)...).WillReturnRows(reducedRows)
+			}
+
+			got, err := mod.GetMetricMetadataMulti(context.Background(), testOrgID, []string{testCase.metricName})
+			require.NoError(t, err)
+			assert.NoError(t, mock.ExpectationsWereMet())
+
+			if testCase.want == nil {
+				assert.NotContains(t, got, testCase.metricName)
+				return
+			}
+			require.Contains(t, got, testCase.metricName)
+			assert.Equal(t, testCase.want, got[testCase.metricName])
 		})
 	}
 }
