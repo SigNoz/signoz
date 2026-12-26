@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/swaggest/jsonschema-go"
@@ -26,9 +25,16 @@ var (
 		telemetrytypes.FieldContextAttribute,
 		telemetrytypes.FieldContextBody,
 	}
-	epochLayouts    = []string{"s", "ms", "us", "ns", "s.ms", "s.us", "s.ns"}
-	severityLevels  = []string{"trace", "debug", "info", "warn", "error", "fatal"}
-	jsonMappingKeys = []string{"host", "service", "environment", "severity", "trace_id", "span_id", "trace_flags", "message"}
+	epochLayouts       = []string{"s", "ms", "us", "ns", "s.ms", "s.us", "s.ns"}
+	severityLevels     = []string{"trace", "debug", "info", "warn", "error", "fatal"}
+	jsonMappingKeys    = []string{"host", "service", "environment", "severity", "trace_id", "span_id", "trace_flags", "message"}
+	jsonMappingOrder   = []string{"host", "service", "trace_id", "span_id", "trace_flags", "severity", "environment", "message"}
+	jsonMappingTargets = map[string]string{
+		"host":        `resource["host.name"]`,
+		"service":     `resource["service.name"]`,
+		"environment": `resource["deployment.environment.name"]`,
+		"message":     "body",
+	}
 )
 
 type Regex string
@@ -129,7 +135,7 @@ func (layout TimeLayout) Validate(layoutType TimeLayoutType) error {
 			return newInvalidInputf("must be one of %s", strings.Join(epochLayouts, ", "))
 		}
 	case TimeLayoutTypeStrptime:
-		if _, err := pipelinetypes.RegexForStrptimeLayout(string(layout)); err != nil {
+		if _, err := RegexForStrptimeLayout(string(layout)); err != nil {
 			return newInvalidInputf("%s", err.Error())
 		}
 	}

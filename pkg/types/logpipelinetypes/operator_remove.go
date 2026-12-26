@@ -1,6 +1,8 @@
 package logpipelinetypes
 
-import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+import (
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+)
 
 type RemoveSpec struct {
 	Field telemetrytypes.TelemetryFieldKey `json:"field" required:"true" description:"The field to remove."`
@@ -8,6 +10,16 @@ type RemoveSpec struct {
 
 func (spec RemoveSpec) Validate() error {
 	return validateField("field", spec.Field)
+}
+
+func (spec RemoveSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
+	field := stanzaField(spec.Field)
+	check, err := notNilCheck(field)
+	if err != nil {
+		return nil, withPath("field", err)
+	}
+
+	return []StanzaOperator{{Type: "remove", ID: id, Field: field, If: check}}, nil
 }
 
 type operatorRemove struct {

@@ -21,6 +21,10 @@ type Operator interface {
 
 type OperatorSpec interface {
 	Validate() error
+
+	// Compile returns the stanza operators of a valid spec. Helper operators get
+	// ids derived from id.
+	Compile(id string, compileContext CompileContext) ([]StanzaOperator, error)
 }
 
 func lookupOperator(operatorKind OperatorKind) (Operator, bool) {

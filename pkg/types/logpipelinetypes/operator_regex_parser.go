@@ -1,6 +1,11 @@
 package logpipelinetypes
 
-import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+import (
+	"fmt"
+	"strconv"
+
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+)
 
 type RegexParserSpec struct {
 	Regex     Regex                            `json:"regex" required:"true" description:"The regular expression, in Go syntax. Each named capture group becomes a field."`
@@ -20,6 +25,23 @@ func (spec RegexParserSpec) Validate() error {
 	}
 
 	return validateFieldOrContext("parseTo", spec.ParseTo)
+}
+
+func (spec RegexParserSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
+	parseFrom := stanzaField(spec.ParseFrom)
+	check, err := notNilCheck(parseFrom)
+	if err != nil {
+		return nil, withPath("parseFrom", err)
+	}
+
+	return []StanzaOperator{{
+		Type:      "regex_parser",
+		ID:        id,
+		Regex:     string(spec.Regex),
+		ParseFrom: parseFrom,
+		ParseTo:   stanzaField(spec.ParseTo),
+		If:        fmt.Sprintf("%s && %s matches %s", check, parseFrom, strconv.Quote(string(spec.Regex))),
+	}}, nil
 }
 
 type operatorRegexParser struct {

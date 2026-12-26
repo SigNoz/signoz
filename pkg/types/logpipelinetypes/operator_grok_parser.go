@@ -1,6 +1,8 @@
 package logpipelinetypes
 
-import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+import (
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+)
 
 type GrokParserSpec struct {
 	Pattern   GrokPattern                      `json:"pattern" required:"true" description:"The grok pattern. Each named capture becomes a field."`
@@ -17,6 +19,16 @@ func (spec GrokParserSpec) Validate() error {
 	}
 
 	return validateFieldOrContext("parseTo", spec.ParseTo)
+}
+
+func (spec GrokParserSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
+	parseFrom := stanzaField(spec.ParseFrom)
+	check, err := notNilCheck(parseFrom)
+	if err != nil {
+		return nil, withPath("parseFrom", err)
+	}
+
+	return []StanzaOperator{{Type: "grok_parser", ID: id, Pattern: string(spec.Pattern), ParseFrom: parseFrom, ParseTo: stanzaField(spec.ParseTo), If: check}}, nil
 }
 
 type operatorGrokParser struct {

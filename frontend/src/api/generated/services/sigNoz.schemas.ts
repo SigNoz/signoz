@@ -9826,7 +9826,7 @@ export interface LogpipelinetypesListableLogPipelineDTO {
 	displayName: string;
 	/**
 	 * @type string
-	 * @description The expression that selects the logs the pipeline processes.
+	 * @description Selects the logs the pipeline processes, such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'. Conditions are field, operator and value, joined by AND, OR and NOT (...). Fields are resource.<key>, attribute.<key>, body, body.<path>, severity_text and severity_number; operators are =, !=, <, <=, >, >=, IN [...], NOT IN [...], CONTAINS, NOT CONTAINS, REGEXP, NOT REGEXP, EXISTS and NOT EXISTS.
 	 */
 	filter: string;
 	/**
@@ -10225,7 +10225,7 @@ export interface LogpipelinetypesLogPipelineDTO {
 	displayName: string;
 	/**
 	 * @type string
-	 * @description The expression that selects the logs the pipeline processes.
+	 * @description Selects the logs the pipeline processes, such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'. Conditions are field, operator and value, joined by AND, OR and NOT (...). Fields are resource.<key>, attribute.<key>, body, body.<path>, severity_text and severity_number; operators are =, !=, <, <=, >, >=, IN [...], NOT IN [...], CONTAINS, NOT CONTAINS, REGEXP, NOT REGEXP, EXISTS and NOT EXISTS.
 	 */
 	filter: string;
 	/**
@@ -10269,7 +10269,7 @@ export interface LogpipelinetypesPostableLogPipelineDTO {
 	displayName: string;
 	/**
 	 * @type string
-	 * @description The expression that selects the logs the pipeline processes.
+	 * @description Selects the logs the pipeline processes, such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'. Conditions are field, operator and value, joined by AND, OR and NOT (...). Fields are resource.<key>, attribute.<key>, body, body.<path>, severity_text and severity_number; operators are =, !=, <, <=, >, >=, IN [...], NOT IN [...], CONTAINS, NOT CONTAINS, REGEXP, NOT REGEXP, EXISTS and NOT EXISTS.
 	 */
 	filter: string;
 	/**
@@ -10301,7 +10301,7 @@ export interface LogpipelinetypesUpdatableLogPipelineDTO {
 	displayName: string;
 	/**
 	 * @type string
-	 * @description The expression that selects the logs the pipeline processes.
+	 * @description Selects the logs the pipeline processes, such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'. Conditions are field, operator and value, joined by AND, OR and NOT (...). Fields are resource.<key>, attribute.<key>, body, body.<path>, severity_text and severity_number; operators are =, !=, <, <=, >, >=, IN [...], NOT IN [...], CONTAINS, NOT CONTAINS, REGEXP, NOT REGEXP, EXISTS and NOT EXISTS.
 	 */
 	filter: string;
 	/**

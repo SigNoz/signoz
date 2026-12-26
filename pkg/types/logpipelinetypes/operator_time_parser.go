@@ -1,6 +1,11 @@
 package logpipelinetypes
 
-import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+import (
+	"fmt"
+	"strings"
+
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+)
 
 type TimeParserSpec struct {
 	ParseFrom  telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to read the timestamp from."`
@@ -17,6 +22,32 @@ func (spec TimeParserSpec) Validate() error {
 	}
 
 	return withPath("layout", spec.Layout.Validate(spec.LayoutType))
+}
+
+func (spec TimeParserSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
+	parseFrom := stanzaField(spec.ParseFrom)
+	check, err := notNilCheck(parseFrom)
+	if err != nil {
+		return nil, withPath("parseFrom", err)
+	}
+
+	var condition string
+	switch spec.LayoutType {
+	case TimeLayoutTypeStrptime:
+		regex, err := RegexForStrptimeLayout(string(spec.Layout))
+		if err != nil {
+			return nil, withPath("layout", newInvalidInputf("%s", err.Error()))
+		}
+		condition = fmt.Sprintf(`%s && %s matches "%s"`, check, parseFrom, regex)
+	default:
+		valueRegex := `^\\s*[0-9]+\\s*$`
+		if strings.Contains(string(spec.Layout), ".") {
+			valueRegex = `^\\s*[0-9]+\\.[0-9]+\\s*$`
+		}
+		condition = fmt.Sprintf(`%s && string(%s) matches "%s"`, check, parseFrom, valueRegex)
+	}
+
+	return []StanzaOperator{{Type: "time_parser", ID: id, ParseFrom: parseFrom, LayoutType: spec.LayoutType.StringValue(), Layout: string(spec.Layout), If: condition}}, nil
 }
 
 type operatorTimeParser struct {

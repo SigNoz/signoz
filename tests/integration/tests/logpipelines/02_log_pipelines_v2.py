@@ -3,6 +3,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
 
+import pytest
 import requests
 
 from fixtures import types
@@ -13,7 +14,7 @@ LOG_PIPELINES_BASE = "/api/v2/log_pipelines"
 CONTENT = {
     "displayName": "Checkout logs",
     "description": "Drops passwords from the checkout logs.",
-    "filter": 'resource["service.name"] == "checkout"',
+    "filter": "resource.service.name = 'checkout'",
     "spec": {
         "operators": [{"name": "drop-password", "enabled": True, "config": {"kind": "remove", "spec": {"field": {"name": "password", "fieldContext": "attribute"}}}}],
     },
@@ -89,6 +90,38 @@ def test_name_is_unique(
 
     response = requests.delete(signoz.self.host_configs["8080"].get(f"{LOG_PIPELINES_BASE}/{recreated['id']}"), headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        pytest.param({**CONTENT, "filter": "service.name = 'checkout'"}, id="filter_without_context"),
+        pytest.param(
+            {
+                **CONTENT,
+                "spec": {
+                    "operators": [
+                        {"name": "drop a", "enabled": True, "config": {"kind": "remove", "spec": {"field": {"name": "a", "fieldContext": "attribute"}}}},
+                        {"name": "Drop-A", "enabled": False, "config": {"kind": "remove", "spec": {"field": {"name": "b", "fieldContext": "attribute"}}}},
+                    ]
+                },
+            },
+            id="operator_ids_collide",
+        ),
+    ],
+)
+def test_save_requires_compile(
+    signoz: types.SigNoz,
+    create_user_admin: types.Operation,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    content: dict,
+):
+    headers = {"Authorization": f"Bearer {get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)}"}
+    collection = signoz.self.host_configs["8080"].get(LOG_PIPELINES_BASE)
+
+    response = requests.post(collection, json={"generateName": True, **content}, headers=headers, timeout=5)
+    assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
+    assert response.json()["error"]["code"] == "log_pipeline_invalid_input"
 
 
 def test_reorder_after_concurrent_creates(

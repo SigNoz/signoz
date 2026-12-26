@@ -1,6 +1,8 @@
 package logpipelinetypes
 
-import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+import (
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+)
 
 type TraceParserSpec struct {
 	TraceID    *TraceField `json:"traceId" description:"Where the trace id is read from."`
@@ -31,6 +33,21 @@ func (spec TraceParserSpec) Validate() error {
 	}
 
 	return nil
+}
+
+func (spec TraceParserSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
+	operator := StanzaOperator{Type: "trace_parser", ID: id}
+	if spec.TraceID != nil {
+		operator.TraceID = &StanzaParseFrom{ParseFrom: stanzaField(spec.TraceID.ParseFrom)}
+	}
+	if spec.SpanID != nil {
+		operator.SpanID = &StanzaParseFrom{ParseFrom: stanzaField(spec.SpanID.ParseFrom)}
+	}
+	if spec.TraceFlags != nil {
+		operator.TraceFlags = &StanzaParseFrom{ParseFrom: stanzaField(spec.TraceFlags.ParseFrom)}
+	}
+
+	return []StanzaOperator{operator}, nil
 }
 
 type operatorTraceParser struct {
