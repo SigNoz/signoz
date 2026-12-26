@@ -3,6 +3,7 @@ package spantypes
 import (
 	"fmt"
 	"sort"
+	"strconv"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
@@ -51,6 +52,9 @@ type WaterfallSpan struct {
 	IsRemote   string `json:"is_remote" required:"true"`
 	StatusCode int16  `json:"status_code,omitempty"`
 
+	// TimeUnixNano is the exact start time. It is a string because JSON numbers lose precision at this size.
+	TimeUnixNano string `json:"time_unix_nano,omitempty"`
+
 	// The formatted fields hold the span's gen_ai messages or tool call in the OTel GenAI shape, omitted
 	// when the span carries neither; FormatterWarnings holds what the converter could not resolve.
 	FormattedInput    aiobservabilitytypes.InputMessages  `json:"formattedInput,omitempty"`
@@ -82,9 +86,10 @@ func NewWaterfallSpanFromMinimal(traceID string, span MinimalSpan) *WaterfallSpa
 			Events:       make([]Event, 0),
 			References:   make([]OtelSpanRef, 0),
 		},
-		StartTime:   span.StartTime,
-		ServiceName: span.ServiceName,
-		Children:    make([]*WaterfallSpan, 0),
+		TimeUnixNano: strconv.FormatInt(span.StartTime.UnixNano(), 10),
+		StartTime:    span.StartTime,
+		ServiceName:  span.ServiceName,
+		Children:     make([]*WaterfallSpan, 0),
 	}
 }
 
@@ -92,6 +97,7 @@ func NewWaterfallSpanFromStorable(traceID string, row *StorableSpan) *WaterfallS
 	formatted := aiobservabilitytypes.FormatMessages(row.AttributesJSON.Nest())
 	return &WaterfallSpan{
 		Span:              NewSpan(traceID, row),
+		TimeUnixNano:      strconv.FormatInt(row.StartTime.UnixNano(), 10),
 		StartTime:         row.StartTime,
 		ServiceName:       row.ServiceName,
 		Flags:             row.Flags,
@@ -118,8 +124,9 @@ func NewMissingWaterfallSpan(spanID, traceID string, startTime time.Time, durati
 			Resource:     make(map[string]string),
 			References:   make([]OtelSpanRef, 0),
 		},
-		StartTime: startTime,
-		Children:  make([]*WaterfallSpan, 0),
+		TimeUnixNano: strconv.FormatInt(startTime.UnixNano(), 10),
+		StartTime:    startTime,
+		Children:     make([]*WaterfallSpan, 0),
 	}
 }
 

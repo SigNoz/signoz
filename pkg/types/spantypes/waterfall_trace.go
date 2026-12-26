@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 	"sort"
+	"strconv"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/types/cachetypes"
@@ -30,16 +31,18 @@ type WaterfallTrace struct {
 
 // GettableWaterfallTrace is the response for the waterfall API.
 type GettableWaterfallTrace struct {
-	StartTimestampMillis  uint64           `json:"startTimestampMillis"`
-	EndTimestampMillis    uint64           `json:"endTimestampMillis"`
-	RootServiceName       string           `json:"rootServiceName"`
-	RootServiceEntryPoint string           `json:"rootServiceEntryPoint"`
-	TotalSpansCount       uint64           `json:"totalSpansCount"`
-	TotalErrorSpansCount  uint64           `json:"totalErrorSpansCount"`
-	Spans                 []*WaterfallSpan `json:"spans"`
-	HasMissingSpans       bool             `json:"hasMissingSpans"`
-	UncollapsedSpans      []string         `json:"uncollapsedSpans"`
-	HasMore               bool             `json:"hasMore"`
+	StartTimestampMillis   uint64           `json:"startTimestampMillis"`
+	EndTimestampMillis     uint64           `json:"endTimestampMillis"`
+	StartTimestampUnixNano string           `json:"startTimestampUnixNano,omitempty"`
+	EndTimestampUnixNano   string           `json:"endTimestampUnixNano,omitempty"`
+	RootServiceName        string           `json:"rootServiceName"`
+	RootServiceEntryPoint  string           `json:"rootServiceEntryPoint"`
+	TotalSpansCount        uint64           `json:"totalSpansCount"`
+	TotalErrorSpansCount   uint64           `json:"totalErrorSpansCount"`
+	Spans                  []*WaterfallSpan `json:"spans"`
+	HasMissingSpans        bool             `json:"hasMissingSpans"`
+	UncollapsedSpans       []string         `json:"uncollapsedSpans"`
+	HasMore                bool             `json:"hasMore"`
 	// FormattedSpans counts the spans in Spans carrying formatted gen_ai messages.
 	FormattedSpans int `json:"-"`
 }
@@ -235,17 +238,19 @@ func NewGettableWaterfallTrace(
 	}
 
 	return &GettableWaterfallTrace{
-		Spans:                 selectedSpans,
-		UncollapsedSpans:      uncollapsedSpans,
-		StartTimestampMillis:  traceData.StartTime / 1_000_000,
-		EndTimestampMillis:    traceData.EndTime / 1_000_000,
-		TotalSpansCount:       traceData.TotalSpans,
-		TotalErrorSpansCount:  traceData.TotalErrorSpans,
-		RootServiceName:       rootServiceName,
-		RootServiceEntryPoint: rootServiceEntryPoint,
-		HasMissingSpans:       traceData.HasMissingSpans,
-		HasMore:               !selectAllSpans,
-		FormattedSpans:        formattedSpans,
+		Spans:                  selectedSpans,
+		UncollapsedSpans:       uncollapsedSpans,
+		StartTimestampMillis:   traceData.StartTime / 1_000_000,
+		EndTimestampMillis:     traceData.EndTime / 1_000_000,
+		StartTimestampUnixNano: strconv.FormatUint(traceData.StartTime, 10),
+		EndTimestampUnixNano:   strconv.FormatUint(traceData.EndTime, 10),
+		TotalSpansCount:        traceData.TotalSpans,
+		TotalErrorSpansCount:   traceData.TotalErrorSpans,
+		RootServiceName:        rootServiceName,
+		RootServiceEntryPoint:  rootServiceEntryPoint,
+		HasMissingSpans:        traceData.HasMissingSpans,
+		HasMore:                !selectAllSpans,
+		FormattedSpans:         formattedSpans,
 	}
 }
 
