@@ -30,7 +30,7 @@ interface PieArcProps {
 	/** Fired on enter and on every move, so the tooltip can follow the cursor. */
 	onHover: (slice: PieSlice, event: ReactMouseEvent<SVGGElement>) => void;
 	onLeave: () => void;
-	onClick?: (slice: PieSlice, event: ReactMouseEvent) => void;
+	onClick?: (slice: PieSlice, event: ReactMouseEvent<SVGGElement>) => void;
 }
 
 /**

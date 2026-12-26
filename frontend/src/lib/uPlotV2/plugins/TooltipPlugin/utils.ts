@@ -1,6 +1,6 @@
 import type uPlot from 'uplot';
 
-import type { CursorSnapshot } from '../../interaction/types';
+import type { CursorSnapshot, Hit } from '../../interaction/types';
 import {
 	type ChartClickData,
 	TOOLTIP_OFFSET,
@@ -179,6 +179,7 @@ export function buildClickData(
 	plot: uPlot,
 	cursor: CursorSnapshot,
 	seriesIndex: number | null,
+	hit: Hit,
 ): ChartClickData {
 	const xValue = plot.posToVal(cursor.left, 'x');
 	const yValue = plot.posToVal(cursor.top, 'y');
@@ -194,6 +195,7 @@ export function buildClickData(
 	// Faceted (scatter): no shared x, so there is no timestamp column to read.
 	if (xSeries == null) {
 		return {
+			hit,
 			xValue,
 			yValue,
 			focusedSeries: null,
@@ -215,5 +217,12 @@ export function buildClickData(
 				}
 			: null;
 
-	return { xValue, yValue, focusedSeries, clickedDataTimestamp, ...pointer };
+	return {
+		hit,
+		xValue,
+		yValue,
+		focusedSeries,
+		clickedDataTimestamp,
+		...pointer,
+	};
 }

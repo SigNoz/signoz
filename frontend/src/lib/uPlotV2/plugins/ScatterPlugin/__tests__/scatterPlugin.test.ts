@@ -1,4 +1,5 @@
 import uPlot from 'uplot';
+import { resolveHit } from 'lib/uPlotV2/__tests__/fixtures/testPlot';
 
 import { UPlotConfigBuilder } from '../../../config/UPlotConfigBuilder';
 import {
@@ -157,7 +158,25 @@ describe('createScatterPlugin', () => {
 		drawAll(u, plugin);
 
 		expect(scan(u, plugin)).toStrictEqual([null, null, 0]);
-		expect(plugin.getHit()).toMatchObject({ seriesIndex: 2, dataIndex: 0 });
+	});
+
+	it('resolves the hit as a point while the cursor still reports it', () => {
+		const plugin = createScatterPlugin();
+		const u = createFakePlot({
+			series: [{ xs: [80], ys: [80] }],
+			cursor: { left: 80, top: 20 },
+		});
+		drawAll(u, plugin);
+		const idxs = scan(u, plugin);
+		const cursor = { left: 80, top: 20, idx: null, idxs, viaSync: false };
+
+		expect(resolveHit(plugin.hitResolver, u, cursor)).toMatchObject({
+			key: 'point:1:0',
+			data: { seriesIndex: 1, dataIndex: 0 },
+		});
+		expect(
+			resolveHit(plugin.hitResolver, u, { ...cursor, idxs: [null, null] }),
+		).toBeNull();
 	});
 
 	it('returns null for every series when the cursor is off the plot or off any disc', () => {

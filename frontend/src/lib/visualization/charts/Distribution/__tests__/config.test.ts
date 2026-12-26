@@ -1,8 +1,14 @@
+import {
+	createTestPlot,
+	resolveHit,
+} from 'lib/uPlotV2/__tests__/fixtures/testPlot';
 import { StackMode } from 'lib/uPlotV2/config/types';
+import type { Hit } from 'lib/uPlotV2/interaction/types';
 import type uPlot from 'uplot';
 
-import { resolveDistributionBars, resolveDistributionXAxis } from '../layout';
 import { buildDistributionConfig } from '../config';
+import { resolveDistributionBars, resolveDistributionXAxis } from '../layout';
+import { DistributionHitKind } from '../types';
 
 // Buckets ≤ 10, (10, 20], (20, 40], > 40 in slots [0, 1] … [3, 4]. Only (10, 20] is occupied.
 const xAxis = resolveDistributionXAxis([10, 20, 40]);
@@ -11,8 +17,12 @@ const counts = [
 	[0, 6, 0, 0],
 ];
 
-function setCursorHook(drawnCounts = counts): (u: uPlot) => void {
-	const config = buildDistributionConfig({
+/** The config's cursor hook and the resolver that reports what it found. */
+function setCursorHook(drawnCounts = counts): {
+	hook: (u: uPlot) => void;
+	resolve: () => Hit | null;
+} {
+	const builder = buildDistributionConfig({
 		id: 'panel-1',
 		xAxis,
 		layout: resolveDistributionBars({
@@ -27,9 +37,13 @@ function setCursorHook(drawnCounts = counts): (u: uPlot) => void {
 		isLogY: false,
 		isDarkMode: true,
 		markers: [],
-	}).getConfig();
-	const [hook] = config.hooks?.setCursor ?? [];
-	return hook as (u: uPlot) => void;
+	});
+	const [hook] = builder.getConfig().hooks?.setCursor ?? [];
+	const [resolver] = builder.getHitResolvers();
+	return {
+		hook: hook as (u: uPlot) => void,
+		resolve: (): Hit | null => resolveHit(resolver, createTestPlot()),
+	};
 }
 
 /** Pixels are values, so the cursor sits at `(left, top)` in scale space. */
@@ -76,28 +90,33 @@ describe('buildDistributionConfig cursor', () => {
 });
 
 describe('buildDistributionConfig setCursor', () => {
-	// TooltipPlugin only shows a tooltip for a focused series.
-	it('focuses the group under the cursor, 1-based as uPlot counts series', () => {
-		const { u, setSeries, redraw } = plotAt(1.5, 8);
+	it('resolves the group under the cursor as the bar hit', () => {
+		const { u, redraw } = plotAt(1.5, 8);
+		const { hook, resolve } = setCursorHook();
 
-		setCursorHook()(u);
+		hook(u);
 
-		expect(setSeries).toHaveBeenCalledWith(2, { focus: true });
+		expect(resolve()).toStrictEqual({
+			kind: DistributionHitKind.Bar,
+			key: 'bar:1:1',
+			data: { bucket: 1, series: 1 },
+		});
 		expect(redraw).toHaveBeenCalledWith(true, false);
 	});
 
-	it('focuses the nearest group above the stack, dimming the rest', () => {
-		const { u, setSeries, redraw } = plotAt(1.5, 50);
+	it('resolves the nearest group above the stack, dimming the rest', () => {
+		const { u, redraw } = plotAt(1.5, 50);
+		const { hook, resolve } = setCursorHook();
 
-		setCursorHook()(u);
+		hook(u);
 
-		expect(setSeries).toHaveBeenCalledWith(2, { focus: true });
+		expect(resolve()).toMatchObject({ data: { bucket: 1, series: 1 } });
 		expect(redraw).toHaveBeenCalledWith(true, false);
 	});
 
-	it('keeps a tooltip over an empty bucket without dimming any group', () => {
-		const hook = setCursorHook();
-		const { u, setSeries, redraw } = plotAt(1.5, 8);
+	it('keeps a hit over an empty bucket, naming no group', () => {
+		const { hook, resolve } = setCursorHook();
+		const { u, redraw } = plotAt(1.5, 8);
 		hook(u);
 		redraw.mockClear();
 
@@ -105,26 +124,30 @@ describe('buildDistributionConfig setCursor', () => {
 		u.cursor.top = 1;
 		hook(u);
 
-		expect(setSeries).toHaveBeenLastCalledWith(1, { focus: true });
+		expect(resolve()).toMatchObject({
+			key: 'bar:2:none',
+			data: { bucket: 2, series: null },
+		});
 		expect(redraw).toHaveBeenCalledWith(true, false);
 	});
 
-	it('focuses nothing off the plot', () => {
-		const hook = setCursorHook();
-		const { u, setSeries } = plotAt(1.5, 8);
+	it('resolves nothing off the plot', () => {
+		const { hook, resolve } = setCursorHook();
+		const { u } = plotAt(1.5, 8);
 		hook(u);
 
 		u.cursor.left = -1;
 		hook(u);
 
-		expect(setSeries).toHaveBeenLastCalledWith(null, { focus: true });
+		expect(resolve()).toBeNull();
 	});
 
-	it('focuses nothing over an empty bucket when every group is hidden', () => {
-		const { u, setSeries } = plotAt(2.5, 1);
+	it('resolves nothing over an empty bucket when every group is hidden', () => {
+		const { u } = plotAt(2.5, 1);
+		const { hook, resolve } = setCursorHook([]);
 
-		setCursorHook([])(u);
+		hook(u);
 
-		expect(setSeries).not.toHaveBeenCalled();
+		expect(resolve()).toBeNull();
 	});
 });

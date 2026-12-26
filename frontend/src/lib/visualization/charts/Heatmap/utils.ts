@@ -278,6 +278,7 @@ export function buildHeatmapConfig({
 	builder.addHook('draw', hooks.draw);
 	builder.addHook('setCursor', hooks.setCursor);
 	builder.addHook('destroy', hooks.destroy);
+	builder.addHitResolver(hooks.hitResolver);
 
 	return builder;
 }

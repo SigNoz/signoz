@@ -1,9 +1,12 @@
 import { useMemo } from 'react';
 import type { PrecisionOption } from 'components/Graph/types';
 import type { TooltipRenderArgs } from 'lib/uPlotV2/components/types';
-import type {
-	ScatterChannels,
-	ScatterPointLabel,
+import { isHit } from 'lib/uPlotV2/interaction/isHit';
+import {
+	type ScatterChannels,
+	ScatterHitKind,
+	type ScatterPointHit,
+	type ScatterPointLabel,
 } from 'lib/uPlotV2/plugins/ScatterPlugin/types';
 
 import ChartTooltip from '../ChartTooltip';
@@ -23,8 +26,7 @@ export interface ScatterTooltipProps extends TooltipRenderArgs {
 
 export default function ScatterTooltip({
 	uPlotInstance,
-	dataIndexes,
-	seriesIndex,
+	hit,
 	isPinned,
 	dismiss,
 	channels,
@@ -36,19 +38,19 @@ export default function ScatterTooltip({
 }: ScatterTooltipProps): JSX.Element | null {
 	const model = useMemo(
 		() =>
-			buildScatterTooltip({
-				uPlotInstance,
-				seriesIndex,
-				dataIndexes,
-				channels,
-				resolvePointGroupValues,
-				decimalPrecision,
-				hint: isPinned ? undefined : hint,
-			}),
+			isHit<ScatterPointHit>(hit, ScatterHitKind.Point)
+				? buildScatterTooltip({
+						uPlotInstance,
+						point: hit.data,
+						channels,
+						resolvePointGroupValues,
+						decimalPrecision,
+						hint: isPinned ? undefined : hint,
+					})
+				: null,
 		[
 			uPlotInstance,
-			seriesIndex,
-			dataIndexes,
+			hit,
 			channels,
 			resolvePointGroupValues,
 			decimalPrecision,

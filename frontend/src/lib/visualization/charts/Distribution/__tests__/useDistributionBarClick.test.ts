@@ -1,15 +1,15 @@
-import { StackMode } from 'lib/uPlotV2/config/types';
 import type { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 import { renderHook } from 'tests/test-utils';
 
-import { resolveDistributionBars, resolveDistributionXAxis } from '../layout';
 import { groupIntoOther } from '../topGroups';
-import type { DistributionSeries, UseDistributionBarClickArgs } from '../types';
+import {
+	DistributionHitKind,
+	type DistributionSeries,
+	type UseDistributionBarClickArgs,
+} from '../types';
 import { useDistributionBarClick } from '../useDistributionBarClick';
 
-// Buckets ≤ 10, (10, 20], (20, 40], > 40. In (10, 20], `a` stacks 0–5 and Other
-// (`b` + `c`) 5–8.
-const xAxis = resolveDistributionXAxis([10, 20, 40]);
+// `a` is drawn first; `b` and `c` sum into Other, drawn second.
 const series: DistributionSeries[] = [
 	{ label: 'a', counts: [0, 5, 0, 0] },
 	{ label: 'b', counts: [0, 2, 0, 0] },
@@ -24,16 +24,15 @@ const drawn = groupIntoOther({
 	maxGroups: 2,
 	otherColor: '#999',
 });
-const layout = resolveDistributionBars({
-	xAxis,
-	counts: drawn.counts,
-	stack: StackMode.Normal,
-	isLogY: false,
-});
-
-const clickAt = (xValue: number, yValue: number): ChartClickData => ({
-	xValue,
-	yValue,
+/** A click the chart resolved to `drawnIndex` in bucket 1. */
+const clickOn = (drawnIndex: number | null): ChartClickData => ({
+	hit: {
+		kind: DistributionHitKind.Bar,
+		key: `bar:1:${drawnIndex ?? 'none'}`,
+		data: { bucket: 1, series: drawnIndex },
+	},
+	xValue: 1.5,
+	yValue: 0,
 	focusedSeries: null,
 	clickedDataTimestamp: 0,
 	mouseX: 0,
@@ -45,11 +44,12 @@ const clickAt = (xValue: number, yValue: number): ChartClickData => ({
 describe('useDistributionBarClick', () => {
 	it('pins on a click over Other, and only there', () => {
 		const { result } = renderHook(() =>
-			useDistributionBarClick({ xAxis, layout, drawn, series, colors }),
+			useDistributionBarClick({ drawn, series, colors }),
 		);
 
-		expect(result.current.shouldPinOnClick?.(clickAt(1.5, 6.5))).toBe(true);
-		expect(result.current.shouldPinOnClick?.(clickAt(1.5, 2))).toBe(false);
+		expect(result.current.shouldPinOnClick?.(clickOn(1))).toBe(true);
+		expect(result.current.shouldPinOnClick?.(clickOn(0))).toBe(false);
+		expect(result.current.shouldPinOnClick?.(clickOn(null))).toBe(false);
 	});
 
 	it('drills into a drawn group, never into Other', () => {
@@ -58,8 +58,6 @@ describe('useDistributionBarClick', () => {
 		>;
 		const { result } = renderHook(() =>
 			useDistributionBarClick({
-				xAxis,
-				layout,
 				drawn,
 				series,
 				colors,
@@ -67,8 +65,8 @@ describe('useDistributionBarClick', () => {
 			}),
 		);
 
-		result.current.onClick?.(clickAt(1.5, 6.5));
-		result.current.onClick?.(clickAt(1.5, 2));
+		result.current.onClick?.(clickOn(1));
+		result.current.onClick?.(clickOn(0));
 
 		expect(onBarClick).toHaveBeenCalledTimes(1);
 		expect(onBarClick).toHaveBeenCalledWith({
@@ -81,8 +79,6 @@ describe('useDistributionBarClick', () => {
 	it('pins nothing when no group is summed into Other', () => {
 		const { result } = renderHook(() =>
 			useDistributionBarClick({
-				xAxis,
-				layout,
 				drawn: { ...drawn, otherSourceIndexes: [] },
 				series,
 				colors,
@@ -98,8 +94,6 @@ describe('useDistributionBarClick', () => {
 		>;
 		const { result } = renderHook(() =>
 			useDistributionBarClick({
-				xAxis,
-				layout,
 				drawn,
 				series,
 				colors,

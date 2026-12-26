@@ -1,3 +1,4 @@
+import { HitKind } from 'lib/uPlotV2/interaction/types';
 import {
 	DashboardtypesPanelKindDTO,
 	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesAreaChartPanelSpecDTOKind as AreaChartKind,
@@ -93,6 +94,7 @@ const CLICK: ChartClickData = {
 	mouseY: 0,
 	absoluteMouseX: 0,
 	absoluteMouseY: 0,
+	hit: { kind: HitKind.Series, key: 'series:1', data: { seriesIndex: 1 } },
 };
 
 const SHARED = {

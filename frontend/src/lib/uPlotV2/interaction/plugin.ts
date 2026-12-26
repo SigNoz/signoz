@@ -113,21 +113,28 @@ export function createInteractionPlugin(
 	let commonKeys: string[] = [];
 	const removeSeriesResolver = store.getState().addResolver(seriesHitResolver);
 
-	/** `force` re-asks the resolvers under a still cursor: a chart that focuses a
-	 *  series from its own cursor hook changes the answer without moving it. */
-	const refresh = (u: uPlot, viaSync: boolean, force = false): void => {
+	/** Always re-asks the resolvers: a chart's own cursor hook, or a refetch under
+	 *  a still cursor, changes the answer without moving the cursor. */
+	const refresh = (u: uPlot, viaSync: boolean): void => {
 		if (store.getState().pinned) {
 			return;
 		}
 		const previous = store.getState();
 		const cursor = snapshotCursor(u, viaSync, previous.cursor);
-		if (!force && sameSnapshot(previous.cursor, cursor)) {
-			return;
-		}
 		const next = resolveHit(u, cursor, store);
 		const hit = next && previous.hit?.key === next.key ? previous.hit : next;
+		if (hit === previous.hit && sameSnapshot(previous.cursor, cursor)) {
+			return;
+		}
 		store.setState({ cursor, hit });
 	};
+
+	// A resolver that arrives after the cursor is already on the plot answers at once.
+	const unsubscribeResolvers = store.subscribe((state, previous) => {
+		if (state.resolvers !== previous.resolvers && state.plot) {
+			refresh(state.plot, state.cursor?.viaSync ?? false);
+		}
+	});
 
 	const applySync = (u: uPlot, options: InteractionSyncOptions): void => {
 		yCrosshair ??= u.root.querySelector<HTMLElement>('.u-cursor-y');
@@ -187,7 +194,7 @@ export function createInteractionPlugin(
 					return;
 				}
 				store.getState().focusSeries(index ?? null);
-				refresh(u, u.cursor.event == null && sourceRef != null, true);
+				refresh(u, u.cursor.event == null && sourceRef != null);
 			},
 			setCursor: (u): void => {
 				const viaSync = u.cursor.event == null;
@@ -221,7 +228,10 @@ export function createInteractionPlugin(
 				});
 			},
 		},
-		dispose: removeSeriesResolver,
+		dispose: (): void => {
+			unsubscribeResolvers();
+			removeSeriesResolver();
+		},
 		cursorSync:
 			sync && sync.mode !== DashboardCursorSync.None
 				? {

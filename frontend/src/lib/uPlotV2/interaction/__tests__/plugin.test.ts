@@ -8,6 +8,7 @@ import {
 	DashboardCursorSync,
 	type Hit,
 	HitKind,
+	HitPriority,
 	type InteractionHooks,
 	type InteractionPlugin,
 	type InteractionPluginOptions,
@@ -117,6 +118,35 @@ describe('createInteractionPlugin', () => {
 
 		hooks.setSeries(plot, null, FOCUS);
 		expect(store.getState().hit).toBeNull();
+	});
+
+	it('answers a resolver added while the cursor already sits on the plot', () => {
+		const { store, hooks, plot } = mount();
+		hooks.setCursor(plot);
+		expect(store.getState().hit).toBeNull();
+
+		const cell: Hit = { kind: 'cell', key: 'cell:1', data: null };
+		store
+			.getState()
+			.addResolver({ priority: HitPriority.Chart, resolve: () => cell });
+		expect(store.getState().hit).toBe(cell);
+	});
+
+	it('re-resolves under a still cursor, keeping the hit while its key holds', () => {
+		const { store, hooks, plot } = mount();
+		let key = 'cell:1';
+		store.getState().addResolver({
+			priority: HitPriority.Chart,
+			resolve: () => ({ kind: 'cell', key, data: null }),
+		});
+		hooks.setCursor(plot);
+		const first = store.getState().hit;
+		hooks.setCursor(plot);
+		expect(store.getState().hit).toBe(first);
+
+		key = 'cell:2';
+		hooks.setCursor(plot);
+		expect(store.getState().hit).toMatchObject({ key: 'cell:2' });
 	});
 
 	it('lets a higher-priority resolver answer first', () => {
