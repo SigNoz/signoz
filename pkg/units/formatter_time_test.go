@@ -28,3 +28,8 @@ func TestDuration(t *testing.T) {
 	assert.Equal(t, "2 day", durationFormatter.Format(172800000, "ms"))
 	assert.Equal(t, "1 hour", durationFormatter.Format(60, "min"))
 }
+
+func TestFractionalSecondUnitFormatting(t *testing.T) {
+	assert.Equal(t, "10 ms", FormatterFromUnit("cs").Format(1, "cs"))
+	assert.Equal(t, "1 s", FormatterFromUnit("ds").Format(10, "ds"))
+}
