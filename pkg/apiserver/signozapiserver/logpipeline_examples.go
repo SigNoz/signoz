@@ -5,13 +5,13 @@ import "github.com/SigNoz/signoz/pkg/http/handler"
 func postableLogPipelineExamples() []handler.OpenAPIExample {
 	return []handler.OpenAPIExample{
 		{
-			Name:        "parse_json_body",
-			Summary:     "Parse a JSON body",
-			Description: "Parses the body of the logs of one service into attributes. The server derives the name from displayName.",
+			Name:        "drop_password",
+			Summary:     "Drop an attribute",
+			Description: "Removes the password attribute from the logs of one service.",
 			Value: map[string]any{
-				"name":        "checkout-json-logs",
-				"displayName": "Checkout JSON logs",
-				"description": "Moves the fields of the JSON body to attributes.",
+				"name":        "checkout-drop-password",
+				"displayName": "Checkout drop password",
+				"description": "Keeps passwords out of stored logs.",
 				"filter":      `resource["service.name"] == "checkout"`,
 				"spec":        logPipelineExampleSpec(),
 			},
@@ -26,8 +26,8 @@ func updatableLogPipelineExamples() []handler.OpenAPIExample {
 			Summary:     "Change the filter",
 			Description: "Every field is replaced, so the spec and state are sent again unchanged. updatedAt comes from the pipeline that was read.",
 			Value: map[string]any{
-				"displayName": "Checkout JSON logs",
-				"description": "Moves the fields of the JSON body to attributes.",
+				"displayName": "Checkout drop password",
+				"description": "Keeps passwords out of stored logs.",
 				"filter":      `resource["service.name"] == "checkout-v2"`,
 				"spec":        logPipelineExampleSpec(),
 				"state":       "enabled",
@@ -41,10 +41,12 @@ func logPipelineExampleSpec() map[string]any {
 	return map[string]any{
 		"operators": []any{
 			map[string]any{
-				"type":    "json_parser",
-				"name":    "parse-body",
+				"name":    "drop-password",
 				"enabled": true,
-				"spec":    map[string]any{"parse_from": "body", "parse_to": "attributes"},
+				"config": map[string]any{
+					"kind": "remove",
+					"spec": map[string]any{"field": map[string]any{"name": "password", "fieldContext": "attribute"}},
+				},
 			},
 		},
 	}

@@ -12,10 +12,10 @@ LOG_PIPELINES_BASE = "/api/v2/log_pipelines"
 
 CONTENT = {
     "displayName": "Checkout logs",
-    "description": "Parses the checkout logs.",
+    "description": "Drops passwords from the checkout logs.",
     "filter": 'resource["service.name"] == "checkout"',
     "spec": {
-        "operators": [{"type": "json_parser", "name": "parse-body", "enabled": True, "spec": {"parse_from": "body"}}],
+        "operators": [{"name": "drop-password", "enabled": True, "config": {"kind": "remove", "spec": {"field": {"name": "password", "fieldContext": "attribute"}}}}],
     },
 }
 

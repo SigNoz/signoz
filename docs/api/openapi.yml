@@ -8295,18 +8295,12 @@ components:
       - state
       - updated_at
       type: string
-    LogpipelinetypesLogPipelineSpec:
+    LogpipelinetypesLogPipelineOperator:
       properties:
-        operators:
-          description: The operators, in the order they run. Can be empty.
-          items:
-            $ref: '#/components/schemas/LogpipelinetypesOperator'
-          type: array
-      required:
-      - operators
-      type: object
-    LogpipelinetypesOperator:
-      properties:
+        config:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesOperatorEnvelope'
+          description: What the operator does.
         enabled:
           description: Only an enabled operator runs; a disabled one is saved but
             skipped.
@@ -8314,17 +8308,42 @@ components:
         name:
           description: The name of the operator, unique within the pipeline.
           type: string
-        spec:
-          additionalProperties: {}
-          description: The settings of the operator. Its fields depend on type.
-          type: object
-        type:
-          description: The kind of operator.
-          type: string
       required:
-      - type
       - name
       - enabled
+      - config
+      type: object
+    LogpipelinetypesLogPipelineSpec:
+      properties:
+        operators:
+          description: The operators, in the order they run. Can be empty.
+          items:
+            $ref: '#/components/schemas/LogpipelinetypesLogPipelineOperator'
+          type: array
+      required:
+      - operators
+      type: object
+    LogpipelinetypesOperatorEnvelope:
+      discriminator:
+        mapping:
+          remove: '#/components/schemas/LogpipelinetypesOperatorRemove'
+        propertyName: kind
+      oneOf:
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorRemove'
+      type: object
+    LogpipelinetypesOperatorRemove:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - remove
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesRemoveSpec'
+          description: Removes a field.
+      required:
+      - kind
       - spec
       type: object
     LogpipelinetypesPostableLogPipeline:
@@ -8356,6 +8375,15 @@ components:
       - displayName
       - filter
       - spec
+      type: object
+    LogpipelinetypesRemoveSpec:
+      properties:
+        field:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to remove.
+      required:
+      - field
       type: object
     LogpipelinetypesState:
       enum:
@@ -24055,23 +24083,24 @@ paths:
         content:
           application/json:
             examples:
-              parse_json_body:
-                description: Parses the body of the logs of one service into attributes.
-                  The server derives the name from displayName.
-                summary: Parse a JSON body
+              drop_password:
+                description: Removes the password attribute from the logs of one service.
+                summary: Drop an attribute
                 value:
-                  description: Moves the fields of the JSON body to attributes.
-                  displayName: Checkout JSON logs
+                  description: Keeps passwords out of stored logs.
+                  displayName: Checkout drop password
                   filter: resource["service.name"] == "checkout"
-                  name: checkout-json-logs
+                  name: checkout-drop-password
                   spec:
                     operators:
-                    - enabled: true
-                      name: parse-body
-                      spec:
-                        parse_from: body
-                        parse_to: attributes
-                      type: json_parser
+                    - config:
+                        kind: remove
+                        spec:
+                          field:
+                            fieldContext: attribute
+                            name: password
+                      enabled: true
+                      name: drop-password
             schema:
               $ref: '#/components/schemas/LogpipelinetypesPostableLogPipeline'
       responses:
@@ -24272,17 +24301,19 @@ paths:
                   again unchanged. updatedAt comes from the pipeline that was read.
                 summary: Change the filter
                 value:
-                  description: Moves the fields of the JSON body to attributes.
-                  displayName: Checkout JSON logs
+                  description: Keeps passwords out of stored logs.
+                  displayName: Checkout drop password
                   filter: resource["service.name"] == "checkout-v2"
                   spec:
                     operators:
-                    - enabled: true
-                      name: parse-body
-                      spec:
-                        parse_from: body
-                        parse_to: attributes
-                      type: json_parser
+                    - config:
+                        kind: remove
+                        spec:
+                          field:
+                            fieldContext: attribute
+                            name: password
+                      enabled: true
+                      name: drop-password
                   state: enabled
                   updatedAt: "2026-01-02T15:04:05.123456Z"
             schema:
