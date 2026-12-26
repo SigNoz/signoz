@@ -43,6 +43,7 @@ export const QueryV2 = forwardRef(function QueryV2(
 		showTraceOperator = false,
 		hasTraceOperator = false,
 		showOnlyWhereClause = false,
+		filterKeyContext,
 		signalSource = '',
 		isMultiQueryAllowed = false,
 		onSignalSourceChange,
@@ -223,11 +224,12 @@ export const QueryV2 = forwardRef(function QueryV2(
 								<div className="qb-search-filter-container">
 									<div className="query-search-container">
 										<QuerySearch
-											key={`query-search-${query.queryName}-${query.dataSource}-${signalSource}`}
+											key={`query-search-${query.queryName}-${query.dataSource}-${signalSource}-${filterKeyContext ?? ''}`}
 											onChange={handleSearchChange}
 											queryData={query}
 											dataSource={dataSource}
 											signalSource={signalSource}
+											keyContext={filterKeyContext}
 										/>
 									</div>
 
@@ -281,11 +283,12 @@ export const QueryV2 = forwardRef(function QueryV2(
 								<div className="qb-search-filter-container">
 									<div className="query-search-container">
 										<QuerySearch
-											key={`query-search-${query.queryName}-${query.dataSource}-${signalSource}`}
+											key={`query-search-${query.queryName}-${query.dataSource}-${signalSource}-${filterKeyContext ?? ''}`}
 											onChange={handleSearchChange}
 											queryData={query}
 											dataSource={dataSource}
 											signalSource={signalSource}
+											keyContext={filterKeyContext}
 										/>
 									</div>
 
