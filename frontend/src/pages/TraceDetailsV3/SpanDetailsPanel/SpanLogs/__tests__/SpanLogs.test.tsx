@@ -2,6 +2,7 @@ import ROUTES from 'constants/routes';
 import { getEmptyLogsListConfig } from 'container/LogsExplorerList/utils';
 import { server } from 'mocks-server/server';
 import { render, screen, userEvent } from 'tests/test-utils';
+import { mockVirtualListLayout } from 'tests/virtualListLayout';
 import { ILog } from 'types/api/logs/log';
 
 import SpanLogs from '../SpanLogs';
@@ -39,18 +40,7 @@ Object.defineProperty(window, 'open', {
 	value: mockWindowOpen,
 });
 
-// Mock Virtuoso to avoid complex virtualization
-jest.mock('react-virtuoso', () => ({
-	Virtuoso: jest.fn(({ data, itemContent }: any) => (
-		<div data-testid="virtuoso">
-			{data?.map((item: any, index: number) => (
-				<div key={item.id || index} data-testid={`log-item-${item.id}`}>
-					{itemContent(index, item)}
-				</div>
-			))}
-		</div>
-	)),
-}));
+mockVirtualListLayout({ viewportHeight: 1000, itemHeight: 24 });
 
 // Mock RawLogView component
 jest.mock(

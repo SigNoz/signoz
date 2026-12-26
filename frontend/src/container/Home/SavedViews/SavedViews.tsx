@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Skeleton } from 'antd';
-import { Button as SignozButton } from '@signozhq/ui/button';
+import { Button } from '@signozhq/ui/button';
+import { Skeleton } from '@signozhq/ui/skeleton';
+import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { AppLink } from 'lib/router/AppLink';
 import logEvent from 'api/common/logEvent';
 import { useListSavedViews } from 'api/generated/services/saved-view';
@@ -150,7 +151,7 @@ export default function SavedViews({
 				{user?.role !== USER_ROLES.VIEWER && (
 					<div className="empty-actions-container">
 						<AppLink to={getStartedLink}>
-							<SignozButton
+							<Button
 								size="md"
 								variant="solid"
 								color="secondary"
@@ -164,12 +165,14 @@ export default function SavedViews({
 								}}
 							>
 								Get Started
-							</SignozButton>
+							</Button>
 						</AppLink>
 
 						<Button
-							type="link"
-							className="learn-more-link"
+							variant="link"
+							color="primary"
+							size="sm"
+							suffix={<ArrowUpRight size={12} />}
 							onClick={(): void => {
 								void logEvent('Homepage: Learn more clicked', {
 									source: 'Saved Views',
@@ -183,7 +186,7 @@ export default function SavedViews({
 								);
 							}}
 						>
-							Learn more <ArrowUpRight size={12} />
+							Learn more
 						</Button>
 					</div>
 				)}
@@ -220,9 +223,11 @@ export default function SavedViews({
 						</div>
 
 						<Button
-							type="link"
-							size="small"
-							className="periscope-btn link"
+							variant="link"
+							color="secondary"
+							size="sm"
+							icon
+							aria-label="Open view"
 							onClick={(): void => handleRedirectQuery(view)}
 						>
 							<Compass size={16} />
@@ -311,30 +316,27 @@ export default function SavedViews({
 					>
 						Saved Views
 						<div className="saved-views-header-actions">
-							<Button.Group className="views-tabs">
-								<Button
-									value="logs"
-									className={selectedEntity === 'logs' ? 'selected tab' : 'tab'}
-									onClick={(): void => handleTabChange('logs')}
-								>
-									<ScrollText size={14} />
-									Logs
-								</Button>
-								<Button
-									value="traces"
-									className={selectedEntity === 'traces' ? 'selected tab' : 'tab'}
-									onClick={(): void => handleTabChange('traces')}
-								>
-									<DraftingCompass size={14} /> Traces
-								</Button>
-								<Button
-									value="metrics"
-									className={selectedEntity === 'metrics' ? 'selected tab' : 'tab'}
-									onClick={(): void => handleTabChange('metrics')}
-								>
-									<BarChart size={14} /> Metrics
-								</Button>
-							</Button.Group>
+							<ToggleGroup
+								type="single"
+								variant="outlined"
+								color="secondary"
+								size="sm"
+								value={selectedEntity}
+								onChange={handleTabChange}
+								items={[
+									{ value: 'logs', label: 'Logs', prefix: <ScrollText size={14} /> },
+									{
+										value: 'traces',
+										label: 'Traces',
+										prefix: <DraftingCompass size={14} />,
+									},
+									{
+										value: 'metrics',
+										label: 'Metrics',
+										prefix: <BarChart size={14} />,
+									},
+								]}
+							/>
 						</div>
 					</div>
 				</Card.Header>

@@ -2,7 +2,7 @@ import { memo, ReactNode, useCallback, useMemo, useState } from 'react';
 import { Badge } from '@signozhq/ui/badge';
 import { Tabs, type TabsItemProps } from '@signozhq/ui/tabs';
 import { Bookmark, ChartColumnBig, List, ScrollText } from '@signozhq/icons';
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import cx from 'classnames';
 import { DetailsHeader, DetailsPanelDrawer } from 'components/DetailsPanel';
 import { HeaderAction } from 'components/DetailsPanel/DetailsHeader/DetailsHeader';
@@ -94,7 +94,20 @@ const SpanDetailsContent = memo(function SpanDetailsContent({
 	traceEndTime?: number;
 	isTraceBoundsLoading?: boolean;
 }): JSX.Element {
-	const [bodyRef, { width: bodyWidth }] = useMeasure<HTMLDivElement>();
+	const [measureRef, { width: observedWidth }] = useMeasure<HTMLDivElement>();
+	// The observer reports only after the first paint, which would show the narrow
+	// layout for a moment in a wide panel.
+	const [mountWidth, setMountWidth] = useState(0);
+	const bodyRef = useCallback(
+		(node: HTMLDivElement | null): void => {
+			if (node) {
+				measureRef(node);
+				setMountWidth(node.clientWidth);
+			}
+		},
+		[measureRef],
+	);
+	const bodyWidth = observedWidth || mountWidth;
 	const spanAttributeActions = useSpanAttributeActions();
 	const logTraceEvent = useTraceDetailLogEvent('v3', selectedSpan.trace_id);
 	// Tracked so the panel can render tab-specific chrome (the Logs footer)

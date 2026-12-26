@@ -1,9 +1,9 @@
-import type { FilterDropdownProps } from 'antd/es/table/interface';
+import type { ColumnFilterDropdownProps } from 'components/ResizeTable';
 
 export interface FilterDropdownExtendsProps {
 	placeholder: string;
 	filterKey: string;
-	confirm: FilterDropdownProps['confirm'];
-	setSelectedKeys: FilterDropdownProps['setSelectedKeys'];
-	selectedKeys: FilterDropdownProps['selectedKeys'];
+	confirm: ColumnFilterDropdownProps['confirm'];
+	setSelectedKeys: ColumnFilterDropdownProps['setSelectedKeys'];
+	selectedKeys: ColumnFilterDropdownProps['selectedKeys'];
 }

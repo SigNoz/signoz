@@ -1,14 +1,11 @@
 import { useCallback, useRef } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useDispatch, useSelector } from 'react-redux';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { QueryParams } from 'constants/query';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { getNextZoomOutRange } from 'lib/zoomOutUtils';
-import { UpdateTimeInterval } from 'store/actions';
-import { AppState } from 'store/reducers';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { persistTimeDurationForRoute } from 'utils/metricsTimeStorageUtils';
 
 export interface UseZoomOutOptions {
@@ -20,7 +17,7 @@ export interface UseZoomOutOptions {
 
 /**
  * Reusable hook for zoom-out functionality in explorers (logs, traces, etc.).
- * Computes the next time range using the zoom-out ladder, updates Redux global time,
+ * Computes the next time range using the zoom-out ladder, updates the app's time range,
  * and navigates with the new URL params.
  */
 const EMPTY_PARAMS: string[] = [];
@@ -30,12 +27,9 @@ export function useZoomOut(options: UseZoomOutOptions = {}): () => void {
 	const urlParamsToDeleteRef = useRef(urlParamsToDelete);
 	urlParamsToDeleteRef.current = urlParamsToDelete;
 
-	const dispatch = useDispatch();
-	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const { minTime, maxTime } = useAppTimeRange();
 	const urlQuery = useUrlQuery();
-	const location = useAppLocation();
+	const pathname = useAppPathname();
 	const { safeNavigate } = useSafeNavigate();
 
 	return useCallback((): void => {
@@ -52,13 +46,13 @@ export function useZoomOut(options: UseZoomOutOptions = {}): () => void {
 		const { preset } = result;
 
 		if (preset) {
-			dispatch(UpdateTimeInterval(preset));
+			updateTimeInterval(preset);
 			urlQuery.delete(QueryParams.startTime);
 			urlQuery.delete(QueryParams.endTime);
 			urlQuery.set(QueryParams.relativeTime, preset);
-			persistTimeDurationForRoute(location.pathname, preset);
+			persistTimeDurationForRoute(pathname, preset);
 		} else {
-			dispatch(UpdateTimeInterval('custom', [newStartMs, newEndMs]));
+			updateTimeInterval('custom', [newStartMs, newEndMs]);
 			urlQuery.set(QueryParams.startTime, String(newStartMs));
 			urlQuery.set(QueryParams.endTime, String(newEndMs));
 			urlQuery.delete(QueryParams.relativeTime);
@@ -66,14 +60,6 @@ export function useZoomOut(options: UseZoomOutOptions = {}): () => void {
 		for (const param of urlParamsToDeleteRef.current) {
 			urlQuery.delete(param);
 		}
-		safeNavigate(`${location.pathname}?${urlQuery.toString()}`);
-	}, [
-		dispatch,
-		isDisabled,
-		location.pathname,
-		maxTime,
-		minTime,
-		safeNavigate,
-		urlQuery,
-	]);
+		safeNavigate(`${pathname}?${urlQuery.toString()}`);
+	}, [isDisabled, pathname, maxTime, minTime, safeNavigate, urlQuery]);
 }

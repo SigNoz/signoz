@@ -12,6 +12,9 @@ type TanStackRowCellsProps<TData, TItemKey = string> = {
 	row: TanStackRowModel<TData>;
 	context: TableRowContext<TData, TItemKey> | undefined;
 	itemKind: 'row' | 'expansion';
+	isActive: boolean;
+	isExpanded: boolean;
+	canExpand: boolean;
 	hasSingleColumn: boolean;
 	columnOrderKey: string;
 	columnVisibilityKey: string;
@@ -21,6 +24,9 @@ function TanStackRowCellsInner<TData, TItemKey = string>({
 	row,
 	context,
 	itemKind,
+	isActive,
+	isExpanded,
+	canExpand,
 	hasSingleColumn,
 	columnOrderKey: _columnOrderKey,
 	columnVisibilityKey: _columnVisibilityKey,
@@ -33,7 +39,6 @@ function TanStackRowCellsInner<TData, TItemKey = string>({
 	// Stable references via destructuring, keep them as is
 	const onRowClick = context?.onRowClick;
 	const onRowClickNewTab = context?.onRowClickNewTab;
-	const isRowActive = context?.isRowActive;
 	const getRowKeyData = context?.getRowKeyData;
 	const rowIndex = row.index;
 
@@ -50,10 +55,9 @@ function TanStackRowCellsInner<TData, TItemKey = string>({
 				return;
 			}
 
-			const isActive = isRowActive?.(rowData) ?? false;
 			onRowClick?.(rowData, itemKey, { isActive });
 		},
-		[isRowActive, onRowClick, onRowClickNewTab, rowData, getRowKeyData, rowIndex],
+		[isActive, onRowClick, onRowClickNewTab, rowData, getRowKeyData, rowIndex],
 	);
 
 	if (itemKind === 'expansion') {
@@ -83,6 +87,9 @@ function TanStackRowCellsInner<TData, TItemKey = string>({
 						hasSingleColumn={hasSingleColumn}
 						isLastCell={isLastCell}
 						hasHovered={hasHovered}
+						isActive={isActive}
+						isExpanded={isExpanded}
+						canExpand={canExpand}
 						rowData={rowData}
 						onClick={handleClick}
 						renderRowActions={context?.renderRowActions}
@@ -101,16 +108,23 @@ function areRowCellsPropsEqual<TData>(
 ): boolean {
 	return (
 		prev.row.id === next.row.id &&
+		prev.row.original === next.row.original &&
+		prev.row.index === next.row.index &&
 		prev.itemKind === next.itemKind &&
+		prev.isActive === next.isActive &&
+		prev.isExpanded === next.isExpanded &&
+		prev.canExpand === next.canExpand &&
 		prev.hasSingleColumn === next.hasSingleColumn &&
 		prev.columnOrderKey === next.columnOrderKey &&
 		prev.columnVisibilityKey === next.columnVisibilityKey &&
+		prev.context?.columnDefs === next.context?.columnDefs &&
 		prev.context?.onRowClick === next.context?.onRowClick &&
 		prev.context?.onRowClickNewTab === next.context?.onRowClickNewTab &&
-		prev.context?.isRowActive === next.context?.isRowActive &&
+		prev.context?.columnDefs === next.context?.columnDefs &&
 		prev.context?.getRowKeyData === next.context?.getRowKeyData &&
 		prev.context?.renderRowActions === next.context?.renderRowActions &&
-		prev.context?.renderExpandedRow === next.context?.renderExpandedRow &&
+		(next.itemKind === 'row' ||
+			prev.context?.renderExpandedRow === next.context?.renderExpandedRow) &&
 		prev.context?.colCount === next.context?.colCount
 	);
 }

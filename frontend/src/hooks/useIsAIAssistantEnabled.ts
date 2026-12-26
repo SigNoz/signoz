@@ -35,7 +35,7 @@ function validUrl(value: string | null | undefined): string | null {
 export function useIsAIAssistantEnabled(): boolean {
 	const { isLoggedIn } = useAppContext();
 	const { data, isLoading, isError } = useGetGlobalConfig({
-		query: { enabled: isLoggedIn },
+		query: { enabled: isLoggedIn, staleTime: Infinity },
 	});
 	const url =
 		isLoggedIn && !isLoading && !isError
@@ -45,4 +45,17 @@ export function useIsAIAssistantEnabled(): boolean {
 	setAIBackendUrl(url);
 
 	return !!url;
+}
+
+/**
+ * True until this page load has an answer for the global config. The boot cache
+ * restores the one from the last visit, where the assistant may have been off.
+ */
+export function useIsAIAssistantPending(): boolean {
+	const { isLoggedIn } = useAppContext();
+	const { isPending, isError, dataUpdatedAt } = useGetGlobalConfig({
+		query: { enabled: isLoggedIn, staleTime: Infinity },
+	});
+	const isRestored = !isError && dataUpdatedAt < performance.timeOrigin;
+	return isLoggedIn && (isPending || isRestored);
 }

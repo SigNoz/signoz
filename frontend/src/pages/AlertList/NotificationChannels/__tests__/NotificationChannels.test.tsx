@@ -101,9 +101,8 @@ describe('Notification channels list', () => {
 			);
 			await user.click(deleteItem);
 
-			// the shared destructive confirmation, the one dashboards also use. The
-			// name sits in its own element, so the sentence spans several nodes.
-			const confirmation = await screen.findByRole('dialog', {}, FIND);
+			// the shared destructive confirmation, the one dashboards also use.
+			const confirmation = await screen.findByRole('alertdialog', {}, FIND);
 			expect(confirmation.textContent).toContain(
 				'Are you sure you want to delete the Dummy-Channel channel?',
 			);

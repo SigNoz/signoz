@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { X } from '@signozhq/icons';
+import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
 import { Typography } from '@signozhq/ui/typography';
-import { Card } from 'antd';
 import Spinner from 'components/Spinner';
 import TextToolTip from 'components/TextToolTip';
 import {
@@ -15,14 +15,10 @@ import { useSetApDexSettings } from 'hooks/apDex/useSetApDexSettings';
 import { useNotifications } from 'hooks/useNotifications';
 
 import { APPLICATION_SETTINGS } from '../constants';
-import {
-	AppDexThresholdContainer,
-	Button,
-	SaveAndCancelContainer,
-	SaveButton,
-} from '../styles';
 import { onSaveApDexSettings } from '../utils';
 import { ApDexSettingsProps } from './types';
+
+import styles from './ApDexSettings.module.scss';
 
 function ApDexSettings({
 	servicename,
@@ -39,7 +35,7 @@ function ApDexSettings({
 	});
 	const { notifications } = useNotifications();
 
-	const { isLoading: isApDexLoading, mutateAsync } = useSetApDexSettings({
+	const { isPending: isApDexLoading, mutateAsync } = useSetApDexSettings({
 		servicename,
 		threshold: thresholdValue,
 		excludeStatusCode: '',
@@ -62,30 +58,21 @@ function ApDexSettings({
 	}
 
 	return (
-		<Card
-			title={APPLICATION_SETTINGS}
-			extra={<X size="lg" onClick={handlePopOverClose} />}
-			actions={[
-				<SaveAndCancelContainer key="SaveAndCancelContainer">
-					<Button onClick={handlePopOverClose}>Cancel</Button>
-					<SaveButton
-						onClick={onSaveApDexSettings({
-							handlePopOverClose,
-							mutateAsync,
-							notifications,
-							refetchGetApDexSetting,
-							servicename,
-							thresholdValue,
-						})}
-						type="primary"
-						loading={isApDexLoading}
-					>
-						Save
-					</SaveButton>
-				</SaveAndCancelContainer>,
-			]}
-		>
-			<AppDexThresholdContainer>
+		<div className={styles.container}>
+			<div className={styles.header}>
+				<span>{APPLICATION_SETTINGS}</span>
+				<Button
+					variant="ghost"
+					color="secondary"
+					size="sm"
+					icon
+					aria-label="Close"
+					onClick={handlePopOverClose}
+				>
+					<X size="lg" />
+				</Button>
+			</div>
+			<div className={styles.threshold}>
 				<Typography
 					variant="paragraph"
 					size="base"
@@ -111,7 +98,7 @@ function ApDexSettings({
 					step={0.1}
 					width={90}
 				/>
-			</AppDexThresholdContainer>
+			</div>
 			{/* TODO: Add this feature later when backend is ready to support it. */}
 			{/* <ExcludeErrorCodeContainer>
 				<Typography.Text>
@@ -119,14 +106,34 @@ function ApDexSettings({
 				</Typography.Text>
 				<Input placeholder="e.g. 406, 418" />
 			</ExcludeErrorCodeContainer> */}
-		</Card>
+			<div className={styles.actions}>
+				<Button
+					variant="outlined"
+					color="secondary"
+					size="md"
+					onClick={handlePopOverClose}
+				>
+					Cancel
+				</Button>
+				<Button
+					variant="solid"
+					color="primary"
+					size="md"
+					onClick={onSaveApDexSettings({
+						handlePopOverClose,
+						mutateAsync,
+						notifications,
+						refetchGetApDexSetting,
+						servicename,
+						thresholdValue,
+					})}
+					loading={isApDexLoading}
+				>
+					Save
+				</Button>
+			</div>
+		</div>
 	);
 }
-
-ApDexSettings.defaultProps = {
-	isLoading: undefined,
-	data: undefined,
-	refetchGetApDexSetting: undefined,
-};
 
 export default ApDexSettings;

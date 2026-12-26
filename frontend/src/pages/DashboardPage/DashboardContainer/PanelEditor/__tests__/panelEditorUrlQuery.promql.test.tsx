@@ -1,9 +1,7 @@
 import { render } from '@testing-library/react';
 import { screen, userEvent } from 'tests/test-utils';
 import { useState } from 'react';
-import { QueryClient, QueryClientProvider } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { Provider as ReduxProvider } from 'react-redux';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { matchRoute } from 'lib/router/matchRoute';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
@@ -13,8 +11,6 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { QueryBuilderProvider } from 'providers/QueryBuilder';
-import configureStore from 'redux-mock-store';
-import appStore from 'store';
 import { TestRouter } from 'tests/router';
 
 import { useOpenPanelEditor } from '../../hooks/useOpenPanelEditor';
@@ -142,11 +138,9 @@ const renderHarness = (): void => {
 	render(
 		<TestRouter initialRoute="/dashboard/dash-1">
 			<QueryClientProvider client={new QueryClient()}>
-				<ReduxProvider store={configureStore([])(appStore.getState())}>
-					<QueryBuilderProvider>
-						<Harness />
-					</QueryBuilderProvider>
-				</ReduxProvider>
+				<QueryBuilderProvider>
+					<Harness />
+				</QueryBuilderProvider>
 			</QueryClientProvider>
 		</TestRouter>,
 	);
@@ -158,13 +152,13 @@ describe('Panel editor route, PromQL panels', () => {
 		renderHarness();
 
 		await user.click(screen.getByTestId('edit-a'));
-		expect(screen.getByTestId('promql-query-input')).toHaveValue(
+		expect(screen.getByTestId('promql-query-input-field')).toHaveValue(
 			'up{job="alpha"}',
 		);
 
 		await user.click(screen.getByTestId('back'));
 		await user.click(screen.getByTestId('edit-b'));
-		expect(screen.getByTestId('promql-query-input')).toHaveValue(
+		expect(screen.getByTestId('promql-query-input-field')).toHaveValue(
 			'up{job="bravo"}',
 		);
 	});

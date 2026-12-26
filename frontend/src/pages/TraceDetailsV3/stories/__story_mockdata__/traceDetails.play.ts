@@ -293,10 +293,10 @@ export const openPercentileTimeRange = async ({
 
 	await openSpanPercentile();
 	await userEvent.click(
-		await screen.findByTitle(/^\d+h : /, undefined, untilLoaded),
+		await screen.findByText(/^\d+h : /, undefined, untilLoaded),
 	);
 	await waitFor(
-		async () => expect(screen.getByTitle('24h')).toBeVisible(),
+		async () => expect(screen.getByRole('option', { name: '24h' })).toBeVisible(),
 		untilLoaded,
 	);
 };

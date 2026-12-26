@@ -68,75 +68,45 @@
 	line-height: 20px; /* 142.857% */
 	letter-spacing: -0.07px;
 
-	.logs-section {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-
-		.table-row-dark {
-			background: color-mix(in srgb, var(--l1-foreground) 1%, transparent);
-		}
-
-		.logs-section-table {
-			border-radius: 6px;
-			border: 1px solid var(--l1-border);
-			background: var(--l2-background);
-
-			.ant-table-thead {
-				text-transform: uppercase;
-			}
-			.ant-table-cell {
-				background: unset !important;
-				border-bottom: none !important;
-			}
-
-			.ant-table-cell::before {
-				background-color: unset !important;
-			}
-		}
-
-		.logs-heading {
-			display: flex;
-			align-items: center;
-			gap: 8px;
-			padding: 4px 6px;
-		}
-	}
-
+	.logs-section,
 	.metrics-section {
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
+	}
 
-		.table-row-dark {
+	.logs-heading,
+	.metrics-heading {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 4px 6px;
+	}
+
+	.data-collected-table {
+		overflow-x: auto;
+		border-radius: 6px;
+		border: 1px solid var(--l1-border);
+		background: var(--l2-background);
+
+		table {
+			width: 100%;
+			border-collapse: collapse;
+		}
+
+		th,
+		td {
+			padding: 16px;
+		}
+
+		tbody tr:nth-child(odd) {
 			background: color-mix(in srgb, var(--l1-foreground) 1%, transparent);
 		}
+	}
 
-		.metrics-section-table {
-			border-radius: 6px;
-			border: 1px solid var(--l1-border);
-			background: var(--l2-background);
-
-			.ant-table-thead {
-				text-transform: uppercase;
-			}
-
-			.ant-table-cell {
-				background: unset !important;
-				border-bottom: none !important;
-			}
-
-			.ant-table-cell::before {
-				background-color: unset !important;
-			}
-		}
-
-		.metrics-heading {
-			display: flex;
-			align-items: center;
-			gap: 8px;
-			padding: 4px 6px;
-		}
+	.data-collected-pagination {
+		display: flex;
+		justify-content: flex-end;
 	}
 }
 
@@ -153,7 +123,10 @@
 
 		.configure-menu-item {
 			padding: 4px 8px;
-			height: auto;
+			border: none;
+			border-radius: 2px;
+			background: transparent;
+			cursor: pointer;
 			text-align: start;
 			color: var(--l1-foreground);
 			font-size: 14px;

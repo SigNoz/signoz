@@ -203,16 +203,10 @@
 			line-height: 18px;
 			letter-spacing: -0.06px;
 		}
-		&__select {
-			.ant-select-selection-item {
-				color: var(--l1-foreground);
-				font-size: 14px;
-				line-height: 20px;
-				letter-spacing: -0.07px;
-			}
-		}
-		&__form-item {
-			margin: 0;
+		&__credentials {
+			display: flex;
+			flex-direction: column;
+			gap: 16px;
 		}
 		&__include-all-regions-switch {
 			&-label {

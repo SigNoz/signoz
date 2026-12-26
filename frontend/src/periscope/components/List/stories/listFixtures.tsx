@@ -1,7 +1,7 @@
 import { CircleArrowRight } from '@signozhq/icons';
 
 import type { ListItemMetaProps, ListItemProps } from '../types';
-import styles from './ListComparison.module.scss';
+import styles from './List.stories.module.scss';
 
 export interface FixtureItem {
 	key: string;

@@ -1,7 +1,5 @@
 import { useMemo } from 'react';
-import { useQuery, UseQueryResult } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import { useQuery, UseQueryResult } from '@tanstack/react-query';
 import { queryRangeV5 } from 'api/generated/services/querier';
 import type {
 	QueryRangeV5200,
@@ -12,8 +10,7 @@ import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { getScalarResults } from 'pages/DashboardPage/DashboardContainer/queryV5/v5ResponseData';
 import { NANO_SECOND_MULTIPLIER } from 'store/globalTime';
-import { AppState } from 'store/reducers';
-import { GlobalReducer } from 'types/reducer/globalTime';
+import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 
 import type { RowData } from './CeleryOverviewTable';
 import {
@@ -26,9 +23,7 @@ export function useQueueOverview(): UseQueryResult<
 	RowData[],
 	ErrorType<RenderErrorResponseDTO>
 > {
-	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const { minTime, maxTime } = useAppTimeRange();
 	const urlQuery = useUrlQuery();
 	const filterExpression = getQueueOverviewFilterExpression(urlQuery);
 

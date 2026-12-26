@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Input } from '@signozhq/ui/input';
 import SignozModal from 'components/SignozModal/SignozModal';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
@@ -39,11 +39,12 @@ function RenameFunnel({
 					notifications.success({
 						message: 'Funnel renamed successfully',
 					});
-					queryClient.invalidateQueries([REACT_QUERY_KEY.GET_FUNNELS_LIST]);
-					queryClient.invalidateQueries([
-						REACT_QUERY_KEY.GET_FUNNEL_DETAILS,
-						funnelId,
-					]);
+					queryClient.invalidateQueries({
+						queryKey: [REACT_QUERY_KEY.GET_FUNNELS_LIST],
+					});
+					queryClient.invalidateQueries({
+						queryKey: [REACT_QUERY_KEY.GET_FUNNEL_DETAILS, funnelId],
+					});
 					onClose();
 				},
 				onError: () => {
@@ -71,20 +72,15 @@ function RenameFunnel({
 			okText="Rename Funnel"
 			okButtonProps={{
 				icon: <Check size={14} />,
-				loading: renameFunnelMutation.isLoading,
-				type: 'primary',
-				className: 'funnel-modal__ok-btn',
+				loading: renameFunnelMutation.isPending,
 				onClick: handleRename,
 				disabled: newFunnelName === initialName,
 			}}
 			cancelButtonProps={{
 				icon: <X size={14} />,
-				type: 'text',
-				className: 'funnel-modal__cancel-btn',
 				onClick: handleCancel,
 			}}
 			getContainer={document.getElementById('root') || undefined}
-			destroyOnClose
 		>
 			<div className="funnel-modal-content">
 				<span className="funnel-modal-content__label">Enter a new name</span>

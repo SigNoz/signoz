@@ -1,9 +1,6 @@
 import { I18nextProvider } from 'react-i18next';
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
 import { render } from '@testing-library/react';
 import i18n from 'ReactI18';
-import store from 'store';
 import { TestRouter } from 'tests/router';
 
 import { pipelineMockData } from '../mocks/pipeline';
@@ -13,15 +10,13 @@ describe('PipelinePage container test', () => {
 	it('should render PipelineActions section', () => {
 		const { asFragment } = render(
 			<TestRouter>
-				<Provider store={store}>
-					<I18nextProvider i18n={i18n}>
-						<PipelineActions
-							pipeline={pipelineMockData[0]}
-							editAction={jest.fn()}
-							deleteAction={jest.fn()}
-						/>
-					</I18nextProvider>
-				</Provider>
+				<I18nextProvider i18n={i18n}>
+					<PipelineActions
+						pipeline={pipelineMockData[0]}
+						editAction={jest.fn()}
+						deleteAction={jest.fn()}
+					/>
+				</I18nextProvider>
 			</TestRouter>,
 		);
 		expect(asFragment()).toMatchSnapshot();

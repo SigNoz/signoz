@@ -18,9 +18,9 @@ describe('vendorChunkName', () => {
 	it('uses the innermost node_modules of a pnpm path', () => {
 		expect(
 			vendorChunkName(
-				'/repo/node_modules/.pnpm/antd@5.0.0_react@18/node_modules/antd/es/index.js',
+				'/repo/node_modules/.pnpm/zustand@4.0.0_react@18/node_modules/zustand/esm/index.mjs',
 			),
-		).toBe('vendor-antd');
+		).toBe('vendor-zustand');
 	});
 
 	it('returns null for app code and virtual modules', () => {

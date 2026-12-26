@@ -1,6 +1,6 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
 import { QueryParams } from 'constants/query';
 import {
 	initialQueryBuilderFormValues,
@@ -8,7 +8,6 @@ import {
 } from 'constants/queryBuilder';
 import { DEFAULT_PER_PAGE_VALUE } from 'container/Controls/config';
 import { getPaginationQueryDataV2 } from 'lib/newQueryBuilder/getPaginationQueryData';
-import { AppState } from 'store/reducers';
 import { ILog } from 'types/api/logs/log';
 import {
 	IBuilderQuery,
@@ -17,7 +16,6 @@ import {
 	TagFilter,
 } from 'types/api/queryBuilder/queryBuilderData';
 import { QueryDataV3 } from 'types/api/widgets/getQuery';
-import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { useCopyLogLink } from './logs/useCopyLogLink';
 import { useGetExplorerQueryRange } from './queryBuilder/useGetExplorerQueryRange';
@@ -41,9 +39,7 @@ export const useLogsData = ({
 	const [requestData, setRequestData] = useState<Query | null>(null);
 	const [shouldLoadMoreLogs, setShouldLoadMoreLogs] = useState<boolean>(false);
 
-	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const { minTime, maxTime } = useAppTimeRange();
 
 	const { queryData: pageSize } = useUrlQueryData(
 		QueryParams.pageSize,
@@ -141,7 +137,7 @@ export const useLogsData = ({
 		requestData,
 		panelType,
 		{
-			keepPreviousData: true,
+			placeholderData: keepPreviousData,
 			enabled: !isLimit && !!requestData,
 		},
 		{

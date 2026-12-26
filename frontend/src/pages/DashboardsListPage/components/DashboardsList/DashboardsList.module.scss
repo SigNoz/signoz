@@ -29,31 +29,14 @@
 
 .viewContent {
 	width: 100%;
+}
 
-	:global(.ant-table-wrapper) :global(.ant-table-cell) {
-		padding: 0 !important;
-		border: none !important;
-		background: var(--l1-background) !important;
-	}
+.table {
+	--tanstack-cell-padding-override: 0;
+	--tanstack-table-cell-bg: var(--l1-background);
+	--tanstack-table-row-hover-bg: var(--l1-background);
+}
 
-	:global(.ant-pagination-item) {
-		display: flex;
-		justify-content: center;
-		align-items: center;
-	}
-
-	:global(.ant-pagination-item) > a {
-		color: var(--l2-foreground);
-		font-size: var(--paragraph-base-400-font-size);
-		line-height: 20px;
-	}
-
-	:global(.ant-pagination-item-active) {
-		background-color: var(--primary-background);
-	}
-
-	:global(.ant-pagination-item-active) > a {
-		color: var(--foreground) !important;
-		font-weight: var(--label-base-500-font-weight);
-	}
+.pagination {
+	margin: var(--spacing-8) 0;
 }

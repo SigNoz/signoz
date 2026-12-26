@@ -10,7 +10,7 @@
 
 		.inspect-metrics-fallback-header-placeholder {
 			// Reserve the same vertical space the GraphView header occupies
-			// (antd middle button height) so swapping chart ↔ fallback causes
+			// (middle button height) so swapping chart ↔ fallback causes
 			// no layout shift.
 			height: 32px;
 			flex-shrink: 0;
@@ -64,18 +64,15 @@
 					align-items: center;
 					justify-content: space-between;
 
-					.ant-btn-group {
-						.time-series-button-label,
-						.metric-name-button-label {
-							display: flex;
-							align-items: center;
-							justify-content: center;
-							cursor: default;
+					.inspect-metrics-graph-view-labels,
+					.inspect-metrics-graph-view-label {
+						display: flex;
+						align-items: center;
+						gap: 8px;
+					}
 
-							span {
-								color: var(--l1-foreground);
-							}
-						}
+					.inspect-metrics-graph-view-labels {
+						gap: 16px;
 					}
 
 					.view-toggle-button {
@@ -89,18 +86,22 @@
 					min-height: 520px;
 
 					.inspect-metrics-table-view {
+						position: relative;
 						max-width: 100%;
 
-						.ant-spin-nested-loading {
-							.ant-spin-container {
-								.ant-table {
-									height: 450px;
-									overflow-y: scroll;
-									-webkit-overflow-scrolling: touch;
-									scrollbar-width: thin;
-									scrollbar-color: #ccc transparent;
-								}
-							}
+						.inspect-metrics-table {
+							height: 450px;
+							overflow: auto;
+							scrollbar-width: thin;
+							scrollbar-color: #ccc transparent;
+						}
+
+						.inspect-metrics-table-loading {
+							position: absolute;
+							inset: 0;
+							display: flex;
+							align-items: center;
+							justify-content: center;
 						}
 
 						.table-view-values-header {
@@ -110,17 +111,17 @@
 							scrollbar-width: thin;
 							scrollbar-color: #ccc transparent;
 
-							.ant-card {
+							.table-view-value {
 								cursor: pointer;
 								width: 100px;
 								max-width: 100px;
+								flex-shrink: 0;
+								padding: 6px 8px;
+								border: 1px solid var(--l1-border);
+								border-radius: 8px;
 								white-space: nowrap;
 								text-overflow: ellipsis;
 								overflow: hidden;
-
-								.ant-card-body {
-									padding: 6px 8px;
-								}
 
 								&:hover {
 									opacity: 0.8;
@@ -154,77 +155,84 @@
 				}
 
 				.inspect-metrics-query-builder-content {
-					.ant-card-body {
+					display: flex;
+					flex-direction: column;
+					gap: 16px;
+					padding: 24px;
+					border: 1px solid var(--l1-border);
+					border-radius: 8px;
+					background: var(--l2-background);
+
+					display: flex;
+					flex-direction: column;
+					gap: 16px;
+
+					.selected-step {
+						color: var(--bg-sakura-500);
+					}
+
+					.inspect-metrics-input-group {
+						display: flex;
+						align-items: center;
+						justify-content: space-between;
+						gap: 4px;
+
+						input[type='number']::-webkit-inner-spin-button,
+						input[type='number']::-webkit-outer-spin-button {
+							-webkit-appearance: none;
+							margin: 0;
+						}
+
+						/* Hide number input arrows (Firefox) */
+						input[type='number'] {
+							appearance: none;
+							-moz-appearance: textfield;
+						}
+					}
+
+					.metric-time-aggregation-select {
+						flex: 1;
+						min-width: 0;
+					}
+
+					.metric-time-aggregation {
 						display: flex;
 						flex-direction: column;
 						gap: 16px;
 
-						.selected-step {
-							color: var(--bg-sakura-500);
+						.metric-time-aggregation-header {
+							display: flex;
+							gap: 8px;
 						}
 
-						.inspect-metrics-input-group {
+						.metric-time-aggregation-content {
 							display: flex;
-							align-items: center;
-							justify-content: space-between;
-							gap: 4px;
+							gap: 24px;
+							width: 100%;
 
-							.ant-select {
-								flex-grow: 1;
-							}
-
-							input[type='number']::-webkit-inner-spin-button,
-							input[type='number']::-webkit-outer-spin-button {
-								-webkit-appearance: none;
-								margin: 0;
-							}
-
-							/* Hide number input arrows (Firefox) */
-							input[type='number'] {
-								appearance: none;
-								-moz-appearance: textfield;
+							.inspect-metrics-input-group {
+								width: 50%;
 							}
 						}
+					}
 
-						.metric-time-aggregation {
+					.metric-space-aggregation {
+						display: flex;
+						flex-direction: column;
+						gap: 16px;
+
+						.metric-space-aggregation-header {
 							display: flex;
-							flex-direction: column;
-							gap: 16px;
-
-							.metric-time-aggregation-header {
-								display: flex;
-								gap: 8px;
-							}
-
-							.metric-time-aggregation-content {
-								display: flex;
-								gap: 24px;
-								width: 100%;
-
-								.inspect-metrics-input-group {
-									width: 50%;
-								}
-							}
+							gap: 8px;
 						}
 
-						.metric-space-aggregation {
+						.metric-space-aggregation-content {
 							display: flex;
-							flex-direction: column;
-							gap: 16px;
+							gap: 8px;
+							width: 100%;
 
-							.metric-space-aggregation-header {
-								display: flex;
-								gap: 8px;
-							}
-
-							.metric-space-aggregation-content {
-								display: flex;
-								gap: 8px;
-								width: 100%;
-
-								.metric-space-aggregation-content-left {
-									width: 130px;
-								}
+							.metric-space-aggregation-content-left {
+								width: 130px;
 							}
 						}
 					}
@@ -234,14 +242,6 @@
 					.query-builder-search-container,
 					.query-builder-search-v2 {
 						width: 100%;
-
-						.ant-select {
-							.ant-select-selector {
-								background-color: var(--l1-background);
-								color: var(--l1-foreground);
-								border: 0.5px solid var(--l1-border) !important;
-							}
-						}
 					}
 				}
 			}
@@ -286,10 +286,6 @@
 					flex-direction: column;
 					gap: 16px;
 					height: 100px;
-
-					.ant-btn {
-						width: fit-content;
-					}
 				}
 			}
 
@@ -312,6 +308,10 @@
 		flex-direction: column;
 		gap: 16px;
 		min-width: 350px;
+		padding: 12px;
+		border: 1px solid var(--l1-border);
+		border-radius: 8px;
+		background: var(--l2-background);
 
 		.inspect-graph-popover-row {
 			display: flex;
@@ -325,14 +325,6 @@
 			display: flex;
 			align-items: center;
 			justify-content: flex-end;
-
-			.ant-btn {
-				display: flex;
-				align-items: center;
-				justify-content: space-between;
-				gap: 8px;
-				margin-top: 16px;
-			}
 		}
 	}
 }
@@ -343,14 +335,14 @@
 
 	.graph-popover-card {
 		width: 550px;
+		padding: 12px;
+		border: 1px solid var(--l1-border);
+		border-radius: 8px;
+		background: var(--l2-background);
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 16px;
-
-		.ant-card-body {
-			width: fit-content;
-		}
 
 		.graph-popover-row {
 			margin-top: 12px;
@@ -435,6 +427,18 @@
 
 	.labels-table {
 		border: 1px solid var(--l1-border);
+		max-height: 600px;
+		overflow-y: auto;
+
+		table {
+			width: 100%;
+			table-layout: fixed;
+		}
+
+		td {
+			padding: 16px;
+			border-bottom: 1px solid var(--l1-border);
+		}
 
 		.labels-key {
 			color: var(--l2-foreground);
@@ -443,6 +447,9 @@
 		}
 
 		.labels-value {
+			overflow: hidden;
+			white-space: nowrap;
+			text-overflow: ellipsis;
 			background-color: var(--l3-background);
 			opacity: 80%;
 			font-family: var(--code-base-400-font-family);
@@ -460,6 +467,10 @@
 	position: fixed;
 	z-index: 500;
 	max-width: 700px;
+	padding: 24px;
+	border: 1px solid var(--l1-border);
+	border-radius: 8px;
+	background: var(--l2-background);
 	display: flex;
 	flex-direction: column;
 	gap: 8px;

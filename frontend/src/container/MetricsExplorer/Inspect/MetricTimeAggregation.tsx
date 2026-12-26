@@ -1,10 +1,14 @@
 import { Input } from '@signozhq/ui/input';
+import { Select, SelectItemKind } from '@signozhq/ui/select';
 import { Typography } from '@signozhq/ui/typography';
-import { Select } from 'antd';
 import classNames from 'classnames';
 
 import { TIME_AGGREGATION_OPTIONS } from './constants';
-import { InspectionStep, MetricTimeAggregationProps } from './types';
+import {
+	InspectionStep,
+	MetricTimeAggregationProps,
+	TimeAggregationOptions,
+} from './types';
 import { getDefaultTimeAggregationInterval } from './utils';
 
 function MetricTimeAggregation({
@@ -46,32 +50,39 @@ function MetricTimeAggregation({
 					>
 						Align with
 					</Typography>
-					<Select
-						value={currentMetricInspectionOptions.timeAggregationOption}
-						onChange={(value): void => {
-							dispatchMetricInspectionOptions({
-								type: 'SET_TIME_AGGREGATION_OPTION',
-								payload: value,
-							});
-							// set the time aggregation interval to the default value if it is not set
-							if (!currentMetricInspectionOptions.timeAggregationInterval) {
+					<div className="metric-time-aggregation-select">
+						<Select
+							value={currentMetricInspectionOptions.timeAggregationOption ?? ''}
+							onChange={(value): void => {
+								const option = Object.values(TimeAggregationOptions).find(
+									(item) => item === value,
+								);
+								if (!option) {
+									return;
+								}
 								dispatchMetricInspectionOptions({
-									type: 'SET_TIME_AGGREGATION_INTERVAL',
-									payload: getDefaultTimeAggregationInterval(
-										inspectMetricsTimeSeries[0],
-									),
+									type: 'SET_TIME_AGGREGATION_OPTION',
+									payload: option,
 								});
-							}
-						}}
-						style={{ width: 130 }}
-						placeholder="Select option"
-					>
-						{Object.entries(TIME_AGGREGATION_OPTIONS).map(([key, value]) => (
-							<Select.Option key={key} value={key}>
-								{value}
-							</Select.Option>
-						))}
-					</Select>
+								// set the time aggregation interval to the default value if it is not set
+								if (!currentMetricInspectionOptions.timeAggregationInterval) {
+									dispatchMetricInspectionOptions({
+										type: 'SET_TIME_AGGREGATION_INTERVAL',
+										payload: getDefaultTimeAggregationInterval(
+											inspectMetricsTimeSeries[0],
+										),
+									});
+								}
+							}}
+							width="100%"
+							placeholder="Select option"
+							items={Object.entries(TIME_AGGREGATION_OPTIONS).map(([key, value]) => ({
+								type: SelectItemKind.Item,
+								value: key,
+								label: value,
+							}))}
+						/>
+					</div>
 				</div>
 				<div className="inspect-metrics-input-group">
 					<Typography

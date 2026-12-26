@@ -129,9 +129,8 @@ export const openResourceFilter = async (
 };
 
 /**
- * Clicks the visible row whose label is `text`. The dropdown renders in the
- * body, a key row carries its type beside the label, and antd keeps a hidden
- * copy of each label for screen readers that takes no clicks.
+ * Clicks the row whose label is `text`. A key row carries its type beside the
+ * label.
  *
  * The key list renders twice after the filter opens, since a second key
  * request empties it until it answers. The click happens in the same task as
@@ -142,7 +141,7 @@ export const pickSuggestion = async (text: string): Promise<void> => {
 	await waitFor(() => {
 		const match = Array.from(
 			document.querySelectorAll<HTMLElement>(
-				'.query-builder-search.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option',
+				'[data-testid="qb-search-select-popup"] [role="option"]',
 			),
 		).find((option) =>
 			Array.from(option.querySelectorAll('*')).some(

@@ -175,11 +175,11 @@ export function apiMonitoringDriver(page: Page): ApiMonitoring {
 
 		drawer: {
 			root,
-			title: () => page.getByTestId('domain-details-title'),
+			title: () => page.getByTestId('domain-details-drawer-title'),
 			metrics: () => page.getByTestId('domain-metrics'),
 			metricValues: async () => {
 				const values = page.getByTestId('domain-metrics-values');
-				await expect(values.locator('.ant-skeleton')).toHaveCount(0);
+				await expect(values.getByTestId('domain-metrics-skeleton')).toHaveCount(0);
 				return (await values.locator('> *').allInnerTexts()).map(normalise);
 			},
 			viewButton: (view) => page.getByTestId(`domain-view-${view}`),

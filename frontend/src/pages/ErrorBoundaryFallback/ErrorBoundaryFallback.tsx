@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import ROUTES from 'constants/routes';
 import { handleContactSupport } from 'container/Integrations/utils';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
@@ -40,19 +40,21 @@ function ErrorBoundaryFallback(): JSX.Element {
 
 				<div className="actions">
 					<Button
-						type="primary"
+						variant="solid"
+						color="primary"
+						size="md"
 						onClick={handleReload}
-						icon={<Home size={16} />}
-						className="periscope-btn primary"
+						prefix={<Home size={16} />}
 					>
 						Go to Home
 					</Button>
 
 					<Button
-						className="periscope-btn secondary"
-						type="default"
+						variant="outlined"
+						color="secondary"
+						size="md"
 						onClick={handleSupport}
-						icon={<LifeBuoy size={16} />}
+						prefix={<LifeBuoy size={16} />}
 					>
 						Contact Support
 					</Button>

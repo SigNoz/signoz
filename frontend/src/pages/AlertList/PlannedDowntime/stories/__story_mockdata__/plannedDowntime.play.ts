@@ -87,7 +87,7 @@ const ruleOption = async (name: string): Promise<HTMLElement> => {
 	await openRulePicker();
 	const option = (
 		await screen.findAllByTestId(/^downtime-rule-option-/, undefined, untilLoaded)
-	).find((element) => element.textContent === name);
+	).find((element) => within(element).queryByText(name) !== null);
 	if (!option) {
 		throw new Error(`No picker option for ${name}`);
 	}
@@ -165,7 +165,9 @@ export const submitEmptyForm = async (context: PlayContext): Promise<void> => {
 	const save = await saveButton();
 	await expectLocked(save, false);
 	await userEvent.click(save);
-	await screen.findByText('Please enter Name');
+	await screen.findByText('Please enter Name', {
+		selector: '[data-slot="field-row-text"]',
+	});
 };
 
 export const expectListDenied = async ({
@@ -225,15 +227,11 @@ export const expectRuleAttachLocked = async ({
 	await openFirstSchedule(canvasElement);
 	await expectLocked(await saveButton(), false);
 	const option = await ruleOption(UNLINKED_RULE);
-	// A pending option is disabled too, so the denial is read from its description.
-	await waitFor(
-		() =>
-			expect(option).toHaveAttribute(
-				'aria-description',
-				expect.stringMatching(/attach:rule:/),
-			),
-		untilLoaded,
-	);
+	// A pending option is disabled too, so the denial is read from its tooltip.
+	await userEvent.hover(within(option).getByText(UNLINKED_RULE));
+	await expect(
+		screen.findAllByText(/attach:rule:/, undefined, untilLoaded),
+	).resolves.not.toHaveLength(0);
 	await expect(option).toHaveAttribute('aria-disabled', 'true');
 };
 

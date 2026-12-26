@@ -1,119 +1,111 @@
-import { useEffect, useState } from 'react';
+import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { Info } from '@signozhq/icons';
-import { Input } from '@signozhq/ui/input';
+import { InputField } from '@signozhq/ui/input';
 import { Switch } from '@signozhq/ui/switch';
-import { Form, Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import pageStyles from 'container/PipelinePage/PipelinePage.module.scss';
 import Space from 'periscope/components/Space/Space';
 import Flex from 'periscope/components/Flex/Flex';
 import { ProcessorData } from 'types/api/pipeline/def';
 
-import { PREDEFINED_MAPPING } from '../config';
+import { PREDEFINED_MAPPING, ProcessorFormValues } from '../config';
 import KeyValueList from './KeyValueList';
 
 import './JsonFlattening.styles.scss';
 
 interface JsonFlatteningProps {
+	label: string;
 	selectedProcessorData?: ProcessorData;
-	isAdd: boolean;
 }
 
 function JsonFlattening({
+	label,
 	selectedProcessorData,
-	isAdd,
-}: JsonFlatteningProps): JSX.Element | null {
-	const form = Form.useFormInstance();
-	const mappingValue = selectedProcessorData?.mapping || {};
-	const enableFlattening = Form.useWatch('enable_flattening', form);
-	const enablePaths = Form.useWatch('enable_paths', form);
-
-	const [enableMapping, setEnableMapping] = useState(
-		!!mappingValue && Object.keys(mappingValue).length > 0,
-	);
-
-	const selectedMapping = selectedProcessorData?.mapping;
-	useEffect(() => {
-		if (!enableMapping) {
-			form.setFieldsValue({ mapping: undefined });
-		} else if (form.getFieldValue('mapping') === undefined) {
-			form.setFieldsValue({
-				mapping: selectedMapping || PREDEFINED_MAPPING,
-			});
-		}
-	}, [enableMapping, form, selectedMapping]);
+}: JsonFlatteningProps): JSX.Element {
+	const { control, setValue } = useFormContext<ProcessorFormValues>();
+	const [enableFlattening, enablePaths, mapping] = useWatch({
+		control,
+		name: ['enable_flattening', 'enable_paths', 'mapping'],
+	});
 
 	const handleEnableMappingChange = (checked: boolean): void => {
-		setEnableMapping(checked);
+		setValue(
+			'mapping',
+			checked ? selectedProcessorData?.mapping || PREDEFINED_MAPPING : undefined,
+		);
 	};
-
-	const handleEnablePathsChange = (checked: boolean): void => {
-		form.setFieldValue('enable_paths', checked);
-	};
-
-	if (!enableFlattening) {
-		return null;
-	}
 
 	return (
-		<div className="json-flattening-form">
-			<Form.Item
-				className="json-flattening-form__item"
-				name="enable_paths"
-				valuePropName="checked"
-				initialValue={isAdd ? true : selectedProcessorData?.enable_paths}
-			>
-				<Space>
-					<Switch
-						color="primary"
-						textPlacement="right"
-						testId="enable-paths-switch"
-						value={!!enablePaths}
-						onChange={handleEnablePathsChange}
-					/>
-					Enable Paths
-				</Space>
-			</Form.Item>
+		<>
+			<Space>
+				<Switch
+					color="primary"
+					textPlacement="right"
+					testId="enable-flattening-switch"
+					value={!!enableFlattening}
+					onChange={(checked: boolean): void =>
+						setValue('enable_flattening', checked)
+					}
+				/>
+				<span className={pageStyles.modalFooterTitle}>{label}</span>
+			</Space>
 
-			{enablePaths && (
-				<Form.Item
-					name="path_prefix"
-					label="Path Prefix"
-					initialValue={selectedProcessorData?.path_prefix}
-				>
-					<Input placeholder="Path Prefix" testId="path-prefix-input" />
-				</Form.Item>
+			{enableFlattening && (
+				<div className="json-flattening-form">
+					<Space>
+						<Switch
+							color="primary"
+							textPlacement="right"
+							testId="enable-paths-switch"
+							value={!!enablePaths}
+							onChange={(checked: boolean): void => setValue('enable_paths', checked)}
+						/>
+						Enable Paths
+					</Space>
+
+					{enablePaths && (
+						<Controller
+							control={control}
+							name="path_prefix"
+							render={({ field }): JSX.Element => (
+								<InputField
+									{...field}
+									value={field.value ?? ''}
+									label="Path Prefix"
+									placeholder="Path Prefix"
+									testId="path-prefix-input"
+								/>
+							)}
+						/>
+					)}
+
+					<Space>
+						<Switch
+							color="primary"
+							textPlacement="right"
+							value={!!mapping}
+							onChange={handleEnableMappingChange}
+						/>
+						<Flex gap="8px" align="center">
+							Enable Mapping
+							<Tooltip title="The order of filled keys will determine the priority of keys i.e. earlier keys have higher precedence">
+								<span>
+									<Info size="md" />
+								</span>
+							</Tooltip>
+						</Flex>
+					</Space>
+
+					{mapping && (
+						<KeyValueList
+							value={mapping}
+							onChange={(newMapping): void => setValue('mapping', newMapping)}
+						/>
+					)}
+				</div>
 			)}
-
-			<Form.Item className="json-flattening-form__item">
-				<Space>
-					<Switch
-						color="primary"
-						textPlacement="right"
-						value={enableMapping}
-						onChange={handleEnableMappingChange}
-					/>
-					<Flex gap="8px" align="center">
-						Enable Mapping
-						<Tooltip title="The order of filled keys will determine the priority of keys i.e. earlier keys have higher precedence">
-							<Info size="md" />
-						</Tooltip>
-					</Flex>
-				</Space>
-			</Form.Item>
-
-			{enableMapping && (
-				<Form.Item
-					name="mapping"
-					initialValue={selectedProcessorData?.mapping || PREDEFINED_MAPPING}
-				>
-					<KeyValueList />
-				</Form.Item>
-			)}
-		</div>
+		</>
 	);
 }
-
-JsonFlattening.defaultProps = {
-	selectedProcessorData: undefined,
-};
 
 export default JsonFlattening;

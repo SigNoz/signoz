@@ -443,6 +443,73 @@ def test_traces_aggregate_time_series_limit(
 
 
 # ============================================================================
+# Grouping by keys that some spans lack
+# ============================================================================
+
+
+@pytest.mark.parametrize("attribute_backend", ["map", "json"])
+def test_traces_aggregate_group_by_partially_missing_keys(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+    attribute_backend: str,
+) -> None:
+    """
+    Setup:
+    Spans that carry both, only one, or neither of two attributes, with the same
+    value under either name.
+
+    Tests:
+    Each combination is its own group: a missing key neither merges groups that
+    differ in the other key nor equals the same value under the other key.
+    """
+    now = get_attribute_backend_now(signoz, attribute_backend)
+
+    counts = {("x", "x"): 1, ("x", None): 2, (None, "x"): 3, ("y", None): 4, (None, "y"): 5, (None, None): 6}
+    spans = [
+        Traces(
+            timestamp=now - timedelta(seconds=i + 1),
+            trace_id=TraceIdGenerator.trace_id(),
+            span_id=TraceIdGenerator.span_id(),
+            name=f"span-{i}",
+            kind=TracesKind.SPAN_KIND_SERVER,
+            status_code=TracesStatusCode.STATUS_CODE_OK,
+            resources={"service.name": "partial-keys"},
+            attributes={key: value for key, value in zip(("first.key", "second.key"), values) if value is not None},
+        )
+        for values, count in counts.items()
+        for i in range(count)
+    ]
+    insert_traces(spans)
+
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+
+    response = make_scalar_query_request(
+        signoz,
+        token,
+        now,
+        [
+            build_traces_scalar_query(
+                aggregations=[build_aggregation("count()")],
+                group_by=[
+                    build_group_by_field("first.key", "string", "attribute"),
+                    build_group_by_field("second.key", "string", "attribute"),
+                ],
+                order=[build_order_by("count()", "desc")],
+            )
+        ],
+    )
+
+    assert response.status_code == HTTPStatus.OK, response.text
+
+    rows = get_scalar_table_data(response.json())
+    assert [(first or None, second or None, count) for first, second, count in rows] == [
+        (*values, count) for values, count in sorted(counts.items(), key=lambda item: item[1], reverse=True)
+    ]
+
+
+# ============================================================================
 # Aggregating an unknown key
 # ============================================================================
 

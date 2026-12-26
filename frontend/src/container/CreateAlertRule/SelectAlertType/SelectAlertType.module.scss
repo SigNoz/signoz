@@ -1,0 +1,27 @@
+.container {
+	padding: 1rem;
+}
+
+.card {
+	margin: 5px;
+	width: 21rem;
+	cursor: pointer;
+	border: 1px solid var(--l2-border);
+	border-radius: 8px;
+	background: var(--l2-background);
+}
+
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-4);
+	min-height: 56px;
+	padding: 0 24px;
+	border-bottom: 1px solid var(--l2-border);
+	font-weight: 600;
+}
+
+.body {
+	padding: 24px;
+}

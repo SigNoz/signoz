@@ -408,3 +408,24 @@ func TestPostProcessBuilderQuery_ResultOrder(t *testing.T) {
 		})
 	}
 }
+
+func TestMergeScalarData_GroupsWithSpacesStayApart(t *testing.T) {
+	table := func(queryName string, data [][]any) *qbtypes.ScalarData {
+		return &qbtypes.ScalarData{
+			QueryName: queryName,
+			Columns: []*qbtypes.ColumnDescriptor{
+				{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "service"}, QueryName: queryName, Type: qbtypes.ColumnTypeGroup},
+				{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "operation"}, QueryName: queryName, Type: qbtypes.ColumnTypeGroup},
+				{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "__result_0"}, QueryName: queryName, Type: qbtypes.ColumnTypeAggregation},
+			},
+			Data: data,
+		}
+	}
+
+	merged := mergeScalarData(map[string]*qbtypes.ScalarData{
+		"A": table("A", [][]any{{"cart GET", "items", 3.0}, {"cart", "GET items", 2.0}}),
+		"B": table("B", [][]any{{"cart", "GET items", 20.0}}),
+	}, false)
+
+	assert.Equal(t, [][]any{{"cart GET", "items", 3.0, "n/a"}, {"cart", "GET items", 2.0, 20.0}}, merged.Data)
+}

@@ -136,7 +136,7 @@ describe('Login Component', () => {
 			expect(
 				screen.getByText(/sign in to monitor, trace, and troubleshoot/i),
 			).toBeInTheDocument();
-			expect(getByTestId('email')).toBeInTheDocument();
+			expect(getByTestId('email-field')).toBeInTheDocument();
 			expect(getByTestId('initiate_login')).toBeInTheDocument();
 			expect(getByPlaceholderText('e.g. john@signoz.io')).toBeInTheDocument();
 		});
@@ -216,7 +216,7 @@ describe('Login Component', () => {
 
 			// Wait for version API to complete (email input becomes enabled)
 			const emailInput = await waitFor(() => {
-				const input = getByTestId('email');
+				const input = getByTestId('email-field');
 				expect(input).not.toBeDisabled();
 				return input;
 			});
@@ -232,7 +232,7 @@ describe('Login Component', () => {
 			await user.click(nextButton);
 
 			await waitFor(() => {
-				expect(getByTestId('password')).toBeInTheDocument();
+				expect(getByTestId('password-field')).toBeInTheDocument();
 			});
 		});
 
@@ -258,7 +258,7 @@ describe('Login Component', () => {
 
 			// Wait for version API to complete (email input becomes enabled)
 			const emailInput = await waitFor(() => {
-				const input = getByTestId('email');
+				const input = getByTestId('email-field');
 				expect(input).not.toBeDisabled();
 				return input;
 			});
@@ -291,7 +291,7 @@ describe('Login Component', () => {
 
 			// Wait for version API to complete (email input becomes enabled)
 			const emailInput = await waitFor(() => {
-				const input = getByTestId('email');
+				const input = getByTestId('email-field');
 				expect(input).not.toBeDisabled();
 				return input;
 			});
@@ -308,7 +308,7 @@ describe('Login Component', () => {
 
 			await waitFor(() => {
 				// Should show password field directly (no org selection needed)
-				expect(getByTestId('password')).toBeInTheDocument();
+				expect(getByTestId('password-field')).toBeInTheDocument();
 				expect(screen.queryByText(/organization name/i)).not.toBeInTheDocument();
 			});
 		});
@@ -328,7 +328,7 @@ describe('Login Component', () => {
 
 			// Wait for version API to complete (email input becomes enabled)
 			const emailInput = await waitFor(() => {
-				const input = getByTestId('email');
+				const input = getByTestId('email-field');
 				expect(input).not.toBeDisabled();
 				return input;
 			});
@@ -370,7 +370,7 @@ describe('Login Component', () => {
 
 			// Wait for version API to complete (email input becomes enabled)
 			const emailInput = await waitFor(() => {
-				const input = screen.getByTestId('email');
+				const input = screen.getByTestId('email-field');
 				expect(input).not.toBeDisabled();
 				return input;
 			});
@@ -409,7 +409,7 @@ describe('Login Component', () => {
 
 			// Wait for version API to complete (email input becomes enabled)
 			const emailInput = await waitFor(() => {
-				const input = getByTestId('email');
+				const input = getByTestId('email-field');
 				expect(input).not.toBeDisabled();
 				return input;
 			});
@@ -425,7 +425,7 @@ describe('Login Component', () => {
 			await user.click(nextButton);
 
 			await waitFor(() => {
-				expect(getByTestId('password')).toBeInTheDocument();
+				expect(getByTestId('password-field')).toBeInTheDocument();
 				expect(getByText(/forgot password/i)).toBeInTheDocument();
 				expect(getByTestId('password_authn_submit')).toBeInTheDocument();
 			});
@@ -446,7 +446,7 @@ describe('Login Component', () => {
 
 			// Wait for version API to complete (email input becomes enabled)
 			const emailInput = await waitFor(() => {
-				const input = getByTestId('email');
+				const input = getByTestId('email-field');
 				expect(input).not.toBeDisabled();
 				return input;
 			});
@@ -463,7 +463,7 @@ describe('Login Component', () => {
 
 			await waitFor(() => {
 				// Should show password field even for SSO org due to password=Y override
-				expect(getByTestId('password')).toBeInTheDocument();
+				expect(getByTestId('password-field')).toBeInTheDocument();
 			});
 		});
 	});
@@ -495,7 +495,7 @@ describe('Login Component', () => {
 
 			// Wait for version API to complete (email input becomes enabled)
 			const emailInput = await waitFor(() => {
-				const input = getByTestId('email');
+				const input = getByTestId('email-field');
 				expect(input).not.toBeDisabled();
 				return input;
 			});
@@ -512,7 +512,7 @@ describe('Login Component', () => {
 
 			await waitFor(() => {
 				expect(getByTestId('callback_authn_submit')).toBeInTheDocument();
-				expect(queryByTestId('password')).not.toBeInTheDocument();
+				expect(queryByTestId('password-field')).not.toBeInTheDocument();
 			});
 		});
 
@@ -545,7 +545,7 @@ describe('Login Component', () => {
 
 			// Wait for version API to complete (email input becomes enabled)
 			const emailInput = await waitFor(() => {
-				const input = getByTestId('email');
+				const input = getByTestId('email-field');
 				expect(input).not.toBeDisabled();
 				return input;
 			});
@@ -562,7 +562,7 @@ describe('Login Component', () => {
 
 			await waitFor(() => {
 				expect(getByTestId('callback_authn_submit')).toBeInTheDocument();
-				expect(queryByTestId('password')).not.toBeInTheDocument();
+				expect(queryByTestId('password-field')).not.toBeInTheDocument();
 			});
 
 			const callbackButton = getByTestId('callback_authn_submit');
@@ -595,7 +595,7 @@ describe('Login Component', () => {
 
 			// Wait for version API to complete (email input becomes enabled)
 			const emailInput = await waitFor(() => {
-				const input = getByTestId('email');
+				const input = getByTestId('email-field');
 				expect(input).not.toBeDisabled();
 				return input;
 			});
@@ -611,10 +611,10 @@ describe('Login Component', () => {
 			await user.click(nextButton);
 
 			await waitFor(() => {
-				expect(getByTestId('password')).toBeInTheDocument();
+				expect(getByTestId('password-field')).toBeInTheDocument();
 			});
 
-			const passwordInput = getByTestId('password');
+			const passwordInput = getByTestId('password-field');
 			const loginButton = getByTestId('password_authn_submit');
 
 			await user.type(passwordInput, 'testpassword');
@@ -652,7 +652,7 @@ describe('Login Component', () => {
 
 			// Wait for version API to complete (email input becomes enabled)
 			const emailInput = await waitFor(() => {
-				const input = getByTestId('email');
+				const input = getByTestId('email-field');
 				expect(input).not.toBeDisabled();
 				return input;
 			});
@@ -668,10 +668,10 @@ describe('Login Component', () => {
 			await user.click(nextButton);
 
 			await waitFor(() => {
-				expect(getByTestId('password')).toBeInTheDocument();
+				expect(getByTestId('password-field')).toBeInTheDocument();
 			});
 
-			const passwordInput = getByTestId('password');
+			const passwordInput = getByTestId('password-field');
 			const loginButton = getByTestId('password_authn_submit');
 
 			await user.type(passwordInput, 'wrongpassword');
@@ -733,7 +733,7 @@ describe('Login Component', () => {
 
 			// Wait for version API to complete (email input becomes enabled)
 			const emailInput = await waitFor(() => {
-				const input = screen.getByTestId('email');
+				const input = screen.getByTestId('email-field');
 				expect(input).not.toBeDisabled();
 				return input;
 			});
@@ -785,7 +785,7 @@ describe('Login Component', () => {
 
 			// Wait for version API to complete (email input becomes enabled)
 			const emailInput = await waitFor(() => {
-				const input = getByTestId('email');
+				const input = getByTestId('email-field');
 				expect(input).not.toBeDisabled();
 				return input;
 			});
@@ -832,7 +832,7 @@ describe('Login Component', () => {
 
 			// Wait for version API to complete (email input becomes enabled)
 			const emailInput = await waitFor(() => {
-				const input = screen.getByTestId('email');
+				const input = screen.getByTestId('email-field');
 				expect(input).not.toBeDisabled();
 				return input;
 			});
@@ -867,7 +867,7 @@ describe('Login Component', () => {
 
 			// Wait for version API to complete (email input becomes enabled)
 			const emailInput = await waitFor(() => {
-				const input = screen.getByTestId('email');
+				const input = screen.getByTestId('email-field');
 				expect(input).not.toBeDisabled();
 				return input;
 			});
@@ -909,7 +909,7 @@ describe('Login Component', () => {
 
 			// Wait for version API to complete (email input becomes enabled)
 			const emailInput = await waitFor(() => {
-				const input = screen.getByTestId('email');
+				const input = screen.getByTestId('email-field');
 				expect(input).not.toBeDisabled();
 				return input;
 			});
@@ -962,7 +962,7 @@ describe('Login Component', () => {
 
 			// Wait for version API to complete (email input becomes enabled)
 			const emailInput = await waitFor(() => {
-				const input = screen.getByTestId('email');
+				const input = screen.getByTestId('email-field');
 				expect(input).not.toBeDisabled();
 				return input;
 			});
@@ -1006,7 +1006,7 @@ describe('Login Component', () => {
 			email: string,
 		): Promise<HTMLElement> {
 			const emailInput = await waitFor(() => {
-				const input = screen.getByTestId('email');
+				const input = screen.getByTestId('email-field');
 				expect(input).not.toBeDisabled();
 				return input;
 			});
@@ -1029,7 +1029,7 @@ describe('Login Component', () => {
 
 			await typeEmail(user, `${PASSWORD_AUTHN_EMAIL}{enter}`);
 
-			await screen.findByTestId('password');
+			await screen.findByTestId('password-field');
 			expect(contextCalls).toBe(1);
 		});
 
@@ -1079,7 +1079,7 @@ describe('Login Component', () => {
 
 			await typeEmail(user, `${PASSWORD_AUTHN_EMAIL}{enter}`);
 			await user.type(
-				await screen.findByTestId('password'),
+				await screen.findByTestId('password-field'),
 				'testpassword{enter}',
 			);
 
@@ -1109,7 +1109,7 @@ describe('Login Component', () => {
 			render(<Login />);
 
 			await typeEmail(user, `${PASSWORD_AUTHN_EMAIL}{enter}`);
-			const passwordInput = await screen.findByTestId('password');
+			const passwordInput = await screen.findByTestId('password-field');
 			expect(screen.getByTestId('password_authn_submit')).toHaveAttribute(
 				'aria-disabled',
 				'true',
@@ -1144,7 +1144,7 @@ describe('Login Component', () => {
 
 			const emailInput = await typeEmail(user, `${PASSWORD_AUTHN_EMAIL}{enter}`);
 			await user.type(
-				await screen.findByTestId('password'),
+				await screen.findByTestId('password-field'),
 				'testpassword{enter}',
 			);
 

@@ -1,5 +1,5 @@
 import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
-import { render, screen, userEvent, within } from 'tests/test-utils';
+import { render, screen, userEvent } from 'tests/test-utils';
 import { DataSource } from 'types/common/queryBuilder';
 
 import { DataSourceDropdown } from '../DataSourceDropdown';
@@ -8,12 +8,10 @@ const TEST_ID = 'query-data-source-selector';
 
 async function openDropdown(): Promise<void> {
 	const user = userEvent.setup();
-	await user.click(within(screen.getByTestId(TEST_ID)).getByRole('combobox'));
+	await user.click(screen.getByTestId(TEST_ID));
 }
 
 describe('DataSourceDropdown', () => {
-	// antd's virtual list renders only the first couple of options into jsdom, so
-	// each case asserts what the restriction admits and excludes, not the full list.
 	it('offers the signals beyond the current one when nothing restricts it', async () => {
 		render(
 			<DataSourceDropdown

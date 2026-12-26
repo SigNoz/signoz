@@ -2,7 +2,12 @@ package querier
 
 import "github.com/SigNoz/signoz/pkg/querybuilder"
 
-const hourNanos = int64(3_600_000_000_000) // 1 h in ns
+const (
+	hourNanos = int64(3_600_000_000_000) // 1 h in ns
+
+	// maxConcurrentListBuckets bounds how many buckets of one list are queried at once.
+	maxConcurrentListBuckets = 3
+)
 
 type tsRange struct{ fromNS, toNS uint64 }
 

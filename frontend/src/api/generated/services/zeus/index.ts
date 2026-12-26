@@ -4,18 +4,22 @@
  * * regenerate with 'pnpm generate:api'
  * SigNoz
  */
-import { useMutation, useQuery } from 'react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
+	DataTag,
+	DefinedInitialDataOptions,
+	DefinedUseQueryResult,
 	InvalidateOptions,
 	MutationFunction,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
+	UndefinedInitialDataOptions,
 	UseMutationOptions,
 	UseMutationResult,
 	UseQueryOptions,
 	UseQueryResult,
-} from 'react-query';
+} from '@tanstack/react-query';
 
 import type {
 	GetHosts200,
@@ -60,14 +64,21 @@ export const getHosts = (signal?: AbortSignal) => {
 };
 
 export const getGetHostsQueryKey = () => {
-	return [`/api/v2/zeus/hosts`] as const;
+	const queryKey = [`/api/v2/zeus/hosts`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getHosts>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetHostsQueryOptions = <
 	TData = Awaited<ReturnType<typeof getHosts>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: UseQueryOptions<Awaited<ReturnType<typeof getHosts>>, TError, TData>;
+	query?: Partial<
+		UseQueryOptions<Awaited<ReturnType<typeof getHosts>>, TError, TData>
+	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
 
@@ -81,7 +92,9 @@ export const getGetHostsQueryOptions = <
 		Awaited<ReturnType<typeof getHosts>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHosts>>, TError>;
+	};
 };
 
 export type GetHostsQueryResult = NonNullable<
@@ -90,26 +103,103 @@ export type GetHostsQueryResult = NonNullable<
 export type GetHostsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint gets the host info from zeus.
  * @summary Get host info from Zeus.
  */
-
 export function useGetHosts<
 	TData = Awaited<ReturnType<typeof getHosts>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(options?: {
-	query?: UseQueryOptions<Awaited<ReturnType<typeof getHosts>>, TError, TData>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+>(
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getHosts>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getHosts>>,
+					TError,
+					Awaited<ReturnType<typeof getHosts>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHosts>>, TError>;
+};
+/**
+ * This endpoint gets the host info from zeus.
+ * @summary Get host info from Zeus.
+ */
+export function useGetHosts<
+	TData = Awaited<ReturnType<typeof getHosts>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getHosts>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getHosts>>,
+					TError,
+					Awaited<ReturnType<typeof getHosts>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHosts>>, TError>;
+};
+/**
+ * This endpoint gets the host info from zeus.
+ * @summary Get host info from Zeus.
+ */
+export function useGetHosts<
+	TData = Awaited<ReturnType<typeof getHosts>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getHosts>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHosts>>, TError>;
+};
+/**
+ * This endpoint gets the host info from zeus.
+ * @summary Get host info from Zeus.
+ */
+export function useGetHosts<
+	TData = Awaited<ReturnType<typeof getHosts>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getHosts>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHosts>>, TError>;
+} {
 	const queryOptions = getGetHostsQueryOptions(options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHosts>>, TError>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get host info from Zeus.
+ * @summary Invalidates the {@link useGetHosts} query
  */
 export const invalidateGetHosts = async (
 	queryClient: QueryClient,
@@ -140,6 +230,8 @@ export const putHost = (
 	});
 };
 
+export const getPutHostMutationKey = () => ['putHost'] as const;
+
 export const getPutHostMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -147,16 +239,16 @@ export const getPutHostMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof putHost>>,
 		TError,
-		{ data?: BodyType<ZeustypesPostableHostDTO> },
+		PutHostMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof putHost>>,
 	TError,
-	{ data?: BodyType<ZeustypesPostableHostDTO> },
+	PutHostMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['putHost'];
+	const mutationKey = getPutHostMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -167,7 +259,7 @@ export const getPutHostMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof putHost>>,
-		{ data?: BodyType<ZeustypesPostableHostDTO> }
+		PutHostMutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -184,27 +276,34 @@ export type PutHostMutationBody =
 	| BodyType<ZeustypesPostableHostDTO>
 	| undefined;
 export type PutHostMutationError = ErrorType<RenderErrorResponseDTO>;
+export type PutHostMutationVariables = {
+	data?: BodyType<ZeustypesPostableHostDTO>;
+};
 
 /**
+ * This endpoint saves the host of a deployment to zeus.
  * @summary Put host in Zeus for a deployment.
  */
 export const usePutHost = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof putHost>>,
-		TError,
-		{ data?: BodyType<ZeustypesPostableHostDTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof putHost>>,
+			TError,
+			PutHostMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof putHost>>,
 	TError,
-	{ data?: BodyType<ZeustypesPostableHostDTO> },
+	PutHostMutationVariables,
 	TContext
 > => {
-	return useMutation(getPutHostMutationOptions(options));
+	return useMutation(getPutHostMutationOptions(options), queryClient);
 };
 /**
  * This endpoint saves the profile of a deployment to zeus.
@@ -223,6 +322,8 @@ export const putProfile = (
 	});
 };
 
+export const getPutProfileMutationKey = () => ['putProfile'] as const;
+
 export const getPutProfileMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
@@ -230,16 +331,16 @@ export const getPutProfileMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof putProfile>>,
 		TError,
-		{ data?: BodyType<ZeustypesPostableProfileDTO> },
+		PutProfileMutationVariables,
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof putProfile>>,
 	TError,
-	{ data?: BodyType<ZeustypesPostableProfileDTO> },
+	PutProfileMutationVariables,
 	TContext
 > => {
-	const mutationKey = ['putProfile'];
+	const mutationKey = getPutProfileMutationKey();
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -250,7 +351,7 @@ export const getPutProfileMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof putProfile>>,
-		{ data?: BodyType<ZeustypesPostableProfileDTO> }
+		PutProfileMutationVariables
 	> = (props) => {
 		const { data } = props ?? {};
 
@@ -267,25 +368,32 @@ export type PutProfileMutationBody =
 	| BodyType<ZeustypesPostableProfileDTO>
 	| undefined;
 export type PutProfileMutationError = ErrorType<RenderErrorResponseDTO>;
+export type PutProfileMutationVariables = {
+	data?: BodyType<ZeustypesPostableProfileDTO>;
+};
 
 /**
+ * This endpoint saves the profile of a deployment to zeus.
  * @summary Put profile in Zeus for a deployment.
  */
 export const usePutProfile = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof putProfile>>,
-		TError,
-		{ data?: BodyType<ZeustypesPostableProfileDTO> },
-		TContext
-	>;
-}): UseMutationResult<
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof putProfile>>,
+			TError,
+			PutProfileMutationVariables,
+			TContext
+		>;
+	},
+	queryClient?: QueryClient,
+): UseMutationResult<
 	Awaited<ReturnType<typeof putProfile>>,
 	TError,
-	{ data?: BodyType<ZeustypesPostableProfileDTO> },
+	PutProfileMutationVariables,
 	TContext
 > => {
-	return useMutation(getPutProfileMutationOptions(options));
+	return useMutation(getPutProfileMutationOptions(options), queryClient);
 };

@@ -120,6 +120,6 @@ it('shows skeleton while checking permissions', () => {
 
   render(<ComponentName />);
 
-  expect(document.querySelector('.ant-skeleton')).toBeInTheDocument();
+  expect(screen.getByTestId('component-name-skeleton')).toBeInTheDocument();
 });
 ```

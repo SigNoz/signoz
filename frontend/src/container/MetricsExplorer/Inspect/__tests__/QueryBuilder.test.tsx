@@ -1,11 +1,8 @@
-import { QueryClient, QueryClientProvider } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, userEvent, within } from 'tests/test-utils';
 import * as metricsService from 'api/generated/services/metrics';
 import { MetrictypesTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import * as appContextHooks from 'providers/App/App';
-import store from 'store';
 
 import { LicenseEvent } from '../../../../types/api/licensesV3/getActive';
 import QueryBuilder from '../QueryBuilder';
@@ -107,9 +104,7 @@ describe('QueryBuilder', () => {
 	it('renders query builder with all components', () => {
 		render(
 			<QueryClientProvider client={queryClient}>
-				<Provider store={store}>
-					<QueryBuilder {...defaultProps} />
-				</Provider>
+				<QueryBuilder {...defaultProps} />
 			</QueryClientProvider>,
 		);
 		expect(screen.getByText('Query Builder')).toBeInTheDocument();
@@ -142,9 +137,7 @@ describe('QueryBuilder', () => {
 
 		render(
 			<QueryClientProvider client={queryClient}>
-				<Provider store={store}>
-					<QueryBuilder {...defaultProps} />
-				</Provider>
+				<QueryBuilder {...defaultProps} />
 			</QueryClientProvider>,
 		);
 
@@ -153,10 +146,13 @@ describe('QueryBuilder', () => {
 
 		expect(screen.getByText('From')).toBeInTheDocument();
 
-		const input = within(metricNameSearch).getByRole('combobox');
-		fireEvent.change(input, { target: { value: 'test_metric_2' } });
+		await user.click(within(metricNameSearch).getByRole('combobox'));
+		fireEvent.change(await screen.findByPlaceholderText(/search/i), {
+			target: { value: 'test_metric_2' },
+		});
 
-		await user.click(screen.getByTestId('metric-option-test_metric_2'));
+		// Base UI prevents the row's pointerdown, which makes user-event skip the click.
+		fireEvent.click(screen.getByTestId('metric-option-test_metric_2'));
 
 		expect(mockSetCurrentMetricName).toHaveBeenCalledWith('test_metric_2');
 	});
@@ -166,9 +162,7 @@ describe('QueryBuilder', () => {
 
 		render(
 			<QueryClientProvider client={queryClient}>
-				<Provider store={store}>
-					<QueryBuilder {...defaultProps} />
-				</Provider>
+				<QueryBuilder {...defaultProps} />
 			</QueryClientProvider>,
 		);
 

@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import logEvent from 'api/common/logEvent';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
@@ -38,7 +38,7 @@ export interface UseViewPanelApi {
  */
 export function useViewPanel(): UseViewPanelApi {
 	const { safeNavigate } = useSafeNavigate();
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 	const urlQuery = useUrlQuery();
 	const { resetQuery } = useQueryBuilder();
 

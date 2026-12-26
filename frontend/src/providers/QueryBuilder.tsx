@@ -2,13 +2,15 @@ import {
 	// eslint-disable-next-line no-restricted-imports
 	createContext,
 	PropsWithChildren,
+	SetStateAction,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
 } from 'react';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { QueryParams } from 'constants/query';
 import {
 	alphabet,
@@ -35,6 +37,7 @@ import {
 } from 'lib/query/panelTypeDataSourceFormValuesMap';
 import { useNormalizedCompositeQueryParam } from 'hooks/queryBuilder/useGetCompositeQueryParam';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
+import { useStableCallback } from 'hooks/useStableCallback';
 import { createIdFromObjectFields } from 'lib/createIdFromObjectFields';
 import { createNewBuilderItemName } from 'lib/newQueryBuilder/createNewBuilderItemName';
 import { getOperatorsBySourceAndPanelType } from 'lib/newQueryBuilder/getOperatorsBySourceAndPanelType';
@@ -71,46 +74,48 @@ import { v4 as uuid } from 'uuid';
 import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
 import { readPanelTypeFromUrl } from 'utils/readPanelTypeFromUrl';
 
-export const QueryBuilderContext = createContext<QueryBuilderContextType>({
-	currentQuery: initialQueriesMap.metrics,
-	supersetQuery: initialQueriesMap.metrics,
-	lastUsedQuery: null,
-	setLastUsedQuery: () => {},
-	setSupersetQuery: () => {},
-	stagedQuery: initialQueriesMap.metrics,
-	initialDataSource: null,
-	panelType: PANEL_TYPES.TIME_SERIES,
-	isEnabledQuery: false,
-	handleSetQueryData: () => {},
-	handleSetTraceOperatorData: () => {},
-	handleSetFormulaData: () => {},
-	handleSetQueryItemData: () => {},
-	handleSetConfig: () => {},
-	removeQueryBuilderEntityByIndex: () => {},
-	removeAllQueryBuilderEntities: () => {},
-	removeQueryTypeItemByIndex: () => {},
-	addNewBuilderQuery: () => {},
-	cloneQuery: () => {},
-	addNewFormula: () => {},
-	addTraceOperator: () => {},
-	removeTraceOperator: () => {},
-	addNewQueryItem: () => {},
-	redirectWithQueryBuilderData: () => {},
-	handleRunQuery: () => {},
-	resetQuery: () => {},
-	updateAllQueriesOperators: () => initialQueriesMap.metrics,
-	updateQueriesData: () => initialQueriesMap.metrics,
-	initQueryBuilderData: () => {},
-	handleOnUnitsChange: () => {},
-	isDefaultQuery: () => false,
-});
+import { QUERY_BUILDER_DEFAULTS } from './queryBuilderDefaults';
+import {
+	createQueryBuilderStore,
+	type QueryBuilderStore,
+} from './queryBuilderStore';
+
+/**
+ * Holds a store, so a keystroke re-renders the consumers of the fields it
+ * changed instead of every one. Read it through `useQueryBuilder`.
+ */
+export const QueryBuilderContext = createContext(
+	createQueryBuilderStore(QUERY_BUILDER_DEFAULTS),
+);
+
+interface QueryBuilderValueProviderProps {
+	value: QueryBuilderContextType;
+	store?: QueryBuilderStore;
+}
+
+export function QueryBuilderValueProvider({
+	value,
+	store: ownedStore,
+	children,
+}: PropsWithChildren<QueryBuilderValueProviderProps>): JSX.Element {
+	const [store] = useState(() => ownedStore ?? createQueryBuilderStore(value));
+	store.write(value);
+
+	useLayoutEffect(() => store.notify(), [store, value]);
+
+	return (
+		<QueryBuilderContext.Provider value={store}>
+			{children}
+		</QueryBuilderContext.Provider>
+	);
+}
 
 export function QueryBuilderProvider({
 	children,
 }: PropsWithChildren): JSX.Element {
-	const location = useAppLocation();
+	const pathname = useAppPathname();
 
-	const currentPathnameRef = useRef<string | null>(location.pathname);
+	const currentPathnameRef = useRef<string | null>(pathname);
 
 	// This is used to determine if the query was called from the handleRunQuery function - which means manual trigger from Stage and Run button
 	const [calledFromHandleRunQuery, setCalledFromHandleRunQuery] =
@@ -133,7 +138,17 @@ export function QueryBuilderProvider({
 		panelTypeQueryParams,
 	);
 
-	const [currentQuery, setCurrentQuery] = useState<QueryState>(queryState);
+	const [store] = useState(() =>
+		createQueryBuilderStore(QUERY_BUILDER_DEFAULTS),
+	);
+	const [currentQuery, setCurrentQueryState] = useState<QueryState>(queryState);
+	const setCurrentQuery = useCallback(
+		(update: SetStateAction<QueryState>): void => {
+			setCurrentQueryState(update);
+			store.announceEdit();
+		},
+		[store],
+	);
 	const [supersetQuery, setSupersetQuery] = useState<QueryState>(queryState);
 	const [lastUsedQuery, setLastUsedQuery] = useState<number | null>(0);
 	const [stagedQuery, setStagedQuery] = useState<Query | null>(null);
@@ -211,9 +226,9 @@ export function QueryBuilderProvider({
 
 					// Explorer pages: sanitize stale orderBy before first query
 					const isExplorer =
-						(location.pathname === ROUTES.LOGS_EXPLORER ||
-							location.pathname === ROUTES.TRACES_EXPLORER ||
-							location.pathname === ROUTES.AI_OBSERVABILITY_EXPLORER) &&
+						(pathname === ROUTES.LOGS_EXPLORER ||
+							pathname === ROUTES.TRACES_EXPLORER ||
+							pathname === ROUTES.AI_OBSERVABILITY_EXPLORER) &&
 						!isRawPanel;
 					if (isExplorer) {
 						const sanitizedOrderBy = sanitizeOrderByForExplorer(currentElement);
@@ -263,7 +278,7 @@ export function QueryBuilderProvider({
 
 			return nextQuery;
 		},
-		[initialDataSource, location.pathname, calledFromHandleRunQuery],
+		[initialDataSource, pathname, calledFromHandleRunQuery],
 	);
 
 	const initQueryBuilderData = useCallback(
@@ -286,7 +301,7 @@ export function QueryBuilderProvider({
 
 			setCalledFromHandleRunQuery(false);
 		},
-		[prepareQueryBuilderData],
+		[prepareQueryBuilderData, setCurrentQuery],
 	);
 
 	const updateAllQueriesOperators = useCallback(
@@ -449,7 +464,7 @@ export function QueryBuilderProvider({
 				});
 			});
 		},
-		[builderSlotKey],
+		[builderSlotKey, setCurrentQuery],
 	);
 
 	const removeAllQueryBuilderEntities = useCallback(
@@ -488,7 +503,7 @@ export function QueryBuilderProvider({
 				};
 			});
 		},
-		[],
+		[setCurrentQuery],
 	);
 
 	const createNewBuilderQuery = useCallback(
@@ -597,7 +612,7 @@ export function QueryBuilderProvider({
 				};
 			});
 		},
-		[createNewQueryTypeItem],
+		[createNewQueryTypeItem, setCurrentQuery],
 	);
 
 	const addNewBuilderQuery = useCallback(() => {
@@ -643,7 +658,7 @@ export function QueryBuilderProvider({
 				],
 			});
 		});
-	}, [builderSlotKey, createNewBuilderQuery]);
+	}, [builderSlotKey, createNewBuilderQuery, setCurrentQuery]);
 
 	const cloneQuery = useCallback(
 		(type: string, query: IBuilderQuery): void => {
@@ -691,7 +706,7 @@ export function QueryBuilderProvider({
 				});
 			});
 		},
-		[builderSlotKey, cloneNewBuilderQuery],
+		[builderSlotKey, cloneNewBuilderQuery, setCurrentQuery],
 	);
 
 	const addNewFormula = useCallback(() => {
@@ -736,7 +751,7 @@ export function QueryBuilderProvider({
 				],
 			});
 		});
-	}, [builderSlotKey, createNewBuilderFormula]);
+	}, [builderSlotKey, createNewBuilderFormula, setCurrentQuery]);
 
 	const addTraceOperator = useCallback(
 		(expression = '') => {
@@ -780,7 +795,7 @@ export function QueryBuilderProvider({
 				});
 			});
 		},
-		[builderSlotKey],
+		[builderSlotKey, setCurrentQuery],
 	);
 
 	const removeTraceOperator = useCallback(() => {
@@ -797,7 +812,7 @@ export function QueryBuilderProvider({
 				queryTraceOperator: [],
 			}),
 		);
-	}, [builderSlotKey]);
+	}, [builderSlotKey, setCurrentQuery]);
 
 	const updateQueryBuilderData: <T>(
 		arr: T[],
@@ -870,7 +885,7 @@ export function QueryBuilderProvider({
 				};
 			});
 		},
-		[updateQueryBuilderData],
+		[updateQueryBuilderData, setCurrentQuery],
 	);
 
 	const handleSetQueryData = useCallback(
@@ -900,7 +915,12 @@ export function QueryBuilderProvider({
 				});
 			});
 		},
-		[builderSlotKey, updateQueryBuilderData, updateSuperSetQueryBuilderData],
+		[
+			builderSlotKey,
+			updateQueryBuilderData,
+			updateSuperSetQueryBuilderData,
+			setCurrentQuery,
+		],
 	);
 
 	const handleSetTraceOperatorData = useCallback(
@@ -931,7 +951,7 @@ export function QueryBuilderProvider({
 				});
 			});
 		},
-		[builderSlotKey, updateQueryBuilderData],
+		[builderSlotKey, updateQueryBuilderData, setCurrentQuery],
 	);
 
 	const handleSetFormulaData = useCallback(
@@ -962,7 +982,7 @@ export function QueryBuilderProvider({
 				});
 			});
 		},
-		[builderSlotKey, updateQueryBuilderData],
+		[builderSlotKey, updateQueryBuilderData, setCurrentQuery],
 	);
 
 	const { safeNavigate } = useSafeNavigate({
@@ -1048,11 +1068,11 @@ export function QueryBuilderProvider({
 
 			const generatedUrl = redirectingUrl
 				? `${redirectingUrl}?${urlQuery}`
-				: `${location.pathname}?${urlQuery}`;
+				: `${pathname}?${urlQuery}`;
 
 			safeNavigate(generatedUrl, navigateOptions);
 		},
-		[location.pathname, safeNavigate],
+		[pathname, safeNavigate],
 	);
 
 	const handleSetConfig = useCallback(
@@ -1063,11 +1083,11 @@ export function QueryBuilderProvider({
 		[],
 	);
 
-	const handleRunQuery = useCallback(() => {
+	const handleRunQuery = useStableCallback((): void => {
 		const isExplorer =
-			location.pathname === ROUTES.LOGS_EXPLORER ||
-			location.pathname === ROUTES.TRACES_EXPLORER ||
-			location.pathname === ROUTES.AI_OBSERVABILITY_EXPLORER;
+			pathname === ROUTES.LOGS_EXPLORER ||
+			pathname === ROUTES.TRACES_EXPLORER ||
+			pathname === ROUTES.AI_OBSERVABILITY_EXPLORER;
 		if (isExplorer) {
 			setCalledFromHandleRunQuery(true);
 		}
@@ -1098,17 +1118,11 @@ export function QueryBuilderProvider({
 		);
 
 		redirectWithQueryBuilderData({ ...currentQueryData, queryType });
-	}, [
-		builderSlotKey,
-		currentQuery,
-		location.pathname,
-		queryType,
-		redirectWithQueryBuilderData,
-	]);
+	});
 
 	useEffect(() => {
-		if (location.pathname !== currentPathnameRef.current) {
-			currentPathnameRef.current = location.pathname;
+		if (pathname !== currentPathnameRef.current) {
+			currentPathnameRef.current = pathname;
 
 			setStagedQuery(null);
 			// reset the last used query to 0 when navigating away from the page
@@ -1119,7 +1133,7 @@ export function QueryBuilderProvider({
 				isAIQueryType(prev) ? EQueryType.QUERY_BUILDER : prev,
 			);
 		}
-	}, [location.pathname]);
+	}, [pathname]);
 
 	// Separate useEffect to handle initQueryBuilderData after pathname changes
 	useEffect(() => {
@@ -1128,7 +1142,7 @@ export function QueryBuilderProvider({
 		}
 
 		// Only run initQueryBuilderData if we're not in the middle of a pathname change
-		if (location.pathname === currentPathnameRef.current) {
+		if (pathname === currentPathnameRef.current) {
 			if (stagedQuery && stagedQuery.id === compositeQueryParam.id) {
 				return;
 			}
@@ -1139,7 +1153,7 @@ export function QueryBuilderProvider({
 					QueryParams.compositeQuery,
 					encodeURIComponent(JSON.stringify(compositeQueryParam)),
 				);
-				safeNavigate(`${location.pathname}?${urlQuery}`, { replace: true });
+				safeNavigate(`${pathname}?${urlQuery}`, { replace: true });
 				return;
 			}
 
@@ -1151,17 +1165,20 @@ export function QueryBuilderProvider({
 		normalizedCompositeQuery,
 		compositeQueryParam,
 		stagedQuery,
-		location.pathname,
+		pathname,
 	]);
 
-	const resetQuery = (newCurrentQuery?: QueryState): void => {
-		setStagedQuery(null);
+	const resetQuery = useCallback(
+		(newCurrentQuery?: QueryState): void => {
+			setStagedQuery(null);
 
-		if (newCurrentQuery) {
-			setCurrentQuery(newCurrentQuery);
-			setSupersetQuery(newCurrentQuery);
-		}
-	};
+			if (newCurrentQuery) {
+				setCurrentQuery(newCurrentQuery);
+				setSupersetQuery(newCurrentQuery);
+			}
+		},
+		[setCurrentQuery],
+	);
 
 	const handleOnUnitsChange = useCallback(
 		(unit: string) => {
@@ -1256,6 +1273,7 @@ export function QueryBuilderProvider({
 			addNewQueryItem,
 			redirectWithQueryBuilderData,
 			handleRunQuery,
+			resetQuery,
 			updateAllQueriesOperators,
 			isDefaultQuery,
 			updateQueriesData,
@@ -1265,8 +1283,8 @@ export function QueryBuilderProvider({
 	);
 
 	return (
-		<QueryBuilderContext.Provider value={contextValues}>
+		<QueryBuilderValueProvider value={contextValues} store={store}>
 			{children}
-		</QueryBuilderContext.Provider>
+		</QueryBuilderValueProvider>
 	);
 }

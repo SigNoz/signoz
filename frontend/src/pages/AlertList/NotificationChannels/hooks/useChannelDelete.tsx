@@ -1,4 +1,4 @@
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Typography } from '@signozhq/ui/typography';
 import {
 	invalidateListNotificationChannels,

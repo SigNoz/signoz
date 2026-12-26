@@ -15,86 +15,45 @@ function rgbaFromHexColorOpaque(hexColor: string): string {
 	return rgbaFromHexColor(hexColor, 'ff');
 }
 
-export const getActiveLogBackground = (
-	isActiveLog = true,
+export const getActiveLogBackgroundColor = (
 	isDarkMode = true,
 	logType?: string,
 ): string => {
-	if (!isActiveLog) {
-		return ``;
-	}
 	if (isDarkMode) {
 		switch (logType) {
 			case LogType.WARN:
-				return `background-color: ${rgbaFromHexColor(
-					Color.BG_AMBER_500,
-					'20',
-				)} !important;`;
+				return rgbaFromHexColor(Color.BG_AMBER_500, '20');
 			case LogType.ERROR:
-				return `background-color: ${rgbaFromHexColor(
-					Color.BG_CHERRY_500,
-					'20',
-				)} !important;`;
+				return rgbaFromHexColor(Color.BG_CHERRY_500, '20');
 			case LogType.TRACE:
-				return `background-color: ${rgbaFromHexColor(
-					Color.BG_FOREST_400,
-					'20',
-				)} !important;`;
+				return rgbaFromHexColor(Color.BG_FOREST_400, '20');
 			case LogType.DEBUG:
-				return `background-color: ${rgbaFromHexColor(
-					Color.BG_AQUA_500,
-					'20',
-				)} !important;`;
+				return rgbaFromHexColor(Color.BG_AQUA_500, '20');
 			case LogType.FATAL:
-				return `background-color: ${rgbaFromHexColor(
-					Color.BG_SAKURA_500,
-					'20',
-				)} !important;`;
+				return rgbaFromHexColor(Color.BG_SAKURA_500, '20');
 			case LogType.INFO:
 			default:
-				return `background-color: ${rgbaFromHexColor(
-					Color.BG_ROBIN_500,
-					'20',
-				)} !important;`;
+				return rgbaFromHexColor(Color.BG_ROBIN_500, '20');
 		}
 	}
 	// Light mode - use lighter background colors
 	switch (logType) {
 		case LogType.INFO:
-			return `background-color: ${rgbaFromHexColorOpaque(
-				Color.BG_ROBIN_100,
-			)} !important;`;
+			return rgbaFromHexColorOpaque(Color.BG_ROBIN_100);
 		case LogType.WARN:
-			return `background-color: ${rgbaFromHexColorOpaque(
-				Color.BG_AMBER_100,
-			)} !important;`;
+			return rgbaFromHexColorOpaque(Color.BG_AMBER_100);
 		case LogType.ERROR:
-			return `background-color: ${rgbaFromHexColorOpaque(
-				Color.BG_CHERRY_100,
-			)} !important;`;
+			return rgbaFromHexColorOpaque(Color.BG_CHERRY_100);
 		case LogType.TRACE:
-			return `background-color: ${rgbaFromHexColorOpaque(
-				Color.BG_FOREST_200,
-			)} !important;`;
+			return rgbaFromHexColorOpaque(Color.BG_FOREST_200);
 		case LogType.DEBUG:
-			return `background-color: ${rgbaFromHexColorOpaque(
-				Color.BG_AQUA_100,
-			)} !important;`;
+			return rgbaFromHexColorOpaque(Color.BG_AQUA_100);
 		case LogType.FATAL:
-			return `background-color: ${rgbaFromHexColorOpaque(
-				Color.BG_SAKURA_100,
-			)} !important;`;
+			return rgbaFromHexColorOpaque(Color.BG_SAKURA_100);
 		default:
-			return `background-color: ${rgbaFromHexColorOpaque(
-				Color.BG_VANILLA_300,
-			)} !important;`;
+			return rgbaFromHexColorOpaque(Color.BG_VANILLA_300);
 	}
 };
 
-export const getCustomHighlightBackground = (isHighlighted = false): string => {
-	if (!isHighlighted) {
-		return '';
-	}
-
-	return `background-color: ${rgbaFromHexColor(Color.BG_ROBIN_500, '20')};`;
-};
+export const getCustomHighlightBackgroundColor = (): string =>
+	rgbaFromHexColor(Color.BG_ROBIN_500, '20');

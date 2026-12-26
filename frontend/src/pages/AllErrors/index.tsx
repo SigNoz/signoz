@@ -1,7 +1,9 @@
-import { useCallback, useState } from 'react';
-import { useQueryClient } from 'react-query';
+import { useCallback, useState, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Filter } from '@signozhq/icons';
-import { Button, Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import { Button } from '@signozhq/ui/button';
 import getLocalStorageKey from 'api/browser/localstorage/get';
 import setLocalStorageApi from 'api/browser/localstorage/set';
 import HeaderRightSection from 'components/HeaderRightSection/HeaderRightSection';
@@ -14,24 +16,30 @@ import RightToolbarActions from 'container/QueryBuilder/components/ToolbarAction
 import ResourceAttributesFilterV2 from 'container/ResourceAttributeFilterV2/ResourceAttributesFilterV2';
 import Toolbar from 'container/Toolbar/Toolbar';
 import { useRunQueryWithFilterItems } from 'hooks/queryBuilder/useRunQueryWithFilterItems';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { isNull } from 'lodash-es';
 
-import { routes } from './config';
+import { getRoutes } from './config';
 import { useAllErrorsQueryState } from './QueryStateContext';
 
 import './AllErrors.styles.scss';
 
 function AllErrors(): JSX.Element {
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
+	const { t } = useTranslation();
+	const routes = useMemo(() => getRoutes(t), [t]);
 	const handleRunQuery = useRunQueryWithFilterItems();
 	const queryClient = useQueryClient();
 
 	const isLoadingQueries = useAllErrorsQueryState((s) => s.isFetching);
 	const setIsCancelled = useAllErrorsQueryState((s) => s.setIsCancelled);
 	const handleCancelQuery = useCallback(() => {
-		queryClient.cancelQueries(['getAllErrors']);
-		queryClient.cancelQueries(['getErrorCounts']);
+		queryClient.cancelQueries({
+			queryKey: ['getAllErrors'],
+		});
+		queryClient.cancelQueries({
+			queryKey: ['getErrorCounts'],
+		});
 		setIsCancelled(true);
 	}, [queryClient, setIsCancelled]);
 
@@ -72,7 +80,14 @@ function AllErrors(): JSX.Element {
 				leftActions={
 					!showFilters ? (
 						<Tooltip title="Show Filters">
-							<Button onClick={handleFilterVisibilityChange} className="filter-btn">
+							<Button
+								icon
+								aria-label="Show Filters"
+								variant="outlined"
+								color="secondary"
+								size="md"
+								onClick={handleFilterVisibilityChange}
+							>
 								<Filter size="md" />
 							</Button>
 						</Tooltip>
@@ -94,7 +109,9 @@ function AllErrors(): JSX.Element {
 				}
 			/>
 			<ResourceAttributesFilterV2 />
-			<RouteTab routes={routes} activeKey={pathname} showRightSection={false} />
+			<div className="all-errors-tabs">
+				<RouteTab routes={routes} activeKey={pathname} showRightSection={false} />
+			</div>
 		</QuickFiltersLayout>
 	);
 }

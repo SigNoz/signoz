@@ -1,18 +1,24 @@
-import { useCallback, useState } from 'react';
-import { Select, Tooltip } from 'antd';
+import { useState } from 'react';
+import TagsInput from 'components/TagsInput/TagsInput';
 
-import './EmailTagInput.styles.scss';
+import { validateEmail } from '../validators';
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const TAG_SEPARATORS = /[,\s]+/;
 
 interface EmailTagInputProps {
+	id: string;
+	label: string;
+	labelTooltip?: string;
 	value?: string[];
-	onChange?: (value: string[]) => void;
+	onChange: (value: string[]) => void;
 	placeholder?: string;
 	testId?: string;
 }
 
 function EmailTagInput({
+	id,
+	label,
+	labelTooltip,
 	value = [],
 	onChange,
 	placeholder = 'Type an email and press Enter',
@@ -20,40 +26,21 @@ function EmailTagInput({
 }: EmailTagInputProps): JSX.Element {
 	const [validationError, setValidationError] = useState('');
 
-	const handleChange = useCallback(
-		(newValues: string[]): void => {
-			const addedValues = newValues.filter((v) => !value.includes(v));
-			const invalidEmail = addedValues.find((v) => !EMAIL_REGEX.test(v));
-
-			if (invalidEmail) {
-				setValidationError(`"${invalidEmail}" is not a valid email`);
-				return;
-			}
-			setValidationError('');
-			onChange?.(newValues);
-		},
-		[onChange, value],
-	);
-
 	return (
-		<div className="email-tag-input" data-testid={testId}>
-			<Tooltip
-				title={validationError}
-				open={!!validationError}
-				placement="topRight"
-			>
-				<Select
-					mode="tags"
-					value={value}
-					onChange={handleChange}
-					placeholder={placeholder}
-					tokenSeparators={[',', ' ']}
-					className="email-tag-input__select"
-					allowClear
-					status={validationError ? 'error' : undefined}
-				/>
-			</Tooltip>
-		</div>
+		<TagsInput
+			id={id}
+			label={label}
+			labelTooltip={labelTooltip}
+			error={validationError}
+			separators={TAG_SEPARATORS}
+			validate={validateEmail}
+			onValidationError={setValidationError}
+			allowClear
+			value={value}
+			onChange={onChange}
+			placeholder={placeholder}
+			testId={testId}
+		/>
 	);
 }
 

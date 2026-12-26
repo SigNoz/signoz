@@ -14,7 +14,7 @@ function FieldLabel({
 	htmlFor,
 	label,
 	tooltip,
-	required,
+	required = false,
 }: FieldLabelProps): JSX.Element {
 	return (
 		<label className={styles.fieldLabel} htmlFor={htmlFor}>
@@ -37,9 +37,5 @@ function FieldLabel({
 		</label>
 	);
 }
-
-FieldLabel.defaultProps = {
-	required: false,
-};
 
 export default FieldLabel;

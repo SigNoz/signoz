@@ -36,24 +36,14 @@
 				}
 
 				.account-selector {
-					.ant-select {
-						background-color: transparent !important;
-						border: none !important;
-						box-shadow: none !important;
+					width: 200px;
 
-						.ant-select-selector {
-							background: transparent !important;
-							border: none !important;
-							box-shadow: none !important;
-						}
+					&.azure {
+						width: 330px;
 					}
 				}
 			}
 		}
-	}
-
-	&__input-skeleton {
-		width: 300px;
 	}
 
 	&__action-buttons {
@@ -61,53 +51,5 @@
 		align-items: center;
 		gap: 20px;
 		padding-right: 8px;
-	}
-}
-
-.cloud-account-selector {
-	border-radius: 2px;
-	border: 1px solid var(--l3-background);
-	background: var(--l1-background);
-	box-shadow: 4px 10px 16px 2px rgba(0, 0, 0, 0.2);
-
-	.ant-select-selector {
-		border-color: var(--l1-border) !important;
-		background: var(--l1-background) !important;
-		padding: 6px 8px !important;
-		min-width: 140px !important;
-	}
-
-	&.azure {
-		.ant-select-selector {
-			min-width: 282px !important;
-		}
-	}
-
-	.ant-select-item-option-active {
-		background: var(--l3-background) !important;
-	}
-	.ant-select-selection-item {
-		color: var(--l1-foreground);
-		padding-inline-end: 24px !important;
-	}
-	&:hover {
-		.ant-select-selector {
-			border-color: var(--l1-border) !important;
-		}
-	}
-
-	.account-option-item {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		&__selected {
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			height: 14px;
-			width: 14px;
-			background-color: color-mix(in srgb, var(--border) 20%, transparent);
-			border-radius: 2px;
-		}
 	}
 }

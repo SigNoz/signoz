@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Tooltip } from 'antd';
 import { Clock } from '@signozhq/icons';
+import cx from 'classnames';
+import { Tooltip } from '@signozhq/ui/tooltip';
 
-import { RefreshTextContainer } from './styles';
+import styles from './DateTimeSelectionV2.module.scss';
 
 function RefreshText({
 	onLastRefreshHandler,
@@ -24,11 +25,15 @@ function RefreshText({
 	}, [onLastRefreshHandler, refreshText]);
 
 	return (
-		<RefreshTextContainer refreshButtonHidden={refreshButtonHidden}>
+		<div
+			className={cx(styles.refreshText, {
+				[styles.isHidden]: refreshButtonHidden,
+			})}
+		>
 			<Tooltip title={refreshText}>
 				<Clock size={12} />
 			</Tooltip>
-		</RefreshTextContainer>
+		</div>
 	);
 }
 

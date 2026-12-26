@@ -1,9 +1,9 @@
 import { Plus } from '@signozhq/icons';
+import { Button } from '@signozhq/ui/button';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { IPromQLQuery } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
 
-import { QueryButton } from 'container/QueryBuilder/rawQueryEditors/styles';
 import PromQLQueryBuilder from 'container/QueryBuilder/rawQueryEditors/PromQL/query';
 
 function PromQLQueryContainer(): JSX.Element | null {
@@ -23,13 +23,17 @@ function PromQLQueryContainer(): JSX.Element | null {
 					queryData={q}
 				/>
 			))}
-			<QueryButton
-				onClick={addQueryHandler}
-				icon={<Plus size="md" />}
-				style={{ margin: '0.4rem 1rem' }}
-			>
-				Query
-			</QueryButton>
+			<div style={{ margin: '0.4rem 1rem' }}>
+				<Button
+					variant="outlined"
+					color="secondary"
+					size="md"
+					onClick={addQueryHandler}
+					prefix={<Plus size="md" />}
+				>
+					Query
+				</Button>
+			</div>
 		</>
 	);
 }

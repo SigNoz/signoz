@@ -1,8 +1,16 @@
-import { type HTMLAttributes, useEffect, useMemo, useState } from 'react';
+import { keepPreviousData } from '@tanstack/react-query';
+import {
+	type HTMLAttributes,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import {
+	useAppSelectedTime,
+	useAppTimeRange,
+} from 'store/globalTime/appTimeHooks';
 import { SolidAlertTriangle } from '@signozhq/icons';
 import Flex from 'periscope/components/Flex/Flex';
 import { Typography } from '@signozhq/ui/typography';
@@ -13,12 +21,10 @@ import { useGetQueriesRange } from 'hooks/queryBuilder/useGetQueriesRange';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { useNotifications } from 'hooks/useNotifications';
 import { useAppContext } from 'providers/App/App';
-import { AppState } from 'store/reducers';
 import { ServicesList } from 'types/api/metrics/getService';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { getTotalRPS } from 'utils/services';
 
-import { getColumns } from '../Columns/ServiceColumn';
+import { useServiceColumns } from '../Columns/useServiceColumns';
 import { ServiceMetricsTableProps } from '../types';
 import { useServicesStripInfo } from '../useServicesStripInfo';
 import { getServiceListFromQuery } from '../utils';
@@ -27,11 +33,8 @@ function ServiceMetricTable({
 	topLevelOperations,
 	queryRangeRequestData,
 }: ServiceMetricsTableProps): JSX.Element {
-	const {
-		minTime,
-		maxTime,
-		selectedTime: globalSelectedInterval,
-	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
+	const { minTime, maxTime } = useAppTimeRange();
+	const globalSelectedInterval = useAppSelectedTime();
 
 	const { notifications } = useNotifications();
 	const { t: getText } = useTranslation(['services']);
@@ -46,15 +49,20 @@ function ServiceMetricTable({
 			minTime,
 			globalSelectedInterval,
 		],
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 		enabled: true,
 		refetchOnMount: false,
-		onError: (error) => {
-			notifications.error({
-				message: error.message,
-			});
-		},
 	});
+
+	const notifiedErrorsRef = useRef(new WeakSet<Error>());
+	useEffect(() => {
+		queries.forEach(({ error }) => {
+			if (error && !notifiedErrorsRef.current.has(error)) {
+				notifiedErrorsRef.current.add(error);
+				notifications.error({ message: error.message });
+			}
+		});
+	}, [queries, notifications]);
 
 	const isLoading = queries.some((query) => query.isLoading);
 	const services: ServicesList[] = useMemo(
@@ -69,8 +77,7 @@ function ServiceMetricTable({
 
 	useServicesStripInfo(services.length);
 
-	const { search } = useAppLocation();
-	const tableColumns = useMemo(() => getColumns(search, true), [search]);
+	const tableColumns = useServiceColumns(true);
 	const [RPS, setRPS] = useState(0);
 
 	useEffect(() => {

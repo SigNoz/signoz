@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { navigate } from 'lib/router/navigation';
 import { toast } from '@signozhq/ui/toast';
@@ -25,8 +25,6 @@ import {
 	mapRoutingPolicyToCreateApiPayload,
 	mapRoutingPolicyToUpdateApiPayload,
 } from './utils';
-
-import './styles.scss';
 
 function useRoutingPolicies(): UseRoutingPoliciesReturn {
 	const queryClient = useQueryClient();
@@ -141,11 +139,11 @@ function useRoutingPolicies(): UseRoutingPoliciesReturn {
 	};
 
 	// Create Routing Policy
-	const { mutate: createRoutingPolicy, isLoading: isCreating } =
+	const { mutate: createRoutingPolicy, isPending: isCreating } =
 		useCreateRoutingPolicy();
 
 	// Update Routing Policy
-	const { mutate: updateRoutingPolicy, isLoading: isUpdating } =
+	const { mutate: updateRoutingPolicy, isPending: isUpdating } =
 		useUpdateRoutingPolicy();
 
 	// Policy Details Modal Action (Create or Update)
@@ -171,7 +169,9 @@ function useRoutingPolicies(): UseRoutingPoliciesReturn {
 				{
 					onSuccess: () => {
 						toast.success('Routing policy created successfully');
-						void queryClient.invalidateQueries(REACT_QUERY_KEY.GET_ROUTING_POLICIES);
+						void queryClient.invalidateQueries({
+							queryKey: [REACT_QUERY_KEY.GET_ROUTING_POLICIES],
+						});
 						handlePolicyDetailsModalClose();
 					},
 					onError: (error) => {
@@ -195,7 +195,9 @@ function useRoutingPolicies(): UseRoutingPoliciesReturn {
 				{
 					onSuccess: () => {
 						toast.success('Routing policy updated successfully');
-						void queryClient.invalidateQueries(REACT_QUERY_KEY.GET_ROUTING_POLICIES);
+						void queryClient.invalidateQueries({
+							queryKey: [REACT_QUERY_KEY.GET_ROUTING_POLICIES],
+						});
 						handlePolicyDetailsModalClose();
 					},
 					onError: () => {
@@ -220,25 +222,24 @@ function useRoutingPolicies(): UseRoutingPoliciesReturn {
 	}, [policyDetailsModalState.mode, isCreating, isUpdating]);
 
 	// Delete Routing Policy
-	const { mutate: deleteRoutingPolicy, isLoading: isDeletingRoutingPolicy } =
-		useDeleteRoutingPolicy();
+	const { mutateAsync: deleteRoutingPolicy } = useDeleteRoutingPolicy();
 
-	const handleDeleteRoutingPolicy = (): void => {
+	const handleDeleteRoutingPolicy = async (): Promise<void> => {
 		if (!selectedRoutingPolicy) {
 			return;
 		}
-		deleteRoutingPolicy(selectedRoutingPolicy.id, {
-			onSuccess: () => {
-				toast.success('Routing policy deleted successfully');
-				void queryClient.invalidateQueries(REACT_QUERY_KEY.GET_ROUTING_POLICIES);
-				handleDeleteModalClose();
-			},
-			onError: () => {
-				toast.danger('Failed to delete routing policy', {
-					action: { label: 'Dismiss' },
-				});
-			},
-		});
+		try {
+			await deleteRoutingPolicy(selectedRoutingPolicy.id);
+			toast.success('Routing policy deleted successfully');
+			void queryClient.invalidateQueries({
+				queryKey: [REACT_QUERY_KEY.GET_ROUTING_POLICIES],
+			});
+			handleDeleteModalClose();
+		} catch {
+			toast.danger('Failed to delete routing policy', {
+				action: { label: 'Dismiss' },
+			});
+		}
 	};
 
 	return {
@@ -262,7 +263,6 @@ function useRoutingPolicies(): UseRoutingPoliciesReturn {
 		handleDeleteModalOpen,
 		handleDeleteModalClose,
 		handleDeleteRoutingPolicy,
-		isDeletingRoutingPolicy,
 		// Policy Details Modal
 		policyDetailsModalState,
 		isPolicyDetailsModalActionLoading,

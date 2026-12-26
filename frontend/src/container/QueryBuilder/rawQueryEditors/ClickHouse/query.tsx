@@ -1,15 +1,16 @@
 import { ChangeEvent, useCallback } from 'react';
-import MEditor, { Monaco } from '@monaco-editor/react';
-import { Color } from '@signozhq/design-tokens';
-import { Input } from 'antd';
+import CodeEditor from 'components/CodeEditor';
+import { Input } from '@signozhq/ui/input';
+import InputPrefixLabel from 'container/QueryBuilder/components/InputPrefixLabel/InputPrefixLabel';
 import { LEGEND } from 'constants/global';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import { useIsDarkMode } from 'hooks/useDarkMode';
 import { IClickHouseQuery } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
 import { getFormatedLegend } from 'utils/getFormatedLegend';
 
 import QueryHeader from 'container/QueryBuilder/rawQueryEditors/QueryHeader';
+
+import styles from './query.module.scss';
 
 interface IClickHouseQueryBuilderProps {
 	queryData: IClickHouseQuery;
@@ -51,11 +52,7 @@ function ClickHouseQueryBuilder({
 	}, [handleSetQueryItemData, queryData, queryIndex]);
 
 	const handleUpdateEditor = useCallback(
-		(value: string | undefined) => {
-			if (value !== undefined) {
-				handleUpdateQuery('query', value);
-			}
-		},
+		(value: string) => handleUpdateQuery('query', value),
 		[handleUpdateQuery],
 	);
 
@@ -71,22 +68,6 @@ function ClickHouseQueryBuilder({
 		[handleUpdateQuery],
 	);
 
-	const isDarkMode = useIsDarkMode();
-
-	function setEditorTheme(monaco: Monaco): void {
-		monaco.editor.defineTheme('my-theme', {
-			base: 'vs-dark',
-			inherit: true,
-			rules: [
-				{ token: 'string.key.json', foreground: Color.BG_VANILLA_400 },
-				{ token: 'string.value.json', foreground: Color.BG_ROBIN_400 },
-			],
-			colors: {
-				'editor.background': Color.BG_INK_300,
-			},
-		});
-	}
-
 	return (
 		<QueryHeader
 			name={queryData?.name}
@@ -95,36 +76,25 @@ function ClickHouseQueryBuilder({
 			onDelete={handleRemoveQuery}
 			deletable={deletable}
 		>
-			<MEditor
-				language="sql"
-				height="200px"
-				onChange={handleUpdateEditor}
-				value={queryData?.query}
-				onMount={(_, monaco): void => {
-					document.fonts.ready.then(() => {
-						monaco.editor.remeasureFonts();
-					});
-				}}
-				options={{
-					scrollbar: {
-						alwaysConsumeMouseWheel: false,
-					},
-					minimap: {
-						enabled: false,
-					},
-					fontSize: 14,
-					fontFamily: 'Space Mono',
-				}}
-				theme={isDarkMode ? 'my-theme' : 'light'}
-				beforeMount={setEditorTheme}
-			/>
+			<div className={styles.editor}>
+				<CodeEditor
+					language="sql"
+					height="200px"
+					value={queryData?.query}
+					onChange={handleUpdateEditor}
+					fontSize={14}
+					lineHeight={19}
+					fontFamily="Space Mono"
+					wrapLines={false}
+				/>
+			</div>
 			<Input
 				onChange={handleUpdateInput}
 				name="legend"
-				size="middle"
+				size="md"
 				defaultValue={queryData?.legend}
 				value={queryData?.legend}
-				addonBefore="Legend Format"
+				prefix={<InputPrefixLabel text="Legend Format" />}
 			/>
 		</QueryHeader>
 	);

@@ -1,0 +1,25 @@
+// :where() keeps these below any class the caller passes.
+:where(.scroller) {
+	position: relative;
+	height: 100%;
+	overflow-y: auto;
+	outline: none;
+	overflow-anchor: none;
+}
+
+.sizer {
+	position: relative;
+	width: 100%;
+}
+
+// Offset with top: a transform would trap fixed descendants of a row.
+.rows {
+	position: absolute;
+	left: 0;
+	width: 100%;
+}
+
+// Keeps the margins of the content inside the measured height.
+.row {
+	display: flow-root;
+}

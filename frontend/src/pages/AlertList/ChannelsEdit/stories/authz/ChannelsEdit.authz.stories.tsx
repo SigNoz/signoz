@@ -143,7 +143,9 @@ export const TelegramReadOnly: Story = {
 		await expectDisabled(
 			await canvas.findByTestId('telegram-chat-id-textbox-field'),
 		);
-		await expectDisabled(await canvas.findByTestId('telegram-message-textarea'));
+		await expectDisabled(
+			await canvas.findByTestId('telegram-message-textarea-field'),
+		);
 
 		const toggle = await canvas.findByTestId(
 			'telegram-disable-notifications-switch',

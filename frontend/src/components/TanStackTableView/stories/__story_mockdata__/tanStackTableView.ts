@@ -36,3 +36,17 @@ export const rows: ServiceRow[] = [
 ];
 
 export const LATENCIES = rows.map((row) => row.latency);
+
+export const LARGE_ROW_COUNT = 5_000;
+
+export const largeRows: ServiceRow[] = Array.from(
+	{ length: LARGE_ROW_COUNT },
+	(_, index) => {
+		const row = rows[index % rows.length];
+		return {
+			...row,
+			id: `${row.id}-${index}`,
+			service: `${row.service}-${index}`,
+		};
+	},
+);

@@ -11,5 +11,8 @@
 .breadcrumbs {
 	--breadcrumb-item-max-width: 480px;
 
+	// The breadcrumb measures itself, so a width taken from its content makes it
+	// re-render on every frame.
+	flex: 1;
 	min-width: 0;
 }

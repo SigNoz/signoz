@@ -6,7 +6,7 @@ import {
 	Settings2 as SettingsIcon,
 } from '@signozhq/icons';
 import { Combobox, type ComboboxItemType } from '@signozhq/ui/combobox';
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import { Switch } from '@signozhq/ui/switch';
@@ -16,7 +16,9 @@ import classNames from 'classnames';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { useApiMonitoringParams } from 'container/ApiMonitoring/queryParams';
+import { useGetCurrentQuery } from 'hooks/queryBuilder/useGetCurrentQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
+import { useQueryBuilderSelector } from 'hooks/queryBuilder/useQueryBuilderSelector';
 import { AuthZGuardContent } from 'lib/authz/components/AuthZGuard/AuthZGuardContent';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
@@ -38,14 +40,21 @@ import Duration from './FilterRenderers/Duration/Duration';
 import Slider from './FilterRenderers/Slider/Slider';
 import useFilterConfig from './hooks/useFilterConfig';
 import QuickFiltersSettings from './QuickFiltersSettings/QuickFiltersSettings';
-import { FiltersType, IQuickFiltersProps, QuickFiltersSource } from './types';
+import {
+	FiltersType,
+	IQuickFiltersConfig,
+	IQuickFiltersProps,
+	QuickFiltersSource,
+} from './types';
 
 import './QuickFilters.styles.scss';
+
+const DEFAULT_CONFIG: IQuickFiltersConfig[] = [];
 
 export default function QuickFilters(props: IQuickFiltersProps): JSX.Element {
 	const {
 		className,
-		config,
+		config = DEFAULT_CONFIG,
 		handleFilterVisibilityChange,
 		quickFilterSource,
 		onFilterChange,
@@ -78,21 +87,22 @@ export default function QuickFilters(props: IQuickFiltersProps): JSX.Element {
 		isSettingsChecking || deniedSettingsPermissions.length > 0;
 
 	const {
-		currentQuery,
 		lastUsedQuery,
 		setLastUsedQuery,
 		redirectWithQueryBuilderData,
 		panelType,
 	} = useQueryBuilder();
-	const activeBuilder = currentQuery
-		? getActiveBuilder(currentQuery)
-		: undefined;
+	const getCurrentQuery = useGetCurrentQuery();
+	const queryNames = useQueryBuilderSelector(({ currentQuery }) =>
+		currentQuery
+			? getActiveBuilder(currentQuery).queryData?.map((query) => query.queryName)
+			: undefined,
+	);
 
 	// Sync lastUsedQuery when queries change (e.g., after deletion)
 	const validQueryIndex = useMemo(
-		() =>
-			Math.min(lastUsedQuery || 0, (activeBuilder?.queryData?.length || 1) - 1),
-		[lastUsedQuery, activeBuilder?.queryData?.length],
+		() => Math.min(lastUsedQuery || 0, (queryNames?.length || 1) - 1),
+		[lastUsedQuery, queryNames?.length],
 	);
 
 	// Determine if we're in ListView mode
@@ -100,15 +110,15 @@ export default function QuickFilters(props: IQuickFiltersProps): JSX.Element {
 
 	// Generate query options based on available queries
 	const queryOptions = useMemo(() => {
-		if (!activeBuilder?.queryData) {
+		if (!queryNames) {
 			return [];
 		}
 
-		return activeBuilder.queryData.map((query, index) => ({
-			label: query.queryName || String.fromCharCode(65 + index),
+		return queryNames.map((queryName, index) => ({
+			label: queryName || String.fromCharCode(65 + index),
 			value: index,
 		}));
-	}, [activeBuilder?.queryData]);
+	}, [queryNames]);
 
 	const queryItems = useMemo<ComboboxItemType[]>(
 		() =>
@@ -134,6 +144,10 @@ export default function QuickFilters(props: IQuickFiltersProps): JSX.Element {
 
 	// clear all the filters for the query which is in sync with filters
 	const handleReset = (): void => {
+		const currentQuery = getCurrentQuery();
+		const activeBuilder = currentQuery
+			? getActiveBuilder(currentQuery)
+			: undefined;
 		const activeQuery = activeBuilder?.queryData?.[activeQueryIndex];
 
 		if (!activeBuilder || !activeQuery) {
@@ -170,13 +184,12 @@ export default function QuickFilters(props: IQuickFiltersProps): JSX.Element {
 		}
 	};
 
-	const lastQueryName =
-		showQueryName && activeBuilder?.queryData?.[lastUsedQuery || 0]?.queryName;
+	const lastQueryName = showQueryName && queryNames?.[lastUsedQuery || 0];
 
 	// In ListView, always show the 0th query's name; otherwise use the active query's name
 	const displayedQueryName =
 		isListView || isAIObservabilityRowView
-			? showQueryName && activeBuilder?.queryData?.[0]?.queryName
+			? showQueryName && queryNames?.[0]
 			: lastQueryName;
 
 	const handleQueryChange = (value: number): void => {
@@ -380,7 +393,7 @@ export default function QuickFilters(props: IQuickFiltersProps): JSX.Element {
 		<div className="quick-filters-skeleton" data-testid="quick-filters-skeleton">
 			{Array.from({ length: 5 }).map((_, index) => (
 				// eslint-disable-next-line react/no-array-index-key
-				<Skeleton.Input active size="small" key={index} />
+				<Skeleton.Input size="sm" width={236} active key={index} />
 			))}
 		</div>
 	);
@@ -440,10 +453,3 @@ export default function QuickFilters(props: IQuickFiltersProps): JSX.Element {
 		</div>
 	);
 }
-
-QuickFilters.defaultProps = {
-	onFilterChange: null,
-	config: [],
-	showFilterCollapse: true,
-	showQueryName: true,
-};

@@ -1,4 +1,4 @@
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Trash2, X } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
@@ -38,7 +38,7 @@ function DeleteAccountModal(): JSX.Element {
 		: null;
 	const accountName = cachedAccount?.data?.name;
 
-	const { mutate: deleteAccount, isLoading: isDeleting } =
+	const { mutate: deleteAccount, isPending: isDeleting } =
 		useDeleteServiceAccount({
 			mutation: {
 				onSuccess: async () => {

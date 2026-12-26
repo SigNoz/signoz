@@ -1,15 +1,7 @@
-.collapseContainer {
+.duration-filter {
 	background-color: var(--l1-background);
+	padding: 4px;
 	border-bottom: 1px solid var(--l1-border);
-
-	.ant-collapse-header {
-		padding: 12px !important;
-		align-items: center !important;
-	}
-
-	.ant-collapse-expand-icon {
-		padding-right: var(--spacing-3) !important;
-	}
 
 	.duration-reset {
 		opacity: 0;
@@ -28,63 +20,12 @@
 
 	.duration-inputs {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 12px;
-
-		.min-max-input {
-			.ant-input-group-addon {
-				color: var(--l2-foreground);
-				font-family: 'Space Mono', monospace;
-				font-size: 12px;
-				font-style: normal;
-				font-weight: 400;
-				line-height: 16px;
-				letter-spacing: 0.48px;
-				padding: 0 6px;
-			}
-
-			.ant-input {
-				padding: 4px 6px;
-
-				color: var(--l2-foreground);
-				font-family: 'Space Mono', monospace;
-				font-size: 12px;
-				font-style: normal;
-				font-weight: 400;
-				line-height: 16px;
-				letter-spacing: 0.48px;
-			}
-		}
 	}
+
 	.duration-input-slider {
 		padding: 12px 0px;
 		margin-top: 12px;
 	}
-}
-
-.divider {
-	background-color: var(--l1-border);
-	margin: 0;
-	border-color: var(--l1-border);
-}
-
-.section-body-header {
-	display: flex;
-
-	.ant-collapse {
-		width: 100%;
-	}
-}
-
-.section-card {
-	background-color: var(--l1-background);
-	.ant-card-body {
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-
-		max-height: 500px;
-		overflow-x: hidden;
-		overflow-y: auto;
-	}
-	width: 240px;
 }

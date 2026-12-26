@@ -1,8 +1,8 @@
 import { Info } from '@signozhq/icons';
 import { Typography } from '@signozhq/ui/typography';
-import { Spin, Tooltip } from 'antd';
+import { Spinner } from '@signozhq/ui/spinner';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import { MetricreductionruletypesGettableReductionRulePreviewDTO } from 'api/generated/services/sigNoz.schemas';
-import { popupContainer } from 'utils/selectPopupContainer';
 
 import { formatCompact } from '../../../configUtils';
 import { RuleMode } from '../../../types';
@@ -46,7 +46,11 @@ function ImpactPanel({
 
 	return (
 		<div className={styles.impactPanel} data-testid="volume-control-impact">
-			{isLoading && <Spin size="small" />}
+			{isLoading && (
+				<output aria-label="Loading">
+					<Spinner size={14} />
+				</output>
+			)}
 			{!isLoading && preview && (
 				<div className={styles.meterGrid}>
 					<div className={styles.meter}>
@@ -61,11 +65,10 @@ function ImpactPanel({
 							>
 								Full series
 							</Typography>
-							<Tooltip
-								title="Total number of series for this metric before any reduction."
-								getPopupContainer={popupContainer}
-							>
-								<Info size={12} className={styles.meterInfo} />
+							<Tooltip title="Total number of series for this metric before any reduction.">
+								<span>
+									<Info size={12} className={styles.meterInfo} />
+								</span>
 							</Tooltip>
 						</div>
 						<Typography
@@ -92,11 +95,10 @@ function ImpactPanel({
 							>
 								Current retained
 							</Typography>
-							<Tooltip
-								title="Series kept today under the metric's existing rule, or all of them if it has no rule yet."
-								getPopupContainer={popupContainer}
-							>
-								<Info size={12} className={styles.meterInfo} />
+							<Tooltip title="Series kept today under the metric's existing rule, or all of them if it has no rule yet.">
+								<span>
+									<Info size={12} className={styles.meterInfo} />
+								</span>
 							</Tooltip>
 						</div>
 						<Typography
@@ -123,11 +125,10 @@ function ImpactPanel({
 							>
 								Potential retained
 							</Typography>
-							<Tooltip
-								title="Series that would be kept if you save this rule, with the reduction vs what's retained today."
-								getPopupContainer={popupContainer}
-							>
-								<Info size={12} className={styles.meterInfo} />
+							<Tooltip title="Series that would be kept if you save this rule, with the reduction vs what's retained today.">
+								<span>
+									<Info size={12} className={styles.meterInfo} />
+								</span>
 							</Tooltip>
 						</div>
 						<Typography

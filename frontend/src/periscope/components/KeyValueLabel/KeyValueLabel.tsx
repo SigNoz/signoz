@@ -1,4 +1,4 @@
-import { Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
 
 import TrimmedText from '../TrimmedText/TrimmedText';
 
@@ -30,7 +30,8 @@ export default function KeyValueLabel({
 		}
 
 		return (
-			<Tooltip title={badgeValue}>
+			// A truncated value already has the tooltip of `TrimmedText`.
+			<Tooltip title={badgeValue.length > maxCharacters ? undefined : badgeValue}>
 				<div
 					className={`key-value-label__value ${
 						onClick ? 'key-value-label__value--clickable' : ''
@@ -67,9 +68,3 @@ export default function KeyValueLabel({
 		</div>
 	);
 }
-
-KeyValueLabel.defaultProps = {
-	maxCharacters: 20,
-	direction: 'row',
-	onClick: undefined,
-};

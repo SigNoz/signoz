@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScalarFieldValue } from 'utils/stringUtils';
 import { QueryParams } from 'constants/query';
 import { getFilterQueryData } from 'container/LogDetailedView/logAttributeActions.utils';
+import { useGetCurrentQuery } from 'hooks/queryBuilder/useGetCurrentQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { ILog } from 'types/api/logs/log';
@@ -11,7 +12,8 @@ import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { LogWithId, UseActiveLog } from './types';
 
 export const useActiveLog = <T extends LogWithId = ILog>(): UseActiveLog<T> => {
-	const { currentQuery, redirectWithQueryBuilderData } = useQueryBuilder();
+	const { redirectWithQueryBuilderData } = useQueryBuilder();
+	const getCurrentQuery = useGetCurrentQuery();
 
 	const [activeLog, setActiveLog] = useState<T | null>(null);
 
@@ -42,6 +44,7 @@ export const useActiveLog = <T extends LogWithId = ILog>(): UseActiveLog<T> => {
 			operator: string,
 			dataType?: DataTypes,
 		): void => {
+			const currentQuery = getCurrentQuery();
 			const nextQuery: Query = {
 				...currentQuery,
 				builder: {
@@ -54,7 +57,7 @@ export const useActiveLog = <T extends LogWithId = ILog>(): UseActiveLog<T> => {
 
 			redirectWithQueryBuilderData(nextQuery);
 		},
-		[currentQuery, redirectWithQueryBuilderData],
+		[getCurrentQuery, redirectWithQueryBuilderData],
 	);
 
 	return {

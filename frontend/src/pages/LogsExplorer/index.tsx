@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import * as Sentry from '@sentry/react';
 import getLocalStorageKey from 'api/browser/localstorage/get';
 import setLocalStorageApi from 'api/browser/localstorage/set';
@@ -20,6 +20,7 @@ import LeftToolbarActions from 'container/QueryBuilder/components/ToolbarActions
 import RightToolbarActions from 'container/QueryBuilder/components/ToolbarActions/RightToolbarActions';
 import Toolbar from 'container/Toolbar/Toolbar';
 import { useGetPanelTypesQueryParam } from 'hooks/queryBuilder/useGetPanelTypesQueryParam';
+import { useGetCurrentQuery } from 'hooks/queryBuilder/useGetCurrentQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import {
 	ICurrentQueryData,
@@ -30,6 +31,7 @@ import { defaultTo, isEmpty, isNull } from 'lodash-es';
 import ErrorBoundaryFallback from 'pages/ErrorBoundaryFallback/ErrorBoundaryFallback';
 import { EventSourceProvider } from 'providers/EventSource';
 import { Warning } from 'types/api';
+import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource } from 'types/common/queryBuilder';
 import {
 	explorerViewToPanelType,
@@ -74,10 +76,10 @@ function LogsExplorer(): JSX.Element {
 	const {
 		handleRunQuery,
 		handleSetConfig,
-		currentQuery,
 		handleSetQueryData,
 		redirectWithQueryBuilderData,
 	} = useQueryBuilder();
+	const getCurrentQuery = useGetCurrentQuery();
 	useExplorerAssistantContext(SavedviewtypesSourceDTO.logs, {
 		enabled: !showLiveLogs,
 	});
@@ -88,9 +90,9 @@ function LogsExplorer(): JSX.Element {
 
 	const isAIAssistantEnabled = useIsAIAssistantEnabled();
 
-	const listQueryKeyRef = useRef<any>();
+	const listQueryKeyRef = useRef<any>(undefined);
 
-	const chartQueryKeyRef = useRef<any>();
+	const chartQueryKeyRef = useRef<any>(undefined);
 
 	const [isLoadingQueries, setIsLoadingQueries] = useState<boolean>(false);
 	const [isCancelled, setIsCancelled] = useState(false);
@@ -137,12 +139,16 @@ function LogsExplorer(): JSX.Element {
 			isAIAssistantEnabled
 				? [
 						logsRunQueryAction({
-							currentQuery,
+							get currentQuery(): Query {
+								return getCurrentQuery();
+							},
 							handleSetQueryData,
 							redirectWithQueryBuilderData,
 						}),
 						logsAddFilterAction({
-							currentQuery,
+							get currentQuery(): Query {
+								return getCurrentQuery();
+							},
 							handleSetQueryData,
 							redirectWithQueryBuilderData,
 						}),
@@ -161,7 +167,7 @@ function LogsExplorer(): JSX.Element {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		[
 			isAIAssistantEnabled,
-			currentQuery,
+			getCurrentQuery,
 			handleSetQueryData,
 			redirectWithQueryBuilderData,
 			handleChangeSelectedView,

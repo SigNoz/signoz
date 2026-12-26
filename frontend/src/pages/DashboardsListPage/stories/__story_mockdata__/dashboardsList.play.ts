@@ -6,7 +6,7 @@
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { isCloudShell } from '@/storybook/globals/appShellMocks';
-import { findMonacoEditor } from '@/storybook/play/monacoEditor';
+import { findCodeEditor } from '@/storybook/play/codeEditor';
 import { findToastText } from '@/storybook/play/toastText';
 
 import {
@@ -79,7 +79,7 @@ export const openCreatedByFilter = async ({
 		{ timeout: TOAST_TIMEOUT },
 	);
 
-	await userEvent.click(filter.querySelector('.ant-select-selector') ?? filter);
+	await userEvent.click(within(filter).getByRole('combobox'));
 	await userEvent.keyboard('ada');
 	await waitFor(
 		() =>
@@ -89,11 +89,10 @@ export const openCreatedByFilter = async ({
 		{ timeout: TOAST_TIMEOUT },
 	);
 	await userEvent.click(await screen.findByText('Ada (ada@signoz.io)'));
-	await screen.findAllByRole('checkbox', { checked: true });
+	await screen.findAllByRole('option', { selected: true });
 };
 
-// antd renders a tag's × aria-hidden.
-const tagRemove = { name: 'close', hidden: true } as const;
+const tagRemove = { name: /^remove tag/i } as const;
 
 export const removeCreatedByTag = async ({
 	canvasElement,
@@ -115,12 +114,14 @@ export const removeCreatedByTag = async ({
 	);
 
 	await userEvent.click(
-		await within(filter).findByRole('img', tagRemove, {
+		await within(filter).findByRole('button', tagRemove, {
 			timeout: TOAST_TIMEOUT,
 		}),
 	);
 	await waitFor(() =>
-		expect(within(filter).queryByRole('img', tagRemove)).not.toBeInTheDocument(),
+		expect(
+			within(filter).queryByRole('button', tagRemove),
+		).not.toBeInTheDocument(),
 	);
 };
 
@@ -150,7 +151,7 @@ export const importInvalidJson = async ({
 
 	await openNewDashboard(canvasElement);
 	await userEvent.click(await screen.findByText('Import JSON'));
-	await findMonacoEditor(document, '');
+	await findCodeEditor(document, '');
 	await userEvent.click(await screen.findByTestId('import-json-submit'));
 	await screen.findByText(/error loading json/i);
 	// The error modal and the toast under it carry the same message.
@@ -332,7 +333,7 @@ export const deleteDashboard = async ({
 
 	await openRowActions(canvasElement, 1);
 	await clickRowAction('dashboard-action-delete');
-	const dialog = await screen.findByRole('dialog');
+	const dialog = await screen.findByRole('alertdialog');
 
 	await userEvent.click(
 		await within(dialog).findByRole('button', { name: 'Delete' }),
@@ -571,7 +572,7 @@ export const deleteView = async ({
 	);
 
 	await userEvent.click(remove, { pointerEventsCheck: 0 });
-	const dialog = await screen.findByRole('dialog');
+	const dialog = await screen.findByRole('alertdialog');
 
 	await userEvent.click(
 		await within(dialog).findByRole('button', { name: 'Delete' }),

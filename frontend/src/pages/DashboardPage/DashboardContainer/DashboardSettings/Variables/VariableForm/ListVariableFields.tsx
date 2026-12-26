@@ -1,16 +1,14 @@
 import { Badge } from '@signozhq/ui/badge';
+import { Select, SelectItemKind } from '@signozhq/ui/select';
 import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
-// eslint-disable-next-line signoz/no-antd-components -- fixed-option sort picker
-import { Select } from 'antd';
 import { CustomSelect } from 'components/NewSelect';
 
 import {
 	VARIABLE_SORT_LABEL,
 	VARIABLE_SORTS,
 	type VariableFormModel,
-	type VariableSort,
 } from '../variableFormModel';
 import styles from './VariableForm.module.scss';
 
@@ -96,15 +94,22 @@ function ListVariableFields({
 					</Typography>
 				</div>
 				<Select
-					className={styles.sortSelect}
-					popupMatchSelectWidth={false}
+					aria-label="Sort values"
+					placeholder="Select a sort order"
+					width={240}
 					value={model.sort}
-					options={VARIABLE_SORTS.map((sort) => ({
+					items={VARIABLE_SORTS.map((sort) => ({
+						type: SelectItemKind.Item,
 						label: VARIABLE_SORT_LABEL[sort],
 						value: sort,
 					}))}
-					onChange={(value): void => onChange({ sort: value as VariableSort })}
-					data-testid="variable-sort-select"
+					onChange={(value): void => {
+						const sort = VARIABLE_SORTS.find((s) => s === value);
+						if (sort) {
+							onChange({ sort });
+						}
+					}}
+					testId="variable-sort-select"
 				/>
 			</div>
 
@@ -187,11 +192,10 @@ function ListVariableFields({
 				</div>
 				<CustomSelect
 					className={styles.searchSelect}
-					showSearch
 					allowClear
 					placeholder="Select a default value"
 					value={defaultValue || undefined}
-					onChange={(value): void => onDefaultValueChange((value as string) ?? '')}
+					onChange={(value): void => onDefaultValueChange(value ?? '')}
 					options={previewValues.map((value) => ({
 						label: value.toString(),
 						value: value.toString(),

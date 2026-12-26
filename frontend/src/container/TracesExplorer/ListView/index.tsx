@@ -8,8 +8,11 @@ import {
 	useEffect,
 	useMemo,
 } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import {
+	useAppSelectedTime,
+	useAppTimeRange,
+} from 'store/globalTime/appTimeHooks';
+import { useGlobalTimeStore } from 'store/globalTime/globalTimeStore';
 import logEvent from 'api/common/logEvent';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import DownloadOptionsMenu from 'components/DownloadOptionsMenu/DownloadOptionsMenu';
@@ -28,13 +31,12 @@ import TraceExplorerControls from 'container/TracesExplorer/Controls';
 import { getListViewQuery } from 'container/TracesExplorer/explorerUtils';
 import SpanDrawer from 'container/TracesExplorer/SpanDrawer/SpanDrawer';
 import { useSpanListDrawer } from 'container/TracesExplorer/SpanDrawer/useSpanListDrawer';
+import { useGetCurrentQuery } from 'hooks/queryBuilder/useGetCurrentQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { getListOrderBy, setListOrderBy } from 'utils/explorerUtils';
 import { ArrowUp10, Minus } from '@signozhq/icons';
-import { AppState } from 'store/reducers';
 import { Warning } from 'types/api';
 import { DataSource } from 'types/common/queryBuilder';
-import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { defaultSelectedColumns, TIMESTAMP_FIELD } from './configs';
 import { useListViewInfiniteQuery } from './useListViewInfiniteQuery';
@@ -59,21 +61,18 @@ function ListView({
 }: ListViewProps): JSX.Element {
 	const {
 		stagedQuery,
-		currentQuery,
 		redirectWithQueryBuilderData,
 		panelType: panelTypeFromQueryBuilder,
 	} = useQueryBuilder();
+	const getCurrentQuery = useGetCurrentQuery();
 
 	const panelType = panelTypeFromQueryBuilder || PANEL_TYPES.LIST;
 
 	const orderBy = useMemo(() => getListOrderBy(stagedQuery), [stagedQuery]);
 
-	const {
-		selectedTime: globalSelectedTime,
-		maxTime,
-		minTime,
-		loading: timeRangeUpdateLoading,
-	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
+	const { maxTime, minTime } = useAppTimeRange();
+	const globalSelectedTime = useAppSelectedTime();
+	const timeRangeUpdateLoading = useGlobalTimeStore((state) => state.loading);
 
 	const { options, config } = useOptionsMenu({
 		storageKey: LOCALSTORAGE.TRACES_LIST_OPTIONS,
@@ -128,7 +127,7 @@ function ListView({
 		query: requestQuery,
 		queryKey,
 		enabled:
-			// don't make api call while the time range state in redux is loading
+			// don't make api call while the time range is loading
 			!timeRangeUpdateLoading && !!stagedQuery && panelType === PANEL_TYPES.LIST,
 	});
 
@@ -169,9 +168,9 @@ function ListView({
 
 	const handleOrderChange = useCallback(
 		(value: string) => {
-			redirectWithQueryBuilderData(setListOrderBy(currentQuery, value));
+			redirectWithQueryBuilderData(setListOrderBy(getCurrentQuery(), value));
 		},
-		[currentQuery, redirectWithQueryBuilderData],
+		[getCurrentQuery, redirectWithQueryBuilderData],
 	);
 
 	useEffect(() => {
@@ -230,10 +229,5 @@ function ListView({
 		</div>
 	);
 }
-
-ListView.defaultProps = {
-	queryKeyRef: undefined,
-	headerActions: undefined,
-};
 
 export default memo(ListView);

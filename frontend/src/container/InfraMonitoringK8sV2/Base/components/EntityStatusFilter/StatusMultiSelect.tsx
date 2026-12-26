@@ -70,7 +70,6 @@ function StatusMultiSelect<T extends string>({
 				data-testid={testId}
 				options={options}
 				value={value}
-				showSearch
 				showLabels
 				preserveOptionOrder
 				maxTagCount={1}

@@ -2,6 +2,7 @@ package telemetrystoretypes
 
 import (
 	"encoding/json"
+	"unicode/utf8"
 
 	"github.com/ClickHouse/clickhouse-go/v2/lib/chcol"
 )
@@ -74,16 +75,67 @@ func isNull(value any) bool {
 	return ok && variant.Nil()
 }
 
-// unwrap resolves the driver's Dynamic and Variant wrappers to plain Go types through a JSON round-trip,
-// so callers can type-assert the values. A document that does not round-trip is returned unchanged.
+// unwrap resolves the driver's Dynamic and Variant wrappers to the plain types encoding/json decodes to,
+// so callers can type-assert the values. A value that JSON cannot carry is returned unchanged.
 func unwrap(doc map[string]any) map[string]any {
-	raw, err := json.Marshal(doc)
-	if err != nil {
-		return doc
-	}
 	out := make(map[string]any, len(doc))
+	for key, value := range doc {
+		out[key] = unwrapValue(value)
+	}
+	return out
+}
+
+func unwrapValue(value any) any {
+	switch v := value.(type) {
+	case nil, bool, float64:
+		return v
+	case string:
+		if utf8.ValidString(v) {
+			return v
+		}
+	case int8:
+		return float64(v)
+	case int16:
+		return float64(v)
+	case int32:
+		return float64(v)
+	case int64:
+		return float64(v)
+	case uint8:
+		return float64(v)
+	case uint16:
+		return float64(v)
+	case uint32:
+		return float64(v)
+	case uint64:
+		return float64(v)
+	case chcol.Variant:
+		return unwrapValue(v.Any())
+	case JSONValue:
+		return v.Flatten()
+	case map[string]any:
+		if v == nil {
+			return nil
+		}
+		return unwrap(v)
+	case []any:
+		if v == nil {
+			return nil
+		}
+		out := make([]any, len(v))
+		for i, item := range v {
+			out[i] = unwrapValue(item)
+		}
+		return out
+	}
+
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return value
+	}
+	var out any
 	if err := json.Unmarshal(raw, &out); err != nil {
-		return doc
+		return value
 	}
 	return out
 }

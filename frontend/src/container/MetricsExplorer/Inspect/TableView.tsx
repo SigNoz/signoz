@@ -1,11 +1,34 @@
-import { useCallback, useMemo } from 'react';
-import type { TableColumnsType as ColumnsType } from 'antd';
-import { Card, Table } from 'antd';
-import Flex from 'periscope/components/Flex/Flex';
+import { useCallback, useMemo, useState } from 'react';
+import { Pagination } from '@signozhq/ui/pagination';
+import { Spinner } from '@signozhq/ui/spinner';
 import { Typography } from '@signozhq/ui/typography';
+import TanStackTable, {
+	type TableColumnDef,
+} from 'components/TanStackTableView';
+import Flex from 'periscope/components/Flex/Flex';
 
 import { InspectMetricsSeries, TableViewProps } from './types';
 import { formatTimestampToFullDateTime } from './utils';
+
+const PAGE_SIZE = 10;
+
+interface TableViewRow {
+	key: string;
+	labels: Record<string, JSX.Element>;
+	values: JSX.Element;
+}
+
+const STATIC_COLUMN: Pick<
+	TableColumnDef<TableViewRow>,
+	'enableMove' | 'enableResize' | 'enableRemove' | 'canBeHidden'
+> = {
+	enableMove: false,
+	enableResize: false,
+	enableRemove: false,
+	canBeHidden: false,
+};
+
+const getRowKey = (row: TableViewRow): string => row.key;
 
 function TableView({
 	inspectMetricsTimeSeries,
@@ -14,6 +37,7 @@ function TableView({
 	isInspectMetricsRefetching,
 	metricInspectionAppliedOptions,
 }: TableViewProps): JSX.Element {
+	const [page, setPage] = useState(1);
 	const isSpaceAggregatedWithoutLabel = useMemo(
 		() =>
 			!!metricInspectionAppliedOptions.spaceAggregationOption &&
@@ -43,21 +67,20 @@ function TableView({
 		return style;
 	};
 
-	const columns = useMemo(
+	const columns = useMemo<TableColumnDef<TableViewRow>[]>(
 		() => [
 			...labelKeys.map((label) => ({
-				title: label,
-				dataIndex: label,
-				align: 'left',
-				render: (text: string): JSX.Element => (
-					<div style={getDynamicColumnStyle()}>{text}</div>
-				),
+				...STATIC_COLUMN,
+				id: `label-${label}`,
+				header: label,
+				cell: ({ row }: { row: TableViewRow }): JSX.Element => row.labels[label],
 			})),
 			{
-				title: 'Values',
-				dataIndex: 'values',
-				align: 'left',
-				sticky: 'right',
+				...STATIC_COLUMN,
+				id: 'values',
+				header: 'Values',
+				pin: 'right',
+				cell: ({ row }): JSX.Element => row.values,
 			},
 		],
 		[labelKeys],
@@ -76,7 +99,7 @@ function TableView({
 		[setShowExpandedView, setExpandedViewOptions],
 	);
 
-	const dataSource = useMemo(
+	const dataSource = useMemo<TableViewRow[]>(
 		() =>
 			inspectMetricsTimeSeries.map((series, index) => {
 				const labelData = labelKeys.reduce(
@@ -92,8 +115,8 @@ function TableView({
 				);
 
 				return {
-					key: index,
-					...labelData,
+					key: String(index),
+					labels: labelData,
 					values: (
 						<div className="table-view-values-header">
 							<Flex gap={8}>
@@ -103,8 +126,9 @@ function TableView({
 										true,
 									)}, ${value.value})`;
 									return (
-										<Card
+										<div
 											key={formattedValue}
+											className="table-view-value"
 											onClick={(): void =>
 												openExpandedView(series, value.value, value.timestamp)
 											}
@@ -119,7 +143,7 @@ function TableView({
 											>
 												{formattedValue}
 											</Typography>
-										</Card>
+										</div>
 									);
 								})}
 							</Flex>
@@ -130,19 +154,43 @@ function TableView({
 		[inspectMetricsTimeSeries, labelKeys, openExpandedView],
 	);
 
+	const lastPage = Math.max(1, Math.ceil(dataSource.length / PAGE_SIZE));
+	const currentPage = Math.min(page, lastPage);
+	const pageRows = dataSource.slice(
+		(currentPage - 1) * PAGE_SIZE,
+		currentPage * PAGE_SIZE,
+	);
+
 	return (
-		<Table
+		<div
 			className="inspect-metrics-table-view"
-			dataSource={dataSource}
-			columns={
-				columns as ColumnsType<{
-					values: JSX.Element;
-					key: number;
-				}>
-			}
-			scroll={{ x: '100%' }}
-			loading={isInspectMetricsRefetching}
-		/>
+			aria-busy={isInspectMetricsRefetching}
+		>
+			<TanStackTable<TableViewRow>
+				className="inspect-metrics-table"
+				columns={columns}
+				data={pageRows}
+				getRowKey={getRowKey}
+				disableVirtualScroll
+			/>
+			{isInspectMetricsRefetching && (
+				<div
+					className="inspect-metrics-table-loading"
+					role="status"
+					aria-label="Loading"
+				>
+					<Spinner />
+				</div>
+			)}
+			{dataSource.length > PAGE_SIZE && (
+				<Pagination
+					current={currentPage}
+					pageSize={PAGE_SIZE}
+					total={dataSource.length}
+					onPageChange={setPage}
+				/>
+			)}
+		</div>
 	);
 }
 

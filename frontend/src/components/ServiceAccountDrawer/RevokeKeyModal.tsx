@@ -1,4 +1,4 @@
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Trash2, X } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
@@ -87,7 +87,7 @@ function RevokeKeyModal(): JSX.Element {
 		: null;
 	const keyName = cachedKeys?.data?.find((k) => k.id === revokeKeyId)?.name;
 
-	const { mutate: revokeKey, isLoading: isRevoking } =
+	const { mutate: revokeKey, isPending: isRevoking } =
 		useRevokeServiceAccountKey({
 			mutation: {
 				onSuccess: async () => {

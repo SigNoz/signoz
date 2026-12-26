@@ -1,11 +1,11 @@
 import { RefObject, useEffect, useRef } from 'react';
-import { VirtuosoHandle } from 'react-virtuoso';
+import type { VirtualListHandle } from 'components/VirtualList/types';
 
 import { Message } from '../../types';
 
 /** Brings the end of the thread into view when the user sends a message, and at no other time. */
 export function useScrollToSentMessage(
-	virtuosoRef: RefObject<VirtuosoHandle>,
+	listRef: RefObject<VirtualListHandle | null>,
 	messages: Message[],
 ): void {
 	const lastSentIdRef = useRef<string | null>(null);
@@ -19,6 +19,6 @@ export function useScrollToSentMessage(
 			return;
 		}
 		lastSentIdRef.current = lastMessage.id;
-		virtuosoRef.current?.scrollToIndex({ index: 'LAST', align: 'end' });
-	}, [messages, virtuosoRef]);
+		listRef.current?.scrollToIndex({ index: 'LAST', align: 'end' });
+	}, [messages, listRef]);
 }

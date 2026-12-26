@@ -36,7 +36,7 @@ const submitEmail = async (canvasElement: HTMLElement): Promise<void> => {
 
 	// Both the field and the button are disabled until the version call the page
 	// gates on has come back, which outlasts the story's first paint.
-	const email = await canvas.findByTestId('email');
+	const email = await canvas.findByTestId('email-field');
 	await waitFor(() => expect(email).toBeEnabled());
 	await userEvent.type(email, LOGIN_EMAIL);
 
@@ -53,7 +53,7 @@ export const PasswordStep: Story = {
 	play: async ({ canvasElement }): Promise<void> => {
 		await submitEmail(canvasElement);
 		await expect(
-			await within(canvasElement).findByTestId('password'),
+			await within(canvasElement).findByTestId('password-field'),
 		).toBeVisible();
 	},
 };

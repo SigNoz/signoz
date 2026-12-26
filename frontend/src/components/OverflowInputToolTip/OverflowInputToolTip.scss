@@ -1,7 +1,5 @@
 .overflow-input {
-	overflow: hidden;
-	white-space: nowrap;
-	text-overflow: ellipsis;
+	display: inline-block;
 }
 
 .overflow-input-mirror {

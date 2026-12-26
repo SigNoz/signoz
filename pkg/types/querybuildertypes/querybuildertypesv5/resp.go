@@ -1,12 +1,11 @@
 package querybuildertypesv5
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"math"
-	"reflect"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -282,6 +281,58 @@ func (ts *TimeSeries) EvaluableValues() []*TimeSeriesValue {
 	return result
 }
 
+// MergeValues adds the values whose timestamp the series does not have yet. The
+// values are left in no particular order; see SortValues.
+func (ts *TimeSeries) MergeValues(values []*TimeSeriesValue) {
+	if len(values) == 0 {
+		return
+	}
+
+	if len(ts.Values) == 0 {
+		ts.Values = slices.Concat(ts.Values, values)
+		return
+	}
+	if areAscending(ts.Values) && areAscending(values) {
+		if ts.Values[len(ts.Values)-1].Timestamp < values[0].Timestamp {
+			ts.Values = slices.Concat(ts.Values, values)
+			return
+		}
+		if values[len(values)-1].Timestamp < ts.Values[0].Timestamp {
+			ts.Values = slices.Concat(values, ts.Values)
+			return
+		}
+	}
+
+	seen := make(map[int64]struct{}, len(ts.Values))
+	for _, v := range ts.Values {
+		seen[v.Timestamp] = struct{}{}
+	}
+	for _, v := range values {
+		if _, ok := seen[v.Timestamp]; !ok {
+			ts.Values = append(ts.Values, v)
+		}
+	}
+}
+
+// SortValues orders the values by timestamp.
+func (ts *TimeSeries) SortValues() {
+	if areAscending(ts.Values) {
+		return
+	}
+	slices.SortFunc(ts.Values, func(a, b *TimeSeriesValue) int {
+		return cmp.Compare(a.Timestamp, b.Timestamp)
+	})
+}
+
+func areAscending(values []*TimeSeriesValue) bool {
+	for i := 1; i < len(values); i++ {
+		if values[i].Timestamp < values[i-1].Timestamp {
+			return false
+		}
+	}
+	return true
+}
+
 // filterToTimeRange copies the series keeping only the values with
 // startMs <= timestamp < endMs.
 func (ts *TimeSeries) filterToTimeRange(startMs, endMs uint64) *TimeSeries {
@@ -472,7 +523,7 @@ func roundToNonZeroDecimals(val float64, n int) float64 {
 	// For numbers >= 1, we want to round to n decimal places total
 	if absVal >= 1 {
 		// Round to n decimal places
-		multiplier := math.Pow(10, float64(n))
+		multiplier := math.Pow10(n)
 		rounded := math.Round(val*multiplier) / multiplier
 		if math.IsInf(rounded, 0) {
 			// val*multiplier overflowed for near-max float64 values; the
@@ -480,15 +531,7 @@ func roundToNonZeroDecimals(val float64, n int) float64 {
 			return val
 		}
 
-		// If the result is a whole number, return it as such
-		if rounded == math.Trunc(rounded) {
-			return rounded
-		}
-
-		// Remove trailing zeros by converting to string and back
-		str := strconv.FormatFloat(rounded, 'f', -1, 64)
-		result, _ := strconv.ParseFloat(str, 64)
-		return result
+		return rounded
 	}
 
 	// For numbers < 1, count n significant figures after first non-zero digit
@@ -501,151 +544,29 @@ func roundToNonZeroDecimals(val float64, n int) float64 {
 		return val
 	}
 
-	// Clean up floating point precision
-	str := strconv.FormatFloat(rounded, 'f', -1, 64)
-	result, _ := strconv.ParseFloat(str, 64)
-	return result
-}
-
-func sanitizeValue(v any) any {
-	if v == nil {
-		return nil
-	}
-
-	if f, ok := v.(float64); ok {
-		if math.IsNaN(f) {
-			return "NaN"
-		} else if math.IsInf(f, 1) {
-			return "Inf"
-		} else if math.IsInf(f, -1) {
-			return "-Inf"
-		}
-		return roundToNonZeroDecimals(f, 3)
-	}
-
-	if f, ok := v.(float32); ok {
-		f64 := float64(f)
-		if math.IsNaN(f64) {
-			return "NaN"
-		} else if math.IsInf(f64, 1) {
-			return "Inf"
-		} else if math.IsInf(f64, -1) {
-			return "-Inf"
-		}
-		return float32(roundToNonZeroDecimals(f64, 3)) // ADD ROUNDING HERE
-	}
-
-	rv := reflect.ValueOf(v)
-	switch rv.Kind() {
-	case reflect.Slice:
-		result := make([]any, rv.Len())
-		for i := 0; i < rv.Len(); i++ {
-			result[i] = sanitizeValue(rv.Index(i).Interface())
-		}
-		return result
-	case reflect.Map:
-		result := make(map[string]any)
-		for _, key := range rv.MapKeys() {
-			keyStr := key.String()
-			result[keyStr] = sanitizeValue(rv.MapIndex(key).Interface())
-		}
-		return result
-	case reflect.Pointer:
-		if rv.IsNil() {
-			return nil
-		}
-		return sanitizeValue(rv.Elem().Interface())
-	case reflect.Struct:
-		return v
-	default:
-		return v
-	}
+	return rounded
 }
 
 func (q QueryRangeResponse) MarshalJSON() ([]byte, error) {
-	type Alias QueryRangeResponse
-	return json.Marshal(&struct {
-		*Alias
-		Data any `json:"data"`
-	}{
-		Alias: (*Alias)(&q),
-		Data:  sanitizeValue(q.Data),
-	})
+	return q.appendJSON(make([]byte, 0, q.estimatedJSONSize()))
 }
 
-func (s ScalarData) MarshalJSON() ([]byte, error) {
-	type Alias ScalarData
-	sanitizedData := make([][]any, len(s.Data))
-	for i, row := range s.Data {
-		sanitizedData[i] = make([]any, len(row))
-		for j, val := range row {
-			sanitizedData[i][j] = sanitizeValue(val)
-		}
-	}
-
-	return json.Marshal(&struct {
-		*Alias
-		Data [][]any `json:"data"`
-	}{
-		Alias: (*Alias)(&s),
-		Data:  sanitizedData,
-	})
-}
-
-func (r RawRow) MarshalJSON() ([]byte, error) {
-	type Alias RawRow
-	sanitizedData := make(map[string]any)
-	for k, v := range r.Data {
-		sanitizedData[k] = sanitizeValue(v)
-	}
-
-	var timestamp *time.Time
-	if !r.Timestamp.IsZero() {
-		timestamp = &r.Timestamp
-	}
-
-	return json.Marshal(&struct {
-		*Alias
-		Data      map[string]any `json:"data"`
-		Timestamp *time.Time     `json:"timestamp,omitempty"`
-	}{
-		Alias:     (*Alias)(&r),
-		Data:      sanitizedData,
-		Timestamp: timestamp,
-	})
+func (t TimeSeriesData) MarshalJSON() ([]byte, error) {
+	return t.appendJSON(nil)
 }
 
 func (t TimeSeriesValue) MarshalJSON() ([]byte, error) {
-	type Alias TimeSeriesValue
-
-	var sanitizedValues any
-	if t.Values != nil {
-		sanitizedValues = sanitizeValue(t.Values)
-		// If original was empty slice, ensure we return empty slice not nil
-		if len(t.Values) == 0 {
-			sanitizedValues = []any{}
-		}
-	}
-
-	// a heatmap point's counts are spread across Values, so there is no one
-	// number Value could carry
-	var sanitizedValue any
-	if t.Values == nil {
-		sanitizedValue = sanitizeValue(t.Value)
-	}
-
-	return json.Marshal(&struct {
-		*Alias
-		Value  any `json:"value,omitempty"`
-		Values any `json:"values,omitempty"`
-	}{
-		Alias:  (*Alias)(&t),
-		Value:  sanitizedValue,
-		Values: sanitizedValues,
-	})
+	return appendTimeSeriesValue(nil, &t)
 }
 
 func (r RawData) MarshalJSON() ([]byte, error) {
-	type Alias RawData
-	return json.Marshal((*Alias)(&r))
+	return r.appendJSON(nil)
+}
+
+func (r RawRow) MarshalJSON() ([]byte, error) {
+	return appendRawRow(nil, &r)
+}
+
+func (s ScalarData) MarshalJSON() ([]byte, error) {
+	return s.appendJSON(nil)
 }

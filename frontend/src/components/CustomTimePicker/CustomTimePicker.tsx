@@ -3,12 +3,15 @@ import {
 	Dispatch,
 	SetStateAction,
 	useEffect,
+	useLayoutEffect,
 	useRef,
 	useState,
 } from 'react';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { Button } from '@signozhq/ui/button';
-import { Input, InputRef, Popover, Tooltip } from 'antd';
+import { Input } from '@signozhq/ui/input';
+import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import cx from 'classnames';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { QueryParams } from 'constants/query';
@@ -26,7 +29,6 @@ import { defaultTo, isFunction, noop } from 'lodash-es';
 import { ChevronDown, ChevronUp, ZoomOut } from '@signozhq/icons';
 import { useTimezone } from 'providers/Timezone';
 import { getTimeDifference, validateEpochRange } from 'utils/epochUtils';
-import { popupContainer } from 'utils/selectPopupContainer';
 import { TimeRangeValidationResult, validateTimeRange } from 'utils/timeUtils';
 
 import CustomTimePickerPopoverContent from './CustomTimePickerPopoverContent';
@@ -85,14 +87,14 @@ function CustomTimePicker({
 	open,
 	setOpen,
 	onValidCustomDateChange,
-	onCustomTimeStatusUpdate,
-	newPopover,
-	customDateTimeVisible,
-	setCustomDTPickerVisible,
-	onCustomDateHandler,
-	onGoLive,
-	onExitLiveLogs,
-	showLiveLogs,
+	onCustomTimeStatusUpdate = noop,
+	newPopover = false,
+	customDateTimeVisible = false,
+	setCustomDTPickerVisible = noop,
+	onCustomDateHandler = noop,
+	onGoLive = noop,
+	onExitLiveLogs = noop,
+	showLiveLogs = false,
 	showRecentlyUsed = true,
 	minTime,
 	maxTime,
@@ -109,13 +111,13 @@ function CustomTimePicker({
 	const [inputErrorDetails, setInputErrorDetails] = useState<
 		TimeRangeValidationResult['errorDetails'] | null
 	>(null);
-	const location = useAppLocation();
+	const pathname = useAppPathname();
 
-	const inputRef = useRef<InputRef>(null);
+	const inputRef = useRef<HTMLInputElement>(null);
+	const anchorRef = useRef<HTMLDivElement>(null);
+	const popover = usePopoverHandle();
 	const initialInputValueOnOpenRef = useRef<string>('');
 	const hasChangedSinceOpenRef = useRef<boolean>(false);
-	// Tracks if the last pointer down was on the input so we don't close the popover when user clicks the input again
-	const isClickFromInputRef = useRef(false);
 
 	const [activeView, setActiveView] = useState<ViewType>(DEFAULT_VIEW);
 
@@ -258,13 +260,6 @@ function CustomTimePicker({
 	};
 
 	const handleOpenChange = (newOpen: boolean): void => {
-		// Don't close when the user clicked the input (trigger); Ant Design treats trigger as "outside" overlay
-		if (!newOpen && isClickFromInputRef.current) {
-			isClickFromInputRef.current = false;
-			return;
-		}
-		isClickFromInputRef.current = false;
-
 		// If the popover is trying to close and the value changed since opening,
 		// treat it as if the user pressed Enter (attempt to apply the value)
 		if (!newOpen && hasChangedSinceOpenRef.current) {
@@ -504,7 +499,7 @@ function CustomTimePicker({
 		resetErrorStatus();
 		setInputValue('');
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [location.pathname]);
+	}, [pathname]);
 
 	const handleInputBlur = (): void => {
 		// Track whether the value was changed since the input was opened for editing
@@ -530,13 +525,21 @@ function CustomTimePicker({
 	const focusInput = (): void => {
 		// Use setTimeout to wait for React to update the DOM and make input editable
 		setTimeout(() => {
-			const inputElement = inputRef.current?.input;
+			const inputElement = inputRef.current;
 			if (inputElement && !document.activeElement?.closest('.timezone-picker')) {
 				inputElement.focus();
 				inputElement.select();
 			}
 		}, 100);
 	};
+
+	useLayoutEffect(() => {
+		if (open && anchorRef.current) {
+			popover.showAt(anchorRef.current);
+		} else {
+			popover.close();
+		}
+	}, [open, popover]);
 
 	// Focus and select input text when popover opens
 	useEffect(() => {
@@ -551,79 +554,37 @@ function CustomTimePicker({
 
 	return (
 		<div className="custom-time-picker">
-			<Tooltip title={getTooltipTitle()} placement="top">
-				<Popover
+			<Tooltip title={getTooltipTitle()}>
+				<div
+					ref={anchorRef}
 					className={cx(
-						'timeSelection-input-container',
+						'timeSelection-input',
 						selectedTime === 'custom' && inputValue === '' ? 'custom-time' : '',
 					)}
-					placement="bottomRight"
-					getPopupContainer={popupContainer}
-					rootClassName="date-time-root"
-					content={
-						newPopover ? (
-							<CustomTimePickerPopoverContent
-								isLiveLogsEnabled={!!showLiveLogs}
-								setIsOpen={setOpen}
-								setCustomDTPickerVisible={defaultTo(setCustomDTPickerVisible, noop)}
-								customDateTimeVisible={defaultTo(customDateTimeVisible, false)}
-								onCustomDateHandler={defaultTo(onCustomDateHandler, noop)}
-								onSelectHandler={handleSelect}
-								onTimezoneChange={handleTimezoneChange}
-								onGoLive={defaultTo(onGoLive, noop)}
-								onExitLiveLogs={defaultTo(onExitLiveLogs, noop)}
-								options={items}
-								selectedTime={selectedTime}
-								activeView={activeView}
-								setActiveView={setActiveView}
-								setIsOpenedFromFooter={setIsOpenedFromFooter}
-								isOpenedFromFooter={isOpenedFromFooter}
-								showRecentlyUsed={showRecentlyUsed}
-								customDateTimeInputStatus={inputStatus}
-								inputErrorDetails={inputErrorDetails}
-								minTime={minTime}
-								maxTime={maxTime}
-							/>
-						) : (
-							content
-						)
-					}
-					arrow={false}
-					trigger="click"
-					open={open}
-					destroyTooltipOnHide
-					onOpenChange={handleOpenChange}
-					style={{
-						padding: 0,
-					}}
 				>
 					<Input
 						ref={inputRef}
-						data-testid={dataTestId}
+						testId={dataTestId}
 						autoComplete="off"
-						className={cx(
-							'timeSelection-input',
-							inputStatus === CustomTimePickerInputStatus.ERROR ? 'error' : '',
-						)}
+						width={410}
 						type="text"
 						status={
 							inputValue && inputStatus === CustomTimePickerInputStatus.ERROR
-								? 'error'
-								: ''
+								? 'danger'
+								: undefined
 						}
 						readOnly={!open || showLiveLogs}
+						readOnlyTooltip={undefined}
 						placeholder={selectedTimePlaceholderValue}
-						value={inputValue}
-						onMouseDown={(e): void => {
-							// Only treat as "click from input" when the actual input element is clicked (not suffix/chevron)
-							if (e.target === inputRef.current?.input) {
-								isClickFromInputRef.current = true;
-							}
-						}}
+						value={open ? inputValue : inputValue || selectedTimePlaceholderValue}
 						onFocus={handleOpen}
 						onClick={handleOpen}
 						onChange={handleInputChange}
-						onPressEnter={handleInputPressEnter}
+						onKeyDown={(event): void => {
+							if (event.key === 'Enter') {
+								handleInputPressEnter(event);
+							}
+						}}
 						onBlur={handleInputBlur}
 						data-1p-ignore
 						prefix={getInputPrefix()}
@@ -636,25 +597,79 @@ function CustomTimePicker({
 								)}
 
 								{open ? (
-									<ChevronUp
-										size={14}
-										className="cursor-pointer time-input-suffix-icon-badge"
+									<span
+										className="time-input-suffix-icon-badge"
+										role="presentation"
 										onClick={handleClose}
 										data-testid="time-picker-close-chevron"
-									/>
+									>
+										<ChevronUp size={14} />
+									</span>
 								) : (
-									<ChevronDown
-										size={14}
-										className="cursor-pointer time-input-suffix-icon-badge"
+									<span
+										className="time-input-suffix-icon-badge"
+										role="presentation"
 										onClick={handleOpen}
 										data-testid="time-picker-open-chevron"
-									/>
+									>
+										<ChevronDown size={14} />
+									</span>
 								)}
 							</div>
 						}
 					/>
-				</Popover>
+				</div>
 			</Tooltip>
+			{/* `open` belongs to the parent: a dismissal only asks it to close. */}
+			<Popover
+				handle={popover}
+				side="bottom"
+				align="end"
+				maxWidth="none"
+				initialFocus={false}
+				finalFocus={false}
+				onOpenChange={(nextOpen, eventDetails): void => {
+					// Canceled already for a press on the anchor. Tabbing away keeps it open.
+					if (eventDetails.isCanceled || eventDetails.reason === 'focus-out') {
+						eventDetails.cancel();
+						return;
+					}
+					eventDetails.cancel();
+					if (eventDetails.reason === 'escape-key') {
+						hasChangedSinceOpenRef.current = false;
+					}
+					handleOpenChange(nextOpen);
+				}}
+			>
+				<div className="date-time-root">
+					{newPopover ? (
+						<CustomTimePickerPopoverContent
+							isLiveLogsEnabled={!!showLiveLogs}
+							setIsOpen={setOpen}
+							setCustomDTPickerVisible={defaultTo(setCustomDTPickerVisible, noop)}
+							customDateTimeVisible={defaultTo(customDateTimeVisible, false)}
+							onCustomDateHandler={defaultTo(onCustomDateHandler, noop)}
+							onSelectHandler={handleSelect}
+							onTimezoneChange={handleTimezoneChange}
+							onGoLive={defaultTo(onGoLive, noop)}
+							onExitLiveLogs={defaultTo(onExitLiveLogs, noop)}
+							options={items}
+							selectedTime={selectedTime}
+							activeView={activeView}
+							setActiveView={setActiveView}
+							setIsOpenedFromFooter={setIsOpenedFromFooter}
+							isOpenedFromFooter={isOpenedFromFooter}
+							showRecentlyUsed={showRecentlyUsed}
+							customDateTimeInputStatus={inputStatus}
+							inputErrorDetails={inputErrorDetails}
+							minTime={minTime}
+							maxTime={maxTime}
+						/>
+					) : (
+						content
+					)}
+				</div>
+			</Popover>
 			{!showLiveLogs && !isModalTimeSelection && (
 				<Tooltip title={zoomOutDisabled ? undefined : 'Zoom out'}>
 					<Button
@@ -677,16 +692,3 @@ function CustomTimePicker({
 }
 
 export default CustomTimePicker;
-
-CustomTimePicker.defaultProps = {
-	newPopover: false,
-	customDateTimeVisible: false,
-	setCustomDTPickerVisible: noop,
-	onCustomDateHandler: noop,
-	onGoLive: noop,
-	onCustomTimeStatusUpdate: noop,
-	onExitLiveLogs: noop,
-	showLiveLogs: false,
-	showRecentlyUsed: true,
-	'data-testid': undefined,
-};

@@ -1,18 +1,15 @@
 import { useCallback, useMemo } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useDispatch } from 'react-redux';
+import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
 import { navigate } from 'lib/router/navigation';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { ViewMenuAction } from 'container/WidgetCard/config';
 import GridCard from 'container/WidgetCard/Card';
-import { Card } from 'container/WidgetCard/styles';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { RowData } from 'lib/query/createTableColumnsFromQuery';
 import { getStartAndEndTimesInMilliseconds } from 'pages/MessagingQueues/MessagingQueuesUtils';
-import { UpdateTimeInterval } from 'store/actions';
 import { Widgets } from 'types/api/widgets/widget';
 import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 
@@ -25,6 +22,7 @@ import {
 	celeryTimeSeriesTablesWidgetData,
 	getClickedSeries,
 } from './CeleryTaskGraphUtils';
+import PanelCard from 'container/WidgetCard/PanelCard';
 
 function CeleryTaskGraph({
 	widgetData,
@@ -32,10 +30,10 @@ function CeleryTaskGraph({
 	getGraphData,
 	queryEnabled,
 	rightPanelTitle,
-	panelType,
-	openTracesButton,
+	panelType = PANEL_TYPES.TIME_SERIES,
+	openTracesButton = false,
 	onOpenTraceBtnClick,
-	applyCeleryTaskFilter,
+	applyCeleryTaskFilter = false,
 	customErrorMessage,
 	start,
 	end,
@@ -57,8 +55,7 @@ function CeleryTaskGraph({
 	checkIfDataExists?: (isDataAvailable: boolean) => void;
 	analyticsEvent?: string;
 }): JSX.Element {
-	const { pathname } = useAppLocation();
-	const dispatch = useDispatch();
+	const pathname = useAppPathname();
 	const urlQuery = useUrlQuery();
 	const isDarkMode = useIsDarkMode();
 
@@ -88,14 +85,14 @@ function CeleryTaskGraph({
 			navigate(generatedUrl);
 
 			if (startTimestamp !== endTimestamp) {
-				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
+				updateTimeInterval('custom', [startTimestamp, endTimestamp]);
 			}
 		},
-		[dispatch, pathname, urlQuery],
+		[pathname, urlQuery],
 	);
 
 	return (
-		<Card
+		<PanelCard
 			isDarkMode={isDarkMode}
 			$panelType={PANEL_TYPES.TIME_SERIES || panelType}
 			className="celery-task-graph"
@@ -142,23 +139,8 @@ function CeleryTaskGraph({
 				dataAvailable={checkIfDataExists}
 				analyticsEvent={analyticsEvent}
 			/>
-		</Card>
+		</PanelCard>
 	);
 }
-
-CeleryTaskGraph.defaultProps = {
-	getGraphData: undefined,
-	onClick: undefined,
-	rightPanelTitle: undefined,
-	panelType: PANEL_TYPES.TIME_SERIES,
-	openTracesButton: false,
-	onOpenTraceBtnClick: undefined,
-	applyCeleryTaskFilter: false,
-	customErrorMessage: undefined,
-	start: undefined,
-	end: undefined,
-	checkIfDataExists: undefined,
-	analyticsEvent: undefined,
-};
 
 export default CeleryTaskGraph;

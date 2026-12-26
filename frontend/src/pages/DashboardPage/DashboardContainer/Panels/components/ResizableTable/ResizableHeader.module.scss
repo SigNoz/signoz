@@ -16,6 +16,11 @@
 	cursor: col-resize;
 	touch-action: none;
 
+	// Past the last column's edge it would widen the scroll area.
+	.resizableHeader:last-child > & {
+		inset-inline-end: 0;
+	}
+
 	&::after {
 		content: '';
 		position: absolute;

@@ -1,6 +1,7 @@
 import { Info } from '@signozhq/icons';
 import { Typography } from '@signozhq/ui/typography';
-import { Skeleton, Tooltip } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import cx from 'classnames';
 
 import { formatCompact, formatUsd } from '../../../configUtils';
@@ -122,11 +123,15 @@ function VolumeControlStats({
 								{item.label}
 							</Typography>
 							<Tooltip title={item.tooltip}>
-								<Info size={12} className={styles.statCardInfo} />
+								<span>
+									<Info size={12} className={styles.statCardInfo} />
+								</span>
 							</Tooltip>
 						</div>
 						{isLoading && (
-							<Skeleton.Button active size="small" className={styles.statCardValue} />
+							<div className={styles.statCardValue}>
+								<Skeleton.Button active size="sm" />
+							</div>
 						)}
 						{!isLoading && isError && (
 							<Typography

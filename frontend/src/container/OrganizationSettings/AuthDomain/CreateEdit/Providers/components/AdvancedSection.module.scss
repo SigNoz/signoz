@@ -1,0 +1,11 @@
+.content {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-8);
+	box-sizing: border-box;
+	max-height: 45vh;
+	overflow-y: auto;
+	padding: 12px 4px 0 24px;
+	scrollbar-width: thin;
+	scrollbar-color: var(--l3-foreground) transparent;
+}

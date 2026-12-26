@@ -4,6 +4,21 @@
 	table-layout: fixed;
 }
 
+.mapperStateRow,
+.addMapperRow {
+	animation: state-row-enter 180ms ease-out;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+
+@keyframes state-row-enter {
+	from {
+		opacity: 0;
+	}
+}
+
 .mapperStateRow .stateCell {
 	color: var(--l3-foreground);
 }

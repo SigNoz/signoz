@@ -1,0 +1,15 @@
+.wrapper {
+	height: 95%;
+	overflow: hidden;
+}
+
+.buttonWrapper {
+	position: absolute;
+	right: 0;
+	top: 50%;
+	transform: translateY(-50%);
+}
+
+.relativeWrapper {
+	position: relative;
+}

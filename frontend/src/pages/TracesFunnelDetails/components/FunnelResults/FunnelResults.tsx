@@ -1,4 +1,4 @@
-import { useIsMutating } from 'react-query';
+import { useIsMutating } from '@tanstack/react-query';
 import Spinner from 'components/Spinner';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { useFunnelContext } from 'pages/TracesFunnels/FunnelContext';
@@ -19,10 +19,9 @@ function FunnelResults(): JSX.Element {
 		funnelId,
 	} = useFunnelContext();
 
-	const isFunnelUpdateMutating = useIsMutating([
-		REACT_QUERY_KEY.UPDATE_FUNNEL_STEPS,
-		funnelId,
-	]);
+	const isFunnelUpdateMutating = useIsMutating({
+		mutationKey: [REACT_QUERY_KEY.UPDATE_FUNNEL_STEPS, funnelId],
+	});
 
 	if (hasAllEmptyStepFields) {
 		return <EmptyFunnelResults />;

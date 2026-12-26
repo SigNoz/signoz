@@ -1,0 +1,20 @@
+.container {
+	box-sizing: border-box;
+	width: 100%;
+	padding: var(--padding-4);
+}
+
+.field {
+	width: 200px;
+}
+
+.error {
+	margin: var(--spacing-2) 0 0;
+	color: var(--danger-background);
+	font-size: var(--paragraph-small-400-font-size);
+}
+
+.keyPreview {
+	padding-left: 0.5em;
+	color: var(--l3-foreground);
+}

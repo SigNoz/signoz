@@ -1,4 +1,4 @@
-// RowContext mirrors antd's: layout from the enclosing Row, not shared state.
+// RowContext carries layout from the enclosing Row, not shared state.
 // eslint-disable-next-line no-restricted-imports
 import { forwardRef, useContext } from 'react';
 
@@ -6,7 +6,7 @@ import RowContext from '../Row/RowContext';
 import type { ColProps } from './types';
 import { getColClassName, getColStyle } from './utils';
 
-/** Drop-in replacement for antd's `Col` (5.11). */
+/** A column of the 24-column grid. Goes inside a `Row`, which sets its gutter. */
 const Col = forwardRef<HTMLDivElement, ColProps>(function Col(
 	{
 		className,

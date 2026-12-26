@@ -91,7 +91,7 @@ export const QueryCancelled: Story = {
 	args: { dataState: 'loading' },
 	play: async ({ canvasElement }): Promise<void> => {
 		await userEvent.click(
-			await within(canvasElement).findByText(/cancel/i, undefined, untilLoaded),
+			await within(canvasElement).findByText('Cancel', undefined, untilLoaded),
 		);
 
 		await screen.findByText(/query cancelled/i, undefined, untilLoaded);
@@ -197,7 +197,6 @@ export const FilterEditChip: Story = {
 				untilLoaded,
 			),
 		);
-		// The select remounts whenever its chips change, so it is looked up again.
 		await waitFor(
 			() =>
 				expect(
@@ -218,8 +217,8 @@ export const FilterKeysLoading: Story = {
 		await waitFor(
 			() =>
 				expect(
-					document.querySelector('.query-builder-search .ant-spin'),
-				).not.toBeNull(),
+					within(screen.getByTestId('qb-search-select-popup')).getByRole('status'),
+				).toBeVisible(),
 			untilLoaded,
 		);
 	},

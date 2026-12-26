@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Select, Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import { useListAccounts } from 'api/generated/services/cloudintegration';
 import { INTEGRATION_TYPES } from 'container/Integrations/constants';
 import useUrlQuery from 'hooks/useUrlQuery';
 
 import { mapAccountDtoToAwsCloudAccount } from '../../mapCloudAccountFromDto';
+import TagsInput from 'components/TagsInput/TagsInput';
 import { CloudAccount } from '../types';
 
 import './S3BucketsSelector.styles.scss';
@@ -97,7 +98,7 @@ function S3BucketsSelector({
 
 	// Show loading state while fetching account data
 	if (isLoading || !activeAccount) {
-		return <Skeleton active />;
+		return <Skeleton paragraph={{ rows: 5 }} />;
 	}
 
 	return (
@@ -119,19 +120,20 @@ function S3BucketsSelector({
 								)}
 							</div>
 							<div className="s3-buckets-selector-region-select">
-								<Select
-									data-testid={`s3-buckets-select-${region}`}
-									mode="tags"
+								<TagsInput
+									testId={`s3-buckets-select-${region}`}
+									ariaLabel={`S3 buckets for ${region}`}
 									placeholder={`Enter S3 bucket names for ${region}`}
+									searchPlaceholder="Type a bucket name and press Enter"
 									value={bucketsByRegion[region] || []}
 									onChange={(value): void => handleRegionBucketsChange(region, value)}
-									tokenSeparators={[',']}
 									allowClear
 									disabled={isSelectorDisabled || isRegionUnavailable}
-									suffixIcon={null}
-									notFoundContent={null}
-									filterOption={false}
-									showSearch
+									disabledTooltip={
+										isRegionUnavailable
+											? 'Enable this region in the account settings first'
+											: 'Connect an AWS account first'
+									}
 								/>
 							</div>
 						</div>
@@ -141,10 +143,5 @@ function S3BucketsSelector({
 		</div>
 	);
 }
-
-S3BucketsSelector.defaultProps = {
-	onChange: undefined,
-	initialBucketsByRegion: undefined,
-};
 
 export default S3BucketsSelector;

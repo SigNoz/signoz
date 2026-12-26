@@ -3,7 +3,7 @@ import { forwardRef } from 'react';
 import type { FlexProps } from './types';
 import { getFlexClassName, getFlexStyle } from './utils';
 
-/** Drop-in replacement for antd's `Flex` (5.11). */
+/** A flex container: direction, alignment, wrap and gap as props. */
 const Flex = forwardRef<HTMLDivElement, FlexProps>(function Flex(
 	{
 		className,

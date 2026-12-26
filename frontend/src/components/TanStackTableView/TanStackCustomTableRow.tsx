@@ -1,6 +1,13 @@
-import { ComponentProps, memo, useCallback, useLayoutEffect } from 'react';
-import { TableComponents } from 'react-virtuoso';
+import {
+	ComponentPropsWithoutRef,
+	memo,
+	Ref,
+	useCallback,
+	useLayoutEffect,
+} from 'react';
 import cx from 'classnames';
+import { useHoverIntent } from 'hooks/useHoverIntent';
+import { isEqual } from 'lodash-es';
 
 import {
 	chromePerformanceTanstackTableBeginHover,
@@ -16,17 +23,22 @@ import { FlatItem, TableRowContext } from './types';
 import tableStyles from './TanStackTable.module.scss';
 import { chromePerformanceNow } from 'lib/chromePerformanceDevTools';
 
-type VirtuosoTableRowProps<TData, TItemKey = string> = ComponentProps<
-	NonNullable<
-		TableComponents<FlatItem<TData>, TableRowContext<TData, TItemKey>>['TableRow']
-	>
->;
+type TableRowProps<
+	TData,
+	TItemKey = string,
+> = ComponentPropsWithoutRef<'tr'> & {
+	item: FlatItem<TData>;
+	context?: TableRowContext<TData, TItemKey>;
+	measureRef?: Ref<HTMLTableRowElement>;
+	'data-index': number;
+};
 
 function TanStackCustomTableRow<TData, TItemKey = string>({
 	item,
 	context,
+	measureRef,
 	...props
-}: VirtuosoTableRowProps<TData, TItemKey>): JSX.Element {
+}: TableRowProps<TData, TItemKey>): JSX.Element {
 	const renderStart = chromePerformanceNow();
 	const rowId = item.row.id;
 	const rowData = item.row.original;
@@ -35,10 +47,20 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 	const setHovered = useSetRowHovered(rowId);
 	const clearHovered = useClearRowHovered(rowId);
 
+	const { onHoverStart, onHoverEnd } = useHoverIntent(() =>
+		context?.onRowHover?.(rowData),
+	);
+
 	const handleMouseEnter = useCallback((): void => {
 		chromePerformanceTanstackTableBeginHover(rowId);
 		setHovered();
-	}, [rowId, setHovered]);
+		onHoverStart();
+	}, [rowId, setHovered, onHoverStart]);
+
+	const handleMouseLeave = useCallback((): void => {
+		clearHovered();
+		onHoverEnd();
+	}, [clearHovered, onHoverEnd]);
 
 	useLayoutEffect(() => {
 		chromePerformanceMeasureTanstackTable('Row render', renderStart, {
@@ -52,12 +74,17 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 		});
 	});
 
+	const isActive = context?.isRowActive?.(rowData) ?? false;
+
 	if (item.kind === 'expansion') {
 		return (
-			<tr {...props} className={tableStyles.tableRowExpansion}>
+			<tr {...props} ref={measureRef} className={tableStyles.tableRowExpansion}>
 				<TanStackRowCells
 					row={item.row}
 					itemKind={item.kind}
+					isActive={isActive}
+					isExpanded={item.isExpanded}
+					canExpand={item.canExpand}
 					context={context}
 					hasSingleColumn={context?.hasSingleColumn ?? false}
 					columnOrderKey={context?.columnOrderKey ?? ''}
@@ -67,9 +94,9 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 		);
 	}
 
-	const isActive = context?.isRowActive?.(rowData) ?? false;
 	const extraClass = context?.getRowClassName?.(rowData) ?? '';
-	const rowStyle = context?.getRowStyle?.(rowData);
+	const rowProps = context?.getRowProps?.(rowData);
+	const rowStyle = context?.getRowStyle?.(rowData) ?? rowProps?.style;
 	const enableAlternatingRowColors =
 		context?.enableAlternatingRowColors ?? false;
 
@@ -81,20 +108,32 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 				? tableStyles.tableRowEven
 				: tableStyles.tableRowOdd),
 		extraClass,
+		rowProps?.className,
 	);
 
 	return (
 		<tr
 			{...props}
+			{...rowProps}
+			ref={measureRef}
 			className={rowClassName}
 			style={rowStyle}
-			data-testid={context?.getRowTestId?.(rowData)}
-			onMouseEnter={handleMouseEnter}
-			onMouseLeave={clearHovered}
+			data-testid={context?.getRowTestId?.(rowData) ?? rowProps?.['data-testid']}
+			onMouseEnter={(event): void => {
+				handleMouseEnter();
+				rowProps?.onMouseEnter?.(event);
+			}}
+			onMouseLeave={(event): void => {
+				handleMouseLeave();
+				rowProps?.onMouseLeave?.(event);
+			}}
 		>
 			<TanStackRowCells
 				row={item.row}
 				itemKind={item.kind}
+				isActive={isActive}
+				isExpanded={item.isExpanded}
+				canExpand={item.canExpand}
 				context={context}
 				hasSingleColumn={context?.hasSingleColumn ?? false}
 				columnOrderKey={context?.columnOrderKey ?? ''}
@@ -109,13 +148,20 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 // If you add any new prop to context, remember to update this function
 // eslint-disable-next-line sonarjs/cognitive-complexity
 function areTableRowPropsEqual<TData, TItemKey = string>(
-	prev: Readonly<VirtuosoTableRowProps<TData, TItemKey>>,
-	next: Readonly<VirtuosoTableRowProps<TData, TItemKey>>,
+	prev: Readonly<TableRowProps<TData, TItemKey>>,
+	next: Readonly<TableRowProps<TData, TItemKey>>,
 ): boolean {
 	if (prev.item.row.id !== next.item.row.id) {
 		return false;
 	}
 	if (prev.item.kind !== next.item.kind) {
+		return false;
+	}
+	if (
+		prev.item.row.index !== next.item.row.index ||
+		prev.item.isExpanded !== next.item.isExpanded ||
+		prev.item.canExpand !== next.item.canExpand
+	) {
 		return false;
 	}
 
@@ -135,9 +181,23 @@ function areTableRowPropsEqual<TData, TItemKey = string>(
 	if (prev.context?.columnVisibilityKey !== next.context?.columnVisibilityKey) {
 		return false;
 	}
+	if (prev.context?.columnDefs !== next.context?.columnDefs) {
+		return false;
+	}
 	if (
 		prev.context?.enableAlternatingRowColors !==
 		next.context?.enableAlternatingRowColors
+	) {
+		return false;
+	}
+
+	if (prev.context?.getRowProps !== next.context?.getRowProps) {
+		return false;
+	}
+	if (
+		next.item.kind === 'expansion' &&
+		(prev.context?.renderExpandedRow !== next.context?.renderExpandedRow ||
+			prev.context?.colCount !== next.context?.colCount)
 	) {
 		return false;
 	}
@@ -163,7 +223,7 @@ function areTableRowPropsEqual<TData, TItemKey = string>(
 
 		const prevStyle = prev.context?.getRowStyle?.(prevData);
 		const nextStyle = next.context?.getRowStyle?.(nextData);
-		if (prevStyle !== nextStyle) {
+		if (!isEqual(prevStyle, nextStyle)) {
 			return false;
 		}
 	}
@@ -175,5 +235,5 @@ export default memo(TanStackCustomTableRow, areTableRowPropsEqual as any) as <
 	TData,
 	TItemKey = string,
 >(
-	props: VirtuosoTableRowProps<TData, TItemKey>,
+	props: TableRowProps<TData, TItemKey>,
 ) => JSX.Element;

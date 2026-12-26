@@ -8,17 +8,14 @@
 
 	.resource-attributes-selector {
 		flex: 1;
-		border-radius: 3px;
+	}
 
-		background-color: var(--l2-background);
-		border: 1px solid var(--l1-border);
+	.resource-attributes-combobox {
+		flex: 1;
+		min-width: 0;
 	}
 
 	.environment-selector {
 		min-width: 200px;
-	}
-
-	.ant-form-item {
-		margin-bottom: 0;
 	}
 }

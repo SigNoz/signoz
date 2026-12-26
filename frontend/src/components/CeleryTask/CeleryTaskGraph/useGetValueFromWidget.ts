@@ -1,18 +1,15 @@
 import { useCallback } from 'react';
-import { useQueries } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
+import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import { useQueries } from '@tanstack/react-query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { GetMetricQueryRange } from 'lib/dashboard/getQueryResults';
 import {
 	getQueryPayloadFromWidgetsData,
 	getValueFromScalarResponse,
 } from 'pages/Celery/CeleryOverview/CeleryOverviewUtils';
-import { AppState } from 'store/reducers';
 import { SuccessResponse } from 'types/api';
 import { Widgets } from 'types/api/widgets/widget';
 import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
-import { GlobalReducer } from 'types/reducer/globalTime';
 
 interface UseGetValueResult {
 	values: string[];
@@ -24,9 +21,7 @@ export const useGetValueFromWidget = (
 	widgetsData: Widgets | Widgets[],
 	queryKey: string[],
 ): UseGetValueResult => {
-	const { maxTime, minTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const { maxTime, minTime } = useAppTimeRange();
 
 	const queryPayloads = useCallback(
 		() =>
@@ -39,14 +34,14 @@ export const useGetValueFromWidget = (
 		[minTime, maxTime, widgetsData],
 	);
 
-	const queries = useQueries(
-		queryPayloads().map((payload) => ({
+	const queries = useQueries({
+		queries: queryPayloads().map((payload) => ({
 			queryKey: [...queryKey, payload],
 			queryFn: (): Promise<SuccessResponse<MetricRangePayloadProps>> =>
 				GetMetricQueryRange(payload),
 			enabled: !!payload,
 		})),
-	);
+	});
 
 	const isLoading = queries.some((query) => query.isLoading);
 	const isError = queries.some((query) => query.isError);

@@ -107,7 +107,7 @@ describe('LabelsInput', () => {
 		});
 
 		it('rejects a key that already exists, before validating it', () => {
-			// Both rejection branches raise an antd notification rather than an
+			// Both rejection branches raise a notification rather than an
 			// inline message, so the observable outcome is that nothing is added and
 			// the editor stays on the key phase. The duplicate check short-circuits
 			// ahead of `validateLabelsKey`.

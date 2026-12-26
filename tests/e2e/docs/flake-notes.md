@@ -62,13 +62,13 @@ With four workers seeding at once, `postToSeeder`'s old budget (6 attempts,
 funnels and messaging-queue seeds. It is now 8 attempts at 500 ms (about 14 s).
 The real fix is a lock or a client per request in `tests/seeder/server.py`.
 
-## antd virtualises long dropdowns
+## Search long dropdowns before picking
 
-A select over a global list — notification channels, for one — renders about ten
-options into the DOM regardless of how many exist. Clicking an option by name
-without typing a filter first is not a slow path, it is a missing element, and it
-fails as a plain click timeout that reads like a renamed testid. Every driver
-that picks from one of these searches first; see `antd.pickByName`.
+A select over a global list — notification channels, for one — grows by one entry
+per worker on a shared stack, and a long list does not render every option.
+Clicking an option by name without typing a filter first can be a missing
+element, and it fails as a plain click timeout that reads like a renamed testid.
+Every driver that picks from one of these searches first; see `comboboxAt`.
 
 ## The `STRESS` throttle
 
@@ -112,9 +112,9 @@ retypes until the editor holds the exact expression.
 
 ## Manage Shortcuts rows move while the modal zooms in
 
-The antd modal is visible before its zoom-in ends. `shell.nav.dragShortcut`
+The dialog is visible before its zoom-in ends. `shell.nav.dragShortcut`
 measured the rows mid animation, so the drop missed and the saved order came
-back unchanged. `openManageShortcuts` now waits for the zoom classes to clear,
+back unchanged. `openManageShortcuts` now waits for its animations to end,
 and the drag nudges the pointer first so dnd-kit activates on the source row.
 
 ## The traces explorer editor moves once after mount
@@ -208,7 +208,7 @@ driver dispatches the click on the node instead.
 
 ## Home checklist skip, sidebar pin reload, volume-control label picker
 
-`home.skip` does not hover: the item re-renders as sibling specs churn the data, so hover never saw it stable. The skip button is always in the DOM and disabled while the widget refetches, so the click retries until the item shows `skipped`. `nav.toggleWithShortcut` waits for the `sidenav_pinned` PUT and `nav.reloadSettled` for the preferences list, because the list overrides the cached pin and a toggle pressed before it lands is reverted. The volume-control label picker waits out `ant-select-loading` before typing, because the options arrive after the attribute keys query.
+`home.skip` does not hover: the item re-renders as sibling specs churn the data, so hover never saw it stable. The skip button is always in the DOM and disabled while the widget refetches, so the click retries until the item shows `skipped`. `nav.toggleWithShortcut` waits for the `sidenav_pinned` PUT and `nav.reloadSettled` for the preferences list, because the list overrides the cached pin and a toggle pressed before it lands is reverted. The volume-control label options arrive after the attribute keys query, so `pickLabels` types first and waits for the option to render.
 
 ## Sign-out races requests still in flight
 
@@ -268,8 +268,7 @@ has arrived, the same way `drawer.open` retries a swallowed click.
 ## The evaluation window popover ignores Escape
 
 `alerts/create` TC-07 timed out in one full pass and in two of five repeats. The
-evaluation settings popover is an antd `Popover` with `trigger="click"`, and
-neither antd 5.11 nor `@rc-component/trigger` closes it on Escape, so
+evaluation settings popover did not close on Escape, so
 `selectEvaluationTimeframe` left it open. The next click outside usually closed
 it, but when the popover covered the Advanced Options header, that click waited
 on "intercepts pointer events" for the rest of the budget. The driver now closes
@@ -287,9 +286,9 @@ dialog is still open.
 ## The Kafka configuration button drops clicks while loading
 
 `messaging-queues/kafka` TC-01 failed its first attempt in four of 20 CI jobs.
-The health check button passes `loading` to an antd 5.11 `Button` while the
-three onboarding status queries fetch, and a loading antd button ignores clicks
-without being disabled, so Playwright clicks it and nothing opens.
+The health check button is `loading` while the three onboarding status queries
+fetch, and it ignored clicks without being disabled, so Playwright clicked it and
+nothing opened.
 `openHealthCheck` clicks again until the dialog shows.
 
 ## A route handler still fetching when the context closes fails a passed test
@@ -385,12 +384,10 @@ after the seed. Reproduce CI with `--shard=N/10` per shard, not with one long ru
 `alerts/planned-downtime` TC-01 failed all three attempts in 2 of about 15 CI
 runs after planned downtime FGA (#13516). Opening the rule picker starts a
 per-rule `attach` check (~400 ms on CI); until it answers, `AuthZSelect` renders
-each option disabled. antd draws the option as a role-less `div`, so Playwright
-ignores its `aria-disabled` and clicks it anyway, antd drops the click, and the
-trace shows the click landing ~170 ms into the check with no tag after.
-`pickRule` and `antd.pickByName` now match only
-`.ant-select-item-option:not(.ant-select-item-option-disabled)`, so the click
-waits for the check.
+each option disabled. The option was a role-less `div`, so Playwright ignored its
+`aria-disabled` and clicked it anyway, and the trace shows the click landing
+~170 ms into the check with no tag after. `comboboxAt` picks by `role="option"`,
+where Playwright honours `aria-disabled`, so the click waits for the check.
 
 ## A view link applies its filter after its permission check
 

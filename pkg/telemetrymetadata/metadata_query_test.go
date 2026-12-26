@@ -39,6 +39,7 @@ func TestGetFirstSeenFromMetricMetadata(t *testing.T) {
 		instrumentationtest.New().ToProviderSettings(),
 		mockTelemetryStore,
 		flaggertest.New(t),
+		0,
 	)
 
 	lookupKeys := []telemetrytypes.MetricMetadataLookupKey{
@@ -88,7 +89,7 @@ func TestGetFirstSeenFromMetricMetadata(t *testing.T) {
 func TestGetAllValuesExactNameFirst(t *testing.T) {
 	mockTelemetryStore := telemetrystoretest.New(telemetrystore.Config{}, &regexMatcher{})
 	mock := mockTelemetryStore.Mock()
-	metadata := NewTelemetryMetaStore(instrumentationtest.New().ToProviderSettings(), mockTelemetryStore, flaggertest.New(t))
+	metadata := NewTelemetryMetaStore(instrumentationtest.New().ToProviderSettings(), mockTelemetryStore, flaggertest.New(t), 0)
 
 	boolColumns := []cmock.ColumnType{{Name: "1", Type: "UInt8"}}
 	valueColumns := []cmock.ColumnType{{Name: "string_value", Type: "String"}, {Name: "number_value", Type: "Float64"}}

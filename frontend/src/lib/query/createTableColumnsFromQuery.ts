@@ -1,8 +1,5 @@
 import { ReactNode } from 'react';
-import {
-	TableColumnsType as ColumnsType,
-	TableColumnType as ColumnType,
-} from 'antd';
+import type { ResizeTableColumn } from 'components/ResizeTable';
 import {
 	initialClickHouseData,
 	initialFormulaBuilderFormValues,
@@ -50,7 +47,7 @@ export type DynamicColumn = {
 type DynamicColumns = DynamicColumn[];
 
 type CreateTableDataFromQuery = (params: CreateTableDataFromQueryParams) => {
-	columns: ColumnsType<RowData>;
+	columns: ResizeTableColumn<RowData>[];
 	dataSource: RowData[];
 	rowsLength: number;
 };
@@ -656,12 +653,12 @@ export const compareTableColumnValues = (
 const generateTableColumns = (
 	dynamicColumns: DynamicColumns,
 	renderColumnCell?: QueryTableProps['renderColumnCell'],
-): ColumnsType<RowData> => {
-	const columns: ColumnsType<RowData> = dynamicColumns.reduce<
-		ColumnsType<RowData>
+): ResizeTableColumn<RowData>[] => {
+	const columns: ResizeTableColumn<RowData>[] = dynamicColumns.reduce<
+		ResizeTableColumn<RowData>[]
 	>((acc, item) => {
 		const dataIndex = item.id || item.dataIndex;
-		const column: ColumnType<RowData> = {
+		const column: ResizeTableColumn<RowData> = {
 			dataIndex,
 			title: item.title,
 			width: QUERY_TABLE_CONFIG.width,
@@ -763,7 +760,7 @@ export const createTableColumnsFromQuery: CreateTableDataFromQuery = ({
 
 	const columns = generateTableColumns(filledDynamicColumns, renderColumnCell);
 
-	const actionsCell: ColumnType<RowData> | null = renderActionCell
+	const actionsCell: ResizeTableColumn<RowData> | null = renderActionCell
 		? {
 				key: 'actions',
 				title: 'Actions',

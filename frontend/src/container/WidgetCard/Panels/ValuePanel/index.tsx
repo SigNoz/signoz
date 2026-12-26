@@ -1,5 +1,6 @@
+import cx from 'classnames';
 import { memo, useMemo } from 'react';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { Typography } from '@signozhq/ui/typography';
 import { getYAxisFormattedValue } from 'components/Graph/yAxisConfig';
 import ValueGraph from 'components/ValueGraph';
@@ -9,11 +10,8 @@ import ContextMenu, { useCoordinates } from 'periscope/components/ContextMenu';
 import { isBuilderQueryType } from 'lib/query/builderSlot';
 import { EQueryType } from 'types/common/dashboard';
 
-import {
-	TitleContainer,
-	ValueContainer,
-} from 'container/WidgetCard/Panels/ValuePanel/styles';
 import { GridValueComponentProps } from 'container/WidgetCard/Panels/ValuePanel/types';
+import styles from './ValuePanel.module.scss';
 
 function GridValueComponent({
 	data,
@@ -27,10 +25,10 @@ function GridValueComponent({
 }: GridValueComponentProps): JSX.Element {
 	const value = ((data[1] || [])[0] || 0) as number;
 
-	const location = useAppLocation();
+	const pathname = useAppPathname();
 	const gridTitle = useMemo(() => generateGridTitle(title), [title]);
 
-	const isDashboardPage = location.pathname.split('/').length === 3;
+	const isDashboardPage = pathname.split('/').length === 3;
 
 	const {
 		coordinates,
@@ -67,7 +65,7 @@ function GridValueComponent({
 
 	if (data.length === 0) {
 		return (
-			<ValueContainer>
+			<div className={styles.valueContainer}>
 				<Typography
 					variant="paragraph"
 					size="base"
@@ -78,7 +76,7 @@ function GridValueComponent({
 				>
 					No Data
 				</Typography>
-			</ValueContainer>
+			</div>
 		);
 	}
 
@@ -87,7 +85,11 @@ function GridValueComponent({
 
 	return (
 		<>
-			<TitleContainer isDashboardPage={isDashboardPage}>
+			<div
+				className={cx(styles.titleContainer, {
+					[styles.isDashboardPage]: isDashboardPage,
+				})}
+			>
 				<Typography
 					variant="paragraph"
 					size="base"
@@ -98,9 +100,11 @@ function GridValueComponent({
 				>
 					{gridTitle}
 				</Typography>
-			</TitleContainer>
-			<ValueContainer
-				showClickable={enableDrillDown && isQueryTypeBuilder}
+			</div>
+			<div
+				className={cx(styles.valueContainer, {
+					[styles.isClickable]: enableDrillDown && isQueryTypeBuilder,
+				})}
 				onClick={(e): void => {
 					const queryName = (queryResponse?.data?.params as any)?.compositeQuery
 						?.queries[0]?.spec?.name;
@@ -132,7 +136,7 @@ function GridValueComponent({
 							: value.toString()
 					}
 				/>
-			</ValueContainer>
+			</div>
 			<ContextMenu
 				coordinates={coordinates}
 				popoverPosition={popoverPosition}

@@ -1,6 +1,6 @@
-import { type ReactNode } from 'react';
-import { Modal } from 'antd';
+import { isValidElement, type ReactNode, useState } from 'react';
 import { CircleAlert } from '@signozhq/icons';
+import { AlertDialog } from '@signozhq/ui/alert-dialog';
 
 import styles from './DeleteConfirmModal.module.scss';
 
@@ -17,33 +17,50 @@ interface UseDeleteConfirm {
 	confirmDelete: (options: ConfirmDeleteOptions) => void;
 }
 
+// `AlertDialog` takes a string title, callers pass markup.
+function toText(node: ReactNode): string {
+	if (typeof node === 'string' || typeof node === 'number') {
+		return String(node);
+	}
+	if (Array.isArray(node)) {
+		return node.map(toText).join('');
+	}
+	if (isValidElement<{ children?: ReactNode }>(node)) {
+		return toText(node.props.children);
+	}
+	return '';
+}
+
 /**
  * Shared destructive confirmation for deleting dashboards and saved views, so
- * both get the same alert icon, aligned title, danger button, and a working
- * Cancel (antd closes on Cancel as long as we don't override its `onClick`).
+ * both get the same alert icon, title and danger button.
  */
 export function useDeleteConfirm(): UseDeleteConfirm {
-	const [modal, contextHolder] = Modal.useModal();
+	const [options, setOptions] = useState<ConfirmDeleteOptions | null>(null);
+	const [isOpen, setIsOpen] = useState(false);
 
-	const confirmDelete = ({
-		title,
-		content,
-		confirmText = 'Delete',
-		onConfirm,
-	}: ConfirmDeleteOptions): void => {
-		modal.confirm({
-			className: styles.deleteModal,
-			title,
-			content,
-			icon: <CircleAlert className={styles.icon} size="3xl" />,
-			okText: confirmText,
-			okButtonProps: { danger: true },
-			// Returning a promise keeps Delete in a loading state until the action
-			// settles, then antd closes the modal.
-			onOk: () => Promise.resolve(onConfirm()),
-			centered: true,
-		});
+	const confirmDelete = (next: ConfirmDeleteOptions): void => {
+		setOptions(next);
+		setIsOpen(true);
 	};
+
+	const contextHolder = options ? (
+		<AlertDialog
+			open={isOpen}
+			title={toText(options.title).replace(/\s+/g, ' ').trim()}
+			titleIcon={<CircleAlert className={styles.icon} size="xl" />}
+			color="danger"
+			testId="delete-confirm-dialog"
+			confirmText={options.confirmText ?? 'Delete'}
+			onConfirm={async (): Promise<void> => {
+				await options.onConfirm();
+				setIsOpen(false);
+			}}
+			onCancel={(): void => setIsOpen(false)}
+		>
+			{options.content}
+		</AlertDialog>
+	) : null;
 
 	return { contextHolder, confirmDelete };
 }

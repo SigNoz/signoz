@@ -1,5 +1,5 @@
-import { ReactElement } from 'react';
-import { QueryClient, QueryClientProvider } from 'react-query';
+import { ReactElement, StrictMode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
 	MemoryRouter,
 	Route,
@@ -8,6 +8,8 @@ import {
 	useNavigationType,
 } from 'react-router';
 import { act, render, screen, waitFor } from '@testing-library/react';
+import { getGetGlobalConfigQueryKey } from 'api/generated/services/global';
+import type { GetGlobalConfig200 } from 'api/generated/services/sigNoz.schemas';
 import { useListUsersV3 } from 'api/generated/services/users';
 import { SIGNOZ_ADMIN_EMAIL } from 'constants/app';
 import { LOCALSTORAGE } from 'constants/localStorage';
@@ -193,6 +195,7 @@ function createMockAppContext(
 		hostsData: null,
 		isLoggedIn: true,
 		isPreflightLoading: false,
+		isSessionPending: false,
 		org: [{ createdAt: 0, id: 'org-id', displayName: 'Test Org' }],
 		isFetchingUser: false,
 		isFetchingActiveLicense: false,
@@ -544,6 +547,22 @@ describe('PrivateRoute', () => {
 			await assertRedirectsTo(ROUTES.ALL_DASHBOARD);
 		});
 
+		it('should keep the saved route when React repeats the redirect render', async () => {
+			mockLocalStorage[LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT] =
+				ROUTES.ALL_DASHBOARD;
+
+			render(
+				<StrictMode>
+					{buildPrivateRouteTree({
+						initialRoute: ROUTES.LOGIN,
+						appContext: { isLoggedIn: true },
+					})}
+				</StrictMode>,
+			);
+
+			await assertRedirectsTo(ROUTES.ALL_DASHBOARD);
+		});
+
 		it('should replace the login entry when redirecting to the saved route', async () => {
 			mockLocalStorage[LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT] =
 				ROUTES.ALL_DASHBOARD;
@@ -694,6 +713,18 @@ describe('PrivateRoute', () => {
 			await assertRedirectsTo(ROUTES.ALL_DASHBOARD);
 			expect(screen.getByTestId('navigation-type')).toHaveTextContent('REPLACE');
 		});
+	});
+
+	it('should go home when the saved route is the unknown route itself', async () => {
+		const unknownRoute = '/unknown-route-that-does-not-exist';
+		mockLocalStorage[LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT] = unknownRoute;
+
+		renderPrivateRoute({
+			initialRoute: unknownRoute,
+			appContext: { isLoggedIn: true },
+		});
+
+		await assertRedirectsTo(ROUTES.HOME);
 	});
 
 	describe('Workspace Blocked - Trial Expired (Cloud Users)', () => {
@@ -1541,6 +1572,171 @@ describe('PrivateRoute', () => {
 
 			assertStaysOnRoute(ROUTES.HOME);
 		});
+	});
+
+	describe('Pending session', () => {
+		it('should not send a role that has not resolved to the unauthorized page', () => {
+			mockIsCloudUser = true;
+			const pendingContext: Partial<IAppContext> = {
+				isLoggedIn: true,
+				isSessionPending: true,
+				user: createMockUser({ role: USER_ROLES.ANONYMOUS as ROLES }),
+			};
+			const { rerender } = render(
+				buildPrivateRouteTree({
+					initialRoute: ROUTES.LIST_LICENSES,
+					appContext: pendingContext,
+				}),
+			);
+
+			assertStaysOnRoute(ROUTES.LIST_LICENSES);
+			assertRendersChildren();
+
+			rerender(
+				buildPrivateRouteTree({
+					initialRoute: ROUTES.LIST_LICENSES,
+					appContext: {
+						...pendingContext,
+						isSessionPending: false,
+						user: createMockUser({ role: USER_ROLES.VIEWER as ROLES }),
+					},
+				}),
+			);
+
+			assertStaysOnRoute(ROUTES.UN_AUTHORIZED);
+		});
+
+		it('should keep a logged-in user on a public route until the session settles', () => {
+			mockIsCloudUser = true;
+			const { rerender } = render(
+				buildPrivateRouteTree({
+					initialRoute: ROUTES.LOGIN,
+					appContext: { isLoggedIn: true, isSessionPending: true },
+				}),
+			);
+
+			assertStaysOnRoute(ROUTES.LOGIN);
+
+			rerender(
+				buildPrivateRouteTree({
+					initialRoute: ROUTES.LOGIN,
+					appContext: { isLoggedIn: true, isSessionPending: false },
+				}),
+			);
+
+			assertStaysOnRoute(ROUTES.HOME);
+		});
+
+		it('should hold the workspace state redirects until the session settles', () => {
+			mockIsCloudUser = true;
+			const terminated = createMockLicense({ state: LicenseState.TERMINATED });
+			const { rerender } = render(
+				buildPrivateRouteTree({
+					initialRoute: ROUTES.HOME,
+					appContext: {
+						isLoggedIn: true,
+						isSessionPending: true,
+						activeLicense: terminated,
+					},
+				}),
+			);
+
+			assertStaysOnRoute(ROUTES.HOME);
+
+			rerender(
+				buildPrivateRouteTree({
+					initialRoute: ROUTES.HOME,
+					appContext: {
+						isLoggedIn: true,
+						isSessionPending: false,
+						activeLicense: terminated,
+					},
+				}),
+			);
+
+			assertStaysOnRoute(ROUTES.WORKSPACE_ACCESS_RESTRICTED);
+		});
+
+		it('should still redirect an old route while the session is pending', () => {
+			renderPrivateRoute({
+				initialRoute: '/pipelines',
+				appContext: { isLoggedIn: true, isSessionPending: true },
+			});
+
+			assertStaysOnRoute('/logs/pipelines');
+		});
+	});
+
+	describe('Assistant route', () => {
+		it.each([
+			[
+				'stays when the config enables Noz',
+				'https://noz.example.com',
+				'/ai-assistant/new',
+			],
+			['goes home when the config has no Noz', '', ROUTES.HOME],
+		])('waits for the config, then %s', async (_, url, expectedRoute) => {
+			let sendConfig = (): void => {};
+			const held = new Promise<void>((resolve) => {
+				sendConfig = resolve;
+			});
+			server.use(
+				rest.get('*/api/v1/global/config', async (_req, res, ctx) => {
+					await held;
+					return res(
+						ctx.json({ status: 'success', data: { ai_assistant_url: url } }),
+					);
+				}),
+			);
+			queryClient.clear();
+
+			renderPrivateRoute({
+				initialRoute: '/ai-assistant/new',
+				appContext: { isLoggedIn: true },
+			});
+			assertStaysOnRoute('/ai-assistant/new');
+
+			sendConfig();
+			await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+			assertStaysOnRoute(expectedRoute);
+		});
+
+		it.each([
+			[
+				'stays when the refresh enables Noz',
+				'https://noz.example.com',
+				'/ai-assistant/new',
+			],
+			['goes home when the refresh has no Noz', null, ROUTES.HOME],
+		])(
+			'ignores a restored config without Noz, then %s',
+			async (_, url, expectedRoute) => {
+				const config = (assistantUrl: string | null): GetGlobalConfig200 => ({
+					status: 'success',
+					data: {
+						ai_assistant_url: assistantUrl,
+						external_url: '',
+						ingestion_url: '',
+						mcp_url: null,
+					},
+				});
+				queryClient.clear();
+				queryClient.setQueryData(getGetGlobalConfigQueryKey(), config(null), {
+					updatedAt: 1,
+				});
+
+				renderPrivateRoute({
+					initialRoute: '/ai-assistant/new',
+					appContext: { isLoggedIn: true },
+				});
+				assertStaysOnRoute('/ai-assistant/new');
+
+				act(() => {
+					queryClient.setQueryData(getGetGlobalConfigQueryKey(), config(url));
+				});
+				await waitFor(() => assertStaysOnRoute(expectedRoute));
+			},
+		);
 	});
 
 	describe('Role-based Route Access', () => {

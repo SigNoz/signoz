@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useAppNavigate } from 'lib/router/useAppNavigate';
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import {
 	useListAccounts,
 	useListAccountServicesMetadata,
@@ -105,8 +105,8 @@ function ServicesList({
 	if (isLoading) {
 		return (
 			<div className="services-list-loading">
-				<Skeleton active />
-				<Skeleton active />
+				<Skeleton paragraph={{ rows: 5 }} />
+				<Skeleton paragraph={{ rows: 5 }} />
 			</div>
 		);
 	}

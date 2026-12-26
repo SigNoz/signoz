@@ -45,15 +45,6 @@
 	overflow: hidden;
 }
 
-.name {
-	font-weight: var(--paragraph-base-500-font-weight);
-	color: var(--foreground);
-	line-height: var(--paragraph-base-500-line-height);
-	letter-spacing: -0.07px;
-	white-space: nowrap;
-	flex-shrink: 0;
-}
-
 .email {
 	color: var(--l3-foreground-hover);
 	line-height: var(--paragraph-base-400-line-height);

@@ -1,13 +1,10 @@
 /* eslint-disable sonarjs/no-identical-functions */
 import { useEffect, useMemo, useState } from 'react';
 import { Color } from '@signozhq/design-tokens';
-import type { TableColumnsType as ColumnsType } from 'antd';
-import { Card, Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import classNames from 'classnames';
-import ResizeTable from 'components/ResizeTable/ResizeTable';
-import { DataType } from 'container/LogDetailedView/LogDetailedView.types';
 import { CircleArrowDown, CircleArrowRight, Focus } from '@signozhq/icons';
 
 import { MetricsExplorerEventKeys, MetricsExplorerEvents } from '../events';
@@ -122,29 +119,6 @@ function ExpandedView({
 		}));
 	}, [selectedTimeSeries]);
 
-	const columns: ColumnsType<DataType> = useMemo(
-		() => [
-			{
-				title: 'Label',
-				dataIndex: 'label',
-				key: 'label',
-				width: 50,
-				align: 'left',
-				className: 'labels-key',
-			},
-			{
-				title: 'Value',
-				dataIndex: 'value',
-				key: 'value',
-				width: 50,
-				align: 'left',
-				ellipsis: true,
-				className: 'labels-value',
-			},
-		],
-		[],
-	);
-
 	return (
 		<div className="expanded-view">
 			<div className="expanded-view-header">
@@ -164,7 +138,7 @@ function ExpandedView({
 			{/* Show only when space aggregation is completed */}
 			{step === InspectionStep.COMPLETED && (
 				<div className="graph-popover">
-					<Card className="graph-popover-card" size="small">
+					<div className="graph-popover-card">
 						{/* Header */}
 						<div className="graph-popover-row">
 							<Typography
@@ -258,13 +232,13 @@ function ExpandedView({
 								</div>
 							</div>
 						</div>
-					</Card>
+					</div>
 				</div>
 			)}
 			{/* Show only for space aggregated or raw data */}
 			{selectedTimeSeries && step !== InspectionStep.SPACE_AGGREGATION && (
 				<div className="graph-popover">
-					<Card className="graph-popover-card" size="small">
+					<div className="graph-popover-card">
 						{/* Header */}
 						<div className="graph-popover-row">
 							{step !== InspectionStep.COMPLETED && (
@@ -358,13 +332,13 @@ function ExpandedView({
 								</div>
 							</div>
 						</div>
-					</Card>
+					</div>
 				</div>
 			)}
 			{/* Show raw values breakdown only for time aggregated data */}
 			{selectedTimeSeries && step === InspectionStep.SPACE_AGGREGATION && (
 				<div className="graph-popover">
-					<Card className="graph-popover-card" size="small">
+					<div className="graph-popover-card">
 						{/* Header */}
 						<div className="graph-popover-row">
 							<Typography
@@ -448,7 +422,7 @@ function ExpandedView({
 								</div>
 							</div>
 						</div>
-					</Card>
+					</div>
 				</div>
 			)}
 			{/* Labels */}
@@ -463,15 +437,20 @@ function ExpandedView({
 						marginY={4}
 						textOverflow="wrap"
 					>{`${selectedTimeSeries?.title} Labels`}</Typography>
-					<ResizeTable
-						columns={columns}
-						tableLayout="fixed"
-						dataSource={tableData}
-						pagination={false}
-						showHeader={false}
-						scroll={{ y: 600 }}
-						className="labels-table"
-					/>
+					<div className="labels-table">
+						<table>
+							<tbody>
+								{tableData.map(({ label, value }) => (
+									<tr key={label}>
+										<td className="labels-key">{label}</td>
+										<td className="labels-value" title={value}>
+											{value}
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
 				</>
 			)}
 		</div>

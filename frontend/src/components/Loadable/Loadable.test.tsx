@@ -38,4 +38,30 @@ describe('Loadable', () => {
 
 		reactLazySpy.mockRestore();
 	});
+
+	it('should render without the fallback once preloaded', async () => {
+		const LoadableSampleComponent = Loadable(loadSampleComponent);
+		await LoadableSampleComponent.preload();
+
+		render(
+			<Suspense fallback={<div data-testid="loading">Loading...</div>}>
+				<LoadableSampleComponent />
+			</Suspense>,
+		);
+
+		expect(screen.getByTestId('sample-component')).toBeInTheDocument();
+	});
+
+	it('should import once however often it is preloaded, and again after a failure', async () => {
+		const importPath = jest
+			.fn(loadSampleComponent)
+			.mockRejectedValueOnce(new Error('offline'));
+		const LoadableSampleComponent = Loadable(importPath);
+
+		await LoadableSampleComponent.preload();
+		await LoadableSampleComponent.preload();
+		await LoadableSampleComponent.preload();
+
+		expect(importPath).toHaveBeenCalledTimes(2);
+	});
 });

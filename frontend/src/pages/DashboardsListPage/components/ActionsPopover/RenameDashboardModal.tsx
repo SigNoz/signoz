@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useMutation, useQueryClient } from 'react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@signozhq/ui/button';
 import { Dialog } from '@signozhq/ui/dialog';
 import { Input } from '@signozhq/ui/input';
@@ -43,7 +43,7 @@ function RenameDashboardModal({
 		}
 	}, [open, currentName]);
 
-	const { mutate: runRename, isLoading } = useMutation({
+	const { mutate: runRename, isPending: isLoading } = useMutation({
 		mutationFn: () => {
 			const ops: DashboardtypesJSONPatchOperationDTO[] = [
 				{

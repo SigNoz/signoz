@@ -1,7 +1,10 @@
-import { defaultStyles } from '@visx/tooltip';
-
 export const tooltipStyles = {
-	...defaultStyles,
+	position: 'absolute' as const,
+	borderRadius: '3px',
+	fontSize: '14px',
+	boxShadow: '0 1px 2px rgba(33,33,33,0.2)',
+	lineHeight: '1em',
+	pointerEvents: 'none' as const,
 	minWidth: 60,
 	backgroundColor: 'rgba(0,0,0,0.9)',
 	color: 'white',

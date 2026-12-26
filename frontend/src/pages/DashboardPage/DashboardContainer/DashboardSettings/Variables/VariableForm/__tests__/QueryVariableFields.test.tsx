@@ -3,7 +3,7 @@ import { render, waitFor } from 'tests/test-utils';
 
 import QueryVariableFields from '../QueryVariableFields';
 
-jest.mock('components/Editor', () => ({
+jest.mock('components/CodeEditor', () => ({
 	__esModule: true,
 	default: (): JSX.Element => <div />,
 }));

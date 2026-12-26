@@ -1,12 +1,6 @@
 /* eslint-disable sonarjs/cognitive-complexity */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-	CircleCheck,
-	Info,
-	TriangleAlert,
-	Filter,
-	Play,
-} from '@signozhq/icons';
+import { Info, TriangleAlert, Filter, Play } from '@signozhq/icons';
 import {
 	autocompletion,
 	closeCompletion,
@@ -21,9 +15,10 @@ import { Color } from '@signozhq/design-tokens';
 import { copilot } from '@uiw/codemirror-theme-copilot';
 import { githubLight } from '@uiw/codemirror-theme-github';
 import CodeMirror, { EditorView, keymap, Prec } from '@uiw/react-codemirror';
-import { Button, Card, Collapse, Popover, Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import { Button } from '@signozhq/ui/button';
+import { Popover } from '@signozhq/ui/popover';
 import { Badge } from '@signozhq/ui/badge';
-import { Button as SignozButton } from '@signozhq/ui/button';
 import cx from 'classnames';
 import {
 	negationQueryOperatorSuggestions,
@@ -63,11 +58,7 @@ import { getFieldKeySuggestions } from 'api/querySuggestions/getFieldKeySuggesti
 import { getFieldValueSuggestions } from 'api/querySuggestions/getFieldValueSuggestions';
 import type { SignalType } from 'types/api/v5/queryRange';
 
-import {
-	queryExamples,
-	SUGGESTION_FETCH_DEBOUNCE_MS,
-	SUGGESTIONS_SECTION,
-} from './constants';
+import { SUGGESTION_FETCH_DEBOUNCE_MS, SUGGESTIONS_SECTION } from './constants';
 import { ScopeChip } from './ScopeChip/ScopeChip';
 import {
 	combineInitialAndUserExpression,
@@ -79,8 +70,6 @@ import {
 } from './utils';
 
 import './QuerySearch.styles.scss';
-
-const { Panel } = Collapse;
 
 // Custom extension to stop events
 const stopEventsExtension = EditorView.domEventHandlers({
@@ -137,18 +126,18 @@ interface QuerySearchProps {
 }
 
 function QuerySearch({
-	placeholder,
+	placeholder = "Enter your filter query (e.g., http.status_code >= 500 AND service.name = 'frontend')",
 	onChange,
 	queryData,
 	dataSource,
 	onRun,
-	showRunButton,
-	isLoadingQueries,
-	signalSource,
+	showRunButton = false,
+	isLoadingQueries = false,
+	signalSource = '',
 	hardcodedAttributeKeys,
-	showFilterSuggestionsWithoutMetric,
+	showFilterSuggestionsWithoutMetric = false,
 	initialExpression,
-	showScopeChip: showScopeChipProp,
+	showScopeChip: showScopeChipProp = false,
 	metricNamespace,
 	valueSuggestionsOverride,
 }: QuerySearchProps): JSX.Element {
@@ -241,7 +230,7 @@ function QuerySearch({
 		setIsEditorReady(true);
 	}, []);
 
-	const prevQueryDataExpressionRef = useRef<string | undefined>();
+	const prevQueryDataExpressionRef = useRef<string | undefined>(undefined);
 
 	useEffect(
 		() => {
@@ -282,8 +271,6 @@ function QuerySearch({
 		() => dedupeOptionsByLabel(keySuggestions || []),
 		[keySuggestions],
 	);
-
-	const [showExamples] = useState(false);
 
 	const [cursorPos, setCursorPos] = useState({ line: 0, ch: 0 });
 
@@ -749,14 +736,6 @@ function QuerySearch({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		[],
 	);
-
-	const handleExampleClick = (exampleQuery: string): void => {
-		const currentExpression = getCurrentExpression();
-		const newExpression = currentExpression
-			? `${currentExpression} AND ${exampleQuery}`
-			: exampleQuery;
-		updateEditorValue(newExpression);
-	};
 
 	// Helper function to render a badge for the current context mode
 	const renderContextBadge = (): JSX.Element => {
@@ -1661,7 +1640,7 @@ function QuerySearch({
 				>
 					{showScopeChip && <ScopeChip expression={initialExpression ?? ''} />}
 					{isScopedFilter && !showScopeChip ? (
-						<Tooltip title={initialExpression || ''} placement="left">
+						<Tooltip title={initialExpression || ''} side="left">
 							<div
 								className="query-search-initial-scope-label"
 								data-testid="query-search-initial-scope-label"
@@ -1678,7 +1657,7 @@ function QuerySearch({
 					) : null}
 					<Tooltip
 						title={<div data-log-detail-ignore="true">{getTooltipContent()}</div>}
-						placement="left"
+						side="left"
 					>
 						<a
 							href="https://signoz.io/docs/userguide/search-syntax/"
@@ -1735,46 +1714,44 @@ function QuerySearch({
 							data-testid="query-validation-status"
 						>
 							<Popover
-								placement="bottomRight"
-								showArrow={false}
-								content={
-									<div className="query-status-content">
-										<div className="query-status-content-header">
-											<div className="query-validation">
-												<div className="query-validation-errors">
-													{validation.errors.map((error) => (
-														<div key={error.message} className="query-validation-error">
-															<div className="query-validation-error">
-																{error.line}:{error.column} - {error.message}
-															</div>
+								side="bottom"
+								align="end"
+								openOnHover
+								initialFocus={false}
+								nativeButton
+								trigger={
+									<Button
+										variant="ghost"
+										color="secondary"
+										size="sm"
+										icon
+										aria-label="Show query errors"
+									>
+										<TriangleAlert size={14} color={Color.BG_CHERRY_500} />
+									</Button>
+								}
+							>
+								<div className="query-status-content">
+									<div className="query-status-content-header">
+										<div className="query-validation">
+											<div className="query-validation-errors">
+												{validation.errors.map((error) => (
+													<div key={error.message} className="query-validation-error">
+														<div className="query-validation-error">
+															{error.line}:{error.column} - {error.message}
 														</div>
-													))}
-												</div>
+													</div>
+												))}
 											</div>
 										</div>
 									</div>
-								}
-								overlayClassName="query-status-popover"
-							>
-								{validation.isValid ? (
-									<Button
-										type="text"
-										icon={<CircleCheck size="md" />}
-										className="periscope-btn ghost"
-									/>
-								) : (
-									<Button
-										type="text"
-										icon={<TriangleAlert size={14} color={Color.BG_CHERRY_500} />}
-										className="periscope-btn ghost"
-									/>
-								)}
+								</div>
 							</Popover>
 						</div>
 					)}
 				</div>
 				{showRunButton && (
-					<SignozButton
+					<Button
 						variant="solid"
 						color="secondary"
 						size="md"
@@ -1784,50 +1761,9 @@ function QuerySearch({
 						testId="query-search-run-button"
 					>
 						Run
-					</SignozButton>
+					</Button>
 				)}
 			</div>
-
-			{showExamples && (
-				<Card size="small" className="query-examples-card">
-					<Collapse
-						ghost
-						size="small"
-						className="query-examples"
-						defaultActiveKey={[]}
-					>
-						<Panel header="Query Examples" key="1">
-							<div className="query-examples-list">
-								{queryExamples.map((example) => (
-									<div
-										className="query-example-content"
-										key={example.label}
-										onClick={(): void => handleExampleClick(example.query)}
-										role="button"
-										tabIndex={0}
-										onKeyDown={(e): void => {
-											if (e.key === 'Enter' || e.key === ' ') {
-												handleExampleClick(example.query);
-											}
-										}}
-									>
-										<CodeMirror
-											value={example.query}
-											theme={isDarkMode ? copilot : githubLight}
-											extensions={[
-												javascript({ jsx: false, typescript: false }),
-												EditorView.editable.of(false),
-											]}
-											basicSetup={{ lineNumbers: false }}
-											className="query-example-code-mirror"
-										/>
-									</div>
-								))}
-							</div>
-						</Panel>
-					</Collapse>
-				</Card>
-			)}
 
 			{/* {queryContext && (
 				<Card size="small" title="Current Context" className="query-context">
@@ -1875,18 +1811,5 @@ function QuerySearch({
 		</div>
 	);
 }
-
-QuerySearch.defaultProps = {
-	onRun: undefined,
-	showRunButton: false,
-	isLoadingQueries: false,
-	signalSource: '',
-	hardcodedAttributeKeys: undefined,
-	placeholder:
-		"Enter your filter query (e.g., http.status_code >= 500 AND service.name = 'frontend')",
-	showFilterSuggestionsWithoutMetric: false,
-	initialExpression: undefined,
-	showScopeChip: false,
-};
 
 export default QuerySearch;

@@ -1,6 +1,4 @@
-import { Color } from '@signozhq/design-tokens';
-import { Drawer } from 'antd';
-import { useIsDarkMode } from 'hooks/useDarkMode';
+import { Drawer } from '@signozhq/ui/drawer';
 import { AlertRuleStats, AlertRuleTopContributors } from 'types/api/alerts/def';
 
 import TopContributorsRows from './TopContributorsRows';
@@ -16,19 +14,13 @@ function ViewAllDrawer({
 	topContributorsData: AlertRuleTopContributors[];
 	totalCurrentTriggers: AlertRuleStats['totalCurrentTriggers'];
 }): JSX.Element {
-	const isDarkMode = useIsDarkMode();
 	return (
 		<Drawer
+			type="inspector"
+			stack="overlay"
 			open={isViewAllVisible}
-			destroyOnClose
 			onClose={toggleViewAllDrawer}
-			placement="right"
-			width="50%"
-			className="view-all-drawer"
-			style={{
-				overscrollBehavior: 'contain',
-				background: isDarkMode ? Color.BG_INK_400 : Color.BG_VANILLA_100,
-			}}
+			width="wide"
 			title="Viewing All Contributors"
 		>
 			<div

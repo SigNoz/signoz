@@ -1,11 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { ReactNode } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
-import { UPDATE_TIME_INTERVAL } from 'types/actions/globalTime';
-import { GlobalReducer } from 'types/reducer/globalTime';
-import configureStore from 'redux-mock-store';
-import thunk from 'redux-thunk';
+import { setAppTime, watchAppTime } from 'tests/appTime';
 import { TestRouter } from 'tests/router';
 
 import { useExtendTimeWindow } from '../useExtendTimeWindow';
@@ -25,32 +20,18 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
 // Date.now() is far ahead, so it always center-anchors into a custom range).
 const PAST_END_MS = 1_600_003_600_000;
 
-const mockStore = configureStore([thunk]);
-
-function globalTimeState(
-	partial: Pick<GlobalReducer, 'selectedTime' | 'minTime' | 'maxTime'>,
-): GlobalReducer {
-	return {
-		loading: false,
-		isAutoRefreshDisabled: false,
-		selectedAutoRefreshInterval: '',
-		...partial,
-	};
-}
-
-function setup(globalTime: GlobalReducer): {
+function setup(time: Parameters<typeof setAppTime>[0]): {
 	result: { current: ReturnType<typeof useExtendTimeWindow> };
-	store: ReturnType<typeof mockStore>;
+	onApply: ReturnType<typeof watchAppTime>;
 } {
-	const store = mockStore({ globalTime });
+	setAppTime(time);
+	const onApply = watchAppTime();
 	const { result } = renderHook(() => useExtendTimeWindow(), {
 		wrapper: ({ children }: { children: ReactNode }): JSX.Element => (
-			<Provider store={store}>
-				<TestRouter>{children}</TestRouter>
-			</Provider>
+			<TestRouter>{children}</TestRouter>
 		),
 	});
-	return { result, store };
+	return { result, onApply };
 }
 
 describe('useExtendTimeWindow', () => {
@@ -58,39 +39,36 @@ describe('useExtendTimeWindow', () => {
 		mockSafeNavigate.mockClear();
 	});
 
-	it('reports it can extend and dispatches a wider range', () => {
-		const { result, store } = setup(
-			globalTimeState({
-				selectedTime: '30m',
-				minTime: (PAST_END_MS - 30 * MINUTE_MS) * NS_PER_MS,
-				maxTime: PAST_END_MS * NS_PER_MS,
-			}),
-		);
+	it('reports it can extend and applies a wider range', () => {
+		const { result, onApply } = setup({
+			selectedTime: '30m',
+			minTime: (PAST_END_MS - 30 * MINUTE_MS) * NS_PER_MS,
+			maxTime: PAST_END_MS * NS_PER_MS,
+		});
 
 		expect(result.current.canExtend).toBe(true);
 		expect(result.current.actionLabel).toBe('Extend time range');
 
 		act(() => result.current.extend());
 
-		const [action] = store.getActions();
-		expect(action.type).toBe(UPDATE_TIME_INTERVAL);
+		expect(onApply).toHaveBeenCalledTimes(1);
+		const { minTime, maxTime } = onApply.mock.calls[0][0];
+		expect(maxTime - minTime).toBeGreaterThan(30 * MINUTE_MS * NS_PER_MS);
 		expect(mockSafeNavigate).toHaveBeenCalledTimes(1);
 	});
 
 	it('cannot extend past the widest window', () => {
-		const { result, store } = setup(
-			globalTimeState({
-				selectedTime: 'custom',
-				minTime: (PAST_END_MS - 40 * DAY_MS) * NS_PER_MS,
-				maxTime: PAST_END_MS * NS_PER_MS,
-			}),
-		);
+		const { result, onApply } = setup({
+			selectedTime: 'custom',
+			minTime: (PAST_END_MS - 40 * DAY_MS) * NS_PER_MS,
+			maxTime: PAST_END_MS * NS_PER_MS,
+		});
 
 		expect(result.current.canExtend).toBe(false);
 		expect(result.current.actionLabel).toBeNull();
 
 		act(() => result.current.extend());
-		expect(store.getActions()).toHaveLength(0);
+		expect(onApply).not.toHaveBeenCalled();
 		expect(mockSafeNavigate).not.toHaveBeenCalled();
 	});
 });

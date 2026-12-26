@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { UseQueryResult } from 'react-query';
+import { UseQueryResult } from '@tanstack/react-query';
 import { Color } from '@signozhq/design-tokens';
-import { Button, Card, Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
+import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
 import { useNavigateToExplorer } from 'components/CeleryTask/useNavigateToExplorer';
@@ -227,7 +228,7 @@ function StatusCodeBarCharts({
 	const renderCardContent = useCallback(
 		(query: UseQueryResult<SuccessResponse<any>, unknown>): JSX.Element => {
 			if (query.isLoading) {
-				return <Skeleton />;
+				return <Skeleton testId="status-code-bar-chart-skeleton" />;
 			}
 
 			if (query.error) {
@@ -258,7 +259,7 @@ function StatusCodeBarCharts({
 
 	return (
 		<div>
-			<Card bordered className="endpoint-details-card">
+			<div className="endpoint-details-card">
 				<div className="header">
 					<Typography
 						variant="paragraph"
@@ -270,28 +271,27 @@ function StatusCodeBarCharts({
 					>
 						Call response status
 					</Typography>
-					<Button.Group className="views-tabs">
-						<Button
-							value={0}
-							className={currentWidgetInfoIndex === 0 ? 'selected_view tab' : 'tab'}
-							disabled={false}
-							onClick={(): void => setCurrentWidgetInfoIndex(0)}
-						>
-							Number of calls
-						</Button>
-						<Button
-							value={1}
-							className={currentWidgetInfoIndex === 1 ? 'selected_view tab' : 'tab'}
-							onClick={(): void => setCurrentWidgetInfoIndex(1)}
-						>
-							Latency
-						</Button>
-					</Button.Group>
+					<ToggleGroup
+						type="single"
+						variant="outlined"
+						color="secondary"
+						size="md"
+						value={String(currentWidgetInfoIndex)}
+						onChange={(value: string): void => {
+							if (value) {
+								setCurrentWidgetInfoIndex(Number(value));
+							}
+						}}
+						items={[
+							{ value: '0', label: 'Number of calls' },
+							{ value: '1', label: 'Latency' },
+						]}
+					/>
 				</div>
 				<div className="graph-container" ref={graphRef}>
 					{renderCardContent(endPointStatusCodeBarChartsDataQuery)}
 				</div>
-			</Card>
+			</div>
 		</div>
 	);
 }

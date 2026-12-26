@@ -1,14 +1,10 @@
 import { render } from '@testing-library/react';
 import { screen, userEvent, NO_DELAY_USER_EVENT } from 'tests/test-utils';
 import type { ReactElement } from 'react';
-import { QueryClient, QueryClientProvider } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { Provider as ReduxProvider } from 'react-redux';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { useDashboardFetchRequired } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired';
 import { QueryBuilderProvider } from 'providers/QueryBuilder';
-import configureStore from 'redux-mock-store';
-import appStore from 'store';
 import { TestRouter } from 'tests/router';
 
 import ViewPanelModal from '../ViewPanelModal/ViewPanelModal';
@@ -155,11 +151,9 @@ const renderHarness = (): void => {
 	render(
 		<TestRouter initialRoute="/dashboard/dash-1">
 			<QueryClientProvider client={new QueryClient()}>
-				<ReduxProvider store={configureStore([])(appStore.getState())}>
-					<QueryBuilderProvider>
-						<Harness />
-					</QueryBuilderProvider>
-				</ReduxProvider>
+				<QueryBuilderProvider>
+					<Harness />
+				</QueryBuilderProvider>
 			</QueryClientProvider>
 		</TestRouter>,
 	);
@@ -175,13 +169,13 @@ describe('View modal, PromQL panels', () => {
 		renderHarness();
 
 		await user.click(screen.getByTestId('open-a'));
-		expect(screen.getByTestId('promql-query-input')).toHaveValue(
+		expect(screen.getByTestId('promql-query-input-field')).toHaveValue(
 			'up{job="alpha"}',
 		);
 
 		await user.click(screen.getByTestId('close'));
 		await user.click(screen.getByTestId('open-b'));
-		expect(screen.getByTestId('promql-query-input')).toHaveValue(
+		expect(screen.getByTestId('promql-query-input-field')).toHaveValue(
 			'up{job="bravo"}',
 		);
 	});

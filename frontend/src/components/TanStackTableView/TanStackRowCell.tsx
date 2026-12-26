@@ -2,10 +2,11 @@ import type { MouseEvent, ReactNode } from 'react';
 import { memo } from 'react';
 import type { Cell } from '@tanstack/react-table';
 import { flexRender } from '@tanstack/react-table';
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import cx from 'classnames';
 
 import { useShouldShowCellSkeleton } from './TanStackTableStateContext';
+import { isSkeletonRow } from './utils';
 
 import tableStyles from './TanStackTable.module.scss';
 import skeletonStyles from './TanStackTableSkeleton.module.scss';
@@ -15,6 +16,10 @@ export type TanStackRowCellProps<TData> = {
 	hasSingleColumn: boolean;
 	isLastCell: boolean;
 	hasHovered: boolean;
+	/** `isActive`, `isExpanded` and `canExpand` reach the cell through its context; here they only invalidate the memo. */
+	isActive: boolean;
+	isExpanded: boolean;
+	canExpand: boolean;
 	rowData: TData;
 	onClick: (event: MouseEvent<HTMLTableCellElement>) => void;
 	renderRowActions?: (row: TData) => ReactNode;
@@ -29,7 +34,9 @@ function TanStackRowCellInner<TData>({
 	onClick,
 	renderRowActions,
 }: TanStackRowCellProps<TData>): JSX.Element {
-	const showSkeleton = useShouldShowCellSkeleton();
+	const isTableLoading = useShouldShowCellSkeleton();
+	// The loading state reaches the cells an effect later than the placeholder rows.
+	const showSkeleton = isTableLoading || isSkeletonRow(rowData);
 
 	return (
 		<td
@@ -39,11 +46,12 @@ function TanStackRowCellInner<TData>({
 			onClick={showSkeleton ? undefined : onClick}
 		>
 			{showSkeleton ? (
-				<Skeleton.Input
-					active
-					size="small"
+				<div
 					className={skeletonStyles.cellSkeleton}
-				/>
+					data-testid="tanstack-cell-skeleton"
+				>
+					<Skeleton.Input size="sm" />
+				</div>
 			) : (
 				flexRender(cell.column.columnDef.cell, cell.getContext())
 			)}
@@ -69,10 +77,16 @@ function areTanStackRowCellPropsEqual<TData>(
 	return (
 		prev.cell.id === next.cell.id &&
 		prev.cell.column.id === next.cell.column.id &&
+		prev.cell.column.columnDef.cell === next.cell.column.columnDef.cell &&
 		Object.is(prev.cell.getValue(), next.cell.getValue()) &&
 		prev.hasSingleColumn === next.hasSingleColumn &&
 		prev.isLastCell === next.isLastCell &&
+		prev.cell.column.columnDef === next.cell.column.columnDef &&
+		prev.cell.row.index === next.cell.row.index &&
 		prev.hasHovered === next.hasHovered &&
+		prev.isActive === next.isActive &&
+		prev.isExpanded === next.isExpanded &&
+		prev.canExpand === next.canExpand &&
 		prev.onClick === next.onClick &&
 		prev.renderRowActions === next.renderRowActions &&
 		prev.rowData === next.rowData

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useDispatch, useSelector } from 'react-redux';
+import Col from 'periscope/components/Col/Col';
+import Row from 'periscope/components/Row/Row';
+import { useAppTimeRange } from 'store/globalTime/appTimeHooks';
+import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { useAppParams } from 'lib/router/useAppParams';
 import logEvent from 'api/common/logEvent';
@@ -27,12 +29,9 @@ import { navigate } from 'lib/router/navigation';
 import { OnClickPluginOpts } from 'lib/uPlotLib/plugins/onClickPlugin';
 import { defaultTo } from 'lodash-es';
 import { useAppContext } from 'providers/App/App';
-import { UpdateTimeInterval } from 'store/actions';
-import { AppState } from 'store/reducers';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { isModifierKeyPressed } from 'utils/app';
 import { openInNewTab } from 'utils/navigation';
 import { secondsToMilliseconds } from 'utils/timeUtils';
@@ -44,14 +43,14 @@ import {
 	errorPercentage,
 	operationPerSec,
 } from '../MetricsPageQueries/OverviewQueries';
-import { Col, ColApDexContainer, ColErrorContainer, Row } from '../styles';
+import styles from '../MetricsApplication.module.scss';
 import ApDex from './Overview/ApDex';
 import GraphControlsPanel from './Overview/GraphControlsPanel/GraphControlsPanel';
 import ServiceOverview from './Overview/ServiceOverview';
 import TopLevelOperation from './Overview/TopLevelOperations';
 import TopOperation from './Overview/TopOperation';
 import TopOperationMetrics from './Overview/TopOperationMetrics';
-import { Button, Card } from './styles';
+import { PaddedCard, ViewTracesButton } from '../Cards';
 import {
 	generateExplorerPath,
 	handleNonInQueryRange,
@@ -65,9 +64,7 @@ function Application(): JSX.Element {
 	const { servicename: encodedServiceName } = useAppParams<'servicename'>();
 	const servicename = decodeURIComponent(encodedServiceName || '');
 
-	const { maxTime, minTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
+	const { maxTime, minTime } = useAppTimeRange();
 
 	const [selectedTimeStamp, setSelectedTimeStamp] = useState<number>(0);
 	const { search, pathname } = useAppLocation();
@@ -85,7 +82,6 @@ function Application(): JSX.Element {
 
 	const onGraphClickHandler = useGraphClickHandler(handleSetTimeStamp);
 
-	const dispatch = useDispatch();
 	const handleGraphClick = useCallback(
 		(type: string): OnClickPluginOpts['onClick'] =>
 			(xValue, yValue, mouseX, mouseY): Promise<void> =>
@@ -126,7 +122,7 @@ function Application(): JSX.Element {
 			}),
 		// the time range is part of the key, so without this every window change blanks the
 		// operations list and the widgets below are rebuilt with an empty `operation in []`
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 	});
 
 	const selectedTraceTags: string = JSON.stringify(
@@ -215,10 +211,10 @@ function Application(): JSX.Element {
 			navigate(generatedUrl);
 
 			if (startTimestamp !== endTimestamp) {
-				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
+				updateTimeInterval('custom', [startTimestamp, endTimestamp]);
 			}
 		},
-		[dispatch, pathname, urlQuery],
+		[pathname, urlQuery],
 	);
 
 	/**
@@ -304,7 +300,7 @@ function Application(): JSX.Element {
 
 	return (
 		<>
-			<Row gutter={24}>
+			<Row className={styles.row} gutter={24}>
 				<Col span={12}>
 					<ServiceOverview
 						onDragSelect={onDragSelect}
@@ -318,9 +314,7 @@ function Application(): JSX.Element {
 				</Col>
 
 				<Col span={12}>
-					<Button
-						type="default"
-						size="small"
+					<ViewTracesButton
 						id="Rate_button"
 						onClick={onViewTracePopupClick({
 							servicename,
@@ -330,9 +324,7 @@ function Application(): JSX.Element {
 							stepInterval,
 							safeNavigate,
 						})}
-					>
-						View Traces
-					</Button>
+					/>
 					<TopLevelOperation
 						handleGraphClick={handleGraphClick}
 						onDragSelect={onDragSelect}
@@ -345,12 +337,10 @@ function Application(): JSX.Element {
 					/>
 				</Col>
 			</Row>
-			<Row gutter={24}>
+			<Row className={styles.row} gutter={24}>
 				<Col span={12}>
-					<ColApDexContainer>
-						<Button
-							type="default"
-							size="small"
+					<Col className={styles.colApDex}>
+						<ViewTracesButton
 							id="ApDex_button"
 							onClick={onViewTracePopupClick({
 								servicename,
@@ -360,17 +350,15 @@ function Application(): JSX.Element {
 								stepInterval,
 								safeNavigate,
 							})}
-						>
-							View Traces
-						</Button>
+						/>
 						<ApDex
 							handleGraphClick={handleGraphClick}
 							onDragSelect={onDragSelect}
 							topLevelOperationsRoute={topLevelOperationsRoute}
 							tagFilterItems={tagFilterItems}
 						/>
-					</ColApDexContainer>
-					<ColErrorContainer>
+					</Col>
+					<Col className={styles.colError}>
 						<GraphControlsPanel
 							id="Error_button"
 							onViewLogsClick={onErrorTrackHandler(
@@ -394,13 +382,13 @@ function Application(): JSX.Element {
 							opName="Error"
 							topLevelOperationsIsLoading={topLevelOperationsIsLoading}
 						/>
-					</ColErrorContainer>
+					</Col>
 				</Col>
 
 				<Col span={12}>
-					<Card>
+					<PaddedCard>
 						{isSpanMetricEnabled ? <TopOperationMetrics /> : <TopOperation />}{' '}
-					</Card>
+					</PaddedCard>
 				</Col>
 			</Row>
 		</>

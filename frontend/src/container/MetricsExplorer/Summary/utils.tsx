@@ -1,24 +1,37 @@
 import { Color } from '@signozhq/design-tokens';
-import { Tooltip } from 'antd';
-import { TableColumnType as ColumnType } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import {
 	MetricsexplorertypesStatDTO,
 	MetricsexplorertypesTreemapEntryDTO,
 	MetricsexplorertypesTreemapModeDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { Filter } from 'api/v5/v5';
+import type { TableColumnDef } from 'components/TanStackTableView';
 import { getUniversalNameFromMetricUnit } from 'components/YAxisUnitSelector/utils';
 
 import MetricNameSearch from './MetricNameSearch';
 import MetricTypeViewRenderer from './MetricTypeViewRenderer';
 import { MetricsListItemRowData, TreemapTile } from './types';
 
+const STATIC_COLUMN: Pick<
+	TableColumnDef<MetricsListItemRowData>,
+	'enableMove' | 'enableResize' | 'enableRemove' | 'canBeHidden' | 'enableSort'
+> = {
+	enableMove: false,
+	enableResize: false,
+	enableRemove: false,
+	canBeHidden: false,
+	enableSort: false,
+};
+
 export const getMetricsTableColumns = (
 	queryFilterExpression: Filter,
 	onFilterChange: (expression: string) => void,
-): ColumnType<MetricsListItemRowData>[] => [
+): TableColumnDef<MetricsListItemRowData>[] => [
 	{
-		title: (
+		...STATIC_COLUMN,
+		id: 'metric_name',
+		header: (): React.ReactNode => (
 			<div className="metric-name-column-header">
 				<span className="metric-name-column-header-text">METRIC</span>
 				<MetricNameSearch
@@ -27,23 +40,24 @@ export const getMetricsTableColumns = (
 				/>
 			</div>
 		),
-		dataIndex: 'metric_name',
-		width: 400,
-		sorter: false,
-		render: (value: string): React.ReactNode => (
-			<div className="metric-name-column-value">{value}</div>
+		width: { default: '28%', min: 280 },
+		cell: ({ row }): React.ReactNode => (
+			<div className="metric-name-column-value">{row.metric_name}</div>
 		),
 	},
 	{
-		title: 'DESCRIPTION',
-		dataIndex: 'description',
-		width: 400,
-		render: (value: string): React.ReactNode => (
-			<div className="metric-description-column-value">{value}</div>
+		...STATIC_COLUMN,
+		id: 'description',
+		header: 'DESCRIPTION',
+		width: { default: '28%', min: 280 },
+		cell: ({ row }): React.ReactNode => (
+			<div className="metric-description-column-value">{row.description}</div>
 		),
 	},
 	{
-		title: (
+		...STATIC_COLUMN,
+		id: 'metric_type',
+		header: (): React.ReactNode => (
 			<div className="metric-type-column-header">
 				<span className="metric-type-column-header-text">TYPE</span>
 				{/* <MetricTypeSearch
@@ -52,26 +66,31 @@ export const getMetricsTableColumns = (
 				/> */}
 			</div>
 		),
-		dataIndex: 'metric_type',
-		sorter: false,
-		width: 150,
+		width: { default: '11%', min: 150 },
+		cell: ({ row }): React.ReactNode => row.metric_type,
 	},
 	{
-		title: 'UNIT',
-		dataIndex: 'unit',
-		width: 150,
+		...STATIC_COLUMN,
+		id: 'unit',
+		header: 'UNIT',
+		width: { default: '11%', min: 150 },
+		cell: ({ row }): React.ReactNode => row.unit,
 	},
 	{
-		title: 'SAMPLES',
-		dataIndex: MetricsexplorertypesTreemapModeDTO.samples,
-		width: 150,
-		sorter: true,
+		...STATIC_COLUMN,
+		id: MetricsexplorertypesTreemapModeDTO.samples,
+		header: 'SAMPLES',
+		width: { default: '11%', min: 150 },
+		enableSort: true,
+		cell: ({ row }): React.ReactNode => row.samples,
 	},
 	{
-		title: 'TIME SERIES',
-		dataIndex: MetricsexplorertypesTreemapModeDTO.timeseries,
-		width: 150,
-		sorter: true,
+		...STATIC_COLUMN,
+		id: MetricsexplorertypesTreemapModeDTO.timeseries,
+		header: 'TIME SERIES',
+		width: { default: '11%', min: 150, ignoreLastColumnFill: true },
+		enableSort: true,
+		cell: ({ row }): React.ReactNode => row.timeseries,
 	},
 ];
 
@@ -123,13 +142,15 @@ export const formatDataForMetricsTable = (
 		key: metric.metricName,
 		metric_name: (
 			<ValidateRowValueWrapper value={metric.metricName}>
-				<Tooltip title={metric.metricName}>{metric.metricName}</Tooltip>
+				<Tooltip title={metric.metricName}>
+					<span>{metric.metricName}</span>
+				</Tooltip>
 			</ValidateRowValueWrapper>
 		),
 		description: (
 			<ValidateRowValueWrapper value={metric.description}>
-				<Tooltip className="description-tooltip" title={metric.description}>
-					{metric.description}
+				<Tooltip title={metric.description}>
+					<span className="description-tooltip">{metric.description}</span>
 				</Tooltip>
 			</ValidateRowValueWrapper>
 		),
@@ -146,9 +167,11 @@ export const formatDataForMetricsTable = (
 				<Tooltip
 					title={metric[MetricsexplorertypesTreemapModeDTO.samples].toLocaleString()}
 				>
-					{formatNumberIntoHumanReadableFormat(
-						metric[MetricsexplorertypesTreemapModeDTO.samples],
-					)}
+					<span>
+						{formatNumberIntoHumanReadableFormat(
+							metric[MetricsexplorertypesTreemapModeDTO.samples],
+						)}
+					</span>
 				</Tooltip>
 			</ValidateRowValueWrapper>
 		),
@@ -161,9 +184,11 @@ export const formatDataForMetricsTable = (
 						MetricsexplorertypesTreemapModeDTO.timeseries
 					].toLocaleString()}
 				>
-					{formatNumberIntoHumanReadableFormat(
-						metric[MetricsexplorertypesTreemapModeDTO.timeseries],
-					)}
+					<span>
+						{formatNumberIntoHumanReadableFormat(
+							metric[MetricsexplorertypesTreemapModeDTO.timeseries],
+						)}
+					</span>
 				</Tooltip>
 			</ValidateRowValueWrapper>
 		),

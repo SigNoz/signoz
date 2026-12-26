@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { getActiveBuilder } from 'lib/query/builderSlot';
-import { Button, Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import WarningPopover from 'components/WarningPopover/WarningPopover';
 import { PANEL_TYPES } from 'constants/queryBuilder';
@@ -59,8 +60,11 @@ function TraceOperatorSection({
 				}
 			>
 				<Button
-					className="add-trace-operator-button periscope-btn"
-					icon={<DraftingCompass size={16} />}
+					variant="outlined"
+					color="secondary"
+					size="md"
+					testId="add-trace-operator-button"
+					prefix={<DraftingCompass size={16} />}
 					onClick={(): void => addTraceOperator?.()}
 				>
 					<div className="qb-trace-operator-button-container-text">
@@ -104,21 +108,29 @@ export default function QueryFooter({
 			<div className="qb-footer-container">
 				{showAddQuery && (
 					<div className="qb-add-new-query">
-						<Tooltip
-							title={
-								addQueryDisabledReason ?? (
-									<div style={{ textAlign: 'center' }}>Add New Query</div>
-								)
-							}
-						>
-							<Button
-								className="add-new-query-button periscope-btn "
-								data-testid="add-new-query-button"
-								icon={<Plus size={16} />}
-								onClick={addNewBuilderQuery}
-								disabled={isAddQueryDisabled}
-							/>
-						</Tooltip>
+						<div className="qb-add-new-query-button">
+							<Tooltip
+								title={
+									addQueryDisabledReason ?? (
+										<div style={{ textAlign: 'center' }}>Add New Query</div>
+									)
+								}
+							>
+								<Button
+									variant="outlined"
+									color="secondary"
+									size="md"
+									testId="add-new-query-button"
+									icon
+									aria-label="Add New Query"
+									onClick={addNewBuilderQuery}
+									disabled={isAddQueryDisabled}
+									disabledTooltip={undefined}
+								>
+									<Plus size={16} />
+								</Button>
+							</Tooltip>
+						</div>
 					</div>
 				)}
 
@@ -148,11 +160,14 @@ export default function QueryFooter({
 							}
 						>
 							<Button
-								className="add-formula-button periscope-btn "
-								data-testid="add-formula-button"
-								icon={<Sigma size={16} />}
+								variant="outlined"
+								color="secondary"
+								size="md"
+								testId="add-formula-button"
+								prefix={<Sigma size={16} />}
 								onClick={addNewFormula}
 								disabled={isAddFormulaDisabled}
+								disabledTooltip={undefined}
 							>
 								Add Formula
 							</Button>

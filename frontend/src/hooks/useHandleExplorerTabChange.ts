@@ -7,6 +7,7 @@ import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource } from 'types/common/queryBuilder';
 
 import { useGetSavedViewParams } from './saveViews/useGetSavedViewParams';
+import { useGetCurrentQuery } from './queryBuilder/useGetCurrentQuery';
 import { useQueryBuilder } from './queryBuilder/useQueryBuilder';
 
 export interface ICurrentQueryData {
@@ -29,19 +30,19 @@ export const useHandleExplorerTabChange = (): {
 	) => void;
 } => {
 	const {
-		currentQuery,
 		panelType,
 		redirectWithQueryBuilderData,
 		updateAllQueriesOperators,
 		updateQueriesData,
 	} = useQueryBuilder();
+	const getCurrentQuery = useGetCurrentQuery();
 
 	const { viewKey } = useGetSavedViewParams();
 
 	const getUpdateQuery = useCallback(
 		(newPanelType: PANEL_TYPES): Query => {
 			let query = updateAllQueriesOperators(
-				currentQuery,
+				getCurrentQuery(),
 				newPanelType,
 				DataSource.TRACES,
 			);
@@ -59,7 +60,7 @@ export const useHandleExplorerTabChange = (): {
 
 			return query;
 		},
-		[currentQuery, updateAllQueriesOperators, updateQueriesData],
+		[getCurrentQuery, updateAllQueriesOperators, updateQueriesData],
 	);
 
 	//TODO: this util is used not just to change explorer tab but also

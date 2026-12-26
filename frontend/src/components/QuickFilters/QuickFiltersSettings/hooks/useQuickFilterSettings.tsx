@@ -58,7 +58,7 @@ const useQuickFilterSettings = ({
 	);
 	const { notifications } = useNotifications();
 
-	const { mutate: updateCustomFilters, isLoading: isUpdatingCustomFilters } =
+	const { mutate: updateCustomFilters, isPending: isUpdatingCustomFilters } =
 		useUpdateQuickFilters({
 			mutation: {
 				onSuccess: () => {
@@ -69,13 +69,11 @@ const useQuickFilterSettings = ({
 					});
 					notifications.success({
 						message: 'Quick filters updated successfully',
-						placement: 'bottomRight',
 					});
 				},
 				onError: (error) => {
 					notifications.error({
 						message: error.message || SOMETHING_WENT_WRONG,
-						placement: 'bottomRight',
 					});
 				},
 			},

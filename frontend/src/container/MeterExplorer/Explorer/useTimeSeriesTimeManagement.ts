@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { useDispatch } from 'react-redux';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { updateTimeInterval } from 'store/globalTime/globalTimeStore';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { QueryParams } from 'constants/query';
 import {
 	CustomTimeType,
@@ -11,7 +10,6 @@ import useUrlQuery from 'hooks/useUrlQuery';
 import GetMinMax from 'lib/getMinMax';
 import getTimeString from 'lib/getTimeString';
 import { navigate } from 'lib/router/navigation';
-import { UpdateTimeInterval } from 'store/actions';
 import { getTimeRange } from 'utils/getTimeRange';
 
 interface UseTimeSeriesTimeManagementProps {
@@ -31,9 +29,8 @@ export function useTimeSeriesTimeManagement({
 	maxTime,
 	minTime,
 }: UseTimeSeriesTimeManagementProps): UseTimeSeriesTimeManagementResult {
-	const dispatch = useDispatch();
 	const urlQuery = useUrlQuery();
-	const location = useAppLocation();
+	const pathname = useAppPathname();
 
 	const [minTimeScale, setMinTimeScale] = useState<number>();
 	const [maxTimeScale, setMaxTimeScale] = useState<number>();
@@ -50,7 +47,7 @@ export function useTimeSeriesTimeManagement({
 			const endTimestamp = Math.trunc(end);
 
 			if (startTimestamp !== endTimestamp) {
-				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
+				updateTimeInterval('custom', [startTimestamp, endTimestamp]);
 			}
 
 			const { maxTime, minTime } = GetMinMax('custom', [
@@ -61,10 +58,10 @@ export function useTimeSeriesTimeManagement({
 			urlQuery.set(QueryParams.startTime, minTime.toString());
 			urlQuery.set(QueryParams.endTime, maxTime.toString());
 			urlQuery.delete(QueryParams.relativeTime);
-			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
 			navigate(generatedUrl);
 		},
-		[dispatch, location.pathname, urlQuery],
+		[pathname, urlQuery],
 	);
 
 	const handleBackNavigation = useCallback((): void => {
@@ -76,16 +73,14 @@ export function useTimeSeriesTimeManagement({
 		) as CustomTimeType;
 
 		if (relativeTime) {
-			dispatch(UpdateTimeInterval(relativeTime));
+			updateTimeInterval(relativeTime);
 		} else if (startTime && endTime && startTime !== endTime) {
-			dispatch(
-				UpdateTimeInterval('custom', [
-					parseInt(getTimeString(startTime), 10),
-					parseInt(getTimeString(endTime), 10),
-				]),
-			);
+			updateTimeInterval('custom', [
+				parseInt(getTimeString(startTime), 10),
+				parseInt(getTimeString(endTime), 10),
+			]);
 		}
-	}, [dispatch]);
+	}, []);
 
 	useEffect(() => {
 		window.addEventListener('popstate', handleBackNavigation);

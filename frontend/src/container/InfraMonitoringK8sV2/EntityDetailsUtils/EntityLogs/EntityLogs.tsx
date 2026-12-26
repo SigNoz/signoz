@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useRef } from 'react';
-import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
-import { Card } from 'antd';
+import { ESTIMATED_LOG_HEIGHT } from 'components/Logs/constants';
+import type { VirtualListHandle } from 'components/VirtualList/types';
+import VirtualList from 'components/VirtualList/VirtualList';
 import LogDetail from 'components/LogDetail';
 import RawLogView from 'components/Logs/RawLogView';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
@@ -60,7 +61,7 @@ function EntityLogsContent({
 	category,
 }: Omit<Props, 'initialExpression'>): JSX.Element {
 	const { timeRange } = useEntityDetailsTime();
-	const virtuosoRef = useRef<VirtuosoHandle>(null);
+	const listRef = useRef<VirtualListHandle>(null);
 
 	const { safeNavigate } = useSafeNavigate();
 
@@ -147,7 +148,7 @@ function EntityLogsContent({
 
 	const handleScrollToLog = useScrollToLog({
 		logs,
-		virtuosoRef,
+		listRef,
 	});
 
 	const { updateAllQueriesOperators } = useQueryBuilder();
@@ -219,8 +220,8 @@ function EntityLogsContent({
 		[activeLog, handleSetActiveLog, handleCloseLogDetail],
 	);
 
-	const renderFooter = useCallback(
-		(): JSX.Element | null => (
+	const footer = useMemo(
+		() => (
 			<>
 				{isFetchingNextPage ? (
 					<div className={styles.logsLoadingSkeleton}> Loading more logs ... </div>
@@ -234,25 +235,21 @@ function EntityLogsContent({
 
 	const renderContent = useMemo(
 		() => (
-			<Card bordered={false} className={styles.listCard}>
-				<OverlayScrollbar isVirtuoso>
-					<Virtuoso
-						data-testid="entity-logs-virtuoso-scroller"
-						key="entity-logs-virtuoso"
-						ref={virtuosoRef}
+			<div className={styles.listCard}>
+				<OverlayScrollbar isVirtual>
+					<VirtualList
+						data-testid="entity-logs-scroller"
+						ref={listRef}
 						data={logs}
-						endReached={loadMoreLogs}
-						totalCount={logs.length}
+						onEndReached={loadMoreLogs}
+						estimatedItemSize={ESTIMATED_LOG_HEIGHT.raw}
 						itemContent={getItemContent}
-						overscan={200}
-						components={{
-							Footer: renderFooter,
-						}}
+						footer={footer}
 					/>
 				</OverlayScrollbar>
-			</Card>
+			</div>
 		),
-		[logs, loadMoreLogs, getItemContent, renderFooter],
+		[logs, loadMoreLogs, getItemContent, footer],
 	);
 
 	const showInitialLoading = isLoading || (isFetching && logs.length === 0);

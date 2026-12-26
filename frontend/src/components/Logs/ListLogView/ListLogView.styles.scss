@@ -154,11 +154,6 @@
 	border: 1px solid var(--l1-border);
 	background: var(--l2-background);
 	box-shadow: 0px 0px 8px 0px rgba(0, 0, 0, 0.1);
-
-	.ant-btn-default {
-		border: none;
-		box-shadow: none;
-	}
 }
 
 .dark {
@@ -166,4 +161,8 @@
 	.log-field-key-colon {
 		color: rgba(255, 255, 255, 0.45);
 	}
+}
+
+.log-selected-field-name {
+	color: var(--bg-robin-400);
 }

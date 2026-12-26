@@ -82,7 +82,7 @@ test.describe('Alert details', () => {
 			alerts.details.menuItem('Delete').click(),
 		]);
 
-		await expect(page).toHaveURL(new RegExp(`${ALERTS_LIST_PATH}$`));
+		await expect(page).toHaveURL(new RegExp(`${ALERTS_LIST_PATH}(\\?|$)`));
 		await alerts.shell.goto({ query: nameContains(name) });
 		await expect(alerts.list.ruleName(name, { exact: true })).toHaveCount(0);
 	});
@@ -103,7 +103,7 @@ test.describe('Alert details', () => {
 		await expect(breadcrumb).toContainText(alertHistory.ruleId);
 
 		await alerts.shell.crumb('Alert Rules').click();
-		await expect(page).toHaveURL(new RegExp(`${ALERTS_LIST_PATH}$`));
+		await expect(page).toHaveURL(new RegExp(`${ALERTS_LIST_PATH}(\\?|$)`));
 	});
 
 	test('TC-05 the copy-link button copies the current URL', async ({

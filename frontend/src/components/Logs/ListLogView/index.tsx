@@ -1,5 +1,4 @@
-import { memo, useCallback, useMemo } from 'react';
-import { blue } from '@ant-design/colors';
+import { CSSProperties, memo, useCallback, useMemo } from 'react';
 import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
 import { VIEW_TYPES } from 'components/LogDetail/constants';
@@ -17,6 +16,7 @@ import { useTimezone } from 'providers/Timezone';
 // interfaces
 import { IField } from 'types/api/logs/fields';
 import { ILog } from 'types/api/logs/log';
+import { getActiveLogBackgroundColor } from 'utils/logs';
 import { coerceToString, isScalarFieldValue } from 'utils/stringUtils';
 
 // components
@@ -25,7 +25,7 @@ import LogLinesActionButtons from '../LogLinesActionButtons/LogLinesActionButton
 import LogStateIndicator from '../LogStateIndicator/LogStateIndicator';
 import { getLogIndicatorType } from '../LogStateIndicator/utils';
 // styles
-import { Container, LogContainer, LogText } from './styles';
+import styles from './ListLogView.module.scss';
 
 import './ListLogView.styles.scss';
 
@@ -59,11 +59,13 @@ function LogGeneralField({
 				{fieldKey}
 			</p>
 			<span className={cx('log-field-key-colon', fontSize)}>&nbsp;:&nbsp;</span>
-			<LogText
+			<div
 				dangerouslySetInnerHTML={html}
-				className={cx('log-value', fontSize)}
+				className={cx(styles.logText, 'log-value', fontSize, {
+					[styles.logTextClamped]: linesPerRow > 1,
+				})}
+				style={{ '--log-lines-per-row': linesPerRow } as CSSProperties}
 				title={fieldValue}
-				linesPerRow={linesPerRow > 1 ? linesPerRow : undefined}
 			/>
 		</div>
 	);
@@ -85,8 +87,7 @@ function LogSelectedField({
 			textOverflow="wrap"
 		>
 			<span
-				style={{ color: blue[4] }}
-				className={cx('selected-log-field-key', fontSize)}
+				className={cx('selected-log-field-key log-selected-field-name', fontSize)}
 			>
 				{fieldKey}
 			</span>
@@ -148,7 +149,7 @@ function ListLogView({
 	selectedFields,
 	onSetActiveLog,
 	onAddToQuery,
-	activeLog,
+	activeLog = null,
 	linesPerRow,
 	fontSize,
 	isActiveLog,
@@ -207,85 +208,89 @@ function ListLogView({
 
 	return (
 		<>
-			<Container
+			<div
+				className={cx(styles.card, 'log-card')}
 				data-testid={`logs-list-row-${logData.id}`}
-				$isActiveLog={isHighlighted || activeLog?.id === logData.id}
-				$isDarkMode={isDarkMode}
-				$logType={logType}
+				data-active={isHighlighted || activeLog?.id === logData.id}
+				data-font-size={fontSize}
+				style={
+					{
+						'--log-active-background': getActiveLogBackgroundColor(
+							isDarkMode,
+							logType,
+						),
+					} as CSSProperties
+				}
 				onClick={handleDetailedView}
-				fontSize={fontSize}
 			>
-				<div className="log-line">
-					<LogStateIndicator
-						fontSize={fontSize}
-						severityText={logData.severity_text}
-						severityNumber={logData.severity_number}
-					/>
-					<div className="log-line-content">
-						<LogContainer fontSize={fontSize}>
-							{updatedSelecedFields.some((field) => field.name === 'body') && (
-								<LogGeneralField
-									fieldKey="Log"
-									fieldValue={getBodyDisplay(logData.body)}
-									linesPerRow={linesPerRow}
-									fontSize={fontSize}
-								/>
-							)}
-							{flattenLogData.stream && (
-								<LogGeneralField
-									fieldKey="Stream"
-									fieldValue={flattenLogData.stream}
-									fontSize={fontSize}
-								/>
-							)}
-							{updatedSelecedFields.some((field) => field.name === 'timestamp') && (
-								<LogGeneralField
-									fieldKey="Timestamp"
-									fieldValue={timestampValue}
-									fontSize={fontSize}
-								/>
-							)}
+				<div className="log-card-body">
+					<div className="log-line">
+						<LogStateIndicator
+							fontSize={fontSize}
+							severityText={logData.severity_text}
+							severityNumber={logData.severity_number}
+						/>
+						<div className="log-line-content">
+							<div className={styles.logContainer} data-font-size={fontSize}>
+								{updatedSelecedFields.some((field) => field.name === 'body') && (
+									<LogGeneralField
+										fieldKey="Log"
+										fieldValue={getBodyDisplay(logData.body)}
+										linesPerRow={linesPerRow}
+										fontSize={fontSize}
+									/>
+								)}
+								{flattenLogData.stream && (
+									<LogGeneralField
+										fieldKey="Stream"
+										fieldValue={flattenLogData.stream}
+										fontSize={fontSize}
+									/>
+								)}
+								{updatedSelecedFields.some((field) => field.name === 'timestamp') && (
+									<LogGeneralField
+										fieldKey="Timestamp"
+										fieldValue={timestampValue}
+										fontSize={fontSize}
+									/>
+								)}
 
-							{updatedSelecedFields
-								.filter((field) => !['timestamp', 'body'].includes(field.name))
-								.map((field) => {
-									const value = getLogFieldValue(logData, field.name, isBodyJsonEnabled);
-									if (value == null) {
-										return null;
-									}
-									const queryValue = isScalarFieldValue(value) ? value : undefined;
-									return (
-										<LogSelectedField
-											key={field.name}
-											fieldKey={field.name}
-											fieldValue={queryValue ?? coerceToString(value)}
-											onAddToQuery={queryValue === undefined ? undefined : onAddToQuery}
-											fontSize={fontSize}
-										/>
-									);
-								})}
-						</LogContainer>
+								{updatedSelecedFields
+									.filter((field) => !['timestamp', 'body'].includes(field.name))
+									.map((field) => {
+										const value = getLogFieldValue(
+											logData,
+											field.name,
+											isBodyJsonEnabled,
+										);
+										if (value == null) {
+											return null;
+										}
+										const queryValue = isScalarFieldValue(value) ? value : undefined;
+										return (
+											<LogSelectedField
+												key={field.name}
+												fieldKey={field.name}
+												fieldValue={queryValue ?? coerceToString(value)}
+												onAddToQuery={queryValue === undefined ? undefined : onAddToQuery}
+												fontSize={fontSize}
+											/>
+										);
+									})}
+							</div>
+						</div>
 					</div>
-				</div>
 
-				{!isReadOnlyLog && (
-					<LogLinesActionButtons
-						handleShowContext={handleShowContext}
-						onLogCopy={onLogCopy}
-					/>
-				)}
-			</Container>
+					{!isReadOnlyLog && (
+						<LogLinesActionButtons
+							handleShowContext={handleShowContext}
+							onLogCopy={onLogCopy}
+						/>
+					)}
+				</div>
+			</div>
 		</>
 	);
 }
-
-ListLogView.defaultProps = {
-	activeLog: null,
-	handleChangeSelectedView: undefined,
-};
-
-LogGeneralField.defaultProps = {
-	linesPerRow: 1,
-};
 
 export default memo(ListLogView);

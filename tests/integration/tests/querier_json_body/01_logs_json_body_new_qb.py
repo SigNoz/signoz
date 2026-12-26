@@ -501,7 +501,7 @@ def test_indexed_paths(
                 before,
                 case["name"],
                 case["check_query"],
-                tables=["signoz_logs.distributed_logs_v2"],
+                tables=["signoz_logs.logs_v2"],
                 must_contain=["body_v2"],
                 limit=1,
             )

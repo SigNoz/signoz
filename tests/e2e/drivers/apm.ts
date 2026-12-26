@@ -201,7 +201,7 @@ export function apmDriver(page: Page): Apm {
 
 	const keyOps: KeyOperations = {
 		root: keyOpsRoot,
-		title: () => keyOpsRoot().locator('.ant-table-title'),
+		title: () => keyOpsRoot().getByTestId('resize-table-title'),
 		rows: () => keyOpsRoot().locator('tbody tr[data-row-key]'),
 		row: keyOpRow,
 		cell: async (opName, header) => {
@@ -241,8 +241,7 @@ export function apmDriver(page: Page): Apm {
 		},
 
 		searchService: async (name) => {
-			const header = servicesTable().locator('thead th').first();
-			await header.locator('.ant-table-filter-trigger').click();
+			await servicesTable().getByTestId('column-filter-serviceName').click();
 			const input = page.getByPlaceholder('Search by service');
 			await input.fill(name);
 			await input.press('Enter');
@@ -253,7 +252,7 @@ export function apmDriver(page: Page): Apm {
 			allowFor(SEEDED_TEST_BUDGET);
 			await expect(async () => {
 				await apm.gotoServices();
-				await expect(servicesTable().locator('.ant-spin-spinning')).toHaveCount(0);
+				await expect(servicesTable().locator('[aria-busy="true"]')).toHaveCount(0);
 				await apm.searchService(name);
 				await expect(serviceRow(name)).toBeVisible({ timeout: 5_000 });
 			}).toPass({ timeout: SEEDED_TEST_BUDGET - 10_000 });

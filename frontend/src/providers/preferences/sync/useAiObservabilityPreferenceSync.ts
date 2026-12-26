@@ -1,7 +1,7 @@
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
 import { DEFAULT_PANEL_TYPE } from 'container/LLMObservability/Explorer/constants';
-import useUrlQuery from 'hooks/useUrlQuery';
+import { useAppSearchParam } from 'lib/router/useAppSearchParam';
 
 import { PreferenceMode, PreferenceSlice } from '../types';
 import { usePreferenceSync } from './usePreferenceSync';
@@ -13,10 +13,8 @@ export function useAiObservabilityPreferenceSync({
 	mode: PreferenceMode;
 	savedViewId: string | undefined;
 }): PreferenceSlice {
-	const params = useUrlQuery();
-
+	const panelTypesParam = useAppSearchParam(QueryParams.panelTypes);
 	let panelType = DEFAULT_PANEL_TYPE;
-	const panelTypesParam = params.get(QueryParams.panelTypes);
 	if (panelTypesParam) {
 		try {
 			panelType = JSON.parse(panelTypesParam);

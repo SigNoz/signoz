@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import cx from 'classnames';
 import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
@@ -253,7 +253,7 @@ function BucketOptions({
 			<div className={styles.bounds} data-testid="bucket-options-bounds">
 				<span className={styles.label}>
 					Bounds
-					<Tooltip title={BUCKET_KIND_HINTS[kind]} placement="top">
+					<Tooltip title={BUCKET_KIND_HINTS[kind]} side="top">
 						<Info size={12} className={styles.hintIcon} />
 					</Tooltip>
 				</span>
@@ -276,11 +276,5 @@ function BucketOptions({
 		</div>
 	);
 }
-
-BucketOptions.defaultProps = {
-	bucketOptions: undefined,
-	unit: undefined,
-	onClose: undefined,
-};
 
 export default BucketOptions;

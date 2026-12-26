@@ -4,11 +4,10 @@
 		flex-direction: column;
 		gap: var(--spacing-6);
 		margin-top: var(--spacing-2);
+	}
 
-		.learn-more {
-			width: fit-content;
-			font-size: var(--label-small-400-font-size);
-		}
+	&__docs-link {
+		align-self: flex-start;
 	}
 
 	&__install-row {

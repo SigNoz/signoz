@@ -21,11 +21,6 @@ const CURRENT = 'v0.104.2';
 const LATEST_RELEASE_URL =
 	'https://api.github.com/repos/signoz/signoz/releases/latest';
 
-/**
- * The page reads both versions off redux, which the app layout fills from these
- * two calls: seeding the store instead would be overwritten as soon as they
- * answer.
- */
 export const statusMocks = defineStoryMocks({
 	controls: {
 		version: choiceControl<VersionState>('Version', {

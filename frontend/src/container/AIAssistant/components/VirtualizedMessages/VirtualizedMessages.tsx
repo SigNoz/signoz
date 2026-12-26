@@ -1,5 +1,6 @@
-import { memo, useCallback, useRef, useState } from 'react';
-import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import VirtualList from 'components/VirtualList/VirtualList';
+import type { VirtualListHandle } from 'components/VirtualList/types';
 import cx from 'classnames';
 import { Button } from '@signozhq/ui/button';
 import { ArrowDown } from '@signozhq/icons';
@@ -24,8 +25,12 @@ import { AT_BOTTOM_THRESHOLD_PX } from './constants';
 import { useScrollToSentMessage } from './useScrollToSentMessage';
 
 const EMPTY_EVENTS: StreamingEventItem[] = [];
-// Measures rows before they scroll in, so Virtuoso's size corrections stay off-screen.
-const PRERENDER_ABOVE_PX = 1500;
+const ESTIMATED_MESSAGE_HEIGHT = 200;
+// Measures rows before they scroll in, so size corrections stay off-screen.
+const MESSAGES_AHEAD = 5;
+const LATEST = { index: 'LAST', align: 'end' } as const;
+/** Stands in the list for the reply being written, after the messages. */
+const STREAMING_SLOT = null;
 
 interface MessageRowProps {
 	className: string;
@@ -126,15 +131,11 @@ export default function VirtualizedMessages({
 		(s) => s.streams[conversationId]?.pendingClarification ?? null,
 	);
 
-	const virtuosoRef = useRef<VirtuosoHandle>(null);
+	const listRef = useRef<VirtualListHandle>(null);
 	const [isAtBottom, setIsAtBottom] = useState(true);
-	useScrollToSentMessage(virtuosoRef, messages);
+	useScrollToSentMessage(listRef, messages);
 	const jumpToLatest = useCallback((): void => {
-		virtuosoRef.current?.scrollToIndex({
-			index: 'LAST',
-			align: 'end',
-			behavior: 'smooth',
-		});
+		listRef.current?.scrollToIndex({ ...LATEST, behavior: 'smooth' });
 	}, []);
 	const isFullPage = useVariant() === 'page';
 
@@ -162,6 +163,45 @@ export default function VirtualizedMessages({
 
 	const showStreamingSlot =
 		isStreaming || Boolean(pendingApproval) || Boolean(pendingClarification);
+	const rows = useMemo<Array<Message | typeof STREAMING_SLOT>>(
+		() => (showStreamingSlot ? [...messages, STREAMING_SLOT] : messages),
+		[messages, showStreamingSlot],
+	);
+	const lastAssistantIndex = messages
+		.map((m) => m.role)
+		.lastIndexOf('assistant');
+
+	const renderRow = (
+		index: number,
+		message: Message | typeof STREAMING_SLOT,
+	): JSX.Element => {
+		const rowClass = cx(styles.row, {
+			[styles.fullPage]: isFullPage,
+			[styles.first]: index === 0,
+			[styles.last]: index === rows.length - 1,
+		});
+		if (message) {
+			return (
+				<MessageRow
+					className={rowClass}
+					message={message}
+					isLastAssistant={index === lastAssistantIndex}
+					canRegenerate={!showStreamingSlot}
+					onRegenerate={handleRegenerate}
+					onRetry={handleRetry}
+				/>
+			);
+		}
+		return (
+			<StreamingRow
+				className={rowClass}
+				conversationId={conversationId}
+				pendingApproval={pendingApproval}
+				pendingClarification={pendingClarification}
+			/>
+		);
+	};
+
 	const isEmptyState = messages.length === 0 && !showStreamingSlot;
 
 	if (isEmptyState) {
@@ -173,49 +213,20 @@ export default function VirtualizedMessages({
 		);
 	}
 
-	const totalCount = messages.length + (showStreamingSlot ? 1 : 0);
-	const lastAssistantIndex = messages
-		.map((m) => m.role)
-		.lastIndexOf('assistant');
-
 	return (
 		<div className={styles.thread}>
-			<Virtuoso
-				ref={virtuosoRef}
+			<VirtualList
+				ref={listRef}
 				className={styles.messages}
-				totalCount={totalCount}
-				atBottomStateChange={setIsAtBottom}
-				atBottomThreshold={AT_BOTTOM_THRESHOLD_PX}
+				data-testid="ai-assistant-messages"
+				data={rows}
+				itemContent={renderRow}
+				estimatedItemSize={ESTIMATED_MESSAGE_HEIGHT}
+				overscan={MESSAGES_AHEAD}
 				// End-aligned: a short thread shows from its first message, a long one opens on the latest.
-				initialTopMostItemIndex={{ index: 'LAST', align: 'end' }}
-				increaseViewportBy={{ top: PRERENDER_ABOVE_PX, bottom: 0 }}
-				itemContent={(index): JSX.Element => {
-					const rowClass = cx(styles.row, {
-						[styles.fullPage]: isFullPage,
-						[styles.first]: index === 0,
-						[styles.last]: index === totalCount - 1,
-					});
-					if (index < messages.length) {
-						return (
-							<MessageRow
-								className={rowClass}
-								message={messages[index]}
-								isLastAssistant={index === lastAssistantIndex}
-								canRegenerate={!showStreamingSlot}
-								onRegenerate={handleRegenerate}
-								onRetry={handleRetry}
-							/>
-						);
-					}
-					return (
-						<StreamingRow
-							className={rowClass}
-							conversationId={conversationId}
-							pendingApproval={pendingApproval}
-							pendingClarification={pendingClarification}
-						/>
-					);
-				}}
+				initialLocation={LATEST}
+				atBottomThreshold={AT_BOTTOM_THRESHOLD_PX}
+				onAtBottomChange={setIsAtBottom}
 			/>
 			{!isAtBottom && (
 				<div className={styles.latest}>

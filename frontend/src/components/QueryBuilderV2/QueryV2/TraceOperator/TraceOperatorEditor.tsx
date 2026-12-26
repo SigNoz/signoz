@@ -16,7 +16,8 @@ import { Color } from '@signozhq/design-tokens';
 import { copilot } from '@uiw/codemirror-theme-copilot';
 import { githubLight } from '@uiw/codemirror-theme-github';
 import CodeMirror, { EditorView, keymap, Prec } from '@uiw/react-codemirror';
-import { Button, Popover } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Popover } from '@signozhq/ui/popover';
 import cx from 'classnames';
 import {
 	TRACE_OPERATOR_OPERATORS,
@@ -34,7 +35,7 @@ import { getTraceOperatorContextAtCursor } from './utils/traceOperatorContextUti
 import { getInvolvedQueriesInTraceOperator } from './utils/utils';
 
 import '../QuerySearch/QuerySearch.styles.scss';
-import { CircleCheck, TriangleAlert } from '@signozhq/icons';
+import { TriangleAlert } from '@signozhq/icons';
 
 // Custom extension to stop events
 const stopEventsExtension = EditorView.domEventHandlers({
@@ -445,40 +446,38 @@ function TraceOperatorEditor({
 						})}
 					>
 						<Popover
-							placement="bottomRight"
-							showArrow={false}
-							content={
-								<div className="query-status-content">
-									<div className="query-status-content-header">
-										<div className="query-validation">
-											<div className="query-validation-errors">
-												{validation.errors.map((error) => (
-													<div key={error.message} className="query-validation-error">
-														<div className="query-validation-error">
-															{error.line}:{error.column} - {error.message}
-														</div>
+							side="bottom"
+							align="end"
+							openOnHover
+							initialFocus={false}
+							nativeButton
+							trigger={
+								<Button
+									variant="ghost"
+									color="secondary"
+									size="sm"
+									icon
+									aria-label="Show query errors"
+								>
+									<TriangleAlert size={14} color={Color.BG_CHERRY_500} />
+								</Button>
+							}
+						>
+							<div className="query-status-content">
+								<div className="query-status-content-header">
+									<div className="query-validation">
+										<div className="query-validation-errors">
+											{validation.errors.map((error) => (
+												<div key={error.message} className="query-validation-error">
+													<div className="query-validation-error">
+														{error.line}:{error.column} - {error.message}
 													</div>
-												))}
-											</div>
+												</div>
+											))}
 										</div>
 									</div>
 								</div>
-							}
-							overlayClassName="query-status-popover"
-						>
-							{validation.isValid ? (
-								<Button
-									type="text"
-									icon={<CircleCheck size="md" />}
-									className="periscope-btn ghost"
-								/>
-							) : (
-								<Button
-									type="text"
-									icon={<TriangleAlert size={14} color={Color.BG_CHERRY_500} />}
-									className="periscope-btn ghost"
-								/>
-							)}
+							</div>
 						</Popover>
 					</div>
 				)}
@@ -486,10 +485,5 @@ function TraceOperatorEditor({
 		</div>
 	);
 }
-
-TraceOperatorEditor.defaultProps = {
-	onRun: undefined,
-	placeholder: 'Enter your trace operator query',
-};
 
 export default TraceOperatorEditor;

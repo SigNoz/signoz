@@ -166,17 +166,9 @@ export const hoverAddTraceMatching = async ({
 		return;
 	}
 
-	const button = await waitFor(() => {
-		const element = canvasElement.querySelector<HTMLElement>(
-			'.add-trace-operator-button',
-		);
-
-		if (!element) {
-			throw new Error('Add Trace Matching not rendered');
-		}
-
-		return element;
-	});
+	const button = await within(canvasElement).findByTestId(
+		'add-trace-operator-button',
+	);
 
 	await hoverForLearnMore(button, 'Add Trace Matching');
 };
@@ -190,16 +182,9 @@ export const hoverAddFunction = async ({
 		return;
 	}
 
-	const button = await waitFor(() => {
-		const element = within(canvasElement)
-			.getByTestId('query-A')
-			.querySelector<HTMLElement>('.add-function-btn');
-
-		if (!element) {
-			throw new Error('Add function not rendered');
-		}
-
-		return element;
+	const query = within(canvasElement).getByTestId('query-A');
+	const button = await within(query).findByRole('button', {
+		name: 'Add new function',
 	});
 
 	await hoverForLearnMore(button, 'Add new function');

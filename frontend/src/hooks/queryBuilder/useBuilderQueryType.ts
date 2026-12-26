@@ -1,5 +1,5 @@
 import { useIsInQueryBuilderV2 } from 'components/QueryBuilderV2/QueryBuilderV2Context';
-import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
+import { useQueryBuilderSelector } from 'hooks/queryBuilder/useQueryBuilderSelector';
 import { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
 import { BuilderQueryType } from 'types/api/v5/queryRange';
 import { EQueryType } from 'types/common/dashboard';
@@ -12,11 +12,12 @@ import { EQueryType } from 'types/common/dashboard';
 export function useBuilderQueryType(
 	query: Pick<IBuilderQuery, 'builderQueryType'>,
 ): BuilderQueryType | undefined {
-	const { currentQuery } = useQueryBuilder();
+	const isAIQuery = useQueryBuilderSelector(
+		({ currentQuery }) => currentQuery?.queryType === EQueryType.AI_QUERY_BUILDER,
+	);
 	const isInQueryBuilder = useIsInQueryBuilderV2();
 
-	return isInQueryBuilder &&
-		currentQuery?.queryType === EQueryType.AI_QUERY_BUILDER
+	return isInQueryBuilder && isAIQuery
 		? 'builder_ai_query'
 		: query.builderQueryType;
 }

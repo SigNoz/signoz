@@ -79,6 +79,9 @@
 		height: 100%;
 		width: 38px;
 		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
 
 		&:hover,
 		&:focus {
