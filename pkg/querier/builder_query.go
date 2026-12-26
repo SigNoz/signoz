@@ -547,7 +547,15 @@ func (q *builderQuery[T]) executeWindowList(ctx context.Context) (*qbtypes.Resul
 
 	// Adjust [fromMS,toMS] window if a cursor was supplied
 	if cur := strings.TrimSpace(q.spec.Cursor); cur != "" {
-		if ts, err := decodeCursor(cur); err == nil {
+		if boundary := decodeLogCursor(cur); q.spec.Signal == telemetrytypes.SignalLogs && boundary != nil {
+			q.spec.LogPageBoundary = boundary
+			ms := boundary.Timestamp / 1_000_000
+			if isAsc {
+				fromMS = max(fromMS, ms)
+			} else {
+				toMS = min(toMS, ms+1)
+			}
+		} else if ts, err := decodeCursor(cur); err == nil {
 			if isAsc {
 				if uint64(ts) >= fromMS {
 					fromMS = uint64(ts + 1)
@@ -660,8 +668,12 @@ func (q *builderQuery[T]) executeWindowList(ctx context.Context) (*qbtypes.Resul
 
 	nextCursor := ""
 	if len(rows) == reqLimit {
-		lastTS := rows[len(rows)-1].Timestamp.UnixMilli()
-		nextCursor = encodeCursor(lastTS)
+		last := rows[len(rows)-1]
+		if id, ok := last.Data["id"].(string); q.spec.Signal == telemetrytypes.SignalLogs && ok {
+			nextCursor = encodeLogCursor(uint64(last.Timestamp.UnixNano()), id)
+		} else {
+			nextCursor = encodeCursor(last.Timestamp.UnixMilli())
+		}
 	}
 
 	return &qbtypes.Result{
@@ -679,6 +691,24 @@ func (q *builderQuery[T]) executeWindowList(ctx context.Context) (*qbtypes.Resul
 			DurationMS:   uint64(time.Since(start).Milliseconds()),
 		},
 	}, nil
+}
+
+func encodeLogCursor(timestamp uint64, id string) string {
+	key := strconv.FormatUint(timestamp, 10) + ":" + id
+	return base64.StdEncoding.EncodeToString([]byte(key))
+}
+
+func decodeLogCursor(cur string) *qbtypes.LogPageBoundary {
+	b, err := base64.StdEncoding.DecodeString(cur)
+	if err != nil {
+		return nil
+	}
+	ns, id, ok := strings.Cut(string(b), ":")
+	ts, err := strconv.ParseUint(ns, 10, 64)
+	if !ok || err != nil {
+		return nil
+	}
+	return &qbtypes.LogPageBoundary{Timestamp: ts, ID: id}
 }
 
 func encodeCursor(tsMilli int64) string {

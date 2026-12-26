@@ -12,6 +12,15 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func TestLogCursor(t *testing.T) {
+	const ns = 1747947419000123456
+	for _, id := range []string{"a", "b", "id:with:colons"} {
+		cur := encodeLogCursor(ns, id)
+		assert.Equal(t, &qbtypes.LogPageBoundary{Timestamp: ns, ID: id}, decodeLogCursor(cur))
+	}
+	assert.Nil(t, decodeLogCursor(encodeCursor(ns/1_000_000)))
+}
+
 func TestBuilderQueryFingerprint(t *testing.T) {
 	tests := []struct {
 		name           string

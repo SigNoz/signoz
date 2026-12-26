@@ -397,6 +397,14 @@ func (b *logQueryStatementBuilder) buildListQuery(
 		return nil, err
 	}
 
+	if boundary := query.LogPageBoundary; boundary != nil {
+		op := "<"
+		if query.Order[0].Direction == qbtypes.OrderDirectionAsc {
+			op = ">"
+		}
+		sb.Where(fmt.Sprintf("(timestamp, id) %s (%s, %s)", op, sb.Var(boundary.Timestamp), sb.Var(boundary.ID)))
+	}
+
 	// Add order by
 	for _, orderBy := range query.Order {
 
