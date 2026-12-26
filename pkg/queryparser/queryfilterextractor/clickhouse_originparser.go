@@ -296,6 +296,20 @@ func extractColumnsHelper(expr parser.Expr, columnMap map[string]bool) {
 		columnMap[n.Literal] = true
 		return
 
+	// ObjectParams is an element access like "attributes_string['http.method']"
+	case *parser.ObjectParams:
+		// A string key names the field, the same way the key of a JSON extraction does
+		if n.Params != nil && n.Params.Items != nil && len(n.Params.Items.Items) == 1 {
+			key := n.Params.Items.Items[0]
+			if columnExpr, ok := key.(*parser.ColumnExpr); ok {
+				key = columnExpr.Expr
+			}
+			if strLit, ok := key.(*parser.StringLiteral); ok {
+				columnMap[strLit.Literal] = true
+			}
+		}
+		return
+
 	// Support for columns like table.column_name
 	case *parser.Path:
 		if len(n.Fields) > 0 {
