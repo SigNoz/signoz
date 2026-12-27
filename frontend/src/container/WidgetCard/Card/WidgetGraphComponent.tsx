@@ -51,7 +51,7 @@ function WidgetGraphComponent({
 	customSeries,
 	customOnRowClick,
 	customTimeRangeWindowForCoRelation,
-	enableDrillDown,
+	enableDrillDown = false,
 	hidePagination,
 }: WidgetGraphComponentProps): JSX.Element {
 	const { safeNavigate } = useSafeNavigate();
@@ -62,14 +62,14 @@ function WidgetGraphComponent({
 
 	const isFullViewOpen = params.get(QueryParams.expandedWidgetId) === widget.id;
 
-	const lineChartRef = useRef<ToggleGraphProps>();
+	const lineChartRef = useRef<ToggleGraphProps>(undefined);
 	const [graphVisibility, setGraphVisibility] = useState<boolean[]>(
 		Array(queryResponse.data?.payload?.data?.result?.length || 0).fill(true),
 	);
 	const graphRef = useRef<HTMLDivElement>(null);
 
 	const [currentGraphRef, setCurrentGraphRef] =
-		useState<RefObject<HTMLDivElement> | null>(graphRef);
+		useState<RefObject<HTMLDivElement | null> | null>(graphRef);
 
 	useEffect(() => {
 		if (!lineChartRef.current) {
@@ -272,13 +272,5 @@ function WidgetGraphComponent({
 		</div>
 	);
 }
-
-WidgetGraphComponent.defaultProps = {
-	yAxisUnit: undefined,
-	setLayout: undefined,
-	onClickHandler: undefined,
-	customTimeRangeWindowForCoRelation: undefined,
-	enableDrillDown: false,
-};
 
 export default WidgetGraphComponent;

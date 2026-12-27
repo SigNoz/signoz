@@ -252,18 +252,22 @@ describe('PipelinePage container test', () => {
 			within(viewPipelineModal).findByTestId('pipeline-simulate-processing'),
 		).resolves.toHaveTextContent('Simulate Processing');
 
-		await user.click(within(viewPipelineModal).getByLabelText('Close'));
+		await user.click(
+			within(viewPipelineModal).getByRole('button', { name: 'Close' }),
+		);
 
 		const deleteBtns = screen.getAllByTestId('pipeline-delete-action');
 
 		// delete pipeline
 		await user.click(deleteBtns[0]);
 
-		await expect(
-			screen.findByText('delete_pipeline : Apache common parser?'),
-		).resolves.toBeInTheDocument();
+		const confirmDelete = await screen.findByTestId('pipeline-alert-ok');
+		// antd also renders the title in the hidden header of the dialog
+		expect(
+			screen.getAllByText('delete_pipeline : Apache common parser?')[0],
+		).toBeInTheDocument();
 
-		await user.click(screen.getByTestId('pipeline-alert-ok'));
+		await user.click(confirmDelete);
 
 		expect(screen.getAllByTestId('pipeline-delete-action')).toHaveLength(1);
 

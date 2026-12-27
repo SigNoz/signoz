@@ -61,11 +61,11 @@ function ContextMenuHeader({ children }: ContextMenuHeaderProps): JSX.Element {
 
 export function ContextMenu({
 	coordinates,
-	popoverPosition,
-	title,
-	items,
+	popoverPosition = null,
+	title = '',
+	items = null,
 	onClose,
-	children,
+	children = null,
 }: ContextMenuProps): JSX.Element | null {
 	if (!coordinates || !items) {
 		return null;
@@ -141,22 +141,6 @@ export function ContextMenu({
 // Attach Item component to ContextMenu
 ContextMenu.Item = ContextMenuItem;
 ContextMenu.Header = ContextMenuHeader;
-
-// default props for ContextMenuItem
-ContextMenuItem.defaultProps = {
-	onClick: undefined,
-	icon: undefined,
-	disabled: false,
-	danger: false,
-};
-
-// default props
-ContextMenu.defaultProps = {
-	popoverPosition: null,
-	title: '',
-	items: null,
-	children: null,
-};
 export default ContextMenu;
 
 // ENHANCEMENT:

@@ -17,14 +17,14 @@ export interface GetUsageDataAction {
 
 export const getUsageData =
 	(minTime: number, maxTime: number, step: number, service: string) =>
-	async (dispatch: Dispatch): Promise<void> => {
+	async (dispatch: Dispatch<GetUsageDataAction>): Promise<void> => {
 		const requesString = `/usage?start=${toUTCEpoch(minTime)}&end=${toUTCEpoch(
 			maxTime,
 		)}&step=${step}&service=${service || ''}`;
 		// Step can only be multiple of 3600
 		const response = await api.get<UsageDataItem[]>(requesString);
 
-		dispatch<GetUsageDataAction>({
+		dispatch({
 			type: ActionTypes.getUsageData,
 			payload: response.data,
 			// PNOTE - response.data in the axios response has the actual API response

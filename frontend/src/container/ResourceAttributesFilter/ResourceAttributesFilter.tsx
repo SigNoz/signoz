@@ -160,8 +160,4 @@ interface ResourceAttributesFilterProps {
 	suffixIcon?: ReactNode;
 }
 
-ResourceAttributesFilter.defaultProps = {
-	suffixIcon: undefined,
-};
-
 export default ResourceAttributesFilter;

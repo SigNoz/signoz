@@ -4,23 +4,33 @@ import { PartialOptions } from 'overlayscrollbars';
 
 import './virtuosoOverlayScrollbar.scss';
 
+interface ScrollerProps {
+	scrollerRef: ReturnType<typeof useInitializeOverlayScrollbar>['setScroller'];
+	'data-overlayscrollbars-initialize': boolean;
+}
+
 interface VirtuosoOverlayScrollbarProps {
 	children: ReactElement;
 	style?: CSSProperties;
 	options: PartialOptions;
 }
 
+const DEFAULT_STYLE = {};
+
 export default function VirtuosoOverlayScrollbar({
 	children,
-	style,
+	style = DEFAULT_STYLE,
 	options,
 }: VirtuosoOverlayScrollbarProps): JSX.Element {
 	const { rootRef, setScroller } = useInitializeOverlayScrollbar(options);
 
-	const enhancedChild = React.cloneElement(children, {
-		scrollerRef: setScroller,
-		'data-overlayscrollbars-initialize': true,
-	});
+	const enhancedChild = React.cloneElement(
+		children as ReactElement<ScrollerProps>,
+		{
+			scrollerRef: setScroller,
+			'data-overlayscrollbars-initialize': true,
+		},
+	);
 
 	return (
 		<div
@@ -33,5 +43,3 @@ export default function VirtuosoOverlayScrollbar({
 		</div>
 	);
 }
-
-VirtuosoOverlayScrollbar.defaultProps = { style: {} };

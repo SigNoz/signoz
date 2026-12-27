@@ -228,8 +228,4 @@ interface IncidentIOProps {
 	readOnly: boolean;
 }
 
-IncidentIOSettings.defaultProps = {
-	initialMetadata: undefined,
-};
-
 export default IncidentIOSettings;

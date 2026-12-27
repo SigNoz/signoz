@@ -160,7 +160,7 @@ export function useTraceWaterfallData(
 	);
 
 	// keepPreviousData would otherwise hand the last trace's spans to the next one.
-	const dataTraceIdRef = useRef<string>();
+	const dataTraceIdRef = useRef<string | undefined>(undefined);
 	if (data && !isPreviousData) {
 		dataTraceIdRef.current = traceId;
 	}

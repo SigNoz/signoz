@@ -1,7 +1,7 @@
 import { RefObject, useEffect, useState } from 'react';
 
 export function useIntersectionObserver<T extends HTMLElement>(
-	ref: RefObject<T>,
+	ref: RefObject<T | null>,
 	options?: IntersectionObserverInit,
 	isObserverOnce?: boolean,
 	/** Defer observation by this many ms to let a transient mount layout settle. */

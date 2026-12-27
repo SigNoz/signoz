@@ -80,7 +80,7 @@ export function useTraceThread({
 
 	// Index of the first span shown on mount, so it grows only on prepend (Virtuoso's firstItemIndex).
 	// Not from pageParams: a react-query v3 refetch rebuilds later pages with `after` cursors.
-	const anchorRef = useRef<{ key: string; spanId: string }>();
+	const anchorRef = useRef<{ key: string; spanId: string }>(undefined);
 	const anchorKey = `${traceId}:${interestedSpanId ?? ''}`;
 	const spansAboveFirstPage = useMemo(() => {
 		if (spans.length === 0) {

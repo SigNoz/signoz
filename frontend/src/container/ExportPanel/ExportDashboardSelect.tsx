@@ -27,8 +27,8 @@ function ExportDashboardSelect({
 	dashboards,
 	value,
 	selectedDashboard,
-	loading,
-	disabled,
+	loading = false,
+	disabled = false,
 	onChange,
 	onSearch,
 }: ExportDashboardSelectProps): JSX.Element {
@@ -65,10 +65,5 @@ function ExportDashboardSelect({
 		/>
 	);
 }
-
-ExportDashboardSelect.defaultProps = {
-	loading: false,
-	disabled: false,
-};
 
 export default ExportDashboardSelect;

@@ -13,7 +13,7 @@ import { Badge } from '@signozhq/ui/badge';
 
 type Props = {
 	error: APIError;
-	triggerComponent?: React.ReactElement;
+	triggerComponent?: React.ReactElement<{ onClick?: () => void }>;
 	onClose?: () => void;
 	open?: boolean;
 };
@@ -33,7 +33,7 @@ const classNames = {
 };
 
 function ErrorModal({
-	open,
+	open = false,
 	error,
 	triggerComponent,
 	onClose,
@@ -108,11 +108,5 @@ function ErrorModal({
 		</>
 	);
 }
-
-ErrorModal.defaultProps = {
-	onClose: undefined,
-	triggerComponent: null,
-	open: false,
-};
 
 export default ErrorModal;

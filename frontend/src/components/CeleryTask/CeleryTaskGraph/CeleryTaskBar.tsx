@@ -41,8 +41,10 @@ import {
 
 import './CeleryTaskGraph.style.scss';
 
+const DEFAULT_ON_CLICK = (): void => {};
+
 function CeleryTaskBar({
-	onClick,
+	onClick = DEFAULT_ON_CLICK,
 	queryEnabled,
 	checkIfDataExists,
 }: {
@@ -260,10 +262,5 @@ function CeleryTaskBar({
 		</Card>
 	);
 }
-
-CeleryTaskBar.defaultProps = {
-	onClick: (): void => {},
-	checkIfDataExists: undefined,
-};
 
 export default CeleryTaskBar;

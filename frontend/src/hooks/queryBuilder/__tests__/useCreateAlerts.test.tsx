@@ -50,7 +50,9 @@ const mockMapQueryDataFromApi = mapQueryDataFromApi as jest.MockedFunction<
 	typeof mapQueryDataFromApi
 >;
 const mockUseMutation = useMutation as jest.MockedFunction<typeof useMutation>;
-const mockUseSelector = useSelector as jest.MockedFunction<typeof useSelector>;
+const mockUseSelector = useSelector as unknown as jest.MockedFunction<
+	typeof useSelector
+>;
 
 const buildWidget = (queryType: EQueryType | undefined): Widgets =>
 	({

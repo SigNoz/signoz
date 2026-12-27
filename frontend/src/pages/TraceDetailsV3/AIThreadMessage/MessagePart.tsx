@@ -97,9 +97,4 @@ function MessagePart({
 	}
 }
 
-MessagePart.defaultProps = {
-	canLinkToToolCall: undefined,
-	onToolLinkClick: undefined,
-};
-
 export default MessagePart;

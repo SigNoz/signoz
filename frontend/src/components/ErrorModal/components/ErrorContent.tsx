@@ -107,8 +107,4 @@ function ErrorContent({ error, icon }: ErrorContentProps): JSX.Element {
 	);
 }
 
-ErrorContent.defaultProps = {
-	icon: undefined,
-};
-
 export default ErrorContent;

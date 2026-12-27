@@ -25,7 +25,7 @@ interface CreateFunnelProps {
 function CreateFunnel({
 	isOpen,
 	onClose,
-	redirectToDetails,
+	redirectToDetails = true,
 }: CreateFunnelProps): JSX.Element {
 	const [funnelName, setFunnelName] = useState<string>('');
 	const [inputError, setInputError] = useState<string>('');
@@ -146,8 +146,4 @@ function CreateFunnel({
 		</SignozModal>
 	);
 }
-
-CreateFunnel.defaultProps = {
-	redirectToDetails: true,
-};
 export default CreateFunnel;

@@ -18,7 +18,7 @@ function resolveAxis(cursor: number, size: number, viewport: number): number {
 /** Places a fixed element beside the cursor, flipping sides when it would overflow the viewport. */
 export function useCursorTooltipPosition<T extends HTMLElement>(
 	anchor: CursorAnchor | null,
-): RefObject<T> {
+): RefObject<T | null> {
 	const ref = useRef<T>(null);
 
 	useLayoutEffect(() => {

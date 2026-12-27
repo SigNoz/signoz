@@ -27,7 +27,7 @@ import './CeleryTaskGraph.style.scss';
 export default function CeleryTaskGraphGrid({
 	onClick,
 	queryEnabled,
-	configureOptionComponent,
+	configureOptionComponent = null,
 }: {
 	onClick: (task: CaptureDataProps) => void;
 	queryEnabled: boolean;
@@ -255,7 +255,3 @@ export default function CeleryTaskGraphGrid({
 		</div>
 	);
 }
-
-CeleryTaskGraphGrid.defaultProps = {
-	configureOptionComponent: null,
-};

@@ -5,7 +5,7 @@ import { Provider } from 'react-redux';
 import { UPDATE_TIME_INTERVAL } from 'types/actions/globalTime';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import configureStore from 'redux-mock-store';
-import thunk from 'redux-thunk';
+import { thunk } from 'redux-thunk';
 import { TestRouter } from 'tests/router';
 
 import { useExtendTimeWindow } from '../useExtendTimeWindow';

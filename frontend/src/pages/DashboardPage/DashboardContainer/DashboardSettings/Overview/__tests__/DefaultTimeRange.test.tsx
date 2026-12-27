@@ -91,7 +91,7 @@ describe('Dashboard settings - default time range', () => {
 			screen.findByRole('option', { name: 'Default (Last 30 minutes)' }),
 		).resolves.toBeInTheDocument();
 		expect(
-			screen.queryByRole('option', { name: 'Last 30 minutes', exact: true }),
+			screen.queryByRole('option', { name: 'Last 30 minutes' }),
 		).not.toBeInTheDocument();
 	});
 

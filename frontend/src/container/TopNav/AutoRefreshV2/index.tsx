@@ -198,9 +198,4 @@ interface AutoRefreshProps {
 	showAutoRefreshBtnPrimary?: boolean;
 }
 
-AutoRefresh.defaultProps = {
-	disabled: false,
-	showAutoRefreshBtnPrimary: true,
-};
-
 export default AutoRefresh;

@@ -13,6 +13,10 @@ import store from 'store';
 import APIError from 'types/api/error';
 import { installTranslationResilience } from 'translation-resilience';
 
+// antd 5 mounts static calls (`message.success`) and the button wave through
+// `ReactDOM.render`, which React 19 removed.
+import '@ant-design/v5-patch-for-react-19';
+
 import 'lib/monaco/loader';
 
 import './ReactI18';

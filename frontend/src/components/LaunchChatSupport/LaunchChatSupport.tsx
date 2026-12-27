@@ -144,12 +144,4 @@ function LaunchChatSupport({
 	) : null;
 }
 
-LaunchChatSupport.defaultProps = {
-	message: '',
-	buttonText: '',
-	className: '',
-	onHoverText: '',
-	chatMessageDisabled: false,
-};
-
 export default LaunchChatSupport;

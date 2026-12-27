@@ -137,7 +137,7 @@ interface WarningPopoverProps extends PopoverProps {
 function WarningPopover({
 	children,
 	warningData,
-	message = '',
+	message = null,
 	...popoverProps
 }: WarningPopoverProps): JSX.Element {
 	const content = useMemo(() => {
@@ -172,11 +172,5 @@ function WarningPopover({
 		</Popover>
 	);
 }
-
-WarningPopover.defaultProps = {
-	children: undefined,
-	warningData: null,
-	message: null,
-};
 
 export default WarningPopover;

@@ -5,7 +5,7 @@ import { centeredScrollTop, getScrollParent } from './scrollUtils';
 
 /** Centers the element when `active` turns on, recording the prior position for a dismissed picker. */
 export function usePanelPickerReveal(
-	ref: RefObject<HTMLElement>,
+	ref: RefObject<HTMLElement | null>,
 	active: boolean,
 ): void {
 	const rememberScrollOrigin = usePanelPickerTargetStore(

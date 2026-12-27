@@ -415,10 +415,6 @@ function LogsExplorerWithMockContext({
 	);
 }
 
-LogsExplorerWithMockContext.defaultProps = {
-	onStateChange: undefined,
-};
-
 describe('Logs Explorer -> stage and run query', () => {
 	let mockStagedQuery: Query;
 	let mockCurrentQuery: Query;

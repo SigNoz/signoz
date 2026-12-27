@@ -254,8 +254,4 @@ function ListView({
 	);
 }
 
-ListView.defaultProps = {
-	queryKeyRef: undefined,
-};
-
 export default memo(ListView);

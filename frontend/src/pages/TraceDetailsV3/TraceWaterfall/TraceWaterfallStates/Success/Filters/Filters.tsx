@@ -424,8 +424,4 @@ function Filters({
 	);
 }
 
-Filters.defaultProps = {
-	onFilteredSpansChange: undefined,
-};
-
 export default Filters;

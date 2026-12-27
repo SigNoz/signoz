@@ -39,11 +39,4 @@ function CSVInput({
 	);
 }
 
-CSVInput.defaultProps = {
-	value: undefined,
-	onChange: undefined,
-	placeholder: undefined,
-	id: undefined,
-};
-
 export default CSVInput;

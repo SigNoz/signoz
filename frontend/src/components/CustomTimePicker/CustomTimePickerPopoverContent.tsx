@@ -2,7 +2,6 @@ import {
 	Dispatch,
 	lazy,
 	SetStateAction,
-	Suspense,
 	useCallback,
 	useEffect,
 	useMemo,
@@ -13,6 +12,7 @@ import { Color } from '@signozhq/design-tokens';
 import { Button } from 'antd';
 import logEvent from 'api/common/logEvent';
 import cx from 'classnames';
+import LazyBoundary from 'components/LazyBoundary';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
@@ -298,7 +298,7 @@ function CustomTimePickerPopoverContent({
 					)}
 				>
 					{customDateTimeVisible ? (
-						<Suspense
+						<LazyBoundary
 							fallback={<CalendarContainerFallback month={dateRange?.from} />}
 						>
 							<CalendarContainer
@@ -307,7 +307,7 @@ function CustomTimePickerPopoverContent({
 								onCancel={handleCalendarRangeCancel}
 								onApply={handleCalendarRangeApply}
 							/>
-						</Suspense>
+						</LazyBoundary>
 					) : (
 						<div className="time-selector-container">
 							{customDateTimeInputStatus === CustomTimePickerInputStatus.ERROR &&

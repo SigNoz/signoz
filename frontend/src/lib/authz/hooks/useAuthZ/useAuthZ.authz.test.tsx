@@ -1,4 +1,4 @@
-import { ReactElement } from 'react';
+import { ReactElement, ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
@@ -12,7 +12,7 @@ import { BrandedPermission } from './types';
 import { useAuthZ } from './useAuthZ';
 import { buildPermission } from './utils';
 
-const wrapper = ({ children }: { children: ReactElement }): ReactElement => (
+const wrapper = ({ children }: { children: ReactNode }): ReactElement => (
 	<AllTheProviders>{children}</AllTheProviders>
 );
 

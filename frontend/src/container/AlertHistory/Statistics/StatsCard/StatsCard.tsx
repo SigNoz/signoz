@@ -76,14 +76,16 @@ type StatsCardProps = {
 	timeSeries?: AlertRuleStats['currentTriggersSeries']['values'];
 };
 
+const DEFAULT_TIME_SERIES: NonNullable<StatsCardProps['timeSeries']> = [];
+
 function StatsCard({
-	displayValue,
-	totalCurrentCount,
-	totalPastCount,
+	displayValue = '',
+	totalCurrentCount = 0,
+	totalPastCount = 0,
 	title,
-	isEmpty,
-	emptyMessage,
-	timeSeries = [],
+	isEmpty = false,
+	emptyMessage = 'No Data',
+	timeSeries = DEFAULT_TIME_SERIES,
 }: StatsCardProps): JSX.Element {
 	const urlQuery = useUrlQuery();
 
@@ -159,14 +161,5 @@ function StatsCard({
 		</div>
 	);
 }
-
-StatsCard.defaultProps = {
-	totalCurrentCount: 0,
-	totalPastCount: 0,
-	isEmpty: false,
-	emptyMessage: 'No Data',
-	displayValue: '',
-	timeSeries: [],
-};
 
 export default StatsCard;

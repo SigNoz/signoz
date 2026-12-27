@@ -52,27 +52,27 @@ interface QBEntityOptionsProps {
 // eslint-disable-next-line sonarjs/cognitive-complexity
 export default function QBEntityOptions({
 	query,
-	isMetricsDataSource,
+	isMetricsDataSource = false,
 	isCollapsed,
-	showFunctions,
-	areFunctionsDisabled,
+	showFunctions = false,
+	areFunctionsDisabled = false,
 	functionsDisabledReason,
 	entityType,
 	entityData,
 	onToggleVisibility,
 	onCollapseEntity,
 	onQueryFunctionsUpdates,
-	isRawQuery,
+	isRawQuery = false,
 	allowedDataSources,
-	onDelete,
-	showDeleteButton,
-	showCloneOption,
-	onCloneQuery,
-	index,
-	queryVariant,
+	onDelete = noop,
+	showDeleteButton = false,
+	showCloneOption = true,
+	onCloneQuery = noop,
+	index = 0,
+	queryVariant = 'static',
 	hasTraceOperator = false,
 	showTraceOperator = false,
-	onChangeDataSource,
+	onChangeDataSource = noop,
 }: QBEntityOptionsProps): JSX.Element {
 	const handleCloneEntity = (): void => {
 		if (isFunction(onCloneQuery)) {
@@ -205,23 +205,3 @@ export default function QBEntityOptions({
 		</Col>
 	);
 }
-
-QBEntityOptions.defaultProps = {
-	isRawQuery: false,
-	allowedDataSources: undefined,
-	query: undefined,
-	isMetricsDataSource: false,
-	onQueryFunctionsUpdates: undefined,
-	showFunctions: false,
-	areFunctionsDisabled: false,
-	functionsDisabledReason: undefined,
-	onCloneQuery: noop,
-	index: 0,
-	onDelete: noop,
-	showDeleteButton: false,
-	showCloneOption: true,
-	queryVariant: 'static',
-	onChangeDataSource: noop,
-	hasTraceOperator: false,
-	showTraceOperator: false,
-};

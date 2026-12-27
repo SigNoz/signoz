@@ -10,7 +10,7 @@ import { useAppContext } from 'providers/App/App';
 export type RefreshPaymentStatusType = 'button' | 'text';
 
 function RefreshPaymentStatus({
-	type,
+	type = 'button',
 	withPortal,
 }: {
 	type?: RefreshPaymentStatusType;
@@ -72,9 +72,5 @@ function RefreshPaymentStatus({
 
 	return <span className="refresh-payment-status-btn-wrapper">{button}</span>;
 }
-RefreshPaymentStatus.defaultProps = {
-	type: 'button',
-	withPortal: undefined,
-};
 
 export default RefreshPaymentStatus;

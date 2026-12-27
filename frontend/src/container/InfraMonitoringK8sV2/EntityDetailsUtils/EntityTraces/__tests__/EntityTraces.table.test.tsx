@@ -44,7 +44,9 @@ describe('EntityTraces - Table Rendering', () => {
 			'HTTP Method',
 			'Status Code',
 		].forEach((header) => {
-			expect(within(table).getByText(header)).toBeInTheDocument();
+			expect(
+				within(table).getByRole('columnheader', { name: header }),
+			).toBeInTheDocument();
 		});
 	});
 

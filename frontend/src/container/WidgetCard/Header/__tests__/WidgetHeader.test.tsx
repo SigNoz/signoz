@@ -12,7 +12,7 @@ import { RowData } from 'lib/query/createTableColumnsFromQuery';
 import { AppContext } from 'providers/App/App';
 import { IAppContext } from 'providers/App/types';
 import configureStore from 'redux-mock-store';
-import thunk from 'redux-thunk';
+import { thunk } from 'redux-thunk';
 import { TestRouter } from 'tests/router';
 import { SuccessResponse, Warning } from 'types/api';
 import { Widgets } from 'types/api/widgets/widget';

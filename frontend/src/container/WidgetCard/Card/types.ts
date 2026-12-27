@@ -29,7 +29,7 @@ export interface WidgetGraphComponentProps {
 	isFetchingResponse: boolean;
 	setRequestData?: Dispatch<SetStateAction<GetQueryResultsProps>>;
 	onClickHandler?: OnClickPluginOpts['onClick'];
-	onDragSelect: (start: number, end: number) => void;
+	onDragSelect?: (start: number, end: number) => void;
 	customOnDragSelect?: (start: number, end: number) => void;
 	customTooltipElement?: HTMLDivElement;
 	openTracesButton?: boolean;
@@ -47,8 +47,8 @@ export interface GridCardGraphProps {
 	threshold?: ReactNode;
 	headerMenuList?: WidgetGraphComponentProps['headerMenuList'];
 	onClickHandler?: OnClickPluginOpts['onClick'];
-	isQueryEnabled: boolean;
-	onDragSelect: (start: number, end: number) => void;
+	isQueryEnabled?: boolean;
+	onDragSelect?: (start: number, end: number) => void;
 	customOnDragSelect?: (start: number, end: number) => void;
 	customTooltipElement?: HTMLDivElement;
 	dataAvailable?: (isDataAvailable: boolean) => void;

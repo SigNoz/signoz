@@ -25,7 +25,7 @@ function DeleteFunnel({
 	isOpen,
 	onClose,
 	funnelId,
-	shouldRedirectToTracesListOnDeleteSuccess,
+	shouldRedirectToTracesListOnDeleteSuccess = true,
 }: DeleteFunnelProps): JSX.Element {
 	const deleteFunnelMutation = useDeleteFunnel();
 	const { notifications } = useNotifications();
@@ -105,9 +105,5 @@ function DeleteFunnel({
 		</SignozModal>
 	);
 }
-
-DeleteFunnel.defaultProps = {
-	shouldRedirectToTracesListOnDeleteSuccess: true,
-};
 
 export default DeleteFunnel;

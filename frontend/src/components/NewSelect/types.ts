@@ -38,6 +38,8 @@ export interface CustomTagProps {
 	value: string;
 	closable: boolean;
 	onClose: () => void;
+	/** Set for the "+N" placeholder, which has no `value`. */
+	isMaxTag?: boolean;
 }
 
 export interface CustomMultiSelectProps extends Omit<

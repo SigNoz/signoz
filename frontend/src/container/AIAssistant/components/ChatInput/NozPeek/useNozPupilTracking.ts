@@ -8,8 +8,8 @@ const MAX_OFFSET = 1.25;
 const FULL_REACH_PX = 160;
 
 export function useNozPupilTracking(
-	eyeRef: RefObject<SVGCircleElement>,
-	pupilRef: RefObject<SVGGElement>,
+	eyeRef: RefObject<SVGCircleElement | null>,
+	pupilRef: RefObject<SVGGElement | null>,
 ): void {
 	useEffect(() => {
 		// With reduced motion Noz stays still, so the eye does not follow the cursor.

@@ -129,10 +129,4 @@ function QueryAggregationOptions({
 	);
 }
 
-QueryAggregationOptions.defaultProps = {
-	panelType: null,
-	onChange: undefined,
-	fieldsConfig: undefined,
-};
-
 export default QueryAggregationOptions;

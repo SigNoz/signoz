@@ -55,10 +55,9 @@ interface Snapshot {
 
 function snapshotOf(list: HTMLElement): Snapshot[] {
 	const origin = list.getBoundingClientRect();
-	const elements = [
-		list,
-		...Array.from(list.querySelectorAll<Element>('*')),
-	].filter((element) => !element.closest('defs'));
+	const elements = [list, ...Array.from(list.querySelectorAll<Element>('*'))]
+		// antd's empty image carries a `<title>`; ours has none.
+		.filter((element) => !element.closest('defs, title'));
 	return elements.map((element) => {
 		const rect = element.getBoundingClientRect();
 		const computed = getComputedStyle(element);

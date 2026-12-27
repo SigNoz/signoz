@@ -26,15 +26,19 @@ export interface SelectOptionConfig {
 	isMultiple?: boolean;
 }
 
+const DEFAULT_VALUES: string[] = [];
+
+const DEFAULT_ON_CHANGE = (): void => {};
+
 export function FilterSelect({
 	placeholder,
 	queryParam,
 	filterType,
 	fieldContext,
-	values,
-	shouldSetQueryParams,
-	onChange,
-	isMultiple,
+	values = DEFAULT_VALUES,
+	shouldSetQueryParams = true,
+	onChange = DEFAULT_ON_CHANGE,
+	isMultiple = true,
 }: SelectOptionConfig): JSX.Element {
 	const { handleSearch, isFetching, options } = useCeleryFilterOptions(
 		filterType,
@@ -122,14 +126,6 @@ export function FilterSelect({
 		/>
 	);
 }
-
-FilterSelect.defaultProps = {
-	fieldContext: undefined,
-	shouldSetQueryParams: true,
-	onChange: (): void => {},
-	values: [],
-	isMultiple: true,
-};
 
 function CeleryOverviewConfigOptions(): JSX.Element {
 	const selectConfigs: SelectOptionConfig[] = [

@@ -611,7 +611,7 @@ describe('ChannelForm save', () => {
 			await user.click(discard);
 
 			// the test harness stubs `t`, so the modal renders the keys themselves
-			await screen.findByText('discard_changes_title', {}, FIND);
+			await screen.findByRole('dialog', { name: 'discard_changes_title' }, FIND);
 			expect(onDone).toHaveBeenCalledTimes(1);
 
 			await user.click(

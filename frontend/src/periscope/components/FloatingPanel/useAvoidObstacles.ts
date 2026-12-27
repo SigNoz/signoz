@@ -16,7 +16,7 @@ const SLIDING_CLASS = 'floating-panel--sliding';
  * hide unless the user has moved it since.
  */
 export function useAvoidObstacles(
-	rndRef: RefObject<Rnd>,
+	rndRef: RefObject<Rnd | null>,
 	obstacles: Obstacle[] | undefined,
 	enabled: boolean,
 ): void {

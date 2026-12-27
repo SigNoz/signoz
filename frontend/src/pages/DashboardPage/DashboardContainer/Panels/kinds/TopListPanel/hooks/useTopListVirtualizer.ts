@@ -14,7 +14,7 @@ const ROWS_OFFSET = LIST_PADDING_Y / 2 + HEADER_HEIGHT + ROW_GAP;
 interface UseTopListVirtualizerArgs {
 	count: number;
 	rowHeight: number;
-	containerRef: RefObject<HTMLDivElement>;
+	containerRef: RefObject<HTMLDivElement | null>;
 }
 
 interface TopListVirtualizer {
@@ -44,7 +44,7 @@ export function useTopListVirtualizer({
 		overscan: OVERSCAN,
 		initialRect: INITIAL_RECT,
 	});
-	const focusFrame = useRef<number>();
+	const focusFrame = useRef<number>(undefined);
 
 	// Every row takes the density's height, so a density change re-lays out every row.
 	useEffect(() => {

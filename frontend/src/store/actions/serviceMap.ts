@@ -35,7 +35,9 @@ export interface ServiceMapLoading {
 
 export const getDetailedServiceMapItems =
 	(globalTime: GlobalTime, queries: IResourceAttribute[]) =>
-	async (dispatch: Dispatch): Promise<void> => {
+	async (
+		dispatch: Dispatch<ServiceMapItemAction | ServiceMapLoading>,
+	): Promise<void> => {
 		const start = `${globalTime.minTime}`;
 		const end = `${globalTime.maxTime}`;
 
@@ -48,12 +50,12 @@ export const getDetailedServiceMapItems =
 			api.post<ServicesMapItem[]>(`/dependency_graph`, serviceMapPayload),
 		]);
 
-		dispatch<ServiceMapItemAction>({
+		dispatch({
 			type: ActionTypes.getServiceMapItems,
 			payload: dependencyGraphResponse.data,
 		});
 
-		dispatch<ServiceMapLoading>({
+		dispatch({
 			type: ActionTypes.serviceMapLoading,
 			payload: {
 				loading: false,

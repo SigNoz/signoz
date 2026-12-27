@@ -11,7 +11,13 @@ type LearnMoreProps = {
 	onClick?: () => void;
 };
 
-function LearnMore({ text, url, onClick }: LearnMoreProps): JSX.Element {
+const DEFAULT_ON_CLICK = (): void => {};
+
+function LearnMore({
+	text = 'Learn more',
+	url = '',
+	onClick = DEFAULT_ON_CLICK,
+}: LearnMoreProps): JSX.Element {
 	const handleClick = (): void => {
 		onClick?.();
 		if (url) {
@@ -25,11 +31,5 @@ function LearnMore({ text, url, onClick }: LearnMoreProps): JSX.Element {
 		</Button>
 	);
 }
-
-LearnMore.defaultProps = {
-	text: 'Learn more',
-	url: '',
-	onClick: (): void => {},
-};
 
 export default LearnMore;

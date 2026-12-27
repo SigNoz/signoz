@@ -28,7 +28,7 @@ export function TracesFunnelsContentRenderer({
 	data,
 	onCreateFunnel,
 	onFunnelClick,
-	shouldRedirectToTracesListOnDeleteSuccess,
+	shouldRedirectToTracesListOnDeleteSuccess = true,
 }: TracesFunnelsContentRendererProps): JSX.Element {
 	if (isLoading) {
 		return (
@@ -68,12 +68,6 @@ export function TracesFunnelsContentRenderer({
 		/>
 	);
 }
-
-TracesFunnelsContentRenderer.defaultProps = {
-	onCreateFunnel: undefined,
-	onFunnelClick: undefined,
-	shouldRedirectToTracesListOnDeleteSuccess: true,
-};
 
 function TracesFunnels(): JSX.Element {
 	const { searchQuery, handleSearch } = useHandleTraceFunnelsSearch();

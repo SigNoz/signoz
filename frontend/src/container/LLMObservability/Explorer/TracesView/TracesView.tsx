@@ -237,8 +237,4 @@ function TracesView({
 	);
 }
 
-TracesView.defaultProps = {
-	queryKeyRef: undefined,
-};
-
 export default memo(TracesView);

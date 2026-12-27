@@ -328,8 +328,4 @@ function Duration({
 	);
 }
 
-Duration.defaultProps = {
-	onFilterChange: (): void => {},
-};
-
 export default Duration;

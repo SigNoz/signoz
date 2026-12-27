@@ -54,7 +54,7 @@ interface UseFunnelGraph {
 	successSteps: number[];
 	errorSteps: number[];
 	totalSteps: number;
-	canvasRef: React.RefObject<HTMLCanvasElement>;
+	canvasRef: React.RefObject<HTMLCanvasElement | null>;
 	renderLegendItem: (
 		step: number,
 		successSpans: number,

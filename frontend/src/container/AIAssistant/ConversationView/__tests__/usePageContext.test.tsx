@@ -1,3 +1,4 @@
+import { ReactNode } from 'react';
 import {
 	type ContextTargetRefDTO,
 	KnownAssistantSurfaceDTO,
@@ -21,7 +22,7 @@ interface OwnerProps {
 	root: ContextTargetRefDTO | null;
 }
 
-function Wrapper({ children }: { children: JSX.Element }): JSX.Element {
+function Wrapper({ children }: { children: ReactNode }): JSX.Element {
 	return (
 		<AllTheProviders initialRoute="/dashboard/d1">{children}</AllTheProviders>
 	);
@@ -77,7 +78,7 @@ describe('usePageContext', () => {
 
 	it('shows and sends no page on Home', () => {
 		const { result } = renderHook(() => usePageContext(), {
-			wrapper: ({ children }: { children: JSX.Element }): JSX.Element => (
+			wrapper: ({ children }: { children: ReactNode }): JSX.Element => (
 				<AllTheProviders initialRoute={ROUTES.HOME}>{children}</AllTheProviders>
 			),
 		});

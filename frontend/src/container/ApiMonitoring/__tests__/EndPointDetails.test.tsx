@@ -272,14 +272,14 @@ describe('EndPointDetails Component', () => {
 					filter: { expression: "service.name = 'checkout'" },
 				}),
 			}),
-			expect.anything(),
+			undefined,
 		);
 		expect(EndPointPicker).toHaveBeenLastCalledWith(
 			expect.objectContaining({
 				filterExpression: "service.name = 'checkout'",
 				value: '/api/test',
 			}),
-			expect.anything(),
+			undefined,
 		);
 	});
 

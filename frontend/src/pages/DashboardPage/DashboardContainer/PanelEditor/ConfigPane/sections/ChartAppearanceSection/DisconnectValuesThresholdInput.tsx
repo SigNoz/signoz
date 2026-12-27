@@ -24,7 +24,7 @@ function validationError(raw: string, minValue?: number): string | null {
 	try {
 		seconds = rangeUtil.isValidTimeSpan(raw)
 			? rangeUtil.intervalToSeconds(raw)
-			: NaN;
+			: Number(raw);
 	} catch {
 		seconds = NaN;
 	}
