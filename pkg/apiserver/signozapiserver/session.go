@@ -3,7 +3,6 @@ package signozapiserver
 import (
 	"net/http"
 
-	"github.com/SigNoz/signoz/pkg/flagger"
 	"github.com/SigNoz/signoz/pkg/http/handler"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/types/coretypes"
@@ -169,7 +168,7 @@ func (provider *provider) addSessionRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/api/v1/auth_requests/{id}", handler.New(
-		provider.authzMiddleware.OpenAccess(provider.gate.On(flagger.FeatureUseAuthClient, provider.sessionHandler.GetAuthRequest)),
+		provider.authzMiddleware.OpenAccess(provider.sessionHandler.GetAuthRequest),
 		handler.OpenAPIDef{
 			ID:                  "GetAuthRequest",
 			Tags:                []string{"sessions"},
@@ -196,7 +195,7 @@ func (provider *provider) addSessionRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/api/v1/auth_requests/{id}/codes", handler.New(
-		provider.authzMiddleware.OpenAccess(provider.gate.On(flagger.FeatureUseAuthClient, provider.sessionHandler.CreateAuthCode)),
+		provider.authzMiddleware.OpenAccess(provider.sessionHandler.CreateAuthCode),
 		handler.OpenAPIDef{
 			ID:                  "CreateAuthCode",
 			Tags:                []string{"sessions"},
@@ -223,7 +222,7 @@ func (provider *provider) addSessionRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/api/v1/auth_requests/{id}", handler.New(
-		provider.authzMiddleware.OpenAccess(provider.gate.On(flagger.FeatureUseAuthClient, provider.sessionHandler.DeleteAuthRequest)),
+		provider.authzMiddleware.OpenAccess(provider.sessionHandler.DeleteAuthRequest),
 		handler.OpenAPIDef{
 			ID:                  "DeleteAuthRequest",
 			Tags:                []string{"sessions"},
