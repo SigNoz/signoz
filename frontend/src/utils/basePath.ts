@@ -18,13 +18,21 @@ export function getBasePath(): string {
  *   withBasePath('https://x.com') → 'https://x.com' (external, passthrough)
  */
 export function withBasePath(path: string): string {
-	if (!path.startsWith('/')) {
+	if (!path.startsWith('/') || path.startsWith('//')) {
 		return path;
 	}
 	if (_basePath === '/') {
 		return path;
 	}
-	if (path.startsWith(_basePath) || path === _basePath.slice(0, -1)) {
+	const lowerPath = path.toLowerCase();
+	const lowerBase = _basePath.toLowerCase();
+	const lowerBaseNoSlash = lowerBase.slice(0, -1);
+	if (
+		lowerPath.startsWith(lowerBase) ||
+		lowerPath === lowerBaseNoSlash ||
+		lowerPath.startsWith(`${lowerBaseNoSlash}?`) ||
+		lowerPath.startsWith(`${lowerBaseNoSlash}#`)
+	) {
 		return path;
 	}
 	return _basePath + path.slice(1);
@@ -39,7 +47,7 @@ export function withBasePath(path: string): string {
  *   stripBasePath('/signoz')      → '/'      (the base path itself)
  */
 export function stripBasePath(path: string): string {
-	if (!path.startsWith('/')) {
+	if (!path.startsWith('/') || path.startsWith('//')) {
 		return path;
 	}
 	if (_basePath === '/') {
@@ -47,8 +55,15 @@ export function stripBasePath(path: string): string {
 	}
 	const lowerPath = path.toLowerCase();
 	const lowerBase = _basePath.toLowerCase();
-	if (lowerPath === lowerBase || lowerPath === lowerBase.slice(0, -1)) {
+	const lowerBaseNoSlash = lowerBase.slice(0, -1);
+	if (lowerPath === lowerBase || lowerPath === lowerBaseNoSlash) {
 		return '/';
+	}
+	if (
+		lowerPath.startsWith(`${lowerBaseNoSlash}?`) ||
+		lowerPath.startsWith(`${lowerBaseNoSlash}#`)
+	) {
+		return `/${path.slice(lowerBaseNoSlash.length)}`;
 	}
 	if (lowerPath.startsWith(lowerBase)) {
 		return path.slice(_basePath.length - 1);
