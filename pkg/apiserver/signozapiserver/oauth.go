@@ -7,10 +7,7 @@ import (
 	openapi "github.com/swaggest/openapi-go"
 	"github.com/swaggest/openapi-go/openapi3"
 
-	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/flagger"
 	pkghandler "github.com/SigNoz/signoz/pkg/http/handler"
-	"github.com/SigNoz/signoz/pkg/http/render"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/types/coretypes"
 )
@@ -60,13 +57,6 @@ func (handler *oauthOpenAPIHandler) ServeOpenAPI(opCtx openapi.OperationContext)
 			openapi.WithHTTPStatus(statusCode),
 		)
 	}
-
-	// The feature gate answers before the handler and uses the house envelope.
-	opCtx.AddRespStructure(
-		render.ErrorResponse{Status: render.StatusError.String(), Error: &errors.JSON{}},
-		openapi.WithContentType("application/json"),
-		openapi.WithHTTPStatus(http.StatusNotFound),
-	)
 }
 
 func (handler *oauthOpenAPIHandler) addRequestExamples(contentOrReference openapi.ContentOrReference) {
@@ -97,7 +87,7 @@ func (handler *oauthOpenAPIHandler) ResourceDefs() []pkghandler.ResourceDef {
 
 func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 	serverMetadataHandler := &oauthOpenAPIHandler{
-		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.GetOAuthServerMetadata)),
+		handlerFunc: provider.authzMiddleware.OpenAccess(provider.sessionHandler.GetOAuthServerMetadata),
 		openAPIDef: pkghandler.OpenAPIDef{
 			ID:                  "GetOAuthServerMetadata",
 			Tags:                []string{"sessions"},
@@ -127,7 +117,7 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/oauth/authorize", &oauthOpenAPIHandler{
-		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.AuthorizeOAuth)),
+		handlerFunc: provider.authzMiddleware.OpenAccess(provider.sessionHandler.AuthorizeOAuth),
 		openAPIDef: pkghandler.OpenAPIDef{
 			ID:                "AuthorizeOAuth",
 			Tags:              []string{"sessions"},
@@ -148,7 +138,7 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/oauth/token", &oauthOpenAPIHandler{
-		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.CreateOAuthToken)),
+		handlerFunc: provider.authzMiddleware.OpenAccess(provider.sessionHandler.CreateOAuthToken),
 		openAPIDef: pkghandler.OpenAPIDef{
 			ID:                 "CreateOAuthToken",
 			Tags:               []string{"sessions"},
@@ -194,7 +184,7 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/oauth/revoke", &oauthOpenAPIHandler{
-		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.RevokeOAuthToken)),
+		handlerFunc: provider.authzMiddleware.OpenAccess(provider.sessionHandler.RevokeOAuthToken),
 		openAPIDef: pkghandler.OpenAPIDef{
 			ID:                 "RevokeOAuthToken",
 			Tags:               []string{"sessions"},

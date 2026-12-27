@@ -13942,12 +13942,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthtypesOAuthServerMetadata'
           description: OK
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
         "500":
           content:
             application/json:
@@ -14253,12 +14247,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/RenderErrorResponse'
           description: Forbidden
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
         "500":
           content:
             application/json:
@@ -35357,12 +35345,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthtypesOAuthError'
           description: Bad Request
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
         "500":
           content:
             application/json:
@@ -35398,12 +35380,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthtypesOAuthError'
           description: Unauthorized
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
         "500":
           content:
             application/json:
@@ -35458,12 +35434,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthtypesOAuthError'
           description: Unauthorized
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
         "500":
           content:
             application/json:
