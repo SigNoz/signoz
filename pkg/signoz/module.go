@@ -14,6 +14,8 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/authclient"
 	"github.com/SigNoz/signoz/pkg/modules/authdomain"
 	"github.com/SigNoz/signoz/pkg/modules/authdomain/implauthdomain"
+	"github.com/SigNoz/signoz/pkg/modules/changes"
+	"github.com/SigNoz/signoz/pkg/modules/changes/implchanges"
 	"github.com/SigNoz/signoz/pkg/modules/cloudintegration"
 	"github.com/SigNoz/signoz/pkg/modules/dashboard"
 	"github.com/SigNoz/signoz/pkg/modules/inframonitoring"
@@ -27,6 +29,8 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer/implmetricsexplorer"
 	"github.com/SigNoz/signoz/pkg/modules/organization"
 	"github.com/SigNoz/signoz/pkg/modules/organization/implorganization"
+	"github.com/SigNoz/signoz/pkg/modules/overlays"
+	"github.com/SigNoz/signoz/pkg/modules/overlays/imploverlays"
 	"github.com/SigNoz/signoz/pkg/modules/preference"
 	"github.com/SigNoz/signoz/pkg/modules/preference/implpreference"
 	"github.com/SigNoz/signoz/pkg/modules/promote"
@@ -97,6 +101,8 @@ type Modules struct {
 	SpanMapper           spanmapper.Module
 	LLMPricingRule       llmpricingrule.Module
 	Tag                  tag.Module
+	Changes              changes.Module
+	Overlays             overlays.Module
 }
 
 func NewModules(
@@ -138,6 +144,7 @@ func NewModules(
 	userSetter := impluser.NewSetter(impluser.NewStore(sqlstore, providerSettings), tokenizer, emailing, providerSettings, orgSetter, authz, analytics, config.User, userRoleStore, userGetter, onDeleteUser)
 	ruleStore := sqlrulestore.NewRuleStore(sqlstore, queryParser, providerSettings)
 	authDomainModule := implauthdomain.NewModule(implauthdomain.NewStore(sqlstore), authNs, authz)
+	changesModule := implchanges.NewModule(implchanges.NewStore(telemetryStore))
 
 	return Modules{
 		OrgGetter:            orgGetter,
@@ -170,5 +177,7 @@ func NewModules(
 		SpanMapper:           spanMapper,
 		LLMPricingRule:       impllmpricingrule.NewModule(impllmpricingrule.NewStore(sqlstore), querier, telemetryMetadataStore, providerSettings),
 		Tag:                  tagModule,
+		Changes:              changesModule,
+		Overlays:             imploverlays.NewModule(changesModule),
 	}
 }

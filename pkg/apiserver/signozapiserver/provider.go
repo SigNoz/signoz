@@ -20,6 +20,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/aiobservability"
 	"github.com/SigNoz/signoz/pkg/modules/authclient"
 	"github.com/SigNoz/signoz/pkg/modules/authdomain"
+	"github.com/SigNoz/signoz/pkg/modules/changes"
 	"github.com/SigNoz/signoz/pkg/modules/cloudintegration"
 	"github.com/SigNoz/signoz/pkg/modules/dashboard"
 	"github.com/SigNoz/signoz/pkg/modules/fields"
@@ -29,6 +30,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/metricreductionrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer"
 	"github.com/SigNoz/signoz/pkg/modules/organization"
+	"github.com/SigNoz/signoz/pkg/modules/overlays"
 	"github.com/SigNoz/signoz/pkg/modules/preference"
 	"github.com/SigNoz/signoz/pkg/modules/promote"
 	"github.com/SigNoz/signoz/pkg/modules/quickfilter"
@@ -81,6 +83,8 @@ type provider struct {
 	gatewayService             gateway.Gateway
 	fieldsHandler              fields.Handler
 	aiObservabilityHandler     aiobservability.Handler
+	changesHandler             changes.Handler
+	overlaysHandler            overlays.Handler
 	authzHandler               authz.Handler
 	rawDataExportHandler       rawdataexport.Handler
 	zeusHandler                zeus.Handler
@@ -131,6 +135,8 @@ func NewFactory(
 	gatewayService gateway.Gateway,
 	fieldsHandler fields.Handler,
 	aiObservabilityHandler aiobservability.Handler,
+	changesHandler changes.Handler,
+	overlaysHandler overlays.Handler,
 	authzHandler authz.Handler,
 	rawDataExportHandler rawdataexport.Handler,
 	zeusHandler zeus.Handler,
@@ -189,6 +195,8 @@ func NewFactory(
 			gatewayService,
 			fieldsHandler,
 			aiObservabilityHandler,
+			changesHandler,
+			overlaysHandler,
 			authzHandler,
 			rawDataExportHandler,
 			zeusHandler,
@@ -249,6 +257,8 @@ func newProvider(
 	gatewayService gateway.Gateway,
 	fieldsHandler fields.Handler,
 	aiObservabilityHandler aiobservability.Handler,
+	changesHandler changes.Handler,
+	overlaysHandler overlays.Handler,
 	authzHandler authz.Handler,
 	rawDataExportHandler rawdataexport.Handler,
 	zeusHandler zeus.Handler,
@@ -308,6 +318,8 @@ func newProvider(
 		gatewayService:             gatewayService,
 		fieldsHandler:              fieldsHandler,
 		aiObservabilityHandler:     aiObservabilityHandler,
+		changesHandler:             changesHandler,
+		overlaysHandler:            overlaysHandler,
 		authzHandler:               authzHandler,
 		rawDataExportHandler:       rawDataExportHandler,
 		zeusHandler:                zeusHandler,
@@ -482,6 +494,14 @@ func (provider *provider) AddToRouter(router *mux.Router) error {
 	}
 
 	if err := provider.addAIObservabilityRoutes(router); err != nil {
+		return err
+	}
+
+	if err := provider.addChangesRoutes(router); err != nil {
+		return err
+	}
+
+	if err := provider.addOverlaysRoutes(router); err != nil {
 		return err
 	}
 

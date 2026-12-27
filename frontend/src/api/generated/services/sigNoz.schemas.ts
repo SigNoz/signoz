@@ -2049,6 +2049,7 @@ export enum CoretypesKindDTO {
 	'traces-field' = 'traces-field',
 	'metrics-field' = 'metrics-field',
 	'llm-pricing-rule' = 'llm-pricing-rule',
+	change = 'change',
 }
 export enum CoretypesTypeDTO {
 	user = 'user',
@@ -2575,6 +2576,307 @@ export interface AuthtypesUserWithRolesDTO {
 	 * @type array,null
 	 */
 	userRoles?: AuthtypesUserRoleDTO[] | null;
+}
+
+export enum ChangetypesChangeDeploymentDTOKind {
+	deployment = 'deployment',
+}
+/**
+ * @nullable
+ */
+export type ChangetypesDeploymentEventDTO = {
+	/**
+	 * @type string
+	 */
+	deploymentId?: string;
+	/**
+	 * @type string
+	 */
+	name: string;
+	/**
+	 * @type string
+	 */
+	pipelineRunUrl?: string;
+	/**
+	 * @type string
+	 */
+	status?: string;
+	/**
+	 * @type string
+	 */
+	vcsRefName?: string;
+	/**
+	 * @type string
+	 */
+	vcsRepositoryUrl?: string;
+	/**
+	 * @type string
+	 */
+	vcsRevision?: string;
+} | null;
+
+export interface ChangetypesDeploymentEvidenceDTO {
+	/**
+	 * @type string
+	 */
+	logId?: string;
+	/**
+	 * @type string
+	 */
+	metricName?: string;
+	/**
+	 * @type string
+	 */
+	spanId?: string;
+	/**
+	 * @type string
+	 */
+	traceId?: string;
+}
+
+export enum TelemetrytypesSignalDTO {
+	traces = 'traces',
+	logs = 'logs',
+	metrics = 'metrics',
+	'' = '',
+}
+export enum ChangetypesSourceDTO {
+	detected = 'detected',
+	pushed = 'pushed',
+}
+/**
+ * What the pipeline sent. Null unless the earliest row is a pushed event.
+ */
+export type ChangetypesDeploymentSpecDTOEvent = ChangetypesDeploymentEventDTO | null;
+
+/**
+ * Resource labels of the earliest row, without service, environment and version.
+ */
+export type ChangetypesDeploymentSpecDTOLabels = { [key: string]: string };
+
+export interface ChangetypesDeploymentSpecDTO {
+	/**
+	 * @type string
+	 */
+	environment: string;
+	/**
+	 * @description What the pipeline sent. Null unless the earliest row is a pushed event.
+	 */
+	event: ChangetypesDeploymentSpecDTOEvent;
+	/**
+	 * @description The trace, log or metric that showed the version. Only the fields its row has.
+	 */
+	evidence: ChangetypesDeploymentEvidenceDTO;
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description Epoch milliseconds of the earliest matching row.
+	 */
+	firstSeen: number;
+	/**
+	 * @type object
+	 * @description Resource labels of the earliest row, without service, environment and version.
+	 */
+	labels: ChangetypesDeploymentSpecDTOLabels;
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description Epoch milliseconds the version was last reported, accurate to 30 minutes.
+	 */
+	lastSeen: number;
+	/**
+	 * @type string
+	 */
+	service: string;
+	/**
+	 * @type string
+	 * @description The attribute the service name was read from.
+	 */
+	serviceAttribute: string;
+	/**
+	 * @description The telemetry that carried the earliest row. A pushed event reads as logs.
+	 */
+	signal: TelemetrytypesSignalDTO;
+	/**
+	 * @description How the deployment was learnt: detected from telemetry or pushed as an event.
+	 */
+	source: ChangetypesSourceDTO;
+	/**
+	 * @type string
+	 */
+	version: string;
+	/**
+	 * @type string
+	 * @description The attribute the version was read from.
+	 */
+	versionAttribute: string;
+}
+
+export interface ChangetypesChangeDeploymentDTO {
+	/**
+	 * @type string
+	 * @enum deployment
+	 */
+	kind: ChangetypesChangeDeploymentDTOKind;
+	spec: ChangetypesDeploymentSpecDTO;
+}
+
+export type ChangetypesChangeDTO = ChangetypesChangeDeploymentDTO;
+
+export interface Querybuildertypesv5QueryWarnDataAdditionalDTO {
+	/**
+	 * @type string
+	 * @description The warning text.
+	 */
+	message?: string;
+}
+
+export interface Querybuildertypesv5QueryWarnDataDTO {
+	/**
+	 * @type string
+	 * @description A summary of the warnings raised while executing the request.
+	 */
+	message?: string;
+	/**
+	 * @type string
+	 * @description A documentation link explaining the warnings.
+	 */
+	url?: string;
+	/**
+	 * @type array
+	 * @description The individual warnings.
+	 */
+	warnings?: Querybuildertypesv5QueryWarnDataAdditionalDTO[];
+}
+
+export interface ChangetypesChangesDTO {
+	/**
+	 * @type integer,null
+	 * @description The earliest time a detected change is held for, in epoch milliseconds. Null when there is none.
+	 */
+	historyAvailableFrom: number | null;
+	/**
+	 * @type array
+	 */
+	records: ChangetypesChangeDTO[];
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description All changes that matched, for paging.
+	 */
+	total: number;
+	warning: Querybuildertypesv5QueryWarnDataDTO;
+}
+
+export enum ChangetypesKindDTO {
+	deployment = 'deployment',
+}
+export interface Querybuildertypesv5FilterDTO {
+	/**
+	 * @type string
+	 * @description A filter in the query filter syntax: comparisons such as =, !=, <, >, IN, LIKE, CONTAINS and EXISTS on field names, combined with AND, OR and NOT, with string values in single quotes, for example key = 'value' AND other_key > 10. Which fields exist depends on the signal or endpoint the filter is used with.
+	 */
+	expression?: string;
+}
+
+export enum Querybuildertypesv5OrderDirectionDTO {
+	asc = 'asc',
+	desc = 'desc',
+}
+export enum TelemetrytypesFieldContextDTO {
+	metric = 'metric',
+	log = 'log',
+	span = 'span',
+	trace = 'trace',
+	resource = 'resource',
+	scope = 'scope',
+	attribute = 'attribute',
+	body = 'body',
+	'' = '',
+}
+export enum TelemetrytypesFieldDataTypeDTO {
+	string = 'string',
+	bool = 'bool',
+	float64 = 'float64',
+	int64 = 'int64',
+	number = 'number',
+	'' = '',
+}
+export interface Querybuildertypesv5OrderByKeyDTO {
+	/**
+	 * @type string
+	 * @description Human-readable summary of the field, present only for well-known fields.
+	 */
+	description?: string;
+	/**
+	 * @description Where the field lives: resource, attribute, scope, span, trace, log, body or metric. Empty means unspecified, so the server resolves it.
+	 */
+	fieldContext?: TelemetrytypesFieldContextDTO;
+	/**
+	 * @description Data type of the field values: string, bool, int64, float64 or number. Empty means unspecified.
+	 */
+	fieldDataType?: TelemetrytypesFieldDataTypeDTO;
+	/**
+	 * @type string
+	 * @description The field name, such as service.name, k8s.pod.name or http.response.status_code. Dots are part of the name, and the names available depend on the signal and the data ingested.
+	 */
+	name: string;
+	/**
+	 * @description The signal the field belongs to: traces, logs or metrics. Empty means any signal.
+	 */
+	signal?: TelemetrytypesSignalDTO;
+	/**
+	 * @type string
+	 * @description Unit of the field values, present only for well-known fields.
+	 */
+	unit?: string;
+}
+
+export interface Querybuildertypesv5OrderByDTO {
+	/**
+	 * @description The sort direction: asc or desc.
+	 */
+	direction?: Querybuildertypesv5OrderDirectionDTO;
+	/**
+	 * @description The sort key. For aggregation requests name is a group-by field such as service.name, an aggregation alias, or the aggregation expression: count() or p99(duration_nano) for traces and logs; for metrics the spaceAggregation(timeAggregation(metricName)) form such as sum(rate(signoz_calls_total)), p99(metricName) for histogram metrics, or __result. Raw requests sort by any field, such as timestamp.
+	 */
+	key?: Querybuildertypesv5OrderByKeyDTO;
+}
+
+export interface ChangetypesPostableChangesDTO {
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description End of the time range, in epoch milliseconds.
+	 */
+	end: number;
+	/**
+	 * @description Filter on any column, label or metadata key of a change.
+	 */
+	filter?: Querybuildertypesv5FilterDTO;
+	/**
+	 * @description The kind of change to list. One kind per call.
+	 */
+	kind: ChangetypesKindDTO;
+	/**
+	 * @type integer
+	 * @description Maximum records to return. Values above 5000 are clamped.
+	 */
+	limit: number;
+	/**
+	 * @type integer
+	 */
+	offset?: number;
+	/**
+	 * @description The only sort key is time.
+	 */
+	orderBy?: Querybuildertypesv5OrderByDTO;
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description Start of the time range, in epoch milliseconds.
+	 */
+	start: number;
 }
 
 export interface CloudintegrationtypesAWSAccountConfigDTO {
@@ -3552,14 +3854,6 @@ export type Querybuildertypesv5BucketOptionsDTO =
 	| Querybuildertypesv5BucketOptionsLinearDTO
 	| Querybuildertypesv5BucketOptionsLogDTO;
 
-export interface Querybuildertypesv5FilterDTO {
-	/**
-	 * @type string
-	 * @description A filter in the query filter syntax: comparisons such as =, !=, <, >, IN, LIKE, CONTAINS and EXISTS on field names, combined with AND, OR and NOT, with string values in single quotes, for example key = 'value' AND other_key > 10. Which fields exist depends on the signal or endpoint the filter is used with.
-	 */
-	expression?: string;
-}
-
 /**
  * The argument value as a number, string or boolean, for example the threshold for cutoffmin or the duration for timeshift.
  */
@@ -3609,31 +3903,6 @@ export interface Querybuildertypesv5FunctionDTO {
 	name?: Querybuildertypesv5FunctionNameDTO;
 }
 
-export enum TelemetrytypesFieldContextDTO {
-	metric = 'metric',
-	log = 'log',
-	span = 'span',
-	trace = 'trace',
-	resource = 'resource',
-	scope = 'scope',
-	attribute = 'attribute',
-	body = 'body',
-	'' = '',
-}
-export enum TelemetrytypesFieldDataTypeDTO {
-	string = 'string',
-	bool = 'bool',
-	float64 = 'float64',
-	int64 = 'int64',
-	number = 'number',
-	'' = '',
-}
-export enum TelemetrytypesSignalDTO {
-	traces = 'traces',
-	logs = 'logs',
-	metrics = 'metrics',
-	'' = '',
-}
 export interface Querybuildertypesv5GroupByKeyDTO {
 	/**
 	 * @type string
@@ -3683,51 +3952,6 @@ export interface Querybuildertypesv5LimitByDTO {
 	 * @description The aggregation alias or expression whose value ranks entries within each partition.
 	 */
 	value?: string;
-}
-
-export enum Querybuildertypesv5OrderDirectionDTO {
-	asc = 'asc',
-	desc = 'desc',
-}
-export interface Querybuildertypesv5OrderByKeyDTO {
-	/**
-	 * @type string
-	 * @description Human-readable summary of the field, present only for well-known fields.
-	 */
-	description?: string;
-	/**
-	 * @description Where the field lives: resource, attribute, scope, span, trace, log, body or metric. Empty means unspecified, so the server resolves it.
-	 */
-	fieldContext?: TelemetrytypesFieldContextDTO;
-	/**
-	 * @description Data type of the field values: string, bool, int64, float64 or number. Empty means unspecified.
-	 */
-	fieldDataType?: TelemetrytypesFieldDataTypeDTO;
-	/**
-	 * @type string
-	 * @description The field name, such as service.name, k8s.pod.name or http.response.status_code. Dots are part of the name, and the names available depend on the signal and the data ingested.
-	 */
-	name: string;
-	/**
-	 * @description The signal the field belongs to: traces, logs or metrics. Empty means any signal.
-	 */
-	signal?: TelemetrytypesSignalDTO;
-	/**
-	 * @type string
-	 * @description Unit of the field values, present only for well-known fields.
-	 */
-	unit?: string;
-}
-
-export interface Querybuildertypesv5OrderByDTO {
-	/**
-	 * @description The sort direction: asc or desc.
-	 */
-	direction?: Querybuildertypesv5OrderDirectionDTO;
-	/**
-	 * @description The sort key. For aggregation requests name is a group-by field such as service.name, an aggregation alias, or the aggregation expression: count() or p99(duration_nano) for traces and logs; for metrics the spaceAggregation(timeAggregation(metricName)) form such as sum(rate(signoz_calls_total)), p99(metricName) for histogram metrics, or __result. Raw requests sort by any field, such as timestamp.
-	 */
-	key?: Querybuildertypesv5OrderByKeyDTO;
 }
 
 /**
@@ -8005,32 +8229,6 @@ export enum InframonitoringtypesResponseTypeDTO {
 	list = 'list',
 	grouped_list = 'grouped_list',
 }
-export interface Querybuildertypesv5QueryWarnDataAdditionalDTO {
-	/**
-	 * @type string
-	 * @description The warning text.
-	 */
-	message?: string;
-}
-
-export interface Querybuildertypesv5QueryWarnDataDTO {
-	/**
-	 * @type string
-	 * @description A summary of the warnings raised while executing the request.
-	 */
-	message?: string;
-	/**
-	 * @type string
-	 * @description A documentation link explaining the warnings.
-	 */
-	url?: string;
-	/**
-	 * @type array
-	 * @description The individual warnings.
-	 */
-	warnings?: Querybuildertypesv5QueryWarnDataAdditionalDTO[];
-}
-
 export interface InframonitoringtypesClustersDTO {
 	/**
 	 * @type boolean
@@ -10612,6 +10810,47 @@ export interface MetricsexplorertypesUpdateMetricMetadataRequestDTO {
 	 * @description The unit of the metric values, for example ms or By.
 	 */
 	unit: string;
+}
+
+export interface OverlaytypesOverlaysDTO {
+	/**
+	 * @type integer,null
+	 * @description The earliest time a detected change is held for, in epoch milliseconds. Null when there is none.
+	 */
+	historyAvailableFrom: number | null;
+	/**
+	 * @type array
+	 */
+	records: ChangetypesChangeDTO[];
+	warning: Querybuildertypesv5QueryWarnDataDTO;
+}
+
+export interface OverlaytypesPostableOverlaysDTO {
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description End of the time range, in epoch milliseconds.
+	 */
+	end: number;
+	/**
+	 * @description Filter on any column, label or metadata key of a change.
+	 */
+	filter?: Querybuildertypesv5FilterDTO;
+	/**
+	 * @description The kind of change to overlay. One kind per call.
+	 */
+	kind: ChangetypesKindDTO;
+	/**
+	 * @type integer
+	 * @description Maximum records to return. Values above 5000 are clamped.
+	 */
+	limit: number;
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description Start of the time range, in epoch milliseconds.
+	 */
+	start: number;
 }
 
 export interface PreferencetypesValueDTO {
@@ -14687,6 +14926,93 @@ export type AuthzCheck200 = {
 	status: string;
 };
 
+export type ListChanges200 = {
+	data: ChangetypesChangesDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type ListChangesFieldKeysParams = {
+	/**
+	 * @description The kind of change to look up keys for.
+	 */
+	kind: ChangetypesKindDTO;
+	/**
+	 * @type string
+	 * @description Text the key name must contain.
+	 */
+	searchText?: string;
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description Start of the time range, in epoch milliseconds.
+	 */
+	startUnixMilli?: number;
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description End of the time range, in epoch milliseconds.
+	 */
+	endUnixMilli?: number;
+	/**
+	 * @type integer
+	 * @description Maximum keys to return. Defaults to 50.
+	 */
+	limit?: number;
+};
+
+export type ListChangesFieldKeys200 = {
+	data: TelemetrytypesGettableFieldKeysDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type ListChangesFieldValuesParams = {
+	/**
+	 * @description The kind of change to look up keys for.
+	 */
+	kind: ChangetypesKindDTO;
+	/**
+	 * @type string
+	 * @description Text the key name must contain.
+	 */
+	searchText?: string;
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description Start of the time range, in epoch milliseconds.
+	 */
+	startUnixMilli?: number;
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description End of the time range, in epoch milliseconds.
+	 */
+	endUnixMilli?: number;
+	/**
+	 * @type integer
+	 * @description Maximum keys to return. Defaults to 50.
+	 */
+	limit?: number;
+	/**
+	 * @type string
+	 * @description The key to return values of.
+	 */
+	name: string;
+};
+
+export type ListChangesFieldValues200 = {
+	data: TelemetrytypesGettableFieldValuesDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
 export type AgentCheckInDeprecatedPathParameters = {
 	cloudProvider: string;
 };
@@ -15167,6 +15493,14 @@ export type GetOrgPreference200 = {
 export type UpdateOrgPreferencePathParameters = {
 	name: string;
 };
+export type ListOverlays200 = {
+	data: OverlaytypesOverlaysDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
 export type ListPromotedPathsParams = {
 	/**
 	 * @type string

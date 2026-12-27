@@ -31,3 +31,19 @@ packages:
       filename: "tokenizer.go"
       structname: 'Mock{{.InterfaceName}}'
       pkgname: '{{.SrcPackageName}}test'
+  github.com/SigNoz/signoz/pkg/types/changetypes:
+    interfaces:
+      Store:
+    config:
+      dir: '{{.InterfaceDir}}/changetypestest'
+      filename: "store.go"
+      structname: 'Mock{{.InterfaceName}}'
+      pkgname: '{{.SrcPackageName}}test'
+  github.com/SigNoz/signoz/pkg/modules/changes:
+    interfaces:
+      Module:
+    config:
+      dir: '{{.InterfaceDir}}/changestest'
+      filename: "module.go"
+      structname: 'Mock{{.InterfaceName}}'
+      pkgname: '{{.SrcPackageName}}test'
