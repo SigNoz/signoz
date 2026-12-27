@@ -172,9 +172,25 @@ type seriesLookup struct {
 	data map[string]map[int64]float64
 	// seriesKey -> original series for metadata preservation
 	seriesMetadata map[string]*TimeSeries
-	// maps a variable to its series keys, letting evaluation iterate a single
-	// variable's series directly.
+	// maps a variable to its series keys, in the order the query returned them.
 	variableToSeriesKeys map[string][]string
+	// maps a variable to an index over its series, keyed by position in
+	// variableToSeriesKeys.
+	variableToIndex map[string]*labelSubsetIndex
+}
+
+// labelSubsetIndex finds the first label set that is a subset of a given one.
+// Label sets are grouped by their label names, so a lookup costs one map access
+// per group; the series of a query usually share their names and form one group.
+type labelSubsetIndex struct {
+	groups []*labelNameGroup
+	byName map[string]*labelNameGroup
+}
+
+type labelNameGroup struct {
+	names []string
+	// values of names -> lowest position that has them
+	firstPosition map[string]int
 }
 
 // FormulaEvaluator handles formula evaluation b/w time series from different aggregations
@@ -383,6 +399,7 @@ func (fe *FormulaEvaluator) buildSeriesLookup(timeSeriesData map[string]*TimeSer
 		seriesMetadata: make(map[string]*TimeSeries),
 
 		variableToSeriesKeys: make(map[string][]string),
+		variableToIndex:      make(map[string]*labelSubsetIndex),
 	}
 
 	for variable, aggRef := range fe.aggRefs {
@@ -426,6 +443,9 @@ func (fe *FormulaEvaluator) buildSeriesLookup(timeSeriesData map[string]*TimeSer
 			continue
 		}
 
+		index := newLabelSubsetIndex()
+		lookup.variableToIndex[variable] = index
+
 		// Process all series in the target bucket
 		for seriesIdx, series := range targetBucket.Series {
 			seriesKey := fe.buildSeriesKey(variable, seriesIdx, series.Labels)
@@ -434,6 +454,7 @@ func (fe *FormulaEvaluator) buildSeriesLookup(timeSeriesData map[string]*TimeSer
 			if _, exists := lookup.data[seriesKey]; !exists {
 				lookup.data[seriesKey] = make(map[int64]float64, len(series.Values))
 				lookup.seriesMetadata[seriesKey] = series
+				index.add(labelsToMap(series.Labels), len(lookup.variableToSeriesKeys[variable]))
 				lookup.variableToSeriesKeys[variable] = append(lookup.variableToSeriesKeys[variable], seriesKey)
 			}
 
@@ -515,24 +536,79 @@ func (fe *FormulaEvaluator) findUniqueLabelSets(lookup *seriesLookup) [][]*Label
 		return 0
 	})
 
-	// Find unique label sets using proper label comparison
+	// coveredValues holds the values that the unique sets have for names. Larger
+	// sets come first, so a set can only be a subset of one already in uniqueSets.
+	type nameGroup struct {
+		names         []string
+		coveredValues map[string]struct{}
+		numCovered    int // how many of uniqueMaps are in coveredValues
+	}
+	groups := make(map[string]*nameGroup)
+
 	var uniqueSets [][]*Label
 	var uniqueMaps []map[string]any
 	for _, labelSet := range allLabelSets {
-		isUnique := true
-		for _, uniqueMap := range uniqueMaps {
-			if isSubset(uniqueMap, labelSet) {
-				isUnique = false
-				break
+		labelMap := labelsToMap(labelSet)
+		names := sortedLabelNames(labelMap)
+		namesKey := labelNamesKey(names)
+
+		group, ok := groups[namesKey]
+		if !ok {
+			group = &nameGroup{names: names, coveredValues: make(map[string]struct{})}
+			groups[namesKey] = group
+		}
+
+		for ; group.numCovered < len(uniqueMaps); group.numCovered++ {
+			if valuesKey, ok := labelValuesKey(uniqueMaps[group.numCovered], group.names); ok {
+				group.coveredValues[valuesKey] = struct{}{}
 			}
 		}
-		if isUnique {
+
+		valuesKey, _ := labelValuesKey(labelMap, group.names)
+		if _, ok := group.coveredValues[valuesKey]; !ok {
 			uniqueSets = append(uniqueSets, labelSet)
-			uniqueMaps = append(uniqueMaps, labelsToMap(labelSet))
+			uniqueMaps = append(uniqueMaps, labelMap)
 		}
 	}
 
 	return uniqueSets
+}
+
+func newLabelSubsetIndex() *labelSubsetIndex {
+	return &labelSubsetIndex{byName: make(map[string]*labelNameGroup)}
+}
+
+// add records the label set at position. Positions must be added in order.
+func (index *labelSubsetIndex) add(labels map[string]any, position int) {
+	names := sortedLabelNames(labels)
+	namesKey := labelNamesKey(names)
+
+	group, ok := index.byName[namesKey]
+	if !ok {
+		group = &labelNameGroup{names: names, firstPosition: make(map[string]int)}
+		index.byName[namesKey] = group
+		index.groups = append(index.groups, group)
+	}
+
+	valuesKey, _ := labelValuesKey(labels, names)
+	if _, ok := group.firstPosition[valuesKey]; !ok {
+		group.firstPosition[valuesKey] = position
+	}
+}
+
+// firstSubsetOf returns the lowest position whose label set is a subset of labels.
+func (index *labelSubsetIndex) firstSubsetOf(labels map[string]any) (int, bool) {
+	best, found := 0, false
+	for _, group := range index.groups {
+		valuesKey, ok := labelValuesKey(labels, group.names)
+		if !ok {
+			continue
+		}
+		if position, ok := group.firstPosition[valuesKey]; ok && (!found || position < best) {
+			best, found = position, true
+		}
+	}
+	return best, found
 }
 
 func labelsToMap(labels []*Label) map[string]any {
@@ -543,15 +619,47 @@ func labelsToMap(labels []*Label) map[string]any {
 	return m
 }
 
-// isSubset reports whether every label in subset is present with the same value in
-// supersetMap (i.e. subset ⊆ superset).
-func isSubset(supersetMap map[string]any, subset []*Label) bool {
-	for _, label := range subset {
-		if val, ok := supersetMap[label.Key.Name]; !ok || val != label.Value {
-			return false
-		}
+func sortedLabelNames(labels map[string]any) []string {
+	names := make([]string, 0, len(labels))
+	for name := range labels {
+		names = append(names, name)
 	}
-	return true
+	slices.Sort(names)
+	return names
+}
+
+func labelNamesKey(names []string) string {
+	var key []byte
+	for _, name := range names {
+		key = strconv.AppendInt(key, int64(len(name)), 10)
+		key = append(key, ':')
+		key = append(key, name...)
+	}
+	return string(key)
+}
+
+// labelValuesKey returns false when labels lacks one of names. Values carry their
+// type and length, so "1" and 1, or "a","bc" and "ab","c", give different keys.
+func labelValuesKey(labels map[string]any, names []string) (string, bool) {
+	key := make([]byte, 0, 32*len(names))
+	for _, name := range names {
+		value, ok := labels[name]
+		if !ok {
+			return "", false
+		}
+
+		text, isString := value.(string)
+		if isString {
+			key = append(key, 's')
+		} else {
+			text = fmt.Sprintf("%T:%v", value, value)
+			key = append(key, 'v')
+		}
+		key = strconv.AppendInt(key, int64(len(text)), 10)
+		key = append(key, ':')
+		key = append(key, text...)
+	}
+	return string(key), true
 }
 
 // evaluateForLabelSet performs formula evaluation for a specific label set.
@@ -568,18 +676,21 @@ func (fe *FormulaEvaluator) evaluateForLabelSet(targetLabels []*Label, lookup *s
 	targetMap := labelsToMap(targetLabels)
 
 	for variable := range fe.aggRefs {
-		// only this variable's series.
-		for _, seriesKey := range lookup.variableToSeriesKeys[variable] {
-			if isSubset(targetMap, lookup.seriesMetadata[seriesKey].Labels) {
-				if timestampData, exists := lookup.data[seriesKey]; exists {
-					variableData[variable] = timestampData
-					// Collect all timestamps
-					for ts := range timestampData {
-						allTimestamps[ts] = struct{}{}
-					}
-					break // Found matching series for this variable
-				}
-			}
+		index, ok := lookup.variableToIndex[variable]
+		if !ok {
+			continue
+		}
+
+		position, ok := index.firstSubsetOf(targetMap)
+		if !ok {
+			continue
+		}
+
+		timestampData := lookup.data[lookup.variableToSeriesKeys[variable][position]]
+		variableData[variable] = timestampData
+		// Collect all timestamps
+		for ts := range timestampData {
+			allTimestamps[ts] = struct{}{}
 		}
 	}
 

@@ -1051,3 +1051,76 @@ func TestAbsValueExpression(t *testing.T) {
 	assert.Equal(t, 15.0, series.Values[0].Value) // |−10| + |5| = 15
 	assert.Equal(t, 24.0, series.Values[1].Value) // |20| + |−4| = 24
 }
+
+func TestEvaluateFormula_LabelMatching(t *testing.T) {
+	label := func(name string, value any) *Label {
+		return &Label{Key: telemetrytypes.TelemetryFieldKey{Name: name}, Value: value}
+	}
+	series := func(value float64, labels ...*Label) *TimeSeries {
+		return &TimeSeries{Labels: labels, Values: createValues(map[int64]float64{1: value})}
+	}
+
+	testCases := []struct {
+		name     string
+		seriesA  []*TimeSeries
+		seriesB  []*TimeSeries
+		expected []float64
+	}{
+		{
+			name:     "SameNames_DifferentLabelOrder_Match",
+			seriesA:  []*TimeSeries{series(1, label("service", "cart"), label("env", "prod"))},
+			seriesB:  []*TimeSeries{series(10, label("env", "prod"), label("service", "cart"))},
+			expected: []float64{11},
+		},
+		{
+			name:     "SubsetLabels_MatchEverySuperset",
+			seriesA:  []*TimeSeries{series(1, label("host", "h1"), label("pod", "p1")), series(2, label("host", "h1"), label("pod", "p2"))},
+			seriesB:  []*TimeSeries{series(10, label("host", "h1"))},
+			expected: []float64{11, 12},
+		},
+		{
+			name:     "SeveralSubsets_FirstSeriesWins",
+			seriesA:  []*TimeSeries{series(1, label("region", "eu"), label("zone", "a"))},
+			seriesB:  []*TimeSeries{series(10, label("zone", "a")), series(20, label("region", "eu"))},
+			expected: []float64{11},
+		},
+		{
+			name:     "NoLabels_MatchEverySeries",
+			seriesA:  []*TimeSeries{series(1, label("queue", "q1")), series(2, label("queue", "q2"))},
+			seriesB:  []*TimeSeries{series(10)},
+			expected: []float64{11, 12},
+		},
+		{
+			name:     "SameText_DifferentValueType_NoMatch",
+			seriesA:  []*TimeSeries{series(1, label("code", "200"))},
+			seriesB:  []*TimeSeries{series(10, label("code", float64(200)))},
+			expected: []float64{},
+		},
+		{
+			name:     "SameConcatenatedValues_NoMatch",
+			seriesA:  []*TimeSeries{series(1, label("db", "a"), label("table", "bc"))},
+			seriesB:  []*TimeSeries{series(10, label("db", "ab"), label("table", "c"))},
+			expected: []float64{},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			evaluator, err := NewFormulaEvaluator("A + B", nil)
+			require.NoError(t, err)
+
+			result, err := evaluator.EvaluateFormula(map[string]*TimeSeriesData{
+				"A": createFormulaTestTimeSeriesData("A", testCase.seriesA),
+				"B": createFormulaTestTimeSeriesData("B", testCase.seriesB),
+			})
+			require.NoError(t, err)
+
+			actual := make([]float64, 0, len(result))
+			for _, resultSeries := range result {
+				require.Len(t, resultSeries.Values, 1)
+				actual = append(actual, resultSeries.Values[0].Value)
+			}
+			assert.ElementsMatch(t, testCase.expected, actual)
+		})
+	}
+}
