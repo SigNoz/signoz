@@ -186,6 +186,11 @@ func (handler *handler) AuthorizeOAuth(rw http.ResponseWriter, req *http.Request
 	ctx, cancel := context.WithTimeout(req.Context(), 10*time.Second)
 	defer cancel()
 
+	if len(req.URL.RawQuery) > authtypes.OAuthAuthorizeQueryMaxBytes {
+		handler.writeOAuthError(rw, req, authtypes.NewOAuthError(http.StatusRequestURITooLong, authtypes.OAuthErrorCodeInvalidRequest, "query is too long"))
+		return
+	}
+
 	consentURL, err := handler.module.CreateAuthRequest(ctx, authtypes.NewOAuthAuthorizeRequestFromValues(req.URL.Query()))
 	if err != nil {
 		handler.writeOAuthError(rw, req, err)
