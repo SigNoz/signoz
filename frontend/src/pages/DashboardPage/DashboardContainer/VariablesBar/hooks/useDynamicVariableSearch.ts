@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getFieldValues } from 'api/dynamicVariables/getFieldValues';
 import { DEBOUNCE_DELAY } from 'constants/queryBuilderFilterConfig';
 import useDebounce from 'hooks/useDebounce';
@@ -40,8 +40,8 @@ export function useDynamicVariableSearch({
 	const isActive =
 		enabled && !!attribute && !!searchText && !!debouncedSearchText;
 
-	const { data, isFetching } = useQuery(
-		[
+	const { data, isFetching } = useQuery({
+		queryKey: [
 			'dashboard-variable-dynamic-search',
 			signal,
 			attribute,
@@ -50,7 +50,8 @@ export function useDynamicVariableSearch({
 			startUnixMilli,
 			endUnixMilli,
 		],
-		({ signal: abortSignal }) =>
+
+		queryFn: ({ signal: abortSignal }) =>
 			getFieldValues(
 				signal,
 				attribute,
@@ -60,8 +61,11 @@ export function useDynamicVariableSearch({
 				existingQuery,
 				abortSignal,
 			),
-		{ enabled: isActive, refetchOnWindowFocus: false, keepPreviousData: true },
-	);
+
+		enabled: isActive,
+		refetchOnWindowFocus: false,
+		placeholderData: keepPreviousData,
+	});
 
 	const reset = useCallback((): void => setSearchText(''), []);
 

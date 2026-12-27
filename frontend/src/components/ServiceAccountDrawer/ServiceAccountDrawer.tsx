@@ -210,7 +210,9 @@ function ServiceAccountDrawer({
 			});
 			setSaveErrors((prev) => prev.filter((e) => e.context !== 'Name update'));
 			void refetchAccount();
-			void queryClient.invalidateQueries(getListServiceAccountsQueryKey());
+			void queryClient.invalidateQueries({
+				queryKey: getListServiceAccountsQueryKey(),
+			});
 		} catch (err) {
 			setSaveErrors((prev) =>
 				prev.map((e) =>
@@ -333,7 +335,9 @@ function ServiceAccountDrawer({
 			}
 
 			void refetchAccount();
-			void queryClient.invalidateQueries(getListServiceAccountsQueryKey());
+			void queryClient.invalidateQueries({
+				queryKey: getListServiceAccountsQueryKey(),
+			});
 		} finally {
 			setIsSaving(false);
 		}

@@ -234,7 +234,7 @@ function ServiceDetails({
 		}
 	}, [cloudAccountId, serviceId, type]);
 
-	const { mutate: updateService, isLoading: isUpdatingServiceConfig } =
+	const { mutate: updateService, isPending: isUpdatingServiceConfig } =
 		useUpdateService();
 
 	const queryClient = useQueryClient();

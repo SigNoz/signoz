@@ -1,4 +1,5 @@
 /* eslint-disable sonarjs/cognitive-complexity */
+import { keepPreviousData } from '@tanstack/react-query';
 import {
 	Dispatch,
 	SetStateAction,
@@ -22,6 +23,7 @@ import { SuccessResponse } from 'types/api';
 import { ILog } from 'types/api/logs/log';
 import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 import { Query, TagFilter } from 'types/api/queryBuilder/queryBuilderData';
+import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
 
 export const useContextLogData = ({
 	log,
@@ -127,13 +129,12 @@ export const useContextLogData = ({
 		[order],
 	);
 
-	const { isError, isFetching } = useGetExplorerQueryRange(
+	const contextQuery = useGetExplorerQueryRange(
 		requestData,
 		PANEL_TYPES.LIST,
 		{
-			keepPreviousData: true,
+			placeholderData: keepPreviousData,
 			enabled: !!requestData,
-			onSuccess: handleSuccess,
 		},
 		undefined, // params
 		false, // isDependentOnQB
@@ -141,6 +142,9 @@ export const useContextLogData = ({
 		undefined, // headers
 		'custom', // selectedTimeInterval
 	);
+	const { isError, isFetching } = contextQuery;
+
+	useQueryCallbacks(contextQuery, { onSuccess: handleSuccess });
 
 	const handleShowNextLines = useCallback(() => {
 		const newRequestData = getRequestData({

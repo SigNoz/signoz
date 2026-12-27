@@ -6,7 +6,10 @@ import { getCurrentLocation } from 'lib/router/navigation';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import { createSubscription } from 'api/generated/services/subscriptions';
-import type { CreateSubscription201 } from 'api/generated/services/sigNoz.schemas';
+import type {
+	CreateSubscription201,
+	SubscriptiontypesPostableSubscriptionDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import { FeatureKeys } from 'constants/features';
 import { useNotifications } from 'hooks/useNotifications';
 import AuthZTooltip from 'lib/authz/components/AuthZTooltip/AuthZTooltip';
@@ -133,15 +136,14 @@ export default function Support(): JSX.Element {
 		});
 	};
 
-	const { mutate: updateCreditCard, isLoading: isLoadingBilling } = useMutation(
-		createSubscription,
-		{
-			onSuccess: (data) => {
-				handleBillingOnSuccess(data);
-			},
-			onError: handleBillingOnError,
+	const { mutate: updateCreditCard, isPending: isLoadingBilling } = useMutation({
+		mutationFn: (payload: SubscriptiontypesPostableSubscriptionDTO) =>
+			createSubscription(payload),
+		onSuccess: (data) => {
+			handleBillingOnSuccess(data);
 		},
-	);
+		onError: handleBillingOnError,
+	});
 
 	const handleAddCreditCard = (): void => {
 		logEvent('Add Credit card modal: Clicked', {

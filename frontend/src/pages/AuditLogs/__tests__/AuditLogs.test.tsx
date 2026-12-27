@@ -89,7 +89,7 @@ describe('AuditLogs cancelling a query', () => {
 
 		await user.click(screen.getByTestId('audit-logs-run-query-btn-cancel'));
 
-		expect(mockCancelQueries).toHaveBeenCalledWith(KEY);
+		expect(mockCancelQueries).toHaveBeenCalledWith({ queryKey: KEY });
 		expect(screen.getByTestId('query-cancelled')).toBeInTheDocument();
 		expect(screen.queryByTestId('results')).not.toBeInTheDocument();
 	});

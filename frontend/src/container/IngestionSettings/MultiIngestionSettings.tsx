@@ -412,24 +412,24 @@ function MultiIngestionSettings(): JSX.Element {
 
 	const globalConfigApiError = convertToApiError(globalConfigError);
 
-	const { mutate: createIngestionKey, isLoading: isLoadingCreateAPIKey } =
+	const { mutate: createIngestionKey, isPending: isLoadingCreateAPIKey } =
 		useCreateIngestionKey<AxiosError<RenderErrorResponseDTO>>();
 
-	const { mutate: updateAPIKey, isLoading: isLoadingUpdateAPIKey } =
+	const { mutate: updateAPIKey, isPending: isLoadingUpdateAPIKey } =
 		useUpdateIngestionKey<AxiosError<RenderErrorResponseDTO>>();
 
-	const { mutate: deleteAPIKey, isLoading: isDeleteingAPIKey } =
+	const { mutate: deleteAPIKey, isPending: isDeleteingAPIKey } =
 		useDeleteIngestionKey<AxiosError<RenderErrorResponseDTO>>();
 
-	const { mutate: createLimitForIngestionKey, isLoading: isLoadingLimitForKey } =
+	const { mutate: createLimitForIngestionKey, isPending: isLoadingLimitForKey } =
 		useCreateIngestionLimit<AxiosError<RenderErrorResponseDTO>>();
 
 	const {
 		mutate: updateLimitForIngestionKey,
-		isLoading: isLoadingUpdatedLimitForKey,
+		isPending: isLoadingUpdatedLimitForKey,
 	} = useUpdateIngestionLimit<AxiosError<RenderErrorResponseDTO>>();
 
-	const { mutate: deleteLimitForKey, isLoading: isDeletingLimit } =
+	const { mutate: deleteLimitForKey, isPending: isDeletingLimit } =
 		useDeleteIngestionLimit<AxiosError<RenderErrorResponseDTO>>();
 
 	const onDeleteHandler = (): void => {

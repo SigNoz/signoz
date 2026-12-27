@@ -80,7 +80,7 @@ describe('DomainMetrics - V5 Query Payload Tests', () => {
 			defaultOptions: {
 				queries: {
 					retry: false,
-					cacheTime: 0,
+					gcTime: 0,
 				},
 			},
 		});

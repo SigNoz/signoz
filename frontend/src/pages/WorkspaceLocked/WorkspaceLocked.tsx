@@ -12,6 +12,7 @@ import Flex from 'periscope/components/Flex/Flex';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import { createSubscription } from 'api/generated/services/subscriptions';
+import { SubscriptiontypesPostableSubscriptionDTO } from 'api/generated/services/sigNoz.schemas';
 import RefreshPaymentStatus from 'components/RefreshPaymentStatus/RefreshPaymentStatus';
 import ROUTES from 'constants/routes';
 import { useNotifications } from 'hooks/useNotifications';
@@ -81,25 +82,24 @@ export default function WorkspaceBlocked(): JSX.Element {
 		activeLicense?.platform,
 	]);
 
-	const { mutate: updateCreditCard, isLoading } = useMutation(
-		createSubscription,
-		{
-			onSuccess: (data) => {
-				if (data.data?.redirectURL) {
-					const newTab = document.createElement('a');
-					newTab.href = data.data.redirectURL;
-					newTab.target = '_blank';
-					newTab.rel = 'noopener noreferrer';
-					newTab.click();
-				}
-			},
-			onError: (error: APIError) =>
-				notifications.error({
-					message: error.getErrorCode(),
-					description: error.getErrorMessage(),
-				}),
+	const { mutate: updateCreditCard, isPending: isLoading } = useMutation({
+		mutationFn: (payload: SubscriptiontypesPostableSubscriptionDTO) =>
+			createSubscription(payload),
+		onSuccess: (data) => {
+			if (data.data?.redirectURL) {
+				const newTab = document.createElement('a');
+				newTab.href = data.data.redirectURL;
+				newTab.target = '_blank';
+				newTab.rel = 'noopener noreferrer';
+				newTab.click();
+			}
 		},
-	);
+		onError: (error: APIError) =>
+			notifications.error({
+				message: error.getErrorCode(),
+				description: error.getErrorMessage(),
+			}),
+	});
 
 	const handleUpdateCreditCard = useCallback(async () => {
 		void logEvent('Workspace Blocked: User Clicked Update Credit Card', {});

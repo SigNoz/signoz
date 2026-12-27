@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import {
 	Dispatch,
 	memo,
@@ -87,26 +88,32 @@ function TracesView({
 		queryKeyRef.current = queryKey;
 	}
 
-	const { data, isLoading, isFetching, isError, error, isPreviousData } =
-		useGetQueryRange(
-			{
-				query: transformedQuery,
-				graphType: panelType || PANEL_TYPES.TRACE,
-				selectedTime: 'GLOBAL_TIME',
-				globalSelectedInterval: globalSelectedTime,
-				params: {
-					dataSource: 'traces',
-				},
-				tableParams: {
-					pagination: pagination.request,
-				},
+	const {
+		data,
+		isLoading,
+		isFetching,
+		isError,
+		error,
+		isPlaceholderData: isPreviousData,
+	} = useGetQueryRange(
+		{
+			query: transformedQuery,
+			graphType: panelType || PANEL_TYPES.TRACE,
+			selectedTime: 'GLOBAL_TIME',
+			globalSelectedInterval: globalSelectedTime,
+			params: {
+				dataSource: 'traces',
 			},
-			{
-				queryKey,
-				keepPreviousData: true,
-				enabled: !!stagedQuery && panelType === PANEL_TYPES.TRACE,
+			tableParams: {
+				pagination: pagination.request,
 			},
-		);
+		},
+		{
+			queryKey,
+			placeholderData: keepPreviousData,
+			enabled: !!stagedQuery && panelType === PANEL_TYPES.TRACE,
+		},
+	);
 
 	useEffect(() => {
 		if (data?.payload) {

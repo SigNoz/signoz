@@ -141,7 +141,6 @@ export const MetricNameSelector = memo(function MetricNameSelector({
 		} as Record<string, unknown>,
 		{
 			query: {
-				keepPreviousData: false,
 				retry: 2,
 			},
 		},

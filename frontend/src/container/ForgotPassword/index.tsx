@@ -38,7 +38,7 @@ function ForgotPassword({
 	const [form] = Form.useForm<FormValues>();
 	const {
 		mutate: forgotPasswordMutate,
-		isLoading,
+		isPending: isLoading,
 		isSuccess,
 		error: mutationError,
 	} = useForgotPassword();

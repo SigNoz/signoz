@@ -16,7 +16,8 @@ async function requestConnector(connector: string): Promise<void> {
 }
 
 export function useRequestConnector(): UseMutationResult<void, Error, string> {
-	return useMutation(requestConnector, {
+	return useMutation({
+		mutationFn: requestConnector,
 		onSuccess: () => {
 			toast.success('Thanks, we got your connector request.');
 		},

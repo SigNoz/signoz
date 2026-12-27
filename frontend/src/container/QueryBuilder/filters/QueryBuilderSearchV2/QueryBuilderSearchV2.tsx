@@ -1,4 +1,5 @@
 /* eslint-disable sonarjs/cognitive-complexity */
+import { keepPreviousData } from '@tanstack/react-query';
 import {
 	KeyboardEvent,
 	ReactElement,
@@ -223,7 +224,7 @@ function QueryBuilderSearchV2(
 		query.builderQueryType,
 		{
 			enabled: isQueryEnabled && !hardcodedAttributeKeys,
-			keepPreviousData: true,
+			placeholderData: keepPreviousData,
 		},
 	);
 

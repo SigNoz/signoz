@@ -29,10 +29,8 @@ function AddFunnelStepDetailsModal({
 	);
 	const { notifications } = useNotifications();
 
-	const { mutate: updateFunnelStepDetails, isLoading } = useUpdateFunnelSteps(
-		funnelId,
-		notifications,
-	);
+	const { mutate: updateFunnelStepDetails, isPending: isLoading } =
+		useUpdateFunnelSteps(funnelId, notifications);
 
 	useEffect(() => {
 		if (isOpen) {

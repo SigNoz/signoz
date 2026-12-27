@@ -158,7 +158,7 @@ export function useAuthZ(
 		queries: permissions.map((permission) => {
 			return {
 				queryKey: ['authz', permission],
-				cacheTime: AUTHZ_CACHE_TIME,
+				gcTime: AUTHZ_CACHE_TIME,
 				staleTime: AUTHZ_CACHE_TIME,
 				// Keep errored state in cache instead of refetching when new observers subscribe
 				retryOnMount: false,

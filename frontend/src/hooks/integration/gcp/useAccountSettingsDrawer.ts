@@ -37,7 +37,7 @@ export function useAccountSettingsDrawer({
 	setActiveAccount,
 }: UseAccountSettingsDrawerProps): UseAccountSettingsDrawer {
 	const [form] = Form.useForm();
-	const { mutate: updateAccount, isLoading } = useUpdateAccount();
+	const { mutate: updateAccount, isPending: isLoading } = useUpdateAccount();
 	const accountConfig = useMemo(
 		() => ('project_ids' in account.config ? account.config : null),
 		[account.config],

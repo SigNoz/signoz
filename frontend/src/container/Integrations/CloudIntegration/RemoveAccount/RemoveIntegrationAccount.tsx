@@ -33,7 +33,7 @@ function RemoveIntegrationAccount({
 		setIsModalOpen(true);
 	};
 
-	const { mutate: disconnectAccount, isLoading: isRemoveIntegrationLoading } =
+	const { mutate: disconnectAccount, isPending: isRemoveIntegrationLoading } =
 		useDisconnectAccount({
 			mutation: {
 				onSuccess: () => {

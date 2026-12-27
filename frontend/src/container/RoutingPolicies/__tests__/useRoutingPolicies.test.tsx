@@ -53,6 +53,7 @@ jest.mock('hooks/routingPolicies/useGetRoutingPolicies', () => ({
 					],
 				},
 			},
+
 			refetch: mockRefetchRoutingPolicies,
 			isFetching: false,
 			isLoading: false,

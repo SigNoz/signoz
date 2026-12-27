@@ -59,7 +59,9 @@ function DeleteFunnel({
 						navigate(ROUTES.TRACES_FUNNELS);
 						return;
 					}
-					queryClient.invalidateQueries([REACT_QUERY_KEY.GET_FUNNELS_LIST]);
+					queryClient.invalidateQueries({
+						queryKey: [REACT_QUERY_KEY.GET_FUNNELS_LIST],
+					});
 				},
 				onError: () => {
 					notifications.error({
@@ -85,7 +87,7 @@ function DeleteFunnel({
 			okText="Delete Funnel"
 			okButtonProps={{
 				icon: <Trash2 size={14} />,
-				loading: deleteFunnelMutation.isLoading,
+				loading: deleteFunnelMutation.isPending,
 				type: 'primary',
 				className: 'funnel-modal__ok-btn',
 				onClick: handleDelete,

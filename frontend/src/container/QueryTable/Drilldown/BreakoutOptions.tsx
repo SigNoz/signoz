@@ -47,14 +47,15 @@ function BreakoutOptions({
 	);
 
 	// Using getKeySuggestions directly like in QuerySearch
-	const { data, isFetching } = useQuery(
-		[
+	const { data, isFetching } = useQuery({
+		queryKey: [
 			'keySuggestions',
 			queryData.dataSource,
 			debouncedSearchText,
 			queryData.aggregateAttribute?.key,
 		],
-		() =>
+
+		queryFn: () =>
 			getKeySuggestions({
 				signal: queryData.dataSource,
 				searchText: debouncedSearchText,
@@ -62,10 +63,9 @@ function BreakoutOptions({
 					(queryData.aggregations?.[0] as MetricAggregation)?.metricName ||
 					queryData.aggregateAttribute?.key,
 			}),
-		{
-			enabled: !!queryData,
-		},
-	);
+
+		enabled: !!queryData,
+	});
 
 	const breakoutOptions = useMemo(() => {
 		if (!data?.data?.data?.keys) {

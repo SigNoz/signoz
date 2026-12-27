@@ -74,11 +74,11 @@ export function useChannelFormState({
 		disabled: readOnly || undefined,
 	});
 
-	const { mutateAsync: createChannel, isLoading: isCreating } =
+	const { mutateAsync: createChannel, isPending: isCreating } =
 		useCreateNotificationChannel();
-	const { mutateAsync: updateChannel, isLoading: isUpdating } =
+	const { mutateAsync: updateChannel, isPending: isUpdating } =
 		useUpdateNotificationChannel();
-	const { mutateAsync: testChannel, isLoading: isTesting } =
+	const { mutateAsync: testChannel, isPending: isTesting } =
 		useTestNotificationChannel();
 
 	const onTypeChange = useCallback(

@@ -6,10 +6,14 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import type {
+	DataTag,
+	DefinedInitialDataOptions,
+	DefinedUseQueryResult,
 	InvalidateOptions,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
+	UndefinedInitialDataOptions,
 	UseQueryOptions,
 	UseQueryResult,
 } from '@tanstack/react-query';
@@ -55,17 +59,20 @@ export const getGlobalConfig = (signal?: AbortSignal) => {
 };
 
 export const getGetGlobalConfigQueryKey = () => {
-	return [`/api/v1/global/config`] as const;
+	const queryKey = [`/api/v1/global/config`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getGlobalConfig>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetGlobalConfigQueryOptions = <
 	TData = Awaited<ReturnType<typeof getGlobalConfig>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: UseQueryOptions<
-		Awaited<ReturnType<typeof getGlobalConfig>>,
-		TError,
-		TData
+	query?: Partial<
+		UseQueryOptions<Awaited<ReturnType<typeof getGlobalConfig>>, TError, TData>
 	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
@@ -80,7 +87,13 @@ export const getGetGlobalConfigQueryOptions = <
 		Awaited<ReturnType<typeof getGlobalConfig>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getGlobalConfig>>,
+			TError
+		>;
+	};
 };
 
 export type GetGlobalConfigQueryResult = NonNullable<
@@ -89,30 +102,123 @@ export type GetGlobalConfigQueryResult = NonNullable<
 export type GetGlobalConfigQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint returns global config
  * @summary Get global config
  */
-
 export function useGetGlobalConfig<
 	TData = Awaited<ReturnType<typeof getGlobalConfig>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(options?: {
-	query?: UseQueryOptions<
+>(
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getGlobalConfig>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getGlobalConfig>>,
+					TError,
+					Awaited<ReturnType<typeof getGlobalConfig>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
 		Awaited<ReturnType<typeof getGlobalConfig>>,
-		TError,
-		TData
+		TError
 	>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+};
+/**
+ * This endpoint returns global config
+ * @summary Get global config
+ */
+export function useGetGlobalConfig<
+	TData = Awaited<ReturnType<typeof getGlobalConfig>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getGlobalConfig>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getGlobalConfig>>,
+					TError,
+					Awaited<ReturnType<typeof getGlobalConfig>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getGlobalConfig>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns global config
+ * @summary Get global config
+ */
+export function useGetGlobalConfig<
+	TData = Awaited<ReturnType<typeof getGlobalConfig>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getGlobalConfig>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getGlobalConfig>>,
+		TError
+	>;
+};
+/**
+ * This endpoint returns global config
+ * @summary Get global config
+ */
+export function useGetGlobalConfig<
+	TData = Awaited<ReturnType<typeof getGlobalConfig>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getGlobalConfig>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<
+		QueryKey,
+		Awaited<ReturnType<typeof getGlobalConfig>>,
+		TError
+	>;
+} {
 	const queryOptions = getGetGlobalConfigQueryOptions(options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<
+			QueryKey,
+			Awaited<ReturnType<typeof getGlobalConfig>>,
+			TError
+		>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get global config
+ * @summary Invalidates the {@link useGetGlobalConfig} query
  */
 export const invalidateGetGlobalConfig = async (
 	queryClient: QueryClient,

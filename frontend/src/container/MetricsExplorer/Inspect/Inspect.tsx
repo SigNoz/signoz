@@ -128,7 +128,9 @@ function Inspect({
 
 	const queryClient = useQueryClient();
 	const handleCancelInspectQuery = useCallback(() => {
-		queryClient.cancelQueries([REACT_QUERY_KEY.GET_INSPECT_METRICS_DETAILS]);
+		queryClient.cancelQueries({
+			queryKey: [REACT_QUERY_KEY.GET_INSPECT_METRICS_DETAILS],
+		});
 		setIsCancelled(true);
 	}, [queryClient]);
 
@@ -337,9 +339,9 @@ function Inspect({
 							handleCancelQuery={handleCancelInspectQuery}
 							onRunQuery={(): void => {
 								setIsCancelled(false);
-								queryClient.invalidateQueries([
-									REACT_QUERY_KEY.GET_INSPECT_METRICS_DETAILS,
-								]);
+								queryClient.invalidateQueries({
+									queryKey: [REACT_QUERY_KEY.GET_INSPECT_METRICS_DETAILS],
+								});
 							}}
 						/>
 					</div>

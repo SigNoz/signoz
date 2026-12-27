@@ -464,7 +464,9 @@ describe('withAuthZContent cache invalidation', () => {
 		React.useEffect(() => {
 			onReady(async () => {
 				// Reset query to initial state and trigger refetch (matches devtools behavior)
-				await queryClient.resetQueries(['authz', permission]);
+				await queryClient.resetQueries({
+					queryKey: ['authz', permission],
+				});
 			});
 		}, [queryClient, permission, onReady]);
 

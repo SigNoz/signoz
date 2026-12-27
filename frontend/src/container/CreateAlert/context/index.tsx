@@ -333,12 +333,12 @@ export function CreateAlertProvider(
 		[isEditMode, initialAlertState],
 	);
 
-	const { mutate: createAlertRule, isLoading: isCreatingAlertRule } =
+	const { mutate: createAlertRule, isPending: isCreatingAlertRule } =
 		useCreateRule();
 
-	const { mutate: testAlertRule, isLoading: isTestingAlertRule } = useTestRule();
+	const { mutate: testAlertRule, isPending: isTestingAlertRule } = useTestRule();
 
-	const { mutate: updateAlertRule, isLoading: isUpdatingAlertRule } =
+	const { mutate: updateAlertRule, isPending: isUpdatingAlertRule } =
 		useUpdateRuleByID();
 
 	const contextValue: ICreateAlertContextProps = useMemo(

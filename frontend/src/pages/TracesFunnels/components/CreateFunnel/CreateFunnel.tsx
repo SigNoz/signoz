@@ -55,7 +55,9 @@ function CreateFunnel({
 
 					setFunnelName('');
 					setInputError('');
-					queryClient.invalidateQueries([REACT_QUERY_KEY.GET_FUNNELS_LIST]);
+					queryClient.invalidateQueries({
+						queryKey: [REACT_QUERY_KEY.GET_FUNNELS_LIST],
+					});
 
 					const funnelId = data?.payload?.funnel_id;
 
@@ -109,7 +111,7 @@ function CreateFunnel({
 			okText="Create Funnel"
 			okButtonProps={{
 				icon: <Check size={14} />,
-				loading: createFunnelMutation.isLoading,
+				loading: createFunnelMutation.isPending,
 				type: 'primary',
 				className: 'funnel-modal__ok-btn',
 				onClick: handleCreate,

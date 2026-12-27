@@ -108,7 +108,7 @@ export default function K8sBaseDetails<T>({
 				signal,
 			);
 		},
-		cacheTime: INFRA_MONITORING_DETAILS_CACHE_TIME,
+		gcTime: INFRA_MONITORING_DETAILS_CACHE_TIME,
 		staleTime: INFRA_MONITORING_DETAILS_CACHE_TIME,
 		enabled: !!selectedItem,
 	});

@@ -35,13 +35,16 @@ function ErrorDetails(): JSX.Element {
 		data: IdData,
 		status: IdStatus,
 		isLoading: isIdLoading,
-	} = useQuery([errorId, timestamp, groupId], {
+	} = useQuery({
+		queryKey: [errorId, timestamp, groupId],
+
 		queryFn: () =>
 			getById({
 				errorID: errorId || '',
 				groupID: groupId || '',
 				timestamp: timestamp || '',
 			}),
+
 		enabled:
 			errorId !== null &&
 			groupId !== null &&
@@ -51,17 +54,17 @@ function ErrorDetails(): JSX.Element {
 			timestamp.length !== 0,
 	});
 
-	const { data, status, isLoading } = useQuery(
-		[maxTime, minTime, groupId, errorId],
-		{
-			queryFn: () =>
-				getByErrorType({
-					groupID: groupId || '',
-					timestamp: timestamp || '',
-				}),
-			enabled: !!groupId && IdStatus !== 'success',
-		},
-	);
+	const { data, status, isLoading } = useQuery({
+		queryKey: [maxTime, minTime, groupId, errorId],
+
+		queryFn: () =>
+			getByErrorType({
+				groupID: groupId || '',
+				timestamp: timestamp || '',
+			}),
+
+		enabled: !!groupId && IdStatus !== 'success',
+	});
 
 	// if errorType and serviceName is null redirecting to the ALL_ERROR page not now
 	if (groupId === null || timestamp === null) {

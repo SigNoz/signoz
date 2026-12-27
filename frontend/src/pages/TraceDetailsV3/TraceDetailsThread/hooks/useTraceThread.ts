@@ -45,7 +45,7 @@ export function useTraceThread({
 			{ spanId: interestedSpanId },
 		),
 		queryFn: ({ pageParam, signal }) => {
-			const { after, before } = (pageParam ?? {}) as PageParam;
+			const { after, before } = pageParam;
 			return getTraceThread(
 				{ traceID: traceId },
 				{
@@ -58,6 +58,7 @@ export function useTraceThread({
 				signal,
 			);
 		},
+		initialPageParam: {} as PageParam,
 		getNextPageParam: (lastPage): PageParam | undefined =>
 			lastPage.data.nextCursor ? { after: lastPage.data.nextCursor } : undefined,
 		getPreviousPageParam: (firstPage): PageParam | undefined =>
@@ -79,7 +80,7 @@ export function useTraceThread({
 	);
 
 	// Index of the first span shown on mount, so it grows only on prepend (Virtuoso's firstItemIndex).
-	// Not from pageParams: a react-query v3 refetch rebuilds later pages with `after` cursors.
+	// Not from pageParams: a refetch rebuilds later pages with `after` cursors.
 	const anchorRef = useRef<{ key: string; spanId: string }>(undefined);
 	const anchorKey = `${traceId}:${interestedSpanId ?? ''}`;
 	const spansAboveFirstPage = useMemo(() => {

@@ -65,7 +65,7 @@ function AuditLogs(): JSX.Element {
 
 	const queryClient = useQueryClient();
 	const handleCancelQuery = useCallback(() => {
-		void queryClient.cancelQueries(queryKey);
+		void queryClient.cancelQueries({ queryKey: queryKey });
 		setCancelledKey(queryKey);
 	}, [queryClient, queryKey]);
 

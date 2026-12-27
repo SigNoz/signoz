@@ -37,7 +37,7 @@ export function useAccountSettingsModal({
 	setActiveAccount,
 }: UseAccountSettingsModalProps): UseAccountSettingsModal {
 	const [form] = Form.useForm();
-	const { mutate: updateAccount, isLoading } = useUpdateAccount();
+	const { mutate: updateAccount, isPending: isLoading } = useUpdateAccount();
 	// `account.config` is the shared per-provider union (Azure | AWS | GCP).
 	// Narrow to Azure by `resource_groups` (Azure-only) rather than
 	// `deployment_region`, which GCP also has — so it no longer identifies

@@ -248,6 +248,6 @@ export default function useFunnelConfiguration({
 		isPopoverOpen,
 		setIsPopoverOpen,
 		steps,
-		isSaving: updateStepsMutation.isLoading,
+		isSaving: updateStepsMutation.isPending,
 	};
 }

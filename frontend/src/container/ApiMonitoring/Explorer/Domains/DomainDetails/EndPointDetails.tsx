@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
-import { useQueries } from '@tanstack/react-query';
+import { keepPreviousData } from '@tanstack/react-query';
+import { useQueriesWithPreviousData } from 'hooks/useQueriesWithPreviousData';
 import QuerySearch from 'components/QueryBuilderV2/QueryV2/QuerySearch/QuerySearch';
 import { combineInitialAndUserExpression } from 'components/QueryBuilderV2/QueryV2/QuerySearch/utils';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
@@ -90,16 +91,18 @@ function EndPointDetails({
 		[domainName, scopedExpression, minTime, maxTime],
 	);
 
-	const endPointDetailsDataQueries = useQueries({
+	const endPointDetailsDataQueries = useQueriesWithPreviousData({
 		queries: endPointDetailsQueryPayload.map((payload, index) => ({
 			queryKey: [END_POINT_DETAILS_QUERY_KEYS_ARRAY[index], payload],
 			queryFn: (): Promise<SuccessResponse<MetricRangePayloadProps>> =>
 				GetMetricQueryRange(payload),
 			enabled: !!payload,
 			// Keeps the table's rows, and so its height, while a new filter loads
-			keepPreviousData:
+			placeholderData:
 				END_POINT_DETAILS_QUERY_KEYS_ARRAY[index] ===
-				REACT_QUERY_KEY.GET_ENDPOINT_DEPENDENT_SERVICES_DATA,
+				REACT_QUERY_KEY.GET_ENDPOINT_DEPENDENT_SERVICES_DATA
+					? keepPreviousData
+					: undefined,
 		})),
 	});
 

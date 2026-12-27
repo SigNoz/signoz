@@ -50,7 +50,7 @@ export default function CustomDomainSettings(): JSX.Element {
 		refetch: refetchHosts,
 	} = useGetHosts();
 
-	const { mutate: updateSubDomain, isLoading: isLoadingUpdateCustomDomain } =
+	const { mutate: updateSubDomain, isPending: isLoadingUpdateCustomDomain } =
 		usePutHost<AxiosError<RenderErrorResponseDTO>>();
 
 	const stripProtocol = (url: string): string => url?.split('://')[1] ?? url;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { inspectMetrics } from 'api/generated/services/metrics';
 import { isAxiosError } from 'axios';
 import { MAX_QUERY_RETRIES } from 'constants/reactQuery';
@@ -129,7 +129,7 @@ export function useInspectMetrics(
 				signal,
 			),
 		enabled: !!metricName,
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 		retry: (failureCount: number, error: Error): boolean => {
 			if (isAxiosError(error) && error.code === 'ERR_CANCELED') {
 				return false;

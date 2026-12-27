@@ -39,11 +39,12 @@ function RenameFunnel({
 					notifications.success({
 						message: 'Funnel renamed successfully',
 					});
-					queryClient.invalidateQueries([REACT_QUERY_KEY.GET_FUNNELS_LIST]);
-					queryClient.invalidateQueries([
-						REACT_QUERY_KEY.GET_FUNNEL_DETAILS,
-						funnelId,
-					]);
+					queryClient.invalidateQueries({
+						queryKey: [REACT_QUERY_KEY.GET_FUNNELS_LIST],
+					});
+					queryClient.invalidateQueries({
+						queryKey: [REACT_QUERY_KEY.GET_FUNNEL_DETAILS, funnelId],
+					});
 					onClose();
 				},
 				onError: () => {
@@ -71,7 +72,7 @@ function RenameFunnel({
 			okText="Rename Funnel"
 			okButtonProps={{
 				icon: <Check size={14} />,
-				loading: renameFunnelMutation.isLoading,
+				loading: renameFunnelMutation.isPending,
 				type: 'primary',
 				className: 'funnel-modal__ok-btn',
 				onClick: handleRename,

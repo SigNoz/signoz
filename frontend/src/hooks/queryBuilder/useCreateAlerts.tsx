@@ -27,7 +27,10 @@ import { getGraphType } from 'utils/getGraphType';
  * (pages/DashboardPage/.../Panel). Do not use in new code.
  */
 const useCreateAlerts = (widget?: Widgets, caller?: string): VoidFunction => {
-	const queryRangeMutation = useMutation(getSubstituteVars);
+	const queryRangeMutation = useMutation({
+		mutationFn: (payload: Parameters<typeof getSubstituteVars>[0]) =>
+			getSubstituteVars(payload),
+	});
 
 	const { selectedTime: globalSelectedInterval } = useSelector<
 		AppState,

@@ -16,7 +16,7 @@ import { useQueryBuilder } from './useQueryBuilder';
 export const useGetExplorerQueryRange = (
 	requestData: Query | null,
 	panelType: PANEL_TYPES | null,
-	options?: UseQueryOptions<MetricQueryRangeSuccessResponse, Error>,
+	options?: Partial<UseQueryOptions<MetricQueryRangeSuccessResponse, Error>>,
 	params?: Record<string, unknown>,
 	isDependentOnQB = true,
 	keyRef?: MutableRefObject<any>,

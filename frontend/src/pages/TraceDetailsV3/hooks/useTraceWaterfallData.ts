@@ -146,7 +146,7 @@ export function useTraceWaterfallData(
 
 	const {
 		data,
-		isPreviousData,
+		isPlaceholderData: isPreviousData,
 		isFetching: isFetchingTraceData,
 		error: errorFetchingTraceData,
 	} = useGetTraceV4(
@@ -159,7 +159,7 @@ export function useTraceWaterfallData(
 		{ enabled, isCacheEnabled },
 	);
 
-	// keepPreviousData would otherwise hand the last trace's spans to the next one.
+	// The placeholder would otherwise hand the last trace's spans to the next one.
 	const dataTraceIdRef = useRef<string | undefined>(undefined);
 	if (data && !isPreviousData) {
 		dataTraceIdRef.current = traceId;

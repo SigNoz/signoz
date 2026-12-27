@@ -1,5 +1,9 @@
 import { useCallback, useMemo } from 'react';
-import { QueryKey, useInfiniteQuery } from '@tanstack/react-query';
+import {
+	keepPreviousData,
+	QueryKey,
+	useInfiniteQuery,
+} from '@tanstack/react-query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { DEFAULT_PER_PAGE_VALUE } from 'container/Controls/config';
 import { TracesTableRow } from 'container/TracesExplorer/TracesTable/getFieldColumn';
@@ -45,10 +49,10 @@ export function useListViewInfiniteQuery({
 		error,
 		hasNextPage,
 		fetchNextPage,
-		isPreviousData,
+		isPlaceholderData: isPreviousData,
 	} = useInfiniteQuery({
 		queryKey,
-		queryFn: ({ pageParam = 0, signal }) =>
+		queryFn: ({ pageParam, signal }) =>
 			GetMetricQueryRange(
 				{
 					query,
@@ -59,9 +63,9 @@ export function useListViewInfiniteQuery({
 					params: { dataSource: 'traces' },
 					tableParams: {
 						pagination: {
-							offset: pageParam as number,
+							offset: pageParam,
 							limit: limit
-								? Math.min(DEFAULT_PER_PAGE_VALUE, limit - (pageParam as number))
+								? Math.min(DEFAULT_PER_PAGE_VALUE, limit - pageParam)
 								: DEFAULT_PER_PAGE_VALUE,
 						},
 					},
@@ -69,6 +73,7 @@ export function useListViewInfiniteQuery({
 				undefined,
 				signal,
 			),
+		initialPageParam: 0,
 		getNextPageParam: (_lastPage, allPages) =>
 			getNextPageOffset(
 				allPages.map(
@@ -77,7 +82,7 @@ export function useListViewInfiniteQuery({
 				DEFAULT_PER_PAGE_VALUE,
 				limit,
 			),
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 		enabled,
 	});
 
@@ -103,10 +108,10 @@ export function useListViewInfiniteQuery({
 		rows,
 		warning: data?.pages[data.pages.length - 1]?.warning,
 		isLoading,
-		isFirstPageLoading: status === 'loading' || !keepRows,
+		isFirstPageLoading: status === 'pending' || !keepRows,
 		isFetching,
 		isError,
-		error: error as Error | null,
+		error,
 		loadMore,
 	};
 }

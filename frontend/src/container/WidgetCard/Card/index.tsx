@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { useDispatch, useSelector } from 'react-redux';
@@ -14,6 +15,7 @@ import getTimeString from 'lib/getTimeString';
 import isEmpty from 'lodash-es/isEmpty';
 import { UpdateTimeInterval } from 'store/actions';
 import { AppState } from 'store/reducers';
+import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';
 import { DataSource } from 'types/common/queryBuilder';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import { getGraphType } from 'utils/getGraphType';
@@ -32,6 +34,7 @@ import {
 	isDataAvailableByPanelType,
 } from 'container/WidgetCard/Card/utils';
 import WidgetGraphComponent from 'container/WidgetCard/Card/WidgetGraphComponent';
+import { useQueryCallbacks } from 'hooks/useQueryCallbacks';
 
 const DEFAULT_HEADER_MENU_LIST = [MenuItemKeys.View];
 
@@ -185,28 +188,34 @@ function GridCardGraph({
 					: []),
 			],
 			retry: 2,
-			keepPreviousData: true,
-			cacheTime: isAutoRefreshDisabled
+			placeholderData: keepPreviousData,
+			gcTime: isAutoRefreshDisabled
 				? DASHBOARD_CACHE_TIME
 				: DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED,
 			enabled: queryEnabledCondition,
 			refetchOnMount: false,
-			onError: (error) => {
-				setErrorMessage(errorDetails(error));
-				if (customErrorMessage && analyticsEvent) {
-					void logEvent(analyticsEvent, {
-						error: error.message,
-					});
-				}
-			},
-			onSettled: (data) => {
-				dataAvailable?.(
-					isDataAvailableByPanelType(data?.payload?.data, widget?.panelTypes),
-				);
-				getGraphData?.(data?.payload?.data);
-			},
 		},
 	);
+
+	const reportData = (data?: MetricQueryRangeSuccessResponse): void => {
+		dataAvailable?.(
+			isDataAvailableByPanelType(data?.payload?.data, widget?.panelTypes),
+		);
+		getGraphData?.(data?.payload?.data);
+	};
+
+	useQueryCallbacks(queryResult, {
+		onSuccess: reportData,
+		onError: (error) => {
+			setErrorMessage(errorDetails(error));
+			if (customErrorMessage && analyticsEvent) {
+				void logEvent(analyticsEvent, {
+					error: error.message,
+				});
+			}
+			reportData();
+		},
+	});
 
 	const isEmptyLayout = widget?.id === PANEL_TYPES.EMPTY_WIDGET;
 

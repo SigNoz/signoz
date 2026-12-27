@@ -13,7 +13,7 @@ type QueryResult = UseQueryResult<GetMetricMetadata200, Error>;
 
 type UseGetMultipleMetrics = (
 	metricNames: string[],
-	options?: UseQueryOptions<GetMetricMetadata200, Error>,
+	options?: Omit<UseQueryOptions<GetMetricMetadata200, Error>, 'queryKey'>,
 	headers?: Record<string, string>,
 ) => QueryResult[];
 
@@ -28,6 +28,7 @@ export const useGetMultipleMetrics: UseGetMultipleMetrics = (
 					queryKey: getGetMetricMetadataQueryKey({
 						metricName,
 					}),
+
 					queryFn: ({ signal }) =>
 						getMetricMetadata(
 							{
@@ -35,6 +36,7 @@ export const useGetMultipleMetrics: UseGetMultipleMetrics = (
 							},
 							signal,
 						),
+
 					...options,
 				}) as UseQueryOptions<GetMetricMetadata200, Error>,
 		),

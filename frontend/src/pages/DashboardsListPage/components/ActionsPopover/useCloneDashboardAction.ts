@@ -23,7 +23,7 @@ export function useCloneDashboardAction({
 	const { safeNavigate } = useSafeNavigate();
 	const { showErrorModal } = useErrorModal();
 
-	const { mutate, isLoading } = useMutation({
+	const { mutate, isPending: isLoading } = useMutation({
 		mutationFn: () => cloneDashboardV2({ id: dashboardId }),
 		onSuccess: (response) => {
 			toast.success(`Duplicated "${dashboardName}"`);

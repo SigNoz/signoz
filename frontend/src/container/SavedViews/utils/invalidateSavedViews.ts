@@ -14,6 +14,6 @@ export async function invalidateSavedViews(
 		invalidateListSavedViews(queryClient),
 		id ? invalidateGetSavedView(queryClient, { id }) : undefined,
 		// The saved views bar still lists through v1.
-		queryClient.invalidateQueries([{ sourcepage: source }]),
+		queryClient.invalidateQueries({ queryKey: [{ sourcepage: source }] }),
 	]);
 }

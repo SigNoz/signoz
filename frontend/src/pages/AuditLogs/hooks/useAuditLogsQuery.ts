@@ -1,5 +1,10 @@
 import { useCallback, useMemo } from 'react';
-import { QueryKey, useInfiniteQuery } from '@tanstack/react-query';
+import {
+	InfiniteData,
+	keepPreviousData,
+	QueryKey,
+	useInfiniteQuery,
+} from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import {
@@ -71,15 +76,21 @@ export function useAuditLogsQuery(): UseAuditLogsQueryReturn {
 		hasNextPage,
 		fetchNextPage,
 		isFetchingNextPage,
-		isPreviousData,
-	} = useInfiniteQuery<MetricQueryRangeSuccessResponse, APIError>({
+		isPlaceholderData: isPreviousData,
+	} = useInfiniteQuery<
+		MetricQueryRangeSuccessResponse,
+		APIError,
+		InfiniteData<MetricQueryRangeSuccessResponse>,
+		QueryKey,
+		number
+	>({
 		queryKey,
-		queryFn: ({ pageParam = 1, signal }) =>
+		queryFn: ({ pageParam, signal }) =>
 			GetMetricQueryRange(
 				{
 					query:
 						getQueryByPanelType(stagedQuery, PANEL_TYPES.LIST, {
-							page: pageParam as number,
+							page: pageParam,
 							pageSize: PAGE_SIZE,
 							filters: listQuery?.filters || initialFilters,
 							filter: listQuery?.filter || { expression: '' },
@@ -93,6 +104,7 @@ export function useAuditLogsQuery(): UseAuditLogsQueryReturn {
 				undefined,
 				signal,
 			),
+		initialPageParam: 1,
 		getNextPageParam: (lastPage, allPages) =>
 			(lastPage.payload.data.newResult.data.result[0]?.list?.length ?? 0) ===
 			PAGE_SIZE
@@ -101,7 +113,7 @@ export function useAuditLogsQuery(): UseAuditLogsQueryReturn {
 		enabled: !!stagedQuery && isEnabledQuery,
 		// Keeps the table, and an open column filter in its header, mounted while
 		// a changed query loads.
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 	});
 
 	const logs = useMemo(

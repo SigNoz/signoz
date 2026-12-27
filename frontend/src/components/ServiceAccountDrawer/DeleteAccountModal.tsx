@@ -38,7 +38,7 @@ function DeleteAccountModal(): JSX.Element {
 		: null;
 	const accountName = cachedAccount?.data?.name;
 
-	const { mutate: deleteAccount, isLoading: isDeleting } =
+	const { mutate: deleteAccount, isPending: isDeleting } =
 		useDeleteServiceAccount({
 			mutation: {
 				onSuccess: async () => {

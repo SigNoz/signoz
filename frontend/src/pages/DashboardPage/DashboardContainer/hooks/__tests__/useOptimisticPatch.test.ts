@@ -58,9 +58,9 @@ beforeEach(() => {
 	mockReadOnly = false;
 	mockMutateAsync = jest.fn().mockResolvedValue(undefined);
 	(useQueryClient as jest.Mock).mockReturnValue(queryClient);
-	(useMutation as jest.Mock).mockImplementation((fn, options) => {
-		captured = { fn, options };
-		return { mutateAsync: mockMutateAsync, isLoading: false };
+	(useMutation as jest.Mock).mockImplementation((options) => {
+		captured = { fn: options.mutationFn, options };
+		return { mutateAsync: mockMutateAsync, isPending: false };
 	});
 	renderHook(() => useOptimisticPatch());
 });
@@ -79,7 +79,9 @@ describe('useOptimisticPatch', () => {
 
 		const context = await captured.options.onMutate(variables);
 
-		expect(queryClient.cancelQueries).toHaveBeenCalledWith(QUERY_KEY);
+		expect(queryClient.cancelQueries).toHaveBeenCalledWith({
+			queryKey: QUERY_KEY,
+		});
 		// Optimistic write reflects the op immediately.
 		expect(queryClient.setQueryData).toHaveBeenCalledWith(QUERY_KEY, {
 			data: { spec: { display: { name: 'B' } } },

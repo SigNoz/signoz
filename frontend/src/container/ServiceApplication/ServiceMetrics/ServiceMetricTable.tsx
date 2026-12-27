@@ -1,4 +1,11 @@
-import { type HTMLAttributes, useEffect, useMemo, useState } from 'react';
+import { keepPreviousData } from '@tanstack/react-query';
+import {
+	type HTMLAttributes,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
@@ -46,15 +53,20 @@ function ServiceMetricTable({
 			minTime,
 			globalSelectedInterval,
 		],
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 		enabled: true,
 		refetchOnMount: false,
-		onError: (error) => {
-			notifications.error({
-				message: error.message,
-			});
-		},
 	});
+
+	const notifiedErrorsRef = useRef(new WeakSet<Error>());
+	useEffect(() => {
+		queries.forEach(({ error }) => {
+			if (error && !notifiedErrorsRef.current.has(error)) {
+				notifiedErrorsRef.current.add(error);
+				notifications.error({ message: error.message });
+			}
+		});
+	}, [queries, notifications]);
 
 	const isLoading = queries.some((query) => query.isLoading);
 	const services: ServicesList[] = useMemo(

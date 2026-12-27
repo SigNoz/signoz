@@ -55,7 +55,11 @@ export function useResolvedDrilldownQuery({
 	const { maxTime, minTime } = useSelector<AppState, GlobalReducer>(
 		(state) => state.globalTime,
 	);
-	const { mutate: substituteVars, data, isLoading } = useReplaceVariables();
+	const {
+		mutate: substituteVars,
+		data,
+		isPending: isLoading,
+	} = useReplaceVariables();
 
 	const hasVariables = Object.keys(variables).length > 0;
 

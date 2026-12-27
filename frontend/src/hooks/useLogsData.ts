@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
@@ -141,7 +142,7 @@ export const useLogsData = ({
 		requestData,
 		panelType,
 		{
-			keepPreviousData: true,
+			placeholderData: keepPreviousData,
 			enabled: !isLimit && !!requestData,
 		},
 		{

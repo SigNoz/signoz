@@ -6,10 +6,14 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import type {
+	DataTag,
+	DefinedInitialDataOptions,
+	DefinedUseQueryResult,
 	InvalidateOptions,
 	QueryClient,
 	QueryFunction,
 	QueryKey,
+	UndefinedInitialDataOptions,
 	UseQueryOptions,
 	UseQueryResult,
 } from '@tanstack/react-query';
@@ -52,14 +56,21 @@ export const getAlerts = (signal?: AbortSignal) => {
 };
 
 export const getGetAlertsQueryKey = () => {
-	return [`/api/v1/alerts`] as const;
+	const queryKey = [`/api/v1/alerts`] as const;
+	return queryKey as DataTag<
+		typeof queryKey,
+		Awaited<ReturnType<typeof getAlerts>>,
+		ErrorType<RenderErrorResponseDTO>
+	>;
 };
 
 export const getGetAlertsQueryOptions = <
 	TData = Awaited<ReturnType<typeof getAlerts>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
 >(options?: {
-	query?: UseQueryOptions<Awaited<ReturnType<typeof getAlerts>>, TError, TData>;
+	query?: Partial<
+		UseQueryOptions<Awaited<ReturnType<typeof getAlerts>>, TError, TData>
+	>;
 }) => {
 	const { query: queryOptions } = options ?? {};
 
@@ -73,7 +84,9 @@ export const getGetAlertsQueryOptions = <
 		Awaited<ReturnType<typeof getAlerts>>,
 		TError,
 		TData
-	> & { queryKey: QueryKey };
+	> & {
+		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAlerts>>, TError>;
+	};
 };
 
 export type GetAlertsQueryResult = NonNullable<
@@ -82,26 +95,103 @@ export type GetAlertsQueryResult = NonNullable<
 export type GetAlertsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * This endpoint returns alerts for the organization
  * @summary Get alerts
  */
-
 export function useGetAlerts<
 	TData = Awaited<ReturnType<typeof getAlerts>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(options?: {
-	query?: UseQueryOptions<Awaited<ReturnType<typeof getAlerts>>, TError, TData>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+>(
+	options: {
+		query: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getAlerts>>, TError, TData>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getAlerts>>,
+					TError,
+					Awaited<ReturnType<typeof getAlerts>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAlerts>>, TError>;
+};
+/**
+ * This endpoint returns alerts for the organization
+ * @summary Get alerts
+ */
+export function useGetAlerts<
+	TData = Awaited<ReturnType<typeof getAlerts>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getAlerts>>, TError, TData>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof getAlerts>>,
+					TError,
+					Awaited<ReturnType<typeof getAlerts>>
+				>,
+				'initialData'
+			>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAlerts>>, TError>;
+};
+/**
+ * This endpoint returns alerts for the organization
+ * @summary Get alerts
+ */
+export function useGetAlerts<
+	TData = Awaited<ReturnType<typeof getAlerts>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getAlerts>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAlerts>>, TError>;
+};
+/**
+ * This endpoint returns alerts for the organization
+ * @summary Get alerts
+ */
+export function useGetAlerts<
+	TData = Awaited<ReturnType<typeof getAlerts>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<Awaited<ReturnType<typeof getAlerts>>, TError, TData>
+		>;
+	},
+	queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAlerts>>, TError>;
+} {
 	const queryOptions = getGetAlertsQueryOptions(options);
 
-	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-		queryKey: QueryKey;
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & {
+		queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAlerts>>, TError>;
 	};
 
 	return withQueryKey(query, queryOptions.queryKey);
 }
 
 /**
- * @summary Get alerts
+ * @summary Invalidates the {@link useGetAlerts} query
  */
 export const invalidateGetAlerts = async (
 	queryClient: QueryClient,

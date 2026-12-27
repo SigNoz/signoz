@@ -61,10 +61,9 @@ export const findCompleteWaterfallParams = (
 	traceId: string,
 ): Omit<GetTraceV4PayloadProps, 'traceId' | 'limit'> | undefined => {
 	const complete = queryClient
-		.getQueriesData<TraceV4Response>([
-			REACT_QUERY_KEY.GET_TRACE_V4_WATERFALL,
-			traceId,
-		])
+		.getQueriesData<TraceV4Response>({
+			queryKey: [REACT_QUERY_KEY.GET_TRACE_V4_WATERFALL, traceId],
+		})
 		.find(
 			([queryKey, data]) =>
 				isCompleteTrace(data) &&

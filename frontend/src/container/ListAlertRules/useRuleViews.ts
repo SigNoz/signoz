@@ -149,7 +149,7 @@ export function useRuleViews({
 
 	return {
 		views,
-		isLoading: status === 'loading',
+		isLoading: status === 'pending',
 		createView,
 		updateView,
 		deleteView,

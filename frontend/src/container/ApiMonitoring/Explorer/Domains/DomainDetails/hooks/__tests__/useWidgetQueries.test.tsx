@@ -26,7 +26,10 @@ const gridCardKey = (queryId: string): unknown[] => [
 ];
 
 function startGridCardFetch(client: QueryClient, queryId: string): void {
-	void client.prefetchQuery(gridCardKey(queryId), () => new Promise(() => {}));
+	void client.prefetchQuery({
+		queryKey: gridCardKey(queryId),
+		queryFn: () => new Promise(() => {}),
+	});
 }
 
 function renderWidgetQueries(

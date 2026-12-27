@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useDispatch, useSelector } from 'react-redux';
 import { useAppLocation } from 'lib/router/useAppLocation';
@@ -126,7 +126,7 @@ function Application(): JSX.Element {
 			}),
 		// the time range is part of the key, so without this every window change blanks the
 		// operations list and the widgets below are rebuilt with an empty `operation in []`
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 	});
 
 	const selectedTraceTags: string = JSON.stringify(

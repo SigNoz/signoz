@@ -217,31 +217,29 @@ export function FunnelProvider({
 			return;
 		}
 
-		queryClient.refetchQueries([
-			REACT_QUERY_KEY.GET_FUNNEL_OVERVIEW,
-			funnelId,
-			selectedTime,
-		]);
-		queryClient.refetchQueries([
-			REACT_QUERY_KEY.GET_FUNNEL_STEPS_OVERVIEW,
-			funnelId,
-			selectedTime,
-		]);
-		queryClient.refetchQueries([
-			REACT_QUERY_KEY.GET_FUNNEL_STEPS_GRAPH_DATA,
-			funnelId,
-			selectedTime,
-		]);
-		queryClient.refetchQueries([
-			REACT_QUERY_KEY.GET_FUNNEL_ERROR_TRACES,
-			funnelId,
-			selectedTime,
-		]);
-		queryClient.refetchQueries([
-			REACT_QUERY_KEY.GET_FUNNEL_SLOW_TRACES,
-			funnelId,
-			selectedTime,
-		]);
+		queryClient.refetchQueries({
+			queryKey: [REACT_QUERY_KEY.GET_FUNNEL_OVERVIEW, funnelId, selectedTime],
+		});
+		queryClient.refetchQueries({
+			queryKey: [
+				REACT_QUERY_KEY.GET_FUNNEL_STEPS_OVERVIEW,
+				funnelId,
+				selectedTime,
+			],
+		});
+		queryClient.refetchQueries({
+			queryKey: [
+				REACT_QUERY_KEY.GET_FUNNEL_STEPS_GRAPH_DATA,
+				funnelId,
+				selectedTime,
+			],
+		});
+		queryClient.refetchQueries({
+			queryKey: [REACT_QUERY_KEY.GET_FUNNEL_ERROR_TRACES, funnelId, selectedTime],
+		});
+		queryClient.refetchQueries({
+			queryKey: [REACT_QUERY_KEY.GET_FUNNEL_SLOW_TRACES, funnelId, selectedTime],
+		});
 	}, [funnelId, queryClient, selectedTime, validTracesCount]);
 
 	const handleSaveFunnel = useCallback(() => {

@@ -1,4 +1,5 @@
 import {
+	keepPreviousData,
 	useQuery,
 	useQueryClient,
 	UseQueryResult,
@@ -46,7 +47,7 @@ const useGetTraceV4 = (
 		queryFn: ({ signal }) => getTraceV4(props, signal),
 		queryKey,
 		enabled: enabled && !!props.traceId,
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 		refetchOnWindowFocus: false,
 		staleTime: isCachedTraceComplete ? traceStaleTime : 0,
 	});

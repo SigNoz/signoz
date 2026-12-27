@@ -20,7 +20,7 @@ const createTestQueryClient = (): QueryClient =>
 		defaultOptions: {
 			queries: {
 				retry: false,
-				cacheTime: Infinity,
+				gcTime: Infinity,
 			},
 		},
 	});

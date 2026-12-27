@@ -81,9 +81,9 @@ export function useCreateEditRolePageActions(
 		? toAPIError(rolePermissionsError, 'Failed to load role')
 		: null;
 
-	const { mutateAsync: createRole, isLoading: isCreating } =
+	const { mutateAsync: createRole, isPending: isCreating } =
 		useCreateRolePermissions();
-	const { mutateAsync: updateRole, isLoading: isUpdating } =
+	const { mutateAsync: updateRole, isPending: isUpdating } =
 		useUpdateRolePermissions();
 	const isSaving = isCreating || isUpdating;
 	// Editors read their initial value once, so stay loading until the fetched

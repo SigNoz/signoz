@@ -65,7 +65,7 @@ function DisplayName({ index, id: orgId }: DisplayNameProps): JSX.Element {
 		}
 	}, [displayName, getValues, setValue]);
 
-	const { mutateAsync: updateMyOrganization, isLoading } =
+	const { mutateAsync: updateMyOrganization, isPending: isLoading } =
 		useUpdateMyOrganization({
 			mutation: {
 				onSuccess: (_, { data }) => {

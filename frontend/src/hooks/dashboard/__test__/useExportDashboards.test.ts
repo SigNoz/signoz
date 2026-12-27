@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import { useListDashboardsForUserV2 } from 'api/generated/services/dashboard';
 
@@ -41,7 +42,7 @@ describe('useExportDashboards', () => {
 		expect(mockUseListV2).toHaveBeenCalledWith(
 			expect.objectContaining({ query: undefined }),
 			expect.objectContaining({
-				query: { keepPreviousData: true },
+				query: { placeholderData: keepPreviousData },
 			}),
 		);
 	});

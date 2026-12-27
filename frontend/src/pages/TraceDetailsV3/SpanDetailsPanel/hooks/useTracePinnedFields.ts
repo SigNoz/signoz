@@ -21,7 +21,7 @@ interface UseTracePinnedFieldsReturn {
  */
 export function useTracePinnedFields(): UseTracePinnedFieldsReturn {
 	const { userPreferences, updateUserPreferenceInContext } = useAppContext();
-	const { mutate } = useMutation(updateUserPreferenceAPI);
+	const { mutate } = useMutation({ mutationFn: updateUserPreferenceAPI });
 
 	const value = useMemo<string[]>(() => {
 		const pref = userPreferences?.find(

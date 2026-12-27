@@ -618,7 +618,9 @@ describe('useAuthZ cache invalidation', () => {
 		shouldGrant = false;
 
 		await act(async () => {
-			await result.current.queryClient.resetQueries(['authz', permission]);
+			await result.current.queryClient.resetQueries({
+				queryKey: ['authz', permission],
+			});
 		});
 
 		await waitFor(() => {
@@ -676,7 +678,9 @@ describe('useAuthZ cache invalidation', () => {
 		shouldGrant = false;
 
 		await act(async () => {
-			await result1.current.queryClient.resetQueries(['authz', permission]);
+			await result1.current.queryClient.resetQueries({
+				queryKey: ['authz', permission],
+			});
 		});
 
 		// Both hooks should update

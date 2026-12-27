@@ -20,10 +20,9 @@ function ValidTracesCount(): JSX.Element {
 		funnelId,
 	} = useFunnelContext();
 
-	const isFunnelUpdateMutating = useIsMutating([
-		REACT_QUERY_KEY.UPDATE_FUNNEL_STEPS,
-		funnelId,
-	]);
+	const isFunnelUpdateMutating = useIsMutating({
+		mutationKey: [REACT_QUERY_KEY.UPDATE_FUNNEL_STEPS, funnelId],
+	});
 
 	if (hasAllEmptyStepFields) {
 		return (

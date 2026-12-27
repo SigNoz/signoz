@@ -58,7 +58,7 @@ const useQuickFilterSettings = ({
 	);
 	const { notifications } = useNotifications();
 
-	const { mutate: updateCustomFilters, isLoading: isUpdatingCustomFilters } =
+	const { mutate: updateCustomFilters, isPending: isUpdatingCustomFilters } =
 		useUpdateQuickFilters({
 			mutation: {
 				onSuccess: () => {

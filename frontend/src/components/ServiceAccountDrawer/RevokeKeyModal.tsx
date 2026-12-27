@@ -87,7 +87,7 @@ function RevokeKeyModal(): JSX.Element {
 		: null;
 	const keyName = cachedKeys?.data?.find((k) => k.id === revokeKeyId)?.name;
 
-	const { mutate: revokeKey, isLoading: isRevoking } =
+	const { mutate: revokeKey, isPending: isRevoking } =
 		useRevokeServiceAccountKey({
 			mutation: {
 				onSuccess: async () => {
