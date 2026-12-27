@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { navigate } from 'lib/router/navigation';
 import { toast } from '@signozhq/ui/toast';
@@ -171,7 +171,9 @@ function useRoutingPolicies(): UseRoutingPoliciesReturn {
 				{
 					onSuccess: () => {
 						toast.success('Routing policy created successfully');
-						void queryClient.invalidateQueries(REACT_QUERY_KEY.GET_ROUTING_POLICIES);
+						void queryClient.invalidateQueries([
+							REACT_QUERY_KEY.GET_ROUTING_POLICIES,
+						]);
 						handlePolicyDetailsModalClose();
 					},
 					onError: (error) => {
@@ -195,7 +197,9 @@ function useRoutingPolicies(): UseRoutingPoliciesReturn {
 				{
 					onSuccess: () => {
 						toast.success('Routing policy updated successfully');
-						void queryClient.invalidateQueries(REACT_QUERY_KEY.GET_ROUTING_POLICIES);
+						void queryClient.invalidateQueries([
+							REACT_QUERY_KEY.GET_ROUTING_POLICIES,
+						]);
 						handlePolicyDetailsModalClose();
 					},
 					onError: () => {
@@ -230,7 +234,7 @@ function useRoutingPolicies(): UseRoutingPoliciesReturn {
 		deleteRoutingPolicy(selectedRoutingPolicy.id, {
 			onSuccess: () => {
 				toast.success('Routing policy deleted successfully');
-				void queryClient.invalidateQueries(REACT_QUERY_KEY.GET_ROUTING_POLICIES);
+				void queryClient.invalidateQueries([REACT_QUERY_KEY.GET_ROUTING_POLICIES]);
 				handleDeleteModalClose();
 			},
 			onError: () => {

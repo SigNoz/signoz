@@ -93,10 +93,22 @@ function TraceFlamegraph({
 		error: workerError,
 	} = useVisualLayoutWorker(spans);
 
+	// The worker starts in an effect, so the first render with spans has neither a
+	// layout nor `isComputing`.
+	const isLayoutPending =
+		spans.some((row) => row.length > 0) &&
+		layout.totalVisualRows === 0 &&
+		!workerError;
+
 	const content = useMemo(() => {
 		// Loading: fetching data or worker computing layout, or no response yet (the
 		// query waits for user preferences, so it can be idle before its first fetch)
-		if (isFetching || isComputing || (!data?.spans && !fetchError)) {
+		if (
+			isFetching ||
+			isComputing ||
+			(isLayoutPending && !fetchError) ||
+			(!data?.spans && !fetchError)
+		) {
 			if (layout.totalVisualRows > 0) {
 				return (
 					<FlamegraphCanvas
@@ -161,6 +173,7 @@ function TraceFlamegraph({
 		isComputing,
 		isFilterActive,
 		isFetching,
+		isLayoutPending,
 		layout,
 		loadingFallback,
 		traceId,

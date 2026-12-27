@@ -4,7 +4,7 @@ import {
 	useQueryClient,
 	type UseMutationResult,
 	type UseQueryResult,
-} from 'react-query';
+} from '@tanstack/react-query';
 import {
 	CONNECTIONS_PAGE_LIMIT,
 	createConnectorConnection,

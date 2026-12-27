@@ -1,4 +1,4 @@
-import { useQuery } from 'react-query';
+import { useQuery } from '@tanstack/react-query';
 import { getGetDashboardV2QueryKey } from 'api/generated/services/dashboard';
 import { act, render, screen } from 'tests/test-utils';
 

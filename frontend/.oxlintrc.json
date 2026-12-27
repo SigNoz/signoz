@@ -317,6 +317,10 @@
       {
         "paths": [
           {
+            "name": "react-query",
+            "message": "[deps] react-query is only an alias for @signozhq/noz-client. Import from '@tanstack/react-query'."
+          },
+          {
             "name": "redux",
             "message": "[State mgmt] redux is deprecated. Migrate to Zustand, nuqs, or react-query."
           },

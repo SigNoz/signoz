@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { KnownNavigationKeyDTO } from '@signozhq/noz-client';
 import * as Sentry from '@sentry/react';
 import { Color } from '@signozhq/design-tokens';
@@ -128,7 +128,7 @@ function Inspect({
 
 	const queryClient = useQueryClient();
 	const handleCancelInspectQuery = useCallback(() => {
-		queryClient.cancelQueries(REACT_QUERY_KEY.GET_INSPECT_METRICS_DETAILS);
+		queryClient.cancelQueries([REACT_QUERY_KEY.GET_INSPECT_METRICS_DETAILS]);
 		setIsCancelled(true);
 	}, [queryClient]);
 

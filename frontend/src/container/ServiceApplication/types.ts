@@ -1,4 +1,4 @@
-import { UseQueryResult } from 'react-query';
+import { UseQueryResult } from '@tanstack/react-query';
 import { ServiceDataProps } from 'api/metrics/getTopLevelOperations';
 import {
 	CustomTimeType,

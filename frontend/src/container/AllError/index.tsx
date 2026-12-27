@@ -1,7 +1,7 @@
 import { Typography } from '@signozhq/ui/typography';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQueries } from 'react-query';
+import { useQueries } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { AppLink } from 'lib/router/AppLink';
@@ -122,47 +122,49 @@ function AllErrors(): JSX.Element {
 	const isCancelled = useAllErrorsQueryState((s) => s.isCancelled);
 
 	const [{ isLoading, isFetching: isErrorsFetching, data }, errorCountResponse] =
-		useQueries([
-			{
-				queryKey: ['getAllErrors', updatedPath, maxTime, minTime, compositeData],
-				queryFn: (): Promise<SuccessResponse<PayloadProps> | ErrorResponse> =>
-					getAll({
-						end: maxTime,
-						start: minTime,
-						order: updatedOrder,
-						limit: getUpdatedPageSize,
-						offset: getUpdatedOffset,
-						orderParam: getUpdatedParams,
-						exceptionType: getUpdatedExceptionType,
-						serviceName: getUpdatedServiceName,
-						tags: convertCompositeQueryToTraceSelectedTags(
-							compositeData?.builder.queryData?.[0]?.filters?.items || [],
-						),
-					}),
-				enabled: !loading,
-			},
-			{
-				queryKey: [
-					'getErrorCounts',
-					maxTime,
-					minTime,
-					getUpdatedExceptionType,
-					getUpdatedServiceName,
-					compositeData,
-				],
-				queryFn: (): Promise<ErrorResponse | SuccessResponse<number>> =>
-					getErrorCounts({
-						end: maxTime,
-						start: minTime,
-						exceptionType: getUpdatedExceptionType,
-						serviceName: getUpdatedServiceName,
-						tags: convertCompositeQueryToTraceSelectedTags(
-							compositeData?.builder.queryData?.[0]?.filters?.items || [],
-						),
-					}),
-				enabled: !loading,
-			},
-		]);
+		useQueries({
+			queries: [
+				{
+					queryKey: ['getAllErrors', updatedPath, maxTime, minTime, compositeData],
+					queryFn: (): Promise<SuccessResponse<PayloadProps> | ErrorResponse> =>
+						getAll({
+							end: maxTime,
+							start: minTime,
+							order: updatedOrder,
+							limit: getUpdatedPageSize,
+							offset: getUpdatedOffset,
+							orderParam: getUpdatedParams,
+							exceptionType: getUpdatedExceptionType,
+							serviceName: getUpdatedServiceName,
+							tags: convertCompositeQueryToTraceSelectedTags(
+								compositeData?.builder.queryData?.[0]?.filters?.items || [],
+							),
+						}),
+					enabled: !loading,
+				},
+				{
+					queryKey: [
+						'getErrorCounts',
+						maxTime,
+						minTime,
+						getUpdatedExceptionType,
+						getUpdatedServiceName,
+						compositeData,
+					],
+					queryFn: (): Promise<ErrorResponse | SuccessResponse<number>> =>
+						getErrorCounts({
+							end: maxTime,
+							start: minTime,
+							exceptionType: getUpdatedExceptionType,
+							serviceName: getUpdatedServiceName,
+							tags: convertCompositeQueryToTraceSelectedTags(
+								compositeData?.builder.queryData?.[0]?.filters?.items || [],
+							),
+						}),
+					enabled: !loading,
+				},
+			],
+		});
 
 	useExceptionsStripInfo({
 		shownCount: data?.payload?.length ?? 0,
@@ -511,7 +513,7 @@ function AllErrors(): JSX.Element {
 			tableLayout="fixed"
 			dataSource={data?.payload as Exception[]}
 			rowKey="firstSeen"
-			loading={isLoading || false || errorCountResponse.status === 'loading'}
+			loading={isLoading || errorCountResponse.isLoading}
 			pagination={{
 				pageSize: getUpdatedPageSize,
 				responsive: true,

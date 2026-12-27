@@ -1,4 +1,4 @@
-import { QueryClientProvider } from 'react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { Provider } from 'react-redux';
 import {

@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useQueries } from 'react-query';
+import { useQueries } from '@tanstack/react-query';
 import QuerySearch from 'components/QueryBuilderV2/QueryV2/QuerySearch/QuerySearch';
 import { combineInitialAndUserExpression } from 'components/QueryBuilderV2/QueryV2/QuerySearch/utils';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
@@ -90,8 +90,8 @@ function EndPointDetails({
 		[domainName, scopedExpression, minTime, maxTime],
 	);
 
-	const endPointDetailsDataQueries = useQueries(
-		endPointDetailsQueryPayload.map((payload, index) => ({
+	const endPointDetailsDataQueries = useQueries({
+		queries: endPointDetailsQueryPayload.map((payload, index) => ({
 			queryKey: [END_POINT_DETAILS_QUERY_KEYS_ARRAY[index], payload],
 			queryFn: (): Promise<SuccessResponse<MetricRangePayloadProps>> =>
 				GetMetricQueryRange(payload),
@@ -101,7 +101,7 @@ function EndPointDetails({
 				END_POINT_DETAILS_QUERY_KEYS_ARRAY[index] ===
 				REACT_QUERY_KEY.GET_ENDPOINT_DEPENDENT_SERVICES_DATA,
 		})),
-	);
+	});
 
 	const [
 		endPointMetricsDataQuery,

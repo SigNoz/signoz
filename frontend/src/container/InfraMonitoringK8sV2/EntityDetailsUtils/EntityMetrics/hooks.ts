@@ -1,5 +1,9 @@
 import { useMemo } from 'react';
-import { QueryFunctionContext, useQueries, UseQueryResult } from 'react-query';
+import {
+	QueryFunctionContext,
+	useQueries,
+	UseQueryResult,
+} from '@tanstack/react-query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { InfraMonitoringEntity } from 'container/InfraMonitoringK8sV2/constants';
@@ -47,8 +51,8 @@ export function useEntityMetrics<T>({
 		[getEntityQueryPayload, entity, timeRange.startTime, timeRange.endTime],
 	);
 
-	const queries = useQueries(
-		queryPayloads.map((payload, index) => ({
+	const queries = useQueries({
+		queries: queryPayloads.map((payload, index) => ({
 			// TODO: remove AUTO_REFRESH_QUERY when migrating to date time selection v3
 			queryKey: [REACT_QUERY_KEY.AUTO_REFRESH_QUERY, queryKey, payload, category],
 			queryFn: ({
@@ -59,7 +63,7 @@ export function useEntityMetrics<T>({
 			enabled: !!payload && visibilities[index],
 			keepPreviousData: true,
 		})),
-	);
+	});
 
 	const chartData = useMemo(
 		() =>

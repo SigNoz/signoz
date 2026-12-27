@@ -1,4 +1,8 @@
-import { useQuery, useQueryClient, UseQueryResult } from 'react-query';
+import {
+	useQuery,
+	useQueryClient,
+	UseQueryResult,
+} from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { queryRangeV5 } from 'api/generated/services/querier';
 import type {

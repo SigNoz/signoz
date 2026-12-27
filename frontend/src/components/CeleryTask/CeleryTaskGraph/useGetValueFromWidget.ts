@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useQueries } from 'react-query';
+import { useQueries } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { PANEL_TYPES } from 'constants/queryBuilder';
@@ -39,14 +39,14 @@ export const useGetValueFromWidget = (
 		[minTime, maxTime, widgetsData],
 	);
 
-	const queries = useQueries(
-		queryPayloads().map((payload) => ({
+	const queries = useQueries({
+		queries: queryPayloads().map((payload) => ({
 			queryKey: [...queryKey, payload],
 			queryFn: (): Promise<SuccessResponse<MetricRangePayloadProps>> =>
 				GetMetricQueryRange(payload),
 			enabled: !!payload,
 		})),
-	);
+	});
 
 	const isLoading = queries.some((query) => query.isLoading);
 	const isError = queries.some((query) => query.isError);

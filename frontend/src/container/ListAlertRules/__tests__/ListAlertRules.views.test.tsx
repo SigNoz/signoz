@@ -10,6 +10,7 @@ import { rest } from 'msw';
 import { holdResponse } from 'tests/holdResponse';
 import { getCurrentNuqsSearchParams } from 'tests/nuqs-helpers';
 import {
+	act,
 	getAppContextMock,
 	screen,
 	userEvent,
@@ -604,6 +605,8 @@ describe('ListAlertRules — saved views rail', () => {
 
 			await runSearchQuery(user, 'foo');
 			await waitFor(() => expect(urlParam('query')).toBe('foo'));
+			// The testing adapter reports a write before its own state holds it.
+			await act(urlSettled);
 			views.release();
 
 			await screen.findByTestId('alert-rules-view-save-changes');

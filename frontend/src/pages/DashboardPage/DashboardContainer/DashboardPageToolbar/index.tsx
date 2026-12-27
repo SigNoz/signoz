@@ -107,8 +107,8 @@ function DashboardPageToolbar(props: DashboardPageToolbarProps): JSX.Element {
 				source: lockSource.current,
 			});
 		},
-		onError: (error) => {
-			setIsDashboardLocked(isDashboardLocked);
+		onError: (error, locked) => {
+			setIsDashboardLocked(!locked);
 			showErrorModal(error);
 		},
 	});

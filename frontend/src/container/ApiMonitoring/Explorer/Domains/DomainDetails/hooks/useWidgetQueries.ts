@@ -3,7 +3,7 @@ import {
 	Query as ReactQuery,
 	useIsFetching,
 	useQueryClient,
-} from 'react-query';
+} from '@tanstack/react-query';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { Widgets } from 'types/api/widgets/widget';
@@ -38,7 +38,7 @@ export function useWidgetQueries(widgets: Widgets[]): UseWidgetQueriesReturn {
 	const isFetching = useIsFetching({ predicate }) > 0;
 
 	const refetch = useCallback((): void => {
-		void queryClient.refetchQueries({ predicate, active: true });
+		void queryClient.refetchQueries({ predicate, type: 'active' });
 	}, [queryClient, predicate]);
 
 	return { isFetching, refetch };

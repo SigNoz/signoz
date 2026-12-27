@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react';
-import { useQueries, UseQueryResult } from 'react-query';
+import { useQueries, UseQueryResult } from '@tanstack/react-query';
 import { Card, Skeleton } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
@@ -57,14 +57,14 @@ function NodeMetrics({
 	}, [nodeName, hostName, clusterName, start, end]);
 
 	const widgetInfo = nodeName ? nodeWidgetInfo : hostWidgetInfo;
-	const queries = useQueries(
-		queryPayloads.map((payload) => ({
+	const queries = useQueries({
+		queries: queryPayloads.map((payload) => ({
 			queryKey: ['metrics', payload, 'NODE'],
 			queryFn: (): Promise<SuccessResponse<MetricRangePayloadProps>> =>
 				GetMetricQueryRange(payload),
 			enabled: !!payload,
 		})),
-	);
+	});
 
 	const isDarkMode = useIsDarkMode();
 	const graphRef = useRef<HTMLDivElement>(null);

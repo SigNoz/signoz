@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useInfiniteQuery, useQueryClient } from 'react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { DEFAULT_PER_PAGE_VALUE } from 'container/Controls/config';
 import { GetMetricQueryRange } from 'lib/dashboard/getQueryResults';

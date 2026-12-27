@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
-import { useMutation, useQueries } from 'react-query';
+import { useMutation, useQueries } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useDispatch, useSelector } from 'react-redux';
 import { useAppLocation } from 'lib/router/useAppLocation';
@@ -223,24 +223,26 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 		getUserVersionResponse,
 		getUserLatestVersionResponse,
 		getChangelogByVersionResponse,
-	] = useQueries([
-		{
-			queryFn: getUserVersion,
-			queryKey: ['getUserVersion', user?.accessJwt],
-			enabled: isLoggedIn,
-		},
-		{
-			queryFn: getUserLatestVersion,
-			queryKey: ['getUserLatestVersion', user?.accessJwt],
-			enabled: isLoggedIn,
-		},
-		{
-			queryFn: (): Promise<SuccessResponse<ChangelogSchema> | ErrorResponse> =>
-				getChangelogByVersion(currentVersion, changelogForTenant),
-			queryKey: ['getChangelogByVersion', currentVersion, changelogForTenant],
-			enabled: isLoggedIn && Boolean(currentVersion),
-		},
-	]);
+	] = useQueries({
+		queries: [
+			{
+				queryFn: getUserVersion,
+				queryKey: ['getUserVersion', user?.accessJwt],
+				enabled: isLoggedIn,
+			},
+			{
+				queryFn: getUserLatestVersion,
+				queryKey: ['getUserLatestVersion', user?.accessJwt],
+				enabled: isLoggedIn,
+			},
+			{
+				queryFn: (): Promise<SuccessResponse<ChangelogSchema> | ErrorResponse> =>
+					getChangelogByVersion(currentVersion, changelogForTenant),
+				queryKey: ['getChangelogByVersion', currentVersion, changelogForTenant],
+				enabled: isLoggedIn && Boolean(currentVersion),
+			},
+		],
+	});
 
 	useEffect(() => {
 		// refetch the changelog only when the current tab becomes active + there isn't an active request
@@ -285,11 +287,19 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 	]);
 
 	useEffect(() => {
-		if (getUserLatestVersionResponse.status === 'idle' && isLoggedIn) {
+		if (
+			getUserLatestVersionResponse.status === 'loading' &&
+			getUserLatestVersionResponse.fetchStatus === 'idle' &&
+			isLoggedIn
+		) {
 			getUserLatestVersionResponse.refetch();
 		}
 
-		if (getUserVersionResponse.status === 'idle' && isLoggedIn) {
+		if (
+			getUserVersionResponse.status === 'loading' &&
+			getUserVersionResponse.fetchStatus === 'idle' &&
+			isLoggedIn
+		) {
 			getUserVersionResponse.refetch();
 		}
 	}, [getUserLatestVersionResponse, getUserVersionResponse, isLoggedIn]);

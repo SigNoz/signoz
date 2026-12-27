@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { UseQueryResult } from 'react-query';
+import { UseQueryResult } from '@tanstack/react-query';
 import { useInterval } from 'react-use';
 import { BarChart, Compass, ScrollText } from '@signozhq/icons';
 import { AlertDialog } from '@signozhq/ui/alert-dialog';

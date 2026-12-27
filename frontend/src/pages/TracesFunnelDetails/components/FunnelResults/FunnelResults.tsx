@@ -1,4 +1,4 @@
-import { useIsMutating } from 'react-query';
+import { useIsMutating } from '@tanstack/react-query';
 import Spinner from 'components/Spinner';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { useFunnelContext } from 'pages/TracesFunnels/FunnelContext';

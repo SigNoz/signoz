@@ -23,7 +23,7 @@ jest.mock('react-redux', () => ({
 
 // usePanelQuery reads the query client only to cancel in-flight fetches; the
 // fetch hook itself is mocked, so a stub client is enough.
-jest.mock('react-query', () => ({
+jest.mock('@tanstack/react-query', () => ({
 	useQueryClient: (): { cancelQueries: jest.Mock } => ({
 		cancelQueries: jest.fn(),
 	}),

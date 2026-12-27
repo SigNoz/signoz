@@ -10,7 +10,7 @@ import { isEmpty } from 'lodash-es';
 import ErrorBoundaryFallback from 'pages/ErrorBoundaryFallback/ErrorBoundaryFallback';
 import { useCallback, useMemo, useState } from 'react';
 import RunQueryBtn from '@/container/QueryBuilder/components/RunQueryBtn/RunQueryBtn';
-import { QueryKey, useQueryClient } from 'react-query';
+import { QueryKey, useQueryClient } from '@tanstack/react-query';
 import { useQueryBuilder } from '@/hooks/queryBuilder/useQueryBuilder';
 import DateTimeSelectionV2 from '@/container/TopNav/DateTimeSelectionV2';
 import DownloadOptionsMenu from '@/components/DownloadOptionsMenu/DownloadOptionsMenu';

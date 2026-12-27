@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react';
-import { useQuery } from 'react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Drawer } from '@signozhq/ui/drawer';
 import { toast } from '@signozhq/ui/toast';
 import ErrorContent from 'components/ErrorModal/components/ErrorContent';

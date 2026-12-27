@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { useQueries, useQueryClient } from 'react-query';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { Color } from '@signozhq/design-tokens';
@@ -96,8 +96,8 @@ function TimeSeries({
 		[showOneChartPerQuery, stagedQuery, JSON.stringify(metricUnits)],
 	);
 
-	const queries = useQueries(
-		queryPayloads.map((payload, index) => ({
+	const queries = useQueries({
+		queries: queryPayloads.map((payload, index) => ({
 			queryKey: [
 				REACT_QUERY_KEY.GET_QUERY_RANGE,
 				payload,
@@ -145,7 +145,7 @@ function TimeSeries({
 				return failureCount < MAX_QUERY_RETRIES;
 			},
 		})),
-	);
+	});
 
 	const isFetching = queries.some((q) => q.isFetching);
 	useEffect(() => {
