@@ -2,6 +2,7 @@ import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { TimeSeries, TimeSeriesData } from 'types/api/v5/queryRange';
 
 import { exportTimeseriesData } from '../exportTimeseriesData';
+import { toJsonl } from '../toJsonl';
 
 const iso = (ms: number): string => new Date(ms).toISOString();
 
@@ -114,6 +115,40 @@ describe('exportTimeseriesData', () => {
 		expect(table.rows).toStrictEqual([
 			[iso(1000), 'A', 'x', 'x', 1],
 			[iso(1000), 'B', 'y', 'y', 2],
+		]);
+	});
+
+	it('keeps missing labels that share names with object methods in JSONL', () => {
+		const data = [
+			makeQuery('A', [
+				{ series: [makeSeries({ toString: 'worker' }, [[1000, 12]])] },
+			]),
+			makeQuery('B', [{ series: [makeSeries({}, [[2000, 15]])] }]),
+		];
+
+		const table = exportTimeseriesData({
+			data,
+			legendMap: { A: 'first', B: 'second' },
+		});
+		const records = toJsonl(table)
+			.split('\n')
+			.map((line) => JSON.parse(line));
+
+		expect(records).toStrictEqual([
+			{
+				timestamp: iso(1000),
+				query: 'A',
+				series: 'first',
+				toString: 'worker',
+				value: 12,
+			},
+			{
+				timestamp: iso(2000),
+				query: 'B',
+				series: 'second',
+				toString: '',
+				value: 15,
+			},
 		]);
 	});
 
