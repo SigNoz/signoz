@@ -84,7 +84,7 @@ export const getGetOAuthServerMetadataQueryKey = () => {
 
 export const getGetOAuthServerMetadataQueryOptions = <
 	TData = Awaited<ReturnType<typeof getOAuthServerMetadata>>,
-	TError = ErrorType<RenderErrorResponseDTO | AuthtypesOAuthErrorDTO>,
+	TError = ErrorType<AuthtypesOAuthErrorDTO>,
 >(options?: {
 	query?: UseQueryOptions<
 		Awaited<ReturnType<typeof getOAuthServerMetadata>>,
@@ -110,9 +110,8 @@ export const getGetOAuthServerMetadataQueryOptions = <
 export type GetOAuthServerMetadataQueryResult = NonNullable<
 	Awaited<ReturnType<typeof getOAuthServerMetadata>>
 >;
-export type GetOAuthServerMetadataQueryError = ErrorType<
-	RenderErrorResponseDTO | AuthtypesOAuthErrorDTO
->;
+export type GetOAuthServerMetadataQueryError =
+	ErrorType<AuthtypesOAuthErrorDTO>;
 
 /**
  * @summary Get OAuth authorization server metadata
@@ -120,7 +119,7 @@ export type GetOAuthServerMetadataQueryError = ErrorType<
 
 export function useGetOAuthServerMetadata<
 	TData = Awaited<ReturnType<typeof getOAuthServerMetadata>>,
-	TError = ErrorType<RenderErrorResponseDTO | AuthtypesOAuthErrorDTO>,
+	TError = ErrorType<AuthtypesOAuthErrorDTO>,
 >(options?: {
 	query?: UseQueryOptions<
 		Awaited<ReturnType<typeof getOAuthServerMetadata>>,
@@ -1048,7 +1047,7 @@ export const getAuthorizeOAuthQueryKey = (params?: AuthorizeOAuthParams) => {
 
 export const getAuthorizeOAuthQueryOptions = <
 	TData = Awaited<ReturnType<typeof authorizeOAuth>>,
-	TError = ErrorType<void | AuthtypesOAuthErrorDTO | RenderErrorResponseDTO>,
+	TError = ErrorType<void | AuthtypesOAuthErrorDTO>,
 >(
 	params: AuthorizeOAuthParams,
 	options?: {
@@ -1077,9 +1076,7 @@ export const getAuthorizeOAuthQueryOptions = <
 export type AuthorizeOAuthQueryResult = NonNullable<
 	Awaited<ReturnType<typeof authorizeOAuth>>
 >;
-export type AuthorizeOAuthQueryError = ErrorType<
-	void | AuthtypesOAuthErrorDTO | RenderErrorResponseDTO
->;
+export type AuthorizeOAuthQueryError = ErrorType<void | AuthtypesOAuthErrorDTO>;
 
 /**
  * @summary Start the OAuth authorization code flow
@@ -1087,7 +1084,7 @@ export type AuthorizeOAuthQueryError = ErrorType<
 
 export function useAuthorizeOAuth<
 	TData = Awaited<ReturnType<typeof authorizeOAuth>>,
-	TError = ErrorType<void | AuthtypesOAuthErrorDTO | RenderErrorResponseDTO>,
+	TError = ErrorType<void | AuthtypesOAuthErrorDTO>,
 >(
 	params: AuthorizeOAuthParams,
 	options?: {
@@ -1163,7 +1160,7 @@ export const revokeOAuthToken = (
 };
 
 export const getRevokeOAuthTokenMutationOptions = <
-	TError = ErrorType<AuthtypesOAuthErrorDTO | RenderErrorResponseDTO>,
+	TError = ErrorType<AuthtypesOAuthErrorDTO>,
 	TContext = unknown,
 >(options?: {
 	mutation?: UseMutationOptions<
@@ -1205,15 +1202,13 @@ export type RevokeOAuthTokenMutationResult = NonNullable<
 export type RevokeOAuthTokenMutationBody =
 	| BodyType<FormDataAuthtypesPostableOAuthRevocationDTO>
 	| undefined;
-export type RevokeOAuthTokenMutationError = ErrorType<
-	AuthtypesOAuthErrorDTO | RenderErrorResponseDTO
->;
+export type RevokeOAuthTokenMutationError = ErrorType<AuthtypesOAuthErrorDTO>;
 
 /**
  * @summary Revoke an OAuth token
  */
 export const useRevokeOAuthToken = <
-	TError = ErrorType<AuthtypesOAuthErrorDTO | RenderErrorResponseDTO>,
+	TError = ErrorType<AuthtypesOAuthErrorDTO>,
 	TContext = unknown,
 >(options?: {
 	mutation?: UseMutationOptions<
@@ -1283,7 +1278,7 @@ export const createOAuthToken = (
 };
 
 export const getCreateOAuthTokenMutationOptions = <
-	TError = ErrorType<AuthtypesOAuthErrorDTO | RenderErrorResponseDTO>,
+	TError = ErrorType<AuthtypesOAuthErrorDTO>,
 	TContext = unknown,
 >(options?: {
 	mutation?: UseMutationOptions<
@@ -1325,15 +1320,13 @@ export type CreateOAuthTokenMutationResult = NonNullable<
 export type CreateOAuthTokenMutationBody =
 	| BodyType<FormDataAuthtypesPostableOAuthTokenDTO>
 	| undefined;
-export type CreateOAuthTokenMutationError = ErrorType<
-	AuthtypesOAuthErrorDTO | RenderErrorResponseDTO
->;
+export type CreateOAuthTokenMutationError = ErrorType<AuthtypesOAuthErrorDTO>;
 
 /**
  * @summary Create an OAuth token
  */
 export const useCreateOAuthToken = <
-	TError = ErrorType<AuthtypesOAuthErrorDTO | RenderErrorResponseDTO>,
+	TError = ErrorType<AuthtypesOAuthErrorDTO>,
 	TContext = unknown,
 >(options?: {
 	mutation?: UseMutationOptions<
