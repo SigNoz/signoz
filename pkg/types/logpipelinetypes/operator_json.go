@@ -5,9 +5,9 @@ import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 type JSONSpec struct {
 	ParseFrom        telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to parse; with an empty name, the whole context."`
 	ParseTo          telemetrytypes.TelemetryFieldKey `json:"parseTo" required:"true" description:"The field the parsed keys are written under; with an empty name, the whole context."`
-	EnableFlattening bool                             `json:"enableFlattening" description:"Flattens nested objects into dotted keys."`
-	EnablePaths      bool                             `json:"enablePaths" description:"With flattening, names each key by its full path."`
-	PathPrefix       string                           `json:"pathPrefix" description:"With flattening and paths, a prefix for every key."`
+	EnableFlattening bool                             `json:"enableFlattening" required:"true" description:"Flattens nested objects into dotted keys."`
+	EnablePaths      bool                             `json:"enablePaths" required:"true" description:"With flattening, names each key by its full path."`
+	PathPrefix       string                           `json:"pathPrefix" required:"true" description:"With flattening and paths, a prefix for every key. Empty for none."`
 	Mapping          JSONMapping                      `json:"mapping" required:"true" description:"Well-known fields (host, service, environment, severity, trace_id, span_id, trace_flags, message) and the JSON keys they are read from, in priority order."`
 }
 

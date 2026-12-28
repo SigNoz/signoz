@@ -5,7 +5,7 @@ import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 type SeveritySpec struct {
 	ParseFrom     telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to read the severity from."`
 	Mapping       SeverityMapping                  `json:"mapping" required:"true" description:"Severity levels (trace, debug, info, warn, error, fatal) and the values that mean them."`
-	OverwriteText bool                             `json:"overwriteText" description:"Replaces severity_text with the mapped level."`
+	OverwriteText bool                             `json:"overwriteText" required:"true" description:"Replaces severity_text with the mapped level."`
 }
 
 func (spec SeveritySpec) Validate() error {

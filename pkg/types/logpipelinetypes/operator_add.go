@@ -7,8 +7,8 @@ import (
 
 type AddSpec struct {
 	Field telemetrytypes.TelemetryFieldKey `json:"field" required:"true" description:"The field to set."`
-	Value string                           `json:"value" description:"The value to set. Exactly one of value and expr is set."`
-	Expr  string                           `json:"expr" description:"An expression whose result is set, like attributes.bytes * 8. Exactly one of value and expr is set."`
+	Value string                           `json:"value" required:"true" description:"The value to set, or empty when expr is set."`
+	Expr  string                           `json:"expr" required:"true" description:"An expression whose result is set, like attributes.bytes * 8, or empty when value is set."`
 }
 
 func (spec AddSpec) Validate() error {
