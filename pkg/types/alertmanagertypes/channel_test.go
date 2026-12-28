@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/prometheus/alertmanager/config"
@@ -298,6 +299,42 @@ func TestNewChannelFromReceiverGoogleChat(t *testing.T) {
 		`{"name":"googlechat-receiver","googlechat_configs":[{"send_resolved":false,"webhook_url":"https://chat.googleapis.com/v1/spaces/test/messages","title":"Alert","text":"Body"}]}`,
 		channel.Data,
 	)
+}
+
+func TestNewChannelFromReceiver_UnsupportedReceiver_Rejected(t *testing.T) {
+	testCases := []struct {
+		name         string
+		receiver     string
+		expectedCode errors.Code
+	}{
+		{
+			name:         "MultipleNotifiers",
+			receiver:     `{"name":"ch-multiple","webhook_configs":[{"url":"https://one.example.com"},{"url":"https://two.example.com"}]}`,
+			expectedCode: ErrCodeAlertmanagerChannelInvalid,
+		},
+		{
+			name:         "WebhookWithProxyURL",
+			receiver:     `{"name":"ch-proxy","webhook_configs":[{"url":"https://hooks.example.com","http_config":{"proxy_url":"https://proxy.example.com"}}]}`,
+			expectedCode: ErrCodeAlertmanagerChannelInvalid,
+		},
+		{
+			name:         "UnsupportedNotifier",
+			receiver:     `{"name":"ch-discord","discord_configs":[{"webhook_url":"https://discord.example.com"}]}`,
+			expectedCode: ErrCodeChannelUnsupportedKind,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			receiver, err := NewReceiver(testCase.receiver)
+			require.NoError(t, err)
+
+			_, err = NewChannelFromReceiver(receiver, "1")
+			require.Error(t, err)
+			assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
+			assert.True(t, errors.Asc(err, testCase.expectedCode))
+		})
+	}
 }
 
 func TestMapChannelNamesToIDs(t *testing.T) {

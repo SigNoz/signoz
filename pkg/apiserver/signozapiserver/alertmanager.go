@@ -3,7 +3,6 @@ package signozapiserver
 import (
 	"net/http"
 
-	"github.com/SigNoz/signoz/pkg/flagger"
 	"github.com/SigNoz/signoz/pkg/http/handler"
 	"github.com/SigNoz/signoz/pkg/ruler"
 	"github.com/SigNoz/signoz/pkg/types"
@@ -14,34 +13,6 @@ import (
 )
 
 func (provider *provider) addAlertmanagerRoutes(router *mux.Router) error {
-	if err := router.HandleFunc("/api/v1/channels", provider.authzMiddleware.ViewAccess(provider.gate.On(flagger.FeatureEnableLegacyChannelEndpoints, provider.alertmanagerHandler.ListChannels, "use /api/v2/notification_channels"))).Methods(http.MethodGet).GetError(); err != nil {
-		return err
-	}
-
-	if err := router.HandleFunc("/api/v1/channels/{id}", provider.authzMiddleware.ViewAccess(provider.gate.On(flagger.FeatureEnableLegacyChannelEndpoints, provider.alertmanagerHandler.GetChannelByID, "use /api/v2/notification_channels/{id}"))).Methods(http.MethodGet).GetError(); err != nil {
-		return err
-	}
-
-	if err := router.HandleFunc("/api/v1/channels", provider.authzMiddleware.AdminAccess(provider.gate.On(flagger.FeatureEnableLegacyChannelEndpoints, provider.alertmanagerHandler.CreateChannel, "use /api/v2/notification_channels"))).Methods(http.MethodPost).GetError(); err != nil {
-		return err
-	}
-
-	if err := router.HandleFunc("/api/v1/channels/{id}", provider.authzMiddleware.AdminAccess(provider.gate.On(flagger.FeatureEnableLegacyChannelEndpoints, provider.alertmanagerHandler.UpdateChannelByID, "use /api/v2/notification_channels/{id}"))).Methods(http.MethodPut).GetError(); err != nil {
-		return err
-	}
-
-	if err := router.HandleFunc("/api/v1/channels/{id}", provider.authzMiddleware.AdminAccess(provider.gate.On(flagger.FeatureEnableLegacyChannelEndpoints, provider.alertmanagerHandler.DeleteChannelByID, "use /api/v2/notification_channels/{id}"))).Methods(http.MethodDelete).GetError(); err != nil {
-		return err
-	}
-
-	if err := router.HandleFunc("/api/v1/channels/test", provider.authzMiddleware.EditAccess(provider.gate.On(flagger.FeatureEnableLegacyChannelEndpoints, provider.alertmanagerHandler.TestReceiver, "use /api/v2/notification_channels/test"))).Methods(http.MethodPost).GetError(); err != nil {
-		return err
-	}
-
-	if err := router.HandleFunc("/api/v1/testChannel", provider.authzMiddleware.EditAccess(provider.gate.On(flagger.FeatureEnableLegacyChannelEndpoints, provider.alertmanagerHandler.TestReceiver, "use /api/v2/notification_channels/test"))).Methods(http.MethodPost).GetError(); err != nil {
-		return err
-	}
-
 	if err := router.Handle("/api/v2/notification_channels", handler.New(
 		provider.authzMiddleware.CheckResources(provider.alertmanagerHandler.CreateNotificationChannel, authtypes.SigNozAdminRoleName),
 		handler.OpenAPIDef{

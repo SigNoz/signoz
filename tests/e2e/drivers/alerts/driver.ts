@@ -183,7 +183,7 @@ export interface AlertForm {
 	): Promise<void>;
 	evaluationCadenceInput(): Locator;
 	evaluationCadenceUnitSelect(): Locator;
-	/** Serve both channel lists empty (the pickers read v2, older screens v1) — the one stub in the alerts suite. */
+	/** Serve the channel list empty — the one stub in the alerts suite. */
 	stubNoChannels(): Promise<void>;
 	/** The class name of whatever is on top at a point, for the covered-Discard
 	 * defect: the side navigation, not the footer, receives the click. */

@@ -121,19 +121,6 @@ func (provider *provider) PutAlerts(ctx context.Context, orgID string, alerts al
 	return provider.service.PutAlerts(ctx, orgID, alerts)
 }
 
-func (provider *provider) TestReceiver(ctx context.Context, orgID string, receiver *alertmanagertypes.Receiver) error {
-	channel, err := alertmanagertypes.NewChannelFromReceiver(receiver, orgID)
-	if err != nil {
-		return err
-	}
-
-	if err := channel.ErrIfEgressInvalid(ctx, provider.egressGuard.ErrIfInvalid); err != nil {
-		return err
-	}
-
-	return provider.service.TestReceiver(ctx, orgID, receiver, commoncfg.WithDialContextFunc(provider.egressGuard.DialContext))
-}
-
 func (provider *provider) TestAlert(ctx context.Context, orgID string, ruleID string, receiversMap map[*alertmanagertypes.PostableAlert][]string) error {
 	config, err := provider.notificationManager.GetNotificationConfig(orgID, ruleID)
 	if err != nil {
@@ -192,44 +179,8 @@ func (provider *provider) ListNotificationChannels(ctx context.Context, orgID st
 	return &alertmanagertypes.ListableNotificationChannel{Channels: listed, Total: total}, nil
 }
 
-func (provider *provider) ListAllChannels(ctx context.Context) ([]*alertmanagertypes.Channel, error) {
-	return nil, errors.Newf(errors.TypeUnsupported, errors.CodeUnsupported, "not supported by provider signoz")
-}
-
 func (provider *provider) GetChannelByID(ctx context.Context, orgID string, channelID valuer.UUID) (*alertmanagertypes.Channel, error) {
 	return provider.configStore.GetChannelByID(ctx, orgID, channelID)
-}
-
-func (provider *provider) UpdateChannelByReceiverAndID(ctx context.Context, orgID string, receiver *alertmanagertypes.Receiver, id valuer.UUID) error {
-	channel, err := provider.configStore.GetChannelByID(ctx, orgID, id)
-	if err != nil {
-		return err
-	}
-
-	if err := channel.Update(receiver); err != nil {
-		return err
-	}
-
-	if err := channel.ErrIfEgressInvalid(ctx, provider.egressGuard.ErrIfInvalid); err != nil {
-		return err
-	}
-
-	config, err := provider.configStore.Get(ctx, orgID)
-	if err != nil {
-		return err
-	}
-
-	if err := config.SetGlobalConfig(provider.config.Signoz.Global); err != nil {
-		return err
-	}
-
-	if err := config.UpdateReceiver(receiver); err != nil {
-		return err
-	}
-
-	return provider.configStore.UpdateChannel(ctx, orgID, channel, alertmanagertypes.WithCb(func(ctx context.Context) error {
-		return provider.configStore.Set(ctx, config)
-	}))
 }
 
 func (provider *provider) DeleteChannelByID(ctx context.Context, orgID string, channelID valuer.UUID) error {
@@ -265,39 +216,6 @@ func (provider *provider) DeleteChannelByID(ctx context.Context, orgID string, c
 	return provider.configStore.DeleteChannelByID(ctx, orgID, channelID, alertmanagertypes.WithCb(func(ctx context.Context) error {
 		return provider.configStore.Set(ctx, config)
 	}))
-}
-
-func (provider *provider) CreateChannel(ctx context.Context, orgID string, receiver *alertmanagertypes.Receiver) (*alertmanagertypes.Channel, error) {
-	channel, err := alertmanagertypes.NewChannelFromReceiver(receiver, orgID)
-	if err != nil {
-		return nil, err
-	}
-
-	if err := channel.ErrIfEgressInvalid(ctx, provider.egressGuard.ErrIfInvalid); err != nil {
-		return nil, err
-	}
-
-	config, err := provider.configStore.Get(ctx, orgID)
-	if err != nil {
-		return nil, err
-	}
-
-	if err := config.SetGlobalConfig(provider.config.Signoz.Global); err != nil {
-		return nil, err
-	}
-
-	if err := config.CreateReceiver(receiver); err != nil {
-		return nil, err
-	}
-
-	err = provider.configStore.CreateChannel(ctx, channel, alertmanagertypes.WithCb(func(ctx context.Context) error {
-		return provider.configStore.Set(ctx, config)
-	}))
-	if err != nil {
-		return nil, err
-	}
-
-	return channel, nil
 }
 
 func (provider *provider) CreateNotificationChannel(ctx context.Context, orgID string, postable alertmanagertypes.PostableNotificationChannel) (*alertmanagertypes.Channel, error) {

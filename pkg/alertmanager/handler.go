@@ -5,20 +5,6 @@ import "net/http"
 type Handler interface {
 	GetAlerts(http.ResponseWriter, *http.Request)
 
-	TestReceiver(http.ResponseWriter, *http.Request)
-
-	ListChannels(http.ResponseWriter, *http.Request)
-
-	ListAllChannels(http.ResponseWriter, *http.Request)
-
-	GetChannelByID(http.ResponseWriter, *http.Request)
-
-	CreateChannel(http.ResponseWriter, *http.Request)
-
-	UpdateChannelByID(http.ResponseWriter, *http.Request)
-
-	DeleteChannelByID(http.ResponseWriter, *http.Request)
-
 	ListNotificationChannels(http.ResponseWriter, *http.Request)
 
 	GetNotificationChannel(http.ResponseWriter, *http.Request)

@@ -15,7 +15,6 @@ var (
 	FeatureUseNotificationTemplate      = featuretypes.MustNewName("use_notification_template")
 	FeatureRejectInvalidClickHouseSQL   = featuretypes.MustNewName("reject_invalid_clickhousesql")
 	FeatureEnableLegacyQueryEndpoints   = featuretypes.MustNewName("enable_legacy_query_endpoints")
-	FeatureEnableLegacyChannelEndpoints = featuretypes.MustNewName("enable_legacy_channel_endpoints")
 	FeatureUseAuthClient                = featuretypes.MustNewName("use_auth_client")
 )
 
@@ -114,14 +113,6 @@ func MustNewRegistry() featuretypes.Registry {
 			Kind:           featuretypes.KindBoolean,
 			Stage:          featuretypes.StageDeprecated,
 			Description:    "Controls whether the deprecated v1, v3 and v4 query, autocomplete and metric metadata endpoints are served",
-			DefaultVariant: featuretypes.MustNewName("disabled"),
-			Variants:       featuretypes.NewBooleanVariants(),
-		},
-		&featuretypes.Feature{
-			Name:           FeatureEnableLegacyChannelEndpoints,
-			Kind:           featuretypes.KindBoolean,
-			Stage:          featuretypes.StageDeprecated,
-			Description:    "Controls whether the deprecated v1 notification channel endpoints are served",
 			DefaultVariant: featuretypes.MustNewName("disabled"),
 			Variants:       featuretypes.NewBooleanVariants(),
 		},

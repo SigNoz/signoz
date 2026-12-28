@@ -640,9 +640,6 @@ type ConfigStore interface {
 	// Nil params lists every one of them in no particular order, with the
 	//  total equal to the number returned.
 	ListChannels(context.Context, string, *ListChannelsParams) ([]*Channel, int64, error)
-
-	// ListAllChannels returns the list of channels for all organizations.
-	ListAllChannels(context.Context) ([]*Channel, error)
 }
 
 // MarshalSecretValue if set to true will expose Secret type

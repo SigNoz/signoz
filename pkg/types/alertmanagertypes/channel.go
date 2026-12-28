@@ -41,7 +41,7 @@ type Channel struct {
 	OrgID string `json:"orgId" required:"true" bun:"org_id" description:"The organization the channel belongs to."`
 
 	// Spec is the v2 spec a read returns, of the kind Type names. A v2 write
-	// stores it as the caller wrote it and a v1 write derives it from the
+	// stores it as the caller wrote it and a repair split derives it from the
 	// defaulted receiver. Only a row the migration could not backfill has none.
 	// StoredSpec is the column, written by fillSpec and decoded by AfterScanRow.
 	Spec       ChannelSpec `json:"-" bun:"-"`

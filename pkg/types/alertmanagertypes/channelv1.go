@@ -3,60 +3,15 @@ package alertmanagertypes
 import (
 	"encoding/json"
 	"reflect"
-	"strings"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/valuer"
-	"github.com/prometheus/alertmanager/config"
-	"github.com/swaggest/jsonschema-go"
 )
 
-type PostableChannel struct {
-	Receiver
-}
-
-func (PostableChannel) JSONSchema() (jsonschema.Schema, error) {
-	type alias PostableChannel
-	reflector := &jsonschema.Reflector{}
-
-	schema, err := reflector.Reflect(alias{}, jsonschema.DefinitionsPrefix("#/components/schemas/"))
-	if err != nil {
-		return jsonschema.Schema{}, err
-	}
-
-	schema.WithRequired("name")
-
-	var oneOf []jsonschema.SchemaOrBool
-	seen := map[string]struct{}{}
-	// Walk both halves: native fields on Receiver, upstream on the embed. A native
-	// field can shadow an upstream one with the same tag (e.g. jira_configs), so
-	// dedupe to avoid emitting two identical oneOf branches.
-	collect := func(t reflect.Type) {
-		for i := 0; i < t.NumField(); i++ {
-			jsonTag := strings.Split(t.Field(i).Tag.Get("json"), ",")[0]
-			if !strings.HasSuffix(jsonTag, "_configs") {
-				continue
-			}
-			if _, ok := seen[jsonTag]; ok {
-				continue
-			}
-			seen[jsonTag] = struct{}{}
-			branch := (&jsonschema.Schema{}).WithRequired(jsonTag)
-			oneOf = append(oneOf, branch.ToSchemaOrBool())
-		}
-	}
-	collect(reflect.TypeOf(Receiver{}))
-	collect(reflect.TypeOf(config.Receiver{}))
-
-	schema.WithOneOf(oneOf...)
-
-	return schema, nil
-}
-
-// NewChannelFromReceiver builds the channel a v1 write carries. The receiver is
-// all there is, so the name is generated from its display name and the type and
+// NewChannelFromReceiver builds a channel from a receiver alone, as a repair
+// split does, so the name is generated from its display name and the type and
 // spec derived from it.
 func NewChannelFromReceiver(receiver *Receiver, orgID string) (*Channel, error) {
 	channel, err := newChannelWithoutSpec(receiver, orgID)
@@ -79,35 +34,6 @@ func NewChannelFromReceiver(receiver *Receiver, orgID string) (*Channel, error) 
 	}
 
 	return channel, nil
-}
-
-func (c *Channel) Update(receiver *Receiver) error {
-	channel, err := NewChannelFromReceiver(receiver, c.OrgID)
-	if err != nil {
-		return err
-	}
-
-	if c.DisplayName != channel.DisplayName {
-		return errors.Newf(errors.TypeInvalidInput, ErrCodeAlertmanagerChannelNameMismatch, "cannot update channel name")
-	}
-
-	c.Type = channel.Type
-	c.Data = channel.Data
-	c.Spec, c.StoredSpec = channel.Spec, channel.StoredSpec
-	c.UpdatedAt = time.Now()
-
-	return nil
-}
-
-// ToV1Channel copies the channel with its type named as v1 always has, after
-// upstream's msteamsv2_configs list rather than the kind. Goes with the v1 API.
-func (c *Channel) ToV1Channel() *Channel {
-	v1 := *c
-	if c.Type == ChannelKindMSTeams.StringValue() {
-		v1.Type = "msteamsv2"
-	}
-
-	return &v1
 }
 
 func newChannelWithoutSpec(receiver *Receiver, orgID string) (*Channel, error) {

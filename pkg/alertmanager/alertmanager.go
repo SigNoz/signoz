@@ -25,9 +25,6 @@ type Alertmanager interface {
 	// PutAlerts puts the alerts into the alertmanager per organization.
 	PutAlerts(context.Context, string, alertmanagertypes.PostableAlerts) error
 
-	// TestReceiver sends a test alert to a receiver.
-	TestReceiver(context.Context, string, *alertmanagertypes.Receiver) error
-
 	// TestAlert sends an alert to a list of receivers.
 	TestAlert(ctx context.Context, orgID string, ruleID string, receiversMap map[*alertmanagertypes.PostableAlert][]string) error
 
@@ -37,20 +34,11 @@ type Alertmanager interface {
 	// GetChannelIDsByNames resolves display names to channel ids and rejects unknown names.
 	GetChannelIDsByNames(context.Context, string, []string) ([]string, error)
 
-	// ListAllChannels lists all channels for all organizations. It is used by the legacy alertmanager only.
-	ListAllChannels(context.Context) ([]*alertmanagertypes.Channel, error)
-
 	// Nil params lists every channel, unordered and unpaged.
 	ListNotificationChannels(context.Context, string, *alertmanagertypes.ListChannelsParams) (*alertmanagertypes.ListableNotificationChannel, error)
 
 	// GetChannelByID gets a channel for the organization.
 	GetChannelByID(context.Context, string, valuer.UUID) (*alertmanagertypes.Channel, error)
-
-	// UpdateChannel updates a channel for the organization.
-	UpdateChannelByReceiverAndID(context.Context, string, *alertmanagertypes.Receiver, valuer.UUID) error
-
-	// CreateChannel creates a channel for the organization.
-	CreateChannel(context.Context, string, *alertmanagertypes.Receiver) (*alertmanagertypes.Channel, error)
 
 	// CreateNotificationChannel takes the postable rather than a receiver, because
 	// a receiver carries only the display name.
