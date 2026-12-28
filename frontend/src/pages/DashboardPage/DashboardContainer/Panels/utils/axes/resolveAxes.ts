@@ -139,3 +139,15 @@ export function resolveSeriesScaleKey(
 	);
 	return scaleKeyByColumnKey.get(columnKey) ?? PRIMARY_SCALE_KEY;
 }
+
+/** Each series's scale key, aligned with `series`. */
+export function resolveSeriesScaleKeys(
+	series: PanelSeries[],
+	builderQueries: BuilderQuery[],
+	axes: DashboardtypesAxesDTO | undefined,
+): string[] {
+	const scaleKeyByColumnKey = buildScaleKeyByColumnKey(axes);
+	return series.map((entry) =>
+		resolveSeriesScaleKey(entry, builderQueries, scaleKeyByColumnKey),
+	);
+}
