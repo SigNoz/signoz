@@ -341,11 +341,9 @@ async function runStreamingLoop(
 				const st = s.streams[conversationId];
 				if (st) {
 					st.streamingStatus = event.state;
-					if (event.compaction) {
-						st.isCompacting = event.compaction === CompactionStatusDTO.started;
-					} else if (event.state !== ExecutionStateDTO.running) {
-						st.isCompacting = false;
-					}
+					st.isCompacting = event.compaction
+						? event.compaction === CompactionStatusDTO.started
+						: st.isCompacting && event.state === ExecutionStateDTO.running;
 				}
 			});
 		} else if (event.type === 'message') {
