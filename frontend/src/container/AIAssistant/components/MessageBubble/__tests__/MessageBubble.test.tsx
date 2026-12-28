@@ -82,7 +82,7 @@ it('shows a correction without feedback controls when there is no reply to rate'
 	expect(screen.getByTestId('ai-steering-guide')).toHaveTextContent(
 		'Skip retries.',
 	);
-	expect(screen.queryByLabelText('Copy message')).not.toBeInTheDocument();
+	expect(screen.queryByTestId('ai-message-copy')).not.toBeInTheDocument();
 });
 
 it('keeps the selected resource with a correction as the reply finishes', () => {

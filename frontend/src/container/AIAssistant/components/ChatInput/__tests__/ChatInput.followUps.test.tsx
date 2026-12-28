@@ -120,13 +120,14 @@ it('steers with the selected dashboard and keeps it if the save fails', async ()
 		selected,
 	]);
 	expect(draft).toHaveValue('Compare');
+	expect(screen.getByTestId('ai-context-pill')).toHaveTextContent('Payments');
 	await user.click(draft);
 	await user.keyboard('{Enter}');
 	expect(onSubmitInput).toHaveBeenLastCalledWith(InputModeDTO.queue, 'Compare', [
 		selected,
 	]);
 	await waitFor(() => expect(draft).toHaveValue(''));
-	expect(screen.queryByTitle('Dashboard: Payments')).not.toBeInTheDocument();
+	expect(screen.queryByTestId('ai-context-pill')).not.toBeInTheDocument();
 });
 
 it('can interrupt with an empty draft while message actions are disabled', async () => {

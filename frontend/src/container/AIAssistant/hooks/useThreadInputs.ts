@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from 'react-query';
 import {
-	type CreateThreadInputV2DTO,
 	ErrorCodeDTO,
 	InputModeDTO,
 	InputStatusDTO,
-	type ManualReferenceDTO,
 	type ThreadInputDTO,
 	type ThreadInputsDTO,
 } from '@signozhq/noz-client';
@@ -15,11 +13,8 @@ import {
 } from 'api/ai-assistant/threadInputs';
 import { isAxiosError } from 'axios';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
-import isEqual from 'lodash-es/isEqual';
-import { useTimezone } from 'providers/Timezone';
-import { v4 as uuidv4 } from 'uuid';
 
-import { NEXT_MESSAGE_WAIT_MS } from '../constants';
+import { NEXT_MESSAGE_WAIT_MS, STREAM_STOPPING } from '../constants';
 import { useAIAssistantStore } from '../store/useAIAssistantStore';
 import type {
 	BuildMessageContext,
@@ -28,6 +23,8 @@ import type {
 } from '../types';
 import { inputError, isWaiting, mentionsOnly } from '../utils/threadInputs';
 
+import { useSubmitThreadInput } from './useSubmitThreadInput';
+
 const inputsKey = REACT_QUERY_KEY.AI_ASSISTANT_THREAD_INPUTS;
 
 export function useThreadInputs(
@@ -35,7 +32,6 @@ export function useThreadInputs(
 	disabled = false,
 	buildContext: BuildMessageContext = mentionsOnly,
 ): UseThreadInputsReturn {
-	const { timezone } = useTimezone();
 	const threadId = useAIAssistantStore(
 		(s) => s.conversations[conversationId]?.threadId,
 	);
@@ -48,7 +44,7 @@ export function useThreadInputs(
 	const streamStatus = useAIAssistantStore(
 		(s) => s.streams[conversationId]?.streamingStatus,
 	);
-	const stopping = streamStatus === 'stopping';
+	const stopping = streamStatus === STREAM_STOPPING;
 	const recovering =
 		stopping || streamStatus === ErrorCodeDTO.replay_unavailable;
 	const paused = useAIAssistantStore((s) =>
@@ -228,58 +224,13 @@ export function useThreadInputs(
 	const targetRun = canQueueBehindReply ? executionId : waitingRun;
 	const canSubmit = Boolean(targetRun);
 	const isChecking = isFirstRead && !isStreaming;
-	const previous = useRef<CreateThreadInputV2DTO>();
-	const submit = useCallback(
-		async (
-			mode: InputModeDTO,
-			content: string,
-			mentions?: ManualReferenceDTO[],
-		): Promise<boolean> => {
-			if (
-				!canSubmit ||
-				!targetRun ||
-				!threadId ||
-				saving.current.has(threadId) ||
-				!content.trim()
-			) {
-				return false;
-			}
-			// Steering carries only what the user picked, never the page.
-			const context =
-				mode === InputModeDTO.steer
-					? mentionsOnly(mentions)
-					: buildContext(mentions);
-			const input = {
-				executionId: targetRun,
-				mode,
-				content: content.trim(),
-				...(context ? { context } : {}),
-			};
-			// The server may have saved the draft even if its response never arrived.
-			const retry = previous.current;
-			const isRetry =
-				retry &&
-				isEqual(retry, {
-					...input,
-					inputId: retry.inputId,
-					timeContext: retry.timeContext,
-				});
-			const request: CreateThreadInputV2DTO = isRetry
-				? retry
-				: {
-						...input,
-						inputId: uuidv4(),
-						timeContext: { capturedAtMs: Date.now(), timeZone: timezone.value },
-					};
-			previous.current = request;
-			const saved = await save({ action: 'create', input: request });
-			if (saved && previous.current === request) {
-				previous.current = undefined;
-			}
-			return saved;
-		},
-		[canSubmit, targetRun, save, threadId, buildContext, timezone.value],
-	);
+	const submit = useSubmitThreadInput({
+		threadId,
+		targetRun,
+		buildContext,
+		saving,
+		save,
+	});
 	const connectComposer = useAIAssistantStore((s) => s.connectComposer);
 	const isSaving = isLoading && variables?.threadId === threadId;
 	// An idle chat stays connected while loading or saving: without a callback, a suggested reply is sent straight away.

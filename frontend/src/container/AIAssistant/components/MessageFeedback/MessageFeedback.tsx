@@ -190,6 +190,7 @@ export default function MessageFeedback({
 							onClick={handleCopy}
 							color="secondary"
 							aria-label={copied ? 'Copied' : 'Copy message'}
+							testId="ai-message-copy"
 						>
 							{copied ? <Check size={14} /> : <Copy size={14} />}
 						</Button>

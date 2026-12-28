@@ -143,14 +143,14 @@ const INPUT_STATES = [
 ] as const satisfies readonly `${InputStatusDTO}`[];
 type InputState = (typeof INPUT_STATES)[number];
 
+const INPUT_WRITES = ['saved', 'queue-full', 'conflict'] as const;
+type InputWrite = (typeof INPUT_WRITES)[number];
 // The server's error code for each save outcome; null saves.
-const INPUT_WRITE_ERRORS = {
+const INPUT_WRITE_ERRORS: Record<InputWrite, string | null> = {
 	saved: null,
 	'queue-full': 'input_limit',
 	conflict: 'input_conflict',
-} as const satisfies Record<string, string | null>;
-type InputWrite = keyof typeof INPUT_WRITE_ERRORS;
-const INPUT_WRITES = Object.keys(INPUT_WRITE_ERRORS) as InputWrite[];
+};
 
 const ACCEPTED = {
 	inputId: 'accepted',

@@ -11,6 +11,7 @@
  *   • the UI mints a synthetic `id` before the server has assigned a `threadId`
  *   • client-only state (attachments, streaming aggregations) has no API form
  */
+import type { RefObject } from 'react';
 import type {
 	ApprovalEventDTO,
 	ClarificationEventDTO,
@@ -238,6 +239,22 @@ export type ThreadInputAction =
 	| { action: 'edit'; input: ThreadInputDTO; content: string }
 	| { action: 'remove' | 'send'; input: ThreadInputDTO };
 
+export type UseSubmitThreadInputReturn = (
+	mode: InputModeDTO,
+	content: string,
+	mentions?: ManualReferenceDTO[],
+) => Promise<boolean>;
+
+export interface UseSubmitThreadInputArgs {
+	threadId?: string;
+	/** The run a new message waits behind; unset while nothing can be submitted. */
+	targetRun?: string;
+	buildContext: BuildMessageContext;
+	/** Threads with a save in flight. */
+	saving: RefObject<Set<string>>;
+	save: (change: ThreadInputAction) => Promise<boolean>;
+}
+
 export interface UseThreadInputsReturn {
 	items: ThreadInputDTO[];
 	/** False until the thread's first read lands, while `items` is empty. */
@@ -247,11 +264,7 @@ export interface UseThreadInputsReturn {
 	canSubmit: boolean;
 	isSaving: boolean;
 	error: string | null;
-	submit: (
-		mode: InputModeDTO,
-		content: string,
-		mentions?: ManualReferenceDTO[],
-	) => Promise<boolean>;
+	submit: UseSubmitThreadInputReturn;
 	edit: (input: ThreadInputDTO, content: string) => Promise<boolean>;
 	remove: (input: ThreadInputDTO) => Promise<boolean>;
 	send: (input: ThreadInputDTO) => Promise<boolean>;
