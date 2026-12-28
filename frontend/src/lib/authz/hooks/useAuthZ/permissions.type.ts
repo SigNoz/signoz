@@ -72,15 +72,7 @@ export default {
 			{
 				kind: 'logs-field',
 				type: 'metaresource',
-				allowedVerbs: [
-					'attach',
-					'create',
-					'delete',
-					'detach',
-					'list',
-					'read',
-					'update',
-				],
+				allowedVerbs: ['list', 'read', 'update'],
 			},
 			{
 				kind: 'meter-metrics-field',
@@ -162,15 +154,7 @@ export default {
 			{
 				kind: 'traces-field',
 				type: 'metaresource',
-				allowedVerbs: [
-					'attach',
-					'create',
-					'delete',
-					'detach',
-					'list',
-					'read',
-					'update',
-				],
+				allowedVerbs: ['list', 'read', 'update'],
 			},
 			{
 				kind: 'organization',

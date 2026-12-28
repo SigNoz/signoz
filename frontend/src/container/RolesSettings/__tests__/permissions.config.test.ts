@@ -105,13 +105,14 @@ describe('field permissions in the roles editor', () => {
 		expect(supportsOnlySelected('dashboard', 'read')).toBe(true);
 	});
 
-	it('offers only list, read and update for the audit and meter field kinds', () => {
-		expect([...getResourceVerbs('audit-logs-field')].sort()).toStrictEqual([
-			'list',
-			'read',
-			'update',
-		]);
-		expect([...getResourceVerbs('meter-metrics-field')].sort()).toStrictEqual([
+	it.each([
+		'logs-field',
+		'traces-field',
+		'metrics-field',
+		'audit-logs-field',
+		'meter-metrics-field',
+	] as const)('offers only list, read and update for %s', (resource) => {
+		expect([...getResourceVerbs(resource)].sort()).toStrictEqual([
 			'list',
 			'read',
 			'update',
