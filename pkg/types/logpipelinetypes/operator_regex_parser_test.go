@@ -14,10 +14,12 @@ func TestRegexParserSpec(t *testing.T) {
 		spec   string
 		errMsg string
 	}{
-		{name: "ValidDefaults", spec: `{"regex": "^(?P<level>\\w+)"}`},
+		{name: "Valid", spec: `{"regex": "^(?P<level>\\w+)", "parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}}`},
 		{name: "NoNamedGroup", spec: `{"regex": "^(\\w+)"}`, errMsg: "regex: must have at least one named capture group, like (?P<name>...)"},
 		{name: "InvalidRegex", spec: `{"regex": "(?P<a>"}`, errMsg: "regex: error parsing regexp: missing closing ): `(?P<a>`"},
 		{name: "MissingRegex", spec: `{}`, errMsg: "regex: is required"},
+		{name: "MissingParseFrom", spec: `{"regex": "(?P<a>.)", "parseTo": {"name": "", "fieldContext": "attribute"}}`, errMsg: "parseFrom.fieldContext: must be resource, attribute or body"},
+		{name: "MissingParseTo", spec: `{"regex": "(?P<a>.)", "parseFrom": {"name": "", "fieldContext": "body"}}`, errMsg: "parseTo.fieldContext: must be resource, attribute or body"},
 		{name: "InvalidParseFrom", spec: `{"regex": "(?P<a>.)", "parseFrom": {"name": "msg", "fieldContext": "scope"}}`, errMsg: "parseFrom.fieldContext: must be resource, attribute or body"},
 	}
 

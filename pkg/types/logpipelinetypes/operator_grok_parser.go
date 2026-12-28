@@ -4,8 +4,8 @@ import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 
 type GrokParserSpec struct {
 	Pattern   GrokPattern                      `json:"pattern" required:"true" description:"The grok pattern. Each named capture becomes a field."`
-	ParseFrom telemetrytypes.TelemetryFieldKey `json:"parseFrom" description:"The field to parse; with an empty name, the whole context. Defaults to the whole body."`
-	ParseTo   telemetrytypes.TelemetryFieldKey `json:"parseTo" description:"The field the captures are written under; with an empty name, the whole context. Defaults to attributes."`
+	ParseFrom telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to parse; with an empty name, the whole context."`
+	ParseTo   telemetrytypes.TelemetryFieldKey `json:"parseTo" required:"true" description:"The field the captures are written under; with an empty name, the whole context."`
 }
 
 func (spec GrokParserSpec) Validate() error {
@@ -33,5 +33,5 @@ func (operatorGrokParser) schemaName() string {
 }
 
 func (operatorGrokParser) newSpec() OperatorSpec {
-	return &GrokParserSpec{ParseFrom: telemetrytypes.TelemetryFieldKey{FieldContext: telemetrytypes.FieldContextBody}, ParseTo: telemetrytypes.TelemetryFieldKey{FieldContext: telemetrytypes.FieldContextAttribute}}
+	return &GrokParserSpec{}
 }

@@ -14,11 +14,13 @@ func TestJSONParserSpec(t *testing.T) {
 		spec   string
 		errMsg string
 	}{
-		{name: "ValidDefaults", spec: `{}`},
+		{name: "Valid", spec: `{"parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}}`},
 		{name: "ValidNestedTarget", spec: `{"parseFrom": {"name": "payload", "fieldContext": "attribute"}, "parseTo": {"name": "payload", "fieldContext": "attribute"}}`},
-		{name: "ValidMapping", spec: `{"enableFlattening": true, "enablePaths": true, "pathPrefix": "app", "mapping": {"host": ["hostname"], "severity": ["level", "lvl"], "trace_id": ["traceId"]}}`},
-		{name: "InvalidMappingKey", spec: `{"mapping": {"colour": ["c"]}}`, errMsg: `mapping: "colour" is not a mapping key; use one of host, service, environment, severity, trace_id, span_id, trace_flags, message`},
-		{name: "InvalidParseTo", spec: `{"parseTo": {"fieldContext": "scope"}}`, errMsg: "parseTo.fieldContext: must be resource, attribute or body"},
+		{name: "ValidMapping", spec: `{"parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}, "enableFlattening": true, "enablePaths": true, "pathPrefix": "app", "mapping": {"host": ["hostname"], "severity": ["level", "lvl"], "trace_id": ["traceId"]}}`},
+		{name: "InvalidMappingKey", spec: `{"parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}, "mapping": {"colour": ["c"]}}`, errMsg: `mapping: "colour" is not a mapping key; use one of host, service, environment, severity, trace_id, span_id, trace_flags, message`},
+		{name: "MissingParseFrom", spec: `{"parseTo": {"name": "", "fieldContext": "attribute"}}`, errMsg: "parseFrom.fieldContext: must be resource, attribute or body"},
+		{name: "MissingParseTo", spec: `{"parseFrom": {"name": "", "fieldContext": "body"}}`, errMsg: "parseTo.fieldContext: must be resource, attribute or body"},
+		{name: "InvalidParseTo", spec: `{"parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"fieldContext": "scope"}}`, errMsg: "parseTo.fieldContext: must be resource, attribute or body"},
 	}
 
 	for _, testCase := range testCases {

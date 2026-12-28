@@ -3,8 +3,8 @@ package logpipelinetypes
 import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 
 type JSONParserSpec struct {
-	ParseFrom        telemetrytypes.TelemetryFieldKey `json:"parseFrom" description:"The field to parse; with an empty name, the whole context. Defaults to the whole body."`
-	ParseTo          telemetrytypes.TelemetryFieldKey `json:"parseTo" description:"The field the parsed keys are written under; with an empty name, the whole context. Defaults to attributes."`
+	ParseFrom        telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to parse; with an empty name, the whole context."`
+	ParseTo          telemetrytypes.TelemetryFieldKey `json:"parseTo" required:"true" description:"The field the parsed keys are written under; with an empty name, the whole context."`
 	EnableFlattening bool                             `json:"enableFlattening" description:"Flattens nested objects into dotted keys."`
 	EnablePaths      bool                             `json:"enablePaths" description:"With flattening, names each key by its full path."`
 	PathPrefix       string                           `json:"pathPrefix" description:"With flattening and paths, a prefix for every key."`
@@ -36,5 +36,5 @@ func (operatorJSONParser) schemaName() string {
 }
 
 func (operatorJSONParser) newSpec() OperatorSpec {
-	return &JSONParserSpec{ParseFrom: telemetrytypes.TelemetryFieldKey{FieldContext: telemetrytypes.FieldContextBody}, ParseTo: telemetrytypes.TelemetryFieldKey{FieldContext: telemetrytypes.FieldContextAttribute}}
+	return &JSONParserSpec{}
 }

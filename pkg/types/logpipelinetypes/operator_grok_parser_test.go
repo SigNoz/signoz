@@ -14,10 +14,12 @@ func TestGrokParserSpec(t *testing.T) {
 		spec   string
 		errMsg string
 	}{
-		{name: "ValidDefaults", spec: `{"pattern": "%{IP:client} %{WORD:method}"}`},
+		{name: "Valid", spec: `{"pattern": "%{IP:client} %{WORD:method}", "parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}}`},
 		{name: "UnknownPattern", spec: `{"pattern": "%{NOPE:x}"}`, errMsg: "pattern: no pattern found for %{NOPE}"},
 		{name: "MissingPattern", spec: `{}`, errMsg: "pattern: is required"},
-		{name: "InvalidParseTo", spec: `{"pattern": "%{IP:client}", "parseTo": {"fieldContext": "log"}}`, errMsg: "parseTo.fieldContext: must be resource, attribute or body"},
+		{name: "MissingParseFrom", spec: `{"pattern": "%{IP:client}", "parseTo": {"name": "", "fieldContext": "attribute"}}`, errMsg: "parseFrom.fieldContext: must be resource, attribute or body"},
+		{name: "MissingParseTo", spec: `{"pattern": "%{IP:client}", "parseFrom": {"name": "", "fieldContext": "body"}}`, errMsg: "parseTo.fieldContext: must be resource, attribute or body"},
+		{name: "InvalidParseTo", spec: `{"pattern": "%{IP:client}", "parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"fieldContext": "log"}}`, errMsg: "parseTo.fieldContext: must be resource, attribute or body"},
 	}
 
 	for _, testCase := range testCases {
