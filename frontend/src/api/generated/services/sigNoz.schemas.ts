@@ -2048,6 +2048,8 @@ export enum CoretypesKindDTO {
 	'logs-field' = 'logs-field',
 	'traces-field' = 'traces-field',
 	'metrics-field' = 'metrics-field',
+	'audit-logs-field' = 'audit-logs-field',
+	'meter-metrics-field' = 'meter-metrics-field',
 	'llm-pricing-rule' = 'llm-pricing-rule',
 }
 export enum CoretypesTypeDTO {
