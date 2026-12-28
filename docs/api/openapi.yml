@@ -8217,12 +8217,13 @@ components:
         parseFrom:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
-          description: The field to parse. Defaults to the whole body.
+          description: The field to parse; with an empty name, the whole context.
+            Defaults to the whole body.
         parseTo:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
-          description: The field the captures are written under; without a name, the
-            whole context. Defaults to attributes.
+          description: The field the captures are written under; with an empty name,
+            the whole context. Defaults to attributes.
         pattern:
           allOf:
           - $ref: '#/components/schemas/LogpipelinetypesGrokPattern'
@@ -8256,12 +8257,13 @@ components:
         parseFrom:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
-          description: The field to parse. Defaults to the whole body.
+          description: The field to parse; with an empty name, the whole context.
+            Defaults to the whole body.
         parseTo:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
-          description: The field the parsed keys are written under; without a name,
-            the whole context. Defaults to attributes.
+          description: The field the parsed keys are written under; with an empty
+            name, the whole context. Defaults to attributes.
         pathPrefix:
           description: With flattening and paths, a prefix for every key.
           type: string
@@ -8637,12 +8639,13 @@ components:
         parseFrom:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
-          description: The field to parse. Defaults to the whole body.
+          description: The field to parse; with an empty name, the whole context.
+            Defaults to the whole body.
         parseTo:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
-          description: The field the captures are written under; without a name, the
-            whole context. Defaults to attributes.
+          description: The field the captures are written under; with an empty name,
+            the whole context. Defaults to attributes.
         regex:
           allOf:
           - $ref: '#/components/schemas/LogpipelinetypesRegex'
@@ -24433,8 +24436,10 @@ paths:
                         spec:
                           parseFrom:
                             fieldContext: body
+                            name: ""
                           parseTo:
                             fieldContext: attribute
+                            name: ""
                       enabled: true
                       name: parse-body
             schema:
@@ -24647,8 +24652,10 @@ paths:
                         spec:
                           parseFrom:
                             fieldContext: body
+                            name: ""
                           parseTo:
                             fieldContext: attribute
+                            name: ""
                       enabled: true
                       name: parse-body
                   state: enabled

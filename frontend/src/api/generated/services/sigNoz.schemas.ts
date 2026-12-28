@@ -9753,11 +9753,11 @@ export type LogpipelinetypesGrokPatternDTO = string;
 
 export interface LogpipelinetypesGrokParserSpecDTO {
 	/**
-	 * @description The field to parse. Defaults to the whole body.
+	 * @description The field to parse; with an empty name, the whole context. Defaults to the whole body.
 	 */
 	parseFrom?: TelemetrytypesTelemetryFieldKeyDTO;
 	/**
-	 * @description The field the captures are written under; without a name, the whole context. Defaults to attributes.
+	 * @description The field the captures are written under; with an empty name, the whole context. Defaults to attributes.
 	 */
 	parseTo?: TelemetrytypesTelemetryFieldKeyDTO;
 	/**
@@ -9786,11 +9786,11 @@ export interface LogpipelinetypesJSONParserSpecDTO {
 	 */
 	mapping?: LogpipelinetypesJSONMappingDTO;
 	/**
-	 * @description The field to parse. Defaults to the whole body.
+	 * @description The field to parse; with an empty name, the whole context. Defaults to the whole body.
 	 */
 	parseFrom?: TelemetrytypesTelemetryFieldKeyDTO;
 	/**
-	 * @description The field the parsed keys are written under; without a name, the whole context. Defaults to attributes.
+	 * @description The field the parsed keys are written under; with an empty name, the whole context. Defaults to attributes.
 	 */
 	parseTo?: TelemetrytypesTelemetryFieldKeyDTO;
 	/**
@@ -9908,11 +9908,11 @@ export type LogpipelinetypesRegexDTO = string;
 
 export interface LogpipelinetypesRegexParserSpecDTO {
 	/**
-	 * @description The field to parse. Defaults to the whole body.
+	 * @description The field to parse; with an empty name, the whole context. Defaults to the whole body.
 	 */
 	parseFrom?: TelemetrytypesTelemetryFieldKeyDTO;
 	/**
-	 * @description The field the captures are written under; without a name, the whole context. Defaults to attributes.
+	 * @description The field the captures are written under; with an empty name, the whole context. Defaults to attributes.
 	 */
 	parseTo?: TelemetrytypesTelemetryFieldKeyDTO;
 	/**
