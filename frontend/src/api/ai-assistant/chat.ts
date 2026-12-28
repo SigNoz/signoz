@@ -334,6 +334,7 @@ async function* readSSEReader(
 ): AsyncGenerator<SSEEvent> {
 	const decoder = new TextDecoder();
 	let lineBuffer = '';
+	let previousChunkEndedWithCR = false;
 	try {
 		// eslint-disable-next-line no-constant-condition
 		while (true) {
@@ -342,7 +343,17 @@ async function* readSSEReader(
 			if (done) {
 				break;
 			}
-			lineBuffer += decoder.decode(value, { stream: true });
+			const decoded = decoder.decode(value, { stream: true });
+			if (decoded) {
+				// A CRLF can span two chunks. Normalize it once, including
+				// streams using only CR as the line ending.
+				const normalized =
+					previousChunkEndedWithCR && decoded.startsWith('\n')
+						? decoded.slice(1)
+						: decoded;
+				lineBuffer += normalized.replace(/\r\n|\r/g, '\n');
+				previousChunkEndedWithCR = decoded.endsWith('\r');
+			}
 			const parts = lineBuffer.split('\n\n');
 			lineBuffer = parts.pop() ?? '';
 			yield* parts.flatMap(parseSSEChunk);
