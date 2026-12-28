@@ -1,0 +1,105 @@
+.wrapper {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+	border-radius: 4px;
+}
+
+.table {
+	--tanstack-table-row-height: 38px;
+	--tanstack-table-header-height: 38px;
+	--tanstack-cell-padding-override: 0;
+	--tanstack-cell-padding-left-override: var(--padding-4);
+	--tanstack-cell-padding-right-override: var(--padding-4);
+	--tanstack-table-header-cell-color: var(--foreground);
+	--tanstack-table-header-cell-bg: var(--l1-background);
+	--tanstack-table-header-border-color: transparent;
+	--tanstack-table-row-even-bg: color-mix(
+		in srgb,
+		var(--l3-background) 40%,
+		transparent
+	);
+	--tanstack-table-row-hover-bg: color-mix(
+		in srgb,
+		var(--l3-background) 80%,
+		transparent
+	);
+
+	flex: none;
+}
+
+.headerLabel {
+	font-size: var(--paragraph-small-600-font-size);
+	font-weight: var(--paragraph-small-600-font-weight);
+	line-height: var(--paragraph-small-600-line-height);
+	letter-spacing: 0.44px;
+	text-transform: uppercase;
+}
+
+.nameEmail {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-2);
+	height: 22px;
+	overflow: hidden;
+}
+
+.name {
+	font-weight: var(--paragraph-base-500-font-weight);
+	color: var(--foreground);
+	line-height: var(--paragraph-base-500-line-height);
+	letter-spacing: -0.07px;
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+
+.email {
+	color: var(--l3-foreground-hover);
+	line-height: var(--paragraph-base-400-line-height);
+	letter-spacing: -0.07px;
+	flex: 1 0 0;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.joinedDate {
+	color: var(--foreground);
+	line-height: var(--paragraph-small-400-line-height);
+	letter-spacing: -0.07px;
+	white-space: nowrap;
+}
+
+.joinedDash {
+	font-size: var(--paragraph-base-400-font-size);
+	color: var(--l3-foreground-hover);
+	line-height: var(--paragraph-base-400-line-height);
+	letter-spacing: -0.07px;
+}
+
+.emptyState {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: var(--padding-12) var(--padding-4);
+	gap: var(--spacing-4);
+	color: var(--foreground);
+}
+
+.emptyEmoji {
+	font-size: 24px;
+	line-height: 1;
+}
+
+.emptyText {
+	color: var(--foreground);
+	margin: 0;
+	line-height: var(--paragraph-base-400-line-height);
+}
+
+.pagination {
+	padding: var(--padding-2) var(--padding-4);
+}
