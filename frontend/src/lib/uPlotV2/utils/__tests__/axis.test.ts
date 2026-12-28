@@ -6,6 +6,7 @@ import {
 	calculateTextWidth,
 	getExistingAxisSize,
 	isAxisUnfocused,
+	isFirstDrawnValueAxis,
 } from '../axis';
 
 describe('axis utils', () => {
@@ -223,6 +224,42 @@ describe('axis utils', () => {
 			const result = sizeCalculator(self, ['1', '123'], 0, 1);
 
 			expect(result).toBe(expected);
+		});
+	});
+
+	describe('isFirstDrawnValueAxis', () => {
+		const firstDrawn = (primary: {
+			show: boolean;
+			_show: boolean;
+		}): boolean[] => {
+			const axes = [
+				{ scale: 'x', show: true, _show: true },
+				{ scale: 'y', ...primary },
+				{ scale: 'y:lat', show: true, _show: true },
+				{ scale: 'y:pct', show: true, _show: true },
+			];
+			return axes.map((_, index) => isFirstDrawnValueAxis({ axes }, index));
+		};
+
+		it('picks the primary while it is on screen', () => {
+			expect(firstDrawn({ show: true, _show: true })).toStrictEqual([
+				false,
+				true,
+				false,
+				false,
+			]);
+		});
+
+		it.each([
+			{ reason: 'its series are all hidden', show: true, _show: false },
+			{ reason: 'it carries nothing', show: false, _show: false },
+		])('picks the next axis once $reason', ({ show, _show }) => {
+			expect(firstDrawn({ show, _show })).toStrictEqual([
+				false,
+				false,
+				true,
+				false,
+			]);
 		});
 	});
 

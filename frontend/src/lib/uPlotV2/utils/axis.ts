@@ -1,5 +1,7 @@
 import { Axis } from 'uplot';
 
+import { X_SCALE_KEY } from '../constants';
+
 /**
  * Calculate text width for longest value
  */
@@ -85,6 +87,21 @@ export function buildYAxisSizeCalculator(
 
 		return Math.ceil(axisSize);
 	};
+}
+
+/** uPlot clears `_show` on an axis whose series are all hidden. */
+type LaidOutAxis = Axis & { _show?: boolean };
+
+/** Whether the axis is the first value axis on screen. */
+export function isFirstDrawnValueAxis(
+	{ axes }: { axes: LaidOutAxis[] },
+	axisIdx: number,
+): boolean {
+	return (
+		axes.findIndex(
+			({ scale, show, _show }) => scale !== X_SCALE_KEY && show && _show !== false,
+		) === axisIdx
+	);
 }
 
 /** Whether a series is focused and it is on another scale; uPlot lowers the alpha of the rest. */
