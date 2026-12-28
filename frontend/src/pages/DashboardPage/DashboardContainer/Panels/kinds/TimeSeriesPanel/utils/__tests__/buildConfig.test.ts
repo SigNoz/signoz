@@ -151,7 +151,6 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 			['y', 3],
 			['y:lat', 1],
 		]);
-		expect(plot.axes?.[2].grid?.show).toBe(false);
 		expect(Object.keys(plot.scales ?? {})).toStrictEqual(['x', 'y', 'y:lat']);
 		expect(config.getScaleFormats()).toMatchObject({
 			y: { unit: 'reqps' },
@@ -244,6 +243,47 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 		expect(config.getScaleFormats()['y:lat'].decimalPrecision).toBe(0);
 	});
 
+	it('moves the gridlines to the secondary axis while the primary series are hidden', () => {
+		const { axes = [] } = buildTimeSeriesConfig({
+			panelId: 'p1',
+			spec: {
+				axes: axesOf({
+					secondary: [secondaryAxisOf({ id: 'lat', series: ['B'] })],
+				}),
+			},
+			builderQueries: [],
+			series: [series[0], { ...series[0], queryName: 'B', legend: 'B' }],
+			isDarkMode: false,
+			timezone: UTC_TIMEZONE,
+			panelMode: PanelMode.DASHBOARD_VIEW,
+		}).getConfig();
+		const hasGridlines = (isPrimaryOnScreen: boolean): boolean[] => {
+			const chart = Object.assign(
+				new uPlot(
+					{ width: 0, height: 0, series: [] },
+					[[]],
+					document.createElement('div'),
+				),
+				{
+					axes: axes.map((axis) => ({
+						...axis,
+						_show: axis.scale !== 'y' || isPrimaryOnScreen,
+					})),
+				},
+			);
+			return axes.slice(1).map(({ grid }, index) => {
+				const stroke = grid?.stroke;
+				return (
+					(typeof stroke === 'function' ? stroke(chart, index + 1) : stroke) !==
+					'transparent'
+				);
+			});
+		};
+
+		expect(hasGridlines(true)).toStrictEqual([true, false]);
+		expect(hasGridlines(false)).toStrictEqual([false, true]);
+	});
+
 	it('hands the gridlines to the secondary axis when every series sits on it', () => {
 		const spec: DashboardtypesTimeSeriesPanelSpecDTO = {
 			axes: axesOf({
@@ -265,7 +305,6 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 			['y', false],
 			['y:lat', true],
 		]);
-		expect(plot.axes?.[1].grid?.show).toBe(false);
 		expect(plot.axes?.[2].grid?.show).toBe(true);
 	});
 

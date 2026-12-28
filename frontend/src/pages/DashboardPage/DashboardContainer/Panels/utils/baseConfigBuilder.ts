@@ -144,10 +144,7 @@ export function buildBaseConfig({
 		isTimeAxis,
 	});
 
-	// Only one value axis draws gridlines: the primary, or the first drawn one once the
-	// primary carries nothing.
 	const drawnAxes = axes.filter((axis) => axis.show);
-	const gridScaleKey = drawnAxes[0]?.scaleKey;
 	const hasMultipleAxes = drawnAxes.length > 1;
 	// uPlot stacks same-side axes outward in order, so every drawn axis but the last on
 	// its side has another one outside it.
@@ -170,15 +167,12 @@ export function buildBaseConfig({
 			yAxisUnit: axis.unit,
 			decimalPrecision: axis.decimalPrecision,
 			shouldDimOnFocus: hasMultipleAxes,
+			shouldShareGrid: hasMultipleAxes,
 			...(axis.label && { title: axis.label }),
 			...(axis.show &&
 				outermostBySide.get(axis.side) !== axis.scaleKey && {
 					outerMargin: STACKED_AXIS_MARGIN_PX,
 				}),
-			...(axis.scaleKey !== gridScaleKey && {
-				grid: { show: false },
-				showBorder: true,
-			}),
 		});
 	});
 

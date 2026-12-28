@@ -4,7 +4,11 @@ import uPlot, { Axis } from 'uplot';
 import { uPlotXAxisValuesFormat } from '../../uPlotLib/utils/constants';
 import getGridColor from '../../uPlotLib/utils/getGridColor';
 import { AXIS_SIDE, X_SCALE_KEY } from '../constants';
-import { buildYAxisSizeCalculator, isAxisUnfocused } from '../utils/axis';
+import {
+	buildYAxisSizeCalculator,
+	isAxisUnfocused,
+	isFirstDrawnValueAxis,
+} from '../utils/axis';
 import { AxisProps, ConfigBuilder, TitledAxis } from './types';
 
 /** Thickness of a title's band, its gap included. */
@@ -52,12 +56,11 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 		};
 	}
 
-	/** Styled like the grid. Follows the grid's visibility unless `showBorder` says otherwise. */
+	/** Styled like the grid, and off when the grid is. */
 	private buildBorderConfig(
 		grid: uPlot.Axis.Grid | undefined,
 	): uPlot.Axis.Border | undefined {
-		const { showBorder } = this.props;
-		if (showBorder === false || !grid || (grid.show === false && !showBorder)) {
+		if (this.props.showBorder === false || !grid || grid.show === false) {
 			return undefined;
 		}
 		return { show: true, stroke: grid.stroke, width: grid.width };
@@ -197,6 +200,7 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 			splits,
 			filter,
 			gap = 5, // default gap is 5
+			shouldShareGrid,
 		} = this.props;
 
 		const grid = this.buildGridConfig();
@@ -225,7 +229,14 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 			axisConfig.stroke = stroke;
 		}
 		if (grid) {
-			axisConfig.grid = grid;
+			axisConfig.grid = shouldShareGrid
+				? {
+						...grid,
+						// Asked for on every draw, so the grid moves on when its axis loses its series.
+						stroke: (u, axisIdx): string =>
+							isFirstDrawnValueAxis(u, axisIdx) ? String(grid.stroke) : 'transparent',
+					}
+				: grid;
 		}
 		if (ticks) {
 			axisConfig.ticks = ticks;
