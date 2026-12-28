@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
 import { ChevronRight } from '@signozhq/icons';
-import { Badge } from '@signozhq/ui/badge';
 import cx from 'classnames';
 import type { PanelChartAppearanceSlice } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import {
@@ -10,6 +9,7 @@ import {
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/resolveSeriesAppearance';
 import { omit } from 'lodash-es';
 
+import QueryLetter from '../../../controls/QueryLetter/QueryLetter';
 import { describeOverride, NO_OVERRIDE_TEXT } from '../describeOverride';
 import type { ChartQueryView } from '../types';
 import QuerySample from './QuerySample';
@@ -46,9 +46,7 @@ function QueryAppearanceRow({
 			data-testid={`query-appearance-edit-${columnKey}`}
 			onClick={handleClick}
 		>
-			<Badge variant="outlined" color="secondary">
-				{queryName}
-			</Badge>
+			<QueryLetter queryName={queryName} />
 			<span className={styles.text}>
 				<span className={styles.name}>{name}</span>
 				<span

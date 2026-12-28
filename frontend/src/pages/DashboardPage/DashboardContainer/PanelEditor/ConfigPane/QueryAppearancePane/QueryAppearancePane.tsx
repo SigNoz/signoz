@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import { Badge } from '@signozhq/ui/badge';
 import {
 	type PanelChartAppearanceSlice,
 	type SectionConfig,
@@ -8,6 +7,7 @@ import {
 import { getQueryOverride } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/resolveSeriesAppearance';
 import { isEqual } from 'lodash-es';
 
+import QueryLetter from '../controls/QueryLetter/QueryLetter';
 import ResetButton from '../controls/ResetButton/ResetButton';
 import EditPane from '../EditPane/EditPane';
 import { SECTION_REGISTRY } from '../sectionRegistry';
@@ -61,11 +61,7 @@ function QueryAppearancePane({
 		<EditPane
 			testId="query-appearance-pane"
 			title={query.name}
-			marker={
-				<Badge variant="outlined" color="secondary">
-					{query.queryName}
-				</Badge>
-			}
+			marker={<QueryLetter queryName={query.queryName} />}
 			isChanged={
 				!isEqual(getQueryOverride(appearance, query) ?? {}, openedOverride ?? {})
 			}
