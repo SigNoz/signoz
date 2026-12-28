@@ -89,8 +89,23 @@ export function buildYAxisSizeCalculator(
 	};
 }
 
-/** uPlot clears `_show` on an axis whose series are all hidden. */
-type LaidOutAxis = Axis & { _show?: boolean };
+/** An axis as uPlot keeps it once laid out, in CSS pixels. */
+export type LaidOutAxis = Axis & {
+	_pos?: number;
+	_size?: number;
+	/** The plot-side edge of the title band. */
+	_lpos?: number;
+	/** Cleared while every series of the axis is hidden. */
+	_show?: boolean;
+};
+
+/** Whether the axis is on screen. */
+export function isAxisDrawn({
+	show,
+	_show,
+}: Pick<LaidOutAxis, 'show' | '_show'>): boolean {
+	return !!show && _show !== false;
+}
 
 /** Whether the axis is the first value axis on screen. */
 export function isFirstDrawnValueAxis(
@@ -98,9 +113,8 @@ export function isFirstDrawnValueAxis(
 	axisIdx: number,
 ): boolean {
 	return (
-		axes.findIndex(
-			({ scale, show, _show }) => scale !== X_SCALE_KEY && show && _show !== false,
-		) === axisIdx
+		axes.findIndex((axis) => axis.scale !== X_SCALE_KEY && isAxisDrawn(axis)) ===
+		axisIdx
 	);
 }
 
