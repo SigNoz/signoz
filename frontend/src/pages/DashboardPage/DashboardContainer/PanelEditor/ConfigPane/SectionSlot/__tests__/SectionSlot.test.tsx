@@ -1,13 +1,23 @@
 import { useState } from 'react';
-import type { DashboardtypesPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
+import { toast } from '@signozhq/ui/toast';
+import {
+	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTimeSeriesPanelSpecDTOKind as TimeSeriesKind,
+	type DashboardtypesPanelSpecDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import {
 	type SectionConfig,
 	SectionKind,
 	ThresholdVariant,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
+import {
+	axesOf,
+	secondaryAxisOf,
+} from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/__tests__/fixtures';
 import { render, screen, userEvent } from 'tests/test-utils';
 
 import SectionSlot from '../SectionSlot';
+
+jest.mock('@signozhq/ui/toast', () => ({ toast: { info: jest.fn() } }));
 
 const THRESHOLDS_CONFIG: SectionConfig = {
 	kind: SectionKind.Thresholds,
@@ -120,4 +130,42 @@ describe('SectionSlot changed marker', () => {
 
 		expect(screen.queryByTestId('config-changed-dot')).not.toBeInTheDocument();
 	});
+});
+
+describe('SectionSlot axis removal', () => {
+	it.each([
+		{ primaryUnit: 'reqps', outcome: 'dropped', calls: 1 },
+		{ primaryUnit: 's', outcome: 'moved', calls: 0 },
+	])(
+		'toasts $calls times when the threshold is $outcome',
+		async ({ primaryUnit, calls }) => {
+			const user = userEvent.setup();
+			const spec: DashboardtypesPanelSpecDTO = {
+				display: { name: 'CPU' },
+				queries: [],
+				plugin: {
+					kind: TimeSeriesKind['signoz/TimeSeriesPanel'],
+					spec: {
+						formatting: { unit: primaryUnit },
+						axes: axesOf({ secondary: [secondaryAxisOf({ id: 'lat', unit: 'ms' })] }),
+						thresholds: [{ value: 500, color: '#F5B225', axisId: 'lat' }],
+					},
+				},
+			};
+			render(
+				<SectionSlot
+					config={{ kind: SectionKind.Axes, controls: { secondary: true } }}
+					spec={spec}
+					savedSpec={spec}
+					defaults={{}}
+					defaultOpen
+					onChangeSpec={jest.fn()}
+				/>,
+			);
+
+			await user.click(screen.getByTestId('secondary-axis-remove-0'));
+
+			expect(toast.info).toHaveBeenCalledTimes(calls);
+		},
+	);
 });
