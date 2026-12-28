@@ -246,6 +246,23 @@ func (store *store) ListByUserID(ctx context.Context, userID valuer.UUID) ([]*au
 	return tokens, nil
 }
 
+func (store *store) ListByAuthClientID(ctx context.Context, authClientID valuer.UUID) ([]*authtypes.StorableToken, error) {
+	var tokens []*authtypes.StorableToken
+
+	err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(&tokens).
+		Where("auth_client_id = ?", authClientID).
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return tokens, nil
+}
+
 func (store *store) UpdateByIDAndRefreshToken(ctx context.Context, token *authtypes.StorableToken, refreshToken string) error {
 	res, err := store.
 		sqlstore.

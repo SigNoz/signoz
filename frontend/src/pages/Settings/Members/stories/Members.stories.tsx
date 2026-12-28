@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { TypesUserListDSLKeyDTO } from 'api/generated/services/sigNoz.schemas';
+import { withValues } from 'components/ListFilter/dsl/filterQuery';
 import ROUTES from 'constants/routes';
 import { MEMBERS_DEFAULT_QUERY } from 'container/MembersSettings/list.config';
-import { UserApiStatus, withStatuses } from 'container/MembersSettings/utils';
+import { UserApiStatus } from 'container/MembersSettings/utils';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
@@ -18,7 +20,11 @@ import {
 	copyResetLink,
 	deleteMemberToast,
 	failResetLink,
+	hoverMemberEmail,
+	hoverRootUserRoles,
+	openDeletedMember,
 	openEditMember,
+	openFirstMember,
 	openInviteForm,
 	openInviteRoles,
 	openPendingMember,
@@ -67,7 +73,11 @@ const at = (params: Record<string, string>): { signoz: { route: string } } => ({
 });
 
 const onlyStatus = (status: UserApiStatus): { signoz: { route: string } } =>
-	at({ search: withStatuses(MEMBERS_DEFAULT_QUERY, [status]) });
+	at({
+		search: withValues(MEMBERS_DEFAULT_QUERY, TypesUserListDSLKeyDTO.status, [
+			status,
+		]),
+	});
 
 /**
  * Everyone with a seat in the workspace: who they are, whether they have taken
@@ -102,7 +112,9 @@ export const SearchNoResults: Story = {
 
 /** Sorted by the Name / Email header, A to Z. */
 export const SortedByEmail: Story = {
-	parameters: at({ sort: 'email', order: 'asc' }),
+	parameters: at({
+		orderBy: JSON.stringify({ columnName: 'name', order: 'asc' }),
+	}),
 };
 
 /** A filter the API rejects: the Invalid query state with the reason in place of the table. */
@@ -122,6 +134,21 @@ export const LoadError: Story = {
 		msw: { handlers: [usersLoadError] },
 		allowConsoleErrors: true,
 	},
+};
+
+/** Loading: the list has not answered yet. */
+export const Loading: Story = {
+	args: { dataState: 'loading' },
+};
+
+/** Empty: nobody has been invited to the workspace yet. */
+export const Empty: Story = {
+	args: { active: 0, invited: 0, deleted: 0 },
+};
+
+/** Interaction: a member's email in full, from its tooltip. */
+export const EmailTooltip: Story = {
+	play: hoverMemberEmail,
 };
 
 /** More members than one page holds, which is where the pager appears. */
@@ -146,6 +173,23 @@ export const PendingInvite: Story = {
 export const ExpiredInvite: Story = {
 	args: { inviteToken: 'expired' },
 	play: openPendingMember,
+};
+
+/** The drawer while the member's record is still loading. */
+export const MemberLoading: Story = {
+	args: { memberDetail: 'loading' },
+	play: openFirstMember,
+};
+
+/** A deleted member opened up: name and roles locked, with no actions. */
+export const DeletedMember: Story = {
+	parameters: onlyStatus(UserApiStatus.Deleted),
+	play: openDeletedMember,
+};
+
+/** The root user opened up: name and roles locked, with the reason on hover. */
+export const RootUser: Story = {
+	play: hoverRootUserRoles,
 };
 
 /** Interaction: deleting an active member is guarded by its confirmation dialog. */
