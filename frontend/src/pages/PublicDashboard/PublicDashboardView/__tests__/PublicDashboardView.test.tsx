@@ -136,6 +136,16 @@ describe('PublicDashboardView', () => {
 		expect(selectAssistantRoot(usePageContextStore.getState())).toBeNull();
 	});
 
+	it('keeps the panel view closed when its url is typed by hand', async () => {
+		publish();
+		render(<Host />, undefined, {
+			initialRoute: `/public/dashboard/${PUBLIC_ID}?expandedWidgetId=request-rate`,
+		});
+
+		await screen.findAllByTestId(/^panel-/);
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+	});
+
 	it('hides the time controls when the publisher pinned the range', async () => {
 		publish({ timeRangeEnabled: false });
 		render(<Host />);
