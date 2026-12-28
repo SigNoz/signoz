@@ -8218,7 +8218,7 @@ components:
           type: string
         type: array
       type: object
-    LogpipelinetypesJSONParserSpec:
+    LogpipelinetypesJSONSpec:
       properties:
         enableFlattening:
           description: Flattens nested objects into dotted keys.
@@ -8439,26 +8439,26 @@ components:
         mapping:
           add: '#/components/schemas/LogpipelinetypesOperatorAdd'
           copy: '#/components/schemas/LogpipelinetypesOperatorCopy'
-          json: '#/components/schemas/LogpipelinetypesOperatorJSONParser'
+          json: '#/components/schemas/LogpipelinetypesOperatorJSON'
           move: '#/components/schemas/LogpipelinetypesOperatorMove'
-          regex: '#/components/schemas/LogpipelinetypesOperatorRegexParser'
+          regex: '#/components/schemas/LogpipelinetypesOperatorRegex'
           remove: '#/components/schemas/LogpipelinetypesOperatorRemove'
-          severity: '#/components/schemas/LogpipelinetypesOperatorSeverityParser'
-          time: '#/components/schemas/LogpipelinetypesOperatorTimeParser'
-          trace: '#/components/schemas/LogpipelinetypesOperatorTraceParser'
+          severity: '#/components/schemas/LogpipelinetypesOperatorSeverity'
+          time: '#/components/schemas/LogpipelinetypesOperatorTime'
+          trace: '#/components/schemas/LogpipelinetypesOperatorTrace'
         propertyName: kind
       oneOf:
-      - $ref: '#/components/schemas/LogpipelinetypesOperatorRegexParser'
-      - $ref: '#/components/schemas/LogpipelinetypesOperatorJSONParser'
-      - $ref: '#/components/schemas/LogpipelinetypesOperatorTraceParser'
-      - $ref: '#/components/schemas/LogpipelinetypesOperatorTimeParser'
-      - $ref: '#/components/schemas/LogpipelinetypesOperatorSeverityParser'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorRegex'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorJSON'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorTrace'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorTime'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorSeverity'
       - $ref: '#/components/schemas/LogpipelinetypesOperatorAdd'
       - $ref: '#/components/schemas/LogpipelinetypesOperatorRemove'
       - $ref: '#/components/schemas/LogpipelinetypesOperatorMove'
       - $ref: '#/components/schemas/LogpipelinetypesOperatorCopy'
       type: object
-    LogpipelinetypesOperatorJSONParser:
+    LogpipelinetypesOperatorJSON:
       properties:
         kind:
           description: The kind of operator.
@@ -8467,7 +8467,7 @@ components:
           type: string
         spec:
           allOf:
-          - $ref: '#/components/schemas/LogpipelinetypesJSONParserSpec'
+          - $ref: '#/components/schemas/LogpipelinetypesJSONSpec'
           description: Parses a JSON string field into fields.
       required:
       - kind
@@ -8488,7 +8488,7 @@ components:
       - kind
       - spec
       type: object
-    LogpipelinetypesOperatorRegexParser:
+    LogpipelinetypesOperatorRegex:
       properties:
         kind:
           description: The kind of operator.
@@ -8497,7 +8497,7 @@ components:
           type: string
         spec:
           allOf:
-          - $ref: '#/components/schemas/LogpipelinetypesRegexParserSpec'
+          - $ref: '#/components/schemas/LogpipelinetypesRegexSpec'
           description: Parses a field with a regular expression or a grok pattern
             into its named captures.
       required:
@@ -8519,7 +8519,7 @@ components:
       - kind
       - spec
       type: object
-    LogpipelinetypesOperatorSeverityParser:
+    LogpipelinetypesOperatorSeverity:
       properties:
         kind:
           description: The kind of operator.
@@ -8528,13 +8528,13 @@ components:
           type: string
         spec:
           allOf:
-          - $ref: '#/components/schemas/LogpipelinetypesSeverityParserSpec'
+          - $ref: '#/components/schemas/LogpipelinetypesSeveritySpec'
           description: Sets the severity of a log from one of its fields.
       required:
       - kind
       - spec
       type: object
-    LogpipelinetypesOperatorTimeParser:
+    LogpipelinetypesOperatorTime:
       properties:
         kind:
           description: The kind of operator.
@@ -8543,13 +8543,13 @@ components:
           type: string
         spec:
           allOf:
-          - $ref: '#/components/schemas/LogpipelinetypesTimeParserSpec'
+          - $ref: '#/components/schemas/LogpipelinetypesTimeSpec'
           description: Sets the timestamp of a log from one of its fields.
       required:
       - kind
       - spec
       type: object
-    LogpipelinetypesOperatorTraceParser:
+    LogpipelinetypesOperatorTrace:
       properties:
         kind:
           description: The kind of operator.
@@ -8558,7 +8558,7 @@ components:
           type: string
         spec:
           allOf:
-          - $ref: '#/components/schemas/LogpipelinetypesTraceParserSpec'
+          - $ref: '#/components/schemas/LogpipelinetypesTraceSpec'
           description: Sets the trace id, span id and trace flags of a log from its
             fields.
       required:
@@ -8600,7 +8600,7 @@ components:
       - filter
       - spec
       type: object
-    LogpipelinetypesRegexParserSpec:
+    LogpipelinetypesRegexSpec:
       properties:
         parseFrom:
           allOf:
@@ -8640,7 +8640,7 @@ components:
           type: string
         type: array
       type: object
-    LogpipelinetypesSeverityParserSpec:
+    LogpipelinetypesSeveritySpec:
       properties:
         mapping:
           allOf:
@@ -8668,7 +8668,7 @@ components:
       - epoch
       - strptime
       type: string
-    LogpipelinetypesTimeParserSpec:
+    LogpipelinetypesTimeSpec:
       properties:
         layout:
           description: 'For epoch, the unit: s, ms, us, ns, s.ms, s.us or s.ns. For
@@ -8697,7 +8697,7 @@ components:
       required:
       - parseFrom
       type: object
-    LogpipelinetypesTraceParserSpec:
+    LogpipelinetypesTraceSpec:
       properties:
         spanId:
           allOf:
