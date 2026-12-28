@@ -4,8 +4,8 @@ import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 
 type RegexParserSpec struct {
 	Regex     Regex                            `json:"regex" required:"true" description:"The regular expression, in Go syntax. Each named capture group becomes a field."`
-	ParseFrom telemetrytypes.TelemetryFieldKey `json:"parseFrom" description:"The field to parse. Defaults to the whole body."`
-	ParseTo   telemetrytypes.TelemetryFieldKey `json:"parseTo" description:"The field the captures are written under; without a name, the whole context. Defaults to attributes."`
+	ParseFrom telemetrytypes.TelemetryFieldKey `json:"parseFrom" description:"The field to parse; with an empty name, the whole context. Defaults to the whole body."`
+	ParseTo   telemetrytypes.TelemetryFieldKey `json:"parseTo" description:"The field the captures are written under; with an empty name, the whole context. Defaults to attributes."`
 }
 
 func (spec RegexParserSpec) Validate() error {
