@@ -1026,7 +1026,7 @@ export const useRotateSession = <
 	return useMutation(getRotateSessionMutationOptions(options));
 };
 /**
- * Redirects the user to approve or deny the auth client's request for access. An unknown client or redirect URI returns 400 without redirecting; any other invalid parameter redirects to the redirect URI with error, error_description and state (RFC 6749 §4.1.2.1).
+ * Redirects the user to approve or deny the auth client's request for access. An unknown client or redirect URI returns 400 and a query over 8192 bytes returns 414, both without redirecting; any other invalid parameter redirects to the redirect URI with error, error_description and state (RFC 6749 §4.1.2.1).
  * @summary Start the OAuth authorization code flow
  */
 export const authorizeOAuth = (

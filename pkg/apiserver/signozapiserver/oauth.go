@@ -122,10 +122,10 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 			ID:                "AuthorizeOAuth",
 			Tags:              []string{"sessions"},
 			Summary:           "Start the OAuth authorization code flow",
-			Description:       "Redirects the user to approve or deny the auth client's request for access. An unknown client or redirect URI returns 400 without redirecting; any other invalid parameter redirects to the redirect URI with error, error_description and state (RFC 6749 §4.1.2.1).",
+			Description:       "Redirects the user to approve or deny the auth client's request for access. An unknown client or redirect URI returns 400 and a query over 8192 bytes returns 414, both without redirecting; any other invalid parameter redirects to the redirect URI with error, error_description and state (RFC 6749 §4.1.2.1).",
 			RequestQuery:      new(authtypes.OAuthAuthorizeRequest),
 			SuccessStatusCode: http.StatusFound,
-			ErrorStatusCodes:  []int{http.StatusBadRequest},
+			ErrorStatusCodes:  []int{http.StatusBadRequest, http.StatusRequestURITooLong},
 		},
 		resourceDef: pkghandler.BasicResourceDef{
 			Resource: coretypes.ResourceMetaResourceSession,
