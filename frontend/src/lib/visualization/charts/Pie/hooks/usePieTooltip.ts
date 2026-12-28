@@ -39,6 +39,7 @@ export function usePieTooltip({
 	formatValue,
 	setFocusedKey,
 	onSliceClick,
+	canDrilldown,
 	pinsOnClick,
 }: UsePieTooltipArgs): UsePieTooltipReturn {
 	const [store] = useState(createInteractionStore);
@@ -75,6 +76,7 @@ export function usePieTooltip({
 				slices.map((slice) => [
 					getSliceHitKey(slice),
 					{
+						canDrilldown: (slice.groupedMembers ?? [slice]).some(canDrilldown),
 						slice: {
 							id: 'slice',
 							label: getSliceDisplayLabel(slice),
@@ -92,7 +94,7 @@ export function usePieTooltip({
 					},
 				]),
 			),
-		[slices, formatValue],
+		[slices, formatValue, canDrilldown],
 	);
 
 	const setHover = useCallback(
@@ -139,6 +141,9 @@ export function usePieTooltip({
 
 	const handleSliceClick = useCallback(
 		(slice: PieSlice, event: ReactMouseEvent<SVGGElement>): void => {
+			if (!slice.groupedMembers && !canDrilldown(slice)) {
+				return;
+			}
 			if (slice.groupedMembers || pinsOnClick) {
 				// Pins where the hover left the tooltip.
 				if (store.getState().hit?.data !== slice) {
@@ -149,7 +154,7 @@ export function usePieTooltip({
 			}
 			onSliceClick?.(slice, { x: event.clientX, y: event.clientY });
 		},
-		[store, setHover, onSliceClick, pinsOnClick],
+		[store, setHover, onSliceClick, canDrilldown, pinsOnClick],
 	);
 
 	const handleMemberClick = useCallback(

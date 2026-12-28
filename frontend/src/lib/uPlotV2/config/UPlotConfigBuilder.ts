@@ -25,6 +25,7 @@ import {
 	PlotMode,
 	SelectionPreferencesSource,
 	StackMode,
+	ResolvedCursor,
 } from './types';
 import { AxisProps, UPlotAxisBuilder } from './UPlotAxisBuilder';
 import { ScaleProps, UPlotScaleBuilder } from './UPlotScaleBuilder';
@@ -487,7 +488,7 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 	/**
 	 * Get cursor configuration
 	 */
-	getCursorConfig(): Cursor {
+	getCursorConfig(): ResolvedCursor {
 		if (this.stepInterval) {
 			const cursorConfig = {
 				...DEFAULT_CURSOR_CONFIG,

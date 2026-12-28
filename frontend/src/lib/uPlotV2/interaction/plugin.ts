@@ -192,6 +192,7 @@ export function createInteractionPlugin(
 					cursor: null,
 					hit: null,
 					pinned: null,
+					focus: { seriesIndex: null },
 					sync: null,
 				});
 			},

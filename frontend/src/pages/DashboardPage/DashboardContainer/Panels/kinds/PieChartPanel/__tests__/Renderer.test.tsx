@@ -69,6 +69,14 @@ describe('PiePanelRenderer drilldown', () => {
 		expect(pieProps('A').tooltipActions).toBeInstanceOf(Function);
 	});
 
+	it('tells a formula slice from a query slice beside it', () => {
+		const { hasActions } = pieProps('A');
+		const slice = { label: 'checkout', value: 50, color: '#aa0000' };
+
+		expect(hasActions?.({ ...slice, queryName: 'A' })).toBe(true);
+		expect(hasActions?.({ ...slice, queryName: 'F1' })).toBe(false);
+	});
+
 	it('takes no click on a formula, which has no actions', () => {
 		const props = pieProps('F1');
 		expect(props.tooltipActions).toBeUndefined();

@@ -186,6 +186,11 @@ func (handler *handler) AuthorizeOAuth(rw http.ResponseWriter, req *http.Request
 	ctx, cancel := context.WithTimeout(req.Context(), 10*time.Second)
 	defer cancel()
 
+	if len(req.URL.RawQuery) > authtypes.OAuthAuthorizeQueryMaxBytes {
+		handler.writeOAuthError(rw, req, authtypes.NewOAuthError(http.StatusRequestURITooLong, authtypes.OAuthErrorCodeInvalidRequest, "query is too long"))
+		return
+	}
+
 	consentURL, err := handler.module.CreateAuthRequest(ctx, authtypes.NewOAuthAuthorizeRequestFromValues(req.URL.Query()))
 	if err != nil {
 		handler.writeOAuthError(rw, req, err)
@@ -246,8 +251,8 @@ func (handler *handler) RevokeOAuthToken(rw http.ResponseWriter, req *http.Reque
 		return
 	}
 
-	// RFC 7009 §2.2: respond 200 whether or not the token existed.
-	if err := handler.module.RevokeSession(ctx, postable.Token, postable.TokenTypeHint); err != nil {
+	// RFC 7009 §2.2: an unknown token is not an error.
+	if err := handler.module.RevokeSession(ctx, postable.Token, postable.TokenTypeHint, postable.ClientID); err != nil {
 		handler.writeOAuthError(rw, req, err)
 		return
 	}
@@ -265,8 +270,8 @@ func (handler *handler) GetAuthRequest(rw http.ResponseWriter, req *http.Request
 		return
 	}
 
-	if claims.Principal != authtypes.PrincipalUser {
-		render.Error(rw, errors.New(errors.TypeForbidden, errors.CodeForbidden, "only users can consent to auth clients"))
+	if err := claims.ErrIfNotUserOrIsAuthClient(); err != nil {
+		render.Error(rw, err)
 		return
 	}
 
@@ -295,8 +300,8 @@ func (handler *handler) CreateAuthCode(rw http.ResponseWriter, req *http.Request
 		return
 	}
 
-	if claims.Principal != authtypes.PrincipalUser {
-		render.Error(rw, errors.New(errors.TypeForbidden, errors.CodeForbidden, "only users can consent to auth clients"))
+	if err := claims.ErrIfNotUserOrIsAuthClient(); err != nil {
+		render.Error(rw, err)
 		return
 	}
 
@@ -325,8 +330,8 @@ func (handler *handler) DeleteAuthRequest(rw http.ResponseWriter, req *http.Requ
 		return
 	}
 
-	if claims.Principal != authtypes.PrincipalUser {
-		render.Error(rw, errors.New(errors.TypeForbidden, errors.CodeForbidden, "only users can consent to auth clients"))
+	if err := claims.ErrIfNotUserOrIsAuthClient(); err != nil {
+		render.Error(rw, err)
 		return
 	}
 
