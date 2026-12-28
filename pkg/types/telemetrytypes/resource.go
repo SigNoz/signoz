@@ -3,41 +3,34 @@ package telemetrytypes
 import (
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/coretypes"
+	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
 func FieldsResources(ec coretypes.ExtractorContext) ([]coretypes.ResourceWithID, error) {
 	params := ec.Request.URL.Query()
-	signalText := params.Get("signal")
+	signal := Signal{valuer.NewString(params.Get("signal"))}
+	source := Source{valuer.NewString(params.Get("source"))}
 
-	if signalText == "" {
+	switch signal {
+	case SignalUnspecified:
 		return []coretypes.ResourceWithID{
 			{Resource: coretypes.ResourceMetaResourceLogsField},
 			{Resource: coretypes.ResourceMetaResourceTracesField},
 			{Resource: coretypes.ResourceMetaResourceMetricsField},
 		}, nil
-	}
-
-	signal, ok := SignalFromText(signalText)
-	if !ok {
-		return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid signal: %s", signalText)
-	}
-
-	return []coretypes.ResourceWithID{{Resource: fieldResource(signal, params.Get("source"))}}, nil
-}
-
-func fieldResource(signal Signal, source string) coretypes.Resource {
-	switch signal {
 	case SignalLogs:
-		if source == SourceAudit.StringValue() {
-			return coretypes.ResourceMetaResourceAuditLogsField
+		if source == SourceAudit {
+			return []coretypes.ResourceWithID{{Resource: coretypes.ResourceMetaResourceAuditLogsField}}, nil
 		}
-		return coretypes.ResourceMetaResourceLogsField
+		return []coretypes.ResourceWithID{{Resource: coretypes.ResourceMetaResourceLogsField}}, nil
+	case SignalTraces:
+		return []coretypes.ResourceWithID{{Resource: coretypes.ResourceMetaResourceTracesField}}, nil
 	case SignalMetrics:
-		if source == SourceMeter.StringValue() {
-			return coretypes.ResourceMetaResourceMeterMetricsField
+		if source == SourceMeter {
+			return []coretypes.ResourceWithID{{Resource: coretypes.ResourceMetaResourceMeterMetricsField}}, nil
 		}
-		return coretypes.ResourceMetaResourceMetricsField
+		return []coretypes.ResourceWithID{{Resource: coretypes.ResourceMetaResourceMetricsField}}, nil
 	default:
-		return coretypes.ResourceMetaResourceTracesField
+		return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid signal: %s", signal.StringValue())
 	}
 }

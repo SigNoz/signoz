@@ -63,6 +63,26 @@ func TestFieldsResources(t *testing.T) {
 			wantKinds: []coretypes.Kind{coretypes.KindLogsField, coretypes.KindTracesField, coretypes.KindMetricsField},
 		},
 		{
+			name:      "LogsSourceAuditUpperCase_AuditLogsField",
+			query:     "signal=logs&source=AUDIT",
+			wantKinds: []coretypes.Kind{coretypes.KindAuditLogsField},
+		},
+		{
+			name:      "LogsSourceAuditPadded_AuditLogsField",
+			query:     "signal=logs&source=%20audit%20",
+			wantKinds: []coretypes.Kind{coretypes.KindAuditLogsField},
+		},
+		{
+			name:      "MetricsUpperCaseSourceMeterMixedCase_MeterMetricsField",
+			query:     "signal=METRICS&source=Meter",
+			wantKinds: []coretypes.Kind{coretypes.KindMeterMetricsField},
+		},
+		{
+			name:      "BlankSignal_LogsTracesMetricsFields",
+			query:     "signal=%20",
+			wantKinds: []coretypes.Kind{coretypes.KindLogsField, coretypes.KindTracesField, coretypes.KindMetricsField},
+		},
+		{
 			name:    "UnknownSignal_Errors",
 			query:   "signal=profiles",
 			wantErr: true,

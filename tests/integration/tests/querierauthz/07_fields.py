@@ -81,6 +81,8 @@ def test_setup(
         (logs_field_email, {"signal": "logs"}, HTTPStatus.OK),
         (logs_field_email, {"signal": "traces"}, HTTPStatus.FORBIDDEN),
         (logs_field_email, {"signal": "logs", "source": "audit"}, HTTPStatus.FORBIDDEN),
+        (logs_field_email, {"signal": "logs", "source": "AUDIT"}, HTTPStatus.FORBIDDEN),
+        (logs_field_email, {"signal": "logs", "source": " audit "}, HTTPStatus.FORBIDDEN),
         # no signal searches logs, traces and metrics, so it needs all three field kinds
         (logs_field_email, {}, HTTPStatus.FORBIDDEN),
         (meter_field_email, {"signal": "metrics", "source": "meter"}, HTTPStatus.OK),
