@@ -471,11 +471,15 @@ describe('UPlotAxisBuilder out-of-range splits', () => {
 		expect(typeof config.size).toBe('function');
 	});
 
-	it('keeps the axis line on a hidden grid when showBorder is set', () => {
-		const config = new UPlotAxisBuilder(
-			createAxisProps({ grid: { show: false }, showBorder: true }),
-		).getConfig();
+	it('keeps the axis line of an axis that shares its grid', () => {
+		const props = createAxisProps({ scaleKey: 'y:lat' });
+		const alone = new UPlotAxisBuilder(props).getConfig();
+		const shared = new UPlotAxisBuilder({
+			...props,
+			shouldShareGrid: true,
+		}).getConfig();
 
-		expect(config.border).toMatchObject({ show: true });
+		expect(alone.border).toMatchObject({ show: true });
+		expect(shared.border).toStrictEqual(alone.border);
 	});
 });

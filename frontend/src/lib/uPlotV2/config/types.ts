@@ -66,6 +66,8 @@ export interface AxisProps {
 	stroke?: string;
 	/** Fade the tick labels and title while the focused series is on another axis. */
 	shouldDimOnFocus?: boolean;
+	/** Leave the grid lines to the first value axis on screen, so several axes never draw one each. */
+	shouldShareGrid?: boolean;
 	/** Partial override of the grid lines; unset keys fall back to the theme defaults. */
 	grid?: {
 		stroke?: string;
@@ -85,8 +87,7 @@ export interface AxisProps {
 	splits?: uPlot.Axis.Splits;
 	/** Which splits get a label, replacing uPlot's per-distribution default. */
 	filter?: uPlot.Axis.Filter;
-	/** Draw the axis line along the plot edge, styled like the grid. Unset follows the grid's
-	 * visibility; `true` keeps the line on an axis whose grid is hidden. */
+	/** Draw the axis line along the plot edge, styled like the grid. On unless the grid is hidden. */
 	showBorder?: boolean;
 	/** Pixels between the ticks and their labels; also feeds the y axis width calculation. */
 	gap?: number;
