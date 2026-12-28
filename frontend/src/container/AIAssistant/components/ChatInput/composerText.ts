@@ -1,4 +1,8 @@
-import { FINISH_EDIT_TOOLTIP, MAX_MESSAGE_LENGTH } from '../../constants';
+import {
+	EMPTY_MESSAGE_TOOLTIP,
+	FINISH_EDIT_TOOLTIP,
+	MAX_MESSAGE_LENGTH,
+} from '../../constants';
 
 export const capText = (value: string): string =>
 	value.slice(0, MAX_MESSAGE_LENGTH);
@@ -32,4 +36,4 @@ export const addContextHint = (
 /** Why the send button is off. */
 export const submitHint = (text: string, disabledTooltip?: string): string =>
 	disabledTooltip ??
-	(isTooLong(text) ? 'Shorten the message first' : 'Type a message first');
+	(isTooLong(text) ? 'Shorten the message first' : EMPTY_MESSAGE_TOOLTIP);

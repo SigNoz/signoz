@@ -9,13 +9,12 @@ import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import { Typography } from '@signozhq/ui/typography';
 
-import { FINISH_EDIT_TOOLTIP } from '../../constants';
+import { FINISH_EDIT_TOOLTIP, SAVING_TOOLTIP } from '../../constants';
 import type { UseFollowUpEditReturn, UseThreadInputsReturn } from '../../types';
 import { parseMentions } from '../../utils/parseMentions';
 import { isEditable, isUnsent } from '../../utils/threadInputs';
 import AddedContexts from '../MessageBubble/AddedContexts';
 
-import { SAVING_TOOLTIP } from './constants';
 import styles from './ThreadInputs.module.scss';
 
 interface ThreadInputRowProps {

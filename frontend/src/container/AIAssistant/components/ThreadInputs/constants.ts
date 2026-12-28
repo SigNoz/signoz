@@ -15,5 +15,3 @@ export const STATUS_LABELS: Record<InputStatusDTO, string | null> = {
 
 /** How many bubbles the closed stack shows. Matches the `nth-last-child` rules in the styles. */
 export const CLOSED_STACK_SIZE = 3;
-
-export const SAVING_TOOLTIP = 'Saving…';

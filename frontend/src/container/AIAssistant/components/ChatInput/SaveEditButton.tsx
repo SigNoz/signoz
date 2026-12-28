@@ -2,6 +2,7 @@ import { Check } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
 
+import { EMPTY_MESSAGE_TOOLTIP, SAVING_TOOLTIP } from '../../constants';
 import type { FollowUpEdit } from '../../types';
 
 interface SaveEditButtonProps {
@@ -25,7 +26,7 @@ export default function SaveEditButton({
 				onClick={(): void => void save()}
 				testId="ai-chat-input-save-edit"
 				disabled={isSaving || !text.trim()}
-				disabledTooltip={isSaving ? 'Saving…' : 'Type a message first'}
+				disabledTooltip={isSaving ? SAVING_TOOLTIP : EMPTY_MESSAGE_TOOLTIP}
 				aria-label="Save changes"
 			>
 				<Check size={14} />

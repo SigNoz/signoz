@@ -12,5 +12,7 @@ export const PENDING_APPROVAL_TOOLTIP =
 	'Approve or reject the pending action first';
 export const PENDING_CLARIFICATION_TOOLTIP =
 	'Answer the pending question first';
+export const SAVING_TOOLTIP = 'Saving…';
+export const EMPTY_MESSAGE_TOOLTIP = 'Type a message first';
 export const FINISH_EDIT_TOOLTIP = 'Finish editing the message first';
 export const QUEUE_UNAVAILABLE_TOOLTIP = 'Noz can’t queue this message yet';
