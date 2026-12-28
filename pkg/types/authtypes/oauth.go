@@ -14,6 +14,9 @@ const (
 	OAuthAuthMethodNone            = "none"
 	OAuthTokenTypeBearer           = "Bearer"
 	OAuthTokenTypeHintRefreshToken = "refresh_token"
+
+	// RFC 9110 §4.1 recommends supporting URIs of at least 8000 octets.
+	OAuthAuthorizeQueryMaxBytes = 8192
 )
 
 // RFC 7636 §4.2: base64url(sha256) without padding is 43 characters.
