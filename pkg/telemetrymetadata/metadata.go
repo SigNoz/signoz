@@ -1148,8 +1148,9 @@ func (t *telemetryMetaStore) getRelatedValues(ctx context.Context, orgID valuer.
 		return nil, true, nil
 	}
 
-	// audit logs do not write to signoz_metadata.distributed_attributes_metadata
-	if fieldValueSelector.Signal == telemetrytypes.SignalLogs && fieldValueSelector.Source == telemetrytypes.SourceAudit {
+	// audit logs and meter metrics do not write to signoz_metadata.distributed_attributes_metadata
+	if (fieldValueSelector.Signal == telemetrytypes.SignalLogs && fieldValueSelector.Source == telemetrytypes.SourceAudit) ||
+		(fieldValueSelector.Signal == telemetrytypes.SignalMetrics && fieldValueSelector.Source == telemetrytypes.SourceMeter) {
 		return nil, true, nil
 	}
 
