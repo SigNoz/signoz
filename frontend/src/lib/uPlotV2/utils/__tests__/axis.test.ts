@@ -1,5 +1,4 @@
-import type uPlot from 'uplot';
-import { Axis } from 'uplot';
+import uPlot, { type Axis } from 'uplot';
 
 import {
 	buildYAxisSizeCalculator,
@@ -187,13 +186,20 @@ describe('axis utils', () => {
 		it('keeps the outer margin free beyond the labels', () => {
 			const sizeCalculator = buildYAxisSizeCalculator(5, 8);
 			// No font: the labels add no width, leaving ticks + gap + margin.
-			const self: Partial<uPlot> = { axes: [{ ticks: { size: 10 } }] };
+			const self = Object.assign(
+				new uPlot(
+					{ width: 0, height: 0, series: [] },
+					[[]],
+					document.createElement('div'),
+				),
+				{ axes: [{ ticks: { size: 10 } }] },
+			);
 
 			if (typeof sizeCalculator === 'number') {
 				throw new Error('Size calculator is a number');
 			}
 
-			expect(sizeCalculator(self as uPlot, ['1'], 0, 0)).toBe(23);
+			expect(sizeCalculator(self, ['1'], 0, 0)).toBe(23);
 		});
 
 		it('uses 0 ticks size when ticks are not defined', () => {

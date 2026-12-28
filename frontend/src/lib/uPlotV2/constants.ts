@@ -1,4 +1,4 @@
-import { Cursor, Options } from 'uplot';
+import { Cursor, Options, PaddingSide } from 'uplot';
 
 /** Every chart's horizontal scale. */
 export const X_SCALE_KEY = 'x';
@@ -25,6 +25,13 @@ export const LEGEND_HIGHLIGHT_DIM_ALPHA = 0.16;
 /** Stroke-width multiplier applied to the series highlighted from the legend. */
 export const LEGEND_HIGHLIGHT_WIDTH_RATIO = 1.6;
 
+/** The first x label is centred on the plot's left edge; without a left axis only padding holds its other half. */
+const leftPadding: PaddingSide = (
+	_u,
+	_side,
+	[, , hasBottomAxis, hasLeftAxis],
+) => (hasBottomAxis && !hasLeftAxis ? 28 : 8);
+
 export const DEFAULT_PLOT_CONFIG: Partial<Options> = {
 	focus: {
 		alpha: 0.3,
@@ -32,7 +39,7 @@ export const DEFAULT_PLOT_CONFIG: Partial<Options> = {
 	legend: {
 		show: false,
 	},
-	padding: [16, 16, 8, 8],
+	padding: [16, 16, 8, leftPadding],
 	series: [],
 	hooks: {},
 };
