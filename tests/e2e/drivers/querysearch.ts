@@ -60,6 +60,21 @@ export function expressionParams(
 	return { [EXPRESSION_PARAM]: expressionParam(expression, dataSource) };
 }
 
+/** The param of `url`, decoded once, or `''` when unset. */
+export function rawExpressionParam(url: string): string {
+	return new URL(url).searchParams.get(EXPRESSION_PARAM) ?? '';
+}
+
+/** `url` as it was written before the query was encoded once. */
+export function encodedTwice(url: string): string {
+	const link = new URL(url);
+	link.searchParams.set(
+		EXPRESSION_PARAM,
+		encodeURIComponent(rawExpressionParam(url)),
+	);
+	return link.toString();
+}
+
 export interface QuerySearch {
 	editor(): Locator;
 	runButton(): Locator;
@@ -85,7 +100,7 @@ export function querySearchDriver(
 	{ runTestId }: { runTestId: string },
 ): QuerySearch {
 	const readState = (): ExpressionState => {
-		const raw = new URL(page.url()).searchParams.get(EXPRESSION_PARAM);
+		const raw = rawExpressionParam(page.url());
 		if (!raw) {
 			return { kind: 'absent', expression: '' };
 		}
