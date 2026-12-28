@@ -2,12 +2,14 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import ChartErrorFallback from '../ChartErrorFallback';
 
+import styles from './ChartErrorFallback.stories.module.scss';
+
 const meta = {
 	title: 'Charts/Error Fallback',
 	component: ChartErrorFallback,
 	parameters: { layout: 'padded' },
 	render: (): JSX.Element => (
-		<div style={{ width: 800, height: 360 }}>
+		<div className={styles.box}>
 			<ChartErrorFallback />
 		</div>
 	),
