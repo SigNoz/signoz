@@ -27,6 +27,7 @@ function DashboardEmptyState({
 	const requestSettings = useDashboardStore((s) => s.requestSettings);
 	const isConfigureVisible = useDashboardControl('dashboardActions.configure');
 	const isNewPanelVisible = useDashboardControl('dashboardActions.newPanel');
+	const hasSteps = isConfigureVisible || isNewPanelVisible;
 
 	return (
 		<section className={styles.emptyState} data-testid="dashboard-empty-state">
@@ -41,7 +42,7 @@ function DashboardEmptyState({
 						as="span"
 						textOverflow="wrap"
 					>
-						Welcome to your new dashboard
+						{hasSteps ? 'Welcome to your new dashboard' : 'This dashboard is empty'}
 					</Typography>
 					<Typography
 						variant="paragraph"
@@ -51,7 +52,9 @@ function DashboardEmptyState({
 						as="span"
 						textOverflow="wrap"
 					>
-						Follow the steps to populate it with data and share with your teammates
+						{hasSteps
+							? 'Follow the steps to populate it with data and share with your teammates'
+							: 'No panels have been added yet'}
 					</Typography>
 				</div>
 

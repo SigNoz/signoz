@@ -640,6 +640,23 @@ describe('usePanelQuery', () => {
 				signal: undefined,
 			});
 		});
+
+		it('shows a paging kind unpaged when the runner cannot fetch a page', () => {
+			useDashboardStore.getState().setEditContext({
+				dashboardId: 'd1',
+				refetch: jest.fn(),
+				queryRunner: { key: 'unpaged', run, supportsPaging: false },
+			});
+			const { result } = renderHook(() =>
+				usePanelQuery({
+					panel: panelWith('signoz/ListPanel', { name: 'A', signal: 'logs' }),
+					panelId: 'p1',
+					queryCapabilities: LIST_PANEL_CAPABILITIES,
+				}),
+			);
+
+			expect(result.current.pagination).toBeUndefined();
+		});
 	});
 
 	it('runs on query_range when no host runner is set', () => {

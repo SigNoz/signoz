@@ -3,6 +3,7 @@ import logEvent from 'api/common/logEvent';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
 
+import { useDashboardControl } from '../../../controls/useDashboardControl';
 import { panelHasFixedTimePreference } from '../../../hooks/resolvePanelTimeWindow';
 import {
 	selectViewPanelExtendWindow,
@@ -37,7 +38,7 @@ interface NoDataProps {
  */
 function NoData({
 	title = 'No data in this time range',
-	description = 'Nothing in the selected window. Try widening the range.',
+	description,
 	isFetching = false,
 	onRetry,
 	panel,
@@ -45,6 +46,7 @@ function NoData({
 }: NoDataProps): JSX.Element {
 	const viewExtend = useViewPanelStore(selectViewPanelExtendWindow);
 	const globalExtend = useExtendTimeWindow();
+	const canChangeTime = useDashboardControl('panelActions.zoom') || !!viewExtend;
 	// The View modal's local extender wins; the global one only applies to a panel that
 	// follows the ambient window (a fixed preference can't be widened by it).
 	const activeExtend =
@@ -94,7 +96,12 @@ function NoData({
 		<PanelMessage
 			icon={<Clock size={18} />}
 			title={title}
-			description={description}
+			description={
+				description ??
+				(canChangeTime
+					? 'Nothing in the selected window. Try widening the range.'
+					: 'Nothing in the selected window.')
+			}
 			action={extendAction ?? retryAction}
 			secondaryAction={extendAction ? retryAction : undefined}
 			data-testid={testId}

@@ -45,7 +45,7 @@ export type Time =
 
 export type TimeUnit = 'm' | 'h' | 'd' | 'w';
 
-export type CustomTimeType = `${string}${TimeUnit}`;
+export type CustomTimeType = `${string}${TimeUnit | 'month' | 'months'}`;
 
 export interface Option {
 	value: Time;

@@ -55,6 +55,7 @@ function PublicAutoRefresh({
 								disabledTooltip={disabledTooltip}
 								onChange={(value): void => onToggle(value === true)}
 								value={enabled}
+								testId="public-dashboard-auto-refresh-toggle"
 								disabled={disabled}
 							>
 								Auto Refresh
@@ -80,6 +81,7 @@ function PublicAutoRefresh({
 									className="refresh-interval-btns"
 									key={option.label + option.value}
 									onClick={(): void => onIntervalChange(option.key)}
+									data-testid={`public-dashboard-refresh-interval-${option.key}`}
 								>
 									{option.label}
 									{option.key === interval && enabled && <Check size={14} />}

@@ -31,6 +31,8 @@ export interface DashboardQuerySource {
  */
 export interface QueryRunner {
 	key: string;
+	/** False when `run` can't fetch a page, so a paging kind shows one unpaged result. */
+	supportsPaging?: boolean;
 	run: (request: {
 		panelId: string;
 		requestPayload: Querybuildertypesv5QueryRangeRequestDTO;

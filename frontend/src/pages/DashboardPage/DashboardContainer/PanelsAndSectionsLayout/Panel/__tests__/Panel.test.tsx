@@ -1,4 +1,5 @@
 import { render, screen } from 'tests/test-utils';
+import { useUpdatePanelText } from 'pages/DashboardPage/DashboardContainer/Panels/hooks/useUpdatePanelText';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import {
 	TEXT_BACKGROUND_PAIRS,
@@ -61,11 +62,12 @@ jest.mock('periscope/components/ContextMenu', () => ({
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/Panels/hooks/useUpdatePanelText',
 	() => ({
-		useUpdatePanelText: (): undefined => undefined,
+		useUpdatePanelText: jest.fn(),
 	}),
 );
 
 const mockUsePanelQuery = usePanelQuery as jest.Mock;
+const mockUseUpdatePanelText = jest.mocked(useUpdatePanelText);
 const mockGetPanelDefinition = getPanelDefinition as jest.Mock;
 
 const panel = {
@@ -105,6 +107,17 @@ describe('Panel — authoring-mode fork', () => {
 		});
 	});
 
+	const hiddenHeaderPanel = {
+		...panel,
+		spec: {
+			...panel.spec,
+			plugin: {
+				kind: 'signoz/TimeSeriesPanel',
+				spec: { headerOptions: { hide: true } },
+			},
+		},
+	} as unknown as DashboardtypesPanelDTO;
+
 	it('mounts the query body and fetch for a query kind', () => {
 		render(<Panel panel={panel} panelId="p1" />);
 
@@ -125,16 +138,7 @@ describe('Panel — authoring-mode fork', () => {
 
 	it('swaps a hidden header for the floating drag pill + actions menu', () => {
 		mockGetPanelDefinition.mockReturnValueOnce(staticDefinition);
-		const hiddenHeaderPanel = {
-			...panel,
-			spec: {
-				...panel.spec,
-				plugin: {
-					kind: 'signoz/TimeSeriesPanel',
-					spec: { headerOptions: { hide: true } },
-				},
-			},
-		} as unknown as DashboardtypesPanelDTO;
+		mockUseUpdatePanelText.mockReturnValueOnce(jest.fn());
 
 		render(<Panel panel={hiddenHeaderPanel} panelId="p1" />);
 
@@ -142,6 +146,16 @@ describe('Panel — authoring-mode fork', () => {
 		const dragHandle = screen.getByTestId('hidden-header-drag-handle');
 		expect(dragHandle).toHaveClass('panel-drag-handle');
 		expect(screen.getByTestId('panel-actions-menu')).toBeInTheDocument();
+	});
+
+	it('leaves out the drag pill of a hidden header for a viewer', () => {
+		mockGetPanelDefinition.mockReturnValueOnce(staticDefinition);
+
+		render(<Panel panel={hiddenHeaderPanel} panelId="p1" />);
+
+		expect(
+			screen.queryByTestId('hidden-header-drag-handle'),
+		).not.toBeInTheDocument();
 	});
 
 	it('renders the static body in dashboard-view mode with panel chrome', () => {
