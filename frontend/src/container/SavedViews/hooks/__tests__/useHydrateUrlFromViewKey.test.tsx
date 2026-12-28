@@ -2,7 +2,10 @@ import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
+import { buildSavedViewReadPermission } from 'lib/authz/hooks/useAuthZ/permissions/saved-view.permissions';
+import { setupAuthzDeny } from 'lib/authz/utils/authz-test-utils';
 import { deserialize } from 'lib/compositeQuery/serializer';
+import { server } from 'mocks-server/server';
 import { holdResponse } from 'tests/holdResponse';
 import { act, waitFor } from 'tests/test-utils';
 import { DataSource } from 'types/common/queryBuilder';
@@ -81,6 +84,14 @@ describe('useHydrateUrlFromViewKey', () => {
 		expect(urlParam(history, QueryParams.viewKey)).toBe(
 			JSON.stringify(errors.id),
 		);
+	});
+
+	it('writes the default query for a view the user may not read', async () => {
+		mockSavedViewsApi([errors]);
+		server.use(setupAuthzDeny(buildSavedViewReadPermission(errors.id)));
+		const history = renderRestore(explorerUrl(PATH, { viewKey: errors.id }));
+
+		await waitFor(() => expect(urlExpression(history)).toBe(''));
 	});
 
 	it('leaves a link that carries its own query alone', async () => {
