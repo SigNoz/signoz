@@ -3271,6 +3271,16 @@ components:
           allOf:
           - $ref: '#/components/schemas/DashboardtypesLineStyle'
           description: 'The line stroke: solid (default) or dashed.'
+        queries:
+          additionalProperties:
+            $ref: '#/components/schemas/DashboardtypesAreaQueryAppearance'
+          description: 'Per-query overrides, keyed by the column key: the query name
+            for a builder query with one aggregation (A), the query name dotted with
+            the aggregation expression for several (A.p99(duration_nano)), or a formula
+            name (F1). The bare query name also covers aggregations with no entry
+            of their own. Set fields override the panel; a key the query no longer
+            produces is ignored.'
+          type: object
         showPoints:
           description: Whether each data point is marked on the line.
           type: boolean
@@ -3333,6 +3343,38 @@ components:
       - solid
       - gradient
       type: string
+    DashboardtypesAreaQueryAppearance:
+      properties:
+        fillMode:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesAreaFillMode'
+          description: 'The fill under the line: solid or gradient. Omit to inherit
+            the panel.'
+        fillOpacity:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesFillOpacity'
+          description: The fill opacity from 0 (transparent) to 1 (opaque). Omit to
+            inherit the panel.
+        lineInterpolation:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesLineInterpolation'
+          description: 'How points are joined: linear, spline, step_after or step_before.
+            Omit to inherit the panel; a stacked series always does.'
+        lineStyle:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesLineStyle'
+          description: 'The line stroke: solid or dashed. Omit to inherit the panel.'
+        showPoints:
+          description: Whether each data point is marked on the line. Omit to inherit
+            the panel.
+          nullable: true
+          type: boolean
+        spanGaps:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesSpanGaps'
+          description: Whether lines connect across missing points. Omit to inherit
+            the panel; a stacked series always does.
+      type: object
     DashboardtypesAxes:
       properties:
         isLogScale:
@@ -3366,18 +3408,6 @@ components:
       required:
       - side
       - secondary
-      type: object
-    DashboardtypesAxisChartAppearance:
-      properties:
-        lineInterpolation:
-          allOf:
-          - $ref: '#/components/schemas/DashboardtypesLineInterpolation'
-          description: 'How points are joined: linear, spline, step_after or step_before.
-            Omit to inherit the panel.'
-        lineStyle:
-          allOf:
-          - $ref: '#/components/schemas/DashboardtypesLineStyle'
-          description: 'The line stroke: solid or dashed. Omit to inherit the panel.'
       type: object
     DashboardtypesAxisScale:
       enum:
@@ -5531,11 +5561,6 @@ components:
       type: object
     DashboardtypesSecondaryAxis:
       properties:
-        chartAppearance:
-          allOf:
-          - $ref: '#/components/schemas/DashboardtypesAxisChartAppearance'
-          description: Set fields override the panel's chartAppearance for every series
-            on this axis. Omit to inherit the panel. Bar ignores it.
         decimalPrecision:
           allOf:
           - $ref: '#/components/schemas/DashboardtypesPrecisionOption'
@@ -5799,6 +5824,16 @@ components:
           allOf:
           - $ref: '#/components/schemas/DashboardtypesLineStyle'
           description: 'The line stroke: solid (default) or dashed.'
+        queries:
+          additionalProperties:
+            $ref: '#/components/schemas/DashboardtypesTimeSeriesQueryAppearance'
+          description: 'Per-query overrides, keyed by the column key: the query name
+            for a builder query with one aggregation (A), the query name dotted with
+            the aggregation expression for several (A.p99(duration_nano)), or a formula
+            name (F1). The bare query name also covers aggregations with no entry
+            of their own. Set fields override the panel; a key the query no longer
+            produces is ignored.'
+          type: object
         showPoints:
           description: Whether each data point is marked on the line.
           type: boolean
@@ -5836,6 +5871,33 @@ components:
           allOf:
           - $ref: '#/components/schemas/DashboardtypesTimeSeriesVisualization'
           description: Time range and gap handling.
+      type: object
+    DashboardtypesTimeSeriesQueryAppearance:
+      properties:
+        fillMode:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesFillMode'
+          description: 'The fill under the line: none, solid or gradient. Omit to
+            inherit the panel.'
+        lineInterpolation:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesLineInterpolation'
+          description: 'How points are joined: linear, spline, step_after or step_before.
+            Omit to inherit the panel.'
+        lineStyle:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesLineStyle'
+          description: 'The line stroke: solid or dashed. Omit to inherit the panel.'
+        showPoints:
+          description: Whether each data point is marked on the line. Omit to inherit
+            the panel.
+          nullable: true
+          type: boolean
+        spanGaps:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesSpanGaps'
+          description: Whether lines connect across missing points. Omit to inherit
+            the panel.
       type: object
     DashboardtypesTimeSeriesVisualization:
       properties:

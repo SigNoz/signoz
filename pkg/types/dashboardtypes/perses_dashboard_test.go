@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -3501,8 +3502,8 @@ func TestMultipleYAxesPanelSpec(t *testing.T) {
 			"softMin": 0,
 			"side": "left",
 			"secondary": [
-				{"id": "lat", "label": "Latency", "unit": "ms", "side": "right", "softMin": 0, "softMax": 1000, "decimalPrecision": "1", "stack": "normal", "series": ["B", "C.p99(duration_ms)"], "chartAppearance": {"lineInterpolation": "step_after"}},
-				{"id": "pct", "unit": "percent", "isLogScale": true, "series": ["F1"], "chartAppearance": {"lineStyle": "dashed"}}
+				{"id": "lat", "label": "Latency", "unit": "ms", "side": "right", "softMin": 0, "softMax": 1000, "decimalPrecision": "1", "stack": "normal", "series": ["B", "C.p99(duration_ms)"]},
+				{"id": "pct", "unit": "percent", "isLogScale": true, "series": ["F1"]}
 			]
 		},
 		"thresholds": [
@@ -3518,13 +3519,13 @@ func TestMultipleYAxesPanelSpec(t *testing.T) {
 	spec := d.Panels["p1"].Spec.Plugin.Spec.(*TimeSeriesPanelSpec)
 	require.Len(t, spec.Axes.Secondary, 2)
 	softMin, softMax := float64(0), float64(1000)
-	stepAfter, dashed, oneDecimal := LineInterpolationStepAfter, LineStyleDashed, PrecisionOption1
+	oneDecimal := PrecisionOption1
 	assert.Equal(t, Axes{
 		SoftMin: &softMin,
 		Side:    AxisSideLeft,
 		Secondary: []SecondaryAxis{
-			{ID: "lat", Label: "Latency", Unit: "ms", Side: SecondaryAxisSideRight, SoftMin: &softMin, SoftMax: &softMax, DecimalPrecision: &oneDecimal, Stack: StackModeNormal, Series: []string{"B", "C.p99(duration_ms)"}, ChartAppearance: &AxisChartAppearance{LineInterpolation: &stepAfter}},
-			{ID: "pct", Unit: "percent", IsLogScale: true, Series: []string{"F1"}, ChartAppearance: &AxisChartAppearance{LineStyle: &dashed}},
+			{ID: "lat", Label: "Latency", Unit: "ms", Side: SecondaryAxisSideRight, SoftMin: &softMin, SoftMax: &softMax, DecimalPrecision: &oneDecimal, Stack: StackModeNormal, Series: []string{"B", "C.p99(duration_ms)"}},
+			{ID: "pct", Unit: "percent", IsLogScale: true, Series: []string{"F1"}},
 		},
 	}, spec.Axes)
 	assert.Equal(t, "right", spec.Axes.Secondary[1].Side.ValueOrDefault(), "expected secondary axis side default right")
@@ -3570,7 +3571,7 @@ func TestMultipleYAxesDefaults(t *testing.T) {
 	}
 }
 
-// The generated client types series as an array and chartAppearance as optional, neither as null.
+// The generated client types series as an array, never as null.
 func TestSecondaryAxisDefaults(t *testing.T) {
 	d, err := unmarshalDashboard(wrapTimeSeriesPanelSpec("signoz/TimeSeriesPanel", `{"axes": {"secondary": [{"id": "lat"}]}}`))
 	require.NoError(t, err)
@@ -3580,7 +3581,6 @@ func TestSecondaryAxisDefaults(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, string(stored), `"id":"lat"`)
 	assert.Contains(t, string(stored), `"series":[]`)
-	assert.NotContains(t, string(stored), `"chartAppearance":null`)
 }
 
 func TestInvalidateMultipleYAxesValues(t *testing.T) {
@@ -3639,15 +3639,9 @@ func TestInvalidateMultipleYAxesValues(t *testing.T) {
 			expectedErrorSubstring: "invalid secondary axis side \"top\": must be `right` or `left`",
 		},
 		{
-			name:                   "SecondaryAppearance_ExplicitEmptyLineStyle",
-			panelKind:              "signoz/TimeSeriesPanel",
-			panelSpec:              `{"axes": {"secondary": [{"id": "a", "chartAppearance": {"lineStyle": ""}}]}}`,
-			expectedErrorSubstring: "invalid line style \"\": must be `solid` or `dashed`",
-		},
-		{
 			name:                   "SecondaryAppearance_UnknownField",
 			panelKind:              "signoz/TimeSeriesPanel",
-			panelSpec:              `{"axes": {"secondary": [{"id": "a", "chartAppearance": {"showPoints": true}}]}}`,
+			panelSpec:              `{"axes": {"secondary": [{"id": "a", "chartAppearance": {"lineStyle": "dashed"}}]}}`,
 			expectedErrorSubstring: "unknown field",
 		},
 	}
@@ -3655,6 +3649,113 @@ func TestInvalidateMultipleYAxesValues(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			_, err := unmarshalDashboard(wrapTimeSeriesPanelSpec(testCase.panelKind, testCase.panelSpec))
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), testCase.expectedErrorSubstring, "unexpected error message: %s", err.Error())
+		})
+	}
+}
+
+// An appearance field the overrides lack could be set for the panel but not for one query.
+func TestQueryAppearanceOverridesEveryPanelField(t *testing.T) {
+	testCases := []struct {
+		name     string
+		panel    reflect.Type
+		override reflect.Type
+	}{
+		{name: "TimeSeries", panel: reflect.TypeFor[TimeSeriesChartAppearance](), override: reflect.TypeFor[TimeSeriesQueryAppearance]()},
+		{name: "Area", panel: reflect.TypeFor[AreaChartAppearance](), override: reflect.TypeFor[AreaQueryAppearance]()},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			expected := map[string]reflect.Type{}
+			for i := range testCase.panel.NumField() {
+				field := testCase.panel.Field(i)
+				if field.Name == "Queries" {
+					continue
+				}
+				fieldType := field.Type
+				if fieldType.Kind() != reflect.Pointer {
+					fieldType = reflect.PointerTo(fieldType)
+				}
+				expected[field.Tag.Get("json")+",omitempty"] = fieldType
+			}
+
+			actual := map[string]reflect.Type{}
+			for i := range testCase.override.NumField() {
+				field := testCase.override.Field(i)
+				actual[field.Tag.Get("json")] = field.Type
+			}
+
+			assert.Equal(t, expected, actual)
+		})
+	}
+}
+
+func TestQueryAppearanceRoundTrip(t *testing.T) {
+	testCases := []struct {
+		name       string
+		kind       string
+		appearance string
+		expected   string
+	}{
+		{
+			name:       "TimeSeries_KeepsOnlySetFields",
+			kind:       "signoz/TimeSeriesPanel",
+			appearance: `{"queries": {"A": {"lineStyle": "solid"}, "B.p99(duration_nano)": {"showPoints": false, "fillMode": "none"}}}`,
+			expected:   `"queries":{"A":{"lineStyle":"solid"},"B.p99(duration_nano)":{"showPoints":false,"fillMode":"none"}}`,
+		},
+		{
+			name:       "Area_KeepsZeroOpacity",
+			kind:       "signoz/AreaChartPanel",
+			appearance: `{"queries": {"F1": {"fillOpacity": 0, "spanGaps": {"fillOnlyBelow": true, "fillLessThan": "5m"}}}}`,
+			expected:   `"queries":{"F1":{"fillOpacity":0,"spanGaps":{"fillOnlyBelow":true,"fillLessThan":"5m"}}}`,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			d, err := unmarshalDashboard(wrapTimeSeriesPanelSpec(testCase.kind, `{"chartAppearance": `+testCase.appearance+`}`))
+			require.NoError(t, err)
+
+			require.Contains(t, d.Panels, "p1")
+			stored, err := json.Marshal(d.Panels["p1"].Spec.Plugin.Spec)
+			require.NoError(t, err)
+			assert.Contains(t, string(stored), testCase.expected)
+		})
+	}
+}
+
+func TestQueryAppearanceOmittedWhenUnset(t *testing.T) {
+	for _, kind := range []string{"signoz/TimeSeriesPanel", "signoz/AreaChartPanel"} {
+		t.Run(kind, func(t *testing.T) {
+			d, err := unmarshalDashboard(wrapTimeSeriesPanelSpec(kind, `{"chartAppearance": {"showPoints": true}}`))
+			require.NoError(t, err)
+
+			require.Contains(t, d.Panels, "p1")
+			stored, err := json.Marshal(d.Panels["p1"].Spec.Plugin.Spec)
+			require.NoError(t, err)
+			assert.NotContains(t, string(stored), `"queries"`)
+		})
+	}
+}
+
+func TestInvalidateQueryAppearance(t *testing.T) {
+	testCases := []struct {
+		name                   string
+		kind                   string
+		override               string
+		expectedErrorSubstring string
+	}{
+		{name: "LineStyle_ExplicitEmpty", kind: "signoz/TimeSeriesPanel", override: `{"lineStyle": ""}`, expectedErrorSubstring: "invalid line style \"\": must be `solid` or `dashed`"},
+		{name: "FillOpacity_NotOnTimeSeries", kind: "signoz/TimeSeriesPanel", override: `{"fillOpacity": 0.4}`, expectedErrorSubstring: "unknown field"},
+		{name: "FillOpacity_OutOfRange", kind: "signoz/AreaChartPanel", override: `{"fillOpacity": 2}`, expectedErrorSubstring: "invalid fillOpacity 2: must be between 0 and 1"},
+		{name: "FillMode_NoneOnArea", kind: "signoz/AreaChartPanel", override: `{"fillMode": "none"}`, expectedErrorSubstring: "invalid fill mode"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := unmarshalDashboard(wrapTimeSeriesPanelSpec(testCase.kind, `{"chartAppearance": {"queries": {"A": `+testCase.override+`}}}`))
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), testCase.expectedErrorSubstring, "unexpected error message: %s", err.Error())
 		})

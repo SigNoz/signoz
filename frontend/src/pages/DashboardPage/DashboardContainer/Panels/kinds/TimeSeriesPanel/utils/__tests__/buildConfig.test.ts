@@ -1,4 +1,5 @@
 import {
+	DashboardtypesFillModeDTO,
 	DashboardtypesLineStyleDTO,
 	DashboardtypesPrecisionOptionDTO,
 	type DashboardtypesSecondaryAxisDTO,
@@ -6,7 +7,11 @@ import {
 	type DashboardtypesTimeSeriesPanelSpecDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { UTC_TIMEZONE } from 'components/CustomTimePicker/timezoneUtils';
-import { type ExtendedSeries, LineStyle } from 'lib/uPlotV2/config/types';
+import {
+	type ExtendedSeries,
+	FillMode,
+	LineStyle,
+} from 'lib/uPlotV2/config/types';
 import { PanelMode } from 'lib/visualization/panels/types';
 import type { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
@@ -112,10 +117,39 @@ describe('buildTimeSeriesConfig partial buckets', () => {
 	});
 });
 
+describe('buildTimeSeriesConfig query appearance', () => {
+	it('draws a query with its own fields and the rest of the panel', () => {
+		const config = buildTimeSeriesConfig({
+			panelId: 'p1',
+			spec: {
+				chartAppearance: {
+					fillMode: DashboardtypesFillModeDTO.gradient,
+					queries: {
+						B: {
+							lineStyle: DashboardtypesLineStyleDTO.dashed,
+							spanGaps: { fillOnlyBelow: true, fillLessThan: '300s' },
+						},
+					},
+				},
+			},
+			builderQueries: [],
+			series: [series[0], { ...series[0], queryName: 'B', legend: 'B' }],
+			isDarkMode: false,
+			timezone: UTC_TIMEZONE,
+			panelMode: PanelMode.DASHBOARD_VIEW,
+		});
+
+		expect(config.series.map(({ props }) => props)).toMatchObject([
+			{ lineStyle: LineStyle.Solid, fillMode: FillMode.Gradient, spanGaps: true },
+			{ lineStyle: LineStyle.Dashed, fillMode: FillMode.Gradient, spanGaps: 300 },
+		]);
+	});
+});
+
 const LEFT = DashboardtypesSecondaryAxisSideDTO.left;
 
 describe('buildTimeSeriesConfig secondary axes', () => {
-	it('draws a series named by a secondary axis on that scale with the axis appearance', () => {
+	it('draws a series named by a secondary axis on that scale', () => {
 		const spec: DashboardtypesTimeSeriesPanelSpecDTO = {
 			formatting: { unit: 'reqps' },
 			axes: axesOf({
@@ -124,7 +158,6 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 						id: 'lat',
 						unit: 'ms',
 						series: ['B'],
-						chartAppearance: { lineStyle: DashboardtypesLineStyleDTO.dashed },
 					}),
 				],
 			}),
@@ -156,8 +189,6 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 			y: { unit: 'reqps' },
 			'y:lat': { unit: 'ms' },
 		});
-		expect(config.series[1].props.lineStyle).toBe(LineStyle.Dashed);
-		expect(config.series[0].props.lineStyle).toBe(LineStyle.Solid);
 	});
 
 	it('titles each labelled axis, with the secondary decimals on its scale', () => {

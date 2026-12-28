@@ -4,15 +4,19 @@ import {
 	minStepInterval,
 	type TimeAxisChromeArgs,
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/baseConfigBuilder';
+import { resolveSeriesColumnKey } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/resolveAxes';
 import { resolvePanelAxes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/resolvePanelAxes';
-import { setSecondaryStackModes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/setSecondaryStackModes';
-import type { ResolvedAxis } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/types';
+import {
+	resolveStackedScaleKeys,
+	setSecondaryStackModes,
+} from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/stackModes';
 import {
 	resolveAreaFillMode,
 	resolveLineInterpolation,
 	resolveLineStyle,
-	resolveSpanGaps,
+	resolveSeriesSpanGaps,
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/resolvers';
+import { resolveSeriesAppearance } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/resolveSeriesAppearance';
 import { resolveSeriesLabelV5 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/resolveSeriesLabel';
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 import {
@@ -78,7 +82,6 @@ export function buildAreaChartConfig({
 	addSeries({
 		builder,
 		spec,
-		axes,
 		scaleKeyOfSeries,
 		builderQueries,
 		series,
@@ -92,7 +95,6 @@ export function buildAreaChartConfig({
 interface AddSeriesArgs {
 	builder: UPlotConfigBuilder;
 	spec: DashboardtypesAreaChartPanelSpecDTO;
-	axes: ResolvedAxis[];
 	/** Each entry's scale key, aligned with `series`. */
 	scaleKeyOfSeries: string[];
 	builderQueries: BuilderQuery[];
@@ -109,41 +111,32 @@ interface AddSeriesArgs {
 function addSeries({
 	builder,
 	spec,
-	axes,
 	scaleKeyOfSeries,
 	builderQueries,
 	series,
 	stepIntervals,
 	isDarkMode,
 }: AddSeriesArgs): void {
-	const chartAppearance = spec.chartAppearance;
-	const appearanceByScale = new Map(
-		axes.map((axis) => [axis.scaleKey, axis.appearance]),
-	);
 	// `customColors` is nullable on the spec; coerce so `addSeries` always gets
 	// a defined record (it dereferences keys without a guard).
 	const colorMapping = spec.legend?.customColors ?? {};
-	const resolvedSpanGaps = chartAppearance?.spanGaps
-		? resolveSpanGaps(chartAppearance.spanGaps)
-		: true;
-	// A numeric spanGaps is a max-gap threshold (seconds); floor it at the step interval so a
-	// sub-step value doesn't break the line at every normal point. Boolean `true` passes through.
 	const minStep = stepIntervals ? minStepInterval(stepIntervals) : undefined;
-	const spanGaps =
-		typeof resolvedSpanGaps === 'number' && minStep !== undefined
-			? Math.max(minStep, resolvedSpanGaps)
-			: resolvedSpanGaps;
-
-	const fillMode = resolveAreaFillMode(chartAppearance?.fillMode);
-	// Null and undefined both mean "kind default", which the chart layer resolves.
-	const fillOpacity = chartAppearance?.fillOpacity ?? undefined;
+	const stackedScaleKeys = resolveStackedScaleKeys(
+		spec.visualization?.stack,
+		spec.axes,
+	);
 
 	series.forEach((s, index) => {
 		const hasSingleValidPoint = hasSingleVisiblePoint(s.values);
 		const baseLabel = getLabelName(s.labels, s.queryName, s.legend);
 		const label = resolveSeriesLabelV5(s, builderQueries, baseLabel);
 		const scaleKey = scaleKeyOfSeries[index];
-		const axisAppearance = appearanceByScale.get(scaleKey);
+		const appearance = resolveSeriesAppearance({
+			appearance: spec.chartAppearance ?? {},
+			queryName: s.queryName,
+			columnKey: resolveSeriesColumnKey(s, builderQueries),
+			isStacked: stackedScaleKeys.has(scaleKey),
+		});
 
 		builder.addSeries({
 			scaleKey,
@@ -152,17 +145,14 @@ function addSeries({
 			drawStyle: hasSingleValidPoint ? DrawStyle.Points : DrawStyle.Line,
 			label,
 			colorMapping,
-			spanGaps,
-			lineStyle: resolveLineStyle(
-				axisAppearance?.lineStyle ?? chartAppearance?.lineStyle,
-			),
-			lineInterpolation: resolveLineInterpolation(
-				axisAppearance?.lineInterpolation ?? chartAppearance?.lineInterpolation,
-			),
-			showPoints: chartAppearance?.showPoints || hasSingleValidPoint,
+			spanGaps: resolveSeriesSpanGaps(appearance.spanGaps, minStep),
+			lineStyle: resolveLineStyle(appearance.lineStyle),
+			lineInterpolation: resolveLineInterpolation(appearance.lineInterpolation),
+			showPoints: appearance.showPoints || hasSingleValidPoint,
 			pointSize: DEFAULT_POINT_SIZE,
-			fillMode,
-			fillOpacity,
+			fillMode: resolveAreaFillMode(appearance.fillMode),
+			// Null and undefined both mean "kind default", which the chart layer resolves.
+			fillOpacity: appearance.fillOpacity ?? undefined,
 			isDarkMode,
 			metric: s.labels,
 			partialTimestamps: getPartialTimestamps(s.values),

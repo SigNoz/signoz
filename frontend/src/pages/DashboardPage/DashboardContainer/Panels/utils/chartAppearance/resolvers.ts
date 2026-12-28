@@ -88,6 +88,20 @@ export function resolveSpanGaps(
 	return Number.isFinite(seconds) && seconds > 0 ? seconds : true;
 }
 
+/**
+ * A series's `spanGaps` for the chart. A numeric one is a max gap in seconds, floored at the
+ * step interval so a sub-step value doesn't break the line at every normal point.
+ */
+export function resolveSeriesSpanGaps(
+	spanGaps: DashboardtypesSpanGapsDTO | undefined,
+	minStep: number | undefined,
+): boolean | number {
+	const resolved = spanGaps ? resolveSpanGaps(spanGaps) : true;
+	return typeof resolved === 'number' && minStep !== undefined
+		? Math.max(minStep, resolved)
+		: resolved;
+}
+
 /** Legend position; missing/unknown falls back to `BOTTOM` (chart default, V1 parity). */
 export function resolveLegendPosition(
 	position: DashboardtypesLegendPositionDTO | undefined,

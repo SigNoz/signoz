@@ -1,6 +1,5 @@
 import type {
 	DashboardtypesAxesDTO,
-	DashboardtypesAxisChartAppearanceDTO,
 	DashboardtypesAxisThresholdDTO,
 	DashboardtypesPrecisionOptionDTO,
 } from 'api/generated/services/sigNoz.schemas';
@@ -29,8 +28,6 @@ export interface ResolvedAxis {
 	 * on it; an axis with neither series nor thresholds has nothing to show.
 	 */
 	show: boolean;
-	/** Secondary axes only: set fields override the panel's chart appearance. */
-	appearance?: DashboardtypesAxisChartAppearanceDTO;
 	/** Decimals for this axis's ticks and tooltip rows. */
 	decimalPrecision?: PrecisionOption;
 }
