@@ -8218,18 +8218,19 @@ components:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
           description: The field to parse; with an empty name, the whole context.
-            Defaults to the whole body.
         parseTo:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
           description: The field the captures are written under; with an empty name,
-            the whole context. Defaults to attributes.
+            the whole context.
         pattern:
           allOf:
           - $ref: '#/components/schemas/LogpipelinetypesGrokPattern'
           description: The grok pattern. Each named capture becomes a field.
       required:
       - pattern
+      - parseFrom
+      - parseTo
       type: object
     LogpipelinetypesGrokPattern:
       format: grok
@@ -8258,15 +8259,17 @@ components:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
           description: The field to parse; with an empty name, the whole context.
-            Defaults to the whole body.
         parseTo:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
           description: The field the parsed keys are written under; with an empty
-            name, the whole context. Defaults to attributes.
+            name, the whole context.
         pathPrefix:
           description: With flattening and paths, a prefix for every key.
           type: string
+      required:
+      - parseFrom
+      - parseTo
       type: object
     LogpipelinetypesListableLogPipeline:
       properties:
@@ -8640,12 +8643,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
           description: The field to parse; with an empty name, the whole context.
-            Defaults to the whole body.
         parseTo:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
           description: The field the captures are written under; with an empty name,
-            the whole context. Defaults to attributes.
+            the whole context.
         regex:
           allOf:
           - $ref: '#/components/schemas/LogpipelinetypesRegex'
@@ -8653,6 +8655,8 @@ components:
             becomes a field.
       required:
       - regex
+      - parseFrom
+      - parseTo
       type: object
     LogpipelinetypesRemoveSpec:
       properties:
