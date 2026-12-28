@@ -2,10 +2,8 @@ import { useCallback } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { useDispatch } from 'react-redux';
 import { QueryParams } from 'constants/query';
-import useUrlQuery from 'hooks/useUrlQuery';
 import GetMinMax from 'lib/getMinMax';
-import { navigate } from 'lib/router/navigation';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { getCurrentLocation, navigate } from 'lib/router/navigation';
 import { UpdateTimeInterval } from 'store/actions';
 
 import type { UseDurationHeatmapDragSelectReturn } from './types';
@@ -13,8 +11,6 @@ import type { UseDurationHeatmapDragSelectReturn } from './types';
 /** A drag across the grid zooms the explorer to the dragged time range. */
 export function useDurationHeatmapDragSelect(): UseDurationHeatmapDragSelectReturn {
 	const dispatch = useDispatch();
-	const urlQuery = useUrlQuery();
-	const location = useAppLocation();
 
 	const onDragSelect = useCallback(
 		(start: number, end: number): void => {
@@ -30,12 +26,14 @@ export function useDurationHeatmapDragSelect(): UseDurationHeatmapDragSelectRetu
 				startTimestamp,
 				endTimestamp,
 			]);
+			const { pathname, search } = getCurrentLocation();
+			const urlQuery = new URLSearchParams(search);
 			urlQuery.set(QueryParams.startTime, minTime.toString());
 			urlQuery.set(QueryParams.endTime, maxTime.toString());
 			urlQuery.delete(QueryParams.relativeTime);
-			navigate(`${location.pathname}?${urlQuery.toString()}`);
+			navigate(`${pathname}?${urlQuery.toString()}`);
 		},
-		[dispatch, location.pathname, urlQuery],
+		[dispatch],
 	);
 
 	return { onDragSelect };

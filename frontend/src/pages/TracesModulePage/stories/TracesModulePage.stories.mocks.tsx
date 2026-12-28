@@ -394,7 +394,7 @@ export const tracesMocks = defineStoryMocks({
 			}
 			if (values.durationHeatmap === 'error') {
 				return res(
-					ctx.status(500),
+					ctx.status(400),
 					ctx.json({ status: 'error', error: 'storybook heatmap failure' }),
 				);
 			}

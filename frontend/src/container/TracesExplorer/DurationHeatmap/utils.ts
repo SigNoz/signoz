@@ -1,3 +1,4 @@
+import type { Querybuildertypesv5TimeSeriesDataDTO } from 'api/generated/services/sigNoz.schemas';
 import { REQUEST_TYPES } from 'api/v5/queryRange/constants';
 import type {
 	IBuilderQuery,
@@ -94,7 +95,7 @@ const isTimeSeriesData = (result: QueryRangeResult): result is TimeSeriesData =>
 
 export function getHeatmapResults(
 	response: QueryRangeResponseV5 | undefined,
-): TimeSeriesData[] {
+): Querybuildertypesv5TimeSeriesDataDTO[] {
 	if (response?.type !== REQUEST_TYPES.HEATMAP) {
 		return [];
 	}

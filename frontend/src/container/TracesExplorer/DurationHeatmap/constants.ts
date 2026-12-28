@@ -7,10 +7,6 @@ export const DURATION_FIELD = 'duration_nano';
 
 export const DURATION_HEATMAP_ID = 'traces-duration-heatmap';
 
-export const DURATION_HEATMAP_UNIT = 'ns';
-
-export const DURATION_HEATMAP_BUCKET_LABEL = `Traces · ${DURATION_FIELD}`;
-
 /** The backend widens it where a long range would carry too many columns. */
 export const DURATION_HEATMAP_STEP_SECONDS = 60;
 

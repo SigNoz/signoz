@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { useGetExplorerQueryRange } from 'hooks/queryBuilder/useGetExplorerQueryRange';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
@@ -7,6 +9,8 @@ import {
 	prepareHeatmapData,
 	resolveHeatmapStep,
 } from 'lib/visualization/charts/Heatmap/prepareHeatmapData';
+
+import type { AppState } from 'store/reducers';
 
 import type { UseDurationHeatmapReturn } from './types';
 import {
@@ -17,6 +21,9 @@ import {
 
 export function useDurationHeatmap(): UseDurationHeatmapReturn {
 	const { stagedQuery } = useQueryBuilder();
+	const isTimeRangeLoading = useSelector<AppState, boolean>(
+		(state) => state.globalTime.loading,
+	);
 
 	const query = useMemo(
 		() => getDurationHeatmapQuery(stagedQuery),
@@ -26,7 +33,7 @@ export function useDurationHeatmap(): UseDurationHeatmapReturn {
 	const { data, isLoading, isError } = useGetExplorerQueryRange(
 		query,
 		PANEL_TYPES.HEATMAP,
-		{ enabled: !!query },
+		{ enabled: !!query && !isTimeRangeLoading },
 	);
 
 	const { buckets, series, queryName } = useMemo(
@@ -64,7 +71,7 @@ export function useDurationHeatmap(): UseDurationHeatmapReturn {
 		step,
 		minTimeScale,
 		maxTimeScale,
-		isLoading,
+		isLoading: isLoading || !stagedQuery || isTimeRangeLoading,
 		isError,
 		emptyMessage: getDurationHeatmapEmptyMessage(stagedQuery),
 	};

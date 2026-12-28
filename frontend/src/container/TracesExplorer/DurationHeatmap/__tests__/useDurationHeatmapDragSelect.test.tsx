@@ -1,5 +1,5 @@
 import { QueryParams } from 'constants/query';
-import { getCurrentLocation } from 'lib/router/navigation';
+import { getCurrentLocation, navigate } from 'lib/router/navigation';
 import { UpdateTimeInterval } from 'store/actions';
 import { act, AllTheProviders, renderHook } from 'tests/test-utils';
 
@@ -47,6 +47,17 @@ describe('useDurationHeatmapDragSelect', () => {
 		expect(searchParams().get(QueryParams.startTime)).toBe(String(600_000 * 1e6));
 		expect(searchParams().get(QueryParams.endTime)).toBe(String(720_000 * 1e6));
 		expect(searchParams().get(QueryParams.relativeTime)).toBeNull();
+	});
+
+	it('keeps the same handler when the url changes', () => {
+		const { result } = renderDragSelect();
+		const { onDragSelect } = result.current;
+
+		act(() => {
+			navigate('/traces-explorer?relativeTime=30m&spanId=abc');
+		});
+
+		expect(result.current.onDragSelect).toBe(onDragSelect);
 	});
 
 	it('keeps the time range when the drag spans no time', () => {

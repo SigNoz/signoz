@@ -1,4 +1,5 @@
 import { LOCALSTORAGE } from 'constants/localStorage';
+import { DURATION_HEATMAP_ID } from 'container/TracesExplorer/DurationHeatmap/constants';
 import { rest, server } from 'mocks-server/server';
 import {
 	NO_DELAY_USER_EVENT,
@@ -185,9 +186,7 @@ describe('Traces ListView - Duration heatmap', () => {
 	it('is off by default', () => {
 		renderListView();
 
-		expect(
-			screen.queryByTestId('traces-duration-heatmap'),
-		).not.toBeInTheDocument();
+		expect(screen.queryByTestId(DURATION_HEATMAP_ID)).not.toBeInTheDocument();
 	});
 
 	it('turns on and remembers it', async () => {
@@ -197,10 +196,24 @@ describe('Traces ListView - Duration heatmap', () => {
 		await user.click(screen.getByTestId('traces-duration-heatmap-toggle'));
 
 		await expect(
-			screen.findByTestId('traces-duration-heatmap'),
+			screen.findByTestId(DURATION_HEATMAP_ID),
 		).resolves.toBeInTheDocument();
 		expect(localStorage.getItem(LOCALSTORAGE.SHOW_TRACES_DURATION_HEATMAP)).toBe(
 			'true',
+		);
+	});
+
+	it('turns off and remembers it', async () => {
+		localStorage.setItem(LOCALSTORAGE.SHOW_TRACES_DURATION_HEATMAP, 'true');
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderListView();
+		await screen.findByTestId(DURATION_HEATMAP_ID);
+
+		await user.click(screen.getByTestId('traces-duration-heatmap-toggle'));
+
+		expect(screen.queryByTestId(DURATION_HEATMAP_ID)).not.toBeInTheDocument();
+		expect(localStorage.getItem(LOCALSTORAGE.SHOW_TRACES_DURATION_HEATMAP)).toBe(
+			'false',
 		);
 	});
 
@@ -209,7 +222,7 @@ describe('Traces ListView - Duration heatmap', () => {
 		renderListView();
 
 		await expect(
-			screen.findByTestId('traces-duration-heatmap'),
+			screen.findByTestId(DURATION_HEATMAP_ID),
 		).resolves.toBeInTheDocument();
 	});
 });

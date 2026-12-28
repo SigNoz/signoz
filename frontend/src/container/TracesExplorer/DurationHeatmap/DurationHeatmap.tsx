@@ -6,11 +6,7 @@ import { useResizeObserver } from 'hooks/useDimensions';
 import Heatmap from 'lib/visualization/charts/Heatmap/Heatmap';
 import { useTimezone } from 'providers/Timezone';
 
-import {
-	DURATION_HEATMAP_BUCKET_LABEL,
-	DURATION_HEATMAP_ID,
-	DURATION_HEATMAP_UNIT,
-} from './constants';
+import { DURATION_FIELD, DURATION_HEATMAP_ID } from './constants';
 import { useDurationHeatmap } from './useDurationHeatmap';
 import { useDurationHeatmapDragSelect } from './useDurationHeatmapDragSelect';
 
@@ -70,8 +66,8 @@ function DurationHeatmap(): JSX.Element {
 						buckets={buckets}
 						series={series}
 						step={step}
-						yAxisUnit={DURATION_HEATMAP_UNIT}
-						bucketLabel={DURATION_HEATMAP_BUCKET_LABEL}
+						yAxisUnit="ns"
+						bucketLabel={`Traces · ${DURATION_FIELD}`}
 						showLegend={false}
 						timezone={timezone}
 						isDarkMode={isDarkMode}
