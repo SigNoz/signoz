@@ -255,7 +255,7 @@ describe('Tooltip utils', () => {
 		it('formats each series in its own scale unit, falling back to the panel unit', () => {
 			const data: AlignedData = [[0], [10], [20], [30]];
 			const series = createSeriesConfig();
-			series[2] = { ...series[2], scale: 'y:lat' } as Series;
+			series[2] = { ...series[2], scale: 'y:lat' };
 			const u = createUPlotInstance();
 
 			buildTooltipContent({
@@ -280,7 +280,7 @@ describe('Tooltip utils', () => {
 		it('keeps a series on a unitless scale unitless instead of taking the panel unit', () => {
 			const data: AlignedData = [[0], [10], [20], [30]];
 			const series = createSeriesConfig();
-			series[2] = { ...series[2], scale: 'y:count' } as Series;
+			series[2] = { ...series[2], scale: 'y:count' };
 
 			buildTooltipContent({
 				data,
@@ -302,12 +302,12 @@ describe('Tooltip utils', () => {
 
 		it('groups rows by axis in axis order before sorting them by value', () => {
 			const data: AlignedData = [[0], [10], [90], [30]];
-			const series = [
+			const series: Series[] = [
 				{ label: 'x', show: true },
 				{ label: 'A', show: true, scale: 'y' },
 				{ label: 'B', show: true, scale: 'y:lat' },
 				{ label: 'C', show: true, scale: 'y' },
-			] as Series[];
+			];
 			const uPlotInstance: Partial<uPlot> = {
 				axes: [{ scale: 'x' }, { scale: 'y' }, { scale: 'y:lat' }],
 			};
@@ -344,11 +344,11 @@ describe('Tooltip utils', () => {
 		});
 
 		it('numbers unlabelled secondary axes that share a unit', () => {
-			const series = [
+			const series: Series[] = [
 				{ label: 'x', show: true },
 				{ label: 'A', show: true, scale: 'y:a' },
 				{ label: 'B', show: true, scale: 'y:b' },
-			] as Series[];
+			];
 			const uPlotInstance: Partial<uPlot> = {
 				axes: [{ scale: 'x' }, { scale: 'y:a' }, { scale: 'y:b' }],
 			};
@@ -370,11 +370,11 @@ describe('Tooltip utils', () => {
 		});
 
 		it('keeps a synced row with no data under its own axis', () => {
-			const series = [
+			const series: Series[] = [
 				{ label: 'x', show: true },
 				{ label: 'A', show: true, scale: 'y' },
 				{ label: 'B', show: true, scale: 'y:lat' },
-			] as Series[];
+			];
 			const uPlotInstance: Partial<uPlot> = {
 				axes: [{ scale: 'x' }, { scale: 'y' }, { scale: 'y:lat' }],
 			};
