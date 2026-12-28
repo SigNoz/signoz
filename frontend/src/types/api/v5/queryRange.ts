@@ -17,6 +17,7 @@ export type RequestType =
 	| 'trace'
 	| 'raw'
 	| 'distribution'
+	| 'heatmap'
 	| '';
 
 export type QueryType =
