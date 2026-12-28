@@ -15,10 +15,10 @@ func TestTraceParserSpec(t *testing.T) {
 		errMsg string
 	}{
 		{name: "ValidAll", spec: `{"traceId": {"parseFrom": {"name": "trace_id", "fieldContext": "attribute"}}, "spanId": {"parseFrom": {"name": "span_id", "fieldContext": "attribute"}}, "traceFlags": {"parseFrom": {"name": "flags", "fieldContext": "attribute"}}}`},
-		{name: "ValidTraceId", spec: `{"traceId": {"parseFrom": {"name": "trace_id", "fieldContext": "attribute"}}}`},
+		{name: "ValidTraceId", spec: `{"traceId": {"parseFrom": {"name": "trace_id", "fieldContext": "attribute"}}, "spanId": null, "traceFlags": null}`},
 		{name: "InvalidSpanId", spec: `{"spanId": {"parseFrom": {"name": "span", "fieldContext": "scope"}}}`, errMsg: "spanId.parseFrom.fieldContext: must be resource, attribute or body"},
 		{name: "MissingParseFrom", spec: `{"traceId": {}}`, errMsg: "traceId.parseFrom.name: is required"},
-		{name: "None", spec: `{}`, errMsg: "traceId: at least one of traceId, spanId and traceFlags must be set"},
+		{name: "None", spec: `{"traceId": null, "spanId": null, "traceFlags": null}`, errMsg: "traceId: at least one of traceId, spanId and traceFlags must be set"},
 	}
 
 	for _, testCase := range testCases {

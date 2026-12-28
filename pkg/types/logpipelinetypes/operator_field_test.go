@@ -162,7 +162,8 @@ func TestSeverityMappingValidate(t *testing.T) {
 		mapping SeverityMapping
 		errMsg  string
 	}{
-		{name: "Nil"},
+		{name: "Nil", errMsg: "is required"},
+		{name: "Empty", mapping: SeverityMapping{}},
 		{name: "AllLevels", mapping: SeverityMapping{"trace": {"t"}, "debug": {"d"}, "info": {"i"}, "warn": {"w"}, "error": {"e"}, "fatal": {"f"}}},
 		{name: "UnknownLevel", mapping: SeverityMapping{"critical": {"crit"}}, errMsg: `"critical" is not a severity level`},
 		{name: "UppercaseLevel", mapping: SeverityMapping{"ERROR": {"E"}}, errMsg: `"ERROR" is not a severity level`},
@@ -186,7 +187,8 @@ func TestJSONMappingValidate(t *testing.T) {
 		mapping JSONMapping
 		errMsg  string
 	}{
-		{name: "Nil"},
+		{name: "Nil", errMsg: "is required"},
+		{name: "Empty", mapping: JSONMapping{}},
 		{name: "KnownKeys", mapping: JSONMapping{"host": {"hostname"}, "message": {"msg", "log"}}},
 		{name: "UnknownKey", mapping: JSONMapping{"colour": {"c"}}, errMsg: `"colour" is not a mapping key`},
 	}

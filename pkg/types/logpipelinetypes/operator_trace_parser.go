@@ -3,9 +3,9 @@ package logpipelinetypes
 import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 
 type TraceParserSpec struct {
-	TraceID    *TraceField `json:"traceId" description:"Where the trace id is read from."`
-	SpanID     *TraceField `json:"spanId" description:"Where the span id is read from."`
-	TraceFlags *TraceField `json:"traceFlags" description:"Where the trace flags are read from."`
+	TraceID    *TraceField `json:"traceId" required:"true" nullable:"true" description:"Where the trace id is read from, or null to skip."`
+	SpanID     *TraceField `json:"spanId" required:"true" nullable:"true" description:"Where the span id is read from, or null to skip."`
+	TraceFlags *TraceField `json:"traceFlags" required:"true" nullable:"true" description:"Where the trace flags are read from, or null to skip."`
 }
 
 type TraceField struct {

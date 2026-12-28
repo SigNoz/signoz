@@ -15,6 +15,9 @@ func TestSeverityParserSpec(t *testing.T) {
 		errMsg string
 	}{
 		{name: "Valid", spec: `{"parseFrom": {"name": "level", "fieldContext": "attribute"}, "mapping": {"error": ["E", "err"]}, "overwriteText": true}`},
+		{name: "ValidEmptyMapping", spec: `{"parseFrom": {"name": "level", "fieldContext": "attribute"}, "mapping": {}}`},
+		{name: "MissingMapping", spec: `{"parseFrom": {"name": "level", "fieldContext": "attribute"}}`, errMsg: "mapping: is required"},
+		{name: "NullMapping", spec: `{"parseFrom": {"name": "level", "fieldContext": "attribute"}, "mapping": null}`, errMsg: "mapping: is required"},
 		{name: "UnknownLevel", spec: `{"parseFrom": {"name": "level", "fieldContext": "attribute"}, "mapping": {"critical": ["crit"]}}`, errMsg: `mapping: "critical" is not a severity level; use one of trace, debug, info, warn, error, fatal`},
 		{name: "MissingParseFrom", spec: `{}`, errMsg: "parseFrom.name: is required"},
 	}

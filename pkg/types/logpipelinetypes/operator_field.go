@@ -138,6 +138,10 @@ func (layout TimeLayout) Validate(layoutType TimeLayoutType) error {
 }
 
 func (mapping SeverityMapping) Validate() error {
+	if mapping == nil {
+		return newInvalidInputf("is required")
+	}
+
 	for _, level := range slices.Sorted(maps.Keys(mapping)) {
 		if !slices.Contains(severityLevels, level) {
 			return newInvalidInputf("%q is not a severity level; use one of %s", level, strings.Join(severityLevels, ", "))
@@ -148,6 +152,10 @@ func (mapping SeverityMapping) Validate() error {
 }
 
 func (mapping JSONMapping) Validate() error {
+	if mapping == nil {
+		return newInvalidInputf("is required")
+	}
+
 	for _, key := range slices.Sorted(maps.Keys(mapping)) {
 		if !slices.Contains(jsonMappingKeys, key) {
 			return newInvalidInputf("%q is not a mapping key; use one of %s", key, strings.Join(jsonMappingKeys, ", "))

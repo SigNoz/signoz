@@ -8,7 +8,7 @@ type JSONParserSpec struct {
 	EnableFlattening bool                             `json:"enableFlattening" description:"Flattens nested objects into dotted keys."`
 	EnablePaths      bool                             `json:"enablePaths" description:"With flattening, names each key by its full path."`
 	PathPrefix       string                           `json:"pathPrefix" description:"With flattening and paths, a prefix for every key."`
-	Mapping          JSONMapping                      `json:"mapping" description:"Well-known fields (host, service, environment, severity, trace_id, span_id, trace_flags, message) and the JSON keys they are read from, in priority order."`
+	Mapping          JSONMapping                      `json:"mapping" required:"true" description:"Well-known fields (host, service, environment, severity, trace_id, span_id, trace_flags, message) and the JSON keys they are read from, in priority order."`
 }
 
 func (spec JSONParserSpec) Validate() error {
