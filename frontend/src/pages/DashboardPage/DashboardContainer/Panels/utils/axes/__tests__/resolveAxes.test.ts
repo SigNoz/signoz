@@ -1,6 +1,5 @@
 import {
 	DashboardtypesAxisSideDTO,
-	DashboardtypesLineStyleDTO,
 	DashboardtypesPrecisionOptionDTO,
 	DashboardtypesSecondaryAxisSideDTO,
 } from 'api/generated/services/sigNoz.schemas';
@@ -23,7 +22,6 @@ const secondary = [
 		side: DashboardtypesSecondaryAxisSideDTO.right,
 		softMax: 1000,
 		series: ['B', 'C.p99(duration_ms)'],
-		chartAppearance: { lineStyle: DashboardtypesLineStyleDTO.dashed },
 	}),
 	secondaryAxisOf({
 		id: 'pct',
@@ -125,7 +123,7 @@ describe('resolveAxes', () => {
 		expect(lat.show).toBe(true);
 	});
 
-	it('derives one axis per secondary entry, keyed by id, with its own side, scale and appearance', () => {
+	it('derives one axis per secondary entry, keyed by id, with its own side and scale', () => {
 		const [, lat, pct] = resolveAxes({
 			axes: axesOf({ side: DashboardtypesAxisSideDTO.right, secondary }),
 			usedScaleKeys: PRIMARY_ONLY,
@@ -137,7 +135,6 @@ describe('resolveAxes', () => {
 			side: 1,
 			softMax: 1000,
 			isLogScale: false,
-			appearance: { lineStyle: DashboardtypesLineStyleDTO.dashed },
 		});
 		expect(pct).toMatchObject({
 			scaleKey: 'y:pct',
@@ -145,7 +142,6 @@ describe('resolveAxes', () => {
 			side: 1,
 			isLogScale: true,
 		});
-		expect(pct).not.toHaveProperty('appearance');
 	});
 
 	it('places each threshold on the axis it names and drops one naming no axis', () => {

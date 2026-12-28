@@ -1,6 +1,6 @@
 import type { DashboardtypesBarChartPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import { resolvePanelAxes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/resolvePanelAxes';
-import { setSecondaryStackModes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/setSecondaryStackModes';
+import { setSecondaryStackModes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/stackModes';
 import {
 	buildBaseConfig,
 	type TimeAxisChromeArgs,

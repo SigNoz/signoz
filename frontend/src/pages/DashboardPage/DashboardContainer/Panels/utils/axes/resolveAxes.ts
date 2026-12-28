@@ -95,7 +95,6 @@ export function resolveAxes({
 				thresholds,
 				hasSeries,
 				show: hasSeries || thresholds.length > 0,
-				...(axis.chartAppearance && { appearance: axis.chartAppearance }),
 				...(decimalPrecision !== undefined && { decimalPrecision }),
 			};
 		}),
@@ -116,9 +115,27 @@ export function buildScaleKeyByColumnKey(
 }
 
 /**
- * The scale a flattened series is drawn on. Its column key is the one Table's
- * `columnUnits` uses (`A`, `A.p99(duration_nano)`, `F1`); a key no secondary
- * axis names, or that the queries no longer produce, lands on the primary axis.
+ * The key axes and per-query overrides name a series by, the one Table's
+ * `columnUnits` uses: `A`, `A.p99(duration_nano)`, `F1`.
+ */
+export function resolveSeriesColumnKey(
+	series: PanelSeries,
+	builderQueries: BuilderQuery[],
+): string {
+	const query = builderQueries.find((q) => q.name === series.queryName);
+	const aggregations = query?.aggregations?.map((aggregation) => ({
+		expression: 'expression' in aggregation ? (aggregation.expression ?? '') : '',
+	}));
+	return getAggregationColumnKey(
+		series.queryName,
+		aggregations,
+		series.aggregation.index,
+	);
+}
+
+/**
+ * The scale a flattened series is drawn on. A column key no secondary axis names,
+ * or that the queries no longer produce, lands on the primary axis.
  */
 export function resolveSeriesScaleKey(
 	series: PanelSeries,
@@ -128,15 +145,7 @@ export function resolveSeriesScaleKey(
 	if (scaleKeyByColumnKey.size === 0) {
 		return PRIMARY_SCALE_KEY;
 	}
-	const query = builderQueries.find((q) => q.name === series.queryName);
-	const aggregations = query?.aggregations?.map((aggregation) => ({
-		expression: 'expression' in aggregation ? (aggregation.expression ?? '') : '',
-	}));
-	const columnKey = getAggregationColumnKey(
-		series.queryName,
-		aggregations,
-		series.aggregation.index,
-	);
+	const columnKey = resolveSeriesColumnKey(series, builderQueries);
 	return scaleKeyByColumnKey.get(columnKey) ?? PRIMARY_SCALE_KEY;
 }
 

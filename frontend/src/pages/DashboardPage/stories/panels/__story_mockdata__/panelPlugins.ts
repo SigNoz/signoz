@@ -73,7 +73,7 @@ const timeSeriesQueries = (secondaryAxes = 0): DashboardtypesQueryDTO[] => [
 	),
 ];
 
-/** The first secondary axis carries the log toggle, a label, one decimal and a stepped line. */
+/** The first secondary axis carries the log toggle, a label and one decimal. */
 const secondaryAxes = (args: PanelArgs): DashboardtypesSecondaryAxisDTO[] =>
 	SECONDARY_AXES.slice(0, args.secondaryAxes).map((axis, index) => ({
 		id: axis.id,
@@ -85,7 +85,6 @@ const secondaryAxes = (args: PanelArgs): DashboardtypesSecondaryAxisDTO[] =>
 		...(index === 0 && {
 			label: axis.legend,
 			decimalPrecision: DashboardtypesPrecisionOptionDTO.NUMBER_1,
-			chartAppearance: { lineInterpolation: LineInterpolation.step_after },
 		}),
 	}));
 
@@ -114,6 +113,13 @@ export const panelShape = (args: PanelArgs): PanelShape => {
 			args.spanGaps === 'break-10m'
 				? { fillOnlyBelow: true, fillLessThan: '10m' }
 				: { fillOnlyBelow: false },
+		...(args.secondaryAxes > 0 && {
+			queries: {
+				[SECONDARY_AXES[0].query]: {
+					lineInterpolation: LineInterpolation.step_after,
+				},
+			},
+		}),
 	};
 
 	switch (args.kind) {
