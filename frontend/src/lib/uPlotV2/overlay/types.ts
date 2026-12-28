@@ -82,7 +82,6 @@ export interface PositionedPoint<T> {
 	key: string;
 	value: number;
 	px: number;
-	color?: string;
 	data: T;
 }
 
