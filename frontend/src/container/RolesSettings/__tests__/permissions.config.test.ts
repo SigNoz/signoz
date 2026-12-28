@@ -75,3 +75,30 @@ describe('deployment-host permissions in the roles editor', () => {
 		]);
 	});
 });
+
+describe('field permissions in the roles editor', () => {
+	it.each([
+		['logs-field', 'Log Fields'],
+		['traces-field', 'Trace Fields'],
+		['metrics-field', 'Metric Fields'],
+		['audit-logs-field', 'Audit Log Fields'],
+		['meter-metrics-field', 'Meter Metric Fields'],
+	] as const)('lists %s as %s', (resource, label) => {
+		expect(RESOURCE_ORDER).toContain(resource);
+		expect(getResourcePanel(resource).label).toBe(label);
+		expect(getResourceVerbs(resource)).toContain('read');
+	});
+
+	it('offers only list, read and update for the audit and meter field kinds', () => {
+		expect([...getResourceVerbs('audit-logs-field')].sort()).toStrictEqual([
+			'list',
+			'read',
+			'update',
+		]);
+		expect([...getResourceVerbs('meter-metrics-field')].sort()).toStrictEqual([
+			'list',
+			'read',
+			'update',
+		]);
+	});
+});

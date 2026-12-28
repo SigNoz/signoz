@@ -249,6 +249,43 @@ export const RESOURCE_PANELS: Record<AuthZResource, ResourcePanelConfig> = {
 		selectorPlaceholder: 'Type * to cover the workspace URLs',
 		docsAnchor: 'deployment-host',
 	},
+	'logs-field': {
+		label: 'Log Fields',
+		description:
+			'Field keys and values of logs, as offered in filters and dashboard variables.',
+		icon: Logs,
+		selectorPlaceholder: 'Type * to cover all log fields',
+		docsAnchor: 'logs-field',
+	},
+	'traces-field': {
+		label: 'Trace Fields',
+		description:
+			'Field keys and values of traces, as offered in filters and dashboard variables.',
+		icon: DraftingCompass,
+		selectorPlaceholder: 'Type * to cover all trace fields',
+		docsAnchor: 'traces-field',
+	},
+	'metrics-field': {
+		label: 'Metric Fields',
+		description: 'Metric names, metadata, and attribute keys and values.',
+		icon: ChartLine,
+		selectorPlaceholder: 'Type * to cover all metric fields',
+		docsAnchor: 'metrics-field',
+	},
+	'audit-logs-field': {
+		label: 'Audit Log Fields',
+		description: 'Field keys and values of audit logs.',
+		icon: FileLock,
+		selectorPlaceholder: 'Type * to cover all audit log fields',
+		docsAnchor: 'audit-logs-field',
+	},
+	'meter-metrics-field': {
+		label: 'Meter Metric Fields',
+		description: 'Field keys and values of usage metering data.',
+		icon: Gauge,
+		selectorPlaceholder: 'Type * to cover all meter metric fields',
+		docsAnchor: 'meter-metrics-field',
+	},
 	organization: {
 		label: 'Organization',
 		description: 'The workspace organization and its display name.',
