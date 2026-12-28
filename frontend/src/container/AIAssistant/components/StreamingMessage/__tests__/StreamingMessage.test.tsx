@@ -49,4 +49,24 @@ describe('StreamingMessage — summarizing earlier messages', () => {
 		expect(screen.getByTestId('ai-compacting-status')).toBeInTheDocument();
 		expect(screen.queryByTestId('ai-typing-dots')).not.toBeInTheDocument();
 	});
+
+	it('announces the status in a region that exists before it starts', () => {
+		const { rerender } = render(
+			<StreamingMessage conversationId="conv-1" events={[]} status="running" />,
+		);
+		const region = screen.getByTestId('ai-compacting-announcement');
+		expect(region).toBeEmptyDOMElement();
+
+		rerender(
+			<StreamingMessage
+				conversationId="conv-1"
+				events={[]}
+				status="running"
+				isCompacting
+			/>,
+		);
+
+		expect(screen.getByTestId('ai-compacting-announcement')).toBe(region);
+		expect(region).toHaveTextContent(COMPACTING_LABEL);
+	});
 });

@@ -203,7 +203,11 @@ export default function StreamingMessage({
 						groups[groups.length - 1]?.kind === 'steering' && <TypingDots />}
 
 					{isCompacting && (
-						<div className={styles.statusStep} data-testid="ai-compacting-status">
+						<div
+							className={styles.statusStep}
+							data-testid="ai-compacting-status"
+							aria-hidden
+						>
 							<ActivityStep title={COMPACTING_LABEL} isLive />
 						</div>
 					)}
@@ -222,6 +226,10 @@ export default function StreamingMessage({
 						/>
 					)}
 				</div>
+				{/* Always mounted: screen readers announce only changes inside an existing region. */}
+				<output className={styles.srOnly} data-testid="ai-compacting-announcement">
+					{isCompacting && COMPACTING_LABEL}
+				</output>
 			</div>
 		</div>
 	);
