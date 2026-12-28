@@ -161,6 +161,7 @@ export default function ConversationView({
 				<div className={inputWrapperClass}>
 					<ChatInput
 						key={conversationId}
+						conversationId={conversationId}
 						onSend={handleSend}
 						disabled
 						disabledTooltip="Wait for the conversation to load"
@@ -190,6 +191,7 @@ export default function ConversationView({
 			<div className={inputWrapperClass}>
 				<ChatInput
 					key={conversationId}
+					conversationId={conversationId}
 					onSend={handleSend}
 					onCancel={handleCancel}
 					disabled={inputDisabled}
