@@ -10,6 +10,7 @@ import { panelEditorMocks } from '../PanelEditorPage.stories.mocks';
 import {
 	addSecondaryAxis,
 	addTooManyAxes,
+	bindEverySeries,
 	editPrimaryAxis,
 	keepSecondaryAxis,
 	leaveEditedAxis,
@@ -116,6 +117,11 @@ export const AxesSameUnitHint: Story = {
 /** More axes than the plot has room for. */
 export const AxesTooManyHint: Story = {
 	play: addTooManyAxes,
+};
+
+/** Every series is on a secondary axis, so there is none left to add another for. */
+export const AxesEverySeriesBound: Story = {
+	play: bindEverySeries,
 };
 
 /** The primary axis opened from its card, in the same form. */

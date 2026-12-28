@@ -90,12 +90,12 @@ function AxisPane({
 					type="button"
 					variant="ghost"
 					color="secondary"
-					prefix={<ArrowLeft size={14} />}
+					icon
 					aria-label="Back without saving"
 					testId="axis-pane-back"
 					onClick={handleBack}
 				>
-					Back
+					<ArrowLeft size={14} />
 				</Button>
 				<Typography
 					variant="paragraph"

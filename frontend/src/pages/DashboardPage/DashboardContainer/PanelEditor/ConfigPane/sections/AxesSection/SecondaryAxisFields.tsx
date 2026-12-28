@@ -198,11 +198,8 @@ function SecondaryAxisFields({
 			</SettingsSection>
 
 			{panelAppearance && (
-				<SettingsSection
-					defaultOpen
-					title={SECTION_METADATA[SectionKind.ChartAppearance].title}
-				>
-					<ConfigField label="Line">
+				<SettingsSection defaultOpen title="Series style">
+					<ConfigField label="Line" help="Applies to every series on this axis.">
 						<ConfigTiles
 							testId={`${testId}-line-style`}
 							aria-label={`Secondary axis ${index + 1} line style`}

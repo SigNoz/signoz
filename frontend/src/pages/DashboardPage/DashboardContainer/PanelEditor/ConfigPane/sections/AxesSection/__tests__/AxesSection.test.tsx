@@ -10,7 +10,7 @@ import {
 } from 'tests/test-utils';
 
 import AxesSection from '../AxesSection';
-import { SAME_UNIT_LABEL_HINT } from '../options';
+import { ALL_SERIES_BOUND_HINT, SAME_UNIT_LABEL_HINT } from '../options';
 
 type AxesSectionProps = ComponentProps<typeof AxesSection>;
 
@@ -219,6 +219,30 @@ describe('AxesSection', () => {
 		);
 		expect(screen.getByTestId('secondary-axis-view-0')).toHaveTextContent('A');
 	});
+
+	it.each([
+		{ name: 'every series is bound', keys: ['A'], disabled: true },
+		{ name: 'the primary axis has a series', keys: ['A', 'B'], disabled: false },
+		{ name: 'the series keys are unknown', keys: [], disabled: false },
+	])(
+		'add axis is disabled: $disabled when $name',
+		async ({ keys, disabled }) => {
+			const { user, onChange } = setup(
+				{ secondary: true },
+				{
+					value: { secondary: [secondaryAxisOf({ id: 'a', series: ['A'] })] },
+					valueColumnKeys: keys,
+				},
+			);
+
+			await user.click(screen.getByTestId('panel-editor-v2-add-axis'));
+
+			expect(onChange).toHaveBeenCalledTimes(disabled ? 0 : 1);
+			expect(screen.queryAllByText(ALL_SERIES_BOUND_HINT)).toHaveLength(
+				disabled ? 1 : 0,
+			);
+		},
+	);
 
 	it('asks for labels when two axes share a unit', () => {
 		setup(

@@ -140,7 +140,7 @@ describe('AxisPane', () => {
 		).toStrictEqual([
 			'config-section-formatting-&-units',
 			'config-section-axes',
-			'config-section-chart-appearance',
+			'config-section-series-style',
 		]);
 
 		await user.click(screen.getByTestId('axis-pane-save'));

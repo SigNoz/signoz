@@ -93,6 +93,9 @@ export const TOO_MANY_AXES_HINT = `More than ${MAX_READABLE_AXES} axes squeeze t
 export const SAME_UNIT_LABEL_HINT =
 	'Two axes share a unit; give each a label so the chart tells them apart.';
 
+export const ALL_SERIES_BOUND_HINT =
+	'Every series is already on an axis. Add a query or free up a series to add another.';
+
 export const NO_SERIES_HINT =
 	'Pick the series to draw on this axis. Until then it shows only if a threshold uses it.';
 

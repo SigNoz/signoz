@@ -6,6 +6,7 @@
 import { expect, screen, userEvent, waitFor } from 'storybook/test';
 
 import {
+	ALL_SERIES_BOUND_HINT,
 	MAX_READABLE_AXES,
 	SAME_UNIT_LABEL_HINT,
 	TOO_MANY_AXES_HINT,
@@ -50,7 +51,12 @@ export const pickMismatchedUnit = async (): Promise<void> => {
 	await waitFor(() => expect(screen.getByLabelText('warning')).toBeVisible());
 };
 
-export const openAxes = async (): Promise<void> => {
+export const openAxes = async ({
+	args,
+}: PanelEditorPlayContext): Promise<void> => {
+	if (!hasSecondaryAxes(args)) {
+		return;
+	}
 	await expandSection('Axes');
 	await screen.findByTestId('panel-editor-v2-log-scale');
 };
@@ -126,6 +132,26 @@ export const addTooManyAxes = async (
 	await screen.findByText(TOO_MANY_AXES_HINT);
 };
 
+export const bindEverySeries = async (
+	context: PanelEditorPlayContext,
+): Promise<void> => {
+	if (!hasSecondaryAxes(context.args)) {
+		return;
+	}
+	await addSecondaryAxis(context);
+	await userEvent.click(screen.getByTestId('secondary-axis-0-series'));
+	for (const option of await screen.findAllByRole('option')) {
+		await userEvent.click(option);
+	}
+	await userEvent.keyboard('{Escape}');
+	await userEvent.click(screen.getByTestId('axis-pane-save'));
+	await screen.findByText(ALL_SERIES_BOUND_HINT);
+	await expect(screen.getByTestId('panel-editor-v2-add-axis')).toHaveAttribute(
+		'aria-disabled',
+		'true',
+	);
+};
+
 export const leaveEditedAxis = async (
 	context: PanelEditorPlayContext,
 ): Promise<void> => {
@@ -139,8 +165,13 @@ export const leaveEditedAxis = async (
 	await waitFor(() => expect(prompt).toBeVisible());
 };
 
-export const pickLogScale = async (): Promise<void> => {
-	await openAxes();
+export const pickLogScale = async (
+	context: PanelEditorPlayContext,
+): Promise<void> => {
+	if (!hasSecondaryAxes(context.args)) {
+		return;
+	}
+	await openAxes(context);
 	await pickSegment('panel-editor-v2-log-scale', 'log');
 };
 

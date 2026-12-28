@@ -15,6 +15,7 @@ import type { SectionEditorContext } from '../../sectionContext';
 import type { FieldResetProps } from '../../utils/changes';
 import AxisCard from './AxisCard';
 import {
+	ALL_SERIES_BOUND_HINT,
 	MAX_READABLE_AXES,
 	SAME_UNIT_LABEL_HINT,
 	TOO_MANY_AXES_HINT,
@@ -56,17 +57,21 @@ function AxisCardList({
 }: AxisCardListProps): JSX.Element {
 	const hasSecondary = axes.length > 0;
 	const hasTooManyAxes = axes.length + 1 > MAX_READABLE_AXES;
-	const help = hasTooManyAxes
-		? TOO_MANY_AXES_HINT
-		: hasUnlabelledSameUnit([
-					{ unit: primaryUnit, label: primary?.label },
-					...axes,
-			  ])
-			? SAME_UNIT_LABEL_HINT
-			: undefined;
-
 	const bound = new Set(axes.flatMap((axis) => axis.series));
 	const primarySeries = valueColumnKeys.filter((key) => !bound.has(key));
+	const isEverySeriesBound =
+		valueColumnKeys.length > 0 && primarySeries.length === 0;
+
+	const help = isEverySeriesBound
+		? ALL_SERIES_BOUND_HINT
+		: hasTooManyAxes
+			? TOO_MANY_AXES_HINT
+			: hasUnlabelledSameUnit([
+						{ unit: primaryUnit, label: primary?.label },
+						...axes,
+				  ])
+				? SAME_UNIT_LABEL_HINT
+				: undefined;
 
 	const addAxis = useCallback((): void => {
 		const id = newAxisId();
@@ -137,6 +142,8 @@ function AxisCardList({
 					color="secondary"
 					prefix={<Plus size={14} />}
 					testId="panel-editor-v2-add-axis"
+					disabled={isEverySeriesBound}
+					disabledTooltip={undefined}
 					onClick={addAxis}
 				>
 					Add axis
