@@ -21,50 +21,52 @@ var (
 var _ cachetypes.Cacheable = (*AuthRequest)(nil)
 
 type AuthRequest struct {
-	ID                  valuer.UUID `json:"id"`
-	ClientID            string      `json:"clientId"`
-	RedirectURI         string      `json:"redirectUri"`
-	Scopes              []string    `json:"scopes"`
-	State               string      `json:"state"`
-	Resource            string      `json:"resource"`
-	CodeChallenge       string      `json:"codeChallenge"`
-	CodeChallengeMethod string      `json:"codeChallengeMethod"`
-	ExpiresAt           time.Time   `json:"expiresAt"`
-	CreatedAt           time.Time   `json:"createdAt"`
+	ID                  valuer.UUID           `json:"id"`
+	ClientID            string                `json:"clientId"`
+	RedirectURI         AuthClientRedirectURI `json:"redirectUri"`
+	Scopes              []string              `json:"scopes"`
+	State               string                `json:"state"`
+	Resource            string                `json:"resource"`
+	CodeChallenge       string                `json:"codeChallenge"`
+	CodeChallengeMethod string                `json:"codeChallengeMethod"`
+	ExpiresAt           time.Time             `json:"expiresAt"`
+	CreatedAt           time.Time             `json:"createdAt"`
 }
 
 type GettableAuthRequest struct {
-	ID         valuer.UUID                    `json:"id" required:"true" description:"The ID of the auth request."`
-	ExpiresAt  time.Time                      `json:"expiresAt" required:"true" description:"When the auth request expires."`
-	AuthClient *GettableAuthRequestAuthClient `json:"authClient" required:"true" description:"The auth client asking for access."`
+	ID          valuer.UUID                    `json:"id" required:"true" description:"The ID of the auth request."`
+	RedirectURI AuthClientRedirectURI          `json:"redirectURI" required:"true" description:"The redirect URI the auth client sent in the auth request."`
+	ExpiresAt   time.Time                      `json:"expiresAt" required:"true" description:"When the auth request expires."`
+	AuthClient  *GettableAuthRequestAuthClient `json:"authClient" required:"true" description:"The auth client asking for access."`
 }
 
 type GettableAuthRequestAuthClient struct {
+	ClientID        string         `json:"clientId" required:"true" description:"The OAuth client ID of the auth client."`
 	DisplayName     string         `json:"displayName" required:"true" description:"The human-readable name of the auth client."`
 	Type            AuthClientType `json:"type" required:"true" description:"managed for auth clients SigNoz provisions; custom for auth clients created by an admin."`
-	ConsentRequired bool           `json:"consentRequired" required:"true" description:"Whether the user must be asked before approving; when false the consent page approves without asking."`
+	ConsentRequired bool           `json:"consentRequired" required:"true" description:"Whether the user must approve the auth client before it gets access."`
 }
 
 type GettableAuthRequestRedirect struct {
 	RedirectURL string `json:"redirectURL" required:"true" description:"The URL to send the user back to the auth client."`
 }
 
-// NewAuthRequest returns errors that redirect to request.RedirectURI: check it against the client first.
-func NewAuthRequest(request *OAuthAuthorizeRequest) (*AuthRequest, error) {
+// NewAuthRequest returns errors that redirect to redirectURI: check it against the client first.
+func NewAuthRequest(request *OAuthAuthorizeRequest, redirectURI AuthClientRedirectURI) (*AuthRequest, error) {
 	if request.ResponseType == "" {
-		return nil, NewOAuthRedirectError(request.RedirectURI, request.State, OAuthErrorCodeInvalidRequest, "response_type is required")
+		return nil, NewOAuthRedirectError(redirectURI.String(), request.State, OAuthErrorCodeInvalidRequest, "response_type is required")
 	}
 
 	if request.ResponseType != OAuthResponseTypeCode {
-		return nil, NewOAuthRedirectError(request.RedirectURI, request.State, OAuthErrorCodeUnsupportedResponseType, "response_type must be code")
+		return nil, NewOAuthRedirectError(redirectURI.String(), request.State, OAuthErrorCodeUnsupportedResponseType, "response_type must be code")
 	}
 
 	if request.CodeChallengeMethod != OAuthCodeChallengeMethodS256 {
-		return nil, NewOAuthRedirectError(request.RedirectURI, request.State, OAuthErrorCodeInvalidRequest, "code_challenge_method must be S256")
+		return nil, NewOAuthRedirectError(redirectURI.String(), request.State, OAuthErrorCodeInvalidRequest, "code_challenge_method must be S256")
 	}
 
 	if !oauthCodeChallengeRegex.MatchString(request.CodeChallenge) {
-		return nil, NewOAuthRedirectError(request.RedirectURI, request.State, OAuthErrorCodeInvalidRequest, "code_challenge must be 43 base64url characters")
+		return nil, NewOAuthRedirectError(redirectURI.String(), request.State, OAuthErrorCodeInvalidRequest, "code_challenge must be 43 base64url characters")
 	}
 
 	now := time.Now()
@@ -72,7 +74,7 @@ func NewAuthRequest(request *OAuthAuthorizeRequest) (*AuthRequest, error) {
 	return &AuthRequest{
 		ID:                  valuer.GenerateUUID(),
 		ClientID:            request.ClientID,
-		RedirectURI:         request.RedirectURI,
+		RedirectURI:         redirectURI,
 		Scopes:              strings.Fields(request.Scope),
 		State:               request.State,
 		Resource:            request.Resource,
@@ -85,9 +87,10 @@ func NewAuthRequest(request *OAuthAuthorizeRequest) (*AuthRequest, error) {
 
 func NewGettableAuthRequest(request *AuthRequest, client *AuthClient) *GettableAuthRequest {
 	return &GettableAuthRequest{
-		ID:         request.ID,
-		ExpiresAt:  request.ExpiresAt,
-		AuthClient: &GettableAuthRequestAuthClient{DisplayName: client.DisplayName, Type: client.Type, ConsentRequired: client.ConsentRequired},
+		ID:          request.ID,
+		RedirectURI: request.RedirectURI,
+		ExpiresAt:   request.ExpiresAt,
+		AuthClient:  &GettableAuthRequestAuthClient{ClientID: client.ClientID, DisplayName: client.DisplayName, Type: client.Type, ConsentRequired: client.ConsentRequired},
 	}
 }
 
@@ -122,7 +125,7 @@ func (request *AuthRequest) UnmarshalBinary(data []byte) error {
 }
 
 func (request *AuthRequest) redirectURL(values url.Values) (*url.URL, error) {
-	redirectURL, err := url.Parse(request.RedirectURI)
+	redirectURL, err := url.Parse(request.RedirectURI.String())
 	if err != nil {
 		return nil, errors.Wrapf(err, errors.TypeInternal, ErrCodeAuthRequestInvalidRedirectURI, "invalid redirect uri %q", request.RedirectURI)
 	}

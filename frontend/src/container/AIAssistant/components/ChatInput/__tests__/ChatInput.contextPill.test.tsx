@@ -10,12 +10,15 @@ import {
 	userEvent,
 } from 'tests/test-utils';
 
+import { clearDrafts } from '../../../store/useAIAssistantDraftsStore';
 import ChatInput from '../ChatInput';
 import { serveDashboards } from './__fixtures__/dashboardsList';
 
+const CHAT_ID = 'chat-1';
 const NAMES = Array.from({ length: 9 }, (_, index) => `Dashboard ${index + 1}`);
 
 beforeEach(() => {
+	clearDrafts();
 	serveDashboards(NAMES);
 });
 
@@ -29,6 +32,7 @@ describe('ChatInput — context pills', () => {
 		>;
 		render(
 			<ChatInput
+				conversationId={CHAT_ID}
 				onSend={jest.fn()}
 				page={{
 					surface: KnownAssistantSurfaceDTO.servicedetail,
@@ -53,7 +57,14 @@ describe('ChatInput — context pills', () => {
 	it('sends picked resources as mentions', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onSend = jest.fn() as jest.MockedFunction<ChatInputProps['onSend']>;
-		render(<ChatInput onSend={onSend} page={null} onDismissPage={jest.fn()} />);
+		render(
+			<ChatInput
+				conversationId={CHAT_ID}
+				onSend={onSend}
+				page={null}
+				onDismissPage={jest.fn()}
+			/>,
+		);
 
 		await user.click(screen.getByTestId('ai-chat-input-add-context'));
 		await user.click(
@@ -75,7 +86,12 @@ describe('ChatInput — context pills', () => {
 	it('disables the other options once eight are picked', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(
-			<ChatInput onSend={jest.fn()} page={null} onDismissPage={jest.fn()} />,
+			<ChatInput
+				conversationId={CHAT_ID}
+				onSend={jest.fn()}
+				page={null}
+				onDismissPage={jest.fn()}
+			/>,
 		);
 
 		await user.click(screen.getByTestId('ai-chat-input-add-context'));

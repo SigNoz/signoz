@@ -49,7 +49,7 @@ jobs:
           - ingestionkeys
           - inframonitoring
           - llmpricingrules
-          - logspipelines
+          - logpipelines
           - passwordauthn
           - preference
           - quickfilter
