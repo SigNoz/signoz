@@ -1,12 +1,22 @@
 import type { ComponentProps } from 'react';
 import { render, screen, userEvent } from 'tests/test-utils';
 
+import { clearDrafts } from '../../../store/useAIAssistantDraftsStore';
 import ChatInput from '../ChatInput';
 
+const CHAT_ID = 'chat-1';
+
 describe('ChatInput composer', () => {
+	beforeEach(clearDrafts);
+
 	it('asks the user to ask Noz', () => {
 		render(
-			<ChatInput onSend={jest.fn()} page={null} onDismissPage={jest.fn()} />,
+			<ChatInput
+				conversationId={CHAT_ID}
+				onSend={jest.fn()}
+				page={null}
+				onDismissPage={jest.fn()}
+			/>,
 		);
 
 		expect(screen.getByTestId('ai-chat-input-textarea')).toHaveAttribute(
@@ -18,6 +28,7 @@ describe('ChatInput composer', () => {
 	it('focuses the textarea when asked again', () => {
 		const { rerender } = render(
 			<ChatInput
+				conversationId={CHAT_ID}
 				onSend={jest.fn()}
 				page={null}
 				onDismissPage={jest.fn()}
@@ -29,6 +40,7 @@ describe('ChatInput composer', () => {
 
 		rerender(
 			<ChatInput
+				conversationId={CHAT_ID}
 				onSend={jest.fn()}
 				page={null}
 				onDismissPage={jest.fn()}
@@ -46,6 +58,7 @@ describe('ChatInput composer', () => {
 		>;
 		render(
 			<ChatInput
+				conversationId={CHAT_ID}
 				onSend={onSend}
 				page={null}
 				onDismissPage={jest.fn()}

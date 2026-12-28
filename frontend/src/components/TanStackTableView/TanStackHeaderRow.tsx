@@ -64,6 +64,12 @@ function TanStackHeaderRow<TData>({
 	const isSortable = column.enableSort === true && Boolean(onSort);
 	const currentSortDirection =
 		orderBy?.columnName === columnId ? orderBy.order : null;
+	const sortState =
+		currentSortDirection === 'asc'
+			? 'ascending'
+			: currentSortDirection === 'desc'
+				? 'descending'
+				: 'none';
 	const isResizing = Boolean(header?.column.getIsResizing());
 	const resizeHandler = header?.getResizeHandler();
 	const headerText =
@@ -153,6 +159,7 @@ function TanStackHeaderRow<TData>({
 			data-dark-mode={isDarkMode}
 			data-single-column={hasSingleColumn || undefined}
 			data-testid={`tanstack-header-${columnId}`}
+			aria-sort={isSortable ? sortState : undefined}
 		>
 			<span className={headerContentClassName}>
 				{isDragColumn ? (
@@ -183,13 +190,8 @@ function TanStackHeaderRow<TData>({
 						)}
 						title={headerTitleAttr}
 						onClick={handleSortClick}
-						data-sort={
-							currentSortDirection === 'asc'
-								? 'ascending'
-								: currentSortDirection === 'desc'
-									? 'descending'
-									: 'none'
-						}
+						data-sort={sortState}
+						data-testid={`tanstack-header-${columnId}-sort`}
 					>
 						<span className={headerStyles.tanstackSortLabel}>
 							{header?.column?.columnDef

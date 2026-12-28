@@ -35,6 +35,24 @@
 	flex-direction: column;
 }
 
+// Hosts without antd's reset (the explorer span drawer) default to content-box,
+// which widens the padded rows and bars past the ruler.
+.splitPanel,
+.sidebarHeader,
+.timelineHeader,
+.sidebar,
+.treeCell,
+.statusCell,
+.timelineRow,
+.treeConnector,
+.subtreeCountSlot,
+.rowActions,
+.spanDuration,
+.spanBar,
+.eventDot {
+	box-sizing: border-box;
+}
+
 .splitPanel {
 	flex: 1;
 	min-height: 0;
