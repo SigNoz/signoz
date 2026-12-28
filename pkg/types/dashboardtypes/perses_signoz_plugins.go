@@ -237,6 +237,18 @@ type TimeSeriesChartAppearance struct {
 	LineStyle         LineStyle         `json:"lineStyle" description:"The line stroke: solid (default) or dashed."`
 	FillMode          FillMode          `json:"fillMode" description:"The fill under each line: none (default), solid or gradient."`
 	SpanGaps          SpanGaps          `json:"spanGaps" description:"Whether lines connect across missing points."`
+
+	Queries map[string]TimeSeriesQueryAppearance `json:"queries,omitempty" description:"Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel; a key the query no longer produces is ignored."`
+}
+
+// TimeSeriesQueryAppearance repeats every drawing field of TimeSeriesChartAppearance
+// as a pointer, so an unset field inherits the panel.
+type TimeSeriesQueryAppearance struct {
+	LineInterpolation *LineInterpolation `json:"lineInterpolation,omitempty" description:"How points are joined: linear, spline, step_after or step_before. Omit to inherit the panel."`
+	ShowPoints        *bool              `json:"showPoints,omitempty" description:"Whether each data point is marked on the line. Omit to inherit the panel."`
+	LineStyle         *LineStyle         `json:"lineStyle,omitempty" description:"The line stroke: solid or dashed. Omit to inherit the panel."`
+	FillMode          *FillMode          `json:"fillMode,omitempty" description:"The fill under the line: none, solid or gradient. Omit to inherit the panel."`
+	SpanGaps          *SpanGaps          `json:"spanGaps,omitempty" description:"Whether lines connect across missing points. Omit to inherit the panel."`
 }
 
 type BarChartPanelSpec struct {
@@ -277,6 +289,19 @@ type AreaChartAppearance struct {
 	// render time; a plain value would make the Go zero value a transparent fill.
 	FillOpacity *FillOpacity `json:"fillOpacity" description:"The fill opacity from 0 (transparent) to 1 (opaque). Null uses the chart default."`
 	SpanGaps    SpanGaps     `json:"spanGaps" description:"Whether lines connect across missing points."`
+
+	Queries map[string]AreaQueryAppearance `json:"queries,omitempty" description:"Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel; a key the query no longer produces is ignored."`
+}
+
+// AreaQueryAppearance repeats every drawing field of AreaChartAppearance as a
+// pointer, so an unset field inherits the panel.
+type AreaQueryAppearance struct {
+	LineInterpolation *LineInterpolation `json:"lineInterpolation,omitempty" description:"How points are joined: linear, spline, step_after or step_before. Omit to inherit the panel; a stacked series always does."`
+	ShowPoints        *bool              `json:"showPoints,omitempty" description:"Whether each data point is marked on the line. Omit to inherit the panel."`
+	LineStyle         *LineStyle         `json:"lineStyle,omitempty" description:"The line stroke: solid or dashed. Omit to inherit the panel."`
+	FillMode          *AreaFillMode      `json:"fillMode,omitempty" description:"The fill under the line: solid or gradient. Omit to inherit the panel."`
+	FillOpacity       *FillOpacity       `json:"fillOpacity,omitempty" description:"The fill opacity from 0 (transparent) to 1 (opaque). Omit to inherit the panel."`
+	SpanGaps          *SpanGaps          `json:"spanGaps,omitempty" description:"Whether lines connect across missing points. Omit to inherit the panel; a stacked series always does."`
 }
 
 type NumberPanelSpec struct {
@@ -769,17 +794,16 @@ func (axes Axes) MarshalJSON() ([]byte, error) {
 }
 
 type SecondaryAxis struct {
-	ID               string               `json:"id" validate:"required" required:"true" description:"Unique within the panel; thresholds[].axisId refers to it."`
-	Label            string               `json:"label" description:"Title drawn beside the axis; tells apart two axes with the same unit."`
-	Unit             string               `json:"unit" description:"The unit id of the axis and of every series on it, such as ms or percent. Values are labelled in it, not converted."`
-	Side             SecondaryAxisSide    `json:"side" required:"true" description:"The plot edge the axis is drawn on: right (default) or left."`
-	SoftMin          *float64             `json:"softMin" description:"The lowest value the axis always shows; data below it still extends the axis. Null fits the data."`
-	SoftMax          *float64             `json:"softMax" description:"The highest value the axis always shows; data above it still extends the axis. Null fits the data."`
-	IsLogScale       bool                 `json:"isLogScale" description:"Whether the axis uses a logarithmic scale."`
-	DecimalPrecision *PrecisionOption     `json:"decimalPrecision,omitempty" description:"Decimal places for ticks, tooltip and legend values on this axis: 0, 1, 2, 3, 4 or full. Omit to inherit the panel."`
-	Stack            StackMode            `json:"stack" required:"true" description:"How the series on this axis combine: none (default) overlays them, normal stacks the values, percent stacks them as shares of the axis total. Bar allows none or normal; Time Series ignores it."`
-	Series           []string             `json:"series" required:"true" nullable:"false" description:"Column keys drawn on this axis, [] for none: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). A key may appear on one axis only; a key the query no longer produces is ignored."`
-	ChartAppearance  *AxisChartAppearance `json:"chartAppearance,omitempty" description:"Set fields override the panel's chartAppearance for every series on this axis. Omit to inherit the panel. Bar ignores it."`
+	ID               string            `json:"id" validate:"required" required:"true" description:"Unique within the panel; thresholds[].axisId refers to it."`
+	Label            string            `json:"label" description:"Title drawn beside the axis; tells apart two axes with the same unit."`
+	Unit             string            `json:"unit" description:"The unit id of the axis and of every series on it, such as ms or percent. Values are labelled in it, not converted."`
+	Side             SecondaryAxisSide `json:"side" required:"true" description:"The plot edge the axis is drawn on: right (default) or left."`
+	SoftMin          *float64          `json:"softMin" description:"The lowest value the axis always shows; data below it still extends the axis. Null fits the data."`
+	SoftMax          *float64          `json:"softMax" description:"The highest value the axis always shows; data above it still extends the axis. Null fits the data."`
+	IsLogScale       bool              `json:"isLogScale" description:"Whether the axis uses a logarithmic scale."`
+	DecimalPrecision *PrecisionOption  `json:"decimalPrecision,omitempty" description:"Decimal places for ticks, tooltip and legend values on this axis: 0, 1, 2, 3, 4 or full. Omit to inherit the panel."`
+	Stack            StackMode         `json:"stack" required:"true" description:"How the series on this axis combine: none (default) overlays them, normal stacks the values, percent stacks them as shares of the axis total. Bar allows none or normal; Time Series ignores it."`
+	Series           []string          `json:"series" required:"true" nullable:"false" description:"Column keys drawn on this axis, [] for none: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). A key may appear on one axis only; a key the query no longer produces is ignored."`
 }
 
 func (axis SecondaryAxis) MarshalJSON() ([]byte, error) {
@@ -788,11 +812,6 @@ func (axis SecondaryAxis) MarshalJSON() ([]byte, error) {
 		axis.Series = []string{}
 	}
 	return json.Marshal(alias(axis))
-}
-
-type AxisChartAppearance struct {
-	LineInterpolation *LineInterpolation `json:"lineInterpolation,omitempty" description:"How points are joined: linear, spline, step_after or step_before. Omit to inherit the panel."`
-	LineStyle         *LineStyle         `json:"lineStyle,omitempty" description:"The line stroke: solid or dashed. Omit to inherit the panel."`
 }
 
 // allowPercentStack is false for Bar, whose own stacking is a plain switch.
