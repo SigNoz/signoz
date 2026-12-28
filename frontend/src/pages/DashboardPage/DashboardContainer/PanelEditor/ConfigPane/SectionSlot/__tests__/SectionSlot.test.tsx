@@ -13,7 +13,12 @@ import {
 	axesOf,
 	secondaryAxisOf,
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/__tests__/fixtures';
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import SectionSlot from '../SectionSlot';
 
@@ -139,7 +144,7 @@ describe('SectionSlot axis removal', () => {
 	])(
 		'toasts $calls times when the threshold is $outcome',
 		async ({ primaryUnit, calls }) => {
-			const user = userEvent.setup();
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
 			const spec: DashboardtypesPanelSpecDTO = {
 				display: { name: 'CPU' },
 				queries: [],

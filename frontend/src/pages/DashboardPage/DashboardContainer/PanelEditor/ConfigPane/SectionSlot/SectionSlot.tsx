@@ -1,8 +1,6 @@
 import { type ReactNode, useCallback, useRef, useState } from 'react';
-import { toast } from '@signozhq/ui/toast';
 import type { DashboardtypesPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import {
-	type AnyThreshold,
 	type PanelAxesSlice,
 	type PanelFormattingSlice,
 	SECTION_METADATA,
@@ -17,6 +15,7 @@ import type { SectionEditorContext } from '../sectionContext';
 import { getSectionDefault, resolveSectionEditor } from '../sectionRegistry';
 import SettingsSection from '../SettingsSection/SettingsSection';
 import { isDifferent } from '../utils/changes';
+import { notifyDroppedThresholds } from '../utils/droppedThresholds';
 import {
 	getScatterAxisColumnNames,
 	getScatterAxisColumnUnits,
@@ -60,19 +59,6 @@ const SECTION_HEADER_SLOT: Partial<
 		/>
 	),
 };
-
-const thresholdCount = (spec: DashboardtypesPanelSpecDTO): number =>
-	getPluginSlice<AnyThreshold[]>(spec, 'thresholds')?.length ?? 0;
-
-/** Removing an axis can drop its thresholds, which show in another section. */
-function notifyDroppedThresholds(count: number): void {
-	toast.info(
-		count === 1
-			? "1 threshold removed: its unit doesn't fit the primary axis"
-			: `${count} thresholds removed: their units don't fit the primary axis`,
-		{ position: 'top-center' },
-	);
-}
 
 /**
  * Renders one configuration section: its collapsible wrapper plus the registered editor
@@ -137,6 +123,20 @@ function SectionSlot({
 		}
 	}, []);
 
+	const handleChange = useCallback(
+		(next: unknown): void => {
+			if (!editor) {
+				return;
+			}
+			const nextSpec = editor.update(spec, next);
+			onChangeSpec(nextSpec);
+			if (config.kind === SectionKind.Axes) {
+				notifyDroppedThresholds(spec, nextSpec);
+			}
+		},
+		[editor, spec, onChangeSpec, config.kind],
+	);
+
 	if (config.isHidden?.(spec)) {
 		return null;
 	}
@@ -146,7 +146,7 @@ function SectionSlot({
 	}
 
 	const { title } = SECTION_METADATA[config.kind];
-	const { Component, get, update } = editor;
+	const { Component, get } = editor;
 	const value = get(spec);
 	const defaultValue = getSectionDefault(editor, spec, defaults);
 	const savedValue = get(savedSpec);
@@ -190,14 +190,7 @@ function SectionSlot({
 			defaultValue={defaultValue}
 			savedValue={savedValue}
 			controls={controls}
-			onChange={(next): void => {
-				const nextSpec = update(spec, next);
-				onChangeSpec(nextSpec);
-				const dropped = thresholdCount(spec) - thresholdCount(nextSpec);
-				if (config.kind === SectionKind.Axes && dropped > 0) {
-					notifyDroppedThresholds(dropped);
-				}
-			}}
+			onChange={handleChange}
 			{...context}
 			registerHeaderAction={registerHeaderAction}
 		/>
