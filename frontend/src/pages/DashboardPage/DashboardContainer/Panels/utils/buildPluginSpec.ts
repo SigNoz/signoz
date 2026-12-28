@@ -30,6 +30,7 @@ import {
 	ThresholdVariant,
 } from '../types/sections';
 import { DEFAULT_BAR_COLOR } from '../../PanelEditor/ConfigPane/sections/AppearanceSection/barColorOptions';
+import { PRIMARY_AXIS_ID } from './axes/constants';
 import { getTableColumnKeys } from './getTableColumnKeys';
 
 /** Matches what the server writes for unset `chartAppearance.percentiles.values`. */
@@ -112,7 +113,9 @@ function toThresholdVariant(
 	return {
 		...core,
 		...(source.label !== undefined && { label: source.label }),
-		...(withAxis && { axis: source.axis ?? DashboardtypesThresholdAxisDTO.y }),
+		...(withAxis
+			? { axis: source.axis ?? DashboardtypesThresholdAxisDTO.y }
+			: { axisId: PRIMARY_AXIS_ID }),
 	};
 }
 

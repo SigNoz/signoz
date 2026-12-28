@@ -177,7 +177,7 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 			});
 
 		const alone = build([]);
-		expect(alone.getScaleFormats().y.label).toBe('Traffic');
+		expect(alone.getScaleFormats().y.title).toBe('Traffic');
 
 		const paired = build([
 			secondaryAxisOf({
@@ -188,7 +188,7 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 			}),
 		]);
 		expect(
-			Object.values(paired.getScaleFormats()).map(({ label }) => label),
+			Object.values(paired.getScaleFormats()).map(({ title }) => title),
 		).toStrictEqual(['Traffic', 'Latency']);
 		expect(paired.getScaleFormats()['y:lat'].decimalPrecision).toBe(3);
 	});

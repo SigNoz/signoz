@@ -16,6 +16,7 @@ import {
 	ThresholdVariant,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import { ThresholdColor } from 'pages/DashboardPage/DashboardContainer/Panels/types/threshold';
+import { PRIMARY_AXIS_ID } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/constants';
 
 import type { TableColumnOption } from '../../../hooks/useTableColumns';
 import type { SectionEditorContext } from '../../sectionContext';
@@ -80,7 +81,9 @@ function defaultThreshold(
 				value: 0,
 				color: DEFAULT_THRESHOLD_COLOR,
 				label: '',
-				...(withAxis && { axis: DashboardtypesThresholdAxisDTO.y }),
+				...(withAxis
+					? { axis: DashboardtypesThresholdAxisDTO.y }
+					: { axisId: PRIMARY_AXIS_ID }),
 			};
 	}
 }
