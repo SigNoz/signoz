@@ -1,5 +1,10 @@
-import { act, render, screen } from 'tests/test-utils';
-import userEvent from '@testing-library/user-event';
+import {
+	act,
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 import {
 	type DashboardtypesPanelDTO,
 	Querybuildertypesv5VariableTypeDTO,
@@ -131,6 +136,23 @@ describe('PanelHeader title and description', () => {
 			/>,
 		);
 		expect(screen.getByTestId('panel-header-info-icon')).toBeInTheDocument();
+	});
+
+	it('links a URL in the description', async () => {
+		render(
+			<PanelHeader
+				{...baseProps}
+				panel={makePanel({ description: 'CPU time. https://signoz.io/docs' })}
+			/>,
+		);
+		await userEvent
+			.setup(NO_DELAY_USER_EVENT)
+			.hover(screen.getByTestId('panel-header-info-icon'));
+		const [link] = await screen.findAllByRole('link', {
+			name: 'https://signoz.io/docs',
+		});
+		expect(link).toHaveAttribute('href', 'https://signoz.io/docs');
+		expect(link).toHaveAttribute('target', '_blank');
 	});
 
 	it('renders no description info icon when there is no description', () => {

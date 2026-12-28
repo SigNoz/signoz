@@ -1,7 +1,11 @@
 import { Fragment, MouseEvent, ReactNode } from 'react';
 
-/** Matches http(s) URLs and bare www. links up to the next whitespace. */
-const URL_REGEX = /((?:https?:\/\/|www\.)[^\s]+)/gi;
+/**
+ * Matches `[label](https://url)`, and http(s) URLs and bare www. links up to the
+ * next whitespace.
+ */
+const LINK_REGEX =
+	/\[([^[\]\n]+)\]\((https?:\/\/[^\s)]+)\)|(?:https?:\/\/|www\.)[^\s]+/gi;
 /** Trailing punctuation that is almost never part of the intended URL. */
 const TRAILING_PUNCTUATION = /[.,;:!?)\]}'"]+$/;
 
@@ -14,8 +18,9 @@ const stopPropagation = (
 
 /**
  * Splits `text` into plain-text and anchor segments, wrapping any detected
- * URL in an anchor that opens in a new tab. Trailing punctuation is kept
- * outside the link so sentences like "see https://signoz.io." stay clean.
+ * URL in an anchor that opens in a new tab. `[label](https://url)` shows its
+ * label. Trailing punctuation is kept outside a bare URL's link so sentences
+ * like "see https://signoz.io." stay clean.
  */
 export function linkifyText(text: string): ReactNode {
 	if (!text) {
@@ -26,13 +31,15 @@ export function linkifyText(text: string): ReactNode {
 	let lastIndex = 0;
 	let key = 0;
 
-	const matches = text.matchAll(URL_REGEX);
+	const matches = text.matchAll(LINK_REGEX);
 	for (const match of matches) {
 		const matchStart = match.index ?? 0;
-		const rawUrl = match[0];
+		const [raw, label, labelledUrl] = match;
 
-		const trailing = rawUrl.match(TRAILING_PUNCTUATION)?.[0] ?? '';
-		const url = trailing ? rawUrl.slice(0, -trailing.length) : rawUrl;
+		const trailing = labelledUrl
+			? ''
+			: (raw.match(TRAILING_PUNCTUATION)?.[0] ?? '');
+		const url = labelledUrl ?? raw.slice(0, raw.length - trailing.length);
 		const href = url.startsWith('www.') ? `https://${url}` : url;
 
 		if (matchStart > lastIndex) {
@@ -50,7 +57,7 @@ export function linkifyText(text: string): ReactNode {
 				target="_blank"
 				onClick={stopPropagation}
 			>
-				{url}
+				{label ?? url}
 			</a>,
 		);
 		key += 1;
@@ -60,7 +67,7 @@ export function linkifyText(text: string): ReactNode {
 			key += 1;
 		}
 
-		lastIndex = matchStart + rawUrl.length;
+		lastIndex = matchStart + raw.length;
 	}
 
 	if (lastIndex < text.length) {

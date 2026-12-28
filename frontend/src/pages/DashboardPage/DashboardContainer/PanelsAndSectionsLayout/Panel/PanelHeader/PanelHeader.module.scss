@@ -51,3 +51,11 @@
 	border: 1px solid var(--l3-border);
 	cursor: default;
 }
+
+.descriptionTooltip {
+	overflow-wrap: anywhere;
+
+	a {
+		color: var(--accent-primary);
+	}
+}

@@ -69,11 +69,10 @@ export const DRAWER_STATE = {
 	eventsNotConfigured: 'events-not-configured',
 } as const;
 
+/** The drawer's charts are dashboard panels. */
 export const METRICS = {
-	chartHeader: 'chart-header',
-	table: 'metrics-table',
-	/** The panel body. Carries `data-has-data`, so an empty panel is observable. */
-	chart: 'entity-metrics-chart',
+	chart: '[data-panel-root]',
+	chartHeader: 'panel-title',
 } as const;
 
 export const EXPLORER_LINK = {
@@ -427,8 +426,8 @@ export function infraDriver(page: Page): Infra {
 		panel: drawerPanel,
 		title: () => drawerPanel().getByRole('heading').first(),
 		tabBar: () => page.getByTestId(DRAWER.tabBar),
-		charts: () => page.getByTestId(METRICS.chart),
-		chartHeaders: () => page.getByTestId(METRICS.chartHeader),
+		charts: () => drawerPanel().locator(METRICS.chart),
+		chartHeaders: () => drawerPanel().getByTestId(METRICS.chartHeader),
 		countCard: (label) => page.getByTestId(`count-card-${slug(label)}`),
 		countCardNavLink: (label) => page.getByTestId(`navigate-${slug(label)}`),
 		emptyState: () => page.getByTestId(DRAWER_STATE.emptyState),

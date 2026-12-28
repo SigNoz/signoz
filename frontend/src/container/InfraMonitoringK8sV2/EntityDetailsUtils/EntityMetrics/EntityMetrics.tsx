@@ -1,38 +1,30 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { UseQueryResult } from 'react-query';
-import { Skeleton } from 'antd';
-import cx from 'classnames';
-import { PANEL_TYPES } from 'constants/queryBuilder';
-import TimeSeries from 'lib/visualization/charts/TimeSeries/TimeSeries';
-import { LegendPosition } from 'lib/uPlotV2/components/types';
+import { useMemo } from 'react';
+import { K8sDetailsWidgetInfo } from 'container/InfraMonitoringK8sV2/Base/types';
 import {
 	InfraMonitoringEntity,
 	VIEW_TYPES,
 } from 'container/InfraMonitoringK8sV2/constants';
-import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import { useIsDarkMode } from 'hooks/useDarkMode';
-import { useResizeObserver } from 'hooks/useDimensions';
-import { useMultiIntersectionObserver } from 'hooks/useMultiIntersectionObserver';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
-import { useTimezone } from 'providers/Timezone';
-import { SuccessResponse } from 'types/api';
-import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
-import { getMetricsExplorerUrl } from 'utils/explorerUtils';
-
-import { getDrawerDurationMs } from 'container/InfraMonitoringK8sV2/Base/useDrawerLifecycleStore';
-import { K8sDetailsWidgetInfo } from 'container/InfraMonitoringK8sV2/Base/types';
-
-import { buildEntityMetricsChartConfig } from './configBuilder';
-import ChartHeader from './ChartHeader';
+import { noop } from 'lodash-es';
+import DashboardContainer from 'pages/DashboardPage/DashboardContainer';
+import {
+	CHARTS_ONLY,
+	withControls,
+} from 'pages/DashboardPage/DashboardContainer/controls/presets';
+import { useBuiltDashboardSource } from 'pages/DashboardPage/DashboardContainer/hooks/useBuiltDashboardSource';
 
 import EntityDateTimeSelector from '../EntityDateTimeSelector/EntityDateTimeSelector';
 import { useEntityDetailsTime } from '../EntityDateTimeSelector/useEntityDetailsTime';
-import { useEntityMetrics } from './hooks';
-import { isKeyNotFoundError } from '../utils';
+import { buildEntityDashboard } from './buildEntityDashboard';
+import { getEntityDrilldownActions } from './drilldownActions';
+import { ENTITY_QUERY_RUNNER } from './queryRunner';
 
 import styles from './EntityMetrics.module.scss';
-import { MetricsTable } from './MetricsTable';
-import { logInfraExplorerNavigatedEvent } from 'container/InfraMonitoringK8sV2/Base/events';
+
+const CONTROLS = withControls(CHARTS_ONLY, {
+	toolbar: false,
+	panelActions: { drilldown: true },
+});
 
 interface EntityMetricsProps<T> {
 	entity: T;
@@ -55,181 +47,52 @@ function EntityMetrics<T>({
 	category,
 	view = VIEW_TYPES.METRICS,
 }: EntityMetricsProps<T>): JSX.Element {
-	const { timeRange, selectedInterval, handleTimeChange } =
-		useEntityDetailsTime();
+	const { selectedInterval } = useEntityDetailsTime();
 
-	const { visibilities, setElement } = useMultiIntersectionObserver(
-		entityWidgetInfo.length,
-		{ threshold: 0.1 },
-	);
-
-	const { queries, chartData, tableData, queryPayloads } = useEntityMetrics({
-		queryKey,
-		timeRange,
-		entity,
-		getEntityQueryPayload,
-		visibilities,
-		category,
-	});
-
-	const [tooltipPortalEl, setTooltipPortalEl] = useState<HTMLDivElement | null>(
-		null,
-	);
-
-	const isDarkMode = useIsDarkMode();
-	const { timezone } = useTimezone();
-	const graphRef = useRef<HTMLDivElement>(null);
-	const dimensions = useResizeObserver(graphRef);
-	const { currentQuery } = useQueryBuilder();
-
-	const onDragSelect = useCallback(
-		(start: number, end: number): void => {
-			// UPlotConfigBuilder's setSelect hook already delivers milliseconds
-			handleTimeChange('custom', [Math.trunc(start), Math.trunc(end)]);
-		},
-		[handleTimeChange],
-	);
-
-	const configs = useMemo(
+	const dashboard = useMemo(
 		() =>
-			queries.map(({ data }, idx) => {
-				const panelType = queryPayloads[idx]?.graphType;
-				if (panelType === PANEL_TYPES.TABLE) {
-					return null;
-				}
-				const widgetTitle = entityWidgetInfo[idx].title
-					.toLowerCase()
-					.replace(/\s+/g, '-');
-				return buildEntityMetricsChartConfig({
-					id: `${category}-${widgetTitle}`,
-					isDarkMode,
-					currentQuery,
-					onDragSelect,
-					apiResponse: data?.payload,
-					timezone,
-					yAxisUnit: entityWidgetInfo[idx].yAxisUnit,
-					minTimeScale: timeRange.startTime,
-					maxTimeScale: timeRange.endTime,
-				});
-			}),
-		[
-			queries,
-			queryPayloads,
-			category,
-			isDarkMode,
-			currentQuery,
-			onDragSelect,
-			timezone,
-			entityWidgetInfo,
-			timeRange.startTime,
-			timeRange.endTime,
-		],
+			buildEntityDashboard(
+				`infra-${queryKey}`,
+				entityWidgetInfo,
+				// The panels take their window from the drawer's time, not the payload.
+				getEntityQueryPayload(entity, 0, 0),
+			),
+		[entity, entityWidgetInfo, getEntityQueryPayload, queryKey],
 	);
 
-	const renderCardContent = (
-		query: UseQueryResult<SuccessResponse<MetricRangePayloadProps>, unknown>,
-		idx: number,
-	): JSX.Element => {
-		if (
-			(!query.data && query.isLoading) ||
-			query.isFetching ||
-			!visibilities[idx]
-		) {
-			return <Skeleton />;
-		}
+	const dashboardKey = useMemo(
+		() => [dashboard.id, entity],
+		[dashboard.id, entity],
+	);
+	const querySource = useBuiltDashboardSource(dashboard, dashboardKey);
 
-		if (query.error && !isKeyNotFoundError(query.error)) {
-			const errorMessage =
-				(query.error as Error)?.message || 'Something went wrong';
-			return <div>{errorMessage}</div>;
-		}
-
-		const panelType = queryPayloads[idx]?.graphType;
-		const isNoData =
-			!query.isLoading && !query?.data?.payload?.data?.result?.length;
-
-		return (
-			<div
-				className={cx(styles.chartContainer, {
-					[styles.noDataContainer]: isNoData,
-				})}
-				data-testid="entity-metrics-chart"
-				data-has-data={isNoData ? 'false' : 'true'}
-			>
-				{panelType === PANEL_TYPES.TABLE ? (
-					<MetricsTable
-						rows={tableData[idx]?.[0]?.rows ?? []}
-						columns={tableData[idx]?.[0]?.columns ?? []}
-					/>
-				) : (
-					configs[idx] &&
-					chartData[idx] && (
-						<TimeSeries
-							config={configs[idx]}
-							data={chartData[idx]}
-							legendConfig={{ position: LegendPosition.BOTTOM }}
-							width={dimensions.width}
-							height={dimensions.height}
-							timezone={timezone}
-							yAxisUnit={entityWidgetInfo[idx].yAxisUnit}
-							canPinTooltip
-							tooltipPortalRoot={tooltipPortalEl ?? undefined}
-							tooltipHint="Click and drag to zoom into a time range"
-						/>
-					)
-				)}
-			</div>
-		);
-	};
+	const drilldownActions = useMemo(
+		() =>
+			getEntityDrilldownActions({
+				category,
+				view,
+				selectedInterval,
+				titleOf: (panelId) =>
+					dashboard.spec.panels[panelId]?.spec.display.name ?? panelId,
+			}),
+		[category, view, selectedInterval, dashboard],
+	);
 
 	return (
 		<>
-			<div ref={setTooltipPortalEl} style={{ display: 'contents' }} />
-
 			<div className={styles.metricsHeader}>
 				<EntityDateTimeSelector category={category} />
 			</div>
-			<div className={styles.entityMetricsContainer}>
-				{queries.map((query, idx) => (
-					<div
-						ref={setElement(idx)}
-						key={entityWidgetInfo[idx].title}
-						className={styles.entityMetricsCol}
-					>
-						<ChartHeader
-							title={entityWidgetInfo[idx].title}
-							docPath={entityWidgetInfo[idx].docPath}
-							tooltip={entityWidgetInfo[idx].description}
-							metricsExplorerUrl={
-								queryPayloads[idx] && queryPayloads[idx].graphType !== PANEL_TYPES.TABLE
-									? getMetricsExplorerUrl({
-											query: queryPayloads[idx].query,
-											...(selectedInterval && selectedInterval !== 'custom'
-												? { relativeTime: selectedInterval }
-												: {
-														startTimeMs: timeRange.startTime * 1000,
-														endTimeMs: timeRange.endTime * 1000,
-													}),
-										})
-									: undefined
-							}
-							metricsExplorerTestId={`open-metrics-explorer-${idx}`}
-							onExploreClick={(): void =>
-								logInfraExplorerNavigatedEvent({
-									entityType: category,
-									destination: 'metrics_explorer',
-									source: 'chart_compass_icon',
-									tab: view,
-									sourceKey: entityWidgetInfo[idx].title,
-									drawerDurationMsAtNavigation: getDrawerDurationMs(),
-								})
-							}
-						/>
-						<div className={styles.entityMetricsCard} ref={graphRef}>
-							{renderCardContent(query, idx)}
-						</div>
-					</div>
-				))}
+			<div className={styles.charts}>
+				<DashboardContainer
+					dashboard={dashboard}
+					refetch={noop}
+					querySource={querySource}
+					readOnly
+					controls={CONTROLS}
+					queryRunner={ENTITY_QUERY_RUNNER}
+					drilldownActions={drilldownActions}
+				/>
 			</div>
 		</>
 	);

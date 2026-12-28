@@ -37,6 +37,7 @@ import EmptyMetricsSearch from './EmptyMetricsSearch';
 import { TimeSeriesProps } from './types';
 import {
 	buildUpdateMetricYAxisUnitPayload,
+	getSplitChartMetricIndex,
 	splitQueryIntoOneChartPerQuery,
 } from './utils';
 
@@ -269,9 +270,12 @@ function TimeSeries({
 				{!isCancelled &&
 					metricNames.length > 0 &&
 					responseData.map((datapoint, index) => {
-						const isQueryDataItem = index < metricNames.length;
-						const metricName = isQueryDataItem ? metricNames[index] : undefined;
-						const metricUnit = isQueryDataItem ? metricUnits[index] : undefined;
+						const metricIndex = showOneChartPerQuery
+							? getSplitChartMetricIndex(queryPayloads[index], metricNames)
+							: index;
+						const isQueryDataItem = metricIndex >= 0;
+						const metricName = isQueryDataItem ? metricNames[metricIndex] : undefined;
+						const metricUnit = isQueryDataItem ? metricUnits[metricIndex] : undefined;
 
 						// Show the no unit warning if -
 						// 1. The metric query is not loading

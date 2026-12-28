@@ -90,7 +90,7 @@ function renderDrawer(onUrlUpdate?: jest.Mock): void {
 				metadataConfig={[
 					{ label: 'Name', getValue: (entity): string => entity.name },
 				]}
-				entityWidgetInfo={[{ title: 'CPU', yAxisUnit: 'percent' }]}
+				entityWidgetInfo={[]}
 				getEntityQueryPayload={jest.fn().mockReturnValue([])}
 				queryKeyPrefix="testContainer"
 			/>

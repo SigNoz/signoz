@@ -48,7 +48,7 @@ function createBaseProps(category: InfraMonitoringEntity, entity = mockEntity) {
 		metadataConfig: [
 			{ label: 'Name', getValue: (e: TestEntity): string => e.name },
 		],
-		entityWidgetInfo: [{ title: 'CPU', yAxisUnit: 'percent' }],
+		entityWidgetInfo: [],
 		getEntityQueryPayload: jest.fn().mockReturnValue([]),
 		queryKeyPrefix: 'testPod',
 	};
