@@ -26,7 +26,7 @@ import type {
 	ListLogPipelinesParams,
 	LogpipelinetypesPostableLogPipelineDTO,
 	LogpipelinetypesUpdatableLogPipelineDTO,
-	LogpipelinetypesUpdatableLogPipelineOrderDTO,
+	LogpipelinetypesUpdatableLogPipelinePositionDTO,
 	RenderErrorResponseDTO,
 	UpdateLogPipeline200,
 	UpdateLogPipelinePathParameters,
@@ -518,36 +518,36 @@ export const useUpdateLogPipeline = <
  * Sets the order the pipelines run in. ids must list every pipeline. The new order reaches collectors at the next sync.
  * @summary Reorder log pipelines
  */
-export const updateLogPipelinesOrder = (
-	logpipelinetypesUpdatableLogPipelineOrderDTO?: BodyType<LogpipelinetypesUpdatableLogPipelineOrderDTO>,
+export const updateLogPipelinesPosition = (
+	logpipelinetypesUpdatableLogPipelinePositionDTO?: BodyType<LogpipelinetypesUpdatableLogPipelinePositionDTO>,
 	signal?: AbortSignal,
 ) => {
 	return GeneratedAPIInstance<void>({
-		url: `/api/v2/log_pipelines/order`,
+		url: `/api/v2/log_pipelines/position`,
 		method: 'PUT',
 		headers: { 'Content-Type': 'application/json' },
-		data: logpipelinetypesUpdatableLogPipelineOrderDTO,
+		data: logpipelinetypesUpdatableLogPipelinePositionDTO,
 		signal,
 	});
 };
 
-export const getUpdateLogPipelinesOrderMutationOptions = <
+export const getUpdateLogPipelinesPositionMutationOptions = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
 >(options?: {
 	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof updateLogPipelinesOrder>>,
+		Awaited<ReturnType<typeof updateLogPipelinesPosition>>,
 		TError,
-		{ data?: BodyType<LogpipelinetypesUpdatableLogPipelineOrderDTO> },
+		{ data?: BodyType<LogpipelinetypesUpdatableLogPipelinePositionDTO> },
 		TContext
 	>;
 }): UseMutationOptions<
-	Awaited<ReturnType<typeof updateLogPipelinesOrder>>,
+	Awaited<ReturnType<typeof updateLogPipelinesPosition>>,
 	TError,
-	{ data?: BodyType<LogpipelinetypesUpdatableLogPipelineOrderDTO> },
+	{ data?: BodyType<LogpipelinetypesUpdatableLogPipelinePositionDTO> },
 	TContext
 > => {
-	const mutationKey = ['updateLogPipelinesOrder'];
+	const mutationKey = ['updateLogPipelinesPosition'];
 	const { mutation: mutationOptions } = options
 		? options.mutation &&
 			'mutationKey' in options.mutation &&
@@ -557,44 +557,44 @@ export const getUpdateLogPipelinesOrderMutationOptions = <
 		: { mutation: { mutationKey } };
 
 	const mutationFn: MutationFunction<
-		Awaited<ReturnType<typeof updateLogPipelinesOrder>>,
-		{ data?: BodyType<LogpipelinetypesUpdatableLogPipelineOrderDTO> }
+		Awaited<ReturnType<typeof updateLogPipelinesPosition>>,
+		{ data?: BodyType<LogpipelinetypesUpdatableLogPipelinePositionDTO> }
 	> = (props) => {
 		const { data } = props ?? {};
 
-		return updateLogPipelinesOrder(data);
+		return updateLogPipelinesPosition(data);
 	};
 
 	return { mutationFn, ...mutationOptions };
 };
 
-export type UpdateLogPipelinesOrderMutationResult = NonNullable<
-	Awaited<ReturnType<typeof updateLogPipelinesOrder>>
+export type UpdateLogPipelinesPositionMutationResult = NonNullable<
+	Awaited<ReturnType<typeof updateLogPipelinesPosition>>
 >;
-export type UpdateLogPipelinesOrderMutationBody =
-	| BodyType<LogpipelinetypesUpdatableLogPipelineOrderDTO>
+export type UpdateLogPipelinesPositionMutationBody =
+	| BodyType<LogpipelinetypesUpdatableLogPipelinePositionDTO>
 	| undefined;
-export type UpdateLogPipelinesOrderMutationError =
+export type UpdateLogPipelinesPositionMutationError =
 	ErrorType<RenderErrorResponseDTO>;
 
 /**
  * @summary Reorder log pipelines
  */
-export const useUpdateLogPipelinesOrder = <
+export const useUpdateLogPipelinesPosition = <
 	TError = ErrorType<RenderErrorResponseDTO>,
 	TContext = unknown,
 >(options?: {
 	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof updateLogPipelinesOrder>>,
+		Awaited<ReturnType<typeof updateLogPipelinesPosition>>,
 		TError,
-		{ data?: BodyType<LogpipelinetypesUpdatableLogPipelineOrderDTO> },
+		{ data?: BodyType<LogpipelinetypesUpdatableLogPipelinePositionDTO> },
 		TContext
 	>;
 }): UseMutationResult<
-	Awaited<ReturnType<typeof updateLogPipelinesOrder>>,
+	Awaited<ReturnType<typeof updateLogPipelinesPosition>>,
 	TError,
-	{ data?: BodyType<LogpipelinetypesUpdatableLogPipelineOrderDTO> },
+	{ data?: BodyType<LogpipelinetypesUpdatableLogPipelinePositionDTO> },
 	TContext
 > => {
-	return useMutation(getUpdateLogPipelinesOrderMutationOptions(options));
+	return useMutation(getUpdateLogPipelinesPositionMutationOptions(options));
 };

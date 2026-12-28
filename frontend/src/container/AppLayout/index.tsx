@@ -424,6 +424,7 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 	const renderFullScreen =
 		pathname === ROUTES.ONBOARDING ||
 		pathname === ROUTES.GET_STARTED_WITH_CLOUD ||
+		pathname === ROUTES.OAUTH_CONSENT ||
 		isPublicDashboard ||
 		isPanelEditorV2;
 

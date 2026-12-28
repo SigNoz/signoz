@@ -84,7 +84,7 @@ describe('Traces ListView - span drawer opened from the url', () => {
 	beforeEach(() => {
 		events = [];
 		mockList();
-		mockTraceSummary({});
+		mockTraceSummary({ [listedSpan.trace_id]: { start: 0, end: 1 } });
 	});
 
 	afterEach(() => {

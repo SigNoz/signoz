@@ -4,9 +4,18 @@ import type {
 	SpantypesPostableWaterfallDTO,
 	SpantypesWaterfallSpanDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import { getGetTraceSummaryQueryKey } from 'api/generated/services/tracedetail';
+import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { rest, server } from 'mocks-server/server';
+import { traceSummary } from 'tests/fixtures/traceSummary';
 import { waterfallSpan } from 'tests/fixtures/waterfallSpans';
-import { act, AllTheProviders, renderHook, waitFor } from 'tests/test-utils';
+import {
+	act,
+	AllTheProviders,
+	queryClient,
+	renderHook,
+	waitFor,
+} from 'tests/test-utils';
 
 import { useSelectedSpanId } from '../useSelectedSpanId';
 import { useTraceWaterfallData } from '../useTraceWaterfallData';
@@ -55,12 +64,25 @@ const serveWaterfall = (
 	return requests;
 };
 
-const renderWaterfallData = (spanId: string, enabled = true) =>
+const renderWaterfallData = (
+	spanId: string,
+	enabled = true,
+	isCacheEnabled = true,
+	givenSpanId?: string,
+) =>
 	renderHook(
-		({ traceId }: { traceId: string }) => ({
-			data: useTraceWaterfallData(traceId, { enabled }),
-			setSpanId: useSelectedSpanId()[1],
-		}),
+		({ traceId }: { traceId: string }) => {
+			const [urlSpanId, setSpanId] = useSelectedSpanId();
+			return {
+				data: useTraceWaterfallData(traceId, {
+					enabled,
+					isCacheEnabled,
+					spanId: givenSpanId,
+				}),
+				urlSpanId,
+				setSpanId,
+			};
+		},
 		{
 			initialProps: { traceId: 't1' },
 			wrapper: function Wrapper({ children }: { children: ReactNode }) {
@@ -72,6 +94,30 @@ const renderWaterfallData = (spanId: string, enabled = true) =>
 			},
 		},
 	);
+
+const MINUTE_MS = 60 * 1000;
+
+const backdateWaterfalls = (fetchedAt: number): void =>
+	queryClient
+		.getQueryCache()
+		.findAll([REACT_QUERY_KEY.GET_TRACE_V4_WATERFALL, 't1'])
+		.forEach(({ queryKey, state }) =>
+			queryClient.setQueryData(queryKey, state.data, { updatedAt: fetchedAt }),
+		);
+
+const seedSummary = (
+	hasMissingSpans: boolean,
+	endTimestampMillis = 0,
+): void => {
+	queryClient.setQueryData(
+		getGetTraceSummaryQueryKey({ traceID: 't1' }),
+		traceSummary({
+			hasMissingSpans,
+			endTimestampMillis,
+			totalSpansCount: SPANS.length,
+		}),
+	);
+};
 
 describe('useTraceWaterfallData', () => {
 	it('selects a span from the url without refetching once every span is loaded', async () => {
@@ -183,5 +229,203 @@ describe('useTraceWaterfallData', () => {
 			expect(result.current.data.selectedSpan?.span_id).toBe('t2-root'),
 		);
 		expect(requests[1].selectedSpanId).toBe('t2-root');
+	});
+
+	it('mounts on a complete trace cached under another span without a request', async () => {
+		const requests = serveWaterfall(SPANS.length);
+		seedSummary(false);
+		const first = renderWaterfallData('root');
+		await waitFor(() =>
+			expect(first.result.current.data.isFullDataLoaded).toBe(true),
+		);
+		first.unmount();
+
+		const { result } = renderWaterfallData('leaf');
+
+		await waitFor(() =>
+			expect(result.current.data.selectedSpan?.span_id).toBe('leaf'),
+		);
+		expect(result.current.data.isFetchingTraceData).toBe(false);
+		expect(requests).toHaveLength(1);
+	});
+
+	it('refetches a windowed trace reopened on another span', async () => {
+		const requests = serveWaterfall(100);
+		seedSummary(false);
+		const first = renderWaterfallData('root');
+		await waitFor(() => expect(requests).toHaveLength(1));
+		first.unmount();
+
+		renderWaterfallData('leaf');
+
+		await waitFor(() => expect(requests).toHaveLength(2));
+		expect(requests[1].selectedSpanId).toBe('leaf');
+	});
+
+	it('refetches a reopened complete trace that may still be ingesting', async () => {
+		const requests = serveWaterfall(SPANS.length);
+		const first = renderWaterfallData('root');
+		await waitFor(() =>
+			expect(first.result.current.data.isFullDataLoaded).toBe(true),
+		);
+		first.unmount();
+		seedSummary(true);
+
+		renderWaterfallData('leaf');
+
+		await waitFor(() => expect(requests).toHaveLength(2));
+		expect(requests[1].selectedSpanId).toBe('leaf');
+	});
+
+	it('reopens a complete trace on another span from the cache', async () => {
+		const requests = serveWaterfall(SPANS.length);
+		seedSummary(false);
+		const { result, rerender } = renderWaterfallData('root');
+		await waitFor(() => expect(result.current.data.isFullDataLoaded).toBe(true));
+
+		rerender({ traceId: '' });
+		act(() => result.current.setSpanId('leaf'));
+		rerender({ traceId: 't1' });
+
+		await waitFor(() =>
+			expect(result.current.data.selectedSpan?.span_id).toBe('leaf'),
+		);
+		expect(result.current.data.isFetchingTraceData).toBe(false);
+		expect(requests).toHaveLength(1);
+	});
+
+	it('refetches a windowed trace on switching back to it', async () => {
+		const requests = serveWaterfall(100);
+		seedSummary(false);
+		const { result, rerender } = renderWaterfallData('root');
+		await waitFor(() => expect(requests).toHaveLength(1));
+
+		rerender({ traceId: '' });
+		act(() => result.current.setSpanId('leaf'));
+		rerender({ traceId: 't1' });
+
+		await waitFor(() => expect(requests).toHaveLength(2));
+		expect(requests[1].selectedSpanId).toBe('leaf');
+	});
+
+	it('refetches a complete trace that may still be ingesting on switching back to it', async () => {
+		const requests = serveWaterfall(SPANS.length);
+		const { result, rerender } = renderWaterfallData('root');
+		await waitFor(() => expect(result.current.data.isFullDataLoaded).toBe(true));
+		seedSummary(true);
+
+		rerender({ traceId: '' });
+		act(() => result.current.setSpanId('leaf'));
+		rerender({ traceId: 't1' });
+
+		await waitFor(() => expect(requests).toHaveLength(2));
+		expect(requests[1].selectedSpanId).toBe('leaf');
+	});
+
+	it('refetches a complete trace cached before it settled when reopened on another span', async () => {
+		const requests = serveWaterfall(SPANS.length);
+		const first = renderWaterfallData('root');
+		await waitFor(() =>
+			expect(first.result.current.data.isFullDataLoaded).toBe(true),
+		);
+		first.unmount();
+		seedSummary(false, Date.now() - 7 * MINUTE_MS);
+		backdateWaterfalls(Date.now() - 3 * MINUTE_MS);
+
+		renderWaterfallData('leaf');
+
+		await waitFor(() => expect(requests).toHaveLength(2));
+		expect(requests[1].selectedSpanId).toBe('leaf');
+	});
+
+	it('refetches a complete trace cached before it settled on switching back to it', async () => {
+		const requests = serveWaterfall(SPANS.length);
+		const { result, rerender } = renderWaterfallData('root');
+		await waitFor(() => expect(result.current.data.isFullDataLoaded).toBe(true));
+		seedSummary(false, Date.now() - 7 * MINUTE_MS);
+		backdateWaterfalls(Date.now() - 3 * MINUTE_MS);
+
+		rerender({ traceId: '' });
+		act(() => result.current.setSpanId('leaf'));
+		rerender({ traceId: 't1' });
+
+		await waitFor(() => expect(requests).toHaveLength(2));
+		expect(requests[1].selectedSpanId).toBe('leaf');
+	});
+	it('keeps fetching windows when a cached complete trace comes back windowed', async () => {
+		serveWaterfall(SPANS.length);
+		const first = renderWaterfallData('root');
+		await waitFor(() =>
+			expect(first.result.current.data.isFullDataLoaded).toBe(true),
+		);
+		first.unmount();
+		seedSummary(false, Date.now() - 7 * MINUTE_MS);
+		backdateWaterfalls(Date.now() - 3 * MINUTE_MS);
+		const requests = serveWaterfall(100);
+
+		const { result } = renderWaterfallData('root');
+		await waitFor(() => expect(requests).toHaveLength(1));
+		await waitFor(() => expect(result.current.data.isFullDataLoaded).toBe(false));
+		act(() => result.current.setSpanId('far'));
+
+		await waitFor(() => expect(requests).toHaveLength(2));
+		expect(requests[1].selectedSpanId).toBe('far');
+	});
+
+	it('keeps fetching windows when a complete trace reused from the cache refetches windowed', async () => {
+		serveWaterfall(SPANS.length);
+		seedSummary(false);
+		const first = renderWaterfallData('root');
+		await waitFor(() =>
+			expect(first.result.current.data.isFullDataLoaded).toBe(true),
+		);
+		first.unmount();
+		const { result } = renderWaterfallData('leaf');
+		await waitFor(() =>
+			expect(result.current.data.selectedSpan?.span_id).toBe('leaf'),
+		);
+		const requests = serveWaterfall(100);
+
+		await act(() =>
+			queryClient.invalidateQueries([
+				REACT_QUERY_KEY.GET_TRACE_V4_WATERFALL,
+				't1',
+			]),
+		);
+		await waitFor(() => expect(result.current.data.isFullDataLoaded).toBe(false));
+		act(() => result.current.setSpanId('far'));
+
+		await waitFor(() =>
+			expect(requests.map((r) => r.selectedSpanId)).toContain('far'),
+		);
+	});
+
+	it('loads the span it is given instead of the url span', async () => {
+		const requests = serveWaterfall(100);
+		const { result } = renderWaterfallData('far', true, true, 'root');
+		await waitFor(() =>
+			expect(result.current.data.selectedSpan?.span_id).toBe('root'),
+		);
+
+		act(() => result.current.setSpanId('elsewhere'));
+		await waitFor(() => expect(result.current.urlSpanId).toBe('elsewhere'));
+
+		expect(result.current.data.interestedSpanId.spanId).toBe('root');
+		expect(requests.map((r) => r.selectedSpanId)).toStrictEqual(['root']);
+	});
+
+	it('refetches a complete trace reopened on another span without the cache', async () => {
+		const requests = serveWaterfall(SPANS.length);
+		seedSummary(false);
+		const first = renderWaterfallData('root', true, false);
+		await waitFor(() =>
+			expect(first.result.current.data.isFullDataLoaded).toBe(true),
+		);
+		first.unmount();
+
+		renderWaterfallData('leaf', true, false);
+
+		await waitFor(() => expect(requests).toHaveLength(2));
+		expect(requests[1].selectedSpanId).toBe('leaf');
 	});
 });

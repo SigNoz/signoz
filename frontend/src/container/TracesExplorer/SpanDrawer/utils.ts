@@ -53,8 +53,9 @@ export const findSpanRow = (
 };
 
 /**
- * The span the drawer shows: the requested one when loaded, else the last one
- * shown, dimmed unless the url still names it (a refetch can drop the open row).
+ * The span the drawer shows: the requested one when loaded or already on screen (a
+ * refetch can drop the open row), else the trace's missing or error state, else the
+ * last one shown, dimmed.
  */
 export const pickDrawerSpan = ({
 	currentSpan,
@@ -73,6 +74,11 @@ export const pickDrawerSpan = ({
 	if (currentSpan) {
 		return { ...none, span: currentSpan };
 	}
+	const isRequestedSpan =
+		lastShownSpan?.span_id === spanId && lastShownSpan?.trace_id === traceId;
+	if (lastShownSpan && isRequestedSpan) {
+		return { ...none, span: lastShownSpan };
+	}
 	if (isTraceMissing) {
 		return { ...none, span: undefined, isTraceMissing: true };
 	}
@@ -80,9 +86,7 @@ export const pickDrawerSpan = ({
 		return { ...none, span: undefined, traceError };
 	}
 	if (lastShownSpan) {
-		const isRequestedSpan =
-			lastShownSpan.span_id === spanId && lastShownSpan.trace_id === traceId;
-		return { ...none, span: lastShownSpan, isStale: !isRequestedSpan };
+		return { ...none, span: lastShownSpan, isStale: true };
 	}
 	return { ...none, span: undefined };
 };

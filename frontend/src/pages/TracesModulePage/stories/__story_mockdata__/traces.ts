@@ -16,10 +16,12 @@ import {
 	TelemetrytypesSignalDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import type {
+	GetFlamegraph200,
 	GetQuickFilters200,
 	GetTraceSummary200,
 	GetWaterfallV4200,
 	ListSavedViews200,
+	SpantypesFlamegraphSpanDTO,
 	SpantypesWaterfallSpanDTO,
 	TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
@@ -250,9 +252,17 @@ const listedRowOf = ({ traceId, count }: TraceOptions): number | undefined =>
 
 /** Null for a trace the list never showed. */
 export const traceSummaryResponse = (
-	options: TraceOptions,
+	options: TraceOptions & {
+		totalSpansCount?: number;
+		hasMissingSpans?: boolean;
+	},
 ): GetTraceSummary200 | null => {
-	const { start, end } = options;
+	const {
+		start,
+		end,
+		totalSpansCount = SPANS.length,
+		hasMissingSpans = false,
+	} = options;
 	const index = listedRowOf(options);
 	if (index === undefined) {
 		return null;
@@ -268,9 +278,9 @@ export const traceSummaryResponse = (
 			rootServiceName: SPANS[0].service,
 			rootServiceEntryPoint: SPANS[0].operation,
 			rootSpanStatusCode: '200',
-			totalSpansCount: SPANS.length,
+			totalSpansCount,
 			totalErrorSpansCount: SPANS.filter(({ failing }) => failing).length,
-			hasMissingSpans: false,
+			hasMissingSpans,
 		},
 	};
 };
@@ -380,6 +390,46 @@ export const traceWaterfallResponse = (
 	};
 };
 
+const flamegraphSpan = (span: TraceSpan): SpantypesFlamegraphSpanDTO => ({
+	spanId: span.spanId,
+	parentSpanId: span.parentSpanId,
+	name: span.shape.operation,
+	timestamp: Math.round(span.startMs),
+	durationNano: Math.round(span.durationMs * 1_000_000),
+	hasError: span.hasError,
+	level: span.level,
+	attributes: {},
+	resource: { 'service.name': span.shape.service },
+	scope: {},
+	event: [],
+});
+
+/** The flamegraph asks for its spans grouped by level, one array per level. Null for a trace the list never showed. */
+export const traceFlamegraphResponse = (
+	options: TraceOptions & Pick<SpanRowsOptions, 'errors'>,
+): GetFlamegraph200 | null => {
+	const index = listedRowOf(options);
+	if (index === undefined) {
+		return null;
+	}
+	const spans = traceSpansOf(index, options);
+	const [root] = spans;
+
+	return {
+		status: 'success',
+		data: {
+			spans: [...new Set(spans.map((span) => span.level))]
+				.sort((a, b) => a - b)
+				.map((level) =>
+					spans.filter((span) => span.level === level).map(flamegraphSpan),
+				),
+			hasMore: false,
+			startTimestampMillis: Math.round(root.startMs),
+			endTimestampMillis: Math.round(root.startMs + root.durationMs),
+		},
+	};
+};
+
 export const DRAWER_URL_STATES = [
 	'none',
 	'list row',
@@ -408,6 +458,10 @@ export const drawerUrlParams = (
 			return {};
 	}
 };
+
+export const TRACE_SIZES = ['small', 'over the flame graph limit'] as const;
+
+export type TraceSize = (typeof TRACE_SIZES)[number];
 
 export const SPAN_LOGS_STATES = [
 	'span',

@@ -1,13 +1,7 @@
 /* eslint-disable sonarjs/cognitive-complexity */
 import { MutableRefObject, useCallback, useEffect, useState } from 'react';
 import { useAppParams } from 'lib/router/useAppParams';
-import {
-	ChartNoAxesGantt,
-	ChevronDown,
-	ChevronRight,
-	Info,
-	TriangleAlert,
-} from '@signozhq/icons';
+import { ChevronDown, ChevronRight, Info } from '@signozhq/icons';
 import getLocalStorageKey from 'api/browser/localstorage/get';
 import { Collapse } from 'antd';
 import { useDetailsPanel } from 'components/DetailsPanel';
@@ -23,6 +17,7 @@ import { useSpanDetailVariant } from '../hooks/useSpanDetailVariant';
 import { useTraceDetailLogEvent } from '../hooks/useTraceDetailLogEvent';
 import { useTraceWaterfallData } from '../hooks/useTraceWaterfallData';
 import NoData from '../NoData/NoData';
+import TraceCounts from '../TraceCounts/TraceCounts';
 import { useTraceStore } from '../stores/traceStore';
 import {
 	SPAN_DETAILS_PANEL_MIN_WIDTH,
@@ -237,25 +232,10 @@ function TraceDetailsOverview({
 															</WarningPopover>
 														)}
 												</span>
-												{traceData?.payload?.totalSpansCount ? (
-													<span className={styles.collapseCount}>
-														<span className={styles.collapseCountItem}>
-															<ChartNoAxesGantt size={13} />
-															Spans: {traceData.payload.totalSpansCount}
-														</span>
-														<span
-															className={cx(styles.collapseCountItem, {
-																[styles.hasErrors]: traceData.payload.totalErrorSpansCount > 0,
-															})}
-														>
-															<TriangleAlert size={13} />
-															Errors:{' '}
-															{traceData.payload.totalErrorSpansCount ?? (
-																<span className="translate-safe">{0}</span>
-															)}
-														</span>
-													</span>
-												) : null}
+												<TraceCounts
+													totalSpansCount={traceData?.payload?.totalSpansCount}
+													totalErrorSpansCount={traceData?.payload?.totalErrorSpansCount}
+												/>
 											</div>
 										),
 										children: (
