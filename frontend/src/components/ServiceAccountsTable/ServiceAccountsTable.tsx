@@ -1,6 +1,7 @@
-import React from 'react';
-import { Table } from 'antd';
+import { useCallback } from 'react';
+import { Pagination } from '@signozhq/ui/pagination';
 import NoResultsEmptyState from 'components/Alerts/NoResultsEmptyState/NoResultsEmptyState';
+import TanStackTable from 'components/TanStackTableView';
 import {
 	SA_PAGE_SIZE,
 	SA_QUERY_PARAMS,
@@ -9,11 +10,14 @@ import { SERVICE_ACCOUNTS_DEFAULT_QUERY } from 'container/ServiceAccountsSetting
 import { ServiceAccountRow } from 'container/ServiceAccountsSettings/utils';
 import { parseAsInteger, parseAsString, useQueryState } from 'nuqs';
 
+import { SA_COLUMNS } from './table.config';
 import {
-	columns,
+	getSARowKey,
+	getSARowTestId,
 	ServiceAccountsEmptyState,
-	showPaginationTotal,
 } from './utils';
+
+import styles from './ServiceAccountsTable.module.scss';
 
 import './ServiceAccountsTable.styles.scss';
 
@@ -22,7 +26,7 @@ interface ServiceAccountsTableProps {
 	total: number;
 	loading: boolean;
 	onClearSearch: () => void;
-	onRowClick?: (row: ServiceAccountRow) => void;
+	onRowClick: (row: ServiceAccountRow) => void;
 }
 
 function ServiceAccountsTable({
@@ -41,76 +45,51 @@ function ServiceAccountsTable({
 		parseAsString.withDefault(SERVICE_ACCOUNTS_DEFAULT_QUERY),
 	);
 
+	const handleRowClick = useCallback(
+		(row: ServiceAccountRow): void => onRowClick(row),
+		[onRowClick],
+	);
+
+	const isEmpty = !loading && data.length === 0;
+
 	return (
 		<div className="sa-table-wrapper">
-			{/* Todo: use new table component from periscope when ready */}
-			<Table<ServiceAccountRow>
-				columns={columns}
-				dataSource={data}
-				rowKey="id"
-				loading={loading}
-				pagination={
-					total > SA_PAGE_SIZE
-						? {
-								current: currentPage,
-								pageSize: SA_PAGE_SIZE,
-								total,
-								showTotal: showPaginationTotal,
-								showSizeChanger: false,
-								onChange: (page: number): void => void setPage(page),
-								className: 'sa-table-pagination',
-							}
-						: false
-				}
-				rowClassName={(_, index): string =>
-					index % 2 === 0 ? 'sa-table-row--tinted' : ''
-				}
-				showSorterTooltip={false}
-				locale={{
-					emptyText:
-						searchQuery !== SERVICE_ACCOUNTS_DEFAULT_QUERY ? (
-							<NoResultsEmptyState
-								title="No matching service accounts"
-								subtitle="No service accounts match your search. Try adjusting your search criteria."
-								onClear={onClearSearch}
-								clearButtonText="Clear Search"
-							/>
-						) : (
-							<ServiceAccountsEmptyState />
-						),
-				}}
-				className="sa-table"
-				onRow={(
-					record,
-				): {
-					'data-testid': string;
-					onClick?: () => void;
-					onKeyDown?: (e: React.KeyboardEvent<HTMLElement>) => void;
-					style?: React.CSSProperties;
-					tabIndex?: number;
-					role?: string;
-					'aria-label'?: string;
-				} => {
-					if (!onRowClick) {
-						return { 'data-testid': `sa-row-${record.id}` };
-					}
-
-					return {
-						'data-testid': `sa-row-${record.id}`,
-						onClick: (): void => onRowClick(record),
-						onKeyDown: (e: React.KeyboardEvent<HTMLElement>): void => {
-							if (e.key === 'Enter' || e.key === ' ') {
-								e.preventDefault();
-								onRowClick(record);
-							}
-						},
-						style: { cursor: 'pointer' },
-						tabIndex: 0,
-						role: 'button',
-						'aria-label': `View service account ${record.name || record.email}`,
-					};
-				}}
-			/>
+			{isEmpty &&
+				(searchQuery !== SERVICE_ACCOUNTS_DEFAULT_QUERY ? (
+					<NoResultsEmptyState
+						title="No matching service accounts"
+						subtitle="No service accounts match your search. Try adjusting your search criteria."
+						onClear={onClearSearch}
+						clearButtonText="Clear Search"
+					/>
+				) : (
+					<ServiceAccountsEmptyState />
+				))}
+			{!isEmpty && (
+				<TanStackTable<ServiceAccountRow>
+					columns={SA_COLUMNS}
+					data={data}
+					isLoading={loading}
+					skeletonRowCount={5}
+					getRowKey={getSARowKey}
+					getRowTestId={getSARowTestId}
+					onRowClick={handleRowClick}
+					enableAlternatingRowColors
+					disableVirtualScroll
+					className={styles.table}
+				/>
+			)}
+			{total > SA_PAGE_SIZE && (
+				<div className="sa-table-pagination">
+					<Pagination
+						testId="sa-table-pagination"
+						current={currentPage}
+						pageSize={SA_PAGE_SIZE}
+						total={total}
+						onPageChange={(page: number): void => void setPage(page)}
+					/>
+				</div>
+			)}
 		</div>
 	);
 }

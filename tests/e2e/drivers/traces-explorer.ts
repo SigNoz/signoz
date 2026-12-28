@@ -79,6 +79,14 @@ export interface TracesExplorer {
 	openSpanDrawer(rowKey: string): Promise<void>;
 	spanDrawer(): Locator;
 	spanDrawerTraceId(): Locator;
+	/** The drawer's span details, below its trace pane. */
+	spanDrawerDetails(): Locator;
+	/** The drawer's trace pane button for `view`. */
+	spanDrawerViewButton(view: 'flamegraph' | 'waterfall'): Locator;
+	/** The drawer's flame graph; it shows only once the flame graph response arrives. */
+	spanDrawerFlamegraph(): Locator;
+	/** A row of the drawer's waterfall. */
+	spanDrawerTraceRow(spanId: string): Locator;
 	/** "View full trace" in the drawer, replayed on this page. */
 	openFullTrace(traceId: string, spanId: string): Promise<void>;
 	/** A waterfall row on the trace-details page. */
@@ -143,10 +151,10 @@ export function tracesExplorerDriver(page: Page): TracesExplorer {
 		goto: async (params = {}) => {
 			await quickFilters.dismissAnnouncement();
 			await resetStorage();
-			const query = new URLSearchParams({
-				relativeTime: RELATIVE_TIME,
-				...params,
-			});
+			// The app drops startTime and endTime when relativeTime is also set.
+			const query = new URLSearchParams(
+				params.startTime ? params : { relativeTime: RELATIVE_TIME, ...params },
+			);
 			await page.goto(`${TRACES_EXPLORER_PATH}?${query.toString()}`);
 			await settled();
 		},
@@ -211,6 +219,18 @@ export function tracesExplorerDriver(page: Page): TracesExplorer {
 
 		spanDrawerTraceId: () =>
 			explorer.spanDrawer().getByTestId('span-details-trace-id'),
+
+		spanDrawerDetails: () =>
+			explorer.spanDrawer().getByTestId('span-details-drawer-panel'),
+
+		spanDrawerViewButton: (view) =>
+			explorer.spanDrawer().getByTestId(`span-drawer-trace-view-button-${view}`),
+
+		spanDrawerFlamegraph: () =>
+			explorer.spanDrawer().getByTestId('flamegraph-canvas'),
+
+		spanDrawerTraceRow: (spanId) =>
+			explorer.spanDrawer().getByTestId(`cell-0-${spanId}`),
 
 		openFullTrace: async (traceId, spanId) => {
 			// The button opens trace details in a new tab; replay its URL here so

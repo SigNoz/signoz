@@ -35,7 +35,8 @@ import ContextPickerEmptyState from './ContextPickerEmptyState';
 import ContextPills from './ContextPills/ContextPills';
 import EdgeSweep from './EdgeSweep/EdgeSweep';
 import NozPeek from './NozPeek/NozPeek';
-import type { PagePill, SelectedContextItem } from './types';
+import type { PagePill } from './types';
+import { useComposerDraft } from './useComposerDraft';
 import {
 	CONTEXT_CATEGORIES,
 	ContextCategory,
@@ -44,6 +45,8 @@ import {
 } from './contextPicker';
 
 interface ChatInputProps {
+	/** The chat whose unsent message the field holds. */
+	conversationId: string;
 	onSend: (
 		text: string,
 		attachments?: MessageAttachment[],
@@ -102,6 +105,7 @@ function fileToDataUrl(file: File): Promise<string> {
 }
 
 export default function ChatInput({
+	conversationId,
 	onSend,
 	onCancel,
 	disabled,
@@ -119,11 +123,9 @@ export default function ChatInput({
 		(state) => state.globalTime,
 	);
 	const isCompact = useVariant() === 'panel';
-	const [text, setText] = useState('');
+	const { text, setText, selectedContexts, setSelectedContexts } =
+		useComposerDraft(conversationId);
 	const [pendingFiles, setPendingFiles] = useState<UploadFile[]>([]);
-	const [selectedContexts, setSelectedContexts] = useState<
-		SelectedContextItem[]
-	>([]);
 	const [isContextPickerOpen, setIsContextPickerOpen] = useState(false);
 	const [activeContextCategory, setActiveContextCategory] =
 		useState<ContextCategory>('Dashboards');
@@ -228,8 +230,19 @@ export default function ChatInput({
 				setMentionRange(null);
 			}
 		},
-		[mentionRange, selectedContexts, text],
+		[mentionRange, selectedContexts, setSelectedContexts, setText, text],
 	);
+
+	const focusTextEnd = useCallback((): void => {
+		const el = textareaRef.current;
+		if (!el) {
+			return;
+		}
+		const end = el.value.length;
+		// Before focus, which scrolls a long text to the caret.
+		el.setSelectionRange(end, end);
+		el.focus();
+	}, []);
 
 	// Empty-state CTA: drop a starter prompt into the composer (never auto-sent)
 	// and hand the user the caret at the end so they can finish the sentence.
@@ -241,17 +254,9 @@ export default function ChatInput({
 			setPickerSearchQuery('');
 			contextPicker.close();
 			// Defer so React commits the new value before we place the caret.
-			requestAnimationFrame(() => {
-				const el = textareaRef.current;
-				if (!el) {
-					return;
-				}
-				el.focus();
-				const end = el.value.length;
-				el.setSelectionRange(end, end);
-			});
+			requestAnimationFrame(focusTextEnd);
 		},
-		[capText],
+		[capText, focusTextEnd, setText],
 	);
 
 	const focusCategory = useCallback((category: ContextCategory) => {
@@ -324,8 +329,8 @@ export default function ChatInput({
 
 	// Focus the textarea when this component mounts (panel/modal open)
 	useEffect(() => {
-		textareaRef.current?.focus();
-	}, []);
+		focusTextEnd();
+	}, [focusTextEnd]);
 
 	useEffect(() => {
 		if (focusRequest) {
@@ -388,6 +393,8 @@ export default function ChatInput({
 		sendDisabled,
 		onSend,
 		selectedContexts,
+		setSelectedContexts,
+		setText,
 		capText,
 	]);
 
@@ -417,7 +424,7 @@ export default function ChatInput({
 				),
 			);
 		},
-		[],
+		[setSelectedContexts],
 	);
 
 	// Each list hook fetches only when its picker tab is actively shown,
