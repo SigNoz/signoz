@@ -18,7 +18,7 @@ import type {
 } from 'react-query';
 
 import type {
-	ActivateLicense201,
+	ActivateLicense202,
 	DeleteLicensePathParameters,
 	GetActiveLicense200,
 	GetLicense200,
@@ -307,7 +307,7 @@ export const activateLicense = (
 	licensetypesPostableLicenseDTO?: BodyType<LicensetypesPostableLicenseDTO>,
 	signal?: AbortSignal,
 ) => {
-	return GeneratedAPIInstance<ActivateLicense201>({
+	return GeneratedAPIInstance<ActivateLicense202>({
 		url: `/api/v4/licenses`,
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
