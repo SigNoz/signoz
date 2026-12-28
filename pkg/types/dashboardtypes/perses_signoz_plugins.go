@@ -231,6 +231,10 @@ func (spec TimeSeriesPanelSpec) validate() error {
 	return validateAxes(spec.Axes, spec.Thresholds, true)
 }
 
+func (s *TimeSeriesPanelSpec) validateAgainstQuery(query Query, path string) error {
+	return validateSeriesKeysAgainstQuery(query, path, s.Axes, slices.Sorted(maps.Keys(s.ChartAppearance.Queries)))
+}
+
 type TimeSeriesChartAppearance struct {
 	LineInterpolation LineInterpolation `json:"lineInterpolation" description:"How points are joined: linear, spline (default), step_after or step_before."`
 	ShowPoints        bool              `json:"showPoints" description:"Whether each data point is marked on the line."`
@@ -238,7 +242,7 @@ type TimeSeriesChartAppearance struct {
 	FillMode          FillMode          `json:"fillMode" description:"The fill under each line: none (default), solid or gradient."`
 	SpanGaps          SpanGaps          `json:"spanGaps" description:"Whether lines connect across missing points."`
 
-	Queries map[string]TimeSeriesQueryAppearance `json:"queries,omitempty" description:"Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel; a key the query no longer produces is ignored."`
+	Queries map[string]TimeSeriesQueryAppearance `json:"queries,omitempty" description:"Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel. A key must match a query of the panel, disabled or not."`
 }
 
 // TimeSeriesQueryAppearance repeats every drawing field of TimeSeriesChartAppearance
@@ -263,6 +267,10 @@ func (spec BarChartPanelSpec) validate() error {
 	return validateAxes(spec.Axes, spec.Thresholds, false)
 }
 
+func (s *BarChartPanelSpec) validateAgainstQuery(query Query, path string) error {
+	return validateSeriesKeysAgainstQuery(query, path, s.Axes, nil)
+}
+
 type AreaChartPanelSpec struct {
 	Visualization   AreaChartVisualization `json:"visualization" description:"Time range, gap handling and stacking."`
 	Formatting      PanelFormatting        `json:"formatting" description:"Unit and decimal precision of the values."`
@@ -274,6 +282,10 @@ type AreaChartPanelSpec struct {
 
 func (spec AreaChartPanelSpec) validate() error {
 	return validateAxes(spec.Axes, spec.Thresholds, true)
+}
+
+func (s *AreaChartPanelSpec) validateAgainstQuery(query Query, path string) error {
+	return validateSeriesKeysAgainstQuery(query, path, s.Axes, slices.Sorted(maps.Keys(s.ChartAppearance.Queries)))
 }
 
 // AreaChartAppearance repeats the line-drawing fields rather than embedding
@@ -290,7 +302,7 @@ type AreaChartAppearance struct {
 	FillOpacity *FillOpacity `json:"fillOpacity" description:"The fill opacity from 0 (transparent) to 1 (opaque). Null uses the chart default."`
 	SpanGaps    SpanGaps     `json:"spanGaps" description:"Whether lines connect across missing points."`
 
-	Queries map[string]AreaQueryAppearance `json:"queries,omitempty" description:"Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel; a key the query no longer produces is ignored."`
+	Queries map[string]AreaQueryAppearance `json:"queries,omitempty" description:"Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel. A key must match a query of the panel, disabled or not."`
 }
 
 // AreaQueryAppearance repeats every drawing field of AreaChartAppearance as a
@@ -803,15 +815,7 @@ type SecondaryAxis struct {
 	IsLogScale       bool              `json:"isLogScale" description:"Whether the axis uses a logarithmic scale."`
 	DecimalPrecision *PrecisionOption  `json:"decimalPrecision,omitempty" description:"Decimal places for ticks, tooltip and legend values on this axis: 0, 1, 2, 3, 4 or full. Omit to inherit the panel."`
 	Stack            StackMode         `json:"stack" required:"true" description:"How the series on this axis combine: none (default) overlays them, normal stacks the values, percent stacks them as shares of the axis total. Bar allows none or normal; Time Series ignores it."`
-	Series           []string          `json:"series" required:"true" nullable:"false" description:"Column keys drawn on this axis, [] for none: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). A key may appear on one axis only; a key the query no longer produces is ignored."`
-}
-
-func (axis SecondaryAxis) MarshalJSON() ([]byte, error) {
-	type alias SecondaryAxis
-	if axis.Series == nil {
-		axis.Series = []string{}
-	}
-	return json.Marshal(alias(axis))
+	Series           []string          `json:"series" required:"true" nullable:"false" description:"Column keys drawn on this axis, at least one: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). A key may appear on one axis only and must match a query of the panel, disabled or not; keys of a ClickHouse SQL query are not checked."`
 }
 
 // allowPercentStack is false for Bar, whose own stacking is a plain switch.
@@ -826,6 +830,9 @@ func validateAxes(axes Axes, thresholds []AxisThreshold, allowPercentStack bool)
 		ids[axis.ID] = struct{}{}
 		if !allowPercentStack && axis.Stack == StackModePercent {
 			return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "axes.secondary[%d].stack: percent is not available on a bar chart", i)
+		}
+		if len(axis.Series) == 0 {
+			return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "axes.secondary[%d].series: must have at least one series", i)
 		}
 		for _, key := range axis.Series {
 			if owner, dup := seriesAxis[key]; dup {
@@ -844,6 +851,48 @@ func validateAxes(axes Axes, thresholds []AxisThreshold, allowPercentStack bool)
 		}
 	}
 
+	return nil
+}
+
+// validateSeriesKeysAgainstQuery rejects settings left behind by a removed query. A
+// disabled query still counts, so its settings survive until it is enabled again.
+func validateSeriesKeysAgainstQuery(query Query, path string, axes Axes, appearanceKeys []string) error {
+	if len(axes.Secondary) == 0 && len(appearanceKeys) == 0 {
+		return nil
+	}
+	composite, err := query.Spec.Plugin.buildV5CompositeQueryFromPlugin()
+	if err != nil {
+		return errors.WrapInvalidInputf(err, ErrCodeDashboardInvalidInput, "%s: %s", path, err.Error())
+	}
+
+	columnKeys, appearanceTargets := map[string]struct{}{}, map[string]struct{}{}
+	hasClickHouseQuery := false
+	for _, envelope := range composite.Queries {
+		hasClickHouseQuery = hasClickHouseQuery || envelope.GetType() == qb.QueryTypeClickHouseSQL
+		appearanceTargets[envelope.GetQueryName()] = struct{}{}
+		for _, key := range envelope.GetValueColumnKeys() {
+			columnKeys[key] = struct{}{}
+			appearanceTargets[key] = struct{}{}
+		}
+	}
+
+	for _, key := range appearanceKeys {
+		if _, ok := appearanceTargets[key]; !ok {
+			return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "%s.chartAppearance.queries: %q matches no query of the panel; allowed keys: %s", path, key, allowedValuesForKind(slices.Sorted(maps.Keys(appearanceTargets))))
+		}
+	}
+
+	// ClickHouse SQL columns are only known at run time.
+	if hasClickHouseQuery {
+		return nil
+	}
+	for i, axis := range axes.Secondary {
+		for _, key := range axis.Series {
+			if _, ok := columnKeys[key]; !ok {
+				return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "%s.axes.secondary[%d].series: %q is not a value column of the panel's query; value columns: %s", path, i, key, allowedValuesForKind(slices.Sorted(maps.Keys(columnKeys))))
+			}
+		}
+	}
 	return nil
 }
 

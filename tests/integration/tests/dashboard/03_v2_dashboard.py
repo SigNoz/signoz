@@ -2273,10 +2273,27 @@ def test_dashboard_v2_rejects_explicit_empty_enum(
             {"chartAppearance": {"queries": {"A": {"lineInterpolation": ""}}}},
             'invalid line interpolation "": must be `linear`, `spline`, `step_after`, or `step_before`',
         ),
+        ({"axes": {"secondary": [{"id": "a", "series": []}]}}, "axes.secondary[0].series: must have at least one series"),
+        (
+            {"axes": {"secondary": [{"id": "a", "series": ["B"]}]}},
+            'axes.secondary[0].series: "B" is not a value column of the panel\'s query; value columns: `A`',
+        ),
+        (
+            {"chartAppearance": {"queries": {"B": {"lineStyle": "dashed"}}}},
+            'chartAppearance.queries: "B" matches no query of the panel; allowed keys: `A`',
+        ),
     ],
-    ids=["primary_side", "secondary_side", "secondary_line_style", "secondary_line_interpolation"],
+    ids=[
+        "primary_side_empty",
+        "secondary_side_empty",
+        "line_style_empty",
+        "line_interpolation_empty",
+        "axis_without_series",
+        "axis_series_of_removed_query",
+        "appearance_of_removed_query",
+    ],
 )
-def test_dashboard_v2_rejects_explicit_empty_axis_enum(
+def test_dashboard_v2_rejects_invalid_axes_and_appearance(
     signoz: SigNoz,
     create_user_admin: Operation,  # pylint: disable=unused-argument
     get_token: Callable[[str, str], str],
@@ -2345,6 +2362,25 @@ def test_dashboard_v2_secondary_axes_round_trip(
             }
         },
     }
+    several_queries = {
+        "kind": "time_series",
+        "spec": {
+            "plugin": {
+                "kind": "signoz/CompositeQuery",
+                "spec": {
+                    "queries": [
+                        {"type": "builder_query", "spec": {"name": "A", "signal": "logs", "aggregations": [{"expression": "count()"}]}},
+                        {"type": "builder_query", "spec": {"name": "B", "signal": "logs", "disabled": True, "aggregations": [{"expression": "count()"}]}},
+                        {
+                            "type": "builder_query",
+                            "spec": {"name": "C", "signal": "traces", "aggregations": [{"expression": "count()"}, {"expression": "p99(duration_nano)"}]},
+                        },
+                        {"type": "builder_formula", "spec": {"name": "F1", "expression": "A / B"}},
+                    ]
+                },
+            }
+        },
+    }
     response = requests.post(
         signoz.self.host_configs["8080"].get(BASE_URL),
         json={
@@ -2373,7 +2409,7 @@ def test_dashboard_v2_secondary_axes_round_trip(
                                                 "id": "lat",
                                                 "unit": "ms",
                                                 "softMax": 1000,
-                                                "series": ["B", "C.p99(duration_ms)"],
+                                                "series": ["B", "C.p99(duration_nano)"],
                                             },
                                             {
                                                 "id": "pct",
@@ -2381,9 +2417,9 @@ def test_dashboard_v2_secondary_axes_round_trip(
                                                 "side": "left",
                                                 "softMin": None,
                                                 "isLogScale": True,
-                                                "series": [],
+                                                "series": ["F1"],
                                             },
-                                            {"id": "bare"},
+                                            {"id": "bare", "series": ["C.count()"]},
                                         ],
                                     },
                                     "thresholds": [
@@ -2393,7 +2429,7 @@ def test_dashboard_v2_secondary_axes_round_trip(
                                     ],
                                 },
                             },
-                            "queries": [query],
+                            "queries": [several_queries],
                         },
                     },
                     "bar": {
@@ -2451,7 +2487,7 @@ def test_dashboard_v2_secondary_axes_round_trip(
                     "softMax": 1000,
                     "isLogScale": False,
                     "stack": "none",
-                    "series": ["B", "C.p99(duration_ms)"],
+                    "series": ["B", "C.p99(duration_nano)"],
                 },
                 {
                     "id": "pct",
@@ -2462,7 +2498,7 @@ def test_dashboard_v2_secondary_axes_round_trip(
                     "softMax": None,
                     "isLogScale": True,
                     "stack": "none",
-                    "series": [],
+                    "series": ["F1"],
                 },
                 {
                     "id": "bare",
@@ -2473,7 +2509,7 @@ def test_dashboard_v2_secondary_axes_round_trip(
                     "softMax": None,
                     "isLogScale": False,
                     "stack": "none",
-                    "series": [],
+                    "series": ["C.count()"],
                 },
             ],
         }
