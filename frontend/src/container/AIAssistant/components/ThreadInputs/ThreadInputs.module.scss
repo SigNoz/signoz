@@ -1,0 +1,214 @@
+@use '../../_scrollbar' as *;
+
+.container {
+	flex-shrink: 0;
+	--queue-inset: var(--spacing-8);
+	--queue-surface: var(--l1-background);
+
+	&.compact {
+		--queue-inset: var(--spacing-4);
+		--queue-surface: var(--l2-background);
+	}
+
+	&.fullPage {
+		width: min(var(--noz-page-column), 100%);
+		margin: 0 auto;
+		--queue-inset: 0px;
+	}
+}
+
+// Takes no height: the bubbles float over the end of the chat.
+.queue {
+	--bubble-height: 2rem;
+
+	position: relative;
+	z-index: 2;
+}
+
+// The reply runs behind the bubbles and fades out towards the composer.
+.stack {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	display: flex;
+	// Keeps the newest message in view when the open list scrolls.
+	flex-direction: column-reverse;
+	padding: var(--spacing-20) var(--queue-inset) var(--spacing-6);
+	background: linear-gradient(to top, var(--queue-surface), transparent);
+	// Only the bubbles take the pointer, so the chat behind still scrolls and selects.
+	pointer-events: none;
+}
+
+.list {
+	display: flex;
+	flex-shrink: 0;
+	flex-direction: column;
+	align-items: flex-end;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.row {
+	// Paints in order, so the bubbles behind stay under the front one.
+	position: relative;
+	display: flex;
+	flex-shrink: 0;
+	gap: var(--spacing-2);
+	align-items: center;
+	max-width: 100%;
+	pointer-events: auto;
+}
+
+.status {
+	display: flex;
+	flex-shrink: 0;
+	padding: var(--spacing-1) var(--spacing-2);
+
+	&:empty {
+		display: none;
+	}
+}
+
+// Keeps labels and buttons readable over the chat behind them.
+.status,
+.actions {
+	border-radius: var(--radius-2);
+	background: var(--queue-surface);
+}
+
+.bubble {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: var(--bubble-height);
+	transform-origin: right top;
+	padding: var(--spacing-3) var(--spacing-6);
+	border-radius: var(--radius-3);
+	background: var(--l3-background-hover);
+	box-shadow: var(--shadow-dropdown);
+}
+
+.actions {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+}
+
+.editing .bubble {
+	outline: 1px dashed var(--accent-primary);
+}
+
+.contexts {
+	margin-top: var(--spacing-2);
+}
+
+// Sits in the gap above the front bubble's buttons, beside the stack.
+.more {
+	position: absolute;
+	right: var(--queue-inset);
+	bottom: calc(var(--spacing-6) + var(--bubble-height) + var(--spacing-1));
+	border-radius: var(--radius-2);
+	background: var(--queue-surface);
+	pointer-events: auto;
+}
+
+// The bubbles slide between the closed stack and the open list.
+@media (prefers-reduced-motion: no-preference) {
+	.row,
+	.bubble,
+	.actions,
+	.status,
+	.more {
+		transition-duration: 0.2s;
+		transition-timing-function: ease-out;
+		transition-property: margin, padding, transform, opacity;
+	}
+}
+
+// Closed: the newest message in front, up to two more peeking out behind it.
+.stack:not(:hover, :focus-within, :has(.editing)) .row {
+	height: var(--bubble-height);
+
+	&:not(:first-child) {
+		margin-top: calc(var(--bubble-peek, 0rem) - var(--bubble-height));
+
+		// Shades the bubble behind, so the two do not run together.
+		.bubble {
+			box-shadow:
+				0 0 var(--spacing-6) var(--queue-surface),
+				var(--shadow-dropdown);
+		}
+	}
+
+	// How much shows of the bubble behind this one.
+	&:last-child {
+		--bubble-peek: 1.125rem;
+	}
+
+	&:nth-last-child(2) {
+		--bubble-peek: 0.875rem;
+
+		.bubble {
+			transform: translateX(-0.125rem) scale(0.9);
+		}
+	}
+
+	&:nth-last-child(n + 3) .bubble {
+		transform: translateX(-0.375rem) scale(0.8);
+	}
+
+	// Waits behind the third bubble, counted by the badge.
+	&:nth-last-child(n + 4) {
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	// Not `visibility`: it would blank the icons in front, which reuse this row's clip path ids.
+	&:not(:last-child) :is(.status, .actions) {
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.contexts {
+		display: none;
+	}
+}
+
+@keyframes open-before-press {
+	from {
+		pointer-events: none;
+	}
+}
+
+// Open: every message.
+.stack:is(:hover, :focus-within, :has(.editing)) {
+	max-height: min(50vh, 20rem);
+	overflow-y: auto;
+	@include scrollbar(0.2rem);
+
+	.row {
+		// Full width, so the pointer never falls beside a shorter bubble and closes the list.
+		width: 100%;
+		justify-content: flex-end;
+		padding-top: var(--spacing-2);
+	}
+
+	// One tap both opens the list and clicks. Without this it would press a button that just appeared.
+	.row:not(:last-child) .actions {
+		animation: open-before-press 0.2s step-end;
+	}
+
+	.more {
+		opacity: 0;
+		pointer-events: none;
+	}
+}
+
+.error {
+	padding: var(--spacing-2) var(--queue-inset);
+	overflow-wrap: anywhere;
+}

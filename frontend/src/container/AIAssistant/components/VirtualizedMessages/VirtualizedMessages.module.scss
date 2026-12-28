@@ -14,7 +14,7 @@
 
 // Keeps the last bubble off the disclaimer and input bar.
 .row.last {
-	padding-bottom: var(--spacing-2);
+	padding-bottom: calc(var(--spacing-2) + var(--queue-clearance, 0px));
 }
 
 // As wide as the full-page input; the extra 32px is the rows' own gutters.
@@ -30,12 +30,17 @@
 	flex: 1;
 	flex-direction: column;
 	min-height: 0;
+
+	// Lets the end of the thread scroll clear of the closed stack of waiting messages.
+	&.hasQueue {
+		--queue-clearance: 5.25rem;
+	}
 }
 
 // Floats over the foot of the thread while there is more below.
 .latest {
 	position: absolute;
-	bottom: var(--spacing-6);
+	bottom: calc(var(--spacing-6) + var(--queue-clearance, 0px));
 	left: 50%;
 	z-index: 1;
 	transform: translateX(-50%);

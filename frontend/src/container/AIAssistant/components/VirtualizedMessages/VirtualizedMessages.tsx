@@ -21,6 +21,7 @@ import StreamingMessage from '../StreamingMessage';
 import EmptyState from './EmptyState/EmptyState';
 import styles from './VirtualizedMessages.module.scss';
 import { AT_BOTTOM_THRESHOLD_PX } from './constants';
+import { useKeepEndInView } from './useKeepEndInView';
 import { useScrollToSentMessage } from './useScrollToSentMessage';
 
 const EMPTY_EVENTS: StreamingEventItem[] = [];
@@ -99,6 +100,8 @@ interface VirtualizedMessagesProps {
 	conversationId: string;
 	messages: Message[];
 	isStreaming: boolean;
+	/** Waiting messages float over the end of the thread. */
+	hasQueue: boolean;
 	/**
 	 * Called when a user clicks an empty-state suggested prompt. Routed
 	 * through the parent so analytics (Message sent) fire with the same
@@ -113,6 +116,7 @@ export default function VirtualizedMessages({
 	conversationId,
 	messages,
 	isStreaming,
+	hasQueue,
 	onSendSuggestedPrompt,
 	onSnakeGameChange,
 }: VirtualizedMessagesProps): JSX.Element {
@@ -133,6 +137,7 @@ export default function VirtualizedMessages({
 	const virtuosoRef = useRef<VirtuosoHandle>(null);
 	const [isAtBottom, setIsAtBottom] = useState(true);
 	useScrollToSentMessage(virtuosoRef, messages);
+	const scrollerRef = useKeepEndInView(virtuosoRef, hasQueue);
 	const jumpToLatest = useCallback((): void => {
 		virtuosoRef.current?.scrollToIndex({
 			index: 'LAST',
@@ -183,9 +188,10 @@ export default function VirtualizedMessages({
 		.lastIndexOf('assistant');
 
 	return (
-		<div className={styles.thread}>
+		<div className={cx(styles.thread, { [styles.hasQueue]: hasQueue })}>
 			<Virtuoso
 				ref={virtuosoRef}
+				scrollerRef={scrollerRef}
 				className={styles.messages}
 				totalCount={totalCount}
 				atBottomStateChange={setIsAtBottom}

@@ -15,8 +15,11 @@ export function useComposerDraft(
 	);
 
 	const setText = useCallback(
-		(next: string): void =>
-			updateDraft(conversationId, (draft) => ({ ...draft, text: next })),
+		(action: SetStateAction<string>): void =>
+			updateDraft(conversationId, (draft) => ({
+				...draft,
+				text: typeof action === 'function' ? action(draft.text) : action,
+			})),
 		[conversationId],
 	);
 

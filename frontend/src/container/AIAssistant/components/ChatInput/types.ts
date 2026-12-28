@@ -21,7 +21,7 @@ export interface PagePill {
 
 export interface UseComposerDraftReturn {
 	text: string;
-	setText: (text: string) => void;
+	setText: Dispatch<SetStateAction<string>>;
 	selectedContexts: SelectedContextItem[];
 	setSelectedContexts: Dispatch<SetStateAction<SelectedContextItem[]>>;
 }
