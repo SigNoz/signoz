@@ -8270,6 +8270,7 @@ components:
       required:
       - parseFrom
       - parseTo
+      - mapping
       type: object
     LogpipelinetypesListableLogPipeline:
       properties:
@@ -8689,6 +8690,7 @@ components:
           description: The field to read the severity from.
       required:
       - parseFrom
+      - mapping
       type: object
     LogpipelinetypesState:
       enum:
@@ -8720,6 +8722,7 @@ components:
       - layout
       type: object
     LogpipelinetypesTraceField:
+      nullable: true
       properties:
         parseFrom:
           allOf:
@@ -8733,15 +8736,19 @@ components:
         spanId:
           allOf:
           - $ref: '#/components/schemas/LogpipelinetypesTraceField'
-          description: Where the span id is read from.
+          description: Where the span id is read from, or null to skip.
         traceFlags:
           allOf:
           - $ref: '#/components/schemas/LogpipelinetypesTraceField'
-          description: Where the trace flags are read from.
+          description: Where the trace flags are read from, or null to skip.
         traceId:
           allOf:
           - $ref: '#/components/schemas/LogpipelinetypesTraceField'
-          description: Where the trace id is read from.
+          description: Where the trace id is read from, or null to skip.
+      required:
+      - traceId
+      - spanId
+      - traceFlags
       type: object
     LogpipelinetypesUpdatableLogPipeline:
       properties:
@@ -24438,6 +24445,7 @@ paths:
                     - config:
                         kind: json_parser
                         spec:
+                          mapping: {}
                           parseFrom:
                             fieldContext: body
                             name: ""
@@ -24654,6 +24662,7 @@ paths:
                     - config:
                         kind: json_parser
                         spec:
+                          mapping: {}
                           parseFrom:
                             fieldContext: body
                             name: ""

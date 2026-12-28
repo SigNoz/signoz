@@ -9784,7 +9784,7 @@ export interface LogpipelinetypesJSONParserSpecDTO {
 	/**
 	 * @description Well-known fields (host, service, environment, severity, trace_id, span_id, trace_flags, message) and the JSON keys they are read from, in priority order.
 	 */
-	mapping?: LogpipelinetypesJSONMappingDTO;
+	mapping: LogpipelinetypesJSONMappingDTO;
 	/**
 	 * @description The field to parse; with an empty name, the whole context.
 	 */
@@ -9959,26 +9959,44 @@ export interface LogpipelinetypesOperatorJSONParserDTO {
 export enum LogpipelinetypesOperatorTraceParserDTOKind {
 	trace_parser = 'trace_parser',
 }
-export interface LogpipelinetypesTraceFieldDTO {
+/**
+ * @nullable
+ */
+export type LogpipelinetypesTraceFieldDTO = {
 	/**
 	 * @description The field to read.
 	 */
 	parseFrom: TelemetrytypesTelemetryFieldKeyDTO;
-}
+} | null;
+
+/**
+ * Where the span id is read from, or null to skip.
+ */
+export type LogpipelinetypesTraceParserSpecDTOSpanId = LogpipelinetypesTraceFieldDTO | null;
+
+/**
+ * Where the trace flags are read from, or null to skip.
+ */
+export type LogpipelinetypesTraceParserSpecDTOTraceFlags = LogpipelinetypesTraceFieldDTO | null;
+
+/**
+ * Where the trace id is read from, or null to skip.
+ */
+export type LogpipelinetypesTraceParserSpecDTOTraceId = LogpipelinetypesTraceFieldDTO | null;
 
 export interface LogpipelinetypesTraceParserSpecDTO {
 	/**
-	 * @description Where the span id is read from.
+	 * @description Where the span id is read from, or null to skip.
 	 */
-	spanId?: LogpipelinetypesTraceFieldDTO;
+	spanId: LogpipelinetypesTraceParserSpecDTOSpanId;
 	/**
-	 * @description Where the trace flags are read from.
+	 * @description Where the trace flags are read from, or null to skip.
 	 */
-	traceFlags?: LogpipelinetypesTraceFieldDTO;
+	traceFlags: LogpipelinetypesTraceParserSpecDTOTraceFlags;
 	/**
-	 * @description Where the trace id is read from.
+	 * @description Where the trace id is read from, or null to skip.
 	 */
-	traceId?: LogpipelinetypesTraceFieldDTO;
+	traceId: LogpipelinetypesTraceParserSpecDTOTraceId;
 }
 
 export interface LogpipelinetypesOperatorTraceParserDTO {
@@ -10047,7 +10065,7 @@ export interface LogpipelinetypesSeverityParserSpecDTO {
 	/**
 	 * @description Severity levels (trace, debug, info, warn, error, fatal) and the values that mean them.
 	 */
-	mapping?: LogpipelinetypesSeverityMappingDTO;
+	mapping: LogpipelinetypesSeverityMappingDTO;
 	/**
 	 * @type boolean
 	 * @description Replaces severity_text with the mapped level.
