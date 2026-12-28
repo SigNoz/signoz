@@ -10,8 +10,12 @@ import (
 	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
-	"github.com/swaggest/jsonschema-go"
 	"github.com/vjeantet/grok"
+)
+
+var (
+	PatternTypeRegex = PatternType{valuer.NewString("regex")}
+	PatternTypeGrok  = PatternType{valuer.NewString("grok")}
 )
 
 var (
@@ -31,9 +35,11 @@ var (
 	jsonMappingKeys = []string{"host", "service", "environment", "severity", "trace_id", "span_id", "trace_flags", "message"}
 )
 
-type Regex string
+type Pattern string
 
-type GrokPattern string
+type PatternType struct {
+	valuer.String
+}
 
 type TimeLayout string
 
@@ -47,58 +53,47 @@ type SeverityMapping map[string][]string
 // JSONMapping maps a well-known field to the JSON keys it is read from, in priority order.
 type JSONMapping map[string][]string
 
-func (regex Regex) Validate() error {
-	if regex == "" {
-		return newInvalidInputf("is required")
+func (PatternType) Enum() []any {
+	return []any{
+		PatternTypeRegex,
+		PatternTypeGrok,
 	}
-
-	if _, err := regexp.Compile(string(regex)); err != nil {
-		return newInvalidInputf("%s", err.Error())
-	}
-
-	return nil
 }
 
-func (regex Regex) NamedGroups() int {
-	compiled, err := regexp.Compile(string(regex))
-	if err != nil {
-		return 0
+func (patternType PatternType) Validate() error {
+	switch patternType {
+	case PatternTypeRegex, PatternTypeGrok:
+		return nil
+	default:
+		return newInvalidInputf("must be regex or grok")
 	}
-
-	count := 0
-	for _, name := range compiled.SubexpNames() {
-		if name != "" {
-			count++
-		}
-	}
-
-	return count
 }
 
-func (Regex) PrepareJSONSchema(schema *jsonschema.Schema) error {
-	schema.WithFormat("regex")
-	return nil
-}
-
-func (pattern GrokPattern) Validate() error {
+func (pattern Pattern) Validate(patternType PatternType) error {
 	if pattern == "" {
 		return newInvalidInputf("is required")
 	}
 
-	// Same config as the collector's grok_parser.
-	g, err := grok.NewWithConfig(&grok.Config{NamedCapturesOnly: true})
-	if err != nil {
-		return errors.WrapInternalf(err, ErrCodeLogPipelineInvalidInput, "failed to load grok patterns")
-	}
-	if _, err := g.Match(string(pattern), ""); err != nil {
-		return newInvalidInputf("%s", err.Error())
+	switch patternType {
+	case PatternTypeRegex:
+		compiled, err := regexp.Compile(string(pattern))
+		if err != nil {
+			return newInvalidInputf("%s", err.Error())
+		}
+		if !slices.ContainsFunc(compiled.SubexpNames(), func(name string) bool { return name != "" }) {
+			return newInvalidInputf("must have at least one named capture group, like (?P<name>...)")
+		}
+	case PatternTypeGrok:
+		// Same config as the collector's grok_parser.
+		g, err := grok.NewWithConfig(&grok.Config{NamedCapturesOnly: true})
+		if err != nil {
+			return errors.WrapInternalf(err, ErrCodeLogPipelineInvalidInput, "failed to load grok patterns")
+		}
+		if _, err := g.Match(string(pattern), ""); err != nil {
+			return newInvalidInputf("%s", err.Error())
+		}
 	}
 
-	return nil
-}
-
-func (GrokPattern) PrepareJSONSchema(schema *jsonschema.Schema) error {
-	schema.WithFormat("grok")
 	return nil
 }
 

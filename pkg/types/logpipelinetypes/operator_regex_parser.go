@@ -3,17 +3,18 @@ package logpipelinetypes
 import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 
 type RegexParserSpec struct {
-	Regex     Regex                            `json:"regex" required:"true" description:"The regular expression, in Go syntax. Each named capture group becomes a field."`
-	ParseFrom telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to parse; with an empty name, the whole context."`
-	ParseTo   telemetrytypes.TelemetryFieldKey `json:"parseTo" required:"true" description:"The field the captures are written under; with an empty name, the whole context."`
+	PatternType PatternType                      `json:"patternType" required:"true" description:"How pattern is read."`
+	Pattern     Pattern                          `json:"pattern" required:"true" description:"For regex, a regular expression in Go syntax. For grok, a grok pattern like %{IP:client}. Each named capture becomes a field."`
+	ParseFrom   telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to parse; with an empty name, the whole context."`
+	ParseTo     telemetrytypes.TelemetryFieldKey `json:"parseTo" required:"true" description:"The field the captures are written under; with an empty name, the whole context."`
 }
 
 func (spec RegexParserSpec) Validate() error {
-	if err := spec.Regex.Validate(); err != nil {
-		return withPath("regex", err)
+	if err := spec.PatternType.Validate(); err != nil {
+		return withPath("patternType", err)
 	}
-	if spec.Regex.NamedGroups() == 0 {
-		return newInvalidInputf("regex: must have at least one named capture group, like (?P<name>...)")
+	if err := spec.Pattern.Validate(spec.PatternType); err != nil {
+		return withPath("pattern", err)
 	}
 	if err := validateFieldOrContext("parseFrom", spec.ParseFrom); err != nil {
 		return err
@@ -24,7 +25,7 @@ func (spec RegexParserSpec) Validate() error {
 
 type operatorRegexParser struct {
 	Kind string          `json:"kind" required:"true" enum:"regex" description:"The kind of operator."`
-	Spec RegexParserSpec `json:"spec" required:"true" description:"Parses a field with a regular expression into its named capture groups."`
+	Spec RegexParserSpec `json:"spec" required:"true" description:"Parses a field with a regular expression or a grok pattern into its named captures."`
 }
 
 func (operatorRegexParser) operatorKind() OperatorKind {

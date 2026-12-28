@@ -32,7 +32,6 @@ func TestOperatorDiscriminatorMappingResolves(t *testing.T) {
 		operatorKind OperatorKind
 		schema       string
 	}{
-		{name: "GrokParser", operatorKind: OperatorKindGrokParser, schema: "LogpipelinetypesOperatorGrokParser"},
 		{name: "RegexParser", operatorKind: OperatorKindRegexParser, schema: "LogpipelinetypesOperatorRegexParser"},
 		{name: "JSONParser", operatorKind: OperatorKindJSONParser, schema: "LogpipelinetypesOperatorJSONParser"},
 		{name: "TraceParser", operatorKind: OperatorKindTraceParser, schema: "LogpipelinetypesOperatorTraceParser"},

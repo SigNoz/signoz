@@ -14,13 +14,16 @@ func TestRegexParserSpec(t *testing.T) {
 		spec   string
 		errMsg string
 	}{
-		{name: "Valid", spec: `{"regex": "^(?P<level>\\w+)", "parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}}`},
-		{name: "NoNamedGroup", spec: `{"regex": "^(\\w+)"}`, errMsg: "regex: must have at least one named capture group, like (?P<name>...)"},
-		{name: "InvalidRegex", spec: `{"regex": "(?P<a>"}`, errMsg: "regex: error parsing regexp: missing closing ): `(?P<a>`"},
-		{name: "MissingRegex", spec: `{}`, errMsg: "regex: is required"},
-		{name: "MissingParseFrom", spec: `{"regex": "(?P<a>.)", "parseTo": {"name": "", "fieldContext": "attribute"}}`, errMsg: "parseFrom.fieldContext: must be resource, attribute or body"},
-		{name: "MissingParseTo", spec: `{"regex": "(?P<a>.)", "parseFrom": {"name": "", "fieldContext": "body"}}`, errMsg: "parseTo.fieldContext: must be resource, attribute or body"},
-		{name: "InvalidParseFrom", spec: `{"regex": "(?P<a>.)", "parseFrom": {"name": "msg", "fieldContext": "scope"}}`, errMsg: "parseFrom.fieldContext: must be resource, attribute or body"},
+		{name: "ValidRegex", spec: `{"patternType": "regex", "pattern": "^(?P<level>\\w+)", "parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}}`},
+		{name: "ValidGrok", spec: `{"patternType": "grok", "pattern": "%{IP:client} %{WORD:method}", "parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}}`},
+		{name: "MissingPatternType", spec: `{"pattern": "(?P<a>.)", "parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}}`, errMsg: "patternType: must be regex or grok"},
+		{name: "UnknownPatternType", spec: `{"patternType": "glob", "pattern": "*", "parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}}`, errMsg: "patternType: must be regex or grok"},
+		{name: "MissingPattern", spec: `{"patternType": "regex", "parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}}`, errMsg: "pattern: is required"},
+		{name: "InvalidRegex", spec: `{"patternType": "regex", "pattern": "(?P<a>", "parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}}`, errMsg: "pattern: error parsing regexp: missing closing ): `(?P<a>`"},
+		{name: "GrokPatternAsRegex", spec: `{"patternType": "regex", "pattern": "%{IP:client}", "parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}}`, errMsg: "pattern: must have at least one named capture group, like (?P<name>...)"},
+		{name: "MissingParseFrom", spec: `{"patternType": "regex", "pattern": "(?P<a>.)", "parseTo": {"name": "", "fieldContext": "attribute"}}`, errMsg: "parseFrom.fieldContext: must be resource, attribute or body"},
+		{name: "MissingParseTo", spec: `{"patternType": "regex", "pattern": "(?P<a>.)", "parseFrom": {"name": "", "fieldContext": "body"}}`, errMsg: "parseTo.fieldContext: must be resource, attribute or body"},
+		{name: "InvalidParseFrom", spec: `{"patternType": "grok", "pattern": "%{IP:client}", "parseFrom": {"name": "msg", "fieldContext": "scope"}, "parseTo": {"name": "", "fieldContext": "attribute"}}`, errMsg: "parseFrom.fieldContext: must be resource, attribute or body"},
 	}
 
 	for _, testCase := range testCases {
