@@ -30099,11 +30099,15 @@ paths:
         - logs-field:list
         - traces-field:list
         - metrics-field:list
+        - audit-logs-field:list
+        - meter-metrics-field:list
       - tokenizer:
         - rule:read
         - logs-field:list
         - traces-field:list
         - metrics-field:list
+        - audit-logs-field:list
+        - meter-metrics-field:list
       summary: Get rule history filter keys
       tags:
       - rules
@@ -30302,11 +30306,15 @@ paths:
         - logs-field:read
         - traces-field:read
         - metrics-field:read
+        - audit-logs-field:read
+        - meter-metrics-field:read
       - tokenizer:
         - rule:read
         - logs-field:read
         - traces-field:read
         - metrics-field:read
+        - audit-logs-field:read
+        - meter-metrics-field:read
       summary: Get rule history filter values
       tags:
       - rules
