@@ -237,7 +237,10 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 				}
 			} else {
 				// Save current path and redirect to login
-				setLocalStorageApi(LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT, pathname);
+				setLocalStorageApi(
+					LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT,
+					`${pathname}${location.search}`,
+				);
 				return <Redirect to={ROUTES.LOGIN} />;
 			}
 		} else if (isLoggedInState) {
@@ -266,7 +269,10 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 		return <Redirect to={ROUTES.HOME} />;
 	} else {
 		// Unknown route, not logged in
-		setLocalStorageApi(LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT, pathname);
+		setLocalStorageApi(
+			LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT,
+			`${pathname}${location.search}`,
+		);
 		return <Redirect to={ROUTES.LOGIN} />;
 	}
 

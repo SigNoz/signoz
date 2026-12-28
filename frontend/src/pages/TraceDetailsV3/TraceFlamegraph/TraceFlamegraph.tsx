@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useAppParams } from 'lib/router/useAppParams';
 import { Skeleton } from 'antd';
 import useGetTraceFlamegraphV3 from 'hooks/trace/useGetTraceFlamegraphV3';
@@ -18,6 +18,12 @@ interface TraceFlamegraphProps {
 	isFilterActive: boolean;
 	selectedSpan: SpanV3 | undefined;
 	totalSpansCount: number;
+	/** Defaults to the trace in the route. */
+	traceId?: string;
+	/** Replaces the loading skeleton. */
+	loadingFallback?: ReactNode;
+	/** Serve a settled trace from the cache for 5 minutes. The explorer's span drawer turns it on; the trace page refetches on every open. */
+	isCacheEnabled?: boolean;
 }
 
 function TraceFlamegraph({
@@ -25,8 +31,12 @@ function TraceFlamegraph({
 	isFilterActive,
 	selectedSpan,
 	totalSpansCount,
+	traceId: traceIdProp,
+	loadingFallback,
+	isCacheEnabled = false,
 }: TraceFlamegraphProps): JSX.Element {
-	const { id: traceId } = useAppParams<'id'>();
+	const { id: routeTraceId } = useAppParams<'id'>();
+	const traceId = traceIdProp ?? routeTraceId;
 	const [selectedSpanId, setSelectedSpanId] = useSelectedSpanId();
 	const [firstSpanAtFetchLevel, setFirstSpanAtFetchLevel] = useState<string>(
 		selectedSpanId || '',
@@ -72,6 +82,7 @@ function TraceFlamegraph({
 		selectedSpanId: selectedSpanIdForFetch,
 		selectFields: flamegraphSelectFields,
 		enabled: !!traceId && userPrefsReady,
+		isCacheEnabled,
 	});
 
 	const spans = useMemo(() => data?.spans || [], [data?.spans]);
@@ -83,8 +94,9 @@ function TraceFlamegraph({
 	} = useVisualLayoutWorker(spans);
 
 	const content = useMemo(() => {
-		// Loading: fetching data or worker computing layout
-		if (isFetching || isComputing) {
+		// Loading: fetching data or worker computing layout, or no response yet (the
+		// query waits for user preferences, so it can be idle before its first fetch)
+		if (isFetching || isComputing || (!data?.spans && !fetchError)) {
 			if (layout.totalVisualRows > 0) {
 				return (
 					<FlamegraphCanvas
@@ -100,6 +112,9 @@ function TraceFlamegraph({
 						isFilterActive={isFilterActive}
 					/>
 				);
+			}
+			if (loadingFallback) {
+				return loadingFallback;
 			}
 			return (
 				<div style={{ width: '100%', height: '100%', padding: '8px 12px' }}>
@@ -147,6 +162,7 @@ function TraceFlamegraph({
 		isFilterActive,
 		isFetching,
 		layout,
+		loadingFallback,
 		traceId,
 		workerError,
 	]);

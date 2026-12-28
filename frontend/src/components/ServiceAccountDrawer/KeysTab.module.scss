@@ -1,0 +1,49 @@
+.table {
+	--tanstack-table-row-height: 38px;
+	--tanstack-table-header-height: 38px;
+	--tanstack-cell-padding-override: 0;
+	--tanstack-cell-padding-left-override: var(--padding-4);
+	--tanstack-cell-padding-right-override: var(--padding-4);
+	--tanstack-table-cell-color: var(--l2-foreground);
+	--tanstack-table-header-cell-color: var(--l2-foreground);
+	--tanstack-table-header-cell-bg: transparent;
+	--tanstack-table-header-border-color: var(--l1-border);
+	--tanstack-table-row-even-bg: color-mix(
+		in srgb,
+		var(--l3-background) 40%,
+		transparent
+	);
+	--tanstack-table-row-hover-bg: color-mix(
+		in srgb,
+		var(--l3-background) 80%,
+		transparent
+	);
+
+	flex: none;
+	border: 1px solid var(--l1-border);
+	border-radius: 4px;
+	overflow: hidden;
+	font-variant-numeric: lining-nums tabular-nums stacked-fractions ordinal
+		slashed-zero;
+}
+
+// Nested under `.table` to outrank the shared table's pointer cursor on rows.
+.table .isDisabled {
+	cursor: not-allowed;
+	opacity: 0.6;
+}
+
+.headerLabel {
+	font-size: var(--uppercase-small-500-font-size);
+	font-weight: var(--uppercase-small-500-font-weight);
+	letter-spacing: 0.44px;
+	text-transform: uppercase;
+}
+
+.expiryNever {
+	color: var(--l2-foreground);
+}
+
+.expiryExpired {
+	color: var(--l3-foreground);
+}

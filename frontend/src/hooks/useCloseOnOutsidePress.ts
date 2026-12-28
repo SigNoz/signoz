@@ -12,13 +12,14 @@ import {
  *
  * The document listener runs in the capture phase, so an outside element that
  * stops propagation still closes. It runs before React marks the press, so the
- * check waits for the dispatch to finish.
+ * check waits for the dispatch to finish. On a busy page the next press can come
+ * before that check, so each inside press is kept on its own.
  */
 export function useCloseOnOutsidePress(
 	enabled: boolean,
 	onClose: () => void,
 ): (event: ReactPointerEvent) => void {
-	const insidePress = useRef<Event | null>(null);
+	const insidePresses = useRef(new WeakSet<Event>());
 	const onCloseRef = useRef(onClose);
 	onCloseRef.current = onClose;
 
@@ -31,7 +32,7 @@ export function useCloseOnOutsidePress(
 		const handlePointerDown = (event: PointerEvent): void => {
 			const timeout = setTimeout(() => {
 				timeouts.delete(timeout);
-				if (insidePress.current !== event) {
+				if (!insidePresses.current.has(event)) {
 					onCloseRef.current();
 				}
 			});
@@ -46,6 +47,6 @@ export function useCloseOnOutsidePress(
 	}, [enabled]);
 
 	return useCallback((event: ReactPointerEvent): void => {
-		insidePress.current = event.nativeEvent;
+		insidePresses.current.add(event.nativeEvent);
 	}, []);
 }
