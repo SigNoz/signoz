@@ -289,18 +289,8 @@ func (c *CompositeQuery) CollectResultColumnKeys() (ResultColumnKeys, bool) {
 		if envelope.IsDisabled() {
 			continue
 		}
-		expressions := envelope.GetAggregationExpressions()
-		if len(expressions) <= 1 {
-			keys.Aggregations[envelope.GetQueryName()] = struct{}{}
-			continue
-		}
-		for _, expression := range expressions {
-			// Metric aggregations have no expression and are keyed by the query name alone.
-			if expression == "" {
-				keys.Aggregations[envelope.GetQueryName()] = struct{}{}
-				continue
-			}
-			keys.Aggregations[envelope.GetQueryName()+"."+expression] = struct{}{}
+		for _, key := range envelope.GetValueColumnKeys() {
+			keys.Aggregations[key] = struct{}{}
 		}
 	}
 	return keys, true
