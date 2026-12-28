@@ -118,7 +118,7 @@ export type TitledAxis = uPlot.Axis & { title?: string };
 
 /** How a value scale reads: its axis title, and the unit and decimals its tooltip rows use. */
 export interface ScaleFormat {
-	label?: string;
+	title?: string;
 	unit?: string;
 	decimalPrecision?: PrecisionOption;
 }
