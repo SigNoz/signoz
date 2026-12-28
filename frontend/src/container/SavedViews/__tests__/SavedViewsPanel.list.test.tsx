@@ -8,6 +8,7 @@ import { holdResponse } from 'tests/holdResponse';
 import {
 	fireEvent,
 	screen,
+	NO_DELAY_USER_EVENT,
 	userEvent,
 	waitFor,
 	within,
@@ -134,7 +135,7 @@ describe('SavedViewsPanel list', () => {
 
 		await screen.findByTestId('saved-views-list');
 		await waitFor(() => expectUsable(rowName('Slow spans')));
-		await userEvent.click(rowName('Slow spans'));
+		await userEvent.setup(NO_DELAY_USER_EVENT).click(rowName('Slow spans'));
 
 		await waitFor(() =>
 			expect(
