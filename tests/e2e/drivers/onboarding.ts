@@ -6,11 +6,11 @@ import {
 	type Route,
 } from '@playwright/test';
 
-import { apiDriver } from './api';
 import { comboboxAt } from './combobox';
 import { inputFieldsStartingWith } from './input';
 import { driver, kit, type Layer } from './kit';
 import { toastByText } from './toast';
+import { usersApi } from './users';
 
 /**
  * Org onboarding: the four-step questionnaire at `/onboarding` and the
@@ -251,7 +251,7 @@ async function stubFirstRun(
 }
 
 export function onboardingDriver(page: Page): Onboarding {
-	const api = apiDriver(page);
+	const users = usersApi(page);
 	const questionnaireRoot = (): Locator =>
 		page.locator('.onboarding-questionaire-container');
 	const wizardRoot = (): Locator => page.locator('.onboarding-v2');
@@ -394,16 +394,8 @@ export function onboardingDriver(page: Page): Onboarding {
 		toast: (text) => toastByText(page, text),
 
 		users: {
-			byEmail: async (email) => {
-				const body = await api.get<{ data: UserRow[] | null }>('/api/v2/users');
-				return (body.data ?? []).find((row) => row.email === email);
-			},
-			remove: async (email) => {
-				const match = await onboarding.users.byEmail(email);
-				if (match) {
-					await api.tryDel(`/api/v2/users/${match.id}`);
-				}
-			},
+			byEmail: (email) => users.byEmail(email),
+			remove: (email) => users.removeByEmail(email),
 		},
 	};
 
