@@ -891,6 +891,34 @@ describe('buildPluginSpec', () => {
 			]);
 		});
 
+		it.each([
+			{ primaryUnit: 's', expected: [{ value: 500, unit: 'ms' }] },
+			{ primaryUnit: 'reqps', expected: undefined },
+		])(
+			'keeps the unit of an ms axis on a kind without secondary axes, or drops it on $primaryUnit',
+			({ primaryUnit, expected }) => {
+				const { thresholds } = buildPluginSpec(
+					[
+						{
+							kind: SectionKind.Thresholds,
+							controls: { variant: ThresholdVariant.COMPARISON },
+						},
+					],
+					{
+						oldSpec: oldSpecWith({
+							formatting: { unit: primaryUnit },
+							axes: { secondary: [{ id: 'lat', unit: 'ms' }] },
+							thresholds: [{ value: 500, color: '#F1575F', axisId: 'lat' }],
+						}),
+					},
+				);
+
+				expect(
+					thresholds?.map(({ value, unit }) => ({ value, unit })),
+				).toStrictEqual(expected);
+			},
+		);
+
 		it('seeds nothing for an empty or absent threshold list', () => {
 			expect(switchThresholds(ThresholdVariant.LABEL, [])).toBeUndefined();
 			const sections: SectionConfig[] = [

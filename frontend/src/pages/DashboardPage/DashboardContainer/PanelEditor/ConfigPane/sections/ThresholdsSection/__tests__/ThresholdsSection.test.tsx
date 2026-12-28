@@ -18,6 +18,8 @@ const THRESHOLDS: DashboardtypesAxisThresholdDTO[] = [
 	{ value: 80, color: '#F5B225', label: 'High', unit: 'percent', axisId: '' },
 ];
 
+const KEPT: AnyThreshold = { value: 5, color: '#F5B225', axisId: '' };
+
 // Stateful harness for flows that depend on the value updating (add/discard/live);
 // omits `controls` to exercise the default `label` variant.
 function Harness({
@@ -291,20 +293,38 @@ describe('ThresholdsSection with an axis picker', () => {
 		expect(screen.queryByTestId('threshold-axis-0')).not.toBeInTheDocument();
 	});
 
-	it('leaves edit mode when a threshold is dropped from outside', async () => {
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		const remaining: AnyThreshold = { value: 5, color: '#F5B225', axisId: '' };
-		const { rerender } = render(
-			<ThresholdsSection
-				value={[...THRESHOLDS, remaining]}
-				onChange={jest.fn()}
-			/>,
-		);
-		await user.click(screen.getByTestId('threshold-edit-0'));
+	it.each([
+		{ outcome: 'dropped', value: [KEPT] },
+		{
+			outcome: 'moved',
+			value: [{ value: 500, color: '#F5B225', unit: 'ms', axisId: '' }, KEPT],
+		},
+	])(
+		"leaves edit mode when a removed axis's threshold is $outcome",
+		async ({ value }) => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			const controls = { axis: ThresholdAxisPicker.SECONDARY };
+			const { rerender } = render(
+				<ThresholdsSection
+					value={[{ value: 500, color: '#F5B225', axisId: 'lat' }, KEPT]}
+					controls={controls}
+					secondaryAxes={[secondaryAxisOf({ id: 'lat', unit: 'ms' })]}
+					onChange={jest.fn()}
+				/>,
+			);
+			await user.click(screen.getByTestId('threshold-edit-0'));
 
-		rerender(<ThresholdsSection value={[remaining]} onChange={jest.fn()} />);
+			rerender(
+				<ThresholdsSection
+					value={value}
+					controls={controls}
+					secondaryAxes={[]}
+					onChange={jest.fn()}
+				/>,
+			);
 
-		expect(screen.getByTestId('threshold-edit-0')).toBeInTheDocument();
-		expect(screen.queryByTestId('threshold-value-0')).not.toBeInTheDocument();
-	});
+			expect(screen.getByTestId('threshold-edit-0')).toBeInTheDocument();
+			expect(screen.queryByTestId('threshold-value-0')).not.toBeInTheDocument();
+		},
+	);
 });

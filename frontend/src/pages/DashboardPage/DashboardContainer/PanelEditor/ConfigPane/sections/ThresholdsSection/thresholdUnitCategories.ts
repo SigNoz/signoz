@@ -6,13 +6,12 @@ import {
 	getYAxisCategories,
 	mapMetricUnitToUniversalUnit,
 } from 'components/YAxisUnitSelector/utils';
+import { getCategoryName } from 'constants/formats/dataFormatCategories';
 
-// The unit category (Time, Data, …) a unit belongs to, or undefined if unrecognized.
+// The unit category (Time, Data, …) of a metric, universal or Grafana unit, or undefined if unrecognized.
 function categoryForUnit(unit: string): YAxisCategory | undefined {
-	const universal = mapMetricUnitToUniversalUnit(unit);
-	return getYAxisCategories(YAxisSource.DASHBOARDS).find((c) =>
-		c.units.some((u) => u.id === universal),
-	);
+	const name = getCategoryName(mapMetricUnitToUniversalUnit(unit) ?? unit);
+	return getYAxisCategories(YAxisSource.DASHBOARDS).find((c) => c.name === name);
 }
 
 /**

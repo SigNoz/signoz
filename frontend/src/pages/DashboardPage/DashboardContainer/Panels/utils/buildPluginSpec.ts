@@ -32,6 +32,7 @@ import {
 } from '../types/sections';
 import { DEFAULT_BAR_COLOR } from '../../PanelEditor/ConfigPane/sections/AppearanceSection/barColorOptions';
 import { PRIMARY_AXIS_ID } from './axes/constants';
+import { reassignDanglingThresholds } from './axes/reconcileAxes';
 import { getTableColumnKeys } from './getTableColumnKeys';
 
 /** Matches what the server writes for unset `chartAppearance.percentiles.values`. */
@@ -86,7 +87,6 @@ function toThresholdVariant(
 	source: AnyThresholdFields,
 	variant: ThresholdVariant,
 	axisPicker: ThresholdAxisPicker | undefined,
-	secondaryAxisIds: Set<string>,
 	defaultColumnName?: string,
 ): AnyThreshold {
 	const core = {
@@ -126,15 +126,12 @@ function toThresholdVariant(
 					: DashboardtypesThresholdAxisDTO.y,
 		};
 	}
-	// A secondary id carries only to a kind that keeps that axis; anything else is primary.
-	const axisId =
-		source.axisId && secondaryAxisIds.has(source.axisId)
-			? source.axisId
-			: PRIMARY_AXIS_ID;
 	return {
 		...core,
 		...label,
-		...(axisPicker === ThresholdAxisPicker.SECONDARY && { axisId }),
+		...(axisPicker === ThresholdAxisPicker.SECONDARY && {
+			axisId: source.axisId ?? PRIMARY_AXIS_ID,
+		}),
 	};
 }
 
@@ -456,33 +453,32 @@ const SECTION_SEEDS: SectionSeeds = {
 		seed: (controls, { oldSpec, oldPluginSpec }): AnyThreshold[] => {
 			const variant = controls.variant ?? ThresholdVariant.LABEL;
 			const old = oldPluginSpec?.thresholds;
-			if (!old || old.length === 0) {
+			if (!oldSpec || !old || old.length === 0) {
 				return [];
 			}
 			// The save API rejects an empty table-threshold columnName.
 			const defaultColumnName =
 				variant === ThresholdVariant.TABLE
-					? getTableColumnKeys(oldSpec?.queries ?? [])[0]
+					? getTableColumnKeys(oldSpec.queries ?? [])[0]
 					: undefined;
 			const axisPicker = controls.axis;
-			const secondaryAxisIds = new Set(
-				(oldPluginSpec?.axes?.secondary ?? []).map((axis) => axis.id),
+			// A kind without secondary axes loses them all, as if each had been removed.
+			const carried = reassignDanglingThresholds(
+				oldSpec,
+				old,
+				axisPicker === ThresholdAxisPicker.SECONDARY
+					? oldPluginSpec?.axes
+					: undefined,
 			);
 			// Only Scatter can place an x threshold.
-			const mapped = (old as AnyThresholdFields[])
+			const mapped = (carried as AnyThresholdFields[])
 				.filter(
 					(threshold) =>
 						axisPicker === ThresholdAxisPicker.SCATTER ||
 						threshold.axis !== DashboardtypesThresholdAxisDTO.x,
 				)
 				.map((threshold) =>
-					toThresholdVariant(
-						threshold,
-						variant,
-						axisPicker,
-						secondaryAxisIds,
-						defaultColumnName,
-					),
+					toThresholdVariant(threshold, variant, axisPicker, defaultColumnName),
 				);
 			return variant === ThresholdVariant.TABLE
 				? mapped.filter((t) => (t as { columnName?: string }).columnName)

@@ -2,8 +2,8 @@ import {
 	type DashboardtypesPanelSpecDTO,
 	Querybuildertypesv5QueryEnvelopeClickHouseSQLDTOType,
 } from 'api/generated/services/sigNoz.schemas';
-import { convertUnit } from 'constants/formats/dataFormatCategories';
 
+import { isThresholdUnitIncompatible } from '../../../PanelEditor/ConfigPane/sections/ThresholdsSection/thresholdUnitCategories';
 import { toQueryEnvelopes } from '../../../queryV5/buildQueryRangeRequest';
 import type {
 	AnyThreshold,
@@ -16,8 +16,8 @@ import { PRIMARY_AXIS_ID } from './constants';
 
 /**
  * A threshold naming a secondary axis that `axes` no longer has moves to the primary axis,
- * carrying the unit it was read in. One whose unit doesn't convert to the primary axis's
- * is dropped, since its line would mark an unrelated value. An unset threshold unit is
+ * carrying the unit it was read in. One whose unit is incompatible with the primary
+ * axis's is dropped, since its line would mark an unrelated value. An unset threshold unit is
  * the removed axis's, so pass the `spec` from before the change.
  */
 export function reassignDanglingThresholds(
@@ -44,14 +44,9 @@ export function reassignDanglingThresholds(
 		const unit =
 			threshold.unit ||
 			previousAxes.find((axis) => axis.id === threshold.axisId)?.unit;
-		const isConvertible =
-			!unit ||
-			!primaryUnit ||
-			unit === primaryUnit ||
-			convertUnit(threshold.value, unit, primaryUnit) !== null;
-		return isConvertible
-			? [{ ...threshold, axisId: PRIMARY_AXIS_ID, ...(unit && { unit }) }]
-			: [];
+		return isThresholdUnitIncompatible(unit, primaryUnit)
+			? []
+			: [{ ...threshold, axisId: PRIMARY_AXIS_ID, ...(unit && { unit }) }];
 	});
 }
 

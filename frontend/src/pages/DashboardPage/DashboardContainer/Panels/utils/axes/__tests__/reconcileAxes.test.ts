@@ -90,6 +90,7 @@ describe('reassignDanglingThresholds', () => {
 		{ primaryUnit: 's', unit: 'us', expected: ['us'] },
 		{ primaryUnit: undefined, unit: undefined, expected: ['ms'] },
 		{ primaryUnit: '{jobs}', unit: '{jobs}', expected: ['{jobs}'] },
+		{ primaryUnit: '{jobs}', unit: undefined, expected: ['ms'] },
 		{ primaryUnit: 'reqps', unit: undefined, expected: [] },
 		{ primaryUnit: 'reqps', unit: 's', expected: [] },
 	])(

@@ -146,11 +146,13 @@ function ThresholdsSection({
 	// (edits stream into the spec live, so Discard can't just drop a local draft).
 	const editSnapshot = useRef<AnyThreshold | null>(null);
 
-	// Removing an axis can drop thresholds from outside, which shifts the indices above.
-	const [thresholdCount, setThresholdCount] = useState(thresholds.length);
-	if (thresholds.length !== thresholdCount) {
-		setThresholdCount(thresholds.length);
-		if (thresholds.length < thresholdCount) {
+	// Removing an axis moves or drops its thresholds, so an open draft may hold the removed
+	// axis, or the indices above may have shifted.
+	const [previousAxes, setPreviousAxes] = useState(secondaryAxes);
+	if (secondaryAxes !== previousAxes) {
+		setPreviousAxes(secondaryAxes);
+		const axisIds = new Set(secondaryAxes?.map((axis) => axis.id));
+		if (previousAxes?.some((axis) => !axisIds.has(axis.id))) {
 			setEditingIndex(null);
 			setUnsavedIndex(null);
 		}
