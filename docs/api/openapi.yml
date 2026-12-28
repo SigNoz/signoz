@@ -3278,8 +3278,8 @@ components:
             for a builder query with one aggregation (A), the query name dotted with
             the aggregation expression for several (A.p99(duration_nano)), or a formula
             name (F1). The bare query name also covers aggregations with no entry
-            of their own. Set fields override the panel; a key the query no longer
-            produces is ignored.'
+            of their own. Set fields override the panel. A key must match a query
+            of the panel, disabled or not.'
           type: object
         showPoints:
           description: Whether each data point is marked on the line.
@@ -5577,11 +5577,11 @@ components:
             same unit.
           type: string
         series:
-          description: 'Column keys drawn on this axis, [] for none: the query name
+          description: 'Column keys drawn on this axis, at least one: the query name
             for a builder query with one aggregation (A), the query name dotted with
             the aggregation expression for several (A.p99(duration_nano)), or a formula
-            name (F1). A key may appear on one axis only; a key the query no longer
-            produces is ignored.'
+            name (F1). A key may appear on one axis only and must match a query of
+            the panel, disabled or not; keys of a ClickHouse SQL query are not checked.'
           items:
             type: string
           type: array
@@ -5831,8 +5831,8 @@ components:
             for a builder query with one aggregation (A), the query name dotted with
             the aggregation expression for several (A.p99(duration_nano)), or a formula
             name (F1). The bare query name also covers aggregations with no entry
-            of their own. Set fields override the panel; a key the query no longer
-            produces is ignored.'
+            of their own. Set fields override the panel. A key must match a query
+            of the panel, disabled or not.'
           type: object
         showPoints:
           description: Whether each data point is marked on the line.

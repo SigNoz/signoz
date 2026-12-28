@@ -3972,7 +3972,7 @@ export interface DashboardtypesAreaQueryAppearanceDTO {
 }
 
 /**
- * Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel; a key the query no longer produces is ignored.
+ * Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel. A key must match a query of the panel, disabled or not.
  */
 export type DashboardtypesAreaChartAppearanceDTOQueries = {
 	[key: string]: DashboardtypesAreaQueryAppearanceDTO;
@@ -3997,7 +3997,7 @@ export interface DashboardtypesAreaChartAppearanceDTO {
 	lineStyle?: DashboardtypesLineStyleDTO;
 	/**
 	 * @type object
-	 * @description Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel; a key the query no longer produces is ignored.
+	 * @description Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel. A key must match a query of the panel, disabled or not.
 	 */
 	queries?: DashboardtypesAreaChartAppearanceDTOQueries;
 	/**
@@ -4050,7 +4050,7 @@ export interface DashboardtypesSecondaryAxisDTO {
 	label?: string;
 	/**
 	 * @type array
-	 * @description Column keys drawn on this axis, [] for none: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). A key may appear on one axis only; a key the query no longer produces is ignored.
+	 * @description Column keys drawn on this axis, at least one: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). A key may appear on one axis only and must match a query of the panel, disabled or not; keys of a ClickHouse SQL query are not checked.
 	 */
 	series: string[];
 	/**
@@ -4865,7 +4865,7 @@ export interface DashboardtypesTimeSeriesQueryAppearanceDTO {
 }
 
 /**
- * Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel; a key the query no longer produces is ignored.
+ * Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel. A key must match a query of the panel, disabled or not.
  */
 export type DashboardtypesTimeSeriesChartAppearanceDTOQueries = {
 	[key: string]: DashboardtypesTimeSeriesQueryAppearanceDTO;
@@ -4886,7 +4886,7 @@ export interface DashboardtypesTimeSeriesChartAppearanceDTO {
 	lineStyle?: DashboardtypesLineStyleDTO;
 	/**
 	 * @type object
-	 * @description Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel; a key the query no longer produces is ignored.
+	 * @description Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel. A key must match a query of the panel, disabled or not.
 	 */
 	queries?: DashboardtypesTimeSeriesChartAppearanceDTOQueries;
 	/**
