@@ -96,6 +96,34 @@
 	word-break: break-word;
 }
 
+.assistant .body:has(.steering) {
+	width: 100%;
+	max-width: 100%;
+
+	.bubbleRow,
+	.bubble {
+		width: 100%;
+	}
+
+	.bubble {
+		padding-inline-end: 0;
+	}
+}
+
+.steering {
+	align-self: flex-end;
+	max-width: 80%;
+
+	.compact & {
+		max-width: 90%;
+	}
+	padding: var(--spacing-4) var(--spacing-6);
+	margin-block: var(--spacing-2);
+	background: var(--l3-background-60);
+	border-radius: var(--radius-3);
+	overflow-wrap: anywhere;
+}
+
 // Error bubble: a subtle error-tinted callout replacing the default
 // assistant background, rendered when a turn fails.
 .bubble.error {

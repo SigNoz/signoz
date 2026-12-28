@@ -4,6 +4,7 @@ import type {
 	ConversationEventDTO,
 	DoneEventDTO,
 	ErrorEventDTO,
+	InputStatusEventDTO,
 	MessageEventDTO,
 	StatusEventDTO,
 	ThinkingEventDTO,
@@ -29,4 +30,5 @@ export type SSEEvent =
 	| (ClarificationEventDTO & { type: 'clarification' })
 	| (ErrorEventDTO & { type: 'error' })
 	| (ConversationEventDTO & { type: 'conversation' })
-	| (DoneEventDTO & { type: 'done' });
+	| (InputStatusEventDTO & { type: 'input_status' })
+	| (DoneEventDTO & { type: 'done'; nextExecutionId?: string | null });

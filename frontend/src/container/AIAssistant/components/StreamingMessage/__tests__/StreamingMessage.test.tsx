@@ -35,4 +35,18 @@ describe('StreamingMessage — summarizing earlier messages', () => {
 			COMPACTING_LABEL,
 		);
 	});
+
+	it('replaces the typing dots after a steering message', () => {
+		render(
+			<StreamingMessage
+				conversationId="conv-1"
+				events={[{ kind: 'steering', inputId: 'guide', content: 'Use UTC' }]}
+				status="running"
+				isCompacting
+			/>,
+		);
+
+		expect(screen.getByTestId('ai-compacting-status')).toBeInTheDocument();
+		expect(screen.queryByTestId('ai-typing-dots')).not.toBeInTheDocument();
+	});
 });

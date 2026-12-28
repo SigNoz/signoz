@@ -8,6 +8,7 @@ import type {
 	ClarificationEventDTO,
 } from '@signozhq/noz-client';
 
+import { STREAM_STOPPING } from '../../constants';
 import { useVariant } from '../../VariantContext';
 import { StreamingEventItem } from '../../types';
 import ActivityGroup, { ActivityItem } from '../ActivityGroup';
@@ -20,6 +21,7 @@ import ClarificationForm from '../ClarificationForm';
 import { COMPACTING_LABEL } from './constants';
 
 import messageStyles from '../MessageBubble/MessageBubble.module.scss';
+import SteeringMessage from '../MessageBubble/SteeringMessage';
 import styles from './StreamingMessage.module.scss';
 
 function SmartPre({ children }: { children?: React.ReactNode }): JSX.Element {
@@ -42,6 +44,7 @@ const MD_COMPONENTS = {
 };
 
 type RenderGroup =
+	| Extract<StreamingEventItem, { kind: 'steering' }>
 	| { kind: 'text'; id: string; content: string }
 	| {
 			kind: 'activity';
@@ -66,6 +69,10 @@ type RenderGroup =
 function groupStreamingEvents(events: StreamingEventItem[]): RenderGroup[] {
 	const groups: RenderGroup[] = [];
 	events.forEach((event, i) => {
+		if (event.kind === 'steering') {
+			groups.push(event);
+			return;
+		}
 		if (event.kind === 'text') {
 			groups.push({ kind: 'text', id: `text-${i}`, content: event.content });
 			return;
@@ -97,6 +104,7 @@ function groupStreamingEvents(events: StreamingEventItem[]): RenderGroup[] {
 const STATUS_LABEL: Record<string, string> = {
 	queued: 'Queued…',
 	running: 'Thinking…',
+	[STREAM_STOPPING]: 'Stopping…',
 	awaiting_approval: 'Waiting for your approval…',
 	awaiting_clarification: 'Waiting for your input…',
 	resumed: 'Resumed…',
@@ -104,7 +112,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 function TypingDots(): JSX.Element {
 	return (
-		<span className={messageStyles.typingIndicator}>
+		<span className={messageStyles.typingIndicator} data-testid="ai-typing-dots">
 			<span />
 			<span />
 			<span />
@@ -169,6 +177,9 @@ export default function StreamingMessage({
 				    them. The trailing group is "live" while streaming is
 				    active and not blocked on the user. */}
 					{groups.map((group) => {
+						if (group.kind === 'steering') {
+							return <SteeringMessage key={group.inputId} {...group} />;
+						}
 						if (group.kind === 'text') {
 							return (
 								<ReactMarkdown
@@ -186,6 +197,10 @@ export default function StreamingMessage({
 							<ActivityGroup key={group.id} items={group.items} isLive={groupIsLive} />
 						);
 					})}
+
+					{!isWaitingOnUser &&
+						!isCompacting &&
+						groups[groups.length - 1]?.kind === 'steering' && <TypingDots />}
 
 					{isCompacting && (
 						<div className={styles.statusStep} data-testid="ai-compacting-status">
