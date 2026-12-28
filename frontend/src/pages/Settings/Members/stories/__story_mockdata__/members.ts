@@ -65,15 +65,21 @@ const JOINED_AT = Date.UTC(2026, 2, 3, 8, 0);
 const emailFor = (name: string): string =>
 	`${name.toLowerCase().replace(/[^a-z]+/g, '.')}@nightswatch.io`;
 
+/** Every workspace has one root user; not Jon Snow, so the edit stories stay editable. */
+export const ROOT_MEMBER_INDEX = 1;
+
+export const memberId = (index: number, status: UserApiStatus): string =>
+	`user-${status}-${index}`;
+
 const user = (index: number, status: UserApiStatus): TypesUserDTO => {
 	const name = NAMES[index % NAMES.length];
 
 	return {
-		id: `user-${status}-${index}`,
+		id: memberId(index, status),
 		displayName: name,
 		email: emailFor(name),
 		orgId: 'story-org',
-		isRoot: false,
+		isRoot: status === UserApiStatus.Active && index === ROOT_MEMBER_INDEX,
 		status,
 		createdAt: new Date(JOINED_AT - index * DAY).toISOString(),
 		updatedAt: new Date(JOINED_AT - index * DAY + 3600_000).toISOString(),

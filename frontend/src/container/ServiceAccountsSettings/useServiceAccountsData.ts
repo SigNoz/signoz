@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import { useListServiceAccounts } from 'api/generated/services/serviceaccount';
 import type { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import type { ErrorType } from 'api/generatedAPIInstance';
+import { useListQueryError } from 'components/ListFilter/useListQueryError';
 
 import { SA_LIST_INVALID_ERROR_CODES, SA_PAGE_SIZE } from './constants';
 import { ServiceAccountRow, toServiceAccountRow } from './utils';
@@ -44,10 +44,8 @@ export function useServiceAccountsData({
 		[data],
 	);
 
-	const apiError = useMemo(() => convertToApiError(error), [error]);
-	const errorCode = apiError?.getErrorCode();
-	const isQueryError =
-		!!errorCode && SA_LIST_INVALID_ERROR_CODES.includes(errorCode);
+	const queryError = useListQueryError(error, SA_LIST_INVALID_ERROR_CODES);
+	const isQueryError = queryError !== null;
 
 	return {
 		accounts: isQueryError ? [] : accounts,
@@ -56,6 +54,6 @@ export function useServiceAccountsData({
 		isFetching,
 		isError: isError && !isQueryError,
 		error,
-		queryError: isQueryError ? (apiError?.getErrorMessage() ?? null) : null,
+		queryError,
 	};
 }

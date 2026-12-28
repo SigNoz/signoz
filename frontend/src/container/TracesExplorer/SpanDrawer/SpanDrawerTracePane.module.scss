@@ -1,0 +1,52 @@
+// Fixed above the scrolling span details.
+.pane {
+	flex-shrink: 0;
+	border-bottom: 1px solid var(--l2-border);
+	// The drawer's own surface; --l2-background matches it in dark mode only.
+	background: var(--drawer-background-color, var(--drawer-background));
+}
+
+.toolbar {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-4);
+	height: 44px;
+	padding: 0 var(--spacing-4) 0 var(--spacing-6);
+	border-bottom: 1px solid var(--l2-border);
+}
+
+.views {
+	// The trace views paint their own surfaces in --l1-background.
+	--l1-background: var(--drawer-background-color, var(--drawer-background));
+}
+
+.viewStack {
+	position: relative;
+	height: 100%;
+}
+
+.view {
+	position: absolute;
+	inset: 0;
+}
+
+.hiddenView {
+	// Not `display: none`: the view keeps its size and scroll position.
+	visibility: hidden;
+}
+
+.banner {
+	padding-top: var(--spacing-6);
+}
+
+.spacer {
+	flex: 1;
+}
+
+.viewLoader {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	color: var(--l2-foreground);
+}

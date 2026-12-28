@@ -58,15 +58,18 @@ describe('useSpanListDrawer', () => {
 		});
 	});
 
-	it('has no ↑/↓ while the url names a span outside the list', () => {
+	it('keeps ↑/↓ on the last list row while the url names a span outside the list', () => {
 		const { result } = renderSpanListDrawer(rows);
 
 		act(() => result.current.drawer.tableProps.onRowClick?.(rows[0]));
+		act(() => result.current.setSpanId('span-b'));
 		act(() => result.current.setSpanId('span-outside'));
 
 		expect(result.current.drawer.drawerProps.row).toBeNull();
-		expect(result.current.drawer.tableProps.activeRowIndex).toBe(-1);
-		expect(result.current.drawer.drawerProps.navigation).toBeNull();
+		expect(result.current.drawer.tableProps.activeRowIndex).toBe(1);
+
+		act(() => result.current.drawer.drawerProps.navigation?.goToPrev());
+		expect(result.current.drawer.drawerProps.spanId).toBe('span-a');
 	});
 
 	it('follows the open row when a refetch moves it', () => {
