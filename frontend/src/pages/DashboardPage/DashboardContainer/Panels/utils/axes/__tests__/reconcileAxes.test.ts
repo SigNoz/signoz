@@ -11,10 +11,11 @@ import {
 import type { AnyThreshold } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 
 import {
-	pruneSecondaryAxisSeries,
+	pruneSecondaryAxes,
 	reassignDanglingThresholds,
 } from '../reconcileAxes';
 
+import { updatePluginSlice } from '../../pluginSlice';
 import { axesOf, secondaryAxisOf } from './fixtures';
 
 const promQLQuery = (
@@ -117,16 +118,16 @@ describe('reassignDanglingThresholds', () => {
 	});
 });
 
-describe('pruneSecondaryAxisSeries', () => {
+describe('pruneSecondaryAxes', () => {
 	it('drops series keys the queries no longer produce, PromQL included', () => {
 		expect(
-			pruneSecondaryAxisSeries(specWithAxes(['A', 'B'], [promQLQuery('A')])),
+			pruneSecondaryAxes(specWithAxes(['A', 'B'], [promQLQuery('A')])),
 		).toMatchObject(seriesOnAxis(['A']));
 	});
 
 	it('keeps the keys of a disabled query', () => {
 		expect(
-			pruneSecondaryAxisSeries(
+			pruneSecondaryAxes(
 				specWithAxes(['A', 'B'], [promQLQuery('A'), promQLQuery('B', true)]),
 			),
 		).toMatchObject(seriesOnAxis(['A', 'B']));
@@ -143,6 +144,35 @@ describe('pruneSecondaryAxisSeries', () => {
 			],
 		);
 
-		expect(pruneSecondaryAxisSeries(spec)).toBe(spec);
+		expect(pruneSecondaryAxes(spec)).toStrictEqual(spec);
 	});
+
+	it.each([
+		{ name: 'its only query is gone', series: ['B'], query: promQLQuery('A') },
+		{ name: 'it never had a series', series: [], query: promQLQuery('A') },
+		{
+			name: 'it never had a series, on a ClickHouse panel',
+			series: [],
+			query: {
+				type: ClickHouseType.clickhouse_sql,
+				spec: { name: 'A', query: 'SELECT 1' },
+			},
+		},
+	])(
+		'drops an axis when $name and moves its thresholds to the primary axis',
+		({ series, query }) => {
+			const spec = updatePluginSlice(specWithAxes(series, [query]), 'thresholds', [
+				{ value: 1, color: 'red', axisId: 'lat' },
+			]);
+
+			expect(pruneSecondaryAxes(spec)).toMatchObject({
+				plugin: {
+					spec: {
+						axes: { secondary: [] },
+						thresholds: [{ value: 1, color: 'red', axisId: '' }],
+					},
+				},
+			});
+		},
+	);
 });

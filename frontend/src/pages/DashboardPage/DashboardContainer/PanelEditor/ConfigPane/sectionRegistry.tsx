@@ -24,7 +24,10 @@ import {
 	type SectionSpecMap,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import { fitBubbleRadius } from 'pages/DashboardPage/DashboardContainer/Panels/kinds/GeoMapPanel/utils/chartOptions';
-import { reassignDanglingThresholds } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/reconcileAxes';
+import {
+	reassignDanglingThresholds,
+	updateAxesSlice,
+} from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/reconcileAxes';
 import {
 	getPluginSlice,
 	updatePluginSlice,
@@ -82,17 +85,7 @@ export const SECTION_REGISTRY: {
 		Component: AxesSection,
 		get: (spec): PanelAxesSlice | undefined =>
 			getPluginSlice<PanelAxesSlice>(spec, 'axes'),
-		update: (spec, axes): PanelSpec => {
-			const thresholds = getPluginSlice<AnyThreshold[]>(spec, 'thresholds');
-			const next = updatePluginSlice(spec, 'axes', axes);
-			return thresholds?.length
-				? updatePluginSlice(
-						next,
-						'thresholds',
-						reassignDanglingThresholds(spec, thresholds, axes),
-					)
-				: next;
-		},
+		update: (spec, axes): PanelSpec => updateAxesSlice(spec, axes),
 	},
 	// Same `axes` key as above, in Scatter Plot's per-axis shape.
 	[SectionKind.ScatterAxes]: {

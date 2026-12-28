@@ -50,31 +50,49 @@ export function reassignDanglingThresholds(
 	});
 }
 
+/** Writes the `axes` slice, reassigning the thresholds of the axes it removes. */
+export function updateAxesSlice(
+	spec: DashboardtypesPanelSpecDTO,
+	axes: PanelAxesSlice,
+): DashboardtypesPanelSpecDTO {
+	const thresholds = getPluginSlice<AnyThreshold[]>(spec, 'thresholds');
+	const next = updatePluginSlice(spec, 'axes', axes);
+	return thresholds?.length
+		? updatePluginSlice(
+				next,
+				'thresholds',
+				reassignDanglingThresholds(spec, thresholds, axes),
+			)
+		: next;
+}
+
 /**
- * Drops series keys the queries no longer produce from every secondary axis. A disabled
- * query still exists, so its keys stay. Keys are left alone when a ClickHouse SQL query
- * makes them unknowable before a run.
+ * Drops series keys the queries no longer produce from every secondary axis, then the axes
+ * left without a series, which the API rejects. A disabled query still exists, so its keys
+ * stay. Keys are left alone when a ClickHouse SQL query makes them unknowable before a run.
  */
-export function pruneSecondaryAxisSeries(
+export function pruneSecondaryAxes(
 	spec: DashboardtypesPanelSpecDTO,
 ): DashboardtypesPanelSpecDTO {
 	const axes = getPluginSlice<PanelAxesSlice>(spec, 'axes');
+	if (!axes?.secondary?.length) {
+		return spec;
+	}
 	const hasClickHouseQuery = toQueryEnvelopes(spec.queries ?? []).some(
 		(envelope) =>
 			envelope.type ===
 			Querybuildertypesv5QueryEnvelopeClickHouseSQLDTOType.clickhouse_sql,
 	);
-	if (!axes?.secondary?.length || hasClickHouseQuery) {
-		return spec;
-	}
 	const knownKeys = new Set(
 		getTableColumnKeys(spec.queries ?? [], { includeDisabled: true }),
 	);
-	return updatePluginSlice(spec, 'axes', {
-		...axes,
-		secondary: axes.secondary.map((axis) => ({
+	const secondary = axes.secondary
+		.map((axis) => ({
 			...axis,
-			series: axis.series.filter((key) => knownKeys.has(key)),
-		})),
-	});
+			series: axis.series.filter(
+				(key) => hasClickHouseQuery || knownKeys.has(key),
+			),
+		}))
+		.filter((axis) => axis.series.length > 0);
+	return updateAxesSlice(spec, { ...axes, secondary });
 }

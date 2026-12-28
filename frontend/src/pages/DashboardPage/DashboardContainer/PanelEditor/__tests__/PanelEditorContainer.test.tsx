@@ -358,6 +358,34 @@ describe('PanelEditorContainer composition', () => {
 		expect(mockSave).toHaveBeenCalledWith(panel.spec);
 	});
 
+	it('says in the save toast which axes saving removed', async () => {
+		const panel = makePanel('signoz/TimeSeriesPanel');
+		const draft = {
+			...panel,
+			spec: {
+				...panel.spec,
+				plugin: {
+					...panel.spec.plugin,
+					spec: { axes: { secondary: [{ id: 'lat', label: 'Latency' }] } },
+				},
+			},
+		} as DashboardtypesPanelDTO;
+		mockBuildSaveSpec.mockReturnValueOnce(panel.spec);
+		setup(panel, undefined, { draft });
+
+		await userEvent.click(screen.getByTestId('editor-save'));
+
+		await waitFor(() =>
+			expect(toast.success).toHaveBeenCalledWith(
+				'Panel saved',
+				expect.objectContaining({
+					description: 'Removed axis "Latency" because it has no series.',
+					timeout: 10_000,
+				}),
+			),
+		);
+	});
+
 	it('surfaces a save failure through the error modal', async () => {
 		// The raw thrown value flows straight to the modal, which normalizes it to an
 		// APIError itself (that normalization is covered by ErrorModalProvider's tests).

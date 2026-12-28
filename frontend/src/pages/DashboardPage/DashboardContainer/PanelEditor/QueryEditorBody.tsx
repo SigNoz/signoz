@@ -42,6 +42,7 @@ import { useSeedNewListColumns } from './hooks/useSeedNewListColumns';
 import { useSwitchColumnsOnSignalChange } from './hooks/useSwitchColumnsOnSignalChange';
 import { useSwitchToViewMode } from './hooks/useSwitchToViewMode';
 import { useTableColumns } from './hooks/useTableColumns';
+import { describeRemovedAxes } from './utils/describeRemovedAxes';
 
 import logEvent from '@/api/common/logEvent';
 import { DashboardEvents } from '../../constants/events';
@@ -252,11 +253,14 @@ function QueryEditorBody({
 		}
 		try {
 			// Bake the live query into the spec so unstaged edits are saved too.
-			const savedPanelId = await save(buildSaveSpec(draft.spec));
+			const saveSpec = buildSaveSpec(draft.spec);
+			const savedPanelId = await save(saveSpec);
 			// Reveal the saved panel once the dashboard re-renders.
 			setScrollTargetId(savedPanelId);
+			const removedAxes = describeRemovedAxes(draft.spec, saveSpec);
 			toast.success('Panel saved', {
 				position: 'top-center',
+				...(removedAxes && { description: removedAxes, timeout: 10_000 }),
 			});
 			onSaved();
 		} catch (err) {
