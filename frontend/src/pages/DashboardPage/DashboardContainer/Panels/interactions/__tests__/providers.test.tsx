@@ -11,16 +11,17 @@ import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import {
-	type ActionScope,
-	type ActionSource,
 	appliesTo,
 	collectActions,
 	hasActions,
+	resolveDrilldownSources,
 } from '../providers';
 import { breakoutProvider } from '../providers/breakout';
+import { DEFAULT_DRILLDOWN_SOURCES } from '../providers/constants';
 import { exploreProvider } from '../providers/explore';
 import { filterProvider } from '../providers/filter';
 import { buildContextVariables, linksProvider } from '../providers/links';
+import type { ActionScope, ActionSource } from '../providers/types';
 import { variablesProvider } from '../providers/variables';
 import type { Action, ActionEnvironment, InteractionContext } from '../types';
 
@@ -191,7 +192,12 @@ describe('filterProvider', () => {
 
 	it('offers nothing outside a group cell, and is the only provider inside one', () => {
 		expect(filterProvider(context(), fakeEnv())).toStrictEqual([]);
-		const inside = collectActions(cell, fakeEnv(), BUILDER_SCOPE);
+		const inside = collectActions(
+			DEFAULT_DRILLDOWN_SOURCES,
+			cell,
+			fakeEnv(),
+			BUILDER_SCOPE,
+		);
 		expect(inside.every((action) => action.id.startsWith('filter:'))).toBe(true);
 		expect(
 			inside.every(
@@ -441,9 +447,12 @@ describe('linksProvider', () => {
 
 describe('collectActions', () => {
 	it('lists the variables, the explorers, the breakout and the links in that order', () => {
-		const ids = collectActions(context(), fakeEnv(), BUILDER_SCOPE).map(
-			(action) => action.id,
-		);
+		const ids = collectActions(
+			DEFAULT_DRILLDOWN_SOURCES,
+			context(),
+			fakeEnv(),
+			BUILDER_SCOPE,
+		).map((action) => action.id);
 		expect(ids).toStrictEqual([
 			'dashboard-variables',
 			'view-logs',
@@ -454,20 +463,74 @@ describe('collectActions', () => {
 
 	it('offers nothing on a panel without a builder query that runs', () => {
 		const scope = { ...BUILDER_SCOPE, hasBuilderQuery: false };
-		expect(collectActions(context(), fakeEnv(), scope)).toStrictEqual([]);
-		expect(hasActions(scope)).toBe(false);
-		expect(hasActions(BUILDER_SCOPE)).toBe(true);
+		expect(
+			collectActions(DEFAULT_DRILLDOWN_SOURCES, context(), fakeEnv(), scope),
+		).toStrictEqual([]);
+		expect(hasActions(DEFAULT_DRILLDOWN_SOURCES, scope)).toBe(false);
+		expect(hasActions(DEFAULT_DRILLDOWN_SOURCES, BUILDER_SCOPE)).toBe(true);
+	});
+});
+
+describe('host action sources', () => {
+	const usage: ActionSource = {
+		id: 'usage',
+		needsBuilderQuery: false,
+		provide: (ctx): Action[] => [{ id: `usage:${ctx.label}`, label: 'Usage' }],
+	};
+	const ids = (sources: readonly ActionSource[], ctx = context()): string[] =>
+		collectActions(sources, ctx, fakeEnv(), BUILDER_SCOPE).map(
+			(action) => action.id,
+		);
+
+	it('offers the built-in sources when the host passes none', () => {
+		expect(resolveDrilldownSources(null)).toBe(DEFAULT_DRILLDOWN_SOURCES);
+	});
+
+	it('replaces the built-in sources with a list', () => {
+		expect(ids(resolveDrilldownSources([usage]))).toStrictEqual([
+			'usage:frontend',
+		]);
+	});
+
+	it('edits the built-in sources with a function, keeping their order', () => {
+		const sources = resolveDrilldownSources((defaults) => [
+			...defaults.filter((source) => source.id === 'variables'),
+			usage,
+		]);
+		expect(ids(sources)).toStrictEqual(['dashboard-variables', 'usage:frontend']);
+	});
+
+	it('offers a group cell only the sources that target it', () => {
+		const cell = context({
+			cell: { kind: 'group', key: 'service.name', value: 'frontend' },
+		});
+		const groupUsage: ActionSource = { ...usage, target: 'group' };
+		expect(ids([usage], cell)).toStrictEqual([]);
+		expect(ids([groupUsage], cell)).toStrictEqual(['usage:frontend']);
+		expect(ids([groupUsage])).toStrictEqual([]);
+	});
+
+	it('offers a formula only the sources that need no builder query', () => {
+		expect(
+			ids([...DEFAULT_DRILLDOWN_SOURCES, usage], context({ queryName: 'F1' })),
+		).toStrictEqual(['usage:frontend']);
+	});
+
+	it('arms a panel without a builder query for a source that needs none', () => {
+		const noBuilder = { ...BUILDER_SCOPE, hasBuilderQuery: false };
+		expect(hasActions([usage], noBuilder)).toBe(true);
 	});
 });
 
 describe('appliesTo', () => {
 	const source = (overrides: Partial<ActionSource>): ActionSource => ({
+		id: 'test',
 		provide: (): Action[] => [],
 		needsBuilderQuery: false,
 		...overrides,
 	});
 
-	it('scopes a source to its kinds and to panels with a builder query when it needs one', () => {
+	it('scopes a source to its kinds, and to panels with a builder query when it needs one', () => {
 		const noBuilder = { ...BUILDER_SCOPE, hasBuilderQuery: false };
 		expect(appliesTo(source({}), noBuilder)).toBe(true);
 		expect(appliesTo(source({ needsBuilderQuery: true }), noBuilder)).toBe(false);

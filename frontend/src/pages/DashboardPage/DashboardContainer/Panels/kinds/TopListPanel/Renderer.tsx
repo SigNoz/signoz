@@ -59,9 +59,9 @@ function TopListPanelRenderer({
 		[panelId, builderQueries, data.requestPayload],
 	);
 	// A click pins the row's tooltip, and the panel's actions for the row dock under it.
-	// Every row ranks the same query, so a formula's rows take no click at all.
-	const hasRowActions =
-		!!interactions && rows.length > 0 && resolveRowContext(rows[0]) !== null;
+	// Every row ranks the same query, so rows with no actions, such as a formula's, take no click.
+	const rowContext = rows.length > 0 ? resolveRowContext(rows[0]) : null;
+	const hasRowActions = !!rowContext && !!interactions?.hasActions(rowContext);
 	const tooltipActions = useCallback(
 		(row: TopListRow, colors: RowColors, dismiss: () => void): ReactNode => {
 			const context = resolveRowContext(row, colors.barColor ?? ACCENT_COLOR);

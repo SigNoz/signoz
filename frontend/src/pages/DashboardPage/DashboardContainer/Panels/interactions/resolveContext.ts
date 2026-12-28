@@ -1,3 +1,4 @@
+import { toSharedSignal } from 'container/AIAssistant/pageContext/utils/signals';
 import {
 	type FilterData,
 	isValidQueryName,
@@ -28,8 +29,9 @@ export interface ResolveContextArgs {
 }
 
 /**
- * The context of a click, for any panel kind. Null when the clicked query is not
- * a builder query (a formula, or none), which the actions cannot refine.
+ * The context of a click, for any panel kind. Null when the click names no query.
+ * A formula has no group-by or signal of its own, so its context carries no filters,
+ * and a signal only when every query the panel has shares it.
  */
 export function resolveInteractionContext({
 	panelId,
@@ -43,14 +45,16 @@ export function resolveInteractionContext({
 	color,
 	cell,
 }: ResolveContextArgs): InteractionContext | null {
-	if (!queryName || !isValidQueryName(queryName)) {
+	if (!queryName) {
 		return null;
 	}
 	const builderQuery = builderQueries.find((query) => query.name === queryName);
 	return {
 		panelId,
 		queryName,
-		signal: resolveDrilldownSignal(builderQuery),
+		signal: builderQuery
+			? resolveDrilldownSignal(builderQuery)
+			: toSharedSignal(builderQueries.map(resolveDrilldownSignal)),
 		filters:
 			filters ??
 			(builderQuery ? getGroupByFilters(labels, builderQuery, missingKeys) : []),

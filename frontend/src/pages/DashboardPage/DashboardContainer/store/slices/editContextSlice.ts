@@ -12,6 +12,7 @@ import type {
 	DashboardControls,
 	DashboardControlsInput,
 } from '../../controls/types';
+import type { DrilldownActionsInput } from '../../Panels/interactions/providers/types';
 import type { DashboardStore } from '../useDashboardStore';
 
 /**
@@ -53,6 +54,8 @@ export interface EditContextSlice {
 	controls: DashboardControls;
 	/** `null` runs panel queries on `query_range`. */
 	queryRunner: QueryRunner | null;
+	/** `null` offers the built-in drilldown actions. */
+	drilldownActions: DrilldownActionsInput | null;
 	setEditContext: (ctx: {
 		dashboardId: string;
 		refetch: () => void;
@@ -60,6 +63,7 @@ export interface EditContextSlice {
 		readOnly?: boolean;
 		controls?: DashboardControlsInput;
 		queryRunner?: QueryRunner;
+		drilldownActions?: DrilldownActionsInput;
 	}) => void;
 }
 
@@ -75,6 +79,7 @@ export const createEditContextSlice: StateCreator<
 	readOnly: false,
 	controls: resolveControls(undefined, false),
 	queryRunner: null,
+	drilldownActions: null,
 	// Idempotent (no-op when unchanged) so it's safe to call during render.
 	setEditContext: (ctx): void => {
 		const prev = get();
@@ -83,6 +88,7 @@ export const createEditContextSlice: StateCreator<
 		// Hosts pass `controls` inline, so compare by value, not reference.
 		const controls = resolveControls(ctx.controls, readOnly);
 		const queryRunner = ctx.queryRunner ?? null;
+		const drilldownActions = ctx.drilldownActions ?? null;
 		if (
 			prev.dashboardId === ctx.dashboardId &&
 			prev.refetch === ctx.refetch &&
@@ -90,7 +96,8 @@ export const createEditContextSlice: StateCreator<
 			prev.querySource === querySource &&
 			isEqual(prev.controls, controls) &&
 			// The key identifies a runner, so an inline one doesn't re-seed on every render.
-			prev.queryRunner?.key === queryRunner?.key
+			prev.queryRunner?.key === queryRunner?.key &&
+			prev.drilldownActions === drilldownActions
 		) {
 			return;
 		}
@@ -101,6 +108,7 @@ export const createEditContextSlice: StateCreator<
 			readOnly,
 			controls,
 			queryRunner,
+			drilldownActions,
 		});
 	},
 });

@@ -85,8 +85,10 @@ function PiePanelRenderer({
 
 	// A slice with no actions, such as a formula's, takes no click.
 	const hasActions = useCallback(
-		(slice: PieSlice): boolean =>
-			!!interactions && resolveSliceContext(slice) !== null,
+		(slice: PieSlice): boolean => {
+			const context = resolveSliceContext(slice);
+			return !!context && !!interactions?.hasActions(context);
+		},
 		[interactions, resolveSliceContext],
 	);
 	const hasSliceActions = useMemo(
@@ -108,11 +110,11 @@ function PiePanelRenderer({
 	const handleMemberClick = useCallback(
 		(slice: PieSlice, coordinates: { x: number; y: number }): void => {
 			const context = resolveSliceContext(slice);
-			if (context) {
+			if (context && hasActions(slice)) {
 				interactions?.openMenu(context, coordinates);
 			}
 		},
-		[interactions, resolveSliceContext],
+		[interactions, hasActions, resolveSliceContext],
 	);
 
 	return (
