@@ -5,6 +5,7 @@ import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import {
 	dirtyQuickFiltersSettings,
 	hideQuickFilters,
+	openLogBarActions,
 	openQuickFiltersSettings,
 } from './__story_mockdata__/meter.play';
 import { meterMocks, type MeterArgs } from './MeterExplorer.stories.mocks';
@@ -36,6 +37,11 @@ type Story = StoryObj<MeterArgs>;
  * behind the bill.
  */
 export const Default: Story = {};
+
+/** An hourly log bar clicked: Meter Explorer and the logs behind the bar, in place of the dashboard's actions. */
+export const BreakdownActions: Story = {
+	play: openLogBarActions,
+};
 
 /**
  * The Explorer tab with a meter metric staged, so the bar chart, the quick

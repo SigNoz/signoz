@@ -24,6 +24,7 @@ import { buildContextVariables, linksProvider } from '../providers/links';
 import type { ActionScope, ActionSource } from '../providers/types';
 import { variablesProvider } from '../providers/variables';
 import type { Action, ActionEnvironment, InteractionContext } from '../types';
+import { fakeActionEnvironment } from './fixtures';
 
 jest.mock('api/common/logEvent', () => ({
 	__esModule: true,
@@ -66,31 +67,9 @@ const context = (
 	...overrides,
 });
 
-function fakeEnv(
+const fakeEnv = (
 	overrides: Partial<ActionEnvironment> = {},
-): ActionEnvironment {
-	return {
-		dashboardId: 'd1',
-		panelType: PANEL_TYPES.TIME_SERIES,
-		links: [],
-		query,
-		resolvedQuery: query,
-		isResolving: false,
-		openView: jest.fn(),
-		navigate: jest.fn(),
-		openUrl: jest.fn(),
-		timeRange: { startMs: 1_000, endMs: 2_000 },
-		variables: {
-			all: [],
-			selection: {},
-			setSelection: jest.fn(),
-			create: jest.fn().mockResolvedValue(undefined),
-			isEditable: true,
-		},
-		close: jest.fn(),
-		...overrides,
-	};
-}
+): ActionEnvironment => fakeActionEnvironment(query, overrides);
 
 const byTestId = (actions: Action[], testId: string): Action => {
 	const action = actions.find((entry) => entry.testId === testId);

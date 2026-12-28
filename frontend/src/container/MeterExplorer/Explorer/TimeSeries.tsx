@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import QueryCancelledPlaceholder from 'components/QueryCancelledPlaceholder';
 import BarChart from 'lib/visualization/charts/BarChart/BarChart';
 import { BuilderUnitsFilter } from 'container/QueryBuilder/filters/BuilderUnitsFilter';
+import { getMetricNameForQuery } from 'container/QueryBuilder/filters/utils';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useResizeObserver } from 'hooks/useDimensions';
@@ -66,7 +67,7 @@ function TimeSeries({
 	});
 
 	const hasMetricSelected = useMemo(
-		() => currentQuery.builder.queryData.some((q) => q.aggregateAttribute?.key),
+		() => currentQuery.builder.queryData.some(getMetricNameForQuery),
 		[currentQuery],
 	);
 
