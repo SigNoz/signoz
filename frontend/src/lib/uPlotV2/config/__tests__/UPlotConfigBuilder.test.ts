@@ -641,7 +641,7 @@ describe('UPlotConfigBuilder stacking', () => {
 				drawStyle: DrawStyle.Bar,
 				colorMapping: {},
 				isDarkMode: false,
-			} as SeriesProps);
+			});
 		}
 
 		expect(scaleSoftLimits(builder, 'y')).toStrictEqual({ min: 5, max: 500 });
