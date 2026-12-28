@@ -3739,9 +3739,17 @@ func TestQueryAppearanceRoundTrip(t *testing.T) {
 }
 
 func TestQueryAppearanceOmittedWhenUnset(t *testing.T) {
-	for _, kind := range []string{"signoz/TimeSeriesPanel", "signoz/AreaChartPanel"} {
-		t.Run(kind, func(t *testing.T) {
-			d, err := unmarshalDashboard(wrapTimeSeriesPanelSpec(kind, `{"chartAppearance": {"showPoints": true}}`))
+	testCases := []struct {
+		name string
+		kind string
+	}{
+		{name: "TimeSeriesPanel", kind: "signoz/TimeSeriesPanel"},
+		{name: "AreaChartPanel", kind: "signoz/AreaChartPanel"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			d, err := unmarshalDashboard(wrapTimeSeriesPanelSpec(testCase.kind, `{"chartAppearance": {"showPoints": true}}`))
 			require.NoError(t, err)
 
 			require.Contains(t, d.Panels, "p1")
