@@ -143,11 +143,11 @@
 }
 
 .badgeTop {
-	top: var(--badge-offset, 0);
+	top: var(--badge-offset);
 }
 
 .badgeBottom {
-	bottom: var(--badge-offset, 0);
+	bottom: var(--badge-offset);
 }
 
 .item[data-hovered='true'] .pill {

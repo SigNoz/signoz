@@ -277,6 +277,8 @@ export interface PieChartProps {
 	 * the cursor for an arc, the pinned tooltip's corner for a grouped slice's member.
 	 */
 	onSliceClick?: (slice: PieSlice, anchor: { x: number; y: number }) => void;
+	/** Whether a slice has actions; one without takes no click. Every slice has them by default. */
+	hasActions?: (slice: PieSlice) => boolean;
 	/** Pins the tooltip on a slice click and renders this under it, live. */
 	tooltipActions?: (slice: PieSlice, dismiss: () => void) => React.ReactNode;
 	'data-testid'?: string;

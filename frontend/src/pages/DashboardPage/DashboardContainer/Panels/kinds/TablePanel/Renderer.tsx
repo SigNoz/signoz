@@ -7,7 +7,7 @@ import {
 	type MouseEvent as ReactMouseEvent,
 } from 'react';
 import { Table } from 'antd';
-import { negateOperator, OPERATORS } from 'constants/antlrQueryConstants';
+import { OPERATORS } from 'constants/antlrQueryConstants';
 import type { DashboardtypesTablePanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import { useResizeObserver } from 'hooks/useDimensions';
 import { prepareScalarTables } from 'pages/DashboardPage/DashboardContainer/queryV5/prepareScalarTables';
@@ -17,6 +17,7 @@ import PanelStyles from '../../panel.module.scss';
 import { PanelRendererProps } from '../../types/rendererProps';
 import { resolveDecimalPrecision } from '../../utils/chartAppearance/resolvers';
 import { resolveInteractionContext } from '../../interactions/resolveContext';
+import { getMissingKeyFilter } from '../../utils/drilldown/getGroupByFilters';
 import { getBuilderQueries } from '../../utils/getBuilderQueries';
 import { getPanelTimeRange } from '../../utils/getPanelTimeRange';
 import { useResizableColumns } from '../../hooks/useResizableColumns';
@@ -120,12 +121,13 @@ function TablePanelRenderer({
 						return [];
 					}
 					const value = toFilterValue(record[column.id || column.name]);
-					return {
-						filterKey: column.name,
-						filterValue: value ?? '',
-						operator:
-							value === undefined ? negateOperator(OPERATORS.EXISTS) : OPERATORS['='],
-					};
+					return value === undefined
+						? getMissingKeyFilter(column.name)
+						: {
+								filterKey: column.name,
+								filterValue: value,
+								operator: OPERATORS['='],
+							};
 				}),
 				timeRange: getPanelTimeRange(data.requestPayload),
 				cell:

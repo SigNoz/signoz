@@ -69,13 +69,13 @@ func TestNewAuthRequest(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			authRequest, err := NewAuthRequest(testCase.request)
+			authRequest, err := NewAuthRequest(testCase.request, MustNewAuthClientRedirectURI(testCase.request.RedirectURI))
 
 			if testCase.expectedDescription == "" {
 				require.NoError(t, err)
 				assert.False(t, authRequest.ID.IsZero())
 				assert.Equal(t, testCase.request.ClientID, authRequest.ClientID)
-				assert.Equal(t, testCase.request.RedirectURI, authRequest.RedirectURI)
+				assert.Equal(t, testCase.request.RedirectURI, authRequest.RedirectURI.String())
 				assert.Equal(t, []string{"read", "write"}, authRequest.Scopes)
 				assert.Equal(t, testCase.request.State, authRequest.State)
 				assert.Equal(t, testCase.request.Resource, authRequest.Resource)
@@ -130,7 +130,7 @@ func TestAuthRequestRedirectURL(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			authRequest := &AuthRequest{RedirectURI: testCase.redirectURI, State: testCase.state}
+			authRequest := &AuthRequest{RedirectURI: MustNewAuthClientRedirectURI(testCase.redirectURI), State: testCase.state}
 
 			approved, err := authRequest.ApprovedRedirectURL("code")
 			require.NoError(t, err)
