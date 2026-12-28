@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestTraceParserSpec(t *testing.T) {
+func TestTraceSpec(t *testing.T) {
 	testCases := []struct {
 		name   string
 		spec   string
@@ -23,7 +23,7 @@ func TestTraceParserSpec(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			spec := operatorTraceParser{}.newSpec()
+			spec := operatorTrace{}.newSpec()
 			require.NoError(t, json.Unmarshal([]byte(testCase.spec), spec))
 
 			err := spec.Validate()

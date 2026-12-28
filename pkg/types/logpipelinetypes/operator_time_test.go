@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestTimeParserSpec(t *testing.T) {
+func TestTimeSpec(t *testing.T) {
 	testCases := []struct {
 		name   string
 		spec   string
@@ -24,7 +24,7 @@ func TestTimeParserSpec(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			spec := operatorTimeParser{}.newSpec()
+			spec := operatorTime{}.newSpec()
 			require.NoError(t, json.Unmarshal([]byte(testCase.spec), spec))
 
 			err := spec.Validate()

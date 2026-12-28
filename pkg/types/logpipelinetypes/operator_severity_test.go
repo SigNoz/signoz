@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestSeverityParserSpec(t *testing.T) {
+func TestSeveritySpec(t *testing.T) {
 	testCases := []struct {
 		name   string
 		spec   string
@@ -24,7 +24,7 @@ func TestSeverityParserSpec(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			spec := operatorSeverityParser{}.newSpec()
+			spec := operatorSeverity{}.newSpec()
 			require.NoError(t, json.Unmarshal([]byte(testCase.spec), spec))
 
 			err := spec.Validate()

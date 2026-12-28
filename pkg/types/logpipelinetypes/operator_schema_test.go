@@ -32,11 +32,11 @@ func TestOperatorDiscriminatorMappingResolves(t *testing.T) {
 		operatorKind OperatorKind
 		schema       string
 	}{
-		{name: "RegexParser", operatorKind: OperatorKindRegexParser, schema: "LogpipelinetypesOperatorRegexParser"},
-		{name: "JSONParser", operatorKind: OperatorKindJSONParser, schema: "LogpipelinetypesOperatorJSONParser"},
-		{name: "TraceParser", operatorKind: OperatorKindTraceParser, schema: "LogpipelinetypesOperatorTraceParser"},
-		{name: "TimeParser", operatorKind: OperatorKindTimeParser, schema: "LogpipelinetypesOperatorTimeParser"},
-		{name: "SeverityParser", operatorKind: OperatorKindSeverityParser, schema: "LogpipelinetypesOperatorSeverityParser"},
+		{name: "Regex", operatorKind: OperatorKindRegex, schema: "LogpipelinetypesOperatorRegex"},
+		{name: "JSON", operatorKind: OperatorKindJSON, schema: "LogpipelinetypesOperatorJSON"},
+		{name: "Trace", operatorKind: OperatorKindTrace, schema: "LogpipelinetypesOperatorTrace"},
+		{name: "Time", operatorKind: OperatorKindTime, schema: "LogpipelinetypesOperatorTime"},
+		{name: "Severity", operatorKind: OperatorKindSeverity, schema: "LogpipelinetypesOperatorSeverity"},
 		{name: "Add", operatorKind: OperatorKindAdd, schema: "LogpipelinetypesOperatorAdd"},
 		{name: "Remove", operatorKind: OperatorKindRemove, schema: "LogpipelinetypesOperatorRemove"},
 		{name: "Move", operatorKind: OperatorKindMove, schema: "LogpipelinetypesOperatorMove"},

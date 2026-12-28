@@ -2,7 +2,7 @@ package logpipelinetypes
 
 import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 
-type JSONParserSpec struct {
+type JSONSpec struct {
 	ParseFrom        telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to parse; with an empty name, the whole context."`
 	ParseTo          telemetrytypes.TelemetryFieldKey `json:"parseTo" required:"true" description:"The field the parsed keys are written under; with an empty name, the whole context."`
 	EnableFlattening bool                             `json:"enableFlattening" description:"Flattens nested objects into dotted keys."`
@@ -11,7 +11,7 @@ type JSONParserSpec struct {
 	Mapping          JSONMapping                      `json:"mapping" required:"true" description:"Well-known fields (host, service, environment, severity, trace_id, span_id, trace_flags, message) and the JSON keys they are read from, in priority order."`
 }
 
-func (spec JSONParserSpec) Validate() error {
+func (spec JSONSpec) Validate() error {
 	if err := validateFieldOrContext("parseFrom", spec.ParseFrom); err != nil {
 		return err
 	}
@@ -22,19 +22,19 @@ func (spec JSONParserSpec) Validate() error {
 	return withPath("mapping", spec.Mapping.Validate())
 }
 
-type operatorJSONParser struct {
-	Kind string         `json:"kind" required:"true" enum:"json" description:"The kind of operator."`
-	Spec JSONParserSpec `json:"spec" required:"true" description:"Parses a JSON string field into fields."`
+type operatorJSON struct {
+	Kind string   `json:"kind" required:"true" enum:"json" description:"The kind of operator."`
+	Spec JSONSpec `json:"spec" required:"true" description:"Parses a JSON string field into fields."`
 }
 
-func (operatorJSONParser) operatorKind() OperatorKind {
-	return OperatorKindJSONParser
+func (operatorJSON) operatorKind() OperatorKind {
+	return OperatorKindJSON
 }
 
-func (operatorJSONParser) schemaName() string {
-	return "LogpipelinetypesOperatorJSONParser"
+func (operatorJSON) schemaName() string {
+	return "LogpipelinetypesOperatorJSON"
 }
 
-func (operatorJSONParser) newSpec() OperatorSpec {
-	return &JSONParserSpec{}
+func (operatorJSON) newSpec() OperatorSpec {
+	return &JSONSpec{}
 }

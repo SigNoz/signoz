@@ -2,13 +2,13 @@ package logpipelinetypes
 
 import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 
-type TimeParserSpec struct {
+type TimeSpec struct {
 	ParseFrom  telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to read the timestamp from."`
 	LayoutType TimeLayoutType                   `json:"layoutType" required:"true" description:"How layout is read."`
 	Layout     TimeLayout                       `json:"layout" required:"true" description:"For epoch, the unit: s, ms, us, ns, s.ms, s.us or s.ns. For strptime, a format like %Y-%m-%dT%H:%M:%S%z."`
 }
 
-func (spec TimeParserSpec) Validate() error {
+func (spec TimeSpec) Validate() error {
 	if err := validateField("parseFrom", spec.ParseFrom); err != nil {
 		return err
 	}
@@ -19,19 +19,19 @@ func (spec TimeParserSpec) Validate() error {
 	return withPath("layout", spec.Layout.Validate(spec.LayoutType))
 }
 
-type operatorTimeParser struct {
-	Kind string         `json:"kind" required:"true" enum:"time" description:"The kind of operator."`
-	Spec TimeParserSpec `json:"spec" required:"true" description:"Sets the timestamp of a log from one of its fields."`
+type operatorTime struct {
+	Kind string   `json:"kind" required:"true" enum:"time" description:"The kind of operator."`
+	Spec TimeSpec `json:"spec" required:"true" description:"Sets the timestamp of a log from one of its fields."`
 }
 
-func (operatorTimeParser) operatorKind() OperatorKind {
-	return OperatorKindTimeParser
+func (operatorTime) operatorKind() OperatorKind {
+	return OperatorKindTime
 }
 
-func (operatorTimeParser) schemaName() string {
-	return "LogpipelinetypesOperatorTimeParser"
+func (operatorTime) schemaName() string {
+	return "LogpipelinetypesOperatorTime"
 }
 
-func (operatorTimeParser) newSpec() OperatorSpec {
-	return &TimeParserSpec{}
+func (operatorTime) newSpec() OperatorSpec {
+	return &TimeSpec{}
 }

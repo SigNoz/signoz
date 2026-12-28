@@ -2,13 +2,13 @@ package logpipelinetypes
 
 import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 
-type SeverityParserSpec struct {
+type SeveritySpec struct {
 	ParseFrom     telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to read the severity from."`
 	Mapping       SeverityMapping                  `json:"mapping" required:"true" description:"Severity levels (trace, debug, info, warn, error, fatal) and the values that mean them."`
 	OverwriteText bool                             `json:"overwriteText" description:"Replaces severity_text with the mapped level."`
 }
 
-func (spec SeverityParserSpec) Validate() error {
+func (spec SeveritySpec) Validate() error {
 	if err := validateField("parseFrom", spec.ParseFrom); err != nil {
 		return err
 	}
@@ -16,19 +16,19 @@ func (spec SeverityParserSpec) Validate() error {
 	return withPath("mapping", spec.Mapping.Validate())
 }
 
-type operatorSeverityParser struct {
-	Kind string             `json:"kind" required:"true" enum:"severity" description:"The kind of operator."`
-	Spec SeverityParserSpec `json:"spec" required:"true" description:"Sets the severity of a log from one of its fields."`
+type operatorSeverity struct {
+	Kind string       `json:"kind" required:"true" enum:"severity" description:"The kind of operator."`
+	Spec SeveritySpec `json:"spec" required:"true" description:"Sets the severity of a log from one of its fields."`
 }
 
-func (operatorSeverityParser) operatorKind() OperatorKind {
-	return OperatorKindSeverityParser
+func (operatorSeverity) operatorKind() OperatorKind {
+	return OperatorKindSeverity
 }
 
-func (operatorSeverityParser) schemaName() string {
-	return "LogpipelinetypesOperatorSeverityParser"
+func (operatorSeverity) schemaName() string {
+	return "LogpipelinetypesOperatorSeverity"
 }
 
-func (operatorSeverityParser) newSpec() OperatorSpec {
-	return &SeverityParserSpec{}
+func (operatorSeverity) newSpec() OperatorSpec {
+	return &SeveritySpec{}
 }

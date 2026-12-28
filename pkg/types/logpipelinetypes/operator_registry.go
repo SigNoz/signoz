@@ -1,11 +1,11 @@
 package logpipelinetypes
 
 var registeredOperators = []Operator{
-	operatorRegexParser{},
-	operatorJSONParser{},
-	operatorTraceParser{},
-	operatorTimeParser{},
-	operatorSeverityParser{},
+	operatorRegex{},
+	operatorJSON{},
+	operatorTrace{},
+	operatorTime{},
+	operatorSeverity{},
 	operatorAdd{},
 	operatorRemove{},
 	operatorMove{},

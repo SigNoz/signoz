@@ -2,7 +2,7 @@ package logpipelinetypes
 
 import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 
-type TraceParserSpec struct {
+type TraceSpec struct {
 	TraceID    *TraceField `json:"traceId" required:"true" nullable:"true" description:"Where the trace id is read from, or null to skip."`
 	SpanID     *TraceField `json:"spanId" required:"true" nullable:"true" description:"Where the span id is read from, or null to skip."`
 	TraceFlags *TraceField `json:"traceFlags" required:"true" nullable:"true" description:"Where the trace flags are read from, or null to skip."`
@@ -12,7 +12,7 @@ type TraceField struct {
 	ParseFrom telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to read."`
 }
 
-func (spec TraceParserSpec) Validate() error {
+func (spec TraceSpec) Validate() error {
 	if spec.TraceID == nil && spec.SpanID == nil && spec.TraceFlags == nil {
 		return newInvalidInputf("traceId: at least one of traceId, spanId and traceFlags must be set")
 	}
@@ -33,19 +33,19 @@ func (spec TraceParserSpec) Validate() error {
 	return nil
 }
 
-type operatorTraceParser struct {
-	Kind string          `json:"kind" required:"true" enum:"trace" description:"The kind of operator."`
-	Spec TraceParserSpec `json:"spec" required:"true" description:"Sets the trace id, span id and trace flags of a log from its fields."`
+type operatorTrace struct {
+	Kind string    `json:"kind" required:"true" enum:"trace" description:"The kind of operator."`
+	Spec TraceSpec `json:"spec" required:"true" description:"Sets the trace id, span id and trace flags of a log from its fields."`
 }
 
-func (operatorTraceParser) operatorKind() OperatorKind {
-	return OperatorKindTraceParser
+func (operatorTrace) operatorKind() OperatorKind {
+	return OperatorKindTrace
 }
 
-func (operatorTraceParser) schemaName() string {
-	return "LogpipelinetypesOperatorTraceParser"
+func (operatorTrace) schemaName() string {
+	return "LogpipelinetypesOperatorTrace"
 }
 
-func (operatorTraceParser) newSpec() OperatorSpec {
-	return &TraceParserSpec{}
+func (operatorTrace) newSpec() OperatorSpec {
+	return &TraceSpec{}
 }

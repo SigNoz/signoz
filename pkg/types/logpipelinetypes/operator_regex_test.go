@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestRegexParserSpec(t *testing.T) {
+func TestRegexSpec(t *testing.T) {
 	testCases := []struct {
 		name   string
 		spec   string
@@ -28,7 +28,7 @@ func TestRegexParserSpec(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			spec := operatorRegexParser{}.newSpec()
+			spec := operatorRegex{}.newSpec()
 			require.NoError(t, json.Unmarshal([]byte(testCase.spec), spec))
 
 			err := spec.Validate()
