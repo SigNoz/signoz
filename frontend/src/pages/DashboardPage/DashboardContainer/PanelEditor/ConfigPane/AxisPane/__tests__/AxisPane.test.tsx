@@ -137,11 +137,7 @@ describe('AxisPane', () => {
 			pane()
 				.getAllByTestId(/^config-section-/)
 				.map((section: HTMLElement) => section.getAttribute('data-testid')),
-		).toStrictEqual([
-			'config-section-formatting-&-units',
-			'config-section-axes',
-			'config-section-series-style',
-		]);
+		).toStrictEqual(['config-section-formatting-&-units', 'config-section-axes']);
 
 		await user.click(screen.getByTestId('axis-pane-save'));
 
@@ -237,21 +233,6 @@ describe('AxisPane', () => {
 		});
 	});
 
-	it('drops a line override that matches the panel', async () => {
-		const { user, latest } = await setup(ONE_SECONDARY);
-		await user.click(screen.getByTestId('secondary-axis-edit-0'));
-
-		await user.click(screen.getByTestId('secondary-axis-0-line-style-dashed'));
-		expect(latest()).toMatchObject({
-			axes: { secondary: [{ chartAppearance: { lineStyle: 'dashed' } }] },
-		});
-
-		await user.click(screen.getByTestId('secondary-axis-0-line-style-solid'));
-		expect(latest()).toMatchObject({
-			axes: { secondary: [{ chartAppearance: undefined }] },
-		});
-	});
-
 	it('edits the primary axis in the same pane and undoes every slice on Back', async () => {
 		const { user, latest } = await setup(ONE_SECONDARY);
 
@@ -262,16 +243,17 @@ describe('AxisPane', () => {
 		expect(
 			pane().queryByTestId('panel-editor-v2-add-axis'),
 		).not.toBeInTheDocument();
-		expect(pane().getByTestId('panel-editor-v2-fill-mode')).toBeInTheDocument();
+		expect(
+			pane().queryByTestId('panel-editor-v2-line-style'),
+		).not.toBeInTheDocument();
 
 		await user.click(
 			pane().getByTestId('panel-editor-v2-axis-side-button-right'),
 		);
 		await user.click(pane().getByTestId('panel-editor-v2-decimals-3'));
-		await user.click(pane().getByTestId('panel-editor-v2-line-style-dashed'));
 		expect(latest()).toStrictEqual({
 			formatting: { unit: 'ms', decimalPrecision: '3' },
-			chartAppearance: { lineStyle: 'dashed' },
+			chartAppearance: { lineStyle: 'solid' },
 			axes: { side: 'right', secondary: ONE_SECONDARY.axes?.secondary },
 		});
 

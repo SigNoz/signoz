@@ -27,7 +27,6 @@ export const sections: SectionConfig[] = [
 			logScale: true,
 			side: true,
 			secondary: true,
-			secondaryAppearance: true,
 			secondaryStackModes: [
 				DashboardtypesStackModeDTO.none,
 				DashboardtypesStackModeDTO.normal,
@@ -48,6 +47,7 @@ export const sections: SectionConfig[] = [
 			fillOpacity: true,
 			showPoints: true,
 			spanGaps: true,
+			queries: { canStack: true },
 		},
 	},
 	{

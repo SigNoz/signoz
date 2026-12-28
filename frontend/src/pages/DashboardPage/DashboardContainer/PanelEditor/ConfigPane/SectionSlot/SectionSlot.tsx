@@ -13,6 +13,7 @@ import { getTableColumnKeys } from 'pages/DashboardPage/DashboardContainer/Panel
 
 import type { SectionEditorContext } from '../sectionContext';
 import { getSectionDefault, resolveSectionEditor } from '../sectionRegistry';
+import { getChartQueryViews } from '../sections/ChartAppearanceSection/chartQueryViews';
 import SettingsSection from '../SettingsSection/SettingsSection';
 import { isDifferent } from '../utils/changes';
 import { notifyDroppedThresholds } from '../utils/droppedThresholds';
@@ -60,6 +61,17 @@ const SECTION_HEADER_SLOT: Partial<
 	),
 };
 
+function isNewSection(config: SectionConfig): boolean {
+	switch (config.kind) {
+		case SectionKind.Axes:
+			return !!config.controls.secondary;
+		case SectionKind.ChartAppearance:
+			return !!config.controls.queries;
+		default:
+			return false;
+	}
+}
+
 /**
  * Renders one configuration section: its collapsible wrapper plus the registered editor
  * for `config.kind`. Renders nothing when the kind has no editor yet.
@@ -84,6 +96,7 @@ function SectionSlot({
 	metricUnit,
 	geoMapPlacement,
 	onEditAxis,
+	onEditQueryAppearance,
 }: SectionSlotProps): JSX.Element | null {
 	const editor = resolveSectionEditor(config.kind);
 	// Controlled so the header slot can expand on click; list sections open when populated.
@@ -174,6 +187,15 @@ function SectionSlot({
 		primaryAxisLabel: axes?.label,
 		secondaryAxes: axes?.secondary,
 		onEditAxis,
+		chartQueries:
+			config.kind === SectionKind.ChartAppearance
+				? getChartQueryViews({
+						spec,
+						controls: config.controls.queries,
+						legendSeries,
+					})
+				: undefined,
+		onEditQueryAppearance,
 		signal,
 		panelKind,
 		onChangePanelKind,
@@ -203,7 +225,7 @@ function SectionSlot({
 	return (
 		<SettingsSection
 			title={title}
-			isNew={config.kind === SectionKind.Axes && config.controls.secondary}
+			isNew={isNewSection(config)}
 			changed={isDifferent(value, savedValue)}
 			open={open}
 			onOpenChange={setOpen}

@@ -17,12 +17,14 @@ import {
 	DashboardtypesVerticalAlignDTO,
 	type TelemetrytypesSignalDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import { isEmpty, mapValues } from 'lodash-es';
 
 import { defaultColumnsForSignal } from '../../PanelEditor/ListColumnsEditor/selectFields';
 import {
 	type AnyThreshold,
 	type ControlledSectionKind,
 	type PanelFormattingSlice,
+	type QueryAppearanceSlice,
 	type SectionConfig,
 	type SectionControls,
 	SectionKind,
@@ -241,6 +243,30 @@ function seedMapMarks(
 	};
 }
 
+/** The set line fields the kind declares, in values it accepts. */
+function carryLineFields(
+	controls: SectionControls[SectionKind.ChartAppearance],
+	old: QueryAppearanceSlice,
+): QueryAppearanceSlice {
+	// An always-filled kind's wire enum has no `none`, so the save API would
+	// reject it. Keyed off the capability, not the kind.
+	const fillMode =
+		controls.fillOpacity && old.fillMode === DashboardtypesFillModeDTO.none
+			? DashboardtypesFillModeDTO.solid
+			: old.fillMode;
+	return {
+		...(controls.lineStyle && old.lineStyle && { lineStyle: old.lineStyle }),
+		...(controls.lineInterpolation &&
+			old.lineInterpolation && { lineInterpolation: old.lineInterpolation }),
+		...(controls.fillMode && fillMode && { fillMode }),
+		...(controls.fillOpacity &&
+			old.fillOpacity != null && { fillOpacity: old.fillOpacity }),
+		...(controls.showPoints &&
+			old.showPoints != null && { showPoints: old.showPoints }),
+		...(controls.spanGaps && old.spanGaps && { spanGaps: old.spanGaps }),
+	};
+}
+
 const SECTION_SEEDS: SectionSeeds = {
 	[SectionKind.Appearance]: {
 		specKey: 'appearance',
@@ -316,9 +342,7 @@ const SECTION_SEEDS: SectionSeeds = {
 					old.isLogScale !== undefined && { isLogScale: old.isLogScale }),
 				...(controls.side && old.side && { side: old.side }),
 				...(controls.side && old.label && { label: old.label }),
-				// The appearance override rides along even where the kind ignores it
-				// (Bar), so switching back restores it; a percent stack the kind rejects
-				// becomes a normal one.
+				// A percent stack the kind rejects becomes a normal one.
 				...(controls.secondary &&
 					old.secondary?.length && {
 						secondary: controls.secondaryStackModes?.includes(
@@ -355,42 +379,22 @@ const SECTION_SEEDS: SectionSeeds = {
 			{ oldPluginSpec },
 		): SectionSpecMap[SectionKind.ChartAppearance] => {
 			// One guard on the optional old slice, then read fields with carried-or-default values.
-			const {
-				lineStyle = DashboardtypesLineStyleDTO.solid,
-				lineInterpolation = DashboardtypesLineInterpolationDTO.spline,
-				fillMode,
-				fillOpacity,
-				showPoints,
-				spanGaps,
-				colors,
-				bubbles,
-				labels,
-				percentiles,
-			} = oldPluginSpec?.chartAppearance ?? {};
-			const appearance: SectionSpecMap[SectionKind.ChartAppearance] = {};
-			if (controls.lineStyle) {
-				appearance.lineStyle = lineStyle;
-			}
-			if (controls.lineInterpolation) {
-				appearance.lineInterpolation = lineInterpolation;
-			}
-			if (controls.fillMode) {
-				const carried = fillMode ?? DashboardtypesFillModeDTO.none;
-				// An always-filled kind's wire enum has no `none`, so the save API would
-				// reject it. Keyed off the capability, not the kind.
-				appearance.fillMode =
-					controls.fillOpacity && carried === DashboardtypesFillModeDTO.none
-						? DashboardtypesFillModeDTO.solid
-						: carried;
-			}
-			if (controls.fillOpacity && typeof fillOpacity === 'number') {
-				appearance.fillOpacity = fillOpacity;
-			}
-			if (controls.showPoints && showPoints !== undefined) {
-				appearance.showPoints = showPoints;
-			}
-			if (controls.spanGaps && spanGaps !== undefined) {
-				appearance.spanGaps = spanGaps;
+			const { queries, colors, bubbles, labels, percentiles, ...lineFields } =
+				oldPluginSpec?.chartAppearance ?? {};
+			const { showPoints, ...carried } = carryLineFields(controls, {
+				lineStyle: DashboardtypesLineStyleDTO.solid,
+				lineInterpolation: DashboardtypesLineInterpolationDTO.spline,
+				fillMode: DashboardtypesFillModeDTO.none,
+				...lineFields,
+			});
+			const appearance: SectionSpecMap[SectionKind.ChartAppearance] = {
+				...carried,
+				...(showPoints != null && { showPoints }),
+			};
+			if (controls.queries && !isEmpty(queries)) {
+				appearance.queries = mapValues(queries, (override) =>
+					carryLineFields(controls, override),
+				);
 			}
 			// The server's default for unset percentiles, so a new panel previews the same.
 			if (controls.percentiles) {

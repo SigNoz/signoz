@@ -7,6 +7,7 @@ import type { GeoMapPlacement } from 'pages/DashboardPage/DashboardContainer/Pan
 
 import type { PanelKind } from '../../Panels/types/panelKind';
 import type { LegendSeries } from 'pages/DashboardPage/DashboardContainer/Panels/utils/legendSeries';
+import type { ChartQueryView } from './sections/ChartAppearanceSection/types';
 import type { TableColumnOption } from '../hooks/useTableColumns';
 import { EQueryType } from 'types/common/dashboard';
 
@@ -34,6 +35,10 @@ export interface SectionEditorContext {
 	secondaryAxes?: DashboardtypesSecondaryAxisDTO[];
 	/** Slides the pane over to one axis's form; `PRIMARY_AXIS_ID` for the primary axis. */
 	onEditAxis?: (axisId: string) => void;
+	/** The panel's queries, for a kind that can style each on its own. */
+	chartQueries?: ChartQueryView[];
+	/** Slides the pane over to one query's chart appearance, by column key. */
+	onEditQueryAppearance?: (columnKey: string) => void;
 	/** Geo Map's rows as the preview places them, for the location status and circle size. */
 	geoMapPlacement?: GeoMapPlacement;
 	signal?: TelemetrytypesSignalDTO;

@@ -14,6 +14,7 @@ import { isEqual } from 'lodash-es';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { pruneSecondaryAxisSeries } from '../../Panels/utils/axes/reconcileAxes';
+import { pruneQueryAppearance } from '../../Panels/utils/chartAppearance/chartQueries';
 import { toQueryEnvelopes } from '../../queryV5/buildQueryRangeRequest';
 import { fromPerses, toPerses } from '../../queryV5/persesQueryAdapters';
 
@@ -187,13 +188,16 @@ export function usePanelEditorQuerySync({
 		[currentQuery, panelType, baselineEnvelopes],
 	);
 
-	// Series keys the edited queries no longer produce leave their secondary axis here.
+	// Series keys the edited queries no longer produce leave their secondary axis here, and
+	// lose their own chart appearance.
 	const buildSaveSpec = useCallback(
 		(spec: DashboardtypesPanelSpecDTO): DashboardtypesPanelSpecDTO =>
-			pruneSecondaryAxisSeries(
-				isQueryDirty || alwaysSerializeQuery
-					? { ...spec, queries: toPerses(currentQuery, panelType) }
-					: spec,
+			pruneQueryAppearance(
+				pruneSecondaryAxisSeries(
+					isQueryDirty || alwaysSerializeQuery
+						? { ...spec, queries: toPerses(currentQuery, panelType) }
+						: spec,
+				),
 			),
 		[isQueryDirty, alwaysSerializeQuery, currentQuery, panelType],
 	);

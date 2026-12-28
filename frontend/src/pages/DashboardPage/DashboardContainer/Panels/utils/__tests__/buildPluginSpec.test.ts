@@ -543,6 +543,36 @@ describe('buildPluginSpec', () => {
 			).toStrictEqual({ fillMode: DashboardtypesFillModeDTO.gradient });
 		});
 
+		it('converts each query override to the kind, without seeding defaults into it', () => {
+			const oldSpec = oldSpecWith({
+				chartAppearance: {
+					queries: {
+						A: { fillMode: DashboardtypesFillModeDTO.none, showPoints: false },
+						B: {
+							lineStyle: DashboardtypesLineStyleDTO.dashed,
+							fillOpacity: 0.2,
+						},
+					},
+				},
+			});
+
+			expect(
+				buildPluginSpec(areaSections, { oldSpec }).chartAppearance?.queries,
+			).toStrictEqual({
+				A: { fillMode: DashboardtypesFillModeDTO.solid, showPoints: false },
+				B: { lineStyle: DashboardtypesLineStyleDTO.dashed, fillOpacity: 0.2 },
+			});
+			expect(
+				buildPluginSpec(timeSeriesSections, { oldSpec }).chartAppearance?.queries,
+			).toStrictEqual({
+				A: { fillMode: DashboardtypesFillModeDTO.none, showPoints: false },
+				B: { lineStyle: DashboardtypesLineStyleDTO.dashed },
+			});
+			expect(
+				buildPluginSpec(barSections, { oldSpec }).chartAppearance,
+			).toBeUndefined();
+		});
+
 		it('carries old values over the defaults, gated by the declared controls', () => {
 			const sections: SectionConfig[] = [
 				{

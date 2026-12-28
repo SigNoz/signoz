@@ -45,7 +45,7 @@ function SecondaryAxisSections({
 		return null;
 	}
 
-	const { secondaryAppearance, secondaryStackModes } = config.controls;
+	const { secondaryStackModes } = config.controls;
 	const secondary = editor.get(spec)?.secondary ?? [];
 	const valueColumnKeys = getTableColumnKeys(spec.queries ?? []);
 	// A disabled query's binding is still offered: the picker drops what it doesn't list.
@@ -63,11 +63,6 @@ function SecondaryAxisSections({
 			axis={secondary[index]}
 			seriesKeys={[...offeredKeys].filter((key) => !boundElsewhere.has(key))}
 			hasKnownKeys={valueColumnKeys.length > 0}
-			panelAppearance={
-				secondaryAppearance
-					? (SECTION_REGISTRY[SectionKind.ChartAppearance]?.get(spec) ?? {})
-					: undefined
-			}
 			stackModes={stackModes}
 			panelDecimals={
 				SECTION_REGISTRY[SectionKind.Formatting]?.get(spec)?.decimalPrecision

@@ -39,7 +39,12 @@ jest.mock(
 );
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/queryV5/prepareScalarTables',
-	() => ({ prepareScalarTables: jest.fn(() => []) }),
+	() => ({
+		...jest.requireActual(
+			'pages/DashboardPage/DashboardContainer/queryV5/prepareScalarTables',
+		),
+		prepareScalarTables: jest.fn(() => []),
+	}),
 );
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/Panels/kinds/PieChartPanel/prepareData',
@@ -103,12 +108,15 @@ describe('useLegendSeries', () => {
 		expect(result.current).toStrictEqual([]);
 	});
 
-	it('maps each series to a { label, defaultColor } pair', () => {
-		mockFlatten.mockReturnValue(seriesWithLabels(['a', 'b']));
+	it('maps each series to its label, color and the queries that draw it', () => {
+		mockFlatten.mockReturnValue([
+			...seriesWithLabels(['a', 'b']),
+			{ ...seriesWithLabels(['a'])[0], queryName: 'B' },
+		]);
 		const { result } = renderHook(() => useLegendSeries(PANEL, DATA));
 		expect(result.current).toStrictEqual([
-			{ label: 'a', defaultColor: 'color:a' },
-			{ label: 'b', defaultColor: 'color:b' },
+			{ label: 'a', defaultColor: 'color:a', columnKeys: ['A', 'B'] },
+			{ label: 'b', defaultColor: 'color:b', columnKeys: ['A'] },
 		]);
 	});
 
@@ -126,7 +134,7 @@ describe('useLegendSeries', () => {
 		mockFlatten.mockReturnValue(seriesWithLabels(['', 'a', '']));
 		const { result } = renderHook(() => useLegendSeries(PANEL, DATA));
 		expect(result.current).toStrictEqual([
-			{ label: 'a', defaultColor: 'color:a' },
+			{ label: 'a', defaultColor: 'color:a', columnKeys: ['A'] },
 		]);
 	});
 
@@ -134,8 +142,8 @@ describe('useLegendSeries', () => {
 		mockFlatten.mockReturnValue(seriesWithLabels(['a', 'b']));
 		const { result } = renderHook(() => useLegendSeries(HISTOGRAM_PANEL, DATA));
 		expect(result.current).toStrictEqual([
-			{ label: 'a', defaultColor: 'color:a' },
-			{ label: 'b', defaultColor: 'color:b' },
+			{ label: 'a', defaultColor: 'color:a', columnKeys: ['A'] },
+			{ label: 'b', defaultColor: 'color:b', columnKeys: ['A'] },
 		]);
 		// The pie path must not run for a histogram panel.
 		expect(mockPreparePie).not.toHaveBeenCalled();

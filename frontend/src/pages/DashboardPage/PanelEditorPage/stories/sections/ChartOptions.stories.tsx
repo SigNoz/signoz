@@ -11,9 +11,13 @@ import {
 	addSecondaryAxis,
 	addTooManyAxes,
 	bindEverySeries,
+	customizeQuery,
 	editPrimaryAxis,
+	editQueryOfStack,
+	keepCustomizedQuery,
 	keepSecondaryAxis,
 	leaveEditedAxis,
+	listQueryAppearance,
 	moveLegendRight,
 	openAreaChartAppearance,
 	openAxes,
@@ -162,6 +166,30 @@ export const ChartAppearanceDisconnectThreshold: Story = {
 /** Dashed lines under a gradient fill, with the points drawn. */
 export const ChartAppearanceDashedGradient: Story = {
 	play: pickDashedGradientWithPoints,
+};
+
+/** Several queries: each is listed with its own look, above the panel's defaults. */
+export const ChartAppearanceByQuery: Story = {
+	args: { panel: 'error-rate', errorRateQueries: 3 },
+	play: keepCustomizedQuery,
+};
+
+/** One query's own appearance, where what it doesn't set follows the panel. */
+export const ChartAppearanceOneQuery: Story = {
+	args: { panel: 'error-rate', errorRateQueries: 3 },
+	play: customizeQuery,
+};
+
+/** More queries than the list shows at first. */
+export const ChartAppearanceManyQueries: Story = {
+	args: { panel: 'error-rate', errorRateQueries: 7 },
+	play: listQueryAppearance,
+};
+
+/** A query of a stacked area chart, whose curve and gaps the whole stack shares. */
+export const ChartAppearanceStackedQuery: Story = {
+	args: { panel: 'error-rate', errorRateQueries: 3 },
+	play: editQueryOfStack,
 };
 
 /** An area chart's appearance, which adds the fill opacity. */

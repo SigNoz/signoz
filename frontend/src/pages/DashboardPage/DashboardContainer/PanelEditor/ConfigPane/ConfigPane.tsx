@@ -21,6 +21,8 @@ import AxisPane from './AxisPane/AxisPane';
 import { useAxisPane } from './AxisPane/useAxisPane';
 import ConfigActions from './ConfigActions/ConfigActions';
 import PanelTitleInput from './PanelTitleInput/PanelTitleInput';
+import QueryAppearancePane from './QueryAppearancePane/QueryAppearancePane';
+import { useQueryAppearancePane } from './QueryAppearancePane/useQueryAppearancePane';
 import SectionSlot from './SectionSlot/SectionSlot';
 
 import styles from './ConfigPane.module.scss';
@@ -105,6 +107,13 @@ function ConfigPane({
 		onChangeSpec,
 	});
 
+	const { query, openQuery, saveQuery, discardQuery } = useQueryAppearancePane({
+		spec,
+		sections,
+		legendSeries,
+		onChangeSpec,
+	});
+
 	const slotProps = {
 		spec,
 		savedSpec,
@@ -122,6 +131,7 @@ function ConfigPane({
 		metricUnit,
 		geoMapPlacement,
 		onEditAxis: openAxis,
+		onEditQueryAppearance: openQuery,
 	};
 
 	// Title/description are just a slice of the spec — edit them through the same
@@ -132,7 +142,9 @@ function ConfigPane({
 	return (
 		<div className={styles.viewport}>
 			<div
-				className={cx(styles.config, { [styles.away]: axisId !== null })}
+				className={cx(styles.config, {
+					[styles.away]: axisId !== null || query !== null,
+				})}
 				data-testid="panel-editor-v2-config"
 			>
 				<header className={styles.heading}>
@@ -227,6 +239,15 @@ function ConfigPane({
 					slotProps={slotProps}
 					onSave={saveAxis}
 					onDiscard={discardAxis}
+				/>
+			)}
+			{query !== null && (
+				<QueryAppearancePane
+					query={query}
+					sections={sections}
+					slotProps={slotProps}
+					onSave={saveQuery}
+					onDiscard={discardQuery}
 				/>
 			)}
 		</div>

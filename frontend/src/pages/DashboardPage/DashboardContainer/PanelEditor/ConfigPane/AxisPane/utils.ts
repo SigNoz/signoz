@@ -29,7 +29,6 @@ export function primaryAxisSections(
 					: [];
 			}
 			case SectionKind.Formatting:
-			case SectionKind.ChartAppearance:
 				return [config];
 			case SectionKind.Axes:
 				return [
@@ -45,17 +44,14 @@ const PRIMARY_AXIS_KINDS = [
 	SectionKind.Visualization,
 	SectionKind.Formatting,
 	SectionKind.Axes,
-	SectionKind.ChartAppearance,
 ];
 
-/** Puts back what the axis pane edits as it was in `openedSpec`, leaving the rest of `spec`. */
-export function restoreAxis(
+/** Puts back the slices of `kinds` as they were in `openedSpec`, leaving the rest of `spec`. */
+export function restoreSections(
 	spec: DashboardtypesPanelSpecDTO,
 	openedSpec: DashboardtypesPanelSpecDTO,
-	axisId: string,
+	kinds: SectionKind[],
 ): DashboardtypesPanelSpecDTO {
-	const kinds =
-		axisId === PRIMARY_AXIS_ID ? PRIMARY_AXIS_KINDS : [SectionKind.Axes];
 	return kinds.reduce((next, kind) => {
 		const editor = resolveSectionEditor(kind);
 		if (!editor || editor.get(spec) === editor.get(openedSpec)) {
@@ -63,6 +59,19 @@ export function restoreAxis(
 		}
 		return editor.update(next, editor.get(openedSpec));
 	}, spec);
+}
+
+/** Puts back what the axis pane edits as it was in `openedSpec`, leaving the rest of `spec`. */
+export function restoreAxis(
+	spec: DashboardtypesPanelSpecDTO,
+	openedSpec: DashboardtypesPanelSpecDTO,
+	axisId: string,
+): DashboardtypesPanelSpecDTO {
+	return restoreSections(
+		spec,
+		openedSpec,
+		axisId === PRIMARY_AXIS_ID ? PRIMARY_AXIS_KINDS : [SectionKind.Axes],
+	);
 }
 
 /** Whether the axis reads differently from how it did in `openedSpec`. */

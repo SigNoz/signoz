@@ -8,7 +8,6 @@ import {
 import YAxisUnitSelector from 'components/YAxisUnitSelector';
 import { YAxisSource } from 'components/YAxisUnitSelector/types';
 import {
-	type PanelChartAppearanceSlice,
 	SECTION_METADATA,
 	SectionKind,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
@@ -20,11 +19,6 @@ import ConfigTiles, {
 	type ConfigTileItem,
 } from '../../controls/ConfigTiles/ConfigTiles';
 import SettingsSection from '../../SettingsSection/SettingsSection';
-import {
-	LINE_INTERPOLATION_HELP,
-	LINE_INTERPOLATION_OPTIONS,
-	LINE_STYLE_OPTIONS,
-} from '../ChartAppearanceSection/options';
 import DecimalsField from '../FormattingSection/DecimalsField';
 import { DEFAULT_DECIMAL_PRECISION } from '../FormattingSection/options';
 import { STACK_MODE_HELP } from '../VisualizationSection/options';
@@ -50,8 +44,6 @@ interface SecondaryAxisFieldsProps {
 	seriesKeys: string[];
 	/** Whether the panel's queries can name their columns before a run. */
 	hasKnownKeys: boolean;
-	/** The panel's line settings, shown where the axis has no override; unset hides the fields. */
-	panelAppearance?: PanelChartAppearanceSlice;
 	/** The stack modes the kind offers its secondary axes; unset hides the field. */
 	stackModes?: ConfigTileItem<DashboardtypesStackModeDTO>[];
 	/** The panel's decimals, which the axis follows until it has its own. */
@@ -62,26 +54,20 @@ interface SecondaryAxisFieldsProps {
 
 /**
  * One secondary axis's fields, under the same sections the panel itself has: the series
- * it draws, then their layout, formatting, the axis and the line look.
+ * it draws, then their layout, formatting and the axis.
  */
 function SecondaryAxisFields({
 	index,
 	axis,
 	seriesKeys,
 	hasKnownKeys,
-	panelAppearance,
 	stackModes,
 	panelDecimals = DEFAULT_DECIMAL_PRECISION,
 	metricUnit,
 	onChange,
 }: SecondaryAxisFieldsProps): JSX.Element {
 	const testId = `secondary-axis-${index}`;
-	const { series } = axis;
-	const appearance = axis.chartAppearance;
-	const lineStyle = appearance?.lineStyle ?? panelAppearance?.lineStyle;
-	const lineInterpolation =
-		appearance?.lineInterpolation ?? panelAppearance?.lineInterpolation;
-	const { stack } = axis;
+	const { series, stack } = axis;
 
 	const {
 		setSeries,
@@ -92,11 +78,8 @@ function SecondaryAxisFields({
 		setSide,
 		setRange,
 		setScale,
-		setLineStyle,
-		setLineInterpolation,
 	} = useSecondaryAxisCallbacks({
 		axis,
-		panelAppearance,
 		panelDecimals,
 		onChange,
 	});
@@ -196,32 +179,6 @@ function SecondaryAxisFields({
 					</AxisFields>
 				</ConfigField>
 			</SettingsSection>
-
-			{panelAppearance && (
-				<SettingsSection defaultOpen title="Series style">
-					<ConfigField label="Line" help="Applies to every series on this axis.">
-						<ConfigTiles
-							testId={`${testId}-line-style`}
-							aria-label={`Secondary axis ${index + 1} line style`}
-							value={lineStyle}
-							items={LINE_STYLE_OPTIONS}
-							onChange={setLineStyle}
-						/>
-					</ConfigField>
-					<ConfigField
-						label="How points connect"
-						help={lineInterpolation && LINE_INTERPOLATION_HELP[lineInterpolation]}
-					>
-						<ConfigTiles
-							testId={`${testId}-line-interpolation`}
-							aria-label={`Secondary axis ${index + 1}: how points connect`}
-							value={lineInterpolation}
-							items={LINE_INTERPOLATION_OPTIONS}
-							onChange={setLineInterpolation}
-						/>
-					</ConfigField>
-				</SettingsSection>
-			)}
 		</div>
 	);
 }

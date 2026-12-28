@@ -14,7 +14,11 @@ import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import type { QueryRangeRequestV5 } from 'types/api/v5/queryRange';
 
 import { grantsAll } from '@/storybook/access/access';
-import { choiceControl, toggleControl } from '@/storybook/controls/controls';
+import {
+	choiceControl,
+	countControl,
+	toggleControl,
+} from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
 import {
 	fieldKeysResponse,
@@ -40,6 +44,7 @@ import {
 } from '../../stories/__story_mockdata__/settled';
 import {
 	currentDashboardDocument,
+	MAX_ERROR_RATE_QUERIES,
 	PANEL_IDS,
 	type PanelId,
 	panelQueryShape,
@@ -134,6 +139,13 @@ export const panelEditorMocks = defineStoryMocks({
 			options: API_RESULTS,
 			value: 'success',
 		}),
+		errorRateQueries: countControl('Error rate queries', {
+			group: DATA,
+			description:
+				'Queries on the saved `error-rate` panel. Past one, Chart appearance lists them; past five, the list is cut. Ignored on the other panels.',
+			value: 1,
+			max: MAX_ERROR_RATE_QUERIES,
+		}),
 		noData: toggleControl('Preview returns nothing', {
 			group: DATA,
 			description: 'The preview query answers with an empty result.',
@@ -146,6 +158,7 @@ export const panelEditorMocks = defineStoryMocks({
 			sectioned: true,
 			variables: VARIABLE_KINDS,
 			locked: values.locked,
+			errorRateQueryCount: values.errorRateQueries,
 		};
 
 		return [
@@ -175,7 +188,8 @@ export const panelEditorMocks = defineStoryMocks({
 					}
 
 					const body = (await req.json()) as QueryRangeRequestV5;
-					const spec = body.compositeQuery?.queries?.[0]?.spec as
+					const queries = body.compositeQuery?.queries ?? [];
+					const spec = queries[0]?.spec as
 						| {
 								aggregations?: { metricName?: string }[];
 								groupBy?: { name?: string }[];
@@ -187,6 +201,7 @@ export const panelEditorMocks = defineStoryMocks({
 						window: { start: body.start, end: body.end },
 						metricName: spec?.aggregations?.[0]?.metricName,
 						groupBy: spec?.groupBy?.[0]?.name,
+						queryNames: queries.map((query) => query.spec.name ?? ''),
 					});
 				}),
 			),
@@ -252,6 +267,7 @@ export const panelEditorMocks = defineStoryMocks({
 			sectioned: true,
 			variables: VARIABLE_KINDS,
 			locked: values.locked,
+			errorRateQueryCount: values.errorRateQueries,
 		});
 	},
 });
@@ -334,6 +350,10 @@ const NEW_PANEL_KINDS_WITH_SECONDARY_AXES: readonly NewPanelKind[] = [
 	'area-chart',
 	'bar-chart',
 ];
+
+/** Chart appearance lists the queries once a time series panel has several. */
+export const listsQueryAppearance = (args: PanelEditorArgs): boolean =>
+	showsEditor(args) && args.panel === 'error-rate' && args.errorRateQueries > 1;
 
 /** Time series, area and bar panels can draw on secondary y axes. */
 export const hasSecondaryAxes = (args: PanelEditorArgs): boolean => {

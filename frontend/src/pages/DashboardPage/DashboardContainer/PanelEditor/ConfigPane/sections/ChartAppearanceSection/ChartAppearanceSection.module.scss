@@ -33,3 +33,24 @@
 	padding-right: 4px;
 	opacity: 0.6;
 }
+
+.defaults {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	padding-top: 22px;
+	border-top: 1px solid var(--l1-border);
+}
+
+.defaultsHeading {
+	margin: 0;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--l1-foreground);
+}
+
+.defaultsHelp {
+	font-size: 12px;
+	line-height: 17px;
+	color: var(--l2-foreground);
+}

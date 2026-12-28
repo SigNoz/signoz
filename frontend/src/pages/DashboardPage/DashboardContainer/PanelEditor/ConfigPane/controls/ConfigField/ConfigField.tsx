@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import cx from 'classnames';
 
+import ResetButton from '../ResetButton/ResetButton';
+
 import styles from './ConfigField.module.scss';
 
 interface ConfigFieldProps {
@@ -32,16 +34,7 @@ function ConfigField({
 			<div className={styles.header}>
 				<span className={plain ? styles.plainLabel : styles.label}>{label}</span>
 				{aside && <span className={styles.aside}>{aside}</span>}
-				{changed && onReset && (
-					<button
-						type="button"
-						className={styles.reset}
-						data-testid="config-field-reset"
-						onClick={onReset}
-					>
-						Reset
-					</button>
-				)}
+				{changed && onReset && <ResetButton onClick={onReset} />}
 			</div>
 			{children}
 			{help && <span className={styles.help}>{help}</span>}

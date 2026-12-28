@@ -3,7 +3,7 @@
  * Do not hand-edit: regenerate instead.
  */
 
-import { expect, screen, userEvent, waitFor } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import {
 	ALL_SERIES_BOUND_HINT,
@@ -14,6 +14,7 @@ import {
 import {
 	expandSection,
 	hasSecondaryAxes,
+	listsQueryAppearance,
 	openConfigSelect,
 	pickSegment,
 	type PanelEditorArgs,
@@ -203,6 +204,88 @@ export const pickDashedGradientWithPoints = async (): Promise<void> => {
 export const openAreaChartAppearance = async (): Promise<void> => {
 	await expandSection('Chart appearance');
 	await screen.findByTestId('panel-editor-v2-fill-opacity');
+};
+
+export const listQueryAppearance = async ({
+	args,
+}: PanelEditorPlayContext): Promise<void> => {
+	if (!listsQueryAppearance(args)) {
+		return;
+	}
+	await openChartAppearance();
+	await screen.findByTestId('query-appearance-list');
+};
+
+const editQueryAppearance = async (columnKey: string): Promise<void> => {
+	await userEvent.click(
+		screen.getByTestId(`query-appearance-edit-${columnKey}`),
+	);
+	await screen.findByTestId('query-appearance-pane');
+};
+
+const paneTiles = (testId: string, value: string): HTMLElement =>
+	within(
+		within(screen.getByTestId('query-appearance-pane')).getByTestId(
+			`${testId}-${value}`,
+		),
+	).getByRole('radio');
+
+/** Query A drawn dashed over a gradient, its pane still open. */
+export const customizeQuery = async (
+	context: PanelEditorPlayContext,
+): Promise<void> => {
+	if (!listsQueryAppearance(context.args)) {
+		return;
+	}
+	await listQueryAppearance(context);
+	await editQueryAppearance('A');
+	await userEvent.click(paneTiles('panel-editor-v2-line-style', 'dashed'));
+	await userEvent.click(paneTiles('panel-editor-v2-fill-mode', 'gradient'));
+	await screen.findByTestId('query-appearance-reset-all');
+};
+
+export const keepCustomizedQuery = async (
+	context: PanelEditorPlayContext,
+): Promise<void> => {
+	if (!listsQueryAppearance(context.args)) {
+		return;
+	}
+	await customizeQuery(context);
+	await userEvent.click(screen.getByTestId('query-appearance-pane-save'));
+	await waitFor(() =>
+		expect(screen.getByTestId('query-appearance-summary-A')).toHaveTextContent(
+			'Dashed · Gradient fill',
+		),
+	);
+};
+
+export const editQueryOfStack = async (
+	context: PanelEditorPlayContext,
+): Promise<void> => {
+	if (!listsQueryAppearance(context.args)) {
+		return;
+	}
+	await userEvent.click(
+		await screen.findByTestId(
+			'panel-editor-v2-type-switcher',
+			{},
+			{ timeout: 10_000 },
+		),
+	);
+	await userEvent.click(
+		await screen.findByTestId('panel-type-signoz/AreaChartPanel'),
+	);
+	await waitFor(() =>
+		expect(screen.queryByTestId('panel-type-switcher-drawer')).toBeNull(),
+	);
+	await listQueryAppearance(context);
+	await editQueryAppearance('A');
+	await expect(
+		paneTiles('panel-editor-v2-line-interpolation', 'linear'),
+	).toBeDisabled();
+	screen
+		.getAllByTestId('query-appearance-edit-panel')[0]
+		.scrollIntoView({ block: 'center' });
 };
 
 export const stackBars = async (): Promise<void> => {

@@ -79,18 +79,28 @@ const seriesByLabel = (
 		},
 	]);
 
-const singleSeries = ({ start, end }: PanelWindow): MetricRangePayloadV5 =>
-	queryRangeV5TimeSeriesResponse([
-		{
-			queryName: 'A',
+/** One line per query, each a little higher than the last. */
+const singleSeries = (
+	{ start, end }: PanelWindow,
+	queryNames: string[],
+): MetricRangePayloadV5 =>
+	queryRangeV5TimeSeriesResponse(
+		queryNames.map((queryName, index) => ({
+			queryName,
 			series: [
 				{
 					labels: [],
-					values: timeSeriesPoints({ start, end, base: 2.4, amplitude: 0.9 }),
+					values: timeSeriesPoints({
+						start,
+						end,
+						base: 2.4 * (index + 1),
+						amplitude: 0.9,
+						seed: index * 3,
+					}),
 				},
 			],
-		},
-	]);
+		})),
+	);
 
 const logRows = ({ start, end }: PanelWindow, count: number): RawRow[] =>
 	Array.from({ length: count }, (_unused, index) => {
@@ -122,6 +132,8 @@ export interface PanelRequest {
 	groupBy?: string;
 	metricName?: string;
 	window: PanelWindow;
+	/** The queries asked for; only an ungrouped time series answers all of them. */
+	queryNames?: string[];
 }
 
 const LOG_ROW_COUNT = 25;
@@ -131,6 +143,7 @@ export const panelResponse = ({
 	groupBy,
 	metricName,
 	window,
+	queryNames = ['A'],
 }: PanelRequest): MetricRangePayloadV5 => {
 	if (requestType === 'raw' || requestType === 'trace') {
 		return queryRangeV5RawResponse(logRows(window, LOG_ROW_COUNT));
@@ -166,7 +179,7 @@ export const panelResponse = ({
 		return seriesByLabel(window, groupBy, SERVICES, 240, 55);
 	}
 
-	return singleSeries(window);
+	return singleSeries(window, queryNames);
 };
 
 /** What a panel shows when the query runs but matches nothing. */

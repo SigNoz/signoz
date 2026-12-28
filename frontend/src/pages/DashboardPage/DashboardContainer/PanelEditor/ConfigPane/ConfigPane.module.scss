@@ -1,6 +1,6 @@
 @use '../../../../../styles/scrollbar' as *;
 
-// Clips the config and the axis pane as one slides over the other.
+// Clips the config and an edit pane as one slides over the other.
 .viewport {
 	position: relative;
 	display: flex;

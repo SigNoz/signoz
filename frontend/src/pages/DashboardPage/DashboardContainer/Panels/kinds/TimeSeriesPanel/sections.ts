@@ -19,7 +19,6 @@ export const sections: SectionConfig[] = [
 			logScale: true,
 			side: true,
 			secondary: true,
-			secondaryAppearance: true,
 		},
 	},
 	{
@@ -34,6 +33,7 @@ export const sections: SectionConfig[] = [
 			fillMode: true,
 			showPoints: true,
 			spanGaps: true,
+			queries: {},
 		},
 	},
 	{

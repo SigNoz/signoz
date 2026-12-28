@@ -1,9 +1,5 @@
 import { useCallback } from 'react';
-import type {
-	DashboardtypesLineInterpolationDTO,
-	DashboardtypesLineStyleDTO,
-	DashboardtypesSecondaryAxisDTO,
-} from 'api/generated/services/sigNoz.schemas';
+import type { DashboardtypesSecondaryAxisDTO } from 'api/generated/services/sigNoz.schemas';
 
 import type {
 	UseSecondaryAxisCallbacksArgs,
@@ -13,7 +9,6 @@ import type {
 /** One writer per field of a secondary axis. */
 export function useSecondaryAxisCallbacks({
 	axis,
-	panelAppearance,
 	panelDecimals,
 	onChange,
 }: UseSecondaryAxisCallbacksArgs): UseSecondaryAxisCallbacksReturn {
@@ -21,24 +16,6 @@ export function useSecondaryAxisCallbacks({
 		(fields: Partial<DashboardtypesSecondaryAxisDTO>): void =>
 			onChange({ ...axis, ...fields }),
 		[axis, onChange],
-	);
-
-	// An override equal to the panel's own value is no override: the field inherits again.
-	const setAppearance = useCallback(
-		(
-			field: 'lineStyle' | 'lineInterpolation',
-			next: DashboardtypesLineStyleDTO | DashboardtypesLineInterpolationDTO,
-		): void => {
-			const rest = { ...axis.chartAppearance };
-			delete rest[field];
-			const chartAppearance =
-				next === panelAppearance?.[field] ? rest : { ...rest, [field]: next };
-			update({
-				chartAppearance:
-					Object.keys(chartAppearance).length > 0 ? chartAppearance : undefined,
-			});
-		},
-		[axis.chartAppearance, panelAppearance, update],
 	);
 
 	return {
@@ -61,14 +38,6 @@ export function useSecondaryAxisCallbacks({
 		setScale: useCallback(
 			(scale) => update({ isLogScale: scale === 'log' }),
 			[update],
-		),
-		setLineStyle: useCallback(
-			(lineStyle) => setAppearance('lineStyle', lineStyle),
-			[setAppearance],
-		),
-		setLineInterpolation: useCallback(
-			(lineInterpolation) => setAppearance('lineInterpolation', lineInterpolation),
-			[setAppearance],
 		),
 	};
 }

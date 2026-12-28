@@ -14,6 +14,7 @@ import {
 	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTablePanelSpecDTOKind as TableKind,
 	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTimeSeriesPanelSpecDTOKind as TimeSeriesKind,
 	DashboardtypesQueryPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesBuilderQuerySpecDTOKind as BuilderQueryKind,
+	DashboardtypesQueryPluginVariantGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5CompositeQueryDTOKind as CompositeQueryKind,
 	DashboardtypesSourceDTO,
 	DashboardtypesVariableEnvelopeGithubComSigNozSignozPkgTypesDashboardtypesListVariableSpecDTOKind as ListVariableKind,
 	DashboardtypesVariableEnvelopeGithubComSigNozSignozPkgTypesDashboardtypesTextVariableSpecDTOKind as TextVariableKind,
@@ -25,6 +26,7 @@ import {
 	Querybuildertypesv5OrderDirectionDTO as OrderDirection,
 	Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5LogAggregationDTOSignal as LogSignal,
 	Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTOSignal as MetricSignal,
+	Querybuildertypesv5QueryEnvelopeBuilderDTOType as BuilderEnvelopeType,
 	Querybuildertypesv5RequestTypeDTO as RequestType,
 	type DashboardtypesDashboardSpecDTOPanels,
 	type DashboardtypesLayoutDTO,
@@ -50,37 +52,86 @@ interface MetricQueryArgs {
 
 const QUERY_NAME = 'A';
 
-const metricQuery = ({
-	metricName,
-	requestType,
-	groupBy,
-	legend,
-}: MetricQueryArgs): DashboardtypesQueryDTO[] => {
-	const spec: MetricBuilderQuery = {
-		name: QUERY_NAME,
-		signal: MetricSignal.metrics,
-		aggregations: [
-			{
-				metricName,
-				spaceAggregation: SpaceAggregation.sum,
-				timeAggregation: TimeAggregation.rate,
-			},
-		],
-		groupBy: groupBy ? [{ name: groupBy }] : undefined,
-		legend,
-		filter: { expression: 'deployment.environment = $environment' },
-	};
-
-	return [
+const metricQuerySpec = (
+	name: string,
+	{ metricName, groupBy, legend }: Omit<MetricQueryArgs, 'requestType'>,
+): MetricBuilderQuery => ({
+	name,
+	signal: MetricSignal.metrics,
+	aggregations: [
 		{
-			kind: requestType,
-			spec: {
-				name: QUERY_NAME,
-				plugin: { kind: BuilderQueryKind['signoz/BuilderQuery'], spec },
+			metricName,
+			spaceAggregation: SpaceAggregation.sum,
+			timeAggregation: TimeAggregation.rate,
+		},
+	],
+	groupBy: groupBy ? [{ name: groupBy }] : undefined,
+	legend,
+	filter: { expression: 'deployment.environment = $environment' },
+});
+
+const metricQuery = ({
+	requestType,
+	...query
+}: MetricQueryArgs): DashboardtypesQueryDTO[] => [
+	{
+		kind: requestType,
+		spec: {
+			name: QUERY_NAME,
+			plugin: {
+				kind: BuilderQueryKind['signoz/BuilderQuery'],
+				spec: metricQuerySpec(QUERY_NAME, query),
 			},
 		},
-	];
+	},
+];
+
+const ERROR_RATE_QUERY = {
+	metricName: 'signoz_errors_total',
+	legend: 'errors / sec',
 };
+
+/** What the error rate panel's queries after `A` draw, in order. */
+const ERROR_RATE_EXTRA_QUERIES = [
+	{ name: 'B', metricName: 'signoz_calls_total', legend: 'requests / sec' },
+	{ name: 'C', metricName: 'signoz_latency_bucket', legend: 'p99 latency' },
+	{ name: 'D', metricName: 'signoz_apdex', legend: 'apdex' },
+	{
+		name: 'E',
+		metricName: 'system_cpu_usage',
+		legend: 'cpu used by the hosts behind checkout and payments',
+	},
+	{ name: 'F', metricName: 'system_memory_usage', legend: 'memory used' },
+	{ name: 'G', metricName: 'kafka_consumer_lag', legend: 'consumer lag' },
+] as const;
+
+export const MAX_ERROR_RATE_QUERIES = ERROR_RATE_EXTRA_QUERIES.length + 1;
+
+const errorRateQueries = (count: number): DashboardtypesQueryDTO[] =>
+	count <= 1
+		? metricQuery({ ...ERROR_RATE_QUERY, requestType: RequestType.time_series })
+		: [
+				{
+					kind: RequestType.time_series,
+					spec: {
+						name: QUERY_NAME,
+						plugin: {
+							kind: CompositeQueryKind['signoz/CompositeQuery'],
+							spec: {
+								queries: [
+									{ name: QUERY_NAME, ...ERROR_RATE_QUERY },
+									...ERROR_RATE_EXTRA_QUERIES,
+								]
+									.slice(0, count)
+									.map(({ name, ...query }) => ({
+										type: BuilderEnvelopeType.builder_query,
+										spec: metricQuerySpec(name, query),
+									})),
+							},
+						},
+					},
+				},
+			];
 
 const logQuery = (): DashboardtypesQueryDTO[] => {
 	const spec: LogBuilderQuery = {
@@ -141,11 +192,7 @@ const PANELS: Record<PanelId, DashboardtypesPanelDTO> = {
 				description: 'Share of 5xx responses over the selected window.',
 			},
 			plugin: { kind: TimeSeriesKind['signoz/TimeSeriesPanel'], spec: {} },
-			queries: metricQuery({
-				metricName: 'signoz_errors_total',
-				requestType: RequestType.time_series,
-				legend: 'errors / sec',
-			}),
+			queries: errorRateQueries(1),
 		},
 	},
 	'p99-latency': {
@@ -404,6 +451,8 @@ export interface DashboardArgs {
 	locked: boolean;
 	duration?: DurationChoice;
 	image?: DashboardImage;
+	/** Queries on the error rate panel. */
+	errorRateQueryCount?: number;
 }
 
 export const dashboardResponse = ({
@@ -413,6 +462,7 @@ export const dashboardResponse = ({
 	locked,
 	duration,
 	image = '/assets/Icons/circus-tent',
+	errorRateQueryCount = 1,
 }: DashboardArgs): GetDashboardV2200 => {
 	const kept = PANEL_IDS.slice(0, panels);
 
@@ -453,7 +503,21 @@ export const dashboardResponse = ({
 				duration: duration === 'unset' ? undefined : duration,
 				layouts,
 				panels: Object.fromEntries(
-					kept.map((id) => [id, PANELS[id]]),
+					kept.map((id) => {
+						const panel = PANELS[id];
+						return [
+							id,
+							id === 'error-rate'
+								? {
+										...panel,
+										spec: {
+											...panel.spec,
+											queries: errorRateQueries(errorRateQueryCount),
+										},
+									}
+								: panel,
+						];
+					}),
 				) as DashboardtypesDashboardSpecDTOPanels,
 				variables: variables.map((kind) => VARIABLES[kind]),
 			},
