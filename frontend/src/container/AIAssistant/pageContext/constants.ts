@@ -108,6 +108,7 @@ export const ROUTE_SURFACES: Partial<
 	SIGN_UP: null,
 	LOGIN: null,
 	FORGOT_PASSWORD: null,
+	OAUTH_CONSENT: null,
 	PASSWORD_RESET: null,
 	UN_AUTHORIZED: null,
 	SOMETHING_WENT_WRONG: null,

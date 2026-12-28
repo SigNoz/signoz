@@ -4,8 +4,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
 	"github.com/stretchr/testify/require"
+
+	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
 )
 
 func TestLogPipelineExamplesAreValidPayloads(t *testing.T) {
