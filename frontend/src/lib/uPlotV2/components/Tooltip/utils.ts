@@ -83,6 +83,8 @@ function noDataItem(
 	};
 }
 
+const SECONDARY_AXIS_HEADING = 'Secondary axis';
+
 /**
  * What names an axis in a tooltip heading: its title, else which axis it is. A unit alone
  * can't tell two axes apart. Secondary axes are numbered in `scaleFormats` order, which
@@ -102,7 +104,9 @@ function axisHeading(
 	const position = Object.keys(scaleFormats ?? {})
 		.filter((key) => key !== PRIMARY_SCALE_KEY)
 		.indexOf(scaleKey);
-	return position < 0 ? 'Secondary axis' : `Secondary axis ${position + 1}`;
+	return position < 0
+		? SECONDARY_AXIS_HEADING
+		: `${SECONDARY_AXIS_HEADING} ${position + 1}`;
 }
 
 /** Names each row's axis and heads the first row of each, once sorted, when more than one axis shows. */
