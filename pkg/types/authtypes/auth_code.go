@@ -21,18 +21,18 @@ var oauthCodeVerifierRegex = regexp.MustCompile(`^[A-Za-z0-9._~-]{43,128}$`)
 var _ cachetypes.Cacheable = (*AuthCode)(nil)
 
 type AuthCode struct {
-	ID                  valuer.UUID `json:"id"`
-	OrgID               valuer.UUID `json:"orgId"`
-	AuthClientID        valuer.UUID `json:"authClientId"`
-	UserID              valuer.UUID `json:"userId"`
-	ClientID            string      `json:"clientId"`
-	RedirectURI         string      `json:"redirectUri"`
-	Scopes              []string    `json:"scopes"`
-	Resource            string      `json:"resource"`
-	CodeChallenge       string      `json:"codeChallenge"`
-	CodeChallengeMethod string      `json:"codeChallengeMethod"`
-	ExpiresAt           time.Time   `json:"expiresAt"`
-	CreatedAt           time.Time   `json:"createdAt"`
+	ID                  valuer.UUID           `json:"id"`
+	OrgID               valuer.UUID           `json:"orgId"`
+	AuthClientID        valuer.UUID           `json:"authClientId"`
+	UserID              valuer.UUID           `json:"userId"`
+	ClientID            string                `json:"clientId"`
+	RedirectURI         AuthClientRedirectURI `json:"redirectUri"`
+	Scopes              []string              `json:"scopes"`
+	Resource            string                `json:"resource"`
+	CodeChallenge       string                `json:"codeChallenge"`
+	CodeChallengeMethod string                `json:"codeChallengeMethod"`
+	ExpiresAt           time.Time             `json:"expiresAt"`
+	CreatedAt           time.Time             `json:"createdAt"`
 }
 
 // NewAuthCode returns the code to hand to the client and the AuthCode to store under its hash.

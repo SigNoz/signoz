@@ -5,6 +5,13 @@ import {
 } from 'container/QueryTable/Drilldown/drilldownUtils';
 import type { BuilderQuery } from 'types/api/v5/queryRange';
 
+/** Keeps to the rows that have no value for `key`. */
+export const getMissingKeyFilter = (key: string): FilterData => ({
+	filterKey: key,
+	filterValue: '',
+	operator: negateOperator(OPERATORS.EXISTS),
+});
+
 /**
  * Equality filters for the clicked series/slice, restricted to the query's group-by dimensions.
  * `labels` also carry a display-only legend backfill (`{queryName: queryName}` when ungrouped, see
@@ -23,12 +30,8 @@ export function getGroupByFilters(
 	if (groupByKeys.size === 0) {
 		return [];
 	}
-	const missingFilters = missingKeys.map((key) => ({
-		filterKey: key,
-		filterValue: '',
-		operator: negateOperator(OPERATORS.EXISTS),
-	}));
-	return [...getFiltersFromMetric(labels), ...missingFilters].filter((filter) =>
-		groupByKeys.has(filter.filterKey),
-	);
+	return [
+		...getFiltersFromMetric(labels),
+		...missingKeys.map(getMissingKeyFilter),
+	].filter((filter) => groupByKeys.has(filter.filterKey));
 }

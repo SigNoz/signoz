@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import { useGetFieldsKeys } from 'api/generated/services/fields';
 import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
 import type { BreakoutAttributeType } from 'container/QueryTable/Drilldown/types';
+import { uniqBy } from 'lodash-es';
 import type { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
+import { QUERY_SOURCE_TO_FIELD_SOURCE } from 'types/common/queryBuilder';
 import { fieldDataTypeToDataType } from 'utils/fieldDataType';
 
 import type { UseBreakoutOptionsReturn } from '../types';
@@ -20,14 +22,15 @@ export function useBreakoutOptions(
 
 	const { data, isFetching, isError } = useGetFieldsKeys({
 		signal: TelemetrytypesSignalDTO[queryData.dataSource],
+		source: QUERY_SOURCE_TO_FIELD_SOURCE[queryData.source ?? ''],
 		searchText,
 		metricName,
 	});
 
 	const options = useMemo((): BreakoutAttributeType[] => {
 		const grouped = new Set((queryData.groupBy ?? []).map((item) => item.key));
-		return Object.values(data?.data.keys ?? {})
-			.flat()
+		// One name can come back as both a resource and an attribute.
+		return uniqBy(Object.values(data?.data.keys ?? {}).flat(), 'name')
 			.map((key) => ({
 				key: key.name,
 				dataType: fieldDataTypeToDataType(key.fieldDataType),

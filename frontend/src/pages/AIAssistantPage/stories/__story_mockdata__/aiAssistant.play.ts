@@ -13,7 +13,7 @@ import {
 	listsConversations,
 	showsThread,
 } from '../AIAssistantPage.stories.mocks';
-import { THREAD_TITLE } from './aiAssistant';
+import { DRAFT, THREAD_TITLE } from './aiAssistant';
 
 interface PlayContext {
 	canvasElement: HTMLElement;
@@ -285,8 +285,6 @@ export const scrollToTop = async ({
 		canvas.getByTestId('ai-assistant-latest');
 	}, untilLoaded);
 };
-
-const DRAFT = 'Would a client-side limiter in front of payment.authorize';
 
 /** Types the start of the next question into the composer. */
 export const typeDraft = async ({

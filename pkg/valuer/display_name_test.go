@@ -2,10 +2,12 @@ package valuer
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"k8s.io/apimachinery/pkg/util/validation"
 )
 
 func TestDisplayName_GenerateCloneName(t *testing.T) {
@@ -109,4 +111,31 @@ func TestDisplayName_TextRoundTrip(t *testing.T) {
 	var name DisplayName
 	require.NoError(t, name.UnmarshalText(text))
 	assert.Equal(t, " High CPU ", name.StringValue())
+}
+
+func TestDisplayName_GenerateName(t *testing.T) {
+	testCases := []struct {
+		name     string
+		input    string
+		expected string
+	}{
+		{name: "Spaces_Hyphenated", input: "My Dashboard", expected: `^my-dashboard-[a-z0-9]{8}$`},
+		{name: "Punctuation_Collapsed", input: "Hello, World!", expected: `^hello-world-[a-z0-9]{8}$`},
+		{name: "SurroundingWhitespace_Trimmed", input: "  hello  ", expected: `^hello-[a-z0-9]{8}$`},
+		{name: "SurroundingHyphens_Trimmed", input: "---abc---", expected: `^abc-[a-z0-9]{8}$`},
+		{name: "ConsecutiveSeparators_Collapsed", input: "a___b...c", expected: `^a-b-c-[a-z0-9]{8}$`},
+		{name: "Digits_Kept", input: "Region us-east-1", expected: `^region-us-east-1-[a-z0-9]{8}$`},
+		{name: "NoAlphanumerics_SuffixOnly", input: "!!! ???", expected: `^[a-z0-9]{8}$`},
+		{name: "LongName_PrefixTruncated", input: strings.Repeat("a", 100), expected: `^a{54}-[a-z0-9]{8}$`},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			got := NewDisplayName(testCase.input).GenerateName()
+			assert.Regexp(t, testCase.expected, got)
+			assert.Empty(t, validation.IsDNS1123Label(got))
+		})
+	}
+
+	assert.NotEqual(t, NewDisplayName("collision").GenerateName(), NewDisplayName("collision").GenerateName())
 }
