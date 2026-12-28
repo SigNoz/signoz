@@ -294,6 +294,14 @@ type PostableFieldValueParams struct {
 	ExistingQuery string `query:"existingQuery" description:"Filter expression already applied in the explorer. When set, relatedValues lists the values seen on data matching it."`
 }
 
+func NewGettableFieldKeys(keys map[string][]*TelemetryFieldKey, complete bool) *GettableFieldKeys {
+	return &GettableFieldKeys{Keys: keys, Complete: complete}
+}
+
+func NewGettableFieldValues(values *TelemetryFieldValues, complete bool) *GettableFieldValues {
+	return &GettableFieldValues{Values: values, Complete: complete}
+}
+
 func NewFieldKeySelectorFromPostableFieldKeysParams(params PostableFieldKeysParams) *FieldKeySelector {
 	var req FieldKeySelector
 

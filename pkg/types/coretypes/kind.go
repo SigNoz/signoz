@@ -81,6 +81,8 @@ func (name Kind) Enum() []any {
 		KindLogsField,
 		KindTracesField,
 		KindMetricsField,
+		KindAuditLogsField,
+		KindMeterMetricsField,
 		KindLLMPricingRule,
 	}
 }
