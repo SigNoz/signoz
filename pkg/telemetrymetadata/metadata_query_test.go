@@ -119,6 +119,27 @@ func TestGetAllValuesExactNameFirst(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
+func TestGetRelatedValuesMeterRunsNoQuery(t *testing.T) {
+	mockTelemetryStore := telemetrystoretest.New(telemetrystore.Config{}, &regexMatcher{})
+	mock := mockTelemetryStore.Mock()
+	metadata := NewTelemetryMetaStore(instrumentationtest.New().ToProviderSettings(), mockTelemetryStore, flaggertest.New(t))
+
+	selector := telemetrytypes.NewFieldValueSelectorFromPostableFieldValueParams(telemetrytypes.PostableFieldValueParams{
+		Name:          "service.name",
+		ExistingQuery: "deployment.environment = 'production'",
+		PostableFieldKeysParams: telemetrytypes.PostableFieldKeysParams{
+			Signal: telemetrytypes.SignalMetrics,
+			Source: telemetrytypes.SourceMeter,
+		},
+	})
+
+	values, complete, err := metadata.GetRelatedValues(context.Background(), valuer.GenerateUUID(), selector)
+	require.NoError(t, err)
+	assert.True(t, complete)
+	assert.Empty(t, values)
+	assert.NoError(t, mock.ExpectationsWereMet())
+}
+
 func TestMergeFieldValues(t *testing.T) {
 	testCases := []struct {
 		name             string
