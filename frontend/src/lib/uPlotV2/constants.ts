@@ -1,4 +1,6 @@
-import { Cursor, Options } from 'uplot';
+import type { Options } from 'uplot';
+
+import type { ResolvedCursor } from './config/types';
 
 const POINTS_FILL_COLOR = '#FFFFFF';
 
@@ -23,7 +25,7 @@ export const DEFAULT_PLOT_CONFIG: Partial<Options> = {
 	hooks: {},
 };
 
-export const DEFAULT_CURSOR_CONFIG: Cursor = {
+export const DEFAULT_CURSOR_CONFIG: ResolvedCursor = {
 	drag: { setScale: true },
 	points: {
 		one: true,

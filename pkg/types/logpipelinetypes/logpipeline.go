@@ -4,42 +4,43 @@ import (
 	"strings"
 	"time"
 
+	"github.com/uptrace/bun"
+	"k8s.io/apimachinery/pkg/util/validation"
+
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/valuer"
-	"k8s.io/apimachinery/pkg/util/validation"
 )
 
 var (
 	ErrCodeLogPipelineInvalidInput = errors.MustNewCode("log_pipeline_invalid_input")
+	ErrCodeLogPipelineNotFound     = errors.MustNewCode("log_pipeline_not_found")
+	ErrCodeLogPipelineNameTaken    = errors.MustNewCode("log_pipeline_name_taken")
+	ErrCodeLogPipelineStale        = errors.MustNewCode("log_pipeline_stale")
 )
 
 type LogPipeline struct {
+	bun.BaseModel `bun:"table:log_pipeline" json:"-"`
+
 	types.Identifiable
 	types.TimeAuditable
 	types.UserAuditable
-	OrgID       valuer.UUID     `json:"-"`
-	Name        string          `json:"name" required:"true" description:"The machine name of the pipeline, a DNS-1123 label unique within the organization. Immutable after creation."`
-	DisplayName string          `json:"displayName" required:"true" description:"The name shown to people."`
-	Description string          `json:"description" required:"true" description:"What the pipeline is for. Empty when not set."`
-	State       State           `json:"state" required:"true" description:"Only an enabled pipeline runs on collectors."`
-	Filter      string          `json:"filter" required:"true" description:"The expression that selects the logs the pipeline processes."`
-	Spec        LogPipelineSpec `json:"spec" required:"true" description:"What the pipeline does to the logs it selects."`
+	OrgID       valuer.UUID     `json:"-" bun:"org_id,type:text,notnull"`
+	Name        string          `json:"name" bun:"name,type:text,notnull" required:"true" description:"The machine name of the pipeline, a DNS-1123 label unique within the organization. Immutable after creation."`
+	DisplayName string          `json:"displayName" bun:"display_name,type:text,notnull" required:"true" description:"The name shown to people."`
+	Description string          `json:"description" bun:"description,type:text,notnull" required:"true" description:"What the pipeline is for. Empty when not set."`
+	State       State           `json:"state" bun:"state,type:text,notnull" required:"true" description:"Only an enabled pipeline runs on collectors."`
+	Filter      string          `json:"filter" bun:"filter,type:text,notnull" required:"true" description:"The expression that selects the logs the pipeline processes."`
+	Spec        LogPipelineSpec `json:"spec" bun:"spec,type:text,notnull" required:"true" description:"What the pipeline does to the logs it selects."`
+	// Position sorts the pipelines of the org; it may have gaps.
+	Position int `json:"-" bun:"position,notnull"`
 }
 
 type LogPipelineSpec struct {
 	Operators []Operator `json:"operators" required:"true" nullable:"false" description:"The operators, in the order they run. Can be empty."`
 }
 
-type GettableLogPipeline struct {
-	LogPipeline
-	Warnings []Warning `json:"warnings" required:"true" nullable:"false" description:"Problems that do not stop the pipeline from being saved."`
-}
-
-type Warning struct {
-	Field   string `json:"field" required:"true" description:"The path of the field the warning is about, for example spec.operators[0].name."`
-	Message string `json:"message" required:"true" description:"What is wrong with the field."`
-}
+type GettableLogPipeline = LogPipeline
 
 type PostableLogPipeline struct {
 	Name         string          `json:"name" description:"The machine name of the pipeline, a DNS-1123 label (lowercase letters, digits and hyphens, at most 63 characters) unique within the organization. Immutable after creation. Required unless generateName is true, in which case it must be empty."`
@@ -59,8 +60,88 @@ type UpdatableLogPipeline struct {
 	UpdatedAt   time.Time       `json:"updatedAt" required:"true" description:"The updatedAt of the pipeline this change is based on. The request is rejected if the pipeline changed since."`
 }
 
-type UpdatableLogPipelineOrder struct {
+type UpdatableLogPipelinePosition struct {
 	IDs []valuer.UUID `json:"ids" required:"true" nullable:"false" description:"The ids of all the pipelines, in the order they should run."`
+}
+
+type LogPipelineMove struct {
+	ID   valuer.UUID `bun:"id,type:text"`
+	From int         `bun:"from_position"`
+	To   int         `bun:"to_position"`
+}
+
+func NewLogPipeline(orgID valuer.UUID, createdBy string, postable *PostableLogPipeline) *LogPipeline {
+	now := time.Now()
+
+	name := postable.Name
+	if postable.GenerateName {
+		name = valuer.NewDisplayName(postable.DisplayName).GenerateName()
+	}
+
+	return &LogPipeline{
+		Identifiable:  types.Identifiable{ID: valuer.GenerateUUID()},
+		TimeAuditable: types.TimeAuditable{CreatedAt: now, UpdatedAt: now},
+		UserAuditable: types.UserAuditable{CreatedBy: createdBy, UpdatedBy: createdBy},
+		OrgID:         orgID,
+		Name:          name,
+		DisplayName:   postable.DisplayName,
+		Description:   postable.Description,
+		State:         StateDisabled,
+		Filter:        postable.Filter,
+		Spec:          postable.Spec,
+	}
+}
+
+// NewUpdatedLogPipeline holds only the fields an update writes.
+func NewUpdatedLogPipeline(orgID valuer.UUID, id valuer.UUID, updatedBy string, updatable *UpdatableLogPipeline) *LogPipeline {
+	return &LogPipeline{
+		Identifiable:  types.Identifiable{ID: id},
+		TimeAuditable: types.TimeAuditable{UpdatedAt: time.Now()},
+		UserAuditable: types.UserAuditable{UpdatedBy: updatedBy},
+		OrgID:         orgID,
+		DisplayName:   updatable.DisplayName,
+		Description:   updatable.Description,
+		Filter:        updatable.Filter,
+		Spec:          updatable.Spec,
+		State:         updatable.State,
+	}
+}
+
+func NewErrLogPipelineStale(id valuer.UUID) error {
+	return errors.Newf(errors.TypeAlreadyExists, ErrCodeLogPipelineStale, "log pipeline %s changed since it was read, read it again and retry", id.StringValue())
+}
+
+func NewErrLogPipelinePositionStale() error {
+	return errors.Newf(errors.TypeAlreadyExists, ErrCodeLogPipelineStale, "log pipelines were reordered concurrently, read them again and retry")
+}
+
+// Apply returns the moves of the pipelines whose position changed. It expects
+// every pipeline of the org, in order.
+func (updatable *UpdatableLogPipelinePosition) Apply(pipelines []*LogPipeline) ([]*LogPipelineMove, error) {
+	byID := make(map[valuer.UUID]*LogPipeline, len(pipelines))
+	for _, pipeline := range pipelines {
+		byID[pipeline.ID] = pipeline
+	}
+
+	moves := []*LogPipelineMove{}
+	for position, id := range updatable.IDs {
+		pipeline, ok := byID[id]
+		if !ok {
+			return nil, newInvalidInputf("ids[%d]: no pipeline with id %q", position, id.StringValue())
+		}
+		delete(byID, id)
+
+		if pipeline.Position != position {
+			moves = append(moves, &LogPipelineMove{ID: id, From: pipeline.Position, To: position})
+		}
+	}
+	for _, pipeline := range pipelines {
+		if _, ok := byID[pipeline.ID]; ok {
+			return nil, newInvalidInputf("ids: must list every pipeline, %q is missing", pipeline.ID.StringValue())
+		}
+	}
+
+	return moves, nil
 }
 
 func (postable *PostableLogPipeline) Validate() error {
@@ -87,7 +168,7 @@ func (updatable *UpdatableLogPipeline) Validate() error {
 	return validateUpdatedAt(updatable.UpdatedAt)
 }
 
-func (updatable *UpdatableLogPipelineOrder) Validate() error {
+func (updatable *UpdatableLogPipelinePosition) Validate() error {
 	if updatable.IDs == nil {
 		return newInvalidInputf("ids: is required")
 	}

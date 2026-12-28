@@ -99,6 +99,7 @@ describe('FilterZone', () => {
 					options: [{ email: 'ada@example.com', label: 'Ada' }],
 					searchValue: 'ad',
 					onSearch: onCreatorSearch,
+					isLoading: false,
 				}}
 				source={source}
 				onQueryChange={jest.fn()}

@@ -40,6 +40,12 @@ type Identity struct {
 	Email            valuer.Email   `json:"email"`
 }
 
+// TokenIdentity describes the access token of a request, not its user. It must not be cached with Identity, which all of a user's tokens share.
+type TokenIdentity struct {
+	// AuthClientID is nil unless the access token was issued to an auth client.
+	AuthClientID *valuer.UUID
+}
+
 type CallbackIdentity struct {
 	Name   string       `json:"name"`
 	Email  valuer.Email `json:"email"`
@@ -116,6 +122,10 @@ func NewPrincipalServiceAccountIdentity(serviceAccountID valuer.UUID, orgID valu
 		Email:            email,
 		IdenNProvider:    identNProvider,
 	}
+}
+
+func NewTokenIdentity(authClientID *valuer.UUID) *TokenIdentity {
+	return &TokenIdentity{AuthClientID: authClientID}
 }
 
 func NewCallbackIdentity(name string, email valuer.Email, orgID valuer.UUID, state State, groups []string, role string) *CallbackIdentity {

@@ -152,11 +152,11 @@ describe('MembersSettings (integration)', () => {
 		render(<MembersSettings />);
 
 		await screen.findByText('Alice Smith');
-		expect(screen.getByTestId('members-pagination-total')).toHaveTextContent(
-			'of 45',
-		);
+		expect(
+			screen.getByTestId('members-table-pagination-total'),
+		).toHaveTextContent('1 — 20 of 45');
 
-		await user.click(screen.getByTitle('2'));
+		await user.click(screen.getByTestId('members-table-pagination-page-2'));
 
 		await waitFor(() =>
 			expect(onRequest).toHaveBeenLastCalledWith({
@@ -173,7 +173,9 @@ describe('MembersSettings (integration)', () => {
 		const onRequest = answerUsers();
 
 		render(<MembersSettings />, undefined, {
-			initialRoute: '/settings/members?sort=email&order=asc',
+			initialRoute: `/settings/members?orderBy=${encodeURIComponent(
+				JSON.stringify({ columnName: 'name', order: 'asc' }),
+			)}`,
 		});
 
 		await screen.findByText('Alice Smith');
