@@ -1546,13 +1546,20 @@ components:
         id:
           description: The ID of the auth request.
           type: string
+        redirectURI:
+          description: The redirect URI the auth client sent in the auth request.
+          type: string
       required:
       - id
+      - redirectURI
       - expiresAt
       - authClient
       type: object
     AuthtypesGettableAuthRequestAuthClient:
       properties:
+        clientId:
+          description: The OAuth client ID of the auth client.
+          type: string
         consentRequired:
           description: Whether the user must approve the auth client before it gets
             access.
@@ -1566,6 +1573,7 @@ components:
           description: managed for auth clients SigNoz provisions; custom for auth
             clients created by an admin.
       required:
+      - clientId
       - displayName
       - type
       - consentRequired
@@ -13934,12 +13942,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthtypesOAuthServerMetadata'
           description: OK
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
         "500":
           content:
             application/json:
@@ -14245,12 +14247,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/RenderErrorResponse'
           description: Forbidden
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
         "500":
           content:
             application/json:
@@ -35280,9 +35276,10 @@ paths:
   /oauth/authorize:
     get:
       description: Redirects the user to approve or deny the auth client's request
-        for access. An unknown client or redirect URI returns 400 without redirecting;
-        any other invalid parameter redirects to the redirect URI with error, error_description
-        and state (RFC 6749 §4.1.2.1).
+        for access. An unknown client or redirect URI returns 400 and a query over
+        8192 bytes returns 414, both without redirecting; any other invalid parameter
+        redirects to the redirect URI with error, error_description and state (RFC
+        6749 §4.1.2.1).
       operationId: AuthorizeOAuth
       parameters:
       - description: The response type. Must be code.
@@ -35349,12 +35346,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthtypesOAuthError'
           description: Bad Request
-        "404":
+        "414":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Request URI Too Long
         "500":
           content:
             application/json:
@@ -35390,12 +35387,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthtypesOAuthError'
           description: Unauthorized
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
         "500":
           content:
             application/json:
@@ -35450,12 +35441,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthtypesOAuthError'
           description: Unauthorized
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
         "500":
           content:
             application/json:

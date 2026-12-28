@@ -2,6 +2,7 @@ package authtypes
 
 import (
 	"encoding/json"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -62,28 +63,33 @@ func TestNewManagedAuthClient(t *testing.T) {
 	testCases := []struct {
 		name            string
 		clientName      string
+		redirectURIs    []string
 		consentRequired bool
 		expectedError   bool
 	}{
-		{name: "ConsentRequired", clientName: "signoz-mcp", consentRequired: true},
-		{name: "ConsentNotRequired", clientName: "signoz-web", consentRequired: false},
-		{name: "UnprefixedName_Error", clientName: "lens", consentRequired: true, expectedError: true},
+		{name: "ConsentRequired", clientName: "signoz-mcp", redirectURIs: []string{"{{.MCPURL}}/oauth/callback"}, consentRequired: true},
+		{name: "ConsentNotRequired", clientName: "signoz-web", redirectURIs: []string{"{{.MCPURL}}/oauth/callback"}, consentRequired: false},
+		{name: "UnprefixedName_Error", clientName: "lens", redirectURIs: []string{"{{.MCPURL}}/oauth/callback"}, expectedError: true},
+		{name: "InvalidName_Error", clientName: "signoz-", redirectURIs: []string{"{{.MCPURL}}/oauth/callback"}, expectedError: true},
+		{name: "NoRedirectURIs_Error", clientName: "signoz-mcp", redirectURIs: nil, expectedError: true},
+		{name: "DuplicateRedirectURIs_Error", clientName: "signoz-mcp", redirectURIs: []string{"{{.MCPURL}}/oauth/callback", "{{.MCPURL}}/oauth/callback"}, expectedError: true},
+		{name: "InvalidRedirectURI_Error", clientName: "signoz-mcp", redirectURIs: []string{"http://example.com/callback"}, expectedError: true},
+		{name: "InvalidTemplate_Error", clientName: "signoz-mcp", redirectURIs: []string{"{{.Unknown}}/oauth/callback"}, expectedError: true},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			client, err := NewManagedAuthClient(testCase.clientName, "SigNoz", []AuthClientRedirectURI{MustNewAuthClientRedirectURI("https://example.com/callback")}, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}, "signozauthclient.com", testCase.consentRequired, orgID)
+			client, err := NewManagedAuthClient(testCase.clientName, "SigNoz", testCase.redirectURIs, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}, "signozauthclient.com", testCase.consentRequired, orgID)
 
 			if testCase.expectedError {
-				require.Error(t, err)
 				assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
-				assert.Contains(t, err.Error(), "must start with")
 				return
 			}
 
 			require.NoError(t, err)
 			assert.Equal(t, AuthClientTypeManaged, client.Type)
 			assert.Equal(t, testCase.clientName+".signozauthclient.com", client.ClientID)
+			assert.Equal(t, testCase.redirectURIs, client.RedirectURIs)
 			assert.Equal(t, testCase.consentRequired, client.ConsentRequired)
 		})
 	}
@@ -192,7 +198,7 @@ func TestAuthClientCreateGetRoundTrip(t *testing.T) {
 func TestAuthClientGetPutRoundTrip(t *testing.T) {
 	orgID := valuer.MustNewUUID("019b8b36-5ca7-7f5d-9a96-d0994f08a2ca")
 
-	client, err := NewManagedAuthClient("signoz-web", "SigNoz Web", []AuthClientRedirectURI{MustNewAuthClientRedirectURI("https://example.com/callback")}, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode, AuthClientGrantTypeRefreshToken}, "signozauthclient.com", false, orgID)
+	client, err := newAuthClient("signoz-web", "SigNoz Web", AuthClientTypeManaged, "signoz-web.signozauthclient.com", []AuthClientRedirectURI{MustNewAuthClientRedirectURI("https://example.com/callback")}, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode, AuthClientGrantTypeRefreshToken}, false, false, orgID)
 	require.NoError(t, err)
 
 	got, err := json.Marshal(client)
@@ -209,6 +215,91 @@ func TestAuthClientGetPutRoundTrip(t *testing.T) {
 	assert.Equal(t, client.GrantTypes, *updatable.GrantTypes)
 	require.NotNil(t, updatable.Enabled)
 	assert.False(t, *updatable.Enabled)
+}
+
+func TestNewAuthClientFromStorable(t *testing.T) {
+	testCases := []struct {
+		name                 string
+		clientType           AuthClientType
+		redirectURI          string
+		mcpURL               *url.URL
+		expectedRedirectURIs []string
+		expectedError        bool
+	}{
+		{
+			name:                 "Managed_PrefixAndTrailingSlash",
+			clientType:           AuthClientTypeManaged,
+			redirectURI:          "{{.MCPURL}}/oauth/callback",
+			mcpURL:               &url.URL{Scheme: "https", Host: "obs.example.com", Path: "/signoz/mcp/"},
+			expectedRedirectURIs: []string{"https://obs.example.com/signoz/mcp/oauth/callback"},
+		},
+		{
+			name:                 "Managed_MCPURLUnset_Skipped",
+			clientType:           AuthClientTypeManaged,
+			redirectURI:          "{{.MCPURL}}/oauth/callback",
+			mcpURL:               nil,
+			expectedRedirectURIs: []string{},
+		},
+		{
+			name:                 "Managed_MCPURLUnusable_Skipped",
+			clientType:           AuthClientTypeManaged,
+			redirectURI:          "{{.MCPURL}}/oauth/callback",
+			mcpURL:               &url.URL{Scheme: "http", Host: "mcp.example.com", Path: "/mcp"},
+			expectedRedirectURIs: []string{},
+		},
+		{
+			name:          "Managed_Function_Error",
+			clientType:    AuthClientTypeManaged,
+			redirectURI:   "{{printf .MCPURL}}/oauth/callback",
+			mcpURL:        &url.URL{Scheme: "https", Host: "mcp.example.com", Path: "/mcp"},
+			expectedError: true,
+		},
+		{
+			name:          "Managed_Condition_Error",
+			clientType:    AuthClientTypeManaged,
+			redirectURI:   "{{if .MCPURL}}https://example.com{{end}}/oauth/callback",
+			mcpURL:        &url.URL{Scheme: "https", Host: "mcp.example.com", Path: "/mcp"},
+			expectedError: true,
+		},
+		{
+			name:          "Managed_UnknownField_Error",
+			clientType:    AuthClientTypeManaged,
+			redirectURI:   "{{.Unknown}}/oauth/callback",
+			mcpURL:        &url.URL{Scheme: "https", Host: "mcp.example.com", Path: "/mcp"},
+			expectedError: true,
+		},
+		{
+			name:                 "Custom_Template_NotExecuted",
+			clientType:           AuthClientTypeCustom,
+			redirectURI:          "https://example.com/{{.MCPURL}}",
+			mcpURL:               &url.URL{Scheme: "https", Host: "mcp.example.com", Path: "/mcp"},
+			expectedRedirectURIs: []string{"https://example.com/{{.MCPURL}}"},
+		},
+		{
+			name:          "Custom_InvalidRedirectURI_Error",
+			clientType:    AuthClientTypeCustom,
+			redirectURI:   "http://example.com/callback",
+			expectedError: true,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			client, err := NewAuthClientFromStorable(&StorableAuthClient{Type: testCase.clientType, RedirectURIs: []string{testCase.redirectURI}}, NewAuthClientTemplateData(testCase.mcpURL))
+
+			if testCase.expectedError {
+				assert.True(t, errors.Ast(err, errors.TypeInternal))
+				return
+			}
+
+			require.NoError(t, err)
+			redirectURIs := make([]string, len(client.RedirectURIs))
+			for index, redirectURI := range client.RedirectURIs {
+				redirectURIs[index] = redirectURI.String()
+			}
+			assert.Equal(t, testCase.expectedRedirectURIs, redirectURIs)
+		})
+	}
 }
 
 func TestAuthClientUpdate(t *testing.T) {

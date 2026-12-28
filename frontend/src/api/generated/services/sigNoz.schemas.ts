@@ -1904,6 +1904,11 @@ export interface AuthtypesGettableAuthDomainDTO {
 
 export interface AuthtypesGettableAuthRequestAuthClientDTO {
 	/**
+	 * @type string
+	 * @description The OAuth client ID of the auth client.
+	 */
+	clientId: string;
+	/**
 	 * @type boolean
 	 * @description Whether the user must approve the auth client before it gets access.
 	 */
@@ -1935,6 +1940,11 @@ export interface AuthtypesGettableAuthRequestDTO {
 	 * @description The ID of the auth request.
 	 */
 	id: string;
+	/**
+	 * @type string
+	 * @description The redirect URI the auth client sent in the auth request.
+	 */
+	redirectURI: string;
 }
 
 export interface AuthtypesGettableAuthRequestRedirectDTO {

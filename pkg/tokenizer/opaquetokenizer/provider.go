@@ -145,22 +145,22 @@ func (provider *provider) GetTokenByRefreshToken(ctx context.Context, refreshTok
 	return provider.tokenStore.GetByRefreshTokenOrPrevRefreshToken(ctx, refreshToken)
 }
 
-func (provider *provider) GetIdentity(ctx context.Context, accessToken string) (*authtypes.Identity, error) {
+func (provider *provider) GetIdentity(ctx context.Context, accessToken string) (*authtypes.Identity, *authtypes.TokenIdentity, error) {
 	token, err := provider.getOrGetSetToken(ctx, accessToken)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	if err := token.IsValid(provider.config.Rotation.Interval, provider.config.Lifetime.Idle, provider.config.Lifetime.Max); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	identity, err := provider.getOrGetSetIdentity(ctx, token.UserID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	return identity, nil
+	return identity, authtypes.NewTokenIdentity(token.AuthClientID), nil
 }
 
 func (provider *provider) RotateToken(ctx context.Context, accessToken string, refreshToken string) (*authtypes.Token, error) {
