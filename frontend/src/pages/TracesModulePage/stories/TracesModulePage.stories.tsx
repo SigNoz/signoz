@@ -46,8 +46,8 @@ type Story = StoryObj<TracesArgs>;
 
 /**
  * The Explorer tab on a full window of spans: the org's quick filters down the
- * left, the query builder and the view switcher above, and the span list with
- * the failing ones answering 503.
+ * left, the query builder and the view switcher above, the span-duration
+ * heatmap, and the span list with the failing ones answering 503.
  */
 export const Default: Story = {};
 

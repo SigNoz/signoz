@@ -10,6 +10,7 @@ import {
 } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
+import { Switch } from '@signozhq/ui/switch';
 import logEvent from 'api/common/logEvent';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import DownloadOptionsMenu from 'components/DownloadOptionsMenu/DownloadOptionsMenu';
@@ -25,10 +26,12 @@ import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { useOptionsMenu } from 'container/OptionsMenu';
 import TraceExplorerControls from 'container/TracesExplorer/Controls';
+import DurationHeatmap from 'container/TracesExplorer/DurationHeatmap/DurationHeatmap';
 import { getListViewQuery } from 'container/TracesExplorer/explorerUtils';
 import SpanDrawer from 'container/TracesExplorer/SpanDrawer/SpanDrawer';
 import { useSpanListDrawer } from 'container/TracesExplorer/SpanDrawer/useSpanListDrawer';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
+import { useLocalStorage } from 'hooks/useLocalStorage';
 import { getListOrderBy, setListOrderBy } from 'utils/explorerUtils';
 import { ArrowUp10, Minus } from '@signozhq/icons';
 import { AppState } from 'store/reducers';
@@ -65,6 +68,11 @@ function ListView({
 	} = useQueryBuilder();
 
 	const panelType = panelTypeFromQueryBuilder || PANEL_TYPES.LIST;
+
+	const [showDurationHeatmap, setShowDurationHeatmap] = useLocalStorage(
+		LOCALSTORAGE.SHOW_TRACES_DURATION_HEATMAP,
+		false,
+	);
 
 	const orderBy = useMemo(() => getListOrderBy(stagedQuery), [stagedQuery]);
 
@@ -185,6 +193,17 @@ function ListView({
 	return (
 		<div className={styles.container}>
 			<div className={styles.controls}>
+				<div className={styles.heatmapToggle}>
+					<Switch
+						color="primary"
+						textPlacement="right"
+						value={showDurationHeatmap}
+						onChange={setShowDurationHeatmap}
+						testId="traces-duration-heatmap-toggle"
+					>
+						Duration heatmap
+					</Switch>
+				</div>
 				{headerActions}
 				<div className={styles.orderBy}>
 					<div className={styles.orderByLabel}>
@@ -205,6 +224,8 @@ function ListView({
 
 				<TraceExplorerControls config={config} />
 			</div>
+
+			{showDurationHeatmap && <DurationHeatmap />}
 
 			{/* A press in the table or the drawer (a portal) keeps the drawer open. */}
 			<div className={styles.drawerScope} onPointerDownCapture={onPressInside}>

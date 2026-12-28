@@ -1,5 +1,12 @@
+import { LOCALSTORAGE } from 'constants/localStorage';
 import { rest, server } from 'mocks-server/server';
-import { render, screen, userEvent, waitFor } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
 
 import ListView from './index';
 
@@ -167,5 +174,42 @@ describe('Traces ListView - Error and Empty States', () => {
 			await userEvent.click(screen.getByTestId('periscope-btn-options-traces'));
 			await expect(screen.findByText('Edit columns')).resolves.toBeInTheDocument();
 		});
+	});
+});
+
+describe('Traces ListView - Duration heatmap', () => {
+	beforeEach(() => {
+		localStorage.clear();
+	});
+
+	it('is off by default', () => {
+		renderListView();
+
+		expect(
+			screen.queryByTestId('traces-duration-heatmap'),
+		).not.toBeInTheDocument();
+	});
+
+	it('turns on and remembers it', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderListView();
+
+		await user.click(screen.getByTestId('traces-duration-heatmap-toggle'));
+
+		await expect(
+			screen.findByTestId('traces-duration-heatmap'),
+		).resolves.toBeInTheDocument();
+		expect(localStorage.getItem(LOCALSTORAGE.SHOW_TRACES_DURATION_HEATMAP)).toBe(
+			'true',
+		);
+	});
+
+	it('opens on when it was left on', async () => {
+		localStorage.setItem(LOCALSTORAGE.SHOW_TRACES_DURATION_HEATMAP, 'true');
+		renderListView();
+
+		await expect(
+			screen.findByTestId('traces-duration-heatmap'),
+		).resolves.toBeInTheDocument();
 	});
 });
