@@ -3,9 +3,11 @@ import {
 	DashboardtypesLineStyleDTO as LineStyle,
 	DashboardtypesStackModeDTO as StackMode,
 } from 'api/generated/services/sigNoz.schemas';
+import { AXIS_SIDE } from 'lib/uPlotV2/constants';
 import { expect, waitFor, within } from 'storybook/test';
 import type uPlot from 'uplot';
 
+import { secondaryScaleKey } from '../../../DashboardContainer/Panels/utils/axes/resolveAxes';
 import {
 	CHART_THRESHOLD_VALUE,
 	SECONDARY_AXES,
@@ -32,14 +34,11 @@ const isPercent = ({ kind, stack }: PanelArgs): boolean =>
 const hasLineAppearance = ({ kind }: PanelArgs): boolean =>
 	kind === 'TimeSeries' || kind === 'Area';
 
-/** uPlot axis sides: 1 is right, 3 is left. Keyed by the value both side enums share. */
+/** Keyed by the value both side enums share. */
 const UPLOT_SIDE: Record<`${AxisSide}`, number> = {
-	[AxisSide.left]: 3,
-	[AxisSide.right]: 1,
+	[AxisSide.left]: AXIS_SIDE.Left,
+	[AxisSide.right]: AXIS_SIDE.Right,
 };
-
-const secondaryScaleKey = (index: number): string =>
-	`y:${SECONDARY_AXES[index].id}`;
 
 /** One axis per declared secondary axis, on its side, with its series and log scale. */
 const expectAxes = async (plot: uPlot, args: PanelPlayArgs): Promise<void> => {
@@ -47,8 +46,8 @@ const expectAxes = async (plot: uPlot, args: PanelPlayArgs): Promise<void> => {
 	await expect(plot.axes.map((axis) => [axis.scale, axis.side])).toStrictEqual([
 		['x', 2],
 		['y', UPLOT_SIDE[args.primarySide]],
-		...secondary.map((axis, index) => [
-			secondaryScaleKey(index),
+		...secondary.map((axis) => [
+			secondaryScaleKey(axis.id),
 			UPLOT_SIDE[axis.side],
 		]),
 	]);
@@ -61,11 +60,11 @@ const expectAxes = async (plot: uPlot, args: PanelPlayArgs): Promise<void> => {
 	).toStrictEqual(
 		[
 			...Array.from({ length: args.series }, () => 'y'),
-			...secondary.map((_axis, index) => secondaryScaleKey(index)),
+			...secondary.map((axis) => secondaryScaleKey(axis.id)),
 		].sort((a, b) => String(a).localeCompare(String(b))),
 	);
 	if (secondary.length > 0) {
-		await expect(plot.scales[secondaryScaleKey(0)].distr).toBe(
+		await expect(plot.scales[secondaryScaleKey(SECONDARY_AXES[0].id)].distr).toBe(
 			args.secondaryLog ? 3 : 1,
 		);
 	}
@@ -206,7 +205,7 @@ export const expectLineChart = async (
 					plot,
 					SECONDARY_THRESHOLD_VALUE,
 					THRESHOLD_COLOR,
-					secondaryScaleKey(0),
+					secondaryScaleKey(SECONDARY_AXES[0].id),
 				),
 			).toBeGreaterThan(0.4);
 		}
