@@ -27,6 +27,7 @@ import AxisRangeField from './AxisRangeField';
 import AxisScaleField from './AxisScaleField';
 import AxisSideField from './AxisSideField';
 import {
+	LAST_PRIMARY_SERIES_HINT,
 	LOG_SCALE_OPTIONS,
 	NO_SERIES_HINT,
 	NO_SERIES_KEYS_HINT,
@@ -42,6 +43,8 @@ interface SecondaryAxisFieldsProps {
 	axis: DashboardtypesSecondaryAxisDTO;
 	/** Column keys this axis may take: the panel's value columns not on another axis. */
 	seriesKeys: string[];
+	/** The only series left on the primary axis, which this one can't take. */
+	lastPrimaryKey?: string;
 	/** Whether the panel's queries can name their columns before a run. */
 	hasKnownKeys: boolean;
 	/** The stack modes the kind offers its secondary axes; unset hides the field. */
@@ -60,6 +63,7 @@ function SecondaryAxisFields({
 	index,
 	axis,
 	seriesKeys,
+	lastPrimaryKey,
 	hasKnownKeys,
 	stackModes,
 	panelDecimals = DEFAULT_DECIMAL_PRECISION,
@@ -101,7 +105,12 @@ function SecondaryAxisFields({
 						testId={`${testId}-series`}
 						value={series}
 						placeholder="Pick series"
-						items={seriesKeys.map((key) => ({ value: key, label: key }))}
+						items={seriesKeys.map((key) => ({
+							value: key,
+							label: key,
+							disabledReason:
+								key === lastPrimaryKey ? LAST_PRIMARY_SERIES_HINT : undefined,
+						}))}
 						onChange={setSeries}
 					/>
 				</ConfigField>

@@ -5,6 +5,15 @@ import { v4 as uuid } from 'uuid';
 /** Ids only need to be unique within the panel; thresholds refer to them. */
 export const newAxisId = (): string => uuid().slice(0, 8);
 
+/** The value columns no secondary axis takes, which the primary axis draws. */
+export function listPrimarySeries(
+	valueColumnKeys: string[],
+	axes: Pick<DashboardtypesSecondaryAxisDTO, 'series'>[],
+): string[] {
+	const bound = new Set(axes.flatMap((axis) => axis.series));
+	return valueColumnKeys.filter((key) => !bound.has(key));
+}
+
 /** Whether two axes share a unit while either has no label to tell them apart. */
 export function hasUnlabelledSameUnit(
 	axes: Pick<DashboardtypesSecondaryAxisDTO, 'unit' | 'label'>[],

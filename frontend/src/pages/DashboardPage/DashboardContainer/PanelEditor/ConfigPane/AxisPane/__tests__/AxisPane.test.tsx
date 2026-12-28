@@ -28,6 +28,7 @@ import {
 import { EQueryType } from 'types/common/dashboard';
 
 import ConfigPane from '../../ConfigPane';
+import { NO_SERIES_HINT } from '../../sections/AxesSection/options';
 
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/hooks/useDashboardEventMeta',
@@ -51,7 +52,7 @@ const ONE_SECONDARY: DashboardtypesTimeSeriesPanelSpecDTO = {
 	axes: axesOf({ secondary: [secondaryAxisOf({ id: 'a' })] }),
 };
 
-// `A` runs; `B` is switched off.
+// `A` and `C` run; `B` is switched off.
 const QUERIES: DashboardtypesQueryDTO[] = [
 	{
 		kind: Querybuildertypesv5RequestTypeDTO.time_series,
@@ -67,6 +68,10 @@ const QUERIES: DashboardtypesQueryDTO[] = [
 						{
 							type: BuilderQueryType.builder_query,
 							spec: { name: 'B', signal: MetricSignal.metrics, disabled: true },
+						},
+						{
+							type: BuilderQueryType.builder_query,
+							spec: { name: 'C', signal: MetricSignal.metrics },
 						},
 					],
 				},
@@ -122,12 +127,24 @@ async function setup(
 	};
 }
 
+async function pickSeries(
+	user: ReturnType<typeof userEvent.setup>,
+	name: string,
+): Promise<void> {
+	await user.click(screen.getByTestId('secondary-axis-0-series'));
+	await user.type(
+		await screen.findByTestId('secondary-axis-0-series-search'),
+		`${name}{Enter}`,
+	);
+	await user.keyboard('{Escape}');
+}
+
 const pane = (): ReturnType<typeof within> =>
 	within(screen.getByTestId('axis-pane'));
 
 describe('AxisPane', () => {
-	it('opens a new axis and keeps it on Save', async () => {
-		const { user } = await setup({});
+	it('saves a new axis only once it has a series', async () => {
+		const { user } = await setup({}, QUERIES);
 
 		await user.click(screen.getByTestId('panel-editor-v2-add-axis'));
 		expect(pane().getByTestId('axis-pane-title')).toHaveTextContent(
@@ -140,14 +157,33 @@ describe('AxisPane', () => {
 		).toStrictEqual(['config-section-formatting-&-units', 'config-section-axes']);
 
 		await user.click(screen.getByTestId('axis-pane-save'));
+		expect(screen.getByTestId('axis-pane')).toBeInTheDocument();
+		expect(screen.getAllByText(NO_SERIES_HINT).length).toBeGreaterThan(0);
+
+		await pickSeries(user, 'A');
+		await user.click(screen.getByTestId('axis-pane-save'));
 
 		expect(screen.queryByTestId('axis-pane')).not.toBeInTheDocument();
-		expect(screen.getByTestId('secondary-axis-view-0')).toBeInTheDocument();
+		expect(screen.getByTestId('secondary-axis-view-0')).toHaveTextContent('A');
 		expect(screen.getByTestId('panel-editor-v2-add-axis')).toHaveFocus();
 	});
 
+	it("leaves the primary axis's last series out of reach", async () => {
+		const { user, latest } = await setup(
+			{
+				axes: axesOf({ secondary: [secondaryAxisOf({ id: 'a', series: ['A'] })] }),
+			},
+			QUERIES,
+		);
+		await user.click(screen.getByTestId('secondary-axis-edit-0'));
+
+		await pickSeries(user, 'C');
+
+		expect(latest()).toBeUndefined();
+	});
+
 	it.each(['back', 'discard'])('drops a new axis on %s', async (button) => {
-		const { user } = await setup({});
+		const { user } = await setup({}, QUERIES);
 
 		await user.click(screen.getByTestId('panel-editor-v2-add-axis'));
 		await user.click(screen.getByTestId(`axis-pane-${button}`));
@@ -222,11 +258,7 @@ describe('AxisPane', () => {
 		);
 		await user.click(screen.getByTestId('secondary-axis-edit-0'));
 
-		await user.click(screen.getByTestId('secondary-axis-0-series'));
-		await user.type(
-			await screen.findByTestId('secondary-axis-0-series-search'),
-			'A{Enter}',
-		);
+		await pickSeries(user, 'A');
 
 		expect(latest()).toMatchObject({
 			axes: { secondary: [{ series: ['A', 'B'] }] },

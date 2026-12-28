@@ -355,6 +355,10 @@ const NEW_PANEL_KINDS_WITH_SECONDARY_AXES: readonly NewPanelKind[] = [
 export const listsQueryAppearance = (args: PanelEditorArgs): boolean =>
 	showsEditor(args) && args.panel === 'error-rate' && args.errorRateQueries > 1;
 
+/** The primary axis keeps one series, so each secondary axis needs a query more. */
+export const canAddAxes = (args: PanelEditorArgs, count: number): boolean =>
+	listsQueryAppearance(args) && args.errorRateQueries > count;
+
 /** Time series, area and bar panels can draw on secondary y axes. */
 export const hasSecondaryAxes = (args: PanelEditorArgs): boolean => {
 	if (!showsEditor(args)) {

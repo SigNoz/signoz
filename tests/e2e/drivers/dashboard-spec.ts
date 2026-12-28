@@ -8,6 +8,7 @@
 //      handles (`panel-actions-${id}`).
 
 import type {
+	BuilderQuerySpec,
 	ContextLink,
 	GridItem,
 	Layout,
@@ -64,8 +65,7 @@ export const GOLDEN = {
 
 // ─── Query builders ──────────────────────────────────────────────────────
 
-/** A rate-over-counter metrics query grouped by service — the default fixture query. */
-export function metricsQuery(options?: {
+interface MetricsQueryOptions {
 	name?: string;
 	metricName?: string;
 	timeAggregation?: string;
@@ -73,28 +73,35 @@ export function metricsQuery(options?: {
 	reduceTo?: string;
 	filter?: string;
 	groupBy?: string[];
-}): Query {
+}
+
+function metricsBuilderSpec(options?: MetricsQueryOptions): BuilderQuerySpec {
+	return {
+		name: options?.name ?? 'A',
+		signal: 'metrics',
+		aggregations: [
+			{
+				metricName: options?.metricName ?? GOLDEN.metrics.calls,
+				timeAggregation: options?.timeAggregation ?? 'rate',
+				spaceAggregation: options?.spaceAggregation ?? 'sum',
+				reduceTo: options?.reduceTo ?? 'sum',
+			},
+		],
+		filter: { expression: options?.filter ?? '' },
+		groupBy: (options?.groupBy ?? ['service.name']).map((name) => ({
+			name,
+		})),
+	};
+}
+
+/** A rate-over-counter metrics query grouped by service — the default fixture query. */
+export function metricsQuery(options?: MetricsQueryOptions): Query {
 	return {
 		kind: 'time_series',
 		spec: {
 			plugin: {
 				kind: 'signoz/BuilderQuery',
-				spec: {
-					name: options?.name ?? 'A',
-					signal: 'metrics',
-					aggregations: [
-						{
-							metricName: options?.metricName ?? GOLDEN.metrics.calls,
-							timeAggregation: options?.timeAggregation ?? 'rate',
-							spaceAggregation: options?.spaceAggregation ?? 'sum',
-							reduceTo: options?.reduceTo ?? 'sum',
-						},
-					],
-					filter: { expression: options?.filter ?? '' },
-					groupBy: (options?.groupBy ?? ['service.name']).map((name) => ({
-						name,
-					})),
-				},
+				spec: metricsBuilderSpec(options),
 			},
 		},
 	};
@@ -165,6 +172,24 @@ export function heatmapQuery(
 	options?: Parameters<typeof metricsQuery>[0],
 ): Query {
 	return { ...metricsQuery(options), kind: 'heatmap' };
+}
+
+/** One metrics builder query per name, held in the single query a panel takes. */
+export function metricsQueries(names: string[]): Query {
+	return {
+		kind: 'time_series',
+		spec: {
+			plugin: {
+				kind: 'signoz/CompositeQuery',
+				spec: {
+					queries: names.map((name) => ({
+						type: 'builder_query',
+						spec: metricsBuilderSpec({ name }),
+					})),
+				},
+			},
+		},
+	};
 }
 
 export function promqlQuery(query: string, name = 'A'): Query {

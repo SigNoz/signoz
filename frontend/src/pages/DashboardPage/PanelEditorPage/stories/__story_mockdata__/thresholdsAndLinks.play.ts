@@ -7,12 +7,12 @@ import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import {
 	addThreshold,
-	hasSecondaryAxes,
+	canAddAxes,
 	openConfigSelect,
 	openLinkDialog,
 	type PanelEditorArgs,
 } from '../PanelEditorPage.stories.mocks';
-import { addSecondaryAxis } from './chartOptions.play';
+import { keepSecondaryAxis } from './chartOptions.play';
 
 interface PanelEditorPlayContext {
 	args: PanelEditorArgs;
@@ -47,12 +47,10 @@ export const addTableThreshold = async (): Promise<void> => {
 export const pickSecondaryThresholdAxis = async (
 	context: PanelEditorPlayContext,
 ): Promise<void> => {
-	if (!hasSecondaryAxes(context.args)) {
+	if (!canAddAxes(context.args, 1)) {
 		return;
 	}
-	await addSecondaryAxis(context);
-	await userEvent.click(screen.getByTestId('axis-pane-save'));
-	await waitFor(() => expect(screen.queryByTestId('axis-pane')).toBeNull());
+	await keepSecondaryAxis(context);
 	await addLabelThreshold();
 	await openConfigSelect('threshold-axis-0');
 	await userEvent.click(

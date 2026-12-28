@@ -7,6 +7,7 @@ import { PRIMARY_AXIS_ID } from 'pages/DashboardPage/DashboardContainer/Panels/u
 
 import EditPane from '../EditPane/EditPane';
 import { SECTION_REGISTRY } from '../sectionRegistry';
+import { NO_SERIES_HINT } from '../sections/AxesSection/options';
 import {
 	primaryAxisName,
 	secondaryAxisName,
@@ -50,6 +51,11 @@ function AxisPane({
 			title={title}
 			isChanged={isAxisChanged(spec, openedSpec, axisId)}
 			discardMessage="Your unsaved edits to this axis will be lost."
+			saveBlockedReason={
+				!isPrimary && secondary[index].series.length === 0
+					? NO_SERIES_HINT
+					: undefined
+			}
 			onSave={onSave}
 			onDiscard={onDiscard}
 		>

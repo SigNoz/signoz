@@ -7,6 +7,7 @@ import {
 import { getTableColumnKeys } from 'pages/DashboardPage/DashboardContainer/Panels/utils/getTableColumnKeys';
 
 import { SECTION_REGISTRY } from '../sectionRegistry';
+import { listPrimarySeries } from '../sections/AxesSection/secondaryAxes';
 import SecondaryAxisFields from '../sections/AxesSection/SecondaryAxisFields';
 import { STACK_MODE_OPTIONS } from '../sections/VisualizationSection/options';
 import type { SectionSlotProps } from '../SectionSlot/SectionSlot';
@@ -53,6 +54,7 @@ function SecondaryAxisSections({
 	const boundElsewhere = new Set(
 		secondary.flatMap((axis, i) => (i === index ? [] : axis.series)),
 	);
+	const primarySeries = listPrimarySeries(valueColumnKeys, secondary);
 	const stackModes =
 		secondaryStackModes &&
 		STACK_MODE_OPTIONS.filter(({ value }) => secondaryStackModes.includes(value));
@@ -62,6 +64,7 @@ function SecondaryAxisSections({
 			index={index}
 			axis={secondary[index]}
 			seriesKeys={[...offeredKeys].filter((key) => !boundElsewhere.has(key))}
+			lastPrimaryKey={primarySeries.length === 1 ? primarySeries[0] : undefined}
 			hasKnownKeys={valueColumnKeys.length > 0}
 			stackModes={stackModes}
 			panelDecimals={

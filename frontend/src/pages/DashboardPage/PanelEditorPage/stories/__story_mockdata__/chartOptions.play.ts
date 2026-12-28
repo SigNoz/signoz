@@ -5,13 +5,15 @@
 
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
+import type { PanelKind } from '../../../DashboardContainer/Panels/types/panelKind';
 import {
-	ALL_SERIES_BOUND_HINT,
+	ADD_AXIS_BLOCKED_HINT,
 	MAX_READABLE_AXES,
 	SAME_UNIT_LABEL_HINT,
 	TOO_MANY_AXES_HINT,
 } from '../../../DashboardContainer/PanelEditor/ConfigPane/sections/AxesSection/options';
 import {
+	canAddAxes,
 	expandSection,
 	hasSecondaryAxes,
 	listsQueryAppearance,
@@ -65,31 +67,82 @@ export const openAxes = async ({
 export const addSecondaryAxis = async ({
 	args,
 }: PanelEditorPlayContext): Promise<void> => {
-	if (!hasSecondaryAxes(args)) {
+	if (!canAddAxes(args, 1)) {
 		return;
 	}
 	await expandSection('Axes');
 	await userEvent.click(await screen.findByTestId('panel-editor-v2-add-axis'));
 	await screen.findByTestId('axis-pane');
+	await expect(screen.getByTestId('axis-pane-save')).toHaveAttribute(
+		'aria-disabled',
+		'true',
+	);
+};
+
+const switchPanelKind = async (kind: PanelKind): Promise<void> => {
+	await userEvent.click(
+		await screen.findByTestId(
+			'panel-editor-v2-type-switcher',
+			{},
+			{ timeout: 10_000 },
+		),
+	);
+	await userEvent.click(await screen.findByTestId(`panel-type-${kind}`));
+	await waitFor(() =>
+		expect(screen.queryByTestId('panel-type-switcher-drawer')).toBeNull(),
+	);
+};
+
+export const addSecondaryAxisToArea = async (
+	context: PanelEditorPlayContext,
+): Promise<void> => {
+	if (!canAddAxes(context.args, 1)) {
+		return;
+	}
+	await switchPanelKind('signoz/AreaChartPanel');
+	await addSecondaryAxis(context);
+};
+
+export const addSecondaryAxisToBars = async (
+	context: PanelEditorPlayContext,
+): Promise<void> => {
+	if (!canAddAxes(context.args, 1)) {
+		return;
+	}
+	await switchPanelKind('signoz/BarChartPanel');
+	await addSecondaryAxis(context);
+};
+
+/** Puts the first series offered on the open axis, which can't be saved without one. */
+export const saveAxisWithSeries = async (): Promise<void> => {
+	await userEvent.click(
+		within(screen.getByTestId('axis-pane')).getByTestId(
+			/^secondary-axis-\d+-series$/,
+		),
+	);
+	await userEvent.click((await screen.findAllByRole('option'))[0]);
+	await userEvent.keyboard('{Escape}');
+	await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+	await userEvent.click(screen.getByTestId('axis-pane-save'));
+	await waitFor(() => expect(screen.queryByTestId('axis-pane')).toBeNull());
+	await screen.findByTestId('primary-axis-view-0');
 };
 
 export const keepSecondaryAxis = async (
 	context: PanelEditorPlayContext,
 ): Promise<void> => {
-	if (!hasSecondaryAxes(context.args)) {
+	if (!canAddAxes(context.args, 1)) {
 		return;
 	}
 	await addSecondaryAxis(context);
-	await userEvent.click(screen.getByTestId('axis-pane-save'));
-	await waitFor(() => expect(screen.queryByTestId('axis-pane')).toBeNull());
-	await screen.findByTestId('primary-axis-view-0');
+	await saveAxisWithSeries();
 };
 
 /** The primary axis is a card once a secondary axis is kept. */
 export const editPrimaryAxis = async (
 	context: PanelEditorPlayContext,
 ): Promise<void> => {
-	if (!hasSecondaryAxes(context.args)) {
+	if (!canAddAxes(context.args, 1)) {
 		return;
 	}
 	await keepSecondaryAxis(context);
@@ -110,21 +163,21 @@ const pickUnit = async (testId: string, unit: string): Promise<void> => {
 export const shareUnitAcrossAxes = async (
 	context: PanelEditorPlayContext,
 ): Promise<void> => {
-	if (!hasSecondaryAxes(context.args)) {
+	if (!canAddAxes(context.args, 1)) {
 		return;
 	}
 	await openFormatting();
 	await pickUnit('panel-editor-v2-unit', 'By');
 	await addSecondaryAxis(context);
 	await pickUnit('secondary-axis-0-unit', 'By');
-	await userEvent.click(screen.getByTestId('axis-pane-save'));
+	await saveAxisWithSeries();
 	await screen.findByText(SAME_UNIT_LABEL_HINT);
 };
 
 export const addTooManyAxes = async (
 	context: PanelEditorPlayContext,
 ): Promise<void> => {
-	if (!hasSecondaryAxes(context.args)) {
+	if (!canAddAxes(context.args, MAX_READABLE_AXES)) {
 		return;
 	}
 	for (let count = 0; count < MAX_READABLE_AXES; count += 1) {
@@ -133,20 +186,18 @@ export const addTooManyAxes = async (
 	await screen.findByText(TOO_MANY_AXES_HINT);
 };
 
-export const bindEverySeries = async (
+/** Axes take the panel's series until the primary axis is down to its last one. */
+export const leaveLastPrimarySeries = async (
 	context: PanelEditorPlayContext,
 ): Promise<void> => {
-	if (!hasSecondaryAxes(context.args)) {
+	const { args } = context;
+	if (!canAddAxes(args, 1)) {
 		return;
 	}
-	await addSecondaryAxis(context);
-	await userEvent.click(screen.getByTestId('secondary-axis-0-series'));
-	for (const option of await screen.findAllByRole('option')) {
-		await userEvent.click(option);
+	for (let count = 1; count < args.errorRateQueries; count += 1) {
+		await keepSecondaryAxis(context);
 	}
-	await userEvent.keyboard('{Escape}');
-	await userEvent.click(screen.getByTestId('axis-pane-save'));
-	await screen.findByText(ALL_SERIES_BOUND_HINT);
+	await screen.findByText(ADD_AXIS_BLOCKED_HINT);
 	await expect(screen.getByTestId('panel-editor-v2-add-axis')).toHaveAttribute(
 		'aria-disabled',
 		'true',
@@ -156,7 +207,7 @@ export const bindEverySeries = async (
 export const leaveEditedAxis = async (
 	context: PanelEditorPlayContext,
 ): Promise<void> => {
-	if (!hasSecondaryAxes(context.args)) {
+	if (!canAddAxes(context.args, 1)) {
 		return;
 	}
 	await addSecondaryAxis(context);
@@ -265,19 +316,7 @@ export const editQueryOfStack = async (
 	if (!listsQueryAppearance(context.args)) {
 		return;
 	}
-	await userEvent.click(
-		await screen.findByTestId(
-			'panel-editor-v2-type-switcher',
-			{},
-			{ timeout: 10_000 },
-		),
-	);
-	await userEvent.click(
-		await screen.findByTestId('panel-type-signoz/AreaChartPanel'),
-	);
-	await waitFor(() =>
-		expect(screen.queryByTestId('panel-type-switcher-drawer')).toBeNull(),
-	);
+	await switchPanelKind('signoz/AreaChartPanel');
 	await listQueryAppearance(context);
 	await editQueryAppearance('A');
 	await expect(

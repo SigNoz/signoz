@@ -9,14 +9,16 @@ import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import { panelEditorMocks } from '../PanelEditorPage.stories.mocks';
 import {
 	addSecondaryAxis,
+	addSecondaryAxisToArea,
+	addSecondaryAxisToBars,
 	addTooManyAxes,
-	bindEverySeries,
 	customizeQuery,
 	editPrimaryAxis,
 	editQueryOfStack,
 	keepCustomizedQuery,
 	keepSecondaryAxis,
 	leaveEditedAxis,
+	leaveLastPrimarySeries,
 	listQueryAppearance,
 	moveLegendRight,
 	openAreaChartAppearance,
@@ -91,50 +93,60 @@ export const Axes: Story = {
 	play: openAxes,
 };
 
-/** A secondary axis just added, its form in place of the config pane. */
+/**
+ * A secondary axis just added, its form in place of the config pane. It can't be
+ * saved until it has a series.
+ */
 export const AxesSecondaryAxis: Story = {
+	args: { panel: 'error-rate', errorRateQueries: 3 },
 	play: addSecondaryAxis,
 };
 
 /** An area chart's secondary axis, which adds how its series are stacked. */
 export const AxesSecondaryAxisArea: Story = {
-	args: { panel: 'new', newPanelKind: 'area-chart' },
-	play: addSecondaryAxis,
+	args: { panel: 'error-rate', errorRateQueries: 3 },
+	play: addSecondaryAxisToArea,
 };
 
 /** A bar chart's secondary axis: overlapping or stacked bars, and no line look. */
 export const AxesSecondaryAxisBar: Story = {
-	args: { panel: 'new', newPanelKind: 'bar-chart' },
-	play: addSecondaryAxis,
+	args: { panel: 'error-rate', errorRateQueries: 3 },
+	play: addSecondaryAxisToBars,
 };
 
 /** A saved secondary axis: each axis of the panel is a card. */
 export const AxesList: Story = {
+	args: { panel: 'error-rate', errorRateQueries: 3 },
 	play: keepSecondaryAxis,
 };
 
 /** Two axes in one unit without labels, which asks for labels. */
 export const AxesSameUnitHint: Story = {
+	args: { panel: 'error-rate', errorRateQueries: 3 },
 	play: shareUnitAcrossAxes,
 };
 
 /** More axes than the plot has room for. */
 export const AxesTooManyHint: Story = {
+	args: { panel: 'error-rate', errorRateQueries: 5 },
 	play: addTooManyAxes,
 };
 
-/** Every series is on a secondary axis, so there is none left to add another for. */
-export const AxesEverySeriesBound: Story = {
-	play: bindEverySeries,
+/** The primary axis is down to its last series, so no axis can be added. */
+export const AxesLastPrimarySeries: Story = {
+	args: { panel: 'error-rate', errorRateQueries: 2 },
+	play: leaveLastPrimarySeries,
 };
 
 /** The primary axis opened from its card, in the same form. */
 export const AxesPrimaryAxis: Story = {
+	args: { panel: 'error-rate', errorRateQueries: 3 },
 	play: editPrimaryAxis,
 };
 
 /** Going back from an edited axis without saving asks before dropping the edits. */
 export const AxesDiscardPrompt: Story = {
+	args: { panel: 'error-rate', errorRateQueries: 3 },
 	play: leaveEditedAxis,
 };
 

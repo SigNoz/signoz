@@ -15,14 +15,16 @@ import type { SectionEditorContext } from '../../sectionContext';
 import type { FieldResetProps } from '../../utils/changes';
 import AxisCard from './AxisCard';
 import {
-	ALL_SERIES_BOUND_HINT,
+	ADD_AXIS_BLOCKED_HINT,
 	MAX_READABLE_AXES,
+	NO_SERIES_KEYS_HINT,
 	SAME_UNIT_LABEL_HINT,
 	TOO_MANY_AXES_HINT,
 } from './options';
 import {
 	describeSeries,
 	hasUnlabelledSameUnit,
+	listPrimarySeries,
 	newAxisId,
 	primaryAxisName,
 	secondaryAxisName,
@@ -57,21 +59,22 @@ function AxisCardList({
 }: AxisCardListProps): JSX.Element {
 	const hasSecondary = axes.length > 0;
 	const hasTooManyAxes = axes.length + 1 > MAX_READABLE_AXES;
-	const bound = new Set(axes.flatMap((axis) => axis.series));
-	const primarySeries = valueColumnKeys.filter((key) => !bound.has(key));
-	const isEverySeriesBound =
-		valueColumnKeys.length > 0 && primarySeries.length === 0;
+	const primarySeries = listPrimarySeries(valueColumnKeys, axes);
 
-	const help = isEverySeriesBound
-		? ALL_SERIES_BOUND_HINT
-		: hasTooManyAxes
-			? TOO_MANY_AXES_HINT
-			: hasUnlabelledSameUnit([
-						{ unit: primaryUnit, label: primary?.label },
-						...axes,
-				  ])
-				? SAME_UNIT_LABEL_HINT
+	const addBlockedHint =
+		valueColumnKeys.length === 0
+			? NO_SERIES_KEYS_HINT
+			: primarySeries.length <= 1
+				? ADD_AXIS_BLOCKED_HINT
 				: undefined;
+	const axesHint = hasTooManyAxes
+		? TOO_MANY_AXES_HINT
+		: hasUnlabelledSameUnit([
+					{ unit: primaryUnit, label: primary?.label },
+					...axes,
+			  ])
+			? SAME_UNIT_LABEL_HINT
+			: undefined;
 
 	const addAxis = useCallback((): void => {
 		const id = newAxisId();
@@ -98,7 +101,14 @@ function AxisCardList({
 	return (
 		<ConfigField
 			label={hasSecondary ? 'Y axes' : 'Secondary axes'}
-			help={help}
+			help={
+				(addBlockedHint || axesHint) && (
+					<>
+						{addBlockedHint && <div>{addBlockedHint}</div>}
+						{axesHint && <div>{axesHint}</div>}
+					</>
+				)
+			}
 			changed={changed}
 			onReset={onReset}
 		>
@@ -142,7 +152,7 @@ function AxisCardList({
 					color="secondary"
 					prefix={<Plus size={14} />}
 					testId="panel-editor-v2-add-axis"
-					disabled={isEverySeriesBound}
+					disabled={Boolean(addBlockedHint)}
 					disabledTooltip={undefined}
 					onClick={addAxis}
 				>

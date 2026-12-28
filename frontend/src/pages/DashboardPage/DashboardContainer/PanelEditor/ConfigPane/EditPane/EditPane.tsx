@@ -20,6 +20,8 @@ interface EditPaneProps {
 	/** Whether Back has edits to lose, so asks first. */
 	isChanged: boolean;
 	discardMessage: string;
+	/** Why it can't be saved yet; unset lets it. */
+	saveBlockedReason?: string;
 	onSave: () => void;
 	onDiscard: () => void;
 	children: ReactNode;
@@ -32,6 +34,7 @@ function EditPane({
 	marker,
 	isChanged,
 	discardMessage,
+	saveBlockedReason,
 	onSave,
 	onDiscard,
 	children,
@@ -120,6 +123,8 @@ function EditPane({
 					color="primary"
 					width="100%"
 					testId={`${testId}-save`}
+					disabled={Boolean(saveBlockedReason)}
+					disabledTooltip={saveBlockedReason}
 					onClick={onSave}
 				>
 					Save

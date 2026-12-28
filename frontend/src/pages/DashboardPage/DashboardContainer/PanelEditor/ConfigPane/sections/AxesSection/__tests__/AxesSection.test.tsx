@@ -10,7 +10,11 @@ import {
 } from 'tests/test-utils';
 
 import AxesSection from '../AxesSection';
-import { ALL_SERIES_BOUND_HINT, SAME_UNIT_LABEL_HINT } from '../options';
+import {
+	ADD_AXIS_BLOCKED_HINT,
+	NO_SERIES_KEYS_HINT,
+	SAME_UNIT_LABEL_HINT,
+} from '../options';
 
 type AxesSectionProps = ComponentProps<typeof AxesSection>;
 
@@ -146,7 +150,7 @@ describe('AxesSection', () => {
 		const onEditAxis = jest.fn() as jest.MockedFunction<(id: string) => void>;
 		const { user, onChange } = setup(
 			{ secondary: true },
-			{ value: {}, onEditAxis },
+			{ value: {}, valueColumnKeys: ['A', 'B'], onEditAxis },
 		);
 		expect(screen.queryByTestId('primary-axis-view-0')).not.toBeInTheDocument();
 
@@ -221,12 +225,24 @@ describe('AxesSection', () => {
 	});
 
 	it.each([
-		{ name: 'every series is bound', keys: ['A'], disabled: true },
-		{ name: 'the primary axis has a series', keys: ['A', 'B'], disabled: false },
-		{ name: 'the series keys are unknown', keys: [], disabled: false },
+		{
+			name: 'the primary axis has no series',
+			keys: ['A'],
+			reason: ADD_AXIS_BLOCKED_HINT,
+		},
+		{
+			name: 'the primary axis is down to its last series',
+			keys: ['A', 'B'],
+			reason: ADD_AXIS_BLOCKED_HINT,
+		},
+		{
+			name: 'the series keys are unknown',
+			keys: [],
+			reason: NO_SERIES_KEYS_HINT,
+		},
 	])(
-		'add axis is disabled: $disabled when $name',
-		async ({ keys, disabled }) => {
+		'blocks adding an axis and says why when $name',
+		async ({ keys, reason }) => {
 			const { user, onChange } = setup(
 				{ secondary: true },
 				{
@@ -237,12 +253,25 @@ describe('AxesSection', () => {
 
 			await user.click(screen.getByTestId('panel-editor-v2-add-axis'));
 
-			expect(onChange).toHaveBeenCalledTimes(disabled ? 0 : 1);
-			expect(screen.queryAllByText(ALL_SERIES_BOUND_HINT)).toHaveLength(
-				disabled ? 1 : 0,
-			);
+			expect(onChange).not.toHaveBeenCalled();
+			expect(screen.getAllByText(reason).length).toBeGreaterThan(0);
 		},
 	);
+
+	it('adds an axis while the primary axis has a series to spare', async () => {
+		const { user, onChange } = setup(
+			{ secondary: true },
+			{
+				value: { secondary: [secondaryAxisOf({ id: 'a', series: ['A'] })] },
+				valueColumnKeys: ['A', 'B', 'C'],
+			},
+		);
+
+		expect(screen.queryByText(ADD_AXIS_BLOCKED_HINT)).not.toBeInTheDocument();
+		await user.click(screen.getByTestId('panel-editor-v2-add-axis'));
+
+		expect(onChange).toHaveBeenCalledTimes(1);
+	});
 
 	it('asks for labels when two axes share a unit', () => {
 		setup(

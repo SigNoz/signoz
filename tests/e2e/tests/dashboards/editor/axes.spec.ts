@@ -1,5 +1,6 @@
 import {
 	expect,
+	metricsQueries,
 	PanelKind,
 	PATH,
 	QueryRange,
@@ -28,12 +29,13 @@ test.describe('Dashboards — editor axes', () => {
 		config,
 	}) => {
 		await queryRange.respond(SERIES);
-		// Both series come from query A and move to the secondary axis; the
-		// threshold keeps the primary axis drawn.
+		// Both series come from query A and move to the secondary axis; query B stays on
+		// the primary axis without data, so the threshold keeps that axis drawn.
 		const id = await dashboards.seedAndEdit(
 			singlePanelDashboard({
 				kind: PanelKind.TimeSeries,
 				pluginSpec: { thresholds: [{ value: 50, color: '#F1575F' }] },
+				query: metricsQueries(['A', 'B']),
 			}),
 			SINGLE_PANEL_ID,
 		);
@@ -42,6 +44,7 @@ test.describe('Dashboards — editor axes', () => {
 		await config.axes.addButton().click();
 		const axis = config.axes.row(0);
 		await expect(config.axes.pane()).toBeVisible();
+		await expect(config.axes.save()).toHaveAttribute('aria-disabled', 'true');
 		await axis.label().fill('Latency');
 		await axis.softMax().fill('95');
 		await axis.pickSeries('A');

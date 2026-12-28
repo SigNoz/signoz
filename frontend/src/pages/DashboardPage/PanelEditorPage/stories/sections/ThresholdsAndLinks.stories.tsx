@@ -59,6 +59,7 @@ export const ThresholdColorOpen: Story = {
 
 /** A threshold placed on a secondary axis, picked from the axes the panel draws. */
 export const ThresholdSecondaryAxis: Story = {
+	args: { panel: 'error-rate', errorRateQueries: 3 },
 	play: pickSecondaryThresholdAxis,
 };
 

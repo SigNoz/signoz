@@ -93,11 +93,12 @@ export const TOO_MANY_AXES_HINT = `More than ${MAX_READABLE_AXES} axes squeeze t
 export const SAME_UNIT_LABEL_HINT =
 	'Two axes share a unit; give each a label so the chart tells them apart.';
 
-export const ALL_SERIES_BOUND_HINT =
-	'Every series is already on an axis. Add a query or free up a series to add another.';
+export const LAST_PRIMARY_SERIES_HINT =
+	'The primary axis needs at least one series.';
 
-export const NO_SERIES_HINT =
-	'Pick the series to draw on this axis. Until then it shows only if a threshold uses it.';
+export const ADD_AXIS_BLOCKED_HINT = `${LAST_PRIMARY_SERIES_HINT} Add and run another query, or free up a series, to add an axis.`;
+
+export const NO_SERIES_HINT = 'Pick at least one series to save this axis.';
 
 export const NO_SERIES_KEYS_HINT =
 	'Series keys are known once the query runs; a ClickHouse SQL query cannot list them here.';

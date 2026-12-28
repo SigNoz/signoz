@@ -33,6 +33,10 @@ export interface BuilderQuerySpec {
 
 export type QueryPlugin =
 	| { kind: 'signoz/BuilderQuery'; spec: BuilderQuerySpec }
+	| {
+			kind: 'signoz/CompositeQuery';
+			spec: { queries: { type: 'builder_query'; spec: BuilderQuerySpec }[] };
+	  }
 	| { kind: 'signoz/PromQLQuery'; spec: { name: string; query: string } }
 	| { kind: 'signoz/ClickHouseSQL'; spec: { name: string; query: string } };
 
