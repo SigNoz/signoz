@@ -72,6 +72,14 @@ const formatSingleValue = (v: string | number | boolean): string => {
 };
 
 /**
+ * Quotes text as a filter expression string literal, escaping backslashes and
+ * single quotes so the text round-trips exactly. Unlike formatValueForExpression,
+ * it never treats the text as already quoted or as a variable.
+ */
+export const formatStringLiteralForExpression = (value: string): string =>
+	`'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+
+/**
  * Format a value for the expression string
  * @param value - The value to format
  * @param operator - The operator being used (to determine if array is needed)

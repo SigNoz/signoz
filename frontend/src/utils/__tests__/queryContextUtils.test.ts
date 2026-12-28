@@ -393,6 +393,15 @@ describe('extractQueryPairs', () => {
 		).toStrictEqual(['service.name']);
 	});
 
+	it('does not turn the templates of a pattern() call into pairs', () => {
+		expect(extractQueryPairs("pattern('a <*>', 'b')")).toStrictEqual([]);
+		expect(
+			extractQueryPairs("pattern(a) AND service.name = 'api'").map(
+				(pair) => pair.key,
+			),
+		).toStrictEqual(['service.name']);
+	});
+
 	it('should treat lowercase exists as non-value operator', () => {
 		const input = 'body exists service.name contains "test"';
 		const result = extractQueryPairs(input);
@@ -838,7 +847,7 @@ describe('getQueryContextAtCursor - partial operator', () => {
 describe('getQueryContextAtCursor - function context', () => {
 	// Each function keyword gets its own lexer token, and every one has to be
 	// registered as a function token for the editor to offer the function list.
-	it.each(['has', 'hasAny', 'hasAll', 'hasToken', 'search'])(
+	it.each(['has', 'hasAny', 'hasAll', 'hasToken', 'search', 'pattern('])(
 		'resolves %s to function context',
 		(functionName) => {
 			const ctx = getQueryContextAtCursor(functionName, functionName.length);

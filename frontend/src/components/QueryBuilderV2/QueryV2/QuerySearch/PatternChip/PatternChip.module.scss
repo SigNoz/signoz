@@ -1,0 +1,18 @@
+.patternChip {
+	display: inline-flex;
+	max-width: min(420px, 100%);
+	padding: 0 var(--spacing-3);
+	border-radius: 2px;
+	background: var(--l3-background);
+	color: var(--l2-foreground);
+	line-height: 24px;
+	vertical-align: middle;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.template {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}

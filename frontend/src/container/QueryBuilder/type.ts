@@ -14,4 +14,7 @@ export type QueryProps = {
 	hasTraceOperator?: boolean;
 	signalSource?: string;
 	isMultiQueryAllowed?: boolean;
-} & Pick<QueryBuilderProps, 'fieldsConfig' | 'allowedDataSources'>;
+} & Pick<
+	QueryBuilderProps,
+	'fieldsConfig' | 'allowedDataSources' | 'filterKeyContext'
+>;

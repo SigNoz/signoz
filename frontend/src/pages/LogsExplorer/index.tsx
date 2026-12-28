@@ -10,31 +10,21 @@ import { useSignalFieldApis } from 'components/QuickFilters/hooks/useSignalField
 import { QuickFiltersSource } from 'components/QuickFilters/types';
 import WarningPopover from 'components/WarningPopover/WarningPopover';
 import { LOCALSTORAGE } from 'constants/localStorage';
-import { PANEL_TYPES } from 'constants/queryBuilder';
 import { useExplorerAssistantContext } from 'container/AIAssistant/pageContext/hooks/useExplorerAssistantContext';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import { usePageActions } from 'container/AIAssistant/pageActions/usePageActions';
 import LogExplorerQuerySection from 'container/LogExplorerQuerySection';
 import LogsExplorerViewsContainer from 'container/LogsExplorerViews';
+import LogsPatternsView from 'container/LogsPatternsView/LogsPatternsView';
 import LeftToolbarActions from 'container/QueryBuilder/components/ToolbarActions/LeftToolbarActions';
 import RightToolbarActions from 'container/QueryBuilder/components/ToolbarActions/RightToolbarActions';
 import Toolbar from 'container/Toolbar/Toolbar';
-import { useGetPanelTypesQueryParam } from 'hooks/queryBuilder/useGetPanelTypesQueryParam';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import {
-	ICurrentQueryData,
-	useHandleExplorerTabChange,
-} from 'hooks/useHandleExplorerTabChange';
 import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
-import { defaultTo, isEmpty, isNull } from 'lodash-es';
+import { isEmpty, isNull } from 'lodash-es';
 import ErrorBoundaryFallback from 'pages/ErrorBoundaryFallback/ErrorBoundaryFallback';
 import { EventSourceProvider } from 'providers/EventSource';
 import { Warning } from 'types/api';
-import { DataSource } from 'types/common/queryBuilder';
-import {
-	explorerViewToPanelType,
-	panelTypeToExplorerView,
-} from 'utils/explorerUtils';
 
 import {
 	logsAddFilterAction,
@@ -42,6 +32,7 @@ import {
 	logsRunQueryAction,
 	logsSaveViewAction,
 } from './aiActions';
+import { useLogsExplorerView } from './useLogsExplorerView';
 import { ExplorerViews } from './utils';
 
 import './LogsExplorer.styles.scss';
@@ -50,10 +41,7 @@ function LogsExplorer(): JSX.Element {
 	const [showLiveLogs, setShowLiveLogs] = useState<boolean>(false);
 	useAssistantContext({ isLiveMode: showLiveLogs });
 
-	// Get panel type from URL
-	const panelTypesFromUrl = useGetPanelTypesQueryParam(PANEL_TYPES.LIST);
-
-	const selectedView = panelTypeToExplorerView[panelTypesFromUrl];
+	const { selectedView, handleChangeSelectedView } = useLogsExplorerView();
 
 	useEffect(() => {
 		if (selectedView !== ExplorerViews.LIST) {
@@ -73,7 +61,6 @@ function LogsExplorer(): JSX.Element {
 
 	const {
 		handleRunQuery,
-		handleSetConfig,
 		currentQuery,
 		handleSetQueryData,
 		redirectWithQueryBuilderData,
@@ -81,8 +68,6 @@ function LogsExplorer(): JSX.Element {
 	useExplorerAssistantContext(SavedviewtypesSourceDTO.logs, {
 		enabled: !showLiveLogs,
 	});
-
-	const { handleExplorerTabChange } = useHandleExplorerTabChange();
 
 	const quickFilterFieldApis = useSignalFieldApis();
 
@@ -116,20 +101,6 @@ function LogsExplorer(): JSX.Element {
 	}, [queryClient]);
 
 	const [warning, setWarning] = useState<Warning | undefined>();
-
-	const handleChangeSelectedView = useCallback(
-		(view: ExplorerViews, querySearchParameters?: ICurrentQueryData): void => {
-			const nextPanelType = defaultTo(
-				explorerViewToPanelType[view],
-				PANEL_TYPES.LIST,
-			);
-
-			handleSetConfig(nextPanelType, DataSource.LOGS);
-
-			handleExplorerTabChange(nextPanelType, querySearchParameters);
-		},
-		[handleSetConfig, handleExplorerTabChange],
-	);
 
 	// ─── AI Assistant page actions (only when license feature is on) ───────────
 	const aiActions = useMemo(
@@ -214,6 +185,13 @@ function LogsExplorer(): JSX.Element {
 				show: false,
 				key: 'clickhouse',
 			},
+			patterns: {
+				name: 'patterns',
+				label: 'Patterns',
+				disabled: false,
+				show: true,
+				key: 'patterns',
+			},
 		}),
 		[],
 	);
@@ -278,6 +256,13 @@ function LogsExplorer(): JSX.Element {
 							<div className="logs-explorer-views">
 								{isCancelled ? (
 									<QueryCancelledPlaceholder subText='Click "Run Query" to load logs.' />
+								) : selectedView === ExplorerViews.PATTERNS && !showLiveLogs ? (
+									<LogsPatternsView
+										queryKeyRef={listQueryKeyRef}
+										handleChangeSelectedView={handleChangeSelectedView}
+										setIsLoadingQueries={setIsLoadingQueries}
+										setWarning={setWarning}
+									/>
 								) : (
 									<LogsExplorerViewsContainer
 										listQueryKeyRef={listQueryKeyRef}
