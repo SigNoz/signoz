@@ -459,6 +459,23 @@ describe('UPlotConfigBuilder', () => {
 		expect(config.plugins).toContain(plugin);
 	});
 
+	it('leaves room for the first x label once no left axis is on screen', () => {
+		const left = new UPlotConfigBuilder({ id: 'widget-123' }).getConfig()
+			.padding?.[3];
+		const chart = new uPlot(
+			{ width: 0, height: 0, series: [] },
+			[[]],
+			document.createElement('div'),
+		);
+		const sizeWith = (hasLeftAxis: boolean): unknown =>
+			typeof left === 'function'
+				? left(chart, 3, [false, true, true, hasLeftAxis], 0)
+				: left;
+
+		expect(sizeWith(true)).toBe(8);
+		expect(sizeWith(false)).toBe(28);
+	});
+
 	it('sets padding, legend, focus, select, tzDate, bands and includes them in config', () => {
 		const tzDate = (ts: number): Date => new Date(ts);
 		const builder = new UPlotConfigBuilder({ id: 'widget-123' });
