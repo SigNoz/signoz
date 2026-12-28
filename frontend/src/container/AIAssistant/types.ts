@@ -17,6 +17,7 @@ import type {
 	CreateThreadInputV2DTO,
 	ErrorCodeDTO,
 	FeedbackRatingDTO,
+	InputModeDTO,
 	ManualReferenceDTO,
 	MessageActionDTO,
 	MessageContextV2DTO,
@@ -227,8 +228,51 @@ export interface ConversationStreamState {
 	isCompacting: boolean;
 }
 
+export type BuildMessageContext = (
+	mentions?: ManualReferenceDTO[],
+) => MessageContextV2DTO | undefined;
+
 /** A change to a thread's inputs; `send` starts a message that did not run. */
 export type ThreadInputAction =
 	| { action: 'create'; input: CreateThreadInputV2DTO }
 	| { action: 'edit'; input: ThreadInputDTO; content: string }
 	| { action: 'remove' | 'send'; input: ThreadInputDTO };
+
+export interface UseThreadInputsReturn {
+	items: ThreadInputDTO[];
+	/** False until the thread's first read lands, while `items` is empty. */
+	isLoaded: boolean;
+	/** The first read of an idle chat is on its way, so messages may be waiting. */
+	isChecking: boolean;
+	canSubmit: boolean;
+	isSaving: boolean;
+	error: string | null;
+	submit: (
+		mode: InputModeDTO,
+		content: string,
+		mentions?: ManualReferenceDTO[],
+	) => Promise<boolean>;
+	edit: (input: ThreadInputDTO, content: string) => Promise<boolean>;
+	remove: (input: ThreadInputDTO) => Promise<boolean>;
+	send: (input: ThreadInputDTO) => Promise<boolean>;
+}
+
+/** A waiting message being edited in the composer. */
+export interface FollowUpEdit {
+	inputId: string;
+	text: string;
+	isSaving: boolean;
+	setText: (text: string) => void;
+	save: () => Promise<void>;
+	cancel: () => void;
+}
+
+export interface UseFollowUpEditReturn {
+	editing: FollowUpEdit | null;
+	start: (input: ThreadInputDTO) => void;
+}
+
+export interface UseSendFollowUpReturn {
+	sendFollowUp: (text: string) => Promise<boolean>;
+	disabledReason: string | null;
+}
