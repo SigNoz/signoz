@@ -3938,6 +3938,46 @@ export interface DashboardtypesSpanGapsDTO {
 	fillOnlyBelow?: boolean;
 }
 
+/**
+ * The fill opacity from 0 (transparent) to 1 (opaque). Omit to inherit the panel.
+ */
+export type DashboardtypesAreaQueryAppearanceDTOFillOpacity = DashboardtypesFillOpacityDTO | null;
+
+export interface DashboardtypesAreaQueryAppearanceDTO {
+	/**
+	 * @description The fill under the line: solid or gradient. Omit to inherit the panel.
+	 */
+	fillMode?: DashboardtypesAreaFillModeDTO;
+	/**
+	 * @description The fill opacity from 0 (transparent) to 1 (opaque). Omit to inherit the panel.
+	 */
+	fillOpacity?: DashboardtypesAreaQueryAppearanceDTOFillOpacity;
+	/**
+	 * @description How points are joined: linear, spline, step_after or step_before. Omit to inherit the panel; a stacked series always does.
+	 */
+	lineInterpolation?: DashboardtypesLineInterpolationDTO;
+	/**
+	 * @description The line stroke: solid or dashed. Omit to inherit the panel.
+	 */
+	lineStyle?: DashboardtypesLineStyleDTO;
+	/**
+	 * @type boolean,null
+	 * @description Whether each data point is marked on the line. Omit to inherit the panel.
+	 */
+	showPoints?: boolean | null;
+	/**
+	 * @description Whether lines connect across missing points. Omit to inherit the panel; a stacked series always does.
+	 */
+	spanGaps?: DashboardtypesSpanGapsDTO;
+}
+
+/**
+ * Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel; a key the query no longer produces is ignored.
+ */
+export type DashboardtypesAreaChartAppearanceDTOQueries = {
+	[key: string]: DashboardtypesAreaQueryAppearanceDTO;
+};
+
 export interface DashboardtypesAreaChartAppearanceDTO {
 	/**
 	 * @description The fill under each line: solid (default) or gradient.
@@ -3956,6 +3996,11 @@ export interface DashboardtypesAreaChartAppearanceDTO {
 	 */
 	lineStyle?: DashboardtypesLineStyleDTO;
 	/**
+	 * @type object
+	 * @description Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel; a key the query no longer produces is ignored.
+	 */
+	queries?: DashboardtypesAreaChartAppearanceDTOQueries;
+	/**
 	 * @type boolean
 	 * @description Whether each data point is marked on the line.
 	 */
@@ -3964,17 +4009,6 @@ export interface DashboardtypesAreaChartAppearanceDTO {
 	 * @description Whether lines connect across missing points.
 	 */
 	spanGaps?: DashboardtypesSpanGapsDTO;
-}
-
-export interface DashboardtypesAxisChartAppearanceDTO {
-	/**
-	 * @description How points are joined: linear, spline, step_after or step_before. Omit to inherit the panel.
-	 */
-	lineInterpolation?: DashboardtypesLineInterpolationDTO;
-	/**
-	 * @description The line stroke: solid or dashed. Omit to inherit the panel.
-	 */
-	lineStyle?: DashboardtypesLineStyleDTO;
 }
 
 export enum DashboardtypesPrecisionOptionDTO {
@@ -3995,10 +4029,6 @@ export enum DashboardtypesStackModeDTO {
 	percent = 'percent',
 }
 export interface DashboardtypesSecondaryAxisDTO {
-	/**
-	 * @description Set fields override the panel's chartAppearance for every series on this axis. Omit to inherit the panel. Bar ignores it.
-	 */
-	chartAppearance?: DashboardtypesAxisChartAppearanceDTO;
 	/**
 	 * @description Decimal places for ticks, tooltip and legend values on this axis: 0, 1, 2, 3, 4 or full. Omit to inherit the panel.
 	 */
@@ -4810,6 +4840,37 @@ export enum DashboardtypesFillModeDTO {
 	gradient = 'gradient',
 	none = 'none',
 }
+export interface DashboardtypesTimeSeriesQueryAppearanceDTO {
+	/**
+	 * @description The fill under the line: none, solid or gradient. Omit to inherit the panel.
+	 */
+	fillMode?: DashboardtypesFillModeDTO;
+	/**
+	 * @description How points are joined: linear, spline, step_after or step_before. Omit to inherit the panel.
+	 */
+	lineInterpolation?: DashboardtypesLineInterpolationDTO;
+	/**
+	 * @description The line stroke: solid or dashed. Omit to inherit the panel.
+	 */
+	lineStyle?: DashboardtypesLineStyleDTO;
+	/**
+	 * @type boolean,null
+	 * @description Whether each data point is marked on the line. Omit to inherit the panel.
+	 */
+	showPoints?: boolean | null;
+	/**
+	 * @description Whether lines connect across missing points. Omit to inherit the panel.
+	 */
+	spanGaps?: DashboardtypesSpanGapsDTO;
+}
+
+/**
+ * Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel; a key the query no longer produces is ignored.
+ */
+export type DashboardtypesTimeSeriesChartAppearanceDTOQueries = {
+	[key: string]: DashboardtypesTimeSeriesQueryAppearanceDTO;
+};
+
 export interface DashboardtypesTimeSeriesChartAppearanceDTO {
 	/**
 	 * @description The fill under each line: none (default), solid or gradient.
@@ -4823,6 +4884,11 @@ export interface DashboardtypesTimeSeriesChartAppearanceDTO {
 	 * @description The line stroke: solid (default) or dashed.
 	 */
 	lineStyle?: DashboardtypesLineStyleDTO;
+	/**
+	 * @type object
+	 * @description Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel; a key the query no longer produces is ignored.
+	 */
+	queries?: DashboardtypesTimeSeriesChartAppearanceDTOQueries;
 	/**
 	 * @type boolean
 	 * @description Whether each data point is marked on the line.

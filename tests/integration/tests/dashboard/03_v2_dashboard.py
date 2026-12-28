@@ -2266,11 +2266,11 @@ def test_dashboard_v2_rejects_explicit_empty_enum(
         ({"axes": {"side": ""}}, 'invalid axis side "": must be `left` or `right`'),
         ({"axes": {"secondary": [{"id": "a", "side": ""}]}}, 'invalid secondary axis side "": must be `right` or `left`'),
         (
-            {"axes": {"secondary": [{"id": "a", "chartAppearance": {"lineStyle": ""}}]}},
+            {"chartAppearance": {"queries": {"A": {"lineStyle": ""}}}},
             'invalid line style "": must be `solid` or `dashed`',
         ),
         (
-            {"axes": {"secondary": [{"id": "a", "chartAppearance": {"lineInterpolation": ""}}]}},
+            {"chartAppearance": {"queries": {"A": {"lineInterpolation": ""}}}},
             'invalid line interpolation "": must be `linear`, `spline`, `step_after`, or `step_before`',
         ),
     ],
@@ -2365,6 +2365,7 @@ def test_dashboard_v2_secondary_axes_round_trip(
                             "plugin": {
                                 "kind": "signoz/TimeSeriesPanel",
                                 "spec": {
+                                    "chartAppearance": {"queries": {"A": {"lineStyle": "dashed", "showPoints": False}, "B": {}}},
                                     "axes": {
                                         "softMin": 0,
                                         "secondary": [
@@ -2373,7 +2374,6 @@ def test_dashboard_v2_secondary_axes_round_trip(
                                                 "unit": "ms",
                                                 "softMax": 1000,
                                                 "series": ["B", "C.p99(duration_ms)"],
-                                                "chartAppearance": {"lineStyle": "dashed"},
                                             },
                                             {
                                                 "id": "pct",
@@ -2382,7 +2382,6 @@ def test_dashboard_v2_secondary_axes_round_trip(
                                                 "softMin": None,
                                                 "isLogScale": True,
                                                 "series": [],
-                                                "chartAppearance": {},
                                             },
                                             {"id": "bare"},
                                         ],
@@ -2434,6 +2433,8 @@ def test_dashboard_v2_secondary_axes_round_trip(
         panels = response.json()["data"]["spec"]["panels"]
         ts = panels["ts"]["spec"]["plugin"]["spec"]
 
+        assert ts["chartAppearance"]["queries"] == {"A": {"lineStyle": "dashed", "showPoints": False}, "B": {}}
+        assert "queries" not in panels["area"]["spec"]["plugin"]["spec"]["chartAppearance"]
         assert ts["axes"] == {
             "softMin": 0,
             "softMax": None,
@@ -2451,7 +2452,6 @@ def test_dashboard_v2_secondary_axes_round_trip(
                     "isLogScale": False,
                     "stack": "none",
                     "series": ["B", "C.p99(duration_ms)"],
-                    "chartAppearance": {"lineStyle": "dashed"},
                 },
                 {
                     "id": "pct",
@@ -2463,7 +2463,6 @@ def test_dashboard_v2_secondary_axes_round_trip(
                     "isLogScale": True,
                     "stack": "none",
                     "series": [],
-                    "chartAppearance": {},
                 },
                 {
                     "id": "bare",
