@@ -16456,10 +16456,14 @@ paths:
         - logs-field:read
         - traces-field:read
         - metrics-field:read
+        - audit-logs-field:read
+        - meter-metrics-field:read
       - tokenizer:
         - logs-field:read
         - traces-field:read
         - metrics-field:read
+        - audit-logs-field:read
+        - meter-metrics-field:read
       summary: Get field keys
       tags:
       - fields
@@ -16639,10 +16643,14 @@ paths:
         - logs-field:read
         - traces-field:read
         - metrics-field:read
+        - audit-logs-field:read
+        - meter-metrics-field:read
       - tokenizer:
         - logs-field:read
         - traces-field:read
         - metrics-field:read
+        - audit-logs-field:read
+        - meter-metrics-field:read
       summary: Get field values
       tags:
       - fields
