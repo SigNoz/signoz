@@ -1,6 +1,7 @@
 package logpipelinetypes
 
 var registeredOperators = []Operator{
+	operatorGrok{},
 	operatorRegex{},
 	operatorJSON{},
 	operatorTrace{},

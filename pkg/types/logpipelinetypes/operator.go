@@ -10,6 +10,7 @@ import (
 )
 
 var (
+	OperatorKindGrok     = OperatorKind{valuer.NewString("grok")}
 	OperatorKindRegex    = OperatorKind{valuer.NewString("regex")}
 	OperatorKindJSON     = OperatorKind{valuer.NewString("json")}
 	OperatorKindTrace    = OperatorKind{valuer.NewString("trace")}

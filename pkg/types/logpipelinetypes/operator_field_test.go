@@ -63,27 +63,63 @@ func TestValidateFieldOrContext(t *testing.T) {
 	}
 }
 
-func TestPatternValidate(t *testing.T) {
+func TestRegexValidate(t *testing.T) {
 	testCases := []struct {
-		name        string
-		pattern     Pattern
-		patternType PatternType
-		errMsg      string
+		name   string
+		regex  Regex
+		errMsg string
 	}{
-		{name: "Regex", pattern: `^(?P<level>\w+)$`, patternType: PatternTypeRegex},
-		{name: "RegexEmpty", pattern: "", patternType: PatternTypeRegex, errMsg: "is required"},
-		{name: "RegexUnclosed", pattern: "(?P<a>", patternType: PatternTypeRegex, errMsg: "missing closing )"},
-		{name: "RegexNoGroup", pattern: `^\w+$`, patternType: PatternTypeRegex, errMsg: "must have at least one named capture group"},
-		{name: "RegexUnnamedGroup", pattern: `^(\w+)$`, patternType: PatternTypeRegex, errMsg: "must have at least one named capture group"},
-		{name: "Grok", pattern: "%{IP:client} %{WORD:method}", patternType: PatternTypeGrok},
-		{name: "GrokEmpty", pattern: "", patternType: PatternTypeGrok, errMsg: "is required"},
-		{name: "GrokUnknownPatternName", pattern: "%{NOPE:x}", patternType: PatternTypeGrok, errMsg: "NOPE"},
-		{name: "GrokInvalidRegex", pattern: "%{IP:client} (", patternType: PatternTypeGrok, errMsg: "missing closing )"},
+		{name: "Valid", regex: `^(?P<level>\w+)$`},
+		{name: "Empty", regex: "", errMsg: "is required"},
+		{name: "Unclosed", regex: "(?P<a>", errMsg: "missing closing )"},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			err := testCase.pattern.Validate(testCase.patternType)
+			err := testCase.regex.Validate()
+			if testCase.errMsg == "" {
+				assert.NoError(t, err)
+				return
+			}
+			assert.ErrorContains(t, err, testCase.errMsg)
+		})
+	}
+}
+
+func TestRegexNamedGroups(t *testing.T) {
+	testCases := []struct {
+		name  string
+		regex Regex
+		want  int
+	}{
+		{name: "None", regex: `^\w+$`, want: 0},
+		{name: "UnnamedOnly", regex: `^(\w+)$`, want: 0},
+		{name: "Two", regex: `^(?P<a>\w+) (\d) (?P<b>.*)$`, want: 2},
+		{name: "Invalid", regex: "(", want: 0},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			assert.Equal(t, testCase.want, testCase.regex.NamedGroups())
+		})
+	}
+}
+
+func TestGrokPatternValidate(t *testing.T) {
+	testCases := []struct {
+		name    string
+		pattern GrokPattern
+		errMsg  string
+	}{
+		{name: "Valid", pattern: "%{IP:client} %{WORD:method}"},
+		{name: "Empty", pattern: "", errMsg: "is required"},
+		{name: "UnknownPatternName", pattern: "%{NOPE:x}", errMsg: "NOPE"},
+		{name: "InvalidRegex", pattern: "%{IP:client} (", errMsg: "missing closing )"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			err := testCase.pattern.Validate()
 			if testCase.errMsg == "" {
 				assert.NoError(t, err)
 				return

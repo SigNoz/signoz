@@ -1,0 +1,37 @@
+package logpipelinetypes
+
+import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+
+type GrokSpec struct {
+	Pattern   GrokPattern                      `json:"pattern" required:"true" description:"The grok pattern. Each named capture becomes a field."`
+	ParseFrom telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to parse; with an empty name, the whole context."`
+	ParseTo   telemetrytypes.TelemetryFieldKey `json:"parseTo" required:"true" description:"The field the captures are written under; with an empty name, the whole context."`
+}
+
+func (spec GrokSpec) Validate() error {
+	if err := spec.Pattern.Validate(); err != nil {
+		return withPath("pattern", err)
+	}
+	if err := validateFieldOrContext("parseFrom", spec.ParseFrom); err != nil {
+		return err
+	}
+
+	return validateFieldOrContext("parseTo", spec.ParseTo)
+}
+
+type operatorGrok struct {
+	Kind string   `json:"kind" required:"true" enum:"grok" description:"The kind of operator."`
+	Spec GrokSpec `json:"spec" required:"true" description:"Parses a field with a grok pattern into named fields."`
+}
+
+func (operatorGrok) operatorKind() OperatorKind {
+	return OperatorKindGrok
+}
+
+func (operatorGrok) schemaName() string {
+	return "LogpipelinetypesOperatorGrok"
+}
+
+func (operatorGrok) newSpec() OperatorSpec {
+	return &GrokSpec{}
+}
