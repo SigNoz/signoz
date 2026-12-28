@@ -329,10 +329,11 @@ describe('transformTransactionGroupsToResourcePermissions', () => {
 	it('returns all resources from RESOURCE_ORDER even with empty transaction groups', () => {
 		const result = transformTransactionGroupsToResourcePermissions([]);
 
-		expect(result).toHaveLength(25);
+		expect(result).toHaveLength(30);
 		expect(result.map((r) => r.resourceKind)).toStrictEqual([
 			'rule',
 			'factor-api-key',
+			'audit-logs-field',
 			'audit-logs',
 			'auth-domain',
 			'cloud-integration',
@@ -340,8 +341,11 @@ describe('transformTransactionGroupsToResourcePermissions', () => {
 			'ingestion-key',
 			'ingestion-limit',
 			'license',
+			'logs-field',
 			'logs',
+			'meter-metrics-field',
 			'meter-metrics',
+			'metrics-field',
 			'metrics',
 			'notification-channel',
 			'organization',
@@ -353,6 +357,7 @@ describe('transformTransactionGroupsToResourcePermissions', () => {
 			'saved-view',
 			'serviceaccount',
 			'subscription',
+			'traces-field',
 			'traces',
 			'user',
 			'deployment-host',
@@ -436,10 +441,11 @@ describe('createEmptyRolePermissions', () => {
 	it('creates permissions for all resources in RESOURCE_ORDER', () => {
 		const result = createEmptyRolePermissions();
 
-		expect(result).toHaveLength(25);
+		expect(result).toHaveLength(30);
 		expect(result.map((r) => r.resourceKind)).toStrictEqual([
 			'rule',
 			'factor-api-key',
+			'audit-logs-field',
 			'audit-logs',
 			'auth-domain',
 			'cloud-integration',
@@ -447,8 +453,11 @@ describe('createEmptyRolePermissions', () => {
 			'ingestion-key',
 			'ingestion-limit',
 			'license',
+			'logs-field',
 			'logs',
+			'meter-metrics-field',
 			'meter-metrics',
+			'metrics-field',
 			'metrics',
 			'notification-channel',
 			'organization',
@@ -460,6 +469,7 @@ describe('createEmptyRolePermissions', () => {
 			'saved-view',
 			'serviceaccount',
 			'subscription',
+			'traces-field',
 			'traces',
 			'user',
 			'deployment-host',
