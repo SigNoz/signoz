@@ -10,7 +10,7 @@ import {
 	selectDraft,
 	useAIAssistantDraftsStore,
 } from '../../store/useAIAssistantDraftsStore';
-import type { UseThreadInputsReturn } from '../../types';
+import type { UseFollowUpEditReturn, UseThreadInputsReturn } from '../../types';
 import { useFollowUpEdit } from '../useFollowUpEdit';
 
 const queued: ThreadInputDTO = {
@@ -24,7 +24,7 @@ const queued: ThreadInputDTO = {
 const edit = jest.fn() as jest.MockedFunction<UseThreadInputsReturn['edit']>;
 
 function renderEdit(): {
-	result: { current: ReturnType<typeof useFollowUpEdit> };
+	result: { current: UseFollowUpEditReturn };
 	update: (items: ThreadInputDTO[], isLoaded?: boolean) => void;
 } {
 	const { result, rerender } = renderHook(

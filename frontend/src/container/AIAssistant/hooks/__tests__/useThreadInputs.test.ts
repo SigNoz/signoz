@@ -20,7 +20,10 @@ import { holdResponse } from 'tests/holdResponse';
 import { act, renderHook, waitFor } from 'tests/test-utils';
 
 import { useAIAssistantStore } from '../../store/useAIAssistantStore';
-import type { ConversationStreamState } from '../../types';
+import type {
+	ConversationStreamState,
+	UseThreadInputsReturn,
+} from '../../types';
 import { useSendFollowUp } from '../useSendFollowUp';
 import { useThreadInputs } from '../useThreadInputs';
 
@@ -76,7 +79,7 @@ function openChat(running = true): void {
 }
 
 function renderInputs(buildContext?: typeof withPage): {
-	result: { current: ReturnType<typeof useThreadInputs> };
+	result: { current: UseThreadInputsReturn };
 	unmount: () => void;
 } {
 	return renderHook(() => useThreadInputs('chat', false, buildContext), {
