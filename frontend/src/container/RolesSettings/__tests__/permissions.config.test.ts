@@ -2,6 +2,7 @@ import {
 	getResourcePanel,
 	getResourceVerbs,
 	RESOURCE_ORDER,
+	supportsOnlySelected,
 } from '../permissions.config';
 
 describe('ingestion permissions in the roles editor', () => {
@@ -87,6 +88,21 @@ describe('field permissions in the roles editor', () => {
 		expect(RESOURCE_ORDER).toContain(resource);
 		expect(getResourcePanel(resource).label).toBe(label);
 		expect(getResourceVerbs(resource)).toContain('read');
+	});
+
+	it.each([
+		'logs-field',
+		'traces-field',
+		'metrics-field',
+		'audit-logs-field',
+		'meter-metrics-field',
+	] as const)('does not offer only selected for %s', (resource) => {
+		expect(supportsOnlySelected(resource, 'read')).toBe(false);
+		expect(supportsOnlySelected(resource, 'update')).toBe(false);
+	});
+
+	it('still offers only selected for a resource with instances', () => {
+		expect(supportsOnlySelected('dashboard', 'read')).toBe(true);
 	});
 
 	it('offers only list, read and update for the audit and meter field kinds', () => {

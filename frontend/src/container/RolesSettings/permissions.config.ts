@@ -45,6 +45,7 @@ export interface ResourcePanelConfig {
 	selectorPlaceholder: string;
 	docsAnchor: string;
 	selectorType?: SelectorType;
+	wildcardOnly?: boolean;
 }
 
 /**
@@ -256,6 +257,7 @@ export const RESOURCE_PANELS: Record<AuthZResource, ResourcePanelConfig> = {
 		icon: Logs,
 		selectorPlaceholder: 'Type * to cover all log fields',
 		docsAnchor: 'logs-field',
+		wildcardOnly: true,
 	},
 	'traces-field': {
 		label: 'Trace Fields',
@@ -264,6 +266,7 @@ export const RESOURCE_PANELS: Record<AuthZResource, ResourcePanelConfig> = {
 		icon: DraftingCompass,
 		selectorPlaceholder: 'Type * to cover all trace fields',
 		docsAnchor: 'traces-field',
+		wildcardOnly: true,
 	},
 	'metrics-field': {
 		label: 'Metric Fields',
@@ -271,6 +274,7 @@ export const RESOURCE_PANELS: Record<AuthZResource, ResourcePanelConfig> = {
 		icon: ChartLine,
 		selectorPlaceholder: 'Type * to cover all metric fields',
 		docsAnchor: 'metrics-field',
+		wildcardOnly: true,
 	},
 	'audit-logs-field': {
 		label: 'Audit Log Fields',
@@ -278,6 +282,7 @@ export const RESOURCE_PANELS: Record<AuthZResource, ResourcePanelConfig> = {
 		icon: FileLock,
 		selectorPlaceholder: 'Type * to cover all audit log fields',
 		docsAnchor: 'audit-logs-field',
+		wildcardOnly: true,
 	},
 	'meter-metrics-field': {
 		label: 'Meter Metric Fields',
@@ -285,6 +290,7 @@ export const RESOURCE_PANELS: Record<AuthZResource, ResourcePanelConfig> = {
 		icon: Gauge,
 		selectorPlaceholder: 'Type * to cover all meter metric fields',
 		docsAnchor: 'meter-metrics-field',
+		wildcardOnly: true,
 	},
 	organization: {
 		label: 'Organization',
@@ -349,7 +355,12 @@ export function getResourceType(resource: AuthZResource): CoretypesTypeDTO {
 }
 
 export function supportsOnlySelected(
+	resource: AuthZResource,
 	verb: AuthZVerb,
 ): verb is ObjectScopedVerb {
+	if (getResourcePanel(resource).wildcardOnly) {
+		return false;
+	}
+
 	return OBJECT_SCOPED_VERB_SET.has(verb);
 }
