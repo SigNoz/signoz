@@ -4,6 +4,7 @@ import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
 import { hasSerializedQuery } from 'lib/compositeQuery/serializer';
 import ROUTES from 'constants/routes';
+import { holdResponse } from 'tests/holdResponse';
 import {
 	fireEvent,
 	screen,
@@ -14,11 +15,13 @@ import {
 import { DataSource } from 'types/common/queryBuilder';
 
 import SavedViewsPanel from '../SavedViewsPanel';
+import SavedViewsRestore from '../SavedViewsRestore';
 import { mockSavedViewsApi } from './savedViewsApiMock';
 import {
 	expectUsable,
 	explorerUrl,
 	makeView,
+	queryWith,
 	renderWithExplorerProviders,
 	urlParam,
 	viewUrl,
@@ -92,9 +95,13 @@ describe('SavedViewsPanel list', () => {
 		expect(screen.queryByTestId('saved-views-created-by-others')).toBeNull();
 	});
 
-	it('opens a view from its row', async () => {
+	it('opens a view from its row, leaving its query to be hydrated', async () => {
 		mockSavedViewsApi([mine, alsoMine]);
-		const { history } = renderPanel();
+		const { history } = renderPanel(
+			`${explorerUrl(PATH, {
+				query: queryWith(DataSource.TRACES, 'has_error = false'),
+			})}&keep=me`,
+		);
 
 		await screen.findByTestId('saved-views-list');
 		await waitFor(() => expectUsable(rowName('Slow spans')));
@@ -105,6 +112,37 @@ describe('SavedViewsPanel list', () => {
 				JSON.stringify(alsoMine.id),
 			),
 		);
+		expect(hasSerializedQuery(new URLSearchParams(history.location.search))).toBe(
+			false,
+		);
+		expect(urlParam(history, 'keep')).toBe('me');
+	});
+
+	it('hydrates a clicked view from its row, without waiting for a fetch', async () => {
+		const { held, release } = holdResponse();
+		mockSavedViewsApi([mine, alsoMine], { getHeld: held });
+		const { history } = renderWithExplorerProviders(
+			<>
+				<SavedViewsRestore source={SavedviewtypesSourceDTO.traces} />
+				<SavedViewsPanel
+					source={SavedviewtypesSourceDTO.traces}
+					onClose={jest.fn()}
+				/>
+			</>,
+			explorerUrl(PATH, {}),
+		);
+
+		await screen.findByTestId('saved-views-list');
+		await waitFor(() => expectUsable(rowName('Slow spans')));
+		await userEvent.click(rowName('Slow spans'));
+
+		await waitFor(() =>
+			expect(
+				hasSerializedQuery(new URLSearchParams(history.location.search)) &&
+					urlParam(history, QueryParams.viewKey),
+			).toBe(JSON.stringify(alsoMine.id)),
+		);
+		release();
 	});
 
 	it('links each row to its view in the current time range', async () => {
@@ -130,10 +168,8 @@ describe('SavedViewsPanel list', () => {
 		expect(url.searchParams.get(QueryParams.viewKey)).toBe(
 			JSON.stringify(alsoMine.id),
 		);
-		expect(url.searchParams.get(QueryParams.panelTypes)).toBe(
-			JSON.stringify(alsoMine.spec.panelType),
-		);
-		expect(hasSerializedQuery(url.searchParams)).toBe(true);
+		expect(url.searchParams.has(QueryParams.panelTypes)).toBe(false);
+		expect(hasSerializedQuery(url.searchParams)).toBe(false);
 		expect(url.searchParams.get(QueryParams.relativeTime)).toBe('1h');
 	});
 

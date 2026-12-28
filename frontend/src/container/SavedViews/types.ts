@@ -52,6 +52,7 @@ export interface UseActiveSavedViewResult {
 }
 
 export interface UseSavedViewActionsResult {
+	openView: (view: SavedviewtypesSavedViewDTO) => void;
 	selectView: (view: SavedviewtypesSavedViewDTO) => void;
 	revertView: (view: SavedviewtypesSavedViewDTO) => void;
 	clearView: () => void;
@@ -68,6 +69,15 @@ export interface UseSavedViewActionsResult {
 export interface UseRestoreLastUsedViewArgs {
 	source: SavedviewtypesSourceDTO;
 	selectView: UseSavedViewActionsResult['selectView'];
+}
+
+export interface UseHydrateUrlFromViewKeyArgs {
+	selectView: UseSavedViewActionsResult['selectView'];
+}
+
+export interface UseViewToHydrateReturn {
+	view: SavedviewtypesSavedViewDTO | undefined;
+	isHydrating: boolean;
 }
 
 export type SaveViewModalMode = 'create' | 'saveAsNew' | 'edit';

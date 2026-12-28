@@ -6,6 +6,7 @@ import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { deserialize } from 'lib/compositeQuery/serializer';
+import MockQueryClientProvider from 'providers/test/MockQueryClientProvider';
 import { fromPerses } from 'pages/DashboardPage/DashboardContainer/queryV5/persesQueryAdapters';
 import { QueryBuilderProvider } from 'providers/QueryBuilder';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -205,11 +206,13 @@ const INITIAL_ROUTE = '/dashboard/dash-1';
 const renderHarness = (): void => {
 	window.history.replaceState(null, '', INITIAL_ROUTE);
 	render(
-		<TestRouter initialRoute="/dashboard/dash-1">
-			<QueryBuilderProvider>
-				<Harness />
-			</QueryBuilderProvider>
-		</TestRouter>,
+		<MockQueryClientProvider>
+			<TestRouter initialRoute="/dashboard/dash-1">
+				<QueryBuilderProvider>
+					<Harness />
+				</QueryBuilderProvider>
+			</TestRouter>
+		</MockQueryClientProvider>,
 	);
 };
 
