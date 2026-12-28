@@ -263,6 +263,25 @@ func (q *QueryEnvelope) GetAggregationExpressions() []string {
 	return nil
 }
 
+// GetValueColumnKeys returns the keys of the value columns the query yields, disabled
+// or not: the query name, or queryName.expression when it has several aggregations. A
+// ClickHouse SQL query's columns are named by its SQL instead.
+func (q *QueryEnvelope) GetValueColumnKeys() []string {
+	expressions := q.GetAggregationExpressions()
+	if len(expressions) <= 1 {
+		return []string{q.GetQueryName()}
+	}
+	keys := make([]string, len(expressions))
+	for i, expression := range expressions {
+		keys[i] = q.GetQueryName()
+		// Metric aggregations have no expression and are keyed by the query name alone.
+		if expression != "" {
+			keys[i] += "." + expression
+		}
+	}
+	return keys
+}
+
 // GetFilter returns the filter.
 func (q *QueryEnvelope) GetFilter() *Filter {
 	switch spec := q.Spec.(type) {
