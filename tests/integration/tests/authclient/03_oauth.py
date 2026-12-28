@@ -201,6 +201,51 @@ def test_deny_auth_request(
     assert response.json()["error"]["code"] == "auth_request_not_found"
 
 
+def test_authorize_returns_long_state_unchanged(
+    signoz: types.SigNoz,
+    create_user_admin: types.Operation,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+) -> None:
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, _CLIENT_NAME)["id"])["clientId"]
+    state = "s" * 7000
+    auth_request_id = create_auth_request(signoz, client_id, _REDIRECT_URI, new_pkce_pair()[1], state=state)
+
+    response = requests.delete(
+        signoz.self.host_configs["8080"].get(f"/api/v1/auth_requests/{auth_request_id}"),
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=5,
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert parse_qs(urlparse(response.json()["data"]["redirectURL"]).query)["state"] == [state]
+
+
+def test_authorize_query_too_long(
+    signoz: types.SigNoz,
+    create_user_admin: types.Operation,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+) -> None:
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, _CLIENT_NAME)["id"])["clientId"]
+
+    response = requests.get(
+        signoz.self.host_configs["8080"].get("/oauth/authorize"),
+        params={
+            "response_type": "code",
+            "client_id": client_id,
+            "redirect_uri": _REDIRECT_URI,
+            "code_challenge": new_pkce_pair()[1],
+            "code_challenge_method": "S256",
+            "state": "s" * 9000,
+        },
+        allow_redirects=False,
+        timeout=5,
+    )
+    assert response.status_code == HTTPStatus.REQUEST_URI_TOO_LONG, response.text
+    assert response.json()["error"] == "invalid_request"
+    assert "Location" not in response.headers
+
+
 @pytest.mark.parametrize(
     ("client_name", "redirect_uri"),
     [
