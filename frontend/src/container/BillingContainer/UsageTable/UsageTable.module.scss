@@ -7,48 +7,52 @@
 	--tanstack-table-header-height: 52px;
 	--tanstack-table-header-cell-bg: var(--l2-background);
 	--tanstack-table-header-cell-color: var(--l3-foreground);
-	--tanstack-table-cell-bg: var(--card-background);
 	--tanstack-table-cell-color: var(--l2-foreground);
 	--tanstack-first-column-color: var(--l1-foreground);
-	--tanstack-table-row-hover-bg: var(--l2-background);
+	--tanstack-table-row-even-bg: color-mix(
+		in srgb,
+		var(--l3-background) 40%,
+		transparent
+	);
+	--tanstack-table-row-hover-bg: color-mix(
+		in srgb,
+		var(--l3-background) 80%,
+		transparent
+	);
 	--tanstack-plain-cell-font-size: var(--label-base-400-font-size);
 
 	margin: var(--spacing-4) 0;
 	border: 1px solid var(--l1-border);
 	border-radius: 2px;
+	background: var(--card-background);
 	overflow: hidden;
+}
 
-	// Auto layout sizes columns to their content.
-	:global(table) {
-		table-layout: auto;
-	}
+// Nested under `.usageTable` to outrank the shared table's pointer cursor on rows.
+.usageTable .row {
+	cursor: default;
+}
 
-	// TanStackTable has no variable for cell borders, and its header cells set
-	// `border: none !important`, so the dividers are drawn with an inset shadow.
-	:global(th),
-	:global(tbody tr:not(:last-child) td) {
-		box-shadow: inset 0 -1px 0 var(--l1-border);
-	}
+// Loading placeholders are drawn by the shared table, so they are aligned here.
+.usageTable td:not(:first-child) {
+	text-align: right;
+}
 
-	:global(th) {
-		font-size: var(--uppercase-small-500-font-size);
-		font-weight: var(--uppercase-small-500-font-weight);
-		letter-spacing: 0.48px;
-		text-transform: uppercase;
-	}
+.headerText {
+	display: block;
+	font-size: var(--uppercase-small-500-font-size);
+	font-weight: var(--uppercase-small-500-font-weight);
+	letter-spacing: 0.48px;
+	text-transform: uppercase;
+}
 
-	:global(td) {
-		cursor: default;
-	}
-
-	:global(th:not(:first-child)),
-	:global(td:not(:first-child)) {
-		text-align: right;
-		font-feature-settings:
-			'zero' 1,
-			'lnum' 1,
-			'tnum' 1;
-	}
+.numeric {
+	display: block;
+	text-align: right;
+	font-feature-settings:
+		'zero' 1,
+		'lnum' 1,
+		'tnum' 1;
 }
 
 .empty {

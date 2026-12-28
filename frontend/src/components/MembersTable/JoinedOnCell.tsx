@@ -4,15 +4,16 @@ import { useTimezone } from 'providers/Timezone';
 import styles from './MembersTable.module.scss';
 
 function JoinedOnCell({ joinedOn }: { joinedOn: string | null }): JSX.Element {
-	const { formatTimezoneAdjustedTimestamp } = useTimezone();
+	const { formatTimezoneAdjustedTimestampOptional } = useTimezone();
 
-	if (!joinedOn || Number.isNaN(new Date(joinedOn).getTime())) {
-		return <span className={styles.joinedDash}>—</span>;
-	}
+	const text = formatTimezoneAdjustedTimestampOptional(
+		joinedOn ?? undefined,
+		DATE_TIME_FORMATS.DASH_DATETIME,
+	);
 
 	return (
-		<span className={styles.joinedDate}>
-			{formatTimezoneAdjustedTimestamp(joinedOn, DATE_TIME_FORMATS.DASH_DATETIME)}
+		<span className={text === '—' ? styles.joinedDash : styles.joinedDate}>
+			{text}
 		</span>
 	);
 }
