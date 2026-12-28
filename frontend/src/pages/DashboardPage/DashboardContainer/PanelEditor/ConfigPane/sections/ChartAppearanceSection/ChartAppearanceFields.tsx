@@ -17,6 +17,7 @@ import { createFieldResetter } from '../../utils/changes';
 import { resolveBubbleRadius } from 'pages/DashboardPage/DashboardContainer/Panels/kinds/GeoMapPanel/utils/chartOptions';
 
 import ConfigRangeSlider from '../../controls/ConfigRangeSlider/ConfigRangeSlider';
+import { PANEL_DEFAULT_TEXT } from './constants';
 import DisconnectValuesField from './DisconnectValuesField';
 import DistributionPercentilesField from './DistributionPercentilesField';
 import GeoMapColorsField from './GeoMapColorsField';
@@ -34,12 +35,7 @@ import {
 	type AppearanceFieldStatus,
 	FieldSource,
 } from './types';
-import {
-	formatOpacity,
-	formatPointSizeRange,
-	getStatusProps,
-	PANEL_DEFAULT_TEXT,
-} from './utils';
+import { formatOpacity, formatPointSizeRange, getStatusProps } from './utils';
 
 import styles from './ChartAppearanceSection.module.scss';
 

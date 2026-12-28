@@ -1,30 +1,13 @@
 import { useCallback, useState } from 'react';
 import type { DashboardtypesPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
-import {
-	type SectionConfig,
-	SectionKind,
-} from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
-import type { LegendSeries } from 'pages/DashboardPage/DashboardContainer/Panels/utils/legendSeries';
+import { SectionKind } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 
 import { restoreSections } from '../AxisPane/utils';
 import { getChartQueryViews } from '../sections/ChartAppearanceSection/chartQueryViews';
-import type { ChartQueryView } from '../sections/ChartAppearanceSection/types';
-
-interface UseQueryAppearancePaneArgs {
-	spec: DashboardtypesPanelSpecDTO;
-	/** The kind's declared sections. */
-	sections: SectionConfig[];
-	legendSeries: LegendSeries[];
-	onChangeSpec: (next: DashboardtypesPanelSpecDTO) => void;
-}
-
-interface UseQueryAppearancePaneReturn {
-	/** The query being edited; `null` once the panel no longer has it. */
-	query: ChartQueryView | null;
-	openQuery: (columnKey: string) => void;
-	saveQuery: () => void;
-	discardQuery: () => void;
-}
+import type {
+	UseQueryAppearancePaneArgs,
+	UseQueryAppearancePaneReturn,
+} from './types';
 
 /**
  * Which query's chart appearance the config pane is editing. Edits stream into the spec so

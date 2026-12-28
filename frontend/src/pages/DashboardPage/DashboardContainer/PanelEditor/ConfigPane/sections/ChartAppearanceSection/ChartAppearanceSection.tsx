@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import type {
 	PanelChartAppearanceSlice,
 	SectionEditorProps,
@@ -48,6 +48,10 @@ function ChartAppearanceSection({
 			onChange({ ...value, ...fields }),
 		[onChange, value],
 	);
+	const getFieldStatus = useMemo(
+		() => createFieldResetter(value, savedValue, onChange),
+		[value, savedValue, onChange],
+	);
 	const hasQueryList =
 		chartQueries.length > 1 ||
 		chartQueries.some((query) =>
@@ -76,7 +80,7 @@ function ChartAppearanceSection({
 				defaultValue={defaultValue}
 				savedValue={savedValue}
 				controls={controls}
-				getFieldStatus={createFieldResetter(value, savedValue, onChange)}
+				getFieldStatus={getFieldStatus}
 				onChange={handleFieldsChange}
 				stepInterval={stepInterval}
 				sizeColumnLabel={sizeColumnLabel}

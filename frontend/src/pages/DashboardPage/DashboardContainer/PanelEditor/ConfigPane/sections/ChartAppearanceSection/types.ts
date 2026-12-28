@@ -1,4 +1,7 @@
-import type { QueryAppearanceSlice } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
+import type {
+	PanelChartAppearanceSlice,
+	QueryAppearanceSlice,
+} from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import type { ChartQuery } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/chartQueries';
 
 import type { FieldResetProps } from '../../utils/changes';
@@ -23,4 +26,19 @@ export interface ChartQueryView extends ChartQuery {
 	/** The color it is drawn in; unset when its series differ in color. */
 	color?: string;
 	isStacked: boolean;
+}
+
+export interface UseQueryOverrideArgs {
+	appearance: PanelChartAppearanceSlice;
+	query: ChartQueryView;
+	onChange: (next: PanelChartAppearanceSlice) => void;
+}
+
+export interface UseQueryOverrideReturn {
+	/** What the query is drawn with. */
+	effective: PanelChartAppearanceSlice;
+	isCustomized: boolean;
+	getFieldStatus: (...fields: AppearanceField[]) => AppearanceFieldStatus;
+	setFields: (fields: Partial<PanelChartAppearanceSlice>) => void;
+	resetAll: () => void;
 }

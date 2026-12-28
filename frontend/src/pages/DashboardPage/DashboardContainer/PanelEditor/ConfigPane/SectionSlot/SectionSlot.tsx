@@ -17,6 +17,7 @@ import { getChartQueryViews } from '../sections/ChartAppearanceSection/chartQuer
 import SettingsSection from '../SettingsSection/SettingsSection';
 import { isDifferent } from '../utils/changes';
 import { notifyDroppedThresholds } from '../utils/droppedThresholds';
+import { isNewSection } from '../utils/isNewSection';
 import {
 	getScatterAxisColumnNames,
 	getScatterAxisColumnUnits,
@@ -60,17 +61,6 @@ const SECTION_HEADER_SLOT: Partial<
 		/>
 	),
 };
-
-function isNewSection(config: SectionConfig): boolean {
-	switch (config.kind) {
-		case SectionKind.Axes:
-			return !!config.controls.secondary;
-		case SectionKind.ChartAppearance:
-			return !!config.controls.queries;
-		default:
-			return false;
-	}
-}
 
 /**
  * Renders one configuration section: its collapsible wrapper plus the registered editor

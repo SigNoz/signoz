@@ -1,7 +1,21 @@
 import {
 	DashboardtypesLineStyleDTO,
+	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTimeSeriesPanelSpecDTOKind as TimeSeriesKind,
 	type DashboardtypesPanelSpecDTO,
 	type DashboardtypesQueryDTO,
+	DashboardtypesQueryPluginVariantGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5CompositeQueryDTOKind as CompositeQueryKind,
+	type DashboardtypesTimeSeriesQueryAppearanceDTO,
+	MetrictypesSpaceAggregationDTO,
+	type Querybuildertypesv5BuilderQuerySpecDTO,
+	Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTOSignal as MetricSignal,
+	Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5TraceAggregationDTOSignal as TraceSignal,
+	Querybuildertypesv5QueryEnvelopeBuilderDTOType as BuilderType,
+	Querybuildertypesv5QueryEnvelopeClickHouseSQLDTOType as ClickHouseType,
+	type Querybuildertypesv5QueryEnvelopeDTO,
+	Querybuildertypesv5QueryEnvelopeFormulaDTOType as FormulaType,
+	Querybuildertypesv5QueryEnvelopePromQLDTOType as PromQLType,
+	Querybuildertypesv5QueryEnvelopeTraceOperatorDTOType as TraceOperatorType,
+	Querybuildertypesv5RequestTypeDTO,
 } from 'api/generated/services/sigNoz.schemas';
 
 import {
@@ -10,13 +24,24 @@ import {
 	setQueryOverride,
 } from '../chartQueries';
 
-const compositeOf = (...queries: unknown[]): DashboardtypesQueryDTO[] =>
-	[
-		{ spec: { plugin: { kind: 'signoz/CompositeQuery', spec: { queries } } } },
-	] as unknown as DashboardtypesQueryDTO[];
+const compositeOf = (
+	...queries: Querybuildertypesv5QueryEnvelopeDTO[]
+): DashboardtypesQueryDTO[] => [
+	{
+		kind: Querybuildertypesv5RequestTypeDTO.time_series,
+		spec: {
+			plugin: {
+				kind: CompositeQueryKind['signoz/CompositeQuery'],
+				spec: { queries },
+			},
+		},
+	},
+];
 
-const builder = (spec: Record<string, unknown>): unknown => ({
-	type: 'builder_query',
+const builder = (
+	spec: Querybuildertypesv5BuilderQuerySpecDTO,
+): Querybuildertypesv5QueryEnvelopeDTO => ({
+	type: BuilderType.builder_query,
 	spec,
 });
 
@@ -28,29 +53,47 @@ describe('listChartQueries', () => {
 		const queries = compositeOf(
 			builder({
 				name: 'A',
+				signal: MetricSignal.metrics,
 				legend: '{{service.name}}',
-				aggregations: [{ metricName: 'latency', spaceAggregation: 'p99' }],
+				aggregations: [
+					{
+						metricName: 'latency',
+						spaceAggregation: MetrictypesSpaceAggregationDTO.p99,
+					},
+				],
 			}),
 			builder({
 				name: 'B',
+				signal: TraceSignal.traces,
 				aggregations: [
 					{ expression: 'count()' },
 					{ expression: 'p99(duration_nano)', alias: 'slowest' },
 				],
 			}),
-			builder({ name: 'C', legend: 'Requests', aggregations: [{}] }),
-			builder({ name: 'D', disabled: true }),
-			{ type: 'builder_formula', spec: { name: 'F1', expression: 'A / C' } },
+			builder({
+				name: 'C',
+				signal: TraceSignal.traces,
+				legend: 'Requests',
+				aggregations: [{}],
+			}),
+			builder({ name: 'D', signal: TraceSignal.traces, disabled: true }),
 			{
-				type: 'builder_trace_operator',
+				type: FormulaType.builder_formula,
+				spec: { name: 'F1', expression: 'A / C' },
+			},
+			{
+				type: TraceOperatorType.builder_trace_operator,
 				spec: {
 					name: 'T1',
 					expression: 'A => B',
 					aggregations: [{ expression: 'count()' }, { expression: 'avg(x)' }],
 				},
 			},
-			{ type: 'promql', spec: { name: 'P', query: 'up' } },
-			{ type: 'clickhouse_sql', spec: { name: 'Q', query: 'SELECT 1' } },
+			{ type: PromQLType.promql, spec: { name: 'P', query: 'up' } },
+			{
+				type: ClickHouseType.clickhouse_sql,
+				spec: { name: 'Q', query: 'SELECT 1' },
+			},
 		);
 
 		expect(
@@ -86,18 +129,22 @@ describe('setQueryOverride', () => {
 
 describe('pruneQueryAppearance', () => {
 	const specWith = (
-		overrides: Record<string, unknown>,
-	): DashboardtypesPanelSpecDTO =>
-		({
-			plugin: { spec: { chartAppearance: { ...SOLID, queries: overrides } } },
-			queries: compositeOf(
-				builder({
-					name: 'A',
-					aggregations: [{ expression: 'count()' }, { expression: 'sum(x)' }],
-				}),
-				builder({ name: 'B', disabled: true }),
-			),
-		}) as unknown as DashboardtypesPanelSpecDTO;
+		overrides: Record<string, DashboardtypesTimeSeriesQueryAppearanceDTO>,
+	): DashboardtypesPanelSpecDTO => ({
+		display: { name: '' },
+		plugin: {
+			kind: TimeSeriesKind['signoz/TimeSeriesPanel'],
+			spec: { chartAppearance: { ...SOLID, queries: overrides } },
+		},
+		queries: compositeOf(
+			builder({
+				name: 'A',
+				signal: TraceSignal.traces,
+				aggregations: [{ expression: 'count()' }, { expression: 'sum(x)' }],
+			}),
+			builder({ name: 'B', signal: TraceSignal.traces, disabled: true }),
+		),
+	});
 
 	it('drops only the overrides of queries the panel lost', () => {
 		expect(

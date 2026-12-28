@@ -1,8 +1,7 @@
 import { rangeUtil } from '@grafana/data';
 
+import { PANEL_DEFAULT_TEXT } from './constants';
 import { type AppearanceFieldStatus, FieldSource } from './types';
-
-export const PANEL_DEFAULT_TEXT = 'Panel default';
 
 interface StatusProps {
 	field: { aside?: string; changed: boolean; onReset: () => void };

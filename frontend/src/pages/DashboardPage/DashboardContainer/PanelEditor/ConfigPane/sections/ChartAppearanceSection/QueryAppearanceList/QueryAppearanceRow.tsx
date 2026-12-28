@@ -2,15 +2,16 @@ import { useCallback } from 'react';
 import { ChevronRight } from '@signozhq/icons';
 import cx from 'classnames';
 import type { PanelChartAppearanceSlice } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
+import { STACK_WIDE_FIELDS } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/constants';
 import {
 	getQueryOverride,
 	resolveSeriesAppearance,
-	STACK_WIDE_FIELDS,
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/resolveSeriesAppearance';
 import { omit } from 'lodash-es';
 
 import QueryLetter from '../../../controls/QueryLetter/QueryLetter';
-import { describeOverride, NO_OVERRIDE_TEXT } from '../describeOverride';
+import { NO_OVERRIDE_TEXT } from '../constants';
+import { describeOverride } from '../describeOverride';
 import type { ChartQueryView } from '../types';
 import QuerySample from './QuerySample';
 

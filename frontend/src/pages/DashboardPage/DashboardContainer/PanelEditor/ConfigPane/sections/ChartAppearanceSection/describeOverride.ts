@@ -6,6 +6,7 @@ import {
 import type { QueryAppearanceSlice } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import { resolveSpanGaps } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/resolvers';
 
+import { NO_OVERRIDE_TEXT } from './constants';
 import { formatOpacity } from './utils';
 
 const LINE_STYLE_TEXT: Record<DashboardtypesLineStyleDTO, string> = {
@@ -28,8 +29,6 @@ const FILL_MODE_TEXT: Record<DashboardtypesFillModeDTO, string> = {
 	[DashboardtypesFillModeDTO.solid]: 'Solid fill',
 	[DashboardtypesFillModeDTO.gradient]: 'Gradient fill',
 };
-
-export const NO_OVERRIDE_TEXT = 'Same as panel';
 
 /** What a query changes from the panel, in the order the fields are listed. */
 export function describeOverride({

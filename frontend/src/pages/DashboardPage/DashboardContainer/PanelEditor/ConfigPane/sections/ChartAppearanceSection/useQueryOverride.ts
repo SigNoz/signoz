@@ -1,40 +1,23 @@
 import { useCallback } from 'react';
-import type {
-	PanelChartAppearanceSlice,
-	QueryAppearanceSlice,
-} from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
+import type { QueryAppearanceSlice } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import {
 	hasOverride,
 	setQueryOverride,
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/chartQueries';
+import { STACK_WIDE_FIELDS } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/constants';
 import {
 	getQueryOverride,
 	resolveSeriesAppearance,
-	STACK_WIDE_FIELDS,
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/resolveSeriesAppearance';
 import { isNil, omit } from 'lodash-es';
 
 import {
 	type AppearanceField,
 	type AppearanceFieldStatus,
-	type ChartQueryView,
 	FieldSource,
+	type UseQueryOverrideArgs,
+	type UseQueryOverrideReturn,
 } from './types';
-
-interface UseQueryOverrideArgs {
-	appearance: PanelChartAppearanceSlice;
-	query: ChartQueryView;
-	onChange: (next: PanelChartAppearanceSlice) => void;
-}
-
-interface UseQueryOverrideReturn {
-	/** What the query is drawn with. */
-	effective: PanelChartAppearanceSlice;
-	isCustomized: boolean;
-	getFieldStatus: (...fields: AppearanceField[]) => AppearanceFieldStatus;
-	setFields: (fields: Partial<PanelChartAppearanceSlice>) => void;
-	resetAll: () => void;
-}
 
 const isStackWide = (field: AppearanceField): boolean =>
 	STACK_WIDE_FIELDS.some((stackWide) => stackWide === field);

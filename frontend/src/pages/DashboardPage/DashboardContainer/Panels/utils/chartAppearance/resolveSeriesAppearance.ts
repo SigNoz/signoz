@@ -1,7 +1,6 @@
 import { isNil, omit, omitBy } from 'lodash-es';
 
-/** Stacked fills meet only when every series in the stack shares these. */
-export const STACK_WIDE_FIELDS = ['lineInterpolation', 'spanGaps'] as const;
+import { STACK_WIDE_FIELDS } from './constants';
 
 type QueryOverrides<Query> = { queries?: Record<string, Query> };
 

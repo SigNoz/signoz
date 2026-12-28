@@ -66,7 +66,7 @@ export function listChartQueries(
 ): ChartQuery[] {
 	const byColumnKey = new Map<string, ChartQuery>();
 	toQueryEnvelopes(queries).forEach((envelope) => {
-		const spec = envelope.spec as ChartQuerySpecView | undefined;
+		const spec: ChartQuerySpecView | undefined = envelope.spec;
 		if (!spec?.name || (spec.disabled && !includeDisabled)) {
 			return;
 		}

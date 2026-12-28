@@ -8,6 +8,11 @@ import { PANEL_TYPES } from 'constants/queryBuilder';
 import { getSupportedSignals } from 'pages/DashboardPage/DashboardContainer/Panels/capabilities';
 import { getPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/registry';
 
+import {
+	axesOf,
+	secondaryAxisOf,
+} from '../../Panels/utils/axes/__tests__/fixtures';
+import { updatePluginSlice } from '../../Panels/utils/pluginSlice';
 import PanelEditorContainer from '../index';
 
 // The editor reads its edit context from the loaded dashboard subtree, which
@@ -360,16 +365,14 @@ describe('PanelEditorContainer composition', () => {
 
 	it('says in the save toast which axes saving removed', async () => {
 		const panel = makePanel('signoz/TimeSeriesPanel');
-		const draft = {
+		const draft: DashboardtypesPanelDTO = {
 			...panel,
-			spec: {
-				...panel.spec,
-				plugin: {
-					...panel.spec.plugin,
-					spec: { axes: { secondary: [{ id: 'lat', label: 'Latency' }] } },
-				},
-			},
-		} as DashboardtypesPanelDTO;
+			spec: updatePluginSlice(
+				panel.spec,
+				'axes',
+				axesOf({ secondary: [secondaryAxisOf({ id: 'lat', label: 'Latency' })] }),
+			),
+		};
 		mockBuildSaveSpec.mockReturnValueOnce(panel.spec);
 		setup(panel, undefined, { draft });
 
