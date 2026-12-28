@@ -1,4 +1,8 @@
-import { PANEL_TYPES } from 'constants/queryBuilder';
+import { Querybuildertypesv5AggregateOverDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	initialQueryBuilderFormValuesMap,
+	PANEL_TYPES,
+} from 'constants/queryBuilder';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import {
@@ -1036,6 +1040,57 @@ describe('convertBuilderQueriesToV5 builder query type', () => {
 		['an explicitly generic query', 'builder_query'],
 	])('sends builder_query for %s', (_label, builderQueryType) => {
 		expect(buildEnvelope(builderQueryType, 'trace').type).toBe('builder_query');
+	});
+});
+
+describe('convertBuilderQueriesToV5 aggregateOver', () => {
+	const buildSpec = (
+		builderQueryType: IBuilderQuery['builderQueryType'],
+		panelType: PANEL_TYPES,
+	): QueryEnvelope['spec'] => {
+		const query: IBuilderQuery = {
+			...initialQueryBuilderFormValuesMap.traces,
+			builderQueryType,
+			aggregateOver: Querybuildertypesv5AggregateOverDTO.traces,
+		};
+		const [envelope] = convertBuilderQueriesToV5(
+			{ A: query },
+			mapPanelTypeToRequestType(panelType),
+			panelType,
+		);
+		return envelope.spec;
+	};
+
+	it.each([
+		PANEL_TYPES.TIME_SERIES,
+		PANEL_TYPES.BAR,
+		PANEL_TYPES.AREA,
+		PANEL_TYPES.HISTOGRAM,
+		PANEL_TYPES.TABLE,
+		PANEL_TYPES.PIE,
+		PANEL_TYPES.VALUE,
+	])('keeps aggregateOver on an AI query for a %s panel', (panelType) => {
+		expect(buildSpec('builder_ai_query', panelType)).toHaveProperty(
+			'aggregateOver',
+			Querybuildertypesv5AggregateOverDTO.traces,
+		);
+	});
+
+	it.each([
+		PANEL_TYPES.LIST,
+		PANEL_TYPES.TRACE,
+		PANEL_TYPES.HEATMAP,
+		PANEL_TYPES.DISTRIBUTION,
+	])('drops aggregateOver on an AI query for a %s panel', (panelType) => {
+		expect(buildSpec('builder_ai_query', panelType)).not.toHaveProperty(
+			'aggregateOver',
+		);
+	});
+
+	it('drops aggregateOver on a regular traces query', () => {
+		expect(
+			buildSpec('builder_query', PANEL_TYPES.TIME_SERIES),
+		).not.toHaveProperty('aggregateOver');
 	});
 });
 
