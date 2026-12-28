@@ -10,6 +10,7 @@ import { type ExtendedSeries, LineStyle } from 'lib/uPlotV2/config/types';
 import { PanelMode } from 'lib/visualization/panels/types';
 import type { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
+import uPlot from 'uplot';
 
 import {
 	axesOf,
@@ -298,13 +299,18 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 		// Every axis sits on the left: the primary and the first secondary have one outside them.
 		const plot = config.getConfig();
 		// Without a font the labels add no width, leaving only the margins to compare.
-		const fakeInstance: Partial<uPlot> = {
-			axes: (plot.axes ?? []).map(({ font: _font, ...axis }) => axis),
-		};
+		const chart = Object.assign(
+			new uPlot(
+				{ width: 0, height: 0, series: [] },
+				[[]],
+				document.createElement('div'),
+			),
+			{ axes: (plot.axes ?? []).map(({ font: _font, ...axis }) => axis) },
+		);
 		const widths = (plot.axes ?? []).slice(1).map((axis, index) => {
 			const size =
 				typeof axis.size === 'function'
-					? axis.size(fakeInstance as uPlot, ['1'], index + 1, 0)
+					? axis.size(chart, ['1'], index + 1, 0)
 					: (axis.size ?? 0);
 			return size + (axis.labelSize ?? 0);
 		});
