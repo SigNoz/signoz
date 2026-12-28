@@ -2,13 +2,11 @@ import uPlot from 'uplot';
 
 import type { TitledAxis } from '../config/types';
 import { AXIS_SIDE } from '../constants';
-
-/** uPlot keeps the plot-side edge of an axis's title band on the axis, in CSS pixels. */
-type LaidOutAxis = TitledAxis & { _lpos?: number; _show?: boolean };
+import { isAxisDrawn, type LaidOutAxis } from '../utils/axis';
 
 /** The part of a uPlot instance the titles are drawn from. */
 export type AxisTitlesPlot = {
-	axes: LaidOutAxis[];
+	axes: (TitledAxis & LaidOutAxis)[];
 	bbox: uPlot.BBox;
 	ctx: Pick<
 		CanvasRenderingContext2D,
@@ -41,8 +39,8 @@ export function drawAxisTitles(
 	const { pxRatio } = uPlot;
 
 	plot.axes.forEach((axis, index) => {
-		const { title, side, labelFont, labelGap = 0, _lpos, _show } = axis;
-		if (!title || !axis.show || _show === false || _lpos === undefined) {
+		const { title, side, labelFont, labelGap = 0, _lpos } = axis;
+		if (!title || !isAxisDrawn(axis) || _lpos === undefined) {
 			return;
 		}
 		const isHorizontal = side === AXIS_SIDE.Bottom;

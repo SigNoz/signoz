@@ -1,9 +1,7 @@
-import uPlot, { type Axis } from 'uplot';
+import uPlot from 'uplot';
 
 import { AXIS_SIDE } from '../constants';
-
-/** uPlot keeps each laid-out axis's slot on the axis object, in CSS pixels. */
-type LaidOutAxis = Axis & { _pos?: number; _size?: number; _show?: boolean };
+import { isAxisDrawn, type LaidOutAxis } from '../utils/axis';
 
 /** The part of a uPlot instance the hook reads. */
 export type BaselinePlot = {
@@ -39,7 +37,7 @@ export function axisBaselineDrawHook(plot: BaselinePlot): void {
 	let left = plot.bbox.left;
 	let right = plot.bbox.left + plot.bbox.width;
 	axes.forEach((axis) => {
-		if (!axis.show || axis._show === false || axis._pos === undefined) {
+		if (!isAxisDrawn(axis) || axis._pos === undefined) {
 			return;
 		}
 		const size = axis._size ?? 0;

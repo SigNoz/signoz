@@ -78,7 +78,7 @@ function buildStackedSeries({
 		const group = groupOf(seriesIndex);
 		let totals = groupTotals.get(group);
 		if (!totals) {
-			totals = Array(pointCount).fill(0) as number[];
+			totals = new Array<number>(pointCount).fill(0);
 			groupTotals.set(group, totals);
 		}
 		return totals;

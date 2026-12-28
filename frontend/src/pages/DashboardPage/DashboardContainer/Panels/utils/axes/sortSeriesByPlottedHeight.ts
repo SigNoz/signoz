@@ -1,15 +1,10 @@
 import type { DashboardtypesAxesDTO } from 'api/generated/services/sigNoz.schemas';
-import { sortByMeanDesc } from 'lib/visualization/charts/utils/sortByMeanDesc';
 import { PRIMARY_SCALE_KEY } from 'lib/uPlotV2/constants';
 import type { BuilderQuery } from 'types/api/v5/queryRange';
 
 import type { PanelSeries } from '../../../queryV5/types';
-import { seriesKey, sortSeriesByMeanDesc } from '../sortSeriesByMean';
-import {
-	buildScaleKeyByColumnKey,
-	resolveSeriesScaleKey,
-	secondaryScaleKey,
-} from './resolveAxes';
+import { sortSeriesByMeanDesc } from '../sortSeriesByMean';
+import { resolveSeriesScaleKeys, secondaryScaleKey } from './resolveAxes';
 
 const seriesMax = (series: PanelSeries): number =>
 	series.values.reduce(
@@ -28,20 +23,17 @@ export function sortSeriesByPlottedHeight(
 	builderQueries: BuilderQuery[],
 	axes: DashboardtypesAxesDTO | undefined,
 ): PanelSeries[] {
-	const scaleKeyByColumnKey = buildScaleKeyByColumnKey(axes);
-	if (scaleKeyByColumnKey.size === 0) {
+	if (!axes?.secondary?.length) {
 		return sortSeriesByMeanDesc(series);
 	}
+	const scaleKeys = resolveSeriesScaleKeys(series, builderQueries, axes);
 	const scaleKeyOf = new Map(
-		series.map((entry) => [
-			entry,
-			resolveSeriesScaleKey(entry, builderQueries, scaleKeyByColumnKey),
-		]),
+		series.map((entry, index) => [entry, scaleKeys[index]]),
 	);
 	// An axis reaches at least its soft max, so a series under it plots shorter.
 	const rangeByScale = new Map<string, number>([
-		[PRIMARY_SCALE_KEY, axes?.softMax ?? 0],
-		...(axes?.secondary ?? []).map((axis): [string, number] => [
+		[PRIMARY_SCALE_KEY, axes.softMax ?? 0],
+		...axes.secondary.map((axis): [string, number] => [
 			secondaryScaleKey(axis.id),
 			axis.softMax ?? 0,
 		]),
@@ -53,9 +45,8 @@ export function sortSeriesByPlottedHeight(
 			Math.max(rangeByScale.get(scaleKey) ?? 0, seriesMax(entry)),
 		);
 	});
-	return sortByMeanDesc(series, {
-		getValues: (entry) => entry.values.map((point) => point.value),
-		getKey: seriesKey,
-		getAxisRange: (entry) => rangeByScale.get(scaleKeyOf.get(entry) ?? '') ?? 0,
-	});
+	return sortSeriesByMeanDesc(
+		series,
+		(entry) => rangeByScale.get(scaleKeyOf.get(entry) ?? '') ?? 0,
+	);
 }

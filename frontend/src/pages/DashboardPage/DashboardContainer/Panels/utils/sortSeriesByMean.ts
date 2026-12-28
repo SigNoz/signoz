@@ -11,9 +11,13 @@ export function seriesKey(series: PanelSeries): string {
 }
 
 /** `sortByMeanDesc` over flattened V5 series; call it before building the config and chart data. */
-export function sortSeriesByMeanDesc(series: PanelSeries[]): PanelSeries[] {
+export function sortSeriesByMeanDesc(
+	series: PanelSeries[],
+	getAxisRange?: (item: PanelSeries) => number,
+): PanelSeries[] {
 	return sortByMeanDesc(series, {
 		getValues: (item) => item.values.map((point) => point.value),
 		getKey: seriesKey,
+		getAxisRange,
 	});
 }

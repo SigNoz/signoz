@@ -2,11 +2,7 @@ import type { DashboardtypesTimeSeriesPanelSpecDTO } from 'api/generated/service
 import type { BuilderQuery } from 'types/api/v5/queryRange';
 
 import type { PanelSeries } from '../../../queryV5/types';
-import {
-	buildScaleKeyByColumnKey,
-	resolveAxes,
-	resolveSeriesScaleKey,
-} from './resolveAxes';
+import { resolveAxes, resolveSeriesScaleKeys } from './resolveAxes';
 import type { ResolvedAxis } from './types';
 
 interface ResolvePanelAxesArgs {
@@ -31,9 +27,10 @@ export function resolvePanelAxes({
 	series,
 	builderQueries,
 }: ResolvePanelAxesArgs): PanelAxes {
-	const scaleKeyByColumnKey = buildScaleKeyByColumnKey(spec.axes);
-	const scaleKeyOfSeries = series.map((entry) =>
-		resolveSeriesScaleKey(entry, builderQueries, scaleKeyByColumnKey),
+	const scaleKeyOfSeries = resolveSeriesScaleKeys(
+		series,
+		builderQueries,
+		spec.axes,
 	);
 	const axes = resolveAxes({
 		axes: spec.axes,
