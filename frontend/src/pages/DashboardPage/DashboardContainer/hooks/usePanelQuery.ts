@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from 'react-query';
-// eslint-disable-next-line no-restricted-imports -- TODO: migrate global time selector off redux
-import { useSelector } from 'react-redux';
 import type {
 	DashboardtypesPanelDTO,
 	Querybuildertypesv5QueryRangeRequestDTO,
@@ -12,8 +10,7 @@ import {
 	DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED,
 } from 'constants/queryCacheTime';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
-import { AppState } from 'store/reducers';
-import { GlobalReducer } from 'types/reducer/globalTime';
+import { useGlobalTime } from 'store/globalTime';
 
 import {
 	buildQueryRangeRequest,
@@ -31,6 +28,8 @@ import type { PanelQueryCapabilities } from '../Panels/types/panelCapabilities';
 import { selectResolvedVariables } from '../store/slices/variableSelectionSlice';
 import { useDashboardStore } from '../store/useDashboardStore';
 import { resolvePanelTimeWindow } from './resolvePanelTimeWindow';
+import { useDashboardTime } from './useDashboardTime';
+import { useHostTimeStore } from './useHostTimeStore';
 import { useGetQueryRangeV5 } from './useGetQueryRangeV5';
 import { useIsPanelWaitingOnVariable } from './useIsPanelWaitingOnVariable';
 
@@ -48,7 +47,7 @@ export interface UsePanelQueryArgs {
 	 * call. The hook also auto-disables internally when the panel has no runnable queries.
 	 */
 	enabled?: boolean;
-	/** Override the time window instead of global Redux time, so the editor preview stays isolated from the dashboard. */
+	/** Override the time window instead of the dashboard's, so the editor preview stays isolated from the dashboard. */
 	time?: PanelQueryTimeOverride;
 }
 
@@ -82,7 +81,7 @@ export interface UsePanelQueryResult {
 
 /**
  * Fetches query-range data for a V2 panel over the pure-V5 contract: builds the request DTO
- * from the panel's perses queries (no V1 `Query` intermediary), reads global time from Redux,
+ * from the panel's perses queries (no V1 `Query` intermediary), reads the dashboard's time,
  * substitutes the dashboard's resolved variable values (published to the store by
  * `useResolvedVariables`), and posts via `useGetQueryRangeV5`. Renderers consume the raw
  * response through the `queryV5` prep utils.
@@ -122,7 +121,10 @@ export function usePanelQuery({
 		maxTime,
 		minTime,
 		isAutoRefreshDisabled,
-	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
+	} = useDashboardTime();
+	const hostTimeStore = useHostTimeStore();
+	const hostSelectedTime = useGlobalTime((s) => s.selectedTime);
+	const getHostQueryKey = useGlobalTime((s) => s.getAutoRefreshQueryKey);
 
 	// Resolved variable values for this dashboard, published by useResolvedVariables.
 	// The full set is substituted into every request, but only the values this panel
@@ -174,7 +176,7 @@ export function usePanelQuery({
 		visualization && 'fillSpans' in visualization && visualization.fillSpans,
 	);
 
-	// Redux global time is in nanoseconds; V5 takes epoch ms. See resolvePanelTimeWindow for
+	// Dashboard time is in nanoseconds; V5 takes epoch ms. See resolvePanelTimeWindow for
 	// precedence and the flooring/anchoring rationale.
 	const { startMs, endMs } = resolvePanelTimeWindow({
 		timePreference,
@@ -217,11 +219,11 @@ export function usePanelQuery({
 
 	const runnable = useMemo(() => hasRunnableQueries(queries), [queries]);
 
-	const queryKey = useMemo(
-		() => [
+	const queryKey = useMemo(() => {
+		const key = [
 			REACT_QUERY_KEY.DASHBOARD_GRID_CARD_QUERY_RANGE,
 			panelId,
-			// Dashboard keys off Redux min/max + interval; the editor passes an explicit ms window.
+			// Dashboard keys off its min/max + interval; the editor passes an explicit ms window.
 			// Keep them distinct so they don't collide in the cache. timePreference participates too:
 			// it changes the resolved window off the same global min/max, so a switch must not read a
 			// stale entry.
@@ -239,25 +241,32 @@ export function usePanelQuery({
 			// variable change doesn't refetch it.
 			scopedVariables,
 			queryRunner?.key ?? null,
-		],
-		[
-			panelId,
-			time,
-			startMs,
-			endMs,
-			minTime,
-			maxTime,
-			globalSelectedInterval,
-			timePreference,
-			fillGaps,
-			fullKind,
-			queries,
-			offset,
-			pageSize,
-			scopedVariables,
-			queryRunner?.key,
-		],
-	);
+		];
+		// The host's refresh button invalidates only its own store's keys.
+		if (!hostTimeStore) {
+			return key;
+		}
+		return getHostQueryKey(hostSelectedTime, ...key);
+	}, [
+		panelId,
+		time,
+		startMs,
+		endMs,
+		minTime,
+		maxTime,
+		globalSelectedInterval,
+		timePreference,
+		fillGaps,
+		fullKind,
+		queries,
+		offset,
+		pageSize,
+		scopedVariables,
+		queryRunner?.key,
+		hostTimeStore,
+		hostSelectedTime,
+		getHostQueryKey,
+	]);
 
 	const runQueryRange = useMemo(
 		() =>

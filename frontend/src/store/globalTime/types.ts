@@ -1,9 +1,12 @@
 import { StoreApi } from 'zustand';
-import { Time } from 'container/TopNav/DateTimeSelectionV2/types';
+import {
+	CustomTimeType,
+	Time,
+} from 'container/TopNav/DateTimeSelectionV2/types';
 
 export type CustomTimeRangeSeparator = '||_||';
 export type CustomTimeRange = `${number}${CustomTimeRangeSeparator}${number}`;
-export type GlobalTimeSelectedTime = Time | CustomTimeRange;
+export type GlobalTimeSelectedTime = Time | CustomTimeType | CustomTimeRange;
 
 // Forward declaration to avoid circular dependency
 export type GlobalTimeStoreApiRef = StoreApi<GlobalTimeStore>;

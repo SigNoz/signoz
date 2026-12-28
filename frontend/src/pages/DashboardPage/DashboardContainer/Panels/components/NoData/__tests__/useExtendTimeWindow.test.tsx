@@ -1,4 +1,3 @@
-import { act, renderHook } from '@testing-library/react';
 import { ReactNode } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { Provider } from 'react-redux';
@@ -6,7 +5,13 @@ import { UPDATE_TIME_INTERVAL } from 'types/actions/globalTime';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import configureStore from 'redux-mock-store';
 import thunk from 'redux-thunk';
+import {
+	createCustomTimeRange,
+	GlobalTimeProvider,
+	useGlobalTime,
+} from 'store/globalTime';
 import { TestRouter } from 'tests/router';
+import { act, AllTheProviders, renderHook } from 'tests/test-utils';
 
 import { useExtendTimeWindow } from '../useExtendTimeWindow';
 
@@ -91,6 +96,35 @@ describe('useExtendTimeWindow', () => {
 
 		act(() => result.current.extend());
 		expect(store.getActions()).toHaveLength(0);
+		expect(mockSafeNavigate).not.toHaveBeenCalled();
+	});
+
+	it("extends the host's time and leaves the page's alone", () => {
+		const { result } = renderHook(
+			() => ({
+				window: useExtendTimeWindow(),
+				hostWindow: useGlobalTime((s) => s.lastComputedMinMax),
+			}),
+			{
+				wrapper: ({ children }: { children: ReactNode }): JSX.Element => (
+					<AllTheProviders>
+						<GlobalTimeProvider
+							initialTime={createCustomTimeRange(
+								(PAST_END_MS - 15 * MINUTE_MS) * NS_PER_MS,
+								PAST_END_MS * NS_PER_MS,
+							)}
+						>
+							{children}
+						</GlobalTimeProvider>
+					</AllTheProviders>
+				),
+			},
+		);
+
+		act(() => result.current.window.extend());
+
+		const { minTime, maxTime } = result.current.hostWindow;
+		expect(maxTime - minTime).toBe(45 * MINUTE_MS * NS_PER_MS);
 		expect(mockSafeNavigate).not.toHaveBeenCalled();
 	});
 });
