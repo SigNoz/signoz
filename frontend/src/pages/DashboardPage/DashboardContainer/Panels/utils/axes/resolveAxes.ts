@@ -3,14 +3,13 @@ import {
 	DashboardtypesAxisSideDTO,
 	type DashboardtypesAxisThresholdDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import type { AxisProps } from 'lib/uPlotV2/config/types';
-import { AXIS_SIDE, PRIMARY_SCALE_KEY } from 'lib/uPlotV2/constants';
+import { PRIMARY_SCALE_KEY } from 'lib/uPlotV2/constants';
 import type { BuilderQuery } from 'types/api/v5/queryRange';
 
 import { getAggregationColumnKey } from '../../../queryV5/prepareScalarTables';
 import type { PanelSeries } from '../../../queryV5/types';
 import { resolveDecimalPrecision } from '../chartAppearance/resolvers';
-import { PRIMARY_AXIS_ID } from './constants';
+import { PRIMARY_AXIS_ID, UPLOT_SIDE } from './constants';
 import { mapThresholds } from './mapThresholds';
 import type { ResolveAxesArgs, ResolvedAxis } from './types';
 
@@ -18,15 +17,6 @@ import type { ResolveAxesArgs, ResolvedAxis } from './types';
 export function secondaryScaleKey(id: string): string {
 	return `y:${id}`;
 }
-
-/** Keyed by the value both side enums share. */
-const UPLOT_SIDE: Record<
-	`${DashboardtypesAxisSideDTO}`,
-	NonNullable<AxisProps['side']>
-> = {
-	[DashboardtypesAxisSideDTO.left]: AXIS_SIDE.Left,
-	[DashboardtypesAxisSideDTO.right]: AXIS_SIDE.Right,
-};
 
 /** Thresholds by the axis id they name; one naming an unknown axis is dropped. */
 function groupThresholdsByAxis(

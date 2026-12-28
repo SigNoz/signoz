@@ -1,12 +1,16 @@
 import {
-	DashboardtypesAxisSideDTO as AxisSide,
 	DashboardtypesLineStyleDTO as LineStyle,
 	DashboardtypesStackModeDTO as StackMode,
 } from 'api/generated/services/sigNoz.schemas';
-import { AXIS_SIDE } from 'lib/uPlotV2/constants';
+import {
+	AXIS_SIDE,
+	PRIMARY_SCALE_KEY,
+	X_SCALE_KEY,
+} from 'lib/uPlotV2/constants';
 import { expect, waitFor, within } from 'storybook/test';
 import type uPlot from 'uplot';
 
+import { UPLOT_SIDE } from '../../../DashboardContainer/Panels/utils/axes/constants';
 import { secondaryScaleKey } from '../../../DashboardContainer/Panels/utils/axes/resolveAxes';
 import {
 	CHART_THRESHOLD_VALUE,
@@ -34,18 +38,12 @@ const isPercent = ({ kind, stack }: PanelArgs): boolean =>
 const hasLineAppearance = ({ kind }: PanelArgs): boolean =>
 	kind === 'TimeSeries' || kind === 'Area';
 
-/** Keyed by the value both side enums share. */
-const UPLOT_SIDE: Record<`${AxisSide}`, number> = {
-	[AxisSide.left]: AXIS_SIDE.Left,
-	[AxisSide.right]: AXIS_SIDE.Right,
-};
-
 /** One axis per declared secondary axis, on its side, with its series and log scale. */
 const expectAxes = async (plot: uPlot, args: PanelPlayArgs): Promise<void> => {
 	const secondary = SECONDARY_AXES.slice(0, args.secondaryAxes);
 	await expect(plot.axes.map((axis) => [axis.scale, axis.side])).toStrictEqual([
-		['x', 2],
-		['y', UPLOT_SIDE[args.primarySide]],
+		[X_SCALE_KEY, AXIS_SIDE.Bottom],
+		[PRIMARY_SCALE_KEY, UPLOT_SIDE[args.primarySide]],
 		...secondary.map((axis) => [
 			secondaryScaleKey(axis.id),
 			UPLOT_SIDE[axis.side],
@@ -59,7 +57,7 @@ const expectAxes = async (plot: uPlot, args: PanelPlayArgs): Promise<void> => {
 			.sort((a, b) => String(a).localeCompare(String(b))),
 	).toStrictEqual(
 		[
-			...Array.from({ length: args.series }, () => 'y'),
+			...Array.from({ length: args.series }, () => PRIMARY_SCALE_KEY),
 			...secondary.map((axis) => secondaryScaleKey(axis.id)),
 		].sort((a, b) => String(a).localeCompare(String(b))),
 	);
@@ -125,7 +123,9 @@ const expectPercentShares = async (
 	}
 	// Only the primary axis's series share in the 100; the others keep their raw values.
 	const primaryIndexes = plot.series
-		.map((series, index) => (index > 0 && series.scale === 'y' ? index : 0))
+		.map((series, index) =>
+			index > 0 && series.scale === PRIMARY_SCALE_KEY ? index : 0,
+		)
 		.filter((index) => index > 0);
 	const raw = primaryIndexes.map((seriesIndex) => {
 		const index = serviceIndex(String(plot.series[seriesIndex].label));
