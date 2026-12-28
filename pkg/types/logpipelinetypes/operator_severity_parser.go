@@ -17,7 +17,7 @@ func (spec SeverityParserSpec) Validate() error {
 }
 
 type operatorSeverityParser struct {
-	Kind string             `json:"kind" required:"true" enum:"severity_parser" description:"The kind of operator."`
+	Kind string             `json:"kind" required:"true" enum:"severity" description:"The kind of operator."`
 	Spec SeverityParserSpec `json:"spec" required:"true" description:"Sets the severity of a log from one of its fields."`
 }
 

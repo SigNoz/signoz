@@ -20,7 +20,7 @@ func (spec TimeParserSpec) Validate() error {
 }
 
 type operatorTimeParser struct {
-	Kind string         `json:"kind" required:"true" enum:"time_parser" description:"The kind of operator."`
+	Kind string         `json:"kind" required:"true" enum:"time" description:"The kind of operator."`
 	Spec TimeParserSpec `json:"spec" required:"true" description:"Sets the timestamp of a log from one of its fields."`
 }
 

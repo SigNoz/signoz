@@ -23,7 +23,7 @@ func (spec RegexParserSpec) Validate() error {
 }
 
 type operatorRegexParser struct {
-	Kind string          `json:"kind" required:"true" enum:"regex_parser" description:"The kind of operator."`
+	Kind string          `json:"kind" required:"true" enum:"regex" description:"The kind of operator."`
 	Spec RegexParserSpec `json:"spec" required:"true" description:"Parses a field with a regular expression into its named capture groups."`
 }
 

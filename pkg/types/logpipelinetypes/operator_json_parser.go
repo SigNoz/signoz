@@ -23,7 +23,7 @@ func (spec JSONParserSpec) Validate() error {
 }
 
 type operatorJSONParser struct {
-	Kind string         `json:"kind" required:"true" enum:"json_parser" description:"The kind of operator."`
+	Kind string         `json:"kind" required:"true" enum:"json" description:"The kind of operator."`
 	Spec JSONParserSpec `json:"spec" required:"true" description:"Parses a JSON string field into fields."`
 }
 

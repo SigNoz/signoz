@@ -20,7 +20,7 @@ func (spec GrokParserSpec) Validate() error {
 }
 
 type operatorGrokParser struct {
-	Kind string         `json:"kind" required:"true" enum:"grok_parser" description:"The kind of operator."`
+	Kind string         `json:"kind" required:"true" enum:"grok" description:"The kind of operator."`
 	Spec GrokParserSpec `json:"spec" required:"true" description:"Parses a field with a grok pattern into named fields."`
 }
 

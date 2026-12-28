@@ -10,12 +10,12 @@ import (
 )
 
 var (
-	OperatorKindGrokParser     = OperatorKind{valuer.NewString("grok_parser")}
-	OperatorKindRegexParser    = OperatorKind{valuer.NewString("regex_parser")}
-	OperatorKindJSONParser     = OperatorKind{valuer.NewString("json_parser")}
-	OperatorKindTraceParser    = OperatorKind{valuer.NewString("trace_parser")}
-	OperatorKindTimeParser     = OperatorKind{valuer.NewString("time_parser")}
-	OperatorKindSeverityParser = OperatorKind{valuer.NewString("severity_parser")}
+	OperatorKindGrokParser     = OperatorKind{valuer.NewString("grok")}
+	OperatorKindRegexParser    = OperatorKind{valuer.NewString("regex")}
+	OperatorKindJSONParser     = OperatorKind{valuer.NewString("json")}
+	OperatorKindTraceParser    = OperatorKind{valuer.NewString("trace")}
+	OperatorKindTimeParser     = OperatorKind{valuer.NewString("time")}
+	OperatorKindSeverityParser = OperatorKind{valuer.NewString("severity")}
 	OperatorKindAdd            = OperatorKind{valuer.NewString("add")}
 	OperatorKindRemove         = OperatorKind{valuer.NewString("remove")}
 	OperatorKindMove           = OperatorKind{valuer.NewString("move")}

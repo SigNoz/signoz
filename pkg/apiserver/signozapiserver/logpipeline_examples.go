@@ -44,7 +44,7 @@ func logPipelineExampleSpec() map[string]any {
 				"name":    "parse-body",
 				"enabled": true,
 				"config": map[string]any{
-					"kind": "json_parser",
+					"kind": "json",
 					"spec": map[string]any{"parseFrom": map[string]any{"name": "", "fieldContext": "body"}, "parseTo": map[string]any{"name": "", "fieldContext": "attribute"}, "mapping": map[string]any{}},
 				},
 			},

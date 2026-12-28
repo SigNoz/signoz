@@ -34,7 +34,7 @@ func (spec TraceParserSpec) Validate() error {
 }
 
 type operatorTraceParser struct {
-	Kind string          `json:"kind" required:"true" enum:"trace_parser" description:"The kind of operator."`
+	Kind string          `json:"kind" required:"true" enum:"trace" description:"The kind of operator."`
 	Spec TraceParserSpec `json:"spec" required:"true" description:"Sets the trace id, span id and trace flags of a log from its fields."`
 }
 
