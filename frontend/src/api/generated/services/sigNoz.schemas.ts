@@ -9749,23 +9749,6 @@ export interface LogpipelinetypesCopySpecDTO {
 	to: TelemetrytypesTelemetryFieldKeyDTO;
 }
 
-export type LogpipelinetypesGrokPatternDTO = string;
-
-export interface LogpipelinetypesGrokParserSpecDTO {
-	/**
-	 * @description The field to parse; with an empty name, the whole context.
-	 */
-	parseFrom: TelemetrytypesTelemetryFieldKeyDTO;
-	/**
-	 * @description The field the captures are written under; with an empty name, the whole context.
-	 */
-	parseTo: TelemetrytypesTelemetryFieldKeyDTO;
-	/**
-	 * @description The grok pattern. Each named capture becomes a field.
-	 */
-	pattern: LogpipelinetypesGrokPatternDTO;
-}
-
 export interface LogpipelinetypesJSONMappingDTO {
 	[key: string]: string[];
 }
@@ -9882,30 +9865,13 @@ export interface LogpipelinetypesListableLogPipelinesDTO {
 /**
  * The kind of operator.
  */
-export enum LogpipelinetypesOperatorGrokParserDTOKind {
-	grok = 'grok',
-}
-export interface LogpipelinetypesOperatorGrokParserDTO {
-	/**
-	 * @enum grok
-	 * @type string
-	 * @description The kind of operator.
-	 */
-	kind: LogpipelinetypesOperatorGrokParserDTOKind;
-	/**
-	 * @description Parses a field with a grok pattern into named fields.
-	 */
-	spec: LogpipelinetypesGrokParserSpecDTO;
-}
-
-/**
- * The kind of operator.
- */
 export enum LogpipelinetypesOperatorRegexParserDTOKind {
 	regex = 'regex',
 }
-export type LogpipelinetypesRegexDTO = string;
-
+export enum LogpipelinetypesPatternTypeDTO {
+	regex = 'regex',
+	grok = 'grok',
+}
 export interface LogpipelinetypesRegexParserSpecDTO {
 	/**
 	 * @description The field to parse; with an empty name, the whole context.
@@ -9916,9 +9882,14 @@ export interface LogpipelinetypesRegexParserSpecDTO {
 	 */
 	parseTo: TelemetrytypesTelemetryFieldKeyDTO;
 	/**
-	 * @description The regular expression, in Go syntax. Each named capture group becomes a field.
+	 * @type string
+	 * @description For regex, a regular expression in Go syntax. For grok, a grok pattern like %{IP:client}. Each named capture becomes a field.
 	 */
-	regex: LogpipelinetypesRegexDTO;
+	pattern: string;
+	/**
+	 * @description How pattern is read.
+	 */
+	patternType: LogpipelinetypesPatternTypeDTO;
 }
 
 export interface LogpipelinetypesOperatorRegexParserDTO {
@@ -9929,7 +9900,7 @@ export interface LogpipelinetypesOperatorRegexParserDTO {
 	 */
 	kind: LogpipelinetypesOperatorRegexParserDTOKind;
 	/**
-	 * @description Parses a field with a regular expression into its named capture groups.
+	 * @description Parses a field with a regular expression or a grok pattern into its named captures.
 	 */
 	spec: LogpipelinetypesRegexParserSpecDTO;
 }
@@ -10185,7 +10156,6 @@ export interface LogpipelinetypesOperatorCopyDTO {
 }
 
 export type LogpipelinetypesOperatorEnvelopeDTO =
-	| LogpipelinetypesOperatorGrokParserDTO
 	| LogpipelinetypesOperatorRegexParserDTO
 	| LogpipelinetypesOperatorJSONParserDTO
 	| LogpipelinetypesOperatorTraceParserDTO

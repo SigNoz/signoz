@@ -8212,29 +8212,6 @@ components:
       - from
       - to
       type: object
-    LogpipelinetypesGrokParserSpec:
-      properties:
-        parseFrom:
-          allOf:
-          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
-          description: The field to parse; with an empty name, the whole context.
-        parseTo:
-          allOf:
-          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
-          description: The field the captures are written under; with an empty name,
-            the whole context.
-        pattern:
-          allOf:
-          - $ref: '#/components/schemas/LogpipelinetypesGrokPattern'
-          description: The grok pattern. Each named capture becomes a field.
-      required:
-      - pattern
-      - parseFrom
-      - parseTo
-      type: object
-    LogpipelinetypesGrokPattern:
-      format: grok
-      type: string
     LogpipelinetypesJSONMapping:
       additionalProperties:
         items:
@@ -8462,7 +8439,6 @@ components:
         mapping:
           add: '#/components/schemas/LogpipelinetypesOperatorAdd'
           copy: '#/components/schemas/LogpipelinetypesOperatorCopy'
-          grok: '#/components/schemas/LogpipelinetypesOperatorGrokParser'
           json: '#/components/schemas/LogpipelinetypesOperatorJSONParser'
           move: '#/components/schemas/LogpipelinetypesOperatorMove'
           regex: '#/components/schemas/LogpipelinetypesOperatorRegexParser'
@@ -8472,7 +8448,6 @@ components:
           trace: '#/components/schemas/LogpipelinetypesOperatorTraceParser'
         propertyName: kind
       oneOf:
-      - $ref: '#/components/schemas/LogpipelinetypesOperatorGrokParser'
       - $ref: '#/components/schemas/LogpipelinetypesOperatorRegexParser'
       - $ref: '#/components/schemas/LogpipelinetypesOperatorJSONParser'
       - $ref: '#/components/schemas/LogpipelinetypesOperatorTraceParser'
@@ -8482,21 +8457,6 @@ components:
       - $ref: '#/components/schemas/LogpipelinetypesOperatorRemove'
       - $ref: '#/components/schemas/LogpipelinetypesOperatorMove'
       - $ref: '#/components/schemas/LogpipelinetypesOperatorCopy'
-      type: object
-    LogpipelinetypesOperatorGrokParser:
-      properties:
-        kind:
-          description: The kind of operator.
-          enum:
-          - grok
-          type: string
-        spec:
-          allOf:
-          - $ref: '#/components/schemas/LogpipelinetypesGrokParserSpec'
-          description: Parses a field with a grok pattern into named fields.
-      required:
-      - kind
-      - spec
       type: object
     LogpipelinetypesOperatorJSONParser:
       properties:
@@ -8538,8 +8498,8 @@ components:
         spec:
           allOf:
           - $ref: '#/components/schemas/LogpipelinetypesRegexParserSpec'
-          description: Parses a field with a regular expression into its named capture
-            groups.
+          description: Parses a field with a regular expression or a grok pattern
+            into its named captures.
       required:
       - kind
       - spec
@@ -8605,6 +8565,11 @@ components:
       - kind
       - spec
       type: object
+    LogpipelinetypesPatternType:
+      enum:
+      - regex
+      - grok
+      type: string
     LogpipelinetypesPostableLogPipeline:
       properties:
         description:
@@ -8635,9 +8600,6 @@ components:
       - filter
       - spec
       type: object
-    LogpipelinetypesRegex:
-      format: regex
-      type: string
     LogpipelinetypesRegexParserSpec:
       properties:
         parseFrom:
@@ -8649,13 +8611,17 @@ components:
           - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
           description: The field the captures are written under; with an empty name,
             the whole context.
-        regex:
+        pattern:
+          description: For regex, a regular expression in Go syntax. For grok, a grok
+            pattern like %{IP:client}. Each named capture becomes a field.
+          type: string
+        patternType:
           allOf:
-          - $ref: '#/components/schemas/LogpipelinetypesRegex'
-          description: The regular expression, in Go syntax. Each named capture group
-            becomes a field.
+          - $ref: '#/components/schemas/LogpipelinetypesPatternType'
+          description: How pattern is read.
       required:
-      - regex
+      - patternType
+      - pattern
       - parseFrom
       - parseTo
       type: object
