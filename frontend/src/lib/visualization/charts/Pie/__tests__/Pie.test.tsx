@@ -196,6 +196,25 @@ describe('Pie', () => {
 		expect(screen.queryByText('Click for more actions')).toBeNull();
 	});
 
+	it('neither hints nor pins on a slice with no actions', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderPie({
+			tooltipActions: () => <span data-testid="docked" />,
+			hasActions: (slice) => slice.label !== DATA[0].label,
+		});
+		const [arc] = arcGroups();
+
+		await user.hover(arc);
+		expect(screen.queryByTestId('chart-tooltip-footer')).toBeNull();
+
+		await user.click(arc);
+		expect(screen.getByTestId('pie-tooltip-body')).not.toHaveAttribute(
+			'data-pinned',
+			'true',
+		);
+		expect(screen.queryByTestId('docked')).toBeNull();
+	});
+
 	it('keeps the hover tooltip when the data refreshes under the cursor', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const { rerender } = renderPie();

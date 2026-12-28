@@ -6,6 +6,7 @@ import { expectPanel } from './expectPanel';
 import { filterLegend, openTableActions, searchTable } from './interactions';
 import { walkListPages } from './list';
 import { expectPercentileTooltip } from './percentiles';
+import { pinTopListRow } from './topList';
 import {
 	expectHeatmapTooltip,
 	expectPinnedSeriesTooltip,
@@ -85,4 +86,9 @@ export const playPercentileTooltip: PanelPlay = async ({
 export const playTableActions: PanelPlay = async ({ canvasElement, args }) => {
 	await expectPanel(canvasElement, args);
 	await openTableActions(canvasElement, args);
+};
+
+export const playTopListPinned: PanelPlay = async ({ canvasElement, args }) => {
+	await expectPanel(canvasElement, args);
+	await pinTopListRow(canvasElement, args);
 };

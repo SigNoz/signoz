@@ -1,4 +1,4 @@
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import {
 	TABLE_THRESHOLD_VALUE,
@@ -6,7 +6,7 @@ import {
 } from '../__story_mockdata__/constants';
 import { serviceAt, TABLE_VALUES } from '../__story_mockdata__/panelResponses';
 
-import { PANEL_LOAD, type PanelPlayArgs } from './args';
+import { hasData, PANEL_LOAD, type PanelPlayArgs } from './args';
 
 /** Rows ranked highest first; rank and share only when toggled; rows above the threshold recoloured. */
 export const expectTopList = async (
@@ -42,6 +42,33 @@ export const expectTopList = async (
 			args.thresholds && values[index] > TABLE_THRESHOLD_VALUE,
 		);
 	}
+};
+
+/** A click on the top row pins its tooltip, with the actions docked under it. */
+export const pinTopListRow = async (
+	root: HTMLElement,
+	args: PanelPlayArgs,
+): Promise<void> => {
+	if (args.kind !== 'TopList' || !hasData(args)) {
+		return;
+	}
+	const [row] = within(root).getAllByTestId('top-list-row');
+	const { left, top, width, height } = row.getBoundingClientRect();
+	// The tooltip opens at the pointer, which a plain click leaves at the page's corner.
+	await userEvent.pointer({
+		keys: '[MouseLeft]',
+		target: row,
+		coords: { clientX: left + width / 3, clientY: top + height / 2 },
+	});
+	await waitFor(
+		() =>
+			expect(screen.getByTestId('top-list-tooltip')).toHaveAttribute(
+				'data-pinned',
+				'true',
+			),
+		PANEL_LOAD,
+	);
+	await screen.findByTestId('drilldown-breakout', {}, PANEL_LOAD);
 };
 
 /** Shares of a value that does not add up across rows are flagged in the panel header. */

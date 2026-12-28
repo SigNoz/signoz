@@ -27,6 +27,7 @@ import {
 	playSeriesTooltipPinned,
 	playTableActions,
 	playTableSearch,
+	playTopListPinned,
 } from './panelPlay/plays';
 
 type PanelsArgs = PageStoryArgs<typeof panelsMocks>;
@@ -348,6 +349,12 @@ export const Text: Story = {
 export const TopList: Story = {
 	args: { kind: 'TopList' },
 	play: playPanel,
+};
+
+/** A clicked row's tooltip, pinned with the drilldown actions under it. */
+export const TopListTooltipPinned: Story = {
+	args: { kind: 'TopList' },
+	play: playTopListPinned,
 };
 
 /** The top list numbered by position, with each row's share of the listed total. */

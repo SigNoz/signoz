@@ -37,6 +37,7 @@ export default function Pie({
 	position = LegendPosition.BOTTOM,
 	id,
 	onSliceClick,
+	hasActions,
 	tooltipActions,
 	'data-testid': testId,
 }: PieChartProps): JSX.Element {
@@ -101,6 +102,12 @@ export default function Pie({
 		[yAxisUnit, decimalPrecision],
 	);
 
+	const isClickable = !!onSliceClick || !!tooltipActions;
+	const canDrilldown = useCallback(
+		(slice: PieSlice): boolean => isClickable && (hasActions?.(slice) ?? true),
+		[isClickable, hasActions],
+	);
+
 	const {
 		tooltipOpen,
 		tooltipTop,
@@ -120,6 +127,7 @@ export default function Pie({
 		formatValue,
 		setFocusedKey,
 		onSliceClick,
+		canDrilldown,
 		pinsOnClick: !!tooltipActions,
 	});
 
@@ -240,7 +248,7 @@ export default function Pie({
 							<PieTooltipContent
 								data={tooltipData}
 								isPinned={isPinned}
-								canDrilldown={!!onSliceClick || !!tooltipActions}
+								canDrilldown={tooltipData.canDrilldown}
 								onMemberClick={handleMemberClick}
 								actions={
 									pinnedSlice && !pinnedSlice.groupedMembers && tooltipActions

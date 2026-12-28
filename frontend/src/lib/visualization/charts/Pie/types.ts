@@ -57,6 +57,8 @@ export type PieSliceHit = Hit<PieHitKind.Slice, PieSlice>;
 
 /** Resolved tooltip payload shown when a slice is hovered. */
 export interface PieTooltipData {
+	/** The slice, or one of its members, has actions. */
+	canDrilldown: boolean;
 	slice: TooltipRow;
 	/** Grouped slice only: every member, largest first; each row's `data` is the member. */
 	groupedMembers?: TooltipRow<PieSlice>[];
@@ -86,6 +88,7 @@ export interface UsePieTooltipArgs {
 	formatValue: (value: number) => string;
 	setFocusedKey: (key: string | null) => void;
 	onSliceClick: PieChartProps['onSliceClick'];
+	canDrilldown: (slice: PieSlice) => boolean;
 	/** Every slice click pins, for actions docked under the tooltip. */
 	pinsOnClick: boolean;
 }
