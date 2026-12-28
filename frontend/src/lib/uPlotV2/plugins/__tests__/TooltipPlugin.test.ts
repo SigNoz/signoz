@@ -225,7 +225,7 @@ describe('TooltipPlugin', () => {
 		const plot = createFakePlot();
 		act(() => getHandler(config, 'init')(plot));
 		const distance = (): number | undefined =>
-			config.getCursorConfig().focus?.dist?.(plot, 1, 0, 10, 25);
+			config.getCursorConfig().focus.dist?.(plot, 1, 0, 10, 25);
 		expect(distance()).toBe(15);
 
 		act(() => {
@@ -244,7 +244,7 @@ describe('TooltipPlugin', () => {
 
 		render(React.createElement(TooltipPlugin, { config, render: () => null }));
 
-		expect(config.getCursorConfig().focus?.prox).toBe(-1);
+		expect(config.getCursorConfig().focus.prox).toBe(-1);
 	});
 
 	describe('tooltip rendering', () => {

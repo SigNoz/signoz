@@ -100,7 +100,7 @@ export default function TooltipPlugin({
 		const { focus } = config.getCursorConfig();
 		config.setCursor({
 			// The chart's own proximity stays, a disabled one included.
-			...(focus && { focus: { ...focus, dist: plugin.focusDistance } }),
+			focus: { ...focus, dist: plugin.focusDistance },
 			...(plugin.cursorSync && { sync: plugin.cursorSync }),
 		});
 		const removers = [
