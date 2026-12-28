@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@signozhq/ui/button';
+import { Kbd } from '@signozhq/ui/kbd';
 import { Typography } from '@signozhq/ui/typography';
 import { navigate } from 'lib/router/navigation';
 import { useAppLocation } from 'lib/router/useAppLocation';
@@ -135,10 +136,7 @@ export default function AIAssistantModal(): JSX.Element | null {
 									{chatTitle}
 								</Typography>
 							)}
-							<kbd className={styles.shortcut}>
-								<span>⌘</span>
-								<span>J</span>
-							</kbd>
+							<Kbd.Shortcut keys={['Mod', 'J']} testId="ai-assistant-modal-shortcut" />
 						</div>
 
 						<div className={styles.actions}>
