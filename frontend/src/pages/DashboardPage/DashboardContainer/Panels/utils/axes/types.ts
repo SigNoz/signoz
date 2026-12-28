@@ -31,13 +31,9 @@ export interface ResolvedAxis {
 	show: boolean;
 	/** Secondary axes only: set fields override the panel's chart appearance. */
 	appearance?: DashboardtypesAxisChartAppearanceDTO;
-	/** Secondary axes only: decimals for this axis's ticks and tooltip rows. */
+	/** Decimals for this axis's ticks and tooltip rows. */
 	decimalPrecision?: PrecisionOption;
 }
-
-/** A spec threshold; one still being added in the editor may not name its axis yet. */
-export type AxisThreshold = Omit<DashboardtypesAxisThresholdDTO, 'axisId'> &
-	Partial<Pick<DashboardtypesAxisThresholdDTO, 'axisId'>>;
 
 export interface ResolveAxesArgs {
 	axes?: DashboardtypesAxesDTO;
@@ -45,7 +41,7 @@ export interface ResolveAxesArgs {
 	unit?: string;
 	/** `formatting.decimalPrecision`: the primary axis's, inherited by a secondary axis with none of its own. */
 	decimalPrecision?: DashboardtypesPrecisionOptionDTO;
-	thresholds?: AxisThreshold[] | null;
+	thresholds?: DashboardtypesAxisThresholdDTO[] | null;
 	/** Scale keys the panel's series resolved to (`resolveSeriesScaleKey`); decides which axes are drawn. */
 	usedScaleKeys: Set<string>;
 }

@@ -1,6 +1,7 @@
 import {
 	type DashboardtypesAxesDTO,
 	DashboardtypesAxisSideDTO,
+	type DashboardtypesAxisThresholdDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import type { AxisProps } from 'lib/uPlotV2/config/types';
 import { AXIS_SIDE, PRIMARY_SCALE_KEY } from 'lib/uPlotV2/constants';
@@ -11,7 +12,7 @@ import type { PanelSeries } from '../../../queryV5/types';
 import { resolveDecimalPrecision } from '../chartAppearance/resolvers';
 import { PRIMARY_AXIS_ID } from './constants';
 import { mapThresholds } from './mapThresholds';
-import type { AxisThreshold, ResolveAxesArgs, ResolvedAxis } from './types';
+import type { ResolveAxesArgs, ResolvedAxis } from './types';
 
 /** Secondary axes derive their scale key from their id. */
 export function secondaryScaleKey(id: string): string {
@@ -27,14 +28,14 @@ const UPLOT_SIDE: Record<
 	[DashboardtypesAxisSideDTO.right]: AXIS_SIDE.Right,
 };
 
-/** Thresholds by the axis id they name, primary when they name none; one naming an unknown axis is dropped. */
+/** Thresholds by the axis id they name; one naming an unknown axis is dropped. */
 function groupThresholdsByAxis(
-	thresholds: AxisThreshold[] | null | undefined,
+	thresholds: DashboardtypesAxisThresholdDTO[] | null | undefined,
 	secondaryIds: Set<string>,
-): Map<string, AxisThreshold[]> {
-	const byAxis = new Map<string, AxisThreshold[]>();
+): Map<string, DashboardtypesAxisThresholdDTO[]> {
+	const byAxis = new Map<string, DashboardtypesAxisThresholdDTO[]>();
 	(thresholds ?? []).forEach((threshold) => {
-		const axisId = threshold.axisId ?? PRIMARY_AXIS_ID;
+		const { axisId } = threshold;
 		if (axisId !== PRIMARY_AXIS_ID && !secondaryIds.has(axisId)) {
 			return;
 		}

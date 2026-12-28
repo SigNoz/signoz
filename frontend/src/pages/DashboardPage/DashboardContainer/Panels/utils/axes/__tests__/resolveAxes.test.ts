@@ -148,17 +148,6 @@ describe('resolveAxes', () => {
 		expect(pct).not.toHaveProperty('appearance');
 	});
 
-	it('draws a threshold with no axis id yet on the primary axis', () => {
-		const [primary] = resolveAxes({
-			axes: undefined,
-			unit: 'ms',
-			thresholds: [{ value: 0, color: '#f00' }],
-			usedScaleKeys: PRIMARY_ONLY,
-		});
-
-		expect(primary.thresholds).toHaveLength(1);
-	});
-
 	it('places each threshold on the axis it names and drops one naming no axis', () => {
 		const axes = resolveAxes({
 			axes: axesOf({ secondary }),
