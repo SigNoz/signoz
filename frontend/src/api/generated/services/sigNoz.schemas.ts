@@ -9724,18 +9724,18 @@ export interface LlmpricingruletypesUpdatableLLMPricingRulesDTO {
 export interface LogpipelinetypesAddSpecDTO {
 	/**
 	 * @type string
-	 * @description An expression whose result is set, like attributes.bytes * 8. Exactly one of value and expr is set.
+	 * @description An expression whose result is set, like attributes.bytes * 8, or empty when value is set.
 	 */
-	expr?: string;
+	expr: string;
 	/**
 	 * @description The field to set.
 	 */
 	field: TelemetrytypesTelemetryFieldKeyDTO;
 	/**
 	 * @type string
-	 * @description The value to set. Exactly one of value and expr is set.
+	 * @description The value to set, or empty when expr is set.
 	 */
-	value?: string;
+	value: string;
 }
 
 export interface LogpipelinetypesCopySpecDTO {
@@ -9775,12 +9775,12 @@ export interface LogpipelinetypesJSONSpecDTO {
 	 * @type boolean
 	 * @description Flattens nested objects into dotted keys.
 	 */
-	enableFlattening?: boolean;
+	enableFlattening: boolean;
 	/**
 	 * @type boolean
 	 * @description With flattening, names each key by its full path.
 	 */
-	enablePaths?: boolean;
+	enablePaths: boolean;
 	/**
 	 * @description Well-known fields (host, service, environment, severity, trace_id, span_id, trace_flags, message) and the JSON keys they are read from, in priority order.
 	 */
@@ -9795,9 +9795,9 @@ export interface LogpipelinetypesJSONSpecDTO {
 	parseTo: TelemetrytypesTelemetryFieldKeyDTO;
 	/**
 	 * @type string
-	 * @description With flattening and paths, a prefix for every key.
+	 * @description With flattening and paths, a prefix for every key. Empty for none.
 	 */
-	pathPrefix?: string;
+	pathPrefix: string;
 }
 
 export enum LogpipelinetypesStateDTO {
@@ -10070,7 +10070,7 @@ export interface LogpipelinetypesSeveritySpecDTO {
 	 * @type boolean
 	 * @description Replaces severity_text with the mapped level.
 	 */
-	overwriteText?: boolean;
+	overwriteText: boolean;
 	/**
 	 * @description The field to read the severity from.
 	 */

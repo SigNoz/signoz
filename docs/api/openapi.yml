@@ -8186,17 +8186,19 @@ components:
       properties:
         expr:
           description: An expression whose result is set, like attributes.bytes *
-            8. Exactly one of value and expr is set.
+            8, or empty when value is set.
           type: string
         field:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
           description: The field to set.
         value:
-          description: The value to set. Exactly one of value and expr is set.
+          description: The value to set, or empty when expr is set.
           type: string
       required:
       - field
+      - value
+      - expr
       type: object
     LogpipelinetypesCopySpec:
       properties:
@@ -8265,11 +8267,15 @@ components:
           description: The field the parsed keys are written under; with an empty
             name, the whole context.
         pathPrefix:
-          description: With flattening and paths, a prefix for every key.
+          description: With flattening and paths, a prefix for every key. Empty for
+            none.
           type: string
       required:
       - parseFrom
       - parseTo
+      - enableFlattening
+      - enablePaths
+      - pathPrefix
       - mapping
       type: object
     LogpipelinetypesListableLogPipeline:
@@ -8691,6 +8697,7 @@ components:
       required:
       - parseFrom
       - mapping
+      - overwriteText
       type: object
     LogpipelinetypesState:
       enum:
@@ -24445,6 +24452,8 @@ paths:
                     - config:
                         kind: json
                         spec:
+                          enableFlattening: false
+                          enablePaths: false
                           mapping: {}
                           parseFrom:
                             fieldContext: body
@@ -24452,6 +24461,7 @@ paths:
                           parseTo:
                             fieldContext: attribute
                             name: ""
+                          pathPrefix: ""
                       enabled: true
                       name: parse-body
             schema:
@@ -24662,6 +24672,8 @@ paths:
                     - config:
                         kind: json
                         spec:
+                          enableFlattening: false
+                          enablePaths: false
                           mapping: {}
                           parseFrom:
                             fieldContext: body
@@ -24669,6 +24681,7 @@ paths:
                           parseTo:
                             fieldContext: attribute
                             name: ""
+                          pathPrefix: ""
                       enabled: true
                       name: parse-body
                   state: enabled
