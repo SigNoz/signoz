@@ -321,7 +321,7 @@ describe('Tooltip utils', () => {
 				yAxisUnit: '',
 				scaleFormats: {
 					y: { unit: 'reqps' },
-					'y:lat': { label: 'Latency', unit: 'ms' },
+					'y:lat': { title: 'Latency', unit: 'ms' },
 				},
 			});
 
@@ -386,7 +386,7 @@ describe('Tooltip utils', () => {
 				activeSeriesIndex: null,
 				uPlotInstance: uPlotInstance as uPlot,
 				yAxisUnit: '',
-				scaleFormats: { y: { unit: 'reqps' }, 'y:lat': { label: 'Latency' } },
+				scaleFormats: { y: { unit: 'reqps' }, 'y:lat': { title: 'Latency' } },
 				syncedSeriesIndexes: [1, 2],
 			});
 

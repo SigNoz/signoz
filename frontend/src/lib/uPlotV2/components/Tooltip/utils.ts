@@ -94,9 +94,9 @@ function axisHeading(
 	scaleKey: string,
 	scaleFormats: Record<string, ScaleFormat> | undefined,
 ): string {
-	const label = scaleFormats?.[scaleKey]?.label;
-	if (label) {
-		return label;
+	const title = scaleFormats?.[scaleKey]?.title;
+	if (title) {
+		return title;
 	}
 	if (scaleKey === PRIMARY_SCALE_KEY) {
 		return 'Primary axis';
