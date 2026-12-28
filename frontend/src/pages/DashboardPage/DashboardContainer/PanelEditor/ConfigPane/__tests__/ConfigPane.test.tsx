@@ -116,6 +116,12 @@ const SECTIONS_BY_KIND: [string, string[]][] = [
 	['signoz/TextPanel', ['visualization', 'panel-appearance']],
 ];
 
+const KINDS_WITH_NEW_AXES = [
+	'signoz/TimeSeriesPanel',
+	'signoz/BarChartPanel',
+	'signoz/AreaChartPanel',
+];
+
 function renderConfigPane(
 	overrides: Partial<React.ComponentProps<typeof ConfigPane>> = {},
 ): React.ComponentProps<typeof ConfigPane> {
@@ -236,6 +242,12 @@ describe('ConfigPane', () => {
 					.queryAllByTestId(/^config-section-/)
 					.map((section) => section.getAttribute('data-testid')),
 			).toStrictEqual(expected.map((title) => `config-section-${title}`));
+			expect(
+				screen
+					.queryAllByTestId(/^config-section-/)
+					.map((section) => section.textContent)
+					.filter((text) => text?.includes('New')),
+			).toStrictEqual(KINDS_WITH_NEW_AXES.includes(kind) ? ['AxesNew'] : []);
 		},
 	);
 });

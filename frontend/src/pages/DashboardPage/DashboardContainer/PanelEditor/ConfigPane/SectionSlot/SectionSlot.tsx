@@ -188,6 +188,7 @@ function SectionSlot({
 	return (
 		<SettingsSection
 			title={title}
+			isNew={config.kind === SectionKind.Axes && config.controls.secondary}
 			changed={isDifferent(value, savedValue)}
 			open={open}
 			onOpenChange={setOpen}
