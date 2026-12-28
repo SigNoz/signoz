@@ -119,25 +119,50 @@ func TestGetAllValuesExactNameFirst(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestGetRelatedValuesMeterRunsNoQuery(t *testing.T) {
-	mockTelemetryStore := telemetrystoretest.New(telemetrystore.Config{}, &regexMatcher{})
-	mock := mockTelemetryStore.Mock()
-	metadata := NewTelemetryMetaStore(instrumentationtest.New().ToProviderSettings(), mockTelemetryStore, flaggertest.New(t))
-
-	selector := telemetrytypes.NewFieldValueSelectorFromPostableFieldValueParams(telemetrytypes.PostableFieldValueParams{
-		Name:          "service.name",
-		ExistingQuery: "deployment.environment = 'production'",
-		PostableFieldKeysParams: telemetrytypes.PostableFieldKeysParams{
-			Signal: telemetrytypes.SignalMetrics,
-			Source: telemetrytypes.SourceMeter,
+func TestGetRelatedValuesRunsNoQuery(t *testing.T) {
+	testCases := []struct {
+		name   string
+		params telemetrytypes.PostableFieldValueParams
+	}{
+		{
+			name: "LogsSourceAudit",
+			params: telemetrytypes.PostableFieldValueParams{
+				Name:          "signoz.audit.principal.email",
+				ExistingQuery: "signoz.audit.action = 'delete'",
+				PostableFieldKeysParams: telemetrytypes.PostableFieldKeysParams{
+					Signal: telemetrytypes.SignalLogs,
+					Source: telemetrytypes.SourceAudit,
+				},
+			},
 		},
-	})
+		{
+			name: "MetricsSourceMeter",
+			params: telemetrytypes.PostableFieldValueParams{
+				Name:          "service.name",
+				ExistingQuery: "deployment.environment = 'production'",
+				PostableFieldKeysParams: telemetrytypes.PostableFieldKeysParams{
+					Signal: telemetrytypes.SignalMetrics,
+					Source: telemetrytypes.SourceMeter,
+				},
+			},
+		},
+	}
 
-	values, complete, err := metadata.GetRelatedValues(context.Background(), valuer.GenerateUUID(), selector)
-	require.NoError(t, err)
-	assert.True(t, complete)
-	assert.Empty(t, values)
-	assert.NoError(t, mock.ExpectationsWereMet())
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			mockTelemetryStore := telemetrystoretest.New(telemetrystore.Config{}, &regexMatcher{})
+			mock := mockTelemetryStore.Mock()
+			metadata := NewTelemetryMetaStore(instrumentationtest.New().ToProviderSettings(), mockTelemetryStore, flaggertest.New(t))
+
+			selector := telemetrytypes.NewFieldValueSelectorFromPostableFieldValueParams(testCase.params)
+
+			values, complete, err := metadata.GetRelatedValues(context.Background(), valuer.GenerateUUID(), selector)
+			require.NoError(t, err)
+			assert.True(t, complete)
+			assert.Empty(t, values)
+			assert.NoError(t, mock.ExpectationsWereMet())
+		})
+	}
 }
 
 func TestMergeFieldValues(t *testing.T) {
