@@ -16453,9 +16453,17 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - logs-field:read
+        - traces-field:read
+        - metrics-field:read
+        - audit-logs-field:read
+        - meter-metrics-field:read
       - tokenizer:
-        - VIEWER
+        - logs-field:read
+        - traces-field:read
+        - metrics-field:read
+        - audit-logs-field:read
+        - meter-metrics-field:read
       summary: Get field keys
       tags:
       - fields
@@ -16632,9 +16640,17 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - logs-field:read
+        - traces-field:read
+        - metrics-field:read
+        - audit-logs-field:read
+        - meter-metrics-field:read
       - tokenizer:
-        - VIEWER
+        - logs-field:read
+        - traces-field:read
+        - metrics-field:read
+        - audit-logs-field:read
+        - meter-metrics-field:read
       summary: Get field values
       tags:
       - fields
