@@ -9,7 +9,7 @@ import SupportButton from './SupportButton/SupportButton';
 
 import styles from './BottomStrip.module.scss';
 
-export const BOTTOM_STRIP_HEIGHT = 24;
+export const BOTTOM_STRIP_HEIGHT = 32;
 
 export const BOTTOM_STRIP_ON_CLASS = 'bottom-strip-on';
 /** Strip height plus whatever sits in its top slot. */

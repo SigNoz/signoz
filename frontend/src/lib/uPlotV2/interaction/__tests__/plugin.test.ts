@@ -76,6 +76,7 @@ describe('createInteractionPlugin', () => {
 			cursor: null,
 			hit: null,
 			pinned: null,
+			focus: { seriesIndex: null },
 		});
 	});
 

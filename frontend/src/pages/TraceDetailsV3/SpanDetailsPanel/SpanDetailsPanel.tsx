@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { memo, ReactNode, useCallback, useMemo, useState } from 'react';
 import { Badge } from '@signozhq/ui/badge';
 import { Tabs, type TabsItemProps } from '@signozhq/ui/tabs';
 import { Bookmark, ChartColumnBig, List, ScrollText } from '@signozhq/icons';
@@ -14,6 +14,7 @@ import {
 	initialQueryState,
 } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
+import { BOTTOM_STRIP_HEIGHT } from 'container/BottomStrip';
 import InfraMetrics from 'container/LogDetailedView/InfraMetrics/InfraMetrics';
 import { getEmptyLogsListConfig } from 'container/LogsExplorerList/utils';
 import dayjs from 'dayjs';
@@ -51,6 +52,7 @@ import OpenInLogsExplorer from './SpanLogs/OpenInLogsExplorer';
 import SpanLogs from './SpanLogs/SpanLogs';
 import { useSpanContextLogs } from './SpanLogs/useSpanContextLogs';
 import SpanAIMessages from './SpanAIMessages/SpanAIMessages';
+import SpanDetailsSkeleton from './SpanDetailsSkeleton';
 import SpanSummary from './SpanSummary';
 
 import styles from './SpanDetailsPanel.module.scss';
@@ -66,6 +68,12 @@ interface SpanDetailsPanelProps {
 	traceEndTime?: number;
 	/** The trace bounds are still being fetched; logs wait for them. */
 	isTraceBoundsLoading?: boolean;
+	/** `selectedSpan` is the previous span, kept dimmed while the next one loads. */
+	isStale?: boolean;
+	/** Shown in place of the span when there is none to show. */
+	emptyState?: ReactNode;
+	/** Drawer only: shown above the span details, which scroll on their own. */
+	tracePane?: ReactNode;
 }
 
 // At/above this panel width the summary moves inside the Overview tab (bottom
@@ -75,7 +83,8 @@ const WIDE_PANEL_BREAKPOINT = 720;
 // Context-log window padding around the span's trace time range.
 const FIVE_MINUTES_IN_MS = 5 * 60 * 1000;
 
-function SpanDetailsContent({
+// Memoized: the drawer re-renders on every ↑/↓ step while it still shows the same span.
+const SpanDetailsContent = memo(function SpanDetailsContent({
 	selectedSpan,
 	traceStartTime,
 	traceEndTime,
@@ -425,7 +434,7 @@ function SpanDetailsContent({
 			)}
 		</>
 	);
-}
+});
 
 function SpanDetailsPanel({
 	panelState,
@@ -436,6 +445,9 @@ function SpanDetailsPanel({
 	traceStartTime,
 	traceEndTime,
 	isTraceBoundsLoading,
+	isStale = false,
+	emptyState,
+	tracePane,
 }: SpanDetailsPanelProps): JSX.Element {
 	const headerActions = useMemo((): HeaderAction[] => {
 		const actions: HeaderAction[] = [
@@ -474,7 +486,7 @@ function SpanDetailsPanel({
 	const PANEL_WIDTH = SPAN_DETAILS_PANEL_MIN_WIDTH;
 	const PANEL_MARGIN_RIGHT = 20;
 	const PANEL_MARGIN_TOP = 50;
-	const PANEL_MARGIN_BOTTOM = 25;
+	const PANEL_MARGIN_BOTTOM = BOTTOM_STRIP_HEIGHT + 1;
 
 	const spanContent = selectedSpan ? (
 		<SpanDetailsContent
@@ -483,7 +495,9 @@ function SpanDetailsPanel({
 			traceEndTime={traceEndTime}
 			isTraceBoundsLoading={isTraceBoundsLoading}
 		/>
-	) : null;
+	) : (
+		emptyState
+	);
 
 	const content = (
 		<>
@@ -521,10 +535,23 @@ function SpanDetailsPanel({
 						<HeaderActions actions={headerActions} />
 					) : undefined
 				}
-				loading={!selectedSpan}
 				testId="span-details-drawer"
+				width="entity"
 			>
-				<div className={cx(styles.panel, styles.drawerPanel)}>{spanContent}</div>
+				<div className={cx(styles.panel, styles.drawerPanel)}>
+					{tracePane}
+					<div
+						className={cx(styles.drawerContent, { [styles.stale]: isStale })}
+						aria-busy={isStale}
+						data-testid="span-details-drawer-panel"
+					>
+						{spanContent ?? (
+							<div className={styles.panelBody}>
+								<SpanDetailsSkeleton />
+							</div>
+						)}
+					</div>
+				</div>
 			</DetailsPanelDrawer>
 		);
 	}

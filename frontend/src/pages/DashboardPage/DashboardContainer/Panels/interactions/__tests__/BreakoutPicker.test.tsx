@@ -58,6 +58,56 @@ describe('BreakoutPicker', () => {
 		});
 	});
 
+	it('lists an attribute once when it is both a resource and an attribute', async () => {
+		server.use(
+			rest.get(FIELDS_KEYS, (_, res, ctx) =>
+				res(
+					ctx.json({
+						status: 'success',
+						data: {
+							complete: true,
+							keys: {
+								'host.name': [
+									{ name: 'host.name', fieldContext: 'resource' },
+									{ name: 'host.name', fieldContext: 'attribute' },
+								],
+							},
+						},
+					}),
+				),
+			),
+		);
+		render(<BreakoutPicker queryData={queryData} onPick={jest.fn()} />);
+
+		await expect(
+			screen.findAllByTestId('drilldown-breakout-option-host.name'),
+		).resolves.toHaveLength(1);
+	});
+
+	it("asks for the meter's attributes on a meter query", async () => {
+		const sources: (string | null)[] = [];
+		server.use(
+			rest.get(FIELDS_KEYS, (req, res, ctx) => {
+				sources.push(req.url.searchParams.get('source'));
+				return res(
+					ctx.json({ status: 'success', data: { complete: true, keys: {} } }),
+				);
+			}),
+		);
+		render(
+			<BreakoutPicker
+				queryData={{
+					...initialQueriesMap.metrics.builder.queryData[0],
+					source: 'meter',
+				}}
+				onPick={jest.fn()}
+			/>,
+		);
+
+		await screen.findByText('No matching attributes');
+		expect(sources).toStrictEqual(['meter']);
+	});
+
 	it('says there is no match when the search finds none', async () => {
 		respondWith([]);
 		render(<BreakoutPicker queryData={queryData} onPick={jest.fn()} />);
