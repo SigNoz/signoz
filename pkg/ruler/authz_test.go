@@ -261,19 +261,19 @@ func TestMapFieldResources(t *testing.T) {
 			wantKinds: []coretypes.Kind{coretypes.KindMetricsField},
 		},
 		{
-			name:      "ClickHouseSQL_AllThreeFields",
+			name:      "ClickHouseSQL_LogsTracesMetricsMeterFields",
 			body:      `{"compositeQuery":{"queries":[{"type":"clickhouse_sql","spec":{}}]}}`,
-			wantKinds: []coretypes.Kind{coretypes.KindLogsField, coretypes.KindTracesField, coretypes.KindMetricsField},
+			wantKinds: []coretypes.Kind{coretypes.KindLogsField, coretypes.KindTracesField, coretypes.KindMetricsField, coretypes.KindMeterMetricsField},
 		},
 		{
-			name:      "Builder_AuditLogs_LogsField",
+			name:      "Builder_AuditLogs_AuditLogsField",
 			body:      `{"compositeQuery":{"queries":[{"type":"builder_query","spec":{"signal":"logs","source":"audit"}}]}}`,
-			wantKinds: []coretypes.Kind{coretypes.KindLogsField},
+			wantKinds: []coretypes.Kind{coretypes.KindAuditLogsField},
 		},
 		{
-			name:      "Builder_MeterMetrics_MetricsField",
+			name:      "Builder_MeterMetrics_MeterMetricsField",
 			body:      `{"compositeQuery":{"queries":[{"type":"builder_query","spec":{"signal":"metrics","source":"meter"}}]}}`,
-			wantKinds: []coretypes.Kind{coretypes.KindMetricsField},
+			wantKinds: []coretypes.Kind{coretypes.KindMeterMetricsField},
 		},
 		{
 			name:      "TwoBuilderSameSignal_Deduped",
