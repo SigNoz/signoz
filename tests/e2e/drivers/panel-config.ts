@@ -9,6 +9,7 @@ import { SINGLE_PANEL_ID } from '../testdata/dashboards/panels';
 
 import { comboboxAt } from './combobox';
 import { getViaApi } from './dashboards';
+import { inputField } from './input';
 import { driver } from './kit';
 import { test as editorTest } from './panel-editor';
 
@@ -116,7 +117,7 @@ function panelConfigDriver(page: Page): PanelConfig {
 				const prefix = `secondary-axis-${index}`;
 				return {
 					root: () => page.getByTestId(prefix),
-					label: () => page.getByTestId(`${prefix}-label-field`),
+					label: () => inputField(page, `${prefix}-label`),
 					side: (value) => page.getByTestId(`${prefix}-side-button-${value}`),
 					softMin: () => page.getByTestId(`${prefix}-soft-min`),
 					softMax: () => page.getByTestId(`${prefix}-soft-max`),
