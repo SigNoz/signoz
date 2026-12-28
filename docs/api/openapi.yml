@@ -8462,14 +8462,14 @@ components:
         mapping:
           add: '#/components/schemas/LogpipelinetypesOperatorAdd'
           copy: '#/components/schemas/LogpipelinetypesOperatorCopy'
-          grok_parser: '#/components/schemas/LogpipelinetypesOperatorGrokParser'
-          json_parser: '#/components/schemas/LogpipelinetypesOperatorJSONParser'
+          grok: '#/components/schemas/LogpipelinetypesOperatorGrokParser'
+          json: '#/components/schemas/LogpipelinetypesOperatorJSONParser'
           move: '#/components/schemas/LogpipelinetypesOperatorMove'
-          regex_parser: '#/components/schemas/LogpipelinetypesOperatorRegexParser'
+          regex: '#/components/schemas/LogpipelinetypesOperatorRegexParser'
           remove: '#/components/schemas/LogpipelinetypesOperatorRemove'
-          severity_parser: '#/components/schemas/LogpipelinetypesOperatorSeverityParser'
-          time_parser: '#/components/schemas/LogpipelinetypesOperatorTimeParser'
-          trace_parser: '#/components/schemas/LogpipelinetypesOperatorTraceParser'
+          severity: '#/components/schemas/LogpipelinetypesOperatorSeverityParser'
+          time: '#/components/schemas/LogpipelinetypesOperatorTimeParser'
+          trace: '#/components/schemas/LogpipelinetypesOperatorTraceParser'
         propertyName: kind
       oneOf:
       - $ref: '#/components/schemas/LogpipelinetypesOperatorGrokParser'
@@ -8488,7 +8488,7 @@ components:
         kind:
           description: The kind of operator.
           enum:
-          - grok_parser
+          - grok
           type: string
         spec:
           allOf:
@@ -8503,7 +8503,7 @@ components:
         kind:
           description: The kind of operator.
           enum:
-          - json_parser
+          - json
           type: string
         spec:
           allOf:
@@ -8533,7 +8533,7 @@ components:
         kind:
           description: The kind of operator.
           enum:
-          - regex_parser
+          - regex
           type: string
         spec:
           allOf:
@@ -8564,7 +8564,7 @@ components:
         kind:
           description: The kind of operator.
           enum:
-          - severity_parser
+          - severity
           type: string
         spec:
           allOf:
@@ -8579,7 +8579,7 @@ components:
         kind:
           description: The kind of operator.
           enum:
-          - time_parser
+          - time
           type: string
         spec:
           allOf:
@@ -8594,7 +8594,7 @@ components:
         kind:
           description: The kind of operator.
           enum:
-          - trace_parser
+          - trace
           type: string
         spec:
           allOf:
@@ -24443,7 +24443,7 @@ paths:
                   spec:
                     operators:
                     - config:
-                        kind: json_parser
+                        kind: json
                         spec:
                           mapping: {}
                           parseFrom:
@@ -24660,7 +24660,7 @@ paths:
                   spec:
                     operators:
                     - config:
-                        kind: json_parser
+                        kind: json
                         spec:
                           mapping: {}
                           parseFrom:

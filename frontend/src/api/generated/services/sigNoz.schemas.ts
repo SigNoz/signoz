@@ -9883,11 +9883,11 @@ export interface LogpipelinetypesListableLogPipelinesDTO {
  * The kind of operator.
  */
 export enum LogpipelinetypesOperatorGrokParserDTOKind {
-	grok_parser = 'grok_parser',
+	grok = 'grok',
 }
 export interface LogpipelinetypesOperatorGrokParserDTO {
 	/**
-	 * @enum grok_parser
+	 * @enum grok
 	 * @type string
 	 * @description The kind of operator.
 	 */
@@ -9902,7 +9902,7 @@ export interface LogpipelinetypesOperatorGrokParserDTO {
  * The kind of operator.
  */
 export enum LogpipelinetypesOperatorRegexParserDTOKind {
-	regex_parser = 'regex_parser',
+	regex = 'regex',
 }
 export type LogpipelinetypesRegexDTO = string;
 
@@ -9923,7 +9923,7 @@ export interface LogpipelinetypesRegexParserSpecDTO {
 
 export interface LogpipelinetypesOperatorRegexParserDTO {
 	/**
-	 * @enum regex_parser
+	 * @enum regex
 	 * @type string
 	 * @description The kind of operator.
 	 */
@@ -9938,11 +9938,11 @@ export interface LogpipelinetypesOperatorRegexParserDTO {
  * The kind of operator.
  */
 export enum LogpipelinetypesOperatorJSONParserDTOKind {
-	json_parser = 'json_parser',
+	json = 'json',
 }
 export interface LogpipelinetypesOperatorJSONParserDTO {
 	/**
-	 * @enum json_parser
+	 * @enum json
 	 * @type string
 	 * @description The kind of operator.
 	 */
@@ -9957,7 +9957,7 @@ export interface LogpipelinetypesOperatorJSONParserDTO {
  * The kind of operator.
  */
 export enum LogpipelinetypesOperatorTraceParserDTOKind {
-	trace_parser = 'trace_parser',
+	trace = 'trace',
 }
 /**
  * @nullable
@@ -10001,7 +10001,7 @@ export interface LogpipelinetypesTraceParserSpecDTO {
 
 export interface LogpipelinetypesOperatorTraceParserDTO {
 	/**
-	 * @enum trace_parser
+	 * @enum trace
 	 * @type string
 	 * @description The kind of operator.
 	 */
@@ -10016,7 +10016,7 @@ export interface LogpipelinetypesOperatorTraceParserDTO {
  * The kind of operator.
  */
 export enum LogpipelinetypesOperatorTimeParserDTOKind {
-	time_parser = 'time_parser',
+	time = 'time',
 }
 export enum LogpipelinetypesTimeLayoutTypeDTO {
 	epoch = 'epoch',
@@ -10040,7 +10040,7 @@ export interface LogpipelinetypesTimeParserSpecDTO {
 
 export interface LogpipelinetypesOperatorTimeParserDTO {
 	/**
-	 * @enum time_parser
+	 * @enum time
 	 * @type string
 	 * @description The kind of operator.
 	 */
@@ -10055,7 +10055,7 @@ export interface LogpipelinetypesOperatorTimeParserDTO {
  * The kind of operator.
  */
 export enum LogpipelinetypesOperatorSeverityParserDTOKind {
-	severity_parser = 'severity_parser',
+	severity = 'severity',
 }
 export interface LogpipelinetypesSeverityMappingDTO {
 	[key: string]: string[];
@@ -10079,7 +10079,7 @@ export interface LogpipelinetypesSeverityParserSpecDTO {
 
 export interface LogpipelinetypesOperatorSeverityParserDTO {
 	/**
-	 * @enum severity_parser
+	 * @enum severity
 	 * @type string
 	 * @description The kind of operator.
 	 */
