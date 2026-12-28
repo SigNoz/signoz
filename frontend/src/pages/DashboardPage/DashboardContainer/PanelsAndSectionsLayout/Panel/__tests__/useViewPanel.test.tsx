@@ -1,16 +1,17 @@
-import { render } from '@testing-library/react';
-import { NO_DELAY_USER_EVENT, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { deserialize } from 'lib/compositeQuery/serializer';
-import MockQueryClientProvider from 'providers/test/MockQueryClientProvider';
 import { fromPerses } from 'pages/DashboardPage/DashboardContainer/queryV5/persesQueryAdapters';
-import { QueryBuilderProvider } from 'providers/QueryBuilder';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
-import { TestRouter } from 'tests/router';
 
 import { usePanelEditorDraft } from 'pages/DashboardPage/DashboardContainer/PanelEditor/hooks/usePanelEditorDraft';
 
@@ -205,15 +206,7 @@ const INITIAL_ROUTE = '/dashboard/dash-1';
 
 const renderHarness = (): void => {
 	window.history.replaceState(null, '', INITIAL_ROUTE);
-	render(
-		<MockQueryClientProvider>
-			<TestRouter initialRoute="/dashboard/dash-1">
-				<QueryBuilderProvider>
-					<Harness />
-				</QueryBuilderProvider>
-			</TestRouter>
-		</MockQueryClientProvider>,
-	);
+	render(<Harness />, undefined, { initialRoute: INITIAL_ROUTE });
 };
 
 describe('useViewPanel', () => {
