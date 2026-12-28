@@ -7,6 +7,7 @@ import type {
 	ApprovalSummaryDTO,
 	ChipsResponseDTO,
 	ClarificationSummaryDTO,
+	ManualReferenceDTO,
 	ContextTargetRefDTO,
 	MessageActionDTO,
 	MessageSummaryV2DTO,
@@ -58,6 +59,7 @@ export const THREAD_PARTS = [
 	'table',
 	'code',
 	'activity',
+	'steering',
 	'one-step',
 	'actions',
 	'question',
@@ -90,6 +92,7 @@ export const BRIEF: ThreadPart[] = [];
 /** What the agent is doing when the thread opens. */
 export const AGENT_STATES = [
 	'idle',
+	'interrupted',
 	'thinking',
 	'streaming',
 	'summarizing',
@@ -120,6 +123,15 @@ export const MESSAGE_IDS = {
 } as const;
 
 export const EXECUTION_ID = 'execution-checkout-latency';
+
+export const CHECKOUT_MENTIONS: ManualReferenceDTO[] = [
+	{
+		kind: 'dashboard',
+		resourceId: 'dashboard-checkout-slos',
+		resourceName: 'Checkout SLOs',
+	},
+	{ kind: 'service', resourceId: 'checkout' },
+];
 
 // ---------------------------------------------------------------------------
 // Assistant prose
@@ -176,7 +188,16 @@ const proseFor = (parts: readonly ThreadPart[]): string =>
 // union the renderer narrows to and cast once on the way into the payload.
 // ---------------------------------------------------------------------------
 
-const asBlocks = (blocks: MessageBlock[]): MessageSummaryV2DTO['blocks'] =>
+type SavedBlock =
+	| MessageBlock
+	| {
+			type: 'steering';
+			inputId: string;
+			content: string;
+			mentions: ManualReferenceDTO[];
+	  };
+
+const asBlocks = (blocks: SavedBlock[]): MessageSummaryV2DTO['blocks'] =>
 	blocks as unknown as MessageSummaryV2DTO['blocks'];
 
 const activityBlocks = (text: string): MessageBlock[] => [
@@ -358,9 +379,9 @@ const ACTION_BLOCK = fence('action', {
 // Messages
 // ---------------------------------------------------------------------------
 
-type Turn = Omit<MessageSummaryV2DTO, 'createdAt' | 'updatedAt'>;
+export type Turn = Omit<MessageSummaryV2DTO, 'createdAt' | 'updatedAt'>;
 
-const user = (
+export const user = (
 	id: string,
 	content: string,
 	extra: Partial<Turn> = {},
@@ -372,9 +393,9 @@ const user = (
 	...extra,
 });
 
-const assistant = (
+export const assistant = (
 	id: string,
-	content: string,
+	content: string | null,
 	extra: Partial<Turn> = {},
 ): Turn => ({
 	messageId: id,
@@ -385,8 +406,19 @@ const assistant = (
 	...extra,
 });
 
-const turnsFor = (parts: readonly ThreadPart[]): Turn[] => {
+const turnsFor = (parts: readonly ThreadPart[], agent: AgentState): Turn[] => {
 	const prose = proseFor(parts);
+	const blocks: SavedBlock[] = parts.includes('activity')
+		? activityBlocks(prose)
+		: [{ type: 'text', content: prose }];
+	if (parts.includes('steering')) {
+		blocks.splice(blocks.length - 1, 0, {
+			type: 'steering',
+			inputId: 'checkout',
+			mentions: CHECKOUT_MENTIONS,
+			content: 'Focus on checkout requests.',
+		});
+	}
 	const turns: Turn[] = [
 		user(
 			'message-opening',
@@ -394,9 +426,10 @@ const turnsFor = (parts: readonly ThreadPart[]): Turn[] => {
 			{ context: parts.includes('contexts') ? SENT_CONTEXT : undefined },
 		),
 		assistant(MESSAGE_IDS.analysis, prose, {
-			blocks: parts.includes('activity')
-				? asBlocks(activityBlocks(prose))
-				: undefined,
+			blocks:
+				parts.includes('activity') || parts.includes('steering')
+					? asBlocks(blocks)
+					: undefined,
 			actions: parts.includes('actions') ? ACTIONS : undefined,
 		}),
 	];
@@ -437,6 +470,26 @@ const turnsFor = (parts: readonly ThreadPart[]): Turn[] => {
 
 	turns.push(
 		user('message-upstream-ask', 'Which upstream is rate-limiting us?'),
+	);
+	if (agent === 'interrupted') {
+		turns.push(
+			assistant(MESSAGE_IDS.final, null, {
+				complete: false,
+				blocks: asBlocks([
+					...oneStepBlocks().filter((block) => block.type === 'tool_call'),
+					{
+						type: 'steering',
+						inputId: 'retries',
+						mentions: CHECKOUT_MENTIONS,
+						content: 'Check retries from checkout first.',
+					},
+				]),
+			}),
+		);
+		return turns;
+	}
+
+	turns.push(
 		assistant(MESSAGE_IDS.final, FINAL_ANSWER, {
 			blocks: parts.includes('one-step') ? asBlocks(oneStepBlocks()) : undefined,
 			feedbackRating: parts.includes('voted')
@@ -616,8 +669,9 @@ export const threadDetailResponse = (
 	parts: readonly ThreadPart[],
 	agent: AgentState,
 	approval: ApprovalKind = 'modify',
+	laterTurns: readonly Turn[] = [],
 ): ThreadDetailResponseV2DTO => {
-	const messages = stamped(turnsFor(parts));
+	const messages = stamped([...turnsFor(parts, agent), ...laterTurns]);
 
 	return {
 		threadId: THREAD_ID,
@@ -705,6 +759,19 @@ export const chipsResponse = (): ChipsResponseDTO => ({
 	],
 });
 
+const toEventStream = (events: readonly object[]): string =>
+	events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join('');
+
+export const replyEvents = ({
+	messageId,
+	content,
+}: Pick<Turn, 'messageId' | 'content'>): string =>
+	toEventStream([
+		{ type: 'message', messageId, delta: content, done: false },
+		{ type: 'message', messageId, done: true },
+		{ type: 'done' },
+	]);
+
 /**
  * One SSE execution, delivered in a single body: msw answers a mocked `fetch`
  * with the whole stream at once, and the reader splits it back into events. The
@@ -712,7 +779,7 @@ export const chipsResponse = (): ChipsResponseDTO => ({
  * send in the app.
  */
 export const executionEvents = (): string =>
-	[
+	toEventStream([
 		{ type: 'status', state: 'running' },
 		{
 			type: 'thinking',
@@ -739,9 +806,7 @@ export const executionEvents = (): string =>
 		},
 		{ type: 'message', messageId: 'message-streamed', done: true },
 		{ type: 'done' },
-	]
-		.map((event) => `data: ${JSON.stringify(event)}\n\n`)
-		.join('');
+	]);
 
 // ---------------------------------------------------------------------------
 // Store state
