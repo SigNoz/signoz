@@ -196,3 +196,8 @@ export const FilterBooleanValues: Story = {
 export const FilterSyntaxError: Story = {
 	play: showFilterSyntaxError,
 };
+
+/** Opened from a copied saved view link, while the view is still loading. */
+export const OpeningSavedView: Story = {
+	args: { savedViewLink: 'opening' },
+};

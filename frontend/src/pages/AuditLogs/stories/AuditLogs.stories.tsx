@@ -124,3 +124,8 @@ export const OneEmailSelectedColumnFilter: Story = {
 	args: { principals: 40 },
 	play: keepOneEmailOfMany,
 };
+
+/** Opened from a copied saved view link, while the view is still loading. */
+export const OpeningSavedView: Story = {
+	args: { savedViewLink: 'opening' },
+};

@@ -26,6 +26,12 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	savedViewLinkControl,
+	savedViewLinkHandler,
+	savedViewLinkRoute,
+} from '@/storybook/msw/__story_mockdata__/savedViewLink';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import {
 	RESPONSE_STATES,
@@ -109,6 +115,7 @@ const explorerRoute = (view: ExplorerView, urlFilter: UrlFilter): string => {
 
 export const logsMocks = defineStoryMocks({
 	controls: {
+		savedViewLink: savedViewLinkControl,
 		view: choiceControl<ExplorerView>('Explorer view', {
 			group: EXPLORER,
 			description:
@@ -219,6 +226,7 @@ export const logsMocks = defineStoryMocks({
 		const warning = values.warning ? QUERY_WARNING : undefined;
 
 		return [
+			savedViewLinkHandler(values.savedViewLink, SavedviewtypesSourceDTO.logs),
 			rest.post(
 				'http://localhost/api/v5/query_range',
 				response.json(async (req) => {
@@ -296,8 +304,8 @@ export const logsMocks = defineStoryMocks({
 			),
 		];
 	},
-	config: ({ view, urlFilter, jsonBody }) => ({
-		route: explorerRoute(view, urlFilter),
+	config: ({ view, urlFilter, jsonBody, savedViewLink }) => ({
+		route: savedViewLinkRoute(explorerRoute(view, urlFilter), savedViewLink),
 		reduxState: timeRangeState(),
 		appContext: jsonBody
 			? {

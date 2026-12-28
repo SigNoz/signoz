@@ -373,3 +373,8 @@ export const LogCopiedToast: Story = {
 export const LogDetailsLinkCopiedToast: Story = {
 	play: copyLogDetailsLink,
 };
+
+/** Opened from a copied saved view link, while the view is still loading. */
+export const OpeningSavedView: Story = {
+	args: { savedViewLink: 'opening' },
+};
