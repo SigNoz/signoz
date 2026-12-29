@@ -128,11 +128,30 @@ export const copyFirstViewLink = async ({
 	}
 
 	const row = await firstRow(canvasElement);
+	const id = viewIdOf(row);
+	// The first row is the view `unsaved-changes` opens.
+	const isDirty =
+		args.openView === 'unsaved-changes' &&
+		args.dataState === 'loaded' &&
+		args.authzState === 'loaded' &&
+		!args.viewPending &&
+		!(args.unreadableView && id === unreadableViewId(args.source)) &&
+		grantsAll(args, buildSavedViewReadPermission(id));
+
+	if (isDirty) {
+		await within(canvasElement).findByTestId(
+			'saved-views-discard',
+			undefined,
+			UNTIL_LOADED,
+		);
+	}
 
 	await openRowMenu(row);
 	await userEvent.click(rowMenuItem('copyLink')());
 	await userEvent.unhover(row);
-	await expectToast('Link copied');
+	await expectToast(
+		isDirty ? 'Link copied without your unsaved changes' : 'Link copied',
+	);
 };
 
 /**

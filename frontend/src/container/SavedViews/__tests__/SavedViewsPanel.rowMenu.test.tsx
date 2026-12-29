@@ -2,12 +2,20 @@ import { toast } from '@signozhq/ui/toast';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
 import { hasSerializedQuery } from 'lib/compositeQuery/serializer';
+import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import { NANO_SECOND_MULTIPLIER } from 'store/globalTime';
 import { holdResponse } from 'tests/holdResponse';
-import { screen, userEvent, waitFor, within } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from 'tests/test-utils';
+import { DataSource } from 'types/common/queryBuilder';
 
 import SavedViewsHeader from '../SavedViewsHeader';
 import SavedViewsPanel from '../SavedViewsPanel';
@@ -17,6 +25,7 @@ import {
 	explorerUrl,
 	makeView,
 	MENU_CHECK_TIMEOUT,
+	queryWith,
 	renderWithExplorerProviders,
 	urlParam,
 	viewUrl,
@@ -33,7 +42,7 @@ jest.mock('react-use', () => ({
 
 jest.mock('@signozhq/ui/toast', () => ({
 	...jest.requireActual('@signozhq/ui/toast'),
-	toast: { success: jest.fn(), danger: jest.fn() },
+	toast: { success: jest.fn(), warning: jest.fn(), danger: jest.fn() },
 }));
 
 const PATH = ROUTES.TRACES_EXPLORER;
@@ -103,6 +112,7 @@ describe('SavedViewsPanel row menu', () => {
 		localStorage.clear();
 		mockCopy.mockClear();
 		jest.mocked(toast.success).mockClear();
+		jest.mocked(toast.warning).mockClear();
 	});
 
 	it('offers copy link, copy id, edit details and delete', async () => {
@@ -124,6 +134,29 @@ describe('SavedViewsPanel row menu', () => {
 			'Delete',
 		]);
 	});
+
+	it.each([
+		['Errors', 'warning', 'Link copied without your unsaved changes'],
+		['Slow spans', 'success', 'Link copied'],
+	] as const)(
+		'with unsaved changes on the open view, copying the %s link raises a %s toast',
+		async (viewName, kind, message) => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			mockSavedViewsApi([errors, slow]);
+			renderPanelWithHeader(
+				explorerUrl(PATH, {
+					query: queryWith(DataSource.TRACES, 'has_error = false'),
+					panelType: PANEL_TYPES.LIST,
+					viewKey: errors.id,
+				}),
+			);
+			await screen.findByTestId('saved-views-discard');
+
+			await chooseFromRowMenu(user, viewName, 'Copy link');
+
+			expect(toast[kind]).toHaveBeenCalledWith(message, expect.anything());
+		},
+	);
 
 	it('copies the view id', async () => {
 		const user = userEvent.setup();
