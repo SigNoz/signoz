@@ -62,7 +62,7 @@ describe('AIAssistantModal', () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onClose = renderOverDrawer();
 
-		act(() => (document.activeElement as HTMLElement).blur());
+		act(() => screen.getByTestId('ai-chat-input-textarea').blur());
 		await user.keyboard('{Escape}');
 
 		expect(screen.queryByTestId('ai-assistant-modal')).not.toBeInTheDocument();
