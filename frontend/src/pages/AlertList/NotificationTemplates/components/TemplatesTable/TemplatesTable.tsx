@@ -3,6 +3,7 @@ import TanStackTable from 'components/TanStackTableView';
 import type {
 	PaginationProps,
 	SortState,
+	TanstackTableQueryParamsConfig,
 } from 'components/TanStackTableView/types';
 
 import type { NotificationTemplate } from '../../types';
@@ -15,6 +16,7 @@ interface TemplatesTableProps {
 	onRowClick: (template: NotificationTemplate) => void;
 	onRowClickNewTab?: (template: NotificationTemplate) => void;
 	onSort?: (sort: SortState | null) => void;
+	enableQueryParams?: TanstackTableQueryParamsConfig;
 	pagination?: PaginationProps;
 	isLoading?: boolean;
 	columnStorageKey?: string;
@@ -30,6 +32,7 @@ function TemplatesTable({
 	onRowClick,
 	onRowClickNewTab,
 	onSort,
+	enableQueryParams,
 	pagination,
 	isLoading,
 	columnStorageKey,
@@ -48,6 +51,7 @@ function TemplatesTable({
 				onRowClick={onRowClick}
 				onRowClickNewTab={onRowClickNewTab}
 				onSort={onSort}
+				enableQueryParams={enableQueryParams}
 				pagination={pagination}
 				paginationClassname={styles.paginationContainer}
 				columnStorageKey={columnStorageKey}

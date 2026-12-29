@@ -36,7 +36,7 @@ export default meta;
 
 type Story = StoryObj<NotificationTemplatesArgs>;
 
-/** Every template with who created it and when. */
+/** Every template with its signal and description. */
 export const Default: Story = {};
 
 /** A workspace with no templates yet. */
