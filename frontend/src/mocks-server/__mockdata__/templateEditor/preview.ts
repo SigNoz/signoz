@@ -1,10 +1,11 @@
-import type {
-	NotificationStatus,
-	PreviewChannel,
-	PreviewIssue,
-	PreviewMessage,
-	TemplatePreview,
-} from '../types';
+import {
+	type NotificationStatus,
+	type PreviewChannel,
+	type PreviewIssue,
+	PreviewIssueCode,
+	type PreviewMessage,
+	type TemplatePreview,
+} from 'api/notificationTemplates/types';
 
 import {
 	MISSING,
@@ -146,7 +147,7 @@ function channelWarnings(
 		if (TITLE_ONLY_CHANNELS[type]) {
 			return [
 				{
-					code: 'body_not_supported',
+					code: PreviewIssueCode.bodyNotSupported,
 					field: 'body',
 					channel: name,
 					message: TITLE_ONLY_CHANNELS[type],
@@ -156,7 +157,7 @@ function channelWarnings(
 		if (hasTable && TABLE_FALLBACK[type]) {
 			return [
 				{
-					code: 'unsupported_markdown',
+					code: PreviewIssueCode.unsupportedMarkdown,
 					field: 'body',
 					channel: name,
 					message: TABLE_FALLBACK[type],
@@ -198,7 +199,7 @@ export function templatePreviewFixture(
 	const errors: PreviewIssue[] = diagnostics
 		.filter(({ severity }) => severity === 'error')
 		.map(({ message }) => ({
-			code: 'invalid_template',
+			code: PreviewIssueCode.invalidTemplate,
 			field: 'body',
 			message,
 		}));
@@ -207,13 +208,13 @@ export function templatePreviewFixture(
 		...[...unknown.keys()].map((path): PreviewIssue =>
 			LINK_SIGNAL[path]
 				? {
-						code: 'link_unavailable',
+						code: PreviewIssueCode.linkUnavailable,
 						field: 'body',
 						variable: `$${path}`,
 						message: `This alert has no ${LINK_SIGNAL[path]} link; the link will be empty`,
 					}
 				: {
-						code: 'missing_variable',
+						code: PreviewIssueCode.missingVariable,
 						field: 'body',
 						variable: `$${path}`,
 						message: `Missing on every alert; shown as ${MISSING}`,

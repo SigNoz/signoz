@@ -1,8 +1,11 @@
-import type { TemplateFunction } from '../types';
+import {
+	type TemplateFunction,
+	TemplateFunctionGroup,
+} from 'api/notificationTemplates/types';
 
-const fn = (
+const buildTemplateFunction = (
 	name: string,
-	group: string,
+	group: TemplateFunctionGroup,
 	args: TemplateFunction['args'],
 	returns: string,
 	description: string,
@@ -12,49 +15,49 @@ const fn = (
 const TEXT = [{ name: 'text', type: 'string' }];
 
 export const templateFunctionsFixture: TemplateFunction[] = [
-	fn(
+	buildTemplateFunction(
 		'toUpper',
-		'string',
+		TemplateFunctionGroup.string,
 		TEXT,
 		'string',
 		'Converts text to uppercase',
 		'{{ $alert.status | toUpper }}',
 	),
-	fn(
+	buildTemplateFunction(
 		'toLower',
-		'string',
+		TemplateFunctionGroup.string,
 		TEXT,
 		'string',
 		'Converts text to lowercase',
 		'{{ $labels.deployment.environment | toLower }}',
 	),
-	fn(
+	buildTemplateFunction(
 		'title',
-		'string',
+		TemplateFunctionGroup.string,
 		TEXT,
 		'string',
 		'Capitalizes the first letter of each word',
 		'{{ $rule.severity | title }}',
 	),
-	fn(
+	buildTemplateFunction(
 		'trimSpace',
-		'string',
+		TemplateFunctionGroup.string,
 		TEXT,
 		'string',
 		'Removes leading and trailing whitespace',
 		'{{ $annotations.summary | trimSpace }}',
 	),
-	fn(
+	buildTemplateFunction(
 		'match',
-		'regex',
+		TemplateFunctionGroup.regex,
 		[{ name: 'pattern', type: 'string' }, ...TEXT],
 		'bool',
 		'Reports whether text matches a regular expression',
 		'{{ if $labels.deployment.environment | match "^prod" }}Production impact{{ end }}',
 	),
-	fn(
+	buildTemplateFunction(
 		'reReplaceAll',
-		'regex',
+		TemplateFunctionGroup.regex,
 		[
 			{ name: 'pattern', type: 'string' },
 			{ name: 'replacement', type: 'string' },
@@ -64,17 +67,17 @@ export const templateFunctionsFixture: TemplateFunction[] = [
 		'Replaces every match of a regular expression; $1, $2 refer to capture groups',
 		'{{ $labels.host.name | reReplaceAll "\\..*" "" }}',
 	),
-	fn(
+	buildTemplateFunction(
 		'stringSlice',
-		'list',
+		TemplateFunctionGroup.list,
 		[{ name: 'items', type: 'string', variadic: true }],
 		'list',
 		'Builds a list from the given strings',
 		'{{ stringSlice $labels.service.name $labels.deployment.environment | join " / " }}',
 	),
-	fn(
+	buildTemplateFunction(
 		'join',
-		'list',
+		TemplateFunctionGroup.list,
 		[
 			{ name: 'separator', type: 'string' },
 			{ name: 'items', type: 'list' },
@@ -83,9 +86,9 @@ export const templateFunctionsFixture: TemplateFunction[] = [
 		'Joins a list into one string with a separator',
 		'{{ stringSlice "a" "b" "c" | join ", " }}',
 	),
-	fn(
+	buildTemplateFunction(
 		'date',
-		'time',
+		TemplateFunctionGroup.time,
 		[
 			{ name: 'layout', type: 'string' },
 			{ name: 't', type: 'time' },
@@ -94,9 +97,9 @@ export const templateFunctionsFixture: TemplateFunction[] = [
 		'Formats a time using a Go layout, written as the reference time 2006-01-02 15:04:05',
 		'{{ $alert.starts_at | date "Jan 2, 15:04 MST" }}',
 	),
-	fn(
+	buildTemplateFunction(
 		'tz',
-		'time',
+		TemplateFunctionGroup.time,
 		[
 			{ name: 'zone', type: 'string' },
 			{ name: 't', type: 'time' },
@@ -105,25 +108,25 @@ export const templateFunctionsFixture: TemplateFunction[] = [
 		'Converts a time to an IANA timezone',
 		'{{ $alert.starts_at | tz "Asia/Kolkata" | date "15:04 MST" }}',
 	),
-	fn(
+	buildTemplateFunction(
 		'since',
-		'time',
+		TemplateFunctionGroup.time,
 		[{ name: 't', type: 'time' }],
 		'duration',
 		'Time elapsed since the given time',
 		'{{ $alert.starts_at | since | humanizeDuration }}',
 	),
-	fn(
+	buildTemplateFunction(
 		'humanizeDuration',
-		'time',
+		TemplateFunctionGroup.time,
 		[{ name: 'seconds', type: 'number|duration' }],
 		'string',
 		'Formats seconds or a duration as readable text, e.g. 1h 5m 3s',
 		'Firing for {{ $alert.starts_at | since | humanizeDuration }}',
 	),
-	fn(
+	buildTemplateFunction(
 		'urlescape',
-		'url',
+		TemplateFunctionGroup.url,
 		TEXT,
 		'string',
 		'Encodes text for use as a URL query value',

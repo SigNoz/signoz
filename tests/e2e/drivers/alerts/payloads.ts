@@ -9,6 +9,9 @@ const ANNOTATIONS = {
 		'This alert is fired when the defined metric (current value: {{$value}}) crosses the threshold ({{$threshold}})',
 };
 
+// Required by the API.
+const NOTIFICATION_BODY = '**$rule.name** is $alert.status';
+
 // A minimal but valid v2 (schemaVersion v2alpha1) threshold rule
 // on the always-present `signoz_calls_total` metric. Mirrors the shape the
 // CreateAlert UI posts to POST /api/v2/rules.
@@ -51,6 +54,7 @@ export function buildThresholdRulePayload({
 			spec: { evalWindow, frequency },
 		},
 		notificationSettings: {
+			notificationBody: NOTIFICATION_BODY,
 			groupBy,
 			renotify,
 			usePolicy: false,
@@ -237,6 +241,7 @@ export function v2RulePayload({
 		annotations: ANNOTATIONS,
 		evaluation: { kind: 'rolling', spec: { evalWindow, frequency } },
 		notificationSettings: {
+			notificationBody: NOTIFICATION_BODY,
 			groupBy: [],
 			renotify: { enabled: false, interval: '30m', alertStates: [] },
 			usePolicy: false,

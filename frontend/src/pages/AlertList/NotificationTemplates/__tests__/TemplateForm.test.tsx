@@ -1,9 +1,14 @@
+import { useState } from 'react';
 import { TooltipProvider } from '@signozhq/ui/tooltip';
 import { EditorView } from '@uiw/react-codemirror';
 import { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
+import { useGetNotificationTemplate } from 'api/generated/services/notificationtemplates';
 import { READ_ONLY_TOOLTIP } from 'components/MarkdownEditor/constants';
 import { mockCodeMirrorDomApis } from 'components/QueryBuilderV2/QueryV2/__tests__/codemirrorDomMocks';
-import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
+import {
+	setupAuthzAdmin,
+	setupAuthzDeny,
+} from 'lib/authz/utils/authz-test-utils';
 import { server } from 'mocks-server/server';
 import {
 	act,
@@ -17,6 +22,7 @@ import {
 import {
 	DEFAULT_LOCKED_TOOLTIP,
 	MANAGED_TOOLTIP,
+	NO_UPDATE_TOOLTIP,
 	SIGNAL_LOCKED_TOOLTIP,
 } from '../components/TemplateForm/constants';
 import TemplateForm from '../components/TemplateForm/TemplateForm';
@@ -26,6 +32,7 @@ import {
 	resetMockNotificationTemplates,
 } from 'mocks-server/__mockdata__/notificationTemplates';
 import type { NotificationTemplate } from '../types';
+import { templateUpdateChecks } from '../utils';
 
 const NAME = 'Disk almost full';
 const DESCRIPTION = 'Host and mount point';
@@ -44,6 +51,31 @@ const seed = (id: string): NotificationTemplate => {
 const LOGS_DEFAULT = seed('default-logs');
 const ONCALL_BRIEF = seed('tpl-oncall-brief');
 const PAYMENTS_ONCALL = seed('tpl-payments-oncall');
+
+const METRICS_DEFAULT = seed('default-metrics');
+
+function TemplateSwitcher(): JSX.Element {
+	const [id, setId] = useState(METRICS_DEFAULT.id);
+	const { data } = useGetNotificationTemplate({ id });
+
+	return (
+		<>
+			{[METRICS_DEFAULT.id, ONCALL_BRIEF.id].map((templateId) => (
+				<button
+					key={templateId}
+					type="button"
+					data-testid={`open-${templateId}`}
+					onClick={(): void => setId(templateId)}
+				>
+					{templateId}
+				</button>
+			))}
+			{data && (
+				<TemplateForm key={data.data.id} template={data.data} onDone={jest.fn()} />
+			)}
+		</>
+	);
+}
 
 const typeBody = (text: string): void => {
 	const view = EditorView.findFromDOM(screen.getByTestId('template-body'));
@@ -69,10 +101,6 @@ describe('TemplateForm', () => {
 	beforeEach(() => {
 		resetMockNotificationTemplates();
 		server.use(setupAuthzAdmin());
-	});
-
-	afterEach(() => {
-		server.resetHandlers();
 	});
 
 	it('requires a name before saving', async () => {
@@ -144,6 +172,40 @@ describe('TemplateForm', () => {
 		);
 	});
 
+	it('opens the replaced default without its default flag', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(<TemplateSwitcher />);
+		await expect(
+			screen.findByTestId('template-is-default'),
+		).resolves.toHaveAttribute('aria-checked', 'true');
+
+		await user.click(screen.getByTestId(`open-${ONCALL_BRIEF.id}`));
+		await waitFor(() =>
+			expect(screen.getByTestId('template-name-field')).toHaveValue(
+				ONCALL_BRIEF.name,
+			),
+		);
+		act(() => screen.getByTestId('template-is-default').focus());
+		await user.keyboard(' ');
+		await user.click(await waitForSave());
+		await waitFor(() =>
+			expect(
+				mockNotificationTemplates().find(({ id }) => id === ONCALL_BRIEF.id),
+			).toMatchObject({ isDefault: true }),
+		);
+
+		await user.click(screen.getByTestId(`open-${METRICS_DEFAULT.id}`));
+		await waitFor(() =>
+			expect(screen.getByTestId('template-name-field')).toHaveValue(
+				METRICS_DEFAULT.name,
+			),
+		);
+		expect(screen.getByTestId('template-is-default')).toHaveAttribute(
+			'aria-checked',
+			'false',
+		);
+	});
+
 	it('updates the template it was opened with', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onDone = jest.fn();
@@ -163,6 +225,30 @@ describe('TemplateForm', () => {
 			description: ONCALL_BRIEF.description,
 			body: ONCALL_BRIEF.body,
 		});
+	});
+
+	it('is read-only without update on the template', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		server.use(setupAuthzDeny(...templateUpdateChecks(ONCALL_BRIEF.id)));
+		render(
+			<TooltipProvider delay={0}>
+				<TemplateForm onDone={jest.fn()} template={ONCALL_BRIEF} />
+			</TooltipProvider>,
+		);
+
+		await waitFor(() =>
+			expect(screen.getByTestId('template-name-field')).toBeDisabled(),
+		);
+		expect(screen.getByTestId('template-description-field')).toBeDisabled();
+		['template-is-default', 'template-insert-block', 'template-save'].forEach(
+			(testId) =>
+				expect(screen.getByTestId(testId)).toHaveAttribute('aria-disabled', 'true'),
+		);
+
+		await user.hover(screen.getByTestId('template-name'));
+		await expect(screen.findByRole('tooltip')).resolves.toHaveTextContent(
+			NO_UPDATE_TOOLTIP,
+		);
 	});
 
 	it('keeps the signal of a saved template', () => {
@@ -241,7 +327,7 @@ describe('TemplateForm', () => {
 		await user.type(screen.getByTestId('template-description-field'), '.');
 		await user.click(screen.getByTestId('template-discard'));
 
-		const confirm = await screen.findByTestId('discard-template-dialog-confirm');
+		const confirm = await screen.findByTestId('discard-changes-dialog-confirm');
 		expect(onDone).not.toHaveBeenCalled();
 		await user.click(confirm);
 		await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));

@@ -1,14 +1,14 @@
-import { type RefObject, useCallback, useRef, useState } from 'react';
-import { PanelRightClose, PanelRightOpen } from '@signozhq/icons';
+import { useCallback, useRef, useState } from 'react';
+import { Blocks, PanelRightClose, PanelRightOpen } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import MarkdownEditor from 'components/MarkdownEditor/MarkdownEditor';
 import { insertBlock } from 'components/MarkdownEditor/markdownCommands';
 import type { MarkdownEditorHandle } from 'components/MarkdownEditor/types';
 
-import { NOTIFICATION_TEMPLATE_COMMANDS } from './constants';
+import { HELPER_BLOCKS, NOTIFICATION_TEMPLATE_COMMANDS } from './constants';
 import { goTemplateHighlight } from './goTemplateHighlight';
-import HelperBlocksMenu from './HelperBlocksMenu';
+import SnippetMenu from './SnippetMenu';
 import TemplateHelpSidebar from './TemplateHelpSidebar';
 import type { TemplateSnippet } from './types';
 
@@ -19,8 +19,6 @@ const TEMPLATE_EXTENSIONS = [goTemplateHighlight()];
 interface NotificationTemplateEditorProps {
 	value: string;
 	onChange: (value: string) => void;
-	/** For callers that replace the text so ⌘Z can restore it. */
-	editorRef?: RefObject<MarkdownEditorHandle>;
 	readOnly?: boolean;
 	/** Inside a card of the caller's: no border of its own, a divider on top. */
 	embedded?: boolean;
@@ -32,24 +30,19 @@ interface NotificationTemplateEditorProps {
 function NotificationTemplateEditor({
 	value,
 	onChange,
-	editorRef: outerRef,
 	readOnly = false,
 	embedded = false,
 	placeholder = 'Enter notification message…',
 	testId = 'notification-template-editor',
 }: NotificationTemplateEditorProps): JSX.Element {
-	const ownRef = useRef<MarkdownEditorHandle>(null);
-	const editorRef = outerRef ?? ownRef;
+	const editorRef = useRef<MarkdownEditorHandle>(null);
 	const [isHelpOpen, setIsHelpOpen] = useState(!readOnly);
 
-	const onInsertSnippet = useCallback(
-		(snippet: TemplateSnippet): void => {
-			editorRef.current?.run((snapshot) =>
-				insertBlock(snapshot, snippet.text, snippet.select),
-			);
-		},
-		[editorRef],
-	);
+	const onInsertSnippet = useCallback((snippet: TemplateSnippet): void => {
+		editorRef.current?.run((snapshot) =>
+			insertBlock(snapshot, snippet.text, snippet.select),
+		);
+	}, []);
 
 	const helpLabel = isHelpOpen ? 'Hide template help' : 'Show template help';
 
@@ -72,7 +65,15 @@ function NotificationTemplateEditor({
 						testId={`${testId}-markdown`}
 						toolbarExtra={
 							<>
-								<HelperBlocksMenu onInsert={onInsertSnippet} disabled={readOnly} />
+								<SnippetMenu
+									label="Insert block"
+									icon={<Blocks size={14} />}
+									snippets={HELPER_BLOCKS}
+									onInsert={onInsertSnippet}
+									disabled={readOnly}
+									testId="template-insert-block"
+									itemTestId="template-block"
+								/>
 								<Tooltip title={helpLabel}>
 									<Button
 										type="button"

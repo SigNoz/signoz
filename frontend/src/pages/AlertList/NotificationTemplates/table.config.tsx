@@ -1,9 +1,9 @@
 import { Badge } from '@signozhq/ui/badge';
+import { NotificationtemplatetypesTemplateTypeDTO as TemplateType } from 'api/generated/services/sigNoz.schemas';
 import type { TableColumnDef } from 'components/TanStackTableView';
 import TanStackTable from 'components/TanStackTableView';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
-
-import { toRelativeTime } from '../NotificationChannels/utils/relativeTime';
+import { toRelativeTime } from 'utils/relativeTime';
 
 import TemplateActionsMenu from './components/TemplateActionsMenu/TemplateActionsMenu';
 import { SIGNAL_LABEL } from './constants';
@@ -38,7 +38,7 @@ const timeColumn = (
 				className={styles.timeText}
 				data-testid={`template-row-${row.id}-${key}`}
 			>
-				{row[key] ? toRelativeTime(row[key]) : '-'}
+				{toRelativeTime(row[key])}
 			</span>
 		</TanStackTable.HoverTooltip>
 	),
@@ -76,7 +76,7 @@ export function getTemplateColumns(
 							Default
 						</Badge>
 					)}
-					{row.type === 'managed' && (
+					{row.type === TemplateType.managed && (
 						<Badge
 							textTransform="none"
 							variant="outlined"

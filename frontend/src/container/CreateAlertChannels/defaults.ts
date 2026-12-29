@@ -1,26 +1,13 @@
 import {
 	AlertmanagertypesChannelEmailConfigDTO,
-	AlertmanagertypesChannelGoogleChatConfigDTO,
 	AlertmanagertypesChannelIncidentIOConfigDTO,
 	AlertmanagertypesChannelJiraConfigDTO,
 	AlertmanagertypesChannelJSMOpsConfigDTO,
-	AlertmanagertypesChannelMSTeamsConfigDTO,
-	AlertmanagertypesChannelOpsgenieConfigDTO,
 	AlertmanagertypesChannelPagerdutyConfigDTO,
-	AlertmanagertypesChannelSlackConfigDTO,
 	AlertmanagertypesChannelTelegramConfigDTO,
 } from 'api/generated/services/sigNoz.schemas';
 
 import { ChannelKind, ChannelSpecFormValues, JiraDeployment } from './types';
-
-export const SlackInitialConfig: Partial<AlertmanagertypesChannelSlackConfigDTO> =
-	{};
-
-export const MsTeamsInitialConfig: Partial<AlertmanagertypesChannelMSTeamsConfigDTO> =
-	{};
-
-export const GoogleChatInitialConfig: Partial<AlertmanagertypesChannelGoogleChatConfigDTO> =
-	{};
 
 export const JiraInitialConfig: Partial<AlertmanagertypesChannelJiraConfigDTO> =
 	{
@@ -32,9 +19,6 @@ export const PagerInitialConfig: Partial<AlertmanagertypesChannelPagerdutyConfig
 	{
 		client: 'SigNoz Alert Manager',
 	};
-
-export const OpsgenieInitialConfig: Partial<AlertmanagertypesChannelOpsgenieConfigDTO> =
-	{};
 
 // send_resolved is seeded on so JSM alerts close on resolve (the backend cannot
 // default it, see jsmops.go).
@@ -459,14 +443,14 @@ export const DEFAULT_CHANNEL_KIND = ChannelKind.slack;
 
 export const ChannelInitialConfig: Record<ChannelKind, ChannelSpecFormValues> =
 	{
-		[ChannelKind.slack]: SlackInitialConfig,
-		[ChannelKind.msteams]: MsTeamsInitialConfig,
-		[ChannelKind.googlechat]: GoogleChatInitialConfig,
+		[ChannelKind.slack]: {},
+		[ChannelKind.msteams]: {},
+		[ChannelKind.googlechat]: {},
 		[ChannelKind.jira]: JiraInitialConfig,
 		[ChannelKind.jsmops]: JsmOpsInitialConfig,
 		[ChannelKind.incidentio]: IncidentIOInitialConfig,
 		[ChannelKind.pagerduty]: PagerInitialConfig,
-		[ChannelKind.opsgenie]: OpsgenieInitialConfig,
+		[ChannelKind.opsgenie]: {},
 		[ChannelKind.email]: EmailInitialConfig,
 		[ChannelKind.webhook]: {},
 		[ChannelKind.telegram]: TelegramInitialConfig,

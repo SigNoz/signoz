@@ -35,6 +35,9 @@ import type { NotificationTemplate } from './types';
 import { filterTemplates, getTemplateSortValue, openTemplate } from './utils';
 
 const openCreate = (): void => navigate(ROUTES.NOTIFICATION_TEMPLATES_NEW);
+const getRowId = (template: NotificationTemplate): string => template.id;
+const getRowTestId = (template: NotificationTemplate): string =>
+	`template-row-${template.id}`;
 const openRow = (template: NotificationTemplate): void =>
 	openTemplate(template.id);
 const openRowInNewTab = (template: NotificationTemplate): void =>
@@ -97,9 +100,9 @@ function NotificationTemplates(): JSX.Element {
 				data={visibleTemplates}
 				columns={columns}
 				isLoading={isLoading}
-				getRowKey={(row): string => row.id}
-				getItemKey={(row): string => row.id}
-				getRowTestId={(row): string => `template-row-${row.id}`}
+				getRowKey={getRowId}
+				getItemKey={getRowId}
+				getRowTestId={getRowTestId}
 				onRowClick={openRow}
 				onRowClickNewTab={openRowInNewTab}
 				enableQueryParams={TEMPLATES_TABLE_QUERY_PARAMS}

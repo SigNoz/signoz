@@ -1,6 +1,17 @@
+import type { QueryClient } from 'react-query';
+import {
+	getListNotificationTemplatesQueryKey,
+	invalidateListNotificationTemplates,
+} from 'api/generated/services/notificationtemplates';
 import type { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import type { ErrorType } from 'api/generatedAPIInstance';
 import ROUTES from 'constants/routes';
+import {
+	buildNotificationTemplateDeletePermission,
+	buildNotificationTemplateReadPermission,
+	buildNotificationTemplateUpdatePermission,
+} from 'lib/authz/hooks/useAuthZ/permissions/notification-template.permissions';
+import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
 import { buildRoutePath } from 'lib/router/buildRoutePath';
 import { matchRoute } from 'lib/router/matchRoute';
 import { navigate } from 'lib/router/navigation';
@@ -9,6 +20,18 @@ import { openInNewTab } from 'utils/navigation';
 
 import { NOTIFICATION_TEMPLATES_LIST_ROUTE } from './constants';
 import type { NotificationTemplate } from './types';
+
+export const templateReadChecks = (id: string): BrandedPermission[] => [
+	buildNotificationTemplateReadPermission(id),
+];
+
+export const templateUpdateChecks = (id: string): BrandedPermission[] => [
+	buildNotificationTemplateUpdatePermission(id),
+];
+
+export const templateDeleteChecks = (id: string): BrandedPermission[] => [
+	buildNotificationTemplateDeletePermission(id),
+];
 
 export const filterTemplates = (
 	templates: NotificationTemplate[],
@@ -37,6 +60,23 @@ export const getTemplateSortValue = (
 		default:
 			return '';
 	}
+};
+
+const [TEMPLATES_QUERY_KEY] = getListNotificationTemplatesQueryKey();
+
+/**
+ * Run after any write. A write can move the default flag to or from another
+ * template, and the form copies its first values from the cache, so every cached
+ * template is dropped rather than refetched behind the form.
+ */
+export const refreshTemplates = async (
+	queryClient: QueryClient,
+): Promise<void> => {
+	await invalidateListNotificationTemplates(queryClient);
+	queryClient.removeQueries({
+		predicate: ({ queryKey }) =>
+			String(queryKey[0]).startsWith(`${TEMPLATES_QUERY_KEY}/`),
+	});
 };
 
 export const templateErrorMessage = (error: unknown): string =>

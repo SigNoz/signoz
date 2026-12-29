@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { X } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
+import DiscardChangesDialog from 'components/DiscardChangesDialog/DiscardChangesDialog';
 import AuthZTooltip from 'lib/authz/components/AuthZTooltip/AuthZTooltip';
 import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
-
-import DiscardTemplateDialog from './DiscardTemplateDialog';
 
 import styles from './TemplateForm.module.scss';
 
@@ -62,12 +61,13 @@ function TemplateFormFooter({
 					</Button>
 				</AuthZTooltip>
 			)}
-			{isDiscardOpen && (
-				<DiscardTemplateDialog
-					onConfirm={onDone}
-					onCancel={(): void => setIsDiscardOpen(false)}
-				/>
-			)}
+			<DiscardChangesDialog
+				open={isDiscardOpen}
+				onConfirm={onDone}
+				onCancel={(): void => setIsDiscardOpen(false)}
+			>
+				This form has unsaved changes. If you leave now, they are gone.
+			</DiscardChangesDialog>
 		</div>
 	);
 }

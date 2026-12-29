@@ -619,6 +619,10 @@ describe('ChannelForm save', () => {
 			render(<ChannelForm onDone={jest.fn()} />);
 
 			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			await user.type(
+				await screen.findByTestId('webhook-url-textbox-field', {}, FIND),
+				'https://hooks.slack.com/services/T/B/X',
+			);
 			await pickChannelType(user, ChannelKind.telegram);
 
 			await user.type(
