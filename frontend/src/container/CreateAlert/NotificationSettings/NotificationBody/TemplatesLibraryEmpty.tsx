@@ -45,7 +45,7 @@ function TemplatesLibraryEmpty({
 					>
 						No notification templates yet.
 					</Typography>{' '}
-					Create one to reuse its message across alerts.
+					Manage templates to add one and reuse it.
 				</Typography>
 				<div className={styles.emptyActions}>
 					<Button
@@ -111,6 +111,7 @@ function TemplatesLibraryEmpty({
 										</Typography>
 										{isTemplateInUse(template, ruleBody) && (
 											<Badge
+												textTransform="none"
 												variant="outlined"
 												color="success"
 												testId={`template-library-suggestion-${template.id}-in-use`}
