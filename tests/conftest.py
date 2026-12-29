@@ -116,6 +116,6 @@ def pytest_addoption(parser: pytest.Parser):
     parser.addoption(
         "--signoz-otel-collector-version",
         action="store",
-        default="v0.144.17",
+        default="v0.166.1",
         help="signoz-otel-collector version, used to run clickhouse migrations",
     )
