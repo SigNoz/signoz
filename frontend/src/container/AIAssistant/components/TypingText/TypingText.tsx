@@ -1,6 +1,6 @@
+import { useReducedMotion } from 'motion/react';
 import { memo, useEffect, useRef, useState } from 'react';
 import ReactMarkdown, { type Options } from 'react-markdown';
-import { prefersReducedMotion } from 'utils/prefersReducedMotion';
 
 import { getNextLength } from './utils';
 
@@ -21,6 +21,7 @@ export default function TypingText({
 	isResumed = false,
 	...markdownProps
 }: TypingTextProps): JSX.Element {
+	const shouldReduceMotion = useReducedMotion();
 	const [shownLength, setShownLength] = useState(
 		animate && !isResumed ? 0 : text.length,
 	);
@@ -29,10 +30,10 @@ export default function TypingText({
 
 	useEffect(() => {
 		textRef.current = text;
-		if (!animate || prefersReducedMotion()) {
+		if (!animate || shouldReduceMotion) {
 			setShownLength(text.length);
 		}
-	}, [animate, text]);
+	}, [animate, shouldReduceMotion, text]);
 
 	useEffect(() => {
 		if (!isTyping) {

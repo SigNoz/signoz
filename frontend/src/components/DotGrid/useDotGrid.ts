@@ -1,5 +1,5 @@
+import { useReducedMotion } from 'motion/react';
 import { RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { prefersReducedMotion } from 'utils/prefersReducedMotion';
 
 import {
 	DOT_RADIUS,
@@ -41,6 +41,7 @@ export function useDotGrid(
 	isDarkMode: boolean,
 	onGameChange?: (isPlaying: boolean) => void,
 ): string | null {
+	const isStill = useReducedMotion();
 	const [label, setLabel] = useState<string | null>(null);
 	const onGameChangeRef = useRef(onGameChange);
 	useLayoutEffect(() => {
@@ -53,7 +54,6 @@ export function useDotGrid(
 		if (!canvas || !ctx) {
 			return undefined;
 		}
-		const isStill = prefersReducedMotion();
 		const snakeColors = getSnakeColors(canvas, isDarkMode);
 
 		let width = 0;
@@ -315,7 +315,7 @@ export function useDotGrid(
 			window.removeEventListener('keydown', onKeyDown);
 			canvas.removeEventListener('click', onClick);
 		};
-	}, [canvasRef, isDarkMode]);
+	}, [canvasRef, isDarkMode, isStill]);
 
 	return label;
 }

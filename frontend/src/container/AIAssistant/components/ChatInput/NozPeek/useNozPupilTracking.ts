@@ -1,5 +1,5 @@
+import { useReducedMotion } from 'motion/react';
 import { RefObject, useEffect } from 'react';
-import { prefersReducedMotion } from 'utils/prefersReducedMotion';
 
 // Noz has settled on the edge by now.
 const SETTLE_MS = 1900;
@@ -12,9 +12,11 @@ export function useNozPupilTracking(
 	eyeRef: RefObject<SVGCircleElement>,
 	pupilRef: RefObject<SVGGElement>,
 ): void {
+	const shouldReduceMotion = useReducedMotion();
+
 	useEffect(() => {
 		// With reduced motion Noz stays still, so the eye does not follow the cursor.
-		if (prefersReducedMotion()) {
+		if (shouldReduceMotion) {
 			return undefined;
 		}
 		let isSettled = false;
@@ -41,5 +43,5 @@ export function useNozPupilTracking(
 			window.clearTimeout(timer);
 			window.removeEventListener('mousemove', onMouseMove);
 		};
-	}, [eyeRef, pupilRef]);
+	}, [eyeRef, pupilRef, shouldReduceMotion]);
 }
