@@ -22,9 +22,9 @@ There are four parts:
 
 ### The family list
 
-The generator `scripts/semconv` reads two files and writes `pkg/semconv/families_gen.go`:
+The generator `scripts/semconv` reads two files. It writes `pkg/semconv/families_gen.go` and `frontend/src/constants/generated/semconvFamilies.gen.ts`.
 
-- `scripts/semconv/schema-<version>.yaml` is a copy of the OpenTelemetry schema file. It holds the `rename_attributes` and `rename_metrics` changes of each version. The generator follows the renames through the versions, so a name that was renamed two times gives one family with two old names. The old names are in order, the most recent first. A rename that the file does not have must be declared in the overlay with `old`.
+- `scripts/semconv/schema-<version>.yaml` is a copy of the OpenTelemetry schema file. It holds the `rename_attributes` and `rename_metrics` changes of each version. The generator follows the renames through the versions, so a name that was renamed two times gives one family with two old names. The old names are in order, the most recent first.
 - `scripts/semconv/overlay.yaml` is our policy. `default_enabled: false` keeps every family from the schema off. A family is in the generated list only when the overlay sets `enabled: true` for it.
 
 ```yaml
@@ -42,12 +42,22 @@ The overlay keys for one family:
 | `enabled` | Puts the family in the generated list. |
 | `kind` | `attribute` (default) or `metric` for a metric name family. |
 | `signals`, `contexts` | Where the family applies. Without the key, the family applies everywhere. |
-| `old` | Replaces the old names from the schema. Required for a rename that the schema file does not have. |
+| `old` | Sets the old names, in place of the ones from the schema file. |
 | `add_old`, `exclude_old` | Adds or removes single old names. |
 | `add_signals`, `add_contexts` | Add a signal or a context to the family and to each member. |
 | `apply_to_metrics` | Replaces the list of metrics that the rename applies to. |
 | `add_apply_to_metrics` | Adds metrics to that list. |
 | `value_map` | Old value to current value. The generator rejects it today. See [Known gaps](#known-gaps). |
+
+The generator makes a family only from a rename that the schema file has. The file has no entry for the three CPU metric renames, so the overlay gives their old names with `old`:
+
+```yaml
+families:
+  k8s.pod.cpu.usage:
+    enabled: true
+    kind: metric
+    old: [k8s.pod.cpu.utilization]
+```
 
 Regenerate after any change, and commit the result:
 
@@ -55,8 +65,6 @@ Regenerate after any change, and commit the result:
 make semconv-generate   # writes the Go and TypeScript files
 make semconv-check      # fails if the generated files are stale; CI runs it
 ```
-
-The generator also writes `frontend/src/constants/generated/semconvFamilies.gen.ts`.
 
 `pkg/semconv` answers two questions: `Members(kind, selector)` returns the current name and then the old names, and `Current(kind, selector)` returns the current name. A name that is in no enabled family comes back as it is. A name that two enabled families admit also comes back as it is, because the choice would be a guess.
 
@@ -69,14 +77,14 @@ The generator also writes `frontend/src/constants/generated/semconvFamilies.gen.
 
 Both are off by default. Each is one boolean for the org. See [Flagger](flagger.md) for how to set a flag.
 
-In the Query Range v5 path, a family is read only when both layers allow it: the overlay compiled it into the list, and the flag is on for the org. **There is no switch for a single family at run time.** When a release adds a family to the list, every org with the flag on reads that family from that release. Treat an overlay change as a behaviour change for those orgs.
+In the Query Range v5 path, a family is read only when two things are true: the overlay put it in the generated list, and the flag is on for the org. **There is no switch for a single family at run time.** When a release adds a family to the list, every org with the flag on reads that family from that release. Treat an overlay change as a behaviour change for those orgs.
 
 Metric names have their own flag for two reasons:
 
 - A source can send the old and the current metric name at the same time. A query that reads both names then counts that source two times. Attribute families do not have this problem, because a row has one merged value.
-- An old metric name can also come from a different receiver with a different unit. The two names are then not the same measurement.
+- An old metric name can also come from a different receiver with a different unit. The Docker stats receiver sends `container.cpu.utilization` as a percent. That is not the same measurement as `container.cpu.usage`.
 
-One exception to the two layers: the legacy metric query builders in `pkg/query-service` call `semconv.Current` with no flag. See [What does not resolve](#what-does-not-resolve).
+One exception: the legacy metric query builders in `pkg/query-service` replace an old metric name with the current name, and they read no flag.
 
 ### Query resolution
 
@@ -84,7 +92,7 @@ Families use the layers that [Query Range v5](../query-range.md) describes. No s
 
 1. **Fetch the keys of all members.** Before a builder asks the metadata store for keys, it calls `querybuilder.ExpandKeySelectorsForFamilies`. A selector for `deployment.environment` then also fetches `deployment.environment.name`.
 2. **Group the keys.** `querybuilder.Resolve` groups the metadata keys of one family into one `telemetrytypes.LogicalField` with several members, current name first.
-3. **Merge the reads.** `querybuilder.LogicalRead` asks the storage for the read of each member and merges them. In this path it is the only place that builds a family expression.
+3. **Merge the reads.** `querybuilder.LogicalRead` asks the storage for the read of each member and merges them.
 
 For a string field the merged read takes the first member that has a non-empty value. This is the condition in the resource filter sub-query, with the other conditions removed:
 
@@ -102,7 +110,7 @@ Rules that follow from this design:
 - **The result does not depend on the name in the query.** A filter on the old name and a filter on the current name return the same rows.
 - **The response keeps the name from the request.** A group by on `deployment.environment` returns a column with that name.
 - **A row without any member behaves as before.** The last `''` keeps such a row in the result of `!=`, `NOT IN`, `NOT LIKE` and `NOT CONTAINS`. `EXISTS` is true when any member exists.
-- **Only keys that metadata reports take part.** If metadata has only the old name for a metric, the query reads only the old name. A family never adds a column that has no data.
+- **Only keys that metadata reports take part.** If metadata has only the old name for a metric, the query reads only the old name. A family never reads a name that has no data.
 - **Only string keys in the `resource` or `attribute` context group.** A member with another data type or context becomes a field of its own next to the family. The key is then ambiguous, and a filter on it gets the ambiguity warning.
 
 Example. Four services send these resource attributes:
@@ -127,7 +135,7 @@ With the flag on, these filters return the same services for either name:
 
 With the flag off, `deployment.environment.name = 'production'` returns only `new`.
 
-Note the `both` row. Before the flag, `deployment.environment = 'production'` matched it. With the flag on it does not, because the current name has `staging`. An alert or a dashboard that filters on the old value stops matching such a service, and nothing reports it.
+Note the `both` row. With the flag off, `deployment.environment = 'production'` matches it. With the flag on it does not, because the current name has `staging`. An alert or a dashboard that filters on the old value stops matching such a service, and nothing reports it.
 
 ### Suggestions
 
@@ -144,7 +152,7 @@ Note the `both` row. Before the flag, `deployment.environment = 'production'` ma
 
 - PromQL queries and ClickHouse SQL queries. The text runs as written.
 - A field inside a log body.
-- Legacy code in `pkg/query-service` does not use the layers above.
+- Legacy code in `pkg/query-service` does not use the layers above. A few places there read the flag themselves, for resource attributes only. Do not copy them.
 
 ### The collector
 
@@ -155,7 +163,7 @@ The collector has its own list in `internal/common/semconvfamilies`. It is writt
 - the `env` column of the metrics tables,
 - the metering dimensions.
 
-The rule is the same: the first member with a non-empty value, current name first. A collector release changes those values for every user, with or without the SigNoz flags.
+The rule is the same: the first member with a non-empty value, current name first. A change to this list changes those values for every user at the next collector release, with or without the SigNoz flags.
 
 ## How to enable a family?
 
@@ -183,7 +191,7 @@ Commit `pkg/semconv/families_gen.go` and the TypeScript file.
 
 ### 4. Extend the tests
 
-The fixture `tests/fixtures/semconvfamilies.py` is fixed to the environment names today. Add the new family there, so the matrix in `tests/integration/tests/semconvfamilies/` runs for it. See [Tests](#tests).
+The fixture `tests/fixtures/semconvfamilies.py` is fixed to the environment names today. Make it take the names of the family, so the matrix in `tests/integration/tests/semconvfamilies/` runs for the new family too. See [Tests](#tests).
 
 ### 5. Release
 
@@ -211,7 +219,7 @@ A path that skips step 1 stays literal: it reads only the name in the query. Tha
 - `family_test.go` files in `pkg/statementbuilder/*` and `pkg/telemetryschema/tracestelemetryschema` assert the full SQL of a family filter and group by.
 - `tests/integration/tests/semconvfamilies/` runs the queries on ClickHouse. `01_family_matrix.py` runs each operator for each requested name and context. `02_metric_families.py` covers labels, span metrics and metric names. `03_exceptions.py` covers the Exceptions page filters.
 
-The integration suite starts its own SigNoz instances with the flags on, so pass `--rebuild` on the suite run to pick up backend changes:
+The integration suite starts its own SigNoz instances, one for each flag setting, so pass `--rebuild` on the suite run to pick up backend changes:
 
 ```bash
 uv run pytest --basetemp=./tmp/ -vv --reuse --rebuild integration/tests/semconvfamilies/
@@ -225,4 +233,4 @@ See [Integration tests](../tests/integration.md) for the setup.
 - **Numeric and boolean families.** A numeric map reads `0` for an absent key, and the merged read ends in `NULL`. This must change before such a family is enabled.
 - **Metric name families.** A source that sends both names is counted two times. `resolve_semconv_metric_families` stays off until one source is counted one time.
 - **Cache key.** The flag is not part of `builderQuery.Fingerprint()`. After a flag change, cached results from before the change stay until they expire.
-- **Two lists.** The collector list and the `spanMetrics` set are kept by hand. Nothing checks them against `families_gen.go`.
+- **Lists kept by hand.** The collector list and the `spanMetrics` set are written by hand. Nothing checks them against `families_gen.go`.
