@@ -328,8 +328,8 @@ function App(): JSX.Element {
 						// tracing is disabled. Ref: https://github.com/SigNoz/platform-pod/issues/2393#issuecomment-4603658055
 						Sentry.browserTracingIntegration(),
 						Sentry.replayIntegration({
-							maskAllText: false,
-							blockAllMedia: false,
+							maskAllText: true,
+							blockAllMedia: true,
 						}),
 					],
 					tracesSampleRate: 0, // Ref: https://github.com/SigNoz/platform-pod/issues/2393#issuecomment-4603658055
