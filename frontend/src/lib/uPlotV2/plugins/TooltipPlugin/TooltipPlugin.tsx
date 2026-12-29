@@ -303,7 +303,11 @@ export default function TooltipPlugin({
 		// Keep controller's windowWidth / windowHeight in sync so that
 		// tooltip positioning can respect the current viewport size.
 		const handleWindowResize = (): void => {
+			const wasHovering = controller.hoverActive;
 			updateWindowSize(controller);
+			if (wasHovering && !controller.hoverActive) {
+				scheduleRender();
+			}
 		};
 
 		// When the user scrolls, recompute plot visibility and hide

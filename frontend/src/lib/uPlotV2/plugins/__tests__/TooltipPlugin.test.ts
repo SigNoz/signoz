@@ -1,5 +1,12 @@
 import React from 'react';
-import { act, render, screen, userEvent, waitFor } from 'tests/test-utils';
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
 import type uPlot from 'uplot';
 
 import { TooltipRenderArgs } from '../../components/types';
@@ -242,6 +249,42 @@ describe('TooltipPlugin', () => {
 				);
 			}
 			fullscreenRoot.remove();
+		});
+
+		it('hides on time after the focus goes, though the cursor keeps crossing columns', () => {
+			jest.useFakeTimers();
+			const config = createConfigMock();
+			const plot = renderAndActivateHover(config);
+			const moveToColumn = (column: number): void =>
+				act(() => {
+					Object.assign(plot.cursor, { idxs: [column, column] });
+					getHandler(config, 'setLegend')(plot);
+					jest.advanceTimersByTime(60);
+				});
+			moveToColumn(1);
+
+			act(() => getHandler(config, 'setSeries')(plot, null, { focus: true }));
+			moveToColumn(2);
+			expect(screen.getByText('tooltip-body')).toBeInTheDocument();
+			moveToColumn(3);
+
+			expect(screen.queryByText('tooltip-body')).not.toBeInTheDocument();
+			jest.useRealTimers();
+		});
+
+		it('hides after a window resize', () => {
+			renderAndActivateHover(createConfigMock());
+			const container = screen.getByTestId('tooltip-plugin-container');
+			expect(container).toHaveTextContent('tooltip-body');
+
+			jest.useFakeTimers();
+			act(() => {
+				fireEvent(window, new Event('resize'));
+				jest.advanceTimersByTime(120);
+			});
+
+			expect(container).toBeEmptyDOMElement();
+			jest.useRealTimers();
 		});
 	});
 
