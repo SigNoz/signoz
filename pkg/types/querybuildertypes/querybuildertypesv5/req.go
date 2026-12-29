@@ -8,7 +8,6 @@ import (
 
 	"github.com/SigNoz/govaluate"
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/http/binding"
 	signozjsonschema "github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/types/metrictypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
@@ -162,7 +161,7 @@ func (q *QueryEnvelope) UnmarshalJSON(data []byte) error {
 		Type QueryType       `json:"type"`
 		Spec json.RawMessage `json:"spec"`
 	}
-	if err := binding.JSON.BindBody(bytes.NewReader(data), &shadow, signozjsonschema.WithDisallowUnknownFields(true)); err != nil {
+	if err := signozjsonschema.Unmarshal(bytes.NewReader(data), &shadow, signozjsonschema.WithDisallowUnknownFields(true)); err != nil {
 		return err
 	}
 
@@ -196,7 +195,7 @@ func (q *QueryEnvelope) UnmarshalJSON(data []byte) error {
 	case QueryTypeJoin:
 		var spec QueryBuilderJoin
 		// TODO(srikanthccv): use json.Unmarshal here after implementing custom unmarshaler for QueryBuilderJoin
-		if err := binding.JSON.BindBody(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("join spec")); err != nil {
+		if err := signozjsonschema.Unmarshal(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("join spec")); err != nil {
 			return err
 		}
 		q.Spec = spec
@@ -211,7 +210,7 @@ func (q *QueryEnvelope) UnmarshalJSON(data []byte) error {
 	case QueryTypePromQL:
 		var spec PromQuery
 		// TODO(srikanthccv): use json.Unmarshal here after implementing custom unmarshaler for PromQuery
-		if err := binding.JSON.BindBody(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("PromQL spec")); err != nil {
+		if err := signozjsonschema.Unmarshal(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("PromQL spec")); err != nil {
 			return err
 		}
 		q.Spec = spec
@@ -219,7 +218,7 @@ func (q *QueryEnvelope) UnmarshalJSON(data []byte) error {
 	case QueryTypeClickHouseSQL:
 		var spec ClickHouseQuery
 		// TODO(srikanthccv): use json.Unmarshal here after implementing custom unmarshaler for ClickHouseQuery
-		if err := binding.JSON.BindBody(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("ClickHouse SQL spec")); err != nil {
+		if err := signozjsonschema.Unmarshal(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("ClickHouse SQL spec")); err != nil {
 			return err
 		}
 		q.Spec = spec
@@ -859,7 +858,7 @@ func (b *BucketOptions) UnmarshalJSON(data []byte) error {
 		Kind BucketsKind     `json:"kind"`
 		Spec json.RawMessage `json:"spec"`
 	}
-	if err := binding.JSON.BindBody(bytes.NewReader(data), &shadow, signozjsonschema.WithDisallowUnknownFields(true)); err != nil {
+	if err := signozjsonschema.Unmarshal(bytes.NewReader(data), &shadow, signozjsonschema.WithDisallowUnknownFields(true)); err != nil {
 		return err
 	}
 
@@ -875,14 +874,14 @@ func (b *BucketOptions) UnmarshalJSON(data []byte) error {
 	switch shadow.Kind {
 	case BucketsKindLinear:
 		var spec LinearBucketsSpec
-		if err := binding.JSON.BindBody(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("linear buckets spec")); err != nil {
+		if err := signozjsonschema.Unmarshal(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("linear buckets spec")); err != nil {
 			return err
 		}
 		b.Spec = spec
 
 	case BucketsKindLog:
 		var spec LogBucketsSpec
-		if err := binding.JSON.BindBody(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("log buckets spec")); err != nil {
+		if err := signozjsonschema.Unmarshal(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("log buckets spec")); err != nil {
 			return err
 		}
 		b.Spec = spec

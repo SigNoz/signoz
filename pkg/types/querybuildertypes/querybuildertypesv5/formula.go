@@ -13,7 +13,6 @@ import (
 
 	"github.com/SigNoz/govaluate"
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/http/binding"
 	"github.com/SigNoz/signoz/pkg/jsonschema"
 )
 
@@ -72,7 +71,7 @@ func (f QueryBuilderFormula) Copy() QueryBuilderFormula {
 func (f *QueryBuilderFormula) UnmarshalJSON(data []byte) error {
 	type Alias QueryBuilderFormula
 	var temp Alias
-	if err := binding.JSON.BindBody(bytes.NewReader(data), &temp, jsonschema.WithDisallowUnknownFields(true), jsonschema.WithUnknownFieldContext("formula spec")); err != nil {
+	if err := jsonschema.Unmarshal(bytes.NewReader(data), &temp, jsonschema.WithDisallowUnknownFields(true), jsonschema.WithUnknownFieldContext("formula spec")); err != nil {
 		return err
 	}
 	*f = QueryBuilderFormula(temp)

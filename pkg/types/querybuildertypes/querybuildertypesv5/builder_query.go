@@ -8,7 +8,6 @@ import (
 	"strconv"
 
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/http/binding"
 	signozjsonschema "github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/types/metrictypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
@@ -188,7 +187,7 @@ func (q *QueryBuilderQuery[T]) UnmarshalJSON(data []byte) error {
 
 	var temp Alias
 	// Strict-decode the alias so unknown fields surface with field-name suggestions.
-	if err := binding.JSON.BindBody(bytes.NewReader(data), &temp, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext(fmt.Sprintf("query spec for %T", q))); err != nil {
+	if err := signozjsonschema.Unmarshal(bytes.NewReader(data), &temp, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext(fmt.Sprintf("query spec for %T", q))); err != nil {
 		return err
 	}
 
