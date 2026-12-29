@@ -8,7 +8,7 @@ import { toPostableRuleDTO } from 'types/api/alerts/convert';
 
 const BODY_DEBOUNCE_MS = 400;
 
-interface TemplateRules {
+interface UseTemplateRuleReturn {
 	/** The unsaved rule without its body: what the variables depend on. */
 	rule: TemplateRule;
 	/** The unsaved rule carrying the debounced body, for preview. */
@@ -18,7 +18,7 @@ interface TemplateRules {
 }
 
 /** The rule as the form would save it, for the template editor APIs. */
-function useTemplateRule(body: string): TemplateRules {
+function useTemplateRule(body: string): UseTemplateRuleReturn {
 	const {
 		alertType,
 		alertState: basicAlertState,

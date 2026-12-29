@@ -21,3 +21,12 @@ export const INTRO_POINTS = [
 
 export const TEMPLATES_DOCS_URL =
 	'https://signoz.io/docs/setup-alerts-notification/';
+
+export const PREVIEW_STATUS_ITEMS = [
+	{ value: 'firing', label: 'Firing', testId: 'template-preview-status-firing' },
+	{
+		value: 'resolved',
+		label: 'Resolved',
+		testId: 'template-preview-status-resolved',
+	},
+];

@@ -10,20 +10,12 @@ import type {
 	TemplateRule,
 } from 'api/notificationTemplates/types';
 
+import { PREVIEW_STATUS_ITEMS } from './constants';
 import PreviewIssues from './PreviewIssues';
 import PreviewMessageCard from './PreviewMessageCard';
 import PreviewPanelMessage from './PreviewPanelMessage';
 
 import styles from './TemplatePreviewPanel.module.scss';
-
-const STATUS_ITEMS = [
-	{ value: 'firing', label: 'Firing', testId: 'template-preview-status-firing' },
-	{
-		value: 'resolved',
-		label: 'Resolved',
-		testId: 'template-preview-status-resolved',
-	},
-];
 
 interface TemplatePreviewPanelProps {
 	rule: TemplateRule;
@@ -35,7 +27,7 @@ function TemplatePreviewPanel({
 }: TemplatePreviewPanelProps): JSX.Element {
 	const [status, setStatus] = useState<NotificationStatus>('firing');
 	const [pickedChannel, setPickedChannel] = useState<string>();
-	const hasBody = Boolean(rule.notificationSettings.notificationBody?.trim());
+	const hasBody = rule.notificationSettings.notificationBody.trim() !== '';
 	const { data, isLoading, isError } = useTemplatePreview(
 		{ rule, options: { status } },
 		{ enabled: hasBody },
@@ -106,7 +98,7 @@ function TemplatePreviewPanel({
 						}
 					}}
 					testId="template-preview-status"
-					items={STATUS_ITEMS}
+					items={PREVIEW_STATUS_ITEMS}
 				/>
 			</div>
 
