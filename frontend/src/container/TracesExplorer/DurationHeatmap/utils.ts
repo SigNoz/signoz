@@ -1,8 +1,12 @@
 import type { Querybuildertypesv5TimeSeriesDataDTO } from 'api/generated/services/sigNoz.schemas';
 import { REQUEST_TYPES } from 'api/v5/queryRange/constants';
+import { convertFiltersToExpressionWithExistingQuery } from 'components/QueryBuilderV2/utils';
+import { OPERATORS } from 'constants/queryBuilder';
+import type { HeatmapBoxSelection } from 'lib/visualization/charts/types';
 import type {
 	IBuilderQuery,
 	Query,
+	TagFilterItem,
 } from 'types/api/queryBuilder/queryBuilderData';
 import type {
 	DistributionData,
@@ -121,4 +125,44 @@ export function getHeatmapResults(
 	}
 	const results: QueryRangeResult[] = response.data.results;
 	return results.filter(isTimeSeriesData);
+}
+
+/**
+ * Sets the selected duration range on the list query's filter, in place of the range
+ * there already. An open side of the selection keeps its bound.
+ */
+export function applyDurationRange(
+	query: Query,
+	{ lowerBound, upperBound }: HeatmapBoxSelection,
+): Query {
+	const [listQuery] = getEnabledQueries(query);
+	const expression = listQuery?.filter?.expression?.trim() ?? '';
+	const items: TagFilterItem[] = [
+		{ op: OPERATORS['>'], value: lowerBound },
+		{ op: OPERATORS['<='], value: upperBound },
+	].flatMap(({ op, value }) =>
+		value === null
+			? []
+			: [{ id: op, key: { key: DURATION_FIELD, type: '' }, op, value }],
+	);
+	// The range is appended as is: after an unwrapped `a OR b` it would apply to `b` only.
+	const needsParens = expression !== '' && !expression.includes(DURATION_FIELD);
+	const { filter } = convertFiltersToExpressionWithExistingQuery(
+		{ items, op: 'AND' },
+		needsParens ? `(${expression})` : expression,
+	);
+
+	return {
+		...query,
+		builder: {
+			...query.builder,
+			queryData: query.builder.queryData.map((queryData) => ({
+				...queryData,
+				filter: queryData === listQuery ? filter : queryData.filter,
+				// Reading the URL merges these back into the expression, which already
+				// says it all.
+				filters: { items: [], op: 'AND' },
+			})),
+		},
+	};
 }

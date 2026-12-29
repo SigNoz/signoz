@@ -1,4 +1,5 @@
 import type { HeatmapSeries } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
+import type { HeatmapBoxSelection } from 'lib/visualization/charts/types';
 
 export interface UseDurationHeatmapReturn {
 	buckets: number[];
@@ -14,7 +15,11 @@ export interface UseDurationHeatmapReturn {
 	emptyMessage: string;
 }
 
-export interface UseDurationHeatmapDragSelectReturn {
-	/** Start and end in epoch milliseconds. */
-	onDragSelect: (start: number, end: number) => void;
+export type UseDurationHeatmapSelectionArgs = Pick<
+	UseDurationHeatmapReturn,
+	'minTimeScale' | 'maxTimeScale'
+>;
+
+export interface UseDurationHeatmapSelectionReturn {
+	onBoxSelect: (selection: HeatmapBoxSelection) => void;
 }

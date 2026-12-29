@@ -4,6 +4,7 @@ import {
 	initialQueryBuilderFormTraceOperatorValues,
 	PANEL_TYPES,
 } from 'constants/queryBuilder';
+import type { HeatmapBoxSelection } from 'lib/visualization/charts/types';
 import type {
 	IBuilderQuery,
 	Query,
@@ -14,6 +15,7 @@ import type {
 } from 'types/api/v5/queryRange';
 
 import {
+	applyDurationRange,
 	getDurationHeatmapEmptyMessage,
 	getDurationHeatmapQuery,
 	getDurationHeatmapStepSeconds,
@@ -225,5 +227,58 @@ describe('getHeatmapResults', () => {
 	it('ignores a response of another type', () => {
 		expect(getHeatmapResults(response('time_series'))).toStrictEqual([]);
 		expect(getHeatmapResults(undefined)).toStrictEqual([]);
+	});
+});
+
+describe('applyDurationRange', () => {
+	function applyTo(
+		expression: string,
+		selection: HeatmapBoxSelection,
+	): string | undefined {
+		const query = stagedQuery([tracesQuery('A', { filter: { expression } })]);
+		return applyDurationRange(query, selection).builder.queryData[0].filter
+			?.expression;
+	}
+
+	const range: HeatmapBoxSelection = {
+		startTime: 0,
+		endTime: 1,
+		lowerBound: 1000,
+		upperBound: 4000,
+	};
+	const APPLIED = 'duration_nano > 1000 AND duration_nano <= 4000';
+
+	it.each([
+		['', APPLIED],
+		["name = 'x'", `(name = 'x') ${APPLIED}`],
+		["a = '1' OR b = '2'", `(a = '1' OR b = '2') ${APPLIED}`],
+	])('adds the range to %p', (expression, expected) => {
+		expect(applyTo(expression, range)).toBe(expected);
+	});
+
+	it('leaves the filter of a disabled query as it was', () => {
+		const query = stagedQuery([
+			tracesQuery('A', { filter: { expression: "name = 'a'" }, disabled: true }),
+			tracesQuery('B', { filter: { expression: "name = 'b'" } }),
+		]);
+
+		const { queryData } = applyDurationRange(query, range).builder;
+
+		expect(queryData.map(({ filter }) => filter?.expression)).toStrictEqual([
+			"name = 'a'",
+			`(name = 'b') ${APPLIED}`,
+		]);
+	});
+
+	it.each([
+		[{ lowerBound: 2000, upperBound: 3000 }, 2000, 3000],
+		[{ lowerBound: 2000, upperBound: null }, 2000, 4000],
+		[{ lowerBound: null, upperBound: 3000 }, 1000, 3000],
+	])('keeps one min and one max on a later drag: %j', (bounds, lower, upper) => {
+		const first = applyTo("a = '1' OR b = '2'", range) ?? '';
+
+		expect(applyTo(first, { ...range, ...bounds })).toBe(
+			`(a = '1' OR b = '2') duration_nano > ${lower} AND duration_nano <= ${upper}`,
+		);
 	});
 });
