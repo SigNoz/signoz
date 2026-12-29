@@ -507,7 +507,7 @@ func (b *logQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		int64(query.StepInterval.Seconds()),
 	))
 
-	// Keep original column expressions so we can build the tuple
+	// Keep the group key aliases so a limited query can join them to __limit_cte
 	info := querybuilder.NewQueryInfo(ctx, orgID, b.fl, telemetrytypes.SignalLogs, nil, start, end)
 	fieldNames := make([]string, 0, len(query.GroupBy))
 	for i, gb := range query.GroupBy {

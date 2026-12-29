@@ -642,7 +642,7 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		int64(query.StepInterval.Seconds()),
 	))
 
-	// Keep original column expressions so we can build the tuple
+	// Keep the group key aliases so a limited query can join them to __limit_cte
 	fieldNames := make([]string, 0, len(query.GroupBy))
 	info := querybuilder.NewQueryInfo(ctx, orgID, b.fl, telemetrytypes.SignalTraces, nil, start, end)
 	for i, gb := range query.GroupBy {
