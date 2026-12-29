@@ -60,6 +60,11 @@ export function firstDataView(): DataViewDTO | undefined {
 	return snapshot().state?.dataViews?.[0];
 }
 
+/** The first path's nodes; a focused path always comes first. */
+export function openNodes(): ContextNodeDTO[] | undefined {
+	return snapshot().activePaths?.[0].nodes;
+}
+
 export function panelNode(
 	id: string,
 	view?: Partial<DataViewDTO>,
