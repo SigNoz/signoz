@@ -7,6 +7,7 @@ import setLocalStorageKey from 'api/browser/localstorage/set';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { QueryParams } from 'constants/query';
+import { serialize } from 'lib/compositeQuery/serializer';
 import ROUTES from 'constants/routes';
 import { FontSize, type LogViewMode } from 'container/OptionsMenu/types';
 import { rest } from 'msw';
@@ -90,7 +91,7 @@ const auditRoute = (linkedLog: boolean): string => {
 	const linked = linkedLog
 		? `&${QueryParams.activeLogId}=${encodeURIComponent(
 				JSON.stringify(auditLogId(LINKED_LOG_INDEX)),
-			)}&${QueryParams.compositeQuery}=${encodeURIComponent(JSON.stringify(auditQuery))}`
+			)}&${serialize(auditQuery).toString()}`
 		: '';
 
 	return `${ROUTES.AUDIT_LOGS}?${QueryParams.relativeTime}=${RELATIVE_TIME}${linked}`;

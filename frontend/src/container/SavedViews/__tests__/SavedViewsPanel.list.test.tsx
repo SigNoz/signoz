@@ -2,6 +2,7 @@ import { toast } from '@signozhq/ui/toast';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
+import { hasSerializedQuery } from 'lib/compositeQuery/serializer';
 import ROUTES from 'constants/routes';
 import {
 	fireEvent,
@@ -132,7 +133,7 @@ describe('SavedViewsPanel list', () => {
 		expect(url.searchParams.get(QueryParams.panelTypes)).toBe(
 			JSON.stringify(alsoMine.spec.panelType),
 		);
-		expect(url.searchParams.has(QueryParams.compositeQuery)).toBe(true);
+		expect(hasSerializedQuery(url.searchParams)).toBe(true);
 		expect(url.searchParams.get(QueryParams.relativeTime)).toBe('1h');
 	});
 
