@@ -12,7 +12,7 @@ var _ BindingBody = (*jsonV2Binding)(nil)
 type jsonV2Binding struct{}
 
 // WithUseNumber is not supported.
-func (b *jsonV2Binding) BindBody(body io.Reader, obj any, opts ...BindBodyOption) error {
+func (binding *jsonV2Binding) BindBody(body io.Reader, obj any, opts ...BindBodyOption) error {
 	bindBodyOptions := newBindBodyOptions(opts...)
 
 	err := jsonv2.UnmarshalRead(
