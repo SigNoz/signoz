@@ -13,8 +13,10 @@ var (
 )
 
 var (
-	JSON  BindingBody  = &jsonBinding{}
-	Query BindingQuery = &queryBinding{}
+	JSON BindingBody = &jsonBinding{}
+	// JSONV2 rejects duplicate object keys and matches field names case-sensitively.
+	JSONV2 BindingBody  = &jsonV2Binding{}
+	Query  BindingQuery = &queryBinding{}
 )
 
 type bindBodyOptions struct {
@@ -24,6 +26,19 @@ type bindBodyOptions struct {
 }
 
 type BindBodyOption func(*bindBodyOptions)
+
+func newBindBodyOptions(opts ...BindBodyOption) *bindBodyOptions {
+	bindBodyOptions := &bindBodyOptions{
+		DisallowUnknownFields: false,
+		UseNumber:             false,
+	}
+
+	for _, opt := range opts {
+		opt(bindBodyOptions)
+	}
+
+	return bindBodyOptions
+}
 
 func WithDisallowUnknownFields(disallowUnknownFields bool) BindBodyOption {
 	return func(options *bindBodyOptions) {
