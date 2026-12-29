@@ -520,15 +520,17 @@ export interface ChipsPage {
 	surface: KnownAssistantSurfaceDTO | typeof NO_SURFACE;
 	/** Selected tabs, outermost first. */
 	activeViewPath: string[];
+	alertFiring?: boolean;
 }
 
 export async function getEmptyStateChips(
-	{ surface, activeViewPath }: ChipsPage,
+	{ surface, activeViewPath, alertFiring }: ChipsPage,
 	signal?: AbortSignal,
 ): Promise<ChipDTO[]> {
 	const params: GetChipsApiV2AssistantEmptyStateChipsGetParams = {
 		surface,
 		...(activeViewPath.length ? { active_view_path: activeViewPath } : {}),
+		...(alertFiring ? { alert_firing: true } : {}),
 	};
 	const response = await AIAssistantInstance.get<ChipsResponseDTO>(
 		'/empty-state/chips',

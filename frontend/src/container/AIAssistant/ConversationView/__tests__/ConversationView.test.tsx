@@ -3,6 +3,10 @@ import type {
 	ManualReferenceDTO,
 	PageContextDTO,
 } from '@signozhq/noz-client';
+import {
+	panelNode,
+	TIME,
+} from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
 import { setAIBackendUrl } from 'api/AIAPIInstance';
 import {
 	clearAssistantRoot,
@@ -135,17 +139,59 @@ describe('ConversationView — sent context', () => {
 		useAIAssistantStore.setState({ sendMessage: storeSend });
 	});
 
-	it('sends the page with a chip, as a typed message would', async () => {
+	it('sends the selected dashboard, live panel query and time at the click', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderView('panel');
-
-		await user.click(await screen.findByTestId(`empty-state-chip-${CHIP_ID}`));
+		const chip = await screen.findByTestId(`empty-state-chip-${CHIP_ID}`);
+		const panel = panelNode('p1', {
+			query: {
+				requestType: 'time_series',
+				compositeQuery: {
+					queries: [
+						{ type: 'builder_query', spec: { name: 'A', signal: 'metrics' } },
+					],
+				},
+			},
+		});
+		const leavePanel = registerAssistantContext('panel', () => ({
+			state: { time: TIME },
+			path: [panel],
+		}));
+		try {
+			await user.click(chip);
+		} finally {
+			leavePanel();
+		}
 
 		expect(sendMessage).toHaveBeenCalledTimes(1);
 		expect(sendMessage.mock.calls[0][0]).toBe(CHIP_TEXT);
 		expect(sendMessage.mock.calls[0][1].context).toStrictEqual({
-			page: DASHBOARD_PAGE,
+			page: {
+				...DASHBOARD_PAGE,
+				state: { time: TIME },
+				activePaths: [{ nodes: [panel] }],
+			},
 		});
+	});
+
+	it('replaces dashboard suggestions with general ones when the page is dismissed', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		server.use(
+			rest.get(`${NOZ_URL}/api/v2/assistant/empty-state/chips`, (req, res, ctx) =>
+				res(
+					ctx.json({
+						chips: [
+							{ id: req.url.searchParams.get('surface'), text: 'Suggested question' },
+						],
+					}),
+				),
+			),
+		);
+		renderView('panel');
+		await screen.findByTestId('empty-state-chip-dashboard.detail');
+		await user.click(screen.getByTestId('ai-page-pill-remove'));
+		await user.click(await screen.findByTestId('empty-state-chip-other'));
+		expect(sendMessage.mock.calls[0][1].context).toBeUndefined();
 	});
 
 	it('sends no page from the Noz page, which has no surface', async () => {

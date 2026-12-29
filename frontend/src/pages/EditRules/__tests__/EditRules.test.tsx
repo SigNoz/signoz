@@ -1,5 +1,7 @@
 import { initialQueriesMap } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
+import { snapshot } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
+import { alertRulesFixture } from 'mocks-server/__mockdata__/alert_rules';
 import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
 import {
 	applySerializedParams,
@@ -13,11 +15,37 @@ import {
 	render,
 	screen,
 	userEvent,
+	waitFor,
 } from 'tests/test-utils';
 
 import EditRules from '..';
 
+jest.mock('container/EditAlert', () => ({
+	__esModule: true,
+	default: (): null => null,
+}));
+
 describe('EditRules', () => {
+	it('attaches the selected rule to Noz on the standalone edit route', async () => {
+		const [rule] = alertRulesFixture;
+		server.use(
+			setupAuthzAdmin(),
+			rest.get(`http://localhost/api/v2/rules/${rule.id}`, (_req, res, ctx) =>
+				res(ctx.json({ status: 'success', data: rule })),
+			),
+		);
+		render(<EditRules />, undefined, {
+			initialRoute: `${ROUTES.EDIT_ALERTS}?ruleId=${rule.id}`,
+		});
+		await waitFor(() =>
+			expect(snapshot().root).toStrictEqual({
+				kind: 'alert',
+				resourceId: rule.id,
+				resourceName: rule.alert,
+			}),
+		);
+	});
+
 	it('returns to the alerts list without the query of the rule', async () => {
 		server.use(
 			setupAuthzAdmin(),

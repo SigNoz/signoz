@@ -181,6 +181,7 @@ export default function ConversationView({
 				messages={messages}
 				isStreaming={isStreamingHere}
 				onSnakeGameChange={handleSnakeGameChange}
+				page={page}
 				onSendSuggestedPrompt={handleSend}
 			/>
 			{showDisclaimer && (

@@ -12,7 +12,7 @@ describe('EmptyState', () => {
 	it('holds a placeholder for every prompt while they load', () => {
 		mockChips.mockReturnValue({ chips: [], isLoading: true });
 
-		render(<EmptyState onSendSuggestedPrompt={jest.fn()} />);
+		render(<EmptyState page={null} onSendSuggestedPrompt={jest.fn()} />);
 
 		expect(screen.getAllByTestId('empty-state-chip-skeleton')).toHaveLength(
 			EMPTY_STATE_CHIPS_FALLBACK.length,
@@ -26,7 +26,7 @@ describe('EmptyState', () => {
 			chips: [{ id: 'slow_queries', text: 'Find slow database queries' }],
 			isLoading: false,
 		});
-		render(<EmptyState onSendSuggestedPrompt={onSend} />);
+		render(<EmptyState page={null} onSendSuggestedPrompt={onSend} />);
 
 		await user.click(screen.getByTestId('empty-state-chip-slow_queries'));
 

@@ -1,16 +1,28 @@
 import { useIsFetching } from 'react-query';
 import * as Sentry from '@sentry/react';
-import { ErrorCodeDTO, type ChipDTO } from '@signozhq/noz-client';
+import {
+	ErrorCodeDTO,
+	type ChipDTO,
+	KnownContextTargetKindDTO,
+} from '@signozhq/noz-client';
+import { getGetRuleByIDQueryKey } from 'api/generated/services/rules';
+import { RuletypesAlertStateDTO } from 'api/generated/services/sigNoz.schemas';
+import ROUTES from 'constants/routes';
+import { alertRulesFixture } from 'mocks-server/__mockdata__/alert_rules';
+import { useAlertDetailsAssistantContext } from 'pages/AlertDetails/useAlertDetailsAssistantContext';
 import { setAIBackendUrl } from 'api/AIAPIInstance';
 import { createErrorResponse, rest, server } from 'mocks-server/server';
 import { holdResponse } from 'tests/holdResponse';
 import {
+	act,
 	AllTheProviders,
+	queryClient,
 	renderHook,
 	type RenderHookResult,
 	waitFor,
 } from 'tests/test-utils';
 
+import { usePageContext } from '../../../ConversationView/usePageContext';
 import { useAssistantContext } from '../../../pageContext/hooks/useAssistantContext';
 import { useEmptyStateChips } from '../useEmptyStateChips';
 
@@ -56,8 +68,12 @@ function serveChips(slowTab?: string): { release: () => void } {
 function renderOnTraceTab(tab: string): ChipsHook {
 	return renderHook(
 		(props: TabProps) => {
-			useAssistantContext({ tab: props.tab });
-			return { ...useEmptyStateChips(true), fetching: useIsFetching() };
+			useAssistantContext({
+				root: { kind: KnownContextTargetKindDTO.trace, resourceId: 'abc' },
+				tab: props.tab,
+			});
+			const { page } = usePageContext();
+			return { ...useEmptyStateChips(page), fetching: useIsFetching() };
 		},
 		{
 			initialProps: { tab },
@@ -115,7 +131,68 @@ describe('useEmptyStateChips', () => {
 		expect(result.current.chips).toStrictEqual(chipFor('flamegraph'));
 	});
 
-	it('reports a failed chips request', async () => {
+	it('only signals a confirmed firing on the selected rule and follows its state', async () => {
+		const [rule] = alertRulesFixture;
+		const key = getGetRuleByIDQueryKey({ id: rule.id });
+		const setRule = (state: RuletypesAlertStateDTO, disabled = false): void => {
+			queryClient.setQueryData(key, {
+				status: 'success',
+				data: { ...rule, state, disabled },
+			});
+		};
+		setRule(RuletypesAlertStateDTO.firing);
+		server.use(
+			rest.get(`${NOZ_URL}/api/v2/assistant/empty-state/chips`, (req, res, ctx) =>
+				res(ctx.json({ chips: [{ id: 'echo', text: req.url.search }] })),
+			),
+		);
+		const { result, rerender } = renderHook(
+			({ isError }: { isError: boolean }) => {
+				useAlertDetailsAssistantContext({
+					ruleId: rule.id,
+					ruleName: rule.alert,
+					isError,
+				});
+				const { page } = usePageContext();
+				return useEmptyStateChips(page);
+			},
+			{
+				initialProps: { isError: false },
+				wrapper: ({ children }): JSX.Element => (
+					<AllTheProviders
+						initialRoute={`${ROUTES.ALERT_HISTORY}?ruleId=${rule.id}`}
+					>
+						{children}
+					</AllTheProviders>
+				),
+			},
+		);
+		const history = '?surface=alert.rule.detail&active_view_path=history';
+		await waitFor(() =>
+			expect(result.current.chips[0]?.text).toBe(`${history}&alert_firing=true`),
+		);
+		act(() => setRule(RuletypesAlertStateDTO.inactive));
+		await waitFor(() => expect(result.current.chips[0]?.text).toBe(history));
+		act(() => setRule(RuletypesAlertStateDTO.firing, true));
+		expect(result.current.chips[0]?.text).toBe(history);
+		rerender({ isError: true });
+		await waitFor(() =>
+			expect(result.current.chips[0]?.text).toBe('?surface=other'),
+		);
+	});
+
+	it('keeps a successful empty selection empty', async () => {
+		server.use(
+			rest.get(`${NOZ_URL}/api/v2/assistant/empty-state/chips`, (_req, res, ctx) =>
+				res(ctx.json({ chips: [] })),
+			),
+		);
+		const { result } = renderOnTraceTab('thread');
+		await waitFor(() => expect(result.current.fetching).toBe(0));
+		expect(result.current.chips).toStrictEqual([]);
+	});
+
+	it('reports a failed chips request and falls back to read-only starters', async () => {
 		jest.spyOn(console, 'error').mockImplementation(() => {});
 		server.use(
 			rest.get(
@@ -123,12 +200,19 @@ describe('useEmptyStateChips', () => {
 				createErrorResponse(500, ErrorCodeDTO.internal_error, 'boom'),
 			),
 		);
-		renderOnTraceTab('thread');
+		const { result } = renderOnTraceTab('thread');
 
 		await waitFor(() =>
 			expect(mockCaptureException).toHaveBeenCalledWith(expect.any(Error), {
 				tags: { feature: 'noz', operation: 'getEmptyStateChips' },
 			}),
 		);
+		expect(result.current.chips.map((chip) => chip.id)).toStrictEqual([
+			'top_errors_last_hour',
+			'write_log_query',
+			'alert_guide',
+			'dashboard_guide',
+			'check_ingestion',
+		]);
 	});
 });

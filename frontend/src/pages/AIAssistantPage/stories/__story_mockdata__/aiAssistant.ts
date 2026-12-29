@@ -696,10 +696,20 @@ export const threadListResponse = (
 /** The prompts the empty conversation offers before anything is typed. */
 export const chipsResponse = (): ChipsResponseDTO => ({
 	chips: [
-		{ id: 'top-errors', text: 'Show me the top errors in the last hour' },
-		{ id: 'slowest-services', text: 'What services have the highest latency?' },
-		{ id: 'slow-queries', text: 'Find slow database queries' },
-		{ id: 'health-overview', text: 'Give me an overview of system health' },
+		{
+			id: 'top_errors_last_hour',
+			text: 'Show me the top errors in the last hour',
+		},
+		{
+			id: 'nl_query_busiest_service',
+			text: 'Check errors and latency on my busiest service',
+		},
+		{
+			id: 'write_log_query',
+			text: 'Help me filter logs by service and severity',
+		},
+		{ id: 'alert_guide', text: 'How do I set up an alert for errors?' },
+		{ id: 'dashboard_guide', text: 'How do I build a service dashboard?' },
 	],
 });
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { KnownContextTargetKindDTO } from '@signozhq/noz-client';
 import { Button, Card } from 'antd';
 import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import { useGetRuleByID } from 'api/generated/services/rules';
@@ -11,6 +12,7 @@ import { AxiosError } from 'axios';
 import Spinner from 'components/Spinner';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
+import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import EditAlert from 'container/EditAlert';
 import { withAuthZPage } from 'lib/authz/components/withAuthZ/withAuthZPage';
 import {
@@ -21,6 +23,7 @@ import { useNotifications } from 'hooks/useNotifications';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { clearSerializedParams } from 'lib/compositeQuery/serializer';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { navigate } from 'lib/router/navigation';
 import { fromRuleDTOToPostableRuleV2 } from 'types/api/alerts/convert';
 
@@ -65,6 +68,21 @@ function EditRules(): JSX.Element {
 	}, [isValidRuleId, ruleId, notifications, safeNavigate]);
 
 	const ruleData: RuletypesRuleDTO | undefined = data?.data;
+	const { pathname } = useAppLocation();
+	// AlertDetails owns the root when this editor is its Overview tab.
+	useAssistantContext({
+		root:
+			pathname === ROUTES.EDIT_ALERTS &&
+			ruleData &&
+			ruleData.id === ruleId &&
+			!isError
+				? {
+						kind: KnownContextTargetKindDTO.alert,
+						resourceId: ruleData.id,
+						resourceName: ruleData.alert,
+					}
+				: null,
+	});
 
 	const apiError = useMemo(
 		() => convertToApiError(error as AxiosError<RenderErrorResponseDTO> | null),

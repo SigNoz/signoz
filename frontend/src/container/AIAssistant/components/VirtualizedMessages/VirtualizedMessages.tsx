@@ -15,6 +15,7 @@ import { useAIAssistantAnalyticsContext } from '../../hooks/useAIAssistantAnalyt
 import { useAIAssistantStore } from '../../store/useAIAssistantStore';
 import { Message, StreamingEventItem } from '../../types';
 import { useVariant } from '../../VariantContext';
+import type { PagePill } from '../ChatInput/types';
 import MessageBubble from '../MessageBubble';
 import StreamingMessage from '../StreamingMessage';
 
@@ -92,6 +93,7 @@ function StreamingRow({
 }
 
 interface VirtualizedMessagesProps {
+	page: PagePill | null;
 	conversationId: string;
 	messages: Message[];
 	isStreaming: boolean;
@@ -106,6 +108,7 @@ interface VirtualizedMessagesProps {
 }
 
 export default function VirtualizedMessages({
+	page,
 	conversationId,
 	messages,
 	isStreaming,
@@ -167,6 +170,7 @@ export default function VirtualizedMessages({
 	if (isEmptyState) {
 		return (
 			<EmptyState
+				page={page}
 				onSendSuggestedPrompt={onSendSuggestedPrompt}
 				onSnakeGameChange={onSnakeGameChange}
 			/>
