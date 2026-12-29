@@ -1,11 +1,12 @@
 package llmpricingruletypes
 
 import (
+	"bytes"
 	"context"
-	"encoding/json"
 	"slices"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/types/coretypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
@@ -16,10 +17,10 @@ import (
 // else resolves to the wildcard: isOverride without an id is a create, sourceId
 // without isOverride is a sync row, and an empty list has nothing to check.
 func UpdatableRulesResources(ec coretypes.ExtractorContext) ([]coretypes.ResourceWithID, error) {
-	// Decoded with the handler's request type so duplicate or case-variant keys
-	// resolve to the rows actually written; valuer lowercases uppercase ids.
+	// Decoded with the handler's request type and binding so both resolve the
+	// same rows; valuer lowercases uppercase ids.
 	var body UpdatableLLMPricingRules
-	if err := json.Unmarshal(ec.RequestBody, &body); err != nil {
+	if err := jsonschema.UnmarshalV2(bytes.NewReader(ec.RequestBody), &body); err != nil {
 		return nil, errors.Wrapf(err, errors.TypeInvalidInput, ErrCodePricingRuleInvalidInput, "invalid pricing rules body")
 	}
 

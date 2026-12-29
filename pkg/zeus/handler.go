@@ -95,7 +95,7 @@ func (h *handler) PutHost(rw http.ResponseWriter, r *http.Request) {
 	}
 
 	req := new(zeustypes.PostableHost)
-	if err := binding.JSON.BindBody(r.Body, req); err != nil {
+	if err := binding.JSONV2.BindBody(r.Body, req); err != nil {
 		render.Error(rw, err)
 		return
 	}
