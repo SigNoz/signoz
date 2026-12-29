@@ -834,15 +834,8 @@ func (t *telemetryMetaStore) getMeterSourceMetricKeys(ctx context.Context, field
 		return nil, true, nil
 	}
 
-	var metricNames []string
-	for _, fieldKeySelector := range fieldKeySelectors {
-		if fieldKeySelector.MetricContext != nil && fieldKeySelector.MetricContext.MetricName != "" {
-			metricNames = append(metricNames, fieldKeySelector.MetricContext.MetricName)
-		}
-	}
-
 	sb := sqlbuilder.NewSelectBuilder()
-	sb.Select("DISTINCT arrayJoin(JSONExtractKeys(labels)) as attr_name").From(t.meterFieldsSource(sb, metricNames...))
+	sb.Select("DISTINCT arrayJoin(JSONExtractKeys(labels)) as attr_name").From(t.meterFieldsSource(sb, metertelemetryschema.DatapointCountName))
 	conds := []string{}
 	var limit int
 	for _, fieldKeySelector := range fieldKeySelectors {
@@ -1772,13 +1765,8 @@ func (t *telemetryMetaStore) getMeterSourceMetricFieldValues(ctx context.Context
 		instrumentationtypes.CodeNamespace:    "metadata",
 		instrumentationtypes.CodeFunctionName: "getMeterSourceMetricFieldValues",
 	})
-	var metricNames []string
-	if fieldValueSelector.MetricContext != nil && fieldValueSelector.MetricContext.MetricName != "" {
-		metricNames = append(metricNames, fieldValueSelector.MetricContext.MetricName)
-	}
-
 	sb := sqlbuilder.NewSelectBuilder()
-	sb.Select("DISTINCT arrayJoin(JSONExtractKeysAndValues(labels, 'String')) AS attr").From(t.meterFieldsSource(sb, metricNames...))
+	sb.Select("DISTINCT arrayJoin(JSONExtractKeysAndValues(labels, 'String')) AS attr").From(t.meterFieldsSource(sb, metertelemetryschema.DatapointCountName))
 
 	if fieldValueSelector.Name != "" {
 		sb.Where(sb.E("attr.1", fieldValueSelector.Name))
