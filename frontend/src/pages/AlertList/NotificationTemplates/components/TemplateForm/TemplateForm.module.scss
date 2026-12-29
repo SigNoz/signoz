@@ -41,8 +41,23 @@
 }
 
 .signalRow {
-	display: grid;
-	grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
-	align-items: end;
-	gap: var(--spacing-8);
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--spacing-6) var(--spacing-8);
+
+	> * {
+		flex: 1 1 320px;
+	}
+
+	> :first-child {
+		flex: 0 1 320px;
+	}
+}
+
+/* The height of the Signal select beside it, so the two controls share a line. */
+.defaultControl {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-4);
+	min-height: 32px;
 }

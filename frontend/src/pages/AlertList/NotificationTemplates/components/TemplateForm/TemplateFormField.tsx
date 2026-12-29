@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import { Typography } from '@signozhq/ui/typography';
 
 import styles from './TemplateForm.module.scss';
@@ -9,6 +10,8 @@ interface TemplateFormFieldProps {
 	required?: boolean;
 	error?: string;
 	errorTestId: string;
+	/** Why the control is locked, shown on hover. */
+	disabledReason?: string;
 	children: ReactNode;
 }
 
@@ -18,6 +21,7 @@ function TemplateFormField({
 	required,
 	error,
 	errorTestId,
+	disabledReason,
 	children,
 }: TemplateFormFieldProps): JSX.Element {
 	return (
@@ -39,7 +43,14 @@ function TemplateFormField({
 					</span>
 				)}
 			</label>
-			{children}
+			{/* A Tooltip collects the ones inside it, so only a locked field gets one. */}
+			{disabledReason ? (
+				<Tooltip title={disabledReason} align="start">
+					<div>{children}</div>
+				</Tooltip>
+			) : (
+				children
+			)}
 			{!!error && (
 				<Typography
 					variant="paragraph"
@@ -61,6 +72,7 @@ TemplateFormField.defaultProps = {
 	htmlFor: undefined,
 	required: false,
 	error: undefined,
+	disabledReason: undefined,
 };
 
 export default TemplateFormField;
