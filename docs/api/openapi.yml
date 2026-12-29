@@ -24561,7 +24561,7 @@ paths:
                 value:
                   description: Moves the fields of the JSON body to attributes.
                   displayName: Checkout JSON logs
-                  filter: resource["service.name"] == "checkout"
+                  filter: resource.service.name = 'checkout'
                   name: checkout-json-logs
                   spec:
                     operators:
@@ -24782,7 +24782,7 @@ paths:
                 value:
                   description: Moves the fields of the JSON body to attributes.
                   displayName: Checkout JSON logs
-                  filter: resource["service.name"] == "checkout-v2"
+                  filter: resource.service.name = 'checkout-v2'
                   spec:
                     operators:
                     - config:
