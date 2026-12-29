@@ -40,7 +40,7 @@ describe('NotificationTemplates', () => {
 		server.resetHandlers();
 	});
 
-	it('lists every template with its signal, description and author', async () => {
+	it('lists every template with its signal and description', async () => {
 		render(<NotificationTemplates />);
 
 		await expect(
@@ -52,9 +52,6 @@ describe('NotificationTemplates', () => {
 		expect(
 			screen.getByTestId(`template-row-${K8S.id}-description`),
 		).toHaveTextContent(K8S.description ?? '');
-		expect(
-			screen.getByTestId(`template-row-${K8S.id}-created-by`),
-		).toHaveTextContent(K8S.createdBy ?? 'missing');
 		expect(screen.getByTestId('templates-count')).toHaveTextContent(
 			String(NOTIFICATION_TEMPLATE_SEEDS.length),
 		);
@@ -105,20 +102,52 @@ describe('NotificationTemplates', () => {
 		);
 	});
 
-	it('hides a column picked off in the Columns menu', async () => {
+	it.each([
+		['createdBy', `template-row-${K8S.id}-created-by`],
+		['createdAt', `template-row-${K8S.id}-createdAt`],
+		['updatedAt', `template-row-${K8S.id}-updatedAt`],
+	])('shows %s only once picked in the Columns menu', async (column, cell) => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(<NotificationTemplates />);
 
-		await screen.findByTestId(`template-row-${K8S.id}-created-by`);
+		await screen.findByTestId(`template-row-${K8S.id}-name`);
+		expect(screen.queryByTestId(cell)).not.toBeInTheDocument();
 		await user.click(screen.getByTestId('templates-columns'));
 		await user.click(
-			await screen.findByTestId('templates-columns-column-createdBy'),
+			await screen.findByTestId(`templates-columns-column-${column}`),
 		);
 
-		await waitFor(() =>
-			expect(
-				screen.queryByTestId(`template-row-${K8S.id}-created-by`),
-			).not.toBeInTheDocument(),
+		await expect(screen.findByTestId(cell)).resolves.toBeInTheDocument();
+	});
+
+	it.each([
+		[
+			'name',
+			'asc',
+			['tpl-pod-restarts', 'tpl-oncall-brief', 'tpl-payments-oncall'],
+		],
+		[
+			'createdAt',
+			'desc',
+			['tpl-oncall-brief', 'tpl-payments-oncall', 'tpl-pod-restarts'],
+		],
+		[
+			'updatedAt',
+			'desc',
+			['tpl-pod-restarts', 'tpl-oncall-brief', 'tpl-payments-oncall'],
+		],
+	])('sorts by %s %s from the URL', async (columnName, order, expected) => {
+		resetMockNotificationTemplates(
+			NOTIFICATION_TEMPLATE_SEEDS.filter(({ type }) => type === 'custom'),
+		);
+		const orderBy = encodeURIComponent(JSON.stringify({ columnName, order }));
+		render(<NotificationTemplates />, undefined, {
+			initialRoute: `/alerts?orderBy=${orderBy}`,
+		});
+
+		const names = await screen.findAllByTestId(/^template-row-.+-name$/);
+		expect(names.map((cell) => cell.getAttribute('data-testid'))).toStrictEqual(
+			expected.map((id) => `template-row-${id}-name`),
 		);
 	});
 
