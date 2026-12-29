@@ -26,6 +26,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/llmpricingrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricreductionrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer"
+	"github.com/SigNoz/signoz/pkg/modules/notificationtemplate"
 	"github.com/SigNoz/signoz/pkg/modules/organization"
 	"github.com/SigNoz/signoz/pkg/modules/preference"
 	"github.com/SigNoz/signoz/pkg/modules/promote"
@@ -52,55 +53,56 @@ import (
 )
 
 type provider struct {
-	globalConfig               global.Config
-	web                        web.Web
-	router                     *mux.Router
-	httpServer                 *httpserver.Server
-	healthyC                   chan struct{}
-	authzMiddleware            *middleware.AuthZ
-	authzService               authz.AuthZ
-	orgHandler                 organization.Handler
-	userHandler                user.Handler
-	sessionHandler             session.Handler
-	authDomainHandler          authdomain.Handler
-	authDomainModule           authdomain.Module
-	preferenceHandler          preference.Handler
-	globalHandler              global.Handler
-	promoteHandler             promote.Handler
-	flaggerHandler             flagger.Handler
-	dashboardModule            dashboard.Module
-	dashboardHandler           dashboard.Handler
-	metricsExplorerHandler     metricsexplorer.Handler
-	metricReductionRuleHandler metricreductionrule.Handler
-	infraMonitoringHandler     inframonitoring.Handler
-	gatewayHandler             gateway.Handler
-	gatewayService             gateway.Gateway
-	fieldsHandler              fields.Handler
-	aiObservabilityHandler     aiobservability.Handler
-	authzHandler               authz.Handler
-	rawDataExportHandler       rawdataexport.Handler
-	zeusHandler                zeus.Handler
-	licensingHandler           licensing.Handler
-	subscriptionHandler        subscription.Handler
-	querierHandler             querier.Handler
-	serviceAccountHandler      serviceaccount.Handler
-	serviceAccountGetter       serviceaccount.Getter
-	userGetter                 user.Getter
-	factoryHandler             factory.Handler
-	cloudIntegrationHandler    cloudintegration.Handler
-	ruleStateHistoryHandler    rulestatehistory.Handler
-	spanMapperHandler          spanmapper.Handler
-	alertmanagerHandler        alertmanager.Handler
-	alertmanagerService        alertmanager.Alertmanager
-	prometheusHandler          prometheus.Handler
-	traceDetailHandler         tracedetail.Handler
-	rulerHandler               ruler.Handler
-	rulerService               ruler.Ruler
-	llmPricingRuleHandler      llmpricingrule.Handler
-	statsHandler               statsreporter.Handler
-	savedViewHandler           savedview.Handler
-	quickFilterModule          quickfilter.Module
-	quickFilterHandler         quickfilter.Handler
+	globalConfig                global.Config
+	web                         web.Web
+	router                      *mux.Router
+	httpServer                  *httpserver.Server
+	healthyC                    chan struct{}
+	authzMiddleware             *middleware.AuthZ
+	authzService                authz.AuthZ
+	orgHandler                  organization.Handler
+	userHandler                 user.Handler
+	sessionHandler              session.Handler
+	authDomainHandler           authdomain.Handler
+	authDomainModule            authdomain.Module
+	preferenceHandler           preference.Handler
+	globalHandler               global.Handler
+	promoteHandler              promote.Handler
+	flaggerHandler              flagger.Handler
+	dashboardModule             dashboard.Module
+	dashboardHandler            dashboard.Handler
+	metricsExplorerHandler      metricsexplorer.Handler
+	metricReductionRuleHandler  metricreductionrule.Handler
+	infraMonitoringHandler      inframonitoring.Handler
+	gatewayHandler              gateway.Handler
+	gatewayService              gateway.Gateway
+	fieldsHandler               fields.Handler
+	aiObservabilityHandler      aiobservability.Handler
+	authzHandler                authz.Handler
+	rawDataExportHandler        rawdataexport.Handler
+	zeusHandler                 zeus.Handler
+	licensingHandler            licensing.Handler
+	subscriptionHandler         subscription.Handler
+	querierHandler              querier.Handler
+	serviceAccountHandler       serviceaccount.Handler
+	serviceAccountGetter        serviceaccount.Getter
+	userGetter                  user.Getter
+	factoryHandler              factory.Handler
+	cloudIntegrationHandler     cloudintegration.Handler
+	ruleStateHistoryHandler     rulestatehistory.Handler
+	spanMapperHandler           spanmapper.Handler
+	alertmanagerHandler         alertmanager.Handler
+	alertmanagerService         alertmanager.Alertmanager
+	prometheusHandler           prometheus.Handler
+	traceDetailHandler          tracedetail.Handler
+	rulerHandler                ruler.Handler
+	rulerService                ruler.Ruler
+	llmPricingRuleHandler       llmpricingrule.Handler
+	notificationTemplateHandler notificationtemplate.Handler
+	statsHandler                statsreporter.Handler
+	savedViewHandler            savedview.Handler
+	quickFilterModule           quickfilter.Module
+	quickFilterHandler          quickfilter.Handler
 }
 
 func NewFactory(
@@ -141,6 +143,7 @@ func NewFactory(
 	alertmanagerService alertmanager.Alertmanager,
 	prometheusHandler prometheus.Handler,
 	llmPricingRuleHandler llmpricingrule.Handler,
+	notificationTemplateHandler notificationtemplate.Handler,
 	traceDetailHandler tracedetail.Handler,
 	rulerHandler ruler.Handler,
 	rulerService ruler.Ruler,
@@ -196,6 +199,7 @@ func NewFactory(
 			alertmanagerService,
 			prometheusHandler,
 			llmPricingRuleHandler,
+			notificationTemplateHandler,
 			traceDetailHandler,
 			rulerHandler,
 			rulerService,
@@ -253,6 +257,7 @@ func newProvider(
 	alertmanagerService alertmanager.Alertmanager,
 	prometheusHandler prometheus.Handler,
 	llmPricingRuleHandler llmpricingrule.Handler,
+	notificationTemplateHandler notificationtemplate.Handler,
 	traceDetailHandler tracedetail.Handler,
 	rulerHandler ruler.Handler,
 	rulerService ruler.Ruler,
@@ -270,53 +275,54 @@ func newProvider(
 	router := mux.NewRouter().UseEncodedPath()
 
 	provider := &provider{
-		globalConfig:               globalConfig,
-		web:                        web,
-		router:                     router,
-		healthyC:                   make(chan struct{}),
-		orgHandler:                 orgHandler,
-		userHandler:                userHandler,
-		authzService:               authzService,
-		sessionHandler:             sessionHandler,
-		authDomainHandler:          authDomainHandler,
-		authDomainModule:           authDomainModule,
-		preferenceHandler:          preferenceHandler,
-		globalHandler:              globalHandler,
-		promoteHandler:             promoteHandler,
-		flaggerHandler:             flaggerHandler,
-		dashboardModule:            dashboardModule,
-		dashboardHandler:           dashboardHandler,
-		metricsExplorerHandler:     metricsExplorerHandler,
-		metricReductionRuleHandler: metricReductionRuleHandler,
-		infraMonitoringHandler:     infraMonitoringHandler,
-		gatewayHandler:             gatewayHandler,
-		gatewayService:             gatewayService,
-		fieldsHandler:              fieldsHandler,
-		aiObservabilityHandler:     aiObservabilityHandler,
-		authzHandler:               authzHandler,
-		rawDataExportHandler:       rawDataExportHandler,
-		zeusHandler:                zeusHandler,
-		licensingHandler:           licensingHandler,
-		subscriptionHandler:        subscriptionHandler,
-		querierHandler:             querierHandler,
-		serviceAccountHandler:      serviceAccountHandler,
-		serviceAccountGetter:       serviceAccountGetter,
-		userGetter:                 userGetter,
-		factoryHandler:             factoryHandler,
-		cloudIntegrationHandler:    cloudIntegrationHandler,
-		ruleStateHistoryHandler:    ruleStateHistoryHandler,
-		spanMapperHandler:          spanMapperHandler,
-		alertmanagerHandler:        alertmanagerHandler,
-		alertmanagerService:        alertmanagerService,
-		prometheusHandler:          prometheusHandler,
-		traceDetailHandler:         traceDetailHandler,
-		rulerHandler:               rulerHandler,
-		rulerService:               rulerService,
-		llmPricingRuleHandler:      llmPricingRuleHandler,
-		statsHandler:               statsHandler,
-		savedViewHandler:           savedViewHandler,
-		quickFilterModule:          quickFilterModule,
-		quickFilterHandler:         quickFilterHandler,
+		globalConfig:                globalConfig,
+		web:                         web,
+		router:                      router,
+		healthyC:                    make(chan struct{}),
+		orgHandler:                  orgHandler,
+		userHandler:                 userHandler,
+		authzService:                authzService,
+		sessionHandler:              sessionHandler,
+		authDomainHandler:           authDomainHandler,
+		authDomainModule:            authDomainModule,
+		preferenceHandler:           preferenceHandler,
+		globalHandler:               globalHandler,
+		promoteHandler:              promoteHandler,
+		flaggerHandler:              flaggerHandler,
+		dashboardModule:             dashboardModule,
+		dashboardHandler:            dashboardHandler,
+		metricsExplorerHandler:      metricsExplorerHandler,
+		metricReductionRuleHandler:  metricReductionRuleHandler,
+		infraMonitoringHandler:      infraMonitoringHandler,
+		gatewayHandler:              gatewayHandler,
+		gatewayService:              gatewayService,
+		fieldsHandler:               fieldsHandler,
+		aiObservabilityHandler:      aiObservabilityHandler,
+		authzHandler:                authzHandler,
+		rawDataExportHandler:        rawDataExportHandler,
+		zeusHandler:                 zeusHandler,
+		licensingHandler:            licensingHandler,
+		subscriptionHandler:         subscriptionHandler,
+		querierHandler:              querierHandler,
+		serviceAccountHandler:       serviceAccountHandler,
+		serviceAccountGetter:        serviceAccountGetter,
+		userGetter:                  userGetter,
+		factoryHandler:              factoryHandler,
+		cloudIntegrationHandler:     cloudIntegrationHandler,
+		ruleStateHistoryHandler:     ruleStateHistoryHandler,
+		spanMapperHandler:           spanMapperHandler,
+		alertmanagerHandler:         alertmanagerHandler,
+		alertmanagerService:         alertmanagerService,
+		prometheusHandler:           prometheusHandler,
+		traceDetailHandler:          traceDetailHandler,
+		rulerHandler:                rulerHandler,
+		rulerService:                rulerService,
+		llmPricingRuleHandler:       llmPricingRuleHandler,
+		notificationTemplateHandler: notificationTemplateHandler,
+		statsHandler:                statsHandler,
+		savedViewHandler:            savedViewHandler,
+		quickFilterModule:           quickFilterModule,
+		quickFilterHandler:          quickFilterHandler,
 	}
 
 	provider.authzMiddleware = middleware.NewAuthZ(settings.Logger(), orgGetter, authzService)
@@ -505,6 +511,10 @@ func (provider *provider) AddToRouter(router *mux.Router) error {
 	}
 
 	if err := provider.addLLMPricingRuleRoutes(router); err != nil {
+		return err
+	}
+
+	if err := provider.addNotificationTemplateRoutes(router); err != nil {
 		return err
 	}
 

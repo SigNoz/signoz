@@ -401,6 +401,17 @@
         "update",
         "list"
       ]
+    },
+    {
+      "type": "metaresource",
+      "kind": "notification-template",
+      "verbs": [
+        "read",
+        "update",
+        "delete",
+        "create",
+        "list"
+      ]
     }
   ],
   "signoz-editor": [
@@ -637,6 +648,17 @@
         "update",
         "list"
       ]
+    },
+    {
+      "type": "metaresource",
+      "kind": "notification-template",
+      "verbs": [
+        "read",
+        "update",
+        "delete",
+        "create",
+        "list"
+      ]
     }
   ],
   "signoz-viewer": [
@@ -818,6 +840,14 @@
     {
       "type": "metaresource",
       "kind": "traces-field",
+      "verbs": [
+        "read",
+        "list"
+      ]
+    },
+    {
+      "type": "metaresource",
+      "kind": "notification-template",
       "verbs": [
         "read",
         "list"
