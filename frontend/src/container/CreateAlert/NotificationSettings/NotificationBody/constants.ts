@@ -12,3 +12,9 @@ export const TEMPLATE_ALERT_TYPE: Record<AlertTypes, RuletypesAlertTypeDTO> = {
 	[AlertTypes.AI_TRACES_BASED_ALERT]:
 		RuletypesAlertTypeDTO.AI_TRACES_BASED_ALERT,
 };
+
+export const INTRO_POINTS = [
+	'The alert name is the notification title. Variables such as $labels.service.name are filled in when it fires.',
+	'The notification message is the body every channel receives, rendered for each one.',
+	'Channels no longer carry their own title and body, and summary and description are replaced by the message.',
+];

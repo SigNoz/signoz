@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { Input } from '@signozhq/ui/input';
 import { Select } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
-import { useIsNotificationTemplateEnabled } from 'hooks/useIsNotificationTemplateEnabled';
+import { useIsNotificationTemplateEnabled } from 'hooks/alerts/useIsNotificationTemplateEnabled';
 
 import { useCreateAlertState } from '../context';
 import {

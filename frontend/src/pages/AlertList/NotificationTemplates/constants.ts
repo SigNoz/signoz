@@ -26,6 +26,8 @@ export const templateDeleteChecks = (id: string): BrandedPermission[] => [
 
 export const TEMPLATE_SEARCH_KEY = 'search';
 
+export const COLUMN_STORAGE_KEY = 'notification-templates-columns';
+
 export const TEMPLATES_TABLE_QUERY_PARAMS = {
 	orderBy: 'orderBy',
 } as const;

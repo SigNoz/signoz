@@ -32,7 +32,7 @@ jest.mock('providers/ErrorModalProvider', () => ({
 }));
 jest.mock('lib/authz/hooks/useAuthZ/useAuthZ');
 
-jest.mock('hooks/useIsNotificationTemplateEnabled', () => ({
+jest.mock('hooks/alerts/useIsNotificationTemplateEnabled', () => ({
 	useIsNotificationTemplateEnabled: jest.fn(() => false),
 }));
 
@@ -42,7 +42,7 @@ jest.mock('hooks/useDebounce', () => ({
 }));
 
 const { useIsNotificationTemplateEnabled } = jest.requireMock(
-	'hooks/useIsNotificationTemplateEnabled',
+	'hooks/alerts/useIsNotificationTemplateEnabled',
 );
 
 const { useQueryBuilder } = jest.requireMock(

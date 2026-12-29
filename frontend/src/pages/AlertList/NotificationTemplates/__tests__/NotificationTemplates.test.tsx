@@ -1,6 +1,11 @@
+import { toast } from '@signozhq/ui/toast';
 import { TooltipProvider } from '@signozhq/ui/tooltip';
 import ROUTES from 'constants/routes';
-import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
+import {
+	setupAuthzAdmin,
+	setupAuthzDenyAll,
+} from 'lib/authz/utils/authz-test-utils';
+import { rest } from 'msw';
 import { getCurrentLocation } from 'lib/router/navigation';
 import { server } from 'mocks-server/server';
 import {
@@ -21,6 +26,11 @@ import {
 	MANAGED_BADGE_TOOLTIP,
 } from '../table.constants';
 import type { NotificationTemplate } from '../types';
+
+jest.mock('@signozhq/ui/toast', () => ({
+	...jest.requireActual('@signozhq/ui/toast'),
+	toast: { success: jest.fn(), danger: jest.fn() },
+}));
 
 const seed = (id: string): NotificationTemplate => {
 	const found = NOTIFICATION_TEMPLATE_SEEDS.find(
@@ -225,7 +235,7 @@ describe('NotificationTemplates', () => {
 			expect(remove).not.toHaveAttribute('aria-disabled', 'true'),
 		);
 		await user.click(remove);
-		await user.click(await screen.findByRole('button', { name: 'Delete' }));
+		await user.click(await screen.findByTestId('delete-template-dialog-confirm'));
 
 		await waitFor(() =>
 			expect(
@@ -235,5 +245,55 @@ describe('NotificationTemplates', () => {
 		expect(screen.getByTestId('templates-count')).toHaveTextContent(
 			String(NOTIFICATION_TEMPLATE_SEEDS.length - 1),
 		);
+	});
+
+	it('does not ask for the templates without the list permission', async () => {
+		const onList = jest.fn();
+		server.use(
+			setupAuthzDenyAll(),
+			rest.get('*/api/v1/notification_templates', (_req, res, ctx) => {
+				onList();
+				return res(ctx.status(403));
+			}),
+		);
+		render(<NotificationTemplates />);
+
+		await expect(
+			screen.findByText(/is not authorized/),
+		).resolves.toBeInTheDocument();
+		expect(onList).not.toHaveBeenCalled();
+		expect(screen.queryByTestId('templates-count')).not.toBeInTheDocument();
+	});
+
+	it('keeps the template and says why when the delete fails', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		server.use(
+			rest.delete('*/api/v1/notification_templates/:id', (_req, res, ctx) =>
+				res(
+					ctx.status(500),
+					ctx.json({
+						status: 'error',
+						error: { code: 'internal', message: 'boom' },
+					}),
+				),
+			),
+		);
+		render(<NotificationTemplates />);
+
+		await user.click(await screen.findByTestId(`template-actions-${K8S.id}`));
+		const remove = await screen.findByTestId(`template-actions-${K8S.id}-delete`);
+		await waitFor(() =>
+			expect(remove).not.toHaveAttribute('aria-disabled', 'true'),
+		);
+		await user.click(remove);
+		await user.click(await screen.findByTestId('delete-template-dialog-confirm'));
+
+		await waitFor(() =>
+			expect(toast.danger).toHaveBeenCalledWith(
+				'Failed to delete template',
+				expect.objectContaining({ description: 'boom' }),
+			),
+		);
+		expect(screen.getByTestId(`template-row-${K8S.id}-name`)).toBeInTheDocument();
 	});
 });

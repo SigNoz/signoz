@@ -5,7 +5,6 @@ import { toast } from '@signozhq/ui/toast';
 import BackHeader from 'components/BackHeader/BackHeader';
 import ErrorEmptyState from 'components/Alerts/ErrorEmptyState';
 import { withAuthZPage } from 'lib/authz/components/withAuthZ/withAuthZPage';
-import { navigate } from 'lib/router/navigation';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import CopyButton from 'periscope/components/CopyButton/CopyButton';
 
@@ -16,12 +15,13 @@ import {
 	templateUpdateChecks,
 } from './constants';
 
-import { templateIdFromPath, templateIdFromRoute } from './utils';
+import {
+	backToTemplates,
+	templateIdFromPath,
+	templateIdFromRoute,
+} from './utils';
 
 import styles from './TemplatePage.module.scss';
-
-const backToList = (): void =>
-	navigate(NOTIFICATION_TEMPLATES_LIST_ROUTE, { replace: true });
 
 function NotificationTemplatesEdit(): JSX.Element {
 	const { pathname } = useAppLocation();
@@ -49,7 +49,11 @@ function NotificationTemplatesEdit(): JSX.Element {
 			);
 		}
 		return (
-			<TemplateForm key={template.id} template={template} onDone={backToList} />
+			<TemplateForm
+				key={template.id}
+				template={template}
+				onDone={backToTemplates}
+			/>
 		);
 	};
 
@@ -69,7 +73,7 @@ function NotificationTemplatesEdit(): JSX.Element {
 					) : (
 						<>
 							<span className="translate-safe">
-								{template?.name || 'Edit Template'}
+								{template?.name ?? 'Edit Template'}
 							</span>
 							<CopyButton
 								value={templateId}
