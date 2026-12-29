@@ -6,13 +6,7 @@ import logEvent from 'api/common/logEvent';
 
 import ChatInput from '../components/ChatInput';
 import ConversationSkeleton from '../components/ConversationSkeleton';
-import {
-	LOADING_THREAD_TOOLTIP,
-	PENDING_APPROVAL_TOOLTIP,
-	PENDING_CLARIFICATION_TOOLTIP,
-	QUEUE_UNAVAILABLE_TOOLTIP,
-	STREAM_STOPPING,
-} from '../constants';
+import { LOADING_THREAD_TOOLTIP, STREAM_STOPPING } from '../constants';
 import { STATUS_LABELS } from '../components/ThreadInputs/constants';
 import ThreadInputs from '../components/ThreadInputs/ThreadInputs';
 import VirtualizedMessages from '../components/VirtualizedMessages';
@@ -23,6 +17,7 @@ import { useFollowUpEdit } from '../hooks/useFollowUpEdit';
 import { useThreadInputs } from '../hooks/useThreadInputs';
 import { useAIAssistantStore } from '../store/useAIAssistantStore';
 import { MessageAttachment } from '../types';
+import { getSendDisabledReason } from '../utils/getSendDisabledReason';
 import { useVariant } from '../VariantContext';
 
 import styles from './ConversationView.module.scss';
@@ -147,13 +142,15 @@ export default function ConversationView({
 		({ status }) => STATUS_LABELS[status],
 	);
 	const inputDisabled = isPlayingSnake;
-	const sendDisabled =
-		isLoadingThread ||
-		threadInputs.isChecking ||
-		threadInputs.isSaving ||
-		(isStreamingHere && !threadInputs.canSubmit) ||
-		Boolean(pendingApprovalHere) ||
-		Boolean(pendingClarificationHere);
+	const sendDisabledReason = getSendDisabledReason({
+		isLoading: isLoadingThread || threadInputs.isChecking,
+		hasPendingApproval: Boolean(pendingApprovalHere),
+		hasPendingClarification: Boolean(pendingClarificationHere),
+		isSaving: threadInputs.isSaving,
+		isStreaming: isStreamingHere,
+		canQueue: threadInputs.canSubmit,
+	});
+	const sendDisabled = sendDisabledReason !== null;
 	const canSend = !inputDisabled && !sendDisabled;
 	const handleSuggestedPrompt = useCallback(
 		(text: string): void => {
@@ -163,20 +160,9 @@ export default function ConversationView({
 		},
 		[canSend, handleSend],
 	);
-	let inputDisabledTooltip: string | undefined;
-	if (isPlayingSnake) {
-		inputDisabledTooltip = SNAKE_PLACEHOLDER;
-	} else if (isLoadingThread || threadInputs.isChecking) {
-		inputDisabledTooltip = LOADING_THREAD_TOOLTIP;
-	} else if (pendingApprovalHere) {
-		inputDisabledTooltip = PENDING_APPROVAL_TOOLTIP;
-	} else if (pendingClarificationHere) {
-		inputDisabledTooltip = PENDING_CLARIFICATION_TOOLTIP;
-	} else if (threadInputs.isSaving) {
-		inputDisabledTooltip = 'Saving your message…';
-	} else if (isStreamingHere && !threadInputs.canSubmit) {
-		inputDisabledTooltip = QUEUE_UNAVAILABLE_TOOLTIP;
-	}
+	const inputDisabledTooltip = isPlayingSnake
+		? SNAKE_PLACEHOLDER
+		: (sendDisabledReason ?? undefined);
 
 	const conversationClass = cx(styles.conversation, {
 		[styles.fullPage]: isFullPage,

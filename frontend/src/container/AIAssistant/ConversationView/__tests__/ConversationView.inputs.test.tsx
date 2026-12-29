@@ -1,4 +1,5 @@
 import {
+	ApprovalActionTypeDTO,
 	type CreateThreadInputV2DTO,
 	InputModeDTO,
 	InputStatusDTO,
@@ -355,27 +356,43 @@ describe('Composer during a reply', () => {
 		expect(draft).toHaveFocus();
 	});
 
-	it('blocks new turns until Noz receives the pending answer', async () => {
-		useAIAssistantStore.setState({
-			streams: {
-				chat: {
-					...stream,
-					isStreaming: false,
-					pendingClarification: {
-						clarificationId: 'scope',
-						executionId: 'run',
-						message: 'Which service?',
-					},
+	it.each<[string, Partial<ConversationStreamState>]>([
+		[
+			'answer',
+			{
+				pendingClarification: {
+					clarificationId: 'scope',
+					executionId: 'run',
+					message: 'Which service?',
 				},
 			},
-		});
-		serveInputs({ items: [{ ...queued, status: InputStatusDTO.held }] });
-		const user = renderComposer();
-		await screen.findByTestId('ai-thread-inputs');
-		const draft = screen.getByTestId('ai-chat-input-textarea');
-		await user.type(draft, 'Logs{Enter}');
-		expect(screen.queryByTestId('ai-input-send-next')).not.toBeInTheDocument();
-		expect(draft).toHaveValue('Logs');
-		expect(sendMessage).not.toHaveBeenCalled();
-	});
+		],
+		[
+			'approval',
+			{
+				pendingApproval: {
+					approvalId: 'request',
+					executionId: 'run',
+					actionType: ApprovalActionTypeDTO.modify,
+					resourceType: 'dashboard',
+					summary: 'Change alert threshold',
+				},
+			},
+		],
+	])(
+		'blocks new turns until Noz receives the pending %s',
+		async (_, pending) => {
+			useAIAssistantStore.setState({
+				streams: { chat: { ...stream, isStreaming: false, ...pending } },
+			});
+			serveInputs({ items: [{ ...queued, status: InputStatusDTO.held }] });
+			const user = renderComposer();
+			await screen.findByTestId('ai-thread-inputs');
+			const draft = screen.getByTestId('ai-chat-input-textarea');
+			await user.type(draft, 'Logs{Enter}');
+			expect(screen.queryByTestId('ai-input-send-next')).not.toBeInTheDocument();
+			expect(draft).toHaveValue('Logs');
+			expect(sendMessage).not.toHaveBeenCalled();
+		},
+	);
 });

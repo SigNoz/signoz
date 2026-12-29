@@ -1,11 +1,6 @@
-import {
-	LOADING_THREAD_TOOLTIP,
-	PENDING_APPROVAL_TOOLTIP,
-	PENDING_CLARIFICATION_TOOLTIP,
-	QUEUE_UNAVAILABLE_TOOLTIP,
-} from '../constants';
 import { useAIAssistantStore } from '../store/useAIAssistantStore';
 import type { UseSendFollowUpReturn } from '../types';
+import { getSendDisabledReason } from '../utils/getSendDisabledReason';
 
 import { useSendMessage } from './useSendMessage';
 
@@ -17,18 +12,17 @@ export function useSendFollowUp(): UseSendFollowUpReturn {
 	const sendMessage = useSendMessage();
 	const disabledReason = useAIAssistantStore((s) => {
 		const id = s.activeConversationId;
-		if (id && s.loadingThreadIds.includes(id)) {
-			return LOADING_THREAD_TOOLTIP;
+		if (!id) {
+			return null;
 		}
-		if (id && s.streams[id]?.pendingApproval) {
-			return PENDING_APPROVAL_TOOLTIP;
-		}
-		if (id && s.streams[id]?.pendingClarification) {
-			return PENDING_CLARIFICATION_TOOLTIP;
-		}
-		return id && s.streams[id]?.isStreaming && !s.queueFollowUps[id]
-			? QUEUE_UNAVAILABLE_TOOLTIP
-			: null;
+		const stream = s.streams[id];
+		return getSendDisabledReason({
+			isLoading: s.loadingThreadIds.includes(id),
+			hasPendingApproval: Boolean(stream?.pendingApproval),
+			hasPendingClarification: Boolean(stream?.pendingClarification),
+			isStreaming: Boolean(stream?.isStreaming),
+			canQueue: Boolean(s.queueFollowUps[id]),
+		});
 	});
 	const sendFollowUp = async (text: string): Promise<boolean> => {
 		if (disabledReason) {
