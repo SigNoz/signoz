@@ -125,8 +125,8 @@ service:
 		},
 		{
 			name:      "InvalidPipeline",
-			pipelines: []*LogPipeline{{Name: "broken", State: StateEnabled, Filter: "service.name = 'x'", Spec: newPipeline("x", StateEnabled).Spec}},
-			errMsg:    `pipeline "broken": filter: service.name: fields are resource.<key>, attribute.<key>, body, body.<path>, severity_text and severity_number`,
+			pipelines: []*LogPipeline{{Name: "broken", State: StateEnabled, Filter: "service.name =", Spec: newPipeline("x", StateEnabled).Spec}},
+			errMsg:    "pipeline \"broken\": filter: unexpected token EOF: (1:14)\n | service.name =\n | .............^",
 		},
 	}
 

@@ -20,12 +20,9 @@ func TestValidateFilter(t *testing.T) {
 		{name: "KeysWithDashAndSlash", filter: `resource.k8s.pod.label.app-kubernetes-io/name = 'x'`},
 		{name: "IndexedKey", filter: `resource["service.name"] = 'x'`},
 		{name: "Function", filter: `has(attribute.tags, 'a')`},
+		{name: "UnprefixedKey", filter: `service.name = 'x' AND http.status_code >= 500`},
 		{name: "SyntaxError", filter: `attribute.a =`, errMsg: "filter: "},
 		{name: "UnknownOperator", filter: `attribute.a LIKE 'x%'`, errMsg: "filter: "},
-		{name: "UnprefixedKey", filter: `service.name = 'x'`, errMsg: `filter: service.name: fields are`},
-		{name: "PluralAttributes", filter: `attributes.a = 'x'`, errMsg: `filter: attributes.a: fields are`},
-		{name: "BarewordValue", filter: `attribute.a = ERROR`, errMsg: `filter: ERROR: fields are`},
-		{name: "BareRoot", filter: `resource = 'x'`, errMsg: `filter: resource: fields are`},
 	}
 
 	for _, testCase := range testCases {

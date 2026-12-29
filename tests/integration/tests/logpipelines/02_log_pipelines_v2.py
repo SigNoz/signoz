@@ -95,7 +95,7 @@ def test_name_is_unique(
 @pytest.mark.parametrize(
     "content",
     [
-        pytest.param({**CONTENT, "filter": "service.name = 'checkout'"}, id="filter_without_context"),
+        pytest.param({**CONTENT, "filter": "service.name ="}, id="filter_syntax_error"),
     ],
 )
 def test_save_requires_compile(
