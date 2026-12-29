@@ -270,8 +270,7 @@ function queryBuilderDriver(page: Page): QueryBuilderDriver {
 			if (!raw) {
 				return null;
 			}
-			// The app encodes before URLSearchParams encodes again.
-			return JSON.parse(decodeURIComponent(raw)) as Record<string, unknown>;
+			return JSON.parse(raw) as Record<string, unknown>;
 		},
 		console: consoleWatch,
 	};

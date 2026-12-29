@@ -19,6 +19,10 @@ import InfraMetrics from 'container/LogDetailedView/InfraMetrics/InfraMetrics';
 import { getEmptyLogsListConfig } from 'container/LogsExplorerList/utils';
 import dayjs from 'dayjs';
 import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
+import {
 	TraceDetailEventKeys,
 	TraceDetailEvents,
 } from 'pages/TraceDetailsV3/events';
@@ -35,6 +39,7 @@ import { getLeafKeyFromPath } from 'periscope/components/PrettyView/utils';
 import { useMeasure } from 'react-use';
 import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
+import { EQueryType } from 'types/common/dashboard';
 import { DataSource, LogsAggregatorOperator } from 'types/common/queryBuilder';
 import { openInNewTab } from 'utils/navigation';
 
@@ -264,7 +269,7 @@ const SpanDetailsContent = memo(function SpanDetailsContent({
 
 		const compositeQuery = {
 			...initialQueryState,
-			queryType: 'builder',
+			queryType: EQueryType.QUERY_BUILDER,
 			builder: {
 				...initialQueryState.builder,
 				queryData: [
@@ -278,7 +283,7 @@ const SpanDetailsContent = memo(function SpanDetailsContent({
 		};
 
 		const searchParams = new URLSearchParams();
-		searchParams.set(QueryParams.compositeQuery, JSON.stringify(compositeQuery));
+		applySerializedParams(serialize(compositeQuery), searchParams);
 		searchParams.set(QueryParams.startTime, startTimeMs.toString());
 		searchParams.set(QueryParams.endTime, endTimeMs.toString());
 

@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from 'react-query';
 import { Provider } from 'react-redux';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { initialQueriesMap } from 'constants/queryBuilder';
+import { deserialize } from 'lib/compositeQuery/serializer';
 import { NuqsTestingAdapter, UrlUpdateEvent } from 'nuqs/adapters/testing';
 import { AppProvider } from 'providers/App/App';
 import { QueryBuilderProvider } from 'providers/QueryBuilder';
@@ -57,11 +58,12 @@ function buildCompositeQueryParam(expression: string): string {
 function getNavigatedQueryData(): IBuilderQuery {
 	const [to] = safeNavigateMock.mock.calls.at(-1) ?? [];
 	const url = typeof to === 'string' ? to : (to?.search ?? '');
-	const param = new URL(url, 'http://localhost').searchParams.get(
-		'compositeQuery',
-	);
+	const query = deserialize(new URL(url, 'http://localhost').searchParams);
+	if (!query?.builder) {
+		throw new Error(`no query in ${url}`);
+	}
 
-	return JSON.parse(decodeURIComponent(param ?? '')).builder.queryData[0];
+	return query.builder.queryData[0];
 }
 
 function renderPage(

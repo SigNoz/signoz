@@ -7,6 +7,10 @@ import setLocalStorage from 'api/browser/localstorage/set';
 import { FeatureKeys } from 'constants/features';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
+import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { FontSize, type LogViewMode } from 'container/OptionsMenu/types';
@@ -60,10 +64,7 @@ const liveRoute = (): string => {
 		[QueryParams.relativeTime]: RELATIVE_TIME,
 	});
 
-	params.set(
-		QueryParams.compositeQuery,
-		encodeURIComponent(JSON.stringify(liveLogsQuery())),
-	);
+	applySerializedParams(serialize(liveLogsQuery()), params);
 
 	return `${ROUTES.LOGS_EXPLORER}?${params.toString()}`;
 };
