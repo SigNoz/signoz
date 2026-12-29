@@ -9905,7 +9905,7 @@ export interface LogpipelinetypesListableLogPipelineDTO {
 	displayName: string;
 	/**
 	 * @type string
-	 * @description Selects the logs the pipeline processes, such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'. Conditions are field, operator and value, joined by AND, OR and NOT (...). A field is resource.<key>, attribute.<key>, body, body.<path>, severity_text, severity_number, or a bare key, looked up in resource, then attributes, then a map body; operators are =, !=, <, <=, >, >=, IN [...], NOT IN [...], CONTAINS, NOT CONTAINS, REGEXP, NOT REGEXP, EXISTS and NOT EXISTS.
+	 * @description Selects the logs the pipeline processes, as a baseplate expression (https://github.com/SigNoz/baseplate.go/tree/main/expr), such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'.
 	 */
 	filter: string;
 	/**
@@ -10322,7 +10322,7 @@ export interface LogpipelinetypesLogPipelineDTO {
 	displayName: string;
 	/**
 	 * @type string
-	 * @description Selects the logs the pipeline processes, such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'. Conditions are field, operator and value, joined by AND, OR and NOT (...). A field is resource.<key>, attribute.<key>, body, body.<path>, severity_text, severity_number, or a bare key, looked up in resource, then attributes, then a map body; operators are =, !=, <, <=, >, >=, IN [...], NOT IN [...], CONTAINS, NOT CONTAINS, REGEXP, NOT REGEXP, EXISTS and NOT EXISTS.
+	 * @description Selects the logs the pipeline processes, as a baseplate expression (https://github.com/SigNoz/baseplate.go/tree/main/expr), such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'.
 	 */
 	filter: string;
 	/**
@@ -10366,7 +10366,7 @@ export interface LogpipelinetypesPostableLogPipelineDTO {
 	displayName: string;
 	/**
 	 * @type string
-	 * @description Selects the logs the pipeline processes, such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'. Conditions are field, operator and value, joined by AND, OR and NOT (...). A field is resource.<key>, attribute.<key>, body, body.<path>, severity_text, severity_number, or a bare key, looked up in resource, then attributes, then a map body; operators are =, !=, <, <=, >, >=, IN [...], NOT IN [...], CONTAINS, NOT CONTAINS, REGEXP, NOT REGEXP, EXISTS and NOT EXISTS.
+	 * @description Selects the logs the pipeline processes, as a baseplate expression (https://github.com/SigNoz/baseplate.go/tree/main/expr), such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'.
 	 */
 	filter: string;
 	/**
@@ -10398,7 +10398,7 @@ export interface LogpipelinetypesUpdatableLogPipelineDTO {
 	displayName: string;
 	/**
 	 * @type string
-	 * @description Selects the logs the pipeline processes, such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'. Conditions are field, operator and value, joined by AND, OR and NOT (...). A field is resource.<key>, attribute.<key>, body, body.<path>, severity_text, severity_number, or a bare key, looked up in resource, then attributes, then a map body; operators are =, !=, <, <=, >, >=, IN [...], NOT IN [...], CONTAINS, NOT CONTAINS, REGEXP, NOT REGEXP, EXISTS and NOT EXISTS.
+	 * @description Selects the logs the pipeline processes, as a baseplate expression (https://github.com/SigNoz/baseplate.go/tree/main/expr), such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'.
 	 */
 	filter: string;
 	/**
