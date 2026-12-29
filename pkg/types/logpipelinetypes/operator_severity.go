@@ -59,7 +59,14 @@ func (spec SeveritySpec) Compile(id string, _ CompileContext) ([]StanzaOperator,
 		mapping = spec.Mapping
 	}
 
-	return []StanzaOperator{{Type: "severity_parser", ID: id, ParseFrom: parseFrom, Mapping: mapping, OverwriteText: spec.OverwriteText, If: condition}}, nil
+	return []StanzaOperator{&StanzaSeverityParser{StanzaBase: StanzaBase{Type: "severity_parser", ID: id, If: condition}, ParseFrom: parseFrom, Mapping: mapping, OverwriteText: spec.OverwriteText}}, nil
+}
+
+type StanzaSeverityParser struct {
+	StanzaBase    `yaml:",inline"`
+	ParseFrom     string              `yaml:"parse_from,omitempty"`
+	Mapping       map[string][]string `yaml:"mapping,omitempty"`
+	OverwriteText bool                `yaml:"overwrite_text,omitempty"`
 }
 
 type operatorSeverity struct {

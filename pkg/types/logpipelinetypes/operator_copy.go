@@ -25,7 +25,7 @@ func (spec CopySpec) Compile(id string, _ CompileContext) ([]StanzaOperator, err
 		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "from: %s", err.Error())
 	}
 
-	return []StanzaOperator{{Type: "copy", ID: id, From: from, To: stanzaField(spec.To), If: check}}, nil
+	return []StanzaOperator{&StanzaFromTo{StanzaBase: StanzaBase{Type: "copy", ID: id, If: check}, From: from, To: stanzaField(spec.To)}}, nil
 }
 
 type operatorCopy struct {

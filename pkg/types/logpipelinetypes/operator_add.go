@@ -30,7 +30,7 @@ func (spec AddSpec) Validate() error {
 }
 
 func (spec AddSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
-	operator := StanzaOperator{Type: "add", ID: id, Field: stanzaField(spec.Field), Value: spec.Value}
+	operator := &StanzaAdd{StanzaBase: StanzaBase{Type: "add", ID: id}, Field: stanzaField(spec.Field), Value: spec.Value}
 	if spec.Expr == "" {
 		return []StanzaOperator{operator}, nil
 	}
@@ -43,6 +43,12 @@ func (spec AddSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, erro
 	operator.If = check
 
 	return []StanzaOperator{operator}, nil
+}
+
+type StanzaAdd struct {
+	StanzaBase `yaml:",inline"`
+	Field      string `yaml:"field,omitempty"`
+	Value      string `yaml:"value,omitempty"`
 }
 
 type operatorAdd struct {

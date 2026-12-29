@@ -41,7 +41,7 @@ func TestCollectorConfigValidate(t *testing.T) {
 		{
 			name: "UnknownOutput",
 			config: &CollectorConfig{
-				Processors: []CollectorProcessor{{Name: "signozlogspipeline/pipeline_broken", Operators: []StanzaOperator{{Type: "noop", ID: "a", Output: "missing"}}}},
+				Processors: []CollectorProcessor{{Name: "signozlogspipeline/pipeline_broken", Operators: []StanzaOperator{&StanzaBase{Type: "noop", ID: "a", Output: "missing"}}}},
 			},
 			errMsg: `processor "signozlogspipeline/pipeline_broken" does not load: couldn't build "signozlogspipeline" processor operator 'missing' does not exist`,
 		},

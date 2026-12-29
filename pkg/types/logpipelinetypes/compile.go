@@ -49,17 +49,16 @@ func (pipeline *LogPipeline) Compile(compileContext CompileContext) ([]StanzaOpe
 	}
 
 	for idx := 1; idx < len(operators); idx++ {
-		operators[idx-1].Output = operators[idx].ID
+		operators[idx-1].setOutput(operators[idx].operatorID())
 	}
 
-	router := StanzaOperator{
-		Type:    "router",
-		ID:      routerOperatorID,
-		Routes:  []StanzaRoute{{Output: operators[0].ID, Filter: pipeline.Filter}},
-		Default: noopOperatorID,
+	router := &StanzaRouter{
+		StanzaBase: StanzaBase{Type: "router", ID: routerOperatorID},
+		Routes:     []StanzaRoute{{Output: operators[0].operatorID(), Filter: pipeline.Filter}},
+		Default:    noopOperatorID,
 	}
 	// The noop is the router's default so that logs the filter skips are not dropped.
-	noop := StanzaOperator{Type: noopOperatorID, ID: noopOperatorID}
+	noop := &StanzaBase{Type: noopOperatorID, ID: noopOperatorID}
 
 	return append(append([]StanzaOperator{router}, operators...), noop), nil
 }

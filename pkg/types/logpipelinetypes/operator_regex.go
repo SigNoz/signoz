@@ -59,14 +59,19 @@ func (spec RegexSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, er
 		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "parseFrom: %s", err.Error())
 	}
 
-	return []StanzaOperator{{
-		Type:      "regex_parser",
-		ID:        id,
-		Regex:     string(spec.Regex),
-		ParseFrom: parseFrom,
-		ParseTo:   stanzaField(spec.ParseTo),
-		If:        fmt.Sprintf("%s && %s matches %s", check, parseFrom, strconv.Quote(string(spec.Regex))),
+	return []StanzaOperator{&StanzaRegexParser{
+		StanzaBase: StanzaBase{Type: "regex_parser", ID: id, If: fmt.Sprintf("%s && %s matches %s", check, parseFrom, strconv.Quote(string(spec.Regex)))},
+		Regex:      string(spec.Regex),
+		ParseFrom:  parseFrom,
+		ParseTo:    stanzaField(spec.ParseTo),
 	}}, nil
+}
+
+type StanzaRegexParser struct {
+	StanzaBase `yaml:",inline"`
+	ParseTo    string `yaml:"parse_to,omitempty"`
+	Regex      string `yaml:"regex,omitempty"`
+	ParseFrom  string `yaml:"parse_from,omitempty"`
 }
 
 type operatorRegex struct {

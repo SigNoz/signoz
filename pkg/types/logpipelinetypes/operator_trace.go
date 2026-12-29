@@ -37,7 +37,7 @@ func (spec TraceSpec) Validate() error {
 }
 
 func (spec TraceSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
-	operator := StanzaOperator{Type: "trace_parser", ID: id}
+	operator := &StanzaTraceParser{StanzaBase: StanzaBase{Type: "trace_parser", ID: id}}
 	if spec.TraceID != nil {
 		operator.TraceID = &StanzaParseFrom{ParseFrom: stanzaField(spec.TraceID.ParseFrom)}
 	}
@@ -49,6 +49,13 @@ func (spec TraceSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, er
 	}
 
 	return []StanzaOperator{operator}, nil
+}
+
+type StanzaTraceParser struct {
+	StanzaBase `yaml:",inline"`
+	TraceID    *StanzaParseFrom `yaml:"trace_id,omitempty"`
+	SpanID     *StanzaParseFrom `yaml:"span_id,omitempty"`
+	TraceFlags *StanzaParseFrom `yaml:"trace_flags,omitempty"`
 }
 
 type operatorTrace struct {

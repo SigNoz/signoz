@@ -101,7 +101,14 @@ func (spec TimeSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, err
 		condition = fmt.Sprintf(`%s && string(%s) matches "%s"`, check, parseFrom, valueRegex)
 	}
 
-	return []StanzaOperator{{Type: "time_parser", ID: id, ParseFrom: parseFrom, LayoutType: spec.LayoutType.StringValue(), Layout: string(spec.Layout), If: condition}}, nil
+	return []StanzaOperator{&StanzaTimeParser{StanzaBase: StanzaBase{Type: "time_parser", ID: id, If: condition}, ParseFrom: parseFrom, LayoutType: spec.LayoutType.StringValue(), Layout: string(spec.Layout)}}, nil
+}
+
+type StanzaTimeParser struct {
+	StanzaBase `yaml:",inline"`
+	ParseFrom  string `yaml:"parse_from,omitempty"`
+	Layout     string `yaml:"layout,omitempty"`
+	LayoutType string `yaml:"layout_type,omitempty"`
 }
 
 type operatorTime struct {

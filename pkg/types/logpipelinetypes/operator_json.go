@@ -67,12 +67,10 @@ func (mapping JSONMapping) Validate() error {
 
 func (spec JSONSpec) Compile(id string, compileContext CompileContext) ([]StanzaOperator, error) {
 	parseTo := stanzaField(spec.ParseTo)
-	parser := StanzaOperator{
-		Type:             "json_parser",
-		ID:               id,
+	parser := &StanzaJSONParser{
+		StanzaBase:       StanzaBase{Type: "json_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
 		ParseFrom:        stanzaField(spec.ParseFrom),
 		ParseTo:          parseTo,
-		OnError:          signozstanzahelper.SendOnErrorQuiet,
 		EnableFlattening: spec.EnableFlattening,
 		EnablePaths:      spec.EnablePaths,
 		PathPrefix:       spec.PathPrefix,
@@ -87,42 +85,52 @@ func (spec JSONSpec) Compile(id string, compileContext CompileContext) ([]Stanza
 		keys := spec.Mapping[mappingKey]
 		for idx := len(keys) - 1; idx >= 0; idx-- {
 			from := parseTo + "[" + strconv.Quote(keys[idx]) + "]"
-			mapped := StanzaOperator{ID: fmt.Sprintf("%s-%s-%d", id, mappingKey, idx), OnError: signozstanzahelper.SendOnErrorQuiet}
+			base := StanzaBase{ID: fmt.Sprintf("%s-%s-%d", id, mappingKey, idx), OnError: signozstanzahelper.SendOnErrorQuiet}
 
+			var mapped StanzaOperator
 			switch mappingKey {
-			case "trace_id":
-				mapped.Type = "trace_parser"
-				mapped.TraceID = &StanzaParseFrom{ParseFrom: from}
-			case "span_id":
-				mapped.Type = "trace_parser"
-				mapped.SpanID = &StanzaParseFrom{ParseFrom: from}
-			case "trace_flags":
-				mapped.Type = "trace_parser"
-				mapped.TraceFlags = &StanzaParseFrom{ParseFrom: from}
+			case "trace_id", "span_id", "trace_flags":
+				base.Type = "trace_parser"
+				parser := &StanzaTraceParser{StanzaBase: base}
+				switch mappingKey {
+				case "trace_id":
+					parser.TraceID = &StanzaParseFrom{ParseFrom: from}
+				case "span_id":
+					parser.SpanID = &StanzaParseFrom{ParseFrom: from}
+				default:
+					parser.TraceFlags = &StanzaParseFrom{ParseFrom: from}
+				}
+				mapped = parser
 			case "severity":
 				condition, err := severityParserCondition(from)
 				if err != nil {
 					return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "mapping: %s", err.Error())
 				}
-				mapped.Type = "severity_parser"
-				mapped.ParseFrom = from
-				mapped.Mapping = DefaultSeverityMapping
-				mapped.If = condition
+				base.Type, base.If = "severity_parser", condition
+				mapped = &StanzaSeverityParser{StanzaBase: base, ParseFrom: from, Mapping: DefaultSeverityMapping}
 			default:
 				check, err := notNilCheck(from)
 				if err != nil {
 					return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "mapping: %s", err.Error())
 				}
-				mapped.Type = "move"
-				mapped.From = from
-				mapped.To = jsonMappingTargets[mappingKey]
-				mapped.If = check
+				base.Type, base.If = "move", check
+				mapped = &StanzaFromTo{StanzaBase: base, From: from, To: jsonMappingTargets[mappingKey]}
 			}
 			operators = append(operators, mapped)
 		}
 	}
 
 	return operators, nil
+}
+
+type StanzaJSONParser struct {
+	StanzaBase         `yaml:",inline"`
+	ParseTo            string `yaml:"parse_to,omitempty"`
+	ParseFrom          string `yaml:"parse_from,omitempty"`
+	EnableFlattening   bool   `yaml:"enable_flattening,omitempty"`
+	MaxFlatteningDepth int    `yaml:"max_flattening_depth,omitempty"`
+	EnablePaths        bool   `yaml:"enable_paths,omitempty"`
+	PathPrefix         string `yaml:"path_prefix,omitempty"`
 }
 
 type operatorJSON struct {

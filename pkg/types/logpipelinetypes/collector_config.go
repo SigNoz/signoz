@@ -79,13 +79,19 @@ func (processor CollectorProcessor) load(ctx context.Context) error {
 	// stands in for each.
 	operators := slices.Clone(processor.Operators)
 	for idx, operator := range operators {
-		routes := slices.Clone(operator.Routes)
-		for routeIdx := range routes {
-			if routes[routeIdx].Filter != "" {
-				routes[routeIdx].Expr, routes[routeIdx].Filter = "true", ""
+		router, ok := operator.(*StanzaRouter)
+		if !ok {
+			continue
+		}
+
+		loadable := *router
+		loadable.Routes = slices.Clone(router.Routes)
+		for routeIdx := range loadable.Routes {
+			if loadable.Routes[routeIdx].Filter != "" {
+				loadable.Routes[routeIdx].Expr, loadable.Routes[routeIdx].Filter = "true", ""
 			}
 		}
-		operators[idx].Routes = routes
+		operators[idx] = &loadable
 	}
 
 	// The collector reads YAML into a string map before decoding components.

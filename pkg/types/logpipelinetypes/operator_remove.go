@@ -20,7 +20,12 @@ func (spec RemoveSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, e
 		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "field: %s", err.Error())
 	}
 
-	return []StanzaOperator{{Type: "remove", ID: id, Field: field, If: check}}, nil
+	return []StanzaOperator{&StanzaRemove{StanzaBase: StanzaBase{Type: "remove", ID: id, If: check}, Field: field}}, nil
+}
+
+type StanzaRemove struct {
+	StanzaBase `yaml:",inline"`
+	Field      string `yaml:"field,omitempty"`
 }
 
 type operatorRemove struct {

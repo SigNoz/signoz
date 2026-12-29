@@ -56,7 +56,14 @@ func (spec GrokSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, err
 		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "parseFrom: %s", err.Error())
 	}
 
-	return []StanzaOperator{{Type: "grok_parser", ID: id, Pattern: string(spec.Pattern), ParseFrom: parseFrom, ParseTo: stanzaField(spec.ParseTo), If: check}}, nil
+	return []StanzaOperator{&StanzaGrokParser{StanzaBase: StanzaBase{Type: "grok_parser", ID: id, If: check}, Pattern: string(spec.Pattern), ParseFrom: parseFrom, ParseTo: stanzaField(spec.ParseTo)}}, nil
+}
+
+type StanzaGrokParser struct {
+	StanzaBase `yaml:",inline"`
+	ParseTo    string `yaml:"parse_to,omitempty"`
+	Pattern    string `yaml:"pattern,omitempty"`
+	ParseFrom  string `yaml:"parse_from,omitempty"`
 }
 
 type operatorGrok struct {

@@ -25,7 +25,7 @@ func (spec MoveSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, err
 		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "from: %s", err.Error())
 	}
 
-	return []StanzaOperator{{Type: "move", ID: id, From: from, To: stanzaField(spec.To), If: check}}, nil
+	return []StanzaOperator{&StanzaFromTo{StanzaBase: StanzaBase{Type: "move", ID: id, If: check}, From: from, To: stanzaField(spec.To)}}, nil
 }
 
 type operatorMove struct {
