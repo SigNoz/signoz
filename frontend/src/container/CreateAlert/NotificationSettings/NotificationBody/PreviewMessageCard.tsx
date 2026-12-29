@@ -27,7 +27,7 @@ function PreviewMessageCard({ message }: PreviewMessageCardProps): JSX.Element {
 					{message.title}
 				</Typography>
 				{message.simulated && (
-					<Badge variant="outlined" color="warning">
+					<Badge textTransform="none" variant="outlined" color="warning">
 						Simulated
 					</Badge>
 				)}
