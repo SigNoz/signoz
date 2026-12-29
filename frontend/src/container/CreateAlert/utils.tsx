@@ -64,19 +64,30 @@ export function parseGoTime(input: string): {
 	const regex = /(\d+)([hms])/g;
 	const matches = [...input.matchAll(regex)];
 
-	const nonZero = matches.find(([, value]) => parseInt(value, 10) > 0);
-	if (!nonZero) {
+	const nonZero = matches.filter(([, value]) => parseInt(value, 10) > 0);
+	if (!nonZero.length) {
 		return { time: 1, unit: UniversalYAxisUnit.MINUTES };
 	}
 
-	const time = parseInt(nonZero[1], 10);
+	const secondsPerUnit: Record<string, number> = { h: 3600, m: 60, s: 1 };
 	const unitMap: Record<string, UniversalYAxisUnit> = {
 		h: UniversalYAxisUnit.HOURS,
 		m: UniversalYAxisUnit.MINUTES,
 		s: UniversalYAxisUnit.SECONDS,
 	};
 
-	return { time, unit: unitMap[nonZero[2]] };
+	// The form holds one value and one unit, so `1h30m` becomes 90 minutes.
+	const smallestUnit = nonZero[nonZero.length - 1][2];
+	const totalSeconds = nonZero.reduce(
+		(total, [, value, unit]) =>
+			total + parseInt(value, 10) * secondsPerUnit[unit],
+		0,
+	);
+
+	return {
+		time: totalSeconds / secondsPerUnit[smallestUnit],
+		unit: unitMap[smallestUnit],
+	};
 }
 
 // eslint-disable-next-line sonarjs/cognitive-complexity

@@ -49,6 +49,16 @@ describe('CreateAlert utils', () => {
 				unit: UniversalYAxisUnit.HOURS,
 			});
 		});
+
+		it.each([
+			['1h30m', 90, UniversalYAxisUnit.MINUTES],
+			['1h30m0s', 90, UniversalYAxisUnit.MINUTES],
+			['1m30s', 90, UniversalYAxisUnit.SECONDS],
+			['1h0m30s', 3630, UniversalYAxisUnit.SECONDS],
+			['90m', 90, UniversalYAxisUnit.MINUTES],
+		])('keeps every part of %s', (input, time, unit) => {
+			expect(parseGoTime(input)).toStrictEqual({ time, unit });
+		});
 	});
 
 	describe('getEvaluationWindowStateFromAlertDef', () => {
