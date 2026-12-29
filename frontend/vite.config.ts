@@ -110,6 +110,9 @@ export default defineConfig(({ mode }): UserConfig => {
 					inject: false,
 					setCommits: { auto: true },
 				},
+				sourcemaps: {
+					filesToDeleteAfterUpload: ['./build/**/*.map'],
+				},
 			}),
 		);
 	}
@@ -170,7 +173,7 @@ export default defineConfig(({ mode }): UserConfig => {
 		// In dev, use the configured base path for proper HMR and routing.
 		base: mode === 'production' ? './' : basePath,
 		build: {
-			sourcemap: true,
+			sourcemap: Boolean(env.VITE_SENTRY_AUTH_TOKEN),
 			outDir: 'build',
 			cssMinify: 'esbuild',
 			chunkImportMap: true,
