@@ -271,10 +271,16 @@ func TestGetMeterSourceMetricKeys(t *testing.T) {
 			wantArgs:  []any{int64(0), int64(math.MaxInt64), "%service%", "\\_\\_%", 1000},
 		},
 		{
-			name:          "OtherMeter_ReadsReducedSamples",
+			name:          "DatapointNamespace_ReadsReducedSamples",
+			metricContext: &telemetrytypes.MetricContext{MetricNamespace: "signoz.meter.metric"},
+			wantQuery:     "SELECT DISTINCT arrayJoin(JSONExtractKeys(labels)) as attr_name FROM (SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, last, min, max, sum, count FROM signoz_meter.distributed_samples_agg_1d UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value AS last, value AS min, value AS max, value AS sum, toUInt64(1) AS count FROM signoz_meter.reduced_samples(start_ms = ?, end_ms = ?)) WHERE ((attr_name LIKE ? AND attr_name NOT LIKE ? AND metric_name LIKE ?)) LIMIT ?",
+			wantArgs:      []any{int64(0), int64(math.MaxInt64), "%service%", "\\_\\_%", "signoz.meter.metric%", 1000},
+		},
+		{
+			name:          "OtherMeter_ReadsDailySamplesOnly",
 			metricContext: &telemetrytypes.MetricContext{MetricName: "signoz.meter.log.count"},
-			wantQuery:     "SELECT DISTINCT arrayJoin(JSONExtractKeys(labels)) as attr_name FROM (SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, last, min, max, sum, count FROM signoz_meter.distributed_samples_agg_1d UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value AS last, value AS min, value AS max, value AS sum, toUInt64(1) AS count FROM signoz_meter.reduced_samples(start_ms = ?, end_ms = ?)) WHERE ((attr_name LIKE ? AND attr_name NOT LIKE ? AND metric_name = ?)) LIMIT ?",
-			wantArgs:      []any{int64(0), int64(math.MaxInt64), "%service%", "\\_\\_%", "signoz.meter.log.count", 1000},
+			wantQuery:     "SELECT DISTINCT arrayJoin(JSONExtractKeys(labels)) as attr_name FROM signoz_meter.distributed_samples_agg_1d WHERE ((attr_name LIKE ? AND attr_name NOT LIKE ? AND metric_name = ?)) LIMIT ?",
+			wantArgs:      []any{"%service%", "\\_\\_%", "signoz.meter.log.count", 1000},
 		},
 	}
 
@@ -319,10 +325,16 @@ func TestGetMeterSourceMetricFieldValues(t *testing.T) {
 			wantArgs:  []any{int64(0), int64(math.MaxInt64), "service.name", "\\_\\_%", "", 51},
 		},
 		{
-			name:          "OtherMeter_ReadsReducedSamples",
+			name:          "DatapointNamespace_ReadsReducedSamples",
+			metricContext: &telemetrytypes.MetricContext{MetricNamespace: "signoz.meter.metric"},
+			wantQuery:     "SELECT DISTINCT arrayJoin(JSONExtractKeysAndValues(labels, 'String')) AS attr FROM (SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, last, min, max, sum, count FROM signoz_meter.distributed_samples_agg_1d UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value AS last, value AS min, value AS max, value AS sum, toUInt64(1) AS count FROM signoz_meter.reduced_samples(start_ms = ?, end_ms = ?)) WHERE attr.1 = ? AND attr.1 NOT LIKE ? AND metric_name LIKE ? AND attr.2 <> ? LIMIT ?",
+			wantArgs:      []any{int64(0), int64(math.MaxInt64), "service.name", "\\_\\_%", "signoz.meter.metric%", "", 51},
+		},
+		{
+			name:          "OtherMeter_ReadsDailySamplesOnly",
 			metricContext: &telemetrytypes.MetricContext{MetricName: "signoz.meter.log.count"},
-			wantQuery:     "SELECT DISTINCT arrayJoin(JSONExtractKeysAndValues(labels, 'String')) AS attr FROM (SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, last, min, max, sum, count FROM signoz_meter.distributed_samples_agg_1d UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value AS last, value AS min, value AS max, value AS sum, toUInt64(1) AS count FROM signoz_meter.reduced_samples(start_ms = ?, end_ms = ?)) WHERE attr.1 = ? AND attr.1 NOT LIKE ? AND metric_name = ? AND attr.2 <> ? LIMIT ?",
-			wantArgs:      []any{int64(0), int64(math.MaxInt64), "service.name", "\\_\\_%", "signoz.meter.log.count", "", 51},
+			wantQuery:     "SELECT DISTINCT arrayJoin(JSONExtractKeysAndValues(labels, 'String')) AS attr FROM signoz_meter.distributed_samples_agg_1d WHERE attr.1 = ? AND attr.1 NOT LIKE ? AND metric_name = ? AND attr.2 <> ? LIMIT ?",
+			wantArgs:      []any{"service.name", "\\_\\_%", "signoz.meter.log.count", "", 51},
 		},
 	}
 

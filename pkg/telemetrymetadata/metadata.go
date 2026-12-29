@@ -822,6 +822,20 @@ func (t *telemetryMetaStore) meterFieldsSource(sb *sqlbuilder.SelectBuilder, met
 	return metertelemetryschema.SamplesSource(sb, t.meterFieldsTblName, int64(0), int64(math.MaxInt64), metricNames...)
 }
 
+// matchesDatapointCount reports whether a lookup scoped by metricContext can
+// match the indexed data point count, so only those lookups read reduced_samples.
+func matchesDatapointCount(metricContext *telemetrytypes.MetricContext) bool {
+	if metricContext == nil {
+		return true
+	}
+
+	if metricContext.MetricName != "" && metricContext.MetricName != metertelemetryschema.DatapointCountName {
+		return false
+	}
+
+	return strings.HasPrefix(metertelemetryschema.DatapointCountName, metricContext.MetricNamespace)
+}
+
 // getMeterKeys returns the keys from the meter metrics that match the field selection criteria.
 func (t *telemetryMetaStore) getMeterSourceMetricKeys(ctx context.Context, fieldKeySelectors []*telemetrytypes.FieldKeySelector) ([]*telemetrytypes.TelemetryFieldKey, bool, error) {
 	ctx = ctxtypes.NewContextWithCommentVals(ctx, map[string]string{
@@ -834,8 +848,16 @@ func (t *telemetryMetaStore) getMeterSourceMetricKeys(ctx context.Context, field
 		return nil, true, nil
 	}
 
+	var metricNames []string
+	for _, fieldKeySelector := range fieldKeySelectors {
+		if matchesDatapointCount(fieldKeySelector.MetricContext) {
+			metricNames = []string{metertelemetryschema.DatapointCountName}
+			break
+		}
+	}
+
 	sb := sqlbuilder.NewSelectBuilder()
-	sb.Select("DISTINCT arrayJoin(JSONExtractKeys(labels)) as attr_name").From(t.meterFieldsSource(sb, metertelemetryschema.DatapointCountName))
+	sb.Select("DISTINCT arrayJoin(JSONExtractKeys(labels)) as attr_name").From(t.meterFieldsSource(sb, metricNames...))
 	conds := []string{}
 	var limit int
 	for _, fieldKeySelector := range fieldKeySelectors {
@@ -1765,8 +1787,13 @@ func (t *telemetryMetaStore) getMeterSourceMetricFieldValues(ctx context.Context
 		instrumentationtypes.CodeNamespace:    "metadata",
 		instrumentationtypes.CodeFunctionName: "getMeterSourceMetricFieldValues",
 	})
+	var metricNames []string
+	if matchesDatapointCount(fieldValueSelector.MetricContext) {
+		metricNames = []string{metertelemetryschema.DatapointCountName}
+	}
+
 	sb := sqlbuilder.NewSelectBuilder()
-	sb.Select("DISTINCT arrayJoin(JSONExtractKeysAndValues(labels, 'String')) AS attr").From(t.meterFieldsSource(sb, metertelemetryschema.DatapointCountName))
+	sb.Select("DISTINCT arrayJoin(JSONExtractKeysAndValues(labels, 'String')) AS attr").From(t.meterFieldsSource(sb, metricNames...))
 
 	if fieldValueSelector.Name != "" {
 		sb.Where(sb.E("attr.1", fieldValueSelector.Name))
