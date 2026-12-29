@@ -62,7 +62,7 @@ func TestCollectorConfigValidate(t *testing.T) {
 func TestNewCollectorConfig(t *testing.T) {
 	enabled := true
 	newPipeline := func(name string, state State) *LogPipeline {
-		return &LogPipeline{Name: name, State: state, Filter: "body EXISTS", Spec: LogPipelineSpec{Operators: []LogPipelineOperator{
+		return &LogPipeline{Name: name, State: state, Filter: "body CONTAINS 'x'", Spec: LogPipelineSpec{Operators: []LogPipelineOperator{
 			{Name: "a", Enabled: &enabled, Config: OperatorEnvelope{Kind: OperatorKindRemove, Spec: &RemoveSpec{Field: attributeField("a")}}},
 		}}}
 	}
@@ -83,7 +83,7 @@ func TestNewCollectorConfig(t *testing.T) {
               id: router_signoz
               routes:
                 - output: alpha-0-remove
-                  filter: body EXISTS
+                  filter: body CONTAINS 'x'
               default: noop
             - type: remove
               id: alpha-0-remove
@@ -97,7 +97,7 @@ func TestNewCollectorConfig(t *testing.T) {
               id: router_signoz
               routes:
                 - output: zeta-0-remove
-                  filter: body EXISTS
+                  filter: body CONTAINS 'x'
               default: noop
             - type: remove
               id: zeta-0-remove
@@ -115,7 +115,7 @@ service:
 		},
 		{
 			name:      "Empty",
-			pipelines: []*LogPipeline{{Name: "idle", Filter: "body EXISTS", Spec: LogPipelineSpec{Operators: []LogPipelineOperator{}}}},
+			pipelines: []*LogPipeline{{Name: "idle", Filter: "body CONTAINS 'x'", Spec: LogPipelineSpec{Operators: []LogPipelineOperator{}}}},
 			expected: `processors: {}
 service:
     pipelines:

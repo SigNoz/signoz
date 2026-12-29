@@ -141,7 +141,7 @@ func TestLogPipelineCompile(t *testing.T) {
 		},
 		{
 			name:      "NoEnabledOperators",
-			filter:    "attribute.a EXISTS",
+			filter:    "attribute.a = 1",
 			operators: []LogPipelineOperator{remove("a", &disabled)},
 		},
 		{
