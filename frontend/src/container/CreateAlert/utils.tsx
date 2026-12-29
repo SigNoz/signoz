@@ -183,7 +183,8 @@ export function getNotificationSettingsStateFromAlertDef(
 	alertDef: PostableAlertRuleV2,
 ): NotificationSettingsState {
 	const description = alertDef.annotations?.description || '';
-	const notificationBody = alertDef.notificationSettings?.notificationBody || '';
+	const notificationBody =
+		alertDef.notificationSettings?.notificationBody || undefined;
 	const includeSamples = alertDef.notificationSettings?.includeSamples ?? false;
 	const multipleNotifications = alertDef.notificationSettings?.groupBy || [];
 	const routingPolicies = alertDef.notificationSettings?.usePolicy || false;

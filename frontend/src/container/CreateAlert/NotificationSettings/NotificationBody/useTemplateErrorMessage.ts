@@ -1,10 +1,10 @@
-import { useCreateAlertState } from 'container/CreateAlert/context';
+import useNotificationBody from './useNotificationBody';
 
 /** Why the rule can't be saved because of its template, if it can't. */
 function useTemplateErrorMessage(enabled: boolean): string | undefined {
-	const { notificationSettings } = useCreateAlertState();
+	const notificationBody = useNotificationBody();
 
-	if (enabled && notificationSettings.notificationBody.trim() === '') {
+	if (enabled && notificationBody.trim() === '') {
 		return 'Write a notification message first.';
 	}
 	return undefined;

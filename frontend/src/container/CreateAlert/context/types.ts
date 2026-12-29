@@ -245,8 +245,11 @@ export interface NotificationSettingsState {
 	};
 	/** The message saved as the description and summary annotations. */
 	description: string;
-	/** Saved as notificationSettings.notificationBody with notification templates on. */
-	notificationBody: string;
+	/**
+	 * Sent with notification templates on or off. Undefined until the user edits
+	 * it or a saved one loads: read it through `useNotificationBody`.
+	 */
+	notificationBody?: string;
 	includeSamples: boolean;
 	routingPolicies: boolean;
 }

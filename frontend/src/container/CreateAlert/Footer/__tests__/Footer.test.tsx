@@ -36,11 +36,6 @@ jest.mock('hooks/alerts/useIsNotificationTemplateEnabled', () => ({
 	useIsNotificationTemplateEnabled: jest.fn(() => false),
 }));
 
-jest.mock('hooks/useDebounce', () => ({
-	__esModule: true,
-	default: <T,>(value: T): T => value,
-}));
-
 const { useIsNotificationTemplateEnabled } = jest.requireMock(
 	'hooks/alerts/useIsNotificationTemplateEnabled',
 );

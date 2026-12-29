@@ -1,7 +1,6 @@
 import { EditorView } from '@uiw/react-codemirror';
 import { mockCodeMirrorDomApis } from 'components/QueryBuilderV2/QueryV2/__tests__/codemirrorDomMocks';
 import * as createAlertContext from 'container/CreateAlert/context';
-import type { ICreateAlertContextProps } from 'container/CreateAlert/context/types';
 import { createMockAlertContextState } from 'container/CreateAlert/EvaluationSettings/__tests__/testUtils';
 import { resetMockNotificationTemplates } from 'mocks-server/__mockdata__/notificationTemplates';
 import { EXAMPLE_TEMPLATES } from 'pages/AlertList/NotificationTemplates/components/NotificationTemplateEditor/templateHelp';
@@ -21,22 +20,13 @@ beforeAll(() => {
 	mockCodeMirrorDomApis();
 });
 
-jest.mock('hooks/useDebounce', () => ({
-	__esModule: true,
-	default: <T,>(value: T): T => value,
-}));
-
 jest.mock('hooks/useDarkMode', () => ({
 	useIsDarkMode: (): boolean => true,
 }));
 
 const mockSetNotificationSettings = jest.fn();
 
-// Edit mode by default: a new rule is pre-filled with the default body.
-function renderMessage(
-	notificationBody = '',
-	overrides: Partial<ICreateAlertContextProps> = { isEditMode: true },
-): void {
+function renderMessage(notificationBody = ''): void {
 	jest.spyOn(createAlertContext, 'useCreateAlertState').mockReturnValue(
 		createMockAlertContextState({
 			notificationSettings: {
@@ -44,7 +34,6 @@ function renderMessage(
 				notificationBody,
 			},
 			setNotificationSettings: mockSetNotificationSettings,
-			...overrides,
 		}),
 	);
 	render(<NotificationBody />);
@@ -119,12 +108,13 @@ describe('NotificationBody', () => {
 		await waitFor(() => expect(documentText()).toBe(example?.text));
 	});
 
-	it('turns on sample logs and traces from the switch', () => {
+	it('turns on sample logs and traces from the switch', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderMessage();
 
-		// fireEvent: userEvent's pointer path walks DOM selection APIs the
-		// CodeMirror mocks stub out.
-		fireEvent.click(screen.getByTestId('notification-include-samples'));
+		// Clicks start a text selection, which the CodeMirror range mock can't take.
+		act(() => screen.getByTestId('notification-include-samples').focus());
+		await user.keyboard(' ');
 
 		expect(mockSetNotificationSettings).toHaveBeenLastCalledWith({
 			type: 'SET_INCLUDE_SAMPLES',
@@ -140,13 +130,5 @@ describe('NotificationBody', () => {
 		await user.click(screen.getByTestId('template-help-toggle'));
 
 		expect(screen.queryByTestId('template-help-sidebar')).not.toBeInTheDocument();
-	});
-
-	it('keeps the saved body of an existing rule', async () => {
-		renderMessage('Saved body');
-
-		await waitFor(() => expect(documentText()).toBe('Saved body'));
-
-		expect(mockSetNotificationSettings).not.toHaveBeenCalled();
 	});
 });

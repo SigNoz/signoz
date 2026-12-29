@@ -67,6 +67,7 @@ describe('getEditAlertQuery', () => {
 				savedQuery('builder_ai_query'),
 				AlertTypes.AI_TRACES_BASED_ALERT,
 			),
+			isTemplateEnabled: true,
 		});
 
 		expect(payload.condition.compositeQuery.queryType).toBe(
