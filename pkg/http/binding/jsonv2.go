@@ -30,14 +30,13 @@ func (binding *jsonV2Binding) BindBody(body io.Reader, obj any, opts ...BindBody
 	return nil
 }
 
-// BindJSONFrom is for UnmarshalJSONFrom methods: it decodes the next value with
-// the options of the decode that called the method, so a type is as strict as
-// its caller. Decoding straight from decoder instead masks nested errors once
-// duplicate names are rejected. Unknown fields follow opts alone, never the
-// caller, so each type keeps deciding that for itself.
+// BindJSONFrom decodes a type inside its UnmarshalJSONFrom method.
+// The handler's binding decides duplicate keys and name case.
+// The type's opts decide unknown fields because they currently disagree.
 func BindJSONFrom(decoder *jsontext.Decoder, obj any, opts ...BindBodyOption) error {
 	bindBodyOptions := newBindBodyOptions(opts...)
 
+	// jsonv2.UnmarshalDecode(decoder, obj) would hide nested decode errors.
 	value, err := decoder.ReadValue()
 	if err != nil {
 		return err
