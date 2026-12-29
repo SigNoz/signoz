@@ -68,12 +68,18 @@ describe('getDurationHeatmapQuery', () => {
 		expect(query?.builder.queryFormulas).toStrictEqual([]);
 	});
 
-	it('uses the first enabled query, the one the list shows', () => {
+	it('uses the enabled query when the others are disabled', () => {
 		const query = getDurationHeatmapQuery(
 			stagedQuery([tracesQuery('A', { disabled: true }), tracesQuery('B')]),
 		);
 
 		expect(query?.builder.queryData.map((q) => q.queryName)).toStrictEqual(['B']);
+	});
+
+	it('returns null when more than one query is enabled', () => {
+		expect(
+			getDurationHeatmapQuery(stagedQuery([tracesQuery('A'), tracesQuery('B')])),
+		).toBeNull();
 	});
 
 	it('returns null when every query is disabled', () => {
@@ -92,7 +98,10 @@ describe('getDurationHeatmapQuery', () => {
 	});
 
 	it('ignores a trace operator with no expression, as the list does', () => {
-		const query = stagedQuery([tracesQuery('A'), tracesQuery('B')]);
+		const query = stagedQuery([
+			tracesQuery('A'),
+			tracesQuery('B', { disabled: true }),
+		]);
 		query.builder.queryTraceOperator = [
 			{ ...initialQueryBuilderFormTraceOperatorValues, expression: ' ' },
 		];
@@ -144,6 +153,14 @@ describe('getDurationHeatmapEmptyMessage', () => {
 
 		expect(getDurationHeatmapEmptyMessage(query)).toBe(
 			'Enable a query to see the duration heatmap.',
+		);
+	});
+
+	it('asks to keep one query when more than one is enabled', () => {
+		const query = stagedQuery([tracesQuery('A'), tracesQuery('B')]);
+
+		expect(getDurationHeatmapEmptyMessage(query)).toBe(
+			'The duration heatmap shows one query. Disable the others to see it.',
 		);
 	});
 

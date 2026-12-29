@@ -41,6 +41,7 @@ import {
 	type DurationHeatmapState,
 	durationHeatmapSeries,
 	traceOperatorQuery,
+	twoQueriesQuery,
 	ORDERS_CHILD_OPERATION,
 	ORDERS_OPERATION,
 	type DrawerUrlState,
@@ -99,10 +100,16 @@ const tracesRoute = ({
 		[QueryParams.selectedExplorerView]: view,
 		...drawerUrlParams(drawerUrl),
 	});
-	if (durationHeatmap === 'trace operator') {
+	const heatmapQuery =
+		durationHeatmap === 'trace operator'
+			? traceOperatorQuery()
+			: durationHeatmap === 'two queries'
+				? twoQueriesQuery()
+				: null;
+	if (heatmapQuery) {
 		params.set(
 			QueryParams.compositeQuery,
-			encodeURIComponent(JSON.stringify(traceOperatorQuery())),
+			encodeURIComponent(JSON.stringify(heatmapQuery)),
 		);
 	}
 
@@ -198,7 +205,7 @@ export const tracesMocks = defineStoryMocks({
 		durationHeatmap: choiceControl<DurationHeatmapState>('Duration heatmap', {
 			group: LIST,
 			description:
-				'The span-duration heatmap above the list. Off leaves its switch off; empty answers with no spans in the window; trace operator opens the explorer on an `A => B` query, which the heatmap does not draw.',
+				'The span-duration heatmap above the list. Off leaves its switch off; empty answers with no spans in the window; trace operator opens the explorer on an `A => B` query and two queries on A and B both enabled, neither of which the heatmap draws.',
 			options: DURATION_HEATMAP_STATES,
 			value: 'loaded',
 		}),

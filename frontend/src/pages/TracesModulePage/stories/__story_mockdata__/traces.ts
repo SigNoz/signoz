@@ -251,12 +251,13 @@ export const DURATION_HEATMAP_STATES = [
 	'loading',
 	'error',
 	'trace operator',
+	'two queries',
 ] as const;
 
 export type DurationHeatmapState = (typeof DURATION_HEATMAP_STATES)[number];
 
-/** Two span queries joined by a trace operator, which the heatmap does not draw. */
-export function traceOperatorQuery(): Query {
+/** Two enabled span queries, which the heatmap does not draw. */
+export function twoQueriesQuery(): Query {
 	const [base] = initialQueriesMap.traces.builder.queryData;
 	return {
 		...initialQueriesMap.traces,
@@ -266,6 +267,17 @@ export function traceOperatorQuery(): Query {
 				{ ...base, queryName: 'A', expression: 'A' },
 				{ ...base, queryName: 'B', expression: 'B' },
 			],
+		},
+	};
+}
+
+/** Two span queries joined by a trace operator, which the heatmap does not draw. */
+export function traceOperatorQuery(): Query {
+	const query = twoQueriesQuery();
+	return {
+		...query,
+		builder: {
+			...query.builder,
 			queryTraceOperator: [
 				{ ...initialQueryBuilderFormTraceOperatorValues, expression: 'A => B' },
 			],

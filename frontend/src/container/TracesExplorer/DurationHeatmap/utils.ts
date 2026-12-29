@@ -18,9 +18,8 @@ import {
 	DURATION_HEATMAP_STEP_SECONDS,
 } from './constants';
 
-/** The first enabled query: a heatmap request takes one, and the backend drops disabled queries. */
-function getListQuery(query: Query): IBuilderQuery | undefined {
-	return query.builder.queryData.find((queryData) => !queryData.disabled);
+function getEnabledQueries(query: Query): IBuilderQuery[] {
+	return query.builder.queryData.filter((queryData) => !queryData.disabled);
 }
 
 /** The payload drops a trace operator with an empty expression, so the list runs without it. */
@@ -36,16 +35,20 @@ export function getDurationHeatmapEmptyMessage(
 	if (hasTraceOperator(stagedQuery)) {
 		return 'The duration heatmap does not support a trace operator yet.';
 	}
-	if (stagedQuery && !getListQuery(stagedQuery)) {
+	const enabledQueries = stagedQuery ? getEnabledQueries(stagedQuery) : [];
+	if (stagedQuery && enabledQueries.length === 0) {
 		return 'Enable a query to see the duration heatmap.';
+	}
+	if (enabledQueries.length > 1) {
+		return 'The duration heatmap shows one query. Disable the others to see it.';
 	}
 	return 'No spans in this time range.';
 }
 
 /**
  * The list's query, sent alone with `duration_nano` as the bucketed field.
- * `null` when there is nothing to draw: no enabled query, or a trace operator,
- * which a heatmap request does not take.
+ * `null` unless exactly one query is enabled with no trace operator: a heatmap
+ * request takes one enabled query and no trace operator.
  */
 export function getDurationHeatmapQuery(
 	stagedQuery: Query | null,
@@ -54,10 +57,11 @@ export function getDurationHeatmapQuery(
 		return null;
 	}
 
-	const listQuery = getListQuery(stagedQuery);
-	if (!listQuery) {
+	const enabledQueries = getEnabledQueries(stagedQuery);
+	if (enabledQueries.length !== 1) {
 		return null;
 	}
+	const [listQuery] = enabledQueries;
 
 	return {
 		...stagedQuery,
