@@ -4,9 +4,12 @@ import (
 	"context"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/factory"
+	"github.com/SigNoz/signoz/pkg/global"
 	"github.com/SigNoz/signoz/pkg/licensing"
 	"github.com/SigNoz/signoz/pkg/modules/authclient"
 	pkgimplauthclient "github.com/SigNoz/signoz/pkg/modules/authclient/implauthclient"
+	"github.com/SigNoz/signoz/pkg/tokenizer"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
@@ -16,14 +19,16 @@ type module struct {
 	store         authtypes.AuthClientStore
 	config        authclient.Config
 	licensing     licensing.Licensing
+	tokenizer     tokenizer.Tokenizer
 }
 
-func NewModule(store authtypes.AuthClientStore, config authclient.Config, licensing licensing.Licensing) authclient.Module {
+func NewModule(store authtypes.AuthClientStore, config authclient.Config, globalConfig global.Config, licensing licensing.Licensing, tokenizer tokenizer.Tokenizer, providerSettings factory.ProviderSettings) authclient.Module {
 	return &module{
-		pkgAuthClient: pkgimplauthclient.NewModule(store),
+		pkgAuthClient: pkgimplauthclient.NewModule(store, config, globalConfig, providerSettings),
 		store:         store,
 		config:        config,
 		licensing:     licensing,
+		tokenizer:     tokenizer,
 	}
 }
 
@@ -43,6 +48,10 @@ func (module *module) ListByClientID(ctx context.Context, clientID string) ([]*a
 	return module.pkgAuthClient.ListByClientID(ctx, clientID)
 }
 
+func (module *module) CreateManaged(ctx context.Context, orgID valuer.UUID) error {
+	return module.pkgAuthClient.CreateManaged(ctx, orgID)
+}
+
 func (module *module) Create(ctx context.Context, orgID valuer.UUID, postable *authtypes.PostableAuthClient) (*authtypes.AuthClient, error) {
 	_, err := module.licensing.GetActive(ctx, orgID)
 	if err != nil {
@@ -54,7 +63,7 @@ func (module *module) Create(ctx context.Context, orgID valuer.UUID, postable *a
 		return nil, err
 	}
 
-	if err := module.store.Create(ctx, client); err != nil {
+	if err := module.store.Create(ctx, authtypes.NewStorableAuthClient(client)); err != nil {
 		return nil, err
 	}
 
@@ -66,7 +75,7 @@ func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.U
 		return errors.New(errors.TypeLicenseUnavailable, errors.CodeLicenseUnavailable, "a valid license is not available").WithAdditional("this feature requires a valid license").WithAdditional(err.Error())
 	}
 
-	client, err := module.store.Get(ctx, orgID, id)
+	client, err := module.pkgAuthClient.Get(ctx, orgID, id)
 	if err != nil {
 		return err
 	}
@@ -75,7 +84,7 @@ func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.U
 		return err
 	}
 
-	return module.store.Update(ctx, client)
+	return module.store.Update(ctx, authtypes.NewStorableAuthClient(client))
 }
 
 func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
@@ -83,12 +92,16 @@ func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.U
 		return errors.New(errors.TypeLicenseUnavailable, errors.CodeLicenseUnavailable, "a valid license is not available").WithAdditional("this feature requires a valid license").WithAdditional(err.Error())
 	}
 
-	client, err := module.store.Get(ctx, orgID, id)
+	client, err := module.pkgAuthClient.Get(ctx, orgID, id)
 	if err != nil {
 		return err
 	}
 
 	if err := client.ErrIfManaged(); err != nil {
+		return err
+	}
+
+	if err := module.tokenizer.DeleteTokensByAuthClientID(ctx, id); err != nil {
 		return err
 	}
 

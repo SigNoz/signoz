@@ -18,6 +18,8 @@ const config: Config.InitialOptions = {
 		// The icon glob module uses `import.meta.glob` (Vite-only); jest can't parse
 		// it, so redirect any import of it to a stub.
 		'(^|/)iconAssets$': '<rootDir>/__mocks__/iconAssetsMock.ts',
+		// The flame graph's layout worker is built from `import.meta.url` (Vite-only).
+		'(^|/)createLayoutWorker$': '<rootDir>/__mocks__/createLayoutWorkerMock.ts',
 		'^@/(.*)$': '<rootDir>/src/$1',
 		'\\.(css|scss)$': '<rootDir>/__mocks__/cssMock.ts',
 		'\\.module\\.mjs$': '<rootDir>/__mocks__/cssMock.ts',
@@ -44,6 +46,7 @@ const config: Config.InitialOptions = {
 	testMatch: [
 		'<rootDir>/src/**/*?(*.)(test).(ts|js)?(x)',
 		'<rootDir>/vite-plugins/**/*.test.ts',
+		'<rootDir>/scripts/**/*.test.ts',
 	],
 	preset: 'ts-jest/presets/js-with-ts-esm',
 	transform: {

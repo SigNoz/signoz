@@ -1,6 +1,7 @@
 import { GatewaytypesGettableIngestionKeysDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
 import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
+import { deserialize } from 'lib/compositeQuery/serializer';
 import { rest, server } from 'mocks-server/server';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 
@@ -128,19 +129,19 @@ describe('MultiIngestionSettings Page', () => {
 		expect(thresholds[0].thresholdValue).toBe(1000);
 		expect(thresholds[0].unit).toBe('{count}');
 
-		const compositeQuery = JSON.parse(
-			urlParams.get(QueryParams.compositeQuery) || '{}',
-		);
-		expect(compositeQuery.unit).toBe('{count}');
-		expect(compositeQuery.builder.queryData).toBeDefined();
-
-		const firstQueryData = compositeQuery.builder.queryData[0];
-		expect(firstQueryData.filter.expression).toContain(
-			"signoz.workspace.key.id='k1'",
-		);
-		expect(firstQueryData.aggregations[0].metricName).toBe(
-			'signoz.meter.metric.datapoint.count',
-		);
+		expect(deserialize(urlParams)).toMatchObject({
+			unit: '{count}',
+			builder: {
+				queryData: [
+					{
+						filter: {
+							expression: expect.stringContaining("signoz.workspace.key.id='k1'"),
+						},
+						aggregations: [{ metricName: 'signoz.meter.metric.datapoint.count' }],
+					},
+				],
+			},
+		});
 
 		expect(urlParams.get(QueryParams.yAxisUnit)).toBe('{count}');
 		expect(urlParams.get(QueryParams.ruleName)).toContain('metrics');
@@ -207,18 +208,19 @@ describe('MultiIngestionSettings Page', () => {
 		expect(thresholds[0].thresholdValue).toBe(400);
 		expect(thresholds[0].unit).toBe('GiBy');
 
-		const compositeQuery = JSON.parse(
-			urlParams.get(QueryParams.compositeQuery) || '{}',
-		);
-		expect(compositeQuery.unit).toBe('bytes');
-
-		const firstQueryData = compositeQuery.builder.queryData[0];
-		expect(firstQueryData.filter.expression).toContain(
-			"signoz.workspace.key.id='k2'",
-		);
-		expect(firstQueryData.aggregations[0].metricName).toBe(
-			'signoz.meter.log.size',
-		);
+		expect(deserialize(urlParams)).toMatchObject({
+			unit: 'bytes',
+			builder: {
+				queryData: [
+					{
+						filter: {
+							expression: expect.stringContaining("signoz.workspace.key.id='k2'"),
+						},
+						aggregations: [{ metricName: 'signoz.meter.log.size' }],
+					},
+				],
+			},
+		});
 
 		expect(urlParams.get(QueryParams.yAxisUnit)).toBe('bytes');
 		expect(urlParams.get(QueryParams.ruleName)).toContain('logs');

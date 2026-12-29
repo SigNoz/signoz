@@ -2,6 +2,7 @@ import { Button } from '@signozhq/ui/button';
 import { toast } from '@signozhq/ui/toast';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
+import { deserialize } from 'lib/compositeQuery/serializer';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
@@ -261,9 +262,9 @@ describe('SavedViewsHeader saving', () => {
 					JSON.stringify('view-new'),
 				),
 			);
-			expect(
-				decodeURIComponent(urlParam(history, QueryParams.compositeQuery) ?? ''),
-			).not.toContain('unstaged');
+			const saved = deserialize(new URLSearchParams(history.location.search));
+			expect(saved).not.toBeNull();
+			expect(JSON.stringify(saved)).not.toContain('unstaged');
 		});
 
 		it('cancel closes the modal without saving', async () => {

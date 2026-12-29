@@ -6,11 +6,16 @@
 import { rest } from 'msw';
 import set from 'api/browser/localstorage/set';
 import {
+	SavedviewtypesSourceDTO,
 	TelemetrytypesFieldContextDTO,
 	TelemetrytypesSignalDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
+import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
 import ROUTES from 'constants/routes';
 import type { QueryRangeRequestV5 } from 'types/api/v5/queryRange';
 
@@ -21,6 +26,11 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import {
+	savedViewLinkControl,
+	savedViewLinkHandler,
+	savedViewLinkRoute,
+} from '@/storybook/msw/__story_mockdata__/savedViewLink';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import {
 	fieldKeysResponse,
@@ -107,12 +117,7 @@ const meterRoute = ({ tab, metric, timeRange }: RouteValues): string => {
 	const params = new URLSearchParams(meterTimeWindow(timeRange).search);
 
 	if (tab === 'explorer') {
-		// Encoded the way `redirectWithQueryBuilderData` writes it, so the param
-		// survives the extra decode the query builder does when reading it back.
-		params.set(
-			QueryParams.compositeQuery,
-			encodeURIComponent(JSON.stringify(meterExplorerQuery(metric))),
-		);
+		applySerializedParams(serialize(meterExplorerQuery(metric)), params);
 		params.set(QueryParams.yAxisUnit, meterVolumeUnit(metric));
 
 		return `${ROUTES.METER_EXPLORER}?${params.toString()}`;
@@ -131,6 +136,7 @@ const meterSpecOf = (body: QueryRangeRequestV5): MeterQuerySpec =>
 
 export const meterMocks = defineStoryMocks({
 	controls: {
+		savedViewLink: savedViewLinkControl,
 		tab: choiceControl<MeterTab>('Tab', {
 			group: VIEW,
 			description:
@@ -180,6 +186,7 @@ export const meterMocks = defineStoryMocks({
 		}),
 	},
 	handlers: (values, response) => [
+		savedViewLinkHandler(values.savedViewLink, SavedviewtypesSourceDTO.meter),
 		rest.post(
 			'http://localhost/api/v5/query_range',
 			response.json(async (req) => {
@@ -247,7 +254,7 @@ export const meterMocks = defineStoryMocks({
 		const { minTime, maxTime, selectedTime } = meterTimeWindow(values.timeRange);
 
 		return {
-			route: meterRoute(values),
+			route: savedViewLinkRoute(meterRoute(values), values.savedViewLink),
 			// The breakdown reads the window off the store rather than the picker, so
 			// the range the widgets ask for is the seeded one, not the reducer's
 			// default for `/iframe.html`.

@@ -4,6 +4,11 @@ export default {
 	data: {
 		resources: [
 			{
+				kind: 'audit-logs-field',
+				type: 'metaresource',
+				allowedVerbs: ['list', 'read', 'update'],
+			},
+			{
 				kind: 'auth-domain',
 				type: 'metaresource',
 				allowedVerbs: [
@@ -63,6 +68,29 @@ export default {
 				kind: 'license',
 				type: 'metaresource',
 				allowedVerbs: ['create', 'delete', 'list', 'read', 'update'],
+			},
+			{
+				kind: 'logs-field',
+				type: 'metaresource',
+				allowedVerbs: [
+					'attach',
+					'create',
+					'delete',
+					'detach',
+					'list',
+					'read',
+					'update',
+				],
+			},
+			{
+				kind: 'meter-metrics-field',
+				type: 'metaresource',
+				allowedVerbs: ['list', 'read', 'update'],
+			},
+			{
+				kind: 'metrics-field',
+				type: 'metaresource',
+				allowedVerbs: ['list', 'read', 'update'],
 			},
 			{
 				kind: 'notification-channel',
@@ -130,6 +158,19 @@ export default {
 				kind: 'subscription',
 				type: 'metaresource',
 				allowedVerbs: ['create', 'delete', 'list', 'read', 'update'],
+			},
+			{
+				kind: 'traces-field',
+				type: 'metaresource',
+				allowedVerbs: [
+					'attach',
+					'create',
+					'delete',
+					'detach',
+					'list',
+					'read',
+					'update',
+				],
 			},
 			{
 				kind: 'organization',

@@ -6,6 +6,7 @@ from fixtures import types
 
 AUTH_CLIENT_BASE = "/api/v1/auth_clients"
 AUTH_CLIENT_DOMAIN = "signozauthclient.integration"
+MCP_URL = "https://mcp.example.com/mcp"
 
 
 def create_auth_client(

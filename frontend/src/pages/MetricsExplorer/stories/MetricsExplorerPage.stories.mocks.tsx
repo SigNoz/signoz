@@ -10,6 +10,10 @@ import type {
 } from 'api/generated/services/sigNoz.schemas';
 import { FeatureKeys } from 'constants/features';
 import { QueryParams } from 'constants/query';
+import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { getMetricDetailsQuery } from 'container/MetricsExplorer/MetricDetails/utils';
@@ -33,6 +37,12 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	savedViewLinkControl,
+	savedViewLinkHandler,
+	savedViewLinkRoute,
+} from '@/storybook/msw/__story_mockdata__/savedViewLink';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import { dashboardsForUserResponse } from '@/storybook/msw/__story_mockdata__/dashboards';
 import { getToastText } from '@/storybook/play/toastText';
@@ -178,10 +188,7 @@ const metricsRoute = ({
 	});
 
 	if (tab === 'explorer') {
-		params.set(
-			QueryParams.compositeQuery,
-			JSON.stringify(explorerQuery(explorerMetrics)),
-		);
+		applySerializedParams(serialize(explorerQuery(explorerMetrics)), params);
 		params.set(QueryParams.panelTypes, JSON.stringify(PANEL_TYPES.TIME_SERIES));
 
 		return `${ROUTES.METRICS_EXPLORER_EXPLORER}?${params.toString()}`;
@@ -258,6 +265,7 @@ const chartSeries = (
 
 export const metricsMocks = defineStoryMocks({
 	controls: {
+		savedViewLink: savedViewLinkControl,
 		tab: choiceControl<MetricsTab>('Tab', {
 			group: VIEW,
 			description:
@@ -365,6 +373,7 @@ export const metricsMocks = defineStoryMocks({
 		}),
 	},
 	handlers: (values, response) => [
+		savedViewLinkHandler(values.savedViewLink, SavedviewtypesSourceDTO.metrics),
 		rest.post(
 			'http://localhost/api/v2/metrics/stats',
 			response.json(async (req) => {
@@ -530,7 +539,7 @@ export const metricsMocks = defineStoryMocks({
 		),
 	],
 	config: (values) => ({
-		route: metricsRoute(values),
+		route: savedViewLinkRoute(metricsRoute(values), values.savedViewLink),
 		reduxState: timeRange(),
 		appContext: {
 			featureFlags: [
