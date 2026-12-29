@@ -9,6 +9,10 @@ import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
 import { USER_PREFERENCES } from 'constants/userPreferences';
+import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
 import { ExplorerViews } from 'pages/LogsExplorer/utils';
 import { spanPercentilesResponse } from 'pages/TraceDetailsV3/stories/__story_mockdata__/traceDetails';
 import { FLAMEGRAPH_SPAN_LIMIT } from 'pages/TraceDetailsV3/TraceFlamegraph/constants';
@@ -107,10 +111,7 @@ const tracesRoute = ({
 				? twoQueriesQuery()
 				: null;
 	if (heatmapQuery) {
-		params.set(
-			QueryParams.compositeQuery,
-			encodeURIComponent(JSON.stringify(heatmapQuery)),
-		);
+		applySerializedParams(serialize(heatmapQuery), params);
 	}
 
 	return `${ROUTES.TRACES_EXPLORER}?${params.toString()}`;
