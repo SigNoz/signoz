@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useCopyToClipboard } from 'react-use';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
@@ -12,6 +12,7 @@ import { useIsDarkMode } from 'hooks/useDarkMode';
 import { BlockRegistry } from '../BlockRegistry';
 
 import styles from './RichCodeBlock.module.scss';
+import { parseBlockData } from './utils';
 
 interface CodeProps {
 	className?: string;
@@ -41,21 +42,18 @@ export default function RichCodeBlock({
 }: CodeProps): JSX.Element {
 	const lang = /language-(\S+)/.exec(className ?? '')?.[1];
 
-	if (lang?.startsWith('ai-')) {
-		const blockType = lang.slice(3); // strip the 'ai-' prefix
-		const BlockComp = BlockRegistry.get(blockType);
+	const BlockComp = lang?.startsWith('ai-')
+		? BlockRegistry.get(lang.slice(3)) // strip the 'ai-' prefix
+		: undefined;
+	const raw = BlockComp ? String(children ?? '').trim() : '';
+	// One object per text, so a block isn't rebuilt on every token streamed after it.
+	const data = useMemo(() => parseBlockData(raw), [raw]);
 
-		if (BlockComp) {
-			const raw = String(children ?? '').trim();
-			try {
-				const parsedData = JSON.parse(raw);
-				return <BlockComp data={parsedData} />;
-			} catch {
-				// Invalid JSON — fall through and render as a code block
-			}
-		}
+	if (BlockComp && data !== undefined) {
+		return <BlockComp data={data} />;
 	}
 
+	// Invalid JSON falls through and renders as a code block
 	return <FencedCode lang={lang}>{children}</FencedCode>;
 }
 

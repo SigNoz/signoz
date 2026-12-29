@@ -11,6 +11,7 @@
 
 import ActionBlock from './ActionBlock';
 import { BlockRegistry } from './BlockRegistry';
+import ChartBlock from './ChartBlock/ChartBlock';
 import ConfirmBlock from './ConfirmBlock';
 import InteractiveQuestion from './InteractiveQuestion';
 
@@ -20,6 +21,7 @@ BlockRegistry.register('question', InteractiveQuestion);
 BlockRegistry.register('confirm', ConfirmBlock);
 // Page-aware action block
 BlockRegistry.register('action', ActionBlock);
+BlockRegistry.register('chart', ChartBlock);
 
 // ─── Public exports ───────────────────────────────────────────────────────────
 

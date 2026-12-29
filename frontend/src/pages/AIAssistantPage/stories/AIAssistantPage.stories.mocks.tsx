@@ -48,6 +48,8 @@ import {
 	chartDashboardResponse,
 	type ChartPanel,
 	chartQueryResponse,
+	QUERY_CHARTS,
+	type QueryChart,
 } from './__story_mockdata__/aiAssistantCharts';
 
 const THREAD = 'AI assistant · thread';
@@ -125,7 +127,7 @@ export const aiAssistantMocks = defineStoryMocks({
 		contents: multiChoiceControl<ThreadPart>('Thread contents', {
 			group: THREAD,
 			description:
-				'What the open thread holds. Each interactive block arrives as its own turn, `contexts` are the picks the opening question was sent with, `one-step` is the last answer working in a single step, `saved-panel` is a dashboard panel Noz queried, drawn in the reply, and `voted` is a rating already on it.',
+				'What the open thread holds. Each interactive block arrives as its own turn, `contexts` are the picks the opening question was sent with, `one-step` is the last answer working in a single step, `saved-panel` is a dashboard panel Noz queried, drawn in the reply, `query-chart` is a chart Noz made from a query it ran, and `voted` is a rating already on it.',
 			options: THREAD_PARTS,
 			value: ANALYSIS,
 		}),
@@ -140,6 +142,13 @@ export const aiAssistantMocks = defineStoryMocks({
 			description:
 				'What the `saved-panel` turn draws. `removed` is a panel deleted from its dashboard since Noz queried it.',
 			options: CHART_PANELS,
+			value: 'line',
+		}),
+		queryChart: choiceControl<QueryChart>('Query chart', {
+			group: THREAD,
+			description:
+				'What the `query-chart` turn asks for. `invalid` names a chart type SigNoz does not have.',
+			options: QUERY_CHARTS,
 			value: 'line',
 		}),
 		agent: choiceControl<AgentState>('Agent', {
@@ -209,7 +218,12 @@ export const aiAssistantMocks = defineStoryMocks({
 					false,
 				).threads.find((thread) => thread.threadId === threadId);
 				return {
-					...threadDetailResponse(values.contents, values.agent, values.approval),
+					...threadDetailResponse(
+						values.contents,
+						values.agent,
+						values.approval,
+						values.queryChart,
+					),
 					threadId,
 					...(listed ? { title: listed.title } : {}),
 				};
