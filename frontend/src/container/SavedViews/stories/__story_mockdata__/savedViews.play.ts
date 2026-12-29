@@ -25,7 +25,12 @@ import {
 	type SavedViewsArgs,
 	UNTIL_LOADED,
 } from '../SavedViews.stories.mocks';
-import { OPEN_VIEW_ERRORS, unreadableViewId, WRITE_ERRORS } from './savedViews';
+import {
+	OPEN_VIEW_ERRORS,
+	openViewId,
+	unreadableViewId,
+	WRITE_ERRORS,
+} from './savedViews';
 
 interface PlayContext {
 	canvasElement: HTMLElement;
@@ -129,9 +134,9 @@ export const copyFirstViewLink = async ({
 
 	const row = await firstRow(canvasElement);
 	const id = viewIdOf(row);
-	// The first row is the view `unsaved-changes` opens.
 	const isDirty =
 		args.openView === 'unsaved-changes' &&
+		id === openViewId(args.source, args.openView) &&
 		args.dataState === 'loaded' &&
 		args.authzState === 'loaded' &&
 		!args.viewPending &&
