@@ -26,6 +26,10 @@ export const templateDeleteChecks = (id: string): BrandedPermission[] => [
 
 export const TEMPLATE_SEARCH_KEY = 'search';
 
+export const TEMPLATES_TABLE_QUERY_PARAMS = {
+	orderBy: 'orderBy',
+} as const;
+
 export const NOTIFICATION_TEMPLATES_LIST_ROUTE = `${ROUTES.LIST_ALL_ALERT}?tab=${AlertListTabs.CONFIGURATION}&subTab=${AlertListSubTabs.NOTIFICATION_TEMPLATES}`;
 
 export const SIGNAL_LABEL: Record<RuletypesAlertTypeDTO, string> = {

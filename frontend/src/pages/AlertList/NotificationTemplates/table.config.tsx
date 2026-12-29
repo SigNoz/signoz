@@ -10,8 +10,42 @@ import { SIGNAL_LABEL } from './constants';
 import styles from './table.module.scss';
 import type { NotificationTemplate } from './types';
 
+type FormatTimestamp = (date: string, format: string) => string;
+
+/** Relative time, with the exact one in the cell's tooltip. */
+const timeColumn = (
+	key: 'createdAt' | 'updatedAt',
+	header: string,
+	formatTimezoneAdjustedTimestamp: FormatTimestamp,
+): TableColumnDef<NotificationTemplate> => ({
+	id: key,
+	header,
+	accessorKey: key,
+	width: { default: '130px', min: '110px' },
+	defaultVisibility: false,
+	enableSort: true,
+	enableResize: true,
+	enableMove: false,
+	cell: ({ row }): JSX.Element => (
+		<TanStackTable.HoverTooltip
+			rowId={row.id}
+			title={
+				row[key] &&
+				formatTimezoneAdjustedTimestamp(row[key], DATE_TIME_FORMATS.DASH_DATETIME)
+			}
+		>
+			<span
+				className={styles.timeText}
+				data-testid={`template-row-${row.id}-${key}`}
+			>
+				{row[key] ? toRelativeTime(row[key]) : '-'}
+			</span>
+		</TanStackTable.HoverTooltip>
+	),
+});
+
 export function getTemplateColumns(
-	formatTimezoneAdjustedTimestamp: (date: string, format: string) => string,
+	formatTimezoneAdjustedTimestamp: FormatTimestamp,
 	onDelete: (template: NotificationTemplate) => void,
 ): TableColumnDef<NotificationTemplate>[] {
 	return [
@@ -20,7 +54,7 @@ export function getTemplateColumns(
 			header: 'Name',
 			accessorKey: 'name',
 			width: { default: '100%', min: '260px' },
-			enableSort: false,
+			enableSort: true,
 			enableResize: true,
 			enableRemove: false,
 			enableMove: false,
@@ -34,6 +68,7 @@ export function getTemplateColumns(
 					</TanStackTable.Text>
 					{row.isDefault && (
 						<Badge
+							textTransform="none"
 							variant="outlined"
 							color="primary"
 							testId={`template-row-${row.id}-default`}
@@ -43,6 +78,7 @@ export function getTemplateColumns(
 					)}
 					{row.type === 'managed' && (
 						<Badge
+							textTransform="none"
 							variant="outlined"
 							color="secondary"
 							testId={`template-row-${row.id}-managed`}
@@ -89,6 +125,7 @@ export function getTemplateColumns(
 			header: 'Created By',
 			accessorKey: 'createdBy',
 			width: { default: '160px', min: '120px' },
+			defaultVisibility: false,
 			enableSort: false,
 			enableResize: true,
 			enableMove: false,
@@ -101,31 +138,8 @@ export function getTemplateColumns(
 				</TanStackTable.Text>
 			),
 		},
-		{
-			id: 'createdAt',
-			header: 'Created At',
-			accessorKey: 'createdAt',
-			width: { default: '130px', min: '110px' },
-			enableSort: false,
-			enableResize: true,
-			enableMove: false,
-			cell: ({ row }): JSX.Element => (
-				<TanStackTable.HoverTooltip
-					rowId={row.id}
-					title={
-						row.createdAt &&
-						formatTimezoneAdjustedTimestamp(
-							row.createdAt,
-							DATE_TIME_FORMATS.DASH_DATETIME,
-						)
-					}
-				>
-					<span className={styles.timeText}>
-						{row.createdAt ? toRelativeTime(row.createdAt) : '-'}
-					</span>
-				</TanStackTable.HoverTooltip>
-			),
-		},
+		timeColumn('createdAt', 'Created At', formatTimezoneAdjustedTimestamp),
+		timeColumn('updatedAt', 'Updated At', formatTimezoneAdjustedTimestamp),
 		{
 			id: 'actions',
 			header: (): JSX.Element => (
