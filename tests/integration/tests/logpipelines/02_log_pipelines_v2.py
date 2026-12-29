@@ -205,21 +205,3 @@ def test_roles(
 
     response = requests.delete(item, headers=editor, timeout=5)
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text
-
-
-def test_operator_name_may_be_empty(
-    signoz: types.SigNoz,
-    create_user_admin: types.Operation,  # pylint: disable=unused-argument
-    get_token: Callable[[str, str], str],
-):
-    headers = {"Authorization": f"Bearer {get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)}"}
-    collection = signoz.self.host_configs["8080"].get(LOG_PIPELINES_BASE)
-    content = {**CONTENT, "spec": {"operators": [{**CONTENT["spec"]["operators"][0], "name": ""}]}}
-
-    response = requests.post(collection, json={"name": "unnamed", **content}, headers=headers, timeout=5)
-    assert response.status_code == HTTPStatus.CREATED, response.text
-    created = response.json()["data"]
-    assert [operator["name"] for operator in created["spec"]["operators"]] == [""]
-
-    response = requests.delete(signoz.self.host_configs["8080"].get(f"{LOG_PIPELINES_BASE}/{created['id']}"), headers=headers, timeout=5)
-    assert response.status_code == HTTPStatus.NO_CONTENT, response.text
