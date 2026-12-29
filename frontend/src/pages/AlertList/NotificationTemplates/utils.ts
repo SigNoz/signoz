@@ -44,7 +44,7 @@ export const templateErrorMessage = (error: unknown): string =>
 
 export const templateIdFromPath = (pathname: string): string =>
 	matchRoute<'templateId'>(pathname, ROUTES.NOTIFICATION_TEMPLATES_EDIT)?.params
-		?.templateId ?? '';
+		.templateId ?? '';
 
 export const templateIdFromRoute = (router: {
 	matchPath: <T extends Record<string, string>>(path: string) => T | null;
