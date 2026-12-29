@@ -26,13 +26,6 @@ type RouterStanza struct {
 	Default    string        `yaml:"default,omitempty"`
 }
 
-// FromToStanza is a move or a copy operator.
-type FromToStanza struct {
-	StanzaBase `yaml:",inline"`
-	From       string `yaml:"from,omitempty"`
-	To         string `yaml:"to,omitempty"`
-}
-
 type StanzaParseFrom struct {
 	ParseFrom string `yaml:"parse_from"`
 }

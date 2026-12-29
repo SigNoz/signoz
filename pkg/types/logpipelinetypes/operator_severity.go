@@ -29,7 +29,7 @@ type SeveritySpec struct {
 	OverwriteText bool                             `json:"overwriteText" required:"true" description:"Replaces severity_text with the mapped level."`
 }
 
-type SeverityParserStanza struct {
+type SeverityStanza struct {
 	StanzaBase    `yaml:",inline"`
 	ParseFrom     string              `yaml:"parse_from,omitempty"`
 	Mapping       map[string][]string `yaml:"mapping,omitempty"`
@@ -71,7 +71,7 @@ func (spec SeveritySpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
 		mapping = spec.Mapping
 	}
 
-	return []StanzaOperator{&SeverityParserStanza{
+	return []StanzaOperator{&SeverityStanza{
 		StanzaBase:    StanzaBase{Type: "severity_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
 		ParseFrom:     stanzaField(spec.ParseFrom),
 		Mapping:       mapping,

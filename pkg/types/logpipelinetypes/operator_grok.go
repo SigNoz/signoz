@@ -15,7 +15,7 @@ type GrokSpec struct {
 	ParseTo   telemetrytypes.TelemetryFieldKey `json:"parseTo" required:"true" description:"The field the captures are written under; with an empty name, the whole context."`
 }
 
-type GrokParserStanza struct {
+type GrokStanza struct {
 	StanzaBase `yaml:",inline"`
 	ParseTo    string `yaml:"parse_to,omitempty"`
 	Pattern    string `yaml:"pattern,omitempty"`
@@ -58,7 +58,7 @@ func (GrokPattern) PrepareJSONSchema(schema *jsonschema.Schema) error {
 }
 
 func (spec GrokSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
-	return []StanzaOperator{&GrokParserStanza{
+	return []StanzaOperator{&GrokStanza{
 		StanzaBase: StanzaBase{Type: "grok_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
 		Pattern:    string(spec.Pattern),
 		ParseFrom:  stanzaField(spec.ParseFrom),

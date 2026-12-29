@@ -10,6 +10,12 @@ type MoveSpec struct {
 	To   telemetrytypes.TelemetryFieldKey `json:"to" required:"true" description:"The field to move it to."`
 }
 
+type MoveStanza struct {
+	StanzaBase `yaml:",inline"`
+	From       string `yaml:"from,omitempty"`
+	To         string `yaml:"to,omitempty"`
+}
+
 func (spec MoveSpec) Validate() error {
 	if err := validateField("from", spec.From); err != nil {
 		return err
@@ -19,7 +25,7 @@ func (spec MoveSpec) Validate() error {
 }
 
 func (spec MoveSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
-	return []StanzaOperator{&FromToStanza{StanzaBase: StanzaBase{Type: "move", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, From: stanzaField(spec.From), To: stanzaField(spec.To)}}, nil
+	return []StanzaOperator{&MoveStanza{StanzaBase: StanzaBase{Type: "move", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, From: stanzaField(spec.From), To: stanzaField(spec.To)}}, nil
 }
 
 type operatorMove struct {

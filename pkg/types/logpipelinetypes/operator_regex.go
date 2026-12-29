@@ -17,7 +17,7 @@ type RegexSpec struct {
 	ParseTo   telemetrytypes.TelemetryFieldKey `json:"parseTo" required:"true" description:"The field the captures are written under; with an empty name, the whole context."`
 }
 
-type RegexParserStanza struct {
+type RegexStanza struct {
 	StanzaBase `yaml:",inline"`
 	ParseTo    string `yaml:"parse_to,omitempty"`
 	Regex      string `yaml:"regex,omitempty"`
@@ -59,7 +59,7 @@ func (Regex) PrepareJSONSchema(schema *jsonschema.Schema) error {
 }
 
 func (spec RegexSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
-	return []StanzaOperator{&RegexParserStanza{
+	return []StanzaOperator{&RegexStanza{
 		StanzaBase: StanzaBase{Type: "regex_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
 		Regex:      string(spec.Regex),
 		ParseFrom:  stanzaField(spec.ParseFrom),

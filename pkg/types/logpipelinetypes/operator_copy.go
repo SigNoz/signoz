@@ -10,6 +10,12 @@ type CopySpec struct {
 	To   telemetrytypes.TelemetryFieldKey `json:"to" required:"true" description:"The field to copy it to."`
 }
 
+type CopyStanza struct {
+	StanzaBase `yaml:",inline"`
+	From       string `yaml:"from,omitempty"`
+	To         string `yaml:"to,omitempty"`
+}
+
 func (spec CopySpec) Validate() error {
 	if err := validateField("from", spec.From); err != nil {
 		return err
@@ -19,7 +25,7 @@ func (spec CopySpec) Validate() error {
 }
 
 func (spec CopySpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
-	return []StanzaOperator{&FromToStanza{StanzaBase: StanzaBase{Type: "copy", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, From: stanzaField(spec.From), To: stanzaField(spec.To)}}, nil
+	return []StanzaOperator{&CopyStanza{StanzaBase: StanzaBase{Type: "copy", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, From: stanzaField(spec.From), To: stanzaField(spec.To)}}, nil
 }
 
 type operatorCopy struct {

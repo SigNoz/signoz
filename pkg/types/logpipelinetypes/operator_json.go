@@ -36,7 +36,7 @@ type JSONSpec struct {
 	Mapping          JSONMapping                      `json:"mapping" required:"true" description:"Well-known fields (host, service, environment, severity, trace_id, span_id, trace_flags, message) and the JSON keys they are read from, in priority order."`
 }
 
-type JSONParserStanza struct {
+type JSONStanza struct {
 	StanzaBase         `yaml:",inline"`
 	ParseTo            string `yaml:"parse_to,omitempty"`
 	ParseFrom          string `yaml:"parse_from,omitempty"`
@@ -80,7 +80,7 @@ func (mapping JSONMapping) Validate() error {
 
 func (spec JSONSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
 	parseTo := stanzaField(spec.ParseTo)
-	parser := &JSONParserStanza{
+	parser := &JSONStanza{
 		StanzaBase:       StanzaBase{Type: "json_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
 		ParseFrom:        stanzaField(spec.ParseFrom),
 		ParseTo:          parseTo,
@@ -104,7 +104,7 @@ func (spec JSONSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
 			switch mappingKey {
 			case "trace_id", "span_id", "trace_flags":
 				base.Type = "trace_parser"
-				parser := &TraceParserStanza{StanzaBase: base}
+				parser := &TraceStanza{StanzaBase: base}
 				switch mappingKey {
 				case "trace_id":
 					parser.TraceID = &StanzaParseFrom{ParseFrom: from}
@@ -116,10 +116,10 @@ func (spec JSONSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
 				mapped = parser
 			case "severity":
 				base.Type = "severity_parser"
-				mapped = &SeverityParserStanza{StanzaBase: base, ParseFrom: from, Mapping: DefaultSeverityMapping}
+				mapped = &SeverityStanza{StanzaBase: base, ParseFrom: from, Mapping: DefaultSeverityMapping}
 			default:
 				base.Type = "move"
-				mapped = &FromToStanza{StanzaBase: base, From: from, To: jsonMappingTargets[mappingKey]}
+				mapped = &MoveStanza{StanzaBase: base, From: from, To: jsonMappingTargets[mappingKey]}
 			}
 
 			operators = append(operators, mapped)

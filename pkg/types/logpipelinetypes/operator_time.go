@@ -23,7 +23,7 @@ type TimeSpec struct {
 	Layout     TimeLayout                       `json:"layout" required:"true" description:"For epoch, the unit: s, ms, us, ns, s.ms, s.us or s.ns. For strptime, a format like %Y-%m-%dT%H:%M:%S%z."`
 }
 
-type TimeParserStanza struct {
+type TimeStanza struct {
 	StanzaBase `yaml:",inline"`
 	ParseFrom  string `yaml:"parse_from,omitempty"`
 	Layout     string `yaml:"layout,omitempty"`
@@ -86,7 +86,7 @@ func (layout TimeLayout) Validate(layoutType TimeLayoutType) error {
 }
 
 func (spec TimeSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
-	return []StanzaOperator{&TimeParserStanza{
+	return []StanzaOperator{&TimeStanza{
 		StanzaBase: StanzaBase{Type: "time_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
 		ParseFrom:  stanzaField(spec.ParseFrom),
 		LayoutType: spec.LayoutType.StringValue(),
