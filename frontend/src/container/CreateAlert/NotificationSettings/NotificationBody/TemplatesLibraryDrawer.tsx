@@ -1,6 +1,6 @@
 import { useListNotificationTemplates } from 'api/generated/services/notificationtemplates';
 import { useMemo, useState } from 'react';
-import { ArrowUpRight, CircleAlert, Search } from '@signozhq/icons';
+import { CircleAlert, Search, SquareArrowOutUpRight } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Callout } from '@signozhq/ui/callout';
 import { Drawer } from '@signozhq/ui/drawer';
@@ -99,10 +99,10 @@ function TemplatesLibraryDrawer({
 						/>
 					</div>
 					<Button
-						variant="outlined"
-						color="secondary"
+						variant="solid"
+						color="primary"
 						size="md"
-						suffix={<ArrowUpRight size={14} />}
+						suffix={<SquareArrowOutUpRight size={14} />}
 						onClick={openTemplatesList}
 						testId="template-library-manage"
 					>
