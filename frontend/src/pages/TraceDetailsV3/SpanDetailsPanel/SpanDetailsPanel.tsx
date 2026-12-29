@@ -14,9 +14,14 @@ import {
 	initialQueryState,
 } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
+import { BOTTOM_STRIP_HEIGHT } from 'container/BottomStrip';
 import InfraMetrics from 'container/LogDetailedView/InfraMetrics/InfraMetrics';
 import { getEmptyLogsListConfig } from 'container/LogsExplorerList/utils';
 import dayjs from 'dayjs';
+import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
 import {
 	TraceDetailEventKeys,
 	TraceDetailEvents,
@@ -34,6 +39,7 @@ import { getLeafKeyFromPath } from 'periscope/components/PrettyView/utils';
 import { useMeasure } from 'react-use';
 import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
+import { EQueryType } from 'types/common/dashboard';
 import { DataSource, LogsAggregatorOperator } from 'types/common/queryBuilder';
 import { openInNewTab } from 'utils/navigation';
 
@@ -263,7 +269,7 @@ const SpanDetailsContent = memo(function SpanDetailsContent({
 
 		const compositeQuery = {
 			...initialQueryState,
-			queryType: 'builder',
+			queryType: EQueryType.QUERY_BUILDER,
 			builder: {
 				...initialQueryState.builder,
 				queryData: [
@@ -277,7 +283,7 @@ const SpanDetailsContent = memo(function SpanDetailsContent({
 		};
 
 		const searchParams = new URLSearchParams();
-		searchParams.set(QueryParams.compositeQuery, JSON.stringify(compositeQuery));
+		applySerializedParams(serialize(compositeQuery), searchParams);
 		searchParams.set(QueryParams.startTime, startTimeMs.toString());
 		searchParams.set(QueryParams.endTime, endTimeMs.toString());
 
@@ -485,7 +491,7 @@ function SpanDetailsPanel({
 	const PANEL_WIDTH = SPAN_DETAILS_PANEL_MIN_WIDTH;
 	const PANEL_MARGIN_RIGHT = 20;
 	const PANEL_MARGIN_TOP = 50;
-	const PANEL_MARGIN_BOTTOM = 25;
+	const PANEL_MARGIN_BOTTOM = BOTTOM_STRIP_HEIGHT + 1;
 
 	const spanContent = selectedSpan ? (
 		<SpanDetailsContent
