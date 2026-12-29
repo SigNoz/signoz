@@ -9,12 +9,11 @@ import (
 )
 
 type module struct {
-	store          logpipelinetypes.Store
-	compileContext logpipelinetypes.CompileContext
+	store logpipelinetypes.Store
 }
 
-func NewModule(store logpipelinetypes.Store, compileContext logpipelinetypes.CompileContext) logpipeline.Module {
-	return &module{store: store, compileContext: compileContext}
+func NewModule(store logpipelinetypes.Store) logpipeline.Module {
+	return &module{store: store}
 }
 
 func (module *module) Collect(ctx context.Context, orgID valuer.UUID) (map[string]any, error) {
@@ -49,7 +48,7 @@ func (module *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID
 
 func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy string, postable *logpipelinetypes.PostableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
 	pipeline := logpipelinetypes.NewLogPipeline(orgID, createdBy, postable)
-	config, err := logpipelinetypes.NewCollectorConfig([]*logpipelinetypes.LogPipeline{pipeline}, module.compileContext)
+	config, err := logpipelinetypes.NewCollectorConfig([]*logpipelinetypes.LogPipeline{pipeline})
 	if err != nil {
 		return nil, err
 	}
@@ -74,7 +73,7 @@ func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.U
 	// The name is not updatable, and the compiled operator ids come from it.
 	pipeline.Name = stored.Name
 
-	config, err := logpipelinetypes.NewCollectorConfig([]*logpipelinetypes.LogPipeline{pipeline}, module.compileContext)
+	config, err := logpipelinetypes.NewCollectorConfig([]*logpipelinetypes.LogPipeline{pipeline})
 	if err != nil {
 		return nil, err
 	}

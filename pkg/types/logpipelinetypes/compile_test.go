@@ -9,8 +9,6 @@ import (
 )
 
 func TestOperatorSpecCompile(t *testing.T) {
-	compileContext := CompileContext{MaxFlatteningDepth: 2}
-
 	testCases := []struct {
 		name     string
 		operator Operator
@@ -33,7 +31,7 @@ func TestOperatorSpecCompile(t *testing.T) {
 			name:     "JSON_Flattening",
 			operator: operatorJSON{},
 			spec:     `{"parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}, "enableFlattening": true, "enablePaths": true, "pathPrefix": "p", "mapping": {}}`,
-			expected: []StanzaOperator{&StanzaJSONParser{StanzaBase: StanzaBase{Type: "json_parser", ID: "op", OnError: "send_quiet"}, ParseFrom: "body", ParseTo: "attributes", EnableFlattening: true, MaxFlatteningDepth: 2, EnablePaths: true, PathPrefix: "p"}},
+			expected: []StanzaOperator{&StanzaJSONParser{StanzaBase: StanzaBase{Type: "json_parser", ID: "op", OnError: "send_quiet"}, ParseFrom: "body", ParseTo: "attributes", EnableFlattening: true, MaxFlatteningDepth: 1, EnablePaths: true, PathPrefix: "p"}},
 		},
 		{
 			name:     "JSON_Mapping",
@@ -110,7 +108,7 @@ func TestOperatorSpecCompile(t *testing.T) {
 			require.NoError(t, json.Unmarshal([]byte(testCase.spec), spec))
 			require.NoError(t, spec.Validate())
 
-			compiled, err := spec.Compile("op", compileContext)
+			compiled, err := spec.Compile("op")
 			require.NoError(t, err)
 			assert.Equal(t, testCase.expected, compiled)
 		})
@@ -158,7 +156,7 @@ func TestLogPipelineCompile(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			pipeline := &LogPipeline{Name: "checkout", Filter: testCase.filter, Spec: LogPipelineSpec{Operators: testCase.operators}}
 
-			compiled, err := pipeline.Compile(CompileContext{})
+			compiled, err := pipeline.Compile()
 			if testCase.errMsg != "" {
 				assert.EqualError(t, err, testCase.errMsg)
 				return

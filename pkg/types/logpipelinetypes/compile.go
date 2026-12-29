@@ -13,14 +13,9 @@ const (
 	noopOperatorID   = "noop"
 )
 
-type CompileContext struct {
-	// MaxFlatteningDepth bounds json_parser flattening.
-	MaxFlatteningDepth int
-}
-
 // Compile returns the stanza operators of the pipeline, or nil when none of its
 // operators is enabled. It compiles the pipeline whatever its state.
-func (pipeline *LogPipeline) Compile(compileContext CompileContext) ([]StanzaOperator, error) {
+func (pipeline *LogPipeline) Compile() ([]StanzaOperator, error) {
 	if err := validateFilter(pipeline.Filter); err != nil {
 		return nil, err
 	}
@@ -38,7 +33,7 @@ func (pipeline *LogPipeline) Compile(compileContext CompileContext) ([]StanzaOpe
 
 		// The position keeps the ids of operators of one kind apart.
 		id := fmt.Sprintf("%s-%d-%s", pipeline.Name, idx, operator.Config.Kind.StringValue())
-		compiled, err := spec.Compile(id, compileContext)
+		compiled, err := spec.Compile(id)
 		if err != nil {
 			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].config.spec.%s", idx, err.Error())
 		}

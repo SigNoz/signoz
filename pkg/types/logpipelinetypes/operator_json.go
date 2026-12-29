@@ -12,6 +12,9 @@ import (
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
+// maxJSONFlatteningDepth is always sent: the collector reads a missing depth as 0.
+const maxJSONFlatteningDepth = 1
+
 var jsonMappingKeys = []string{"host", "service", "environment", "severity", "trace_id", "span_id", "trace_flags", "message"}
 
 var (
@@ -65,7 +68,7 @@ func (mapping JSONMapping) Validate() error {
 	return nil
 }
 
-func (spec JSONSpec) Compile(id string, compileContext CompileContext) ([]StanzaOperator, error) {
+func (spec JSONSpec) Compile(id string) ([]StanzaOperator, error) {
 	parseTo := stanzaField(spec.ParseTo)
 	parser := &StanzaJSONParser{
 		StanzaBase:       StanzaBase{Type: "json_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
@@ -76,7 +79,7 @@ func (spec JSONSpec) Compile(id string, compileContext CompileContext) ([]Stanza
 		PathPrefix:       spec.PathPrefix,
 	}
 	if spec.EnableFlattening {
-		parser.MaxFlatteningDepth = compileContext.MaxFlatteningDepth
+		parser.MaxFlatteningDepth = maxJSONFlatteningDepth
 	}
 
 	operators := []StanzaOperator{parser}

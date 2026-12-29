@@ -36,7 +36,7 @@ func (spec TraceSpec) Validate() error {
 	return nil
 }
 
-func (spec TraceSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
+func (spec TraceSpec) Compile(id string) ([]StanzaOperator, error) {
 	operator := &StanzaTraceParser{StanzaBase: StanzaBase{Type: "trace_parser", ID: id}}
 	if spec.TraceID != nil {
 		operator.TraceID = &StanzaParseFrom{ParseFrom: stanzaField(spec.TraceID.ParseFrom)}

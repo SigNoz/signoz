@@ -27,7 +27,7 @@ func TestCollectorConfigValidate(t *testing.T) {
 		require.NoError(t, json.Unmarshal([]byte(operators), &spec))
 		require.NoError(t, spec.Validate())
 
-		config, err := NewCollectorConfig([]*LogPipeline{{Name: name, State: StateEnabled, Filter: `resource.service.name = 'checkout'`, Spec: spec}}, CompileContext{MaxFlatteningDepth: 1})
+		config, err := NewCollectorConfig([]*LogPipeline{{Name: name, State: StateEnabled, Filter: `resource.service.name = 'checkout'`, Spec: spec}})
 		require.NoError(t, err)
 		return config
 	}
@@ -132,7 +132,7 @@ service:
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			config, err := NewCollectorConfig(testCase.pipelines, CompileContext{})
+			config, err := NewCollectorConfig(testCase.pipelines)
 			if testCase.errMsg != "" {
 				assert.EqualError(t, err, testCase.errMsg)
 				return
@@ -143,7 +143,7 @@ service:
 			require.NoError(t, err)
 			assert.Equal(t, testCase.expected, string(first))
 
-			again, err := NewCollectorConfig(testCase.pipelines, CompileContext{})
+			again, err := NewCollectorConfig(testCase.pipelines)
 			require.NoError(t, err)
 			second, err := again.YAML()
 			require.NoError(t, err)

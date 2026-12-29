@@ -18,7 +18,7 @@ func (spec CopySpec) Validate() error {
 	return validateField("to", spec.To)
 }
 
-func (spec CopySpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
+func (spec CopySpec) Compile(id string) ([]StanzaOperator, error) {
 	return []StanzaOperator{&StanzaFromTo{StanzaBase: StanzaBase{Type: "copy", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, From: stanzaField(spec.From), To: stanzaField(spec.To)}}, nil
 }
 

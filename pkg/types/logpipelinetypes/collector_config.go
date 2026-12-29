@@ -22,11 +22,11 @@ type CollectorConfig struct {
 }
 
 // NewCollectorConfig compiles pipelines, whatever their state, in the order given.
-func NewCollectorConfig(pipelines []*LogPipeline, compileContext CompileContext) (*CollectorConfig, error) {
+func NewCollectorConfig(pipelines []*LogPipeline) (*CollectorConfig, error) {
 	config := &CollectorConfig{Processors: []CollectorProcessor{}}
 
 	for _, pipeline := range pipelines {
-		operators, err := pipeline.Compile(compileContext)
+		operators, err := pipeline.Compile()
 		if err != nil {
 			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "pipeline %q: %s", pipeline.Name, err.Error())
 		}

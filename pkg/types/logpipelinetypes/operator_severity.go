@@ -47,7 +47,7 @@ func (mapping SeverityMapping) Validate() error {
 	return nil
 }
 
-func (spec SeveritySpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
+func (spec SeveritySpec) Compile(id string) ([]StanzaOperator, error) {
 	var mapping map[string][]string
 	if len(spec.Mapping) > 0 {
 		mapping = spec.Mapping
