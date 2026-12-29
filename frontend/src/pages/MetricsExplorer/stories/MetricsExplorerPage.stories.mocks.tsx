@@ -10,6 +10,10 @@ import type {
 } from 'api/generated/services/sigNoz.schemas';
 import { FeatureKeys } from 'constants/features';
 import { QueryParams } from 'constants/query';
+import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { getMetricDetailsQuery } from 'container/MetricsExplorer/MetricDetails/utils';
@@ -178,10 +182,7 @@ const metricsRoute = ({
 	});
 
 	if (tab === 'explorer') {
-		params.set(
-			QueryParams.compositeQuery,
-			JSON.stringify(explorerQuery(explorerMetrics)),
-		);
+		applySerializedParams(serialize(explorerQuery(explorerMetrics)), params);
 		params.set(QueryParams.panelTypes, JSON.stringify(PANEL_TYPES.TIME_SERIES));
 
 		return `${ROUTES.METRICS_EXPLORER_EXPLORER}?${params.toString()}`;
