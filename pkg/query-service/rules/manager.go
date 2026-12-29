@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/querier"
 	"github.com/SigNoz/signoz/pkg/queryparser"
 
@@ -267,7 +268,7 @@ func (m *Manager) initiate(ctx context.Context) error {
 			taskName := fmt.Sprintf("%s-groupname", rec.ID.StringValue())
 			parsedRule := ruletypes.PostableRule{}
 
-			err := json.Unmarshal([]byte(rec.Data), &parsedRule)
+			err := jsonschema.UnmarshalV2(strings.NewReader(rec.Data), &parsedRule)
 			if err != nil {
 				m.logger.InfoContext(ctx, "failed to load rule in json format", "name", taskName)
 				loadErrors = append(loadErrors, err)
@@ -880,7 +881,7 @@ func (m *Manager) ListRuleStates(ctx context.Context) (*ruletypes.GettableRules,
 	for _, s := range storedRules {
 
 		ruleResponse := ruletypes.GettableRule{}
-		err = json.Unmarshal([]byte(s.Data), &ruleResponse)
+		err = jsonschema.UnmarshalV2(strings.NewReader(s.Data), &ruleResponse)
 		if err != nil {
 			m.logger.ErrorContext(ctx, "failed to unmarshal rule from db", slog.String("rule.id", s.ID.StringValue()), errors.Attr(err))
 			continue
@@ -983,7 +984,7 @@ func (m *Manager) GetRule(ctx context.Context, id valuer.UUID) (*ruletypes.Getta
 		return nil, err
 	}
 	r := ruletypes.GettableRule{}
-	err = json.Unmarshal([]byte(s.Data), &r)
+	err = jsonschema.UnmarshalV2(strings.NewReader(s.Data), &r)
 	if err != nil {
 		m.logger.ErrorContext(ctx, "failed to unmarshal rule from db", slog.String("rule.id", s.ID.StringValue()), errors.Attr(err))
 		return nil, err

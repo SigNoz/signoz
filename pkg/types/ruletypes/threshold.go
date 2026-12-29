@@ -1,13 +1,15 @@
 package ruletypes
 
 import (
-	"encoding/json"
+	"bytes"
+	"encoding/json/jsontext"
 	"fmt"
 	"math"
 	"sort"
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	signozjsonschema "github.com/SigNoz/signoz/pkg/jsonschema"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/units"
 	"github.com/SigNoz/signoz/pkg/valuer"
@@ -71,18 +73,18 @@ func (RuleThresholdData) PrepareJSONSchema(schema *jsonschema.Schema) error {
 	return nil
 }
 
-func (r *RuleThresholdData) UnmarshalJSON(data []byte) error {
-	var raw map[string]json.RawMessage
-	if err := json.Unmarshal(data, &raw); err != nil {
+func (r *RuleThresholdData) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
+	var raw map[string]jsontext.Value
+	if err := signozjsonschema.UnmarshalFrom(decoder, &raw); err != nil {
 		return errors.NewInvalidInputf(errors.CodeInvalidInput, "failed to unmarshal raw rule threshold json: %v", err)
 	}
-	if err := json.Unmarshal(raw["kind"], &r.Kind); err != nil {
+	if err := signozjsonschema.UnmarshalFrom(jsontext.NewDecoder(bytes.NewReader(raw["kind"]), decoder.Options()), &r.Kind); err != nil {
 		return errors.NewInvalidInputf(errors.CodeInvalidInput, "failed to unmarshal rule threshold kind: %v", err)
 	}
 	switch r.Kind {
 	case BasicThresholdKind:
 		var basicThresholds BasicRuleThresholds
-		if err := json.Unmarshal(raw["spec"], &basicThresholds); err != nil {
+		if err := signozjsonschema.UnmarshalFrom(jsontext.NewDecoder(bytes.NewReader(raw["spec"]), decoder.Options()), &basicThresholds); err != nil {
 			return errors.NewInvalidInputf(errors.CodeInvalidInput, "failed to unmarshal rule threshold spec: %v", err)
 		}
 		r.Spec = basicThresholds

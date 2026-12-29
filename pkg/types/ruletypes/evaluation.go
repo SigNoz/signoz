@@ -1,10 +1,12 @@
 package ruletypes
 
 import (
-	"encoding/json"
+	"bytes"
+	"encoding/json/jsontext"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	signozjsonschema "github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/swaggest/jsonschema-go"
 )
@@ -304,18 +306,18 @@ func (EvaluationEnvelope) PrepareJSONSchema(schema *jsonschema.Schema) error {
 	return nil
 }
 
-func (e *EvaluationEnvelope) UnmarshalJSON(data []byte) error {
-	var raw map[string]json.RawMessage
-	if err := json.Unmarshal(data, &raw); err != nil {
+func (e *EvaluationEnvelope) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
+	var raw map[string]jsontext.Value
+	if err := signozjsonschema.UnmarshalFrom(decoder, &raw); err != nil {
 		return errors.NewInvalidInputf(errors.CodeInvalidInput, "failed to unmarshal evaluation: %v", err)
 	}
-	if err := json.Unmarshal(raw["kind"], &e.Kind); err != nil {
+	if err := signozjsonschema.UnmarshalFrom(jsontext.NewDecoder(bytes.NewReader(raw["kind"]), decoder.Options()), &e.Kind); err != nil {
 		return errors.NewInvalidInputf(errors.CodeInvalidInput, "failed to unmarshal evaluation kind: %v", err)
 	}
 	switch e.Kind {
 	case RollingEvaluation:
 		var rollingWindow RollingWindow
-		if err := json.Unmarshal(raw["spec"], &rollingWindow); err != nil {
+		if err := signozjsonschema.UnmarshalFrom(jsontext.NewDecoder(bytes.NewReader(raw["spec"]), decoder.Options()), &rollingWindow); err != nil {
 			return errors.NewInvalidInputf(errors.CodeInvalidInput, "failed to unmarshal rolling window: %v", err)
 		}
 		err := rollingWindow.Validate()
@@ -325,7 +327,7 @@ func (e *EvaluationEnvelope) UnmarshalJSON(data []byte) error {
 		e.Spec = rollingWindow
 	case CumulativeEvaluation:
 		var cumulativeWindow CumulativeWindow
-		if err := json.Unmarshal(raw["spec"], &cumulativeWindow); err != nil {
+		if err := signozjsonschema.UnmarshalFrom(jsontext.NewDecoder(bytes.NewReader(raw["spec"]), decoder.Options()), &cumulativeWindow); err != nil {
 			return errors.NewInvalidInputf(errors.CodeInvalidInput, "failed to unmarshal cumulative window: %v", err)
 		}
 		err := cumulativeWindow.Validate()

@@ -3,10 +3,12 @@ package alertmanagertypes
 import (
 	"database/sql/driver"
 	"encoding/json"
+	"encoding/json/jsontext"
 	"reflect"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/jsonschema"
 )
 
 type Schedule struct {
@@ -60,14 +62,14 @@ func (s Schedule) MarshalJSON() ([]byte, error) {
 	})
 }
 
-func (s *Schedule) UnmarshalJSON(data []byte) error {
+func (s *Schedule) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	aux := &struct {
 		Timezone   string      `json:"timezone"`
 		StartTime  string      `json:"startTime"`
 		EndTime    string      `json:"endTime"`
 		Recurrence *Recurrence `json:"recurrence,omitempty"`
 	}{}
-	if err := json.Unmarshal(data, aux); err != nil {
+	if err := jsonschema.UnmarshalFrom(decoder, aux); err != nil {
 		return err
 	}
 

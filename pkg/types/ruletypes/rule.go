@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/uptrace/bun"
@@ -50,7 +51,7 @@ func NewStatsFromRules(rules []*StorableRule) map[string]any {
 
 func (rule *StorableRule) ToPostableRuleForCloning() (*PostableRule, error) {
 	postable := &PostableRule{}
-	if err := json.Unmarshal([]byte(rule.Data), postable); err != nil {
+	if err := jsonschema.UnmarshalV2(strings.NewReader(rule.Data), postable); err != nil {
 		return nil, err
 	}
 	postable.AlertName = postable.AlertName.GenerateCloneName()
