@@ -1,8 +1,9 @@
-package binding
+package jsonschema
 
 import (
 	"encoding/json"
 	"encoding/json/jsontext"
+	"io"
 	"strings"
 	"testing"
 
@@ -10,6 +11,141 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+type s struct {
+	A int `json:"a"`
+}
+
+func (req *s) UnmarshalJSON(b []byte) error {
+	type Alias s
+
+	var temp Alias
+	if err := json.Unmarshal(b, &temp); err != nil {
+		return err
+	}
+
+	if temp.A <= 10 {
+		return errors.New(errors.TypeInvalidInput, errors.CodeInvalidInput, "a must be greater than 10")
+	}
+
+	*req = s(temp)
+	return nil
+}
+
+type n struct {
+	S s `json:"s"`
+}
+
+func TestUnmarshal_Errors(t *testing.T) {
+	testCases := []struct {
+		name    string
+		body    string
+		obj     any
+		opts    []UnmarshalOption
+		code    errors.Code
+		message string
+		a       []string
+	}{
+		{name: "Empty", body: "", opts: nil, obj: &struct{}{}, code: ErrCodeInvalidRequestBody, message: ErrMessageInvalidJSON, a: []string{io.EOF.Error()}},
+		{name: "String", body: "invalid json", opts: nil, obj: &struct{}{}, code: ErrCodeInvalidRequestBody, message: ErrMessageInvalidJSON, a: []string{"invalid character 'i' looking for beginning of value"}},
+		{name: "Invalid", body: `{"a":"b}`, opts: nil, obj: &struct{}{}, code: ErrCodeInvalidRequestBody, message: ErrMessageInvalidJSON, a: []string{io.ErrUnexpectedEOF.Error()}},
+		{name: "CustomValid", body: `{"a":9}`, opts: nil, obj: new(s), code: errors.CodeInvalidInput, message: "a must be greater than 10", a: []string{}},
+		{name: "CustomInvalidJSON", body: `{"a:9}`, opts: nil, obj: new(s), code: ErrCodeInvalidRequestBody, message: ErrMessageInvalidJSON, a: []string{io.ErrUnexpectedEOF.Error()}},
+		{name: "CustomMismatchedType", body: `{"a":"b"}`, opts: nil, obj: new(s), code: ErrCodeInvalidRequestField, message: ErrMessageInvalidField, a: []string{`value of type 'string' was received for field 'a', try sending 'int' instead?`}},
+		{name: "CustomNestedMismatchedType", body: `{"s":{"a":"b"}}`, opts: nil, obj: new(n), code: ErrCodeInvalidRequestField, message: ErrMessageInvalidField, a: []string{`value of type 'string' was received for field 'a', try sending 'int' instead?`}},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			err := Unmarshal(strings.NewReader(testCase.body), testCase.obj, testCase.opts...)
+			assert.Error(t, err)
+
+			typ, c, m, _, _, _ := errors.Unwrapb(err)
+			assert.Equal(t, errors.TypeInvalidInput, typ)
+			assert.Equal(t, testCase.code, c)
+			assert.Equal(t, testCase.message, m)
+
+			messages := []string{}
+			for _, additional := range errors.AsJSON(err).Errors {
+				messages = append(messages, additional.Message)
+			}
+			assert.ElementsMatch(t, testCase.a, messages)
+		})
+	}
+}
+
+type widget struct {
+	Name  string `json:"name"`
+	Color string `json:"color"`
+}
+
+func TestUnmarshal_UnknownFieldSuggestions(t *testing.T) {
+	testCases := []struct {
+		name        string
+		body        string
+		opts        []UnmarshalOption
+		message     string
+		suggestions []string
+	}{
+		{
+			name:        "NoNearMatch",
+			body:        `{"shape":"round"}`,
+			opts:        []UnmarshalOption{WithDisallowUnknownFields(true)},
+			message:     `unknown field "shape"`,
+			suggestions: []string{"valid fields are `name`, `color`"},
+		},
+		{
+			name:        "WithContext",
+			body:        `{"shape":"round"}`,
+			opts:        []UnmarshalOption{WithDisallowUnknownFields(true), WithUnknownFieldContext("widget spec")},
+			message:     `unknown field "shape" in widget spec`,
+			suggestions: []string{"valid fields are `name`, `color`"},
+		},
+		{
+			name:        "NearMatch",
+			body:        `{"nam":"x"}`,
+			opts:        []UnmarshalOption{WithDisallowUnknownFields(true)},
+			message:     `unknown field "nam"`,
+			suggestions: []string{"did you mean: `name`", "valid fields are `name`, `color`"},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			err := Unmarshal(strings.NewReader(testCase.body), &widget{}, testCase.opts...)
+			assert.Error(t, err)
+
+			_, c, m, _, _, _ := errors.Unwrapb(err)
+
+			if testCase.message != "" {
+				assert.Equal(t, errors.CodeInvalidInput, c)
+				assert.Equal(t, testCase.message, m)
+			}
+
+			assert.Equal(t, testCase.suggestions, errors.AsJSON(err).Suggestions)
+		})
+	}
+}
+
+type structuredUnknownField struct{}
+
+func (*structuredUnknownField) UnmarshalJSON([]byte) error {
+	return errors.
+		NewInvalidInputf(errors.CodeInvalidInput, "unknown field %q in inner spec", "foo").
+		WithSuggestions("did you mean: `bar`")
+}
+
+// A non-strict Unmarshal must pass through an already-structured "unknown field"
+// error returned by a nested UnmarshalJSON, not re-wrap it with the outer field set.
+func TestUnmarshal_PassesThroughStructuredUnknownField(t *testing.T) {
+	err := Unmarshal(strings.NewReader(`{}`), &structuredUnknownField{})
+	assert.Error(t, err)
+
+	_, c, m, _, _, _ := errors.Unwrapb(err)
+	assert.Equal(t, errors.CodeInvalidInput, c)
+	assert.Equal(t, `unknown field "foo" in inner spec`, m)
+	assert.Equal(t, []string{"did you mean: `bar`"}, errors.AsJSON(err).Suggestions)
+}
 
 type inherited struct {
 	A int `json:"a"`
@@ -19,7 +155,7 @@ func (req *inherited) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type Alias inherited
 
 	var temp Alias
-	if err := BindJSONFrom(decoder, &temp); err != nil {
+	if err := UnmarshalFrom(decoder, &temp); err != nil {
 		return err
 	}
 
@@ -39,7 +175,7 @@ func (req *strictInherited) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type Alias strictInherited
 
 	var temp Alias
-	if err := BindJSONFrom(decoder, &temp, WithDisallowUnknownFields(true), WithUnknownFieldContext("inner spec")); err != nil {
+	if err := UnmarshalFrom(decoder, &temp, WithDisallowUnknownFields(true), WithUnknownFieldContext("inner spec")); err != nil {
 		return err
 	}
 
@@ -72,12 +208,12 @@ type envelope struct {
 	Any       any             `json:"any"`
 }
 
-func TestJSONV2Binding_BindBodyErrors(t *testing.T) {
+func TestUnmarshalV2_Errors(t *testing.T) {
 	testCases := []struct {
 		name    string
 		body    string
 		obj     any
-		opts    []BindBodyOption
+		opts    []UnmarshalOption
 		code    errors.Code
 		message string
 		a       []string
@@ -94,13 +230,13 @@ func TestJSONV2Binding_BindBodyErrors(t *testing.T) {
 		{name: "InheritedValidation", body: `{"inherited":{"a":9}}`, obj: new(envelope), code: errors.CodeInvalidInput, message: "a must be greater than 10", a: []string{}},
 		{name: "InheritedCaseVariantNotBound", body: `{"inherited":{"A":11}}`, obj: new(envelope), code: errors.CodeInvalidInput, message: "a must be greater than 10", a: []string{}},
 		{name: "InheritedMismatchedType", body: `{"inherited":{"a":"b"}}`, obj: new(envelope), code: ErrCodeInvalidRequestField, message: ErrMessageInvalidField, a: []string{`value of type 'string' was received for field 'a', try sending 'int' instead?`}},
-		{name: "InheritedNotAnObject", body: `{"inherited":"b"}`, obj: new(envelope), code: ErrCodeInvalidRequestField, message: ErrMessageInvalidField, a: []string{`value of type 'string' was received, try sending 'binding.Alias' instead?`}},
+		{name: "InheritedNotAnObject", body: `{"inherited":"b"}`, obj: new(envelope), code: ErrCodeInvalidRequestField, message: ErrMessageInvalidField, a: []string{`value of type 'string' was received, try sending 'jsonschema.Alias' instead?`}},
 		{name: "MismatchedType", body: `{"roleId":1}`, obj: new(envelope), code: ErrCodeInvalidRequestField, message: ErrMessageInvalidField, a: []string{`value of type 'number' was received for field 'roleId', try sending 'string' instead?`}},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			err := JSONV2.BindBody(strings.NewReader(testCase.body), testCase.obj, testCase.opts...)
+			err := UnmarshalV2(strings.NewReader(testCase.body), testCase.obj, testCase.opts...)
 			require.Error(t, err)
 
 			typ, c, m, _, _, _ := errors.Unwrapb(err)
@@ -117,7 +253,7 @@ func TestJSONV2Binding_BindBodyErrors(t *testing.T) {
 	}
 }
 
-func TestJSONV2Binding_BindBody_MatchesNamesCaseSensitively(t *testing.T) {
+func TestUnmarshalV2_MatchesNamesCaseSensitively(t *testing.T) {
 	testCases := []struct {
 		name   string
 		body   string
@@ -134,7 +270,7 @@ func TestJSONV2Binding_BindBody_MatchesNamesCaseSensitively(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			obj := new(envelope)
-			require.NoError(t, JSONV2.BindBody(strings.NewReader(testCase.body), obj))
+			require.NoError(t, UnmarshalV2(strings.NewReader(testCase.body), obj))
 
 			assert.Equal(t, testCase.roleID, obj.RoleID)
 			if testCase.a != 0 {
@@ -144,12 +280,12 @@ func TestJSONV2Binding_BindBody_MatchesNamesCaseSensitively(t *testing.T) {
 	}
 }
 
-func TestJSONV2Binding_BindBody_UnknownFieldSuggestions(t *testing.T) {
+func TestUnmarshalV2_UnknownFieldSuggestions(t *testing.T) {
 	testCases := []struct {
 		name        string
 		body        string
 		obj         any
-		opts        []BindBodyOption
+		opts        []UnmarshalOption
 		message     string
 		suggestions []string
 	}{
@@ -157,7 +293,7 @@ func TestJSONV2Binding_BindBody_UnknownFieldSuggestions(t *testing.T) {
 			name:        "NoNearMatch",
 			body:        `{"shape":"round"}`,
 			obj:         &widget{},
-			opts:        []BindBodyOption{WithDisallowUnknownFields(true)},
+			opts:        []UnmarshalOption{WithDisallowUnknownFields(true)},
 			message:     `unknown field "shape"`,
 			suggestions: []string{"valid fields are `name`, `color`"},
 		},
@@ -165,7 +301,7 @@ func TestJSONV2Binding_BindBody_UnknownFieldSuggestions(t *testing.T) {
 			name:        "WithContext",
 			body:        `{"shape":"round"}`,
 			obj:         &widget{},
-			opts:        []BindBodyOption{WithDisallowUnknownFields(true), WithUnknownFieldContext("widget spec")},
+			opts:        []UnmarshalOption{WithDisallowUnknownFields(true), WithUnknownFieldContext("widget spec")},
 			message:     `unknown field "shape" in widget spec`,
 			suggestions: []string{"valid fields are `name`, `color`"},
 		},
@@ -173,7 +309,7 @@ func TestJSONV2Binding_BindBody_UnknownFieldSuggestions(t *testing.T) {
 			name:        "CaseVariant",
 			body:        `{"NAME":"x"}`,
 			obj:         &widget{},
-			opts:        []BindBodyOption{WithDisallowUnknownFields(true)},
+			opts:        []UnmarshalOption{WithDisallowUnknownFields(true)},
 			message:     `unknown field "NAME"`,
 			suggestions: []string{"did you mean: `name`", "valid fields are `name`, `color`"},
 		},
@@ -195,7 +331,7 @@ func TestJSONV2Binding_BindBody_UnknownFieldSuggestions(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			err := JSONV2.BindBody(strings.NewReader(testCase.body), testCase.obj, testCase.opts...)
+			err := UnmarshalV2(strings.NewReader(testCase.body), testCase.obj, testCase.opts...)
 			require.Error(t, err)
 
 			_, c, m, _, _, _ := errors.Unwrapb(err)
@@ -206,7 +342,7 @@ func TestJSONV2Binding_BindBody_UnknownFieldSuggestions(t *testing.T) {
 	}
 }
 
-func TestBindJSONFrom_InheritsCallerOptions(t *testing.T) {
+func TestUnmarshalFrom_InheritsCallerOptions(t *testing.T) {
 	body := `{"inherited":{"a":11,"A":99,"a":12},"strict":{"name":"x"}}`
 
 	t.Run("V1CallerKeepsV1Semantics", func(t *testing.T) {
@@ -215,7 +351,7 @@ func TestBindJSONFrom_InheritsCallerOptions(t *testing.T) {
 		assert.Equal(t, 12, obj.Inherited.A)
 
 		obj = new(envelope)
-		require.NoError(t, JSON.BindBody(strings.NewReader(`{"inherited":{"A":99}}`), obj))
+		require.NoError(t, Unmarshal(strings.NewReader(`{"inherited":{"A":99}}`), obj))
 		assert.Equal(t, 99, obj.Inherited.A)
 	})
 
@@ -228,6 +364,6 @@ func TestBindJSONFrom_InheritsCallerOptions(t *testing.T) {
 	})
 
 	t.Run("V2CallerIsStrict", func(t *testing.T) {
-		assert.Error(t, JSONV2.BindBody(strings.NewReader(body), new(envelope)))
+		assert.Error(t, UnmarshalV2(strings.NewReader(body), new(envelope)))
 	})
 }
