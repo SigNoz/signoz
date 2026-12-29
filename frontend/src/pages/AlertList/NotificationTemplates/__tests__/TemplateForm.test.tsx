@@ -1,6 +1,7 @@
 import { TooltipProvider } from '@signozhq/ui/tooltip';
 import { EditorView } from '@uiw/react-codemirror';
 import { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
+import { READ_ONLY_TOOLTIP } from 'components/MarkdownEditor/constants';
 import { mockCodeMirrorDomApis } from 'components/QueryBuilderV2/QueryV2/__tests__/codemirrorDomMocks';
 import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
 import { server } from 'mocks-server/server';
@@ -13,7 +14,11 @@ import {
 	waitFor,
 } from 'tests/test-utils';
 
-import { DEFAULT_LOCKED_TOOLTIP } from '../components/TemplateForm/constants';
+import {
+	DEFAULT_LOCKED_TOOLTIP,
+	MANAGED_TOOLTIP,
+	SIGNAL_LOCKED_TOOLTIP,
+} from '../components/TemplateForm/constants';
 import TemplateForm from '../components/TemplateForm/TemplateForm';
 import {
 	mockNotificationTemplates,
@@ -243,40 +248,33 @@ describe('TemplateForm', () => {
 	});
 
 	it.each([
-		['template-name', LOGS_DEFAULT],
-		['template-description', LOGS_DEFAULT],
-		['template-alert-type', ONCALL_BRIEF],
-		['template-insert-block', LOGS_DEFAULT],
-		['template-save', ONCALL_BRIEF],
-	])('shows no tooltip on a disabled %s', async (testId, template) => {
+		['template-name', LOGS_DEFAULT, MANAGED_TOOLTIP],
+		['template-description', LOGS_DEFAULT, MANAGED_TOOLTIP],
+		['template-alert-type', LOGS_DEFAULT, MANAGED_TOOLTIP],
+		['template-alert-type', ONCALL_BRIEF, SIGNAL_LOCKED_TOOLTIP],
+		['template-is-default', LOGS_DEFAULT, DEFAULT_LOCKED_TOOLTIP],
+		['template-insert-block', LOGS_DEFAULT, READ_ONLY_TOOLTIP],
+		['template-save', ONCALL_BRIEF, 'Nothing has changed yet.'],
+	])('says why %s is disabled', async (testId, template, reason) => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(
 			<TooltipProvider delay={0}>
 				<TemplateForm onDone={jest.fn()} template={template} />
 			</TooltipProvider>,
 		);
-		// The default switch does explain itself: proof a tooltip would show here.
-		await user.hover(screen.getByTestId('template-is-default'));
 
 		await user.hover(screen.getByTestId(testId));
 
-		await waitFor(() =>
-			expect(screen.queryByRole('tooltip')).not.toBeInTheDocument(),
+		await expect(screen.findByRole('tooltip')).resolves.toHaveTextContent(
+			new RegExp(`^${reason}$`),
 		);
 	});
 
-	it('says why the default of a signal stays on', async () => {
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		render(
-			<TooltipProvider delay={0}>
-				<TemplateForm onDone={jest.fn()} template={LOGS_DEFAULT} />
-			</TooltipProvider>,
-		);
+	it('names the default switch after the signal', () => {
+		render(<TemplateForm onDone={jest.fn()} template={ONCALL_BRIEF} />);
 
-		await user.hover(screen.getByTestId('template-is-default'));
-
-		await expect(screen.findByRole('tooltip')).resolves.toHaveTextContent(
-			DEFAULT_LOCKED_TOOLTIP,
-		);
+		expect(
+			screen.getByRole('switch', { name: 'Default for new Metrics rules' }),
+		).toBeInTheDocument();
 	});
 });

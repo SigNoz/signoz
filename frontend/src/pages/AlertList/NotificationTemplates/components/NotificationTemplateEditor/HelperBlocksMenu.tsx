@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Blocks, ChevronDown } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Dropdown, type DropdownActionItemType } from '@signozhq/ui/dropdown';
+import { READ_ONLY_TOOLTIP } from 'components/MarkdownEditor/constants';
 
 import { HELPER_BLOCKS } from './constants';
 import type { TemplateSnippet } from './types';
@@ -35,7 +36,7 @@ function HelperBlocksMenu({
 			align="end"
 			side="bottom"
 			disabled={disabled}
-			disabledTooltip={undefined}
+			disabledTooltip={READ_ONLY_TOOLTIP}
 		>
 			<Button
 				type="button"

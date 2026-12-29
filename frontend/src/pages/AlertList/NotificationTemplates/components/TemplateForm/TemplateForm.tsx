@@ -4,6 +4,8 @@ import { Callout } from '@signozhq/ui/callout';
 import { Input } from '@signozhq/ui/input';
 import { Select } from '@signozhq/ui/select';
 import { Switch } from '@signozhq/ui/switch';
+import { Typography } from '@signozhq/ui/typography';
+import FormCard from 'container/FormAlertChannels/FormCard';
 
 import {
 	SIGNAL_LABEL,
@@ -13,7 +15,12 @@ import {
 import type { NotificationTemplate } from '../../types';
 
 import NotificationTemplateEditor from '../NotificationTemplateEditor/NotificationTemplateEditor';
-import { DEFAULT_LOCKED_TOOLTIP, SIGNAL_ITEMS } from './constants';
+import {
+	DEFAULT_LOCKED_TOOLTIP,
+	MANAGED_TOOLTIP,
+	SIGNAL_ITEMS,
+	SIGNAL_LOCKED_TOOLTIP,
+} from './constants';
 import TemplateFormField from './TemplateFormField';
 import TemplateFormFooter from './TemplateFormFooter';
 import { useTemplateBodyVariables } from './useTemplateBodyVariables';
@@ -37,6 +44,7 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 	const alertType = useWatch({ control, name: 'alertType' });
 	const isManaged = template?.type === 'managed';
 	const { variables, functions } = useTemplateBodyVariables(alertType);
+	const managedReason = isManaged ? MANAGED_TOOLTIP : undefined;
 	// A managed template only takes `isDefault`, and no template can stop being
 	// the default directly, so a managed default has nothing left to save.
 	const canSave = !(isManaged && template.isDefault);
@@ -63,108 +71,131 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 				</Callout>
 			)}
 
-			<div className={styles.fields}>
-				<TemplateFormField
-					label="Name"
-					htmlFor="template-name"
-					required
-					error={errors.name?.message}
-					errorTestId="template-name-error"
-				>
-					<Input
-						id="template-name"
-						testId="template-name"
-						placeholder="e.g. Payments on-call"
-						aria-required
-						disabled={isManaged}
-						disabledTooltip={undefined}
-						{...register('name')}
-					/>
-				</TemplateFormField>
-
-				<TemplateFormField
-					label="Description"
-					htmlFor="template-description"
-					errorTestId="template-description-error"
-				>
-					<Input
-						id="template-description"
-						testId="template-description"
-						placeholder="e.g. Short body with runbook link"
-						disabled={isManaged}
-						disabledTooltip={undefined}
-						{...register('description')}
-					/>
-				</TemplateFormField>
-
-				<div className={styles.signalRow}>
+			<FormCard title="Template details">
+				<div className={styles.fields}>
 					<TemplateFormField
-						label="Signal"
-						htmlFor="template-alert-type"
+						label="Name"
+						htmlFor="template-name"
+						disabledReason={managedReason}
 						required
-						errorTestId="template-alert-type-error"
+						error={errors.name?.message}
+						errorTestId="template-name-error"
+					>
+						<Input
+							id="template-name"
+							testId="template-name"
+							placeholder="e.g. Payments on-call"
+							aria-required
+							disabled={isManaged}
+							disabledTooltip={undefined}
+							{...register('name')}
+						/>
+					</TemplateFormField>
+
+					<TemplateFormField
+						label="Description"
+						htmlFor="template-description"
+						disabledReason={managedReason}
+						errorTestId="template-description-error"
+					>
+						<Input
+							id="template-description"
+							testId="template-description"
+							placeholder="e.g. Short body with runbook link"
+							disabled={isManaged}
+							disabledTooltip={undefined}
+							{...register('description')}
+						/>
+					</TemplateFormField>
+
+					<div className={styles.signalRow}>
+						<TemplateFormField
+							label="Signal"
+							htmlFor="template-alert-type"
+							disabledReason={managedReason ?? (template && SIGNAL_LOCKED_TOOLTIP)}
+							required
+							errorTestId="template-alert-type-error"
+						>
+							<Controller
+								control={control}
+								name="alertType"
+								render={({ field }): JSX.Element => (
+									<Select
+										id="template-alert-type"
+										items={SIGNAL_ITEMS}
+										value={field.value}
+										placeholder="Select a signal"
+										disabled={!!template}
+										disabledTooltip={undefined}
+										onChange={field.onChange}
+										testId="template-alert-type"
+									/>
+								)}
+							/>
+						</TemplateFormField>
+						<TemplateFormField
+							label={`Default for new ${SIGNAL_LABEL[alertType]} rules`}
+							htmlFor="template-is-default"
+							disabledReason={template?.isDefault ? DEFAULT_LOCKED_TOOLTIP : undefined}
+							errorTestId="template-is-default-error"
+						>
+							<div className={styles.defaultControl}>
+								<Controller
+									control={control}
+									name="isDefault"
+									render={({ field }): JSX.Element => (
+										<Switch
+											id="template-is-default"
+											color="primary"
+											textPlacement="right"
+											value={field.value}
+											onChange={field.onChange}
+											disabled={template?.isDefault}
+											disabledTooltip={undefined}
+											aria-describedby="template-is-default-help"
+											testId="template-is-default"
+										/>
+									)}
+								/>
+								<Typography
+									id="template-is-default-help"
+									variant="paragraph"
+									size="base"
+									weight="regular"
+									color="secondary"
+									as="span"
+									textOverflow="wrap"
+								>
+									Pre-fills the body of new rules, in place of the current default.
+								</Typography>
+							</div>
+						</TemplateFormField>
+					</div>
+
+					<TemplateFormField
+						label="Body"
+						required
+						error={errors.body?.message}
+						errorTestId="template-body-error"
 					>
 						<Controller
 							control={control}
-							name="alertType"
+							name="body"
 							render={({ field }): JSX.Element => (
-								<Select
-									id="template-alert-type"
-									items={SIGNAL_ITEMS}
+								<NotificationTemplateEditor
 									value={field.value}
-									placeholder="Select a signal"
-									disabled={!!template}
-									disabledTooltip={undefined}
 									onChange={field.onChange}
-									testId="template-alert-type"
+									variables={variables}
+									functions={functions}
+									readOnly={isManaged}
+									placeholder="**$rule.name** is $alert.status"
+									testId="template-body"
 								/>
 							)}
 						/>
 					</TemplateFormField>
-					<Controller
-						control={control}
-						name="isDefault"
-						render={({ field }): JSX.Element => (
-							<Switch
-								color="primary"
-								textPlacement="right"
-								width="fit-content"
-								value={field.value}
-								onChange={field.onChange}
-								disabled={template?.isDefault}
-								disabledTooltip={DEFAULT_LOCKED_TOOLTIP}
-								description="Pre-fills the body of new rules, in place of the current default."
-								testId="template-is-default"
-							>
-								{`Default for new ${SIGNAL_LABEL[alertType]} rules`}
-							</Switch>
-						)}
-					/>
 				</div>
-
-				<TemplateFormField
-					label="Body"
-					required
-					error={errors.body?.message}
-					errorTestId="template-body-error"
-				>
-					<Controller
-						control={control}
-						name="body"
-						render={({ field }): JSX.Element => (
-							<NotificationTemplateEditor
-								value={field.value}
-								onChange={field.onChange}
-								variables={variables}
-								functions={functions}
-								readOnly={isManaged}
-								placeholder="**$rule.name** is $alert.status"
-								testId="template-body"
-							/>
-						)}
-					/>
-				</TemplateFormField>
-			</div>
+			</FormCard>
 
 			<TemplateFormFooter
 				isDirty={isDirty}

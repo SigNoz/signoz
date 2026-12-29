@@ -1,5 +1,6 @@
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 
+import { READ_ONLY_TOOLTIP } from '../constants';
 import InsertVariableMenu from '../InsertVariableMenu';
 import type { EditorVariable } from '../types';
 
@@ -53,7 +54,7 @@ describe('InsertVariableMenu', () => {
 		expect(onSelect).toHaveBeenCalledWith('service');
 	});
 
-	it('stays closed, without a tooltip, when read-only', async () => {
+	it('stays closed and explains why when read-only', async () => {
 		const onSelect = renderMenu(true);
 		const trigger = screen.getByTestId('markdown-insert-variable');
 		expect(trigger).toHaveAttribute('aria-disabled', 'true');
@@ -63,7 +64,9 @@ describe('InsertVariableMenu', () => {
 		expect(rowNames()).toHaveLength(0);
 
 		await userEvent.hover(trigger);
-		expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+		await expect(screen.findByRole('tooltip')).resolves.toHaveTextContent(
+			READ_ONLY_TOOLTIP,
+		);
 		expect(onSelect).not.toHaveBeenCalled();
 	});
 });
