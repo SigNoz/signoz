@@ -82,11 +82,11 @@ func TestNewCollectorConfig(t *testing.T) {
             - type: router
               id: router_signoz
               routes:
-                - output: alpha-0-a
+                - output: alpha-0-remove
                   filter: body EXISTS
               default: noop
             - type: remove
-              id: alpha-0-a
+              id: alpha-0-remove
               if: attributes["a"] != nil
               field: attributes["a"]
             - type: noop
@@ -96,11 +96,11 @@ func TestNewCollectorConfig(t *testing.T) {
             - type: router
               id: router_signoz
               routes:
-                - output: zeta-0-a
+                - output: zeta-0-remove
                   filter: body EXISTS
               default: noop
             - type: remove
-              id: zeta-0-a
+              id: zeta-0-remove
               if: attributes["a"] != nil
               field: attributes["a"]
             - type: noop

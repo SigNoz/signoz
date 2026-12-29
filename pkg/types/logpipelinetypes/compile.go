@@ -1,10 +1,9 @@
 package logpipelinetypes
 
 import (
+	"fmt"
 	"github.com/SigNoz/signoz/pkg/errors"
-	"regexp"
 	"strconv"
-	"strings"
 
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
@@ -13,8 +12,6 @@ const (
 	routerOperatorID = "router_signoz"
 	noopOperatorID   = "noop"
 )
-
-var operatorIDDisallowedChars = regexp.MustCompile("[^a-z0-9]+")
 
 type CompileContext struct {
 	// MaxFlatteningDepth bounds json_parser flattening.
@@ -28,7 +25,6 @@ func (pipeline *LogPipeline) Compile(compileContext CompileContext) ([]StanzaOpe
 		return nil, err
 	}
 
-	ids := pipeline.operatorIDs()
 	operators := []StanzaOperator{}
 	for idx, operator := range pipeline.Spec.Operators {
 		if operator.Enabled == nil || !*operator.Enabled {
@@ -40,7 +36,9 @@ func (pipeline *LogPipeline) Compile(compileContext CompileContext) ([]StanzaOpe
 			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].config.spec: is not a %s spec", idx, operator.Config.Kind.StringValue())
 		}
 
-		compiled, err := spec.Compile(ids[idx], compileContext)
+		// The position keeps the ids of operators of one kind apart.
+		id := fmt.Sprintf("%s-%d-%s", pipeline.Name, idx, operator.Config.Kind.StringValue())
+		compiled, err := spec.Compile(id, compileContext)
 		if err != nil {
 			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].config.spec.%s", idx, err.Error())
 		}
@@ -64,20 +62,6 @@ func (pipeline *LogPipeline) Compile(compileContext CompileContext) ([]StanzaOpe
 	noop := StanzaOperator{Type: noopOperatorID, ID: noopOperatorID}
 
 	return append(append([]StanzaOperator{router}, operators...), noop), nil
-}
-
-// operatorIDs derives an id for every operator. The position keeps ids unique
-// even when names give the same slug, or none.
-func (pipeline *LogPipeline) operatorIDs() []string {
-	ids := make([]string, len(pipeline.Spec.Operators))
-	for idx, operator := range pipeline.Spec.Operators {
-		ids[idx] = pipeline.Name + "-" + strconv.Itoa(idx)
-		if slug := strings.Trim(operatorIDDisallowedChars.ReplaceAllString(strings.ToLower(operator.Name), "-"), "-"); slug != "" {
-			ids[idx] += "-" + slug
-		}
-	}
-
-	return ids
 }
 
 // stanzaField addresses field the way stanza operators and their expressions do.
