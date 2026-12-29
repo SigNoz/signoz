@@ -31,6 +31,7 @@ import type {
 	MessageBlock,
 } from 'container/AIAssistant/types';
 
+import { savedPanelBlocks } from './aiAssistantCharts';
 import { FINAL_ANSWER, oneStepBlocks, SENT_CONTEXT } from './aiAssistantTurns';
 
 export const THREAD_ID = 'thread-checkout-latency';
@@ -64,6 +65,7 @@ export const THREAD_PARTS = [
 	'checkboxes',
 	'confirm',
 	'suggested-action',
+	'saved-panel',
 	'voted',
 ] as const;
 
@@ -114,6 +116,7 @@ export const MESSAGE_IDS = {
 	checkboxes: 'message-checkboxes',
 	confirm: 'message-confirm',
 	suggestedAction: 'message-suggested-action',
+	savedPanel: 'message-saved-panel',
 	final: 'message-final',
 } as const;
 
@@ -430,6 +433,15 @@ const turnsFor = (parts: readonly ThreadPart[]): Turn[] => {
 				MESSAGE_IDS.suggestedAction,
 				`The retries are all on one endpoint, so a single filter covers them.\n\n${ACTION_BLOCK}`,
 			),
+		);
+	}
+
+	if (parts.includes('saved-panel')) {
+		turns.push(
+			user('message-panel-ask', 'Show me the p99 panel from Checkout SLOs.'),
+			assistant(MESSAGE_IDS.savedPanel, 'Here is the panel.', {
+				blocks: asBlocks(savedPanelBlocks()),
+			}),
 		);
 	}
 

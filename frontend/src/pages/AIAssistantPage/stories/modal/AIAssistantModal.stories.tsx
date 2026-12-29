@@ -74,6 +74,11 @@ export const ActionBlocks: Story = {
 	play: openModal,
 };
 
+export const SavedPanelChart: Story = {
+	args: { contents: ['saved-panel'] },
+	play: openModal,
+};
+
 export const AnsweredBlocks: Story = {
 	args: { contents: INTERACTIVE, answered: true },
 	play: openModal,

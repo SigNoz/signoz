@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { Fragment, useMemo } from 'react';
 import cx from 'classnames';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -17,6 +17,7 @@ import { RichCodeBlock } from '../blocks';
 import MarkdownExternalLink from '../MarkdownExternalLink/MarkdownExternalLink';
 import MarkdownTable from '../MarkdownTable/MarkdownTable';
 import ClarificationForm from '../ClarificationForm';
+import SavedPanelCharts from '../SavedPanelChart/SavedPanelCharts';
 
 import messageStyles from '../MessageBubble/MessageBubble.module.scss';
 import styles from './StreamingMessage.module.scss';
@@ -179,7 +180,10 @@ export default function StreamingMessage({
 						}
 						const groupIsLive = group.isTrailing && !isWaitingOnUser;
 						return (
-							<ActivityGroup key={group.id} items={group.items} isLive={groupIsLive} />
+							<Fragment key={group.id}>
+								<ActivityGroup items={group.items} isLive={groupIsLive} />
+								<SavedPanelCharts items={group.items} />
+							</Fragment>
 						);
 					})}
 

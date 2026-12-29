@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { Fragment, useMemo } from 'react';
 import cx from 'classnames';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -19,6 +19,7 @@ import MarkdownExternalLink from '../MarkdownExternalLink/MarkdownExternalLink';
 import MarkdownTable from '../MarkdownTable/MarkdownTable';
 import { MessageContext } from '../MessageContext';
 import MessageFeedback from '../MessageFeedback';
+import SavedPanelCharts from '../SavedPanelChart/SavedPanelCharts';
 import UserMessageActions from '../UserMessageActions';
 
 import AddedContexts from './AddedContexts';
@@ -106,7 +107,12 @@ function renderGroup(group: RenderGroup): JSX.Element {
 			</ReactMarkdown>
 		);
 	}
-	return <ActivityGroup key={group.id} items={group.items} />;
+	return (
+		<Fragment key={group.id}>
+			<ActivityGroup items={group.items} />
+			<SavedPanelCharts items={group.items} />
+		</Fragment>
+	);
 }
 
 interface MessageBubbleProps {
