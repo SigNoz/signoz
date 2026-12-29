@@ -1,12 +1,12 @@
 import { useQueryClient } from 'react-query';
 import { useForm, UseFormReturn } from 'react-hook-form';
+import { toast } from '@signozhq/ui/toast';
 import {
 	invalidateGetNotificationTemplate,
 	invalidateListNotificationTemplates,
 	useCreateNotificationTemplate,
 	useUpdateNotificationTemplate,
 } from 'api/generated/services/notificationtemplates';
-import { useNotifications } from 'hooks/useNotifications';
 
 import type { NotificationTemplate } from '../../types';
 import { templateErrorMessage } from '../../utils';
@@ -17,7 +17,7 @@ import {
 	TemplateFormValues,
 } from './schema';
 
-interface UseTemplateFormResult {
+interface UseTemplateFormReturn {
 	form: UseFormReturn<TemplateFormValues>;
 	onSave: () => Promise<void>;
 	isSaving: boolean;
@@ -27,9 +27,8 @@ interface UseTemplateFormResult {
 export function useTemplateForm(
 	onDone: () => void,
 	template?: NotificationTemplate,
-): UseTemplateFormResult {
+): UseTemplateFormReturn {
 	const queryClient = useQueryClient();
-	const { notifications } = useNotifications();
 	const { mutateAsync: createTemplate, isLoading: isCreating } =
 		useCreateNotificationTemplate();
 	const { mutateAsync: updateTemplate, isLoading: isUpdating } =
@@ -59,15 +58,12 @@ export function useTemplateForm(
 				await createTemplate({ data: values });
 			}
 			await invalidateListNotificationTemplates(queryClient);
-			notifications.success({
-				message: 'Success',
-				description: `Template "${values.name}" ${verb}d`,
-			});
+			toast.success(`Template "${values.name}" ${verb}d`);
 			onDone();
 		} catch (error) {
-			notifications.error({
-				message: `Failed to ${verb} template`,
+			toast.danger(`Failed to ${verb} template`, {
 				description: templateErrorMessage(error),
+				action: { label: 'Close' },
 			});
 		}
 	});

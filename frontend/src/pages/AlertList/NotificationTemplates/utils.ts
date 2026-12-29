@@ -7,6 +7,7 @@ import { navigate } from 'lib/router/navigation';
 import { toAPIError } from 'utils/errorUtils';
 import { openInNewTab } from 'utils/navigation';
 
+import { NOTIFICATION_TEMPLATES_LIST_ROUTE } from './constants';
 import type { NotificationTemplate } from './types';
 
 export const filterTemplates = (
@@ -50,6 +51,9 @@ export const templateIdFromRoute = (router: {
 }): string =>
 	router.matchPath<{ templateId: string }>(ROUTES.NOTIFICATION_TEMPLATES_EDIT)
 		?.templateId ?? '';
+
+export const backToTemplates = (): void =>
+	navigate(NOTIFICATION_TEMPLATES_LIST_ROUTE, { replace: true });
 
 export const templateEditPath = (templateId: string): string =>
 	buildRoutePath(ROUTES.NOTIFICATION_TEMPLATES_EDIT, { templateId });

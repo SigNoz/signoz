@@ -3,7 +3,6 @@ import { ChevronDown, DollarSign } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Dropdown, type DropdownActionItemType } from '@signozhq/ui/dropdown';
 
-import { READ_ONLY_TOOLTIP } from './constants';
 import type { EditorVariable } from './types';
 
 import styles from './MarkdownEditor.module.scss';
@@ -69,7 +68,7 @@ function InsertVariableMenu({
 			side="bottom"
 			contentMaxWidth={320}
 			disabled={disabled}
-			disabledTooltip={READ_ONLY_TOOLTIP}
+			disabledTooltip={undefined}
 			searchInputProps={{
 				placeholder: 'Search variables',
 				onChange: setSearch,

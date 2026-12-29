@@ -1,18 +1,15 @@
 import { Skeleton } from '@signozhq/ui/skeleton';
 import BackHeader from 'components/BackHeader/BackHeader';
 import { withAuthZPage } from 'lib/authz/components/withAuthZ/withAuthZPage';
-import { navigate } from 'lib/router/navigation';
 
 import TemplateForm from './components/TemplateForm/TemplateForm';
 import {
 	NOTIFICATION_TEMPLATES_LIST_ROUTE,
 	TEMPLATE_CREATE_CHECKS,
 } from './constants';
+import { backToTemplates } from './utils';
 
 import styles from './TemplatePage.module.scss';
-
-const backToList = (): void =>
-	navigate(NOTIFICATION_TEMPLATES_LIST_ROUTE, { replace: true });
 
 function NotificationTemplatesNew(): JSX.Element {
 	return (
@@ -23,7 +20,7 @@ function NotificationTemplatesNew(): JSX.Element {
 				title="New template"
 				testId="template-new-header"
 			/>
-			<TemplateForm onDone={backToList} />
+			<TemplateForm onDone={backToTemplates} />
 		</div>
 	);
 }
