@@ -22,6 +22,22 @@ export const filterTemplates = (
 	);
 };
 
+export const getTemplateSortValue = (
+	template: NotificationTemplate,
+	columnName: string,
+): string | number => {
+	switch (columnName) {
+		case 'name':
+			return template.name.toLowerCase();
+		case 'createdAt':
+			return template.createdAt ? new Date(template.createdAt).getTime() : 0;
+		case 'updatedAt':
+			return template.updatedAt ? new Date(template.updatedAt).getTime() : 0;
+		default:
+			return '';
+	}
+};
+
 export const templateErrorMessage = (error: unknown): string =>
 	toAPIError(error as ErrorType<RenderErrorResponseDTO>).getErrorMessage();
 

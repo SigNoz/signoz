@@ -24,6 +24,10 @@ interface ColumnOptions {
 	enableSort?: boolean;
 }
 
+interface TimeColumnOptions extends ColumnOptions {
+	defaultVisibility?: boolean;
+}
+
 interface NameColumnOptions extends ColumnOptions {
 	/** The body of the rule being edited; the template carrying it shows In use. */
 	ruleBody?: string;
@@ -53,6 +57,7 @@ export const templateNameColumn = ({
 				<Tooltip title={IN_USE_BADGE_TOOLTIP}>
 					<span>
 						<Badge
+							textTransform="none"
 							variant="outlined"
 							color="success"
 							testId={`template-row-${row.id}-in-use`}
@@ -66,6 +71,7 @@ export const templateNameColumn = ({
 				<Tooltip title={DEFAULT_BADGE_TOOLTIP(row.alertType)}>
 					<span>
 						<Badge
+							textTransform="none"
 							variant="outlined"
 							color="primary"
 							testId={`template-row-${row.id}-default`}
@@ -79,6 +85,7 @@ export const templateNameColumn = ({
 				<Tooltip title={MANAGED_BADGE_TOOLTIP}>
 					<span>
 						<Badge
+							textTransform="none"
 							variant="outlined"
 							color="secondary"
 							testId={`template-row-${row.id}-managed`}
@@ -130,6 +137,7 @@ const createdByColumn: TemplateColumn = {
 	header: 'Created By',
 	accessorKey: 'createdBy',
 	width: { default: '160px', min: '120px' },
+	defaultVisibility: false,
 	enableSort: false,
 	enableResize: true,
 	enableMove: false,
@@ -148,12 +156,13 @@ export const templateTimeColumn = (
 	key: 'createdAt' | 'updatedAt',
 	header: string,
 	formatTimezoneAdjustedTimestamp: FormatTimestamp,
-	{ enableSort = false }: ColumnOptions = {},
+	{ enableSort = false, defaultVisibility }: TimeColumnOptions = {},
 ): TemplateColumn => ({
 	id: key,
 	header,
 	accessorKey: key,
 	width: { default: '130px', min: '110px' },
+	defaultVisibility,
 	enableSort,
 	enableResize: true,
 	enableMove: false,
@@ -199,7 +208,7 @@ export function getTemplateColumns(
 	onDelete: (template: NotificationTemplate) => void,
 ): TemplateColumn[] {
 	return [
-		templateNameColumn(),
+		templateNameColumn({ enableSort: true }),
 		signalColumn,
 		templateDescriptionColumn,
 		createdByColumn,
@@ -207,6 +216,13 @@ export function getTemplateColumns(
 			'createdAt',
 			'Created At',
 			formatTimezoneAdjustedTimestamp,
+			{ enableSort: true, defaultVisibility: false },
+		),
+		templateTimeColumn(
+			'updatedAt',
+			'Updated At',
+			formatTimezoneAdjustedTimestamp,
+			{ enableSort: true, defaultVisibility: false },
 		),
 		actionsColumn(onDelete),
 	];
