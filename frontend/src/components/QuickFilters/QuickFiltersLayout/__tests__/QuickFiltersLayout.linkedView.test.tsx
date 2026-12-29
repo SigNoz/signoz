@@ -1,6 +1,9 @@
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import ROUTES from 'constants/routes';
-import { mockSavedViewsApi } from 'container/SavedViews/__tests__/savedViewsApiMock';
+import {
+	API,
+	mockSavedViewsApi,
+} from 'container/SavedViews/__tests__/savedViewsApiMock';
 import {
 	explorerUrl,
 	makeView,
@@ -9,6 +12,8 @@ import {
 } from 'container/SavedViews/__tests__/savedViewsTestUtils';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
+import { server } from 'mocks-server/server';
+import { rest } from 'msw';
 import { holdResponse } from 'tests/holdResponse';
 import { act, render, screen, waitFor } from 'tests/test-utils';
 import { DataSource } from 'types/common/queryBuilder';
@@ -68,13 +73,23 @@ describe('QuickFiltersLayout with a linked view', () => {
 
 	it('shows the content when the view cannot be loaded', async () => {
 		mockSavedViewsApi([]);
+		// A faster 404 hides a request loop.
+		server.use(
+			rest.get(`${API}/:id`, (_, res, ctx) =>
+				res(ctx.delay(50), ctx.status(404), ctx.json({ status: 'error' })),
+			),
+		);
 		// Without the explorer harness, only the content can write the default query.
 		render(layout, undefined, {
 			initialRoute: explorerUrl(PATH, { viewKey: errors.id }),
 		});
 
-		await expect(screen.findByTestId('content')).resolves.toBeInTheDocument();
-		expect(screen.queryByTestId(AWAITING)).not.toBeInTheDocument();
+		await screen.findByTestId('content');
+		// Content that asks for the view again on mount brings the loader back.
+		await expect(
+			screen.findByTestId(AWAITING, undefined, { timeout: 200 }),
+		).rejects.toThrow(AWAITING);
+		expect(screen.getByTestId('content')).toBeInTheDocument();
 	});
 
 	it('keeps the content while a view loads over a query already there', async () => {

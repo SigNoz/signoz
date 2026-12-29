@@ -22,7 +22,9 @@ export function useViewToHydrate(): UseViewToHydrateReturn {
 
 	const { data, isError } = useGetSavedView(
 		{ id: viewKey },
-		{ query: { enabled: canFetch } },
+		// Content that remounts would refetch a failed view, bringing the loader
+		// back and unmounting it again.
+		{ query: { enabled: canFetch, retryOnMount: false } },
 	);
 
 	return {
