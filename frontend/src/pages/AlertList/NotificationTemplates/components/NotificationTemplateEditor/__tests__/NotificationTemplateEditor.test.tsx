@@ -1,6 +1,6 @@
 import { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
-import { templateFunctionsFixture } from 'api/notificationTemplates/mocks/functions';
-import { templateVariablesFixture } from 'api/notificationTemplates/mocks/variables';
+import { templateFunctionsFixture } from 'mocks-server/__mockdata__/templateEditor/functions';
+import { templateVariablesFixture } from 'mocks-server/__mockdata__/templateEditor/variables';
 import {
 	NO_DELAY_USER_EVENT,
 	render,

@@ -1,6 +1,6 @@
 import { useTemplatePreview } from 'api/notificationTemplates/useTemplatePreview';
-import { useCreateAlertState } from 'container/CreateAlert/context';
 
+import useNotificationBody from './useNotificationBody';
 import useTemplateRule from './useTemplateRule';
 
 /**
@@ -8,10 +8,8 @@ import useTemplateRule from './useTemplateRule';
  * editor's preview query, so it adds no request of its own.
  */
 function useTemplateErrorMessage(enabled: boolean): string | undefined {
-	const { notificationSettings } = useCreateAlertState();
-	const { ruleWithBody, debouncedBody } = useTemplateRule(
-		notificationSettings.notificationBody,
-	);
+	const notificationBody = useNotificationBody();
+	const { ruleWithBody, debouncedBody } = useTemplateRule(notificationBody);
 	const hasBody = debouncedBody.trim() !== '';
 	const { data } = useTemplatePreview(
 		{ rule: ruleWithBody, options: { status: 'firing' } },
@@ -21,7 +19,7 @@ function useTemplateErrorMessage(enabled: boolean): string | undefined {
 	if (!enabled) {
 		return undefined;
 	}
-	if (notificationSettings.notificationBody.trim() === '') {
+	if (notificationBody.trim() === '') {
 		return 'Write a notification message first.';
 	}
 	// The preview keeps its last answer while disabled; an empty body has none.

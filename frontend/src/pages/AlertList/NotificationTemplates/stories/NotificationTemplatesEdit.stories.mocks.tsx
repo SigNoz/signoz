@@ -9,13 +9,16 @@ import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
 import { appShellMocks } from '@/storybook/globals/appShellMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
-import { templateReadChecks, templateUpdateChecks } from '../constants';
 import {
 	NOTIFICATION_TEMPLATE_SEEDS,
 	resetMockNotificationTemplates,
 } from 'mocks-server/__mockdata__/notificationTemplates';
 import type { NotificationTemplate } from '../types';
-import { templateEditPath } from '../utils';
+import {
+	templateEditPath,
+	templateReadChecks,
+	templateUpdateChecks,
+} from '../utils';
 import {
 	CUSTOM_TEMPLATE,
 	MISSING_TEMPLATE,

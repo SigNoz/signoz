@@ -42,7 +42,7 @@ function useTemplateRule(body: string): UseTemplateRuleReturn {
 				// refetch the variables on every keystroke.
 				notificationSettings: { ...notificationSettings, notificationBody: '' },
 				query: currentQuery,
-				templatesEnabled: true,
+				isTemplateEnabled: true,
 			}),
 		);
 	}, [

@@ -1,9 +1,10 @@
-import type { TemplateVariable } from 'api/notificationTemplates/types';
 import {
-	IMAGE_COMMAND,
-	MARKDOWN_COMMANDS,
-	QUOTE_COMMAND,
-	STRIKETHROUGH_COMMAND,
+	type TemplateVariable,
+	TemplateVariableGroup,
+} from 'api/notificationTemplates/types';
+import {
+	MARKDOWN_COMMAND_BY_ID,
+	type MarkdownCommandId,
 } from 'components/MarkdownEditor/markdownCommands';
 import type {
 	EditorCommand,
@@ -12,16 +13,7 @@ import type {
 
 import type { TemplateSnippet } from './types';
 
-const COMMAND_BY_ID = new Map(
-	[
-		...MARKDOWN_COMMANDS,
-		STRIKETHROUGH_COMMAND,
-		QUOTE_COMMAND,
-		IMAGE_COMMAND,
-	].map((command) => [command.id, command]),
-);
-
-const COMMAND_GROUPS: Record<string, string[]> = {
+const COMMAND_GROUPS: Record<string, MarkdownCommandId[]> = {
 	text: ['heading', 'bold', 'italic', 'strikethrough'],
 	inline: ['link', 'quote', 'code'],
 	block: ['bulleted-list', 'image', 'table'],
@@ -30,10 +22,7 @@ const COMMAND_GROUPS: Record<string, string[]> = {
 export const NOTIFICATION_TEMPLATE_COMMANDS: EditorCommand[] = Object.entries(
 	COMMAND_GROUPS,
 ).flatMap(([group, ids]) =>
-	ids.flatMap((id) => {
-		const command = COMMAND_BY_ID.get(id);
-		return command ? [{ ...command, group }] : [];
-	}),
+	ids.map((id) => ({ ...MARKDOWN_COMMAND_BY_ID[id], group })),
 );
 
 export const CONDITION_PLACEHOLDER = '$alert.is_firing';
@@ -67,14 +56,15 @@ export const HELPER_BLOCKS: TemplateSnippet[] = [
 
 export const LABEL_VARIABLE_BADGE = 'LABEL';
 
-const BADGE_BY_GROUP: Record<string, string> = {
-	labels: LABEL_VARIABLE_BADGE,
-	alert: 'ALERT',
-	rule: 'RULE',
-	log: 'LINK',
-	trace: 'LINK',
-	exception: 'LINK',
-	annotations: 'ANNOTATION',
+const BADGE_BY_GROUP: Record<TemplateVariableGroup, string> = {
+	[TemplateVariableGroup.labels]: LABEL_VARIABLE_BADGE,
+	[TemplateVariableGroup.alert]: 'ALERT',
+	[TemplateVariableGroup.rule]: 'RULE',
+	[TemplateVariableGroup.log]: 'LINK',
+	[TemplateVariableGroup.trace]: 'LINK',
+	[TemplateVariableGroup.exception]: 'LINK',
+	[TemplateVariableGroup.annotations]: 'ANNOTATION',
+	[TemplateVariableGroup.notification]: 'NOTIFICATION',
 };
 
 /** The Insert variable menu's entries for the variables API's variables. */
@@ -83,5 +73,5 @@ export const toMenuVariables = (
 ): EditorVariable[] =>
 	variables.map(({ name, group }) => ({
 		name,
-		badge: BADGE_BY_GROUP[group] ?? group.toUpperCase(),
+		badge: BADGE_BY_GROUP[group],
 	}));

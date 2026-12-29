@@ -15,7 +15,7 @@ import {
 	AlertmanagertypesTestableNotificationChannelDTO,
 	AlertmanagertypesUpdatableNotificationChannelDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { omit, pick } from 'lodash-es';
+import { intersection, omit, pick } from 'lodash-es';
 import { omitBlank } from 'utils/omitBlank';
 
 import {
@@ -56,6 +56,7 @@ const SPEC_FIELDS = {
 	[ChannelKind.pagerduty]: [
 		'routingKey',
 		'client',
+		'description',
 		'component',
 		'group',
 		'class',
@@ -124,9 +125,6 @@ type MissingFrom<D, T extends readonly PropertyKey[]> = Exclude<
 	T[number]
 >;
 
-// The spec still accepts these, but notification templates now write them.
-type TemplateOwnedFields = { pagerduty: 'description' };
-
 type SpecFieldsComplete = {
 	slack: MissingFrom<
 		AlertmanagertypesChannelSlackConfigDTO,
@@ -140,12 +138,9 @@ type SpecFieldsComplete = {
 		AlertmanagertypesChannelEmailConfigDTO,
 		(typeof SPEC_FIELDS)['email']
 	>;
-	pagerduty: Exclude<
-		MissingFrom<
-			AlertmanagertypesChannelPagerdutyConfigDTO,
-			(typeof SPEC_FIELDS)['pagerduty']
-		>,
-		TemplateOwnedFields['pagerduty']
+	pagerduty: MissingFrom<
+		AlertmanagertypesChannelPagerdutyConfigDTO,
+		(typeof SPEC_FIELDS)['pagerduty']
 	>;
 	opsgenie: MissingFrom<
 		AlertmanagertypesChannelOpsgenieConfigDTO,
@@ -181,7 +176,17 @@ type SpecFieldsComplete = {
 type NothingMissing<T extends Record<keyof T, never>> = T;
 export type SpecFieldsAreExhaustive = NothingMissing<SpecFieldsComplete>;
 
-/** Fields owned by Notification Templates once `use_notification_template` is on. */
+/** Fields two kinds both send, so one kind's value would be saved as the other's. */
+export function sharedSpecFields(
+	kind: ChannelKind,
+	otherKind: ChannelKind,
+): (keyof ChannelSpecFormValues)[] {
+	return intersection<keyof ChannelSpecFormValues>(
+		SPEC_FIELDS[kind],
+		SPEC_FIELDS[otherKind],
+	);
+}
+
 export function toChannelConfig(
 	kind: ChannelKind,
 	values: ChannelFormValues,

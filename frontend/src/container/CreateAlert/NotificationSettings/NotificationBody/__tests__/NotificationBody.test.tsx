@@ -8,7 +8,7 @@ import {
 } from 'container/CreateAlert/context/constants';
 import type { ICreateAlertContextProps } from 'container/CreateAlert/context/types';
 import { createMockAlertContextState } from 'container/CreateAlert/EvaluationSettings/__tests__/testUtils';
-import { resetMockTemplateEditor } from 'api/notificationTemplates/mocks/backend';
+import { resetMockTemplateEditor } from 'mocks-server/__mockdata__/templateEditor/handlers';
 import { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import {
 	mockNotificationTemplates,
@@ -41,11 +41,6 @@ beforeAll(() => {
 	mockCodeMirrorDomApis();
 });
 
-jest.mock('hooks/useDebounce', () => ({
-	__esModule: true,
-	default: <T,>(value: T): T => value,
-}));
-
 jest.mock('hooks/useDarkMode', () => ({
 	useIsDarkMode: (): boolean => true,
 }));
@@ -72,10 +67,9 @@ jest.mock('hooks/queryBuilder/useQueryBuilder', () => ({
 
 const mockSetNotificationSettings = jest.fn();
 
-// Edit mode by default: a new rule is pre-filled with the default body.
 function renderMessage(
 	notificationBody = '',
-	overrides: Partial<ICreateAlertContextProps> = { isEditMode: true },
+	overrides: Partial<ICreateAlertContextProps> = {},
 ): void {
 	jest.spyOn(createAlertContext, 'useCreateAlertState').mockReturnValue(
 		createMockAlertContextState({
@@ -220,12 +214,13 @@ describe('NotificationBody', () => {
 		);
 	});
 
-	it('turns on sample logs and traces from the switch', () => {
+	it('turns on sample logs and traces from the switch', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderMessage();
 
-		// fireEvent: userEvent's pointer path walks DOM selection APIs the
-		// CodeMirror mocks stub out.
-		fireEvent.click(screen.getByTestId('notification-include-samples'));
+		// Clicks start a text selection, which the CodeMirror range mock can't take.
+		act(() => screen.getByTestId('notification-include-samples').focus());
+		await user.keyboard(' ');
 
 		expect(mockSetNotificationSettings).toHaveBeenLastCalledWith({
 			type: 'SET_INCLUDE_SAMPLES',
@@ -241,17 +236,6 @@ describe('NotificationBody', () => {
 		await user.click(screen.getByTestId('template-help-toggle'));
 
 		expect(screen.queryByTestId('template-help-sidebar')).not.toBeInTheDocument();
-	});
-
-	it('keeps the saved body of an existing rule', async () => {
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		renderMessage('Saved body');
-
-		// Once the API-backed variables show, the template queries have settled.
-		await user.click(screen.getByTestId('markdown-insert-variable'));
-		await screen.findByTestId('markdown-variable-alert.fingerprint');
-
-		expect(mockSetNotificationSettings).not.toHaveBeenCalled();
 	});
 
 	it('previews one rendered body per firing series', async () => {
@@ -412,10 +396,7 @@ describe('NotificationBody', () => {
 
 	it('lists only logs templates for a logs rule', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		renderMessage('', {
-			isEditMode: true,
-			alertType: AlertTypes.LOGS_BASED_ALERT,
-		});
+		renderMessage('', { alertType: AlertTypes.LOGS_BASED_ALERT });
 
 		await user.click(screen.getByTestId('notification-browse-templates'));
 		await screen.findByTestId('template-library-table');

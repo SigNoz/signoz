@@ -1,14 +1,18 @@
+import type { ReactNode } from 'react';
 import { AlertDialog } from '@signozhq/ui/alert-dialog';
 import { Trash2, X } from '@signozhq/icons';
 
 interface DiscardChangesDialogProps {
 	open: boolean;
+	/** What is lost by discarding. */
+	children: ReactNode;
 	onConfirm: () => Promise<void> | void;
 	onCancel: () => void;
 }
 
 function DiscardChangesDialog({
 	open,
+	children,
 	onConfirm,
 	onCancel,
 }: DiscardChangesDialogProps): JSX.Element {
@@ -26,8 +30,7 @@ function DiscardChangesDialog({
 			onCancel={onCancel}
 			testId="discard-changes-dialog"
 		>
-			This reverts every unsaved group and mapping change back to the last saved
-			state. This action cannot be undone.
+			{children}
 		</AlertDialog>
 	);
 }

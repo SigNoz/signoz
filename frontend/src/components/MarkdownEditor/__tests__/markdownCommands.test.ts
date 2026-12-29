@@ -1,22 +1,21 @@
-import { insertText, MARKDOWN_COMMANDS } from '../markdownCommands';
-import type { EditorSnapshot, EditorTransform } from '../types';
+import {
+	insertBlock,
+	insertText,
+	MARKDOWN_COMMAND_BY_ID,
+} from '../markdownCommands';
+import type { EditorSnapshot } from '../types';
 
-const commandById = (id: string): EditorTransform => {
-	const command = MARKDOWN_COMMANDS.find((entry) => entry.id === id);
-	if (!command) {
-		throw new Error(`unknown command: ${id}`);
-	}
-	return command.run;
-};
-
-const heading = commandById('heading');
-const bold = commandById('bold');
-const italic = commandById('italic');
-const bulletedList = commandById('bulleted-list');
-const numberedList = commandById('numbered-list');
-const link = commandById('link');
-const code = commandById('code');
-const table = commandById('table');
+const { run: heading } = MARKDOWN_COMMAND_BY_ID.heading;
+const { run: bold } = MARKDOWN_COMMAND_BY_ID.bold;
+const { run: italic } = MARKDOWN_COMMAND_BY_ID.italic;
+const { run: strikethrough } = MARKDOWN_COMMAND_BY_ID.strikethrough;
+const { run: quote } = MARKDOWN_COMMAND_BY_ID.quote;
+const { run: bulletedList } = MARKDOWN_COMMAND_BY_ID['bulleted-list'];
+const { run: numberedList } = MARKDOWN_COMMAND_BY_ID['numbered-list'];
+const { run: link } = MARKDOWN_COMMAND_BY_ID.link;
+const { run: image } = MARKDOWN_COMMAND_BY_ID.image;
+const { run: code } = MARKDOWN_COMMAND_BY_ID.code;
+const { run: table } = MARKDOWN_COMMAND_BY_ID.table;
 
 /** `|` marks a caret, `[...]` a range, so expectations read like the editor looks. */
 const snapshot = (marked: string): EditorSnapshot => {
@@ -255,4 +254,69 @@ describe('insertText', () => {
 		expect(result.selectionStart).toBe(14);
 		expect(result.selectionEnd).toBe(14);
 	});
+});
+
+describe('strikethrough', () => {
+	it('wraps and unwraps the selection', () => {
+		const wrapped = strikethrough(snapshot('a [word] b'));
+
+		expect(wrapped.text).toBe('a ~~word~~ b');
+		expect(selectionOf(wrapped)).toBe('word');
+		expect(strikethrough(wrapped).text).toBe('a word b');
+	});
+});
+
+describe('quote', () => {
+	it('quotes and unquotes every selected line', () => {
+		const quoted = quote({
+			text: 'one\ntwo',
+			selectionStart: 0,
+			selectionEnd: 7,
+		});
+
+		expect(quoted.text).toBe('> one\n> two');
+		expect(quote(quoted).text).toBe('one\ntwo');
+	});
+});
+
+describe('image', () => {
+	it('selects the url when the alt text came from the selection', () => {
+		const result = image(snapshot('see [graph] now'));
+
+		expect(result.text).toBe('see ![graph](https://) now');
+		expect(selectionOf(result)).toBe('https://');
+	});
+
+	it('selects the alt placeholder when nothing was selected', () => {
+		const result = image(snapshot('see |'));
+
+		expect(result.text).toBe('see ![alt text](https://)');
+		expect(selectionOf(result)).toBe('alt text');
+	});
+});
+
+describe('insertBlock', () => {
+	it('puts the block on its own lines and selects the asked text', () => {
+		const result = insertBlock(
+			snapshot('before| after'),
+			'{{ if x }}\n{{ end }}',
+			'x',
+		);
+
+		expect(result.text).toBe('before\n{{ if x }}\n{{ end }}\n after');
+		expect(selectionOf(result)).toBe('x');
+	});
+
+	it.each([undefined, 'missing'])(
+		'leaves the caret after the block when selecting %s',
+		(select) => {
+			const result = insertBlock(snapshot('|'), 'block', select);
+
+			expect(result).toStrictEqual({
+				text: 'block',
+				selectionStart: 5,
+				selectionEnd: 5,
+			});
+		},
+	);
 });

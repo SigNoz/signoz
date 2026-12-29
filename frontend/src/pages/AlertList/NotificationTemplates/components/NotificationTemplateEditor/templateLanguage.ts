@@ -117,7 +117,7 @@ const issueMarks = (
 		.flatMap(({ variable = '', message }) =>
 			occurrencesOf(doc, variable).map((from) =>
 				Decoration.mark({
-					class: `cm-tmpl-${severity}`,
+					class: `cm-template-${severity}`,
 					attributes: { title: message },
 				}).range(from, from + variable.length),
 			),
@@ -159,11 +159,11 @@ const issuesPlugin = ViewPlugin.fromClass(
 );
 
 const issuesTheme = EditorView.theme({
-	'.cm-tmpl-error': {
+	'.cm-template-error': {
 		textDecoration: 'underline wavy var(--bg-cherry-400)',
 		textUnderlineOffset: '3px',
 	},
-	'.cm-tmpl-warning': {
+	'.cm-template-warning': {
 		textDecoration: 'underline wavy var(--bg-amber-400)',
 		textUnderlineOffset: '3px',
 	},

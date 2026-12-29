@@ -10,8 +10,8 @@ import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import { TEMPLATE_CREATE_CHECKS } from 'pages/AlertList/NotificationTemplates/constants';
 import NotificationTemplateEditor from 'pages/AlertList/NotificationTemplates/components/NotificationTemplateEditor/NotificationTemplateEditor';
 import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
+import { toAlertTypeDTO } from 'types/api/alerts/convert';
 
-import { TEMPLATE_ALERT_TYPE } from './constants';
 import SaveAsTemplateDialog from './SaveAsTemplateDialog';
 import TemplatePreviewPanel from './TemplatePreviewPanel';
 import TemplatesLibraryDrawer from './TemplatesLibraryDrawer';
@@ -47,7 +47,7 @@ function NotificationBodyEditor({
 	const issues = hasBody ? preview?.data : undefined;
 	const [isLibraryOpen, setIsLibraryOpen] = useState(false);
 	const [isSaveOpen, setIsSaveOpen] = useState(false);
-	const templateAlertType = TEMPLATE_ALERT_TYPE[useCreateAlertState().alertType];
+	const templateAlertType = toAlertTypeDTO(useCreateAlertState().alertType);
 	const isUnsaved = useIsMessageUnsaved(value, templateAlertType);
 
 	// Through the editor rather than onChange, so ⌘Z brings the old message

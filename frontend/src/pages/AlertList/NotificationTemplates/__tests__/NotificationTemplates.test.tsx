@@ -42,7 +42,7 @@ const seed = (id: string): NotificationTemplate => {
 	return found;
 };
 
-const LATENCY = seed('default-metrics');
+const METRICS_DEFAULT = seed('default-metrics');
 const K8S = seed('tpl-pod-restarts');
 
 describe('NotificationTemplates', () => {
@@ -51,16 +51,12 @@ describe('NotificationTemplates', () => {
 		server.use(setupAuthzAdmin());
 	});
 
-	afterEach(() => {
-		server.resetHandlers();
-	});
-
 	it('lists every template with its signal and description', async () => {
 		render(<NotificationTemplates />);
 
 		await expect(
-			screen.findByTestId(`template-row-${LATENCY.id}-name`),
-		).resolves.toHaveTextContent(LATENCY.name);
+			screen.findByTestId(`template-row-${METRICS_DEFAULT.id}-name`),
+		).resolves.toHaveTextContent(METRICS_DEFAULT.name);
 		expect(screen.getByTestId(`template-row-${K8S.id}-signal`)).toHaveTextContent(
 			'Metrics',
 		);
@@ -75,12 +71,12 @@ describe('NotificationTemplates', () => {
 	it('marks managed defaults and leaves custom templates unmarked', async () => {
 		render(<NotificationTemplates />);
 
-		await screen.findByTestId(`template-row-${LATENCY.id}-name`);
+		await screen.findByTestId(`template-row-${METRICS_DEFAULT.id}-name`);
 		expect(
-			screen.getByTestId(`template-row-${LATENCY.id}-default`),
+			screen.getByTestId(`template-row-${METRICS_DEFAULT.id}-default`),
 		).toBeInTheDocument();
 		expect(
-			screen.getByTestId(`template-row-${LATENCY.id}-managed`),
+			screen.getByTestId(`template-row-${METRICS_DEFAULT.id}-managed`),
 		).toBeInTheDocument();
 		expect(
 			screen.queryByTestId(`template-row-${K8S.id}-default`),
@@ -91,7 +87,7 @@ describe('NotificationTemplates', () => {
 	});
 
 	it.each([
-		['default', DEFAULT_BADGE_TOOLTIP(LATENCY.alertType)],
+		['default', DEFAULT_BADGE_TOOLTIP(METRICS_DEFAULT.alertType)],
 		['managed', MANAGED_BADGE_TOOLTIP],
 	])('explains the %s badge in its tooltip', async (badge, text) => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
@@ -102,33 +98,33 @@ describe('NotificationTemplates', () => {
 		);
 
 		await user.hover(
-			await screen.findByTestId(`template-row-${LATENCY.id}-${badge}`),
+			await screen.findByTestId(`template-row-${METRICS_DEFAULT.id}-${badge}`),
 		);
 
 		expect((await screen.findAllByText(text))[0]).toBeInTheDocument();
 	});
 
-	it('offers Edit but no Delete on a managed template', async () => {
+	it('offers View but no Delete on a managed template', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(<NotificationTemplates />);
 
-		await user.click(await screen.findByTestId(`template-actions-${LATENCY.id}`));
-		await screen.findByTestId(`template-actions-${LATENCY.id}-edit`);
+		await user.click(
+			await screen.findByTestId(`template-actions-${METRICS_DEFAULT.id}`),
+		);
+		await screen.findByTestId(`template-actions-${METRICS_DEFAULT.id}-open`);
 		expect(
-			screen.queryByTestId(`template-actions-${LATENCY.id}-delete`),
+			screen.queryByTestId(`template-actions-${METRICS_DEFAULT.id}-delete`),
 		).not.toBeInTheDocument();
 	});
 
-	it('opens a custom template from Edit in its actions menu', async () => {
+	it('opens a custom template from View in its actions menu', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(<NotificationTemplates />);
 
 		await user.click(await screen.findByTestId(`template-actions-${K8S.id}`));
-		const edit = await screen.findByTestId(`template-actions-${K8S.id}-edit`);
-		await waitFor(() =>
-			expect(edit).not.toHaveAttribute('aria-disabled', 'true'),
+		await user.click(
+			await screen.findByTestId(`template-actions-${K8S.id}-open`),
 		);
-		await user.click(edit);
 
 		expect(getCurrentLocation().pathname).toBe(
 			`/alerts/notification-templates/edit/${K8S.id}`,
@@ -188,13 +184,13 @@ describe('NotificationTemplates', () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(<NotificationTemplates />);
 
-		await screen.findByTestId(`template-row-${LATENCY.id}-name`);
+		await screen.findByTestId(`template-row-${METRICS_DEFAULT.id}-name`);
 		const search = screen.getByTestId('templates-search-field');
 		await waitFor(() => expect(search).toBeEnabled());
 		await user.type(search, 'kubernetes');
 
 		expect(
-			screen.queryByTestId(`template-row-${LATENCY.id}-name`),
+			screen.queryByTestId(`template-row-${METRICS_DEFAULT.id}-name`),
 		).not.toBeInTheDocument();
 		expect(screen.getByTestId(`template-row-${K8S.id}-name`)).toHaveTextContent(
 			K8S.name,
@@ -259,7 +255,7 @@ describe('NotificationTemplates', () => {
 		render(<NotificationTemplates />);
 
 		await expect(
-			screen.findByText(/is not authorized/),
+			screen.findByTestId('permission-denied-callout'),
 		).resolves.toBeInTheDocument();
 		expect(onList).not.toHaveBeenCalled();
 		expect(screen.queryByTestId('templates-count')).not.toBeInTheDocument();

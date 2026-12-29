@@ -10,6 +10,8 @@ import type { NotificationTemplate } from '../../types';
 
 import styles from './TemplatesTable.module.scss';
 
+const getRowId = (template: NotificationTemplate): string => template.id;
+
 interface TemplatesTableProps {
 	templates: NotificationTemplate[];
 	columns: TableColumnDef<NotificationTemplate>[];
@@ -45,8 +47,8 @@ function TemplatesTable({
 				data={templates}
 				columns={columns}
 				isLoading={isLoading}
-				getRowKey={(row): string => row.id}
-				getItemKey={(row): string => row.id}
+				getRowKey={getRowId}
+				getItemKey={getRowId}
 				getRowTestId={(row): string => `${rowTestIdPrefix}-${row.id}`}
 				onRowClick={onRowClick}
 				onRowClickNewTab={onRowClickNewTab}

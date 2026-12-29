@@ -11,8 +11,8 @@ const ACTION_PATTERN = /\{\{-?[^}]*-?\}\}/g;
 const KEYWORD_PATTERN =
 	/(^|[^\w$.])(if|else|end|range|with|define|template|block|break|continue)(?![\w.])/g;
 
-const ACTION_MARK = Decoration.mark({ class: 'cm-tmpl-action' });
-const KEYWORD_MARK = Decoration.mark({ class: 'cm-tmpl-keyword' });
+const ACTION_MARK = Decoration.mark({ class: 'cm-template-action' });
+const KEYWORD_MARK = Decoration.mark({ class: 'cm-template-keyword' });
 
 function pushKeywordMarks(
 	action: string,
@@ -50,9 +50,9 @@ function buildDecorations(view: EditorView): DecorationSet {
 }
 
 const syntaxTheme = EditorView.theme({
-	'.cm-tmpl-action': { color: 'var(--tmpl-syntax-action)' },
-	'.cm-tmpl-keyword': {
-		color: 'var(--tmpl-syntax-keyword)',
+	'.cm-template-action': { color: 'var(--template-syntax-action)' },
+	'.cm-template-keyword': {
+		color: 'var(--template-syntax-keyword)',
 		fontWeight: '600',
 	},
 });

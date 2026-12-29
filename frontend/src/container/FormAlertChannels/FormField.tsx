@@ -12,6 +12,9 @@ interface FormFieldProps {
 	tooltip?: string;
 	required?: boolean;
 	error?: string;
+	errorTestId?: string;
+	/** Why the control is locked, shown on hover. */
+	disabledReason?: string;
 	htmlFor?: string;
 	children: ReactNode;
 }
@@ -22,6 +25,8 @@ function FormField({
 	tooltip,
 	required,
 	error,
+	errorTestId,
+	disabledReason,
 	htmlFor,
 	children,
 }: FormFieldProps): JSX.Element {
@@ -57,7 +62,14 @@ function FormField({
 					)}
 				</label>
 			)}
-			{children}
+			{/* A Tooltip collects the ones inside it, so only a locked field gets one. */}
+			{disabledReason ? (
+				<Tooltip title={disabledReason} align="start">
+					<div>{children}</div>
+				</Tooltip>
+			) : (
+				children
+			)}
 			{!!error && (
 				<Typography
 					variant="paragraph"
@@ -66,6 +78,7 @@ function FormField({
 					color="danger"
 					as="span"
 					textOverflow="wrap"
+					testId={errorTestId}
 				>
 					{error}
 				</Typography>
