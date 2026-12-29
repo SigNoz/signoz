@@ -89,11 +89,13 @@ describe('useHydrateUrlFromViewKey', () => {
 		await waitFor(() => expect(urlExpression(history)).toBe('has_error = true'));
 	});
 
-	it('writes the default query when the view fails to load', async () => {
+	// A default query next to the viewKey could be saved over the view.
+	it('writes no query when the view fails to load', async () => {
 		mockSavedViewsApi([]);
 		const history = renderRestore(explorerUrl(PATH, { viewKey: errors.id }));
 
-		await waitFor(() => expect(urlExpression(history)).toBe(''));
+		await settle();
+		expect(urlExpression(history)).toBeUndefined();
 		expect(urlParam(history, QueryParams.viewKey)).toBe(
 			JSON.stringify(errors.id),
 		);
