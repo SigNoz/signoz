@@ -1,4 +1,5 @@
 import type { FilterValue, SortOrder } from 'antd/lib/table/interface';
+import { deserialize, serializeToParams } from 'lib/compositeQuery/serializer';
 import Timestamp from 'timestamp-nano';
 import { Order, OrderBy } from 'types/api/errors/getAll';
 
@@ -18,7 +19,6 @@ export const urlKey = {
 	pageSize: 'pageSize',
 	exceptionType: 'exceptionType',
 	serviceName: 'serviceName',
-	compositeQuery: 'compositeQuery',
 };
 
 export const isOrderParams = (orderBy: string | null): orderBy is OrderBy =>
@@ -98,6 +98,13 @@ export const getFilterString = (filter: string | null): string => {
 		return filter;
 	}
 	return '';
+};
+
+export const getCompositeQueryParams = (
+	params: URLSearchParams,
+): Record<string, string> => {
+	const compositeQuery = deserialize(params);
+	return compositeQuery ? serializeToParams(compositeQuery) : {};
 };
 
 export const getDefaultFilterValue = (
