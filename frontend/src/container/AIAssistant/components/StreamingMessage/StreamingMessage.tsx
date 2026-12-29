@@ -147,11 +147,14 @@ export default function StreamingMessage({
 	// streaming reducer pushes new entries into the same array reference
 	// once per tick, so this naturally invalidates as events arrive.
 	const groups = useMemo(() => groupStreamingEvents(events), [events]);
-	const [isReopened] = useState(events.length > 0);
-	const canType = !isWaitingOnUser && !isReopened;
+	const [resumedGroupCount, setResumedGroupCount] = useState(groups.length);
+	// A retry starts the reply over, so nothing in it is resumed.
+	if (groups.length === 0 && resumedGroupCount > 0) {
+		setResumedGroupCount(0);
+	}
 
 	return (
-		<div className={messageClass}>
+		<div className={messageClass} data-testid="streaming-message">
 			<div className={bodyClass}>
 				<div className={cx(messageStyles.bubble, styles.bubble)}>
 					{/* Pre-output indicator — only before any events arrive. */}
@@ -171,7 +174,8 @@ export default function StreamingMessage({
 							return (
 								<TypingText
 									key={group.id}
-									animate={canType && index === groups.length - 1}
+									animate={!isWaitingOnUser && index === groups.length - 1}
+									isResumed={index < resumedGroupCount}
 									className={messageStyles.markdown}
 									remarkPlugins={MD_PLUGINS}
 									components={MD_COMPONENTS}

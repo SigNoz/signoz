@@ -1,4 +1,5 @@
 import { RefObject, useEffect } from 'react';
+import { prefersReducedMotion } from 'utils/prefersReducedMotion';
 
 // Noz has settled on the edge by now.
 const SETTLE_MS = 1900;
@@ -13,7 +14,7 @@ export function useNozPupilTracking(
 ): void {
 	useEffect(() => {
 		// With reduced motion Noz stays still, so the eye does not follow the cursor.
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		if (prefersReducedMotion()) {
 			return undefined;
 		}
 		let isSettled = false;

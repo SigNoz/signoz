@@ -1,29 +1,35 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import ReactMarkdown, { type Options } from 'react-markdown';
+import { prefersReducedMotion } from 'utils/prefersReducedMotion';
 
 import { getNextLength } from './utils';
+
+// Parsing is slow on long replies, so it runs only when the shown text changes.
+const Markdown = memo(ReactMarkdown);
 
 interface TypingTextProps extends Omit<Options, 'children'> {
 	children: string;
 	/** Off shows all the text at once. */
 	animate: boolean;
+	/** Shows the text present on mount at once and types only what arrives later. */
+	isResumed?: boolean;
 }
 
 export default function TypingText({
 	children: text,
 	animate,
+	isResumed = false,
 	...markdownProps
 }: TypingTextProps): JSX.Element {
-	const [shownLength, setShownLength] = useState(animate ? 0 : text.length);
+	const [shownLength, setShownLength] = useState(
+		animate && !isResumed ? 0 : text.length,
+	);
 	const textRef = useRef(text);
 	const isTyping = animate && shownLength < text.length;
 
 	useEffect(() => {
 		textRef.current = text;
-		if (
-			!animate ||
-			window.matchMedia('(prefers-reduced-motion: reduce)').matches
-		) {
+		if (!animate || prefersReducedMotion()) {
 			setShownLength(text.length);
 		}
 	}, [animate, text]);
@@ -47,8 +53,8 @@ export default function TypingText({
 	}, [isTyping]);
 
 	return (
-		<ReactMarkdown {...markdownProps}>
+		<Markdown {...markdownProps}>
 			{animate ? text.slice(0, shownLength) : text}
-		</ReactMarkdown>
+		</Markdown>
 	);
 }

@@ -19,16 +19,13 @@ function advance(ms: number): void {
 }
 
 describe('TypingText', () => {
-	beforeEach(() => {
-		jest.useFakeTimers();
-	});
-
 	afterEach(() => {
 		jest.useRealTimers();
 		jest.restoreAllMocks();
 	});
 
 	it('types whole words, then finishes the text', () => {
+		jest.useFakeTimers();
 		render(reply(true));
 		expect(screen.getByTestId('reply')).toHaveTextContent(/^$/);
 
@@ -48,6 +45,7 @@ describe('TypingText', () => {
 	});
 
 	it('shows the rest at once when animate turns off, and keeps it when it turns on again', () => {
+		jest.useFakeTimers();
 		const { rerender } = render(reply(true));
 		advance(50);
 
@@ -59,6 +57,7 @@ describe('TypingText', () => {
 	});
 
 	it('types text that arrives while it is still typing', () => {
+		jest.useFakeTimers();
 		const { rerender } = render(reply(true));
 		advance(50);
 

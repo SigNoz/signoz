@@ -1,13 +1,11 @@
-import { TYPING_CATCH_UP_MS } from './constants';
-
-/** Reveals whole words, faster the further typing is behind, so it never falls far back. */
+/** Reveals whole words, at a pace that would clear the waiting text in 300 ms, so typing never falls far back. */
 export function getNextLength(
 	text: string,
 	shownLength: number,
 	elapsedMs: number,
 ): number {
 	const waiting = text.length - shownLength;
-	const step = Math.ceil((waiting * elapsedMs) / TYPING_CATCH_UP_MS);
+	const step = Math.ceil((waiting * elapsedMs) / 300);
 	const target = shownLength + Math.max(step, 1);
 	if (target >= text.length) {
 		return text.length;

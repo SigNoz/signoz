@@ -24,7 +24,7 @@ describe('StreamingMessage', () => {
 			<StreamingMessage conversationId="thread-1" events={[]} />,
 		);
 		rerender(<StreamingMessage conversationId="thread-1" events={EVENTS} />);
-		expect(screen.queryByText(REPLY)).not.toBeInTheDocument();
+		expect(screen.getByTestId('streaming-message')).not.toHaveTextContent(REPLY);
 
 		rerender(
 			<StreamingMessage
@@ -34,13 +34,37 @@ describe('StreamingMessage', () => {
 			/>,
 		);
 
-		expect(screen.getByText(REPLY)).toBeInTheDocument();
-		expect(screen.getByText('Add a p99 panel')).toBeInTheDocument();
+		expect(screen.getByTestId('streaming-message')).toHaveTextContent(REPLY);
+		expect(screen.getByTestId('approval-summary')).toHaveTextContent(
+			'Add a p99 panel',
+		);
 	});
 
-	it('does not retype a reply that was reopened', () => {
-		render(<StreamingMessage conversationId="thread-1" events={EVENTS} />);
+	it('types a reopened reply that starts over after a retry', () => {
+		const { rerender } = render(
+			<StreamingMessage conversationId="thread-1" events={EVENTS} />,
+		);
+		rerender(<StreamingMessage conversationId="thread-1" events={[]} />);
+		rerender(<StreamingMessage conversationId="thread-1" events={EVENTS} />);
 
-		expect(screen.getByText(REPLY)).toBeInTheDocument();
+		expect(screen.getByTestId('streaming-message')).not.toHaveTextContent(REPLY);
+	});
+
+	it('shows a reopened reply at once and types what arrives next', () => {
+		const { rerender } = render(
+			<StreamingMessage conversationId="thread-1" events={EVENTS} />,
+		);
+		expect(screen.getByTestId('streaming-message')).toHaveTextContent(REPLY);
+
+		const next = 'It will use the checkout service.';
+		rerender(
+			<StreamingMessage
+				conversationId="thread-1"
+				events={[{ kind: 'text', content: `${REPLY} ${next}` }]}
+			/>,
+		);
+
+		expect(screen.getByTestId('streaming-message')).toHaveTextContent(REPLY);
+		expect(screen.getByTestId('streaming-message')).not.toHaveTextContent(next);
 	});
 });

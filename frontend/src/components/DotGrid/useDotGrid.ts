@@ -1,4 +1,5 @@
 import { RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from 'utils/prefersReducedMotion';
 
 import {
 	DOT_RADIUS,
@@ -52,7 +53,7 @@ export function useDotGrid(
 		if (!canvas || !ctx) {
 			return undefined;
 		}
-		const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const isStill = prefersReducedMotion();
 		const snakeColors = getSnakeColors(canvas, isDarkMode);
 
 		let width = 0;
