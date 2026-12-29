@@ -18,7 +18,6 @@ import { Tooltip } from '@signozhq/ui/tooltip';
 import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
 
-import { READ_ONLY_TOOLTIP } from './constants';
 import InsertVariableMenu from './InsertVariableMenu';
 import MarkdownHelp from './MarkdownHelp';
 import type {
@@ -100,7 +99,7 @@ function EditorToolbar({
 						)}
 						<Tooltip title={disabled ? undefined : command.label}>
 							<Button
-								disabledTooltip={READ_ONLY_TOOLTIP}
+								disabledTooltip={undefined}
 								type="button"
 								variant="ghost"
 								color="secondary"
