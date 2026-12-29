@@ -23,37 +23,43 @@ const QUERY_RANGE_URL = '*/api/v5/query_range';
 
 const BUCKETS = [1_000_000, 2_000_000];
 
-const HEATMAP_RESPONSE: QueryRangeV5200 = {
-	status: 'success',
-	data: {
-		type: Querybuildertypesv5RequestTypeDTO.heatmap,
+const NEXT_BUCKETS = [4_000_000, 8_000_000];
+
+function heatmapResponse(buckets: number[]): QueryRangeV5200 {
+	return {
+		status: 'success',
 		data: {
-			results: [
-				{
-					queryName: 'A',
-					aggregations: [
-						{
-							index: 0,
-							meta: { buckets: BUCKETS },
-							series: [
-								{
-									labels: [],
-									values: [{ timestamp: 1_700_000_000_000, values: [3, 1, 0] }],
-								},
-							],
-						},
-					],
-				},
-			],
+			type: Querybuildertypesv5RequestTypeDTO.heatmap,
+			data: {
+				results: [
+					{
+						queryName: 'A',
+						aggregations: [
+							{
+								index: 0,
+								meta: { buckets },
+								series: [
+									{
+										labels: [],
+										values: [{ timestamp: 1_700_000_000_000, values: [3, 1, 0] }],
+									},
+								],
+							},
+						],
+					},
+				],
+			},
+			meta: {
+				rowsScanned: 0,
+				bytesScanned: 0,
+				durationMs: 0,
+				stepIntervals: { A: 120 },
+			},
 		},
-		meta: {
-			rowsScanned: 0,
-			bytesScanned: 0,
-			durationMs: 0,
-			stepIntervals: { A: 120 },
-		},
-	},
-};
+	};
+}
+
+const HEATMAP_RESPONSE = heatmapResponse(BUCKETS);
 
 const [TRACES_QUERY_DATA] = initialQueriesMap.traces.builder.queryData;
 
@@ -64,6 +70,20 @@ const TWO_QUERIES: Query = {
 		queryData: [
 			{ ...TRACES_QUERY_DATA, queryName: 'A', expression: 'A' },
 			{ ...TRACES_QUERY_DATA, queryName: 'B', expression: 'B' },
+		],
+	},
+};
+
+const FILTERED_QUERY: Query = {
+	...initialQueriesMap.traces,
+	id: 'filtered-query',
+	builder: {
+		...initialQueriesMap.traces.builder,
+		queryData: [
+			{
+				...TRACES_QUERY_DATA,
+				filter: { expression: "service.name = 'frontendproxy'" },
+			},
 		],
 	},
 };
@@ -135,7 +155,7 @@ describe('useDurationHeatmap', () => {
 				return res(
 					ctx.delay(requestCount > 1 ? 100 : 0),
 					ctx.status(200),
-					ctx.json(HEATMAP_RESPONSE),
+					ctx.json(heatmapResponse(requestCount > 1 ? NEXT_BUCKETS : BUCKETS)),
 				);
 			}),
 		);
@@ -233,6 +253,37 @@ describe('useDurationHeatmap', () => {
 		await waitFor(() => expect(requestCount).toBe(2));
 		expect(result.current.isLoading).toBe(false);
 		expect(result.current.buckets).toStrictEqual(BUCKETS);
+		await waitFor(() =>
+			expect(result.current.buckets).toStrictEqual(NEXT_BUCKETS),
+		);
+	});
+
+	it('shows the loader, not the old grid, when the range length changes', async () => {
+		const { result, rerenderWith } = renderDurationHeatmap();
+		await waitFor(() => expect(result.current.buckets).toStrictEqual(BUCKETS));
+
+		rerenderWith({ rangeSeconds: 60 });
+
+		await waitFor(() => expect(requestCount).toBe(2));
+		expect(result.current.isLoading).toBe(true);
+		expect(result.current.buckets).toStrictEqual([]);
+		await waitFor(() =>
+			expect(result.current.buckets).toStrictEqual(NEXT_BUCKETS),
+		);
+	});
+
+	it('shows the loader, not the old grid, when a new query runs', async () => {
+		const { result, rerenderWith } = renderDurationHeatmap();
+		await waitFor(() => expect(result.current.buckets).toStrictEqual(BUCKETS));
+
+		rerenderWith({ stagedQuery: FILTERED_QUERY });
+
+		await waitFor(() => expect(requestCount).toBe(2));
+		expect(result.current.isLoading).toBe(true);
+		expect(result.current.buckets).toStrictEqual([]);
+		await waitFor(() =>
+			expect(result.current.buckets).toStrictEqual(NEXT_BUCKETS),
+		);
 	});
 
 	it('drops the grid when a second query is enabled', async () => {

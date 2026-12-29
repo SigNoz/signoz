@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { PANEL_TYPES } from 'constants/queryBuilder';
+import { useKeepRowsForSameQuery } from 'container/TracesExplorer/TracesTable/useKeepRowsForSameQuery';
 import { useGetExplorerQueryRange } from 'hooks/queryBuilder/useGetExplorerQueryRange';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { MS_PER_SECOND } from 'lib/visualization/charts/Heatmap/constants';
@@ -30,21 +31,19 @@ export function useDurationHeatmap(): UseDurationHeatmapReturn {
 		maxTime,
 	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
 
+	const rangeSeconds =
+		(maxTime - minTime) / NANO_SECOND_MULTIPLIER / MS_PER_SECOND;
+	const stepSeconds = getDurationHeatmapStepSeconds(rangeSeconds);
 	const query = useMemo(
-		() =>
-			getDurationHeatmapQuery(
-				stagedQuery,
-				getDurationHeatmapStepSeconds(
-					(maxTime - minTime) / NANO_SECOND_MULTIPLIER / MS_PER_SECOND,
-				),
-			),
-		[stagedQuery, minTime, maxTime],
+		() => getDurationHeatmapQuery(stagedQuery, stepSeconds),
+		[stagedQuery, stepSeconds],
 	);
 
 	const {
 		data: queryData,
 		isLoading,
 		isError,
+		isPreviousData,
 	} = useGetExplorerQueryRange(
 		query,
 		PANEL_TYPES.HEATMAP,
@@ -56,8 +55,18 @@ export function useDurationHeatmap(): UseDurationHeatmapReturn {
 		// The window in redux, as the list reads it, so the two cover the same spans.
 		'custom',
 	);
-	// keepPreviousData keeps the last grid after the query becomes one the heatmap cannot show.
-	const data = query ? queryData : undefined;
+	const isSameQuery = useKeepRowsForSameQuery(isPreviousData);
+	// The kept response's start and end are each rounded to whole seconds.
+	const isSameWindowLength =
+		!queryData?.params ||
+		Math.abs(
+			(queryData.params.end - queryData.params.start) / MS_PER_SECOND -
+				rangeSeconds,
+		) <= 1;
+	// keepPreviousData keeps the last grid. Show it only while the same query refetches
+	// a window of the same length (auto-refresh), not after a new query, range or zoom.
+	const isKeptGridShown = isSameQuery && (!isPreviousData || isSameWindowLength);
+	const data = query && isKeptGridShown ? queryData : undefined;
 
 	const { buckets, series, queryName } = useMemo(
 		() =>
@@ -94,7 +103,11 @@ export function useDurationHeatmap(): UseDurationHeatmapReturn {
 		step,
 		minTimeScale,
 		maxTimeScale,
-		isLoading: isLoading || !stagedQuery || isTimeRangeLoading,
+		isLoading:
+			isLoading ||
+			!stagedQuery ||
+			isTimeRangeLoading ||
+			(!!query && !isKeptGridShown),
 		isError,
 		emptyMessage: getDurationHeatmapEmptyMessage(stagedQuery),
 	};
