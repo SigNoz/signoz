@@ -3,6 +3,7 @@ package logpipelinetypes
 import (
 	"github.com/expr-lang/expr/parser"
 
+	signozstanzahelper "github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor/stanza/operator/helper"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
@@ -30,24 +31,16 @@ func (spec AddSpec) Validate() error {
 }
 
 func (spec AddSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
-	operator := &StanzaAdd{StanzaBase: StanzaBase{Type: "add", ID: id}, Field: stanzaField(spec.Field), Value: spec.Value}
-	if spec.Expr == "" {
-		return []StanzaOperator{operator}, nil
+	value := spec.Value
+	if spec.Expr != "" {
+		value = "EXPR(" + spec.Expr + ")"
 	}
 
-	check, err := referencedFieldsNotNilCheck(spec.Expr)
-	if err != nil {
-		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "expr: %s", err.Error())
-	}
-	operator.Value = "EXPR(" + spec.Expr + ")"
-	operator.If = check
-
-	return []StanzaOperator{operator}, nil
+	return []StanzaOperator{&StanzaAdd{StanzaBase: StanzaBase{Type: "add", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, Field: stanzaField(spec.Field), Value: value}}, nil
 }
 
 type StanzaAdd struct {
 	StanzaBase `yaml:",inline"`
-	If         string `yaml:"if,omitempty"`
 	Field      string `yaml:"field,omitempty"`
 	Value      string `yaml:"value,omitempty"`
 }

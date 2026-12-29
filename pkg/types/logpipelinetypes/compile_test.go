@@ -76,13 +76,13 @@ func TestOperatorSpecCompile(t *testing.T) {
 			name:     "Add_Value",
 			operator: operatorAdd{},
 			spec:     `{"field": {"name": "env", "fieldContext": "resource"}, "value": "prod"}`,
-			expected: []StanzaOperator{&StanzaAdd{StanzaBase: StanzaBase{Type: "add", ID: "op"}, Field: `resource["env"]`, Value: "prod"}},
+			expected: []StanzaOperator{&StanzaAdd{StanzaBase: StanzaBase{Type: "add", ID: "op", OnError: "send_quiet"}, Field: `resource["env"]`, Value: "prod"}},
 		},
 		{
 			name:     "Add_Expr",
 			operator: operatorAdd{},
 			spec:     `{"field": {"name": "bits", "fieldContext": "attribute"}, "expr": "attributes.bytes * 8"}`,
-			expected: []StanzaOperator{&StanzaAdd{StanzaBase: StanzaBase{Type: "add", ID: "op"}, If: "(attributes?.bytes != nil)", Field: `attributes["bits"]`, Value: "EXPR(attributes.bytes * 8)"}},
+			expected: []StanzaOperator{&StanzaAdd{StanzaBase: StanzaBase{Type: "add", ID: "op", OnError: "send_quiet"}, Field: `attributes["bits"]`, Value: "EXPR(attributes.bytes * 8)"}},
 		},
 		{
 			name:     "Remove",
