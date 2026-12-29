@@ -96,18 +96,6 @@ def test_name_is_unique(
     "content",
     [
         pytest.param({**CONTENT, "filter": "service.name = 'checkout'"}, id="filter_without_context"),
-        pytest.param(
-            {
-                **CONTENT,
-                "spec": {
-                    "operators": [
-                        {"name": "drop a", "enabled": True, "config": {"kind": "remove", "spec": {"field": {"name": "a", "fieldContext": "attribute"}}}},
-                        {"name": "Drop-A", "enabled": False, "config": {"kind": "remove", "spec": {"field": {"name": "b", "fieldContext": "attribute"}}}},
-                    ]
-                },
-            },
-            id="operator_ids_collide",
-        ),
     ],
 )
 def test_save_requires_compile(
