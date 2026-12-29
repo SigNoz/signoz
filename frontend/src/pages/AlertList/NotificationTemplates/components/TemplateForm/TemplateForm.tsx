@@ -131,6 +131,7 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 							<Switch
 								color="primary"
 								textPlacement="right"
+								width="fit-content"
 								value={field.value}
 								onChange={field.onChange}
 								disabled={template?.isDefault}
