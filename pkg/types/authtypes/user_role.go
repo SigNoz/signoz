@@ -2,10 +2,11 @@ package authtypes
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/uptrace/bun"
@@ -51,11 +52,11 @@ type PostableUserRole struct {
 	RoleID valuer.UUID `json:"roleId" required:"true"`
 }
 
-func (p *PostableUserRole) UnmarshalJSON(data []byte) error {
+func (p *PostableUserRole) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type Alias PostableUserRole
 
 	var temp Alias
-	if err := json.Unmarshal(data, &temp); err != nil {
+	if err := jsonschema.UnmarshalFrom(decoder, &temp); err != nil {
 		return err
 	}
 
@@ -71,11 +72,11 @@ func (p *PostableUserRole) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-func (p *PostableUser) UnmarshalJSON(data []byte) error {
+func (p *PostableUser) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type Alias PostableUser
 
 	var temp Alias
-	if err := json.Unmarshal(data, &temp); err != nil {
+	if err := jsonschema.UnmarshalFrom(decoder, &temp); err != nil {
 		return err
 	}
 

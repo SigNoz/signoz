@@ -33,7 +33,7 @@ func (handler *handler) Create(rw http.ResponseWriter, req *http.Request) {
 	}
 
 	body := new(authtypes.PostableAuthDomain)
-	if err := binding.JSON.BindBody(req.Body, body); err != nil {
+	if err := binding.JSONV2.BindBody(req.Body, body); err != nil {
 		render.Error(rw, err)
 		return
 	}
@@ -143,7 +143,7 @@ func (handler *handler) Update(rw http.ResponseWriter, r *http.Request) {
 	}
 
 	body := new(authtypes.UpdatableAuthDomain)
-	if err := binding.JSON.BindBody(r.Body, body); err != nil {
+	if err := binding.JSONV2.BindBody(r.Body, body); err != nil {
 		render.Error(rw, err)
 		return
 	}

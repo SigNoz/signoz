@@ -3,10 +3,12 @@ package authtypes
 import (
 	"context"
 	"encoding/json"
+	"encoding/json/jsontext"
 	"regexp"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/uptrace/bun"
@@ -157,11 +159,11 @@ func (typ *AuthDomain) Update(updatableAuthDomain *UpdatableAuthDomain) error {
 	return nil
 }
 
-func (typ *PostableAuthDomain) UnmarshalJSON(data []byte) error {
+func (typ *PostableAuthDomain) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type Alias PostableAuthDomain
 
 	var temp Alias
-	if err := json.Unmarshal(data, &temp); err != nil {
+	if err := jsonschema.UnmarshalFrom(decoder, &temp); err != nil {
 		return err
 	}
 
@@ -169,7 +171,7 @@ func (typ *PostableAuthDomain) UnmarshalJSON(data []byte) error {
 		return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthDomainInvalidName, "invalid domain name %s", temp.Name)
 	}
 
-	// A present config always carries a kind (its UnmarshalJSON rejects
+	// A present config always carries a kind (its UnmarshalJSONFrom rejects
 	// anything else), so a zero kind means the key was absent.
 	if temp.Config.Kind.IsZero() {
 		return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthDomainInvalidConfig, "config is required")
@@ -179,15 +181,15 @@ func (typ *PostableAuthDomain) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-func (typ *UpdatableAuthDomain) UnmarshalJSON(data []byte) error {
+func (typ *UpdatableAuthDomain) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type Alias UpdatableAuthDomain
 
 	var temp Alias
-	if err := json.Unmarshal(data, &temp); err != nil {
+	if err := jsonschema.UnmarshalFrom(decoder, &temp); err != nil {
 		return err
 	}
 
-	// A present config always carries a kind (its UnmarshalJSON rejects
+	// A present config always carries a kind (its UnmarshalJSONFrom rejects
 	// anything else), so a zero kind means the key was absent.
 	if temp.Config.Kind.IsZero() {
 		return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthDomainInvalidConfig, "config is required")

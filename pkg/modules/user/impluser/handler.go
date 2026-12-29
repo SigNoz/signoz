@@ -36,7 +36,7 @@ func (handler *handler) CreateUser(rw http.ResponseWriter, r *http.Request) {
 	}
 
 	req := new(authtypes.PostableUser)
-	if err := binding.JSON.BindBody(r.Body, req); err != nil {
+	if err := binding.JSONV2.BindBody(r.Body, req); err != nil {
 		render.Error(rw, err)
 		return
 	}
@@ -451,7 +451,7 @@ func (handler *handler) CreateUserRole(w http.ResponseWriter, r *http.Request) {
 	}
 
 	req := new(authtypes.PostableUserRole)
-	if err := binding.JSON.BindBody(r.Body, req); err != nil {
+	if err := binding.JSONV2.BindBody(r.Body, req); err != nil {
 		render.Error(w, err)
 		return
 	}

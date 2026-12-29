@@ -1,7 +1,9 @@
 package authtypes
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
+
+	"github.com/SigNoz/signoz/pkg/jsonschema"
 )
 
 type AttributeMapping struct {
@@ -18,11 +20,11 @@ type AttributeMapping struct {
 	Role string `json:"role"`
 }
 
-func (attr *AttributeMapping) UnmarshalJSON(data []byte) error {
+func (attr *AttributeMapping) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type Alias AttributeMapping
 
 	var temp Alias
-	if err := json.Unmarshal(data, &temp); err != nil {
+	if err := jsonschema.UnmarshalFrom(decoder, &temp); err != nil {
 		return err
 	}
 
@@ -57,11 +59,11 @@ type RoleMapping struct {
 	UseRoleAttribute bool `json:"useRoleAttribute"`
 }
 
-func (roleMapping *RoleMapping) UnmarshalJSON(data []byte) error {
+func (roleMapping *RoleMapping) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type alias RoleMapping
 
 	var temp alias
-	if err := json.Unmarshal(data, &temp); err != nil {
+	if err := jsonschema.UnmarshalFrom(decoder, &temp); err != nil {
 		return err
 	}
 

@@ -2,8 +2,10 @@ package authtypes
 
 import (
 	"encoding/json"
+	"encoding/json/jsontext"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/jsonschema"
 )
 
 type OIDCConfig struct {
@@ -31,11 +33,11 @@ type OIDCConfig struct {
 	GetUserInfo bool `json:"getUserInfo"`
 }
 
-func (config *OIDCConfig) UnmarshalJSON(data []byte) error {
+func (config *OIDCConfig) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type Alias OIDCConfig
 
 	var temp Alias
-	if err := json.Unmarshal(data, &temp); err != nil {
+	if err := jsonschema.UnmarshalFrom(decoder, &temp); err != nil {
 		return err
 	}
 
