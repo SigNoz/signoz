@@ -55,27 +55,59 @@ const HEATMAP_RESPONSE: QueryRangeV5200 = {
 	},
 };
 
-function renderDurationHeatmap({
-	stagedQuery = initialQueriesMap.traces,
-	isTimeRangeLoading = false,
-	rangeSeconds,
-}: {
+const [TRACES_QUERY_DATA] = initialQueriesMap.traces.builder.queryData;
+
+const TWO_QUERIES: Query = {
+	...initialQueriesMap.traces,
+	builder: {
+		...initialQueriesMap.traces.builder,
+		queryData: [
+			{ ...TRACES_QUERY_DATA, queryName: 'A', expression: 'A' },
+			{ ...TRACES_QUERY_DATA, queryName: 'B', expression: 'B' },
+		],
+	},
+};
+
+interface RenderArgs {
 	stagedQuery?: Query | null;
 	isTimeRangeLoading?: boolean;
 	rangeSeconds?: number;
-} = {}): ReturnType<typeof renderHook<UseDurationHeatmapReturn, unknown>> {
-	const { globalTime } = store.getState();
-	const minTime =
-		rangeSeconds === undefined
-			? globalTime.minTime
-			: globalTime.maxTime - rangeSeconds * 1e9;
-	return renderHook(() => useDurationHeatmap(), {
+	/** Moves the window forward, as an auto-refresh tick does. */
+	shiftSeconds?: number;
+}
+
+type RenderDurationHeatmapResult = ReturnType<
+	typeof renderHook<UseDurationHeatmapReturn, unknown>
+> & { rerenderWith: (next: RenderArgs) => void };
+
+function renderDurationHeatmap(
+	initialArgs: RenderArgs = {},
+): RenderDurationHeatmapResult {
+	let args = initialArgs;
+	const view = renderHook(() => useDurationHeatmap(), {
 		wrapper: function Wrapper({ children }: { children: ReactNode }) {
+			const {
+				stagedQuery = initialQueriesMap.traces,
+				isTimeRangeLoading = false,
+				rangeSeconds,
+				shiftSeconds = 0,
+			} = args;
+			const { globalTime } = store.getState();
+			const maxTime = globalTime.maxTime + shiftSeconds * 1e9;
+			const minTime =
+				rangeSeconds === undefined
+					? globalTime.minTime + shiftSeconds * 1e9
+					: maxTime - rangeSeconds * 1e9;
 			return (
 				<AllTheProviders
 					queryBuilderOverrides={{ stagedQuery, isEnabledQuery: true }}
 					reduxState={{
-						globalTime: { ...globalTime, minTime, loading: isTimeRangeLoading },
+						globalTime: {
+							...globalTime,
+							minTime,
+							maxTime,
+							loading: isTimeRangeLoading,
+						},
 					}}
 				>
 					{children}
@@ -83,6 +115,13 @@ function renderDurationHeatmap({
 			);
 		},
 	});
+	return {
+		...view,
+		rerenderWith: (next: RenderArgs): void => {
+			args = { ...args, ...next };
+			view.rerender();
+		},
+	};
 }
 
 describe('useDurationHeatmap', () => {
@@ -183,5 +222,27 @@ describe('useDurationHeatmap', () => {
 		await waitFor(() => expect(requestCount).toBe(2));
 		expect(result.current.isLoading).toBe(false);
 		expect(result.current.buckets).toStrictEqual(BUCKETS);
+	});
+
+	it('keeps the grid while the window moves', async () => {
+		const { result, rerenderWith } = renderDurationHeatmap();
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+		rerenderWith({ shiftSeconds: 10 });
+
+		await waitFor(() => expect(requestCount).toBe(2));
+		expect(result.current.isLoading).toBe(false);
+		expect(result.current.buckets).toStrictEqual(BUCKETS);
+	});
+
+	it('drops the grid when a second query is enabled', async () => {
+		const { result, rerenderWith } = renderDurationHeatmap();
+		await waitFor(() => expect(result.current.buckets).toStrictEqual(BUCKETS));
+
+		rerenderWith({ stagedQuery: TWO_QUERIES });
+
+		expect(result.current.buckets).toStrictEqual([]);
+		expect(result.current.series).toStrictEqual([]);
+		expect(result.current.isLoading).toBe(false);
 	});
 });

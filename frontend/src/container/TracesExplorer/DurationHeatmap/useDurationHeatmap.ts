@@ -41,10 +41,14 @@ export function useDurationHeatmap(): UseDurationHeatmapReturn {
 		[stagedQuery, minTime, maxTime],
 	);
 
-	const { data, isLoading, isError } = useGetExplorerQueryRange(
+	const {
+		data: queryData,
+		isLoading,
+		isError,
+	} = useGetExplorerQueryRange(
 		query,
 		PANEL_TYPES.HEATMAP,
-		{ enabled: !!query && !isTimeRangeLoading },
+		{ enabled: !!query && !isTimeRangeLoading, keepPreviousData: true },
 		{},
 		undefined,
 		undefined,
@@ -52,6 +56,8 @@ export function useDurationHeatmap(): UseDurationHeatmapReturn {
 		// The window in redux, as the list reads it, so the two cover the same spans.
 		'custom',
 	);
+	// keepPreviousData keeps the last grid after the query becomes one the heatmap cannot show.
+	const data = query ? queryData : undefined;
 
 	const { buckets, series, queryName } = useMemo(
 		() =>
