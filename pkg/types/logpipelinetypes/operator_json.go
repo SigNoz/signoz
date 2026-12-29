@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
@@ -31,7 +32,7 @@ func (spec JSONSpec) Validate() error {
 	}
 
 	if err := spec.Mapping.Validate(); err != nil {
-		return newInvalidInputf("mapping: %s", err.Error())
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "mapping: %s", err.Error())
 	}
 
 	return nil
@@ -39,12 +40,12 @@ func (spec JSONSpec) Validate() error {
 
 func (mapping JSONMapping) Validate() error {
 	if mapping == nil {
-		return newInvalidInputf("is required")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "is required")
 	}
 
 	for _, key := range slices.Sorted(maps.Keys(mapping)) {
 		if !slices.Contains(jsonMappingKeys, key) {
-			return newInvalidInputf("%q is not a mapping key; use one of %s", key, strings.Join(jsonMappingKeys, ", "))
+			return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "%q is not a mapping key; use one of %s", key, strings.Join(jsonMappingKeys, ", "))
 		}
 	}
 

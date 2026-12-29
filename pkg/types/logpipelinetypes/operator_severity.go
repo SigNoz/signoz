@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
@@ -25,7 +26,7 @@ func (spec SeveritySpec) Validate() error {
 	}
 
 	if err := spec.Mapping.Validate(); err != nil {
-		return newInvalidInputf("mapping: %s", err.Error())
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "mapping: %s", err.Error())
 	}
 
 	return nil
@@ -33,12 +34,12 @@ func (spec SeveritySpec) Validate() error {
 
 func (mapping SeverityMapping) Validate() error {
 	if mapping == nil {
-		return newInvalidInputf("is required")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "is required")
 	}
 
 	for _, level := range slices.Sorted(maps.Keys(mapping)) {
 		if !slices.Contains(severityLevels, level) {
-			return newInvalidInputf("%q is not a severity level; use one of %s", level, strings.Join(severityLevels, ", "))
+			return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "%q is not a severity level; use one of %s", level, strings.Join(severityLevels, ", "))
 		}
 	}
 

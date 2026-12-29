@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/swaggest/jsonschema-go"
@@ -107,13 +108,13 @@ func (envelope *OperatorEnvelope) UnmarshalJSON(data []byte) error {
 
 func (operator LogPipelineOperator) validate(idx int) error {
 	if operator.Name == "" {
-		return newInvalidInputf("spec.operators[%d].name: is required", idx)
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].name: is required", idx)
 	}
 	if operator.Enabled == nil {
-		return newInvalidInputf("spec.operators[%d].enabled: is required", idx)
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].enabled: is required", idx)
 	}
 	if err := operator.Config.validate(); err != nil {
-		return newInvalidInputf("spec.operators[%d].config.%s", idx, err.Error())
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].config.%s", idx, err.Error())
 	}
 
 	return nil
@@ -121,10 +122,10 @@ func (operator LogPipelineOperator) validate(idx int) error {
 
 func (envelope OperatorEnvelope) validate() error {
 	if envelope.Kind.IsZero() {
-		return newInvalidInputf("kind: is required")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "kind: is required")
 	}
 	if envelope.Spec == nil {
-		return newInvalidInputf("spec: is required")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec: is required")
 	}
 
 	if _, ok := lookupOperator(envelope.Kind); !ok {
@@ -132,15 +133,15 @@ func (envelope OperatorEnvelope) validate() error {
 		for i, operator := range registeredOperators {
 			kinds[i] = operator.operatorKind().StringValue()
 		}
-		return newInvalidInputf("kind: %q is not an operator kind; use one of %s", envelope.Kind.StringValue(), strings.Join(kinds, ", "))
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "kind: %q is not an operator kind; use one of %s", envelope.Kind.StringValue(), strings.Join(kinds, ", "))
 	}
 
 	spec, ok := envelope.Spec.(OperatorSpec)
 	if !ok {
-		return newInvalidInputf("spec: is not a %s spec", envelope.Kind.StringValue())
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec: is not a %s spec", envelope.Kind.StringValue())
 	}
 	if err := spec.Validate(); err != nil {
-		return newInvalidInputf("spec.%s", err.Error())
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.%s", err.Error())
 	}
 
 	return nil
@@ -150,7 +151,7 @@ func (envelope OperatorEnvelope) validate() error {
 // checked: operators move values without converting them.
 func validateField(path string, field telemetrytypes.TelemetryFieldKey) error {
 	if strings.TrimSpace(field.Name) == "" {
-		return newInvalidInputf("%s.name: is required", path)
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "%s.name: is required", path)
 	}
 
 	return validateFieldOrContext(path, field)
@@ -160,10 +161,10 @@ func validateField(path string, field telemetrytypes.TelemetryFieldKey) error {
 // field without a name means its whole context, like the whole body.
 func validateFieldOrContext(path string, field telemetrytypes.TelemetryFieldKey) error {
 	if !slices.Contains(operatorFieldContexts, field.FieldContext) {
-		return newInvalidInputf("%s.fieldContext: must be resource, attribute or body", path)
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "%s.fieldContext: must be resource, attribute or body", path)
 	}
 	if field.Signal != telemetrytypes.SignalUnspecified && field.Signal != telemetrytypes.SignalLogs {
-		return newInvalidInputf("%s.signal: must be logs", path)
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "%s.signal: must be logs", path)
 	}
 
 	return nil

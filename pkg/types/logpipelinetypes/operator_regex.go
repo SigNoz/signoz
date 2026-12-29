@@ -3,6 +3,7 @@ package logpipelinetypes
 import (
 	"regexp"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/swaggest/jsonschema-go"
 )
@@ -17,10 +18,10 @@ type Regex string
 
 func (spec RegexSpec) Validate() error {
 	if err := spec.Regex.Validate(); err != nil {
-		return newInvalidInputf("regex: %s", err.Error())
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "regex: %s", err.Error())
 	}
 	if spec.Regex.NamedGroups() == 0 {
-		return newInvalidInputf("regex: must have at least one named capture group, like (?P<name>...)")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "regex: must have at least one named capture group, like (?P<name>...)")
 	}
 	if err := validateFieldOrContext("parseFrom", spec.ParseFrom); err != nil {
 		return err
@@ -31,11 +32,11 @@ func (spec RegexSpec) Validate() error {
 
 func (regex Regex) Validate() error {
 	if regex == "" {
-		return newInvalidInputf("is required")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "is required")
 	}
 
 	if _, err := regexp.Compile(string(regex)); err != nil {
-		return newInvalidInputf("%s", err.Error())
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "%s", err.Error())
 	}
 
 	return nil

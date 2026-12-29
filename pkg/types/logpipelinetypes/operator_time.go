@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
@@ -33,10 +34,10 @@ func (spec TimeSpec) Validate() error {
 		return err
 	}
 	if err := spec.LayoutType.Validate(); err != nil {
-		return newInvalidInputf("layoutType: %s", err.Error())
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "layoutType: %s", err.Error())
 	}
 	if err := spec.Layout.Validate(spec.LayoutType); err != nil {
-		return newInvalidInputf("layout: %s", err.Error())
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "layout: %s", err.Error())
 	}
 
 	return nil
@@ -54,23 +55,23 @@ func (layoutType TimeLayoutType) Validate() error {
 	case TimeLayoutTypeEpoch, TimeLayoutTypeStrptime:
 		return nil
 	default:
-		return newInvalidInputf("must be epoch or strptime")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "must be epoch or strptime")
 	}
 }
 
 func (layout TimeLayout) Validate(layoutType TimeLayoutType) error {
 	if layout == "" {
-		return newInvalidInputf("is required")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "is required")
 	}
 
 	switch layoutType {
 	case TimeLayoutTypeEpoch:
 		if !slices.Contains(epochLayouts, string(layout)) {
-			return newInvalidInputf("must be one of %s", strings.Join(epochLayouts, ", "))
+			return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "must be one of %s", strings.Join(epochLayouts, ", "))
 		}
 	case TimeLayoutTypeStrptime:
 		if _, err := pipelinetypes.RegexForStrptimeLayout(string(layout)); err != nil {
-			return newInvalidInputf("%s", err.Error())
+			return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "%s", err.Error())
 		}
 	}
 

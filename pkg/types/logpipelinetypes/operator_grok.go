@@ -17,7 +17,7 @@ type GrokPattern string
 
 func (spec GrokSpec) Validate() error {
 	if err := spec.Pattern.Validate(); err != nil {
-		return newInvalidInputf("pattern: %s", err.Error())
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "pattern: %s", err.Error())
 	}
 	if err := validateFieldOrContext("parseFrom", spec.ParseFrom); err != nil {
 		return err
@@ -28,7 +28,7 @@ func (spec GrokSpec) Validate() error {
 
 func (pattern GrokPattern) Validate() error {
 	if pattern == "" {
-		return newInvalidInputf("is required")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "is required")
 	}
 
 	// Same config as the collector's grok_parser.
@@ -37,7 +37,7 @@ func (pattern GrokPattern) Validate() error {
 		return errors.WrapInternalf(err, ErrCodeLogPipelineInvalidInput, "failed to load grok patterns")
 	}
 	if _, err := g.Match(string(pattern), ""); err != nil {
-		return newInvalidInputf("%s", err.Error())
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "%s", err.Error())
 	}
 
 	return nil

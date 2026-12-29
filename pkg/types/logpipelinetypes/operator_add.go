@@ -1,6 +1,7 @@
 package logpipelinetypes
 
 import (
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/expr-lang/expr/parser"
 )
@@ -16,11 +17,11 @@ func (spec AddSpec) Validate() error {
 		return err
 	}
 	if (spec.Value == "") == (spec.Expr == "") {
-		return newInvalidInputf("value: exactly one of value and expr must be set")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "value: exactly one of value and expr must be set")
 	}
 	if spec.Expr != "" {
 		if _, err := parser.Parse(spec.Expr); err != nil {
-			return newInvalidInputf("expr: is not a valid expression: %s", err.Error())
+			return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "expr: is not a valid expression: %s", err.Error())
 		}
 	}
 

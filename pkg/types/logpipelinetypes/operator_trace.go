@@ -1,6 +1,9 @@
 package logpipelinetypes
 
-import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+import (
+	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+)
 
 type TraceSpec struct {
 	TraceID    *TraceField `json:"traceId" required:"true" nullable:"true" description:"Where the trace id is read from, or null to skip."`
@@ -14,7 +17,7 @@ type TraceField struct {
 
 func (spec TraceSpec) Validate() error {
 	if spec.TraceID == nil && spec.SpanID == nil && spec.TraceFlags == nil {
-		return newInvalidInputf("traceId: at least one of traceId, spanId and traceFlags must be set")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "traceId: at least one of traceId, spanId and traceFlags must be set")
 	}
 	if spec.TraceID != nil {
 		if err := validateField("traceId.parseFrom", spec.TraceID.ParseFrom); err != nil {
