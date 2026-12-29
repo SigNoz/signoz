@@ -42,12 +42,12 @@ const { default: useDefaultTemplateBody } = jest.requireMock(
 	'../NotificationBody/useDefaultTemplateBody',
 );
 
-jest.mock('hooks/useIsNotificationTemplateEnabled', () => ({
+jest.mock('hooks/alerts/useIsNotificationTemplateEnabled', () => ({
 	useIsNotificationTemplateEnabled: jest.fn(() => false),
 }));
 
 const { useIsNotificationTemplateEnabled } = jest.requireMock(
-	'hooks/useIsNotificationTemplateEnabled',
+	'hooks/alerts/useIsNotificationTemplateEnabled',
 );
 
 jest.mock('container/CreateAlert/utils', () => ({

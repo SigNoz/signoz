@@ -4,7 +4,7 @@ import { Input } from '@signozhq/ui/input';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import classNames from 'classnames';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import { useIsNotificationTemplateEnabled } from 'hooks/useIsNotificationTemplateEnabled';
+import { useIsNotificationTemplateEnabled } from 'hooks/alerts/useIsNotificationTemplateEnabled';
 import { buildRuleUpdatePermission } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
 import { useAuthZDisabled } from 'lib/authz/hooks/useAuthZDisabled/useAuthZDisabled';
 import { getActiveBuilder } from 'lib/query/builderSlot';
@@ -12,12 +12,10 @@ import { useAlertRuleOptional } from 'providers/Alert';
 import { Labels } from 'types/api/alerts/def';
 
 import { useCreateAlertState } from '../context';
+import { NAME_AS_TITLE_HELP } from './constants';
 import LabelsInput from './LabelsInput';
 
 import './styles.scss';
-
-const NAME_AS_TITLE_HELP =
-	'The alert name is the notification title. Variables such as $labels.service.name are filled in when the alert fires.';
 
 function CreateAlertHeader(): JSX.Element {
 	const { alertState, setAlertState, isEditMode, ruleId } =

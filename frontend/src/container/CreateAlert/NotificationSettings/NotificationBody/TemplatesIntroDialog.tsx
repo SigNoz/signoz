@@ -6,17 +6,13 @@ import { Dialog } from '@signozhq/ui/dialog';
 import { Typography } from '@signozhq/ui/typography';
 import { LOCALSTORAGE } from 'constants/localStorage';
 
-import styles from './TemplatesIntroDialog.module.scss';
+import { INTRO_POINTS } from './constants';
 
-const POINTS = [
-	'The alert name is the notification title. Variables such as $labels.service.name are filled in when it fires.',
-	'The notification message is the body every channel receives, rendered for each one.',
-	'Channels no longer carry their own title and body, and summary and description are replaced by the message.',
-];
+import styles from './TemplatesIntroDialog.module.scss';
 
 /** Shown once per browser, the first time someone opens an alert form. */
 function TemplatesIntroDialog(): JSX.Element {
-	const [open, setOpen] = useState(
+	const [isOpen, setIsOpen] = useState(
 		() =>
 			getLocalStorageKey(LOCALSTORAGE.NOTIFICATION_TEMPLATES_INTRO_SEEN) !==
 			'true',
@@ -24,12 +20,12 @@ function TemplatesIntroDialog(): JSX.Element {
 
 	const dismiss = (): void => {
 		setLocalStorageKey(LOCALSTORAGE.NOTIFICATION_TEMPLATES_INTRO_SEEN, 'true');
-		setOpen(false);
+		setIsOpen(false);
 	};
 
 	return (
 		<Dialog
-			open={open}
+			open={isOpen}
 			onClose={dismiss}
 			title="Notifications are now written on the alert"
 			testId="templates-intro-dialog"
@@ -47,7 +43,7 @@ function TemplatesIntroDialog(): JSX.Element {
 			}
 		>
 			<ul className={styles.points}>
-				{POINTS.map((point) => (
+				{INTRO_POINTS.map((point) => (
 					<li key={point}>
 						<Typography
 							textOverflow="wrap"
