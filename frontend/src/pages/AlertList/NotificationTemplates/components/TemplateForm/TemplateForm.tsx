@@ -13,12 +13,7 @@ import {
 import type { NotificationTemplate } from '../../types';
 
 import NotificationTemplateEditor from '../NotificationTemplateEditor/NotificationTemplateEditor';
-import {
-	DEFAULT_LOCKED_TOOLTIP,
-	MANAGED_TOOLTIP,
-	SIGNAL_ITEMS,
-	SIGNAL_LOCKED_TOOLTIP,
-} from './constants';
+import { DEFAULT_LOCKED_TOOLTIP, SIGNAL_ITEMS } from './constants';
 import TemplateFormField from './TemplateFormField';
 import TemplateFormFooter from './TemplateFormFooter';
 import { useTemplateBodyVariables } from './useTemplateBodyVariables';
@@ -44,7 +39,7 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 	const { variables, functions } = useTemplateBodyVariables(alertType);
 	// A managed template only takes `isDefault`, and no template can stop being
 	// the default directly, so a managed default has nothing left to save.
-	const canSave = !(isManaged && template?.isDefault);
+	const canSave = !(isManaged && template.isDefault);
 
 	return (
 		<form
@@ -62,7 +57,7 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 					icon={<Info />}
 					testId="template-managed-callout"
 				>
-					{template?.isDefault
+					{template.isDefault
 						? "SigNoz manages this template. It can't be edited or deleted."
 						: "SigNoz manages this template. It can't be edited or deleted, only made the default."}
 				</Callout>
@@ -82,7 +77,7 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 						placeholder="e.g. Payments on-call"
 						aria-required
 						disabled={isManaged}
-						disabledTooltip={MANAGED_TOOLTIP}
+						disabledTooltip={undefined}
 						{...register('name')}
 					/>
 				</TemplateFormField>
@@ -97,7 +92,7 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 						testId="template-description"
 						placeholder="e.g. Short body with runbook link"
 						disabled={isManaged}
-						disabledTooltip={MANAGED_TOOLTIP}
+						disabledTooltip={undefined}
 						{...register('description')}
 					/>
 				</TemplateFormField>
@@ -119,8 +114,8 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 									value={field.value}
 									placeholder="Select a signal"
 									disabled={!!template}
-									disabledTooltip={isManaged ? MANAGED_TOOLTIP : SIGNAL_LOCKED_TOOLTIP}
-									onChange={(value: string): void => field.onChange(value)}
+									disabledTooltip={undefined}
+									onChange={field.onChange}
 									testId="template-alert-type"
 								/>
 							)}

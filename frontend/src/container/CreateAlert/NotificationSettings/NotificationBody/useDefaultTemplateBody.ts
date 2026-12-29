@@ -4,7 +4,7 @@ import { useListNotificationTemplates } from 'api/generated/services/notificatio
 
 import { TEMPLATE_ALERT_TYPE } from './constants';
 
-interface DefaultTemplateBodyArgs {
+interface UseDefaultTemplateBodyArgs {
 	alertType: AlertTypes;
 	value: string;
 	onChange: (value: string) => void;
@@ -20,7 +20,7 @@ function useDefaultTemplateBody({
 	alertType,
 	value,
 	onChange,
-}: DefaultTemplateBodyArgs): void {
+}: UseDefaultTemplateBodyArgs): void {
 	const appliedDefault = useRef<string>();
 	const openedEmpty = useRef(value === '');
 	const { data } = useListNotificationTemplates({
@@ -33,11 +33,11 @@ function useDefaultTemplateBody({
 			return;
 		}
 		// Clearing a body, saved or defaulted, is an edit, not a reset.
-		const untouched =
+		const isUntouched =
 			appliedDefault.current === undefined
 				? openedEmpty.current && value === ''
 				: value === appliedDefault.current;
-		if (untouched && value !== defaultBody) {
+		if (isUntouched && value !== defaultBody) {
 			appliedDefault.current = defaultBody;
 			onChange(defaultBody);
 		}

@@ -7,7 +7,7 @@ import type {
 import { useTemplateFunctions } from 'api/notificationTemplates/useTemplateFunctions';
 import { useTemplateVariables } from 'api/notificationTemplates/useTemplateVariables';
 
-interface TemplateBodyVariables {
+interface UseTemplateBodyVariablesReturn {
 	variables: TemplateVariable[];
 	functions: TemplateFunction[];
 }
@@ -21,7 +21,7 @@ const NO_FUNCTIONS: TemplateFunction[] = [];
  */
 export function useTemplateBodyVariables(
 	alertType: RuletypesAlertTypeDTO,
-): TemplateBodyVariables {
+): UseTemplateBodyVariablesReturn {
 	const request = useMemo(() => ({ alertType }), [alertType]);
 	const { data: variables } = useTemplateVariables(request);
 	const { data: functions } = useTemplateFunctions();
