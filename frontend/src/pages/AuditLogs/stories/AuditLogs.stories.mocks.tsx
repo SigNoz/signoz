@@ -23,6 +23,12 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	savedViewLinkControl,
+	savedViewLinkHandler,
+	savedViewLinkRoute,
+} from '@/storybook/msw/__story_mockdata__/savedViewLink';
 import { dashboardsForUserResponse } from '@/storybook/msw/__story_mockdata__/dashboards';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import {
@@ -99,6 +105,7 @@ const auditRoute = (linkedLog: boolean): string => {
 
 export const auditLogsMocks = defineStoryMocks({
 	controls: {
+		savedViewLink: savedViewLinkControl,
 		events: countControl('Audit events', {
 			group: EVENTS,
 			description:
@@ -182,6 +189,7 @@ export const auditLogsMocks = defineStoryMocks({
 		}),
 	},
 	handlers: (values, response) => [
+		savedViewLinkHandler(values.savedViewLink, SavedviewtypesSourceDTO.audit),
 		rest.post(
 			'http://localhost/api/v5/query_range',
 			response.json(async (req) => {
@@ -234,8 +242,8 @@ export const auditLogsMocks = defineStoryMocks({
 			response.json(() => dashboardsForUserResponse(EXPORT_DASHBOARDS)),
 		),
 	],
-	config: ({ linkedLog }) => ({
-		route: auditRoute(linkedLog),
+	config: ({ linkedLog, savedViewLink }) => ({
+		route: savedViewLinkRoute(auditRoute(linkedLog), savedViewLink),
 		reduxState: timeRangeState(),
 	}),
 	effect: ({ format, maxLines, fontSize, columns, filtersPanel }) => {
