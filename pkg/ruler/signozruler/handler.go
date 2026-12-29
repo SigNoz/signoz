@@ -285,7 +285,7 @@ func (handler *handler) CreateDowntimeSchedule(rw http.ResponseWriter, req *http
 	defer cancel()
 
 	schedule := new(alertmanagertypes.PostablePlannedMaintenance)
-	if err := binding.JSON.BindBody(req.Body, schedule); err != nil {
+	if err := binding.JSONV2.BindBody(req.Body, schedule); err != nil {
 		render.Error(rw, err)
 		return
 	}
@@ -315,7 +315,7 @@ func (handler *handler) UpdateDowntimeScheduleByID(rw http.ResponseWriter, req *
 	}
 
 	schedule := new(alertmanagertypes.PostablePlannedMaintenance)
-	if err := binding.JSON.BindBody(req.Body, schedule); err != nil {
+	if err := binding.JSONV2.BindBody(req.Body, schedule); err != nil {
 		render.Error(rw, err)
 		return
 	}

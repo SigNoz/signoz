@@ -1,8 +1,9 @@
 package ruletypes
 
 import (
+	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
 	"fmt"
 	"slices"
 	"strings"
@@ -201,7 +202,7 @@ func (r *PostableRule) GetInhibitRules(ruleID string) ([]config.InhibitRule, err
 	return inhibitRules, nil
 }
 
-func (ns *NotificationSettings) UnmarshalJSON(data []byte) error {
+func (ns *NotificationSettings) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type Alias NotificationSettings
 	aux := &struct {
 		*Alias
@@ -209,7 +210,7 @@ func (ns *NotificationSettings) UnmarshalJSON(data []byte) error {
 		Alias: (*Alias)(ns),
 	}
 
-	if err := json.Unmarshal(data, &aux); err != nil {
+	if err := signozjsonschema.UnmarshalFrom(decoder, &aux); err != nil {
 		return err
 	}
 
@@ -240,10 +241,10 @@ func (r *PostableRule) processRuleDefaults() {
 	}
 }
 
-func (r *PostableRule) UnmarshalJSON(bytes []byte) error {
+func (r *PostableRule) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type Alias PostableRule
 	aux := (*Alias)(r)
-	if err := json.Unmarshal(bytes, aux); err != nil {
+	if err := signozjsonschema.UnmarshalFrom(decoder, aux); err != nil {
 		return errors.NewInvalidInputf(errors.CodeInvalidInput, "failed to parse json: %v", err)
 	}
 	r.processRuleDefaults()
@@ -252,7 +253,7 @@ func (r *PostableRule) UnmarshalJSON(bytes []byte) error {
 
 func NewPatchedPostableRule(stored []byte, patch []byte) (*PostableRule, error) {
 	patched := new(PostableRule)
-	if err := json.Unmarshal(stored, patched); err != nil {
+	if err := signozjsonschema.UnmarshalV2(bytes.NewReader(stored), patched); err != nil {
 		return nil, err
 	}
 	// a rule stored before selectedQueryName was required resolves it the way evaluation does
@@ -266,16 +267,16 @@ func NewPatchedPostableRule(stored []byte, patch []byte) (*PostableRule, error) 
 }
 
 func (r *PostableRule) DecodeStrict(ruleStr string) error {
-	err := json.Unmarshal([]byte(ruleStr), r)
+	err := signozjsonschema.UnmarshalV2(strings.NewReader(ruleStr), r)
 	if err == nil {
-		// the alias has no UnmarshalJSON, so a strict pass sees every key the rule has no field for
+		// the alias has no UnmarshalJSONFrom, so a strict pass sees every key the rule has no field for
 		type plainRule PostableRule
-		return signozjsonschema.Unmarshal(strings.NewReader(ruleStr), new(plainRule), signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("alert rule"))
+		return signozjsonschema.UnmarshalV2(strings.NewReader(ruleStr), new(plainRule), signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("alert rule"))
 	}
 	if errors.Ast(err, errors.TypeInvalidInput) {
 		return err
 	}
-	// a syntax error is raised before any UnmarshalJSON runs, so it is the one untyped error
+	// a syntax error is raised before any UnmarshalJSONFrom runs, so it is the one untyped error
 	return errors.NewInvalidInputf(errors.CodeInvalidInput, "failed to parse json: %v", err)
 }
 

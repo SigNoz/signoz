@@ -1,14 +1,15 @@
 package signozalertmanager
 
 import (
+	"bytes"
 	"context"
-	"encoding/json"
 	"io"
 	"net/http"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/alertmanager"
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/http/binding"
 	"github.com/SigNoz/signoz/pkg/http/render"
 	"github.com/SigNoz/signoz/pkg/types/alertmanagertypes"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
@@ -287,7 +288,7 @@ func (handler *handler) CreateRoutePolicy(rw http.ResponseWriter, req *http.Requ
 	}
 	defer req.Body.Close()
 	var policy alertmanagertypes.PostableRoutePolicy
-	err = json.Unmarshal(body, &policy)
+	err = binding.JSONV2.BindBody(bytes.NewReader(body), &policy)
 	if err != nil {
 		render.Error(rw, err)
 		return
@@ -380,7 +381,7 @@ func (handler *handler) UpdateRoutePolicy(rw http.ResponseWriter, req *http.Requ
 	}
 	defer req.Body.Close()
 	var policy alertmanagertypes.PostableRoutePolicy
-	err = json.Unmarshal(body, &policy)
+	err = binding.JSONV2.BindBody(bytes.NewReader(body), &policy)
 	if err != nil {
 		render.Error(rw, err)
 		return
