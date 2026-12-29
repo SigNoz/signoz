@@ -195,7 +195,7 @@ func (spec LogPipelineSpec) Validate() error {
 		if err := operator.validate(idx); err != nil {
 			return err
 		}
-		if _, ok := seen[operator.Name]; ok {
+		if _, ok := seen[operator.Name]; ok && operator.Name != "" {
 			return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].name: %q is used by another operator", idx, operator.Name)
 		}
 		seen[operator.Name] = struct{}{}
