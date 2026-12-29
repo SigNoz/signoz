@@ -280,6 +280,41 @@ def test_ai_timeseries_top_n_groups_ordered_by_result_column(
     assert [item["values"][0]["value"] for item in series] == pytest.approx([50, 300])
 
 
+def test_ai_timeseries_limit_keeps_whole_window_group_order(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    service = "ai-it-agg-whole-window-order"
+    # gpt-4o-mini has the larger sum over the window (120 vs 100) but the smaller average of its minutes (60 vs 100).
+    out_tokens = {"gpt-4o-mini": [60, 60], "gpt-4o": [100]}
+    insert_traces([span for model, values in out_tokens.items() for minute, tokens in enumerate(values) for span in ai_trace(now=now - timedelta(minutes=minute), service=service, in_tokens=10, out_tokens=tokens, model=model)])
+
+    start_ms, end_ms = query_window(now)
+    resp = make_query_request(
+        signoz,
+        get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD),
+        start_ms,
+        end_ms,
+        [
+            ai_aggregation_query(
+                service,
+                "sum(trace.output_tokens)",
+                group_by=[TelemetryFieldKey(name="gen_ai.request.model")],
+                limit=2,
+                step_interval=60,
+            )
+        ],
+        request_type=RequestType.TIME_SERIES,
+    )
+    assert resp.status_code == HTTPStatus.OK, resp.text
+    series = get_all_series(resp.json(), "A")
+    assert [item["labels"][0]["value"] for item in series] == ["gpt-4o-mini", "gpt-4o"]
+    assert [sorted(point["value"] for point in item["values"]) for item in series] == [[60, 60], [100]]
+
+
 def test_ai_scalar_group_order_limit(
     signoz: types.SigNoz,
     create_user_admin: None,  # pylint: disable=unused-argument
