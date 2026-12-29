@@ -1,6 +1,20 @@
 package logpipelinetypes
 
-import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+import (
+	"slices"
+	"strings"
+
+	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+	"github.com/SigNoz/signoz/pkg/valuer"
+)
+
+var (
+	TimeLayoutTypeEpoch    = TimeLayoutType{valuer.NewString("epoch")}
+	TimeLayoutTypeStrptime = TimeLayoutType{valuer.NewString("strptime")}
+)
+
+var epochLayouts = []string{"s", "ms", "us", "ns", "s.ms", "s.us", "s.ns"}
 
 type TimeSpec struct {
 	ParseFrom  telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to read the timestamp from."`
@@ -8,15 +22,59 @@ type TimeSpec struct {
 	Layout     TimeLayout                       `json:"layout" required:"true" description:"For epoch, the unit: s, ms, us, ns, s.ms, s.us or s.ns. For strptime, a format like %Y-%m-%dT%H:%M:%S%z."`
 }
 
+type TimeLayout string
+
+type TimeLayoutType struct {
+	valuer.String
+}
+
 func (spec TimeSpec) Validate() error {
 	if err := validateField("parseFrom", spec.ParseFrom); err != nil {
 		return err
 	}
 	if err := spec.LayoutType.Validate(); err != nil {
-		return withPath("layoutType", err)
+		return newInvalidInputf("layoutType: %s", err.Error())
+	}
+	if err := spec.Layout.Validate(spec.LayoutType); err != nil {
+		return newInvalidInputf("layout: %s", err.Error())
 	}
 
-	return withPath("layout", spec.Layout.Validate(spec.LayoutType))
+	return nil
+}
+
+func (TimeLayoutType) Enum() []any {
+	return []any{
+		TimeLayoutTypeEpoch,
+		TimeLayoutTypeStrptime,
+	}
+}
+
+func (layoutType TimeLayoutType) Validate() error {
+	switch layoutType {
+	case TimeLayoutTypeEpoch, TimeLayoutTypeStrptime:
+		return nil
+	default:
+		return newInvalidInputf("must be epoch or strptime")
+	}
+}
+
+func (layout TimeLayout) Validate(layoutType TimeLayoutType) error {
+	if layout == "" {
+		return newInvalidInputf("is required")
+	}
+
+	switch layoutType {
+	case TimeLayoutTypeEpoch:
+		if !slices.Contains(epochLayouts, string(layout)) {
+			return newInvalidInputf("must be one of %s", strings.Join(epochLayouts, ", "))
+		}
+	case TimeLayoutTypeStrptime:
+		if _, err := pipelinetypes.RegexForStrptimeLayout(string(layout)); err != nil {
+			return newInvalidInputf("%s", err.Error())
+		}
+	}
+
+	return nil
 }
 
 type operatorTime struct {

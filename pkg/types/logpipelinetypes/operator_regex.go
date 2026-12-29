@@ -1,6 +1,11 @@
 package logpipelinetypes
 
-import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+import (
+	"regexp"
+
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+	"github.com/swaggest/jsonschema-go"
+)
 
 type RegexSpec struct {
 	Regex     Regex                            `json:"regex" required:"true" description:"The regular expression, in Go syntax. Each named capture group becomes a field."`
@@ -8,9 +13,11 @@ type RegexSpec struct {
 	ParseTo   telemetrytypes.TelemetryFieldKey `json:"parseTo" required:"true" description:"The field the captures are written under; with an empty name, the whole context."`
 }
 
+type Regex string
+
 func (spec RegexSpec) Validate() error {
 	if err := spec.Regex.Validate(); err != nil {
-		return withPath("regex", err)
+		return newInvalidInputf("regex: %s", err.Error())
 	}
 	if spec.Regex.NamedGroups() == 0 {
 		return newInvalidInputf("regex: must have at least one named capture group, like (?P<name>...)")
@@ -20,6 +27,39 @@ func (spec RegexSpec) Validate() error {
 	}
 
 	return validateFieldOrContext("parseTo", spec.ParseTo)
+}
+
+func (regex Regex) Validate() error {
+	if regex == "" {
+		return newInvalidInputf("is required")
+	}
+
+	if _, err := regexp.Compile(string(regex)); err != nil {
+		return newInvalidInputf("%s", err.Error())
+	}
+
+	return nil
+}
+
+func (regex Regex) NamedGroups() int {
+	compiled, err := regexp.Compile(string(regex))
+	if err != nil {
+		return 0
+	}
+
+	count := 0
+	for _, name := range compiled.SubexpNames() {
+		if name != "" {
+			count++
+		}
+	}
+
+	return count
+}
+
+func (Regex) PrepareJSONSchema(schema *jsonschema.Schema) error {
+	schema.WithFormat("regex")
+	return nil
 }
 
 type operatorRegex struct {

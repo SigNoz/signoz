@@ -1,6 +1,14 @@
 package logpipelinetypes
 
-import "github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+import (
+	"maps"
+	"slices"
+	"strings"
+
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+)
+
+var jsonMappingKeys = []string{"host", "service", "environment", "severity", "trace_id", "span_id", "trace_flags", "message"}
 
 type JSONSpec struct {
 	ParseFrom        telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to parse; with an empty name, the whole context."`
@@ -11,6 +19,9 @@ type JSONSpec struct {
 	Mapping          JSONMapping                      `json:"mapping" required:"true" description:"Well-known fields (host, service, environment, severity, trace_id, span_id, trace_flags, message) and the JSON keys they are read from, in priority order."`
 }
 
+// JSONMapping maps a well-known field to the JSON keys it is read from, in priority order.
+type JSONMapping map[string][]string
+
 func (spec JSONSpec) Validate() error {
 	if err := validateFieldOrContext("parseFrom", spec.ParseFrom); err != nil {
 		return err
@@ -19,7 +30,25 @@ func (spec JSONSpec) Validate() error {
 		return err
 	}
 
-	return withPath("mapping", spec.Mapping.Validate())
+	if err := spec.Mapping.Validate(); err != nil {
+		return newInvalidInputf("mapping: %s", err.Error())
+	}
+
+	return nil
+}
+
+func (mapping JSONMapping) Validate() error {
+	if mapping == nil {
+		return newInvalidInputf("is required")
+	}
+
+	for _, key := range slices.Sorted(maps.Keys(mapping)) {
+		if !slices.Contains(jsonMappingKeys, key) {
+			return newInvalidInputf("%q is not a mapping key; use one of %s", key, strings.Join(jsonMappingKeys, ", "))
+		}
+	}
+
+	return nil
 }
 
 type operatorJSON struct {

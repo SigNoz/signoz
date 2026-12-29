@@ -3,8 +3,10 @@ package logpipelinetypes
 import (
 	"bytes"
 	"encoding/json"
+	"slices"
 	"strings"
 
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/swaggest/jsonschema-go"
 )
@@ -21,6 +23,13 @@ var (
 	OperatorKindMove     = OperatorKind{valuer.NewString("move")}
 	OperatorKindCopy     = OperatorKind{valuer.NewString("copy")}
 )
+
+// operatorFieldContexts are the contexts the collector's pipeline operators can address.
+var operatorFieldContexts = []telemetrytypes.FieldContext{
+	telemetrytypes.FieldContextResource,
+	telemetrytypes.FieldContextAttribute,
+	telemetrytypes.FieldContextBody,
+}
 
 type OperatorKind struct {
 	valuer.String
@@ -132,6 +141,29 @@ func (envelope OperatorEnvelope) validate() error {
 	}
 	if err := spec.Validate(); err != nil {
 		return newInvalidInputf("spec.%s", err.Error())
+	}
+
+	return nil
+}
+
+// validateField checks a field an operator reads or writes. Its data type is not
+// checked: operators move values without converting them.
+func validateField(path string, field telemetrytypes.TelemetryFieldKey) error {
+	if strings.TrimSpace(field.Name) == "" {
+		return newInvalidInputf("%s.name: is required", path)
+	}
+
+	return validateFieldOrContext(path, field)
+}
+
+// validateFieldOrContext is validateField for a parser's source or target, where a
+// field without a name means its whole context, like the whole body.
+func validateFieldOrContext(path string, field telemetrytypes.TelemetryFieldKey) error {
+	if !slices.Contains(operatorFieldContexts, field.FieldContext) {
+		return newInvalidInputf("%s.fieldContext: must be resource, attribute or body", path)
+	}
+	if field.Signal != telemetrytypes.SignalUnspecified && field.Signal != telemetrytypes.SignalLogs {
+		return newInvalidInputf("%s.signal: must be logs", path)
 	}
 
 	return nil

@@ -36,3 +36,30 @@ func TestTimeSpec(t *testing.T) {
 		})
 	}
 }
+
+func TestTimeLayoutValidate(t *testing.T) {
+	testCases := []struct {
+		name       string
+		layout     TimeLayout
+		layoutType TimeLayoutType
+		errMsg     string
+	}{
+		{name: "Epoch", layout: "ms", layoutType: TimeLayoutTypeEpoch},
+		{name: "EpochFraction", layout: "s.us", layoutType: TimeLayoutTypeEpoch},
+		{name: "Strptime", layout: "%Y-%m-%dT%H:%M:%S%z", layoutType: TimeLayoutTypeStrptime},
+		{name: "Empty", layout: "", layoutType: TimeLayoutTypeEpoch, errMsg: "is required"},
+		{name: "EpochUnknown", layout: "minutes", layoutType: TimeLayoutTypeEpoch, errMsg: "must be one of s, ms, us, ns, s.ms, s.us, s.ns"},
+		{name: "StrptimeUnknownDirective", layout: "%Q", layoutType: TimeLayoutTypeStrptime, errMsg: "unsupported ctimefmt directive: %Q"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			err := testCase.layout.Validate(testCase.layoutType)
+			if testCase.errMsg == "" {
+				assert.NoError(t, err)
+				return
+			}
+			assert.ErrorContains(t, err, testCase.errMsg)
+		})
+	}
+}

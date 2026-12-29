@@ -36,3 +36,28 @@ func TestSeveritySpec(t *testing.T) {
 		})
 	}
 }
+
+func TestSeverityMappingValidate(t *testing.T) {
+	testCases := []struct {
+		name    string
+		mapping SeverityMapping
+		errMsg  string
+	}{
+		{name: "Nil", errMsg: "is required"},
+		{name: "Empty", mapping: SeverityMapping{}},
+		{name: "AllLevels", mapping: SeverityMapping{"trace": {"t"}, "debug": {"d"}, "info": {"i"}, "warn": {"w"}, "error": {"e"}, "fatal": {"f"}}},
+		{name: "UnknownLevel", mapping: SeverityMapping{"critical": {"crit"}}, errMsg: `"critical" is not a severity level`},
+		{name: "UppercaseLevel", mapping: SeverityMapping{"ERROR": {"E"}}, errMsg: `"ERROR" is not a severity level`},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			err := testCase.mapping.Validate()
+			if testCase.errMsg == "" {
+				assert.NoError(t, err)
+				return
+			}
+			assert.ErrorContains(t, err, testCase.errMsg)
+		})
+	}
+}

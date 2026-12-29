@@ -38,3 +38,27 @@ func TestJSONSpec(t *testing.T) {
 		})
 	}
 }
+
+func TestJSONMappingValidate(t *testing.T) {
+	testCases := []struct {
+		name    string
+		mapping JSONMapping
+		errMsg  string
+	}{
+		{name: "Nil", errMsg: "is required"},
+		{name: "Empty", mapping: JSONMapping{}},
+		{name: "KnownKeys", mapping: JSONMapping{"host": {"hostname"}, "message": {"msg", "log"}}},
+		{name: "UnknownKey", mapping: JSONMapping{"colour": {"c"}}, errMsg: `"colour" is not a mapping key`},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			err := testCase.mapping.Validate()
+			if testCase.errMsg == "" {
+				assert.NoError(t, err)
+				return
+			}
+			assert.ErrorContains(t, err, testCase.errMsg)
+		})
+	}
+}

@@ -36,3 +36,27 @@ func TestGrokSpec(t *testing.T) {
 		})
 	}
 }
+
+func TestGrokPatternValidate(t *testing.T) {
+	testCases := []struct {
+		name    string
+		pattern GrokPattern
+		errMsg  string
+	}{
+		{name: "Valid", pattern: "%{IP:client} %{WORD:method}"},
+		{name: "Empty", pattern: "", errMsg: "is required"},
+		{name: "UnknownPatternName", pattern: "%{NOPE:x}", errMsg: "NOPE"},
+		{name: "InvalidRegex", pattern: "%{IP:client} (", errMsg: "missing closing )"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			err := testCase.pattern.Validate()
+			if testCase.errMsg == "" {
+				assert.NoError(t, err)
+				return
+			}
+			assert.ErrorContains(t, err, testCase.errMsg)
+		})
+	}
+}
