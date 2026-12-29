@@ -65,6 +65,7 @@ export function useEmptyStateChips(
 		rule.data.data.state === RuletypesAlertStateDTO.firing,
 	);
 
+	// Key by tab and firing state so late responses cannot replace the current suggestions.
 	const inputs = { surface, activeViewPath, alertFiring };
 	const { data, isError, isLoading } = useQuery(
 		[REACT_QUERY_KEY.AI_ASSISTANT_EMPTY_STATE_CHIPS, inputs],
