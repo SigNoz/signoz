@@ -116,12 +116,12 @@ export const SlackRowErrors: Story = {
 	play: saveIncompleteSlackRows,
 };
 
-/** The PagerDuty form: routing key, severity and the incident details. */
+/** The PagerDuty form: the routing key, and the source details sent with the incident. */
 export const PagerDuty: Story = {
 	play: pickPagerDuty,
 };
 
-/** The Opsgenie form: the integration API key, the alert body and its priority. */
+/** The Opsgenie form: the integration API key. */
 export const Opsgenie: Story = {
 	play: pickOpsgenie,
 };
@@ -131,12 +131,12 @@ export const Email: Story = {
 	play: pickEmail,
 };
 
-/** The Microsoft Teams form: the channel's incoming webhook and the card text. */
+/** The Microsoft Teams form: the channel's incoming webhook. */
 export const MicrosoftTeams: Story = {
 	play: pickMicrosoftTeams,
 };
 
-/** The Google Chat form: the space's incoming webhook and the message text. */
+/** The Google Chat form: the space's incoming webhook. */
 export const GoogleChat: Story = {
 	play: pickGoogleChat,
 };
@@ -174,7 +174,7 @@ export const JiraSelfHosted: Story = {
 	play: testJiraSelfHosted,
 };
 
-/** The Jira Service Management Ops form: the API key, priority and tags. */
+/** The Jira Service Management Ops form: the API key and tags. */
 export const JiraServiceManagementOps: Story = {
 	play: pickJiraServiceManagementOps,
 };
@@ -193,7 +193,7 @@ export const IncidentIOBearerToken: Story = {
 	play: saveIncidentIOBearerToken,
 };
 
-/** The Telegram form: the bot token, the chat it posts to and the message. */
+/** The Telegram form: the bot token and the chat it posts to. */
 export const Telegram: Story = {
 	play: pickTelegram,
 };
