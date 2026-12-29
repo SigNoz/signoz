@@ -5,6 +5,7 @@ import (
 
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestReplaceVariablesInExpression(t *testing.T) {
@@ -501,6 +502,37 @@ func TestFormatVariableValue(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			result := visitor.formatVariableValue(tt.value)
+			assert.Equal(t, tt.expected, result)
+		})
+	}
+}
+
+func TestReplaceVariablesInExpressionAllValue(t *testing.T) {
+	variables := map[string]qbtypes.VariableItem{
+		"all": {Type: qbtypes.DynamicVariableType, Value: "__all__"},
+		"env": {Type: qbtypes.DynamicVariableType, Value: "prod"},
+	}
+
+	tests := []struct {
+		name       string
+		expression string
+		expected   string
+	}{
+		{name: "__all__ in parentheses", expression: "(service.name = $all)", expected: ""},
+		{name: "__all__ in parentheses with AND", expression: "(service.name = $all) AND env = $env", expected: "env = 'prod'"},
+		{name: "__all__ in nested parentheses", expression: "((service.name IN $all)) AND env = $env", expected: "env = 'prod'"},
+		{name: "__all__ in negated parentheses", expression: "NOT (service.name = $all) AND env = $env", expected: "env = 'prod'"},
+		{name: "__all__ on one side of OR", expression: "service.name = $all OR env = $env", expected: ""},
+		{name: "__all__ in OR group with AND", expression: "(service.name = $all OR host = 'a') AND env = $env", expected: "env = 'prod'"},
+		{name: "__all__ next to AND inside OR", expression: "(service.name = $all AND host = 'a') OR env = $env", expected: "(host = 'a') OR env = 'prod'"},
+		{name: "__all__ in function call", expression: "has(tags, $all) AND env = $env", expected: "env = 'prod'"},
+		{name: "__all__ in function array", expression: "hasAny(tags, [$all]) AND env = $env", expected: "env = 'prod'"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := ReplaceVariablesInExpression(tt.expression, variables)
+			require.NoError(t, err)
 			assert.Equal(t, tt.expected, result)
 		})
 	}

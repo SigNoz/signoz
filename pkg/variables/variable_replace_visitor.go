@@ -143,8 +143,11 @@ func (v *variableReplacementVisitor) VisitOrExpression(ctx *grammar.OrExpression
 	parts := make([]string, 0, len(andExpressions))
 	for _, expr := range andExpressions {
 		part := v.Visit(expr).(string)
-		// Skip conditions that should be removed
-		if part != specialSkipMarker && part != "" {
+		// A skipped condition matches everything, so the whole OR does too.
+		if part == specialSkipMarker {
+			return specialSkipMarker
+		}
+		if part != "" {
 			parts = append(parts, part)
 		}
 	}
@@ -200,7 +203,11 @@ func (v *variableReplacementVisitor) VisitUnaryExpression(ctx *grammar.UnaryExpr
 
 func (v *variableReplacementVisitor) VisitPrimary(ctx *grammar.PrimaryContext) any {
 	if ctx.OrExpression() != nil {
-		return "(" + v.Visit(ctx.OrExpression()).(string) + ")"
+		result := v.Visit(ctx.OrExpression()).(string)
+		if result == specialSkipMarker {
+			return specialSkipMarker
+		}
+		return "(" + result + ")"
 	} else if ctx.Comparison() != nil {
 		return v.Visit(ctx.Comparison())
 	} else if ctx.FunctionCall() != nil {
@@ -408,6 +415,9 @@ func (v *variableReplacementVisitor) VisitFunctionCall(ctx *grammar.FunctionCall
 	}
 
 	params := v.Visit(ctx.FunctionParamList()).(string)
+	if params == specialSkipMarker {
+		return specialSkipMarker
+	}
 	return functionName + "(" + params + ")"
 }
 
@@ -428,10 +438,14 @@ func (v *variableReplacementVisitor) VisitFunctionParamList(ctx *grammar.Functio
 	parts := make([]string, 0, len(params))
 
 	for i, param := range params {
+		result := v.Visit(param).(string)
+		if result == specialSkipMarker {
+			return specialSkipMarker
+		}
 		if i > 0 {
 			parts = append(parts, ", ")
 		}
-		parts = append(parts, v.Visit(param).(string))
+		parts = append(parts, result)
 	}
 
 	return strings.Join(parts, "")
@@ -450,6 +464,9 @@ func (v *variableReplacementVisitor) VisitFunctionParam(ctx *grammar.FunctionPar
 
 func (v *variableReplacementVisitor) VisitArray(ctx *grammar.ArrayContext) any {
 	valueList := v.Visit(ctx.ValueList()).(string)
+	if valueList == specialSkipMarker {
+		return specialSkipMarker
+	}
 	// Don't wrap in brackets if it's already wrapped in parentheses
 	if strings.HasPrefix(valueList, "(") {
 		return valueList
