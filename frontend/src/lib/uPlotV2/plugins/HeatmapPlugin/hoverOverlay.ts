@@ -14,14 +14,26 @@ export interface HeatmapHoverOverlay {
 	dims: HTMLDivElement[];
 }
 
-function createOverlayElement(): HTMLDivElement {
+export function createOverlayElement(): HTMLDivElement {
 	const element = document.createElement('div');
 	element.style.position = 'absolute';
 	element.style.pointerEvents = 'none';
 	return element;
 }
 
-function setRect(
+export function resolveOutlineColor(isDarkMode: boolean): string {
+	return isDarkMode ? Color.BG_VANILLA_100 : Color.BG_INK_300;
+}
+
+export function createDimElement(isDarkMode: boolean): HTMLDivElement {
+	const dim = createOverlayElement();
+	dim.style.background = `${
+		isDarkMode ? Color.BG_INK_500 : Color.BG_VANILLA_100
+	}${DIM_ALPHA}`;
+	return dim;
+}
+
+export function setRect(
 	element: HTMLDivElement,
 	left: number,
 	top: number,
@@ -46,21 +58,17 @@ export function createHoverOverlay(isDarkMode: boolean): HeatmapHoverOverlay {
 	container.style.overflow = 'hidden';
 	container.setAttribute('data-testid', 'heatmap-hover-overlay');
 
-	const dimColor = `${
-		isDarkMode ? Color.BG_INK_500 : Color.BG_VANILLA_100
-	}${DIM_ALPHA}`;
 	const dims = Array.from({ length: 4 }, () => {
-		const dim = createOverlayElement();
-		dim.style.background = dimColor;
+		const dim = createDimElement(isDarkMode);
 		dim.setAttribute('data-testid', 'heatmap-hover-dim');
 		container.appendChild(dim);
 		return dim;
 	});
 
 	const highlight = createOverlayElement();
-	highlight.style.border = `${HIGHLIGHT_BORDER_WIDTH}px solid ${
-		isDarkMode ? Color.BG_VANILLA_100 : Color.BG_INK_300
-	}`;
+	highlight.style.border = `${HIGHLIGHT_BORDER_WIDTH}px solid ${resolveOutlineColor(
+		isDarkMode,
+	)}`;
 	highlight.style.boxSizing = 'border-box';
 	highlight.setAttribute('data-testid', 'heatmap-hover-highlight');
 	container.appendChild(highlight);

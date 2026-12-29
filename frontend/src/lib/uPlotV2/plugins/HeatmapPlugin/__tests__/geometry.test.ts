@@ -3,6 +3,7 @@ import {
 	cropHeatmapYAxis,
 	decimateAxisSplits,
 	formatRowLabel,
+	resolveCellRangeInBox,
 	resolveColumnAlignedSplits,
 	resolveColumnIndex,
 	resolveHeatmapYAxis,
@@ -107,6 +108,79 @@ describe('resolveHeatmapYAxis', () => {
 
 		// A full row above the last boundary tick, so the two labels cannot collide.
 		expect(overflowSplit).toBe(edges[edges.length - 1]);
+	});
+});
+
+describe('resolveCellRangeInBox', () => {
+	const grid = {
+		timestamps: [0, 60, 120],
+		step: 60,
+		edges: [0, 1, 2, 3],
+		top: 3,
+	};
+
+	it('covers every cell the box touches', () => {
+		expect(
+			resolveCellRangeInBox({
+				...grid,
+				xStart: 30,
+				xEnd: 90,
+				yLow: 0.5,
+				yHigh: 1.5,
+			}),
+		).toStrictEqual({ startColumn: 0, endColumn: 1, lowRow: 0, highRow: 1 });
+	});
+
+	it('clamps a box that runs past the grid', () => {
+		expect(
+			resolveCellRangeInBox({
+				...grid,
+				xStart: -100,
+				xEnd: 500,
+				yLow: -5,
+				yHigh: 10,
+			}),
+		).toStrictEqual({ startColumn: 0, endColumn: 2, lowRow: 0, highRow: 2 });
+	});
+
+	it('stops at the top row of a cropped axis', () => {
+		expect(
+			resolveCellRangeInBox({
+				...grid,
+				top: 2,
+				xStart: 0,
+				xEnd: 60,
+				yLow: 0.5,
+				yHigh: 10,
+			}),
+		).toStrictEqual({ startColumn: 0, endColumn: 0, lowRow: 0, highRow: 1 });
+	});
+
+	it('leaves out the row above a box that ends on its edge', () => {
+		expect(
+			resolveCellRangeInBox({
+				...grid,
+				xStart: 0,
+				xEnd: 60,
+				yLow: 0.5,
+				yHigh: 2,
+			}),
+		).toStrictEqual({ startColumn: 0, endColumn: 0, lowRow: 0, highRow: 1 });
+	});
+
+	it('returns null for a box beside the grid', () => {
+		expect(
+			resolveCellRangeInBox({
+				...grid,
+				xStart: 200,
+				xEnd: 300,
+				yLow: 0.5,
+				yHigh: 1.5,
+			}),
+		).toBeNull();
+		expect(
+			resolveCellRangeInBox({ ...grid, xStart: 0, xEnd: 60, yLow: 4, yHigh: 5 }),
+		).toBeNull();
 	});
 });
 

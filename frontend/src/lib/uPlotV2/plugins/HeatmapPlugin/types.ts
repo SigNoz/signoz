@@ -79,3 +79,18 @@ export interface HeatmapCell {
 	column: number;
 	count: number | null;
 }
+
+/** A block of cells, inclusive on both ends. Row 0 is the lowest. */
+export interface HeatmapCellRange {
+	startColumn: number;
+	endColumn: number;
+	lowRow: number;
+	highRow: number;
+}
+
+export interface HeatmapSelectionOverlay {
+	container: HTMLDivElement;
+	outline: HTMLDivElement;
+	/** Above, below, left and right of the outline. */
+	dims: HTMLDivElement[];
+}

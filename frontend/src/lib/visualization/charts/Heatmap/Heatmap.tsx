@@ -23,6 +23,7 @@ import { resolveHeatmapGrid } from 'lib/uPlotV2/plugins/HeatmapPlugin/grid';
 import {
 	HeatmapAxisScale,
 	HeatmapCell,
+	HeatmapCellRange,
 } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
 import { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 
@@ -35,6 +36,7 @@ import {
 	prepareHeatmapChartData,
 	resolveBoundaryPrecision,
 	resolveGroupOrder,
+	resolveBoxSelection,
 } from './utils';
 
 /** Vertical space the colour bar takes out of the container. */
@@ -81,6 +83,7 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 		maxTimeScale,
 		onDragSelect,
 		onCellClick,
+		onBoxSelect,
 		renderTooltipFooter,
 		tooltipPortalRoot,
 		layoutChildren,
@@ -92,6 +95,9 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 	const hoverFrameRef = useRef<number | null>(null);
 	const onCellClickRef = useRef(onCellClick);
 	onCellClickRef.current = onCellClick;
+	const onBoxSelectRef = useRef(onBoxSelect);
+	onBoxSelectRef.current = onBoxSelect;
+	const isBoxSelectEnabled = !!onBoxSelect;
 
 	const groups = useMemo(() => resolveGroupOrder(series), [series]);
 
@@ -190,6 +196,14 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 		[],
 	);
 
+	const handleBoxSelect = useCallback(
+		(range: HeatmapCellRange): void =>
+			onBoxSelectRef.current?.(
+				resolveBoxSelection(range, grid, yAxis.edges.indexOf(yAxis.max) - 1),
+			),
+		[grid, yAxis],
+	);
+
 	const config = useMemo(
 		() =>
 			buildHeatmapConfig({
@@ -207,6 +221,7 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 				minTimeScale,
 				maxTimeScale,
 				onDragSelect,
+				onBoxSelect: isBoxSelectEnabled ? handleBoxSelect : undefined,
 			}),
 		[
 			id,
@@ -223,6 +238,8 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 			minTimeScale,
 			maxTimeScale,
 			onDragSelect,
+			isBoxSelectEnabled,
+			handleBoxSelect,
 		],
 	);
 

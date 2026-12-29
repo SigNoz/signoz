@@ -5,11 +5,15 @@ import {
 	DEFAULT_COLOR_RAMP_OPTIONS,
 	resolveExtremeColor,
 } from 'lib/visualization/colorRamp/colorScale';
+import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import { HeatmapSeries } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
 import {
 	ColorRampMode,
 	ColorRampScale,
 } from 'lib/visualization/colorRamp/types';
+
+import type { HeatmapBoxSelection } from 'lib/visualization/charts/types';
+import type uPlot from 'uplot';
 
 import Heatmap from '../Heatmap';
 
@@ -121,6 +125,49 @@ describe('Heatmap', () => {
 		expect(
 			within(screen.getByTestId('chart-layout-content')).getByTestId('color-bar'),
 		).toBeInTheDocument();
+	});
+
+	it('reports a drag up to the top of a cropped axis as time only', () => {
+		const addHook = jest.spyOn(UPlotConfigBuilder.prototype, 'addHook');
+		const onBoxSelect = jest.fn() as jest.MockedFunction<
+			(selection: HeatmapBoxSelection) => void
+		>;
+		renderHeatmap({
+			onBoxSelect,
+			// Only the lowest row holds spans, so the top two are cropped off.
+			series: [
+				{
+					label: '',
+					points: [
+						{ timestamp: 1000, counts: [1, 0, 0, 0] },
+						{ timestamp: 1060, counts: [2, 0, 0, 0] },
+					],
+				},
+			],
+		});
+		const plot = {
+			data: [[1000, 1060]],
+			root: document.createElement('div'),
+			over: document.createElement('div'),
+			// The first column, past both ends of the y axis.
+			select: { left: 1000, width: 30, top: -1e9, height: 2e9 },
+			posToVal: (position: number, scale: string) =>
+				scale === 'x' ? position : -position,
+			setSelect: jest.fn(),
+		} as Partial<uPlot> as uPlot;
+		const config = addHook.mock.contexts[0] as UPlotConfigBuilder;
+		const { hooks } = config.getConfig();
+		addHook.mockRestore();
+
+		hooks?.init?.forEach((hook) => hook?.(plot, {} as uPlot.Options, []));
+		hooks?.setSelect?.forEach((hook) => hook?.(plot));
+
+		expect(onBoxSelect).toHaveBeenCalledWith({
+			startTime: 1_000_000,
+			endTime: 1_060_000,
+			lowerBound: null,
+			upperBound: null,
+		});
 	});
 
 	it('hides the colour bar when the visual map is off', () => {

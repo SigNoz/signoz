@@ -15,6 +15,7 @@ import {
 	prepareHeatmapChartData,
 	resolveBoundaryPrecision,
 	resolveGroupOrder,
+	resolveBoxSelection,
 } from '../utils';
 
 const GRID: HeatmapGrid = {
@@ -262,6 +263,29 @@ describe('buildHeatmapConfig', () => {
 		expect(hooks?.setCursor).toHaveLength(1);
 		expect(hooks?.destroy).toHaveLength(1);
 	});
+
+	it('keeps the time-range drag without box select', () => {
+		const config = buildConfig({ onDragSelect: jest.fn() }).getConfig();
+
+		expect(config.cursor?.drag).toStrictEqual({ setScale: true });
+		expect(config.hooks?.setSelect).toHaveLength(1);
+	});
+
+	it('drags a box across both axes in place of the time range with box select', () => {
+		const config = buildConfig({
+			onDragSelect: jest.fn(),
+			onBoxSelect: jest.fn(),
+		}).getConfig();
+
+		expect(config.cursor?.drag).toStrictEqual({
+			x: true,
+			y: true,
+			setScale: false,
+			dist: 4,
+		});
+		// The renderer's hook alone: `onDragSelect` would add the builder's.
+		expect(config.hooks?.setSelect).toHaveLength(1);
+	});
 });
 
 describe('resolveGroupOrder', () => {
@@ -330,4 +354,40 @@ describe('hasMissingCells', () => {
 			]),
 		).toBe(false);
 	});
+});
+
+describe('resolveBoxSelection', () => {
+	const TOP_ROW = 3;
+
+	it('turns cells into a time window and the bounds of their rows', () => {
+		expect(
+			resolveBoxSelection(
+				{ startColumn: 1, endColumn: 2, lowRow: 1, highRow: 2 },
+				GRID,
+				TOP_ROW,
+			),
+		).toStrictEqual({
+			startTime: 1_060_000,
+			endTime: 1_180_000,
+			lowerBound: 128,
+			upperBound: 1024,
+		});
+	});
+
+	it.each([
+		['the lowest row', 0, 0, TOP_ROW, null, 128],
+		['the overflow row', 3, 3, TOP_ROW, 1024, null],
+		['every visible row of a cropped axis', 0, 1, 1, null, null],
+	])(
+		'opens the bounds of %s',
+		(_, lowRow, highRow, topRow, lowerBound, upperBound) => {
+			expect(
+				resolveBoxSelection(
+					{ startColumn: 0, endColumn: 0, lowRow, highRow },
+					GRID,
+					topRow,
+				),
+			).toMatchObject({ lowerBound, upperBound });
+		},
+	);
 });
