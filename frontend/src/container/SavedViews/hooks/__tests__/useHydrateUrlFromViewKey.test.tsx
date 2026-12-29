@@ -1,4 +1,5 @@
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
@@ -65,6 +66,18 @@ describe('useHydrateUrlFromViewKey', () => {
 			JSON.stringify(errors.id),
 		);
 		expect(urlParam(history, QueryParams.relativeTime)).toBe('1h');
+	});
+
+	it('keeps the last used view when a link opens another', async () => {
+		const lastUsed = JSON.stringify({ traces: { key: 'view-2', value: 'Mine' } });
+		localStorage.setItem(LOCALSTORAGE.LAST_USED_SAVED_VIEWS, lastUsed);
+		mockSavedViewsApi([errors]);
+		const history = renderRestore(explorerUrl(PATH, { viewKey: errors.id }));
+
+		await waitFor(() => expect(urlExpression(history)).toBe('has_error = true'));
+		expect(localStorage.getItem(LOCALSTORAGE.LAST_USED_SAVED_VIEWS)).toBe(
+			lastUsed,
+		);
 	});
 
 	it('loads a view the url moves to after mounting', async () => {

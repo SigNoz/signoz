@@ -52,7 +52,11 @@ export interface UseActiveSavedViewResult {
 }
 
 export interface UseSavedViewActionsResult {
-	selectView: (view: SavedviewtypesSavedViewDTO) => void;
+	/** `shouldSave: false` opens the view without making it the last used one. */
+	selectView: (
+		view: SavedviewtypesSavedViewDTO,
+		options?: { shouldSave?: boolean },
+	) => void;
 	revertView: (view: SavedviewtypesSavedViewDTO) => void;
 	clearView: () => void;
 	/** Clears the open view without logging it, for flows that are not a clear. */

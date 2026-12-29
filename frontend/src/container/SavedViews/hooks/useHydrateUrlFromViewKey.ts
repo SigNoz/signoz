@@ -10,7 +10,7 @@ export function useHydrateUrlFromViewKey({
 
 	useEffect(() => {
 		if (view) {
-			selectView(view);
+			selectView(view, { shouldSave: false });
 		}
 	}, [view, selectView]);
 }
