@@ -85,16 +85,26 @@ const linkedView = (
 	}),
 });
 
-export const savedViewLinkControl = choiceControl<SavedViewLink>(
-	'Saved view link',
-	{
-		group: 'Saved view link',
-		description:
-			'Opens the explorer from a copied saved view link: `opening` holds the view fetch, `loaded` answers it, `failed` answers 404.',
-		options: SAVED_VIEW_LINKS,
-		value: 'none',
+const control = choiceControl<SavedViewLink>('Saved view link', {
+	group: 'Saved view link',
+	description:
+		'Opens the explorer from a copied saved view link: `opening` holds the view fetch, `loaded` answers it, `failed` answers 404.',
+	options: SAVED_VIEW_LINKS,
+	value: 'none',
+});
+
+// Shown only on `OpeningSavedView`: the loader takes away what plays click.
+export const savedViewLinkControl: typeof control = {
+	...control,
+	argType: {
+		...control.argType,
+		table: { ...control.argType.table, disable: true },
 	},
-);
+};
+
+export const showSavedViewLinkControl = {
+	savedViewLink: { table: { disable: false } },
+};
 
 /** A copied link names the view and the time range, not the query. */
 export const savedViewLinkRoute = (

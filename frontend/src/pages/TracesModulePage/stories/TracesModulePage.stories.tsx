@@ -23,6 +23,7 @@ import {
 	showFilterSyntaxError,
 } from './__story_mockdata__/traces.play';
 import TracesModulePage from '../TracesModulePage';
+import { showSavedViewLinkControl } from '@/storybook/msw/__story_mockdata__/savedViewLink';
 
 const pageStory = storyMocks(tracesMocks, { layout: 'app' });
 
@@ -200,4 +201,5 @@ export const FilterSyntaxError: Story = {
 /** Opened from a copied saved view link, while the view is still loading. */
 export const OpeningSavedView: Story = {
 	args: { savedViewLink: 'opening' },
+	argTypes: showSavedViewLinkControl,
 };

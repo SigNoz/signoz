@@ -13,6 +13,7 @@ import {
 	suggestFilterValues,
 } from './__story_mockdata__/metricsExplorer.play';
 import MetricsExplorerPage from '../MetricsExplorerPage';
+import { showSavedViewLinkControl } from '@/storybook/msw/__story_mockdata__/savedViewLink';
 
 const pageStory = storyMocks(metricsMocks, { layout: 'app' });
 
@@ -136,4 +137,5 @@ export const UnitSaveErrorToast: Story = {
 /** Opened from a copied saved view link, while the view is still loading. */
 export const OpeningSavedView: Story = {
 	args: { tab: 'explorer', savedViewLink: 'opening' },
+	argTypes: showSavedViewLinkControl,
 };
