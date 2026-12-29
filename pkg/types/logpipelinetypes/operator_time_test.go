@@ -32,6 +32,7 @@ func TestTimeSpec(t *testing.T) {
 				assert.NoError(t, err)
 				return
 			}
+
 			assert.EqualError(t, err, testCase.errMsg)
 		})
 	}
@@ -59,6 +60,7 @@ func TestTimeLayoutValidate(t *testing.T) {
 				assert.NoError(t, err)
 				return
 			}
+
 			assert.ErrorContains(t, err, testCase.errMsg)
 		})
 	}

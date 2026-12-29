@@ -22,6 +22,7 @@ func TestCollectorConfigValidate(t *testing.T) {
 		{"name": "move", "enabled": true, "config": {"kind": "move", "spec": {"from": {"name": "b", "fieldContext": "body"}, "to": {"name": "c", "fieldContext": "resource"}}}},
 		{"name": "remove", "enabled": true, "config": {"kind": "remove", "spec": {"field": {"name": "c", "fieldContext": "resource"}}}}
 	]}`
+
 	compile := func(name string, operators string) *CollectorConfig {
 		var spec LogPipelineSpec
 		require.NoError(t, json.Unmarshal([]byte(operators), &spec))
@@ -29,6 +30,7 @@ func TestCollectorConfigValidate(t *testing.T) {
 
 		config, err := NewCollectorConfig([]*LogPipeline{{Name: name, State: StateEnabled, Filter: `resource.service.name = 'checkout'`, Spec: spec}})
 		require.NoError(t, err)
+
 		return config
 	}
 

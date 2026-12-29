@@ -135,6 +135,7 @@ func (updatable *UpdatableLogPipelinePosition) Apply(pipelines []*LogPipeline) (
 			moves = append(moves, &LogPipelineMove{ID: id, From: pipeline.Position, To: position})
 		}
 	}
+
 	for _, pipeline := range pipelines {
 		if _, ok := byID[pipeline.ID]; ok {
 			return nil, newInvalidInputf("ids: must list every pipeline, %q is missing", pipeline.ID.StringValue())

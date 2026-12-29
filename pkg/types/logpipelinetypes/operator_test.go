@@ -126,6 +126,7 @@ func TestValidateField(t *testing.T) {
 				assert.NoError(t, err)
 				return
 			}
+
 			assert.EqualError(t, err, testCase.errMsg)
 		})
 	}
@@ -151,6 +152,7 @@ func TestValidateFieldOrContext(t *testing.T) {
 				assert.NoError(t, err)
 				return
 			}
+
 			assert.EqualError(t, err, testCase.errMsg)
 		})
 	}

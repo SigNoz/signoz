@@ -70,6 +70,7 @@ func TestPostableLogPipelineValidate(t *testing.T) {
 				require.NoError(t, err)
 				return
 			}
+
 			require.ErrorContains(t, err, testCase.errMsg)
 		})
 	}
@@ -99,6 +100,7 @@ func TestUpdatableLogPipelineValidate(t *testing.T) {
 				require.NoError(t, err)
 				return
 			}
+
 			require.ErrorContains(t, err, testCase.errMsg)
 		})
 	}
@@ -124,6 +126,7 @@ func TestUpdatableLogPipelinePositionValidate(t *testing.T) {
 				require.NoError(t, err)
 				return
 			}
+
 			require.ErrorContains(t, err, testCase.errMsg)
 		})
 	}
@@ -157,6 +160,7 @@ func TestUpdatableLogPipelinePositionApply(t *testing.T) {
 				require.ErrorContains(t, err, testCase.errMsg)
 				return
 			}
+
 			require.NoError(t, err)
 			assert.Equal(t, testCase.expected, moves)
 		})

@@ -196,6 +196,7 @@ func (store *store) CountV1(ctx context.Context, orgID valuer.UUID) (int, int, e
 		Total   int `bun:"total"`
 		Enabled int `bun:"enabled_count"`
 	}
+
 	err := store.
 		sqlstore.
 		BunDBCtx(ctx).

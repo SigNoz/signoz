@@ -29,6 +29,7 @@ func TestCopySpec(t *testing.T) {
 				assert.NoError(t, err)
 				return
 			}
+
 			assert.EqualError(t, err, testCase.errMsg)
 		})
 	}
