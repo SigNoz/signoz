@@ -150,7 +150,7 @@ func TestLogPipelineCompile(t *testing.T) {
 			name:      "FilterNotComparison",
 			filter:    `'checkout'`,
 			operators: []LogPipelineOperator{remove("a", &enabled)},
-			errMsg:    `filter: "'checkout'" is not a comparison`,
+			errMsg:    `filter: expected bool, but got string`,
 		},
 	}
 
