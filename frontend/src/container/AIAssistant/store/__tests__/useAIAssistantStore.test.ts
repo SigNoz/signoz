@@ -1399,36 +1399,24 @@ describe('useAIAssistantStore — summarizing earlier messages', () => {
 		CompactionStatusDTO.skipped,
 		CompactionStatusDTO.failed,
 	])('shows the status until %s, without failing the reply', async (end) => {
-		let releaseEnd: () => void = () => undefined;
-		let releaseDone: () => void = () => undefined;
-		const endGate = new Promise<void>((resolve) => {
-			releaseEnd = resolve;
-		});
-		const doneGate = new Promise<void>((resolve) => {
-			releaseDone = resolve;
-		});
-		async function* stream(): AsyncGenerator<SSEEvent> {
-			yield compactionEvent(CompactionStatusDTO.started);
-			await endGate;
-			yield compactionEvent(end);
-			await doneGate;
-		}
+		const stream = liveStream();
 		chat.createThread.mockResolvedValue('thread-1');
 		chat.sendMessage.mockResolvedValue('exec-1');
-		chat.streamEvents.mockReturnValueOnce(stream());
+		chat.streamEvents.mockReturnValueOnce(stream.events);
 
 		useAIAssistantStore.getState().startNewConversation();
 		const send = useAIAssistantStore
 			.getState()
 			.sendMessage('hello', { timeContext: TIME });
 
-		await waitFor(() => expect(isCompacting('thread-1')).toBe(true));
-		releaseEnd();
-		await waitFor(() => expect(isCompacting('thread-1')).toBe(false));
+		await stream.push(compactionEvent(CompactionStatusDTO.started));
+		expect(isCompacting('thread-1')).toBe(true);
+		await stream.push(compactionEvent(end));
+		expect(isCompacting('thread-1')).toBe(false);
 		expect(
 			useAIAssistantStore.getState().streams['thread-1'].streamingStatus,
 		).toBe(ExecutionStateDTO.running);
-		releaseDone();
+		await stream.close();
 		await send;
 
 		const { messages } = useAIAssistantStore.getState().conversations['thread-1'];
@@ -1436,16 +1424,7 @@ describe('useAIAssistantStore — summarizing earlier messages', () => {
 	});
 
 	it('restores the status when a reopened thread replays a running summary', async () => {
-		let release: () => void = () => undefined;
-		const gate = new Promise<void>((resolve) => {
-			release = resolve;
-		});
-		async function* replay(): AsyncGenerator<SSEEvent> {
-			yield compactionEvent(CompactionStatusDTO.started);
-			yield compactionEvent(CompactionStatusDTO.completed);
-			yield compactionEvent(CompactionStatusDTO.started);
-			await gate;
-		}
+		const replay = liveStream();
 		chat.getThreadDetail.mockResolvedValue({
 			threadId: 'thread-1',
 			createdAt: '2026-12-22T00:00:00Z',
@@ -1453,12 +1432,17 @@ describe('useAIAssistantStore — summarizing earlier messages', () => {
 			messages: [],
 			activeExecutionId: 'exec-1',
 		});
-		chat.streamEvents.mockReturnValueOnce(replay());
+		chat.streamEvents.mockReturnValueOnce(replay.events);
 
 		const load = useAIAssistantStore.getState().loadThread('thread-1');
 
-		await waitFor(() => expect(isCompacting('thread-1')).toBe(true));
-		release();
+		await replay.push(
+			compactionEvent(CompactionStatusDTO.started),
+			compactionEvent(CompactionStatusDTO.completed),
+			compactionEvent(CompactionStatusDTO.started),
+		);
+		expect(isCompacting('thread-1')).toBe(true);
+		await replay.close();
 		await load;
 	});
 });
