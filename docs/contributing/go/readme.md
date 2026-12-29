@@ -19,6 +19,7 @@ We **recommend** (almost enforce) reviewing these guides before contributing to 
 - [Handler](handler.md) - HTTP handler patterns
 - [Provider](provider.md) - Dependency injection and provider patterns
 - [Packages](packages.md) - Naming, layout, and conventions for `pkg/` packages
+- [Semantic convention families](semconv.md) - How the old and the current name of an attribute read as one field, and how to enable a family
 - [Service](service.md) - Managed service lifecycle with `factory.Service`
 - [Span Mapper](spanmapper.md) - Provenance of the shipped span mapper definitions and what is left unmapped
 - [SQL](sql.md) - Database and SQL patterns
