@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { ChevronDown, Sparkles } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Dropdown, type DropdownActionItemType } from '@signozhq/ui/dropdown';
-import { READ_ONLY_TOOLTIP } from 'components/MarkdownEditor/constants';
 
 import { EXAMPLE_TEMPLATES } from './templateHelp';
 import type { TemplateSnippet } from './types';
@@ -36,7 +35,7 @@ function AddExampleMenu({
 			align="end"
 			side="bottom"
 			disabled={disabled}
-			disabledTooltip={READ_ONLY_TOOLTIP}
+			disabledTooltip={undefined}
 		>
 			<Button
 				type="button"

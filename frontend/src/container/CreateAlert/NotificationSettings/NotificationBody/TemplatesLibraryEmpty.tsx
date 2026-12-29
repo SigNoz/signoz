@@ -10,9 +10,9 @@ import { Typography } from '@signozhq/ui/typography';
 import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
 import { isTemplateInUse } from 'pages/AlertList/NotificationTemplates/utils';
 
-import styles from './TemplatesLibraryDrawer.module.scss';
+import { TEMPLATES_DOCS_URL } from './constants';
 
-const TEMPLATES_DOCS_URL = 'https://signoz.io/docs/setup-alerts-notification/';
+import styles from './TemplatesLibraryDrawer.module.scss';
 
 interface TemplatesLibraryEmptyProps {
 	/** SigNoz's own templates, offered while the team has none. */

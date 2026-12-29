@@ -29,12 +29,12 @@ jest.spyOn(rulesHook, 'useUpdateRuleByID').mockReturnValue({
 	isLoading: false,
 } as any);
 
-jest.mock('hooks/useIsNotificationTemplateEnabled', () => ({
+jest.mock('hooks/alerts/useIsNotificationTemplateEnabled', () => ({
 	useIsNotificationTemplateEnabled: jest.fn(() => false),
 }));
 
 const { useIsNotificationTemplateEnabled } = jest.requireMock(
-	'hooks/useIsNotificationTemplateEnabled',
+	'hooks/alerts/useIsNotificationTemplateEnabled',
 );
 
 jest.mock('uplot', () => {

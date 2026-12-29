@@ -1,3 +1,4 @@
+import { TooltipProvider } from '@signozhq/ui/tooltip';
 import { EditorView } from '@uiw/react-codemirror';
 import { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import { mockCodeMirrorDomApis } from 'components/QueryBuilderV2/QueryV2/__tests__/codemirrorDomMocks';
@@ -10,9 +11,9 @@ import {
 	screen,
 	userEvent,
 	waitFor,
-	within,
 } from 'tests/test-utils';
 
+import { DEFAULT_LOCKED_TOOLTIP } from '../components/TemplateForm/constants';
 import TemplateForm from '../components/TemplateForm/TemplateForm';
 import {
 	mockNotificationTemplates,
@@ -208,10 +209,10 @@ describe('TemplateForm', () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(<TemplateForm onDone={jest.fn()} template={ONCALL_BRIEF} />);
 
-		await user.hover(screen.getByTestId('template-save'));
-		await expect(
-			screen.findByText('Nothing has changed yet.'),
-		).resolves.toBeInTheDocument();
+		expect(screen.getByTestId('template-save')).toHaveAttribute(
+			'aria-disabled',
+			'true',
+		);
 		await user.type(screen.getByTestId('template-description-field'), '.');
 
 		await waitForSave();
@@ -235,10 +236,47 @@ describe('TemplateForm', () => {
 		await user.type(screen.getByTestId('template-description-field'), '.');
 		await user.click(screen.getByTestId('template-discard'));
 
-		const dialog = await screen.findByRole('dialog');
-		expect(dialog).toHaveTextContent('Discard your changes?');
+		const confirm = await screen.findByTestId('discard-template-dialog-confirm');
 		expect(onDone).not.toHaveBeenCalled();
-		await user.click(within(dialog).getByRole('button', { name: 'Discard' }));
+		await user.click(confirm);
 		await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+	});
+
+	it.each([
+		['template-name', LOGS_DEFAULT],
+		['template-description', LOGS_DEFAULT],
+		['template-alert-type', ONCALL_BRIEF],
+		['template-insert-block', LOGS_DEFAULT],
+		['template-save', ONCALL_BRIEF],
+	])('shows no tooltip on a disabled %s', async (testId, template) => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(
+			<TooltipProvider delay={0}>
+				<TemplateForm onDone={jest.fn()} template={template} />
+			</TooltipProvider>,
+		);
+		// The default switch does explain itself: proof a tooltip would show here.
+		await user.hover(screen.getByTestId('template-is-default'));
+
+		await user.hover(screen.getByTestId(testId));
+
+		await waitFor(() =>
+			expect(screen.queryByRole('tooltip')).not.toBeInTheDocument(),
+		);
+	});
+
+	it('says why the default of a signal stays on', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(
+			<TooltipProvider delay={0}>
+				<TemplateForm onDone={jest.fn()} template={LOGS_DEFAULT} />
+			</TooltipProvider>,
+		);
+
+		await user.hover(screen.getByTestId('template-is-default'));
+
+		await expect(screen.findByRole('tooltip')).resolves.toHaveTextContent(
+			DEFAULT_LOCKED_TOOLTIP,
+		);
 	});
 });

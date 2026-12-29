@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { X } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
-import { Typography } from '@signozhq/ui/typography';
-import { useDeleteConfirm } from 'components/DeleteConfirmModal/useDeleteConfirm';
-import AuthZTooltip from 'lib/authz/components/AuthZTooltip/AuthZTooltip';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
+
+import DiscardTemplateDialog from './DiscardTemplateDialog';
 
 import styles from './TemplateForm.module.scss';
 
@@ -23,32 +24,14 @@ function TemplateFormFooter({
 	saveChecks,
 	onDone,
 }: TemplateFormFooterProps): JSX.Element {
-	const { contextHolder, confirmDelete } = useDeleteConfirm();
+	const [isDiscardOpen, setIsDiscardOpen] = useState(false);
 
 	const onDiscard = (): void => {
-		if (!isDirty) {
-			onDone();
+		if (isDirty) {
+			setIsDiscardOpen(true);
 			return;
 		}
-		confirmDelete({
-			title: (
-				<Typography
-					variant="paragraph"
-					size="medium"
-					weight="bold"
-					color="inherit"
-					as="h5"
-					marginY={4}
-					textOverflow="wrap"
-				>
-					Discard your changes?
-				</Typography>
-			),
-			content:
-				'This form has unsaved changes. If you leave now, they are gone and the template stays as it is.',
-			confirmText: 'Discard',
-			onConfirm: onDone,
-		});
+		onDone();
 	};
 
 	return (
@@ -64,22 +47,26 @@ function TemplateFormFooter({
 				Discard
 			</Button>
 			{canSave && (
-				<AuthZTooltip checks={saveChecks}>
-					<Button
-						type="submit"
-						variant="solid"
-						color="primary"
-						size="md"
-						loading={isSaving}
-						disabled={!isDirty}
-						disabledTooltip="Nothing has changed yet."
-						testId="template-save"
-					>
-						Save
-					</Button>
-				</AuthZTooltip>
+				<AuthZButton
+					checks={saveChecks}
+					type="submit"
+					variant="solid"
+					color="primary"
+					size="md"
+					loading={isSaving}
+					disabled={!isDirty}
+					disabledTooltip={undefined}
+					testId="template-save"
+				>
+					Save
+				</AuthZButton>
 			)}
-			{contextHolder}
+			{isDiscardOpen && (
+				<DiscardTemplateDialog
+					onConfirm={onDone}
+					onCancel={(): void => setIsDiscardOpen(false)}
+				/>
+			)}
 		</div>
 	);
 }
