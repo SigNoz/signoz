@@ -1,4 +1,4 @@
-import type { NotificationStatus } from '../types';
+import type { NotificationStatus } from 'api/notificationTemplates/types';
 
 const CHANNEL_TYPES = [
 	'slack',

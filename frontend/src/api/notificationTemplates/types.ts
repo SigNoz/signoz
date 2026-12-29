@@ -13,14 +13,31 @@ export interface ApiEnvelope<T> {
 	data: T;
 }
 
+export enum TemplateVariableType {
+	string = 'string',
+	int = 'int',
+	bool = 'bool',
+	time = 'time',
+	map = 'map',
+}
+
+export enum TemplateVariableGroup {
+	alert = 'alert',
+	rule = 'rule',
+	log = 'log',
+	trace = 'trace',
+	exception = 'exception',
+	labels = 'labels',
+	annotations = 'annotations',
+	notification = 'notification',
+}
+
 export interface TemplateVariable {
 	/** Without the leading `$`, e.g. `labels.service.name`. */
 	name: string;
-	/** string, int, bool, time or map. */
-	type: string;
+	type: TemplateVariableType;
 	description: string;
-	/** alert, rule, log, labels, annotations or notification. */
-	group: string;
+	group: TemplateVariableGroup;
 }
 
 /** The unsaved rule itself; without a query, only its alert type is needed. */
@@ -38,10 +55,17 @@ export interface TemplateFunctionArg {
 	variadic?: boolean;
 }
 
+export enum TemplateFunctionGroup {
+	string = 'string',
+	regex = 'regex',
+	list = 'list',
+	time = 'time',
+	url = 'url',
+}
+
 export interface TemplateFunction {
 	name: string;
-	/** string, regex, list, time or url. */
-	group: string;
+	group: TemplateFunctionGroup;
 	args: TemplateFunctionArg[];
 	returns: string;
 	description: string;
@@ -83,9 +107,17 @@ export interface PreviewChannel {
 
 export type PreviewIssueField = 'title' | 'body';
 
+export enum PreviewIssueCode {
+	invalidTemplate = 'invalid_template',
+	missingVariable = 'missing_variable',
+	linkUnavailable = 'link_unavailable',
+	bodyNotSupported = 'body_not_supported',
+	unsupportedMarkdown = 'unsupported_markdown',
+}
+
 /** Carries no position: the editor finds `variable` in the text. */
 export interface PreviewIssue {
-	code: string;
+	code: PreviewIssueCode;
 	field: PreviewIssueField;
 	message: string;
 	variable?: string;
