@@ -13,12 +13,12 @@ import (
 
 func TestValidateCollectorConfig(t *testing.T) {
 	everyOperator := `{"operators": [
-		{"name": "grok", "enabled": true, "config": {"kind": "grok_parser", "spec": {"pattern": "%{WORD:verb}"}}},
-		{"name": "regex", "enabled": true, "config": {"kind": "regex_parser", "spec": {"regex": "^(?P<verb>\\w+)"}}},
-		{"name": "json", "enabled": true, "config": {"kind": "json_parser", "spec": {"enableFlattening": true, "mapping": {"host": ["h"], "service": ["s"], "environment": ["e"], "severity": ["l"], "trace_id": ["t"], "span_id": ["sp"], "trace_flags": ["f"], "message": ["m"]}}}},
-		{"name": "trace", "enabled": true, "config": {"kind": "trace_parser", "spec": {"traceId": {"parseFrom": {"name": "tid", "fieldContext": "attribute"}}}}},
-		{"name": "time", "enabled": true, "config": {"kind": "time_parser", "spec": {"parseFrom": {"name": "ts", "fieldContext": "attribute"}, "layoutType": "strptime", "layout": "%Y-%m-%d"}}},
-		{"name": "severity", "enabled": true, "config": {"kind": "severity_parser", "spec": {"parseFrom": {"name": "level", "fieldContext": "attribute"}, "mapping": {"error": ["oops"]}}}},
+		{"name": "grok", "enabled": true, "config": {"kind": "grok", "spec": {"pattern": "%{WORD:verb}", "parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}}}},
+		{"name": "regex", "enabled": true, "config": {"kind": "regex", "spec": {"regex": "^(?P<verb>\\w+)", "parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}}}},
+		{"name": "json", "enabled": true, "config": {"kind": "json", "spec": {"parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}, "enableFlattening": true, "mapping": {"host": ["h"], "service": ["s"], "environment": ["e"], "severity": ["l"], "trace_id": ["t"], "span_id": ["sp"], "trace_flags": ["f"], "message": ["m"]}}}},
+		{"name": "trace", "enabled": true, "config": {"kind": "trace", "spec": {"traceId": {"parseFrom": {"name": "tid", "fieldContext": "attribute"}}}}},
+		{"name": "time", "enabled": true, "config": {"kind": "time", "spec": {"parseFrom": {"name": "ts", "fieldContext": "attribute"}, "layoutType": "strptime", "layout": "%Y-%m-%d"}}},
+		{"name": "severity", "enabled": true, "config": {"kind": "severity", "spec": {"parseFrom": {"name": "level", "fieldContext": "attribute"}, "mapping": {"error": ["oops"]}}}},
 		{"name": "add", "enabled": true, "config": {"kind": "add", "spec": {"field": {"name": "bits", "fieldContext": "attribute"}, "expr": "attributes.bytes * 8"}}},
 		{"name": "copy", "enabled": true, "config": {"kind": "copy", "spec": {"from": {"name": "a", "fieldContext": "attribute"}, "to": {"name": "b", "fieldContext": "body"}}}},
 		{"name": "move", "enabled": true, "config": {"kind": "move", "spec": {"from": {"name": "b", "fieldContext": "body"}, "to": {"name": "c", "fieldContext": "resource"}}}},

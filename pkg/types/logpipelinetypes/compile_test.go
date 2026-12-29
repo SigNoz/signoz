@@ -18,27 +18,27 @@ func TestOperatorSpecCompile(t *testing.T) {
 		expected []StanzaOperator
 	}{
 		{
-			name:     "GrokParser_Defaults",
+			name:     "Grok_BodyToAttributes",
 			operator: operatorGrok{},
-			spec:     `{"pattern": "%{WORD:verb}"}`,
+			spec:     `{"pattern": "%{WORD:verb}", "parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}}`,
 			expected: []StanzaOperator{{Type: "grok_parser", ID: "op", Pattern: "%{WORD:verb}", ParseFrom: "body", ParseTo: "attributes", If: "body != nil"}},
 		},
 		{
-			name:     "RegexParser_FromAttribute",
+			name:     "Regex_FromAttribute",
 			operator: operatorRegex{},
 			spec:     `{"regex": "^(?P<verb>\\w+) \"x\"", "parseFrom": {"name": "message", "fieldContext": "attribute"}, "parseTo": {"name": "parsed", "fieldContext": "attribute"}}`,
 			expected: []StanzaOperator{{Type: "regex_parser", ID: "op", Regex: `^(?P<verb>\w+) "x"`, ParseFrom: `attributes["message"]`, ParseTo: `attributes["parsed"]`, If: `attributes["message"] != nil && attributes["message"] matches "^(?P<verb>\\w+) \"x\""`}},
 		},
 		{
-			name:     "JSONParser_Flattening",
+			name:     "JSON_Flattening",
 			operator: operatorJSON{},
-			spec:     `{"enableFlattening": true, "enablePaths": true, "pathPrefix": "p"}`,
+			spec:     `{"parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}, "enableFlattening": true, "enablePaths": true, "pathPrefix": "p", "mapping": {}}`,
 			expected: []StanzaOperator{{Type: "json_parser", ID: "op", ParseFrom: "body", ParseTo: "attributes", OnError: "send_quiet", EnableFlattening: true, MaxFlatteningDepth: 2, EnablePaths: true, PathPrefix: "p"}},
 		},
 		{
-			name:     "JSONParser_Mapping",
+			name:     "JSON_Mapping",
 			operator: operatorJSON{},
-			spec:     `{"mapping": {"host": ["h1", "h2"], "trace_id": ["tid"], "severity": ["lvl"], "message": ["msg"]}}`,
+			spec:     `{"parseFrom": {"name": "", "fieldContext": "body"}, "parseTo": {"name": "", "fieldContext": "attribute"}, "mapping": {"host": ["h1", "h2"], "trace_id": ["tid"], "severity": ["lvl"], "message": ["msg"]}}`,
 			expected: []StanzaOperator{
 				{Type: "json_parser", ID: "op", ParseFrom: "body", ParseTo: "attributes", OnError: "send_quiet"},
 				{Type: "move", ID: "op-host-1", OnError: "send_quiet", From: `attributes["h2"]`, To: `resource["host.name"]`, If: `attributes["h2"] != nil`},
@@ -49,25 +49,25 @@ func TestOperatorSpecCompile(t *testing.T) {
 			},
 		},
 		{
-			name:     "TraceParser",
+			name:     "Trace",
 			operator: operatorTrace{},
 			spec:     `{"traceId": {"parseFrom": {"name": "tid", "fieldContext": "attribute"}}, "spanId": {"parseFrom": {"name": "sid", "fieldContext": "body"}}}`,
 			expected: []StanzaOperator{{Type: "trace_parser", ID: "op", TraceID: &StanzaParseFrom{ParseFrom: `attributes["tid"]`}, SpanID: &StanzaParseFrom{ParseFrom: "body.sid"}}},
 		},
 		{
-			name:     "TimeParser_Epoch",
+			name:     "Time_Epoch",
 			operator: operatorTime{},
 			spec:     `{"parseFrom": {"name": "ts", "fieldContext": "attribute"}, "layoutType": "epoch", "layout": "s.ms"}`,
 			expected: []StanzaOperator{{Type: "time_parser", ID: "op", ParseFrom: `attributes["ts"]`, LayoutType: "epoch", Layout: "s.ms", If: `attributes["ts"] != nil && string(attributes["ts"]) matches "^\\s*[0-9]+\\.[0-9]+\\s*$"`}},
 		},
 		{
-			name:     "TimeParser_Strptime",
+			name:     "Time_Strptime",
 			operator: operatorTime{},
 			spec:     `{"parseFrom": {"name": "ts", "fieldContext": "body"}, "layoutType": "strptime", "layout": "%Y-%m-%d"}`,
 			expected: []StanzaOperator{{Type: "time_parser", ID: "op", ParseFrom: "body.ts", LayoutType: "strptime", Layout: "%Y-%m-%d", If: `body?.ts != nil && body.ts matches "[0-9]{4}-[0-9]{2}-[0-9]{2}"`}},
 		},
 		{
-			name:     "SeverityParser",
+			name:     "Severity",
 			operator: operatorSeverity{},
 			spec:     `{"parseFrom": {"name": "level", "fieldContext": "resource"}, "mapping": {"error": ["oops"]}, "overwriteText": true}`,
 			expected: []StanzaOperator{{Type: "severity_parser", ID: "op", ParseFrom: `resource["level"]`, Mapping: map[string][]string{"error": {"oops"}}, OverwriteText: true, If: `resource["level"] != nil && ( type(resource["level"]) == "string" || ( type(resource["level"]) in ["int", "float"] && resource["level"] == float(int(resource["level"])) ) )`}},
