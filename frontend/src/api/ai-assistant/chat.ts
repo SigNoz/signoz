@@ -23,7 +23,7 @@
  * path gets its own small auth wrapper.
  */
 
-import axios from 'axios';
+import { isAxiosError } from 'axios';
 import getLocalStorageApi from 'api/browser/localstorage/get';
 import { Logout } from 'api/utils';
 import rotateSession from 'api/v2/sessions/rotate/post';
@@ -93,7 +93,7 @@ async function rotateAccessToken(): Promise<string | null> {
 			afterLogin(response.data.accessToken, response.data.refreshToken, true);
 			return response.data.accessToken;
 		} catch {
-			Logout();
+			void Logout();
 			return null;
 		} finally {
 			pendingRotate = null;
@@ -276,10 +276,16 @@ async function getActiveExecutionId(threadId: string): Promise<string | null> {
 	}
 }
 
+interface SendMessageRequestOptions {
+	signal?: AbortSignal;
+	/** Off when the active execution is one the user tried to stop. */
+	canReconnect?: boolean;
+}
+
 export async function sendMessage(
 	threadId: string,
 	body: CreateMessageRequestV2DTO,
-	signal?: AbortSignal,
+	{ signal, canReconnect = true }: SendMessageRequestOptions = {},
 ): Promise<string> {
 	try {
 		const response = await AIAssistantInstance.post<CreateMessageResponseDTO>(
@@ -291,7 +297,7 @@ export async function sendMessage(
 	} catch (err) {
 		// Thread already has an active execution — reconnect to it instead of
 		// failing the user's send.
-		if (axios.isAxiosError(err) && err.response?.status === 409) {
+		if (canReconnect && isAxiosError(err) && err.response?.status === 409) {
 			const executionId = await getActiveExecutionId(threadId);
 			if (executionId) {
 				return executionId;
