@@ -7,7 +7,9 @@ import { Skeleton } from '@signozhq/ui/skeleton';
 import { Typography } from '@signozhq/ui/typography';
 import ErrorEmptyState from 'components/Alerts/ErrorEmptyState';
 import NoResultsEmptyState from 'components/Alerts/NoResultsEmptyState';
+import { sortByColumn } from 'components/Alerts/utils';
 import TanStackTable, { ColumnSelector } from 'components/TanStackTableView';
+import { useTableParams } from 'components/TanStackTableView/useTableParams';
 import ROUTES from 'constants/routes';
 import { useUrlSearchState } from 'hooks/useUrlSearchState';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
@@ -22,12 +24,13 @@ import {
 	TEMPLATE_CREATE_CHECKS,
 	TEMPLATE_LIST_CHECKS,
 	TEMPLATE_SEARCH_KEY,
+	TEMPLATES_TABLE_QUERY_PARAMS,
 } from './constants';
 import { useTemplateDelete } from './hooks/useTemplateDelete';
 import styles from './NotificationTemplates.module.scss';
 import { getTemplateColumns } from './table.config';
 import type { NotificationTemplate } from './types';
-import { filterTemplates, openTemplate } from './utils';
+import { filterTemplates, getTemplateSortValue, openTemplate } from './utils';
 
 const openCreate = (): void => navigate(ROUTES.NOTIFICATION_TEMPLATES_NEW);
 const openRow = (template: NotificationTemplate): void =>
@@ -45,9 +48,17 @@ function NotificationTemplates(): JSX.Element {
 
 	const { data, isLoading, isError, refetch } = useListNotificationTemplates();
 	const templates = useMemo(() => data?.data ?? [], [data]);
+	const { orderBy } = useTableParams(TEMPLATES_TABLE_QUERY_PARAMS, {
+		cleanupOnUnmount: true,
+	});
 	const visibleTemplates = useMemo(
-		() => filterTemplates(templates, searchText),
-		[templates, searchText],
+		() =>
+			sortByColumn(
+				filterTemplates(templates, searchText),
+				orderBy,
+				getTemplateSortValue,
+			),
+		[templates, searchText, orderBy],
 	);
 
 	const deletion = useTemplateDelete();
@@ -88,6 +99,7 @@ function NotificationTemplates(): JSX.Element {
 				getRowTestId={(row): string => `template-row-${row.id}`}
 				onRowClick={openRow}
 				onRowClickNewTab={openRowInNewTab}
+				enableQueryParams={TEMPLATES_TABLE_QUERY_PARAMS}
 				columnStorageKey={COLUMN_STORAGE_KEY}
 				enableAlternatingRowColors
 				disableVirtualScroll
