@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { Typography } from '@signozhq/ui/typography';
 import TanStackTable from 'components/TanStackTableView';
 
@@ -17,6 +18,7 @@ export default function UsageTable({
 	isLoading,
 }: UsageTableProps): JSX.Element {
 	const isEmpty = !isLoading && data.length === 0;
+	const getRowClassName = useCallback((): string => styles.row, []);
 
 	return (
 		<div className={styles.usageTable}>
@@ -29,6 +31,8 @@ export default function UsageTable({
 				skeletonRowCount={3}
 				getRowKey={getRowKey}
 				getRowTestId={getRowTestId}
+				getRowClassName={getRowClassName}
+				enableAlternatingRowColors
 				disableVirtualScroll
 			/>
 			{isEmpty && (

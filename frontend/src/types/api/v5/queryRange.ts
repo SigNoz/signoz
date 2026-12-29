@@ -2,6 +2,7 @@
 
 import {
 	MetrictypesComparisonSpaceAggregationParamDTO,
+	Querybuildertypesv5AggregateOverDTO,
 	Querybuildertypesv5BucketOptionsDTO,
 	Querybuildertypesv5LabelDTO,
 } from 'api/generated/services/sigNoz.schemas';
@@ -229,6 +230,8 @@ export interface BaseBuilderQuery {
 export interface TraceBuilderQuery extends BaseBuilderQuery {
 	signal: 'traces';
 	aggregations?: TraceAggregation[];
+	/** AI builder queries only, on scalar and time series requests. */
+	aggregateOver?: Querybuildertypesv5AggregateOverDTO;
 }
 
 export interface LogBuilderQuery extends BaseBuilderQuery {

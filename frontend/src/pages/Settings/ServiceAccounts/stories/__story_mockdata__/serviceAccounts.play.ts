@@ -5,6 +5,7 @@
 
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
+import { findVisibleTooltip } from '@/storybook/play/visibleTooltip';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
@@ -259,17 +260,6 @@ export const keyCopiedToast = async (): Promise<void> => {
 
 const ACCOUNT = 'service-account-0';
 
-const findVisibleTooltip = (text: string): Promise<void> =>
-	waitFor(
-		() =>
-			expect(
-				screen
-					.getAllByRole('tooltip')
-					.find((tip) => tip.textContent?.includes(text)),
-			).toBeVisible(),
-		untilLoaded,
-	);
-
 export const hoverAccountEmail = async ({
 	args,
 }: PlayContext): Promise<void> => {
@@ -283,7 +273,7 @@ export const hoverAccountEmail = async ({
 	);
 
 	await userEvent.hover(email);
-	await findVisibleTooltip(email.textContent ?? '');
+	await findVisibleTooltip(email.textContent ?? '', untilLoaded);
 };
 
 export const hoverRevokeKey = async ({ args }: PlayContext): Promise<void> => {
@@ -299,7 +289,7 @@ export const hoverRevokeKey = async ({ args }: PlayContext): Promise<void> => {
 	);
 
 	await userEvent.hover(revoke);
-	await findVisibleTooltip('Revoke Key');
+	await findVisibleTooltip('Revoke Key', untilLoaded);
 };
 
 export const pickNewKeyExpiry = async ({

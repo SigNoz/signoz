@@ -193,5 +193,7 @@ func buildFieldScopes(verb coretypes.Verb) []string {
 		coretypes.ResourceMetaResourceLogsField.Scope(verb),
 		coretypes.ResourceMetaResourceTracesField.Scope(verb),
 		coretypes.ResourceMetaResourceMetricsField.Scope(verb),
+		coretypes.ResourceMetaResourceAuditLogsField.Scope(verb),
+		coretypes.ResourceMetaResourceMeterMetricsField.Scope(verb),
 	}
 }

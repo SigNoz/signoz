@@ -155,7 +155,7 @@ function explorerUrl(options: GotoOptions): string {
 			expressionParams(options.expression, 'logs'),
 		)) {
 			// `expressionParams` is already URI-encoded; URLSearchParams encodes
-			// again, which is the double encoding the app itself writes.
+			// again, as in older links.
 			params.set(key, value);
 		}
 	}

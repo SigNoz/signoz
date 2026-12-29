@@ -1904,8 +1904,13 @@ export interface AuthtypesGettableAuthDomainDTO {
 
 export interface AuthtypesGettableAuthRequestAuthClientDTO {
 	/**
+	 * @type string
+	 * @description The OAuth client ID of the auth client.
+	 */
+	clientId: string;
+	/**
 	 * @type boolean
-	 * @description Whether the user must be asked before approving; when false the consent page approves without asking.
+	 * @description Whether the user must approve the auth client before it gets access.
 	 */
 	consentRequired: boolean;
 	/**
@@ -1935,6 +1940,11 @@ export interface AuthtypesGettableAuthRequestDTO {
 	 * @description The ID of the auth request.
 	 */
 	id: string;
+	/**
+	 * @type string
+	 * @description The redirect URI the auth client sent in the auth request.
+	 */
+	redirectURI: string;
 }
 
 export interface AuthtypesGettableAuthRequestRedirectDTO {
@@ -2038,6 +2048,8 @@ export enum CoretypesKindDTO {
 	'logs-field' = 'logs-field',
 	'traces-field' = 'traces-field',
 	'metrics-field' = 'metrics-field',
+	'audit-logs-field' = 'audit-logs-field',
+	'meter-metrics-field' = 'meter-metrics-field',
 	'llm-pricing-rule' = 'llm-pricing-rule',
 }
 export enum CoretypesTypeDTO {
@@ -2169,7 +2181,7 @@ export interface AuthtypesOAuthServerMetadataDTO {
 	authorization_endpoint: string;
 	/**
 	 * @type array,null
-	 * @description Always S256.
+	 * @description The supported PKCE code challenge methods.
 	 */
 	code_challenge_methods_supported: string[] | null;
 	/**
@@ -2179,12 +2191,12 @@ export interface AuthtypesOAuthServerMetadataDTO {
 	grant_types_supported: AuthtypesAuthClientGrantTypeDTO[] | null;
 	/**
 	 * @type string
-	 * @description The issuer identifier: global.external_url.
+	 * @description The issuer identifier of the authorization server.
 	 */
 	issuer: string;
 	/**
 	 * @type array,null
-	 * @description Always code.
+	 * @description The supported response types.
 	 */
 	response_types_supported: string[] | null;
 	/**
@@ -2194,7 +2206,7 @@ export interface AuthtypesOAuthServerMetadataDTO {
 	revocation_endpoint: string;
 	/**
 	 * @type array,null
-	 * @description Always none: only public clients are supported.
+	 * @description The client authentication methods supported by the revocation endpoint.
 	 */
 	revocation_endpoint_auth_methods_supported: string[] | null;
 	/**
@@ -2204,7 +2216,7 @@ export interface AuthtypesOAuthServerMetadataDTO {
 	token_endpoint: string;
 	/**
 	 * @type array,null
-	 * @description Always none: only public clients are supported.
+	 * @description The client authentication methods supported by the token endpoint.
 	 */
 	token_endpoint_auth_methods_supported: string[] | null;
 }
@@ -2227,7 +2239,7 @@ export interface AuthtypesOAuthTokenDTO {
 	refresh_token: string;
 	/**
 	 * @type string
-	 * @description Always Bearer.
+	 * @description The token type. Always Bearer.
 	 */
 	token_type: string;
 }
@@ -3460,9 +3472,13 @@ export interface DashboardGridLayoutSpecDTO {
 }
 
 /**
- * The telemetry signal to query: traces, logs or metrics. It selects the aggregation shape and is required for builder_query.
+ * AI builder queries always use traces. The signal can be omitted.
  */
 export enum DashboardtypesAIBuilderQuerySpecDTOSignal {
+	traces = 'traces',
+}
+export enum Querybuildertypesv5AggregateOverDTO {
+	spans = 'spans',
 	traces = 'traces',
 }
 export interface Querybuildertypesv5TraceAggregationDTO {
@@ -3477,70 +3493,6 @@ export interface Querybuildertypesv5TraceAggregationDTO {
 	 */
 	expression?: string;
 }
-
-/**
- * How the upper bounds are spaced.
- */
-export enum Querybuildertypesv5BucketOptionsLinearDTOKind {
-	linear = 'linear',
-}
-export interface Querybuildertypesv5LinearBucketsSpecDTO {
-	/**
-	 * @type number
-	 * @format double
-	 * @description The upper bound of the last regular band; values above it are counted in a trailing overflow band.
-	 */
-	maxValue: number;
-	/**
-	 * @type integer
-	 * @description The number of evenly spaced bands between 0 and maxValue. A default applies when omitted or 0.
-	 */
-	numBuckets?: number;
-}
-
-export interface Querybuildertypesv5BucketOptionsLinearDTO {
-	/**
-	 * @type string
-	 * @enum linear
-	 * @description How the upper bounds are spaced.
-	 */
-	kind: Querybuildertypesv5BucketOptionsLinearDTOKind;
-	/**
-	 * @description The evenly spaced bucket specification.
-	 */
-	spec: Querybuildertypesv5LinearBucketsSpecDTO;
-}
-
-/**
- * How the upper bounds are spaced.
- */
-export enum Querybuildertypesv5BucketOptionsLogDTOKind {
-	log = 'log',
-}
-export interface Querybuildertypesv5LogBucketsSpecDTO {
-	/**
-	 * @type integer,null
-	 * @description The exponential histogram scale: 2^scale bands per doubling of the value. The maximum supported scale applies when omitted.
-	 */
-	scale?: number | null;
-}
-
-export interface Querybuildertypesv5BucketOptionsLogDTO {
-	/**
-	 * @type string
-	 * @enum log
-	 * @description How the upper bounds are spaced.
-	 */
-	kind: Querybuildertypesv5BucketOptionsLogDTOKind;
-	/**
-	 * @description The logarithmic bucket specification.
-	 */
-	spec: Querybuildertypesv5LogBucketsSpecDTO;
-}
-
-export type Querybuildertypesv5BucketOptionsDTO =
-	| Querybuildertypesv5BucketOptionsLinearDTO
-	| Querybuildertypesv5BucketOptionsLogDTO;
 
 export interface Querybuildertypesv5FilterDTO {
 	/**
@@ -3662,19 +3614,6 @@ export interface Querybuildertypesv5HavingDTO {
 	expression?: string;
 }
 
-export interface Querybuildertypesv5LimitByDTO {
-	/**
-	 * @type array,null
-	 * @description The group-by field names that partition the result before the limit is applied.
-	 */
-	keys?: string[] | null;
-	/**
-	 * @type string
-	 * @description The aggregation alias or expression whose value ranks entries within each partition.
-	 */
-	value?: string;
-}
-
 export enum Querybuildertypesv5OrderDirectionDTO {
 	asc = 'asc',
 	desc = 'desc',
@@ -3720,47 +3659,6 @@ export interface Querybuildertypesv5OrderByDTO {
 	key?: Querybuildertypesv5OrderByKeyDTO;
 }
 
-/**
- * Step interval. Accepts a Go duration string (e.g., "60s", "1m", "1h") or a number representing seconds (e.g., 60).
- */
-export type Querybuildertypesv5StepDTO = string | number;
-
-export interface Querybuildertypesv5SecondaryAggregationDTO {
-	/**
-	 * @type string
-	 * @description The name the aggregation is reported under; when omitted, the result carries the alias __result_N, with N the zero-based index of the aggregation.
-	 */
-	alias?: string;
-	/**
-	 * @type string
-	 * @description The aggregation over the primary results, such as count(), sum(item_price) or countIf(day > 10).
-	 */
-	expression?: string;
-	/**
-	 * @type array,null
-	 * @description The fields to group this aggregation by.
-	 */
-	groupBy?: Querybuildertypesv5GroupByKeyDTO[] | null;
-	/**
-	 * @type integer
-	 * @description The maximum number of groups to return. Unlimited when 0.
-	 */
-	limit?: number;
-	/**
-	 * @description Applies limit within each distinct combination of the given keys.
-	 */
-	limitBy?: Querybuildertypesv5LimitByDTO;
-	/**
-	 * @type array,null
-	 * @description The sort order of this aggregation result.
-	 */
-	order?: Querybuildertypesv5OrderByDTO[] | null;
-	/**
-	 * @description The time bucket for this aggregation: seconds as a number or a Go duration string. Uses the primary aggregation step when omitted.
-	 */
-	stepInterval?: Querybuildertypesv5StepDTO;
-}
-
 export interface TelemetrytypesTelemetryFieldKeyDTO {
 	/**
 	 * @type string
@@ -3791,24 +3689,24 @@ export interface TelemetrytypesTelemetryFieldKeyDTO {
 	unit?: string;
 }
 
-export enum TelemetrytypesSourceDTO {
-	audit = 'audit',
-	meter = 'meter',
-	'' = '',
-}
+/**
+ * Step interval. Accepts a Go duration string (e.g., "60s", "1m", "1h") or a number representing seconds (e.g., 60).
+ */
+export type Querybuildertypesv5StepDTO = string | number;
+
 export interface DashboardtypesAIBuilderQuerySpecDTO {
 	/**
+	 * @description For scalar and time_series AI builder queries, choose whether count() and rate() measure AI spans or traces. Set aggregateOver to traces to use count(), rate() or count_distinct(trace_id) alongside trace.* aggregations. With spans, trace.* aggregations are invalid. If omitted, trace.* aggregations select traces and other aggregations select spans. Mixing the two returns HTTP 400.
+	 */
+	aggregateOver?: Querybuildertypesv5AggregateOverDTO;
+	/**
 	 * @type array,null
-	 * @description The aggregations to compute, one result per entry. Traces and logs take expressions such as count() or p99(duration_nano); metrics take a metricName with time and space aggregations. Omit for raw requests.
+	 * @description The aggregations to compute, one result per entry, as expressions such as count(), p95(duration_nano) or sum(trace.total_tokens). Omit for raw and trace requests.
 	 */
 	aggregations?: Querybuildertypesv5TraceAggregationDTO[] | null;
 	/**
-	 * @description The value axis to count this query into, as a kind-discriminated linear or log bucket spec. Read only by heatmap requests, and only from the query they draw.
-	 */
-	bucketOptions?: Querybuildertypesv5BucketOptionsDTO;
-	/**
 	 * @type string
-	 * @description The opaque nextCursor value from a previous raw result, used to fetch the next page. Honored only by raw requests whose order starts with timestamp, for logs followed by id in the same direction; every other request ignores it.
+	 * @description The opaque nextCursor value from a previous raw result, used to fetch the next page. Honored only by raw requests whose order starts with timestamp; every other request ignores it.
 	 */
 	cursor?: string;
 	/**
@@ -3845,10 +3743,6 @@ export interface DashboardtypesAIBuilderQuerySpecDTO {
 	 */
 	limit?: number;
 	/**
-	 * @description Reserved for applying limit within each combination of the given group-by keys. Accepted but currently ignored.
-	 */
-	limitBy?: Querybuildertypesv5LimitByDTO;
-	/**
 	 * @type string
 	 * @description The unique name of the query, such as A or B; formulas, trace operators and selectedQueryName refer to it.
 	 */
@@ -3865,24 +3759,15 @@ export interface DashboardtypesAIBuilderQuerySpecDTO {
 	order?: Querybuildertypesv5OrderByDTO[] | null;
 	/**
 	 * @type array,null
-	 * @description Accepted but currently ignored, including their nested order, limit and limitBy.
-	 */
-	secondaryAggregations?: Querybuildertypesv5SecondaryAggregationDTO[] | null;
-	/**
-	 * @type array,null
-	 * @description The fields to return for each row in raw requests, in addition to the columns always present: timestamp and id for logs, timestamp, trace_id and span_id for traces. Ignored by aggregating requests.
+	 * @description The fields to return for each span in raw requests, in addition to timestamp, trace_id and span_id, which are always present. Ignored by other requests.
 	 */
 	selectFields?: TelemetrytypesTelemetryFieldKeyDTO[] | null;
 	/**
 	 * @enum traces
 	 * @type string
-	 * @description The telemetry signal to query: traces, logs or metrics. It selects the aggregation shape and is required for builder_query.
+	 * @description AI builder queries always use traces. The signal can be omitted.
 	 */
-	signal: DashboardtypesAIBuilderQuerySpecDTOSignal;
-	/**
-	 * @description The data source within the signal. Set to meter for Cost Meter metrics or audit for audit logs; leave empty for regular telemetry.
-	 */
-	source?: TelemetrytypesSourceDTO;
+	signal?: DashboardtypesAIBuilderQuerySpecDTOSignal;
 	/**
 	 * @description The time bucket for time_series aggregation: seconds as a number or a Go duration string such as 60s or 1m. Derived from the time range when omitted.
 	 */
@@ -4190,10 +4075,128 @@ export interface Querybuildertypesv5LogAggregationDTO {
 }
 
 /**
+ * How the upper bounds are spaced.
+ */
+export enum Querybuildertypesv5BucketOptionsLinearDTOKind {
+	linear = 'linear',
+}
+export interface Querybuildertypesv5LinearBucketsSpecDTO {
+	/**
+	 * @type number
+	 * @format double
+	 * @description The upper bound of the last regular band; values above it are counted in a trailing overflow band.
+	 */
+	maxValue: number;
+	/**
+	 * @type integer
+	 * @description The number of evenly spaced bands between 0 and maxValue. A default applies when omitted or 0.
+	 */
+	numBuckets?: number;
+}
+
+export interface Querybuildertypesv5BucketOptionsLinearDTO {
+	/**
+	 * @type string
+	 * @enum linear
+	 * @description How the upper bounds are spaced.
+	 */
+	kind: Querybuildertypesv5BucketOptionsLinearDTOKind;
+	/**
+	 * @description The evenly spaced bucket specification.
+	 */
+	spec: Querybuildertypesv5LinearBucketsSpecDTO;
+}
+
+/**
+ * How the upper bounds are spaced.
+ */
+export enum Querybuildertypesv5BucketOptionsLogDTOKind {
+	log = 'log',
+}
+export interface Querybuildertypesv5LogBucketsSpecDTO {
+	/**
+	 * @type integer,null
+	 * @description The exponential histogram scale: 2^scale bands per doubling of the value. The maximum supported scale applies when omitted.
+	 */
+	scale?: number | null;
+}
+
+export interface Querybuildertypesv5BucketOptionsLogDTO {
+	/**
+	 * @type string
+	 * @enum log
+	 * @description How the upper bounds are spaced.
+	 */
+	kind: Querybuildertypesv5BucketOptionsLogDTOKind;
+	/**
+	 * @description The logarithmic bucket specification.
+	 */
+	spec: Querybuildertypesv5LogBucketsSpecDTO;
+}
+
+export type Querybuildertypesv5BucketOptionsDTO =
+	| Querybuildertypesv5BucketOptionsLinearDTO
+	| Querybuildertypesv5BucketOptionsLogDTO;
+
+export interface Querybuildertypesv5LimitByDTO {
+	/**
+	 * @type array,null
+	 * @description The group-by field names that partition the result before the limit is applied.
+	 */
+	keys?: string[] | null;
+	/**
+	 * @type string
+	 * @description The aggregation alias or expression whose value ranks entries within each partition.
+	 */
+	value?: string;
+}
+
+export interface Querybuildertypesv5SecondaryAggregationDTO {
+	/**
+	 * @type string
+	 * @description The name the aggregation is reported under; when omitted, the result carries the alias __result_N, with N the zero-based index of the aggregation.
+	 */
+	alias?: string;
+	/**
+	 * @type string
+	 * @description The aggregation over the primary results, such as count(), sum(item_price) or countIf(day > 10).
+	 */
+	expression?: string;
+	/**
+	 * @type array,null
+	 * @description The fields to group this aggregation by.
+	 */
+	groupBy?: Querybuildertypesv5GroupByKeyDTO[] | null;
+	/**
+	 * @type integer
+	 * @description The maximum number of groups to return. Unlimited when 0.
+	 */
+	limit?: number;
+	/**
+	 * @description Applies limit within each distinct combination of the given keys.
+	 */
+	limitBy?: Querybuildertypesv5LimitByDTO;
+	/**
+	 * @type array,null
+	 * @description The sort order of this aggregation result.
+	 */
+	order?: Querybuildertypesv5OrderByDTO[] | null;
+	/**
+	 * @description The time bucket for this aggregation: seconds as a number or a Go duration string. Uses the primary aggregation step when omitted.
+	 */
+	stepInterval?: Querybuildertypesv5StepDTO;
+}
+
+/**
  * The telemetry signal to query: traces, logs or metrics. It selects the aggregation shape and is required for builder_query.
  */
 export enum Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5LogAggregationDTOSignal {
 	logs = 'logs',
+}
+export enum TelemetrytypesSourceDTO {
+	audit = 'audit',
+	meter = 'meter',
+	'' = '',
 }
 export interface Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5LogAggregationDTO {
 	/**
@@ -5967,6 +5970,92 @@ export interface Querybuildertypesv5QueryEnvelopeBuilderDTO {
 }
 
 /**
+ * AI builder queries always use traces. The signal can be omitted.
+ */
+export enum Querybuildertypesv5AIBuilderQuerySpecDTOSignal {
+	traces = 'traces',
+}
+export interface Querybuildertypesv5AIBuilderQuerySpecDTO {
+	/**
+	 * @description For scalar and time_series AI builder queries, choose whether count() and rate() measure AI spans or traces. Set aggregateOver to traces to use count(), rate() or count_distinct(trace_id) alongside trace.* aggregations. With spans, trace.* aggregations are invalid. If omitted, trace.* aggregations select traces and other aggregations select spans. Mixing the two returns HTTP 400.
+	 */
+	aggregateOver?: Querybuildertypesv5AggregateOverDTO;
+	/**
+	 * @type array,null
+	 * @description The aggregations to compute, one result per entry, as expressions such as count(), p95(duration_nano) or sum(trace.total_tokens). Omit for raw and trace requests.
+	 */
+	aggregations?: Querybuildertypesv5TraceAggregationDTO[] | null;
+	/**
+	 * @type string
+	 * @description The opaque nextCursor value from a previous raw result, used to fetch the next page. Honored only by raw requests whose order starts with timestamp; every other request ignores it.
+	 */
+	cursor?: string;
+	/**
+	 * @type boolean
+	 * @description When true, the result is excluded from the response; the query may still run and can still feed a formula or trace operator. Defaults to false.
+	 */
+	disabled?: boolean;
+	/**
+	 * @description The filter that selects spans, in the query filter syntax, for example service.name = 'frontend' AND http.response.status_code >= 500.
+	 */
+	filter?: Querybuildertypesv5FilterDTO;
+	/**
+	 * @type array,null
+	 * @description Post-processing functions applied in order to each result series, such as absolute, cumulativesum, timeshift or anomaly.
+	 */
+	functions?: Querybuildertypesv5FunctionDTO[] | null;
+	/**
+	 * @type array,null
+	 * @description The fields to group aggregations by; each group becomes a series or a row with the field as a label or column.
+	 */
+	groupBy?: Querybuildertypesv5GroupByKeyDTO[] | null;
+	/**
+	 * @description A filter applied to aggregation results, referencing aliases or expressions, for example count() > 100.
+	 */
+	having?: Querybuildertypesv5HavingDTO;
+	/**
+	 * @type string
+	 * @description The display name template for each series; {{field}} placeholders are replaced by group-by label values.
+	 */
+	legend?: string;
+	/**
+	 * @type integer
+	 * @description The maximum number of rows for raw and trace requests, or of series or rows for grouped scalar and time_series requests, keeping the top entries by order. When 0, scalar and time_series requests are unlimited, raw requests ordered by timestamp return a page of 10000 rows to continue with nextCursor, and other raw and trace requests return 100 rows.
+	 */
+	limit?: number;
+	/**
+	 * @type string
+	 * @description The unique name of the query, such as A or B; formulas, trace operators and selectedQueryName refer to it.
+	 */
+	name?: string;
+	/**
+	 * @type integer
+	 * @description The number of rows for raw and trace requests, or of ordered series or rows for scalar and time_series requests, to skip before the page starts. Requires limit. On raw requests the skip counts from where a cursor resumes, and the skipped rows are still read, so prefer cursor for paging.
+	 */
+	offset?: number;
+	/**
+	 * @type array,null
+	 * @description The sort order of the result. Order by a group-by field, an aggregation alias, or for raw requests a selected field such as timestamp.
+	 */
+	order?: Querybuildertypesv5OrderByDTO[] | null;
+	/**
+	 * @type array,null
+	 * @description The fields to return for each span in raw requests, in addition to timestamp, trace_id and span_id, which are always present. Ignored by other requests.
+	 */
+	selectFields?: TelemetrytypesTelemetryFieldKeyDTO[] | null;
+	/**
+	 * @enum traces
+	 * @type string
+	 * @description AI builder queries always use traces. The signal can be omitted.
+	 */
+	signal?: Querybuildertypesv5AIBuilderQuerySpecDTOSignal;
+	/**
+	 * @description The time bucket for time_series aggregation: seconds as a number or a Go duration string such as 60s or 1m. Derived from the time range when omitted.
+	 */
+	stepInterval?: Querybuildertypesv5StepDTO;
+}
+
+/**
  * The type of the query.
  */
 export enum Querybuildertypesv5QueryEnvelopeBuilderAIDTOType {
@@ -5976,7 +6065,7 @@ export interface Querybuildertypesv5QueryEnvelopeBuilderAIDTO {
 	/**
 	 * @description The AI builder query specification.
 	 */
-	spec?: Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5TraceAggregationDTO;
+	spec?: Querybuildertypesv5AIBuilderQuerySpecDTO;
 	/**
 	 * @type string
 	 * @enum builder_ai_query
@@ -7369,9 +7458,9 @@ export interface FeaturetypesGettableFeatureDTO {
 export interface FormDataAuthtypesPostableOAuthRevocationDTO {
 	/**
 	 * @type string
-	 * @description The client ID of the auth client. Not checked.
+	 * @description The client ID of the auth client the token was issued to.
 	 */
-	client_id?: string;
+	client_id: string;
 	/**
 	 * @type string
 	 * @description The access or refresh token to revoke.
@@ -7379,7 +7468,7 @@ export interface FormDataAuthtypesPostableOAuthRevocationDTO {
 	token: string;
 	/**
 	 * @type string
-	 * @description access_token or refresh_token; the hinted kind is tried first.
+	 * @description The type of the token: access_token or refresh_token.
 	 */
 	token_type_hint?: string;
 }
@@ -7402,7 +7491,7 @@ export interface FormDataAuthtypesPostableOAuthTokenDTO {
 	code_verifier?: string;
 	/**
 	 * @type string
-	 * @description authorization_code or refresh_token.
+	 * @description The grant type: authorization_code or refresh_token.
 	 */
 	grant_type: string;
 	/**
@@ -9711,12 +9800,119 @@ export interface LlmpricingruletypesUpdatableLLMPricingRulesDTO {
 	rules: LlmpricingruletypesUpdatableLLMPricingRuleDTO[] | null;
 }
 
-/**
- * The settings of the operator. Its fields depend on type.
- */
-export type LogpipelinetypesOperatorDTOSpec = { [key: string]: unknown };
+export enum LogpipelinetypesStateDTO {
+	enabled = 'enabled',
+	disabled = 'disabled',
+}
+export interface LogpipelinetypesListableLogPipelineDTO {
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	createdAt?: string;
+	/**
+	 * @type string
+	 */
+	createdBy?: string;
+	/**
+	 * @type string
+	 * @description What the pipeline is for. Empty when not set.
+	 */
+	description: string;
+	/**
+	 * @type string
+	 * @description The name shown to people.
+	 */
+	displayName: string;
+	/**
+	 * @type string
+	 * @description The expression that selects the logs the pipeline processes.
+	 */
+	filter: string;
+	/**
+	 * @type string
+	 */
+	id: string;
+	/**
+	 * @type string
+	 * @description The machine name of the pipeline, a DNS-1123 label unique within the organization. Immutable after creation.
+	 */
+	name: string;
+	/**
+	 * @description Only an enabled pipeline runs on collectors.
+	 */
+	state: LogpipelinetypesStateDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	updatedAt?: string;
+	/**
+	 * @type string
+	 */
+	updatedBy?: string;
+}
 
-export interface LogpipelinetypesOperatorDTO {
+export enum LogpipelinetypesLogPipelineListDSLKeyDTO {
+	created_at = 'created_at',
+	display_name = 'display_name',
+	name = 'name',
+	state = 'state',
+	updated_at = 'updated_at',
+}
+export interface LogpipelinetypesListableLogPipelinesDTO {
+	/**
+	 * @type array
+	 * @description The pipelines on this page, in the order they run. Get a pipeline for its spec.
+	 */
+	pipelines: LogpipelinetypesListableLogPipelineDTO[];
+	/**
+	 * @type array
+	 * @description The filter keys the query accepts.
+	 */
+	reservedKeywords: LogpipelinetypesLogPipelineListDSLKeyDTO[];
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description The number of pipelines the filter matches across all pages.
+	 */
+	total: number;
+}
+
+/**
+ * The kind of operator.
+ */
+export enum LogpipelinetypesOperatorRemoveDTOKind {
+	remove = 'remove',
+}
+export interface LogpipelinetypesRemoveSpecDTO {
+	/**
+	 * @description The field to remove.
+	 */
+	field: TelemetrytypesTelemetryFieldKeyDTO;
+}
+
+export interface LogpipelinetypesOperatorRemoveDTO {
+	/**
+	 * @enum remove
+	 * @type string
+	 * @description The kind of operator.
+	 */
+	kind: LogpipelinetypesOperatorRemoveDTOKind;
+	/**
+	 * @description Removes a field.
+	 */
+	spec: LogpipelinetypesRemoveSpecDTO;
+}
+
+export type LogpipelinetypesOperatorEnvelopeDTO =
+	LogpipelinetypesOperatorRemoveDTO;
+
+export interface LogpipelinetypesLogPipelineOperatorDTO {
+	/**
+	 * @description What the operator does.
+	 */
+	config: LogpipelinetypesOperatorEnvelopeDTO;
 	/**
 	 * @type boolean
 	 * @description Only an enabled operator runs; a disabled one is saved but skipped.
@@ -9727,16 +9923,6 @@ export interface LogpipelinetypesOperatorDTO {
 	 * @description The name of the operator, unique within the pipeline.
 	 */
 	name: string;
-	/**
-	 * @type object
-	 * @description The settings of the operator. Its fields depend on type.
-	 */
-	spec: LogpipelinetypesOperatorDTOSpec;
-	/**
-	 * @type string
-	 * @description The kind of operator.
-	 */
-	type: string;
 }
 
 export interface LogpipelinetypesLogPipelineSpecDTO {
@@ -9744,27 +9930,10 @@ export interface LogpipelinetypesLogPipelineSpecDTO {
 	 * @type array
 	 * @description The operators, in the order they run. Can be empty.
 	 */
-	operators: LogpipelinetypesOperatorDTO[];
+	operators: LogpipelinetypesLogPipelineOperatorDTO[];
 }
 
-export enum LogpipelinetypesStateDTO {
-	enabled = 'enabled',
-	disabled = 'disabled',
-}
-export interface LogpipelinetypesWarningDTO {
-	/**
-	 * @type string
-	 * @description The path of the field the warning is about, for example spec.operators[0].name.
-	 */
-	field: string;
-	/**
-	 * @type string
-	 * @description What is wrong with the field.
-	 */
-	message: string;
-}
-
-export interface LogpipelinetypesGettableLogPipelineDTO {
+export interface LogpipelinetypesLogPipelineDTO {
 	/**
 	 * @type string
 	 * @format date-time
@@ -9815,37 +9984,6 @@ export interface LogpipelinetypesGettableLogPipelineDTO {
 	 * @type string
 	 */
 	updatedBy?: string;
-	/**
-	 * @type array
-	 * @description Problems that do not stop the pipeline from being saved.
-	 */
-	warnings: LogpipelinetypesWarningDTO[];
-}
-
-export enum LogpipelinetypesLogPipelineListDSLKeyDTO {
-	created_at = 'created_at',
-	display_name = 'display_name',
-	name = 'name',
-	state = 'state',
-	updated_at = 'updated_at',
-}
-export interface LogpipelinetypesListableLogPipelinesDTO {
-	/**
-	 * @type array
-	 * @description The pipelines on this page, in the order they run.
-	 */
-	pipelines: LogpipelinetypesGettableLogPipelineDTO[];
-	/**
-	 * @type array
-	 * @description The filter keys the query accepts.
-	 */
-	reservedKeywords: LogpipelinetypesLogPipelineListDSLKeyDTO[];
-	/**
-	 * @type integer
-	 * @format int64
-	 * @description The number of pipelines the filter matches across all pages.
-	 */
-	total: number;
 }
 
 export interface LogpipelinetypesPostableLogPipelineDTO {
@@ -9912,7 +10050,7 @@ export interface LogpipelinetypesUpdatableLogPipelineDTO {
 	updatedAt: string;
 }
 
-export interface LogpipelinetypesUpdatableLogPipelineOrderDTO {
+export interface LogpipelinetypesUpdatableLogPipelinePositionDTO {
 	/**
 	 * @type array
 	 * @description The ids of all the pipelines, in the order they should run.
@@ -16231,7 +16369,7 @@ export type ListLogPipelines200 = {
 };
 
 export type CreateLogPipeline201 = {
-	data: LogpipelinetypesGettableLogPipelineDTO;
+	data: LogpipelinetypesLogPipelineDTO;
 	/**
 	 * @type string
 	 */
@@ -16245,7 +16383,7 @@ export type GetLogPipelinePathParameters = {
 	id: string;
 };
 export type GetLogPipeline200 = {
-	data: LogpipelinetypesGettableLogPipelineDTO;
+	data: LogpipelinetypesLogPipelineDTO;
 	/**
 	 * @type string
 	 */
@@ -16256,7 +16394,7 @@ export type UpdateLogPipelinePathParameters = {
 	id: string;
 };
 export type UpdateLogPipeline200 = {
-	data: LogpipelinetypesGettableLogPipelineDTO;
+	data: LogpipelinetypesLogPipelineDTO;
 	/**
 	 * @type string
 	 */
@@ -17384,7 +17522,7 @@ export type ListLicenses200 = {
 	status: string;
 };
 
-export type ActivateLicense201 = {
+export type ActivateLicense202 = {
 	data: TypesIdentifiableDTO;
 	/**
 	 * @type string
@@ -17463,17 +17601,17 @@ export type ReplaceVariables200 = {
 export type AuthorizeOAuthParams = {
 	/**
 	 * @type string
-	 * @description Must be code.
+	 * @description The response type. Must be code.
 	 */
 	response_type: string;
 	/**
 	 * @type string
-	 * @description The client ID of an enabled auth client.
+	 * @description The client ID of the auth client.
 	 */
 	client_id: string;
 	/**
 	 * @type string
-	 * @description One of the auth client's redirect URIs, matched exactly except for the port of an http loopback URI.
+	 * @description The URI to redirect to after authorization. Must be one of the auth client's redirect URIs; for http loopback URIs the port may differ.
 	 */
 	redirect_uri: string;
 	/**
@@ -17483,7 +17621,7 @@ export type AuthorizeOAuthParams = {
 	code_challenge: string;
 	/**
 	 * @type string
-	 * @description Must be S256.
+	 * @description The PKCE code challenge method. Must be S256.
 	 */
 	code_challenge_method: string;
 	/**

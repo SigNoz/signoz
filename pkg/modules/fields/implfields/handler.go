@@ -45,10 +45,7 @@ func (handler *handler) GetFieldsKeys(rw http.ResponseWriter, req *http.Request)
 		return
 	}
 
-	render.Success(rw, http.StatusOK, &telemetrytypes.GettableFieldKeys{
-		Keys:     keys,
-		Complete: complete,
-	})
+	render.Success(rw, http.StatusOK, telemetrytypes.NewGettableFieldKeys(keys, complete))
 }
 
 func (handler *handler) GetFieldsValues(rw http.ResponseWriter, req *http.Request) {
@@ -87,8 +84,5 @@ func (handler *handler) GetFieldsValues(rw http.ResponseWriter, req *http.Reques
 		RelatedValues: relatedValues,
 	}
 
-	render.Success(rw, http.StatusOK, &telemetrytypes.GettableFieldValues{
-		Values:   values,
-		Complete: allComplete && relatedComplete,
-	})
+	render.Success(rw, http.StatusOK, telemetrytypes.NewGettableFieldValues(values, allComplete && relatedComplete))
 }

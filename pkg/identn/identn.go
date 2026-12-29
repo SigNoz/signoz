@@ -18,9 +18,9 @@ type IdentN interface {
 	// This should be a cheap check (e.g., header presence) with no I/O.
 	Test(r *http.Request) bool
 
-	// GetIdentity returns the resolved identity.
+	// GetIdentity returns the resolved identity. The token identity is nil when the request is not authenticated by an access token.
 	// Only called when Test() returns true.
-	GetIdentity(r *http.Request) (*authtypes.Identity, error)
+	GetIdentity(r *http.Request) (*authtypes.Identity, *authtypes.TokenIdentity, error)
 
 	Name() authtypes.IdentNProvider
 }
