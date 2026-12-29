@@ -8390,7 +8390,8 @@ components:
             skipped.
           type: boolean
         name:
-          description: The name of the operator, unique within the pipeline.
+          description: The name of the operator. May be empty; a name that is set
+            is unique within the pipeline.
           type: string
       required:
       - name
