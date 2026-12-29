@@ -8,6 +8,7 @@ import {
 	DraftingCompass,
 	FileKey,
 	FileLock,
+	FileText,
 	Gauge,
 	Grid3X3,
 	Key,
@@ -120,6 +121,14 @@ export const RESOURCE_PANELS: Record<AuthZResource, ResourcePanelConfig> = {
 		selectorPlaceholder:
 			'Type notification channel ID, separate multiple with comma or space',
 		docsAnchor: 'notification-channel',
+	},
+	'notification-template': {
+		label: 'Notification Templates',
+		description: 'Reusable notification bodies that alert rules start from.',
+		icon: FileText,
+		selectorPlaceholder:
+			'Type notification template ID, separate multiple with comma or space',
+		docsAnchor: 'notification-template',
 	},
 	'planned-maintenance': {
 		label: 'Planned Downtime',
