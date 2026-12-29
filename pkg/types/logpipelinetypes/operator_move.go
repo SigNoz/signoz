@@ -18,7 +18,13 @@ func (spec MoveSpec) Validate() error {
 }
 
 func (spec MoveSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
-	return compileFieldTransfer("move", id, spec.From, spec.To)
+	from := stanzaField(spec.From)
+	check, err := notNilCheck(from)
+	if err != nil {
+		return nil, withPath("from", err)
+	}
+
+	return []StanzaOperator{{Type: "move", ID: id, From: from, To: stanzaField(spec.To), If: check}}, nil
 }
 
 type operatorMove struct {

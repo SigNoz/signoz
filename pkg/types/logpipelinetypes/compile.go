@@ -1,6 +1,7 @@
 package logpipelinetypes
 
 import (
+	"github.com/SigNoz/signoz/pkg/errors"
 	"regexp"
 	"strconv"
 	"strings"
@@ -40,12 +41,12 @@ func (pipeline *LogPipeline) Compile(compileContext CompileContext) ([]StanzaOpe
 
 		spec, ok := operator.Config.Spec.(OperatorSpec)
 		if !ok {
-			return nil, newInvalidInputf("spec.operators[%d].config.spec: is not a %s spec", idx, operator.Config.Kind.StringValue())
+			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].config.spec: is not a %s spec", idx, operator.Config.Kind.StringValue())
 		}
 
 		compiled, err := spec.Compile(ids[idx], compileContext)
 		if err != nil {
-			return nil, newInvalidInputf("spec.operators[%d].config.spec.%s", idx, err.Error())
+			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].config.spec.%s", idx, err.Error())
 		}
 		operators = append(operators, compiled...)
 	}
@@ -78,12 +79,12 @@ func (pipeline *LogPipeline) operatorIDs() ([]string, error) {
 	for idx, operator := range pipeline.Spec.Operators {
 		slug := strings.Trim(operatorIDDisallowedChars.ReplaceAllString(strings.ToLower(operator.Name), "-"), "-")
 		if slug == "" {
-			return nil, newInvalidInputf("spec.operators[%d].name: must contain a letter or a digit", idx)
+			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].name: must contain a letter or a digit", idx)
 		}
 
 		id := pipeline.Name + "-" + slug
 		if other, ok := seen[id]; ok {
-			return nil, newInvalidInputf("spec.operators[%d].name: %q gives the same operator id as spec.operators[%d]", idx, operator.Name, other)
+			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].name: %q gives the same operator id as spec.operators[%d]", idx, operator.Name, other)
 		}
 		seen[id] = idx
 		ids[idx] = id
@@ -111,14 +112,4 @@ func stanzaField(field telemetrytypes.TelemetryFieldKey) string {
 		}
 		return "body." + field.Name
 	}
-}
-
-func compileFieldTransfer(operatorType string, id string, from telemetrytypes.TelemetryFieldKey, to telemetrytypes.TelemetryFieldKey) ([]StanzaOperator, error) {
-	fromField := stanzaField(from)
-	check, err := notNilCheck(fromField)
-	if err != nil {
-		return nil, withPath("from", err)
-	}
-
-	return []StanzaOperator{{Type: operatorType, ID: id, From: fromField, To: stanzaField(to), If: check}}, nil
 }

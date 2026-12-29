@@ -7,6 +7,8 @@ import (
 
 	"github.com/expr-lang/expr/ast"
 	"github.com/expr-lang/expr/parser"
+
+	"github.com/SigNoz/signoz/pkg/errors"
 )
 
 type logFieldsInExprExtractor struct {
@@ -18,7 +20,7 @@ type logFieldsInExprExtractor struct {
 // attributes.test["a.b"].value becomes attributes.test != nil && attributes.test["a.b"]?.value != nil.
 func notNilCheck(fieldPath string) (string, error) {
 	if _, err := parser.Parse(fieldPath); err != nil {
-		return "", newInvalidInputf("%q is not a valid field path: %s", fieldPath, err.Error())
+		return "", errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "%q is not a valid field path: %s", fieldPath, err.Error())
 	}
 
 	parts := rSplitAfterN(fieldPath, "[", 2)
@@ -56,7 +58,7 @@ func notNilCheck(fieldPath string) (string, error) {
 func referencedFieldsNotNilCheck(expr string) (string, error) {
 	tree, err := parser.Parse(expr)
 	if err != nil {
-		return "", newInvalidInputf("is not a valid expression: %s", err.Error())
+		return "", errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "is not a valid expression: %s", err.Error())
 	}
 
 	extractor := &logFieldsInExprExtractor{}

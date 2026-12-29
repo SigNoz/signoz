@@ -1,6 +1,7 @@
 package logpipelinetypes
 
 import (
+	"github.com/SigNoz/signoz/pkg/errors"
 	"regexp"
 	"strings"
 
@@ -21,12 +22,12 @@ var (
 func validateFilter(filter string) error {
 	tree, _, collector := filterquery.Parse(filter)
 	if len(collector.Errors) > 0 {
-		return newInvalidInputf("filter: %s", collector.Errors[0])
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "filter: %s", collector.Errors[0])
 	}
 
 	query, ok := tree.(*grammar.QueryContext)
 	if !ok {
-		return newInvalidInputf("filter: is not a filter expression")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "filter: is not a filter expression")
 	}
 
 	return validateFilterOr(query.Expression().OrExpression())
@@ -36,7 +37,7 @@ func validateFilterOr(expression grammar.IOrExpressionContext) error {
 	for _, and := range expression.AllAndExpression() {
 		unaries := and.AllUnaryExpression()
 		if len(and.AllAND()) != len(unaries)-1 {
-			return newInvalidInputf("filter: join conditions with AND or OR")
+			return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "filter: join conditions with AND or OR")
 		}
 
 		for _, unary := range unaries {
@@ -50,10 +51,10 @@ func validateFilterOr(expression grammar.IOrExpressionContext) error {
 
 			comparison := primary.Comparison()
 			if comparison == nil {
-				return newInvalidInputf("filter: %q is not a comparison", primary.GetText())
+				return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "filter: %q is not a comparison", primary.GetText())
 			}
 			if unary.NOT() != nil {
-				return newInvalidInputf("filter: %s: write NOT (...)", comparison.Key().GetText())
+				return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "filter: %s: write NOT (...)", comparison.Key().GetText())
 			}
 			if err := validateFilterComparison(comparison); err != nil {
 				return err
@@ -67,7 +68,7 @@ func validateFilterOr(expression grammar.IOrExpressionContext) error {
 func validateFilterComparison(comparison grammar.IComparisonContext) error {
 	field := comparison.Key().GetText()
 	if !filterFieldPattern.MatchString(field) {
-		return newInvalidInputf("filter: %s: fields are resource.<key>, attribute.<key>, body, body.<path>, severity_text and severity_number", field)
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "filter: %s: fields are resource.<key>, attribute.<key>, body, body.<path>, severity_text and severity_number", field)
 	}
 
 	values := comparison.AllValue()
@@ -78,16 +79,16 @@ func validateFilterComparison(comparison grammar.IComparisonContext) error {
 	case notIn != nil && notIn.LBRACK() != nil:
 		values = notIn.ValueList().AllValue()
 	case in != nil || notIn != nil:
-		return newInvalidInputf("filter: %s: list values in [ ]", field)
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "filter: %s: list values in [ ]", field)
 	default:
 		if operator := unsupportedFilterOperator(comparison); operator != "" {
-			return newInvalidInputf("filter: %s: operator %q is not supported", field, operator)
+			return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "filter: %s: operator %q is not supported", field, operator)
 		}
 	}
 
 	for _, value := range values {
 		if err := validateFilterValue(value); err != nil {
-			return newInvalidInputf("filter: %s: %s", field, err.Error())
+			return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "filter: %s: %s", field, err.Error())
 		}
 	}
 
@@ -122,11 +123,11 @@ func unsupportedFilterOperator(comparison grammar.IComparisonContext) string {
 func validateFilterValue(value grammar.IValueContext) error {
 	switch {
 	case value.KEY() != nil:
-		return newInvalidInputf("quote the value %s", value.GetText())
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "quote the value %s", value.GetText())
 	case value.BOOL() != nil && value.GetText() != strings.ToLower(value.GetText()):
-		return newInvalidInputf("write %s in lowercase", value.GetText())
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "write %s in lowercase", value.GetText())
 	case value.QUOTED_TEXT() != nil && strings.Contains(filterEscapes.Replace(value.GetText()), `\`):
-		return newInvalidInputf(`only the escapes \\ and \' are allowed in strings`)
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, `only the escapes \\ and \' are allowed in strings`)
 	}
 
 	return nil

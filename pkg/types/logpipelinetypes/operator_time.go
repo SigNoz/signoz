@@ -90,7 +90,7 @@ func (spec TimeSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, err
 	case TimeLayoutTypeStrptime:
 		regex, err := RegexForStrptimeLayout(string(spec.Layout))
 		if err != nil {
-			return nil, withPath("layout", newInvalidInputf("%s", err.Error()))
+			return nil, withPath("layout", errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "%s", err.Error()))
 		}
 		condition = fmt.Sprintf(`%s && %s matches "%s"`, check, parseFrom, regex)
 	default:

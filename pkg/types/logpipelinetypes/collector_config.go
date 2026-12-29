@@ -6,6 +6,7 @@ import (
 
 	_ "github.com/SigNoz/signoz-otel-collector/pkg/parser/grok" // registers grok_parser
 	"github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor"
+	"github.com/SigNoz/signoz/pkg/errors"
 	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/consumer/consumertest"
 	"go.opentelemetry.io/collector/processor/processortest"
@@ -27,7 +28,7 @@ func NewCollectorConfig(pipelines []*LogPipeline, compileContext CompileContext)
 	for _, pipeline := range pipelines {
 		operators, err := pipeline.Compile(compileContext)
 		if err != nil {
-			return nil, newInvalidInputf("pipeline %q: %s", pipeline.Name, err.Error())
+			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "pipeline %q: %s", pipeline.Name, err.Error())
 		}
 		if operators == nil {
 			continue
@@ -39,12 +40,22 @@ func NewCollectorConfig(pipelines []*LogPipeline, compileContext CompileContext)
 	return config, nil
 }
 
+// ValidateCollectorConfig checks that the pipeline would load on a collector, whatever its state.
+func (pipeline *LogPipeline) ValidateCollectorConfig(ctx context.Context, compileContext CompileContext) error {
+	config, err := NewCollectorConfig([]*LogPipeline{pipeline}, compileContext)
+	if err != nil {
+		return err
+	}
+
+	return config.Validate(ctx)
+}
+
 // Validate builds every processor the way a collector does on load, without
 // starting it.
 func (config *CollectorConfig) Validate(ctx context.Context) error {
 	for _, processor := range config.Processors {
 		if err := processor.load(ctx); err != nil {
-			return newInvalidInputf("processor %q does not load: %s", processor.Name, err.Error())
+			return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "processor %q does not load: %s", processor.Name, err.Error())
 		}
 	}
 

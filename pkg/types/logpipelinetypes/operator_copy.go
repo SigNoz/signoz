@@ -18,7 +18,13 @@ func (spec CopySpec) Validate() error {
 }
 
 func (spec CopySpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
-	return compileFieldTransfer("copy", id, spec.From, spec.To)
+	from := stanzaField(spec.From)
+	check, err := notNilCheck(from)
+	if err != nil {
+		return nil, withPath("from", err)
+	}
+
+	return []StanzaOperator{{Type: "copy", ID: id, From: from, To: stanzaField(spec.To), If: check}}, nil
 }
 
 type operatorCopy struct {

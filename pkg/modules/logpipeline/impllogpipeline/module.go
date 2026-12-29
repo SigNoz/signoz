@@ -49,7 +49,7 @@ func (module *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID
 
 func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy string, postable *logpipelinetypes.PostableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
 	pipeline := logpipelinetypes.NewLogPipeline(orgID, createdBy, postable)
-	if err := module.validatePipeline(ctx, pipeline); err != nil {
+	if err := pipeline.ValidateCollectorConfig(ctx, module.compileContext); err != nil {
 		return nil, err
 	}
 
@@ -70,7 +70,7 @@ func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.U
 	// The name is not updatable, and the compiled operator ids come from it.
 	pipeline.Name = stored.Name
 
-	if err := module.validatePipeline(ctx, pipeline); err != nil {
+	if err := pipeline.ValidateCollectorConfig(ctx, module.compileContext); err != nil {
 		return nil, err
 	}
 
@@ -87,14 +87,4 @@ func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.U
 
 func (module *module) UpdatePosition(ctx context.Context, orgID valuer.UUID, updatable *logpipelinetypes.UpdatableLogPipelinePosition) error {
 	return module.store.UpdatePositionByOrgID(ctx, orgID, updatable)
-}
-
-// validatePipeline checks that the pipeline would load on a collector, whatever its state.
-func (module *module) validatePipeline(ctx context.Context, pipeline *logpipelinetypes.LogPipeline) error {
-	config, err := logpipelinetypes.NewCollectorConfig([]*logpipelinetypes.LogPipeline{pipeline}, module.compileContext)
-	if err != nil {
-		return err
-	}
-
-	return config.Validate(ctx)
 }
