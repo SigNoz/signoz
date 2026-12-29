@@ -2,8 +2,10 @@ package metricsexplorertypes
 
 import (
 	"encoding/json"
+	"encoding/json/jsontext"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/types/dashboardtypes"
 	"github.com/SigNoz/signoz/pkg/types/metrictypes"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
@@ -91,11 +93,11 @@ func (req *StatsRequest) Validate() error {
 	return nil
 }
 
-// UnmarshalJSON validates input immediately after decoding.
-func (req *StatsRequest) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom validates input immediately after decoding.
+func (req *StatsRequest) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type raw StatsRequest
 	var decoded raw
-	if err := json.Unmarshal(data, &decoded); err != nil {
+	if err := jsonschema.UnmarshalFrom(decoder, &decoded); err != nil {
 		return err
 	}
 	*req = StatsRequest(decoded)
@@ -203,12 +205,12 @@ func (req *TreemapRequest) Validate() error {
 	return nil
 }
 
-// UnmarshalJSON validates treemap requests immediately after decoding.
-func (req *TreemapRequest) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom validates treemap requests immediately after decoding.
+func (req *TreemapRequest) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type raw TreemapRequest
 	var decoded raw
 
-	if err := json.Unmarshal(data, &decoded); err != nil {
+	if err := jsonschema.UnmarshalFrom(decoder, &decoded); err != nil {
 		return err
 	}
 
