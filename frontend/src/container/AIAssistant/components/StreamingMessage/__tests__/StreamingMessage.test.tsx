@@ -97,7 +97,9 @@ describe('StreamingMessage — summarizing earlier messages', () => {
 			/>,
 		);
 
-		expect(screen.getByText('Error rate is up')).toBeInTheDocument();
+		expect(screen.getByTestId('streaming-message')).toHaveTextContent(
+			'Error rate is up',
+		);
 		expect(screen.getByTestId('ai-compacting-status')).toHaveTextContent(
 			COMPACTING_LABEL,
 		);
