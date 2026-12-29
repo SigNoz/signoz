@@ -1,7 +1,7 @@
 package querybuildertypesv5
 
 import (
-	"bytes"
+	"encoding/json/jsontext"
 	"regexp"
 	"strings"
 
@@ -368,14 +368,14 @@ func (q QueryBuilderTraceOperator) Copy() QueryBuilderTraceOperator {
 	return c
 }
 
-// UnmarshalJSON implements custom JSON unmarshaling to disallow unknown fields.
-func (q *QueryBuilderTraceOperator) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements custom JSON unmarshaling to disallow unknown fields.
+func (q *QueryBuilderTraceOperator) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	// Define a type alias to avoid infinite recursion
 	type Alias QueryBuilderTraceOperator
 
 	var temp Alias
 	// Strict-decode the alias so unknown fields surface with field-name suggestions.
-	if err := jsonschema.Unmarshal(bytes.NewReader(data), &temp, jsonschema.WithDisallowUnknownFields(true), jsonschema.WithUnknownFieldContext("query spec")); err != nil {
+	if err := jsonschema.UnmarshalFrom(decoder, &temp, jsonschema.WithDisallowUnknownFields(true), jsonschema.WithUnknownFieldContext("query spec")); err != nil {
 		return err
 	}
 

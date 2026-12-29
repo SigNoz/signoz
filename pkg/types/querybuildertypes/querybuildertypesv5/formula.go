@@ -1,7 +1,7 @@
 package querybuildertypesv5
 
 import (
-	"bytes"
+	"encoding/json/jsontext"
 	"fmt"
 	"math"
 	"strconv"
@@ -67,11 +67,11 @@ func (f QueryBuilderFormula) Copy() QueryBuilderFormula {
 	return c
 }
 
-// UnmarshalJSON implements custom JSON unmarshaling to disallow unknown fields.
-func (f *QueryBuilderFormula) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements custom JSON unmarshaling to disallow unknown fields.
+func (f *QueryBuilderFormula) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type Alias QueryBuilderFormula
 	var temp Alias
-	if err := jsonschema.Unmarshal(bytes.NewReader(data), &temp, jsonschema.WithDisallowUnknownFields(true), jsonschema.WithUnknownFieldContext("formula spec")); err != nil {
+	if err := jsonschema.UnmarshalFrom(decoder, &temp, jsonschema.WithDisallowUnknownFields(true), jsonschema.WithUnknownFieldContext("formula spec")); err != nil {
 		return err
 	}
 	*f = QueryBuilderFormula(temp)

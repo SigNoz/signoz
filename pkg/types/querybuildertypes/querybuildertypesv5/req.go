@@ -3,6 +3,8 @@ package querybuildertypesv5
 import (
 	"bytes"
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"slices"
 	"strings"
 
@@ -156,12 +158,12 @@ func (QueryEnvelope) PrepareJSONSchema(s *jsonschema.Schema) error {
 }
 
 // implement custom json unmarshaler for the QueryEnvelope.
-func (q *QueryEnvelope) UnmarshalJSON(data []byte) error {
+func (q *QueryEnvelope) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	var shadow struct {
 		Type QueryType       `json:"type"`
 		Spec json.RawMessage `json:"spec"`
 	}
-	if err := signozjsonschema.Unmarshal(bytes.NewReader(data), &shadow, signozjsonschema.WithDisallowUnknownFields(true)); err != nil {
+	if err := signozjsonschema.UnmarshalFrom(decoder, &shadow, signozjsonschema.WithDisallowUnknownFields(true)); err != nil {
 		return err
 	}
 
@@ -170,7 +172,7 @@ func (q *QueryEnvelope) UnmarshalJSON(data []byte) error {
 	// 2. Decode the spec based on the Type.
 	switch shadow.Type {
 	case QueryTypeBuilder, QueryTypeSubQuery:
-		spec, err := UnmarshalBuilderQueryBySignal(shadow.Spec)
+		spec, err := unmarshalBuilderQueryBySignal(shadow.Spec, decoder.Options())
 		if err != nil {
 			return err
 		}
@@ -179,7 +181,7 @@ func (q *QueryEnvelope) UnmarshalJSON(data []byte) error {
 	case QueryTypeBuilderAI:
 		// the signal is implied by the type, so pin it
 		var spec QueryBuilderQuery[TraceAggregation]
-		if err := json.Unmarshal(shadow.Spec, &spec); err != nil {
+		if err := unmarshalValue(shadow.Spec, decoder.Options(), &spec); err != nil {
 			return err
 		}
 		spec.Signal = telemetrytypes.SignalTraces
@@ -187,7 +189,7 @@ func (q *QueryEnvelope) UnmarshalJSON(data []byte) error {
 
 	case QueryTypeFormula:
 		var spec QueryBuilderFormula
-		if err := json.Unmarshal(shadow.Spec, &spec); err != nil {
+		if err := unmarshalValue(shadow.Spec, decoder.Options(), &spec); err != nil {
 			return err
 		}
 		q.Spec = spec
@@ -195,14 +197,14 @@ func (q *QueryEnvelope) UnmarshalJSON(data []byte) error {
 	case QueryTypeJoin:
 		var spec QueryBuilderJoin
 		// TODO(srikanthccv): use json.Unmarshal here after implementing custom unmarshaler for QueryBuilderJoin
-		if err := signozjsonschema.Unmarshal(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("join spec")); err != nil {
+		if err := unmarshalValue(shadow.Spec, decoder.Options(), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("join spec")); err != nil {
 			return err
 		}
 		q.Spec = spec
 
 	case QueryTypeTraceOperator:
 		var spec QueryBuilderTraceOperator
-		if err := json.Unmarshal(shadow.Spec, &spec); err != nil {
+		if err := unmarshalValue(shadow.Spec, decoder.Options(), &spec); err != nil {
 			return err
 		}
 		q.Spec = spec
@@ -210,7 +212,7 @@ func (q *QueryEnvelope) UnmarshalJSON(data []byte) error {
 	case QueryTypePromQL:
 		var spec PromQuery
 		// TODO(srikanthccv): use json.Unmarshal here after implementing custom unmarshaler for PromQuery
-		if err := signozjsonschema.Unmarshal(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("PromQL spec")); err != nil {
+		if err := unmarshalValue(shadow.Spec, decoder.Options(), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("PromQL spec")); err != nil {
 			return err
 		}
 		q.Spec = spec
@@ -218,7 +220,7 @@ func (q *QueryEnvelope) UnmarshalJSON(data []byte) error {
 	case QueryTypeClickHouseSQL:
 		var spec ClickHouseQuery
 		// TODO(srikanthccv): use json.Unmarshal here after implementing custom unmarshaler for ClickHouseQuery
-		if err := signozjsonschema.Unmarshal(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("ClickHouse SQL spec")); err != nil {
+		if err := unmarshalValue(shadow.Spec, decoder.Options(), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("ClickHouse SQL spec")); err != nil {
 			return err
 		}
 		q.Spec = spec
@@ -239,10 +241,14 @@ func (q *QueryEnvelope) UnmarshalJSON(data []byte) error {
 // UnmarshalBuilderQueryBySignal peeks at the "signal" field in the JSON data and
 // unmarshals into the correct generic QueryBuilderQuery type. Returns the typed spec.
 func UnmarshalBuilderQueryBySignal(data []byte) (any, error) {
+	return unmarshalBuilderQueryBySignal(data, json.DefaultOptionsV1())
+}
+
+func unmarshalBuilderQueryBySignal(data []byte, options jsonv2.Options) (any, error) {
 	var header struct {
 		Signal telemetrytypes.Signal `json:"signal"`
 	}
-	if err := json.Unmarshal(data, &header); err != nil {
+	if err := unmarshalValue(data, options, &header); err != nil {
 		return nil, errors.NewInvalidInputf(
 			errors.CodeInvalidInput,
 			"cannot detect builder signal: %v",
@@ -253,19 +259,19 @@ func UnmarshalBuilderQueryBySignal(data []byte) (any, error) {
 	switch header.Signal {
 	case telemetrytypes.SignalTraces:
 		var spec QueryBuilderQuery[TraceAggregation]
-		if err := json.Unmarshal(data, &spec); err != nil {
+		if err := unmarshalValue(data, options, &spec); err != nil {
 			return nil, err
 		}
 		return spec, nil
 	case telemetrytypes.SignalLogs:
 		var spec QueryBuilderQuery[LogAggregation]
-		if err := json.Unmarshal(data, &spec); err != nil {
+		if err := unmarshalValue(data, options, &spec); err != nil {
 			return nil, err
 		}
 		return spec, nil
 	case telemetrytypes.SignalMetrics:
 		var spec QueryBuilderQuery[MetricAggregation]
-		if err := json.Unmarshal(data, &spec); err != nil {
+		if err := unmarshalValue(data, options, &spec); err != nil {
 			return nil, err
 		}
 		return spec, nil
@@ -359,19 +365,24 @@ func (c *CompositeQuery) PrepareJSONSchema(schema *jsonschema.Schema) error {
 	return nil
 }
 
-// UnmarshalJSON implements custom JSON unmarshaling to provide better error messages.
-func (c *CompositeQuery) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements custom JSON unmarshaling to provide better error messages.
+func (c *CompositeQuery) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
+	data, err := decoder.ReadValue()
+	if err != nil {
+		return err
+	}
+
 	type Alias CompositeQuery
 
 	// First do a normal unmarshal without DisallowUnknownFields
 	var temp Alias
-	if err := json.Unmarshal(data, &temp); err != nil {
+	if err := unmarshalValue(data, decoder.Options(), &temp); err != nil {
 		return err
 	}
 
 	// Then check for unknown fields at this level only
 	var check map[string]json.RawMessage
-	if err := json.Unmarshal(data, &check); err != nil {
+	if err := unmarshalValue(data, decoder.Options(), &check); err != nil {
 		return err
 	}
 
@@ -713,20 +724,25 @@ func (r *QueryRangeRequest) SkipFillGaps(name string) bool {
 	return false
 }
 
-// UnmarshalJSON implements custom JSON unmarshaling to disallow unknown fields.
-func (r *QueryRangeRequest) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements custom JSON unmarshaling to disallow unknown fields.
+func (r *QueryRangeRequest) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
+	data, err := decoder.ReadValue()
+	if err != nil {
+		return err
+	}
+
 	// Define a type alias to avoid infinite recursion
 	type Alias QueryRangeRequest
 
 	// First do a normal unmarshal without DisallowUnknownFields to let nested structures handle their own validation
 	var temp Alias
-	if err := json.Unmarshal(data, &temp); err != nil {
+	if err := unmarshalValue(data, decoder.Options(), &temp); err != nil {
 		return err
 	}
 
 	// Then check for unknown fields at this level only
 	var check map[string]json.RawMessage
-	if err := json.Unmarshal(data, &check); err != nil {
+	if err := unmarshalValue(data, decoder.Options(), &check); err != nil {
 		return err
 	}
 
@@ -853,12 +869,12 @@ type LogBucketsSpec struct {
 	Scale *int `json:"scale,omitempty" description:"The exponential histogram scale: 2^scale bands per doubling of the value. The maximum supported scale applies when omitted."`
 }
 
-func (b *BucketOptions) UnmarshalJSON(data []byte) error {
+func (b *BucketOptions) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	var shadow struct {
 		Kind BucketsKind     `json:"kind"`
 		Spec json.RawMessage `json:"spec"`
 	}
-	if err := signozjsonschema.Unmarshal(bytes.NewReader(data), &shadow, signozjsonschema.WithDisallowUnknownFields(true)); err != nil {
+	if err := signozjsonschema.UnmarshalFrom(decoder, &shadow, signozjsonschema.WithDisallowUnknownFields(true)); err != nil {
 		return err
 	}
 
@@ -874,14 +890,14 @@ func (b *BucketOptions) UnmarshalJSON(data []byte) error {
 	switch shadow.Kind {
 	case BucketsKindLinear:
 		var spec LinearBucketsSpec
-		if err := signozjsonschema.Unmarshal(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("linear buckets spec")); err != nil {
+		if err := unmarshalValue(shadow.Spec, decoder.Options(), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("linear buckets spec")); err != nil {
 			return err
 		}
 		b.Spec = spec
 
 	case BucketsKindLog:
 		var spec LogBucketsSpec
-		if err := signozjsonschema.Unmarshal(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("log buckets spec")); err != nil {
+		if err := unmarshalValue(shadow.Spec, decoder.Options(), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("log buckets spec")); err != nil {
 			return err
 		}
 		b.Spec = spec
@@ -939,4 +955,8 @@ func (BucketOptions) PrepareJSONSchema(s *jsonschema.Schema) error {
 		},
 	}
 	return nil
+}
+
+func unmarshalValue(value []byte, options jsonv2.Options, obj any, opts ...signozjsonschema.UnmarshalOption) error {
+	return signozjsonschema.UnmarshalFrom(jsontext.NewDecoder(bytes.NewReader(value), options), obj, opts...)
 }

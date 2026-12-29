@@ -1,8 +1,8 @@
 package querybuildertypesv5
 
 import (
-	"bytes"
 	"encoding/json"
+	"encoding/json/jsontext"
 	"fmt"
 	"slices"
 	"strconv"
@@ -180,14 +180,14 @@ func (q QueryBuilderQuery[T]) Copy() QueryBuilderQuery[T] {
 	return c
 }
 
-// UnmarshalJSON implements custom JSON unmarshaling to disallow unknown fields.
-func (q *QueryBuilderQuery[T]) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements custom JSON unmarshaling to disallow unknown fields.
+func (q *QueryBuilderQuery[T]) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	// Define a type alias to avoid infinite recursion
 	type Alias QueryBuilderQuery[T]
 
 	var temp Alias
 	// Strict-decode the alias so unknown fields surface with field-name suggestions.
-	if err := signozjsonschema.Unmarshal(bytes.NewReader(data), &temp, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext(fmt.Sprintf("query spec for %T", q))); err != nil {
+	if err := signozjsonschema.UnmarshalFrom(decoder, &temp, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext(fmt.Sprintf("query spec for %T", q))); err != nil {
 		return err
 	}
 
