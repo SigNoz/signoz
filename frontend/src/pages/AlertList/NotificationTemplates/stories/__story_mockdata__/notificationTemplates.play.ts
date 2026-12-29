@@ -176,7 +176,11 @@ export const deleteTemplate = async ({
 	await userEvent.click(remove);
 
 	await userEvent.click(
-		await screen.findByRole('button', { name: 'Delete' }, UNTIL_LOADED),
+		await screen.findByTestId(
+			'delete-template-dialog-confirm',
+			undefined,
+			UNTIL_LOADED,
+		),
 	);
 
 	await waitFor(

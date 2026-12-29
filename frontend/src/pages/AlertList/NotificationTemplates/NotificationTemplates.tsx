@@ -19,8 +19,10 @@ import { useAuthZDisabled } from 'lib/authz/hooks/useAuthZDisabled/useAuthZDisab
 import { navigate } from 'lib/router/navigation';
 import { useTimezone } from 'providers/Timezone';
 
+import DeleteTemplateDialog from './components/DeleteTemplateDialog/DeleteTemplateDialog';
 import TemplatesEmptyState from './components/TemplatesEmptyState/TemplatesEmptyState';
 import {
+	COLUMN_STORAGE_KEY,
 	TEMPLATE_CREATE_CHECKS,
 	TEMPLATE_LIST_CHECKS,
 	TEMPLATE_SEARCH_KEY,
@@ -38,15 +40,16 @@ const openRow = (template: NotificationTemplate): void =>
 const openRowInNewTab = (template: NotificationTemplate): void =>
 	openTemplate(template.id, { newTab: true });
 
-const COLUMN_STORAGE_KEY = 'notification-templates-columns';
-
 function NotificationTemplates(): JSX.Element {
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
-	const searchLock = useAuthZDisabled(TEMPLATE_LIST_CHECKS);
+	const listLock = useAuthZDisabled(TEMPLATE_LIST_CHECKS);
 	const { searchText, handleSearchChange, clearSearch } =
 		useUrlSearchState(TEMPLATE_SEARCH_KEY);
 
-	const { data, isLoading, isError, refetch } = useListNotificationTemplates();
+	const { data, isLoading, isError, refetch } = useListNotificationTemplates(
+		undefined,
+		{ query: { enabled: !listLock.disabled } },
+	);
 	const templates = useMemo(() => data?.data ?? [], [data]);
 	const { orderBy } = useTableParams(TEMPLATES_TABLE_QUERY_PARAMS, {
 		cleanupOnUnmount: true,
@@ -63,8 +66,8 @@ function NotificationTemplates(): JSX.Element {
 
 	const deletion = useTemplateDelete();
 	const columns = useMemo(
-		() => getTemplateColumns(formatTimezoneAdjustedTimestamp, deletion.request),
-		[formatTimezoneAdjustedTimestamp, deletion.request],
+		() => getTemplateColumns(formatTimezoneAdjustedTimestamp, deletion.onRequest),
+		[formatTimezoneAdjustedTimestamp, deletion.onRequest],
 	);
 
 	const renderContent = (): JSX.Element => {
@@ -111,7 +114,13 @@ function NotificationTemplates(): JSX.Element {
 
 	return (
 		<div className={styles.container} data-testid="notification-templates">
-			{deletion.contextHolder}
+			{deletion.template && (
+				<DeleteTemplateDialog
+					name={deletion.template.name}
+					onConfirm={deletion.onConfirm}
+					onCancel={deletion.onCancel}
+				/>
+			)}
 			<header className={styles.headerBand}>
 				<div className={styles.commandHeader}>
 					<div className={styles.headingBlock}>
@@ -126,9 +135,8 @@ function NotificationTemplates(): JSX.Element {
 						>
 							All notification templates
 						</Typography>
-						{isLoading ? (
-							<Skeleton.Input size="sm" width={24} />
-						) : (
+						{isLoading && <Skeleton.Input size="sm" width={24} />}
+						{data && (
 							<Badge variant="solid" color="secondary" testId="templates-count">
 								{templates.length}
 							</Badge>
@@ -159,8 +167,8 @@ function NotificationTemplates(): JSX.Element {
 						placeholder="Search by name or description"
 						value={searchText}
 						onChange={handleSearchChange}
-						disabled={searchLock.disabled}
-						disabledTooltip={searchLock.disabledTooltip}
+						disabled={listLock.disabled}
+						disabledTooltip={listLock.disabledTooltip}
 						suffix={<Search size={14} className={styles.searchIcon} />}
 						testId="templates-search"
 					/>
