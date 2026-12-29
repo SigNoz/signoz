@@ -21,9 +21,9 @@ func TestNewFieldResources(t *testing.T) {
 			wantKinds: []coretypes.Kind{coretypes.KindLogsField},
 		},
 		{
-			name:      "AuditLogs_LogsField",
+			name:      "AuditLogs_AuditLogsField",
 			telemetry: []coretypes.Resource{coretypes.ResourceTelemetryResourceAuditLogs},
-			wantKinds: []coretypes.Kind{coretypes.KindLogsField},
+			wantKinds: []coretypes.Kind{coretypes.KindAuditLogsField},
 		},
 		{
 			name:      "Traces_TracesField",
@@ -36,14 +36,19 @@ func TestNewFieldResources(t *testing.T) {
 			wantKinds: []coretypes.Kind{coretypes.KindMetricsField},
 		},
 		{
-			name:      "MeterMetrics_MetricsField",
+			name:      "MeterMetrics_MeterMetricsField",
 			telemetry: []coretypes.Resource{coretypes.ResourceTelemetryResourceMeterMetrics},
+			wantKinds: []coretypes.Kind{coretypes.KindMeterMetricsField},
+		},
+		{
+			name:      "RepeatedMetrics_Deduped",
+			telemetry: []coretypes.Resource{coretypes.ResourceTelemetryResourceMetrics, coretypes.ResourceTelemetryResourceMetrics},
 			wantKinds: []coretypes.Kind{coretypes.KindMetricsField},
 		},
 		{
-			name:      "MetricsAndMeterMetrics_Deduped",
+			name:      "MetricsAndMeterMetrics_BothFields",
 			telemetry: []coretypes.Resource{coretypes.ResourceTelemetryResourceMetrics, coretypes.ResourceTelemetryResourceMeterMetrics},
-			wantKinds: []coretypes.Kind{coretypes.KindMetricsField},
+			wantKinds: []coretypes.Kind{coretypes.KindMetricsField, coretypes.KindMeterMetricsField},
 		},
 		{
 			name:      "AllSignals_AllThreeFields",

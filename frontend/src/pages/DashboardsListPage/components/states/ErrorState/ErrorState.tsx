@@ -53,7 +53,6 @@ function ErrorState({
 		return (
 			<InvalidQueryState
 				errorMessage={errorMessage}
-				isCloudUser={isCloudUser}
 				testIdPrefix="dashboards-list"
 				onContactSupport={logContactSupport}
 			/>

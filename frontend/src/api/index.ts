@@ -15,8 +15,8 @@ import { getBasePath } from 'utils/basePath';
 import { eventEmitter } from 'utils/getEventEmitter';
 import { getIsNoAuthMode } from 'utils/noAuthMode';
 
-import apiV1, { apiAlertManager, apiV2, apiV4, apiV5 } from './apiV1';
-import { Logout } from './utils';
+import apiV1, { apiAlertManager, apiV2, apiV5 } from './apiV1';
+import { expireSession } from './expireSession';
 
 const RESPONSE_TIMEOUT_THRESHOLD = 5000; // 5 seconds
 const queryClient = new QueryClient({
@@ -145,11 +145,11 @@ export const interceptorRejected = async (
 						return await Promise.resolve(reResponse);
 					} catch (error) {
 						if ((error as AxiosError)?.response?.status === 401) {
-							void Logout();
+							void expireSession();
 						}
 					}
 				} catch (error) {
-					void Logout();
+					void expireSession();
 				}
 			}
 
@@ -158,7 +158,7 @@ export const interceptorRejected = async (
 				response.status === 401 &&
 				response.config.url === '/sessions/rotate'
 			) {
-				void Logout();
+				void expireSession();
 			}
 		}
 		return await Promise.reject(value);
@@ -192,19 +192,6 @@ ApiV2Instance.interceptors.response.use(
 );
 ApiV2Instance.interceptors.request.use(interceptorsRequestResponse);
 ApiV2Instance.interceptors.request.use(interceptorsRequestBasePath);
-
-// axios V4
-export const ApiV4Instance = axios.create({
-	baseURL: `${ENVIRONMENT.baseURL}${apiV4}`,
-});
-
-ApiV4Instance.interceptors.response.use(
-	interceptorsResponse,
-	interceptorRejected,
-);
-ApiV4Instance.interceptors.request.use(interceptorsRequestResponse);
-ApiV4Instance.interceptors.request.use(interceptorsRequestBasePath);
-//
 
 // axios V5
 export const ApiV5Instance = axios.create({

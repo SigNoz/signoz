@@ -31,6 +31,8 @@ interface UseAuditLogsQueryReturn {
 	logs: AuditLog[];
 	isLoading: boolean;
 	isFetching: boolean;
+	/** The rows are the previous query's while a changed query loads. */
+	isPreviousData: boolean;
 	isError: boolean;
 	error: APIError | null;
 	warning?: Warning;
@@ -69,6 +71,7 @@ export function useAuditLogsQuery(): UseAuditLogsQueryReturn {
 		hasNextPage,
 		fetchNextPage,
 		isFetchingNextPage,
+		isPreviousData,
 	} = useInfiniteQuery<MetricQueryRangeSuccessResponse, APIError>({
 		queryKey,
 		queryFn: ({ pageParam = 1, signal }) =>
@@ -96,6 +99,9 @@ export function useAuditLogsQuery(): UseAuditLogsQueryReturn {
 				? allPages.length + 1
 				: undefined,
 		enabled: !!stagedQuery && isEnabledQuery,
+		// Keeps the table, and an open column filter in its header, mounted while
+		// a changed query loads.
+		keepPreviousData: true,
 	});
 
 	const logs = useMemo(
@@ -118,6 +124,7 @@ export function useAuditLogsQuery(): UseAuditLogsQueryReturn {
 		logs,
 		isLoading,
 		isFetching,
+		isPreviousData,
 		isError,
 		error,
 		warning: data?.pages[data.pages.length - 1]?.warning,

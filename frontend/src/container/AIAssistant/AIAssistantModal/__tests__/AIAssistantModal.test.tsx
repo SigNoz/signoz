@@ -8,12 +8,20 @@ import {
 } from 'tests/test-utils';
 
 import ChatInput from '../../components/ChatInput';
+import { clearDrafts } from '../../store/useAIAssistantDraftsStore';
 import { useAIAssistantStore } from '../../store/useAIAssistantStore';
 import AIAssistantModal from '../AIAssistantModal';
 
 jest.mock('../../ConversationView', () => ({
 	__esModule: true,
-	default: (): JSX.Element => <ChatInput onSend={jest.fn()} />,
+	default: (): JSX.Element => (
+		<ChatInput
+			conversationId="conv-1"
+			onSend={jest.fn()}
+			page={null}
+			onDismissPage={jest.fn()}
+		/>
+	),
 }));
 
 type OnClose = jest.MockedFunction<() => void>;
@@ -33,6 +41,8 @@ function renderOverDrawer(): OnClose {
 }
 
 describe('AIAssistantModal', () => {
+	beforeEach(clearDrafts);
+
 	afterEach(() => {
 		act(() => useAIAssistantStore.getState().closeModal());
 	});

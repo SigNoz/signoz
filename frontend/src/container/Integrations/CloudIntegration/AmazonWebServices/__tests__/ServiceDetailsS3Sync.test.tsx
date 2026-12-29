@@ -1,3 +1,4 @@
+import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
 import { server } from 'mocks-server/server';
 import { rest, RestRequest } from 'msw';
 import { screen, userEvent, waitFor, within } from 'tests/test-utils';
@@ -45,6 +46,7 @@ describe('ServiceDetails for S3 Sync service', () => {
 	beforeEach(() => {
 		testInitialBuckets = {};
 		server.use(
+			setupAuthzAdmin(),
 			rest.get(
 				'http://localhost/api/v1/cloud_integrations/aws/accounts',
 				(_req, res, ctx) => res(ctx.json(accountsResponse)),
@@ -64,12 +66,14 @@ describe('ServiceDetails for S3 Sync service', () => {
 		);
 	});
 
+	// oxlint-disable-next-line jest/expect-expect -- assertions live in the assert* helpers
 	it('should render with logs collection switch and bucket selectors (no buckets initially selected)', async () => {
 		renderServiceDetails();
 		await assertGenericModalElements();
 		await assertS3SyncSpecificElements({});
 	});
 
+	// oxlint-disable-next-line jest/expect-expect -- assertions live in the assert* helpers
 	it('should render with logs collection switch and bucket selectors (some buckets initially selected)', async () => {
 		testInitialBuckets = initialBuckets;
 		renderServiceDetails();
@@ -90,9 +94,12 @@ describe('ServiceDetails for S3 Sync service', () => {
 				newBucketName,
 			),
 		).toHaveTextContent(newBucketName);
-		await expect(
-			screen.findByTestId('cloud-service-save-btn'),
-		).resolves.not.toHaveAttribute('aria-disabled', 'true');
+		await waitFor(() =>
+			expect(screen.getByTestId('cloud-service-save-btn')).not.toHaveAttribute(
+				'aria-disabled',
+				'true',
+			),
+		);
 	});
 
 	it('should send updated bucket configuration on save', async () => {
@@ -112,7 +119,13 @@ describe('ServiceDetails for S3 Sync service', () => {
 
 		const newBucketName = 'another-new-bucket';
 		await addBucket(user, newBucketName);
-		await user.click(await screen.findByTestId('cloud-service-save-btn'));
+		await waitFor(() =>
+			expect(screen.getByTestId('cloud-service-save-btn')).not.toHaveAttribute(
+				'aria-disabled',
+				'true',
+			),
+		);
+		await user.click(screen.getByTestId('cloud-service-save-btn'));
 
 		await waitFor(() => {
 			expect(capturedPayload).not.toBeNull();

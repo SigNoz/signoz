@@ -1,7 +1,6 @@
 import base64
 import json
 import re
-import uuid
 from collections.abc import Callable
 from http import HTTPStatus
 
@@ -47,13 +46,13 @@ def test_jira_selfhosted_create_issue(
         ],
     )
 
-    receiver = update_raw_channel_config(jira_selfhosted_config(), str(uuid.uuid4()), notification_channel)
+    channel_config = update_raw_channel_config(jira_selfhosted_config(), notification_channel)
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     wait_for_alertmanager_sync(signoz, admin_token, notification_channel)
 
     response = requests.post(
-        signoz.self.host_configs["8080"].get("/api/v1/channels/test"),
-        json=receiver,
+        signoz.self.host_configs["8080"].get("/api/v2/notification_channels/test"),
+        json={"config": channel_config},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=30,
     )
@@ -106,13 +105,13 @@ def test_jira_selfhosted_updates_existing_open_issue(
         ],
     )
 
-    receiver = update_raw_channel_config(jira_selfhosted_config(), str(uuid.uuid4()), notification_channel)
+    channel_config = update_raw_channel_config(jira_selfhosted_config(), notification_channel)
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     wait_for_alertmanager_sync(signoz, admin_token, notification_channel)
 
     response = requests.post(
-        signoz.self.host_configs["8080"].get("/api/v1/channels/test"),
-        json=receiver,
+        signoz.self.host_configs["8080"].get("/api/v2/notification_channels/test"),
+        json={"config": channel_config},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=30,
     )
@@ -164,13 +163,13 @@ def test_jira_selfhosted_reopens_done_issue(
         ],
     )
 
-    receiver = update_raw_channel_config(jira_selfhosted_config(), str(uuid.uuid4()), notification_channel)
+    channel_config = update_raw_channel_config(jira_selfhosted_config(), notification_channel)
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     wait_for_alertmanager_sync(signoz, admin_token, notification_channel)
 
     response = requests.post(
-        signoz.self.host_configs["8080"].get("/api/v1/channels/test"),
-        json=receiver,
+        signoz.self.host_configs["8080"].get("/api/v2/notification_channels/test"),
+        json={"config": channel_config},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=30,
     )

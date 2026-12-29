@@ -290,3 +290,75 @@ func TestChannelJiraAuthJSONSchema(t *testing.T) {
 		})
 	}
 }
+
+func TestJiraFollowsRedirectsOnlyWhenGlobalDoes(t *testing.T) {
+	testCases := []struct {
+		name                    string
+		globalConfig            GlobalConfig
+		spec                    ChannelSpec
+		expectedFollowRedirects bool
+	}{
+		{
+			name:                    "GlobalDefaultCloud",
+			globalConfig:            GlobalConfig{},
+			spec:                    &ChannelJiraConfig{Deployment: JiraDeploymentCloud, Site: "https://acme.atlassian.net", Project: "OPS", IssueType: "Bug", Auth: &ChannelJiraAuth{Email: "a@b.c", APIToken: "t"}},
+			expectedFollowRedirects: false,
+		},
+		{
+			name:                    "GlobalEnabledCloud",
+			globalConfig:            GlobalConfig{HTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: true, EnableHTTP2: true}},
+			spec:                    &ChannelJiraConfig{Deployment: JiraDeploymentCloud, Site: "https://acme.atlassian.net", Project: "OPS", IssueType: "Bug", Auth: &ChannelJiraAuth{Email: "a@b.c", APIToken: "t"}},
+			expectedFollowRedirects: true,
+		},
+		{
+			name:                    "GlobalDefaultSelfHosted",
+			globalConfig:            GlobalConfig{},
+			spec:                    &ChannelJiraConfig{Deployment: JiraDeploymentSelfHosted, Site: "https://jira.acme.com", Project: "OPS", IssueType: "Bug", Auth: &ChannelJiraAuth{PAT: "t"}},
+			expectedFollowRedirects: false,
+		},
+		{
+			name:                    "GlobalEnabledSelfHosted",
+			globalConfig:            GlobalConfig{HTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: true, EnableHTTP2: true}},
+			spec:                    &ChannelJiraConfig{Deployment: JiraDeploymentSelfHosted, Site: "https://jira.acme.com", Project: "OPS", IssueType: "Bug", Auth: &ChannelJiraAuth{PAT: "t"}},
+			expectedFollowRedirects: true,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			postable := PostableNotificationChannel{Name: "channel", DisplayName: "channel", Config: ChannelConfig{Kind: ChannelKindJira, Spec: testCase.spec}}
+			receiver, err := postable.ToReceiver()
+			require.NoError(t, err)
+
+			cfg, err := NewDefaultConfig(testCase.globalConfig, RouteConfig{GroupInterval: time.Minute, GroupWait: time.Minute, RepeatInterval: time.Minute}, "1")
+			require.NoError(t, err)
+			require.NoError(t, cfg.CreateReceiverV2(receiver))
+
+			resolved, err := cfg.Resolved()
+			require.NoError(t, err)
+			resolvedReceiver, err := resolved.GetReceiver("channel")
+			require.NoError(t, err)
+			assert.Equal(t, testCase.expectedFollowRedirects, resolvedReceiver.JiraConfigs[0].HTTPConfig.FollowRedirects)
+		})
+	}
+}
+
+func TestChannelJiraConfigStoresFollowRedirectsFalse(t *testing.T) {
+	testCases := []struct {
+		name string
+		spec ChannelSpec
+	}{
+		{name: "Cloud", spec: &ChannelJiraConfig{Deployment: JiraDeploymentCloud, Site: "https://acme.atlassian.net", Project: "OPS", IssueType: "Bug", Auth: &ChannelJiraAuth{Email: "a@b.c", APIToken: "t"}}},
+		{name: "SelfHosted", spec: &ChannelJiraConfig{Deployment: JiraDeploymentSelfHosted, Site: "https://jira.acme.com", Project: "OPS", IssueType: "Bug", Auth: &ChannelJiraAuth{PAT: "t"}}},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			postable := PostableNotificationChannel{Name: "channel", DisplayName: "channel", Config: ChannelConfig{Kind: ChannelKindJira, Spec: testCase.spec}}
+
+			channel, _, err := postable.ToChannel("1")
+			require.NoError(t, err)
+			assert.Contains(t, channel.Data, `"follow_redirects":false`)
+		})
+	}
+}

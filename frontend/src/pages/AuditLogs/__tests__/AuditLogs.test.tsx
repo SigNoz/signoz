@@ -68,6 +68,7 @@ function mockQuery(
 		logs: [],
 		isLoading: false,
 		isFetching,
+		isPreviousData: false,
 		isError: false,
 		error: null,
 		warning,

@@ -1,7 +1,6 @@
 import { Dispatch, SetStateAction, useMemo } from 'react';
 import { useQueryClient } from 'react-query';
 import { Save } from '@signozhq/icons';
-import { Button } from '@signozhq/ui/button';
 import { Drawer } from '@signozhq/ui/drawer';
 import { Form } from 'antd';
 import { invalidateListAccounts } from 'api/generated/services/cloudintegration';
@@ -9,6 +8,8 @@ import { CloudintegrationtypesGCPConnectionMethodDTO } from 'api/generated/servi
 import { INTEGRATION_TYPES } from 'container/Integrations/constants';
 import { CloudAccount } from 'container/Integrations/types';
 import { useAccountSettingsDrawer } from 'hooks/integration/gcp/useAccountSettingsDrawer';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
+import { buildCloudIntegrationUpdatePermission } from 'lib/authz/hooks/useAuthZ/permissions/cloud-integration.permissions';
 
 import RemoveIntegrationAccount from '../../RemoveAccount/RemoveIntegrationAccount';
 import ProjectIdsInput from '../ProjectIdsInput';
@@ -75,19 +76,21 @@ function AccountSettingsDrawer({
 				isAgentAccount ? (
 					removeAccount
 				) : (
-					<Button
-						disabledTooltip="Change the project IDs first"
+					<AuthZButton
+						checks={[buildCloudIntegrationUpdatePermission(account.id)]}
+						disabledTooltip={
+							isSaveDisabled ? 'Change the project IDs first' : undefined
+						}
 						size="md"
 						variant="solid"
 						color="secondary"
-						disabled={isSaveDisabled}
 						onClick={handleSubmit}
 						loading={isLoading}
 						prefix={<Save size={14} />}
 						testId="gcp-update-account-btn"
 					>
 						Update Changes
-					</Button>
+					</AuthZButton>
 				)
 			}
 		>

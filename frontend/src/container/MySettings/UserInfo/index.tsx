@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Button, Input, Modal } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Dialog } from '@signozhq/ui/dialog';
+import { Input } from '@signozhq/ui/input';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import { ErrorResponseHandlerV2 } from 'api/ErrorResponseHandlerV2';
@@ -79,11 +81,11 @@ function UserInfo(): JSX.Element {
 		updatePassword.length > 0 &&
 		currentPassword === updatePassword;
 
+	const isPasswordMissing =
+		currentPassword.length === 0 || updatePassword.length === 0;
+
 	const isResetPasswordDisabled =
-		isLoading ||
-		currentPassword.length === 0 ||
-		updatePassword.length === 0 ||
-		passwordsMatch;
+		isLoading || isPasswordMissing || passwordsMatch;
 
 	const onSaveHandler = async (): Promise<void> => {
 		void logEvent('Account Settings: Name Updated', {
@@ -137,44 +139,47 @@ function UserInfo(): JSX.Element {
 
 			<div className="user-info-update-section">
 				<Button
-					type="default"
-					className="periscope-btn secondary"
-					icon={<FileTerminal size={16} />}
+					variant="outlined"
+					color="secondary"
+					size="md"
+					prefix={<FileTerminal size={16} />}
 					onClick={(): void => setIsUpdateNameModalOpen(true)}
-					data-testid="update-name-open-btn"
+					testId="update-name-open-btn"
 				>
 					Update name
 				</Button>
 
 				<Button
-					type="default"
-					className="periscope-btn secondary"
-					icon={<FileTerminal size={16} />}
+					variant="outlined"
+					color="secondary"
+					size="md"
+					prefix={<FileTerminal size={16} />}
 					onClick={(): void => setIsResetPasswordModalOpen(true)}
-					data-testid="reset-password-open-btn"
+					testId="reset-password-open-btn"
 				>
 					Reset password
 				</Button>
 			</div>
 
-			<Modal
-				className="update-name-modal"
-				title={<span className="title">Update name</span>}
+			<Dialog
+				title="Update name"
+				width="narrow"
 				open={isUpdateNameModalOpen}
-				closable
-				onCancel={hideUpdateNameModal}
-				footer={[
+				onClose={hideUpdateNameModal}
+				testId="update-name-modal"
+				footerSuffix={
 					<Button
-						key="submit"
-						type="primary"
-						icon={<Check size={16} />}
+						variant="solid"
+						color="primary"
+						size="md"
+						prefix={<Check size={16} />}
 						onClick={onSaveHandler}
 						loading={isLoading}
-						data-testid="update-name-btn"
+						testId="update-name-btn"
 					>
 						Update name
-					</Button>,
-				]}
+					</Button>
+				}
 			>
 				<Typography
 					variant="paragraph"
@@ -189,39 +194,45 @@ function UserInfo(): JSX.Element {
 				<div className="update-name-input">
 					<Input
 						placeholder="e.g. John Doe"
-						data-testid="update-name-input"
+						testId="update-name-input"
 						value={changedName}
 						disabled={isLoading}
+						disabledTooltip={undefined}
 						onChange={(e): void => setChangedName(e.target.value)}
-						onPressEnter={(): void => {
-							void onSaveHandler();
+						onKeyDown={(e): void => {
+							if (e.key === 'Enter') {
+								void onSaveHandler();
+							}
 						}}
 					/>
 				</div>
-			</Modal>
+			</Dialog>
 
-			<Modal
-				className="reset-password-modal"
-				title={<span className="title">Reset password</span>}
+			<Dialog
+				title="Reset password"
+				width="narrow"
 				open={isResetPasswordModalOpen}
-				closable
-				destroyOnClose
-				onCancel={hideResetPasswordModal}
-				footer={[
+				onClose={hideResetPasswordModal}
+				testId="reset-password-modal"
+				footerSuffix={
 					<Button
-						key="submit"
-						className={`periscope-btn ${
-							isResetPasswordDisabled ? 'secondary' : 'primary'
-						}`}
-						icon={<Check size={16} />}
+						variant="solid"
+						color="primary"
+						size="md"
+						prefix={<Check size={16} />}
 						onClick={onChangePasswordClickHandler}
 						loading={isLoading}
 						disabled={isResetPasswordDisabled}
-						data-testid="reset-password-btn"
+						disabledTooltip={
+							isPasswordMissing && !isLoading
+								? 'Enter your current and new password'
+								: undefined
+						}
+						testId="reset-password-btn"
 					>
 						Reset password
-					</Button>,
-				]}
+					</Button>
+				}
 			>
 				<div className="reset-password-container">
 					<div className="current-password-input">
@@ -236,18 +247,17 @@ function UserInfo(): JSX.Element {
 							Current password
 						</Typography>
 						<Input.Password
-							data-testid="current-password-textbox"
+							testId="current-password-textbox"
 							disabled={isLoading}
+							disabledTooltip={undefined}
 							placeholder={defaultPlaceHolder}
 							onChange={(event): void => {
 								setCurrentPassword(event.target.value);
 							}}
 							value={currentPassword}
-							type="password"
 							autoComplete="off"
-							visibilityToggle
-							onPressEnter={(): void => {
-								if (!isResetPasswordDisabled) {
+							onKeyDown={(e): void => {
+								if (e.key === 'Enter' && !isResetPasswordDisabled) {
 									void onChangePasswordClickHandler();
 								}
 							}}
@@ -266,20 +276,19 @@ function UserInfo(): JSX.Element {
 							New password
 						</Typography>
 						<Input.Password
-							data-testid="new-password-textbox"
+							testId="new-password-textbox"
 							disabled={isLoading}
+							disabledTooltip={undefined}
 							placeholder={defaultPlaceHolder}
 							onChange={(event): void => {
 								const updatedValue = event.target.value;
 								setUpdatePassword(updatedValue);
 							}}
 							value={updatePassword}
-							type="password"
 							autoComplete="off"
-							visibilityToggle={false}
-							status={passwordsMatch ? 'error' : ''}
-							onPressEnter={(): void => {
-								if (!isResetPasswordDisabled) {
+							status={passwordsMatch ? 'danger' : undefined}
+							onKeyDown={(e): void => {
+								if (e.key === 'Enter' && !isResetPasswordDisabled) {
 									void onChangePasswordClickHandler();
 								}
 							}}
@@ -291,7 +300,7 @@ function UserInfo(): JSX.Element {
 						)}
 					</div>
 				</div>
-			</Modal>
+			</Dialog>
 		</div>
 	);
 }

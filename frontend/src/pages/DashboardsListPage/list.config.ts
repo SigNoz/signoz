@@ -27,6 +27,8 @@ const where: ClauseBuilder<
 	(typeof DASHBOARDS_DSL_GRAMMAR)['fields'][number]['key']
 > = clause;
 
+export const RECENT_VIEW_ID = 'recent';
+
 type DashboardViewConfig = BuiltinViewConfig<
 	DashboardViewFilter,
 	DashboardViewCtx,
@@ -65,7 +67,7 @@ const views = [
 		},
 	},
 	{
-		id: 'recent',
+		id: RECENT_VIEW_ID,
 		label: 'Recently viewed',
 		icon: Clock,
 		section: 'personal',

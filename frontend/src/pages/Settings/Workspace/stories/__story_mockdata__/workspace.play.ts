@@ -9,8 +9,11 @@ import { isCloudShell, shellLicense } from '@/storybook/globals/appShellMocks';
 
 import {
 	canEditDomain,
+	canPickRetentionUnit,
+	canSaveRetention,
 	offersAddCard,
 	offersContactSupport,
+	showsDomainActions,
 	showsDomainCard,
 	showsLicenseKey,
 	type WorkspaceArgs,
@@ -64,7 +67,7 @@ export const openCustomDomainMenu = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<void> => {
-	if (!showsDomainCard(args)) {
+	if (!showsDomainActions(args)) {
 		return;
 	}
 	await userEvent.click(
@@ -152,6 +155,10 @@ export const checkDomainAccess = async ({
 		return;
 	}
 
+	if (!showsDomainActions(args)) {
+		return;
+	}
+
 	const edit = await canvas.findByTestId(
 		'custom-domain-edit-button',
 		undefined,
@@ -182,4 +189,61 @@ export const checkLicenseAccess = async ({
 
 	await findDenialFor(canvasElement, 'license');
 	await expect(canvas.queryByTestId('license-key-row-copy-btn')).toBeNull();
+};
+
+export const confirmRetentionSave = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!canSaveRetention(args)) {
+		return;
+	}
+	const canvas = within(canvasElement);
+	// Save stays disabled until a value differs from the one the instance holds.
+	// The S3 field carries the same test id; the total comes first.
+	const [total] = await canvas.findAllByTestId(
+		'metrics-total-retention-field',
+		undefined,
+		untilLoaded,
+	);
+	await userEvent.clear(total);
+	await userEvent.type(total, '999');
+	const save = await canvas.findByTestId(
+		'metrics-retention-save-button',
+		undefined,
+		untilLoaded,
+	);
+	await waitFor(
+		() => expect(save).not.toHaveAttribute('aria-disabled', 'true'),
+		untilLoaded,
+	);
+	await userEvent.click(save);
+	await waitFor(
+		() =>
+			expect(screen.getByTestId('metrics-retention-dialog-confirm')).toBeVisible(),
+		untilLoaded,
+	);
+};
+
+export const openRetentionUnitMenu = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!canPickRetentionUnit(args)) {
+		return;
+	}
+	// The S3 picker carries the same test id; the total comes first.
+	const [unit] = await within(canvasElement).findAllByTestId(
+		'metrics-total-retention-unit',
+		undefined,
+		untilLoaded,
+	);
+	await userEvent.click(unit);
+	await waitFor(
+		() =>
+			expect(
+				screen.getAllByTestId(/^metrics-total-retention-unit-item-/)[0],
+			).toBeVisible(),
+		untilLoaded,
+	);
 };

@@ -17,6 +17,11 @@
 	display: flex;
 	height: 100%;
 	min-height: 0;
+	transition: opacity 150ms ease;
+
+	&.isStale {
+		opacity: 0.5;
+	}
 }
 
 .linkedRow td {

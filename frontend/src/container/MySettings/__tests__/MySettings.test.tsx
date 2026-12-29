@@ -87,8 +87,8 @@ jest.mock('hooks/useNotifications', () => ({
 
 const THEME_SELECTOR_TEST_ID = 'theme-selector';
 const RESET_PASSWORD_BUTTON_TEXT = 'Reset password';
-const CURRENT_PASSWORD_TEST_ID = 'current-password-textbox';
-const NEW_PASSWORD_TEST_ID = 'new-password-textbox';
+const CURRENT_PASSWORD_TEST_ID = 'current-password-textbox-field';
+const NEW_PASSWORD_TEST_ID = 'new-password-textbox-field';
 const UPDATE_NAME_BUTTON_TEST_ID = 'update-name-btn';
 const RESET_PASSWORD_BUTTON_TEST_ID = 'reset-password-btn';
 const UPDATE_NAME_BUTTON_TEXT = 'Update name';
@@ -233,7 +233,10 @@ describe('MySettings Flows', () => {
 			expect(
 				screen.getByText('New password must be different from current password'),
 			).toBeInTheDocument();
-			expect(screen.getByTestId(RESET_PASSWORD_BUTTON_TEST_ID)).toBeDisabled();
+			expect(screen.getByTestId(RESET_PASSWORD_BUTTON_TEST_ID)).toHaveAttribute(
+				'aria-disabled',
+				'true',
+			);
 		});
 
 		it('Should hide inline error when passwords are changed to be different', async () => {
@@ -355,7 +358,7 @@ describe('MySettings Flows', () => {
 				fireEvent.change(newPasswordTextbox, { target: { value: '123456789' } });
 			});
 
-			expect(submitButton).toBeDisabled();
+			expect(submitButton).toHaveAttribute('aria-disabled', 'true');
 		});
 
 		it('Should enable reset button when passwords are valid and different', async () => {
@@ -373,7 +376,7 @@ describe('MySettings Flows', () => {
 				fireEvent.change(newPasswordTextbox, { target: { value: '987654321' } });
 			});
 
-			expect(submitButton).not.toBeDisabled();
+			expect(submitButton).not.toHaveAttribute('aria-disabled', 'true');
 		});
 	});
 
@@ -485,7 +488,7 @@ describe('MySettings name update and app context', () => {
 		});
 
 		await user.click(screen.getByTestId('update-name-open-btn'));
-		const nameInput = screen.getByTestId('update-name-input');
+		const nameInput = screen.getByTestId('update-name-input-field');
 		await user.clear(nameInput);
 		await user.type(nameInput, 'New Name');
 		await user.click(screen.getByTestId(UPDATE_NAME_BUTTON_TEST_ID));

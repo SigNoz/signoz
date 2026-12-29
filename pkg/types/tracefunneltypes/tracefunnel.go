@@ -76,13 +76,6 @@ type TimeRange struct {
 	EndTime   int64 `json:"end_time"`
 }
 
-// StepTransitionRequest represents a request for step transition analytics.
-type StepTransitionRequest struct {
-	TimeRange
-	StepStart int64 `json:"step_start,omitempty"`
-	StepEnd   int64 `json:"step_end,omitempty"`
-}
-
 // UserInfo represents basic user information.
 type UserInfo struct {
 	ID    string `json:"id"`
