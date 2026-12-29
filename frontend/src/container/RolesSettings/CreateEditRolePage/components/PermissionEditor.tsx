@@ -7,6 +7,7 @@ import { Typography } from '@signozhq/ui/typography';
 import { Skeleton } from 'antd';
 import type { AuthZResource, AuthZVerb } from 'lib/authz/hooks/useAuthZ/types';
 
+import { useVisibleResources } from '../../hooks/useVisibleResources';
 import { PermissionScope, ResourcePermissions } from '../../types';
 import type { EditorMode, JsonEditorRef } from './JsonEditor.types';
 import JsonEditor from './JsonEditor';
@@ -34,6 +35,7 @@ function PermissionEditor({
 	validationErrors,
 }: PermissionEditorProps): JSX.Element {
 	const jsonEditorRef = useRef<JsonEditorRef>(null);
+	const visibleResources = useVisibleResources(resources);
 
 	const handleJsonValidityChange = useCallback(
 		(hasError: boolean): void => {
@@ -47,8 +49,8 @@ function PermissionEditor({
 	);
 
 	const handleExpandAll = useCallback((): void => {
-		setExpandedResources(new Set(resources.map((r) => r.resourceId)));
-	}, [resources]);
+		setExpandedResources(new Set(visibleResources.map((r) => r.resourceId)));
+	}, [visibleResources]);
 
 	const handleCollapseAll = useCallback((): void => {
 		setExpandedResources(new Set());
@@ -207,7 +209,7 @@ function PermissionEditor({
 							/>
 						</div>
 						<div className={styles.permissionEditorResourceList}>
-							{resources.map((resource) => (
+							{visibleResources.map((resource) => (
 								<ResourceCard
 									key={resource.resourceId}
 									resource={resource}

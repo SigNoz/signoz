@@ -1,5 +1,5 @@
 import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
-import { PanelRightClose, PanelRightOpen } from '@signozhq/icons';
+import { Blocks, PanelRightClose, PanelRightOpen } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import type {
@@ -13,9 +13,13 @@ import type {
 	MarkdownEditorHandle,
 } from 'components/MarkdownEditor/types';
 
-import { NOTIFICATION_TEMPLATE_COMMANDS, toMenuVariables } from './constants';
+import {
+	HELPER_BLOCKS,
+	NOTIFICATION_TEMPLATE_COMMANDS,
+	toMenuVariables,
+} from './constants';
 import { goTemplateHighlight } from './goTemplateHighlight';
-import HelperBlocksMenu from './HelperBlocksMenu';
+import SnippetMenu from './SnippetMenu';
 import TemplateHelpSidebar from './TemplateHelpSidebar';
 import { TEMPLATE_LANGUAGE, templateLanguageData } from './templateLanguage';
 import type { TemplateSnippet } from './types';
@@ -32,11 +36,11 @@ interface NotificationTemplateEditorProps {
 	functions: TemplateFunction[];
 	/** Shown in the Insert variable menu instead of `variables`. */
 	menuVariables?: EditorVariable[];
-	/** For callers that replace the text so ⌘Z can restore it. */
-	editorRef?: RefObject<MarkdownEditorHandle>;
 	readOnly?: boolean;
 	/** Inside a card of the caller's: no border of its own, a divider on top. */
 	embedded?: boolean;
+	/** For callers that replace the text so ⌘Z can restore it. */
+	editorRef?: RefObject<MarkdownEditorHandle>;
 	placeholder?: string;
 	testId?: string;
 }
@@ -48,9 +52,9 @@ function NotificationTemplateEditor({
 	variables,
 	functions,
 	menuVariables,
-	editorRef: outerRef,
 	readOnly = false,
 	embedded = false,
+	editorRef: outerRef,
 	placeholder = 'Enter notification message…',
 	testId = 'notification-template-editor',
 }: NotificationTemplateEditorProps): JSX.Element {
@@ -101,7 +105,15 @@ function NotificationTemplateEditor({
 						testId={`${testId}-markdown`}
 						toolbarExtra={
 							<>
-								<HelperBlocksMenu onInsert={onInsertSnippet} disabled={readOnly} />
+								<SnippetMenu
+									label="Insert block"
+									icon={<Blocks size={14} />}
+									snippets={HELPER_BLOCKS}
+									onInsert={onInsertSnippet}
+									disabled={readOnly}
+									testId="template-insert-block"
+									itemTestId="template-block"
+								/>
 								<Tooltip title={helpLabel}>
 									<Button
 										type="button"

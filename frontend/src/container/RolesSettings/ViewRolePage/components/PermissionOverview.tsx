@@ -4,6 +4,7 @@ import { ButtonGroup } from '@signozhq/ui/button-group';
 import { Skeleton } from 'antd';
 
 import { useRolePermissions } from '../../hooks/useRolePermissions';
+import { useVisibleResources } from '../../hooks/useVisibleResources';
 
 import ResourcePermissionCard from './ResourcePermissionCard';
 
@@ -39,10 +40,11 @@ function PermissionOverview({
 		[isControlled, externalExpanded, onExpandedResourcesChange],
 	);
 
-	const resources = useMemo(
+	const allResources = useMemo(
 		() => permissions?.resources ?? [],
 		[permissions?.resources],
 	);
+	const resources = useVisibleResources(allResources);
 
 	const handleExpandAll = useCallback((): void => {
 		updateExpandedResources(() => new Set(resources.map((r) => r.resourceId)));

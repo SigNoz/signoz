@@ -16,6 +16,7 @@ import APIError from 'types/api/error';
 import { isModifierKeyPressed } from 'utils/app';
 
 import { useCreateAlertState } from '../context';
+import useNotificationBody from '../NotificationSettings/NotificationBody/useNotificationBody';
 import useTemplateErrorMessage from '../NotificationSettings/NotificationBody/useTemplateErrorMessage';
 import { WAIT_FOR_SAVE, WAIT_FOR_TEST_NOTIFICATION } from './constants';
 import { useAlertRuleSaveChecks } from './useAlertRuleSaveChecks';
@@ -64,8 +65,9 @@ function Footer(): JSX.Element {
 		safeNavigate('/alerts', { newTab: isModifierKeyPressed(e) });
 	};
 
-	const templatesEnabled = useIsNotificationTemplateEnabled();
-	const templateErrorMessage = useTemplateErrorMessage(templatesEnabled);
+	const isTemplateEnabled = useIsNotificationTemplateEnabled();
+	const notificationBody = useNotificationBody();
+	const templateErrorMessage = useTemplateErrorMessage(isTemplateEnabled);
 	const formValidationMessage = useMemo(
 		() =>
 			validateCreateAlertState({
@@ -97,9 +99,9 @@ function Footer(): JSX.Element {
 			thresholdState,
 			advancedOptions,
 			evaluationWindow,
-			notificationSettings,
+			notificationSettings: { ...notificationSettings, notificationBody },
 			query: currentQuery,
-			templatesEnabled,
+			isTemplateEnabled,
 		});
 		testAlertRule(
 			{ data: toPostableRuleDTO(payload) },
@@ -124,8 +126,9 @@ function Footer(): JSX.Element {
 		advancedOptions,
 		evaluationWindow,
 		notificationSettings,
+		notificationBody,
 		currentQuery,
-		templatesEnabled,
+		isTemplateEnabled,
 		testAlertRule,
 		handleApiError,
 	]);
@@ -138,9 +141,9 @@ function Footer(): JSX.Element {
 			thresholdState,
 			advancedOptions,
 			evaluationWindow,
-			notificationSettings,
+			notificationSettings: { ...notificationSettings, notificationBody },
 			query: currentQuery,
-			templatesEnabled,
+			isTemplateEnabled,
 		});
 		if (isEditMode) {
 			updateAlertRule(
@@ -178,8 +181,9 @@ function Footer(): JSX.Element {
 		advancedOptions,
 		evaluationWindow,
 		notificationSettings,
+		notificationBody,
 		currentQuery,
-		templatesEnabled,
+		isTemplateEnabled,
 		isEditMode,
 		ruleId,
 		updateAlertRule,

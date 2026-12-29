@@ -17,9 +17,9 @@ import AlertList from '../../index';
 const pageStory = storyMocks(notificationTemplatesNewMocks, { layout: 'app' });
 
 /**
- * The new template form: a name, the notification title, and a Markdown body
- * that takes alert template variables such as `$rule.name`, plus the signal it is
- * for and whether it pre-fills new rules of that signal.
+ * The new template form: a name, a description, the signal it is for, whether
+ * it pre-fills new rules of that signal, and a Markdown body that takes alert
+ * template variables such as `$rule.name`.
  *
  * Route: `/alerts/notification-templates/new`.
  */

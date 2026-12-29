@@ -13,6 +13,7 @@ import {
 import { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import { ErrorType } from 'api/generatedAPIInstance';
 import {
+	sharedSpecFields,
 	toPostableChannel,
 	toTestableChannel,
 	toUpdatableChannel,
@@ -92,18 +93,16 @@ export function useChannelFormState({
 
 			const nextDefaults = ChannelInitialConfig[nextType];
 
-			// the previous type's templates would otherwise be sent as the new
-			// type's values; sendResolved is a general setting and is kept.
+			// the previous type's URL or key would otherwise be sent as the new
+			// type's; sendResolved is a general setting and is kept.
 			// '' not undefined: a field mounting on undefined falls back to the
 			// draft's defaults, and blanks are dropped on save anyway
-			Object.keys(ChannelInitialConfig[type])
+			sharedSpecFields(type, nextType)
 				.filter((field) => field !== 'sendResolved' && !(field in nextDefaults))
 				.forEach((field) => {
-					form.setValue(
-						field as keyof ChannelFormValues,
-						'' as ChannelFormValues[keyof ChannelFormValues],
-						{ shouldDirty: true },
-					);
+					form.setValue(field, '' as ChannelFormValues[keyof ChannelFormValues], {
+						shouldDirty: true,
+					});
 				});
 
 			// shouldDirty, because the type lives outside the form: without it

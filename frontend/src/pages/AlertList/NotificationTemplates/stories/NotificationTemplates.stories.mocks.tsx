@@ -13,14 +13,13 @@ import {
 	NOTIFICATION_TEMPLATES_LIST_ROUTE,
 	TEMPLATE_CREATE_CHECKS,
 	TEMPLATE_LIST_CHECKS,
-	templateDeleteChecks,
-	templateUpdateChecks,
 } from '../constants';
 import {
 	NOTIFICATION_TEMPLATE_SEEDS,
 	resetMockNotificationTemplates,
 } from 'mocks-server/__mockdata__/notificationTemplates';
 import type { NotificationTemplate } from '../types';
+import { templateDeleteChecks } from '../utils';
 import {
 	notificationTemplates,
 	TEMPLATE_MAX,
@@ -62,14 +61,6 @@ export const canList = (args: NotificationTemplatesArgs): boolean =>
 /** `AuthZButton` leaves New Template enabled when the check itself fails. */
 export const canCreate = (args: NotificationTemplatesArgs): boolean =>
 	args.authzState === 'error' || grantsAll(args, ...TEMPLATE_CREATE_CHECKS);
-
-/** The Edit row stays enabled when the check itself fails. */
-export const canUpdate = (
-	args: NotificationTemplatesArgs,
-	template: NotificationTemplate,
-): boolean =>
-	args.authzState === 'error' ||
-	grantsAll(args, ...templateUpdateChecks(template.id));
 
 /** The Delete row stays enabled when the check itself fails. */
 export const canDelete = (

@@ -286,52 +286,55 @@ export function insertBlock(
 	return { text, selectionStart: caret, selectionEnd: caret };
 }
 
-export const STRIKETHROUGH_COMMAND: EditorCommand = {
-	id: 'strikethrough',
-	label: 'Strikethrough',
-	run: toggleWrap(STRIKETHROUGH_MARKER),
-};
-
-export const QUOTE_COMMAND: EditorCommand = {
-	id: 'quote',
-	label: 'Quote',
-	run: toggleLinePrefix(QUOTE_PREFIX, QUOTE_PATTERN),
-};
-
-export const IMAGE_COMMAND: EditorCommand = {
-	id: 'image',
-	label: 'Image',
-	run: insertImage,
-};
-
-/** Display order. A new action is an entry here plus an icon in `EditorToolbar`. */
-export const MARKDOWN_COMMANDS: EditorCommand[] = [
-	{
+/** A new action is an entry here plus an icon in `EditorToolbar`. */
+export const MARKDOWN_COMMAND_BY_ID = {
+	heading: {
 		id: 'heading',
 		label: 'Heading',
 		run: toggleLinePrefix(HEADING_PREFIX, HEADING_PATTERN),
 	},
-	{
-		id: 'bold',
-		label: 'Bold',
-		run: toggleWrap(BOLD_MARKER),
+	bold: { id: 'bold', label: 'Bold', run: toggleWrap(BOLD_MARKER) },
+	italic: { id: 'italic', label: 'Italic', run: toggleWrap(ITALIC_MARKER) },
+	strikethrough: {
+		id: 'strikethrough',
+		label: 'Strikethrough',
+		run: toggleWrap(STRIKETHROUGH_MARKER),
 	},
-	{
-		id: 'italic',
-		label: 'Italic',
-		run: toggleWrap(ITALIC_MARKER),
+	quote: {
+		id: 'quote',
+		label: 'Quote',
+		run: toggleLinePrefix(QUOTE_PREFIX, QUOTE_PATTERN),
 	},
-	{
+	'bulleted-list': {
 		id: 'bulleted-list',
 		label: 'Bulleted list',
 		run: toggleList(BULLET_LIST_PATTERN, () => BULLET_MARKER),
 	},
-	{
+	'numbered-list': {
 		id: 'numbered-list',
 		label: 'Numbered list',
 		run: toggleList(ORDERED_LIST_PATTERN, (index) => `${index + 1}. `),
 	},
-	{ id: 'link', label: 'Link', run: insertLink },
-	{ id: 'code', label: 'Code', run: insertCode },
-	{ id: 'table', label: 'Table', run: insertTable },
+	link: { id: 'link', label: 'Link', run: insertLink },
+	code: { id: 'code', label: 'Code', run: insertCode },
+	image: { id: 'image', label: 'Image', run: insertImage },
+	table: { id: 'table', label: 'Table', run: insertTable },
+} satisfies Record<string, EditorCommand>;
+
+export type MarkdownCommandId = keyof typeof MARKDOWN_COMMAND_BY_ID;
+
+const DEFAULT_COMMAND_IDS: MarkdownCommandId[] = [
+	'heading',
+	'bold',
+	'italic',
+	'bulleted-list',
+	'numbered-list',
+	'link',
+	'code',
+	'table',
 ];
+
+/** Display order. */
+export const MARKDOWN_COMMANDS: EditorCommand[] = DEFAULT_COMMAND_IDS.map(
+	(id) => MARKDOWN_COMMAND_BY_ID[id],
+);

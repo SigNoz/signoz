@@ -1,17 +1,9 @@
-import { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
-import { AlertTypes } from 'types/api/alerts/alertTypes';
-
-/** Anomaly rules are saved as metric rules, so they take the metric default. */
-export const TEMPLATE_ALERT_TYPE: Record<AlertTypes, RuletypesAlertTypeDTO> = {
-	[AlertTypes.METRICS_BASED_ALERT]: RuletypesAlertTypeDTO.METRIC_BASED_ALERT,
-	[AlertTypes.ANOMALY_BASED_ALERT]: RuletypesAlertTypeDTO.METRIC_BASED_ALERT,
-	[AlertTypes.LOGS_BASED_ALERT]: RuletypesAlertTypeDTO.LOGS_BASED_ALERT,
-	[AlertTypes.TRACES_BASED_ALERT]: RuletypesAlertTypeDTO.TRACES_BASED_ALERT,
-	[AlertTypes.EXCEPTIONS_BASED_ALERT]:
-		RuletypesAlertTypeDTO.EXCEPTIONS_BASED_ALERT,
-	[AlertTypes.AI_TRACES_BASED_ALERT]:
-		RuletypesAlertTypeDTO.AI_TRACES_BASED_ALERT,
-};
+/**
+ * Sent with notification templates off when no default could be read: the API
+ * needs a body, and the form has no editor to write one.
+ */
+export const FALLBACK_NOTIFICATION_BODY =
+	'**$rule.name** is $alert.status\n\n$annotations.description';
 
 export const INTRO_POINTS = [
 	'The alert name is the notification title. Variables such as $labels.service.name are filled in when it fires.',

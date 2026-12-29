@@ -29,7 +29,7 @@ function useTemplateRule(): TemplateRule {
 				// them on every keystroke.
 				notificationSettings: { ...notificationSettings, notificationBody: '' },
 				query: currentQuery,
-				templatesEnabled: true,
+				isTemplateEnabled: true,
 			}),
 		);
 	}, [

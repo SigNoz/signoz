@@ -12,6 +12,7 @@ import {
 	ruleViewsFixture,
 } from './__mockdata__/alert_rules';
 import { notificationTemplateHandlers } from './__mockdata__/notificationTemplates';
+import { templateEditorHandlers } from './__mockdata__/templateEditor/handlers';
 import { triggeredAlertsFixture } from './__mockdata__/triggered_alerts';
 import { billingSuccessResponse } from './__mockdata__/billing';
 import {
@@ -25,6 +26,7 @@ import { traceDetailResponse } from './__mockdata__/tracedetail';
 
 export const handlers = [
 	...notificationTemplateHandlers,
+	...templateEditorHandlers,
 	rest.post('http://localhost/api/v2/services', (req, res, ctx) =>
 		res(
 			ctx.status(200),

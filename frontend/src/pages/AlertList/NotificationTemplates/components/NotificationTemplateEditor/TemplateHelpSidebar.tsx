@@ -1,7 +1,8 @@
+import { Sparkles } from '@signozhq/icons';
 import { Typography } from '@signozhq/ui/typography';
 
-import AddExampleMenu from './AddExampleMenu';
-import { TEMPLATE_HELP_SECTIONS } from './templateHelp';
+import SnippetMenu from './SnippetMenu';
+import { EXAMPLE_TEMPLATES, TEMPLATE_HELP_SECTIONS } from './templateHelp';
 import type { TemplateSnippet } from './types';
 
 import styles from './TemplateHelpSidebar.module.scss';
@@ -28,7 +29,15 @@ function TemplateHelpSidebar({
 				>
 					Template help
 				</Typography>
-				<AddExampleMenu onInsert={onInsertExample} disabled={disabled} />
+				<SnippetMenu
+					label="Add example"
+					icon={<Sparkles size={14} />}
+					snippets={EXAMPLE_TEMPLATES}
+					onInsert={onInsertExample}
+					disabled={disabled}
+					testId="template-add-example"
+					itemTestId="template-example"
+				/>
 			</div>
 			<div className={styles.sections}>
 				{TEMPLATE_HELP_SECTIONS.map((section) => (
