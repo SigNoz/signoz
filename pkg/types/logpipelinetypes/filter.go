@@ -15,7 +15,7 @@ var filterReferencePattern = regexp.MustCompile(`^((resource|attribute)[.\[].*|b
 // reads only the fields of a log record.
 func validateFilter(filter string) error {
 	// Has to match the env the collector compiles filters with.
-	env := baseplate.Untyped().FlatKeys("resource", "attribute").CaseInsensitiveContains()
+	env := baseplate.TypedDynamic().FlatKeys("resource", "attribute").CaseInsensitiveContains()
 
 	program, err := baseplate.Compile(filter, env)
 	if err != nil {
