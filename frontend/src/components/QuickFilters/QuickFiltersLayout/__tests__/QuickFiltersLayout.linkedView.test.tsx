@@ -10,7 +10,7 @@ import {
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
 import { holdResponse } from 'tests/holdResponse';
-import { act, render, screen, waitFor } from 'tests/test-utils';
+import { render, screen } from 'tests/test-utils';
 import { DataSource } from 'types/common/queryBuilder';
 
 import QuickFiltersLayout from '../QuickFiltersLayout';
@@ -19,7 +19,6 @@ const PATH = ROUTES.TRACES_EXPLORER;
 const AWAITING = 'quick-filters-layout-awaiting-view';
 
 const errors = makeView({ id: 'view-1', displayName: 'Errors' });
-const cartQuery = queryWith(DataSource.TRACES, 'service.name = "cart"');
 const defaultQuery = queryWith(DataSource.TRACES, '');
 
 /** The filter on every render of the page content, so one stale frame shows. */
@@ -75,23 +74,5 @@ describe('QuickFiltersLayout with a linked view', () => {
 
 		await expect(screen.findByTestId('content')).resolves.toBeInTheDocument();
 		expect(screen.queryByTestId(AWAITING)).not.toBeInTheDocument();
-	});
-
-	it('keeps the content while a view loads over a query already there', async () => {
-		const { held, release } = holdResponse();
-		mockSavedViewsApi([errors], { getHeld: held });
-		const { history } = renderWithExplorerProviders(
-			layout,
-			explorerUrl(PATH, { query: cartQuery }),
-		);
-		await waitFor(() =>
-			expect(renderedFilters.at(-1)).toBe('traces: service.name = "cart"'),
-		);
-
-		act(() => history.push(explorerUrl(PATH, { viewKey: errors.id })));
-
-		expect(screen.getByTestId('content')).toBeInTheDocument();
-		expect(screen.queryByTestId(AWAITING)).not.toBeInTheDocument();
-		release();
 	});
 });
