@@ -89,6 +89,19 @@ func PromQLResources(coretypes.ExtractorContext) ([]coretypes.ResourceWithID, er
 	}}, nil
 }
 
+// ClickHouseSQLResources is the resource set of a bare ClickHouse SQL query. The
+// statement can read any signal, so it needs the clickhouse_sql wildcard on all of them.
+func ClickHouseSQLResources(coretypes.ExtractorContext) ([]coretypes.ResourceWithID, error) {
+	typeWildcard := qbtypes.QueryTypeClickHouseSQL.StringValue() + "/" + coretypes.WildCardSelectorString
+
+	return []coretypes.ResourceWithID{
+		{Resource: coretypes.ResourceTelemetryResourceLogs, ID: typeWildcard},
+		{Resource: coretypes.ResourceTelemetryResourceTraces, ID: typeWildcard},
+		{Resource: coretypes.ResourceTelemetryResourceMetrics, ID: typeWildcard},
+		{Resource: coretypes.ResourceTelemetryResourceMeterMetrics, ID: typeWildcard},
+	}, nil
+}
+
 func BuilderQueryWithFilterExpressionResources(resource coretypes.Resource, bodyPath string) coretypes.ResourceExtractor {
 	return func(ec coretypes.ExtractorContext) ([]coretypes.ResourceWithID, error) {
 		return builderResources(qbtypes.QueryTypeBuilder.StringValue(), resource, gjson.GetBytes(ec.RequestBody, bodyPath).String(), nil)
@@ -114,12 +127,7 @@ func resourcesForQuery(query gjson.Result, variables map[string]qbtypes.Variable
 	case qbtypes.QueryTypePromQL.StringValue():
 		return []coretypes.ResourceWithID{{Resource: coretypes.ResourceTelemetryResourceMetrics, ID: typeWildcard}}, nil
 	case qbtypes.QueryTypeClickHouseSQL.StringValue():
-		return []coretypes.ResourceWithID{
-			{Resource: coretypes.ResourceTelemetryResourceLogs, ID: typeWildcard},
-			{Resource: coretypes.ResourceTelemetryResourceTraces, ID: typeWildcard},
-			{Resource: coretypes.ResourceTelemetryResourceMetrics, ID: typeWildcard},
-			{Resource: coretypes.ResourceTelemetryResourceMeterMetrics, ID: typeWildcard},
-		}, nil
+		return ClickHouseSQLResources(coretypes.ExtractorContext{})
 	case qbtypes.QueryTypeFormula.StringValue(), qbtypes.QueryTypeJoin.StringValue(), qbtypes.QueryTypeTraceOperator.StringValue():
 		return nil, nil
 	default:

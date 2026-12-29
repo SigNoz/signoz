@@ -50,6 +50,7 @@ func (name Kind) Enum() []any {
 		KindRoutePolicy,
 		KindApdexSetting,
 		KindAuthDomain,
+		KindAuthClient,
 		KindSession,
 		KindCloudIntegration,
 		KindCloudIntegrationService,
@@ -58,7 +59,7 @@ func (name Kind) Enum() []any {
 		KindPublicDashboard,
 		KindIngestionKey,
 		KindIngestionLimit,
-		KindPipeline,
+		KindLogPipeline,
 		KindUserPreference,
 		KindOrgPreference,
 		KindQuickFilter,
@@ -80,6 +81,8 @@ func (name Kind) Enum() []any {
 		KindLogsField,
 		KindTracesField,
 		KindMetricsField,
+		KindAuditLogsField,
+		KindMeterMetricsField,
 		KindLLMPricingRule,
 	}
 }

@@ -4,6 +4,19 @@
 	padding: var(--spacing-6);
 	gap: var(--spacing-6);
 	border-bottom: 1px solid var(--l1-border);
+
+	&.static {
+		border-bottom: none;
+		// In a height-capped container, only the values scroll; the title and
+		// search stay in view.
+		min-height: 0;
+
+		.values {
+			min-height: 0;
+			// Clips the row actions' slide-in, which would flash a horizontal bar.
+			overflow: hidden auto;
+		}
+	}
 }
 
 .searchSpinner {

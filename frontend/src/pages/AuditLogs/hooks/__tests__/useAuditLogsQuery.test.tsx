@@ -250,6 +250,31 @@ describe('useAuditLogsQuery', () => {
 		expect(offsetOf(lastRequest())).toBe(0);
 	});
 
+	it('keeps the previous rows while a changed query loads', async () => {
+		const { result, rerender } = renderQuery();
+		await waitFor(() => expect(result.current.logs).toHaveLength(PAGE_SIZE));
+		let release = (): void => {};
+		gate = new Promise((resolve) => {
+			release = resolve;
+		});
+		pageRows = { 0: 5 };
+		mockQueryBuilder({
+			stagedQuery: { ...stagedQuery, id: 'query-b' },
+			isEnabledQuery: true,
+		});
+
+		rerender();
+
+		await waitFor(() => expect(result.current.isFetching).toBe(true));
+		expect(result.current.isLoading).toBe(false);
+		expect(result.current.isPreviousData).toBe(true);
+		expect(result.current.logs).toHaveLength(PAGE_SIZE);
+
+		act(() => release());
+		await waitFor(() => expect(result.current.logs).toHaveLength(5));
+		expect(result.current.isPreviousData).toBe(false);
+	});
+
 	it.each([
 		['start', { minTime: 1_500, maxTime: 2_000 }],
 		['end', { minTime: 1_000, maxTime: 2_500 }],

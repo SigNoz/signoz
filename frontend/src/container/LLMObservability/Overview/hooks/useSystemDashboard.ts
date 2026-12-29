@@ -11,7 +11,7 @@ import type {
 } from 'api/generated/services/sigNoz.schemas';
 import type { DashboardQuerySource } from 'pages/DashboardPage/DashboardContainer/store/slices/editContextSlice';
 
-const SYSTEM_DASHBOARD_NAME = 'ai-o11y-overview';
+import { SYSTEM_DASHBOARD_NAME } from '../constants';
 
 const DASHBOARD_ID = 'llm-observability-overview';
 

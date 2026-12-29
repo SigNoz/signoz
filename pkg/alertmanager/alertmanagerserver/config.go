@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/prometheus/alertmanager/config"
+	commoncfg "github.com/prometheus/common/config"
 	"github.com/prometheus/common/model"
 
 	"github.com/SigNoz/signoz/pkg/http/egress"
@@ -89,6 +90,8 @@ func NewConfig() Config {
 			SMTPFrom:       "alertmanager@signoz.io",
 			SMTPSmarthost:  config.HostPort{Host: "localhost", Port: "25"},
 			SMTPRequireTLS: true,
+			// Unlike upstream, redirects are not followed by default.
+			HTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: false, EnableHTTP2: true},
 		},
 		Route: alertmanagertypes.RouteConfig{
 			GroupByStr:     []string{"alertname"},

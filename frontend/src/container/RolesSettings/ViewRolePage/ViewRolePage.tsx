@@ -6,7 +6,7 @@ import { Divider } from '@signozhq/ui/divider';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { Tabs } from '@signozhq/ui/tabs';
 import { Typography } from '@signozhq/ui/typography';
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import { useGetRole } from 'api/generated/services/role';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
 import { useDeleteRoleModal } from 'container/RolesSettings/DeleteRoleModal/useDeleteRoleModal';
@@ -125,7 +125,7 @@ function ViewRoleContentInner({
 	if (isLoading) {
 		return (
 			<div data-testid="view-role-loading">
-				<Skeleton active paragraph={{ rows: 6 }} />
+				<Skeleton active paragraph={{ rows: 10 }} />
 			</div>
 		);
 	}
@@ -205,7 +205,7 @@ const ViewRoleContent = withAuthZContent<ViewRoleContentProps>(
 			props.roleName ? [buildRoleReadPermission(props.roleName)] : [],
 		fallbackOnLoading: (
 			<div data-testid="view-role-loading">
-				<Skeleton active paragraph={{ rows: 6 }} />
+				<Skeleton active paragraph={{ rows: 10 }} />
 			</div>
 		),
 	},
@@ -299,7 +299,7 @@ function ViewRolePage(): JSX.Element {
 	if (isFeatureGateLoading) {
 		return (
 			<div className={styles.viewRolePage}>
-				<Skeleton active paragraph={{ rows: 8 }} />
+				<Skeleton active paragraph={{ rows: 13 }} />
 			</div>
 		);
 	}

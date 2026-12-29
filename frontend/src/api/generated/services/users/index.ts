@@ -38,6 +38,8 @@ import type {
 	GetUsersByRoleID200,
 	GetUsersByRoleIDPathParameters,
 	ListUsers200,
+	ListUsersV3200,
+	ListUsersV3Params,
 	RenderErrorResponseDTO,
 	TypesChangePasswordRequestDTO,
 	TypesPostableForgotPasswordDTO,
@@ -1719,4 +1721,98 @@ export const useUpdateMyPassword = <
 	TContext
 > => {
 	return useMutation(getUpdateMyPasswordMutationOptions(options));
+};
+/**
+ * Returns a page of the users for an organisation. `query` is a filter expression over name, email, status, created_at and updated_at, for example `status = 'active'`; `sort`/`order` pick the ordering and `limit`/`offset` the page.
+ * @summary List users (v3)
+ */
+export const listUsersV3 = (
+	params?: ListUsersV3Params,
+	signal?: AbortSignal,
+) => {
+	return GeneratedAPIInstance<ListUsersV3200>({
+		url: `/api/v3/users`,
+		method: 'GET',
+		params,
+		signal,
+	});
+};
+
+export const getListUsersV3QueryKey = (params?: ListUsersV3Params) => {
+	return [`/api/v3/users`, ...(params ? [params] : [])] as const;
+};
+
+export const getListUsersV3QueryOptions = <
+	TData = Awaited<ReturnType<typeof listUsersV3>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params?: ListUsersV3Params,
+	options?: {
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listUsersV3>>,
+			TError,
+			TData
+		>;
+	},
+) => {
+	const { query: queryOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getListUsersV3QueryKey(params);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof listUsersV3>>> = ({
+		signal,
+	}) => listUsersV3(params, signal);
+
+	return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+		Awaited<ReturnType<typeof listUsersV3>>,
+		TError,
+		TData
+	> & { queryKey: QueryKey };
+};
+
+export type ListUsersV3QueryResult = NonNullable<
+	Awaited<ReturnType<typeof listUsersV3>>
+>;
+export type ListUsersV3QueryError = ErrorType<RenderErrorResponseDTO>;
+
+/**
+ * @summary List users (v3)
+ */
+
+export function useListUsersV3<
+	TData = Awaited<ReturnType<typeof listUsersV3>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	params?: ListUsersV3Params,
+	options?: {
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listUsersV3>>,
+			TError,
+			TData
+		>;
+	},
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	const queryOptions = getListUsersV3QueryOptions(params, options);
+
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
+	};
+
+	return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary List users (v3)
+ */
+export const invalidateListUsersV3 = async (
+	queryClient: QueryClient,
+	params?: ListUsersV3Params,
+	options?: InvalidateOptions,
+): Promise<QueryClient> => {
+	await queryClient.invalidateQueries(
+		{ queryKey: getListUsersV3QueryKey(params) },
+		options,
+	);
+
+	return queryClient;
 };

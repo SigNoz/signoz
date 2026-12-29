@@ -73,6 +73,7 @@ export const routePermission: Record<keyof typeof ROUTES, ROLES[]> = {
 	ALERT_OVERVIEW: ['ADMIN', 'EDITOR', 'VIEWER'],
 	LOGIN: ['ADMIN', 'EDITOR', 'VIEWER'],
 	FORGOT_PASSWORD: ['ADMIN', 'EDITOR', 'VIEWER'],
+	OAUTH_CONSENT: ['ADMIN', 'EDITOR', 'VIEWER'],
 	NOT_FOUND: ['ADMIN', 'VIEWER', 'EDITOR', 'ANONYMOUS'],
 	PASSWORD_RESET: ['ADMIN', 'EDITOR', 'VIEWER'],
 	SERVICE_METRICS: ['ADMIN', 'EDITOR', 'VIEWER'],
@@ -181,4 +182,7 @@ export const routeWithInitialAuthZSupport = {
 	WORKSPACE_ACCESS_RESTRICTED: true,
 	BILLING: true,
 	AUDIT_LOGS: true,
+	INTEGRATIONS: true,
+	INTEGRATIONS_DETAIL: true,
+	OAUTH_CONSENT: true,
 } as const satisfies Partial<Record<keyof typeof ROUTES, true>>;

@@ -25,6 +25,8 @@ import { MarkdownRenderer } from 'components/MarkdownRenderer/MarkdownRenderer';
 import ServiceDashboards from 'container/Integrations/CloudIntegration/ServiceDashboards/ServiceDashboards';
 import { IntegrationType, IServiceStatus } from 'container/Integrations/types';
 import useUrlQuery from 'hooks/useUrlQuery';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
+import { buildCloudIntegrationUpdatePermission } from 'lib/authz/hooks/useAuthZ/permissions/cloud-integration.permissions';
 import { Save, X } from '@signozhq/icons';
 
 import S3BucketsSelector from '../S3BucketsSelector/S3BucketsSelector';
@@ -225,7 +227,7 @@ function ServiceDetails({
 	// log telemetry event on visiting details of a service.
 	useEffect(() => {
 		if (serviceId) {
-			logEvent(`${type} Integration: Service viewed`, {
+			void logEvent(`${type} Integration: Service viewed`, {
 				cloudAccountId,
 				serviceId,
 			});
@@ -313,18 +315,18 @@ function ServiceDetails({
 								},
 							);
 
-							invalidateGetAccountService(queryClient, {
+							void invalidateGetAccountService(queryClient, {
 								cloudProvider: type,
 								id: cloudAccountId,
 								serviceId,
 							});
 
-							invalidateListAccountServicesMetadata(queryClient, {
+							void invalidateListAccountServicesMetadata(queryClient, {
 								cloudProvider: type,
 								id: cloudAccountId,
 							});
 
-							logEvent(`${type} Integration: Service settings saved`, {
+							void logEvent(`${type} Integration: Service settings saved`, {
 								cloudAccountId,
 								serviceId,
 								logsEnabled,
@@ -485,8 +487,15 @@ function ServiceDetails({
 								>
 									Discard
 								</Button>
-								<Button
-									disabledTooltip="Select at least one S3 bucket"
+								<AuthZButton
+									checks={
+										cloudAccountId
+											? [buildCloudIntegrationUpdatePermission(cloudAccountId)]
+											: []
+									}
+									disabledTooltip={
+										isS3SyncBucketsMissing ? 'Select at least one S3 bucket' : undefined
+									}
 									variant="solid"
 									color="primary"
 									size="sm"
@@ -495,10 +504,9 @@ function ServiceDetails({
 									testId="cloud-service-save-btn"
 									type="submit"
 									loading={isUpdatingServiceConfig}
-									disabled={isS3SyncBucketsMissing}
 								>
 									Save
-								</Button>
+								</AuthZButton>
 							</div>
 						)}
 					</form>

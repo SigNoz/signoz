@@ -36,6 +36,7 @@ def signoz(  # pylint: disable=too-many-arguments,too-many-positional-arguments
             "SIGNOZ_ALERTMANAGER_SIGNOZ_EGRESS_ALLOW__LIST": ",".join(
                 [
                     notification_channel.container_configs["8080"].address,
+                    "api.atlassian.com",
                     "hooks.slack.test",
                     "jira.integration.test",
                     "teams.test",

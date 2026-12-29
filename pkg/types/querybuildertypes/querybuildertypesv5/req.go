@@ -61,11 +61,30 @@ type queryEnvelopeBuilder struct {
 	Spec builderQuerySpec `json:"spec" description:"The builder query specification."`
 }
 
+// AIBuilderQuerySpec is the OpenAPI schema of an AI builder query: it adds
+// aggregateOver and leaves out the builder query fields AI queries never read.
+type AIBuilderQuerySpec QueryBuilderQuery[TraceAggregation]
+
+func (AIBuilderQuerySpec) PrepareJSONSchema(s *jsonschema.Schema) error {
+	for _, unused := range []string{"source", "bucketOptions", "limitBy", "secondaryAggregations"} {
+		delete(s.Properties, unused)
+	}
+
+	pinBuilderSignal(s, telemetrytypes.SignalTraces)
+	describePropertyForSignal(s, "signal", "AI builder queries always use traces. The signal can be omitted.")
+	describePropertyForSignal(s, "filter", filterDescriptionsBySignal[telemetrytypes.SignalTraces])
+	describePropertyForSignal(s, "aggregations", "The aggregations to compute, one result per entry, as expressions such as count(), p95(duration_nano) or sum(trace.total_tokens). Omit for raw and trace requests.")
+	describePropertyForSignal(s, "selectFields", "The fields to return for each span in raw requests, in addition to timestamp, trace_id and span_id, which are always present. Ignored by other requests.")
+	describePropertyForSignal(s, "cursor", "The opaque nextCursor value from a previous raw result, used to fetch the next page. Honored only by raw requests whose order starts with timestamp; every other request ignores it.")
+
+	return nil
+}
+
 // queryEnvelopeBuilderAI is the OpenAPI schema for a builder_ai_query QueryEnvelope.
 // The spec is always a traces builder query (the signal is implied by the type).
 type queryEnvelopeBuilderAI struct {
-	Type QueryType                           `json:"type" required:"true" description:"The type of the query."`
-	Spec QueryBuilderQuery[TraceAggregation] `json:"spec" description:"The AI builder query specification."`
+	Type QueryType          `json:"type" required:"true" description:"The type of the query."`
+	Spec AIBuilderQuerySpec `json:"spec" description:"The AI builder query specification."`
 }
 
 // queryEnvelopeFormula is the OpenAPI schema for a QueryEnvelope with type=builder_formula.

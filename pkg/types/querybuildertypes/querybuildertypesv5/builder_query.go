@@ -2,16 +2,42 @@ package querybuildertypesv5
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/http/binding"
 	"github.com/SigNoz/signoz/pkg/types/metrictypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/swaggest/jsonschema-go"
 )
 
+const (
+	AggregateOverSpans  AggregateOver = "spans"
+	AggregateOverTraces AggregateOver = "traces"
+)
+
+type AggregateOver string
+
+func (AggregateOver) Enum() []any {
+	return []any{AggregateOverSpans, AggregateOverTraces}
+}
+
+func (aggregateOver *AggregateOver) UnmarshalJSON(data []byte) error {
+	var value string
+	if err := json.Unmarshal(data, &value); err != nil || (value != string(AggregateOverSpans) && value != string(AggregateOverTraces)) {
+		return errors.NewInvalidInputf(errors.CodeInvalidInput, "aggregateOver must be either %q or %q", AggregateOverSpans, AggregateOverTraces)
+	}
+
+	*aggregateOver = AggregateOver(value)
+	return nil
+}
+
 type QueryBuilderQuery[T any] struct {
+	AggregateOver AggregateOver `json:"aggregateOver,omitempty" description:"For scalar and time_series AI builder queries, choose whether count() and rate() measure AI spans or traces. Set aggregateOver to traces to use count(), rate() or count_distinct(trace_id) alongside trace.* aggregations. With spans, trace.* aggregations are invalid. If omitted, trace.* aggregations select traces and other aggregations select spans. Mixing the two returns HTTP 400."`
+
 	Name string `json:"name" description:"The unique name of the query, such as A or B; formulas, trace operators and selectedQueryName refer to it."`
 
 	StepInterval Step `json:"stepInterval,omitzero" description:"The time bucket for time_series aggregation: seconds as a number or a Go duration string such as 60s or 1m. Derived from the time range when omitted."`
@@ -46,7 +72,7 @@ type QueryBuilderQuery[T any] struct {
 
 	SecondaryAggregations []SecondaryAggregation `json:"secondaryAggregations,omitzero" description:"Accepted but currently ignored, including their nested order, limit and limitBy."`
 
-	Functions []Function `json:"functions,omitzero" description:"Post-processing functions applied in order to each result series, such as absolute, cumulativeSum, timeShift or anomaly."`
+	Functions []Function `json:"functions,omitzero" description:"Post-processing functions applied in order to each result series, such as absolute, cumulativesum, timeshift or anomaly."`
 
 	Legend string `json:"legend" description:"The display name template for each series; {{field}} placeholders are replaced by group-by label values."`
 
@@ -55,10 +81,19 @@ type QueryBuilderQuery[T any] struct {
 	ShiftBy int64 `json:"-"`
 }
 
+// ResolvedOrderBy identifies the aggregation or group-by field used for sorting.
+type ResolvedOrderBy struct {
+	OrderBy
+	AggregationIndex int
+	IsAggregation    bool
+}
+
 // PrepareJSONSchema pins `signal` to the single value implied by the aggregation
 // type T, as an inline single-value enum, and marks it required. This lets a
 // oneOf over the QueryBuilderQuery[T] instantiations be discriminated by signal.
 func (QueryBuilderQuery[T]) PrepareJSONSchema(s *jsonschema.Schema) error {
+	delete(s.Properties, "aggregateOver")
+
 	var signal telemetrytypes.Signal
 	switch any(*new(T)).(type) {
 	case LogAggregation:
@@ -73,9 +108,8 @@ func (QueryBuilderQuery[T]) PrepareJSONSchema(s *jsonschema.Schema) error {
 	if _, ok := s.Properties["signal"]; !ok {
 		return nil
 	}
-	prop := (&jsonschema.Schema{}).WithType(jsonschema.String.Type()).WithEnum(signal.StringValue())
-	prop.Description = propertyDescription(s, "signal")
-	s.Properties["signal"] = prop.ToSchemaOrBool()
+
+	pinBuilderSignal(s, signal)
 	describePropertyForSignal(s, "filter", filterDescriptionsBySignal[signal])
 	if !slices.Contains(s.Required, "signal") {
 		s.Required = append(s.Required, "signal")
@@ -195,6 +229,20 @@ func (q *QueryBuilderQuery[T]) Normalize() {
 
 }
 
+// ResolvedOrder resolves all clauses together without modifying the request.
+func (q *QueryBuilderQuery[T]) ResolvedOrder() []ResolvedOrderBy {
+	if len(q.Order) == 0 {
+		return nil
+	}
+	targets := q.orderTargets()
+	order := make([]ResolvedOrderBy, len(q.Order))
+	for i, clause := range q.Order {
+		target, _ := lookupOrderTarget(targets, clause.Key)
+		order[i] = ResolvedOrderBy{OrderBy: clause, AggregationIndex: target.index, IsAggregation: target.isAggregation}
+	}
+	return order
+}
+
 // Fast‑path (no fingerprint grouping)
 // canShortCircuitDelta returns true if we can use the optimized query
 // for the given query
@@ -280,6 +328,87 @@ var filterDescriptionsBySignal = map[telemetrytypes.Signal]string{
 	telemetrytypes.SignalTraces:  "The filter that selects spans, in the query filter syntax, for example service.name = 'frontend' AND http.response.status_code >= 500.",
 	telemetrytypes.SignalLogs:    "The filter that selects log records, in the query filter syntax, for example severity_text = 'ERROR' AND body CONTAINS 'timeout'.",
 	telemetrytypes.SignalMetrics: "The filter that selects series by their attributes, in the query filter syntax, for example k8s.namespace.name = 'prod' AND k8s.pod.name LIKE 'api%'.",
+}
+
+type orderTarget struct {
+	index         int
+	isAggregation bool
+}
+
+// orderTargets resolves collisions in precedence order. Validation, SQL generation
+// and series sorting all use the same bindings.
+func (q *QueryBuilderQuery[T]) orderTargets() map[string]orderTarget {
+	targets := make(map[string]orderTarget)
+	bind := func(key string, target orderTarget) {
+		if _, exists := targets[key]; key != "" && !exists {
+			targets[key] = target
+		}
+	}
+
+	for i, agg := range q.Aggregations {
+		target := orderTarget{index: i, isAggregation: true}
+		switch v := any(agg).(type) {
+		case TraceAggregation:
+			bind(v.Alias, target)
+			bind(v.Expression, target)
+		case LogAggregation:
+			bind(v.Alias, target)
+			bind(v.Expression, target)
+		case MetricAggregation:
+			space := v.SpaceAggregation.StringValue()
+			if v.SpaceAggregation != metrictypes.SpaceAggregationUnspecified {
+				bind(fmt.Sprintf("%s(%s)", space, v.MetricName), target)
+			}
+			if v.TimeAggregation != metrictypes.TimeAggregationUnspecified {
+				timeExpr := fmt.Sprintf("%s(%s)", v.TimeAggregation.StringValue(), v.MetricName)
+				bind(timeExpr, target)
+				if v.SpaceAggregation != metrictypes.SpaceAggregationUnspecified {
+					bind(fmt.Sprintf("%s(%s)", space, timeExpr), target)
+				}
+			}
+			// A metric label named "0" historically sorted by label.
+			continue
+		}
+		bind(strconv.Itoa(i), target)
+	}
+
+	// Existing aliases and group-by fields take precedence over result column names.
+	for _, group := range q.GroupBy {
+		bind(group.Name, orderTarget{})
+	}
+	for i, agg := range q.Aggregations {
+		target := orderTarget{index: i, isAggregation: true}
+		if _, metric := any(agg).(MetricAggregation); metric {
+			bind(strconv.Itoa(i), target)
+			// Only the first metric aggregation is queried.
+			if i > 0 {
+				continue
+			}
+			bind(DefaultOrderByKey, target)
+		} else if len(q.Aggregations) == 1 {
+			bind(DefaultOrderByKey, target)
+		}
+		bind(DefaultOrderByKey+"_"+strconv.Itoa(i), target)
+	}
+	return targets
+}
+
+// lookupOrderTarget checks the context-prefixed name first so aliases like
+// "span.count_" or "span.__result_0" win over fallback result-column names.
+func lookupOrderTarget(targets map[string]orderTarget, key OrderByKey) (orderTarget, bool) {
+	if key.FieldContext != telemetrytypes.FieldContextUnspecified {
+		if target, ok := targets[key.FieldContext.StringValue()+"."+key.Name]; ok {
+			return target, true
+		}
+	}
+	target, ok := targets[key.Name]
+	return target, ok
+}
+
+func pinBuilderSignal(s *jsonschema.Schema, signal telemetrytypes.Signal) {
+	prop := (&jsonschema.Schema{}).WithType(jsonschema.String.Type()).WithEnum(signal.StringValue())
+	prop.Description = propertyDescription(s, "signal")
+	s.Properties["signal"] = prop.ToSchemaOrBool()
 }
 
 // describePropertyForSignal replaces a property's description with a

@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { QueryClient, QueryClientProvider } from 'react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { getFieldValues } from 'api/dynamicVariables/getFieldValues';
+import { rest, server } from 'mocks-server/server';
 
 import {
 	emptyVariableFormModel,
@@ -218,6 +219,44 @@ describe('useFetchedVariableOptions', () => {
 		);
 
 		await waitFor(() => expect(result.current.isRetryable).toBe(false));
+	});
+	it('reports why a variable query failed', async () => {
+		server.use(
+			rest.post('http://localhost/api/v2/variables/query', (_req, res, ctx) =>
+				res(
+					ctx.status(400),
+					ctx.json({
+						status: 'error',
+						error: {
+							code: 'unknown_table',
+							message: 'Unknown table t',
+							url: '',
+							errors: [],
+						},
+					}),
+				),
+			),
+		);
+		useDashboardStore.setState({
+			variableFetchStates: { env: VariableFetchState.Loading },
+			variableCycleIds: { env: 1 },
+		});
+
+		const variable: VariableFormModel = {
+			...emptyVariableFormModel(),
+			name: 'env',
+			type: 'QUERY',
+			queryValue: 'SELECT name FROM t',
+		};
+		const { result } = renderHook(
+			() => useFetchedVariableOptions(variable, [variable], {}),
+			{ wrapper },
+		);
+
+		await waitFor(() =>
+			expect(result.current.errorMessage).toBe('Unknown table t'),
+		);
+		expect(result.current.isRetryable).toBe(false);
 	});
 	it('scopes the fetch by a sibling dynamic selection, skipping ALL', async () => {
 		mockGetFieldValues.mockResolvedValue(fieldValues(['cart']));

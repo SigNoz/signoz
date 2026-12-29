@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Typography } from '@signozhq/ui/typography';
 import { ButtonGroup } from '@signozhq/ui/button-group';
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 
 import { useRolePermissions } from '../../hooks/useRolePermissions';
 
@@ -71,7 +71,7 @@ function PermissionOverview({
 	if (isLoading) {
 		return (
 			<div className={styles.container} data-testid="permission-overview-loading">
-				<Skeleton active paragraph={{ rows: 8 }} />
+				<Skeleton active paragraph={{ rows: 13 }} />
 			</div>
 		);
 	}

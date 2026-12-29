@@ -5,7 +5,6 @@
 
 import ROUTES from 'constants/routes';
 import { rest } from 'msw';
-import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { RoleType } from 'types/roles';
 
 import { choiceControl } from '@/storybook/controls/controls';
@@ -103,49 +102,3 @@ export const roleEditorMocks = defineStoryMocks({
 });
 
 export type RoleEditorArgs = PageStoryArgs<typeof roleEditorMocks>;
-
-/** Opens the Logs card and returns it. */
-export const openLogsCard = async (
-	canvasElement: HTMLElement,
-): Promise<HTMLElement> => {
-	const header = await within(canvasElement).findByRole(
-		'button',
-		{ name: /^Logs:/ },
-		{ timeout: 15_000 },
-	);
-
-	await userEvent.click(header);
-
-	return header.parentElement as HTMLElement;
-};
-
-/** Opens the telemetry selector wizard from the Logs read verb and returns its dialog. */
-export const openSelectorWizard = async (
-	canvasElement: HTMLElement,
-): Promise<HTMLElement> => {
-	const card = await openLogsCard(canvasElement);
-	const [onlySelected] = await within(card).findAllByText('Only selected');
-
-	await userEvent.click(onlySelected);
-	await userEvent.click(
-		await within(card).findByRole('button', { name: 'Wizard' }),
-	);
-
-	return screen.findByRole('dialog', { name: 'Selector Wizard' });
-};
-
-/** Clicks save once the permission check behind the button has answered. */
-export const save = async (canvasElement: HTMLElement): Promise<void> => {
-	const button = await waitFor(
-		async () => {
-			const found = within(canvasElement).getByTestId('save-button');
-
-			await expect(found).not.toHaveAttribute('aria-disabled', 'true');
-
-			return found;
-		},
-		{ timeout: 15_000 },
-	);
-
-	await userEvent.click(button);
-};

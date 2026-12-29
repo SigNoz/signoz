@@ -11,6 +11,10 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
+import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
 import ROUTES from 'constants/routes';
 import type { QueryRangeRequestV5 } from 'types/api/v5/queryRange';
 
@@ -21,6 +25,7 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import {
 	fieldKeysResponse,
 	fieldValuesResponse,
@@ -106,12 +111,7 @@ const meterRoute = ({ tab, metric, timeRange }: RouteValues): string => {
 	const params = new URLSearchParams(meterTimeWindow(timeRange).search);
 
 	if (tab === 'explorer') {
-		// Encoded the way `redirectWithQueryBuilderData` writes it, so the param
-		// survives the extra decode the query builder does when reading it back.
-		params.set(
-			QueryParams.compositeQuery,
-			encodeURIComponent(JSON.stringify(meterExplorerQuery(metric))),
-		);
+		applySerializedParams(serialize(meterExplorerQuery(metric)), params);
 		params.set(QueryParams.yAxisUnit, meterVolumeUnit(metric));
 
 		return `${ROUTES.METER_EXPLORER}?${params.toString()}`;
@@ -269,3 +269,5 @@ export const meterMocks = defineStoryMocks({
 		);
 	},
 });
+
+export type MeterArgs = PageStoryArgs<typeof meterMocks>;

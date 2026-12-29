@@ -4,6 +4,7 @@ import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import FieldsSelector from 'components/FieldsSelector';
+import { LOGS_FORMAT_ITEMS } from 'components/LogsFormatOptionsMenu/constants';
 import LogsFormatOptionsMenu from 'components/LogsFormatOptionsMenu/LogsFormatOptionsMenu';
 import { MAX_LOGS_LIST_SIZE } from 'constants/liveTail';
 import { LOCALSTORAGE } from 'constants/localStorage';
@@ -23,6 +24,8 @@ import LiveLogsList from '../LiveLogsList';
 import { ILiveLogsLog } from '../LiveLogsList/types';
 import LiveLogsListChart from '../LiveLogsListChart';
 import { QueryHistoryState } from '../types';
+
+import { useLiveLogsAssistantContext } from './useLiveLogsAssistantContext';
 
 import './LiveLogsContainer.styles.scss';
 
@@ -61,35 +64,17 @@ function LiveLogsContainer({
 
 	const [isFieldsSelectorOpen, setIsFieldsSelectorOpen] = useState(false);
 
-	const formatItems = [
-		{
-			key: 'raw',
-			label: 'Raw',
-			data: {
-				title: 'max lines per row',
-			},
-		},
-		{
-			key: 'list',
-			label: 'Default',
-		},
-		{
-			key: 'table',
-			label: 'Column',
-			data: {
-				title: 'columns',
-			},
-		},
-	];
-
 	const {
 		handleStartOpenConnection,
 		handleCloseConnection,
+		handleResetConnection,
 		initialLoading,
 		isConnectionLoading,
 		isConnectionError,
 		reconnectDueToError,
 	} = useEventSource();
+
+	useLiveLogsAssistantContext(options);
 
 	const compositeQuery = useGetCompositeQueryParam();
 
@@ -217,9 +202,9 @@ function LiveLogsContainer({
 	// clean up the connection when the component unmounts
 	useEffect(
 		() => (): void => {
-			handleCloseConnection();
+			handleResetConnection();
 		},
-		[handleCloseConnection],
+		[handleResetConnection],
 	);
 
 	const handleToggleFrequencyChart = useCallback(() => {
@@ -250,7 +235,7 @@ function LiveLogsContainer({
 					</div>
 
 					<LogsFormatOptionsMenu
-						items={formatItems}
+						items={LOGS_FORMAT_ITEMS}
 						selectedOptionFormat={options.format}
 						config={config}
 						onOpenColumns={(): void => setIsFieldsSelectorOpen(true)}

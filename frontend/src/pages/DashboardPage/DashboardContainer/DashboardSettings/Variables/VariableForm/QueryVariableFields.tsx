@@ -6,8 +6,15 @@ import dashboardVariablesQuery from 'api/dashboard/variables/dashboardVariablesQ
 import Editor from 'components/Editor';
 import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
 import type { PayloadVariables } from 'types/api/dashboard/variables/query';
+import type APIError from 'types/api/error';
 
 import styles from './VariableForm.module.scss';
+
+/** Codes an unselected dependent variable can cause. */
+const INVALID_QUERY_ERROR_CODES = [
+	'clickhouse_sql_unparseable',
+	'syntax_error',
+];
 
 interface QueryVariableFieldsProps {
 	queryValue: string;
@@ -34,22 +41,15 @@ function QueryVariableFields({
 		onError(null);
 		let success = false;
 		try {
-			const res = await dashboardVariablesQuery({ query: queryValue, variables });
-			if (res.statusCode === 200 && res.payload) {
-				onPreview(res.payload.variableValues ?? []);
-				success = true;
-			} else {
-				onError(res.error || 'Failed to run query');
-				onPreview([]);
-			}
+			onPreview(await dashboardVariablesQuery({ query: queryValue, variables }));
+			success = true;
 		} catch (err) {
-			// `dashboardVariablesQuery` throws `{ message, details: { error } }`.
-			const detail = (err as { details?: { error?: string } }).details?.error;
-			const message =
-				detail && detail.includes('Syntax error:')
+			const error = err as APIError;
+			onError(
+				INVALID_QUERY_ERROR_CODES.includes(error.getErrorCode())
 					? 'Please make sure query is valid and dependent variables are selected'
-					: detail || (err as Error).message || 'Failed to run query';
-			onError(message);
+					: error.getErrorMessage() || 'Failed to run query',
+			);
 			onPreview([]);
 		} finally {
 			setIsRunning(false);

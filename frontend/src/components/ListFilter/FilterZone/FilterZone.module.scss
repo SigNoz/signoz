@@ -12,6 +12,19 @@
 	width: 100%;
 }
 
+// `wrapControl` may wrap the input in an element of its own (AuthZTooltip's
+// trigger span when denied), so the slot stretches whatever it receives.
+.searchSlot {
+	display: flex;
+	flex: 1;
+	min-width: 0;
+
+	> * {
+		flex: 1;
+		min-width: 0;
+	}
+}
+
 .searchInput {
 	flex: 1;
 	min-width: 0;

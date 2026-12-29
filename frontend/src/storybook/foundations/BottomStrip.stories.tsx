@@ -6,6 +6,7 @@ import {
 	openAddCardModal,
 	openNozChatTabs,
 	openNozHistory,
+	openNozHistoryOverPanel,
 	openNozPanel,
 	raiseToast,
 } from './__story_mockdata__/bottomStrip.play';
@@ -86,6 +87,12 @@ export const NozPanel: Story = {
 export const NozHistory: Story = {
 	args: { noz: true, nozThreads: 6, support: 'pylon' },
 	play: openNozHistory,
+};
+
+/** Recent conversations opened with the Noz panel already open: the list covers the panel's corner. */
+export const NozHistoryOverPanel: Story = {
+	args: { noz: true, nozThreads: 6, support: 'pylon' },
+	play: openNozHistoryOverPanel,
 };
 
 /**

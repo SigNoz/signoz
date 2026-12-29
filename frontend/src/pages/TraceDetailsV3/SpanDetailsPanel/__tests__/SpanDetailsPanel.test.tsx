@@ -235,6 +235,73 @@ describe('SpanDetailsPanel – Open in Logs Explorer footer', () => {
 	});
 });
 
+describe('SpanDetailsPanel – drawer', () => {
+	it('marks the panel busy while it shows the last span', () => {
+		mockWidth = 400;
+		render(
+			<SpanDetailsPanel
+				panelState={panelState}
+				selectedSpan={createMockSpan()}
+				variant={SpanDetailVariant.DRAWER}
+				isStale
+			/>,
+		);
+
+		expect(screen.getByTestId('span-details-drawer-panel')).toHaveAttribute(
+			'aria-busy',
+			'true',
+		);
+	});
+
+	it('does not mark the panel busy for the requested span', () => {
+		mockWidth = 400;
+		render(
+			<SpanDetailsPanel
+				panelState={panelState}
+				selectedSpan={createMockSpan()}
+				variant={SpanDetailVariant.DRAWER}
+			/>,
+		);
+
+		expect(screen.getByTestId('span-details-drawer-panel')).toHaveAttribute(
+			'aria-busy',
+			'false',
+		);
+	});
+
+	it('shows the empty state instead of span details when there is no span', () => {
+		mockWidth = 400;
+		render(
+			<SpanDetailsPanel
+				panelState={panelState}
+				selectedSpan={undefined}
+				variant={SpanDetailVariant.DRAWER}
+				emptyState={<div data-testid="drawer-empty-state" />}
+			/>,
+		);
+
+		expect(screen.getByTestId('drawer-empty-state')).toBeInTheDocument();
+		expect(screen.queryByTestId('span-details-trace-id')).not.toBeInTheDocument();
+	});
+
+	it('shows the span details skeleton while the span loads', () => {
+		mockWidth = 400;
+		render(
+			<SpanDetailsPanel
+				panelState={panelState}
+				selectedSpan={undefined}
+				variant={SpanDetailVariant.DRAWER}
+			/>,
+		);
+
+		expect(
+			within(screen.getByTestId('span-details-drawer-panel')).getByTestId(
+				'span-details-skeleton',
+			),
+		).toBeInTheDocument();
+	});
+});
+
 describe('SpanDetailsPanel – floating', () => {
 	it('ends above the bottom strip', () => {
 		render(

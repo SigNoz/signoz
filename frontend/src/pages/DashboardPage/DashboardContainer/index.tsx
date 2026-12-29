@@ -23,6 +23,7 @@ import DashboardChangedDialog from './components/DashboardChangedDialog/Dashboar
 import DashboardSettingsDrawer from './components/DashboardSettingsDrawer/DashboardSettingsDrawer';
 import { useDashboardStaleCheck } from './hooks/useDashboardStaleCheck';
 import { useDashboardDefaultTime } from './hooks/useDashboardDefaultTime';
+import { useDashboardAssistantContext } from './hooks/useDashboardAssistantContext';
 import { resolveDashboardImage } from 'pages/DashboardPage/DashboardContainer/dashboardIcons';
 
 interface DashboardContainerBaseProps {
@@ -84,6 +85,8 @@ function DashboardContainer({
 	// Publish variables to the shared store so the query builder autocomplete
 	// suggests them ($variable) in the panel editor and dashboards-page builder.
 	useSyncVariablesForSuggestions(dashboard);
+
+	useDashboardAssistantContext(dashboard);
 
 	const staleCheck = useDashboardStaleCheck(dashboard, refetch, {
 		enabled: !readOnly,

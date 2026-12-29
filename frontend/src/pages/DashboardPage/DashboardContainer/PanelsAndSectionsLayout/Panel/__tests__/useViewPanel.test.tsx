@@ -1,10 +1,11 @@
 import { render } from '@testing-library/react';
-import { screen, userEvent } from 'tests/test-utils';
+import { NO_DELAY_USER_EVENT, screen, userEvent } from 'tests/test-utils';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
+import { deserialize } from 'lib/compositeQuery/serializer';
 import { fromPerses } from 'pages/DashboardPage/DashboardContainer/queryV5/persesQueryAdapters';
 import { QueryBuilderProvider } from 'providers/QueryBuilder';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -244,9 +245,18 @@ describe('useViewPanel', () => {
 			screen.getByTestId('search').textContent ?? '',
 		);
 		expect(search.get(QueryParams.expandedWidgetId)).toBe('B');
-		const carried = search.get(QueryParams.compositeQuery);
-		expect(panelOf(decodeURIComponent(carried as string))).toBe('B');
+		expect(panelOf(JSON.stringify(deserialize(search)))).toBe('B');
 		expect(search.get(QueryParams.graphType)).toBeNull();
+	});
+
+	it('drops the query from the URL on close', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderHarness();
+
+		await user.click(screen.getByTestId('open-b'));
+		await user.click(screen.getByTestId('close'));
+
+		expect(screen.getByTestId('search')).toHaveTextContent(/^$/);
 	});
 
 	it('carries no query in the URL and stages nothing for a static kind', async () => {
@@ -259,7 +269,7 @@ describe('useViewPanel', () => {
 			screen.getByTestId('search').textContent ?? '',
 		);
 		expect(search.get(QueryParams.expandedWidgetId)).toBe('T');
-		expect(search.get(QueryParams.compositeQuery)).toBeNull();
+		expect(deserialize(search)).toBeNull();
 		expect(stagedIds.every((id) => id === undefined)).toBe(true);
 	});
 
