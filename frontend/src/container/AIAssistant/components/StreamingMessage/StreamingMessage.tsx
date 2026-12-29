@@ -1,6 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import cx from 'classnames';
-import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
 import type {
@@ -18,6 +17,7 @@ import { RichCodeBlock } from '../blocks';
 import MarkdownExternalLink from '../MarkdownExternalLink/MarkdownExternalLink';
 import MarkdownTable from '../MarkdownTable/MarkdownTable';
 import ClarificationForm from '../ClarificationForm';
+import TypingText from '../TypingText/TypingText';
 import { COMPACTING_LABEL } from './constants';
 
 import messageStyles from '../MessageBubble/MessageBubble.module.scss';
@@ -159,9 +159,14 @@ export default function StreamingMessage({
 	// streaming reducer pushes new entries into the same array reference
 	// once per tick, so this naturally invalidates as events arrive.
 	const groups = useMemo(() => groupStreamingEvents(events), [events]);
+	const [resumedGroupCount, setResumedGroupCount] = useState(groups.length);
+	// A retry starts the reply over, so nothing in it is resumed.
+	if (groups.length === 0 && resumedGroupCount > 0) {
+		setResumedGroupCount(0);
+	}
 
 	return (
-		<div className={messageClass}>
+		<div className={messageClass} data-testid="streaming-message">
 			<div className={bodyClass}>
 				<div className={cx(messageStyles.bubble, styles.bubble)}>
 					{/* Pre-output indicator — only before any events arrive. */}
@@ -176,20 +181,22 @@ export default function StreamingMessage({
 				    single ActivityGroup; text events render inline between
 				    them. The trailing group is "live" while streaming is
 				    active and not blocked on the user. */}
-					{groups.map((group) => {
+					{groups.map((group, index) => {
 						if (group.kind === 'steering') {
 							return <SteeringMessage key={group.inputId} {...group} />;
 						}
 						if (group.kind === 'text') {
 							return (
-								<ReactMarkdown
+								<TypingText
 									key={group.id}
+									animate={!isWaitingOnUser && index === groups.length - 1}
+									isResumed={index < resumedGroupCount}
 									className={messageStyles.markdown}
 									remarkPlugins={MD_PLUGINS}
 									components={MD_COMPONENTS}
 								>
 									{group.content}
-								</ReactMarkdown>
+								</TypingText>
 							);
 						}
 						const groupIsLive = group.isTrailing && !isWaitingOnUser && !isCompacting;

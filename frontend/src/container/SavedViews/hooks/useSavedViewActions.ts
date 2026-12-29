@@ -19,6 +19,7 @@ import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useGetSavedViewParams } from 'hooks/saveViews/useGetSavedViewParams';
 import { useHandleExplorerTabChange } from 'hooks/useHandleExplorerTabChange';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
+import { clearSerializedParams } from 'lib/compositeQuery/serializer';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { usePreferenceSlice } from 'providers/preferences/context/usePreferenceSlice';
 import {
@@ -131,6 +132,7 @@ export function useSavedViewActions(
 
 		const params = getUnstableCurrentSearchParams();
 		SAVED_VIEW_URL_PARAMS.forEach((param) => params.delete(param));
+		clearSerializedParams(params);
 		safeNavigate(`${pathname}?${params.toString()}`);
 	}, [clearLastUsedView, pathname, safeNavigate]);
 

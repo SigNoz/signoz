@@ -1,7 +1,6 @@
 import { logEventMock } from '__tests__/logEventMock';
 import { safeNavigateMock } from '__tests__/safeNavigateMock';
 import { TelemetryFieldKey } from 'api/v5/v5';
-import { QueryParams } from 'constants/query';
 import {
 	initialFormulaBuilderFormValues,
 	initialQueryAIWithType,
@@ -12,6 +11,7 @@ import { ExplorerActionsSource } from 'container/ExplorerActions/utils';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { getActiveBuilder } from 'lib/query/builderSlot';
 import { rest, server } from 'mocks-server/server';
+import { readCompleteQuery } from 'tests/composite-query';
 import { mockAppNavigate } from 'tests/router-mocks';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
@@ -105,11 +105,7 @@ async function createAlertFrom(
 	expect(navigate).toHaveBeenCalledTimes(1);
 	const [path, search] = (navigate.mock.calls[0][0] as string).split('?');
 	expect(path).toBe(ROUTES.ALERTS_NEW);
-	return JSON.parse(
-		decodeURIComponent(
-			new URLSearchParams(search).get(QueryParams.compositeQuery) ?? '',
-		),
-	) as Query;
+	return readCompleteQuery(new URLSearchParams(search));
 }
 
 function exportedPanel(): { panelKind: string | null; query: Query } {
@@ -117,9 +113,7 @@ function exportedPanel(): { panelKind: string | null; query: Query } {
 	const params = new URLSearchParams(link.split('?')[1]);
 	return {
 		panelKind: params.get('panelKind'),
-		query: JSON.parse(
-			decodeURIComponent(params.get(QueryParams.compositeQuery) ?? ''),
-		) as Query,
+		query: readCompleteQuery(params),
 	};
 }
 

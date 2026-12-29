@@ -1,9 +1,13 @@
 /* eslint-disable sonarjs/cognitive-complexity */
 /* eslint-disable sonarjs/no-identical-functions */
-import { TelemetrytypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	Querybuildertypesv5QueryTypeDTO,
+	TelemetrytypesSourceDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import { convertFiltersToExpression } from 'components/QueryBuilderV2/utils';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
+import { isBucketPanelType } from 'lib/query/bucketPanelTypes';
 import { foldAISlot } from 'lib/query/builderSlot';
 import getStartEndRangeTime from 'lib/getStartEndRangeTime';
 import { parseAggregations } from 'lib/query/aggregationExpression';
@@ -311,6 +315,24 @@ export function createAggregation(
 	return fallback;
 }
 
+// The backend accepts aggregateOver on scalar and time series requests only. Bucket
+// panels are matched by panel type because a saved panel is not always queried with the
+// request type derived here: a histogram is saved as 'distribution' and run as a time series.
+function sendsAggregateOver(
+	queryData: IBuilderQuery,
+	requestType: RequestType,
+	panelType?: PANEL_TYPES,
+): boolean {
+	return (
+		queryData.builderQueryType ===
+			Querybuildertypesv5QueryTypeDTO.builder_ai_query &&
+		Boolean(queryData.aggregateOver) &&
+		requestType !== 'raw' &&
+		requestType !== 'trace' &&
+		!isBucketPanelType(panelType)
+	);
+}
+
 /**
  * Converts query builder data to V5 builder queries
  */
@@ -334,6 +356,9 @@ export function convertBuilderQueriesToV5(
 					spec = {
 						name: queryName,
 						signal: 'traces' as const,
+						...(sendsAggregateOver(queryData, requestType, panelType) && {
+							aggregateOver: queryData.aggregateOver,
+						}),
 						...baseSpec,
 						aggregations: aggregations as TraceAggregation[],
 					};

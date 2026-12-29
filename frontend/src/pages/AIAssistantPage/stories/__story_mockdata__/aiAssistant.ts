@@ -775,8 +775,7 @@ export const replyEvents = ({
 /**
  * One SSE execution, delivered in a single body: msw answers a mocked `fetch`
  * with the whole stream at once, and the reader splits it back into events. The
- * text delta still animates word by word, so a send in a story looks like a
- * send in the app.
+ * reply finishes as it arrives, so its text shows at once instead of typing.
  */
 export const executionEvents = (): string =>
 	toEventStream([
