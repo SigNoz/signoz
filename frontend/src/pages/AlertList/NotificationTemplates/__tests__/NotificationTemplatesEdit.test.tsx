@@ -2,7 +2,7 @@ import { mockCodeMirrorDomApis } from 'components/QueryBuilderV2/QueryV2/__tests
 import ROUTES from 'constants/routes';
 import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
 import { server } from 'mocks-server/server';
-import { render, screen } from 'tests/test-utils';
+import { render, screen, userEvent } from 'tests/test-utils';
 
 import {
 	NOTIFICATION_TEMPLATE_SEEDS,
@@ -13,6 +13,13 @@ import NotificationTemplatesEdit from '../NotificationTemplatesEdit';
 const ERROR_RATE = NOTIFICATION_TEMPLATE_SEEDS.find(
 	({ type }) => type === 'custom',
 ) as (typeof NOTIFICATION_TEMPLATE_SEEDS)[number];
+
+const mockCopy = jest.fn();
+
+jest.mock('react-use', () => ({
+	...jest.requireActual('react-use'),
+	useCopyToClipboard: (): [unknown, jest.Mock] => [null, mockCopy],
+}));
 
 describe('NotificationTemplatesEdit', () => {
 	beforeAll(() => {
@@ -43,6 +50,18 @@ describe('NotificationTemplatesEdit', () => {
 		expect(screen.getByTestId('template-edit-header')).toHaveTextContent(
 			ERROR_RATE.name,
 		);
+	});
+
+	it('copies the template ID from beside the name', async () => {
+		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		render(<NotificationTemplatesEdit />, undefined, {
+			initialRoute: `/alerts/notification-templates/edit/${ERROR_RATE.id}`,
+			routePath: ROUTES.NOTIFICATION_TEMPLATES_EDIT,
+		});
+
+		await user.click(await screen.findByTestId('copy-template-id'));
+
+		expect(mockCopy).toHaveBeenCalledWith(ERROR_RATE.id);
 	});
 
 	it('shows an error when the template does not exist', async () => {
