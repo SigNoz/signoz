@@ -1,18 +1,18 @@
 import { useQueryClient } from 'react-query';
 import { useForm, UseFormReturn } from 'react-hook-form';
+import { toast } from '@signozhq/ui/toast';
 import {
 	invalidateListNotificationTemplates,
 	useCreateNotificationTemplate,
 } from 'api/generated/services/notificationtemplates';
 import type { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
-import { useNotifications } from 'hooks/useNotifications';
 import {
 	templateFormResolver,
 	TemplateFormValues,
 } from 'pages/AlertList/NotificationTemplates/components/TemplateForm/schema';
 import { templateErrorMessage } from 'pages/AlertList/NotificationTemplates/utils';
 
-interface UseSaveAsTemplateResult {
+interface UseSaveAsTemplateReturn {
 	form: UseFormReturn<TemplateFormValues>;
 	onSave: () => Promise<void>;
 	isSaving: boolean;
@@ -23,9 +23,8 @@ export function useSaveAsTemplate(
 	body: string,
 	alertType: RuletypesAlertTypeDTO,
 	onDone: () => void,
-): UseSaveAsTemplateResult {
+): UseSaveAsTemplateReturn {
 	const queryClient = useQueryClient();
-	const { notifications } = useNotifications();
 	const { mutateAsync, isLoading } = useCreateNotificationTemplate();
 
 	const form = useForm<TemplateFormValues>({
@@ -43,15 +42,12 @@ export function useSaveAsTemplate(
 		try {
 			await mutateAsync({ data: values });
 			await invalidateListNotificationTemplates(queryClient);
-			notifications.success({
-				message: 'Success',
-				description: `Template "${values.name}" created`,
-			});
+			toast.success(`Template "${values.name}" created`);
 			onDone();
 		} catch (error) {
-			notifications.error({
-				message: 'Failed to create template',
+			toast.danger('Failed to create template', {
 				description: templateErrorMessage(error),
+				action: { label: 'Close' },
 			});
 		}
 	});

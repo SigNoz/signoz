@@ -18,3 +18,6 @@ export const INTRO_POINTS = [
 	'The notification message is the body every channel receives, rendered for each one.',
 	'Channels no longer carry their own title and body, and summary and description are replaced by the message.',
 ];
+
+export const TEMPLATES_DOCS_URL =
+	'https://signoz.io/docs/setup-alerts-notification/';
