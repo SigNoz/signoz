@@ -16,8 +16,11 @@ import type {
 import {
 	getDurationHeatmapEmptyMessage,
 	getDurationHeatmapQuery,
+	getDurationHeatmapStepSeconds,
 	getHeatmapResults,
 } from '../utils';
+
+const STEP_SECONDS = 60;
 
 function tracesQuery(
 	name: string,
@@ -52,6 +55,7 @@ describe('getDurationHeatmapQuery', () => {
 					limit: 100,
 				}),
 			]),
+			STEP_SECONDS,
 		);
 
 		expect(query?.builder.queryData).toHaveLength(1);
@@ -63,7 +67,7 @@ describe('getDurationHeatmapQuery', () => {
 			orderBy: [],
 			limit: null,
 			stepInterval: 60,
-			bucketOptions: { kind: 'log', spec: { scale: 0 } },
+			bucketOptions: { kind: 'log', spec: { scale: -1 } },
 		});
 		expect(query?.builder.queryFormulas).toStrictEqual([]);
 	});
@@ -71,6 +75,7 @@ describe('getDurationHeatmapQuery', () => {
 	it('uses the enabled query when the others are disabled', () => {
 		const query = getDurationHeatmapQuery(
 			stagedQuery([tracesQuery('A', { disabled: true }), tracesQuery('B')]),
+			STEP_SECONDS,
 		);
 
 		expect(query?.builder.queryData.map((q) => q.queryName)).toStrictEqual(['B']);
@@ -78,13 +83,19 @@ describe('getDurationHeatmapQuery', () => {
 
 	it('returns null when more than one query is enabled', () => {
 		expect(
-			getDurationHeatmapQuery(stagedQuery([tracesQuery('A'), tracesQuery('B')])),
+			getDurationHeatmapQuery(
+				stagedQuery([tracesQuery('A'), tracesQuery('B')]),
+				STEP_SECONDS,
+			),
 		).toBeNull();
 	});
 
 	it('returns null when every query is disabled', () => {
 		expect(
-			getDurationHeatmapQuery(stagedQuery([tracesQuery('A', { disabled: true })])),
+			getDurationHeatmapQuery(
+				stagedQuery([tracesQuery('A', { disabled: true })]),
+				STEP_SECONDS,
+			),
 		).toBeNull();
 	});
 
@@ -94,7 +105,7 @@ describe('getDurationHeatmapQuery', () => {
 			{ ...initialQueryBuilderFormTraceOperatorValues, expression: 'A => B' },
 		];
 
-		expect(getDurationHeatmapQuery(query)).toBeNull();
+		expect(getDurationHeatmapQuery(query, STEP_SECONDS)).toBeNull();
 	});
 
 	it('ignores a trace operator with no expression, as the list does', () => {
@@ -106,13 +117,33 @@ describe('getDurationHeatmapQuery', () => {
 			{ ...initialQueryBuilderFormTraceOperatorValues, expression: ' ' },
 		];
 
-		expect(getDurationHeatmapQuery(query)?.builder.queryData).toHaveLength(1);
+		expect(
+			getDurationHeatmapQuery(query, STEP_SECONDS)?.builder.queryData,
+		).toHaveLength(1);
+	});
+});
+
+describe('getDurationHeatmapStepSeconds', () => {
+	it.each([
+		['5 minutes', 5 * 60, 5],
+		['15 minutes', 15 * 60, 10],
+		['1 hour', 60 * 60, 30],
+		['6 hours', 6 * 60 * 60, 180],
+		['1 day', 24 * 60 * 60, 900],
+		['7 days', 7 * 24 * 60 * 60, 7200],
+		['30 days', 30 * 24 * 60 * 60, 21600],
+		['1 year', 365 * 24 * 60 * 60, 86400],
+	])('keeps %s to about 120 columns', (_range, rangeSeconds, step) => {
+		expect(getDurationHeatmapStepSeconds(rangeSeconds)).toBe(step);
 	});
 });
 
 describe('getDurationHeatmapQuery in the request payload', () => {
-	it('sends duration buckets on one-minute columns', () => {
-		const query = getDurationHeatmapQuery(stagedQuery([tracesQuery('A')]));
+	it('sends duration buckets on the given column width', () => {
+		const query = getDurationHeatmapQuery(
+			stagedQuery([tracesQuery('A')]),
+			STEP_SECONDS,
+		);
 		if (!query) {
 			throw new Error('expected a heatmap query');
 		}
@@ -130,7 +161,7 @@ describe('getDurationHeatmapQuery in the request payload', () => {
 		expect(queryPayload.compositeQuery.queries[0].spec).toMatchObject({
 			signal: 'traces',
 			stepInterval: 60,
-			bucketOptions: { kind: 'log', spec: { scale: 0 } },
+			bucketOptions: { kind: 'log', spec: { scale: -1 } },
 			aggregations: [{ expression: 'duration_nano' }],
 		});
 	});

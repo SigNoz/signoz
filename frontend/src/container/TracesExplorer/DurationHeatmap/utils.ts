@@ -15,7 +15,8 @@ import type {
 import {
 	DURATION_FIELD,
 	DURATION_HEATMAP_BUCKET_OPTIONS,
-	DURATION_HEATMAP_STEP_SECONDS,
+	DURATION_HEATMAP_STEP_LADDER_SECONDS,
+	DURATION_HEATMAP_TARGET_COLUMNS,
 } from './constants';
 
 function getEnabledQueries(query: Query): IBuilderQuery[] {
@@ -52,6 +53,7 @@ export function getDurationHeatmapEmptyMessage(
  */
 export function getDurationHeatmapQuery(
 	stagedQuery: Query | null,
+	stepSeconds: number,
 ): Query | null {
 	if (!stagedQuery || hasTraceOperator(stagedQuery)) {
 		return null;
@@ -78,7 +80,7 @@ export function getDurationHeatmapQuery(
 					selectColumns: [],
 					limit: null,
 					legend: '',
-					stepInterval: DURATION_HEATMAP_STEP_SECONDS,
+					stepInterval: stepSeconds,
 					bucketOptions: DURATION_HEATMAP_BUCKET_OPTIONS,
 				},
 			],
@@ -86,6 +88,20 @@ export function getDurationHeatmapQuery(
 			queryTraceOperator: [],
 		},
 	};
+}
+
+/**
+ * The smallest ladder step that keeps the range to about the target column
+ * count. Always above the backend's floor of range / 1500, so it is never clamped.
+ */
+export function getDurationHeatmapStepSeconds(rangeSeconds: number): number {
+	const idealStep = rangeSeconds / DURATION_HEATMAP_TARGET_COLUMNS;
+	return (
+		DURATION_HEATMAP_STEP_LADDER_SECONDS.find((step) => step >= idealStep) ??
+		DURATION_HEATMAP_STEP_LADDER_SECONDS[
+			DURATION_HEATMAP_STEP_LADDER_SECONDS.length - 1
+		]
+	);
 }
 
 type QueryRangeResult =

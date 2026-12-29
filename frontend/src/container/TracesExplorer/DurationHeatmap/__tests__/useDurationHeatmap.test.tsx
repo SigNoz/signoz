@@ -58,20 +58,24 @@ const HEATMAP_RESPONSE: QueryRangeV5200 = {
 function renderDurationHeatmap({
 	stagedQuery = initialQueriesMap.traces,
 	isTimeRangeLoading = false,
+	rangeSeconds,
 }: {
 	stagedQuery?: Query | null;
 	isTimeRangeLoading?: boolean;
+	rangeSeconds?: number;
 } = {}): ReturnType<typeof renderHook<UseDurationHeatmapReturn, unknown>> {
+	const { globalTime } = store.getState();
+	const minTime =
+		rangeSeconds === undefined
+			? globalTime.minTime
+			: globalTime.maxTime - rangeSeconds * 1e9;
 	return renderHook(() => useDurationHeatmap(), {
 		wrapper: function Wrapper({ children }: { children: ReactNode }) {
 			return (
 				<AllTheProviders
 					queryBuilderOverrides={{ stagedQuery, isEnabledQuery: true }}
 					reduxState={{
-						globalTime: {
-							...store.getState().globalTime,
-							loading: isTimeRangeLoading,
-						},
+						globalTime: { ...globalTime, minTime, loading: isTimeRangeLoading },
 					}}
 				>
 					{children}
@@ -130,6 +134,23 @@ describe('useDurationHeatmap', () => {
 		expect({ start: requests[0].start, end: requests[0].end }).toStrictEqual({
 			start: Math.floor(minTime / 1e9) * 1000,
 			end: Math.floor(maxTime / 1e9) * 1000,
+		});
+	});
+
+	it('picks the column width from the time range', async () => {
+		const requests: QueryRangeRequestV5[] = [];
+		server.use(
+			rest.post(QUERY_RANGE_URL, async (req, res, ctx) => {
+				requests.push(await req.json<QueryRangeRequestV5>());
+				return res(ctx.status(200), ctx.json(HEATMAP_RESPONSE));
+			}),
+		);
+
+		renderDurationHeatmap({ rangeSeconds: 6 * 60 * 60 });
+
+		await waitFor(() => expect(requests).toHaveLength(1));
+		expect(requests[0].compositeQuery.queries[0]).toMatchObject({
+			spec: { stepInterval: 180 },
 		});
 	});
 

@@ -11,23 +11,34 @@ import {
 } from 'lib/visualization/charts/Heatmap/prepareHeatmapData';
 
 import type { AppState } from 'store/reducers';
+import type { GlobalReducer } from 'types/reducer/globalTime';
+import { NANO_SECOND_MULTIPLIER } from 'store/globalTime/utils';
 
 import type { UseDurationHeatmapReturn } from './types';
 import {
 	getDurationHeatmapQuery,
+	getDurationHeatmapStepSeconds,
 	getHeatmapResults,
 	getDurationHeatmapEmptyMessage,
 } from './utils';
 
 export function useDurationHeatmap(): UseDurationHeatmapReturn {
 	const { stagedQuery } = useQueryBuilder();
-	const isTimeRangeLoading = useSelector<AppState, boolean>(
-		(state) => state.globalTime.loading,
-	);
+	const {
+		loading: isTimeRangeLoading,
+		minTime,
+		maxTime,
+	} = useSelector<AppState, GlobalReducer>((state) => state.globalTime);
 
 	const query = useMemo(
-		() => getDurationHeatmapQuery(stagedQuery),
-		[stagedQuery],
+		() =>
+			getDurationHeatmapQuery(
+				stagedQuery,
+				getDurationHeatmapStepSeconds(
+					(maxTime - minTime) / NANO_SECOND_MULTIPLIER / MS_PER_SECOND,
+				),
+			),
+		[stagedQuery, minTime, maxTime],
 	);
 
 	const { data, isLoading, isError } = useGetExplorerQueryRange(
