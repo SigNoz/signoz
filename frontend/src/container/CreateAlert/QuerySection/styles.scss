@@ -66,22 +66,8 @@
 	}
 
 	.y-axis-unit-selector-component {
+		width: 220px;
 		margin-top: 16px;
-
-		.ant-select {
-			.ant-select-selector {
-				border: 1px solid var(--l1-border);
-				background: var(--l2-background);
-
-				&:hover {
-					border-color: var(--l1-border);
-				}
-
-				&:focus {
-					border-color: var(--l1-border);
-				}
-			}
-		}
 	}
 
 	.chart-preview-container {

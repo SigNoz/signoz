@@ -46,6 +46,8 @@ export type TableColumnDef<
 	id: string;
 	header: string | (() => ReactNode);
 	cell: (context: TableCellContext<TData, TValue>) => ReactNode;
+	/** Rendered in the header before the column menu, e.g. a `ColumnHeaderFilter`. */
+	headerFilter?: () => ReactNode;
 	accessorKey?: TKey;
 	accessorFn?: (row: TData) => TValue;
 	pin?: 'left' | 'right';

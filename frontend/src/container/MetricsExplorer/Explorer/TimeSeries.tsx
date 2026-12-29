@@ -167,7 +167,7 @@ function TimeSeries({
 		[showOneChartPerQuery, queries],
 	);
 
-	const onUnitChangeHandler = (value: string): void => {
+	const onUnitChangeHandler = (value: string | undefined): void => {
 		setYAxisUnit(value);
 	};
 

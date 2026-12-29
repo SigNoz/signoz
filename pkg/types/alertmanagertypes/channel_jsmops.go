@@ -1,6 +1,8 @@
 package alertmanagertypes
 
 import (
+	"context"
+
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/prometheus/alertmanager/config"
@@ -37,6 +39,10 @@ func (c ChannelJSMOpsConfig) Validate() error {
 		return errors.NewInvalidInputf(ErrCodeAlertmanagerChannelInvalid, "config.spec.apiKey is required for a jsmops channel")
 	}
 
+	return nil
+}
+
+func (c ChannelJSMOpsConfig) ErrIfEgressInvalid(context.Context, func(context.Context, string) error) error {
 	return nil
 }
 

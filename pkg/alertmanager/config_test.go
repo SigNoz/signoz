@@ -38,6 +38,7 @@ func TestNewWithEnvProvider(t *testing.T) {
 	t.Setenv("SIGNOZ_ALERTMANAGER_SIGNOZ_ROUTE_REPEAT__INTERVAL", "5m")
 	t.Setenv("SIGNOZ_ALERTMANAGER_SIGNOZ_EXTERNAL__URL", "https://example.com/test")
 	t.Setenv("SIGNOZ_ALERTMANAGER_SIGNOZ_GLOBAL_RESOLVE__TIMEOUT", "10s")
+	t.Setenv("SIGNOZ_ALERTMANAGER_SIGNOZ_GLOBAL_HTTP__CONFIG_FOLLOW__REDIRECTS", "true")
 
 	conf, err := config.New(
 		context.Background(),
@@ -59,6 +60,7 @@ func TestNewWithEnvProvider(t *testing.T) {
 
 	def := NewConfigFactory().New().(Config)
 	def.Signoz.Global.ResolveTimeout = model.Duration(10 * time.Second)
+	def.Signoz.Global.HTTPConfig.FollowRedirects = true
 	def.Signoz.Route.RepeatInterval = 5 * time.Minute
 	def.Signoz.ExternalURL = &url.URL{
 		Scheme: "https",

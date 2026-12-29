@@ -17,6 +17,7 @@ import {
 } from 'container/LogDetailedView/InfraMetrics/constants';
 import { FontSize } from 'container/OptionsMenu/types';
 import { QuickFilterManagePermissions } from 'lib/authz/hooks/useAuthZ/permissions/quick-filter.permissions';
+import type { UPlotHostElement } from 'lib/uPlotV2/components/UPlotChart/utils';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { grantsAll } from '@/storybook/access/access';
@@ -144,6 +145,24 @@ export const openLogDetailsMenu = async ({
 	await openFirstLog(canvasElement);
 	await userEvent.click(await screen.findByTestId('log-details-header-menu'));
 	await screen.findByText('Copy link to log');
+};
+
+/** uPlot draws the axis on a canvas, so the scale is read from the live plot. */
+export const frequencyChartStartsAtZero = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!args.frequencyChart || !hasLogRows(args)) {
+		return;
+	}
+
+	await waitFor(async () => {
+		const chart = within(canvasElement).getByTestId<UPlotHostElement>(
+			'logs-frequency-chart',
+		);
+
+		await expect(chart.__uplot?.scales.y.min).toBe(0);
+	}, untilLoaded);
 };
 
 /** The format options sit in the list view's toolbar. */

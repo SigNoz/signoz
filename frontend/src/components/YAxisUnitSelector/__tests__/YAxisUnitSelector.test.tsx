@@ -6,9 +6,15 @@ import YAxisUnitSelector from '../YAxisUnitSelector';
 
 describe('YAxisUnitSelector', () => {
 	const mockOnChange = jest.fn();
-	// antd injects its `pointer-events` styles via cssinjs in jsdom, but the SCSS
-	// overrides aren't loaded — skip the pointer-events check so hovers/clicks register.
 	let user: ReturnType<typeof userEvent.setup>;
+
+	// jsdom drops a click on a Combobox row: search the label and press Enter.
+	const pick = async (label: string): Promise<void> => {
+		await user.click(screen.getByTestId('unit'));
+		await user.click(await screen.findByTestId('unit-search'));
+		await user.paste(label);
+		await user.keyboard('{Enter}');
+	};
 
 	beforeEach(() => {
 		mockOnChange.mockClear();
@@ -21,6 +27,7 @@ describe('YAxisUnitSelector', () => {
 				value=""
 				onChange={mockOnChange}
 				source={YAxisSource.ALERTS}
+				data-testid="unit"
 			/>,
 		);
 		expect(screen.getByText('Please select a unit')).toBeInTheDocument();
@@ -33,6 +40,7 @@ describe('YAxisUnitSelector', () => {
 				onChange={mockOnChange}
 				placeholder="Custom placeholder"
 				source={YAxisSource.ALERTS}
+				data-testid="unit"
 			/>,
 		);
 		expect(screen.queryByText('Custom placeholder')).toBeInTheDocument();
@@ -44,18 +52,13 @@ describe('YAxisUnitSelector', () => {
 				value=""
 				onChange={mockOnChange}
 				source={YAxisSource.ALERTS}
+				data-testid="unit"
 			/>,
 		);
-		const select = screen.getByRole('combobox');
 
-		await user.click(select);
-		await user.click(screen.getByText('Bytes (B)'));
+		await pick('Bytes (B)');
 
-		expect(mockOnChange).toHaveBeenCalledWith('By', {
-			children: 'Bytes (B)',
-			key: 'By',
-			value: 'By',
-		});
+		expect(mockOnChange).toHaveBeenCalledWith('By');
 	});
 
 	it('filters options based on search input', async () => {
@@ -64,14 +67,15 @@ describe('YAxisUnitSelector', () => {
 				value=""
 				onChange={mockOnChange}
 				source={YAxisSource.ALERTS}
+				data-testid="unit"
 			/>,
 		);
-		const select = screen.getByRole('combobox');
 
-		await user.click(select);
-		await user.type(select, 'bytes/sec');
+		await user.click(screen.getByTestId('unit'));
+		await user.type(await screen.findByTestId('unit-search'), 'bytes/sec');
 
 		expect(screen.getByText('Bytes/sec')).toBeInTheDocument();
+		expect(screen.queryByText('Seconds (s)')).not.toBeInTheDocument();
 	});
 
 	it('shows all categories and their units', async () => {
@@ -80,10 +84,11 @@ describe('YAxisUnitSelector', () => {
 				value=""
 				onChange={mockOnChange}
 				source={YAxisSource.ALERTS}
+				data-testid="unit"
 			/>,
 		);
 
-		await user.click(screen.getByRole('combobox'));
+		await user.click(screen.getByTestId('unit'));
 
 		// Check for category headers
 		expect(screen.getByText('Data')).toBeInTheDocument();
@@ -98,6 +103,7 @@ describe('YAxisUnitSelector', () => {
 		render(
 			<YAxisUnitSelector
 				source={YAxisSource.ALERTS}
+				data-testid="unit"
 				value="By"
 				onChange={mockOnChange}
 				initialValue="s"
@@ -117,6 +123,7 @@ describe('YAxisUnitSelector', () => {
 		render(
 			<YAxisUnitSelector
 				source={YAxisSource.ALERTS}
+				data-testid="unit"
 				value="s"
 				onChange={mockOnChange}
 				initialValue="s"
@@ -144,11 +151,12 @@ describe('YAxisUnitSelector', () => {
 				value=""
 				onChange={mockOnChange}
 				source={YAxisSource.ALERTS}
+				data-testid="unit"
 				categoriesOverride={customCategories}
 			/>,
 		);
 
-		await user.click(screen.getByRole('combobox'));
+		await user.click(screen.getByTestId('unit'));
 
 		expect(screen.getByText('Custom Bytes (B)')).toBeInTheDocument();
 		expect(screen.queryByText('Bytes (B)')).not.toBeInTheDocument();

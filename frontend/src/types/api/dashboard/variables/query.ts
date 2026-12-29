@@ -13,7 +13,3 @@ export type Props = {
 	query: string;
 	variables: PayloadVariables;
 };
-
-export type VariableResponseProps = {
-	variableValues: string[] | number[];
-};

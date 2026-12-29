@@ -44,5 +44,5 @@ func (c Config) Validate() error {
 		return errors.Newf(errors.TypeInvalidInput, errors.CodeInvalidInput, "provider must be one of [%s], got %s", strings.Join([]string{"signoz"}, ", "), c.Provider)
 	}
 
-	return nil
+	return c.Signoz.Validate()
 }

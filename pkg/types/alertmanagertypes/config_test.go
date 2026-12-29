@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/prometheus/alertmanager/config"
+	commoncfg "github.com/prometheus/common/config"
 	"github.com/prometheus/common/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -326,6 +327,41 @@ func TestSetGlobalConfigPreservesSMTPRequireTLS(t *testing.T) {
 			err := c.SetGlobalConfig(global)
 			require.NoError(t, err)
 			assert.Equal(t, tt.expect, c.alertmanagerConfig.Global.SMTPRequireTLS)
+		})
+	}
+}
+
+func TestNewDefaultConfigPreservesHTTPConfig(t *testing.T) {
+	testCases := []struct {
+		name               string
+		httpConfig         *commoncfg.HTTPClientConfig
+		expectedHTTPConfig *commoncfg.HTTPClientConfig
+	}{
+		{
+			name:               "Unset",
+			httpConfig:         nil,
+			expectedHTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: false, EnableHTTP2: true},
+		},
+		{
+			name:               "FollowRedirectsFalse",
+			httpConfig:         &commoncfg.HTTPClientConfig{FollowRedirects: false, EnableHTTP2: true},
+			expectedHTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: false, EnableHTTP2: true},
+		},
+		{
+			name:               "FollowRedirectsTrue",
+			httpConfig:         &commoncfg.HTTPClientConfig{FollowRedirects: true, EnableHTTP2: true},
+			expectedHTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: true, EnableHTTP2: true},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			cfg, err := NewDefaultConfig(GlobalConfig{HTTPConfig: testCase.httpConfig}, RouteConfig{GroupInterval: time.Minute, GroupWait: time.Minute, RepeatInterval: time.Minute}, "1")
+			require.NoError(t, err)
+			assert.Equal(t, testCase.expectedHTTPConfig, cfg.alertmanagerConfig.Global.HTTPConfig)
+
+			require.NoError(t, cfg.SetGlobalConfig(GlobalConfig{HTTPConfig: testCase.httpConfig}))
+			assert.Equal(t, testCase.expectedHTTPConfig, cfg.alertmanagerConfig.Global.HTTPConfig)
 		})
 	}
 }

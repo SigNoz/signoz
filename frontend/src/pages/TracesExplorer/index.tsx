@@ -11,6 +11,7 @@ import { QuickFiltersSource } from 'components/QuickFilters/types';
 import WarningPopover from 'components/WarningPopover/WarningPopover';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
+import { useExplorerAssistantContext } from 'container/AIAssistant/pageContext/hooks/useExplorerAssistantContext';
 import { usePageActions } from 'container/AIAssistant/pageActions/usePageActions';
 import ExplorerActions from 'container/ExplorerActions/ExplorerActions';
 import {
@@ -73,6 +74,7 @@ function TracesExplorer(): JSX.Element {
 		handleSetQueryData,
 		redirectWithQueryBuilderData,
 	} = useQueryBuilder();
+	useExplorerAssistantContext(SavedviewtypesSourceDTO.traces);
 
 	const isAIAssistantEnabled = useIsAIAssistantEnabled();
 

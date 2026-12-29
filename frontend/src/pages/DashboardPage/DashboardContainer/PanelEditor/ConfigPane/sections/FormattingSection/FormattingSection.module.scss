@@ -1,12 +1,3 @@
-.unitSelector {
-	:global(.ant-select) {
-		width: 100%;
-	}
-	:global(.ant-select-selector) {
-		border-color: var(--l2-border) !important;
-	}
-}
-
 .preview {
 	display: flex;
 	align-items: baseline;
@@ -32,10 +23,6 @@
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
-
-	:global(.ant-select) {
-		width: 100%;
-	}
 }
 
 .columnField {

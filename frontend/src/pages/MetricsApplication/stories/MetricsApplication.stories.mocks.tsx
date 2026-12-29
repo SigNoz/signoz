@@ -23,7 +23,6 @@ import {
 	apDexSettingsResponse,
 	METRICS_APPLICATION_TABS,
 	METRICS_LABEL_VALUES,
-	metricMetaResponse,
 	SERVICE_MODES,
 	SERVICE_NAME,
 	TOP_OPERATION_MAX,
@@ -116,8 +115,8 @@ export const metricsApplicationMocks = defineStoryMocks({
 				'http://localhost/api/v2/service/entry_point_operations',
 				response.json(() => topOperationsResponse(values.operations, true)),
 			),
-			// The apdex settings and the histogram buckets are what the apdex widget
-			// reads its threshold off, so they answer while the graphs hang or fail.
+			// The apdex settings keep the widget's threshold available while the graphs
+			// hang or fail.
 			rest.get('http://localhost/api/v1/settings/apdex', (req, res, ctx) =>
 				res(
 					ctx.json(
@@ -130,10 +129,6 @@ export const metricsApplicationMocks = defineStoryMocks({
 			),
 			rest.post('http://localhost/api/v1/settings/apdex', (_req, res, ctx) =>
 				res(ctx.json({ data: 'ok' })),
-			),
-			rest.get(
-				'http://localhost/api/v4/metric/metric_metadata',
-				(_req, res, ctx) => res(ctx.json(metricMetaResponse())),
 			),
 			rest.get(
 				'http://localhost/api/v1/fields/keys',

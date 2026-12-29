@@ -18,21 +18,6 @@ type Source struct {
 	valuer.String
 }
 
-func (enum *Source) UnmarshalJSON(data []byte) error {
-	var str string
-	if err := json.Unmarshal(data, &str); err != nil {
-		return err
-	}
-
-	source, err := NewSource(str)
-	if err != nil {
-		return err
-	}
-
-	*enum = source
-	return nil
-}
-
 var (
 	SourceTraces          = Source{valuer.NewString("traces")}
 	SourceLogs            = Source{valuer.NewString("logs")}

@@ -279,7 +279,8 @@ func (m *storage) resolveColumnExprs(
 				exprs = append(exprs, expr)
 				existExprs = append(existExprs, existExpr)
 			default:
-				return nil, nil, nil, errors.NewInternalf(errors.CodeInternal, "only resource, scope and attribute context fields are supported for json columns, got %s", key.FieldContext.String)
+				return nil, nil, nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "`%s` is a map of keys and cannot be used as a field", key.Name).
+					WithSuggestions("use one of its keys with a context prefix, for example `attribute.http.route`, `resource.service.name`, or `scope.name`", "leave `selectFields` empty to return every key of each span")
 			}
 		case schema.ColumnTypeEnumString,
 			schema.ColumnTypeEnumUInt64,
@@ -459,7 +460,7 @@ func absentReads(q qbtypes.QueryInfo, key *telemetrytypes.TelemetryFieldKey, col
 // group by, order by, and aggregation cast.
 func (m *storage) Read(ctx context.Context, q qbtypes.QueryInfo, key *telemetrytypes.TelemetryFieldKey) (qbtypes.Read, error) {
 	if isSpanSearchScopeField(key.Name) {
-		return qbtypes.Read{SQL: key.Name, Presence: "true", Absence: "false", WhenAbsent: qbtypes.AlwaysPresent}, nil
+		return qbtypes.Read{SQL: key.Name, Presence: "true", Absence: "false", WhenAbsent: qbtypes.AlwaysPresent, FilterOnly: true}, nil
 	}
 	exprs, existExprs, columns, err := m.resolveColumnExprs(ctx, q, key)
 	if err != nil {

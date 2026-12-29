@@ -2,7 +2,8 @@ import { YAxisCategoryNames } from './constants';
 
 export interface YAxisUnitSelectorProps {
 	value: string | undefined;
-	onChange: (value: UniversalYAxisUnit) => void;
+	/** `undefined` when the user clears the unit. */
+	onChange: (value: UniversalYAxisUnit | undefined) => void;
 	placeholder?: string;
 	loading?: boolean;
 	disabled?: boolean;

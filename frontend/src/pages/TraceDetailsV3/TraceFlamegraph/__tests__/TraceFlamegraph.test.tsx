@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import useGetTraceFlamegraphV3 from 'hooks/trace/useGetTraceFlamegraphV3';
-import { AllTheProviders } from 'tests/test-utils';
+import { AllTheProviders, screen } from 'tests/test-utils';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
 
 import { FLAMEGRAPH_SPAN_LIMIT } from '../constants';
@@ -103,5 +103,52 @@ describe('TraceFlamegraph - selectedSpanId pass-through', () => {
 		expect(mockUseGetTraceFlamegraph).toHaveBeenLastCalledWith(
 			expect.objectContaining({ selectedSpanId: undefined }),
 		);
+	});
+});
+
+describe('TraceFlamegraph - before the first response', () => {
+	const unansweredResult = (
+		error: Error | null,
+	): ReturnType<typeof useGetTraceFlamegraphV3> =>
+		({ data: undefined, isFetching: false, error }) as ReturnType<
+			typeof useGetTraceFlamegraphV3
+		>;
+
+	const renderWithFallback = (): void => {
+		render(
+			<AllTheProviders>
+				<TraceFlamegraph
+					filteredSpanIds={[]}
+					isFilterActive={false}
+					selectedSpan={undefined}
+					totalSpansCount={10}
+					loadingFallback={<div data-testid="flamegraph-fallback" />}
+				/>
+			</AllTheProviders>,
+		);
+	};
+
+	beforeEach(() => {
+		mockUseGetTraceFlamegraph.mockReset();
+	});
+
+	it('shows its loader while the query has not answered yet', () => {
+		mockUseGetTraceFlamegraph.mockReturnValue(unansweredResult(null));
+
+		renderWithFallback();
+
+		expect(screen.getByTestId('flamegraph-fallback')).toBeInTheDocument();
+		expect(screen.queryByTestId('flamegraph-canvas')).not.toBeInTheDocument();
+	});
+
+	it('shows the error when the query fails before any data', () => {
+		mockUseGetTraceFlamegraph.mockReturnValue(
+			unansweredResult(new Error('Request failed with status code 500')),
+		);
+
+		renderWithFallback();
+
+		expect(screen.getByTestId('trace-waterfall-error')).toBeInTheDocument();
+		expect(screen.queryByTestId('flamegraph-fallback')).not.toBeInTheDocument();
 	});
 });

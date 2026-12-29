@@ -7,6 +7,7 @@ import cx from 'classnames';
 import RolesSelect from 'components/RolesSelect/RolesSelect';
 
 import styles from './InviteMembers.module.scss';
+import InviteResultsCallout from './InviteResultsCallout';
 import { InviteMembersProps } from './types';
 import { useInviteMembers } from './useInviteMembers';
 
@@ -37,9 +38,10 @@ function InviteMembers({
 		submit,
 		touchedRows,
 		failedResults,
-		successResults,
+		allInvitedEmails,
 	} = useInviteMembers({
 		initialRowCount,
+		minRows,
 		onSuccess,
 		onPartialSuccess,
 		onAllFailed,
@@ -61,7 +63,6 @@ function InviteMembers({
 	const hasValidationErrors = hasInvalidEmails || hasInvalidRoles;
 	const hasResults = inviteResults !== null;
 	const hasFailures = failedResults.length > 0;
-	const hasSuccesses = successResults.length > 0;
 
 	return (
 		<div
@@ -186,77 +187,23 @@ function InviteMembers({
 			)}
 
 			{hasResults && hasFailures && (
-				<div className={styles.callout}>
-					<Callout
-						color="danger"
-						size="sm"
-						icon={<CircleAlert />}
-						testId="invite-api-error"
-					>
-						<div className={styles.results}>
-							{hasSuccesses && (
-								<Typography
-									variant="paragraph"
-									size="small"
-									weight="regular"
-									color="inherit"
-									as="span"
-									textOverflow="wrap"
-								>
-									{successResults.length} invite(s) sent successfully.
-								</Typography>
-							)}
-							<Typography
-								variant="paragraph"
-								size="small"
-								weight="regular"
-								color="inherit"
-								as="span"
-								textOverflow="wrap"
-							>
-								{failedResults.length} invite(s) failed:
-							</Typography>
-							<ul className={styles.resultsList}>
-								{failedResults.map((result) => (
-									<li key={result.email}>
-										<Typography
-											variant="paragraph"
-											size="small"
-											weight="regular"
-											color="inherit"
-											as="span"
-											textOverflow="wrap"
-										>
-											{result.email}: {result.error}
-										</Typography>
-									</li>
-								))}
-							</ul>
-						</div>
-					</Callout>
-				</div>
+				<InviteResultsCallout
+					color="danger"
+					icon={<CircleAlert />}
+					testId="invite-api-error"
+					title={`${failedResults.length} invite(s) failed:`}
+					items={failedResults}
+				/>
 			)}
 
-			{hasResults && !hasFailures && hasSuccesses && (
-				<div className={styles.callout}>
-					<Callout
-						color="success"
-						size="sm"
-						icon={<SolidCheckCircle2 />}
-						testId="invite-success"
-					>
-						<Typography
-							variant="paragraph"
-							size="small"
-							weight="regular"
-							color="inherit"
-							as="span"
-							textOverflow="wrap"
-						>
-							{successResults.length} invite(s) sent successfully!
-						</Typography>
-					</Callout>
-				</div>
+			{allInvitedEmails.length > 0 && (
+				<InviteResultsCallout
+					color="success"
+					icon={<SolidCheckCircle2 />}
+					testId="invite-success"
+					title={`${allInvitedEmails.length} invite(s) sent successfully:`}
+					items={allInvitedEmails.map((email) => ({ email }))}
+				/>
 			)}
 
 			{renderFooter?.({

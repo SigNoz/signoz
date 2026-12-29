@@ -1,10 +1,13 @@
+import { ErrorCodeDTO } from '@signozhq/noz-client';
 import { setAIBackendUrl } from 'api/AIAPIInstance';
 import {
 	BulkToolPolicyActionDTO,
+	ConnectorAuthModeDTO,
 	ConnectorToolPolicyDTO,
 	type UpdateConnectionRequestDTO,
 } from 'api/ai-assistant/connectors.types';
-import { rest, server } from 'mocks-server/server';
+import { createErrorResponse, rest, server } from 'mocks-server/server';
+import { logEventMock } from '__tests__/logEventMock';
 import { holdResponse } from 'tests/holdResponse';
 import {
 	NO_DELAY_USER_EVENT,
@@ -15,6 +18,7 @@ import {
 } from 'tests/test-utils';
 
 import ConnectionDetailDrawer from '../components/ConnectionDetailDrawer/ConnectionDetailDrawer';
+import { AIConnectorEvents } from '../events';
 import {
 	AI_BACKEND_URL,
 	CATALOG_BY_KEY,
@@ -23,6 +27,7 @@ import {
 	EXISTING_DETAIL,
 	IF_MATCH_GENERATION,
 	connectorReadHandlers,
+	eventCalls,
 } from './fixtures';
 
 function renderDrawer(initialRoute = '/settings/ai-connectors'): void {
@@ -100,6 +105,162 @@ describe('ConnectionDetailDrawer', () => {
 		);
 	});
 
+	it('logs a single tool policy change', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		recordPatch();
+
+		renderDrawer();
+
+		await user.click(await screen.findByTestId('tool-policy-create_monitor-off'));
+
+		await waitFor(() =>
+			expect(eventCalls(AIConnectorEvents.Updated)).toStrictEqual([
+				[
+					AIConnectorEvents.Updated,
+					{
+						connectorKey: 'datadog',
+						connectionId: CONNECTION_ID,
+						action: 'set_tool_policy',
+						toolName: 'create_monitor',
+						policy: ConnectorToolPolicyDTO.off,
+					},
+				],
+			]),
+		);
+	});
+
+	it('logs pausing the connector', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		recordPatch();
+
+		renderDrawer();
+
+		await user.click(await screen.findByTestId('drawer-enabled-switch'));
+
+		await waitFor(() =>
+			expect(eventCalls(AIConnectorEvents.Updated)).toStrictEqual([
+				[
+					AIConnectorEvents.Updated,
+					{
+						connectorKey: 'datadog',
+						connectionId: CONNECTION_ID,
+						action: 'pause',
+					},
+				],
+			]),
+		);
+	});
+
+	it('does not log an update when the save fails', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onDetailFetch = jest.fn() as jest.MockedFunction<() => void>;
+		server.use(
+			rest.get(CONNECTION_URL, (_req, res, ctx) => {
+				onDetailFetch();
+				return res(ctx.json(EXISTING_DETAIL));
+			}),
+			rest.patch(
+				CONNECTION_URL,
+				createErrorResponse(
+					409,
+					ErrorCodeDTO.connector_generation_conflict,
+					'stale',
+				),
+			),
+		);
+
+		renderDrawer();
+
+		await user.click(await screen.findByTestId('drawer-enabled-switch'));
+
+		// A generation conflict refetches the detail once the failed save settles.
+		await waitFor(() => expect(onDetailFetch).toHaveBeenCalledTimes(2));
+		expect(eventCalls(AIConnectorEvents.Updated)).toHaveLength(0);
+	});
+
+	it('logs a credential rotation without the credential values', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		recordPatch();
+
+		renderDrawer();
+
+		await user.click(await screen.findByTestId('rotate-credentials-toggle'));
+		await user.click(await screen.findByTestId('rotate-cred-api_key-field'));
+		await user.paste('new-api-key');
+		await user.click(screen.getByTestId('rotate-cred-app_key-field'));
+		await user.paste('new-app-key');
+		await user.click(screen.getByTestId('rotate-credentials-submit'));
+
+		await waitFor(() =>
+			expect(eventCalls(AIConnectorEvents.Updated)).toStrictEqual([
+				[
+					AIConnectorEvents.Updated,
+					{
+						connectorKey: 'datadog',
+						connectionId: CONNECTION_ID,
+						action: 'rotate_credentials',
+						authMode: ConnectorAuthModeDTO.api_app_key,
+					},
+				],
+			]),
+		);
+		expect(JSON.stringify(logEventMock.mock.calls)).not.toMatch(
+			/new-api-key|new-app-key/,
+		);
+	});
+
+	it('logs a saved routing note without its text', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		recordPatch();
+
+		renderDrawer();
+
+		await user.clear(
+			await screen.findByTestId('drawer-routing-note-input-field'),
+		);
+		await user.paste('Only for billing-team monitors');
+		await user.click(await screen.findByTestId('drawer-save-note-button'));
+
+		await waitFor(() =>
+			expect(eventCalls(AIConnectorEvents.Updated)).toStrictEqual([
+				[
+					AIConnectorEvents.Updated,
+					{
+						connectorKey: 'datadog',
+						connectionId: CONNECTION_ID,
+						action: 'save_routing_note',
+					},
+				],
+			]),
+		);
+		expect(JSON.stringify(logEventMock.mock.calls)).not.toMatch(/billing-team/);
+	});
+
+	it('logs a cleared routing note', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		recordPatch();
+
+		renderDrawer();
+
+		await user.clear(
+			await screen.findByTestId('drawer-routing-note-input-field'),
+		);
+		await user.click(await screen.findByTestId('drawer-save-note-button'));
+
+		await waitFor(() =>
+			expect(eventCalls(AIConnectorEvents.Updated)).toStrictEqual([
+				[
+					AIConnectorEvents.Updated,
+					{
+						connectorKey: 'datadog',
+						connectionId: CONNECTION_ID,
+						action: 'clear_routing_note',
+					},
+				],
+			]),
+		);
+	});
+
 	it('applies a bulk policy action from the Bulk actions menu', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onPatch = recordPatch();
@@ -114,6 +275,30 @@ describe('ConnectionDetailDrawer', () => {
 				{ bulkToolPolicy: BulkToolPolicyActionDTO.auto_read_only },
 				IF_MATCH_GENERATION,
 			),
+		);
+	});
+
+	it('logs a bulk policy action', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		recordPatch();
+
+		renderDrawer();
+
+		await user.click(await screen.findByTestId('bulk-policy-menu'));
+		await user.click(await screen.findByTestId('bulk-policy-auto_read_only'));
+
+		await waitFor(() =>
+			expect(eventCalls(AIConnectorEvents.Updated)).toStrictEqual([
+				[
+					AIConnectorEvents.Updated,
+					{
+						connectorKey: 'datadog',
+						connectionId: CONNECTION_ID,
+						action: 'bulk_tool_policy',
+						bulkAction: BulkToolPolicyActionDTO.auto_read_only,
+					},
+				],
+			]),
 		);
 	});
 
@@ -163,6 +348,17 @@ describe('ConnectionDetailDrawer', () => {
 
 		await waitFor(() =>
 			expect(onDelete).toHaveBeenCalledWith(IF_MATCH_GENERATION),
+		);
+		await waitFor(() =>
+			expect(eventCalls(AIConnectorEvents.Deleted)).toStrictEqual([
+				[
+					AIConnectorEvents.Deleted,
+					{
+						connectorKey: 'datadog',
+						connectionId: CONNECTION_ID,
+					},
+				],
+			]),
 		);
 	});
 });

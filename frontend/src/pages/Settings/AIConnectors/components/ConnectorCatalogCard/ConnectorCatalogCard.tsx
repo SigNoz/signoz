@@ -3,8 +3,10 @@ import { Badge } from '@signozhq/ui/badge';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import type { CatalogEntryDTO } from 'api/ai-assistant/connectors.types';
+import logEvent from 'api/common/logEvent';
 
 import ConnectorLogo from 'components/ConnectorLogo/ConnectorLogo';
+import { AIConnectorEvents } from 'pages/Settings/AIConnectors/events';
 import styles from './ConnectorCatalogCard.module.scss';
 
 interface ConnectorCatalogCardProps {
@@ -20,6 +22,14 @@ export default function ConnectorCatalogCard({
 	connectedCount,
 	onConnect,
 }: ConnectorCatalogCardProps): JSX.Element {
+	const handleConnectClick = (): void => {
+		void logEvent(AIConnectorEvents.ConnectDialogOpened, {
+			connectorKey: entry.connectorKey,
+			connectedCount,
+		});
+		onConnect(entry);
+	};
+
 	return (
 		<article
 			className={styles.card}
@@ -90,7 +100,7 @@ export default function ConnectorCatalogCard({
 						color="primary"
 						prefix={<Plus size={14} />}
 						testId={`connect-${entry.connectorKey}-button`}
-						onClick={(): void => onConnect(entry)}
+						onClick={handleConnectClick}
 					>
 						Connect
 					</Button>

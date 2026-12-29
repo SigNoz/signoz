@@ -1,14 +1,19 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
-import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
-import { accountMocks } from './Account.stories.mocks';
+import {
+	fillDifferentPasswords,
+	revealCurrentPassword,
+	reuseCurrentPassword,
+	saveName,
+	savePassword,
+	showResetPassword,
+	showUpdateName,
+} from './__story_mockdata__/account.play';
+import { accountMocks, type AccountArgs } from './Account.stories.mocks';
 
 import SettingsPage from '../../Settings';
-
-type AccountArgs = PageStoryArgs<typeof accountMocks>;
 
 const pageStory = storyMocks(accountMocks, { layout: 'app' });
 
@@ -29,9 +34,6 @@ export default meta;
 
 type Story = StoryObj<AccountArgs>;
 
-/** The page fetches before it renders a control, which outlasts the 1s default. */
-const untilLoaded = { timeout: 15_000 };
-
 /**
  * The signed-in user's own settings: who they are signed in as, the theme and
  * console preferences that follow them, and the license key of the instance.
@@ -48,34 +50,39 @@ export const TimezoneOverridden: Story = {
 
 /** The name the rest of the console shows this user under. */
 export const UpdateName: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		await userEvent.click(
-			await within(canvasElement).findByText(
-				/update name/i,
-				undefined,
-				untilLoaded,
-			),
-		);
-		await screen.findByPlaceholderText(
-			/e\.g\. john doe/i,
-			undefined,
-			untilLoaded,
-		);
-	},
+	play: showUpdateName,
+};
+
+/** A new name on its way: the button spins and the field locks until it lands. */
+export const UpdateNameSaving: Story = {
+	args: { nameUpdate: 'loading' },
+	play: saveName,
 };
 
 /** Changing the password from inside the console rather than the reset flow. */
 export const ResetPassword: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		await userEvent.click(
-			await within(canvasElement).findByText(
-				/reset password/i,
-				undefined,
-				untilLoaded,
-			),
-		);
-		await screen.findByText(/current password/i, undefined, untilLoaded);
-	},
+	play: showResetPassword,
+};
+
+/** Both passwords filled in and different, so the reset is ready to send. */
+export const ResetPasswordReady: Story = {
+	play: fillDifferentPasswords,
+};
+
+/** The new password repeats the current one: flagged, and the reset stays off. */
+export const PasswordUnchanged: Story = {
+	play: reuseCurrentPassword,
+};
+
+/** The current password shown in plain text through the field's eye toggle. */
+export const PasswordRevealed: Story = {
+	play: revealCurrentPassword,
+};
+
+/** A new password on its way: the button spins and the fields lock until it lands. */
+export const ResetPasswordSaving: Story = {
+	args: { passwordUpdate: 'loading' },
+	play: savePassword,
 };
 
 /**
@@ -83,29 +90,7 @@ export const ResetPassword: Story = {
  * `loading` to see the modal instead.
  */
 export const NameUpdatedToast: Story = {
-	play: async ({ canvasElement, args }): Promise<void> => {
-		await userEvent.click(
-			await within(canvasElement).findByText(
-				/update name/i,
-				undefined,
-				untilLoaded,
-			),
-		);
-		const input = await screen.findByPlaceholderText(
-			/e\.g\. john doe/i,
-			undefined,
-			untilLoaded,
-		);
-
-		await userEvent.clear(input);
-		await userEvent.type(input, 'Jon Targaryen');
-		await userEvent.click(await screen.findByTestId('update-name-btn'));
-		if (args.nameUpdate === 'success') {
-			await waitFor(() =>
-				expect(screen.getByText(/name updated successfully/i)).toBeVisible(),
-			);
-		}
-	},
+	play: saveName,
 };
 
 /**
@@ -113,31 +98,5 @@ export const NameUpdatedToast: Story = {
  * or `loading` to see the modal instead.
  */
 export const PasswordUpdatedToast: Story = {
-	play: async ({ canvasElement, args }): Promise<void> => {
-		await userEvent.click(
-			await within(canvasElement).findByText(
-				/reset password/i,
-				undefined,
-				untilLoaded,
-			),
-		);
-		await userEvent.type(
-			await screen.findByTestId(
-				'current-password-textbox',
-				undefined,
-				untilLoaded,
-			),
-			'old-password-1',
-		);
-		await userEvent.type(
-			await screen.findByTestId('new-password-textbox'),
-			'new-password-2',
-		);
-		await userEvent.click(await screen.findByTestId('reset-password-btn'));
-		if (args.passwordUpdate === 'success') {
-			await waitFor(() =>
-				expect(screen.getByText(/password updated successfully/i)).toBeVisible(),
-			);
-		}
-	},
+	play: savePassword,
 };

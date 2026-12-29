@@ -27,7 +27,7 @@ interface ThresholdAmountFieldProps {
 	scopeLabel: string;
 	/** Shown when a unit is picked but there is no `scopeUnit` to convert into. */
 	unscopedHint?: string;
-	onUnitChange: (unit: string) => void;
+	onUnitChange: (unit: string | undefined) => void;
 }
 
 /** The unit picker is scoped to `scopeUnit`'s category (V1 parity). */
@@ -74,7 +74,6 @@ function ThresholdAmountField({
 					}}
 				/>
 				<YAxisUnitSelector
-					containerClassName={styles.unitSelector}
 					data-testid={`${testIdPrefix}-unit-${index}`}
 					placeholder="Unit"
 					source={YAxisSource.DASHBOARDS}

@@ -1,3 +1,6 @@
+import { deserialize } from 'lib/compositeQuery/serializer';
+import { COPIED_EXPLORER_URLS } from 'tests/explorer-urls';
+
 import {
 	getUrlParams,
 	insertVariableAtCursor,
@@ -82,4 +85,18 @@ describe('ContextLinksSection utils', () => {
 			expect(updateUrlWithParams('/logs?a=b', [])).toBe('/logs');
 		});
 	});
+
+	it.each(COPIED_EXPLORER_URLS)(
+		'keeps $filter when the params of a URL written by $writer are edited',
+		({ url, query }) => {
+			const edited = updateUrlWithParams(url, [
+				...getUrlParams(url),
+				{ key: 'env', value: '{{env}}' },
+			]);
+			const params = new URLSearchParams(edited.slice(edited.indexOf('?')));
+
+			expect(deserialize(params)).toStrictEqual(query);
+			expect(params.get('env')).toBe('{{env}}');
+		},
+	);
 });

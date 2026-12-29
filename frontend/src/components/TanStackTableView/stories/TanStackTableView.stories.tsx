@@ -7,45 +7,21 @@ import { GroupedStatusCounts } from 'container/InfraMonitoringK8sV2/components/G
 import type { StatusCountItem } from 'container/InfraMonitoringK8sV2/components/GroupedStatusCounts';
 import { ValidateColumnValueWrapper } from 'container/InfraMonitoringK8sV2/components/ValidateColumnValueWrapper';
 import { InfraMonitoringEntity } from 'container/InfraMonitoringK8sV2/constants';
-import { expect, screen, userEvent, within } from 'storybook/test';
 
 import { withCanvas } from '@/storybook/decorators/withCanvas';
 import type { GlobalMockArgs } from '@/storybook/globals';
 
+import ColumnHeaderFilter from '../ColumnHeaderFilter';
 import TanStackTable from '../index';
 import type { TableColumnDef, TanStackTableProps } from '../types';
-
-type ServiceRow = {
-	id: string;
-	service: string;
-	endpoint: string;
-	latency: string;
-	owner: string;
-};
-
-const rows: ServiceRow[] = [
-	{
-		id: 'checkout',
-		service: 'checkout-service',
-		endpoint: 'POST /api/v1/checkout',
-		latency: '184 ms',
-		owner: 'Payments platform',
-	},
-	{
-		id: 'catalog',
-		service: 'catalog-service',
-		endpoint: 'GET /api/v2/products/{productId}/availability',
-		latency: '96 ms',
-		owner: 'Storefront experience',
-	},
-	{
-		id: 'identity',
-		service: 'identity-service',
-		endpoint: 'POST /api/v1/session/refresh',
-		latency: '242 ms',
-		owner: 'Identity and access management',
-	},
-];
+import { LATENCIES, rows } from './__story_mockdata__/tanStackTableView';
+import type { ServiceRow } from './__story_mockdata__/tanStackTableView';
+import {
+	hoverTooltipRow,
+	openLatencyHeaderFilter,
+	openPageSizeMenu,
+	openRowActionsMenu,
+} from './__story_mockdata__/tanStackTableView.play';
 
 const columns: TableColumnDef<ServiceRow>[] = [
 	{
@@ -149,12 +125,7 @@ export const PageSizeOpen: Story = {
 	args: {
 		pagination: { total: 42, defaultLimit: 10, showTotalCount: true },
 	},
-	play: async ({ canvasElement }): Promise<void> => {
-		await userEvent.click(
-			await within(canvasElement).findByTestId('pagination-page-size'),
-		);
-		await screen.findByRole('listbox');
-	},
+	play: openPageSizeMenu,
 };
 
 /** Data: the supported empty result keeps the table structure without a fabricated empty state. */
@@ -170,17 +141,60 @@ export const Loading: Story = {
 /** Interaction: opens a row action menu rendered through the shared portal. */
 export const RowActionsMenu: Story = {
 	args: { renderRowActions: rowActions, testId: 'tanstack-actions-table' },
-	play: async ({ canvasElement }): Promise<void> => {
-		const firstRow = within(canvasElement).getByTestId('tanstack-actions-table');
+	play: openRowActionsMenu,
+};
 
-		await userEvent.hover(firstRow.querySelector('tbody tr') as HTMLElement);
-		await userEvent.click(
-			await within(firstRow).findByLabelText('Service actions'),
-		);
-		await expect(
-			await screen.findByRole('menuitem', { name: 'Open service details' }),
-		).toBeVisible();
-	},
+// Owner is dropped so every filterable column fits the canvas width.
+const headerFilterColumns: TableColumnDef<ServiceRow>[] = columns
+	.filter((column) => column.id !== 'owner')
+	.map((column) => {
+		if (column.id === 'endpoint') {
+			return {
+				...column,
+				headerFilter: (): JSX.Element => (
+					<ColumnHeaderFilter
+						label="Endpoint"
+						isActive={false}
+						testId="column-filter-endpoint"
+					>
+						<TanStackTable.Text>No values</TanStackTable.Text>
+					</ColumnHeaderFilter>
+				),
+			};
+		}
+		if (column.id === 'latency') {
+			return {
+				...column,
+				headerFilter: (): JSX.Element => (
+					<ColumnHeaderFilter
+						label="P95 latency"
+						isActive
+						testId="column-filter-latency"
+					>
+						{LATENCIES.map((latency) => (
+							<TanStackTable.Text key={latency}>{latency}</TanStackTable.Text>
+						))}
+					</ColumnHeaderFilter>
+				),
+			};
+		}
+		return column;
+	});
+
+/**
+ * Interaction: column header filters. P95 latency's icon is highlighted because
+ * it is active, beside its sort control. The play opens its popover.
+ */
+export const HeaderFilter: StoryObj = {
+	render: (): JSX.Element => (
+		<TanStackTable
+			columns={headerFilterColumns}
+			data={rows}
+			disableVirtualScroll
+			getRowKey={(row): string => row.id}
+		/>
+	),
+	play: openLatencyHeaderFilter,
 };
 
 const RESTART_COUNTS: StatusCountItem[] = [
@@ -242,12 +256,5 @@ export const Tooltips: TooltipsStory = {
 			testId="tanstack-tooltips-table"
 		/>
 	),
-	play: async ({ canvasElement }): Promise<void> => {
-		const table = within(canvasElement).getByTestId('tanstack-tooltips-table');
-
-		await userEvent.hover(table.querySelector('tbody tr') as HTMLElement);
-		// Both tooltips are rendered by the hovered row, so this is what says the
-		// control has something to hold open.
-		await screen.findByText('Restarts in the last 24 hours');
-	},
+	play: hoverTooltipRow,
 };

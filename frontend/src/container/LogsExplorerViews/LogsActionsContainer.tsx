@@ -4,6 +4,7 @@ import { Typography } from '@signozhq/ui/typography';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import DownloadOptionsMenu from 'components/DownloadOptionsMenu/DownloadOptionsMenu';
 import FieldsSelector from 'components/FieldsSelector';
+import { LOGS_FORMAT_ITEMS } from 'components/LogsFormatOptionsMenu/constants';
 import LogsFormatOptionsMenu from 'components/LogsFormatOptionsMenu/LogsFormatOptionsMenu';
 import ListViewOrderBy from 'components/OrderBy/ListViewOrderBy';
 import { LOCALSTORAGE } from 'constants/localStorage';
@@ -34,27 +35,6 @@ function LogsActionsContainer({
 	});
 
 	const [isFieldsSelectorOpen, setIsFieldsSelectorOpen] = useState(false);
-
-	const formatItems = [
-		{
-			key: 'raw',
-			label: 'Raw',
-			data: {
-				title: 'max lines per row',
-			},
-		},
-		{
-			key: 'list',
-			label: 'Default',
-		},
-		{
-			key: 'table',
-			label: 'Column',
-			data: {
-				title: 'columns',
-			},
-		},
-	];
 
 	return (
 		<div className="logs-actions-container">
@@ -102,7 +82,7 @@ function LogsActionsContainer({
 					</div>
 					<div className="format-options-container">
 						<LogsFormatOptionsMenu
-							items={formatItems}
+							items={LOGS_FORMAT_ITEMS}
 							selectedOptionFormat={options.format}
 							config={config}
 							onOpenColumns={(): void => setIsFieldsSelectorOpen(true)}

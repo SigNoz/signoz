@@ -4,10 +4,13 @@
  */
 
 import ROUTES from 'constants/routes';
+import { RoleListPermission } from 'lib/authz/hooks/useAuthZ/permissions/role.permissions';
 import { rest } from 'msw';
 
+import { grantsAll } from '@/storybook/access/access';
 import { countControl } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
 	CUSTOM_ROLE_MAX,
@@ -34,3 +37,13 @@ export const rolesMocks = defineStoryMocks({
 	],
 	config: () => ({ route: ROUTES.ROLES_SETTINGS }),
 });
+
+export type RolesArgs = PageStoryArgs<typeof rolesMocks>;
+
+/** The listing table's page size, past which it shows its pagination. */
+const ROLES_PAGE_SIZE = 20;
+
+export const pagesRoles = (args: RolesArgs): boolean =>
+	grantsAll(args, RoleListPermission) &&
+	args.dataState === 'loaded' &&
+	rolesListResponse(args.customRoles).data.length > ROLES_PAGE_SIZE;

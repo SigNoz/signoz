@@ -1,6 +1,8 @@
 package alertmanagertypes
 
 import (
+	"context"
+
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/prometheus/alertmanager/config"
@@ -50,6 +52,10 @@ func (c ChannelMSTeamsConfig) Validate() error {
 	}
 
 	return nil
+}
+
+func (c ChannelMSTeamsConfig) ErrIfEgressInvalid(ctx context.Context, check func(context.Context, string) error) error {
+	return check(ctx, c.WebhookURL)
 }
 
 func (c ChannelMSTeamsConfig) toUndefaultedReceiver(displayName string) (*Receiver, error) {

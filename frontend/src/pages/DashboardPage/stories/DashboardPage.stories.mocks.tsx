@@ -99,8 +99,13 @@ const ok = { status: 'success', data: null };
 // wording only shows through the variable bar.
 const VARIABLE_QUERY_ERROR = {
 	status: 'error',
-	error:
-		"Code: 62. DB::Exception: Syntax error: failed at position 58 ('$environment'). (SYNTAX_ERROR)",
+	error: {
+		code: 'syntax_error',
+		message:
+			"SQL syntax error: Syntax error: failed at position 58 ('$environment').",
+		url: '',
+		errors: [],
+	},
 };
 
 const publicMeta = (): GetPublicDashboard200 =>

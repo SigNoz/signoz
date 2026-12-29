@@ -1,8 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { TypesUserListDSLKeyDTO } from 'api/generated/services/sigNoz.schemas';
+import { withValues } from 'components/ListFilter/dsl/filterQuery';
+import ROUTES from 'constants/routes';
+import { MEMBERS_DEFAULT_QUERY } from 'container/MembersSettings/list.config';
+import { UserApiStatus } from 'container/MembersSettings/utils';
+
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
-import { membersMocks } from './Members.stories.mocks';
+import {
+	membersMocks,
+	queryRejected,
+	usersLoadError,
+} from './Members.stories.mocks';
 import {
 	confirmDeleteMember,
 	confirmRevokeInvite,
@@ -10,17 +20,18 @@ import {
 	copyResetLink,
 	deleteMemberToast,
 	failResetLink,
-	filterDeleted,
-	filterPending,
+	hoverMemberEmail,
+	hoverRootUserRoles,
+	openDeletedMember,
 	openEditMember,
-	openFilterMenu,
+	openFirstMember,
 	openInviteForm,
 	openInviteRoles,
 	openPendingMember,
 	openRoleDropdown,
+	openStatusChip,
 	revokeInviteToast,
 	saveMemberName,
-	searchNoResults,
 	selectInviteRoles,
 	sendInvitesToast,
 	sendPartialInvitesToast,
@@ -34,7 +45,8 @@ const pageStory = storyMocks(membersMocks, { layout: 'app' });
 
 /**
  * Members, pending invites and deleted users, the role each holds, and the invite
- * link flow.
+ * link flow. The list is one page from the API at a time, narrowed by the filter
+ * box and the status chip and sorted by the column headers.
  *
  * Route: `/settings/members`.
  */
@@ -53,6 +65,20 @@ type Story = StoryObj<MembersArgs>;
 /** One more than the twenty rows a page holds. */
 const OVER_ONE_PAGE = 21;
 
+/** The filters, sort and page live in the query string, so a story starts there. */
+const at = (params: Record<string, string>): { signoz: { route: string } } => ({
+	signoz: {
+		route: `${ROUTES.MEMBERS_SETTINGS}?${new URLSearchParams(params).toString()}`,
+	},
+});
+
+const onlyStatus = (status: UserApiStatus): { signoz: { route: string } } =>
+	at({
+		search: withValues(MEMBERS_DEFAULT_QUERY, TypesUserListDSLKeyDTO.status, [
+			status,
+		]),
+	});
+
 /**
  * Everyone with a seat in the workspace: who they are, whether they have taken
  * up their invite, and when they joined.
@@ -64,24 +90,65 @@ export const AllPending: Story = {
 	args: { active: 0, invited: 5, deleted: 0 },
 };
 
-/** Interaction: the status menu is open with the real member counts. */
-export const FilterMenuOpen: Story = {
-	play: openFilterMenu,
+/** Interaction: the status chip is open with its three choices. */
+export const StatusChipOpen: Story = {
+	play: openStatusChip,
 };
 
-/** Interaction: the pending-invite filter narrows the real member table. */
+/** The list narrowed to the invites nobody has taken up yet. */
 export const PendingOnly: Story = {
-	play: filterPending,
+	parameters: onlyStatus(UserApiStatus.PendingInvite),
 };
 
-/** Interaction: the deleted-member filter exposes the read-only member rows. */
+/** The list narrowed to deleted members, whose rows are read-only. */
 export const DeletedOnly: Story = {
-	play: filterDeleted,
+	parameters: onlyStatus(UserApiStatus.Deleted),
 };
 
-/** Empty: searching for a non-member renders the table's supported empty state. */
+/** Empty: a search that matches no member keeps the filters and offers to clear them. */
 export const SearchNoResults: Story = {
-	play: searchNoResults,
+	parameters: at({ search: 'no-such-member' }),
+};
+
+/** Sorted by the Name / Email header, A to Z. */
+export const SortedByEmail: Story = {
+	parameters: at({
+		orderBy: JSON.stringify({ columnName: 'name', order: 'asc' }),
+	}),
+};
+
+/** A filter the API rejects: the Invalid query state with the reason in place of the table. */
+export const QueryRejected: Story = {
+	// The deliberate 400 is the state under test.
+	parameters: {
+		...at({ search: "team = 'platform'" }),
+		msw: { handlers: [queryRejected] },
+		allowConsoleErrors: true,
+	},
+};
+
+/** Error: the list request failed while the rest of the settings shell stays usable. */
+export const LoadError: Story = {
+	// The deliberate 500 is the state under test.
+	parameters: {
+		msw: { handlers: [usersLoadError] },
+		allowConsoleErrors: true,
+	},
+};
+
+/** Loading: the list has not answered yet. */
+export const Loading: Story = {
+	args: { dataState: 'loading' },
+};
+
+/** Empty: nobody has been invited to the workspace yet. */
+export const Empty: Story = {
+	args: { active: 0, invited: 0, deleted: 0 },
+};
+
+/** Interaction: a member's email in full, from its tooltip. */
+export const EmailTooltip: Story = {
+	play: hoverMemberEmail,
 };
 
 /** More members than one page holds, which is where the pager appears. */
@@ -106,6 +173,23 @@ export const PendingInvite: Story = {
 export const ExpiredInvite: Story = {
 	args: { inviteToken: 'expired' },
 	play: openPendingMember,
+};
+
+/** The drawer while the member's record is still loading. */
+export const MemberLoading: Story = {
+	args: { memberDetail: 'loading' },
+	play: openFirstMember,
+};
+
+/** A deleted member opened up: name and roles locked, with no actions. */
+export const DeletedMember: Story = {
+	parameters: onlyStatus(UserApiStatus.Deleted),
+	play: openDeletedMember,
+};
+
+/** The root user opened up: name and roles locked, with the reason on hover. */
+export const RootUser: Story = {
+	play: hoverRootUserRoles,
 };
 
 /** Interaction: deleting an active member is guarded by its confirmation dialog. */

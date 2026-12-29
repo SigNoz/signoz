@@ -10,6 +10,7 @@ import {
 	copyLogDetailsLink,
 	copyLogLinkFromRow,
 	dirtyQuickFiltersSettings,
+	frequencyChartStartsAtZero,
 	openDownloadMenu,
 	openEditColumns,
 	openFormatFontSize,
@@ -36,6 +37,7 @@ import {
 } from './__story_mockdata__/logs.play';
 
 import LogsModulePage from '../LogsModulePage';
+import { showSavedViewLinkControl } from '@/storybook/msw/__story_mockdata__/savedViewLink';
 
 const pageStory = storyMocks(logsMocks, { layout: 'app' });
 
@@ -63,6 +65,15 @@ type Story = StoryObj<LogsArgs>;
  * header above the filters.
  */
 export const Default: Story = {};
+
+/**
+ * Logs of one severity with a count in every bucket: the frequency chart's bars
+ * rise from zero, so each one shows its whole count.
+ */
+export const SingleSeverity: Story = {
+	args: { severities: ['INFO'] },
+	play: frequencyChartStartsAtZero,
+};
 
 /** A workspace with logs ingesting but nothing matching the query. */
 export const NoLogs: Story = {
@@ -362,4 +373,10 @@ export const LogCopiedToast: Story = {
 /** "Copy link to log" in the log detail drawer's actions menu. */
 export const LogDetailsLinkCopiedToast: Story = {
 	play: copyLogDetailsLink,
+};
+
+/** Opened from a copied saved view link, while the view is still loading. */
+export const OpeningSavedView: Story = {
+	args: { savedViewLink: 'opening' },
+	argTypes: showSavedViewLinkControl,
 };

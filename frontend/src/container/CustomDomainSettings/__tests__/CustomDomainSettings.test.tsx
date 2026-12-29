@@ -1,4 +1,6 @@
 import { GetHosts200 } from 'api/generated/services/sigNoz.schemas';
+import { DeploymentHostUpdatePermission } from 'lib/authz/hooks/useAuthZ/permissions/deployment-host.permissions';
+import { denyPermissions } from 'lib/authz/utils/authz-test-utils';
 import { rest, server } from 'mocks-server/server';
 import {
 	fireEvent,
@@ -9,6 +11,8 @@ import {
 } from 'tests/test-utils';
 
 import CustomDomainSettings from '../CustomDomainSettings';
+
+jest.mock('lib/authz/hooks/useAuthZ/useAuthZ');
 
 jest.mock('components/LaunchChatSupport/LaunchChatSupport', () => ({
 	__esModule: true,
@@ -51,6 +55,7 @@ const mockHostsResponse: GetHosts200 = {
 
 describe('CustomDomainSettings', () => {
 	beforeEach(() => {
+		denyPermissions();
 		server.use(
 			rest.get(ZEUS_HOSTS_ENDPOINT, (_, res, ctx) =>
 				res(ctx.status(200), ctx.json(mockHostsResponse)),
@@ -68,6 +73,20 @@ describe('CustomDomainSettings', () => {
 
 		// The active host is the non-default one (custom-host)
 		await screen.findByText(/custom-host\.test\.cloud/i);
+	});
+
+	it('disables the edit button without deployment-host update', async () => {
+		denyPermissions(DeploymentHostUpdatePermission);
+		render(<CustomDomainSettings />);
+
+		await screen.findByText(/custom-host\.test\.cloud/i);
+
+		const editButton = screen.getByTestId('custom-domain-edit-button');
+		expect(editButton).toHaveAttribute('aria-disabled', 'true');
+		expect(editButton).toHaveAttribute(
+			'data-denied-permissions',
+			DeploymentHostUpdatePermission,
+		);
 	});
 
 	it('opens edit modal when clicking the edit button', async () => {

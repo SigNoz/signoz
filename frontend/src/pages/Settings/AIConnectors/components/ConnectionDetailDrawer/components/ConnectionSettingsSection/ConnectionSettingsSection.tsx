@@ -11,6 +11,10 @@ import type {
 } from 'api/ai-assistant/connectors.types';
 
 import ConnectionCredentialRotation from './components/ConnectionCredentialRotation/ConnectionCredentialRotation';
+import {
+	AIConnectorUpdateAction,
+	type ConnectorUpdatedEventProps,
+} from 'pages/Settings/AIConnectors/events';
 import { getAuthModeLabel } from 'pages/Settings/AIConnectors/utils';
 import styles from './ConnectionSettingsSection.module.scss';
 
@@ -22,6 +26,7 @@ interface ConnectionSettingsSectionProps {
 	onUpdate: (
 		body: UpdateConnectionRequestDTO,
 		successMessage: string,
+		analytics: ConnectorUpdatedEventProps,
 	) => Promise<boolean>;
 }
 
@@ -38,6 +43,48 @@ export default function ConnectionSettingsSection({
 
 	const routingNoteDirty = routingNoteDraft !== (detail.routingNote ?? '');
 	const maskedEntries = Object.entries(detail.maskedCredentials);
+
+	const handleRotateCredentials = (
+		authMode: ConnectorAuthModeDTO,
+		credentials: Record<string, string>,
+	): Promise<boolean> =>
+		onUpdate({ authMode, credentials }, 'Credentials rotated and verified', {
+			action: AIConnectorUpdateAction.RotateCredentials,
+			authMode,
+		});
+
+	const handleEnabledChange = (checked: boolean): void => {
+		void onUpdate(
+			{ enabled: checked },
+			checked ? 'Connector enabled' : 'Connector paused',
+			{
+				action: checked
+					? AIConnectorUpdateAction.Enable
+					: AIConnectorUpdateAction.Pause,
+			},
+		);
+	};
+
+	const handleResourcesEnabledChange = (checked: boolean): void => {
+		void onUpdate(
+			{ resourcesEnabled: checked },
+			checked ? 'Resources enabled' : 'Resources disabled',
+			{
+				action: checked
+					? AIConnectorUpdateAction.EnableResources
+					: AIConnectorUpdateAction.DisableResources,
+			},
+		);
+	};
+
+	const handleSaveRoutingNote = (): void => {
+		const routingNote = routingNoteDraft.trim() || null;
+		void onUpdate({ routingNote }, 'Routing note saved', {
+			action: routingNote
+				? AIConnectorUpdateAction.SaveRoutingNote
+				: AIConnectorUpdateAction.ClearRoutingNote,
+		});
+	};
 
 	return (
 		<div className={styles.stack}>
@@ -103,12 +150,7 @@ export default function ConnectionSettingsSection({
 						catalogEntry={catalogEntry}
 						currentAuthMode={detail.authMode}
 						isUpdating={isUpdating}
-						onRotate={(
-							authMode: ConnectorAuthModeDTO,
-							credentials: Record<string, string>,
-						): Promise<boolean> =>
-							onUpdate({ authMode, credentials }, 'Credentials rotated and verified')
-						}
+						onRotate={handleRotateCredentials}
 					/>
 				)}
 			</section>
@@ -160,12 +202,7 @@ export default function ConnectionSettingsSection({
 								: 'Only workspace admins can modify connectors'
 						}
 						testId="drawer-enabled-switch"
-						onChange={(checked): void => {
-							void onUpdate(
-								{ enabled: checked },
-								checked ? 'Connector enabled' : 'Connector paused',
-							);
-						}}
+						onChange={handleEnabledChange}
 					/>
 				</div>
 
@@ -204,12 +241,7 @@ export default function ConnectionSettingsSection({
 								: 'Only workspace admins can modify connectors'
 						}
 						testId="drawer-resources-switch"
-						onChange={(checked): void => {
-							void onUpdate(
-								{ resourcesEnabled: checked },
-								checked ? 'Resources enabled' : 'Resources disabled',
-							);
-						}}
+						onChange={handleResourcesEnabledChange}
 					/>
 				</div>
 
@@ -246,12 +278,7 @@ export default function ConnectionSettingsSection({
 								color="primary"
 								loading={isUpdating}
 								testId="drawer-save-note-button"
-								onClick={(): void => {
-									void onUpdate(
-										{ routingNote: routingNoteDraft.trim() || null },
-										'Routing note saved',
-									);
-								}}
+								onClick={handleSaveRoutingNote}
 							>
 								Save
 							</Button>

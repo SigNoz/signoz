@@ -1,6 +1,9 @@
 package signozapiserver
 
-import "github.com/SigNoz/signoz/pkg/http/handler"
+import (
+	"github.com/SigNoz/signoz/pkg/http/handler"
+	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
+)
 
 // timeSeriesExample wraps builder query specs in a one hour time series
 // request, the shape every function example shares.
@@ -29,12 +32,12 @@ func builderQueryEnvelope(spec map[string]any) map[string]any {
 
 // function builds a function entry with positional arguments; anomaly is the
 // one function that takes named arguments and is written out in full.
-func function(name string, args ...any) map[string]any {
+func function(name qbtypes.FunctionName, args ...any) map[string]any {
 	list := make([]any, 0, len(args))
 	for _, arg := range args {
 		list = append(list, map[string]any{"value": arg})
 	}
-	entry := map[string]any{"name": name}
+	entry := map[string]any{"name": name.StringValue()}
 	if len(list) > 0 {
 		entry["args"] = list
 	}
@@ -48,8 +51,8 @@ func queryRangeFunctionExamples() []handler.OpenAPIExample {
 	return []handler.OpenAPIExample{
 		timeSeriesExample(
 			"function_timeshift_week_over_week",
-			"timeShift: this week's error logs next to last week's",
-			"timeShift moves every point of its query forward by the argument, in seconds, so a series read from the past lands on the current timestamps. B here reads the hour exactly seven days (604800 s) before the requested window and comes back on this week's timestamps, so it overlays A on a chart and the formula can subtract it point by point. The argument is positive; it says how far back to read.",
+			"timeshift: this week's error logs next to last week's",
+			"timeshift moves every point of its query forward by the argument, in seconds, so a series read from the past lands on the current timestamps. B here reads the hour exactly seven days (604800 s) before the requested window and comes back on this week's timestamps, so it overlays A on a chart and the formula can subtract it point by point. The argument is positive; it says how far back to read.",
 			builderQueryEnvelope(map[string]any{
 				"name":         "A",
 				"signal":       "logs",
@@ -63,7 +66,7 @@ func queryRangeFunctionExamples() []handler.OpenAPIExample {
 				"aggregations": []any{map[string]any{"expression": "count()", "alias": "errors"}},
 				"stepInterval": "60s",
 				"filter":       map[string]any{"expression": "severity_text = 'ERROR'"},
-				"functions":    []any{function("timeShift", 604800)},
+				"functions":    []any{function(qbtypes.FunctionNameTimeShift, 604800)},
 			}),
 			map[string]any{
 				"type": "builder_formula",
@@ -72,8 +75,8 @@ func queryRangeFunctionExamples() []handler.OpenAPIExample {
 		),
 		timeSeriesExample(
 			"function_fillzero_sparse_errors",
-			"fillZero: a zero at every step with no failed spans",
-			"A count over sparse events returns a point only for steps that had a match, so a chart of failed spans has gaps where nothing failed. fillZero adds a zero at every missing step. With no arguments the server fills the request window at the query's step, which is the common case. The three optional arguments are start, end and step in milliseconds, for callers that want to fill a different grid.",
+			"fillzero: a zero at every step with no failed spans",
+			"A count over sparse events returns a point only for steps that had a match, so a chart of failed spans has gaps where nothing failed. fillzero adds a zero at every missing step. With no arguments the server fills the request window at the query's step, which is the common case. The three optional arguments are start, end and step in milliseconds, for callers that want to fill a different grid.",
 			builderQueryEnvelope(map[string]any{
 				"name":         "A",
 				"signal":       "traces",
@@ -81,13 +84,13 @@ func queryRangeFunctionExamples() []handler.OpenAPIExample {
 				"stepInterval": "60s",
 				"filter":       map[string]any{"expression": "has_error = true"},
 				"groupBy":      []any{map[string]any{"name": "service.name", "fieldContext": "resource"}},
-				"functions":    []any{function("fillZero")},
+				"functions":    []any{function(qbtypes.FunctionNameFillZero)},
 			}),
 		),
 		timeSeriesExample(
 			"function_cutoffmin_hide_idle_hosts",
-			"cutOffMin: drop hosts below 5% CPU from the chart",
-			"The four threshold functions take one number. cutOffMin and cutOffMax remove the points below or above the threshold, so an idle host disappears from the chart instead of drawing a line along the bottom. clampMin and clampMax keep the points and replace the value with the threshold, which caps spikes without hiding them. system.cpu.utilization is a ratio, so 0.05 is 5%.",
+			"cutoffmin: drop hosts below 5% CPU from the chart",
+			"The four threshold functions take one number. cutoffmin and cutoffmax remove the points below or above the threshold, so an idle host disappears from the chart instead of drawing a line along the bottom. clampmin and clampmax keep the points and replace the value with the threshold, which caps spikes without hiding them. system.cpu.utilization is a ratio, so 0.05 is 5%.",
 			builderQueryEnvelope(map[string]any{
 				"name":   "A",
 				"signal": "metrics",
@@ -96,13 +99,13 @@ func queryRangeFunctionExamples() []handler.OpenAPIExample {
 				},
 				"stepInterval": "60s",
 				"groupBy":      []any{map[string]any{"name": "host.name", "fieldContext": "resource"}},
-				"functions":    []any{function("cutOffMin", 0.05)},
+				"functions":    []any{function(qbtypes.FunctionNameCutOffMin, 0.05)},
 			}),
 		),
 		timeSeriesExample(
 			"function_runningdiff_disk_growth",
-			"runningDiff then clampMin: bytes written to disk per step",
-			"runningDiff turns a gauge into the change between consecutive points, so a filesystem usage gauge becomes bytes written per step. It takes no arguments and drops the first point of the window, since that point has nothing to difference against; the server reads one step before the window to keep the first interval. Functions apply in order: clampMin with 0 runs on the differences and replaces the negative value a cleanup or a volume reset produces with zero.",
+			"runningdiff then clampmin: bytes written to disk per step",
+			"runningdiff turns a gauge into the change between consecutive points, so a filesystem usage gauge becomes bytes written per step. It takes no arguments and drops the first point of the window, since that point has nothing to difference against; the server reads one step before the window to keep the first interval. Functions apply in order: clampmin with 0 runs on the differences and replaces the negative value a cleanup or a volume reset produces with zero.",
 			builderQueryEnvelope(map[string]any{
 				"name":   "A",
 				"signal": "metrics",
@@ -112,7 +115,7 @@ func queryRangeFunctionExamples() []handler.OpenAPIExample {
 				"stepInterval": "60s",
 				"filter":       map[string]any{"expression": "state = 'used'"},
 				"groupBy":      []any{map[string]any{"name": "host.name", "fieldContext": "resource"}},
-				"functions":    []any{function("runningDiff"), function("clampMin", 0)},
+				"functions":    []any{function(qbtypes.FunctionNameRunningDiff), function(qbtypes.FunctionNameClampMin, 0)},
 			}),
 		),
 		timeSeriesExample(
@@ -127,7 +130,7 @@ func queryRangeFunctionExamples() []handler.OpenAPIExample {
 				},
 				"stepInterval": "60s",
 				"groupBy":      []any{map[string]any{"name": "service.name", "fieldContext": "resource"}},
-				"functions":    []any{function("ewma5", 0.3)},
+				"functions":    []any{function(qbtypes.FunctionNameEWMA5, 0.3)},
 			}),
 		),
 		timeSeriesExample(
@@ -142,21 +145,21 @@ func queryRangeFunctionExamples() []handler.OpenAPIExample {
 				},
 				"stepInterval": "60s",
 				"groupBy":      []any{map[string]any{"name": "service.name", "fieldContext": "resource"}},
-				"functions":    []any{function("median5")},
+				"functions":    []any{function(qbtypes.FunctionNameMedian5)},
 			}),
 		),
 		timeSeriesExample(
 			"function_cumulativesum_errors_so_far",
-			"cumulativeSum: 5xx responses since the start of the window",
-			"cumulativeSum replaces each point with the sum of every point up to and including it, so a per-step count becomes a running total whose first point is the first count. It takes no arguments. The total resets with the window, so a longer time range gives a larger final value; it is a view of the window, not a counter.",
+			"cumulativesum: 5xx responses since the start of the window",
+			"cumulativesum replaces each point with the sum of every point up to and including it, so a per-step count becomes a running total whose first point is the first count. It takes no arguments. The total resets with the window, so a longer time range gives a larger final value; it is a view of the window, not a counter.",
 			builderQueryEnvelope(map[string]any{
 				"name":         "A",
 				"signal":       "traces",
 				"aggregations": []any{map[string]any{"expression": "count()", "alias": "server_errors"}},
 				"stepInterval": "60s",
-				"filter":       map[string]any{"expression": "http.response.status_code >= 500"},
+				"filter":       map[string]any{"expression": "http.response.status_code >= 500 AND " + requestSpanFilter},
 				"groupBy":      []any{map[string]any{"name": "service.name", "fieldContext": "resource"}},
-				"functions":    []any{function("cumulativeSum")},
+				"functions":    []any{function(qbtypes.FunctionNameCumulativeSum)},
 			}),
 		),
 		timeSeriesExample(
@@ -172,7 +175,7 @@ func queryRangeFunctionExamples() []handler.OpenAPIExample {
 				"stepInterval": "60s",
 				"filter":       map[string]any{"expression": "direction = 'transmit'"},
 				"groupBy":      []any{map[string]any{"name": "device", "fieldContext": "attribute"}},
-				"functions":    []any{function("log10")},
+				"functions":    []any{function(qbtypes.FunctionNameLog10)},
 			}),
 		),
 		timeSeriesExample(
@@ -189,7 +192,7 @@ func queryRangeFunctionExamples() []handler.OpenAPIExample {
 				"groupBy":      []any{map[string]any{"name": "service.name", "fieldContext": "resource"}},
 				"functions": []any{
 					map[string]any{
-						"name": "anomaly",
+						"name": qbtypes.FunctionNameAnomaly.StringValue(),
 						"args": []any{
 							map[string]any{"name": "seasonality", "value": "daily"},
 							map[string]any{"name": "z_score_threshold", "value": 3},

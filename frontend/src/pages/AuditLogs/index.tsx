@@ -53,6 +53,7 @@ function AuditLogs(): JSX.Element {
 		logs,
 		isLoading,
 		isFetching,
+		isPreviousData,
 		isError,
 		error,
 		warning,
@@ -130,6 +131,7 @@ function AuditLogs(): JSX.Element {
 								logs={logs}
 								isLoading={isLoading}
 								isFetching={isFetching}
+								isPreviousData={isPreviousData}
 								isError={isError}
 								error={error}
 								onEndReached={onEndReached}

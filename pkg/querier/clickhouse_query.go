@@ -30,6 +30,8 @@ type chSQLQuery struct {
 	toMS   uint64
 	kind   qbtypes.RequestType
 	vars   map[string]qbtypes.VariableItem
+
+	rejectInvalid bool
 }
 
 var _ qbtypes.Query = (*chSQLQuery)(nil)
@@ -43,6 +45,7 @@ func newchSQLQuery(
 	tr qbtypes.TimeRange,
 	kind qbtypes.RequestType,
 	variables map[string]qbtypes.VariableItem,
+	rejectInvalid bool,
 ) *chSQLQuery {
 	return &chSQLQuery{
 		logger:         logger,
@@ -53,6 +56,7 @@ func newchSQLQuery(
 		toMS:           tr.To,
 		kind:           kind,
 		vars:           variables,
+		rejectInvalid:  rejectInvalid,
 	}
 }
 
@@ -105,6 +109,14 @@ func (q *chSQLQuery) render(ctx context.Context) (string, error) {
 	rendered, err := q.renderVars(q.query.Query, q.vars, q.fromMS, q.toMS)
 	if err != nil {
 		return "", err
+	}
+
+	if q.rejectInvalid {
+		if err := clickhousesql.ErrIfStatementIsNotValid(rendered); err != nil {
+			return "", err
+		}
+
+		return rendered, nil
 	}
 
 	clickhousesql.LogIfStatementIsNotValid(ctx, q.logger, rendered)

@@ -63,8 +63,8 @@ test.describe('settings — members', () => {
 		await settings.members.deleteMember();
 		await expect(settings.toast('Member deleted successfully')).toBeVisible();
 
-		await settings.members.filter('Deleted');
 		await settings.members.search(email);
+		await settings.members.filter(['deleted']);
 		await expect(settings.members.row(email)).toContainText('DELETED');
 	});
 

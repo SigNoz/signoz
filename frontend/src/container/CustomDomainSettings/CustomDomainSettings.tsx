@@ -11,14 +11,16 @@ import {
 import { Button } from '@signozhq/ui/button';
 import { Callout } from '@signozhq/ui/callout';
 import { Dropdown, type DropdownItemType } from '@signozhq/ui/dropdown';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import { toast } from '@signozhq/ui/toast';
-import { Skeleton } from 'antd';
 import {
 	RenderErrorResponseDTO,
 	ZeustypesHostDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { useGetHosts, usePutHost } from 'api/generated/services/zeus';
 import { AxiosError } from 'axios';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
+import { DeploymentHostUpdatePermission } from 'lib/authz/hooks/useAuthZ/permissions/deployment-host.permissions';
 import { useAppContext } from 'providers/App/App';
 import { useTimezone } from 'providers/Timezone';
 
@@ -228,18 +230,21 @@ export default function CustomDomainSettings(): JSX.Element {
 					</div>
 				</div>
 
-				<Button
-					disabledTooltip="Wait for the URL update to finish"
+				<AuthZButton
+					checks={[DeploymentHostUpdatePermission]}
+					disabledTooltip={
+						isPollingEnabled ? 'Wait for the URL update to finish' : undefined
+					}
 					size="md"
 					variant="solid"
 					color="secondary"
 					prefix={<FilePenLine size={12} />}
-					disabled={isPollingEnabled}
 					loading={isFetchingHosts}
 					onClick={(): void => setIsEditModalOpen(true)}
+					testId="custom-domain-edit-button"
 				>
 					Edit workspace link
-				</Button>
+				</AuthZButton>
 			</div>
 
 			{isPollingEnabled && (

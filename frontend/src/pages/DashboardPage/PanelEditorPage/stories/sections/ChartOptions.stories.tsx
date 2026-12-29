@@ -20,6 +20,7 @@ import {
 	openTopListAppearance,
 	openUnitPicker,
 	pickDashedGradientWithPoints,
+	pickMismatchedUnit,
 	pickLogScale,
 	stackBars,
 } from '../__story_mockdata__/chartOptions.play';
@@ -64,6 +65,14 @@ export const Formatting: Story = {
 /** The unit picker, open on its categories. */
 export const UnitPickerOpen: Story = {
 	play: openUnitPicker,
+};
+
+/**
+ * A unit from another category than the metric reports: the metric sends
+ * `count`, the panel formats as bytes, and the Unit field flags the mismatch.
+ */
+export const UnitMismatchWarning: Story = {
+	play: pickMismatchedUnit,
 };
 
 /** Axes: soft bounds for the y axis and its scale. */

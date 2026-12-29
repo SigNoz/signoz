@@ -37,9 +37,9 @@ export const CHANNEL_TYPES: ChannelType[] = [
 	{
 		label: 'Webhook',
 		kind: 'webhook',
-		fields: [['webhook-url-textbox', 'https://example.test/e2e-hook']],
-		edit: ['webhook-url-textbox', 'https://example.test/e2e-hook-edited'],
-		spec: { url: 'https://example.test/e2e-hook' },
+		fields: [['webhook-url-textbox', 'https://example.com/e2e-hook']],
+		edit: ['webhook-url-textbox', 'https://example.com/e2e-hook-edited'],
+		spec: { url: 'https://example.com/e2e-hook' },
 	},
 	{
 		label: 'Pagerduty',

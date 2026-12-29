@@ -40,6 +40,7 @@ export default function ConversationSkeleton(): JSX.Element {
 			})}
 			aria-busy
 			aria-label="Loading conversation"
+			data-testid="ai-conversation-skeleton"
 		>
 			{ROWS.map((row, idx) => (
 				<div
