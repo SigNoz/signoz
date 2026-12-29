@@ -49,7 +49,11 @@ func (module *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID
 
 func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy string, postable *logpipelinetypes.PostableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
 	pipeline := logpipelinetypes.NewLogPipeline(orgID, createdBy, postable)
-	if err := pipeline.ValidateCollectorConfig(ctx, module.compileContext); err != nil {
+	config, err := logpipelinetypes.NewCollectorConfig([]*logpipelinetypes.LogPipeline{pipeline}, module.compileContext)
+	if err != nil {
+		return nil, err
+	}
+	if err := config.Validate(ctx); err != nil {
 		return nil, err
 	}
 
@@ -70,7 +74,11 @@ func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.U
 	// The name is not updatable, and the compiled operator ids come from it.
 	pipeline.Name = stored.Name
 
-	if err := pipeline.ValidateCollectorConfig(ctx, module.compileContext); err != nil {
+	config, err := logpipelinetypes.NewCollectorConfig([]*logpipelinetypes.LogPipeline{pipeline}, module.compileContext)
+	if err != nil {
+		return nil, err
+	}
+	if err := config.Validate(ctx); err != nil {
 		return nil, err
 	}
 

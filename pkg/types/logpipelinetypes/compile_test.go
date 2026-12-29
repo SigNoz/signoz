@@ -135,9 +135,21 @@ func TestLogPipelineCompile(t *testing.T) {
 			filter:    `resource.service.name = 'checkout'`,
 			operators: []LogPipelineOperator{remove("Drop A", &enabled), remove("b", &disabled), remove("c", &enabled)},
 			expected: []StanzaOperator{
-				{Type: "router", ID: "router_signoz", Routes: []StanzaRoute{{Output: "checkout-drop-a", Filter: `resource.service.name = 'checkout'`}}, Default: "noop"},
-				{Type: "remove", ID: "checkout-drop-a", Output: "checkout-c", Field: `attributes["Drop A"]`, If: `attributes["Drop A"] != nil`},
-				{Type: "remove", ID: "checkout-c", Field: `attributes["c"]`, If: `attributes["c"] != nil`},
+				{Type: "router", ID: "router_signoz", Routes: []StanzaRoute{{Output: "checkout-0-drop-a", Filter: `resource.service.name = 'checkout'`}}, Default: "noop"},
+				{Type: "remove", ID: "checkout-0-drop-a", Output: "checkout-2-c", Field: `attributes["Drop A"]`, If: `attributes["Drop A"] != nil`},
+				{Type: "remove", ID: "checkout-2-c", Field: `attributes["c"]`, If: `attributes["c"] != nil`},
+				{Type: "noop", ID: "noop"},
+			},
+		},
+		{
+			name:      "NamesThatGiveTheSameSlugOrNone",
+			filter:    "attribute.a EXISTS",
+			operators: []LogPipelineOperator{remove("x", &enabled), remove("X!", &enabled), remove("日本語", &enabled)},
+			expected: []StanzaOperator{
+				{Type: "router", ID: "router_signoz", Routes: []StanzaRoute{{Output: "checkout-0-x", Filter: "attribute.a EXISTS"}}, Default: "noop"},
+				{Type: "remove", ID: "checkout-0-x", Output: "checkout-1-x", Field: `attributes["x"]`, If: `attributes["x"] != nil`},
+				{Type: "remove", ID: "checkout-1-x", Output: "checkout-2", Field: `attributes["X!"]`, If: `attributes["X!"] != nil`},
+				{Type: "remove", ID: "checkout-2", Field: `attributes["日本語"]`, If: `attributes["日本語"] != nil`},
 				{Type: "noop", ID: "noop"},
 			},
 		},
@@ -151,18 +163,6 @@ func TestLogPipelineCompile(t *testing.T) {
 			filter:    `'checkout'`,
 			operators: []LogPipelineOperator{remove("a", &enabled)},
 			errMsg:    `filter: "'checkout'" is not a comparison`,
-		},
-		{
-			name:      "OperatorIDsCollide",
-			filter:    "attribute.a EXISTS",
-			operators: []LogPipelineOperator{remove("drop a", &enabled), remove("Drop-A", &disabled)},
-			errMsg:    `spec.operators[1].name: "Drop-A" gives the same operator id as spec.operators[0]`,
-		},
-		{
-			name:      "OperatorNameWithoutLetters",
-			filter:    "attribute.a EXISTS",
-			operators: []LogPipelineOperator{remove("!!", &enabled)},
-			errMsg:    "spec.operators[0].name: must contain a letter or a digit",
 		},
 	}
 

@@ -40,16 +40,6 @@ func NewCollectorConfig(pipelines []*LogPipeline, compileContext CompileContext)
 	return config, nil
 }
 
-// ValidateCollectorConfig checks that the pipeline would load on a collector, whatever its state.
-func (pipeline *LogPipeline) ValidateCollectorConfig(ctx context.Context, compileContext CompileContext) error {
-	config, err := NewCollectorConfig([]*LogPipeline{pipeline}, compileContext)
-	if err != nil {
-		return err
-	}
-
-	return config.Validate(ctx)
-}
-
 // Validate builds every processor the way a collector does on load, without
 // starting it.
 func (config *CollectorConfig) Validate(ctx context.Context) error {

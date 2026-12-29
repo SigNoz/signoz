@@ -24,15 +24,11 @@ type CompileContext struct {
 // Compile returns the stanza operators of the pipeline, or nil when none of its
 // operators is enabled. It compiles the pipeline whatever its state.
 func (pipeline *LogPipeline) Compile(compileContext CompileContext) ([]StanzaOperator, error) {
-	ids, err := pipeline.operatorIDs()
-	if err != nil {
-		return nil, err
-	}
-
 	if err := validateFilter(pipeline.Filter); err != nil {
 		return nil, err
 	}
 
+	ids := pipeline.operatorIDs()
 	operators := []StanzaOperator{}
 	for idx, operator := range pipeline.Spec.Operators {
 		if operator.Enabled == nil || !*operator.Enabled {
@@ -70,27 +66,18 @@ func (pipeline *LogPipeline) Compile(compileContext CompileContext) ([]StanzaOpe
 	return append(append([]StanzaOperator{router}, operators...), noop), nil
 }
 
-// operatorIDs derives an id for every operator, enabled or not, so that enabling
-// one never makes ids collide.
-func (pipeline *LogPipeline) operatorIDs() ([]string, error) {
+// operatorIDs derives an id for every operator. The position keeps ids unique
+// even when names give the same slug, or none.
+func (pipeline *LogPipeline) operatorIDs() []string {
 	ids := make([]string, len(pipeline.Spec.Operators))
-	seen := make(map[string]int, len(pipeline.Spec.Operators))
-
 	for idx, operator := range pipeline.Spec.Operators {
-		slug := strings.Trim(operatorIDDisallowedChars.ReplaceAllString(strings.ToLower(operator.Name), "-"), "-")
-		if slug == "" {
-			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].name: must contain a letter or a digit", idx)
+		ids[idx] = pipeline.Name + "-" + strconv.Itoa(idx)
+		if slug := strings.Trim(operatorIDDisallowedChars.ReplaceAllString(strings.ToLower(operator.Name), "-"), "-"); slug != "" {
+			ids[idx] += "-" + slug
 		}
-
-		id := pipeline.Name + "-" + slug
-		if other, ok := seen[id]; ok {
-			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].name: %q gives the same operator id as spec.operators[%d]", idx, operator.Name, other)
-		}
-		seen[id] = idx
-		ids[idx] = id
 	}
 
-	return ids, nil
+	return ids
 }
 
 // stanzaField addresses field the way stanza operators and their expressions do.
