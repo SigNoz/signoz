@@ -1,7 +1,7 @@
 package logpipelinetypes
 
 import (
-	"github.com/SigNoz/signoz/pkg/errors"
+	signozstanzahelper "github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor/stanza/operator/helper"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
@@ -14,13 +14,7 @@ func (spec RemoveSpec) Validate() error {
 }
 
 func (spec RemoveSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
-	field := stanzaField(spec.Field)
-	check, err := notNilCheck(field)
-	if err != nil {
-		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "field: %s", err.Error())
-	}
-
-	return []StanzaOperator{&StanzaRemove{StanzaBase: StanzaBase{Type: "remove", ID: id, If: check}, Field: field}}, nil
+	return []StanzaOperator{&StanzaRemove{StanzaBase: StanzaBase{Type: "remove", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, Field: stanzaField(spec.Field)}}, nil
 }
 
 type StanzaRemove struct {

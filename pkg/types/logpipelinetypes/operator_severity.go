@@ -1,11 +1,11 @@
 package logpipelinetypes
 
 import (
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
 
+	signozstanzahelper "github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor/stanza/operator/helper"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
@@ -48,18 +48,12 @@ func (mapping SeverityMapping) Validate() error {
 }
 
 func (spec SeveritySpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
-	parseFrom := stanzaField(spec.ParseFrom)
-	condition, err := severityParserCondition(parseFrom)
-	if err != nil {
-		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "parseFrom: %s", err.Error())
-	}
-
 	var mapping map[string][]string
 	if len(spec.Mapping) > 0 {
 		mapping = spec.Mapping
 	}
 
-	return []StanzaOperator{&StanzaSeverityParser{StanzaBase: StanzaBase{Type: "severity_parser", ID: id, If: condition}, ParseFrom: parseFrom, Mapping: mapping, OverwriteText: spec.OverwriteText}}, nil
+	return []StanzaOperator{&StanzaSeverityParser{StanzaBase: StanzaBase{Type: "severity_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, ParseFrom: stanzaField(spec.ParseFrom), Mapping: mapping, OverwriteText: spec.OverwriteText}}, nil
 }
 
 type StanzaSeverityParser struct {
@@ -84,17 +78,6 @@ func (operatorSeverity) schemaName() string {
 
 func (operatorSeverity) newSpec() OperatorSpec {
 	return &SeveritySpec{}
-}
-
-// severityParserCondition skips values the parser can't map: anything but a
-// string or a whole number.
-func severityParserCondition(parseFrom string) (string, error) {
-	check, err := notNilCheck(parseFrom)
-	if err != nil {
-		return "", err
-	}
-
-	return fmt.Sprintf(`%s && ( type(%s) == "string" || ( type(%s) in ["int", "float"] && %s == float(int(%s)) ) )`, check, parseFrom, parseFrom, parseFrom, parseFrom), nil
 }
 
 // DefaultSeverityMapping is what a severity parser without a mapping of its own uses.

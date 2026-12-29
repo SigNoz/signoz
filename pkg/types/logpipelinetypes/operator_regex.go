@@ -1,13 +1,12 @@
 package logpipelinetypes
 
 import (
-	"fmt"
 	"regexp"
 	"slices"
-	"strconv"
 
 	"github.com/swaggest/jsonschema-go"
 
+	signozstanzahelper "github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor/stanza/operator/helper"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
@@ -53,16 +52,10 @@ func (Regex) PrepareJSONSchema(schema *jsonschema.Schema) error {
 }
 
 func (spec RegexSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
-	parseFrom := stanzaField(spec.ParseFrom)
-	check, err := notNilCheck(parseFrom)
-	if err != nil {
-		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "parseFrom: %s", err.Error())
-	}
-
 	return []StanzaOperator{&StanzaRegexParser{
-		StanzaBase: StanzaBase{Type: "regex_parser", ID: id, If: fmt.Sprintf("%s && %s matches %s", check, parseFrom, strconv.Quote(string(spec.Regex)))},
+		StanzaBase: StanzaBase{Type: "regex_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
 		Regex:      string(spec.Regex),
-		ParseFrom:  parseFrom,
+		ParseFrom:  stanzaField(spec.ParseFrom),
 		ParseTo:    stanzaField(spec.ParseTo),
 	}}, nil
 }

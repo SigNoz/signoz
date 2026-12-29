@@ -1,7 +1,7 @@
 package logpipelinetypes
 
 import (
-	"github.com/SigNoz/signoz/pkg/errors"
+	signozstanzahelper "github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor/stanza/operator/helper"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
@@ -19,13 +19,7 @@ func (spec CopySpec) Validate() error {
 }
 
 func (spec CopySpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
-	from := stanzaField(spec.From)
-	check, err := notNilCheck(from)
-	if err != nil {
-		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "from: %s", err.Error())
-	}
-
-	return []StanzaOperator{&StanzaFromTo{StanzaBase: StanzaBase{Type: "copy", ID: id, If: check}, From: from, To: stanzaField(spec.To)}}, nil
+	return []StanzaOperator{&StanzaFromTo{StanzaBase: StanzaBase{Type: "copy", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, From: stanzaField(spec.From), To: stanzaField(spec.To)}}, nil
 }
 
 type operatorCopy struct {

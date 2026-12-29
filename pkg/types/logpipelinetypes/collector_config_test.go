@@ -87,7 +87,7 @@ func TestNewCollectorConfig(t *testing.T) {
               default: noop
             - type: remove
               id: alpha-0-remove
-              if: attributes["a"] != nil
+              on_error: send_quiet
               field: attributes["a"]
             - type: noop
               id: noop
@@ -101,7 +101,7 @@ func TestNewCollectorConfig(t *testing.T) {
               default: noop
             - type: remove
               id: zeta-0-remove
-              if: attributes["a"] != nil
+              on_error: send_quiet
               field: attributes["a"]
             - type: noop
               id: noop

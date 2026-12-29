@@ -4,6 +4,7 @@ import (
 	"github.com/swaggest/jsonschema-go"
 	"github.com/vjeantet/grok"
 
+	signozstanzahelper "github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor/stanza/operator/helper"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
@@ -50,13 +51,7 @@ func (GrokPattern) PrepareJSONSchema(schema *jsonschema.Schema) error {
 }
 
 func (spec GrokSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
-	parseFrom := stanzaField(spec.ParseFrom)
-	check, err := notNilCheck(parseFrom)
-	if err != nil {
-		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "parseFrom: %s", err.Error())
-	}
-
-	return []StanzaOperator{&StanzaGrokParser{StanzaBase: StanzaBase{Type: "grok_parser", ID: id, If: check}, Pattern: string(spec.Pattern), ParseFrom: parseFrom, ParseTo: stanzaField(spec.ParseTo)}}, nil
+	return []StanzaOperator{&StanzaGrokParser{StanzaBase: StanzaBase{Type: "grok_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, Pattern: string(spec.Pattern), ParseFrom: stanzaField(spec.ParseFrom), ParseTo: stanzaField(spec.ParseTo)}}, nil
 }
 
 type StanzaGrokParser struct {

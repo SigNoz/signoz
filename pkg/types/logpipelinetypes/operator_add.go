@@ -47,6 +47,7 @@ func (spec AddSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, erro
 
 type StanzaAdd struct {
 	StanzaBase `yaml:",inline"`
+	If         string `yaml:"if,omitempty"`
 	Field      string `yaml:"field,omitempty"`
 	Value      string `yaml:"value,omitempty"`
 }

@@ -18,7 +18,6 @@ type StanzaBase struct {
 	ID      string `yaml:"id"`
 	Output  string `yaml:"output,omitempty"`
 	OnError string `yaml:"on_error,omitempty"`
-	If      string `yaml:"if,omitempty"`
 }
 
 func (base *StanzaBase) operatorID() string {

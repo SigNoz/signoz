@@ -1,10 +1,10 @@
 package logpipelinetypes
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 
+	signozstanzahelper "github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor/stanza/operator/helper"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
@@ -79,29 +79,7 @@ func (layout TimeLayout) Validate(layoutType TimeLayoutType) error {
 }
 
 func (spec TimeSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, error) {
-	parseFrom := stanzaField(spec.ParseFrom)
-	check, err := notNilCheck(parseFrom)
-	if err != nil {
-		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "parseFrom: %s", err.Error())
-	}
-
-	var condition string
-	switch spec.LayoutType {
-	case TimeLayoutTypeStrptime:
-		regex, err := RegexForStrptimeLayout(string(spec.Layout))
-		if err != nil {
-			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "layout: %s", err.Error())
-		}
-		condition = fmt.Sprintf(`%s && %s matches "%s"`, check, parseFrom, regex)
-	default:
-		valueRegex := `^\\s*[0-9]+\\s*$`
-		if strings.Contains(string(spec.Layout), ".") {
-			valueRegex = `^\\s*[0-9]+\\.[0-9]+\\s*$`
-		}
-		condition = fmt.Sprintf(`%s && string(%s) matches "%s"`, check, parseFrom, valueRegex)
-	}
-
-	return []StanzaOperator{&StanzaTimeParser{StanzaBase: StanzaBase{Type: "time_parser", ID: id, If: condition}, ParseFrom: parseFrom, LayoutType: spec.LayoutType.StringValue(), Layout: string(spec.Layout)}}, nil
+	return []StanzaOperator{&StanzaTimeParser{StanzaBase: StanzaBase{Type: "time_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, ParseFrom: stanzaField(spec.ParseFrom), LayoutType: spec.LayoutType.StringValue(), Layout: string(spec.Layout)}}, nil
 }
 
 type StanzaTimeParser struct {

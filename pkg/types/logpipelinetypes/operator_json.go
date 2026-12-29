@@ -102,18 +102,10 @@ func (spec JSONSpec) Compile(id string, compileContext CompileContext) ([]Stanza
 				}
 				mapped = parser
 			case "severity":
-				condition, err := severityParserCondition(from)
-				if err != nil {
-					return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "mapping: %s", err.Error())
-				}
-				base.Type, base.If = "severity_parser", condition
+				base.Type = "severity_parser"
 				mapped = &StanzaSeverityParser{StanzaBase: base, ParseFrom: from, Mapping: DefaultSeverityMapping}
 			default:
-				check, err := notNilCheck(from)
-				if err != nil {
-					return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "mapping: %s", err.Error())
-				}
-				base.Type, base.If = "move", check
+				base.Type = "move"
 				mapped = &StanzaFromTo{StanzaBase: base, From: from, To: jsonMappingTargets[mappingKey]}
 			}
 			operators = append(operators, mapped)
