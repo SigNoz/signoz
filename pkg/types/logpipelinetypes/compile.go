@@ -2,9 +2,9 @@ package logpipelinetypes
 
 import (
 	"fmt"
-	"github.com/SigNoz/signoz/pkg/errors"
 	"strconv"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
