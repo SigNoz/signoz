@@ -2,11 +2,11 @@ package querybuilder
 
 import (
 	"context"
-	"encoding/json"
 	"slices"
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/types/coretypes"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
@@ -72,7 +72,7 @@ func queryRangeVariables(body []byte) (map[string]qbtypes.VariableItem, error) {
 		return variables, nil
 	}
 
-	if err := json.Unmarshal([]byte(raw.Raw), &variables); err != nil {
+	if err := jsonschema.UnmarshalV2(strings.NewReader(raw.Raw), &variables); err != nil {
 		return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid variables in query range request")
 	}
 
