@@ -78,7 +78,7 @@ describe('QuickFiltersLayout with a linked view', () => {
 	});
 
 	it('keeps the content while a view loads over a query already there', async () => {
-		const { held } = holdResponse();
+		const { held, release } = holdResponse();
 		mockSavedViewsApi([errors], { getHeld: held });
 		const { history } = renderWithExplorerProviders(
 			layout,
@@ -92,5 +92,6 @@ describe('QuickFiltersLayout with a linked view', () => {
 
 		expect(screen.getByTestId('content')).toBeInTheDocument();
 		expect(screen.queryByTestId(AWAITING)).not.toBeInTheDocument();
+		release();
 	});
 });
