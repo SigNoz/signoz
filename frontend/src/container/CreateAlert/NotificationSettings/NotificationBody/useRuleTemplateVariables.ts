@@ -15,7 +15,7 @@ import {
 	toMenuVariables,
 } from 'pages/AlertList/NotificationTemplates/components/NotificationTemplateEditor/constants';
 
-interface TemplateVariablesResult {
+interface UseRuleTemplateVariablesReturn {
 	/** For the Variables menu, without the leading `$`. */
 	menuVariables: EditorVariable[];
 	/** For autocomplete; empty until the API answers. */
@@ -31,7 +31,9 @@ const NO_FUNCTIONS: TemplateFunction[] = [];
  * fails, the menu falls back to the query's group-by keys so label variables
  * stay insertable.
  */
-function useRuleTemplateVariables(rule: TemplateRule): TemplateVariablesResult {
+function useRuleTemplateVariables(
+	rule: TemplateRule,
+): UseRuleTemplateVariablesReturn {
 	const { currentQuery } = useQueryBuilder();
 	const { data } = useTemplateVariables(rule);
 	const { data: functions } = useTemplateFunctions();
