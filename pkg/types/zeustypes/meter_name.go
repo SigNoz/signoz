@@ -8,10 +8,11 @@ import (
 )
 
 var (
-	MeterSpanSize       = MustNewMeterName("signoz.meter.span.size")
-	MeterLogSize        = MustNewMeterName("signoz.meter.log.size")
-	MeterDatapointCount = MustNewMeterName("signoz.meter.metric.datapoint.count")
-	MeterPlatformActive = MustNewMeterName("signoz.meter.platform.active")
+	MeterSpanSize               = MustNewMeterName("signoz.meter.span.size")
+	MeterLogSize                = MustNewMeterName("signoz.meter.log.size")
+	MeterDatapointCount         = MustNewMeterName("signoz.meter.metric.datapoint.count")
+	MeterDatapointIngestedCount = MustNewMeterName("signoz.meter.metric.datapoint.ingested.count")
+	MeterPlatformActive         = MustNewMeterName("signoz.meter.platform.active")
 )
 
 var meterNameRegex = regexp.MustCompile(`^[a-z][a-z0-9_.]+$`)
