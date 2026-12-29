@@ -1,6 +1,6 @@
+import { GeneratedAPIInstance } from 'api/generatedAPIInstance';
 import { useQuery, type UseQueryResult } from 'react-query';
 
-import { getMockTemplateVariables } from './mocks/backend';
 import type {
 	ApiEnvelope,
 	TemplateVariables,
@@ -9,7 +9,7 @@ import type {
 
 export const TEMPLATE_VARIABLES_URL = '/api/v2/rules/editor/template_variables';
 
-/** Shaped like the orval hook the API will generate; only the body swaps. */
+/** Shaped like the orval hook the API will generate, which replaces it. */
 export const useTemplateVariables = (
 	data: TemplateVariablesRequest,
 	{ enabled = true }: { enabled?: boolean } = {},
@@ -17,7 +17,13 @@ export const useTemplateVariables = (
 	useQuery({
 		// The variables depend on the whole rule: a group-by edit must refetch.
 		queryKey: [TEMPLATE_VARIABLES_URL, data],
-		queryFn: () => getMockTemplateVariables(data),
+		queryFn: ({ signal }) =>
+			GeneratedAPIInstance<ApiEnvelope<TemplateVariables>>({
+				url: TEMPLATE_VARIABLES_URL,
+				method: 'POST',
+				data,
+				signal,
+			}),
 		enabled,
 		keepPreviousData: true,
 		staleTime: Infinity,
