@@ -2,7 +2,8 @@ import { useMutation } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { act, renderHook } from '@testing-library/react';
-import { QueryParams } from 'constants/query';
+import { deserialize } from 'lib/compositeQuery/serializer';
+import type { SerializedQuery } from 'lib/compositeQuery/types';
 import { mapQueryDataFromApi } from 'lib/newQueryBuilder/queryBuilderMappers/mapQueryDataFromApi';
 import { Widgets } from 'types/api/widgets/widget';
 import { EQueryType } from 'types/common/dashboard';
@@ -67,14 +68,9 @@ const buildWidget = (queryType: EQueryType | undefined): Widgets =>
 		},
 	}) as unknown as Widgets;
 
-const getCompositeQueryFromLastOpen = (): Record<string, unknown> => {
+const getCompositeQueryFromLastOpen = (): SerializedQuery | null => {
 	const [url] = (window.open as jest.Mock).mock.calls[0];
-	const query = new URLSearchParams((url as string).split('?')[1]);
-	const raw = query.get(QueryParams.compositeQuery);
-	if (!raw) {
-		throw new Error('compositeQuery not found in URL');
-	}
-	return JSON.parse(decodeURIComponent(raw));
+	return deserialize(new URLSearchParams((url as string).split('?')[1]));
 };
 
 describe('useCreateAlerts', () => {
@@ -119,7 +115,7 @@ describe('useCreateAlerts', () => {
 		});
 
 		const composite = getCompositeQueryFromLastOpen();
-		expect(composite.queryType).toBe(EQueryType.CLICKHOUSE);
+		expect(composite?.queryType).toBe(EQueryType.CLICKHOUSE);
 	});
 
 	it('preserves promql queryType through the alert navigation URL', () => {
@@ -140,7 +136,7 @@ describe('useCreateAlerts', () => {
 		});
 
 		const composite = getCompositeQueryFromLastOpen();
-		expect(composite.queryType).toBe(EQueryType.PROM);
+		expect(composite?.queryType).toBe(EQueryType.PROM);
 	});
 
 	it('falls back to the mapped queryType when widget has no queryType', () => {
@@ -162,7 +158,7 @@ describe('useCreateAlerts', () => {
 
 		const composite = getCompositeQueryFromLastOpen();
 		// No override, so the mapped value wins.
-		expect(composite.queryType).toBe(EQueryType.QUERY_BUILDER);
+		expect(composite?.queryType).toBe(EQueryType.QUERY_BUILDER);
 	});
 
 	it('does nothing when widget is undefined', () => {
