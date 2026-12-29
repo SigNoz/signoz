@@ -68,6 +68,9 @@ const streamTextFlushes = new Map<string, () => void>();
 // A POST before /cancel settles can get a 409 and reconnect to the stopped execution.
 const pendingCancellations = new Map<string, Promise<unknown>>();
 
+/** Threads whose last /cancel failed, so the stopped execution may still be running. */
+const unstoppedThreads = new Set<string>();
+
 /**
  * Per-conversation retry thunks for the most recent failed turn. Populated by
  * `finalizeStreamingError` when the error is manually retryable; consumed by
@@ -1399,12 +1402,15 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 						const tid = threadId;
 						await streamWithRetry(
 							targetConvId,
-							() =>
-								sendMessageToThread(tid, {
-									content: text,
-									timeContext,
-									...(context ? { context } : {}),
-								}),
+							async () => {
+								const executionId = await sendMessageToThread(
+									tid,
+									{ content: text, timeContext, ...(context ? { context } : {}) },
+									{ canReconnect: !unstoppedThreads.has(tid) },
+								);
+								unstoppedThreads.delete(tid);
+								return executionId;
+							},
 							set,
 						);
 
@@ -1484,11 +1490,17 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 				if (!threadId || pendingCancellations.has(conversationId)) {
 					return;
 				}
-				const cancellation = cancelExecution(threadId)
+				// The next send waits for this, so a stalled request must not block the chat.
+				const ctrl = new AbortController();
+				const timeout = setTimeout(() => ctrl.abort(), 5000);
+				const cancellation = cancelExecution(threadId, ctrl.signal)
+					.then(() => unstoppedThreads.delete(threadId))
 					.catch((err) => {
+						unstoppedThreads.add(threadId);
 						reportAssistantError('cancelExecution', err);
 					})
 					.finally(() => {
+						clearTimeout(timeout);
 						pendingCancellations.delete(conversationId);
 					});
 				pendingCancellations.set(conversationId, cancellation);

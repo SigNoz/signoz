@@ -229,6 +229,7 @@ describe('useAIAssistantStore — streaming error handling', () => {
 		expect(chat.sendMessage.mock.calls[1]).toStrictEqual([
 			'thread-1',
 			{ content: 'hello', timeContext: TIME },
+			{ canReconnect: true },
 		]);
 	});
 
@@ -426,7 +427,6 @@ describe('useAIAssistantStore — streamed text', () => {
 
 	beforeEach(() => {
 		jest.clearAllMocks();
-		jest.useFakeTimers();
 		useAIAssistantStore.setState((s) => {
 			s.conversations = {};
 			s.streams = {};
@@ -460,6 +460,7 @@ describe('useAIAssistantStore — streamed text', () => {
 	])(
 		'commits text sent as %s exactly, without waiting on a timer or frame',
 		async (_, deltas) => {
+			jest.useFakeTimers();
 			await startReply(
 				eventStream([
 					...deltas.map((delta) => textEvent('m1', delta)),
@@ -478,6 +479,7 @@ describe('useAIAssistantStore — streamed text', () => {
 	);
 
 	it('shows text, a tool, the message end and an approval in order, without waiting on a timer or frame', async () => {
+		jest.useFakeTimers();
 		const actions = [
 			{ kind: MessageActionKindDTO.follow_up, label: 'Show slow traces' },
 		];
@@ -533,13 +535,14 @@ describe('useAIAssistantStore — streamed text', () => {
 	});
 
 	it('writes visible text once per frame', async () => {
+		jest.useFakeTimers();
 		const live = liveStream();
 		const replying = startReply(live.events);
 
 		await live.push(textEvent('m1', 'Checking '), textEvent('m1', 'the logs.'));
 		expect(streamText()).toBe('');
 
-		const writes = jest.fn();
+		const writes = jest.fn() as jest.MockedFunction<() => void>;
 		const unsubscribe = useAIAssistantStore.subscribe(writes);
 		jest.advanceTimersByTime(16);
 		unsubscribe();
@@ -551,6 +554,7 @@ describe('useAIAssistantStore — streamed text', () => {
 	});
 
 	it('writes text at once while the tab is hidden, where frames are paused', async () => {
+		jest.useFakeTimers();
 		setVisibility('hidden');
 		const live = liveStream();
 		const replying = startReply(live.events);
@@ -563,6 +567,7 @@ describe('useAIAssistantStore — streamed text', () => {
 	});
 
 	it('writes waiting text when the tab hides', async () => {
+		jest.useFakeTimers();
 		const live = liveStream();
 		const replying = startReply(live.events);
 		await live.push(textEvent('m1', 'Checking the logs.'));
@@ -611,6 +616,61 @@ describe('useAIAssistantStore — streamed text', () => {
 
 		expect(postsBeforeCancel).toBe(1);
 		expect(lastMessage('thread-1').content).toBe('New reply');
+	});
+
+	it('sends the next question when a stalled Stop request times out', async () => {
+		jest.useFakeTimers();
+		chat.cancelExecution.mockImplementationOnce(
+			(_threadId, signal) =>
+				new Promise((_resolve, reject) => {
+					signal?.addEventListener('abort', () => reject(new Error('aborted')));
+				}),
+		);
+		const stopped = liveStream();
+		const first = startReply(stopped.events);
+		await stopped.push(textEvent('m1', 'Old reply'));
+		const store = useAIAssistantStore.getState();
+		store.cancelStream('thread-1');
+		stopped.pushLate(DONE);
+		await first;
+		chat.streamEvents.mockReturnValueOnce(
+			eventStream([textEvent('m2', 'New reply'), DONE]),
+		);
+		const second = store.sendMessage('New question', { timeContext: TIME });
+
+		await jest.advanceTimersByTimeAsync(4999);
+		expect(chat.sendMessage).toHaveBeenCalledTimes(1);
+
+		await jest.advanceTimersByTimeAsync(1);
+		await second;
+		expect(chat.sendMessage).toHaveBeenCalledTimes(2);
+		expect(lastMessage('thread-1').content).toBe('New reply');
+	});
+
+	it('never rejoins a reply that Stop failed to end, even on Retry', async () => {
+		chat.cancelExecution.mockRejectedValueOnce(new Error('offline'));
+		const stopped = liveStream();
+		const first = startReply(stopped.events);
+		await stopped.push(textEvent('m1', 'Old reply'));
+		const store = useAIAssistantStore.getState();
+		store.cancelStream('thread-1');
+		stopped.pushLate(DONE);
+		await first;
+
+		chat.sendMessage.mockRejectedValueOnce(new Error('busy'));
+		await store.sendMessage('New question', { timeContext: TIME });
+		chat.streamEvents.mockReturnValue(eventStream([DONE]));
+		await store.retryAssistantMessage('thread-1');
+		await store.sendMessage('Next question', { timeContext: TIME });
+
+		expect(
+			chat.sendMessage.mock.calls.map(([, , options]) => options),
+		).toStrictEqual([
+			{ canReconnect: true },
+			{ canReconnect: false },
+			{ canReconnect: false },
+			{ canReconnect: true },
+		]);
 	});
 
 	it.each(['late text', 'clean end'])(
@@ -683,11 +743,11 @@ describe('useAIAssistantStore — message context', () => {
 	it('sends the V2 body', async () => {
 		await askWithContext();
 
-		expect(chat.sendMessage).toHaveBeenCalledWith('thread-1', {
-			content: 'Why is checkout slow?',
-			timeContext: TIME,
-			context,
-		});
+		expect(chat.sendMessage).toHaveBeenCalledWith(
+			'thread-1',
+			{ content: 'Why is checkout slow?', timeContext: TIME, context },
+			{ canReconnect: true },
+		);
 	});
 
 	it('keeps the context a question was sent with', async () => {
