@@ -164,7 +164,8 @@ export const NOTIFICATION_TEMPLATE_SEEDS: NotificationTemplate[] = [
 	},
 ];
 
-const URL = 'http://localhost/api/v1/notification_templates';
+const NOTIFICATION_TEMPLATES_URL =
+	'http://localhost/api/v1/notification_templates';
 const AUTHOR = 'test@test.com';
 
 export type MockTemplateBackendState = 'loaded' | 'loading' | 'error';
@@ -235,7 +236,7 @@ const notFound = (
 /** Mirrors `/api/v1/notification_templates`: managed templates take only `isDefault`. */
 export const notificationTemplateHandlers = [
 	rest.get(
-		URL,
+		NOTIFICATION_TEMPLATES_URL,
 		guard((req, res, ctx) => {
 			const alertType = req.url.searchParams.get('alertType');
 			return res(
@@ -250,7 +251,7 @@ export const notificationTemplateHandlers = [
 		}),
 	),
 	rest.post(
-		URL,
+		NOTIFICATION_TEMPLATES_URL,
 		guard(async (req, res, ctx) => {
 			const postable = await req.json<PostableNotificationTemplate>();
 			const now = new Date().toISOString();
@@ -273,7 +274,7 @@ export const notificationTemplateHandlers = [
 		}),
 	),
 	rest.get(
-		`${URL}/:id`,
+		`${NOTIFICATION_TEMPLATES_URL}/:id`,
 		guard((req, res, ctx) => {
 			const found = templates.find(({ id }) => id === req.params.id);
 			return found
@@ -282,7 +283,7 @@ export const notificationTemplateHandlers = [
 		}),
 	),
 	rest.put(
-		`${URL}/:id`,
+		`${NOTIFICATION_TEMPLATES_URL}/:id`,
 		guard(async (req, res, ctx) => {
 			const found = templates.find(({ id }) => id === req.params.id);
 			if (!found) {
@@ -322,7 +323,7 @@ export const notificationTemplateHandlers = [
 		}),
 	),
 	rest.delete(
-		`${URL}/:id`,
+		`${NOTIFICATION_TEMPLATES_URL}/:id`,
 		guard((req, res, ctx) => {
 			const found = templates.find(({ id }) => id === req.params.id);
 			if (!found) {

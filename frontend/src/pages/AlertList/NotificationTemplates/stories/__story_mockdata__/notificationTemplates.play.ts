@@ -8,7 +8,6 @@ import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { filterTemplates } from '../../utils';
 import {
 	canDelete,
-	canUpdate,
 	firstCustomTemplate,
 	canList,
 	listedTemplates,
@@ -105,7 +104,11 @@ export const expectListDenied = async ({
 	}
 
 	const canvas = within(canvasElement);
-	await canvas.findByText(/is not authorized/, undefined, UNTIL_LOADED);
+	await canvas.findByTestId(
+		'permission-denied-callout',
+		undefined,
+		UNTIL_LOADED,
+	);
 	await expectLocked(
 		await canvas.findByTestId('templates-search-field', undefined, UNTIL_LOADED),
 	);
@@ -242,13 +245,13 @@ const openRowActions = async (
 		),
 	);
 	await screen.findByTestId(
-		`template-actions-${templateId}-edit`,
+		`template-actions-${templateId}-open`,
 		undefined,
 		UNTIL_LOADED,
 	);
 };
 
-/** A custom row's actions: Edit, Open in New Tab, Copy Link and Delete. */
+/** A custom row's actions: View, Open in New Tab, Copy Link and Delete. */
 export const openActionsMenu = async ({
 	canvasElement,
 	args,
@@ -264,10 +267,6 @@ export const openActionsMenu = async ({
 		(await screen.findAllByText('Open in New Tab'))[0],
 	).toBeInTheDocument();
 	await expect((await screen.findAllByText('Copy Link'))[0]).toBeInTheDocument();
-	await expectLocked(
-		screen.getByTestId(`template-actions-${target.id}-edit`),
-		!canUpdate(args, target),
-	);
 	await expectLocked(
 		screen.getByTestId(`template-actions-${target.id}-delete`),
 		!canDelete(args, target),

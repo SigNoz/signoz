@@ -6,16 +6,8 @@ import {
 	useDeleteNotificationTemplate,
 } from 'api/generated/services/notificationtemplates';
 
-import type { NotificationTemplate } from '../types';
+import type { NotificationTemplate, UseTemplateDeleteReturn } from '../types';
 import { templateErrorMessage } from '../utils';
-
-interface UseTemplateDeleteReturn {
-	/** The template waiting for its delete to be confirmed. */
-	template: NotificationTemplate | null;
-	onRequest: (template: NotificationTemplate) => void;
-	onCancel: () => void;
-	onConfirm: () => Promise<void>;
-}
 
 export function useTemplateDelete(): UseTemplateDeleteReturn {
 	const queryClient = useQueryClient();
