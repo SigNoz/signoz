@@ -18,7 +18,7 @@ import {
 	DURATION_HEATMAP_STEP_SECONDS,
 } from './constants';
 
-/** The query the list shows: the backend drops disabled queries and the list renders the first result. */
+/** The first enabled query: a heatmap request takes one, and the backend drops disabled queries. */
 function getListQuery(query: Query): IBuilderQuery | undefined {
 	return query.builder.queryData.find((queryData) => !queryData.disabled);
 }

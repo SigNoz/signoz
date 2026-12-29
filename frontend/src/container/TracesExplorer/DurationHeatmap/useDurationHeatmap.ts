@@ -34,6 +34,12 @@ export function useDurationHeatmap(): UseDurationHeatmapReturn {
 		query,
 		PANEL_TYPES.HEATMAP,
 		{ enabled: !!query && !isTimeRangeLoading },
+		{},
+		undefined,
+		undefined,
+		undefined,
+		// The window in redux, as the list reads it, so the two cover the same spans.
+		'custom',
 	);
 
 	const { buckets, series, queryName } = useMemo(

@@ -14,6 +14,7 @@ import {
 	waitFor,
 } from 'tests/test-utils';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
+import type { QueryRangeRequestV5 } from 'types/api/v5/queryRange';
 
 import type { UseDurationHeatmapReturn } from '../types';
 import { useDurationHeatmap } from '../useDurationHeatmap';
@@ -97,6 +98,10 @@ describe('useDurationHeatmap', () => {
 		);
 	});
 
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
 	it('draws the grid with the step the server used', async () => {
 		const { result } = renderDurationHeatmap();
 
@@ -104,6 +109,28 @@ describe('useDurationHeatmap', () => {
 		expect(result.current.buckets).toStrictEqual(BUCKETS);
 		expect(result.current.step).toBe(120);
 		expect(result.current.series[0].points[0].counts).toStrictEqual([3, 1, 0]);
+	});
+
+	it('fetches the window in redux, as the list does', async () => {
+		const { minTime, maxTime } = store.getState().globalTime;
+		const requests: QueryRangeRequestV5[] = [];
+		server.use(
+			rest.post(QUERY_RANGE_URL, async (req, res, ctx) => {
+				requests.push(await req.json<QueryRangeRequestV5>());
+				return res(ctx.status(200), ctx.json(HEATMAP_RESPONSE));
+			}),
+		);
+		jest
+			.spyOn(Date, 'now')
+			.mockReturnValue(Math.floor(maxTime / 1e6) + 60 * 60 * 1000);
+
+		renderDurationHeatmap();
+
+		await waitFor(() => expect(requests).toHaveLength(1));
+		expect({ start: requests[0].start, end: requests[0].end }).toStrictEqual({
+			start: Math.floor(minTime / 1e9) * 1000,
+			end: Math.floor(maxTime / 1e9) * 1000,
+		});
 	});
 
 	it('waits for the time range before it fetches', async () => {
