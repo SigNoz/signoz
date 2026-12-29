@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/expr-lang/expr"
+	"github.com/SigNoz/baseplate.go/expr"
 	"github.com/prometheus/common/model"
 	"github.com/uptrace/bun"
 
@@ -114,7 +114,7 @@ func (p *PostablePlannedMaintenance) Validate() error {
 		}
 	}
 	if p.Scope != "" {
-		if _, err := expr.Compile(p.Scope, expr.AllowUndefinedVariables(), expr.AsBool()); err != nil {
+		if _, err := expr.Compile(p.Scope, expr.TypedDynamic()); err != nil {
 			err := errors.Newf(
 				errors.TypeInvalidInput, ErrCodeInvalidPlannedMaintenancePayload,
 				"invalid scope: %s", err.Error(),
@@ -316,7 +316,7 @@ func (m *PlannedMaintenance) Validate() error {
 		}
 	}
 	if m.Scope != "" {
-		if _, err := expr.Compile(m.Scope, expr.AllowUndefinedVariables(), expr.AsBool()); err != nil {
+		if _, err := expr.Compile(m.Scope, expr.TypedDynamic()); err != nil {
 			err := errors.Newf(
 				errors.TypeInvalidInput, ErrCodeInvalidPlannedMaintenancePayload,
 				"invalid scope: %s", err.Error(),

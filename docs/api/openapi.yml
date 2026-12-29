@@ -32497,8 +32497,9 @@ paths:
       x-signoz-stability: alpha
   /api/v2/users:
     get:
-      deprecated: false
-      description: This endpoint lists all users for the organization
+      deprecated: true
+      description: 'This endpoint lists all users for the organization. Deprecated:
+        use GET /api/v3/users instead.'
       operationId: ListUsers
       responses:
         "200":
