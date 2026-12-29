@@ -430,7 +430,7 @@ function isAutoRetryableError(err: unknown): boolean {
  */
 async function streamWithRetry(
 	conversationId: string,
-	start: () => Promise<string>,
+	start: (signal: AbortSignal) => Promise<string>,
 	set: StoreSetter,
 ): Promise<void> {
 	let authRetried = false;
@@ -446,7 +446,7 @@ async function streamWithRetry(
 		for (;;) {
 			try {
 				// eslint-disable-next-line no-await-in-loop
-				const executionId = await start();
+				const executionId = await start(ctrl.signal);
 				throwIfAborted(ctrl.signal);
 				// eslint-disable-next-line no-await-in-loop
 				await runStreamingLoop(executionId, {
@@ -1666,13 +1666,15 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 						const tid = threadId;
 						await streamWithRetry(
 							targetConvId,
-							async () => {
+							async (signal) => {
 								const executionId = await sendMessageToThread(
 									tid,
 									{ content: text, timeContext, ...(context ? { context } : {}) },
 									{ canReconnect: !unstoppedThreads.has(tid) },
 								);
-								unstoppedThreads.delete(tid);
+								if (!signal.aborted) {
+									unstoppedThreads.delete(tid);
+								}
 								return executionId;
 							},
 							set,
