@@ -322,7 +322,7 @@ export const expectDeleteLocked = async ({
 	);
 };
 
-/** The saved template fills the form; Save waits for a change, then follows `update`. */
+/** The saved template fills the form; without `update` it is read-only, else Save waits for a change. */
 export const expectPrefilledForm = async ({
 	canvasElement,
 	args,
@@ -351,12 +351,20 @@ export const expectPrefilledForm = async ({
 	}
 	const save = canvas.getByTestId('template-save');
 	await expectLocked(save);
+	const canUpdate = canUpdateTemplate(args);
+	await expectLocked(
+		canvas.getByTestId('template-description-field'),
+		template.type === 'managed' || !canUpdate,
+	);
+	if (!canUpdate) {
+		return;
+	}
 	if (template.type === 'managed') {
 		await userEvent.click(canvas.getByTestId('template-is-default'));
 	} else {
 		await userEvent.type(canvas.getByTestId('template-description-field'), '.');
 	}
-	await expectLocked(save, !canUpdateTemplate(args));
+	await expectLocked(save, false);
 };
 
 /** The request is still in flight: the skeleton stands in for the form. */

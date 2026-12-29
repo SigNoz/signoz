@@ -31,10 +31,6 @@ describe('NotificationTemplatesEdit', () => {
 		server.use(setupAuthzAdmin());
 	});
 
-	afterEach(() => {
-		server.resetHandlers();
-	});
-
 	it('opens the template from the route in the form', async () => {
 		render(<NotificationTemplatesEdit />, undefined, {
 			initialRoute: `/alerts/notification-templates/edit/${ERROR_RATE.id}`,

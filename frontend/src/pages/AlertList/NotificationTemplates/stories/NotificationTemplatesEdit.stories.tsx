@@ -22,8 +22,8 @@ const pageStory = storyMocks(notificationTemplatesEditMocks, { layout: 'app' });
 
 /**
  * One notification template opened for editing: the same form as New, filled
- * from the saved template. Opening it needs `list` on notification channels,
- * saving it `update`.
+ * from the saved template. Opening it needs `read` on the template; without
+ * `update` the form is read-only.
  *
  * Route: `/alerts/notification-templates/edit/:templateId`, the Template control
  * picks which.
@@ -40,7 +40,7 @@ export default meta;
 
 type Story = StoryObj<NotificationTemplatesEditArgs>;
 
-/** A saved template with its name, title and body in the form. */
+/** A saved template with its name, description and body in the form. */
 export const Default: Story = {
 	play: expectPrefilledForm,
 };

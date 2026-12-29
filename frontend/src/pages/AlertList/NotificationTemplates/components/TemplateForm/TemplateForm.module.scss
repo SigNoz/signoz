@@ -4,29 +4,6 @@
 	gap: var(--spacing-6);
 }
 
-.fields {
-	display: flex;
-	flex-direction: column;
-	gap: var(--spacing-6);
-}
-
-.field {
-	display: flex;
-	flex-direction: column;
-	gap: var(--spacing-3);
-}
-
-.label {
-	display: flex;
-	align-items: center;
-	gap: var(--spacing-1);
-}
-
-.required {
-	color: var(--danger-background);
-	line-height: 1;
-}
-
 .actions {
 	position: sticky;
 	bottom: 0;
@@ -43,7 +20,7 @@
 .signalRow {
 	display: flex;
 	flex-wrap: wrap;
-	gap: var(--spacing-6) var(--spacing-8);
+	column-gap: var(--spacing-8);
 
 	> * {
 		flex: 1 1 320px;

@@ -1,7 +1,7 @@
 .card {
 	// Read by the decoration theme in `goTemplateHighlight`, which can't see SCSS.
-	--tmpl-syntax-action: var(--text-sakura-400);
-	--tmpl-syntax-keyword: var(--text-sakura-300);
+	--template-syntax-action: var(--text-sakura-400);
+	--template-syntax-keyword: var(--text-sakura-300);
 
 	border: 1px solid var(--l1-border);
 	border-radius: 4px;
@@ -10,8 +10,8 @@
 }
 
 :global(body.lightMode) .card {
-	--tmpl-syntax-action: var(--text-sakura-600);
-	--tmpl-syntax-keyword: var(--text-sakura-700);
+	--template-syntax-action: var(--text-sakura-600);
+	--template-syntax-keyword: var(--text-sakura-700);
 }
 
 .panel {

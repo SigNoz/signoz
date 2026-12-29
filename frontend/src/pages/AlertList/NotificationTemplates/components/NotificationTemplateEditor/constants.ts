@@ -1,23 +1,12 @@
 import {
-	IMAGE_COMMAND,
-	MARKDOWN_COMMANDS,
-	QUOTE_COMMAND,
-	STRIKETHROUGH_COMMAND,
+	MARKDOWN_COMMAND_BY_ID,
+	type MarkdownCommandId,
 } from 'components/MarkdownEditor/markdownCommands';
 import type { EditorCommand } from 'components/MarkdownEditor/types';
 
 import type { TemplateSnippet } from './types';
 
-const COMMAND_BY_ID = new Map(
-	[
-		...MARKDOWN_COMMANDS,
-		STRIKETHROUGH_COMMAND,
-		QUOTE_COMMAND,
-		IMAGE_COMMAND,
-	].map((command) => [command.id, command]),
-);
-
-const COMMAND_GROUPS: Record<string, string[]> = {
+const COMMAND_GROUPS: Record<string, MarkdownCommandId[]> = {
 	text: ['heading', 'bold', 'italic', 'strikethrough'],
 	inline: ['link', 'quote', 'code'],
 	block: ['bulleted-list', 'image', 'table'],
@@ -26,10 +15,7 @@ const COMMAND_GROUPS: Record<string, string[]> = {
 export const NOTIFICATION_TEMPLATE_COMMANDS: EditorCommand[] = Object.entries(
 	COMMAND_GROUPS,
 ).flatMap(([group, ids]) =>
-	ids.flatMap((id) => {
-		const command = COMMAND_BY_ID.get(id);
-		return command ? [{ ...command, group }] : [];
-	}),
+	ids.map((id) => ({ ...MARKDOWN_COMMAND_BY_ID[id], group })),
 );
 
 export const CONDITION_PLACEHOLDER = '$alert.is_firing';

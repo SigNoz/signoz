@@ -40,7 +40,7 @@ export const NoRead: Story = {
 	play: expectEditPageDenied,
 };
 
-/** The form is filled, and Save stays on the page, locked. */
+/** The form is filled but read-only, and Save stays on the page, locked. */
 export const NoUpdate: Story = {
 	args: { revoked: [UPDATE] },
 	play: expectPrefilledForm,

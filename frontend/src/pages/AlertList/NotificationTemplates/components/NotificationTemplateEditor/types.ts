@@ -6,3 +6,14 @@ export interface TemplateSnippet {
 	/** Selected after insertion, so the author can type over it. */
 	select?: string;
 }
+
+export interface TemplateHelpItem {
+	syntax: string;
+	label: string;
+}
+
+export interface TemplateHelpSection {
+	id: string;
+	title: string;
+	items: TemplateHelpItem[];
+}

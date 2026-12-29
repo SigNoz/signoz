@@ -9,16 +9,13 @@ import { useAppLocation } from 'lib/router/useAppLocation';
 import CopyButton from 'periscope/components/CopyButton/CopyButton';
 
 import TemplateForm from './components/TemplateForm/TemplateForm';
-import {
-	NOTIFICATION_TEMPLATES_LIST_ROUTE,
-	templateReadChecks,
-	templateUpdateChecks,
-} from './constants';
-
+import { NOTIFICATION_TEMPLATES_LIST_ROUTE } from './constants';
 import {
 	backToTemplates,
 	templateIdFromPath,
 	templateIdFromRoute,
+	templateReadChecks,
+	templateUpdateChecks,
 } from './utils';
 
 import styles from './TemplatePage.module.scss';
@@ -93,7 +90,7 @@ function NotificationTemplatesEdit(): JSX.Element {
 }
 
 export default withAuthZPage(NotificationTemplatesEdit, {
-	// `read` opens the page; `update` only decides whether Save is enabled.
+	// `read` opens the page; without `update` the form is read-only.
 	checks: (_props, router) => templateReadChecks(templateIdFromRoute(router)),
 	preloadChecks: (_props, router) =>
 		templateUpdateChecks(templateIdFromRoute(router)),
