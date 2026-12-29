@@ -1,4 +1,9 @@
-import { ArrowRight, ArrowUpRight, LayoutTemplate } from '@signozhq/icons';
+import {
+	ArrowRight,
+	ArrowUpRight,
+	LayoutTemplate,
+	SquareArrowOutUpRight,
+} from '@signozhq/icons';
 import { Badge } from '@signozhq/ui/badge';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
@@ -52,7 +57,7 @@ function TemplatesLibraryEmpty({
 						variant="solid"
 						color="primary"
 						size="md"
-						suffix={<ArrowUpRight size={14} />}
+						suffix={<SquareArrowOutUpRight size={14} />}
 						onClick={onManage}
 						testId="template-library-empty-manage"
 					>
