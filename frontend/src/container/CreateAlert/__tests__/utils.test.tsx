@@ -243,14 +243,14 @@ describe('CreateAlert utils', () => {
 			});
 		});
 
-		it('leaves the body of a rule saved before templates empty', () => {
+		it('leaves the body of a rule saved before templates unset, for the default to show', () => {
 			const args: PostableAlertRuleV2 = {
 				...defaultPostableAlertRuleV2,
 				annotations: { description: 'Old message', summary: 'Old message' },
 			};
 
 			expect(getNotificationSettingsStateFromAlertDef(args)).toMatchObject({
-				notificationBody: '',
+				notificationBody: undefined,
 			});
 		});
 	});

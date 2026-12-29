@@ -2,14 +2,12 @@ import { useQueryClient } from 'react-query';
 import { useForm, UseFormReturn } from 'react-hook-form';
 import { toast } from '@signozhq/ui/toast';
 import {
-	invalidateGetNotificationTemplate,
-	invalidateListNotificationTemplates,
 	useCreateNotificationTemplate,
 	useUpdateNotificationTemplate,
 } from 'api/generated/services/notificationtemplates';
 
 import type { NotificationTemplate } from '../../types';
-import { templateErrorMessage } from '../../utils';
+import { refreshTemplates, templateErrorMessage } from '../../utils';
 
 import {
 	EMPTY_TEMPLATE_FORM,
@@ -53,11 +51,10 @@ export function useTemplateForm(
 			if (template) {
 				const { alertType: _alertType, ...updatable } = values;
 				await updateTemplate({ pathParams: { id: template.id }, data: updatable });
-				await invalidateGetNotificationTemplate(queryClient, { id: template.id });
 			} else {
 				await createTemplate({ data: values });
 			}
-			await invalidateListNotificationTemplates(queryClient);
+			await refreshTemplates(queryClient);
 			toast.success(`Template "${values.name}" ${verb}d`);
 			onDone();
 		} catch (error) {

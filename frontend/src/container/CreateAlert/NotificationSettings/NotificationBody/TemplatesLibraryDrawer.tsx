@@ -1,4 +1,5 @@
 import { useListNotificationTemplates } from 'api/generated/services/notificationtemplates';
+import { NotificationtemplatetypesTemplateTypeDTO as TemplateType } from 'api/generated/services/sigNoz.schemas';
 import { useMemo, useState } from 'react';
 import { CircleAlert, Search, SquareArrowOutUpRight } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
@@ -14,9 +15,9 @@ import {
 	filterTemplates,
 	isTemplateInUse,
 } from 'pages/AlertList/NotificationTemplates/utils';
+import { toAlertTypeDTO } from 'types/api/alerts/convert';
 import { openInNewTab } from 'utils/navigation';
 
-import { TEMPLATE_ALERT_TYPE } from './constants';
 import TemplatesLibraryEmpty from './TemplatesLibraryEmpty';
 import TemplatesLibraryTable from './TemplatesLibraryTable';
 
@@ -44,7 +45,7 @@ function TemplatesLibraryDrawer({
 	const [search, setSearch] = useState('');
 	const { alertType } = useCreateAlertState();
 	const { data, isLoading, isError } = useListNotificationTemplates(
-		{ alertType: TEMPLATE_ALERT_TYPE[alertType] },
+		{ alertType: toAlertTypeDTO(alertType) },
 		{ query: { enabled: open } },
 	);
 
@@ -52,8 +53,8 @@ function TemplatesLibraryDrawer({
 		const templates = data?.data ?? [];
 		return {
 			all: templates,
-			hasCustom: templates.some(({ type }) => type === 'custom'),
-			managed: templates.filter(({ type }) => type === 'managed'),
+			hasCustom: templates.some(({ type }) => type === TemplateType.custom),
+			managed: templates.filter(({ type }) => type === TemplateType.managed),
 		};
 	}, [data]);
 	const matching = useMemo(() => filterTemplates(all, search), [all, search]);

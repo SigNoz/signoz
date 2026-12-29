@@ -1,32 +1,42 @@
-import { useMemo } from 'react';
-import { ChevronDown, Sparkles } from '@signozhq/icons';
+import { type ReactElement, useMemo } from 'react';
+import { ChevronDown } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Dropdown, type DropdownActionItemType } from '@signozhq/ui/dropdown';
 import { READ_ONLY_TOOLTIP } from 'components/MarkdownEditor/constants';
 
-import { EXAMPLE_TEMPLATES } from './templateHelp';
 import type { TemplateSnippet } from './types';
 
-interface AddExampleMenuProps {
+interface SnippetMenuProps {
+	label: string;
+	icon: ReactElement;
+	snippets: TemplateSnippet[];
 	onInsert: (snippet: TemplateSnippet) => void;
 	disabled: boolean;
+	testId: string;
+	/** Prefixes each item's test id, before the snippet's id. */
+	itemTestId: string;
 }
 
-function AddExampleMenu({
+function SnippetMenu({
+	label,
+	icon,
+	snippets,
 	onInsert,
 	disabled,
-}: AddExampleMenuProps): JSX.Element {
+	testId,
+	itemTestId,
+}: SnippetMenuProps): JSX.Element {
 	const items = useMemo(
 		(): DropdownActionItemType[] =>
-			EXAMPLE_TEMPLATES.map((example) => ({
+			snippets.map((snippet) => ({
 				type: 'item',
-				value: example.id,
+				value: snippet.id,
 				label: (
-					<span data-testid={`template-example-${example.id}`}>{example.label}</span>
+					<span data-testid={`${itemTestId}-${snippet.id}`}>{snippet.label}</span>
 				),
-				onClick: (): void => onInsert(example),
+				onClick: (): void => onInsert(snippet),
 			})),
-		[onInsert],
+		[snippets, itemTestId, onInsert],
 	);
 
 	return (
@@ -43,14 +53,14 @@ function AddExampleMenu({
 				variant="outlined"
 				color="secondary"
 				size="sm"
-				prefix={<Sparkles size={14} />}
+				prefix={icon}
 				suffix={<ChevronDown size={14} />}
-				testId="template-add-example"
+				testId={testId}
 			>
-				Add example
+				{label}
 			</Button>
 		</Dropdown>
 	);
 }
 
-export default AddExampleMenu;
+export default SnippetMenu;

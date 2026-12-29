@@ -6,13 +6,31 @@ import {
 } from 'tests/test-utils';
 
 import { HELPER_BLOCKS } from '../constants';
-import HelperBlocksMenu from '../HelperBlocksMenu';
+import SnippetMenu from '../SnippetMenu';
+import type { TemplateSnippet } from '../types';
 
-describe('HelperBlocksMenu', () => {
-	it('hands the clicked block to onInsert', async () => {
+const renderMenu = (
+	onInsert: (snippet: TemplateSnippet) => void,
+	disabled = false,
+): void => {
+	render(
+		<SnippetMenu
+			label="Insert block"
+			icon={<span />}
+			snippets={HELPER_BLOCKS}
+			onInsert={onInsert}
+			disabled={disabled}
+			testId="template-insert-block"
+			itemTestId="template-block"
+		/>,
+	);
+};
+
+describe('SnippetMenu', () => {
+	it('hands the clicked snippet to onInsert', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onInsert = jest.fn();
-		render(<HelperBlocksMenu onInsert={onInsert} disabled={false} />);
+		renderMenu(onInsert);
 
 		await user.click(screen.getByTestId('template-insert-block'));
 		await user.click(await screen.findByTestId('template-block-if-else'));
@@ -25,7 +43,7 @@ describe('HelperBlocksMenu', () => {
 
 	it('stays closed when read-only', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		render(<HelperBlocksMenu onInsert={jest.fn()} disabled />);
+		renderMenu(jest.fn(), true);
 
 		const trigger = screen.getByTestId('template-insert-block');
 		expect(trigger).toHaveAttribute('aria-disabled', 'true');

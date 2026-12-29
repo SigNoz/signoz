@@ -1,15 +1,4 @@
-import type { TemplateSnippet } from './types';
-
-export interface TemplateHelpItem {
-	syntax: string;
-	label: string;
-}
-
-export interface TemplateHelpSection {
-	id: string;
-	title: string;
-	items: TemplateHelpItem[];
-}
+import type { TemplateHelpSection, TemplateSnippet } from './types';
 
 // Every function here is covered by the engine's TestExpandTemplateFunctions.
 export const TEMPLATE_HELP_SECTIONS: TemplateHelpSection[] = [
@@ -110,7 +99,7 @@ export const EXAMPLE_TEMPLATES: TemplateSnippet[] = [
 		text: [
 			'{{ if $alert.is_firing }}',
 			'**Firing:** $rule.name is at $alert.value (threshold $rule.threshold.value).',
-			'{{ else }}',
+			'{{ else if $alert.is_resolved }}',
 			'**Resolved:** $rule.name is back within its threshold.',
 			'{{ end }}',
 		].join('\n'),

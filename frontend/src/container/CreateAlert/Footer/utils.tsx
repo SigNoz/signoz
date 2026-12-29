@@ -18,6 +18,7 @@ import {
 	EvaluationWindowState,
 	NotificationSettingsState,
 } from '../context/types';
+import { FALLBACK_NOTIFICATION_BODY } from '../NotificationSettings/NotificationBody/constants';
 import { BuildCreateAlertRulePayloadArgs } from './types';
 
 // Get formatted time/unit pairs for create alert api payload
@@ -33,7 +34,7 @@ export function getFormattedTimeValue(timeValue: number, unit: string): string {
 
 // Validate create alert api payload
 export function validateCreateAlertState(
-	args: BuildCreateAlertRulePayloadArgs,
+	args: Omit<BuildCreateAlertRulePayloadArgs, 'isTemplateEnabled'>,
 ): string | null {
 	const { alertType, basicAlertState, thresholdState, notificationSettings } =
 		args;
@@ -67,7 +68,11 @@ export function validateCreateAlertState(
 // Get notification settings props for create alert api payload
 export function getNotificationSettingsProps(
 	notificationSettings: NotificationSettingsState,
+	isTemplateEnabled: boolean,
 ): PostableAlertRuleV2['notificationSettings'] {
+	const { notificationBody = '' } = notificationSettings;
+	const needsFallbackBody = !isTemplateEnabled && notificationBody.trim() === '';
+
 	return {
 		groupBy: notificationSettings.multipleNotifications || [],
 		usePolicy: notificationSettings.routingPolicies,
@@ -81,7 +86,9 @@ export function getNotificationSettingsProps(
 		},
 		// Required by the API, flag or not: with templates off the body is the
 		// saved one or the signal's default, kept but not shown.
-		notificationBody: notificationSettings.notificationBody,
+		notificationBody: needsFallbackBody
+			? FALLBACK_NOTIFICATION_BODY
+			: notificationBody,
 		includeSamples: notificationSettings.includeSamples,
 	};
 }
@@ -92,9 +99,9 @@ export function getNotificationSettingsProps(
  */
 export function getAnnotationsProps(
 	notificationSettings: NotificationSettingsState,
-	templatesEnabled: boolean,
+	isTemplateEnabled: boolean,
 ): PostableAlertRuleV2['annotations'] {
-	if (!templatesEnabled) {
+	if (!isTemplateEnabled) {
 		return {
 			description: notificationSettings.description,
 			summary: notificationSettings.description,
@@ -244,7 +251,7 @@ export function buildCreateThresholdAlertRulePayload(
 		advancedOptions,
 		notificationSettings,
 		query: authoredQuery,
-		templatesEnabled = false,
+		isTemplateEnabled,
 	} = args;
 	const query = foldAISlot(authoredQuery);
 
@@ -281,8 +288,10 @@ export function buildCreateThresholdAlertRulePayload(
 		getEnforceMinimumDatapointsProps(advancedOptions);
 
 	// Notification settings
-	const notificationSettingsProps =
-		getNotificationSettingsProps(notificationSettings);
+	const notificationSettingsProps = getNotificationSettingsProps(
+		notificationSettings,
+		isTemplateEnabled,
+	);
 
 	// Evaluation
 	const evaluationProps = getEvaluationProps(evaluationWindow, advancedOptions);
@@ -308,7 +317,7 @@ export function buildCreateThresholdAlertRulePayload(
 		},
 		evaluation: evaluationProps,
 		labels: basicAlertState.labels,
-		annotations: getAnnotationsProps(notificationSettings, templatesEnabled),
+		annotations: getAnnotationsProps(notificationSettings, isTemplateEnabled),
 		notificationSettings: notificationSettingsProps,
 		schemaVersion: 'v2alpha1',
 	};

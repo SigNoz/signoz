@@ -23,6 +23,7 @@ import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { toPostableRuleDTO } from 'types/api/alerts/convert';
 import { EQueryType } from 'types/common/dashboard';
 
+import { FALLBACK_NOTIFICATION_BODY } from '../../NotificationSettings/NotificationBody/constants';
 import { BuildCreateAlertRulePayloadArgs } from '../types';
 import {
 	buildCreateAlertRulePayload,
@@ -60,6 +61,7 @@ describe('Footer utils', () => {
 			evaluationWindow: INITIAL_EVALUATION_WINDOW_STATE,
 			notificationSettings: INITIAL_NOTIFICATION_SETTINGS_STATE,
 			query: initialQueriesMap.metrics,
+			isTemplateEnabled: false,
 		};
 
 		it('when alert name is not provided', () => {
@@ -192,7 +194,7 @@ describe('Footer utils', () => {
 	describe('getNotificationSettingsProps', () => {
 		it('when initial notification settings are provided', () => {
 			const notificationSettings = INITIAL_NOTIFICATION_SETTINGS_STATE;
-			const props = getNotificationSettingsProps(notificationSettings);
+			const props = getNotificationSettingsProps(notificationSettings, true);
 			expect(props).toBeDefined();
 			expect(props).toStrictEqual({
 				notificationBody: '',
@@ -218,7 +220,7 @@ describe('Footer utils', () => {
 				conditions: ['firing'],
 			},
 		};
-		const props = getNotificationSettingsProps(notificationSettings);
+		const props = getNotificationSettingsProps(notificationSettings, true);
 		expect(props).toBeDefined();
 		expect(props).toStrictEqual({
 			notificationBody: '',
@@ -238,7 +240,7 @@ describe('Footer utils', () => {
 			...INITIAL_NOTIFICATION_SETTINGS_STATE,
 			routingPolicies: true,
 		};
-		const props = getNotificationSettingsProps(notificationSettings);
+		const props = getNotificationSettingsProps(notificationSettings, true);
 		expect(props).toBeDefined();
 		expect(props).toStrictEqual({
 			notificationBody: '',
@@ -258,7 +260,7 @@ describe('Footer utils', () => {
 			...INITIAL_NOTIFICATION_SETTINGS_STATE,
 			multipleNotifications: ['test group'],
 		};
-		const props = getNotificationSettingsProps(notificationSettings);
+		const props = getNotificationSettingsProps(notificationSettings, true);
 		expect(props).toBeDefined();
 		expect(props).toStrictEqual({
 			notificationBody: '',
@@ -475,6 +477,7 @@ describe('Footer utils', () => {
 				notificationSettings: mockCreateAlertContextState.notificationSettings,
 				query: initialQueriesMap.metrics,
 				alertType: mockCreateAlertContextState.alertType,
+				isTemplateEnabled: false,
 			};
 
 		it('verify buildCreateThresholdAlertRulePayload', () => {
@@ -559,7 +562,7 @@ describe('Footer utils', () => {
 				},
 				labels: {},
 				notificationSettings: {
-					notificationBody: '',
+					notificationBody: FALLBACK_NOTIFICATION_BODY,
 					includeSamples: false,
 					groupBy: [],
 					renotify: {
@@ -674,6 +677,7 @@ describe('Footer utils', () => {
 			notificationSettings: mockCreateAlertContextState.notificationSettings,
 			query: initialQueriesMap.metrics,
 			alertType: AlertTypes.ANOMALY_BASED_ALERT,
+			isTemplateEnabled: false,
 		};
 
 		it('builds a v2alpha1 anomaly rule with a rolling window', () => {
@@ -744,7 +748,7 @@ describe('Footer utils', () => {
 	describe('notification templates', () => {
 		const build = (
 			settings: Partial<typeof INITIAL_NOTIFICATION_SETTINGS_STATE>,
-			templatesEnabled: boolean,
+			isTemplateEnabled: boolean,
 		): ReturnType<typeof buildCreateThresholdAlertRulePayload> =>
 			buildCreateThresholdAlertRulePayload({
 				alertType: AlertTypes.METRICS_BASED_ALERT,
@@ -757,7 +761,7 @@ describe('Footer utils', () => {
 					...settings,
 				},
 				query: initialQueriesMap.metrics,
-				templatesEnabled,
+				isTemplateEnabled,
 			});
 
 		it('keeps the message in both annotations and still sends the body with templates off', () => {
@@ -773,7 +777,23 @@ describe('Footer utils', () => {
 			expect(payload.notificationSettings).toMatchObject({
 				notificationBody: 'Default body',
 			});
-			expect(payload.notificationSettings).not.toHaveProperty('useTemplates');
+		});
+
+		it.each([undefined, '', '  '])(
+			'falls back to a built-in body with templates off when the body is %j',
+			(notificationBody) => {
+				const payload = build({ notificationBody }, false);
+
+				expect(payload.notificationSettings).toMatchObject({
+					notificationBody: FALLBACK_NOTIFICATION_BODY,
+				});
+			},
+		);
+
+		it('sends an empty body as is with templates on, where the form can fix it', () => {
+			expect(build({}, true).notificationSettings).toMatchObject({
+				notificationBody: '',
+			});
 		});
 
 		it('sends the body and no annotations for a new rule with templates on', () => {

@@ -15,8 +15,8 @@ import { getAlertQuery } from 'container/LLMObservability/Explorer/explorerUtils
 import { rest } from 'msw';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
+import { toAlertTypeDTO } from 'types/api/alerts/convert';
 
-import { TEMPLATE_ALERT_TYPE } from 'container/CreateAlert/NotificationSettings/NotificationBody/constants';
 import { getRuleCreateChecks } from 'container/CreateAlert/ruleSaveChecks';
 import { TEMPLATE_CREATE_CHECKS } from 'pages/AlertList/NotificationTemplates/constants';
 import {
@@ -264,7 +264,7 @@ export const hasTeamTemplatesFor = (args: CreateAlertArgs): boolean =>
 	NOTIFICATION_TEMPLATE_SEEDS.some(
 		({ type, alertType }) =>
 			type === 'custom' &&
-			alertType === TEMPLATE_ALERT_TYPE[alertTypeOf(args.alertMode)],
+			alertType === toAlertTypeDTO(alertTypeOf(args.alertMode)),
 	);
 
 export const STORY_CHANNEL_ID = '1';
