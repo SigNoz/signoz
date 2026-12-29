@@ -1,6 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import cx from 'classnames';
-import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
 import type {
@@ -17,10 +16,10 @@ import { RichCodeBlock } from '../blocks';
 import MarkdownExternalLink from '../MarkdownExternalLink/MarkdownExternalLink';
 import MarkdownTable from '../MarkdownTable/MarkdownTable';
 import ClarificationForm from '../ClarificationForm';
+import TypingText from '../TypingText/TypingText';
 
 import messageStyles from '../MessageBubble/MessageBubble.module.scss';
 import styles from './StreamingMessage.module.scss';
-import { useFreshTextPlugins } from './useFreshTextPlugins';
 
 function SmartPre({ children }: { children?: React.ReactNode }): JSX.Element {
 	const childArr = React.Children.toArray(children);
@@ -148,14 +147,8 @@ export default function StreamingMessage({
 	// streaming reducer pushes new entries into the same array reference
 	// once per tick, so this naturally invalidates as events arrive.
 	const groups = useMemo(() => groupStreamingEvents(events), [events]);
-	// Only the last group can still grow.
-	const trailingGroup = groups[groups.length - 1];
-	const trailingText = trailingGroup?.kind === 'text' ? trailingGroup : null;
-	const freshTextPlugins = useFreshTextPlugins(
-		trailingText?.id ?? '',
-		trailingText?.content ?? '',
-		!isWaitingOnUser,
-	);
+	const [isReopened] = useState(events.length > 0);
+	const canType = !isWaitingOnUser && !isReopened;
 
 	return (
 		<div className={messageClass}>
@@ -173,18 +166,18 @@ export default function StreamingMessage({
 				    single ActivityGroup; text events render inline between
 				    them. The trailing group is "live" while streaming is
 				    active and not blocked on the user. */}
-					{groups.map((group) => {
+					{groups.map((group, index) => {
 						if (group.kind === 'text') {
 							return (
-								<ReactMarkdown
+								<TypingText
 									key={group.id}
+									animate={canType && index === groups.length - 1}
 									className={messageStyles.markdown}
 									remarkPlugins={MD_PLUGINS}
-									rehypePlugins={group === trailingText ? freshTextPlugins : undefined}
 									components={MD_COMPONENTS}
 								>
 									{group.content}
-								</ReactMarkdown>
+								</TypingText>
 							);
 						}
 						const groupIsLive = group.isTrailing && !isWaitingOnUser;
