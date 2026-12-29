@@ -36,7 +36,7 @@ function SavedViewsList({
 	search: string;
 }): JSX.Element {
 	const { viewKey } = useGetSavedViewParams();
-	const { openView, clearView, resetView, createView, isSaving } =
+	const { selectView, clearView, resetView, createView, isSaving } =
 		useSavedViewActions(source);
 	const saveNewView = useSaveNewView(createView);
 	const { createdByMe, createdByOthers, isLoading, isError, refetch } =
@@ -152,7 +152,7 @@ function SavedViewsList({
 					title="Created by me"
 					views={createdByMe}
 					activeViewId={viewKey}
-					onSelect={openView}
+					onSelect={selectView}
 					onClear={clearView}
 					onAction={handleAction}
 					hover={rowHover}
@@ -164,7 +164,7 @@ function SavedViewsList({
 					title="Created by others"
 					views={createdByOthers}
 					activeViewId={viewKey}
-					onSelect={openView}
+					onSelect={selectView}
 					onClear={clearView}
 					onAction={handleAction}
 					hover={rowHover}

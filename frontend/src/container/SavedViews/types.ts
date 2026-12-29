@@ -52,7 +52,6 @@ export interface UseActiveSavedViewResult {
 }
 
 export interface UseSavedViewActionsResult {
-	openView: (view: SavedviewtypesSavedViewDTO) => void;
 	selectView: (view: SavedviewtypesSavedViewDTO) => void;
 	revertView: (view: SavedviewtypesSavedViewDTO) => void;
 	clearView: () => void;

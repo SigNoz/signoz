@@ -2,12 +2,10 @@ import { useCallback } from 'react';
 import { useQueryClient } from 'react-query';
 import { toast } from '@signozhq/ui/toast';
 import {
-	getGetSavedViewQueryKey,
 	useCreateSavedView,
 	useUpdateSavedView,
 } from 'api/generated/services/saved-view';
 import {
-	GetSavedView200,
 	RenderErrorResponseDTO,
 	SavedviewtypesSavedViewDTO,
 	SavedviewtypesSavedViewSpecDTO,
@@ -21,6 +19,7 @@ import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useGetSavedViewParams } from 'hooks/saveViews/useGetSavedViewParams';
 import { useHandleExplorerTabChange } from 'hooks/useHandleExplorerTabChange';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
+import { clearSerializedParams } from 'lib/compositeQuery/serializer';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { usePreferenceSlice } from 'providers/preferences/context/usePreferenceSlice';
 import {
@@ -28,10 +27,12 @@ import {
 	isPreferenceSourcePage,
 } from 'providers/preferences/utils';
 import { toAPIError } from 'utils/errorUtils';
+import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
 
 import {
 	SAVED_VIEW_SCHEMA_VERSION,
 	SAVED_VIEW_TOAST_POSITION,
+	SAVED_VIEW_URL_PARAMS,
 } from '../constants';
 import {
 	SavedViewCreatedFrom,
@@ -39,7 +40,6 @@ import {
 	SavedViewEvents,
 } from '../events';
 import { UseSavedViewActionsResult } from '../types';
-import { getParamsWithoutView } from '../utils/getParamsWithoutView';
 import { getSavedViewQuery } from '../utils/getSavedViewQuery';
 import { getViewColumnsAndFormatting } from '../utils/getViewColumnsAndFormatting';
 import { invalidateSavedViews } from '../utils/invalidateSavedViews';
@@ -105,22 +105,6 @@ export function useSavedViewActions(
 		[handleExplorerTabChange, setLastUsedView],
 	);
 
-	// Names the view without its query, which useHydrateUrlFromViewKey then adds
-	// from the view cached here.
-	const openView = useCallback(
-		(view: SavedviewtypesSavedViewDTO): void => {
-			queryClient.setQueryData<GetSavedView200>(
-				getGetSavedViewQueryKey({ id: view.id }),
-				{ status: 'success', data: view },
-			);
-			const params = getParamsWithoutView();
-			params.set(QueryParams.viewKey, JSON.stringify(view.id));
-			safeNavigate(`${pathname}?${params.toString()}`);
-			setLastUsedView(view.id, view.spec.displayName);
-		},
-		[queryClient, pathname, safeNavigate, setLastUsedView],
-	);
-
 	const revertView = useCallback(
 		(view: SavedviewtypesSavedViewDTO): void => {
 			if (preferenceSlice) {
@@ -146,7 +130,10 @@ export function useSavedViewActions(
 	const resetView = useCallback((): void => {
 		clearLastUsedView();
 
-		safeNavigate(`${pathname}?${getParamsWithoutView().toString()}`);
+		const params = getUnstableCurrentSearchParams();
+		SAVED_VIEW_URL_PARAMS.forEach((param) => params.delete(param));
+		clearSerializedParams(params);
+		safeNavigate(`${pathname}?${params.toString()}`);
 	}, [clearLastUsedView, pathname, safeNavigate]);
 
 	const clearView = useCallback((): void => {
@@ -241,7 +228,6 @@ export function useSavedViewActions(
 	);
 
 	return {
-		openView,
 		selectView,
 		revertView,
 		clearView,
