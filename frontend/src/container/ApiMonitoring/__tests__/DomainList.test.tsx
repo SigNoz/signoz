@@ -1,4 +1,6 @@
 import { safeNavigateMock } from '__tests__/safeNavigateMock';
+import { initialQueriesMap } from 'constants/queryBuilder';
+import ROUTES from 'constants/routes';
 import { rest, server } from 'mocks-server/server';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 
@@ -79,6 +81,41 @@ describe('DomainList', () => {
 		);
 		expect(decodeURIComponent(compositeQuery ?? '')).toContain(
 			`"expression":"${FILTER}"`,
+		);
+	});
+
+	it('keeps every OR branch of the filter to client spans', async () => {
+		const expressions: string[] = [];
+		server.use(
+			rest.post('*/third-party-apis/overview/list', async (req, res, ctx) => {
+				const { filter } = await req.json<{ filter: { expression: string } }>();
+				expressions.push(filter.expression);
+				return res(ctx.status(200), ctx.json({ data: { data: { results: [] } } }));
+			}),
+		);
+		const [queryData] = initialQueriesMap.traces.builder.queryData;
+		const compositeQuery = encodeURIComponent(
+			JSON.stringify({
+				...initialQueriesMap.traces,
+				builder: {
+					...initialQueriesMap.traces.builder,
+					queryData: [
+						{
+							...queryData,
+							filter: { expression: "http_host = 'a.com' OR http_host = 'b.com'" },
+						},
+					],
+				},
+			}),
+		);
+		render(<DomainList />, undefined, {
+			initialRoute: `${ROUTES.API_MONITORING}?compositeQuery=${compositeQuery}`,
+		});
+
+		await waitFor(() =>
+			expect(expressions).toStrictEqual([
+				"kind_string = 'Client' AND (http_host = 'a.com' OR http_host = 'b.com')",
+			]),
 		);
 	});
 });

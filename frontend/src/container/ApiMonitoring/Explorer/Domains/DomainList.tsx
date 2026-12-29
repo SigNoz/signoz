@@ -8,6 +8,7 @@ import logEvent from 'api/common/logEvent';
 import emptyStateUrl from 'assets/Icons/emptyState.svg';
 import cx from 'classnames';
 import QuerySearch from 'components/QueryBuilderV2/QueryV2/QuerySearch/QuerySearch';
+import { combineInitialAndUserExpression } from 'components/QueryBuilderV2/QueryV2/QuerySearch/utils';
 import QueryCancelledPlaceholder from 'components/QueryCancelledPlaceholder';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
@@ -18,7 +19,6 @@ import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useQueryOperations } from 'hooks/queryBuilder/useQueryBuilderOperations';
 import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
 import { useListOverview } from 'hooks/thirdPartyApis/useListOverview';
-import { get } from 'lodash-es';
 import { parseAsString, useQueryStates } from 'nuqs';
 import { AppState } from 'store/reducers';
 import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteResponse';
@@ -33,7 +33,11 @@ import {
 	ENDPOINT_STATS_EXPRESSION_KEY,
 } from '../../filterParamKeys';
 import { DEFAULT_PARAMS, useApiMonitoringParams } from '../../queryParams';
-import { columnsConfig, formatDataForTable } from '../../utils';
+import {
+	clientKindExpression,
+	columnsConfig,
+	formatDataForTable,
+} from '../../utils';
 import DomainDetails from './DomainDetails/DomainDetails';
 import { useConvertLegacyFilterLinks } from './hooks/useConvertLegacyFilterLinks';
 
@@ -86,11 +90,10 @@ function DomainList(): JSX.Element {
 		end: maxTime,
 		show_ip: Boolean(showIP),
 		filter: {
-			expression: `kind_string = 'Client' ${get(
-				compositeData,
-				'builder.queryData[0].filter.expression',
-				'',
-			)}`,
+			expression: combineInitialAndUserExpression(
+				clientKindExpression,
+				listFilterExpression,
+			),
 		},
 	});
 
