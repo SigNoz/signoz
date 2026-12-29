@@ -13,9 +13,9 @@ const (
 	noopOperatorID   = "noop"
 )
 
-// Compile returns the stanza operators of the pipeline, or nil when none of its
+// ToStanzaOperator returns the stanza operators of the pipeline, or nil when none of its
 // operators is enabled. It compiles the pipeline whatever its state.
-func (pipeline *LogPipeline) Compile() ([]StanzaOperator, error) {
+func (pipeline *LogPipeline) ToStanzaOperator() ([]StanzaOperator, error) {
 	if err := validateFilter(pipeline.Filter); err != nil {
 		return nil, err
 	}
@@ -33,7 +33,7 @@ func (pipeline *LogPipeline) Compile() ([]StanzaOperator, error) {
 
 		// The position keeps the ids of operators of one kind apart.
 		id := fmt.Sprintf("%s-%d-%s", pipeline.Name, idx, operator.Config.Kind.StringValue())
-		compiled, err := spec.Compile(id)
+		compiled, err := spec.ToStanzaOperator(id)
 		if err != nil {
 			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].config.spec.%s", idx, err.Error())
 		}

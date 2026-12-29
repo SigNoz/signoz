@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestOperatorSpecCompile(t *testing.T) {
+func TestOperatorSpecToStanzaOperator(t *testing.T) {
 	testCases := []struct {
 		name     string
 		operator Operator
@@ -108,14 +108,14 @@ func TestOperatorSpecCompile(t *testing.T) {
 			require.NoError(t, json.Unmarshal([]byte(testCase.spec), spec))
 			require.NoError(t, spec.Validate())
 
-			compiled, err := spec.Compile("op")
+			compiled, err := spec.ToStanzaOperator("op")
 			require.NoError(t, err)
 			assert.Equal(t, testCase.expected, compiled)
 		})
 	}
 }
 
-func TestLogPipelineCompile(t *testing.T) {
+func TestLogPipelineToStanzaOperator(t *testing.T) {
 	enabled, disabled := true, false
 	remove := func(name string, on *bool) LogPipelineOperator {
 		return LogPipelineOperator{Name: name, Enabled: on, Config: OperatorEnvelope{Kind: OperatorKindRemove, Spec: &RemoveSpec{Field: attributeField(name)}}}
@@ -156,7 +156,7 @@ func TestLogPipelineCompile(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			pipeline := &LogPipeline{Name: "checkout", Filter: testCase.filter, Spec: LogPipelineSpec{Operators: testCase.operators}}
 
-			compiled, err := pipeline.Compile()
+			compiled, err := pipeline.ToStanzaOperator()
 			if testCase.errMsg != "" {
 				assert.EqualError(t, err, testCase.errMsg)
 				return

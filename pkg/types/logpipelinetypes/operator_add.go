@@ -36,7 +36,7 @@ func (spec AddSpec) Validate() error {
 	return nil
 }
 
-func (spec AddSpec) Compile(id string) ([]StanzaOperator, error) {
+func (spec AddSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
 	value := spec.Value
 	if spec.Expr != "" {
 		value = "EXPR(" + spec.Expr + ")"

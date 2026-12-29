@@ -22,9 +22,9 @@ type Operator interface {
 type OperatorSpec interface {
 	Validate() error
 
-	// Compile returns the stanza operators of a valid spec. Helper operators get
+	// ToStanzaOperator returns the stanza operators of a valid spec. Helper operators get
 	// ids derived from id.
-	Compile(id string) ([]StanzaOperator, error)
+	ToStanzaOperator(id string) ([]StanzaOperator, error)
 }
 
 func lookupOperator(operatorKind OperatorKind) (Operator, bool) {

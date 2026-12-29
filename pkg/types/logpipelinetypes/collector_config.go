@@ -26,7 +26,7 @@ func NewCollectorConfig(pipelines []*LogPipeline) (*CollectorConfig, error) {
 	config := &CollectorConfig{Processors: []CollectorProcessor{}}
 
 	for _, pipeline := range pipelines {
-		operators, err := pipeline.Compile()
+		operators, err := pipeline.ToStanzaOperator()
 		if err != nil {
 			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "pipeline %q: %s", pipeline.Name, err.Error())
 		}

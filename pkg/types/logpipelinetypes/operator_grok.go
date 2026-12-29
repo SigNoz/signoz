@@ -57,7 +57,7 @@ func (GrokPattern) PrepareJSONSchema(schema *jsonschema.Schema) error {
 	return nil
 }
 
-func (spec GrokSpec) Compile(id string) ([]StanzaOperator, error) {
+func (spec GrokSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
 	return []StanzaOperator{&StanzaGrokParser{
 		StanzaBase: StanzaBase{Type: "grok_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
 		Pattern:    string(spec.Pattern),

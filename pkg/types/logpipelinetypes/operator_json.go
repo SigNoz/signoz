@@ -78,7 +78,7 @@ func (mapping JSONMapping) Validate() error {
 	return nil
 }
 
-func (spec JSONSpec) Compile(id string) ([]StanzaOperator, error) {
+func (spec JSONSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
 	parseTo := stanzaField(spec.ParseTo)
 	parser := &StanzaJSONParser{
 		StanzaBase:       StanzaBase{Type: "json_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},

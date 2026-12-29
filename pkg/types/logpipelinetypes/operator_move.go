@@ -18,7 +18,7 @@ func (spec MoveSpec) Validate() error {
 	return validateField("to", spec.To)
 }
 
-func (spec MoveSpec) Compile(id string) ([]StanzaOperator, error) {
+func (spec MoveSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
 	return []StanzaOperator{&StanzaFromTo{StanzaBase: StanzaBase{Type: "move", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, From: stanzaField(spec.From), To: stanzaField(spec.To)}}, nil
 }
 

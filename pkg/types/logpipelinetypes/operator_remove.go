@@ -18,7 +18,7 @@ func (spec RemoveSpec) Validate() error {
 	return validateField("field", spec.Field)
 }
 
-func (spec RemoveSpec) Compile(id string) ([]StanzaOperator, error) {
+func (spec RemoveSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
 	return []StanzaOperator{&StanzaRemove{StanzaBase: StanzaBase{Type: "remove", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, Field: stanzaField(spec.Field)}}, nil
 }
 

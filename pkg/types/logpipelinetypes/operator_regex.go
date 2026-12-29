@@ -58,7 +58,7 @@ func (Regex) PrepareJSONSchema(schema *jsonschema.Schema) error {
 	return nil
 }
 
-func (spec RegexSpec) Compile(id string) ([]StanzaOperator, error) {
+func (spec RegexSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
 	return []StanzaOperator{&StanzaRegexParser{
 		StanzaBase: StanzaBase{Type: "regex_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
 		Regex:      string(spec.Regex),

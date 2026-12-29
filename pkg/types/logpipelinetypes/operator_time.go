@@ -85,7 +85,7 @@ func (layout TimeLayout) Validate(layoutType TimeLayoutType) error {
 	return nil
 }
 
-func (spec TimeSpec) Compile(id string) ([]StanzaOperator, error) {
+func (spec TimeSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
 	return []StanzaOperator{&StanzaTimeParser{
 		StanzaBase: StanzaBase{Type: "time_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
 		ParseFrom:  stanzaField(spec.ParseFrom),
