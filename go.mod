@@ -8,7 +8,7 @@ require (
 	github.com/ClickHouse/ch-go v0.73.0
 	github.com/ClickHouse/clickhouse-go/v2 v2.47.0
 	github.com/DATA-DOG/go-sqlmock v1.5.2
-	github.com/SigNoz/baseplate.go v0.0.3-0.20261228081357-671920e9598e
+	github.com/SigNoz/baseplate.go v0.0.3-0.20261229172243-449a1a0b1ab6
 	github.com/SigNoz/clickhouse-go-mock v0.15.1
 	github.com/SigNoz/govaluate v0.0.0-20240203125216-988004ccc7fd
 	github.com/SigNoz/signoz-otel-collector v0.144.17-rc.1

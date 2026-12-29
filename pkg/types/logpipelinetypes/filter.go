@@ -9,7 +9,7 @@ import (
 // validateFilter compiles filter as the collector does.
 func validateFilter(filter string) error {
 	// Has to match the env the collector compiles filters with.
-	env := baseplate.TypedDynamic().FlatKeys("resource", "attribute").CaseInsensitiveContains().CompareAcrossTypes()
+	env := baseplate.TypedDynamic().CaseInsensitiveContains().CompareAcrossTypes()
 
 	if _, err := baseplate.Compile(filter, env); err != nil {
 		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "filter: %s", err.Error())
