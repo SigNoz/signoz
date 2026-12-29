@@ -37,7 +37,7 @@ func (spec AddSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, erro
 
 	check, err := referencedFieldsNotNilCheck(spec.Expr)
 	if err != nil {
-		return nil, withPath("expr", err)
+		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "expr: %s", err.Error())
 	}
 	operator.Value = "EXPR(" + spec.Expr + ")"
 	operator.If = check

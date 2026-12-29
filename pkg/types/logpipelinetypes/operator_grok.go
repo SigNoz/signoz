@@ -53,7 +53,7 @@ func (spec GrokSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, err
 	parseFrom := stanzaField(spec.ParseFrom)
 	check, err := notNilCheck(parseFrom)
 	if err != nil {
-		return nil, withPath("parseFrom", err)
+		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "parseFrom: %s", err.Error())
 	}
 
 	return []StanzaOperator{{Type: "grok_parser", ID: id, Pattern: string(spec.Pattern), ParseFrom: parseFrom, ParseTo: stanzaField(spec.ParseTo), If: check}}, nil

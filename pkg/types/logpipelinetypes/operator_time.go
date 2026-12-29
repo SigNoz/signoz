@@ -82,7 +82,7 @@ func (spec TimeSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, err
 	parseFrom := stanzaField(spec.ParseFrom)
 	check, err := notNilCheck(parseFrom)
 	if err != nil {
-		return nil, withPath("parseFrom", err)
+		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "parseFrom: %s", err.Error())
 	}
 
 	var condition string
@@ -90,7 +90,7 @@ func (spec TimeSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, err
 	case TimeLayoutTypeStrptime:
 		regex, err := RegexForStrptimeLayout(string(spec.Layout))
 		if err != nil {
-			return nil, withPath("layout", errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "%s", err.Error()))
+			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "layout: %s", err.Error())
 		}
 		condition = fmt.Sprintf(`%s && %s matches "%s"`, check, parseFrom, regex)
 	default:

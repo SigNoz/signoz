@@ -102,7 +102,7 @@ func (spec JSONSpec) Compile(id string, compileContext CompileContext) ([]Stanza
 			case "severity":
 				condition, err := severityParserCondition(from)
 				if err != nil {
-					return nil, withPath("mapping", err)
+					return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "mapping: %s", err.Error())
 				}
 				mapped.Type = "severity_parser"
 				mapped.ParseFrom = from
@@ -111,7 +111,7 @@ func (spec JSONSpec) Compile(id string, compileContext CompileContext) ([]Stanza
 			default:
 				check, err := notNilCheck(from)
 				if err != nil {
-					return nil, withPath("mapping", err)
+					return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "mapping: %s", err.Error())
 				}
 				mapped.Type = "move"
 				mapped.From = from

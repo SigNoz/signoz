@@ -1,6 +1,7 @@
 package logpipelinetypes
 
 import (
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
@@ -16,7 +17,7 @@ func (spec RemoveSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, e
 	field := stanzaField(spec.Field)
 	check, err := notNilCheck(field)
 	if err != nil {
-		return nil, withPath("field", err)
+		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "field: %s", err.Error())
 	}
 
 	return []StanzaOperator{{Type: "remove", ID: id, Field: field, If: check}}, nil

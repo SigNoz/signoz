@@ -51,7 +51,7 @@ func (spec SeveritySpec) Compile(id string, _ CompileContext) ([]StanzaOperator,
 	parseFrom := stanzaField(spec.ParseFrom)
 	condition, err := severityParserCondition(parseFrom)
 	if err != nil {
-		return nil, withPath("parseFrom", err)
+		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "parseFrom: %s", err.Error())
 	}
 
 	var mapping map[string][]string

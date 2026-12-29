@@ -56,7 +56,7 @@ func (spec RegexSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, er
 	parseFrom := stanzaField(spec.ParseFrom)
 	check, err := notNilCheck(parseFrom)
 	if err != nil {
-		return nil, withPath("parseFrom", err)
+		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "parseFrom: %s", err.Error())
 	}
 
 	return []StanzaOperator{{

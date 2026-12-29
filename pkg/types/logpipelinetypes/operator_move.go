@@ -1,6 +1,7 @@
 package logpipelinetypes
 
 import (
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
@@ -21,7 +22,7 @@ func (spec MoveSpec) Compile(id string, _ CompileContext) ([]StanzaOperator, err
 	from := stanzaField(spec.From)
 	check, err := notNilCheck(from)
 	if err != nil {
-		return nil, withPath("from", err)
+		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "from: %s", err.Error())
 	}
 
 	return []StanzaOperator{{Type: "move", ID: id, From: from, To: stanzaField(spec.To), If: check}}, nil
