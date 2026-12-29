@@ -12,9 +12,6 @@ import (
 type ChannelJSMOpsConfig struct {
 	SendResolved *bool                        `json:"sendResolved,omitempty" description:"Also notify when the alert resolves. Defaults to false."`
 	APIKey       string                       `json:"apiKey" required:"true" format:"password" description:"The JSM Ops integration API key. A secret; returned by create, update and fetch by ID, never by list."`
-	Message      valuer.UnsetOrNonEmptyString `json:"message,omitzero" description:"Alertmanager template for the alert message; defaults to the SigNoz JSM Ops default."`
-	Description  valuer.UnsetOrNonEmptyString `json:"description,omitzero" description:"Alertmanager template for the alert description; defaults to the SigNoz JSM Ops default."`
-	Priority     string                       `json:"priority" description:"The alert priority, P1 to P5."`
 	Tags         valuer.UnsetOrNonEmptyString `json:"tags,omitzero" description:"Comma-separated tags attached to the alert; defaults to signoz."`
 }
 
@@ -25,8 +22,6 @@ func (c *ChannelJSMOpsConfig) UnmarshalJSON(data []byte) error {
 	}
 
 	fillSendResolved(&c.SendResolved, DefaultJSMOpsReceiverConfig.VSendResolved)
-	c.Message.SetIfUnset(DefaultJSMOpsReceiverConfig.Message)
-	c.Description.SetIfUnset(DefaultJSMOpsReceiverConfig.Description)
 	c.Tags.SetIfUnset(DefaultJSMOpsReceiverConfig.Tags)
 
 	return c.Validate()
@@ -46,9 +41,7 @@ func (c ChannelJSMOpsConfig) toUndefaultedReceiver(displayName string) (*Receive
 		JSMOpsConfigs: []*JSMOpsReceiverConfig{{
 			NotifierConfig: config.NotifierConfig{VSendResolved: resolveSendResolved(c.SendResolved, DefaultJSMOpsReceiverConfig.VSendResolved)},
 			APIKey:         config.Secret(c.APIKey),
-			Message:        c.Message.StringValue(),
-			Description:    c.Description.StringValue(),
-			Priority:       c.Priority,
+			Priority:       DefaultJSMOpsReceiverConfig.Priority,
 			Tags:           c.Tags.StringValue(),
 		}},
 	}, nil
@@ -65,9 +58,6 @@ func newChannelJSMOpsConfigFromReceiver(name string, receiver *Receiver) (Channe
 	return &ChannelJSMOpsConfig{
 		SendResolved: &sendResolved,
 		APIKey:       string(jsmops.APIKey),
-		Message:      valuer.UnsetIfEmpty(jsmops.Message),
-		Description:  valuer.UnsetIfEmpty(jsmops.Description),
-		Priority:     jsmops.Priority,
 		Tags:         valuer.UnsetIfEmpty(jsmops.Tags),
 	}, nil
 }
@@ -121,6 +111,7 @@ var DefaultJSMOpsReceiverConfig = JSMOpsReceiverConfig{
 	},
 	Message:     DefaultJSMOpsMessageTemplate,
 	Description: DefaultJSMOpsDescriptionTemplate,
+	Priority:    DefaultOpsgeniePriorityTemplate,
 	Tags:        "signoz",
 }
 

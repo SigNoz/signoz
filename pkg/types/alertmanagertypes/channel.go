@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"reflect"
 	"regexp"
 	"strings"
 
@@ -66,12 +67,42 @@ func (c *Channel) AfterScanRow(context.Context) error {
 	}
 
 	spec, _ := buildEmptyChannelSpecForKind(channelKind)
-	if err := json.Unmarshal([]byte(c.StoredSpec), spec); err != nil {
+	stored, err := dropRemovedSpecFields(c.StoredSpec, spec)
+	if err != nil {
+		return errors.WrapInternalf(err, errors.CodeInternal, "unmarshal channel %q spec", c.DisplayName)
+	}
+	if err := json.Unmarshal(stored, spec); err != nil {
 		return errors.WrapInternalf(err, errors.CodeInternal, "unmarshal channel %q spec", c.DisplayName)
 	}
 	c.Spec = spec
 
 	return nil
+}
+
+// dropRemovedSpecFields keeps only the top-level keys spec still declares, so a
+// spec stored before a field was removed still decodes; requests stay strict.
+func dropRemovedSpecFields(stored string, spec ChannelSpec) ([]byte, error) {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(stored), &fields); err != nil {
+		return nil, err
+	}
+
+	specType := reflect.TypeOf(spec).Elem()
+	declared := make(map[string]bool, specType.NumField())
+	for i := 0; i < specType.NumField(); i++ {
+		name, _, _ := strings.Cut(specType.Field(i).Tag.Get("json"), ",")
+		if name != "" && name != "-" {
+			declared[name] = true
+		}
+	}
+
+	for name := range fields {
+		if !declared[name] {
+			delete(fields, name)
+		}
+	}
+
+	return json.Marshal(fields)
 }
 
 func (c *Channel) fillSpec(spec ChannelSpec) error {

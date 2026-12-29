@@ -27,8 +27,6 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             {
                 "apiUrl": "https://hooks.slack.test/services/T/B/X",
                 "channel": "#alerts",
-                "title": "Alert",
-                "text": "{{ .CommonLabels.alertname }}",
             },
             id="slack",
         ),
@@ -37,9 +35,6 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             {
                 "apiUrl": "https://hooks.slack.test/services/T/B/X",
                 "channel": "#alerts",
-                "color": "#439FE0",
-                "titleLink": "{{ .CommonLabels.ruleSource }}",
-                "footer": "platform · terraform",
                 "fields": [{"title": "Severity", "value": "{{ .CommonLabels.severity }}", "short": True}],
                 "actions": [{"type": "button", "text": "Open in SigNoz", "url": "{{ .CommonLabels.ruleSource }}", "style": "primary", "name": "open", "value": "signoz"}],
             },
@@ -94,7 +89,6 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             "pagerduty",
             {
                 "routingKey": "pd-routing-key",
-                "severity": "critical",
                 "class": "db",
                 "description": "{{ .CommonLabels.alertname }}",
             },
@@ -105,30 +99,17 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             {
                 "routingKey": "pd-routing-key",
                 "url": "",
-                "severity": "",
                 "component": "",
                 "group": "",
                 "class": "",
-                "details": {},
             },
             id="pagerduty_with_empty_values",
-        ),
-        # A sent map reads back as sent, without the default entries.
-        pytest.param(
-            "pagerduty",
-            {
-                "routingKey": "pd-routing-key",
-                "details": {"env": "prod", "team": "platform"},
-            },
-            id="pagerduty_with_details",
         ),
         pytest.param(
             "opsgenie",
             {
                 "apiKey": "og-api-key",
-                "message": "{{ .CommonLabels.alertname }}",
-                "description": "{{ .CommonLabels.alertname }}",
-                "priority": "P2",
+                "source": "{{ .CommonLabels.alertname }}",
             },
             id="opsgenie",
         ),
@@ -137,7 +118,6 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             {
                 "apiKey": "og-api-key",
                 "apiUrl": "",
-                "priority": "",
                 "details": {},
             },
             id="opsgenie_with_empty_values",
@@ -146,8 +126,6 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             "msteams",
             {
                 "webhookUrl": "https://teams.test/webhook/abc",
-                "title": "Alert",
-                "text": "{{ .CommonLabels.alertname }}",
             },
             id="msteams",
         ),
@@ -156,8 +134,6 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             "googlechat",
             {
                 "webhookUrl": "https://chat.googleapis.com/v1/spaces/A/messages?key=k&token=t",
-                "title": "Alert",
-                "text": "{{ .CommonLabels.alertname }}",
             },
             id="googlechat",
         ),
@@ -169,8 +145,6 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
                 "project": "OPS",
                 "issueType": "Bug",
                 "auth": {"email": "oncall@integration.test", "apiToken": "jira-api-token"},
-                "summary": "Alert",
-                "description": "{{ .CommonLabels.alertname }}",
                 "customFields": {"customfield_10010": "Ops"},
             },
             id="jira",
@@ -207,19 +181,9 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             "jsmops",
             {
                 "apiKey": "jsm-api-key",
-                "message": "Alert",
-                "description": "{{ .CommonLabels.alertname }}",
-                "priority": "P2",
+                "tags": "signoz,payments",
             },
             id="jsmops",
-        ),
-        pytest.param(
-            "jsmops",
-            {
-                "apiKey": "jsm-api-key",
-                "priority": "",
-            },
-            id="jsmops_with_empty_priority",
         ),
         # The incident.io notifier only accepts an alert source's events URL.
         pytest.param(
@@ -227,8 +191,7 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             {
                 "url": "https://api.incident.io/v2/alert_events/http/01ABCDEF",
                 "token": "incidentio-token",
-                "title": "Alert",
-                "description": "{{ .CommonLabels.alertname }}",
+                "metadata": {"team": "payments"},
             },
             id="incidentio",
         ),
@@ -293,13 +256,6 @@ def test_create_channel(  # pylint: disable=too-many-arguments,too-many-position
             {"apiUrl": "https://hooks.slack.test/services/T/B/X"},
             {
                 "sendResolved": False,
-                "title": '{{ template "slack.default.title" . }}',
-                "text": '{{ template "slack.default.text" . }}',
-                "color": '{{ if eq .Status "firing" }}danger{{ else }}good{{ end }}',
-                "titleLink": '{{ template "slack.default.titlelink" . }}',
-                "pretext": '{{ template "slack.default.pretext" . }}',
-                "fallback": '{{ template "slack.default.fallback" . }}',
-                "footer": '{{ template "slack.default.footer" . }}',
             },
             ["channel"],
             ["fields", "actions"],
@@ -333,16 +289,9 @@ def test_create_channel(  # pylint: disable=too-many-arguments,too-many-position
                 "sendResolved": True,
                 "source": '{{ template "pagerduty.default.client" . }}',
                 "client": '{{ template "pagerduty.default.client" . }}',
-                "clientUrl": '{{ template "pagerduty.default.clientURL" . }}',
                 "description": '{{ template "pagerduty.default.description" .}}',
-                "details": {
-                    "firing": "{{ .Alerts.Firing | toJson }}",
-                    "num_firing": "{{ .Alerts.Firing | len }}",
-                    "num_resolved": "{{ .Alerts.Resolved | len }}",
-                    "resolved": "{{ .Alerts.Resolved | toJson }}",
-                },
             },
-            ["url", "severity", "component", "group", "class"],
+            ["url", "component", "group", "class"],
             [],
             id="pagerduty",
         ),
@@ -351,11 +300,9 @@ def test_create_channel(  # pylint: disable=too-many-arguments,too-many-position
             {"apiKey": "og-api-key"},
             {
                 "sendResolved": True,
-                "message": '{{ template "opsgenie.default.message" . }}',
-                "description": '{{ template "opsgenie.default.description" . }}',
                 "source": '{{ template "opsgenie.default.source" . }}',
             },
-            ["apiUrl", "priority"],
+            ["apiUrl"],
             ["details"],
             id="opsgenie",
         ),
@@ -364,8 +311,6 @@ def test_create_channel(  # pylint: disable=too-many-arguments,too-many-position
             {"webhookUrl": "https://teams.test/webhook/abc"},
             {
                 "sendResolved": True,
-                "title": '{{ template "msteamsv2.default.title" . }}',
-                "text": '{{ template "msteamsv2.default.text" . }}',
             },
             [],
             [],
@@ -376,10 +321,6 @@ def test_create_channel(  # pylint: disable=too-many-arguments,too-many-position
             {"webhookUrl": "https://chat.googleapis.com/v1/spaces/A/messages?key=k&token=t"},
             {
                 "sendResolved": False,
-                "title": '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}',
-                "text": (
-                    "{{ range .Alerts -}}\n**Alert:** {{ .Labels.alertname }}{{ if .Labels.severity }} ({{ .Labels.severity }}){{ end }}{{ if .Annotations.summary }}\n**Summary:** {{ .Annotations.summary }}{{ end }}{{ if .Annotations.description }}\n**Description:** {{ .Annotations.description }}{{ end }}\n{{ end }}"
-                ),
             },
             [],
             [],
@@ -396,17 +337,6 @@ def test_create_channel(  # pylint: disable=too-many-arguments,too-many-position
             },
             {
                 "sendResolved": False,
-                "summary": '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}',
-                "description": (
-                    "{{ range .Alerts -}}\n"
-                    "**Alert:** {{ .Labels.alertname }}{{ if .Labels.severity }} ({{ .Labels.severity }}){{ end }}\n"
-                    "{{ if .Annotations.summary }}\n"
-                    "**Summary:** {{ .Annotations.summary }}\n"
-                    "{{ end }}{{ if .Annotations.description }}\n"
-                    "**Description:** {{ .Annotations.description }}\n"
-                    "{{ end }}\n"
-                    "{{ end }}"
-                ),
                 "reopenDuration": "3d",
             },
             ["priority", "resolveTransition", "reopenTransition", "wontFixResolution"],
@@ -418,22 +348,9 @@ def test_create_channel(  # pylint: disable=too-many-arguments,too-many-position
             {"apiKey": "jsm-api-key"},
             {
                 "sendResolved": False,
-                "message": '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}',
-                "description": (
-                    "{{ range .Alerts -}}\n"
-                    "**Alert:** {{ .Labels.alertname }}{{ if .Labels.severity }} ({{ .Labels.severity }}){{ end }}\n"
-                    "\n"
-                    "{{ if .Annotations.summary }}**Summary:** {{ .Annotations.summary }}\n"
-                    "\n"
-                    "{{ end }}{{ if .Annotations.description }}**Description:** {{ .Annotations.description }}\n"
-                    "\n"
-                    "{{ end }}{{ if .GeneratorURL }}[View in SigNoz]({{ .GeneratorURL }})\n"
-                    "\n"
-                    '{{ end }}{{ template "signoz.relatedLinks.markdown" . }}{{ end }}'
-                ),
                 "tags": "signoz",
             },
-            ["priority"],
+            [],
             [],
             id="jsmops",
         ),
@@ -445,19 +362,6 @@ def test_create_channel(  # pylint: disable=too-many-arguments,too-many-position
             },
             {
                 "sendResolved": False,
-                "title": '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}',
-                "description": (
-                    "{{ range .Alerts -}}\n"
-                    "**Alert:** {{ .Labels.alertname }}{{ if .Labels.severity }} ({{ .Labels.severity }}){{ end }}\n"
-                    "\n"
-                    "{{ if .Annotations.summary }}**Summary:** {{ .Annotations.summary }}\n"
-                    "\n"
-                    "{{ end }}{{ if .Annotations.description }}**Description:** {{ .Annotations.description }}\n"
-                    "\n"
-                    "{{ end }}{{ if .GeneratorURL }}[View in SigNoz]({{ .GeneratorURL }})\n"
-                    "\n"
-                    '{{ end }}{{ template "signoz.relatedLinks.markdown" . }}{{ end }}'
-                ),
             },
             [],
             ["metadata"],

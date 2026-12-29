@@ -2,7 +2,6 @@ package alertmanagertypes
 
 import (
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/prometheus/alertmanager/config"
 )
 
@@ -25,10 +24,8 @@ const (
 )
 
 type ChannelMSTeamsConfig struct {
-	SendResolved *bool                        `json:"sendResolved,omitempty" description:"Also notify when the alert resolves. Defaults to true."`
-	WebhookURL   string                       `json:"webhookUrl" required:"true" format:"password" description:"The Teams incoming webhook URL. A secret; returned by create, update and fetch by ID, never by list."`
-	Title        valuer.UnsetOrNonEmptyString `json:"title,omitzero" description:"Alertmanager template for the card title; defaults to the SigNoz Teams default."`
-	Text         valuer.UnsetOrNonEmptyString `json:"text,omitzero" description:"Alertmanager template for the card body, rendered as Teams markdown; defaults to the SigNoz Teams default."`
+	SendResolved *bool  `json:"sendResolved,omitempty" description:"Also notify when the alert resolves. Defaults to true."`
+	WebhookURL   string `json:"webhookUrl" required:"true" format:"password" description:"The Teams incoming webhook URL. A secret; returned by create, update and fetch by ID, never by list."`
 }
 
 func (c *ChannelMSTeamsConfig) UnmarshalJSON(data []byte) error {
@@ -38,8 +35,6 @@ func (c *ChannelMSTeamsConfig) UnmarshalJSON(data []byte) error {
 	}
 
 	fillSendResolved(&c.SendResolved, config.DefaultMSTeamsV2Config.VSendResolved)
-	c.Title.SetIfUnset(config.DefaultMSTeamsV2Config.Title)
-	c.Text.SetIfUnset(config.DefaultMSTeamsV2Config.Text)
 
 	return c.Validate()
 }
@@ -63,8 +58,8 @@ func (c ChannelMSTeamsConfig) toUndefaultedReceiver(displayName string) (*Receiv
 		MSTeamsV2Configs: []*config.MSTeamsV2Config{{
 			NotifierConfig: config.NotifierConfig{VSendResolved: resolveSendResolved(c.SendResolved, config.DefaultMSTeamsV2Config.VSendResolved)},
 			WebhookURL:     webhookURL,
-			Title:          c.Title.StringValue(),
-			Text:           c.Text.StringValue(),
+			Title:          config.DefaultMSTeamsV2Config.Title,
+			Text:           config.DefaultMSTeamsV2Config.Text,
 		}},
 	}}, nil
 }
@@ -80,7 +75,5 @@ func newChannelMSTeamsConfigFromReceiver(name string, receiver *Receiver) (Chann
 	return &ChannelMSTeamsConfig{
 		SendResolved: &sendResolved,
 		WebhookURL:   formatSecretURL(msteams.WebhookURL),
-		Title:        valuer.UnsetIfEmpty(msteams.Title),
-		Text:         valuer.UnsetIfEmpty(msteams.Text),
 	}, nil
 }

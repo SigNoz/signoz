@@ -213,10 +213,6 @@ func (n *Notifier) notifyV2(
 	var tmplErr error
 	tmpl := notify.TmplText(n.tmpl, data, &tmplErr)
 
-	if n.conf.Severity == "" {
-		n.conf.Severity = "error"
-	}
-
 	summary, truncated := notify.TruncateInRunes(title, maxV2SummaryLenRunes)
 	if truncated {
 		n.logger.WarnContext(ctx, "Truncated summary", slog.Any("key", key), slog.Int("max_runes", maxV2SummaryLenRunes))
@@ -231,6 +227,11 @@ func (n *Notifier) notifyV2(
 		routingKey = strings.TrimSpace(string(content))
 	}
 
+	severity := tmpl(n.conf.Severity)
+	if severity == "" {
+		severity = "error"
+	}
+
 	msg := &pagerDutyMessage{
 		Client:      tmpl(n.conf.Client),
 		ClientURL:   tmpl(n.conf.ClientURL),
@@ -242,7 +243,7 @@ func (n *Notifier) notifyV2(
 		Payload: &pagerDutyPayload{
 			Summary:       summary,
 			Source:        tmpl(n.conf.Source),
-			Severity:      tmpl(n.conf.Severity),
+			Severity:      severity,
 			CustomDetails: details,
 			Class:         tmpl(n.conf.Class),
 			Component:     tmpl(n.conf.Component),

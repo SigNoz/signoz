@@ -1,6 +1,7 @@
 package alertmanagertypes
 
 import (
+	"encoding/json"
 	"fmt"
 	"testing"
 
@@ -18,6 +19,7 @@ func TestJSMOpsReceiverConfigDefaults(t *testing.T) {
 	assert.Equal(t, DefaultJSMOpsMessageTemplate, c.Message)
 	assert.Equal(t, DefaultJSMOpsDescriptionTemplate, c.Description)
 	assert.Equal(t, "signoz", c.Tags)
+	assert.Equal(t, DefaultOpsgeniePriorityTemplate, c.Priority)
 	assert.False(t, c.SendResolved()) // default off when omitted, like other channels
 
 	ch, err := NewChannelFromReceiver(r, "org-1")
@@ -65,6 +67,38 @@ func TestJSMOpsReceiverConfigValidation(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			_, err := NewReceiver(c.json)
 			assert.Error(t, err)
+		})
+	}
+}
+
+func TestJSMOpsChannelToReceiverAppliesFixedDefaults(t *testing.T) {
+	var postable PostableNotificationChannel
+	require.NoError(t, json.Unmarshal([]byte(`{"name":"jsm","config":{"kind":"jsmops","spec":{"apiKey":"k"}}}`), &postable))
+
+	receiver, err := postable.ToReceiver()
+	require.NoError(t, err)
+	require.Len(t, receiver.JSMOpsConfigs, 1)
+
+	jsmops := receiver.JSMOpsConfigs[0]
+	assert.Equal(t, DefaultJSMOpsMessageTemplate, jsmops.Message)
+	assert.Equal(t, DefaultJSMOpsDescriptionTemplate, jsmops.Description)
+	assert.Equal(t, DefaultOpsgeniePriorityTemplate, jsmops.Priority)
+}
+
+func TestJSMOpsChannelRejectsRemovedFields(t *testing.T) {
+	testCases := []struct {
+		name string
+		spec string
+	}{
+		{name: "Message", spec: `{"apiKey":"k","message":"title"}`},
+		{name: "Description", spec: `{"apiKey":"k","description":"body"}`},
+		{name: "Priority", spec: `{"apiKey":"k","priority":"P1"}`},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			var spec ChannelJSMOpsConfig
+			assert.Error(t, json.Unmarshal([]byte(testCase.spec), &spec))
 		})
 	}
 }

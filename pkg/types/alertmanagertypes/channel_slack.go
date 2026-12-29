@@ -2,23 +2,15 @@ package alertmanagertypes
 
 import (
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/prometheus/alertmanager/config"
 )
 
 type ChannelSlackConfig struct {
-	SendResolved *bool                        `json:"sendResolved,omitempty" description:"Also notify when the alert resolves. Defaults to false."`
-	APIURL       string                       `json:"apiUrl" required:"true" format:"password" description:"The Slack incoming webhook URL. A secret; returned by create, update and fetch by ID, never by list."`
-	Channel      string                       `json:"channel" description:"The channel or user to post to, such as #alerts; empty uses the webhook default."`
-	Title        valuer.UnsetOrNonEmptyString `json:"title,omitzero" description:"Alertmanager template for the message title; defaults to the Alertmanager Slack default."`
-	Text         valuer.UnsetOrNonEmptyString `json:"text,omitzero" description:"Alertmanager template for the message body; defaults to the Alertmanager Slack default."`
-	Color        valuer.UnsetOrNonEmptyString `json:"color,omitzero" description:"Alertmanager template for the attachment color; defaults to the Alertmanager Slack default."`
-	TitleLink    valuer.UnsetOrNonEmptyString `json:"titleLink,omitzero" description:"Alertmanager template for the link the title opens; defaults to the Alertmanager Slack default."`
-	Pretext      valuer.UnsetOrNonEmptyString `json:"pretext,omitzero" description:"Alertmanager template for the text shown above the attachment; defaults to the Alertmanager Slack default."`
-	Fallback     valuer.UnsetOrNonEmptyString `json:"fallback,omitzero" description:"Alertmanager template for the plain-text summary shown where attachments cannot render; defaults to the Alertmanager Slack default."`
-	Footer       valuer.UnsetOrNonEmptyString `json:"footer,omitzero" description:"Alertmanager template for the attachment footer; defaults to the Alertmanager Slack default."`
-	Fields       []ChannelSlackField          `json:"fields,omitzero" description:"Attachment fields appended to the message; each requires title and value."`
-	Actions      []ChannelSlackAction         `json:"actions,omitzero" description:"Attachment buttons; each requires type and text plus url or name."`
+	SendResolved *bool                `json:"sendResolved,omitempty" description:"Also notify when the alert resolves. Defaults to false."`
+	APIURL       string               `json:"apiUrl" required:"true" format:"password" description:"The Slack incoming webhook URL. A secret; returned by create, update and fetch by ID, never by list."`
+	Channel      string               `json:"channel" description:"The channel or user to post to, such as #alerts; empty uses the webhook default."`
+	Fields       []ChannelSlackField  `json:"fields,omitzero" description:"Attachment fields appended to the message; each requires title and value."`
+	Actions      []ChannelSlackAction `json:"actions,omitzero" description:"Attachment buttons; each requires type and text plus url or name."`
 }
 
 type ChannelSlackField struct {
@@ -53,13 +45,6 @@ func (c *ChannelSlackConfig) UnmarshalJSON(data []byte) error {
 	}
 
 	fillSendResolved(&c.SendResolved, config.DefaultSlackConfig.VSendResolved)
-	c.Title.SetIfUnset(config.DefaultSlackConfig.Title)
-	c.Text.SetIfUnset(config.DefaultSlackConfig.Text)
-	c.Color.SetIfUnset(config.DefaultSlackConfig.Color)
-	c.TitleLink.SetIfUnset(config.DefaultSlackConfig.TitleLink)
-	c.Pretext.SetIfUnset(config.DefaultSlackConfig.Pretext)
-	c.Fallback.SetIfUnset(config.DefaultSlackConfig.Fallback)
-	c.Footer.SetIfUnset(config.DefaultSlackConfig.Footer)
 
 	return c.Validate()
 }
@@ -102,13 +87,13 @@ func (c ChannelSlackConfig) toUndefaultedReceiver(displayName string) (*Receiver
 			NotifierConfig: config.NotifierConfig{VSendResolved: resolveSendResolved(c.SendResolved, config.DefaultSlackConfig.VSendResolved)},
 			APIURL:         apiURL,
 			Channel:        c.Channel,
-			Title:          c.Title.StringValue(),
-			Text:           c.Text.StringValue(),
-			Color:          c.Color.StringValue(),
-			TitleLink:      c.TitleLink.StringValue(),
-			Pretext:        c.Pretext.StringValue(),
-			Fallback:       c.Fallback.StringValue(),
-			Footer:         c.Footer.StringValue(),
+			Title:          config.DefaultSlackConfig.Title,
+			Text:           config.DefaultSlackConfig.Text,
+			Color:          config.DefaultSlackConfig.Color,
+			TitleLink:      config.DefaultSlackConfig.TitleLink,
+			Pretext:        config.DefaultSlackConfig.Pretext,
+			Fallback:       config.DefaultSlackConfig.Fallback,
+			Footer:         config.DefaultSlackConfig.Footer,
 			Fields:         newUpstreamSlackFields(c.Fields),
 			Actions:        newUpstreamSlackActions(c.Actions),
 		}},
@@ -127,13 +112,6 @@ func newChannelSlackConfigFromReceiver(name string, receiver *Receiver) (Channel
 		SendResolved: &sendResolved,
 		APIURL:       formatSecretURL(slack.APIURL),
 		Channel:      slack.Channel,
-		Title:        valuer.UnsetIfEmpty(slack.Title),
-		Text:         valuer.UnsetIfEmpty(slack.Text),
-		Color:        valuer.UnsetIfEmpty(slack.Color),
-		TitleLink:    valuer.UnsetIfEmpty(slack.TitleLink),
-		Pretext:      valuer.UnsetIfEmpty(slack.Pretext),
-		Fallback:     valuer.UnsetIfEmpty(slack.Fallback),
-		Footer:       valuer.UnsetIfEmpty(slack.Footer),
 		Fields:       newChannelSlackFields(slack.Fields),
 		Actions:      newChannelSlackActions(slack.Actions),
 	}, nil
