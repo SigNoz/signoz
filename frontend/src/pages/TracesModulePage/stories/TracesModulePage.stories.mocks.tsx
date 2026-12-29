@@ -22,6 +22,12 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	savedViewLinkControl,
+	savedViewLinkHandler,
+	savedViewLinkRoute,
+} from '@/storybook/msw/__story_mockdata__/savedViewLink';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import { fieldValuesResponse } from '@/storybook/msw/__story_mockdata__/fields';
 import {
@@ -107,6 +113,7 @@ const listWindow = { start: 0, end: 0 };
 
 export const tracesMocks = defineStoryMocks({
 	controls: {
+		savedViewLink: savedViewLinkControl,
 		tab: choiceControl<TracesTab>('Tab', {
 			group: VIEW,
 			description:
@@ -201,6 +208,7 @@ export const tracesMocks = defineStoryMocks({
 		}),
 	},
 	handlers: (values, response) => [
+		savedViewLinkHandler(values.savedViewLink, SavedviewtypesSourceDTO.traces),
 		rest.get(
 			'http://localhost/api/v2/quick_filters/:source',
 			response.json(() => traceQuickFiltersResponse(values.quickFilters)),
@@ -461,7 +469,9 @@ export const tracesMocks = defineStoryMocks({
 			}),
 		),
 	],
-	config: (values) => ({ route: tracesRoute(values) }),
+	config: (values) => ({
+		route: savedViewLinkRoute(tracesRoute(values), values.savedViewLink),
+	}),
 });
 
 export type TracesArgs = PageStoryArgs<typeof tracesMocks>;

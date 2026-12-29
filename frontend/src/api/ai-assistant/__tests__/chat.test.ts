@@ -12,6 +12,15 @@ const NOZ_URL = 'http://noz.test';
 beforeAll(() => setAIBackendUrl(NOZ_URL));
 afterAll(() => setAIBackendUrl(null));
 
+const body: CreateMessageRequestV2DTO = {
+	content: 'Why is p99 up?',
+	timeContext: { capturedAtMs: 1795948200000, timeZone: 'Asia/Kolkata' },
+	context: {
+		page: { surface: 'dashboard.detail' },
+		mentions: [{ kind: 'service', resourceId: 'cart', resourceName: 'cart' }],
+	},
+};
+
 describe('ai-assistant chat API — V2', () => {
 	it('asks chips for the surface with each selected tab as its own param, in order', async () => {
 		let search = '';
@@ -36,14 +45,6 @@ describe('ai-assistant chat API — V2', () => {
 	});
 
 	it('posts the V2 message body to the V2 thread', async () => {
-		const body: CreateMessageRequestV2DTO = {
-			content: 'Why is p99 up?',
-			timeContext: { capturedAtMs: 1795948200000, timeZone: 'Asia/Kolkata' },
-			context: {
-				page: { surface: 'dashboard.detail' },
-				mentions: [{ kind: 'service', resourceId: 'cart', resourceName: 'cart' }],
-			},
-		};
 		let posted: unknown;
 		server.use(
 			rest.post(
@@ -57,5 +58,22 @@ describe('ai-assistant chat API — V2', () => {
 
 		await expect(sendMessage('t1', body)).resolves.toBe('e1');
 		expect(posted).toStrictEqual(body);
+	});
+
+	it('rejoins the active execution of a busy thread only when allowed', async () => {
+		server.use(
+			rest.post(
+				`${NOZ_URL}/api/v2/assistant/threads/:threadId/messages`,
+				(_req, res, ctx) => res(ctx.status(409)),
+			),
+			rest.get(`${NOZ_URL}/api/v2/assistant/threads/:threadId`, (_req, res, ctx) =>
+				res(ctx.json({ activeExecutionId: 'old' })),
+			),
+		);
+
+		await expect(sendMessage('t1', body)).resolves.toBe('old');
+		await expect(
+			sendMessage('t1', body, { canReconnect: false }),
+		).rejects.toMatchObject({ response: { status: 409 } });
 	});
 });
