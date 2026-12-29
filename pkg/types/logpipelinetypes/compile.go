@@ -67,16 +67,19 @@ func stanzaField(field telemetrytypes.TelemetryFieldKey) string {
 		if field.Name == "" {
 			return "resource"
 		}
+
 		return "resource[" + strconv.Quote(field.Name) + "]"
 	case telemetrytypes.FieldContextAttribute:
 		if field.Name == "" {
 			return "attributes"
 		}
+
 		return "attributes[" + strconv.Quote(field.Name) + "]"
 	default:
 		if field.Name == "" {
 			return "body"
 		}
+
 		return "body." + field.Name
 	}
 }
