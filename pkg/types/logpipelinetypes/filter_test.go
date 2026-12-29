@@ -34,6 +34,7 @@ func TestValidateFilter(t *testing.T) {
 				assert.NoError(t, err)
 				return
 			}
+
 			assert.ErrorContains(t, err, testCase.errMsg)
 		})
 	}

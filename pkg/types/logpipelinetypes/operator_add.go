@@ -14,6 +14,12 @@ type AddSpec struct {
 	Expr  string                           `json:"expr" required:"true" description:"An expression whose result is set, like attributes.bytes * 8, or empty when value is set."`
 }
 
+type StanzaAdd struct {
+	StanzaBase `yaml:",inline"`
+	Field      string `yaml:"field,omitempty"`
+	Value      string `yaml:"value,omitempty"`
+}
+
 func (spec AddSpec) Validate() error {
 	if err := validateField("field", spec.Field); err != nil {
 		return err
@@ -37,12 +43,6 @@ func (spec AddSpec) Compile(id string) ([]StanzaOperator, error) {
 	}
 
 	return []StanzaOperator{&StanzaAdd{StanzaBase: StanzaBase{Type: "add", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, Field: stanzaField(spec.Field), Value: value}}, nil
-}
-
-type StanzaAdd struct {
-	StanzaBase `yaml:",inline"`
-	Field      string `yaml:"field,omitempty"`
-	Value      string `yaml:"value,omitempty"`
 }
 
 type operatorAdd struct {

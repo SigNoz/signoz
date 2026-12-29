@@ -11,6 +11,13 @@ type TraceSpec struct {
 	TraceFlags *TraceField `json:"traceFlags" required:"true" nullable:"true" description:"Where the trace flags are read from, or null to skip."`
 }
 
+type StanzaTraceParser struct {
+	StanzaBase `yaml:",inline"`
+	TraceID    *StanzaParseFrom `yaml:"trace_id,omitempty"`
+	SpanID     *StanzaParseFrom `yaml:"span_id,omitempty"`
+	TraceFlags *StanzaParseFrom `yaml:"trace_flags,omitempty"`
+}
+
 type TraceField struct {
 	ParseFrom telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to read."`
 }
@@ -49,13 +56,6 @@ func (spec TraceSpec) Compile(id string) ([]StanzaOperator, error) {
 	}
 
 	return []StanzaOperator{operator}, nil
-}
-
-type StanzaTraceParser struct {
-	StanzaBase `yaml:",inline"`
-	TraceID    *StanzaParseFrom `yaml:"trace_id,omitempty"`
-	SpanID     *StanzaParseFrom `yaml:"span_id,omitempty"`
-	TraceFlags *StanzaParseFrom `yaml:"trace_flags,omitempty"`
 }
 
 type operatorTrace struct {

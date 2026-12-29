@@ -37,8 +37,10 @@ func (pipeline *LogPipeline) Compile() ([]StanzaOperator, error) {
 		if err != nil {
 			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].config.spec.%s", idx, err.Error())
 		}
+
 		operators = append(operators, compiled...)
 	}
+
 	if len(operators) == 0 {
 		return nil, nil
 	}

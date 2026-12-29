@@ -64,6 +64,7 @@ func (config *CollectorConfig) YAML() ([]byte, error) {
 			} `yaml:"pipelines"`
 		} `yaml:"service"`
 	}
+
 	document.Processors = make(map[string]CollectorProcessor, len(config.Processors))
 	document.Service.Pipelines.Logs.Processors = make([]string, len(config.Processors))
 	for idx, processor := range config.Processors {
@@ -99,6 +100,7 @@ func (processor CollectorProcessor) load(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+
 	var raw map[string]any
 	if err := yaml.Unmarshal(data, &raw); err != nil {
 		return err

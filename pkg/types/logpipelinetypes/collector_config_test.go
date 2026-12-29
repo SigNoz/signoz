@@ -54,6 +54,7 @@ func TestCollectorConfigValidate(t *testing.T) {
 				assert.NoError(t, err)
 				return
 			}
+
 			assert.ErrorContains(t, err, testCase.errMsg)
 		})
 	}
@@ -137,6 +138,7 @@ service:
 				assert.EqualError(t, err, testCase.errMsg)
 				return
 			}
+
 			require.NoError(t, err)
 
 			first, err := config.YAML()

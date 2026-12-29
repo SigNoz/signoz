@@ -17,6 +17,13 @@ type RegexSpec struct {
 	ParseTo   telemetrytypes.TelemetryFieldKey `json:"parseTo" required:"true" description:"The field the captures are written under; with an empty name, the whole context."`
 }
 
+type StanzaRegexParser struct {
+	StanzaBase `yaml:",inline"`
+	ParseTo    string `yaml:"parse_to,omitempty"`
+	Regex      string `yaml:"regex,omitempty"`
+	ParseFrom  string `yaml:"parse_from,omitempty"`
+}
+
 type Regex string
 
 func (spec RegexSpec) Validate() error {
@@ -58,13 +65,6 @@ func (spec RegexSpec) Compile(id string) ([]StanzaOperator, error) {
 		ParseFrom:  stanzaField(spec.ParseFrom),
 		ParseTo:    stanzaField(spec.ParseTo),
 	}}, nil
-}
-
-type StanzaRegexParser struct {
-	StanzaBase `yaml:",inline"`
-	ParseTo    string `yaml:"parse_to,omitempty"`
-	Regex      string `yaml:"regex,omitempty"`
-	ParseFrom  string `yaml:"parse_from,omitempty"`
 }
 
 type operatorRegex struct {

@@ -10,12 +10,30 @@ import (
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
+// DefaultSeverityMapping is what a severity parser without a mapping of its own uses.
+var DefaultSeverityMapping = map[string][]string{
+	"trace": {"TRACE", "Trace", "trace", "trc", "Trc"},
+	"debug": {"DEBUG", "Debug", "debug", "dbg", "Dbg"},
+	"info":  {"INFO", "Info", "info"},
+	"warn":  {"WARN", "Warn", "warn", "warning", "Warning", "wrn", "Wrn"},
+	"error": {"ERROR", "Error", "error", "err", "Err", "ERR", "fail", "Fail", "FAIL"},
+	"fatal": {"FATAL", "Fatal", "fatal", "critical", "Critical", "CRITICAL", "crit", "Crit", "CRIT",
+		"panic", "Panic", "PANIC"},
+}
+
 var severityLevels = []string{"trace", "debug", "info", "warn", "error", "fatal"}
 
 type SeveritySpec struct {
 	ParseFrom     telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to read the severity from."`
 	Mapping       SeverityMapping                  `json:"mapping" required:"true" description:"Severity levels (trace, debug, info, warn, error, fatal) and the values that mean them."`
 	OverwriteText bool                             `json:"overwriteText" required:"true" description:"Replaces severity_text with the mapped level."`
+}
+
+type StanzaSeverityParser struct {
+	StanzaBase    `yaml:",inline"`
+	ParseFrom     string              `yaml:"parse_from,omitempty"`
+	Mapping       map[string][]string `yaml:"mapping,omitempty"`
+	OverwriteText bool                `yaml:"overwrite_text,omitempty"`
 }
 
 // SeverityMapping maps a severity level to the values that mean it.
@@ -53,14 +71,12 @@ func (spec SeveritySpec) Compile(id string) ([]StanzaOperator, error) {
 		mapping = spec.Mapping
 	}
 
-	return []StanzaOperator{&StanzaSeverityParser{StanzaBase: StanzaBase{Type: "severity_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, ParseFrom: stanzaField(spec.ParseFrom), Mapping: mapping, OverwriteText: spec.OverwriteText}}, nil
-}
-
-type StanzaSeverityParser struct {
-	StanzaBase    `yaml:",inline"`
-	ParseFrom     string              `yaml:"parse_from,omitempty"`
-	Mapping       map[string][]string `yaml:"mapping,omitempty"`
-	OverwriteText bool                `yaml:"overwrite_text,omitempty"`
+	return []StanzaOperator{&StanzaSeverityParser{
+		StanzaBase:    StanzaBase{Type: "severity_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
+		ParseFrom:     stanzaField(spec.ParseFrom),
+		Mapping:       mapping,
+		OverwriteText: spec.OverwriteText,
+	}}, nil
 }
 
 type operatorSeverity struct {
@@ -78,15 +94,4 @@ func (operatorSeverity) schemaName() string {
 
 func (operatorSeverity) newSpec() OperatorSpec {
 	return &SeveritySpec{}
-}
-
-// DefaultSeverityMapping is what a severity parser without a mapping of its own uses.
-var DefaultSeverityMapping = map[string][]string{
-	"trace": {"TRACE", "Trace", "trace", "trc", "Trc"},
-	"debug": {"DEBUG", "Debug", "debug", "dbg", "Dbg"},
-	"info":  {"INFO", "Info", "info"},
-	"warn":  {"WARN", "Warn", "warn", "warning", "Warning", "wrn", "Wrn"},
-	"error": {"ERROR", "Error", "error", "err", "Err", "ERR", "fail", "Fail", "FAIL"},
-	"fatal": {"FATAL", "Fatal", "fatal", "critical", "Critical", "CRITICAL", "crit", "Crit", "CRIT",
-		"panic", "Panic", "PANIC"},
 }

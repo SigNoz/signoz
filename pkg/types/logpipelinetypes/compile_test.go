@@ -161,6 +161,7 @@ func TestLogPipelineCompile(t *testing.T) {
 				assert.EqualError(t, err, testCase.errMsg)
 				return
 			}
+
 			require.NoError(t, err)
 			assert.Equal(t, testCase.expected, compiled)
 		})

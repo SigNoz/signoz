@@ -36,6 +36,16 @@ type JSONSpec struct {
 	Mapping          JSONMapping                      `json:"mapping" required:"true" description:"Well-known fields (host, service, environment, severity, trace_id, span_id, trace_flags, message) and the JSON keys they are read from, in priority order."`
 }
 
+type StanzaJSONParser struct {
+	StanzaBase         `yaml:",inline"`
+	ParseTo            string `yaml:"parse_to,omitempty"`
+	ParseFrom          string `yaml:"parse_from,omitempty"`
+	EnableFlattening   bool   `yaml:"enable_flattening,omitempty"`
+	MaxFlatteningDepth int    `yaml:"max_flattening_depth,omitempty"`
+	EnablePaths        bool   `yaml:"enable_paths,omitempty"`
+	PathPrefix         string `yaml:"path_prefix,omitempty"`
+}
+
 // JSONMapping maps a well-known field to the JSON keys it is read from, in priority order.
 type JSONMapping map[string][]string
 
@@ -111,21 +121,12 @@ func (spec JSONSpec) Compile(id string) ([]StanzaOperator, error) {
 				base.Type = "move"
 				mapped = &StanzaFromTo{StanzaBase: base, From: from, To: jsonMappingTargets[mappingKey]}
 			}
+
 			operators = append(operators, mapped)
 		}
 	}
 
 	return operators, nil
-}
-
-type StanzaJSONParser struct {
-	StanzaBase         `yaml:",inline"`
-	ParseTo            string `yaml:"parse_to,omitempty"`
-	ParseFrom          string `yaml:"parse_from,omitempty"`
-	EnableFlattening   bool   `yaml:"enable_flattening,omitempty"`
-	MaxFlatteningDepth int    `yaml:"max_flattening_depth,omitempty"`
-	EnablePaths        bool   `yaml:"enable_paths,omitempty"`
-	PathPrefix         string `yaml:"path_prefix,omitempty"`
 }
 
 type operatorJSON struct {

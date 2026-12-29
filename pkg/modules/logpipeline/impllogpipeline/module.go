@@ -48,6 +48,7 @@ func (module *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID
 
 func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy string, postable *logpipelinetypes.PostableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
 	pipeline := logpipelinetypes.NewLogPipeline(orgID, createdBy, postable)
+
 	config, err := logpipelinetypes.NewCollectorConfig([]*logpipelinetypes.LogPipeline{pipeline})
 	if err != nil {
 		return nil, err

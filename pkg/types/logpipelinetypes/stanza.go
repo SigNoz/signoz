@@ -20,14 +20,6 @@ type StanzaBase struct {
 	OnError string `yaml:"on_error,omitempty"`
 }
 
-func (base *StanzaBase) operatorID() string {
-	return base.ID
-}
-
-func (base *StanzaBase) setOutput(id string) {
-	base.Output = id
-}
-
 type StanzaRouter struct {
 	StanzaBase `yaml:",inline"`
 	Routes     []StanzaRoute `yaml:"routes,omitempty"`
@@ -49,4 +41,12 @@ type StanzaRoute struct {
 	Output string `yaml:"output"`
 	Expr   string `yaml:"expr,omitempty"`
 	Filter string `yaml:"filter,omitempty"`
+}
+
+func (base *StanzaBase) operatorID() string {
+	return base.ID
+}
+
+func (base *StanzaBase) setOutput(id string) {
+	base.Output = id
 }
