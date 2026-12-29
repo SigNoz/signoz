@@ -5,8 +5,7 @@ import {
 	type LlmpricingruletypesLLMRulePricingDTO,
 	type LlmpricingruletypesUpdatableLLMPricingRuleDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import dayjs from 'dayjs';
-import relativeTime from 'dayjs/plugin/relativeTime';
+import { toRelativeTime } from 'utils/relativeTime';
 
 import type {
 	DrawerDraft,
@@ -14,15 +13,6 @@ import type {
 	ExtraBucket,
 	PricingRule,
 } from './types';
-
-dayjs.extend(relativeTime);
-
-const getRelativeTime = (
-	timestamp: string | number | Date | null | undefined,
-): string => {
-	const parsed = timestamp != null ? dayjs(timestamp) : null;
-	return parsed?.isValid() ? parsed.fromNow() : '—';
-};
 
 const hasCacheValue = (value: number | null | undefined): value is number =>
 	typeof value === 'number' && value > 0;
@@ -66,7 +56,7 @@ export const getSourceLabel = (rule: PricingRule): 'Auto' | 'User override' =>
 	rule.isOverride ? 'User override' : 'Auto';
 
 export const getRelativeLastSeen = (rule: PricingRule): string =>
-	getRelativeTime(rule.updatedAt || rule.syncedAt || rule.createdAt);
+	toRelativeTime(rule.updatedAt || rule.syncedAt || rule.createdAt, '—');
 
 // Canonical id shown under the model name, e.g. "openai:gpt-4o". Both segments
 // are lower-cased so the id is consistently normalised (providers/models can

@@ -1,6 +1,12 @@
 import type { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import type { ErrorType } from 'api/generatedAPIInstance';
 import ROUTES from 'constants/routes';
+import {
+	buildNotificationTemplateDeletePermission,
+	buildNotificationTemplateReadPermission,
+	buildNotificationTemplateUpdatePermission,
+} from 'lib/authz/hooks/useAuthZ/permissions/notification-template.permissions';
+import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
 import { buildRoutePath } from 'lib/router/buildRoutePath';
 import { matchRoute } from 'lib/router/matchRoute';
 import { navigate } from 'lib/router/navigation';
@@ -8,6 +14,18 @@ import { toAPIError } from 'utils/errorUtils';
 import { openInNewTab } from 'utils/navigation';
 
 import type { NotificationTemplate } from './types';
+
+export const templateReadChecks = (id: string): BrandedPermission[] => [
+	buildNotificationTemplateReadPermission(id),
+];
+
+export const templateUpdateChecks = (id: string): BrandedPermission[] => [
+	buildNotificationTemplateUpdatePermission(id),
+];
+
+export const templateDeleteChecks = (id: string): BrandedPermission[] => [
+	buildNotificationTemplateDeletePermission(id),
+];
 
 export const filterTemplates = (
 	templates: NotificationTemplate[],

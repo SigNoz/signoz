@@ -36,8 +36,8 @@ function TemplatesEmptyState({
 				maxWidth={420}
 				textOverflow="wrap"
 			>
-				A template shapes the title and body of an alert notification. Create one to
-				reuse it across channels.
+				A template is the body of an alert notification. Create one to reuse it
+				across alert rules.
 			</Typography>
 			<div className={styles.actions}>
 				<AuthZButton

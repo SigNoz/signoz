@@ -2,20 +2,24 @@ import { useMemo } from 'react';
 import { useCopyToClipboard } from 'react-use';
 import {
 	Ellipsis,
+	Expand,
 	Link2,
-	PenLine,
 	SquareArrowOutUpRight,
 	Trash2,
 } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { toast } from '@signozhq/ui/toast';
+import { NotificationtemplatetypesTemplateTypeDTO as TemplateType } from 'api/generated/services/sigNoz.schemas';
 import AuthZDropdown from 'lib/authz/components/AuthZDropdown/AuthZDropdown';
 import type { AuthZDropdownItemType } from 'lib/authz/components/AuthZDropdown/types';
 import { getAbsoluteUrl } from 'utils/basePath';
 
-import { templateDeleteChecks, templateUpdateChecks } from '../../constants';
 import type { NotificationTemplate } from '../../types';
-import { openTemplate, templateEditPath } from '../../utils';
+import {
+	openTemplate,
+	templateDeleteChecks,
+	templateEditPath,
+} from '../../utils';
 
 import styles from './TemplateActionsMenu.module.scss';
 
@@ -30,17 +34,16 @@ function TemplateActionsMenu({
 }: TemplateActionsMenuProps): JSX.Element {
 	const [, setCopy] = useCopyToClipboard();
 
-	const isManaged = template.type === 'managed';
+	const isManaged = template.type === TemplateType.managed;
 
 	const menuItems = useMemo<AuthZDropdownItemType[]>(
 		() => [
 			{
 				type: 'item',
-				value: 'edit',
-				label: 'Edit',
-				testId: `template-actions-${template.id}-edit`,
-				prefix: <PenLine size={14} />,
-				checks: templateUpdateChecks(template.id),
+				value: 'open',
+				label: 'View',
+				testId: `template-actions-${template.id}-open`,
+				prefix: <Expand size={14} />,
 				onClick: (): void => openTemplate(template.id),
 			},
 			{

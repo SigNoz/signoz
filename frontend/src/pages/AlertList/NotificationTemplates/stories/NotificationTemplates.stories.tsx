@@ -18,9 +18,8 @@ import AlertList from '../../index';
 const pageStory = storyMocks(notificationTemplatesMocks, { layout: 'app' });
 
 /**
- * Notification templates: the reusable title and body an alert notification is
- * rendered with. Behind the `use_notification_template` flag, and read from an
- * in-memory backend until the API lands.
+ * Notification templates: the reusable bodies alert rules start from. Behind the
+ * `use_notification_template` flag.
  *
  * Route: `/alerts?tab=Configuration&subTab=notification-templates`.
  */
@@ -65,7 +64,7 @@ export const NoResults: Story = {
 	play: searchWithoutMatch,
 };
 
-/** A row's actions menu: Edit, Open in New Tab, Copy Link and Delete. */
+/** A row's actions menu: View, Open in New Tab, Copy Link and Delete. */
 export const ActionsMenu: Story = {
 	play: openActionsMenu,
 };
