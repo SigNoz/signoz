@@ -12,7 +12,7 @@ func postableLogPipelineExamples() []handler.OpenAPIExample {
 				"name":        "checkout-json-logs",
 				"displayName": "Checkout JSON logs",
 				"description": "Moves the fields of the JSON body to attributes.",
-				"filter":      `resource["service.name"] == "checkout"`,
+				"filter":      "resource.service.name = 'checkout'",
 				"spec":        logPipelineExampleSpec(),
 			},
 		},
@@ -28,7 +28,7 @@ func updatableLogPipelineExamples() []handler.OpenAPIExample {
 			Value: map[string]any{
 				"displayName": "Checkout JSON logs",
 				"description": "Moves the fields of the JSON body to attributes.",
-				"filter":      `resource["service.name"] == "checkout-v2"`,
+				"filter":      "resource.service.name = 'checkout-v2'",
 				"spec":        logPipelineExampleSpec(),
 				"state":       "enabled",
 				"updatedAt":   "2026-01-02T15:04:05.123456Z",
