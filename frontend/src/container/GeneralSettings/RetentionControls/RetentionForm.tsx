@@ -472,12 +472,6 @@ function RetentionForm({
 			save: {
 				modal: modalMetrics,
 				modalOpen: (): void => onClickSaveHandler('metrics'),
-				saveButtonText:
-					metricsTtlValuesPayload.status === 'pending' ? (
-						<span>{t('retention_save_button.pending', { name: 'metrics' })}</span>
-					) : (
-						<span>{t('retention_save_button.success')}</span>
-					),
 				isLoading: metricsTtlValuesPayload.status === 'pending',
 				isDisabled: isMetricsSaveDisabled,
 				disabledReason: getSaveDisabledReason(
@@ -516,12 +510,6 @@ function RetentionForm({
 			save: {
 				modal: modalTraces,
 				modalOpen: (): void => onClickSaveHandler('traces'),
-				saveButtonText:
-					tracesTtlValuesPayload.status === 'pending' ? (
-						<span>{t('retention_save_button.pending', { name: 'traces' })}</span>
-					) : (
-						<span>{t('retention_save_button.success')}</span>
-					),
 				isLoading: tracesTtlValuesPayload.status === 'pending',
 				isDisabled: isTracesSaveDisabled,
 				disabledReason: getSaveDisabledReason(
@@ -559,12 +547,6 @@ function RetentionForm({
 			save: {
 				modal: modalLogs,
 				modalOpen: (): void => onClickSaveHandler('logs'),
-				saveButtonText:
-					logsTtlValuesPayload.status === 'pending' ? (
-						<span>{t('retention_save_button.pending', { name: 'logs' })}</span>
-					) : (
-						<span>{t('retention_save_button.success')}</span>
-					),
 				isLoading: logsTtlValuesPayload.status === 'pending',
 				isDisabled: isLogsSaveDisabled,
 				disabledReason: getSaveDisabledReason(
@@ -618,7 +600,7 @@ function RetentionForm({
 									loading={category.save.isLoading}
 									testId={`${category.type}-retention-save-button`}
 								>
-									{category.save.saveButtonText}
+									{t('retention_save_button.success')}
 								</Button>
 							)}
 						</div>

@@ -129,7 +129,7 @@ func MustNewRegistry() featuretypes.Registry {
 			Name:           FeatureUseAuthClient,
 			Kind:           featuretypes.KindBoolean,
 			Stage:          featuretypes.StageExperimental,
-			Description:    "Controls whether auth clients are available",
+			Description:    "Controls whether auth clients can be created, updated and deleted",
 			DefaultVariant: featuretypes.MustNewName("disabled"),
 			Variants:       featuretypes.NewBooleanVariants(),
 		},

@@ -40,7 +40,14 @@ describe('ChatInput — alerts context picker', () => {
 			}),
 		);
 
-		render(<ChatInput onSend={jest.fn()} />);
+		render(
+			<ChatInput
+				conversationId="chat-1"
+				onSend={jest.fn()}
+				page={null}
+				onDismissPage={jest.fn()}
+			/>,
+		);
 
 		await userEvent.click(screen.getByRole('button', { name: /add context/i }));
 		await userEvent.click(await screen.findByTestId('ai-context-tab-Alerts'));

@@ -66,10 +66,17 @@ const ANALYSIS: ThreadPart[] = [
 ];
 
 /** Suggestions the `@` picker offers under Dashboards. */
+// More than the 8 mentions a message carries, so the picker can reach its limit.
 const CONTEXT_DASHBOARDS = [
 	'Checkout overview',
 	'Payments upstream',
 	'Ingestion health',
+	'Cart latency',
+	'Search errors',
+	'Kafka lag',
+	'Database pool',
+	'Edge traffic',
+	'Billing jobs',
 ];
 
 /**

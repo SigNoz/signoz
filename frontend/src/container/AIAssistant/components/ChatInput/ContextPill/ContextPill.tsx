@@ -8,6 +8,7 @@ interface ContextPillProps {
 	category: string;
 	label: string;
 	onRemove?: () => void;
+	testId?: string;
 }
 
 /** A context attached to the next message; the remove button shows on hover or focus. */
@@ -16,12 +17,13 @@ export default function ContextPill({
 	category,
 	label,
 	onRemove,
+	testId = 'ai-context-pill',
 }: ContextPillProps): JSX.Element {
 	return (
 		<div
 			className={styles.pill}
 			title={`${category}: ${label}`}
-			data-testid="ai-context-pill"
+			data-testid={testId}
 		>
 			<Icon size={14} className={styles.icon} />
 			<span className={styles.category}>{category} :</span>
@@ -34,7 +36,7 @@ export default function ContextPill({
 					color="secondary"
 					onClick={onRemove}
 					aria-label={`Remove ${category}: ${label} context`}
-					testId="ai-context-pill-remove"
+					testId={`${testId}-remove`}
 				>
 					<X size={12} />
 				</Button>

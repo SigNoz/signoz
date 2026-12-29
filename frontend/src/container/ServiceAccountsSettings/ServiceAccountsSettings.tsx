@@ -2,6 +2,7 @@ import { type ReactElement, useCallback, useMemo } from 'react';
 import { useQueryClient } from 'react-query';
 import { Plus } from '@signozhq/icons';
 import { invalidateListServiceAccounts } from 'api/generated/services/serviceaccount';
+import { ServiceaccounttypesDSLKeyDTO } from 'api/generated/services/sigNoz.schemas';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import { AuthZGuardContent } from 'lib/authz/components/AuthZGuard/AuthZGuardContent';
 import AuthZTooltip from 'lib/authz/components/AuthZTooltip/AuthZTooltip';
@@ -10,7 +11,9 @@ import CreateServiceAccountModal from 'components/CreateServiceAccountModal/Crea
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
 import type { SuggestionSource } from 'components/ListFilter/dsl/types';
 import FilterZone from 'components/ListFilter/FilterZone/FilterZone';
+import StatusFilter from 'components/ListFilter/FilterZone/StatusFilter';
 import InvalidQueryState from 'components/ListFilter/InvalidQueryState/InvalidQueryState';
+import type { ExtraFiltersApi } from 'components/ListFilter/types';
 import ServiceAccountDrawer from 'components/ServiceAccountDrawer/ServiceAccountDrawer';
 import ServiceAccountsTable from 'components/ServiceAccountsTable/ServiceAccountsTable';
 import { useRecoverFromEmptyPage } from 'components/TanStackTableView';
@@ -30,8 +33,8 @@ import { SA_PAGE_SIZE, SA_QUERY_PARAMS } from './constants';
 import {
 	SERVICE_ACCOUNTS_DEFAULT_QUERY,
 	SERVICE_ACCOUNTS_DSL_GRAMMAR,
+	SERVICE_ACCOUNTS_STATUS_OPTIONS,
 } from './list.config';
-import ServiceAccountStatusFilter from './ServiceAccountStatusFilter';
 import { useServiceAccountsData } from './useServiceAccountsData';
 import { ServiceAccountRow } from './utils';
 
@@ -115,6 +118,21 @@ function ServiceAccountsSettings(): JSX.Element {
 		[],
 	);
 
+	const renderStatusFilter = useCallback(
+		({ draft, applyDraft, setDraft }: ExtraFiltersApi): JSX.Element => (
+			<StatusFilter
+				draft={draft}
+				disabled={controlsDisabled}
+				onApplyDraft={applyDraft}
+				setDraft={setDraft}
+				statusKey={ServiceaccounttypesDSLKeyDTO.status}
+				options={SERVICE_ACCOUNTS_STATUS_OPTIONS}
+				testId="sa-filter-status"
+			/>
+		),
+		[controlsDisabled],
+	);
+
 	const handleRowClick = useCallback(
 		(row: ServiceAccountRow): void => {
 			void setSelectedAccountId(row.id);
@@ -161,14 +179,7 @@ function ServiceAccountsSettings(): JSX.Element {
 					disabled={controlsDisabled}
 					wrapControl={wrapControl}
 					onQueryChange={handleQueryChange}
-					extraFilters={({ draft, applyDraft, setDraft }): JSX.Element => (
-						<ServiceAccountStatusFilter
-							draft={draft}
-							disabled={controlsDisabled}
-							onApplyDraft={applyDraft}
-							setDraft={setDraft}
-						/>
-					)}
+					extraFilters={renderStatusFilter}
 					rightSlot={
 						<AuthZButton
 							size="md"
