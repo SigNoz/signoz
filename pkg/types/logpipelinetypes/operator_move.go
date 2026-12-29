@@ -19,7 +19,7 @@ func (spec MoveSpec) Validate() error {
 }
 
 func (spec MoveSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
-	return []StanzaOperator{&StanzaFromTo{StanzaBase: StanzaBase{Type: "move", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, From: stanzaField(spec.From), To: stanzaField(spec.To)}}, nil
+	return []StanzaOperator{&FromToStanza{StanzaBase: StanzaBase{Type: "move", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, From: stanzaField(spec.From), To: stanzaField(spec.To)}}, nil
 }
 
 type operatorMove struct {

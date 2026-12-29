@@ -11,7 +11,7 @@ type TraceSpec struct {
 	TraceFlags *TraceField `json:"traceFlags" required:"true" nullable:"true" description:"Where the trace flags are read from, or null to skip."`
 }
 
-type StanzaTraceParser struct {
+type TraceParserStanza struct {
 	StanzaBase `yaml:",inline"`
 	TraceID    *StanzaParseFrom `yaml:"trace_id,omitempty"`
 	SpanID     *StanzaParseFrom `yaml:"span_id,omitempty"`
@@ -47,7 +47,7 @@ func (spec TraceSpec) Validate() error {
 }
 
 func (spec TraceSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
-	operator := &StanzaTraceParser{StanzaBase: StanzaBase{Type: "trace_parser", ID: id}}
+	operator := &TraceParserStanza{StanzaBase: StanzaBase{Type: "trace_parser", ID: id}}
 
 	if spec.TraceID != nil {
 		operator.TraceID = &StanzaParseFrom{ParseFrom: stanzaField(spec.TraceID.ParseFrom)}

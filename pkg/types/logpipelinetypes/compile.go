@@ -49,7 +49,7 @@ func (pipeline *LogPipeline) ToStanzaOperator() ([]StanzaOperator, error) {
 		operators[idx-1].setOutput(operators[idx].operatorID())
 	}
 
-	router := &StanzaRouter{
+	router := &RouterStanza{
 		StanzaBase: StanzaBase{Type: "router", ID: routerOperatorID},
 		Routes:     []StanzaRoute{{Output: operators[0].operatorID(), Filter: pipeline.Filter}},
 		Default:    noopOperatorID,

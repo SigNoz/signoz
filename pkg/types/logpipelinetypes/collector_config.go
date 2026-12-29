@@ -80,7 +80,7 @@ func (processor CollectorProcessor) load(ctx context.Context) error {
 	// stands in for each.
 	operators := slices.Clone(processor.Operators)
 	for idx, operator := range operators {
-		router, ok := operator.(*StanzaRouter)
+		router, ok := operator.(*RouterStanza)
 		if !ok {
 			continue
 		}

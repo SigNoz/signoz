@@ -20,14 +20,14 @@ type StanzaBase struct {
 	OnError string `yaml:"on_error,omitempty"`
 }
 
-type StanzaRouter struct {
+type RouterStanza struct {
 	StanzaBase `yaml:",inline"`
 	Routes     []StanzaRoute `yaml:"routes,omitempty"`
 	Default    string        `yaml:"default,omitempty"`
 }
 
-// StanzaFromTo is a move or a copy operator.
-type StanzaFromTo struct {
+// FromToStanza is a move or a copy operator.
+type FromToStanza struct {
 	StanzaBase `yaml:",inline"`
 	From       string `yaml:"from,omitempty"`
 	To         string `yaml:"to,omitempty"`

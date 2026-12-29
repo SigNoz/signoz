@@ -9,7 +9,7 @@ type RemoveSpec struct {
 	Field telemetrytypes.TelemetryFieldKey `json:"field" required:"true" description:"The field to remove."`
 }
 
-type StanzaRemove struct {
+type RemoveStanza struct {
 	StanzaBase `yaml:",inline"`
 	Field      string `yaml:"field,omitempty"`
 }
@@ -19,7 +19,7 @@ func (spec RemoveSpec) Validate() error {
 }
 
 func (spec RemoveSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
-	return []StanzaOperator{&StanzaRemove{StanzaBase: StanzaBase{Type: "remove", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, Field: stanzaField(spec.Field)}}, nil
+	return []StanzaOperator{&RemoveStanza{StanzaBase: StanzaBase{Type: "remove", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, Field: stanzaField(spec.Field)}}, nil
 }
 
 type operatorRemove struct {
