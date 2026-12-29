@@ -19,7 +19,7 @@ func NewStore(sqlstore sqlstore.SQLStore) authtypes.AuthClientStore {
 	return &store{sqlstore: sqlstore}
 }
 
-func (store *store) Create(ctx context.Context, client *authtypes.AuthClient) error {
+func (store *store) Create(ctx context.Context, client *authtypes.StorableAuthClient) error {
 	_, err := store.
 		sqlstore.
 		BunDBCtx(ctx).
@@ -33,8 +33,8 @@ func (store *store) Create(ctx context.Context, client *authtypes.AuthClient) er
 	return nil
 }
 
-func (store *store) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*authtypes.AuthClient, error) {
-	client := new(authtypes.AuthClient)
+func (store *store) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*authtypes.StorableAuthClient, error) {
+	client := new(authtypes.StorableAuthClient)
 
 	err := store.
 		sqlstore.
@@ -51,8 +51,8 @@ func (store *store) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) 
 	return client, nil
 }
 
-func (store *store) GetByOrgIDAndName(ctx context.Context, orgID valuer.UUID, name string) (*authtypes.AuthClient, error) {
-	client := new(authtypes.AuthClient)
+func (store *store) GetByOrgIDAndName(ctx context.Context, orgID valuer.UUID, name string) (*authtypes.StorableAuthClient, error) {
+	client := new(authtypes.StorableAuthClient)
 
 	err := store.
 		sqlstore.
@@ -69,8 +69,8 @@ func (store *store) GetByOrgIDAndName(ctx context.Context, orgID valuer.UUID, na
 	return client, nil
 }
 
-func (store *store) GetByOrgIDAndClientID(ctx context.Context, orgID valuer.UUID, clientID string) (*authtypes.AuthClient, error) {
-	client := new(authtypes.AuthClient)
+func (store *store) GetByOrgIDAndClientID(ctx context.Context, orgID valuer.UUID, clientID string) (*authtypes.StorableAuthClient, error) {
+	client := new(authtypes.StorableAuthClient)
 
 	err := store.
 		sqlstore.
@@ -87,14 +87,14 @@ func (store *store) GetByOrgIDAndClientID(ctx context.Context, orgID valuer.UUID
 	return client, nil
 }
 
-func (store *store) List(ctx context.Context, orgID valuer.UUID, params *authtypes.ListAuthClientsParams) ([]*authtypes.AuthClient, int64, error) {
+func (store *store) List(ctx context.Context, orgID valuer.UUID, params *authtypes.ListAuthClientsParams) ([]*authtypes.StorableAuthClient, int64, error) {
 	compiled, err := store.compileListFilter(params.Query)
 	if err != nil {
 		return nil, 0, err
 	}
 
 	type listedAuthClient struct {
-		*authtypes.AuthClient `bun:",extend"`
+		*authtypes.StorableAuthClient `bun:",extend"`
 
 		Total int64 `bun:"total"`
 	}
@@ -137,16 +137,16 @@ func (store *store) List(ctx context.Context, orgID valuer.UUID, params *authtyp
 		total = int64(matches)
 	}
 
-	clients := make([]*authtypes.AuthClient, len(rows))
+	clients := make([]*authtypes.StorableAuthClient, len(rows))
 	for index, row := range rows {
-		clients[index] = row.AuthClient
+		clients[index] = row.StorableAuthClient
 	}
 
 	return clients, total, nil
 }
 
-func (store *store) ListByClientID(ctx context.Context, clientID string) ([]*authtypes.AuthClient, error) {
-	clients := make([]*authtypes.AuthClient, 0)
+func (store *store) ListByClientID(ctx context.Context, clientID string) ([]*authtypes.StorableAuthClient, error) {
+	clients := make([]*authtypes.StorableAuthClient, 0)
 
 	err := store.
 		sqlstore.
@@ -163,8 +163,8 @@ func (store *store) ListByClientID(ctx context.Context, clientID string) ([]*aut
 	return clients, nil
 }
 
-func (store *store) ListByOrgID(ctx context.Context, orgID valuer.UUID) ([]*authtypes.AuthClient, error) {
-	clients := make([]*authtypes.AuthClient, 0)
+func (store *store) ListByOrgID(ctx context.Context, orgID valuer.UUID) ([]*authtypes.StorableAuthClient, error) {
+	clients := make([]*authtypes.StorableAuthClient, 0)
 
 	err := store.
 		sqlstore.
@@ -181,7 +181,7 @@ func (store *store) ListByOrgID(ctx context.Context, orgID valuer.UUID) ([]*auth
 	return clients, nil
 }
 
-func (store *store) Update(ctx context.Context, client *authtypes.AuthClient) error {
+func (store *store) Update(ctx context.Context, client *authtypes.StorableAuthClient) error {
 	result, err := store.
 		sqlstore.
 		BunDBCtx(ctx).
@@ -210,7 +210,7 @@ func (store *store) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUI
 		sqlstore.
 		BunDBCtx(ctx).
 		NewDelete().
-		Model(new(authtypes.AuthClient)).
+		Model(new(authtypes.StorableAuthClient)).
 		Where("org_id = ?", orgID).
 		Where("id = ?", id).
 		Exec(ctx)

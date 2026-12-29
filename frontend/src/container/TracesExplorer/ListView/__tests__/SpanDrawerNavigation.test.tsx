@@ -115,7 +115,9 @@ describe('Traces ListView - span drawer navigation', () => {
 		await waitFor(() =>
 			expect(screen.queryByTestId('span-details-drawer')).not.toBeInTheDocument(),
 		);
-		expect(drawerParams()).toStrictEqual({ traceId: null, spanId: null });
+		await waitFor(() =>
+			expect(drawerParams()).toStrictEqual({ traceId: null, spanId: null }),
+		);
 	});
 
 	it('stays open on a press in the drawer or the list, and closes on one outside', async () => {

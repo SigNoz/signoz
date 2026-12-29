@@ -4,14 +4,18 @@ import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import { tracesMocks } from '../TracesModulePage.stories.mocks';
 import {
+	clicksSpanInWaterfall,
 	hoverOrdersRow,
 	openSpanDetails,
 	showsLogsError,
+	showsMissingSpansBanner,
 	showsNoLogs,
 	showsSpanLogs,
 	showsTraceOnlyLogs,
 	showsTraceSummaryLoading,
 	showsUrlSpan,
+	showsWaterfallOnly,
+	showsWaterfallTab,
 	showsWithoutTraceSummary,
 	stepToNextSpan,
 } from '../__story_mockdata__/spanDrawer.play';
@@ -23,9 +27,10 @@ type TracesArgs = PageStoryArgs<typeof tracesMocks>;
 const pageStory = storyMocks(tracesMocks, { layout: 'app' });
 
 /**
- * The span details drawer the explorer list opens on a row or from the url, one
- * story per state of the url, its trace summary and its Logs tab. The Span in
- * the url, Trace summary and Span logs controls pick what the drawer gets.
+ * The span details drawer the explorer list opens on a row, with the span's trace
+ * as a flame graph or a waterfall above its details. One story per state of the
+ * trace views, the url, the trace summary and the Logs tab; the controls pick
+ * what the drawer gets.
  *
  * Route: `/traces-explorer`.
  */
@@ -62,6 +67,28 @@ export const ArrowKeyNext: Story = {
 	play: stepToNextSpan,
 };
 
+/** The Waterfall tab, which lists the trace's other spans under the open one. */
+export const WaterfallTab: Story = {
+	play: showsWaterfallTab,
+};
+
+/** A span clicked in the waterfall: its details open, and ↑/↓ still step from the list row. */
+export const WaterfallSpanClick: Story = {
+	play: clicksSpanInWaterfall,
+};
+
+/** A trace over the flame graph's span limit: only the waterfall is offered. */
+export const OverFlamegraphLimit: Story = {
+	args: { traceSize: 'over the flame graph limit' },
+	play: showsWaterfallOnly,
+};
+
+/** A trace still ingesting: the summary reports missing spans, so a banner sits above the trace views. */
+export const MissingSpans: Story = {
+	args: { missingSpans: true },
+	play: showsMissingSpansBanner,
+};
+
 /** A refresh or a shared link: the url opens the drawer on a list row, with ↑/↓ from it. */
 export const OpenedFromUrl: Story = {
 	args: { drawerUrl: 'list row' },
@@ -71,6 +98,12 @@ export const OpenedFromUrl: Story = {
 /** The url names a span of the trace that the list doesn't show; it loads from the trace, without ↑/↓. */
 export const SpanOutsideList: Story = {
 	args: { drawerUrl: 'outside the list' },
+	play: showsUrlSpan,
+};
+
+/** The url names a span the list doesn't show, and its trace is still loading: the span details skeleton. */
+export const SpanLoading: Story = {
+	args: { drawerUrl: 'outside the list', traceWaterfall: 'loading' },
 	play: showsUrlSpan,
 };
 
@@ -109,8 +142,9 @@ export const NoLogs: Story = {
 };
 
 /**
- * The trace summary 404s, so the drawer speaks only for the span: no % exec
- * time, logs over the span's own window and no trace-wide logs check.
+ * The trace summary 404s, so the drawer speaks only for the span: no trace
+ * views, no % exec time, logs over the span's own window and no trace-wide
+ * logs check.
  */
 export const WithoutTraceSummary: Story = {
 	args: { traceSummary: 'not found', spanLogs: 'none' },

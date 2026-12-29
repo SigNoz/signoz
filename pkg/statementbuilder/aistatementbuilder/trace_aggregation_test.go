@@ -2,12 +2,14 @@ package aistatementbuilder
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/flagger/flaggertest"
 	"github.com/SigNoz/signoz/pkg/instrumentation/instrumentationtest"
 	"github.com/SigNoz/signoz/pkg/statementbuilder"
@@ -223,7 +225,7 @@ __scoped_traces AS (
       AND trace_id GLOBAL IN (SELECT trace_id FROM __qualified)
     GROUP BY trace_id, __GROUP_BY_KEY_0_gen_ai.request.model
 )
-SELECT __GROUP_BY_KEY_0_gen_ai.request.model, avg(output_tokens) AS __result_0, count(trace_id) AS __result_1
+SELECT __GROUP_BY_KEY_0_gen_ai.request.model, avg(output_tokens) AS __result_0, count() AS __result_1
 FROM __scoped_traces
 GROUP BY __GROUP_BY_KEY_0_gen_ai.request.model
 HAVING __result_0 > 50
@@ -499,7 +501,7 @@ __scoped_traces_total AS (
     GROUP BY trace_id, __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id
 ),
 __limit_cte AS (
-    SELECT __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id, sum(output_tokens) AS __result_0, count(trace_id) AS __result_1
+    SELECT __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id, sum(output_tokens) AS __result_0, count() AS __result_1
     FROM __scoped_traces_total
     GROUP BY __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id
     ORDER BY __result_0 DESC
@@ -524,7 +526,7 @@ __scoped_traces AS (
       AND trace_id GLOBAL IN (SELECT trace_id FROM __qualified)
     GROUP BY trace_id, ts, __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id
 )
-SELECT ts, __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id, sum(output_tokens) AS __result_0, count(trace_id) AS __result_1
+SELECT ts, __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id, sum(output_tokens) AS __result_0, count() AS __result_1
 FROM __scoped_traces
 GROUP BY ts, __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id
 ORDER BY min(__group_rank), ts desc
@@ -565,7 +567,33 @@ func TestBuild_Aggregation_MixedDomainsRejected(t *testing.T) {
 				{Expression: "sum(gen_ai.usage.output_tokens)"},
 			},
 		}, nil)
-	require.ErrorContains(t, err, "cannot be mixed")
+	require.Error(t, err)
+
+	problems := errors.AsJSON(err).Errors
+	require.Len(t, problems, 1)
+	assert.Equal(t, `span aggregations "sum(gen_ai.usage.output_tokens)" and trace aggregations "avg(trace.output_tokens)" cannot be mixed in one query`, problems[0].Message)
+}
+
+func TestBuild_Aggregation_ProblemNamesAggregationOnce(t *testing.T) {
+	b := newTestBuilder(t)
+	_, err := b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeScalar,
+		qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+			Signal:        telemetrytypes.SignalTraces,
+			AggregateOver: qbtypes.AggregateOverTraces,
+			Aggregations: []qbtypes.TraceAggregation{
+				{Expression: "rate() + sum(trace.total_tokens)"},
+				{Expression: "sum(trace.missing)"},
+				{Expression: "p95(duration_nano)"},
+				{Expression: "max(duration_nano)"},
+			},
+		}, nil)
+	require.Error(t, err)
+
+	problems := errors.AsJSON(err).Errors
+	require.Len(t, problems, 3)
+	assert.Equal(t, 1, strings.Count(problems[0].Message, `"rate() + sum(trace.total_tokens)"`))
+	assert.True(t, strings.HasPrefix(problems[1].Message, `aggregation "sum(trace.missing)": unknown trace-level aggregation column`), problems[1].Message)
+	assert.Equal(t, `aggregateOver "traces" cannot use span aggregations "p95(duration_nano)", "max(duration_nano)"`, problems[2].Message)
 }
 
 // Output-only aggregates are rejected in trace-level filters on the aggregation
@@ -717,7 +745,7 @@ __scoped_traces AS (
       AND trace_id GLOBAL IN (SELECT trace_id FROM __qualified)
     GROUP BY trace_id
 )
-SELECT count(trace_id) AS __result_0
+SELECT count() AS __result_0
 FROM __scoped_traces
 ORDER BY __result_0 DESC
 SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000
@@ -848,4 +876,36 @@ func TestBuild_Aggregation_RateDividesByInterval(t *testing.T) {
 	stmt, err = b.Build(ctx, valuer.UUID{}, testStartMs, testStartMs+500, qbtypes.RequestTypeScalar, q, nil)
 	require.NoError(t, err)
 	assert.Contains(t, stmt.Query, "count(llm_call_count)/1 AS __result_0")
+}
+
+func TestBuild_AggregateOverMismatch(t *testing.T) {
+	testCases := []struct {
+		name          string
+		aggregateOver qbtypes.AggregateOver
+		invalid       []string
+	}{
+		{"Traces", qbtypes.AggregateOverTraces, []string{"p95(duration_nano)", "count(trace_id)"}},
+		{"Spans", qbtypes.AggregateOverSpans, []string{"sum(trace.total_tokens)", "count(trace.trace_id)"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			b := newTestBuilder(t)
+			query := qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+				Name: "A", Signal: telemetrytypes.SignalTraces, AggregateOver: testCase.aggregateOver,
+				Aggregations: []qbtypes.TraceAggregation{{Expression: "rate()"}},
+			}
+			for _, expr := range testCase.invalid {
+				query.Aggregations = append(query.Aggregations, qbtypes.TraceAggregation{Expression: expr})
+			}
+			_, err := b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeScalar, query, nil)
+			require.ErrorContains(t, err, `query "A"`)
+
+			problems := errors.AsJSON(err).Errors
+			require.Len(t, problems, 1)
+			assert.NotContains(t, problems[0].Message, "rate()")
+			for _, expr := range testCase.invalid {
+				assert.Contains(t, problems[0].Message, expr)
+			}
+		})
+	}
 }

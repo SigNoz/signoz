@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/huandu/go-sqlbuilder"
@@ -21,8 +22,7 @@ import (
 // unlike the list's enrichment pass over every span of the whole trace, so the same
 // column reads differently in each.
 
-// buildAggregation routes by aggregation domain: bare keys delegate to the standard
-// trace builder, trace.-prefixed aggregates run over the per-trace scan.
+// Without an explicit aggregateOver, only trace.-prefixed aggregates use the per-trace scan.
 func (b *scopedTraceStatementBuilder) buildAggregation(
 	ctx context.Context,
 	orgID valuer.UUID,
@@ -31,7 +31,7 @@ func (b *scopedTraceStatementBuilder) buildAggregation(
 	query qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation],
 	variables map[string]qbtypes.VariableItem,
 ) (*qbtypes.Statement, error) {
-	traceAggs, err := b.classifyAggregations(query.Aggregations)
+	traceAggs, err := b.classifyAggregations(query)
 	if err != nil {
 		return nil, err
 	}
@@ -44,29 +44,77 @@ func (b *scopedTraceStatementBuilder) buildAggregation(
 	return b.buildTraceAggregationQuery(ctx, orgID, querybuilder.ToNanoSecs(start), querybuilder.ToNanoSecs(end), requestType, query, variables, traceAggs)
 }
 
-// classifyAggregations returns the rewritten trace-domain aggregations, nil when all
-// are span-domain; mixing the two domains is rejected.
-func (b *scopedTraceStatementBuilder) classifyAggregations(aggs []qbtypes.TraceAggregation) ([]querybuilder.TraceAggregationExpr, error) {
-	// permission, not recognition: unknown names are reported against exactly this set
+// A nil result delegates the original expressions to the span builder.
+func (b *scopedTraceStatementBuilder) classifyAggregations(query qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]) ([]querybuilder.TraceAggregationExpr, error) {
 	traceCols := b.orderableColumnSet()
 	var out []querybuilder.TraceAggregationExpr
-	spanCount := 0
-	for _, agg := range aggs {
-		ta, isTrace, err := querybuilder.RewriteTraceAggregation(agg.Expression, traceCols)
+	var spans, traces, problems []string
+	for _, agg := range query.Aggregations {
+		ta, isTrace, err := querybuilder.RewriteTraceAggregation(agg.Expression, traceCols, query.AggregateOver)
 		if err != nil {
-			return nil, err
+			_, _, message, _, _, _ := errors.Unwrapb(err)
+			// Some rewrite errors already name the aggregation.
+			if !strings.Contains(message, strconv.Quote(agg.Expression)) {
+				message = fmt.Sprintf("aggregation %q: %s", agg.Expression, message)
+			}
+			problems = append(problems, message)
+			continue
 		}
+
 		if isTrace {
 			out = append(out, ta)
+			traces = append(traces, agg.Expression)
 		} else {
-			spanCount++
+			spans = append(spans, agg.Expression)
 		}
 	}
-	if len(out) > 0 && spanCount > 0 {
-		return nil, errors.NewInvalidInputf(errors.CodeInvalidInput,
-			"span-level and trace-level (trace.) aggregations cannot be mixed in one query")
+
+	switch query.AggregateOver {
+	case qbtypes.AggregateOverTraces:
+		if len(spans) > 0 {
+			problems = append(problems, fmt.Sprintf("aggregateOver %q cannot use span aggregations %s", query.AggregateOver, quoteExpressions(spans)))
+		}
+	case qbtypes.AggregateOverSpans:
+		if len(traces) > 0 {
+			problems = append(problems, fmt.Sprintf("aggregateOver %q cannot use trace aggregations %s", query.AggregateOver, quoteExpressions(traces)))
+		}
+	default:
+		if len(spans) > 0 && len(traces) > 0 {
+			problems = append(problems, fmt.Sprintf("span aggregations %s and trace aggregations %s cannot be mixed in one query", quoteExpressions(spans), quoteExpressions(traces)))
+		}
 	}
-	return out, nil
+
+	if len(problems) == 0 {
+		return out, nil
+	}
+
+	err := errors.NewInvalidInputf(errors.CodeInvalidInput, "query %q has invalid aggregations", query.Name).WithAdditional(problems...)
+	if query.AggregateOver != qbtypes.AggregateOverTraces && supportsAggregateOverTraces(query.Aggregations, traceCols) {
+		return nil, err.WithSuggestions(`Set spec.aggregateOver to "traces".`)
+	}
+	if len(spans) > 0 && len(traces) > 0 {
+		return nil, err.WithSuggestions("Put span and trace aggregations in separate queries.")
+	}
+	return nil, err
+}
+
+func quoteExpressions(expressions []string) string {
+	quoted := make([]string, len(expressions))
+	for i, expression := range expressions {
+		quoted[i] = strconv.Quote(expression)
+	}
+	return strings.Join(quoted, ", ")
+}
+
+// Only suggest aggregateOver if it fixes every expression, including ratios.
+func supportsAggregateOverTraces(aggs []qbtypes.TraceAggregation, traceCols map[string]struct{}) bool {
+	for _, agg := range aggs {
+		_, isTrace, err := querybuilder.RewriteTraceAggregation(agg.Expression, traceCols, qbtypes.AggregateOverTraces)
+		if err != nil || !isTrace {
+			return false
+		}
+	}
+	return true
 }
 
 // orderableColumnSet is what a trace-level aggregation may use;

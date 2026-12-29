@@ -196,6 +196,22 @@ describe('PermissionEditor', () => {
 		});
 	});
 
+	describe('wildcard only resources', () => {
+		it('offers no Only selected scope for a field permission', async () => {
+			await renderCreateRolePage();
+			await expandResourceCard('logs-field');
+
+			expect(
+				screen.getByTestId('action-toggle-scope-logs-field-read-button-all'),
+			).toBeInTheDocument();
+			expect(
+				screen.queryByTestId(
+					'action-toggle-scope-logs-field-read-button-only_selected',
+				),
+			).not.toBeInTheDocument();
+		});
+	});
+
 	describe('Only Selected scope', () => {
 		it('shows item input selector when Only Selected is chosen', async () => {
 			const user = userEvent.setup();

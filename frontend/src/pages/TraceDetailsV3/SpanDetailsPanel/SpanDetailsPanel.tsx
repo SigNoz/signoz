@@ -14,6 +14,7 @@ import {
 	initialQueryState,
 } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
+import { BOTTOM_STRIP_HEIGHT } from 'container/BottomStrip';
 import InfraMetrics from 'container/LogDetailedView/InfraMetrics/InfraMetrics';
 import { getEmptyLogsListConfig } from 'container/LogsExplorerList/utils';
 import dayjs from 'dayjs';
@@ -51,6 +52,7 @@ import OpenInLogsExplorer from './SpanLogs/OpenInLogsExplorer';
 import SpanLogs from './SpanLogs/SpanLogs';
 import { useSpanContextLogs } from './SpanLogs/useSpanContextLogs';
 import SpanAIMessages from './SpanAIMessages/SpanAIMessages';
+import SpanDetailsSkeleton from './SpanDetailsSkeleton';
 import SpanSummary from './SpanSummary';
 
 import styles from './SpanDetailsPanel.module.scss';
@@ -70,6 +72,8 @@ interface SpanDetailsPanelProps {
 	isStale?: boolean;
 	/** Shown in place of the span when there is none to show. */
 	emptyState?: ReactNode;
+	/** Drawer only: shown above the span details, which scroll on their own. */
+	tracePane?: ReactNode;
 }
 
 // At/above this panel width the summary moves inside the Overview tab (bottom
@@ -443,6 +447,7 @@ function SpanDetailsPanel({
 	isTraceBoundsLoading,
 	isStale = false,
 	emptyState,
+	tracePane,
 }: SpanDetailsPanelProps): JSX.Element {
 	const headerActions = useMemo((): HeaderAction[] => {
 		const actions: HeaderAction[] = [
@@ -481,7 +486,7 @@ function SpanDetailsPanel({
 	const PANEL_WIDTH = SPAN_DETAILS_PANEL_MIN_WIDTH;
 	const PANEL_MARGIN_RIGHT = 20;
 	const PANEL_MARGIN_TOP = 50;
-	const PANEL_MARGIN_BOTTOM = 25;
+	const PANEL_MARGIN_BOTTOM = BOTTOM_STRIP_HEIGHT + 1;
 
 	const spanContent = selectedSpan ? (
 		<SpanDetailsContent
@@ -530,17 +535,22 @@ function SpanDetailsPanel({
 						<HeaderActions actions={headerActions} />
 					) : undefined
 				}
-				loading={!spanContent}
 				testId="span-details-drawer"
+				width="entity"
 			>
-				<div
-					className={cx(styles.panel, styles.drawerPanel, {
-						[styles.stale]: isStale,
-					})}
-					aria-busy={isStale}
-					data-testid="span-details-drawer-panel"
-				>
-					{spanContent}
+				<div className={cx(styles.panel, styles.drawerPanel)}>
+					{tracePane}
+					<div
+						className={cx(styles.drawerContent, { [styles.stale]: isStale })}
+						aria-busy={isStale}
+						data-testid="span-details-drawer-panel"
+					>
+						{spanContent ?? (
+							<div className={styles.panelBody}>
+								<SpanDetailsSkeleton />
+							</div>
+						)}
+					</div>
 				</div>
 			</DetailsPanelDrawer>
 		);
