@@ -20,7 +20,7 @@ export const INTRO_POINTS = [
 ];
 
 export const TEMPLATES_DOCS_URL =
-	'https://signoz.io/docs/setup-alerts-notification/';
+	'https://signoz.io/docs/alerts-management/notification-templates/';
 
 export const PREVIEW_STATUS_ITEMS = [
 	{ value: 'firing', label: 'Firing', testId: 'template-preview-status-firing' },

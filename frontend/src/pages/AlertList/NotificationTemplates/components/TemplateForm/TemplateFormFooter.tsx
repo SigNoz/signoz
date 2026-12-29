@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { X } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
-import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
+import AuthZTooltip from 'lib/authz/components/AuthZTooltip/AuthZTooltip';
 import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
 
 import DiscardTemplateDialog from './DiscardTemplateDialog';
@@ -47,19 +47,20 @@ function TemplateFormFooter({
 				Discard
 			</Button>
 			{canSave && (
-				<AuthZButton
-					checks={saveChecks}
-					type="submit"
-					variant="solid"
-					color="primary"
-					size="md"
-					loading={isSaving}
-					disabled={!isDirty}
-					disabledTooltip={undefined}
-					testId="template-save"
-				>
-					Save
-				</AuthZButton>
+				<AuthZTooltip checks={saveChecks}>
+					<Button
+						type="submit"
+						variant="solid"
+						color="primary"
+						size="md"
+						loading={isSaving}
+						disabled={!isDirty}
+						disabledTooltip="Nothing has changed yet."
+						testId="template-save"
+					>
+						Save
+					</Button>
+				</AuthZTooltip>
 			)}
 			{isDiscardOpen && (
 				<DiscardTemplateDialog
