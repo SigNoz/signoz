@@ -392,7 +392,7 @@ export const tracesMocks = defineStoryMocks({
 		// The heatmap can hang or fail on its own control with the list loaded.
 		// Its payload comes from the list's handler, so it follows the Data control.
 		rest.post('http://localhost/api/v5/query_range', async (req, res, ctx) => {
-			const body = (await req.json()) as QueryRangeRequestV5;
+			const body = await req.json<QueryRangeRequestV5>();
 			if (body.requestType !== 'heatmap') {
 				return undefined;
 			}
