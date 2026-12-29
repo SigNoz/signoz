@@ -2,6 +2,7 @@ package logpipelinetypes
 
 import (
 	"regexp"
+	"slices"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
@@ -20,9 +21,6 @@ func (spec RegexSpec) Validate() error {
 	if err := spec.Regex.Validate(); err != nil {
 		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "regex: %s", err.Error())
 	}
-	if spec.Regex.NamedGroups() == 0 {
-		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "regex: must have at least one named capture group, like (?P<name>...)")
-	}
 	if err := validateFieldOrContext("parseFrom", spec.ParseFrom); err != nil {
 		return err
 	}
@@ -35,27 +33,15 @@ func (regex Regex) Validate() error {
 		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "is required")
 	}
 
-	if _, err := regexp.Compile(string(regex)); err != nil {
+	compiled, err := regexp.Compile(string(regex))
+	if err != nil {
 		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "%s", err.Error())
+	}
+	if !slices.ContainsFunc(compiled.SubexpNames(), func(name string) bool { return name != "" }) {
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "must have at least one named capture group, like (?P<name>...)")
 	}
 
 	return nil
-}
-
-func (regex Regex) NamedGroups() int {
-	compiled, err := regexp.Compile(string(regex))
-	if err != nil {
-		return 0
-	}
-
-	count := 0
-	for _, name := range compiled.SubexpNames() {
-		if name != "" {
-			count++
-		}
-	}
-
-	return count
 }
 
 func (Regex) PrepareJSONSchema(schema *jsonschema.Schema) error {

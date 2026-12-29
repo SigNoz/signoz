@@ -47,6 +47,9 @@ func TestRegexValidate(t *testing.T) {
 		{name: "Valid", regex: `^(?P<level>\w+)$`},
 		{name: "Empty", regex: "", errMsg: "is required"},
 		{name: "Unclosed", regex: "(?P<a>", errMsg: "missing closing )"},
+		{name: "NamedAndUnnamedGroups", regex: `^(?P<a>\w+) (\d) (?P<b>.*)$`},
+		{name: "NoGroup", regex: `^\w+$`, errMsg: "must have at least one named capture group"},
+		{name: "UnnamedGroupOnly", regex: `^(\w+)$`, errMsg: "must have at least one named capture group"},
 	}
 
 	for _, testCase := range testCases {
@@ -57,25 +60,6 @@ func TestRegexValidate(t *testing.T) {
 				return
 			}
 			assert.ErrorContains(t, err, testCase.errMsg)
-		})
-	}
-}
-
-func TestRegexNamedGroups(t *testing.T) {
-	testCases := []struct {
-		name  string
-		regex Regex
-		want  int
-	}{
-		{name: "None", regex: `^\w+$`, want: 0},
-		{name: "UnnamedOnly", regex: `^(\w+)$`, want: 0},
-		{name: "Two", regex: `^(?P<a>\w+) (\d) (?P<b>.*)$`, want: 2},
-		{name: "Invalid", regex: "(", want: 0},
-	}
-
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			assert.Equal(t, testCase.want, testCase.regex.NamedGroups())
 		})
 	}
 }
