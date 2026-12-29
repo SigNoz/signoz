@@ -27,19 +27,6 @@ type bindBodyOptions struct {
 
 type BindBodyOption func(*bindBodyOptions)
 
-func newBindBodyOptions(opts ...BindBodyOption) *bindBodyOptions {
-	bindBodyOptions := &bindBodyOptions{
-		DisallowUnknownFields: false,
-		UseNumber:             false,
-	}
-
-	for _, opt := range opts {
-		opt(bindBodyOptions)
-	}
-
-	return bindBodyOptions
-}
-
 func WithDisallowUnknownFields(disallowUnknownFields bool) BindBodyOption {
 	return func(options *bindBodyOptions) {
 		options.DisallowUnknownFields = disallowUnknownFields
@@ -64,4 +51,17 @@ type BindingBody interface {
 
 type BindingQuery interface {
 	BindQuery(query map[string][]string, obj any) error
+}
+
+func newBindBodyOptions(opts ...BindBodyOption) *bindBodyOptions {
+	bindBodyOptions := &bindBodyOptions{
+		DisallowUnknownFields: false,
+		UseNumber:             false,
+	}
+
+	for _, opt := range opts {
+		opt(bindBodyOptions)
+	}
+
+	return bindBodyOptions
 }

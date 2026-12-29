@@ -263,7 +263,7 @@ def test_attach_reads_the_role_id_authz_checked(
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     target_id = find_service_account_by_name(signoz, admin_token, _SA_FGA_TARGET_SA_NAME)["id"]
     editor_role_id = find_role_by_name(signoz, admin_token, "signoz-editor")
-    viewer_role_id = find_role_by_name(signoz, admin_token, "signoz-viewer")
+    admin_role_id = find_role_by_name(signoz, admin_token, "signoz-admin")
 
     # attach is still granted on the target SA and signoz-editor only.
     token = get_token(_SA_FGA_CUSTOM_USER_EMAIL, _SA_FGA_CUSTOM_USER_PASSWORD)
@@ -271,7 +271,7 @@ def test_attach_reads_the_role_id_authz_checked(
     # Raw strings: json= would collapse the duplicate key.
     resp = requests.post(
         signoz.self.host_configs["8080"].get("/api/v1/service_account_roles"),
-        data=f'{{"serviceAccountId": "{target_id}", "roleId": "{editor_role_id}", "roleId": "{viewer_role_id}"}}',
+        data=f'{{"serviceAccountId": "{target_id}", "roleId": "{editor_role_id}", "roleId": "{admin_role_id}"}}',
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
         timeout=5,
     )
@@ -279,7 +279,7 @@ def test_attach_reads_the_role_id_authz_checked(
 
     resp = requests.post(
         signoz.self.host_configs["8080"].get("/api/v1/service_account_roles"),
-        data=f'{{"serviceAccountId": "{target_id}", "ROLEID": "{viewer_role_id}"}}',
+        data=f'{{"serviceAccountId": "{target_id}", "ROLEID": "{admin_role_id}"}}',
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
         timeout=5,
     )
@@ -287,7 +287,7 @@ def test_attach_reads_the_role_id_authz_checked(
 
     resp = requests.post(
         signoz.self.host_configs["8080"].get("/api/v1/service_account_roles"),
-        data=f'{{"serviceAccountId": "{target_id}", "roleId": "{editor_role_id}", "ROLEID": "{viewer_role_id}"}}',
+        data=f'{{"serviceAccountId": "{target_id}", "roleId": "{editor_role_id}", "ROLEID": "{admin_role_id}"}}',
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
         timeout=5,
     )
@@ -302,7 +302,7 @@ def test_attach_reads_the_role_id_authz_checked(
     assert detail_resp.status_code == HTTPStatus.OK, detail_resp.text
     role_names = [entry["role"]["name"] for entry in detail_resp.json()["data"]["serviceAccountRoles"]]
     assert "signoz-editor" in role_names
-    assert "signoz-viewer" not in role_names
+    assert "signoz-admin" not in role_names
 
     resp = requests.delete(
         signoz.self.host_configs["8080"].get(f"/api/v1/service_account_roles/{entry_id}"),
