@@ -5,14 +5,10 @@ import (
 	"strconv"
 	"strings"
 
-	"gopkg.in/yaml.v3"
-
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
 const (
-	ProcessorNamePrefix = "signozlogspipeline/pipeline_"
-
 	routerOperatorID = "router_signoz"
 	noopOperatorID   = "noop"
 )
@@ -22,59 +18,6 @@ var operatorIDDisallowedChars = regexp.MustCompile("[^a-z0-9]+")
 type CompileContext struct {
 	// MaxFlatteningDepth bounds json_parser flattening.
 	MaxFlatteningDepth int
-}
-
-// CollectorConfig is the part of a collector config the enabled pipelines make.
-type CollectorConfig struct {
-	Processors     map[string]CollectorProcessor
-	ProcessorNames []string
-}
-
-// NewCollectorConfig compiles the enabled pipelines, in the order given.
-func NewCollectorConfig(pipelines []*LogPipeline, compileContext CompileContext) (*CollectorConfig, error) {
-	config := &CollectorConfig{Processors: map[string]CollectorProcessor{}, ProcessorNames: []string{}}
-
-	for _, pipeline := range pipelines {
-		if pipeline.State != StateEnabled {
-			continue
-		}
-
-		operators, err := pipeline.Compile(compileContext)
-		if err != nil {
-			return nil, newInvalidInputf("pipeline %q: %s", pipeline.Name, err.Error())
-		}
-		if operators == nil {
-			continue
-		}
-
-		name := pipeline.ProcessorName()
-		config.Processors[name] = CollectorProcessor{Operators: operators}
-		config.ProcessorNames = append(config.ProcessorNames, name)
-	}
-
-	return config, nil
-}
-
-// YAML is deterministic: the same config always gives the same bytes.
-func (config *CollectorConfig) YAML() ([]byte, error) {
-	var document struct {
-		Processors map[string]CollectorProcessor `yaml:"processors"`
-		Service    struct {
-			Pipelines struct {
-				Logs struct {
-					Processors []string `yaml:"processors"`
-				} `yaml:"logs"`
-			} `yaml:"pipelines"`
-		} `yaml:"service"`
-	}
-	document.Processors = config.Processors
-	document.Service.Pipelines.Logs.Processors = config.ProcessorNames
-
-	return yaml.Marshal(&document)
-}
-
-func (pipeline *LogPipeline) ProcessorName() string {
-	return ProcessorNamePrefix + pipeline.Name
 }
 
 // Compile returns the stanza operators of the pipeline, or nil when none of its
@@ -153,23 +96,21 @@ func (pipeline *LogPipeline) operatorIDs() ([]string, error) {
 func stanzaField(field telemetrytypes.TelemetryFieldKey) string {
 	switch field.FieldContext {
 	case telemetrytypes.FieldContextResource:
-		return mapField("resource", field.Name)
+		if field.Name == "" {
+			return "resource"
+		}
+		return "resource[" + strconv.Quote(field.Name) + "]"
 	case telemetrytypes.FieldContextAttribute:
-		return mapField("attributes", field.Name)
+		if field.Name == "" {
+			return "attributes"
+		}
+		return "attributes[" + strconv.Quote(field.Name) + "]"
 	default:
 		if field.Name == "" {
 			return "body"
 		}
 		return "body." + field.Name
 	}
-}
-
-func mapField(context string, name string) string {
-	if name == "" {
-		return context
-	}
-
-	return context + "[" + strconv.Quote(name) + "]"
 }
 
 func compileFieldTransfer(operatorType string, id string, from telemetrytypes.TelemetryFieldKey, to telemetrytypes.TelemetryFieldKey) ([]StanzaOperator, error) {

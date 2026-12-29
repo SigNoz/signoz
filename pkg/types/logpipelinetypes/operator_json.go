@@ -87,11 +87,38 @@ func (spec JSONSpec) Compile(id string, compileContext CompileContext) ([]Stanza
 		keys := spec.Mapping[mappingKey]
 		for idx := len(keys) - 1; idx >= 0; idx-- {
 			from := parseTo + "[" + strconv.Quote(keys[idx]) + "]"
-			helper, err := jsonMappingOperator(mappingKey, fmt.Sprintf("%s-%s-%d", id, mappingKey, idx), from)
-			if err != nil {
-				return nil, withPath("mapping", err)
+			mapped := StanzaOperator{ID: fmt.Sprintf("%s-%s-%d", id, mappingKey, idx), OnError: signozstanzahelper.SendOnErrorQuiet}
+
+			switch mappingKey {
+			case "trace_id":
+				mapped.Type = "trace_parser"
+				mapped.TraceID = &StanzaParseFrom{ParseFrom: from}
+			case "span_id":
+				mapped.Type = "trace_parser"
+				mapped.SpanID = &StanzaParseFrom{ParseFrom: from}
+			case "trace_flags":
+				mapped.Type = "trace_parser"
+				mapped.TraceFlags = &StanzaParseFrom{ParseFrom: from}
+			case "severity":
+				condition, err := severityParserCondition(from)
+				if err != nil {
+					return nil, withPath("mapping", err)
+				}
+				mapped.Type = "severity_parser"
+				mapped.ParseFrom = from
+				mapped.Mapping = DefaultSeverityMapping
+				mapped.If = condition
+			default:
+				check, err := notNilCheck(from)
+				if err != nil {
+					return nil, withPath("mapping", err)
+				}
+				mapped.Type = "move"
+				mapped.From = from
+				mapped.To = jsonMappingTargets[mappingKey]
+				mapped.If = check
 			}
-			operators = append(operators, helper)
+			operators = append(operators, mapped)
 		}
 	}
 
@@ -113,44 +140,4 @@ func (operatorJSON) schemaName() string {
 
 func (operatorJSON) newSpec() OperatorSpec {
 	return &JSONSpec{}
-}
-
-func jsonMappingOperator(mappingKey string, id string, from string) (StanzaOperator, error) {
-	operator := StanzaOperator{ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}
-
-	switch mappingKey {
-	case "trace_id":
-		operator.Type = "trace_parser"
-		operator.TraceID = &StanzaParseFrom{ParseFrom: from}
-		return operator, nil
-	case "span_id":
-		operator.Type = "trace_parser"
-		operator.SpanID = &StanzaParseFrom{ParseFrom: from}
-		return operator, nil
-	case "trace_flags":
-		operator.Type = "trace_parser"
-		operator.TraceFlags = &StanzaParseFrom{ParseFrom: from}
-		return operator, nil
-	case "severity":
-		condition, err := severityParserCondition(from)
-		if err != nil {
-			return operator, err
-		}
-		operator.Type = "severity_parser"
-		operator.ParseFrom = from
-		operator.Mapping = DefaultSeverityMapping
-		operator.If = condition
-		return operator, nil
-	}
-
-	check, err := notNilCheck(from)
-	if err != nil {
-		return operator, err
-	}
-	operator.Type = "move"
-	operator.From = from
-	operator.To = jsonMappingTargets[mappingKey]
-	operator.If = check
-
-	return operator, nil
 }

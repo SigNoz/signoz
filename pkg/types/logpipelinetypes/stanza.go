@@ -2,6 +2,7 @@ package logpipelinetypes
 
 // CollectorProcessor is the config of one signozlogspipeline processor.
 type CollectorProcessor struct {
+	Name      string           `yaml:"-"`
 	Operators []StanzaOperator `yaml:"operators"`
 }
 
