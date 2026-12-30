@@ -15,6 +15,9 @@ export interface UseQueryAppearancePaneArgs {
 export interface UseQueryAppearancePaneReturn {
 	/** The query being edited; `null` once the panel no longer has it. */
 	query: ChartQueryView | null;
+	/** Whether the look all queries share is being edited. */
+	isAllQueries: boolean;
+	/** Takes a query's column key, or `ALL_QUERIES_KEY`. */
 	openQuery: (columnKey: string) => void;
 	saveQuery: () => void;
 	discardQuery: () => void;

@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { toast } from '@signozhq/ui/toast';
 import { ConfigProvider } from 'antd';
 import {
@@ -244,6 +244,8 @@ function QueryEditorBody({
 		spec: draft.spec,
 	});
 
+	const [saveBlockedReason, setSaveBlockedReason] = useState<string>();
+
 	const setScrollTargetId = useScrollIntoViewStore((s) => s.setScrollTargetId);
 	const { showErrorModal } = useErrorModal();
 
@@ -304,6 +306,7 @@ function QueryEditorBody({
 					readOnly={!isEditable}
 					readOnlyChecks={editChecks}
 					readOnlyTooltip={editDisabledTooltip}
+					saveBlockedReason={saveBlockedReason}
 					onSave={onSave}
 					onSwitchToView={switchToViewMode}
 					onClose={onCloseEditor}
@@ -353,6 +356,7 @@ function QueryEditorBody({
 					geoMapPlacement={geoMapPlacement}
 					stepInterval={stepInterval}
 					metricUnit={metricUnit}
+					onSaveBlockedChange={setSaveBlockedReason}
 				/>
 			}
 		/>

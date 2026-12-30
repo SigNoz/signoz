@@ -251,10 +251,11 @@ describe('AxesSection', () => {
 				},
 			);
 
+			expect(screen.queryByText(reason)).not.toBeInTheDocument();
 			await user.click(screen.getByTestId('panel-editor-v2-add-axis'));
 
 			expect(onChange).not.toHaveBeenCalled();
-			expect(screen.getAllByText(reason).length).toBeGreaterThan(0);
+			expect((await screen.findAllByText(reason)).length).toBeGreaterThan(0);
 		},
 	);
 

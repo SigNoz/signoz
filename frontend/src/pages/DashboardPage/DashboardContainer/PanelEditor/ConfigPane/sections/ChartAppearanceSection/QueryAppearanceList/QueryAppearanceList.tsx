@@ -6,11 +6,12 @@ import { getQueryOverride } from 'pages/DashboardPage/DashboardContainer/Panels/
 
 import ConfigField from '../../../controls/ConfigField/ConfigField';
 import type { ChartQueryView } from '../types';
+import AllQueriesRow from './AllQueriesRow';
 import QueryAppearanceRow from './QueryAppearanceRow';
 
 import styles from './QueryAppearanceList.module.scss';
 
-/** A longer list is cut to `COLLAPSED_ROWS`, so the defaults below stay in reach. */
+/** A longer list is cut to `COLLAPSED_ROWS`, so the sections below stay in reach. */
 const MAX_ROWS = 5;
 const COLLAPSED_ROWS = 4;
 
@@ -20,7 +21,7 @@ interface QueryAppearanceListProps {
 	onEdit: (columnKey: string) => void;
 }
 
-/** The panel's queries; picking one opens its own appearance. */
+/** All queries together, then each one; picking a row opens its appearance. */
 function QueryAppearanceList({
 	queries,
 	appearance,
@@ -42,6 +43,7 @@ function QueryAppearanceList({
 				Pick a query to give it its own look.
 			</span>
 			<div className={styles.rows} data-testid="query-appearance-list">
+				<AllQueriesRow appearance={appearance} onEdit={onEdit} />
 				{queries.slice(0, visibleCount).map((query) => (
 					<QueryAppearanceRow
 						key={query.columnKey}

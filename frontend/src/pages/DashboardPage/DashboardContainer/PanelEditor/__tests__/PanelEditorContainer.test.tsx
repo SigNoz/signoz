@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { screen, userEvent, waitFor } from 'tests/test-utils';
 import { toast } from '@signozhq/ui/toast';
 import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
@@ -269,6 +269,16 @@ describe('PanelEditorContainer composition', () => {
 				spec: panel.spec,
 				onChangePanelKind: mockOnChangePanelKind,
 			}),
+		);
+	});
+
+	it('blocks the header Save while the config pane says so', () => {
+		setup(makePanel('signoz/TimeSeriesPanel'));
+
+		act(() => mockConfigProps.mock.lastCall?.[0].onSaveBlockedChange('Not yet'));
+
+		expect(mockHeaderProps).toHaveBeenLastCalledWith(
+			expect.objectContaining({ saveBlockedReason: 'Not yet' }),
 		);
 	});
 

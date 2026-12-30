@@ -13,14 +13,12 @@ import { createFieldResetter } from '../../utils/changes';
 import ChartAppearanceFields from './ChartAppearanceFields';
 import QueryAppearanceList from './QueryAppearanceList/QueryAppearanceList';
 
-import styles from './ChartAppearanceSection.module.scss';
-
 const NO_APPEARANCE: PanelChartAppearanceSlice = {};
 
 /**
- * Edits the `chartAppearance` slice of a panel spec: the look every query draws with, and
- * a list of the queries, each opening its own overrides. The list is left out while the
- * only query follows the panel.
+ * Edits the `chartAppearance` slice of a panel spec: the look every query draws with. With
+ * several queries, or an only one that has overrides, it lists them instead, and each row
+ * opens its own form.
  */
 function ChartAppearanceSection({
 	value,
@@ -58,35 +56,28 @@ function ChartAppearanceSection({
 			hasOverride(getQueryOverride(appearance, query)),
 		);
 
-	return (
-		<>
-			{hasQueryList && (
-				<>
-					<QueryAppearanceList
-						queries={chartQueries}
-						appearance={appearance}
-						onEdit={onEditQueryAppearance}
-					/>
-					<div className={styles.defaults}>
-						<h3 className={styles.defaultsHeading}>All queries</h3>
-						<span className={styles.defaultsHelp}>
-							The panel default. Queries customized above keep their own choices.
-						</span>
-					</div>
-				</>
-			)}
-			<ChartAppearanceFields
-				value={value}
-				defaultValue={defaultValue}
-				savedValue={savedValue}
-				controls={controls}
-				getFieldStatus={getFieldStatus}
-				onChange={handleFieldsChange}
-				stepInterval={stepInterval}
-				sizeColumnLabel={sizeColumnLabel}
-				geoMapPlacement={geoMapPlacement}
+	if (hasQueryList) {
+		return (
+			<QueryAppearanceList
+				queries={chartQueries}
+				appearance={appearance}
+				onEdit={onEditQueryAppearance}
 			/>
-		</>
+		);
+	}
+
+	return (
+		<ChartAppearanceFields
+			value={value}
+			defaultValue={defaultValue}
+			savedValue={savedValue}
+			controls={controls}
+			getFieldStatus={getFieldStatus}
+			onChange={handleFieldsChange}
+			stepInterval={stepInterval}
+			sizeColumnLabel={sizeColumnLabel}
+			geoMapPlacement={geoMapPlacement}
+		/>
 	);
 }
 

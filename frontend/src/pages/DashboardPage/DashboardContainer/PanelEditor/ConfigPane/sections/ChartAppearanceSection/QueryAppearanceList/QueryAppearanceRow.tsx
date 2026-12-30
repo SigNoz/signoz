@@ -1,6 +1,4 @@
 import { useCallback } from 'react';
-import { ChevronRight } from '@signozhq/icons';
-import cx from 'classnames';
 import type { PanelChartAppearanceSlice } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import { STACK_WIDE_FIELDS } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/constants';
 import {
@@ -11,11 +9,9 @@ import { omit } from 'lodash-es';
 
 import QueryLetter from '../../../controls/QueryLetter/QueryLetter';
 import { NO_OVERRIDE_TEXT } from '../constants';
-import { describeOverride } from '../describeOverride';
+import { describeAppearance } from '../describeAppearance';
 import type { ChartQueryView } from '../types';
-import QuerySample from './QuerySample';
-
-import styles from './QueryAppearanceList.module.scss';
+import AppearanceRow from './AppearanceRow';
 
 interface QueryAppearanceRowProps {
 	query: ChartQueryView;
@@ -31,8 +27,9 @@ function QueryAppearanceRow({
 }: QueryAppearanceRowProps): JSX.Element {
 	const { columnKey, queryName, name, color, isStacked } = query;
 	const override = getQueryOverride(appearance, query) ?? {};
-	const summary = describeOverride(
+	const summary = describeAppearance(
 		isStacked ? omit(override, STACK_WIDE_FIELDS) : override,
+		NO_OVERRIDE_TEXT,
 	);
 	const handleClick = useCallback(
 		(): void => onEdit(columnKey),
@@ -40,31 +37,17 @@ function QueryAppearanceRow({
 	);
 
 	return (
-		<button
-			type="button"
-			className={styles.row}
-			title={name}
-			data-testid={`query-appearance-edit-${columnKey}`}
+		<AppearanceRow
+			marker={<QueryLetter queryName={queryName} />}
+			name={name}
+			summary={summary}
+			isCustomized={summary !== NO_OVERRIDE_TEXT}
+			appearance={resolveSeriesAppearance({ appearance, ...query })}
+			color={color}
+			testId={`query-appearance-edit-${columnKey}`}
+			summaryTestId={`query-appearance-summary-${columnKey}`}
 			onClick={handleClick}
-		>
-			<QueryLetter queryName={queryName} />
-			<span className={styles.text}>
-				<span className={styles.name}>{name}</span>
-				<span
-					className={cx(styles.summary, {
-						[styles.customized]: summary !== NO_OVERRIDE_TEXT,
-					})}
-					data-testid={`query-appearance-summary-${columnKey}`}
-				>
-					{summary}
-				</span>
-			</span>
-			<QuerySample
-				appearance={resolveSeriesAppearance({ appearance, ...query })}
-				color={color}
-			/>
-			<ChevronRight size={12} className={styles.chevron} aria-hidden />
-		</button>
+		/>
 	);
 }
 

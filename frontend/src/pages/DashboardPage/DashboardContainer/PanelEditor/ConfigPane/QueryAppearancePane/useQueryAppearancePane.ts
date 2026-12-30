@@ -3,6 +3,7 @@ import type { DashboardtypesPanelSpecDTO } from 'api/generated/services/sigNoz.s
 import { SectionKind } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 
 import { restoreSections } from '../AxisPane/utils';
+import { ALL_QUERIES_KEY } from '../sections/ChartAppearanceSection/constants';
 import { getChartQueryViews } from '../sections/ChartAppearanceSection/chartQueryViews';
 import type {
 	UseQueryAppearancePaneArgs,
@@ -10,7 +11,7 @@ import type {
 } from './types';
 
 /**
- * Which query's chart appearance the config pane is editing. Edits stream into the spec so
+ * Which query's chart appearance, or all of theirs, the config pane is editing. Edits stream into the spec so
  * the preview follows them; discarding puts back the appearance it was opened on.
  */
 export function useQueryAppearancePane({
@@ -43,14 +44,22 @@ export function useQueryAppearancePane({
 	const config = sections.find(
 		(section) => section.kind === SectionKind.ChartAppearance,
 	);
-	const query =
-		editing && config?.kind === SectionKind.ChartAppearance
-			? getChartQueryViews({
-					spec,
-					controls: config.controls.queries,
-					legendSeries,
-				}).find(({ columnKey }) => columnKey === editing.columnKey)
+	const queryControls =
+		config?.kind === SectionKind.ChartAppearance
+			? config.controls.queries
 			: undefined;
+	const query =
+		editing &&
+		getChartQueryViews({ spec, controls: queryControls, legendSeries }).find(
+			({ columnKey }) => columnKey === editing.columnKey,
+		);
 
-	return { query: query ?? null, openQuery, saveQuery, discardQuery };
+	return {
+		query: query ?? null,
+		isAllQueries:
+			Boolean(queryControls) && editing?.columnKey === ALL_QUERIES_KEY,
+		openQuery,
+		saveQuery,
+		discardQuery,
+	};
 }

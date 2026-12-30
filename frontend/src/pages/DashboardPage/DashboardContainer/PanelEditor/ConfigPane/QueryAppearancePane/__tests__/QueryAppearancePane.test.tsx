@@ -8,12 +8,8 @@ import {
 	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTimeSeriesPanelSpecDTOKind as TimeSeriesKind,
 	type DashboardtypesPanelSpecDTO,
 	type DashboardtypesQueryDTO,
-	DashboardtypesQueryPluginVariantGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5CompositeQueryDTOKind as CompositeQueryKind,
 	DashboardtypesStackModeDTO,
 	type DashboardtypesTimeSeriesPanelSpecDTO,
-	Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTOSignal as MetricSignal,
-	Querybuildertypesv5QueryEnvelopeBuilderDTOType as BuilderQueryType,
-	Querybuildertypesv5RequestTypeDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import {
 	axesOf,
@@ -29,7 +25,9 @@ import {
 } from 'tests/test-utils';
 import { EQueryType } from 'types/common/dashboard';
 
+import { queriesNamed } from '../../__tests__/fixtures';
 import ConfigPane from '../../ConfigPane';
+import { APPEARANCE_OPEN_REASON } from '../../constants';
 
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/hooks/useDashboardEventMeta',
@@ -46,23 +44,6 @@ jest.mock(
 );
 
 type OnChangeSpec = (next: DashboardtypesPanelSpecDTO) => void;
-
-const queriesNamed = (...names: string[]): DashboardtypesQueryDTO[] => [
-	{
-		kind: Querybuildertypesv5RequestTypeDTO.time_series,
-		spec: {
-			plugin: {
-				kind: CompositeQueryKind['signoz/CompositeQuery'],
-				spec: {
-					queries: names.map((name) => ({
-						type: BuilderQueryType.builder_query,
-						spec: { name, signal: MetricSignal.metrics, legend: `Legend ${name}` },
-					})),
-				},
-			},
-		},
-	},
-];
 
 const timeSeries = (
 	spec: DashboardtypesTimeSeriesPanelSpecDTO,
@@ -89,6 +70,7 @@ async function setup(
 	user: ReturnType<typeof userEvent.setup>;
 	/** The last written `chartAppearance`. */
 	latest: () => unknown;
+	onSaveBlockedChange: jest.Mock;
 }> {
 	const spec: DashboardtypesPanelSpecDTO = {
 		display: { name: 'CPU' },
@@ -96,6 +78,7 @@ async function setup(
 		queries,
 	};
 	const onChangeSpec = jest.fn() as jest.MockedFunction<OnChangeSpec>;
+	const onSaveBlockedChange = jest.fn();
 
 	function Harness(): JSX.Element {
 		const [current, setCurrent] = useState(spec);
@@ -113,6 +96,7 @@ async function setup(
 				tableColumns={[]}
 				panel={{ kind: DashboardtypesPanelKindDTO.Panel, spec }}
 				panelId="panel-1"
+				onSaveBlockedChange={onSaveBlockedChange}
 			/>
 		);
 	}
@@ -121,6 +105,7 @@ async function setup(
 	await user.click(screen.getByTestId('config-section-chart-appearance'));
 	return {
 		user,
+		onSaveBlockedChange,
 		latest: (): unknown =>
 			onChangeSpec.mock.lastCall &&
 			getPluginSlice(onChangeSpec.mock.lastCall[0], 'chartAppearance'),
@@ -162,6 +147,50 @@ describe('QueryAppearancePane', () => {
 		expect(screen.getByTestId('query-appearance-summary-B')).toHaveTextContent(
 			'Same as panel',
 		);
+	});
+
+	it('edits the look all queries share in a form of its own', async () => {
+		const { user, latest, onSaveBlockedChange } = await setup(
+			timeSeries({ chartAppearance: { ...SOLID, queries: { B: SOLID } } }),
+			queriesNamed('A', 'B'),
+		);
+		expect(
+			screen.queryByTestId('panel-editor-v2-line-style'),
+		).not.toBeInTheDocument();
+
+		await user.click(screen.getByTestId('all-queries-appearance-edit'));
+		expect(onSaveBlockedChange).toHaveBeenLastCalledWith(APPEARANCE_OPEN_REASON);
+		await user.click(
+			within(screen.getByTestId('panel-editor-v2-line-style-dashed')).getByRole(
+				'radio',
+			),
+		);
+		await user.click(screen.getByTestId('all-queries-appearance-pane-save'));
+
+		expect(onSaveBlockedChange).toHaveBeenLastCalledWith(undefined);
+		expect(latest()).toStrictEqual({ ...DASHED, queries: { B: SOLID } });
+		expect(
+			screen.getByTestId('all-queries-appearance-summary'),
+		).toHaveTextContent('Dashed');
+	});
+
+	it('puts the shared look back when its edit is dropped', async () => {
+		const { user, latest } = await setup(
+			timeSeries({ chartAppearance: SOLID }),
+			queriesNamed('A', 'B'),
+		);
+		await user.click(screen.getByTestId('all-queries-appearance-edit'));
+		await user.click(screen.getByTestId('panel-editor-v2-show-points'));
+		expect(latest()).toStrictEqual({ ...SOLID, showPoints: true });
+
+		await user.click(screen.getByTestId('all-queries-appearance-pane-back'));
+		await user.click(
+			await screen.findByTestId(
+				'all-queries-appearance-pane-discard-prompt-confirm',
+			),
+		);
+
+		expect(latest()).toStrictEqual(SOLID);
 	});
 
 	it('pins the inherited value when it is picked', async () => {
@@ -248,6 +277,12 @@ describe('QueryAppearancePane', () => {
 		expect(radio('panel-editor-v2-span-gaps-threshold')).toBeDisabled();
 		expect(radio('panel-editor-v2-line-style-dashed')).toBeEnabled();
 		await user.click(pane().getAllByTestId('query-appearance-edit-panel')[0]);
+		expect(
+			within(screen.getByTestId('all-queries-appearance-pane')).getByTestId(
+				'panel-editor-v2-line-interpolation',
+			),
+		).toBeInTheDocument();
+		await user.click(screen.getByTestId('all-queries-appearance-pane-save'));
 
 		// B draws on an axis that does not stack.
 		await user.click(screen.getByTestId('query-appearance-edit-B'));
@@ -258,6 +293,7 @@ describe('QueryAppearancePane', () => {
 		await setup(timeSeries({ chartAppearance: SOLID }), queriesNamed('A'));
 
 		expect(screen.queryByTestId('query-appearance-list')).not.toBeInTheDocument();
+		expect(screen.getByTestId('panel-editor-v2-line-style')).toBeInTheDocument();
 	});
 
 	it('still lists the only query while it has its own style', async () => {

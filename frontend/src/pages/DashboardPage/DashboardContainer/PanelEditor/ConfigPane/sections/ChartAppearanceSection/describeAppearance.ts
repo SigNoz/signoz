@@ -6,7 +6,6 @@ import {
 import type { QueryAppearanceSlice } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import { resolveSpanGaps } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/resolvers';
 
-import { NO_OVERRIDE_TEXT } from './constants';
 import { formatOpacity } from './utils';
 
 const LINE_STYLE_TEXT: Record<DashboardtypesLineStyleDTO, string> = {
@@ -30,16 +29,19 @@ const FILL_MODE_TEXT: Record<DashboardtypesFillModeDTO, string> = {
 	[DashboardtypesFillModeDTO.gradient]: 'Gradient fill',
 };
 
-/** What a query changes from the panel, in the order the fields are listed. */
-export function describeOverride({
-	lineStyle,
-	lineInterpolation,
-	fillMode,
-	fillOpacity,
-	showPoints,
-	spanGaps,
-	...rest
-}: QueryAppearanceSlice): string {
+/** The fields that are set, in the order they are listed; `emptyText` when none is. */
+export function describeAppearance(
+	{
+		lineStyle,
+		lineInterpolation,
+		fillMode,
+		fillOpacity,
+		showPoints,
+		spanGaps,
+		...rest
+	}: QueryAppearanceSlice,
+	emptyText: string,
+): string {
 	// A field added to the spec has to be described here too.
 	rest satisfies Record<string, never>;
 	const parts = [
@@ -51,5 +53,5 @@ export function describeOverride({
 		spanGaps &&
 			(resolveSpanGaps(spanGaps) === true ? 'Gaps connected' : 'Gaps shown'),
 	].filter(Boolean);
-	return parts.join(' · ') || NO_OVERRIDE_TEXT;
+	return parts.join(' · ') || emptyText;
 }

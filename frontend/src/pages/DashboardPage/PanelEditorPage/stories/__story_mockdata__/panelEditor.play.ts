@@ -208,7 +208,7 @@ export const enterInvalidDisconnectThreshold = async ({
 		return;
 	}
 
-	await openChartAppearance();
+	await openChartAppearance({ args });
 	await pickSegment('panel-editor-v2-span-gaps', 'threshold');
 	const input = await screen.findByTestId('panel-editor-v2-span-gaps-value');
 

@@ -215,7 +215,7 @@ function SectionSlot({
 	return (
 		<SettingsSection
 			title={title}
-			isNew={isNewSection(config)}
+			isNew={isNewSection(config, spec)}
 			changed={isDifferent(value, savedValue)}
 			open={open}
 			onOpenChange={setOpen}

@@ -7,6 +7,8 @@ import styles from './ConfigField.module.scss';
 
 interface ConfigFieldProps {
 	label: ReactNode;
+	/** Shown right after the label. */
+	tag?: ReactNode;
 	/** Shown at the end of the heading row, before Reset. */
 	aside?: ReactNode;
 	/** Shown under the control. */
@@ -21,6 +23,7 @@ interface ConfigFieldProps {
 
 function ConfigField({
 	label,
+	tag,
 	aside,
 	help,
 	changed,
@@ -33,6 +36,7 @@ function ConfigField({
 		<div className={cx(styles.field, className)}>
 			<div className={styles.header}>
 				<span className={plain ? styles.plainLabel : styles.label}>{label}</span>
+				{tag && <span className={styles.tag}>{tag}</span>}
 				{aside && <span className={styles.aside}>{aside}</span>}
 				{changed && onReset && <ResetButton onClick={onReset} />}
 			</div>

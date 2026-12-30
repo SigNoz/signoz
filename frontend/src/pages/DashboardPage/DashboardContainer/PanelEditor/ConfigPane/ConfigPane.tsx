@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { Input } from 'antd';
 import cx from 'classnames';
 import { Typography } from '@signozhq/ui/typography';
@@ -21,9 +21,12 @@ import AxisPane from './AxisPane/AxisPane';
 import { useAxisPane } from './AxisPane/useAxisPane';
 import ConfigActions from './ConfigActions/ConfigActions';
 import PanelTitleInput from './PanelTitleInput/PanelTitleInput';
+import AllQueriesPane from './QueryAppearancePane/AllQueriesPane';
 import QueryAppearancePane from './QueryAppearancePane/QueryAppearancePane';
 import { useQueryAppearancePane } from './QueryAppearancePane/useQueryAppearancePane';
+import { ALL_QUERIES_KEY } from './sections/ChartAppearanceSection/constants';
 import SectionSlot from './SectionSlot/SectionSlot';
+import { APPEARANCE_OPEN_REASON, AXIS_OPEN_REASON } from './constants';
 
 import styles from './ConfigPane.module.scss';
 import { PanelKind } from '../../Panels/types/panelKind';
@@ -60,6 +63,8 @@ interface ConfigPaneProps {
 	/** Unit the selected metric was sent with; drives the unit selector's mismatch warning. */
 	metricUnit?: string;
 	geoMapPlacement?: GeoMapPlacement;
+	/** Why the panel can't be saved while an edit pane is open; unset once it can. */
+	onSaveBlockedChange?: (reason: string | undefined) => void;
 }
 
 /**
@@ -83,6 +88,7 @@ function ConfigPane({
 	panelId,
 	metricUnit,
 	geoMapPlacement,
+	onSaveBlockedChange,
 }: ConfigPaneProps): JSX.Element {
 	const panelKind = spec.plugin.kind;
 	const definition = getPanelDefinition(panelKind);
@@ -107,12 +113,22 @@ function ConfigPane({
 		onChangeSpec,
 	});
 
-	const { query, openQuery, saveQuery, discardQuery } = useQueryAppearancePane({
-		spec,
-		sections,
-		legendSeries,
-		onChangeSpec,
-	});
+	const { query, isAllQueries, openQuery, saveQuery, discardQuery } =
+		useQueryAppearancePane({ spec, sections, legendSeries, onChangeSpec });
+	const openAllQueries = useCallback(
+		(): void => openQuery(ALL_QUERIES_KEY),
+		[openQuery],
+	);
+
+	const isAxisOpen = axisId !== null;
+	const isAppearanceOpen = isAllQueries || query !== null;
+	useEffect(() => {
+		if (isAxisOpen) {
+			onSaveBlockedChange?.(AXIS_OPEN_REASON);
+		} else {
+			onSaveBlockedChange?.(isAppearanceOpen ? APPEARANCE_OPEN_REASON : undefined);
+		}
+	}, [isAxisOpen, isAppearanceOpen, onSaveBlockedChange]);
 
 	const slotProps = {
 		spec,
@@ -143,7 +159,7 @@ function ConfigPane({
 		<div className={styles.viewport}>
 			<div
 				className={cx(styles.config, {
-					[styles.away]: axisId !== null || query !== null,
+					[styles.away]: isAxisOpen || isAppearanceOpen,
 				})}
 				data-testid="panel-editor-v2-config"
 			>
@@ -241,11 +257,20 @@ function ConfigPane({
 					onDiscard={discardAxis}
 				/>
 			)}
+			{isAllQueries && (
+				<AllQueriesPane
+					sections={sections}
+					slotProps={slotProps}
+					onSave={saveQuery}
+					onDiscard={discardQuery}
+				/>
+			)}
 			{query !== null && (
 				<QueryAppearancePane
 					query={query}
 					sections={sections}
 					slotProps={slotProps}
+					onEditAll={openAllQueries}
 					onSave={saveQuery}
 					onDiscard={discardQuery}
 				/>

@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { Plus } from '@signozhq/icons';
+import { Badge } from '@signozhq/ui/badge';
 import { Button } from '@signozhq/ui/button';
 import {
 	DashboardtypesAxisSideDTO,
@@ -101,14 +102,12 @@ function AxisCardList({
 	return (
 		<ConfigField
 			label={hasSecondary ? 'Y axes' : 'Secondary axes'}
-			help={
-				(addBlockedHint || axesHint) && (
-					<>
-						{addBlockedHint && <div>{addBlockedHint}</div>}
-						{axesHint && <div>{axesHint}</div>}
-					</>
-				)
+			tag={
+				<Badge variant="solid" color="primary">
+					New
+				</Badge>
 			}
+			help={axesHint}
 			changed={changed}
 			onReset={onReset}
 		>
@@ -153,7 +152,7 @@ function AxisCardList({
 					prefix={<Plus size={14} />}
 					testId="panel-editor-v2-add-axis"
 					disabled={Boolean(addBlockedHint)}
-					disabledTooltip={undefined}
+					disabledTooltip={addBlockedHint}
 					onClick={addAxis}
 				>
 					Add axis

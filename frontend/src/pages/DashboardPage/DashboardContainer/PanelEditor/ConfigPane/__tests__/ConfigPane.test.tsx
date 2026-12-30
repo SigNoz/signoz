@@ -117,9 +117,9 @@ const SECTIONS_BY_KIND: [string, string[]][] = [
 ];
 
 const NEW_SECTIONS_BY_KIND: Record<string, string[]> = {
-	'signoz/TimeSeriesPanel': ['AxesNew', 'Chart appearanceNew'],
+	'signoz/TimeSeriesPanel': ['AxesNew'],
 	'signoz/BarChartPanel': ['AxesNew'],
-	'signoz/AreaChartPanel': ['AxesNew', 'Chart appearanceNew'],
+	'signoz/AreaChartPanel': ['AxesNew'],
 };
 
 function renderConfigPane(

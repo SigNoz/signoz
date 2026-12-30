@@ -20,6 +20,7 @@ import {
 	userEvent,
 } from 'tests/test-utils';
 
+import { queriesNamed } from '../../__tests__/fixtures';
 import SectionSlot from '../SectionSlot';
 
 jest.mock('@signozhq/ui/toast', () => ({ toast: { info: jest.fn() } }));
@@ -135,6 +136,36 @@ describe('SectionSlot changed marker', () => {
 
 		expect(screen.queryByTestId('config-changed-dot')).not.toBeInTheDocument();
 	});
+});
+
+describe('SectionSlot New tag', () => {
+	it.each([
+		{ names: ['A'], tags: 0 },
+		{ names: ['A', 'B'], tags: 1 },
+	])(
+		'tags Chart appearance $tags times for queries $names',
+		({ names, tags }) => {
+			const spec: DashboardtypesPanelSpecDTO = {
+				display: { name: 'CPU' },
+				queries: queriesNamed(...names),
+				plugin: { kind: TimeSeriesKind['signoz/TimeSeriesPanel'], spec: {} },
+			};
+			render(
+				<SectionSlot
+					config={{
+						kind: SectionKind.ChartAppearance,
+						controls: { queries: { canStack: false } },
+					}}
+					spec={spec}
+					savedSpec={spec}
+					defaults={{}}
+					onChangeSpec={jest.fn()}
+				/>,
+			);
+
+			expect(screen.queryAllByText('New')).toHaveLength(tags);
+		},
+	);
 });
 
 describe('SectionSlot axis removal', () => {

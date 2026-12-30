@@ -61,7 +61,11 @@ function EditPane({
 		const opener = document.activeElement;
 		paneRef.current?.focus({ preventScroll: true });
 		return (): void => {
-			if (opener instanceof HTMLElement) {
+			// Focusing a disabled button would open its tooltip.
+			if (
+				opener instanceof HTMLElement &&
+				opener.getAttribute('aria-disabled') !== 'true'
+			) {
 				opener.focus({ preventScroll: true });
 			}
 		};

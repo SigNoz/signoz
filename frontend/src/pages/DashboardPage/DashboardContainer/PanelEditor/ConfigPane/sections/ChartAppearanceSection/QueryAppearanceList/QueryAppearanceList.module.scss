@@ -34,6 +34,14 @@
 	}
 }
 
+.allMarker {
+	display: flex;
+	flex: none;
+	justify-content: center;
+	width: 26px;
+	color: var(--l2-foreground);
+}
+
 .text {
 	display: flex;
 	flex: 1;

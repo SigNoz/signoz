@@ -1,5 +1,10 @@
 import type { ComponentProps } from 'react';
-import { render, screen } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import { TestRouter } from 'tests/router';
 
@@ -91,6 +96,22 @@ describe('PanelEditor Header', () => {
 			'aria-disabled',
 			'true',
 		);
+	});
+
+	it('blocks Save and says why while an edit is open', async () => {
+		mockUseIsAIAssistantEnabled.mockReturnValue(false);
+		const onSave = jest.fn();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+
+		renderHeader({ saveBlockedReason: 'Save or discard this axis', onSave });
+		const save = screen.getByTestId('panel-editor-v2-save');
+		await user.hover(save);
+		expect(
+			(await screen.findAllByText('Save or discard this axis')).length,
+		).toBeGreaterThan(0);
+
+		await user.click(save);
+		expect(onSave).not.toHaveBeenCalled();
 	});
 
 	it('shows the Unsaved Changes badge only when there are unsaved edits', () => {

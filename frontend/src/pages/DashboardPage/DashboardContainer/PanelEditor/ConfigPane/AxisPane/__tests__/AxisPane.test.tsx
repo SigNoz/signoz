@@ -28,7 +28,11 @@ import {
 import { EQueryType } from 'types/common/dashboard';
 
 import ConfigPane from '../../ConfigPane';
-import { NO_SERIES_HINT } from '../../sections/AxesSection/options';
+import { AXIS_OPEN_REASON } from '../../constants';
+import {
+	ADD_AXIS_BLOCKED_HINT,
+	NO_SERIES_HINT,
+} from '../../sections/AxesSection/options';
 
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/hooks/useDashboardEventMeta',
@@ -87,6 +91,7 @@ async function setup(
 ): Promise<{
 	user: ReturnType<typeof userEvent.setup>;
 	latest: () => unknown;
+	onSaveBlockedChange: jest.Mock;
 }> {
 	const spec: DashboardtypesPanelSpecDTO = {
 		display: { name: 'CPU' },
@@ -98,6 +103,7 @@ async function setup(
 		spec,
 	};
 	const onChangeSpec = jest.fn() as jest.MockedFunction<OnChangeSpec>;
+	const onSaveBlockedChange = jest.fn();
 
 	function Harness(): JSX.Element {
 		const [current, setCurrent] = useState(spec);
@@ -115,6 +121,7 @@ async function setup(
 				tableColumns={[]}
 				panel={panel}
 				panelId="panel-1"
+				onSaveBlockedChange={onSaveBlockedChange}
 			/>
 		);
 	}
@@ -123,6 +130,7 @@ async function setup(
 	await user.click(screen.getByTestId('config-section-axes'));
 	return {
 		user,
+		onSaveBlockedChange,
 		latest: (): unknown => onChangeSpec.mock.lastCall?.[0].plugin.spec,
 	};
 }
@@ -144,12 +152,13 @@ const pane = (): ReturnType<typeof within> =>
 
 describe('AxisPane', () => {
 	it('saves a new axis only once it has a series', async () => {
-		const { user } = await setup({}, QUERIES);
+		const { user, onSaveBlockedChange } = await setup({}, QUERIES);
 
 		await user.click(screen.getByTestId('panel-editor-v2-add-axis'));
 		expect(pane().getByTestId('axis-pane-title')).toHaveTextContent(
 			'Secondary axis 1',
 		);
+		expect(onSaveBlockedChange).toHaveBeenLastCalledWith(AXIS_OPEN_REASON);
 		expect(
 			pane()
 				.getAllByTestId(/^config-section-/)
@@ -165,7 +174,10 @@ describe('AxisPane', () => {
 
 		expect(screen.queryByTestId('axis-pane')).not.toBeInTheDocument();
 		expect(screen.getByTestId('secondary-axis-view-0')).toHaveTextContent('A');
-		expect(screen.getByTestId('panel-editor-v2-add-axis')).toHaveFocus();
+		expect(onSaveBlockedChange).toHaveBeenLastCalledWith(undefined);
+		// Taking A left the primary axis one series, so Add axis is off; focus would open its tooltip.
+		expect(screen.getByTestId('panel-editor-v2-add-axis')).not.toHaveFocus();
+		expect(screen.queryByText(ADD_AXIS_BLOCKED_HINT)).not.toBeInTheDocument();
 	});
 
 	it("leaves the primary axis's last series out of reach", async () => {

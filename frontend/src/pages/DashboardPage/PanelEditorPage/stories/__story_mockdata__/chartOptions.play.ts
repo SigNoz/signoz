@@ -77,6 +77,10 @@ export const addSecondaryAxis = async ({
 		'aria-disabled',
 		'true',
 	);
+	await expect(screen.getByTestId('panel-editor-v2-save')).toHaveAttribute(
+		'aria-disabled',
+		'true',
+	);
 };
 
 const switchPanelKind = async (kind: PanelKind): Promise<void> => {
@@ -197,11 +201,10 @@ export const leaveLastPrimarySeries = async (
 	for (let count = 1; count < args.errorRateQueries; count += 1) {
 		await keepSecondaryAxis(context);
 	}
-	await screen.findByText(ADD_AXIS_BLOCKED_HINT);
-	await expect(screen.getByTestId('panel-editor-v2-add-axis')).toHaveAttribute(
-		'aria-disabled',
-		'true',
-	);
+	const add = screen.getByTestId('panel-editor-v2-add-axis');
+	await expect(add).toHaveAttribute('aria-disabled', 'true');
+	await userEvent.hover(add);
+	await screen.findAllByText(ADD_AXIS_BLOCKED_HINT);
 };
 
 export const leaveEditedAxis = async (
@@ -237,13 +240,24 @@ export const moveLegendRight = async (): Promise<void> => {
 	await pickSegment('panel-editor-v2-legend-position', 'right');
 };
 
-export const openChartAppearance = async (): Promise<void> => {
+/** With several queries the panel's own fields are behind the "All queries" row. */
+export const openChartAppearance = async ({
+	args,
+}: PanelEditorPlayContext): Promise<void> => {
 	await expandSection('Chart appearance');
+	if (listsQueryAppearance(args)) {
+		await userEvent.click(
+			await screen.findByTestId('all-queries-appearance-edit'),
+		);
+		await screen.findByTestId('all-queries-appearance-pane');
+	}
 	await screen.findByTestId('panel-editor-v2-line-style');
 };
 
-export const pickDashedGradientWithPoints = async (): Promise<void> => {
-	await openChartAppearance();
+export const pickDashedGradientWithPoints = async (
+	context: PanelEditorPlayContext,
+): Promise<void> => {
+	await openChartAppearance(context);
 	await pickSegment('panel-editor-v2-line-style', 'dashed');
 	await pickSegment('panel-editor-v2-fill-mode', 'gradient');
 	const points = screen.getByTestId('panel-editor-v2-show-points');
@@ -263,8 +277,23 @@ export const listQueryAppearance = async ({
 	if (!listsQueryAppearance(args)) {
 		return;
 	}
-	await openChartAppearance();
+	await expandSection('Chart appearance');
 	await screen.findByTestId('query-appearance-list');
+};
+
+/** The look all queries share drawn dashed, its pane still open. */
+export const editAllQueries = async (
+	context: PanelEditorPlayContext,
+): Promise<void> => {
+	if (!listsQueryAppearance(context.args)) {
+		return;
+	}
+	await openChartAppearance(context);
+	await pickSegment('panel-editor-v2-line-style', 'dashed');
+	await expect(screen.getByTestId('panel-editor-v2-save')).toHaveAttribute(
+		'aria-disabled',
+		'true',
+	);
 };
 
 const editQueryAppearance = async (columnKey: string): Promise<void> => {
