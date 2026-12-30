@@ -8166,6 +8166,102 @@ components:
       required:
       - rules
       type: object
+    LogpipelinetypesAddSpec:
+      properties:
+        expr:
+          description: An expression whose result is set, like attributes.bytes *
+            8, or empty when value is set.
+          type: string
+        field:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to set.
+        value:
+          description: The value to set, or empty when expr is set.
+          type: string
+      required:
+      - field
+      - value
+      - expr
+      type: object
+    LogpipelinetypesCopySpec:
+      properties:
+        from:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to copy.
+        to:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to copy it to.
+      required:
+      - from
+      - to
+      type: object
+    LogpipelinetypesGrokPattern:
+      format: grok
+      type: string
+    LogpipelinetypesGrokSpec:
+      properties:
+        parseFrom:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to parse; with an empty name, the whole context.
+        parseTo:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field the captures are written under; with an empty name,
+            the whole context.
+        pattern:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesGrokPattern'
+          description: The grok pattern. Each named capture becomes a field.
+      required:
+      - pattern
+      - parseFrom
+      - parseTo
+      type: object
+    LogpipelinetypesJSONMapping:
+      additionalProperties:
+        items:
+          type: string
+        type: array
+      type: object
+    LogpipelinetypesJSONSpec:
+      properties:
+        enableFlattening:
+          description: Flattens nested objects into dotted keys.
+          type: boolean
+        enablePaths:
+          description: With flattening, names each key by its full path.
+          type: boolean
+        mapping:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesJSONMapping'
+          description: Well-known fields (host, service, environment, severity, trace_id,
+            span_id, trace_flags, message) and the JSON keys they are read from, in
+            priority order.
+        parseFrom:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to parse; with an empty name, the whole context.
+        parseTo:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field the parsed keys are written under; with an empty
+            name, the whole context.
+        pathPrefix:
+          description: With flattening and paths, a prefix for every key. Empty for
+            none.
+          type: string
+      required:
+      - parseFrom
+      - parseTo
+      - enableFlattening
+      - enablePaths
+      - pathPrefix
+      - mapping
+      type: object
     LogpipelinetypesListableLogPipeline:
       properties:
         createdAt:
@@ -8307,13 +8403,136 @@ components:
       required:
       - operators
       type: object
+    LogpipelinetypesMoveSpec:
+      properties:
+        from:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to move.
+        to:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to move it to.
+      required:
+      - from
+      - to
+      type: object
+    LogpipelinetypesOperatorAdd:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - add
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesAddSpec'
+          description: Sets a field to a value or to the result of an expression.
+      required:
+      - kind
+      - spec
+      type: object
+    LogpipelinetypesOperatorCopy:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - copy
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesCopySpec'
+          description: Copies a field to another field, replacing its value.
+      required:
+      - kind
+      - spec
+      type: object
     LogpipelinetypesOperatorEnvelope:
       discriminator:
         mapping:
+          add: '#/components/schemas/LogpipelinetypesOperatorAdd'
+          copy: '#/components/schemas/LogpipelinetypesOperatorCopy'
+          grok: '#/components/schemas/LogpipelinetypesOperatorGrok'
+          json: '#/components/schemas/LogpipelinetypesOperatorJSON'
+          move: '#/components/schemas/LogpipelinetypesOperatorMove'
+          regex: '#/components/schemas/LogpipelinetypesOperatorRegex'
           remove: '#/components/schemas/LogpipelinetypesOperatorRemove'
+          severity: '#/components/schemas/LogpipelinetypesOperatorSeverity'
+          time: '#/components/schemas/LogpipelinetypesOperatorTime'
+          trace: '#/components/schemas/LogpipelinetypesOperatorTrace'
         propertyName: kind
       oneOf:
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorGrok'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorRegex'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorJSON'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorTrace'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorTime'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorSeverity'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorAdd'
       - $ref: '#/components/schemas/LogpipelinetypesOperatorRemove'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorMove'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorCopy'
+      type: object
+    LogpipelinetypesOperatorGrok:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - grok
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesGrokSpec'
+          description: Parses a field with a grok pattern into named fields.
+      required:
+      - kind
+      - spec
+      type: object
+    LogpipelinetypesOperatorJSON:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - json
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesJSONSpec'
+          description: Parses a JSON string field into fields.
+      required:
+      - kind
+      - spec
+      type: object
+    LogpipelinetypesOperatorMove:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - move
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesMoveSpec'
+          description: Moves a field to another field, replacing its value.
+      required:
+      - kind
+      - spec
+      type: object
+    LogpipelinetypesOperatorRegex:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - regex
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesRegexSpec'
+          description: Parses a field with a regular expression into its named capture
+            groups.
+      required:
+      - kind
+      - spec
       type: object
     LogpipelinetypesOperatorRemove:
       properties:
@@ -8326,6 +8545,52 @@ components:
           allOf:
           - $ref: '#/components/schemas/LogpipelinetypesRemoveSpec'
           description: Removes a field.
+      required:
+      - kind
+      - spec
+      type: object
+    LogpipelinetypesOperatorSeverity:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - severity
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesSeveritySpec'
+          description: Sets the severity of a log from one of its fields.
+      required:
+      - kind
+      - spec
+      type: object
+    LogpipelinetypesOperatorTime:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - time
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesTimeSpec'
+          description: Sets the timestamp of a log from one of its fields.
+      required:
+      - kind
+      - spec
+      type: object
+    LogpipelinetypesOperatorTrace:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - trace
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesTraceSpec'
+          description: Sets the trace id, span id and trace flags of a log from its
+            fields.
       required:
       - kind
       - spec
@@ -8360,6 +8625,30 @@ components:
       - filter
       - spec
       type: object
+    LogpipelinetypesRegex:
+      format: regex
+      type: string
+    LogpipelinetypesRegexSpec:
+      properties:
+        parseFrom:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to parse; with an empty name, the whole context.
+        parseTo:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field the captures are written under; with an empty name,
+            the whole context.
+        regex:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesRegex'
+          description: The regular expression, in Go syntax. Each named capture group
+            becomes a field.
+      required:
+      - regex
+      - parseFrom
+      - parseTo
+      type: object
     LogpipelinetypesRemoveSpec:
       properties:
         field:
@@ -8369,11 +8658,89 @@ components:
       required:
       - field
       type: object
+    LogpipelinetypesSeverityMapping:
+      additionalProperties:
+        items:
+          type: string
+        type: array
+      type: object
+    LogpipelinetypesSeveritySpec:
+      properties:
+        mapping:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesSeverityMapping'
+          description: Severity levels (trace, debug, info, warn, error, fatal) and
+            the values that mean them.
+        overwriteText:
+          description: Replaces severity_text with the mapped level.
+          type: boolean
+        parseFrom:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to read the severity from.
+      required:
+      - parseFrom
+      - mapping
+      - overwriteText
+      type: object
     LogpipelinetypesState:
       enum:
       - enabled
       - disabled
       type: string
+    LogpipelinetypesTimeLayoutType:
+      enum:
+      - epoch
+      - strptime
+      type: string
+    LogpipelinetypesTimeSpec:
+      properties:
+        layout:
+          description: 'For epoch, the unit: s, ms, us, ns, s.ms, s.us or s.ns. For
+            strptime, a format like %Y-%m-%dT%H:%M:%S%z.'
+          type: string
+        layoutType:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesTimeLayoutType'
+          description: How layout is read.
+        parseFrom:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to read the timestamp from.
+      required:
+      - parseFrom
+      - layoutType
+      - layout
+      type: object
+    LogpipelinetypesTraceField:
+      nullable: true
+      properties:
+        parseFrom:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to read.
+      required:
+      - parseFrom
+      type: object
+    LogpipelinetypesTraceSpec:
+      properties:
+        spanId:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesTraceField'
+          description: Where the span id is read from, or null to skip.
+        traceFlags:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesTraceField'
+          description: Where the trace flags are read from, or null to skip.
+        traceId:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesTraceField'
+          description: Where the trace id is read from, or null to skip.
+      required:
+      - traceId
+      - spanId
+      - traceFlags
+      type: object
     LogpipelinetypesUpdatableLogPipeline:
       properties:
         description:
@@ -24179,24 +24546,32 @@ paths:
         content:
           application/json:
             examples:
-              drop_password:
-                description: Removes the password attribute from the logs of one service.
-                summary: Drop an attribute
+              parse_json_body:
+                description: Parses the body of the logs of one service into attributes.
+                  The server derives the name from displayName.
+                summary: Parse a JSON body
                 value:
-                  description: Keeps passwords out of stored logs.
-                  displayName: Checkout drop password
+                  description: Moves the fields of the JSON body to attributes.
+                  displayName: Checkout JSON logs
                   filter: resource["service.name"] == "checkout"
-                  name: checkout-drop-password
+                  name: checkout-json-logs
                   spec:
                     operators:
                     - config:
-                        kind: remove
+                        kind: json
                         spec:
-                          field:
+                          enableFlattening: false
+                          enablePaths: false
+                          mapping: {}
+                          parseFrom:
+                            fieldContext: body
+                            name: ""
+                          parseTo:
                             fieldContext: attribute
-                            name: password
+                            name: ""
+                          pathPrefix: ""
                       enabled: true
-                      name: drop-password
+                      name: parse-body
             schema:
               $ref: '#/components/schemas/LogpipelinetypesPostableLogPipeline'
       responses:
@@ -24397,19 +24772,26 @@ paths:
                   again unchanged. updatedAt comes from the pipeline that was read.
                 summary: Change the filter
                 value:
-                  description: Keeps passwords out of stored logs.
-                  displayName: Checkout drop password
+                  description: Moves the fields of the JSON body to attributes.
+                  displayName: Checkout JSON logs
                   filter: resource["service.name"] == "checkout-v2"
                   spec:
                     operators:
                     - config:
-                        kind: remove
+                        kind: json
                         spec:
-                          field:
+                          enableFlattening: false
+                          enablePaths: false
+                          mapping: {}
+                          parseFrom:
+                            fieldContext: body
+                            name: ""
+                          parseTo:
                             fieldContext: attribute
-                            name: password
+                            name: ""
+                          pathPrefix: ""
                       enabled: true
-                      name: drop-password
+                      name: parse-body
                   state: enabled
                   updatedAt: "2026-01-02T15:04:05.123456Z"
             schema:
@@ -32497,8 +32879,9 @@ paths:
       x-signoz-stability: alpha
   /api/v2/users:
     get:
-      deprecated: false
-      description: This endpoint lists all users for the organization
+      deprecated: true
+      description: 'This endpoint lists all users for the organization. Deprecated:
+        use GET /api/v3/users instead.'
       operationId: ListUsers
       responses:
         "200":

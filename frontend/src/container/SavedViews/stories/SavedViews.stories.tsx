@@ -143,6 +143,12 @@ export const LinkCopiedToast: Story = {
 	play: copyFirstViewLink,
 };
 
+/** Copy link on the open view while it has unsaved changes warns they are left out. */
+export const LinkCopiedWithoutChangesToast: Story = {
+	args: { openView: 'unsaved-changes' },
+	play: copyFirstViewLink,
+};
+
 /** A confirmed delete the server refuses: the failure toast, the dialog still open. */
 export const DeleteFailedToast: Story = {
 	args: { writes: 'error' },

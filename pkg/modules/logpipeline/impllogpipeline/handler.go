@@ -7,6 +7,7 @@ import (
 
 	"github.com/SigNoz/signoz/pkg/http/binding"
 	"github.com/SigNoz/signoz/pkg/http/render"
+	"github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/modules/logpipeline"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
@@ -83,7 +84,7 @@ func (handler *handler) Create(rw http.ResponseWriter, req *http.Request) {
 	}
 
 	in := new(logpipelinetypes.PostableLogPipeline)
-	if err := binding.JSON.BindBody(req.Body, in, binding.WithDisallowUnknownFields(true)); err != nil {
+	if err := binding.JSON.BindBody(req.Body, in, jsonschema.WithDisallowUnknownFields(true)); err != nil {
 		render.Error(rw, err)
 		return
 	}
@@ -117,7 +118,7 @@ func (handler *handler) Update(rw http.ResponseWriter, req *http.Request) {
 	}
 
 	in := new(logpipelinetypes.UpdatableLogPipeline)
-	if err := binding.JSON.BindBody(req.Body, in, binding.WithDisallowUnknownFields(true)); err != nil {
+	if err := binding.JSON.BindBody(req.Body, in, jsonschema.WithDisallowUnknownFields(true)); err != nil {
 		render.Error(rw, err)
 		return
 	}
@@ -168,7 +169,7 @@ func (handler *handler) UpdatePosition(rw http.ResponseWriter, req *http.Request
 	}
 
 	in := new(logpipelinetypes.UpdatableLogPipelinePosition)
-	if err := binding.JSON.BindBody(req.Body, in, binding.WithDisallowUnknownFields(true)); err != nil {
+	if err := binding.JSON.BindBody(req.Body, in, jsonschema.WithDisallowUnknownFields(true)); err != nil {
 		render.Error(rw, err)
 		return
 	}

@@ -8,6 +8,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/http/binding"
 	"github.com/SigNoz/signoz/pkg/http/render"
+	"github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/modules/savedview"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
@@ -35,7 +36,7 @@ func (handler *handler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var view savedviewtypes.PostableSavedView
-	if err := binding.JSON.BindBody(r.Body, &view, binding.WithDisallowUnknownFields(true)); err != nil {
+	if err := binding.JSON.BindBody(r.Body, &view, jsonschema.WithDisallowUnknownFields(true)); err != nil {
 		render.Error(w, err)
 		return
 	}
@@ -96,7 +97,7 @@ func (handler *handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var view savedviewtypes.UpdatableSavedView
-	if err := binding.JSON.BindBody(r.Body, &view, binding.WithDisallowUnknownFields(true)); err != nil {
+	if err := binding.JSON.BindBody(r.Body, &view, jsonschema.WithDisallowUnknownFields(true)); err != nil {
 		render.Error(w, err)
 		return
 	}
