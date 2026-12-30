@@ -84,6 +84,10 @@ func TestNewProviderFactories(t *testing.T) {
 	})
 
 	assert.NotPanics(t, func() {
+		NewSnipperProviderFactories(sqlstoretest.New(sqlstore.Config{Provider: "sqlite"}, sqlmock.QueryMatcherEqual))
+	})
+
+	assert.NotPanics(t, func() {
 		providerSettings := instrumentationtest.New().ToProviderSettings()
 		ss := sqlstoretest.New(sqlstore.Config{Provider: "sqlite"}, sqlmock.QueryMatcherEqual)
 		userRoleStore := impluser.NewUserRoleStore(ss, providerSettings)

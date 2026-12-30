@@ -53,6 +53,9 @@ import (
 	"github.com/SigNoz/signoz/pkg/sharder"
 	"github.com/SigNoz/signoz/pkg/sharder/noopsharder"
 	"github.com/SigNoz/signoz/pkg/sharder/singlesharder"
+	"github.com/SigNoz/signoz/pkg/snipper"
+	"github.com/SigNoz/signoz/pkg/snipper/signozsnipper"
+	"github.com/SigNoz/signoz/pkg/snipper/snipperstore/sqlsnipperstore"
 	"github.com/SigNoz/signoz/pkg/sqlmigration"
 	"github.com/SigNoz/signoz/pkg/sqlschema"
 	"github.com/SigNoz/signoz/pkg/sqlschema/sqlitesqlschema"
@@ -451,5 +454,11 @@ func NewMeterReporterProviderFactories() factory.NamedMap[factory.ProviderFactor
 func NewFlaggerProviderFactories(registry featuretypes.Registry) factory.NamedMap[factory.ProviderFactory[flagger.FlaggerProvider, flagger.Config]] {
 	return factory.MustNewNamedMap(
 		configflagger.NewFactory(registry),
+	)
+}
+
+func NewSnipperProviderFactories(sqlstore sqlstore.SQLStore) factory.NamedMap[factory.ProviderFactory[snipper.Snipper, snipper.Config]] {
+	return factory.MustNewNamedMap(
+		signozsnipper.NewFactory(sqlsnipperstore.NewStore(sqlstore)),
 	)
 }
