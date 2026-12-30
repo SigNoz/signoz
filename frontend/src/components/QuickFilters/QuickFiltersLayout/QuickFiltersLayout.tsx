@@ -9,10 +9,10 @@ import SavedViewsPanel from 'container/SavedViews/SavedViewsPanel';
 import SavedViewsRestore from 'container/SavedViews/SavedViewsRestore';
 import { useIsAwaitingViewQuery } from 'container/SavedViews/hooks/useIsAwaitingViewQuery';
 import { useViewToHydrate } from 'container/SavedViews/hooks/useViewToHydrate';
+import { useCloseOnOutsidePress } from 'hooks/useCloseOnOutsidePress';
 
 import QuickFilters from '../QuickFilters';
 import { SIDEBAR_TOOLTIP_DELAY_MS } from './constants';
-import { useCloseOnOutsidePress } from './useCloseOnOutsidePress';
 
 import styles from './QuickFiltersLayout.module.scss';
 
