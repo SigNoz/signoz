@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useQuery } from 'react-query';
 
 import { getEmptyStateChips, NO_SURFACE } from 'api/ai-assistant/chat';
@@ -72,8 +73,10 @@ export function useEmptyStateChips(
 		({ signal }) => getEmptyStateChips(inputs, signal),
 		{ onError: (err) => reportAssistantError('getEmptyStateChips', err) },
 	);
-	return {
-		chips: isError ? EMPTY_STATE_CHIPS_FALLBACK : (data ?? []),
-		isLoading,
-	};
+	const chips = useMemo(
+		() => (isError ? EMPTY_STATE_CHIPS_FALLBACK : (data ?? [])),
+		[data, isError],
+	);
+
+	return { chips, isLoading };
 }

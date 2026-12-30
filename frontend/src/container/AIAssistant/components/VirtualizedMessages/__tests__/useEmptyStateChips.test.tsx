@@ -92,6 +92,19 @@ beforeAll(() => setAIBackendUrl(NOZ_URL));
 afterAll(() => setAIBackendUrl(null));
 
 describe('useEmptyStateChips', () => {
+	it('keeps the same empty list while suggestions load', async () => {
+		const { release } = serveChips('thread');
+		const { result, rerender } = renderOnTraceTab('thread');
+		const pendingChips = result.current.chips;
+
+		rerender({ tab: 'thread' });
+		expect(result.current.isLoading).toBe(true);
+		expect(result.current.chips).toBe(pendingChips);
+
+		release();
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
+	});
+
 	it('asks for the tab a deep link opens on', async () => {
 		serveChips();
 		const { result } = renderOnTraceTab('thread');
