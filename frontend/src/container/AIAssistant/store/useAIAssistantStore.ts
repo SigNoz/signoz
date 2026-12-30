@@ -10,7 +10,10 @@ import type {
 } from '@signozhq/noz-client';
 import {
 	CompactionStatusDTO,
+	ErrorCodeDTO,
 	ExecutionStateDTO,
+	InputModeDTO,
+	InputStatusDTO,
 	RetryActionDTO,
 } from '@signozhq/noz-client';
 
@@ -39,6 +42,8 @@ import {
 	MessageRole,
 	SendMessageOptions,
 } from '../types';
+import { STREAM_STOPPING } from '../constants';
+import { parseMentions } from '../utils/parseMentions';
 import { reportAssistantError } from '../utils/reportAssistantError';
 import {
 	resolveAssistantError,
@@ -70,7 +75,7 @@ const streamControllers = new Map<string, AbortController>();
 const streamTextFlushes = new Map<string, () => void>();
 
 // A POST before /cancel settles can get a 409 and reconnect to the stopped execution.
-const pendingCancellations = new Map<string, Promise<unknown>>();
+const pendingCancellations = new Map<string, Promise<boolean>>();
 
 /** Threads whose last /cancel failed, so the stopped execution may still be running. */
 const unstoppedThreads = new Set<string>();
@@ -130,6 +135,36 @@ async function createThreadForSend(conversationId: string): Promise<string> {
 	return threadId;
 }
 
+/** Resolves to whether the backend confirmed the stop. */
+function requestCancel(
+	conversationId: string,
+	threadId: string,
+): Promise<boolean> {
+	const pending = pendingCancellations.get(conversationId);
+	if (pending) {
+		return pending;
+	}
+	// The next send waits for this, so a stalled request must not block the chat.
+	const ctrl = new AbortController();
+	const timeout = setTimeout(() => ctrl.abort(), 5000);
+	const cancellation = cancelExecution(threadId, ctrl.signal)
+		.then(() => {
+			unstoppedThreads.delete(threadId);
+			return true;
+		})
+		.catch((err: unknown) => {
+			unstoppedThreads.add(threadId);
+			reportAssistantError('cancelExecution', err);
+			return false;
+		})
+		.finally(() => {
+			clearTimeout(timeout);
+			pendingCancellations.delete(conversationId);
+		});
+	pendingCancellations.set(conversationId, cancellation);
+	return cancellation;
+}
+
 async function fetchAllThreadSummaries(
 	archived: 'true' | 'false',
 ): Promise<ThreadSummary[]> {
@@ -149,6 +184,71 @@ async function fetchAllThreadSummaries(
 	return allThreads;
 }
 
+function commitBufferedReply(
+	state: AIAssistantStore,
+	conversationId: string,
+	outcome: 'complete' | 'interrupted' | 'failed',
+): void {
+	const conv = state.conversations[conversationId];
+	const stream = state.streams[conversationId];
+	if (!conv || !stream) {
+		return;
+	}
+
+	const checkpoint = stream.replayCheckpoint;
+	const receipts = stream.streamingEvents.filter(
+		(event) => event.kind === 'steering',
+	);
+	const content = outcome === 'failed' ? '' : stream.streamingContent;
+	// A replay can break after acknowledging corrections. Keep saved text and tools, too.
+	const useSaved =
+		outcome === 'failed' ||
+		(outcome === 'interrupted' &&
+			checkpoint?.blocks?.some(
+				(block) =>
+					block.type === 'steering' &&
+					!receipts.some((event) => event.inputId === block.inputId),
+			));
+	if (checkpoint && (useSaved || (!content.trim() && !receipts.length))) {
+		const added = receipts.filter(
+			(event) =>
+				!checkpoint.blocks?.some(
+					(block) => block.type === 'steering' && block.inputId === event.inputId,
+				),
+		);
+		if (added.length) {
+			checkpoint.blocks ??= checkpoint.content
+				? [{ type: 'text', content: checkpoint.content }]
+				: [];
+			checkpoint.blocks.push(...streamEventsToBlocks(added));
+		}
+		conv.messages.push(checkpoint);
+		return;
+	}
+	if (!content.trim() && !receipts.length) {
+		return;
+	}
+
+	const blocks = streamEventsToBlocks(
+		outcome === 'failed' ? receipts : stream.streamingEvents,
+	);
+	conv.messages.push({
+		id: stream.streamingMessageId ?? uuidv4(),
+		executionId: stream.executionId,
+		role: 'assistant',
+		content,
+		blocks: blocks.length > 0 ? blocks : undefined,
+		actions:
+			outcome === 'complete' ? (stream.streamingActions ?? undefined) : undefined,
+		createdAt: Date.now(),
+	});
+	conv.updatedAt = Date.now();
+	if (outcome === 'complete' && content.trim()) {
+		dropUnreadReply(state, conversationId);
+		state.unreadReplyIds.push(conversationId);
+	}
+}
+
 /**
  * Keeps all text received before disconnecting. The backend execution keeps
  * running unless the caller also requests cancellation.
@@ -157,34 +257,21 @@ function disconnectAndCommit(
 	conversationId: string,
 	set: StoreSetter,
 	get: StoreGetter,
+	waitForCancel = false,
 ): void {
 	streamTextFlushes.get(conversationId)?.();
 	abortStream(conversationId);
 
-	const stream = get().streams[conversationId];
-	if (!stream) {
-		return;
+	if (get().streams[conversationId]) {
+		set((s) => {
+			commitBufferedReply(s, conversationId, 'interrupted');
+			if (waitForCancel) {
+				resetStreamingState(s, conversationId, STREAM_STOPPING);
+			} else {
+				delete s.streams[conversationId];
+			}
+		});
 	}
-
-	set((s) => {
-		const st = s.streams[conversationId];
-		if (!st) {
-			return;
-		}
-		const conv = s.conversations[conversationId];
-		if (conv && st.streamingContent.trim()) {
-			const blocks = streamEventsToBlocks(st.streamingEvents);
-			conv.messages.push({
-				id: st.streamingMessageId ?? uuidv4(),
-				role: 'assistant',
-				content: st.streamingContent,
-				blocks: blocks.length > 0 ? blocks : undefined,
-				createdAt: Date.now(),
-			});
-			conv.updatedAt = Date.now();
-		}
-		delete s.streams[conversationId];
-	});
 }
 
 // ---------------------------------------------------------------------------
@@ -271,17 +358,20 @@ function appendTextToStream(
 function resetStreamingState(
 	s: AIAssistantStore,
 	conversationId: string,
+	waiting?: typeof STREAM_STOPPING | typeof ErrorCodeDTO.replay_unavailable,
 ): void {
+	const previous = waiting ? s.streams[conversationId] : undefined;
 	s.streams[conversationId] = {
 		isStreaming: true,
+		executionId: waiting === STREAM_STOPPING ? undefined : previous?.executionId,
 		streamingContent: '',
-		streamingStatus: '',
+		streamingStatus: waiting ?? '',
 		streamingEvents: [],
 		streamingMessageId: null,
 		streamingActions: null,
 		pendingApproval: null,
 		pendingClarification: null,
-		startedAt: Date.now(),
+		startedAt: previous?.startedAt ?? Date.now(),
 		isCompacting: false,
 	};
 }
@@ -340,7 +430,7 @@ function isAutoRetryableError(err: unknown): boolean {
  */
 async function streamWithRetry(
 	conversationId: string,
-	start: () => Promise<string>,
+	start: (signal: AbortSignal) => Promise<string>,
 	set: StoreSetter,
 ): Promise<void> {
 	let authRetried = false;
@@ -356,7 +446,7 @@ async function streamWithRetry(
 		for (;;) {
 			try {
 				// eslint-disable-next-line no-await-in-loop
-				const executionId = await start();
+				const executionId = await start(ctrl.signal);
 				throwIfAborted(ctrl.signal);
 				// eslint-disable-next-line no-await-in-loop
 				await runStreamingLoop(executionId, {
@@ -388,6 +478,7 @@ async function streamWithRetry(
 
 				// Drop partial content/events from the failed attempt before retrying.
 				set((s) => {
+					commitBufferedReply(s, conversationId, 'failed');
 					resetStreamingState(s, conversationId);
 				});
 			}
@@ -416,6 +507,22 @@ async function runStreamingLoop(
 	ctx: SSEStreamCtx,
 ): Promise<void> {
 	const { conversationId, set, signal } = ctx;
+
+	set((s) => {
+		const stream = s.streams[conversationId];
+		if (stream) {
+			// Both reload and Retry can rejoin a run. Replay replaces only that run's saved reply.
+			const messages = s.conversations[conversationId]?.messages;
+			const last = messages?.at(-1);
+			stream.replayCheckpoint =
+				last?.role === 'assistant' && last.executionId === executionId
+					? messages.pop()
+					: undefined;
+			stream.executionId = executionId;
+			delete stream.inputStatusEventId;
+		}
+	});
+
 	let messageId = '';
 	const text = createTextFrameBuffer((chunk) => {
 		if (signal.aborted) {
@@ -439,7 +546,31 @@ async function runStreamingLoop(
 				text.flush();
 			}
 
-			if (event.type === 'status') {
+			if (event.type === 'input_status') {
+				set((s) => {
+					const stream = s.streams[conversationId];
+					if (stream?.executionId !== event.executionId) {
+						return;
+					}
+					stream.inputStatusEventId = event.eventId;
+					const { mode, status, inputId, content } = event.input;
+					if (
+						mode === InputModeDTO.steer &&
+						status === InputStatusDTO.accepted &&
+						!stream.streamingEvents.some(
+							(item) => item.kind === 'steering' && item.inputId === inputId,
+						)
+					) {
+						const mentions = parseMentions(event.input.mentions);
+						stream.streamingEvents.push({
+							kind: 'steering',
+							inputId,
+							content,
+							...(mentions && { mentions }),
+						});
+					}
+				});
+			} else if (event.type === 'status') {
 				set((s) => {
 					const st = s.streams[conversationId];
 					if (st) {
@@ -535,6 +666,7 @@ async function runStreamingLoop(
 						// rather than re-projecting (which previously dropped any
 						// fields the projection didn't enumerate explicitly).
 						st.pendingApproval = event;
+						delete st.executionId;
 						st.streamingStatus = 'awaiting_approval';
 						st.isStreaming = false;
 						st.isCompacting = false;
@@ -550,6 +682,7 @@ async function runStreamingLoop(
 						// `allowCustom` (which the previous manual projection
 						// silently stripped).
 						st.pendingClarification = event;
+						delete st.executionId;
 						st.streamingStatus = 'awaiting_clarification';
 						st.isStreaming = false;
 						st.isCompacting = false;
@@ -577,6 +710,15 @@ async function runStreamingLoop(
 					}
 				});
 			} else if (event.type === 'done') {
+				const { nextExecutionId } = event;
+				if (nextExecutionId) {
+					set((s) => {
+						const stream = s.streams[conversationId];
+						if (stream?.executionId === executionId) {
+							stream.nextExecutionId = nextExecutionId;
+						}
+					});
+				}
 				break;
 			}
 		}
@@ -603,6 +745,10 @@ function streamEventsToBlocks(
 			}
 			if (e.kind === 'thinking') {
 				return { type: 'thinking', content: e.content };
+			}
+			if (e.kind === 'steering') {
+				const { kind, ...correction } = e;
+				return { type: kind, ...correction };
 			}
 			if (e.kind === 'tool') {
 				return {
@@ -633,31 +779,14 @@ function finalizeStreamingMessage(
 	if (!stream) {
 		return;
 	}
-	const {
-		streamingMessageId,
-		streamingContent,
-		streamingEvents,
-		streamingActions,
-	} = stream;
-
 	set((s) => {
-		const conv = s.conversations[conversationId];
-		if (conv && streamingContent.trim()) {
-			const blocks = streamEventsToBlocks(streamingEvents);
-			conv.messages.push({
-				id: streamingMessageId ?? uuidv4(),
-				role: 'assistant',
-				content: streamingContent,
-				blocks: blocks.length > 0 ? blocks : undefined,
-				actions: streamingActions ?? undefined,
-				createdAt: Date.now(),
-			});
-			conv.updatedAt = Date.now();
-			dropUnreadReply(s, conversationId);
-			s.unreadReplyIds.push(conversationId);
-		}
+		commitBufferedReply(s, conversationId, 'complete');
 		delete s.streams[conversationId];
 	});
+	if (stream.nextExecutionId) {
+		// Reload the saved user turn before joining its stream, even in a background chat.
+		void get().loadThread(conversationId, { background: true });
+	}
 }
 
 function dropUnreadReply(s: AIAssistantStore, conversationId: string): void {
@@ -699,6 +828,7 @@ function finalizeStreamingError(
 	}
 
 	set((s) => {
+		commitBufferedReply(s, conversationId, 'failed');
 		const conv = s.conversations[conversationId];
 		if (conv) {
 			conv.messages.push({
@@ -713,7 +843,15 @@ function finalizeStreamingError(
 			});
 			conv.updatedAt = Date.now();
 		}
-		delete s.streams[conversationId];
+		// Redis replay can expire while the execution is still accepting inputs.
+		if (
+			code === ErrorCodeDTO.replay_unavailable &&
+			s.streams[conversationId]?.executionId
+		) {
+			resetStreamingState(s, conversationId, code);
+		} else {
+			delete s.streams[conversationId];
+		}
 	});
 }
 
@@ -754,6 +892,8 @@ async function streamAndFinalize(
 // Store interface
 // ---------------------------------------------------------------------------
 
+type QueueFollowUp = (text: string) => Promise<boolean>;
+
 export interface AIAssistantStore {
 	// UI state
 	isDrawerOpen: boolean;
@@ -784,7 +924,11 @@ export interface AIAssistantStore {
 	/** True once `fetchThreads` has succeeded; a failed fetch leaves it false. */
 	hasLoadedThreads: boolean;
 
+	// Markdown actions can queue through the mounted composer without owning another request.
+	queueFollowUps: Partial<Record<string, QueueFollowUp>>;
+
 	// Actions
+	connectComposer: (id: string, queue: QueueFollowUp) => () => void;
 	openDrawer: () => void;
 	closeDrawer: () => void;
 	openModal: () => void;
@@ -792,7 +936,10 @@ export interface AIAssistantStore {
 	minimizeModal: () => void;
 	setHistoryOpen: (open: boolean) => void;
 	fetchThreads: () => Promise<void>;
-	loadThread: (threadId: string) => Promise<void>;
+	loadThread: (
+		threadId: string,
+		options?: { background?: boolean },
+	) => Promise<void>;
 	startNewConversation: () => string;
 	setActiveConversation: (id: string) => void;
 	clearConversation: (id: string) => void;
@@ -852,6 +999,19 @@ function toBlocks(
 					content: typeof b.content === 'string' ? b.content : '',
 				};
 			}
+			if (
+				b.type === 'steering' &&
+				typeof b.inputId === 'string' &&
+				typeof b.content === 'string'
+			) {
+				const mentions = parseMentions(b.mentions);
+				return {
+					type: 'steering',
+					inputId: b.inputId,
+					content: b.content,
+					...(mentions && { mentions }),
+				};
+			}
 			if (b.type === 'tool_call' && typeof b.toolName === 'string') {
 				return {
 					type: 'tool_call',
@@ -898,6 +1058,7 @@ function toMessage(m: MessageSummary): Message {
 		m.role === 'user' ? stripPageContextPrefix(rawContent) : rawContent;
 	return {
 		id: m.messageId,
+		executionId: m.executionId ?? undefined,
 		role: m.role as MessageRole,
 		content,
 		context: m.context ?? undefined,
@@ -935,6 +1096,20 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 			loadingThreadIds: [],
 			hasLoadedThreads: false,
 			answeredBlocks: {},
+			queueFollowUps: {},
+
+			connectComposer: (id, queue) => {
+				set((state) => {
+					state.queueFollowUps[id] = queue;
+				});
+				return (): void => {
+					set((state) => {
+						if (state.queueFollowUps[id] === queue) {
+							delete state.queueFollowUps[id];
+						}
+					});
+				};
+			},
 
 			openDrawer: (): void => {
 				set((state) => {
@@ -1011,6 +1186,8 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 			},
 
 			fetchThreads: async (): Promise<void> => {
+				// A chat created during pagination may be newer than the first page.
+				const knownIds = Object.keys(get().conversations);
 				set((s) => {
 					s.isLoadingThreads = true;
 				});
@@ -1028,8 +1205,9 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 							allThreads.map((thread) => thread.threadId),
 						);
 
-						for (const [id, conv] of Object.entries(s.conversations)) {
-							if (conv.threadId && !serverThreadIds.has(conv.threadId)) {
+						for (const id of knownIds) {
+							const threadId = s.conversations[id]?.threadId;
+							if (threadId && !serverThreadIds.has(threadId)) {
 								delete s.conversations[id];
 							}
 						}
@@ -1041,6 +1219,7 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 							const mapped = {
 								id: thread.threadId,
 								threadId: thread.threadId,
+								composerId: existingEntry?.[1].composerId,
 								title: thread.title ?? undefined,
 								messages: existingEntry?.[1].messages ?? [],
 								createdAt: toMs(thread.createdAt),
@@ -1083,7 +1262,9 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 							const conv = s.conversations[id];
 							if (conv?.threadId && conv.messages.length === 0) {
 								activeThreadIdToLoad = conv.threadId;
-								setThreadLoading(s, conv.threadId, true);
+								if (!s.streams[id]?.isStreaming) {
+									setThreadLoading(s, conv.threadId, true);
+								}
 							}
 						}
 					});
@@ -1110,26 +1291,79 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 			},
 
 			// eslint-disable-next-line sonarjs/cognitive-complexity
-			loadThread: async (threadId: string): Promise<void> => {
+			loadThread: async (threadId, { background = false } = {}): Promise<void> => {
+				const stream = get().streams[threadId];
+				// The cancel request will refresh the thread. Reopening it now would restore the old question.
+				if (
+					!background &&
+					stream?.streamingStatus === STREAM_STOPPING &&
+					!stream.executionId
+				) {
+					get().setActiveConversation(threadId);
+					return;
+				}
+				const replayUnavailable =
+					stream?.streamingStatus === ErrorCodeDTO.replay_unavailable;
+				const recoveringId =
+					replayUnavailable || stream?.streamingStatus === STREAM_STOPPING
+						? stream?.executionId
+						: undefined;
+				// Refreshing a live or paused reply must not block the next queued turn.
+				const trackLoading = !stream;
+				if (
+					background &&
+					(!get().conversations[threadId]?.threadId ||
+						get().conversations[threadId].archived ||
+						(!recoveringId &&
+							(get().loadingThreadIds.includes(threadId) || stream?.isStreaming)) ||
+						hasPendingInput(threadId, get))
+				) {
+					return;
+				}
 				set((s) => {
-					setThreadLoading(s, threadId, true);
-					s.activeConversationId = threadId;
+					if (trackLoading) {
+						setThreadLoading(s, threadId, true);
+					}
+					if (!background) {
+						s.activeConversationId = threadId;
+					}
 				});
 				try {
 					const detail = await getThreadDetail(threadId);
+					const current = get().conversations[threadId];
+					const decision = detail.pendingApproval ?? detail.pendingClarification;
+					const replayId = decision ? null : detail.activeExecutionId;
+					// A stale refresh must not rejoin a stopped reply or reopen a canceled question.
+					if (
+						(background && (!current?.threadId || current.archived)) ||
+						get().streams[threadId] !== stream ||
+						(!replayUnavailable && replayId && stream?.executionId === replayId)
+					) {
+						if (trackLoading) {
+							set((s) => setThreadLoading(s, threadId, false));
+						}
+						return;
+					}
 					set((s) => {
+						if (recoveringId && replayId !== recoveringId) {
+							delete s.streams[threadId];
+						}
 						s.conversations[threadId] = {
 							id: threadId,
 							threadId: detail.threadId,
+							composerId: current?.composerId,
 							title: detail.title ?? undefined,
 							messages: (detail.messages ?? [])
-								.filter((m) => m.content != null && m.content.trim() !== '')
-								.map(toMessage),
+								.map(toMessage)
+								.filter(
+									(m) =>
+										m.content.trim() || m.blocks?.some((b) => b.type === 'steering'),
+								),
 							createdAt: toMs(detail.createdAt),
 							updatedAt: toMs(detail.updatedAt),
 							archived: detail.archived,
 						};
-						if (detail.pendingApproval || detail.pendingClarification) {
+						if (decision) {
 							s.streams[threadId] = {
 								isStreaming: false,
 								streamingContent: '',
@@ -1147,7 +1381,9 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 								isCompacting: false,
 							};
 						}
-						setThreadLoading(s, threadId, false);
+						if (trackLoading) {
+							setThreadLoading(s, threadId, false);
+						}
 					});
 
 					// Reconnect to SSE if backend execution is still running
@@ -1155,35 +1391,46 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 					// thread. No auth-retry wrapper here: on `invalid_token`
 					// there's no "originating action" to redo — reopening the
 					// same dead executionId would just re-emit the failure.
-					// Let the error bubble; the user can send a new message,
-					// which will go through `streamWithRetry`.
+					// Report the failure without offering to repeat the original send.
 					if (
-						detail.activeExecutionId &&
-						!streamControllers.has(threadId) &&
-						!detail.pendingApproval &&
-						!detail.pendingClarification
+						replayId &&
+						replayId !== recoveringId &&
+						!streamControllers.has(threadId)
 					) {
 						set((s) => {
 							resetStreamingState(s, threadId);
 						});
 						const ctrl = newStreamController(threadId);
 						try {
-							await runStreamingLoop(detail.activeExecutionId, {
+							await runStreamingLoop(replayId, {
 								conversationId: threadId,
 								set,
 								signal: ctrl.signal,
 							});
+						} catch (err) {
+							if (!ctrl.signal.aborted) {
+								const resolution = resolveAssistantError(
+									err,
+									'Could not load the reply. Reopen this conversation to try again.',
+								);
+								finalizeStreamingError(
+									threadId,
+									{ ...resolution, retryAction: RetryActionDTO.none },
+									set,
+								);
+							}
+							return;
 						} finally {
 							releaseStreamController(threadId, ctrl);
 						}
-						if (!hasPendingInput(threadId, get)) {
+						if (!ctrl.signal.aborted && !hasPendingInput(threadId, get)) {
 							finalizeStreamingMessage(threadId, set, get);
 						}
 					}
 				} catch (err) {
-					set((s) => {
-						setThreadLoading(s, threadId, false);
-					});
+					if (trackLoading) {
+						set((s) => setThreadLoading(s, threadId, false));
+					}
 					if (err instanceof DOMException && err.name === 'AbortError') {
 						return;
 					}
@@ -1353,8 +1600,13 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 					return;
 				}
 
-				if (get().streams[convId]?.isStreaming) {
-					get().cancelStream(convId);
+				// A concurrent follow-up belongs in the queue. Only Stop cancels a reply.
+				if (
+					get().streams[convId]?.isStreaming ||
+					get().loadingThreadIds.includes(convId) ||
+					hasPendingInput(convId, get)
+				) {
+					return;
 				}
 
 				const userMessage: Message = {
@@ -1394,6 +1646,7 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 							set((s) => {
 								const conv = s.conversations[oldId];
 								if (conv) {
+									conv.composerId = oldId;
 									conv.id = newId;
 									conv.threadId = newId;
 									s.conversations[newId] = conv;
@@ -1413,13 +1666,15 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 						const tid = threadId;
 						await streamWithRetry(
 							targetConvId,
-							async () => {
+							async (signal) => {
 								const executionId = await sendMessageToThread(
 									tid,
 									{ content: text, timeContext, ...(context ? { context } : {}) },
 									{ canReconnect: !unstoppedThreads.has(tid) },
 								);
-								unstoppedThreads.delete(tid);
+								if (!signal.aborted) {
+									unstoppedThreads.delete(tid);
+								}
 								return executionId;
 							},
 							set,
@@ -1486,35 +1741,51 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 					reportAssistantError('rejectAction', err);
 				}
 				set((s) => {
-					const st = s.streams[conversationId];
-					if (st) {
-						st.pendingApproval = null;
-						st.streamingStatus = '';
-						st.isStreaming = false;
+					if (
+						s.streams[conversationId]?.pendingApproval?.approvalId === approvalId
+					) {
+						commitBufferedReply(s, conversationId, 'interrupted');
+						delete s.streams[conversationId];
 					}
 				});
 			},
 
 			cancelStream: (conversationId: string): void => {
-				disconnectAndCommit(conversationId, set, get);
 				const threadId = get().conversations[conversationId]?.threadId;
-				if (!threadId || pendingCancellations.has(conversationId)) {
+				const stream = get().streams[conversationId];
+				if (stream?.streamingStatus === STREAM_STOPPING) {
 					return;
 				}
-				// The next send waits for this, so a stalled request must not block the chat.
-				const ctrl = new AbortController();
-				const timeout = setTimeout(() => ctrl.abort(), 5000);
-				const cancellation = cancelExecution(threadId, ctrl.signal)
-					.then(() => unstoppedThreads.delete(threadId))
-					.catch((err) => {
-						unstoppedThreads.add(threadId);
-						reportAssistantError('cancelExecution', err);
-					})
-					.finally(() => {
-						clearTimeout(timeout);
-						pendingCancellations.delete(conversationId);
+				const executionId =
+					stream?.executionId ??
+					stream?.pendingClarification?.executionId ??
+					stream?.pendingApproval?.executionId;
+				disconnectAndCommit(
+					conversationId,
+					set,
+					get,
+					Boolean(threadId && executionId),
+				);
+				if (!threadId) {
+					return;
+				}
+				const stopping = get().streams[conversationId];
+				const reconcile = (canceled: boolean): void => {
+					if (!executionId || get().streams[conversationId] !== stopping) {
+						return;
+					}
+					// A live reply can pause while the cancel request is in flight.
+					// Resume polling only once the server has handled the request.
+					set((s) => {
+						const current = s.streams[conversationId];
+						current.executionId = executionId;
+						if (!canceled) {
+							current.streamingStatus = ErrorCodeDTO.replay_unavailable;
+						}
 					});
-				pendingCancellations.set(conversationId, cancellation);
+					void get().loadThread(threadId, { background: true });
+				};
+				void requestCancel(conversationId, threadId).then(reconcile);
 			},
 
 			regenerateAssistantMessage: async (

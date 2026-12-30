@@ -11,7 +11,7 @@ import { Input } from '@signozhq/ui/input';
 import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import type { UploadFile } from 'antd';
-import type { ManualReferenceDTO } from '@signozhq/noz-client';
+import { InputModeDTO, type ManualReferenceDTO } from '@signozhq/noz-client';
 import { useListDashboardsForUserV2 } from 'api/generated/services/dashboard';
 import { useListRulesV3 } from 'api/generated/services/rules';
 import type {
@@ -25,16 +25,31 @@ import { useSelector } from 'react-redux';
 import { AppState } from 'store/reducers';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
-import { MessageAttachment } from '../../types';
+import { MAX_MESSAGE_LENGTH } from '../../constants';
+import {
+	type FollowUpEdit,
+	MessageAttachment,
+	type UseThreadInputsReturn,
+} from '../../types';
 import { useVariant } from '../../VariantContext';
-import { ArrowUp, AtSign, Square, TriangleAlert, X } from '@signozhq/icons';
+import { ArrowUp, AtSign, X } from '@signozhq/icons';
 
 import styles from './ChatInput.module.scss';
+import {
+	addContextHint,
+	capText,
+	isTooLong,
+	nextText,
+	submitHint,
+} from './composerText';
 import ComposerCaret from './ComposerCaret/ComposerCaret';
 import ContextPickerEmptyState from './ContextPickerEmptyState';
 import ContextPills from './ContextPills/ContextPills';
 import EdgeSweep from './EdgeSweep/EdgeSweep';
+import InterruptMenu from './InterruptMenu';
+import LengthWarning from './LengthWarning';
 import NozPeek from './NozPeek/NozPeek';
+import SaveEditButton from './SaveEditButton';
 import type { PagePill } from './types';
 import { useComposerDraft } from './useComposerDraft';
 import {
@@ -52,6 +67,7 @@ interface ChatInputProps {
 		attachments?: MessageAttachment[],
 		mentions?: ManualReferenceDTO[],
 	) => void;
+	onSubmitInput?: UseThreadInputsReturn['submit'];
 	onCancel?: () => void;
 	disabled?: boolean;
 	/** Keeps the field editable but blocks sending. */
@@ -61,6 +77,10 @@ interface ChatInputProps {
 	/** Focuses the textarea each time it changes. */
 	focusRequest?: number;
 	isStreaming?: boolean;
+	/** Messages still wait to run, so a new one joins the queue. */
+	canQueue?: boolean;
+	/** Shows a waiting message in the field, in place of the unsent draft. */
+	edit?: FollowUpEdit | null;
 	/** When the current stream began; drives the top-edge sweep. */
 	streamStartedAt?: number | null;
 	/** Noz peeks over the top edge; meant for an empty conversation. */
@@ -71,8 +91,6 @@ interface ChatInputProps {
 	onDismissPage: () => void;
 }
 
-const MAX_INPUT_LENGTH = 20000;
-const WARNING_THRESHOLD = 15000;
 // Cap for the auto-growing composer. Past this, the textarea stops growing
 // and starts scrolling internally so the message list above doesn't get
 // squeezed in tighter container variants (e.g. the floating panel).
@@ -107,13 +125,16 @@ function fileToDataUrl(file: File): Promise<string> {
 export default function ChatInput({
 	conversationId,
 	onSend,
+	onSubmitInput,
 	onCancel,
 	disabled,
 	sendDisabled = false,
 	disabledTooltip,
-	placeholder = 'Ask Noz…',
+	placeholder,
 	focusRequest,
 	isStreaming = false,
+	canQueue = false,
+	edit = null,
 	streamStartedAt = null,
 	showNozPeek = false,
 	page,
@@ -125,6 +146,8 @@ export default function ChatInput({
 	const isCompact = useVariant() === 'panel';
 	const { text, setText, selectedContexts, setSelectedContexts } =
 		useComposerDraft(conversationId);
+	const value = edit?.text ?? text;
+	const editingId = edit?.inputId;
 	const [pendingFiles, setPendingFiles] = useState<UploadFile[]>([]);
 	const [isContextPickerOpen, setIsContextPickerOpen] = useState(false);
 	const [activeContextCategory, setActiveContextCategory] =
@@ -170,11 +193,6 @@ export default function ChatInput({
 	const inputRootRef = useRef<HTMLDivElement>(null);
 	const addContextRef = useRef<HTMLButtonElement>(null);
 
-	const capText = useCallback(
-		(value: string) => value.slice(0, MAX_INPUT_LENGTH),
-		[],
-	);
-
 	const syncContextPickerFromText = useCallback(
 		(value: string, caret: number) => {
 			const beforeCaret = value.slice(0, caret);
@@ -199,6 +217,18 @@ export default function ChatInput({
 			setMentionRange({ start: atIndex, end: caret });
 		},
 		[contextPicker],
+	);
+
+	const changeText = useCallback(
+		(next: string, caret: number): void => {
+			if (edit) {
+				edit.setText(next);
+				return;
+			}
+			setText(next);
+			syncContextPickerFromText(next, caret);
+		},
+		[edit, setText, syncContextPickerFromText],
 	);
 
 	const toggleContextSelection = useCallback(
@@ -256,7 +286,7 @@ export default function ChatInput({
 			// Defer so React commits the new value before we place the caret.
 			requestAnimationFrame(focusTextEnd);
 		},
-		[capText, focusTextEnd, setText],
+		[focusTextEnd, setText],
 	);
 
 	const focusCategory = useCallback((category: ContextCategory) => {
@@ -333,6 +363,18 @@ export default function ChatInput({
 	}, [focusTextEnd]);
 
 	useEffect(() => {
+		// The server can end an edit while the user types elsewhere on the page.
+		const { activeElement, body } = document;
+		if (
+			editingId ||
+			activeElement === body ||
+			inputRootRef.current?.contains(activeElement)
+		) {
+			focusTextEnd();
+		}
+	}, [focusTextEnd, editingId]);
+
+	useEffect(() => {
 		if (focusRequest) {
 			textareaRef.current?.focus();
 		}
@@ -355,48 +397,66 @@ export default function ChatInput({
 			return;
 		}
 		el.style.height = `${Math.min(el.scrollHeight, TEXTAREA_MAX_HEIGHT_PX)}px`;
-	}, [text]);
+	}, [value]);
 
-	const handleSend = useCallback(async () => {
-		const trimmed = text.trim();
-		if (disabled || sendDisabled || (!trimmed && pendingFiles.length === 0)) {
-			return;
-		}
+	const hasFiles = pendingFiles.length > 0;
+	const cannotSend =
+		disabled || sendDisabled || isTooLong(text) || (!text.trim() && !hasFiles);
+	const cannotSubmit = cannotSend || !onSubmitInput || hasFiles;
+	const handleSend = useCallback(
+		async (mode: InputModeDTO = InputModeDTO.queue) => {
+			const payload = text.trim();
+			if (cannotSend) {
+				return;
+			}
 
-		const attachments: MessageAttachment[] = await Promise.all(
-			pendingFiles.map(async (f) => {
-				const dataUrl = f.originFileObj ? await fileToDataUrl(f.originFileObj) : '';
-				return {
-					name: f.name,
-					type: f.type ?? 'application/octet-stream',
-					dataUrl,
-				};
-			}),
-		);
+			const mentions = selectedContexts.map(toMention);
+			const messageMentions = mentions.length > 0 ? mentions : undefined;
 
-		const mentions = selectedContexts.map(toMention);
-		const payload = capText(trimmed);
-
-		onSend(
-			payload,
-			attachments.length > 0 ? attachments : undefined,
-			mentions.length > 0 ? mentions : undefined,
-		);
-		setText('');
-		setPendingFiles([]);
-		setSelectedContexts([]);
-		textareaRef.current?.focus();
-	}, [
-		text,
-		pendingFiles,
-		disabled,
-		sendDisabled,
-		onSend,
-		selectedContexts,
-		setSelectedContexts,
-		setText,
-		capText,
-	]);
+			if (isStreaming || canQueue) {
+				if (cannotSubmit || !onSubmitInput) {
+					return;
+				}
+				const isSaved = await onSubmitInput(mode, payload, messageMentions);
+				if (!isSaved) {
+					return;
+				}
+			} else {
+				const attachments: MessageAttachment[] = await Promise.all(
+					pendingFiles.map(async (f) => ({
+						name: f.name,
+						type: f.type ?? 'application/octet-stream',
+						dataUrl: f.originFileObj ? await fileToDataUrl(f.originFileObj) : '',
+					})),
+				);
+				onSend(
+					payload,
+					attachments.length > 0 ? attachments : undefined,
+					messageMentions,
+				);
+				setPendingFiles([]);
+			}
+			// The user can start another draft before the request finishes.
+			setText((current) => (current === text ? '' : current));
+			setSelectedContexts((current) =>
+				current === selectedContexts ? [] : current,
+			);
+			textareaRef.current?.focus();
+		},
+		[
+			text,
+			pendingFiles,
+			cannotSend,
+			onSend,
+			isStreaming,
+			canQueue,
+			cannotSubmit,
+			onSubmitInput,
+			selectedContexts,
+			setSelectedContexts,
+			setText,
+		],
+	);
 
 	const handleKeyDown = useCallback(
 		(e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -404,12 +464,20 @@ export default function ChatInput({
 				contextPicker.close();
 				return;
 			}
-			if (e.key === 'Enter' && !e.shiftKey) {
+			if (e.key === 'Escape' && edit && !e.nativeEvent.isComposing) {
+				// Escape would also close the panel around the composer.
+				e.stopPropagation();
+				if (!edit.isSaving) {
+					edit.cancel();
+				}
+				return;
+			}
+			if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
 				e.preventDefault();
-				void handleSend();
+				void (edit ? edit.save() : handleSend());
 			}
 		},
-		[handleSend, isContextPickerOpen, contextPicker],
+		[edit, handleSend, isContextPickerOpen, contextPicker],
 	);
 
 	const removeFile = useCallback((uid: string) => {
@@ -541,8 +609,10 @@ export default function ChatInput({
 	entityRefs.current.length = filteredContextOptions.length;
 	const { isLoading: isActiveContextLoading, isError: isActiveContextError } =
 		contextCategoryStateByCategory[activeContextCategory];
-	const currentLength = text.length;
-	const showTextWarning = currentLength >= WARNING_THRESHOLD;
+	const sendHint = submitHint(text, disabledTooltip);
+	const followUpHint = hasFiles
+		? 'Remove files or wait for this reply to finish'
+		: sendHint;
 
 	return (
 		<div
@@ -571,53 +641,53 @@ export default function ChatInput({
 				</div>
 			)}
 
-			<ContextPills
-				page={page}
-				onDismissPage={onDismissPage}
-				selectedContexts={selectedContexts}
-				onRemoveContext={removeContext}
-			/>
+			{!edit && (
+				<ContextPills
+					page={page}
+					onDismissPage={onDismissPage}
+					selectedContexts={selectedContexts}
+					onRemoveContext={removeContext}
+				/>
+			)}
 
 			<div className={styles.composer}>
 				<textarea
 					ref={textareaRef}
 					className={styles.textarea}
 					data-testid="ai-chat-input-textarea"
-					placeholder={placeholder}
-					value={text}
+					placeholder={
+						placeholder ?? (isStreaming ? 'Add a follow-up…' : 'Ask Noz…')
+					}
+					value={value}
+					readOnly={edit?.isSaving}
 					onChange={(e): void => {
-						const next = capText(e.target.value);
-						setText(next);
-						syncContextPickerFromText(next, e.target.selectionStart ?? next.length);
+						const next = nextText(e.target.value, value);
+						changeText(next, e.target.selectionStart);
 					}}
 					onKeyDown={handleKeyDown}
 					disabled={disabled}
-					maxLength={MAX_INPUT_LENGTH}
+					maxLength={MAX_MESSAGE_LENGTH}
 					rows={2}
 				/>
-				<ComposerCaret textareaRef={textareaRef} value={text} />
+				<ComposerCaret textareaRef={textareaRef} value={value} />
 			</div>
-			{showTextWarning && (
-				<div className={styles.charWarning} role="status">
-					<TriangleAlert size={12} />
-					<span>
-						{currentLength}/{MAX_INPUT_LENGTH} characters. Limit is {MAX_INPUT_LENGTH}
-						.
-					</span>
-				</div>
-			)}
+			<LengthWarning length={value.length} />
 
 			<div className={styles.footer}>
 				<div className={styles.actions}>
 					<Tooltip title="Add context">
 						<Button
 							ref={addContextRef}
-							disabledTooltip={disabledTooltip}
+							disabledTooltip={addContextHint(
+								Boolean(edit),
+								disabled,
+								disabledTooltip,
+							)}
 							variant="ghost"
 							color="secondary"
 							size="sm"
 							icon
-							disabled={disabled}
+							disabled={disabled || Boolean(edit)}
 							aria-haspopup="dialog"
 							aria-expanded={isContextPickerOpen}
 							onClick={(event): void =>
@@ -764,33 +834,25 @@ export default function ChatInput({
 						</div>
 					</Popover>
 
-					{isStreaming && onCancel ? (
-						<Tooltip title="Stop generating">
-							<Button
-								variant="solid"
-								size="sm"
-								icon
-								color="danger"
-								onClick={onCancel}
-								aria-label="Stop generating"
-							>
-								<Square size={14} fill="currentColor" />
-							</Button>
-						</Tooltip>
-					) : (
+					<SaveEditButton edit={edit} />
+					{!edit && isStreaming && onCancel && (
+						<InterruptMenu
+							disabledReason={cannotSubmit ? followUpHint : undefined}
+							onSubmit={handleSend}
+							onInterrupt={onCancel}
+						/>
+					)}
+					{!edit && !isStreaming && (
 						<Tooltip title="Send message">
 							<Button
-								disabledTooltip={
-									disabled || sendDisabled ? disabledTooltip : 'Type a message first'
-								}
+								disabledTooltip={sendHint}
 								variant="solid"
 								size="sm"
 								icon
 								color="primary"
-								onClick={handleSend}
-								disabled={
-									disabled || sendDisabled || (!text.trim() && pendingFiles.length === 0)
-								}
+								onClick={(): void => void handleSend()}
+								testId="ai-chat-input-send"
+								disabled={cannotSend}
 								aria-label="Send message"
 							>
 								<ArrowUp size={14} />

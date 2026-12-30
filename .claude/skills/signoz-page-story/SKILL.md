@@ -148,6 +148,8 @@ These habits cover the rest:
 
 ## Rules
 
+- When the API drops a field, remove its control, any variants that depend on it and their play branches. Derive mock responses from the same controls that seed the client. For example, the Noz inputs endpoint reports a running execution only for the seeded thread while the agent is thinking or streaming. Apply simulated live events with a functional store update that checks the execution ID. Reading Zustand with `getState()` in a handler fails frontend lint and can send the wrong thread's state.
+
 - **Default is the loaded page.** `export const Default: Story = {}` with no args, every widget carrying data. Empty, loading and failed are variants or control values, never the default.
 - **A control is a knob on a response**, resolved through `handlers`, `config` or `effect`. Never a component prop, never a module mock added for one story.
 - **Every branch in the inventory is reachable from the panel.** A state that needs a code edit to see is a missing control. A request that only starts once another has loaded needs its own loaded, loading and failed control: the Data control stops the first request, so the second never runs. The span drawer loads a span the list doesn't show from its trace only after the list's first page, so its error state had no control until `Trace waterfall` was added.
@@ -169,8 +171,13 @@ These habits cover the rest:
 
   The root `.gitattributes` marks both paths `linguist-generated=true`, so the reviewer gets them collapsed and spends the attention on the rendered page. The story file is the human surface and never carries the banner. A file with the banner has to stay regenerable from the page alone: no page knowledge in `src/storybook/`, and builders typed from `src/api/generated` where the endpoint has types, so a contract change is a compile error instead of a mock that lies.
 
+  Declare a control's values once, as a const tuple, and derive the type and the options from it. Never cast `Object.keys` of a record: the Noz `inputWrites` options were `Object.keys(INPUT_WRITE_ERRORS) as InputWrite[]`, which hides a wrong value from the compiler. They are now `const INPUT_WRITES = [...] as const`, `type InputWrite = (typeof INPUT_WRITES)[number]` and `Record<InputWrite, string | null>` for the errors.
+
   Fill every required field of the generated type, not only the ones the page reads, and type-check against the client regenerated on top of `main`. A builder for `SpantypesWaterfallSpanDTO` that left out `flags`, `is_remote`, `kind_string` and `status_message` compiled on its branch, then failed the `openapi` check once `main` made them required.
 
+- **Exercise selected context in Noz.** Pick a dashboard and service while a reply is running. Both queue and steer must be available. Keep explicit selections in the input response and in live and saved steering blocks. Check that dismissing a receipt leaves the correction in the reply and that automatic page context stays out of steering.
+- **Include interrupted replies in Noz stories.** A saved turn with `content: null` can still contain a tool call and an accepted steering message. Check that the message stays visible after reopening the thread and that no empty reply gets copy or feedback controls.
+- **Drive CSS `:hover` through focus.** `userEvent.hover` fires events but never matches `:hover`, so a list that opens on hover stays closed. Focus a control inside it, as the Noz `openQueue` play does, and only where the styles also open on `:focus-within`.
 - **Reuse fixtures** from `src/mocks-server/` and `src/tests/fixtures/` where they exist, overriding only the fields the page reads: span drawer mocks build waterfall spans with `waterfallSpan` from `src/tests/fixtures/waterfallSpans.ts`. An endpoint jest needs too belongs in `src/mocks-server/handlers.ts`.
 - **Shared response builders live in `src/storybook/msw/__story_mockdata__/`**: typed helpers like `queryRangeV5ScalarResponse` that multiple pages need. Before writing a response shape inline, check if a builder exists; if not and the shape will repeat, add it there. Page-specific builders stay in the page's `__story_mockdata__/`.
 - **The story's own doc comment is per state.** Every `export const` gets one: what that state shows, not how it is built. It renders in the States list on the page's Docs page, so `Undocumented.` there is a story nobody described.

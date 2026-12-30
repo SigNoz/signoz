@@ -1,3 +1,4 @@
+import type { ThreadInputsDTO } from '@signozhq/noz-client';
 import { rest } from 'msw';
 import { AI_API_PATH } from 'api/AIAPIInstance';
 import { clearDrafts } from 'container/AIAssistant/store/useAIAssistantDraftsStore';
@@ -122,6 +123,16 @@ export const nozMocks = defineStoryMocks({
 								}),
 							);
 						},
+					),
+					rest.get(
+						`${nozGlobalConfigResponse.data.ai_assistant_url}${AI_API_PATH}/threads/:threadId/inputs`,
+						(_req, res, ctx) =>
+							res(
+								ctx.json<ThreadInputsDTO>({
+									items: [],
+									activeExecutionId: null,
+								}),
+							),
 					),
 					rest.get(
 						`${nozGlobalConfigResponse.data.ai_assistant_url}${AI_API_PATH}/empty-state/chips`,

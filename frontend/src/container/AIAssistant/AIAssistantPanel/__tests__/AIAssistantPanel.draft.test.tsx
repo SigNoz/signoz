@@ -4,6 +4,7 @@ import {
 	render,
 	screen,
 	userEvent,
+	waitFor,
 } from 'tests/test-utils';
 
 import { serveDashboards } from '../../components/ChatInput/__tests__/__fixtures__/dashboardsList';
@@ -110,6 +111,12 @@ describe('AIAssistantPanel — unsent message', () => {
 		render(<AIAssistantPanel />);
 		await user.type(getComposer(), DRAFT);
 		await minimizeAndReopen(user);
+		await waitFor(() =>
+			expect(screen.getByTestId('ai-chat-input-send')).not.toHaveAttribute(
+				'aria-disabled',
+				'true',
+			),
+		);
 
 		await user.type(getComposer(), '{Enter}');
 		await minimizeAndReopen(user);

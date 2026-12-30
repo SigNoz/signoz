@@ -70,6 +70,8 @@ const ERROR_CODE_COPY: Partial<Record<ErrorCodeDTO, string>> = {
 		'The AI assistant is disabled for your organisation. An admin can enable it in settings.',
 	[ErrorCodeDTO.thread_busy]:
 		'This conversation is still finishing a previous response. Give it a moment and try again.',
+	[ErrorCodeDTO.replay_unavailable]:
+		'The live reply is unavailable. Checking for saved updates…',
 	[ErrorCodeDTO.thread_has_active_execution]:
 		'This conversation is still finishing a previous response. Give it a moment and try again.',
 	[ErrorCodeDTO.hourly_message_limit]:

@@ -18,6 +18,7 @@ import {
 } from './__story_mockdata__/aiAssistant';
 import {
 	copyConversationLink,
+	editFollowUp,
 	expandActivity,
 	expandSingleStep,
 	openApprovalDiff,
@@ -31,6 +32,17 @@ import {
 	scrollToTop,
 	typeDraft,
 } from './__story_mockdata__/aiAssistant.play';
+import {
+	openQueue,
+	queueWhenFull,
+	runQueue,
+	saveConflictingEdit,
+} from './__story_mockdata__/aiAssistantFollowUps.play';
+import {
+	openInterruptMenu,
+	openMenuWithContext,
+	steerWithContext,
+} from './__story_mockdata__/aiAssistantInterruptMenu.play';
 
 const pageStory = storyMocks(aiAssistantMocks, { layout: 'app' });
 
@@ -95,7 +107,7 @@ export const Thinking: Story = {
 
 /**
  * Mid-answer: steps already done, the text so far, and the running step named
- * on a shimmering row. The input takes a draft; sending waits for the reply.
+ * on a shimmering row. The interrupt button replaces Send.
  */
 export const Streaming: Story = {
 	args: { agent: 'streaming', contents: BRIEF },
@@ -107,10 +119,117 @@ export const StreamingSteps: Story = {
 	play: openLiveSteps,
 };
 
-/** The next question drafted while Noz still replies, with Stop in place of Send. */
+/** A draft alongside a queued follow-up and a steering update Noz received. */
 export const DraftWhileStreaming: Story = {
-	args: { agent: 'streaming', contents: BRIEF },
+	args: {
+		agent: 'streaming',
+		contents: BRIEF,
+		followUps: ['accepted', 'queued'],
+	},
 	play: typeDraft,
+};
+
+/** The interrupt menu offers to steer the reply, queue the draft or stop Noz. */
+export const InterruptMenu: Story = {
+	args: { agent: 'streaming', contents: BRIEF },
+	play: openInterruptMenu,
+};
+
+/** Both steering and queueing accept the selected dashboard and service. */
+export const InterruptMenuWithContext: Story = {
+	args: { agent: 'streaming', contents: BRIEF },
+	play: openMenuWithContext,
+};
+
+/** The reply shows both selections next to the correction Noz received. */
+export const SteeringWithContext: Story = {
+	args: { agent: 'streaming', contents: BRIEF },
+	play: steerWithContext,
+};
+
+/** Six messages waiting for the reply to end: the newest three stacked over the chat, and a badge counting the rest. */
+export const LongQueue: Story = {
+	args: {
+		agent: 'streaming',
+		contents: BRIEF,
+		followUps: ['queued'],
+		queueLength: 6,
+	},
+};
+
+/** The stack open, as on hover or keyboard focus: every message in the order it will run, each with Edit and Remove. */
+export const QueueOpen: Story = {
+	args: {
+		agent: 'streaming',
+		contents: BRIEF,
+		followUps: ['queued'],
+		queueLength: 6,
+	},
+	play: openQueue,
+};
+
+/**
+ * The queue running. A new message joins the back and Interrupt puts the queue on
+ * hold. The next message sent runs them all one at a time, first in first out.
+ */
+export const QueueRuns: Story = {
+	args: {
+		agent: 'streaming',
+		contents: BRIEF,
+		followUps: ['queued'],
+		queueLength: 2,
+	},
+	play: runQueue,
+};
+
+/** A queued message being edited in the composer: its bubble is outlined, and a check button replaces Interrupt. */
+export const EditingFollowUp: Story = {
+	args: {
+		agent: 'streaming',
+		contents: BRIEF,
+		followUps: ['queued'],
+		queueLength: 3,
+	},
+	play: editFollowUp,
+};
+
+/** A full queue keeps the draft in the composer and says how to free space. */
+export const QueueFull: Story = {
+	args: {
+		agent: 'streaming',
+		contents: BRIEF,
+		followUps: ['queued'],
+		inputWrites: 'queue-full',
+	},
+	parameters: { allowConsoleErrors: true },
+	play: queueWhenFull,
+};
+
+/** An edit to a message that changed meanwhile stays in the composer, to save again. */
+export const EditConflict: Story = {
+	args: {
+		agent: 'streaming',
+		contents: BRIEF,
+		followUps: ['queued'],
+		inputWrites: 'conflict',
+	},
+	parameters: { allowConsoleErrors: true },
+	play: saveConflictingEdit,
+};
+
+/** Messages the user can edit, remove or send after the reply ends. */
+export const UnsentFollowUps: Story = {
+	args: { contents: BRIEF, followUps: ['ignored', 'held', 'failed'] },
+};
+
+/** A saved reply with the instruction Noz received during the investigation. */
+export const SteeredReply: Story = {
+	args: { contents: ['activity', 'steering', 'prose'] },
+};
+
+/** The correction remains in the thread after Interrupt, before Noz wrote an answer. */
+export const InterruptedAfterSteering: Story = {
+	args: { agent: 'interrupted', contents: BRIEF },
 };
 
 /** A long thread's earlier messages being summarized before the reply starts, in place of Thinking… */

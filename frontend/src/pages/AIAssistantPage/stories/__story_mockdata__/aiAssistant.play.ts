@@ -10,6 +10,7 @@ import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import {
 	type AIAssistantArgs,
 	composerFree,
+	queuedMessages,
 	listsConversations,
 	showsThread,
 } from '../AIAssistantPage.stories.mocks';
@@ -284,6 +285,26 @@ export const scrollToTop = async ({
 		});
 		canvas.getByTestId('ai-assistant-latest');
 	}, untilLoaded);
+};
+
+export const editFollowUp = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!queuedMessages(args).length) {
+		return;
+	}
+	const canvas = within(canvasElement);
+	const edit = await canvas.findByTestId(
+		'ai-input-edit-queued',
+		undefined,
+		untilLoaded,
+	);
+	// Focus opens the stack; the buttons behind the front message work once it has opened.
+	edit.focus();
+	await waitFor(() => userEvent.click(edit), untilLoaded);
+	await expect(canvas.getByTestId('ai-chat-input-save-edit')).toBeVisible();
+	await expect(canvas.getByTestId('ai-chat-input-textarea')).toHaveFocus();
 };
 
 /** Types the start of the next question into the composer. */

@@ -1,7 +1,16 @@
 import type { ComponentProps } from 'react';
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
-import { clearDrafts } from '../../../store/useAIAssistantDraftsStore';
+import { MAX_MESSAGE_LENGTH } from '../../../constants';
+import {
+	clearDrafts,
+	updateDraft,
+} from '../../../store/useAIAssistantDraftsStore';
 import ChatInput from '../ChatInput';
 
 const CHAT_ID = 'chat-1';
@@ -49,6 +58,45 @@ describe('ChatInput composer', () => {
 		);
 
 		expect(textarea).toHaveFocus();
+	});
+
+	it('keeps a draft over the limit instead of sending part of it', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onSend = jest.fn() as jest.MockedFunction<
+			ComponentProps<typeof ChatInput>['onSend']
+		>;
+		const text = 'a'.repeat(MAX_MESSAGE_LENGTH + 1);
+		updateDraft(CHAT_ID, (draft) => ({ ...draft, text }));
+		render(
+			<ChatInput
+				conversationId={CHAT_ID}
+				onSend={onSend}
+				page={null}
+				onDismissPage={jest.fn()}
+			/>,
+		);
+
+		await user.type(screen.getByTestId('ai-chat-input-textarea'), '{Enter}');
+
+		expect(onSend).not.toHaveBeenCalled();
+		expect(screen.getByTestId('ai-chat-input-textarea')).toHaveValue(text);
+	});
+
+	it('keeps the add-context button the picker is attached to once the chat loads', () => {
+		const props: ComponentProps<typeof ChatInput> = {
+			conversationId: CHAT_ID,
+			onSend: jest.fn(),
+			page: null,
+			onDismissPage: jest.fn(),
+		};
+		const { rerender } = render(
+			<ChatInput {...props} sendDisabled disabledTooltip="Wait for the chat" />,
+		);
+		const button = screen.getByTestId('ai-chat-input-add-context');
+
+		rerender(<ChatInput {...props} />);
+
+		expect(screen.getByTestId('ai-chat-input-add-context')).toBe(button);
 	});
 
 	it('lets the user type but not send while sending is blocked', async () => {

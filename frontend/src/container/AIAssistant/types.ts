@@ -11,15 +11,20 @@
  *   • the UI mints a synthetic `id` before the server has assigned a `threadId`
  *   • client-only state (attachments, streaming aggregations) has no API form
  */
+import type { RefObject } from 'react';
 import type {
 	ApprovalEventDTO,
 	ClarificationEventDTO,
+	CreateThreadInputV2DTO,
 	ErrorCodeDTO,
 	FeedbackRatingDTO,
+	InputModeDTO,
+	ManualReferenceDTO,
 	MessageActionDTO,
 	MessageContextV2DTO,
 	MessageTimeContextDTO,
 	RetryActionDTO,
+	ThreadInputDTO,
 } from '@signozhq/noz-client';
 
 import type { SelectedContextItem } from './components/ChatInput/types';
@@ -65,6 +70,13 @@ export interface ThinkingBlock {
 	content: string;
 }
 
+export interface SteeringBlock {
+	type: 'steering';
+	inputId: string;
+	content: string;
+	mentions?: ManualReferenceDTO[];
+}
+
 export interface ToolCallBlock {
 	type: 'tool_call';
 	toolCallId: string;
@@ -80,7 +92,11 @@ export interface ToolCallBlock {
 	iconKey?: string | null;
 }
 
-export type MessageBlock = TextBlock | ThinkingBlock | ToolCallBlock;
+export type MessageBlock =
+	| TextBlock
+	| ThinkingBlock
+	| SteeringBlock
+	| ToolCallBlock;
 
 /**
  * UI shape for an assistant or user message. Differs from `MessageSummaryV2DTO`:
@@ -91,6 +107,7 @@ export type MessageBlock = TextBlock | ThinkingBlock | ToolCallBlock;
  */
 export interface Message {
 	id: string;
+	executionId?: string;
 	role: MessageRole;
 	content: string;
 	attachments?: MessageAttachment[];
@@ -130,6 +147,8 @@ export interface Message {
  */
 export interface Conversation {
 	id: string;
+	/** Keep the draft mounted when a new chat gets its server ID. */
+	composerId?: string;
 	/** Opaque thread ID assigned by the backend after first message. */
 	threadId?: string;
 	messages: Message[];
@@ -177,6 +196,7 @@ export interface StreamingToolCall {
  * them chronologically rather than grouping all tools above all text.
  */
 export type StreamingEventItem =
+	| ({ kind: 'steering' } & Omit<SteeringBlock, 'type'>)
 	| { kind: 'text'; content: string }
 	| { kind: 'thinking'; content: string }
 	| { kind: 'tool'; toolCall: StreamingToolCall };
@@ -190,6 +210,11 @@ export type StreamingEventItem =
  */
 export interface ConversationStreamState {
 	isStreaming: boolean;
+	executionId?: string;
+	inputStatusEventId?: number;
+	/** Saved reply to restore when the stream cannot replay its earlier events. */
+	replayCheckpoint?: Message;
+	nextExecutionId?: string;
 	streamingContent: string;
 	streamingStatus: string;
 	streamingEvents: StreamingEventItem[];
@@ -202,4 +227,65 @@ export interface ConversationStreamState {
 	startedAt: number | null;
 	/** The backend is summarizing earlier messages; the execution keeps running. */
 	isCompacting: boolean;
+}
+
+export type BuildMessageContext = (
+	mentions?: ManualReferenceDTO[],
+) => MessageContextV2DTO | undefined;
+
+/** A change to a thread's inputs; `send` starts a message that did not run. */
+export type ThreadInputAction =
+	| { action: 'create'; input: CreateThreadInputV2DTO }
+	| { action: 'edit'; input: ThreadInputDTO; content: string }
+	| { action: 'remove' | 'send'; input: ThreadInputDTO };
+
+export type UseSubmitThreadInputReturn = (
+	mode: InputModeDTO,
+	content: string,
+	mentions?: ManualReferenceDTO[],
+) => Promise<boolean>;
+
+export interface UseSubmitThreadInputArgs {
+	threadId?: string;
+	/** The run a new message waits behind; unset while nothing can be submitted. */
+	targetRun?: string;
+	buildContext: BuildMessageContext;
+	/** Threads with a save in flight. */
+	saving: RefObject<Set<string>>;
+	save: (change: ThreadInputAction) => Promise<boolean>;
+}
+
+export interface UseThreadInputsReturn {
+	items: ThreadInputDTO[];
+	/** False until the thread's first read lands, while `items` is empty. */
+	isLoaded: boolean;
+	/** The first read of an idle chat is on its way, so messages may be waiting. */
+	isChecking: boolean;
+	canSubmit: boolean;
+	isSaving: boolean;
+	error: string | null;
+	submit: UseSubmitThreadInputReturn;
+	edit: (input: ThreadInputDTO, content: string) => Promise<boolean>;
+	remove: (input: ThreadInputDTO) => Promise<boolean>;
+	send: (input: ThreadInputDTO) => Promise<boolean>;
+}
+
+/** A waiting message being edited in the composer. */
+export interface FollowUpEdit {
+	inputId: string;
+	text: string;
+	isSaving: boolean;
+	setText: (text: string) => void;
+	save: () => Promise<void>;
+	cancel: () => void;
+}
+
+export interface UseFollowUpEditReturn {
+	editing: FollowUpEdit | null;
+	start: (input: ThreadInputDTO) => void;
+}
+
+export interface UseSendFollowUpReturn {
+	sendFollowUp: (text: string) => Promise<boolean>;
+	disabledReason: string | null;
 }

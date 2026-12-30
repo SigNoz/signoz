@@ -15,6 +15,7 @@ import {
 	PAGE_DASHBOARD,
 	QUESTIONS,
 } from '../__story_mockdata__/aiAssistant';
+import { openPanelInterruptMenu } from '../__story_mockdata__/aiAssistantInterruptMenu.play';
 import {
 	dismissPage,
 	expandActivity,
@@ -102,9 +103,32 @@ export const StreamingSteps: Story = {
 	play: openLiveSteps,
 };
 
+/** A queued question and a received correction above the draft in the panel. */
 export const DraftWhileStreaming: Story = {
-	args: { agent: 'streaming', contents: BRIEF },
+	args: {
+		agent: 'streaming',
+		contents: BRIEF,
+		followUps: ['accepted', 'queued'],
+	},
 	play: typeDraft,
+};
+
+/** Six messages waiting in the panel: the newest three stacked, and a badge counting the rest. */
+export const LongQueue: Story = {
+	args: {
+		agent: 'streaming',
+		contents: BRIEF,
+		followUps: ['queued'],
+		queueLength: 6,
+	},
+	play: openPanel,
+};
+
+/** The Services page adds context automatically. The draft can still steer Noz. */
+export const InterruptMenu: Story = {
+	parameters: { signoz: { route: ROUTES.APPLICATION, layout: 'app' } },
+	args: { agent: 'streaming', contents: BRIEF },
+	play: openPanelInterruptMenu,
 };
 
 /** An unsent message and its picked resources, back after the panel was minimized and reopened from the strip. */

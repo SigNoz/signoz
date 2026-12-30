@@ -6,12 +6,18 @@ import logEvent from 'api/common/logEvent';
 
 import ChatInput from '../components/ChatInput';
 import ConversationSkeleton from '../components/ConversationSkeleton';
+import { LOADING_THREAD_TOOLTIP, STREAM_STOPPING } from '../constants';
+import { STATUS_LABELS } from '../components/ThreadInputs/constants';
+import ThreadInputs from '../components/ThreadInputs/ThreadInputs';
 import VirtualizedMessages from '../components/VirtualizedMessages';
 import { AIAssistantEvents } from '../events';
 import { useAIAssistantAnalyticsContext } from '../hooks/useAIAssistantAnalyticsContext';
 import { useSendMessage } from '../hooks/useSendMessage';
+import { useFollowUpEdit } from '../hooks/useFollowUpEdit';
+import { useThreadInputs } from '../hooks/useThreadInputs';
 import { useAIAssistantStore } from '../store/useAIAssistantStore';
 import { MessageAttachment } from '../types';
+import { getSendDisabledReason } from '../utils/getSendDisabledReason';
 import { useVariant } from '../VariantContext';
 
 import styles from './ConversationView.module.scss';
@@ -45,6 +51,12 @@ export default function ConversationView({
 	const isStreamingHere = useAIAssistantStore(
 		(s) => s.streams[conversationId]?.isStreaming ?? false,
 	);
+	const canInterrupt = useAIAssistantStore((s) => {
+		const stream = s.streams[conversationId];
+		return (
+			Boolean(stream?.executionId) && stream?.streamingStatus !== STREAM_STOPPING
+		);
+	});
 	const isLoadingThread = useAIAssistantStore((s) =>
 		s.loadingThreadIds.includes(conversationId),
 	);
@@ -70,6 +82,13 @@ export default function ConversationView({
 	}, [hasUnreadReply, conversationId, markReplyRead]);
 
 	const { page, dismiss, buildContext } = usePageContext();
+	const threadInputs = useThreadInputs(
+		conversationId,
+		isPlayingSnake,
+		buildContext,
+	);
+
+	const followUpEdit = useFollowUpEdit(conversationId, threadInputs);
 
 	const handleSend = useCallback(
 		(
@@ -119,23 +138,31 @@ export default function ConversationView({
 
 	const messages = conversation?.messages ?? [];
 	const showDisclaimer = messages.length > 0;
-	const inputDisabled = isPlayingSnake || isLoadingThread;
-	const sendDisabled =
-		isStreamingHere ||
-		Boolean(pendingApprovalHere) ||
-		Boolean(pendingClarificationHere);
-	let inputDisabledTooltip: string | undefined;
-	if (isPlayingSnake) {
-		inputDisabledTooltip = SNAKE_PLACEHOLDER;
-	} else if (isStreamingHere) {
-		inputDisabledTooltip = 'Wait for the response to finish';
-	} else if (isLoadingThread) {
-		inputDisabledTooltip = 'Wait for the conversation to load';
-	} else if (pendingApprovalHere) {
-		inputDisabledTooltip = 'Approve or reject the pending action first';
-	} else if (pendingClarificationHere) {
-		inputDisabledTooltip = 'Answer the pending question first';
-	}
+	const hasQueue = threadInputs.items.some(
+		({ status }) => STATUS_LABELS[status],
+	);
+	const inputDisabled = isPlayingSnake;
+	const sendDisabledReason = getSendDisabledReason({
+		isLoading: isLoadingThread || threadInputs.isChecking,
+		hasPendingApproval: Boolean(pendingApprovalHere),
+		hasPendingClarification: Boolean(pendingClarificationHere),
+		isSaving: threadInputs.isSaving,
+		isStreaming: isStreamingHere,
+		canQueue: threadInputs.canSubmit,
+	});
+	const sendDisabled = sendDisabledReason !== null;
+	const canSend = !inputDisabled && !sendDisabled;
+	const handleSuggestedPrompt = useCallback(
+		(text: string): void => {
+			if (canSend) {
+				handleSend(text);
+			}
+		},
+		[canSend, handleSend],
+	);
+	const inputDisabledTooltip = isPlayingSnake
+		? SNAKE_PLACEHOLDER
+		: (sendDisabledReason ?? undefined);
 
 	const conversationClass = cx(styles.conversation, {
 		[styles.fullPage]: isFullPage,
@@ -164,7 +191,7 @@ export default function ConversationView({
 						conversationId={conversationId}
 						onSend={handleSend}
 						disabled
-						disabledTooltip="Wait for the conversation to load"
+						disabledTooltip={LOADING_THREAD_TOOLTIP}
 						page={page}
 						onDismissPage={dismiss}
 					/>
@@ -180,8 +207,15 @@ export default function ConversationView({
 				conversationId={conversationId}
 				messages={messages}
 				isStreaming={isStreamingHere}
+				hasQueue={hasQueue}
 				onSnakeGameChange={handleSnakeGameChange}
-				onSendSuggestedPrompt={handleSend}
+				onSendSuggestedPrompt={handleSuggestedPrompt}
+			/>
+			<ThreadInputs
+				key={`inputs-${conversationId}`}
+				inputs={threadInputs}
+				edit={followUpEdit}
+				canSend={!isStreamingHere && canSend}
 			/>
 			{showDisclaimer && (
 				<div className={disclaimerClass} role="note" aria-live="polite">
@@ -190,18 +224,23 @@ export default function ConversationView({
 			)}
 			<div className={inputWrapperClass}>
 				<ChatInput
-					key={conversationId}
+					key={`composer-${conversation?.composerId ?? conversationId}`}
 					conversationId={conversationId}
 					onSend={handleSend}
-					onCancel={handleCancel}
+					onSubmitInput={threadInputs.submit}
+					onCancel={canInterrupt ? handleCancel : undefined}
 					disabled={inputDisabled}
 					sendDisabled={sendDisabled}
 					disabledTooltip={inputDisabledTooltip}
 					placeholder={isPlayingSnake ? SNAKE_PLACEHOLDER : undefined}
 					focusRequest={inputFocusRequest}
 					isStreaming={isStreamingHere}
+					canQueue={threadInputs.canSubmit}
+					edit={followUpEdit.editing}
 					streamStartedAt={streamStartedAt}
-					showNozPeek={messages.length === 0 && !isStreamingHere}
+					showNozPeek={
+						messages.length === 0 && !isStreamingHere && !threadInputs.items.length
+					}
 					page={page}
 					onDismissPage={dismiss}
 				/>
