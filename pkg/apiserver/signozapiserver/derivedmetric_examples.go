@@ -13,9 +13,9 @@ func createDerivedMetricExamples() []handler.OpenAPIExample {
 				"description": "Duration of checkout server spans, split by route and status code",
 				"unit":        "ns",
 				"signal":      "traces",
-				"filter":      map[string]any{"expression": "service.name = 'checkout' AND kind_string = 'Server'"},
-				"aggregation": map[string]any{"kind": "histogram", "spec": map[string]any{"attribute": "duration_nano"}},
-				"labels":      []any{"http.route", "http.status_code"},
+				"filter":      "resource['service.name'] = 'checkout' AND kind_string = 'Server'",
+				"aggregation": map[string]any{"kind": "histogram", "spec": map[string]any{"value": "duration_nano"}},
+				"labels":      map[string]any{"attributes": []any{"http.route", "http.status_code"}, "resource": []any{}},
 			},
 		},
 		{
@@ -25,24 +25,9 @@ func createDerivedMetricExamples() []handler.OpenAPIExample {
 			Value: map[string]any{
 				"name":        "signoz.derived.payments.failures",
 				"signal":      "logs",
-				"filter":      map[string]any{"expression": "service.name = 'payments' AND severity_text = 'ERROR' AND body CONTAINS 'payment failed'"},
+				"filter":      "resource['service.name'] = 'payments' AND severity_text = 'ERROR' AND lower(body) CONTAINS 'payment failed'",
 				"aggregation": map[string]any{"kind": "count", "spec": map[string]any{}},
-				"labels":      []any{"reason", "provider"},
-			},
-		},
-	}
-}
-
-func previewDerivedMetricExamples() []handler.OpenAPIExample {
-	return []handler.OpenAPIExample{
-		{
-			Name:        "traces",
-			Summary:     "Routes and status codes of checkout server spans",
-			Description: "Counts the route and status code combinations among checkout server spans over the last hour.",
-			Value: map[string]any{
-				"signal": "traces",
-				"filter": map[string]any{"expression": "service.name = 'checkout' AND kind_string = 'Server'"},
-				"labels": []any{"http.route", "http.status_code"},
+				"labels":      map[string]any{"attributes": []any{"reason", "provider"}, "resource": []any{}},
 			},
 		},
 	}

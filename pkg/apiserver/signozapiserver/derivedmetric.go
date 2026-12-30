@@ -12,41 +12,13 @@ import (
 )
 
 func (provider *provider) addDerivedMetricRoutes(router *mux.Router) error {
-	if err := router.Handle("/api/v2/derived_metrics/preview", handler.New(
-		provider.authzMiddleware.CheckResources(provider.derivedMetricHandler.Preview, authtypes.SigNozAdminRoleName),
-		handler.OpenAPIDef{
-			ID:                  "PreviewDerivedMetric",
-			Tags:                []string{"derivedmetrics"},
-			Summary:             "Preview derived metric label combinations",
-			Description:         "Counts the label combinations among the spans or log records the filter matched over the last hour: the number create compares with `maxCombinations`. Labels resolve as they do on create.",
-			Request:             new(derivedmetrictypes.PostablePreview),
-			RequestContentType:  "application/json",
-			RequestExamples:     previewDerivedMetricExamples(),
-			Response:            new(derivedmetrictypes.GettablePreview),
-			ResponseContentType: "application/json",
-			SuccessStatusCode:   http.StatusOK,
-			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotImplemented, http.StatusUnavailableForLegalReasons},
-			Deprecated:          false,
-			Stability:           handler.StabilityDevelopment,
-			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceMetaResourceDerivedMetric.Scope(coretypes.VerbCreate)}),
-		},
-		handler.WithResourceDefs(handler.BasicResourceDef{
-			Resource: coretypes.ResourceMetaResourceDerivedMetric,
-			Verb:     coretypes.VerbCreate,
-			Category: coretypes.ActionCategoryDataAccess,
-			Selector: coretypes.WildcardSelector,
-		}),
-	)).Methods(http.MethodPost).GetError(); err != nil {
-		return err
-	}
-
 	if err := router.Handle("/api/v2/derived_metrics", handler.New(
 		provider.authzMiddleware.CheckResources(provider.derivedMetricHandler.Create, authtypes.SigNozAdminRoleName),
 		handler.OpenAPIDef{
 			ID:                  "CreateDerivedMetric",
 			Tags:                []string{"derivedmetrics"},
 			Summary:             "Create derived metric",
-			Description:         "Creates a definition that makes collectors measure the matching spans or log records as a metric, and returns it. The name must start with `signoz.derived.` and must not belong to an existing metric or definition. A filter the translator cannot express, or labels above `maxCombinations` over the last hour, are refused.",
+			Description:         "Creates a definition that makes collectors measure the matching spans or log records as a metric, and returns it. The name must start with `signoz.derived.` and must not belong to an existing metric or definition. A filter or value that does not compile against the signal's fields is refused.",
 			Request:             new(derivedmetrictypes.PostableDefinition),
 			RequestContentType:  "application/json",
 			RequestExamples:     createDerivedMetricExamples(),

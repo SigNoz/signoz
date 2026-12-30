@@ -235,8 +235,8 @@ export const alertRulesMocks = defineStoryMocks({
 		),
 
 		rest.get(
-			'http://localhost/api/v2/users',
-			response.json(() => orgUsersResponse()),
+			'http://localhost/api/v3/users',
+			response.json((req) => orgUsersResponse(req.url.searchParams)),
 		),
 
 		rest.get('http://localhost/api/v2/rule_views', (_req, res, ctx) =>

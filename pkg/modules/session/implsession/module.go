@@ -140,7 +140,7 @@ func (module *module) CreatePasswordAuthNSession(ctx context.Context, authNProvi
 		return nil, err
 	}
 
-	return module.tokenizer.CreateToken(ctx, identity, map[string]string{})
+	return module.tokenizer.CreateToken(ctx, identity, map[string]string{}, nil)
 }
 
 func (module *module) CreateCallbackAuthNSession(ctx context.Context, authNProvider authtypes.AuthNProvider, values url.Values) (string, error) {
@@ -190,7 +190,7 @@ func (module *module) CreateCallbackAuthNSession(ctx context.Context, authNProvi
 		return "", errors.WithAdditionalf(err, "root user can only authenticate via password")
 	}
 
-	token, err := module.tokenizer.CreateToken(ctx, authtypes.NewPrincipalUserIdentity(newUser.ID, newUser.OrgID, newUser.Email, authtypes.IdentNProviderTokenizer), map[string]string{})
+	token, err := module.tokenizer.CreateToken(ctx, authtypes.NewPrincipalUserIdentity(newUser.ID, newUser.OrgID, newUser.Email, authtypes.IdentNProviderTokenizer), map[string]string{}, nil)
 	if err != nil {
 		return "", err
 	}
@@ -264,6 +264,11 @@ func (module *module) GetOAuthServerMetadata(context.Context) *authtypes.OAuthSe
 }
 
 func (module *module) CreateAuthRequest(ctx context.Context, request *authtypes.OAuthAuthorizeRequest) (*url.URL, error) {
+	redirectURI, err := authtypes.NewAuthClientRedirectURI(request.RedirectURI)
+	if err != nil {
+		return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "unknown client_id or redirect_uri")
+	}
+
 	clients, err := module.authClient.ListByClientID(ctx, request.ClientID)
 	if err != nil {
 		return nil, module.newOAuthServerError(ctx, err)
@@ -271,7 +276,7 @@ func (module *module) CreateAuthRequest(ctx context.Context, request *authtypes.
 
 	// Never redirect to a redirect URI that no enabled client lists.
 	clients = slices.DeleteFunc(clients, func(client *authtypes.AuthClient) bool {
-		return !client.Enabled || !client.HasRedirectURI(request.RedirectURI)
+		return !client.Enabled || !client.HasRedirectURI(redirectURI)
 	})
 	if len(clients) == 0 {
 		return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "unknown client_id or redirect_uri")
@@ -280,11 +285,11 @@ func (module *module) CreateAuthRequest(ctx context.Context, request *authtypes.
 	if !slices.ContainsFunc(clients, func(client *authtypes.AuthClient) bool {
 		return client.HasGrantType(authtypes.AuthClientGrantTypeAuthorizationCode)
 	}) {
-		return nil, authtypes.NewOAuthRedirectError(request.RedirectURI, request.State, authtypes.OAuthErrorCodeUnauthorizedClient, "client is not allowed the authorization_code grant")
+		return nil, authtypes.NewOAuthRedirectError(redirectURI.String(), request.State, authtypes.OAuthErrorCodeUnauthorizedClient, "client is not allowed the authorization_code grant")
 	}
 
 	// Auth requests are made before the user's org is known.
-	authRequest, err := authtypes.NewAuthRequest(request)
+	authRequest, err := authtypes.NewAuthRequest(request, redirectURI)
 	if err != nil {
 		return nil, err
 	}
@@ -313,7 +318,7 @@ func (module *module) CreateSessionByAuthCode(ctx context.Context, code string, 
 		return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidGrant, "invalid code")
 	}
 
-	if authCode.ClientID != clientID || authCode.RedirectURI != redirectURI {
+	if authCode.ClientID != clientID || authCode.RedirectURI.String() != redirectURI {
 		return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidGrant, "client_id or redirect_uri does not match the code")
 	}
 
@@ -328,6 +333,10 @@ func (module *module) CreateSessionByAuthCode(ctx context.Context, code string, 
 
 	if !client.Enabled {
 		return nil, authtypes.NewOAuthError(http.StatusUnauthorized, authtypes.OAuthErrorCodeInvalidClient, "client is disabled")
+	}
+
+	if !client.HasGrantType(authtypes.AuthClientGrantTypeAuthorizationCode) {
+		return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeUnauthorizedClient, "client is not allowed the authorization_code grant")
 	}
 
 	if !authCode.VerifyCodeVerifier(codeVerifier) {
@@ -347,7 +356,7 @@ func (module *module) CreateSessionByAuthCode(ctx context.Context, code string, 
 		return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidGrant, "user does not exist")
 	}
 
-	token, err := module.tokenizer.CreateToken(ctx, authtypes.NewPrincipalUserIdentity(user.ID, user.OrgID, user.Email, authtypes.IdentNProviderTokenizer), map[string]string{})
+	token, err := module.tokenizer.CreateToken(ctx, authtypes.NewPrincipalUserIdentity(user.ID, user.OrgID, user.Email, authtypes.IdentNProviderTokenizer), map[string]string{}, &client.ID)
 	if err != nil {
 		return nil, module.newOAuthServerError(ctx, err)
 	}
@@ -361,13 +370,27 @@ func (module *module) RotateSessionByRefreshToken(ctx context.Context, refreshTo
 		return nil, module.newOAuthServerError(ctx, err)
 	}
 
-	if !slices.ContainsFunc(clients, func(client *authtypes.AuthClient) bool {
-		return client.Enabled && client.HasGrantType(authtypes.AuthClientGrantTypeRefreshToken)
-	}) {
+	clients = slices.DeleteFunc(clients, func(client *authtypes.AuthClient) bool {
+		return !client.Enabled || !client.HasGrantType(authtypes.AuthClientGrantTypeRefreshToken)
+	})
+	if len(clients) == 0 {
 		return nil, authtypes.NewOAuthError(http.StatusUnauthorized, authtypes.OAuthErrorCodeInvalidClient, "unknown client or client is not allowed the refresh_token grant")
 	}
 
-	token, err := module.tokenizer.RotateTokenByRefreshToken(ctx, refreshToken)
+	token, err := module.tokenizer.GetTokenByRefreshToken(ctx, refreshToken)
+	if err != nil {
+		if errors.Ast(err, errors.TypeUnauthenticated) || errors.Ast(err, errors.TypeNotFound) {
+			return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidGrant, "invalid refresh_token")
+		}
+
+		return nil, module.newOAuthServerError(ctx, err)
+	}
+
+	if !token.IsIssuedToAny(clients) {
+		return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidGrant, "invalid refresh_token")
+	}
+
+	token, err = module.tokenizer.RotateTokenByRefreshToken(ctx, refreshToken)
 	if err != nil {
 		if errors.Ast(err, errors.TypeUnauthenticated) || errors.Ast(err, errors.TypeNotFound) {
 			return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidGrant, "invalid refresh_token")
@@ -379,19 +402,136 @@ func (module *module) RotateSessionByRefreshToken(ctx context.Context, refreshTo
 	return token, nil
 }
 
-func (module *module) RevokeSession(ctx context.Context, token string, tokenTypeHint string) error {
-	deletes := []func(context.Context, string) error{module.tokenizer.DeleteToken, module.tokenizer.DeleteTokenByRefreshToken}
-	if tokenTypeHint == authtypes.OAuthTokenTypeHintRefreshToken {
-		slices.Reverse(deletes)
+func (module *module) RevokeSession(ctx context.Context, token string, tokenTypeHint string, clientID string) error {
+	clients, err := module.authClient.ListByClientID(ctx, clientID)
+	if err != nil {
+		return module.newOAuthServerError(ctx, err)
 	}
 
-	for _, deleteToken := range deletes {
-		if err := deleteToken(ctx, token); err != nil && !errors.Ast(err, errors.TypeNotFound) {
+	clients = slices.DeleteFunc(clients, func(client *authtypes.AuthClient) bool { return !client.Enabled })
+	if len(clients) == 0 {
+		return authtypes.NewOAuthError(http.StatusUnauthorized, authtypes.OAuthErrorCodeInvalidClient, "unknown client")
+	}
+
+	revokers := []struct {
+		getToken    func(context.Context, string) (*authtypes.Token, error)
+		deleteToken func(context.Context, string) error
+	}{
+		{getToken: module.tokenizer.GetTokenByAccessToken, deleteToken: module.tokenizer.DeleteToken},
+		{getToken: module.tokenizer.GetTokenByRefreshToken, deleteToken: module.tokenizer.DeleteTokenByRefreshToken},
+	}
+	if tokenTypeHint == authtypes.OAuthTokenTypeHintRefreshToken {
+		slices.Reverse(revokers)
+	}
+
+	for _, revoker := range revokers {
+		existingToken, err := revoker.getToken(ctx, token)
+		if err != nil {
+			if errors.Ast(err, errors.TypeUnauthenticated) || errors.Ast(err, errors.TypeNotFound) {
+				continue
+			}
+
 			return module.newOAuthServerError(ctx, err)
 		}
+
+		if existingToken.AuthClientID == nil {
+			return nil
+		}
+
+		if !existingToken.IsIssuedToAny(clients) {
+			return authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "token was not issued to the client")
+		}
+
+		if err := revoker.deleteToken(ctx, token); err != nil && !errors.Ast(err, errors.TypeNotFound) {
+			return module.newOAuthServerError(ctx, err)
+		}
+
+		return nil
 	}
 
 	return nil
+}
+
+func (module *module) GetAuthRequest(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*authtypes.GettableAuthRequest, error) {
+	authRequest, client, err := module.getAuthRequestAndClient(ctx, orgID, id)
+	if err != nil {
+		return nil, err
+	}
+
+	return authtypes.NewGettableAuthRequest(authRequest, client), nil
+}
+
+func (module *module) CreateAuthCode(ctx context.Context, orgID valuer.UUID, userID valuer.UUID, id valuer.UUID) (*url.URL, error) {
+	_, client, err := module.getAuthRequestAndClient(ctx, orgID, id)
+	if err != nil {
+		return nil, err
+	}
+
+	// Approve at most once: a concurrent approval or denial misses here.
+	authRequest := new(authtypes.AuthRequest)
+	if err := module.cache.GetAndDelete(ctx, emptyOrgID, module.authRequestCacheKey(id), authRequest); err != nil {
+		if errors.Ast(err, errors.TypeNotFound) {
+			return nil, authtypes.ErrAuthRequestNotFound(id)
+		}
+
+		return nil, err
+	}
+
+	code, authCode := authtypes.NewAuthCode(orgID, userID, client, authRequest)
+	if err := module.cache.Set(ctx, emptyOrgID, module.authCodeCacheKey(code), authCode, authtypes.AuthCodeTTL); err != nil {
+		return nil, err
+	}
+
+	return authRequest.ApprovedRedirectURL(code)
+}
+
+func (module *module) DeleteAuthRequest(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*url.URL, error) {
+	if _, _, err := module.getAuthRequestAndClient(ctx, orgID, id); err != nil {
+		return nil, err
+	}
+
+	// Deny at most once: a concurrent approval or denial misses here.
+	authRequest := new(authtypes.AuthRequest)
+	if err := module.cache.GetAndDelete(ctx, emptyOrgID, module.authRequestCacheKey(id), authRequest); err != nil {
+		if errors.Ast(err, errors.TypeNotFound) {
+			return nil, authtypes.ErrAuthRequestNotFound(id)
+		}
+
+		return nil, err
+	}
+
+	return authRequest.DeniedRedirectURL()
+}
+
+// getAuthRequestAndClient answers not found unless the auth request is live and an enabled client of the org lists its redirect URI and the authorization_code grant.
+func (module *module) getAuthRequestAndClient(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*authtypes.AuthRequest, *authtypes.AuthClient, error) {
+	authRequest := new(authtypes.AuthRequest)
+	if err := module.cache.Get(ctx, emptyOrgID, module.authRequestCacheKey(id), authRequest); err != nil {
+		if errors.Ast(err, errors.TypeNotFound) {
+			return nil, nil, authtypes.ErrAuthRequestNotFound(id)
+		}
+
+		return nil, nil, err
+	}
+
+	if authRequest.IsExpired() {
+		return nil, nil, authtypes.ErrAuthRequestNotFound(id)
+	}
+
+	client, err := module.authClient.GetByOrgIDAndClientID(ctx, orgID, authRequest.ClientID)
+	if err != nil {
+		if errors.Ast(err, errors.TypeNotFound) {
+			return nil, nil, authtypes.ErrAuthRequestNotFound(id)
+		}
+
+		return nil, nil, err
+	}
+
+	if !client.Enabled || !client.HasRedirectURI(authRequest.RedirectURI) || !client.HasGrantType(authtypes.AuthClientGrantTypeAuthorizationCode) {
+		return nil, nil, authtypes.ErrAuthRequestNotFound(id)
+	}
+
+	return authRequest, client, nil
 }
 
 func (module *module) newOAuthServerError(ctx context.Context, err error) error {

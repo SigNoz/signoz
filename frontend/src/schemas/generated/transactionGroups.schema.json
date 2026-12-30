@@ -54,7 +54,7 @@
         "public-dashboard",
         "ingestion-key",
         "ingestion-limit",
-        "pipeline",
+        "log-pipeline",
         "user-preference",
         "org-preference",
         "quick-filter",
@@ -76,6 +76,8 @@
         "logs-field",
         "traces-field",
         "metrics-field",
+        "audit-logs-field",
+        "meter-metrics-field",
         "llm-pricing-rule",
         "derived-metric"
       ],

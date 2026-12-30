@@ -7,10 +7,7 @@ import (
 	openapi "github.com/swaggest/openapi-go"
 	"github.com/swaggest/openapi-go/openapi3"
 
-	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/flagger"
 	pkghandler "github.com/SigNoz/signoz/pkg/http/handler"
-	"github.com/SigNoz/signoz/pkg/http/render"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/types/coretypes"
 )
@@ -60,13 +57,6 @@ func (handler *oauthOpenAPIHandler) ServeOpenAPI(opCtx openapi.OperationContext)
 			openapi.WithHTTPStatus(statusCode),
 		)
 	}
-
-	// The feature gate answers before the handler and uses the house envelope.
-	opCtx.AddRespStructure(
-		render.ErrorResponse{Status: render.StatusError.String(), Error: &errors.JSON{}},
-		openapi.WithContentType("application/json"),
-		openapi.WithHTTPStatus(http.StatusNotFound),
-	)
 }
 
 func (handler *oauthOpenAPIHandler) addRequestExamples(contentOrReference openapi.ContentOrReference) {
@@ -97,12 +87,12 @@ func (handler *oauthOpenAPIHandler) ResourceDefs() []pkghandler.ResourceDef {
 
 func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 	serverMetadataHandler := &oauthOpenAPIHandler{
-		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.GetOAuthServerMetadata)),
+		handlerFunc: provider.authzMiddleware.OpenAccess(provider.sessionHandler.GetOAuthServerMetadata),
 		openAPIDef: pkghandler.OpenAPIDef{
 			ID:                  "GetOAuthServerMetadata",
 			Tags:                []string{"sessions"},
 			Summary:             "Get OAuth authorization server metadata",
-			Description:         "Returns the RFC 8414 authorization server metadata, built from global.external_url including its path prefix.",
+			Description:         "Returns the OAuth authorization server metadata (RFC 8414).",
 			Response:            new(authtypes.OAuthServerMetadata),
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusOK,
@@ -127,15 +117,15 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/oauth/authorize", &oauthOpenAPIHandler{
-		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.AuthorizeOAuth)),
+		handlerFunc: provider.authzMiddleware.OpenAccess(provider.sessionHandler.AuthorizeOAuth),
 		openAPIDef: pkghandler.OpenAPIDef{
 			ID:                "AuthorizeOAuth",
 			Tags:              []string{"sessions"},
 			Summary:           "Start the OAuth authorization code flow",
-			Description:       "Saves the authorization request and redirects to the consent page. An unknown client or redirect URI returns 400 without redirecting; any other invalid parameter redirects to the redirect URI with error, error_description and state (RFC 6749 §4.1.2.1).",
+			Description:       "Redirects the user to approve or deny the auth client's request for access. An unknown client or redirect URI returns 400 and a query over 8192 bytes returns 414, both without redirecting; any other invalid parameter redirects to the redirect URI with error, error_description and state (RFC 6749 §4.1.2.1).",
 			RequestQuery:      new(authtypes.OAuthAuthorizeRequest),
 			SuccessStatusCode: http.StatusFound,
-			ErrorStatusCodes:  []int{http.StatusBadRequest},
+			ErrorStatusCodes:  []int{http.StatusBadRequest, http.StatusRequestURITooLong},
 		},
 		resourceDef: pkghandler.BasicResourceDef{
 			Resource: coretypes.ResourceMetaResourceSession,
@@ -148,12 +138,12 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/oauth/token", &oauthOpenAPIHandler{
-		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.CreateOAuthToken)),
+		handlerFunc: provider.authzMiddleware.OpenAccess(provider.sessionHandler.CreateOAuthToken),
 		openAPIDef: pkghandler.OpenAPIDef{
 			ID:                 "CreateOAuthToken",
 			Tags:               []string{"sessions"},
 			Summary:            "Create an OAuth token",
-			Description:        "Issues a token for the authorization_code grant (with PKCE S256) or rotates one for the refresh_token grant. Responses are never cached.",
+			Description:        "Exchanges an auth code or a refresh token for a new access token and refresh token.",
 			Request:            new(authtypes.PostableOAuthToken),
 			RequestContentType: "application/x-www-form-urlencoded",
 			RequestExamples: []pkghandler.OpenAPIExample{
@@ -194,16 +184,16 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/oauth/revoke", &oauthOpenAPIHandler{
-		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.RevokeOAuthToken)),
+		handlerFunc: provider.authzMiddleware.OpenAccess(provider.sessionHandler.RevokeOAuthToken),
 		openAPIDef: pkghandler.OpenAPIDef{
 			ID:                 "RevokeOAuthToken",
 			Tags:               []string{"sessions"},
 			Summary:            "Revoke an OAuth token",
-			Description:        "Revokes an access or refresh token (RFC 7009). Responds 200 whether or not the token existed.",
+			Description:        "Revokes an access or refresh token (RFC 7009). Responds 200 when the token does not exist and 400 when it was issued to another client.",
 			Request:            new(authtypes.PostableOAuthRevocation),
 			RequestContentType: "application/x-www-form-urlencoded",
 			SuccessStatusCode:  http.StatusOK,
-			ErrorStatusCodes:   []int{http.StatusBadRequest},
+			ErrorStatusCodes:   []int{http.StatusBadRequest, http.StatusUnauthorized},
 		},
 		resourceDef: pkghandler.BasicResourceDef{
 			Resource: coretypes.ResourceMetaResourceSession,

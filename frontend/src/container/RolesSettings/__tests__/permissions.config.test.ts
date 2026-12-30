@@ -2,6 +2,7 @@ import {
 	getResourcePanel,
 	getResourceVerbs,
 	RESOURCE_ORDER,
+	supportsOnlySelected,
 } from '../permissions.config';
 
 describe('ingestion permissions in the roles editor', () => {
@@ -71,6 +72,48 @@ describe('deployment-host permissions in the roles editor', () => {
 	it('offers only list and update for deployment-host', () => {
 		expect([...getResourceVerbs('deployment-host')].sort()).toStrictEqual([
 			'list',
+			'update',
+		]);
+	});
+});
+
+describe('field permissions in the roles editor', () => {
+	it.each([
+		['logs-field', 'Log Fields'],
+		['traces-field', 'Trace Fields'],
+		['metrics-field', 'Metric Fields'],
+		['audit-logs-field', 'Audit Log Fields'],
+		['meter-metrics-field', 'Meter Metric Fields'],
+	] as const)('lists %s as %s', (resource, label) => {
+		expect(RESOURCE_ORDER).toContain(resource);
+		expect(getResourcePanel(resource).label).toBe(label);
+		expect(getResourceVerbs(resource)).toContain('read');
+	});
+
+	it.each([
+		'logs-field',
+		'traces-field',
+		'metrics-field',
+		'audit-logs-field',
+		'meter-metrics-field',
+	] as const)('does not offer only selected for %s', (resource) => {
+		expect(supportsOnlySelected(resource, 'read')).toBe(false);
+		expect(supportsOnlySelected(resource, 'update')).toBe(false);
+	});
+
+	it('still offers only selected for a resource with instances', () => {
+		expect(supportsOnlySelected('dashboard', 'read')).toBe(true);
+	});
+
+	it('offers only list, read and update for the audit and meter field kinds', () => {
+		expect([...getResourceVerbs('audit-logs-field')].sort()).toStrictEqual([
+			'list',
+			'read',
+			'update',
+		]);
+		expect([...getResourceVerbs('meter-metrics-field')].sort()).toStrictEqual([
+			'list',
+			'read',
 			'update',
 		]);
 	});

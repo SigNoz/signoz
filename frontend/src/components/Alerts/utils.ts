@@ -1,6 +1,6 @@
 import type { SortState } from 'components/TanStackTableView/types';
 
-import type { AlertWithLabels, FilterValue } from './types';
+import type { AlertWithLabels, FilterValue, LabelFilter } from './types';
 
 /**
  * Generic sort function for alert-like data
@@ -64,6 +64,26 @@ export function searchByLabels<T extends AlertWithLabels>(
 	});
 }
 
+/** Valid `key:value` filters, trimmed; keys that differ only by case are one group. */
+export function groupLabelFilters(filters: string[]): LabelFilter[] {
+	const validFilters = filters.filter((v) => v.split(':').length === 2);
+
+	// Group values by key - same key uses OR, different keys use AND
+	const filtersByKey = new Map<string, LabelFilter>();
+	validFilters.forEach((f) => {
+		const [key, value] = f.split(':');
+		const trimmedKey = key.trim();
+		const groupKey = trimmedKey.toLowerCase();
+		const existing = filtersByKey.get(groupKey) ?? {
+			key: trimmedKey,
+			values: [],
+		};
+		existing.values.push(value.trim());
+		filtersByKey.set(groupKey, existing);
+	});
+	return [...filtersByKey.values()];
+}
+
 /**
  * Filter alerts by label key:value pairs
  * Same key uses OR logic, different keys use AND logic
@@ -76,24 +96,13 @@ export function filterByLabels<T extends AlertWithLabels>(
 		return items;
 	}
 
-	const validFilters = selectedFilters
-		.map((e) => e.value)
-		.filter((v) => v.split(':').length === 2);
+	const labelFilters = groupLabelFilters(
+		selectedFilters.map((e) => e.value.toLowerCase()),
+	);
 
-	if (!validFilters.length) {
+	if (!labelFilters.length) {
 		return [];
 	}
-
-	// Group values by key - same key uses OR, different keys use AND
-	const filtersByKey = new Map<string, string[]>();
-	validFilters.forEach((f) => {
-		const [key, value] = f.split(':');
-		const trimmedKey = key.trim().toLowerCase();
-		const trimmedValue = value.trim().toLowerCase();
-		const existing = filtersByKey.get(trimmedKey) ?? [];
-		existing.push(trimmedValue);
-		filtersByKey.set(trimmedKey, existing);
-	});
 
 	return items.filter((item) => {
 		if (!item.labels) {
@@ -101,10 +110,10 @@ export function filterByLabels<T extends AlertWithLabels>(
 		}
 
 		// All keys must match (AND), any value per key can match (OR)
-		return Array.from(filtersByKey.entries()).every(([filterKey, values]) => {
+		return labelFilters.every(({ key, values }) => {
 			// Case-insensitive key lookup
 			const matchingKey = Object.keys(item.labels ?? {}).find(
-				(k) => k.toLowerCase() === filterKey,
+				(k) => k.toLowerCase() === key,
 			);
 			if (!matchingKey) {
 				return false;

@@ -234,7 +234,7 @@ func (handler *handler) CreateServiceAccountRole(rw http.ResponseWriter, r *http
 	}
 
 	req := new(serviceaccounttypes.PostableServiceAccountRole)
-	if err := binding.JSON.BindBody(r.Body, req); err != nil {
+	if err := binding.JSONV2.BindBody(r.Body, req); err != nil {
 		render.Error(rw, err)
 		return
 	}

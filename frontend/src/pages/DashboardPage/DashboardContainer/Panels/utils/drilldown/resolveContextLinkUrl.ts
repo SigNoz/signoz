@@ -1,36 +1,26 @@
 import { resolveTexts } from 'hooks/dashboard/useContextVariables';
-
-// A literal `%` (e.g. `?name=95%`) isn't valid percent-encoding — fall back to the raw string.
-function safeDecodeURIComponent(value: string): string {
-	try {
-		return decodeURIComponent(value);
-	} catch {
-		return value;
-	}
-}
+import { parseContextLinkUrl } from 'utils/contextLinks/parseContextLinkUrl';
 
 /**
  * Resolves `{{var}}` tokens in a context-link URL. V2-local rather than the shared V1
- * `processContextLinks`, which throws on a literal `%` and drops the whole URL to its template.
+ * `processContextLinks`, which drops repeated params.
  */
 export function resolveContextLinkUrl(
 	url: string,
 	processedVariables: Record<string, string>,
 ): string {
-	const [baseUrl, queryString] = url.split('?');
+	const { baseUrl, params } = parseContextLinkUrl(url);
 	const resolvedBase = resolveTexts({ texts: [baseUrl], processedVariables })
 		.fullTexts[0];
 
-	if (!queryString) {
+	if (params.length === 0) {
 		return resolvedBase;
 	}
 
-	const resolvedQuery = Array.from(new URLSearchParams(queryString).entries())
+	const resolvedQuery = params
 		.map(([key, value]) => {
-			// Decode twice for double-encoded values; safe so a bad `%` doesn't abort.
-			const decoded = safeDecodeURIComponent(safeDecodeURIComponent(value));
 			const resolvedValue = resolveTexts({
-				texts: [decoded],
+				texts: [value],
 				processedVariables,
 			}).fullTexts[0];
 			return `${encodeURIComponent(key)}=${encodeURIComponent(resolvedValue)}`;

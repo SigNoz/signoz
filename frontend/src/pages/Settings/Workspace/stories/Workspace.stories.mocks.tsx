@@ -12,8 +12,9 @@ import {
 import { buildLicenseReadPermission } from 'lib/authz/hooks/useAuthZ/permissions/license.permissions';
 import { rest } from 'msw';
 import type { TStatus } from 'types/api/settings/getRetention';
+import { componentPermission } from 'utils/permission';
 
-import { grantsAll } from '@/storybook/access/access';
+import { accessFor, grantsAll } from '@/storybook/access/access';
 import { choiceControl, toggleControl } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
 import type { MockResolver } from '@/storybook/msw/types';
@@ -34,8 +35,10 @@ import {
 	RETENTION_STATUSES,
 	tracesRetentionResponse,
 	DOMAIN_UPDATES,
+	HOSTS_STATES,
 	WORKSPACE_URLS,
 	type DomainUpdate,
+	type HostsState,
 	type RetentionAccess,
 	type WorkspaceUrl,
 } from './__story_mockdata__/workspace';
@@ -71,6 +74,13 @@ export const workspaceMocks = defineStoryMocks({
 				'Whether a custom subdomain is set. Cloud only, and only with list on deployment-host: self-hosted has no domain card.',
 			options: WORKSPACE_URLS,
 			value: 'custom',
+		}),
+		hosts: choiceControl<HostsState>('Workspace hosts', {
+			group: DOMAIN,
+			description:
+				'How the hosts request behind the domain card answers. `loading` never answers, so the card stays on its skeleton. Cloud only.',
+			options: HOSTS_STATES,
+			value: 'loaded',
 		}),
 		domainUpdate: choiceControl<DomainUpdate>('Domain update', {
 			group: DOMAIN,
@@ -117,7 +127,9 @@ export const workspaceMocks = defineStoryMocks({
 			// The domain card is the shell of the page rather than its data, so it keeps
 			// answering while the retention endpoints hang or fail.
 			rest.get('http://localhost/api/v2/zeus/hosts', (_req, res, ctx) =>
-				res(ctx.status(200), ctx.json(hostsResponse(values.workspaceUrl))),
+				values.hosts === 'loading'
+					? res(ctx.delay('infinite'))
+					: res(ctx.status(200), ctx.json(hostsResponse(values.workspaceUrl))),
 			),
 
 			rest.put('http://localhost/api/v2/zeus/hosts', (_req, res, ctx) => {
@@ -150,9 +162,13 @@ export type WorkspaceArgs = PageStoryArgs<typeof workspaceMocks>;
 export const showsDomainCard = (args: WorkspaceArgs): boolean =>
 	isCloudShell(args) && grantsAll(args, DeploymentHostListPermission);
 
+/** The card's menu and edit button wait for the hosts request; until then it is a skeleton. */
+export const showsDomainActions = (args: WorkspaceArgs): boolean =>
+	showsDomainCard(args) && args.hosts !== 'loading';
+
 /** "Edit workspace link" is enabled only with update on deployment-host as well. */
 export const canEditDomain = (args: WorkspaceArgs): boolean =>
-	showsDomainCard(args) && grantsAll(args, DeploymentHostUpdatePermission);
+	showsDomainActions(args) && grantsAll(args, DeploymentHostUpdatePermission);
 
 /** Contact Support, which the edit modal offers after a 409, needs the chat support flag. */
 export const offersContactSupport = (args: WorkspaceArgs): boolean =>
@@ -169,3 +185,22 @@ export const showsLicenseKey = (args: WorkspaceArgs): boolean => {
 
 	return !!license && grantsAll(args, buildLicenseReadPermission(license.id));
 };
+
+/**
+ * Save opens the confirm dialog only on self-hosted, for the legacy admin role,
+ * once retention has loaded and no change is still pending.
+ */
+export const canSaveRetention = (args: WorkspaceArgs): boolean =>
+	!isCloudShell(args) &&
+	args.dataState === 'loaded' &&
+	args.retentionAccess === 'granted' &&
+	args.retentionStatus !== 'pending' &&
+	componentPermission.set_retention_period.includes(
+		accessFor(args.access, args.permissions, args.revoked).legacyRole,
+	);
+
+/** The period unit pickers are disabled on cloud, so only self-hosted opens one. */
+export const canPickRetentionUnit = (args: WorkspaceArgs): boolean =>
+	!isCloudShell(args) &&
+	args.dataState === 'loaded' &&
+	args.retentionAccess === 'granted';
