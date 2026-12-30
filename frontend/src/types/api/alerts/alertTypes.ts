@@ -66,6 +66,7 @@ export interface PostableAlertRuleV2 {
 			alertStates?: string[];
 		};
 		usePolicy?: boolean;
+		notificationBody?: string;
 	};
 	state?: string;
 	disabled?: boolean;
