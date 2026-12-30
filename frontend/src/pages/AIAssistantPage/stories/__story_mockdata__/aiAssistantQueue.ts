@@ -39,8 +39,10 @@ export interface QueueServer {
 	start: (input: ThreadInputDTO) => string;
 	/** The oldest queued message runs once nothing else does. */
 	startNext: () => void;
-	/** Ends the current reply the way Interrupt does. */
+	/** Ends the current reply the way Interrupt does: the waiting messages go on hold. */
 	stop: () => void;
+	/** A new message on an idle thread releases the held ones, which run first. */
+	resume: () => void;
 	/** Saves the reply of a run; null when that run is no longer the current one. */
 	finish: (executionId: string) => Turn | null;
 }
@@ -51,6 +53,12 @@ export const createQueueServer = (
 	runningExecutionId: string | null,
 ): QueueServer => {
 	const asked = new Map<string, string>();
+	const moveQueue = (from: InputStatusDTO, to: InputStatusDTO): void =>
+		server.items.forEach((input, id) => {
+			if (input.mode === InputModeDTO.queue && input.status === from) {
+				server.items.set(id, { ...input, status: to });
+			}
+		});
 	const server: QueueServer = {
 		items: new Map(inputs.map((input) => [input.inputId, input])),
 		turns: [],
@@ -91,6 +99,10 @@ export const createQueueServer = (
 				);
 			}
 			server.activeExecutionId = null;
+			moveQueue(InputStatusDTO.queued, InputStatusDTO.held);
+		},
+		resume: () => {
+			moveQueue(InputStatusDTO.held, InputStatusDTO.queued);
 			server.startNext();
 		},
 		finish: (executionId) => {

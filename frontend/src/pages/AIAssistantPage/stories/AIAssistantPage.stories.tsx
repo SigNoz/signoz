@@ -169,8 +169,8 @@ export const QueueOpen: Story = {
 };
 
 /**
- * The queue running. A new message joins the back, Interrupt stops the reply, and
- * the waiting messages then run one at a time, first in first out.
+ * The queue running. A new message joins the back and Interrupt puts the queue on
+ * hold. The next message sent runs them all one at a time, first in first out.
  */
 export const QueueRuns: Story = {
 	args: {

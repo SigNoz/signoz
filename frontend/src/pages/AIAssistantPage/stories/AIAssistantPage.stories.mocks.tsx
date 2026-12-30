@@ -238,7 +238,8 @@ const inputHandlers = (
 			}),
 		),
 		...onBothBases('post', collection, async (req, res, ctx) => {
-			if (rejects(true)) {
+			// On an idle thread the oldest message starts, which frees a slot.
+			if (rejects(true) && server.activeExecutionId) {
 				return res(ctx.status(409), ctx.json({ error: { code } }));
 			}
 			const { inputId, executionId, mode, content, context } =
@@ -267,7 +268,7 @@ const inputHandlers = (
 			}
 			items.set(inputId, input);
 			if (mode === InputModeDTO.queue && !server.activeExecutionId) {
-				server.startNext();
+				server.resume();
 			}
 			return res(ctx.json(input));
 		}),
@@ -346,7 +347,7 @@ export const aiAssistantMocks = defineStoryMocks({
 		queueLength: countControl('Messages in the queue', {
 			group: AGENT,
 			description:
-				'How many messages wait while Follow-ups includes `queued`. Interrupt the reply and they run one by one, oldest first.',
+				'How many messages wait while Follow-ups includes `queued`. Interrupt puts them on hold; the next message you send runs them one by one, oldest first.',
 			value: 1,
 			max: MAX_QUEUED,
 		}),

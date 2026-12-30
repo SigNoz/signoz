@@ -17,6 +17,7 @@ import { queueReply } from './aiAssistantQueue';
 type Play = typeof typeDraft;
 const untilLoaded = { timeout: 15_000 };
 const EDIT_SUFFIX = ' and last week';
+const NEXT_QUESTION = 'What broke at 14:00?';
 
 /** Queues the draft; a full queue keeps it in the composer and says how to free space. */
 export const queueWhenFull: Play = async (context) => {
@@ -93,7 +94,7 @@ export const openQueue: Play = async ({ args }) => {
 	}, untilLoaded);
 };
 
-/** Adds the draft to the back of the queue, interrupts the reply, and watches every message run in order. */
+/** Queues the draft, interrupts the reply, then sends one more message and watches them all run in order. */
 export const runQueue: Play = async (context) => {
 	await typeDraft(context);
 	const { args } = context;
@@ -115,9 +116,23 @@ export const runQueue: Play = async (context) => {
 		await screen.findByTestId('ai-chat-input-interrupt', undefined, untilLoaded),
 	);
 
+	if (!waiting.length) {
+		return;
+	}
 	const thread = within(screen.getByTestId('ai-conversation-view'));
 	const queued = (): string =>
 		screen.queryByTestId('ai-thread-inputs')?.textContent ?? '';
+	await waitFor(async () => {
+		await expect(queued()).toContain('On hold');
+		for (const message of waiting) {
+			await expect(queued()).toContain(message);
+		}
+	}, untilLoaded);
+
+	const next = args.inputWrites === 'queue-full' ? DRAFT : NEXT_QUESTION;
+	await userEvent.clear(draft);
+	await userEvent.type(draft, `${next}{Enter}`);
+	waiting.push(next);
 	for (const [index, message] of waiting.entries()) {
 		await waitFor(async () => {
 			await expect(queued()).not.toContain(message);
