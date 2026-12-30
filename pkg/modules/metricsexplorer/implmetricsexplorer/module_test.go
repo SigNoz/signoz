@@ -49,7 +49,7 @@ const (
 
 	metadataUpdatedSQL         = "SELECT metric_name, argMax(description, created_at) AS description, argMax(type, created_at) AS type, argMax(unit, created_at) AS unit, argMax(temporality, created_at) AS temporality, argMax(is_monotonic, created_at) AS is_monotonic FROM signoz_metrics.distributed_updated_metadata WHERE metric_name IN (?) GROUP BY metric_name"
 	metadataTimeseriesSQL      = "SELECT metric_name, anyLast(description) AS description, anyLast(type) AS metric_type, argMax(unit, unix_milli) AS metric_unit, anyLast(temporality) AS temporality, argMax(is_monotonic, unix_milli) AS is_monotonic FROM signoz_metrics.distributed_time_series_v4 WHERE metric_name IN (?) GROUP BY metric_name"
-	metadataTimeseriesUnionSQL = "SELECT metric_name, argMax(description, (is_raw, unix_milli)) AS metric_description, argMax(type, (is_raw, unix_milli)) AS metric_type, argMax(unit, (is_raw, unix_milli)) AS metric_unit, argMax(temporality, (is_raw, unix_milli)) AS metric_temporality, argMax(is_monotonic, (is_raw, unix_milli)) AS metric_is_monotonic FROM ((SELECT metric_name, description, type, unit, temporality, is_monotonic, unix_milli, 1 AS is_raw FROM signoz_metrics.distributed_time_series_v4 WHERE metric_name IN (?)) UNION ALL (SELECT metric_name, description, type, unit, temporality, is_monotonic, unix_milli, 0 AS is_raw FROM signoz_metrics.distributed_time_series_v4_reduced WHERE metric_name IN (?))) AS __all_timeseries GROUP BY metric_name"
+	metadataTimeseriesUnionSQL = "SELECT metric_name, argMax(description, (is_raw, unix_milli)) AS metric_description, argMax(type, (is_raw, unix_milli)) AS metric_type, argMax(unit, (is_raw, unix_milli)) AS metric_unit, argMax(temporality, (is_raw, unix_milli)) AS metric_temporality, argMax(is_monotonic, (is_raw, unix_milli)) AS metric_is_monotonic FROM ((SELECT metric_name, description, type, unit, temporality, is_monotonic, unix_milli, 1 AS is_raw FROM signoz_metrics.distributed_time_series_v4 WHERE metric_name IN (?)) UNION ALL (SELECT metric_name, description, type, unit, temporality, is_monotonic, unix_milli, 1 AS is_raw FROM signoz_metrics.distributed_time_series_v4_buffer WHERE metric_name IN (?) AND is_reduced = false) UNION ALL (SELECT metric_name, description, type, unit, temporality, is_monotonic, unix_milli, 0 AS is_raw FROM signoz_metrics.distributed_time_series_v4_reduced WHERE metric_name IN (?))) AS __all_timeseries GROUP BY metric_name"
 )
 
 var testOrgID = valuer.GenerateUUID()
@@ -358,7 +358,7 @@ func TestGetMetricMetadataMulti(t *testing.T) {
 			metricName:       "system.cpu.time",
 			reductionEnabled: true,
 			expectSQL:        metadataTimeseriesUnionSQL,
-			argCount:         2,
+			argCount:         3,
 			rows:             metadataRows("system.cpu.time", "cpu seconds", "Sum", "s", "Delta", true),
 			want:             &metricsexplorertypes.MetricMetadata{Description: "cpu seconds", MetricType: metrictypes.SumType, MetricUnit: "s", Temporality: metrictypes.Delta, IsMonotonic: true},
 		},
@@ -367,7 +367,7 @@ func TestGetMetricMetadataMulti(t *testing.T) {
 			metricName:       "k8s.pod.cpu.usage",
 			reductionEnabled: true,
 			expectSQL:        metadataTimeseriesUnionSQL,
-			argCount:         2,
+			argCount:         3,
 		},
 	}
 

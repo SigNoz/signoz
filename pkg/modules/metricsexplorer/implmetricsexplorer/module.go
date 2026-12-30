@@ -743,6 +743,11 @@ func (m *module) fetchTimeseriesMetadata(ctx context.Context, orgID valuer.UUID,
 	if m.fl.BooleanOrEmpty(ctx, flagger.FeatureEnableMetricsReduction, featuretypes.NewFlaggerEvaluationContext(orgID)) {
 		rawSB.Select("metric_name", "description", "type", "unit", "temporality", "is_monotonic", "unix_milli", "1 AS is_raw")
 
+		bufferSB := sqlbuilder.NewSelectBuilder()
+		bufferSB.Select("metric_name", "description", "type", "unit", "temporality", "is_monotonic", "unix_milli", "1 AS is_raw")
+		bufferSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, metricstelemetryschema.TimeseriesV4BufferTableName))
+		bufferSB.Where(bufferSB.In("metric_name", args...), "is_reduced = false")
+
 		reducedSB := sqlbuilder.NewSelectBuilder()
 		reducedSB.Select("metric_name", "description", "type", "unit", "temporality", "is_monotonic", "unix_milli", "0 AS is_raw")
 		reducedSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, metricstelemetryschema.TimeseriesV4ReducedTableName))
@@ -757,7 +762,7 @@ func (m *module) fetchTimeseriesMetadata(ctx context.Context, orgID valuer.UUID,
 			"argMax(temporality, (is_raw, unix_milli)) AS metric_temporality",
 			"argMax(is_monotonic, (is_raw, unix_milli)) AS metric_is_monotonic",
 		)
-		sb.From(sb.BuilderAs(sqlbuilder.UnionAll(rawSB, reducedSB), "__all_timeseries"))
+		sb.From(sb.BuilderAs(sqlbuilder.UnionAll(rawSB, bufferSB, reducedSB), "__all_timeseries"))
 	} else {
 		rawSB.Select(
 			"metric_name",
