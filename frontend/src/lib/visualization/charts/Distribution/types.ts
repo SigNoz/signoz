@@ -1,3 +1,4 @@
+import type { Hit } from 'lib/uPlotV2/interaction/types';
 import type { VariableWidthBar } from 'lib/uPlotV2/paths/variableWidthBars';
 import type { HeatmapYAxis } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
 import type { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
@@ -22,6 +23,17 @@ export enum DistributionYScale {
 	Linear = 'linear',
 	Log = 'log',
 }
+
+export enum DistributionHitKind {
+	Bar = 'distribution-bar',
+}
+
+/** A bucket under the cursor. `series` is the nearest drawn group, null over an
+ *  empty bucket. */
+export type DistributionBarHit = Hit<
+	DistributionHitKind.Bar,
+	{ bucket: number; series: number | null }
+>;
 
 /** The bucket axis in x-scale space. The heatmap's row axis, laid sideways. */
 export type DistributionXAxis = HeatmapYAxis;
@@ -76,8 +88,6 @@ export interface PercentileMarkerHitArea {
 }
 
 export interface UseDistributionBarClickArgs {
-	xAxis: DistributionXAxis;
-	layout: DistributionBarsLayout;
 	drawn: DrawnGroups;
 	series: DistributionSeries[];
 	/** Each source series' colour, for a group picked out of Other. */

@@ -1,3 +1,4 @@
+import type { Hit } from '../../interaction/types';
 import type { QuadtreeRect } from '../../utils/quadtree';
 
 /** Diameters in CSS pixels. `min`/`max` bound the area scale when a size column is mapped. */
@@ -36,6 +37,15 @@ export interface ScatterHit extends QuadtreeRect {
 	seriesIndex: number;
 	dataIndex: number;
 }
+
+export enum ScatterHitKind {
+	Point = 'scatter-point',
+}
+
+export type ScatterPointHit = Hit<
+	ScatterHitKind.Point,
+	{ seriesIndex: number; dataIndex: number }
+>;
 
 export interface ScatterChannel {
 	label: string;

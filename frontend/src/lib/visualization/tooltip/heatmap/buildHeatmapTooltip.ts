@@ -4,10 +4,9 @@ import dayjs from 'dayjs';
 import {
 	createBucketValueFormatter,
 	formatRowLabel,
-	resolveColumnIndex,
-	resolveRowIndex,
 } from 'lib/uPlotV2/plugins/HeatmapPlugin/geometry';
 import {
+	HeatmapCell,
 	HeatmapSeries,
 	HeatmapYAxis,
 } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
@@ -58,42 +57,6 @@ export function formatShare(share: number): string {
 		return '<1%';
 	}
 	return `${Math.round(share * 100)}%`;
-}
-
-export interface HeatmapCell {
-	row: number;
-	column: number;
-	timestamp: number;
-	count: number | null;
-}
-
-/** The cell under the cursor, from its position: uPlot's `cursor.idx` snaps to
- *  the nearest timestamp, so half of every column would report its neighbour. */
-export function resolveHoveredCell(
-	uPlotInstance: uPlot,
-	yAxis: HeatmapYAxis,
-	step: number,
-): HeatmapCell | null {
-	const { left = -10, top = -10 } = uPlotInstance.cursor;
-	if (left < 0 || top < 0) {
-		return null;
-	}
-	const timestamps = uPlotInstance.data[0];
-	const column = resolveColumnIndex(
-		timestamps,
-		uPlotInstance.posToVal(left, 'x'),
-		step,
-	);
-	const row = resolveRowIndex(yAxis.edges, uPlotInstance.posToVal(top, 'y'));
-	if (column === null || row === null) {
-		return null;
-	}
-	return {
-		row,
-		column,
-		timestamp: timestamps[column],
-		count: uPlotInstance.data[row + 1]?.[column] ?? null,
-	};
 }
 
 /** The buckets either side of the hovered one, highest first, so a mode reads
@@ -170,6 +133,8 @@ export function buildContributionRows({
 
 export interface HeatmapTooltipArgs {
 	uPlotInstance: uPlot;
+	/** The hovered cell, as the heatmap hooks resolved it. */
+	cell: HeatmapCell;
 	yAxis: HeatmapYAxis;
 	/** Column width in seconds. */
 	step: number;
@@ -192,6 +157,7 @@ export interface HeatmapTooltipArgs {
  */
 export function buildHeatmapTooltip({
 	uPlotInstance,
+	cell,
 	yAxis,
 	step,
 	series,
@@ -203,8 +169,8 @@ export function buildHeatmapTooltip({
 	timezone,
 	hint,
 }: HeatmapTooltipArgs): TooltipModel | null {
-	const cell = resolveHoveredCell(uPlotInstance, yAxis, step);
-	if (!cell) {
+	const timestamp = uPlotInstance.data[0][cell.column];
+	if (timestamp == null) {
 		return null;
 	}
 	const visible = series.filter((entry) => visibleGroups.includes(entry.label));
@@ -219,7 +185,7 @@ export function buildHeatmapTooltip({
 					columns: ['Group', 'Contribution'],
 					rows: buildContributionRows({
 						series: visible,
-						timestamp: cell.timestamp,
+						timestamp,
 						row: cell.row,
 						color: groupColor,
 					}),
@@ -238,7 +204,7 @@ export function buildHeatmapTooltip({
 
 	return {
 		header: {
-			title: formatColumnRange({ start: cell.timestamp, step, timezone }),
+			title: formatColumnRange({ start: timestamp, step, timezone }),
 			subtitle: bucketLabel,
 			filter: isolated ? { label: isolated.label, color: groupColor } : undefined,
 		},

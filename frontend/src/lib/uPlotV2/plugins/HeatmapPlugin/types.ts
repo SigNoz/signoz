@@ -1,3 +1,4 @@
+import type { Hit } from '../../interaction/types';
 /** Row-height distribution of the bucket axis. */
 export enum HeatmapAxisScale {
 	/** Whichever of the three below the boundaries admit: log when they are all
@@ -79,3 +80,9 @@ export interface HeatmapCell {
 	column: number;
 	count: number | null;
 }
+
+export enum HeatmapHitKind {
+	Cell = 'heatmap-cell',
+}
+
+export type HeatmapCellHit = Hit<HeatmapHitKind.Cell, HeatmapCell>;

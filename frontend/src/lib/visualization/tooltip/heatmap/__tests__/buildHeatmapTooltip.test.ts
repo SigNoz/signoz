@@ -4,7 +4,6 @@ import {
 	HeatmapAxisScale,
 	HeatmapSeries,
 } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
-import type uPlot from 'uplot';
 
 import type { TooltipModel } from '../../types';
 
@@ -84,7 +83,6 @@ describe('buildHeatmapTooltip', () => {
 	const Y_AXIS = resolveHeatmapYAxis(BOUNDS, HeatmapAxisScale.Log);
 	const TIMESTAMPS = [1_700_000_000, 1_700_000_300];
 	const STEP = 300;
-	const PLOT_SIZE = 500;
 	const ROW_COUNT = BOUNDS.length + 1;
 	/** Row 2 is the 500ms–1s bucket. */
 	const HOVERED_ROW = 2;
@@ -110,33 +108,23 @@ describe('buildHeatmapTooltip', () => {
 	// Totals bottom-up: 10 / 269 / 455 / 92 / 2.
 	const ROW_TOTALS = [10, 269, 455, 92, 2];
 
-	function plot(cursor?: { left: number; top: number }): uPlot {
-		const xSpan = TIMESTAMPS[TIMESTAMPS.length - 1] + STEP - TIMESTAMPS[0];
-		const ySpan = Y_AXIS.max - Y_AXIS.min;
-		const rowMid =
-			(Y_AXIS.edges[HOVERED_ROW] + Y_AXIS.edges[HOVERED_ROW + 1]) / 2;
-		const top = PLOT_SIZE * (1 - (rowMid - Y_AXIS.min) / ySpan);
-		return createTestPlot({
-			data: [
-				TIMESTAMPS,
-				...Array.from({ length: ROW_COUNT }, (_, row) => [
-					ROW_TOTALS[row],
-					ROW_TOTALS[row],
-				]),
-			],
-			cursor: cursor ?? { left: PLOT_SIZE * 0.25, top },
-			posToVal: (pos: number, scaleKey: string): number =>
-				scaleKey === 'x'
-					? TIMESTAMPS[0] + (pos / PLOT_SIZE) * xSpan
-					: Y_AXIS.min + ((PLOT_SIZE - pos) / PLOT_SIZE) * ySpan,
-		});
-	}
+	const plot = createTestPlot({
+		data: [
+			TIMESTAMPS,
+			...Array.from({ length: ROW_COUNT }, (_, row) => [
+				ROW_TOTALS[row],
+				ROW_TOTALS[row],
+			]),
+		],
+	});
+	const CELL = { row: HOVERED_ROW, column: 0, count: ROW_TOTALS[HOVERED_ROW] };
 
 	const build = (
 		overrides: Partial<HeatmapTooltipArgs> = {},
 	): TooltipModel | null =>
 		buildHeatmapTooltip({
-			uPlotInstance: plot(),
+			uPlotInstance: plot,
+			cell: CELL,
 			yAxis: Y_AXIS,
 			step: STEP,
 			series: GROUPED,
@@ -156,7 +144,7 @@ describe('buildHeatmapTooltip', () => {
 		expect(model?.header?.subtitle).toBe('Traces · duration_nano');
 		expect(model?.summary).toStrictEqual({ label: '500 ms – 1 s', value: '455' });
 		expect(build()?.header?.subtitle).toBeUndefined();
-		expect(build({ uPlotInstance: plot({ left: -10, top: -10 }) })).toBeNull();
+		expect(build({ cell: { ...CELL, column: 5 } })).toBeNull();
 	});
 
 	it('breaks a cell summed across groups down by contribution, largest first, zeros included', () => {

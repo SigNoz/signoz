@@ -1,10 +1,9 @@
-import { StackMode } from 'lib/uPlotV2/config/types';
+import { resolveDistributionXAxis } from 'lib/visualization/charts/Distribution/layout';
 import {
-	resolveDistributionBars,
-	resolveDistributionXAxis,
-} from 'lib/visualization/charts/Distribution/layout';
+	type DistributionBarHit,
+	DistributionHitKind,
+} from 'lib/visualization/charts/Distribution/types';
 import { render, screen, userEvent, within } from 'tests/test-utils';
-import type uPlot from 'uplot';
 
 import DistributionTooltip from '../DistributionTooltip';
 
@@ -16,33 +15,25 @@ const counts = [
 	[1, 4, 2, 0],
 	[0, 6, 1, 1],
 ];
-const layout = resolveDistributionBars({
-	xAxis,
-	counts,
-	stack: StackMode.Normal,
-	isLogY: false,
-});
-
-/** Pixels are values: the cursor at (1.5, 2) is over the first group in (10, 20]. */
-function plotAt(left: number, top: number): uPlot {
-	const plot: Partial<uPlot> = {
-		cursor: { left, top },
-		posToVal: (position: number) => position,
+/** The chart resolved the cursor to `series` in `bucket`. */
+function barAt(bucket: number, series: number | null): DistributionBarHit {
+	return {
+		kind: DistributionHitKind.Bar,
+		key: `bar:${bucket}:${series ?? 'none'}`,
+		data: { bucket, series },
 	};
-	return plot as uPlot;
 }
 
 function renderTooltip(
-	uPlotInstance: uPlot,
+	hit: DistributionBarHit,
 	overrides: Partial<DistributionTooltipProps> = {},
 ): void {
 	render(
 		<DistributionTooltip
-			uPlotInstance={uPlotInstance}
+			hit={hit}
 			isPinned={false}
 			dismiss={jest.fn()}
 			xAxis={xAxis}
-			layout={layout}
 			labels={['{service.name="cart"}', '{service.name="checkout"}']}
 			colors={['#f00', '#0f0']}
 			counts={counts}
@@ -71,8 +62,8 @@ const withOther: Partial<DistributionTooltipProps> = {
 		},
 	],
 };
-/** In (10, 20], above cart's 4: over Other. */
-const overOther = (): uPlot => plotAt(1.5, 7);
+/** In (10, 20], over the second drawn group: Other. */
+const overOther = (): DistributionBarHit => barAt(1, 1);
 
 describe('DistributionTooltip', () => {
 	const listRows = (): string[] =>
@@ -81,7 +72,7 @@ describe('DistributionTooltip', () => {
 			.map((row) => row.textContent ?? '');
 
 	it('names the bucket under the cursor and its total', () => {
-		renderTooltip(plotAt(1.5, 2));
+		renderTooltip(barAt(1, 0));
 
 		expect(screen.getByTestId('chart-tooltip-summary-label')).toHaveTextContent(
 			'10 ms – 20 ms',
@@ -92,7 +83,7 @@ describe('DistributionTooltip', () => {
 	});
 
 	it('puts the hovered group above the list, which runs largest first, with full labels', () => {
-		renderTooltip(plotAt(1.5, 2));
+		renderTooltip(barAt(1, 0));
 
 		expect(screen.getByTestId('chart-tooltip-active')).toHaveTextContent(
 			'{service.name="cart"}4',
@@ -101,7 +92,7 @@ describe('DistributionTooltip', () => {
 	});
 
 	it('shows a single group only above the divider, as the time-series tooltip does', () => {
-		renderTooltip(plotAt(1.5, 2), {
+		renderTooltip(barAt(1, 0), {
 			labels: ['A'],
 			colors: ['#f00'],
 			counts: [counts[0]],
@@ -111,10 +102,13 @@ describe('DistributionTooltip', () => {
 		expect(screen.queryByTestId('chart-tooltip-rows')).not.toBeInTheDocument();
 	});
 
-	it('renders nothing off the plot', () => {
-		renderTooltip(plotAt(-1, -1));
+	it('names an empty bucket with no group above the divider', () => {
+		renderTooltip(barAt(3, null));
 
-		expect(screen.queryByTestId('distribution-tooltip')).not.toBeInTheDocument();
+		expect(screen.getByTestId('chart-tooltip-summary-value')).toHaveTextContent(
+			'1',
+		);
+		expect(screen.queryByTestId('chart-tooltip-active')).not.toBeInTheDocument();
 	});
 
 	it('lists the groups Other sums while Other is hovered', () => {

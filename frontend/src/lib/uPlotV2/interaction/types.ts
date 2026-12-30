@@ -19,6 +19,13 @@ export enum HitKind {
 	Series = 'series',
 }
 
+/** Resolvers are asked in descending priority; the first answer wins. */
+export enum HitPriority {
+	Overlay = 100,
+	Chart = 50,
+	Series = 0,
+}
+
 /** What is under the cursor, as the chart or an overlay describes it. */
 export interface Hit<K extends string = string, T = unknown> {
 	kind: K;
@@ -71,10 +78,8 @@ export interface InteractionState {
 	resolvers: HitResolver[];
 }
 
-/** Asked in descending priority; the first answer wins. */
 export interface HitResolver {
-	/** Overlays 100, a chart's own kinds 50, the series fallback 0. */
-	priority: number;
+	priority: HitPriority;
 	resolve: (
 		u: uPlot,
 		cursor: CursorSnapshot,
@@ -145,7 +150,8 @@ export interface InteractionPlugin {
 	hooks: InteractionHooks;
 	/** The cursor sync to set on the builder; absent when sync is off. */
 	cursorSync?: uPlot.Cursor.Sync;
-	/** Drops the series resolver. The plot's own destroy does not: a plot is
-	 *  destroyed and recreated when its data empties and refills. */
+	/** Drops the series resolver and the store subscription. The plot's own
+	 *  destroy does not: a plot is destroyed and recreated when its data empties
+	 *  and refills. */
 	dispose: () => void;
 }

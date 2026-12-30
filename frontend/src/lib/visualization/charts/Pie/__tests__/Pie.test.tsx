@@ -4,7 +4,14 @@ import { LegendItem } from 'lib/uPlotV2/config/types';
 
 import { PieChartProps, PieSlice } from 'lib/visualization/charts/types';
 import Pie from 'lib/visualization/charts/Pie/Pie';
-import { fireEvent, render, screen, userEvent, within } from 'tests/test-utils';
+import {
+	fireEvent,
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	within,
+} from 'tests/test-utils';
 
 jest.mock('hooks/useDimensions', () => ({
 	useResizeObserver: jest.fn().mockReturnValue({ width: 400, height: 300 }),
@@ -155,7 +162,7 @@ describe('Pie', () => {
 	});
 
 	it('hints at drill-down on a plain slice only when clickable', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const { unmount } = renderPie({ onSliceClick: mockSliceClick() });
 		await user.hover(arcGroups()[0]);
 		expect(screen.getByText('Click to drilldown')).toBeInTheDocument();
@@ -166,8 +173,67 @@ describe('Pie', () => {
 		expect(screen.queryByTestId('chart-tooltip-footer')).toBeNull();
 	});
 
+	it('keeps the hover tooltip when the data refreshes under the cursor', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const { rerender } = renderPie();
+		await user.hover(arcGroups()[0]);
+		expect(screen.getByTestId('pie-tooltip-body')).toBeInTheDocument();
+
+		rerender(
+			<Pie
+				data={DATA.map((slice) => ({ ...slice, value: slice.value + 1 }))}
+				isDarkMode={false}
+				data-testid="pie"
+			/>,
+		);
+
+		expect(screen.getByTestId('pie-tooltip-body')).toHaveTextContent('101');
+	});
+
+	it('shows each slice its own value when two share a label', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderPie({
+			data: [
+				{
+					label: 'api',
+					value: 100,
+					color: '#aa0000',
+					queryName: 'A',
+					labels: { service: 'api', env: 'prod' },
+				},
+				{
+					label: 'api',
+					value: 60,
+					color: '#00aa00',
+					queryName: 'A',
+					labels: { service: 'api', env: 'dev' },
+				},
+			],
+		});
+
+		await user.hover(arcGroups()[0]);
+		expect(screen.getByTestId('pie-tooltip-body')).toHaveTextContent('100');
+		await user.hover(arcGroups()[1]);
+		expect(screen.getByTestId('pie-tooltip-body')).toHaveTextContent('60');
+	});
+
+	it('shows each value column of one query its own value', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderPie({
+			data: [
+				{ label: 'p50', value: 100, color: '#aa0000', queryName: 'A', labels: {} },
+				{ label: 'p99', value: 60, color: '#00aa00', queryName: 'A', labels: {} },
+			],
+		});
+
+		await user.hover(arcGroups()[0]);
+		expect(screen.getByTestId('pie-tooltip-body')).toHaveTextContent('p50');
+		await user.hover(arcGroups()[1]);
+		expect(screen.getByTestId('pie-tooltip-body')).toHaveTextContent('p99');
+	});
+
 	it('does not re-render the legend while the tooltip follows the cursor', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderPie();
 		const [arc] = arcGroups();
 		await user.hover(arc);
@@ -199,7 +265,7 @@ describe('Pie', () => {
 
 		let user: ReturnType<typeof userEvent.setup>;
 		beforeEach(() => {
-			user = userEvent.setup();
+			user = userEvent.setup(NO_DELAY_USER_EVENT);
 		});
 
 		const hoverOther = async (testId = 'pie'): Promise<HTMLElement> => {
@@ -242,6 +308,37 @@ describe('Pie', () => {
 			const fills = [...arcs()].map((arc) => arc.getAttribute('fill'));
 			expect(fills[3]).toBe('#00aaaa');
 			expect(fills[fills.length - 1]).toMatch(/^rgba/);
+		});
+
+		it('tells a real series named Other from the grouped slice in the tooltip', async () => {
+			renderPie({
+				data: [
+					...GROUPED.slice(0, 3),
+					{ label: 'Other', value: 500, color: '#00aaaa' },
+					...members,
+				],
+			});
+			const drawn = arcGroups();
+			await user.hover(drawn[3]);
+			expect(screen.getByTestId('pie-tooltip-body')).not.toHaveTextContent(
+				'svc-0',
+			);
+
+			await user.hover(drawn[drawn.length - 1]);
+			expect(screen.getByTestId('pie-tooltip-body')).toHaveTextContent('svc-0');
+		});
+
+		it('pins the grouped slice drawn now after a refresh under the cursor', async () => {
+			const { rerender } = renderPie({ data: GROUPED });
+			const otherArc = await hoverOther();
+
+			rerender(<Pie data={[...GROUPED]} isDarkMode={false} data-testid="pie" />);
+			await user.click(otherArc);
+
+			expect(screen.getByTestId('pie-tooltip-body')).toHaveAttribute(
+				'data-pinned',
+				'true',
+			);
 		});
 
 		it('regroups Other from the series left showing', async () => {

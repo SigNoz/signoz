@@ -8,6 +8,8 @@ import { merge } from 'lodash-es';
 import noop from 'lodash-es/noop';
 import uPlot, { Cursor, Hooks, Options } from 'uplot';
 
+import type { HitResolver } from '../interaction/types';
+
 import {
 	DEFAULT_CURSOR_CONFIG,
 	DEFAULT_HOVER_PROXIMITY_VALUE,
@@ -74,6 +76,10 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 	private hooks: Hooks.Arrays = {};
 
 	private plugins: uPlot.Plugin[] = [];
+
+	private hitResolvers: HitResolver[] = [];
+
+	private hitResolverListeners = new Set<() => void>();
 
 	private padding: [number, number, number, number] | undefined;
 
@@ -215,6 +221,28 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 			if (idx !== -1) {
 				(this.hooks[type] as Hooks.Defs[T][]).splice(idx, 1);
 			}
+		};
+	}
+
+	/** What the chart knows is under the cursor, beyond the focused series. The
+	 *  tooltip registers these on its interaction store and follows later changes. */
+	addHitResolver(resolver: HitResolver): () => void {
+		this.hitResolvers = [...this.hitResolvers, resolver];
+		this.hitResolverListeners.forEach((listener) => listener());
+		return (): void => {
+			this.hitResolvers = this.hitResolvers.filter((r) => r !== resolver);
+			this.hitResolverListeners.forEach((listener) => listener());
+		};
+	}
+
+	getHitResolvers(): readonly HitResolver[] {
+		return this.hitResolvers;
+	}
+
+	onHitResolversChange(listener: () => void): () => void {
+		this.hitResolverListeners.add(listener);
+		return (): void => {
+			this.hitResolverListeners.delete(listener);
 		};
 	}
 
