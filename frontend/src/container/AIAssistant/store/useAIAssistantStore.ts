@@ -634,8 +634,15 @@ function finalizeStreamingMessage(
 		const conv = s.conversations[conversationId];
 		if (conv && streamingContent.trim()) {
 			const blocks = streamEventsToBlocks(streamingEvents);
+			const messageId = streamingMessageId ?? uuidv4();
+			if (
+				s.activeConversationId === conversationId &&
+				(s.isDrawerOpen || s.isModalOpen)
+			) {
+				s.liveReplyIds.push(messageId);
+			}
 			conv.messages.push({
-				id: streamingMessageId ?? uuidv4(),
+				id: messageId,
 				role: 'assistant',
 				content: streamingContent,
 				blocks: blocks.length > 0 ? blocks : undefined,
@@ -761,6 +768,9 @@ export interface AIAssistantStore {
 	/** Thread ids whose finished reply no open view has shown yet, oldest first; persisted. */
 	unreadReplyIds: string[];
 
+	/** Replies that finished in an open chat and may still auto-apply their filters; not persisted. */
+	liveReplyIds: string[];
+
 	/**
 	 * Persists answered state for interactive blocks (ai-question, ai-confirm)
 	 * so re-renders/remounts don't reset the answered UI.
@@ -787,6 +797,7 @@ export interface AIAssistantStore {
 	setActiveConversation: (id: string) => void;
 	clearConversation: (id: string) => void;
 	markReplyRead: (id: string) => void;
+	expireLiveReplies: () => void;
 	archiveConversation: (id: string) => void;
 	restoreConversation: (id: string) => void;
 	renameConversation: (id: string, title: string) => Promise<void>;
@@ -921,6 +932,7 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 			conversations: {},
 			streams: {},
 			unreadReplyIds: [],
+			liveReplyIds: [],
 			isLoadingThreads: false,
 			loadingThreadIds: [],
 			hasLoadedThreads: false,
@@ -1222,6 +1234,12 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 			markReplyRead: (id: string): void => {
 				set((state) => {
 					dropUnreadReply(state, id);
+				});
+			},
+
+			expireLiveReplies: (): void => {
+				set((state) => {
+					state.liveReplyIds = [];
 				});
 			},
 

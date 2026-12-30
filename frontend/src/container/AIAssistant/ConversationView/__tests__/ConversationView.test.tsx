@@ -12,8 +12,10 @@ import {
 import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
 import type { SendMessageOptions } from 'container/AIAssistant/types';
 import { VariantContext } from 'container/AIAssistant/VariantContext';
+import { navigate } from 'lib/router/navigation';
 import { rest, server } from 'mocks-server/server';
 import {
+	act,
 	NO_DELAY_USER_EVENT,
 	render,
 	screen,
@@ -96,8 +98,8 @@ function getComposer(): HTMLTextAreaElement {
 function renderView(
 	variant: 'panel' | 'page' | 'modal',
 	initialRoute = '/dashboard/dashboard-123',
-): void {
-	render(
+): { unmount: () => void } {
+	return render(
 		<VariantContext.Provider value={variant}>
 			<ConversationView conversationId={CONVERSATION_ID} />
 		</VariantContext.Provider>,
@@ -273,5 +275,35 @@ describe('ConversationView — Snake on the empty state', () => {
 		expect(getComposer()).toBeEnabled();
 		expect(getComposer()).toHaveAttribute('placeholder', 'Ask Noz…');
 		expect(getComposer()).toHaveFocus();
+	});
+});
+
+describe('ConversationView — live replies', () => {
+	// Virtuoso renders no rows in jsdom, like a reply below the fold.
+	it.each([
+		['the chat is closed', (unmount: () => void): void => unmount()],
+		['the page changes', (): void => navigate('/logs/logs-explorer')],
+	])('expire when %s before their chips mount', (_, leave) => {
+		useAIAssistantStore.setState({
+			conversations: {
+				[CONVERSATION_ID]: {
+					...EMPTY_CONVERSATIONS[CONVERSATION_ID],
+					messages: [
+						{ id: 'reply', role: 'assistant', content: 'Done', createdAt: 1 },
+					],
+				},
+			},
+			streams: {},
+			loadingThreadIds: [],
+		});
+		const { unmount } = renderView('panel');
+		act(() => {
+			useAIAssistantStore.setState({ liveReplyIds: ['reply'] });
+		});
+		expect(useAIAssistantStore.getState().liveReplyIds).toStrictEqual(['reply']);
+
+		act(() => leave(unmount));
+
+		expect(useAIAssistantStore.getState().liveReplyIds).toStrictEqual([]);
 	});
 });
