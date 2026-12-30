@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useTooltip, useTooltipInPortal } from '@visx/tooltip';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import cx from 'classnames';
 import { useResizeObserver } from 'hooks/useDimensions';
 import { LegendPosition } from 'lib/uPlotV2/components/types';
 
-import CountryTooltip from './components/CountryTooltip/CountryTooltip';
+import GeoMapTooltip from './components/GeoMapTooltip/GeoMapTooltip';
 import MapLegend from './components/MapLegend/MapLegend';
 import MapStatus from './components/MapStatus/MapStatus';
 import ZoomControls from './components/ZoomControls/ZoomControls';
 import { useGeoMapScales } from './hooks/useGeoMapScales';
 import { useGeoMapShapes } from './hooks/useGeoMapShapes';
+import { useGeoMapTooltip } from './hooks/useGeoMapTooltip';
 import { formatCoordinates } from './utils/coordinates';
 import { findShapeAt } from './utils/olFeatures';
 import { pointAsDatum } from './utils/scales';
@@ -38,27 +39,14 @@ export default function GeoMap({
 	colorKeys,
 	legendPosition = LegendPosition.BOTTOM,
 	isDarkMode,
-	onSelect,
-	renderTooltipFooter,
+	tooltipActions,
+	tooltipHint,
 }: GeoMapProps): JSX.Element {
 	const wrapperRef = useRef<HTMLDivElement>(null);
 	const mapAreaRef = useRef<HTMLDivElement>(null);
 	const canvasRef = useRef<HTMLDivElement>(null);
 	const { width, height } = useResizeObserver(mapAreaRef, 100);
 	const [palette, setPalette] = useState<OlPalette | null>(null);
-
-	const {
-		tooltipOpen,
-		tooltipLeft,
-		tooltipTop,
-		tooltipData,
-		showTooltip,
-		hideTooltip,
-	} = useTooltip<string>();
-	const { containerRef, TooltipInPortal } = useTooltipInPortal({
-		scroll: true,
-		detectBounds: true,
-	});
 
 	// On the points layer the scales colour and size points, keyed by point id.
 	const scaleData = useMemo(
@@ -87,22 +75,6 @@ export default function GeoMap({
 		}
 	}, [isDarkMode]);
 
-	const handleHover = useCallback(
-		(code: string | null, clientX: number, clientY: number): void => {
-			const rect = mapAreaRef.current?.getBoundingClientRect();
-			if (!code || !rect || !valueByCode.has(code)) {
-				hideTooltip();
-				return;
-			}
-			showTooltip({
-				tooltipData: code,
-				tooltipLeft: clientX - rect.left,
-				tooltipTop: clientY - rect.top,
-			});
-		},
-		[valueByCode, showTooltip, hideTooltip],
-	);
-
 	const pointById = useMemo(
 		() =>
 			new Map(
@@ -114,19 +86,23 @@ export default function GeoMap({
 		[layer, points],
 	);
 
-	const handleSelect = useCallback(
-		(code: string, clientX: number, clientY: number): void => {
-			const datum = valueByCode.get(code);
-			if (datum && onSelect) {
-				hideTooltip();
-				onSelect({ datum, point: pointById.get(code), clientX, clientY });
-			}
-		},
-		[valueByCode, pointById, onSelect, hideTooltip],
-	);
-
-	const hovered =
-		tooltipOpen && tooltipData ? valueByCode.get(tooltipData) : undefined;
+	const {
+		place: hovered,
+		pinned,
+		left: tooltipLeft,
+		top: tooltipTop,
+		handleHover,
+		handleSelect,
+		dismiss,
+		onPressInside,
+		containerRef,
+		TooltipInPortal,
+	} = useGeoMapTooltip({
+		mapAreaRef,
+		valueByCode,
+		pointById,
+		pinsOnClick: !!tooltipActions,
+	});
 	const hoveredPoint = hovered ? pointById.get(hovered.code) : undefined;
 	// A point without a label is named by the shape it falls in.
 	const hoveredPlace = useMemo(() => {
@@ -187,7 +163,7 @@ export default function GeoMap({
 			>
 				<div
 					ref={canvasRef}
-					className={styles.canvas}
+					className={cx(styles.canvas, { [styles.inert]: pinned })}
 					data-testid="geo-map-canvas"
 				/>
 				{status !== 'ready' && <MapStatus status={status} onRetry={retry} />}
@@ -204,28 +180,34 @@ export default function GeoMap({
 					<TooltipInPortal
 						left={tooltipLeft}
 						top={tooltipTop}
-						className={styles.tooltip}
+						className={cx(styles.tooltip, { [styles.pinned]: pinned })}
 						unstyled
 						applyPositionStyle
 					>
-						<CountryTooltip
-							datum={hovered}
-							name={
-								hoveredPoint
-									? hoveredPoint.label ||
-										hoveredPlace ||
-										formatCoordinates(hoveredPoint.lat, hoveredPoint.lon)
-									: (shapes?.nameOf(hovered.code) ?? hovered.code)
-							}
-							place={
-								hoveredPoint && formatCoordinates(hoveredPoint.lat, hoveredPoint.lon)
-							}
-							color={fillFor(hovered.code) ?? resolver.colorFor(hovered.value)}
-							formatValue={formatValue}
-							valueLabel={valueLabel}
-							sizeMetric={sizeMetric}
-							footer={renderTooltipFooter?.()}
-						/>
+						<div onPointerDownCapture={onPressInside}>
+							<GeoMapTooltip
+								datum={hovered}
+								name={
+									hoveredPoint
+										? hoveredPoint.label ||
+											hoveredPlace ||
+											formatCoordinates(hoveredPoint.lat, hoveredPoint.lon)
+										: (shapes?.nameOf(hovered.code) ?? hovered.code)
+								}
+								place={
+									hoveredPoint && formatCoordinates(hoveredPoint.lat, hoveredPoint.lon)
+								}
+								color={fillFor(hovered.code) ?? resolver.colorFor(hovered.value)}
+								formatValue={formatValue}
+								valueLabel={valueLabel}
+								sizeMetric={sizeMetric}
+								hint={tooltipHint}
+								isPinned={pinned !== null}
+								actions={
+									pinned && tooltipActions ? tooltipActions(pinned, dismiss) : undefined
+								}
+							/>
+						</div>
 					</TooltipInPortal>
 				)}
 			</div>

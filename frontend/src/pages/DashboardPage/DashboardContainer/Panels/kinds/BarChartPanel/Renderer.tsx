@@ -30,6 +30,7 @@ import { getPanelTimeRange } from '../../utils/getPanelTimeRange';
 import { sortSeriesByMeanDesc } from '../../utils/sortSeriesByMean';
 
 import { buildBarChartConfig } from './utils/buildConfig';
+import { useTooltipPinAnalytics } from '../../interactions/useTooltipPinAnalytics';
 
 function BarPanelRenderer({
 	panelId,
@@ -166,6 +167,8 @@ function BarPanelRenderer({
 		response: data.response,
 	});
 
+	const reportPinChange = useTooltipPinAnalytics(panelId, handlePinChange);
+
 	return (
 		<div
 			ref={graphRef}
@@ -198,7 +201,7 @@ function BarPanelRenderer({
 						}
 						tooltipHint={interactions ? DRILLDOWN_HINT : undefined}
 						tooltipActions={tooltipActions}
-						onPinChange={handlePinChange}
+						onPinChange={reportPinChange}
 					/>
 				)}
 		</div>

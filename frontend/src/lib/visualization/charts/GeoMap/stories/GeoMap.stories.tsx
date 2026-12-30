@@ -35,13 +35,10 @@ export const World: Story = {
 				'geo.country.iso_code',
 			),
 		);
-		await expect(screen.queryByTestId('geo-map-tooltip')).toBeNull();
+		// The card stays pinned, with the actions docked under it.
+		await expect(screen.getByTestId('geo-map-tooltip')).toBeInTheDocument();
 
-		const backdrop = document.querySelector<HTMLElement>(
-			'.context-menu-backdrop',
-		);
-		await expect(backdrop).not.toBeNull();
-		await userEvent.click(backdrop as HTMLElement);
+		await userEvent.keyboard('{Escape}');
 		await waitFor(() =>
 			expect(screen.queryByTestId('geo-map-drilldown-menu')).toBeNull(),
 		);
@@ -99,7 +96,7 @@ export const Bubbles: Story = {
 			).toHaveTextContent('Requests'),
 		);
 		await hoverUntilTooltip(canvasElement);
-		await expect(screen.getByTestId('geo-map-tooltip-size')).toHaveTextContent(
+		await expect(screen.getByTestId('geo-map-tooltip')).toHaveTextContent(
 			'Requests',
 		);
 	},

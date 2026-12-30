@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { CircleAlert, Compass } from '@signozhq/icons';
 import { Tooltip, TableColumnType as ColumnType } from 'antd';
 import Space from 'periscope/components/Space/Space';
-import { getYAxisFormattedValue } from 'components/Graph/yAxisConfig';
+import { getYAxisFormattedValue } from 'lib/visualization/format/valueFormat';
 import { Events } from 'constants/events';
 import { QueryTable } from 'container/QueryTable';
 import { getColumnUnit, RowData } from 'lib/query/createTableColumnsFromQuery';

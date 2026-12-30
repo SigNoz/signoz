@@ -8,7 +8,7 @@ import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { QueryData } from 'types/api/widgets/getQuery';
 
 import { drawStyles, lineInterpolations } from './constants';
-import { generateColor } from './generateColor';
+import { generateColor } from 'lib/uPlotV2/utils/generateColor';
 import getRenderer from './getRenderer';
 
 const paths = (

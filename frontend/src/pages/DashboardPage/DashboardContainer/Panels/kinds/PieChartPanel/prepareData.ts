@@ -1,7 +1,7 @@
 import { themeColors } from 'constants/theme';
 import type { PieSlice } from 'lib/visualization/charts/types';
 import getLabelName from 'lib/getLabelName';
-import { generateColor } from 'lib/uPlotLib/utils/generateColor';
+import { generateColor } from 'lib/uPlotV2/utils/generateColor';
 import type { PanelTable } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 
 export interface PreparePieDataArgs {

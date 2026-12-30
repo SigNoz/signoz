@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { useIsDarkMode } from 'hooks/useDarkMode';
-import { generateColor } from 'lib/uPlotLib/utils/generateColor';
+import { generateColor } from 'lib/uPlotV2/utils/generateColor';
 import { preparePieData } from 'pages/DashboardPage/DashboardContainer/Panels/kinds/PieChartPanel/prepareData';
 import { prepareScalarTables } from 'pages/DashboardPage/DashboardContainer/queryV5/prepareScalarTables';
 import { resolveSeriesLabelV5 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/resolveSeriesLabel';
@@ -15,7 +15,7 @@ import { useLegendSeries } from '../useLegendSeries';
 
 jest.mock('hooks/useDarkMode', () => ({ useIsDarkMode: jest.fn() }));
 jest.mock('lib/getLabelName', () => jest.fn(() => 'base'));
-jest.mock('lib/uPlotLib/utils/generateColor', () => ({
+jest.mock('lib/uPlotV2/utils/generateColor', () => ({
 	generateColor: jest.fn((label: string) => `color:${label}`),
 }));
 jest.mock('constants/theme', () => ({

@@ -31,7 +31,7 @@ jest.mock('providers/Timezone', () => ({
 	}),
 }));
 
-jest.mock('lib/visualization/hooks/useScrollWidgetIntoView', () => ({
+jest.mock('container/WidgetCard/Card/useScrollWidgetIntoView', () => ({
 	useScrollWidgetIntoView: jest.fn(),
 }));
 

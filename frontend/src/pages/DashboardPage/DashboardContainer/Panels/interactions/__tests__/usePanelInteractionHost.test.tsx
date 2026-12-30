@@ -1,4 +1,5 @@
 import {
+	act,
 	NO_DELAY_USER_EVENT,
 	render,
 	renderHook,
@@ -134,6 +135,21 @@ describe('usePanelInteractionHost', () => {
 		);
 
 		await user.click(screen.getByTestId('panel-actions'));
+		await waitFor(() =>
+			expect(screen.queryByTestId('panel-actions')).not.toBeInTheDocument(),
+		);
+	});
+
+	it('closes the menu when the page scrolls, since it would stay behind', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(<Host />);
+		await user.click(screen.getByTestId('open'));
+		await screen.findByTestId('panel-actions');
+
+		await act(async () => {
+			window.dispatchEvent(new Event('scroll'));
+		});
+
 		await waitFor(() =>
 			expect(screen.queryByTestId('panel-actions')).not.toBeInTheDocument(),
 		);

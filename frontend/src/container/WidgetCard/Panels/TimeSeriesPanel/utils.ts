@@ -3,7 +3,9 @@ import { Timezone } from 'components/CustomTimePicker/timezoneUtils';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { getLegend } from 'lib/dashboard/getQueryResults';
 import getLabelName from 'lib/getLabelName';
-import { OnClickPluginOpts } from 'lib/uPlotLib/plugins/onClickPlugin';
+import onClickPlugin, {
+	OnClickPluginOpts,
+} from 'lib/uPlotLib/plugins/onClickPlugin';
 import {
 	DrawStyle,
 	FillMode,
@@ -59,9 +61,7 @@ export const prepareUPlotConfig = ({
 		softMax: widget.softMax ?? undefined,
 		isLogScale: widget.isLogScale,
 		isDarkMode,
-		onClick,
 		onDragSelect,
-		apiResponse,
 		timezone,
 		panelMode,
 		panelType: PANEL_TYPES.TIME_SERIES,
@@ -69,6 +69,10 @@ export const prepareUPlotConfig = ({
 		maxTimeScale,
 		stepInterval: minStepInterval,
 	});
+
+	if (onClick) {
+		builder.addPlugin(onClickPlugin({ onClick, apiResponse }));
+	}
 
 	if (!(apiResponse && apiResponse.data.result)) {
 		// if no data, return the builder without adding any series

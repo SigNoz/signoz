@@ -1,7 +1,6 @@
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { ThresholdProps } from 'types/api/widgets/threshold';
 import { STEP_INTERVAL_MULTIPLIER } from 'lib/uPlotV2/constants';
-import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 import uPlot from 'uplot';
 
 import { PanelMode } from 'lib/visualization/panels/types';
@@ -21,11 +20,6 @@ jest.mock('lib/uPlotV2/utils', () => ({
 const calculateWidthBasedOnStepIntervalMock = jest.requireMock(
 	'lib/uPlotV2/utils',
 ).calculateWidthBasedOnStepInterval as jest.Mock;
-
-jest.mock('lib/uPlotLib/plugins/onClickPlugin', () => ({
-	__esModule: true,
-	default: jest.fn().mockReturnValue({ name: 'onClickPlugin' }),
-}));
 
 const createBaseConfigBuilderProps = (
 	overrides: Partial<
@@ -47,17 +41,8 @@ const createBaseConfigBuilderProps = (
 	...overrides,
 });
 
-const createApiResponse = (
-	overrides: Partial<MetricRangePayloadProps> = {},
-): MetricRangePayloadProps =>
-	({
-		data: { result: [], resultType: 'matrix', newResult: null },
-		...overrides,
-	}) as MetricRangePayloadProps;
-
 const baseProps = {
 	...createBaseConfigBuilderProps(),
-	apiResponse: createApiResponse(),
 	isDarkMode: true,
 	panelMode: PanelMode.DASHBOARD_VIEW,
 	panelType: PANEL_TYPES.TIME_SERIES,
@@ -142,41 +127,6 @@ describe('buildBaseConfig', () => {
 		const config = builder.getConfig();
 		expect(config.scales?.y).toBeDefined();
 		expect(config.scales?.y?.log).toBe(10);
-	});
-
-	it('adds onClick plugin when onClick is a function', () => {
-		const onClickPlugin = jest.requireMock(
-			'lib/uPlotLib/plugins/onClickPlugin',
-		).default;
-		const onClick = jest.fn();
-
-		buildBaseConfig({
-			...baseProps,
-			onClick,
-			apiResponse: createApiResponse(),
-		});
-
-		expect(onClickPlugin).toHaveBeenCalledWith({
-			onClick,
-			apiResponse: expect.any(Object),
-		});
-	});
-
-	it('does not add onClick plugin when onClick is not a function', () => {
-		const onClickPlugin = jest.requireMock(
-			'lib/uPlotLib/plugins/onClickPlugin',
-		).default;
-
-		const builder = buildBaseConfig({
-			...baseProps,
-		});
-
-		const config = builder.getConfig();
-		const plugins = config.plugins ?? [];
-		expect(
-			plugins.some((p) => (p as { name?: string }).name === 'onClickPlugin'),
-		).toBe(false);
-		expect(onClickPlugin).not.toHaveBeenCalled();
 	});
 
 	it('adds thresholds from widget', () => {

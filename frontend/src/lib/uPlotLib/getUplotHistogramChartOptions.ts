@@ -14,7 +14,7 @@ import uPlot from 'uplot';
 import onClickPlugin, { OnClickPluginOpts } from './plugins/onClickPlugin';
 import tooltipPlugin from './plugins/tooltipPlugin';
 import { drawStyles } from './utils/constants';
-import { generateColor } from './utils/generateColor';
+import { generateColor } from 'lib/uPlotV2/utils/generateColor';
 import getAxes from './utils/getAxes';
 
 // Extended uPlot interface with custom properties

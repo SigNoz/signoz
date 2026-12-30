@@ -1,6 +1,6 @@
 import type { TableProps } from 'antd';
 import type { DashboardtypesTableThresholdDTO } from 'api/generated/services/sigNoz.schemas';
-import type { PrecisionOption } from 'components/Graph/types';
+import type { PrecisionOption } from 'lib/visualization/format/precision';
 import type {
 	PanelTable,
 	PanelTableColumn,

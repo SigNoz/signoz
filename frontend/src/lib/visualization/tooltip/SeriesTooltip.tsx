@@ -1,6 +1,6 @@
 import { type ReactNode, useCallback, useMemo, useRef } from 'react';
 import type { Timezone } from 'components/CustomTimePicker/timezoneUtils';
-import type { PrecisionOption } from 'components/Graph/types';
+import type { PrecisionOption } from 'lib/visualization/format/precision';
 import type { TooltipRenderArgs } from 'lib/uPlotV2/components/types';
 import { useTimezone } from 'providers/Timezone';
 

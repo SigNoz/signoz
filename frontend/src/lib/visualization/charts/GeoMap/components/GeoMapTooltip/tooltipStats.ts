@@ -3,7 +3,6 @@ import { GeoMapDatum, GeoMapSizeMetric } from '../../types';
 export interface TooltipStat {
 	label: string;
 	value: string;
-	testId?: string;
 }
 
 /**
@@ -29,7 +28,6 @@ export function buildTooltipStats({
 			label: sizeMetric.label,
 			value:
 				size != null && Number.isFinite(size) ? sizeMetric.formatValue(size) : '—',
-			testId: 'geo-map-tooltip-size',
 		},
 	];
 }

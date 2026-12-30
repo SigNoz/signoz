@@ -4,7 +4,7 @@
 // color (deterministic per group name) plus a darkened variant used as the
 // light-mode foreground / fill. Reuses the shared djb2 `hashFn`.
 
-import { hashFn } from 'lib/uPlotLib/utils/generateColor';
+import { hashFn } from 'lib/uPlotV2/utils/generateColor';
 
 // 28 colors from the doc's "Updated Colour Palette" (Section 1), in doc order.
 // Hash output `% PALETTE.length` adjusts automatically if entries are added.

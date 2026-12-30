@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import logEvent from 'api/common/logEvent';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
-import { useScrollWidgetIntoView } from 'lib/visualization/hooks/useScrollWidgetIntoView';
+import { useScrollWidgetIntoView } from 'container/WidgetCard/Card/useScrollWidgetIntoView';
 import { populateMultipleResults } from 'lib/query/populateMultipleResults';
 import { CustomTimeType } from 'container/TopNav/DateTimeSelectionV2/types';
 import { useGetQueryRange } from 'hooks/queryBuilder/useGetQueryRange';

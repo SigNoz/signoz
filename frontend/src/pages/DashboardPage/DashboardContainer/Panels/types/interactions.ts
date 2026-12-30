@@ -1,4 +1,5 @@
 import type { SeriesPointSelectionDTO } from '@signozhq/noz-client';
+import type { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 
 import type { PanelKind } from './panelKind';
 
@@ -14,6 +15,9 @@ export interface PanelPin {
 
 /** Time charts report their pinned tooltip, then null once it's unpinned. */
 export type PinChange = (pin: PanelPin | null) => void;
+
+/** The chart's own report of a pin, before the panel reads its point. */
+export type ChartPinChange = (clickData: ChartClickData | null) => void;
 
 /**
  * Per-kind interaction props — each kind exposes only the gestures it supports.

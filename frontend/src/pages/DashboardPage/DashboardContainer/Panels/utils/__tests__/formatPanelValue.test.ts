@@ -1,4 +1,4 @@
-import { PrecisionOptionsEnum } from 'components/Graph/types';
+import { PrecisionOptionsEnum } from 'lib/visualization/format/precision';
 
 import { formatPanelValue } from '../formatPanelValue';
 

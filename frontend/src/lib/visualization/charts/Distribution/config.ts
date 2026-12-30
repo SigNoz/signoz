@@ -1,4 +1,4 @@
-import { PrecisionOption } from 'components/Graph/types';
+import { PrecisionOption } from 'lib/visualization/format/precision';
 import {
 	DistributionType,
 	DrawStyle,

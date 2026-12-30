@@ -1,5 +1,8 @@
-import { PrecisionOption, PrecisionOptionsEnum } from 'components/Graph/types';
-import { getYAxisFormattedValue } from 'components/Graph/yAxisConfig';
+import {
+	PrecisionOption,
+	PrecisionOptionsEnum,
+} from 'lib/visualization/format/precision';
+import { getYAxisFormattedValue } from 'lib/visualization/format/valueFormat';
 import { Y_AXIS_UNIT_NAMES } from 'components/YAxisUnitSelector/constants';
 import uPlot from 'uplot';
 

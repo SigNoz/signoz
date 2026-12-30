@@ -5,6 +5,7 @@ import {
 } from 'types/api/metrics/getQueryRange';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
+import onClickPlugin from 'lib/uPlotLib/plugins/onClickPlugin';
 import type { ExtendedSeries } from 'lib/uPlotV2/config/types';
 import { PanelMode } from 'lib/visualization/panels/types';
 import { prepareUPlotConfig } from 'container/WidgetCard/Panels/TimeSeriesPanel/utils';
@@ -37,6 +38,8 @@ const getLegendMock = jest.requireMock('lib/dashboard/getQueryResults')
 	.getLegend as jest.Mock;
 const getLabelNameMock = jest.requireMock('lib/getLabelName')
 	.default as jest.Mock;
+
+const onClickPluginMock = jest.mocked(onClickPlugin);
 
 const createApiResponse = (
 	result: MetricRangePayloadProps['data']['result'] = [],
@@ -146,6 +149,22 @@ describe('TimeSeriesPanel utils', () => {
 			timezone: defaultTimezone,
 			panelMode: PanelMode.DASHBOARD_VIEW,
 		};
+
+		it('adds the click plugin with the response it reads', () => {
+			const { plugins } = prepareUPlotConfig(baseParams).getConfig();
+
+			expect(onClickPluginMock).toHaveBeenCalledWith({
+				onClick: baseParams.onClick,
+				apiResponse: baseParams.apiResponse,
+			});
+			expect(plugins).toContainEqual({ name: 'onClickPlugin' });
+		});
+
+		it('leaves the click plugin out without onClick', () => {
+			prepareUPlotConfig({ ...baseParams, onClick: undefined });
+
+			expect(onClickPluginMock).not.toHaveBeenCalled();
+		});
 
 		it('adds no series when apiResponse has empty result', () => {
 			const builder = prepareUPlotConfig(baseParams);

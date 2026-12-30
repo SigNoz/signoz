@@ -9,7 +9,7 @@ import { useResizeObserver } from 'hooks/useDimensions';
 import { navigate } from 'lib/router/navigation';
 import heatmapPlugin from 'lib/uPlotLib/plugins/heatmapPlugin';
 import timelinePlugin from 'lib/uPlotLib/plugins/timelinePlugin';
-import { uPlotXAxisValuesFormat } from 'lib/uPlotLib/utils/constants';
+import { uPlotXAxisValuesFormat } from 'lib/uPlotV2/utils/axisValuesFormat';
 import { useTimezone } from 'providers/Timezone';
 import { UpdateTimeInterval } from 'store/actions';
 import { AlertRuleTimelineGraphResponse } from 'types/api/alerts/def';

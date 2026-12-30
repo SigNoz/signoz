@@ -4,7 +4,7 @@ import type {
 } from 'api/generated/services/sigNoz.schemas';
 import { themeColors } from 'constants/theme';
 import getLabelName from 'lib/getLabelName';
-import { generateColor } from 'lib/uPlotLib/utils/generateColor';
+import { generateColor } from 'lib/uPlotV2/utils/generateColor';
 import { resolveSeriesColor } from 'lib/visualization/charts/Distribution/colors';
 import { prepareDistributionData } from '../kinds/DistributionPanel/prepareData';
 import { preparePieData } from '../kinds/PieChartPanel/prepareData';

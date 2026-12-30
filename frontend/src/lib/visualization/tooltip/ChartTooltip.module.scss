@@ -58,9 +58,10 @@
 	}
 }
 
+// The same top inset as the rows, so a heading does not sit on the strip above.
 .caption,
 .columns {
-	padding: var(--spacing-2) var(--spacing-6);
+	padding: var(--spacing-4) var(--spacing-6) var(--spacing-2);
 }
 
 .filter {
@@ -146,6 +147,11 @@
 	min-height: 0;
 }
 
+// Stacked sections, such as a point's values over the labels naming it.
+.section + .section {
+	border-top: 1px solid var(--l3-border);
+}
+
 .active,
 .rows {
 	display: flex;
@@ -222,8 +228,12 @@
 	padding: 3px var(--spacing-3);
 	border-radius: var(--radius-2);
 	box-sizing: border-box;
-	opacity: 0.55;
 	color: var(--l2-foreground);
+}
+
+// Next to a hovered row the rest recede; a card with none keeps them full.
+.hasActive .row:not(.rowActive) {
+	opacity: 0.55;
 }
 
 // The hovered row's label, lifted from the series' colour toward white.

@@ -1,11 +1,8 @@
 import { useCallback } from 'react';
-import type { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 
-import type { PinChange } from '../types/interactions';
+import type { ChartPinChange, PinChange } from '../types/interactions';
 import { toSeriesPoint } from '../utils/seriesPoint';
-
-type ChartPinChange = (clickData: ChartClickData | null) => void;
 
 interface UsePanelPinChangeArgs {
 	onPinChange?: PinChange;

@@ -22,11 +22,6 @@ jest.mock('@sentry/react', () => ({
 	),
 }));
 
-jest.mock('pages/ErrorBoundaryFallback/ErrorBoundaryFallback', () => ({
-	__esModule: true,
-	default: (): JSX.Element => <div>Error Fallback</div>,
-}));
-
 interface MockUPlotInstance {
 	root: HTMLDivElement;
 	setData: jest.Mock;

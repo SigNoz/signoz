@@ -1,5 +1,5 @@
 import { themeColors } from 'constants/theme';
-import { generateColor } from 'lib/uPlotLib/utils/generateColor';
+import { generateColor } from 'lib/uPlotV2/utils/generateColor';
 import { toAlphaHex } from 'lib/uPlotV2/utils/fillOpacity';
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;

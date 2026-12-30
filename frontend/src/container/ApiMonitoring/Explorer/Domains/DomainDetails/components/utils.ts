@@ -4,7 +4,9 @@ import { PANEL_TYPES } from 'constants/queryBuilder';
 import { buildBaseConfig } from 'lib/visualization/panels/utils/baseConfigBuilder';
 import { getLegend } from 'lib/dashboard/getQueryResults';
 import getLabelName from 'lib/getLabelName';
-import { OnClickPluginOpts } from 'lib/uPlotLib/plugins/onClickPlugin';
+import onClickPlugin, {
+	OnClickPluginOpts,
+} from 'lib/uPlotLib/plugins/onClickPlugin';
 import { DrawStyle } from 'lib/uPlotV2/config/types';
 import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import { get } from 'lodash-es';
@@ -105,16 +107,18 @@ export const prepareStatusCodeBarChartsConfig = ({
 	const config = buildBaseConfig({
 		id: v4(),
 		yAxisUnit: yAxisUnit,
-		apiResponse,
 		isDarkMode,
 		onDragSelect,
 		timezone,
-		onClick,
 		minTimeScale,
 		maxTimeScale,
 		stepInterval: minStepInterval,
 		panelType: PANEL_TYPES.BAR,
 	});
+
+	if (onClick) {
+		config.addPlugin(onClickPlugin({ onClick, apiResponse }));
+	}
 
 	const seriesList: QueryData[] = apiResponse?.data?.result || [];
 	seriesList.forEach((series) => {

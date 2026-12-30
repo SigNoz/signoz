@@ -22,9 +22,7 @@ describe('buildTooltipStats', () => {
 	it('shows the size metric in its own unit', () => {
 		expect(
 			buildTooltipStats({ datum: datum({ size: 1200 }), sizeMetric }),
-		).toStrictEqual([
-			{ label: 'Requests', value: '1200 req', testId: 'geo-map-tooltip-size' },
-		]);
+		).toStrictEqual([{ label: 'Requests', value: '1200 req' }]);
 	});
 
 	it('shows a dash for a location without a size', () => {

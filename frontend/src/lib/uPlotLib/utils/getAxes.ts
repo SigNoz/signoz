@@ -1,9 +1,9 @@
 // @ts-nocheck
-import { PrecisionOption } from 'components/Graph/types';
-import { getToolTipValue } from 'components/Graph/yAxisConfig';
+import { PrecisionOption } from 'lib/visualization/format/precision';
+import { getToolTipValue } from 'lib/visualization/format/valueFormat';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 
-import { uPlotXAxisValuesFormat } from './constants';
+import { uPlotXAxisValuesFormat } from 'lib/uPlotV2/utils/axisValuesFormat';
 import getGridColor from './getGridColor';
 
 const PANEL_TYPES_WITH_X_AXIS_DATETIME_FORMAT = [

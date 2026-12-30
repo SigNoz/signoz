@@ -83,16 +83,27 @@ function PiePanelRenderer({
 		[panelId, builderQueries, data.requestPayload],
 	);
 
+	// A slice with no actions, such as a formula's, takes no click.
+	const hasActions = useCallback(
+		(slice: PieSlice): boolean =>
+			!!interactions && resolveSliceContext(slice) !== null,
+		[interactions, resolveSliceContext],
+	);
+	const hasSliceActions = useMemo(
+		() => slices.some(hasActions),
+		[slices, hasActions],
+	);
 	// A slice click docks the actions under the pinned tooltip; a member picked out of
 	// Other, from that tooltip's rows, opens them in a menu instead.
 	const tooltipActions = useMemo(
 		() =>
-			interactions &&
-			((slice: PieSlice, dismiss: () => void): ReactNode => {
-				const context = resolveSliceContext(slice);
-				return context && interactions.renderActions(context, dismiss);
-			}),
-		[interactions, resolveSliceContext],
+			hasSliceActions
+				? (slice: PieSlice, dismiss: () => void): ReactNode => {
+						const context = resolveSliceContext(slice);
+						return context && interactions?.renderActions(context, dismiss);
+					}
+				: undefined,
+		[hasSliceActions, interactions, resolveSliceContext],
 	);
 	const handleMemberClick = useCallback(
 		(slice: PieSlice, coordinates: { x: number; y: number }): void => {
@@ -116,7 +127,8 @@ function PiePanelRenderer({
 					isDarkMode={isDarkMode}
 					position={legendPosition}
 					id={panelId}
-					onSliceClick={interactions ? handleMemberClick : undefined}
+					onSliceClick={hasSliceActions ? handleMemberClick : undefined}
+					hasActions={hasActions}
 					tooltipActions={tooltipActions}
 					data-testid="pie-chart"
 				/>

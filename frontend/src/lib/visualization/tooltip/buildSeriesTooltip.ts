@@ -32,10 +32,14 @@ export function buildSeriesTooltip({
 			? null
 			: (rows.find((row) => row.seriesIndex === activeSeriesIndex) ?? null);
 
-	const cursorIdx = uPlotInstance.cursor.idx;
+	// On a gappy series the row reads its own nearest point, not the cursor's.
+	const headerIdx =
+		(active && activeSeriesIndex != null
+			? rowArgs.dataIndexes[activeSeriesIndex]
+			: null) ?? uPlotInstance.cursor.idx;
 	const tooltipWindow =
-		showHeader && cursorIdx != null && uPlotInstance.data[0]
-			? resolveTooltipWindow(uPlotInstance.data[0], cursorIdx)
+		showHeader && headerIdx != null && uPlotInstance.data[0]
+			? resolveTooltipWindow(uPlotInstance.data[0], headerIdx)
 			: null;
 	const header = tooltipWindow
 		? {

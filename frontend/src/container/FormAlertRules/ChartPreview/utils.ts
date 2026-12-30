@@ -17,7 +17,6 @@ import {
 import { TFunction } from 'i18next';
 import { getLegend } from 'lib/dashboard/getQueryResults';
 import getLabelName from 'lib/getLabelName';
-import { OnClickPluginOpts } from 'lib/uPlotLib/plugins/onClickPlugin';
 import {
 	DrawStyle,
 	FillMode,
@@ -177,7 +176,6 @@ export interface BuildAlertChartConfigParams {
 	minTimeScale?: number;
 	maxTimeScale?: number;
 	onDragSelect: (startTime: number, endTime: number) => void;
-	onClick?: OnClickPluginOpts['onClick'];
 }
 
 export const buildAlertChartConfig = ({
@@ -192,7 +190,6 @@ export const buildAlertChartConfig = ({
 	minTimeScale,
 	maxTimeScale,
 	onDragSelect,
-	onClick,
 }: BuildAlertChartConfigParams): UPlotConfigBuilder => {
 	const stepIntervals: ExecStats['stepIntervals'] = get(
 		apiResponse,
@@ -209,7 +206,6 @@ export const buildAlertChartConfig = ({
 		panelType,
 		panelMode: PanelMode.DASHBOARD_VIEW,
 		thresholds,
-		apiResponse,
 		yAxisUnit,
 		isDarkMode,
 		timezone,
@@ -217,7 +213,6 @@ export const buildAlertChartConfig = ({
 		maxTimeScale,
 		stepInterval: minStepInterval,
 		onDragSelect,
-		onClick,
 	});
 
 	const seriesList = apiResponse?.data?.result;

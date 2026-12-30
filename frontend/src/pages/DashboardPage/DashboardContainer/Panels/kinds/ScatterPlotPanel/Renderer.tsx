@@ -42,6 +42,7 @@ import { getScatterPlotEmptyMessage } from './utils/messages';
 import { resolvePointOpacity, resolvePointSize } from './utils/points';
 
 import styles from './Renderer.module.scss';
+import { useTooltipPinAnalytics } from '../../interactions/useTooltipPinAnalytics';
 
 function ScatterPlotPanelRenderer({
 	panelId,
@@ -174,6 +175,8 @@ function ScatterPlotPanelRenderer({
 		[interactions, readyData, panelId, builderQueries, data.requestPayload],
 	);
 
+	const reportPinChange = useTooltipPinAnalytics(panelId);
+
 	return (
 		<div
 			data-testid="scatter-plot-panel-renderer"
@@ -211,6 +214,7 @@ function ScatterPlotPanelRenderer({
 							legendConfig={{ position: legendPosition }}
 							decimalPrecision={decimalPrecision}
 							canPinTooltip
+							onPinChange={reportPinChange}
 							width={containerDimensions.width}
 							height={containerDimensions.height}
 							tooltipHint={interactions ? DRILLDOWN_HINT : undefined}

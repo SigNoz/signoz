@@ -1,4 +1,12 @@
-import { act, render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	act,
+	fireEvent,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
 
 import TopList from '../components/TopList/TopList';
 import { HEADER_HEIGHT, LIST_PADDING_Y, ROW_GAP } from '../constants';
@@ -29,7 +37,7 @@ const renderList = (
 			rows={rowsOf(count)}
 			valueName="count()"
 			thresholds={[]}
-			onSelect={clickable ? jest.fn() : undefined}
+			tooltipActions={clickable ? jest.fn() : undefined}
 		/>,
 	);
 
@@ -44,7 +52,7 @@ const focusedRowIndex = (): string | null =>
 // Moving focus can scroll the window first, and the target row mounts a frame later.
 let user: ReturnType<typeof userEvent.setup>;
 beforeEach(() => {
-	user = userEvent.setup();
+	user = userEvent.setup(NO_DELAY_USER_EVENT);
 });
 
 async function pressKey(key: string): Promise<void> {
@@ -212,7 +220,7 @@ describe('TopList', () => {
 				rows={rowsOf(2)}
 				valueName="count()"
 				thresholds={[]}
-				onSelect={jest.fn()}
+				tooltipActions={jest.fn()}
 			/>,
 		);
 		await hover(renderedRows()[0]);
@@ -220,6 +228,121 @@ describe('TopList', () => {
 		const footer = await screen.findByTestId('chart-tooltip-footer');
 		expect(footer).toHaveTextContent('Click for more actions');
 		expect(footer).not.toHaveTextContent('to pin the tooltip');
+	});
+
+	it('pins on a click, docks the row actions, and lets go on the next press', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const rows = rowsOf(3);
+		const tooltipActions = jest.fn((row: { label: string }): JSX.Element => (
+			<span data-testid="docked">{row.label}</span>
+		));
+		render(
+			<TopList
+				rows={rows}
+				valueName="count()"
+				thresholds={[]}
+				tooltipActions={tooltipActions}
+			/>,
+		);
+		const [first, second] = renderedRows();
+
+		await user.click(first);
+		await expect(screen.findByTestId('docked')).resolves.toHaveTextContent(
+			rows[0].label,
+		);
+		expect(screen.queryByTestId('chart-tooltip-footer')).not.toBeInTheDocument();
+
+		// Pinned, the list goes inert, so the next press lands outside and lets go.
+		expect(screen.getByTestId('top-list')).toHaveAttribute('data-pinned', 'true');
+		await hover(second);
+		expect(screen.getByTestId('docked')).toHaveTextContent(rows[0].label);
+
+		await user.keyboard('{Escape}');
+		expect(screen.queryByTestId('top-list-tooltip')).not.toBeInTheDocument();
+		expect(screen.getByTestId('top-list')).toHaveAttribute(
+			'data-pinned',
+			'false',
+		);
+	});
+
+	it('lets go when a refresh drops the pinned row, so hover works again', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const rows = rowsOf(3);
+		const tooltipActions = jest.fn((): JSX.Element => (
+			<span data-testid="docked" />
+		));
+		const ui = (shown: TopListRow[]): JSX.Element => (
+			<TopList
+				rows={shown}
+				valueName="count()"
+				thresholds={[]}
+				tooltipActions={tooltipActions}
+			/>
+		);
+		const { rerender } = render(ui(rows));
+		await user.click(renderedRows()[0]);
+		await screen.findByTestId('docked');
+
+		rerender(ui(rows.slice(1)));
+
+		expect(screen.getByTestId('top-list')).toHaveAttribute(
+			'data-pinned',
+			'false',
+		);
+		await hover(renderedRows()[0]);
+		await expect(
+			screen.findByTestId('top-list-tooltip'),
+		).resolves.toBeInTheDocument();
+	});
+
+	it('lets go when the page scrolls, but not when the tooltip does', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(
+			<div data-testid="dashboard-scroller">
+				<TopList
+					rows={rowsOf(3)}
+					valueName="count()"
+					thresholds={[]}
+					tooltipActions={(): JSX.Element => <span data-testid="docked" />}
+				/>
+			</div>,
+		);
+		await user.click(renderedRows()[0]);
+
+		fireEvent.scroll(await screen.findByTestId('docked'));
+		expect(screen.getByTestId('top-list')).toHaveAttribute('data-pinned', 'true');
+
+		fireEvent.scroll(screen.getByTestId('dashboard-scroller'));
+		expect(screen.getByTestId('top-list')).toHaveAttribute(
+			'data-pinned',
+			'false',
+		);
+	});
+
+	it('moves focus into the actions on a keyboard pin, and back on Escape', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(
+			<TopList
+				rows={rowsOf(3)}
+				valueName="count()"
+				thresholds={[]}
+				tooltipActions={(): JSX.Element => (
+					<button type="button" data-testid="docked-action">
+						View in Logs
+					</button>
+				)}
+			/>,
+		);
+		const [first] = renderedRows();
+		act(() => first.focus());
+
+		await user.keyboard('{Enter}');
+		await waitFor(() =>
+			expect(screen.getByTestId('docked-action')).toHaveFocus(),
+		);
+
+		await user.keyboard('{Escape}');
+		expect(first).toHaveFocus();
 	});
 
 	it('leaves the footer out when rows are not clickable', async () => {

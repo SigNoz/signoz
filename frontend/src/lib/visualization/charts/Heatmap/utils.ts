@@ -1,6 +1,9 @@
 import { Timezone } from 'components/CustomTimePicker/timezoneUtils';
-import { PrecisionOption, PrecisionOptionsEnum } from 'components/Graph/types';
-import { uPlotXAxisValuesFormat } from 'lib/uPlotLib/utils/constants';
+import {
+	PrecisionOption,
+	PrecisionOptionsEnum,
+} from 'lib/visualization/format/precision';
+import { uPlotXAxisValuesFormat } from 'lib/uPlotV2/utils/axisValuesFormat';
 import { DrawStyle } from 'lib/uPlotV2/config/types';
 import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import {

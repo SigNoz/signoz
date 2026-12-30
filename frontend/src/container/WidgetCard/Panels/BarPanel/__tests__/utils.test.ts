@@ -1,3 +1,4 @@
+import onClickPlugin from 'lib/uPlotLib/plugins/onClickPlugin';
 import type { ExtendedSeries } from 'lib/uPlotV2/config/types';
 import { Widgets } from 'types/api/widgets/widget';
 import {
@@ -37,6 +38,8 @@ const getLegendMock = jest.requireMock('lib/dashboard/getQueryResults')
 	.getLegend as jest.Mock;
 const getLabelNameMock = jest.requireMock('lib/getLabelName')
 	.default as jest.Mock;
+
+const onClickPluginMock = jest.mocked(onClickPlugin);
 
 const createApiResponse = (
 	result: MetricRangePayloadProps['data']['result'] = [],
@@ -139,6 +142,16 @@ describe('BarPanel utils', () => {
 			timezone: defaultTimezone,
 			panelMode: PanelMode.DASHBOARD_VIEW,
 		};
+
+		it('adds the click plugin with the response it reads', () => {
+			const { plugins } = prepareBarPanelConfig(baseParams).getConfig();
+
+			expect(onClickPluginMock).toHaveBeenCalledWith({
+				onClick: baseParams.onClick,
+				apiResponse: baseParams.apiResponse,
+			});
+			expect(plugins).toContainEqual({ name: 'onClickPlugin' });
+		});
 
 		it('adds no series when apiResponse has empty result', () => {
 			const config = prepareBarPanelConfig(baseParams).getConfig();

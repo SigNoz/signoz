@@ -1,5 +1,5 @@
 import { themeColors } from 'constants/theme';
-import { generateColor } from 'lib/uPlotLib/utils/generateColor';
+import { generateColor } from 'lib/uPlotV2/utils/generateColor';
 import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 
 function isSeriesValueValid(seriesValue: number | undefined | null): boolean {
