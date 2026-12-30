@@ -49,11 +49,10 @@ function PermissionDeniedCallout({
 					as="span"
 					textOverflow="wrap"
 				>
-					<code className={styles.permissionCode}>user/{user.id}</code> is not
-					authorized to perform{' '}
+					<code>user/{user.id}</code> is not authorized to perform{' '}
 					{formattedPermissions.map((perm, idx) => (
 						<span key={perm}>
-							<code className={styles.permissionCode}>{perm}</code>
+							<code>{perm}</code>
 							{idx < formattedPermissions.length - 1 && ', '}
 						</span>
 					))}
