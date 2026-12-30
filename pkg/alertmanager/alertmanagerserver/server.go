@@ -27,6 +27,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagernotify"
 	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagertemplate"
 	"github.com/SigNoz/signoz/pkg/alertmanager/nfmanager"
+	"github.com/SigNoz/signoz/pkg/http/egress"
 	"github.com/SigNoz/signoz/pkg/types/alertmanagertypes"
 )
 
@@ -53,6 +54,9 @@ type Server struct {
 
 	// store is the backing store for the alertmanager
 	stateStore alertmanagertypes.StateStore
+
+	// egressGuard enforces the configured egress policy when notifiers connect
+	egressGuard *egress.Guard
 
 	// alertmanager primitives from upstream alertmanager
 	alerts              *mem.Alerts
@@ -92,6 +96,11 @@ func New(
 		stopc:               make(chan struct{}),
 		notificationManager: nfManager,
 	}
+	egressGuard, err := egress.New(srvConfig.Egress)
+	if err != nil {
+		return nil, err
+	}
+	server.egressGuard = egressGuard
 	signozRegisterer := prometheus.WrapRegistererWithPrefix("signoz_", registry)
 	signozRegisterer = prometheus.WrapRegistererWith(prometheus.Labels{"org_id": server.orgID}, signozRegisterer)
 	// initialize marker
@@ -283,7 +292,13 @@ func (server *Server) SetConfig(ctx context.Context, alertmanagerConfig *alertma
 		if err != nil {
 			return err
 		}
-		integrations, err := alertmanagernotify.NewReceiverIntegrations(extendedRcv, server.tmpl, server.logger, server.templater)
+		integrations, err := alertmanagernotify.NewReceiverIntegrations(
+			extendedRcv,
+			server.tmpl,
+			server.logger,
+			server.templater,
+			commoncfg.WithDialContextFunc(server.egressGuard.DialContext),
+		)
 		if err != nil {
 			return err
 		}
@@ -439,7 +454,7 @@ func (server *Server) TestAlert(ctx context.Context, receiversMap map[*alertmana
 				err = alertmanagertypes.TestReceiver(
 					gCtx,
 					receiver,
-					alertmanagernotify.NewReceiverIntegrationsFunc(),
+					alertmanagernotify.NewReceiverIntegrationsFunc(commoncfg.WithDialContextFunc(server.egressGuard.DialContext)),
 					server.alertmanagerConfig,
 					server.tmpl,
 					server.logger,

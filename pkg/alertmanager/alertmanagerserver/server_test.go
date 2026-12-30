@@ -19,11 +19,14 @@ import (
 	"github.com/SigNoz/signoz/pkg/factory/factorytest"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
 	"github.com/SigNoz/signoz/pkg/sqlstore/sqlstoretest"
+	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/types/alertmanagertypes"
 	"github.com/SigNoz/signoz/pkg/types/alertmanagertypes/alertmanagertypestest"
+	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/go-openapi/strfmt"
 	"github.com/prometheus/alertmanager/api/v2/models"
 	"github.com/prometheus/alertmanager/config"
+	"github.com/prometheus/alertmanager/dispatch"
 	"github.com/prometheus/client_golang/prometheus"
 	commoncfg "github.com/prometheus/common/config"
 	"github.com/prometheus/common/model"
@@ -223,6 +226,7 @@ func TestServerTestAlert(t *testing.T) {
 	stateStore := alertmanagertypestest.NewStateStore()
 	srvCfg := NewConfig()
 	srvCfg.Route.GroupInterval = 1 * time.Second
+	srvCfg.Egress.AllowList = []string{"127.0.0.0/8", "::1/128", "localhost"}
 	notificationManager := nfmanagertest.NewMock()
 	server, err := New(context.Background(), slog.New(slog.DiscardHandler), prometheus.NewRegistry(), srvCfg, "1", stateStore, notificationManager, newTestMaintenanceStore())
 	require.NoError(t, err)
@@ -328,6 +332,7 @@ func TestServerTestAlertContinuesOnFailure(t *testing.T) {
 	stateStore := alertmanagertypestest.NewStateStore()
 	srvCfg := NewConfig()
 	srvCfg.Route.GroupInterval = 1 * time.Second
+	srvCfg.Egress.AllowList = []string{"127.0.0.0/8", "::1/128", "localhost"}
 	notificationManager := nfmanagertest.NewMock()
 	server, err := New(context.Background(), slog.New(slog.DiscardHandler), prometheus.NewRegistry(), srvCfg, "1", stateStore, notificationManager, newTestMaintenanceStore())
 	require.NoError(t, err)
@@ -403,4 +408,170 @@ func TestServerTestAlertContinuesOnFailure(t *testing.T) {
 	time.Sleep(100 * time.Millisecond)
 
 	assert.Greater(t, requestCount, 0, "working-receiver should have received at least one request even though failing-receiver failed")
+}
+
+func newEgressWebhook(t *testing.T) (*atomic.Int32, string) {
+	t.Helper()
+
+	var hits atomic.Int32
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+
+	httpServer := &http.Server{
+		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			hits.Add(1)
+			w.WriteHeader(http.StatusOK)
+		}),
+	}
+	go func() {
+		_ = httpServer.Serve(listener)
+	}()
+	t.Cleanup(func() {
+		_ = httpServer.Close()
+	})
+
+	return &hits, "http://" + listener.Addr().String() + "/webhook"
+}
+
+func addEgressWebhookReceiver(t *testing.T, amConfig *alertmanagertypes.Config, name, target string) {
+	t.Helper()
+
+	require.NoError(t, amConfig.CreateReceiver(&alertmanagertypes.Receiver{Receiver: &config.Receiver{
+		Name: name,
+		WebhookConfigs: []*config.WebhookConfig{
+			{
+				HTTPConfig: &commoncfg.HTTPClientConfig{},
+				URL:        config.SecretTemplateURL(target),
+			},
+		},
+	}}))
+}
+
+func TestServerTestAlertUsesEgressGuard(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		allowLoopback bool
+		wantDelivered bool
+	}{
+		{name: "denied_by_default", wantDelivered: false},
+		{name: "allowed_explicitly", allowLoopback: true, wantDelivered: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srvCfg := NewConfig()
+			srvCfg.Route.GroupInterval = 1 * time.Second
+			if tc.allowLoopback {
+				srvCfg.Egress.AllowList = []string{"127.0.0.0/8", "::1/128"}
+			}
+
+			server, err := New(context.Background(), slog.New(slog.DiscardHandler), prometheus.NewRegistry(), srvCfg, "1", alertmanagertypestest.NewStateStore(), nfmanagertest.NewMock(), newTestMaintenanceStore())
+			require.NoError(t, err)
+
+			amConfig, err := alertmanagertypes.NewDefaultConfig(srvCfg.Global, srvCfg.Route, "1")
+			require.NoError(t, err)
+
+			hits, target := newEgressWebhook(t)
+			addEgressWebhookReceiver(t, amConfig, "egress-receiver", target)
+			require.NoError(t, server.SetConfig(context.Background(), amConfig))
+			defer func() {
+				_ = server.Stop(context.Background())
+			}()
+
+			alert := &alertmanagertypes.PostableAlert{
+				Annotations: models.LabelSet{"alertname": "egress-test"},
+				StartsAt:    strfmt.DateTime(time.Now()),
+				Alert: models.Alert{
+					Labels: models.LabelSet{"alertname": "egress-test"},
+				},
+			}
+			err = server.TestAlert(context.Background(), map[*alertmanagertypes.PostableAlert][]string{alert: {"egress-receiver"}}, &alertmanagertypes.NotificationConfig{
+				NotificationGroup: make(map[model.LabelName]struct{}),
+			})
+			time.Sleep(100 * time.Millisecond)
+
+			if tc.wantDelivered {
+				require.NoError(t, err)
+				assert.Positive(t, hits.Load())
+			} else {
+				require.Error(t, err)
+				assert.Zero(t, hits.Load())
+			}
+		})
+	}
+}
+
+func TestServerAlertDeliveryUsesEgressGuard(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		allowLoopback bool
+		wantDelivered bool
+	}{
+		{name: "denied_by_default", wantDelivered: false},
+		{name: "allowed_explicitly", allowLoopback: true, wantDelivered: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srvCfg := NewConfig()
+			srvCfg.Route.GroupInterval = 10 * time.Millisecond
+			srvCfg.Route.GroupWait = 10 * time.Millisecond
+			srvCfg.Route.RepeatInterval = 10 * time.Millisecond
+			if tc.allowLoopback {
+				srvCfg.Egress.AllowList = []string{"127.0.0.0/8", "::1/128"}
+			}
+
+			notificationManager := nfmanagertest.NewMock()
+			notificationManager.SetMockRoute("1", &alertmanagertypes.RoutePolicy{
+				Identifiable:   types.Identifiable{ID: valuer.GenerateUUID()},
+				Expression:     `ruleId == "ruleId-HighLatency"`,
+				ExpressionKind: alertmanagertypes.RuleBasedExpression,
+				Name:           "ruleId-HighLatency",
+				OrgID:          "1",
+				Enabled:        true,
+				Channels:       []string{"egress-receiver"},
+			})
+
+			server, err := New(context.Background(), slog.New(slog.DiscardHandler), prometheus.NewRegistry(), srvCfg, "1", alertmanagertypestest.NewStateStore(), notificationManager, newTestMaintenanceStore())
+			require.NoError(t, err)
+
+			amConfig, err := alertmanagertypes.NewDefaultConfig(srvCfg.Global, srvCfg.Route, "1")
+			require.NoError(t, err)
+
+			hits, target := newEgressWebhook(t)
+			addEgressWebhookReceiver(t, amConfig, "egress-receiver", target)
+			require.NoError(t, server.SetConfig(context.Background(), amConfig))
+			defer func() {
+				_ = server.Stop(context.Background())
+			}()
+
+			now := time.Now()
+			require.NoError(t, server.PutAlerts(context.Background(), alertmanagertypes.PostableAlerts{
+				{
+					Annotations: models.LabelSet{"alertname": "egress-live"},
+					StartsAt:    strfmt.DateTime(now.Add(-time.Minute)),
+					EndsAt:      strfmt.DateTime(now.Add(time.Hour)),
+					Alert: models.Alert{
+						Labels: models.LabelSet{
+							"alertname": "egress-live",
+							"severity":  "critical",
+							"ruleId":    "ruleId-HighLatency",
+						},
+					},
+				},
+			}))
+
+			deadline := time.Now().Add(2 * time.Second)
+			for time.Now().Before(deadline) && hits.Load() == 0 {
+				time.Sleep(10 * time.Millisecond)
+			}
+			groups, _ := server.dispatcher.Groups(
+				func(route *dispatch.Route) bool { return true },
+				func(alert *alertmanagertypes.Alert, now time.Time) bool { return true },
+			)
+			require.NotEmpty(t, groups, "alert should be routed to the egress receiver")
+
+			if tc.wantDelivered {
+				assert.Positive(t, hits.Load())
+			} else {
+				assert.Zero(t, hits.Load())
+			}
+		})
+	}
 }
