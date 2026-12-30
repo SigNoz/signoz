@@ -46,6 +46,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/queryparser"
 	"github.com/SigNoz/signoz/pkg/ruler"
 	"github.com/SigNoz/signoz/pkg/sharder"
+	"github.com/SigNoz/signoz/pkg/snipper"
 	"github.com/SigNoz/signoz/pkg/sqlmigration"
 	"github.com/SigNoz/signoz/pkg/sqlmigrator"
 	"github.com/SigNoz/signoz/pkg/sqlschema"
@@ -100,6 +101,7 @@ type SigNoz struct {
 	Gateway                gateway.Gateway
 	Auditor                auditor.Auditor
 	MeterReporter          meterreporter.Reporter
+	Snipper                snipper.Snipper
 }
 
 // newQueryStack assembles the query stack once and returns, in order: the shared
@@ -406,6 +408,17 @@ func New(
 		return nil, err
 	}
 
+	snipperInstance, err := factory.NewProviderFromNamedMap(
+		ctx,
+		providerSettings,
+		config.Snipper,
+		NewSnipperProviderFactories(sqlstore),
+		"signoz",
+	)
+	if err != nil {
+		return nil, err
+	}
+
 	// Initialize user store
 	userStore := impluser.NewStore(sqlstore, providerSettings)
 
@@ -613,6 +626,7 @@ func New(
 		factory.NewNamedService(factory.MustNewName("ruler"), rulerInstance),
 		factory.NewNamedService(factory.MustNewName("systemdashboard"), impldashboard.NewService(providerSettings, dashboard, orgGetter)),
 		factory.NewNamedService(factory.MustNewName("spanmappergroup"), implspanmapper.NewService(providerSettings, spanMapperModule, orgGetter)),
+		factory.NewNamedService(factory.MustNewName("snipper"), snipperInstance),
 	)
 	if err != nil {
 		return nil, err
@@ -671,5 +685,6 @@ func New(
 		Gateway:                gateway,
 		Auditor:                auditor,
 		MeterReporter:          meterReporter,
+		Snipper:                snipperInstance,
 	}, nil
 }

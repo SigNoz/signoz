@@ -36,6 +36,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/querier"
 	"github.com/SigNoz/signoz/pkg/ruler"
 	"github.com/SigNoz/signoz/pkg/sharder"
+	"github.com/SigNoz/signoz/pkg/snipper"
 	"github.com/SigNoz/signoz/pkg/sqlmigration"
 	"github.com/SigNoz/signoz/pkg/sqlmigrator"
 	"github.com/SigNoz/signoz/pkg/sqlschema"
@@ -150,6 +151,8 @@ type Config struct {
 	Authz authz.Config `mapstructure:"authz"`
 
 	AuthClient authclient.Config `mapstructure:"authclient"`
+
+	Snipper snipper.Config `mapstructure:"snipper"`
 }
 
 func NewConfig(ctx context.Context, logger *slog.Logger, resolverConfig config.ResolverConfig) (Config, error) {
@@ -187,6 +190,7 @@ func NewConfig(ctx context.Context, logger *slog.Logger, resolverConfig config.R
 		tracedetail.NewConfigFactory(),
 		authz.NewConfigFactory(),
 		authclient.NewConfigFactory(),
+		snipper.NewConfigFactory(),
 	}
 
 	conf, err := config.New(ctx, resolverConfig, configFactories)
