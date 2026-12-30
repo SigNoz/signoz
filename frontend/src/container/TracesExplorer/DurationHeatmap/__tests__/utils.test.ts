@@ -197,7 +197,7 @@ describe('getDurationHeatmapEmptyMessage', () => {
 
 	it('reports no spans otherwise', () => {
 		expect(getDurationHeatmapEmptyMessage(stagedQuery([tracesQuery('A')]))).toBe(
-			'No spans in this time range.',
+			'No spans match this query in the selected time range.',
 		);
 	});
 });

@@ -4,11 +4,10 @@
  */
 
 import { rest } from 'msw';
-import setLocalStorage from 'api/browser/localstorage/set';
-import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
 import { USER_PREFERENCES } from 'constants/userPreferences';
+import { useDurationHeatmapOptionsStore } from 'container/TracesExplorer/DurationHeatmap/useDurationHeatmapOptionsStore';
 import {
 	applySerializedParams,
 	serialize,
@@ -411,7 +410,10 @@ export const tracesMocks = defineStoryMocks({
 			if (values.durationHeatmap === 'error') {
 				return res(
 					ctx.status(400),
-					ctx.json({ status: 'error', error: 'storybook heatmap failure' }),
+					ctx.json({
+						status: 'error',
+						error: { code: 'invalid_input', message: 'storybook heatmap failure' },
+					}),
 				);
 			}
 
@@ -538,10 +540,9 @@ export const tracesMocks = defineStoryMocks({
 		route: savedViewLinkRoute(tracesRoute(values), values.savedViewLink),
 	}),
 	effect: ({ durationHeatmap }) => {
-		setLocalStorage(
-			LOCALSTORAGE.SHOW_TRACES_DURATION_HEATMAP,
-			String(durationHeatmap !== 'off'),
-		);
+		useDurationHeatmapOptionsStore.setState({
+			showDurationHeatmap: durationHeatmap !== 'off',
+		});
 	},
 });
 

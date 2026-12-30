@@ -7,7 +7,9 @@ import {
 	useCallback,
 	useEffect,
 	useMemo,
+	useState,
 } from 'react';
+import type { QueryKey } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { Switch } from '@signozhq/ui/switch';
@@ -27,11 +29,11 @@ import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { useOptionsMenu } from 'container/OptionsMenu';
 import TraceExplorerControls from 'container/TracesExplorer/Controls';
 import DurationHeatmap from 'container/TracesExplorer/DurationHeatmap/DurationHeatmap';
+import { useDurationHeatmapOptionsStore } from 'container/TracesExplorer/DurationHeatmap/useDurationHeatmapOptionsStore';
 import { getListViewQuery } from 'container/TracesExplorer/explorerUtils';
 import SpanDrawer from 'container/TracesExplorer/SpanDrawer/SpanDrawer';
 import { useSpanListDrawer } from 'container/TracesExplorer/SpanDrawer/useSpanListDrawer';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import { useLocalStorage } from 'hooks/useLocalStorage';
 import { getListOrderBy, setListOrderBy } from 'utils/explorerUtils';
 import { ArrowUp10, Minus } from '@signozhq/icons';
 import { AppState } from 'store/reducers';
@@ -50,6 +52,7 @@ interface ListViewProps {
 	setWarning: Dispatch<SetStateAction<Warning | undefined>>;
 	setIsLoadingQueries: Dispatch<SetStateAction<boolean>>;
 	queryKeyRef?: MutableRefObject<any>;
+	heatmapQueryKeyRef?: MutableRefObject<QueryKey | undefined>;
 	headerActions?: ReactNode;
 }
 
@@ -58,6 +61,7 @@ function ListView({
 	setWarning,
 	setIsLoadingQueries,
 	queryKeyRef,
+	heatmapQueryKeyRef,
 	headerActions,
 }: ListViewProps): JSX.Element {
 	const {
@@ -69,10 +73,13 @@ function ListView({
 
 	const panelType = panelTypeFromQueryBuilder || PANEL_TYPES.LIST;
 
-	const [showDurationHeatmap, setShowDurationHeatmap] = useLocalStorage(
-		LOCALSTORAGE.SHOW_TRACES_DURATION_HEATMAP,
-		false,
+	const showDurationHeatmap = useDurationHeatmapOptionsStore(
+		(state) => state.showDurationHeatmap,
 	);
+	const setShowDurationHeatmap = useDurationHeatmapOptionsStore(
+		(state) => state.setShowDurationHeatmap,
+	);
+	const [isHeatmapFetching, setIsHeatmapFetching] = useState(false);
 
 	const orderBy = useMemo(() => getListOrderBy(stagedQuery), [stagedQuery]);
 
@@ -145,12 +152,12 @@ function ListView({
 	}, [warning, setWarning]);
 
 	useEffect(() => {
-		if (isLoading || isFetching) {
+		if (isLoading || isFetching || isHeatmapFetching) {
 			setIsLoadingQueries(true);
 		} else {
 			setIsLoadingQueries(false);
 		}
-	}, [isLoading, isFetching, setIsLoadingQueries]);
+	}, [isLoading, isFetching, isHeatmapFetching, setIsLoadingQueries]);
 
 	const { tableProps, openTraceColumn, drawerProps, onPressInside } =
 		useSpanListDrawer(rows, isFirstPageLoading);
@@ -225,7 +232,12 @@ function ListView({
 				<TraceExplorerControls config={config} />
 			</div>
 
-			{showDurationHeatmap && <DurationHeatmap />}
+			{showDurationHeatmap && (
+				<DurationHeatmap
+					queryKeyRef={heatmapQueryKeyRef}
+					onFetchingChange={setIsHeatmapFetching}
+				/>
+			)}
 
 			{/* A press in the table or the drawer (a portal) keeps the drawer open. */}
 			<div className={styles.drawerScope} onPointerDownCapture={onPressInside}>
@@ -254,6 +266,7 @@ function ListView({
 
 ListView.defaultProps = {
 	queryKeyRef: undefined,
+	heatmapQueryKeyRef: undefined,
 	headerActions: undefined,
 };
 

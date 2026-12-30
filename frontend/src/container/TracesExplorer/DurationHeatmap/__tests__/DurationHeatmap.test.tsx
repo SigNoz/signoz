@@ -1,4 +1,5 @@
 import { render, screen } from 'tests/test-utils';
+import APIError from 'types/api/error';
 
 import DurationHeatmap from '../DurationHeatmap';
 import type { UseDurationHeatmapReturn } from '../types';
@@ -24,13 +25,14 @@ const LOADED: UseDurationHeatmapReturn = {
 	minTimeScale: 1_700_000_000,
 	maxTimeScale: 1_700_000_060,
 	isLoading: false,
-	isError: false,
-	emptyMessage: 'No spans in this time range.',
+	isFetching: false,
+	error: null,
+	emptyMessage: 'No spans match this query in the selected time range.',
 };
 
 function renderWith(state: Partial<UseDurationHeatmapReturn>): void {
 	jest.mocked(useDurationHeatmap).mockReturnValue({ ...LOADED, ...state });
-	render(<DurationHeatmap />);
+	render(<DurationHeatmap onFetchingChange={jest.fn()} />);
 }
 
 describe('DurationHeatmap', () => {
@@ -56,11 +58,21 @@ describe('DurationHeatmap', () => {
 		).not.toBeInTheDocument();
 	});
 
-	it('says the heatmap failed when the request fails', () => {
-		renderWith({ isError: true });
+	it('shows the API error when the request fails', () => {
+		renderWith({
+			error: new APIError({
+				httpStatusCode: 400,
+				error: {
+					code: 'invalid_input',
+					message: 'unknown field duration',
+					url: '',
+					errors: [],
+				},
+			}),
+		});
 
-		expect(screen.getByTestId('traces-duration-heatmap-empty')).toHaveTextContent(
-			'Could not load the duration heatmap.',
+		expect(screen.getByTestId('traces-duration-heatmap-error')).toHaveTextContent(
+			'unknown field duration',
 		);
 		expect(
 			screen.queryByTestId('traces-duration-heatmap-chart'),
@@ -71,7 +83,7 @@ describe('DurationHeatmap', () => {
 		renderWith({ series: [] });
 
 		expect(screen.getByTestId('traces-duration-heatmap-empty')).toHaveTextContent(
-			'No spans in this time range.',
+			'No spans match this query in the selected time range.',
 		);
 	});
 });

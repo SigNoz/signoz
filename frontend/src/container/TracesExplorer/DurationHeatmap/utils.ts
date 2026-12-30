@@ -5,10 +5,7 @@ import type {
 	Query,
 } from 'types/api/queryBuilder/queryBuilderData';
 import type {
-	DistributionData,
 	QueryRangeResponseV5,
-	RawData,
-	ScalarData,
 	TimeSeriesData,
 } from 'types/api/v5/queryRange';
 
@@ -18,6 +15,7 @@ import {
 	DURATION_HEATMAP_STEP_LADDER_SECONDS,
 	DURATION_HEATMAP_TARGET_COLUMNS,
 } from './constants';
+import type { QueryRangeResult } from './types';
 
 function getEnabledQueries(query: Query): IBuilderQuery[] {
 	return query.builder.queryData.filter((queryData) => !queryData.disabled);
@@ -43,7 +41,7 @@ export function getDurationHeatmapEmptyMessage(
 	if (enabledQueries.length > 1) {
 		return 'The duration heatmap shows one query. Disable the others to see it.';
 	}
-	return 'No spans in this time range.';
+	return 'No spans match this query in the selected time range.';
 }
 
 /**
@@ -103,12 +101,6 @@ export function getDurationHeatmapStepSeconds(rangeSeconds: number): number {
 		]
 	);
 }
-
-type QueryRangeResult =
-	| TimeSeriesData
-	| ScalarData
-	| RawData
-	| DistributionData;
 
 const isTimeSeriesData = (result: QueryRangeResult): result is TimeSeriesData =>
 	'aggregations' in result;
