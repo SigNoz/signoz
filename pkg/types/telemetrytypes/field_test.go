@@ -636,3 +636,26 @@ func TestFieldValueSelectorCopy(t *testing.T) {
 	assert.Equal(t, "front", original.Value)
 	assert.Equal(t, "resource.service.name", copied.prefixedName)
 }
+
+func TestToStanzaField(t *testing.T) {
+	testCases := []struct {
+		name     string
+		key      TelemetryFieldKey
+		expected string
+	}{
+		{name: "Resource", key: TelemetryFieldKey{Name: "service.name", FieldContext: FieldContextResource}, expected: `resource["service.name"]`},
+		{name: "WholeResource", key: TelemetryFieldKey{FieldContext: FieldContextResource}, expected: "resource"},
+		{name: "Attribute", key: TelemetryFieldKey{Name: `a"b`, FieldContext: FieldContextAttribute}, expected: `attributes["a\"b"]`},
+		{name: "WholeAttributes", key: TelemetryFieldKey{FieldContext: FieldContextAttribute}, expected: "attributes"},
+		{name: "BodyPath", key: TelemetryFieldKey{Name: "user.id", FieldContext: FieldContextBody}, expected: "body.user.id"},
+		{name: "WholeBody", key: TelemetryFieldKey{FieldContext: FieldContextBody}, expected: "body"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			if got := testCase.key.ToStanzaField(); got != testCase.expected {
+				t.Errorf("ToStanzaField() = %q, want %q", got, testCase.expected)
+			}
+		})
+	}
+}

@@ -62,8 +62,8 @@ func (spec RegexSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
 	return []StanzaOperator{&RegexStanza{
 		StanzaBase: StanzaBase{Type: "regex_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
 		Regex:      string(spec.Regex),
-		ParseFrom:  stanzaField(spec.ParseFrom),
-		ParseTo:    stanzaField(spec.ParseTo),
+		ParseFrom:  spec.ParseFrom.ToStanzaField(),
+		ParseTo:    spec.ParseTo.ToStanzaField(),
 	}}, nil
 }
 

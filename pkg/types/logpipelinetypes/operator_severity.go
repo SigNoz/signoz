@@ -73,7 +73,7 @@ func (spec SeveritySpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
 
 	return []StanzaOperator{&SeverityStanza{
 		StanzaBase:    StanzaBase{Type: "severity_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
-		ParseFrom:     stanzaField(spec.ParseFrom),
+		ParseFrom:     spec.ParseFrom.ToStanzaField(),
 		Mapping:       mapping,
 		OverwriteText: spec.OverwriteText,
 	}}, nil

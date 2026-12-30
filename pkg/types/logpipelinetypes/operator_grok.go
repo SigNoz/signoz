@@ -61,8 +61,8 @@ func (spec GrokSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
 	return []StanzaOperator{&GrokStanza{
 		StanzaBase: StanzaBase{Type: "grok_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
 		Pattern:    string(spec.Pattern),
-		ParseFrom:  stanzaField(spec.ParseFrom),
-		ParseTo:    stanzaField(spec.ParseTo),
+		ParseFrom:  spec.ParseFrom.ToStanzaField(),
+		ParseTo:    spec.ParseTo.ToStanzaField(),
 	}}, nil
 }
 

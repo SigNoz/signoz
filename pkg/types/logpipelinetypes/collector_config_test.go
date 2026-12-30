@@ -28,7 +28,7 @@ func TestCollectorConfigValidate(t *testing.T) {
 		require.NoError(t, json.Unmarshal([]byte(operators), &spec))
 		require.NoError(t, spec.Validate())
 
-		config, err := NewCollectorConfig([]*LogPipeline{{Name: name, State: StateEnabled, Filter: `resource.service.name = 'checkout'`, Spec: spec}})
+		config, err := NewCollectorConfig(context.Background(), []*LogPipeline{{Name: name, State: StateEnabled, Filter: `resource.service.name = 'checkout'`, Spec: spec}})
 		require.NoError(t, err)
 
 		return config
@@ -51,7 +51,7 @@ func TestCollectorConfigValidate(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			err := testCase.config.Validate(context.Background())
+			err := testCase.config.validate(context.Background())
 			if testCase.errMsg == "" {
 				assert.NoError(t, err)
 				return
@@ -135,7 +135,7 @@ service:
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			config, err := NewCollectorConfig(testCase.pipelines)
+			config, err := NewCollectorConfig(context.Background(), testCase.pipelines)
 			if testCase.errMsg != "" {
 				assert.EqualError(t, err, testCase.errMsg)
 				return
@@ -147,7 +147,7 @@ service:
 			require.NoError(t, err)
 			assert.Equal(t, testCase.expected, string(first))
 
-			again, err := NewCollectorConfig(testCase.pipelines)
+			again, err := NewCollectorConfig(context.Background(), testCase.pipelines)
 			require.NoError(t, err)
 			second, err := again.YAML()
 			require.NoError(t, err)

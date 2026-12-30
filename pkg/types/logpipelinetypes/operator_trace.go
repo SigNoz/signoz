@@ -50,15 +50,15 @@ func (spec TraceSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
 	operator := &TraceStanza{StanzaBase: StanzaBase{Type: "trace_parser", ID: id}}
 
 	if spec.TraceID != nil {
-		operator.TraceID = &StanzaParseFrom{ParseFrom: stanzaField(spec.TraceID.ParseFrom)}
+		operator.TraceID = &StanzaParseFrom{ParseFrom: spec.TraceID.ParseFrom.ToStanzaField()}
 	}
 
 	if spec.SpanID != nil {
-		operator.SpanID = &StanzaParseFrom{ParseFrom: stanzaField(spec.SpanID.ParseFrom)}
+		operator.SpanID = &StanzaParseFrom{ParseFrom: spec.SpanID.ParseFrom.ToStanzaField()}
 	}
 
 	if spec.TraceFlags != nil {
-		operator.TraceFlags = &StanzaParseFrom{ParseFrom: stanzaField(spec.TraceFlags.ParseFrom)}
+		operator.TraceFlags = &StanzaParseFrom{ParseFrom: spec.TraceFlags.ParseFrom.ToStanzaField()}
 	}
 
 	return []StanzaOperator{operator}, nil

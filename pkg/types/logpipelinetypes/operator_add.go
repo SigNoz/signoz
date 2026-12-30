@@ -42,7 +42,7 @@ func (spec AddSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
 		value = "EXPR(" + spec.Expr + ")"
 	}
 
-	return []StanzaOperator{&AddStanza{StanzaBase: StanzaBase{Type: "add", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, Field: stanzaField(spec.Field), Value: value}}, nil
+	return []StanzaOperator{&AddStanza{StanzaBase: StanzaBase{Type: "add", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, Field: spec.Field.ToStanzaField(), Value: value}}, nil
 }
 
 type operatorAdd struct {

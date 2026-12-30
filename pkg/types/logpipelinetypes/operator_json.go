@@ -79,10 +79,10 @@ func (mapping JSONMapping) Validate() error {
 }
 
 func (spec JSONSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
-	parseTo := stanzaField(spec.ParseTo)
+	parseTo := spec.ParseTo.ToStanzaField()
 	parser := &JSONStanza{
 		StanzaBase:       StanzaBase{Type: "json_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
-		ParseFrom:        stanzaField(spec.ParseFrom),
+		ParseFrom:        spec.ParseFrom.ToStanzaField(),
 		ParseTo:          parseTo,
 		EnableFlattening: spec.EnableFlattening,
 		EnablePaths:      spec.EnablePaths,

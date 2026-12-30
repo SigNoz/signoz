@@ -25,7 +25,7 @@ func (spec CopySpec) Validate() error {
 }
 
 func (spec CopySpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
-	return []StanzaOperator{&CopyStanza{StanzaBase: StanzaBase{Type: "copy", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, From: stanzaField(spec.From), To: stanzaField(spec.To)}}, nil
+	return []StanzaOperator{&CopyStanza{StanzaBase: StanzaBase{Type: "copy", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, From: spec.From.ToStanzaField(), To: spec.To.ToStanzaField()}}, nil
 }
 
 type operatorCopy struct {

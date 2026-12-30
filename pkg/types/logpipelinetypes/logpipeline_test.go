@@ -166,3 +166,90 @@ func TestUpdatableLogPipelinePositionApply(t *testing.T) {
 		})
 	}
 }
+
+func TestLogPipelineToStanzaOperator(t *testing.T) {
+	enabled, disabled := true, false
+	remove := func(name string, on *bool) LogPipelineOperator {
+		return LogPipelineOperator{Name: name, Enabled: on, Config: OperatorEnvelope{Kind: OperatorKindRemove, Spec: &RemoveSpec{Field: attributeField(name)}}}
+	}
+
+	testCases := []struct {
+		name      string
+		filter    string
+		operators []LogPipelineOperator
+		expected  []StanzaOperator
+		errMsg    string
+	}{
+		{
+			name:      "ChainsEnabledOperators",
+			filter:    `resource.service.name = 'checkout'`,
+			operators: []LogPipelineOperator{remove("Drop A", &enabled), remove("b", &disabled), remove("c", &enabled)},
+			expected: []StanzaOperator{
+				&RouterStanza{StanzaBase: StanzaBase{Type: "router", ID: "router_signoz"}, Routes: []StanzaRoute{{Output: "checkout-0-remove", Filter: `resource.service.name = 'checkout'`}}, Default: "noop"},
+				&RemoveStanza{StanzaBase: StanzaBase{Type: "remove", ID: "checkout-0-remove", Output: "checkout-2-remove", OnError: "send_quiet"}, Field: `attributes["Drop A"]`},
+				&RemoveStanza{StanzaBase: StanzaBase{Type: "remove", ID: "checkout-2-remove", OnError: "send_quiet"}, Field: `attributes["c"]`},
+				&StanzaBase{Type: "noop", ID: "noop"},
+			},
+		},
+		{
+			name:      "NoEnabledOperators",
+			filter:    "attribute.a = 1",
+			operators: []LogPipelineOperator{remove("a", &disabled)},
+		},
+		{
+			name:      "FilterNotComparison",
+			filter:    `'checkout'`,
+			operators: []LogPipelineOperator{remove("a", &enabled)},
+			errMsg:    `filter: expected bool, but got string`,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			pipeline := &LogPipeline{Name: "checkout", Filter: testCase.filter, Spec: LogPipelineSpec{Operators: testCase.operators}}
+
+			compiled, err := pipeline.ToStanzaOperator()
+			if testCase.errMsg != "" {
+				assert.EqualError(t, err, testCase.errMsg)
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, testCase.expected, compiled)
+		})
+	}
+}
+
+func TestLogPipelineToStanzaOperatorFilter(t *testing.T) {
+	testCases := []struct {
+		name   string
+		filter string
+		errMsg string
+	}{
+		{name: "Equals", filter: `resource.service.name = 'nginx' AND body CONTAINS 'timeout'`},
+		{name: "Comparisons", filter: `severity_number >= 17 AND severity_number < 21.5 OR severity_text != "ERROR"`},
+		{name: "Lists", filter: `attribute.code IN [1, 2] AND attribute.env NOT IN ['dev', true, false]`},
+		{name: "NegatedOperators", filter: `body NOT CONTAINS 'x' AND body REGEXP '^a' AND body.user.id NOT REGEXP 'b'`},
+		{name: "Grouping", filter: `NOT (attribute.a = 1 or (attribute.b <= 2 and attribute.c > 3))`},
+		{name: "KeysWithDashAndSlash", filter: `resource.k8s.pod.label.app-kubernetes-io/name = 'x'`},
+		{name: "IndexedKey", filter: `resource["service.name"] = 'x'`},
+		{name: "Function", filter: `has(attribute.tags, 'a')`},
+		{name: "UnprefixedKey", filter: `service.name = 'x' AND http.status_code >= 500`},
+		{name: "SyntaxError", filter: `attribute.a =`, errMsg: "filter: "},
+		{name: "Exists", filter: `attribute.a EXISTS`, errMsg: `unexpected token Identifier("EXISTS")`},
+		{name: "NotExists", filter: `attribute.a NOT EXISTS`, errMsg: `unexpected token Identifier("EXISTS")`},
+		{name: "UnknownOperator", filter: `attribute.a LIKE 'x%'`, errMsg: "filter: "},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := (&LogPipeline{Name: "checkout", Filter: testCase.filter}).ToStanzaOperator()
+			if testCase.errMsg == "" {
+				assert.NoError(t, err)
+				return
+			}
+
+			assert.ErrorContains(t, err, testCase.errMsg)
+		})
+	}
+}

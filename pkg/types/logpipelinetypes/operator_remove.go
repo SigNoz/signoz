@@ -19,7 +19,7 @@ func (spec RemoveSpec) Validate() error {
 }
 
 func (spec RemoveSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
-	return []StanzaOperator{&RemoveStanza{StanzaBase: StanzaBase{Type: "remove", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, Field: stanzaField(spec.Field)}}, nil
+	return []StanzaOperator{&RemoveStanza{StanzaBase: StanzaBase{Type: "remove", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, Field: spec.Field.ToStanzaField()}}, nil
 }
 
 type operatorRemove struct {

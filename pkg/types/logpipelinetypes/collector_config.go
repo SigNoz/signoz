@@ -21,8 +21,9 @@ type CollectorConfig struct {
 	Processors []CollectorProcessor
 }
 
-// NewCollectorConfig compiles pipelines, whatever their state, in the order given.
-func NewCollectorConfig(pipelines []*LogPipeline) (*CollectorConfig, error) {
+// NewCollectorConfig compiles pipelines, whatever their state, in the order given,
+// and checks that a collector can load the result.
+func NewCollectorConfig(ctx context.Context, pipelines []*LogPipeline) (*CollectorConfig, error) {
 	config := &CollectorConfig{Processors: []CollectorProcessor{}}
 
 	for _, pipeline := range pipelines {
@@ -37,19 +38,11 @@ func NewCollectorConfig(pipelines []*LogPipeline) (*CollectorConfig, error) {
 		config.Processors = append(config.Processors, CollectorProcessor{Name: ProcessorNamePrefix + pipeline.Name, Operators: operators})
 	}
 
-	return config, nil
-}
-
-// Validate builds every processor the way a collector does on load, without
-// starting it.
-func (config *CollectorConfig) Validate(ctx context.Context) error {
-	for _, processor := range config.Processors {
-		if err := processor.load(ctx); err != nil {
-			return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "processor %q does not load: %s", processor.Name, err.Error())
-		}
+	if err := config.validate(ctx); err != nil {
+		return nil, err
 	}
 
-	return nil
+	return config, nil
 }
 
 // YAML is deterministic: the same config always gives the same bytes.
@@ -75,6 +68,18 @@ func (config *CollectorConfig) YAML() ([]byte, error) {
 	return yaml.Marshal(&document)
 }
 
+// validate builds every processor the way a collector does on load, without
+// starting it.
+func (config *CollectorConfig) validate(ctx context.Context) error {
+	for _, processor := range config.Processors {
+		if err := processor.load(ctx); err != nil {
+			return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "processor %q does not load: %s", processor.Name, err.Error())
+		}
+	}
+
+	return nil
+}
+
 func (processor CollectorProcessor) load(ctx context.Context) error {
 	// The pinned collector cannot read route filters yet, so an expr that loads
 	// stands in for each.
@@ -85,14 +90,13 @@ func (processor CollectorProcessor) load(ctx context.Context) error {
 			continue
 		}
 
-		loadable := *router
-		loadable.Routes = slices.Clone(router.Routes)
+		loadable := &RouterStanza{StanzaBase: router.StanzaBase, Routes: slices.Clone(router.Routes), Default: router.Default}
 		for routeIdx := range loadable.Routes {
 			if loadable.Routes[routeIdx].Filter != "" {
 				loadable.Routes[routeIdx].Expr, loadable.Routes[routeIdx].Filter = "true", ""
 			}
 		}
-		operators[idx] = &loadable
+		operators[idx] = loadable
 	}
 
 	// The collector reads YAML into a string map before decoding components.

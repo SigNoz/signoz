@@ -1,15 +1,22 @@
 package logpipelinetypes
 
 import (
+	"fmt"
 	"strings"
 	"time"
 
+	baseplate "github.com/SigNoz/baseplate.go/expr"
 	"github.com/uptrace/bun"
 	"k8s.io/apimachinery/pkg/util/validation"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/valuer"
+)
+
+const (
+	routerOperatorID = "router_signoz"
+	noopOperatorID   = "noop"
 )
 
 var (
@@ -113,6 +120,55 @@ func NewErrLogPipelineStale(id valuer.UUID) error {
 
 func NewErrLogPipelinePositionStale() error {
 	return errors.Newf(errors.TypeAlreadyExists, ErrCodeLogPipelineStale, "log pipelines were reordered concurrently, read them again and retry")
+}
+
+// ToStanzaOperator returns the stanza operators of the pipeline, or nil when none of its
+// operators is enabled. It compiles the pipeline whatever its state.
+func (pipeline *LogPipeline) ToStanzaOperator() ([]StanzaOperator, error) {
+	// This rejects keys with a / and CONTAINS of a number, which the collector accepts
+	// through options baseplate has not released yet.
+	if _, err := baseplate.Compile(pipeline.Filter, baseplate.TypedDynamic()); err != nil {
+		return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "filter: %s", err.Error())
+	}
+
+	operators := []StanzaOperator{}
+	for idx, operator := range pipeline.Spec.Operators {
+		if operator.Enabled == nil || !*operator.Enabled {
+			continue
+		}
+
+		spec, ok := operator.Config.Spec.(OperatorSpec)
+		if !ok {
+			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].config.spec: is not a %s spec", idx, operator.Config.Kind.StringValue())
+		}
+
+		// The position keeps the ids of operators of one kind apart.
+		id := fmt.Sprintf("%s-%d-%s", pipeline.Name, idx, operator.Config.Kind.StringValue())
+		compiled, err := spec.ToStanzaOperator(id)
+		if err != nil {
+			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].config.spec.%s", idx, err.Error())
+		}
+
+		operators = append(operators, compiled...)
+	}
+
+	if len(operators) == 0 {
+		return nil, nil
+	}
+
+	for idx := 1; idx < len(operators); idx++ {
+		operators[idx-1].setOutput(operators[idx].operatorID())
+	}
+
+	router := &RouterStanza{
+		StanzaBase: StanzaBase{Type: "router", ID: routerOperatorID},
+		Routes:     []StanzaRoute{{Output: operators[0].operatorID(), Filter: pipeline.Filter}},
+		Default:    noopOperatorID,
+	}
+	// The noop is the router's default so that logs the filter skips are not dropped.
+	noop := &StanzaBase{Type: noopOperatorID, ID: noopOperatorID}
+
+	return append(append([]StanzaOperator{router}, operators...), noop), nil
 }
 
 // Apply returns the moves of the pipelines whose position changed. It expects
