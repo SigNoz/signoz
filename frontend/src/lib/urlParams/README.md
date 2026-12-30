@@ -1,0 +1,55 @@
+# URL params
+
+Keeps state in the query (`?a=1`) or in the fragment (`#a=1`) of the URL.
+
+## Query or fragment
+
+The caller decides, one param at a time. There is no list of fragment keys.
+
+Use the fragment for a param that can get long, such as a query or a list of columns. The browser never sends it, so it can't hit a proxy's header limit (8 KB on many of them). Use the query for the rest, and for anything the server reads.
+
+`?a=1` and `#a=1` are two different params.
+
+## Hold state in the URL
+
+```ts
+import { useFragmentState } from 'lib/urlParams/useFragmentState';
+import { parseAsInteger, useQueryState } from 'nuqs';
+
+const [page, setPage] = useQueryState('page', parseAsInteger); // ?page=2
+const [zoom, setZoom] = useFragmentState('zoom', parseAsInteger); // #zoom=2
+```
+
+Both take the same options. Writes made together reach the URL together.
+
+## Build a link
+
+```ts
+import { buildUrl, readUrl } from 'lib/urlParams/url';
+
+const url = readUrl(location);
+url.query.set('page', '1');
+url.fragment.delete('zoom');
+safeNavigate(buildUrl(location.pathname, url));
+```
+
+Never build the URL of the current page by hand. `${pathname}?${params}` has no fragment, so it drops every param kept there.
+
+## Move a param to the fragment
+
+1. Find every place that rebuilds the URL of a page that has the param, and use `readUrl` and `buildUrl` there.
+2. Write the param with `useFragmentState`, or `url.fragment` in a link.
+3. Keep reading it from the query when the fragment doesn't have it. Saved links, alert emails and bookmarks still hold the old form.
+4. Remove the old form on the first write, so a URL never holds two values.
+
+## How it works with the router
+
+`NuqsAdapter` makes nuqs write through the router, so `useAppLocation` always sees a nuqs write.
+
+- nuqs groups its writes, so the URL changes up to 50 ms after a setter runs.
+- A navigation on the same page keeps the writes still waiting. If both set the same param, the nuqs value wins.
+- A navigation to another page drops them.
+
+nuqs holds a flat list of params, so inside it a fragment param has a `#` before its key. `fragmentKey.ts` adds and removes it; nothing else should.
+
+The adapter uses `unstable_createAdapterProvider`, and `keepQueuedWritesOnSamePage` relies on how nuqs patches `history`. Run the tests in this folder when you upgrade nuqs.
