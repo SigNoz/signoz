@@ -13,7 +13,7 @@ import (
 	"github.com/swaggest/jsonschema-go"
 
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/http/binding"
+	signozjsonschema "github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/types/alertmanagertypes"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
@@ -71,8 +71,8 @@ type PostableRule struct {
 	RuleType    RuleType           `json:"ruleType" required:"true" description:"The evaluation strategy: threshold_rule compares against thresholds, promql_rule evaluates a PromQL expression, anomaly_rule scores deviation from seasonal history. Defaults to threshold_rule for builder and clickhouse_sql queries and is forced to promql_rule for promql queries."`
 
 	RuleCondition *RuleCondition    `json:"condition" required:"true" description:"The query to evaluate and the thresholds applied to its result."`
-	Labels        map[string]string `json:"labels,omitempty" description:"Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*; values may use Go templates such as {{$labels.service_name}}. A label named after one the engine writes, such as severity or threshold.name, is ignored."`
-	Annotations   map[string]string `json:"annotations,omitempty" description:"Free text attached to every alert, conventionally summary and description. Values may use Go templates with $value, $threshold and $labels."`
+	Labels        map[string]string `json:"labels,omitempty" description:"Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*. Values can include Go templates such as {{$service.name}} when the query groups by service.name. A label named after one the engine writes, such as severity or threshold.name, is ignored."`
+	Annotations   map[string]string `json:"annotations,omitempty" description:"Free text attached to every alert, conventionally summary and description. Use {{$value}} and {{$threshold}} for the measured value and threshold. Reference query group keys directly, for example {{$service.name}} for service.name."`
 
 	Disabled bool `json:"disabled" description:"Whether the rule is paused. A disabled rule is neither evaluated nor notifies. Defaults to false."`
 
@@ -270,7 +270,7 @@ func (r *PostableRule) DecodeStrict(ruleStr string) error {
 	if err == nil {
 		// the alias has no UnmarshalJSON, so a strict pass sees every key the rule has no field for
 		type plainRule PostableRule
-		return binding.JSON.BindBody(strings.NewReader(ruleStr), new(plainRule), binding.WithDisallowUnknownFields(true), binding.WithUnknownFieldContext("alert rule"))
+		return signozjsonschema.Unmarshal(strings.NewReader(ruleStr), new(plainRule), signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("alert rule"))
 	}
 	if errors.Ast(err, errors.TypeInvalidInput) {
 		return err

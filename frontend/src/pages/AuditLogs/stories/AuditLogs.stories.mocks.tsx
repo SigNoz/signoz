@@ -7,6 +7,7 @@ import setLocalStorageKey from 'api/browser/localstorage/set';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { QueryParams } from 'constants/query';
+import { serialize } from 'lib/compositeQuery/serializer';
 import ROUTES from 'constants/routes';
 import { FontSize, type LogViewMode } from 'container/OptionsMenu/types';
 import { rest } from 'msw';
@@ -22,6 +23,12 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	savedViewLinkControl,
+	savedViewLinkHandler,
+	savedViewLinkRoute,
+} from '@/storybook/msw/__story_mockdata__/savedViewLink';
 import { dashboardsForUserResponse } from '@/storybook/msw/__story_mockdata__/dashboards';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import {
@@ -44,6 +51,8 @@ import {
 	CUSTOM_AUDIT_COLUMNS,
 	OUTCOME_MIXES,
 	type OutcomeMix,
+	PRINCIPAL_DEFAULT,
+	PRINCIPAL_MAX,
 	QUICK_FILTER_MAX,
 	RELATIVE_TIME,
 	SAVED_VIEW_MAX,
@@ -88,7 +97,7 @@ const auditRoute = (linkedLog: boolean): string => {
 	const linked = linkedLog
 		? `&${QueryParams.activeLogId}=${encodeURIComponent(
 				JSON.stringify(auditLogId(LINKED_LOG_INDEX)),
-			)}&${QueryParams.compositeQuery}=${encodeURIComponent(JSON.stringify(auditQuery))}`
+			)}&${serialize(auditQuery).toString()}`
 		: '';
 
 	return `${ROUTES.AUDIT_LOGS}?${QueryParams.relativeTime}=${RELATIVE_TIME}${linked}`;
@@ -96,6 +105,7 @@ const auditRoute = (linkedLog: boolean): string => {
 
 export const auditLogsMocks = defineStoryMocks({
 	controls: {
+		savedViewLink: savedViewLinkControl,
 		events: countControl('Audit events', {
 			group: EVENTS,
 			description:
@@ -109,6 +119,13 @@ export const auditLogsMocks = defineStoryMocks({
 				'Every third event fails in the mixed set, which tints its row red; all successes or all failures otherwise.',
 			options: OUTCOME_MIXES,
 			value: 'mixed',
+		}),
+		principals: countControl('Principals', {
+			group: EVENTS,
+			description:
+				'Who the events are by, and the values the email filters list. Past ten, a column filter shows its first ten and a Show More.',
+			value: PRINCIPAL_DEFAULT,
+			max: PRINCIPAL_MAX,
 		}),
 		linkedLog: toggleControl('Linked log', {
 			group: EVENTS,
@@ -172,6 +189,7 @@ export const auditLogsMocks = defineStoryMocks({
 		}),
 	},
 	handlers: (values, response) => [
+		savedViewLinkHandler(values.savedViewLink, SavedviewtypesSourceDTO.audit),
 		rest.post(
 			'http://localhost/api/v5/query_range',
 			response.json(async (req) => {
@@ -185,6 +203,8 @@ export const auditLogsMocks = defineStoryMocks({
 					endMilli: body.end,
 					offset: spec?.offset ?? 0,
 					limit: spec?.limit ?? AUDIT_PAGE_SIZE,
+					filterExpression: spec?.filter?.expression,
+					principals: values.principals,
 				});
 			}),
 		),
@@ -207,6 +227,7 @@ export const auditLogsMocks = defineStoryMocks({
 				auditFieldValuesResponse(
 					req.url.searchParams.get('name') ?? '',
 					req.url.searchParams.get('searchText') ?? '',
+					values.principals,
 				),
 			),
 		),
@@ -221,8 +242,8 @@ export const auditLogsMocks = defineStoryMocks({
 			response.json(() => dashboardsForUserResponse(EXPORT_DASHBOARDS)),
 		),
 	],
-	config: ({ linkedLog }) => ({
-		route: auditRoute(linkedLog),
+	config: ({ linkedLog, savedViewLink }) => ({
+		route: savedViewLinkRoute(auditRoute(linkedLog), savedViewLink),
 		reduxState: timeRangeState(),
 	}),
 	effect: ({ format, maxLines, fontSize, columns, filtersPanel }) => {

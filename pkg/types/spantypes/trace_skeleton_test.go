@@ -1,6 +1,7 @@
 package spantypes
 
 import (
+	"cmp"
 	"testing"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 
 type skeletonSpec struct {
 	id, parent, name, service string
+	kind                      string
 	startMs, durationMs       int64
 	hasError, hasException    bool
 	hasLink                   bool
@@ -29,7 +31,7 @@ func buildSkeleton(specs ...skeletonSpec) *TraceSkeleton {
 				DurationNano:       uint64(spec.durationMs) * uint64(time.Millisecond),
 				HasError:           spec.hasError,
 				Name:               spec.name,
-				KindString:         "Internal",
+				KindString:         cmp.Or(spec.kind, "Internal"),
 				ResponseStatusCode: spec.statusCode,
 			},
 			StartTime:         time.Unix(100, 0).Add(time.Duration(spec.startMs) * time.Millisecond),
@@ -163,6 +165,27 @@ func TestTraceSkeletonOwnTime(t *testing.T) {
 			assert.Equal(t, uint64(testCase.expected)*uint64(time.Millisecond), skeleton.ownTime[positionOf(t, skeleton, "root")])
 		})
 	}
+}
+
+func TestTraceHighlightsOwnTimeExcludingOutbound(t *testing.T) {
+	skeleton := buildSkeleton(
+		skeletonSpec{id: "order", service: "checkout", kind: "Server", durationMs: 100},
+		skeletonSpec{id: "call", parent: "order", service: "checkout", kind: "Client", startMs: 10, durationMs: 80},
+		skeletonSpec{id: "encode", parent: "call", service: "checkout", kind: "Internal", startMs: 11, durationMs: 5},
+		skeletonSpec{id: "charge", parent: "call", service: "payment", kind: "Server", startMs: 20, durationMs: 40},
+		skeletonSpec{id: "send", service: "queue", kind: "Producer", startMs: 95, durationMs: 10},
+		skeletonSpec{id: "process", parent: "send", service: "worker", kind: "Consumer", startMs: 110, durationMs: 15},
+		skeletonSpec{id: "orphan", parent: "missing", service: "worker", kind: "Unspecified", startMs: 125, durationMs: 2},
+	)
+
+	// The client wraps 5 ms of local encoding. Excluding it must keep that child.
+	highlights := NewTraceHighlights(skeleton, &TraceHighlightsQuery{Views: []SpanListView{SpanListViewTimeSpent}, Limit: 1})
+	assert.Equal(t, []TraceServiceStats{
+		{ServiceName: "checkout", SpanCount: 3, OwnTimeNano: 60_000_000, OwnTimeExcludingOutboundNano: 25_000_000},
+		{ServiceName: "payment", SpanCount: 1, OwnTimeNano: 40_000_000, OwnTimeExcludingOutboundNano: 40_000_000},
+		{ServiceName: "worker", SpanCount: 2, OwnTimeNano: 17_000_000, OwnTimeExcludingOutboundNano: 17_000_000},
+		{ServiceName: "queue", SpanCount: 1, OwnTimeNano: 10_000_000, OwnTimeExcludingOutboundNano: 0},
+	}, highlights.Services)
 }
 
 func TestTraceSkeletonTree(t *testing.T) {

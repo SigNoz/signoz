@@ -16,6 +16,9 @@ type Cache interface {
 	// Get gets the cacheble entity in the dest entity passed.
 	Get(ctx context.Context, orgID valuer.UUID, cacheKey string, dest cachetypes.Cacheable) error
 
+	// GetAndDelete atomically reads the cacheable entity into dest and removes it from the cache.
+	GetAndDelete(ctx context.Context, orgID valuer.UUID, cacheKey string, dest cachetypes.Cacheable) error
+
 	// GetMany gets the cacheable entities of cacheKeys into dests, one per key in
 	// the same order. A key that is not found or could not be read sets its dest
 	// to nil. The returned error joins the read failures; a miss alone is not one.

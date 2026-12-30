@@ -4,7 +4,6 @@ import {
 	type Page,
 	type Request,
 	type Response,
-	type Route,
 } from '@playwright/test';
 
 import { antdDriver, type Antd } from '../antd';
@@ -683,10 +682,7 @@ export function alertsDriver(page: Page): Alerts {
 			),
 
 		stubNoChannels: async () => {
-			const emptyList = async (
-				route: Route,
-				body: Record<string, unknown>,
-			): Promise<void> => {
+			await page.route('**/api/v2/notification_channels*', async (route) => {
 				if (route.request().method() !== 'GET') {
 					await route.fallback();
 					return;
@@ -694,20 +690,13 @@ export function alertsDriver(page: Page): Alerts {
 				await route.fulfill({
 					status: 200,
 					contentType: 'application/json',
-					body: JSON.stringify(body),
+					// the list is paginated, so the empty page has to carry its total
+					body: JSON.stringify({
+						status: 'success',
+						data: { channels: [], total: 0 },
+					}),
 				});
-			};
-
-			await page.route('**/api/v1/channels', (route) =>
-				emptyList(route, { status: 'success', data: [] }),
-			);
-			// the v2 list is paginated, so the empty page has to carry its total
-			await page.route('**/api/v2/notification_channels*', (route) =>
-				emptyList(route, {
-					status: 'success',
-					data: { channels: [], total: 0 },
-				}),
-			);
+			});
 		},
 
 		typeSelectionTitle: () => page.getByText('Choose a type for the alert'),

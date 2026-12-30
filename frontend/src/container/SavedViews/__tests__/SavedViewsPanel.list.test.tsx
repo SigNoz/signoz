@@ -2,10 +2,12 @@ import { toast } from '@signozhq/ui/toast';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
+import { hasSerializedQuery } from 'lib/compositeQuery/serializer';
 import ROUTES from 'constants/routes';
 import {
 	fireEvent,
 	screen,
+	NO_DELAY_USER_EVENT,
 	userEvent,
 	waitFor,
 	within,
@@ -91,18 +93,25 @@ describe('SavedViewsPanel list', () => {
 		expect(screen.queryByTestId('saved-views-created-by-others')).toBeNull();
 	});
 
-	it('opens a view from its row', async () => {
+	it('opens a view from its row with its query and tab at once', async () => {
 		mockSavedViewsApi([mine, alsoMine]);
 		const { history } = renderPanel();
 
 		await screen.findByTestId('saved-views-list');
 		await waitFor(() => expectUsable(rowName('Slow spans')));
-		await userEvent.click(rowName('Slow spans'));
+		await userEvent.setup(NO_DELAY_USER_EVENT).click(rowName('Slow spans'));
 
 		await waitFor(() =>
 			expect(urlParam(history, QueryParams.viewKey)).toBe(
 				JSON.stringify(alsoMine.id),
 			),
+		);
+		// A url without them shows the list tab with the previous query.
+		expect(hasSerializedQuery(new URLSearchParams(history.location.search))).toBe(
+			true,
+		);
+		expect(urlParam(history, QueryParams.panelTypes)).toBe(
+			JSON.stringify(alsoMine.spec.panelType),
 		);
 	});
 
@@ -129,10 +138,8 @@ describe('SavedViewsPanel list', () => {
 		expect(url.searchParams.get(QueryParams.viewKey)).toBe(
 			JSON.stringify(alsoMine.id),
 		);
-		expect(url.searchParams.get(QueryParams.panelTypes)).toBe(
-			JSON.stringify(alsoMine.spec.panelType),
-		);
-		expect(url.searchParams.has(QueryParams.compositeQuery)).toBe(true);
+		expect(url.searchParams.has(QueryParams.panelTypes)).toBe(false);
+		expect(hasSerializedQuery(url.searchParams)).toBe(false);
 		expect(url.searchParams.get(QueryParams.relativeTime)).toBe('1h');
 	});
 

@@ -1,6 +1,7 @@
 package alertmanagertypes
 
 import (
+	"context"
 	"encoding/json"
 	"reflect"
 	"time"
@@ -190,6 +191,15 @@ func countConfigsFields(v reflect.Value) int {
 	}
 
 	return total
+}
+
+func (c *Channel) ErrIfEgressInvalid(ctx context.Context, check func(context.Context, string) error) error {
+	channelConfig, err := c.toChannelConfig()
+	if err != nil {
+		return err
+	}
+
+	return channelConfig.ErrIfEgressInvalid(ctx, check)
 }
 
 func (c *Channel) ToGettableNotificationChannel() (*GettableNotificationChannel, error) {

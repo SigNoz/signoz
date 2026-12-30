@@ -2,7 +2,6 @@ import base64
 import json
 import re
 import time
-import uuid
 from collections.abc import Callable
 from http import HTTPStatus
 from typing import NamedTuple
@@ -17,7 +16,7 @@ from fixtures.auth import USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD
 from fixtures.notification_channel import googlechat_config
 
 
-# channel test (POST /api/v1/channels/test) drives the notifier once, synchronously,
+# channel test (POST /api/v2/notification_channels/test) drives the notifier once, synchronously,
 # with a hardcoded test alert and no retry — the deterministic place to assert
 # permanent-failure behaviour. Rich cards + retry are covered in alertmanager/09_googlechat.py.
 class TestChannelCase(NamedTuple):
@@ -26,7 +25,7 @@ class TestChannelCase(NamedTuple):
     space: str
     status: int  # stub status
     body: dict  # stub body
-    expect_delivered: bool  # expect channels/test 204
+    expect_delivered: bool  # expect notification_channels/test 204
 
 
 TEST_CHANNEL_CASES = [
@@ -60,19 +59,18 @@ def test_googlechat_test_channel(  # pylint: disable=too-many-arguments,too-many
         ],
     )
 
-    channel_name = str(uuid.uuid4())
-    receiver = update_raw_channel_config(googlechat_config(case.space), channel_name, notification_channel)
+    channel_config = update_raw_channel_config(googlechat_config(case.space), notification_channel)
 
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
 
-    # channels/test 404s until the org's alertmanager registers (one poll tick),
+    # notification_channels/test 404s until the org's alertmanager registers (one poll tick),
     # without reaching the notifier — so the first non-404 response is the single
     # authoritative delivery attempt and the count == 1 assertion below holds
     deadline = time.time() + 60
     while True:
         response = requests.post(
-            signoz.self.host_configs["8080"].get("/api/v1/channels/test"),
-            json=receiver,
+            signoz.self.host_configs["8080"].get("/api/v2/notification_channels/test"),
+            json={"config": channel_config},
             headers={"Authorization": f"Bearer {admin_token}"},
             timeout=30,
         )

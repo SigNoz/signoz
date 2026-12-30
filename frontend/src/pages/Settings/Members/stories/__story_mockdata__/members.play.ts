@@ -3,26 +3,31 @@
  * Do not hand-edit: regenerate instead.
  */
 
+import { MEMBERS_PAGE_SIZE } from 'container/MembersSettings/constants';
+import { UserApiStatus } from 'container/MembersSettings/utils';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { getToastText } from '@/storybook/play/toastText';
+import { findVisibleTooltip } from '@/storybook/play/visibleTooltip';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
 	canInvite,
+	canList,
 	clickWhenEnabled,
 	closeRoles,
+	expectSearchEditable,
 	findInviteRoleTriggers,
-	MEMBERS_PAGE_SIZE,
 	membersMocks,
 	offersRole,
 	openMember,
 	openResetLink,
 	roleItemTestId,
 	sendInvites,
+	showsMemberDetails,
 	untilLoaded,
 } from '../Members.stories.mocks';
-import { memberName } from './members';
+import { memberId, memberName, ROOT_MEMBER_INDEX } from './members';
 
 interface PlayContext {
 	canvasElement: HTMLElement;
@@ -37,12 +42,93 @@ const openFirstPendingMember = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<boolean> => {
-	if (args.invited === 0 || args.active >= MEMBERS_PAGE_SIZE) {
+	if (
+		args.invited === 0 ||
+		args.active >= MEMBERS_PAGE_SIZE ||
+		!showsMemberDetails(args, memberId(args.active, UserApiStatus.PendingInvite))
+	) {
 		return false;
 	}
 	await openMember(canvasElement, new RegExp(memberName(args.active), 'i'));
 	await screen.findByText(/invited on/i, undefined, untilLoaded);
 	return true;
+};
+
+/** Jon Snow, the first active member, whose drawer the edit plays open. */
+const showsJonSnow = (args: PlayContext['args']): boolean =>
+	args.active > 0 && showsMemberDetails(args, memberId(0, UserApiStatus.Active));
+
+/** Jon Snow is the newest member, so the default sort lists them first unless deleted. */
+const listsJonSnow = (args: PlayContext['args']): boolean =>
+	canList(args) && args.dataState === 'loaded' && args.active + args.invited > 0;
+
+export const hoverMemberEmail = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!listsJonSnow(args)) {
+		return;
+	}
+	const [email] = await within(canvasElement).findAllByText(
+		/^jon\.snow@/,
+		undefined,
+		untilLoaded,
+	);
+
+	await userEvent.hover(email);
+	await findVisibleTooltip(email.textContent ?? '', untilLoaded);
+};
+
+export const openFirstMember = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!listsJonSnow(args)) {
+		return;
+	}
+	await openMember(canvasElement, /jon snow/i);
+	await screen.findByText('Member Details', undefined, untilLoaded);
+};
+
+/** Deleted members follow the active and pending ones in the fixture's numbering. */
+export const openDeletedMember = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	const index = args.active + args.invited;
+
+	if (
+		!canList(args) ||
+		args.dataState !== 'loaded' ||
+		args.deleted === 0 ||
+		!showsMemberDetails(args, memberId(index, UserApiStatus.Deleted))
+	) {
+		return;
+	}
+	await openMember(canvasElement, new RegExp(memberName(index), 'i'));
+	await screen.findByTestId('member-roles-locked', undefined, untilLoaded);
+};
+
+export const hoverRootUserRoles = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (
+		!canList(args) ||
+		args.dataState !== 'loaded' ||
+		args.active <= ROOT_MEMBER_INDEX ||
+		!showsMemberDetails(args, memberId(ROOT_MEMBER_INDEX, UserApiStatus.Active))
+	) {
+		return;
+	}
+	await openMember(
+		canvasElement,
+		new RegExp(memberName(ROOT_MEMBER_INDEX), 'i'),
+	);
+	await userEvent.hover(
+		await screen.findByTestId('member-roles-locked', undefined, untilLoaded),
+	);
+	await findVisibleTooltip('not supported for the root user', untilLoaded);
 };
 
 export const openPendingMember = async (
@@ -51,73 +137,31 @@ export const openPendingMember = async (
 	await openFirstPendingMember(context);
 };
 
-export const openFilterMenu = async ({
+export const openStatusChip = async ({
 	canvasElement,
+	args,
 }: PlayContext): Promise<void> => {
-	await clickWhenEnabled(
-		await within(canvasElement).findByText(
-			/all members/i,
-			undefined,
-			untilLoaded,
-		),
-	);
-	await screen.findByText(/pending invites/i, undefined, untilLoaded);
-};
-
-export const filterPending = async ({
-	canvasElement,
-}: PlayContext): Promise<void> => {
-	await clickWhenEnabled(
-		await within(canvasElement).findByText(
-			/all members/i,
-			undefined,
-			untilLoaded,
-		),
-	);
+	if (!canList(args)) {
+		return;
+	}
+	await expectSearchEditable(canvasElement);
 	await userEvent.click(
-		await screen.findByText(/^pending invites/i, undefined, untilLoaded),
-	);
-	// One badge per pending row.
-	await screen.findAllByText('INVITED', undefined, untilLoaded);
-};
-
-export const filterDeleted = async ({
-	canvasElement,
-}: PlayContext): Promise<void> => {
-	await clickWhenEnabled(
-		await within(canvasElement).findByText(
-			/all members/i,
-			undefined,
-			untilLoaded,
+		within(within(canvasElement).getByTestId('members-filter-status')).getByRole(
+			'combobox',
 		),
 	);
-	await userEvent.click(
-		// The unfiltered table already shows a DELETED badge, so the menu option
-		// is matched on its own count suffix.
-		await screen.findByText(/^deleted ⎯/i, undefined, untilLoaded),
-	);
-	await screen.findAllByText('DELETED', undefined, untilLoaded);
-};
-
-export const searchNoResults = async ({
-	canvasElement,
-}: PlayContext): Promise<void> => {
-	const search = await within(canvasElement).findByPlaceholderText(
-		/search by name or email/i,
+	await screen.findByTestId(
+		'members-filter-status-option-deleted',
 		undefined,
 		untilLoaded,
 	);
-
-	await waitFor(() => expect(search).not.toBeDisabled(), untilLoaded);
-	await userEvent.type(search, 'no-such-member');
-	await screen.findByText(/no results for/i, undefined, untilLoaded);
 };
 
 export const openEditMember = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<void> => {
-	if (args.active === 0) {
+	if (!showsJonSnow(args)) {
 		return;
 	}
 	await openMember(canvasElement, /jon snow/i);
@@ -126,7 +170,11 @@ export const openEditMember = async ({
 
 export const confirmDeleteMember = async ({
 	canvasElement,
+	args,
 }: PlayContext): Promise<void> => {
+	if (!showsJonSnow(args)) {
+		return;
+	}
 	await openMember(canvasElement, /jon snow/i);
 	await clickWhenEnabled(
 		await screen.findByRole('button', { name: 'Delete Member' }, untilLoaded),
@@ -148,7 +196,11 @@ export const confirmRevokeInvite = async (
 
 export const openRoleDropdown = async ({
 	canvasElement,
+	args,
 }: PlayContext): Promise<void> => {
+	if (!showsJonSnow(args)) {
+		return;
+	}
 	await openMember(canvasElement, /jon snow/i);
 	await userEvent.click(
 		await screen.findByTestId('member-roles-select', undefined, untilLoaded),
@@ -268,6 +320,9 @@ export const saveMemberName = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<void> => {
+	if (!showsJonSnow(args)) {
+		return;
+	}
 	await openMember(canvasElement, /jon snow/i);
 	const name = await screen.findByPlaceholderText(
 		/enter name/i,
@@ -298,6 +353,9 @@ export const deleteMemberToast = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<void> => {
+	if (!showsJonSnow(args)) {
+		return;
+	}
 	await openMember(canvasElement, /jon snow/i);
 	await clickWhenEnabled(
 		await screen.findByRole('button', { name: 'Delete Member' }, untilLoaded),
@@ -343,7 +401,11 @@ export const revokeInviteToast = async (
 
 export const copyResetLink = async ({
 	canvasElement,
+	args,
 }: PlayContext): Promise<void> => {
+	if (!showsJonSnow(args)) {
+		return;
+	}
 	await openResetLink(canvasElement);
 	await userEvent.click(
 		await screen.findByRole('button', { name: /^copy$/i }, untilLoaded),
@@ -368,6 +430,9 @@ export const failResetLink = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<void> => {
+	if (!showsJonSnow(args)) {
+		return;
+	}
 	await openResetLink(canvasElement);
 	if (args.resetLink === 'no-token') {
 		await waitFor(() =>

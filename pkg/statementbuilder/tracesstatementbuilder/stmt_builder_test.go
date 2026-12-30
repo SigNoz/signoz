@@ -274,6 +274,24 @@ func TestStatementBuilder(t *testing.T) {
 			expectedErr: nil,
 		},
 		{
+			name:        "CountIf_MaterializedNumberKey",
+			requestType: qbtypes.RequestTypeTimeSeries,
+			query: qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+				Signal:       telemetrytypes.SignalTraces,
+				StepInterval: qbtypes.Step{Duration: 30 * time.Second},
+				Aggregations: []qbtypes.TraceAggregation{
+					{
+						Expression: "countIf(cart.items_count > 3)",
+					},
+				},
+			},
+			expected: qbtypes.Statement{
+				Query: "SELECT toStartOfInterval(timestamp, INTERVAL 30 SECOND) AS ts, countIf((toFloat64(`attribute_number_cart$$items_count`) > ? AND `attribute_number_cart$$items_count_exists` = true)) AS __result_0 FROM signoz_traces.distributed_signoz_index_v3 WHERE timestamp >= ? AND timestamp < ? AND ts_bucket_start >= ? AND ts_bucket_start <= ? GROUP BY ts",
+				Args:  []any{float64(3), "1747947419000000000", "1747983448000000000", uint64(1747945619), uint64(1747983448)},
+			},
+			expectedErr: nil,
+		},
+		{
 			name:        "mat number key in aggregation test with order by service",
 			requestType: qbtypes.RequestTypeTimeSeries,
 			query: qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
@@ -1960,6 +1978,20 @@ func TestStatementBuilderGroupByUnseenKey(t *testing.T) {
 	assert.Contains(t, q.Query, "attributes_string['error.type']")
 	assert.Contains(t, q.Query, "attributes_number['error.type']")
 	assert.Contains(t, q.Query, "attributes_bool['error.type']")
+}
+
+func TestStatementBuilderRejectsSpanScopeGroupBy(t *testing.T) {
+	builder := newSkipResourceFingerprintBuilder(t, nil, false, 100000)
+	query := qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+		Signal:       telemetrytypes.SignalTraces,
+		Aggregations: []qbtypes.TraceAggregation{{Expression: "count()"}},
+		GroupBy:      []qbtypes.GroupByKey{{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "isRoot"}}},
+	}
+
+	stmt, err := builder.Build(t.Context(), valuer.UUID{}, 1747947419000, 1747983448000, qbtypes.RequestTypeScalar, query, nil)
+	require.ErrorContains(t, err, "isRoot")
+	assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
+	assert.Nil(t, stmt)
 }
 
 func TestStatementBuilderSearchCostGuard(t *testing.T) {

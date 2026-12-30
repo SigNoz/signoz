@@ -111,11 +111,6 @@ describe('ContextLogRenderer', () => {
 
 	beforeEach(() => {
 		server.use(
-			rest.get(`${ENVIRONMENT.baseURL}/api/v1/logs`, (req, res, ctx) =>
-				res(ctx.status(200), ctx.json({ logs: [mockLog] })),
-			),
-		);
-		server.use(
 			rest.post(
 				`${ENVIRONMENT.baseURL}/api/v5/query_range`,
 				async (req, res, ctx) => {
@@ -123,30 +118,6 @@ describe('ContextLogRenderer', () => {
 					return res(ctx.status(200), ctx.json(mockQueryRangeResponse));
 				},
 			),
-		);
-		// Add handler for logs API that returns the expected message
-		server.use(
-			rest.get(`${ENVIRONMENT.baseURL}/api/v1/logs`, (req, res, ctx) => {
-				const url = new URL(req.url);
-				if (url.searchParams.has('offset')) {
-					// Return logs with "Failed to authenticate" message for pagination
-					const failedAuthLog = {
-						...mockLog,
-						body: 'Failed to authenticate user',
-					};
-					return res(
-						ctx.status(200),
-						ctx.json({
-							logs: [
-								{ ...failedAuthLog, id: 'failed-auth-log-1' },
-								{ ...failedAuthLog, id: 'failed-auth-log-2' },
-								{ ...failedAuthLog, id: 'failed-auth-log-3' },
-							],
-						}),
-					);
-				}
-				return res(ctx.status(200), ctx.json({ logs: [mockLog] }));
-			}),
 		);
 	});
 

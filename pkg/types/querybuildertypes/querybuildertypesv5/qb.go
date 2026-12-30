@@ -99,7 +99,7 @@ type Read struct {
 	// label already reads as String.
 	KeepType bool
 	// FilterOnly: the key filters but cannot be selected or grouped. Today
-	// that is a body JSON path when the JSON body flag is off: the legacy
+	// that includes a body JSON path when the JSON body flag is off: the legacy
 	// string body has no column read for a path. A select field, group by,
 	// order by, or aggregation drops such a candidate, and errors only when
 	// none remains.

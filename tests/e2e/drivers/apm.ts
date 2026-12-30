@@ -7,7 +7,6 @@ import {
 	SEEDED_DATA_TIMEOUT,
 	SEEDED_TEST_BUDGET,
 	seeded,
-	type ConsoleWatch,
 	type Layer,
 	type WorkerLayer,
 } from './kit';
@@ -32,32 +31,6 @@ export const SERVICE_TAB = {
 } as const;
 
 export type ServiceTab = keyof typeof SERVICE_TAB;
-
-/**
- * Known application defect: `/metric/metric_metadata` answers 500, not 404, for
- * a metric the stack never ingested. The Overview's Apdex panel asks for
- * `signoz_latency.bucket`, which the seeder does not emit.
- */
-export const MISSING_METADATA = '/metric/metric_metadata';
-
-/**
- * `noise` without the {@link MISSING_METADATA} 500: the failed response, its
- * failed load, and the axios error the DB Call and External tabs log for it,
- * which names no URL. The response always arrives before axios rejects.
- */
-export function withoutMissingMetadata(noise: ConsoleWatch): ConsoleWatch {
-	const known = (entry: string): boolean => entry.includes(MISSING_METADATA);
-	const failedResponses = noise.failedResponses.filter((entry) => !known(entry));
-	const seen = failedResponses.length < noise.failedResponses.length;
-	return {
-		failedResponses,
-		errors: noise.errors.filter(
-			(entry) =>
-				!known(entry) &&
-				!(seen && entry.includes('Request failed with status code 500')),
-		),
-	};
-}
 
 export const OVERVIEW_PANELS = [
 	'service_latency',

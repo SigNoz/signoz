@@ -616,7 +616,7 @@ def test_basic_alert_rule_conditions(
     # Notification channel related fixtures
     notification_channel: types.TestContainerDocker,
     make_http_mocks: Callable[[types.TestContainerDocker, list[Mapping]], None],
-    create_webhook_notification_channel: Callable[[str, str, dict, bool], str],
+    create_webhook_notification_channel: Callable[[str, str, bool], str],
     # Alert rule related fixtures
     create_alert_rule: Callable[[dict], str],
     # Alert data insertion related fixtures
@@ -652,7 +652,6 @@ def test_basic_alert_rule_conditions(
     create_webhook_notification_channel(
         channel_name=notification_channel_name,
         webhook_url=notification_url,
-        http_config={},
         send_resolved=False,
     )
 

@@ -10,6 +10,7 @@ from fixtures.auth import (
     USER_ADMIN_PASSWORD,
     USER_ROLES_BASE,
     USERS_BASE,
+    USERS_V3_BASE,
     add_license,
     change_user_role,
     create_active_user,
@@ -108,6 +109,11 @@ def test_read_scoped_to_granted_user(signoz: types.SigNoz, get_token: Callable[[
     assert resp.status_code == HTTPStatus.OK, resp.text
     ids = {user["id"] for user in resp.json()["data"]}
     assert {target_id, other_id} <= ids
+
+    resp = requests.get(signoz.self.host_configs["8080"].get(USERS_V3_BASE), params={"limit": 200}, headers={"Authorization": f"Bearer {token}"}, timeout=5)
+    assert resp.status_code == HTTPStatus.OK, resp.text
+    v3_ids = {user["id"] for user in resp.json()["data"]["users"]}
+    assert {target_id, other_id} <= v3_ids
 
     resp = requests.put(
         signoz.self.host_configs["8080"].get(f"{USERS_BASE}/{target_id}"),

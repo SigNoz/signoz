@@ -67,11 +67,11 @@ def test_trace_highlights(
     assert response.status_code == HTTPStatus.OK, response.text
     highlights = response.json()["data"]
 
-    # own time is the duration minus what the children cover
-    assert [(service["serviceName"], service["spanCount"], service["errorSpanCount"], service["ownTimeNano"]) for service in highlights["services"]] == [
-        (orders, 5, 2, 620_000_000),
-        (gateway, 3, 1, 250_000_000),
-        (agent, 2, 0, 130_000_000),
+    # Orders leads by total own time, but gateway leads once outbound calls are excluded.
+    assert [(service["serviceName"], service["spanCount"], service["errorSpanCount"], service["ownTimeNano"], service["ownTimeExcludingOutboundNano"]) for service in highlights["services"]] == [
+        (orders, 5, 2, 620_000_000, 240_000_000),
+        (gateway, 3, 1, 250_000_000, 245_000_000),
+        (agent, 2, 0, 130_000_000, 30_000_000),
     ]
 
     # one entry for the error, at the span that threw it

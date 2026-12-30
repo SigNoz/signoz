@@ -147,6 +147,7 @@ function FieldsSelectorContent({
 						value={inputValue}
 						placeholder="Search for a field..."
 						onChange={handleInputChange}
+						testId="fields-selector-search"
 					/>
 				</section>
 
@@ -187,6 +188,7 @@ function FieldsSelectorContent({
 							color="primary"
 							onClick={handleSave}
 							prefix={<Check width={14} height={14} />}
+							testId="fields-selector-save"
 						>
 							Save changes
 						</Button>

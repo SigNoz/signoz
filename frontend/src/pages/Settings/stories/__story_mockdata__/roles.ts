@@ -17,7 +17,7 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import { RoleType } from 'types/roles';
 
-export const CUSTOM_ROLE_MAX = 8;
+export const CUSTOM_ROLE_MAX = 20;
 
 /** The three the backend ships with every org, which the list groups on their own. */
 const MANAGED_ROLES = [
@@ -64,6 +64,54 @@ const CUSTOM_ROLES = [
 	{
 		name: 'release-manager',
 		description: 'Reads deploy dashboards and manages funnels.',
+	},
+	{
+		name: 'data-analyst',
+		description: 'Queries logs and traces for product reports.',
+	},
+	{
+		name: 'qa-engineer',
+		description: 'Reads staging telemetry and saved views.',
+	},
+	{
+		name: 'frontend-oncall',
+		description: 'Acknowledges browser and web vitals alerts.',
+	},
+	{
+		name: 'backend-oncall',
+		description: 'Acknowledges service latency and error alerts.',
+	},
+	{
+		name: 'db-admin',
+		description: 'Reads database metrics and slow query traces.',
+	},
+	{
+		name: 'network-ops',
+		description: 'Reads host and network metrics across regions.',
+	},
+	{
+		name: 'compliance-reviewer',
+		description: 'Reads audit logs and retention settings.',
+	},
+	{
+		name: 'cost-analyst',
+		description: 'Reads the cost meter and ingestion usage.',
+	},
+	{
+		name: 'mobile-oncall',
+		description: 'Acknowledges crash and ANR alerts.',
+	},
+	{
+		name: 'ml-platform',
+		description: 'Reads LLM traces and token usage dashboards.',
+	},
+	{
+		name: 'contractor-readonly',
+		description: 'Reads the dashboards shared with the vendor team.',
+	},
+	{
+		name: 'incident-commander',
+		description: 'Mutes alerts and edits incident dashboards.',
 	},
 ];
 

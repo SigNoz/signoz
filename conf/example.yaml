@@ -17,6 +17,7 @@ global:
   # the url where the SigNoz backend receives telemetry data (traces, metrics, logs) from instrumented applications.
   ingestion_url: <unset>
   # the url of the SigNoz MCP server. when unset, the MCP settings page is hidden in the frontend.
+  # it is also trusted as an oauth redirect target, so users can sign in to signoz through the MCP server.
   # mcp_url: <unset>
   # the url of the SigNoz AI Assistant server. when unset, the AI Assistant is hidden in the frontend.
   # ai_assistant_url: <unset>
@@ -236,6 +237,9 @@ alertmanager:
     global:
       # ResolveTimeout is the time after which an alert is declared resolved if it has not been updated.
       resolve_timeout: 5m
+      http_config:
+        # Whether notification channels follow HTTP redirects. A redirect target is not checked against the egress deny list.
+        follow_redirects: false
     route:
       # GroupByStr is the list of labels to group alerts by.
       group_by:
@@ -509,6 +513,11 @@ traces:
     sampling_bucket_count: 50
     # Threshold below which all spans are returned without windowing or sampling.
     select_all_spans_limit: 100000
+
+##################### Auth Client #####################
+authclient:
+  # Domain used to build OAuth client IDs. Changing it only affects new clients.
+  domain: signozauthclient.com
 
 ##################### Authz #################################
 authz:

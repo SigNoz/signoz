@@ -128,7 +128,7 @@ def test_span_metric_label_filter_reads_resource_layout(
 
 @pytest.mark.parametrize("requested", [OLD_NAME_METRIC, CURRENT_NAME_METRIC], ids=["old", "current"])
 def test_metric_name_family_unions_storage_names(
-    signoz: types.SigNoz,
+    signoz_metric_families: types.SigNoz,
     create_user_admin: None,  # pylint: disable=unused-argument
     get_token: Callable[[str, str], str],
     metric_family_fleet: datetime,
@@ -136,7 +136,7 @@ def test_metric_name_family_unions_storage_names(
 ) -> None:
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     response = make_query_request(
-        signoz,
+        signoz_metric_families,
         token,
         start_ms=int((metric_family_fleet - timedelta(minutes=30)).timestamp() * 1000),
         end_ms=int(metric_family_fleet.timestamp() * 1000),
@@ -155,7 +155,7 @@ def test_metric_name_family_unions_storage_names(
 
 
 def test_metric_name_union_double_counts_dual_emission(
-    signoz: types.SigNoz,
+    signoz_metric_families: types.SigNoz,
     create_user_admin: None,  # pylint: disable=unused-argument
     get_token: Callable[[str, str], str],
     insert_metrics: Callable[[list[Metrics]], None],
@@ -171,7 +171,7 @@ def test_metric_name_union_double_counts_dual_emission(
     )
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     response = make_query_request(
-        signoz,
+        signoz_metric_families,
         token,
         start_ms=int((now - timedelta(minutes=30)).timestamp() * 1000),
         end_ms=int(now.timestamp() * 1000),
@@ -187,6 +187,41 @@ def test_metric_name_union_double_counts_dual_emission(
     assert response.status_code == HTTPStatus.OK, response.text
     rows = get_scalar_table_data(response.json())
     assert rows and rows[0][-1] == 32.0, rows
+
+
+@pytest.mark.parametrize(
+    "requested,expected",
+    [
+        pytest.param(OLD_NAME_METRIC, 16.0, id="old"),
+        pytest.param(CURRENT_NAME_METRIC, 32.0, id="current"),
+    ],
+)
+def test_metric_name_stays_literal_without_metric_family_flag(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    metric_family_fleet: datetime,
+    requested: str,
+    expected: float,
+) -> None:
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    response = make_query_request(
+        signoz,
+        token,
+        start_ms=int((metric_family_fleet - timedelta(minutes=30)).timestamp() * 1000),
+        end_ms=int(metric_family_fleet.timestamp() * 1000),
+        request_type=RequestType.SCALAR,
+        queries=[
+            build_scalar_query(
+                name="A",
+                signal="metrics",
+                aggregations=[build_metrics_aggregation(requested, "latest", "sum", "unspecified", reduce_to="last")],
+            )
+        ],
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    rows = get_scalar_table_data(response.json())
+    assert rows and rows[0][-1] == expected, rows
 
 
 def test_metric_family_stays_literal_with_flag_off(

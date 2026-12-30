@@ -27,6 +27,7 @@ type Handler interface {
 	QueryRangePreview(rw http.ResponseWriter, req *http.Request)
 	QueryRawStream(rw http.ResponseWriter, req *http.Request)
 	ReplaceVariables(rw http.ResponseWriter, req *http.Request)
+	QueryVariableValues(rw http.ResponseWriter, req *http.Request)
 }
 
 type handler struct {
@@ -290,6 +291,38 @@ func (handler *handler) ReplaceVariables(rw http.ResponseWriter, req *http.Reque
 	}
 
 	render.Success(rw, http.StatusOK, queryRangeRequest)
+}
+
+func (handler *handler) QueryVariableValues(rw http.ResponseWriter, req *http.Request) {
+	ctx := ctxtypes.NewContextWithCommentVals(req.Context(), map[string]string{
+		instrumentationtypes.CodeNamespace:    "querier",
+		instrumentationtypes.CodeFunctionName: "QueryVariableValues",
+	})
+
+	claims, err := authtypes.ClaimsFromContext(ctx)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	variableValuesRequest := new(qbtypes.VariableValuesRequest)
+	if err := binding.JSON.BindBody(req.Body, variableValuesRequest); err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	if err := variableValuesRequest.Validate(); err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	variableValuesResponse, err := handler.querier.QueryVariableValues(ctx, valuer.MustNewUUID(claims.OrgID), variableValuesRequest)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	render.Success(rw, http.StatusOK, variableValuesResponse)
 }
 
 func (handler *handler) logEvent(ctx context.Context, referrer string, event *qbtypes.QBEvent) {

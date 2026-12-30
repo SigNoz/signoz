@@ -36,6 +36,8 @@ interface QueryResultsProps {
 	logs: AuditLog[];
 	isLoading: boolean;
 	isFetching: boolean;
+	/** Dims the rows: they are the previous query's while a changed query loads. */
+	isPreviousData: boolean;
 	isError: boolean;
 	error: APIError | null;
 	onEndReached: () => void;
@@ -45,6 +47,7 @@ export function QueryResults({
 	logs,
 	isLoading,
 	isFetching,
+	isPreviousData,
 	isError,
 	error,
 	onEndReached,
@@ -204,7 +207,8 @@ export function QueryResults({
 
 			{showTable && (
 				<div
-					className={styles.results}
+					className={cx(styles.results, isPreviousData && styles.isStale)}
+					aria-busy={isPreviousData}
 					data-testid="audit-logs-results"
 					data-log-detail-ignore="true"
 				>

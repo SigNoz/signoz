@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
+import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import type { RenderableStaticPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/types/panelDefinition';
 
 import StaticEditorBody from '../StaticEditorBody';
@@ -138,5 +140,23 @@ describe('StaticEditorBody', () => {
 		fireEvent.click(screen.getByTestId('header-save'));
 
 		expect(save).not.toHaveBeenCalled();
+	});
+
+	it('adds the text panel being edited to the assistant page, without a preview', () => {
+		renderBody();
+
+		expect(
+			snapshotAssistantContext({
+				surface: KnownAssistantSurfaceDTO.dashboardpaneleditor,
+				activeViewPath: [],
+			})?.activePaths?.[0].nodes[0],
+		).toStrictEqual({
+			target: {
+				kind: 'dashboard_panel',
+				resourceId: 'p1',
+				resourceName: 'Runbook',
+			},
+			state: { editor: { mode: 'edit', dirty: false } },
+		});
 	});
 });

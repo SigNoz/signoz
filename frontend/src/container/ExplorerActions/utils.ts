@@ -1,11 +1,11 @@
 import { AVAILABLE_EXPORT_PANEL_TYPES } from 'constants/panelTypes';
-import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import {
 	MetricsExplorerEventKeys,
 	MetricsExplorerEvents,
 } from 'container/MetricsExplorer/events';
+import { serialize } from 'lib/compositeQuery/serializer';
 import { cloneDeep } from 'lodash-es';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource, StringOperators } from 'types/common/queryBuilder';
@@ -101,8 +101,5 @@ export function getCreateAlertLink({
 		orderBy: isListStyle ? [] : item.orderBy,
 	}));
 
-	// Encoded twice: the alert page decodes it again after the URL does.
-	return `${ROUTES.ALERTS_NEW}?${QueryParams.compositeQuery}=${encodeURIComponent(
-		encodeURIComponent(JSON.stringify(alertQuery)),
-	)}`;
+	return `${ROUTES.ALERTS_NEW}?${serialize(alertQuery).toString()}`;
 }

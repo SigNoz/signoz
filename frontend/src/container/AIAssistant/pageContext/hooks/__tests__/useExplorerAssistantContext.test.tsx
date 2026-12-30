@@ -1,4 +1,9 @@
-import { waitFor } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
 import {
 	DataShapeDTO,
 	type DataViewDTO,
@@ -19,6 +24,7 @@ import {
 	renderWithExplorerProviders,
 	viewUrl,
 } from 'container/SavedViews/__tests__/savedViewsTestUtils';
+import { useTracesTablePagination } from 'container/TracesExplorer/TracesTable/useTracesTablePagination';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource } from 'types/common/queryBuilder';
 
@@ -41,6 +47,15 @@ function Explorer({
 }): null {
 	useExplorerAssistantContext(source, { sendQuery });
 	return null;
+}
+
+function TracesPager(): JSX.Element {
+	const { setPage } = useTracesTablePagination();
+	return (
+		<button type="button" data-testid="go-to-page-3" onClick={() => setPage(3)}>
+			3
+		</button>
+	);
 }
 
 function explorerView(): DataViewDTO | undefined {
@@ -151,6 +166,29 @@ describe('useExplorerAssistantContext', () => {
 		expect(explorerView()?.query).toMatchObject({
 			compositeQuery: { queries: [{ spec: { offset: 100, limit: 50 } }] },
 		});
+	});
+
+	it('sends the traces Traces tab page the user moved to', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderWithExplorerProviders(
+			<>
+				<Explorer source={SavedviewtypesSourceDTO.traces} />
+				<TracesPager />
+			</>,
+			`${explorerUrl(ROUTES.TRACES_EXPLORER, {
+				query: initialQueriesMap.traces,
+				panelType: PANEL_TYPES.TRACE,
+			})}&page=1&limit=50`,
+			DataSource.TRACES,
+		);
+
+		await user.click(screen.getByTestId('go-to-page-3'));
+
+		await waitFor(() =>
+			expect(explorerView()?.query).toMatchObject({
+				compositeQuery: { queries: [{ spec: { offset: 100, limit: 50 } }] },
+			}),
+		);
 	});
 
 	it('sends the AI list page from the URL', () => {

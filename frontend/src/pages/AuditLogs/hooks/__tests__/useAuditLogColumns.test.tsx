@@ -43,4 +43,32 @@ describe('useAuditLogColumns', () => {
 
 		expect(removable['Signoz Resource Kind']).toBe(true);
 	});
+
+	it('adds a header filter to the email, event name and resource kind columns only', () => {
+		const { result } = renderHook(() =>
+			useAuditLogColumns({
+				fontSize: FontSize.SMALL,
+				selectedColumns: [
+					column('timestamp', 'log', ''),
+					column('signoz.principal.email', 'attribute', 'string'),
+					column('event_name', 'log', 'string'),
+					column('signoz.resource.kind', 'resource', 'string'),
+					column('signoz.resource.id', 'resource', 'string'),
+				],
+			}),
+		);
+
+		expect(
+			Object.fromEntries(
+				result.current.map((c) => [String(c.header), Boolean(c.headerFilter)]),
+			),
+		).toStrictEqual({
+			'': false,
+			Timestamp: false,
+			'Signoz Principal Email': true,
+			'Event Name': true,
+			'Signoz Resource Kind': true,
+			'Signoz Resource Id': false,
+		});
+	});
 });

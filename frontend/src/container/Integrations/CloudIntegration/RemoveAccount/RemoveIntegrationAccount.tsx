@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Button } from '@signozhq/ui/button';
 import { Modal } from 'antd';
 import logEvent from 'api/common/logEvent';
 import { useDisconnectAccount } from 'api/generated/services/cloudintegration';
@@ -10,6 +9,8 @@ import {
 	INTEGRATION_TYPES,
 } from 'container/Integrations/constants';
 import { useNotifications } from 'hooks/useNotifications';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
+import { buildCloudIntegrationDeletePermission } from 'lib/authz/hooks/useAuthZ/permissions/cloud-integration.permissions';
 import { Unlink } from '@signozhq/icons';
 
 import './RemoveIntegrationAccount.scss';
@@ -117,7 +118,8 @@ function RemoveIntegrationAccount({
 
 	return (
 		<div className="remove-integration-account-container">
-			<Button
+			<AuthZButton
+				checks={[buildCloudIntegrationDeletePermission(accountId)]}
 				size="md"
 				variant="solid"
 				color="danger"
@@ -127,7 +129,7 @@ function RemoveIntegrationAccount({
 				testId="cloud-disconnect-account-btn"
 			>
 				Disconnect
-			</Button>
+			</AuthZButton>
 
 			<Modal
 				className="remove-integration-account-modal"

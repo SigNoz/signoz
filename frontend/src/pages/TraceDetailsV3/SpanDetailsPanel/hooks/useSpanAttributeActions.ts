@@ -9,6 +9,10 @@ import { chooseAutocompleteFromCustomValue } from 'lib/newQueryBuilder/chooseAut
 import { ArrowDownToDot, ArrowUpFromDot } from '@signozhq/icons';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource } from 'types/common/queryBuilder';
+import {
+	SELECTED_SPAN_ID_PARAM,
+	TRACE_ID_PARAM,
+} from 'pages/TraceDetailsV3/constants';
 import { v4 as uuid } from 'uuid';
 
 export interface SpanAttributeAction {
@@ -60,6 +64,12 @@ export const SPAN_ACTION = {
 	GROUP_BY: 'group-by',
 } as const;
 
+// The new query may not list the open span, so the explorer's span drawer closes.
+const CLOSED_SPAN_DRAWER = {
+	[TRACE_ID_PARAM]: null,
+	[SELECTED_SPAN_ID_PARAM]: null,
+};
+
 export function useSpanAttributeActions(): SpanAttributeAction[] {
 	const { currentQuery, redirectWithQueryBuilderData } = useQueryBuilder();
 
@@ -101,7 +111,7 @@ export function useSpanAttributeActions(): SpanAttributeAction[] {
 
 			redirectWithQueryBuilderData(
 				nextQuery,
-				{ panelTypes: PANEL_TYPES.LIST },
+				{ panelTypes: PANEL_TYPES.LIST, ...CLOSED_SPAN_DRAWER },
 				ROUTES.TRACES_EXPLORER,
 			);
 		},
@@ -140,7 +150,7 @@ export function useSpanAttributeActions(): SpanAttributeAction[] {
 
 			redirectWithQueryBuilderData(
 				nextQuery,
-				{ panelTypes: PANEL_TYPES.TIME_SERIES },
+				{ panelTypes: PANEL_TYPES.TIME_SERIES, ...CLOSED_SPAN_DRAWER },
 				ROUTES.TRACES_EXPLORER,
 			);
 		},
