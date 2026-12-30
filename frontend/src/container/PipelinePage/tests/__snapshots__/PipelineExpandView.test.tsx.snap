@@ -57,6 +57,7 @@ exports[`PipelinePage should render PipelineExpandView section 1`] = `
                   <tr
                     class="ant-table-row ant-table-row-level-0"
                     data-row-key="grokusecommon"
+                    data-testid="processor-row"
                     draggable="true"
                   >
                     <td
@@ -96,6 +97,7 @@ exports[`PipelinePage should render PipelineExpandView section 1`] = `
                   <tr
                     class="ant-table-row ant-table-row-level-0"
                     data-row-key="renameauth"
+                    data-testid="processor-row"
                     draggable="true"
                   >
                     <td
@@ -135,6 +137,7 @@ exports[`PipelinePage should render PipelineExpandView section 1`] = `
                   <tr
                     class="ant-table-row ant-table-row-level-0"
                     data-row-key="jsonparser"
+                    data-testid="processor-row"
                     draggable="true"
                   >
                     <td

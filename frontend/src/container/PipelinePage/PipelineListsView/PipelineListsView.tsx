@@ -28,7 +28,7 @@ import {
 } from 'types/api/pipeline/def';
 import { v4 } from 'uuid';
 
-import { tableComponents } from '../config';
+import { PIPELINE_DRAG_TYPE, tableComponents } from '../config';
 import PipelinesSearchSection from '../Layouts/Pipeline/PipelinesSearchSection';
 import AddNewPipeline from './AddNewPipeline';
 import AddNewProcessor from './AddNewProcessor';
@@ -189,7 +189,7 @@ function PipelineListsView({
 						{buttontext}
 					</span>
 				),
-				cancelText: <span>{t('cancel')}</span>,
+				cancelText: <span data-testid="pipeline-alert-cancel">{t('cancel')}</span>,
 				onOk,
 				className,
 				onCancel,
@@ -321,34 +321,20 @@ function PipelineListsView({
 		[],
 	);
 
-	const onCancelPipelineSequence = useCallback(
-		(rawData: PipelineData[]) => (): void => {
-			setCurrPipelineData(rawData);
-		},
-		[],
-	);
-
 	const movePipelineRow = useCallback(
 		(dragIndex: number, hoverIndex: number) => {
 			if (currPipelineData && isEditingActionMode) {
-				const rawData = currPipelineData;
-
 				const updatedRows = getUpdatedRow(
 					currPipelineData,
 					visibleCurrPipelines[dragIndex].orderId - 1,
 					visibleCurrPipelines[hoverIndex].orderId - 1,
-				);
+				).map((item, index) => ({ ...item, orderId: index + 1 }));
 
-				updatedRows.forEach((item, index) => {
-					const obj = item;
-					obj.orderId = index + 1;
-				});
 				handleAlert({
 					title: t('reorder_pipeline'),
 					descrition: t('reorder_pipeline_description'),
 					buttontext: t('reorder'),
 					onOk: updatePipelineSequence(updatedRows),
-					onCancel: onCancelPipelineSequence(rawData),
 				});
 			}
 		},
@@ -359,7 +345,6 @@ function PipelineListsView({
 			handleAlert,
 			t,
 			updatePipelineSequence,
-			onCancelPipelineSequence,
 		],
 	);
 
@@ -546,6 +531,7 @@ function PipelineListsView({
 		({
 			index,
 			moveRow: movePipelineRow,
+			dragType: PIPELINE_DRAG_TYPE,
 			'data-testid': 'pipeline-row',
 		}) as React.HTMLAttributes<unknown>;
 

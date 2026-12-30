@@ -13,7 +13,7 @@ import {
 	ProcessorData,
 } from 'types/api/pipeline/def';
 
-import { tableComponents } from '../config';
+import { PROCESSOR_DRAG_TYPE, tableComponents } from '../config';
 import { ModalFooterTitle } from '../styles';
 import { processorColumns } from './config';
 import { AlertMessage } from './PipelineListsView';
@@ -202,7 +202,11 @@ function PipelineExpandView({
 		const prevPipelinesCount = prevPipelineData?.length || 0;
 		if (prevPipelinesCount === 0 || isEditingActionMode) {
 			return (
-				<FooterButton type="link" onClick={addNewProcessorHandler}>
+				<FooterButton
+					type="link"
+					onClick={addNewProcessorHandler}
+					data-testid="add-new-processor"
+				>
 					<CirclePlus size="lg" />
 					<ModalFooterTitle>{t('add_new_processor')}</ModalFooterTitle>
 				</FooterButton>
@@ -218,6 +222,8 @@ function PipelineExpandView({
 		({
 			index,
 			moveRow: moveProcessorRow,
+			dragType: PROCESSOR_DRAG_TYPE,
+			'data-testid': 'processor-row',
 		}) as React.HTMLAttributes<unknown>;
 
 	const getLocales = (): TableLocale => ({
