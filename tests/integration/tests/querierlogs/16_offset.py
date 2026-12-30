@@ -208,6 +208,60 @@ def test_logs_time_series_limit_keeps_whole_window_group_order(
             assert [sorted(point["value"] for point in series["values"]) for series in aggregation["series"]] == [sorted(durations[severity]) for severity in expected_severities]
 
 
+def test_logs_time_series_limit_keeps_whole_window_group_order_with_two_keys(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_logs: Callable[[list[Logs]], None],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    start = now - timedelta(minutes=2)
+    # Maximum over the window: checkout ERROR 10, cart INFO 6, cart DEBUG 1.
+    # Average of the two minutes: cart INFO 6, checkout ERROR 5.
+    durations = {("checkout", "ERROR"): [10, 0], ("cart", "INFO"): [6, 6], ("cart", "DEBUG"): [1, 1]}
+    insert_logs(
+        [
+            Logs(
+                timestamp=start + timedelta(minutes=minute, seconds=10),
+                resources={"service.name": service},
+                severity_text=severity,
+                attributes={"duration": duration},
+                body=f"{service} {severity} request {minute}",
+            )
+            for (service, severity), values in durations.items()
+            for minute, duration in enumerate(values)
+        ]
+    )
+
+    response = make_query_request(
+        signoz,
+        get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD),
+        start_ms=int(start.timestamp() * 1000),
+        end_ms=int(now.timestamp() * 1000),
+        request_type=RequestType.TIME_SERIES,
+        queries=[
+            BuilderQuery(
+                signal="logs",
+                aggregations=[Aggregation("count()"), Aggregation("max(duration)")],
+                group_by=[TelemetryFieldKey("service.name"), TelemetryFieldKey("severity_text")],
+                order=[OrderBy(TelemetryFieldKey("__result_1"), "desc")],
+                step_interval=60,
+                limit=2,
+            ).to_dict()
+        ],
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+
+    aggregations = response.json()["data"]["data"]["results"][0]["aggregations"]
+    assert {aggregation["index"] for aggregation in aggregations} == {0, 1}
+    for aggregation in aggregations:
+        groups = [{label["key"]["name"]: label["value"] for label in series["labels"]} for series in aggregation["series"]]
+        assert groups == [
+            {"service.name": "checkout", "severity_text": "ERROR"},
+            {"service.name": "cart", "severity_text": "INFO"},
+        ]
+
+
 @pytest.mark.parametrize(
     "order, expected_severities",
     [

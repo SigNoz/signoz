@@ -642,7 +642,7 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		int64(query.StepInterval.Seconds()),
 	))
 
-	// Keep the group key aliases so a limited query can join them to __limit_cte
+	// Keep original column expressions so we can build the tuple
 	fieldNames := make([]string, 0, len(query.GroupBy))
 	info := querybuilder.NewQueryInfo(ctx, orgID, b.fl, telemetrytypes.SignalTraces, nil, start, end)
 	for i, gb := range query.GroupBy {
@@ -705,8 +705,11 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		cteFragments = append(cteFragments, fmt.Sprintf("__limit_cte AS (%s)", cteStmt.Query))
 		cteArgs = append(cteArgs, cteStmt.Args)
 
+		page := querybuilder.NewGroupPage(query.ResolvedOrder(), query.GroupBy, fieldNames, fieldNames)
+		cteFragments = append(cteFragments, page.With)
+
 		// Constrain the main query to the rows that appear in the CTE.
-		querybuilder.JoinRankedGroups(sb, query.ResolvedOrder(), query.GroupBy, fieldNames, fieldNames)
+		sb.Where(page.Filter)
 
 		// Group by all dimensions
 		sb.GroupBy("ts")
@@ -721,7 +724,7 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 			sb.Having(rewrittenExpr)
 		}
 
-		sb.OrderBy("min(__page.__rank)", "ts desc")
+		sb.OrderBy(page.Order, "ts desc")
 
 		combinedArgs := allAggChArgs
 		mainSQL, mainArgs := sb.BuildWithFlavor(sqlbuilder.ClickHouse, combinedArgs...)

@@ -388,8 +388,6 @@ func (b *auditQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 	var allGroupByArgs []any
 
 	fieldNames := make([]string, 0, len(query.GroupBy))
-	// Audit aliases a group key by its own name, which a JOIN ON would read as the table column.
-	groupExprs := make([]string, 0, len(query.GroupBy))
 	info := querybuilder.NewQueryInfo(ctx, orgID, b.fl, telemetrytypes.SignalLogs, nil, start, end)
 	for _, gb := range query.GroupBy {
 		expr, keyWarnings, err := querybuilder.ResolveColumn(ctx, info, b.storage, &gb.TelemetryFieldKey, telemetrytypes.FieldDataTypeString, keys)
@@ -401,7 +399,6 @@ func (b *auditQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		colExpr := sqlbuilder.Escape(fmt.Sprintf("toString(%s) AS %s", expr, clickhousesql.Identifier(gb.Name)))
 		sb.SelectMore(colExpr)
 		fieldNames = append(fieldNames, sqlbuilder.Escape(clickhousesql.Identifier(gb.Name)))
-		groupExprs = append(groupExprs, sqlbuilder.Escape(fmt.Sprintf("toString(%s)", expr)))
 	}
 
 	var bucketAliases []string
@@ -446,7 +443,9 @@ func (b *auditQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		cteFragments = append(cteFragments, fmt.Sprintf("__limit_cte AS (%s)", cteStmt.Query))
 		cteArgs = append(cteArgs, cteStmt.Args)
 
-		querybuilder.JoinRankedGroups(sb, query.ResolvedOrder(), query.GroupBy, groupExprs, fieldNames)
+		page := querybuilder.NewGroupPage(query.ResolvedOrder(), query.GroupBy, fieldNames, fieldNames)
+		cteFragments = append(cteFragments, page.With)
+		sb.Where(page.Filter)
 
 		sb.GroupBy("ts")
 		sb.GroupBy(querybuilder.GroupByKeys(query.GroupBy)...)
@@ -460,7 +459,7 @@ func (b *auditQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 			sb.Having(rewrittenExpr)
 		}
 
-		sb.OrderBy("min(__page.__rank)", "ts desc")
+		sb.OrderBy(page.Order, "ts desc")
 
 		combinedArgs := append(allGroupByArgs, allAggChArgs...)
 		mainSQL, mainArgs := sb.BuildWithFlavor(sqlbuilder.ClickHouse, combinedArgs...)

@@ -302,27 +302,29 @@ __limit_cte AS (
     ORDER BY __result_0 desc
     LIMIT 3
 ),
+(
+    SELECT arrayMap(x -> x.2, arraySort(x -> x.1, groupArray((__rank, __GROUP_BY_KEY_0_gen_ai.request.model))))
+    FROM (SELECT __GROUP_BY_KEY_0_gen_ai.request.model, row_number() OVER (ORDER BY __result_0 desc) AS __rank FROM __limit_cte)
+) AS __page_keys,
 __scoped_traces AS (
     SELECT trace_id,
         toStartOfInterval(timestamp, INTERVAL 60 SECOND) AS ts,
         toString(multiIf(mapContains(attributes_string, 'gen_ai.request.model'), attributes_string['gen_ai.request.model'], NULL)) AS __GROUP_BY_KEY_0_gen_ai.request.model,
-        sum(multiIf(mapContains(attributes_number, 'gen_ai.usage.output_tokens'), toFloat64(attributes_number['gen_ai.usage.output_tokens']), NULL)) AS output_tokens,
-        min(__page.__rank) AS __group_rank
+        sum(multiIf(mapContains(attributes_number, 'gen_ai.usage.output_tokens'), toFloat64(attributes_number['gen_ai.usage.output_tokens']), NULL)) AS output_tokens
     FROM signoz_traces.distributed_signoz_index_v3
-    GLOBAL INNER JOIN (SELECT __GROUP_BY_KEY_0_gen_ai.request.model AS __key_0, row_number() OVER (ORDER BY __result_0 desc) AS __rank FROM __limit_cte) AS __page
-        ON toString(multiIf(mapContains(attributes_string, 'gen_ai.request.model'), attributes_string['gen_ai.request.model'], NULL)) = __page.__key_0
     WHERE timestamp >= '1747947419000000000'
       AND timestamp < '1747983448000000000'
       AND ts_bucket_start >= 1747945619
       AND ts_bucket_start <= 1747983448
       AND (mapContains(attributes_string, 'gen_ai.request.model') OR mapContains(attributes_string, 'gen_ai.tool.name') OR mapContains(attributes_string, 'gen_ai.agent.name'))
+      AND toString(multiIf(mapContains(attributes_string, 'gen_ai.request.model'), attributes_string['gen_ai.request.model'], NULL)) GLOBAL IN (SELECT arrayJoin(__page_keys))
     GROUP BY trace_id, ts, __GROUP_BY_KEY_0_gen_ai.request.model
 )
 SELECT ts, __GROUP_BY_KEY_0_gen_ai.request.model, sum(output_tokens) AS __result_0
 FROM __scoped_traces
 GROUP BY ts, __GROUP_BY_KEY_0_gen_ai.request.model
 HAVING __result_0 > 500
-ORDER BY min(__group_rank), ts desc
+ORDER BY transform(__GROUP_BY_KEY_0_gen_ai.request.model, __page_keys, arrayEnumerate(__page_keys), 0), ts desc
 SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000
 `, stmt)
 }
@@ -344,7 +346,7 @@ func TestBuild_TimeSeries_GroupLimit_OrderByResultColumn(t *testing.T) {
 
 	assert.Contains(t, stmt.Query, "ORDER BY __result_1 asc LIMIT ?")
 	assert.Contains(t, stmt.Query, "row_number() OVER (ORDER BY __result_1 asc) AS __rank")
-	assert.Contains(t, stmt.Query, "ORDER BY min(__group_rank), ts desc SETTINGS")
+	assert.Contains(t, stmt.Query, "ORDER BY transform(`__GROUP_BY_KEY_0_gen_ai.request.model`, __page_keys, arrayEnumerate(__page_keys), 0), ts desc SETTINGS")
 }
 
 // A span-level scalar delegates to the trace builder, constrained by __trace_scope;
@@ -507,16 +509,17 @@ __limit_cte AS (
     ORDER BY __result_0 DESC
     LIMIT 2
 ),
+(
+    SELECT arrayMap(x -> x.2, arraySort(x -> x.1, groupArray((__rank, (__GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id)))))
+    FROM (SELECT __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id, row_number() OVER (ORDER BY __result_0 DESC) AS __rank FROM __limit_cte)
+) AS __page_keys,
 __scoped_traces AS (
     SELECT trace_id,
         toStartOfInterval(timestamp, INTERVAL 60 SECOND) AS ts,
         toString(multiIf(mapContains(attributes_string, 'gen_ai.request.model'), attributes_string['gen_ai.request.model'], NULL)) AS __GROUP_BY_KEY_0_gen_ai.request.model,
         toString(multiIf(mapContains(attributes_string, 'gen_ai.user.id'), attributes_string['gen_ai.user.id'], NULL)) AS __GROUP_BY_KEY_1_gen_ai.user.id,
-        sum(multiIf(mapContains(attributes_number, 'gen_ai.usage.output_tokens'), toFloat64(attributes_number['gen_ai.usage.output_tokens']), NULL)) AS output_tokens,
-        min(__page.__rank) AS __group_rank
+        sum(multiIf(mapContains(attributes_number, 'gen_ai.usage.output_tokens'), toFloat64(attributes_number['gen_ai.usage.output_tokens']), NULL)) AS output_tokens
     FROM signoz_traces.distributed_signoz_index_v3
-    GLOBAL INNER JOIN (SELECT __GROUP_BY_KEY_0_gen_ai.request.model AS __key_0, __GROUP_BY_KEY_1_gen_ai.user.id AS __key_1, row_number() OVER (ORDER BY __result_0 DESC) AS __rank FROM __limit_cte) AS __page
-        ON toString(multiIf(mapContains(attributes_string, 'gen_ai.request.model'), attributes_string['gen_ai.request.model'], NULL)) = __page.__key_0 AND toString(multiIf(mapContains(attributes_string, 'gen_ai.user.id'), attributes_string['gen_ai.user.id'], NULL)) = __page.__key_1
     WHERE timestamp >= '1747947419000000000'
       AND timestamp < '1747983448000000000'
       AND ts_bucket_start >= 1747945619
@@ -524,12 +527,13 @@ __scoped_traces AS (
       AND (mapContains(attributes_string, 'gen_ai.request.model') OR mapContains(attributes_string, 'gen_ai.tool.name') OR mapContains(attributes_string, 'gen_ai.agent.name'))
       AND (attributes_string['gen_ai.request.model'] = 'gpt-4o-mini' AND mapContains(attributes_string, 'gen_ai.request.model'))
       AND trace_id GLOBAL IN (SELECT trace_id FROM __qualified)
+      AND (toString(multiIf(mapContains(attributes_string, 'gen_ai.request.model'), attributes_string['gen_ai.request.model'], NULL)), toString(multiIf(mapContains(attributes_string, 'gen_ai.user.id'), attributes_string['gen_ai.user.id'], NULL))) GLOBAL IN (SELECT untuple(arrayJoin(__page_keys)))
     GROUP BY trace_id, ts, __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id
 )
 SELECT ts, __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id, sum(output_tokens) AS __result_0, count() AS __result_1
 FROM __scoped_traces
 GROUP BY ts, __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id
-ORDER BY min(__group_rank), ts desc
+ORDER BY transform((__GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id), __page_keys, arrayEnumerate(__page_keys), 0), ts desc
 SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000
 `, stmt)
 }
