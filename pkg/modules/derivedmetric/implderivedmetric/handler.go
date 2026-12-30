@@ -15,10 +15,6 @@ import (
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
-// queryTimeout bounds the routes that count label combinations over an hour
-// of spans or log records.
-const queryTimeout = 30 * time.Second
-
 type handler struct {
 	module derivedmetric.Module
 }
@@ -28,7 +24,7 @@ func NewHandler(module derivedmetric.Module) derivedmetric.Handler {
 }
 
 func (handler *handler) Create(rw http.ResponseWriter, req *http.Request) {
-	ctx, cancel := context.WithTimeout(req.Context(), queryTimeout)
+	ctx, cancel := context.WithTimeout(req.Context(), 10*time.Second)
 	defer cancel()
 
 	claims, err := authtypes.ClaimsFromContext(ctx)
@@ -50,31 +46,6 @@ func (handler *handler) Create(rw http.ResponseWriter, req *http.Request) {
 	}
 
 	render.Success(rw, http.StatusCreated, definition)
-}
-
-func (handler *handler) Preview(rw http.ResponseWriter, req *http.Request) {
-	ctx, cancel := context.WithTimeout(req.Context(), queryTimeout)
-	defer cancel()
-
-	claims, err := authtypes.ClaimsFromContext(ctx)
-	if err != nil {
-		render.Error(rw, err)
-		return
-	}
-
-	postable := new(derivedmetrictypes.PostablePreview)
-	if err := binding.JSON.BindBody(req.Body, postable); err != nil {
-		render.Error(rw, err)
-		return
-	}
-
-	preview, err := handler.module.Preview(ctx, valuer.MustNewUUID(claims.OrgID), postable)
-	if err != nil {
-		render.Error(rw, err)
-		return
-	}
-
-	render.Success(rw, http.StatusOK, preview)
 }
 
 func (handler *handler) List(rw http.ResponseWriter, req *http.Request) {

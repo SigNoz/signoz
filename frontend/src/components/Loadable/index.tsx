@@ -1,16 +1,21 @@
 import { ComponentType, lazy, LazyExoticComponent } from 'react';
 import { lazyRetry } from 'utils/lazyWithRetries';
 
-function Loadable(importPath: {
-	(): LoadableProps;
-}): LazyExoticComponent<LazyComponent> {
-	return lazy(() => lazyRetry(() => importPath()));
+type LazyModule<P> = { default: ComponentType<P> };
+
+function Loadable<P>(
+	importPath: () => Promise<LazyModule<P>>,
+): LazyExoticComponent<ComponentType<P>> {
+	return lazy(() =>
+		lazyRetry(async () => {
+			const module = await importPath();
+			// A broken chunk can load without its exports.
+			if (!module?.default) {
+				throw new Error('Lazy module has no default export');
+			}
+			return module;
+		}),
+	);
 }
-
-type LazyComponent = ComponentType<Record<string, unknown>>;
-
-type LoadableProps = Promise<{
-	default: LazyComponent;
-}>;
 
 export default Loadable;

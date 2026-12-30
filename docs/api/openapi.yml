@@ -1533,6 +1533,59 @@ components:
       required:
       - id
       type: object
+    AuthtypesGettableAuthRequest:
+      properties:
+        authClient:
+          allOf:
+          - $ref: '#/components/schemas/AuthtypesGettableAuthRequestAuthClient'
+          description: The auth client asking for access.
+        expiresAt:
+          description: When the auth request expires.
+          format: date-time
+          type: string
+        id:
+          description: The ID of the auth request.
+          type: string
+        redirectURI:
+          description: The redirect URI the auth client sent in the auth request.
+          type: string
+      required:
+      - id
+      - redirectURI
+      - expiresAt
+      - authClient
+      type: object
+    AuthtypesGettableAuthRequestAuthClient:
+      properties:
+        clientId:
+          description: The OAuth client ID of the auth client.
+          type: string
+        consentRequired:
+          description: Whether the user must approve the auth client before it gets
+            access.
+          type: boolean
+        displayName:
+          description: The human-readable name of the auth client.
+          type: string
+        type:
+          allOf:
+          - $ref: '#/components/schemas/AuthtypesAuthClientType'
+          description: managed for auth clients SigNoz provisions; custom for auth
+            clients created by an admin.
+      required:
+      - clientId
+      - displayName
+      - type
+      - consentRequired
+      type: object
+    AuthtypesGettableAuthRequestRedirect:
+      properties:
+        redirectURL:
+          description: The URL to send the user back to the auth client.
+          type: string
+      required:
+      - redirectURL
+      type: object
     AuthtypesGettableRole:
       properties:
         createdAt:
@@ -1688,6 +1741,7 @@ components:
       - unsupported_grant_type
       - unsupported_response_type
       - server_error
+      - access_denied
       type: string
     AuthtypesOAuthServerMetadata:
       properties:
@@ -1695,7 +1749,7 @@ components:
           description: The URL of the authorization endpoint.
           type: string
         code_challenge_methods_supported:
-          description: Always S256.
+          description: The supported PKCE code challenge methods.
           items:
             type: string
           nullable: true
@@ -1707,10 +1761,10 @@ components:
           nullable: true
           type: array
         issuer:
-          description: 'The issuer identifier: global.external_url.'
+          description: The issuer identifier of the authorization server.
           type: string
         response_types_supported:
-          description: Always code.
+          description: The supported response types.
           items:
             type: string
           nullable: true
@@ -1719,7 +1773,8 @@ components:
           description: The URL of the revocation endpoint.
           type: string
         revocation_endpoint_auth_methods_supported:
-          description: 'Always none: only public clients are supported.'
+          description: The client authentication methods supported by the revocation
+            endpoint.
           items:
             type: string
           nullable: true
@@ -1728,7 +1783,7 @@ components:
           description: The URL of the token endpoint.
           type: string
         token_endpoint_auth_methods_supported:
-          description: 'Always none: only public clients are supported.'
+          description: The client authentication methods supported by the token endpoint.
           items:
             type: string
           nullable: true
@@ -1756,7 +1811,7 @@ components:
           description: The refresh token.
           type: string
         token_type:
-          description: Always Bearer.
+          description: The token type. Always Bearer.
           type: string
       required:
       - access_token
@@ -1824,8 +1879,10 @@ components:
             Names starting with signoz are reserved. Cannot be changed later.'
           type: string
         redirectUris:
-          description: The absolute URIs the auth client may be redirected to after
-            authorization.
+          description: 'The absolute URIs the auth client may be redirected to after
+            authorization: 1 to 10, unique, at most 2048 characters each, without
+            a fragment, user info or *. They must use https, except http on localhost,
+            127.0.0.1 or [::1].'
           items:
             type: string
           nullable: true
@@ -2022,7 +2079,8 @@ components:
           nullable: true
           type: array
         redirectUris:
-          description: Replaces the redirect URIs. Omit to keep the current value.
+          description: Replaces the redirect URIs, with the same rules as on create.
+            Omit to keep the current value.
           items:
             type: string
           nullable: true
@@ -2969,7 +3027,7 @@ components:
       - public-dashboard
       - ingestion-key
       - ingestion-limit
-      - pipeline
+      - log-pipeline
       - user-preference
       - org-preference
       - quick-filter
@@ -2991,6 +3049,8 @@ components:
       - logs-field
       - traces-field
       - metrics-field
+      - audit-logs-field
+      - meter-metrics-field
       - llm-pricing-rule
       - derived-metric
       type: string
@@ -3075,25 +3135,27 @@ components:
       type: object
     DashboardtypesAIBuilderQuerySpec:
       properties:
+        aggregateOver:
+          allOf:
+          - $ref: '#/components/schemas/Querybuildertypesv5AggregateOver'
+          description: For scalar and time_series AI builder queries, choose whether
+            count() and rate() measure AI spans or traces. Set aggregateOver to traces
+            to use count(), rate() or count_distinct(trace_id) alongside trace.* aggregations.
+            With spans, trace.* aggregations are invalid. If omitted, trace.* aggregations
+            select traces and other aggregations select spans. Mixing the two returns
+            HTTP 400.
         aggregations:
-          description: The aggregations to compute, one result per entry. Traces and
-            logs take expressions such as count() or p99(duration_nano); metrics take
-            a metricName with time and space aggregations. Omit for raw requests.
+          description: The aggregations to compute, one result per entry, as expressions
+            such as count(), p95(duration_nano) or sum(trace.total_tokens). Omit for
+            raw and trace requests.
           items:
             $ref: '#/components/schemas/Querybuildertypesv5TraceAggregation'
           nullable: true
           type: array
-        bucketOptions:
-          allOf:
-          - $ref: '#/components/schemas/Querybuildertypesv5BucketOptions'
-          description: The value axis to count this query into, as a kind-discriminated
-            linear or log bucket spec. Read only by heatmap requests, and only from
-            the query they draw.
         cursor:
           description: The opaque nextCursor value from a previous raw result, used
             to fetch the next page. Honored only by raw requests whose order starts
-            with timestamp, for logs followed by id in the same direction; every other
-            request ignores it.
+            with timestamp; every other request ignores it.
           type: string
         disabled:
           description: When true, the result is excluded from the response; the query
@@ -3136,11 +3198,6 @@ components:
             raw requests ordered by timestamp return a page of 10000 rows to continue
             with nextCursor, and other raw and trace requests return 100 rows.
           type: integer
-        limitBy:
-          allOf:
-          - $ref: '#/components/schemas/Querybuildertypesv5LimitBy'
-          description: Reserved for applying limit within each combination of the
-            given group-by keys. Accepted but currently ignored.
         name:
           description: The unique name of the query, such as A or B; formulas, trace
             operators and selectedQueryName refer to it.
@@ -3159,40 +3216,25 @@ components:
             $ref: '#/components/schemas/Querybuildertypesv5OrderBy'
           nullable: true
           type: array
-        secondaryAggregations:
-          description: Accepted but currently ignored, including their nested order,
-            limit and limitBy.
-          items:
-            $ref: '#/components/schemas/Querybuildertypesv5SecondaryAggregation'
-          nullable: true
-          type: array
         selectFields:
-          description: 'The fields to return for each row in raw requests, in addition
-            to the columns always present: timestamp and id for logs, timestamp, trace_id
-            and span_id for traces. Ignored by aggregating requests.'
+          description: The fields to return for each span in raw requests, in addition
+            to timestamp, trace_id and span_id, which are always present. Ignored
+            by other requests.
           items:
             $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
           nullable: true
           type: array
         signal:
-          description: 'The telemetry signal to query: traces, logs or metrics. It
-            selects the aggregation shape and is required for builder_query.'
+          description: AI builder queries always use traces. The signal can be omitted.
           enum:
           - traces
           type: string
-        source:
-          allOf:
-          - $ref: '#/components/schemas/TelemetrytypesSource'
-          description: The data source within the signal. Set to meter for Cost Meter
-            metrics or audit for audit logs; leave empty for regular telemetry.
         stepInterval:
           allOf:
           - $ref: '#/components/schemas/Querybuildertypesv5Step'
           description: 'The time bucket for time_series aggregation: seconds as a
             number or a Go duration string such as 60s or 1m. Derived from the time
             range when omitted.'
-      required:
-      - signal
       type: object
     DashboardtypesAreaChartAppearance:
       properties:
@@ -5916,11 +5958,11 @@ components:
         kind:
           allOf:
           - $ref: '#/components/schemas/DerivedmetrictypesAggregationKind'
-          description: 'histogram: the attribute''s values in fixed buckets.'
+          description: 'histogram: the values in fixed buckets.'
         spec:
           allOf:
           - $ref: '#/components/schemas/DerivedmetrictypesHistogramSpec'
-          description: The attribute and the bucket bounds.
+          description: The value and the bucket bounds.
       required:
       - kind
       - spec
@@ -5936,12 +5978,11 @@ components:
         kind:
           allOf:
           - $ref: '#/components/schemas/DerivedmetrictypesAggregationKind'
-          description: 'sum: the attribute''s value added up over the matching spans
-            or log records.'
+          description: 'sum: the values added up over the matching spans or log records.'
         spec:
           allOf:
           - $ref: '#/components/schemas/DerivedmetrictypesSumSpec'
-          description: The attribute to add up.
+          description: The value to add up.
       required:
       - kind
       - spec
@@ -5954,8 +5995,8 @@ components:
         aggregation:
           allOf:
           - $ref: '#/components/schemas/DerivedmetrictypesAggregation'
-          description: 'What each matching span or log record adds: count, or an attribute''s
-            value as a sum or a histogram.'
+          description: 'What each matching span or log record adds: count, or a value
+            as a sum or a histogram.'
         createdAt:
           format: date-time
           type: string
@@ -5970,17 +6011,17 @@ components:
           description: The metric's description.
           type: string
         filter:
-          allOf:
-          - $ref: '#/components/schemas/Querybuildertypesv5Filter'
-          description: The spans or log records measured, in the query builder filter
-            grammar the explorer uses.
+          description: 'The spans or log records measured: an expr condition over
+            the signal''s fields, attributes[''k''] and resource[''k''], with SQL-style
+            aliases such as AND, OR, IN, CONTAINS and =. Empty matches every span
+            or log record.'
+          type: string
         id:
           type: string
         labels:
           allOf:
-          - $ref: '#/components/schemas/DerivedmetrictypesLabelList'
-          description: The span, log or resource attributes that are the metric's
-            labels, as sent at creation.
+          - $ref: '#/components/schemas/DerivedmetrictypesLabels'
+          description: The attributes that are the metric's labels.
         name:
           description: The metric name, starting with signoz.derived.; fixed for the
             metric's life.
@@ -6008,28 +6049,8 @@ components:
       - aggregation
       - labels
       type: object
-    DerivedmetrictypesGettablePreview:
-      properties:
-        combinations:
-          description: The number of label combinations among the spans or log records
-            the filter matched over the last hour.
-          minimum: 0
-          type: integer
-        maxCombinations:
-          description: The most label combinations a definition may have; create refuses
-            a definition above it.
-          minimum: 0
-          type: integer
-      required:
-      - combinations
-      - maxCombinations
-      type: object
     DerivedmetrictypesHistogramSpec:
       properties:
-        attribute:
-          description: The numeric span, log or resource attribute, or span or log
-            field, to bucket.
-          type: string
         buckets:
           description: The bucket bounds, strictly increasing. Omitted with a unit
             of ns, us, ms or s, they are the span metrics latency buckets in that
@@ -6039,13 +6060,30 @@ components:
             type: number
           nullable: true
           type: array
+        value:
+          description: The expr expression whose value each matching span or log record
+            adds, such as duration_nano. A span or log record whose value is not a
+            number is skipped.
+          type: string
       required:
-      - attribute
+      - value
       type: object
-    DerivedmetrictypesLabelList:
-      items:
-        type: string
-      type: array
+    DerivedmetrictypesLabels:
+      properties:
+        attributes:
+          description: Span or log attributes, read as attributes['k']; [] for none.
+          items:
+            type: string
+          type: array
+        resource:
+          description: Resource attributes, read as resource['k']; [] for none.
+          items:
+            type: string
+          type: array
+      required:
+      - attributes
+      - resource
+      type: object
     DerivedmetrictypesListOrder:
       enum:
       - asc
@@ -6076,23 +6114,22 @@ components:
         aggregation:
           allOf:
           - $ref: '#/components/schemas/DerivedmetrictypesAggregation'
-          description: 'What each matching span or log record adds: count, or an attribute''s
-            value as a sum or a histogram.'
+          description: 'What each matching span or log record adds: count, or a value
+            as a sum or a histogram.'
         description:
           description: The metric's description. Empty for none.
           type: string
         filter:
-          allOf:
-          - $ref: '#/components/schemas/Querybuildertypesv5Filter'
-          description: The spans or log records measured, in the query builder filter
-            grammar the explorer uses. An empty expression measures every span or
-            log record.
+          description: 'The spans or log records measured: an expr condition over
+            the signal''s fields, attributes[''k''] and resource[''k''], with SQL-style
+            aliases such as AND, OR, IN, CONTAINS and =. Empty measures every span
+            or log record.'
+          type: string
         labels:
-          description: The span, log or resource attributes that become the metric's
-            labels, at most 10; [] for none. Every other attribute is summed away.
-          items:
-            type: string
-          type: array
+          allOf:
+          - $ref: '#/components/schemas/DerivedmetrictypesLabels'
+          description: The attributes that become the metric's labels, at most 10
+            across both lists. Every other attribute is summed away.
         name:
           description: The metric name, starting with signoz.derived.; fixed for the
             metric's life.
@@ -6112,37 +6149,15 @@ components:
       - aggregation
       - labels
       type: object
-    DerivedmetrictypesPostablePreview:
-      properties:
-        filter:
-          allOf:
-          - $ref: '#/components/schemas/Querybuildertypesv5Filter'
-          description: The spans or log records measured, in the query builder filter
-            grammar the explorer uses. An empty expression measures every span or
-            log record.
-        labels:
-          description: The labels whose combinations are counted, at most 10; [] for
-            none.
-          items:
-            type: string
-          type: array
-        signal:
-          allOf:
-          - $ref: '#/components/schemas/TelemetrytypesSignal'
-          description: 'The signal measured: traces or logs.'
-      required:
-      - signal
-      - filter
-      - labels
-      type: object
     DerivedmetrictypesSumSpec:
       properties:
-        attribute:
-          description: The numeric span, log or resource attribute, or span or log
-            field, to add up.
+        value:
+          description: The expr expression whose value each matching span or log record
+            adds, such as float(attributes['order.amount']). A span or log record
+            whose value is not a number is skipped.
           type: string
       required:
-      - attribute
+      - value
       type: object
     ErrorsJSON:
       properties:
@@ -6223,16 +6238,17 @@ components:
     FormDataAuthtypesPostableOAuthRevocation:
       properties:
         client_id:
-          description: The client ID of the auth client. Not checked.
+          description: The client ID of the auth client the token was issued to.
           type: string
         token:
           description: The access or refresh token to revoke.
           type: string
         token_type_hint:
-          description: access_token or refresh_token; the hinted kind is tried first.
+          description: 'The type of the token: access_token or refresh_token.'
           type: string
       required:
       - token
+      - client_id
       type: object
     FormDataAuthtypesPostableOAuthToken:
       properties:
@@ -6246,7 +6262,7 @@ components:
           description: The PKCE code verifier. Required for authorization_code.
           type: string
         grant_type:
-          description: authorization_code or refresh_token.
+          description: 'The grant type: authorization_code or refresh_token.'
           type: string
         redirect_uri:
           description: The redirect URI the code was issued for. Required for authorization_code.
@@ -8383,6 +8399,622 @@ components:
       required:
       - rules
       type: object
+    LogpipelinetypesAddSpec:
+      properties:
+        expr:
+          description: An expression whose result is set, like attributes.bytes *
+            8, or empty when value is set.
+          type: string
+        field:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to set.
+        value:
+          description: The value to set, or empty when expr is set.
+          type: string
+      required:
+      - field
+      - value
+      - expr
+      type: object
+    LogpipelinetypesCopySpec:
+      properties:
+        from:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to copy.
+        to:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to copy it to.
+      required:
+      - from
+      - to
+      type: object
+    LogpipelinetypesGrokPattern:
+      format: grok
+      type: string
+    LogpipelinetypesGrokSpec:
+      properties:
+        parseFrom:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to parse; with an empty name, the whole context.
+        parseTo:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field the captures are written under; with an empty name,
+            the whole context.
+        pattern:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesGrokPattern'
+          description: The grok pattern. Each named capture becomes a field.
+      required:
+      - pattern
+      - parseFrom
+      - parseTo
+      type: object
+    LogpipelinetypesJSONMapping:
+      additionalProperties:
+        items:
+          type: string
+        type: array
+      type: object
+    LogpipelinetypesJSONSpec:
+      properties:
+        enableFlattening:
+          description: Flattens nested objects into dotted keys.
+          type: boolean
+        enablePaths:
+          description: With flattening, names each key by its full path.
+          type: boolean
+        mapping:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesJSONMapping'
+          description: Well-known fields (host, service, environment, severity, trace_id,
+            span_id, trace_flags, message) and the JSON keys they are read from, in
+            priority order.
+        parseFrom:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to parse; with an empty name, the whole context.
+        parseTo:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field the parsed keys are written under; with an empty
+            name, the whole context.
+        pathPrefix:
+          description: With flattening and paths, a prefix for every key. Empty for
+            none.
+          type: string
+      required:
+      - parseFrom
+      - parseTo
+      - enableFlattening
+      - enablePaths
+      - pathPrefix
+      - mapping
+      type: object
+    LogpipelinetypesListableLogPipeline:
+      properties:
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          type: string
+        description:
+          description: What the pipeline is for. Empty when not set.
+          type: string
+        displayName:
+          description: The name shown to people.
+          type: string
+        filter:
+          description: The expression that selects the logs the pipeline processes.
+          type: string
+        id:
+          type: string
+        name:
+          description: The machine name of the pipeline, a DNS-1123 label unique within
+            the organization. Immutable after creation.
+          type: string
+        state:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesState'
+          description: Only an enabled pipeline runs on collectors.
+        updatedAt:
+          format: date-time
+          type: string
+        updatedBy:
+          type: string
+      required:
+      - id
+      - name
+      - displayName
+      - description
+      - state
+      - filter
+      type: object
+    LogpipelinetypesListableLogPipelines:
+      properties:
+        pipelines:
+          description: The pipelines on this page, in the order they run. Get a pipeline
+            for its spec.
+          items:
+            $ref: '#/components/schemas/LogpipelinetypesListableLogPipeline'
+          type: array
+        reservedKeywords:
+          description: The filter keys the query accepts.
+          items:
+            $ref: '#/components/schemas/LogpipelinetypesLogPipelineListDSLKey'
+          type: array
+        total:
+          description: The number of pipelines the filter matches across all pages.
+          format: int64
+          type: integer
+      required:
+      - pipelines
+      - total
+      - reservedKeywords
+      type: object
+    LogpipelinetypesLogPipeline:
+      properties:
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          type: string
+        description:
+          description: What the pipeline is for. Empty when not set.
+          type: string
+        displayName:
+          description: The name shown to people.
+          type: string
+        filter:
+          description: The expression that selects the logs the pipeline processes.
+          type: string
+        id:
+          type: string
+        name:
+          description: The machine name of the pipeline, a DNS-1123 label unique within
+            the organization. Immutable after creation.
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesLogPipelineSpec'
+          description: What the pipeline does to the logs it selects.
+        state:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesState'
+          description: Only an enabled pipeline runs on collectors.
+        updatedAt:
+          format: date-time
+          type: string
+        updatedBy:
+          type: string
+      required:
+      - id
+      - name
+      - displayName
+      - description
+      - state
+      - filter
+      - spec
+      type: object
+    LogpipelinetypesLogPipelineListDSLKey:
+      enum:
+      - created_at
+      - display_name
+      - name
+      - state
+      - updated_at
+      type: string
+    LogpipelinetypesLogPipelineOperator:
+      properties:
+        config:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesOperatorEnvelope'
+          description: What the operator does.
+        enabled:
+          description: Only an enabled operator runs; a disabled one is saved but
+            skipped.
+          type: boolean
+        name:
+          description: The name of the operator, unique within the pipeline.
+          type: string
+      required:
+      - name
+      - enabled
+      - config
+      type: object
+    LogpipelinetypesLogPipelineSpec:
+      properties:
+        operators:
+          description: The operators, in the order they run. Can be empty.
+          items:
+            $ref: '#/components/schemas/LogpipelinetypesLogPipelineOperator'
+          type: array
+      required:
+      - operators
+      type: object
+    LogpipelinetypesMoveSpec:
+      properties:
+        from:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to move.
+        to:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to move it to.
+      required:
+      - from
+      - to
+      type: object
+    LogpipelinetypesOperatorAdd:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - add
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesAddSpec'
+          description: Sets a field to a value or to the result of an expression.
+      required:
+      - kind
+      - spec
+      type: object
+    LogpipelinetypesOperatorCopy:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - copy
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesCopySpec'
+          description: Copies a field to another field, replacing its value.
+      required:
+      - kind
+      - spec
+      type: object
+    LogpipelinetypesOperatorEnvelope:
+      discriminator:
+        mapping:
+          add: '#/components/schemas/LogpipelinetypesOperatorAdd'
+          copy: '#/components/schemas/LogpipelinetypesOperatorCopy'
+          grok: '#/components/schemas/LogpipelinetypesOperatorGrok'
+          json: '#/components/schemas/LogpipelinetypesOperatorJSON'
+          move: '#/components/schemas/LogpipelinetypesOperatorMove'
+          regex: '#/components/schemas/LogpipelinetypesOperatorRegex'
+          remove: '#/components/schemas/LogpipelinetypesOperatorRemove'
+          severity: '#/components/schemas/LogpipelinetypesOperatorSeverity'
+          time: '#/components/schemas/LogpipelinetypesOperatorTime'
+          trace: '#/components/schemas/LogpipelinetypesOperatorTrace'
+        propertyName: kind
+      oneOf:
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorGrok'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorRegex'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorJSON'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorTrace'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorTime'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorSeverity'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorAdd'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorRemove'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorMove'
+      - $ref: '#/components/schemas/LogpipelinetypesOperatorCopy'
+      type: object
+    LogpipelinetypesOperatorGrok:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - grok
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesGrokSpec'
+          description: Parses a field with a grok pattern into named fields.
+      required:
+      - kind
+      - spec
+      type: object
+    LogpipelinetypesOperatorJSON:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - json
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesJSONSpec'
+          description: Parses a JSON string field into fields.
+      required:
+      - kind
+      - spec
+      type: object
+    LogpipelinetypesOperatorMove:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - move
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesMoveSpec'
+          description: Moves a field to another field, replacing its value.
+      required:
+      - kind
+      - spec
+      type: object
+    LogpipelinetypesOperatorRegex:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - regex
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesRegexSpec'
+          description: Parses a field with a regular expression into its named capture
+            groups.
+      required:
+      - kind
+      - spec
+      type: object
+    LogpipelinetypesOperatorRemove:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - remove
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesRemoveSpec'
+          description: Removes a field.
+      required:
+      - kind
+      - spec
+      type: object
+    LogpipelinetypesOperatorSeverity:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - severity
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesSeveritySpec'
+          description: Sets the severity of a log from one of its fields.
+      required:
+      - kind
+      - spec
+      type: object
+    LogpipelinetypesOperatorTime:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - time
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesTimeSpec'
+          description: Sets the timestamp of a log from one of its fields.
+      required:
+      - kind
+      - spec
+      type: object
+    LogpipelinetypesOperatorTrace:
+      properties:
+        kind:
+          description: The kind of operator.
+          enum:
+          - trace
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesTraceSpec'
+          description: Sets the trace id, span id and trace flags of a log from its
+            fields.
+      required:
+      - kind
+      - spec
+      type: object
+    LogpipelinetypesPostableLogPipeline:
+      properties:
+        description:
+          description: What the pipeline is for.
+          type: string
+        displayName:
+          description: The name shown to people.
+          type: string
+        filter:
+          description: The expression that selects the logs the pipeline processes.
+          type: string
+        generateName:
+          description: When true the server derives name from displayName and appends
+            a random suffix. Defaults to false.
+          type: boolean
+        name:
+          description: The machine name of the pipeline, a DNS-1123 label (lowercase
+            letters, digits and hyphens, at most 63 characters) unique within the
+            organization. Immutable after creation. Required unless generateName is
+            true, in which case it must be empty.
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesLogPipelineSpec'
+          description: What the pipeline does to the logs it selects.
+      required:
+      - displayName
+      - filter
+      - spec
+      type: object
+    LogpipelinetypesRegex:
+      format: regex
+      type: string
+    LogpipelinetypesRegexSpec:
+      properties:
+        parseFrom:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to parse; with an empty name, the whole context.
+        parseTo:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field the captures are written under; with an empty name,
+            the whole context.
+        regex:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesRegex'
+          description: The regular expression, in Go syntax. Each named capture group
+            becomes a field.
+      required:
+      - regex
+      - parseFrom
+      - parseTo
+      type: object
+    LogpipelinetypesRemoveSpec:
+      properties:
+        field:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to remove.
+      required:
+      - field
+      type: object
+    LogpipelinetypesSeverityMapping:
+      additionalProperties:
+        items:
+          type: string
+        type: array
+      type: object
+    LogpipelinetypesSeveritySpec:
+      properties:
+        mapping:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesSeverityMapping'
+          description: Severity levels (trace, debug, info, warn, error, fatal) and
+            the values that mean them.
+        overwriteText:
+          description: Replaces severity_text with the mapped level.
+          type: boolean
+        parseFrom:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to read the severity from.
+      required:
+      - parseFrom
+      - mapping
+      - overwriteText
+      type: object
+    LogpipelinetypesState:
+      enum:
+      - enabled
+      - disabled
+      type: string
+    LogpipelinetypesTimeLayoutType:
+      enum:
+      - epoch
+      - strptime
+      type: string
+    LogpipelinetypesTimeSpec:
+      properties:
+        layout:
+          description: 'For epoch, the unit: s, ms, us, ns, s.ms, s.us or s.ns. For
+            strptime, a format like %Y-%m-%dT%H:%M:%S%z.'
+          type: string
+        layoutType:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesTimeLayoutType'
+          description: How layout is read.
+        parseFrom:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to read the timestamp from.
+      required:
+      - parseFrom
+      - layoutType
+      - layout
+      type: object
+    LogpipelinetypesTraceField:
+      nullable: true
+      properties:
+        parseFrom:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          description: The field to read.
+      required:
+      - parseFrom
+      type: object
+    LogpipelinetypesTraceSpec:
+      properties:
+        spanId:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesTraceField'
+          description: Where the span id is read from, or null to skip.
+        traceFlags:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesTraceField'
+          description: Where the trace flags are read from, or null to skip.
+        traceId:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesTraceField'
+          description: Where the trace id is read from, or null to skip.
+      required:
+      - traceId
+      - spanId
+      - traceFlags
+      type: object
+    LogpipelinetypesUpdatableLogPipeline:
+      properties:
+        description:
+          description: What the pipeline is for. Left out, it is cleared.
+          type: string
+        displayName:
+          description: The name shown to people.
+          type: string
+        filter:
+          description: The expression that selects the logs the pipeline processes.
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesLogPipelineSpec'
+          description: The full replacement spec. Fields left out are reset, not preserved.
+        state:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesState'
+          description: Whether the pipeline runs on collectors.
+        updatedAt:
+          description: The updatedAt of the pipeline this change is based on. The
+            request is rejected if the pipeline changed since.
+          format: date-time
+          type: string
+      required:
+      - displayName
+      - filter
+      - spec
+      - state
+      - updatedAt
+      type: object
+    LogpipelinetypesUpdatableLogPipelinePosition:
+      properties:
+        ids:
+          description: The ids of all the pipelines, in the order they should run.
+          items:
+            type: string
+          type: array
+      required:
+      - ids
+      type: object
     MetricreductionruletypesAffectedAsset:
       properties:
         id:
@@ -9330,6 +9962,114 @@ components:
         type:
           type: string
       type: object
+    Querybuildertypesv5AIBuilderQuerySpec:
+      properties:
+        aggregateOver:
+          allOf:
+          - $ref: '#/components/schemas/Querybuildertypesv5AggregateOver'
+          description: For scalar and time_series AI builder queries, choose whether
+            count() and rate() measure AI spans or traces. Set aggregateOver to traces
+            to use count(), rate() or count_distinct(trace_id) alongside trace.* aggregations.
+            With spans, trace.* aggregations are invalid. If omitted, trace.* aggregations
+            select traces and other aggregations select spans. Mixing the two returns
+            HTTP 400.
+        aggregations:
+          description: The aggregations to compute, one result per entry, as expressions
+            such as count(), p95(duration_nano) or sum(trace.total_tokens). Omit for
+            raw and trace requests.
+          items:
+            $ref: '#/components/schemas/Querybuildertypesv5TraceAggregation'
+          nullable: true
+          type: array
+        cursor:
+          description: The opaque nextCursor value from a previous raw result, used
+            to fetch the next page. Honored only by raw requests whose order starts
+            with timestamp; every other request ignores it.
+          type: string
+        disabled:
+          description: When true, the result is excluded from the response; the query
+            may still run and can still feed a formula or trace operator. Defaults
+            to false.
+          type: boolean
+        filter:
+          allOf:
+          - $ref: '#/components/schemas/Querybuildertypesv5Filter'
+          description: The filter that selects spans, in the query filter syntax,
+            for example service.name = 'frontend' AND http.response.status_code >=
+            500.
+        functions:
+          description: Post-processing functions applied in order to each result series,
+            such as absolute, cumulativesum, timeshift or anomaly.
+          items:
+            $ref: '#/components/schemas/Querybuildertypesv5Function'
+          nullable: true
+          type: array
+        groupBy:
+          description: The fields to group aggregations by; each group becomes a series
+            or a row with the field as a label or column.
+          items:
+            $ref: '#/components/schemas/Querybuildertypesv5GroupByKey'
+          nullable: true
+          type: array
+        having:
+          allOf:
+          - $ref: '#/components/schemas/Querybuildertypesv5Having'
+          description: A filter applied to aggregation results, referencing aliases
+            or expressions, for example count() > 100.
+        legend:
+          description: The display name template for each series; {{field}} placeholders
+            are replaced by group-by label values.
+          type: string
+        limit:
+          description: The maximum number of rows for raw and trace requests, or of
+            series or rows for grouped scalar and time_series requests, keeping the
+            top entries by order. When 0, scalar and time_series requests are unlimited,
+            raw requests ordered by timestamp return a page of 10000 rows to continue
+            with nextCursor, and other raw and trace requests return 100 rows.
+          type: integer
+        name:
+          description: The unique name of the query, such as A or B; formulas, trace
+            operators and selectedQueryName refer to it.
+          type: string
+        offset:
+          description: The number of rows for raw and trace requests, or of ordered
+            series or rows for scalar and time_series requests, to skip before the
+            page starts. Requires limit. On raw requests the skip counts from where
+            a cursor resumes, and the skipped rows are still read, so prefer cursor
+            for paging.
+          type: integer
+        order:
+          description: The sort order of the result. Order by a group-by field, an
+            aggregation alias, or for raw requests a selected field such as timestamp.
+          items:
+            $ref: '#/components/schemas/Querybuildertypesv5OrderBy'
+          nullable: true
+          type: array
+        selectFields:
+          description: The fields to return for each span in raw requests, in addition
+            to timestamp, trace_id and span_id, which are always present. Ignored
+            by other requests.
+          items:
+            $ref: '#/components/schemas/TelemetrytypesTelemetryFieldKey'
+          nullable: true
+          type: array
+        signal:
+          description: AI builder queries always use traces. The signal can be omitted.
+          enum:
+          - traces
+          type: string
+        stepInterval:
+          allOf:
+          - $ref: '#/components/schemas/Querybuildertypesv5Step'
+          description: 'The time bucket for time_series aggregation: seconds as a
+            number or a Go duration string such as 60s or 1m. Derived from the time
+            range when omitted.'
+      type: object
+    Querybuildertypesv5AggregateOver:
+      enum:
+      - spans
+      - traces
+      type: string
     Querybuildertypesv5AggregationBucket:
       properties:
         alias:
@@ -10524,7 +11264,7 @@ components:
       properties:
         spec:
           allOf:
-          - $ref: '#/components/schemas/Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5TraceAggregation'
+          - $ref: '#/components/schemas/Querybuildertypesv5AIBuilderQuerySpec'
           description: The AI builder query specification.
         type:
           allOf:
@@ -13925,8 +14665,7 @@ openapi: 3.0.3
 paths:
   /.well-known/oauth-authorization-server:
     get:
-      description: Returns the RFC 8414 authorization server metadata, built from
-        global.external_url including its path prefix.
+      description: Returns the OAuth authorization server metadata (RFC 8414).
       operationId: GetOAuthServerMetadata
       responses:
         "200":
@@ -13935,12 +14674,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthtypesOAuthServerMetadata'
           description: OK
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
         "500":
           content:
             application/json:
@@ -14246,12 +14979,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/RenderErrorResponse'
           description: Forbidden
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
         "500":
           content:
             application/json:
@@ -14589,6 +15316,196 @@ paths:
       summary: Update auth client
       tags:
       - authclients
+      x-signoz-stability: development
+  /api/v1/auth_requests/{id}:
+    delete:
+      deprecated: false
+      description: Denies a pending OAuth auth request and returns the redirect URL
+        with error=access_denied and the state (RFC 6749 §4.1.2.1). An auth request
+        can be approved or denied only once.
+      operationId: DeleteAuthRequest
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthtypesGettableAuthRequestRedirect'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - tokenizer: []
+      summary: Deny OAuth auth request
+      tags:
+      - sessions
+      x-signoz-stability: development
+    get:
+      deprecated: false
+      description: Returns a pending OAuth auth request and the auth client asking
+        for access.
+      operationId: GetAuthRequest
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthtypesGettableAuthRequest'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - tokenizer: []
+      summary: Get OAuth auth request
+      tags:
+      - sessions
+      x-signoz-stability: development
+  /api/v1/auth_requests/{id}/codes:
+    post:
+      deprecated: false
+      description: Approves a pending OAuth auth request and returns the redirect
+        URL with an auth code and the state. An auth request can be approved or denied
+        only once.
+      operationId: CreateAuthCode
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthtypesGettableAuthRequestRedirect'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - tokenizer: []
+      summary: Approve OAuth auth request
+      tags:
+      - sessions
       x-signoz-stability: development
   /api/v1/authz/check:
     post:
@@ -16238,9 +17155,17 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - logs-field:read
+        - traces-field:read
+        - metrics-field:read
+        - audit-logs-field:read
+        - meter-metrics-field:read
       - tokenizer:
-        - VIEWER
+        - logs-field:read
+        - traces-field:read
+        - metrics-field:read
+        - audit-logs-field:read
+        - meter-metrics-field:read
       summary: Get field keys
       tags:
       - fields
@@ -16417,9 +17342,17 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - logs-field:read
+        - traces-field:read
+        - metrics-field:read
+        - audit-logs-field:read
+        - meter-metrics-field:read
       - tokenizer:
-        - VIEWER
+        - logs-field:read
+        - traces-field:read
+        - metrics-field:read
+        - audit-logs-field:read
+        - meter-metrics-field:read
       summary: Get field values
       tags:
       - fields
@@ -22130,8 +23063,7 @@ paths:
       description: Creates a definition that makes collectors measure the matching
         spans or log records as a metric, and returns it. The name must start with
         `signoz.derived.` and must not belong to an existing metric or definition.
-        A filter the translator cannot express, or labels above `maxCombinations`
-        over the last hour, are refused.
+        A filter or value that does not compile against the signal's fields is refused.
       operationId: CreateDerivedMetric
       requestBody:
         content:
@@ -22145,12 +23077,13 @@ paths:
                   aggregation:
                     kind: count
                     spec: {}
-                  filter:
-                    expression: service.name = 'payments' AND severity_text = 'ERROR'
-                      AND body CONTAINS 'payment failed'
+                  filter: resource['service.name'] = 'payments' AND severity_text
+                    = 'ERROR' AND lower(body) CONTAINS 'payment failed'
                   labels:
-                  - reason
-                  - provider
+                    attributes:
+                    - reason
+                    - provider
+                    resource: []
                   name: signoz.derived.payments.failures
                   signal: logs
               histogram:
@@ -22162,14 +23095,16 @@ paths:
                   aggregation:
                     kind: histogram
                     spec:
-                      attribute: duration_nano
+                      value: duration_nano
                   description: Duration of checkout server spans, split by route and
                     status code
-                  filter:
-                    expression: service.name = 'checkout' AND kind_string = 'Server'
+                  filter: resource['service.name'] = 'checkout' AND kind_string =
+                    'Server'
                   labels:
-                  - http.route
-                  - http.status_code
+                    attributes:
+                    - http.route
+                    - http.status_code
+                    resource: []
                   name: signoz.derived.checkout.request.duration
                   signal: traces
                   unit: ns
@@ -22381,90 +23316,6 @@ paths:
       - tokenizer:
         - derived-metric:read
       summary: Get derived metric by ID
-      tags:
-      - derivedmetrics
-      x-signoz-stability: development
-  /api/v2/derived_metrics/preview:
-    post:
-      deprecated: false
-      description: 'Counts the label combinations among the spans or log records the
-        filter matched over the last hour: the number create compares with `maxCombinations`.
-        Labels resolve as they do on create.'
-      operationId: PreviewDerivedMetric
-      requestBody:
-        content:
-          application/json:
-            examples:
-              traces:
-                description: Counts the route and status code combinations among checkout
-                  server spans over the last hour.
-                summary: Routes and status codes of checkout server spans
-                value:
-                  filter:
-                    expression: service.name = 'checkout' AND kind_string = 'Server'
-                  labels:
-                  - http.route
-                  - http.status_code
-                  signal: traces
-            schema:
-              $ref: '#/components/schemas/DerivedmetrictypesPostablePreview'
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                properties:
-                  data:
-                    $ref: '#/components/schemas/DerivedmetrictypesGettablePreview'
-                  status:
-                    type: string
-                required:
-                - status
-                - data
-                type: object
-          description: OK
-        "400":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Bad Request
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "451":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unavailable For Legal Reasons
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-        "501":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Implemented
-      security:
-      - api_key:
-        - derived-metric:create
-      - tokenizer:
-        - derived-metric:create
-      summary: Preview derived metric label combinations
       tags:
       - derivedmetrics
       x-signoz-stability: development
@@ -24198,6 +25049,471 @@ paths:
       tags:
       - health
       x-signoz-stability: alpha
+  /api/v2/log_pipelines:
+    get:
+      deprecated: false
+      description: Returns a page of the pipelines in the order they run. `query`
+        is a filter expression over name, display_name, state, created_at and updated_at,
+        for example `state = 'enabled'`; `limit`/`offset` pick the page.
+      operationId: ListLogPipelines
+      parameters:
+      - description: 'A filter expression over the reserved keys name, display_name,
+          state, created_at and updated_at using the SigNoz filter grammar: comparisons
+          such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings, RFC3339
+          timestamps in quotes for created_at and updated_at, combined with AND, OR
+          and NOT, for example state = ''enabled'' AND name CONTAINS ''nginx''. A
+          bare or quoted token without a key matches name or display_name case-insensitively.
+          At most 1024 characters. Empty matches every pipeline.'
+        in: query
+        name: query
+        schema:
+          description: 'A filter expression over the reserved keys name, display_name,
+            state, created_at and updated_at using the SigNoz filter grammar: comparisons
+            such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings, RFC3339
+            timestamps in quotes for created_at and updated_at, combined with AND,
+            OR and NOT, for example state = ''enabled'' AND name CONTAINS ''nginx''.
+            A bare or quoted token without a key matches name or display_name case-insensitively.
+            At most 1024 characters. Empty matches every pipeline.'
+          type: string
+      - description: The page size; defaults to 20 and is capped at 200.
+        in: query
+        name: limit
+        schema:
+          description: The page size; defaults to 20 and is capped at 200.
+          type: integer
+      - description: The number of pipelines to skip; defaults to 0.
+        in: query
+        name: offset
+        schema:
+          description: The number of pipelines to skip; defaults to 0.
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LogpipelinetypesListableLogPipelines'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - log-pipeline:list
+      - tokenizer:
+        - log-pipeline:list
+      summary: List log pipelines
+      tags:
+      - logpipelines
+      x-signoz-stability: development
+    post:
+      deprecated: false
+      description: Creates a pipeline. It is added last in the run order and always
+        created as disabled, so it does not reach collectors until its state is set
+        to enabled.
+      operationId: CreateLogPipeline
+      requestBody:
+        content:
+          application/json:
+            examples:
+              parse_json_body:
+                description: Parses the body of the logs of one service into attributes.
+                  The server derives the name from displayName.
+                summary: Parse a JSON body
+                value:
+                  description: Moves the fields of the JSON body to attributes.
+                  displayName: Checkout JSON logs
+                  filter: resource["service.name"] == "checkout"
+                  name: checkout-json-logs
+                  spec:
+                    operators:
+                    - config:
+                        kind: json
+                        spec:
+                          enableFlattening: false
+                          enablePaths: false
+                          mapping: {}
+                          parseFrom:
+                            fieldContext: body
+                            name: ""
+                          parseTo:
+                            fieldContext: attribute
+                            name: ""
+                          pathPrefix: ""
+                      enabled: true
+                      name: parse-body
+            schema:
+              $ref: '#/components/schemas/LogpipelinetypesPostableLogPipeline'
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LogpipelinetypesLogPipeline'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Conflict
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - log-pipeline:create
+      - tokenizer:
+        - log-pipeline:create
+      summary: Create log pipeline
+      tags:
+      - logpipelines
+      x-signoz-stability: development
+  /api/v2/log_pipelines/{id}:
+    delete:
+      deprecated: false
+      description: Deletes a pipeline. The change reaches collectors at the next sync.
+      operationId: DeleteLogPipeline
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - log-pipeline:delete
+      - tokenizer:
+        - log-pipeline:delete
+      summary: Delete log pipeline
+      tags:
+      - logpipelines
+      x-signoz-stability: development
+    get:
+      deprecated: false
+      description: Returns one pipeline by id.
+      operationId: GetLogPipeline
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LogpipelinetypesLogPipeline'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - log-pipeline:read
+      - tokenizer:
+        - log-pipeline:read
+      summary: Get log pipeline
+      tags:
+      - logpipelines
+      x-signoz-stability: development
+    put:
+      deprecated: false
+      description: Replaces the display name, filter, spec and state of a pipeline;
+        the name stays. Send the state to enable or disable it. Changes reach collectors
+        at the next sync.
+      operationId: UpdateLogPipeline
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            examples:
+              replace_filter:
+                description: Every field is replaced, so the spec and state are sent
+                  again unchanged. updatedAt comes from the pipeline that was read.
+                summary: Change the filter
+                value:
+                  description: Moves the fields of the JSON body to attributes.
+                  displayName: Checkout JSON logs
+                  filter: resource["service.name"] == "checkout-v2"
+                  spec:
+                    operators:
+                    - config:
+                        kind: json
+                        spec:
+                          enableFlattening: false
+                          enablePaths: false
+                          mapping: {}
+                          parseFrom:
+                            fieldContext: body
+                            name: ""
+                          parseTo:
+                            fieldContext: attribute
+                            name: ""
+                          pathPrefix: ""
+                      enabled: true
+                      name: parse-body
+                  state: enabled
+                  updatedAt: "2026-01-02T15:04:05.123456Z"
+            schema:
+              $ref: '#/components/schemas/LogpipelinetypesUpdatableLogPipeline'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LogpipelinetypesLogPipeline'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Conflict
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - log-pipeline:update
+      - tokenizer:
+        - log-pipeline:update
+      summary: Update log pipeline
+      tags:
+      - logpipelines
+      x-signoz-stability: development
+  /api/v2/log_pipelines/position:
+    put:
+      deprecated: false
+      description: Sets the order the pipelines run in. ids must list every pipeline.
+        The new order reaches collectors at the next sync.
+      operationId: UpdateLogPipelinesPosition
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogpipelinetypesUpdatableLogPipelinePosition'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Conflict
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - log-pipeline:update
+      - tokenizer:
+        - log-pipeline:update
+      summary: Reorder log pipelines
+      tags:
+      - logpipelines
+      x-signoz-stability: development
   /api/v2/metric_reduction_rules:
     get:
       deprecated: false
@@ -29862,11 +31178,15 @@ paths:
         - logs-field:list
         - traces-field:list
         - metrics-field:list
+        - audit-logs-field:list
+        - meter-metrics-field:list
       - tokenizer:
         - rule:read
         - logs-field:list
         - traces-field:list
         - metrics-field:list
+        - audit-logs-field:list
+        - meter-metrics-field:list
       summary: Get rule history filter keys
       tags:
       - rules
@@ -30065,11 +31385,15 @@ paths:
         - logs-field:read
         - traces-field:read
         - metrics-field:read
+        - audit-logs-field:read
+        - meter-metrics-field:read
       - tokenizer:
         - rule:read
         - logs-field:read
         - traces-field:read
         - metrics-field:read
+        - audit-logs-field:read
+        - meter-metrics-field:read
       summary: Get rule history filter values
       tags:
       - rules
@@ -32154,8 +33478,9 @@ paths:
       x-signoz-stability: alpha
   /api/v2/users:
     get:
-      deprecated: false
-      description: This endpoint lists all users for the organization
+      deprecated: true
+      description: 'This endpoint lists all users for the organization. Deprecated:
+        use GET /api/v3/users instead.'
       operationId: ListUsers
       responses:
         "200":
@@ -33741,7 +35066,7 @@ paths:
             schema:
               $ref: '#/components/schemas/LicensetypesPostableLicense'
       responses:
-        "201":
+        "202":
           content:
             application/json:
               schema:
@@ -33754,7 +35079,7 @@ paths:
                 - status
                 - data
                 type: object
-          description: Created
+          description: Accepted
         "400":
           content:
             application/json:
@@ -34177,12 +35502,14 @@ paths:
                   schemaVersion: v1
                   start: 1640995200000
               ai_traces_scalar:
-                summary: 'Scalar: average per-trace AI cost by model'
+                summary: 'Scalar: trace count and average per-trace AI cost by model'
                 value:
                   compositeQuery:
                     queries:
                     - spec:
+                        aggregateOver: traces
                         aggregations:
+                        - expression: count()
                         - expression: avg(trace.estimated_total_cost)
                         groupBy:
                         - fieldContext: attribute
@@ -35070,41 +36397,52 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - logs:read
+        - traces:read
+        - metrics:read
+        - audit-logs:read
+        - meter-metrics:read
       - tokenizer:
-        - VIEWER
+        - logs:read
+        - traces:read
+        - metrics:read
+        - audit-logs:read
+        - meter-metrics:read
       summary: Replace variables
       tags:
       - querier
       x-signoz-stability: alpha
   /oauth/authorize:
     get:
-      description: Saves the authorization request and redirects to the consent page.
-        An unknown client or redirect URI returns 400 without redirecting; any other
-        invalid parameter redirects to the redirect URI with error, error_description
-        and state (RFC 6749 §4.1.2.1).
+      description: Redirects the user to approve or deny the auth client's request
+        for access. An unknown client or redirect URI returns 400 and a query over
+        8192 bytes returns 414, both without redirecting; any other invalid parameter
+        redirects to the redirect URI with error, error_description and state (RFC
+        6749 §4.1.2.1).
       operationId: AuthorizeOAuth
       parameters:
-      - description: Must be code.
+      - description: The response type. Must be code.
         in: query
         name: response_type
         required: true
         schema:
-          description: Must be code.
+          description: The response type. Must be code.
           type: string
-      - description: The client ID of an enabled auth client.
+      - description: The client ID of the auth client.
         in: query
         name: client_id
         required: true
         schema:
-          description: The client ID of an enabled auth client.
+          description: The client ID of the auth client.
           type: string
-      - description: One of the auth client's redirect URIs, matched exactly.
+      - description: The URI to redirect to after authorization. Must be one of the
+          auth client's redirect URIs; for http loopback URIs the port may differ.
         in: query
         name: redirect_uri
         required: true
         schema:
-          description: One of the auth client's redirect URIs, matched exactly.
+          description: The URI to redirect to after authorization. Must be one of
+            the auth client's redirect URIs; for http loopback URIs the port may differ.
           type: string
       - description: 'The PKCE code challenge: 43 base64url characters.'
         in: query
@@ -35113,12 +36451,12 @@ paths:
         schema:
           description: 'The PKCE code challenge: 43 base64url characters.'
           type: string
-      - description: Must be S256.
+      - description: The PKCE code challenge method. Must be S256.
         in: query
         name: code_challenge_method
         required: true
         schema:
-          description: Must be S256.
+          description: The PKCE code challenge method. Must be S256.
           type: string
       - description: An opaque value returned to the redirect URI unchanged.
         in: query
@@ -35147,12 +36485,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthtypesOAuthError'
           description: Bad Request
-        "404":
+        "414":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Request URI Too Long
         "500":
           content:
             application/json:
@@ -35165,8 +36503,8 @@ paths:
       x-signoz-stability: alpha
   /oauth/revoke:
     post:
-      description: Revokes an access or refresh token (RFC 7009). Responds 200 whether
-        or not the token existed.
+      description: Revokes an access or refresh token (RFC 7009). Responds 200 when
+        the token does not exist and 400 when it was issued to another client.
       operationId: RevokeOAuthToken
       requestBody:
         content:
@@ -35182,12 +36520,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthtypesOAuthError'
           description: Bad Request
-        "404":
+        "401":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Unauthorized
         "500":
           content:
             application/json:
@@ -35200,8 +36538,8 @@ paths:
       x-signoz-stability: alpha
   /oauth/token:
     post:
-      description: Issues a token for the authorization_code grant (with PKCE S256)
-        or rotates one for the refresh_token grant. Responses are never cached.
+      description: Exchanges an auth code or a refresh token for a new access token
+        and refresh token.
       operationId: CreateOAuthToken
       requestBody:
         content:
@@ -35242,12 +36580,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthtypesOAuthError'
           description: Unauthorized
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
         "500":
           content:
             application/json:

@@ -24,6 +24,7 @@ import Metadata from './Metadata';
 import VolumeControlSection from '../VolumeControl/components/VolumeControlSection/VolumeControlSection';
 import { MetricDetailsProps } from './types';
 import { getMetricDetailsQuery } from './utils';
+import { useMetricAssistantPath } from '../useMetricAssistantPath';
 
 import './MetricDetails.styles.scss';
 import '../Summary/Summary.styles.scss';
@@ -36,6 +37,7 @@ function MetricDetails({
 }: MetricDetailsProps): JSX.Element {
 	const isDarkMode = useIsDarkMode();
 	const { handleExplorerTabChange } = useHandleExplorerTabChange();
+	useMetricAssistantPath(isOpen ? metricName : null);
 	const { maxTime, minTime } = useSelector<AppState, GlobalReducer>(
 		(state) => state.globalTime,
 	);

@@ -16,6 +16,11 @@ those (`pnpm test:storybook src/components/NewSelect/stories/NewSelect.stories.t
 Set `STORYBOOK_STATIC_DIR` to test an existing build instead of building one.
 The build is served on `:6006`, so stop the dev server first.
 
+On a pull request, CI tests only the stories that import a changed file, picked by
+`scripts/select-stories.mjs` from the build's module graph. A change to
+`.storybook/`, the build config, or anything the preview imports tests every
+story, and so does the merge queue.
+
 ## Layout
 
 | Path              | What lives there                                                       |

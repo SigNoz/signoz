@@ -13,6 +13,7 @@ import {
 	openEditColumns,
 	showMoreEmails,
 } from './__story_mockdata__/auditLogs.play';
+import { showSavedViewLinkControl } from '@/storybook/msw/__story_mockdata__/savedViewLink';
 
 const pageStory = storyMocks(auditLogsMocks, { layout: 'app' });
 
@@ -123,4 +124,10 @@ export const ManyEmailsColumnFilter: Story = {
 export const OneEmailSelectedColumnFilter: Story = {
 	args: { principals: 40 },
 	play: keepOneEmailOfMany,
+};
+
+/** Opened from a copied saved view link, while the view is still loading. */
+export const OpeningSavedView: Story = {
+	args: { savedViewLink: 'opening' },
+	argTypes: showSavedViewLinkControl,
 };

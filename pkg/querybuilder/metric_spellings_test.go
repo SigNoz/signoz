@@ -100,3 +100,10 @@ func TestFamilyMetricNames(t *testing.T) {
 	})
 	assert.Equal(t, []string{"k8s.pod.cpu.utilization"}, FamilyMetricNames(context.Background(), valuer.UUID{}, attributeFamiliesOnly, "k8s.pod.cpu.utilization"))
 }
+
+func TestIsSpanMetric(t *testing.T) {
+	assert.True(t, IsSpanMetric("signoz_calls_total"))
+	assert.True(t, IsSpanMetric("signoz_latency.bucket"))
+	assert.False(t, IsSpanMetric("signoz_orders"))
+	assert.False(t, IsSpanMetric("otelcol_exporter_sent_spans"))
+}

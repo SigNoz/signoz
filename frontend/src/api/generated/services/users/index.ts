@@ -772,7 +772,8 @@ export const invalidateGetUserRole = async (
 };
 
 /**
- * This endpoint lists all users for the organization
+ * This endpoint lists all users for the organization. Deprecated: use GET /api/v3/users instead.
+ * @deprecated
  * @summary List users v2
  */
 export const listUsers = (signal?: AbortSignal) => {
@@ -814,6 +815,7 @@ export type ListUsersQueryResult = NonNullable<
 export type ListUsersQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * @deprecated
  * @summary List users v2
  */
 
@@ -833,6 +835,7 @@ export function useListUsers<
 }
 
 /**
+ * @deprecated
  * @summary List users v2
  */
 export const invalidateListUsers = async (

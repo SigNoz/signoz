@@ -1,6 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import cx from 'classnames';
-import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
 import type {
@@ -17,6 +16,8 @@ import { RichCodeBlock } from '../blocks';
 import MarkdownExternalLink from '../MarkdownExternalLink/MarkdownExternalLink';
 import MarkdownTable from '../MarkdownTable/MarkdownTable';
 import ClarificationForm from '../ClarificationForm';
+import TypingText from '../TypingText/TypingText';
+import { SUMMARIZING_LABEL } from './constants';
 
 import messageStyles from '../MessageBubble/MessageBubble.module.scss';
 import styles from './StreamingMessage.module.scss';
@@ -116,6 +117,7 @@ interface StreamingMessageProps {
 	/** Ordered timeline of text and tool-call events in arrival order. */
 	events: StreamingEventItem[];
 	status?: string;
+	isSummarizing?: boolean;
 	pendingApproval?: ApprovalEventDTO | null;
 	pendingClarification?: ClarificationEventDTO | null;
 }
@@ -124,6 +126,7 @@ export default function StreamingMessage({
 	conversationId,
 	events,
 	status = '',
+	isSummarizing = false,
 	pendingApproval = null,
 	pendingClarification = null,
 }: StreamingMessageProps): JSX.Element {
@@ -132,6 +135,7 @@ export default function StreamingMessage({
 	const statusLabel = STATUS_LABEL[status] ?? '';
 	const isEmpty =
 		events.length === 0 && !pendingApproval && !pendingClarification;
+	const isAwaitingOutput = isEmpty && !isSummarizing;
 	const isWaitingOnUser = Boolean(pendingApproval || pendingClarification);
 
 	const messageClass = cx(messageStyles.message, messageStyles.assistant, {
@@ -147,41 +151,55 @@ export default function StreamingMessage({
 	// streaming reducer pushes new entries into the same array reference
 	// once per tick, so this naturally invalidates as events arrive.
 	const groups = useMemo(() => groupStreamingEvents(events), [events]);
+	const [resumedGroupCount, setResumedGroupCount] = useState(groups.length);
+	// A retry starts the reply over, so nothing in it is resumed.
+	if (groups.length === 0 && resumedGroupCount > 0) {
+		setResumedGroupCount(0);
+	}
 
 	return (
-		<div className={messageClass}>
+		<div className={messageClass} data-testid="streaming-message">
 			<div className={bodyClass}>
 				<div className={cx(messageStyles.bubble, styles.bubble)}>
 					{/* Pre-output indicator — only before any events arrive. */}
-					{isEmpty && statusLabel && (
-						<div className={styles.statusStep}>
+					{isAwaitingOutput && statusLabel && (
+						<div className={styles.statusStep} data-testid="ai-streaming-status">
 							<ActivityStep title={statusLabel} isLive />
 						</div>
 					)}
-					{isEmpty && !statusLabel && <TypingDots />}
+					{isAwaitingOutput && !statusLabel && <TypingDots />}
 
 					{/* Runs of consecutive thinking + tool events collapse into a
 				    single ActivityGroup; text events render inline between
 				    them. The trailing group is "live" while streaming is
 				    active and not blocked on the user. */}
-					{groups.map((group) => {
+					{groups.map((group, index) => {
 						if (group.kind === 'text') {
 							return (
-								<ReactMarkdown
+								<TypingText
 									key={group.id}
+									animate={!isWaitingOnUser && index === groups.length - 1}
+									isResumed={index < resumedGroupCount}
 									className={messageStyles.markdown}
 									remarkPlugins={MD_PLUGINS}
 									components={MD_COMPONENTS}
 								>
 									{group.content}
-								</ReactMarkdown>
+								</TypingText>
 							);
 						}
-						const groupIsLive = group.isTrailing && !isWaitingOnUser;
+						const groupIsLive =
+							group.isTrailing && !isWaitingOnUser && !isSummarizing;
 						return (
 							<ActivityGroup key={group.id} items={group.items} isLive={groupIsLive} />
 						);
 					})}
+
+					{isSummarizing && (
+						<div className={styles.statusStep} data-testid="ai-summarizing-status">
+							<ActivityStep title={SUMMARIZING_LABEL} isLive />
+						</div>
+					)}
 
 					{/* Approval / clarification cards appended after any streamed text */}
 					{pendingApproval && (

@@ -34,22 +34,22 @@ var (
 )
 
 // Aggregation is what collectors do with each matching span or log record:
-// count it, or add an attribute's value to a sum or a histogram.
+// count it, or add a value to a sum or a histogram.
 type Aggregation struct {
 	Kind AggregationKind `json:"kind" required:"true" description:"count, sum or histogram."`
-	Spec any             `json:"spec" required:"true" description:"The settings for kind: empty for count, the attribute for sum, the attribute and buckets for histogram."`
+	Spec any             `json:"spec" required:"true" description:"The settings for kind: empty for count, the value for sum, the value and buckets for histogram."`
 }
 
 // CountSpec is empty: a count adds one for every matching span or log record.
 type CountSpec struct{}
 
 type SumSpec struct {
-	Attribute string `json:"attribute" required:"true" description:"The numeric span, log or resource attribute, or span or log field, to add up."`
+	Value string `json:"value" required:"true" description:"The expr expression whose value each matching span or log record adds, such as float(attributes['order.amount']). A span or log record whose value is not a number is skipped."`
 }
 
 type HistogramSpec struct {
-	Attribute string    `json:"attribute" required:"true" description:"The numeric span, log or resource attribute, or span or log field, to bucket."`
-	Buckets   []float64 `json:"buckets,omitempty" nullable:"true" description:"The bucket bounds, strictly increasing. Omitted with a unit of ns, us, ms or s, they are the span metrics latency buckets in that unit."`
+	Value   string    `json:"value" required:"true" description:"The expr expression whose value each matching span or log record adds, such as duration_nano. A span or log record whose value is not a number is skipped."`
+	Buckets []float64 `json:"buckets,omitempty" nullable:"true" description:"The bucket bounds, strictly increasing. Omitted with a unit of ns, us, ms or s, they are the span metrics latency buckets in that unit."`
 }
 
 type AggregationKind struct{ valuer.String }
@@ -112,26 +112,14 @@ func (aggregation *Aggregation) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// ExtractAttribute returns the attribute a sum or a histogram reads. A count
-// reads none.
-func (aggregation Aggregation) ExtractAttribute() (string, bool) {
-	switch spec := aggregation.Spec.(type) {
-	case SumSpec:
-		return spec.Attribute, true
-	case HistogramSpec:
-		return spec.Attribute, true
-	}
-	return "", false
-}
-
 func (spec *SumSpec) UnmarshalJSON(data []byte) error {
 	type alias SumSpec
 	var decoded alias
 	if err := decodeStrict(data, &decoded); err != nil {
 		return err
 	}
-	if decoded.Attribute == "" {
-		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "aggregation.spec.attribute is required for a sum")
+	if decoded.Value == "" {
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "aggregation.spec.value is required for a sum")
 	}
 	*spec = SumSpec(decoded)
 	return nil
@@ -143,8 +131,8 @@ func (spec *HistogramSpec) UnmarshalJSON(data []byte) error {
 	if err := decodeStrict(data, &decoded); err != nil {
 		return err
 	}
-	if decoded.Attribute == "" {
-		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "aggregation.spec.attribute is required for a histogram")
+	if decoded.Value == "" {
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "aggregation.spec.value is required for a histogram")
 	}
 	if decoded.Buckets != nil && len(decoded.Buckets) == 0 {
 		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "aggregation.spec.buckets must not be empty")
@@ -165,19 +153,31 @@ func (AggregationKind) Enum() []any {
 	return []any{AggregationKindCount, AggregationKindSum, AggregationKindHistogram}
 }
 
+// extractValue returns the expr expression whose value each matching span or
+// log record adds.
+func (aggregation Aggregation) extractValue() string {
+	switch spec := aggregation.Spec.(type) {
+	case SumSpec:
+		return spec.Value
+	case HistogramSpec:
+		return spec.Value
+	}
+	return CountValueProgram
+}
+
 type aggregationCount struct {
 	Kind AggregationKind `json:"kind" required:"true" description:"count: one for every matching span or log record."`
 	Spec CountSpec       `json:"spec" required:"true" description:"Empty."`
 }
 
 type aggregationSum struct {
-	Kind AggregationKind `json:"kind" required:"true" description:"sum: the attribute's value added up over the matching spans or log records."`
-	Spec SumSpec         `json:"spec" required:"true" description:"The attribute to add up."`
+	Kind AggregationKind `json:"kind" required:"true" description:"sum: the values added up over the matching spans or log records."`
+	Spec SumSpec         `json:"spec" required:"true" description:"The value to add up."`
 }
 
 type aggregationHistogram struct {
-	Kind AggregationKind `json:"kind" required:"true" description:"histogram: the attribute's values in fixed buckets."`
-	Spec HistogramSpec   `json:"spec" required:"true" description:"The attribute and the bucket bounds."`
+	Kind AggregationKind `json:"kind" required:"true" description:"histogram: the values in fixed buckets."`
+	Spec HistogramSpec   `json:"spec" required:"true" description:"The value and the bucket bounds."`
 }
 
 // fillDefaultBuckets fills the buckets of a histogram that omits them, when

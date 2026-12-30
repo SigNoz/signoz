@@ -1,10 +1,17 @@
 import { ReactNode, useState } from 'react';
-import { Drawer } from '@signozhq/ui/drawer';
+import {
+	Drawer,
+	DrawerCloseDetailsType,
+	DrawerCloseReasonType,
+} from '@signozhq/ui/drawer';
 
 import styles from './SetupDrawerLayout.module.scss';
 
 interface SetupDrawerLayoutProps {
-	onClose: () => void;
+	onClose: (
+		reason: DrawerCloseReasonType,
+		details: DrawerCloseDetailsType,
+	) => void;
 	/** Receives the footer slot element that SetupDrawerFooter portals into. */
 	children: (footerSlot: HTMLDivElement | null) => ReactNode;
 }

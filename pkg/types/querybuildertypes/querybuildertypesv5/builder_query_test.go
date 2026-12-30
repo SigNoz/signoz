@@ -9,7 +9,30 @@ import (
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/swaggest/jsonschema-go"
 )
+
+func TestAIBuilderQuerySpecSchema(t *testing.T) {
+	reflector := jsonschema.Reflector{}
+	ai, err := reflector.Reflect(AIBuilderQuerySpec{})
+	require.NoError(t, err)
+	assert.Contains(t, ai.Properties, "aggregateOver")
+	assert.NotContains(t, ai.Required, "aggregateOver")
+	assert.NotContains(t, ai.Required, "signal")
+	for _, unused := range []string{"source", "bucketOptions", "limitBy", "secondaryAggregations"} {
+		assert.NotContains(t, ai.Properties, unused)
+	}
+
+	aggregations := ai.Properties["aggregations"].TypeObject
+	require.NotNil(t, aggregations)
+	require.NotNil(t, aggregations.Description)
+	assert.NotContains(t, *aggregations.Description, "metrics")
+
+	traces, err := reflector.Reflect(QueryBuilderQuery[TraceAggregation]{})
+	require.NoError(t, err)
+	assert.NotContains(t, traces.Properties, "aggregateOver")
+	assert.Contains(t, traces.Required, "signal")
+}
 
 func TestQueryBuilderQuery_Copy(t *testing.T) {
 	t.Run("copy with all fields populated", func(t *testing.T) {
@@ -743,6 +766,49 @@ func TestQueryBuilderQuery_StepInterval_MarshalRoundTrip(t *testing.T) {
 			for _, fragment := range testCase.absent {
 				assert.NotContains(t, string(expected), fragment)
 			}
+		})
+	}
+}
+
+func TestQueryBuilderQuery_ResolvedOrder(t *testing.T) {
+	two := []TraceAggregation{{Expression: "count()"}, {Expression: "avg(duration_nano)", Alias: "avg_duration"}}
+	testCases := []struct {
+		name         string
+		aggregations []TraceAggregation
+		groupBy      []string
+		fieldContext telemetrytypes.FieldContext
+		key          string
+		wantIndex    int
+		wantOK       bool
+	}{
+		{"Expression", two, nil, telemetrytypes.FieldContextUnspecified, "avg(duration_nano)", 1, true},
+		{"Alias", two, nil, telemetrytypes.FieldContextUnspecified, "avg_duration", 1, true},
+		{"Index", two, nil, telemetrytypes.FieldContextUnspecified, "1", 1, true},
+		{"ResultColumn", two, nil, telemetrytypes.FieldContextUnspecified, "__result_1", 1, true},
+		{"ResultColumn_OutOfRange", two, nil, telemetrytypes.FieldContextUnspecified, "__result_2", 0, false},
+		{"BareResult_OneAggregation", two[:1], nil, telemetrytypes.FieldContextUnspecified, "__result", 0, true},
+		{"BareResult_TwoAggregations", two, nil, telemetrytypes.FieldContextUnspecified, "__result", 0, false},
+		{"AliasNamedLikeResultColumn_WinsOverPosition", []TraceAggregation{{Expression: "count()"}, {Expression: "avg(duration_nano)", Alias: "__result_0"}}, nil, telemetrytypes.FieldContextUnspecified, "__result_0", 1, true},
+		{"ContextQualifiedAlias_ResolvesToAggregation", []TraceAggregation{{Expression: "count()"}, {Expression: "avg(duration_nano)", Alias: "span.count_"}}, nil, telemetrytypes.FieldContextSpan, "count_", 1, true},
+		{"ContextQualifiedAliasNamedLikeResultColumn_WinsOverPosition", []TraceAggregation{{Expression: "count()"}, {Expression: "avg(duration_nano)", Alias: "span.__result_0"}}, nil, telemetrytypes.FieldContextSpan, "__result_0", 1, true},
+		{"GroupByNamedBareResult_WinsOverAggregation", two[:1], []string{"__result"}, telemetrytypes.FieldContextUnspecified, "__result", 0, false},
+		{"GroupByNamedIndexedResult_WinsOverAggregation", two[:1], []string{"__result_0"}, telemetrytypes.FieldContextUnspecified, "__result_0", 0, false},
+		{"UnknownKey", two, nil, telemetrytypes.FieldContextUnspecified, "service.name", 0, false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			query := QueryBuilderQuery[TraceAggregation]{Aggregations: testCase.aggregations}
+			for _, name := range testCase.groupBy {
+				query.GroupBy = append(query.GroupBy, GroupByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: name}})
+			}
+			query.Order = []OrderBy{{Key: OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{
+				Name:         testCase.key,
+				FieldContext: testCase.fieldContext,
+			}}}}
+			order := query.ResolvedOrder()
+			require.Len(t, order, 1)
+			assert.Equal(t, testCase.wantOK, order[0].IsAggregation)
+			assert.Equal(t, testCase.wantIndex, order[0].AggregationIndex)
 		})
 	}
 }

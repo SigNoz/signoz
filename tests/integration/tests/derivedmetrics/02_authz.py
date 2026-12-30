@@ -34,7 +34,7 @@ scoped_email = "derived-metric-scoped@integration.test"
 probe_name = f"signoz.derived.it.authz_{uuid.uuid4().hex[:8]}.probe"
 other_name = f"signoz.derived.it.authz_{uuid.uuid4().hex[:8]}.other"
 
-COUNT_EVERY_LOG = {"signal": "logs", "filter": {"expression": ""}, "aggregation": {"kind": "count", "spec": {}}, "labels": []}
+COUNT_EVERY_LOG = {"signal": "logs", "filter": "", "aggregation": {"kind": "count", "spec": {}}, "labels": {"attributes": [], "resource": []}}
 
 
 def test_setup(
@@ -147,36 +147,6 @@ def test_get_needs_read_grant(
     assert response.status_code == expected, response.text
     if expected == HTTPStatus.FORBIDDEN:
         assert "derived-metric:read" in response.text
-
-
-@pytest.mark.parametrize(
-    ("email", "expected"),
-    [
-        (editor_email, HTTPStatus.FORBIDDEN),
-        (viewer_email, HTTPStatus.FORBIDDEN),
-        (creator_email, HTTPStatus.OK),
-        (USER_ADMIN_EMAIL, HTTPStatus.OK),
-    ],
-    ids=["editor", "viewer", "creator", "admin"],
-)
-def test_preview_needs_create_grant(
-    signoz: types.SigNoz,
-    get_token: Callable[[str, str], str],
-    email: str,
-    expected: HTTPStatus,
-) -> None:
-    token = get_token(email, USER_ADMIN_PASSWORD if email == USER_ADMIN_EMAIL else user_password)
-
-    response = requests.post(
-        signoz.self.host_configs["8080"].get(f"{DERIVED_METRICS_URL}/preview"),
-        headers={"Authorization": f"Bearer {token}"},
-        json={"signal": "logs", "filter": {"expression": ""}, "labels": []},
-        timeout=30,
-    )
-
-    assert response.status_code == expected, response.text
-    if expected == HTTPStatus.FORBIDDEN:
-        assert "derived-metric:create" in response.text
 
 
 @pytest.mark.parametrize(

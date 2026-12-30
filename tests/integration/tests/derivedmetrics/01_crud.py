@@ -16,24 +16,20 @@ from fixtures.derivedmetrics import (
     list_derived_metrics,
 )
 from fixtures.metrics import Metrics
-from fixtures.traces import TraceIdGenerator, Traces, TracesKind
 
-CHECKOUT_FILTER = {"expression": "service.name = 'checkout' AND kind_string = 'Server'"}
+CHECKOUT_FILTER = "resource['service.name'] = 'checkout' AND kind_string = 'Server'"
 
 DURATION_BY_ROUTE = {
     "description": "Duration of checkout server spans, split by route and status code",
     "unit": "ns",
     "signal": "traces",
     "filter": CHECKOUT_FILTER,
-    "aggregation": {"kind": "histogram", "spec": {"attribute": "duration_nano"}},
-    "labels": ["http.route", "http.status_code"],
+    "aggregation": {"kind": "histogram", "spec": {"value": "duration_nano"}},
+    "labels": {"attributes": ["http.route", "http.status_code"], "resource": []},
 }
 
 # The span metrics latency buckets in milliseconds, scaled to nanoseconds.
 DEFAULT_NS_BUCKETS = [bound * 1_000_000 for bound in [2, 4, 6, 8, 10, 50, 100, 200, 400, 800, 1000, 1400, 2000, 5000, 10_000, 15_000]]
-
-# Three route and status code combinations: /pay 200, /pay 500 and /cart 200.
-CHECKOUT_SPANS = [("/pay", 200), ("/pay", 500), ("/cart", 200), ("/cart", 200)]
 
 
 def test_setup(
@@ -49,22 +45,7 @@ def test_setup(
 def test_create_get_delete(
     signoz: types.SigNoz,
     get_token: Callable[[str, str], str],
-    insert_traces: Callable[[list[Traces]], None],
 ) -> None:
-    now = datetime.now(tz=UTC)
-    insert_traces(
-        [
-            Traces(
-                timestamp=now - timedelta(minutes=index + 1),
-                trace_id=TraceIdGenerator.trace_id(),
-                span_id=TraceIdGenerator.span_id(),
-                kind=TracesKind.SPAN_KIND_SERVER,
-                resources={"service.name": "checkout"},
-                attributes={"http.route": route, "http.status_code": status_code},
-            )
-            for index, (route, status_code) in enumerate(CHECKOUT_SPANS)
-        ]
-    )
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     headers = {"Authorization": f"Bearer {token}"}
     name = f"signoz.derived.it.checkout.duration_{uuid.uuid4().hex[:8]}"
@@ -78,8 +59,8 @@ def test_create_get_delete(
         "unit": "ns",
         "signal": "traces",
         "filter": CHECKOUT_FILTER,
-        "aggregation": {"kind": "histogram", "spec": {"attribute": "duration_nano", "buckets": DEFAULT_NS_BUCKETS}},
-        "labels": ["http.route", "http.status_code"],
+        "aggregation": {"kind": "histogram", "spec": {"value": "duration_nano", "buckets": DEFAULT_NS_BUCKETS}},
+        "labels": {"attributes": ["http.route", "http.status_code"], "resource": []},
         "createdBy": USER_ADMIN_EMAIL,
         "updatedBy": USER_ADMIN_EMAIL,
         "deletedAt": None,
@@ -112,12 +93,32 @@ def test_create_get_delete(
         ({"signal": "metrics"}, 'signal must be "traces" or "logs"'),
         ({"aggregation": {"kind": "average", "spec": {}}}, 'aggregation.kind must be one of "count", "sum" or "histogram"'),
         ({"unit": "By"}, "aggregation.spec.buckets is required for a histogram; it may be omitted only when unit is ns, us, ms or s"),
-        ({"labels": [f"label.{index}" for index in range(11)]}, "labels takes at most 10 keys, got 11"),
-        ({"filter": None}, "filter is required"),
-        ({"labels": None}, "labels is required; send [] for none"),
-        ({"aggregation": {"kind": "histogram", "spec": {"attribute": "duration_nano", "buckets": []}}}, "aggregation.spec.buckets must not be empty"),
+        ({"labels": {"attributes": [f"label.{index}" for index in range(6)], "resource": [f"resource.{index}" for index in range(5)]}}, "labels takes at most 10 keys across attributes and resource, got 11"),
+        ({"labels": {"attributes": ["http.route"]}}, "labels.resource is required; send [] for none"),
+        ({"filter": None}, 'filter is required; send "" to match every span or log record'),
+        ({"labels": None}, 'labels is required; send {"attributes": [], "resource": []} for none'),
+        ({"aggregation": {"kind": "histogram", "spec": {"value": "duration_nano", "buckets": []}}}, "aggregation.spec.buckets must not be empty"),
+        ({"filter": "kind = 'Server'"}, "filter: unknown name kind at 1:1"),
+        ({"filter": "body CONTAINS 'timeout'"}, "filter: unknown name body at 1:1"),
+        ({"filter": "duration_nano"}, "filter: expected bool, but got uint64"),
+        ({"aggregation": {"kind": "sum", "spec": {"value": "amount"}}}, "aggregation.spec.value: unknown name amount at 1:1"),
     ],
-    ids=["name_without_prefix", "name_with_uppercase", "metrics_signal", "unknown_aggregation", "histogram_without_buckets", "eleven_labels", "null_filter", "null_labels", "empty_buckets"],
+    ids=[
+        "name_without_prefix",
+        "name_with_uppercase",
+        "metrics_signal",
+        "unknown_aggregation",
+        "histogram_without_buckets",
+        "eleven_labels",
+        "labels_without_resource",
+        "null_filter",
+        "null_labels",
+        "empty_buckets",
+        "unknown_filter_name",
+        "log_field_on_spans",
+        "filter_not_bool",
+        "unknown_value_name",
+    ],
 )
 def test_create_refuses_invalid_definition(
     signoz: types.SigNoz,
@@ -142,7 +143,7 @@ def test_create_refuses_name_of_ingested_metric(
     response = create_derived_metric(
         signoz,
         get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD),
-        {"name": name, "signal": "traces", "filter": {"expression": ""}, "aggregation": {"kind": "count", "spec": {}}, "labels": []},
+        {"name": name, "signal": "traces", "filter": "", "aggregation": {"kind": "count", "spec": {}}, "labels": {"attributes": [], "resource": []}},
     )
 
     assert response.status_code == HTTPStatus.CONFLICT, response.text
@@ -152,29 +153,23 @@ def test_create_refuses_name_of_ingested_metric(
 @pytest.mark.parametrize(
     "body",
     [
-        {"description": "", "unit": "", "signal": "logs", "filter": {"expression": ""}, "aggregation": {"kind": "count", "spec": {}}, "labels": []},
-        {"description": "Checkout server span durations", "unit": "ms", "signal": "traces", "filter": CHECKOUT_FILTER, "aggregation": {"kind": "histogram", "spec": {"attribute": "duration_nano", "buckets": [100, 1000, 10_000]}}, "labels": ["http.route"]},
+        {"description": "", "unit": "", "signal": "logs", "filter": "", "aggregation": {"kind": "count", "spec": {}}, "labels": {"attributes": [], "resource": []}},
+        {
+            "description": "Checkout server span durations",
+            "unit": "ms",
+            "signal": "traces",
+            "filter": CHECKOUT_FILTER,
+            "aggregation": {"kind": "histogram", "spec": {"value": "duration_nano", "buckets": [100, 1000, 10_000]}},
+            "labels": {"attributes": ["http.route"], "resource": ["service.name"]},
+        },
     ],
     ids=["empty_values", "explicit_buckets"],
 )
 def test_read_returns_request_as_sent(
     signoz: types.SigNoz,
     get_token: Callable[[str, str], str],
-    insert_traces: Callable[[list[Traces]], None],
     body: dict,
 ) -> None:
-    insert_traces(
-        [
-            Traces(
-                timestamp=datetime.now(tz=UTC) - timedelta(minutes=1),
-                trace_id=TraceIdGenerator.trace_id(),
-                span_id=TraceIdGenerator.span_id(),
-                kind=TracesKind.SPAN_KIND_SERVER,
-                resources={"service.name": "checkout"},
-                attributes={"http.route": "/pay", "http.status_code": 200},
-            )
-        ]
-    )
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     request = {**body, "name": f"signoz.derived.it.echo_{uuid.uuid4().hex[:8]}"}
 
@@ -190,48 +185,6 @@ def test_read_returns_request_as_sent(
     assert {key: response.json()["data"][key] for key in request} == request
 
 
-@pytest.mark.parametrize(
-    ("labels", "expected"),
-    [
-        (["http.route", "http.status_code"], {"combinations": 3, "maxCombinations": 10_000}),
-        (["http.route"], {"combinations": 2, "maxCombinations": 10_000}),
-        ([], {"combinations": 1, "maxCombinations": 10_000}),
-    ],
-    ids=["route_and_status_code", "route", "no_labels"],
-)
-def test_preview_counts_label_combinations(
-    signoz: types.SigNoz,
-    get_token: Callable[[str, str], str],
-    insert_traces: Callable[[list[Traces]], None],
-    labels: list[str],
-    expected: dict,
-) -> None:
-    now = datetime.now(tz=UTC)
-    insert_traces(
-        [
-            Traces(
-                timestamp=now - timedelta(minutes=index + 1),
-                trace_id=TraceIdGenerator.trace_id(),
-                span_id=TraceIdGenerator.span_id(),
-                kind=TracesKind.SPAN_KIND_SERVER,
-                resources={"service.name": "checkout"},
-                attributes={"http.route": route, "http.status_code": status_code},
-            )
-            for index, (route, status_code) in enumerate(CHECKOUT_SPANS)
-        ]
-    )
-
-    response = requests.post(
-        signoz.self.host_configs["8080"].get(f"{DERIVED_METRICS_URL}/preview"),
-        headers={"Authorization": f"Bearer {get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)}"},
-        json={"signal": "traces", "filter": CHECKOUT_FILTER, "labels": labels},
-        timeout=30,
-    )
-
-    assert response.status_code == HTTPStatus.OK, response.text
-    assert response.json()["data"] == expected
-
-
 def test_list_pages_by_name(
     signoz: types.SigNoz,
     get_token: Callable[[str, str], str],
@@ -241,7 +194,7 @@ def test_list_pages_by_name(
     run = uuid.uuid4().hex[:8]
     names = [f"signoz.derived.it.list_{run}.{suffix}" for suffix in ("a", "b", "c")]
     for name in reversed(names):
-        response = create_derived_metric(signoz, token, {"name": name, "signal": "logs", "filter": {"expression": ""}, "aggregation": {"kind": "count", "spec": {}}, "labels": []})
+        response = create_derived_metric(signoz, token, {"name": name, "signal": "logs", "filter": "", "aggregation": {"kind": "count", "spec": {}}, "labels": {"attributes": [], "resource": []}})
         assert response.status_code == HTTPStatus.CREATED, response.text
 
     pages = [

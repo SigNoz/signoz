@@ -39,6 +39,7 @@ _ACTOR_ROUTE_POLICY_NAME = "alert-authz-actor-route-policy"
 _EDITOR_RULE = "alert authz editor rule"
 _ACTOR_RULE = "alert authz actor rule"
 _ACTOR_SWAP_RULE = "alert authz actor swap rule"
+_AUDIT_RULE = "alert authz audit rule"
 
 SEED_CHANNEL = {"name": "alert-authz-channel", "config": {"kind": "email", "spec": {"to": "alert-authz@integration.test"}}}
 SEED_CHANNEL_ALT = {"name": "alert-authz-channel-alt", "config": {"kind": "email", "spec": {"to": "alert-authz-alt@integration.test"}}}
@@ -1481,6 +1482,61 @@ def test_history_labels_need_telemetry_and_field_grants(
             timeout=5,
         )
         assert response.status_code == HTTPStatus.OK, f"GET {path}: expected 200, got {response.status_code}: {response.text}"
+
+
+def test_audit_rule_history_fields_need_audit_field_grant(
+    signoz: SigNoz,
+    create_user_admin: Operation,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+):
+    admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    audit_condition = {
+        **RULE_CONDITION,
+        "compositeQuery": {
+            "queryType": "builder",
+            "panelType": "graph",
+            "queries": [{"type": "builder_query", "spec": {"name": "A", "signal": "logs", "source": "audit", "aggregations": [{"expression": "count()"}]}}],
+        },
+    }
+
+    response = requests.post(
+        signoz.self.host_configs["8080"].get(V2_RULES_URL),
+        json={**RULE_TEMPLATE, "alert": _AUDIT_RULE, "alertType": "LOGS_BASED_ALERT", "condition": audit_condition},
+        headers={"Authorization": f"Bearer {admin_token}"},
+        timeout=5,
+    )
+    assert response.status_code == HTTPStatus.CREATED, response.text
+    rule_id = response.json()["data"]["id"]
+
+    end_ms = int(datetime.now(tz=UTC).timestamp() * 1000)
+    start_ms = end_ms - 30 * 60 * 1000
+    history_url = f"{V2_RULES_URL}/{rule_id}/history"
+    field_scoped = (
+        (f"{history_url}/filter_keys", {"startUnixMilli": start_ms, "endUnixMilli": end_ms}),
+        (f"{history_url}/filter_values", {"startUnixMilli": start_ms, "endUnixMilli": end_ms, "name": "severity"}),
+    )
+
+    for email, password, expected in (
+        (USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD, HTTPStatus.OK),
+        (_EDITOR_EMAIL, _EDITOR_PASSWORD, HTTPStatus.FORBIDDEN),
+        (_VIEWER_EMAIL, _VIEWER_PASSWORD, HTTPStatus.FORBIDDEN),
+    ):
+        token = get_token(email, password)
+        for path, params in field_scoped:
+            response = requests.get(
+                signoz.self.host_configs["8080"].get(path),
+                params=params,
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=5,
+            )
+            assert response.status_code == expected, f"GET {path} as {email}: expected {expected}, got {response.status_code}: {response.text}"
+
+    response = requests.delete(
+        signoz.self.host_configs["8080"].get(f"{V2_RULES_URL}/{rule_id}"),
+        headers={"Authorization": f"Bearer {admin_token}"},
+        timeout=5,
+    )
+    assert response.status_code == HTTPStatus.NO_CONTENT, response.text
 
 
 def test_alert_authz_cleanup(
