@@ -3,6 +3,8 @@ import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import { VirtuosoMockContext } from 'react-virtuoso';
+import store from 'store';
+import { AppState } from 'store/reducers';
 import { render } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
@@ -45,6 +47,7 @@ export const listResponse = (rows: unknown[]): Record<string, unknown> => ({
 	data: { type: 'raw', data: { results: [{ queryName: 'A', rows }] } },
 });
 
+export const WATERFALL_URL = `${BASE_URL}/api/v4/traces/:traceId/waterfall`;
 export const TRACE_SUMMARY_URL = `${BASE_URL}/api/v1/traces/:traceId/summary`;
 export const FIVE_MINUTES_IN_MS = 5 * 60 * 1000;
 
@@ -86,9 +89,15 @@ export const mockSuccess = (rows: unknown[] = listRows): void => {
 	);
 };
 
+// The list query waits for the global time to finish loading, which it never does in jsdom.
+export const LOADED_TIME_STATE: Partial<AppState> = {
+	globalTime: { ...store.getState().globalTime, loading: false },
+};
+
 export const renderListView = (
 	stagedQuery: Query = initialQueriesMap.traces,
 	viewportHeight = 500,
+	route = '/traces-explorer',
 ): ReturnType<typeof render> =>
 	render(
 		<VirtuosoMockContext.Provider value={{ viewportHeight, itemHeight: 54 }}>
@@ -100,7 +109,8 @@ export const renderListView = (
 		</VirtuosoMockContext.Provider>,
 		{},
 		{
-			initialRoute: '/traces-explorer',
+			initialRoute: route,
+			reduxState: LOADED_TIME_STATE,
 			queryBuilderOverrides: {
 				panelType: PANEL_TYPES.LIST,
 				stagedQuery,

@@ -1,4 +1,6 @@
+import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import ROUTES from 'constants/routes';
+import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import {
 	LLM_PRICING_ENDPOINT,
 	makeListResponse,
@@ -108,6 +110,27 @@ describe('LLMObservability (integration)', () => {
 		expect(
 			screen.getByRole('tab', { name: /Attribute Mapping/ }),
 		).toBeInTheDocument();
+	});
+
+	it('sends the system dashboard as the assistant root, never its made-up id', async () => {
+		setupSystemDashboard();
+		render(<LLMObservabilityPage />, undefined, {
+			initialRoute: ROUTES.AI_OBSERVABILITY_OVERVIEW,
+		});
+		await expect(
+			screen.findByTestId('llm-overview-dashboard'),
+		).resolves.toBeInTheDocument();
+
+		expect(
+			snapshotAssistantContext({
+				surface: KnownAssistantSurfaceDTO.ai_observabilityoverview,
+				activeViewPath: [],
+			})?.root,
+		).toStrictEqual({
+			kind: 'system_dashboard',
+			resourceId: 'ai-o11y-overview',
+			resourceName: 'AI Observability Overview',
+		});
 	});
 
 	it('navigates to the configuration route when the Model pricing tab is clicked', async () => {

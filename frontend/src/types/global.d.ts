@@ -1,3 +1,6 @@
+// Fallback for tools that don't load the tsconfig content mappers (editors on
+// TypeScript 6, Storybook docgen). TypeScript 7 types each module from its file.
+
 // For CSS
 declare module '*.module.css' {
 	const classes: { [key: string]: string };

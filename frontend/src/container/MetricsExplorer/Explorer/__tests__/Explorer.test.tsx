@@ -3,13 +3,19 @@ import { QueryClient, QueryClientProvider } from 'react-query';
 import { Provider } from 'react-redux';
 import { render, screen } from '@testing-library/react';
 import {
+	type DataViewDTO,
+	KnownAssistantSurfaceDTO,
+} from '@signozhq/noz-client';
+import {
 	MetrictypesTemporalityDTO,
 	MetrictypesTypeDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { initialQueriesMap } from 'constants/queryBuilder';
+import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
+import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import * as useOptionsMenuHooks from 'container/OptionsMenu';
 import * as useQueryBuilderHooks from 'hooks/queryBuilder/useQueryBuilder';
 import * as useHandleExplorerTabChangeHooks from 'hooks/useHandleExplorerTabChange';
+import { NuqsAdapter } from 'nuqs/adapters/react-router/v7';
 import * as appContextHooks from 'providers/App/App';
 import { ErrorModalProvider } from 'providers/ErrorModalProvider';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
@@ -33,6 +39,7 @@ const mockHandleExplorerTabChange = jest.fn();
 const mockUseQueryBuilderData = {
 	handleRunQuery: jest.fn(),
 	stagedQuery: initialQueriesMap[DataSource.METRICS],
+	panelType: PANEL_TYPES.TIME_SERIES,
 	updateAllQueriesOperators: mockUpdateAllQueriesOperators,
 	currentQuery: initialQueriesMap[DataSource.METRICS],
 	resetQuery: jest.fn(),
@@ -135,16 +142,25 @@ function renderExplorer(initialRoute = '/'): void {
 	render(
 		<QueryClientProvider client={queryClient}>
 			<TestRouter initialRoute={initialRoute}>
-				<Provider store={store}>
-					<ErrorModalProvider>
-						<PreferenceContextProvider>
-							<Explorer />
-						</PreferenceContextProvider>
-					</ErrorModalProvider>
-				</Provider>
+				<NuqsAdapter>
+					<Provider store={store}>
+						<ErrorModalProvider>
+							<PreferenceContextProvider>
+								<Explorer />
+							</PreferenceContextProvider>
+						</ErrorModalProvider>
+					</Provider>
+				</NuqsAdapter>
 			</TestRouter>
 		</QueryClientProvider>,
 	);
+}
+
+function assistantView(): DataViewDTO | undefined {
+	return snapshotAssistantContext({
+		surface: KnownAssistantSurfaceDTO.metricexplorer,
+		activeViewPath: [],
+	})?.state?.dataViews?.[0];
 }
 
 describe('Explorer', () => {
@@ -176,6 +192,35 @@ describe('Explorer', () => {
 
 		const toggle = screen.getByRole('switch');
 		expect(toggle).not.toBeChecked();
+	});
+
+	it('sends the assistant the query the chart ran', () => {
+		jest.spyOn(useGetMetricsHooks, 'useGetMetrics').mockReturnValue({
+			isLoading: false,
+			isError: false,
+			metrics: [MOCK_METRIC_METADATA, MOCK_METRIC_METADATA],
+		});
+
+		renderExplorer('/?isOneChartPerQueryEnabled=false');
+
+		expect(assistantView()).toMatchObject({
+			key: 'metric_chart',
+			shape: 'timeseries',
+			query: { requestType: 'time_series' },
+		});
+	});
+
+	it('sends the assistant no query while each query has its own chart', () => {
+		jest.spyOn(useGetMetricsHooks, 'useGetMetrics').mockReturnValue({
+			isLoading: false,
+			isError: false,
+			metrics: [MOCK_METRIC_METADATA, MOCK_METRIC_METADATA],
+		});
+
+		renderExplorer('/?isOneChartPerQueryEnabled=true');
+
+		expect(assistantView()).toMatchObject({ key: 'metric_chart' });
+		expect(assistantView()?.query).toBeUndefined();
 	});
 
 	it('should not render y axis unit selector for single metric which has a unit', () => {
