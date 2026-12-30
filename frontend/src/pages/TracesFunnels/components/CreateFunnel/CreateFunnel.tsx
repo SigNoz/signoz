@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { buildRoutePath } from 'lib/router/buildRoutePath';
 import { matchRoute } from 'lib/router/matchRoute';
 import { useAppLocation } from 'lib/router/useAppLocation';

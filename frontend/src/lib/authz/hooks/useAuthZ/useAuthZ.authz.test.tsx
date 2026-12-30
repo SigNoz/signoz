@@ -1,5 +1,5 @@
 import { ReactElement } from 'react';
-import { useQueryClient } from 'react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import { act, AllTheProviders, renderHook, waitFor } from 'tests/test-utils';

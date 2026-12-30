@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useQueries } from 'react-query';
+import { useQueries } from '@tanstack/react-query';
 import { Skeleton, Tooltip } from 'antd';
 import { Progress } from '@signozhq/ui/progress';
 import { Typography } from '@signozhq/ui/typography';
@@ -38,15 +38,15 @@ function DomainMetrics({
 	);
 
 	// Since only one query here
-	const domainMetricsDataQueries = useQueries(
-		queryPayloads.map((payload) => ({
+	const domainMetricsDataQueries = useQueries({
+		queries: queryPayloads.map((payload) => ({
 			queryKey: [REACT_QUERY_KEY.GET_DOMAIN_METRICS_DATA, payload],
 			queryFn: (): Promise<SuccessResponse<MetricRangePayloadProps>> =>
 				GetMetricQueryRange(payload),
 			enabled: !!payload,
 			staleTime: 60 * 1000, // 1 minute stale time : optimize this part
 		})),
-	);
+	});
 
 	const domainMetricsDataQuery = domainMetricsDataQueries[0];
 	// [TODO] handle the case where the data is not available

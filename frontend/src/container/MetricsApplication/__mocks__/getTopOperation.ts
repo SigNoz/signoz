@@ -1,4 +1,4 @@
-import { QueryClient } from 'react-query';
+import { QueryClient } from '@tanstack/react-query';
 import configureStore from 'redux-mock-store';
 
 import { TopOperationList } from '../TopOperationsTable';

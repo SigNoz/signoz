@@ -16,7 +16,7 @@ import type {
 	PanelPagination,
 } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 import { useCallback, useMemo } from 'react';
-import { useQuery, useQueryClient } from 'react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 export interface UsePublicPanelQueryArgs {
 	panel: DashboardtypesPanelDTO;

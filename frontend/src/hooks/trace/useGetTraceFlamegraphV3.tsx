@@ -4,7 +4,7 @@ import {
 	TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
-import { useQuery, UseQueryResult } from 'react-query';
+import { useQuery, UseQueryResult } from '@tanstack/react-query';
 import { TelemetryFieldKey } from 'types/api/v5/queryRange';
 
 import { useTraceQueryStaleTime } from './useTraceQueryStaleTime';

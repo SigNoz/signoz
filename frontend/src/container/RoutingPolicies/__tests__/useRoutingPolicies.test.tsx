@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider, UseQueryResult } from 'react-query';
+import {
+	QueryClient,
+	QueryClientProvider,
+	UseQueryResult,
+} from '@tanstack/react-query';
 import {
 	act,
 	renderHook,

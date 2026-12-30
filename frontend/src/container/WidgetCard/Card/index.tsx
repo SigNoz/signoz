@@ -152,7 +152,7 @@ function GridCardGraph({
 		[updatedQuery],
 	);
 
-	const queryResponse = useGetQueryRange(
+	const queryResult = useGetQueryRange(
 		{
 			...requestData,
 			// List panels change only `tableParams`; the query always comes from the widget.
@@ -208,17 +208,17 @@ function GridCardGraph({
 
 	const isEmptyLayout = widget?.id === PANEL_TYPES.EMPTY_WIDGET;
 
-	if (queryResponse.data && widget.panelTypes === PANEL_TYPES.BAR) {
+	if (queryResult.data && widget.panelTypes === PANEL_TYPES.BAR) {
 		const sortedSeriesData = getSortedSeriesData(
-			queryResponse.data?.payload.data.result,
+			queryResult.data?.payload.data.result,
 		);
-		queryResponse.data.payload.data.result = sortedSeriesData;
+		queryResult.data.payload.data.result = sortedSeriesData;
 	}
 
-	if (queryResponse.data && widget.panelTypes === PANEL_TYPES.PIE) {
-		const transformedData = populateMultipleResults(queryResponse?.data);
-		queryResponse.data = transformedData;
-	}
+	const queryResponse =
+		queryResult.data && widget.panelTypes === PANEL_TYPES.PIE
+			? { ...queryResult, data: populateMultipleResults(queryResult.data) }
+			: queryResult;
 
 	const menuList =
 		widget.panelTypes === PANEL_TYPES.TABLE ||

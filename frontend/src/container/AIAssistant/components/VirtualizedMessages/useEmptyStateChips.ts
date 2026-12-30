@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useQuery } from 'react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { getEmptyStateChips, NO_SURFACE } from 'api/ai-assistant/chat';
 import type { ChipDTO } from '@signozhq/noz-client';

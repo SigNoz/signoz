@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react';
-import { useQueries, UseQueryResult } from 'react-query';
+import { useQueries, UseQueryResult } from '@tanstack/react-query';
 import { Card, Skeleton } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
@@ -54,14 +54,14 @@ function PodMetrics({
 		() => getPodQueryPayload(clusterName, podName, start, end),
 		[clusterName, end, podName, start],
 	);
-	const queries = useQueries(
-		queryPayloads.map((payload) => ({
+	const queries = useQueries({
+		queries: queryPayloads.map((payload) => ({
 			queryKey: ['metrics', payload, 'POD'],
 			queryFn: (): Promise<SuccessResponse<MetricRangePayloadProps>> =>
 				GetMetricQueryRange(payload),
 			enabled: !!payload,
 		})),
-	);
+	});
 
 	const isDarkMode = useIsDarkMode();
 	const graphRef = useRef<HTMLDivElement>(null);

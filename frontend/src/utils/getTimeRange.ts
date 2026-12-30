@@ -1,4 +1,4 @@
-import { UseQueryResult } from 'react-query';
+import { UseQueryResult } from '@tanstack/react-query';
 import getStartEndRangeTime from 'lib/getStartEndRangeTime';
 import store from 'store';
 import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';

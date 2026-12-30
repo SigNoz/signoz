@@ -370,8 +370,7 @@ describe('Quick Filters with custom filters', () => {
 		expect(screen.getByText(QUERY_NAME)).toBeInTheDocument();
 
 		await screen.findByText(FILTER_SERVICE_NAME);
-		const allByText = await screen.findAllByText('otel-demo');
-		expect(allByText).toHaveLength(2);
+		await waitFor(() => expect(screen.getAllByText('otel-demo')).toHaveLength(2));
 	});
 
 	it('opens the settings with the saved filters added and the rest under other filters', async () => {

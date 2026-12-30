@@ -61,7 +61,7 @@ describe('BillingContainer', () => {
 		const upgradePlanButton = screen.getByTestId('upgrade-plan-button');
 		expect(upgradePlanButton).toBeInTheDocument();
 
-		expect(screen.getByText(/\$1,278.3/i)).toBeInTheDocument();
+		await expect(screen.findByText(/\$1,278.3/i)).resolves.toBeInTheDocument();
 		expect(screen.getByText('billing')).toBeInTheDocument();
 	});
 

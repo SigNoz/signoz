@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useQueries } from 'react-query';
+import { useQueries } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { FileSearch } from '@signozhq/icons';
@@ -56,14 +56,14 @@ export default function ValueInfo({
 		[minTime, maxTime, filters],
 	);
 
-	const queries = useQueries(
-		queryPayloads.map((payload) => ({
+	const queries = useQueries({
+		queries: queryPayloads.map((payload) => ({
 			queryKey: ['overview-detail', payload, 'overview-right-panel'],
 			queryFn: (): Promise<SuccessResponse<MetricRangePayloadProps>> =>
 				GetMetricQueryRange(payload),
 			enabled: !!payload,
 		})),
-	);
+	});
 
 	const getValues = useCallback(
 		() => queries.map((query) => getValueFromScalarResponse(query.data)),

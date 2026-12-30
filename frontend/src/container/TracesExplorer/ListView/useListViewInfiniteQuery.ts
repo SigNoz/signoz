@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { QueryKey, useInfiniteQuery } from 'react-query';
+import { QueryKey, useInfiniteQuery } from '@tanstack/react-query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { DEFAULT_PER_PAGE_VALUE } from 'container/Controls/config';
 import { TracesTableRow } from 'container/TracesExplorer/TracesTable/getFieldColumn';
@@ -37,8 +37,8 @@ export function useListViewInfiniteQuery({
 
 	const {
 		data,
+		status,
 		isLoading,
-		isIdle,
 		isFetching,
 		isFetchingNextPage,
 		isError,
@@ -103,7 +103,7 @@ export function useListViewInfiniteQuery({
 		rows,
 		warning: data?.pages[data.pages.length - 1]?.warning,
 		isLoading,
-		isFirstPageLoading: isLoading || isIdle || !keepRows,
+		isFirstPageLoading: status === 'loading' || !keepRows,
 		isFetching,
 		isError,
 		error: error as Error | null,

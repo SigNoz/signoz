@@ -1,6 +1,6 @@
 import { toast } from '@signozhq/ui/toast';
 import logEvent from 'api/common/logEvent';
-import { useMutation, type UseMutationResult } from 'react-query';
+import { useMutation, type UseMutationResult } from '@tanstack/react-query';
 
 import { AIConnectorEvents } from 'pages/Settings/AIConnectors/events';
 

@@ -1,5 +1,9 @@
 import { useMemo } from 'react';
-import { useQuery, UseQueryOptions, UseQueryResult } from 'react-query';
+import {
+	useQuery,
+	UseQueryOptions,
+	UseQueryResult,
+} from '@tanstack/react-query';
 import {
 	getRoutingPolicies,
 	GetRoutingPoliciesResponse,

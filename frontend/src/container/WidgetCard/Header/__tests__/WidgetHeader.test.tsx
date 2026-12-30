@@ -1,5 +1,9 @@
 import React, { MutableRefObject } from 'react';
-import { QueryClient, QueryClientProvider, UseQueryResult } from 'react-query';
+import {
+	QueryClient,
+	QueryClientProvider,
+	UseQueryResult,
+} from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { Provider } from 'react-redux';
 import { render as rtlRender, screen, userEvent } from 'tests/test-utils';

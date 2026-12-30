@@ -1,4 +1,8 @@
-import { useQuery, UseQueryOptions, UseQueryResult } from 'react-query';
+import {
+	useQuery,
+	UseQueryOptions,
+	UseQueryResult,
+} from '@tanstack/react-query';
 import {
 	getListRulesV3QueryKey,
 	listRulesV3,

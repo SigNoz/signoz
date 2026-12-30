@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useQuery, UseQueryResult } from 'react-query';
+import { useQuery, UseQueryResult } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { queryRangeV5 } from 'api/generated/services/querier';

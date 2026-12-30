@@ -5,7 +5,7 @@ import {
 	useEffect,
 	useMemo,
 } from 'react';
-import { QueryKey } from 'react-query';
+import { QueryKey } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';

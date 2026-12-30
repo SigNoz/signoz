@@ -1,4 +1,4 @@
-import { UseQueryResult } from 'react-query';
+import { UseQueryResult } from '@tanstack/react-query';
 import { VirtuosoMockContext } from 'react-virtuoso';
 import type {
 	ListDowntimeSchedules200,

@@ -1,4 +1,4 @@
-import { useQuery, UseQueryResult } from 'react-query';
+import { useQuery, UseQueryResult } from '@tanstack/react-query';
 import listOverview from 'api/thirdPartyApis/listOverview';
 import { isAxiosError } from 'axios';
 import { MAX_QUERY_RETRIES } from 'constants/reactQuery';

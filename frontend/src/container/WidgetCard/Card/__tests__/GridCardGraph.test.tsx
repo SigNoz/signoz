@@ -7,6 +7,7 @@ import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange
 import { Widgets } from 'types/api/widgets/widget';
 import { DataSource } from 'types/common/queryBuilder';
 
+import FullView from '../FullView';
 import GridCardGraph from '../index';
 
 jest.mock('lib/dashboard/getQueryResults', () => ({
@@ -128,4 +129,46 @@ describe('GridCardGraph', () => {
 		);
 		expect(lastRequestedLimit()).toBe(50);
 	}, 15000);
+
+	it.each([
+		{
+			where: 'on the card',
+			renderPie: (widget: Widgets): JSX.Element => (
+				<GridCardGraph widget={widget} />
+			),
+		},
+		{
+			where: 'in the full view',
+			renderPie: (widget: Widgets): JSX.Element => (
+				<FullView
+					widget={widget}
+					name="panel"
+					originalName="panel"
+					tableProcessedDataRef={{ current: [] }}
+					setCurrentGraphRef={jest.fn()}
+				/>
+			),
+		},
+	])('draws a pie panel $where', async ({ renderPie }) => {
+		jest.mocked(GetMetricQueryRange).mockResolvedValue({
+			...emptyResponse,
+			payload: {
+				data: {
+					...emptyResponse.payload.data,
+					result: [
+						{
+							metric: { service: 'cart' },
+							queryName: 'A',
+							legend: 'cart',
+							values: [[1, '7']],
+						},
+					],
+				},
+			},
+		});
+
+		render(renderPie(widgetFiltering('', DataSource.TRACES, PANEL_TYPES.PIE)));
+
+		expect(await screen.findAllByText('cart')).not.toHaveLength(0);
+	});
 });

@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { useQueries } from 'react-query';
+import { useQueries } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { initialQueryMeterWithType, PANEL_TYPES } from 'constants/queryBuilder';
 import { MAX_QUERY_RETRIES } from 'constants/reactQuery';
@@ -66,8 +66,8 @@ export function useTimeSeriesQueries({
 		[stagedQuery],
 	);
 
-	const queries = useQueries(
-		queryPayloads.map((payload, index) => ({
+	const queries = useQueries({
+		queries: queryPayloads.map((payload, index) => ({
 			queryKey: [
 				REACT_QUERY_KEY.GET_QUERY_RANGE,
 				payload,
@@ -118,7 +118,7 @@ export function useTimeSeriesQueries({
 				showErrorModal(error);
 			},
 		})),
-	);
+	});
 
 	const isFetching = queries.some((q) => q.isFetching);
 	useEffect(() => {
