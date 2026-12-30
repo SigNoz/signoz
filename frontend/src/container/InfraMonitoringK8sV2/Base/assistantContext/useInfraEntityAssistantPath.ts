@@ -2,11 +2,11 @@ import type { DataViewDTO } from '@signozhq/noz-client';
 import { combineInitialAndUserExpression } from 'components/QueryBuilderV2/QueryV2/QuerySearch/utils';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import { toViewFilter } from 'container/AIAssistant/pageContext/utils/listViews';
-import { toPageTime } from 'container/AIAssistant/pageContext/utils/time';
 import { useQueryStates } from 'nuqs';
 import { useGlobalTime } from 'store/globalTime';
 
 import { ENTITY_EXPRESSION_PARSERS } from './constants';
+import { toDrawerTime } from './toDrawerTime';
 import { toEntityPath } from './toEntityPath';
 import type { UseInfraEntityAssistantPathArgs } from './types';
 
@@ -21,6 +21,7 @@ export function useInfraEntityAssistantPath({
 }: UseInfraEntityAssistantPathArgs): void {
 	// The drawer has its own time picker, so this is not the page's time.
 	const selectedTime = useGlobalTime((s) => s.selectedTime);
+	const lastComputedMinMax = useGlobalTime((s) => s.lastComputedMinMax);
 	const [userExpressions] = useQueryStates(ENTITY_EXPRESSION_PARSERS);
 
 	const toDataViews = (): DataViewDTO[] | undefined => {
@@ -39,7 +40,7 @@ export function useInfraEntityAssistantPath({
 		path: () =>
 			isActive
 				? toEntityPath(category, attributes, {
-						time: toPageTime(selectedTime),
+						time: toDrawerTime({ selectedTime, lastComputedMinMax }),
 						activeViewPath: [view],
 						dataViews: toDataViews(),
 					})
