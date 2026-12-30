@@ -9,7 +9,7 @@ import { resolveDrilldownSignal } from './signal';
 
 interface EnrichPieClickArgs {
 	slice: PieSlice;
-	/** Group-by keys the slice has no value for. */
+	/** Overrides the missing group-by keys recorded on the slice. */
 	missingLabels?: string[];
 	builderQueries: BuilderQuery[];
 	coordinates: { x: number; y: number };
@@ -18,13 +18,12 @@ interface EnrichPieClickArgs {
 }
 
 /**
- * Turns a pie-slice click into a drilldown payload, using the slice's source-row group-by label
- * values (carried by `preparePieData`) as equality filters. Returns `null` when the slice has no
- * drillable query.
+ * Constrains drilldown to the pie slice's group-by values, including missing values.
+ * Returns `null` when the slice has no drillable query.
  */
 export function enrichPieClick({
 	slice,
-	missingLabels = [],
+	missingLabels = slice.missingLabels,
 	builderQueries,
 	coordinates,
 	timeRange,
