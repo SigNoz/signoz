@@ -2,6 +2,8 @@ import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import ROUTES from 'constants/routes';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import { useAssistantPageStore } from 'container/AIAssistant/pageContext/store/useAssistantPageStore';
+import type { IResourceAttribute } from 'hooks/useResourceAttribute/types';
+import { encode } from 'js-base64';
 import { back, getCurrentLocation, navigate } from 'lib/router/navigation';
 import { act, render, screen, userEvent, waitFor } from 'tests/test-utils';
 
@@ -65,6 +67,34 @@ describe('MetricsApplication', () => {
 				activeViewPath: [],
 			})?.root,
 		).toStrictEqual({ kind: 'service', resourceId: 'checkout' });
+	});
+
+	it('sends the resource filter from the url', () => {
+		const filters: IResourceAttribute[] = [
+			{
+				id: '1',
+				tagKey: 'resource_deployment.environment',
+				operator: 'IN',
+				tagValue: ['production'],
+			},
+		];
+		render(<MetricsApplication />, undefined, {
+			initialRoute: `/services/checkout?tab=DB_CALL_METRICS&resourceAttribute=${encode(JSON.stringify(filters))}`,
+			routePath: ROUTES.SERVICE_METRICS,
+		});
+
+		expect(
+			snapshotAssistantContext({
+				surface: KnownAssistantSurfaceDTO.servicedetail,
+				activeViewPath: [],
+			})?.state?.dataViews,
+		).toStrictEqual([
+			{
+				key: 'service_db_calls',
+				shape: 'timeseries',
+				filter: { expression: "deployment.environment in ['production']" },
+			},
+		]);
 	});
 
 	it('sends the tab the URL switches to, and follows back navigation', async () => {
