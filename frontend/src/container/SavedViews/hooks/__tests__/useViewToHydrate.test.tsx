@@ -13,17 +13,17 @@ function Wrapper({ children }: { children: ReactNode }): JSX.Element {
 }
 
 describe('useViewToHydrate', () => {
-	// Waiting again would bring the loader back and remount the content, forever.
-	it('does not wait again on a view that already failed to load', async () => {
+	// Fetching again would bring the loader back and remount the content, forever.
+	it('does not fetch again a view that already failed to load', async () => {
 		mockSavedViewsApi([]);
 		const first = renderHook(() => useViewToHydrate(), { wrapper: Wrapper });
-		await waitFor(() => expect(first.result.current.isHydrating).toBe(false));
+		await waitFor(() => expect(first.result.current.hasFailed).toBe(true));
 
 		const states: boolean[] = [];
-		renderHook(() => states.push(useViewToHydrate().isHydrating), {
+		renderHook(() => states.push(useViewToHydrate().hasFailed), {
 			wrapper: Wrapper,
 		});
 
-		expect(states).not.toContain(true);
+		expect(states).not.toContain(false);
 	});
 });

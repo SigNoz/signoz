@@ -1,4 +1,4 @@
-// Package jsonschema holds small reflection helpers shared across packages.
+// Package jsonschema holds JSON decoding and reflection helpers shared across packages.
 package jsonschema
 
 import (

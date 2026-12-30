@@ -4,7 +4,8 @@ import { useGetSavedViewParams } from 'hooks/saveViews/useGetSavedViewParams';
 
 import { useViewToHydrate } from './useViewToHydrate';
 
-// True while a linked view's query is on its way and the builder has none to show.
+// True while the builder has no query to show for a linked view: on its way or
+// failed to load.
 export function useIsAwaitingViewQuery(): boolean {
 	const { stagedQuery } = useQueryBuilder();
 	const { viewKey } = useGetSavedViewParams();
