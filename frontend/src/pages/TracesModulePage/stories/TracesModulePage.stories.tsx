@@ -23,6 +23,7 @@ import {
 	showFilterSyntaxError,
 } from './__story_mockdata__/traces.play';
 import TracesModulePage from '../TracesModulePage';
+import { showSavedViewLinkControl } from '@/storybook/msw/__story_mockdata__/savedViewLink';
 
 const pageStory = storyMocks(tracesMocks, { layout: 'app' });
 
@@ -195,4 +196,10 @@ export const FilterBooleanValues: Story = {
 /** A dangling conjunction after focus left: the marker and its errors. */
 export const FilterSyntaxError: Story = {
 	play: showFilterSyntaxError,
+};
+
+/** Opened from a copied saved view link, while the view is still loading. */
+export const OpeningSavedView: Story = {
+	args: { savedViewLink: 'opening' },
+	argTypes: showSavedViewLinkControl,
 };

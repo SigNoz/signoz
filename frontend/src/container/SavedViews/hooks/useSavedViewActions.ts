@@ -95,12 +95,14 @@ export function useSavedViewActions(
 	);
 
 	const selectView = useCallback(
-		(view: SavedviewtypesSavedViewDTO): void => {
+		(view: SavedviewtypesSavedViewDTO, { shouldSave = true } = {}): void => {
 			handleExplorerTabChange(view.spec.panelType, {
 				query: getSavedViewQuery(view),
 				viewKey: view.id,
 			});
-			setLastUsedView(view.id, view.spec.displayName);
+			if (shouldSave) {
+				setLastUsedView(view.id, view.spec.displayName);
+			}
 		},
 		[handleExplorerTabChange, setLastUsedView],
 	);

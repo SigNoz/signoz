@@ -313,7 +313,10 @@ export const WRITE_ERRORS = {
 	delete: internalError('Failed to delete the saved view'),
 };
 
-const openViewId = (source: SavedViewSource, open: OpenView): string | null => {
+export const openViewId = (
+	source: SavedViewSource,
+	open: OpenView,
+): string | null => {
 	if (open === 'none') {
 		return null;
 	}
