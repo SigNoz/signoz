@@ -175,7 +175,7 @@ export function apiMonitoringDriver(page: Page): ApiMonitoring {
 
 		drawer: {
 			root,
-			title: () => page.getByTestId('domain-details-title'),
+			title: () => page.getByTestId('domain-details-drawer-title'),
 			metrics: () => page.getByTestId('domain-metrics'),
 			metricValues: async () => {
 				const values = page.getByTestId('domain-metrics-values');

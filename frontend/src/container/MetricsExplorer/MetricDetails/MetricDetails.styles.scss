@@ -1,34 +1,4 @@
 .metric-details-drawer {
-	.metric-details-header {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-
-		.metric-details-title {
-			display: flex;
-			align-items: center;
-			gap: 8px;
-		}
-
-		.metric-details-header-buttons {
-			display: flex;
-			gap: 8px;
-		}
-
-		.ant-btn {
-			display: flex;
-			align-items: center;
-			gap: 4px;
-			background-color: var(--l1-border);
-		}
-
-		.inspect-metrics-button {
-			display: flex;
-			align-items: center;
-			justify-content: center;
-		}
-	}
-
 	.metric-details-content {
 		display: flex;
 		flex-direction: column;

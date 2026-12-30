@@ -1,0 +1,7 @@
+.facts {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--spacing-2);
+	margin-bottom: var(--spacing-8);
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useQuery } from 'react-query';
 import { Drawer } from '@signozhq/ui/drawer';
 import { toast } from '@signozhq/ui/toast';
+import CloseOnOutsidePress from 'components/DetailsPanel/CloseOnOutsidePress/CloseOnOutsidePress';
 import ErrorContent from 'components/ErrorModal/components/ErrorContent';
 import APIError from 'types/api/error';
 import {
@@ -202,82 +203,84 @@ export default function K8sBaseDetails<T>({
 		'-';
 
 	return (
-		<Drawer
-			type="task"
-			stack="overlay"
-			open={!!selectedItem}
-			onClose={handleClose}
-			closePosition="start"
-			testId="drawer-wrapper"
-			width="entity"
-			title={drawerTitle}
-			loading={isEntityLoading || !selectedItem}
-			crumb={{ icon: <CategoryIcon category={category} /> }}
-			trail={trail}
-			onTrailSelect={handleTrailSelect}
-			titlePrefix={
-				<span className={styles.entityKind} data-testid="drawer-entity-kind">
-					<CategoryIcon category={category} />
-					{K8S_CATEGORY_SINGULAR_LABELS[category]}
-				</span>
-			}
-			titleSuffix={
-				<CopyButton
-					value={entityName || selectedItem || ''}
-					ariaLabel={`Copy ${K8S_CATEGORY_SINGULAR_LABELS[category]} name`}
-					testId="copy-id-button"
-					onCopy={handleCopyId}
-				/>
-			}
-		>
-			<div className={styles.body}>
-				{selectedItem && (isEntityError || hasResponseError) && (
-					<div className="entity-error-container">
-						<ErrorContent
-							error={
-								entityResponse?.error ??
-								(entityError instanceof APIError ? entityError : null) ?? {
-									code: 500,
-									message:
-										entityError instanceof Error
-											? entityError.message
-											: 'Failed to load entity details',
+		<CloseOnOutsidePress isOpen={!!selectedItem} onClose={handleClose}>
+			<Drawer
+				type="inspector"
+				stack="overlay"
+				open={!!selectedItem}
+				onClose={handleClose}
+				closePosition="start"
+				testId="drawer-wrapper"
+				width="entity"
+				title={drawerTitle}
+				loading={isEntityLoading || !selectedItem}
+				crumb={{ icon: <CategoryIcon category={category} /> }}
+				trail={trail}
+				onTrailSelect={handleTrailSelect}
+				titlePrefix={
+					<span className={styles.entityKind} data-testid="drawer-entity-kind">
+						<CategoryIcon category={category} />
+						{K8S_CATEGORY_SINGULAR_LABELS[category]}
+					</span>
+				}
+				titleSuffix={
+					<CopyButton
+						value={entityName || selectedItem || ''}
+						ariaLabel={`Copy ${K8S_CATEGORY_SINGULAR_LABELS[category]} name`}
+						testId="copy-id-button"
+						onCopy={handleCopyId}
+					/>
+				}
+			>
+				<div className={styles.body}>
+					{selectedItem && (isEntityError || hasResponseError) && (
+						<div className="entity-error-container">
+							<ErrorContent
+								error={
+									entityResponse?.error ??
+									(entityError instanceof APIError ? entityError : null) ?? {
+										code: 500,
+										message:
+											entityError instanceof Error
+												? entityError.message
+												: 'Failed to load entity details',
+									}
 								}
-							}
-						/>
-					</div>
-				)}
-				{selectedItem && entity && !isEntityLoading && !hasResponseError && (
-					<GlobalTimeProvider
-						inheritGlobalTime
-						enableUrlParams={{
-							relativeTimeKey: INFRA_MONITORING_K8S_PARAMS_KEYS.DETAIL_RELATIVE_TIME,
-							startTimeKey: INFRA_MONITORING_K8S_PARAMS_KEYS.DETAIL_START_TIME,
-							endTimeKey: INFRA_MONITORING_K8S_PARAMS_KEYS.DETAIL_END_TIME,
-						}}
-					>
-						<K8sBaseDetailsContent<T>
-							entity={entity}
-							category={category}
-							metadataConfig={metadataConfig}
-							countsConfig={countsConfig}
-							getCountsFilterExpression={getCountsFilterExpression}
-							selectedItem={selectedItem}
-							handleClose={handleClose}
-							entityWidgetInfo={entityWidgetInfo}
-							getEntityQueryPayload={getEntityQueryPayload}
-							queryKeyPrefix={queryKeyPrefix}
-							hideDetailViewTabs={hideDetailViewTabs}
-							tabsConfig={tabsConfig}
-							customTabs={customTabs}
-							logsAndTracesInitialExpression={logsAndTracesInitialExpression}
-							eventsInitialExpression={eventsInitialExpression}
-							entityAttributes={entityAttributes}
-							entityName={entityName}
-						/>
-					</GlobalTimeProvider>
-				)}
-			</div>
-		</Drawer>
+							/>
+						</div>
+					)}
+					{selectedItem && entity && !isEntityLoading && !hasResponseError && (
+						<GlobalTimeProvider
+							inheritGlobalTime
+							enableUrlParams={{
+								relativeTimeKey: INFRA_MONITORING_K8S_PARAMS_KEYS.DETAIL_RELATIVE_TIME,
+								startTimeKey: INFRA_MONITORING_K8S_PARAMS_KEYS.DETAIL_START_TIME,
+								endTimeKey: INFRA_MONITORING_K8S_PARAMS_KEYS.DETAIL_END_TIME,
+							}}
+						>
+							<K8sBaseDetailsContent<T>
+								entity={entity}
+								category={category}
+								metadataConfig={metadataConfig}
+								countsConfig={countsConfig}
+								getCountsFilterExpression={getCountsFilterExpression}
+								selectedItem={selectedItem}
+								handleClose={handleClose}
+								entityWidgetInfo={entityWidgetInfo}
+								getEntityQueryPayload={getEntityQueryPayload}
+								queryKeyPrefix={queryKeyPrefix}
+								hideDetailViewTabs={hideDetailViewTabs}
+								tabsConfig={tabsConfig}
+								customTabs={customTabs}
+								logsAndTracesInitialExpression={logsAndTracesInitialExpression}
+								eventsInitialExpression={eventsInitialExpression}
+								entityAttributes={entityAttributes}
+								entityName={entityName}
+							/>
+						</GlobalTimeProvider>
+					)}
+				</div>
+			</Drawer>
+		</CloseOnOutsidePress>
 	);
 }

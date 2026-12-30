@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
-import { Spacing } from '@signozhq/design-tokens';
-import { Button, Drawer } from 'antd';
+import { Drawer } from '@signozhq/ui/drawer';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
-import { Divider } from '@signozhq/ui/divider';
-import { Typography } from '@signozhq/ui/typography';
+import CloseOnOutsidePress from 'components/DetailsPanel/CloseOnOutsidePress/CloseOnOutsidePress';
 import { QuerySearchV2Provider } from 'components/QueryBuilderV2';
 import DateTimeSelectionV2 from 'container/TopNav/DateTimeSelectionV2';
 import {
@@ -13,7 +11,6 @@ import {
 	Time,
 } from 'container/TopNav/DateTimeSelectionV2/types';
 import GetMinMax from 'lib/getMinMax';
-import { ArrowDown, ArrowUp, X } from '@signozhq/icons';
 import { AppState } from 'store/reducers';
 import { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
 import { GlobalReducer } from 'types/reducer/globalTime';
@@ -26,6 +23,7 @@ import { useApiMonitoringParams } from '../../../queryParams';
 import { getDomainScopeExpression } from '../../../utils';
 import AllEndPoints from './AllEndPoints';
 import DomainMetrics from './components/DomainMetrics';
+import DomainNavigation from './components/DomainNavigation';
 import { VIEW_TYPES, VIEWS } from './constants';
 import EndPointDetails from './EndPointDetails';
 import TopErrors from './TopErrors';
@@ -166,29 +164,26 @@ function DomainDetails({
 		[setParams],
 	);
 
-	return (
-		<Drawer
-			width="60%"
-			title={
-				<div className="domain-details-drawer-header">
-					<div className="domain-details-drawer-header-title">
-						<Divider orientation="vertical" />
+	const showDomainAt = (index: number): void => {
+		setSelectedDomainIndex(index);
+		setSelectedEndPointName('');
+		setEndPointsGroupBy([]);
+		setSelectedView(VIEW_TYPES.ALL_ENDPOINTS);
+	};
 
-						{domainData?.domainName && (
-							<Typography
-								variant="code"
-								size="base"
-								weight="medium"
-								color="secondary"
-								as="span"
-								textOverflow="wrap"
-								testId="domain-details-title"
-							>
-								{domainData.domainName}
-							</Typography>
-						)}
-					</div>
-					<div className="domain-details-drawer-header-right-container">
+	return (
+		<CloseOnOutsidePress isOpen={!!domainData} onClose={handleClose}>
+			<Drawer
+				type="inspector"
+				stack="overlay"
+				width="entity"
+				closePosition="start"
+				title={domainName}
+				open={!!domainData}
+				onClose={handleClose}
+				testId="domain-details-drawer"
+				headerSuffix={
+					<>
 						<DateTimeSelectionV2
 							showAutoRefresh={false}
 							showRefreshText={false}
@@ -199,124 +194,93 @@ function DomainDetails({
 							modalInitialStartTime={modalTimeRange.startTime * 1000}
 							modalInitialEndTime={modalTimeRange.endTime * 1000}
 						/>
-						<Button.Group className="domain-details-drawer-header-ctas">
-							<Button
-								className="domain-navigate-cta"
-								onClick={(): void => {
-									setSelectedDomainIndex(selectedDomainIndex - 1);
-									setSelectedEndPointName('');
-									setEndPointsGroupBy([]);
-									setSelectedView(VIEW_TYPES.ALL_ENDPOINTS);
-								}}
-								icon={<ArrowUp size={16} />}
-								disabled={selectedDomainIndex === 0}
-								title="Previous domain"
-							/>
-							<Button
-								className="domain-navigate-cta"
-								onClick={(): void => {
-									setSelectedDomainIndex(selectedDomainIndex + 1);
-									setSelectedEndPointName('');
-									setEndPointsGroupBy([]);
-									setSelectedView(VIEW_TYPES.ALL_ENDPOINTS);
-								}}
-								icon={<ArrowDown size={16} />}
-								disabled={selectedDomainIndex === domainListLength - 1}
-								title="Next domain"
-							/>
-						</Button.Group>
-					</div>
-				</div>
-			}
-			placement="right"
-			onClose={handleClose}
-			open={!!domainData}
-			style={{
-				overscrollBehavior: 'contain',
-				background: 'var(--l1-background)',
-			}}
-			className="domain-detail-drawer"
-			data-testid="domain-details-drawer"
-			destroyOnClose
-			closeIcon={<X size={16} style={{ marginTop: Spacing.MARGIN_1 }} />}
-		>
-			{domainData && (
-				<>
-					<DomainMetrics
-						domainName={domainData.domainName}
-						domainListFilterExpression={domainListFilterExpression}
-						timeRange={modalTimeRange}
-					/>
-					<div className="views-tabs-container">
-						<ToggleGroup
-							variant="outlined"
-							color="secondary"
-							type="single"
-							onChange={handleTabChange}
-							value={selectedView}
-							size="md"
-							items={[
-								{
-									value: VIEW_TYPES.ALL_ENDPOINTS,
-									label: 'All Endpoints',
-									testId: `domain-view-${VIEW_TYPES.ALL_ENDPOINTS}`,
-								},
-								{
-									value: VIEW_TYPES.ENDPOINT_STATS,
-									label: 'Endpoint(s) Stats',
-									testId: `domain-view-${VIEW_TYPES.ENDPOINT_STATS}`,
-								},
-								{
-									value: VIEW_TYPES.TOP_ERRORS,
-									label: 'Top 10 Errors',
-									testId: `domain-view-${VIEW_TYPES.TOP_ERRORS}`,
-								},
-							]}
+						<DomainNavigation
+							isFirst={selectedDomainIndex === 0}
+							isLast={selectedDomainIndex === domainListLength - 1}
+							onPrevious={(): void => showDomainAt(selectedDomainIndex - 1)}
+							onNext={(): void => showDomainAt(selectedDomainIndex + 1)}
 						/>
-					</div>
-					{selectedView === VIEW_TYPES.ALL_ENDPOINTS && (
-						<QuerySearchV2Provider
-							queryParamKey={ALL_ENDPOINTS_EXPRESSION_KEY}
-							initialExpression={allEndpointsScope}
-							persistOnUnmount
-						>
-							<AllEndPoints
-								domainName={domainData.domainName}
-								setSelectedEndPointName={handleEndPointChange}
-								setSelectedView={setSelectedView}
-								groupBy={endPointsGroupBy}
-								setGroupBy={setEndPointsGroupBy}
-								timeRange={modalTimeRange}
-							/>
-						</QuerySearchV2Provider>
-					)}
-
-					{selectedView === VIEW_TYPES.ENDPOINT_STATS && (
-						<QuerySearchV2Provider
-							queryParamKey={ENDPOINT_STATS_EXPRESSION_KEY}
-							initialExpression={endPointStatsScope}
-							persistOnUnmount
-						>
-							<EndPointDetails
-								domainName={domainData.domainName}
-								endPointName={selectedEndPointName}
-								setSelectedEndPointName={handleEndPointChange}
-								timeRange={modalTimeRange}
-								handleTimeChange={handleTimeChange}
-							/>
-						</QuerySearchV2Provider>
-					)}
-
-					{selectedView === VIEW_TYPES.TOP_ERRORS && (
-						<TopErrors
+					</>
+				}
+			>
+				{!!domainData && (
+					<div className="domain-detail-drawer">
+						<DomainMetrics
 							domainName={domainData.domainName}
+							domainListFilterExpression={domainListFilterExpression}
 							timeRange={modalTimeRange}
-							initialFilterExpression={domainListFilterExpression}
 						/>
-					)}
-				</>
-			)}
-		</Drawer>
+						<div className="views-tabs-container">
+							<ToggleGroup
+								variant="outlined"
+								color="secondary"
+								type="single"
+								onChange={handleTabChange}
+								value={selectedView}
+								size="md"
+								items={[
+									{
+										value: VIEW_TYPES.ALL_ENDPOINTS,
+										label: 'All Endpoints',
+										testId: `domain-view-${VIEW_TYPES.ALL_ENDPOINTS}`,
+									},
+									{
+										value: VIEW_TYPES.ENDPOINT_STATS,
+										label: 'Endpoint(s) Stats',
+										testId: `domain-view-${VIEW_TYPES.ENDPOINT_STATS}`,
+									},
+									{
+										value: VIEW_TYPES.TOP_ERRORS,
+										label: 'Top 10 Errors',
+										testId: `domain-view-${VIEW_TYPES.TOP_ERRORS}`,
+									},
+								]}
+							/>
+						</div>
+						{selectedView === VIEW_TYPES.ALL_ENDPOINTS && (
+							<QuerySearchV2Provider
+								queryParamKey={ALL_ENDPOINTS_EXPRESSION_KEY}
+								initialExpression={allEndpointsScope}
+								persistOnUnmount
+							>
+								<AllEndPoints
+									domainName={domainData.domainName}
+									setSelectedEndPointName={handleEndPointChange}
+									setSelectedView={setSelectedView}
+									groupBy={endPointsGroupBy}
+									setGroupBy={setEndPointsGroupBy}
+									timeRange={modalTimeRange}
+								/>
+							</QuerySearchV2Provider>
+						)}
+
+						{selectedView === VIEW_TYPES.ENDPOINT_STATS && (
+							<QuerySearchV2Provider
+								queryParamKey={ENDPOINT_STATS_EXPRESSION_KEY}
+								initialExpression={endPointStatsScope}
+								persistOnUnmount
+							>
+								<EndPointDetails
+									domainName={domainData.domainName}
+									endPointName={selectedEndPointName}
+									setSelectedEndPointName={handleEndPointChange}
+									timeRange={modalTimeRange}
+									handleTimeChange={handleTimeChange}
+								/>
+							</QuerySearchV2Provider>
+						)}
+
+						{selectedView === VIEW_TYPES.TOP_ERRORS && (
+							<TopErrors
+								domainName={domainData.domainName}
+								timeRange={modalTimeRange}
+								initialFilterExpression={domainListFilterExpression}
+							/>
+						)}
+					</div>
+				)}
+			</Drawer>
+		</CloseOnOutsidePress>
 	);
 }
 
