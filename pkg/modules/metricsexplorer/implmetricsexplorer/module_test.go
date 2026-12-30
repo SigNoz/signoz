@@ -48,7 +48,7 @@ const (
 	treemapSamplesNoFilterRawSQL    = "WITH __metric_candidates AS (SELECT metric_name FROM signoz_metrics.distributed_time_series_v4 WHERE NOT startsWith(metric_name, 'signoz') AND unix_milli BETWEEN ? AND ? GROUP BY metric_name ORDER BY uniq(fingerprint) DESC LIMIT ?), __sample_counts AS (SELECT metric_name, count(*) AS samples FROM signoz_metrics.distributed_samples_v4 WHERE unix_milli BETWEEN ? AND ? AND metric_name GLOBAL IN (SELECT metric_name FROM __metric_candidates) GROUP BY metric_name), __total_samples AS (SELECT count(*) AS total_samples FROM signoz_metrics.distributed_samples_v4 WHERE unix_milli BETWEEN ? AND ?) SELECT mc.metric_name, COALESCE(sc.samples, 0) AS samples, CASE WHEN ts.total_samples = 0 THEN 0 ELSE (COALESCE(sc.samples, 0) * 100.0 / ts.total_samples) END AS percentage FROM __metric_candidates mc LEFT JOIN __sample_counts sc ON mc.metric_name = sc.metric_name JOIN __total_samples ts ON 1=1 ORDER BY percentage DESC LIMIT ?"
 	metadataUpdatedSQL              = "SELECT metric_name, argMax(description, created_at) AS description, argMax(type, created_at) AS type, argMax(unit, created_at) AS unit, argMax(temporality, created_at) AS temporality, argMax(is_monotonic, created_at) AS is_monotonic FROM signoz_metrics.distributed_updated_metadata WHERE metric_name IN (?) GROUP BY metric_name"
 	metadataTimeseriesSQL           = "SELECT metric_name, anyLast(description) AS description, anyLast(type) AS metric_type, argMax(unit, unix_milli) AS metric_unit, anyLast(temporality) AS temporality, argMax(is_monotonic, unix_milli) AS is_monotonic FROM signoz_metrics.distributed_time_series_v4 WHERE metric_name IN (?) GROUP BY metric_name"
-	metadataReducedTimeseriesSQL    = "SELECT metric_name, anyLast(description) AS description, anyLast(type) AS metric_type, argMax(unit, unix_milli) AS metric_unit, anyLast(temporality) AS temporality, argMax(is_monotonic, unix_milli) AS is_monotonic FROM signoz_metrics.distributed_time_series_v4_reduced WHERE metric_name IN (?) GROUP BY metric_name"
+	metadataTimeseriesUnionSQL      = "SELECT metric_name, argMax(description, (is_raw, unix_milli)) AS metric_description, argMax(type, (is_raw, unix_milli)) AS metric_type, argMax(unit, (is_raw, unix_milli)) AS metric_unit, argMax(temporality, (is_raw, unix_milli)) AS metric_temporality, argMax(is_monotonic, (is_raw, unix_milli)) AS metric_is_monotonic FROM ((SELECT metric_name, description, type, unit, temporality, is_monotonic, unix_milli, 1 AS is_raw FROM signoz_metrics.distributed_time_series_v4 WHERE metric_name IN (?)) UNION ALL (SELECT metric_name, description, type, unit, temporality, is_monotonic, unix_milli, 0 AS is_raw FROM signoz_metrics.distributed_time_series_v4_reduced WHERE metric_name IN (?))) AS __all_timeseries GROUP BY metric_name"
 )
 
 var testOrgID = valuer.GenerateUUID()
@@ -333,35 +333,40 @@ func TestGetMetricMetadataMulti(t *testing.T) {
 		name             string
 		metricName       string
 		reductionEnabled bool
-		rawRows          *cmock.Rows
-		expectReduced    bool
-		reducedRows      *cmock.Rows
+		expectSQL        string
+		argCount         int
+		rows             *cmock.Rows
 		want             *metricsexplorertypes.MetricMetadata
 	}{
 		{
-			name:             "RawHit_ReducedNotQueried",
-			metricName:       "http.server.duration",
-			reductionEnabled: true,
-			rawRows:          metadataRows("http.server.duration", "request latency", "Histogram", "ms", "Delta", false),
-			want:             &metricsexplorertypes.MetricMetadata{Description: "request latency", MetricType: metrictypes.HistogramType, MetricUnit: "ms", Temporality: metrictypes.Delta},
+			name:       "ReductionOff_RawSQL_Hit",
+			metricName: "http.server.duration",
+			expectSQL:  metadataTimeseriesSQL,
+			argCount:   1,
+			rows:       metadataRows("http.server.duration", "request latency", "Histogram", "ms", "Delta", false),
+			want:       &metricsexplorertypes.MetricMetadata{Description: "request latency", MetricType: metrictypes.HistogramType, MetricUnit: "ms", Temporality: metrictypes.Delta},
 		},
 		{
-			name:             "RawMiss_ReducedHit",
+			name:       "ReductionOff_RawSQL_NotFound",
+			metricName: "system.memory.usage",
+			expectSQL:  metadataTimeseriesSQL,
+			argCount:   1,
+		},
+		{
+			name:             "ReductionOn_UnionSQL_Hit",
 			metricName:       "system.cpu.time",
 			reductionEnabled: true,
-			expectReduced:    true,
-			reducedRows:      metadataRows("system.cpu.time", "cpu seconds", "Sum", "s", "Delta", true),
+			expectSQL:        metadataTimeseriesUnionSQL,
+			argCount:         2,
+			rows:             metadataRows("system.cpu.time", "cpu seconds", "Sum", "s", "Delta", true),
 			want:             &metricsexplorertypes.MetricMetadata{Description: "cpu seconds", MetricType: metrictypes.SumType, MetricUnit: "s", Temporality: metrictypes.Delta, IsMonotonic: true},
 		},
 		{
-			name:       "RawMiss_ReductionOff_ReducedNotQueried",
-			metricName: "system.memory.usage",
-		},
-		{
-			name:             "RawMiss_ReducedMiss_NotFound",
+			name:             "ReductionOn_UnionSQL_NotFound",
 			metricName:       "k8s.pod.cpu.usage",
 			reductionEnabled: true,
-			expectReduced:    true,
+			expectSQL:        metadataTimeseriesUnionSQL,
+			argCount:         2,
 		},
 	}
 
@@ -371,19 +376,11 @@ func TestGetMetricMetadataMulti(t *testing.T) {
 
 			mock.ExpectQuery(regexp.QuoteMeta(metadataUpdatedSQL)).WithArgs(anyArgs(1)...).WillReturnRows(cmock.NewRows(nil, nil))
 
-			rawRows := testCase.rawRows
-			if rawRows == nil {
-				rawRows = cmock.NewRows(nil, nil)
+			rows := testCase.rows
+			if rows == nil {
+				rows = cmock.NewRows(nil, nil)
 			}
-			mock.ExpectQuery(regexp.QuoteMeta(metadataTimeseriesSQL)).WithArgs(anyArgs(1)...).WillReturnRows(rawRows)
-
-			if testCase.expectReduced {
-				reducedRows := testCase.reducedRows
-				if reducedRows == nil {
-					reducedRows = cmock.NewRows(nil, nil)
-				}
-				mock.ExpectQuery(regexp.QuoteMeta(metadataReducedTimeseriesSQL)).WithArgs(anyArgs(1)...).WillReturnRows(reducedRows)
-			}
+			mock.ExpectQuery("^" + regexp.QuoteMeta(testCase.expectSQL) + "$").WithArgs(anyArgs(testCase.argCount)...).WillReturnRows(rows)
 
 			got, err := mod.GetMetricMetadataMulti(context.Background(), testOrgID, []string{testCase.metricName})
 			require.NoError(t, err)
