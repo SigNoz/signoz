@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { useGetSavedView } from 'api/generated/services/saved-view';
 import { useGetCompositeQueryParam } from 'hooks/queryBuilder/useGetCompositeQueryParam';
 import { useGetSavedViewParams } from 'hooks/saveViews/useGetSavedViewParams';
@@ -20,17 +21,23 @@ export function useViewToHydrate(): UseViewToHydrateReturn {
 	const isReadDenied = needsQuery && deniedPermissions.length > 0;
 	const canFetch = needsQuery && !isCheckingRead && !isReadDenied;
 
-	const { data, isError } = useGetSavedView(
+	const { data, isError, refetch } = useGetSavedView(
 		{ id: viewKey },
 		// Content that remounts would refetch a failed view, bringing the loader
 		// back and unmounting it again.
 		{ query: { enabled: canFetch, retryOnMount: false } },
 	);
 
+	const retry = useCallback((): void => {
+		void refetch();
+	}, [refetch]);
+
 	return {
 		view: canFetch ? data?.data : undefined,
-		// False once the url has the query or the view can't be read, not when
-		// data arrives.
-		isHydrating: needsQuery && !isReadDenied && !isError,
+		// Stays true when the view fails to load: a default query written next to
+		// its viewKey could be saved over the view.
+		isHydrating: needsQuery && !isReadDenied,
+		hasFailed: canFetch && isError,
+		retry,
 	};
 }

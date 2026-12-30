@@ -13,7 +13,7 @@ import (
 	"github.com/swaggest/jsonschema-go"
 
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/http/binding"
+	signozjsonschema "github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/types/alertmanagertypes"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
@@ -270,7 +270,7 @@ func (r *PostableRule) DecodeStrict(ruleStr string) error {
 	if err == nil {
 		// the alias has no UnmarshalJSON, so a strict pass sees every key the rule has no field for
 		type plainRule PostableRule
-		return binding.JSON.BindBody(strings.NewReader(ruleStr), new(plainRule), binding.WithDisallowUnknownFields(true), binding.WithUnknownFieldContext("alert rule"))
+		return signozjsonschema.Unmarshal(strings.NewReader(ruleStr), new(plainRule), signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("alert rule"))
 	}
 	if errors.Ast(err, errors.TypeInvalidInput) {
 		return err
