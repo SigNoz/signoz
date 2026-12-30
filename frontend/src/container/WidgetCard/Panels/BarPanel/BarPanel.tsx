@@ -9,7 +9,7 @@ import {
 import {
 	DashboardCursorSync,
 	SyncTooltipFilterMode,
-} from 'lib/uPlotV2/plugins/TooltipPlugin/types';
+} from 'lib/uPlotV2/interaction/types';
 import ContextMenu from 'periscope/components/ContextMenu';
 import { useTimezone } from 'providers/Timezone';
 import uPlot from 'uplot';

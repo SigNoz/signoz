@@ -7,7 +7,7 @@ import {
 } from '@signozhq/noz-client';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
-import { DashboardCursorSync } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
+import { DashboardCursorSync } from 'lib/uPlotV2/interaction/types';
 import type { PanelPin } from 'pages/DashboardPage/DashboardContainer/Panels/types/interactions';
 import { act } from 'tests/test-utils';
 

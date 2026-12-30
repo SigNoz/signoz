@@ -4,6 +4,7 @@
 export interface MockUPlotInstance {
 	/** Consumers read `root.parentElement` to detect a re-mounted container. */
 	root: HTMLDivElement;
+	rect: DOMRect;
 	setData: jest.Mock;
 	setSize: jest.Mock;
 	destroy: jest.Mock;
@@ -26,6 +27,7 @@ const createMockUPlotInstance = (target?: HTMLElement): MockUPlotInstance => {
 	target?.appendChild(root);
 	return {
 		root,
+		rect: root.getBoundingClientRect(),
 		setData: jest.fn(),
 		setSize: jest.fn(),
 		destroy: jest.fn(),
