@@ -46,9 +46,7 @@ describe('AuthCard', () => {
 
 		render(<AuthCard {...defaultProps} isAdmin />);
 
-		await user.click(
-			screen.getByRole('button', { name: 'Copy SigNoz workspace URL' }),
-		);
+		await user.click(screen.getByTestId('mcp-copy-workspace-url'));
 
 		expect(mockOnCopyInstanceUrl).toHaveBeenCalledTimes(1);
 	});
@@ -83,7 +81,7 @@ describe('AuthCard', () => {
 			render(<AuthCard {...defaultProps} isAdmin isLoadingInstanceUrl />);
 
 			expect(
-				screen.queryByRole('button', { name: 'Copy SigNoz workspace URL' }),
+				screen.queryByTestId('mcp-copy-workspace-url'),
 			).not.toBeInTheDocument();
 		});
 
@@ -93,9 +91,7 @@ describe('AuthCard', () => {
 			expect(screen.getByTestId('mcp-instance-url')).toHaveTextContent(
 				'http://localhost',
 			);
-			expect(
-				screen.getByRole('button', { name: 'Copy SigNoz workspace URL' }),
-			).toBeInTheDocument();
+			expect(screen.getByTestId('mcp-copy-workspace-url')).toBeInTheDocument();
 		});
 	});
 });

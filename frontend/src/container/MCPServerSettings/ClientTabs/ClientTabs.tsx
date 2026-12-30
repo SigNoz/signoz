@@ -49,6 +49,7 @@ function ClientTabs({
 									{snippet}
 								</pre>
 								<CopyIconButton
+									testId={`mcp-copy-${client.key}`}
 									ariaLabel={
 										client.snippet ? `Copy ${client.label} config` : 'Copy MCP endpoint'
 									}

@@ -3,6 +3,7 @@ import { Tooltip } from '@signozhq/ui/tooltip';
 import { Copy } from '@signozhq/icons';
 
 interface CopyIconButtonProps {
+	testId: string;
 	ariaLabel: string;
 	onCopy: () => void;
 	disabled?: boolean;
@@ -10,6 +11,7 @@ interface CopyIconButtonProps {
 }
 
 function CopyIconButton({
+	testId,
 	ariaLabel,
 	onCopy,
 	disabled = false,
@@ -18,6 +20,7 @@ function CopyIconButton({
 	return (
 		<Tooltip title={disabled ? undefined : 'Copy to clipboard'}>
 			<Button
+				testId={testId}
 				color="secondary"
 				variant="ghost"
 				size="sm"

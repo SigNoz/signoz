@@ -114,7 +114,7 @@ describe('MCPServerSettings', () => {
 
 		render(<MCPServerSettings />);
 
-		expect(screen.getByRole('img', { name: 'loading' })).toBeInTheDocument();
+		expect(screen.getByTestId('mcp-settings-loading')).toBeInTheDocument();
 		expect(screen.queryByTestId('mcp-settings')).not.toBeInTheDocument();
 	});
 
@@ -123,9 +123,9 @@ describe('MCPServerSettings', () => {
 
 		render(<MCPServerSettings />);
 
-		expect(
-			screen.getByText('MCP Server is available on SigNoz'),
-		).toBeInTheDocument();
+		expect(screen.getByTestId('mcp-no-endpoint')).toHaveTextContent(
+			'MCP Server is available on SigNoz',
+		);
 		expect(screen.queryByTestId('mcp-settings')).not.toBeInTheDocument();
 	});
 
@@ -160,7 +160,7 @@ describe('MCPServerSettings', () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 
 		render(<MCPServerSettings />);
-		await user.click(screen.getByRole('tab', { name: 'Other' }));
+		await user.click(screen.getByTestId('mcp-clients-item-other'));
 
 		expect(screen.getByTestId('mcp-client-snippet-other')).toHaveTextContent(
 			MCP_URL,
@@ -206,9 +206,7 @@ describe('MCPServerSettings', () => {
 
 		render(<MCPServerSettings />);
 
-		await user.click(
-			screen.getByRole('button', { name: 'Copy SigNoz workspace URL' }),
-		);
+		await user.click(screen.getByTestId('mcp-copy-workspace-url'));
 
 		expect(mockCopyToClipboard).toHaveBeenCalledWith('http://localhost');
 		expect(mockToastSuccess).toHaveBeenCalledWith(
@@ -233,9 +231,7 @@ describe('MCPServerSettings', () => {
 				CUSTOM_HOST_URL,
 			);
 
-			await user.click(
-				screen.getByRole('button', { name: 'Copy SigNoz workspace URL' }),
-			);
+			await user.click(screen.getByTestId('mcp-copy-workspace-url'));
 
 			expect(mockCopyToClipboard).toHaveBeenCalledWith(CUSTOM_HOST_URL);
 		});
@@ -253,9 +249,7 @@ describe('MCPServerSettings', () => {
 				DEFAULT_HOST_URL,
 			);
 
-			await user.click(
-				screen.getByRole('button', { name: 'Copy SigNoz workspace URL' }),
-			);
+			await user.click(screen.getByTestId('mcp-copy-workspace-url'));
 
 			expect(mockCopyToClipboard).toHaveBeenCalledWith(DEFAULT_HOST_URL);
 		});
@@ -267,9 +261,7 @@ describe('MCPServerSettings', () => {
 
 			render(<MCPServerSettings />);
 
-			await user.click(
-				screen.getByRole('button', { name: 'Copy SigNoz workspace URL' }),
-			);
+			await user.click(screen.getByTestId('mcp-copy-workspace-url'));
 
 			expect(mockCopyToClipboard).toHaveBeenCalledWith('http://localhost');
 		});
@@ -292,7 +284,7 @@ describe('MCPServerSettings', () => {
 			render(<MCPServerSettings />);
 
 			expect(
-				screen.queryByRole('button', { name: 'Copy SigNoz workspace URL' }),
+				screen.queryByTestId('mcp-copy-workspace-url'),
 			).not.toBeInTheDocument();
 			expect(mockCopyToClipboard).not.toHaveBeenCalled();
 		});
@@ -320,9 +312,7 @@ describe('MCPServerSettings', () => {
 				'http://localhost',
 			);
 
-			await user.click(
-				screen.getByRole('button', { name: 'Copy SigNoz workspace URL' }),
-			);
+			await user.click(screen.getByTestId('mcp-copy-workspace-url'));
 
 			expect(mockCopyToClipboard).toHaveBeenCalledWith('http://localhost');
 		});

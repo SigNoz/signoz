@@ -28,7 +28,7 @@ describe('ClientTabs', () => {
 		render(<ClientTabs {...defaultProps} />);
 
 		expect(
-			screen.getAllByRole('tab').map((tab) => tab.textContent),
+			screen.getAllByTestId(/^mcp-clients-item-/).map((tab) => tab.textContent),
 		).toStrictEqual([
 			'Claude Code',
 			'Claude Desktop',
@@ -60,9 +60,7 @@ describe('ClientTabs', () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(<ClientTabs {...defaultProps} activeTab="antigravity" />);
 
-		await user.click(
-			screen.getByRole('button', { name: 'Copy Antigravity config' }),
-		);
+		await user.click(screen.getByTestId('mcp-copy-antigravity'));
 
 		expect(defaultProps.onCopySnippet).toHaveBeenCalledWith(
 			'antigravity',
@@ -116,8 +114,9 @@ describe('ClientTabs', () => {
 			'aria-disabled',
 			'true',
 		);
-		expect(
-			screen.getByRole('button', { name: 'Copy Grok Build config' }),
-		).toHaveAttribute('aria-disabled', 'true');
+		expect(screen.getByTestId('mcp-copy-grok-build')).toHaveAttribute(
+			'aria-disabled',
+			'true',
+		);
 	});
 });

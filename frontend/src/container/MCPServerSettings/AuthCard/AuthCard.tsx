@@ -45,6 +45,7 @@ function AuthCard({
 					<div className="mcp-auth-card__endpoint-value">
 						<span data-testid="mcp-instance-url">{instanceUrl}</span>
 						<CopyIconButton
+							testId="mcp-copy-workspace-url"
 							ariaLabel="Copy SigNoz workspace URL"
 							onCopy={onCopyInstanceUrl}
 						/>

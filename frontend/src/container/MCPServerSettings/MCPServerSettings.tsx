@@ -111,7 +111,9 @@ function MCPServerSettings(): JSX.Element {
 	}, []);
 
 	if (isConfigLoading) {
-		return <Spinner tip="Loading..." height="70vh" />;
+		return (
+			<Spinner testId="mcp-settings-loading" tip="Loading..." height="70vh" />
+		);
 	}
 
 	if (!endpoint) {

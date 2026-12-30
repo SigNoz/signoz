@@ -24,7 +24,12 @@ function withSetup(
 	return async ({ canvasElement, args }): Promise<void> => {
 		const canvas = within(canvasElement);
 		if (!args.mcpEnabled) {
-			await canvas.findByText('View MCP Server docs', undefined, untilLoaded);
+			const fallback = await canvas.findByTestId(
+				'mcp-no-endpoint',
+				undefined,
+				untilLoaded,
+			);
+			await expect(fallback).toHaveTextContent('View MCP Server docs');
 			return;
 		}
 
@@ -46,18 +51,14 @@ export const showGrokBuild = withSetup(async (canvas) => {
 });
 
 export const copyClientConfig = withSetup(async (canvas) => {
-	await userEvent.click(
-		canvas.getByRole('button', { name: 'Copy Claude Code config' }),
-	);
+	await userEvent.click(canvas.getByTestId('mcp-copy-claude-code'));
 	await waitFor(() =>
 		expect(getToastText('Snippet copied to clipboard')).toBeVisible(),
 	);
 });
 
 export const copyWorkspaceUrl = withSetup(async (canvas) => {
-	await userEvent.click(
-		canvas.getByRole('button', { name: 'Copy SigNoz workspace URL' }),
-	);
+	await userEvent.click(canvas.getByTestId('mcp-copy-workspace-url'));
 	await waitFor(() =>
 		expect(getToastText('Workspace URL copied to clipboard')).toBeVisible(),
 	);

@@ -138,6 +138,7 @@ Make those checks with the page's own code instead of restating a condition. Bui
 
 These habits cover the rest:
 
+- Find app-owned controls by stable test ID and add one if missing. The MCP workspace URL copy button uses `canvas.getByTestId('mcp-copy-workspace-url')` so its label can change.
 - Wait for a row's content, not the row. `TanStackTableView` renders skeleton rows (`<prefix>-skeleton-N`) on a first load and skeleton cells for one render after the data lands, so the first `sa-row-*` the service accounts email play found had no email in it. Find the text itself: `findAllByText(/@service\./)`.
 - Click the row's text, never the `<tr>`. `TanStackTableView` handles a row click on each `<td>`, and a click dispatched on the `<tr>` reaches none of them. The members plays clicked `closest('tr')`, which worked on the antd table and opened nothing after the swap.
 - Use `findAllBy*` and take the first whenever the text can appear twice, such as in a tooltip or a popover title.
