@@ -1,3 +1,4 @@
+import { joinUrl } from 'lib/urlParams/joinUrl';
 import { getWindowLocation } from 'lib/urlParams/location';
 import { isFragmentParam } from 'lib/urlParams/placement';
 import { adapterFor } from 'lib/urlParams/registry';
@@ -24,7 +25,6 @@ function applyParams(
 ): string {
 	const query = new URLSearchParams(current.search);
 	const fragment = new URLSearchParams(current.hash.slice(1));
-	const untouchedFragment = fragment.toString();
 
 	entriesOf(params).forEach(([name, value]) => {
 		// `undefined` keeps the current value. Only `null` removes it.
@@ -42,21 +42,7 @@ function applyParams(
 		}
 	});
 
-	const search = query.toString();
-	// Unchanged: keep the original text, or `#section` would become `#section=`.
-	const hash =
-		fragment.toString() === untouchedFragment
-			? current.hash.slice(1)
-			: fragment.toString();
-
-	let url = pathname;
-	if (search) {
-		url += `?${search}`;
-	}
-	if (hash) {
-		url += `#${hash}`;
-	}
-	return url;
+	return joinUrl(pathname, query, fragment, current.hash.slice(1));
 }
 
 /** An app path holding only the params passed. */

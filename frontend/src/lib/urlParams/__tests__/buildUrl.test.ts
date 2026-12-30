@@ -1,6 +1,7 @@
 import { QueryParams } from 'constants/query';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { encode } from 'js-base64';
+import { serialize } from 'lib/compositeQuery/serializer';
 import type { AppLocation } from 'lib/router/types';
 import { buildFreshUrl, buildUrlKeepingParams } from 'lib/urlParams/buildUrl';
 import { readParam } from 'lib/urlParams/readParams';
@@ -45,6 +46,7 @@ describe('URL building', () => {
 					[QueryParams.variables]: 'b',
 					[QueryParams.viewKey]: 'c',
 					[QueryParams.resourceAttributes]: 'd',
+					[QueryParams.compositeQuery]: initialQueriesMap.logs,
 				}),
 			);
 
@@ -53,6 +55,7 @@ describe('URL building', () => {
 				variables: '"b"',
 				viewKey: '"c"',
 				resourceAttribute: encode('"d"'),
+				compositeQuery: serialize(initialQueriesMap.logs).get('compositeQuery'),
 			});
 		});
 

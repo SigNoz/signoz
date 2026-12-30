@@ -37,6 +37,12 @@ export type UrlLocation = Pick<Location, 'pathname' | 'search' | 'hash'>;
 
 export type ReadLocation = Pick<UrlLocation, 'search' | 'hash'>;
 
+export interface MigratedUrl {
+	target: string;
+	/** `false` when `target` is the URL passed in. */
+	changed: boolean;
+}
+
 export interface BuildUrlOptions {
 	/** Defaults to the current page. */
 	pathname?: string;
