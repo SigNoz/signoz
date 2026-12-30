@@ -96,6 +96,20 @@ describe('ClientTabs', () => {
 		});
 	});
 
+	it('shows the Copilot configuration for the VS Code workspace root', () => {
+		render(<ClientTabs {...defaultProps} activeTab="vscode" />);
+
+		const snippet = screen.getByTestId('mcp-client-snippet-vscode');
+		expect(JSON.parse(snippet.textContent ?? '')).toStrictEqual({
+			mcpServers: {
+				signoz: { type: 'http', url: MCP_ENDPOINT, tools: ['*'] },
+			},
+		});
+		expect(screen.getByTestId('mcp-clients')).toHaveTextContent(
+			/\.mcp\.json.*workspace root/,
+		);
+	});
+
 	it('passes the server URL and HTTP transport to the VS Code installer', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(<ClientTabs {...defaultProps} activeTab="vscode" />);

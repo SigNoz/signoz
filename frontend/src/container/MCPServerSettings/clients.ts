@@ -49,10 +49,15 @@ export const MCP_CLIENTS: McpClient[] = [
 	{
 		key: 'vscode',
 		label: 'VS Code',
-		docsUrl: `${MCP_DOCS_URL}?client=cloud-copilot`,
+		docsUrl:
+			'https://code.visualstudio.com/docs/agents/reference/mcp-configuration#_portable-configuration',
 		snippet: (endpoint): string =>
 			JSON.stringify(
-				{ servers: { signoz: { type: 'http', url: endpoint } } },
+				{
+					mcpServers: {
+						signoz: { type: 'http', url: endpoint, tools: ['*'] },
+					},
+				},
 				null,
 				2,
 			),
@@ -60,7 +65,8 @@ export const MCP_CLIENTS: McpClient[] = [
 			const config = { name: 'signoz', type: 'http', url: endpoint };
 			return `vscode:mcp/install?${encodeURIComponent(JSON.stringify(config))}`;
 		},
-		instructions: 'Or add the configuration above to .vscode/mcp.json.',
+		instructions:
+			'Or configure GitHub Copilot by adding the JSON above to .mcp.json at your workspace root.',
 	},
 	{
 		key: 'grok-build',
