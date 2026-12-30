@@ -6,6 +6,7 @@ import {
 	type ThreadInputDTO,
 } from '@signozhq/noz-client';
 import { AI_API_PATH, setAIBackendUrl } from 'api/AIAPIInstance';
+import { STREAM_STOPPING } from 'container/AIAssistant/constants';
 import { clearDrafts } from 'container/AIAssistant/store/useAIAssistantDraftsStore';
 import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
 import type { ConversationStreamState } from 'container/AIAssistant/types';
@@ -325,7 +326,7 @@ describe('Composer during a reply', () => {
 		expect(cancelStream).toHaveBeenCalledWith('chat');
 		act(() => {
 			useAIAssistantStore.setState({
-				streams: { chat: { ...stream, streamingStatus: 'stopping' } },
+				streams: { chat: { ...stream, streamingStatus: STREAM_STOPPING } },
 			});
 		});
 		expect(screen.queryByTestId('ai-chat-input-stop')).not.toBeInTheDocument();

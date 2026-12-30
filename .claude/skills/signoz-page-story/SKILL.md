@@ -170,6 +170,8 @@ These habits cover the rest:
 
   The root `.gitattributes` marks both paths `linguist-generated=true`, so the reviewer gets them collapsed and spends the attention on the rendered page. The story file is the human surface and never carries the banner. A file with the banner has to stay regenerable from the page alone: no page knowledge in `src/storybook/`, and builders typed from `src/api/generated` where the endpoint has types, so a contract change is a compile error instead of a mock that lies.
 
+  Declare a control's values once, as a const tuple, and derive the type and the options from it. Never cast `Object.keys` of a record: the Noz `inputWrites` options were `Object.keys(INPUT_WRITE_ERRORS) as InputWrite[]`, which hides a wrong value from the compiler. They are now `const INPUT_WRITES = [...] as const`, `type InputWrite = (typeof INPUT_WRITES)[number]` and `Record<InputWrite, string | null>` for the errors.
+
   Fill every required field of the generated type, not only the ones the page reads, and type-check against the client regenerated on top of `main`. A builder for `SpantypesWaterfallSpanDTO` that left out `flags`, `is_remote`, `kind_string` and `status_message` compiled on its branch, then failed the `openapi` check once `main` made them required.
 
 - **Exercise selected context in Noz.** Pick a dashboard and service while a reply is running. Both queue and steer must be available. Keep explicit selections in the input response and in live and saved steering blocks. Check that dismissing a receipt leaves the correction in the reply and that automatic page context stays out of steering.
