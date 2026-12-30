@@ -1,12 +1,16 @@
 import type { QueryParams } from 'constants/query';
 import type { SerializedQuery } from 'lib/compositeQuery/types';
+import type {
+	RUNTIME_PARAM_PREFIX,
+	RUNTIME_PARAM_SUFFIXES,
+} from 'lib/urlParams/constants';
 
 /** Some table params get their name at runtime. */
-export type ParamName =
-	| QueryParams
-	| `orderBy_${string}`
-	| `${string}_order_by`
-	| `${string}_expanded`;
+export type RuntimeParamName =
+	| `${typeof RUNTIME_PARAM_PREFIX}${string}`
+	| `${string}${(typeof RUNTIME_PARAM_SUFFIXES)[number]}`;
+
+export type ParamName = QueryParams | RuntimeParamName;
 
 /** A param added here also needs its format in `PARAM_FORMATS`. The rest are strings. */
 export interface ParamValueMap {
