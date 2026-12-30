@@ -220,12 +220,12 @@ describe('useEmptyStateChips', () => {
 				tags: { feature: 'noz', operation: 'getEmptyStateChips' },
 			}),
 		);
-		expect(result.current.chips.map((chip) => chip.id)).toStrictEqual([
-			'top_errors_last_hour',
-			'write_log_query',
-			'alert_guide',
-			'dashboard_guide',
-			'check_ingestion',
+		expect(result.current.chips).toMatchObject([
+			{ id: 'noz_capabilities', text: 'What can you do?' },
+			{ id: 'top_errors_last_hour' },
+			{ id: 'write_log_query' },
+			{ id: 'alert_guide' },
+			{ id: 'dashboard_guide' },
 		]);
 	});
 });
