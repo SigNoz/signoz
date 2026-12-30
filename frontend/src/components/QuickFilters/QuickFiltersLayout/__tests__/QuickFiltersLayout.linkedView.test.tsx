@@ -1,4 +1,6 @@
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import { LOCALSTORAGE } from 'constants/localStorage';
+import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
 import { mockSavedViewsApi } from 'container/SavedViews/__tests__/savedViewsApiMock';
 import {
@@ -6,11 +8,13 @@ import {
 	makeView,
 	queryWith,
 	renderWithExplorerProviders,
+	urlParam,
 } from 'container/SavedViews/__tests__/savedViewsTestUtils';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
+import { hasSerializedQuery } from 'lib/compositeQuery/serializer';
 import { holdResponse } from 'tests/holdResponse';
-import { render, screen } from 'tests/test-utils';
+import { NO_DELAY_USER_EVENT, screen, userEvent } from 'tests/test-utils';
 import { DataSource } from 'types/common/queryBuilder';
 
 import QuickFiltersLayout from '../QuickFiltersLayout';
@@ -65,14 +69,53 @@ describe('QuickFiltersLayout with a linked view', () => {
 		);
 	});
 
-	it('shows the content when the view cannot be loaded', async () => {
+	it('shows an error and writes no query when the view cannot be loaded', async () => {
 		mockSavedViewsApi([]);
-		// Without the explorer harness, only the content can write the default query.
-		render(layout, undefined, {
-			initialRoute: explorerUrl(PATH, { viewKey: errors.id }),
-		});
+		const { history } = renderWithExplorerProviders(
+			layout,
+			explorerUrl(PATH, { viewKey: errors.id }),
+		);
 
-		await expect(screen.findByTestId('content')).resolves.toBeInTheDocument();
-		expect(screen.queryByTestId(AWAITING)).not.toBeInTheDocument();
+		await screen.findByTestId('saved-view-load-error');
+		expect(screen.queryByTestId('content')).not.toBeInTheDocument();
+		expect(hasSerializedQuery(new URLSearchParams(history.location.search))).toBe(
+			false,
+		);
+	});
+
+	it('loads the view on retry', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		mockSavedViewsApi([]);
+		renderWithExplorerProviders(
+			layout,
+			explorerUrl(PATH, { viewKey: errors.id }),
+		);
+		await screen.findByTestId('saved-view-load-error');
+
+		mockSavedViewsApi([errors]);
+		await user.click(screen.getByTestId('saved-view-load-retry'));
+
+		await screen.findByTestId('content');
+		expect(renderedFilters.at(-1)).toBe('traces: has_error = true');
+	});
+
+	it('clears a failed view and keeps the last used one', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const lastUsed = JSON.stringify({ traces: { key: 'view-2', value: 'Mine' } });
+		localStorage.setItem(LOCALSTORAGE.LAST_USED_SAVED_VIEWS, lastUsed);
+		mockSavedViewsApi([]);
+		const { history } = renderWithExplorerProviders(
+			layout,
+			explorerUrl(PATH, { viewKey: errors.id }),
+		);
+		await screen.findByTestId('saved-view-load-error');
+
+		await user.click(screen.getByTestId('saved-view-load-clear'));
+
+		await screen.findByTestId('content');
+		expect(urlParam(history, QueryParams.viewKey)).toBeNull();
+		expect(localStorage.getItem(LOCALSTORAGE.LAST_USED_SAVED_VIEWS)).toBe(
+			lastUsed,
+		);
 	});
 });

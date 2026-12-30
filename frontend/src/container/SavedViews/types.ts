@@ -81,6 +81,12 @@ export interface UseHydrateUrlFromViewKeyArgs {
 export interface UseViewToHydrateReturn {
 	view: SavedviewtypesSavedViewDTO | undefined;
 	isHydrating: boolean;
+	hasFailed: boolean;
+	retry: () => void;
+}
+
+export interface SavedViewLoadErrorProps {
+	onRetry: () => void;
 }
 
 export type SaveViewModalMode = 'create' | 'saveAsNew' | 'edit';

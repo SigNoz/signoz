@@ -1,0 +1,66 @@
+package logpipelinetypes
+
+import (
+	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+	"github.com/swaggest/jsonschema-go"
+	"github.com/vjeantet/grok"
+)
+
+type GrokSpec struct {
+	Pattern   GrokPattern                      `json:"pattern" required:"true" description:"The grok pattern. Each named capture becomes a field."`
+	ParseFrom telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to parse; with an empty name, the whole context."`
+	ParseTo   telemetrytypes.TelemetryFieldKey `json:"parseTo" required:"true" description:"The field the captures are written under; with an empty name, the whole context."`
+}
+
+type GrokPattern string
+
+func (spec GrokSpec) Validate() error {
+	if err := spec.Pattern.Validate(); err != nil {
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "pattern: %s", err.Error())
+	}
+	if err := validateFieldOrContext("parseFrom", spec.ParseFrom); err != nil {
+		return err
+	}
+
+	return validateFieldOrContext("parseTo", spec.ParseTo)
+}
+
+func (pattern GrokPattern) Validate() error {
+	if pattern == "" {
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "is required")
+	}
+
+	// Same config as the collector's grok_parser.
+	g, err := grok.NewWithConfig(&grok.Config{NamedCapturesOnly: true})
+	if err != nil {
+		return errors.WrapInternalf(err, ErrCodeLogPipelineInvalidInput, "failed to load grok patterns")
+	}
+	if _, err := g.Match(string(pattern), ""); err != nil {
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "%s", err.Error())
+	}
+
+	return nil
+}
+
+func (GrokPattern) PrepareJSONSchema(schema *jsonschema.Schema) error {
+	schema.WithFormat("grok")
+	return nil
+}
+
+type operatorGrok struct {
+	Kind string   `json:"kind" required:"true" enum:"grok" description:"The kind of operator."`
+	Spec GrokSpec `json:"spec" required:"true" description:"Parses a field with a grok pattern into named fields."`
+}
+
+func (operatorGrok) operatorKind() OperatorKind {
+	return OperatorKindGrok
+}
+
+func (operatorGrok) schemaName() string {
+	return "LogpipelinetypesOperatorGrok"
+}
+
+func (operatorGrok) newSpec() OperatorSpec {
+	return &GrokSpec{}
+}

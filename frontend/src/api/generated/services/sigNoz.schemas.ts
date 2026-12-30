@@ -9800,6 +9800,85 @@ export interface LlmpricingruletypesUpdatableLLMPricingRulesDTO {
 	rules: LlmpricingruletypesUpdatableLLMPricingRuleDTO[] | null;
 }
 
+export interface LogpipelinetypesAddSpecDTO {
+	/**
+	 * @type string
+	 * @description An expression whose result is set, like attributes.bytes * 8, or empty when value is set.
+	 */
+	expr: string;
+	/**
+	 * @description The field to set.
+	 */
+	field: TelemetrytypesTelemetryFieldKeyDTO;
+	/**
+	 * @type string
+	 * @description The value to set, or empty when expr is set.
+	 */
+	value: string;
+}
+
+export interface LogpipelinetypesCopySpecDTO {
+	/**
+	 * @description The field to copy.
+	 */
+	from: TelemetrytypesTelemetryFieldKeyDTO;
+	/**
+	 * @description The field to copy it to.
+	 */
+	to: TelemetrytypesTelemetryFieldKeyDTO;
+}
+
+export type LogpipelinetypesGrokPatternDTO = string;
+
+export interface LogpipelinetypesGrokSpecDTO {
+	/**
+	 * @description The field to parse; with an empty name, the whole context.
+	 */
+	parseFrom: TelemetrytypesTelemetryFieldKeyDTO;
+	/**
+	 * @description The field the captures are written under; with an empty name, the whole context.
+	 */
+	parseTo: TelemetrytypesTelemetryFieldKeyDTO;
+	/**
+	 * @description The grok pattern. Each named capture becomes a field.
+	 */
+	pattern: LogpipelinetypesGrokPatternDTO;
+}
+
+export interface LogpipelinetypesJSONMappingDTO {
+	[key: string]: string[];
+}
+
+export interface LogpipelinetypesJSONSpecDTO {
+	/**
+	 * @type boolean
+	 * @description Flattens nested objects into dotted keys.
+	 */
+	enableFlattening: boolean;
+	/**
+	 * @type boolean
+	 * @description With flattening, names each key by its full path.
+	 */
+	enablePaths: boolean;
+	/**
+	 * @description Well-known fields (host, service, environment, severity, trace_id, span_id, trace_flags, message) and the JSON keys they are read from, in priority order.
+	 */
+	mapping: LogpipelinetypesJSONMappingDTO;
+	/**
+	 * @description The field to parse; with an empty name, the whole context.
+	 */
+	parseFrom: TelemetrytypesTelemetryFieldKeyDTO;
+	/**
+	 * @description The field the parsed keys are written under; with an empty name, the whole context.
+	 */
+	parseTo: TelemetrytypesTelemetryFieldKeyDTO;
+	/**
+	 * @type string
+	 * @description With flattening and paths, a prefix for every key. Empty for none.
+	 */
+	pathPrefix: string;
+}
+
 export enum LogpipelinetypesStateDTO {
 	enabled = 'enabled',
 	disabled = 'disabled',
@@ -9882,6 +9961,236 @@ export interface LogpipelinetypesListableLogPipelinesDTO {
 /**
  * The kind of operator.
  */
+export enum LogpipelinetypesOperatorGrokDTOKind {
+	grok = 'grok',
+}
+export interface LogpipelinetypesOperatorGrokDTO {
+	/**
+	 * @enum grok
+	 * @type string
+	 * @description The kind of operator.
+	 */
+	kind: LogpipelinetypesOperatorGrokDTOKind;
+	/**
+	 * @description Parses a field with a grok pattern into named fields.
+	 */
+	spec: LogpipelinetypesGrokSpecDTO;
+}
+
+/**
+ * The kind of operator.
+ */
+export enum LogpipelinetypesOperatorRegexDTOKind {
+	regex = 'regex',
+}
+export type LogpipelinetypesRegexDTO = string;
+
+export interface LogpipelinetypesRegexSpecDTO {
+	/**
+	 * @description The field to parse; with an empty name, the whole context.
+	 */
+	parseFrom: TelemetrytypesTelemetryFieldKeyDTO;
+	/**
+	 * @description The field the captures are written under; with an empty name, the whole context.
+	 */
+	parseTo: TelemetrytypesTelemetryFieldKeyDTO;
+	/**
+	 * @description The regular expression, in Go syntax. Each named capture group becomes a field.
+	 */
+	regex: LogpipelinetypesRegexDTO;
+}
+
+export interface LogpipelinetypesOperatorRegexDTO {
+	/**
+	 * @enum regex
+	 * @type string
+	 * @description The kind of operator.
+	 */
+	kind: LogpipelinetypesOperatorRegexDTOKind;
+	/**
+	 * @description Parses a field with a regular expression into its named capture groups.
+	 */
+	spec: LogpipelinetypesRegexSpecDTO;
+}
+
+/**
+ * The kind of operator.
+ */
+export enum LogpipelinetypesOperatorJSONDTOKind {
+	json = 'json',
+}
+export interface LogpipelinetypesOperatorJSONDTO {
+	/**
+	 * @enum json
+	 * @type string
+	 * @description The kind of operator.
+	 */
+	kind: LogpipelinetypesOperatorJSONDTOKind;
+	/**
+	 * @description Parses a JSON string field into fields.
+	 */
+	spec: LogpipelinetypesJSONSpecDTO;
+}
+
+/**
+ * The kind of operator.
+ */
+export enum LogpipelinetypesOperatorTraceDTOKind {
+	trace = 'trace',
+}
+/**
+ * @nullable
+ */
+export type LogpipelinetypesTraceFieldDTO = {
+	/**
+	 * @description The field to read.
+	 */
+	parseFrom: TelemetrytypesTelemetryFieldKeyDTO;
+} | null;
+
+/**
+ * Where the span id is read from, or null to skip.
+ */
+export type LogpipelinetypesTraceSpecDTOSpanId = LogpipelinetypesTraceFieldDTO | null;
+
+/**
+ * Where the trace flags are read from, or null to skip.
+ */
+export type LogpipelinetypesTraceSpecDTOTraceFlags = LogpipelinetypesTraceFieldDTO | null;
+
+/**
+ * Where the trace id is read from, or null to skip.
+ */
+export type LogpipelinetypesTraceSpecDTOTraceId = LogpipelinetypesTraceFieldDTO | null;
+
+export interface LogpipelinetypesTraceSpecDTO {
+	/**
+	 * @description Where the span id is read from, or null to skip.
+	 */
+	spanId: LogpipelinetypesTraceSpecDTOSpanId;
+	/**
+	 * @description Where the trace flags are read from, or null to skip.
+	 */
+	traceFlags: LogpipelinetypesTraceSpecDTOTraceFlags;
+	/**
+	 * @description Where the trace id is read from, or null to skip.
+	 */
+	traceId: LogpipelinetypesTraceSpecDTOTraceId;
+}
+
+export interface LogpipelinetypesOperatorTraceDTO {
+	/**
+	 * @enum trace
+	 * @type string
+	 * @description The kind of operator.
+	 */
+	kind: LogpipelinetypesOperatorTraceDTOKind;
+	/**
+	 * @description Sets the trace id, span id and trace flags of a log from its fields.
+	 */
+	spec: LogpipelinetypesTraceSpecDTO;
+}
+
+/**
+ * The kind of operator.
+ */
+export enum LogpipelinetypesOperatorTimeDTOKind {
+	time = 'time',
+}
+export enum LogpipelinetypesTimeLayoutTypeDTO {
+	epoch = 'epoch',
+	strptime = 'strptime',
+}
+export interface LogpipelinetypesTimeSpecDTO {
+	/**
+	 * @type string
+	 * @description For epoch, the unit: s, ms, us, ns, s.ms, s.us or s.ns. For strptime, a format like %Y-%m-%dT%H:%M:%S%z.
+	 */
+	layout: string;
+	/**
+	 * @description How layout is read.
+	 */
+	layoutType: LogpipelinetypesTimeLayoutTypeDTO;
+	/**
+	 * @description The field to read the timestamp from.
+	 */
+	parseFrom: TelemetrytypesTelemetryFieldKeyDTO;
+}
+
+export interface LogpipelinetypesOperatorTimeDTO {
+	/**
+	 * @enum time
+	 * @type string
+	 * @description The kind of operator.
+	 */
+	kind: LogpipelinetypesOperatorTimeDTOKind;
+	/**
+	 * @description Sets the timestamp of a log from one of its fields.
+	 */
+	spec: LogpipelinetypesTimeSpecDTO;
+}
+
+/**
+ * The kind of operator.
+ */
+export enum LogpipelinetypesOperatorSeverityDTOKind {
+	severity = 'severity',
+}
+export interface LogpipelinetypesSeverityMappingDTO {
+	[key: string]: string[];
+}
+
+export interface LogpipelinetypesSeveritySpecDTO {
+	/**
+	 * @description Severity levels (trace, debug, info, warn, error, fatal) and the values that mean them.
+	 */
+	mapping: LogpipelinetypesSeverityMappingDTO;
+	/**
+	 * @type boolean
+	 * @description Replaces severity_text with the mapped level.
+	 */
+	overwriteText: boolean;
+	/**
+	 * @description The field to read the severity from.
+	 */
+	parseFrom: TelemetrytypesTelemetryFieldKeyDTO;
+}
+
+export interface LogpipelinetypesOperatorSeverityDTO {
+	/**
+	 * @enum severity
+	 * @type string
+	 * @description The kind of operator.
+	 */
+	kind: LogpipelinetypesOperatorSeverityDTOKind;
+	/**
+	 * @description Sets the severity of a log from one of its fields.
+	 */
+	spec: LogpipelinetypesSeveritySpecDTO;
+}
+
+/**
+ * The kind of operator.
+ */
+export enum LogpipelinetypesOperatorAddDTOKind {
+	add = 'add',
+}
+export interface LogpipelinetypesOperatorAddDTO {
+	/**
+	 * @enum add
+	 * @type string
+	 * @description The kind of operator.
+	 */
+	kind: LogpipelinetypesOperatorAddDTOKind;
+	/**
+	 * @description Sets a field to a value or to the result of an expression.
+	 */
+	spec: LogpipelinetypesAddSpecDTO;
+}
+
+/**
+ * The kind of operator.
+ */
 export enum LogpipelinetypesOperatorRemoveDTOKind {
 	remove = 'remove',
 }
@@ -9905,8 +10214,66 @@ export interface LogpipelinetypesOperatorRemoveDTO {
 	spec: LogpipelinetypesRemoveSpecDTO;
 }
 
+/**
+ * The kind of operator.
+ */
+export enum LogpipelinetypesOperatorMoveDTOKind {
+	move = 'move',
+}
+export interface LogpipelinetypesMoveSpecDTO {
+	/**
+	 * @description The field to move.
+	 */
+	from: TelemetrytypesTelemetryFieldKeyDTO;
+	/**
+	 * @description The field to move it to.
+	 */
+	to: TelemetrytypesTelemetryFieldKeyDTO;
+}
+
+export interface LogpipelinetypesOperatorMoveDTO {
+	/**
+	 * @enum move
+	 * @type string
+	 * @description The kind of operator.
+	 */
+	kind: LogpipelinetypesOperatorMoveDTOKind;
+	/**
+	 * @description Moves a field to another field, replacing its value.
+	 */
+	spec: LogpipelinetypesMoveSpecDTO;
+}
+
+/**
+ * The kind of operator.
+ */
+export enum LogpipelinetypesOperatorCopyDTOKind {
+	copy = 'copy',
+}
+export interface LogpipelinetypesOperatorCopyDTO {
+	/**
+	 * @enum copy
+	 * @type string
+	 * @description The kind of operator.
+	 */
+	kind: LogpipelinetypesOperatorCopyDTOKind;
+	/**
+	 * @description Copies a field to another field, replacing its value.
+	 */
+	spec: LogpipelinetypesCopySpecDTO;
+}
+
 export type LogpipelinetypesOperatorEnvelopeDTO =
-	LogpipelinetypesOperatorRemoveDTO;
+	| LogpipelinetypesOperatorGrokDTO
+	| LogpipelinetypesOperatorRegexDTO
+	| LogpipelinetypesOperatorJSONDTO
+	| LogpipelinetypesOperatorTraceDTO
+	| LogpipelinetypesOperatorTimeDTO
+	| LogpipelinetypesOperatorSeverityDTO
+	| LogpipelinetypesOperatorAddDTO
+	| LogpipelinetypesOperatorRemoveDTO
+	| LogpipelinetypesOperatorMoveDTO
+	| LogpipelinetypesOperatorCopyDTO;
 
 export interface LogpipelinetypesLogPipelineOperatorDTO {
 	/**
