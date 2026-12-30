@@ -40,7 +40,7 @@ const awaitingStream = (): ConversationStreamState => ({
 	pendingApproval: null,
 	pendingClarification: null,
 	startedAt: null,
-	isCompacting: false,
+	isSummarizing: false,
 });
 
 /**

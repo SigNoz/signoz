@@ -5,7 +5,7 @@ import {
 import { render, screen } from 'tests/test-utils';
 
 import { StreamingEventItem } from '../../../types';
-import { COMPACTING_LABEL } from '../constants';
+import { SUMMARIZING_LABEL } from '../constants';
 import StreamingMessage from '../StreamingMessage';
 
 const REPLY = 'I can add a p99 latency panel to the checkout dashboard.';
@@ -77,12 +77,12 @@ describe('StreamingMessage — summarizing earlier messages', () => {
 				conversationId="conv-1"
 				events={[]}
 				status="running"
-				isCompacting
+				isSummarizing
 			/>,
 		);
 
-		expect(screen.getByTestId('ai-compacting-status')).toHaveTextContent(
-			COMPACTING_LABEL,
+		expect(screen.getByTestId('ai-summarizing-status')).toHaveTextContent(
+			SUMMARIZING_LABEL,
 		);
 		expect(screen.queryByTestId('ai-streaming-status')).not.toBeInTheDocument();
 	});
@@ -93,15 +93,15 @@ describe('StreamingMessage — summarizing earlier messages', () => {
 				conversationId="conv-1"
 				events={[{ kind: 'text', content: 'Error rate is up' }]}
 				status="running"
-				isCompacting
+				isSummarizing
 			/>,
 		);
 
 		expect(screen.getByTestId('streaming-message')).toHaveTextContent(
 			'Error rate is up',
 		);
-		expect(screen.getByTestId('ai-compacting-status')).toHaveTextContent(
-			COMPACTING_LABEL,
+		expect(screen.getByTestId('ai-summarizing-status')).toHaveTextContent(
+			SUMMARIZING_LABEL,
 		);
 	});
 });

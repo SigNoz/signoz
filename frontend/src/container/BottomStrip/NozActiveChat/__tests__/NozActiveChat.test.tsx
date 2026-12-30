@@ -40,7 +40,7 @@ const awaitingApproval: ConversationStreamState = {
 	pendingApproval: null,
 	pendingClarification: null,
 	startedAt: 0,
-	isCompacting: false,
+	isSummarizing: false,
 };
 
 const chat = (id: string, title: string, loaded = false): Conversation => ({

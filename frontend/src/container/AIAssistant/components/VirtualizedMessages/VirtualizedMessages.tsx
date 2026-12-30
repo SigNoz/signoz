@@ -78,8 +78,8 @@ function StreamingRow({
 	const streamingEvents = useAIAssistantStore(
 		(s) => s.streams[conversationId]?.streamingEvents ?? EMPTY_EVENTS,
 	);
-	const isCompacting = useAIAssistantStore(
-		(s) => s.streams[conversationId]?.isCompacting ?? false,
+	const isSummarizing = useAIAssistantStore(
+		(s) => s.streams[conversationId]?.isSummarizing ?? false,
 	);
 	return (
 		<div className={className}>
@@ -87,7 +87,7 @@ function StreamingRow({
 				conversationId={conversationId}
 				events={streamingEvents}
 				status={streamingStatus}
-				isCompacting={isCompacting}
+				isSummarizing={isSummarizing}
 				pendingApproval={pendingApproval}
 				pendingClarification={pendingClarification}
 			/>

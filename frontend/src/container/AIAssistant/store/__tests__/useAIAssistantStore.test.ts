@@ -412,7 +412,7 @@ describe('useAIAssistantStore — resumed replies', () => {
 				pendingApproval: null,
 				pendingClarification: null,
 				startedAt: null,
-				isCompacting: false,
+				isSummarizing: false,
 			};
 		});
 
@@ -1055,8 +1055,8 @@ describe('useAIAssistantStore — summarizing earlier messages', () => {
 		compaction,
 	});
 
-	const isCompacting = (conversationId: string): boolean | undefined =>
-		useAIAssistantStore.getState().streams[conversationId]?.isCompacting;
+	const isSummarizing = (conversationId: string): boolean | undefined =>
+		useAIAssistantStore.getState().streams[conversationId]?.isSummarizing;
 
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -1084,9 +1084,9 @@ describe('useAIAssistantStore — summarizing earlier messages', () => {
 			.sendMessage('hello', { timeContext: TIME });
 
 		await stream.push(compactionEvent(CompactionStatusDTO.started));
-		expect(isCompacting('thread-1')).toBe(true);
+		expect(isSummarizing('thread-1')).toBe(true);
 		await stream.push(compactionEvent(end));
-		expect(isCompacting('thread-1')).toBe(false);
+		expect(isSummarizing('thread-1')).toBe(false);
 		expect(
 			useAIAssistantStore.getState().streams['thread-1'].streamingStatus,
 		).toBe(ExecutionStateDTO.running);
@@ -1095,6 +1095,71 @@ describe('useAIAssistantStore — summarizing earlier messages', () => {
 
 		const { messages } = useAIAssistantStore.getState().conversations['thread-1'];
 		expect(messages.some((m) => m.isError)).toBe(false);
+	});
+
+	it.each<[string, SSEEvent]>([
+		[
+			'an approval',
+			{
+				type: 'approval',
+				executionId: 'exec-1',
+				approvalId: 'approval-1',
+				actionType: ApprovalActionTypeDTO.modify,
+				resourceType: 'dashboard',
+				summary: 'Add a p99 panel',
+			},
+		],
+		[
+			'a clarification',
+			{
+				type: 'clarification',
+				executionId: 'exec-1',
+				clarificationId: 'clarification-1',
+				message: 'Which service?',
+			},
+		],
+	])('clears the status when %s pauses the reply', async (_pause, event) => {
+		const stream = liveStream();
+		chat.createThread.mockResolvedValue('thread-1');
+		chat.sendMessage.mockResolvedValue('exec-1');
+		chat.streamEvents.mockReturnValueOnce(stream.events);
+
+		useAIAssistantStore.getState().startNewConversation();
+		const send = useAIAssistantStore
+			.getState()
+			.sendMessage('hello', { timeContext: TIME });
+
+		await stream.push(compactionEvent(CompactionStatusDTO.started));
+		expect(isSummarizing('thread-1')).toBe(true);
+		stream.pushLate(event);
+		await send;
+
+		expect(isSummarizing('thread-1')).toBe(false);
+	});
+
+	it('keeps the status on a running event without compaction, and clears it on any other state', async () => {
+		const stream = liveStream();
+		chat.createThread.mockResolvedValue('thread-1');
+		chat.sendMessage.mockResolvedValue('exec-1');
+		chat.streamEvents.mockReturnValueOnce(stream.events);
+		const statusEvent = (state: ExecutionStateDTO): SSEEvent => ({
+			type: 'status',
+			executionId: 'exec-1',
+			state,
+		});
+
+		useAIAssistantStore.getState().startNewConversation();
+		const send = useAIAssistantStore
+			.getState()
+			.sendMessage('hello', { timeContext: TIME });
+
+		await stream.push(compactionEvent(CompactionStatusDTO.started));
+		await stream.push(statusEvent(ExecutionStateDTO.running));
+		expect(isSummarizing('thread-1')).toBe(true);
+		await stream.push(statusEvent(ExecutionStateDTO.completed));
+		expect(isSummarizing('thread-1')).toBe(false);
+		await stream.close();
+		await send;
 	});
 
 	it('restores the status when a reopened thread replays a running summary', async () => {
@@ -1115,7 +1180,7 @@ describe('useAIAssistantStore — summarizing earlier messages', () => {
 			compactionEvent(CompactionStatusDTO.completed),
 			compactionEvent(CompactionStatusDTO.started),
 		);
-		expect(isCompacting('thread-1')).toBe(true);
+		expect(isSummarizing('thread-1')).toBe(true);
 		await replay.close();
 		await load;
 	});

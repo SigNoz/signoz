@@ -17,7 +17,7 @@ import MarkdownExternalLink from '../MarkdownExternalLink/MarkdownExternalLink';
 import MarkdownTable from '../MarkdownTable/MarkdownTable';
 import ClarificationForm from '../ClarificationForm';
 import TypingText from '../TypingText/TypingText';
-import { COMPACTING_LABEL } from './constants';
+import { SUMMARIZING_LABEL } from './constants';
 
 import messageStyles from '../MessageBubble/MessageBubble.module.scss';
 import styles from './StreamingMessage.module.scss';
@@ -117,7 +117,7 @@ interface StreamingMessageProps {
 	/** Ordered timeline of text and tool-call events in arrival order. */
 	events: StreamingEventItem[];
 	status?: string;
-	isCompacting?: boolean;
+	isSummarizing?: boolean;
 	pendingApproval?: ApprovalEventDTO | null;
 	pendingClarification?: ClarificationEventDTO | null;
 }
@@ -126,7 +126,7 @@ export default function StreamingMessage({
 	conversationId,
 	events,
 	status = '',
-	isCompacting = false,
+	isSummarizing = false,
 	pendingApproval = null,
 	pendingClarification = null,
 }: StreamingMessageProps): JSX.Element {
@@ -135,7 +135,7 @@ export default function StreamingMessage({
 	const statusLabel = STATUS_LABEL[status] ?? '';
 	const isEmpty =
 		events.length === 0 && !pendingApproval && !pendingClarification;
-	const isAwaitingOutput = isEmpty && !isCompacting;
+	const isAwaitingOutput = isEmpty && !isSummarizing;
 	const isWaitingOnUser = Boolean(pendingApproval || pendingClarification);
 
 	const messageClass = cx(messageStyles.message, messageStyles.assistant, {
@@ -188,15 +188,16 @@ export default function StreamingMessage({
 								</TypingText>
 							);
 						}
-						const groupIsLive = group.isTrailing && !isWaitingOnUser && !isCompacting;
+						const groupIsLive =
+							group.isTrailing && !isWaitingOnUser && !isSummarizing;
 						return (
 							<ActivityGroup key={group.id} items={group.items} isLive={groupIsLive} />
 						);
 					})}
 
-					{isCompacting && (
-						<div className={styles.statusStep} data-testid="ai-compacting-status">
-							<ActivityStep title={COMPACTING_LABEL} isLive />
+					{isSummarizing && (
+						<div className={styles.statusStep} data-testid="ai-summarizing-status">
+							<ActivityStep title={SUMMARIZING_LABEL} isLive />
 						</div>
 					)}
 

@@ -1,1 +1,1 @@
-export const COMPACTING_LABEL = 'Summarizing earlier messages…';
+export const SUMMARIZING_LABEL = 'Summarizing earlier messages…';

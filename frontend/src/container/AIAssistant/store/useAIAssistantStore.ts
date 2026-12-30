@@ -282,7 +282,7 @@ function resetStreamingState(
 		pendingApproval: null,
 		pendingClarification: null,
 		startedAt: Date.now(),
-		isCompacting: false,
+		isSummarizing: false,
 	};
 }
 
@@ -444,9 +444,9 @@ async function runStreamingLoop(
 					const st = s.streams[conversationId];
 					if (st) {
 						st.streamingStatus = event.state;
-						st.isCompacting = event.compaction
+						st.isSummarizing = event.compaction
 							? event.compaction === CompactionStatusDTO.started
-							: st.isCompacting && event.state === ExecutionStateDTO.running;
+							: st.isSummarizing && event.state === ExecutionStateDTO.running;
 					}
 				});
 			} else if (event.type === 'message') {
@@ -537,7 +537,7 @@ async function runStreamingLoop(
 						st.pendingApproval = event;
 						st.streamingStatus = 'awaiting_approval';
 						st.isStreaming = false;
-						st.isCompacting = false;
+						st.isSummarizing = false;
 					}
 				});
 				break;
@@ -552,7 +552,7 @@ async function runStreamingLoop(
 						st.pendingClarification = event;
 						st.streamingStatus = 'awaiting_clarification';
 						st.isStreaming = false;
-						st.isCompacting = false;
+						st.isSummarizing = false;
 					}
 				});
 				break;
@@ -1144,7 +1144,7 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 								pendingApproval: detail.pendingApproval ?? null,
 								pendingClarification: detail.pendingClarification ?? null,
 								startedAt: null,
-								isCompacting: false,
+								isSummarizing: false,
 							};
 						}
 						setThreadLoading(s, threadId, false);
