@@ -12896,6 +12896,60 @@ export interface ServiceaccounttypesUpdatableFactorAPIKeyDTO {
 	name: string;
 }
 
+export interface SnippertypesPostableSnipDTO {
+	/**
+	 * @type string
+	 * @description Relative URL to shorten.
+	 */
+	url: string;
+}
+
+export enum SnippertypesSourceDTO {
+	user = 'user',
+	system = 'system',
+}
+export interface SnippertypesSnipDTO {
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	createdAt?: string;
+	/**
+	 * @type string
+	 * @description Canonical URL fragment without leading '#'.
+	 */
+	fragment?: string;
+	/**
+	 * @type string
+	 */
+	id: string;
+	/**
+	 * @type string
+	 * @format date-time
+	 * @description Last time this snip was resolved.
+	 */
+	lastSeenAt: string;
+	/**
+	 * @type string
+	 * @description Relative URL path.
+	 */
+	path: string;
+	/**
+	 * @type string
+	 * @description Canonical query string without leading '?'.
+	 */
+	query?: string;
+	/**
+	 * @description Origin of the snip: user or system.
+	 */
+	source: SnippertypesSourceDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	updatedAt?: string;
+}
+
 export type SpantypesEventDTOAttributeMap = { [key: string]: unknown };
 
 export interface SpantypesEventDTO {
@@ -15516,6 +15570,25 @@ export type GetServiceAccountRoles200 = {
 
 export type GetMyServiceAccount200 = {
 	data: ServiceaccounttypesServiceAccountWithRolesDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type CreateSnip201 = {
+	data: TypesIdentifiableDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type GetSnipPathParameters = {
+	id: string;
+};
+export type GetSnip200 = {
+	data: SnippertypesSnipDTO;
 	/**
 	 * @type string
 	 */
