@@ -1,5 +1,10 @@
-import type { TooltipRow } from 'lib/visualization/tooltip/types';
+import type { TooltipModel, TooltipRow } from 'lib/visualization/tooltip/types';
 
+import {
+	formatPercentileEstimate,
+	formatPercentileName,
+} from '../../percentiles';
+import type { DistributionPercentile } from '../../types';
 import { DistributionOtherMember } from './types';
 
 function toRow(
@@ -76,4 +81,24 @@ export function buildOtherMemberRows({
 		}))
 		.sort(byValueDesc)
 		.map((entry) => ({ ...entry.row, data: entry.sourceIndex }));
+}
+
+/** A marker's card: one line per percentile on its spot, with its estimate. */
+export function buildPercentileTooltip(
+	members: DistributionPercentile[],
+	formatBound: (value: number) => string,
+): TooltipModel {
+	return {
+		header: { title: members.length > 1 ? 'Percentiles' : 'Percentile' },
+		sections: [
+			{
+				id: 'percentiles',
+				rows: members.map((marker) => ({
+					id: formatPercentileName(marker.percentile),
+					label: formatPercentileName(marker.percentile),
+					value: formatPercentileEstimate(marker, formatBound),
+				})),
+			},
+		],
+	};
 }

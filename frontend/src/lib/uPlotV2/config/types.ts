@@ -21,6 +21,10 @@ export abstract class ConfigBuilder<P, T> {
 	merge?(props: Partial<P>): void;
 }
 
+/** A chart's cursor config with the defaults in, which always set the focus. */
+export type ResolvedCursor = uPlot.Cursor &
+	Required<Pick<uPlot.Cursor, 'focus'>>;
+
 /**
  * Preferences source for the uPlot config builder
  */

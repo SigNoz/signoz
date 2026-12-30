@@ -2,6 +2,7 @@ import { resolveDistributionXAxis } from 'lib/visualization/charts/Distribution/
 import {
 	type DistributionBarHit,
 	DistributionHitKind,
+	type DistributionPercentileHit,
 } from 'lib/visualization/charts/Distribution/types';
 import { render, screen, userEvent, within } from 'tests/test-utils';
 
@@ -25,7 +26,7 @@ function barAt(bucket: number, series: number | null): DistributionBarHit {
 }
 
 function renderTooltip(
-	hit: DistributionBarHit,
+	hit: DistributionBarHit | DistributionPercentileHit,
 	overrides: Partial<DistributionTooltipProps> = {},
 ): void {
 	render(
@@ -70,6 +71,25 @@ describe('DistributionTooltip', () => {
 		within(screen.getByTestId('chart-tooltip-rows'))
 			.getAllByTestId('chart-tooltip-row')
 			.map((row) => row.textContent ?? '');
+
+	it('lists every percentile on a hovered marker with its estimate', () => {
+		renderTooltip({
+			kind: DistributionHitKind.Percentile,
+			key: 'distribution-percentile:p90+p99',
+			data: {
+				isCluster: false,
+				members: [
+					{ percentile: 90, value: 35, axisValue: 3, isOverflow: false },
+					{ percentile: 99, value: 40, axisValue: 3, isOverflow: true },
+				],
+			},
+		});
+
+		expect(screen.getByTestId('chart-tooltip-title')).toHaveTextContent(
+			'Percentiles',
+		);
+		expect(listRows()).toStrictEqual(['p90≈ 35 ms', 'p99> 40 ms']);
+	});
 
 	it('names the bucket under the cursor and its total', () => {
 		renderTooltip(barAt(1, 0));

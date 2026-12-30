@@ -59,51 +59,16 @@ export function formatPercentileName(percentile: number): string {
 	return `p${Number(percentile.toFixed(3))}`;
 }
 
-/**
- * Markers that fall on the same spot, sharing one badge: the percentiles landing
- * in overflow all sit on its edge. Each group is in ascending percentile order.
- */
-export function groupPercentileMarkers(
-	markers: DistributionPercentile[],
-): DistributionPercentile[][] {
-	const groups = new Map<number, DistributionPercentile[]>();
-	markers.forEach((marker) => {
-		groups.set(marker.axisValue, [
-			...(groups.get(marker.axisValue) ?? []),
-			marker,
-		]);
-	});
-	return [...groups.values()].map((group) =>
-		[...group].sort((a, b) => a.percentile - b.percentile),
-	);
-}
-
-/** `p90` for one marker; `p90+` for a group, starting at its lowest percentile. */
+/** `p90` for one marker; `p90+` for a stack, starting at its lowest percentile. */
 export function formatPercentileBadge(group: DistributionPercentile[]): string {
 	const name = formatPercentileName(group[0].percentile);
 	return group.length > 1 ? `${name}+` : name;
 }
 
-/**
- * `p99 ≈ 412 ms` for an estimate; `p90, p99 > 5 s` where only the overflow bound is
- * known. A group shares one spot, but an estimate ending at the overflow edge keeps
- * its own sign: `p90 ≈ 5 s, p99 > 5 s`.
- */
-export function formatPercentileValue(
-	group: DistributionPercentile[],
+/** `≈ 412 ms` for an estimate; `> 5 s` where only the overflow bound is known. */
+export function formatPercentileEstimate(
+	{ value, isOverflow }: DistributionPercentile,
 	formatBound: (value: number) => string,
 ): string {
-	return [false, true]
-		.map((isOverflow) =>
-			group.filter((marker) => marker.isOverflow === isOverflow),
-		)
-		.filter((members) => members.length > 0)
-		.map((members) => {
-			const names = members
-				.map(({ percentile }) => formatPercentileName(percentile))
-				.join(', ');
-			const [{ value, isOverflow }] = members;
-			return `${names} ${isOverflow ? '>' : '≈'} ${formatBound(value)}`;
-		})
-		.join(', ');
+	return `${isOverflow ? '>' : '≈'} ${formatBound(value)}`;
 }
