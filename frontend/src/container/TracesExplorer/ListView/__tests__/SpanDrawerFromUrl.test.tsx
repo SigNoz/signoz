@@ -4,7 +4,7 @@ import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import { waterfallSpan } from 'tests/fixtures/waterfallSpans';
 import { getCurrentLocation } from 'lib/router/navigation';
-import { screen } from 'tests/test-utils';
+import { screen, within } from 'tests/test-utils';
 
 import {
 	listResponse,
@@ -151,8 +151,9 @@ describe('Traces ListView - span drawer opened from the url', () => {
 			drawerRoute(listedSpan.trace_id, OUTSIDE_SPAN_ID),
 		);
 
+		const spanDetails = await screen.findByTestId('span-details-drawer-panel');
 		await expect(
-			screen.findByTestId('trace-waterfall-error'),
+			within(spanDetails).findByTestId('trace-waterfall-error'),
 		).resolves.toBeInTheDocument();
 		expect(screen.queryByTestId('trace-no-data')).not.toBeInTheDocument();
 		expect(screen.getByTestId('span-drawer-view-full-trace')).toBeInTheDocument();

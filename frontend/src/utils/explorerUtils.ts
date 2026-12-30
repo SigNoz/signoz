@@ -1,6 +1,7 @@
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
+import { serialize } from 'lib/compositeQuery/serializer';
 import { SIGNOZ_VALUE } from 'container/QueryBuilder/filters/OrderByFilter/constants';
 import {
 	getActiveBuilder,
@@ -131,16 +132,12 @@ export const getMetricsExplorerUrl = ({
 	startTimeMs,
 	endTimeMs,
 }: MetricsExplorerUrlParams): string => {
-	const params = new URLSearchParams();
-	params.set(
-		QueryParams.compositeQuery,
-		// `unit` must always be present: the query builder provider rewrites (and
-		// pushes a new history entry for) any compositeQuery missing a key of
-		// `initialQueriesMap`, which traps the browser back button.
-		// Since this is only being used by infra-monitoring, I will keep this fix one line
-		// instead of going and update each chart configuration.
-		encodeURIComponent(JSON.stringify({ unit: '', ...query })),
-	);
+	// `unit` must always be present: the query builder provider rewrites (and
+	// pushes a new history entry for) any compositeQuery missing a key of
+	// `initialQueriesMap`, which traps the browser back button.
+	// Since this is only being used by infra-monitoring, I will keep this fix one line
+	// instead of going and update each chart configuration.
+	const params = serialize({ unit: '', ...query });
 
 	if (relativeTime) {
 		params.set(QueryParams.relativeTime, relativeTime);

@@ -35,6 +35,10 @@ import {
 } from 'lib/query/panelTypeDataSourceFormValuesMap';
 import { useNormalizedCompositeQueryParam } from 'hooks/queryBuilder/useGetCompositeQueryParam';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
+import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
 import { createIdFromObjectFields } from 'lib/createIdFromObjectFields';
 import { createNewBuilderItemName } from 'lib/newQueryBuilder/createNewBuilderItemName';
 import { getOperatorsBySourceAndPanelType } from 'lib/newQueryBuilder/getOperatorsBySourceAndPanelType';
@@ -1024,10 +1028,7 @@ export function QueryBuilderProvider({
 				);
 			}
 
-			urlQuery.set(
-				QueryParams.compositeQuery,
-				encodeURIComponent(JSON.stringify(currentGeneratedQuery)),
-			);
+			applySerializedParams(serialize(currentGeneratedQuery), urlQuery);
 
 			if (searchParams) {
 				Object.keys(searchParams).forEach((param) => {
@@ -1135,10 +1136,7 @@ export function QueryBuilderProvider({
 
 			if (normalizedCompositeQuery?.changed) {
 				const urlQuery = getUnstableCurrentSearchParams();
-				urlQuery.set(
-					QueryParams.compositeQuery,
-					encodeURIComponent(JSON.stringify(compositeQueryParam)),
-				);
+				applySerializedParams(serialize(compositeQueryParam), urlQuery);
 				safeNavigate(`${location.pathname}?${urlQuery}`, { replace: true });
 				return;
 			}

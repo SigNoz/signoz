@@ -14,6 +14,8 @@
   ],
   "ignoreDependencies": [
     "@fontsource/space-mono",
-    "@typescript/native-preview"
+    "@typescript/typescript6",
+    "css-modules-content-mapper",
+    "sass-content-mapper"
   ]
 }

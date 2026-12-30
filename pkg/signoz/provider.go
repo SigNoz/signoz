@@ -289,6 +289,7 @@ func NewSQLMigrationProviderFactories(
 		sqlmigration.NewAddLogPipelineFactory(sqlstore, sqlschema),
 		sqlmigration.NewAddAuthClientIDToAuthTokenFactory(sqlstore, sqlschema),
 		sqlmigration.NewAddMCPAuthClientFactory(authClientConfig.Domain),
+		sqlmigration.NewAddAuditMeterFieldTuplesFactory(sqlstore),
 	)
 }
 
