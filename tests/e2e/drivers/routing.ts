@@ -353,9 +353,7 @@ export function routingDriver(page: Page): Routing {
 				}).toPass({ timeout: 20_000 });
 				await page.getByRole('button', { name: /run query/i }).click();
 				await page.waitForURL((url) =>
-					decodeURIComponent(url.searchParams.get('compositeQuery') ?? '').includes(
-						expression,
-					),
+					(url.searchParams.get('compositeQuery') ?? '').includes(expression),
 				);
 			},
 			sort: async () => {

@@ -22,6 +22,7 @@ import {
 	compact,
 	isValidKey,
 } from './cleanFields';
+import { pickRoot } from './pickRoot';
 
 interface BuildPageContextInput {
 	surface: KnownAssistantSurfaceDTO;
@@ -170,12 +171,11 @@ export function buildPageContext({
 	parts,
 	focusedId,
 }: BuildPageContextInput): PageContextDTO {
-	const rootOwners = parts.filter(
-		({ part }) => part.root && isValidKey(part.root.kind),
+	const pickedRoot = pickRoot(
+		parts.map(({ id, part }) => ({ id, root: part.root })),
+		focusedId,
 	);
-	const rootOwner =
-		rootOwners.find(({ id }) => id === focusedId) ?? rootOwners.at(-1);
-	const root = rootOwner?.part.root ? compact(rootOwner.part.root) : undefined;
+	const root = pickedRoot && compact(pickedRoot);
 	const state = cleanState(
 		mergeStates(
 			parts.map(({ part }) => part.state),

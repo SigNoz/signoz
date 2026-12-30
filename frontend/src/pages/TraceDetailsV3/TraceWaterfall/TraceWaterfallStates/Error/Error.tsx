@@ -12,7 +12,7 @@ function Error(props: IErrorProps): JSX.Element {
 	const { error } = props;
 
 	return (
-		<div className={styles.root}>
+		<div className={styles.root} data-testid="trace-waterfall-error">
 			<span className={styles.text}>
 				<Typography
 					variant="paragraph"

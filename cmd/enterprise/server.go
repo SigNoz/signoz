@@ -69,6 +69,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/sqlstore"
 	"github.com/SigNoz/signoz/pkg/subscription"
 	"github.com/SigNoz/signoz/pkg/telemetrystore"
+	"github.com/SigNoz/signoz/pkg/tokenizer"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/types/cloudintegrationtypes"
 	"github.com/SigNoz/signoz/pkg/types/dashboardtypes"
@@ -204,8 +205,8 @@ func runServer(ctx context.Context, config signoz.Config, logger *slog.Logger) e
 		func(sqlStore sqlstore.SQLStore, ts telemetrystore.TelemetryStore, dashboardModule dashboard.Module, queryParser queryparser.QueryParser, lic licensing.Licensing, flgr pkgflagger.Flagger, ms telemetrytypes.MetadataStore, ps factory.ProviderSettings, threads int) metricreductionrule.Module {
 			return eeimplmetricreductionrule.NewModule(sqlStore, ts, dashboardModule, queryParser, lic, flgr, ms, ps, threads)
 		},
-		func(sqlStore sqlstore.SQLStore, lic licensing.Licensing, config authclient.Config) authclient.Module {
-			return eeimplauthclient.NewModule(pkgimplauthclient.NewStore(sqlStore), config, lic)
+		func(sqlStore sqlstore.SQLStore, lic licensing.Licensing, config authclient.Config, globalConfig global.Config, tokenizer tokenizer.Tokenizer, providerSettings factory.ProviderSettings) authclient.Module {
+			return eeimplauthclient.NewModule(pkgimplauthclient.NewStore(sqlStore), config, globalConfig, lic, tokenizer, providerSettings)
 		},
 		func(sqlStore sqlstore.SQLStore, lic licensing.Licensing, metadataStore telemetrytypes.MetadataStore) derivedmetric.Module {
 			return eeimplderivedmetric.NewModule(sqlStore, lic, metadataStore)

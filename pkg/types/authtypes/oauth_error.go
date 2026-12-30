@@ -15,6 +15,7 @@ var (
 	OAuthErrorCodeUnsupportedGrantType    = OAuthErrorCode{valuer.NewString("unsupported_grant_type")}
 	OAuthErrorCodeUnsupportedResponseType = OAuthErrorCode{valuer.NewString("unsupported_response_type")}
 	OAuthErrorCodeServerError             = OAuthErrorCode{valuer.NewString("server_error")}
+	OAuthErrorCodeAccessDenied            = OAuthErrorCode{valuer.NewString("access_denied")}
 )
 
 type OAuthErrorCode struct{ valuer.String }
@@ -28,6 +29,7 @@ func (OAuthErrorCode) Enum() []any {
 		OAuthErrorCodeUnsupportedGrantType,
 		OAuthErrorCodeUnsupportedResponseType,
 		OAuthErrorCodeServerError,
+		OAuthErrorCodeAccessDenied,
 	}
 }
 

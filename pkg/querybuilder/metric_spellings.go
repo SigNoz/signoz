@@ -15,6 +15,7 @@ import (
 // signoz_latency histogram is stored as its dotted sub-metrics.
 const spanMetricsResourcePrefix = "resource_"
 
+// Keep in sync with internal/common/spanmetrics in signoz-otel-collector.
 var spanMetrics = map[string]struct{}{
 	"signoz_calls_total":                 {},
 	"signoz_latency":                     {},
@@ -29,6 +30,12 @@ var spanMetrics = map[string]struct{}{
 	"signoz_external_call_latency_count": {},
 }
 
+// IsSpanMetric reports whether the span-metrics processor writes metricName.
+func IsSpanMetric(metricName string) bool {
+	_, ok := spanMetrics[metricName]
+	return ok
+}
+
 // MetricLabelSpellings returns the family members of selector.Name, current
 // first, and on a span-metrics metric each member with the resource_ prefix
 // too. A name outside a family, or one the selector leaves ambiguous, is
@@ -41,7 +48,7 @@ func MetricLabelSpellings(selector telemetrytypes.FieldKeySelector) []string {
 	if selector.MetricContext == nil {
 		return members
 	}
-	if _, ok := spanMetrics[selector.MetricContext.MetricName]; !ok {
+	if !IsSpanMetric(selector.MetricContext.MetricName) {
 		return members
 	}
 	spellings := make([]string, 0, len(members)*2)

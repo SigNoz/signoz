@@ -9,6 +9,20 @@
 	}
 }
 
+.drawerContent {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
+	transition: opacity 0.15s ease-in;
+}
+
+.stale {
+	opacity: 0.5;
+	pointer-events: none;
+}
+
 .panelBody {
 	padding: 12px;
 	display: flex;

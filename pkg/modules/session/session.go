@@ -40,8 +40,17 @@ type Module interface {
 	// Errors the client should see are *authtypes.OAuthError.
 	RotateSessionByRefreshToken(ctx context.Context, refreshToken string, clientID string) (*authtypes.Token, error)
 
-	// Tries the hinted token kind first. Unknown tokens are not an error.
-	RevokeSession(ctx context.Context, token string, tokenTypeHint string) error
+	// Tries the hinted token kind first. Unknown tokens and tokens issued by SigNoz's own login are ignored. Errors the client should see are *authtypes.OAuthError.
+	RevokeSession(ctx context.Context, token string, tokenTypeHint string, clientID string) error
+
+	// Returns what the consent page shows without consuming the auth request.
+	GetAuthRequest(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*authtypes.GettableAuthRequest, error)
+
+	// Consumes the auth request and returns the redirect URL carrying the auth code.
+	CreateAuthCode(ctx context.Context, orgID valuer.UUID, userID valuer.UUID, id valuer.UUID) (*url.URL, error)
+
+	// Consumes the auth request and returns the redirect URL carrying access_denied.
+	DeleteAuthRequest(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*url.URL, error)
 }
 
 type Handler interface {
@@ -74,4 +83,10 @@ type Handler interface {
 	CreateOAuthToken(http.ResponseWriter, *http.Request)
 
 	RevokeOAuthToken(http.ResponseWriter, *http.Request)
+
+	GetAuthRequest(http.ResponseWriter, *http.Request)
+
+	CreateAuthCode(http.ResponseWriter, *http.Request)
+
+	DeleteAuthRequest(http.ResponseWriter, *http.Request)
 }

@@ -4,8 +4,8 @@ import {
 	convertFiltersToExpressionWithExistingQuery,
 	convertHavingToExpression,
 } from 'components/QueryBuilderV2/utils';
-import { QueryParams } from 'constants/query';
 import useUrlQuery from 'hooks/useUrlQuery';
+import { deserialize } from 'lib/compositeQuery/serializer';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { isPlainObject } from 'lodash-es';
 import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteResponse';
@@ -56,26 +56,17 @@ export const useNormalizedCompositeQueryParam = (): NormalizedQuery | null => {
 	const { pathname } = useAppLocation();
 
 	return useMemo(() => {
-		const compositeQuery = urlQuery.get(QueryParams.compositeQuery);
 		let parsedCompositeQuery: Query | null = null;
 		let changed = false;
 
 		try {
-			if (!compositeQuery) {
-				return null;
-			}
-
-			// MDN reference - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/decodeURIComponent#decoding_query_parameters_from_a_url
-			// MDN reference to support + characters using encoding - https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams#preserving_plus_signs add later
-			const rawQuery: unknown = JSON.parse(
-				decodeURIComponent(compositeQuery.replace(/\+/g, ' ')),
-			);
-			if (!isPlainObject(rawQuery)) {
+			const urlCompositeQuery = deserialize(urlQuery);
+			if (!urlCompositeQuery) {
 				return null;
 			}
 
 			({ query: parsedCompositeQuery, changed } = normalizeCompositeQuery(
-				rawQuery as object,
+				urlCompositeQuery,
 				pathname,
 			));
 

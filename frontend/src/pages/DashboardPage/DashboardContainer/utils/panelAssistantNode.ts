@@ -13,6 +13,7 @@ import type {
 	Querybuildertypesv5QueryRangeRequestDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { toDataShape } from 'container/AIAssistant/pageContext/utils/dataShapes';
+import { toSharedSignal } from 'container/AIAssistant/pageContext/utils/signals';
 import { toPageTime } from 'container/AIAssistant/pageContext/utils/time';
 import type {
 	CustomTimeType,
@@ -55,10 +56,7 @@ function panelUnit({ plugin }: DashboardtypesPanelSpecDTO): string | undefined {
 }
 
 function panelSignal(queries: DashboardtypesQueryDTO[]): string | undefined {
-	const signals = new Set(
-		getBuilderQueries(queries).map(({ signal }) => signal),
-	);
-	return signals.size === 1 ? [...signals][0] : undefined;
+	return toSharedSignal(getBuilderQueries(queries).map(({ signal }) => signal));
 }
 
 function toPanelDataView(

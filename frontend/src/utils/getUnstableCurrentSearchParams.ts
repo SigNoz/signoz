@@ -5,7 +5,7 @@
  * A nuqs write defaults to `shallow: true`, which means it calls
  * `history.replaceState` and stops there. `nuqs/adapters/react-router/v7` only
  * calls the router's `navigate()` when a write opts into `shallow: false`, and
- * nothing here does. A `replaceState` made behind the router's back fires no
+ * most writes don't. A `replaceState` made behind the router's back fires no
  * `popstate`, so the router's location does not move. That is nuqs working as
  * designed, not a version problem: the v5 -> v6 -> v7 migrations did not change
  * it and the adapter swap does not either.

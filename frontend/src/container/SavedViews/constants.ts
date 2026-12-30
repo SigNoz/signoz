@@ -1,7 +1,11 @@
 import { Copy, Link, PenLine, Trash2 } from '@signozhq/icons';
-import { SavedviewtypesSchemaVersionDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	SavedviewtypesSchemaVersionDTO,
+	SavedviewtypesSourceDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
+import { TRACE_ID_PARAM } from 'pages/TraceDetailsV3/constants';
 import {
 	buildSavedViewDeletePermission,
 	buildSavedViewUpdatePermission,
@@ -11,13 +15,24 @@ import { SavedViewRowActionConfig, SaveViewModalMode } from './types';
 
 export const SAVED_VIEW_SCHEMA_VERSION = SavedviewtypesSchemaVersionDTO.v2;
 
-// What selecting a view writes to the url, so clearing it removes exactly these.
+// What selecting a view writes to the url besides its query, so clearing it
+// removes exactly these.
 export const SAVED_VIEW_URL_PARAMS = [
 	QueryParams.viewKey,
 	QueryParams.viewName,
-	QueryParams.compositeQuery,
 	QueryParams.panelTypes,
 ];
+
+// A url with one of these opens a row (a link someone shared), so the explorer keeps it
+// instead of restoring the last used view.
+export const ROW_LINK_PARAMS: Record<SavedviewtypesSourceDTO, string[]> = {
+	[SavedviewtypesSourceDTO.traces]: [TRACE_ID_PARAM],
+	[SavedviewtypesSourceDTO.logs]: [],
+	[SavedviewtypesSourceDTO.metrics]: [],
+	[SavedviewtypesSourceDTO.meter]: [],
+	[SavedviewtypesSourceDTO.ai_observability]: [],
+	[SavedviewtypesSourceDTO.audit]: [],
+};
 
 export const SOURCEPAGE_VS_ROUTES: {
 	[key: string]: Partial<(typeof ROUTES)[keyof typeof ROUTES]>;

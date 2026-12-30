@@ -26,6 +26,7 @@ import { SavedViewEventKeys, SavedViewEvents } from '../events';
 import { UseSavedViewRowActionsResult } from '../types';
 import { getSavedViewPath } from '../utils/getSavedViewPath';
 import { invalidateSavedViews } from '../utils/invalidateSavedViews';
+import { useActiveSavedView } from './useActiveSavedView';
 import { useSavedViewLogEvent } from './useSavedViewLogEvent';
 
 function showErrorToast(error: unknown, fallback: string): void {
@@ -46,6 +47,7 @@ export function useSavedViewRowActions(
 	const timeSearch = useTimeSearchParams();
 	const [, copyToClipboard] = useCopyToClipboard();
 	const logSavedViewEvent = useSavedViewLogEvent(source);
+	const { view: activeView, hasUnsavedChanges } = useActiveSavedView(source);
 	// The update replaces the whole spec, so it starts from the stored view, not
 	// the list row, which can be stale. Without read on the view, the list row is
 	// the only copy there is.
@@ -87,12 +89,24 @@ export function useSavedViewRowActions(
 			copyToClipboard(
 				getAbsoluteUrl(getSavedViewPath(pathname, view, timeSearch)),
 			);
-			toast.success('Link copied', { position: SAVED_VIEW_TOAST_POSITION });
+			const options = { position: SAVED_VIEW_TOAST_POSITION };
+			if (hasUnsavedChanges && view.id === activeView?.id) {
+				toast.warning('Link copied without your unsaved changes', options);
+			} else {
+				toast.success('Link copied', options);
+			}
 			logSavedViewEvent(SavedViewEvents.LinkCopied, {
 				[SavedViewEventKeys.ViewId]: view.id,
 			});
 		},
-		[pathname, timeSearch, copyToClipboard, logSavedViewEvent],
+		[
+			pathname,
+			timeSearch,
+			copyToClipboard,
+			logSavedViewEvent,
+			hasUnsavedChanges,
+			activeView?.id,
+		],
 	);
 
 	const copyViewId = useCallback(

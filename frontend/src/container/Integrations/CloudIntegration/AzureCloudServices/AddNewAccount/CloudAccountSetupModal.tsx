@@ -40,9 +40,11 @@ function CloudAccountSetupModal({
 		checkConnectionAgain,
 	} = useIntegrationModal({ onClose });
 
-	const { isConfirmOpen, setIsConfirmOpen, requestClose } = useCloseSetupConfirm(
-		{ shouldConfirm: Boolean(connectionCommand), onClose: handleClose },
-	);
+	const { isConfirmOpen, setIsConfirmOpen, requestClose, handleDrawerClose } =
+		useCloseSetupConfirm({
+			shouldConfirm: Boolean(connectionCommand),
+			onClose: handleClose,
+		});
 
 	const [isHowItWorksOpen, setIsHowItWorksOpen] = useState(true);
 
@@ -120,7 +122,7 @@ function CloudAccountSetupModal({
 				type="task"
 				stack="overlay"
 				open
-				onClose={requestClose}
+				onClose={handleDrawerClose}
 				title="Add Azure Account"
 				width="wide"
 				footerSuffix={footerActions}
