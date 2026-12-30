@@ -8,7 +8,11 @@ import type {
 	MessageActionDTO,
 	MessageSummaryV2DTOBlocksAnyOfItem,
 } from '@signozhq/noz-client';
-import { RetryActionDTO } from '@signozhq/noz-client';
+import {
+	CompactionStatusDTO,
+	ExecutionStateDTO,
+	RetryActionDTO,
+} from '@signozhq/noz-client';
 
 import {
 	approveExecution,
@@ -278,6 +282,7 @@ function resetStreamingState(
 		pendingApproval: null,
 		pendingClarification: null,
 		startedAt: Date.now(),
+		isCompacting: false,
 	};
 }
 
@@ -439,6 +444,9 @@ async function runStreamingLoop(
 					const st = s.streams[conversationId];
 					if (st) {
 						st.streamingStatus = event.state;
+						st.isCompacting = event.compaction
+							? event.compaction === CompactionStatusDTO.started
+							: st.isCompacting && event.state === ExecutionStateDTO.running;
 					}
 				});
 			} else if (event.type === 'message') {
@@ -529,6 +537,7 @@ async function runStreamingLoop(
 						st.pendingApproval = event;
 						st.streamingStatus = 'awaiting_approval';
 						st.isStreaming = false;
+						st.isCompacting = false;
 					}
 				});
 				break;
@@ -543,6 +552,7 @@ async function runStreamingLoop(
 						st.pendingClarification = event;
 						st.streamingStatus = 'awaiting_clarification';
 						st.isStreaming = false;
+						st.isCompacting = false;
 					}
 				});
 				break;
@@ -1134,6 +1144,7 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 								pendingApproval: detail.pendingApproval ?? null,
 								pendingClarification: detail.pendingClarification ?? null,
 								startedAt: null,
+								isCompacting: false,
 							};
 						}
 						setThreadLoading(s, threadId, false);
