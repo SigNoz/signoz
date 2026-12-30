@@ -25,6 +25,13 @@ function createUPlotInstance(): uPlot {
 	} as unknown as uPlot;
 }
 
+function createUPlotWithAxes(scaleKeys: string[]): uPlot {
+	return Object.assign(
+		new uPlot({ width: 600, height: 300, series: [] }, [[]]),
+		{ axes: scaleKeys.map((scale) => ({ scale })) },
+	);
+}
+
 describe('Tooltip utils', () => {
 	describe('resolveSeriesColor', () => {
 		it('returns string stroke when provided', () => {
@@ -308,16 +315,13 @@ describe('Tooltip utils', () => {
 				{ label: 'B', show: true, scale: 'y:lat' },
 				{ label: 'C', show: true, scale: 'y' },
 			];
-			const uPlotInstance: Partial<uPlot> = {
-				axes: [{ scale: 'x' }, { scale: 'y' }, { scale: 'y:lat' }],
-			};
 
 			const result = buildTooltipContent({
 				data,
 				series,
 				dataIndexes: [null, 0, 0, 0],
 				activeSeriesIndex: null,
-				uPlotInstance: uPlotInstance as uPlot,
+				uPlotInstance: createUPlotWithAxes(['x', 'y', 'y:lat']),
 				yAxisUnit: '',
 				scaleFormats: {
 					y: { unit: 'reqps' },
@@ -349,16 +353,13 @@ describe('Tooltip utils', () => {
 				{ label: 'A', show: true, scale: 'y:a' },
 				{ label: 'B', show: true, scale: 'y:b' },
 			];
-			const uPlotInstance: Partial<uPlot> = {
-				axes: [{ scale: 'x' }, { scale: 'y:a' }, { scale: 'y:b' }],
-			};
 
 			const result = buildTooltipContent({
 				data: [[0], [10], [20]],
 				series,
 				dataIndexes: [null, 0, 0],
 				activeSeriesIndex: null,
-				uPlotInstance: uPlotInstance as uPlot,
+				uPlotInstance: createUPlotWithAxes(['x', 'y:a', 'y:b']),
 				yAxisUnit: '',
 				scaleFormats: { y: {}, 'y:a': { unit: 's' }, 'y:b': { unit: 's' } },
 			});
@@ -375,16 +376,13 @@ describe('Tooltip utils', () => {
 				{ label: 'A', show: true, scale: 'y' },
 				{ label: 'B', show: true, scale: 'y:lat' },
 			];
-			const uPlotInstance: Partial<uPlot> = {
-				axes: [{ scale: 'x' }, { scale: 'y' }, { scale: 'y:lat' }],
-			};
 
 			const result = buildTooltipContent({
 				data: [[0], [10], [20]],
 				series,
 				dataIndexes: [null, 0, null],
 				activeSeriesIndex: null,
-				uPlotInstance: uPlotInstance as uPlot,
+				uPlotInstance: createUPlotWithAxes(['x', 'y', 'y:lat']),
 				yAxisUnit: '',
 				scaleFormats: { y: { unit: 'reqps' }, 'y:lat': { title: 'Latency' } },
 				syncedSeriesIndexes: [1, 2],

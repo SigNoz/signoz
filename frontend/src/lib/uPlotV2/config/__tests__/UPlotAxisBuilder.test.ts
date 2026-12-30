@@ -1,6 +1,6 @@
 import { getToolTipValue } from 'components/Graph/yAxisConfig';
 import { uPlotXAxisValuesFormat } from 'lib/uPlotLib/utils/constants';
-import type uPlot from 'uplot';
+import uPlot from 'uplot';
 
 import type { AxisProps } from '../types';
 import { UPlotAxisBuilder } from '../UPlotAxisBuilder';
@@ -463,9 +463,15 @@ describe('UPlotAxisBuilder out-of-range splits', () => {
 		const config = new UPlotAxisBuilder(
 			createAxisProps({ scaleKey: 'y:lat', yAxisUnit: 'ms' }),
 		).getConfig();
-		const plot: Partial<uPlot> = { scales: { 'y:lat': { min: 0, max: 100 } } };
+		const plot = Object.assign(
+			new uPlot({ width: 600, height: 300, series: [] }, [[]]),
+			{ scales: { 'y:lat': { min: 0, max: 100 } } },
+		);
+		if (typeof config.values !== 'function') {
+			throw new Error('expected a values formatter');
+		}
 
-		(config.values as (u: uPlot, t: number[]) => string[])(plot as uPlot, [50]);
+		config.values(plot, [50], 1, 0, 0);
 
 		expect(getToolTipValue).toHaveBeenCalledWith('50', 'ms', undefined);
 		expect(typeof config.size).toBe('function');
