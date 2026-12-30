@@ -2,6 +2,7 @@ import { renderHook } from '@testing-library/react';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
+import type { UrlParts } from 'lib/urlParams/types';
 
 import { useActiveLog } from '../useActiveLog';
 
@@ -14,9 +15,11 @@ jest.mock('hooks/queryBuilder/useQueryBuilder', () => ({
 	}),
 }));
 
-jest.mock('hooks/useUrlQuery', () => ({
-	__esModule: true,
-	default: (): URLSearchParams => new URLSearchParams(),
+jest.mock('lib/urlParams/useUrlParts', () => ({
+	useUrlParts: (): UrlParts => ({
+		query: new URLSearchParams(),
+		fragment: new URLSearchParams(),
+	}),
 }));
 
 describe('useActiveLog', () => {

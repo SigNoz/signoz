@@ -7,12 +7,13 @@ import {
 	CustomTimeType,
 	Time,
 } from 'container/TopNav/DateTimeSelectionV2/types';
-import useUrlQuery from 'hooks/useUrlQuery';
 import GetMinMax from 'lib/getMinMax';
 import getTimeString from 'lib/getTimeString';
 import { navigate } from 'lib/router/navigation';
 import { UpdateTimeInterval } from 'store/actions';
 import { getTimeRange } from 'utils/getTimeRange';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 interface UseTimeSeriesTimeManagementProps {
 	globalSelectedTime: Time | CustomTimeType;
@@ -32,7 +33,6 @@ export function useTimeSeriesTimeManagement({
 	minTime,
 }: UseTimeSeriesTimeManagementProps): UseTimeSeriesTimeManagementResult {
 	const dispatch = useDispatch();
-	const urlQuery = useUrlQuery();
 	const location = useAppLocation();
 
 	const [minTimeScale, setMinTimeScale] = useState<number>();
@@ -58,13 +58,14 @@ export function useTimeSeriesTimeManagement({
 				endTimestamp,
 			]);
 
-			urlQuery.set(QueryParams.startTime, minTime.toString());
-			urlQuery.set(QueryParams.endTime, maxTime.toString());
-			urlQuery.delete(QueryParams.relativeTime);
-			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+			const url = getUnstableCurrentUrl();
+			url.query.set(QueryParams.startTime, minTime.toString());
+			url.query.set(QueryParams.endTime, maxTime.toString());
+			url.query.delete(QueryParams.relativeTime);
+			const generatedUrl = buildUrl(location.pathname, url);
 			navigate(generatedUrl);
 		},
-		[dispatch, location.pathname, urlQuery],
+		[dispatch, location.pathname],
 	);
 
 	const handleBackNavigation = useCallback((): void => {

@@ -17,6 +17,7 @@ import { fireEvent, render, screen, userEvent } from 'tests/test-utils';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { EQueryType } from 'types/common/dashboard';
 import { DataSource } from 'types/common/queryBuilder';
+import { readUrl } from 'lib/urlParams/url';
 
 import CreateAlertRule from '../index';
 
@@ -63,6 +64,11 @@ const mockDeleteUrlQuery = jest.fn();
 
 const CREATE_ALERT_V2_TEXT = 'Create Alert V2';
 const AI_TRACES_ALERT_PARAMS = `ruleType=threshold_rule&alertType=${AlertTypes.AI_TRACES_BASED_ALERT}`;
+
+function navigatedParam(key: string): string | null {
+	const [to] = mockSafeNavigate.mock.calls.at(-1) ?? [];
+	return readUrl(new URL(to, 'http://localhost')).query.get(key);
+}
 
 describe('CreateAlertRule', () => {
 	beforeEach(() => {
@@ -189,12 +195,8 @@ describe('CreateAlertRule', () => {
 			render(<CreateAlertRule />);
 			fireEvent.click(screen.getByText('metric_based_alert'));
 
-			expect(mockSetUrlQuery).toHaveBeenCalledWith(
-				QueryParams.ruleType,
-				'threshold_rule',
-			);
-			expect(mockSetUrlQuery).toHaveBeenCalledWith(
-				QueryParams.alertType,
+			expect(navigatedParam(QueryParams.ruleType)).toBe('threshold_rule');
+			expect(navigatedParam(QueryParams.alertType)).toBe(
 				AlertTypes.METRICS_BASED_ALERT,
 			);
 			expect(mockSafeNavigate).toHaveBeenCalled();
@@ -204,12 +206,8 @@ describe('CreateAlertRule', () => {
 			render(<CreateAlertRule />);
 			fireEvent.click(screen.getByText('log_based_alert'));
 
-			expect(mockSetUrlQuery).toHaveBeenCalledWith(
-				QueryParams.ruleType,
-				'threshold_rule',
-			);
-			expect(mockSetUrlQuery).toHaveBeenCalledWith(
-				QueryParams.alertType,
+			expect(navigatedParam(QueryParams.ruleType)).toBe('threshold_rule');
+			expect(navigatedParam(QueryParams.alertType)).toBe(
 				AlertTypes.LOGS_BASED_ALERT,
 			);
 			expect(mockSafeNavigate).toHaveBeenCalled();
@@ -219,12 +217,8 @@ describe('CreateAlertRule', () => {
 			render(<CreateAlertRule />);
 			fireEvent.click(screen.getByText('traces_based_alert'));
 
-			expect(mockSetUrlQuery).toHaveBeenCalledWith(
-				QueryParams.ruleType,
-				'threshold_rule',
-			);
-			expect(mockSetUrlQuery).toHaveBeenCalledWith(
-				QueryParams.alertType,
+			expect(navigatedParam(QueryParams.ruleType)).toBe('threshold_rule');
+			expect(navigatedParam(QueryParams.alertType)).toBe(
 				AlertTypes.TRACES_BASED_ALERT,
 			);
 			expect(mockSafeNavigate).toHaveBeenCalled();
@@ -238,12 +232,8 @@ describe('CreateAlertRule', () => {
 				screen.getByTestId(`alert-type-card-${AlertTypes.AI_TRACES_BASED_ALERT}`),
 			);
 
-			expect(mockSetUrlQuery).toHaveBeenCalledWith(
-				QueryParams.ruleType,
-				'threshold_rule',
-			);
-			expect(mockSetUrlQuery).toHaveBeenCalledWith(
-				QueryParams.alertType,
+			expect(navigatedParam(QueryParams.ruleType)).toBe('threshold_rule');
+			expect(navigatedParam(QueryParams.alertType)).toBe(
 				AlertTypes.AI_TRACES_BASED_ALERT,
 			);
 			expect(mockSafeNavigate).toHaveBeenCalledWith(
@@ -256,12 +246,8 @@ describe('CreateAlertRule', () => {
 			render(<CreateAlertRule />);
 			fireEvent.click(screen.getByText('exceptions_based_alert'));
 
-			expect(mockSetUrlQuery).toHaveBeenCalledWith(
-				QueryParams.ruleType,
-				'threshold_rule',
-			);
-			expect(mockSetUrlQuery).toHaveBeenCalledWith(
-				QueryParams.alertType,
+			expect(navigatedParam(QueryParams.ruleType)).toBe('threshold_rule');
+			expect(navigatedParam(QueryParams.alertType)).toBe(
 				AlertTypes.EXCEPTIONS_BASED_ALERT,
 			);
 			expect(mockSafeNavigate).toHaveBeenCalled();
@@ -276,12 +262,8 @@ describe('CreateAlertRule', () => {
 			render(<CreateAlertRule />);
 			fireEvent.click(screen.getByText('anomaly_based_alert'));
 
-			expect(mockSetUrlQuery).toHaveBeenCalledWith(
-				QueryParams.ruleType,
-				'anomaly_rule',
-			);
-			expect(mockSetUrlQuery).toHaveBeenCalledWith(
-				QueryParams.alertType,
+			expect(navigatedParam(QueryParams.ruleType)).toBe('anomaly_rule');
+			expect(navigatedParam(QueryParams.alertType)).toBe(
 				AlertTypes.METRICS_BASED_ALERT,
 			);
 			expect(mockSafeNavigate).toHaveBeenCalled();

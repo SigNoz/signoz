@@ -1,64 +1,49 @@
 import { jsonAdapter } from 'lib/compositeQuery/adapters/json';
-import { COMPOSITE_QUERY_KEY } from 'lib/compositeQuery/constants';
 import type {
 	CompositeQueryAdapter,
 	SerializedQuery,
 } from 'lib/compositeQuery/types';
+import type { UrlParts } from 'lib/urlParams/types';
 
 // The first adapter writes; the first one that matches reads.
 const ADAPTERS: CompositeQueryAdapter[] = [jsonAdapter];
 
-function adapterFor(
-	params: URLSearchParams,
-): CompositeQueryAdapter | undefined {
-	return ADAPTERS.find((adapter) => adapter.matches(params));
+function adapterFor(url: UrlParts): CompositeQueryAdapter | undefined {
+	return ADAPTERS.find((adapter) => adapter.matches(url));
 }
 
-export function serialize(query: SerializedQuery): URLSearchParams {
+/** The query alone in a URL. To add it to other params use `applySerializedParams`. */
+export function serialize(query: SerializedQuery): UrlParts {
 	return ADAPTERS[0].encode(query);
 }
 
 /**
- * Reads the query from the URL params, or null when it is missing or invalid.
+ * Reads the query from the URL, or null when it is missing or invalid.
  *
  * Returns it exactly as it was written: a link can leave out blocks or carry
  * legacy fields. To load it in the query builder use `useGetCompositeQueryParam`,
  * which repairs both.
  */
-export function deserialize(params: URLSearchParams): SerializedQuery | null {
-	return adapterFor(params)?.decode(params) ?? null;
+export function deserialize(url: UrlParts): SerializedQuery | null {
+	return adapterFor(url)?.decode(url) ?? null;
 }
 
-/** Whether the params hold a query, even one that cannot be decoded. */
-export function hasSerializedQuery(params: URLSearchParams): boolean {
-	return adapterFor(params) !== undefined;
+/** Whether the URL holds a query, even one that cannot be decoded. */
+export function hasSerializedQuery(url: UrlParts): boolean {
+	return adapterFor(url) !== undefined;
 }
 
 /** Replaces the query in `target`, keeping every other param. */
 export function applySerializedParams(
-	source: URLSearchParams,
-	target: URLSearchParams,
+	source: UrlParts,
+	target: UrlParts,
 ): void {
 	clearSerializedParams(target);
-	source.forEach((value, key) => target.set(key, value));
+	source.query.forEach((value, key) => target.query.set(key, value));
+	source.fragment.forEach((value, key) => target.fragment.set(key, value));
 }
 
-/**
- * Removes every param the serialized query uses. Encoding the query again finds
- * them, since an adapter can spread a query over keys that depend on its content.
- */
-export function clearSerializedParams(target: URLSearchParams): void {
-	const adapter = adapterFor(target);
-	const query = adapter?.decode(target);
-	if (adapter && query) {
-		adapter.encode(query).forEach((_value, key) => target.delete(key));
-	}
-	target.delete(COMPOSITE_QUERY_KEY);
-}
-
-/** `serialize` as a plain record, for callers that build a params object. */
-export function serializeToParams(
-	query: SerializedQuery,
-): Record<string, string> {
-	return Object.fromEntries(serialize(query));
+/** Removes the query, whichever adapter wrote it. */
+export function clearSerializedParams(target: UrlParts): void {
+	ADAPTERS.forEach((adapter) => adapter.clear(target));
 }

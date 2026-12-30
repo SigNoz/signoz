@@ -4,6 +4,8 @@ import { QueryParams } from 'constants/query';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { encode } from 'js-base64';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import { ResourceContext } from './context';
 import {
@@ -60,7 +62,10 @@ function ResourceProvider({ children }: Props): JSX.Element {
 				QueryParams.resourceAttributes,
 				encode(JSON.stringify(queries)),
 			);
-			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
+			const generatedUrl = buildUrl(pathname, {
+				query: urlQuery,
+				fragment: getUnstableCurrentUrl().fragment,
+			});
 			safeNavigate(generatedUrl);
 			setQueries(queries);
 		},

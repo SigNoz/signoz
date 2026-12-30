@@ -25,19 +25,33 @@ Both take the same options. Writes made together reach the URL together.
 ## Build a link
 
 ```ts
-import { buildUrl, readUrl } from 'lib/urlParams/url';
+import { buildUrl, emptyUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
-const url = readUrl(location);
+// The page the user is on, with one param changed
+const url = getUnstableCurrentUrl();
 url.query.set('page', '1');
-url.fragment.delete('zoom');
-safeNavigate(buildUrl(location.pathname, url));
+safeNavigate(buildUrl(pathname, url));
+
+// Another page, with nothing carried over
+const link = emptyUrl();
+link.fragment.set('zoom', '2');
+safeNavigate(buildUrl(ROUTES.LOGS_EXPLORER, link));
 ```
 
-Never build the URL of the current page by hand. `${pathname}?${params}` has no fragment, so it drops every param kept there.
+To read params while rendering, use `useUrlParts`.
+
+Never build the URL of the current page by hand. `${pathname}?${params}` and `navigate({ search })` have no fragment, so they drop every param kept there.
+
+## The query builder's query
+
+`lib/compositeQuery/serializer` works on both parts of the URL, and its adapter picks the part. Use `serialize`, `applySerializedParams` and `deserialize`, and never look for the `compositeQuery` key yourself.
+
+`serialize` returns both parts, not a string. TypeScript accepts `` `${serialize(query)}` `` and it prints `[object Object]`, so pass the result to `buildUrl`.
 
 ## Move a param to the fragment
 
-1. Find every place that rebuilds the URL of a page that has the param, and use `readUrl` and `buildUrl` there.
+1. Find every place that rebuilds the URL of a page that has the param, and use `getUnstableCurrentUrl` and `buildUrl` there.
 2. Write the param with `useFragmentState`, or `url.fragment` in a link.
 3. Keep reading it from the query when the fragment doesn't have it. Saved links, alert emails and bookmarks still hold the old form.
 4. Remove the old form on the first write, so a URL never holds two values.

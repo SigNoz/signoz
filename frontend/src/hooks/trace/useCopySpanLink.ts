@@ -3,7 +3,8 @@ import { useAppLocation } from 'lib/router/useAppLocation';
 import { useCopyToClipboard } from 'react-use';
 import { toast } from '@signozhq/ui/toast';
 import { getAbsoluteUrl } from 'utils/basePath';
-import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 // Accepts both V2 (spanId) and V3 (span_id) span shapes
 // TODO: Remove V2 (spanId) support when phasing out V2
@@ -27,15 +28,15 @@ export const useCopySpanLink = (
 			event.preventDefault();
 			event.stopPropagation();
 
-			const params = getUnstableCurrentSearchParams();
-			params.delete('spanId');
+			const url = getUnstableCurrentUrl();
+			url.query.delete('spanId');
 
 			const id = span.span_id || span.spanId;
 			if (id) {
-				params.set('spanId', id);
+				url.query.set('spanId', id);
 			}
 
-			const link = getAbsoluteUrl(`${pathname}?${params.toString()}`);
+			const link = getAbsoluteUrl(buildUrl(pathname, url));
 
 			setCopy(link);
 			toast.success('Copied to clipboard', {

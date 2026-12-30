@@ -1,5 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { PANEL_TYPES } from 'constants/queryBuilder';
+import { deserialize } from 'lib/compositeQuery/serializer';
+import { readUrl } from 'lib/urlParams/url';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { useGetExportToDashboardLink } from '../useGetExportToDashboardLink';
@@ -18,8 +20,9 @@ describe('useGetExportToDashboardLink', () => {
 		const link = result.current(params);
 
 		expect(link?.startsWith('/dashboard/dash-1/panel/new?')).toBe(true);
-		expect(link).toContain('panelKind=signoz%2FTimeSeriesPanel');
+		const url = readUrl(new URL(link ?? '', 'http://localhost'));
+		expect(url.query.get('panelKind')).toBe('signoz/TimeSeriesPanel');
 		expect(link).not.toContain('widgetId');
-		expect(link).toContain('compositeQuery=');
+		expect(deserialize(url)).toStrictEqual(query);
 	});
 });

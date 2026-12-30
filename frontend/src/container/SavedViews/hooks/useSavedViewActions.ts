@@ -27,7 +27,8 @@ import {
 	isPreferenceSourcePage,
 } from 'providers/preferences/utils';
 import { toAPIError } from 'utils/errorUtils';
-import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import {
 	SAVED_VIEW_SCHEMA_VERSION,
@@ -132,10 +133,10 @@ export function useSavedViewActions(
 	const resetView = useCallback((): void => {
 		clearLastUsedView();
 
-		const params = getUnstableCurrentSearchParams();
-		SAVED_VIEW_URL_PARAMS.forEach((param) => params.delete(param));
-		clearSerializedParams(params);
-		safeNavigate(`${pathname}?${params.toString()}`);
+		const url = getUnstableCurrentUrl();
+		SAVED_VIEW_URL_PARAMS.forEach((param) => url.query.delete(param));
+		clearSerializedParams(url);
+		safeNavigate(buildUrl(pathname, url));
 	}, [clearLastUsedView, pathname, safeNavigate]);
 
 	const clearView = useCallback((): void => {

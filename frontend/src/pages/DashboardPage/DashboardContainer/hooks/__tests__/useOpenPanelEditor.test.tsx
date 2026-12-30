@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { deserialize } from 'lib/compositeQuery/serializer';
+import { readUrl } from 'lib/urlParams/url';
 import { NANO_SECOND_MULTIPLIER } from 'store/globalTime';
 import { EQueryType } from 'types/common/dashboard';
 
@@ -109,7 +110,7 @@ describe('useOpenPanelEditor', () => {
 		result.current('panel-9', { panel });
 
 		const [url] = mockSafeNavigate.mock.calls[0];
-		const parsed = deserialize(new URLSearchParams(url.split('?')[1]));
+		const parsed = deserialize(readUrl(new URL(url, 'http://localhost')));
 		expect(parsed?.queryType).toBe(EQueryType.PROM);
 		expect(parsed?.promql?.[0].query).toBe('up{job="alpha"}');
 	});

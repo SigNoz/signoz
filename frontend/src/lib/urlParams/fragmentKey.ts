@@ -7,14 +7,14 @@ export function toFragmentKey(key: string): string {
 	return `${FRAGMENT_PREFIX}${key}`;
 }
 
-/** nuqs keeps one flat list of params, so fragment ones carry a prefix in it. */
-export function toNuqsParams({ query, fragment }: UrlParts): URLSearchParams {
+/** One list with every param; the fragment ones carry a prefix. */
+export function toFlatParams({ query, fragment }: UrlParts): URLSearchParams {
 	const params = new URLSearchParams(query);
 	fragment.forEach((value, key) => params.append(toFragmentKey(key), value));
 	return params;
 }
 
-export function fromNuqsParams(params: URLSearchParams): UrlParts {
+export function fromFlatParams(params: URLSearchParams): UrlParts {
 	const query = new URLSearchParams();
 	const fragment = new URLSearchParams();
 	params.forEach((value, key) => {

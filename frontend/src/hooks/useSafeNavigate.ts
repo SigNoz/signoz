@@ -17,6 +17,7 @@ interface NavigateOptions {
 interface SafeNavigateParams {
 	pathname?: string;
 	search?: string;
+	hash?: string;
 }
 
 interface UseSafeNavigateProps {
@@ -57,7 +58,7 @@ export const useSafeNavigate = (
 				targetUrl = new URL(to, base);
 			} else {
 				targetUrl = new URL(
-					`${to.pathname || location.pathname}${to.search || ''}`,
+					`${to.pathname || location.pathname}${to.search || ''}${to.hash || ''}`,
 					base,
 				);
 			}
@@ -68,7 +69,7 @@ export const useSafeNavigate = (
 				const targetPath =
 					typeof to === 'string'
 						? to
-						: `${to.pathname || location.pathname}${to.search || ''}`;
+						: `${to.pathname || location.pathname}${to.search || ''}${to.hash || ''}`;
 				window.open(withBasePath(targetPath), '_blank');
 				return;
 			}
@@ -94,6 +95,7 @@ export const useSafeNavigate = (
 					{
 						pathname: to.pathname || location.pathname,
 						search: to.search,
+						hash: to.hash,
 					},
 					navigationOptions,
 				);

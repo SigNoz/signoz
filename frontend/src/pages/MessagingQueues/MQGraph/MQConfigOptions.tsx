@@ -12,8 +12,10 @@ import type { AppLocation } from 'lib/router/types';
 import useDebouncedFn from 'hooks/useDebouncedFunction';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { Check, Share2 } from '@signozhq/icons';
+import { buildUrl } from 'lib/urlParams/url';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { DataSource } from 'types/common/queryBuilder';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import './MQConfigOptions.styles.scss';
 
@@ -66,7 +68,10 @@ function setQueryParamsForConfigOptions(
 	queryParams: QueryParams,
 ): void {
 	urlQuery.set(queryParams, value.join(','));
-	const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+	const generatedUrl = buildUrl(location.pathname, {
+		query: urlQuery,
+		fragment: getUnstableCurrentUrl().fragment,
+	});
 	navigate(generatedUrl, { replace: true });
 }
 
@@ -84,7 +89,10 @@ function MessagingQueuesConfigOptions(): JSX.Element {
 
 	const resetTabularConfigDetailsOnChange = (): void => {
 		urlQuery.delete(QueryParams.selectedTimelineQuery);
-		const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+		const generatedUrl = buildUrl(location.pathname, {
+			query: urlQuery,
+			fragment: getUnstableCurrentUrl().fragment,
+		});
 		navigate(generatedUrl, { replace: true });
 	};
 

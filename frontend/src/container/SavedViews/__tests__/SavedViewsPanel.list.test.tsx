@@ -13,6 +13,7 @@ import {
 	within,
 } from 'tests/test-utils';
 import { DataSource } from 'types/common/queryBuilder';
+import { readUrl } from 'lib/urlParams/url';
 
 import SavedViewsPanel from '../SavedViewsPanel';
 import { mockSavedViewsApi } from './savedViewsApiMock';
@@ -107,9 +108,7 @@ describe('SavedViewsPanel list', () => {
 			),
 		);
 		// A url without them shows the list tab with the previous query.
-		expect(hasSerializedQuery(new URLSearchParams(history.location.search))).toBe(
-			true,
-		);
+		expect(hasSerializedQuery(readUrl(history.location))).toBe(true);
 		expect(urlParam(history, QueryParams.panelTypes)).toBe(
 			JSON.stringify(alsoMine.spec.panelType),
 		);
@@ -139,7 +138,7 @@ describe('SavedViewsPanel list', () => {
 			JSON.stringify(alsoMine.id),
 		);
 		expect(url.searchParams.has(QueryParams.panelTypes)).toBe(false);
-		expect(hasSerializedQuery(url.searchParams)).toBe(false);
+		expect(hasSerializedQuery(readUrl(url))).toBe(false);
 		expect(url.searchParams.get(QueryParams.relativeTime)).toBe('1h');
 	});
 

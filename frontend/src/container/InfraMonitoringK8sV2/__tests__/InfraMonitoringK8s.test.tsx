@@ -15,6 +15,7 @@ import { TestRouter } from 'tests/router';
 import { userEvent } from 'tests/test-utils';
 import { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource } from 'types/common/queryBuilder';
+import { readUrl } from 'lib/urlParams/url';
 
 import { K8sCategories } from '../constants';
 import InfraMonitoringK8s from '../InfraMonitoringK8s';
@@ -58,7 +59,7 @@ function buildCompositeQueryParam(expression: string): string {
 function getNavigatedQueryData(): IBuilderQuery {
 	const [to] = safeNavigateMock.mock.calls.at(-1) ?? [];
 	const url = typeof to === 'string' ? to : (to?.search ?? '');
-	const query = deserialize(new URL(url, 'http://localhost').searchParams);
+	const query = deserialize(readUrl(new URL(url, 'http://localhost')));
 	if (!query?.builder) {
 		throw new Error(`no query in ${url}`);
 	}

@@ -7,18 +7,18 @@ import { toast } from '@signozhq/ui/toast';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
-import useUrlQuery from 'hooks/useUrlQuery';
 import useUrlQueryData from 'hooks/useUrlQueryData';
 import { AppState } from 'store/reducers';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import { getAbsoluteUrl } from 'utils/basePath';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import { HIGHLIGHTED_DELAY } from './configs';
 import { UseCopyLogLink } from './types';
 
 export const useCopyLogLink = (logId?: string): UseCopyLogLink => {
-	const urlQuery = useUrlQuery();
-	const { pathname, search } = useAppLocation();
+	const { pathname } = useAppLocation();
 	const [, setCopy] = useCopyToClipboard();
 
 	const { safeNavigate } = useSafeNavigate();
@@ -49,28 +49,28 @@ export const useCopyLogLink = (logId?: string): UseCopyLogLink => {
 			event?.preventDefault();
 			event?.stopPropagation();
 
-			urlQuery.delete(QueryParams.activeLogId);
-			urlQuery.delete(QueryParams.relativeTime);
+			const url = getUnstableCurrentUrl();
+			url.query.delete(QueryParams.activeLogId);
+			url.query.delete(QueryParams.relativeTime);
 
-			urlQuery.set(QueryParams.activeLogId, `"${logId}"`);
-			urlQuery.set(QueryParams.startTime, minTime?.toString() || '');
-			urlQuery.set(QueryParams.endTime, maxTime?.toString() || '');
+			url.query.set(QueryParams.activeLogId, `"${logId}"`);
+			url.query.set(QueryParams.startTime, minTime?.toString() || '');
+			url.query.set(QueryParams.endTime, maxTime?.toString() || '');
 
-			const link = getAbsoluteUrl(`${pathname}?${urlQuery.toString()}`);
+			const link = getAbsoluteUrl(buildUrl(pathname, url));
 
 			setCopy(link);
 
 			toast.success('Copied to clipboard', { position: 'bottom-right' });
 		},
-		[logId, urlQuery, minTime, maxTime, pathname, setCopy],
+		[logId, minTime, maxTime, pathname, setCopy],
 	);
 
 	const onClearActiveLog = useCallback(() => {
-		const currentUrlQuery = new URLSearchParams(search);
-		currentUrlQuery.delete(QueryParams.activeLogId);
-		const newUrl = `${pathname}?${currentUrlQuery.toString()}`;
-		safeNavigate(newUrl);
-	}, [pathname, search, safeNavigate]);
+		const url = getUnstableCurrentUrl();
+		url.query.delete(QueryParams.activeLogId);
+		safeNavigate(buildUrl(pathname, url));
+	}, [pathname, safeNavigate]);
 
 	useEffect(() => {
 		if (!isActiveLog) {

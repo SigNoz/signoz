@@ -12,7 +12,9 @@ import { Card } from 'container/WidgetCard/styles';
 import { getWidgetQueryBuilder } from 'container/MetricsApplication/MetricsApplication.factory';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import useUrlQuery from 'hooks/useUrlQuery';
+import { buildUrl } from 'lib/urlParams/url';
 import { UpdateTimeInterval } from 'store/actions';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import {
 	getFiltersFromConfigOptions,
@@ -60,7 +62,10 @@ function MessagingQueuesGraph(): JSX.Element {
 
 			urlQuery.set(QueryParams.startTime, startTimestamp.toString());
 			urlQuery.set(QueryParams.endTime, endTimestamp.toString());
-			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
+			const generatedUrl = buildUrl(pathname, {
+				query: urlQuery,
+				fragment: getUnstableCurrentUrl().fragment,
+			});
 			navigate(generatedUrl);
 
 			if (startTimestamp !== endTimestamp) {

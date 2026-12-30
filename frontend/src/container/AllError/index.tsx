@@ -39,12 +39,14 @@ import { AppState } from 'store/reducers';
 import { ErrorResponse, SuccessResponse } from 'types/api';
 import { Exception, PayloadProps } from 'types/api/errors/getAll';
 import { GlobalReducer } from 'types/reducer/globalTime';
+import { buildUrl, emptyUrl, readUrl } from 'lib/urlParams/url';
+import { useUrlParts } from 'lib/urlParams/useUrlParts';
 
 import { FilterDropdownExtendsProps } from './types';
 import { useExceptionsStripInfo } from './useExceptionsStripInfo';
 import {
 	extractFilterValues,
-	getCompositeQueryParams,
+	copyCompositeQuery,
 	getDefaultFilterValue,
 	getDefaultOrder,
 	getFilterString,
@@ -57,21 +59,13 @@ import {
 	urlKey,
 } from './utils';
 
-type QueryParams = {
-	order: string;
-	offset: number;
-	orderParam: string;
-	pageSize: number;
-	exceptionType?: string;
-	serviceName?: string;
-};
-
 function AllErrors(): JSX.Element {
 	const { maxTime, minTime, loading } = useSelector<AppState, GlobalReducer>(
 		(state) => state.globalTime,
 	);
 	const { pathname } = useAppLocation();
 	const params = useUrlQuery();
+	const urlParts = useUrlParts();
 	const { t } = useTranslation(['common']);
 	const {
 		updatedOrder,
@@ -80,7 +74,6 @@ function AllErrors(): JSX.Element {
 		getUpdatedPageSize,
 		getUpdatedExceptionType,
 		getUpdatedServiceName,
-		updatedCompositeQueryParams,
 	} = useMemo(
 		() => ({
 			updatedOrder: getOrder(params.get(urlKey.order)),
@@ -89,7 +82,6 @@ function AllErrors(): JSX.Element {
 			getUpdatedPageSize: getUpdatePageSize(params.get(urlKey.pageSize)),
 			getUpdatedExceptionType: getFilterString(params.get(urlKey.exceptionType)),
 			getUpdatedServiceName: getFilterString(params.get(urlKey.serviceName)),
-			updatedCompositeQueryParams: getCompositeQueryParams(params),
 		}),
 		[params],
 	);
@@ -222,23 +214,22 @@ function AllErrors(): JSX.Element {
 					filterValue || '',
 				);
 
-				const queryParams: QueryParams = {
-					order: updatedOrder,
-					offset: getUpdatedOffset,
-					orderParam: getUpdatedParams,
-					pageSize: getUpdatedPageSize,
-					...updatedCompositeQueryParams,
-				};
+				const url = emptyUrl();
+				url.query.set('order', updatedOrder);
+				url.query.set('offset', String(getUpdatedOffset));
+				url.query.set('orderParam', getUpdatedParams);
+				url.query.set('pageSize', String(getUpdatedPageSize));
+				copyCompositeQuery(urlParts, url);
 
 				if (exceptionFilterValue && exceptionFilterValue !== 'undefined') {
-					queryParams.exceptionType = exceptionFilterValue;
+					url.query.set('exceptionType', exceptionFilterValue);
 				}
 
 				if (serviceFilterValue && serviceFilterValue !== 'undefined') {
-					queryParams.serviceName = serviceFilterValue;
+					url.query.set('serviceName', serviceFilterValue);
 				}
 
-				navigate(`${pathname}?${createQueryParams(queryParams)}`, {
+				navigate(buildUrl(pathname, url), {
 					replace: true,
 				});
 				confirm();
@@ -249,7 +240,7 @@ function AllErrors(): JSX.Element {
 			getUpdatedPageSize,
 			getUpdatedParams,
 			getUpdatedServiceName,
-			updatedCompositeQueryParams,
+			urlParts,
 			pathname,
 			updatedOrder,
 		],
@@ -452,26 +443,23 @@ function AllErrors(): JSX.Element {
 			sorter: SorterResult<Exception>[] | SorterResult<Exception>,
 		) => {
 			if (!Array.isArray(sorter)) {
-				const { pageSize = 0, current = 0 } = paginations;
+				const { pageSize = 0, current: page = 0 } = paginations;
 				const { columnKey = '', order } = sorter;
 				const updatedOrder = order === 'ascend' ? 'ascending' : 'descending';
-				const params = new URLSearchParams(window.location.search);
+				const current = readUrl(window.location);
 				const { exceptionType, serviceName } = extractFilterValues(filters, {
-					serviceName: getFilterString(params.get(urlKey.serviceName)),
-					exceptionType: getFilterString(params.get(urlKey.exceptionType)),
+					serviceName: getFilterString(current.query.get(urlKey.serviceName)),
+					exceptionType: getFilterString(current.query.get(urlKey.exceptionType)),
 				});
-				navigate(
-					`${pathname}?${createQueryParams({
-						order: updatedOrder,
-						offset: (current - 1) * pageSize,
-						orderParam: columnKey,
-						pageSize,
-						exceptionType,
-						serviceName,
-						...getCompositeQueryParams(params),
-					})}`,
-					{ replace: true },
-				);
+				const url = emptyUrl();
+				url.query.set('order', updatedOrder);
+				url.query.set('offset', String((page - 1) * pageSize));
+				url.query.set('orderParam', String(columnKey));
+				url.query.set('pageSize', String(pageSize));
+				url.query.set('exceptionType', String(exceptionType));
+				url.query.set('serviceName', String(serviceName));
+				copyCompositeQuery(current, url);
+				navigate(buildUrl(pathname, url), { replace: true });
 			}
 		},
 		[pathname],

@@ -10,6 +10,7 @@ import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { deserialize } from 'lib/compositeQuery/serializer';
+import { readUrl } from 'lib/urlParams/url';
 import { fromPerses } from 'pages/DashboardPage/DashboardContainer/queryV5/persesQueryAdapters';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
@@ -125,7 +126,9 @@ function ModalBody({ panelId }: { panelId: string }): JSX.Element {
 }
 
 function SearchProbe(): JSX.Element {
-	return <div data-testid="search">{useAppLocation().search}</div>;
+	const { search, hash } = useAppLocation();
+
+	return <div data-testid="search">{`${search}${hash}`}</div>;
 }
 
 function StagedQueryProbe(): null {
@@ -237,12 +240,12 @@ describe('useViewPanel', () => {
 
 		await user.click(screen.getByTestId('open-b'));
 
-		const search = new URLSearchParams(
-			screen.getByTestId('search').textContent ?? '',
+		const url = readUrl(
+			new URL(screen.getByTestId('search').textContent ?? '', 'http://localhost'),
 		);
-		expect(search.get(QueryParams.expandedWidgetId)).toBe('B');
-		expect(panelOf(JSON.stringify(deserialize(search)))).toBe('B');
-		expect(search.get(QueryParams.graphType)).toBeNull();
+		expect(url.query.get(QueryParams.expandedWidgetId)).toBe('B');
+		expect(panelOf(JSON.stringify(deserialize(url)))).toBe('B');
+		expect(url.query.get(QueryParams.graphType)).toBeNull();
 	});
 
 	it('drops the query from the URL on close', async () => {
@@ -261,11 +264,11 @@ describe('useViewPanel', () => {
 
 		await user.click(screen.getByTestId('open-text'));
 
-		const search = new URLSearchParams(
-			screen.getByTestId('search').textContent ?? '',
+		const url = readUrl(
+			new URL(screen.getByTestId('search').textContent ?? '', 'http://localhost'),
 		);
-		expect(search.get(QueryParams.expandedWidgetId)).toBe('T');
-		expect(deserialize(search)).toBeNull();
+		expect(url.query.get(QueryParams.expandedWidgetId)).toBe('T');
+		expect(deserialize(url)).toBeNull();
 		expect(stagedIds.every((id) => id === undefined)).toBe(true);
 	});
 

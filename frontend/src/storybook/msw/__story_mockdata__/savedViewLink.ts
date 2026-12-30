@@ -21,6 +21,7 @@ import {
 } from 'constants/queryBuilder';
 import { toSavedViewSpec } from 'container/SavedViews/utils/toSavedViewSpec';
 import { clearSerializedParams } from 'lib/compositeQuery/serializer';
+import { buildUrl, readUrl } from 'lib/urlParams/url';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 export const SAVED_VIEW_LINKS = [
@@ -115,14 +116,14 @@ export const savedViewLinkRoute = (
 		return route;
 	}
 
-	const [pathname, search] = route.split('?');
-	const params = new URLSearchParams(search);
-	clearSerializedParams(params);
-	params.delete(QueryParams.panelTypes);
-	params.delete(QueryParams.selectedExplorerView);
-	params.set(QueryParams.viewKey, JSON.stringify(VIEW_ID));
+	const { pathname, search, hash } = new URL(route, 'http://localhost');
+	const url = readUrl({ search, hash });
+	clearSerializedParams(url);
+	url.query.delete(QueryParams.panelTypes);
+	url.query.delete(QueryParams.selectedExplorerView);
+	url.query.set(QueryParams.viewKey, JSON.stringify(VIEW_ID));
 
-	return `${pathname}?${params.toString()}`;
+	return buildUrl(pathname, url);
 };
 
 export const savedViewLinkHandler = (

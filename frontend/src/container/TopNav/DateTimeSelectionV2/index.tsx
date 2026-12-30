@@ -40,6 +40,8 @@ import {
 	hasSerializedQuery,
 	serialize,
 } from 'lib/compositeQuery/serializer';
+import type { UrlParts } from 'lib/urlParams/types';
+import { buildUrl } from 'lib/urlParams/url';
 import { v4 as uuid } from 'uuid';
 
 import AutoRefresh from '../AutoRefreshV2';
@@ -60,6 +62,7 @@ import {
 	TimeRange,
 } from './types';
 import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import './DateTimeSelectionV2.styles.scss';
 
@@ -283,7 +286,7 @@ function DateTimeSelection({
 		return `Refreshed ${secondsDiff} sec ago`;
 	}, [maxTime, minTime, selectedTime]);
 
-	const getUpdatedCompositeQuery = useCallback((): URLSearchParams => {
+	const getUpdatedCompositeQuery = useCallback((): UrlParts => {
 		let updatedCompositeQuery = cloneDeep(currentQuery);
 		updatedCompositeQuery.id = uuid();
 		// Remove the filters
@@ -331,19 +334,19 @@ function DateTimeSelection({
 				return;
 			}
 
-			const urlQuery = getUnstableCurrentSearchParams();
-			urlQuery.delete(QueryParams.startTime);
-			urlQuery.delete(QueryParams.endTime);
+			const url = getUnstableCurrentUrl();
+			url.query.delete(QueryParams.startTime);
+			url.query.delete(QueryParams.endTime);
 
-			urlQuery.set(QueryParams.relativeTime, value);
+			url.query.set(QueryParams.relativeTime, value);
 			// Remove Hidden Filters from URL query parameters on time change
-			urlQuery.delete(QueryParams.activeLogId);
+			url.query.delete(QueryParams.activeLogId);
 
-			if (hasSerializedQuery(urlQuery)) {
-				applySerializedParams(getUpdatedCompositeQuery(), urlQuery);
+			if (hasSerializedQuery(url)) {
+				applySerializedParams(getUpdatedCompositeQuery(), url);
 			}
 
-			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+			const generatedUrl = buildUrl(location.pathname, url);
 			safeNavigate(generatedUrl);
 
 			// // For logs explorer - time range handling is managed in useCopyLogLink.ts:52
@@ -420,19 +423,19 @@ function DateTimeSelection({
 
 				updateLocalStorageForRoutes(JSON.stringify({ startTime, endTime }));
 
-				const urlQuery = getUnstableCurrentSearchParams();
-				urlQuery.set(
+				const url = getUnstableCurrentUrl();
+				url.query.set(
 					QueryParams.startTime,
 					startTime?.toDate().getTime().toString(),
 				);
-				urlQuery.set(QueryParams.endTime, endTime?.toDate().getTime().toString());
-				urlQuery.delete(QueryParams.relativeTime);
+				url.query.set(QueryParams.endTime, endTime?.toDate().getTime().toString());
+				url.query.delete(QueryParams.relativeTime);
 
-				if (hasSerializedQuery(urlQuery)) {
-					applySerializedParams(getUpdatedCompositeQuery(), urlQuery);
+				if (hasSerializedQuery(url)) {
+					applySerializedParams(getUpdatedCompositeQuery(), url);
 				}
 
-				const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+				const generatedUrl = buildUrl(location.pathname, url);
 				safeNavigate(generatedUrl);
 			}
 		}
@@ -447,13 +450,13 @@ function DateTimeSelection({
 		updateTimeInterval(dateTimeStr);
 		updateLocalStorageForRoutes(dateTimeStr);
 
-		const urlQuery = getUnstableCurrentSearchParams();
-		urlQuery.delete(QueryParams.startTime);
-		urlQuery.delete(QueryParams.endTime);
+		const url = getUnstableCurrentUrl();
+		url.query.delete(QueryParams.startTime);
+		url.query.delete(QueryParams.endTime);
 
-		urlQuery.set(QueryParams.relativeTime, dateTimeStr);
+		url.query.set(QueryParams.relativeTime, dateTimeStr);
 
-		const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+		const generatedUrl = buildUrl(location.pathname, url);
 		safeNavigate(generatedUrl);
 
 		if (!stagedQuery) {
@@ -607,9 +610,9 @@ function DateTimeSelection({
 				currentRoute === ROUTES.ALERT_HISTORY)
 		) {
 			updateTimeInterval(defaultRelativeTime);
-			const urlQuery = getUnstableCurrentSearchParams();
-			urlQuery.set(QueryParams.relativeTime, defaultRelativeTime);
-			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+			const url = getUnstableCurrentUrl();
+			url.query.set(QueryParams.relativeTime, defaultRelativeTime);
+			const generatedUrl = buildUrl(location.pathname, url);
 			safeNavigate(generatedUrl);
 			return;
 		}
@@ -631,20 +634,20 @@ function DateTimeSelection({
 			updateTimeInterval(updatedTime, [preStartTime, preEndTime]);
 		}
 
-		const urlQuery = getUnstableCurrentSearchParams();
+		const url = getUnstableCurrentUrl();
 		if (updatedTime !== 'custom') {
-			urlQuery.delete(QueryParams.startTime);
-			urlQuery.delete(QueryParams.endTime);
-			urlQuery.set(QueryParams.relativeTime, updatedTime);
+			url.query.delete(QueryParams.startTime);
+			url.query.delete(QueryParams.endTime);
+			url.query.set(QueryParams.relativeTime, updatedTime);
 		} else {
 			const startTime = preStartTime.toString();
 			const endTime = preEndTime.toString();
 
-			urlQuery.set(QueryParams.startTime, startTime);
-			urlQuery.set(QueryParams.endTime, endTime);
-			urlQuery.delete(QueryParams.relativeTime);
+			url.query.set(QueryParams.startTime, startTime);
+			url.query.set(QueryParams.endTime, endTime);
+			url.query.delete(QueryParams.relativeTime);
 		}
-		const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+		const generatedUrl = buildUrl(location.pathname, url);
 		safeNavigate(generatedUrl);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [location.pathname, updateTimeInterval, globalTimeLoading, disableUrlSync]);

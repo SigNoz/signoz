@@ -16,6 +16,7 @@ import { Query, TagFilterItem } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource, MetricAggregateOperator } from 'types/common/queryBuilder';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import { withBasePath } from 'utils/basePath';
+import { buildUrl, emptyUrl } from 'lib/urlParams/url';
 
 export interface NavigateToExplorerProps {
 	filters: TagFilterItem[];
@@ -96,13 +97,13 @@ export function useNavigateToExplorer(): (
 				shouldResolveQuery,
 				widgetQuery,
 			} = props;
-			const urlParams = new URLSearchParams();
+			const url = emptyUrl();
 			if (startTime && endTime) {
-				urlParams.set(QueryParams.startTime, startTime.toString());
-				urlParams.set(QueryParams.endTime, endTime.toString());
+				url.query.set(QueryParams.startTime, startTime.toString());
+				url.query.set(QueryParams.endTime, endTime.toString());
 			} else {
-				urlParams.set(QueryParams.startTime, (minTime / 1000000).toString());
-				urlParams.set(QueryParams.endTime, (maxTime / 1000000).toString());
+				url.query.set(QueryParams.startTime, (minTime / 1000000).toString());
+				url.query.set(QueryParams.endTime, (maxTime / 1000000).toString());
 			}
 
 			let preparedQuery = prepareQuery(filters, dataSource, widgetQuery);
@@ -125,13 +126,13 @@ export function useNavigateToExplorer(): (
 					});
 			}
 
-			applySerializedParams(serialize(preparedQuery), urlParams);
+			applySerializedParams(serialize(preparedQuery), url);
 
 			const basePath =
 				dataSource === DataSource.TRACES
 					? ROUTES.TRACES_EXPLORER
 					: ROUTES.LOGS_EXPLORER;
-			const newExplorerPath = `${basePath}?${urlParams.toString()}`;
+			const newExplorerPath = buildUrl(basePath, url);
 
 			window.open(withBasePath(newExplorerPath), sameTab ? '_self' : '_blank');
 		},

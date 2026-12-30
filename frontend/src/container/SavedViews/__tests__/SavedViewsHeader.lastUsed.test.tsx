@@ -11,6 +11,7 @@ import {
 import { userEvent } from 'tests/test-utils';
 import { server } from 'mocks-server/server';
 import { DataSource } from 'types/common/queryBuilder';
+import { readUrl } from 'lib/urlParams/url';
 
 import SavedViewsHeader from '../SavedViewsHeader';
 import SavedViewsRestore from '../SavedViewsRestore';
@@ -116,9 +117,9 @@ describe('SavedViewsHeader last used view', () => {
 
 		expect(chip()).toHaveTextContent('My view');
 		expect(urlParam(history, QueryParams.viewKey)).toBeNull();
-		expect(
-			JSON.stringify(deserialize(new URLSearchParams(history.location.search))),
-		).not.toContain('has_error');
+		expect(JSON.stringify(deserialize(readUrl(history.location)))).not.toContain(
+			'has_error',
+		);
 	});
 
 	it('forgets a last used view that no longer loads', async () => {

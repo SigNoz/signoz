@@ -1,4 +1,5 @@
 import { Badge } from '@signozhq/ui/badge';
+import { buildUrl, emptyUrl } from 'lib/urlParams/url';
 
 import styles from './utils.module.scss';
 import { TagFilterItem } from 'types/api/queryBuilder/queryBuilderData';
@@ -217,9 +218,9 @@ export function buildK8sListNavigationUrl(
 		},
 	};
 
-	const urlParams = new URLSearchParams();
-	urlParams.set(INFRA_MONITORING_K8S_PARAMS_KEYS.CATEGORY, targetCategory);
-	applySerializedParams(serialize(compositeQuery), urlParams);
+	const url = emptyUrl();
+	url.query.set(INFRA_MONITORING_K8S_PARAMS_KEYS.CATEGORY, targetCategory);
+	applySerializedParams(serialize(compositeQuery), url);
 
 	const currentSearchParams = new URLSearchParams(window.location.search);
 	const detailRelativeTime = currentSearchParams.get(
@@ -237,27 +238,27 @@ export function buildK8sListNavigationUrl(
 	const listEndTime = currentSearchParams.get(QueryParams.endTime);
 
 	if (listRelativeTime) {
-		urlParams.set(QueryParams.relativeTime, listRelativeTime);
+		url.query.set(QueryParams.relativeTime, listRelativeTime);
 	} else if (listStartTime && listEndTime) {
-		urlParams.set(QueryParams.startTime, listStartTime);
-		urlParams.set(QueryParams.endTime, listEndTime);
+		url.query.set(QueryParams.startTime, listStartTime);
+		url.query.set(QueryParams.endTime, listEndTime);
 	}
 
 	if (detailRelativeTime) {
-		urlParams.set(
+		url.query.set(
 			INFRA_MONITORING_K8S_PARAMS_KEYS.DETAIL_RELATIVE_TIME,
 			detailRelativeTime,
 		);
 	} else if (detailStartTime && detailEndTime) {
-		urlParams.set(
+		url.query.set(
 			INFRA_MONITORING_K8S_PARAMS_KEYS.DETAIL_START_TIME,
 			detailStartTime,
 		);
-		urlParams.set(
+		url.query.set(
 			INFRA_MONITORING_K8S_PARAMS_KEYS.DETAIL_END_TIME,
 			detailEndTime,
 		);
 	}
 
-	return `${ROUTES.INFRASTRUCTURE_MONITORING_KUBERNETES}?${urlParams.toString()}`;
+	return buildUrl(ROUTES.INFRASTRUCTURE_MONITORING_KUBERNETES, url);
 }

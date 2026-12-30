@@ -21,6 +21,8 @@ import { UpdateTimeInterval } from 'store/actions';
 import { AppState } from 'store/reducers';
 import { DataSource } from 'types/common/queryBuilder';
 import { GlobalReducer } from 'types/reducer/globalTime';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import {
 	applyCeleryFilterOnWidgetData,
@@ -81,9 +83,10 @@ function CeleryTaskLatencyGraph({
 			const startTimestamp = Math.trunc(start);
 			const endTimestamp = Math.trunc(end);
 
-			urlQuery.set(QueryParams.startTime, startTimestamp.toString());
-			urlQuery.set(QueryParams.endTime, endTimestamp.toString());
-			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
+			const url = getUnstableCurrentUrl();
+			url.query.set(QueryParams.startTime, startTimestamp.toString());
+			url.query.set(QueryParams.endTime, endTimestamp.toString());
+			const generatedUrl = buildUrl(pathname, url);
 			navigate(generatedUrl);
 
 			if (startTimestamp !== endTimestamp) {

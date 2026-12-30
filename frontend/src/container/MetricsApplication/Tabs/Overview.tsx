@@ -37,6 +37,8 @@ import { isModifierKeyPressed } from 'utils/app';
 import { openInNewTab } from 'utils/navigation';
 import { secondsToMilliseconds } from 'utils/timeUtils';
 import { v4 as uuid } from 'uuid';
+import { buildUrl, readUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import { GraphTitle, SERVICE_CHART_ID } from '../constant';
 import { getWidgetQueryBuilder } from '../MetricsApplication.factory';
@@ -70,7 +72,7 @@ function Application(): JSX.Element {
 	);
 
 	const [selectedTimeStamp, setSelectedTimeStamp] = useState<number>(0);
-	const { search, pathname } = useAppLocation();
+	const { search, hash, pathname } = useAppLocation();
 	const { queries } = useResourceAttribute();
 	const urlQuery = useUrlQuery();
 
@@ -209,9 +211,10 @@ function Application(): JSX.Element {
 			const startTimestamp = Math.trunc(start);
 			const endTimestamp = Math.trunc(end);
 
-			urlQuery.set(QueryParams.startTime, startTimestamp.toString());
-			urlQuery.set(QueryParams.endTime, endTimestamp.toString());
-			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
+			const url = getUnstableCurrentUrl();
+			url.query.set(QueryParams.startTime, startTimestamp.toString());
+			url.query.set(QueryParams.endTime, endTimestamp.toString());
+			const generatedUrl = buildUrl(pathname, url);
 			navigate(generatedUrl);
 
 			if (startTimestamp !== endTimestamp) {
@@ -238,16 +241,16 @@ function Application(): JSX.Element {
 				const endTime = secondsToMilliseconds(timestamp);
 				const startTime = secondsToMilliseconds(timestamp - stepInterval);
 
-				const urlParams = new URLSearchParams(search);
-				urlParams.set(QueryParams.startTime, startTime.toString());
-				urlParams.set(QueryParams.endTime, endTime.toString());
-				urlParams.delete(QueryParams.relativeTime);
+				const url = readUrl({ search, hash });
+				url.query.set(QueryParams.startTime, startTime.toString());
+				url.query.set(QueryParams.endTime, endTime.toString());
+				url.query.delete(QueryParams.relativeTime);
 				const avialableParams = routeConfig[ROUTES.TRACES_EXPLORER];
-				const queryString = getQueryString(avialableParams, urlParams);
+				const queryString = getQueryString(avialableParams, url.query);
 
 				const newPath = generateExplorerPath(
 					isViewLogsClicked,
-					urlParams,
+					url,
 					servicename,
 					selectedTraceTags,
 					apmToTraceQuery,

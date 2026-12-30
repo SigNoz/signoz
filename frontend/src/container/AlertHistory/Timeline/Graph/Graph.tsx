@@ -105,6 +105,7 @@ function HorizontalTimelineGraph({
 
 								navigate({
 									search: urlQuery.toString(),
+									hash: window.location.hash,
 								});
 							}
 						}

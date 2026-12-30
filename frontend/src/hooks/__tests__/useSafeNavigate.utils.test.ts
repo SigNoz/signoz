@@ -19,7 +19,7 @@ const withQuery = (
 	query: Query,
 	extra: Record<string, string> = {},
 ): URLSearchParams => {
-	const params = serialize(query);
+	const params = new URLSearchParams(serialize(query).query);
 	Object.entries(extra).forEach(([key, value]) => params.set(key, value));
 	return params;
 };

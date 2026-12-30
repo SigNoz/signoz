@@ -4,12 +4,13 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { QueryParams } from 'constants/query';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
-import useUrlQuery from 'hooks/useUrlQuery';
 import { getNextZoomOutRange } from 'lib/zoomOutUtils';
 import { UpdateTimeInterval } from 'store/actions';
 import { AppState } from 'store/reducers';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import { persistTimeDurationForRoute } from 'utils/metricsTimeStorageUtils';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 export interface UseZoomOutOptions {
 	/** When true, the zoom out handler does nothing (e.g. when live logs are enabled) */
@@ -34,7 +35,6 @@ export function useZoomOut(options: UseZoomOutOptions = {}): () => void {
 	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
 		(state) => state.globalTime,
 	);
-	const urlQuery = useUrlQuery();
 	const location = useAppLocation();
 	const { safeNavigate } = useSafeNavigate();
 
@@ -50,30 +50,23 @@ export function useZoomOut(options: UseZoomOutOptions = {}): () => void {
 		}
 		const [newStartMs, newEndMs] = result.range;
 		const { preset } = result;
+		const url = getUnstableCurrentUrl();
 
 		if (preset) {
 			dispatch(UpdateTimeInterval(preset));
-			urlQuery.delete(QueryParams.startTime);
-			urlQuery.delete(QueryParams.endTime);
-			urlQuery.set(QueryParams.relativeTime, preset);
+			url.query.delete(QueryParams.startTime);
+			url.query.delete(QueryParams.endTime);
+			url.query.set(QueryParams.relativeTime, preset);
 			persistTimeDurationForRoute(location.pathname, preset);
 		} else {
 			dispatch(UpdateTimeInterval('custom', [newStartMs, newEndMs]));
-			urlQuery.set(QueryParams.startTime, String(newStartMs));
-			urlQuery.set(QueryParams.endTime, String(newEndMs));
-			urlQuery.delete(QueryParams.relativeTime);
+			url.query.set(QueryParams.startTime, String(newStartMs));
+			url.query.set(QueryParams.endTime, String(newEndMs));
+			url.query.delete(QueryParams.relativeTime);
 		}
 		for (const param of urlParamsToDeleteRef.current) {
-			urlQuery.delete(param);
+			url.query.delete(param);
 		}
-		safeNavigate(`${location.pathname}?${urlQuery.toString()}`);
-	}, [
-		dispatch,
-		isDisabled,
-		location.pathname,
-		maxTime,
-		minTime,
-		safeNavigate,
-		urlQuery,
-	]);
+		safeNavigate(buildUrl(location.pathname, url));
+	}, [dispatch, isDisabled, location.pathname, maxTime, minTime, safeNavigate]);
 }

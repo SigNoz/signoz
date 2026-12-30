@@ -10,6 +10,7 @@ import ROUTES from 'constants/routes';
 import { ExplorerActionsSource } from 'container/ExplorerActions/utils';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { getActiveBuilder } from 'lib/query/builderSlot';
+import { readUrl } from 'lib/urlParams/url';
 import { rest, server } from 'mocks-server/server';
 import { readCompleteQuery } from 'tests/composite-query';
 import { mockAppNavigate } from 'tests/router-mocks';
@@ -103,17 +104,17 @@ async function createAlertFrom(
 	await userEvent.setup().click(screen.getByTestId('explorer-create-alert'));
 
 	expect(navigate).toHaveBeenCalledTimes(1);
-	const [path, search] = (navigate.mock.calls[0][0] as string).split('?');
-	expect(path).toBe(ROUTES.ALERTS_NEW);
-	return readCompleteQuery(new URLSearchParams(search));
+	const link = new URL(navigate.mock.calls[0][0] as string, 'http://localhost');
+	expect(link.pathname).toBe(ROUTES.ALERTS_NEW);
+	return readCompleteQuery(readUrl(link));
 }
 
 function exportedPanel(): { panelKind: string | null; query: Query } {
 	const link = safeNavigateMock.mock.calls[0][0] as string;
-	const params = new URLSearchParams(link.split('?')[1]);
+	const url = readUrl(new URL(link, 'http://localhost'));
 	return {
-		panelKind: params.get('panelKind'),
-		query: readCompleteQuery(params),
+		panelKind: url.query.get('panelKind'),
+		query: readCompleteQuery(url),
 	};
 }
 

@@ -98,7 +98,7 @@ export function setApiMonitoringParams(
 	const merged = { ...current, ...newParams };
 	urlParams.set(PARAM_KEY, encodeParams(merged));
 	const newSearch = `?${urlParams.toString()}`;
-	navigate({ search: newSearch }, { replace });
+	navigate({ search: newSearch, hash: window.location.hash }, { replace });
 }
 
 // --- React hook to use query params in a component ---

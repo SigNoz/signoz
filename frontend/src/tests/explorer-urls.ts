@@ -1,6 +1,7 @@
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { COMPOSITE_QUERY_KEY } from 'lib/compositeQuery/constants';
 import { serialize } from 'lib/compositeQuery/serializer';
+import { buildUrl } from 'lib/urlParams/url';
 import { createSerializer, parseAsString } from 'nuqs';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
@@ -18,12 +19,12 @@ function logsQueryWithFilter(expression: string): Query {
 }
 
 const URL_WRITERS: [writer: string, write: (query: Query) => string][] = [
-	['the serializer', (query): string => `${EXPLORER}?${serialize(query)}`],
+	['the serializer', (query): string => buildUrl(EXPLORER, serialize(query))],
 	[
 		'nuqs',
 		(query): string =>
 			createSerializer({ yAxisUnit: parseAsString })(
-				`${EXPLORER}?${serialize(query)}`,
+				buildUrl(EXPLORER, serialize(query)),
 				{ yAxisUnit: 'ms' },
 			),
 	],

@@ -110,7 +110,7 @@ describe('API Monitoring Query Params', () => {
 			setApiMonitoringParams(newParams, search, false);
 
 			expect(navigateSpy).toHaveBeenCalledWith(
-				{ search: expect.stringContaining('apiMonitoringParams') },
+				{ search: expect.stringContaining('apiMonitoringParams'), hash: '' },
 				{ replace: false },
 			);
 
@@ -136,7 +136,7 @@ describe('API Monitoring Query Params', () => {
 			setApiMonitoringParams(newParams, search, true);
 
 			expect(navigateSpy).toHaveBeenCalledWith(
-				{ search: expect.stringContaining('apiMonitoringParams') },
+				{ search: expect.stringContaining('apiMonitoringParams'), hash: '' },
 				{ replace: true },
 			);
 		});
@@ -228,7 +228,7 @@ describe('API Monitoring Query Params', () => {
 			setApiMonitoringParams(newParams, location.search);
 
 			expect(navigateSpy).toHaveBeenCalledWith(
-				{ search: expect.stringContaining('apiMonitoringParams') },
+				{ search: expect.stringContaining('apiMonitoringParams'), hash: '' },
 				{ replace: false },
 			);
 

@@ -29,6 +29,7 @@ import { saveRecentQueryByExpression } from 'lib/recentQueries/saveRecentQuery';
 import { ILog } from 'types/api/logs/log';
 import { DataSource } from 'types/common/queryBuilder';
 import { validateQuery } from 'utils/queryValidationUtils';
+import { buildUrl, emptyUrl } from 'lib/urlParams/url';
 
 import EntityDateTimeSelector from '../EntityDateTimeSelector/EntityDateTimeSelector';
 import { useEntityDetailsTime } from '../EntityDateTimeSelector/useEntityDetailsTime';
@@ -42,8 +43,10 @@ import styles from './EntityLogs.module.scss';
 import { QueryParams } from 'constants/query';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
-import { serializeToParams } from 'lib/compositeQuery/serializer';
-import createQueryParams from 'lib/createQueryParams';
+import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
 import { isModifierKeyPressed } from 'utils/app';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
@@ -161,11 +164,12 @@ function EntityLogsContent({
 				DataSource.LOGS,
 			);
 
-			const queryParams = {
-				[QueryParams.activeLogId]: `"${log?.id}"`,
-				[QueryParams.startTime]: timeRange.startTime.toString(),
-				[QueryParams.endTime]: timeRange.endTime.toString(),
-				...serializeToParams({
+			const url = emptyUrl();
+			url.query.set(QueryParams.activeLogId, `"${log?.id}"`);
+			url.query.set(QueryParams.startTime, timeRange.startTime.toString());
+			url.query.set(QueryParams.endTime, timeRange.endTime.toString());
+			applySerializedParams(
+				serialize({
 					...baseQuery,
 					builder: {
 						...baseQuery.builder,
@@ -175,8 +179,9 @@ function EntityLogsContent({
 						})),
 					},
 				} satisfies Query),
-			};
-			safeNavigate(`${ROUTES.LOGS_EXPLORER}?${createQueryParams(queryParams)}`, {
+				url,
+			);
+			safeNavigate(buildUrl(ROUTES.LOGS_EXPLORER, url), {
 				newTab: !!e && isModifierKeyPressed(e),
 			});
 		},

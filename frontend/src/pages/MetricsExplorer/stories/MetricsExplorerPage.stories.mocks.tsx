@@ -54,6 +54,7 @@ import {
 	queryRangeV5TimeSeriesResponse,
 	timeSeriesPoints,
 } from '@/storybook/msw/__story_mockdata__/queryRange';
+import { buildUrl, emptyUrl } from 'lib/urlParams/url';
 
 import {
 	ATTRIBUTE_MAX,
@@ -183,20 +184,22 @@ const metricsRoute = ({
 		return ROUTES.METRICS_EXPLORER_VOLUME_CONTROL;
 	}
 
-	const params = new URLSearchParams({
-		[QueryParams.relativeTime]: RELATIVE_TIME,
-	});
+	const url = emptyUrl();
+	url.query.set(QueryParams.relativeTime, RELATIVE_TIME);
 
 	if (tab === 'explorer') {
-		applySerializedParams(serialize(explorerQuery(explorerMetrics)), params);
-		params.set(QueryParams.panelTypes, JSON.stringify(PANEL_TYPES.TIME_SERIES));
+		applySerializedParams(serialize(explorerQuery(explorerMetrics)), url);
+		url.query.set(
+			QueryParams.panelTypes,
+			JSON.stringify(PANEL_TYPES.TIME_SERIES),
+		);
 
-		return `${ROUTES.METRICS_EXPLORER_EXPLORER}?${params.toString()}`;
+		return buildUrl(ROUTES.METRICS_EXPLORER_EXPLORER, url);
 	}
 
 	if (drawer !== 'closed') {
-		params.set(SELECTED_METRIC_NAME_KEY, drawerMetricName(drawerMetric));
-		params.set(
+		url.query.set(SELECTED_METRIC_NAME_KEY, drawerMetricName(drawerMetric));
+		url.query.set(
 			drawer === 'inspect'
 				? IS_INSPECT_MODAL_OPEN_KEY
 				: IS_METRIC_DETAILS_OPEN_KEY,
@@ -204,7 +207,7 @@ const metricsRoute = ({
 		);
 	}
 
-	return `${ROUTES.METRICS_EXPLORER}?${params.toString()}`;
+	return buildUrl(ROUTES.METRICS_EXPLORER, url);
 };
 
 interface MetricScale {

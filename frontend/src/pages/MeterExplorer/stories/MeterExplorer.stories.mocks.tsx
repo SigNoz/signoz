@@ -40,6 +40,7 @@ import {
 	queryRangeV5ScalarResponse,
 	queryRangeV5TimeSeriesResponse,
 } from '@/storybook/msw/__story_mockdata__/queryRange';
+import { buildUrl } from 'lib/urlParams/url';
 
 import {
 	exportDashboardsResponse,
@@ -114,16 +115,19 @@ interface RouteValues {
 }
 
 const meterRoute = ({ tab, metric, timeRange }: RouteValues): string => {
-	const params = new URLSearchParams(meterTimeWindow(timeRange).search);
+	const url = {
+		query: new URLSearchParams(meterTimeWindow(timeRange).search),
+		fragment: new URLSearchParams(),
+	};
 
 	if (tab === 'explorer') {
-		applySerializedParams(serialize(meterExplorerQuery(metric)), params);
-		params.set(QueryParams.yAxisUnit, meterVolumeUnit(metric));
+		applySerializedParams(serialize(meterExplorerQuery(metric)), url);
+		url.query.set(QueryParams.yAxisUnit, meterVolumeUnit(metric));
 
-		return `${ROUTES.METER_EXPLORER}?${params.toString()}`;
+		return buildUrl(ROUTES.METER_EXPLORER, url);
 	}
 
-	return `${ROUTES.METER}?${params.toString()}`;
+	return buildUrl(ROUTES.METER, url);
 };
 
 interface MeterQuerySpec {

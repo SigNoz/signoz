@@ -2,6 +2,10 @@ import type { AppLocation } from 'lib/router/types';
 import type { UrlParts } from 'lib/urlParams/types';
 import { renderQueryString } from 'nuqs/adapters/custom';
 
+export function emptyUrl(): UrlParts {
+	return { query: new URLSearchParams(), fragment: new URLSearchParams() };
+}
+
 export function readUrl({
 	search,
 	hash,

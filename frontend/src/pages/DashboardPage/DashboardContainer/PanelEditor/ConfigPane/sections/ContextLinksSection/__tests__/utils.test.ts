@@ -1,4 +1,5 @@
 import { deserialize } from 'lib/compositeQuery/serializer';
+import { readUrl } from 'lib/urlParams/url';
 import { COPIED_EXPLORER_URLS } from 'tests/explorer-urls';
 
 import {
@@ -93,10 +94,10 @@ describe('ContextLinksSection utils', () => {
 				...getUrlParams(url),
 				{ key: 'env', value: '{{env}}' },
 			]);
-			const params = new URLSearchParams(edited.slice(edited.indexOf('?')));
+			const link = readUrl(new URL(edited, 'http://localhost'));
 
-			expect(deserialize(params)).toStrictEqual(query);
-			expect(params.get('env')).toBe('{{env}}');
+			expect(deserialize(link)).toStrictEqual(query);
+			expect(link.query.get('env')).toBe('{{env}}');
 		},
 	);
 });

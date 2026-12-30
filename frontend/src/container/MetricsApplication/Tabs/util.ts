@@ -27,6 +27,9 @@ import { Tags } from 'hooks/useResourceAttribute/types';
 import { isModifierKeyPressed } from 'utils/app';
 import { secondsToMilliseconds } from 'utils/timeUtils';
 import { v4 as uuid } from 'uuid';
+import { buildUrl } from 'lib/urlParams/url';
+import type { UrlParts } from 'lib/urlParams/types';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 export const dbSystemTags: Tags[] = [
 	{
@@ -59,7 +62,7 @@ interface OnViewAPIMonitoringPopupClickProps {
 
 export function generateExplorerPath(
 	isViewLogsClicked: boolean | undefined,
-	urlParams: URLSearchParams,
+	url: UrlParts,
 	servicename: string | undefined,
 	selectedTraceTags: string,
 	apmToTraceQuery: Query,
@@ -69,11 +72,17 @@ export function generateExplorerPath(
 		? ROUTES.LOGS_EXPLORER
 		: ROUTES.TRACES_EXPLORER;
 
-	applySerializedParams(serialize(apmToTraceQuery), urlParams);
+	applySerializedParams(serialize(apmToTraceQuery), url);
 
-	return `${basePath}?${urlParams.toString()}&selected={"serviceName":["${servicename}"]}&filterToFetchData=["duration","status","serviceName"]&spanAggregateCurrentPage=1&selectedTags=${selectedTraceTags}&${queryString.join(
-		'&',
-	)}`;
+	url.query.append('selected', `{"serviceName":["${servicename}"]}`);
+	url.query.append('filterToFetchData', '["duration","status","serviceName"]');
+	url.query.append('spanAggregateCurrentPage', '1');
+	url.query.append('selectedTags', selectedTraceTags);
+	new URLSearchParams(queryString.join('&')).forEach((value, key) =>
+		url.query.append(key, value),
+	);
+
+	return buildUrl(basePath, url);
 }
 
 // TODO(@rahul-signoz): update the name of this function once we have view logs button in every panel
@@ -102,16 +111,16 @@ export function onViewTracePopupClick({
 		const endTime = secondsToMilliseconds(timestamp);
 		const startTime = secondsToMilliseconds(timestamp - (stepInterval || 60));
 
-		const urlParams = new URLSearchParams(window.location.search);
-		urlParams.set(QueryParams.startTime, startTime.toString());
-		urlParams.set(QueryParams.endTime, endTime.toString());
-		urlParams.delete(QueryParams.relativeTime);
+		const url = getUnstableCurrentUrl();
+		url.query.set(QueryParams.startTime, startTime.toString());
+		url.query.set(QueryParams.endTime, endTime.toString());
+		url.query.delete(QueryParams.relativeTime);
 		const avialableParams = routeConfig[ROUTES.TRACES_EXPLORER];
-		const queryString = getQueryString(avialableParams, urlParams);
+		const queryString = getQueryString(avialableParams, url.query);
 
 		const newPath = generateExplorerPath(
 			isViewLogsClicked,
-			urlParams,
+			url,
 			servicename,
 			selectedTraceTags,
 			apmToTraceQuery,

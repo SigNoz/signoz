@@ -16,6 +16,7 @@ import { hasSerializedQuery } from 'lib/compositeQuery/serializer';
 import { holdResponse } from 'tests/holdResponse';
 import { NO_DELAY_USER_EVENT, screen, userEvent } from 'tests/test-utils';
 import { DataSource } from 'types/common/queryBuilder';
+import { readUrl } from 'lib/urlParams/url';
 
 import QuickFiltersLayout from '../QuickFiltersLayout';
 
@@ -78,9 +79,7 @@ describe('QuickFiltersLayout with a linked view', () => {
 
 		await screen.findByTestId('saved-view-load-error');
 		expect(screen.queryByTestId('content')).not.toBeInTheDocument();
-		expect(hasSerializedQuery(new URLSearchParams(history.location.search))).toBe(
-			false,
-		);
+		expect(hasSerializedQuery(readUrl(history.location))).toBe(false);
 	});
 
 	it('loads the view on retry', async () => {

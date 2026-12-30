@@ -1,6 +1,7 @@
 import ROUTES from 'constants/routes';
 import { QueryParams } from 'constants/query';
 import { deserialize } from 'lib/compositeQuery/serializer';
+import { readUrl } from 'lib/urlParams/url';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { DataSource } from 'types/common/queryBuilder';
 
@@ -19,7 +20,7 @@ describe('buildExplorerNavigationUrl', () => {
 
 		expect(url).toContain(ROUTES.LOGS_EXPLORER);
 		expect(
-			deserialize(new URL(url, window.location.origin).searchParams),
+			deserialize(readUrl(new URL(url, window.location.origin))),
 		).toStrictEqual({ queryType: 'builder' });
 		expect(url).toContain(`${QueryParams.viewKey}=`);
 	});
@@ -33,7 +34,7 @@ describe('buildExplorerNavigationUrl', () => {
 		const url = buildExplorerNavigationUrl(ROUTES.LOGS_EXPLORER, query, {});
 
 		expect(
-			deserialize(new URL(url, window.location.origin).searchParams),
+			deserialize(readUrl(new URL(url, window.location.origin))),
 		).toStrictEqual(query);
 	});
 

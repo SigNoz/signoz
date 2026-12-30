@@ -1,5 +1,6 @@
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { deserialize } from 'lib/compositeQuery/serializer';
+import { readUrl } from 'lib/urlParams/url';
 
 import { getTopOperationList } from './__mocks__/getTopOperation';
 import { TopOperationList } from './TopOperationsTable';
@@ -71,10 +72,9 @@ describe('navigateToTrace', () => {
 			openInNewTab: false,
 		});
 
-		const { searchParams } = new URL(
-			safeNavigate.mock.calls[0][0],
-			'http://localhost',
+		const url = readUrl(
+			new URL(safeNavigate.mock.calls[0][0], 'http://localhost'),
 		);
-		expect(deserialize(searchParams)).toStrictEqual(initialQueriesMap.traces);
+		expect(deserialize(url)).toStrictEqual(initialQueriesMap.traces);
 	});
 });

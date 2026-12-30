@@ -1,7 +1,11 @@
 import { buildRoutePath } from 'lib/router/buildRoutePath';
 import type { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
-import { serialize } from 'lib/compositeQuery/serializer';
+import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
+import { buildUrl, readUrl } from 'lib/urlParams/url';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import type { NewPanelTarget } from '../patchOps';
@@ -74,7 +78,9 @@ export function buildExportPanelLink({
 		dashboardId,
 		panelId: NEW_PANEL_ID,
 	});
-	return `${path}${newPanelSearch(kind)}&${serialize(query).toString()}`;
+	const url = readUrl({ search: newPanelSearch(kind), hash: '' });
+	applySerializedParams(serialize(query), url);
+	return buildUrl(path, url);
 }
 
 export function parseNewPanelTarget(

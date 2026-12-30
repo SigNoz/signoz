@@ -11,6 +11,7 @@ import { rest } from 'msw';
 import { holdResponse } from 'tests/holdResponse';
 import { act, screen, userEvent, waitFor, within } from 'tests/test-utils';
 import { DataSource } from 'types/common/queryBuilder';
+import { readUrl } from 'lib/urlParams/url';
 
 import SavedViewsHeader from '../SavedViewsHeader';
 import {
@@ -262,7 +263,7 @@ describe('SavedViewsHeader saving', () => {
 					JSON.stringify('view-new'),
 				),
 			);
-			const saved = deserialize(new URLSearchParams(history.location.search));
+			const saved = deserialize(readUrl(history.location));
 			expect(saved).not.toBeNull();
 			expect(JSON.stringify(saved)).not.toContain('unstaged');
 		});

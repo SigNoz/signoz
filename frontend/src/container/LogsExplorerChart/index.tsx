@@ -7,7 +7,6 @@ import { QueryParams } from 'constants/query';
 import BarChart from 'lib/visualization/charts/BarChart/BarChart';
 import { useResizeObserver } from 'hooks/useDimensions';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
-import useUrlQuery from 'hooks/useUrlQuery';
 import GetMinMax from 'lib/getMinMax';
 import { LegendPosition } from 'lib/uPlotV2/components/types';
 import { StackMode } from 'lib/uPlotV2/config/types';
@@ -15,6 +14,8 @@ import { useTimezone } from 'providers/Timezone';
 import { UpdateTimeInterval } from 'store/actions';
 import { AppState } from 'store/reducers';
 import { GlobalReducer } from 'types/reducer/globalTime';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import { LogsExplorerChartProps } from './LogsExplorerChart.interfaces';
 import { useLogsExplorerChartConfig } from './useLogsExplorerChartConfig';
@@ -33,7 +34,6 @@ function LogsExplorerChart({
 	isShowingLiveLogs = false,
 }: LogsExplorerChartProps): JSX.Element {
 	const dispatch = useDispatch();
-	const urlQuery = useUrlQuery();
 	const location = useAppLocation();
 	const { safeNavigate } = useSafeNavigate();
 
@@ -61,15 +61,16 @@ function LogsExplorerChart({
 				endTimestamp,
 			]);
 
-			urlQuery.set(QueryParams.startTime, minTime.toString());
-			urlQuery.set(QueryParams.endTime, maxTime.toString());
-			urlQuery.delete(QueryParams.relativeTime);
+			const url = getUnstableCurrentUrl();
+			url.query.set(QueryParams.startTime, minTime.toString());
+			url.query.set(QueryParams.endTime, maxTime.toString());
+			url.query.delete(QueryParams.relativeTime);
 			// Remove Hidden Filters from URL query parameters on time change
-			urlQuery.delete(QueryParams.activeLogId);
-			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+			url.query.delete(QueryParams.activeLogId);
+			const generatedUrl = buildUrl(location.pathname, url);
 			safeNavigate(generatedUrl);
 		},
-		[dispatch, location.pathname, safeNavigate, urlQuery, isShowingLiveLogs],
+		[dispatch, location.pathname, safeNavigate, isShowingLiveLogs],
 	);
 
 	// uPlot plots the series on a seconds-based x scale

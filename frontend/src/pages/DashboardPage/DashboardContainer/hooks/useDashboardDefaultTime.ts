@@ -6,8 +6,9 @@ import { getDefaultOption } from 'container/TopNav/DateTimeSelectionV2/constants
 import type { Time } from 'container/TopNav/DateTimeSelectionV2/types';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { useAppNavigate } from 'lib/router/useAppNavigate';
+import { buildUrl } from 'lib/urlParams/url';
 import { UpdateTimeInterval } from 'store/actions';
-import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 import { hasPersistedTimeForRoute } from 'utils/metricsTimeStorageUtils';
 
 import { toPickerRelativeTime } from '../utils/dashboardDuration';
@@ -37,18 +38,18 @@ export function useDashboardDefaultTime(
 		if (isInitialized) {
 			return;
 		}
-		const params = getUnstableCurrentSearchParams();
+		const url = getUnstableCurrentUrl();
 		const hasUrlTime = [
 			QueryParams.relativeTime,
 			QueryParams.startTime,
 			QueryParams.endTime,
-		].some((key) => params.has(key));
+		].some((key) => url.query.has(key));
 		const relativeTime = toPickerRelativeTime(duration);
 		const opensOnDefault = !hasUrlTime && !hasPersistedTimeForRoute(pathname);
 
 		if (opensOnDefault && relativeTime) {
-			params.set(QueryParams.relativeTime, relativeTime);
-			navigate(`${pathname}?${params.toString()}`, { replace: true });
+			url.query.set(QueryParams.relativeTime, relativeTime);
+			navigate(buildUrl(pathname, url), { replace: true });
 		}
 		// Keep the first run: StrictMode reruns this after it has already written the URL.
 		setInitialized((current) =>
@@ -64,20 +65,20 @@ export function useDashboardDefaultTime(
 		if (!followsDefault || previous === duration) {
 			return;
 		}
-		const params = getUnstableCurrentSearchParams();
+		const url = getUnstableCurrentUrl();
 		const routeDefault = getDefaultOption(pathname);
 		const isOnPreviousDefault =
-			params.get(QueryParams.relativeTime) ===
+			url.query.get(QueryParams.relativeTime) ===
 				(toPickerRelativeTime(previous) ?? routeDefault) &&
-			!params.has(QueryParams.startTime) &&
-			!params.has(QueryParams.endTime) &&
+			!url.query.has(QueryParams.startTime) &&
+			!url.query.has(QueryParams.endTime) &&
 			!hasPersistedTimeForRoute(pathname);
 		if (!isOnPreviousDefault) {
 			return;
 		}
 		const next = toPickerRelativeTime(duration) ?? routeDefault;
-		params.set(QueryParams.relativeTime, next);
-		navigate(`${pathname}?${params.toString()}`, { replace: true });
+		url.query.set(QueryParams.relativeTime, next);
+		navigate(buildUrl(pathname, url), { replace: true });
 		dispatch(UpdateTimeInterval(next as Time));
 	}, [duration, followsDefault, pathname, navigate, dispatch]);
 

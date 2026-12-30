@@ -8,6 +8,7 @@ import {
 	applySerializedParams,
 	serialize,
 } from 'lib/compositeQuery/serializer';
+import { buildUrl, readUrl } from 'lib/urlParams/url';
 
 import type { PanelEditorHandoffState } from '../PanelEditor/panelEditorHandoff';
 import { getPanelBuilderQuery } from '../Panels/utils/getPanelBuilderQuery';
@@ -45,21 +46,20 @@ export function useOpenPanelEditor(): (
 				dashboardId,
 				panelId,
 			});
-			const params = new URLSearchParams(options?.search);
+			const url = readUrl({ search: options?.search ?? '', hash: '' });
 			new URLSearchParams(timeSearch).forEach((value, key) => {
-				params.set(key, value);
+				url.query.set(key, value);
 			});
 			// `null` for a static kind — no query state to stage or persist.
 			const query = options?.panel && getPanelBuilderQuery(options.panel);
 			if (query) {
-				applySerializedParams(serialize(query), params);
+				applySerializedParams(serialize(query), url);
 				// The provider applies the URL in an effect, a tick after the builder's fields
 				// have mounted and read the query they keep (PromQL inputs, add-on rows).
 				resetQuery(query);
 			}
-			const search = params.toString();
 			safeNavigate(
-				search ? `${path}?${search}` : path,
+				buildUrl(path, url),
 				options?.handoffState ? { state: options.handoffState } : undefined,
 			);
 		},

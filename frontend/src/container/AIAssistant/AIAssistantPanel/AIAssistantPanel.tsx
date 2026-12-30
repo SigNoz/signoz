@@ -41,7 +41,7 @@ const PANEL_RESIZE_EDGES = {
 const PANEL_AVOID = [supportChatObstacle];
 
 export default function AIAssistantPanel(): JSX.Element | null {
-	const { pathname, search } = useAppLocation();
+	const { pathname, search, hash } = useAppLocation();
 
 	const isOpen = useAIAssistantStore((s) => s.isDrawerOpen);
 	const isFullScreenPage = !!matchRoute(pathname, ROUTES.AI_ASSISTANT, {
@@ -77,9 +77,9 @@ export default function AIAssistantPanel(): JSX.Element | null {
 		// switch, not a new open. `returnTo` is where its minimize button comes back to.
 		navigate(
 			ROUTES.AI_ASSISTANT.replace(':conversationId', activeConversationId),
-			{ state: { fromInApp: true, returnTo: `${pathname}${search}` } },
+			{ state: { fromInApp: true, returnTo: `${pathname}${search}${hash}` } },
 		);
-	}, [activeConversationId, closeDrawer, pathname, search]);
+	}, [activeConversationId, closeDrawer, pathname, search, hash]);
 
 	// Logging out keeps the page loaded, so the next user would find the drafts.
 	useGlobalEventListener('LOGOUT', clearDrafts);

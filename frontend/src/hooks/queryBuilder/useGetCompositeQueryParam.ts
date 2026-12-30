@@ -4,9 +4,9 @@ import {
 	convertFiltersToExpressionWithExistingQuery,
 	convertHavingToExpression,
 } from 'components/QueryBuilderV2/utils';
-import useUrlQuery from 'hooks/useUrlQuery';
 import { deserialize } from 'lib/compositeQuery/serializer';
 import { useAppLocation } from 'lib/router/useAppLocation';
+import { useUrlParts } from 'lib/urlParams/useUrlParts';
 import { isPlainObject } from 'lodash-es';
 import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { IBuilderQuery, Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -52,7 +52,7 @@ function toExpressionQuery(query: IBuilderQuery): IBuilderQuery {
 }
 
 export const useNormalizedCompositeQueryParam = (): NormalizedQuery | null => {
-	const urlQuery = useUrlQuery();
+	const url = useUrlParts();
 	const { pathname } = useAppLocation();
 
 	return useMemo(() => {
@@ -60,7 +60,7 @@ export const useNormalizedCompositeQueryParam = (): NormalizedQuery | null => {
 		let changed = false;
 
 		try {
-			const urlCompositeQuery = deserialize(urlQuery);
+			const urlCompositeQuery = deserialize(url);
 			if (!urlCompositeQuery) {
 				return null;
 			}
@@ -84,7 +84,7 @@ export const useNormalizedCompositeQueryParam = (): NormalizedQuery | null => {
 		}
 
 		return parsedCompositeQuery ? { query: parsedCompositeQuery, changed } : null;
-	}, [urlQuery, pathname]);
+	}, [url, pathname]);
 };
 
 export const useGetCompositeQueryParam = (): Query | null =>

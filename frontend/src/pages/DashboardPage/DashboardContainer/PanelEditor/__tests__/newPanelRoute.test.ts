@@ -1,5 +1,7 @@
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { deserialize } from 'lib/compositeQuery/serializer';
+import type { UrlParts } from 'lib/urlParams/types';
+import { readUrl } from 'lib/urlParams/url';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import {
@@ -59,14 +61,12 @@ describe('newPanelRoute', () => {
 	describe('buildExportPanelLink', () => {
 		const query = { id: 'q1', queryType: 'builder' } as unknown as Query;
 
-		const parseLink = (
-			link: string | null,
-		): { path: string; params: URLSearchParams } => {
+		const parseLink = (link: string | null): { path: string; url: UrlParts } => {
 			if (link === null) {
 				throw new Error('expected a link, got null');
 			}
-			const [path, search] = link.split('?');
-			return { path, params: new URLSearchParams(search) };
+			const parsed = new URL(link, 'http://localhost');
+			return { path: parsed.pathname, url: readUrl(parsed) };
 		};
 
 		it.each([
@@ -79,10 +79,10 @@ describe('newPanelRoute', () => {
 				panelType,
 				query,
 			});
-			const { path, params } = parseLink(link);
+			const { path, url } = parseLink(link);
 			expect(path).toBe('/dashboard/dash-1/panel/new');
-			expect(params.get('panelKind')).toBe(expectedKind);
-			expect(parseNewPanelKind(NEW_PANEL_ID, `?${params.toString()}`)).toBe(
+			expect(url.query.get('panelKind')).toBe(expectedKind);
+			expect(parseNewPanelKind(NEW_PANEL_ID, `?${url.query.toString()}`)).toBe(
 				expectedKind,
 			);
 		});
@@ -93,8 +93,8 @@ describe('newPanelRoute', () => {
 				panelType: PANEL_TYPES.TIME_SERIES,
 				query,
 			});
-			const { params } = parseLink(link);
-			expect(deserialize(params)).toStrictEqual(query);
+			const { url } = parseLink(link);
+			expect(deserialize(url)).toStrictEqual(query);
 		});
 
 		// Regression: a bare `%`/`+` must survive URL encode/decode intact.
@@ -112,8 +112,8 @@ describe('newPanelRoute', () => {
 				panelType: PANEL_TYPES.LIST,
 				query: queryWithLiterals,
 			});
-			const { params } = parseLink(link);
-			expect(deserialize(params)?.builder?.queryData[0].filter?.expression).toBe(
+			const { url } = parseLink(link);
+			expect(deserialize(url)?.builder?.queryData[0].filter?.expression).toBe(
 				expression,
 			);
 		});

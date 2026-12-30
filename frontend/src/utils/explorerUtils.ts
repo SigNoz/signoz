@@ -2,6 +2,7 @@ import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { serialize } from 'lib/compositeQuery/serializer';
+import { buildUrl } from 'lib/urlParams/url';
 import { SIGNOZ_VALUE } from 'container/QueryBuilder/filters/OrderByFilter/constants';
 import {
 	getActiveBuilder,
@@ -137,18 +138,18 @@ export const getMetricsExplorerUrl = ({
 	// `initialQueriesMap`, which traps the browser back button.
 	// Since this is only being used by infra-monitoring, I will keep this fix one line
 	// instead of going and update each chart configuration.
-	const params = serialize({ unit: '', ...query });
+	const url = serialize({ unit: '', ...query });
 
 	if (relativeTime) {
-		params.set(QueryParams.relativeTime, relativeTime);
+		url.query.set(QueryParams.relativeTime, relativeTime);
 	} else {
 		if (startTimeMs !== undefined) {
-			params.set(QueryParams.startTime, String(startTimeMs));
+			url.query.set(QueryParams.startTime, String(startTimeMs));
 		}
 		if (endTimeMs !== undefined) {
-			params.set(QueryParams.endTime, String(endTimeMs));
+			url.query.set(QueryParams.endTime, String(endTimeMs));
 		}
 	}
 
-	return `${ROUTES.METRICS_EXPLORER_EXPLORER}?${params.toString()}`;
+	return buildUrl(ROUTES.METRICS_EXPLORER_EXPLORER, url);
 };

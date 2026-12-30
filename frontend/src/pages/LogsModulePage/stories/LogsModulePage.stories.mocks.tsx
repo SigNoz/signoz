@@ -7,7 +7,10 @@ import setLocalStorage from 'api/browser/localstorage/set';
 import { FeatureKeys } from 'constants/features';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
-import { serialize } from 'lib/compositeQuery/serializer';
+import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { FontSize, type LogViewMode } from 'container/OptionsMenu/types';
@@ -38,6 +41,7 @@ import {
 	type ResponseState,
 	respondWith,
 } from '@/storybook/runtime/responseState';
+import { buildUrl, emptyUrl } from 'lib/urlParams/url';
 
 import {
 	logsSavedViewsResponse,
@@ -106,11 +110,16 @@ const QUERY_WARNING: Warning = {
 };
 
 const explorerRoute = (view: ExplorerView, urlFilter: UrlFilter): string => {
-	const panelType = encodeURIComponent(JSON.stringify(VIEW_PANEL_TYPES[view]));
-	const query = urlFilterQuery(urlFilter);
-	const compositeQuery = query ? `&${serialize(query).toString()}` : '';
+	const url = emptyUrl();
+	url.query.set(QueryParams.panelTypes, JSON.stringify(VIEW_PANEL_TYPES[view]));
+	url.query.set(QueryParams.relativeTime, RELATIVE_TIME);
 
-	return `${ROUTES.LOGS_EXPLORER}?${QueryParams.panelTypes}=${panelType}&${QueryParams.relativeTime}=${RELATIVE_TIME}${compositeQuery}`;
+	const query = urlFilterQuery(urlFilter);
+	if (query) {
+		applySerializedParams(serialize(query), url);
+	}
+
+	return buildUrl(ROUTES.LOGS_EXPLORER, url);
 };
 
 export const logsMocks = defineStoryMocks({

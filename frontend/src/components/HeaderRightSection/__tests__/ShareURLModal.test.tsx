@@ -10,6 +10,7 @@ import { logEventMock } from '__tests__/logEventMock';
 import ROUTES from 'constants/routes';
 import useUrlQuery from 'hooks/useUrlQuery';
 import GetMinMax from 'lib/getMinMax';
+import { readUrl } from 'lib/urlParams/url';
 
 import ShareURLModal from '../ShareURLModal';
 
@@ -45,6 +46,8 @@ jest.mock('react-use', () => ({
 const mockLocation = {
 	href: 'https://example.com/test-path?param=value',
 	origin: 'https://example.com',
+	search: '?relativeTime=30m&startTime=1&endTime=2',
+	hash: '',
 };
 Object.defineProperty(window, 'location', {
 	value: mockLocation,
@@ -68,6 +71,9 @@ const mockUrlQuery = {
 const mockHandleCopyToClipboard = jest.fn();
 
 const TEST_PATH = '/test-path';
+
+const copiedParams = (): URLSearchParams =>
+	readUrl(new URL(mockHandleCopyToClipboard.mock.lastCall[0])).query;
 const ENABLE_ABSOLUTE_TIME_TEXT = 'Enable absolute time';
 
 describe('ShareURLModal', () => {
@@ -196,9 +202,9 @@ describe('ShareURLModal', () => {
 		const copyButton = screen.getByRole('button', { name: /copy page link/i });
 		await user.click(copyButton);
 
-		expect(mockUrlQuery.set).toHaveBeenCalledWith('startTime', '1000000');
-		expect(mockUrlQuery.set).toHaveBeenCalledWith('endTime', '2000000');
-		expect(mockUrlQuery.delete).toHaveBeenCalledWith('relativeTime');
+		expect(copiedParams().get('startTime')).toBe('1000000');
+		expect(copiedParams().get('endTime')).toBe('2000000');
+		expect(copiedParams().has('relativeTime')).toBe(false);
 	});
 
 	it('should process URL with custom time parameters', async () => {
@@ -225,8 +231,8 @@ describe('ShareURLModal', () => {
 		const copyButton = screen.getByRole('button', { name: /copy page link/i });
 		await user.click(copyButton);
 
-		expect(mockUrlQuery.set).toHaveBeenCalledWith('startTime', '1500000');
-		expect(mockUrlQuery.set).toHaveBeenCalledWith('endTime', '1600000');
+		expect(copiedParams().get('startTime')).toBe('1500000');
+		expect(copiedParams().get('endTime')).toBe('1600000');
 	});
 
 	it('should process URL with relative time when absolute time is disabled', async () => {
@@ -245,9 +251,9 @@ describe('ShareURLModal', () => {
 		const copyButton = screen.getByRole('button', { name: /copy page link/i });
 		await user.click(copyButton);
 
-		expect(mockUrlQuery.delete).toHaveBeenCalledWith('startTime');
-		expect(mockUrlQuery.delete).toHaveBeenCalledWith('endTime');
-		expect(mockUrlQuery.set).toHaveBeenCalledWith('relativeTime', '5min');
+		expect(copiedParams().has('startTime')).toBe(false);
+		expect(copiedParams().has('endTime')).toBe(false);
+		expect(copiedParams().get('relativeTime')).toBe('5min');
 	});
 
 	it('should handle routes that should be shared with time', async () => {
@@ -270,9 +276,9 @@ describe('ShareURLModal', () => {
 
 		await user.click(copyButton);
 
-		expect(mockUrlQuery.set).toHaveBeenCalledWith('startTime', '1000000');
-		expect(mockUrlQuery.set).toHaveBeenCalledWith('endTime', '2000000');
-		expect(mockUrlQuery.delete).toHaveBeenCalledWith('relativeTime');
+		expect(copiedParams().get('startTime')).toBe('1000000');
+		expect(copiedParams().get('endTime')).toBe('2000000');
+		expect(copiedParams().has('relativeTime')).toBe(false);
 
 		// toggle the switch to share url with relative time
 		const toggleSwitch = screen.getByRole('switch');
@@ -280,8 +286,8 @@ describe('ShareURLModal', () => {
 
 		await user.click(copyButton);
 
-		expect(mockUrlQuery.delete).toHaveBeenCalledWith('startTime');
-		expect(mockUrlQuery.delete).toHaveBeenCalledWith('endTime');
-		expect(mockUrlQuery.set).toHaveBeenCalledWith('relativeTime', '5min');
+		expect(copiedParams().has('startTime')).toBe(false);
+		expect(copiedParams().has('endTime')).toBe(false);
+		expect(copiedParams().get('relativeTime')).toBe('5min');
 	});
 });

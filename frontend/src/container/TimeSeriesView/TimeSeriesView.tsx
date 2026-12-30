@@ -29,7 +29,6 @@ import { TracesLoading } from 'container/TracesExplorer/TraceLoading/TraceLoadin
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useResizeObserver } from 'hooks/useDimensions';
-import useUrlQuery from 'hooks/useUrlQuery';
 import GetMinMax from 'lib/getMinMax';
 import getTimeString from 'lib/getTimeString';
 import { navigate } from 'lib/router/navigation';
@@ -51,6 +50,8 @@ import uPlot from 'uplot';
 import { getTimeRange } from 'utils/getTimeRange';
 
 import ExportMenu from 'components/ExportMenu/ExportMenu';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import styles from './TimeSeriesView.module.scss';
 
@@ -73,7 +74,6 @@ function TimeSeriesView({
 	const graphRef = useRef<HTMLDivElement>(null);
 
 	const dispatch = useDispatch();
-	const urlQuery = useUrlQuery();
 	const location = useAppLocation();
 	const { currentQuery } = useQueryBuilder();
 
@@ -155,13 +155,14 @@ function TimeSeriesView({
 				endTimestamp,
 			]);
 
-			urlQuery.set(QueryParams.startTime, minTime.toString());
-			urlQuery.set(QueryParams.endTime, maxTime.toString());
-			urlQuery.delete(QueryParams.relativeTime);
-			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+			const url = getUnstableCurrentUrl();
+			url.query.set(QueryParams.startTime, minTime.toString());
+			url.query.set(QueryParams.endTime, maxTime.toString());
+			url.query.delete(QueryParams.relativeTime);
+			const generatedUrl = buildUrl(location.pathname, url);
 			navigate(generatedUrl);
 		},
-		[dispatch, location.pathname, urlQuery],
+		[dispatch, location.pathname],
 	);
 
 	const handleBackNavigation = (): void => {

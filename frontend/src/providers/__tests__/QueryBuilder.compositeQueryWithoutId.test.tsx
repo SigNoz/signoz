@@ -1,14 +1,12 @@
 import { initialQueriesMap } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import {
-	applySerializedParams,
-	serialize,
-} from 'lib/compositeQuery/serializer';
+import { serialize } from 'lib/compositeQuery/serializer';
 import { getCurrentLocation } from 'lib/router/navigation';
 import { readCompleteQuery } from 'tests/composite-query';
 import { unmockSafeNavigate } from 'tests/router-mocks';
 import { AllTheProviders, renderHook, waitFor } from 'tests/test-utils';
+import { buildUrl, readUrl } from 'lib/urlParams/url';
 
 describe('QueryBuilderProvider on a complete url query without an id', () => {
 	it('stages the query and writes its id to the url', async () => {
@@ -19,12 +17,11 @@ describe('QueryBuilderProvider on a complete url query without an id', () => {
 			...query.builder,
 			queryData: [{ ...query.builder.queryData[0], having: { expression: '' } }],
 		};
-		const params = new URLSearchParams();
-		applySerializedParams(serialize(query), params);
-
 		const { result } = renderHook(() => useQueryBuilder(), {
 			wrapper: ({ children }): JSX.Element => (
-				<AllTheProviders initialRoute={`${ROUTES.LOGS_EXPLORER}?${params}`}>
+				<AllTheProviders
+					initialRoute={buildUrl(ROUTES.LOGS_EXPLORER, serialize(query))}
+				>
 					{children}
 				</AllTheProviders>
 			),
@@ -33,9 +30,7 @@ describe('QueryBuilderProvider on a complete url query without an id', () => {
 		await waitFor(() =>
 			expect(result.current.stagedQuery?.builder).toMatchObject(query.builder),
 		);
-		const written = readCompleteQuery(
-			new URLSearchParams(getCurrentLocation().search),
-		);
+		const written = readCompleteQuery(readUrl(getCurrentLocation()));
 		expect(written.id).toBe(result.current.stagedQuery?.id);
 	});
 });

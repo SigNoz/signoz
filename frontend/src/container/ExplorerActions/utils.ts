@@ -9,6 +9,7 @@ import { serialize } from 'lib/compositeQuery/serializer';
 import { cloneDeep } from 'lodash-es';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource, StringOperators } from 'types/common/queryBuilder';
+import { buildUrl } from 'lib/urlParams/url';
 
 // The explorer page, not its DataSource: the AI explorer queries traces but logs its own events.
 export const ExplorerActionsSource = {
@@ -101,5 +102,5 @@ export function getCreateAlertLink({
 		orderBy: isListStyle ? [] : item.orderBy,
 	}));
 
-	return `${ROUTES.ALERTS_NEW}?${serialize(alertQuery).toString()}`;
+	return buildUrl(ROUTES.ALERTS_NEW, serialize(alertQuery));
 }

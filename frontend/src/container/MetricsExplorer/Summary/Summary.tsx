@@ -33,6 +33,10 @@ import { DataSource } from 'types/common/queryBuilder';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import { isModifierKeyPressed } from 'utils/app';
 import { openInNewTab } from 'utils/navigation';
+import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppNavigate } from 'lib/router/useAppNavigate';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import { MetricsExplorerEventKeys, MetricsExplorerEvents } from '../events';
 import InspectModal from '../Inspect';
@@ -79,7 +83,9 @@ function Summary(): JSX.Element {
 		[stagedQuery],
 	);
 
-	const [searchParams, setSearchParams] = useAppSearchParams();
+	const [searchParams] = useAppSearchParams();
+	const { pathname } = useAppLocation();
+	const navigate = useAppNavigate();
 	const [isMetricDetailsOpen, setIsMetricDetailsOpen] = useState(
 		() => searchParams.get(IS_METRIC_DETAILS_OPEN_KEY) === 'true' || false,
 	);
@@ -286,22 +292,27 @@ function Summary(): JSX.Element {
 		[metricsData],
 	);
 
+	const setUrlParams = (params: Record<string, string>): void => {
+		const url = getUnstableCurrentUrl();
+		Object.entries(params).forEach(([key, value]) => url.query.set(key, value));
+		navigate(buildUrl(pathname, url));
+	};
+
 	const openMetricDetails = (
 		metricName: string,
 		view: 'list' | 'treemap',
 		event?: React.MouseEvent,
 	): void => {
 		if (event && isModifierKeyPressed(event)) {
-			const newParams = new URLSearchParams(searchParams);
-			newParams.set(IS_METRIC_DETAILS_OPEN_KEY, 'true');
-			newParams.set(SELECTED_METRIC_NAME_KEY, metricName);
-			openInNewTab(`${window.location.pathname}?${newParams.toString()}`);
+			const url = getUnstableCurrentUrl();
+			url.query.set(IS_METRIC_DETAILS_OPEN_KEY, 'true');
+			url.query.set(SELECTED_METRIC_NAME_KEY, metricName);
+			openInNewTab(buildUrl(window.location.pathname, url));
 			return;
 		}
 		setSelectedMetricName(metricName);
 		setIsMetricDetailsOpen(true);
-		setSearchParams({
-			...Object.fromEntries(searchParams.entries()),
+		setUrlParams({
 			[IS_METRIC_DETAILS_OPEN_KEY]: 'true',
 			[SELECTED_METRIC_NAME_KEY]: metricName,
 		});
@@ -314,8 +325,7 @@ function Summary(): JSX.Element {
 	const closeMetricDetails = (): void => {
 		setSelectedMetricName(null);
 		setIsMetricDetailsOpen(false);
-		setSearchParams({
-			...Object.fromEntries(searchParams.entries()),
+		setUrlParams({
 			[IS_METRIC_DETAILS_OPEN_KEY]: 'false',
 			[SELECTED_METRIC_NAME_KEY]: '',
 		});
@@ -325,8 +335,7 @@ function Summary(): JSX.Element {
 		setSelectedMetricName(metricName);
 		setIsInspectModalOpen(true);
 		setIsMetricDetailsOpen(false);
-		setSearchParams({
-			...Object.fromEntries(searchParams.entries()),
+		setUrlParams({
 			[IS_INSPECT_MODAL_OPEN_KEY]: 'true',
 			[SELECTED_METRIC_NAME_KEY]: metricName,
 		});
@@ -335,8 +344,7 @@ function Summary(): JSX.Element {
 	const closeInspectModal = (): void => {
 		setIsInspectModalOpen(false);
 		setSelectedMetricName(null);
-		setSearchParams({
-			...Object.fromEntries(searchParams.entries()),
+		setUrlParams({
 			[IS_INSPECT_MODAL_OPEN_KEY]: 'false',
 			[SELECTED_METRIC_NAME_KEY]: '',
 		});

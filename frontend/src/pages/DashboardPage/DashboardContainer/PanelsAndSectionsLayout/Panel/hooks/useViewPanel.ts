@@ -12,9 +12,11 @@ import {
 	clearSerializedParams,
 	serialize,
 } from 'lib/compositeQuery/serializer';
+import { buildUrl } from 'lib/urlParams/url';
 import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
 import { getPanelBuilderQuery } from 'pages/DashboardPage/DashboardContainer/Panels/utils/getPanelBuilderQuery';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import { clearViewPanelHandoff } from '../ViewPanelModal/viewPanelHandoffStore';
 
@@ -51,55 +53,53 @@ export function useViewPanel(): UseViewPanelApi {
 
 	const openView = useCallback(
 		(panelId: string, panel: DashboardtypesPanelDTO): void => {
-			// Copy before mutating: useUrlQuery returns a memoized instance.
-			const next = new URLSearchParams(urlQuery);
-			next.set(QueryParams.expandedWidgetId, panelId);
+			const url = getUnstableCurrentUrl();
+			url.query.set(QueryParams.expandedWidgetId, panelId);
 			// Only a drilldown retargets the panel type.
-			next.delete(QueryParams.graphType);
+			url.query.delete(QueryParams.graphType);
 			clearViewPanelHandoff();
 			// `null` for a static kind — no query state to stage or persist.
 			const query = getPanelBuilderQuery(panel);
 			if (query) {
-				applySerializedParams(serialize(query), next);
+				applySerializedParams(serialize(query), url);
 				// The provider applies the URL in an effect, a tick after the builder's fields have
 				// mounted and read the query they keep. `resetQuery` — not `initQueryBuilderData`:
 				// swapping one staged id for another re-anchors global time and refetches the grid.
 				resetQuery(query);
 			}
 			void logEvent(DashboardDetailEvents.PanelViewed, { panelId });
-			safeNavigate(`${pathname}?${next.toString()}`);
+			safeNavigate(buildUrl(pathname, url));
 		},
-		[pathname, safeNavigate, urlQuery, resetQuery],
+		[pathname, safeNavigate, resetQuery],
 	);
 
 	const openViewWithQuery = useCallback(
 		(panelId: string, query: Query, panelType: PANEL_TYPES): void => {
-			const next = new URLSearchParams(urlQuery);
-			next.set(QueryParams.expandedWidgetId, panelId);
-			next.set(QueryParams.graphType, panelType);
+			const url = getUnstableCurrentUrl();
+			url.query.set(QueryParams.expandedWidgetId, panelId);
+			url.query.set(QueryParams.graphType, panelType);
 			// A grid drilldown opens on the saved panel, never a stale editor handoff.
 			clearViewPanelHandoff();
 			// As in `openView`. Clearing the staged query matters twice over here: the URL
 			// below carries this query's own id, and a staged query with a matching id
 			// makes the provider skip the hydration that normalises legacy filter fields.
 			resetQuery(query);
-			applySerializedParams(serialize(query), next);
-			safeNavigate(`${pathname}?${next.toString()}`);
+			applySerializedParams(serialize(query), url);
+			safeNavigate(buildUrl(pathname, url));
 		},
-		[pathname, safeNavigate, urlQuery, resetQuery],
+		[pathname, safeNavigate, resetQuery],
 	);
 
 	const closeView = useCallback((): void => {
-		const next = new URLSearchParams(urlQuery);
-		next.delete(QueryParams.expandedWidgetId);
+		const url = getUnstableCurrentUrl();
+		url.query.delete(QueryParams.expandedWidgetId);
 		// Drop the drilldown editor's URL state so it doesn't leak to the dashboard
 		// (the in-modal query builder writes compositeQuery, V1 parity).
-		clearSerializedParams(next);
-		next.delete(QueryParams.graphType);
+		clearSerializedParams(url);
+		url.query.delete(QueryParams.graphType);
 		clearViewPanelHandoff();
-		const search = next.toString();
-		safeNavigate(search ? `${pathname}?${search}` : pathname);
-	}, [pathname, safeNavigate, urlQuery]);
+		safeNavigate(buildUrl(pathname, url));
+	}, [pathname, safeNavigate]);
 
 	return { expandedPanelId, openView, openViewWithQuery, closeView };
 }

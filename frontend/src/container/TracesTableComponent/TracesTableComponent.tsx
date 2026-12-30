@@ -109,6 +109,7 @@ function TracesTableComponent({
 			// Update URL without page reload
 			safeNavigate({
 				search: urlQuery.toString(),
+				hash: window.location.hash,
 			});
 
 			// Update component state

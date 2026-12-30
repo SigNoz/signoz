@@ -36,7 +36,7 @@ function TopContributorsCard({
 			params.set('viewAllTopContributors', 'true');
 		}
 		setIsViewAllVisible(!isViewAllVisible);
-		navigate({ search: params.toString() });
+		navigate({ search: params.toString(), hash: window.location.hash });
 	};
 
 	return (

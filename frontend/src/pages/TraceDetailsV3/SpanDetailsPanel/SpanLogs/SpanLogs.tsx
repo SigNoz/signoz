@@ -18,8 +18,10 @@ import { LogsLoading } from 'container/LogsLoading/LogsLoading';
 import { FontSize } from 'container/OptionsMenu/types';
 import { getOperatorValue } from 'container/QueryBuilder/filters/QueryBuilderSearchV2/utils';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import { serializeToParams } from 'lib/compositeQuery/serializer';
-import createQueryParams from 'lib/createQueryParams';
+import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
 import { Compass } from '@signozhq/icons';
 import { ILog } from 'types/api/logs/log';
 import {
@@ -32,6 +34,7 @@ import { openInNewTab } from 'utils/navigation';
 import { v4 as uuid } from 'uuid';
 
 import noDataUrl from '@/assets/Icons/no-data.svg';
+import { buildUrl, emptyUrl } from 'lib/urlParams/url';
 
 import styles from './SpanLogs.module.scss';
 
@@ -135,16 +138,13 @@ function SpanLogs({
 				},
 			};
 
-			const queryParams = {
-				[QueryParams.activeLogId]: `"${log.id}"`,
-				[QueryParams.startTime]: timeRange.startTime.toString(),
-				[QueryParams.endTime]: timeRange.endTime.toString(),
-				...serializeToParams(updatedQuery),
-			};
+			const url = emptyUrl();
+			url.query.set(QueryParams.activeLogId, `"${log.id}"`);
+			url.query.set(QueryParams.startTime, timeRange.startTime.toString());
+			url.query.set(QueryParams.endTime, timeRange.endTime.toString());
+			applySerializedParams(serialize(updatedQuery), url);
 
-			const url = `${ROUTES.LOGS_EXPLORER}?${createQueryParams(queryParams)}`;
-
-			openInNewTab(url);
+			openInNewTab(buildUrl(ROUTES.LOGS_EXPLORER, url));
 		},
 		[
 			isLogSpanRelated,

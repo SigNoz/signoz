@@ -35,6 +35,8 @@ import { StringOperators } from 'types/common/queryBuilder';
 
 import loadingPlaneUrl from '@/assets/Icons/loading-plane.gif';
 import { getAbsoluteUrl } from 'utils/basePath';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import { LiveLogsListProps } from './types';
 
@@ -90,13 +92,11 @@ function LiveLogsList({
 			(event: MouseEvent<HTMLElement>): void => {
 				event.preventDefault();
 				event.stopPropagation();
-				const urlQuery = new URLSearchParams(window.location.search);
-				urlQuery.delete(QueryParams.activeLogId);
-				urlQuery.delete(QueryParams.relativeTime);
-				urlQuery.set(QueryParams.activeLogId, `"${log.id}"`);
-				const link = getAbsoluteUrl(
-					`${window.location.pathname}?${urlQuery.toString()}`,
-				);
+				const url = getUnstableCurrentUrl();
+				url.query.delete(QueryParams.activeLogId);
+				url.query.delete(QueryParams.relativeTime);
+				url.query.set(QueryParams.activeLogId, `"${log.id}"`);
+				const link = getAbsoluteUrl(buildUrl(window.location.pathname, url));
 				setCopy(link);
 				toast.success('Copied to clipboard', { position: 'top-right' });
 			},

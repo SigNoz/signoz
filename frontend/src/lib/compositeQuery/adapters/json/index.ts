@@ -35,13 +35,15 @@ function parseJson(raw: string): unknown {
 
 export const jsonAdapter: CompositeQueryAdapter = {
 	name: 'json',
-	encode: (query) =>
-		new URLSearchParams({
+	encode: (query) => ({
+		query: new URLSearchParams({
 			[COMPOSITE_QUERY_KEY]: replacePluses(JSON.stringify(query), '\\u002B'),
 		}),
-	matches: (params) => !!params.get(COMPOSITE_QUERY_KEY),
-	decode: (params) => {
-		const raw = params.get(COMPOSITE_QUERY_KEY);
+		fragment: new URLSearchParams(),
+	}),
+	matches: (url) => !!url.query.get(COMPOSITE_QUERY_KEY),
+	decode: (url) => {
+		const raw = url.query.get(COMPOSITE_QUERY_KEY);
 		if (!raw) {
 			return null;
 		}
@@ -53,4 +55,5 @@ export const jsonAdapter: CompositeQueryAdapter = {
 			return null;
 		}
 	},
+	clear: (url) => url.query.delete(COMPOSITE_QUERY_KEY),
 };

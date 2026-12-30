@@ -15,6 +15,7 @@ import { Button } from 'container/MetricsApplication/Tabs/styles';
 import { useGraphClickHandler } from 'container/MetricsApplication/Tabs/util';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { OnClickPluginOpts } from 'lib/uPlotLib/plugins/onClickPlugin';
+import { buildUrl } from 'lib/urlParams/url';
 import { UpdateTimeInterval } from 'store/actions';
 import { AppState } from 'store/reducers';
 import { Widgets } from 'types/api/widgets/widget';
@@ -22,6 +23,7 @@ import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteRe
 import { TagFilterItem } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource } from 'types/common/queryBuilder';
 import { GlobalReducer } from 'types/reducer/globalTime';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import {
 	celeryOverviewAvgLatencyGraphData,
@@ -47,7 +49,10 @@ export default function OverviewRightPanelGraph({
 
 			urlQuery.set(QueryParams.startTime, startTimestamp.toString());
 			urlQuery.set(QueryParams.endTime, endTimestamp.toString());
-			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
+			const generatedUrl = buildUrl(pathname, {
+				query: urlQuery,
+				fragment: getUnstableCurrentUrl().fragment,
+			});
 			navigate(generatedUrl);
 
 			if (startTimestamp !== endTimestamp) {

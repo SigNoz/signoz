@@ -22,6 +22,8 @@ import { useQueryState } from 'nuqs';
 import { useGlobalTimeStore } from 'store/globalTime';
 import { NANO_SECOND_MULTIPLIER } from 'store/globalTime/utils';
 import { parseAsJsonNoValidate } from 'utils/nuqsParsers';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import {
 	INFRA_MONITORING_K8S_PARAMS_KEYS,
@@ -42,7 +44,6 @@ import { useInfraMonitoringFontSize } from './useInfraMonitoringTablePreferences
 import styles from './K8sExpandedRow.module.scss';
 import { buildExpressionFromGroupMeta } from './utils';
 import { logInfraColumnSortedEvent } from 'container/InfraMonitoringK8sV2/Base/events';
-import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
 
 const EXPANDED_ROW_LIMIT = 10;
 
@@ -269,23 +270,23 @@ export function K8sExpandedRow<
 			},
 		};
 
-		const searchParams = getUnstableCurrentSearchParams();
+		const url = getUnstableCurrentUrl();
 
-		applySerializedParams(serialize(updatedQuery), searchParams);
+		applySerializedParams(serialize(updatedQuery), url);
 
-		searchParams.delete(INFRA_MONITORING_K8S_PARAMS_KEYS.GROUP_BY);
-		searchParams.delete(INFRA_MONITORING_K8S_PARAMS_KEYS.EXPANDED);
-		searchParams.delete(orderByParamKey);
-		searchParams.set(INFRA_MONITORING_K8S_PARAMS_KEYS.PAGE, '1');
+		url.query.delete(INFRA_MONITORING_K8S_PARAMS_KEYS.GROUP_BY);
+		url.query.delete(INFRA_MONITORING_K8S_PARAMS_KEYS.EXPANDED);
+		url.query.delete(orderByParamKey);
+		url.query.set(INFRA_MONITORING_K8S_PARAMS_KEYS.PAGE, '1');
 
 		if (orderBy) {
-			searchParams.set(
+			url.query.set(
 				INFRA_MONITORING_K8S_PARAMS_KEYS.ORDER_BY,
 				JSON.stringify(orderBy),
 			);
 		}
 
-		safeNavigate(`${location.pathname}?${searchParams.toString()}`);
+		safeNavigate(buildUrl(location.pathname, url));
 	};
 
 	const total = data?.total ?? 0;

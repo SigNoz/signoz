@@ -8,6 +8,7 @@ import ContextMenu, { useCoordinates } from 'periscope/components/ContextMenu';
 import MockQueryClientProvider from 'providers/test/MockQueryClientProvider';
 import store from 'store';
 import { readCompleteQuery } from 'tests/composite-query';
+import { readUrl } from 'lib/urlParams/url';
 import { TestRouter } from 'tests/router';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { QueryRangeRequestV5 } from 'types/api/v5/queryRange';
@@ -173,7 +174,7 @@ describe('TableDrilldown', () => {
 		// Parse the URL to check query parameters
 		const urlObj = new URL(url, 'http://localhost');
 
-		const compositeQuery = readCompleteQuery(urlObj.searchParams);
+		const compositeQuery = readCompleteQuery(readUrl(urlObj));
 
 		// Verify the query structure includes the filters from clicked data
 		expect(compositeQuery.builder).toBeDefined();
@@ -244,7 +245,7 @@ describe('TableDrilldown', () => {
 		// Parse the URL to check query parameters
 		const urlObj = new URL(url, 'http://localhost');
 
-		const compositeQuery = readCompleteQuery(urlObj.searchParams);
+		const compositeQuery = readCompleteQuery(readUrl(urlObj));
 		// Verify the query structure includes the filters from clicked data
 		expect(compositeQuery.builder).toBeDefined();
 		expect(compositeQuery.builder.queryData).toBeDefined();

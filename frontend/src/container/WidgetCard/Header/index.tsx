@@ -28,7 +28,6 @@ import useGetResolvedText from 'hooks/dashboard/useGetResolvedText';
 import useCreateAlerts from 'hooks/queryBuilder/useCreateAlerts';
 import useComponentPermission from 'hooks/useComponentPermission';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
-import useUrlQuery from 'hooks/useUrlQuery';
 import {
 	applySerializedParams,
 	serialize,
@@ -42,6 +41,8 @@ import { Widgets } from 'types/api/widgets/widget';
 import APIError from 'types/api/error';
 import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 import { buildAbsolutePath } from 'utils/app';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
+import { buildUrl } from 'lib/urlParams/url';
 
 import { errorTooltipPosition } from 'container/WidgetCard/Header/config';
 import {
@@ -91,19 +92,15 @@ function WidgetHeader({
 	tableProcessedDataRef,
 	setSearchTerm,
 }: IWidgetHeaderProps): JSX.Element | null {
-	const urlQuery = useUrlQuery();
 	const { safeNavigate } = useSafeNavigate();
 	const onEditHandler = useCallback((): void => {
 		const widgetId = widget.id;
-		urlQuery.set(QueryParams.widgetId, widgetId);
-		urlQuery.set(QueryParams.graphType, widget.panelTypes);
-		applySerializedParams(serialize(widget.query), urlQuery);
-		const generatedUrl = buildAbsolutePath({
-			relativePath: 'new',
-			urlQueryString: urlQuery.toString(),
-		});
-		safeNavigate(generatedUrl);
-	}, [safeNavigate, urlQuery, widget.id, widget.panelTypes, widget.query]);
+		const url = getUnstableCurrentUrl();
+		url.query.set(QueryParams.widgetId, widgetId);
+		url.query.set(QueryParams.graphType, widget.panelTypes);
+		applySerializedParams(serialize(widget.query), url);
+		safeNavigate(buildUrl(buildAbsolutePath({ relativePath: 'new' }), url));
+	}, [safeNavigate, widget.id, widget.panelTypes, widget.query]);
 
 	const onCreateAlertsHandler = useCreateAlerts(widget, 'dashboardView');
 

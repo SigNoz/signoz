@@ -5,6 +5,7 @@ import {
 	serialize,
 } from 'lib/compositeQuery/serializer';
 import { withBasePath } from 'utils/basePath';
+import { buildUrl, emptyUrl } from 'lib/urlParams/url';
 
 import { TopOperationList } from './TopOperationsTable';
 import { NavigateToTraceProps } from './types';
@@ -26,17 +27,25 @@ export const navigateToTrace = ({
 	safeNavigate,
 	openInNewTab = false,
 }: NavigateToTraceProps): void => {
-	const urlParams = new URLSearchParams();
-	urlParams.set(
+	const url = emptyUrl();
+	url.query.set(
 		QueryParams.startTime,
 		Math.floor(minTime / 1_000_000).toString(),
 	);
-	urlParams.set(QueryParams.endTime, Math.floor(maxTime / 1_000_000).toString());
-	applySerializedParams(serialize(apmToTraceQuery), urlParams);
+	url.query.set(QueryParams.endTime, Math.floor(maxTime / 1_000_000).toString());
+	applySerializedParams(serialize(apmToTraceQuery), url);
+	url.query.set(
+		'selected',
+		`{"serviceName":["${servicename}"],"operation":["${operation}"]}`,
+	);
+	url.query.set(
+		'filterToFetchData',
+		'["duration","status","serviceName","operation"]',
+	);
+	url.query.set('spanAggregateCurrentPage', '1');
+	url.query.set('selectedTags', selectedTraceTags);
 
-	const newTraceExplorerPath = `${
-		ROUTES.TRACES_EXPLORER
-	}?${urlParams.toString()}&selected={"serviceName":["${servicename}"],"operation":["${operation}"]}&filterToFetchData=["duration","status","serviceName","operation"]&spanAggregateCurrentPage=1&selectedTags=${selectedTraceTags}`;
+	const newTraceExplorerPath = buildUrl(ROUTES.TRACES_EXPLORER, url);
 
 	if (openInNewTab) {
 		window.open(withBasePath(newTraceExplorerPath), '_blank');

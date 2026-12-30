@@ -7,7 +7,10 @@ import setLocalStorageKey from 'api/browser/localstorage/set';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { QueryParams } from 'constants/query';
-import { serialize } from 'lib/compositeQuery/serializer';
+import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
 import ROUTES from 'constants/routes';
 import { FontSize, type LogViewMode } from 'container/OptionsMenu/types';
 import { rest } from 'msw';
@@ -36,6 +39,7 @@ import {
 	type ResponseState,
 	respondWith,
 } from '@/storybook/runtime/responseState';
+import { buildUrl, emptyUrl } from 'lib/urlParams/url';
 
 import { useAuditLogsOptionsStore } from '../store/useAuditLogsOptionsStore';
 import {
@@ -94,13 +98,18 @@ const auditQuery: Query = {
  * to the URL, and that write drops `activeLogId`.
  */
 const auditRoute = (linkedLog: boolean): string => {
-	const linked = linkedLog
-		? `&${QueryParams.activeLogId}=${encodeURIComponent(
-				JSON.stringify(auditLogId(LINKED_LOG_INDEX)),
-			)}&${serialize(auditQuery).toString()}`
-		: '';
+	const url = emptyUrl();
+	url.query.set(QueryParams.relativeTime, RELATIVE_TIME);
 
-	return `${ROUTES.AUDIT_LOGS}?${QueryParams.relativeTime}=${RELATIVE_TIME}${linked}`;
+	if (linkedLog) {
+		url.query.set(
+			QueryParams.activeLogId,
+			JSON.stringify(auditLogId(LINKED_LOG_INDEX)),
+		);
+		applySerializedParams(serialize(auditQuery), url);
+	}
+
+	return buildUrl(ROUTES.AUDIT_LOGS, url);
 };
 
 export const auditLogsMocks = defineStoryMocks({

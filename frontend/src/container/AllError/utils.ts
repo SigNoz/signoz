@@ -1,7 +1,12 @@
 import type { FilterValue, SortOrder } from 'antd/lib/table/interface';
-import { deserialize, serializeToParams } from 'lib/compositeQuery/serializer';
+import {
+	deserialize,
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
 import Timestamp from 'timestamp-nano';
 import { Order, OrderBy } from 'types/api/errors/getAll';
+import type { UrlParts } from 'lib/urlParams/types';
 
 import {
 	DEFAULT_FILTER_VALUE,
@@ -100,11 +105,15 @@ export const getFilterString = (filter: string | null): string => {
 	return '';
 };
 
-export const getCompositeQueryParams = (
-	params: URLSearchParams,
-): Record<string, string> => {
-	const compositeQuery = deserialize(params);
-	return compositeQuery ? serializeToParams(compositeQuery) : {};
+export const copyCompositeQuery = (
+	source: UrlParts,
+	target: UrlParts,
+): void => {
+	const compositeQuery = deserialize(source);
+
+	if (compositeQuery) {
+		applySerializedParams(serialize(compositeQuery), target);
+	}
 };
 
 export const getDefaultFilterValue = (

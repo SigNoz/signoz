@@ -4,6 +4,7 @@ import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
 import { deserialize } from 'lib/compositeQuery/serializer';
 import { rest, server } from 'mocks-server/server';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
+import { readUrl } from 'lib/urlParams/url';
 
 import MultiIngestionSettings from '../MultiIngestionSettings';
 
@@ -123,13 +124,13 @@ describe('MultiIngestionSettings Page', () => {
 		const navigationCall = mockNavigate.mock.calls[0][0] as string;
 		expect(navigationCall).toContain('/alerts/new');
 
-		const urlParams = new URLSearchParams(navigationCall.split('?')[1]);
+		const url = readUrl(new URL(navigationCall, 'http://localhost'));
 
-		const thresholds = JSON.parse(urlParams.get(QueryParams.thresholds) || '{}');
+		const thresholds = JSON.parse(url.query.get(QueryParams.thresholds) || '{}');
 		expect(thresholds[0].thresholdValue).toBe(1000);
 		expect(thresholds[0].unit).toBe('{count}');
 
-		expect(deserialize(urlParams)).toMatchObject({
+		expect(deserialize(url)).toMatchObject({
 			unit: '{count}',
 			builder: {
 				queryData: [
@@ -143,8 +144,8 @@ describe('MultiIngestionSettings Page', () => {
 			},
 		});
 
-		expect(urlParams.get(QueryParams.yAxisUnit)).toBe('{count}');
-		expect(urlParams.get(QueryParams.ruleName)).toContain('metrics');
+		expect(url.query.get(QueryParams.yAxisUnit)).toBe('{count}');
+		expect(url.query.get(QueryParams.ruleName)).toContain('metrics');
 	});
 
 	it('navigates to create alert for logs with GiB threshold and bytes yAxisUnit', async () => {
@@ -202,13 +203,13 @@ describe('MultiIngestionSettings Page', () => {
 		const navigationCall = mockNavigate.mock.calls[0][0] as string;
 		expect(navigationCall).toContain('/alerts/new');
 
-		const urlParams = new URLSearchParams(navigationCall.split('?')[1]);
+		const url = readUrl(new URL(navigationCall, 'http://localhost'));
 
-		const thresholds = JSON.parse(urlParams.get(QueryParams.thresholds) || '{}');
+		const thresholds = JSON.parse(url.query.get(QueryParams.thresholds) || '{}');
 		expect(thresholds[0].thresholdValue).toBe(400);
 		expect(thresholds[0].unit).toBe('GiBy');
 
-		expect(deserialize(urlParams)).toMatchObject({
+		expect(deserialize(url)).toMatchObject({
 			unit: 'bytes',
 			builder: {
 				queryData: [
@@ -222,8 +223,8 @@ describe('MultiIngestionSettings Page', () => {
 			},
 		});
 
-		expect(urlParams.get(QueryParams.yAxisUnit)).toBe('bytes');
-		expect(urlParams.get(QueryParams.ruleName)).toContain('logs');
+		expect(url.query.get(QueryParams.yAxisUnit)).toBe('bytes');
+		expect(url.query.get(QueryParams.ruleName)).toContain('logs');
 	});
 
 	it('shows alert CTAs in view mode and helper text in edit mode for configured limits', async () => {

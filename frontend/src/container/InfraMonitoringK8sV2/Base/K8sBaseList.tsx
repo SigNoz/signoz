@@ -367,7 +367,7 @@ export function K8sBaseList<
 					itemKey,
 				);
 			}
-			openInNewTab(url.pathname + url.search);
+			openInNewTab(url.pathname + url.search + url.hash);
 
 			logInfraListRowClickedEvent(entity, true, false);
 		},

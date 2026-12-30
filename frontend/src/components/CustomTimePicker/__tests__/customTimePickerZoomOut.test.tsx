@@ -11,8 +11,6 @@ const NOW_MS = 1705312800000;
 
 const mockDispatch = jest.fn();
 const mockSafeNavigate = jest.fn();
-const mockUrlQueryDelete = jest.fn();
-const mockUrlQuerySet = jest.fn();
 
 interface MockAppState {
 	globalTime: Pick<GlobalReducer, 'minTime' | 'maxTime'>;
@@ -34,23 +32,6 @@ jest.mock('react-redux', () => ({
 jest.mock('hooks/useSafeNavigate', () => ({
 	useSafeNavigate: (): { safeNavigate: jest.Mock } => ({
 		safeNavigate: mockSafeNavigate,
-	}),
-}));
-
-interface MockUrlQuery {
-	delete: typeof mockUrlQueryDelete;
-	set: typeof mockUrlQuerySet;
-	get: () => null;
-	toString: () => string;
-}
-
-jest.mock('hooks/useUrlQuery', () => ({
-	__esModule: true,
-	default: (): MockUrlQuery => ({
-		delete: mockUrlQueryDelete,
-		set: mockUrlQuerySet,
-		get: (): null => null,
-		toString: (): string => 'relativeTime=45m',
 	}),
 }));
 
@@ -83,6 +64,11 @@ describe('CustomTimePicker - zoom out button', () => {
 		jest.clearAllMocks();
 		jest.spyOn(Date, 'now').mockReturnValue(NOW_MS);
 		mockAppLocation({ pathname: '/logs-explorer' });
+		window.history.replaceState(
+			null,
+			'',
+			'/logs-explorer?startTime=1&endTime=2&activeLogId=a',
+		);
 	});
 
 	afterEach(() => {
@@ -120,34 +106,18 @@ describe('CustomTimePicker - zoom out button', () => {
 		await userEvent.click(zoomOutBtn);
 
 		expect(mockDispatch).toHaveBeenCalled();
-		expect(mockUrlQuerySet).toHaveBeenCalledWith(QueryParams.relativeTime, '45m');
-		expect(mockSafeNavigate).toHaveBeenCalledWith(
-			expect.stringMatching(/\/logs-explorer\?relativeTime=45m/),
-		);
+		expect(mockSafeNavigate).toHaveBeenCalledTimes(1);
 	});
 
 	it('should use real ladder logic: 15m range zooms to 45m preset and updates URL', async () => {
 		render(<CustomTimePicker {...defaultProps} showLiveLogs={false} />);
 
-		const zoomOutBtn = screen.getByTestId('zoom-out-btn');
-		await userEvent.click(zoomOutBtn);
+		await userEvent.click(screen.getByTestId('zoom-out-btn'));
 
-		expect(mockUrlQueryDelete).toHaveBeenCalledWith(QueryParams.startTime);
-		expect(mockUrlQueryDelete).toHaveBeenCalledWith(QueryParams.endTime);
-		expect(mockUrlQuerySet).toHaveBeenCalledWith(QueryParams.relativeTime, '45m');
+		// The time range and the open log are gone.
 		expect(mockSafeNavigate).toHaveBeenCalledWith(
-			expect.stringMatching(/\/logs-explorer\?relativeTime=45m/),
+			`/logs-explorer?${QueryParams.relativeTime}=45m`,
 		);
-		expect(mockDispatch).toHaveBeenCalled();
-	});
-
-	it('should delete activeLogId when zoom out is clicked', async () => {
-		render(<CustomTimePicker {...defaultProps} showLiveLogs={false} />);
-
-		const zoomOutBtn = screen.getByTestId('zoom-out-btn');
-		await userEvent.click(zoomOutBtn);
-
-		expect(mockUrlQueryDelete).toHaveBeenCalledWith(QueryParams.activeLogId);
 	});
 
 	it('should disable zoom button when time range is >= 1 month', () => {

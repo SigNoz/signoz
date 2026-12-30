@@ -29,7 +29,7 @@ import styles from './AIAssistantModal.module.scss';
  */
 // eslint-disable-next-line sonarjs/cognitive-complexity
 export default function AIAssistantModal(): JSX.Element | null {
-	const { pathname, search } = useAppLocation();
+	const { pathname, search, hash } = useAppLocation();
 
 	const isOpen = useAIAssistantStore((s) => s.isModalOpen);
 	const activeConversationId = useAIAssistantStore(
@@ -90,9 +90,9 @@ export default function AIAssistantModal(): JSX.Element | null {
 		// switch, not a new open. `returnTo` is where its minimize button comes back to.
 		navigate(
 			ROUTES.AI_ASSISTANT.replace(':conversationId', activeConversationId),
-			{ state: { fromInApp: true, returnTo: `${pathname}${search}` } },
+			{ state: { fromInApp: true, returnTo: `${pathname}${search}${hash}` } },
 		);
-	}, [activeConversationId, closeModal, pathname, search]);
+	}, [activeConversationId, closeModal, pathname, search, hash]);
 
 	const handleBackdropClick = useCallback(
 		(e: React.MouseEvent<HTMLDivElement>) => {

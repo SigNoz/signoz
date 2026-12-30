@@ -54,7 +54,7 @@ function TimelineFilters(): JSX.Element {
 	const handleFilter = (value: TimelineFilter): void => {
 		const params = getUnstableCurrentSearchParams();
 		params.set('timelineFilter', value);
-		navigate({ search: params.toString() });
+		navigate({ search: params.toString(), hash: window.location.hash });
 	};
 
 	const tabs = [

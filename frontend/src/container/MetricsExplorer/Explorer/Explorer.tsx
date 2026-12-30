@@ -30,6 +30,10 @@ import {
 import { Warning } from 'types/api';
 import { MetricAggregation } from 'types/api/v5/queryRange';
 import { DataSource } from 'types/common/queryBuilder';
+import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppNavigate } from 'lib/router/useAppNavigate';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import { MetricsExplorerEventKeys, MetricsExplorerEvents } from '../events';
 import MetricDetails from '../MetricDetails/MetricDetails';
@@ -102,7 +106,9 @@ function Explorer(): JSX.Element {
 		[units, isMetricUnitsLoading, isMetricUnitsError],
 	);
 
-	const [searchParams, setSearchParams] = useAppSearchParams();
+	const [searchParams] = useAppSearchParams();
+	const { pathname } = useAppLocation();
+	const navigate = useAppNavigate();
 	const isOneChartPerQueryEnabled =
 		searchParams.get(ONE_CHART_PER_QUERY_ENABLED_KEY) === 'true';
 
@@ -173,10 +179,12 @@ function Explorer(): JSX.Element {
 
 	const handleToggleShowOneChartPerQuery = (): void => {
 		toggleShowOneChartPerQuery(!showOneChartPerQuery);
-		setSearchParams({
-			...Object.fromEntries(searchParams),
-			[ONE_CHART_PER_QUERY_ENABLED_KEY]: (!showOneChartPerQuery).toString(),
-		});
+		const url = getUnstableCurrentUrl();
+		url.query.set(
+			ONE_CHART_PER_QUERY_ENABLED_KEY,
+			(!showOneChartPerQuery).toString(),
+		);
+		navigate(buildUrl(pathname, url));
 	};
 
 	const defaultQuery = useMemo(

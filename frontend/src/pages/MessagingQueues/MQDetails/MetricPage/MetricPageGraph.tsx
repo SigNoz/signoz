@@ -10,8 +10,10 @@ import GridCard from 'container/WidgetCard/Card';
 import { Card } from 'container/WidgetCard/styles';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import useUrlQuery from 'hooks/useUrlQuery';
+import { buildUrl } from 'lib/urlParams/url';
 import { UpdateTimeInterval } from 'store/actions';
 import { Widgets } from 'types/api/widgets/widget';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import './MetricPage.styles.scss';
 
@@ -34,7 +36,10 @@ function MetricPageGridGraph({
 
 			urlQuery.set(QueryParams.startTime, startTimestamp.toString());
 			urlQuery.set(QueryParams.endTime, endTimestamp.toString());
-			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
+			const generatedUrl = buildUrl(pathname, {
+				query: urlQuery,
+				fragment: getUnstableCurrentUrl().fragment,
+			});
 			navigate(generatedUrl);
 
 			if (startTimestamp !== endTimestamp) {

@@ -104,6 +104,8 @@ import { USER_ROLES } from 'types/roles';
 import { getDaysUntilExpiry } from 'utils/timeUtils';
 
 import 'components/LearnMore/LearnMore.styles.scss';
+import { buildUrl } from 'lib/urlParams/url';
+
 import './IngestionSettings.styles.scss';
 
 const { Option } = Select;
@@ -941,15 +943,18 @@ function MultiIngestionSettings(): JSX.Element {
 			? `[ingestion][${signal.signal}] ${keyName} has exceeded daily ingestion limit`
 			: `[ingestion][${signal.signal}] ${signal.signal} has exceeded daily ingestion limit`;
 
-		const params = serialize(query);
-		params.set(QueryParams.thresholds, JSON.stringify(thresholds));
-		params.set(QueryParams.ruleName, ruleName);
-		params.set(QueryParams.yAxisUnit, yAxisUnit);
+		const url = serialize(query);
+		url.query.set(QueryParams.thresholds, JSON.stringify(thresholds));
+		url.query.set(QueryParams.ruleName, ruleName);
+		url.query.set(QueryParams.yAxisUnit, yAxisUnit);
 		// Declare the metering prefill explicitly: "in total" + the meter window.
-		params.set(QueryParams.matchType, AlertThresholdMatchType.IN_TOTAL);
-		params.set(QueryParams.evaluationWindowPreset, EvaluationWindowPreset.METER);
+		url.query.set(QueryParams.matchType, AlertThresholdMatchType.IN_TOTAL);
+		url.query.set(
+			QueryParams.evaluationWindowPreset,
+			EvaluationWindowPreset.METER,
+		);
 
-		navigate(`${ROUTES.ALERTS_NEW}?${params.toString()}`);
+		navigate(buildUrl(ROUTES.ALERTS_NEW, url));
 	};
 
 	const columns: AntDTableProps<GatewaytypesIngestionKeyDTO>['columns'] = [

@@ -42,6 +42,7 @@ import { SpanV3 } from 'types/api/trace/getTraceV3';
 import { EQueryType } from 'types/common/dashboard';
 import { DataSource, LogsAggregatorOperator } from 'types/common/queryBuilder';
 import { openInNewTab } from 'utils/navigation';
+import { buildUrl, emptyUrl } from 'lib/urlParams/url';
 
 import {
 	// KEY_ATTRIBUTE_KEYS, // uncomment when key attributes section is re-enabled
@@ -282,12 +283,12 @@ const SpanDetailsContent = memo(function SpanDetailsContent({
 			},
 		};
 
-		const searchParams = new URLSearchParams();
-		applySerializedParams(serialize(compositeQuery), searchParams);
-		searchParams.set(QueryParams.startTime, startTimeMs.toString());
-		searchParams.set(QueryParams.endTime, endTimeMs.toString());
+		const url = emptyUrl();
+		applySerializedParams(serialize(compositeQuery), url);
+		url.query.set(QueryParams.startTime, startTimeMs.toString());
+		url.query.set(QueryParams.endTime, endTimeMs.toString());
 
-		openInNewTab(`${ROUTES.LOGS_EXPLORER}?${searchParams.toString()}`);
+		openInNewTab(buildUrl(ROUTES.LOGS_EXPLORER, url));
 	}, [selectedSpan.trace_id, logsTimeRange]);
 
 	const emptyLogsStateConfig = useMemo(

@@ -67,7 +67,8 @@ describe('useSafeNavigate same-URL check', () => {
 
 		safeNavigate('/page?a=1#b=1');
 
-		expect(pushState).toHaveBeenCalledTimes(1);
+		// A param the URL did not have replaces the entry, as in the query.
+		expect(replaceState).toHaveBeenCalledTimes(1);
 		expect(window.location.hash).toBe('#b=1');
 	});
 });

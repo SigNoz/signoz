@@ -14,7 +14,6 @@ import { defaultLogsSelectedColumns } from 'container/OptionsMenu/constants';
 import { FontSize } from 'container/OptionsMenu/types';
 import { ORDERBY_FILTERS } from 'container/QueryBuilder/filters/OrderByFilter/config';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import useUrlQuery from 'hooks/useUrlQuery';
 import {
 	applySerializedParams,
 	serialize,
@@ -23,6 +22,8 @@ import { ILog } from 'types/api/logs/log';
 import { Query, TagFilter } from 'types/api/queryBuilder/queryBuilderData';
 import { StringOperators } from 'types/common/queryBuilder';
 import { withBasePath } from 'utils/basePath';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import { useContextLogData } from './useContextLogData';
 
@@ -110,18 +111,17 @@ function ContextLogRenderer({
 		}
 	}, [options.fontSize]);
 
-	const urlQuery = useUrlQuery();
-
 	const handleLogClick = useCallback(
 		(logId: string): void => {
-			urlQuery.set(QueryParams.activeLogId, `"${logId}"`);
+			const url = getUnstableCurrentUrl();
+			url.query.set(QueryParams.activeLogId, `"${logId}"`);
 
-			applySerializedParams(serialize(query), urlQuery);
+			applySerializedParams(serialize(query), url);
 
-			const link = `${ROUTES.LOGS_EXPLORER}?${urlQuery.toString()}`;
+			const link = buildUrl(ROUTES.LOGS_EXPLORER, url);
 			window.open(withBasePath(link), '_blank', 'noopener,noreferrer');
 		},
-		[query, urlQuery],
+		[query],
 	);
 
 	const getItemContent = useCallback(

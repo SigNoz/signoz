@@ -10,11 +10,13 @@ import { PANEL_TYPES } from 'constants/queryBuilder';
 import { GetWidgetQueryBuilderProps } from 'container/MetricsApplication/types';
 import { navigate } from 'lib/router/navigation';
 import type { AppLocation } from 'lib/router/types';
+import { buildUrl } from 'lib/urlParams/url';
 import { isEmpty } from 'lodash-es';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { TagFilterItem } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
 import { DataSource, ReduceOperators } from 'types/common/queryBuilder';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 import { isScalarFieldValue } from 'utils/stringUtils';
 import { v4 as uuid } from 'uuid';
 
@@ -258,7 +260,10 @@ export function setSelectedTimelineQuery(
 		QueryParams.selectedTimelineQuery,
 		encodeURIComponent(JSON.stringify(selectedTimelineQuery)),
 	);
-	const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+	const generatedUrl = buildUrl(location.pathname, {
+		query: urlQuery,
+		fragment: getUnstableCurrentUrl().fragment,
+	});
 	navigate(generatedUrl, { replace: true });
 }
 
@@ -307,7 +312,10 @@ export function setConfigDetail(
 	} else {
 		urlQuery.delete(QueryParams.configDetail);
 	}
-	const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+	const generatedUrl = buildUrl(location.pathname, {
+		query: urlQuery,
+		fragment: getUnstableCurrentUrl().fragment,
+	});
 	navigate(generatedUrl, { replace: true });
 }
 

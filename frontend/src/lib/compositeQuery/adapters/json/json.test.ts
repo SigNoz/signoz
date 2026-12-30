@@ -1,14 +1,18 @@
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { COMPOSITE_QUERY_KEY } from 'lib/compositeQuery/constants';
+import type { UrlParts } from 'lib/urlParams/types';
+import { buildUrl, readUrl } from 'lib/urlParams/url';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { jsonAdapter } from './index';
 
-const paramsWith = (raw: string): URLSearchParams =>
-	new URLSearchParams({ [COMPOSITE_QUERY_KEY]: raw });
+const urlWith = (raw: string): UrlParts => ({
+	query: new URLSearchParams({ [COMPOSITE_QUERY_KEY]: raw }),
+	fragment: new URLSearchParams(),
+});
 
-const throughUrl = (params: URLSearchParams): URLSearchParams =>
-	new URLSearchParams(params.toString());
+const throughUrl = (url: UrlParts): UrlParts =>
+	readUrl(new URL(buildUrl('/logs', url), 'http://localhost'));
 
 const logsWithExpression = (expression: string): Query => ({
 	...initialQueriesMap.logs,
@@ -35,7 +39,7 @@ const SPECIAL_EXPRESSIONS = [
 
 describe('jsonAdapter', () => {
 	it('encodes the query once', () => {
-		const url = jsonAdapter.encode(initialQueriesMap.logs).toString();
+		const url = jsonAdapter.encode(initialQueriesMap.logs).query.toString();
 
 		expect(url).toContain('%7B');
 		expect(url).not.toContain('%257B');
@@ -53,9 +57,9 @@ describe('jsonAdapter', () => {
 		'reads %s from an older link encoded twice',
 		(expression) => {
 			const query = logsWithExpression(expression);
-			const params = paramsWith(encodeURIComponent(JSON.stringify(query)));
+			const url = urlWith(encodeURIComponent(JSON.stringify(query)));
 
-			expect(jsonAdapter.decode(throughUrl(params))).toStrictEqual(query);
+			expect(jsonAdapter.decode(throughUrl(url))).toStrictEqual(query);
 		},
 	);
 
@@ -63,7 +67,7 @@ describe('jsonAdapter', () => {
 		const query = logsWithExpression("body = 'hello world'");
 		const raw = encodeURIComponent(JSON.stringify(query)).replace(/%20/g, '+');
 
-		expect(jsonAdapter.decode(paramsWith(raw))).toStrictEqual(query);
+		expect(jsonAdapter.decode(urlWith(raw))).toStrictEqual(query);
 	});
 
 	it.each([
@@ -76,14 +80,14 @@ describe('jsonAdapter', () => {
 			const query = { ...logsWithExpression(expression), step: 1e21 };
 			const raw = JSON.stringify(query).replace(/ /g, '+');
 
-			expect(jsonAdapter.decode(throughUrl(paramsWith(raw)))).toStrictEqual(query);
+			expect(jsonAdapter.decode(throughUrl(urlWith(raw)))).toStrictEqual(query);
 		},
 	);
 
 	it('keeps + in a link encoded once that still has its spaces', () => {
 		const query = logsWithExpression("path = 'a+b'");
 
-		expect(jsonAdapter.decode(paramsWith(JSON.stringify(query)))).toStrictEqual(
+		expect(jsonAdapter.decode(urlWith(JSON.stringify(query)))).toStrictEqual(
 			query,
 		);
 	});
@@ -113,7 +117,7 @@ describe('jsonAdapter', () => {
 			},
 		};
 
-		expect(jsonAdapter.decode(paramsWith(JSON.stringify(legacy)))).toStrictEqual(
+		expect(jsonAdapter.decode(urlWith(JSON.stringify(legacy)))).toStrictEqual(
 			legacy,
 		);
 	});
@@ -121,7 +125,7 @@ describe('jsonAdapter', () => {
 	it.each(['', '[]', '"x"', '5', 'null', '{not json', '%7Bnot-json', '%'])(
 		'returns null for %p',
 		(raw) => {
-			expect(jsonAdapter.decode(paramsWith(raw))).toBeNull();
+			expect(jsonAdapter.decode(urlWith(raw))).toBeNull();
 		},
 	);
 });

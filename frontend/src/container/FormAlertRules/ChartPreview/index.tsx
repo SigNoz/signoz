@@ -45,6 +45,8 @@ import { GlobalReducer } from 'types/reducer/globalTime';
 import { getGraphType } from 'utils/getGraphType';
 import { getSortedSeriesData } from 'utils/getSortedSeriesData';
 import { getTimeRange } from 'utils/getTimeRange';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import ChartContent from './ChartContent';
 import { getThresholds } from './utils';
@@ -240,9 +242,10 @@ function ChartPreview({
 				endTimestamp,
 			]);
 
-			urlQuery.set(QueryParams.startTime, minTime.toString());
-			urlQuery.set(QueryParams.endTime, maxTime.toString());
-			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+			const url = getUnstableCurrentUrl();
+			url.query.set(QueryParams.startTime, minTime.toString());
+			url.query.set(QueryParams.endTime, maxTime.toString());
+			const generatedUrl = buildUrl(location.pathname, url);
 			navigate(generatedUrl);
 		},
 		[dispatch, location.pathname, urlQuery],

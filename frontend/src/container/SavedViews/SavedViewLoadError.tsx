@@ -4,7 +4,8 @@ import { Typography } from '@signozhq/ui/typography';
 import { QueryParams } from 'constants/query';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import { useAppLocation } from 'lib/router/useAppLocation';
-import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import { SavedViewLoadErrorProps } from './types';
 
@@ -16,9 +17,9 @@ function SavedViewLoadError({ onRetry }: SavedViewLoadErrorProps): JSX.Element {
 
 	// Not `resetView`, which also forgets the user's last used view.
 	const clearView = useCallback((): void => {
-		const params = getUnstableCurrentSearchParams();
-		params.delete(QueryParams.viewKey);
-		safeNavigate(`${pathname}?${params.toString()}`);
+		const url = getUnstableCurrentUrl();
+		url.query.delete(QueryParams.viewKey);
+		safeNavigate(buildUrl(pathname, url));
 	}, [pathname, safeNavigate]);
 
 	return (

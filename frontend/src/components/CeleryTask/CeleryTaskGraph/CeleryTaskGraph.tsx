@@ -15,6 +15,8 @@ import { getStartAndEndTimesInMilliseconds } from 'pages/MessagingQueues/Messagi
 import { UpdateTimeInterval } from 'store/actions';
 import { Widgets } from 'types/api/widgets/widget';
 import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import { CaptureDataProps } from '../CeleryTaskDetail/CeleryTaskDetail';
 import {
@@ -82,9 +84,10 @@ function CeleryTaskGraph({
 			const startTimestamp = Math.trunc(start);
 			const endTimestamp = Math.trunc(end);
 
-			urlQuery.set(QueryParams.startTime, startTimestamp.toString());
-			urlQuery.set(QueryParams.endTime, endTimestamp.toString());
-			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
+			const url = getUnstableCurrentUrl();
+			url.query.set(QueryParams.startTime, startTimestamp.toString());
+			url.query.set(QueryParams.endTime, endTimestamp.toString());
+			const generatedUrl = buildUrl(pathname, url);
 			navigate(generatedUrl);
 
 			if (startTimestamp !== endTimestamp) {

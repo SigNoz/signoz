@@ -2,6 +2,7 @@ import { safeNavigateMock } from '__tests__/safeNavigateMock';
 import { deserialize } from 'lib/compositeQuery/serializer';
 import { rest, server } from 'mocks-server/server';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
+import { readUrl } from 'lib/urlParams/url';
 
 import DomainList from '../Explorer/Domains/DomainList';
 
@@ -75,7 +76,7 @@ describe('DomainList', () => {
 
 		await waitFor(() => expect(listRequests).toBe(2));
 		const [url] = safeNavigateMock.mock.calls[0];
-		const query = deserialize(new URLSearchParams(String(url).split('?')[1]));
+		const query = deserialize(readUrl(new URL(String(url), 'http://localhost')));
 		expect(query?.builder?.queryData[0].filter?.expression).toBe(FILTER);
 	});
 });

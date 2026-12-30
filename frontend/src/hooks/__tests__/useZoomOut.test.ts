@@ -1,5 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { QueryParams } from 'constants/query';
+import type { UrlParts } from 'lib/urlParams/types';
+import { readUrl } from 'lib/urlParams/url';
 import { mockAppLocation } from 'tests/router-mocks';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
@@ -7,9 +9,6 @@ import { useZoomOut } from '../useZoomOut';
 
 const mockDispatch = jest.fn();
 const mockSafeNavigate = jest.fn();
-const mockUrlQueryDelete = jest.fn();
-const mockUrlQuerySet = jest.fn();
-const mockUrlQueryToString = jest.fn(() => '');
 
 interface MockAppState {
 	globalTime: Pick<GlobalReducer, 'minTime' | 'maxTime'>;
@@ -36,23 +35,6 @@ jest.mock('hooks/useSafeNavigate', () => ({
 	}),
 }));
 
-interface MockUrlQuery {
-	delete: typeof mockUrlQueryDelete;
-	set: typeof mockUrlQuerySet;
-	get: () => null;
-	toString: typeof mockUrlQueryToString;
-}
-
-jest.mock('hooks/useUrlQuery', () => ({
-	__esModule: true,
-	default: (): MockUrlQuery => ({
-		delete: mockUrlQueryDelete,
-		set: mockUrlQuerySet,
-		get: (): null => null,
-		toString: mockUrlQueryToString,
-	}),
-}));
-
 const mockGetNextZoomOutRange = jest.fn();
 jest.mock('lib/zoomOutUtils', () => ({
 	getNextZoomOutRange: (
@@ -61,10 +43,17 @@ jest.mock('lib/zoomOutUtils', () => ({
 		mockGetNextZoomOutRange(...args),
 }));
 
+const navigatedUrl = (): UrlParts =>
+	readUrl(new URL(mockSafeNavigate.mock.calls[0][0], 'http://localhost'));
+
 describe('useZoomOut', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-		mockUrlQueryToString.mockReturnValue('relativeTime=45m');
+		window.history.replaceState(
+			null,
+			'',
+			`/logs-explorer?startTime=1&endTime=2&relativeTime=15m&activeLogId=a#keep=1`,
+		);
 	});
 
 	it('should do nothing when isDisabled is true', () => {
@@ -106,9 +95,11 @@ describe('useZoomOut', () => {
 		});
 
 		expect(mockDispatch).toHaveBeenCalledWith(expect.any(Function));
-		expect(mockUrlQueryDelete).toHaveBeenCalledWith(QueryParams.startTime);
-		expect(mockUrlQueryDelete).toHaveBeenCalledWith(QueryParams.endTime);
-		expect(mockUrlQuerySet).toHaveBeenCalledWith(QueryParams.relativeTime, '45m');
+		const { query, fragment } = navigatedUrl();
+		expect(query.has(QueryParams.startTime)).toBe(false);
+		expect(query.has(QueryParams.endTime)).toBe(false);
+		expect(query.get(QueryParams.relativeTime)).toBe('45m');
+		expect(fragment.get('keep')).toBe('1');
 		expect(mockSafeNavigate).toHaveBeenCalledWith(
 			expect.stringContaining('/logs-explorer'),
 		);
@@ -127,12 +118,10 @@ describe('useZoomOut', () => {
 		});
 
 		expect(mockDispatch).toHaveBeenCalledWith(expect.any(Function));
-		expect(mockUrlQuerySet).toHaveBeenCalledWith(
-			QueryParams.startTime,
-			'1000000',
-		);
-		expect(mockUrlQuerySet).toHaveBeenCalledWith(QueryParams.endTime, '2000000');
-		expect(mockUrlQueryDelete).toHaveBeenCalledWith(QueryParams.relativeTime);
+		const { query } = navigatedUrl();
+		expect(query.get(QueryParams.startTime)).toBe('1000000');
+		expect(query.get(QueryParams.endTime)).toBe('2000000');
+		expect(query.has(QueryParams.relativeTime)).toBe(false);
 		expect(mockSafeNavigate).toHaveBeenCalledWith(
 			expect.stringContaining('/logs-explorer'),
 		);
@@ -154,6 +143,6 @@ describe('useZoomOut', () => {
 			result.current();
 		});
 
-		expect(mockUrlQueryDelete).toHaveBeenCalledWith(QueryParams.activeLogId);
+		expect(navigatedUrl().query.has(QueryParams.activeLogId)).toBe(false);
 	});
 });

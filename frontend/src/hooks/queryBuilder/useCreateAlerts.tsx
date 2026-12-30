@@ -14,6 +14,7 @@ import { MenuItemKeys } from 'container/WidgetCard/Header/contants';
 import { useDynamicVariableSuggestions } from 'hooks/dashboard/useDynamicVariableSuggestions';
 import { useNotifications } from 'hooks/useNotifications';
 import { serialize } from 'lib/compositeQuery/serializer';
+import { buildUrl } from 'lib/urlParams/url';
 import { mapQueryDataFromApi } from 'lib/newQueryBuilder/queryBuilderMappers/mapQueryDataFromApi';
 import { isEmpty } from 'lodash-es';
 import { AppState } from 'store/reducers';
@@ -79,14 +80,16 @@ const useCreateAlerts = (widget?: Widgets, caller?: string): VoidFunction => {
 					updatedQuery.unit = widget.yAxisUnit;
 				}
 
-				const params = serialize(updatedQuery);
-				params.set(QueryParams.panelTypes, widget.panelTypes);
-				params.set(QueryParams.version, ENTITY_VERSION_V5);
-				params.set(QueryParams.source, YAxisSource.DASHBOARDS);
+				const url = serialize(updatedQuery);
+				url.query.set(QueryParams.panelTypes, widget.panelTypes);
+				url.query.set(QueryParams.version, ENTITY_VERSION_V5);
+				url.query.set(QueryParams.source, YAxisSource.DASHBOARDS);
 
-				const url = `${ROUTES.ALERTS_NEW}?${params.toString()}`;
-
-				window.open(withBasePath(url), '_blank', 'noreferrer');
+				window.open(
+					withBasePath(buildUrl(ROUTES.ALERTS_NEW, url)),
+					'_blank',
+					'noreferrer',
+				);
 			},
 			onError: () => {
 				notifications.error({

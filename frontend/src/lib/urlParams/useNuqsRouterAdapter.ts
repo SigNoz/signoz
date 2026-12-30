@@ -1,19 +1,19 @@
 import { useCallback, useMemo } from 'react';
 import { getCurrentLocation, navigate } from 'lib/router/navigation';
 import { useAppLocation } from 'lib/router/useAppLocation';
-import { fromNuqsParams, toNuqsParams } from 'lib/urlParams/fragmentKey';
+import { fromFlatParams, toFlatParams } from 'lib/urlParams/fragmentKey';
 import { buildUrl, readUrl } from 'lib/urlParams/url';
 import type { unstable_AdapterInterface as AdapterInterface } from 'nuqs/adapters/custom';
 
 function getSearchParamsSnapshot(): URLSearchParams {
-	return toNuqsParams(readUrl(getCurrentLocation()));
+	return toFlatParams(readUrl(getCurrentLocation()));
 }
 
 export function useNuqsRouterAdapter(): AdapterInterface {
 	const { pathname, search, hash } = useAppLocation();
 
 	const searchParams = useMemo(
-		() => toNuqsParams(readUrl({ search, hash })),
+		() => toFlatParams(readUrl({ search, hash })),
 		[search, hash],
 	);
 
@@ -24,7 +24,7 @@ export function useNuqsRouterAdapter(): AdapterInterface {
 			if (current.pathname !== pathname) {
 				return;
 			}
-			navigate(buildUrl(pathname, fromNuqsParams(params)), {
+			navigate(buildUrl(pathname, fromFlatParams(params)), {
 				replace: history === 'replace',
 				state: current.state,
 			});

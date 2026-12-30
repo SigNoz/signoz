@@ -49,6 +49,8 @@ import { AlertRuleTimelineTableResponse } from 'types/api/alerts/def';
 import APIError from 'types/api/error';
 import { nanoToMilli } from 'utils/timeUtils';
 import { Typography } from '@signozhq/ui/typography';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 export const useAlertHistoryQueryParams = (): {
 	ruleId: string | null;
@@ -457,8 +459,6 @@ export const useAlertRuleClone = ({
 	const { notifications } = useNotifications();
 	const queryClient = useQueryClient();
 
-	const params = useUrlQuery();
-
 	const { showErrorModal } = useErrorModal();
 	const { mutate: cloneAlert } = useMutation(
 		[REACT_QUERY_KEY.CLONE_ALERT_RULE],
@@ -471,8 +471,9 @@ export const useAlertRuleClone = ({
 
 				await invalidateListRulesV3(queryClient);
 
-				params.set(QueryParams.ruleId, response.data.id);
-				navigate(`${ROUTES.ALERT_OVERVIEW}?${params.toString()}`);
+				const url = getUnstableCurrentUrl();
+				url.query.set(QueryParams.ruleId, response.data.id);
+				navigate(buildUrl(ROUTES.ALERT_OVERVIEW, url));
 			},
 			onError: (error) =>
 				showErrorModal(

@@ -1,9 +1,10 @@
 import { usePreferredPageSizeStore } from 'components/TanStackTableView/usePreferredPageSize.store';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
-import { deserialize, serializeToParams } from 'lib/compositeQuery/serializer';
+import { deserialize, serialize } from 'lib/compositeQuery/serializer';
 import { DataSource } from 'types/common/queryBuilder';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
+import { buildUrl, readUrl } from 'lib/urlParams/url';
 
 import K8sHeader from '../Base/K8sHeader';
 import EntityDateTimeSelector from '../EntityDetailsUtils/EntityDateTimeSelector/EntityDateTimeSelector';
@@ -147,13 +148,11 @@ describe('K8s URL writes queued by nuqs', () => {
 				],
 			},
 		};
-		const params = new URLSearchParams({
-			[INFRA_MONITORING_K8S_PARAMS_KEYS.CATEGORY]: K8sCategories.PODS,
-			...serializeToParams(filteredQuery),
-		});
+		const url = serialize(filteredQuery);
+		url.query.set(INFRA_MONITORING_K8S_PARAMS_KEYS.CATEGORY, K8sCategories.PODS);
 
 		render(<InfraMonitoringK8s />, undefined, {
-			initialRoute: `${route}?${params.toString()}`,
+			initialRoute: buildUrl(route, url),
 		});
 
 		await userEvent.click(
@@ -161,7 +160,7 @@ describe('K8s URL writes queued by nuqs', () => {
 		);
 
 		await waitFor(() => {
-			const query = deserialize(new URLSearchParams(window.location.search));
+			const query = deserialize(readUrl(window.location));
 			expect(query?.builder?.queryData[0].filter?.expression).toBe(
 				"k8s.node.name = 'node-1'",
 			);
@@ -187,7 +186,7 @@ describe('K8s URL writes queued by nuqs', () => {
 		await userEvent.click(screen.getByTestId('run-filter'));
 
 		await waitFor(() => {
-			const query = deserialize(new URLSearchParams(window.location.search));
+			const query = deserialize(readUrl(window.location));
 			expect(query?.builder?.queryData[0].filter?.expression).toBe(
 				"k8s.pod.name = 'pod-1'",
 			);

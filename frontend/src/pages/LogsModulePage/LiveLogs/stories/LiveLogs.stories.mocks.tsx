@@ -29,6 +29,7 @@ import {
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
+import { buildUrl, emptyUrl } from 'lib/urlParams/url';
 
 import { logsSavedViewsResponse } from '../../stories/__story_mockdata__/savedViews';
 import {
@@ -59,14 +60,13 @@ const LIST = 'Live tail · list';
 const LIST_FORMATS: readonly LogViewMode[] = ['table', 'list', 'raw'];
 
 const liveRoute = (): string => {
-	const params = new URLSearchParams({
-		[QueryParams.panelTypes]: JSON.stringify(PANEL_TYPES.LIST),
-		[QueryParams.relativeTime]: RELATIVE_TIME,
-	});
+	const url = emptyUrl();
+	url.query.set(QueryParams.panelTypes, JSON.stringify(PANEL_TYPES.LIST));
+	url.query.set(QueryParams.relativeTime, RELATIVE_TIME);
 
-	applySerializedParams(serialize(liveLogsQuery()), params);
+	applySerializedParams(serialize(liveLogsQuery()), url);
 
-	return `${ROUTES.LOGS_EXPLORER}?${params.toString()}`;
+	return buildUrl(ROUTES.LOGS_EXPLORER, url);
 };
 
 /**

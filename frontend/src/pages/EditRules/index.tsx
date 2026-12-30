@@ -23,6 +23,8 @@ import useUrlQuery from 'hooks/useUrlQuery';
 import { clearSerializedParams } from 'lib/compositeQuery/serializer';
 import { navigate } from 'lib/router/navigation';
 import { fromRuleDTOToPostableRuleV2 } from 'types/api/alerts/convert';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import './EditRules.styles.scss';
 
@@ -48,11 +50,12 @@ function EditRules(): JSX.Element {
 	const { notifications } = useNotifications();
 
 	const clickHandler = (): void => {
-		clearSerializedParams(params);
-		params.delete(QueryParams.panelTypes);
-		params.delete(QueryParams.ruleId);
-		params.delete(QueryParams.relativeTime);
-		navigate(`${ROUTES.LIST_ALL_ALERT}?${params.toString()}`);
+		const url = getUnstableCurrentUrl();
+		clearSerializedParams(url);
+		url.query.delete(QueryParams.panelTypes);
+		url.query.delete(QueryParams.ruleId);
+		url.query.delete(QueryParams.relativeTime);
+		navigate(buildUrl(ROUTES.LIST_ALL_ALERT, url));
 	};
 
 	useEffect(() => {

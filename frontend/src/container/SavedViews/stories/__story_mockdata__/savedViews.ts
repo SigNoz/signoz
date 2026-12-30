@@ -29,6 +29,7 @@ import { toSavedViewSpec } from 'container/SavedViews/utils/toSavedViewSpec';
 import { createAppContextMock } from 'tests/fixtures/appContextMock';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { USER_ROLES } from 'types/roles';
+import { buildUrl, readUrl } from 'lib/urlParams/url';
 
 export const SAVED_VIEW_SOURCES = [
 	SavedviewtypesSourceDTO.traces,
@@ -343,7 +344,7 @@ export const savedViewRoute = (
 	open: OpenView,
 	shape: ViewQuery = 'filtered',
 ): string => {
-	const params = new URLSearchParams({ relativeTime: '15m' });
+	const url = readUrl({ search: '?relativeTime=15m', hash: '' });
 	const id = openViewId(source, open);
 
 	if (id) {
@@ -358,10 +359,10 @@ export const savedViewRoute = (
 
 		applySerializedParams(
 			serialize({ ...staged, id: `storybook-staged-${open}` }),
-			params,
+			url,
 		);
-		params.set(QueryParams.viewKey, JSON.stringify(id));
+		url.query.set(QueryParams.viewKey, JSON.stringify(id));
 	}
 
-	return `${EXPLORER_ROUTE[source]}?${params.toString()}`;
+	return buildUrl(EXPLORER_ROUTE[source], url);
 };

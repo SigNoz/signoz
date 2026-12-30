@@ -10,6 +10,7 @@ import { server } from 'mocks-server/server';
 import { holdResponse } from 'tests/holdResponse';
 import { act, waitFor } from 'tests/test-utils';
 import { DataSource } from 'types/common/queryBuilder';
+import { readUrl } from 'lib/urlParams/url';
 
 import { mockSavedViewsApi } from '../../__tests__/savedViewsApiMock';
 import {
@@ -40,7 +41,7 @@ function renderRestore(url: string): ExplorerUrl {
 }
 
 function urlExpression(history: ExplorerUrl): string | undefined {
-	const query = deserialize(new URLSearchParams(history.location.search));
+	const query = deserialize(readUrl(history.location));
 	return query?.builder?.queryData[0].filter?.expression;
 }
 

@@ -34,6 +34,7 @@ import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource } from 'types/common/queryBuilder';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import { __setSearchParamsGetterForTest } from 'utils/getUnstableCurrentSearchParams';
+import { buildUrl, emptyUrl } from 'lib/urlParams/url';
 
 import { getSavedViewQuery } from '../utils/getSavedViewQuery';
 import { toSavedViewSpec } from '../utils/toSavedViewSpec';
@@ -133,21 +134,21 @@ export function explorerUrl(
 		relativeTime?: string;
 	},
 ): string {
-	const params = new URLSearchParams();
+	const url = emptyUrl();
 	if (query) {
 		applySerializedParams(
 			serialize({ ...query, id: `url-${Math.random()}` }),
-			params,
+			url,
 		);
 	}
 	if (panelType) {
-		params.set(QueryParams.panelTypes, JSON.stringify(panelType));
+		url.query.set(QueryParams.panelTypes, JSON.stringify(panelType));
 	}
 	if (viewKey) {
-		params.set(QueryParams.viewKey, JSON.stringify(viewKey));
+		url.query.set(QueryParams.viewKey, JSON.stringify(viewKey));
 	}
-	params.set(QueryParams.relativeTime, relativeTime);
-	return `${path}?${params.toString()}`;
+	url.query.set(QueryParams.relativeTime, relativeTime);
+	return buildUrl(path, url);
 }
 
 export function viewUrl(
@@ -206,7 +207,7 @@ function ExplorerShell({ dataSource }: { dataSource: DataSource }): null {
 
 export interface ExplorerUrl {
 	push: (url: string) => void;
-	location: Pick<Location, 'pathname' | 'search'>;
+	location: Pick<Location, 'pathname' | 'search' | 'hash'>;
 }
 
 export function renderWithExplorerProviders(

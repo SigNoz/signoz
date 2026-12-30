@@ -38,6 +38,8 @@ import { ILog } from 'types/api/logs/log';
 import { DataSource, StringOperators } from 'types/common/queryBuilder';
 
 import { getAbsoluteUrl } from 'utils/basePath';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import NoLogs from '../NoLogs/NoLogs';
 import { LogsExplorerListProps } from './LogsExplorerList.interfaces';
@@ -111,13 +113,11 @@ function LogsExplorerList({
 			(event: MouseEvent<HTMLElement>): void => {
 				event.preventDefault();
 				event.stopPropagation();
-				const urlQuery = new URLSearchParams(window.location.search);
-				urlQuery.delete(QueryParams.activeLogId);
-				urlQuery.delete(QueryParams.relativeTime);
-				urlQuery.set(QueryParams.activeLogId, `"${log.id}"`);
-				const link = getAbsoluteUrl(
-					`${window.location.pathname}?${urlQuery.toString()}`,
-				);
+				const url = getUnstableCurrentUrl();
+				url.query.delete(QueryParams.activeLogId);
+				url.query.delete(QueryParams.relativeTime);
+				url.query.set(QueryParams.activeLogId, `"${log.id}"`);
+				const link = getAbsoluteUrl(buildUrl(window.location.pathname, url));
 				setCopy(link);
 				toast.success('Copied to clipboard', { position: 'top-right' });
 			},

@@ -1,4 +1,5 @@
 import { serialize } from 'lib/compositeQuery/serializer';
+import { buildUrl } from 'lib/urlParams/url';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 /**
@@ -10,9 +11,9 @@ export function buildExplorerNavigationUrl(
 	query: Query,
 	searchParams: Record<string, unknown>,
 ): string {
-	const params = serialize(query);
+	const url = serialize(query);
 	Object.entries(searchParams).forEach(([key, value]) => {
-		params.set(key, JSON.stringify(value));
+		url.query.set(key, JSON.stringify(value));
 	});
-	return `${route}?${params.toString()}`;
+	return buildUrl(route, url);
 }

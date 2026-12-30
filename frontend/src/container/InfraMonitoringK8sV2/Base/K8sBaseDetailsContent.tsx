@@ -28,6 +28,7 @@ import {
 	TracesAggregatorOperator,
 } from 'types/common/queryBuilder';
 import { openInNewTab } from 'utils/navigation';
+import { buildUrl, emptyUrl } from 'lib/urlParams/url';
 
 import { VIEW_TYPES } from '../constants';
 import { useEntityDetailsTime } from '../EntityDetailsUtils/EntityDateTimeSelector/useEntityDetailsTime';
@@ -177,15 +178,18 @@ export default function K8sBaseDetailsContent<T>({
 	};
 
 	const handleExplorePagesRedirect = (): void => {
-		const urlQuery = new URLSearchParams();
+		const url = emptyUrl();
 
 		if (selectedInterval !== 'custom') {
-			urlQuery.set(QueryParams.relativeTime, selectedInterval);
+			url.query.set(QueryParams.relativeTime, selectedInterval);
 		} else {
-			urlQuery.delete(QueryParams.relativeTime);
+			url.query.delete(QueryParams.relativeTime);
 			// Explorer URL params are in milliseconds, timeRange is in seconds
-			urlQuery.set(QueryParams.startTime, (timeRange.startTime * 1000).toString());
-			urlQuery.set(QueryParams.endTime, (timeRange.endTime * 1000).toString());
+			url.query.set(
+				QueryParams.startTime,
+				(timeRange.startTime * 1000).toString(),
+			);
+			url.query.set(QueryParams.endTime, (timeRange.endTime * 1000).toString());
 		}
 
 		logInfraExplorerNavigatedEvent({
@@ -220,9 +224,9 @@ export default function K8sBaseDetailsContent<T>({
 				},
 			};
 
-			applySerializedParams(serialize(compositeQuery), urlQuery);
+			applySerializedParams(serialize(compositeQuery), url);
 
-			openInNewTab(`${ROUTES.LOGS_EXPLORER}?${urlQuery.toString()}`);
+			openInNewTab(buildUrl(ROUTES.LOGS_EXPLORER, url));
 		} else if (effectiveView === VIEW_TYPES.TRACES) {
 			const fullExpression = combineInitialAndUserExpression(
 				logsAndTracesInitialExpression,
@@ -245,9 +249,9 @@ export default function K8sBaseDetailsContent<T>({
 				},
 			};
 
-			applySerializedParams(serialize(compositeQuery), urlQuery);
+			applySerializedParams(serialize(compositeQuery), url);
 
-			openInNewTab(`${ROUTES.TRACES_EXPLORER}?${urlQuery.toString()}`);
+			openInNewTab(buildUrl(ROUTES.TRACES_EXPLORER, url));
 		}
 	};
 

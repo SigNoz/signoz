@@ -46,6 +46,7 @@ function MQDetailPage(): JSX.Element {
 		});
 		navigate({
 			search: searchParams.toString(),
+			hash: window.location.hash,
 		});
 	};
 

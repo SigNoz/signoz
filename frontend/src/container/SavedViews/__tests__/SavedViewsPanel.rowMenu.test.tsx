@@ -16,6 +16,7 @@ import {
 	within,
 } from 'tests/test-utils';
 import { DataSource } from 'types/common/queryBuilder';
+import { readUrl } from 'lib/urlParams/url';
 
 import SavedViewsHeader from '../SavedViewsHeader';
 import SavedViewsPanel from '../SavedViewsPanel';
@@ -199,7 +200,7 @@ describe('SavedViewsPanel row menu', () => {
 			JSON.stringify(slow.id),
 		);
 		expect(link.searchParams.has(QueryParams.panelTypes)).toBe(false);
-		expect(hasSerializedQuery(link.searchParams)).toBe(false);
+		expect(hasSerializedQuery(readUrl(link))).toBe(false);
 		expect(link.searchParams.get(QueryParams.startTime)).toBe(String(START_MS));
 		expect(link.searchParams.get(QueryParams.endTime)).toBe(String(END_MS));
 		expect(link.searchParams.has(QueryParams.relativeTime)).toBe(false);

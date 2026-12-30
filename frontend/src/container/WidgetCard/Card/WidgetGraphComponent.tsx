@@ -13,7 +13,7 @@ import { useNotifications } from 'hooks/useNotifications';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { clearSerializedParams } from 'lib/compositeQuery/serializer';
-import createQueryParams from 'lib/createQueryParams';
+import { buildUrl } from 'lib/urlParams/url';
 import { getActiveBuilder, isBuilderQueryType } from 'lib/query/builderSlot';
 import { RowData } from 'lib/query/createTableColumnsFromQuery';
 import {
@@ -34,6 +34,7 @@ import {
 } from 'container/WidgetCard/Card/utils';
 
 import 'container/WidgetCard/WidgetCard.styles.scss';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 function WidgetGraphComponent({
 	widget,
@@ -57,7 +58,7 @@ function WidgetGraphComponent({
 }: WidgetGraphComponentProps): JSX.Element {
 	const { safeNavigate } = useSafeNavigate();
 	const { notifications } = useNotifications();
-	const { pathname, search } = useAppLocation();
+	const { pathname } = useAppLocation();
 
 	const params = useUrlQuery();
 
@@ -88,32 +89,18 @@ function WidgetGraphComponent({
 	const navigateToExplorerPages = useNavigateToExplorerPages();
 
 	const handleOnView = (): void => {
-		const queryParams = {
-			[QueryParams.expandedWidgetId]: widget.id,
-		};
-		const updatedSearch = createQueryParams(queryParams);
-		const existingSearch = new URLSearchParams(search);
-		const isExpandedWidgetIdPresent = existingSearch.has(
-			QueryParams.expandedWidgetId,
-		);
-		if (isExpandedWidgetIdPresent) {
-			existingSearch.delete(QueryParams.expandedWidgetId);
-		}
-		const separator = existingSearch.toString() ? '&' : '';
-		const newSearch = `${existingSearch}${separator}${updatedSearch}`;
+		const url = getUnstableCurrentUrl();
+		url.query.delete(QueryParams.expandedWidgetId);
+		url.query.set(QueryParams.expandedWidgetId, widget.id);
 
-		safeNavigate({
-			pathname,
-			search: newSearch,
-		});
+		safeNavigate(buildUrl(pathname, url));
 	};
 
 	const onToggleModelHandler = (): void => {
-		const existingSearchParams = new URLSearchParams(search);
-		existingSearchParams.delete(QueryParams.expandedWidgetId);
-		clearSerializedParams(existingSearchParams);
-		existingSearchParams.delete(QueryParams.graphType);
-		const updatedQueryParams = Object.fromEntries(existingSearchParams.entries());
+		const url = getUnstableCurrentUrl();
+		url.query.delete(QueryParams.expandedWidgetId);
+		clearSerializedParams(url);
+		url.query.delete(QueryParams.graphType);
 		if (queryResponse.data?.payload) {
 			const { graphVisibilityStates: localStoredVisibilityState } =
 				getLocalStorageGraphVisibilityState({
@@ -122,10 +109,7 @@ function WidgetGraphComponent({
 				});
 			setGraphVisibility(localStoredVisibilityState);
 		}
-		safeNavigate({
-			pathname,
-			search: createQueryParams(updatedQueryParams),
-		});
+		safeNavigate(buildUrl(pathname, url));
 	};
 
 	const [searchTerm, setSearchTerm] = useState<string>('');

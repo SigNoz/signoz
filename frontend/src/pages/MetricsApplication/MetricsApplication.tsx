@@ -10,7 +10,8 @@ import External from 'container/MetricsApplication/Tabs/External';
 import Overview from 'container/MetricsApplication/Tabs/Overview';
 import ResourceAttributesFilter from 'container/ResourceAttributesFilter';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
-import useUrlQuery from 'hooks/useUrlQuery';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import ApDexApplication from './ApDex/ApDexApplication';
 import { ASSISTANT_VIEWS } from './constants';
@@ -29,7 +30,6 @@ function MetricsApplication(): JSX.Element {
 		tab: ASSISTANT_VIEWS[activeKey],
 	});
 
-	const urlQuery = useUrlQuery();
 	const { safeNavigate } = useSafeNavigate();
 
 	const items: TabsProps['items'] = [
@@ -51,9 +51,10 @@ function MetricsApplication(): JSX.Element {
 	];
 
 	const onTabChange = (tab: string): void => {
-		urlQuery.set(QueryParams.tab, tab);
+		const url = getUnstableCurrentUrl();
+		url.query.set(QueryParams.tab, tab);
 		safeNavigate(
-			`${buildRoutePath(ROUTES.SERVICE_METRICS, { servicename })}?${urlQuery.toString()}`,
+			buildUrl(buildRoutePath(ROUTES.SERVICE_METRICS, { servicename }), url),
 		);
 	};
 

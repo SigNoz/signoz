@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useAppLocation } from 'lib/router/useAppLocation';
+import { buildUrl, readUrl } from 'lib/urlParams/url';
 
 import { useSafeNavigate } from './useSafeNavigate';
 import useUrlQuery from './useUrlQuery';
@@ -30,17 +31,10 @@ const useUrlQueryData = <T>(
 		(newQueryData: T): void => {
 			const newQuery = JSON.stringify(newQueryData);
 
-			// Create a new URLSearchParams object with the current URL's search params
-			// This ensures we're working with the most up-to-date URL state
-			const currentUrlQuery = new URLSearchParams(window.location.search);
+			const url = readUrl(window.location);
+			url.query.set(queryKey, newQuery);
 
-			// Update or add the specified query parameter with the new serialized data
-			currentUrlQuery.set(queryKey, newQuery);
-
-			// Construct the new URL by combining the current pathname with the updated query string
-			const generatedUrl = `${location.pathname}?${currentUrlQuery.toString()}`;
-
-			safeNavigate(generatedUrl);
+			safeNavigate(buildUrl(location.pathname, url));
 		},
 		[location.pathname, queryKey, safeNavigate],
 	);

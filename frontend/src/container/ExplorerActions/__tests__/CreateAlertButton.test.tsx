@@ -12,6 +12,7 @@ import { mockAppNavigate } from 'tests/router-mocks';
 import { render, screen, userEvent } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource, StringOperators } from 'types/common/queryBuilder';
+import { readUrl } from 'lib/urlParams/url';
 
 import CreateAlertButton from '../CreateAlertButton';
 import { ExplorerActionsSource } from '../utils';
@@ -58,9 +59,12 @@ function stagedQuery(
 
 function pushedQuery(): Query {
 	expect(mockedNavigate).toHaveBeenCalledTimes(1);
-	const [path, search] = (mockedNavigate.mock.calls[0][0] as string).split('?');
-	expect(path).toBe(ROUTES.ALERTS_NEW);
-	return readCompleteQuery(new URLSearchParams(search));
+	const link = new URL(
+		mockedNavigate.mock.calls[0][0] as string,
+		'http://localhost',
+	);
+	expect(link.pathname).toBe(ROUTES.ALERTS_NEW);
+	return readCompleteQuery(readUrl(link));
 }
 
 function setPanelType(panelType: PANEL_TYPES): void {

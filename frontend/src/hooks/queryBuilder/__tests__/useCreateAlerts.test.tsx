@@ -3,6 +3,7 @@ import { useMutation } from 'react-query';
 import { useSelector } from 'react-redux';
 import { act, renderHook } from '@testing-library/react';
 import { deserialize } from 'lib/compositeQuery/serializer';
+import { readUrl } from 'lib/urlParams/url';
 import type { SerializedQuery } from 'lib/compositeQuery/types';
 import { mapQueryDataFromApi } from 'lib/newQueryBuilder/queryBuilderMappers/mapQueryDataFromApi';
 import { Widgets } from 'types/api/widgets/widget';
@@ -70,7 +71,7 @@ const buildWidget = (queryType: EQueryType | undefined): Widgets =>
 
 const getCompositeQueryFromLastOpen = (): SerializedQuery | null => {
 	const [url] = (window.open as jest.Mock).mock.calls[0];
-	return deserialize(new URLSearchParams((url as string).split('?')[1]));
+	return deserialize(readUrl(new URL(url as string, 'http://localhost')));
 };
 
 describe('useCreateAlerts', () => {

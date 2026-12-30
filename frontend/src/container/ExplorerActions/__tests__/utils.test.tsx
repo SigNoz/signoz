@@ -6,6 +6,7 @@ import { readCompleteQuery } from 'tests/composite-query';
 import { AllTheProviders, renderHook } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { StringOperators } from 'types/common/queryBuilder';
+import { readUrl } from 'lib/urlParams/url';
 
 import { getCreateAlertLink, getExportPanelType } from '../utils';
 
@@ -23,7 +24,7 @@ function withFirstQuery(
 }
 
 function decodeQuery(link: string): Query {
-	return readCompleteQuery(new URLSearchParams(link.split('?')[1]));
+	return readCompleteQuery(readUrl(new URL(link, 'http://localhost')));
 }
 
 describe('getExportPanelType', () => {

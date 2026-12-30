@@ -14,6 +14,7 @@ import {
 	screen,
 	userEvent,
 } from 'tests/test-utils';
+import { buildUrl, readUrl } from 'lib/urlParams/url';
 
 import EditRules from '..';
 
@@ -27,10 +28,10 @@ describe('EditRules', () => {
 		);
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const navigate = mockNavigate();
-		const params = new URLSearchParams({ ruleId: 'rule-1', tab: 'rules' });
-		applySerializedParams(serialize(initialQueriesMap.logs), params);
+		const url = readUrl({ search: '?ruleId=rule-1&tab=rules', hash: '' });
+		applySerializedParams(serialize(initialQueriesMap.logs), url);
 		render(<EditRules />, undefined, {
-			initialRoute: `/alerts/edit?${params.toString()}`,
+			initialRoute: buildUrl('/alerts/edit', url),
 		});
 
 		await user.click(await screen.findByTestId('edit-rules-return-button'));

@@ -1,4 +1,5 @@
 import { deserialize } from 'lib/compositeQuery/serializer';
+import { readUrl } from 'lib/urlParams/url';
 import { COPIED_EXPLORER_URLS } from 'tests/explorer-urls';
 
 import { processContextLinks } from '../utils';
@@ -13,10 +14,10 @@ describe('processContextLinks', () => {
 		'keeps $filter of an explorer URL written by $writer',
 		({ url, query }) => {
 			const resolved = resolve(`${url}&env={{service_name}}`);
-			const params = new URLSearchParams(resolved.slice(resolved.indexOf('?')));
+			const parts = readUrl(new URL(resolved, 'http://localhost'));
 
-			expect(deserialize(params)).toStrictEqual(query);
-			expect(params.get('env')).toBe('frontend');
+			expect(deserialize(parts)).toStrictEqual(query);
+			expect(parts.query.get('env')).toBe('frontend');
 		},
 	);
 

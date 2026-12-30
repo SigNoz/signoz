@@ -8,6 +8,7 @@ import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { serialize } from 'lib/compositeQuery/serializer';
+import { buildUrl } from 'lib/urlParams/url';
 import { toPanelType } from 'pages/DashboardPage/DashboardContainer/Panels/types/panelKind';
 import {
 	SectionKind,
@@ -44,23 +45,23 @@ export function buildAlertUrl(
 		query.unit = unit;
 	}
 
-	const params = serialize(query);
-	params.set(QueryParams.panelTypes, panelType);
-	params.set(QueryParams.version, ENTITY_VERSION_V5);
-	params.set(QueryParams.source, YAxisSource.DASHBOARDS);
+	const url = serialize(query);
+	url.query.set(QueryParams.panelTypes, panelType);
+	url.query.set(QueryParams.version, ENTITY_VERSION_V5);
+	url.query.set(QueryParams.source, YAxisSource.DASHBOARDS);
 
 	if (prefill?.threshold) {
 		// Raw JSON: URLSearchParams encodes once; the alert page uses a bare JSON.parse.
-		params.set(QueryParams.thresholds, JSON.stringify([prefill.threshold]));
+		url.query.set(QueryParams.thresholds, JSON.stringify([prefill.threshold]));
 	}
 	if (prefill?.matchType) {
-		params.set(QueryParams.matchType, prefill.matchType);
+		url.query.set(QueryParams.matchType, prefill.matchType);
 	}
 	if (prefill?.operator) {
-		params.set(QueryParams.compareOp, prefill.operator);
+		url.query.set(QueryParams.compareOp, prefill.operator);
 	}
 
-	return `${ROUTES.ALERTS_NEW}?${params.toString()}`;
+	return buildUrl(ROUTES.ALERTS_NEW, url);
 }
 
 /**

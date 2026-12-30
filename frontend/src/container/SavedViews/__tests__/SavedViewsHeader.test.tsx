@@ -9,6 +9,7 @@ import { useGetCompositeQueryParam } from 'hooks/queryBuilder/useGetCompositeQue
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { holdResponse } from 'tests/holdResponse';
 import { DataSource } from 'types/common/queryBuilder';
+import { buildUrl, readUrl } from 'lib/urlParams/url';
 
 import { useActiveSavedView } from '../hooks/useActiveSavedView';
 import SavedViewsHeader from '../SavedViewsHeader';
@@ -160,9 +161,9 @@ describe('SavedViewsHeader', () => {
 		await waitForView('Errors');
 
 		act(() => {
-			const params = new URLSearchParams(history.location.search);
-			params.set(QueryParams.panelTypes, JSON.stringify(PANEL_TYPES.TABLE));
-			history.push(`${PATH}?${params.toString()}`);
+			const url = readUrl(history.location);
+			url.query.set(QueryParams.panelTypes, JSON.stringify(PANEL_TYPES.TABLE));
+			history.push(buildUrl(PATH, url));
 		});
 
 		await waitFor(() => expect(isDirty()).toBe(true));
@@ -192,7 +193,7 @@ describe('SavedViewsHeader', () => {
 		);
 		expect(urlParam(history, QueryParams.viewKey)).toBe(JSON.stringify(slow.id));
 		expect(urlParam(history, QueryParams.viewName)).toBeNull();
-		const query = deserialize(new URLSearchParams(history.location.search));
+		const query = deserialize(readUrl(history.location));
 		expect(query?.builder?.queryData[0].filter?.expression).toBe(
 			'duration_nano > 1000',
 		);

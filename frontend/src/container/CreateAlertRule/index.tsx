@@ -16,6 +16,8 @@ import useUrlQuery from 'hooks/useUrlQuery';
 import { AlertListTabs } from 'pages/AlertList/types';
 import { GalleryVerticalEnd, Pyramid } from '@signozhq/icons';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import { ALERT_TYPE_BREADCRUMB_TITLE } from './defaults';
 import SelectAlertType from './SelectAlertType';
@@ -46,27 +48,30 @@ function CreateRules(): JSX.Element {
 
 	const handleTabChange = useCallback(
 		(tab: string): void => {
-			queryParams.set('tab', tab);
-			queryParams.delete('subTab');
-			queryParams.delete('search');
-			safeNavigate(`${ROUTES.LIST_ALL_ALERT}?${queryParams.toString()}`);
+			const url = getUnstableCurrentUrl();
+			url.query.set('tab', tab);
+			url.query.delete('subTab');
+			url.query.delete('search');
+			safeNavigate(buildUrl(ROUTES.LIST_ALL_ALERT, url));
 		},
-		[safeNavigate, queryParams],
+		[safeNavigate],
 	);
 
 	const handleSelectType = useCallback(
 		(type: AlertTypes, newTab?: boolean): void => {
+			const url = getUnstableCurrentUrl();
+
 			if (type === AlertTypes.ANOMALY_BASED_ALERT) {
-				queryParams.set(QueryParams.ruleType, RuletypesRuleTypeDTO.anomaly_rule);
-				queryParams.set(QueryParams.alertType, AlertTypes.METRICS_BASED_ALERT);
+				url.query.set(QueryParams.ruleType, RuletypesRuleTypeDTO.anomaly_rule);
+				url.query.set(QueryParams.alertType, AlertTypes.METRICS_BASED_ALERT);
 			} else {
-				queryParams.set(QueryParams.ruleType, RuletypesRuleTypeDTO.threshold_rule);
-				queryParams.set(QueryParams.alertType, type);
+				url.query.set(QueryParams.ruleType, RuletypesRuleTypeDTO.threshold_rule);
+				url.query.set(QueryParams.alertType, type);
 			}
 
-			safeNavigate(`${ROUTES.ALERTS_NEW}?${queryParams.toString()}`, { newTab });
+			safeNavigate(buildUrl(ROUTES.ALERTS_NEW, url), { newTab });
 		},
-		[queryParams, safeNavigate],
+		[safeNavigate],
 	);
 
 	const alertContent = useMemo(() => {

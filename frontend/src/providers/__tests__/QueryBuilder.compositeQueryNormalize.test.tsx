@@ -15,6 +15,7 @@ import {
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
 import { DataSource, QueryBuilderContextType } from 'types/common/queryBuilder';
+import { readUrl } from 'lib/urlParams/url';
 
 jest.mock('hooks/useSafeNavigate', () => {
 	const { navigate } = jest.requireActual('lib/router/navigation');
@@ -50,8 +51,7 @@ const tracesWithOperator = {
 	},
 };
 
-const urlQuery = (): Query =>
-	readCompleteQuery(new URLSearchParams(window.location.search));
+const urlQuery = (): Query => readCompleteQuery(readUrl(window.location));
 
 const activeLogIdParam = (): string | null =>
 	new URLSearchParams(window.location.search).get('activeLogId');

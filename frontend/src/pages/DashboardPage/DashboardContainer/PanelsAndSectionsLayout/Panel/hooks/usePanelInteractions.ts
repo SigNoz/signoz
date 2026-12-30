@@ -9,11 +9,12 @@ import type { DashboardPreference } from 'pages/DashboardPage/DashboardContainer
 import { useDashboardCursorSyncMode } from 'hooks/dashboard/useDashboardCursorSyncMode';
 import { useSyncTooltipFilterMode } from 'hooks/dashboard/useSyncTooltipFilterMode';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
-import useUrlQuery from 'hooks/useUrlQuery';
+import { buildUrl } from 'lib/urlParams/url';
 import logEvent from 'api/common/logEvent';
 import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
 import { UpdateTimeInterval } from 'store/actions';
 import { useDashboardControl } from 'pages/DashboardPage/DashboardContainer/controls/useDashboardControl';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 export interface PanelInteractions {
 	/** Drag-select a chart range → write it to the URL + global time so every panel re-fetches the same range. */
@@ -30,7 +31,6 @@ export function usePanelInteractions(): PanelInteractions {
 	const dispatch = useDispatch();
 	const { pathname } = useAppLocation();
 	const { safeNavigate } = useSafeNavigate();
-	const urlQuery = useUrlQuery();
 	const { dashboardId } = useAppParams<{ dashboardId: string }>();
 
 	const [syncMode] = useDashboardCursorSyncMode(
@@ -53,16 +53,17 @@ export function usePanelInteractions(): PanelInteractions {
 			const startTimestamp = Math.trunc(start);
 			const endTimestamp = Math.trunc(end);
 
-			urlQuery.set(QueryParams.startTime, startTimestamp.toString());
-			urlQuery.set(QueryParams.endTime, endTimestamp.toString());
-			safeNavigate(`${pathname}?${urlQuery.toString()}`);
+			const url = getUnstableCurrentUrl();
+			url.query.set(QueryParams.startTime, startTimestamp.toString());
+			url.query.set(QueryParams.endTime, endTimestamp.toString());
+			safeNavigate(buildUrl(pathname, url));
 
 			if (startTimestamp !== endTimestamp) {
 				dispatch(UpdateTimeInterval('custom', [startTimestamp, endTimestamp]));
 				void logEvent(DashboardDetailEvents.PanelZoomed, { context: 'panel' });
 			}
 		},
-		[canZoom, dispatch, pathname, safeNavigate, urlQuery],
+		[canZoom, dispatch, pathname, safeNavigate],
 	);
 
 	return { onDragSelect, dashboardPreference };

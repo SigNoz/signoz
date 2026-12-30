@@ -32,7 +32,10 @@ export function useThreadSpanSelection(): ThreadSpanSelection {
 			} else {
 				params.delete(SPAN_ID_PARAM);
 			}
-			safeNavigate({ search: params.toString() }, { replace: true });
+			safeNavigate(
+				{ search: params.toString(), hash: window.location.hash },
+				{ replace: true },
+			);
 		},
 		[safeNavigate],
 	);

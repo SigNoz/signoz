@@ -9,25 +9,34 @@ import type {
 	CompositeQueryAdapter,
 	SerializedQuery,
 } from 'lib/compositeQuery/types';
+import type { UrlParts } from 'lib/urlParams/types';
+import { buildUrl } from 'lib/urlParams/url';
 
 // Writes one param per block, so the keys depend on the query.
 jest.mock('lib/compositeQuery/adapters/json', () => {
+	const ownKeys = ({ query }: UrlParts): string[] =>
+		[...query.keys()].filter((key) => key.startsWith('q.'));
+
 	const jsonAdapter: CompositeQueryAdapter = {
 		name: 'one-key-per-block',
-		encode: (query) =>
-			new URLSearchParams(
+		encode: (query) => ({
+			query: new URLSearchParams(
 				Object.entries(query).map(([key, value]) => [
 					`q.${key}`,
 					JSON.stringify(value),
 				]),
 			),
-		matches: (params) => [...params.keys()].some((key) => key.startsWith('q.')),
-		decode: (params) =>
+			fragment: new URLSearchParams(),
+		}),
+		matches: (url) => ownKeys(url).length > 0,
+		decode: (url) =>
 			Object.fromEntries(
-				[...params]
-					.filter(([key]) => key.startsWith('q.'))
-					.map(([key, value]) => [key.slice(2), JSON.parse(value)]),
+				ownKeys(url).map((key) => [
+					key.slice(2),
+					JSON.parse(url.query.get(key) ?? ''),
+				]),
 			),
+		clear: (url) => ownKeys(url).forEach((key) => url.query.delete(key)),
 	};
 	return { jsonAdapter };
 });
@@ -35,31 +44,34 @@ jest.mock('lib/compositeQuery/adapters/json', () => {
 const WITH_UNIT: SerializedQuery = { id: 'a', unit: 'ms' };
 const WITHOUT_UNIT: SerializedQuery = { id: 'b' };
 
-const paramsOf = (query: SerializedQuery): URLSearchParams => {
-	const params = new URLSearchParams({ panelTypes: 'list' });
-	applySerializedParams(serialize(query), params);
-	return params;
+const partsOf = (query: SerializedQuery): UrlParts => {
+	const url: UrlParts = {
+		query: new URLSearchParams({ panelTypes: 'list' }),
+		fragment: new URLSearchParams(),
+	};
+	applySerializedParams(serialize(query), url);
+	return url;
 };
 
 const urlOf = (query: SerializedQuery): URL =>
-	new URL(`http://localhost/logs?${paramsOf(query)}`);
+	new URL(buildUrl('/logs', partsOf(query)), 'http://localhost');
 
 describe('a query spread over keys that depend on its content', () => {
 	it('drops the keys only the previous query used', () => {
-		const params = paramsOf(WITH_UNIT);
+		const url = partsOf(WITH_UNIT);
 
-		applySerializedParams(serialize(WITHOUT_UNIT), params);
+		applySerializedParams(serialize(WITHOUT_UNIT), url);
 
-		expect(deserialize(params)).toStrictEqual(WITHOUT_UNIT);
-		expect(params.get('panelTypes')).toBe('list');
+		expect(deserialize(url)).toStrictEqual(WITHOUT_UNIT);
+		expect(url.query.get('panelTypes')).toBe('list');
 	});
 
 	it('clears every key of the query', () => {
-		const params = paramsOf(WITH_UNIT);
+		const url = partsOf(WITH_UNIT);
 
-		clearSerializedParams(params);
+		clearSerializedParams(url);
 
-		expect(params.toString()).toBe('panelTypes=list');
+		expect(buildUrl('/logs', url)).toBe('/logs?panelTypes=list');
 	});
 
 	it('compares URLs by the query and not by its keys', () => {

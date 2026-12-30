@@ -39,6 +39,7 @@ import {
 	applySerializedParams,
 	serialize,
 } from 'lib/compositeQuery/serializer';
+import { buildUrl } from 'lib/urlParams/url';
 import { createIdFromObjectFields } from 'lib/createIdFromObjectFields';
 import { createNewBuilderItemName } from 'lib/newQueryBuilder/createNewBuilderItemName';
 import { getOperatorsBySourceAndPanelType } from 'lib/newQueryBuilder/getOperatorsBySourceAndPanelType';
@@ -73,6 +74,7 @@ import {
 import { sanitizeOrderByForExplorer } from 'utils/sanitizeOrderBy';
 import { v4 as uuid } from 'uuid';
 import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 import { readPanelTypeFromUrl } from 'utils/readPanelTypeFromUrl';
 
 export const QueryBuilderContext = createContext<QueryBuilderContextType>({
@@ -1013,13 +1015,13 @@ export function QueryBuilderProvider({
 				unit: query.unit || initialQueryState.unit,
 			};
 
-			const urlQuery = getUnstableCurrentSearchParams();
-			const pagination = urlQuery.get(QueryParams.pagination);
+			const url = getUnstableCurrentUrl();
+			const pagination = url.query.get(QueryParams.pagination);
 
 			if (pagination) {
 				const parsedPagination = JSON.parse(pagination);
 
-				urlQuery.set(
+				url.query.set(
 					QueryParams.pagination,
 					JSON.stringify({
 						limit: parsedPagination.limit,
@@ -1028,15 +1030,15 @@ export function QueryBuilderProvider({
 				);
 			}
 
-			applySerializedParams(serialize(currentGeneratedQuery), urlQuery);
+			applySerializedParams(serialize(currentGeneratedQuery), url);
 
 			if (searchParams) {
 				Object.keys(searchParams).forEach((param) => {
 					if (searchParams[param] === null) {
-						urlQuery.delete(param);
+						url.query.delete(param);
 						return;
 					}
-					urlQuery.set(
+					url.query.set(
 						param,
 						shouldNotStringify
 							? (searchParams[param] as string)
@@ -1045,13 +1047,12 @@ export function QueryBuilderProvider({
 				});
 			}
 			// Remove Hidden Filters from URL query parameters on query change
-			urlQuery.delete(QueryParams.activeLogId);
+			url.query.delete(QueryParams.activeLogId);
 
-			const generatedUrl = redirectingUrl
-				? `${redirectingUrl}?${urlQuery}`
-				: `${location.pathname}?${urlQuery}`;
-
-			safeNavigate(generatedUrl, navigateOptions);
+			safeNavigate(
+				buildUrl(redirectingUrl || location.pathname, url),
+				navigateOptions,
+			);
 		},
 		[location.pathname, safeNavigate],
 	);
@@ -1135,9 +1136,9 @@ export function QueryBuilderProvider({
 			}
 
 			if (normalizedCompositeQuery?.changed) {
-				const urlQuery = getUnstableCurrentSearchParams();
-				applySerializedParams(serialize(compositeQueryParam), urlQuery);
-				safeNavigate(`${location.pathname}?${urlQuery}`, { replace: true });
+				const url = getUnstableCurrentUrl();
+				applySerializedParams(serialize(compositeQueryParam), url);
+				safeNavigate(buildUrl(location.pathname, url), { replace: true });
 				return;
 			}
 

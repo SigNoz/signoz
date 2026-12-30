@@ -1,14 +1,14 @@
 import { act, renderHook } from 'tests/test-utils';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { useIsTextSelected } from 'hooks/useIsTextSelected';
-import useUrlQuery from 'hooks/useUrlQuery';
 import { serialize } from 'lib/compositeQuery/serializer';
+import { useUrlParts } from 'lib/urlParams/useUrlParts';
 
 import { buildAuditLog } from '../../__tests__/auditLogFixture';
 import { useAuditLogDetail } from '../useAuditLogDetail';
 
 jest.mock('hooks/useIsTextSelected');
-jest.mock('hooks/useUrlQuery');
+jest.mock('lib/urlParams/useUrlParts');
 
 const mockIsTextSelected = jest.fn<boolean, []>();
 let queryId = 'query-a';
@@ -21,7 +21,7 @@ beforeEach(() => {
 	mockIsTextSelected.mockReturnValue(false);
 	jest.mocked(useIsTextSelected).mockReturnValue(mockIsTextSelected);
 	jest
-		.mocked(useUrlQuery)
+		.mocked(useUrlParts)
 		.mockImplementation(() =>
 			serialize({ ...initialQueriesMap.logs, id: queryId }),
 		);

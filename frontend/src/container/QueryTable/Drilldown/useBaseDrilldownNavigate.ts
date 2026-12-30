@@ -2,8 +2,8 @@ import { useCallback } from 'react';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
-import { serializeToParams } from 'lib/compositeQuery/serializer';
-import createQueryParams from 'lib/createQueryParams';
+import { serialize } from 'lib/compositeQuery/serializer';
+import { buildUrl } from 'lib/urlParams/url';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { getViewQuery } from './drilldownUtils';
@@ -48,25 +48,21 @@ const useBaseDrilldownNavigate = ({
 				return;
 			}
 
+			const url = serialize(viewQuery);
 			const timeRange = aggregateData?.timeRange;
-			let queryParams: Record<string, string> = {
-				...serializeToParams(viewQuery),
-				...(timeRange && {
-					[QueryParams.startTime]: timeRange.startTime.toString(),
-					[QueryParams.endTime]: timeRange.endTime.toString(),
-				}),
-			};
-
-			if (route === ROUTES.METRICS_EXPLORER) {
-				queryParams = {
-					...queryParams,
-					[QueryParams.summaryFilters]: JSON.stringify(
-						viewQuery.builder.queryData[0].filters,
-					),
-				};
+			if (timeRange) {
+				url.query.set(QueryParams.startTime, timeRange.startTime.toString());
+				url.query.set(QueryParams.endTime, timeRange.endTime.toString());
 			}
 
-			safeNavigate(`${route}?${createQueryParams(queryParams)}`, {
+			if (route === ROUTES.METRICS_EXPLORER) {
+				url.query.set(
+					QueryParams.summaryFilters,
+					JSON.stringify(viewQuery.builder.queryData[0].filters),
+				);
+			}
+
+			safeNavigate(buildUrl(route, url), {
 				newTab: true,
 			});
 
@@ -93,25 +89,21 @@ export function buildDrilldownUrl(
 		return null;
 	}
 
+	const url = serialize(viewQuery);
 	const timeRange = aggregateData?.timeRange;
-	let queryParams: Record<string, string> = {
-		...serializeToParams(viewQuery),
-		...(timeRange && {
-			[QueryParams.startTime]: timeRange.startTime.toString(),
-			[QueryParams.endTime]: timeRange.endTime.toString(),
-		}),
-	};
-
-	if (route === ROUTES.METRICS_EXPLORER) {
-		queryParams = {
-			...queryParams,
-			[QueryParams.summaryFilters]: JSON.stringify(
-				viewQuery.builder.queryData[0].filters,
-			),
-		};
+	if (timeRange) {
+		url.query.set(QueryParams.startTime, timeRange.startTime.toString());
+		url.query.set(QueryParams.endTime, timeRange.endTime.toString());
 	}
 
-	return `${route}?${createQueryParams(queryParams)}`;
+	if (route === ROUTES.METRICS_EXPLORER) {
+		url.query.set(
+			QueryParams.summaryFilters,
+			JSON.stringify(viewQuery.builder.queryData[0].filters),
+		);
+	}
+
+	return buildUrl(route, url);
 }
 
 export { getRoute };

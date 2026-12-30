@@ -10,6 +10,7 @@ import {
 	applySerializedParams,
 	serialize,
 } from 'lib/compositeQuery/serializer';
+import { buildUrl, emptyUrl } from 'lib/urlParams/url';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { writeViewPanelHandoff } from '../../PanelsAndSectionsLayout/Panel/ViewPanelModal/viewPanelHandoffStore';
@@ -41,16 +42,16 @@ export function useSwitchToViewMode({
 	return useCallback((): void => {
 		writeViewPanelHandoff({ dashboardId, panelId, spec });
 
-		const params = new URLSearchParams();
+		const url = emptyUrl();
 		const variables = urlQuery.get(QueryParams.variables);
 		if (variables) {
-			params.set(QueryParams.variables, variables);
+			url.query.set(QueryParams.variables, variables);
 		}
-		params.set(QueryParams.expandedWidgetId, panelId);
-		params.set(QueryParams.graphType, panelType);
-		applySerializedParams(serialize(query), params);
+		url.query.set(QueryParams.expandedWidgetId, panelId);
+		url.query.set(QueryParams.graphType, panelType);
+		applySerializedParams(serialize(query), url);
 		safeNavigate(
-			`${buildRoutePath(ROUTES.DASHBOARD, { dashboardId })}?${params.toString()}`,
+			buildUrl(buildRoutePath(ROUTES.DASHBOARD, { dashboardId }), url),
 		);
 	}, [safeNavigate, urlQuery, dashboardId, panelId, panelType, query, spec]);
 }

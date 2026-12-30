@@ -13,6 +13,8 @@ import {
 import { v4 as uuid } from 'uuid';
 import { useGlobalTimeQueryInvalidate } from 'store/globalTime';
 import { DataSource } from 'types/common/queryBuilder';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 import {
 	ENTITY_FILTER_PLACEHOLDERS,
@@ -81,11 +83,11 @@ function K8sHeader({
 				},
 			};
 
-			// Use window.location.search to get fresh URL params (avoids stale hook state)
-			const newUrlQuery = new URLSearchParams(window.location.search);
-			applySerializedParams(serialize(updatedQuery), newUrlQuery);
+			// Read the address bar to get fresh URL params (avoids stale hook state)
+			const url = getUnstableCurrentUrl();
+			applySerializedParams(serialize(updatedQuery), url);
 
-			safeNavigate(`${location.pathname}?${newUrlQuery.toString()}`);
+			safeNavigate(buildUrl(location.pathname, url));
 			// After the navigation: a navigation drops the nuqs writes still queued.
 			void setCurrentPage(1);
 			void invalidateQueries();

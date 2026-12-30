@@ -2,6 +2,8 @@ import {
 	clearSerializedParams,
 	deserialize,
 } from 'lib/compositeQuery/serializer';
+import { toFlatParams } from 'lib/urlParams/fragmentKey';
+import { readUrl } from 'lib/urlParams/url';
 import { isEqual, omit } from 'lodash-es';
 
 /**
@@ -10,23 +12,25 @@ import { isEqual, omit } from 'lodash-es';
  * cannot be decoded.
  */
 export const areUrlsEffectivelySame = (url1: URL, url2: URL): boolean => {
-	if (url1.pathname !== url2.pathname || url1.hash !== url2.hash) {
+	if (url1.pathname !== url2.pathname) {
 		return false;
 	}
 
-	const params1 = new URLSearchParams(url1.search);
-	const params2 = new URLSearchParams(url2.search);
-	const query1 = deserialize(params1);
-	const query2 = deserialize(params2);
+	const parts1 = readUrl(url1);
+	const parts2 = readUrl(url2);
+	const query1 = deserialize(parts1);
+	const query2 = deserialize(parts2);
 
 	if (query1 && query2) {
 		if (!isEqual(omit(query1, 'id'), omit(query2, 'id'))) {
 			return false;
 		}
-		clearSerializedParams(params1);
-		clearSerializedParams(params2);
+		clearSerializedParams(parts1);
+		clearSerializedParams(parts2);
 	}
 
+	const params1 = toFlatParams(parts1);
+	const params2 = toFlatParams(parts2);
 	const keys = new Set([...params1.keys(), ...params2.keys()]);
 
 	return [...keys].every((key) => params1.get(key) === params2.get(key));
@@ -49,8 +53,8 @@ export const isDefaultNavigation = (
 		return false;
 	}
 
-	const currentParams = new URLSearchParams(currentUrl.search);
-	const targetParams = new URLSearchParams(targetUrl.search);
+	const currentParams = toFlatParams(readUrl(currentUrl));
+	const targetParams = toFlatParams(readUrl(targetUrl));
 
 	// Case 1: Clean URL getting params for the first time
 	if (!currentParams.toString() && targetParams.toString()) {

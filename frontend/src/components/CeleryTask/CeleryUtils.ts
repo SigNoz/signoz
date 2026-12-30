@@ -5,6 +5,7 @@ import { Widgets } from 'types/api/widgets/widget';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { TagFilterItem } from 'types/api/queryBuilder/queryBuilderData';
 import { v4 as uuidv4 } from 'uuid';
+import { buildUrl, readUrl } from 'lib/urlParams/url';
 
 export function getValuesFromQueryParams(
 	queryParams: QueryParams,
@@ -22,7 +23,10 @@ export function setQueryParamsFromOptions(
 	queryParams: QueryParams,
 ): void {
 	urlQuery.set(queryParams, value.join(','));
-	const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+	const generatedUrl = buildUrl(location.pathname, {
+		query: urlQuery,
+		fragment: readUrl(location).fragment,
+	});
 	navigate(generatedUrl, { replace: true });
 }
 

@@ -17,6 +17,8 @@ import { Check, Info, Link2 } from '@signozhq/icons';
 import { AppState } from 'store/reducers';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import { getAbsoluteUrl } from 'utils/basePath';
+import { buildUrl } from 'lib/urlParams/url';
+import { getUnstableCurrentUrl } from 'utils/getUnstableCurrentUrl';
 
 const routesToBeSharedWithTime = [
 	ROUTES.LOGS_EXPLORER,
@@ -86,35 +88,37 @@ function ShareURLModal({ extraOption }: ShareURLModalProps): JSX.Element {
 		let currentUrl = window.location.href;
 		const isCustomTime = !!(startTime && endTime && selectedTime === 'custom');
 
+		const url = getUnstableCurrentUrl();
+
 		if (shareURLWithTime || isRouteToBeSharedWithTime) {
 			if (enableAbsoluteTime || isCustomTime) {
 				if (selectedTime === 'custom') {
 					if (startTime && endTime) {
-						urlQuery.set(QueryParams.startTime, startTime.toString());
-						urlQuery.set(QueryParams.endTime, endTime.toString());
+						url.query.set(QueryParams.startTime, startTime.toString());
+						url.query.set(QueryParams.endTime, endTime.toString());
 					}
 				} else {
 					const { minTime, maxTime } = GetMinMax(selectedTime);
 
-					urlQuery.set(QueryParams.startTime, minTime.toString());
-					urlQuery.set(QueryParams.endTime, maxTime.toString());
+					url.query.set(QueryParams.startTime, minTime.toString());
+					url.query.set(QueryParams.endTime, maxTime.toString());
 				}
 
-				urlQuery.delete(QueryParams.relativeTime);
+				url.query.delete(QueryParams.relativeTime);
 
-				currentUrl = getAbsoluteUrl(`${location.pathname}?${urlQuery.toString()}`);
+				currentUrl = getAbsoluteUrl(buildUrl(location.pathname, url));
 			} else {
-				urlQuery.delete(QueryParams.startTime);
-				urlQuery.delete(QueryParams.endTime);
+				url.query.delete(QueryParams.startTime);
+				url.query.delete(QueryParams.endTime);
 
-				urlQuery.set(QueryParams.relativeTime, selectedTime);
-				currentUrl = getAbsoluteUrl(`${location.pathname}?${urlQuery.toString()}`);
+				url.query.set(QueryParams.relativeTime, selectedTime);
+				currentUrl = getAbsoluteUrl(buildUrl(location.pathname, url));
 			}
 		}
 
 		if (extraOption && enableExtraOption) {
-			extraOption.apply(urlQuery);
-			currentUrl = getAbsoluteUrl(`${location.pathname}?${urlQuery.toString()}`);
+			extraOption.apply(url.query);
+			currentUrl = getAbsoluteUrl(buildUrl(location.pathname, url));
 		}
 
 		return currentUrl;

@@ -8,6 +8,8 @@ import { QueryParams } from 'constants/query';
 import { initialQueryAIWithType, PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { deserialize } from 'lib/compositeQuery/serializer';
+import type { UrlParts } from 'lib/urlParams/types';
+import { readUrl } from 'lib/urlParams/url';
 import { getActiveBuilder } from 'lib/query/builderSlot';
 import { fromPerses } from 'pages/DashboardPage/DashboardContainer/queryV5/persesQueryAdapters';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -57,9 +59,9 @@ describe('buildCreateAlertUrl', () => {
 		mockFromPerses.mockReturnValue({ ...translatedQuery });
 	});
 
-	function parse(url: string): URLSearchParams {
+	function parse(url: string): UrlParts {
 		expect(url.startsWith(`${ROUTES.ALERTS_NEW}?`)).toBe(true);
-		return new URLSearchParams(url.slice(url.indexOf('?') + 1));
+		return readUrl(new URL(url, 'http://localhost'));
 	}
 
 	it('translates the panel queries with the mapped panel type', () => {
@@ -73,41 +75,41 @@ describe('buildCreateAlertUrl', () => {
 	});
 
 	it('tags the URL with panel type, v5 version, and the dashboards source', () => {
-		const params = parse(buildCreateAlertUrl(makePanel()));
+		const url = parse(buildCreateAlertUrl(makePanel()));
 
-		expect(params.get(QueryParams.panelTypes)).toBe(PANEL_TYPES.TIME_SERIES);
-		expect(params.get(QueryParams.version)).toBe(ENTITY_VERSION_V5);
-		expect(params.get(QueryParams.source)).toBe('dashboards');
+		expect(url.query.get(QueryParams.panelTypes)).toBe(PANEL_TYPES.TIME_SERIES);
+		expect(url.query.get(QueryParams.version)).toBe(ENTITY_VERSION_V5);
+		expect(url.query.get(QueryParams.source)).toBe('dashboards');
 	});
 
 	it('encodes the translated query as the compositeQuery param', () => {
-		const params = parse(buildCreateAlertUrl(makePanel()));
+		const url = parse(buildCreateAlertUrl(makePanel()));
 
-		const decoded = deserialize(params);
+		const decoded = deserialize(url);
 		expect(decoded?.queryType).toBe(EQueryType.QUERY_BUILDER);
 		expect(decoded?.id).toBe('q1');
 	});
 
 	it('carries the panel formatting unit onto the alert query when set', () => {
-		const params = parse(buildCreateAlertUrl(makePanel({ unit: 'bytes' })));
+		const url = parse(buildCreateAlertUrl(makePanel({ unit: 'bytes' })));
 
-		const decoded = deserialize(params);
+		const decoded = deserialize(url);
 		expect(decoded?.unit).toBe('bytes');
 	});
 
 	it('leaves the query unit unset when the panel has no formatting unit', () => {
-		const params = parse(buildCreateAlertUrl(makePanel()));
+		const url = parse(buildCreateAlertUrl(makePanel()));
 
-		const decoded = deserialize(params);
+		const decoded = deserialize(url);
 		expect(decoded?.unit).toBeUndefined();
 	});
 
 	it('omits the alert-condition params when the panel has no reduceTo or thresholds', () => {
-		const params = parse(buildCreateAlertUrl(makePanel()));
+		const url = parse(buildCreateAlertUrl(makePanel()));
 
-		expect(params.get(QueryParams.thresholds)).toBeNull();
-		expect(params.get(QueryParams.matchType)).toBeNull();
-		expect(params.get(QueryParams.compareOp)).toBeNull();
+		expect(url.query.get(QueryParams.thresholds)).toBeNull();
+		expect(url.query.get(QueryParams.matchType)).toBeNull();
+		expect(url.query.get(QueryParams.compareOp)).toBeNull();
 	});
 
 	it('seeds the alert condition from the panel Reduce To + highest-danger threshold', () => {
@@ -133,14 +135,16 @@ describe('buildCreateAlertUrl', () => {
 			},
 		} as unknown as DashboardtypesPanelDTO;
 
-		const params = parse(buildCreateAlertUrl(numberPanel));
+		const url = parse(buildCreateAlertUrl(numberPanel));
 
-		expect(params.get(QueryParams.matchType)).toBe('in_total');
-		expect(params.get(QueryParams.compareOp)).toBe('above');
+		expect(url.query.get(QueryParams.matchType)).toBe('in_total');
+		expect(url.query.get(QueryParams.compareOp)).toBe('above');
 		// The alert page parses this param directly (no decodeURIComponent), so it
 		// must be single-encoded — reading it the same way guards against
 		// double-encoding regressions.
-		const thresholds = JSON.parse(params.get(QueryParams.thresholds) as string);
+		const thresholds = JSON.parse(
+			url.query.get(QueryParams.thresholds) as string,
+		);
 		expect(thresholds).toHaveLength(1);
 		expect(thresholds[0].thresholdValue).toBe(90);
 	});
@@ -164,9 +168,9 @@ describe('buildCreateAlertUrl', () => {
 
 		it('keeps the query in the AI slot', () => {
 			mockFromPerses.mockReturnValue({ ...aiQuery });
-			const params = parse(buildCreateAlertUrl(makePanel()));
+			const url = parse(buildCreateAlertUrl(makePanel()));
 
-			const decoded = deserialize(params);
+			const decoded = deserialize(url);
 			expect(decoded?.queryType).toBe(EQueryType.AI_QUERY_BUILDER);
 			expect(decoded?.builder?.queryData).toHaveLength(0);
 			expect(decoded?.builder_ai_query?.queryData[0].queryName).toBe('A');
@@ -198,9 +202,9 @@ describe('buildCreateAlertUrl', () => {
 				},
 			};
 
-			const params = parse(buildCreateAlertUrl(numberPanel));
+			const url = parse(buildCreateAlertUrl(numberPanel));
 
-			expect(params.get(QueryParams.matchType)).toBe('in_total');
+			expect(url.query.get(QueryParams.matchType)).toBe('in_total');
 		});
 	});
 
@@ -211,8 +215,8 @@ describe('buildCreateAlertUrl', () => {
 		if (queryType) {
 			mockFromPerses.mockReturnValue({ ...translatedQuery, queryType });
 		}
-		const params = parse(buildCreateAlertUrl(makePanel()));
+		const url = parse(buildCreateAlertUrl(makePanel()));
 
-		expect(params.get(QueryParams.alertType)).toBeNull();
+		expect(url.query.get(QueryParams.alertType)).toBeNull();
 	});
 });
