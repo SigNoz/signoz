@@ -18,6 +18,7 @@ import {
 	EvaluationWindowState,
 	NotificationSettingsState,
 } from '../context/types';
+import { FALLBACK_NOTIFICATION_BODY } from '../NotificationSettings/NotificationBody/constants';
 import { BuildCreateAlertRulePayloadArgs } from './types';
 
 // Get formatted time/unit pairs for create alert api payload
@@ -68,6 +69,7 @@ export function validateCreateAlertState(
 export function getNotificationSettingsProps(
 	notificationSettings: NotificationSettingsState,
 ): PostableAlertRuleV2['notificationSettings'] {
+	const { notificationBody = '' } = notificationSettings;
 	const notificationSettingsProps: PostableAlertRuleV2['notificationSettings'] =
 		{
 			groupBy: notificationSettings.multipleNotifications || [],
@@ -80,6 +82,11 @@ export function getNotificationSettingsProps(
 				),
 				alertStates: notificationSettings.reNotification.conditions,
 			},
+			// The API rejects a rule without a body.
+			notificationBody:
+				notificationBody.trim() === ''
+					? FALLBACK_NOTIFICATION_BODY
+					: notificationBody,
 		};
 
 	return notificationSettingsProps;
