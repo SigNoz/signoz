@@ -1,7 +1,4 @@
-import {
-	Querybuildertypesv5BucketOptionsDTO,
-	Querybuildertypesv5BucketOptionsLogDTOKind,
-} from 'api/generated/services/sigNoz.schemas';
+import { logBuckets } from 'components/QueryBuilderV2/QueryV2/QueryAddOns/BucketOptions/utils';
 
 export const DURATION_FIELD = 'duration_nano';
 
@@ -15,8 +12,4 @@ export const DURATION_HEATMAP_STEP_LADDER_SECONDS = [
 ];
 
 /** One row per two doublings. */
-export const DURATION_HEATMAP_BUCKET_OPTIONS: Querybuildertypesv5BucketOptionsDTO =
-	{
-		kind: Querybuildertypesv5BucketOptionsLogDTOKind.log,
-		spec: { scale: -1 },
-	};
+export const DURATION_HEATMAP_BUCKET_OPTIONS = logBuckets(-1);
