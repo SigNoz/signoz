@@ -2,7 +2,6 @@ package signozsnipper
 
 import (
 	"bytes"
-	"fmt"
 	"log/slog"
 	"path/filepath"
 	"sync"
@@ -13,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory/factorytest"
 	"github.com/SigNoz/signoz/pkg/snipper"
 	"github.com/SigNoz/signoz/pkg/snipper/snipperstore/sqlsnipperstore"
@@ -133,7 +133,7 @@ func TestGetByIDUpdateFailureLogsAndReturnsSnip(t *testing.T) {
 		AddRow(snipID.StringValue(), now, now, orgID.StringValue(), "user", "abc123", "/logs/logs-explorer", "panelTypes=list", "", now)
 
 	mockSQLStore.Mock().ExpectQuery(`SELECT .* FROM "snip"`).WillReturnRows(rows)
-	mockSQLStore.Mock().ExpectExec(`UPDATE "snip"`).WillReturnError(fmt.Errorf("database is locked"))
+	mockSQLStore.Mock().ExpectExec(`UPDATE "snip"`).WillReturnError(errors.NewInternalf(errors.CodeInternal, "database is locked"))
 
 	snip, err := svc.GetByID(t.Context(), orgID, snipID)
 	require.NoError(t, err)
