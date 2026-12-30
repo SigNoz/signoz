@@ -1,108 +1,86 @@
 import { DOCS_BASE_URL } from 'constants/app';
 
-export interface McpClient {
+export const MCP_DOCS_URL = `${DOCS_BASE_URL}/docs/ai/signoz-mcp-server/`;
+export const MCP_USE_CASES_URL = `${DOCS_BASE_URL}/docs/ai/use-cases/`;
+
+interface McpClient {
 	key: string;
 	label: string;
-	docsPath: string;
-	snippet: ((endpoint: string) => string) | null;
-	instructions?: string;
+	docsUrl: string;
+	instructions: string;
+	snippet?: (endpoint: string) => string;
 	installUrl?: (endpoint: string) => string;
-	installLabel?: string;
-}
-
-function b64url(input: string): string {
-	if (typeof btoa === 'function') {
-		return btoa(input);
-	}
-	// fallback for non-browser TS contexts (never hit at runtime)
-	return Buffer.from(input, 'utf8').toString('base64');
 }
 
 export const MCP_CLIENTS: McpClient[] = [
 	{
-		key: 'cursor',
-		label: 'Cursor',
-		docsPath: '/docs/ai/signoz-mcp-server/#cursor',
-		snippet: (endpoint): string =>
-			JSON.stringify(
-				{
-					mcpServers: {
-						signoz: {
-							url: endpoint,
-						},
-					},
-				},
-				null,
-				2,
-			),
-		installUrl: (endpoint): string => {
-			const config = b64url(JSON.stringify({ url: endpoint }));
-			return `cursor://anysphere.cursor-deeplink/mcp/install?name=SigNoz&config=${config}`;
-		},
-		installLabel: 'Add to Cursor',
-	},
-	{
 		key: 'claude-code',
 		label: 'Claude Code',
-		docsPath: '/docs/ai/signoz-mcp-server/#claude-code',
+		docsUrl: `${MCP_DOCS_URL}?client=cloud-claude-code`,
 		snippet: (endpoint): string =>
 			`claude mcp add --scope user --transport http signoz ${endpoint}`,
-	},
-	{
-		key: 'vscode',
-		label: 'VS Code',
-		docsPath: '/docs/ai/signoz-mcp-server/#vs-code',
-		snippet: (endpoint): string =>
-			JSON.stringify(
-				{
-					servers: {
-						signoz: {
-							type: 'http',
-							url: endpoint,
-						},
-					},
-				},
-				null,
-				2,
-			),
-		installUrl: (endpoint): string => {
-			const payload = encodeURIComponent(
-				JSON.stringify({
-					name: 'signoz',
-					config: { type: 'http', url: endpoint },
-				}),
-			);
-			return `vscode:mcp/install?${payload}`;
-		},
-		installLabel: 'Add to VS Code',
+		instructions:
+			'Run the command in your terminal. In Claude Code, run /mcp, select signoz and choose Authenticate.',
 	},
 	{
 		key: 'claude-desktop',
 		label: 'Claude Desktop',
-		docsPath: '/docs/ai/signoz-mcp-server/#claude-desktop',
-		snippet: null,
+		docsUrl: `${MCP_DOCS_URL}?client=cloud-claude-desktop`,
 		instructions:
-			'Open Claude Desktop, go to Settings → Connectors → Add custom connector, and paste the endpoint URL above. Claude Desktop does not read remote MCP servers from claude_desktop_config.json - the connector UI is the only supported path.',
+			'Open Customize → Connectors. Choose + Add → Add custom connector, paste the URL above and select Continue → Add → Connect.',
 	},
 	{
 		key: 'codex',
 		label: 'Codex',
-		docsPath: '/docs/ai/signoz-mcp-server/#codex',
+		docsUrl: `${MCP_DOCS_URL}?client=cloud-codex`,
 		snippet: (endpoint): string => `codex mcp add signoz --url ${endpoint}`,
+		instructions:
+			'Run the command in your terminal. If your browser doesn’t open, run codex mcp login signoz.',
+	},
+	{
+		key: 'antigravity',
+		label: 'Antigravity',
+		docsUrl: `${MCP_DOCS_URL}?client=cloud-antigravity`,
+		snippet: (endpoint): string =>
+			JSON.stringify({ mcpServers: { signoz: { serverUrl: endpoint } } }, null, 2),
+		instructions:
+			'In the Agent pane, open … → MCP Servers → Manage MCP Servers → View raw config. Add the configuration above to mcp_config.json, save and choose Authenticate.',
+	},
+	{
+		key: 'vscode',
+		label: 'VS Code',
+		docsUrl: `${MCP_DOCS_URL}?client=cloud-copilot`,
+		snippet: (endpoint): string =>
+			JSON.stringify(
+				{ servers: { signoz: { type: 'http', url: endpoint } } },
+				null,
+				2,
+			),
+		installUrl: (endpoint): string => {
+			const config = { name: 'signoz', type: 'http', url: endpoint };
+			return `vscode:mcp/install?${encodeURIComponent(JSON.stringify(config))}`;
+		},
+		instructions: 'Or add the configuration above to .vscode/mcp.json.',
+	},
+	{
+		key: 'grok-build',
+		label: 'Grok Build',
+		docsUrl: `${MCP_DOCS_URL}?client=cloud-grok`,
+		snippet: (endpoint): string =>
+			JSON.stringify({ mcpServers: { signoz: { url: endpoint } } }, null, 2),
+		installUrl: (endpoint): string => {
+			// Grok Build still registers the Cursor install URI.
+			const config = btoa(JSON.stringify({ url: endpoint }));
+			return `cursor://anysphere.cursor-deeplink/mcp/install?name=signoz&config=${encodeURIComponent(config)}`;
+		},
+		instructions:
+			'Or add the configuration above to .cursor/mcp.json and restart Grok Build.',
 	},
 	{
 		key: 'other',
 		label: 'Other',
-		docsPath: '/docs/ai/signoz-mcp-server/',
-		snippet: null,
+		docsUrl: MCP_DOCS_URL,
 		instructions:
-			'Most MCP clients that support remote HTTP servers will accept the endpoint URL above. Add it as a new MCP server in your client and paste your SigNoz API key when the client prompts for authentication. See the docs for client-specific instructions.',
+			'Add a remote MCP server named SigNoz and paste the endpoint URL above. If prompted, choose Streamable HTTP for the transport and OAuth for authentication.',
 	},
 ];
-
-export function docsUrl(path: string): string {
-	return `${DOCS_BASE_URL}${path}`;
-}
-
-export const MCP_DOCS_URL = `${DOCS_BASE_URL}/docs/ai/signoz-mcp-server/`;
-export const MCP_USE_CASES_URL = `${DOCS_BASE_URL}/docs/ai/use-cases/`;

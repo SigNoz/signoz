@@ -1,10 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { screen, userEvent, within } from 'storybook/test';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import { mcpServerMocks } from './McpServer.stories.mocks';
+import {
+	copyClientConfig,
+	copyWorkspaceUrl,
+	showAntigravity,
+	showGrokBuild,
+} from './__story_mockdata__/mcpServer.play';
 
 import SettingsPage from '../../Settings';
 
@@ -13,8 +18,8 @@ type McpServerArgs = PageStoryArgs<typeof mcpServerMocks>;
 const pageStory = storyMocks(mcpServerMocks, { layout: 'app' });
 
 /**
- * The workspace's MCP server: the connection details, and the toggle that enables
- * it.
+ * Connect an MCP client with SigNoz OAuth or a service account API key.
+ * Admins also see a shortcut to create a service account.
  *
  * Route: `/settings/mcp-server`.
  */
@@ -30,78 +35,40 @@ export default meta;
 
 type Story = StoryObj<McpServerArgs>;
 
-/** The config fetches before the snippets render, which outlasts the 1s default. */
-const untilLoaded = { timeout: 15_000 };
-
-/**
- * How an AI client is pointed at this workspace: the snippet to paste, the
- * instance URL it authorises against, and where the key comes from.
- */
+/** The Claude Code command, workspace URL and instructions for both sign-in methods. */
 export const Default: Story = {};
 
-/** The same tab where MCP is not served, which sends the reader to the docs. */
+/** A link to the setup guide when the workspace has no MCP endpoint. */
 export const NoMcpEndpoint: Story = {
 	args: { mcpEnabled: false },
 };
 
-/** The snippet for a different client, which is the whole of what the tab swaps. */
-export const ClaudeCode: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		await userEvent.click(
-			await within(canvasElement).findByText(
-				/claude code/i,
-				undefined,
-				untilLoaded,
-			),
-		);
-		await within(canvasElement).findByText(
-			/^claude mcp add/,
-			undefined,
-			untilLoaded,
-		);
-	},
+/** Antigravity's remote server configuration for `mcp_config.json`. */
+export const Antigravity: Story = {
+	play: showAntigravity,
 };
 
-/**
- * A member who is not an admin, who can read the setup but cannot issue the
- * service account the client authenticates with.
- */
-export const NonAdmin: Story = {
-	args: { access: 'editor' },
+/** Grok Build's install button and manual configuration. */
+export const GrokBuild: Story = {
+	play: showGrokBuild,
 };
 
-/**
- * The copy buttons the tab carries, held open: the one on the client config
- * snippet and the one beside the instance URL, both saying what they copy.
- */
+/** A viewer can sign in with OAuth or ask an admin for a service account key. */
+export const Viewer: Story = {
+	args: { access: 'viewer' },
+};
+
+/** Copy tooltips for the client configuration and workspace URL. */
 export const Tooltips: Story = {
 	args: { tooltipsOpen: true },
 };
 
-/** The client config snippet copied: the toast confirming it. */
+/** Confirmation after copying the Claude Code command. */
 export const SnippetCopiedToast: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		await userEvent.click(
-			await within(canvasElement).findByRole(
-				'button',
-				{ name: /^copy .* config$/i },
-				untilLoaded,
-			),
-		);
-		await screen.findByText(/snippet copied to clipboard/i);
-	},
+	play: copyClientConfig,
 };
 
-/** The instance URL copied: the toast confirming it. */
+/** Confirmation after copying the workspace URL. */
 export const InstanceUrlCopiedToast: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		await userEvent.click(
-			await within(canvasElement).findByRole(
-				'button',
-				{ name: /copy signoz instance url/i },
-				untilLoaded,
-			),
-		);
-		await screen.findByText(/instance url copied to clipboard/i);
-	},
+	play: copyWorkspaceUrl,
 };

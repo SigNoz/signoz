@@ -1,4 +1,9 @@
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import AuthCard from './AuthCard';
 
@@ -24,26 +29,16 @@ describe('AuthCard', () => {
 		);
 	});
 
-	it('shows Create Service Account button for admin', () => {
+	it('shows admins how to add a key to a service account', () => {
 		render(<AuthCard {...defaultProps} isAdmin />);
 
-		expect(screen.getByText('Create service account')).toBeInTheDocument();
-		expect(
-			screen.queryByText(
-				'Only admins can create API keys. Ask your workspace admin for a key with read access, then paste it into the API Key field.',
-			),
-		).not.toBeInTheDocument();
-	});
-
-	it('shows info banner for non-admin', () => {
-		render(<AuthCard {...defaultProps} isAdmin={false} />);
-
-		expect(
-			screen.getByText(
-				'Only admins can create API keys. Ask your workspace admin for a key with read access, then paste it into the API Key field.',
-			),
-		).toBeInTheDocument();
-		expect(screen.queryByText('Create service account')).not.toBeInTheDocument();
+		expect(screen.getByTestId('mcp-create-sa')).toHaveTextContent(
+			'Create service account',
+		);
+		expect(screen.getByTestId('mcp-service-account')).toHaveTextContent(
+			/Assign a role.*Save Changes.*Keys → Add Key/,
+		);
+		expect(screen.queryByTestId('mcp-key-help')).not.toBeInTheDocument();
 	});
 
 	it('calls onCopyInstanceUrl when copy button is clicked', async () => {
@@ -52,18 +47,18 @@ describe('AuthCard', () => {
 		render(<AuthCard {...defaultProps} isAdmin />);
 
 		await user.click(
-			screen.getByRole('button', { name: 'Copy SigNoz instance URL' }),
+			screen.getByRole('button', { name: 'Copy SigNoz workspace URL' }),
 		);
 
 		expect(mockOnCopyInstanceUrl).toHaveBeenCalledTimes(1);
 	});
 
 	it('calls onCreateServiceAccount when admin clicks the CTA', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 
 		render(<AuthCard {...defaultProps} isAdmin />);
 
-		await user.click(screen.getByText('Create service account'));
+		await user.click(screen.getByTestId('mcp-create-sa'));
 
 		expect(mockOnCreateServiceAccount).toHaveBeenCalledTimes(1);
 	});
@@ -88,7 +83,7 @@ describe('AuthCard', () => {
 			render(<AuthCard {...defaultProps} isAdmin isLoadingInstanceUrl />);
 
 			expect(
-				screen.queryByRole('button', { name: 'Copy SigNoz instance URL' }),
+				screen.queryByRole('button', { name: 'Copy SigNoz workspace URL' }),
 			).not.toBeInTheDocument();
 		});
 
@@ -99,7 +94,7 @@ describe('AuthCard', () => {
 				'http://localhost',
 			);
 			expect(
-				screen.getByRole('button', { name: 'Copy SigNoz instance URL' }),
+				screen.getByRole('button', { name: 'Copy SigNoz workspace URL' }),
 			).toBeInTheDocument();
 		});
 	});
