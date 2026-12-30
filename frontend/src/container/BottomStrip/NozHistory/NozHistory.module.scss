@@ -6,6 +6,12 @@
 	flex-shrink: 0;
 }
 
+// Above the Noz panel (999), which stays open behind the list.
+.layer {
+	position: relative;
+	z-index: 1000;
+}
+
 .content {
 	display: flex;
 	flex-direction: column;

@@ -1078,7 +1078,7 @@ describe('history list', () => {
 		});
 	});
 
-	it('closes the panel when it opens', () => {
+	it('keeps the panel open when it opens', () => {
 		useAIAssistantStore.setState((s) => {
 			s.isDrawerOpen = true;
 		});
@@ -1087,7 +1087,7 @@ describe('history list', () => {
 
 		const { isHistoryOpen, isDrawerOpen } = useAIAssistantStore.getState();
 		expect(isHistoryOpen).toBe(true);
-		expect(isDrawerOpen).toBe(false);
+		expect(isDrawerOpen).toBe(true);
 	});
 
 	it.each([
