@@ -1,5 +1,6 @@
 import type { QueryParams } from 'constants/query';
 import type { SerializedQuery } from 'lib/compositeQuery/types';
+import type { AppLocation } from 'lib/router/types';
 import type {
 	RUNTIME_PARAM_PREFIX,
 	RUNTIME_PARAM_SUFFIXES,
@@ -35,6 +36,13 @@ export type UrlParams = { [K in ParamName]?: ParamValue<K> | null };
 export type UrlLocation = Pick<Location, 'pathname' | 'search' | 'hash'>;
 
 export type ReadLocation = Pick<UrlLocation, 'search' | 'hash'>;
+
+export interface BuildUrlOptions {
+	/** Defaults to the current page. */
+	pathname?: string;
+	/** The router's location. Defaults to the browser's. */
+	location?: AppLocation;
+}
 
 export interface ParamAdapter<T = unknown> {
 	matches(name: ParamName): boolean;
