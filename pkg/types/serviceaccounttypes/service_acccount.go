@@ -5,12 +5,14 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"encoding/json/jsontext"
 	"fmt"
 	"regexp"
 	"slices"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
@@ -215,11 +217,11 @@ func (serviceAccount *ServiceAccountWithRoles) RoleNames() []string {
 	return names
 }
 
-func (serviceAccountRole *PostableServiceAccountRole) UnmarshalJSON(data []byte) error {
+func (serviceAccountRole *PostableServiceAccountRole) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type Alias PostableServiceAccountRole
 
 	var temp Alias
-	if err := json.Unmarshal(data, &temp); err != nil {
+	if err := jsonschema.UnmarshalFrom(decoder, &temp); err != nil {
 		return err
 	}
 
