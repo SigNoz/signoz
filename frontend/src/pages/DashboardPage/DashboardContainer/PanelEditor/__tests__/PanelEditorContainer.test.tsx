@@ -1,5 +1,5 @@
-import { act, render } from '@testing-library/react';
-import { screen, userEvent, waitFor } from 'tests/test-utils';
+import { render } from '@testing-library/react';
+import { act, screen, userEvent, waitFor } from 'tests/test-utils';
 import { toast } from '@signozhq/ui/toast';
 import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
