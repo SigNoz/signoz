@@ -135,6 +135,12 @@ export const traceDetailsMocks = defineStoryMocks({
 				'Marks the payment and shipping spans as errored, each with an exception event, which is what the error counts and the red bars read.',
 			value: true,
 		}),
+		lateSpan: toggleControl('Short span at the end', {
+			group: TRACE,
+			description:
+				'Adds a 2 ms span with an event that ends with the trace, so the waterfall has a bar too narrow to start where its span does.',
+			value: false,
+		}),
 		missingSpans: toggleControl('Missing spans', {
 			group: TRACE,
 			description:
@@ -187,6 +193,7 @@ export const traceDetailsMocks = defineStoryMocks({
 			spans: values.spans,
 			errors: values.errors,
 			traceStart: traceStartOf(),
+			lateSpan: values.lateSpan,
 		};
 		const spanLogRowsFor = (body: QueryRangeRequestV5): RawRow[] => {
 			const scope = spanLogScopeOf(body);

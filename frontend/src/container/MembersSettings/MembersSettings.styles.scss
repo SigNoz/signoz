@@ -34,38 +34,4 @@
 		margin-bottom: var(--spacing-8);
 		margin-top: 0;
 	}
-
-	&__controls {
-		display: flex;
-		align-items: center;
-		gap: var(--spacing-4);
-	}
-
-	&__search {
-		flex: 1;
-		min-width: 0;
-	}
-
-	&__search-trigger {
-		width: 100%;
-	}
-}
-
-.members-filter-trigger__chevron {
-	flex-shrink: 0;
-	color: var(--foreground);
-}
-
-.members-filter-option {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	color: var(--foreground);
-	letter-spacing: 0.14px;
-	min-width: 170px;
-
-	&:hover {
-		color: var(--l1-foreground);
-		background: transparent;
-	}
 }

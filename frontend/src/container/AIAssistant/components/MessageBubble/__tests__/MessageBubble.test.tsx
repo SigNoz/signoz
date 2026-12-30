@@ -1,23 +1,7 @@
-import React from 'react';
 import { render, screen, userEvent } from 'tests/test-utils';
 import { ErrorCodeDTO, RetryActionDTO } from '@signozhq/noz-client';
 
 import { Message } from '../../../types';
-
-// react-markdown + remark-gfm are ESM-only and pull a large untransformed
-// dependency chain into jest. The error-rendering path under test renders
-// plain text (no markdown), so stub them to keep the import graph loadable.
-jest.mock('react-markdown', () => ({
-	__esModule: true,
-	default: ({ children }: { children?: React.ReactNode }): React.ReactNode =>
-		children,
-}));
-jest.mock('remark-gfm', () => ({
-	__esModule: true,
-	default: (): void => undefined,
-}));
-
-// eslint-disable-next-line import/first
 import MessageBubble from '../MessageBubble';
 
 function errorMessage(overrides: Partial<Message> = {}): Message {
@@ -89,15 +73,16 @@ describe('MessageBubble — added contexts', () => {
 					id: 'q-1',
 					role: 'user',
 					content: 'Why is checkout slow?',
-					contexts: [
-						{
-							source: 'mention',
-							type: 'dashboard',
-							resourceId: 'dash-1',
-							resourceName: 'Checkout latency',
-						},
-						{ source: 'auto', type: 'logs_explorer' },
-					],
+					context: {
+						page: { surface: 'log.explorer' },
+						mentions: [
+							{
+								kind: 'dashboard',
+								resourceId: 'dash-1',
+								resourceName: 'Checkout latency',
+							},
+						],
+					},
 					createdAt: 0,
 				}}
 			/>,

@@ -21,12 +21,10 @@ import type {
 	CreateDerivedMetric201,
 	DeleteDerivedMetricPathParameters,
 	DerivedmetrictypesPostableDefinitionDTO,
-	DerivedmetrictypesPostablePreviewDTO,
 	GetDerivedMetric200,
 	GetDerivedMetricPathParameters,
 	ListDerivedMetrics200,
 	ListDerivedMetricsParams,
-	PreviewDerivedMetric200,
 	RenderErrorResponseDTO,
 } from '../sigNoz.schemas';
 
@@ -152,7 +150,7 @@ export const invalidateListDerivedMetrics = async (
 };
 
 /**
- * Creates a definition that makes collectors measure the matching spans or log records as a metric, and returns it. The name must start with `signoz.derived.` and must not belong to an existing metric or definition. A filter the translator cannot express, or labels above `maxCombinations` over the last hour, are refused.
+ * Creates a definition that makes collectors measure the matching spans or log records as a metric, and returns it. The name must start with `signoz.derived.` and must not belong to an existing metric or definition. A filter or value that does not compile against the signal's fields is refused.
  * @summary Create derived metric
  */
 export const createDerivedMetric = (
@@ -414,89 +412,4 @@ export const invalidateGetDerivedMetric = async (
 	);
 
 	return queryClient;
-};
-
-/**
- * Counts the label combinations among the spans or log records the filter matched over the last hour: the number create compares with `maxCombinations`. Labels resolve as they do on create.
- * @summary Preview derived metric label combinations
- */
-export const previewDerivedMetric = (
-	derivedmetrictypesPostablePreviewDTO?: BodyType<DerivedmetrictypesPostablePreviewDTO>,
-	signal?: AbortSignal,
-) => {
-	return GeneratedAPIInstance<PreviewDerivedMetric200>({
-		url: `/api/v2/derived_metrics/preview`,
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		data: derivedmetrictypesPostablePreviewDTO,
-		signal,
-	});
-};
-
-export const getPreviewDerivedMetricMutationOptions = <
-	TError = ErrorType<RenderErrorResponseDTO>,
-	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof previewDerivedMetric>>,
-		TError,
-		{ data?: BodyType<DerivedmetrictypesPostablePreviewDTO> },
-		TContext
-	>;
-}): UseMutationOptions<
-	Awaited<ReturnType<typeof previewDerivedMetric>>,
-	TError,
-	{ data?: BodyType<DerivedmetrictypesPostablePreviewDTO> },
-	TContext
-> => {
-	const mutationKey = ['previewDerivedMetric'];
-	const { mutation: mutationOptions } = options
-		? options.mutation &&
-			'mutationKey' in options.mutation &&
-			options.mutation.mutationKey
-			? options
-			: { ...options, mutation: { ...options.mutation, mutationKey } }
-		: { mutation: { mutationKey } };
-
-	const mutationFn: MutationFunction<
-		Awaited<ReturnType<typeof previewDerivedMetric>>,
-		{ data?: BodyType<DerivedmetrictypesPostablePreviewDTO> }
-	> = (props) => {
-		const { data } = props ?? {};
-
-		return previewDerivedMetric(data);
-	};
-
-	return { mutationFn, ...mutationOptions };
-};
-
-export type PreviewDerivedMetricMutationResult = NonNullable<
-	Awaited<ReturnType<typeof previewDerivedMetric>>
->;
-export type PreviewDerivedMetricMutationBody =
-	| BodyType<DerivedmetrictypesPostablePreviewDTO>
-	| undefined;
-export type PreviewDerivedMetricMutationError =
-	ErrorType<RenderErrorResponseDTO>;
-
-/**
- * @summary Preview derived metric label combinations
- */
-export const usePreviewDerivedMetric = <
-	TError = ErrorType<RenderErrorResponseDTO>,
-	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof previewDerivedMetric>>,
-		TError,
-		{ data?: BodyType<DerivedmetrictypesPostablePreviewDTO> },
-		TContext
-	>;
-}): UseMutationResult<
-	Awaited<ReturnType<typeof previewDerivedMetric>>,
-	TError,
-	{ data?: BodyType<DerivedmetrictypesPostablePreviewDTO> },
-	TContext
-> => {
-	return useMutation(getPreviewDerivedMetricMutationOptions(options));
 };

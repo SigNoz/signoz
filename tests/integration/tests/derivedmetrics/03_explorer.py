@@ -32,7 +32,7 @@ def test_explorer_carries_definition_of_derived_metric(
     sent_name = "explorer.sent.requests"
 
     # The definition comes first: create refuses a name that already has data.
-    response = create_derived_metric(signoz, token, {"name": derived_name, "signal": "logs", "filter": {"expression": ""}, "aggregation": {"kind": "count", "spec": {}}, "labels": []})
+    response = create_derived_metric(signoz, token, {"name": derived_name, "signal": "logs", "filter": "", "aggregation": {"kind": "count", "spec": {}}, "labels": {"attributes": [], "resource": []}})
     assert response.status_code == HTTPStatus.CREATED, response.text
     definition_id = response.json()["data"]["id"]
     now = datetime.now(tz=UTC).replace(microsecond=0)

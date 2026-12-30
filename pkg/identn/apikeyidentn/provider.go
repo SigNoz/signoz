@@ -59,19 +59,19 @@ func (provider *provider) Pre(req *http.Request) *http.Request {
 	return req.WithContext(ctx)
 }
 
-func (provider *provider) GetIdentity(req *http.Request) (*authtypes.Identity, error) {
+func (provider *provider) GetIdentity(req *http.Request) (*authtypes.Identity, *authtypes.TokenIdentity, error) {
 	ctx := req.Context()
 	apiKey, err := authtypes.APIKeyFromContext(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	identity, err := provider.serviceAccount.GetIdentity(ctx, apiKey)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	return identity, nil
+	return identity, nil, nil
 }
 
 func (provider *provider) Post(ctx context.Context, _ *http.Request, _ authtypes.Claims) {

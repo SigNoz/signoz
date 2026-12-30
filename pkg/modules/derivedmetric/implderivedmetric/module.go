@@ -23,10 +23,6 @@ func (module *module) Create(_ context.Context, _ valuer.UUID, _ string, _ value
 	return nil, errUnsupported
 }
 
-func (module *module) Preview(_ context.Context, _ valuer.UUID, _ *derivedmetrictypes.PostablePreview) (*derivedmetrictypes.GettablePreview, error) {
-	return nil, errUnsupported
-}
-
 func (module *module) Get(_ context.Context, _ valuer.UUID, _ valuer.UUID) (*derivedmetrictypes.Definition, error) {
 	return nil, errUnsupported
 }

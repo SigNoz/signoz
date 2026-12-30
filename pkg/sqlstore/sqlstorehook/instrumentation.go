@@ -20,7 +20,7 @@ func NewInstrumentationFactory() factory.ProviderFactory[sqlstore.SQLStoreHook, 
 func NewInstrumentation(ctx context.Context, providerSettings factory.ProviderSettings, config sqlstore.Config) (sqlstore.SQLStoreHook, error) {
 	return &instrumentation{
 		bunOtel: bunotel.NewQueryHook(
-			bunotel.WithFormattedQueries(true),
+			bunotel.WithFormattedQueries(false),
 			bunotel.WithTracerProvider(providerSettings.TracerProvider),
 			bunotel.WithMeterProvider(providerSettings.MeterProvider),
 		),

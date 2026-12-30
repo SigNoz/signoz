@@ -143,7 +143,10 @@ function ResourceCard({
 								scope={actionConfig.scope}
 								selectedIds={actionConfig.selectedIds}
 								resource={resource.resourceId}
-								canSelectIndividually={supportsOnlySelected(action)}
+								canSelectIndividually={supportsOnlySelected(
+									resource.resourceId,
+									action,
+								)}
 								onScopeChange={handleScopeChange(action)}
 								onSelectedIdsChange={handleSelectedIdsChange(action)}
 								hasError={validationErrors?.has(`${resource.resourceId}:${action}`)}

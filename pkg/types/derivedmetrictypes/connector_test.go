@@ -12,24 +12,22 @@ import (
 func TestConnectorConfigGenerateCollectorConfig(t *testing.T) {
 	definitions := []*Definition{
 		{
-			Name:           "signoz.derived.checkout.duration",
-			Description:    "Checkout server duration",
-			Unit:           "ns",
-			Signal:         telemetrytypes.SignalTraces,
-			Aggregation:    Aggregation{Kind: AggregationKindHistogram, Spec: HistogramSpec{Attribute: "duration_nano", Buckets: []float64{1e6, 1e7}}},
-			ResolvedLabels: LabelList{"resource.service.name", "attribute.http.route"},
-			FilterProgram:  "kind_string == 'Server'",
-			ValueProgram:   "duration_nano",
+			Name:        "signoz.derived.checkout.duration",
+			Description: "Checkout server duration",
+			Unit:        "ns",
+			Signal:      telemetrytypes.SignalTraces,
+			Aggregation: Aggregation{Kind: AggregationKindHistogram, Spec: HistogramSpec{Value: "duration_nano", Buckets: []float64{1e6, 1e7}}},
+			Labels:      Labels{Attributes: []string{"http.route"}, Resource: []string{"service.name"}},
+			Filter:      "kind_string = 'Server'",
 		},
 		{
-			Name:           "signoz.derived.payments.refunds",
-			Description:    "Refunds over $5",
-			Unit:           "$",
-			Signal:         telemetrytypes.SignalLogs,
-			Aggregation:    Aggregation{Kind: AggregationKindCount, Spec: CountSpec{}},
-			ResolvedLabels: LabelList{},
-			FilterProgram:  "lower(body) contains 'refund of $'",
-			ValueProgram:   CountValueProgram,
+			Name:        "signoz.derived.payments.refunds",
+			Description: "Refunds over $5",
+			Unit:        "$",
+			Signal:      telemetrytypes.SignalLogs,
+			Aggregation: Aggregation{Kind: AggregationKindCount, Spec: CountSpec{}},
+			Labels:      Labels{Attributes: []string{}, Resource: []string{}},
+			Filter:      "lower(body) CONTAINS 'refund of $'",
 		},
 	}
 
@@ -64,7 +62,7 @@ connectors:
         unit: ns
         include_resource_attributes: [{key: service.name}]
         attributes: [{key: http.route, optional: true}]
-        condition: kind_string == 'Server'
+        condition: kind_string = 'Server'
         histogram: {value: duration_nano, buckets: [1.0e+06, 1.0e+07]}
     logs:
       - name: signoz.derived.payments.refunds
@@ -72,7 +70,7 @@ connectors:
         unit: $$
         include_resource_attributes: []
         attributes: []
-        condition: lower(body) contains 'refund of $$'
+        condition: lower(body) CONTAINS 'refund of $$'
         sum: {value: "1"}
 service:
   pipelines:

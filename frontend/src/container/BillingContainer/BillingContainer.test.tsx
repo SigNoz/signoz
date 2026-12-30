@@ -6,6 +6,7 @@ import {
 	trialConvertedToSubscriptionResponse,
 } from 'mocks-server/__mockdata__/licenses';
 import { server } from 'mocks-server/server';
+import { rest } from 'msw';
 import {
 	act,
 	render,
@@ -49,19 +50,38 @@ describe('BillingContainer', () => {
 		);
 		expect(dayRemainingInBillingPeriod).toBeInTheDocument();
 
-		expect(
-			screen.getByText('Data Ingested', { selector: 'th' }),
-		).toBeInTheDocument();
-		expect(
-			screen.getByText('Price per Unit', { selector: 'th' }),
-		).toBeInTheDocument();
-		expect(screen.getByText('Cost', { selector: 'th' })).toBeInTheDocument();
+		expect(screen.getByTestId('tanstack-header-dataIngested')).toHaveTextContent(
+			'Data Ingested',
+		);
+		expect(screen.getByTestId('tanstack-header-pricePerUnit')).toHaveTextContent(
+			'Price per Unit',
+		);
+		expect(screen.getByTestId('tanstack-header-cost')).toHaveTextContent('Cost');
 
 		const upgradePlanButton = screen.getByTestId('upgrade-plan-button');
 		expect(upgradePlanButton).toBeInTheDocument();
 
 		expect(screen.getByText(/\$1,278.3/i)).toBeInTheDocument();
 		expect(screen.getByText('billing')).toBeInTheDocument();
+	});
+
+	it('shows No data when the period has no usage', async () => {
+		server.use(
+			rest.get('*/api/v1/subscriptions', (_req, res, ctx) =>
+				res(
+					ctx.json({
+						...billingSuccessResponse,
+						data: { ...billingSuccessResponse.data, details: { breakdown: [] } },
+					}),
+				),
+			),
+		);
+
+		render(<BillingContainer />);
+
+		await expect(
+			screen.findByTestId('billing-usage-empty'),
+		).resolves.toHaveTextContent('No data');
 	});
 
 	describe('Trial scenarios', () => {

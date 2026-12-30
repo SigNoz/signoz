@@ -1,0 +1,2 @@
+export const CREATOR_OPTIONS_LIMIT = 50;
+export const CREATOR_SEARCH_DEBOUNCE_MS = 300;

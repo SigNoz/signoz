@@ -76,26 +76,24 @@ func (definition *Definition) ToConnectorDefinition() ConnectorDefinition {
 		Name:                      definition.Name,
 		Description:               definition.Description,
 		Unit:                      definition.Unit,
-		IncludeResourceAttributes: make([]ConnectorAttribute, 0),
-		Attributes:                make([]ConnectorAttribute, 0),
-		Condition:                 definition.FilterProgram,
+		IncludeResourceAttributes: make([]ConnectorAttribute, 0, len(definition.Labels.Resource)),
+		Attributes:                make([]ConnectorAttribute, 0, len(definition.Labels.Attributes)),
+		Condition:                 definition.Filter,
 	}
 
-	for _, label := range definition.ResolvedLabels {
-		if key, ok := strings.CutPrefix(label, telemetrytypes.FieldContextResource.StringValue()+"."); ok {
-			connectorDefinition.IncludeResourceAttributes = append(connectorDefinition.IncludeResourceAttributes, ConnectorAttribute{Key: key})
-			continue
-		}
+	for _, key := range definition.Labels.Resource {
+		connectorDefinition.IncludeResourceAttributes = append(connectorDefinition.IncludeResourceAttributes, ConnectorAttribute{Key: key})
+	}
+	for _, key := range definition.Labels.Attributes {
 		// Optional, so a span or log record without the attribute is still measured.
-		key := strings.TrimPrefix(label, telemetrytypes.FieldContextAttribute.StringValue()+".")
 		connectorDefinition.Attributes = append(connectorDefinition.Attributes, ConnectorAttribute{Key: key, Optional: true})
 	}
 
 	if spec, ok := definition.Aggregation.Spec.(HistogramSpec); ok {
-		connectorDefinition.Histogram = &ConnectorHistogram{Value: definition.ValueProgram, Buckets: spec.Buckets}
+		connectorDefinition.Histogram = &ConnectorHistogram{Value: spec.Value, Buckets: spec.Buckets}
 		return connectorDefinition
 	}
-	connectorDefinition.Sum = &ConnectorSum{Value: definition.ValueProgram}
+	connectorDefinition.Sum = &ConnectorSum{Value: definition.Aggregation.extractValue()}
 	return connectorDefinition
 }
 

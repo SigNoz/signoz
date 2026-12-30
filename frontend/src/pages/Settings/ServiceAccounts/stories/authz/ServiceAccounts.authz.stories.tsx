@@ -134,6 +134,24 @@ export const NoDetach: Story = {
 	play: checkRevokeKeyAccess,
 };
 
+/** The create dialog while its permission check is pending: a placeholder in place of the form. */
+export const CreateDialogCheckPending: Story = {
+	args: { authzState: 'loading' },
+	parameters: at('create-sa=true'),
+};
+
+/** The drawer's Overview while the read check is pending. */
+export const OverviewCheckPending: Story = {
+	args: { authzState: 'loading' },
+	parameters: at(ACCOUNT),
+};
+
+/** The Keys tab while the list check is pending. */
+export const KeysCheckPending: Story = {
+	args: { authzState: 'loading' },
+	parameters: at(KEYS_TAB),
+};
+
 /**
  * The permission check itself failed. New Service Account fails open, but the
  * list reads its own check as denied: the filters lock and the table shows empty.

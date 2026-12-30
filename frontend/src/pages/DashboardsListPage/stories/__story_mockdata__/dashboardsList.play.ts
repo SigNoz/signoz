@@ -24,6 +24,7 @@ import {
 	requestTemplate,
 	retryMigration,
 	showsCreatedByTag,
+	canSearchCreators,
 	showsWorkspaceEmpty,
 	TOAST_TIMEOUT,
 	uploadDashboardJson,
@@ -65,6 +66,7 @@ export const openCreatedByFilter = async ({
 }: PlayContext): Promise<void> => {
 	if (
 		!canList(args) ||
+		!canSearchCreators(args) ||
 		args.dataState !== 'loaded' ||
 		showsWorkspaceEmpty(args)
 	) {
@@ -78,6 +80,14 @@ export const openCreatedByFilter = async ({
 	);
 
 	await userEvent.click(filter.querySelector('.ant-select-selector') ?? filter);
+	await userEvent.keyboard('ada');
+	await waitFor(
+		() =>
+			expect(
+				screen.queryByText('Grace (grace@signoz.io)'),
+			).not.toBeInTheDocument(),
+		{ timeout: TOAST_TIMEOUT },
+	);
 	await userEvent.click(await screen.findByText('Ada (ada@signoz.io)'));
 	await screen.findAllByRole('checkbox', { checked: true });
 };

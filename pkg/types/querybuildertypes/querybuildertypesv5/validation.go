@@ -78,6 +78,8 @@ const (
 type ValidationOption func(*validationConfig)
 
 type validationConfig struct {
+	aiQuery                        bool
+	allowAggregateOver             bool
 	skipLimitOffsetValidation      bool
 	skipAggregationValidation      bool
 	skipHavingValidation           bool
@@ -163,6 +165,15 @@ func WithReduceToValidation() ValidationOption {
 // Validate performs preliminary validation on QueryBuilderQuery.
 func (q *QueryBuilderQuery[T]) Validate(opts ...ValidationOption) error {
 	cfg := applyValidationOptions(opts)
+
+	if q.AggregateOver != "" {
+		if !cfg.aiQuery || !cfg.allowAggregateOver {
+			return errors.NewInvalidInputf(errors.CodeInvalidInput, "aggregateOver is only supported for scalar and time_series builder_ai_query requests")
+		}
+		if q.AggregateOver != AggregateOverSpans && q.AggregateOver != AggregateOverTraces {
+			return errors.NewInvalidInputf(errors.CodeInvalidInput, "unknown aggregateOver %q", q.AggregateOver)
+		}
+	}
 
 	if err := q.validateSignal(); err != nil {
 		return err
@@ -519,51 +530,14 @@ func (q *QueryBuilderQuery[T]) validateOrderBy(cfg validationConfig) error {
 // 1. Group by keys
 // 2. Aggregation expressions or aliases
 // 3. Aggregation index (0, 1, 2, etc.)
+// 4. Result column names (__result_0, __result_1, etc.; __result with one aggregation).
 func (q *QueryBuilderQuery[T]) validateOrderByForAggregation() error {
 
-	validOrderKeys := make(map[string]bool)
-
-	for _, gb := range q.GroupBy {
-		validOrderKeys[gb.Name] = true
-	}
-
-	for i, agg := range q.Aggregations {
-		validOrderKeys[fmt.Sprintf("%d", i)] = true
-
-		switch v := any(agg).(type) {
-		case TraceAggregation:
-			if v.Alias != "" {
-				validOrderKeys[v.Alias] = true
-			}
-			validOrderKeys[v.Expression] = true
-		case LogAggregation:
-			if v.Alias != "" {
-				validOrderKeys[v.Alias] = true
-			}
-			validOrderKeys[v.Expression] = true
-		case MetricAggregation:
-			// Also allow the generic __result pattern
-			validOrderKeys["__result"] = true
-
-			validOrderKeys[fmt.Sprintf("%s(%s)", v.SpaceAggregation.StringValue(), v.MetricName)] = true
-			if v.TimeAggregation != metrictypes.TimeAggregationUnspecified {
-				validOrderKeys[fmt.Sprintf("%s(%s)", v.TimeAggregation.StringValue(), v.MetricName)] = true
-			}
-			if v.TimeAggregation != metrictypes.TimeAggregationUnspecified && v.SpaceAggregation != metrictypes.SpaceAggregationUnspecified {
-				validOrderKeys[fmt.Sprintf("%s(%s(%s))", v.SpaceAggregation.StringValue(), v.TimeAggregation.StringValue(), v.MetricName)] = true
-			}
-		}
-	}
+	validOrderKeys := q.orderTargets()
 
 	for i, order := range q.Order {
 		orderKey := order.Key.Name
-
-		// Also check the context-prefixed key name for alias matching
-		// This handles cases where user specifies alias like "span.count_" and
-		// order by comes as FieldContext=span, Name=count_
-		contextPrefixedKey := fmt.Sprintf("%s.%s", order.Key.FieldContext.StringValue(), order.Key.Name)
-
-		if !validOrderKeys[orderKey] && !validOrderKeys[contextPrefixedKey] {
+		if _, ok := lookupOrderTarget(validOrderKeys, order.Key); !ok {
 			orderId := fmt.Sprintf("order by clause #%d", i+1)
 			if q.Name != "" {
 				orderId = fmt.Sprintf("order by clause #%d in query '%s'", i+1, q.Name)
@@ -584,7 +558,7 @@ func (q *QueryBuilderQuery[T]) validateOrderByForAggregation() error {
 				orderKey,
 				orderId,
 			).WithAdditional(
-				fmt.Sprintf("For aggregation queries, order by can only reference group by keys, aggregation aliases/expressions, or aggregation indices. Valid keys are: %s", strings.Join(validKeys, ", ")),
+				fmt.Sprintf("For aggregation queries, order by can only reference group by keys, aggregation aliases/expressions, aggregation indices, or result columns. Valid keys are: %s", strings.Join(validKeys, ", ")),
 			).WithSuggestions(errors.NewSuggestionsOnLevenshteinDistance(orderKey, errors.NounKeys, validKeys)...)
 		}
 	}
@@ -807,7 +781,7 @@ func validateQueryEnvelope(envelope QueryEnvelope, opts ...ValidationOption) err
 				"invalid AI builder query spec",
 			)
 		}
-		return spec.Validate(opts...)
+		return spec.Validate(append(opts, func(cfg *validationConfig) { cfg.aiQuery = true })...)
 	case QueryTypeFormula:
 		spec, ok := envelope.Spec.(QueryBuilderFormula)
 		if !ok {
@@ -1134,12 +1108,16 @@ func aggregationExpressions[T LogAggregation | TraceAggregation](aggregations []
 	return expressions
 }
 
+func allowAggregateOver(cfg *validationConfig) { cfg.allowAggregateOver = true }
+
 func GetValidationOptions(requestType RequestType) []ValidationOption {
 	switch requestType {
-	case RequestTypeTimeSeries, RequestTypeHeatmap, RequestTypeDistribution:
+	case RequestTypeTimeSeries:
+		return []ValidationOption{WithSkipSelectFieldValidation(), WithTimestampGroupByValidation(), allowAggregateOver}
+	case RequestTypeHeatmap, RequestTypeDistribution:
 		return []ValidationOption{WithSkipSelectFieldValidation(), WithTimestampGroupByValidation()}
 	case RequestTypeScalar:
-		return []ValidationOption{WithSkipSelectFieldValidation(), WithReduceToValidation()}
+		return []ValidationOption{WithSkipSelectFieldValidation(), WithReduceToValidation(), allowAggregateOver}
 	case RequestTypeRaw, RequestTypeRawStream, RequestTypeTrace:
 		return []ValidationOption{WithSkipAggregationValidation(), WithSkipHavingValidation(), WithSkipAggregationOrderBy(), WithSkipGroupByValidation()}
 	default:

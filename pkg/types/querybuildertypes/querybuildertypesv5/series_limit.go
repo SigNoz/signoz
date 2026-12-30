@@ -5,60 +5,103 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
 const (
 	DefaultOrderByKey = "__result"
 )
 
+// OrderAndLimitSeries applies the offset only when SQL has not already skipped groups.
+func (q *QueryBuilderQuery[T]) OrderAndLimitSeries(buckets []*AggregationBucket, offset int) {
+	if len(buckets) == 0 {
+		return
+	}
+	order := make([]seriesOrder, len(q.Order))
+	for i, clause := range q.ResolvedOrder() {
+		order[i].OrderBy = clause.OrderBy
+		if !clause.IsAggregation {
+			continue
+		}
+		order[i].byValue = true
+		if len(q.Aggregations) == 1 {
+			continue
+		}
+		values := make(map[string]float64)
+		for _, bucket := range buckets {
+			if bucket.Index == clause.AggregationIndex {
+				for _, series := range bucket.Series {
+					values[GetUniqueSeriesKey(series.Labels)] = calculateSeriesValue(series)
+				}
+				break
+			}
+		}
+		order[i].groupValues = values
+	}
+	for _, bucket := range buckets {
+		bucket.Series = applySeriesLimit(bucket.Series, order, q.Limit, offset)
+	}
+}
+
 // ApplySeriesLimit sorts the series by the order criteria, skips the first offset of them and keeps at most limit.
 func ApplySeriesLimit(series []*TimeSeries, orderBy []OrderBy, limit, offset int) []*TimeSeries {
+	order := make([]seriesOrder, len(orderBy))
+	for i, clause := range orderBy {
+		order[i] = seriesOrder{OrderBy: clause, byValue: clause.Key.Name == DefaultOrderByKey}
+	}
+	return applySeriesLimit(series, order, limit, offset)
+}
+
+type seriesOrder struct {
+	OrderBy
+	byValue bool
+	// For multiple aggregations, rank each group by the requested bucket.
+	groupValues map[string]float64
+}
+
+type seriesSortData struct {
+	value    float64
+	groupKey string
+	labels   map[string]string
+}
+
+func applySeriesLimit(series []*TimeSeries, effectiveOrderBy []seriesOrder, limit, offset int) []*TimeSeries {
 	if len(series) == 0 {
 		return series
 	}
 
 	// If no orderBy is specified, sort by value in descending order
-	effectiveOrderBy := orderBy
 	if len(effectiveOrderBy) == 0 {
-		effectiveOrderBy = []OrderBy{
-			{
-				Key: OrderByKey{
-					TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{
-						Name:          DefaultOrderByKey,
-						FieldDataType: telemetrytypes.FieldDataTypeFloat64,
-					},
-				},
-				Direction: OrderDirectionDesc,
-			},
-		}
+		effectiveOrderBy = []seriesOrder{{OrderBy: OrderBy{Direction: OrderDirectionDesc}, byValue: true}}
 	}
 
 	// Cache series values and labels
-	seriesValues := make(map[*TimeSeries]float64, len(series))
-	seriesLabels := make(map[*TimeSeries]map[string]string, len(series))
-
+	needsGroupKey := slices.ContainsFunc(effectiveOrderBy, func(o seriesOrder) bool { return o.groupValues != nil })
+	needsValue := slices.ContainsFunc(effectiveOrderBy, func(o seriesOrder) bool { return o.byValue && o.groupValues == nil })
+	needsLabels := slices.ContainsFunc(effectiveOrderBy, func(o seriesOrder) bool { return !o.byValue })
+	data := make(map[*TimeSeries]seriesSortData, len(series))
 	for _, s := range series {
-		seriesValues[s] = calculateSeriesValue(s)
-		// Cache all labels for this series
-		labelMap := make(map[string]string)
-		for _, label := range s.Labels {
-			if strVal, ok := label.Value.(string); ok {
-				labelMap[label.Key.Name] = strVal
-			} else {
-				labelMap[label.Key.Name] = convertValueToString(label.Value)
+		var d seriesSortData
+		if needsGroupKey {
+			d.groupKey = GetUniqueSeriesKey(s.Labels)
+		}
+		if needsValue {
+			d.value = calculateSeriesValue(s)
+		}
+		if needsLabels {
+			d.labels = make(map[string]string, len(s.Labels))
+			for _, label := range s.Labels {
+				d.labels[label.Key.Name] = convertValueToString(label.Value)
 			}
 		}
-		seriesLabels[s] = labelMap
+		data[s] = d
 	}
 
 	// Sort the series based on the order criteria
 	slices.SortStableFunc(series, func(i, j *TimeSeries) int {
-		if compareSeries(i, j, effectiveOrderBy, seriesValues, seriesLabels) {
+		if compareSeries(data[i], data[j], effectiveOrderBy) {
 			return -1
 		}
-		if compareSeries(j, i, effectiveOrderBy, seriesValues, seriesLabels) {
+		if compareSeries(data[j], data[i], effectiveOrderBy) {
 			return 1
 		}
 		return 0
@@ -78,14 +121,22 @@ func ApplySeriesLimit(series []*TimeSeries, orderBy []OrderBy, limit, offset int
 
 // compareSeries compares two time series based on the order criteria
 // Returns true if series i should come before series j.
-func compareSeries(seriesI, seriesJ *TimeSeries, orderBy []OrderBy, seriesValues map[*TimeSeries]float64, seriesLabels map[*TimeSeries]map[string]string) bool {
+func compareSeries(i, j seriesSortData, orderBy []seriesOrder) bool {
 	for _, order := range orderBy {
 		columnName := order.Key.Name
 		direction := order.Direction
 
-		if columnName == DefaultOrderByKey {
-			valueI := seriesValues[seriesI]
-			valueJ := seriesValues[seriesJ]
+		if order.byValue {
+			valueI := i.value
+			valueJ := j.value
+			if order.groupValues != nil {
+				var okI, okJ bool
+				valueI, okI = order.groupValues[i.groupKey]
+				valueJ, okJ = order.groupValues[j.groupKey]
+				if okI != okJ {
+					return okI // Put groups missing the requested aggregation last.
+				}
+			}
 
 			if valueI != valueJ {
 				if direction == OrderDirectionAsc {
@@ -95,8 +146,8 @@ func compareSeries(seriesI, seriesJ *TimeSeries, orderBy []OrderBy, seriesValues
 				}
 			}
 		} else {
-			labelI, existsI := seriesLabels[seriesI][columnName]
-			labelJ, existsJ := seriesLabels[seriesJ][columnName]
+			labelI, existsI := i.labels[columnName]
+			labelJ, existsJ := j.labels[columnName]
 
 			if existsI != existsJ {
 				// Handle missing labels - non-existent labels come first

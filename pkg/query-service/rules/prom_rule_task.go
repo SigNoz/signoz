@@ -4,6 +4,7 @@ import (
 	"context"
 	"sort"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"log/slog"
@@ -34,6 +35,7 @@ type PromRuleTask struct {
 	markStale  bool
 	done       chan struct{}
 	terminated chan struct{}
+	started    atomic.Bool
 
 	pause  bool
 	logger *slog.Logger
@@ -59,8 +61,8 @@ func NewPromRuleTask(name, file string, frequency time.Duration, rules []Rule, o
 		seriesInPreviousEval: make([]map[string]plabels.Labels, len(rules)),
 		done:                 make(chan struct{}),
 		terminated:           make(chan struct{}),
-		notify: notify,
-		logger: opts.Logger,
+		notify:               notify,
+		logger:               opts.Logger,
 	}
 }
 
@@ -87,7 +89,14 @@ func (g *PromRuleTask) Pause(b bool) {
 }
 
 func (g *PromRuleTask) Run(ctx context.Context) {
+	g.started.Store(true)
 	defer close(g.terminated)
+
+	select {
+	case <-g.done:
+		return
+	default:
+	}
 
 	// Wait an initial amount to have consistently slotted intervals.
 	evalTimestamp := g.EvalTimestamp(time.Now().UnixNano()).Add(g.frequency)
@@ -157,8 +166,14 @@ func (g *PromRuleTask) Run(ctx context.Context) {
 	}
 }
 
+// Stop does not wait for a task whose Run was never called, since only Run closes terminated.
 func (g *PromRuleTask) Stop() {
 	close(g.done)
+
+	if !g.started.Load() {
+		return
+	}
+
 	<-g.terminated
 }
 
