@@ -1,22 +1,14 @@
 /**
- * Reads the params nuqs has actually published, which `useLocation().search`
- * (and `useUrlQuery()`) can lag behind.
+ * Reads the params in the address bar. `useLocation().search` (and
+ * `useUrlQuery()`) holds the ones of the last render, so a callback that runs
+ * after a navigation and before React renders it still sees the old ones.
  *
- * A nuqs write defaults to `shallow: true`, which means it calls
- * `history.replaceState` and stops there. `nuqs/adapters/react-router/v7` only
- * calls the router's `navigate()` when a write opts into `shallow: false`, and
- * most writes don't. A `replaceState` made behind the router's back fires no
- * `popstate`, so the router's location does not move. That is nuqs working as
- * designed, not a version problem: the v5 -> v6 -> v7 migrations did not change
- * it and the adapter swap does not either.
- *
- * Use this whenever you need to build a navigation target on top of the current
- * params, otherwise stale values get republished and nuqs adopts them back on its
- * next flush (it snapshots `window.location.search`).
+ * Use this to build a navigation target on top of the current params, otherwise
+ * stale values get republished.
  */
 
 /**
- * Test seam for the nuqs/router sync this module papers over.
+ * Test seam for the address bar this module reads.
  */
 type SearchParamsGetter = () => URLSearchParams;
 let getter: SearchParamsGetter = (): URLSearchParams =>

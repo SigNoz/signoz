@@ -356,10 +356,10 @@ describe('Span Click User Flows', () => {
 		expect(getSearchParam('anotherParam')).toBe('anotherValue');
 	});
 
-	it('keeps a tab param the router has not seen when selecting spans', async () => {
+	it('keeps the tab param when selecting spans', async () => {
 		const user = userEvent.setup();
 
-		// Writes `tab` the way the page does: a shallow nuqs write the router doesn't see.
+		// Writes `tab` the way the page does, with nuqs.
 		function SelectThreadTab(): JSX.Element {
 			const [, setTab] = useTraceDetailsTab();
 			return (
@@ -397,7 +397,9 @@ describe('Span Click User Flows', () => {
 		);
 
 		await user.click(screen.getByTestId('select-thread-tab'));
-		expect(getSearchParam('tab')).toBeNull();
+		await waitFor(() =>
+			expect(getSearchParam('tab')).toBe(TraceDetailsTab.Thread),
+		);
 
 		const spanElement = screen.getByTestId(FIRST_SPAN_TEST_ID);
 		await user.click(spanElement);

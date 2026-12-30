@@ -25,6 +25,7 @@ Pick the store by what the state is. Never add Redux or React Context for shared
 - Keep the URL small (Chrome trims near 2k characters). No large datasets, no sensitive data.
 - **A rewrite touches only the params it owns.** Repairing or normalising one param keeps the rest (`activeLogId`, pagination) as they were.
 - **Links carry the current time range.** A row link, "open in new tab" and "copy link" land on the same period as an in-app click.
+- **Too long for the query? Keep it after `#`** with `useFragmentState` from `lib/urlParams`. The server never sees it, so it can't hit a proxy's header limit.
 - **A preset read from the URL applies once.** A later user change or reset must not re-apply it.
 
 ## Zustand

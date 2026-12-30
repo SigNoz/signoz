@@ -38,4 +38,6 @@ export function attachTestRouter(
 /** Returns the browser URL to the state a suite should start each test in. */
 export function resetTestRoute(): void {
 	window.history.replaceState(null, '', withBasePath('/'));
+	// Makes nuqs drop the writes the last test left queued.
+	window.dispatchEvent(new PopStateEvent('popstate'));
 }
