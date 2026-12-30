@@ -17,3 +17,6 @@ export const SPAN_ATTRIBUTES = {
 	SERVER_NAME: 'http_host',
 	SERVER_PORT: 'net.peer.port',
 } as const;
+
+/** The Noz backend's limit for a target's ID; a longer one cuts the whole page. */
+export const MAX_ENDPOINT_ID_LENGTH = 256;

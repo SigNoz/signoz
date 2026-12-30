@@ -1,9 +1,8 @@
+import { initialQueriesMap } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { firstDataView } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
 import { rest, server } from 'mocks-server/server';
 import { render, waitFor } from 'tests/test-utils';
-
-import { initialQueriesMap } from 'constants/queryBuilder';
 
 import DomainList from '../Explorer/Domains/DomainList';
 

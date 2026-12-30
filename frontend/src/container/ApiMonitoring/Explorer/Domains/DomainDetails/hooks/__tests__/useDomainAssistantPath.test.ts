@@ -77,4 +77,36 @@ describe('useDomainAssistantPath', () => {
 			},
 		]);
 	});
+
+	it('keeps the tab on the domain when the endpoint URL is too long for an ID', () => {
+		const endPointName = `/v1/charges?ids=${'a'.repeat(256)}`;
+		const filterExpression = `http_url = '${endPointName}'`;
+		renderHook(() =>
+			useDomainAssistantPath({
+				domainName: DOMAIN,
+				endPointName,
+				view: VIEWS.ENDPOINT_STATS,
+				timeRange: TIME_RANGE,
+				filterExpression,
+			}),
+		);
+
+		expect(snapshot().activePaths?.[0].nodes).toStrictEqual([
+			{
+				target: { kind: 'domain', resourceId: DOMAIN },
+				state: {
+					time: TIME,
+					activeViewPath: ['endpoint_stats'],
+					dataViews: [
+						{
+							key: 'endpoint_stats',
+							shape: 'timeseries',
+							signal: 'traces',
+							filter: { expression: filterExpression },
+						},
+					],
+				},
+			},
+		]);
+	});
 });

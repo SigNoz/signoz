@@ -1,13 +1,14 @@
 import {
-	type ContextNodeDTO,
+	type ContextStateDTO,
 	type DataViewDTO,
 	DataShapeDTO,
 	KnownDataSignalDTO,
 } from '@signozhq/noz-client';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import { toViewFilter } from 'container/AIAssistant/pageContext/utils/listViews';
+import type { UseDomainAssistantPathArgs } from 'container/ApiMonitoring/types';
 
-import { VIEWS } from '../constants';
+import { MAX_ENDPOINT_ID_LENGTH, VIEWS } from '../constants';
 
 const TAB_DATA_VIEWS: Record<VIEWS, Pick<DataViewDTO, 'key' | 'shape'>> = {
 	[VIEWS.ALL_ENDPOINTS]: { key: 'endpoint_list', shape: DataShapeDTO.table },
@@ -18,18 +19,6 @@ const TAB_DATA_VIEWS: Record<VIEWS, Pick<DataViewDTO, 'key' | 'shape'>> = {
 	[VIEWS.TOP_ERRORS]: { key: 'top_error_list', shape: DataShapeDTO.table },
 };
 
-interface UseDomainAssistantPathArgs {
-	domainName: string;
-	/** Empty while the tab covers every endpoint of the domain. */
-	endPointName?: string;
-	view: VIEWS;
-	/** In seconds. */
-	timeRange: { startTime: number; endTime: number };
-	/** The whole filter the open tab ran with, its domain and endpoint scope included. */
-	filterExpression: string;
-	groupBy?: string[];
-}
-
 /** Adds the domain a drawer shows, and its picked endpoint, as the focused path with the open tab's query. */
 export function useDomainAssistantPath({
 	domainName,
@@ -37,11 +26,11 @@ export function useDomainAssistantPath({
 	view,
 	timeRange,
 	filterExpression,
-	groupBy = [],
+	groupBy,
 }: UseDomainAssistantPathArgs): void {
 	useAssistantContext({
 		path: () => {
-			const state: ContextNodeDTO['state'] = {
+			const state: ContextStateDTO = {
 				time: {
 					mode: 'range',
 					startMs: timeRange.startTime * 1000,
@@ -53,17 +42,19 @@ export function useDomainAssistantPath({
 						...TAB_DATA_VIEWS[view],
 						signal: KnownDataSignalDTO.traces,
 						filter: toViewFilter(filterExpression),
-						groupBy: groupBy.map((name) => ({ name })),
+						groupBy: groupBy?.map((name) => ({ name })),
 					},
 				],
 			};
 			const domain = { kind: 'domain', resourceId: domainName };
-			return endPointName
-				? [
-						{ target: domain },
-						{ target: { kind: 'endpoint', resourceId: endPointName }, state },
-					]
-				: [{ target: domain, state }];
+			// Too long for an ID; the tab's filter still holds the whole URL
+			if (!endPointName || endPointName.length > MAX_ENDPOINT_ID_LENGTH) {
+				return [{ target: domain, state }];
+			}
+			return [
+				{ target: domain },
+				{ target: { kind: 'endpoint', resourceId: endPointName }, state },
+			];
 		},
 		focused: true,
 	});

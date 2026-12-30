@@ -1,12 +1,7 @@
 import { DataShapeDTO, KnownDataSignalDTO } from '@signozhq/noz-client';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import { toViewFilter } from 'container/AIAssistant/pageContext/utils/listViews';
-
-interface UseDomainListAssistantContextArgs {
-	/** The filter exactly as the list's request sends it. */
-	filterExpression: string;
-	isShowingIP: boolean;
-}
+import type { UseDomainListAssistantContextArgs } from 'container/ApiMonitoring/types';
 
 /** Adds the external domain list: the filter it ran with and whether it lists IP addresses; no rows. */
 export function useDomainListAssistantContext({

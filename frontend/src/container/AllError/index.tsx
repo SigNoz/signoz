@@ -119,6 +119,7 @@ function AllErrors(): JSX.Element {
 	const { queries } = useResourceAttribute();
 	const compositeData = useGetCompositeQueryParam();
 	const filters = compositeData?.builder.queryData?.[0]?.filters;
+	const tags = convertCompositeQueryToTraceSelectedTags(filters?.items || []);
 	const page = Math.floor(getUpdatedOffset / getUpdatedPageSize) + 1;
 
 	useExceptionsListAssistantContext({
@@ -148,7 +149,7 @@ function AllErrors(): JSX.Element {
 						orderParam: getUpdatedParams,
 						exceptionType: getUpdatedExceptionType,
 						serviceName: getUpdatedServiceName,
-						tags: convertCompositeQueryToTraceSelectedTags(filters?.items || []),
+						tags,
 					}),
 				enabled: !loading,
 			},
@@ -167,7 +168,7 @@ function AllErrors(): JSX.Element {
 						start: minTime,
 						exceptionType: getUpdatedExceptionType,
 						serviceName: getUpdatedServiceName,
-						tags: convertCompositeQueryToTraceSelectedTags(filters?.items || []),
+						tags,
 					}),
 				enabled: !loading,
 			},
@@ -496,7 +497,7 @@ function AllErrors(): JSX.Element {
 				numberOfExceptions: errorCountResponse?.data?.payload,
 				selectedEnvironments,
 				resourceAttributeUsed: !!(filters?.items?.length || 0),
-				tags: convertCompositeQueryToTraceSelectedTags(filters?.items || []),
+				tags,
 			});
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps

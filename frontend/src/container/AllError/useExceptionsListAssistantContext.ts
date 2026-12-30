@@ -9,19 +9,8 @@ import {
 	toViewFilter,
 	toViewSort,
 } from 'container/AIAssistant/pageContext/utils/listViews';
-import type { Order, OrderBy } from 'types/api/errors/getAll';
-import type { TagFilter } from 'types/api/queryBuilder/queryBuilderData';
 
-interface UseExceptionsListAssistantContextArgs {
-	filters: TagFilter | undefined;
-	/** Column searches; the list matches any value that contains them. */
-	exceptionType: string;
-	serviceName: string;
-	orderBy: OrderBy;
-	order: Order;
-	page: number;
-	pageSize: number;
-}
+import type { UseExceptionsListAssistantContextArgs } from './types';
 
 /** Adds the exception list: its filter, column searches, sort and page; no rows. */
 export function useExceptionsListAssistantContext({

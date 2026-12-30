@@ -1,3 +1,5 @@
+import type { VIEWS } from './Explorer/Domains/DomainDetails/constants';
+
 export interface APIMonitoringResponseColumn {
 	name: string;
 	signal: string;
@@ -17,4 +19,22 @@ export interface APIDomainsRowData {
 	errorRate: number | string;
 	latency: number | string;
 	lastUsed: string;
+}
+
+export interface UseDomainListAssistantContextArgs {
+	/** The filter exactly as the list's request sends it. */
+	filterExpression: string;
+	isShowingIP: boolean;
+}
+
+export interface UseDomainAssistantPathArgs {
+	domainName: string;
+	/** Empty while the tab covers every endpoint of the domain. */
+	endPointName?: string;
+	view: VIEWS;
+	/** In seconds. */
+	timeRange: { startTime: number; endTime: number };
+	/** The whole filter the open tab ran with, its domain and endpoint scope included. */
+	filterExpression: string;
+	groupBy?: string[];
 }
