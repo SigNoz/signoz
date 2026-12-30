@@ -12361,6 +12361,52 @@ components:
       - name
       - expiresAt
       type: object
+    SnippertypesPostableSnip:
+      properties:
+        url:
+          description: Relative URL to shorten.
+          type: string
+      required:
+      - url
+      type: object
+    SnippertypesSnip:
+      properties:
+        createdAt:
+          format: date-time
+          type: string
+        fragment:
+          description: Canonical URL fragment without leading '#'.
+          type: string
+        id:
+          type: string
+        lastSeenAt:
+          description: Last time this snip was resolved.
+          format: date-time
+          type: string
+        path:
+          description: Relative URL path.
+          type: string
+        query:
+          description: Canonical query string without leading '?'.
+          type: string
+        source:
+          allOf:
+          - $ref: '#/components/schemas/SnippertypesSource'
+          description: 'Origin of the snip: user or system.'
+        updatedAt:
+          format: date-time
+          type: string
+      required:
+      - id
+      - source
+      - path
+      - lastSeenAt
+      type: object
+    SnippertypesSource:
+      enum:
+      - user
+      - system
+      type: string
     SpantypesEvent:
       properties:
         attributeMap:
@@ -18906,6 +18952,127 @@ paths:
       summary: Updates my service account
       tags:
       - serviceaccount
+      x-signoz-stability: alpha
+  /api/v1/snips:
+    post:
+      deprecated: false
+      description: Creates or returns an existing short URL snip for the given relative
+        URL within the caller's organization.
+      operationId: CreateSnip
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SnippertypesPostableSnip'
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TypesIdentifiable'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key: []
+      - tokenizer: []
+      summary: Create snip
+      tags:
+      - snips
+      x-signoz-stability: alpha
+  /api/v1/snips/{id}:
+    get:
+      deprecated: false
+      description: Resolves a snip by id within the caller's organization and returns
+        the stored relative URL components.
+      operationId: GetSnip
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SnippertypesSnip'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key: []
+      - tokenizer: []
+      summary: Get snip
+      tags:
+      - snips
       x-signoz-stability: alpha
   /api/v1/span_mapper_groups:
     get:
