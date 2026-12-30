@@ -95,10 +95,6 @@ function CollapsibleMetricSection({
 	);
 }
 
-CollapsibleMetricSection.defaultProps = {
-	checkIfDataExists: undefined,
-};
-
 function MetricPage(): JSX.Element {
 	const [collapsedSections, setCollapsedSections] = useState<{
 		[key: string]: boolean;

@@ -1,5 +1,5 @@
 .celery-task-detail-drawer {
-	.ant-drawer-wrapper-body {
+	&.ant-drawer-content {
 		background: var(--l1-background);
 		border: 1px solid var(--l1-border);
 	}

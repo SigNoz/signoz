@@ -221,7 +221,7 @@ function MessagingQueuesTable({
 					configDetailQueryData?.topic || ''
 				} ${configDetailQueryData?.partition || ''}`;
 
-	const prevTableDataRef = useRef<string>();
+	const prevTableDataRef = useRef<string>(undefined);
 
 	useEffect(() => {
 		if (tableData.length > 0 && type === 'Overview') {

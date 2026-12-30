@@ -18,9 +18,9 @@ function DetailsPanelDrawer({
 	title,
 	children,
 	headerSuffix,
-	loading,
+	loading = false,
 	testId,
-	width,
+	width = 'extra-wide',
 }: DetailsPanelDrawerProps): JSX.Element {
 	return (
 		<Drawer
@@ -39,12 +39,5 @@ function DetailsPanelDrawer({
 		</Drawer>
 	);
 }
-
-DetailsPanelDrawer.defaultProps = {
-	headerSuffix: undefined,
-	loading: false,
-	testId: undefined,
-	width: 'extra-wide',
-};
 
 export default DetailsPanelDrawer;

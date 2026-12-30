@@ -41,8 +41,4 @@ function SeeMore({
 	);
 }
 
-SeeMore.defaultProps = {
-	initialCount: 2,
-};
-
 export default SeeMore;

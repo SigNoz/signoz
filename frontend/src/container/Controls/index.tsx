@@ -90,13 +90,6 @@ function Controls({
 	);
 }
 
-Controls.defaultProps = {
-	offset: 0,
-	perPageOptions: DEFAULT_PER_PAGE_OPTIONS,
-	isLogPanel: false,
-	showSizeChanger: true,
-};
-
 export interface ControlsProps {
 	offset?: Pagination['offset'];
 	perPageOptions?: number[];

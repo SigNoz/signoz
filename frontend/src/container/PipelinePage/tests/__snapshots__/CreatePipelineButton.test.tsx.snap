@@ -26,12 +26,13 @@ exports[`PipelinePage container test should render CreatePipelineButton section 
     class="c0"
   >
     <svg
+      aria-describedby="test-id"
       aria-label="Help"
       role="img"
       style="font-size: 1rem; color: rgba(255, 255, 255, 0.835);"
     />
     <button
-      class="ant-btn css-dev-only-do-not-override-2i2tap ant-btn-default c1"
+      class="ant-btn css-dev-only-do-not-override-mncuj7 ant-btn-default ant-btn-color-default ant-btn-variant-outlined c1"
       type="button"
     >
       <div

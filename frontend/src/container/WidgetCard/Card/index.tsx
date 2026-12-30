@@ -33,11 +33,13 @@ import {
 } from 'container/WidgetCard/Card/utils';
 import WidgetGraphComponent from 'container/WidgetCard/Card/WidgetGraphComponent';
 
+const DEFAULT_HEADER_MENU_LIST = [MenuItemKeys.View];
+
 // eslint-disable-next-line sonarjs/cognitive-complexity
 function GridCardGraph({
 	widget,
-	headerMenuList = [MenuItemKeys.View],
-	isQueryEnabled,
+	headerMenuList = DEFAULT_HEADER_MENU_LIST,
+	isQueryEnabled = true,
 	threshold,
 	onClickHandler,
 	onDragSelect,
@@ -55,7 +57,7 @@ function GridCardGraph({
 	customTimeRange,
 	customOnRowClick,
 	customTimeRangeWindowForCoRelation,
-	enableDrillDown,
+	enableDrillDown = false,
 }: GridCardGraphProps): JSX.Element {
 	const dispatch = useDispatch();
 	const [errorMessage, setErrorMessage] = useState<string>();
@@ -256,16 +258,5 @@ function GridCardGraph({
 		</div>
 	);
 }
-
-GridCardGraph.defaultProps = {
-	onDragSelect: undefined,
-	onClickHandler: undefined,
-	isQueryEnabled: true,
-	threshold: undefined,
-	headerMenuList: [MenuItemKeys.View],
-	analyticsEvent: undefined,
-	customTimeRangeWindowForCoRelation: undefined,
-	enableDrillDown: false,
-};
 
 export default memo(GridCardGraph);

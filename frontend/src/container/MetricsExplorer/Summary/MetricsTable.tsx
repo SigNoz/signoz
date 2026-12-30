@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { Info, Loader } from '@signozhq/icons';
 import { Spin, Table, TablePaginationConfig, TableProps, Tooltip } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
-import type { SorterResult } from 'antd/es/table/interface';
+import type { FilterValue, SorterResult } from 'antd/es/table/interface';
 import { Querybuildertypesv5OrderDirectionDTO } from 'api/generated/services/sigNoz.schemas';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
 
@@ -29,7 +29,7 @@ function MetricsTable({
 		useCallback(
 			(
 				_pagination: TablePaginationConfig,
-				_filters: Record<string, (string | number | boolean)[] | null>,
+				_filters: Record<string, FilterValue | null>,
 				sorter:
 					| SorterResult<MetricsListItemRowData>
 					| SorterResult<MetricsListItemRowData>[],

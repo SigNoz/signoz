@@ -74,6 +74,7 @@ exports[`Value panel wrappper tests should render tooltip when there are conflic
         class="value-graph-textconflict"
       >
         <svg
+          aria-describedby="test-id"
           class="value-graph-icon"
           data-testid="conflicting-thresholds"
         />

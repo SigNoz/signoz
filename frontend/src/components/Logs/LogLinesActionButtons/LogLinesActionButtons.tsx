@@ -39,8 +39,4 @@ function LogLinesActionButtons({
 	);
 }
 
-LogLinesActionButtons.defaultProps = {
-	customClassName: '',
-};
-
 export default memo(LogLinesActionButtons);

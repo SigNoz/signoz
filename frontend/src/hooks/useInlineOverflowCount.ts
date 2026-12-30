@@ -11,7 +11,7 @@ interface UseInlineOverflowCountOptions {
 }
 
 interface UseInlineOverflowCountResult {
-	containerRef: React.RefObject<HTMLDivElement>;
+	containerRef: React.RefObject<HTMLDivElement | null>;
 	visibleCount: number;
 	overflowCount: number;
 }

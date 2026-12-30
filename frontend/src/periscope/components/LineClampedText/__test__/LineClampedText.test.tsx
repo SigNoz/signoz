@@ -55,10 +55,6 @@ describe('LineClampedText', () => {
 
 		render(<LineClampedText text={text} />);
 
-		// Verify the text is rendered correctly
-		expect(screen.getByText(text)).toBeInTheDocument();
-
-		// Verify the default props
-		expect(LineClampedText.defaultProps?.lines).toBe(1);
+		expect((screen.getByText(text).style as any).WebkitLineClamp).toBe('1');
 	});
 });

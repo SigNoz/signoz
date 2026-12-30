@@ -150,8 +150,4 @@ function RemoveIntegrationAccount({
 	);
 }
 
-RemoveIntegrationAccount.defaultProps = {
-	gcpConnectionMethod: undefined,
-};
-
 export default RemoveIntegrationAccount;

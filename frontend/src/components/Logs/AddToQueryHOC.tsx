@@ -53,8 +53,4 @@ export interface AddToQueryHOCProps {
 	children: ReactNode;
 }
 
-AddToQueryHOC.defaultProps = {
-	dataType: DataTypes.EMPTY,
-};
-
 export default memo(AddToQueryHOC);

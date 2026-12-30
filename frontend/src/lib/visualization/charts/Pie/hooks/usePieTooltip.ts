@@ -19,7 +19,7 @@ interface UsePieTooltipArgs {
 	/** The drawn slices, Other included. */
 	slices: PieSlice[];
 	/** The chart's root: a click on its own arcs resolves the pin, one anywhere else unpins. */
-	chartRef: RefObject<HTMLElement>;
+	chartRef: RefObject<HTMLElement | null>;
 	formatValue: (value: number) => string;
 	setFocusedKey: (key: string | null) => void;
 	onSliceClick: PieChartProps['onSliceClick'];

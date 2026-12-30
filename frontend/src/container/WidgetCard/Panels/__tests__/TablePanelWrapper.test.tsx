@@ -10,7 +10,7 @@ import {
 
 describe('Table panel wrappper tests', () => {
 	it('table should render fine with the query response and column units', () => {
-		const { container, getByText } = render(
+		const { container, getByText, getByRole } = render(
 			<TablePanelWrapper
 				panelMode={PanelMode.DASHBOARD_VIEW}
 				widget={tablePanelWidgetQuery as unknown as Widgets}
@@ -28,6 +28,8 @@ describe('Table panel wrappper tests', () => {
 		expect(getByText('31.3 ms')).toBeInTheDocument();
 
 		// the applied legend should appear as the column header
-		expect(getByText('latency-per-service')).toBeInTheDocument();
+		expect(
+			getByRole('columnheader', { name: 'latency-per-service' }),
+		).toBeInTheDocument();
 	});
 });

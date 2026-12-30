@@ -61,9 +61,4 @@ function ResizableHeader({
 	);
 }
 
-ResizableHeader.defaultProps = {
-	width: undefined,
-	onResize: undefined,
-};
-
 export default ResizableHeader;

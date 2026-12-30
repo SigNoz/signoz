@@ -138,13 +138,13 @@ describe('EvaluationWindowDetails', () => {
 
 		const selectComponent = screen.getByRole('combobox');
 		fireEvent.mouseDown(selectComponent);
-		const option = screen.getByText('10');
+		const option = screen.getByText('9');
 		fireEvent.click(option);
 		expect(mockSetEvaluationWindow).toHaveBeenCalledWith({
 			type: 'SET_STARTING_AT',
 			payload: {
 				...mockEvaluationWindowState.startingAt,
-				number: 10,
+				number: 9,
 				timezone: 'UTC',
 			},
 		});

@@ -88,9 +88,9 @@ function LogsExplorer(): JSX.Element {
 
 	const isAIAssistantEnabled = useIsAIAssistantEnabled();
 
-	const listQueryKeyRef = useRef<any>();
+	const listQueryKeyRef = useRef<any>(undefined);
 
-	const chartQueryKeyRef = useRef<any>();
+	const chartQueryKeyRef = useRef<any>(undefined);
 
 	const [isLoadingQueries, setIsLoadingQueries] = useState<boolean>(false);
 	const [isCancelled, setIsCancelled] = useState(false);

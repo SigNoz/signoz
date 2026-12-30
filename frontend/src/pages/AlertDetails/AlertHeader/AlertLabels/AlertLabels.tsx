@@ -25,9 +25,4 @@ function AlertLabels({
 	);
 }
 
-AlertLabels.defaultProps = {
-	initialCount: 2,
-	testId: undefined,
-};
-
 export default AlertLabels;

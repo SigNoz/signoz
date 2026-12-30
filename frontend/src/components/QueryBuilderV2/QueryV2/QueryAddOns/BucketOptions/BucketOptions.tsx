@@ -277,10 +277,4 @@ function BucketOptions({
 	);
 }
 
-BucketOptions.defaultProps = {
-	bucketOptions: undefined,
-	unit: undefined,
-	onClose: undefined,
-};
-
 export default BucketOptions;

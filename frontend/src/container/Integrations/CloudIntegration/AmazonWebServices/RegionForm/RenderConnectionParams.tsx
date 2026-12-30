@@ -3,8 +3,8 @@ import { Form } from 'antd';
 import { CloudintegrationtypesCredentialsDTO } from 'api/generated/services/sigNoz.schemas';
 
 function RenderConnectionFields({
-	isConnectionParamsLoading,
-	connectionParams,
+	isConnectionParamsLoading = false,
+	connectionParams = null,
 }: {
 	isConnectionParamsLoading?: boolean;
 	connectionParams?: CloudintegrationtypesCredentialsDTO | null;
@@ -60,10 +60,5 @@ function RenderConnectionFields({
 		</Form.Item>
 	);
 }
-
-RenderConnectionFields.defaultProps = {
-	connectionParams: null,
-	isConnectionParamsLoading: false,
-};
 
 export default RenderConnectionFields;

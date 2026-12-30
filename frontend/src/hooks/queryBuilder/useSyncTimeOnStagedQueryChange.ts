@@ -17,7 +17,7 @@ export function useSyncTimeOnStagedQueryChange(
 	const selectedTime = useSelector<AppState, GlobalReducer['selectedTime']>(
 		(state) => state.globalTime.selectedTime,
 	);
-	const prevStagedQueryIdRef = useRef<string | undefined>();
+	const prevStagedQueryIdRef = useRef<string | undefined>(undefined);
 
 	useEffect(() => {
 		const prevId = prevStagedQueryIdRef.current;

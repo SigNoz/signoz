@@ -13,8 +13,8 @@ export default function NavItem({
 	onClick,
 	isDisabled,
 	onTogglePin,
-	isPinned,
-	showIcon,
+	isPinned = false,
+	showIcon = false,
 	dataTestId,
 }: {
 	item: SidebarItem;
@@ -120,10 +120,3 @@ export default function NavItem({
 		</Tooltip>
 	);
 }
-
-NavItem.defaultProps = {
-	onTogglePin: undefined,
-	isPinned: false,
-	showIcon: false,
-	dataTestId: undefined,
-};

@@ -10,9 +10,9 @@ function InputWithLabel({
 	label,
 	initialValue,
 	placeholder,
-	type,
+	type = 'text',
 	onClose,
-	labelAfter,
+	labelAfter = false,
 	onChange,
 	className,
 	closeIcon,
@@ -78,15 +78,5 @@ function InputWithLabel({
 		</div>
 	);
 }
-
-InputWithLabel.defaultProps = {
-	type: 'text',
-	onClose: undefined,
-	labelAfter: false,
-	initialValue: undefined,
-	className: undefined,
-	closeIcon: undefined,
-	sanitize: undefined,
-};
 
 export default InputWithLabel;

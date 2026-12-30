@@ -77,6 +77,8 @@ interface IWidgetHeaderProps {
 	setSearchTerm: React.Dispatch<React.SetStateAction<string>>;
 }
 
+const DEFAULT_HEADER_MENU_LIST = [MenuItemKeys.View];
+
 function WidgetHeader({
 	title,
 	widget,
@@ -85,7 +87,7 @@ function WidgetHeader({
 	onClone,
 	queryResponse,
 	threshold,
-	headerMenuList,
+	headerMenuList = DEFAULT_HEADER_MENU_LIST,
 	isWarning,
 	isFetchingResponse,
 	tableProcessedDataRef,
@@ -324,12 +326,5 @@ function WidgetHeader({
 		</div>
 	);
 }
-
-WidgetHeader.defaultProps = {
-	onDelete: undefined,
-	onClone: undefined,
-	threshold: undefined,
-	headerMenuList: [MenuItemKeys.View],
-};
 
 export default WidgetHeader;

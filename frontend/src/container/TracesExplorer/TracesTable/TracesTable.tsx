@@ -170,17 +170,4 @@ function TracesTable({
 	);
 }
 
-TracesTable.defaultProps = {
-	columnStorageKey: undefined,
-	respectColumnOrder: false,
-	onRowClick: undefined,
-	isRowActive: undefined,
-	activeRowIndex: undefined,
-	onColumnOrderChange: undefined,
-	onColumnRemove: undefined,
-	cellTypographySize: 'medium',
-	pagination: undefined,
-	onEndReached: undefined,
-};
-
 export default TracesTable;

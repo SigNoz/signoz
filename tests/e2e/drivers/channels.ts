@@ -292,7 +292,9 @@ function channelsDriver(page: Page): Channels {
 		jsonDialog: () => page.getByTestId('channel-json-dialog'),
 		noResults: () => page.getByText('No matching channels'),
 		deletePrompt: (name) =>
-			page.getByText(`Are you sure you want to delete the ${name} channel?`),
+			page.getByRole('heading', {
+				name: `Are you sure you want to delete the ${name} channel?`,
+			}),
 		async confirmDelete() {
 			await Promise.all([
 				page.waitForResponse(

@@ -300,6 +300,8 @@
     // Steers AI slot access to lib/query/builderSlot (allowlisted in overrides below)
     "signoz/no-monaco-stripped-features": "error",
     // Bans Monaco features the production build strips, and monaco-editor value imports outside src/lib/monaco/setup.ts (allowlisted in overrides below)
+    "signoz/no-default-props": "error",
+    // React 19 ignores defaultProps on function components
     "no-restricted-globals": [
       "error",
       {

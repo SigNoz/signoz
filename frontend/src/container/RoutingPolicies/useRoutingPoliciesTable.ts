@@ -31,7 +31,7 @@ function getSortValue(
 }
 
 interface UseRoutingPoliciesTableReturn {
-	containerRef: RefObject<HTMLDivElement>;
+	containerRef: RefObject<HTMLDivElement | null>;
 	calculatedPageSize: number | null;
 	pagedPolicies: RoutingPolicy[];
 	setPage: (page: number) => void;

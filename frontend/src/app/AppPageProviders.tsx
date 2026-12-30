@@ -54,8 +54,4 @@ function AppPageProviders({
 	);
 }
 
-AppPageProviders.defaultProps = {
-	queryBuilder: undefined,
-};
-
 export default AppPageProviders;

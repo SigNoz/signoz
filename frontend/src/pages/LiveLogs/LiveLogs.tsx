@@ -24,8 +24,4 @@ function LiveLogs({ handleChangeSelectedView }: LiveLogsProps): JSX.Element {
 	);
 }
 
-LiveLogs.defaultProps = {
-	handleChangeSelectedView: undefined,
-};
-
 export default LiveLogs;

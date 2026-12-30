@@ -195,8 +195,4 @@ function ConnectionSecretsFields({
 	);
 }
 
-ConnectionSecretsFields.defaultProps = {
-	connectionParams: undefined,
-};
-
 export default ConnectionSecretsFields;

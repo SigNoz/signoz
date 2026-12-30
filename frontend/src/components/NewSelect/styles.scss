@@ -117,7 +117,8 @@ $custom-border-color: #2c3044;
 	}
 
 	// Customize tags in multiselect (dark mode by default)
-	.ant-select-selection-item {
+	// `.ant-select-multiple` is there to outrank antd's own tag background and border.
+	&.ant-select-multiple .ant-select-selection-item {
 		background-color: var(--l1-border);
 		border-radius: 4px;
 		border: 1px solid $custom-border-color;

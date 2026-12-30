@@ -16,7 +16,7 @@ function clamp(value: number, min: number, max: number): number {
 
 /** Moves and shrinks the panel back into view whenever the window resizes; a panel that still fits stays put. */
 export function useKeepInViewport(
-	rndRef: RefObject<Rnd>,
+	rndRef: RefObject<Rnd | null>,
 	enabled: boolean,
 ): ViewportSize {
 	const [viewport, setViewport] = useState(readViewport);

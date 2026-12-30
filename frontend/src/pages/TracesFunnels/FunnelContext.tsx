@@ -312,10 +312,6 @@ export function FunnelProvider({
 	);
 }
 
-FunnelProvider.defaultProps = {
-	hasSingleStep: false,
-};
-
 export function useFunnelContext(): FunnelContextType {
 	const context = useContext(FunnelContext);
 	if (context === undefined) {

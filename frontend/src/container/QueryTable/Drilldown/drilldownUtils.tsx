@@ -1,4 +1,4 @@
-import { PieArcDatum } from '@visx/shape/lib/shapes/Pie';
+import type { PieProvidedProps } from '@visx/shape';
 import { convertFiltersToExpressionWithExistingQuery } from 'components/QueryBuilderV2/utils';
 import {
 	initialQueryBuilderFormValuesMap,
@@ -251,12 +251,12 @@ export const getUplotClickData = ({
 };
 
 export const getPieChartClickData = (
-	arc: PieArcDatum<{
+	arc: PieProvidedProps<{
 		label: string;
 		value: string;
 		color: string;
 		record: any;
-	}>,
+	}>['arcs'][number],
 ): {
 	queryName: string;
 	filters: FilterData[];

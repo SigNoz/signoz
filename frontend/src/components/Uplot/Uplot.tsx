@@ -209,10 +209,4 @@ const Uplot = forwardRef<ToggleGraphProps | undefined, UplotProps>(
 
 Uplot.displayName = 'Uplot';
 
-Uplot.defaultProps = {
-	onDelete: undefined,
-	onCreate: undefined,
-	resetScales: true,
-};
-
 export default memo(Uplot);

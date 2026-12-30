@@ -19,7 +19,7 @@ jest.mock('store/actions', () => ({
 	})),
 }));
 
-const mockedUseSelector = useSelector as jest.Mock;
+const mockedUseSelector = useSelector as unknown as jest.Mock;
 const mockedUpdateTimeInterval = UpdateTimeInterval as unknown as jest.Mock;
 
 const setSelectedTime = (value: string): void => {

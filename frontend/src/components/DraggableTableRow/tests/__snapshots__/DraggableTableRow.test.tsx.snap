@@ -3,16 +3,16 @@
 exports[`DraggableTableRow Snapshot test should render DraggableTableRow 1`] = `
 <DocumentFragment>
   <div
-    class="ant-table-wrapper css-dev-only-do-not-override-2i2tap"
+    class="ant-table-wrapper css-dev-only-do-not-override-mncuj7"
   >
     <div
-      class="ant-spin-nested-loading css-dev-only-do-not-override-2i2tap"
+      class="ant-spin-nested-loading css-dev-only-do-not-override-mncuj7"
     >
       <div
         class="ant-spin-container"
       >
         <div
-          class="ant-table ant-table-empty"
+          class="ant-table ant-table-empty css-dev-only-do-not-override-mncuj7"
         >
           <div
             class="ant-table-container"
@@ -23,12 +23,11 @@ exports[`DraggableTableRow Snapshot test should render DraggableTableRow 1`] = `
               <table
                 style="table-layout: auto;"
               >
-                <colgroup />
                 <thead
                   class="ant-table-thead"
                 >
                   <tr>
-                    <td
+                    <th
                       class="ant-table-cell"
                     />
                   </tr>
@@ -43,7 +42,7 @@ exports[`DraggableTableRow Snapshot test should render DraggableTableRow 1`] = `
                       class="ant-table-cell"
                     >
                       <div
-                        class="css-dev-only-do-not-override-2i2tap ant-empty ant-empty-normal"
+                        class="css-dev-only-do-not-override-mncuj7 ant-empty ant-empty-normal"
                       >
                         <div
                           class="ant-empty-image"
@@ -54,6 +53,9 @@ exports[`DraggableTableRow Snapshot test should render DraggableTableRow 1`] = `
                             width="64"
                             xmlns="http://www.w3.org/2000/svg"
                           >
+                            <title>
+                              No data
+                            </title>
                             <g
                               fill="none"
                               fill-rule="evenodd"

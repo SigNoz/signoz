@@ -330,6 +330,28 @@ describe('ChartAppearanceSection', () => {
 		).not.toBeInTheDocument();
 	});
 
+	it('reads a bare number as seconds', async () => {
+		const user = userEvent.setup();
+		const onChange = jest.fn();
+		render(
+			<ChartAppearanceSection
+				value={{ spanGaps: { fillLessThan: '1m' } }}
+				controls={{ spanGaps: true }}
+				onChange={onChange}
+			/>,
+		);
+
+		const input = screen.getByTestId('panel-editor-v2-span-gaps-value');
+		await user.clear(input);
+		await user.type(input, '10');
+		await user.tab();
+
+		expect(screen.queryByText(/valid duration/i)).not.toBeInTheDocument();
+		expect(onChange).toHaveBeenCalledWith({
+			spanGaps: expect.objectContaining({ fillLessThan: '10' }),
+		});
+	});
+
 	it('shows an error and does not commit an invalid duration', async () => {
 		const user = userEvent.setup();
 		const onChange = jest.fn();

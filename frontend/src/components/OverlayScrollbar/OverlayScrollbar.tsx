@@ -11,11 +11,15 @@ type Props = {
 	options?: PartialOptions;
 };
 
+const DEFAULT_OPTIONS = {};
+
+const DEFAULT_STYLE = {};
+
 function OverlayScrollbar({
 	children,
-	isVirtuoso,
-	style,
-	options: customOptions,
+	isVirtuoso = false,
+	style = DEFAULT_STYLE,
+	options: customOptions = DEFAULT_OPTIONS,
 }: Props): any {
 	const isDarkMode = useIsDarkMode();
 	const options = useMemo(
@@ -44,11 +48,5 @@ function OverlayScrollbar({
 		</TypicalOverlayScrollbar>
 	);
 }
-
-OverlayScrollbar.defaultProps = {
-	isVirtuoso: false,
-	style: {},
-	options: {},
-};
 
 export default OverlayScrollbar;

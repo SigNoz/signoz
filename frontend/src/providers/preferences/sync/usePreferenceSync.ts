@@ -47,7 +47,7 @@ export function usePreferenceSync({
 
 	// Seeded once per view: a refetch of the same view keeps columns edited in
 	// memory. Discard writes the saved ones back through the updater.
-	const seededViewId = useRef<string>();
+	const seededViewId = useRef<string>(undefined);
 	useEffect(() => {
 		const view = viewData?.data;
 		if (view && view.id === savedViewId) {

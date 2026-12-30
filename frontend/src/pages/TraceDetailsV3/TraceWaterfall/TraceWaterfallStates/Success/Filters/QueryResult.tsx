@@ -121,8 +121,4 @@ function QueryResult({
 	);
 }
 
-QueryResult.defaultProps = {
-	showNavigation: true,
-};
-
 export default QueryResult;

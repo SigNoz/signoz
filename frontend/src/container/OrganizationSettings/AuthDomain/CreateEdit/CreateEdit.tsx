@@ -229,8 +229,4 @@ function CreateOrEdit(props: CreateOrEditProps): JSX.Element {
 	);
 }
 
-CreateOrEdit.defaultProps = {
-	record: null,
-};
-
 export default CreateOrEdit;

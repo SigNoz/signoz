@@ -25,11 +25,13 @@ interface TimelineTabsProps {
 	buttonMinWidth?: string;
 }
 
+const DEFAULT_ON_SELECT_TAB = (): void => {};
+
 function Tabs2({
 	tabs,
-	onSelectTab,
-	initialSelectedTab,
-	hasResetButton,
+	onSelectTab = DEFAULT_ON_SELECT_TAB,
+	initialSelectedTab = '',
+	hasResetButton = false,
 	buttonMinWidth = '114px',
 }: TimelineTabsProps): JSX.Element {
 	const [selectedTab, setSelectedTab] = useState<string>(
@@ -80,12 +82,5 @@ function Tabs2({
 		</div>
 	);
 }
-
-Tabs2.defaultProps = {
-	initialSelectedTab: '',
-	onSelectTab: (): void => {},
-	hasResetButton: false,
-	buttonMinWidth: '114px',
-};
 
 export default Tabs2;

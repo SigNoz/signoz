@@ -111,7 +111,9 @@ async function expandKey(
 	name: string,
 ): Promise<void> {
 	await user.click(
-		await screen.findByRole('button', { name: new RegExp(`right ${name}`, 'i') }),
+		await screen.findByRole('button', {
+			name: new RegExp(`collapsed ${name}`, 'i'),
+		}),
 	);
 	await screen.findByText('LIMITS');
 }

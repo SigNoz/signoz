@@ -19,7 +19,7 @@ export type PanelWrapperProps = {
 	graphVisibility?: boolean[];
 	setGraphVisibility?: Dispatch<SetStateAction<boolean[]>>;
 	onClickHandler?: OnClickPluginOpts['onClick'];
-	onDragSelect: (start: number, end: number) => void;
+	onDragSelect?: (start: number, end: number) => void;
 	selectedGraph?: PANEL_TYPES;
 	tableProcessedDataRef?: React.MutableRefObject<RowData[]>;
 	searchTerm?: string;

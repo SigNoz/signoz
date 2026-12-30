@@ -256,7 +256,3 @@ export default function ValueInfo({
 		</Card>
 	);
 }
-
-ValueInfo.defaultProps = {
-	filters: undefined,
-};

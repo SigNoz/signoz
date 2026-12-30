@@ -37,6 +37,13 @@ const DARK_POPUP: ThemeConfig['token'] = {
 	colorBgElevated: 'rgba(35, 38, 46, 0.6)', // --surface-3
 };
 
+// antd 5.29 derives bluer greys from `colorBgBase`; these keep the ones the app is designed around.
+const DARK_NEUTRALS: ThemeConfig['token'] = {
+	colorBgElevated: '#262930',
+	colorBorder: '#454c58',
+	colorBorderSecondary: '#363b44',
+};
+
 export const ThemeContext = createContext({
 	theme: THEME_MODE.DARK,
 	toggleTheme: (): void => {},
@@ -166,6 +173,7 @@ export const useThemeConfig = (): ThemeConfig => {
 			colorBgContainer: isDarkMode ? '#121317' : '#fff',
 			colorLink: '#4E74F8',
 			colorPrimaryText: '#3F5ECC',
+			...(isDarkMode && DARK_NEUTRALS),
 		},
 		components: {
 			Dropdown: {

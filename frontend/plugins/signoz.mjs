@@ -22,6 +22,7 @@ import requireDisableReason from './rules/require-disable-reason.mjs';
 import noDomNodeAccess from './rules/no-dom-node-access.mjs';
 import noBuilderAiQueryAccess from './rules/no-builder-ai-query-access.mjs';
 import noMonacoStrippedFeatures from './rules/no-monaco-stripped-features.mjs';
+import noDefaultProps from './rules/no-default-props.mjs';
 
 export default {
 	meta: {
@@ -45,5 +46,6 @@ export default {
 		'no-dom-node-access': noDomNodeAccess,
 		'no-builder-ai-query-access': noBuilderAiQueryAccess,
 		'no-monaco-stripped-features': noMonacoStrippedFeatures,
+		'no-default-props': noDefaultProps,
 	},
 };

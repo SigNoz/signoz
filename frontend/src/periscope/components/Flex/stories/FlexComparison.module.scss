@@ -16,6 +16,12 @@
 	color: var(--l2-foreground);
 }
 
+/* antd dropped these from its Flex in 5.29; ours keeps them. */
+.antdFlex {
+	box-sizing: border-box;
+	font-size: var(--paragraph-base-400-font-size);
+}
+
 .frame {
 	display: flex;
 	flex: 1;

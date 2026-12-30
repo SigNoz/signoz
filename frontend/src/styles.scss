@@ -588,6 +588,16 @@ body {
 	box-shadow: none !important;
 }
 
+// antd sets its own text colour here, which would replace the page's.
+.ant-drawer {
+	color: inherit;
+}
+
+// antd gives this button a fixed 24px width, so the browser's default padding squeezes the icon.
+.ant-drawer-close {
+	padding: 0;
+}
+
 .ant-tooltip {
 	--antd-arrow-background-color: var(--l2-background);
 
@@ -820,7 +830,8 @@ notifications	-  2050
 		padding: 12px;
 	}
 
-	.ant-modal-body {
+	.ant-modal-body,
+	&.ant-modal-confirm .ant-modal-body {
 		padding: 12px;
 	}
 

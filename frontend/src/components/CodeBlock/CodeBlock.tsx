@@ -82,13 +82,4 @@ function CodeBlock({
 	);
 }
 
-CodeBlock.defaultProps = {
-	language: 'text',
-	className: undefined,
-	inline: false,
-	showLineNumbers: false,
-	showCopyButton: true,
-	onCopy: undefined,
-};
-
 export default CodeBlock;

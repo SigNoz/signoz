@@ -62,7 +62,11 @@ jest.spyOn(appContextHooks, 'useAppContext').mockReturnValue({
 	},
 } as any);
 
-function Exceptions({ initUrl }: { initUrl?: string }): JSX.Element {
+function Exceptions({
+	initUrl = '/exceptions',
+}: {
+	initUrl?: string;
+}): JSX.Element {
 	return (
 		<TestRouter initialRoute={initUrl ?? '/exceptions'}>
 			<TimezoneProvider>
@@ -76,10 +80,6 @@ function Exceptions({ initUrl }: { initUrl?: string }): JSX.Element {
 	);
 }
 
-Exceptions.defaultProps = {
-	initUrl: '/exceptions',
-};
-
 const BASE_URL = ENVIRONMENT.baseURL;
 const listErrorsURL = `${BASE_URL}/api/v1/listErrors`;
 const countErrorsURL = `${BASE_URL}/api/v1/countErrors`;
@@ -88,7 +88,7 @@ const postListErrorsSpy = jest.fn();
 
 describe('Exceptions - All Errors', () => {
 	beforeEach(() => {
-		(useSelector as jest.Mock).mockReturnValue({
+		(useSelector as unknown as jest.Mock).mockReturnValue({
 			maxTime: 1000,
 			minTime: 0,
 			loading: false,

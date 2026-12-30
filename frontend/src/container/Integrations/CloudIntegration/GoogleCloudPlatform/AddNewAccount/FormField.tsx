@@ -22,7 +22,7 @@ function FormField({
 	htmlFor,
 	label,
 	tooltip,
-	required,
+	required = false,
 	error,
 	className,
 	children,
@@ -54,11 +54,5 @@ function FormField({
 		</div>
 	);
 }
-
-FormField.defaultProps = {
-	required: false,
-	error: undefined,
-	className: undefined,
-};
 
 export default FormField;

@@ -4,10 +4,12 @@ import { isBoolean } from 'lodash-es';
 
 import './LineClampedText.styles.scss';
 
+const DEFAULT_TOOLTIP_PROPS = {};
+
 function LineClampedText({
 	text,
-	lines,
-	tooltipProps,
+	lines = 1,
+	tooltipProps = DEFAULT_TOOLTIP_PROPS,
 }: {
 	text: string | boolean;
 	lines?: number;
@@ -59,10 +61,5 @@ function LineClampedText({
 		</Tooltip>
 	);
 }
-
-LineClampedText.defaultProps = {
-	lines: 1,
-	tooltipProps: {},
-};
 
 export default LineClampedText;
