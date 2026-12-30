@@ -1,13 +1,10 @@
-import hashlib
 import time
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime
 from http import HTTPStatus
 
 import pytest
 import requests
-from sqlalchemy import sql
 
 from fixtures.auth import USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD
 from fixtures.types import Operation, SigNoz
@@ -235,40 +232,11 @@ def test_cross_org_isolation(
     signoz: SigNoz,
     create_user_admin: Operation,  # pylint: disable=unused-argument
     get_token: Callable[[str, str], str],
+    seed_other_org_snip: Callable[[str], str],
 ):
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
-    other_org_id = str(uuid.uuid4())
-    other_snip_id = str(uuid.uuid4())
     target_path = "/logs/cross-org-isolation"
-    content_hash = hashlib.sha256(f"user\x00{target_path}\x00\x00".encode()).hexdigest()
-    now = datetime.now(UTC)
-
-    with signoz.sqlstore.conn.begin() as conn:
-        conn.execute(
-            sql.text("INSERT INTO organizations (id, name, alias, key, display_name, created_at, updated_at) VALUES (:id, :name, :alias, :key, :display_name, :created_at, :updated_at)"),
-            {
-                "id": other_org_id,
-                "name": f"other-org-{other_org_id[:8]}",
-                "alias": f"other-{other_org_id[:8]}",
-                "key": 999999,
-                "display_name": "Other Org",
-                "created_at": now,
-                "updated_at": now,
-            },
-        )
-        conn.execute(
-            sql.text("INSERT INTO snip (id, org_id, source, content_hash, path, query, fragment, last_seen_at, created_at, updated_at) VALUES (:id, :org_id, :source, :content_hash, :path, NULL, NULL, :last_seen_at, :created_at, :updated_at)"),
-            {
-                "id": other_snip_id,
-                "org_id": other_org_id,
-                "source": "user",
-                "content_hash": content_hash,
-                "path": target_path,
-                "last_seen_at": now,
-                "created_at": now,
-                "updated_at": now,
-            },
-        )
+    other_snip_id = seed_other_org_snip(target_path)
 
     get_resp = requests.get(
         signoz.self.host_configs["8080"].get(f"{SNIPS_BASE}/{other_snip_id}"),

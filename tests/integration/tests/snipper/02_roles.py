@@ -9,8 +9,6 @@ from fixtures.auth import (
     USER_ADMIN_EMAIL,
     USER_ADMIN_PASSWORD,
     add_license,
-    change_user_role,
-    create_active_user,
 )
 
 SNIPS_BASE = "/api/v1/snips"
@@ -34,6 +32,7 @@ def test_editor_and_viewer_can_create_and_resolve(
     signoz: types.SigNoz,
     create_user_admin: types.Operation,  # pylint: disable=unused-argument
     get_token: Callable[[str, str], str],
+    create_user: Callable[..., str],
 ):
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
 
@@ -46,8 +45,8 @@ def test_editor_and_viewer_can_create_and_resolve(
     assert admin_create.status_code == HTTPStatus.CREATED, admin_create.text
     admin_snip_id = admin_create.json()["data"]["id"]
 
-    create_active_user(signoz, admin_token, email=EDITOR_EMAIL, role="signoz-editor", password=TEST_PASSWORD, name="snipper-editor")
-    create_active_user(signoz, admin_token, email=VIEWER_EMAIL, role="signoz-viewer", password=TEST_PASSWORD, name="snipper-viewer")
+    create_user(email=EDITOR_EMAIL, role="signoz-editor", password=TEST_PASSWORD, name="snipper-editor")
+    create_user(email=VIEWER_EMAIL, role="signoz-viewer", password=TEST_PASSWORD, name="snipper-viewer")
 
     for email, path in [
         (EDITOR_EMAIL, "/logs/logs-explorer?panelTypes=list#from=editor"),
@@ -84,13 +83,9 @@ def test_custom_role_without_grants_can_create_and_resolve(
     signoz: types.SigNoz,
     create_user_admin: types.Operation,  # pylint: disable=unused-argument
     get_token: Callable[[str, str], str],
-    create_role: Callable[..., str],
+    create_custom_role_user: Callable[[str, str, str, str], tuple[str, str]],
 ):
-    admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
-
-    create_role(admin_token, CUSTOM_ROLE_NAME, [])
-    user_id = create_active_user(signoz, admin_token, email=CUSTOM_EMAIL, role="signoz-viewer", password=TEST_PASSWORD, name="snipper-custom")
-    change_user_role(signoz, admin_token, user_id, "signoz-viewer", CUSTOM_ROLE_NAME)
+    create_custom_role_user(CUSTOM_ROLE_NAME, CUSTOM_EMAIL, TEST_PASSWORD, "snipper-custom")
 
     custom_token = get_token(CUSTOM_EMAIL, TEST_PASSWORD)
 
