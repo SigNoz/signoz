@@ -7425,7 +7425,7 @@ export interface DerivedmetrictypesAggregationCountDTO {
 }
 
 /**
- * sum: the attribute's value added up over the matching spans or log records.
+ * sum: the values added up over the matching spans or log records.
  */
 export enum DerivedmetrictypesAggregationSumDTOKind {
 	sum = 'sum',
@@ -7433,52 +7433,52 @@ export enum DerivedmetrictypesAggregationSumDTOKind {
 export interface DerivedmetrictypesSumSpecDTO {
 	/**
 	 * @type string
-	 * @description The numeric span, log or resource attribute, or span or log field, to add up.
+	 * @description The expr expression whose value each matching span or log record adds, such as float(attributes['order.amount']). A span or log record whose value is not a number is skipped.
 	 */
-	attribute: string;
+	value: string;
 }
 
 export interface DerivedmetrictypesAggregationSumDTO {
 	/**
 	 * @type string
 	 * @enum sum
-	 * @description sum: the attribute's value added up over the matching spans or log records.
+	 * @description sum: the values added up over the matching spans or log records.
 	 */
 	kind: DerivedmetrictypesAggregationSumDTOKind;
 	/**
-	 * @description The attribute to add up.
+	 * @description The value to add up.
 	 */
 	spec: DerivedmetrictypesSumSpecDTO;
 }
 
 /**
- * histogram: the attribute's values in fixed buckets.
+ * histogram: the values in fixed buckets.
  */
 export enum DerivedmetrictypesAggregationHistogramDTOKind {
 	histogram = 'histogram',
 }
 export interface DerivedmetrictypesHistogramSpecDTO {
 	/**
-	 * @type string
-	 * @description The numeric span, log or resource attribute, or span or log field, to bucket.
-	 */
-	attribute: string;
-	/**
 	 * @type array,null
 	 * @description The bucket bounds, strictly increasing. Omitted with a unit of ns, us, ms or s, they are the span metrics latency buckets in that unit.
 	 */
 	buckets?: number[] | null;
+	/**
+	 * @type string
+	 * @description The expr expression whose value each matching span or log record adds, such as duration_nano. A span or log record whose value is not a number is skipped.
+	 */
+	value: string;
 }
 
 export interface DerivedmetrictypesAggregationHistogramDTO {
 	/**
 	 * @type string
 	 * @enum histogram
-	 * @description histogram: the attribute's values in fixed buckets.
+	 * @description histogram: the values in fixed buckets.
 	 */
 	kind: DerivedmetrictypesAggregationHistogramDTOKind;
 	/**
-	 * @description The attribute and the bucket bounds.
+	 * @description The value and the bucket bounds.
 	 */
 	spec: DerivedmetrictypesHistogramSpecDTO;
 }
@@ -7493,11 +7493,22 @@ export enum DerivedmetrictypesAggregationKindDTO {
 	sum = 'sum',
 	histogram = 'histogram',
 }
-export type DerivedmetrictypesLabelListDTO = string[];
+export interface DerivedmetrictypesLabelsDTO {
+	/**
+	 * @type array
+	 * @description Span or log attributes, read as attributes['k']; [] for none.
+	 */
+	attributes: string[];
+	/**
+	 * @type array
+	 * @description Resource attributes, read as resource['k']; [] for none.
+	 */
+	resource: string[];
+}
 
 export interface DerivedmetrictypesDefinitionDTO {
 	/**
-	 * @description What each matching span or log record adds: count, or an attribute's value as a sum or a histogram.
+	 * @description What each matching span or log record adds: count, or a value as a sum or a histogram.
 	 */
 	aggregation: DerivedmetrictypesAggregationDTO;
 	/**
@@ -7521,17 +7532,18 @@ export interface DerivedmetrictypesDefinitionDTO {
 	 */
 	description: string;
 	/**
-	 * @description The spans or log records measured, in the query builder filter grammar the explorer uses.
+	 * @type string
+	 * @description The spans or log records measured: an expr condition over the signal's fields, attributes['k'] and resource['k'], with SQL-style aliases such as AND, OR, IN, CONTAINS and =. Empty matches every span or log record.
 	 */
-	filter: Querybuildertypesv5FilterDTO;
+	filter: string;
 	/**
 	 * @type string
 	 */
 	id: string;
 	/**
-	 * @description The span, log or resource attributes that are the metric's labels, as sent at creation.
+	 * @description The attributes that are the metric's labels.
 	 */
-	labels: DerivedmetrictypesLabelListDTO;
+	labels: DerivedmetrictypesLabelsDTO;
 	/**
 	 * @type string
 	 * @description The metric name, starting with signoz.derived.; fixed for the metric's life.
@@ -7555,21 +7567,6 @@ export interface DerivedmetrictypesDefinitionDTO {
 	 * @type string
 	 */
 	updatedBy?: string;
-}
-
-export interface DerivedmetrictypesGettablePreviewDTO {
-	/**
-	 * @type integer
-	 * @minimum 0
-	 * @description The number of label combinations among the spans or log records the filter matched over the last hour.
-	 */
-	combinations: number;
-	/**
-	 * @type integer
-	 * @minimum 0
-	 * @description The most label combinations a definition may have; create refuses a definition above it.
-	 */
-	maxCombinations: number;
 }
 
 export enum DerivedmetrictypesListOrderDTO {
@@ -7596,7 +7593,7 @@ export interface DerivedmetrictypesListableDefinitionsDTO {
 
 export interface DerivedmetrictypesPostableDefinitionDTO {
 	/**
-	 * @description What each matching span or log record adds: count, or an attribute's value as a sum or a histogram.
+	 * @description What each matching span or log record adds: count, or a value as a sum or a histogram.
 	 */
 	aggregation: DerivedmetrictypesAggregationDTO;
 	/**
@@ -7605,14 +7602,14 @@ export interface DerivedmetrictypesPostableDefinitionDTO {
 	 */
 	description?: string;
 	/**
-	 * @description The spans or log records measured, in the query builder filter grammar the explorer uses. An empty expression measures every span or log record.
+	 * @type string
+	 * @description The spans or log records measured: an expr condition over the signal's fields, attributes['k'] and resource['k'], with SQL-style aliases such as AND, OR, IN, CONTAINS and =. Empty measures every span or log record.
 	 */
-	filter: Querybuildertypesv5FilterDTO;
+	filter: string;
 	/**
-	 * @type array
-	 * @description The span, log or resource attributes that become the metric's labels, at most 10; [] for none. Every other attribute is summed away.
+	 * @description The attributes that become the metric's labels, at most 10 across both lists. Every other attribute is summed away.
 	 */
-	labels: string[];
+	labels: DerivedmetrictypesLabelsDTO;
 	/**
 	 * @type string
 	 * @description The metric name, starting with signoz.derived.; fixed for the metric's life.
@@ -7627,22 +7624,6 @@ export interface DerivedmetrictypesPostableDefinitionDTO {
 	 * @description The metric's unit. With ns, us, ms or s, a histogram that omits its buckets gets the default set in that unit. Empty for none.
 	 */
 	unit?: string;
-}
-
-export interface DerivedmetrictypesPostablePreviewDTO {
-	/**
-	 * @description The spans or log records measured, in the query builder filter grammar the explorer uses. An empty expression measures every span or log record.
-	 */
-	filter: Querybuildertypesv5FilterDTO;
-	/**
-	 * @type array
-	 * @description The labels whose combinations are counted, at most 10; [] for none.
-	 */
-	labels: string[];
-	/**
-	 * @description The signal measured: traces or logs.
-	 */
-	signal: TelemetrytypesSignalDTO;
 }
 
 export type FactoryResponseDTOServicesAnyOf = { [key: string]: string[] };
@@ -16739,14 +16720,6 @@ export type GetDerivedMetricPathParameters = {
 };
 export type GetDerivedMetric200 = {
 	data: DerivedmetrictypesDefinitionDTO;
-	/**
-	 * @type string
-	 */
-	status: string;
-};
-
-export type PreviewDerivedMetric200 = {
-	data: DerivedmetrictypesGettablePreviewDTO;
 	/**
 	 * @type string
 	 */

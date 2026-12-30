@@ -5958,11 +5958,11 @@ components:
         kind:
           allOf:
           - $ref: '#/components/schemas/DerivedmetrictypesAggregationKind'
-          description: 'histogram: the attribute''s values in fixed buckets.'
+          description: 'histogram: the values in fixed buckets.'
         spec:
           allOf:
           - $ref: '#/components/schemas/DerivedmetrictypesHistogramSpec'
-          description: The attribute and the bucket bounds.
+          description: The value and the bucket bounds.
       required:
       - kind
       - spec
@@ -5978,12 +5978,11 @@ components:
         kind:
           allOf:
           - $ref: '#/components/schemas/DerivedmetrictypesAggregationKind'
-          description: 'sum: the attribute''s value added up over the matching spans
-            or log records.'
+          description: 'sum: the values added up over the matching spans or log records.'
         spec:
           allOf:
           - $ref: '#/components/schemas/DerivedmetrictypesSumSpec'
-          description: The attribute to add up.
+          description: The value to add up.
       required:
       - kind
       - spec
@@ -5995,8 +5994,8 @@ components:
         aggregation:
           allOf:
           - $ref: '#/components/schemas/DerivedmetrictypesAggregation'
-          description: 'What each matching span or log record adds: count, or an attribute''s
-            value as a sum or a histogram.'
+          description: 'What each matching span or log record adds: count, or a value
+            as a sum or a histogram.'
         createdAt:
           format: date-time
           type: string
@@ -6011,17 +6010,17 @@ components:
           description: The metric's description.
           type: string
         filter:
-          allOf:
-          - $ref: '#/components/schemas/Querybuildertypesv5Filter'
-          description: The spans or log records measured, in the query builder filter
-            grammar the explorer uses.
+          description: 'The spans or log records measured: an expr condition over
+            the signal''s fields, attributes[''k''] and resource[''k''], with SQL-style
+            aliases such as AND, OR, IN, CONTAINS and =. Empty matches every span
+            or log record.'
+          type: string
         id:
           type: string
         labels:
           allOf:
-          - $ref: '#/components/schemas/DerivedmetrictypesLabelList'
-          description: The span, log or resource attributes that are the metric's
-            labels, as sent at creation.
+          - $ref: '#/components/schemas/DerivedmetrictypesLabels'
+          description: The attributes that are the metric's labels.
         name:
           description: The metric name, starting with signoz.derived.; fixed for the
             metric's life.
@@ -6049,28 +6048,8 @@ components:
       - aggregation
       - labels
       type: object
-    DerivedmetrictypesGettablePreview:
-      properties:
-        combinations:
-          description: The number of label combinations among the spans or log records
-            the filter matched over the last hour.
-          minimum: 0
-          type: integer
-        maxCombinations:
-          description: The most label combinations a definition may have; create refuses
-            a definition above it.
-          minimum: 0
-          type: integer
-      required:
-      - combinations
-      - maxCombinations
-      type: object
     DerivedmetrictypesHistogramSpec:
       properties:
-        attribute:
-          description: The numeric span, log or resource attribute, or span or log
-            field, to bucket.
-          type: string
         buckets:
           description: The bucket bounds, strictly increasing. Omitted with a unit
             of ns, us, ms or s, they are the span metrics latency buckets in that
@@ -6080,13 +6059,30 @@ components:
             type: number
           nullable: true
           type: array
+        value:
+          description: The expr expression whose value each matching span or log record
+            adds, such as duration_nano. A span or log record whose value is not a
+            number is skipped.
+          type: string
       required:
-      - attribute
+      - value
       type: object
-    DerivedmetrictypesLabelList:
-      items:
-        type: string
-      type: array
+    DerivedmetrictypesLabels:
+      properties:
+        attributes:
+          description: Span or log attributes, read as attributes['k']; [] for none.
+          items:
+            type: string
+          type: array
+        resource:
+          description: Resource attributes, read as resource['k']; [] for none.
+          items:
+            type: string
+          type: array
+      required:
+      - attributes
+      - resource
+      type: object
     DerivedmetrictypesListOrder:
       enum:
       - asc
@@ -6117,23 +6113,22 @@ components:
         aggregation:
           allOf:
           - $ref: '#/components/schemas/DerivedmetrictypesAggregation'
-          description: 'What each matching span or log record adds: count, or an attribute''s
-            value as a sum or a histogram.'
+          description: 'What each matching span or log record adds: count, or a value
+            as a sum or a histogram.'
         description:
           description: The metric's description. Empty for none.
           type: string
         filter:
-          allOf:
-          - $ref: '#/components/schemas/Querybuildertypesv5Filter'
-          description: The spans or log records measured, in the query builder filter
-            grammar the explorer uses. An empty expression measures every span or
-            log record.
+          description: 'The spans or log records measured: an expr condition over
+            the signal''s fields, attributes[''k''] and resource[''k''], with SQL-style
+            aliases such as AND, OR, IN, CONTAINS and =. Empty measures every span
+            or log record.'
+          type: string
         labels:
-          description: The span, log or resource attributes that become the metric's
-            labels, at most 10; [] for none. Every other attribute is summed away.
-          items:
-            type: string
-          type: array
+          allOf:
+          - $ref: '#/components/schemas/DerivedmetrictypesLabels'
+          description: The attributes that become the metric's labels, at most 10
+            across both lists. Every other attribute is summed away.
         name:
           description: The metric name, starting with signoz.derived.; fixed for the
             metric's life.
@@ -6153,37 +6148,15 @@ components:
       - aggregation
       - labels
       type: object
-    DerivedmetrictypesPostablePreview:
-      properties:
-        filter:
-          allOf:
-          - $ref: '#/components/schemas/Querybuildertypesv5Filter'
-          description: The spans or log records measured, in the query builder filter
-            grammar the explorer uses. An empty expression measures every span or
-            log record.
-        labels:
-          description: The labels whose combinations are counted, at most 10; [] for
-            none.
-          items:
-            type: string
-          type: array
-        signal:
-          allOf:
-          - $ref: '#/components/schemas/TelemetrytypesSignal'
-          description: 'The signal measured: traces or logs.'
-      required:
-      - signal
-      - filter
-      - labels
-      type: object
     DerivedmetrictypesSumSpec:
       properties:
-        attribute:
-          description: The numeric span, log or resource attribute, or span or log
-            field, to add up.
+        value:
+          description: The expr expression whose value each matching span or log record
+            adds, such as float(attributes['order.amount']). A span or log record
+            whose value is not a number is skipped.
           type: string
       required:
-      - attribute
+      - value
       type: object
     ErrorsJSON:
       properties:
@@ -23077,8 +23050,7 @@ paths:
       description: Creates a definition that makes collectors measure the matching
         spans or log records as a metric, and returns it. The name must start with
         `signoz.derived.` and must not belong to an existing metric or definition.
-        A filter the translator cannot express, or labels above `maxCombinations`
-        over the last hour, are refused.
+        A filter or value that does not compile against the signal's fields is refused.
       operationId: CreateDerivedMetric
       requestBody:
         content:
@@ -23092,12 +23064,13 @@ paths:
                   aggregation:
                     kind: count
                     spec: {}
-                  filter:
-                    expression: service.name = 'payments' AND severity_text = 'ERROR'
-                      AND body CONTAINS 'payment failed'
+                  filter: resource['service.name'] = 'payments' AND severity_text
+                    = 'ERROR' AND lower(body) CONTAINS 'payment failed'
                   labels:
-                  - reason
-                  - provider
+                    attributes:
+                    - reason
+                    - provider
+                    resource: []
                   name: signoz.derived.payments.failures
                   signal: logs
               histogram:
@@ -23109,14 +23082,16 @@ paths:
                   aggregation:
                     kind: histogram
                     spec:
-                      attribute: duration_nano
+                      value: duration_nano
                   description: Duration of checkout server spans, split by route and
                     status code
-                  filter:
-                    expression: service.name = 'checkout' AND kind_string = 'Server'
+                  filter: resource['service.name'] = 'checkout' AND kind_string =
+                    'Server'
                   labels:
-                  - http.route
-                  - http.status_code
+                    attributes:
+                    - http.route
+                    - http.status_code
+                    resource: []
                   name: signoz.derived.checkout.request.duration
                   signal: traces
                   unit: ns
@@ -23328,90 +23303,6 @@ paths:
       - tokenizer:
         - derived-metric:read
       summary: Get derived metric by ID
-      tags:
-      - derivedmetrics
-      x-signoz-stability: development
-  /api/v2/derived_metrics/preview:
-    post:
-      deprecated: false
-      description: 'Counts the label combinations among the spans or log records the
-        filter matched over the last hour: the number create compares with `maxCombinations`.
-        Labels resolve as they do on create.'
-      operationId: PreviewDerivedMetric
-      requestBody:
-        content:
-          application/json:
-            examples:
-              traces:
-                description: Counts the route and status code combinations among checkout
-                  server spans over the last hour.
-                summary: Routes and status codes of checkout server spans
-                value:
-                  filter:
-                    expression: service.name = 'checkout' AND kind_string = 'Server'
-                  labels:
-                  - http.route
-                  - http.status_code
-                  signal: traces
-            schema:
-              $ref: '#/components/schemas/DerivedmetrictypesPostablePreview'
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                properties:
-                  data:
-                    $ref: '#/components/schemas/DerivedmetrictypesGettablePreview'
-                  status:
-                    type: string
-                required:
-                - status
-                - data
-                type: object
-          description: OK
-        "400":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Bad Request
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "451":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unavailable For Legal Reasons
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-        "501":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Implemented
-      security:
-      - api_key:
-        - derived-metric:create
-      - tokenizer:
-        - derived-metric:create
-      summary: Preview derived metric label combinations
       tags:
       - derivedmetrics
       x-signoz-stability: development
