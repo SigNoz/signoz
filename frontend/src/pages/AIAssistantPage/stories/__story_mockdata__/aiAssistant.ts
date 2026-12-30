@@ -40,6 +40,10 @@ export const NEW_THREAD_ID = 'thread-new';
 
 export const THREAD_TITLE = 'Checkout p99 regression after 14:00';
 
+/** The unsent message the draft plays leave in the composer. */
+export const DRAFT =
+	'Would a client-side limiter in front of payment.authorize';
+
 /** The dashboard the page pill names. Not one the picker offers, so picker plays never find it instead. */
 export const PAGE_DASHBOARD = {
 	kind: 'dashboard',
@@ -88,6 +92,8 @@ export const AGENT_STATES = [
 	'idle',
 	'thinking',
 	'streaming',
+	'summarizing',
+	'summarizing-mid-reply',
 	'awaiting-approval',
 	'awaiting-clarification',
 ] as const;
@@ -702,8 +708,7 @@ export const chipsResponse = (): ChipsResponseDTO => ({
 /**
  * One SSE execution, delivered in a single body: msw answers a mocked `fetch`
  * with the whole stream at once, and the reader splits it back into events. The
- * text delta still animates word by word, so a send in a story looks like a
- * send in the app.
+ * reply finishes as it arrives, so its text shows at once instead of typing.
  */
 export const executionEvents = (): string =>
 	[
@@ -772,6 +777,7 @@ export const thinkingState = (): ConversationStreamState => ({
 	pendingApproval: null,
 	pendingClarification: null,
 	startedAt: Date.now(),
+	isSummarizing: false,
 	streamingContent: '',
 	streamingEvents: [],
 });
@@ -788,6 +794,7 @@ export const streamingState = (): ConversationStreamState => ({
 	pendingApproval: null,
 	pendingClarification: null,
 	startedAt: Date.now(),
+	isSummarizing: false,
 	streamingContent:
 		'The quota is per tenant rather than per endpoint, so every service shares the same 600 requests a minute.',
 	streamingEvents: [
@@ -826,6 +833,27 @@ export const streamingState = (): ConversationStreamState => ({
 		},
 	],
 });
+
+/** Earlier messages being summarized before the reply's first output. */
+export const summarizingState = (): ConversationStreamState => ({
+	...thinkingState(),
+	isSummarizing: true,
+});
+
+/** Earlier messages being summarized mid-answer, once the running step has finished. */
+export const summarizingMidReplyState = (): ConversationStreamState => {
+	const stream = streamingState();
+
+	return {
+		...stream,
+		isSummarizing: true,
+		streamingEvents: stream.streamingEvents.map((event) =>
+			event.kind === 'tool'
+				? { ...event, toolCall: { ...event.toolCall, done: true } }
+				: event,
+		),
+	};
+};
 
 /**
  * What each interactive block stores once the user has picked. The shape is

@@ -1,4 +1,3 @@
-import { lazy } from 'react';
 import Loadable from 'components/Loadable';
 import { RouteTabProps } from 'components/RouteTab/types';
 import ROUTES from 'constants/routes';
@@ -16,7 +15,6 @@ import {
 	User,
 	Users,
 } from '@signozhq/icons';
-import { lazyRetry } from 'utils/lazyWithRetries';
 
 const BillingContainer = Loadable(
 	() => import('container/BillingContainer/BillingContainer'),
@@ -39,9 +37,8 @@ const OrganizationSettings = Loadable(
 	() => import('container/OrganizationSettings'),
 );
 const RolesSettings = Loadable(() => import('container/RolesSettings'));
-// Loadable's prop type rejects the authz HOC's ComponentType<object>.
-const CreateEditRolePage = lazy(() =>
-	lazyRetry(() => import('container/RolesSettings/CreateEditRolePage')),
+const CreateEditRolePage = Loadable(
+	() => import('container/RolesSettings/CreateEditRolePage'),
 );
 const ViewRolePage = Loadable(
 	() => import('container/RolesSettings/ViewRolePage'),

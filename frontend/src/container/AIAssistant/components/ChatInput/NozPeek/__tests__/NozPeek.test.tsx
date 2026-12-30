@@ -47,7 +47,7 @@ describe('NozPeek', () => {
 		jest
 			.spyOn(window, 'matchMedia')
 			.mockImplementation((query: string): MediaQueryList => ({
-				matches: query === '(prefers-reduced-motion: reduce)',
+				matches: query === '(prefers-reduced-motion)',
 				media: query,
 				onchange: null,
 				addListener: jest.fn(),

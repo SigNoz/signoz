@@ -4,10 +4,11 @@
 // dslGrammar.ts; caret/stage detection in dslTokenizer.ts.
 import {
 	classifyField,
+	escapeLiteral,
 	findField,
 	LIST_OPERATORS,
-	literal,
 	OPERATOR_MATRIX,
+	unescapeLiteral,
 	VALUELESS_OPERATORS,
 } from './dslGrammar';
 import { type CaretContext, getCaretContext } from './dslTokenizer';
@@ -80,9 +81,9 @@ const operatorSuggestions = (
 		}));
 };
 
-// Strip a leading opening quote from a partially-typed value for matching.
+// Strip a leading opening quote from a partially-typed value and unescape it.
 const unquotePartial = (partial: string): string =>
-	partial.replace(/^['"]/, '');
+	unescapeLiteral(partial.replace(/^['"]/, ''));
 
 // A complete quoted literal (`'a'` or `"a"`, escapes allowed) — used to tell an
 // already-entered list value from the fragment the user is still typing.
@@ -205,7 +206,9 @@ const valueSuggestions = (
 			const label =
 				v === source.currentUserEmail && USER_KEYS.has(key) ? `${v} (me)` : v;
 			if (isList) {
-				const values = [...(list?.committed ?? []), v].map(literal).join(', ');
+				const values = [...(list?.committed ?? []), v]
+					.map(escapeLiteral)
+					.join(', ');
 				return {
 					label,
 					// Append inside the existing `[...]` (its `]` stays after the caret),
@@ -219,7 +222,7 @@ const valueSuggestions = (
 			return {
 				label,
 				// Trailing space so picking a value lands the caret in the connector slot.
-				insertText: `${literal(v)} `,
+				insertText: `${escapeLiteral(v)} `,
 				kind: 'value',
 			};
 		});
