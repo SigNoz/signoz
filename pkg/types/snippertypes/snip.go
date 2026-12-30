@@ -20,7 +20,6 @@ const MaxURLLength = 64 * 1024
 
 var (
 	ErrCodeSnipNotFound        = errors.MustNewCode("snip_not_found")
-	ErrCodeSnipAlreadyExists   = errors.MustNewCode("snip_already_exists")
 	ErrCodeSnipInvalidURL      = errors.MustNewCode("snip_invalid_url")
 	ErrCodeSnipInvalidSource   = errors.MustNewCode("snip_invalid_source")
 	ErrCodeSnipPayloadTooLarge = errors.MustNewCode("snip_payload_too_large")
