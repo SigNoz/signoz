@@ -102,7 +102,7 @@ def test_setup(
 
     response = requests.get(
         signoz.self.host_configs["8080"].get("/api/v3/users"),
-        params={"query": "email CONTAINS 'llm-pricing-'", "limit": 200},
+        params={"query": "email CONTAINS 'llm-pricing-'"},
         headers=headers,
         timeout=5,
     )
