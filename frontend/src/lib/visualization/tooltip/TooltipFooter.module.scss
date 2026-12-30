@@ -2,10 +2,9 @@
 .footer {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
 	gap: var(--spacing-3);
 	padding: var(--spacing-4) var(--spacing-6);
-	border-top: 1px solid var(--l2-border);
+	border-top: 1px solid var(--l3-border);
 	color: var(--l3-foreground);
 }
 

@@ -43,18 +43,17 @@ jest.mock('../PanelBody/PanelBody', () => ({
 		return null;
 	},
 }));
-jest.mock('../hooks/useDrilldown', () => ({
-	useDrilldown: (): unknown => ({
-		enableDrillDown: false,
-		contextMenuProps: {},
+jest.mock(
+	'pages/DashboardPage/DashboardContainer/Panels/interactions/usePanelInteractionHost',
+	() => ({
+		usePanelInteractionHost: (): unknown => ({
+			interactions: undefined,
+			menu: null,
+		}),
 	}),
-}));
+);
 jest.mock('../hooks/usePanelInteractions', () => ({
 	usePanelInteractions: (): unknown => ({ dashboardPreference: undefined }),
-}));
-jest.mock('periscope/components/ContextMenu', () => ({
-	__esModule: true,
-	default: (): null => null,
 }));
 
 const PANEL: DashboardtypesPanelDTO = {

@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { type ReactNode, useCallback, useMemo } from 'react';
 import type { DashboardtypesPieChartPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import Pie from 'lib/visualization/charts/Pie/Pie';
 import type { PieSlice } from 'lib/visualization/charts/types';
@@ -13,7 +13,7 @@ import {
 	resolveDecimalPrecision,
 	resolveLegendPosition,
 } from '../../utils/chartAppearance/resolvers';
-import { enrichPieClick } from '../../utils/drilldown/enrichPieClick';
+import { resolveInteractionContext } from '../../interactions/resolveContext';
 import { getBuilderQueries } from '../../utils/getBuilderQueries';
 import { getPanelTimeRange } from '../../utils/getPanelTimeRange';
 
@@ -25,8 +25,7 @@ function PiePanelRenderer({
 	data,
 	isFetching,
 	refetch,
-	onClick,
-	enableDrillDown,
+	interactions,
 }: PanelRendererProps<'signoz/PieChartPanel'>): JSX.Element {
 	const isDarkMode = useIsDarkMode();
 
@@ -70,22 +69,39 @@ function PiePanelRenderer({
 		[spec.legend?.position],
 	);
 
-	const handleSliceClick = useCallback(
-		(slice: PieSlice, coordinates: { x: number; y: number }): void => {
-			if (!onClick) {
-				return;
-			}
-			const payload = enrichPieClick({
-				slice,
+	const resolveSliceContext = useCallback(
+		(slice: PieSlice) =>
+			resolveInteractionContext({
+				panelId,
+				queryName: slice.queryName,
 				builderQueries,
-				coordinates,
+				labels: slice.labels,
 				timeRange: getPanelTimeRange(data.requestPayload),
-			});
-			if (payload) {
-				onClick(payload);
+				label: slice.label,
+				color: slice.color,
+			}),
+		[panelId, builderQueries, data.requestPayload],
+	);
+
+	// A slice click docks the actions under the pinned tooltip; a member picked out of
+	// Other, from that tooltip's rows, opens them in a menu instead.
+	const tooltipActions = useMemo(
+		() =>
+			interactions &&
+			((slice: PieSlice, dismiss: () => void): ReactNode => {
+				const context = resolveSliceContext(slice);
+				return context && interactions.renderActions(context, dismiss);
+			}),
+		[interactions, resolveSliceContext],
+	);
+	const handleMemberClick = useCallback(
+		(slice: PieSlice, coordinates: { x: number; y: number }): void => {
+			const context = resolveSliceContext(slice);
+			if (context) {
+				interactions?.openMenu(context, coordinates);
 			}
 		},
-		[onClick, builderQueries, data.requestPayload],
+		[interactions, resolveSliceContext],
 	);
 
 	return (
@@ -100,7 +116,8 @@ function PiePanelRenderer({
 					isDarkMode={isDarkMode}
 					position={legendPosition}
 					id={panelId}
-					onSliceClick={enableDrillDown ? handleSliceClick : undefined}
+					onSliceClick={interactions ? handleMemberClick : undefined}
+					tooltipActions={tooltipActions}
 					data-testid="pie-chart"
 				/>
 			)}

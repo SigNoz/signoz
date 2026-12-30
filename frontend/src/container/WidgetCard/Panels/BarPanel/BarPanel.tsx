@@ -63,6 +63,7 @@ function BarPanel(props: PanelWrapperProps): JSX.Element {
 		popoverPosition,
 		onClose,
 		menuItemsConfig,
+		hasActions,
 		clickHandlerWithContextMenu,
 	} = usePanelContextMenu({
 		widget,
@@ -147,7 +148,6 @@ function BarPanel(props: PanelWrapperProps): JSX.Element {
 					legendConfig={{
 						position: widget?.legendPosition ?? LegendPosition.BOTTOM,
 					}}
-					canPinTooltip
 					plotRef={onPlotRef}
 					onDestroy={onPlotDestroy}
 					data={chartData as uPlot.AlignedData}
@@ -160,7 +160,7 @@ function BarPanel(props: PanelWrapperProps): JSX.Element {
 					timezone={timezone}
 					syncMode={syncMode}
 					syncFilterMode={SyncTooltipFilterMode.Filtered}
-					tooltipHint={DRILLDOWN_HINT}
+					tooltipHint={hasActions ? DRILLDOWN_HINT : undefined}
 				>
 					<ContextMenu
 						coordinates={coordinates}

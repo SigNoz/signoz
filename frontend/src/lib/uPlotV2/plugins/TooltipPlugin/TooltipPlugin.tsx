@@ -20,21 +20,13 @@ import { createInteractionPlugin } from '../../interaction/plugin';
 import { createInteractionStore } from '../../interaction/store';
 import {
 	DashboardCursorSync,
+	HitKind,
 	type HitResolver,
+	type SeriesHit,
 	SyncTooltipFilterMode,
 } from '../../interaction/types';
-import {
-	DEFAULT_PIN_TOOLTIP_KEY,
-	type TooltipLayout,
-	type TooltipPluginProps,
-	type TooltipSide,
-} from './types';
-import {
-	buildClickData,
-	isEditableTarget,
-	isWindowShowingPlot,
-	placeTooltip,
-} from './utils';
+import type { TooltipLayout, TooltipPluginProps, TooltipSide } from './types';
+import { buildClickData, isWindowShowingPlot, placeTooltip } from './utils';
 
 import Styles from './TooltipPlugin.module.scss';
 
@@ -44,15 +36,11 @@ export default function TooltipPlugin({
 	config,
 	render,
 	maxWidth = 450,
-	maxHeight = 600,
 	syncMode = DashboardCursorSync.None,
 	syncKey = '_tooltip_sync_global_',
 	syncMetadata,
-	pinnedTooltipElement,
 	canPinTooltip = false,
-	pinKey = DEFAULT_PIN_TOOLTIP_KEY,
 	onClick,
-	shouldPinOnClick,
 	onPinChange,
 	portalRoot: portalRootProp,
 }: TooltipPluginProps): JSX.Element | null {
@@ -67,14 +55,9 @@ export default function TooltipPlugin({
 		verticalOffset: 0,
 	});
 	// Read at event time, so the plugin never sees a stale callback.
-	const propsRef = useRef({
-		onClick,
-		shouldPinOnClick,
-		onPinChange,
-		syncMetadata,
-	});
-	propsRef.current = { onClick, shouldPinOnClick, onPinChange, syncMetadata };
-	const hasClickHandler = onClick != null || shouldPinOnClick != null;
+	const propsRef = useRef({ onClick, onPinChange, syncMetadata });
+	propsRef.current = { onClick, onPinChange, syncMetadata };
+	const hasClickHandler = onClick != null || canPinTooltip;
 
 	const [portalRoot, setPortalRoot] = useState<HTMLElement>(
 		portalRootProp ??
@@ -189,6 +172,28 @@ export default function TooltipPlugin({
 		}
 	}, [store, config]);
 
+	// A pinned tooltip re-pins on the picked series, so the chart highlight and
+	// the docked actions follow it.
+	const selectSeries = useCallback(
+		(seriesIndex: number): void => {
+			const state = store.getState();
+			if (!state.pinned || !state.plot) {
+				return;
+			}
+			const hit: SeriesHit = {
+				kind: HitKind.Series,
+				key: `series:${seriesIndex}`,
+				data: { seriesIndex },
+			};
+			store.setState({
+				pinned: { cursor: state.pinned.cursor, hit, seriesIndex },
+				focus: { seriesIndex },
+			});
+			state.plot.setSeries(seriesIndex, { focus: true });
+		},
+		[store],
+	);
+
 	// uPlot stops moving its cursor while locked, so the crosshair stays put.
 	useEffect((): void => {
 		if (plot) {
@@ -221,39 +226,16 @@ export default function TooltipPlugin({
 		if (!canPinTooltip) {
 			return undefined;
 		}
-		// Escape only releases; the pin key toggles. Other keys never dismiss.
 		const onKeyDown = (event: KeyboardEvent): void => {
-			if (isEditableTarget(event.target)) {
-				return;
-			}
-			const state = store.getState();
-			if (event.key === 'Escape') {
-				if (state.pinned) {
-					dismiss();
-				}
-				return;
-			}
-			if (event.key.toLowerCase() !== pinKey.toLowerCase()) {
-				return;
-			}
-			if (state.pinned) {
+			if (event.key === 'Escape' && store.getState().pinned) {
 				dismiss();
-				return;
-			}
-			const { cursor } = state;
-			// A crosshair-synced chart has a hit but shows no tooltip to pin.
-			const showing =
-				!cursor?.viaSync ||
-				(syncMode === DashboardCursorSync.Tooltip && state.sync?.show === true);
-			if (state.hit && cursor && cursor.left >= 0 && cursor.top >= 0 && showing) {
-				pin();
 			}
 		};
 		document.addEventListener('keydown', onKeyDown, true);
 		return (): void => {
 			document.removeEventListener('keydown', onKeyDown, true);
 		};
-	}, [canPinTooltip, pinKey, syncMode, store, dismiss, pin]);
+	}, [canPinTooltip, store, dismiss]);
 
 	useEffect((): (() => void) | undefined => {
 		if (!plot || !hasClickHandler) {
@@ -264,18 +246,13 @@ export default function TooltipPlugin({
 			if (event.target !== plot.over || !state.hit || !state.cursor) {
 				return;
 			}
-			const clickData = buildClickData(
-				plot,
-				state.cursor,
-				state.focus.seriesIndex,
-				state.hit,
-			);
-			const current = propsRef.current;
-			if (canPinTooltip && current.shouldPinOnClick?.(clickData)) {
+			if (canPinTooltip) {
 				pin();
 				return;
 			}
-			current.onClick?.(clickData);
+			propsRef.current.onClick?.(
+				buildClickData(plot, state.cursor, state.focus.seriesIndex, state.hit),
+			);
 		};
 		plot.over.addEventListener('click', onOverClick);
 		return (): void => {
@@ -403,21 +380,19 @@ export default function TooltipPlugin({
 	let body: ReactNode =
 		lastBodyRef.current?.plot === plot ? lastBodyRef.current?.body : null;
 	if (hasContent && plot && hit) {
-		body =
-			isPinned && pinnedTooltipElement != null && pinnedClickData != null
-				? pinnedTooltipElement(pinnedClickData)
-				: render({
-						uPlotInstance: plot,
-						dataIndexes: view.idxs,
-						seriesIndex: view.focusIndex,
-						isPinned,
-						dismiss,
-						viaSync: view.viaSync,
-						syncedSeriesIndexes: view.viaSync ? view.matchedSeries : null,
-						syncFilterMode:
-							syncMetadata?.filterMode ?? SyncTooltipFilterMode.Filtered,
-						hit,
-					});
+		body = render({
+			uPlotInstance: plot,
+			dataIndexes: view.idxs,
+			seriesIndex: view.focusIndex,
+			isPinned,
+			pinnedClick: pinnedClickData ?? undefined,
+			selectSeries: isPinned ? selectSeries : undefined,
+			dismiss,
+			viaSync: view.viaSync,
+			syncedSeriesIndexes: view.viaSync ? view.matchedSeries : null,
+			syncFilterMode: syncMetadata?.filterMode ?? SyncTooltipFilterMode.Filtered,
+			hit,
+		});
 		lastBodyRef.current = { plot, body };
 	}
 
@@ -433,7 +408,6 @@ export default function TooltipPlugin({
 			})}
 			style={{
 				maxWidth: `${maxWidth}px`,
-				maxHeight: `${maxHeight}px`,
 			}}
 			aria-live="polite"
 			aria-atomic="true"

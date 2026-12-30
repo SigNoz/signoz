@@ -154,15 +154,6 @@ export function isWindowShowingPlot(plot: uPlot): boolean {
 	);
 }
 
-/** Typing in a field inside the tooltip must not trigger its shortcuts. */
-export function isEditableTarget(target: EventTarget | null): boolean {
-	return (
-		target instanceof HTMLElement &&
-		(target.isContentEditable ||
-			target.closest('input, textarea, select, [contenteditable="true"]') != null)
-	);
-}
-
 function resolveStroke(plot: uPlot, seriesIndex: number): string {
 	const { stroke } = plot.series[seriesIndex];
 	const resolved =

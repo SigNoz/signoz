@@ -5,10 +5,7 @@ import {
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/baseConfigBuilder';
 import { resolveSeriesLabelV5 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/resolveSeriesLabel';
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
-import {
-	getPartialTimestamps,
-	toClickPluginPayload,
-} from 'pages/DashboardPage/DashboardContainer/queryV5/uplotData';
+import { getPartialTimestamps } from 'pages/DashboardPage/DashboardContainer/queryV5/uplotData';
 import getLabelName from 'lib/getLabelName';
 import { DrawStyle } from 'lib/uPlotV2/config/types';
 import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
@@ -33,7 +30,6 @@ export function buildBarChartConfig({
 	timezone,
 	panelMode,
 	onDragSelect,
-	onClick,
 	minTimeScale,
 	maxTimeScale,
 }: BuildBarChartConfigArgs): UPlotConfigBuilder {
@@ -49,11 +45,9 @@ export function buildBarChartConfig({
 		formatting: spec.formatting,
 		thresholds: spec.thresholds,
 		stepIntervals,
-		clickPayload: toClickPluginPayload(series),
 		minTimeScale,
 		maxTimeScale,
 		onDragSelect,
-		onClick,
 	});
 
 	addSeries({

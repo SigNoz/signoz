@@ -1,11 +1,18 @@
 @use '../../../styles/scrollbar' as *;
 
-// A translucent level-3 surface over a blur, on the tokens.
-.container {
+// The tooltip and, once pinned, its actions as a second panel a step below it.
+.root {
 	display: flex;
 	flex-direction: column;
+	gap: var(--spacing-2);
 	min-width: 220px;
-	background: var(--l3-background-30);
+}
+
+// A translucent level-3 surface over a blur, on the tokens.
+.surface {
+	display: flex;
+	flex-direction: column;
+	background: var(--l3-background-60);
 	backdrop-filter: blur(80px);
 	-webkit-backdrop-filter: blur(80px);
 	border: 1px solid var(--l2-border);
@@ -15,6 +22,10 @@
 	overflow: hidden;
 }
 
+.container {
+	min-width: 0;
+}
+
 // The strip on top: the time window, or a card's title.
 .strip {
 	display: flex;
@@ -22,7 +33,7 @@
 	gap: var(--spacing-2);
 	min-height: 34px;
 	padding: var(--spacing-4) var(--spacing-6);
-	border-bottom: 1px solid var(--l2-border);
+	border-bottom: 1px solid var(--l3-border);
 	box-sizing: border-box;
 }
 
@@ -64,7 +75,7 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--spacing-4);
-	border-bottom: 1px solid var(--l2-border);
+	border-bottom: 1px solid var(--l3-border);
 	white-space: nowrap;
 }
 
@@ -94,7 +105,7 @@
 .searchInner {
 	min-height: 0;
 	overflow: hidden;
-	border-bottom: 1px solid var(--l2-border);
+	border-bottom: 1px solid var(--l3-border);
 	padding: var(--spacing-2) var(--spacing-4);
 }
 
@@ -105,16 +116,18 @@
 	}
 }
 
-// About seven and a half rows while hovering; once pinned, taller and scrolling.
+@keyframes unfold-rows {
+	from {
+		grid-template-rows: 0fr;
+	}
+}
+
+// About seven and a half rows, scrolling, so a longer list shows as one while
+// hovering; pinned, the same height holds, and the actions dock under it.
 .body {
 	display: flex;
 	flex-direction: column;
 	max-height: 234px;
-	overflow: hidden;
-}
-
-.bodyPinned {
-	max-height: 350px;
 	overflow-y: auto;
 	overscroll-behavior: contain;
 
@@ -157,6 +170,16 @@
 	}
 }
 
+// A list that opens the body starts where the hovered row would, so pinning, which
+// marks that row in place, does not shift the rows down.
+.body > .section:first-child > .rows:first-child,
+.body
+	> .section:first-child
+	> .virtualRows:first-child
+	:global(div[data-viewport-type='element']) {
+	padding-top: var(--spacing-2);
+}
+
 .virtualRows {
 	width: 100%;
 
@@ -181,6 +204,8 @@
 	border-radius: var(--radius-2);
 	background: none;
 	color: inherit;
+	font: inherit;
+	text-align: start;
 	cursor: pointer;
 
 	&:hover {
@@ -236,6 +261,9 @@
 
 .rowLabel {
 	min-width: 0;
+	font-size: var(--label-base-500-font-size);
+	// Odd, like the 13px value beside it: an even height rounds the text half a pixel down.
+	line-height: 19px;
 	// Not `anywhere`, which lets a wide value squeeze the label into a mid-word break.
 	overflow-wrap: break-word;
 	display: -webkit-box;
@@ -248,6 +276,20 @@
 	min-width: 34px;
 }
 
+// Unfolds under the tooltip as the pin lands, the way the docked search does. Only
+// the height moves: a fading surface would show the plot through its blur.
 .actions {
-	border-top: 1px solid var(--l2-border);
+	display: grid;
+	grid-template-rows: 1fr;
+	min-width: 0;
+	animation: unfold-rows 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+
+.actionsInner {
+	min-height: 0;
+	overflow: hidden;
 }

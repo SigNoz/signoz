@@ -66,11 +66,11 @@ export default function Distribution({
 	customColors,
 	percentiles = NO_PERCENTILES,
 	onBarClick,
+	tooltipActions,
 	showLegend = true,
 	legendPosition = LegendPosition.BOTTOM,
 	showTooltip = true,
 	canPinTooltip = false,
-	pinKey,
 	tooltipHint,
 	tooltipPortalRoot,
 	layoutChildren,
@@ -228,36 +228,44 @@ export default function Distribution({
 
 	const {
 		onClick: handleClick,
-		shouldPinOnClick,
+		resolveClick,
 		onOtherMemberClick,
 	} = useDistributionBarClick({ drawn, series, colors, onBarClick });
 
 	const renderTooltip = useCallback(
-		(args: TooltipRenderArgs): React.ReactNode => (
-			<DistributionTooltip
-				hit={args.hit}
-				isPinned={args.isPinned}
-				dismiss={args.dismiss}
-				xAxis={xAxis}
-				labels={drawn.labels}
-				colors={drawn.colors}
-				counts={drawn.counts}
-				otherMembers={otherMembers}
-				onOtherMemberClick={onOtherMemberClick}
-				formatBound={formatBound}
-				canPin={canPinTooltip}
-				pinKey={pinKey}
-				hint={tooltipHint}
-			/>
-		),
+		(args: TooltipRenderArgs): React.ReactNode => {
+			const pinned = args.pinnedClick && resolveClick(args.pinnedClick);
+			return (
+				<DistributionTooltip
+					hit={args.hit}
+					isPinned={args.isPinned}
+					dismiss={args.dismiss}
+					actions={
+						pinned && tooltipActions
+							? tooltipActions(pinned, args.dismiss)
+							: undefined
+					}
+					xAxis={xAxis}
+					labels={drawn.labels}
+					colors={drawn.colors}
+					counts={drawn.counts}
+					otherMembers={otherMembers}
+					onOtherMemberClick={onOtherMemberClick}
+					formatBound={formatBound}
+					canPin={canPinTooltip}
+					hint={tooltipHint}
+				/>
+			);
+		},
 		[
+			resolveClick,
+			tooltipActions,
 			xAxis,
 			drawn,
 			otherMembers,
 			onOtherMemberClick,
 			formatBound,
 			canPinTooltip,
-			pinKey,
 			tooltipHint,
 		],
 	);
@@ -312,7 +320,6 @@ export default function Distribution({
 			decimalPrecision={decimalPrecision}
 			customTooltip={renderTooltip}
 			onClick={handleClick}
-			shouldPinOnClick={shouldPinOnClick}
 			contentFooter={
 				drawn.otherSourceIndexes.length > 0 && (
 					<Typography

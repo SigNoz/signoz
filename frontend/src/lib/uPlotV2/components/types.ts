@@ -5,6 +5,7 @@ import { UPlotConfigBuilder } from '../config/UPlotConfigBuilder';
 import { LegendItem } from '../config/types';
 import type { Hit } from '../interaction/types';
 import { SyncTooltipFilterMode } from '../interaction/types';
+import type { ChartClickData } from '../plugins/TooltipPlugin/types';
 
 /**
  * Props for the Plot component
@@ -59,6 +60,10 @@ export interface TooltipRenderArgs {
 	dataIndexes: Array<number | null>;
 	seriesIndex: number | null;
 	isPinned: boolean;
+	/** The click the pin froze, for a host that acts on it; absent while hovering. */
+	pinnedClick?: ChartClickData;
+	/** Moves a pinned tooltip to another series: the focus, the pinned hit and the click follow. */
+	selectSeries?: (seriesIndex: number) => void;
 	dismiss: () => void;
 	viaSync: boolean;
 	/** In Tooltip sync mode, identifies receiver series that match the source's

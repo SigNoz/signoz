@@ -40,14 +40,19 @@ function createConfig(): {
 				data: [
 					[AT_SECONDS, AT_SECONDS + 60],
 					[412.5, 380],
+					[95, 120],
 				],
-				series: [{}, { label: 'checkout', show: true }],
+				series: [
+					{},
+					{ label: 'checkout', show: true },
+					{ label: 'cart', show: true },
+				],
 				cursor: {
 					event: new MouseEvent('mousemove'),
 					left: 10,
 					top: 10,
 					idx: 0,
-					idxs: [0, 0],
+					idxs: [0, 0, 0],
 				},
 				posToVal: (): number => AT_SECONDS,
 				setCursor: jest.fn(),
@@ -69,6 +74,7 @@ function createConfig(): {
 function renderPinnablePlot(): {
 	onPinChange: jest.MockedFunction<(clickData: ChartClickData | null) => void>;
 	pin: () => void;
+	plot: uPlot;
 	rebuild: (options?: { isHovered: boolean }) => void;
 	unmount: () => void;
 } {
@@ -79,9 +85,18 @@ function renderPinnablePlot(): {
 		<PlotContextProvider>
 			<TooltipPlugin
 				config={config}
-				render={(): JSX.Element => <div data-testid="tooltip-body" />}
+				render={({ selectSeries }): JSX.Element => (
+					<div data-testid="tooltip-body">
+						{selectSeries && (
+							<button
+								type="button"
+								data-testid="pick-cart"
+								onClick={(): void => selectSeries(2)}
+							/>
+						)}
+					</div>
+				)}
 				canPinTooltip
-				shouldPinOnClick={(): boolean => true}
 				onPinChange={onPinChange}
 			/>
 		</PlotContextProvider>
@@ -92,6 +107,7 @@ function renderPinnablePlot(): {
 
 	return {
 		onPinChange,
+		plot,
 		pin: (): void => {
 			act(() => {
 				plot.over.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -124,6 +140,29 @@ describe('TooltipPlugin — pin change', () => {
 
 		await user.keyboard('{Escape}');
 		await waitFor(() => expect(onPinChange).toHaveBeenLastCalledWith(null));
+	});
+
+	it('moves the pin to a series picked from the pinned tooltip', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const { onPinChange, pin, plot } = renderPinnablePlot();
+		expect(screen.queryByTestId('pick-cart')).not.toBeInTheDocument();
+		pin();
+
+		await user.click(await screen.findByTestId('pick-cart'));
+
+		expect(plot.setSeries).toHaveBeenLastCalledWith(2, { focus: true });
+		await waitFor(() =>
+			expect(onPinChange).toHaveBeenLastCalledWith(
+				expect.objectContaining({
+					clickedDataTimestamp: AT_SECONDS,
+					focusedSeries: expect.objectContaining({ seriesIndex: 2, value: 95 }),
+				}),
+			),
+		);
+		expect(screen.getByTestId('tooltip-plugin-container')).toHaveAttribute(
+			'data-pinned',
+			'true',
+		);
 	});
 
 	it('reports null when the chart unmounts while pinned', async () => {

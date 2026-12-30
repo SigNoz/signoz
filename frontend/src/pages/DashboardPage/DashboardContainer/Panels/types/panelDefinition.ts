@@ -52,7 +52,7 @@ export interface PanelActionCapabilities {
 	search: boolean;
 	/**
 	 * Kind supports click-to-drilldown (context menu + View/Breakout). V1 parity: charts + scalar
-	 * Pie/Value/Table; Histogram/List opt out. AND-ed with "has a builder query" in `useDrilldown`.
+	 * Pie/Value/Table; Histogram/List opt out. AND-ed with "has a builder query" in `usePanelInteractionHost`.
 	 */
 	drilldown: boolean;
 }

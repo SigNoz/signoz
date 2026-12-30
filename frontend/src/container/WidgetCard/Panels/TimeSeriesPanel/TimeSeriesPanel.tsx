@@ -61,6 +61,7 @@ function TimeSeriesPanel(props: PanelWrapperProps): JSX.Element {
 		popoverPosition,
 		onClose,
 		menuItemsConfig,
+		hasActions,
 		clickHandlerWithContextMenu,
 	} = usePanelContextMenu({
 		widget,
@@ -131,7 +132,6 @@ function TimeSeriesPanel(props: PanelWrapperProps): JSX.Element {
 					legendConfig={{
 						position: widget?.legendPosition ?? LegendPosition.BOTTOM,
 					}}
-					canPinTooltip
 					timezone={timezone}
 					yAxisUnit={widget.yAxisUnit}
 					decimalPrecision={widget.decimalPrecision}
@@ -142,7 +142,7 @@ function TimeSeriesPanel(props: PanelWrapperProps): JSX.Element {
 					syncMode={syncMode}
 					syncFilterMode={SyncTooltipFilterMode.Filtered}
 					layoutChildren={layoutChildren}
-					tooltipHint={DRILLDOWN_HINT}
+					tooltipHint={hasActions ? DRILLDOWN_HINT : undefined}
 				>
 					<ContextMenu
 						coordinates={coordinates}

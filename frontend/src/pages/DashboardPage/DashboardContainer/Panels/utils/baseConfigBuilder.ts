@@ -4,13 +4,9 @@ import type {
 } from 'api/generated/services/sigNoz.schemas';
 import { Timezone } from 'components/CustomTimePicker/timezoneUtils';
 import { PanelMode } from 'lib/visualization/panels/types';
-import onClickPlugin, {
-	OnClickPluginOpts,
-} from 'lib/uPlotLib/plugins/onClickPlugin';
 import { DistributionType } from 'lib/uPlotV2/config/types';
 import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import { ThresholdsDrawHookOptions } from 'lib/uPlotV2/hooks/types';
-import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 import uPlot from 'uplot';
 
 import {
@@ -47,8 +43,6 @@ export interface BuildBaseConfigArgs {
 
 	/** Per-query step intervals from the response exec stats. */
 	stepIntervals?: Record<string, number>;
-	/** Payload for the shared click plugin; omitted by panels without click interactions. */
-	clickPayload?: MetricRangePayloadProps;
 
 	/** Time-range clamps for the X scale (typically from `getTimeRange(apiResponse)`). */
 	minTimeScale?: number;
@@ -56,7 +50,6 @@ export interface BuildBaseConfigArgs {
 
 	/** Optional — histogram and other non-time panels omit drag-to-zoom. */
 	onDragSelect?: (start: number, end: number) => void;
-	onClick?: OnClickPluginOpts['onClick'];
 }
 
 /** What a kind's build args pass straight through; the rest is derived from its spec. */
@@ -68,12 +61,12 @@ export type PanelChromeArgs = Pick<
 export type TimeAxisChromeArgs = PanelChromeArgs &
 	Pick<
 		BuildBaseConfigArgs,
-		'stepIntervals' | 'minTimeScale' | 'maxTimeScale' | 'onDragSelect' | 'onClick'
+		'stepIntervals' | 'minTimeScale' | 'maxTimeScale' | 'onDragSelect'
 	>;
 
 /**
  * Builds the panel-agnostic scaffolding of a uPlot chart (scales, thresholds,
- * axes, drag-to-zoom, click plugin). Callers then `addSeries`/`addPlugin` on the
+ * axes, drag-to-zoom). Callers then `addSeries`/`addPlugin` on the
  * returned builder for their own rendering.
  */
 export function buildBaseConfig({
@@ -88,11 +81,9 @@ export function buildBaseConfig({
 	formatting,
 	thresholds,
 	stepIntervals,
-	clickPayload,
 	minTimeScale,
 	maxTimeScale,
 	onDragSelect,
-	onClick,
 }: BuildBaseConfigArgs): UPlotConfigBuilder {
 	const yAxisUnit = formatting?.unit;
 
@@ -137,10 +128,6 @@ export function buildBaseConfig({
 			? DistributionType.Logarithmic
 			: DistributionType.Linear,
 	});
-
-	if (typeof onClick === 'function') {
-		builder.addPlugin(onClickPlugin({ onClick, apiResponse: clickPayload }));
-	}
 
 	builder.addAxis({
 		scaleKey: 'x',

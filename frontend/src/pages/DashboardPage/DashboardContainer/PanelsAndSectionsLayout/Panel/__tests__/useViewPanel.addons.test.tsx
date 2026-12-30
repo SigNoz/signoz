@@ -109,18 +109,16 @@ jest.mock(
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired',
 );
-jest.mock('../hooks/useDrilldown', () => ({
-	useDrilldown: (): unknown => ({
-		enableDrillDown: false,
-		onPanelClick: jest.fn(),
-		contextMenuProps: {
-			coordinates: null,
-			popoverPosition: null,
-			items: null,
-			onClose: jest.fn(),
-		},
+
+jest.mock(
+	'pages/DashboardPage/DashboardContainer/Panels/interactions/usePanelInteractionHost',
+	() => ({
+		usePanelInteractionHost: (): unknown => ({
+			interactions: undefined,
+			menu: null,
+		}),
 	}),
-}));
+);
 
 jest.mock('../hooks/usePanelInteractions', () => ({
 	usePanelInteractions: (): unknown => ({

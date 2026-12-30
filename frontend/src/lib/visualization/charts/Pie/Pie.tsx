@@ -39,6 +39,7 @@ export default function Pie({
 	position = LegendPosition.BOTTOM,
 	id,
 	onSliceClick,
+	tooltipActions,
 	'data-testid': testId,
 }: PieChartProps): JSX.Element {
 	const labels = useMemo(() => data.map((slice) => slice.label), [data]);
@@ -138,6 +139,7 @@ export default function Pie({
 		tooltipLeft,
 		tooltipData,
 		isPinned,
+		pinnedSlice,
 		unpin,
 		handleSliceHover,
 		handleSliceLeave,
@@ -149,6 +151,7 @@ export default function Pie({
 		formatValue,
 		setFocusedKey,
 		onSliceClick,
+		pinsOnClick: !!tooltipActions,
 	});
 
 	const labelColor = isDarkMode ? Color.BG_VANILLA_100 : Color.BG_INK_400;
@@ -266,9 +269,13 @@ export default function Pie({
 						<PieTooltipContent
 							data={tooltipData}
 							isPinned={isPinned}
-							canDrilldown={!!onSliceClick}
+							canDrilldown={!!onSliceClick || !!tooltipActions}
 							onMemberClick={handleMemberClick}
-							onUnpin={unpin}
+							actions={
+								pinnedSlice && !pinnedSlice.groupedMembers && tooltipActions
+									? tooltipActions(pinnedSlice, unpin)
+									: undefined
+							}
 						/>
 					</TooltipInPortal>
 				)}

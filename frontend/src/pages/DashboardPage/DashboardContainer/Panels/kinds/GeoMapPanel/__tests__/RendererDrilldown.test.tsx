@@ -3,7 +3,7 @@ import { PanelMode } from 'lib/visualization/panels/types';
 import type { PanelQueryData } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 import { render, screen } from 'tests/test-utils';
 
-import type { DrilldownClickPayload } from '../../../types/drilldown';
+import type { PanelInteractions } from '../../../interactions/types';
 import {
 	dataWith,
 	GeoMapPanelRenderer,
@@ -16,9 +16,9 @@ import {
 function renderWithDrilldown(
 	data: PanelQueryData,
 	groupBy: string[],
-): jest.MockedFunction<(payload: DrilldownClickPayload) => void> {
-	const onClick = jest.fn() as jest.MockedFunction<
-		(payload: DrilldownClickPayload) => void
+): jest.MockedFunction<PanelInteractions['openMenu']> {
+	const openMenu = jest.fn() as jest.MockedFunction<
+		PanelInteractions['openMenu']
 	>;
 	render(
 		<GeoMapPanelRenderer
@@ -50,11 +50,10 @@ function renderWithDrilldown(
 			isFetching={false}
 			error={null}
 			panelMode={PanelMode.DASHBOARD_VIEW}
-			enableDrillDown
-			onClick={onClick}
+			interactions={{ openMenu, renderActions: jest.fn() }}
 		/>,
 	);
-	return onClick;
+	return openMenu;
 }
 
 describe('GeoMapPanelRenderer drilldown', () => {
@@ -62,7 +61,7 @@ describe('GeoMapPanelRenderer drilldown', () => {
 	beforeEach(() => mapProps.mockClear());
 
 	it('drills down into the clicked location', async () => {
-		const onClick = renderWithDrilldown(
+		const openMenu = renderWithDrilldown(
 			dataWith(
 				['geo.country.iso_code'],
 				['A'],
@@ -83,22 +82,20 @@ describe('GeoMapPanelRenderer drilldown', () => {
 			clientY: 6,
 		});
 
-		expect(onClick).toHaveBeenCalledWith(
+		expect(openMenu).toHaveBeenCalledWith(
 			expect.objectContaining({
-				coordinates: { x: 5, y: 6 },
-				context: expect.objectContaining({
-					queryName: 'A',
-					label: 'DE',
-					filters: [
-						{ filterKey: 'geo.country.iso_code', filterValue: 'DE', operator: '=' },
-					],
-				}),
+				queryName: 'A',
+				label: 'DE',
+				filters: [
+					{ filterKey: 'geo.country.iso_code', filterValue: 'DE', operator: '=' },
+				],
 			}),
+			{ x: 5, y: 6 },
 		);
 	});
 
 	it('filters on group values exactly as the query returned them', async () => {
-		const onClick = renderWithDrilldown(
+		const openMenu = renderWithDrilldown(
 			dataWith(
 				['geo.country.iso_code', 'service.name'],
 				['A'],
@@ -111,14 +108,13 @@ describe('GeoMapPanelRenderer drilldown', () => {
 		const props = lastMapProps();
 		props.onSelect?.({ datum: props.data[0], clientX: 0, clientY: 0 });
 
-		expect(onClick).toHaveBeenCalledWith(
+		expect(openMenu).toHaveBeenCalledWith(
 			expect.objectContaining({
-				context: expect.objectContaining({
-					filters: expect.arrayContaining([
-						{ filterKey: 'service.name', filterValue: 'cart ', operator: '=' },
-					]),
-				}),
+				filters: expect.arrayContaining([
+					{ filterKey: 'service.name', filterValue: 'cart ', operator: '=' },
+				]),
 			}),
+			{ x: 0, y: 0 },
 		);
 	});
 

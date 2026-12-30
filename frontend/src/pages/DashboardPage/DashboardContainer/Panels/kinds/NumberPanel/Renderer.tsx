@@ -13,7 +13,7 @@ import PanelStyles from '../../panel.module.scss';
 import { PanelRendererProps } from '../../types/rendererProps';
 import { formatPanelValue } from '../../utils/formatPanelValue';
 import { resolveDecimalPrecision } from '../../utils/chartAppearance/resolvers';
-import { enrichNumberClick } from '../../utils/drilldown/enrichNumberClick';
+import { resolveInteractionContext } from '../../interactions/resolveContext';
 import { getBuilderQueries } from '../../utils/getBuilderQueries';
 import { getPanelTimeRange } from '../../utils/getPanelTimeRange';
 
@@ -22,12 +22,12 @@ import { mapNumberThresholds } from './utils';
 import ValueDisplay from './components/ValueDisplay/ValueDisplay';
 
 function NumberPanelRenderer({
+	panelId,
 	panel,
 	data,
 	isFetching,
 	refetch,
-	onClick,
-	enableDrillDown,
+	interactions,
 }: PanelRendererProps<'signoz/NumberPanel'>): JSX.Element {
 	const spec = useMemo<DashboardtypesNumberPanelSpecDTO>(
 		() => panel.spec.plugin.spec,
@@ -70,22 +70,23 @@ function NumberPanelRenderer({
 		[value, unit, decimalPrecision],
 	);
 
+	// The displayed value's column names the query, as `prepareNumberData` picks it.
 	const openDrilldown = useCallback(
 		(coordinates: { x: number; y: number }): void => {
-			if (!onClick) {
-				return;
-			}
-			const payload = enrichNumberClick({
-				tables,
+			const valueColumn = tables
+				.find((table) => table.rows.length > 0)
+				?.columns.find((column) => column.isValueColumn);
+			const context = resolveInteractionContext({
+				panelId,
+				queryName: valueColumn?.queryName ?? builderQueries[0]?.name,
 				builderQueries,
-				coordinates,
 				timeRange: getPanelTimeRange(data.requestPayload),
 			});
-			if (payload) {
-				onClick(payload);
+			if (context) {
+				interactions?.openMenu(context, coordinates);
 			}
 		},
-		[onClick, tables, data.requestPayload, builderQueries],
+		[interactions, panelId, tables, data.requestPayload, builderQueries],
 	);
 
 	const handleClick = useCallback(
@@ -109,7 +110,7 @@ function NumberPanelRenderer({
 	);
 
 	// The whole panel is the value, so the container itself is the drill-down target.
-	const isClickable = enableDrillDown && !!onClick && value !== null;
+	const isClickable = !!interactions && value !== null;
 
 	return (
 		<div

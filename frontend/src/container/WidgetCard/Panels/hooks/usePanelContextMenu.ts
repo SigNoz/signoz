@@ -35,6 +35,8 @@ export const usePanelContextMenu = ({
 		header?: string | React.ReactNode;
 		items?: React.ReactNode;
 	};
+	/** Whether a click opens the menu, for the tooltip's hint. */
+	hasActions: boolean;
 	clickHandlerWithContextMenu: (...args: any[]) => void;
 } => {
 	const {
@@ -47,7 +49,7 @@ export const usePanelContextMenu = ({
 		setSubMenu,
 	} = useCoordinates();
 
-	const { menuItemsConfig } = useGraphContextMenu({
+	const { menuItemsConfig, hasActions } = useGraphContextMenu({
 		widgetId: widget.id || '',
 		query: widget.query,
 		graphData: clickedData,
@@ -125,6 +127,7 @@ export const usePanelContextMenu = ({
 		popoverPosition,
 		onClose,
 		menuItemsConfig: enableDrillDown ? menuItemsConfig : {},
+		hasActions: enableDrillDown && hasActions,
 		clickHandlerWithContextMenu,
 	};
 };

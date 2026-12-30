@@ -17,7 +17,6 @@ import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5
 import {
 	getPartialTimestamps,
 	hasSingleVisiblePoint,
-	toClickPluginPayload,
 } from 'pages/DashboardPage/DashboardContainer/queryV5/uplotData';
 import getLabelName from 'lib/getLabelName';
 import {
@@ -53,7 +52,6 @@ export function buildAreaChartConfig({
 	timezone,
 	panelMode,
 	onDragSelect,
-	onClick,
 	minTimeScale,
 	maxTimeScale,
 }: BuildAreaChartConfigArgs): UPlotConfigBuilder {
@@ -69,11 +67,9 @@ export function buildAreaChartConfig({
 		formatting: spec.formatting,
 		thresholds: spec.thresholds,
 		stepIntervals,
-		clickPayload: toClickPluginPayload(series),
 		minTimeScale,
 		maxTimeScale,
 		onDragSelect,
-		onClick,
 	});
 
 	addSeries({

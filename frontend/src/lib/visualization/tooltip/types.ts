@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 /** One line of a tooltip: a marked series value, a plain label/value pair, or a muted detail. */
 export interface TooltipRow<D = never> {
 	id: string;
@@ -43,7 +45,7 @@ export interface TooltipSummary {
 }
 
 export interface TooltipFooterModel {
-	/** What a click does right now, such as "Click to drilldown". */
+	/** What a click does right now, such as "Click for more actions". */
 	hint?: string;
 }
 
@@ -55,4 +57,9 @@ export interface TooltipModel<D = never> {
 	active?: TooltipRow<D> | null;
 	sections: TooltipSection<D>[];
 	footer?: TooltipFooterModel;
+}
+
+/** Hands an item's colour to the stylesheet, which tints from it. */
+export interface SeriesColorStyle extends CSSProperties {
+	'--series-color'?: string;
 }

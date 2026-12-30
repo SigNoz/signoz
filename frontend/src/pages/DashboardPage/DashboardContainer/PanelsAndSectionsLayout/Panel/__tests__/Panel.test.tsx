@@ -38,13 +38,15 @@ jest.mock('../PanelActionsMenu/PanelActionsMenu', () => ({
 	__esModule: true,
 	default: (): JSX.Element => <div data-testid="panel-actions-menu" />,
 }));
-jest.mock('../hooks/useDrilldown', () => ({
-	useDrilldown: (): unknown => ({
-		onPanelClick: jest.fn(),
-		enableDrillDown: false,
-		contextMenuProps: {},
+jest.mock(
+	'pages/DashboardPage/DashboardContainer/Panels/interactions/usePanelInteractionHost',
+	() => ({
+		usePanelInteractionHost: (): unknown => ({
+			interactions: undefined,
+			menu: null,
+		}),
 	}),
-}));
+);
 jest.mock('../hooks/usePanelInteractions', () => ({
 	usePanelInteractions: (): unknown => ({
 		onDragSelect: jest.fn(),

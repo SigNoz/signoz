@@ -34,13 +34,13 @@
 	position: relative;
 	// Above the actions, so a narrow row's chip never covers the series colour.
 	z-index: 4;
-	width: 12px;
-	height: 12px;
+	width: 10px;
+	height: 10px;
 	padding: 0;
 	appearance: none;
 	border-width: 1.5px;
 	border-style: solid;
-	border-radius: var(--radius);
+	border-radius: calc(var(--radius-2) / 2);
 	cursor: pointer;
 	transition:
 		transform 200ms ease,

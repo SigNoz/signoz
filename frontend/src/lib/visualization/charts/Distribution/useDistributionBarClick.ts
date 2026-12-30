@@ -4,6 +4,7 @@ import type { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 
 import { resolveClickedGroup } from './topGroups';
 import {
+	type DistributionBarClick,
 	type DistributionBarHit,
 	DistributionHitKind,
 	type UseDistributionBarClickArgs,
@@ -30,25 +31,27 @@ export function useDistributionBarClick({
 	const onBarClickRef = useRef(onBarClick);
 	onBarClickRef.current = onBarClick;
 
-	const handleClick = useCallback(
-		(data: ChartClickData): void => {
+	const resolveClick = useCallback(
+		(data: ChartClickData): DistributionBarClick | null => {
 			const clicked = resolveClickedGroup(drawn, resolveDrawnIndex(data), series);
-			if (clicked) {
-				onBarClickRef.current?.({
+			return (
+				clicked && {
 					...clicked,
 					coordinates: { x: data.absoluteMouseX, y: data.absoluteMouseY },
-				});
-			}
+				}
+			);
 		},
 		[drawn, series],
 	);
 
-	const shouldPinOnClick = useCallback(
-		(data: ChartClickData): boolean => {
-			const drawnIndex = resolveDrawnIndex(data);
-			return drawnIndex !== null && drawn.sourceIndexes[drawnIndex] === null;
+	const handleClick = useCallback(
+		(data: ChartClickData): void => {
+			const clicked = resolveClick(data);
+			if (clicked) {
+				onBarClickRef.current?.(clicked);
+			}
 		},
-		[drawn],
+		[resolveClick],
 	);
 
 	const handleOtherMemberClick = useCallback(
@@ -64,8 +67,7 @@ export function useDistributionBarClick({
 
 	return {
 		onClick: onBarClick ? handleClick : undefined,
+		resolveClick,
 		onOtherMemberClick: onBarClick ? handleOtherMemberClick : undefined,
-		shouldPinOnClick:
-			drawn.otherSourceIndexes.length > 0 ? shouldPinOnClick : undefined,
 	};
 }

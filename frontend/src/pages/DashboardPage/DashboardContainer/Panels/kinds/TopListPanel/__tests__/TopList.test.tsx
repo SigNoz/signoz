@@ -218,7 +218,7 @@ describe('TopList', () => {
 		await hover(renderedRows()[0]);
 
 		const footer = await screen.findByTestId('chart-tooltip-footer');
-		expect(footer).toHaveTextContent('Click to drilldown');
+		expect(footer).toHaveTextContent('Click for more actions');
 		expect(footer).not.toHaveTextContent('to pin the tooltip');
 	});
 

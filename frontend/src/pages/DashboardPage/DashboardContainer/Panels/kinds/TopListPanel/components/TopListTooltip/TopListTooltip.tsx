@@ -58,7 +58,6 @@ function TopListTooltip({
 			model={model}
 			isPinned={false}
 			canPin={false}
-			onDismiss={(): void => {}}
 			testId="top-list-tooltip"
 		/>
 	);

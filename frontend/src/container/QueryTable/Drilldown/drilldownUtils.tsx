@@ -81,7 +81,7 @@ export const getOperatorsByDataType = (dataType?: string): string[] =>
 
 export interface FilterData {
 	filterKey: string;
-	filterValue: string | number;
+	filterValue: string | number | boolean;
 	operator: string;
 }
 

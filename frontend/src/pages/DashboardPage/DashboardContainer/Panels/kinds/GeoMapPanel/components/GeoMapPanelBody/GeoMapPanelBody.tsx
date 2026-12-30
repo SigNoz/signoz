@@ -2,7 +2,6 @@ import { useCallback, useMemo } from 'react';
 import { Earth } from '@signozhq/icons';
 import type { DashboardtypesGeoMapPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import { useIsDarkMode } from 'hooks/useDarkMode';
-import { noop } from 'lodash-es';
 import GeoMap from 'lib/visualization/charts/GeoMap/GeoMap';
 import { isSubdivisionCountry } from 'lib/visualization/charts/GeoMap/geo/subdivisions';
 import type { GeoMapSelection } from 'lib/visualization/charts/GeoMap/types';
@@ -16,7 +15,10 @@ import {
 	resolveDecimalPrecision,
 	resolveLegendPosition,
 } from '../../../../utils/chartAppearance/resolvers';
-import { prepareGeoMapClickData } from '../../../../utils/drilldown/prepareGeoMapClickData';
+import {
+	pickBuilderQueryName,
+	resolveInteractionContext,
+} from '../../../../interactions/resolveContext';
 import { formatPanelValue } from '../../../../utils/formatPanelValue';
 import { getBuilderQueries } from '../../../../utils/getBuilderQueries';
 import { getColumnUnit } from '../../../../utils/getColumnUnit';
@@ -39,12 +41,12 @@ import { getGeoMapEmptyMessage } from '../../utils/warnings';
 
 /** The map and everything that loads with it; split from the renderer so dashboards without a map never fetch it. */
 export default function GeoMapPanelBody({
+	panelId,
 	panel,
 	data,
 	isFetching,
 	refetch,
-	onClick,
-	enableDrillDown,
+	interactions,
 }: PanelRendererProps<'signoz/GeoMapPanel'>): JSX.Element {
 	const isDarkMode = useIsDarkMode();
 	const spec = useMemo<DashboardtypesGeoMapPanelSpecDTO>(
@@ -145,35 +147,38 @@ export default function GeoMapPanelBody({
 		({ datum, point, clientX, clientY }: GeoMapSelection): void => {
 			const row =
 				table?.rows[geoData.rowIndexById.get(point?.id ?? datum.code) ?? -1];
-			if (!onClick || !row) {
+			if (!row) {
 				return;
 			}
 			const groupColumns = (table?.columns ?? []).filter(
 				(column) => !column.isValueColumn,
 			);
-			const payload = prepareGeoMapClickData({
+			// Color's query first, then size's: a formula is not a builder query.
+			const context = resolveInteractionContext({
+				panelId,
+				queryName: pickBuilderQueryName(
+					[colorColumn?.queryName, sizeColumn?.queryName],
+					builderQueries,
+				),
+				builderQueries,
 				labels: Object.fromEntries(
 					groupColumns.map((column) => [
 						column.name,
 						toRawText(row.data[column.id]),
 					]),
 				),
+				timeRange: getPanelTimeRange(data.requestPayload),
 				label: point
 					? point.label || `${point.lat.toFixed(2)}, ${point.lon.toFixed(2)}`
 					: datum.raw,
-				queryNames: [colorColumn?.queryName, sizeColumn?.queryName].filter(
-					(name): name is string => Boolean(name),
-				),
-				builderQueries,
-				coordinates: { x: clientX, y: clientY },
-				timeRange: getPanelTimeRange(data.requestPayload),
 			});
-			if (payload) {
-				onClick(payload);
+			if (context) {
+				interactions?.openMenu(context, { x: clientX, y: clientY });
 			}
 		},
 		[
-			onClick,
+			interactions,
+			panelId,
 			table,
 			geoData.rowIndexById,
 			colorColumn?.queryName,
@@ -183,15 +188,7 @@ export default function GeoMapPanelBody({
 		],
 	);
 	const renderTooltipFooter = useCallback(
-		() => (
-			// A map tooltip can't be pinned, so there is nothing to unpin.
-			<TooltipFooter
-				hint={DRILLDOWN_HINT}
-				canPin={false}
-				isPinned={false}
-				onUnpin={noop}
-			/>
-		),
+		() => <TooltipFooter hint={DRILLDOWN_HINT} canPin={false} />,
 		[],
 	);
 	const emptyMessage = getGeoMapEmptyMessage(geoData, location?.mode);
@@ -233,8 +230,8 @@ export default function GeoMapPanelBody({
 			showLabels={chartAppearance?.labels ?? true}
 			colorKeys={colorKeys}
 			legendPosition={resolveLegendPosition(spec.legend?.position)}
-			onSelect={enableDrillDown ? handleSelect : undefined}
-			renderTooltipFooter={enableDrillDown ? renderTooltipFooter : undefined}
+			onSelect={interactions ? handleSelect : undefined}
+			renderTooltipFooter={interactions ? renderTooltipFooter : undefined}
 			isDarkMode={isDarkMode}
 		/>
 	);

@@ -3,7 +3,6 @@ import {
 	getPartialTimestamps,
 	hasSingleVisiblePoint,
 	prepareAlignedData,
-	toClickPluginPayload,
 } from '../uplotData';
 
 function makeSeries(
@@ -99,26 +98,5 @@ describe('getPartialTimestamps', () => {
 
 	it('returns undefined when nothing is partial', () => {
 		expect(getPartialTimestamps([{ timestamp: 1000, value: 1 }])).toBeUndefined();
-	});
-});
-
-describe('toClickPluginPayload', () => {
-	it('produces the tuple-shaped legacy result the shared click plugin reads', () => {
-		const payload = toClickPluginPayload([
-			makeSeries([{ timestamp: 5_000, value: 1.5 }], {
-				labels: { host: 'h1' },
-				legend: 'L',
-				aggregation: { index: 1, alias: 'p99' },
-			}),
-		]);
-		expect(payload.data.result).toStrictEqual([
-			{
-				metric: { host: 'h1' },
-				queryName: 'A',
-				legend: 'L',
-				values: [[5, '1.5']],
-				metaData: { alias: 'p99', index: 1, queryName: 'A' },
-			},
-		]);
 	});
 });

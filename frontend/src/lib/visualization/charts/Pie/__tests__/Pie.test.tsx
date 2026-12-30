@@ -165,12 +165,34 @@ describe('Pie', () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const { unmount } = renderPie({ onSliceClick: mockSliceClick() });
 		await user.hover(arcGroups()[0]);
-		expect(screen.getByText('Click to drilldown')).toBeInTheDocument();
+		expect(screen.getByText('Click for more actions')).toBeInTheDocument();
 		unmount();
 
 		renderPie();
 		await user.hover(arcGroups()[0]);
 		expect(screen.queryByTestId('chart-tooltip-footer')).toBeNull();
+	});
+
+	it('pins a plain slice on click and docks the actions under it', async () => {
+		const user = userEvent.setup();
+		const tooltipActions = jest.fn((slice: { label: string }) => (
+			<span data-testid="docked">{slice.label}</span>
+		));
+		renderPie({ tooltipActions });
+		const [arc] = arcGroups();
+
+		await user.hover(arc);
+		expect(screen.queryByTestId('docked')).toBeNull();
+		expect(screen.getByText('Click for more actions')).toBeInTheDocument();
+
+		await user.click(arc);
+
+		expect(screen.getByTestId('pie-tooltip-body')).toHaveAttribute(
+			'data-pinned',
+			'true',
+		);
+		expect(screen.getByTestId('docked')).toHaveTextContent(DATA[0].label);
+		expect(screen.queryByText('Click for more actions')).toBeNull();
 	});
 
 	it('keeps the hover tooltip when the data refreshes under the cursor', async () => {
@@ -403,7 +425,6 @@ describe('Pie', () => {
 				'true',
 			);
 			expect(screen.getByText('12 series')).toBeInTheDocument();
-			expect(screen.getByText('Click a series to drilldown')).toBeInTheDocument();
 
 			jest
 				.spyOn(tooltip(), 'getBoundingClientRect')
@@ -415,7 +436,7 @@ describe('Pie', () => {
 			expect(screen.queryByTestId('chart-tooltip-rows')).toBeNull();
 		});
 
-		it('unpins on Escape, a click outside and the Unpin button', async () => {
+		it('unpins on Escape and a click outside', async () => {
 			renderPie({ data: GROUPED, onSliceClick: mockSliceClick() });
 
 			await user.click(await hoverOther());
@@ -424,10 +445,6 @@ describe('Pie', () => {
 
 			await user.click(await hoverOther());
 			await user.click(document.body);
-			expect(screen.queryByTestId('chart-tooltip-rows')).toBeNull();
-
-			await user.click(await hoverOther());
-			await user.click(screen.getByTestId('chart-tooltip-unpin'));
 			expect(screen.queryByTestId('chart-tooltip-rows')).toBeNull();
 		});
 
@@ -464,7 +481,10 @@ describe('Pie', () => {
 			await user.click(await hoverOther());
 
 			expect(screen.queryByTestId('chart-tooltip-row-button')).toBeNull();
-			expect(screen.getByTestId('chart-tooltip-unpin')).toBeInTheDocument();
+			expect(screen.getByTestId('pie-tooltip-body')).toHaveAttribute(
+				'data-pinned',
+				'true',
+			);
 		});
 	});
 });
