@@ -58,8 +58,10 @@ export function useNavigationBlocker(
 	}, [shouldBlock]);
 
 	const blockerFunction = useCallback<BlockerFunction>(
-		({ action }) => {
-			if (!shouldBlock) {
+		({ action, currentLocation, nextLocation }) => {
+			// nuqs writes params through the router, so not every navigation leaves.
+			const isLeavingPage = currentLocation.pathname !== nextLocation.pathname;
+			if (!shouldBlock || !isLeavingPage) {
 				return false;
 			}
 			if (bypassNextRef.current) {

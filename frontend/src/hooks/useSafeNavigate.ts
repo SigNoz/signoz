@@ -41,11 +41,13 @@ export const useSafeNavigate = (
 		(to: string | SafeNavigateParams, options?: NavigateOptions) => {
 			// oxlint-disable-next-line signoz/no-raw-absolute-path
 			const base = window.location.origin;
-			const currentUrl = new URL(`${location.pathname}${location.search}`, base);
-			// nuqs writes shallowly, so the address bar can be ahead of the router.
-			// Navigating to it anyway makes nuqs drop its queued writes.
+			const currentUrl = new URL(
+				`${location.pathname}${location.search}${location.hash}`,
+				base,
+			);
+			// The address bar can be ahead of the location this render holds.
 			const publishedUrl = new URL(
-				`${location.pathname}?${getUnstableCurrentSearchParams().toString()}`,
+				`${location.pathname}?${getUnstableCurrentSearchParams().toString()}${window.location.hash}`,
 				base,
 			);
 
@@ -97,7 +99,13 @@ export const useSafeNavigate = (
 				);
 			}
 		},
-		[navigate, location.pathname, location.search, preventSameUrlNavigation],
+		[
+			navigate,
+			location.pathname,
+			location.search,
+			location.hash,
+			preventSameUrlNavigation,
+		],
 	);
 
 	return { safeNavigate };

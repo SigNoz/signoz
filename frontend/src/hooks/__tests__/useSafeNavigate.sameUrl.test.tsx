@@ -61,4 +61,13 @@ describe('useSafeNavigate same-URL check', () => {
 		expect(pushState).not.toHaveBeenCalled();
 		expect(replaceState).not.toHaveBeenCalled();
 	});
+
+	it('navigates when only the fragment changes', () => {
+		const safeNavigate = render();
+
+		safeNavigate('/page?a=1#b=1');
+
+		expect(pushState).toHaveBeenCalledTimes(1);
+		expect(window.location.hash).toBe('#b=1');
+	});
 });

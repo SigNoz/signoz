@@ -95,4 +95,15 @@ describe('useNavigationBlocker against the real history', () => {
 
 		expect(getCurrentLocation().pathname).toBe('/c');
 	});
+
+	it('lets a navigation that stays on the page through', async () => {
+		const { result, rerender } = await renderAtC();
+		rerender({ shouldBlock: true });
+
+		navigate('/c?viewMode=json');
+		await settle();
+
+		expect(getCurrentLocation().search).toBe('?viewMode=json');
+		expect(result.current.isBlocked).toBe(false);
+	});
 });

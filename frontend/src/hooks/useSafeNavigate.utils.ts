@@ -10,7 +10,7 @@ import { isEqual, omit } from 'lodash-es';
  * cannot be decoded.
  */
 export const areUrlsEffectivelySame = (url1: URL, url2: URL): boolean => {
-	if (url1.pathname !== url2.pathname) {
+	if (url1.pathname !== url2.pathname || url1.hash !== url2.hash) {
 		return false;
 	}
 
