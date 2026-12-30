@@ -71,6 +71,7 @@ jobs:
           - savedview
           - semconvfamilies
           - serviceaccount
+          - snipper
           - spanmapper
           - tracedetail
           - querier_json_body
