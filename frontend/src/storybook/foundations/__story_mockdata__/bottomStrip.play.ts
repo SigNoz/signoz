@@ -4,7 +4,7 @@
  */
 
 import { toast } from '@signozhq/ui/toast';
-import { expect, screen, userEvent, waitFor } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import type { GlobalMockArgs } from '@/storybook/globals';
 import { isCloudShell } from '@/storybook/globals/appShellMocks';
@@ -82,6 +82,31 @@ export const openNozHistory = async ({
 		await screen.findByTestId('noz-history-trigger', undefined, untilLoaded),
 	);
 	await screen.findByText('Earlier conversations');
+};
+
+/** The panel stays open behind the list, which sits in a layer above it. */
+export const openNozHistoryOverPanel = async ({
+	args,
+}: {
+	args: Pick<GlobalMockArgs, 'noz' | 'nozThreads'>;
+}): Promise<void> => {
+	await openNozPanel({ args });
+	await openNozHistory({ args });
+	if (!args.noz || args.nozThreads === 0) {
+		return;
+	}
+
+	await expect(screen.getByTestId('ai-assistant-panel-close')).toBeVisible();
+	const [conversation] = within(
+		screen.getByTestId('noz-history-layer'),
+	).getAllByTestId('noz-history-item');
+	await waitFor(() => expect(conversation).toBeVisible());
+	const { left, top, width, height } = conversation.getBoundingClientRect();
+	await expect(
+		conversation.contains(
+			document.elementFromPoint(left + width / 2, top + height / 2),
+		),
+	).toBe(true);
 };
 
 /** Waits until the thread has stayed scrolled to its end for `HOLD_MS`. */

@@ -1,4 +1,5 @@
-import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '@signozhq/ui/button';
 import {
 	Popover,
@@ -47,6 +48,7 @@ function NozHistory(): JSX.Element | null {
 	const { clearance } = usePopoverAvoidance(AVOID, isOpen);
 	const history = usePopoverHandle(setHistoryOpen);
 	const triggerRef = useRef<HTMLButtonElement>(null);
+	const [layer, setLayer] = useState<HTMLDivElement | null>(null);
 	const shownClearance = useRef(0);
 
 	// The support chat stays open over the strip, so the list keeps left of it.
@@ -145,8 +147,17 @@ function NozHistory(): JSX.Element | null {
 					<FolderClock size={16} />
 				</Button>
 			</Tooltip>
+			{createPortal(
+				<div
+					ref={setLayer}
+					className={styles.layer}
+					data-testid="noz-history-layer"
+				/>,
+				document.body,
+			)}
 			<Popover
 				handle={history}
+				container={layer}
 				side="top"
 				align="end"
 				width={269}
