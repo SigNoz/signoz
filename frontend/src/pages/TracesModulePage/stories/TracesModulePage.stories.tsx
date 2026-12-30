@@ -23,6 +23,7 @@ import {
 	showFilterSyntaxError,
 } from './__story_mockdata__/traces.play';
 import TracesModulePage from '../TracesModulePage';
+import { showSavedViewLinkControl } from '@/storybook/msw/__story_mockdata__/savedViewLink';
 
 const pageStory = storyMocks(tracesMocks, { layout: 'app' });
 
@@ -46,8 +47,8 @@ type Story = StoryObj<TracesArgs>;
 
 /**
  * The Explorer tab on a full window of spans: the org's quick filters down the
- * left, the query builder and the view switcher above, and the span list with
- * the failing ones answering 503.
+ * left, the query builder and the view switcher above, the span-duration
+ * heatmap, and the span list with the failing ones answering 503.
  */
 export const Default: Story = {};
 
@@ -195,4 +196,10 @@ export const FilterBooleanValues: Story = {
 /** A dangling conjunction after focus left: the marker and its errors. */
 export const FilterSyntaxError: Story = {
 	play: showFilterSyntaxError,
+};
+
+/** Opened from a copied saved view link, while the view is still loading. */
+export const OpeningSavedView: Story = {
+	args: { savedViewLink: 'opening' },
+	argTypes: showSavedViewLinkControl,
 };

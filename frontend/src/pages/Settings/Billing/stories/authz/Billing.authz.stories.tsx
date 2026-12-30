@@ -1,13 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
-import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
-import { billingMocks } from '../Billing.stories.mocks';
+import { type BillingArgs, billingMocks } from '../Billing.stories.mocks';
 
 import SettingsPage from '../../../Settings';
-
-type BillingArgs = PageStoryArgs<typeof billingMocks>;
 
 const pageStory = storyMocks(billingMocks, { layout: 'app' });
 

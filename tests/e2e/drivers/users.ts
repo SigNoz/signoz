@@ -4,8 +4,8 @@ import type {
 	AuthtypesPostableUserDTO,
 	AuthtypesRoleDTO,
 	AuthtypesUserWithRolesDTO,
+	TypesListableUsersDTO,
 	TypesResetPasswordTokenDTO,
-	TypesUserDTO,
 } from './schemas';
 import { apiDriver, type Envelope } from './api';
 import type { User } from './auth';
@@ -108,8 +108,10 @@ export function usersApi(page: Page): UsersApi {
 		},
 
 		byEmail: async (email) => {
-			const list = await api.get<Envelope<TypesUserDTO[]>>('/api/v2/users');
-			const match = list.data.find((entry) => entry.email === email);
+			const list = await api.get<Envelope<TypesListableUsersDTO>>(
+				`/api/v3/users?query=${encodeURIComponent(`email = '${email}'`)}`,
+			);
+			const match = list.data.users.find((entry) => entry.email === email);
 			if (!match) {
 				return undefined;
 			}

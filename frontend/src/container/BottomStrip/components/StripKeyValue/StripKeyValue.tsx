@@ -26,7 +26,11 @@ function StripKeyValue({
 		<span className={styles.keyValue}>
 			{prefix && (
 				<span
-					className={cx(styles.prefix, tone && styles[tone])}
+					className={cx(
+						styles.prefix,
+						tone === StripTone.Warning && styles.warning,
+						tone === StripTone.Error && styles.error,
+					)}
 					data-tone={tone}
 					data-testid={`strip-key-value-prefix-${label}`}
 				>

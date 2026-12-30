@@ -25,7 +25,12 @@ import {
 	type SavedViewsArgs,
 	UNTIL_LOADED,
 } from '../SavedViews.stories.mocks';
-import { OPEN_VIEW_ERRORS, unreadableViewId, WRITE_ERRORS } from './savedViews';
+import {
+	OPEN_VIEW_ERRORS,
+	openViewId,
+	unreadableViewId,
+	WRITE_ERRORS,
+} from './savedViews';
 
 interface PlayContext {
 	canvasElement: HTMLElement;
@@ -128,11 +133,30 @@ export const copyFirstViewLink = async ({
 	}
 
 	const row = await firstRow(canvasElement);
+	const id = viewIdOf(row);
+	const isDirty =
+		args.openView === 'unsaved-changes' &&
+		id === openViewId(args.source, args.openView) &&
+		args.dataState === 'loaded' &&
+		args.authzState === 'loaded' &&
+		!args.viewPending &&
+		!(args.unreadableView && id === unreadableViewId(args.source)) &&
+		grantsAll(args, buildSavedViewReadPermission(id));
+
+	if (isDirty) {
+		await within(canvasElement).findByTestId(
+			'saved-views-discard',
+			undefined,
+			UNTIL_LOADED,
+		);
+	}
 
 	await openRowMenu(row);
 	await userEvent.click(rowMenuItem('copyLink')());
 	await userEvent.unhover(row);
-	await expectToast('Link copied');
+	await expectToast(
+		isDirty ? 'Link copied without your unsaved changes' : 'Link copied',
+	);
 };
 
 /**
