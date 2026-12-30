@@ -1,7 +1,10 @@
 import { FRAGMENT_PARAMS } from 'lib/urlParams/constants';
-import type { ParamName } from 'lib/urlParams/types';
 
 /** Whether the param is kept in the fragment rather than the query. */
-export function isFragmentParam(name: ParamName): boolean {
-	return FRAGMENT_PARAMS.includes(name);
+export function isFragmentParam(name: string): boolean {
+	return FRAGMENT_PARAMS.some((param) => param === name);
+}
+
+export function isQueryParam(name: string): boolean {
+	return !isFragmentParam(name);
 }

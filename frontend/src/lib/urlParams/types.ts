@@ -34,6 +34,8 @@ export type UrlParams = { [K in ParamName]?: ParamValue<K> | null };
 
 export type UrlLocation = Pick<Location, 'pathname' | 'search' | 'hash'>;
 
+export type ReadLocation = Pick<UrlLocation, 'search' | 'hash'>;
+
 export interface ParamAdapter<T = unknown> {
 	matches(name: ParamName): boolean;
 	/** `null` when the value is missing or broken. */
