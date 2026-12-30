@@ -11,7 +11,6 @@ import { AxiosResponse } from 'axios';
 import { useGetQueryKeySuggestions } from 'hooks/querySuggestions/useGetQueryKeySuggestions';
 import useDebounce from 'hooks/useDebounce';
 import { useNotifications } from 'hooks/useNotifications';
-import useUrlQueryData from 'hooks/useUrlQueryData';
 import { has } from 'lodash-es';
 import { AllTraceFilterKeyValue } from 'constants/traceFilterKeys';
 import { usePreferenceContext } from 'providers/preferences/context/PreferenceContextProvider';
@@ -33,7 +32,6 @@ import {
 	defaultTraceSelectedColumns,
 	EXCLUDED_COLUMNS,
 	SOURCE_PAGE_SIGNAL,
-	URL_OPTIONS,
 } from './constants';
 import {
 	FontSize,
@@ -42,6 +40,7 @@ import {
 	OptionsMenuConfig,
 	OptionsQuery,
 } from './types';
+import { useOptionsParam } from './useOptionsParam';
 import { buildCompositeKey, getOptionsFromKeys } from './utils';
 
 interface UseOptionsMenuProps {
@@ -82,8 +81,7 @@ const useOptionsMenu = ({
 		[signal, sourcePage],
 	);
 
-	const { query: optionsQuery, redirectWithQuery: redirectWithOptionsData } =
-		useUrlQueryData<OptionsQuery>(URL_OPTIONS, defaultOptionsQuery);
+	const { hasOptions, setOptions: redirectWithOptionsData } = useOptionsParam();
 
 	const initialQueriesV5 = useMemo(
 		() =>
@@ -94,9 +92,9 @@ const useOptionsMenu = ({
 						...initialQueryParamsV5,
 						searchText: column,
 					}),
-				enabled: !!column && !optionsQuery,
+				enabled: !!column && !hasOptions,
 			})) || [],
-		[initialOptions?.selectColumns, initialQueryParamsV5, optionsQuery],
+		[initialOptions?.selectColumns, initialQueryParamsV5, hasOptions],
 	);
 
 	const initialAttributesResult = useQueries(initialQueriesV5);
@@ -443,14 +441,14 @@ const useOptionsMenu = ({
 	);
 
 	useEffect(() => {
-		if (optionsQuery || !isFetchedInitialAttributes) {
+		if (hasOptions || !isFetchedInitialAttributes) {
 			return;
 		}
 
 		redirectWithOptionsData(initialOptionsQuery);
 	}, [
 		isFetchedInitialAttributes,
-		optionsQuery,
+		hasOptions,
 		initialOptionsQuery,
 		redirectWithOptionsData,
 	]);

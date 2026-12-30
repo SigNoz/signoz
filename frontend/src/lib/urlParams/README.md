@@ -22,6 +22,8 @@ const [zoom, setZoom] = useFragmentState('zoom', parseAsInteger); // #zoom=2
 
 Both take the same options. Writes made together reach the URL together.
 
+nuqs writes up to 50 ms after the setter runs. When other code reads the address bar right after, write with `buildUrl` and `safeNavigate` instead, as `container/OptionsMenu/useOptionsParam` does.
+
 ## Build a link
 
 ```ts
@@ -60,7 +62,7 @@ Never build the URL of the current page by hand. `${pathname}?${params}` and `na
 
 `NuqsAdapter` makes nuqs write through the router, so `useAppLocation` always sees a nuqs write.
 
-- nuqs groups its writes, so the URL changes up to 50 ms after a setter runs.
+- nuqs groups its writes, so several setters make one URL change.
 - A navigation on the same page keeps the writes still waiting. If both set the same param, the nuqs value wins.
 - A navigation to another page drops them.
 

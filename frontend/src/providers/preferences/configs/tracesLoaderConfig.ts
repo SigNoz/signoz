@@ -4,6 +4,8 @@ import { TelemetryFieldKey } from 'api/v5/v5';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { defaultTraceSelectedColumns } from 'container/OptionsMenu/constants';
 import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteResponse';
+import { readOptions } from 'container/OptionsMenu/optionsUrl';
+import { readUrl } from 'lib/urlParams/url';
 
 import { isAiObservabilityExplorerRoute } from '../utils';
 
@@ -46,9 +48,9 @@ const tracesLoaders = {
 		if (isAiObservabilityExplorerRoute()) {
 			return { columns: [] };
 		}
-		const urlParams = new URLSearchParams(window.location.search);
+		const urlOptions = readOptions(readUrl(window.location));
 		try {
-			const options = JSON.parse(urlParams.get('options') || '{}');
+			const options = JSON.parse(urlOptions || '{}');
 			const urlColumns = options.selectColumns || [];
 
 			// Filter out invalid columns (e.g., Logs columns)

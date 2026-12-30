@@ -2,12 +2,8 @@ import { Dispatch, SetStateAction } from 'react';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { TelemetryFieldKey } from 'api/v5/v5';
 import { PANEL_TYPES } from 'constants/queryBuilder';
-import {
-	defaultOptionsQuery,
-	URL_OPTIONS,
-} from 'container/OptionsMenu/constants';
 import { OptionsQuery } from 'container/OptionsMenu/types';
-import useUrlQueryData from 'hooks/useUrlQueryData';
+import { useOptionsParam } from 'container/OptionsMenu/useOptionsParam';
 
 import getAiObservabilityUpdaterConfig from '../configs/aiObservabilityUpdaterConfig';
 import getAuditLogsUpdaterConfig from '../configs/auditLogsUpdaterConfig';
@@ -81,8 +77,7 @@ export function usePreferenceUpdater({
 	) => void;
 	updateFormatting: (newFormatting: FormattingOptions) => void;
 } {
-	const { redirectWithQuery: redirectWithOptionsData } =
-		useUrlQueryData<OptionsQuery>(URL_OPTIONS, defaultOptionsQuery);
+	const { setOptions: redirectWithOptionsData } = useOptionsParam();
 	const updater = getUpdaterConfig(
 		preferences,
 		redirectWithOptionsData,

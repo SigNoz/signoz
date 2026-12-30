@@ -5,6 +5,8 @@ import { LOCALSTORAGE } from 'constants/localStorage';
 import { defaultLogsSelectedColumns } from 'container/OptionsMenu/constants';
 import { FontSize } from 'container/OptionsMenu/types';
 import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteResponse';
+import { readOptions } from 'container/OptionsMenu/optionsUrl';
+import { readUrl } from 'lib/urlParams/url';
 
 import { FormattingOptions } from '../types';
 import { isLogsExplorerRoute } from '../utils';
@@ -57,9 +59,9 @@ const logsLoaders = {
 		if (!isLogsExplorerRoute()) {
 			return { columns: [], formatting: undefined } as any;
 		}
-		const urlParams = new URLSearchParams(window.location.search);
+		const urlOptions = readOptions(readUrl(window.location));
 		try {
-			const options = JSON.parse(urlParams.get('options') || '{}');
+			const options = JSON.parse(urlOptions || '{}');
 
 			const urlColumns = options.selectColumns || [];
 

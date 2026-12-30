@@ -12,10 +12,8 @@ import { QuickFiltersSource } from 'components/QuickFilters/types';
 import WarningPopover from 'components/WarningPopover/WarningPopover';
 import { initialQueryAIWithType } from 'constants/queryBuilder';
 import { usePageActions } from 'container/AIAssistant/pageActions/usePageActions';
-import {
-	defaultOptionsQuery,
-	URL_OPTIONS,
-} from 'container/OptionsMenu/constants';
+import { defaultOptionsQuery } from 'container/OptionsMenu/constants';
+import { writeOptions } from 'container/OptionsMenu/optionsUrl';
 import RightToolbarActions from 'container/QueryBuilder/components/ToolbarActions/RightToolbarActions';
 import Toolbar from 'container/Toolbar/Toolbar';
 import { useGetPanelTypesQueryParam } from 'hooks/queryBuilder/useGetPanelTypesQueryParam';
@@ -131,7 +129,7 @@ function Explorer(): JSX.Element {
 				querySearchParameters,
 				undefined,
 				undefined,
-				{ [URL_OPTIONS]: defaultOptionsQuery },
+				(url) => writeOptions(url, defaultOptionsQuery),
 			);
 		},
 		[handleExplorerTabChange, handleSetConfig],

@@ -8,6 +8,8 @@ import {
 	TRACE_VIEW_DEFAULT_COLUMNS,
 } from 'container/LLMObservability/Explorer/constants';
 import { defaultSelectedColumns as LIST_VIEW_DEFAULT_COLUMNS } from 'container/LLMObservability/Explorer/ListView/configs';
+import { readOptions } from 'container/OptionsMenu/optionsUrl';
+import { readUrl } from 'lib/urlParams/url';
 
 import { PanelColumns } from '../types';
 import { isAiObservabilityExplorerRoute } from '../utils';
@@ -70,10 +72,10 @@ const readUrlPanels = (): PanelColumns => {
 	if (!isAiObservabilityExplorerRoute()) {
 		return {};
 	}
-	const urlParams = new URLSearchParams(window.location.search);
+	const url = readUrl(window.location);
 	try {
-		const options = JSON.parse(urlParams.get('options') || '{}');
-		const panelTypeParam = urlParams.get(QueryParams.panelTypes);
+		const options = JSON.parse(readOptions(url) || '{}');
+		const panelTypeParam = url.query.get(QueryParams.panelTypes);
 		const panelType: PANEL_TYPES = panelTypeParam
 			? JSON.parse(panelTypeParam)
 			: DEFAULT_PANEL_TYPE;

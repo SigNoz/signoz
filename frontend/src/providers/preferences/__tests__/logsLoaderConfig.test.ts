@@ -39,6 +39,7 @@ describe('logsLoaderConfig', () => {
 			...originalWindowLocation,
 			pathname: ROUTES.LOGS_EXPLORER,
 			search: '',
+			hash: '',
 		};
 
 		// Mock the window.location property
@@ -110,7 +111,7 @@ describe('logsLoaderConfig', () => {
 		});
 	});
 
-	it('should load from URL when available', async () => {
+	it.each(['search', 'hash'] as const)('loads from the URL %s', async (part) => {
 		const mockColumns: BaseAutocompleteData[] = [
 			{
 				key: 'url-column',
@@ -119,8 +120,8 @@ describe('logsLoaderConfig', () => {
 			},
 		];
 
-		// Set up URL search params
-		mockedLocation.search = `?options=${encodeURIComponent(
+		const prefix = part === 'hash' ? '#' : '?';
+		mockedLocation[part] = `${prefix}options=${encodeURIComponent(
 			JSON.stringify({
 				selectColumns: mockColumns,
 				maxLines: 5,

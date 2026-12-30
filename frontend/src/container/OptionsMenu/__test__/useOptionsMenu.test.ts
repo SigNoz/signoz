@@ -4,7 +4,6 @@ import type { NotificationInstance } from 'antd/es/notification/interface';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { useGetQueryKeySuggestions } from 'hooks/querySuggestions/useGetQueryKeySuggestions';
 import { useNotifications } from 'hooks/useNotifications';
-import useUrlQueryData from 'hooks/useUrlQueryData';
 import { usePreferenceContext } from 'providers/preferences/context/PreferenceContextProvider';
 import {
 	FormattingOptions,
@@ -16,16 +15,17 @@ import { TelemetryFieldKey } from 'types/api/v5/queryRange';
 
 import { FontSize } from '../types';
 import useOptionsMenu from '../useOptionsMenu';
+import { useOptionsParam } from '../useOptionsParam';
 
 // Mock all dependencies
 jest.mock('hooks/useNotifications');
 jest.mock('providers/preferences/context/PreferenceContextProvider');
-jest.mock('hooks/useUrlQueryData');
+jest.mock('../useOptionsParam');
 jest.mock('hooks/querySuggestions/useGetQueryKeySuggestions');
 
 const mockUseNotifications = jest.mocked(useNotifications);
 const mockUsePreferenceContext = jest.mocked(usePreferenceContext);
-const mockUseUrlQueryData = jest.mocked(useUrlQueryData);
+const mockUseOptionsParam = jest.mocked(useOptionsParam);
 const mockUseGetQueryKeySuggestions = jest.mocked(useGetQueryKeySuggestions);
 
 type KeySuggestionsResult = ReturnType<typeof useGetQueryKeySuggestions>;
@@ -91,10 +91,9 @@ describe('useOptionsMenu', () => {
 			[SavedviewtypesSourceDTO.audit]: slice([], rawFormatting),
 		} satisfies PreferenceContextValue);
 
-		mockUseUrlQueryData.mockReturnValue({
-			query: null,
-			queryData: undefined,
-			redirectWithQuery: mockRedirectWithQuery,
+		mockUseOptionsParam.mockReturnValue({
+			hasOptions: false,
+			setOptions: mockRedirectWithQuery,
 		});
 	});
 

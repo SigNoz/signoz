@@ -26,6 +26,7 @@ describe('tracesLoaderConfig', () => {
 		mockedLocation = {
 			...originalWindowLocation,
 			search: '',
+			hash: '',
 		};
 
 		// Mock the window.location property

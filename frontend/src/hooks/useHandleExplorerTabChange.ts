@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { QueryParams } from 'constants/query';
 import { initialAutocompleteData, PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
+import type { UrlParts } from 'lib/urlParams/types';
 import { ExplorerViews } from 'pages/LogsExplorer/utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource } from 'types/common/queryBuilder';
@@ -25,7 +26,7 @@ export const useHandleExplorerTabChange = (): {
 		querySearchParameters?: ICurrentQueryData,
 		redirectToUrl?: (typeof ROUTES)[keyof typeof ROUTES],
 		newTab?: boolean,
-		searchParams?: Record<string, unknown>,
+		updateUrl?: (url: UrlParts) => void,
 	) => void;
 } => {
 	const {
@@ -70,7 +71,7 @@ export const useHandleExplorerTabChange = (): {
 			currentQueryData?: ICurrentQueryData,
 			redirectToUrl?: (typeof ROUTES)[keyof typeof ROUTES],
 			newTab?: boolean,
-			searchParams?: Record<string, unknown>,
+			updateUrl?: (url: UrlParts) => void,
 		) => {
 			const newPanelType = type as PANEL_TYPES;
 
@@ -84,13 +85,12 @@ export const useHandleExplorerTabChange = (): {
 			redirectWithQueryBuilderData(
 				query,
 				{
-					...searchParams,
 					[QueryParams.panelTypes]: newPanelType,
 					...(nextViewKey ? { [QueryParams.viewKey]: nextViewKey } : {}),
 				},
 				redirectToUrl,
 				undefined,
-				{ newTab },
+				{ newTab, updateUrl },
 			);
 		},
 		[panelType, getUpdateQuery, redirectWithQueryBuilderData, viewKey],

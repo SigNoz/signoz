@@ -6,6 +6,7 @@ import {
 } from 'tests/test-utils';
 
 import ROUTES from 'constants/routes';
+import { readUrl } from 'lib/urlParams/url';
 import { safeNavigateMock } from '__tests__/safeNavigateMock';
 
 import {
@@ -112,9 +113,9 @@ describe('OptionsMenu', () => {
 		await user.click(screen.getByTestId('format-option-raw'));
 
 		const lastUrl = safeNavigateMock.mock.lastCall?.[0] as string;
-		const urlOptions = JSON.parse(
-			new URLSearchParams(lastUrl.split('?')[1]).get('options') || '{}',
-		);
+		const { query, fragment } = readUrl(new URL(lastUrl, 'http://localhost'));
+		const urlOptions = JSON.parse(fragment.get('options') || '{}');
+		expect(query.has('options')).toBe(false);
 		expect(urlOptions.format).toBe('raw');
 		expect(urlOptions.selectColumns).toContainEqual(
 			expect.objectContaining({ name: 'http.route' }),

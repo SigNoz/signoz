@@ -2,6 +2,8 @@ import getLocalStorageKey from 'api/browser/localstorage/get';
 import { TelemetryFieldKey } from 'api/v5/v5';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { defaultAuditLogsSelectedColumns } from 'container/OptionsMenu/constants';
+import { readOptions } from 'container/OptionsMenu/optionsUrl';
+import { readUrl } from 'lib/urlParams/url';
 
 import { DEFAULT_LOGS_FORMATTING } from '../constants';
 import { FormattingOptions } from '../types';
@@ -50,9 +52,9 @@ const auditLogsLoaders = {
 		if (!isAuditLogsRoute()) {
 			return EMPTY_PREFERENCES;
 		}
-		const urlParams = new URLSearchParams(window.location.search);
+		const urlOptions = readOptions(readUrl(window.location));
 		try {
-			return toPreferences(JSON.parse(urlParams.get('options') || '{}'));
+			return toPreferences(JSON.parse(urlOptions || '{}'));
 			// eslint-disable-next-line no-empty
 		} catch {}
 		return EMPTY_PREFERENCES;

@@ -69,6 +69,7 @@ import {
 	IsDefaultQueryProps,
 	QueryBuilderContextType,
 	QueryBuilderData,
+	RedirectOptions,
 	ReduceOperators,
 } from 'types/common/queryBuilder';
 import { sanitizeOrderByForExplorer } from 'utils/sanitizeOrderBy';
@@ -981,7 +982,7 @@ export function QueryBuilderProvider({
 			searchParams?: Record<string, unknown>,
 			redirectingUrl?: (typeof ROUTES)[keyof typeof ROUTES],
 			shouldNotStringify?: boolean,
-			navigateOptions?: { newTab?: boolean; replace?: boolean },
+			{ updateUrl, ...navigateOptions }: RedirectOptions = {},
 		) => {
 			const queryType =
 				!query.queryType || !Object.values(EQueryType).includes(query.queryType)
@@ -1048,6 +1049,8 @@ export function QueryBuilderProvider({
 			}
 			// Remove Hidden Filters from URL query parameters on query change
 			url.query.delete(QueryParams.activeLogId);
+
+			updateUrl?.(url);
 
 			safeNavigate(
 				buildUrl(redirectingUrl || location.pathname, url),

@@ -2,7 +2,7 @@ import { Dispatch, SetStateAction } from 'react';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { TelemetryFieldKey } from 'api/v5/v5';
 import { LogViewMode, FontSize } from 'container/OptionsMenu/types';
-import useUrlQueryData from 'hooks/useUrlQueryData';
+import { useOptionsParam } from 'container/OptionsMenu/useOptionsParam';
 import {
 	FormattingOptions,
 	PreferenceMode,
@@ -17,7 +17,7 @@ import { usePreferenceUpdater } from '../updater/usePreferenceUpdater';
 
 jest.mock('../configs/logsUpdaterConfig');
 jest.mock('../configs/tracesUpdaterConfig');
-jest.mock('hooks/useUrlQueryData');
+jest.mock('container/OptionsMenu/useOptionsParam');
 
 type LogsUpdater = ReturnType<typeof getLogsUpdaterConfig>;
 type TracesUpdater = ReturnType<typeof getTracesUpdaterConfig>;
@@ -62,12 +62,9 @@ describe('usePreferenceUpdater', () => {
 			updateColumns: mockTracesUpdateColumns,
 			updateFormatting: mockTracesUpdateFormatting,
 		});
-		jest.mocked(useUrlQueryData).mockReturnValue({
-			query: null,
-			queryData: undefined,
-			redirectWithQuery: jest.fn() as jest.MockedFunction<
-				(newQueryData: unknown) => void
-			>,
+		jest.mocked(useOptionsParam).mockReturnValue({
+			hasOptions: false,
+			setOptions: jest.fn(),
 		});
 	});
 

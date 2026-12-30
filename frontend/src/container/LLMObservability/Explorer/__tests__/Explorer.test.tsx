@@ -3,6 +3,7 @@ import type { QuickFiltersLayoutProps } from 'components/QuickFilters/QuickFilte
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
+import { readUrl } from 'lib/urlParams/url';
 import ROUTES from 'constants/routes';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import {
@@ -118,7 +119,9 @@ describe('AI observability Explorer', () => {
 		expect(JSON.parse(urlParam(history, QueryParams.panelTypes) ?? '')).toBe(
 			PANEL_TYPES.LIST,
 		);
-		expect(JSON.parse(urlParam(history, URL_OPTIONS) ?? '')).toStrictEqual({
+		const { query, fragment } = readUrl(history.location);
+		expect(query.has(URL_OPTIONS)).toBe(false);
+		expect(JSON.parse(fragment.get(URL_OPTIONS) ?? '')).toStrictEqual({
 			...defaultOptionsQuery,
 			selectColumns: [],
 		});

@@ -1,3 +1,4 @@
+import type { UrlParts } from 'lib/urlParams/types';
 import {
 	TelemetrytypesSignalDTO,
 	TelemetrytypesSourceDTO,
@@ -268,6 +269,13 @@ export type QueryBuilderData = {
 	queryTraceOperator: IBuilderTraceOperator[];
 };
 
+export interface RedirectOptions {
+	newTab?: boolean;
+	replace?: boolean;
+	/** Changes other params of the URL in the same navigation. */
+	updateUrl?: (url: UrlParts) => void;
+}
+
 export type QueryBuilderContextType = {
 	currentQuery: Query;
 	stagedQuery: Query | null;
@@ -313,7 +321,7 @@ export type QueryBuilderContextType = {
 		searchParams?: Record<string, unknown>,
 		redirectToUrl?: (typeof ROUTES)[keyof typeof ROUTES],
 		shallStringify?: boolean,
-		navigateOptions?: { newTab?: boolean; replace?: boolean },
+		navigateOptions?: RedirectOptions,
 	) => void;
 	handleRunQuery: () => void;
 	resetQuery: (newCurrentQuery?: QueryState) => void;
