@@ -26,6 +26,13 @@ Pick the store by what the state is. Never add Redux or React Context for shared
 - **A rewrite touches only the params it owns.** Repairing or normalising one param keeps the rest (`activeLogId`, pagination) as they were.
 - **Links carry the current time range.** A row link, "open in new tab" and "copy link" land on the same period as an in-app click.
 - **A preset read from the URL applies once.** A later user change or reset must not re-apply it.
+- **Outside nuqs, read with `readParam` / `hasParam`**, never from `location.search`: [`lib/urlParams`](../../frontend/src/lib/urlParams/README.md).
+- **Build URLs with `buildFreshUrl` / `buildUrlKeepingParams`** and navigate with the string, never `{ search }` or `setSearchParams`: a query-only write drops the fragment.
+- **nuqs is for query params**, never a fragment param.
+- **A param has one name, in `QueryParams`.** Never reuse one or pass a string literal.
+- **A param that isn't plain text** also gets its type in `ParamValueMap` and its format in `PARAM_FORMATS`.
+- **One key holds one value type.** A different shape gets a new key.
+- **No param names built at runtime.** Keep per-row or per-table state in one param, keyed by id. `orderBy_…`, `…_order_by` and `…_expanded` are read as JSON, so name nothing else that way.
 
 ## Zustand
 
