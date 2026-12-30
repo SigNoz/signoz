@@ -22,7 +22,7 @@ export interface APIDomainsRowData {
 }
 
 export interface UseDomainListAssistantContextArgs {
-	/** The filter exactly as the list's request sends it. */
+	/** As the list's request sends it; the endpoint adds its own scope to it. */
 	filterExpression: string;
 	isShowingIP: boolean;
 }

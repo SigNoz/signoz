@@ -25,7 +25,7 @@ import emptyStateUrl from '@/assets/Icons/emptyState.svg';
 
 import EndPointPicker from './components/EndPointPicker';
 import ErrorState from './components/ErrorState';
-import { VIEWS } from './constants';
+import { TOP_ERRORS_GROUP_BY, VIEWS } from './constants';
 import { useDomainAssistantPath } from './hooks/useDomainAssistantPath';
 
 function TopErrors({
@@ -61,6 +61,7 @@ function TopErrors({
 			scopedExpression,
 			showStatusCodeErrors,
 		),
+		groupBy: TOP_ERRORS_GROUP_BY.map(({ name }) => name),
 	});
 
 	const queryPayload = useMemo(

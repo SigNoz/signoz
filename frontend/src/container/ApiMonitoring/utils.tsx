@@ -32,7 +32,10 @@ import { DataSource, ReduceOperators } from 'types/common/queryBuilder';
 import { v4 } from 'uuid';
 
 import { domainNameKey } from './constants';
-import { SPAN_ATTRIBUTES } from './Explorer/Domains/DomainDetails/constants';
+import {
+	SPAN_ATTRIBUTES,
+	TOP_ERRORS_GROUP_BY,
+} from './Explorer/Domains/DomainDetails/constants';
 import { APIDomainsRowData, APIMonitoringResponseColumn } from './types';
 
 function metricProgressColor(
@@ -574,23 +577,7 @@ export const getTopErrorsQueryPayload = (
 						disabled: false,
 						aggregations: [{ expression: 'count()' }],
 						filter: { expression: combinedExpression },
-						groupBy: [
-							{
-								name: SPAN_ATTRIBUTES.HTTP_URL,
-								fieldDataType: 'string',
-								fieldContext: 'attribute',
-							},
-							{
-								name: 'response_status_code',
-								fieldDataType: 'string',
-								fieldContext: 'span',
-							},
-							{
-								name: 'status_message',
-								fieldDataType: 'string',
-								fieldContext: 'span',
-							},
-						],
+						groupBy: TOP_ERRORS_GROUP_BY,
 						limit: 10,
 						order: [
 							{

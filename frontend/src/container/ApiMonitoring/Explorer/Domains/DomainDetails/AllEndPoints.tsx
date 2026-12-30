@@ -65,7 +65,7 @@ function AllEndPoints({
 			domainName,
 			filterExpression,
 		),
-		groupBy: groupBy.map(({ key }) => key),
+		groupBy: [SPAN_ATTRIBUTES.HTTP_URL, ...groupBy.map(({ key }) => key)],
 	});
 
 	const allEndpointsWidgetData = useMemo(

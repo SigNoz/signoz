@@ -23,7 +23,7 @@ jest.mock('hooks/queryBuilder/useShareBuilderUrl', () => ({
 }));
 
 describe('DomainList — assistant context', () => {
-	it('sends the same filter as the list request, OR included', async () => {
+	it('sends the filter of the list request inside the scope the endpoint adds, OR included', async () => {
 		const expressions: string[] = [];
 		server.use(
 			rest.post('*/third-party-apis/overview/list', async (req, res, ctx) => {
@@ -54,7 +54,9 @@ describe('DomainList — assistant context', () => {
 		await waitFor(() => expect(expressions).toHaveLength(1));
 		expect(firstDataView()).toMatchObject({
 			key: 'domain_list',
-			filter: { expression: expressions[0] },
+			filter: {
+				expression: `(http_url EXISTS AND kind_string = 'Client') AND (${expressions[0]})`,
+			},
 		});
 	});
 });

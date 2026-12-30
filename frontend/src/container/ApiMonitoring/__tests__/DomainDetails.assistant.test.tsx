@@ -70,7 +70,7 @@ describe('DomainDetails — assistant context', () => {
 									expression:
 										"http_host = 'api.stripe.com' AND kind_string = 'Client' AND http_url EXISTS",
 								},
-								groupBy: [{ name: 'service.name' }],
+								groupBy: [{ name: 'http_url' }, { name: 'service.name' }],
 							},
 						],
 					},
@@ -106,14 +106,18 @@ describe('DomainDetails — assistant context', () => {
 		);
 	});
 
-	it('sends the filter the top errors ran with, following the status message toggle', async () => {
+	it('sends the filter and grouping the top errors ran with, following the status message toggle', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const requested: (string | undefined)[] = [];
+		const requestedGroupBy: (string[] | undefined)[] = [];
 		server.use(
 			rest.post('*/api/v5/query_range', async (req, res, ctx) => {
 				const { compositeQuery }: QueryRangeRequestV5 = await req.json();
 				const [{ spec }] = compositeQuery.queries;
 				requested.push('filter' in spec ? spec.filter?.expression : undefined);
+				requestedGroupBy.push(
+					'groupBy' in spec ? spec.groupBy?.map(({ name }) => name) : undefined,
+				);
 				return res(ctx.status(200), ctx.json({ data: { data: { results: [] } } }));
 			}),
 		);
@@ -133,5 +137,15 @@ describe('DomainDetails — assistant context', () => {
 			"kind_string = 'Client' AND http_url EXISTS AND http_host = 'api.stripe.com' AND has_error = true AND (service.name = 'checkout')",
 		);
 		await waitFor(() => expect(requested.at(-1)).toBe(openFilter()));
+		const groupBy =
+			snapshot().activePaths?.[0].nodes[0].state?.dataViews?.[0].groupBy;
+		expect(groupBy).toStrictEqual([
+			{ name: 'http_url' },
+			{ name: 'response_status_code' },
+			{ name: 'status_message' },
+		]);
+		expect(requestedGroupBy.at(-1)).toStrictEqual(
+			groupBy?.map(({ name }) => name),
+		);
 	});
 });
