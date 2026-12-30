@@ -1,8 +1,6 @@
 package derivedmetrictypes
 
 import (
-	"database/sql/driver"
-	"encoding/json"
 	"regexp"
 	"strings"
 	"time"
@@ -11,7 +9,6 @@ import (
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types"
-	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
@@ -45,18 +42,12 @@ type Definition struct {
 	Description string                `bun:"description,type:text,notnull,default:''" json:"description" required:"true"`
 	Unit        string                `bun:"unit,type:text,notnull,default:''" json:"unit" required:"true"`
 	Signal      telemetrytypes.Signal `bun:"signal,type:text,notnull" json:"signal" required:"true"`
-	Filter      qbtypes.Filter        `bun:"filter,type:text,notnull" json:"filter" required:"true"`
-	Aggregation Aggregation           `bun:"aggregation,type:text,notnull" json:"aggregation" required:"true"`
-	Labels      LabelList             `bun:"labels,type:text,notnull,default:'[]'" json:"labels" required:"true" nullable:"false"`
-	// ResolvedLabels are Labels as the keys they resolved to at creation,
-	// resource.k or attribute.k: where the collector reads each label.
-	ResolvedLabels LabelList `bun:"resolved_labels,type:text,notnull,default:'[]'" json:"-"`
-	// FilterProgram and ValueProgram are the expr programs the collector runs,
-	// compiled from Filter and Aggregation once at creation so a definition keeps
-	// them when the translator changes.
-	FilterProgram string     `bun:"filter_program,type:text,notnull,default:''" json:"-"`
-	ValueProgram  string     `bun:"value_program,type:text,notnull,default:''" json:"-"`
-	DeletedAt     *time.Time `bun:"deleted_at" json:"deletedAt" nullable:"true"`
+	// Filter is the expr condition the collector runs on each span or log
+	// record, as written; empty matches every one.
+	Filter      string      `bun:"filter,type:text,notnull,default:''" json:"filter" required:"true"`
+	Aggregation Aggregation `bun:"aggregation,type:text,notnull" json:"aggregation" required:"true"`
+	Labels      Labels      `bun:"labels,type:text,notnull" json:"labels" required:"true"`
+	DeletedAt   *time.Time  `bun:"deleted_at" json:"deletedAt" nullable:"true"`
 }
 
 type PostableDefinition struct {
@@ -64,9 +55,16 @@ type PostableDefinition struct {
 	Description string                `json:"description"`
 	Unit        string                `json:"unit"`
 	Signal      telemetrytypes.Signal `json:"signal" required:"true"`
-	Filter      *qbtypes.Filter       `json:"filter" required:"true" nullable:"false"`
+	Filter      *string               `json:"filter" required:"true" nullable:"false"`
 	Aggregation Aggregation           `json:"aggregation" required:"true"`
-	Labels      []string              `json:"labels" required:"true" nullable:"false"`
+	Labels      Labels                `json:"labels" required:"true"`
+}
+
+// Labels are the attributes that become the metric's labels, by the map the
+// collector reads each from: attributes['k'] or resource['k'].
+type Labels struct {
+	Attributes []string `json:"attributes" required:"true" nullable:"false"`
+	Resource   []string `json:"resource" required:"true" nullable:"false"`
 }
 
 // MarkDeleted stops the metric but keeps the row, because the metric's points
@@ -104,7 +102,10 @@ func (postable *PostableDefinition) Validate() error {
 		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "signal must be %q or %q", telemetrytypes.SignalTraces.StringValue(), telemetrytypes.SignalLogs.StringValue())
 	}
 	if postable.Filter == nil {
-		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "filter is required")
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "filter is required; send \"\" to match every span or log record")
+	}
+	if err := compileFilter(postable.Signal, *postable.Filter); err != nil {
+		return err
 	}
 	if postable.Aggregation.Spec == nil {
 		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "aggregation is required")
@@ -112,67 +113,62 @@ func (postable *PostableDefinition) Validate() error {
 	if spec, ok := postable.Aggregation.Spec.(HistogramSpec); ok && len(spec.Buckets) == 0 {
 		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "aggregation.spec.buckets is required for a histogram; it may be omitted only when unit is ns, us, ms or s")
 	}
-	if postable.Labels == nil {
-		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "labels is required; send [] for none")
+	if err := compileValue(postable.Signal, postable.Aggregation.extractValue()); err != nil {
+		return err
 	}
-	return validateLabels(postable.Labels)
+	// Labels.UnmarshalJSON refuses a missing list, so both are nil only when
+	// labels itself was omitted or null.
+	if postable.Labels.Attributes == nil && postable.Labels.Resource == nil {
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, `labels is required; send {"attributes": [], "resource": []} for none`)
+	}
+	return nil
 }
 
-// ToDefinition builds the definition with the programs and resolved labels the
-// collector runs. Two labels that resolved to the same key are refused.
-func (postable *PostableDefinition) ToDefinition(orgID valuer.UUID, createdBy string, filterProgram, valueProgram string, resolvedLabels []string) (*Definition, error) {
-	if err := validateLabels(resolvedLabels); err != nil {
-		return nil, err
-	}
-
+func (postable *PostableDefinition) ToDefinition(orgID valuer.UUID, createdBy string) *Definition {
 	now := time.Now()
 
 	return &Definition{
-		Identifiable:   types.Identifiable{ID: valuer.GenerateUUID()},
-		TimeAuditable:  types.TimeAuditable{CreatedAt: now, UpdatedAt: now},
-		UserAuditable:  types.UserAuditable{CreatedBy: createdBy, UpdatedBy: createdBy},
-		OrgID:          orgID,
-		Name:           postable.Name,
-		Description:    postable.Description,
-		Unit:           postable.Unit,
-		Signal:         postable.Signal,
-		Filter:         *postable.Filter,
-		Aggregation:    postable.Aggregation,
-		Labels:         LabelList(postable.Labels),
-		ResolvedLabels: LabelList(resolvedLabels),
-		FilterProgram:  filterProgram,
-		ValueProgram:   valueProgram,
-	}, nil
+		Identifiable:  types.Identifiable{ID: valuer.GenerateUUID()},
+		TimeAuditable: types.TimeAuditable{CreatedAt: now, UpdatedAt: now},
+		UserAuditable: types.UserAuditable{CreatedBy: createdBy, UpdatedBy: createdBy},
+		OrgID:         orgID,
+		Name:          postable.Name,
+		Description:   postable.Description,
+		Unit:          postable.Unit,
+		Signal:        postable.Signal,
+		Filter:        *postable.Filter,
+		Aggregation:   postable.Aggregation,
+		Labels:        postable.Labels,
+	}
 }
 
-// LabelList is a []string persisted as a single JSON text column.
-type LabelList []string
-
-func (labels LabelList) Value() (driver.Value, error) {
-	if labels == nil {
-		return "[]", nil
-	}
-	b, err := json.Marshal(labels)
-	if err != nil {
-		return nil, err
-	}
-	return string(b), nil
-}
-
-func (labels *LabelList) Scan(src any) error {
-	var raw []byte
-	switch v := src.(type) {
-	case string:
-		raw = []byte(v)
-	case []byte:
-		raw = v
-	case nil:
-		*labels = nil
+func (labels *Labels) UnmarshalJSON(data []byte) error {
+	// null leaves labels unset, as for the standard library's types.
+	if string(data) == "null" {
 		return nil
-	default:
-		return errors.NewInternalf(errors.CodeInternal, "derivedmetrictypes: cannot scan %T into LabelList", src)
 	}
-	return json.Unmarshal(raw, labels)
+
+	type alias Labels
+	var decoded alias
+	if err := decodeStrict(data, &decoded); err != nil {
+		return err
+	}
+
+	if decoded.Attributes == nil {
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "labels.attributes is required; send [] for none")
+	}
+	if decoded.Resource == nil {
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "labels.resource is required; send [] for none")
+	}
+	if err := validateLabelKeys("labels.attributes", decoded.Attributes); err != nil {
+		return err
+	}
+	if err := validateLabelKeys("labels.resource", decoded.Resource); err != nil {
+		return err
+	}
+
+	*labels = Labels(decoded)
+	return nil
 }
 
 func validateName(name string) error {
@@ -186,16 +182,16 @@ func validateName(name string) error {
 	return nil
 }
 
-func validateLabels(labels []string) error {
-	seen := make(map[string]struct{}, len(labels))
-	for _, label := range labels {
-		if label == "" {
-			return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "labels must not contain an empty key")
+func validateLabelKeys(path string, keys []string) error {
+	seen := make(map[string]struct{}, len(keys))
+	for _, key := range keys {
+		if key == "" {
+			return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "%s must not contain an empty key", path)
 		}
-		if _, ok := seen[label]; ok {
-			return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "labels contains %q more than once", label)
+		if _, ok := seen[key]; ok {
+			return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "%s contains %q more than once", path, key)
 		}
-		seen[label] = struct{}{}
+		seen[key] = struct{}{}
 	}
 	return nil
 }

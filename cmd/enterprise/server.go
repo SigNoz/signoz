@@ -208,8 +208,8 @@ func runServer(ctx context.Context, config signoz.Config, logger *slog.Logger) e
 		func(sqlStore sqlstore.SQLStore, lic licensing.Licensing, config authclient.Config, globalConfig global.Config, tokenizer tokenizer.Tokenizer, providerSettings factory.ProviderSettings) authclient.Module {
 			return eeimplauthclient.NewModule(pkgimplauthclient.NewStore(sqlStore), config, globalConfig, lic, tokenizer, providerSettings)
 		},
-		func(sqlStore sqlstore.SQLStore, lic licensing.Licensing, metadataStore telemetrytypes.MetadataStore) derivedmetric.Module {
-			return eeimplderivedmetric.NewModule(sqlStore, lic, metadataStore)
+		func(sqlStore sqlstore.SQLStore, lic licensing.Licensing) derivedmetric.Module {
+			return eeimplderivedmetric.NewModule(sqlStore, lic)
 		},
 		func(c cache.Cache, am alertmanager.Alertmanager, ss sqlstore.SQLStore, ts telemetrystore.TelemetryStore, ms telemetrytypes.MetadataStore, p prometheus.Prometheus, og organization.Getter, rsh rulestatehistory.Module, q querier.Querier, qp queryparser.QueryParser) factory.NamedMap[factory.ProviderFactory[ruler.Ruler, ruler.Config]] {
 			return factory.MustNewNamedMap(signozruler.NewFactory(c, am, ss, ts, ms, p, og, rsh, q, qp, eerules.PrepareTaskFunc, eerules.TestNotification))

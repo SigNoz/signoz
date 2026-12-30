@@ -138,7 +138,7 @@ func runServer(ctx context.Context, config signoz.Config, logger *slog.Logger) e
 		func(sqlStore sqlstore.SQLStore, _ licensing.Licensing, config authclient.Config, globalConfig global.Config, _ tokenizer.Tokenizer, providerSettings factory.ProviderSettings) authclient.Module {
 			return implauthclient.NewModule(implauthclient.NewStore(sqlStore), config, globalConfig, providerSettings)
 		},
-		func(_ sqlstore.SQLStore, _ licensing.Licensing, _ telemetrytypes.MetadataStore) derivedmetric.Module {
+		func(_ sqlstore.SQLStore, _ licensing.Licensing) derivedmetric.Module {
 			return implderivedmetric.NewModule()
 		},
 		func(c cache.Cache, am alertmanager.Alertmanager, ss sqlstore.SQLStore, ts telemetrystore.TelemetryStore, ms telemetrytypes.MetadataStore, p prometheus.Prometheus, og organization.Getter, rsh rulestatehistory.Module, q querier.Querier, qp queryparser.QueryParser) factory.NamedMap[factory.ProviderFactory[ruler.Ruler, ruler.Config]] {

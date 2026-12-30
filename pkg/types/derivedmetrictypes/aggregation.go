@@ -27,7 +27,7 @@ var (
 )
 
 // Aggregation is what collectors do with each matching span or log record:
-// count it, or add an attribute's value to a sum or a histogram.
+// count it, or add a value to a sum or a histogram.
 type Aggregation struct {
 	Kind AggregationKind `json:"kind" required:"true"`
 	Spec any             `json:"spec" required:"true"`
@@ -36,12 +36,14 @@ type Aggregation struct {
 // CountSpec is empty: a count adds one for every matching span or log record.
 type CountSpec struct{}
 
+// SumSpec adds Value, an expr expression; a span or log record whose value is
+// not a number is skipped.
 type SumSpec struct {
-	Attribute string `json:"attribute" required:"true"`
+	Value string `json:"value" required:"true"`
 }
 
 type HistogramSpec struct {
-	Attribute string `json:"attribute" required:"true"`
+	Value string `json:"value" required:"true"`
 	// Buckets are the bounds. Omitted with a unit of ns, us, ms or s, they are
 	// the span metrics latency buckets in that unit.
 	Buckets []float64 `json:"buckets,omitempty" nullable:"true"`
@@ -87,26 +89,14 @@ func (aggregation *Aggregation) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// ExtractAttribute returns the attribute a sum or a histogram reads. A count
-// reads none.
-func (aggregation Aggregation) ExtractAttribute() (string, bool) {
-	switch spec := aggregation.Spec.(type) {
-	case SumSpec:
-		return spec.Attribute, true
-	case HistogramSpec:
-		return spec.Attribute, true
-	}
-	return "", false
-}
-
 func (spec *SumSpec) UnmarshalJSON(data []byte) error {
 	type alias SumSpec
 	var decoded alias
 	if err := decodeStrict(data, &decoded); err != nil {
 		return err
 	}
-	if decoded.Attribute == "" {
-		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "aggregation.spec.attribute is required for a sum")
+	if decoded.Value == "" {
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "aggregation.spec.value is required for a sum")
 	}
 	*spec = SumSpec(decoded)
 	return nil
@@ -118,8 +108,8 @@ func (spec *HistogramSpec) UnmarshalJSON(data []byte) error {
 	if err := decodeStrict(data, &decoded); err != nil {
 		return err
 	}
-	if decoded.Attribute == "" {
-		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "aggregation.spec.attribute is required for a histogram")
+	if decoded.Value == "" {
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "aggregation.spec.value is required for a histogram")
 	}
 	if decoded.Buckets != nil && len(decoded.Buckets) == 0 {
 		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "aggregation.spec.buckets must not be empty")
@@ -138,6 +128,18 @@ func (spec *HistogramSpec) UnmarshalJSON(data []byte) error {
 
 func (AggregationKind) Enum() []any {
 	return []any{AggregationKindCount, AggregationKindSum, AggregationKindHistogram}
+}
+
+// extractValue returns the expr expression whose value each matching span or
+// log record adds.
+func (aggregation Aggregation) extractValue() string {
+	switch spec := aggregation.Spec.(type) {
+	case SumSpec:
+		return spec.Value
+	case HistogramSpec:
+		return spec.Value
+	}
+	return CountValueProgram
 }
 
 // fillDefaultBuckets fills the buckets of a histogram that omits them, when
