@@ -44,6 +44,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/querier"
 	"github.com/SigNoz/signoz/pkg/ruler"
 	"github.com/SigNoz/signoz/pkg/sharder"
+	"github.com/SigNoz/signoz/pkg/snipper"
 	"github.com/SigNoz/signoz/pkg/statsreporter"
 	"github.com/SigNoz/signoz/pkg/subscription"
 	"github.com/SigNoz/signoz/pkg/types"
@@ -106,6 +107,7 @@ type provider struct {
 	logPipelineHandler         logpipeline.Handler
 	quickFilterModule          quickfilter.Module
 	quickFilterHandler         quickfilter.Handler
+	snipperHandler             snipper.Handler
 }
 
 func NewFactory(
@@ -161,6 +163,7 @@ func NewFactory(
 	web web.Web,
 	quickFilterModule quickfilter.Module,
 	quickFilterHandler quickfilter.Handler,
+	snipperHandler snipper.Handler,
 ) factory.ProviderFactory[apiserver.APIServer, apiserver.Config] {
 	return factory.NewProviderFactory(factory.MustNewName("signoz"), func(ctx context.Context, providerSettings factory.ProviderSettings, config apiserver.Config) (apiserver.APIServer, error) {
 		return newProvider(
@@ -219,6 +222,7 @@ func NewFactory(
 			web,
 			quickFilterModule,
 			quickFilterHandler,
+			snipperHandler,
 		)
 	})
 }
@@ -279,6 +283,7 @@ func newProvider(
 	web web.Web,
 	quickFilterModule quickfilter.Module,
 	quickFilterHandler quickfilter.Handler,
+	snipperHandler snipper.Handler,
 ) (apiserver.APIServer, error) {
 	settings := factory.NewScopedProviderSettings(providerSettings, "github.com/SigNoz/signoz/pkg/apiserver/signozapiserver")
 	router := mux.NewRouter().UseEncodedPath()
@@ -333,6 +338,7 @@ func newProvider(
 		logPipelineHandler:         logPipelineHandler,
 		quickFilterModule:          quickFilterModule,
 		quickFilterHandler:         quickFilterHandler,
+		snipperHandler:             snipperHandler,
 	}
 
 	provider.authzMiddleware = middleware.NewAuthZ(settings.Logger(), orgGetter, authzService)
@@ -558,6 +564,10 @@ func (provider *provider) AddToRouter(router *mux.Router) error {
 	}
 
 	if err := provider.addQuickFilterRoutes(router); err != nil {
+		return err
+	}
+
+	if err := provider.addSnipperRoutes(router); err != nil {
 		return err
 	}
 
