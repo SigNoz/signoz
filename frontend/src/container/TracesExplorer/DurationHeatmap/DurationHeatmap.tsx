@@ -11,7 +11,7 @@ import type APIError from 'types/api/error';
 import { DURATION_FIELD, DURATION_HEATMAP_ID } from './constants';
 import type { DurationHeatmapProps } from './types';
 import { useDurationHeatmap } from './useDurationHeatmap';
-import { useDurationHeatmapDragSelect } from './useDurationHeatmapDragSelect';
+import { useDurationHeatmapSelection } from './useDurationHeatmapSelection';
 
 import styles from './DurationHeatmap.module.scss';
 
@@ -41,7 +41,10 @@ function DurationHeatmap({
 		return (): void => onFetchingChange(false);
 	}, [isFetching, onFetchingChange]);
 
-	const { onDragSelect } = useDurationHeatmapDragSelect();
+	const { onBoxSelect } = useDurationHeatmapSelection({
+		minTimeScale,
+		maxTimeScale,
+	});
 
 	const hasGrid = buckets.length > 0 && series.length > 0;
 
@@ -93,7 +96,7 @@ function DurationHeatmap({
 						height={height}
 						minTimeScale={minTimeScale}
 						maxTimeScale={maxTimeScale}
-						onDragSelect={onDragSelect}
+						onBoxSelect={onBoxSelect}
 						data-testid="traces-duration-heatmap-chart"
 					/>
 				)}

@@ -1,6 +1,7 @@
 import type { MutableRefObject } from 'react';
 import type { QueryKey } from 'react-query';
 import type { HeatmapSeries } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
+import type { HeatmapBoxSelection } from 'lib/visualization/charts/types';
 import type { QueryRangeDataV5 } from 'types/api/v5/queryRange';
 
 export type QueryRangeResult = QueryRangeDataV5['results'][number];
@@ -26,7 +27,11 @@ export interface UseDurationHeatmapReturn {
 	emptyMessage: string;
 }
 
-export interface UseDurationHeatmapDragSelectReturn {
-	/** Start and end in epoch milliseconds. */
-	onDragSelect: (start: number, end: number) => void;
+export type UseDurationHeatmapSelectionArgs = Pick<
+	UseDurationHeatmapReturn,
+	'minTimeScale' | 'maxTimeScale'
+>;
+
+export interface UseDurationHeatmapSelectionReturn {
+	onBoxSelect: (selection: HeatmapBoxSelection) => void;
 }

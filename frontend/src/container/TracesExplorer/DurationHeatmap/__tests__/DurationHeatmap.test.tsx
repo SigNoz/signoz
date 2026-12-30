@@ -1,3 +1,4 @@
+import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import { render, screen } from 'tests/test-utils';
 import APIError from 'types/api/error';
 
@@ -56,6 +57,15 @@ describe('DurationHeatmap', () => {
 		expect(
 			screen.queryByTestId('traces-duration-heatmap-empty'),
 		).not.toBeInTheDocument();
+	});
+
+	it('drags a box across time and duration', () => {
+		const addHook = jest.spyOn(UPlotConfigBuilder.prototype, 'addHook');
+		renderWith({});
+		const config = addHook.mock.contexts[0] as UPlotConfigBuilder;
+		addHook.mockRestore();
+
+		expect(config.getConfig().cursor?.drag).toMatchObject({ x: true, y: true });
 	});
 
 	it('shows the API error when the request fails', () => {

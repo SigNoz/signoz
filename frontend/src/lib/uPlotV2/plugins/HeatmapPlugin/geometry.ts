@@ -1,7 +1,12 @@
 import { PrecisionOption } from 'components/Graph/types';
 import { getToolTipValue } from 'components/Graph/yAxisConfig';
 
-import { HeatmapAxisScale, HeatmapRow, HeatmapYAxis } from './types';
+import {
+	HeatmapAxisScale,
+	HeatmapCellRange,
+	HeatmapRow,
+	HeatmapYAxis,
+} from './types';
 
 /** Used when the ratio cannot be inferred, i.e. a single boundary. */
 const FALLBACK_LOG_RATIO = 2;
@@ -302,6 +307,58 @@ export function resolveRowIndex(
 	}
 	// Exactly on the top edge.
 	return edges.length - 2;
+}
+
+/**
+ * Cells a box covers, its sides clamped to the grid. Arguments are in scale
+ * space: seconds on x, axis values on y. `top` is the axis's visible top, which a
+ * cropped axis puts below the last edge. `null` when the box misses the grid.
+ */
+export function resolveCellRangeInBox({
+	timestamps,
+	step,
+	edges,
+	top,
+	xStart,
+	xEnd,
+	yLow,
+	yHigh,
+}: {
+	timestamps: ArrayLike<number>;
+	step: number;
+	edges: number[];
+	top: number;
+	xStart: number;
+	xEnd: number;
+	yLow: number;
+	yHigh: number;
+}): HeatmapCellRange | null {
+	if (yLow >= top || yHigh <= edges[0]) {
+		return null;
+	}
+
+	let startColumn = -1;
+	let endColumn = -1;
+	for (let index = 0; index < timestamps.length; index += 1) {
+		if (timestamps[index] < xEnd && timestamps[index] + step > xStart) {
+			if (startColumn < 0) {
+				startColumn = index;
+			}
+			endColumn = index;
+		}
+	}
+
+	const boxTop = Math.min(yHigh, top);
+	const lowRow = resolveRowIndex(edges, Math.max(yLow, edges[0]));
+	const rowAtTop = resolveRowIndex(edges, boxTop);
+	if (startColumn < 0 || lowRow === null || rowAtTop === null) {
+		return null;
+	}
+	// An edge belongs to the row above it, which a box ending on it does not reach.
+	const highRow =
+		rowAtTop > lowRow && edges[rowAtTop] === boxTop ? rowAtTop - 1 : rowAtTop;
+
+	return { startColumn, endColumn, lowRow, highRow };
 }
 
 /**

@@ -204,6 +204,12 @@ export function createSetLegendHandler(
 		updateHoverState(controller, syncTooltipWithDashboard);
 		const hoverStateChanged = controller.hoverActive !== previousHover;
 
+		// A render here would restart the dismiss delay on every column the cursor
+		// crosses, and a tooltip on its way out would stay up while it moves.
+		if (!previousHover && !controller.hoverActive) {
+			return;
+		}
+
 		const cursorDrivenBySyncChanged =
 			controller.cursorDrivenBySync !== previousCursorDrivenBySync;
 

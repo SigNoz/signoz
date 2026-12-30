@@ -5,14 +5,27 @@ import {
 	ColorRampResolver,
 	resolveColorDomain,
 } from 'lib/visualization/colorRamp/colorScale';
-import { resolveColumnIndex, resolveRowIndex } from './geometry';
+import {
+	resolveCellRangeInBox,
+	resolveColumnIndex,
+	resolveRowIndex,
+} from './geometry';
 import {
 	createHoverOverlay,
 	HeatmapHoverOverlay,
 	showHoverOverlay,
 } from './hoverOverlay';
 import { createHatchPattern, drawCells, drawOverflowBoundary } from './paint';
-import { HeatmapCell, HeatmapYAxis } from './types';
+import {
+	createSelectionOverlay,
+	showSelectionOverlay,
+} from './selectionOverlay';
+import {
+	HeatmapCell,
+	HeatmapCellRange,
+	HeatmapSelectionOverlay,
+	HeatmapYAxis,
+} from './types';
 import { ColorRampOptions } from 'lib/visualization/colorRamp/types';
 
 export interface HeatmapRenderOptions {
@@ -27,6 +40,8 @@ export interface HeatmapRenderOptions {
 	dimOnHover?: boolean;
 	/** `null` when the cursor leaves. */
 	onHoverChange?: (cell: HeatmapCell | null) => void;
+	/** When set, a drag selects a box of whole cells. */
+	onBoxSelect?: (range: HeatmapCellRange) => void;
 }
 
 /**
@@ -39,6 +54,7 @@ export interface HeatmapHooks {
 	init: (u: uPlot) => void;
 	draw: (u: uPlot) => void;
 	setCursor: (u: uPlot) => void;
+	setSelect: (u: uPlot) => void;
 	destroy: (u: uPlot) => void;
 }
 
@@ -50,8 +66,10 @@ export function createHeatmapHooks({
 	seriesColor,
 	dimOnHover = true,
 	onHoverChange,
+	onBoxSelect,
 }: HeatmapRenderOptions): HeatmapHooks {
 	let overlay: HeatmapHoverOverlay | null = null;
+	let selectionOverlay: HeatmapSelectionOverlay | null = null;
 	let hovered: HeatmapCell | null = null;
 	let hatchPattern: CanvasPattern | null = null;
 
@@ -78,6 +96,31 @@ export function createHeatmapHooks({
 		return cachedResolver;
 	}
 
+	function isDragBoxOpen(u: uPlot): boolean {
+		return u.select.width > 0 || u.select.height > 0;
+	}
+
+	/** Cells under uPlot's drag box; `null` when it is beside the grid. */
+	function resolveDraggedRange(u: uPlot): HeatmapCellRange | null {
+		const { left, top, width, height } = u.select;
+		return resolveCellRangeInBox({
+			timestamps: u.data[0],
+			step,
+			edges: yAxis.edges,
+			top: yAxis.max,
+			xStart: u.posToVal(left, 'x'),
+			xEnd: u.posToVal(left + width, 'x'),
+			yLow: u.posToVal(top + height, 'y'),
+			yHigh: u.posToVal(top, 'y'),
+		});
+	}
+
+	function hideSelection(): void {
+		if (selectionOverlay) {
+			selectionOverlay.container.style.display = 'none';
+		}
+	}
+
 	function clearHover(u: uPlot): void {
 		if (overlay) {
 			overlay.container.style.display = 'none';
@@ -94,6 +137,16 @@ export function createHeatmapHooks({
 		init: (u: uPlot): void => {
 			overlay = createHoverOverlay(isDarkMode);
 			u.over.appendChild(overlay.container);
+			if (onBoxSelect) {
+				selectionOverlay = createSelectionOverlay(isDarkMode);
+				u.over.appendChild(selectionOverlay.container);
+				// The outline follows the drag cell by cell in place of uPlot's
+				// free-form box.
+				const nativeSelect = u.root.querySelector<HTMLElement>('.u-select');
+				if (nativeSelect) {
+					nativeSelect.style.visibility = 'hidden';
+				}
+			}
 		},
 
 		draw: (u: uPlot): void => {
@@ -115,6 +168,24 @@ export function createHeatmapHooks({
 		},
 
 		setCursor: (u: uPlot): void => {
+			hideSelection();
+			// uPlot updates its drag box before this hook. While it is open only the
+			// snapped box shows: the hover cross and the tooltip would cover it.
+			if (selectionOverlay && isDragBoxOpen(u)) {
+				const range = resolveDraggedRange(u);
+				if (range) {
+					showSelectionOverlay({
+						overlay: selectionOverlay,
+						u,
+						yAxis,
+						step,
+						range,
+					});
+				}
+				clearHover(u);
+				return;
+			}
+
 			const { left = -10, top = -10 } = u.cursor;
 			if (left < 0 || top < 0) {
 				clearHover(u);
@@ -162,9 +233,27 @@ export function createHeatmapHooks({
 			onHoverChange?.(hovered);
 		},
 
+		setSelect: (u: uPlot): void => {
+			// uPlot leaves a drag's `mouseup` listener on the document when destroyed, so
+			// a plot replaced mid-drag still gets here, with an outdated box.
+			if (!selectionOverlay || !isDragBoxOpen(u)) {
+				return;
+			}
+			const range = resolveDraggedRange(u);
+			hideSelection();
+			// `setScale: false` leaves the box open, and `setCursor` would keep
+			// reading it.
+			u.setSelect({ left: 0, top: 0, width: 0, height: 0 }, false);
+			if (range) {
+				onBoxSelect?.(range);
+			}
+		},
+
 		destroy: (): void => {
 			overlay?.container.remove();
 			overlay = null;
+			selectionOverlay?.container.remove();
+			selectionOverlay = null;
 			hatchPattern = null;
 			cachedData = null;
 			cachedResolver = null;

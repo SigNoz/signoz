@@ -3,8 +3,8 @@ import type uPlot from 'uplot';
 
 import { DEFAULT_COLOR_RAMP_OPTIONS } from 'lib/visualization/colorRamp/colorScale';
 import { resolveHeatmapYAxis } from '../geometry';
-import { createHeatmapHooks } from '../heatmapPlugin';
-import { HeatmapAxisScale, HeatmapCell } from '../types';
+import { createHeatmapHooks, HeatmapHooks } from '../heatmapPlugin';
+import { HeatmapAxisScale, HeatmapCell, HeatmapCellRange } from '../types';
 
 const BOUNDS = [100, 1000];
 const Y_AXIS = resolveHeatmapYAxis(BOUNDS, HeatmapAxisScale.Linear);
@@ -69,6 +69,7 @@ function createFakePlot(cursor: { left: number; top: number }): FakePlot {
 		data: DATA,
 		cursor,
 		over,
+		root: document.createElement('div'),
 		setSeries,
 		ctx,
 		bbox: { left: 0, top: 0, width: PLOT_WIDTH, height: PLOT_HEIGHT },
@@ -300,5 +301,173 @@ describe('heatmap renderer — hover', () => {
 		hooks.setCursor(plot);
 
 		expect(onHoverChange).toHaveBeenLastCalledWith(null);
+	});
+});
+
+describe('heatmap renderer — box select', () => {
+	type OnSelect = (range: HeatmapCellRange) => void;
+
+	function createSelectHooks(
+		onBoxSelect: OnSelect = jest.fn(),
+		onHoverChange?: (cell: HeatmapCell | null) => void,
+	): HeatmapHooks {
+		return createHeatmapHooks({
+			yAxis: Y_AXIS,
+			step: STEP,
+			colors: DEFAULT_COLOR_RAMP_OPTIONS,
+			isDarkMode: true,
+			seriesColor: '#4e74f8',
+			onHoverChange,
+			onBoxSelect,
+		});
+	}
+
+	it("reports the cells a drag covers and clears uPlot's own box", () => {
+		const onSelect = jest.fn() as jest.MockedFunction<OnSelect>;
+		const setSelect = jest.fn() as jest.MockedFunction<uPlot['setSelect']>;
+		const { plot } = createFakePlot({ left: -10, top: -10 });
+		Object.assign(plot, {
+			// Columns 1–2, from the middle of row 0 to the middle of row 1.
+			select: {
+				left: 150,
+				top: topOfRow(1),
+				width: 120,
+				height: topOfRow(0) - topOfRow(1),
+			},
+			setSelect,
+		});
+		const hooks = createSelectHooks(onSelect);
+		hooks.init(plot);
+
+		hooks.setSelect(plot);
+
+		expect(onSelect).toHaveBeenCalledWith({
+			startColumn: 1,
+			endColumn: 2,
+			lowRow: 0,
+			highRow: 1,
+		});
+		expect(setSelect).toHaveBeenCalledWith(
+			{ left: 0, top: 0, width: 0, height: 0 },
+			false,
+		);
+	});
+
+	it.each([
+		['misses the grid', { left: 320, top: 0, width: 40, height: 400 }],
+		['never opened', { left: 150, top: topOfRow(0), width: 0, height: 0 }],
+	])('selects nothing when the drag %s', (_, select) => {
+		const onSelect = jest.fn() as jest.MockedFunction<OnSelect>;
+		const { plot } = createFakePlot({ left: -10, top: -10 });
+		Object.assign(plot, { select, setSelect: jest.fn() });
+
+		const hooks = createSelectHooks(onSelect);
+		hooks.init(plot);
+
+		hooks.setSelect(plot);
+
+		expect(onSelect).not.toHaveBeenCalled();
+	});
+
+	it('drops a drag whose plot was replaced before the release', () => {
+		const onSelect = jest.fn() as jest.MockedFunction<OnSelect>;
+		const { plot } = createFakePlot({ left: -10, top: -10 });
+		Object.assign(plot, {
+			select: { left: 150, top: topOfRow(0) - 5, width: 60, height: 10 },
+			setSelect: jest.fn(),
+		});
+		const hooks = createSelectHooks(onSelect);
+		hooks.init(plot);
+		hooks.destroy(plot);
+
+		hooks.setSelect(plot);
+
+		expect(onSelect).not.toHaveBeenCalled();
+	});
+
+	it('outlines whole cells during the drag and clears on release', () => {
+		const { plot, over } = createFakePlot({ left: 160, top: topOfRow(0) });
+		// A box from mid column 1 into column 2, inside row 0.
+		Object.assign(plot, {
+			select: { left: 150, top: topOfRow(0) - 5, width: 60, height: 10 },
+			setSelect: jest.fn(),
+		});
+		const hooks = createSelectHooks();
+		hooks.init(plot);
+
+		hooks.setCursor(plot);
+
+		const overlay = within(over).getByTestId('heatmap-selection-overlay');
+		const outline = within(over).getByTestId('heatmap-selection-outline');
+		expect(overlay.style.display).toBe('block');
+		expect(outline.style.left).toBe('100px');
+		expect(outline.style.width).toBe('200px');
+
+		hooks.setSelect(plot);
+
+		expect(overlay.style.display).toBe('none');
+	});
+
+	it('drops the hover while a box is dragged', () => {
+		const onHoverChange = jest.fn() as jest.MockedFunction<
+			(cell: HeatmapCell | null) => void
+		>;
+		const { plot, setSeries, over } = createFakePlot({
+			left: 150,
+			top: topOfRow(0),
+		});
+		Object.assign(plot, {
+			select: { left: 0, top: 0, width: 0, height: 0 },
+		});
+		const hooks = createSelectHooks(jest.fn(), onHoverChange);
+		hooks.init(plot);
+		hooks.setCursor(plot);
+		expect(onHoverChange).toHaveBeenLastCalledWith({
+			row: 0,
+			column: 1,
+			count: 2,
+		});
+
+		Object.assign(plot, {
+			select: { left: 100, top: topOfRow(0) - 5, width: 60, height: 10 },
+		});
+		hooks.setCursor(plot);
+
+		expect(onHoverChange).toHaveBeenLastCalledWith(null);
+		expect(setSeries).toHaveBeenLastCalledWith(null, { focus: true });
+		expect(within(over).getByTestId('heatmap-hover-overlay').style.display).toBe(
+			'none',
+		);
+	});
+
+	it("hides uPlot's free-form box in favour of the snapped outline", () => {
+		const { plot } = createFakePlot({ left: -10, top: -10 });
+		const root = document.createElement('div');
+		const nativeSelect = document.createElement('div');
+		nativeSelect.className = 'u-select';
+		root.appendChild(nativeSelect);
+		Object.assign(plot, { root });
+
+		createSelectHooks().init(plot);
+
+		expect(nativeSelect.style.visibility).toBe('hidden');
+	});
+
+	it('adds nothing without box select', () => {
+		const { plot, over } = createFakePlot({ left: -10, top: -10 });
+		const root = document.createElement('div');
+		const nativeSelect = document.createElement('div');
+		nativeSelect.className = 'u-select';
+		root.appendChild(nativeSelect);
+		Object.assign(plot, { root });
+
+		const hooks = createHooks();
+		hooks.init(plot);
+		hooks.draw(plot);
+
+		expect(
+			within(over).queryByTestId('heatmap-selection-overlay'),
+		).not.toBeInTheDocument();
+		expect(nativeSelect.style.visibility).toBe('');
 	});
 });

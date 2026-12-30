@@ -120,6 +120,18 @@ export interface ScatterChartProps extends ChartWrapperProps {
 	onPointClick?: (click: ScatterPointClick) => void;
 }
 
+/** A box of cells, in the values the axes show. */
+export interface HeatmapBoxSelection {
+	/** Epoch milliseconds: the start of the first column. */
+	startTime: number;
+	/** Epoch milliseconds: the end of the last column. */
+	endTime: number;
+	/** Exclusive, in bucket units; `null` when open below. */
+	lowerBound: number | null;
+	/** Inclusive, in bucket units; `null` when open above. */
+	upperBound: number | null;
+}
+
 /**
  * Data arrives as the query response carries it — bucket bounds plus one series per
  * group — and the chart pivots and sums it, so no caller has to get the transpose
@@ -170,8 +182,13 @@ export interface HeatmapChartProps {
 	/** Query window, in seconds. Falls back to the data's own extent. */
 	minTimeScale?: number;
 	maxTimeScale?: number;
+	/** A drag selects a stretch of time, not snapped to columns. Epoch milliseconds.
+	 *  Ignored when `onBoxSelect` is set. */
 	onDragSelect?: (startTime: number, endTime: number) => void;
 	onCellClick?: (cell: HeatmapCell, clickData: ChartClickData) => void;
+	/** A drag selects a box of whole cells, across time and buckets. Fires on
+	 *  release; a click does not count. */
+	onBoxSelect?: (selection: HeatmapBoxSelection) => void;
 	renderTooltipFooter?: (args: IRenderTooltipFooterArgs) => React.ReactNode;
 	tooltipPortalRoot?: HTMLElement | null;
 	layoutChildren?: React.ReactNode;

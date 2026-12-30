@@ -14,11 +14,26 @@ import {
 	HeatmapRenderOptions,
 } from 'lib/uPlotV2/plugins/HeatmapPlugin/heatmapPlugin';
 import {
+	HeatmapCellRange,
 	HeatmapGrid,
 	HeatmapSeries,
 	HeatmapYAxis,
 } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
+import type { HeatmapBoxSelection } from 'lib/visualization/charts/types';
 import uPlot from 'uplot';
+
+import { MS_PER_SECOND } from './constants';
+
+/**
+ * A box across time and buckets; the scales stay put. A press that moves under
+ * `dist` pixels on both axes stays a click.
+ */
+const BOX_SELECT_DRAG: uPlot.Cursor.Drag = {
+	x: true,
+	y: true,
+	setScale: false,
+	dist: 4,
+};
 
 /** Minimum gap between y tick labels, in CSS pixels. */
 const MIN_Y_TICK_GAP_PX = 18;
@@ -152,19 +167,28 @@ export function buildHeatmapConfig({
 	minTimeScale,
 	maxTimeScale,
 	onDragSelect,
+	onBoxSelect,
 }: BuildHeatmapConfigArgs): UPlotConfigBuilder {
 	const tzDate = timezone
 		? (timestamp: number): Date =>
 				uPlot.tzDate(new Date(timestamp * 1e3), timezone.value)
 		: undefined;
 
-	const builder = new UPlotConfigBuilder({ id, onDragSelect, tzDate });
+	const builder = new UPlotConfigBuilder({
+		id,
+		onDragSelect: onBoxSelect ? undefined : onDragSelect,
+		tzDate,
+	});
 
 	// uPlot's focus picks the series closest in value space, meaningless when the
 	// value is a colour; the renderer focuses the hovered row itself. alpha 1 keeps
 	// that call off uPlot's full-redraw path.
 	builder.setFocus({ alpha: 1 });
-	builder.setCursor({ focus: { prox: -1 }, points: { show: false } });
+	builder.setCursor({
+		focus: { prox: -1 },
+		points: { show: false },
+		...(onBoxSelect ? { drag: BOX_SELECT_DRAG } : undefined),
+	});
 
 	const formatBucketValue = createBucketValueFormatter(
 		yAxisUnit,
@@ -271,13 +295,39 @@ export function buildHeatmapConfig({
 		seriesColor,
 		dimOnHover,
 		onHoverChange,
+		onBoxSelect,
 	});
 
 	// Order matters — see the HeatmapHooks doc comment.
 	builder.addHook('init', hooks.init);
 	builder.addHook('draw', hooks.draw);
 	builder.addHook('setCursor', hooks.setCursor);
+	if (onBoxSelect) {
+		builder.addHook('setSelect', hooks.setSelect);
+	}
 	builder.addHook('destroy', hooks.destroy);
 
 	return builder;
+}
+
+/**
+ * Row `i` holds `(bounds[i - 1], bounds[i]]`; the row past the last bound is the
+ * open-above overflow. A range over every visible row has no bounds: it selects
+ * time only.
+ */
+export function resolveBoxSelection(
+	range: HeatmapCellRange,
+	{ timestamps, step, bounds }: HeatmapGrid,
+	topVisibleRow: number,
+): HeatmapBoxSelection {
+	const isFullHeight = range.lowRow === 0 && range.highRow >= topVisibleRow;
+	return {
+		startTime: timestamps[range.startColumn] * MS_PER_SECOND,
+		endTime: (timestamps[range.endColumn] + step) * MS_PER_SECOND,
+		lowerBound: range.lowRow > 0 ? bounds[range.lowRow - 1] : null,
+		upperBound:
+			!isFullHeight && range.highRow < bounds.length
+				? bounds[range.highRow]
+				: null,
+	};
 }
