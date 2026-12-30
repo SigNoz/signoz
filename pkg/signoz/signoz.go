@@ -638,7 +638,7 @@ func New(
 
 	// Register the API server with the registry so its lifecycle is managed
 	// alongside the other services and it shows up in the health endpoint.
-	err = registry.Add(ctx, factory.NewNamedService(factory.MustNewName("apiserver"), apiserverInstance))
+	err = registry.Add(ctx, factory.NewNamedService(factory.MustNewName("apiserver"), apiserverInstance, factory.MustNewName("ruler")))
 	if err != nil {
 		return nil, err
 	}
