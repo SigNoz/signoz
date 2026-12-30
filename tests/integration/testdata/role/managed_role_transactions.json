@@ -190,7 +190,7 @@
     },
     {
       "type": "metaresource",
-      "kind": "pipeline",
+      "kind": "log-pipeline",
       "verbs": [
         "create",
         "read",
@@ -318,6 +318,24 @@
     {
       "type": "metaresource",
       "kind": "metrics-field",
+      "verbs": [
+        "read",
+        "update",
+        "list"
+      ]
+    },
+    {
+      "type": "metaresource",
+      "kind": "audit-logs-field",
+      "verbs": [
+        "read",
+        "update",
+        "list"
+      ]
+    },
+    {
+      "type": "metaresource",
+      "kind": "meter-metrics-field",
       "verbs": [
         "read",
         "update",
@@ -436,7 +454,7 @@
     },
     {
       "type": "metaresource",
-      "kind": "pipeline",
+      "kind": "log-pipeline",
       "verbs": [
         "create",
         "read",
@@ -573,6 +591,15 @@
     },
     {
       "type": "metaresource",
+      "kind": "meter-metrics-field",
+      "verbs": [
+        "read",
+        "update",
+        "list"
+      ]
+    },
+    {
+      "type": "metaresource",
       "kind": "llm-pricing-rule",
       "verbs": [
         "read",
@@ -669,7 +696,7 @@
     },
     {
       "type": "metaresource",
-      "kind": "pipeline",
+      "kind": "log-pipeline",
       "verbs": [
         "read",
         "list"
@@ -753,6 +780,14 @@
     {
       "type": "metaresource",
       "kind": "metrics-field",
+      "verbs": [
+        "read",
+        "list"
+      ]
+    },
+    {
+      "type": "metaresource",
+      "kind": "meter-metrics-field",
       "verbs": [
         "read",
         "list"

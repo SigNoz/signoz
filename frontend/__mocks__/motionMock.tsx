@@ -85,4 +85,7 @@ export const useScroll = (): { scrollY: { get: () => number } } => ({
 	scrollY: { get: (): number => 0 },
 });
 
+export const useReducedMotion = (): boolean =>
+	window.matchMedia('(prefers-reduced-motion)').matches;
+
 export default { motion, AnimatePresence };

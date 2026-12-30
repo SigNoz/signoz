@@ -1,10 +1,14 @@
 import { ComponentProps, ReactNode, useState } from 'react';
 import cx from 'classnames';
+import { Spinner } from '@signozhq/ui/spinner';
 import { TooltipProvider } from '@signozhq/ui/tooltip';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
+import SavedViewLoadError from 'container/SavedViews/SavedViewLoadError';
 import SavedViewsHeader from 'container/SavedViews/SavedViewsHeader';
 import SavedViewsPanel from 'container/SavedViews/SavedViewsPanel';
 import SavedViewsRestore from 'container/SavedViews/SavedViewsRestore';
+import { useIsAwaitingViewQuery } from 'container/SavedViews/hooks/useIsAwaitingViewQuery';
+import { useViewToHydrate } from 'container/SavedViews/hooks/useViewToHydrate';
 
 import QuickFilters from '../QuickFilters';
 import { SIDEBAR_TOOLTIP_DELAY_MS } from './constants';
@@ -52,6 +56,9 @@ function QuickFiltersLayout({
 
 	const hasQuickFilters = !!quickFilterProps;
 	const hasSavedViews = !!savedViewProps;
+	const isAwaitingViewQuery = useIsAwaitingViewQuery();
+	const { hasFailed, retry } = useViewToHydrate();
+	const isAwaitingView = hasSavedViews && isAwaitingViewQuery;
 
 	const showSidebar = showFilters && (hasQuickFilters || hasSavedViews);
 
@@ -118,7 +125,19 @@ function QuickFiltersLayout({
 				data-testid="quick-filters-layout-content"
 			>
 				<OverlayScrollbar>
-					<div className={styles.contentInner}>{children}</div>
+					<div className={styles.contentInner}>
+						{isAwaitingView && hasFailed && <SavedViewLoadError onRetry={retry} />}
+						{isAwaitingView && !hasFailed && (
+							<output
+								className={styles.awaitingView}
+								aria-label="Loading saved view"
+								data-testid="quick-filters-layout-awaiting-view"
+							>
+								<Spinner size={24} />
+							</output>
+						)}
+						{!isAwaitingView && children}
+					</div>
 				</OverlayScrollbar>
 			</section>
 		</div>

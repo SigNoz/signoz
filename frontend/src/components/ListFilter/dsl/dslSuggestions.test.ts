@@ -128,6 +128,17 @@ describe('getSuggestions — IN list values', () => {
 		expect(out.items[0].insertText).toBe("['prod', 'dev'");
 	});
 
+	it('excludes an entered value with a backslash and keeps it escaped once', () => {
+		const q = "env IN ['a\\\\', ]";
+		const out = getSuggestions(
+			q,
+			q.indexOf(']'),
+			{ ...source, valuesByKey: { env: ['a\\', 'dev'] } },
+			DASHBOARDS_DSL_GRAMMAR,
+		);
+		expect(out.items.map((i) => i.insertText)).toStrictEqual(["['a\\\\', 'dev'"]);
+	});
+
 	it('filters open-list suggestions by the fragment under the caret', () => {
 		const q = "env IN ['de";
 		expect(inserts(q, q.length)).toStrictEqual(["['dev'"]);

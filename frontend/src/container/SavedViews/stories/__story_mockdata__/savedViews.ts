@@ -15,6 +15,10 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
 import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
+import {
 	initialQueriesMap,
 	initialQueryMeterWithType,
 	PANEL_TYPES,
@@ -309,7 +313,10 @@ export const WRITE_ERRORS = {
 	delete: internalError('Failed to delete the saved view'),
 };
 
-const openViewId = (source: SavedViewSource, open: OpenView): string | null => {
+export const openViewId = (
+	source: SavedViewSource,
+	open: OpenView,
+): string | null => {
 	if (open === 'none') {
 		return null;
 	}
@@ -349,11 +356,9 @@ export const savedViewRoute = (
 				? queryWith(source, `${EXPRESSIONS[0]} AND duration_nano > 500000000`)
 				: query;
 
-		params.set(
-			QueryParams.compositeQuery,
-			encodeURIComponent(
-				JSON.stringify({ ...staged, id: `storybook-staged-${open}` }),
-			),
+		applySerializedParams(
+			serialize({ ...staged, id: `storybook-staged-${open}` }),
+			params,
 		);
 		params.set(QueryParams.viewKey, JSON.stringify(id));
 	}

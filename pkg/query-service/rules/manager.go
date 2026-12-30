@@ -429,7 +429,7 @@ func (m *Manager) EditRule(ctx context.Context, ruleStr string, id valuer.UUID) 
 	})
 }
 
-func (m *Manager) editTask(_ context.Context, orgID valuer.UUID, rule *ruletypes.PostableRule, taskName string) error {
+func (m *Manager) createOrEditTask(_ context.Context, orgID valuer.UUID, rule *ruletypes.PostableRule, taskName string) error {
 	m.mtx.Lock()
 	defer m.mtx.Unlock()
 
@@ -460,7 +460,7 @@ func (m *Manager) editTask(_ context.Context, orgID valuer.UUID, rule *ruletypes
 	// it to finish the current iteration. Then copy it into the new group.
 	oldTask, ok := m.tasks[taskName]
 	if !ok {
-		m.logger.Warn("rule task not found, a new task will be created", "name", taskName)
+		m.logger.Debug("rule task not found, a new task will be created", "name", taskName)
 	}
 
 	delete(m.tasks, taskName)
@@ -742,8 +742,8 @@ func (m *Manager) Rules() []Rule {
 
 // TriggeredAlerts returns the list of the manager's rules.
 func (m *Manager) TriggeredAlerts() []*ruletypes.NamedAlert {
-	// m.mtx.RLock()
-	// defer m.mtx.RUnlock()
+	m.mtx.RLock()
+	defer m.mtx.RUnlock()
 
 	namedAlerts := []*ruletypes.NamedAlert{}
 
@@ -852,6 +852,9 @@ func (m *Manager) testNotifyFunc(ctx context.Context, orgID string, alerts ...*r
 }
 
 func (m *Manager) ListActiveRules() ([]Rule, error) {
+	m.mtx.RLock()
+	defer m.mtx.RUnlock()
+
 	ruleList := []Rule{}
 
 	for _, r := range m.rules {
@@ -970,6 +973,19 @@ func (m *Manager) snapshotRuleStates() map[string]ruletypes.AlertState {
 	return states
 }
 
+func (m *Manager) lookupRuleState(id string) (ruletypes.AlertState, bool) {
+	m.mtx.RLock()
+	defer m.mtx.RUnlock()
+
+	rule, ok := m.rules[id]
+	if !ok {
+		var state ruletypes.AlertState
+		return state, false
+	}
+
+	return rule.State(), true
+}
+
 func (m *Manager) GetRule(ctx context.Context, id valuer.UUID) (*ruletypes.GettableRule, error) {
 	claims, err := authtypes.ClaimsFromContext(ctx)
 	if err != nil {
@@ -990,11 +1006,11 @@ func (m *Manager) GetRule(ctx context.Context, id valuer.UUID) (*ruletypes.Getta
 	}
 	r.Id = id.StringValue()
 	// fetch state of rule from memory
-	if rm, ok := m.rules[r.Id]; !ok {
+	if state, ok := m.lookupRuleState(r.Id); !ok {
 		r.State = ruletypes.StateDisabled
 		r.Disabled = true
 	} else {
-		r.State = rm.State()
+		r.State = state
 	}
 	r.CreatedAt = s.CreatedAt
 	r.CreatedBy = &s.CreatedBy
@@ -1009,25 +1025,11 @@ func (m *Manager) GetRule(ctx context.Context, id valuer.UUID) (*ruletypes.Getta
 // there is no task running against it.
 func (m *Manager) syncRuleStateWithTask(ctx context.Context, orgID valuer.UUID, taskName string, rule *ruletypes.PostableRule) error {
 	if rule.Disabled {
-		// check if rule has any task running
-		if _, ok := m.tasks[taskName]; ok {
-			// delete task from memory
-			m.deleteTask(taskName)
-		}
-	} else {
-		// check if rule has a task running
-		if _, ok := m.tasks[taskName]; !ok {
-			// rule has no task, start one
-			if err := m.addTask(ctx, orgID, rule, taskName); err != nil {
-				return err
-			}
-		} else {
-			if err := m.editTask(ctx, orgID, rule, taskName); err != nil {
-				return err
-			}
-		}
+		m.deleteTask(taskName)
+		return nil
 	}
-	return nil
+
+	return m.createOrEditTask(ctx, orgID, rule, taskName)
 }
 
 // PatchRule supports attribute level changes to the rule definition unlike
@@ -1097,11 +1099,11 @@ func (m *Manager) PatchRule(ctx context.Context, ruleStr string, id valuer.UUID)
 	}
 
 	// fetch state of rule from memory
-	if rm, ok := m.rules[id.StringValue()]; !ok {
+	if state, ok := m.lookupRuleState(id.StringValue()); !ok {
 		response.State = ruletypes.StateDisabled
 		response.Disabled = true
 	} else {
-		response.State = rm.State()
+		response.State = state
 	}
 
 	return &response, nil

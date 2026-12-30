@@ -15,6 +15,7 @@ import {
 	ClickHouseQuery,
 	PromQuery,
 	QueryBuilderFormula,
+	TraceBuilderQuery,
 } from 'types/api/v5/queryRange';
 import { EQueryType } from 'types/common/dashboard';
 import {
@@ -61,9 +62,11 @@ const mapQueryFromV5 = (compositeQuery: ICompositeMetricQuery): Query => {
 			}
 		} else if (q.type === 'builder_ai_query') {
 			if (spec.name) {
-				const builderQuery = convertBuilderQueryToIBuilderQuery(
-					spec as BuilderQuery,
-				);
+				// An AI query always reads traces, and its spec may leave the signal out.
+				const builderQuery = convertBuilderQueryToIBuilderQuery({
+					...(spec as TraceBuilderQuery),
+					signal: 'traces',
+				});
 				// Only AI queries kept in `builder` (alerts) need the tag; the AI slot marks its own.
 				builderQueries[spec.name] = isAIQuery
 					? builderQuery
