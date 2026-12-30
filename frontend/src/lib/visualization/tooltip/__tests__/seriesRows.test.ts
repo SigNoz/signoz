@@ -1,0 +1,145 @@
+import { getToolTipValue } from 'components/Graph/yAxisConfig';
+import { createTestPlot } from 'lib/uPlotV2/__tests__/fixtures/testPlot';
+import { SyncTooltipFilterMode } from 'lib/uPlotV2/interaction/types';
+import uPlot, { AlignedData, Series } from 'uplot';
+
+import {
+	buildSeriesRows,
+	getTooltipBaseValue,
+	resolveSeriesColor,
+} from '../seriesRows';
+
+jest.mock('components/Graph/yAxisConfig', () => ({
+	getToolTipValue: jest.fn((value: number | string) => `formatted-${value}`),
+}));
+
+const plotWith = (data: AlignedData, series: Series[]): uPlot =>
+	createTestPlot({ data, series, cursor: { idx: 0 } });
+
+const SERIES: Series[] = [
+	{ label: 'x', show: true },
+	{ label: 'A', show: true, stroke: '#ff0000' },
+	{
+		label: 'B',
+		show: true,
+		stroke: (_u: uPlot, idx: number): string => `color-${idx}`,
+	},
+	{ label: 'C', show: false, stroke: '#00ff00' },
+];
+
+describe('resolveSeriesColor', () => {
+	it('returns a string stroke, calls a function stroke, and falls back', () => {
+		const uPlotInstance = plotWith([], []);
+		expect(resolveSeriesColor('#abc', uPlotInstance, 1)).toBe('#abc');
+		expect(resolveSeriesColor(() => '#def', uPlotInstance, 1)).toBe('#def');
+		expect(resolveSeriesColor(undefined, uPlotInstance, 1)).toBe('#000000');
+	});
+});
+
+describe('getTooltipBaseValue', () => {
+	it('prefers the pre-stack value, else reads the plotted one', () => {
+		const data: AlignedData = [[0], [60], [null]];
+
+		expect(
+			getTooltipBaseValue({
+				data,
+				unstackedData: [[0], [25]],
+				index: 1,
+				dataIndex: 0,
+			}),
+		).toBe(25);
+		expect(getTooltipBaseValue({ data, index: 1, dataIndex: 0 })).toBe(60);
+		expect(getTooltipBaseValue({ data, index: 2, dataIndex: 0 })).toBeNull();
+	});
+});
+
+describe('buildSeriesRows', () => {
+	beforeEach(() => {
+		jest.mocked(getToolTipValue).mockClear();
+	});
+
+	it('lists the shown series largest first and skips hidden ones', () => {
+		const rows = buildSeriesRows({
+			uPlotInstance: plotWith([[0], [10], [20], [30]], SERIES),
+			dataIndexes: [null, 0, 0, 0],
+			yAxisUnit: 'ms',
+		});
+
+		expect(rows).toStrictEqual([
+			{
+				id: 'series-2',
+				label: 'B',
+				value: 'formatted-20',
+				color: 'color-2',
+				seriesIndex: 2,
+				active: false,
+			},
+			{
+				id: 'series-1',
+				label: 'A',
+				value: 'formatted-10',
+				color: '#ff0000',
+				seriesIndex: 1,
+				active: false,
+			},
+		]);
+	});
+
+	it('skips a series with no index or a non-finite value', () => {
+		const rows = buildSeriesRows({
+			uPlotInstance: plotWith([[0], [42], [Infinity]], SERIES.slice(0, 3)),
+			dataIndexes: [null, 0, null],
+		});
+
+		expect(rows.map((row) => row.label)).toStrictEqual(['A']);
+	});
+
+	it('uses the host formatter with the series and data index', () => {
+		const format = jest.fn(() => '$1');
+		buildSeriesRows({
+			uPlotInstance: plotWith(
+				[
+					[0, 1],
+					[5, 6],
+				],
+				SERIES.slice(0, 2),
+			),
+			dataIndexes: [null, 1],
+			format,
+		});
+
+		expect(format).toHaveBeenCalledWith(6, 1, 1);
+	});
+
+	it('on a synced cursor lists only the matches, reading No Data where a match has none', () => {
+		const uPlotInstance = plotWith([[0], [10], [null]], SERIES.slice(0, 3));
+
+		const filtered = buildSeriesRows({
+			uPlotInstance,
+			dataIndexes: [null, 0, null],
+			syncedSeriesIndexes: [2],
+		});
+		expect(filtered).toStrictEqual([
+			{
+				id: 'series-2',
+				label: 'B',
+				value: 'No Data',
+				color: 'color-2',
+				seriesIndex: 2,
+				active: true,
+			},
+		]);
+
+		// All mode lists every shown series with a value and marks the matches.
+		const all = buildSeriesRows({
+			uPlotInstance: plotWith([[0], [10], [20]], SERIES.slice(0, 3)),
+			dataIndexes: [null, 0, 0],
+			syncedSeriesIndexes: [2],
+			syncFilterMode: SyncTooltipFilterMode.All,
+		});
+		expect(all.map((row) => [row.label, row.active])).toStrictEqual([
+			['B', true],
+			['A', false],
+		]);
+	});
+});

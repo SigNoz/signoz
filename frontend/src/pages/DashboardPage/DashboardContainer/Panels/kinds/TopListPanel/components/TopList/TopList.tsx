@@ -7,7 +7,7 @@ import {
 } from 'react';
 import type { PrecisionOption } from 'components/Graph/types';
 import { useResizeObserver } from 'hooks/useDimensions';
-import TooltipFooter from 'lib/visualization/panels/components/TooltipFooter';
+import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
 
 import type { PanelThreshold } from '../../../../types/threshold';
 import { HEADER_HEIGHT, LIST_PADDING_Y } from '../../constants';
@@ -32,8 +32,6 @@ import styles from './TopList.module.scss';
 const RESIZE_DEBOUNCE_MS = 100;
 
 interface TopListProps {
-	/** Identifies the panel in tooltip analytics. */
-	panelId: string;
 	rows: TopListRowData[];
 	/** What the values measure, named in each row's tooltip. */
 	valueName: string;
@@ -54,7 +52,6 @@ interface TopListProps {
 }
 
 function TopList({
-	panelId,
 	rows,
 	valueName,
 	labelName = '',
@@ -182,16 +179,7 @@ function TopList({
 						thresholds={thresholds}
 						barColor={barColor}
 						showShare={showShare}
-						footer={
-							onSelect && (
-								<TooltipFooter
-									id={panelId}
-									isPinned={false}
-									canPin={false}
-									dismiss={tooltip.hide}
-								/>
-							)
-						}
+						hint={onSelect ? DRILLDOWN_HINT : undefined}
 					/>
 				</tooltip.TooltipInPortal>
 			)}

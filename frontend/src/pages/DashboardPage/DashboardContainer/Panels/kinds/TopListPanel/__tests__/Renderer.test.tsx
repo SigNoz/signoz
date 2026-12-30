@@ -41,11 +41,11 @@ function renderPanel(
 ): ReturnType<typeof render> {
 	return render(
 		<TopListPanelRenderer
-			panelId="panel-1"
 			panel={panelWith({})}
 			data={dataWith(SERVICES)}
 			isFetching={false}
 			error={null}
+			panelId="panel-1"
 			panelMode={PanelMode.DASHBOARD_VIEW}
 			{...props}
 		/>,

@@ -1,28 +1,24 @@
-import type { MouseEvent as ReactMouseEvent } from 'react';
-import cx from 'classnames';
-import TooltipItem from 'lib/uPlotV2/components/Tooltip/components/TooltipItem/TooltipItem';
-import TooltipList from 'lib/uPlotV2/components/Tooltip/components/TooltipList/TooltipList';
-import TooltipPinnedBadge from 'lib/uPlotV2/components/Tooltip/components/TooltipPinnedBadge/TooltipPinnedBadge';
+import { useMemo, type MouseEvent as ReactMouseEvent } from 'react';
+import ChartTooltip from 'lib/visualization/tooltip/ChartTooltip';
+import { groupedHint } from 'lib/visualization/tooltip/groupedHint';
+import type { TooltipModel, TooltipRow } from 'lib/visualization/tooltip/types';
 
+import type { PieSlice } from 'lib/visualization/charts/types';
 import { PieTooltipData } from 'lib/visualization/charts/Pie/types';
-import GroupedTooltipFooter from 'lib/visualization/panels/components/GroupedTooltipFooter';
 
 import styles from 'lib/visualization/charts/Pie/components/PieTooltip/PieTooltip.module.scss';
 
 interface PieTooltipContentProps {
-	/** Widget id, for the list's analytics. */
-	id: string;
 	data: PieTooltipData;
 	/** Pinned by a click on a grouped slice: its members become drill-down targets. */
 	isPinned: boolean;
 	canDrilldown: boolean;
-	onMemberClick: (index: number, event: ReactMouseEvent) => void;
+	onMemberClick: (row: TooltipRow<PieSlice>, event: ReactMouseEvent) => void;
 	onUnpin: () => void;
 }
 
 /** Hovered slice's label and value, in the timeseries tooltip's look; a grouped slice also lists its members. */
 export default function PieTooltipContent({
-	id,
 	data,
 	isPinned,
 	canDrilldown,
@@ -30,42 +26,31 @@ export default function PieTooltipContent({
 	onUnpin,
 }: PieTooltipContentProps): JSX.Element {
 	const { slice, groupedMembers } = data;
-	const canDrillMember = isPinned && canDrilldown;
-	const showFooter = !!groupedMembers || canDrilldown;
+	const model = useMemo((): TooltipModel<PieSlice> => {
+		const hint = groupedMembers
+			? groupedHint(isPinned, canDrilldown)
+			: canDrilldown
+				? 'Click to drilldown'
+				: undefined;
+		return {
+			header: isPinned
+				? { title: `${groupedMembers?.length ?? 0} series` }
+				: undefined,
+			active: slice,
+			sections: groupedMembers ? [{ id: 'members', rows: groupedMembers }] : [],
+			footer: hint && !(isPinned && !canDrilldown) ? { hint } : undefined,
+		};
+	}, [slice, groupedMembers, isPinned, canDrilldown]);
 
 	return (
-		<div
-			className={cx(styles.body, {
-				[styles.pinned]: isPinned,
-			})}
-		>
-			{isPinned && (
-				<div className={styles.headerRow}>
-					<span>{groupedMembers?.length} series</span>
-					<TooltipPinnedBadge />
-				</div>
-			)}
-			<div className={styles.activeItem}>
-				<TooltipItem item={slice} isItemActive />
-			</div>
-			{groupedMembers && (
-				<>
-					<span className={styles.divider} />
-					<TooltipList
-						id={id}
-						content={groupedMembers}
-						onItemClick={canDrillMember ? onMemberClick : undefined}
-					/>
-				</>
-			)}
-			{showFooter && (
-				<GroupedTooltipFooter
-					isGroup={!!groupedMembers}
-					isPinned={isPinned}
-					canDrilldown={canDrilldown}
-					onUnpin={onUnpin}
-				/>
-			)}
-		</div>
+		<ChartTooltip
+			model={model}
+			isPinned={isPinned}
+			canPin={false}
+			onDismiss={onUnpin}
+			onRowClick={isPinned && canDrilldown ? onMemberClick : undefined}
+			className={styles.body}
+			testId="pie-tooltip-body"
+		/>
 	);
 }

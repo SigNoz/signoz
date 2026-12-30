@@ -81,8 +81,8 @@ describe('getTooltipContent', () => {
 
 	it('names the value and its share', () => {
 		expect(getTooltipContent(row(), options).rows).toStrictEqual([
-			{ key: 'value', label: 'p99(duration_nano)', value: '1.5 s' },
-			{ key: 'share', label: 'Share of listed total', value: '25%' },
+			{ id: 'value', label: 'p99(duration_nano)', value: '1.5 s' },
+			{ id: 'share', label: 'Share of listed total', value: '25%' },
 		]);
 	});
 
@@ -104,8 +104,8 @@ describe('getTooltipContent', () => {
 				options,
 			).mutedRows,
 		).toStrictEqual([
-			{ key: 'service.name', label: 'service.name', value: 'checkout' },
-			{ key: 'region', label: 'region', value: 'eu' },
+			{ id: 'service.name', label: 'service.name', value: 'checkout' },
+			{ id: 'region', label: 'region', value: 'eu' },
 		]);
 	});
 });

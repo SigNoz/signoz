@@ -1,10 +1,8 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import type { DashboardtypesHeatmapPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import Heatmap from 'lib/visualization/charts/Heatmap/Heatmap';
-import TooltipFooter from 'lib/visualization/panels/components/TooltipFooter';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useResizeObserver } from 'hooks/useDimensions';
-import { IRenderTooltipFooterArgs } from 'lib/uPlotV2/components/types';
 import {
 	getExecStats,
 	getHeatmapResults,
@@ -102,18 +100,6 @@ function HeatmapPanelRenderer({
 		[spec.legend?.position],
 	);
 
-	const renderTooltipFooter = useCallback(
-		({ isPinned, dismiss }: IRenderTooltipFooterArgs) => (
-			<TooltipFooter
-				id={panelId}
-				isPinned={isPinned}
-				dismiss={dismiss}
-				canDrilldown={false}
-			/>
-		),
-		[panelId],
-	);
-
 	const hasGrid = buckets.length > 0 && series.length > 0;
 
 	return (
@@ -148,7 +134,6 @@ function HeatmapPanelRenderer({
 						minTimeScale={minTimeScale}
 						maxTimeScale={maxTimeScale}
 						onDragSelect={onDragSelect}
-						renderTooltipFooter={renderTooltipFooter}
 					/>
 				)}
 		</div>

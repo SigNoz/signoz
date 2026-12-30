@@ -6,7 +6,8 @@ import { noop } from 'lodash-es';
 import GeoMap from 'lib/visualization/charts/GeoMap/GeoMap';
 import { isSubdivisionCountry } from 'lib/visualization/charts/GeoMap/geo/subdivisions';
 import type { GeoMapSelection } from 'lib/visualization/charts/GeoMap/types';
-import TooltipFooter from 'lib/visualization/panels/components/TooltipFooter';
+import TooltipFooter from 'lib/visualization/tooltip/TooltipFooter';
+import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
 
 import NoData from '../../../../components/NoData/NoData';
 import PanelMessage from '../../../../components/PanelMessage/PanelMessage';
@@ -38,7 +39,6 @@ import { getGeoMapEmptyMessage } from '../../utils/warnings';
 
 /** The map and everything that loads with it; split from the renderer so dashboards without a map never fetch it. */
 export default function GeoMapPanelBody({
-	panelId,
 	panel,
 	data,
 	isFetching,
@@ -184,16 +184,15 @@ export default function GeoMapPanelBody({
 	);
 	const renderTooltipFooter = useCallback(
 		() => (
+			// A map tooltip can't be pinned, so there is nothing to unpin.
 			<TooltipFooter
-				id={panelId}
-				isPinned={false}
+				hint={DRILLDOWN_HINT}
 				canPin={false}
-				canDrilldown
-				// A map tooltip can't be pinned, so there is nothing to dismiss.
-				dismiss={noop}
+				isPinned={false}
+				onUnpin={noop}
 			/>
 		),
-		[panelId],
+		[],
 	);
 	const emptyMessage = getGeoMapEmptyMessage(geoData, location?.mode);
 	const isDrawable = geoData.regions.length > 0 || geoData.points.length > 0;

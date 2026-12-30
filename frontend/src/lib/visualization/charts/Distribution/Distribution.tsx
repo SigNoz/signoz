@@ -60,7 +60,8 @@ export default function Distribution({
 	legendPosition = LegendPosition.BOTTOM,
 	showTooltip = true,
 	canPinTooltip = false,
-	renderTooltipFooter,
+	pinKey,
+	tooltipHint,
 	tooltipPortalRoot,
 	layoutChildren,
 	'data-testid': testId,
@@ -224,7 +225,6 @@ export default function Distribution({
 	const renderTooltip = useCallback(
 		(args: TooltipRenderArgs): React.ReactNode => (
 			<DistributionTooltip
-				id={id}
 				uPlotInstance={args.uPlotInstance}
 				isPinned={args.isPinned}
 				dismiss={args.dismiss}
@@ -236,18 +236,21 @@ export default function Distribution({
 				otherMembers={otherMembers}
 				onOtherMemberClick={onOtherMemberClick}
 				formatBound={formatBound}
-				renderTooltipFooter={renderTooltipFooter}
+				canPin={canPinTooltip}
+				pinKey={pinKey}
+				hint={tooltipHint}
 			/>
 		),
 		[
-			id,
 			xAxis,
 			layout,
 			drawn,
 			otherMembers,
 			onOtherMemberClick,
 			formatBound,
-			renderTooltipFooter,
+			canPinTooltip,
+			pinKey,
+			tooltipHint,
 		],
 	);
 
@@ -320,7 +323,7 @@ export default function Distribution({
 					</Typography>
 				)
 			}
-			renderTooltipFooter={renderTooltipFooter}
+			tooltipHint={tooltipHint}
 			tooltipPortalRoot={tooltipPortalRoot}
 			layoutChildren={layoutChildren}
 			data-testid={testId}

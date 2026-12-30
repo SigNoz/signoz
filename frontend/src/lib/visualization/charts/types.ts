@@ -2,7 +2,6 @@ import uPlot from 'uplot';
 import { Timezone } from 'components/CustomTimePicker/timezoneUtils';
 import { PrecisionOption } from 'components/Graph/types';
 import {
-	IRenderTooltipFooterArgs,
 	LegendConfig,
 	LegendPosition,
 	TooltipRenderArgs,
@@ -49,7 +48,8 @@ interface BaseChartProps {
 	yAxisUnit?: string;
 	decimalPrecision?: PrecisionOption;
 	pinnedTooltipElement?: (clickData: ChartClickData) => React.ReactNode;
-	renderTooltipFooter?: (args: IRenderTooltipFooterArgs) => React.ReactNode;
+	/** What a click does, shown in the tooltip footer while unpinned. */
+	tooltipHint?: string;
 	customTooltip?: (props: TooltipRenderArgs) => React.ReactNode;
 	tooltipPortalRoot?: HTMLElement | null;
 	/** Replaces the config-driven legend, for charts whose legend lists something
@@ -172,7 +172,8 @@ export interface HeatmapChartProps {
 	maxTimeScale?: number;
 	onDragSelect?: (startTime: number, endTime: number) => void;
 	onCellClick?: (cell: HeatmapCell, clickData: ChartClickData) => void;
-	renderTooltipFooter?: (args: IRenderTooltipFooterArgs) => React.ReactNode;
+	/** What a click does, shown in the tooltip footer while unpinned. */
+	tooltipHint?: string;
 	tooltipPortalRoot?: HTMLElement | null;
 	layoutChildren?: React.ReactNode;
 	'data-testid'?: string;
@@ -214,7 +215,9 @@ export interface DistributionChartProps {
 	legendPosition?: LegendPosition;
 	showTooltip?: boolean;
 	canPinTooltip?: boolean;
-	renderTooltipFooter?: (args: IRenderTooltipFooterArgs) => React.ReactNode;
+	pinKey?: string;
+	/** What a click does, shown in the tooltip footer while unpinned. */
+	tooltipHint?: string;
 	tooltipPortalRoot?: HTMLElement | null;
 	layoutChildren?: React.ReactNode;
 	'data-testid'?: string;

@@ -1,3 +1,4 @@
+import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
 import { useCallback, useMemo, useRef } from 'react';
 import { ChartScatter } from '@signozhq/icons';
 import {
@@ -6,7 +7,6 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useResizeObserver } from 'hooks/useDimensions';
-import type { IRenderTooltipFooterArgs } from 'lib/uPlotV2/components/types';
 import type { ScatterPointLabel } from 'lib/uPlotV2/plugins/ScatterPlugin/types';
 import type { ScatterPointClick } from 'lib/visualization/charts/types';
 import Scatter from 'lib/visualization/charts/Scatter/Scatter';
@@ -14,7 +14,6 @@ import {
 	buildScatterConfig,
 	prepareScatterChartData,
 } from 'lib/visualization/charts/Scatter/utils';
-import TooltipFooter from 'lib/visualization/panels/components/TooltipFooter';
 
 import NoData from '../../components/NoData/NoData';
 import PanelMessage from '../../components/PanelMessage/PanelMessage';
@@ -164,18 +163,6 @@ function ScatterPlotPanelRenderer({
 		[onClick, readyData, builderQueries, data.requestPayload],
 	);
 
-	const renderTooltipFooter = useCallback(
-		({ isPinned, dismiss }: IRenderTooltipFooterArgs) => (
-			<TooltipFooter
-				id={panelId}
-				isPinned={isPinned}
-				dismiss={dismiss}
-				canDrilldown={!!enableDrillDown}
-			/>
-		),
-		[panelId, enableDrillDown],
-	);
-
 	return (
 		<div
 			data-testid="scatter-plot-panel-renderer"
@@ -215,7 +202,7 @@ function ScatterPlotPanelRenderer({
 							canPinTooltip
 							width={containerDimensions.width}
 							height={containerDimensions.height}
-							renderTooltipFooter={renderTooltipFooter}
+							tooltipHint={enableDrillDown ? DRILLDOWN_HINT : undefined}
 							onPointClick={enableDrillDown ? handlePointClick : undefined}
 							data-testid="scatter-plot-chart"
 						/>

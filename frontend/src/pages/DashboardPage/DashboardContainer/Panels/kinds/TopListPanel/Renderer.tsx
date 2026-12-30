@@ -15,7 +15,6 @@ import type { TopListRow } from './types';
 import { ACCENT_COLOR, type RowColors } from './utils/rowDisplay';
 
 function TopListPanelRenderer({
-	panelId,
 	panel,
 	data,
 	isFetching,
@@ -83,7 +82,6 @@ function TopListPanelRenderer({
 				<NoData isFetching={isFetching} onRetry={refetch} panel={panel} />
 			) : (
 				<TopList
-					panelId={panelId}
 					rows={rows}
 					valueName={valueName}
 					labelName={labelColumnNames.join(LABEL_NAME_SEPARATOR)}

@@ -1,23 +1,19 @@
 import { useCallback, useMemo } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
-import cx from 'classnames';
-import TooltipItem from 'lib/uPlotV2/components/Tooltip/components/TooltipItem/TooltipItem';
-import TooltipList from 'lib/uPlotV2/components/Tooltip/components/TooltipList/TooltipList';
-import TooltipPinnedBadge from 'lib/uPlotV2/components/Tooltip/components/TooltipPinnedBadge/TooltipPinnedBadge';
-import GroupedTooltipFooter from 'lib/visualization/panels/components/GroupedTooltipFooter';
 import {
 	formatRowLabel,
 	resolveRowIndex,
 } from 'lib/uPlotV2/plugins/HeatmapPlugin/geometry';
+import ChartTooltip from 'lib/visualization/tooltip/ChartTooltip';
+import { groupedHint } from 'lib/visualization/tooltip/groupedHint';
+import type { TooltipModel, TooltipRow } from 'lib/visualization/tooltip/types';
 
 import { resolveNearestSeries } from '../../layout';
 import {
-	buildDistributionTooltipItems,
-	buildOtherMemberItems,
+	buildDistributionTooltipRows,
+	buildOtherMemberRows,
 } from './distributionTooltipContent';
 import { DistributionTooltipProps } from './types';
-
-import Styles from './DistributionTooltip.module.scss';
 
 /**
  * Laid out like the time-series tooltip: the hovered group above the divider, every
@@ -26,7 +22,6 @@ import Styles from './DistributionTooltip.module.scss';
  * snaps to the nearest bucket centre, which on uneven widths is often the neighbour.
  */
 export default function DistributionTooltip({
-	id,
 	uPlotInstance,
 	xAxis,
 	layout,
@@ -38,7 +33,9 @@ export default function DistributionTooltip({
 	formatBound,
 	isPinned,
 	dismiss,
-	renderTooltipFooter,
+	canPin,
+	pinKey,
+	hint,
 }: DistributionTooltipProps): JSX.Element | null {
 	// Read outside the memo: uPlot mutates the same instance on every move.
 	const { left = -10, top = -10 } = uPlotInstance.cursor;
@@ -66,12 +63,13 @@ export default function DistributionTooltip({
 	// Other is drawn last.
 	const otherIndex = otherMembers.length > 0 ? labels.length - 1 : null;
 	const isOtherHovered = otherIndex !== null && hover?.series === otherIndex;
+	const canPickMember = isOtherHovered && isPinned && !!onOtherMemberClick;
 
-	const content = useMemo(() => {
+	const model = useMemo((): TooltipModel<number> | null => {
 		if (!hover) {
 			return null;
 		}
-		const { active, items } = buildDistributionTooltipItems({
+		const { active, rows, total } = buildDistributionTooltipRows({
 			labels,
 			colors,
 			counts,
@@ -80,104 +78,71 @@ export default function DistributionTooltip({
 			formatLabel: (label, series) =>
 				series === otherIndex ? `${label} (${otherMembers.length})` : label,
 		});
-		const total = items.reduce((sum, item) => sum + item.value, 0);
-		if (!isOtherHovered) {
-			return { active, items, total, members: [] };
+		const listed = isOtherHovered
+			? buildOtherMemberRows({ members: otherMembers, bucket: hover.bucket })
+			: rows;
+		// As in the shared tooltip, a lone row that is the active one collapses into it.
+		const showList =
+			listed.length > 1 || (listed.length === 1 && active === null);
+		let footerHint = isPinned ? undefined : hint;
+		if (isOtherHovered) {
+			footerHint = groupedHint(isPinned, !!onOtherMemberClick);
 		}
-		const members = buildOtherMemberItems({
-			members: otherMembers,
-			bucket: hover.bucket,
-		});
 		return {
+			summary: {
+				label: formatRowLabel(xAxis.rows[hover.bucket], formatBound),
+				value: total.toLocaleString(),
+			},
 			active,
-			items: members.map(({ item }) => item),
-			total,
-			members,
+			sections: showList ? [{ id: 'groups', rows: listed }] : [],
+			footer: footerHint ? { hint: footerHint } : undefined,
 		};
-	}, [hover, labels, colors, counts, otherIndex, otherMembers, isOtherHovered]);
+	}, [
+		hover,
+		labels,
+		colors,
+		counts,
+		otherIndex,
+		otherMembers,
+		isOtherHovered,
+		isPinned,
+		hint,
+		onOtherMemberClick,
+		xAxis,
+		formatBound,
+	]);
 
 	// The menu opens where the tooltip was, which closes first.
 	const handleMemberClick = useCallback(
-		(index: number, event: ReactMouseEvent): void => {
-			const rect = (event.currentTarget as Element)
-				.closest('[data-distribution-tooltip]')
-				?.getBoundingClientRect();
-			const member = content?.members[index];
-			dismiss();
-			if (member) {
-				onOtherMemberClick?.(member.sourceIndex, {
-					x: rect?.left ?? event.clientX,
-					y: rect?.top ?? event.clientY,
-				});
+		(row: TooltipRow<number>, event: ReactMouseEvent): void => {
+			if (row.data === undefined) {
+				return;
 			}
+			const rect = (event.currentTarget as Element)
+				.closest('[data-chart-tooltip]')
+				?.getBoundingClientRect();
+			dismiss();
+			onOtherMemberClick?.(row.data, {
+				x: rect?.left ?? event.clientX,
+				y: rect?.top ?? event.clientY,
+			});
 		},
-		[content, dismiss, onOtherMemberClick],
+		[dismiss, onOtherMemberClick],
 	);
 
-	if (!hover || !content) {
+	if (!model) {
 		return null;
 	}
 
-	const canPickMember = isOtherHovered && isPinned && !!onOtherMemberClick;
-	// As in the shared tooltip, a lone row that is the active one collapses into it.
-	const shouldShowList =
-		content.items.length > 1 ||
-		(content.items.length === 1 && content.active === null);
-
 	return (
-		<div
-			className={cx(Styles.container, { [Styles.pinned]: isPinned })}
-			data-pinned={isPinned}
-			data-distribution-tooltip
-			data-testid="distribution-tooltip"
-		>
-			<div className={Styles.title}>
-				<span
-					className={Styles.titleBucket}
-					data-testid="distribution-tooltip-range"
-				>
-					{formatRowLabel(xAxis.rows[hover.bucket], formatBound)}
-				</span>
-				<span className={Styles.titleSeparator} />
-				<span
-					className={Styles.titleCount}
-					data-testid="distribution-tooltip-total"
-				>
-					{content.total.toLocaleString()}
-				</span>
-				{isPinned && <TooltipPinnedBadge />}
-			</div>
-
-			{content.active && (
-				<div className={Styles.activeItem}>
-					<TooltipItem
-						item={content.active}
-						isItemActive
-						containerTestId="distribution-tooltip-active"
-					/>
-				</div>
-			)}
-
-			{shouldShowList && content.active && <span className={Styles.divider} />}
-
-			{shouldShowList && (
-				<TooltipList
-					id={id}
-					content={content.items}
-					onItemClick={canPickMember ? handleMemberClick : undefined}
-				/>
-			)}
-
-			{isOtherHovered ? (
-				<GroupedTooltipFooter
-					isGroup
-					isPinned={isPinned}
-					canDrilldown={!!onOtherMemberClick}
-					onUnpin={dismiss}
-				/>
-			) : (
-				renderTooltipFooter?.({ isPinned, dismiss })
-			)}
-		</div>
+		<ChartTooltip
+			model={model}
+			isPinned={isPinned}
+			canPin={canPin}
+			pinKey={pinKey}
+			onDismiss={dismiss}
+			onRowClick={canPickMember ? handleMemberClick : undefined}
+			testId="distribution-tooltip"
+		/>
 	);
 }

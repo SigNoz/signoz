@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useIsDarkMode } from 'hooks/useDarkMode';
-import TooltipFooter from 'lib/visualization/panels/components/TooltipFooter';
+import TooltipFooter from 'lib/visualization/tooltip/TooltipFooter';
+import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
 import { LegendPosition } from 'lib/uPlotV2/components/types';
 import {
 	ColorRampMode,
@@ -81,10 +82,10 @@ export default function GeoMapStory({
 	const renderTooltipFooter = useCallback(
 		() => (
 			<TooltipFooter
-				id="geo-map-story"
-				isPinned={false}
+				hint={DRILLDOWN_HINT}
 				canPin={false}
-				dismiss={closeMenu}
+				isPinned={false}
+				onUnpin={(): void => {}}
 			/>
 		),
 		[closeMenu],

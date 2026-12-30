@@ -1,12 +1,11 @@
+import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
 import { useCallback, useMemo, useRef } from 'react';
 import type { DashboardtypesTimeSeriesPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import TimeSeries from 'lib/visualization/charts/TimeSeries/TimeSeries';
 import ChartManager from 'lib/visualization/components/ChartManager/ChartManager';
-import TooltipFooter from 'lib/visualization/panels/components/TooltipFooter';
 import { PanelMode } from 'lib/visualization/panels/types';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useResizeObserver } from 'hooks/useDimensions';
-import { IRenderTooltipFooterArgs } from 'lib/uPlotV2/components/types';
 import {
 	flattenTimeSeries,
 	getExecStats,
@@ -158,18 +157,6 @@ function TimeSeriesPanelRenderer({
 		],
 	);
 
-	const renderTooltipFooter = useCallback(
-		({ isPinned, dismiss }: IRenderTooltipFooterArgs) => (
-			<TooltipFooter
-				id={panelId}
-				isPinned={isPinned}
-				canDrilldown={!!enableDrillDown}
-				dismiss={dismiss}
-			/>
-		),
-		[panelId, enableDrillDown],
-	);
-
 	// Keying on sync prefs forces a full chart teardown/re-mount so stale sync
 	// settings aren't inherited — the only way to fully reset the uPlot instance.
 	const key = `${dashboardPreference?.syncMode}-${dashboardPreference?.syncFilterMode}`;
@@ -227,7 +214,7 @@ function TimeSeriesPanelRenderer({
 						height={containerDimensions.height}
 						syncMode={dashboardPreference?.syncMode}
 						syncFilterMode={dashboardPreference?.syncFilterMode}
-						renderTooltipFooter={renderTooltipFooter}
+						tooltipHint={enableDrillDown ? DRILLDOWN_HINT : undefined}
 						onClick={enableDrillDown ? handleChartClick : undefined}
 						onPinChange={handlePinChange}
 					/>
