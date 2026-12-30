@@ -3,25 +3,32 @@ import {
 	areUrlsEffectivelySame,
 	isDefaultNavigation,
 } from 'hooks/useSafeNavigate.utils';
+import { hashAdapter } from 'lib/compositeQuery/adapters/hash';
+import { jsonAdapter } from 'lib/compositeQuery/adapters/json';
 import { serialize } from 'lib/compositeQuery/serializer';
+import type { UrlParts } from 'lib/urlParams/types';
+import { buildUrl, emptyUrl } from 'lib/urlParams/url';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 const BASE = 'http://localhost';
 
-const urlFrom = (pathname: string, params?: URLSearchParams): URL => {
-	const search = params?.toString();
-	const query = search ? `?${search}` : '';
-	return new URL(`${pathname}${query}`, BASE);
+const urlFrom = (
+	pathname: string,
+	params: UrlParts | URLSearchParams = new URLSearchParams(),
+): URL => {
+	const parts =
+		params instanceof URLSearchParams ? { ...emptyUrl(), query: params } : params;
+	return new URL(buildUrl(pathname, parts), BASE);
 };
 
-/** Build params containing the serialized `compositeQuery` plus any extras. */
+/** A URL with the serialized query plus any extra query params. */
 const withQuery = (
 	query: Query,
 	extra: Record<string, string> = {},
-): URLSearchParams => {
-	const params = new URLSearchParams(serialize(query).query);
-	Object.entries(extra).forEach(([key, value]) => params.set(key, value));
-	return params;
+): UrlParts => {
+	const url = serialize(query);
+	Object.entries(extra).forEach(([key, value]) => url.query.set(key, value));
+	return url;
 };
 
 describe('areUrlsEffectivelySame', () => {
@@ -38,9 +45,15 @@ describe('areUrlsEffectivelySame', () => {
 	it('returns true when only the compositeQuery is present and identical', () => {
 		const params = withQuery(initialQueriesMap.logs);
 		expect(
+			areUrlsEffectivelySame(urlFrom('/logs', params), urlFrom('/logs', params)),
+		).toBe(true);
+	});
+
+	it('returns true when the same query is in the query and in the fragment', () => {
+		expect(
 			areUrlsEffectivelySame(
-				urlFrom('/logs', params),
-				urlFrom('/logs', new URLSearchParams(params.toString())),
+				urlFrom('/logs', jsonAdapter.encode(initialQueriesMap.logs)),
+				urlFrom('/logs', hashAdapter.encode(initialQueriesMap.logs)),
 			),
 		).toBe(true);
 	});
@@ -80,14 +93,8 @@ describe('areUrlsEffectivelySame', () => {
 
 	it('returns false when compositeQuery is semantically different', () => {
 		const url1 = urlFrom('/logs', withQuery(initialQueriesMap.logs));
-		const url2 = urlFrom('/metrics', withQuery(initialQueriesMap.metrics));
-		// Force same pathname so only the query differs.
-		expect(
-			areUrlsEffectivelySame(
-				url1,
-				urlFrom('/logs', new URLSearchParams(url2.search)),
-			),
-		).toBe(false);
+		const url2 = urlFrom('/logs', withQuery(initialQueriesMap.metrics));
+		expect(areUrlsEffectivelySame(url1, url2)).toBe(false);
 	});
 
 	it('returns false when compositeQuery exists on only one URL', () => {

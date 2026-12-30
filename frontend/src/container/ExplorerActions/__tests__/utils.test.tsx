@@ -53,7 +53,7 @@ describe('getCreateAlertLink', () => {
 			panelType: PANEL_TYPES.TIME_SERIES,
 		});
 
-		expect(link.startsWith(`${ROUTES.ALERTS_NEW}?`)).toBe(true);
+		expect(new URL(link, 'http://localhost').pathname).toBe(ROUTES.ALERTS_NEW);
 		expect(decodeQuery(link)).toStrictEqual(query);
 	});
 

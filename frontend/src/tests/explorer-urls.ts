@@ -1,5 +1,6 @@
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { COMPOSITE_QUERY_KEY } from 'lib/compositeQuery/constants';
+import { jsonAdapter } from 'lib/compositeQuery/adapters/json';
 import { serialize } from 'lib/compositeQuery/serializer';
 import { buildUrl } from 'lib/urlParams/url';
 import { createSerializer, parseAsString } from 'nuqs';
@@ -21,10 +22,14 @@ function logsQueryWithFilter(expression: string): Query {
 const URL_WRITERS: [writer: string, write: (query: Query) => string][] = [
 	['the serializer', (query): string => buildUrl(EXPLORER, serialize(query))],
 	[
-		'nuqs',
+		'an older version',
+		(query): string => buildUrl(EXPLORER, jsonAdapter.encode(query)),
+	],
+	[
+		'an older version, then by nuqs',
 		(query): string =>
 			createSerializer({ yAxisUnit: parseAsString })(
-				buildUrl(EXPLORER, serialize(query)),
+				buildUrl(EXPLORER, jsonAdapter.encode(query)),
 				{ yAxisUnit: 'ms' },
 			),
 	],
@@ -44,6 +49,13 @@ const TRICKY_FILTERS = [
 	"body LIKE '%error%'",
 	"path='a+b'",
 ];
+
+/** Adds a param as typed by a user, before the fragment. */
+export function typeQueryParam(url: string, param: string): string {
+	const [page, ...fragment] = url.split('#');
+	const separator = page.includes('?') ? '&' : '?';
+	return [`${page}${separator}${param}`, ...fragment].join('#');
+}
 
 /** Every way the logs explorer URL of a query can look when a user copies it. */
 export const COPIED_EXPLORER_URLS = URL_WRITERS.flatMap(([writer, write]) =>

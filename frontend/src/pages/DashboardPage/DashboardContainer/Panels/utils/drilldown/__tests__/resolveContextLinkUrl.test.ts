@@ -1,6 +1,6 @@
 import { deserialize } from 'lib/compositeQuery/serializer';
 import { readUrl } from 'lib/urlParams/url';
-import { COPIED_EXPLORER_URLS } from 'tests/explorer-urls';
+import { COPIED_EXPLORER_URLS, typeQueryParam } from 'tests/explorer-urls';
 
 import { resolveContextLinkUrl } from '../resolveContextLinkUrl';
 
@@ -59,10 +59,29 @@ describe('resolveContextLinkUrl', () => {
 		).toBe('https://x.com/d?ts=1720512000000');
 	});
 
+	it('resolves variables in fragment params', () => {
+		expect(resolveContextLinkUrl('/logs?a=1#q={{service_name}}', vars)).toBe(
+			'/logs?a=1#q=frontend',
+		);
+	});
+
+	it.each([
+		'https://x.com/#/d/{{service_name}}',
+		'https://x.com/docs#{{service_name}}',
+		'https://x.com/docs#:~:text={{service_name}}',
+	])('leaves the fragment of %s in place', (url) => {
+		expect(resolveContextLinkUrl(url, vars)).toBe(
+			url.replace('{{service_name}}', 'frontend'),
+		);
+	});
+
 	it.each(COPIED_EXPLORER_URLS)(
 		'keeps $filter of an explorer URL written by $writer',
 		({ url, query }) => {
-			const resolved = resolveContextLinkUrl(`${url}&env={{service_name}}`, vars);
+			const resolved = resolveContextLinkUrl(
+				typeQueryParam(url, 'env={{service_name}}'),
+				vars,
+			);
 			const link = readUrl(new URL(resolved, 'http://localhost'));
 
 			expect(deserialize(link)).toStrictEqual(query);

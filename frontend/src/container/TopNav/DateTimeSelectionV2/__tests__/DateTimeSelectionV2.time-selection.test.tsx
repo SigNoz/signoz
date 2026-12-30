@@ -87,7 +87,9 @@ describe('DateTimeSelectionV2 - Time Selection', () => {
 			currentSearchParams = new URLSearchParams(
 				'startTime=1000&endTime=2000&otherParam=keep',
 			);
-			__setSearchParamsGetterForTest(() => currentSearchParams);
+			__setSearchParamsGetterForTest(
+				() => new URLSearchParams(currentSearchParams),
+			);
 
 			render(
 				<TestWrapper initialSearchParams="startTime=1000&endTime=2000&otherParam=keep">
@@ -123,7 +125,9 @@ describe('DateTimeSelectionV2 - Time Selection', () => {
 			currentSearchParams = new URLSearchParams(
 				'relativeTime=30m&activeLogId=log123',
 			);
-			__setSearchParamsGetterForTest(() => currentSearchParams);
+			__setSearchParamsGetterForTest(
+				() => new URLSearchParams(currentSearchParams),
+			);
 
 			render(
 				<TestWrapper initialSearchParams="relativeTime=30m&activeLogId=log123">
@@ -160,7 +164,9 @@ describe('DateTimeSelectionV2 - Time Selection', () => {
 			currentSearchParams = new URLSearchParams(
 				`relativeTime=30m&compositeQuery=${compositeQuery}`,
 			);
-			__setSearchParamsGetterForTest(() => currentSearchParams);
+			__setSearchParamsGetterForTest(
+				() => new URLSearchParams(currentSearchParams),
+			);
 
 			render(
 				<TestWrapper
@@ -196,7 +202,9 @@ describe('DateTimeSelectionV2 - Time Selection', () => {
 			currentSearchParams = new URLSearchParams(
 				'relativeTime=30m&param1=a&param2=b&param3=c',
 			);
-			__setSearchParamsGetterForTest(() => currentSearchParams);
+			__setSearchParamsGetterForTest(
+				() => new URLSearchParams(currentSearchParams),
+			);
 
 			render(
 				<TestWrapper initialSearchParams="relativeTime=30m&param1=a&param2=b&param3=c">
@@ -232,7 +240,9 @@ describe('DateTimeSelectionV2 - Time Selection', () => {
 	describe('Custom Date Range', () => {
 		it('should set startTime/endTime and remove relativeTime', async () => {
 			currentSearchParams = new URLSearchParams('relativeTime=30m&keepThis=yes');
-			__setSearchParamsGetterForTest(() => currentSearchParams);
+			__setSearchParamsGetterForTest(
+				() => new URLSearchParams(currentSearchParams),
+			);
 
 			render(
 				<TestWrapper initialSearchParams="relativeTime=30m&keepThis=yes">
@@ -274,7 +284,9 @@ describe('DateTimeSelectionV2 - Time Selection', () => {
 			currentSearchParams = new URLSearchParams(
 				`relativeTime=30m&compositeQuery=${compositeQuery}`,
 			);
-			__setSearchParamsGetterForTest(() => currentSearchParams);
+			__setSearchParamsGetterForTest(
+				() => new URLSearchParams(currentSearchParams),
+			);
 
 			render(
 				<TestWrapper
@@ -313,7 +325,9 @@ describe('DateTimeSelectionV2 - Time Selection', () => {
 	describe('Valid Custom Date String', () => {
 		it('should handle shorthand date format and preserve params', async () => {
 			currentSearchParams = new URLSearchParams('relativeTime=30m&filter=active');
-			__setSearchParamsGetterForTest(() => currentSearchParams);
+			__setSearchParamsGetterForTest(
+				() => new URLSearchParams(currentSearchParams),
+			);
 
 			render(
 				<TestWrapper initialSearchParams="relativeTime=30m&filter=active">

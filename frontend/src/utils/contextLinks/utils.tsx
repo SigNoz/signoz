@@ -1,6 +1,8 @@
 import { resolveTexts } from 'hooks/dashboard/useContextVariables';
 import { ContextLinkProps } from 'types/api/widgets/widget';
+import { buildContextLinkUrl } from 'utils/contextLinks/buildContextLinkUrl';
 import { parseContextLinkUrl } from 'utils/contextLinks/parseContextLinkUrl';
+import type { ContextLinkParam } from 'utils/contextLinks/types';
 
 interface ProcessedContextLink {
 	id: string;
@@ -32,40 +34,18 @@ const processContextLinks = (
 		}
 
 		try {
-			// 1. Get the URL and extract base URL and decoded query params
-			const { baseUrl, params } = parseContextLinkUrl(url);
-			// Resolve variables in base URL.
-			const resolvedBaseUrlResult = resolveTexts({
-				texts: [baseUrl],
-				processedVariables,
+			const { baseUrl, params, fragmentParams } = parseContextLinkUrl(url);
+			const resolve = (text: string): string =>
+				resolveTexts({ texts: [text], processedVariables }).fullTexts[0];
+			// A repeated param keeps its last value.
+			const resolveParams = (entries: ContextLinkParam[]): ContextLinkParam[] =>
+				[...new Map(entries)].map(([key, value]) => [key, resolve(value)]);
+
+			return buildContextLinkUrl({
+				baseUrl: resolve(baseUrl),
+				params: resolveParams(params),
+				fragmentParams: resolveParams(fragmentParams),
 			});
-			const resolvedBaseUrl = resolvedBaseUrlResult.fullTexts[0];
-
-			if (params.length === 0) {
-				return resolvedBaseUrl;
-			}
-
-			const processedParams: Record<string, string> = {};
-
-			// 2. Process each parameter
-			params.forEach(([key, value]) => {
-				// 3. Pass through resolve text for variable resolution
-				const resolvedTextsResult = resolveTexts({
-					texts: [value],
-					processedVariables,
-				});
-				const resolvedValue = resolvedTextsResult.fullTexts[0];
-
-				// 4. Encode the resolved value
-				processedParams[key] = encodeURIComponent(resolvedValue);
-			});
-
-			// 5. Create new URL with processed parameters
-			const newQueryString = Object.entries(processedParams)
-				.map(([key, value]) => `${encodeURIComponent(key)}=${value}`)
-				.join('&');
-
-			return `${resolvedBaseUrl}?${newQueryString}`;
 		} catch (error) {
 			console.warn('Failed to process URL, using original URL:', error);
 			return url;

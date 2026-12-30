@@ -203,7 +203,9 @@ describe('K8s URL writes queued by nuqs', () => {
 
 		render(<InfraMonitoringK8s />, undefined, { initialRoute: route });
 
-		await waitFor(() => expect(getUrlParam('compositeQuery')).not.toBeNull());
+		await waitFor(() =>
+			expect(deserialize(readUrl(window.location))).not.toBeNull(),
+		);
 		await waitFor(() =>
 			expect(getUrlParam(INFRA_MONITORING_K8S_PARAMS_KEYS.PAGE_SIZE)).toBe('25'),
 		);

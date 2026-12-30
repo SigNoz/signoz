@@ -82,6 +82,12 @@ describe('ContextLinksSection utils', () => {
 			).toBe('/logs?service=%7B%7Bsvc%7D%7D');
 		});
 
+		it('keeps the fragment', () => {
+			expect(
+				updateUrlWithParams('/logs?old=1#zoom=2', [{ key: 'new', value: '1' }]),
+			).toBe('/logs?new=1#zoom=2');
+		});
+
 		it('drops the query string entirely when no valid params remain', () => {
 			expect(updateUrlWithParams('/logs?a=b', [])).toBe('/logs');
 		});

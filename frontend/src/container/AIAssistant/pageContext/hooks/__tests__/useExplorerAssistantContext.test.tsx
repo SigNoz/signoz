@@ -156,10 +156,11 @@ describe('useExplorerAssistantContext', () => {
 	it('sends the traces Traces tab page from the URL', () => {
 		renderWithExplorerProviders(
 			<Explorer source={SavedviewtypesSourceDTO.traces} />,
-			`${explorerUrl(ROUTES.TRACES_EXPLORER, {
+			explorerUrl(ROUTES.TRACES_EXPLORER, {
 				query: initialQueriesMap.traces,
 				panelType: PANEL_TYPES.TRACE,
-			})}&page=3&limit=50`,
+				params: { page: '3', limit: '50' },
+			}),
 			DataSource.TRACES,
 		);
 
@@ -175,10 +176,11 @@ describe('useExplorerAssistantContext', () => {
 				<Explorer source={SavedviewtypesSourceDTO.traces} />
 				<TracesPager />
 			</>,
-			`${explorerUrl(ROUTES.TRACES_EXPLORER, {
+			explorerUrl(ROUTES.TRACES_EXPLORER, {
 				query: initialQueriesMap.traces,
 				panelType: PANEL_TYPES.TRACE,
-			})}&page=1&limit=50`,
+				params: { page: '1', limit: '50' },
+			}),
 			DataSource.TRACES,
 		);
 
@@ -194,12 +196,13 @@ describe('useExplorerAssistantContext', () => {
 	it('sends the AI list page from the URL', () => {
 		renderWithExplorerProviders(
 			<Explorer source={SavedviewtypesSourceDTO.ai_observability} />,
-			`${explorerUrl(ROUTES.AI_OBSERVABILITY_EXPLORER, {
+			explorerUrl(ROUTES.AI_OBSERVABILITY_EXPLORER, {
 				query: initialQueryAIWithType,
 				panelType: PANEL_TYPES.LIST,
-			})}&${QueryParams.pagination}=${encodeURIComponent(
-				JSON.stringify({ offset: 30, limit: 10 }),
-			)}`,
+				params: {
+					[QueryParams.pagination]: JSON.stringify({ offset: 30, limit: 10 }),
+				},
+			}),
 			DataSource.TRACES,
 		);
 

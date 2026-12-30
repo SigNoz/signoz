@@ -1,3 +1,4 @@
+import { hashAdapter } from 'lib/compositeQuery/adapters/hash';
 import { jsonAdapter } from 'lib/compositeQuery/adapters/json';
 import type {
 	CompositeQueryAdapter,
@@ -6,7 +7,7 @@ import type {
 import type { UrlParts } from 'lib/urlParams/types';
 
 // The first adapter writes; the first one that matches reads.
-const ADAPTERS: CompositeQueryAdapter[] = [jsonAdapter];
+const ADAPTERS: CompositeQueryAdapter[] = [hashAdapter, jsonAdapter];
 
 function adapterFor(url: UrlParts): CompositeQueryAdapter | undefined {
 	return ADAPTERS.find((adapter) => adapter.matches(url));

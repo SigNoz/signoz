@@ -43,11 +43,16 @@ safeNavigate(buildUrl(ROUTES.LOGS_EXPLORER, link));
 
 To read params while rendering, use `useUrlParts`.
 
-Never build the URL of the current page by hand. `${pathname}?${params}` and `navigate({ search })` have no fragment, so they drop every param kept there.
+Never build the URL of the current page by hand. `${pathname}?${params}` and `navigate({ search })` have no fragment, so they drop every param kept there. nuqs' `createSerializer` breaks a string that already has a fragment, and `&a=1` added to the end of a link lands in the fragment.
 
 ## The query builder's query
 
-`lib/compositeQuery/serializer` works on both parts of the URL, and its adapter picks the part. Use `serialize`, `applySerializedParams` and `deserialize`, and never look for the `compositeQuery` key yourself.
+`lib/compositeQuery/serializer` works on both parts of the URL, and its adapter picks the part:
+
+- `adapters/hash` writes `#compositeQuery=`. It comes first in `ADAPTERS`, so it writes every new link.
+- `adapters/json` reads `?compositeQuery=`, the form of older links. The next write moves the query to the fragment.
+
+Use `serialize`, `applySerializedParams` and `deserialize`, and never look for the `compositeQuery` key yourself.
 
 `serialize` returns both parts, not a string. TypeScript accepts `` `${serialize(query)}` `` and it prints `[object Object]`, so pass the result to `buildUrl`.
 

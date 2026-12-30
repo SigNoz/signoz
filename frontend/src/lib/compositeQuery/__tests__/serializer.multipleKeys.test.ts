@@ -13,11 +13,11 @@ import type { UrlParts } from 'lib/urlParams/types';
 import { buildUrl } from 'lib/urlParams/url';
 
 // Writes one param per block, so the keys depend on the query.
-jest.mock('lib/compositeQuery/adapters/json', () => {
+jest.mock('lib/compositeQuery/adapters/hash', () => {
 	const ownKeys = ({ query }: UrlParts): string[] =>
 		[...query.keys()].filter((key) => key.startsWith('q.'));
 
-	const jsonAdapter: CompositeQueryAdapter = {
+	const hashAdapter: CompositeQueryAdapter = {
 		name: 'one-key-per-block',
 		encode: (query) => ({
 			query: new URLSearchParams(
@@ -38,7 +38,7 @@ jest.mock('lib/compositeQuery/adapters/json', () => {
 			),
 		clear: (url) => ownKeys(url).forEach((key) => url.query.delete(key)),
 	};
-	return { jsonAdapter };
+	return { hashAdapter };
 });
 
 const WITH_UNIT: SerializedQuery = { id: 'a', unit: 'ms' };

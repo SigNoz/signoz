@@ -127,11 +127,13 @@ export function explorerUrl(
 		panelType,
 		viewKey,
 		relativeTime = '15m',
+		params = {},
 	}: {
 		query?: Query;
 		panelType?: PANEL_TYPES;
 		viewKey?: string;
 		relativeTime?: string;
+		params?: Record<string, string>;
 	},
 ): string {
 	const url = emptyUrl();
@@ -148,6 +150,7 @@ export function explorerUrl(
 		url.query.set(QueryParams.viewKey, JSON.stringify(viewKey));
 	}
 	url.query.set(QueryParams.relativeTime, relativeTime);
+	Object.entries(params).forEach(([key, value]) => url.query.set(key, value));
 	return buildUrl(path, url);
 }
 

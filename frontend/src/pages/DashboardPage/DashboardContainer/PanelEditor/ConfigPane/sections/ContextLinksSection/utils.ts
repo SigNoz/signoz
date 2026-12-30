@@ -1,3 +1,4 @@
+import { buildContextLinkUrl } from 'utils/contextLinks/buildContextLinkUrl';
 import { parseContextLinkUrl } from 'utils/contextLinks/parseContextLinkUrl';
 
 import type { UrlParam } from './types';
@@ -40,16 +41,10 @@ export function getUrlParams(url: string): UrlParam[] {
 
 /** Rewrites `url`'s query string from `params`, dropping rows with an empty key. */
 export function updateUrlWithParams(url: string, params: UrlParam[]): string {
-	const { baseUrl } = parseContextLinkUrl(url);
-	const queryString = params
-		.filter((param) => param.key.trim() !== '')
-		.map(
-			(param) =>
-				`${encodeURIComponent(param.key.trim())}=${encodeURIComponent(
-					param.value,
-				)}`,
-		)
-		.join('&');
-
-	return queryString ? `${baseUrl}?${queryString}` : baseUrl;
+	return buildContextLinkUrl({
+		...parseContextLinkUrl(url),
+		params: params
+			.filter((param) => param.key.trim() !== '')
+			.map((param) => [param.key.trim(), param.value]),
+	});
 }

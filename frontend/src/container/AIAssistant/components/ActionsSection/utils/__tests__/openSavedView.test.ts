@@ -243,7 +243,7 @@ describe('openSavedView', () => {
 		expect(mockedNavigate).toHaveBeenCalledTimes(1);
 		const pushedUrl = mockedNavigate.mock.calls[0][0] as string;
 		expect(pushedUrl).toContain(ROUTES.LOGS_EXPLORER);
-		const params = new URLSearchParams(pushedUrl.split('?')[1]);
+		const params = new URL(pushedUrl, 'http://localhost').searchParams;
 		expect(params.get(QueryParams.viewKey)).toBe('"view-logs"');
 		expect(params.get(QueryParams.viewName)).toBeNull();
 		expect(params.get(QueryParams.panelTypes)).toBe('"list"');
