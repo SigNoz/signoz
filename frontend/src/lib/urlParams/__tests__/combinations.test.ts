@@ -1,6 +1,7 @@
 import { QueryParams } from 'constants/query';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { serialize } from 'lib/compositeQuery/serializer';
+import type { SerializedQuery } from 'lib/compositeQuery/types';
 import { buildFreshUrl, buildUrlKeepingParams } from 'lib/urlParams/buildUrl';
 import { migrateUrl } from 'lib/urlParams/migrateUrl';
 import { hasParam, readParam } from 'lib/urlParams/readParams';
@@ -18,7 +19,9 @@ jest.mock('lib/urlParams/constants', () => ({
 	},
 }));
 
-const QUERY = JSON.parse(JSON.stringify(initialQueriesMap.logs));
+const QUERY: SerializedQuery = JSON.parse(
+	JSON.stringify(initialQueriesMap.logs),
+);
 const DOUBLE_ENCODED_QUERY = new URLSearchParams({
 	compositeQuery: encodeURIComponent(
 		serialize(initialQueriesMap.logs).get(QueryParams.compositeQuery) ?? '',
