@@ -1153,6 +1153,11 @@ func (t *telemetryMetaStore) getRelatedValues(ctx context.Context, orgID valuer.
 		return nil, true, nil
 	}
 
+	// signoz_metadata.distributed_attributes_metadata has no meter data source; a metrics lookup there returns ordinary metric values
+	if fieldValueSelector.Signal == telemetrytypes.SignalMetrics && fieldValueSelector.Source == telemetrytypes.SourceMeter {
+		return nil, true, nil
+	}
+
 	key := &telemetrytypes.TelemetryFieldKey{
 		Name:          fieldValueSelector.Name,
 		Signal:        fieldValueSelector.Signal,

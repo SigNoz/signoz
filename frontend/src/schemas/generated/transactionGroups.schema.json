@@ -76,6 +76,8 @@
         "logs-field",
         "traces-field",
         "metrics-field",
+        "audit-logs-field",
+        "meter-metrics-field",
         "llm-pricing-rule"
       ],
       "type": "string"
