@@ -240,16 +240,14 @@ export const moveLegendRight = async (): Promise<void> => {
 	await pickSegment('panel-editor-v2-legend-position', 'right');
 };
 
-/** With several queries the panel's own fields are behind the "All queries" row. */
+/** With several queries the panel's own fields are behind the "Default" row. */
 export const openChartAppearance = async ({
 	args,
 }: PanelEditorPlayContext): Promise<void> => {
 	await expandSection('Chart appearance');
 	if (listsQueryAppearance(args)) {
-		await userEvent.click(
-			await screen.findByTestId('all-queries-appearance-edit'),
-		);
-		await screen.findByTestId('all-queries-appearance-pane');
+		await userEvent.click(await screen.findByTestId('default-appearance-edit'));
+		await screen.findByTestId('default-appearance-pane');
 	}
 	await screen.findByTestId('panel-editor-v2-line-style');
 };
@@ -281,8 +279,8 @@ export const listQueryAppearance = async ({
 	await screen.findByTestId('query-appearance-list');
 };
 
-/** The look all queries share drawn dashed, its pane still open. */
-export const editAllQueries = async (
+/** The default look drawn dashed, its pane still open. */
+export const editDefaultAppearance = async (
 	context: PanelEditorPlayContext,
 ): Promise<void> => {
 	if (!listsQueryAppearance(context.args)) {

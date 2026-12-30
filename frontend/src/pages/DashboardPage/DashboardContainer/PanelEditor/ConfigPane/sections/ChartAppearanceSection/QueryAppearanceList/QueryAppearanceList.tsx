@@ -6,7 +6,7 @@ import { getQueryOverride } from 'pages/DashboardPage/DashboardContainer/Panels/
 
 import ConfigField from '../../../controls/ConfigField/ConfigField';
 import type { ChartQueryView } from '../types';
-import AllQueriesRow from './AllQueriesRow';
+import DefaultAppearanceRow from './DefaultAppearanceRow';
 import QueryAppearanceRow from './QueryAppearanceRow';
 
 import styles from './QueryAppearanceList.module.scss';
@@ -21,7 +21,7 @@ interface QueryAppearanceListProps {
 	onEdit: (columnKey: string) => void;
 }
 
-/** All queries together, then each one; picking a row opens its appearance. */
+/** Each query, then the panel's default; picking a row opens its appearance. */
 function QueryAppearanceList({
 	queries,
 	appearance,
@@ -43,7 +43,6 @@ function QueryAppearanceList({
 				Pick a query to give it its own look.
 			</span>
 			<div className={styles.rows} data-testid="query-appearance-list">
-				<AllQueriesRow appearance={appearance} onEdit={onEdit} />
 				{queries.slice(0, visibleCount).map((query) => (
 					<QueryAppearanceRow
 						key={query.columnKey}
@@ -66,6 +65,7 @@ function QueryAppearanceList({
 						}`}
 					</Button>
 				)}
+				<DefaultAppearanceRow appearance={appearance} onEdit={onEdit} />
 			</div>
 		</ConfigField>
 	);

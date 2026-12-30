@@ -25,8 +25,8 @@ interface QueryAppearancePaneProps {
 	/** The kind's declared sections, whose Chart appearance controls gate the fields. */
 	sections: SectionConfig[];
 	slotProps: Pick<SectionSlotProps, 'spec' | 'onChangeSpec' | 'stepInterval'>;
-	/** Moves on to the look all queries share, keeping the edits. */
-	onEditAll: () => void;
+	/** Moves on to the default look, keeping the edits. */
+	onEditDefault: () => void;
 	onSave: () => void;
 	onDiscard: () => void;
 }
@@ -36,7 +36,7 @@ function QueryAppearancePane({
 	query,
 	sections,
 	slotProps: { spec, onChangeSpec, stepInterval },
-	onEditAll,
+	onEditDefault,
 	onSave,
 	onDiscard,
 }: QueryAppearancePaneProps): JSX.Element | null {
@@ -94,8 +94,8 @@ function QueryAppearancePane({
 							Set for the whole stack, so the filled areas meet without holes.{' '}
 							<ResetButton
 								testId="query-appearance-edit-panel"
-								label="Change it for all queries"
-								onClick={onEditAll}
+								label="Change the default"
+								onClick={onEditDefault}
 							/>
 						</>
 					}

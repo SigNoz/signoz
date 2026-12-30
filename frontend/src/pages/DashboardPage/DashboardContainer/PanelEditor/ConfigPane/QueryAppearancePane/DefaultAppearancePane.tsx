@@ -6,13 +6,13 @@ import {
 
 import EditPane from '../EditPane/EditPane';
 import { SECTION_REGISTRY } from '../sectionRegistry';
-import { ALL_QUERIES_NAME } from '../sections/ChartAppearanceSection/constants';
+import { DEFAULT_APPEARANCE_NAME } from '../sections/ChartAppearanceSection/constants';
 import SectionSlot, { type SectionSlotProps } from '../SectionSlot/SectionSlot';
 import { isDifferent } from '../utils/changes';
 
 import styles from './QueryAppearancePane.module.scss';
 
-interface AllQueriesPaneProps {
+interface DefaultAppearancePaneProps {
 	/** The kind's declared sections, whose Chart appearance controls gate the fields. */
 	sections: SectionConfig[];
 	slotProps: Omit<SectionSlotProps, 'config' | 'bare' | 'defaultOpen'>;
@@ -21,12 +21,12 @@ interface AllQueriesPaneProps {
 }
 
 /** The panel's own chart appearance, which every query follows until given its own. */
-function AllQueriesPane({
+function DefaultAppearancePane({
 	sections,
 	slotProps,
 	onSave,
 	onDiscard,
-}: AllQueriesPaneProps): JSX.Element | null {
+}: DefaultAppearancePaneProps): JSX.Element | null {
 	const appearance = SECTION_REGISTRY[SectionKind.ChartAppearance]?.get(
 		slotProps.spec,
 	);
@@ -41,8 +41,8 @@ function AllQueriesPane({
 
 	return (
 		<EditPane
-			testId="all-queries-appearance-pane"
-			title={ALL_QUERIES_NAME}
+			testId="default-appearance-pane"
+			title={DEFAULT_APPEARANCE_NAME}
 			isChanged={isDifferent(appearance, openedAppearance)}
 			discardMessage="Your unsaved edits to the panel's appearance will be lost."
 			onSave={onSave}
@@ -50,7 +50,7 @@ function AllQueriesPane({
 		>
 			<div className={styles.form}>
 				<span className={styles.intro}>
-					The panel default. Queries with their own look keep it.
+					Used by every query without its own look.
 				</span>
 				<SectionSlot
 					bare
@@ -66,4 +66,4 @@ function AllQueriesPane({
 	);
 }
 
-export default AllQueriesPane;
+export default DefaultAppearancePane;

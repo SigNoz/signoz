@@ -166,6 +166,29 @@ describe('SectionSlot New tag', () => {
 			expect(screen.queryAllByText('New')).toHaveLength(tags);
 		},
 	);
+
+	it('tags the secondary axes, not the whole Axes section', () => {
+		const spec: DashboardtypesPanelSpecDTO = {
+			display: { name: 'CPU' },
+			queries: queriesNamed('A', 'B'),
+			plugin: { kind: TimeSeriesKind['signoz/TimeSeriesPanel'], spec: {} },
+		};
+		render(
+			<SectionSlot
+				config={{ kind: SectionKind.Axes, controls: { secondary: true } }}
+				spec={spec}
+				savedSpec={spec}
+				defaults={{}}
+				defaultOpen
+				onChangeSpec={jest.fn()}
+			/>,
+		);
+
+		expect(screen.getAllByText('New')).toHaveLength(1);
+		expect(screen.getByTestId('config-section-axes')).not.toHaveTextContent(
+			'New',
+		);
+	});
 });
 
 describe('SectionSlot axis removal', () => {

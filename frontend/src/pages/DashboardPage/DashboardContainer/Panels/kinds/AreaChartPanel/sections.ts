@@ -35,10 +35,6 @@ export const sections: SectionConfig[] = [
 		},
 	},
 	{
-		kind: SectionKind.Legend,
-		controls: { position: true, colors: resolveTimeSeriesLegendSeries },
-	},
-	{
 		kind: SectionKind.ChartAppearance,
 		controls: {
 			lineStyle: true,
@@ -49,6 +45,10 @@ export const sections: SectionConfig[] = [
 			spanGaps: true,
 			queries: { canStack: true },
 		},
+	},
+	{
+		kind: SectionKind.Legend,
+		controls: { position: true, colors: resolveTimeSeriesLegendSeries },
 	},
 	{
 		kind: SectionKind.Thresholds,

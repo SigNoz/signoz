@@ -63,8 +63,8 @@ const SECTIONS_BY_KIND: [string, string[]][] = [
 			'visualization',
 			'formatting-&-units',
 			'axes',
-			'legend',
 			'chart-appearance',
+			'legend',
 			'thresholds',
 			'context-links',
 		],
@@ -86,8 +86,8 @@ const SECTIONS_BY_KIND: [string, string[]][] = [
 			'visualization',
 			'formatting-&-units',
 			'axes',
-			'legend',
 			'chart-appearance',
+			'legend',
 			'thresholds',
 			'context-links',
 		],
@@ -115,12 +115,6 @@ const SECTIONS_BY_KIND: [string, string[]][] = [
 	['signoz/ListPanel', ['visualization']],
 	['signoz/TextPanel', ['visualization', 'panel-appearance']],
 ];
-
-const NEW_SECTIONS_BY_KIND: Record<string, string[]> = {
-	'signoz/TimeSeriesPanel': ['AxesNew'],
-	'signoz/BarChartPanel': ['AxesNew'],
-	'signoz/AreaChartPanel': ['AxesNew'],
-};
 
 function renderConfigPane(
 	overrides: Partial<React.ComponentProps<typeof ConfigPane>> = {},
@@ -242,12 +236,6 @@ describe('ConfigPane', () => {
 					.queryAllByTestId(/^config-section-/)
 					.map((section) => section.getAttribute('data-testid')),
 			).toStrictEqual(expected.map((title) => `config-section-${title}`));
-			expect(
-				screen
-					.queryAllByTestId(/^config-section-/)
-					.map((section) => section.textContent)
-					.filter((text) => text?.includes('New')),
-			).toStrictEqual(NEW_SECTIONS_BY_KIND[kind] ?? []);
 		},
 	);
 });

@@ -125,7 +125,7 @@ describe('QueryAppearancePane', () => {
 			queriesNamed('A', 'B'),
 		);
 		expect(screen.getByTestId('query-appearance-summary-A')).toHaveTextContent(
-			'Same as panel',
+			'Same as default',
 		);
 
 		await user.click(screen.getByTestId('query-appearance-edit-A'));
@@ -145,11 +145,11 @@ describe('QueryAppearancePane', () => {
 			'Dashed · Points',
 		);
 		expect(screen.getByTestId('query-appearance-summary-B')).toHaveTextContent(
-			'Same as panel',
+			'Same as default',
 		);
 	});
 
-	it('edits the look all queries share in a form of its own', async () => {
+	it('edits the default look in a form of its own', async () => {
 		const { user, latest, onSaveBlockedChange } = await setup(
 			timeSeries({ chartAppearance: { ...SOLID, queries: { B: SOLID } } }),
 			queriesNamed('A', 'B'),
@@ -158,39 +158,51 @@ describe('QueryAppearancePane', () => {
 			screen.queryByTestId('panel-editor-v2-line-style'),
 		).not.toBeInTheDocument();
 
-		await user.click(screen.getByTestId('all-queries-appearance-edit'));
+		await user.click(screen.getByTestId('default-appearance-edit'));
 		expect(onSaveBlockedChange).toHaveBeenLastCalledWith(APPEARANCE_OPEN_REASON);
 		await user.click(
 			within(screen.getByTestId('panel-editor-v2-line-style-dashed')).getByRole(
 				'radio',
 			),
 		);
-		await user.click(screen.getByTestId('all-queries-appearance-pane-save'));
+		await user.click(screen.getByTestId('default-appearance-pane-save'));
 
 		expect(onSaveBlockedChange).toHaveBeenLastCalledWith(undefined);
 		expect(latest()).toStrictEqual({ ...DASHED, queries: { B: SOLID } });
-		expect(
-			screen.getByTestId('all-queries-appearance-summary'),
-		).toHaveTextContent('Dashed');
+		expect(screen.getByTestId('default-appearance-summary')).toHaveTextContent(
+			'Dashed',
+		);
 	});
 
-	it('puts the shared look back when its edit is dropped', async () => {
+	it('puts the default look back when its edit is dropped', async () => {
 		const { user, latest } = await setup(
 			timeSeries({ chartAppearance: SOLID }),
 			queriesNamed('A', 'B'),
 		);
-		await user.click(screen.getByTestId('all-queries-appearance-edit'));
+		await user.click(screen.getByTestId('default-appearance-edit'));
 		await user.click(screen.getByTestId('panel-editor-v2-show-points'));
 		expect(latest()).toStrictEqual({ ...SOLID, showPoints: true });
 
-		await user.click(screen.getByTestId('all-queries-appearance-pane-back'));
+		await user.click(screen.getByTestId('default-appearance-pane-back'));
 		await user.click(
-			await screen.findByTestId(
-				'all-queries-appearance-pane-discard-prompt-confirm',
-			),
+			await screen.findByTestId('default-appearance-pane-discard-prompt-confirm'),
 		);
 
 		expect(latest()).toStrictEqual(SOLID);
+	});
+
+	it('lists the default after the queries', async () => {
+		await setup(timeSeries({ chartAppearance: SOLID }), queriesNamed('A', 'B'));
+
+		expect(
+			within(screen.getByTestId('query-appearance-list'))
+				.getAllByTestId(/-appearance-edit(-|$)/)
+				.map((row: HTMLElement) => row.getAttribute('data-testid')),
+		).toStrictEqual([
+			'query-appearance-edit-A',
+			'query-appearance-edit-B',
+			'default-appearance-edit',
+		]);
 	});
 
 	it('pins the inherited value when it is picked', async () => {
@@ -278,11 +290,11 @@ describe('QueryAppearancePane', () => {
 		expect(radio('panel-editor-v2-line-style-dashed')).toBeEnabled();
 		await user.click(pane().getAllByTestId('query-appearance-edit-panel')[0]);
 		expect(
-			within(screen.getByTestId('all-queries-appearance-pane')).getByTestId(
+			within(screen.getByTestId('default-appearance-pane')).getByTestId(
 				'panel-editor-v2-line-interpolation',
 			),
 		).toBeInTheDocument();
-		await user.click(screen.getByTestId('all-queries-appearance-pane-save'));
+		await user.click(screen.getByTestId('default-appearance-pane-save'));
 
 		// B draws on an axis that does not stack.
 		await user.click(screen.getByTestId('query-appearance-edit-B'));

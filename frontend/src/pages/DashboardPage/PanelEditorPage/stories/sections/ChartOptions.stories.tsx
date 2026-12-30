@@ -13,7 +13,7 @@ import {
 	addSecondaryAxisToBars,
 	addTooManyAxes,
 	customizeQuery,
-	editAllQueries,
+	editDefaultAppearance,
 	editPrimaryAxis,
 	editQueryOfStack,
 	keepCustomizedQuery,
@@ -181,16 +181,16 @@ export const ChartAppearanceDashedGradient: Story = {
 	play: pickDashedGradientWithPoints,
 };
 
-/** Several queries: the look they share comes first, then each with its own. */
+/** Several queries: each with its own look, then the default the rest use. */
 export const ChartAppearanceByQuery: Story = {
 	args: { panel: 'error-rate', errorRateQueries: 3 },
 	play: keepCustomizedQuery,
 };
 
 /** The look every query draws with until it is given its own. */
-export const ChartAppearanceAllQueries: Story = {
+export const ChartAppearanceDefault: Story = {
 	args: { panel: 'error-rate', errorRateQueries: 3 },
-	play: editAllQueries,
+	play: editDefaultAppearance,
 };
 
 /** One query's own appearance, where what it doesn't set follows the panel. */

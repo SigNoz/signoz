@@ -3,7 +3,7 @@ import type { DashboardtypesPanelSpecDTO } from 'api/generated/services/sigNoz.s
 import { SectionKind } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 
 import { restoreSections } from '../AxisPane/utils';
-import { ALL_QUERIES_KEY } from '../sections/ChartAppearanceSection/constants';
+import { DEFAULT_APPEARANCE_KEY } from '../sections/ChartAppearanceSection/constants';
 import { getChartQueryViews } from '../sections/ChartAppearanceSection/chartQueryViews';
 import type {
 	UseQueryAppearancePaneArgs,
@@ -56,8 +56,8 @@ export function useQueryAppearancePane({
 
 	return {
 		query: query ?? null,
-		isAllQueries:
-			Boolean(queryControls) && editing?.columnKey === ALL_QUERIES_KEY,
+		isDefaultAppearance:
+			Boolean(queryControls) && editing?.columnKey === DEFAULT_APPEARANCE_KEY,
 		openQuery,
 		saveQuery,
 		discardQuery,

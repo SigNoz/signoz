@@ -21,10 +21,10 @@ import AxisPane from './AxisPane/AxisPane';
 import { useAxisPane } from './AxisPane/useAxisPane';
 import ConfigActions from './ConfigActions/ConfigActions';
 import PanelTitleInput from './PanelTitleInput/PanelTitleInput';
-import AllQueriesPane from './QueryAppearancePane/AllQueriesPane';
+import DefaultAppearancePane from './QueryAppearancePane/DefaultAppearancePane';
 import QueryAppearancePane from './QueryAppearancePane/QueryAppearancePane';
 import { useQueryAppearancePane } from './QueryAppearancePane/useQueryAppearancePane';
-import { ALL_QUERIES_KEY } from './sections/ChartAppearanceSection/constants';
+import { DEFAULT_APPEARANCE_KEY } from './sections/ChartAppearanceSection/constants';
 import SectionSlot from './SectionSlot/SectionSlot';
 import { APPEARANCE_OPEN_REASON, AXIS_OPEN_REASON } from './constants';
 
@@ -113,15 +113,15 @@ function ConfigPane({
 		onChangeSpec,
 	});
 
-	const { query, isAllQueries, openQuery, saveQuery, discardQuery } =
+	const { query, isDefaultAppearance, openQuery, saveQuery, discardQuery } =
 		useQueryAppearancePane({ spec, sections, legendSeries, onChangeSpec });
-	const openAllQueries = useCallback(
-		(): void => openQuery(ALL_QUERIES_KEY),
+	const openDefaultAppearance = useCallback(
+		(): void => openQuery(DEFAULT_APPEARANCE_KEY),
 		[openQuery],
 	);
 
 	const isAxisOpen = axisId !== null;
-	const isAppearanceOpen = isAllQueries || query !== null;
+	const isAppearanceOpen = isDefaultAppearance || query !== null;
 	useEffect(() => {
 		if (isAxisOpen) {
 			onSaveBlockedChange?.(AXIS_OPEN_REASON);
@@ -257,8 +257,8 @@ function ConfigPane({
 					onDiscard={discardAxis}
 				/>
 			)}
-			{isAllQueries && (
-				<AllQueriesPane
+			{isDefaultAppearance && (
+				<DefaultAppearancePane
 					sections={sections}
 					slotProps={slotProps}
 					onSave={saveQuery}
@@ -270,7 +270,7 @@ function ConfigPane({
 					query={query}
 					sections={sections}
 					slotProps={slotProps}
-					onEditAll={openAllQueries}
+					onEditDefault={openDefaultAppearance}
 					onSave={saveQuery}
 					onDiscard={discardQuery}
 				/>

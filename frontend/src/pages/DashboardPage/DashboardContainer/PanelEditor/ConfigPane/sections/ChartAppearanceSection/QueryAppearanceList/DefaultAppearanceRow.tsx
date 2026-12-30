@@ -3,8 +3,8 @@ import { Layers } from '@signozhq/icons';
 import type { PanelChartAppearanceSlice } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 
 import {
-	ALL_QUERIES_KEY,
-	ALL_QUERIES_NAME,
+	DEFAULT_APPEARANCE_KEY,
+	DEFAULT_APPEARANCE_NAME,
 	PANEL_DEFAULT_TEXT,
 } from '../constants';
 import { describeAppearance } from '../describeAppearance';
@@ -12,33 +12,36 @@ import AppearanceRow from './AppearanceRow';
 
 import styles from './QueryAppearanceList.module.scss';
 
-interface AllQueriesRowProps {
+interface DefaultAppearanceRowProps {
 	appearance: PanelChartAppearanceSlice;
 	onEdit: (columnKey: string) => void;
 }
 
 /** The look a query has until it is given its own. */
-function AllQueriesRow({
+function DefaultAppearanceRow({
 	appearance,
 	onEdit,
-}: AllQueriesRowProps): JSX.Element {
-	const handleClick = useCallback((): void => onEdit(ALL_QUERIES_KEY), [onEdit]);
+}: DefaultAppearanceRowProps): JSX.Element {
+	const handleClick = useCallback(
+		(): void => onEdit(DEFAULT_APPEARANCE_KEY),
+		[onEdit],
+	);
 
 	return (
 		<AppearanceRow
 			marker={
-				<span className={styles.allMarker}>
+				<span className={styles.defaultMarker}>
 					<Layers size={14} aria-hidden />
 				</span>
 			}
-			name={ALL_QUERIES_NAME}
+			name={DEFAULT_APPEARANCE_NAME}
 			summary={describeAppearance(appearance, PANEL_DEFAULT_TEXT)}
 			appearance={appearance}
-			testId="all-queries-appearance-edit"
-			summaryTestId="all-queries-appearance-summary"
+			testId="default-appearance-edit"
+			summaryTestId="default-appearance-summary"
 			onClick={handleClick}
 		/>
 	);
 }
 
-export default AllQueriesRow;
+export default DefaultAppearanceRow;
