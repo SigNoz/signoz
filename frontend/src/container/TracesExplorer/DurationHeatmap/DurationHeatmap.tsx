@@ -1,18 +1,24 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Spinner } from '@signozhq/ui/spinner';
 import { Typography } from '@signozhq/ui/typography';
+import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useResizeObserver } from 'hooks/useDimensions';
 import Heatmap from 'lib/visualization/charts/Heatmap/Heatmap';
 import { useTimezone } from 'providers/Timezone';
+import type APIError from 'types/api/error';
 
 import { DURATION_FIELD, DURATION_HEATMAP_ID } from './constants';
+import type { DurationHeatmapProps } from './types';
 import { useDurationHeatmap } from './useDurationHeatmap';
 import { useDurationHeatmapSelection } from './useDurationHeatmapSelection';
 
 import styles from './DurationHeatmap.module.scss';
 
-function DurationHeatmap(): JSX.Element {
+function DurationHeatmap({
+	queryKeyRef,
+	onFetchingChange,
+}: DurationHeatmapProps): JSX.Element {
 	const graphRef = useRef<HTMLDivElement>(null);
 	const { width, height } = useResizeObserver(graphRef);
 	const isDarkMode = useIsDarkMode();
@@ -25,9 +31,15 @@ function DurationHeatmap(): JSX.Element {
 		minTimeScale,
 		maxTimeScale,
 		isLoading,
-		isError,
+		isFetching,
+		error,
 		emptyMessage,
-	} = useDurationHeatmap();
+	} = useDurationHeatmap(queryKeyRef);
+
+	useEffect(() => {
+		onFetchingChange(isFetching);
+		return (): void => onFetchingChange(false);
+	}, [isFetching, onFetchingChange]);
 
 	const { onBoxSelect } = useDurationHeatmapSelection({
 		minTimeScale,
@@ -36,7 +48,7 @@ function DurationHeatmap(): JSX.Element {
 
 	const hasGrid = buckets.length > 0 && series.length > 0;
 
-	const hasState = isLoading || isError || !hasGrid;
+	const isPlaceholderVisible = isLoading || !!error || !hasGrid;
 
 	return (
 		<div className={styles.container} data-testid={DURATION_HEATMAP_ID}>
@@ -49,7 +61,13 @@ function DurationHeatmap(): JSX.Element {
 						<Spinner size={20} />
 					</div>
 				)}
-				{!isLoading && (isError || !hasGrid) && (
+				{!isLoading && error && (
+					<ErrorInPlace
+						error={error as APIError}
+						data-testid="traces-duration-heatmap-error"
+					/>
+				)}
+				{!isLoading && !error && !hasGrid && (
 					<div className={styles.state} data-testid="traces-duration-heatmap-empty">
 						<Typography
 							variant="paragraph"
@@ -59,11 +77,11 @@ function DurationHeatmap(): JSX.Element {
 							as="span"
 							textOverflow="wrap"
 						>
-							{isError ? 'Could not load the duration heatmap.' : emptyMessage}
+							{emptyMessage}
 						</Typography>
 					</div>
 				)}
-				{!hasState && width > 0 && height > 0 && (
+				{!isPlaceholderVisible && width > 0 && height > 0 && (
 					<Heatmap
 						id={DURATION_HEATMAP_ID}
 						buckets={buckets}

@@ -3,15 +3,34 @@ package logpipelinetypes
 import (
 	"bytes"
 	"encoding/json"
+	"slices"
 	"strings"
 
+	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/swaggest/jsonschema-go"
 )
 
 var (
-	OperatorKindRemove = OperatorKind{valuer.NewString("remove")}
+	OperatorKindGrok     = OperatorKind{valuer.NewString("grok")}
+	OperatorKindRegex    = OperatorKind{valuer.NewString("regex")}
+	OperatorKindJSON     = OperatorKind{valuer.NewString("json")}
+	OperatorKindTrace    = OperatorKind{valuer.NewString("trace")}
+	OperatorKindTime     = OperatorKind{valuer.NewString("time")}
+	OperatorKindSeverity = OperatorKind{valuer.NewString("severity")}
+	OperatorKindAdd      = OperatorKind{valuer.NewString("add")}
+	OperatorKindRemove   = OperatorKind{valuer.NewString("remove")}
+	OperatorKindMove     = OperatorKind{valuer.NewString("move")}
+	OperatorKindCopy     = OperatorKind{valuer.NewString("copy")}
 )
+
+// operatorFieldContexts are the contexts the collector's pipeline operators can address.
+var operatorFieldContexts = []telemetrytypes.FieldContext{
+	telemetrytypes.FieldContextResource,
+	telemetrytypes.FieldContextAttribute,
+	telemetrytypes.FieldContextBody,
+}
 
 type OperatorKind struct {
 	valuer.String
@@ -89,13 +108,13 @@ func (envelope *OperatorEnvelope) UnmarshalJSON(data []byte) error {
 
 func (operator LogPipelineOperator) validate(idx int) error {
 	if operator.Name == "" {
-		return newInvalidInputf("spec.operators[%d].name: is required", idx)
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].name: is required", idx)
 	}
 	if operator.Enabled == nil {
-		return newInvalidInputf("spec.operators[%d].enabled: is required", idx)
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].enabled: is required", idx)
 	}
 	if err := operator.Config.validate(); err != nil {
-		return newInvalidInputf("spec.operators[%d].config.%s", idx, err.Error())
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].config.%s", idx, err.Error())
 	}
 
 	return nil
@@ -103,10 +122,10 @@ func (operator LogPipelineOperator) validate(idx int) error {
 
 func (envelope OperatorEnvelope) validate() error {
 	if envelope.Kind.IsZero() {
-		return newInvalidInputf("kind: is required")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "kind: is required")
 	}
 	if envelope.Spec == nil {
-		return newInvalidInputf("spec: is required")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec: is required")
 	}
 
 	if _, ok := lookupOperator(envelope.Kind); !ok {
@@ -114,15 +133,38 @@ func (envelope OperatorEnvelope) validate() error {
 		for i, operator := range registeredOperators {
 			kinds[i] = operator.operatorKind().StringValue()
 		}
-		return newInvalidInputf("kind: %q is not an operator kind; use one of %s", envelope.Kind.StringValue(), strings.Join(kinds, ", "))
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "kind: %q is not an operator kind; use one of %s", envelope.Kind.StringValue(), strings.Join(kinds, ", "))
 	}
 
 	spec, ok := envelope.Spec.(OperatorSpec)
 	if !ok {
-		return newInvalidInputf("spec: is not a %s spec", envelope.Kind.StringValue())
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec: is not a %s spec", envelope.Kind.StringValue())
 	}
 	if err := spec.Validate(); err != nil {
-		return newInvalidInputf("spec.%s", err.Error())
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.%s", err.Error())
+	}
+
+	return nil
+}
+
+// validateField checks a field an operator reads or writes. Its data type is not
+// checked: operators move values without converting them.
+func validateField(path string, field telemetrytypes.TelemetryFieldKey) error {
+	if strings.TrimSpace(field.Name) == "" {
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "%s.name: is required", path)
+	}
+
+	return validateFieldOrContext(path, field)
+}
+
+// validateFieldOrContext is validateField for a parser's source or target, where a
+// field without a name means its whole context, like the whole body.
+func validateFieldOrContext(path string, field telemetrytypes.TelemetryFieldKey) error {
+	if !slices.Contains(operatorFieldContexts, field.FieldContext) {
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "%s.fieldContext: must be resource, attribute or body", path)
+	}
+	if field.Signal != telemetrytypes.SignalUnspecified && field.Signal != telemetrytypes.SignalLogs {
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "%s.signal: must be logs", path)
 	}
 
 	return nil

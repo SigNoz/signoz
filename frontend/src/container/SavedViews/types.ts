@@ -52,7 +52,11 @@ export interface UseActiveSavedViewResult {
 }
 
 export interface UseSavedViewActionsResult {
-	selectView: (view: SavedviewtypesSavedViewDTO) => void;
+	/** `shouldSave: false` opens the view without making it the last used one. */
+	selectView: (
+		view: SavedviewtypesSavedViewDTO,
+		options?: { shouldSave?: boolean },
+	) => void;
 	revertView: (view: SavedviewtypesSavedViewDTO) => void;
 	clearView: () => void;
 	/** Clears the open view without logging it, for flows that are not a clear. */
@@ -68,6 +72,21 @@ export interface UseSavedViewActionsResult {
 export interface UseRestoreLastUsedViewArgs {
 	source: SavedviewtypesSourceDTO;
 	selectView: UseSavedViewActionsResult['selectView'];
+}
+
+export interface UseHydrateUrlFromViewKeyArgs {
+	selectView: UseSavedViewActionsResult['selectView'];
+}
+
+export interface UseViewToHydrateReturn {
+	view: SavedviewtypesSavedViewDTO | undefined;
+	isHydrating: boolean;
+	hasFailed: boolean;
+	retry: () => void;
+}
+
+export interface SavedViewLoadErrorProps {
+	onRetry: () => void;
 }
 
 export type SaveViewModalMode = 'create' | 'saveAsNew' | 'edit';

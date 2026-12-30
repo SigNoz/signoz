@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { type MutableRefObject, useMemo } from 'react';
+import type { QueryKey } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { PANEL_TYPES } from 'constants/queryBuilder';
@@ -23,7 +24,9 @@ import {
 	getDurationHeatmapEmptyMessage,
 } from './utils';
 
-export function useDurationHeatmap(): UseDurationHeatmapReturn {
+export function useDurationHeatmap(
+	queryKeyRef?: MutableRefObject<QueryKey | undefined>,
+): UseDurationHeatmapReturn {
 	const { stagedQuery } = useQueryBuilder();
 	const {
 		loading: isTimeRangeLoading,
@@ -42,7 +45,8 @@ export function useDurationHeatmap(): UseDurationHeatmapReturn {
 	const {
 		data: queryData,
 		isLoading,
-		isError,
+		isFetching,
+		error,
 		isPreviousData,
 	} = useGetExplorerQueryRange(
 		query,
@@ -50,7 +54,7 @@ export function useDurationHeatmap(): UseDurationHeatmapReturn {
 		{ enabled: !!query && !isTimeRangeLoading, keepPreviousData: true },
 		{},
 		undefined,
-		undefined,
+		queryKeyRef,
 		undefined,
 		// The window in redux, as the list reads it, so the two cover the same spans.
 		'custom',
@@ -65,8 +69,8 @@ export function useDurationHeatmap(): UseDurationHeatmapReturn {
 		) <= 1;
 	// keepPreviousData keeps the last grid. Show it only while the same query refetches
 	// a window of the same length (auto-refresh), not after a new query, range or zoom.
-	const isKeptGridShown = isSameQuery && (!isPreviousData || isSameWindowLength);
-	const data = query && isKeptGridShown ? queryData : undefined;
+	const canShowGrid = isSameQuery && (!isPreviousData || isSameWindowLength);
+	const data = query && canShowGrid ? queryData : undefined;
 
 	const { buckets, series, queryName } = useMemo(
 		() =>
@@ -104,11 +108,9 @@ export function useDurationHeatmap(): UseDurationHeatmapReturn {
 		minTimeScale,
 		maxTimeScale,
 		isLoading:
-			isLoading ||
-			!stagedQuery ||
-			isTimeRangeLoading ||
-			(!!query && !isKeptGridShown),
-		isError,
+			isLoading || !stagedQuery || isTimeRangeLoading || (!!query && !canShowGrid),
+		isFetching,
+		error,
 		emptyMessage: getDurationHeatmapEmptyMessage(stagedQuery),
 	};
 }

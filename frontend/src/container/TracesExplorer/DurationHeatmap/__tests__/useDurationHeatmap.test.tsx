@@ -6,6 +6,7 @@ import {
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { rest, server } from 'mocks-server/server';
 import store from 'store';
+import { type HeldResponse, holdResponse } from 'tests/holdResponse';
 import {
 	act,
 	AllTheProviders,
@@ -145,23 +146,29 @@ function renderDurationHeatmap(
 }
 
 describe('useDurationHeatmap', () => {
-	let requestCount: number;
+	let requestCount = 0;
+	let refetch: HeldResponse;
 
 	beforeEach(() => {
 		requestCount = 0;
+		refetch = holdResponse();
 		server.use(
-			rest.post(QUERY_RANGE_URL, (_req, res, ctx) => {
+			rest.post(QUERY_RANGE_URL, async (_req, res, ctx) => {
 				requestCount += 1;
+				const isRefetch = requestCount > 1;
+				if (isRefetch) {
+					await refetch.held;
+				}
 				return res(
-					ctx.delay(requestCount > 1 ? 100 : 0),
 					ctx.status(200),
-					ctx.json(heatmapResponse(requestCount > 1 ? NEXT_BUCKETS : BUCKETS)),
+					ctx.json(heatmapResponse(isRefetch ? NEXT_BUCKETS : BUCKETS)),
 				);
 			}),
 		);
 	});
 
 	afterEach(() => {
+		refetch.release();
 		jest.restoreAllMocks();
 	});
 
@@ -253,6 +260,8 @@ describe('useDurationHeatmap', () => {
 		await waitFor(() => expect(requestCount).toBe(2));
 		expect(result.current.isLoading).toBe(false);
 		expect(result.current.buckets).toStrictEqual(BUCKETS);
+
+		refetch.release();
 		await waitFor(() =>
 			expect(result.current.buckets).toStrictEqual(NEXT_BUCKETS),
 		);
@@ -267,6 +276,8 @@ describe('useDurationHeatmap', () => {
 		await waitFor(() => expect(requestCount).toBe(2));
 		expect(result.current.isLoading).toBe(true);
 		expect(result.current.buckets).toStrictEqual([]);
+
+		refetch.release();
 		await waitFor(() =>
 			expect(result.current.buckets).toStrictEqual(NEXT_BUCKETS),
 		);
@@ -281,6 +292,8 @@ describe('useDurationHeatmap', () => {
 		await waitFor(() => expect(requestCount).toBe(2));
 		expect(result.current.isLoading).toBe(true);
 		expect(result.current.buckets).toStrictEqual([]);
+
+		refetch.release();
 		await waitFor(() =>
 			expect(result.current.buckets).toStrictEqual(NEXT_BUCKETS),
 		);
