@@ -244,6 +244,8 @@ export interface NotificationSettingsState {
 		conditions: ('firing' | 'nodata')[];
 	};
 	description: string;
+	/** Loaded with a saved rule and sent back as is: this form has no editor for it. */
+	notificationBody?: string;
 	routingPolicies: boolean;
 }
 
