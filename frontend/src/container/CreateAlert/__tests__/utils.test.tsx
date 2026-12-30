@@ -225,6 +225,17 @@ describe('CreateAlert utils', () => {
 				},
 			});
 		});
+
+		it("keeps a saved rule's body", () => {
+			expect(
+				getNotificationSettingsStateFromAlertDef({
+					...defaultPostableAlertRuleV2,
+					notificationSettings: {
+						notificationBody: '$labels.service.name is down',
+					},
+				}),
+			).toMatchObject({ notificationBody: '$labels.service.name is down' });
+		});
 	});
 
 	describe('getAdvancedOptionsStateFromAlertDef', () => {

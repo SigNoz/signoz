@@ -23,6 +23,7 @@ import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { toPostableRuleDTO } from 'types/api/alerts/convert';
 import { EQueryType } from 'types/common/dashboard';
 
+import { FALLBACK_NOTIFICATION_BODY } from '../../NotificationSettings/NotificationBody/constants';
 import { BuildCreateAlertRulePayloadArgs } from '../types';
 import {
 	buildCreateAlertRulePayload,
@@ -190,11 +191,33 @@ describe('Footer utils', () => {
 	});
 
 	describe('getNotificationSettingsProps', () => {
+		it.each([undefined, '', '  '])(
+			'sends the fallback body when the rule has %j',
+			(notificationBody) => {
+				expect(
+					getNotificationSettingsProps({
+						...INITIAL_NOTIFICATION_SETTINGS_STATE,
+						notificationBody,
+					}),
+				).toMatchObject({ notificationBody: FALLBACK_NOTIFICATION_BODY });
+			},
+		);
+
+		it('sends a saved body back unchanged', () => {
+			expect(
+				getNotificationSettingsProps({
+					...INITIAL_NOTIFICATION_SETTINGS_STATE,
+					notificationBody: '$labels.service.name is down',
+				}),
+			).toMatchObject({ notificationBody: '$labels.service.name is down' });
+		});
+
 		it('when initial notification settings are provided', () => {
 			const notificationSettings = INITIAL_NOTIFICATION_SETTINGS_STATE;
 			const props = getNotificationSettingsProps(notificationSettings);
 			expect(props).toBeDefined();
 			expect(props).toStrictEqual({
+				notificationBody: FALLBACK_NOTIFICATION_BODY,
 				groupBy: [],
 				renotify: {
 					enabled: false,
@@ -219,6 +242,7 @@ describe('Footer utils', () => {
 		const props = getNotificationSettingsProps(notificationSettings);
 		expect(props).toBeDefined();
 		expect(props).toStrictEqual({
+			notificationBody: FALLBACK_NOTIFICATION_BODY,
 			groupBy: [],
 			renotify: {
 				enabled: true,
@@ -237,6 +261,7 @@ describe('Footer utils', () => {
 		const props = getNotificationSettingsProps(notificationSettings);
 		expect(props).toBeDefined();
 		expect(props).toStrictEqual({
+			notificationBody: FALLBACK_NOTIFICATION_BODY,
 			groupBy: [],
 			renotify: {
 				enabled: false,
@@ -255,6 +280,7 @@ describe('Footer utils', () => {
 		const props = getNotificationSettingsProps(notificationSettings);
 		expect(props).toBeDefined();
 		expect(props).toStrictEqual({
+			notificationBody: FALLBACK_NOTIFICATION_BODY,
 			groupBy: ['test group'],
 			renotify: {
 				enabled: false,
@@ -551,6 +577,7 @@ describe('Footer utils', () => {
 				},
 				labels: {},
 				notificationSettings: {
+					notificationBody: FALLBACK_NOTIFICATION_BODY,
 					groupBy: [],
 					renotify: {
 						enabled: false,
