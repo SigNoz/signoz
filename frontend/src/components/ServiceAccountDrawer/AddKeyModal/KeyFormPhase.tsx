@@ -3,7 +3,7 @@ import { Controller } from 'react-hook-form';
 import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
-import { DatePicker } from 'antd';
+import DayjsDatePicker from 'components/DayjsDatePicker/DayjsDatePicker';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import { AuthZGuardContent } from 'lib/authz/components/AuthZGuard/AuthZGuardContent';
 import {
@@ -11,7 +11,6 @@ import {
 	buildSAAttachPermission,
 } from 'lib/authz/hooks/useAuthZ/permissions/service-account.permissions';
 import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
-import { popupContainer } from 'utils/selectPopupContainer';
 
 import { disabledDate } from '../utils';
 import type { FormValues } from './types';
@@ -96,13 +95,14 @@ function KeyFormPhase({
 									name="expiryDate"
 									control={control}
 									render={({ field }): JSX.Element => (
-										<DatePicker
+										<DayjsDatePicker
 											id="expiry-date"
+											nullable
 											value={field.value}
 											onChange={field.onChange}
-											popupClassName="add-key-modal-datepicker-popup"
-											getPopupContainer={popupContainer}
+											placeholder="Select date"
 											disabledDate={disabledDate}
+											testId="add-key-expiry-date"
 										/>
 									)}
 								/>

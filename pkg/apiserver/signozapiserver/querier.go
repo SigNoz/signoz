@@ -5,7 +5,6 @@ import (
 
 	"github.com/SigNoz/signoz/pkg/http/handler"
 	"github.com/SigNoz/signoz/pkg/querybuilder"
-	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/types/coretypes"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
@@ -371,7 +370,7 @@ func (provider *provider) addQuerierRoutes(router *mux.Router) error {
 			},
 			{
 				Name:    "ai_traces_scalar",
-				Summary: "Scalar: average per-trace AI cost by model",
+				Summary: "Scalar: trace count and average per-trace AI cost by model",
 				Value: map[string]any{
 					"schemaVersion": "v1",
 					"start":         1640995200000,
@@ -382,9 +381,11 @@ func (provider *provider) addQuerierRoutes(router *mux.Router) error {
 							map[string]any{
 								"type": "builder_ai_query",
 								"spec": map[string]any{
-									"name":   "A",
-									"signal": "traces",
+									"name":          "A",
+									"signal":        "traces",
+									"aggregateOver": "traces",
 									"aggregations": []any{
+										map[string]any{"expression": "count()"},
 										map[string]any{"expression": "avg(trace.estimated_total_cost)"},
 									},
 									"groupBy": []any{map[string]any{"name": "gen_ai.request.model", "fieldContext": "attribute"}},
@@ -635,7 +636,7 @@ func (provider *provider) addQuerierRoutes(router *mux.Router) error {
 		return err
 	}
 
-	if err := router.Handle("/api/v5/substitute_vars", handler.New(provider.authzMiddleware.ViewAccess(provider.querierHandler.ReplaceVariables), handler.OpenAPIDef{
+	if err := router.Handle("/api/v5/substitute_vars", handler.New(provider.authzMiddleware.CheckResources(provider.querierHandler.ReplaceVariables, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName), handler.OpenAPIDef{
 		ID:                  "ReplaceVariables",
 		Tags:                []string{"querier"},
 		Summary:             "Replace variables",
@@ -646,8 +647,13 @@ func (provider *provider) addQuerierRoutes(router *mux.Router) error {
 		ResponseContentType: "application/json",
 		SuccessStatusCode:   http.StatusOK,
 		ErrorStatusCodes:    []int{http.StatusBadRequest},
-		SecuritySchemes:     newSecuritySchemes(types.RoleViewer),
-	})).Methods(http.MethodPost).GetError(); err != nil {
+		SecuritySchemes:     newScopedSecuritySchemes(telemetryReadScopes()),
+	}, handler.WithResourceDefs(handler.TelemetryResourceDef{
+		Verb:      coretypes.VerbRead,
+		Category:  coretypes.ActionCategoryDataAccess,
+		Selector:  querybuilder.TelemetrySelector,
+		Resources: querybuilder.QueryRangeResources,
+	}))).Methods(http.MethodPost).GetError(); err != nil {
 		return err
 	}
 

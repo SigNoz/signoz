@@ -1,4 +1,6 @@
 import React, { ComponentType, Suspense } from 'react';
+import { ErrorBoundary } from '@sentry/react';
+import { SESSIONSTORAGE } from 'constants/sessionStorage';
 import { render, screen } from 'tests/test-utils';
 
 import Loadable from './index';
@@ -37,5 +39,28 @@ describe('Loadable', () => {
 		expect(reactLazySpy).toHaveBeenCalledWith(expect.any(Function));
 
 		reactLazySpy.mockRestore();
+	});
+
+	it('rejects a module without a default export', async () => {
+		sessionStorage.setItem(SESSIONSTORAGE.LAZY_RELOADED_AT, String(Date.now()));
+		// @ts-expect-error a broken chunk can load without its exports
+		const LoadableBrokenComponent = Loadable(() => Promise.resolve({}));
+
+		render(
+			<ErrorBoundary
+				fallback={({ error }): JSX.Element => (
+					<div data-testid="load-error">{String(error)}</div>
+				)}
+			>
+				<Suspense fallback={<div data-testid="loading">Loading...</div>}>
+					<LoadableBrokenComponent />
+				</Suspense>
+			</ErrorBoundary>,
+		);
+
+		await expect(screen.findByTestId('load-error')).resolves.toHaveTextContent(
+			'Lazy module has no default export',
+		);
+		sessionStorage.clear();
 	});
 });

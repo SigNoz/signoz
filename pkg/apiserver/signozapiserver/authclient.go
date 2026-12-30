@@ -13,7 +13,7 @@ import (
 
 func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 	if err := router.Handle("/api/v1/auth_clients", handler.New(
-		provider.authzMiddleware.CheckResources(provider.gate.On(flagger.FeatureUseAuthClient, provider.authClientHandler.List), authtypes.SigNozAdminRoleName),
+		provider.authzMiddleware.CheckResources(provider.authClientHandler.List, authtypes.SigNozAdminRoleName),
 		handler.OpenAPIDef{
 			ID:                  "ListAuthClients",
 			Tags:                []string{"authclients"},
@@ -25,7 +25,7 @@ func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 			Response:            new(authtypes.ListableAuthClients),
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusOK,
-			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
+			ErrorStatusCodes:    []int{http.StatusBadRequest},
 			Deprecated:          false,
 			Stability:           handler.StabilityDevelopment,
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceMetaResourceAuthClient.Scope(coretypes.VerbList)}),
@@ -70,7 +70,7 @@ func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/api/v1/auth_clients/{id}", handler.New(
-		provider.authzMiddleware.CheckResources(provider.gate.On(flagger.FeatureUseAuthClient, provider.authClientHandler.Get), authtypes.SigNozAdminRoleName),
+		provider.authzMiddleware.CheckResources(provider.authClientHandler.Get, authtypes.SigNozAdminRoleName),
 		handler.OpenAPIDef{
 			ID:                  "GetAuthClient",
 			Tags:                []string{"authclients"},

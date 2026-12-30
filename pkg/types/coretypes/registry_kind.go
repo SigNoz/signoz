@@ -19,7 +19,7 @@ var Kinds = []Kind{
 	KindPublicDashboard,
 	KindIngestionKey,
 	KindIngestionLimit,
-	KindPipeline,
+	KindLogPipeline,
 	KindUserPreference,
 	KindOrgPreference,
 	KindQuickFilter,
@@ -41,6 +41,8 @@ var Kinds = []Kind{
 	KindLogsField,
 	KindTracesField,
 	KindMetricsField,
+	KindAuditLogsField,
+	KindMeterMetricsField,
 	KindLLMPricingRule,
 }
 
@@ -63,7 +65,7 @@ var (
 	KindPublicDashboard              = MustNewKind("public-dashboard")
 	KindIngestionKey                 = MustNewKind("ingestion-key")
 	KindIngestionLimit               = MustNewKind("ingestion-limit")
-	KindPipeline                     = MustNewKind("pipeline")
+	KindLogPipeline                  = MustNewKind("log-pipeline")
 	KindUserPreference               = MustNewKind("user-preference")
 	KindOrgPreference                = MustNewKind("org-preference")
 	KindQuickFilter                  = MustNewKind("quick-filter")
@@ -85,5 +87,7 @@ var (
 	KindLogsField                    = MustNewKind("logs-field")
 	KindTracesField                  = MustNewKind("traces-field")
 	KindMetricsField                 = MustNewKind("metrics-field")
+	KindAuditLogsField               = MustNewKind("audit-logs-field")
+	KindMeterMetricsField            = MustNewKind("meter-metrics-field")
 	KindLLMPricingRule               = MustNewKind("llm-pricing-rule")
 )
