@@ -71,6 +71,8 @@
 .suggestions {
 	--button-height: auto;
 	--button-justify-content: space-between;
+	/* Even empty, the prefix slot counts as an item and pushes the text to the middle. */
+	--button-prefix-wrapper-display: none;
 	--button-padding: var(--spacing-6) var(--spacing-8);
 	--button-label-white-space: normal;
 
