@@ -1,5 +1,6 @@
 import { UseMutateAsyncFunction } from 'react-query';
 import type { NotificationInstance } from 'antd/es/notification/interface';
+import type { IResourceAttribute } from 'hooks/useResourceAttribute/types';
 import {
 	ApDexPayloadAndSettingsProps,
 	SetApDexPayloadProps,
@@ -16,6 +17,12 @@ export const TAB_KEY_VS_LABEL = {
 	[MetricsApplicationTab.DB_CALL_METRICS]: 'DB Call Metrics',
 	[MetricsApplicationTab.EXTERNAL_METRICS]: 'External Metrics',
 };
+
+export interface UseServiceAssistantContextArgs {
+	serviceName: string | undefined;
+	activeTab: MetricsApplicationTab;
+	resourceFilters: IResourceAttribute[];
+}
 
 export interface OnSaveApDexSettingsProps {
 	thresholdValue: number;

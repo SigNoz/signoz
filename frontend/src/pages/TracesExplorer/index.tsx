@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useQueryClient } from 'react-query';
+import { type QueryKey, useQueryClient } from 'react-query';
 import { useAppSearchParams } from 'lib/router/useAppSearchParams';
 import * as Sentry from '@sentry/react';
 import logEvent from 'api/common/logEvent';
@@ -90,6 +90,7 @@ function TracesExplorer(): JSX.Element {
 	const [searchParams] = useAppSearchParams();
 	const queryClient = useQueryClient();
 	const listQueryKeyRef = useRef<any>();
+	const heatmapQueryKeyRef = useRef<QueryKey>();
 
 	// Get panel type from URL
 	const panelTypesFromUrl = useGetPanelTypesQueryParam(PANEL_TYPES.LIST);
@@ -105,6 +106,9 @@ function TracesExplorer(): JSX.Element {
 	const handleCancelQuery = useCallback(() => {
 		if (listQueryKeyRef.current) {
 			queryClient.cancelQueries(listQueryKeyRef.current);
+		}
+		if (heatmapQueryKeyRef.current) {
+			void queryClient.cancelQueries(heatmapQueryKeyRef.current);
 		}
 		setIsCancelled(true);
 		// Reset loading state — the active view unmounts when cancelled, so no
@@ -291,6 +295,7 @@ function TracesExplorer(): JSX.Element {
 									setWarning={setWarning}
 									setIsLoadingQueries={setIsLoadingQueries}
 									queryKeyRef={listQueryKeyRef}
+									heatmapQueryKeyRef={heatmapQueryKeyRef}
 									headerActions={explorerActions}
 								/>
 							</div>

@@ -5,6 +5,7 @@ import {
 import { render, screen } from 'tests/test-utils';
 
 import { StreamingEventItem } from '../../../types';
+import { SUMMARIZING_LABEL } from '../constants';
 import StreamingMessage from '../StreamingMessage';
 
 const REPLY = 'I can add a p99 latency panel to the checkout dashboard.';
@@ -66,5 +67,41 @@ describe('StreamingMessage', () => {
 
 		expect(screen.getByTestId('streaming-message')).toHaveTextContent(REPLY);
 		expect(screen.getByTestId('streaming-message')).not.toHaveTextContent(next);
+	});
+});
+
+describe('StreamingMessage — summarizing earlier messages', () => {
+	it('replaces the thinking indicator before any output', () => {
+		render(
+			<StreamingMessage
+				conversationId="conv-1"
+				events={[]}
+				status="running"
+				isSummarizing
+			/>,
+		);
+
+		expect(screen.getByTestId('ai-summarizing-status')).toHaveTextContent(
+			SUMMARIZING_LABEL,
+		);
+		expect(screen.queryByTestId('ai-streaming-status')).not.toBeInTheDocument();
+	});
+
+	it('keeps streamed text visible alongside the status', () => {
+		render(
+			<StreamingMessage
+				conversationId="conv-1"
+				events={[{ kind: 'text', content: 'Error rate is up' }]}
+				status="running"
+				isSummarizing
+			/>,
+		);
+
+		expect(screen.getByTestId('streaming-message')).toHaveTextContent(
+			'Error rate is up',
+		);
+		expect(screen.getByTestId('ai-summarizing-status')).toHaveTextContent(
+			SUMMARIZING_LABEL,
+		);
 	});
 });
