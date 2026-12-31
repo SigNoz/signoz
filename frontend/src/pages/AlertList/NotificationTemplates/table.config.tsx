@@ -1,5 +1,3 @@
-import { Badge } from '@signozhq/ui/badge';
-import { Tooltip } from '@signozhq/ui/tooltip';
 import { NotificationtemplatetypesTemplateTypeDTO as TemplateType } from 'api/generated/services/sigNoz.schemas';
 import type { TableColumnDef } from 'components/TanStackTableView';
 import TanStackTable from 'components/TanStackTableView';
@@ -7,15 +5,15 @@ import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { toRelativeTime } from 'utils/relativeTime';
 
 import TemplateActionsMenu from './components/TemplateActionsMenu/TemplateActionsMenu';
-import { SIGNAL_LABEL } from './constants';
 import {
-	DEFAULT_BADGE_TOOLTIP,
-	IN_USE_BADGE_TOOLTIP,
-	MANAGED_BADGE_TOOLTIP,
-} from './table.constants';
+	InUseBadge,
+	TemplateBadge,
+} from './components/TemplateBadge/TemplateBadge';
+import { SIGNAL_LABEL } from './constants';
+import { MANAGED_BADGE_TOOLTIP } from './table.constants';
 import styles from './table.module.scss';
 import type { NotificationTemplate } from './types';
-import { isTemplateInUse } from './utils';
+import { getDefaultBadgeTooltip, isTemplateInUse } from './utils';
 
 type TemplateColumn = TableColumnDef<NotificationTemplate>;
 type FormatTimestamp = (date: string, format: string) => string;
@@ -54,46 +52,25 @@ export const templateNameColumn = ({
 				{row.name}
 			</TanStackTable.Text>
 			{isTemplateInUse(row, ruleBody) && (
-				<Tooltip title={IN_USE_BADGE_TOOLTIP}>
-					<span>
-						<Badge
-							textTransform="none"
-							variant="outlined"
-							color="success"
-							testId={`template-row-${row.id}-in-use`}
-						>
-							In use
-						</Badge>
-					</span>
-				</Tooltip>
+				<InUseBadge testId={`template-row-${row.id}-in-use`} />
 			)}
 			{row.isDefault && (
-				<Tooltip title={DEFAULT_BADGE_TOOLTIP(row.alertType)}>
-					<span>
-						<Badge
-							textTransform="none"
-							variant="outlined"
-							color="primary"
-							testId={`template-row-${row.id}-default`}
-						>
-							Default
-						</Badge>
-					</span>
-				</Tooltip>
+				<TemplateBadge
+					color="primary"
+					tooltip={getDefaultBadgeTooltip(row.alertType)}
+					testId={`template-row-${row.id}-default`}
+				>
+					Default
+				</TemplateBadge>
 			)}
 			{row.type === TemplateType.managed && (
-				<Tooltip title={MANAGED_BADGE_TOOLTIP}>
-					<span>
-						<Badge
-							textTransform="none"
-							variant="outlined"
-							color="secondary"
-							testId={`template-row-${row.id}-managed`}
-						>
-							Managed
-						</Badge>
-					</span>
-				</Tooltip>
+				<TemplateBadge
+					color="secondary"
+					tooltip={MANAGED_BADGE_TOOLTIP}
+					testId={`template-row-${row.id}-managed`}
+				>
+					Managed
+				</TemplateBadge>
 			)}
 		</div>
 	),

@@ -9,9 +9,12 @@ import {
 	resetMockNotificationTemplates,
 } from 'mocks-server/__mockdata__/notificationTemplates';
 import { server } from 'mocks-server/server';
-import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
+import { NotificationTemplateListPermission } from 'lib/authz/hooks/useAuthZ/permissions/notification-template.permissions';
+import {
+	setupAuthzAdmin,
+	setupAuthzDeny,
+} from 'lib/authz/utils/authz-test-utils';
 import { NOTIFICATION_TEMPLATES_LIST_ROUTE } from 'pages/AlertList/NotificationTemplates/constants';
-import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { EXAMPLE_TEMPLATES } from 'pages/AlertList/NotificationTemplates/components/NotificationTemplateEditor/templateHelp';
 import {
@@ -25,10 +28,6 @@ import {
 } from 'tests/test-utils';
 
 import NotificationBody from '../NotificationBody';
-import {
-	DEFAULT_TEMPLATE_SORT,
-	sortTemplates,
-} from '../templatesLibraryTable.utils';
 
 beforeAll(() => {
 	mockCodeMirrorDomApis();
@@ -73,6 +72,11 @@ describe('NotificationBody', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		resetMockNotificationTemplates();
+		server.use(setupAuthzAdmin());
+	});
+
+	afterEach(() => {
+		server.resetHandlers();
 	});
 
 	it('shows the saved body in the editor', async () => {
@@ -161,10 +165,6 @@ describe('NotificationBody', () => {
 	const MANAGED = NOTIFICATION_TEMPLATE_SEEDS.filter(
 		({ type }) => type === 'managed',
 	);
-	const signalSeeds = (
-		alertType: RuletypesAlertTypeDTO,
-	): NotificationTemplate[] =>
-		NOTIFICATION_TEMPLATE_SEEDS.filter((seed) => seed.alertType === alertType);
 
 	it("lists the rule's signal's templates with their descriptions, last updated first", async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
@@ -173,12 +173,11 @@ describe('NotificationBody', () => {
 		await user.click(screen.getByTestId('notification-browse-templates'));
 		await screen.findByTestId('template-library-table');
 
-		expect(rowIds()).toStrictEqual(
-			sortTemplates(
-				signalSeeds(RuletypesAlertTypeDTO.METRIC_BASED_ALERT),
-				DEFAULT_TEMPLATE_SORT,
-			).map(({ id }) => `template-library-row-${id}`),
-		);
+		expect(rowIds()).toStrictEqual([
+			'template-library-row-tpl-pod-restarts',
+			'template-library-row-tpl-oncall-brief',
+			'template-library-row-default-metrics',
+		]);
 		const [first] = CUSTOM;
 		expect(
 			screen.getByTestId(`template-row-${first.id}-description`),
@@ -191,12 +190,62 @@ describe('NotificationBody', () => {
 
 		await user.click(screen.getByTestId('notification-browse-templates'));
 		await screen.findByTestId('template-library-table');
-		// fireEvent: typing walks the DOM selection APIs the CodeMirror mocks stub out.
-		fireEvent.change(screen.getByTestId('template-library-search-field'), {
-			target: { value: 'pager' },
-		});
+		await user.type(screen.getByTestId('template-library-search-field'), 'pager');
 
 		expect(rowIds()).toStrictEqual(['template-library-row-tpl-oncall-brief']);
+	});
+
+	it('keeps the picked sort through a search', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage();
+		await user.click(screen.getByTestId('notification-browse-templates'));
+		await screen.findByTestId('template-library-table');
+		expect(screen.getByTitle('Last Updated')).toHaveAttribute(
+			'data-sort',
+			'descending',
+		);
+
+		await user.click(screen.getByTitle('Name'));
+		const search = screen.getByTestId('template-library-search-field');
+		await user.type(search, 'zzz');
+		await user.click(await screen.findByTestId('no-results-clear-button'));
+
+		expect(screen.getByTitle('Name')).toHaveAttribute('data-sort', 'ascending');
+		expect(rowIds()).toStrictEqual([
+			'template-library-row-tpl-pod-restarts',
+			'template-library-row-default-metrics',
+			'template-library-row-tpl-oncall-brief',
+		]);
+	});
+
+	it('asks for the list permission instead of the templates without it', async () => {
+		server.use(setupAuthzDeny(NotificationTemplateListPermission));
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage();
+
+		await user.click(screen.getByTestId('notification-browse-templates'));
+
+		await expect(
+			screen.findByTestId('permission-denied-callout'),
+		).resolves.toBeInTheDocument();
+		expect(
+			screen.queryByTestId('template-library-table'),
+		).not.toBeInTheDocument();
+	});
+
+	it('loads the templates again from Refresh after a failure', async () => {
+		resetMockNotificationTemplates(NOTIFICATION_TEMPLATE_SEEDS, 'error');
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage();
+		await user.click(screen.getByTestId('notification-browse-templates'));
+		const refresh = await screen.findByTestId('error-refresh-button');
+
+		resetMockNotificationTemplates();
+		await user.click(refresh);
+
+		await expect(
+			screen.findByTestId('template-library-table'),
+		).resolves.toBeInTheDocument();
 	});
 
 	it.each([
@@ -231,6 +280,8 @@ describe('NotificationBody', () => {
 		await waitFor(() => expect(documentText()).toBe('Old message'));
 
 		await user.click(screen.getByTestId('notification-browse-templates'));
+		// fireEvent: a click on text starts a selection, which the CodeMirror range
+		// mock can't take.
 		fireEvent.click(
 			await screen.findByTestId('template-row-tpl-oncall-brief-name'),
 		);
@@ -265,12 +316,10 @@ describe('NotificationBody', () => {
 		await user.click(screen.getByTestId('notification-browse-templates'));
 		await screen.findByTestId('template-library-table');
 
-		expect(rowIds()).toStrictEqual(
-			sortTemplates(
-				signalSeeds(RuletypesAlertTypeDTO.LOGS_BASED_ALERT),
-				DEFAULT_TEMPLATE_SORT,
-			).map(({ id }) => `template-library-row-${id}`),
-		);
+		expect(rowIds()).toStrictEqual([
+			'template-library-row-tpl-payments-oncall',
+			'template-library-row-default-logs',
+		]);
 	});
 
 	it("offers SigNoz's template for the rule's signal when the team has none", async () => {
@@ -290,7 +339,7 @@ describe('NotificationBody', () => {
 				.map(({ dataset }) => dataset.testid),
 		).toStrictEqual([`template-library-suggestion-${metricsManaged.id}`]);
 
-		fireEvent.click(
+		await user.click(
 			screen.getByTestId(`template-library-suggestion-${metricsManaged.id}`),
 		);
 		await waitFor(() => expect(documentText()).toBe(metricsManaged.body));
@@ -323,10 +372,6 @@ describe('NotificationBody', () => {
 			);
 			return button;
 		};
-
-		beforeEach(() => {
-			server.use(setupAuthzAdmin());
-		});
 
 		it('is offered once the message is no saved template', async () => {
 			renderMessage(MESSAGE);
@@ -372,6 +417,27 @@ describe('NotificationBody', () => {
 				type: 'custom',
 				isDefault: false,
 			});
+		});
+
+		it('saves when the form is submitted, as Enter does', async () => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			renderMessage(MESSAGE);
+
+			await user.click(await saveAsTemplateButton());
+			const name = await screen.findByTestId<HTMLInputElement>(
+				'save-as-template-name-field',
+			);
+			await user.type(name, 'Payments page');
+			// userEvent's Enter only finds a submit button inside the form, and the
+			// dialog renders its own in the footer.
+			fireEvent.submit(name);
+
+			await waitFor(() =>
+				expect(mockNotificationTemplates()[0]).toMatchObject({
+					name: 'Payments page',
+					body: MESSAGE,
+				}),
+			);
 		});
 
 		it('asks for a name before saving', async () => {

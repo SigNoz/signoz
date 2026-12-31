@@ -1,5 +1,8 @@
-import { useMemo, useState } from 'react';
-import type { SortState } from 'components/TanStackTableView/types';
+import { type Ref, useMemo, useState } from 'react';
+import type {
+	SortState,
+	TanStackTableHandle,
+} from 'components/TanStackTableView/types';
 import TemplatesTable from 'pages/AlertList/NotificationTemplates/components/TemplatesTable/TemplatesTable';
 import {
 	templateDescriptionColumn,
@@ -10,25 +13,29 @@ import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates
 import { useTimezone } from 'providers/Timezone';
 
 import {
-	DEFAULT_TEMPLATE_SORT,
 	sortTemplates,
 	TEMPLATE_LIBRARY_PAGE_SIZE,
 } from './templatesLibraryTable.utils';
 
 interface TemplatesLibraryTableProps {
+	tableRef: Ref<TanStackTableHandle>;
 	templates: NotificationTemplate[];
 	ruleBody: string;
+	sort: SortState | null;
+	onSort: (sort: SortState | null) => void;
 	onApply: (template: NotificationTemplate) => void;
 }
 
 /** Templates by name, description and last update; a row click uses that template. */
 function TemplatesLibraryTable({
+	tableRef,
 	templates,
 	ruleBody,
+	sort,
+	onSort,
 	onApply,
 }: TemplatesLibraryTableProps): JSX.Element {
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
-	const [sort, setSort] = useState<SortState>(DEFAULT_TEMPLATE_SORT);
 	const [page, setPage] = useState(1);
 	const [limit, setLimit] = useState(TEMPLATE_LIBRARY_PAGE_SIZE);
 
@@ -57,10 +64,12 @@ function TemplatesLibraryTable({
 
 	return (
 		<TemplatesTable
+			tableRef={tableRef}
 			templates={pageRows}
 			columns={columns}
 			onRowClick={onApply}
-			onSort={(next): void => setSort(next ?? DEFAULT_TEMPLATE_SORT)}
+			defaultSort={sort}
+			onSort={onSort}
 			pagination={{
 				total: templates.length,
 				defaultLimit: TEMPLATE_LIBRARY_PAGE_SIZE,

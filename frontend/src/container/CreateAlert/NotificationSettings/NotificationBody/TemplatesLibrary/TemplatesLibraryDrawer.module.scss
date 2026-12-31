@@ -69,30 +69,14 @@
 }
 
 .suggestions {
+	--button-height: auto;
+	--button-justify-content: space-between;
+	--button-padding: var(--spacing-6) var(--spacing-8);
+	--button-label-white-space: normal;
+
 	display: flex;
 	flex-direction: column;
 	gap: var(--spacing-4);
-}
-
-.suggestion {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--spacing-6);
-	width: 100%;
-	padding: var(--spacing-6) var(--spacing-8);
-	border: 1px solid var(--l1-border);
-	border-radius: 4px;
-	background: var(--l2-background);
-	color: var(--l1-foreground);
-	text-align: left;
-	cursor: pointer;
-
-	&:hover,
-	&:focus-visible {
-		border-color: var(--l3-border, var(--l1-border));
-		background: var(--l3-background, var(--l2-background));
-	}
 }
 
 .suggestionTitle {
@@ -106,4 +90,5 @@
 	flex-direction: column;
 	gap: var(--spacing-2);
 	min-width: 0;
+	text-align: left;
 }

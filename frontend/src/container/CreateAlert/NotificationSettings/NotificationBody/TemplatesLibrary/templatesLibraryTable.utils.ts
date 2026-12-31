@@ -12,6 +12,6 @@ export const DEFAULT_TEMPLATE_SORT: SortState = {
 
 export const sortTemplates = (
 	templates: NotificationTemplate[],
-	sort: SortState,
+	sort: SortState | null,
 ): NotificationTemplate[] =>
 	sortByColumn(templates, sort, getTemplateSortValue);
