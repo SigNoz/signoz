@@ -84,8 +84,8 @@ export function getNotificationSettingsProps(
 			),
 			alertStates: notificationSettings.reNotification.conditions,
 		},
-		// Required by the API, flag or not: with templates off the body is the
-		// saved one or the signal's default, kept but not shown.
+		// Required by the API, flag or not: with templates off a saved body is
+		// kept but not shown.
 		notificationBody: needsFallbackBody
 			? FALLBACK_NOTIFICATION_BODY
 			: notificationBody,
@@ -93,10 +93,7 @@ export function getNotificationSettingsProps(
 	};
 }
 
-/**
- * Without templates the message is both annotations. With them the body is
- * the message, and existing rules' annotations are migrated into bodies.
- */
+/** Without templates the message is both annotations; with them it is the body. */
 export function getAnnotationsProps(
 	notificationSettings: NotificationSettingsState,
 	isTemplateEnabled: boolean,
