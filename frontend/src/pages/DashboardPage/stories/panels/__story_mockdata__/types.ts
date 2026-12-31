@@ -27,6 +27,7 @@ import type {
 	SPAN_GAPS,
 	TEXT_SAMPLES,
 	TOP_LIST_AGGREGATIONS,
+	LIST_SOURCES,
 	UNITS,
 	Y_SCALES,
 } from './constants';
@@ -40,6 +41,8 @@ export type PanelUnit = (typeof UNITS)[number];
 export type HeatmapCountRange = (typeof HEATMAP_COUNT_RANGES)[number];
 
 export type BucketSource = (typeof BUCKET_SOURCES)[number];
+
+export type ListSource = (typeof LIST_SOURCES)[number];
 
 export type BucketWidth = (typeof BUCKET_WIDTHS)[number];
 
@@ -83,6 +86,7 @@ export interface PanelArgs {
 	showRank: boolean;
 	showShare: boolean;
 	topListAggregation: TopListAggregation;
+	listSource: ListSource;
 }
 
 /** What one `query_range` call asked for, as the handler reads it. */
@@ -97,6 +101,7 @@ export interface PanelResponseArgs extends PanelRequest {
 	result: PanelResult;
 	series: number;
 	listRows: number;
+	listSource: ListSource;
 	listJsonBody: boolean;
 	listWideRows: boolean;
 	gaps: Gaps;

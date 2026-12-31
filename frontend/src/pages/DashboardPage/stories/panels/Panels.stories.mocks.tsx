@@ -37,6 +37,7 @@ import {
 	HEATMAP_Y_SCALES,
 	LEGEND_POSITIONS,
 	LINE_STYLES,
+	LIST_SOURCES,
 	MAX_SERIES_CONTROL,
 	PANEL_KINDS,
 	PANEL_RESULTS,
@@ -67,6 +68,7 @@ import type {
 	Gaps,
 	HeatmapCountRange,
 	BucketSource,
+	ListSource,
 	PanelArgs,
 	PanelKind,
 	PanelResult,
@@ -239,6 +241,13 @@ export const panelsMocks = defineStoryMocks({
 				value: 'sum',
 			},
 		),
+		listSource: choiceControl<ListSource>('List source', {
+			group: DATA,
+			description:
+				'What the List panel queries. `audit` answers audit events, whose rows open a drawer; the JSON body and wide rows controls do not apply to it.',
+			options: LIST_SOURCES,
+			value: 'logs',
+		}),
 		result: choiceControl<PanelResult>('Query result', {
 			group: DATA,
 			description:
@@ -339,6 +348,7 @@ export const panelsMocks = defineStoryMocks({
 						result: values.result,
 						series: values.series,
 						listRows: values.listRows,
+						listSource: values.listSource,
 						listJsonBody: values.listJsonBody,
 						listWideRows: values.listWideRows,
 						gaps: values.gaps,

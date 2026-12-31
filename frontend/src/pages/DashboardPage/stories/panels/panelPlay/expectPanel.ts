@@ -40,7 +40,7 @@ const KIND_EXPECTATIONS: Record<
 	Pie: expectPie,
 	Number: expectNumber,
 	Table: expectTable,
-	List: (root, args) => expectListPage(root, args.listRows, 0),
+	List: (root, args) => expectListPage(root, args, 0),
 	TopList: expectTopList,
 };
 

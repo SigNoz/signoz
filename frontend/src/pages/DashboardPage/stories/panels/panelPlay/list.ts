@@ -1,5 +1,6 @@
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
+import { auditEvent } from '../../../../AuditLogs/stories/__story_mockdata__/auditLogs';
 import { panelRequests } from '../__story_mockdata__/panelResponses';
 
 import { hasData, PANEL_LOAD, type PanelPlayArgs } from './args';
@@ -10,15 +11,22 @@ const LIST_PAGE_SIZE = 25;
 const listRowsOnPage = (listRows: number, page: number): number =>
 	Math.max(0, Math.min(LIST_PAGE_SIZE, listRows - page * LIST_PAGE_SIZE));
 
+/** The text of the row at `index`, which no timestamp is part of. */
+export const listRowText = (args: PanelPlayArgs, index: number): string =>
+	args.listSource === 'audit'
+		? auditEvent(index, 'mixed', 0).data.body.message
+		: `log line ${index + 1}:`;
+
 /**
  * The page's rows, its first log line and the request that fetched it. With no
  * total count the app offers Next after any full page, the last one included.
  */
 export const expectListPage = async (
 	root: HTMLElement,
-	listRows: number,
+	args: PanelPlayArgs,
 	page: number,
 ): Promise<void> => {
+	const { listRows } = args;
 	const renderer = await within(root).findByTestId(
 		'list-panel-renderer',
 		{},
@@ -37,7 +45,7 @@ export const expectListPage = async (
 	}, PANEL_LOAD);
 	await expect(
 		renderer.querySelector('tbody tr.ant-table-row'),
-	).toHaveTextContent(`log line ${page * LIST_PAGE_SIZE + 1}:`);
+	).toHaveTextContent(listRowText(args, page * LIST_PAGE_SIZE));
 	await expect(within(renderer).getByTestId('list-panel-next')).toHaveAttribute(
 		'aria-disabled',
 		String(listRowsOnPage(listRows, page) < LIST_PAGE_SIZE),
@@ -59,6 +67,25 @@ export const walkListPages = async (
 
 	for (let page = 1; listRowsOnPage(args.listRows, page) > 0; page++) {
 		await userEvent.click(within(root).getByTestId('list-panel-next'));
-		await expectListPage(root, args.listRows, page);
+		await expectListPage(root, args, page);
 	}
+};
+
+/** Clicks the first audit row and waits for the drawer on it. */
+export const openAuditLogDrawer = async (
+	root: HTMLElement,
+	args: PanelPlayArgs,
+): Promise<void> => {
+	if (args.kind !== 'List' || args.listSource !== 'audit' || !hasData(args)) {
+		return;
+	}
+
+	await userEvent.click(
+		within(within(root).getByTestId('list-panel-renderer')).getByText(
+			listRowText(args, 0),
+		),
+	);
+	await expect(
+		await screen.findByTestId('log-detail-drawer', {}, PANEL_LOAD),
+	).toHaveTextContent(listRowText(args, 0));
 };

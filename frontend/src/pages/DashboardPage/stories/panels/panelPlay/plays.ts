@@ -4,7 +4,7 @@ import type { PanelPlayArgs } from './args';
 import { expectDistributionTooltip } from './distributions';
 import { expectPanel } from './expectPanel';
 import { filterLegend, searchTable } from './interactions';
-import { walkListPages } from './list';
+import { openAuditLogDrawer, walkListPages } from './list';
 
 type PanelPlay = (context: {
 	canvasElement: HTMLElement;
@@ -23,6 +23,9 @@ export const playTableSearch: PanelPlay = async ({ canvasElement, args }) => {
 
 export const playListJsonBody: PanelPlay = async ({ canvasElement, args }) => {
 	await expectPanel(canvasElement, args);
+	if (args.listSource === 'audit') {
+		return;
+	}
 	const [first, , third] = within(canvasElement)
 		.getByTestId('list-panel-renderer')
 		.querySelectorAll<HTMLElement>('tbody tr.ant-table-row');
@@ -48,4 +51,12 @@ export const playDistributionTooltip: PanelPlay = async ({
 }) => {
 	await expectPanel(canvasElement, args);
 	await expectDistributionTooltip(canvasElement, args);
+};
+
+export const playListAuditDrawer: PanelPlay = async ({
+	canvasElement,
+	args,
+}) => {
+	await expectPanel(canvasElement, args);
+	await openAuditLogDrawer(canvasElement, args);
 };
