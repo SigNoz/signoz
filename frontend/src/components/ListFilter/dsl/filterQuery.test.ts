@@ -5,8 +5,10 @@ import {
 	createdByClause,
 	isQueryEmpty,
 	parseReflectedClauses,
+	reflectedValues,
 	spliceClause,
 	updatedWindowFromTimestamp,
+	withValues,
 } from './filterQuery';
 
 describe('createdByClause', () => {
@@ -16,6 +18,17 @@ describe('createdByClause', () => {
 		expect(createdByClause(['a@x.io', 'b@x.io'])).toBe(
 			"created_by IN ['a@x.io', 'b@x.io']",
 		);
+	});
+
+	it('escapes backslashes and quotes, and reads them back', () => {
+		const query = "created_by = 'a\\'b\\\\'";
+
+		expect(createdByClause(["a'b\\"])).toBe(query);
+		expect(reflectedValues(query, 'created_by')).toStrictEqual(["a'b\\"]);
+		// A hand-typed `\b` is not an escape the server undoes.
+		expect(reflectedValues("created_by = 'a\\b'", 'created_by')).toStrictEqual([
+			'a\\b',
+		]);
 	});
 });
 
@@ -62,7 +75,39 @@ describe('parseReflectedClauses', () => {
 	});
 });
 
+describe('reflectedValues', () => {
+	it('reads an equality as one value and an IN list as all of them', () => {
+		expect(reflectedValues("status = 'active'", 'status')).toStrictEqual([
+			'active',
+		]);
+		expect(reflectedValues("status IN ['active']", 'status')).toStrictEqual([
+			'active',
+		]);
+		expect(
+			reflectedValues('status in (active, deleted)', 'status'),
+		).toStrictEqual(['active', 'deleted']);
+	});
+
+	it('is empty when the key is absent, nested, repeated or not = / IN', () => {
+		expect(reflectedValues('name = x', 'status')).toStrictEqual([]);
+		expect(reflectedValues("(status = 'active')", 'status')).toStrictEqual([]);
+		expect(
+			reflectedValues('status = active OR status = deleted', 'status'),
+		).toStrictEqual([]);
+		expect(reflectedValues('status != active', 'status')).toStrictEqual([]);
+	});
+});
+
 describe('spliceClause', () => {
+	it('groups OR-joined terms before appending a clause', () => {
+		expect(
+			spliceClause("name = 'foo' OR email = 'bar'", 'status', "status = 'x'"),
+		).toBe("(name = 'foo' OR email = 'bar') AND status = 'x'");
+		expect(
+			spliceClause("name = 'foo' AND email = 'bar'", 'status', "status = 'x'"),
+		).toBe("name = 'foo' AND email = 'bar' AND status = 'x'");
+	});
+
 	it('appends a clause when the key is absent', () => {
 		expect(
 			spliceClause("name = 'x'", 'created_by', "created_by = 'a@x.io'"),
@@ -97,6 +142,26 @@ describe('spliceClause', () => {
 
 	it('is a no-op removing an absent key', () => {
 		expect(spliceClause("name = 'x'", 'updated_at', null)).toBe("name = 'x'");
+	});
+});
+
+describe('withValues', () => {
+	const query = "status IN ['active', 'pending_invite']";
+
+	it('replaces the term for the key and keeps the rest', () => {
+		expect(
+			withValues(`${query} AND name CONTAINS 'ada'`, 'status', ['deleted']),
+		).toBe("status = 'deleted' AND name CONTAINS 'ada'");
+	});
+
+	it('adds a term when there is none', () => {
+		expect(
+			withValues("name CONTAINS 'ada'", 'status', ['active', 'deleted']),
+		).toBe("name CONTAINS 'ada' AND status IN ['active', 'deleted']");
+	});
+
+	it('drops the term when there are no values', () => {
+		expect(withValues(query, 'status', [])).toBe('');
 	});
 });
 

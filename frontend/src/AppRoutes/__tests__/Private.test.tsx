@@ -1,11 +1,25 @@
 import { ReactElement } from 'react';
 import { QueryClient, QueryClientProvider } from 'react-query';
-import { MemoryRouter, Route, Switch, useLocation } from 'react-router-dom';
+import {
+	MemoryRouter,
+	Route,
+	Routes,
+	useLocation,
+	useNavigationType,
+} from 'react-router';
 import { act, render, screen, waitFor } from '@testing-library/react';
+import { useListUsersV3 } from 'api/generated/services/users';
 import { SIGNOZ_ADMIN_EMAIL } from 'constants/app';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { ORG_PREFERENCES } from 'constants/orgPreferences';
 import ROUTES from 'constants/routes';
+import { UserListPermission } from 'lib/authz/hooks/useAuthZ/permissions/user.permissions';
+import {
+	AUTHZ_CHECK_URL,
+	setupAuthzAdmin,
+	setupAuthzDeny,
+} from 'lib/authz/utils/authz-test-utils';
+import { rest, server } from 'mocks-server/server';
 import { AppContext } from 'providers/App/App';
 import { IAppContext, IUser } from 'providers/App/types';
 import {
@@ -52,12 +66,15 @@ jest.mock('hooks/useGetTenantLicense', () => ({
 	}),
 }));
 
-// Mock react-query for users fetch
-let mockUsersData: { email: string }[] = [];
+// Users other than the SigNoz admin; the first-user check reads only the total.
+let mockNonAdminUsersTotal = 0;
 jest.mock('api/generated/services/users', () => ({
 	...jest.requireActual('api/generated/services/users'),
-	useListUsers: jest.fn(() => ({
-		data: { data: mockUsersData },
+	useListUsersV3: jest.fn(() => ({
+		data: {
+			data: { users: [], total: mockNonAdminUsersTotal, reservedKeywords: [] },
+			status: 'success',
+		},
 		isFetching: false,
 	})),
 }));
@@ -74,11 +91,13 @@ const queryClient = new QueryClient({
 // Component to capture current location for assertions
 function LocationDisplay(): ReactElement {
 	const location = useLocation();
+	const navigationType = useNavigationType();
 	return (
 		<>
 			<div data-testid="location-display">{location.pathname}</div>
 			<div data-testid="location-search">{location.search}</div>
 			<div data-testid="location-hash">{location.hash}</div>
+			<div data-testid="navigation-type">{navigationType}</div>
 		</>
 	);
 }
@@ -238,12 +257,17 @@ function buildPrivateRouteTree(
 			<MemoryRouter initialEntries={[initialRoute]}>
 				<AppContext.Provider value={contextValue}>
 					<PrivateRoute>
-						<Switch>
-							<Route path="*">
-								<div data-testid="children-rendered">Content</div>
-								<LocationDisplay />
-							</Route>
-						</Switch>
+						<Routes>
+							<Route
+								path="*"
+								element={
+									<>
+										<div data-testid="children-rendered">Content</div>
+										<LocationDisplay />
+									</>
+								}
+							/>
+						</Routes>
 					</PrivateRoute>
 				</AppContext.Provider>
 			</MemoryRouter>
@@ -281,7 +305,7 @@ describe('PrivateRoute', () => {
 		queryClient.clear();
 		Object.keys(mockLocalStorage).forEach((key) => delete mockLocalStorage[key]);
 		mockIsCloudUser = true;
-		mockUsersData = [];
+		mockNonAdminUsersTotal = 0;
 	});
 
 	describe('Old Routes Handling', () => {
@@ -395,6 +419,20 @@ describe('PrivateRoute', () => {
 			await assertRedirectsTo(ROUTES.LOGIN);
 		});
 
+		it('should save the query string with the pathname before redirecting to login', async () => {
+			const consentRoute = `${ROUTES.OAUTH_CONSENT}?req=some-auth-request`;
+
+			renderPrivateRoute({
+				initialRoute: consentRoute,
+				appContext: { isLoggedIn: false },
+			});
+
+			await assertRedirectsTo(ROUTES.LOGIN);
+			expect(mockLocalStorage[LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT]).toBe(
+				consentRoute,
+			);
+		});
+
 		it('should redirect to login for /services route when not logged in', async () => {
 			renderPrivateRoute({
 				initialRoute: ROUTES.APPLICATION,
@@ -428,9 +466,9 @@ describe('PrivateRoute', () => {
 			assertStaysOnRoute(ROUTES.HOME);
 		});
 
-		it('should redirect to unauthorized when VIEWER tries to access admin-only route /alerts/new', async () => {
+		it('should redirect to unauthorized when VIEWER tries to access admin-only route /licenses', async () => {
 			renderPrivateRoute({
-				initialRoute: ROUTES.ALERTS_NEW,
+				initialRoute: ROUTES.LIST_LICENSES,
 				appContext: {
 					isLoggedIn: true,
 					user: createMockUser({ role: USER_ROLES.VIEWER as ROLES }),
@@ -504,6 +542,19 @@ describe('PrivateRoute', () => {
 			});
 
 			await assertRedirectsTo(ROUTES.ALL_DASHBOARD);
+		});
+
+		it('should replace the login entry when redirecting to the saved route', async () => {
+			mockLocalStorage[LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT] =
+				ROUTES.ALL_DASHBOARD;
+
+			renderPrivateRoute({
+				initialRoute: ROUTES.LOGIN,
+				appContext: { isLoggedIn: true },
+			});
+
+			await assertRedirectsTo(ROUTES.ALL_DASHBOARD);
+			expect(screen.getByTestId('navigation-type')).toHaveTextContent('REPLACE');
 		});
 
 		it('should clear localStorage after redirecting to saved route', async () => {
@@ -629,6 +680,19 @@ describe('PrivateRoute', () => {
 			await waitFor(() => {
 				expect(mockLocalStorage[LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT]).toBe('');
 			});
+		});
+
+		it('should replace the unknown route entry when redirecting to the saved route', async () => {
+			mockLocalStorage[LOCALSTORAGE.UNAUTHENTICATED_ROUTE_HIT] =
+				ROUTES.ALL_DASHBOARD;
+
+			renderPrivateRoute({
+				initialRoute: '/unknown-route-that-does-not-exist',
+				appContext: { isLoggedIn: true },
+			});
+
+			await assertRedirectsTo(ROUTES.ALL_DASHBOARD);
+			expect(screen.getByTestId('navigation-type')).toHaveTextContent('REPLACE');
 		});
 	});
 
@@ -761,7 +825,7 @@ describe('PrivateRoute', () => {
 			assertStaysOnRoute(ROUTES.BILLING);
 		});
 
-		it('should redirect VIEWER to workspace locked when trying to access org-settings', async () => {
+		it('should allow VIEWER to access org-settings when workspace is blocked', () => {
 			renderPrivateRoute({
 				initialRoute: ROUTES.ORG_SETTINGS,
 				appContext: {
@@ -774,10 +838,10 @@ describe('PrivateRoute', () => {
 				isCloudUser: true,
 			});
 
-			await assertRedirectsTo(ROUTES.WORKSPACE_LOCKED);
+			assertStaysOnRoute(ROUTES.ORG_SETTINGS);
 		});
 
-		it('should redirect VIEWER to workspace locked when trying to access members settings', async () => {
+		it('should allow VIEWER to access members settings when workspace is blocked', () => {
 			renderPrivateRoute({
 				initialRoute: ROUTES.MEMBERS_SETTINGS,
 				appContext: {
@@ -790,7 +854,7 @@ describe('PrivateRoute', () => {
 				isCloudUser: true,
 			});
 
-			await assertRedirectsTo(ROUTES.WORKSPACE_LOCKED);
+			assertStaysOnRoute(ROUTES.MEMBERS_SETTINGS);
 		});
 
 		it('should redirect VIEWER to workspace locked when trying to access my-settings', async () => {
@@ -1069,7 +1133,7 @@ describe('PrivateRoute', () => {
 	describe('Onboarding Flow (Cloud Users)', () => {
 		it('should redirect to onboarding when first user has not completed onboarding', async () => {
 			// Set up exactly one user (not admin@signoz.cloud) to trigger first user check
-			mockUsersData = [{ email: 'test@example.com' }];
+			mockNonAdminUsersTotal = 1;
 
 			renderPrivateRoute({
 				initialRoute: ROUTES.HOME,
@@ -1090,11 +1154,29 @@ describe('PrivateRoute', () => {
 			await assertRedirectsTo(ROUTES.ONBOARDING);
 		});
 
+		it('should not redirect to onboarding when the org has more than one user', async () => {
+			mockNonAdminUsersTotal = 2;
+
+			renderPrivateRoute({
+				initialRoute: ROUTES.HOME,
+				appContext: {
+					isLoggedIn: true,
+					isFetchingOrgPreferences: false,
+					orgPreferences: createMockOrgPreferences(false),
+					user: createMockUser({ role: USER_ROLES.ADMIN as ROLES }),
+				},
+				isCloudUser: true,
+			});
+
+			await act(async () => {
+				await Promise.resolve();
+			});
+
+			assertStaysOnRoute(ROUTES.HOME);
+		});
+
 		it('should not redirect the signoz admin to onboarding while the first user has not completed it', async () => {
-			mockUsersData = [
-				{ email: 'test@example.com' },
-				{ email: SIGNOZ_ADMIN_EMAIL },
-			];
+			mockNonAdminUsersTotal = 1;
 
 			renderPrivateRoute({
 				initialRoute: ROUTES.HOME,
@@ -1117,6 +1199,73 @@ describe('PrivateRoute', () => {
 			assertStaysOnRoute(ROUTES.HOME);
 		});
 
+		it('fetches the user list for a non-admin role that has list:user', async () => {
+			server.use(setupAuthzAdmin());
+			jest.mocked(useListUsersV3).mockClear();
+
+			renderPrivateRoute({
+				initialRoute: ROUTES.HOME,
+				appContext: {
+					isLoggedIn: true,
+					user: createMockUser({ role: USER_ROLES.VIEWER as ROLES }),
+				},
+				isCloudUser: true,
+			});
+
+			await waitFor(() =>
+				expect(useListUsersV3).toHaveBeenLastCalledWith(
+					{ query: `email != '${SIGNOZ_ADMIN_EMAIL}'`, limit: 1 },
+					{ query: { enabled: true } },
+				),
+			);
+		});
+
+		it('does not check list:user while logged out', async () => {
+			const authzCheck = jest.fn();
+			server.use(
+				rest.post(AUTHZ_CHECK_URL, (_, res, ctx) => {
+					authzCheck();
+					return res(ctx.status(401));
+				}),
+			);
+
+			renderPrivateRoute({
+				initialRoute: ROUTES.HOME,
+				appContext: { isLoggedIn: false },
+				isCloudUser: true,
+			});
+
+			await act(async () => {
+				await new Promise((resolve) => {
+					setTimeout(resolve, 50);
+				});
+			});
+
+			expect(authzCheck).not.toHaveBeenCalled();
+		});
+
+		it('does not fetch the user list for an admin without list:user', async () => {
+			server.use(setupAuthzDeny(UserListPermission));
+			jest.mocked(useListUsersV3).mockClear();
+
+			renderPrivateRoute({
+				initialRoute: ROUTES.HOME,
+				appContext: {
+					isLoggedIn: true,
+					user: createMockUser({ role: USER_ROLES.ADMIN as ROLES }),
+				},
+				isCloudUser: true,
+			});
+
+			await act(async () => {
+				await Promise.resolve();
+			});
+
+			expect(useListUsersV3).not.toHaveBeenCalledWith(expect.anything(), {
+				query: { enabled: true },
+			});
+		});
+
 		it('should not redirect to onboarding when org preferences are still fetching', () => {
 			renderPrivateRoute({
 				initialRoute: ROUTES.HOME,
@@ -1135,7 +1284,7 @@ describe('PrivateRoute', () => {
 		it('should not redirect to onboarding when onboarding is already complete', async () => {
 			// Set up first user condition - this ensures the ONLY reason we don't redirect
 			// is because isOnboardingComplete is true
-			mockUsersData = [{ email: 'test@example.com' }];
+			mockNonAdminUsersTotal = 1;
 
 			renderPrivateRoute({
 				initialRoute: ROUTES.HOME,
@@ -1206,7 +1355,7 @@ describe('PrivateRoute', () => {
 		it('should not redirect to onboarding when workspace is blocked and accessing billing', async () => {
 			// This tests the scenario where admin tries to access billing to fix payment
 			// while workspace is blocked and onboarding is not complete
-			mockUsersData = [{ email: 'test@example.com' }];
+			mockNonAdminUsersTotal = 1;
 
 			renderPrivateRoute({
 				initialRoute: ROUTES.BILLING,
@@ -1231,7 +1380,7 @@ describe('PrivateRoute', () => {
 		});
 
 		it('should not redirect to onboarding when workspace is blocked and accessing settings', async () => {
-			mockUsersData = [{ email: 'test@example.com' }];
+			mockNonAdminUsersTotal = 1;
 
 			renderPrivateRoute({
 				initialRoute: ROUTES.SETTINGS,
@@ -1255,7 +1404,7 @@ describe('PrivateRoute', () => {
 		});
 
 		it('should not redirect to onboarding when workspace is suspended (DEFAULTED)', async () => {
-			mockUsersData = [{ email: 'test@example.com' }];
+			mockNonAdminUsersTotal = 1;
 
 			renderPrivateRoute({
 				initialRoute: ROUTES.HOME,
@@ -1282,7 +1431,7 @@ describe('PrivateRoute', () => {
 		});
 
 		it('should not redirect to onboarding when workspace is access restricted (TERMINATED)', async () => {
-			mockUsersData = [{ email: 'test@example.com' }];
+			mockNonAdminUsersTotal = 1;
 
 			renderPrivateRoute({
 				initialRoute: ROUTES.HOME,
@@ -1309,7 +1458,7 @@ describe('PrivateRoute', () => {
 		});
 
 		it('should not redirect to onboarding when workspace is access restricted (EXPIRED)', async () => {
-			mockUsersData = [{ email: 'test@example.com' }];
+			mockNonAdminUsersTotal = 1;
 
 			renderPrivateRoute({
 				initialRoute: ROUTES.HOME,
@@ -1574,6 +1723,10 @@ describe('PrivateRoute', () => {
 			keyof typeof routeWithInitialAuthZSupport,
 			AuthzRouteCase
 		> = {
+			LIST_ALL_ALERT: { path: ROUTES.LIST_ALL_ALERT, deniedRoles: DENIED_ROLES },
+			ALERTS_NEW: { path: ROUTES.ALERTS_NEW, deniedRoles: DENIED_ROLES },
+			ALERT_OVERVIEW: { path: ROUTES.ALERT_OVERVIEW, deniedRoles: DENIED_ROLES },
+			ALERT_HISTORY: { path: ROUTES.ALERT_HISTORY, deniedRoles: DENIED_ROLES },
 			CHANNELS_NEW: { path: ROUTES.CHANNELS_NEW, deniedRoles: DENIED_ROLES },
 			CHANNELS_EDIT: {
 				path: ROUTES.CHANNELS_EDIT.replace(':channelId', 'channel-id-1'),
@@ -1594,6 +1747,7 @@ describe('PrivateRoute', () => {
 			// Everything under /settings resolves to the non-exact SETTINGS route
 			SETTINGS: { path: ROUTES.SETTINGS, deniedRoles: DENIED_ROLES },
 			MY_SETTINGS: { path: ROUTES.MY_SETTINGS, deniedRoles: DENIED_ROLES },
+			ORG_SETTINGS: { path: ROUTES.ORG_SETTINGS, deniedRoles: DENIED_ROLES },
 			ROLES_SETTINGS: { path: ROUTES.ROLES_SETTINGS, deniedRoles: DENIED_ROLES },
 			ROLE_CREATE: { path: ROUTES.ROLE_CREATE, deniedRoles: DENIED_ROLES },
 			ROLE_DETAILS: {
@@ -1650,6 +1804,13 @@ describe('PrivateRoute', () => {
 				deniedRoles: DENIED_ROLES,
 			},
 			BILLING: { path: ROUTES.BILLING, deniedRoles: DENIED_ROLES },
+			AUDIT_LOGS: { path: ROUTES.AUDIT_LOGS, deniedRoles: DENIED_ROLES },
+			INTEGRATIONS: { path: ROUTES.INTEGRATIONS, deniedRoles: DENIED_ROLES },
+			INTEGRATIONS_DETAIL: {
+				path: ROUTES.INTEGRATIONS_DETAIL.replace(':integrationId', 'aws'),
+				deniedRoles: DENIED_ROLES,
+			},
+			OAUTH_CONSENT: { path: ROUTES.OAUTH_CONSENT, deniedRoles: DENIED_ROLES },
 		};
 
 		const authzRouteRolePairs: [string, string, ROLES][] = Object.entries(
@@ -1660,7 +1821,6 @@ describe('PrivateRoute', () => {
 
 		// Routes with no authz check - legacy role check still applies
 		const NON_AUTHZ_ROUTE_CASES: [string, string, ROLES][] = [
-			['ALERTS_NEW', ROUTES.ALERTS_NEW, USER_ROLES.VIEWER as ROLES],
 			['LIST_LICENSES', ROUTES.LIST_LICENSES, USER_ROLES.EDITOR as ROLES],
 			['ONBOARDING', ROUTES.ONBOARDING, USER_ROLES.VIEWER as ROLES],
 			['APPLICATION', ROUTES.APPLICATION, USER_ROLES.ANONYMOUS as ROLES],

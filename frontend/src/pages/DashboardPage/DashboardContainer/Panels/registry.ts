@@ -1,5 +1,6 @@
 import { definition as AreaChart } from './kinds/AreaChartPanel/definition';
 import { definition as BarChart } from './kinds/BarChartPanel/definition';
+import { definition as Distribution } from './kinds/DistributionPanel/definition';
 import { definition as Heatmap } from './kinds/HeatmapPanel/definition';
 import { definition as Histogram } from './kinds/HistogramPanel/definition';
 import { definition as NumberValue } from './kinds/NumberPanel/definition';
@@ -7,6 +8,7 @@ import { definition as PieChart } from './kinds/PieChartPanel/definition';
 import { definition as ScatterPlot } from './kinds/ScatterPlotPanel/definition';
 import { definition as TimeSeries } from './kinds/TimeSeriesPanel/definition';
 import { definition as GeoMap } from './kinds/GeoMapPanel/definition';
+import { definition as TopList } from './kinds/TopListPanel/definition';
 import { definition as Table } from './kinds/TablePanel/definition';
 import { definition as List } from './kinds/ListPanel/definition';
 import { definition as Text } from './kinds/TextPanel/definition';
@@ -29,15 +31,17 @@ export const PANELS: PanelRegistry = {
 	[PieChart.kind]: PieChart,
 	[ScatterPlot.kind]: ScatterPlot,
 	[GeoMap.kind]: GeoMap,
+	[TopList.kind]: TopList,
 	[Histogram.kind]: Histogram,
 	[Heatmap.kind]: Heatmap,
+	[Distribution.kind]: Distribution,
 	[List.kind]: List,
 	[Text.kind]: Text,
 };
 
 export type PanelOption = Pick<
 	PanelDefinition,
-	'kind' | 'displayName' | 'icon'
+	'kind' | 'displayName' | 'icon' | 'isRetired'
 >;
 
 // Backs both the new-panel picker and the editor's kind switcher; derived from PANELS

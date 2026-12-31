@@ -101,11 +101,11 @@ def test_jsmops_notifier(  # pylint: disable=too-many-arguments,too-many-positio
 ) -> None:
     channel_name = str(uuid.uuid4())
 
-    channel_config = update_raw_channel_config(jsmops_test_case.channel_config, channel_name, notification_channel)
+    channel_config = update_raw_channel_config(jsmops_test_case.channel_config, notification_channel)
 
     make_http_mocks(notification_channel, [jsmops_create_mapping(), jsmops_notes_mapping()])
 
-    create_notification_channel(channel_config)
+    create_notification_channel({"name": channel_name, "config": channel_config})
     wait_for_alertmanager_sync(signoz, get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD), notification_channel)
 
     insert_alert_data(jsmops_test_case.alert_data, base_time=datetime.now(tz=UTC) - timedelta(minutes=5))
@@ -130,11 +130,11 @@ def test_jsmops_retry_429_then_202(  # pylint: disable=too-many-arguments,too-ma
 ) -> None:
     channel_name = str(uuid.uuid4())
 
-    channel_config = update_raw_channel_config(jsmops_config(), channel_name, notification_channel)
+    channel_config = update_raw_channel_config(jsmops_config(), notification_channel)
 
     make_http_mocks(notification_channel, [*jsmops_retry_create_mappings(), jsmops_notes_mapping()])
 
-    create_notification_channel(channel_config)
+    create_notification_channel({"name": channel_name, "config": channel_config})
     wait_for_alertmanager_sync(signoz, get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD), notification_channel)
 
     insert_alert_data([types.AlertData(type="metrics", data_path=METRICS_DATA)], base_time=datetime.now(tz=UTC) - timedelta(minutes=5))

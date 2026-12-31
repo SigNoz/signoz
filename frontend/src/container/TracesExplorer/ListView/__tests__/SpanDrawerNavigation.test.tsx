@@ -56,6 +56,11 @@ const ROW_TEST_ID = `traces-table-row-${listRows[0].data.span_id}`;
 const getRowCell = (row: HTMLElement): HTMLElement =>
 	within(row).getAllByRole('cell')[0];
 
+const drawerParams = (): { traceId: string | null; spanId: string | null } => {
+	const params = new URLSearchParams(getCurrentLocation().search);
+	return { traceId: params.get('traceId'), spanId: params.get('spanId') };
+};
+
 describe('Traces ListView - span drawer navigation', () => {
 	beforeEach(() => {
 		mockSuccess();
@@ -78,11 +83,19 @@ describe('Traces ListView - span drawer navigation', () => {
 		expect(within(drawer).getByTestId('span-details-trace-id')).toHaveTextContent(
 			'0000000000000000344ded1387b08a7e',
 		);
+		expect(drawerParams()).toStrictEqual({
+			traceId: listRows[0].data.trace_id,
+			spanId: listRows[0].data.span_id,
+		});
 
 		await user.keyboard('{ArrowDown}');
 		await expect(
 			within(drawer).findByText('authenticate_check_db'),
 		).resolves.toBeInTheDocument();
+		expect(drawerParams()).toStrictEqual({
+			traceId: listRows[1].data.trace_id,
+			spanId: listRows[1].data.span_id,
+		});
 
 		await user.keyboard('{ArrowUp}');
 		await expect(
@@ -97,10 +110,13 @@ describe('Traces ListView - span drawer navigation', () => {
 		await user.click(await screen.findByText('HTTP GET'));
 		await screen.findByTestId('span-details-drawer');
 
-		await user.click(screen.getByTestId('span-drawer-close'));
+		await user.click(screen.getByTestId('span-details-drawer-close'));
 
 		await waitFor(() =>
 			expect(screen.queryByTestId('span-details-drawer')).not.toBeInTheDocument(),
+		);
+		await waitFor(() =>
+			expect(drawerParams()).toStrictEqual({ traceId: null, spanId: null }),
 		);
 	});
 
@@ -131,9 +147,9 @@ describe('Traces ListView - span drawer navigation', () => {
 		const user = userEvent.setup({ skipHover: true });
 		renderListView();
 
-		const row = (await screen.findByText('HTTP GET')).closest(
-			'tr',
-		) as HTMLElement;
+		const row = await screen.findByTestId(
+			`traces-table-row-${listRows[0].data.span_id}`,
+		);
 		expect(screen.queryByTestId('span-row-open-trace')).not.toBeInTheDocument();
 		await user.hover(row);
 		await user.click(await screen.findByTestId('span-row-open-trace'));
@@ -211,8 +227,10 @@ describe('Traces ListView - span drawer navigation', () => {
 		const user = userEvent.setup({ skipHover: true });
 		renderListView();
 
-		const [first] = await screen.findAllByText('HTTP GET');
-		await user.hover(first.closest('tr') as HTMLElement);
+		const [first] = await screen.findAllByTestId(
+			`traces-table-row-${listRows[0].data.span_id}`,
+		);
+		await user.hover(first);
 
 		await expect(
 			screen.findAllByTestId('span-row-open-trace'),

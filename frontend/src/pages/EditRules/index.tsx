@@ -12,9 +12,15 @@ import Spinner from 'components/Spinner';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
 import EditAlert from 'container/EditAlert';
+import { withAuthZPage } from 'lib/authz/components/withAuthZ/withAuthZPage';
+import {
+	buildRuleReadPermission,
+	buildRuleUpdatePermission,
+} from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
 import { useNotifications } from 'hooks/useNotifications';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import useUrlQuery from 'hooks/useUrlQuery';
+import { clearSerializedParams } from 'lib/compositeQuery/serializer';
 import { navigate } from 'lib/router/navigation';
 import { fromRuleDTOToPostableRuleV2 } from 'types/api/alerts/convert';
 
@@ -42,7 +48,7 @@ function EditRules(): JSX.Element {
 	const { notifications } = useNotifications();
 
 	const clickHandler = (): void => {
-		params.delete(QueryParams.compositeQuery);
+		clearSerializedParams(params);
 		params.delete(QueryParams.panelTypes);
 		params.delete(QueryParams.ruleId);
 		params.delete(QueryParams.relativeTime);
@@ -76,7 +82,12 @@ function EditRules(): JSX.Element {
 				<Card size="small" className="edit-rules-card">
 					<p className="content">{errorMsg || t('something_went_wrong')}</p>
 					<div className="btn-container">
-						<Button type="default" size="large" onClick={clickHandler}>
+						<Button
+							type="default"
+							size="large"
+							data-testid="edit-rules-return-button"
+							onClick={clickHandler}
+						>
 							Return to Alerts Page
 						</Button>
 					</div>
@@ -98,4 +109,15 @@ function EditRules(): JSX.Element {
 	);
 }
 
-export default EditRules;
+/** Gates on `read`; `update` only decides Save, so it is warmed for the footer. */
+export default withAuthZPage<Record<string, unknown>>(EditRules, {
+	checks: (_props, router) => {
+		const ruleId = router.searchParams.get(QueryParams.ruleId);
+		return ruleId ? [buildRuleReadPermission(ruleId)] : [];
+	},
+	preloadChecks: (_props, router) => {
+		const ruleId = router.searchParams.get(QueryParams.ruleId);
+		return ruleId ? [buildRuleUpdatePermission(ruleId)] : [];
+	},
+	fallbackOnLoading: <Spinner tip="Loading Rules..." />,
+});

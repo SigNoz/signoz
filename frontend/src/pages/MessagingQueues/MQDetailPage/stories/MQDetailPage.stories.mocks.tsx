@@ -3,9 +3,9 @@
  * Do not hand-edit: regenerate instead.
  */
 
+import type { Querybuildertypesv5QueryRangeRequestDTO } from 'api/generated/services/sigNoz.schemas';
 import { rest } from 'msw';
 import type { MessagingQueuesViewTypeOptions } from 'pages/MessagingQueues/MessagingQueuesUtils';
-import type { QueryRangePayload } from 'types/api/metrics/getQueryRange';
 
 import {
 	choiceControl,
@@ -13,21 +13,20 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
+import { fieldValuesResponse } from '@/storybook/msw/__story_mockdata__/fields';
+import { queryRangeV5ForRequest } from '@/storybook/msw/__story_mockdata__/queryRange';
 
 import {
-	attributeValuesResponse,
-	queryRangeV3ForRequest,
+	attributeValues,
+	LABEL_VALUES,
 	timeRangeState,
 } from '../../stories/__story_mockdata__/messagingQueues';
 import {
-	consumerLagDetails,
+	isKafkaTableRequest,
 	KAFKA_VIEWS,
 	kafkaDetailRoute,
-	partitionLatencyDetails,
-	partitionLatencyOverview,
-	spanEvaluationResponse,
-	topicThroughputDetails,
-	topicThroughputOverview,
+	kafkaTableResponse,
 } from './__story_mockdata__/kafkaDetail';
 
 const VIEWS = 'Kafka detail · views';
@@ -66,61 +65,27 @@ export const kafkaDetailMocks = defineStoryMocks({
 	},
 	handlers: (values, response) => [
 		rest.post(
-			'http://localhost/api/v1/messaging-queues/kafka/consumer-lag/:detailType',
-			response.json((req) =>
-				consumerLagDetails(String(req.params.detailType), values.rows),
-			),
-		),
-
-		rest.post(
-			'http://localhost/api/v1/messaging-queues/kafka/partition-latency/overview',
-			response.json(() => partitionLatencyOverview(values.rows)),
-		),
-
-		rest.post(
-			'http://localhost/api/v1/messaging-queues/kafka/partition-latency/consumer',
-			response.json(() => partitionLatencyDetails(values.rows)),
-		),
-
-		rest.post(
-			'http://localhost/api/v1/messaging-queues/kafka/topic-throughput/:detailType',
-			response.json((req) => {
-				const detailType = String(req.params.detailType);
-
-				return detailType.endsWith('-details')
-					? topicThroughputDetails(values.rows)
-					: topicThroughputOverview(detailType, values.rows);
-			}),
-		),
-
-		rest.post(
-			'http://localhost/api/v1/messaging-queues/kafka/span/evaluation',
+			'http://localhost/api/v5/query_range',
 			response.json(async (req) => {
-				const body = (await req.json()) as { end: number };
+				const body = (await req.json()) as Querybuildertypesv5QueryRangeRequestDTO;
 
-				return {
-					status: 'success',
-					data: spanEvaluationResponse(values.rows, body.end / 1e6),
-				};
+				return isKafkaTableRequest(body)
+					? kafkaTableResponse(body, values.rows)
+					: queryRangeV5ForRequest(body, {
+							count: values.series,
+							labelValues: LABEL_VALUES,
+						});
 			}),
-		),
-
-		rest.post(
-			'http://localhost/api/v3/query_range',
-			response.json(async (req) =>
-				queryRangeV3ForRequest(
-					(await req.json()) as QueryRangePayload,
-					values.series,
-				),
-			),
 		),
 
 		rest.get(
-			'http://localhost/api/v3/autocomplete/attribute_values',
+			'http://localhost/api/v1/fields/values',
 			response.json((req) =>
-				attributeValuesResponse(
-					req.url.searchParams.get('attributeKey') ?? '',
-					req.url.searchParams.get('searchText') ?? '',
+				fieldValuesResponse(
+					attributeValues(
+						req.url.searchParams.get('name') ?? '',
+						req.url.searchParams.get('searchText') ?? '',
+					),
 				),
 			),
 		),
@@ -130,3 +95,5 @@ export const kafkaDetailMocks = defineStoryMocks({
 		reduxState: timeRangeState(),
 	}),
 });
+
+export type KafkaDetailArgs = PageStoryArgs<typeof kafkaDetailMocks>;

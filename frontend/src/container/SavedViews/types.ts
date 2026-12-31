@@ -1,5 +1,6 @@
 import { ReactElement, ReactNode } from 'react';
 import type { Link } from '@signozhq/icons';
+import type { PopoverHandleType } from '@signozhq/ui/popover';
 import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
 import {
 	SavedviewtypesSavedViewDTO,
@@ -51,7 +52,11 @@ export interface UseActiveSavedViewResult {
 }
 
 export interface UseSavedViewActionsResult {
-	selectView: (view: SavedviewtypesSavedViewDTO) => void;
+	/** `shouldSave: false` opens the view without making it the last used one. */
+	selectView: (
+		view: SavedviewtypesSavedViewDTO,
+		options?: { shouldSave?: boolean },
+	) => void;
 	revertView: (view: SavedviewtypesSavedViewDTO) => void;
 	clearView: () => void;
 	/** Clears the open view without logging it, for flows that are not a clear. */
@@ -67,6 +72,21 @@ export interface UseSavedViewActionsResult {
 export interface UseRestoreLastUsedViewArgs {
 	source: SavedviewtypesSourceDTO;
 	selectView: UseSavedViewActionsResult['selectView'];
+}
+
+export interface UseHydrateUrlFromViewKeyArgs {
+	selectView: UseSavedViewActionsResult['selectView'];
+}
+
+export interface UseViewToHydrateReturn {
+	view: SavedviewtypesSavedViewDTO | undefined;
+	isHydrating: boolean;
+	hasFailed: boolean;
+	retry: () => void;
+}
+
+export interface SavedViewLoadErrorProps {
+	onRetry: () => void;
 }
 
 export type SaveViewModalMode = 'create' | 'saveAsNew' | 'edit';
@@ -169,9 +189,8 @@ export interface SavedViewsRowMenuProps {
 }
 
 export interface DeleteSavedViewDialogProps {
-	isDeleting: boolean;
 	onCancel: () => void;
-	onConfirm: () => void;
+	onConfirm: () => Promise<void>;
 }
 
 export interface UseSavedViewRowActionsResult {
@@ -186,15 +205,12 @@ export interface UseSavedViewRowActionsResult {
 	isDeleting: boolean;
 }
 
-export interface SavedViewHoverCardTarget {
-	viewId: string;
-	anchorTop: number;
-	anchorHeight: number;
-}
+/** Carries the id of the view under the pointer. */
+export type SavedViewHoverCardHandle = PopoverHandleType<string>;
 
 export interface UseSavedViewHoverCardResult {
-	target: SavedViewHoverCardTarget | null;
-	onRowEnter: (target: SavedViewHoverCardTarget) => void;
+	handle: SavedViewHoverCardHandle;
+	onRowEnter: (viewId: string, row: HTMLElement) => void;
 	onRowLeave: () => void;
 	onCardEnter: () => void;
 	onCardLeave: () => void;
@@ -202,10 +218,9 @@ export interface UseSavedViewHoverCardResult {
 }
 
 export interface SavedViewHoverCardProps {
-	target: SavedViewHoverCardTarget | null;
+	handle: SavedViewHoverCardHandle;
 	onCardEnter: () => void;
 	onCardLeave: () => void;
-	onClose: () => void;
 }
 
 export interface SavedViewHoverCardDetailsProps {

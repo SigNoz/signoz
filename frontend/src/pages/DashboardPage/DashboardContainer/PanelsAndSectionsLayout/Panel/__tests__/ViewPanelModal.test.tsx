@@ -1,11 +1,21 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
+import {
+	KnownAssistantSurfaceDTO,
+	type PageContextDTO,
+	type SeriesPointSelectionDTO,
+} from '@signozhq/noz-client';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
+import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import { DashboardCursorSync } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
+import type { PanelPin } from 'pages/DashboardPage/DashboardContainer/Panels/types/interactions';
+import { act } from 'tests/test-utils';
 
 import { getPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/registry';
+import { useDashboardFetchRequired } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired';
 
 import ViewPanelModal from '../ViewPanelModal/ViewPanelModal';
+import { dashboardFetch } from './dashboardFetchFixture';
 
 // The preview reuses the edit page's PreviewPane (chart + header + heavy render
 // path); stub it (capturing props) so this suite asserts the modal shell + what it
@@ -39,9 +49,9 @@ jest.mock('hooks/useUrlQuery', () => ({
 	default: (): URLSearchParams => new URLSearchParams(),
 }));
 jest.mock(
-	'pages/DashboardPage/DashboardContainer/PanelEditor/hooks/usePanelKindAndQueryModeSwitch',
+	'pages/DashboardPage/DashboardContainer/PanelEditor/hooks/usePanelKindChange',
 	() => ({
-		usePanelKindAndQueryModeSwitch: (): unknown => ({
+		usePanelKindChange: (): unknown => ({
 			onChangePanelKind: jest.fn(),
 		}),
 	}),
@@ -128,6 +138,10 @@ jest.mock(
 		},
 );
 
+jest.mock(
+	'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired',
+);
+
 jest.mock('../ViewPanelModal/useViewPanelTimeWindow', () => ({
 	useViewPanelTimeWindow: (): unknown => ({
 		timeOverride: { startMs: 0, endMs: 0 },
@@ -161,7 +175,18 @@ function makePanel(kind: string, name = 'My panel'): DashboardtypesPanelDTO {
 	} as unknown as DashboardtypesPanelDTO;
 }
 
+function assistantPage(): PageContextDTO | null {
+	return snapshotAssistantContext({
+		surface: KnownAssistantSurfaceDTO.dashboarddetail,
+		activeViewPath: [],
+	});
+}
+
 describe('ViewPanelModal', () => {
+	beforeEach(() => {
+		jest.mocked(useDashboardFetchRequired).mockReturnValue(dashboardFetch());
+	});
+
 	it('renders nothing until opened', () => {
 		renderWithProvider(
 			<ViewPanelModal
@@ -248,6 +273,21 @@ describe('ViewPanelModal', () => {
 		expect(mockPreviewPaneRender).toHaveBeenLastCalledWith(
 			expect.objectContaining({ mode: 'static' }),
 		);
+		// A text panel has no query or signal, so the assistant gets the panel alone.
+		expect(assistantPage()?.activePaths).toStrictEqual([
+			{
+				focused: true,
+				nodes: [
+					{
+						target: {
+							kind: 'dashboard_panel',
+							resourceId: 'p1',
+							resourceName: 'My panel',
+						},
+					},
+				],
+			},
+		]);
 
 		(getPanelDefinition as jest.Mock).mockImplementation(
 			actual.getPanelDefinition,
@@ -289,5 +329,61 @@ describe('ViewPanelModal', () => {
 		};
 		expect(props.enableDrillDown).toBe(true);
 		expect(props.onClick).toBe(mockOnPanelClick);
+	});
+
+	it('adds the open panel to the assistant page while open, and drops it on close', () => {
+		const panel = makePanel('signoz/TimeSeriesPanel', 'CPU usage');
+		const { rerender } = renderWithProvider(
+			<ViewPanelModal panel={panel} panelId="p1" open onClose={jest.fn()} />,
+		);
+
+		expect(assistantPage()?.activePaths?.[0].nodes[0].target).toStrictEqual({
+			kind: 'dashboard_panel',
+			resourceId: 'p1',
+			resourceName: 'CPU usage',
+		});
+
+		rerender(
+			<ViewPanelModal
+				panel={panel}
+				panelId="p1"
+				open={false}
+				onClose={jest.fn()}
+			/>,
+		);
+
+		expect(assistantPage()).toStrictEqual({
+			surface: KnownAssistantSurfaceDTO.dashboarddetail,
+		});
+	});
+
+	it('sends the point pinned in the preview on the open panel, and drops it on unpin', () => {
+		const point: SeriesPointSelectionDTO = {
+			kind: 'series_point',
+			atMs: 1795948200000,
+			value: 412.5,
+		};
+		mockPreviewPaneRender.mockClear();
+		renderWithProvider(
+			<ViewPanelModal
+				panel={makePanel('signoz/TimeSeriesPanel')}
+				panelId="p1"
+				open
+				onClose={jest.fn()}
+			/>,
+		);
+		const previewProps = mockPreviewPaneRender.mock.calls.at(-1)?.[0] as
+			| { onPinChange?: (pin: PanelPin | null) => void }
+			| undefined;
+		const onPinChange = previewProps?.onPinChange;
+		const selections = (): unknown =>
+			assistantPage()?.activePaths?.[0]?.nodes[0]?.state?.dataViews?.[0]
+				?.selections;
+
+		act(() => onPinChange?.({ point }));
+		expect(selections()).toStrictEqual([point]);
+
+		act(() => onPinChange?.(null));
+		expect(selections()).toBeUndefined();
 	});
 });

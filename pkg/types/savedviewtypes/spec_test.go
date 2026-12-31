@@ -189,6 +189,39 @@ func TestSavedViewSpecValidate(t *testing.T) {
 			expectError: false,
 		},
 		{
+			name: "AuditList_NoAggregation_Valid",
+			spec: SavedViewSpec{
+				DisplayName: "Audit Events",
+				PanelType:   PanelTypeList,
+				RequestType: qbtypes.RequestTypeRaw,
+				Queries: []qbtypes.QueryEnvelope{{
+					Type: qbtypes.QueryTypeBuilder,
+					Spec: qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+						Signal: telemetrytypes.SignalLogs,
+						Source: telemetrytypes.SourceAudit,
+					},
+				}},
+			},
+			expectError: false,
+		},
+		{
+			name: "AuditGraph_WithAggregation_Valid",
+			spec: SavedViewSpec{
+				DisplayName: "Audit Event Rate",
+				PanelType:   PanelTypeGraph,
+				RequestType: qbtypes.RequestTypeTimeSeries,
+				Queries: []qbtypes.QueryEnvelope{{
+					Type: qbtypes.QueryTypeBuilder,
+					Spec: qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+						Signal:       telemetrytypes.SignalLogs,
+						Source:       telemetrytypes.SourceAudit,
+						Aggregations: []qbtypes.LogAggregation{{Expression: "count()"}},
+					},
+				}},
+			},
+			expectError: false,
+		},
+		{
 			name: "graph panel query with no aggregation is still rejected",
 			spec: SavedViewSpec{
 				DisplayName: "My View",

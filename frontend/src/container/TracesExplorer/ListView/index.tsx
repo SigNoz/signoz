@@ -7,9 +7,12 @@ import {
 	useCallback,
 	useEffect,
 	useMemo,
+	useState,
 } from 'react';
+import type { QueryKey } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
+import { Switch } from '@signozhq/ui/switch';
 import logEvent from 'api/common/logEvent';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import DownloadOptionsMenu from 'components/DownloadOptionsMenu/DownloadOptionsMenu';
@@ -25,9 +28,11 @@ import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { useOptionsMenu } from 'container/OptionsMenu';
 import TraceExplorerControls from 'container/TracesExplorer/Controls';
+import DurationHeatmap from 'container/TracesExplorer/DurationHeatmap/DurationHeatmap';
+import { useDurationHeatmapOptionsStore } from 'container/TracesExplorer/DurationHeatmap/useDurationHeatmapOptionsStore';
 import { getListViewQuery } from 'container/TracesExplorer/explorerUtils';
 import SpanDrawer from 'container/TracesExplorer/SpanDrawer/SpanDrawer';
-import { useSpanDrawer } from 'container/TracesExplorer/SpanDrawer/useSpanDrawer';
+import { useSpanListDrawer } from 'container/TracesExplorer/SpanDrawer/useSpanListDrawer';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { getListOrderBy, setListOrderBy } from 'utils/explorerUtils';
 import { ArrowUp10, Minus } from '@signozhq/icons';
@@ -47,6 +52,7 @@ interface ListViewProps {
 	setWarning: Dispatch<SetStateAction<Warning | undefined>>;
 	setIsLoadingQueries: Dispatch<SetStateAction<boolean>>;
 	queryKeyRef?: MutableRefObject<any>;
+	heatmapQueryKeyRef?: MutableRefObject<QueryKey | undefined>;
 	headerActions?: ReactNode;
 }
 
@@ -55,6 +61,7 @@ function ListView({
 	setWarning,
 	setIsLoadingQueries,
 	queryKeyRef,
+	heatmapQueryKeyRef,
 	headerActions,
 }: ListViewProps): JSX.Element {
 	const {
@@ -65,6 +72,14 @@ function ListView({
 	} = useQueryBuilder();
 
 	const panelType = panelTypeFromQueryBuilder || PANEL_TYPES.LIST;
+
+	const showDurationHeatmap = useDurationHeatmapOptionsStore(
+		(state) => state.showDurationHeatmap,
+	);
+	const setShowDurationHeatmap = useDurationHeatmapOptionsStore(
+		(state) => state.setShowDurationHeatmap,
+	);
+	const [isHeatmapFetching, setIsHeatmapFetching] = useState(false);
 
 	const orderBy = useMemo(() => getListOrderBy(stagedQuery), [stagedQuery]);
 
@@ -115,29 +130,37 @@ function ListView({
 		queryKeyRef.current = queryKey;
 	}
 
-	const { rows, warning, isFetching, isLoading, isError, error, loadMore } =
-		useListViewInfiniteQuery({
-			query: requestQuery,
-			queryKey,
-			enabled:
-				// don't make api call while the time range state in redux is loading
-				!timeRangeUpdateLoading && !!stagedQuery && panelType === PANEL_TYPES.LIST,
-		});
+	const {
+		rows,
+		warning,
+		isFetching,
+		isLoading,
+		isFirstPageLoading,
+		isError,
+		error,
+		loadMore,
+	} = useListViewInfiniteQuery({
+		query: requestQuery,
+		queryKey,
+		enabled:
+			// don't make api call while the time range state in redux is loading
+			!timeRangeUpdateLoading && !!stagedQuery && panelType === PANEL_TYPES.LIST,
+	});
 
 	useEffect(() => {
 		setWarning(warning);
 	}, [warning, setWarning]);
 
 	useEffect(() => {
-		if (isLoading || isFetching) {
+		if (isLoading || isFetching || isHeatmapFetching) {
 			setIsLoadingQueries(true);
 		} else {
 			setIsLoadingQueries(false);
 		}
-	}, [isLoading, isFetching, setIsLoadingQueries]);
+	}, [isLoading, isFetching, isHeatmapFetching, setIsLoadingQueries]);
 
 	const { tableProps, openTraceColumn, drawerProps, onPressInside } =
-		useSpanDrawer(rows);
+		useSpanListDrawer(rows, isFirstPageLoading);
 
 	const columns = useMemo<TableColumnDef<TracesTableRow>[]>(() => {
 		const fields = [
@@ -177,6 +200,17 @@ function ListView({
 	return (
 		<div className={styles.container}>
 			<div className={styles.controls}>
+				<div className={styles.heatmapToggle}>
+					<Switch
+						color="primary"
+						textPlacement="right"
+						value={showDurationHeatmap}
+						onChange={setShowDurationHeatmap}
+						testId="traces-duration-heatmap-toggle"
+					>
+						Duration heatmap
+					</Switch>
+				</div>
 				{headerActions}
 				<div className={styles.orderBy}>
 					<div className={styles.orderByLabel}>
@@ -197,6 +231,13 @@ function ListView({
 
 				<TraceExplorerControls config={config} />
 			</div>
+
+			{showDurationHeatmap && (
+				<DurationHeatmap
+					queryKeyRef={heatmapQueryKeyRef}
+					onFetchingChange={setIsHeatmapFetching}
+				/>
+			)}
 
 			{/* A press in the table or the drawer (a portal) keeps the drawer open. */}
 			<div className={styles.drawerScope} onPointerDownCapture={onPressInside}>
@@ -225,6 +266,7 @@ function ListView({
 
 ListView.defaultProps = {
 	queryKeyRef: undefined,
+	heatmapQueryKeyRef: undefined,
 	headerActions: undefined,
 };
 

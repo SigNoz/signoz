@@ -1,10 +1,24 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
-
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import { tracesMocks } from '../TracesModulePage.stories.mocks';
+import {
+	clicksSpanInWaterfall,
+	hoverOrdersRow,
+	openSpanDetails,
+	showsLogsError,
+	showsMissingSpansBanner,
+	showsNoLogs,
+	showsSpanLogs,
+	showsTraceOnlyLogs,
+	showsTraceSummaryLoading,
+	showsUrlSpan,
+	showsWaterfallOnly,
+	showsWaterfallTab,
+	showsWithoutTraceSummary,
+	stepToNextSpan,
+} from '../__story_mockdata__/spanDrawer.play';
 
 import TracesModulePage from '../../TracesModulePage';
 
@@ -13,9 +27,10 @@ type TracesArgs = PageStoryArgs<typeof tracesMocks>;
 const pageStory = storyMocks(tracesMocks, { layout: 'app' });
 
 /**
- * The span details drawer the explorer list opens on a row, one story per state
- * of its trace summary and its Logs tab. Every story opens the same failing
- * span; the Trace summary and Span logs controls pick what the drawer gets.
+ * The span details drawer the explorer list opens on a row, with the span's trace
+ * as a flame graph or a waterfall above its details. One story per state of the
+ * trace views, the url, the trace summary and the Logs tab; the controls pick
+ * what the drawer gets.
  *
  * Route: `/traces-explorer`.
  */
@@ -31,55 +46,12 @@ export default meta;
 
 type Story = StoryObj<TracesArgs>;
 
-/** The page fetches before it renders its rows, which outlasts the 1s default. */
-const untilLoaded = { timeout: 15_000 };
-
-// The quick filters list the same span name, so the row is found by its test
-// id; the table renders its rows a few at a time, so it waits for this one.
-const findOrdersRow = (): Promise<HTMLElement> =>
-	waitFor((): HTMLElement => {
-		const match = screen
-			.getAllByTestId(/^traces-table-row-/)
-			.find((candidate) => candidate.textContent?.includes('POST /api/orders'));
-
-		expect(match).toBeDefined();
-
-		return match as HTMLElement;
-	}, untilLoaded);
-
-const openDrawer = async (): Promise<HTMLElement> => {
-	const row = await findOrdersRow();
-
-	await userEvent.click(within(row).getByText('POST /api/orders'));
-
-	return screen.findByTestId('span-details-drawer');
-};
-
-const openLogsTab = async (): Promise<HTMLElement> => {
-	const drawer = await openDrawer();
-
-	await userEvent.click(within(drawer).getByRole('tab', { name: /Logs/ }));
-
-	return drawer;
-};
-
 /**
  * The drawer on a failing span: its summary with % exec time, attributes, the
  * exception event and a linked span, with up and down stepping through the page.
  */
 export const Default: Story = {
-	play: async ({ mount }): Promise<void> => {
-		await mount();
-		const drawer = await openDrawer();
-
-		await expect(
-			await within(drawer).findByText(
-				/of total exec time/,
-				undefined,
-				untilLoaded,
-			),
-		).toBeVisible();
-	},
+	play: openSpanDetails,
 };
 
 /**
@@ -87,103 +59,104 @@ export const Default: Story = {
  * tab, without opening the drawer.
  */
 export const OpenTraceIcon: Story = {
-	play: async ({ mount }): Promise<void> => {
-		await mount();
-		await userEvent.hover(await findOrdersRow());
+	play: hoverOrdersRow,
+};
 
-		await expect(await screen.findByTestId('span-row-open-trace')).toBeVisible();
-	},
+/** ArrowDown with the drawer open, which moves it to the next span in the list. */
+export const ArrowKeyNext: Story = {
+	play: stepToNextSpan,
+};
+
+/** The Waterfall tab, which lists the trace's other spans under the open one. */
+export const WaterfallTab: Story = {
+	play: showsWaterfallTab,
+};
+
+/** A span clicked in the waterfall: its details open, and ↑/↓ still step from the list row. */
+export const WaterfallSpanClick: Story = {
+	play: clicksSpanInWaterfall,
+};
+
+/** A trace over the flame graph's span limit: only the waterfall is offered. */
+export const OverFlamegraphLimit: Story = {
+	args: { traceSize: 'over the flame graph limit' },
+	play: showsWaterfallOnly,
+};
+
+/** A trace still ingesting: the summary reports missing spans, so a banner sits above the trace views. */
+export const MissingSpans: Story = {
+	args: { missingSpans: true },
+	play: showsMissingSpansBanner,
+};
+
+/** A refresh or a shared link: the url opens the drawer on a list row, with ↑/↓ from it. */
+export const OpenedFromUrl: Story = {
+	args: { drawerUrl: 'list row' },
+	play: showsUrlSpan,
+};
+
+/** The url names a span of the trace that the list doesn't show; it loads from the trace, without ↑/↓. */
+export const SpanOutsideList: Story = {
+	args: { drawerUrl: 'outside the list' },
+	play: showsUrlSpan,
+};
+
+/** The url names a span the list doesn't show, and its trace is still loading: the span details skeleton. */
+export const SpanLoading: Story = {
+	args: { drawerUrl: 'outside the list', traceWaterfall: 'loading' },
+	play: showsUrlSpan,
+};
+
+/** The url names a span the list doesn't show, and its trace fails to load: an error, with View full trace kept. */
+export const SpanOutsideListTraceError: Story = {
+	args: { drawerUrl: 'outside the list', traceWaterfall: 'error' },
+	// The deliberate 500 is the state under test.
+	parameters: { allowConsoleErrors: true },
+	play: showsUrlSpan,
+};
+
+/** The url names a trace that doesn't exist: the trace page's not-found state. */
+export const UnknownTrace: Story = {
+	args: { drawerUrl: 'unknown trace' },
+	// The deliberate 404s are the state under test.
+	parameters: { allowConsoleErrors: true },
+	play: showsUrlSpan,
 };
 
 /** The Logs tab with the span's logs, between the logs just before and after them. */
 export const Logs: Story = {
 	args: { spanLogs: 'span' },
-	play: async ({ mount }): Promise<void> => {
-		await mount();
-		const drawer = await openLogsTab();
-
-		await expect(
-			(
-				await within(drawer).findAllByText(
-					/payment provider timed out/,
-					undefined,
-					untilLoaded,
-				)
-			)[0],
-		).toBeVisible();
-	},
+	play: showsSpanLogs,
 };
 
 /** The span has no logs of its own but its trace does, so the tab points to the trace's. */
 export const TraceOnlyLogs: Story = {
 	args: { spanLogs: 'trace only' },
-	play: async ({ mount }): Promise<void> => {
-		await mount();
-		const drawer = await openLogsTab();
-
-		await expect(
-			await within(drawer).findByText(
-				'No logs found for selected span. View logs for the current trace.',
-				undefined,
-				untilLoaded,
-			),
-		).toBeVisible();
-	},
+	play: showsTraceOnlyLogs,
 };
 
 /** Neither the span nor its trace has logs. */
 export const NoLogs: Story = {
 	args: { spanLogs: 'none' },
-	play: async ({ mount }): Promise<void> => {
-		await mount();
-		const drawer = await openLogsTab();
-
-		await expect(
-			await within(drawer).findByText(
-				'No logs found for this trace.',
-				undefined,
-				untilLoaded,
-			),
-		).toBeVisible();
-	},
+	play: showsNoLogs,
 };
 
 /**
- * The trace summary 404s, so the drawer speaks only for the span: no % exec
- * time, logs over the span's own window and no trace-wide logs check.
+ * The trace summary 404s, so the drawer speaks only for the span: no trace
+ * views, no % exec time, logs over the span's own window and no trace-wide
+ * logs check.
  */
 export const WithoutTraceSummary: Story = {
 	args: { traceSummary: 'not found', spanLogs: 'none' },
 	// The deliberate 404 is the state under test.
 	parameters: { allowConsoleErrors: true },
-	play: async ({ mount }): Promise<void> => {
-		await mount();
-		const drawer = await openLogsTab();
-
-		await expect(
-			await within(drawer).findByText(
-				'No logs found for this span.',
-				undefined,
-				untilLoaded,
-			),
-		).toBeVisible();
-		await expect(
-			within(drawer).queryByText(/of total exec time/),
-		).not.toBeInTheDocument();
-	},
+	play: showsWithoutTraceSummary,
 };
 
 /** The trace summary never answers: the Logs tab waits and its explorer link is off. */
 export const TraceSummaryLoading: Story = {
 	args: { traceSummary: 'loading' },
-	play: async ({ mount }): Promise<void> => {
-		await mount();
-		await openLogsTab();
-
-		await expect(
-			await screen.findByTestId('open-in-explorer-button'),
-		).toHaveAttribute('aria-disabled', 'true');
-	},
+	play: showsTraceSummaryLoading,
 };
 
 /** The log queries fail while the rest of the drawer renders. */
@@ -191,16 +164,5 @@ export const LogsError: Story = {
 	args: { spanLogs: 'error' },
 	// The deliberate 500 is the state under test.
 	parameters: { allowConsoleErrors: true },
-	play: async ({ mount }): Promise<void> => {
-		await mount();
-		const drawer = await openLogsTab();
-
-		await expect(
-			await within(drawer).findByText(
-				/Something went wrong/,
-				undefined,
-				untilLoaded,
-			),
-		).toBeVisible();
-	},
+	play: showsLogsError,
 };

@@ -31,7 +31,6 @@ export default function TraceOperator({
 	const { handleChangeQueryData } = useQueryOperations({
 		index: 0,
 		query: traceOperator,
-		entityVersion: '',
 		isForTraceOperator: true,
 	});
 
@@ -72,7 +71,19 @@ export default function TraceOperator({
 						!isRawQuery && 'qb-trace-operator-arrow',
 					)}
 				>
-					<Typography.Text className="label">Trace Operator</Typography.Text>
+					<span className="label">
+						<Typography
+							variant="paragraph"
+							size="small"
+							weight="regular"
+							color="secondary"
+							as="span"
+							display="inline-block"
+							textOverflow="ellipsis"
+						>
+							Trace Operator
+						</Typography>
+					</span>
 					<div className="qb-trace-operator-editor-container">
 						<TraceOperatorEditor
 							value={traceOperator?.expression || ''}
@@ -104,7 +115,6 @@ export default function TraceOperator({
 							<QueryAddOns
 								index={0}
 								query={traceOperator}
-								version="v3"
 								isForTraceOperator
 								isRawQuery={false}
 								showReduceTo={false}

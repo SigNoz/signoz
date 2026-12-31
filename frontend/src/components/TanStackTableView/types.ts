@@ -46,6 +46,8 @@ export type TableColumnDef<
 	id: string;
 	header: string | (() => ReactNode);
 	cell: (context: TableCellContext<TData, TValue>) => ReactNode;
+	/** Rendered in the header before the column menu, e.g. a `ColumnHeaderFilter`. */
+	headerFilter?: () => ReactNode;
 	accessorKey?: TKey;
 	accessorFn?: (row: TData) => TValue;
 	pin?: 'left' | 'right';
@@ -221,12 +223,4 @@ export type TanStackTableProps<TData, TItemKey = string> = {
 
 export type TanStackTableHandle = TableVirtuosoHandle & {
 	goToPage: (page: number) => void;
-};
-
-export type TableColumnsState<TData> = {
-	columns: TableColumnDef<TData>[];
-	columnSizing: ColumnSizingState;
-	onColumnSizingChange: Dispatch<SetStateAction<ColumnSizingState>>;
-	onColumnOrderChange: (cols: TableColumnDef<TData>[]) => void;
-	onRemoveColumn: (id: string) => void;
 };

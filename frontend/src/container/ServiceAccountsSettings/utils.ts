@@ -14,12 +14,6 @@ export function toServiceAccountRow(
 	};
 }
 
-export enum FilterMode {
-	All = 'all',
-	Active = 'active',
-	Deleted = 'deleted',
-}
-
 export enum ServiceAccountStatus {
 	Active = 'ACTIVE',
 	Deleted = 'DELETED',

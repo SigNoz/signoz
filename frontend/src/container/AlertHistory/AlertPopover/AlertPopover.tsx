@@ -5,7 +5,7 @@ import { Popover } from 'antd';
 import LogsIcon from 'assets/AlertHistory/LogsIcon';
 import ROUTES from 'constants/routes';
 import { useIsDarkMode } from 'hooks/useDarkMode';
-import { DraftingCompass } from '@signozhq/icons';
+import { Brain, DraftingCompass } from '@signozhq/icons';
 
 import './AlertPopover.styles.scss';
 
@@ -13,14 +13,20 @@ type Props = {
 	children: React.ReactNode;
 	relatedTracesLink?: string;
 	relatedLogsLink?: string;
+	relatedAuditLogsLink?: string;
+	relatedAITracesLink?: string;
 };
 
 function PopoverContent({
 	relatedTracesLink,
 	relatedLogsLink,
+	relatedAuditLogsLink,
+	relatedAITracesLink,
 }: {
 	relatedTracesLink?: Props['relatedTracesLink'];
 	relatedLogsLink?: Props['relatedLogsLink'];
+	relatedAuditLogsLink?: Props['relatedAuditLogsLink'];
+	relatedAITracesLink?: Props['relatedAITracesLink'];
 }): JSX.Element {
 	const isDarkMode = useIsDarkMode();
 	return (
@@ -35,6 +41,18 @@ function PopoverContent({
 						<LogsIcon />
 					</div>
 					<div className="text">View Logs</div>
+				</AppLink>
+			)}
+			{!!relatedAuditLogsLink && (
+				<AppLink
+					to={`${ROUTES.AUDIT_LOGS}?${relatedAuditLogsLink}`}
+					className="contributor-row-popover-buttons__button"
+					data-testid="alert-popover-view-audit-logs"
+				>
+					<div className="icon">
+						<LogsIcon />
+					</div>
+					<div className="text">View Audit Logs</div>
 				</AppLink>
 			)}
 			{!!relatedTracesLink && (
@@ -52,18 +70,37 @@ function PopoverContent({
 					<div className="text">View Traces</div>
 				</AppLink>
 			)}
+			{!!relatedAITracesLink && (
+				<AppLink
+					to={`${ROUTES.AI_OBSERVABILITY_EXPLORER}?${relatedAITracesLink}`}
+					className="contributor-row-popover-buttons__button"
+					data-testid="alert-popover-view-ai-traces"
+				>
+					<div className="icon">
+						<Brain
+							size={14}
+							color={isDarkMode ? Color.BG_VANILLA_400 : Color.TEXT_INK_400}
+						/>
+					</div>
+					<div className="text">View AI Traces</div>
+				</AppLink>
+			)}
 		</div>
 	);
 }
 PopoverContent.defaultProps = {
 	relatedTracesLink: '',
 	relatedLogsLink: '',
+	relatedAuditLogsLink: '',
+	relatedAITracesLink: '',
 };
 
 function AlertPopover({
 	children,
 	relatedTracesLink,
 	relatedLogsLink,
+	relatedAuditLogsLink,
+	relatedAITracesLink,
 }: Props): JSX.Element {
 	return (
 		<div className="alert-popover-trigger-action">
@@ -77,6 +114,8 @@ function AlertPopover({
 					<PopoverContent
 						relatedTracesLink={relatedTracesLink}
 						relatedLogsLink={relatedLogsLink}
+						relatedAuditLogsLink={relatedAuditLogsLink}
+						relatedAITracesLink={relatedAITracesLink}
 					/>
 				}
 				trigger="click"
@@ -90,23 +129,36 @@ function AlertPopover({
 AlertPopover.defaultProps = {
 	relatedTracesLink: '',
 	relatedLogsLink: '',
+	relatedAuditLogsLink: '',
+	relatedAITracesLink: '',
 };
 
 type ConditionalAlertPopoverProps = {
 	relatedTracesLink: string;
 	relatedLogsLink: string;
+	relatedAuditLogsLink: string;
+	relatedAITracesLink: string;
 	children: React.ReactNode;
 };
 export function ConditionalAlertPopover({
 	children,
 	relatedTracesLink,
 	relatedLogsLink,
+	relatedAuditLogsLink,
+	relatedAITracesLink,
 }: ConditionalAlertPopoverProps): JSX.Element {
-	if (relatedTracesLink || relatedLogsLink) {
+	if (
+		relatedTracesLink ||
+		relatedLogsLink ||
+		relatedAuditLogsLink ||
+		relatedAITracesLink
+	) {
 		return (
 			<AlertPopover
 				relatedTracesLink={relatedTracesLink}
 				relatedLogsLink={relatedLogsLink}
+				relatedAuditLogsLink={relatedAuditLogsLink}
+				relatedAITracesLink={relatedAITracesLink}
 			>
 				{children}
 			</AlertPopover>

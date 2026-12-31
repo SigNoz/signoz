@@ -8,20 +8,13 @@ import cx from 'classnames';
 import SectionActionsMenu from '../SectionActionsMenu/SectionActionsMenu';
 
 import styles from './SectionHeader.module.scss';
+import type { SectionHeaderActions } from './types';
 import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
 
 export interface SectionDragHandle {
 	attributes: DraggableAttributes;
 	listeners: SyntheticListenerMap | undefined;
 	setActivatorNodeRef: (element: HTMLElement | null) => void;
-}
-
-/** Editable-mode section actions — present together or not at all. */
-export interface SectionHeaderActions {
-	onRename: () => void;
-	onAddPanel: () => void;
-	onCloneSection: () => void;
-	onDeleteSection: () => void;
 }
 
 interface SectionHeaderProps {
@@ -96,11 +89,31 @@ function SectionHeader({
 					testId={`dashboard-section-toggle-${sectionId}`}
 					prefix={open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
 				>
-					<Typography.Text className={styles.title}>{title}</Typography.Text>
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="medium"
+						color="main"
+						as="span"
+						display="inline-block"
+						marginLeft={2}
+						textOverflow="ellipsis"
+					>
+						{title}
+					</Typography>
 					{repeatVariable ? (
-						<Typography.Text className={styles.repeatBadge}>
-							(repeats per ${repeatVariable})
-						</Typography.Text>
+						<span className={styles.repeatBadge}>
+							<Typography
+								variant="paragraph"
+								size="base"
+								weight="regular"
+								color="inherit"
+								as="span"
+								textOverflow="visible"
+							>
+								(repeats per ${repeatVariable})
+							</Typography>
+						</span>
 					) : null}
 				</Button>
 			</div>
@@ -109,10 +122,7 @@ function SectionHeader({
 					sectionId={sectionId}
 					disabledChecks={disabledChecks}
 					disabledTooltip={disabledTooltip}
-					onAddPanel={actions.onAddPanel}
-					onRename={actions.onRename}
-					onCloneSection={actions.onCloneSection}
-					onDeleteSection={actions.onDeleteSection}
+					{...actions}
 				/>
 			) : null}
 		</div>

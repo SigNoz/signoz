@@ -559,8 +559,9 @@ func bodyPath(name string, dataType telemetrytypes.FieldDataType, value any) *te
 
 func (m *storage) Traits() qbtypes.Traits {
 	return qbtypes.Traits{
-		Split:                 qbtypes.MainOfSplit,
-		SupportsBodyFunctions: true,
-		OwnContexts:           []telemetrytypes.FieldContext{telemetrytypes.FieldContextLog},
+		Split:                  qbtypes.MainOfSplit,
+		SupportsBodyFunctions:  true,
+		SupportsSearchFunction: true,
+		OwnContexts:            []telemetrytypes.FieldContext{telemetrytypes.FieldContextLog},
 	}
 }

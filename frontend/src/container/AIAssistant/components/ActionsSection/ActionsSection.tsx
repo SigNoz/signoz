@@ -16,11 +16,11 @@ import {
 import { v4 as uuidv4 } from 'uuid';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
-import type { MessageActionDTO } from 'api/ai-assistant/sigNozAIAssistantAPI.schemas';
+import type { MessageActionDTO } from '@signozhq/noz-client';
 import {
 	ApplyFilterSignalDTO,
 	MessageActionKindDTO,
-} from 'api/ai-assistant/sigNozAIAssistantAPI.schemas';
+} from '@signozhq/noz-client';
 import {
 	restoreExecution,
 	revertExecution,
@@ -31,25 +31,14 @@ import { QueryParams } from 'constants/query';
 import { UpdateTimeInterval } from 'store/actions';
 import { buildExplorerNavigationUrl } from 'utils/buildExplorerNavigationUrl';
 import { openInNewTab } from 'utils/navigation';
-import {
-	ArchiveRestore,
-	BookOpen,
-	Check,
-	ExternalLink,
-	Eye,
-	Filter,
-	MessageCircle,
-	RotateCcw,
-	Sparkles,
-	TriangleAlert,
-	Undo,
-} from '@signozhq/icons';
+import { Check, TriangleAlert } from '@signozhq/icons';
 
 import logEvent from 'api/common/logEvent';
 
 import { AIAssistantEvents, SuggestedPromptCategory } from '../../events';
 import { useAIAssistantAnalyticsContext } from '../../hooks/useAIAssistantAnalyticsContext';
-import { useAIAssistantStore } from '../../store/useAIAssistantStore';
+import { useSendMessage } from '../../hooks/useSendMessage';
+import { reportAssistantError } from '../../utils/reportAssistantError';
 
 import { getOpenResourceTarget } from './utils/getOpenResourceTarget';
 import {
@@ -117,34 +106,6 @@ type ChipState = 'idle' | 'loading' | 'success' | 'error';
 interface ChipResult {
 	state: ChipState;
 	error?: string;
-}
-
-/** Maps each MessageActionKindDTO to its display icon. */
-function ActionIcon({
-	kind,
-	size = 12,
-}: {
-	kind: MessageActionDTO['kind'];
-	size?: number;
-}): JSX.Element {
-	switch (kind) {
-		case MessageActionKindDTO.undo:
-			return <Undo size={size} />;
-		case MessageActionKindDTO.revert:
-			return <RotateCcw size={size} />;
-		case MessageActionKindDTO.restore:
-			return <ArchiveRestore size={size} />;
-		case MessageActionKindDTO.follow_up:
-			return <MessageCircle size={size} />;
-		case MessageActionKindDTO.open_resource:
-			return <Eye size={size} />;
-		case MessageActionKindDTO.open_docs:
-			return <BookOpen size={size} />;
-		case MessageActionKindDTO.apply_filter:
-			return <Filter size={size} />;
-		default:
-			return <ExternalLink size={size} />;
-	}
 }
 
 /**
@@ -425,7 +386,7 @@ export default function ActionsSection({
 	messageId,
 }: ActionsSectionProps): JSX.Element | null {
 	const { pathname, search } = useAppLocation();
-	const sendMessage = useAIAssistantStore((s) => s.sendMessage);
+	const sendMessage = useSendMessage();
 	const { threadId, page, mode } = useAIAssistantAnalyticsContext();
 	const { redirectWithQueryBuilderData, handleSetQueryData } = useQueryBuilder();
 	const dispatch = useDispatch();
@@ -504,6 +465,7 @@ export default function ActionsSection({
 			});
 			setResult(key, { state: 'success' });
 		} catch (err) {
+			reportAssistantError('openSavedView', err);
 			const message =
 				err instanceof Error ? err.message : 'Failed to open saved view';
 			setResult(key, { state: 'error', error: message });
@@ -523,6 +485,7 @@ export default function ActionsSection({
 			await call(action.actionMetadataId);
 			setResult(key, { state: 'success' });
 		} catch (err) {
+			reportAssistantError('rollbackAction', err);
 			const message = err instanceof Error ? err.message : 'Failed';
 			setResult(key, { state: 'error', error: message });
 		}
@@ -619,10 +582,7 @@ export default function ActionsSection({
 
 	return (
 		<div className={styles.section}>
-			<div className={styles.heading}>
-				<Sparkles size={12} className={styles.headingIcon} />
-				<span className={styles.headingText}>Suggested actions</span>
-			</div>
+			<div className={styles.heading}>Suggested actions</div>
 
 			<div className={styles.list}>
 				{actions.map((action, i) => {
@@ -648,13 +608,11 @@ export default function ActionsSection({
 						openTarget !== null &&
 						isOnResourcePage(openTarget.path, { pathname, search });
 
-					let icon: JSX.Element;
+					let icon: JSX.Element | undefined;
 					if (isSuccess) {
-						icon = <Check size={12} />;
+						icon = <Check size={14} />;
 					} else if (isError) {
-						icon = <TriangleAlert size={12} />;
-					} else {
-						icon = <ActionIcon kind={action.kind} />;
+						icon = <TriangleAlert size={14} />;
 					}
 
 					const chip = (

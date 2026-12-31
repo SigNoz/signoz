@@ -22,6 +22,7 @@ export const SOURCE_PAGE_SIGNAL: Record<
 	[SavedviewtypesSourceDTO.logs]: DataSource.LOGS,
 	[SavedviewtypesSourceDTO.traces]: DataSource.TRACES,
 	[SavedviewtypesSourceDTO.ai_observability]: DataSource.TRACES,
+	[SavedviewtypesSourceDTO.audit]: DataSource.LOGS,
 };
 
 export const EXCLUDED_COLUMNS: Record<DataSource, string[]> = {
@@ -47,6 +48,10 @@ export const defaultLogsSelectedColumns: TelemetryFieldKey[] = [
 	},
 ];
 
+export const defaultAuditLogsSelectedColumns: TelemetryFieldKey[] = [
+	...defaultLogsSelectedColumns,
+];
+
 // Names that must always be present in logs selectColumns (writer invariant).
 const LOGS_REQUIRED_COLUMN_NAMES = defaultLogsSelectedColumns.map(
 	(c) => c.name,
@@ -58,6 +63,14 @@ const LOGS_REQUIRED_COLUMN_NAMES = defaultLogsSelectedColumns.map(
 export const LOGS_REQUIRED_COLUMNS = defaultLogsSelectedColumns.map((c) =>
 	buildCompositeKey(c.name, c.fieldContext),
 );
+
+const AUDIT_LOGS_REQUIRED_COLUMN_NAMES = ['timestamp', 'body'];
+
+// Name + context, like LOGS_REQUIRED_COLUMNS: body is locked whatever data type it
+// arrives with.
+export const AUDIT_LOGS_REQUIRED_COLUMNS = defaultAuditLogsSelectedColumns
+	.filter((c) => AUDIT_LOGS_REQUIRED_COLUMN_NAMES.includes(c.name))
+	.map((c) => buildCompositeKey(c.name, c.fieldContext));
 
 // Drop composite-key duplicates (never legitimate — they only come from
 // corrupted state). Returns the same array reference when nothing to dedupe.
@@ -78,25 +91,45 @@ export function dedupeColumnsByCompositeKey(
 	return hasDuplicate ? deduped : columns;
 }
 
-// Logs selectColumns invariant: no composite-key duplicates, and body +
-// timestamp always present. Applied at loader + writer boundaries.
-export function ensureLogsRequiredColumns(
+function ensureRequiredColumns(
 	columns: TelemetryFieldKey[],
+	requiredNames: string[],
+	defaults: TelemetryFieldKey[],
 ): TelemetryFieldKey[] {
 	const deduped = dedupeColumnsByCompositeKey(columns);
-	const missing = LOGS_REQUIRED_COLUMN_NAMES.filter(
+	const missing = requiredNames.filter(
 		(name) => !deduped.some((c) => c.name === name),
 	);
 	if (missing.length === 0) {
 		return deduped;
 	}
-	const defaultsByName = new Map(
-		defaultLogsSelectedColumns.map((c) => [c.name, c]),
-	);
+	const defaultsByName = new Map(defaults.map((c) => [c.name, c]));
 	const prepended = missing
 		.map((name) => defaultsByName.get(name))
 		.filter((c): c is TelemetryFieldKey => c !== undefined);
 	return [...prepended, ...deduped];
+}
+
+// Logs selectColumns invariant: no composite-key duplicates, and body +
+// timestamp always present. Applied at loader + writer boundaries.
+export function ensureLogsRequiredColumns(
+	columns: TelemetryFieldKey[],
+): TelemetryFieldKey[] {
+	return ensureRequiredColumns(
+		columns,
+		LOGS_REQUIRED_COLUMN_NAMES,
+		defaultLogsSelectedColumns,
+	);
+}
+
+export function ensureAuditLogsRequiredColumns(
+	columns: TelemetryFieldKey[],
+): TelemetryFieldKey[] {
+	return ensureRequiredColumns(
+		columns,
+		AUDIT_LOGS_REQUIRED_COLUMN_NAMES,
+		defaultAuditLogsSelectedColumns,
+	);
 }
 
 export const defaultTraceSelectedColumns: TelemetryFieldKey[] = [

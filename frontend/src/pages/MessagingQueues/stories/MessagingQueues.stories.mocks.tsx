@@ -3,9 +3,9 @@
  * Do not hand-edit: regenerate instead.
  */
 
+import type { Querybuildertypesv5QueryRangeRequestDTO } from 'api/generated/services/sigNoz.schemas';
 import ROUTES from 'constants/routes';
 import { rest } from 'msw';
-import { MessagingQueueHealthCheckService } from 'pages/MessagingQueues/MessagingQueuesUtils';
 
 import { choiceControl } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
@@ -31,10 +31,10 @@ export const kafkaOverviewMocks = defineStoryMocks({
 	},
 	handlers: (values, response) => [
 		rest.post(
-			'http://localhost/api/v1/messaging-queues/kafka/onboarding/:service',
-			response.json((req) =>
+			'http://localhost/api/v5/query_range',
+			response.json(async (req) =>
 				onboardingStatusResponse(
-					req.params.service as MessagingQueueHealthCheckService,
+					(await req.json()) as Querybuildertypesv5QueryRangeRequestDTO,
 					values.configuration,
 				),
 			),

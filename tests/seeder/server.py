@@ -6,6 +6,11 @@ from typing import Any
 import clickhouse_connect
 from fastapi import FastAPI, HTTPException, Response, status
 
+from fixtures.audit import (
+    AuditLog,
+    insert_audit_logs_to_clickhouse,
+    truncate_audit_tables,
+)
 from fixtures.logger import setup_logger
 from fixtures.logs import Logs, insert_logs_to_clickhouse, truncate_logs_tables
 from fixtures.metrics import (
@@ -120,6 +125,31 @@ def delete_logs() -> Response:
     try:
         truncate_logs_tables(get_conn(), CH_CLUSTER)
         logger.info("truncated logs tables")
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+    except Exception as e:
+        logger.exception("truncate failed")
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@app.post("/telemetry/audit", status_code=status.HTTP_201_CREATED)
+def post_audit(payload: list[dict[str, Any]]) -> dict[str, Any]:
+    try:
+        logs = [AuditLog.from_dict(item) for item in payload]
+        insert_audit_logs_to_clickhouse(get_conn(), logs)
+        logger.info("inserted %d audit logs", len(logs))
+        return {"inserted": len(logs)}
+    except KeyError as e:
+        raise HTTPException(status_code=400, detail=f"missing required field: {e}") from e
+    except Exception as e:
+        logger.exception("insert failed")
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@app.delete("/telemetry/audit", status_code=status.HTTP_204_NO_CONTENT)
+def delete_audit() -> Response:
+    try:
+        truncate_audit_tables(get_conn(), CH_CLUSTER)
+        logger.info("truncated audit tables")
         return Response(status_code=status.HTTP_204_NO_CONTENT)
     except Exception as e:
         logger.exception("truncate failed")

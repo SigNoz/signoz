@@ -5,11 +5,14 @@ import { QueryClient, QueryClientProvider } from 'react-query';
 import { Provider } from 'react-redux';
 // eslint-disable-next-line no-restricted-imports
 import { Store } from 'redux';
+import { DrawerProvider } from '@signozhq/ui/drawer';
 import { GlobalTimeStoreAdapter } from 'components/GlobalTimeStoreAdapter/GlobalTimeStoreAdapter';
 import { ThemeProvider } from 'hooks/useDarkMode';
 import TimezoneProvider from 'providers/Timezone';
 
 import { AppLayer } from './types';
+
+const DRAWER_PAGE_INSET = { bottom: 'var(--bottom-strip-height, 0px)' };
 
 export interface AppProvidersProps {
 	children: ReactNode;
@@ -27,6 +30,10 @@ export interface AppProvidersProps {
  * A new provider belongs here only if it holds process-wide state that does not
  * depend on the user, the license or the route. One that fetches on mount would
  * fire unauthenticated from here; put it in `AppShell` or lower.
+ *
+ * The whole stack is the root route's element, so it renders inside the data
+ * router: `searchParams` (nuqs) reads the router's `useNavigate` /
+ * `useSearchParams`, and the boot spinner renders at a route too.
  */
 function AppProviders({
 	children,
@@ -42,8 +49,10 @@ function AppProviders({
 					<TimezoneProvider>
 						<QueryClientProvider client={queryClient}>
 							<Provider store={store}>
-								<GlobalTimeStoreAdapter />
-								{appContext(children)}
+								<DrawerProvider pageInset={DRAWER_PAGE_INSET}>
+									<GlobalTimeStoreAdapter />
+									{appContext(children)}
+								</DrawerProvider>
 							</Provider>
 						</QueryClientProvider>
 					</TimezoneProvider>

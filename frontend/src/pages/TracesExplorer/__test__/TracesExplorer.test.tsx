@@ -1,5 +1,7 @@
+import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import { ENVIRONMENT } from 'constants/env';
 import ROUTES from 'constants/routes';
+import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import { getCurrentLocation } from 'lib/router/navigation';
 import { quickFiltersListResponse } from 'mocks-server/__mockdata__/customQuickFilters';
 import {
@@ -15,8 +17,8 @@ import {
 	fireEvent,
 	render,
 	screen,
+	userEvent,
 	waitFor,
-	within,
 } from 'tests/test-utils';
 import { QueryRangePayloadV5 } from 'types/api/v5/queryRange';
 
@@ -296,7 +298,19 @@ describe('TracesExplorer -', () => {
 		});
 	});
 
+	it('adds the traces list to the assistant page', () => {
+		renderWithTracesExplorerRouter(<TracesExplorer />);
+
+		expect(
+			snapshotAssistantContext({
+				surface: KnownAssistantSurfaceDTO.traceexplorer,
+				activeViewPath: [],
+			})?.state?.dataViews,
+		).toMatchObject([{ key: 'trace_explorer', shape: 'list', signal: 'traces' }]);
+	});
+
 	it('create a dashboard btn assert', async () => {
+		const user = userEvent.setup();
 		renderWithTracesExplorerRouter(<TracesExplorer />, [
 			'/traces-explorer/?panelType=list&selectedExplorerView=list',
 		]);
@@ -307,24 +321,21 @@ describe('TracesExplorer -', () => {
 		await waitFor(() =>
 			expect(createDashboardBtn).not.toHaveAttribute('aria-disabled', 'true'),
 		);
-		fireEvent.click(createDashboardBtn);
+		await user.click(createDashboardBtn);
 
-		const createDashboardModal = (await screen.findByRole(
-			'dialog',
-		)) as HTMLElement;
-		expect(createDashboardModal).toBeInTheDocument();
+		const createDashboardModal = await screen.findByTestId('export-panel-dialog');
+		expect(createDashboardModal).toContainElement(
+			screen.getByTestId('export-panel-new-dashboard'),
+		);
 
 		// assert modal content
-		expect(
-			within(createDashboardModal).getByTestId('export-panel-new-dashboard'),
-		).toBeInTheDocument();
-
-		expect(
-			within(createDashboardModal).getByTestId('export-panel-export'),
-		).toBeInTheDocument();
+		expect(createDashboardModal).toContainElement(
+			screen.getByTestId('export-panel-export'),
+		);
 	});
 
 	it('create an alert btn assert', async () => {
+		const user = userEvent.setup();
 		renderWithTracesExplorerRouter(<TracesExplorer />, [
 			'/traces-explorer/?panelType=list&selectedExplorerView=list',
 		]);
@@ -333,7 +344,7 @@ describe('TracesExplorer -', () => {
 		await waitFor(() =>
 			expect(createAlertBtn).not.toHaveAttribute('aria-disabled', 'true'),
 		);
-		fireEvent.click(createAlertBtn);
+		await user.click(createAlertBtn);
 
 		expect(getCurrentLocation().pathname).toBe(ROUTES.ALERTS_NEW);
 	});

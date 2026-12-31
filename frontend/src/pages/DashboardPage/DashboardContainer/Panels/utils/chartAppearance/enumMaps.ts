@@ -1,5 +1,6 @@
 import {
 	DashboardtypesAreaFillModeDTO,
+	DashboardtypesDistributionYScaleDTO,
 	DashboardtypesFillModeDTO,
 	DashboardtypesHeatmapColorModeDTO,
 	DashboardtypesHeatmapColorScaleDTO,
@@ -24,6 +25,7 @@ import {
 	ColorRampPalette,
 	ColorRampScale,
 } from 'lib/visualization/colorRamp/types';
+import { DistributionYScale } from 'lib/visualization/charts/Distribution/types';
 
 /**
  * Bridges the V2 wire-format enums to the uPlotV2 chart enums. String values
@@ -58,7 +60,11 @@ export const AREA_FILL_MODE_MAP: Record<
 	FillMode
 > = omit(FILL_MODE_MAP, DashboardtypesFillModeDTO.none);
 
-export const STACK_MODE_MAP: Record<DashboardtypesStackModeDTO, StackMode> = {
+// Keyed by the wire strings, so Distribution's same-valued enum resolves through it too.
+export const STACK_MODE_MAP: Record<
+	`${DashboardtypesStackModeDTO}`,
+	StackMode
+> = {
 	[DashboardtypesStackModeDTO.none]: StackMode.None,
 	[DashboardtypesStackModeDTO.normal]: StackMode.Normal,
 	[DashboardtypesStackModeDTO.percent]: StackMode.Percent,
@@ -113,4 +119,12 @@ export const HEATMAP_Y_SCALE_MAP: Record<
 	[DashboardtypesHeatmapYScaleDTO.linear]: HeatmapAxisScale.Linear,
 	[DashboardtypesHeatmapYScaleDTO.log]: HeatmapAxisScale.Log,
 	[DashboardtypesHeatmapYScaleDTO.symlog]: HeatmapAxisScale.Symlog,
+};
+
+export const DISTRIBUTION_Y_SCALE_MAP: Record<
+	DashboardtypesDistributionYScaleDTO,
+	DistributionYScale
+> = {
+	[DashboardtypesDistributionYScaleDTO.linear]: DistributionYScale.Linear,
+	[DashboardtypesDistributionYScaleDTO.log]: DistributionYScale.Log,
 };

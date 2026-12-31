@@ -2,11 +2,14 @@ import { RuletypesRuleTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import { UniversalYAxisUnit } from 'components/YAxisUnitSelector/types';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { mapQueryDataToApi } from 'lib/newQueryBuilder/queryBuilderMappers/mapQueryDataToApi';
+import { foldAISlot } from 'lib/query/builderSlot';
 import {
 	AlertTypes,
 	BasicThreshold,
 	PostableAlertRuleV2,
 } from 'types/api/alerts/alertTypes';
+import type { ICompositeMetricQuery } from 'types/api/alerts/compositeQuery';
+import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
 import { compositeQueryToQueryEnvelope } from 'utils/compositeQueryToQueryEnvelope';
 
@@ -213,6 +216,26 @@ export function getEvaluationProps(
 	};
 }
 
+/** The alert's query as the rule saves it. */
+export function buildAlertCompositeQuery(
+	authoredQuery: Query,
+	unit?: string,
+): ICompositeMetricQuery {
+	const query = foldAISlot(authoredQuery);
+	return compositeQueryToQueryEnvelope({
+		builderQueries: {
+			...mapQueryDataToApi(query.builder.queryData, 'queryName').data,
+			...mapQueryDataToApi(query.builder.queryFormulas, 'queryName').data,
+			...mapQueryDataToApi(query.builder.queryTraceOperator, 'queryName').data,
+		},
+		promQueries: mapQueryDataToApi(query.promql, 'name').data,
+		chQueries: mapQueryDataToApi(query.clickhouse_sql, 'name').data,
+		queryType: query.queryType,
+		panelType: PANEL_TYPES.TIME_SERIES,
+		unit,
+	});
+}
+
 // Build Create Threshold Alert Rule Payload
 export function buildCreateThresholdAlertRulePayload(
 	args: BuildCreateAlertRulePayloadArgs,
@@ -227,18 +250,10 @@ export function buildCreateThresholdAlertRulePayload(
 		query,
 	} = args;
 
-	const compositeQuery = compositeQueryToQueryEnvelope({
-		builderQueries: {
-			...mapQueryDataToApi(query.builder.queryData, 'queryName').data,
-			...mapQueryDataToApi(query.builder.queryFormulas, 'queryName').data,
-			...mapQueryDataToApi(query.builder.queryTraceOperator, 'queryName').data,
-		},
-		promQueries: mapQueryDataToApi(query.promql, 'name').data,
-		chQueries: mapQueryDataToApi(query.clickhouse_sql, 'name').data,
-		queryType: query.queryType,
-		panelType: PANEL_TYPES.TIME_SERIES,
-		unit: basicAlertState.yAxisUnit,
-	});
+	const compositeQuery = buildAlertCompositeQuery(
+		query,
+		basicAlertState.yAxisUnit,
+	);
 
 	// Thresholds
 	const thresholds: BasicThreshold[] = thresholdState.thresholds.map(

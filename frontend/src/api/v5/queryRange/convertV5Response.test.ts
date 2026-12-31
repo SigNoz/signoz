@@ -396,16 +396,20 @@ describe('convertV5ResponseToLegacy', () => {
 				meta: { rowsScanned: 0, bytesScanned: 0, durationMs: 0, stepIntervals: {} },
 			} as unknown as QueryRangeResponseV5;
 
+			const baseSpec = {
+				name: 'A',
+				stepInterval: 60,
+				disabled: false,
+				aggregations: [],
+			};
+
 			const params = makeBaseParams(type as RequestType, [
 				{
 					type: 'builder_query',
-					spec: {
-						name: 'A',
-						signal: type === 'trace' ? 'traces' : 'logs',
-						stepInterval: 60,
-						disabled: false,
-						aggregations: [],
-					},
+					spec:
+						type === 'trace'
+							? { ...baseSpec, signal: 'traces' }
+							: { ...baseSpec, signal: 'logs' },
 				},
 			]);
 
@@ -466,6 +470,78 @@ describe('convertV5ResponseToLegacy', () => {
 
 			const data = (result.payload.data.result[0].list?.[0] as any)?.data ?? {};
 			expect('body' in data).toBe(false);
+		});
+
+		const getRowData = (
+			result: ReturnType<typeof convertV5ResponseToLegacy>,
+		): Record<string, unknown> =>
+			(result.payload.data.result[0].list?.[0] as any)?.data ?? {};
+
+		it('lifts resource.attributes onto resource', () => {
+			const result = makeRawResult([
+				{
+					timestamp: '2026-07-21T00:00:00Z',
+					data: {
+						resource: { attributes: { 'signoz.resource.kind': 'dashboard' } },
+					},
+				},
+			]);
+
+			expect(getRowData(result).resource).toStrictEqual({
+				'signoz.resource.kind': 'dashboard',
+			});
+		});
+
+		it('leaves a flat resource unchanged', () => {
+			const resource = { 'service.name': 'signoz' };
+			const result = makeRawResult([
+				{ timestamp: '2026-07-21T00:00:00Z', data: { resource } },
+			]);
+
+			expect(getRowData(result).resource).toStrictEqual(resource);
+		});
+
+		it('lifts scope.attributes onto scope, keeping name and version', () => {
+			const result = makeRawResult([
+				{
+					timestamp: '2026-07-21T00:00:00Z',
+					data: {
+						scope: {
+							name: 'signoz.audit',
+							version: '1',
+							attributes: { 'scope.tier': 'core' },
+						},
+					},
+				},
+			]);
+
+			expect(getRowData(result).scope).toStrictEqual({
+				name: 'signoz.audit',
+				version: '1',
+				'scope.tier': 'core',
+			});
+		});
+
+		it('keeps an own key over a lifted attribute of the same name', () => {
+			const result = makeRawResult([
+				{
+					timestamp: '2026-07-21T00:00:00Z',
+					data: {
+						scope: { name: 'signoz.audit', attributes: { name: 'shadowed' } },
+					},
+				},
+			]);
+
+			expect(getRowData(result).scope).toStrictEqual({ name: 'signoz.audit' });
+		});
+
+		it('leaves a flat scope unchanged', () => {
+			const scope = { name: 'signoz.audit', version: '1' };
+			const result = makeRawResult([
+				{ timestamp: '2026-07-21T00:00:00Z', data: { scope } },
+			]);
+
+			expect(getRowData(result).scope).toStrictEqual(scope);
 		});
 	});
 });

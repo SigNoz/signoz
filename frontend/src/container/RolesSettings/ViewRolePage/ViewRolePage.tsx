@@ -6,7 +6,7 @@ import { Divider } from '@signozhq/ui/divider';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { Tabs } from '@signozhq/ui/tabs';
 import { Typography } from '@signozhq/ui/typography';
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import { useGetRole } from 'api/generated/services/role';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
 import { useDeleteRoleModal } from 'container/RolesSettings/DeleteRoleModal/useDeleteRoleModal';
@@ -64,11 +64,12 @@ function ViewRoleContentInner({
 					<div className={styles.permissionSection}>
 						<div className={styles.permissionHeader}>
 							<Typography
-								as="span"
+								variant="uppercase"
 								size="small"
 								weight="medium"
-								color="muted"
-								className={styles.permissionTitle}
+								color="secondary"
+								as="span"
+								textOverflow="wrap"
 							>
 								Transaction Groups
 							</Typography>
@@ -122,7 +123,11 @@ function ViewRoleContentInner({
 	);
 
 	if (isLoading) {
-		return <Skeleton active paragraph={{ rows: 6 }} />;
+		return (
+			<div data-testid="view-role-loading">
+				<Skeleton active paragraph={{ rows: 10 }} />
+			</div>
+		);
 	}
 
 	if (error) {
@@ -145,7 +150,16 @@ function ViewRoleContentInner({
 					<label htmlFor="role-description" className={styles.formLabel}>
 						Description
 					</label>
-					<Typography>{role.description}</Typography>
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="regular"
+						color="inherit"
+						as="span"
+						textOverflow="wrap"
+					>
+						{role.description}
+					</Typography>
 				</div>
 				<div className={styles.formRow}>
 					<div className={styles.formField}>
@@ -169,15 +183,17 @@ function ViewRoleContentInner({
 
 			<Divider />
 
-			<Tabs
-				variant="primary"
-				orientation="horizontal"
-				alignment="start"
-				className={styles.roleTabs}
-				value={activeTab}
-				onChange={handleTabChange}
-				items={tabItems}
-			/>
+			<div className={styles.roleTabs}>
+				<Tabs
+					variant="primary"
+					orientation="horizontal"
+					alignment="start"
+					value={activeTab}
+					onChange={handleTabChange}
+					noTabContentPadding
+					items={tabItems}
+				/>
+			</div>
 		</div>
 	);
 }
@@ -187,7 +203,11 @@ const ViewRoleContent = withAuthZContent<ViewRoleContentProps>(
 	{
 		checks: (props: ViewRoleContentProps) =>
 			props.roleName ? [buildRoleReadPermission(props.roleName)] : [],
-		fallbackOnLoading: <Skeleton active paragraph={{ rows: 6 }} />,
+		fallbackOnLoading: (
+			<div data-testid="view-role-loading">
+				<Skeleton active paragraph={{ rows: 10 }} />
+			</div>
+		),
 	},
 );
 
@@ -243,7 +263,17 @@ function ViewRolePage(): JSX.Element {
 						>
 							<ArrowLeft size={16} />
 						</Button>
-						<Typography.Title level={3}>View Role</Typography.Title>
+						<Typography
+							variant="label"
+							size="large"
+							weight="bold"
+							color="inherit"
+							as="h3"
+							marginY={4}
+							textOverflow="wrap"
+						>
+							View Role
+						</Typography>
 					</div>
 				</div>
 
@@ -269,7 +299,7 @@ function ViewRolePage(): JSX.Element {
 	if (isFeatureGateLoading) {
 		return (
 			<div className={styles.viewRolePage}>
-				<Skeleton active paragraph={{ rows: 8 }} />
+				<Skeleton active paragraph={{ rows: 13 }} />
 			</div>
 		);
 	}
@@ -289,9 +319,17 @@ function ViewRolePage(): JSX.Element {
 					>
 						<ArrowLeft size={16} />
 					</Button>
-					<Typography.Title level={3}>
+					<Typography
+						variant="label"
+						size="large"
+						weight="bold"
+						color="inherit"
+						as="h3"
+						marginY={4}
+						textOverflow="wrap"
+					>
 						{'Role - ' + (roleName || 'Loading role...')}
-					</Typography.Title>
+					</Typography>
 				</div>
 
 				<ViewRolePageHeaderActions

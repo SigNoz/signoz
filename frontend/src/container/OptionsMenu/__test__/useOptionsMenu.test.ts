@@ -88,6 +88,7 @@ describe('useOptionsMenu', () => {
 			[SavedviewtypesSourceDTO.traces]: slice([], rawFormatting),
 			[SavedviewtypesSourceDTO.logs]: slice([], rawFormatting),
 			[SavedviewtypesSourceDTO.ai_observability]: slice([], {}),
+			[SavedviewtypesSourceDTO.audit]: slice([], rawFormatting),
 		} satisfies PreferenceContextValue);
 
 		mockUseUrlQueryData.mockReturnValue({
@@ -238,6 +239,7 @@ describe('useOptionsMenu', () => {
 				[SavedviewtypesSourceDTO.traces]: slice([], baseFormatting),
 				[SavedviewtypesSourceDTO.logs]: slice(seedColumns, baseFormatting),
 				[SavedviewtypesSourceDTO.ai_observability]: slice([], {}),
+				[SavedviewtypesSourceDTO.audit]: slice([], rawFormatting),
 			} satisfies PreferenceContextValue);
 		});
 
@@ -360,6 +362,7 @@ describe('useOptionsMenu', () => {
 				),
 				[SavedviewtypesSourceDTO.logs]: slice([], {}),
 				[SavedviewtypesSourceDTO.ai_observability]: slice([], {}),
+				[SavedviewtypesSourceDTO.audit]: slice([], rawFormatting),
 			} satisfies PreferenceContextValue);
 
 			const { result } = renderHook(

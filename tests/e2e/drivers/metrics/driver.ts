@@ -8,6 +8,8 @@ import {
 
 import { antdDriver } from '../antd';
 import { apiDriver } from '../api';
+import { comboboxAt } from '../combobox';
+import { inputField } from '../input';
 import {
 	createDashboard,
 	dashboardsDriver,
@@ -289,14 +291,9 @@ export function metricsDriver(page: Page): Metrics {
 		setTemporality: (label) =>
 			pickSingle(page, page.getByTestId('temporality-select'), label),
 		setUnit: (label) =>
-			pickSingle(
-				page,
-				page.getByTestId('unit-select'),
-				label,
-				label.split(' ')[0],
-			),
+			comboboxAt(page, page.getByTestId('unit-select')).pick(label),
 		setDescription: async (text) => {
-			await page.getByTestId('description-input').fill(text);
+			await inputField(page, 'description-input').fill(text);
 		},
 
 		value: (field) =>
@@ -480,7 +477,7 @@ export interface MetricsExplorer {
 	/** Add the current query to `title` through the export dialog. */
 	addToDashboard(title: string): Promise<void>;
 	createAlert(): Promise<void>;
-	/** The `compositeQuery` URL param, fully decoded. */
+	/** The `compositeQuery` URL param, as JSON. */
 	compositeQueryFromUrl(): string;
 	/** Dashboards and the panel editor, for the add-to-dashboard round trip. */
 	dashboards: Dashboards;
@@ -587,14 +584,8 @@ export function metricsExplorerDriver(
 			await expect(page).toHaveURL(/\/alerts\/new\?compositeQuery=/);
 		},
 
-		compositeQueryFromUrl: () => {
-			const raw = new URL(page.url()).searchParams.get('compositeQuery') ?? '';
-			try {
-				return decodeURIComponent(raw);
-			} catch {
-				return raw;
-			}
-		},
+		compositeQueryFromUrl: () =>
+			new URL(page.url()).searchParams.get('compositeQuery') ?? '',
 
 		dashboards: dashboardsDriver(page),
 		panelEditor: editorDriver(page),

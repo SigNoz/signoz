@@ -1,4 +1,4 @@
-import { CircleAlert, Plus, Trash2 } from '@signozhq/icons';
+import { CircleAlert, Plus, SolidCheckCircle2, Trash2 } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Callout } from '@signozhq/ui/callout';
 import { Input } from '@signozhq/ui/input';
@@ -7,6 +7,7 @@ import cx from 'classnames';
 import RolesSelect from 'components/RolesSelect/RolesSelect';
 
 import styles from './InviteMembers.module.scss';
+import InviteResultsCallout from './InviteResultsCallout';
 import { InviteMembersProps } from './types';
 import { useInviteMembers } from './useInviteMembers';
 
@@ -37,9 +38,10 @@ function InviteMembers({
 		submit,
 		touchedRows,
 		failedResults,
-		successResults,
+		allInvitedEmails,
 	} = useInviteMembers({
 		initialRowCount,
+		minRows,
 		onSuccess,
 		onPartialSuccess,
 		onAllFailed,
@@ -61,27 +63,39 @@ function InviteMembers({
 	const hasValidationErrors = hasInvalidEmails || hasInvalidRoles;
 	const hasResults = inviteResults !== null;
 	const hasFailures = failedResults.length > 0;
-	const hasSuccesses = successResults.length > 0;
 
 	return (
-		<div className={cx(styles.inviteMembers, className)}>
+		<div
+			className={cx(styles.inviteMembers, className)}
+			data-testid="invite-members"
+		>
 			<div className={styles.table}>
 				{showHeader && (
 					<div className={styles.header}>
-						<Typography.Text
-							size="base"
-							weight="semibold"
-							className={styles.headerCellEmail}
-						>
-							Email address
-						</Typography.Text>
-						<Typography.Text
-							size="base"
-							weight="semibold"
-							className={styles.headerCellRole}
-						>
-							Roles
-						</Typography.Text>
+						<span className={styles.headerCellEmail}>
+							<Typography
+								variant="paragraph"
+								size="base"
+								weight="bold"
+								color="inherit"
+								as="span"
+								textOverflow="wrap"
+							>
+								Email address
+							</Typography>
+						</span>
+						<span className={styles.headerCellRole}>
+							<Typography
+								variant="paragraph"
+								size="base"
+								weight="bold"
+								color="inherit"
+								as="span"
+								textOverflow="wrap"
+							>
+								Roles
+							</Typography>
+						</span>
 						<div className={styles.headerCellAction} />
 					</div>
 				)}
@@ -97,12 +111,19 @@ function InviteMembers({
 									onChange={(e): void => updateEmail(row.id, e.target.value)}
 									name={`invite-email-${row.id}`}
 									autoComplete="email"
-									data-testid={`invite-email-${row.id}`}
+									testId={`invite-email-${row.id}`}
 								/>
 								{emailValidity[row.id] === false && row.email.trim() !== '' && (
-									<Typography.Text size="small" className={styles.errorText}>
+									<Typography
+										variant="paragraph"
+										size="small"
+										weight="regular"
+										color="danger"
+										as="span"
+										textOverflow="wrap"
+									>
 										Invalid email address
-									</Typography.Text>
+									</Typography>
 								)}
 							</div>
 
@@ -113,6 +134,7 @@ function InviteMembers({
 									onChange={(roleIds): void => updateRole(row.id, roleIds)}
 									placeholder="Select roles"
 									id={`invite-role-${row.id}`}
+									testId={`invite-role-${row.id}`}
 								/>
 							</div>
 
@@ -152,61 +174,36 @@ function InviteMembers({
 			</div>
 
 			{hasValidationErrors && (
-				<Callout
-					type="error"
-					size="small"
-					showIcon
-					icon={<CircleAlert size={12} />}
-					className={styles.callout}
-					data-testid="invite-validation-error"
-				>
-					{getValidationErrorMessage()}
-				</Callout>
+				<div className={styles.callout}>
+					<Callout
+						color="danger"
+						size="sm"
+						icon={<CircleAlert />}
+						testId="invite-validation-error"
+					>
+						{getValidationErrorMessage()}
+					</Callout>
+				</div>
 			)}
 
 			{hasResults && hasFailures && (
-				<Callout
-					type="error"
-					size="small"
-					showIcon
-					icon={<CircleAlert size={12} />}
-					className={styles.callout}
-					data-testid="invite-api-error"
-				>
-					<div className={styles.results}>
-						{hasSuccesses && (
-							<Typography.Text size="small">
-								{successResults.length} invite(s) sent successfully.
-							</Typography.Text>
-						)}
-						<Typography.Text size="small">
-							{failedResults.length} invite(s) failed:
-						</Typography.Text>
-						<ul className={styles.resultsList}>
-							{failedResults.map((result) => (
-								<li key={result.email}>
-									<Typography.Text size="small">
-										{result.email}: {result.error}
-									</Typography.Text>
-								</li>
-							))}
-						</ul>
-					</div>
-				</Callout>
+				<InviteResultsCallout
+					color="danger"
+					icon={<CircleAlert />}
+					testId="invite-api-error"
+					title={`${failedResults.length} invite(s) failed:`}
+					items={failedResults}
+				/>
 			)}
 
-			{hasResults && !hasFailures && hasSuccesses && (
-				<Callout
-					type="success"
-					size="small"
-					showIcon
-					className={styles.callout}
-					data-testid="invite-success"
-				>
-					<Typography.Text size="small">
-						{successResults.length} invite(s) sent successfully!
-					</Typography.Text>
-				</Callout>
+			{allInvitedEmails.length > 0 && (
+				<InviteResultsCallout
+					color="success"
+					icon={<SolidCheckCircle2 />}
+					testId="invite-success"
+					title={`${allInvitedEmails.length} invite(s) sent successfully:`}
+					items={allInvitedEmails.map((email) => ({ email }))}
+				/>
 			)}
 
 			{renderFooter?.({

@@ -2,8 +2,7 @@ import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react';
 import { useAppNavigate } from 'lib/router/useAppNavigate';
 import { Color } from '@signozhq/design-tokens';
 import { Button } from '@signozhq/ui/button';
-import { Select, Skeleton } from 'antd';
-import { SelectProps } from 'antd/lib';
+import { Select, SelectProps, Skeleton } from 'antd';
 import logEvent from 'api/common/logEvent';
 import { useListAccounts } from 'api/generated/services/cloudintegration';
 import cx from 'classnames';
@@ -13,6 +12,8 @@ import {
 	IntegrationType,
 } from 'container/Integrations/types';
 import useUrlQuery from 'hooks/useUrlQuery';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
+import { CloudIntegrationCreatePermission } from 'lib/authz/hooks/useAuthZ/permissions/cloud-integration.permissions';
 import { ChevronDown, Dot, PencilLine, Plug, Plus } from '@signozhq/icons';
 
 import AzureCloudAccountSetupModal from '../../AzureCloudServices/AddNewAccount/CloudAccountSetupModal';
@@ -95,7 +96,8 @@ function AccountActionsRenderer({
 						Edit Account
 					</Button>
 
-					<Button
+					<AuthZButton
+						checks={[CloudIntegrationCreatePermission]}
 						variant="link"
 						size="sm"
 						color="secondary"
@@ -104,13 +106,14 @@ function AccountActionsRenderer({
 						testId="cloud-add-account-btn"
 					>
 						Add New Account
-					</Button>
+					</AuthZButton>
 				</div>
 			</div>
 		);
 	}
 	return (
-		<Button
+		<AuthZButton
+			checks={[CloudIntegrationCreatePermission]}
 			variant="solid"
 			color="primary"
 			prefix={<Plug size={14} />}
@@ -119,7 +122,7 @@ function AccountActionsRenderer({
 			testId="cloud-integrate-now-btn"
 		>
 			Integrate Now
-		</Button>
+		</AuthZButton>
 	);
 }
 

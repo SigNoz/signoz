@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
+import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import * as metricsExplorerHooks from 'api/generated/services/metrics';
+import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import * as useHandleExplorerTabChange from 'hooks/useHandleExplorerTabChange';
 import { userEvent } from 'tests/test-utils';
 
@@ -127,5 +129,41 @@ describe('MetricDetails', () => {
 
 		await userEvent.click(screen.getByTestId('inspect-metric-button'));
 		expect(mockOpenInspectModal).toHaveBeenCalled();
+	});
+
+	it('adds the metric to the assistant page while open, and drops it once closed', () => {
+		const activePaths = (): unknown =>
+			snapshotAssistantContext({
+				surface: KnownAssistantSurfaceDTO.metricsummary,
+				activeViewPath: [],
+			})?.activePaths;
+		const { rerender } = render(
+			<MetricDetails
+				onClose={mockOnClose}
+				isOpen
+				metricName={mockMetricName}
+				isModalTimeSelection
+				openInspectModal={mockOpenInspectModal}
+			/>,
+		);
+
+		expect(activePaths()).toStrictEqual([
+			{
+				focused: true,
+				nodes: [{ target: { kind: 'metric', resourceId: mockMetricName } }],
+			},
+		]);
+
+		rerender(
+			<MetricDetails
+				onClose={mockOnClose}
+				isOpen={false}
+				metricName={mockMetricName}
+				isModalTimeSelection
+				openInspectModal={mockOpenInspectModal}
+			/>,
+		);
+
+		expect(activePaths()).toBeUndefined();
 	});
 });

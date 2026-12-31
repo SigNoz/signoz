@@ -9,16 +9,6 @@ export enum FiltersType {
 	DURATION = 'DURATION', // ALIAS FOR DURATION_NANO
 }
 
-export enum MinMax {
-	MIN = 'MIN',
-	MAX = 'MAX',
-}
-
-export enum SpecficFilterOperations {
-	ALL = 'ALL',
-	ONLY = 'ONLY',
-}
-
 /**
  * Missing export from signozhq/ui/checkbox, TODO(H4ad): Add and remove this type definition
  */
@@ -60,6 +50,7 @@ export const QuickFiltersSource = {
 	API_MONITORING: QuickfiltertypesSourceDTO.api_monitoring,
 	METER_EXPLORER: QuickfiltertypesSourceDTO.meter,
 	AI_OBSERVABILITY: QuickfiltertypesSourceDTO.ai_observability,
+	AUDIT_LOGS: QuickfiltertypesSourceDTO.audit,
 	/** No saved filter list: renders `config` as given. */
 	INFRA_MONITORING: 'infra-monitoring',
 } as const;

@@ -73,22 +73,6 @@
 	}
 }
 
-.services-filter {
-	padding: 12px;
-
-	.ant-select-selector {
-		background-color: var(--l3-background) !important;
-		border: 1px solid var(--l1-border) !important;
-		color: var(--l2-foreground) !important;
-		font-family: Inter;
-		font-size: 12px;
-	}
-
-	.ant-select-arrow {
-		color: var(--l2-foreground);
-	}
-}
-
 .aws-services-list-view {
 	height: 100%;
 
@@ -118,9 +102,7 @@
 
 			.aws-services-list-view-sidebar-content-header {
 				color: var(--l2-foreground);
-				font-family: Inter;
 				font-size: 11px;
-				font-style: normal;
 				font-weight: 600;
 				line-height: 18px; /* 163.636% */
 				letter-spacing: 0.44px;
@@ -129,10 +111,7 @@
 
 			.aws-services-list-view-sidebar-content-item-empty-message {
 				color: var(--l2-foreground);
-				font-family: Inter;
 				font-size: 11px;
-				font-style: normal;
-				font-weight: 400;
 				line-height: 18px; /* 163.636% */
 				letter-spacing: 0.44px;
 			}
@@ -154,10 +133,6 @@
 
 				.aws-services-list-view-sidebar-content-item-title {
 					color: var(--l1-foreground);
-					font-family: Inter;
-					font-size: 13px;
-					font-style: normal;
-					font-weight: 400;
 					line-height: 18px; /* 128.571% */
 				}
 
@@ -186,11 +161,6 @@
 				}
 			}
 		}
-	}
-
-	.aws-services-list-view-main {
-		flex: 1;
-		padding: 12px;
 	}
 }
 
@@ -266,7 +236,7 @@
 				display: flex;
 				align-items: center;
 				padding: 2px 8px;
-				font-family: 'Geist Mono';
+				font-family: var(--code-small-500-font-family);
 				font-size: 12px;
 				font-weight: 500;
 				letter-spacing: 0.54px;
@@ -297,26 +267,6 @@
 						transparent
 					);
 					color: var(--callout-error-description);
-				}
-			}
-
-			.configure-button {
-				border-radius: 2px;
-				font-size: 12px;
-				letter-spacing: 0.12px;
-				font-weight: 500;
-				width: 116px;
-				box-shadow: none;
-				&--default {
-					color: var(--l2-foreground);
-					background: var(--l1-border);
-					border: 1px solid var(--l1-border);
-				}
-				&--primary {
-					background-color: var(--primary-background);
-					color: var(--l1-foreground);
-					font-weight: 500;
-					color: var(--l1-foreground);
 				}
 			}
 		}
@@ -387,10 +337,6 @@
 			gap: 10px;
 			&__title {
 				color: var(--l1-foreground);
-				font-size: 18px;
-				font-weight: 500;
-				line-height: 20px; /* 111.111% */
-				letter-spacing: -0.09px;
 			}
 			&__preview-image {
 				width: 100%;
@@ -400,64 +346,6 @@
 			display: flex;
 			flex-direction: column;
 			gap: 24px;
-			&__table {
-				display: flex;
-				flex-direction: column;
-				gap: 8px;
-				.ant-table {
-					background: transparent;
-					border: 1px solid var(--l1-border);
-
-					.ant-table-thead {
-						> tr > th {
-							&::before {
-								display: none;
-							}
-							background: transparent;
-							border: none;
-							color: var(--l2-foreground);
-							font-size: 12px;
-							font-weight: 600;
-							line-height: 18px; /* 150% */
-							letter-spacing: 0.6px;
-							text-transform: uppercase;
-						}
-					}
-
-					.ant-table-tbody {
-						> tr {
-							&:nth-child(odd),
-							&:hover > td {
-								background: color-mix(
-									in srgb,
-									var(--l1-foreground) 1%,
-									transparent
-								) !important;
-							}
-
-							> td {
-								&:first-child {
-									font-weight: 500;
-								}
-								border: none;
-								color: var(--l2-foreground);
-								font-size: 14px;
-								font-weight: 400;
-								line-height: 20px; /* 142.857% */
-								letter-spacing: -0.07px;
-							}
-						}
-					}
-				}
-			}
-			&__table-heading {
-				color: var(--muted-foreground);
-				font-size: 11px;
-				font-weight: 500;
-				line-height: 18px; /* 163.636% */
-				letter-spacing: 0.88px;
-				text-transform: uppercase;
-			}
 		}
 	}
 }

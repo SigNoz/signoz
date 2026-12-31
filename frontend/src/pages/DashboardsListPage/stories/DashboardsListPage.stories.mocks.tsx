@@ -15,6 +15,7 @@ import {
 	DashboardtypesListSortDTO,
 	type GetDashboardV2200,
 } from 'api/generated/services/sigNoz.schemas';
+import { parseReflectedClauses } from 'components/ListFilter/dsl/filterQuery';
 import ROUTES from 'constants/routes';
 import {
 	buildDashboardDeletePermission,
@@ -30,9 +31,9 @@ import {
 	waitFor,
 	within,
 } from 'storybook/test';
-import { LicensePlatform } from 'types/api/licensesV3/getActive';
 
 import { grantsAll } from '@/storybook/access/access';
+import { UserListPermission } from 'lib/authz/hooks/useAuthZ/permissions/user.permissions';
 import {
 	choiceControl,
 	countControl,
@@ -40,7 +41,6 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
-import { appShellMocks } from '@/storybook/globals/appShellMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
@@ -55,6 +55,7 @@ import {
 	dashboardsListResponse,
 	PIN_WRITES,
 	recentDashboardIds,
+	ROW_IMAGES,
 	ROW_MARKERS,
 	savedView,
 	seedPinnedDashboards,
@@ -63,6 +64,7 @@ import {
 	TOOLTIP_TAGS,
 	WRITE_STATES,
 	type PinWrite,
+	type RowImages,
 	type RowMarker,
 	type TemplateRequest,
 	type WriteState,
@@ -258,6 +260,13 @@ export const dashboardsListMocks = defineStoryMocks({
 			options: ROW_MARKERS,
 			value: [...ROW_MARKERS],
 		}),
+		images: choiceControl<RowImages>('Row images', {
+			group: LIST,
+			description:
+				'What each row shows beside its name: a bundled icon, or a bundled logo, which dashboard JSON can reference but the icon picker does not offer.',
+			options: ROW_IMAGES,
+			value: 'icons',
+		}),
 		columns: multiChoiceControl<DetailColumn>('Detail columns', {
 			group: LIST,
 			description: 'The optional fields on each row’s second line.',
@@ -355,6 +364,7 @@ export const dashboardsListMocks = defineStoryMocks({
 					limit: Number(req.url.searchParams.get('limit') ?? 20),
 					markers: values.markers,
 					query: req.url.searchParams.get('query') ?? '',
+					images: values.images,
 				}),
 			),
 		),
@@ -365,8 +375,8 @@ export const dashboardsListMocks = defineStoryMocks({
 		),
 
 		rest.get(
-			'http://localhost/api/v2/users',
-			response.json(() => orgUsersResponse()),
+			'http://localhost/api/v3/users',
+			response.json((req) => orgUsersResponse(req.url.searchParams)),
 		),
 
 		// The writes the rows and the rail offer. Pinning is the one the page can
@@ -547,6 +557,10 @@ const PAGE_SIZE = 20;
 export const canList = (args: DashboardsListArgs): boolean =>
 	grantsAll(args, ...LIST_CHECKS);
 
+/** Created-by lists and searches the org's users only with `list:user`. */
+export const canSearchCreators = (args: DashboardsListArgs): boolean =>
+	grantsAll(args, UserListPermission);
+
 /** `AuthZButton` leaves New dashboard enabled when the check itself fails. */
 export const canCreate = (args: DashboardsListArgs): boolean =>
 	args.authzState === 'error' || grantsAll(args, DashboardCreatePermission);
@@ -594,6 +608,7 @@ export const listedDashboards = (
 			new URL(listRoute(args.view), 'http://localhost').searchParams.get(
 				'query',
 			) ?? '',
+		images: args.images,
 	}).data.dashboards;
 
 	return view?.clientFilter
@@ -604,16 +619,19 @@ export const listedDashboards = (
 		: rows;
 };
 
+/** The view's own filter picks creators, so the Created-by chip opens with a tag. */
+export const showsCreatedByTag = (args: DashboardsListArgs): boolean =>
+	parseReflectedClauses(
+		new URL(listRoute(args.view), 'http://localhost').searchParams.get('query') ??
+			'',
+	).createdBy.length > 0;
+
 export const showsWorkspaceEmpty = (args: DashboardsListArgs): boolean =>
 	args.view === DEFAULT_DASHBOARD_VIEW &&
 	args.dataState === 'loaded' &&
 	!args.invalidQuery &&
 	canList(args) &&
 	args.dashboards === 0;
-
-export const isCloudTenant = (args: DashboardsListArgs): boolean =>
-	appShellMocks.config?.(appShellMocks.read(args)).appContext?.activeLicense
-		?.platform === LicensePlatform.CLOUD;
 
 /** Opens the actions menu of the row at `index`. */
 export const openRowActions = async (
@@ -719,7 +737,7 @@ export const requestTemplate = async (
 	);
 	await userEvent.click(await screen.findByText('From a template'));
 	await userEvent.type(
-		await screen.findByTestId('request-dashboard-name'),
+		await screen.findByTestId('request-dashboard-name-field'),
 		'Redis overview',
 	);
 	await userEvent.click(await screen.findByTestId('request-dashboard-submit'));

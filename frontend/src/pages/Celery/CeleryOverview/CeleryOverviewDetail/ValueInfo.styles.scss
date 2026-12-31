@@ -21,7 +21,6 @@
 
 		.metric-value {
 			font-size: 24px;
-			font-weight: 400;
 
 			&.red {
 				color: var(--bg-cherry-400);
@@ -39,11 +38,6 @@
 		.metric-unit {
 			color: var(--muted-foreground);
 			font-size: 14px;
-		}
-
-		.metric-reference {
-			color: var(--muted-foreground);
-			font-size: 12px;
 		}
 
 		.trace-button {

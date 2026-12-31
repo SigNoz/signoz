@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import {
+	type DashboardtypesDistributionAxesDTO,
 	type DashboardtypesGeoMapChartAppearanceDTO,
 	DashboardtypesGeoMapLayerDTO,
 	type DashboardtypesGeoMapLocationDTO,
@@ -26,11 +27,13 @@ import { fitBubbleRadius } from 'pages/DashboardPage/DashboardContainer/Panels/k
 import type { SeededPluginSpec } from 'pages/DashboardPage/DashboardContainer/Panels/utils/buildPluginSpec';
 
 import type { SectionEditorContext } from './sectionContext';
+import AppearanceSection from './sections/AppearanceSection/AppearanceSection';
 import AxesSection from './sections/AxesSection/AxesSection';
 import BucketsSection from './sections/BucketsSection/BucketsSection';
 import ChartAppearanceSection from './sections/ChartAppearanceSection/ChartAppearanceSection';
 import ContextLinksSection from './sections/ContextLinksSection/ContextLinksSection';
 import DimensionsSection from './sections/DimensionsSection/DimensionsSection';
+import DistributionAxesSection from './sections/DistributionAxesSection/DistributionAxesSection';
 import FormattingSection from './sections/FormattingSection/FormattingSection';
 import LegendSection from './sections/LegendSection/LegendSection';
 import LocationSection from './sections/LocationSection/LocationSection';
@@ -104,6 +107,13 @@ export const SECTION_REGISTRY: {
 			getPluginSlice<DashboardtypesScatterPlotAxesDTO>(spec, 'axes'),
 		update: (spec, axes): PanelSpec => updatePluginSlice(spec, 'axes', axes),
 	},
+	// Same `axes` key again, in Distribution's bucket-range/count-scale shape.
+	[SectionKind.DistributionAxes]: {
+		Component: DistributionAxesSection,
+		get: (spec): DashboardtypesDistributionAxesDTO | undefined =>
+			getPluginSlice<DashboardtypesDistributionAxesDTO>(spec, 'axes'),
+		update: (spec, axes): PanelSpec => updatePluginSlice(spec, 'axes', axes),
+	},
 	[SectionKind.Dimensions]: {
 		Component: DimensionsSection,
 		get: (spec): DashboardtypesScatterPlotDimensionsDTO | undefined =>
@@ -150,6 +160,13 @@ export const SECTION_REGISTRY: {
 			getPluginSlice<PanelChartAppearanceSlice>(spec, 'chartAppearance'),
 		update: (spec, chartAppearance): PanelSpec =>
 			updatePluginSlice(spec, 'chartAppearance', chartAppearance),
+	},
+	[SectionKind.Appearance]: {
+		Component: AppearanceSection,
+		get: (spec): SectionSpecMap[SectionKind.Appearance] | undefined =>
+			getPluginSlice<SectionSpecMap[SectionKind.Appearance]>(spec, 'appearance'),
+		update: (spec, appearance): PanelSpec =>
+			updatePluginSlice(spec, 'appearance', appearance),
 	},
 	[SectionKind.Visualization]: {
 		Component: VisualizationSection,

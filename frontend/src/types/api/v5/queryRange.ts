@@ -1,6 +1,11 @@
 // ===================== Base Types =====================
 
-import { Querybuildertypesv5BucketOptionsDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	MetrictypesComparisonSpaceAggregationParamDTO,
+	Querybuildertypesv5AggregateOverDTO,
+	Querybuildertypesv5BucketOptionsDTO,
+	Querybuildertypesv5LabelDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import { ReduceOperators } from 'types/common/queryBuilder';
 
 import { Warning } from '..';
@@ -13,6 +18,7 @@ export type RequestType =
 	| 'trace'
 	| 'raw'
 	| 'distribution'
+	| 'heatmap'
 	| '';
 
 export type QueryType =
@@ -35,14 +41,6 @@ export type OrderDirection = 'asc' | 'desc';
 export type JoinType = 'inner' | 'left' | 'right' | 'full' | 'cross';
 
 export type SignalType = 'traces' | 'logs' | 'metrics';
-
-export type DataType = 'string' | 'number' | 'boolean' | 'array';
-
-export type FieldType =
-	| 'resource'
-	| 'attribute'
-	| 'instrumentation_library'
-	| 'span';
 
 export type FieldContext =
 	| 'metric'
@@ -89,14 +87,6 @@ export type FunctionName =
 	| 'anomaly';
 
 export type Temporality = 'cumulative' | 'delta' | '';
-
-export type MetricType =
-	| 'gauge'
-	| 'sum'
-	| 'histogram'
-	| 'summary'
-	| 'exponential_histogram'
-	| '';
 
 export type TimeAggregation =
 	| 'latest'
@@ -201,6 +191,7 @@ export interface MetricAggregation {
 	timeAggregation: TimeAggregation;
 	spaceAggregation: SpaceAggregation;
 	reduceTo?: ReduceOperators;
+	comparisonSpaceAggregationParam?: MetrictypesComparisonSpaceAggregationParamDTO;
 }
 
 export interface SecondaryAggregation {
@@ -239,10 +230,18 @@ export interface BaseBuilderQuery {
 export interface TraceBuilderQuery extends BaseBuilderQuery {
 	signal: 'traces';
 	aggregations?: TraceAggregation[];
+	/** AI builder queries only, on scalar and time series requests. */
+	aggregateOver?: Querybuildertypesv5AggregateOverDTO;
 }
 
 export interface LogBuilderQuery extends BaseBuilderQuery {
 	signal: 'logs';
+	aggregations?: LogAggregation[];
+}
+
+export interface AuditBuilderQuery extends BaseBuilderQuery {
+	signal: 'logs';
+	source: 'audit';
 	aggregations?: LogAggregation[];
 }
 
@@ -260,6 +259,7 @@ export interface MeterBuilderQuery extends BaseBuilderQuery {
 export type BuilderQuery =
 	| TraceBuilderQuery
 	| LogBuilderQuery
+	| AuditBuilderQuery
 	| MetricBuilderQuery
 	| MeterBuilderQuery;
 
@@ -349,11 +349,6 @@ export interface ExecStats {
 	stepIntervals: Record<string, number>;
 }
 
-export interface Label {
-	key: TelemetryFieldKey;
-	value: any;
-}
-
 export interface Bucket {
 	step: number;
 }
@@ -367,7 +362,7 @@ export interface TimeSeriesValue {
 }
 
 export interface TimeSeries {
-	labels?: Label[];
+	labels?: Querybuildertypesv5LabelDTO[];
 	values: TimeSeriesValue[];
 }
 

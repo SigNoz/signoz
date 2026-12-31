@@ -1,6 +1,7 @@
 package alertmanagertypes
 
 import (
+	"context"
 	"maps"
 	"net/textproto"
 	"slices"
@@ -46,6 +47,10 @@ func (c ChannelEmailConfig) Validate() error {
 		}
 	}
 
+	return nil
+}
+
+func (c ChannelEmailConfig) ErrIfEgressInvalid(context.Context, func(context.Context, string) error) error {
 	return nil
 }
 

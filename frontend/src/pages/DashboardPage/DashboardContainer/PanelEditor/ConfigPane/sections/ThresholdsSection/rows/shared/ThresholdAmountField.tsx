@@ -27,7 +27,7 @@ interface ThresholdAmountFieldProps {
 	scopeLabel: string;
 	/** Shown when a unit is picked but there is no `scopeUnit` to convert into. */
 	unscopedHint?: string;
-	onUnitChange: (unit: string) => void;
+	onUnitChange: (unit: string | undefined) => void;
 }
 
 /** The unit picker is scoped to `scopeUnit`'s category (V1 parity). */
@@ -51,7 +51,16 @@ function ThresholdAmountField({
 
 	return (
 		<div className={styles.field}>
-			<Typography.Text className={styles.fieldLabel}>{label}</Typography.Text>
+			<Typography
+				variant="paragraph"
+				size="base"
+				weight="regular"
+				color="secondary"
+				as="span"
+				textOverflow="wrap"
+			>
+				{label}
+			</Typography>
 			<div className={styles.amountRow}>
 				<Input
 					data-testid={`${testIdPrefix}-value-${index}`}
@@ -65,7 +74,6 @@ function ThresholdAmountField({
 					}}
 				/>
 				<YAxisUnitSelector
-					containerClassName={styles.unitSelector}
 					data-testid={`${testIdPrefix}-unit-${index}`}
 					placeholder="Unit"
 					source={YAxisSource.DASHBOARDS}
@@ -80,19 +88,31 @@ function ThresholdAmountField({
 					data-testid={`${testIdPrefix}-unit-invalid-${index}`}
 				>
 					<TriangleAlert size={13} className={styles.invalidUnitIcon} />
-					<Typography.Text className={styles.invalidUnitText}>
+					<Typography
+						variant="paragraph"
+						size="small"
+						weight="regular"
+						color="inherit"
+						as="span"
+						textOverflow="wrap"
+					>
 						{getUniversalNameFromMetricUnit(unit)} can&apos;t be compared with the{' '}
 						{scopeLabel} ({getUniversalNameFromMetricUnit(scopeUnit)}).
-					</Typography.Text>
+					</Typography>
 				</div>
 			)}
 			{unit && !scopeUnit && unscopedHint && (
-				<Typography.Text
-					className={styles.help}
-					data-testid={`${testIdPrefix}-unit-unscoped-${index}`}
+				<Typography
+					variant="paragraph"
+					size="base"
+					weight="regular"
+					color="secondary"
+					as="span"
+					textOverflow="wrap"
+					testId={`${testIdPrefix}-unit-unscoped-${index}`}
 				>
 					{unscopedHint}
-				</Typography.Text>
+				</Typography>
 			)}
 		</div>
 	);

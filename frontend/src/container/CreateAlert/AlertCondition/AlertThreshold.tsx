@@ -70,35 +70,6 @@ function AlertThreshold({
 
 	const { addThreshold, removeThreshold, updateThreshold } = useThresholdList();
 
-	const onTooltipOpenChange = (open: boolean): void => {
-		// Stop propagation of click events on tooltip text to dropdown
-		if (open) {
-			setTimeout(() => {
-				const tooltipElement = document.querySelector(
-					'.copyable-tooltip .ant-tooltip-inner',
-				);
-				if (tooltipElement) {
-					tooltipElement.addEventListener(
-						'click',
-						(e) => {
-							e.stopPropagation();
-							e.preventDefault();
-						},
-						true,
-					);
-					tooltipElement.addEventListener(
-						'mousedown',
-						(e) => {
-							e.stopPropagation();
-							e.preventDefault();
-						},
-						true,
-					);
-				}
-			}, 0);
-		}
-	};
-
 	const normalizedOperator =
 		normalizeOperator(thresholdState.operator) ?? AlertThresholdOperator.IS_ABOVE;
 
@@ -124,7 +95,6 @@ function AlertThreshold({
 					mouseEnterDelay={0.2}
 					trigger={['hover', 'click']}
 					destroyTooltipOnHide={false}
-					onOpenChange={onTooltipOpenChange}
 				>
 					<span style={{ display: 'block', width: '100%' }}>{option.label}</span>
 				</Tooltip>
@@ -190,9 +160,16 @@ function AlertThreshold({
 			{/* Main condition sentence */}
 			<div className="alert-condition-sentences">
 				<div className="alert-condition-sentence">
-					<Typography.Text className="sentence-text">
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="regular"
+						color="secondary"
+						as="p"
+						textOverflow="wrap"
+					>
 						Send a notification when
-					</Typography.Text>
+					</Typography>
 					<Select
 						value={thresholdState.selectedQuery}
 						onChange={handleSelectedQueryChange}
@@ -200,7 +177,16 @@ function AlertThreshold({
 						options={queryNames}
 						data-testid="alert-threshold-query-select"
 					/>
-					<Typography.Text className="sentence-text">is</Typography.Text>
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="regular"
+						color="secondary"
+						as="p"
+						textOverflow="wrap"
+					>
+						is
+					</Typography>
 					<Select
 						value={
 							(normalizeOperator(thresholdState.operator) ??
@@ -216,9 +202,16 @@ function AlertThreshold({
 						options={THRESHOLD_OPERATOR_OPTIONS}
 						data-testid="alert-threshold-operator-select"
 					/>
-					<Typography.Text className="sentence-text">
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="regular"
+						color="secondary"
+						as="p"
+						textOverflow="wrap"
+					>
 						the threshold(s)
-					</Typography.Text>
+					</Typography>
 					<Select
 						value={
 							(normalizeMatchType(thresholdState.matchType) ??
@@ -234,9 +227,18 @@ function AlertThreshold({
 						options={matchTypeOptionsWithTooltips}
 						data-testid="alert-threshold-match-type-select"
 					/>
-					<Typography.Text className="sentence-text">
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="regular"
+						color="secondary"
+						as="div"
+						display="flex"
+						gap={4}
+						textOverflow="wrap"
+					>
 						during the <EvaluationSettings />
-					</Typography.Text>
+					</Typography>
 				</div>
 			</div>
 

@@ -1,3 +1,6 @@
+import { deserialize } from 'lib/compositeQuery/serializer';
+import { COPIED_EXPLORER_URLS } from 'tests/explorer-urls';
+
 import { resolveContextLinkUrl } from '../resolveContextLinkUrl';
 
 describe('resolveContextLinkUrl', () => {
@@ -54,4 +57,15 @@ describe('resolveContextLinkUrl', () => {
 			),
 		).toBe('https://x.com/d?ts=1720512000000');
 	});
+
+	it.each(COPIED_EXPLORER_URLS)(
+		'keeps $filter of an explorer URL written by $writer',
+		({ url, query }) => {
+			const resolved = resolveContextLinkUrl(`${url}&env={{service_name}}`, vars);
+			const params = new URLSearchParams(resolved.slice(resolved.indexOf('?')));
+
+			expect(deserialize(params)).toStrictEqual(query);
+			expect(params.get('env')).toBe('frontend');
+		},
+	);
 });

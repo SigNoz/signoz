@@ -131,3 +131,29 @@ func TestBuild_SpanList_TraceFilter_Variables(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotContains(t, stmt.Query, "__trace_scope")
 }
+
+// A span list runs through the traces builder, which guards search() with the scan budget; a trace
+// aggregation builds its own statement, so it rejects search().
+func TestBuild_Search(t *testing.T) {
+	t.Run("SpanList_Guarded", func(t *testing.T) {
+		stmt, err := newTestBuilder(t).Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeRaw,
+			qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+				Signal: telemetrytypes.SignalTraces,
+				Filter: &qbtypes.Filter{Expression: "search('worldpay') AND trace.output_tokens > 1000"},
+				Limit:  10,
+			}, nil)
+		require.NoError(t, err)
+		assert.NotNil(t, stmt.CostGuard)
+	})
+
+	t.Run("Aggregation_Rejected", func(t *testing.T) {
+		_, err := newTestBuilder(t).Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeScalar,
+			qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+				Signal:       telemetrytypes.SignalTraces,
+				Aggregations: []qbtypes.TraceAggregation{{Expression: "avg(trace.output_tokens)"}},
+				Filter:       &qbtypes.Filter{Expression: "search('worldpay')"},
+			}, nil)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "function `search` is not supported in trace-scoped queries")
+	})
+}

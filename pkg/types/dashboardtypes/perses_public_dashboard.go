@@ -146,13 +146,14 @@ func redactLeafQuery(spec any) any {
 	case qb.ClickHouseQuery:
 		return qb.ClickHouseQuery{Name: s.Name, Legend: s.Legend}
 	case qb.QueryBuilderFormula:
-		return qb.QueryBuilderFormula{Name: s.Name, Expression: s.Expression, Legend: s.Legend}
+		return qb.QueryBuilderFormula{Name: s.Name, Expression: s.Expression, Order: s.Order, Legend: s.Legend}
 	case qb.QueryBuilderTraceOperator:
 		return qb.QueryBuilderTraceOperator{
 			Name:         s.Name,
 			Expression:   s.Expression,
 			Aggregations: s.Aggregations,
 			GroupBy:      s.GroupBy,
+			Order:        s.Order,
 			Legend:       s.Legend,
 		}
 	}
@@ -161,12 +162,14 @@ func redactLeafQuery(spec any) any {
 
 func redactBuilderQuery[T any](q qb.QueryBuilderQuery[T]) qb.QueryBuilderQuery[T] {
 	return qb.QueryBuilderQuery[T]{
-		Name:         q.Name,
-		Signal:       q.Signal,
-		Source:       q.Source,
-		Aggregations: q.Aggregations,
-		GroupBy:      q.GroupBy,
-		Legend:       q.Legend,
+		Name:          q.Name,
+		AggregateOver: q.AggregateOver,
+		Signal:        q.Signal,
+		Source:        q.Source,
+		Aggregations:  q.Aggregations,
+		GroupBy:       q.GroupBy,
+		Order:         q.Order,
+		Legend:        q.Legend,
 	}
 }
 

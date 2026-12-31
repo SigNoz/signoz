@@ -31,6 +31,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/identn/tokenizeridentn"
 	"github.com/SigNoz/signoz/pkg/meterreporter"
 	"github.com/SigNoz/signoz/pkg/meterreporter/noopmeterreporter"
+	"github.com/SigNoz/signoz/pkg/modules/authclient"
 	"github.com/SigNoz/signoz/pkg/modules/authdomain/implauthdomain"
 	"github.com/SigNoz/signoz/pkg/modules/organization"
 	"github.com/SigNoz/signoz/pkg/modules/organization/implorganization"
@@ -126,6 +127,7 @@ func NewSQLMigrationProviderFactories(
 	providerSettings factory.ProviderSettings,
 	dashboardStore dashboardtypes.Store,
 	tagModule tag.Module,
+	authClientConfig authclient.Config,
 ) factory.NamedMap[factory.ProviderFactory[sqlmigration.SQLMigration, sqlmigration.Config]] {
 	return factory.MustNewNamedMap(
 		sqlmigration.NewAddDataMigrationsFactory(),
@@ -276,6 +278,18 @@ func NewSQLMigrationProviderFactories(
 		sqlmigration.NewAddLLMPricingRuleTuplesFactory(sqlstore),
 		sqlmigration.NewRemoveUnsupportedQuickFiltersFactory(),
 		sqlmigration.NewMigrateRelatedLinksTemplateFactory(),
+		sqlmigration.NewAddOrganizationTuplesFactory(sqlstore),
+		sqlmigration.NewAddOrgPreferenceTuplesFactory(sqlstore),
+		sqlmigration.NewMigrateMSTeamsDefaultTemplatesFactory(),
+		sqlmigration.NewAddAuditQuickFiltersFactory(),
+		sqlmigration.NewAddAuthClientFactory(sqlstore, sqlschema),
+		sqlmigration.NewAddAuthClientTuplesFactory(sqlstore),
+		sqlmigration.NewAddLogPipelineTuplesFactory(sqlstore),
+		sqlmigration.NewMigrateLogPipelineTuplesFactory(sqlstore),
+		sqlmigration.NewAddLogPipelineFactory(sqlstore, sqlschema),
+		sqlmigration.NewAddAuthClientIDToAuthTokenFactory(sqlstore, sqlschema),
+		sqlmigration.NewAddMCPAuthClientFactory(authClientConfig.Domain),
+		sqlmigration.NewAddAuditMeterFieldTuplesFactory(sqlstore),
 	)
 }
 
@@ -340,7 +354,7 @@ func NewQuerierProviderFactories(telemetryStore telemetrystore.TelemetryStore, p
 	)
 }
 
-func NewAPIServerProviderFactories(orgGetter organization.Getter, authz authz.AuthZ, modules Modules, handlers Handlers, globalConfig global.Config, gatewayService gateway.Gateway, identNResolver identn.IdentNResolver, sharder sharder.Sharder, auditor auditor.Auditor, web web.Web, alertmanagerService alertmanager.Alertmanager, rulerService ruler.Ruler) factory.NamedMap[factory.ProviderFactory[apiserver.APIServer, apiserver.Config]] {
+func NewAPIServerProviderFactories(orgGetter organization.Getter, authz authz.AuthZ, modules Modules, handlers Handlers, globalConfig global.Config, gatewayService gateway.Gateway, identNResolver identn.IdentNResolver, sharder sharder.Sharder, auditor auditor.Auditor, web web.Web, alertmanagerService alertmanager.Alertmanager, rulerService ruler.Ruler, flagger flagger.Flagger) factory.NamedMap[factory.ProviderFactory[apiserver.APIServer, apiserver.Config]] {
 	return factory.MustNewNamedMap(
 		signozapiserver.NewFactory(
 			orgGetter,
@@ -350,9 +364,11 @@ func NewAPIServerProviderFactories(orgGetter organization.Getter, authz authz.Au
 			implsession.NewHandler(modules.Session, globalConfig),
 			implauthdomain.NewHandler(modules.AuthDomain),
 			modules.AuthDomain,
+			handlers.AuthClientHandler,
 			implpreference.NewHandler(modules.Preference),
 			handlers.Global,
 			implpromote.NewHandler(modules.Promote),
+			flagger,
 			handlers.FlaggerHandler,
 			modules.Dashboard,
 			handlers.Dashboard,
@@ -385,6 +401,7 @@ func NewAPIServerProviderFactories(orgGetter organization.Getter, authz authz.Au
 			rulerService,
 			handlers.StatsHandler,
 			handlers.SavedView,
+			handlers.LogPipeline,
 			globalConfig,
 			identNResolver,
 			sharder,

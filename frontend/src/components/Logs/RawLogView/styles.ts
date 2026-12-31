@@ -1,6 +1,5 @@
-import { blue } from '@ant-design/colors';
 import { Color } from '@signozhq/design-tokens';
-import { Col, Row, Space } from 'antd';
+import Row from 'periscope/components/Row/Row';
 import { FontSize } from 'container/OptionsMenu/types';
 import { Info } from '@signozhq/icons';
 import styled from 'styled-components';
@@ -71,16 +70,10 @@ export const InfoIconWrapper = styled(Info)`
 	height: auto;
 `;
 
-export const ExpandIconWrapper = styled(Col)`
-	color: ${blue[6]};
-	padding: 0.25rem 0.375rem;
-	cursor: pointer;
-`;
-
 export const RawLogContent = styled.div<RawLogContentProps>`
 	margin-bottom: 0;
 	font-family: 'SF Mono', monospace;
-	font-family: 'Geist Mono';
+	font-family: var(--code-base-400-font-family);
 	letter-spacing: -0.07px;
 	padding: 4px;
 	text-align: left;
@@ -109,12 +102,4 @@ export const RawLogContent = styled.div<RawLogContentProps>`
 
 	cursor: ${({ $isActiveLog, $isReadOnly }): string =>
 		$isActiveLog || $isReadOnly ? 'initial' : 'pointer'};
-`;
-
-export const ActionButtonsWrapper = styled(Space)`
-	position: absolute;
-	transform: translate(-50%, -50%);
-	top: 50%;
-	right: 0;
-	cursor: pointer;
 `;

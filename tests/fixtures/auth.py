@@ -1,9 +1,10 @@
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Generator
 from http import HTTPStatus
 
 import pytest
 import requests
+from sqlalchemy import sql
 from wiremock.client import Mappings
 from wiremock.constants import Config
 from wiremock.resources.mappings import (
@@ -33,6 +34,7 @@ USER_VIEWER_EMAIL = "viewer@integration.test"
 USER_VIEWER_PASSWORD = "password123Z$"
 
 USERS_BASE = "/api/v2/users"
+USERS_V3_BASE = "/api/v3/users"
 USER_ROLES_BASE = "/api/v2/user_roles"
 
 
@@ -202,7 +204,7 @@ def license_applier(
 
         access_token = token_getter(signoz, base_path)(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
 
-        # 201 = applied, 409 = already applied. Retry transient failures —
+        # 202 = applied, 409 = already applied. Retry transient failures —
         # the BE occasionally 5xxs right after startup before the license
         # sync goroutine is ready.
         license_url = signoz.self.host_configs["8080"].get(f"{base_path}/api/v4/licenses")
@@ -214,7 +216,7 @@ def license_applier(
                 headers=auth_header,
                 timeout=5,
             )
-            if resp.status_code in (HTTPStatus.CREATED, HTTPStatus.CONFLICT):
+            if resp.status_code in (HTTPStatus.ACCEPTED, HTTPStatus.CONFLICT):
                 break
             if attempt == 9:
                 resp.raise_for_status()
@@ -316,7 +318,7 @@ def add_license(
     if response.status_code == HTTPStatus.CONFLICT:
         return
 
-    assert response.status_code == HTTPStatus.CREATED
+    assert response.status_code == HTTPStatus.ACCEPTED
 
     response = requests.post(
         url=signoz.zeus.host_configs["8080"].get("/__admin/requests/count"),
@@ -370,16 +372,16 @@ def create_active_user(
 
 
 def find_user_by_email(signoz: types.SigNoz, token: str, email: str) -> dict:
-    """Find a user by email from the user list. Raises AssertionError if not found."""
     response = requests.get(
-        signoz.self.host_configs["8080"].get(USERS_BASE),
+        signoz.self.host_configs["8080"].get(USERS_V3_BASE),
+        params={"query": f"email = '{email}'", "limit": 1},
         headers={"Authorization": f"Bearer {token}"},
         timeout=5,
     )
     assert response.status_code == HTTPStatus.OK, response.text
-    user = next((u for u in response.json()["data"] if u["email"] == email), None)
-    assert user is not None, f"User with email '{email}' not found"
-    return user
+    users = response.json()["data"]["users"]
+    assert users, f"User with email '{email}' not found"
+    return users[0]
 
 
 def find_user_with_roles_by_email(signoz: types.SigNoz, token: str, email: str) -> dict:
@@ -442,3 +444,53 @@ def change_user_role(
         timeout=5,
     )
     assert response.status_code == HTTPStatus.CREATED, response.text
+
+
+@pytest.fixture(name="create_user", scope="function")
+def create_user(
+    signoz: types.SigNoz,
+    get_token: Callable[[str, str], str],
+) -> Generator[Callable[..., str]]:
+    admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    created_ids: list[str] = []
+
+    def _create(
+        email: str,
+        role: str,
+        name: str = "",
+        password: str | None = None,
+    ) -> str:
+        if password is not None:
+            user_id = create_active_user(signoz, admin_token, email=email, role=role, password=password, name=name)
+        else:
+            response = requests.post(
+                signoz.self.host_configs["8080"].get(USERS_BASE),
+                json={
+                    "email": email,
+                    "displayName": name,
+                    "userRoles": [{"id": find_role_by_name(signoz, admin_token, role)}],
+                },
+                headers=headers,
+                timeout=5,
+            )
+            assert response.status_code == HTTPStatus.CREATED, response.text
+            user_id = response.json()["data"]["id"]
+
+        created_ids.append(user_id)
+        return user_id
+
+    yield _create
+
+    for user_id in created_ids:
+        requests.delete(
+            signoz.self.host_configs["8080"].get(f"{USERS_BASE}/{user_id}"),
+            headers=headers,
+            timeout=5,
+        )
+
+    if created_ids:
+        with signoz.sqlstore.conn.connect() as conn:
+            for user_id in created_ids:
+                conn.execute(sql.text("DELETE FROM users WHERE id = :id"), {"id": user_id})
+            conn.commit()

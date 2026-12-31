@@ -1,5 +1,10 @@
-import userEvent from '@testing-library/user-event';
-import { screen, waitFor } from 'tests/test-utils';
+import {
+	screen,
+	userEvent,
+	waitFor,
+	within,
+	NO_DELAY_USER_EVENT,
+} from 'tests/test-utils';
 
 import { renderTriggeredAlerts } from './_helpers';
 
@@ -14,7 +19,7 @@ describe('TriggeredAlerts — group by', () => {
 	});
 
 	it('groups by service when "service" is selected', async () => {
-		const user = userEvent.setup({ delay: null });
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderTriggeredAlerts();
 
 		await waitFor(() =>
@@ -23,8 +28,10 @@ describe('TriggeredAlerts — group by', () => {
 
 		await user.click(screen.getByTestId('triggered-alerts-groupby-combobox'));
 
-		const serviceOption = await screen.findByText('service');
-		await user.click(serviceOption);
+		await user.type(
+			await screen.findByTestId('triggered-alerts-groupby-combobox-search'),
+			'service{Enter}',
+		);
 		await user.keyboard('{Escape}');
 
 		await waitFor(() => expect(screen.getByText('Group')).toBeInTheDocument());
@@ -37,7 +44,7 @@ describe('TriggeredAlerts — group by', () => {
 	});
 
 	it('expands and collapses a group row to reveal nested alerts', async () => {
-		const user = userEvent.setup({ delay: null });
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderTriggeredAlerts();
 
 		await waitFor(() =>
@@ -45,8 +52,10 @@ describe('TriggeredAlerts — group by', () => {
 		);
 
 		await user.click(screen.getByTestId('triggered-alerts-groupby-combobox'));
-		const serviceOption = await screen.findByText('service');
-		await user.click(serviceOption);
+		await user.type(
+			await screen.findByTestId('triggered-alerts-groupby-combobox-search'),
+			'service{Enter}',
+		);
 		await user.keyboard('{Escape}');
 
 		await waitFor(() =>
@@ -61,22 +70,18 @@ describe('TriggeredAlerts — group by', () => {
 		// against design changes that add other buttons to the row.
 		const expandToggles = screen.getAllByTestId('group-expand-toggle');
 		expect(expandToggles.length).toBeGreaterThan(0);
-		const frontendGroupBadge = screen.getByText('service:frontend');
-		const frontendRow = frontendGroupBadge.closest('tr');
-		expect(frontendRow).not.toBeNull();
-		const frontendToggle = (frontendRow as HTMLElement).querySelector(
-			'[data-testid="group-expand-toggle"]',
-		) as HTMLElement | null;
-		expect(frontendToggle).not.toBeNull();
+		const frontendRow = screen.getByTestId('triggered-alerts-group-frontend');
+		expect(within(frontendRow).getByText('service:frontend')).toBeInTheDocument();
+		const frontendToggle = within(frontendRow).getByTestId('group-expand-toggle');
 
-		await user.click(frontendToggle as HTMLElement);
+		await user.click(frontendToggle);
 
 		await waitFor(() =>
 			expect(screen.getByText('High CPU Usage')).toBeInTheDocument(),
 		);
 		expect(screen.getByText('Disk Slow')).toBeInTheDocument();
 
-		await user.click(frontendToggle as HTMLElement);
+		await user.click(frontendToggle);
 
 		await waitFor(() =>
 			expect(screen.queryByText('High CPU Usage')).not.toBeInTheDocument(),

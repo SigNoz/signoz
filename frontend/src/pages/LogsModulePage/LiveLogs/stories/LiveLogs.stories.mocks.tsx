@@ -7,13 +7,17 @@ import setLocalStorage from 'api/browser/localstorage/set';
 import { FeatureKeys } from 'constants/features';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
+import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { FontSize, type LogViewMode } from 'container/OptionsMenu/types';
 import { rest } from 'msw';
 import { defaultFeatureFlags } from 'tests/fixtures/appContextMock';
 import type {
-	BaseBuilderQuery,
+	BuilderQuery,
 	QueryRangeRequestV5,
 } from 'types/api/v5/queryRange';
 
@@ -24,11 +28,12 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import { logsSavedViewsResponse } from '../../stories/__story_mockdata__/savedViews';
 import {
-	attributeValuesResponse,
 	dashboardsResponse,
+	infraMetricsResponse,
 	logFieldKeysResponse,
 	logFieldValuesResponse,
 	logHistogramResponse,
@@ -59,10 +64,7 @@ const liveRoute = (): string => {
 		[QueryParams.relativeTime]: RELATIVE_TIME,
 	});
 
-	params.set(
-		QueryParams.compositeQuery,
-		encodeURIComponent(JSON.stringify(liveLogsQuery())),
-	);
+	applySerializedParams(serialize(liveLogsQuery()), params);
 
 	return `${ROUTES.LOGS_EXPLORER}?${params.toString()}`;
 };
@@ -152,6 +154,13 @@ export const liveLogsMocks = defineStoryMocks({
 			response.json(async (req) => {
 				const body = (await req.json()) as QueryRangeRequestV5;
 				const timeWindow = { start: body.start, end: body.end };
+				const spec = body.compositeQuery?.queries?.[0]?.spec as
+					| BuilderQuery
+					| undefined;
+
+				if (spec?.signal === 'metrics') {
+					return infraMetricsResponse(body);
+				}
 
 				if (body.requestType === 'raw') {
 					return logRowsResponse(values.liveLogs, values.severities, body.end, {
@@ -159,9 +168,6 @@ export const liveLogsMocks = defineStoryMocks({
 					});
 				}
 
-				const spec = body.compositeQuery?.queries?.[0]?.spec as
-					| BaseBuilderQuery
-					| undefined;
 				const bySeverity = (spec?.groupBy ?? []).some(
 					(key) => key.name === 'severity_text',
 				);
@@ -189,16 +195,6 @@ export const liveLogsMocks = defineStoryMocks({
 			response.json((req) =>
 				logFieldValuesResponse(
 					req.url.searchParams.get('name') ?? '',
-					req.url.searchParams.get('searchText') ?? '',
-				),
-			),
-		),
-
-		rest.get(
-			'http://localhost/api/v3/autocomplete/attribute_values',
-			response.json((req) =>
-				attributeValuesResponse(
-					req.url.searchParams.get('attributeKey') ?? '',
 					req.url.searchParams.get('searchText') ?? '',
 				),
 			),
@@ -242,3 +238,5 @@ export const liveLogsMocks = defineStoryMocks({
 		);
 	},
 });
+
+export type LiveLogsArgs = PageStoryArgs<typeof liveLogsMocks>;

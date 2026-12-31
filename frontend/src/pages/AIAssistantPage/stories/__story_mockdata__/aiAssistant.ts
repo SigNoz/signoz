@@ -7,11 +7,12 @@ import type {
 	ApprovalSummaryDTO,
 	ChipsResponseDTO,
 	ClarificationSummaryDTO,
+	ContextTargetRefDTO,
 	MessageActionDTO,
-	MessageSummaryDTO,
-	ThreadDetailResponseDTO,
+	MessageSummaryV2DTO,
+	ThreadDetailResponseV2DTO,
 	ThreadListResponseDTO,
-} from 'api/ai-assistant/sigNozAIAssistantAPI.schemas';
+} from '@signozhq/noz-client';
 import {
 	ApplyFilterSignalDTO,
 	ApprovalActionTypeDTO,
@@ -22,12 +23,15 @@ import {
 	MessageActionKindDTO,
 	MessageContentTypeDTO,
 	MessageRoleDTO,
-} from 'api/ai-assistant/sigNozAIAssistantAPI.schemas';
+} from '@signozhq/noz-client';
+import { CONNECTOR_WRITE_ACTION_TYPE } from 'api/ai-assistant/connectors.types';
 import type {
 	Conversation,
 	ConversationStreamState,
 	MessageBlock,
 } from 'container/AIAssistant/types';
+
+import { FINAL_ANSWER, oneStepBlocks, SENT_CONTEXT } from './aiAssistantTurns';
 
 export const THREAD_ID = 'thread-checkout-latency';
 
@@ -36,12 +40,25 @@ export const NEW_THREAD_ID = 'thread-new';
 
 export const THREAD_TITLE = 'Checkout p99 regression after 14:00';
 
+/** The unsent message the draft plays leave in the composer. */
+export const DRAFT =
+	'Would a client-side limiter in front of payment.authorize';
+
+/** The dashboard the page pill names. Not one the picker offers, so picker plays never find it instead. */
+export const PAGE_DASHBOARD = {
+	kind: 'dashboard',
+	resourceId: 'dashboard-checkout-latency',
+	resourceName: 'Checkout latency',
+} satisfies ContextTargetRefDTO;
+
 /** What the open thread contains, one entry per turn the builder can add. */
 export const THREAD_PARTS = [
+	'contexts',
 	'prose',
 	'table',
 	'code',
 	'activity',
+	'one-step',
 	'actions',
 	'question',
 	'checkboxes',
@@ -52,15 +69,41 @@ export const THREAD_PARTS = [
 
 export type ThreadPart = (typeof THREAD_PARTS)[number];
 
+/** The blocks the agent renders as cards the user answers in place. */
+export const INTERACTIVE: ThreadPart[] = [
+	'question',
+	'checkboxes',
+	'confirm',
+	'suggested-action',
+];
+
+export const QUESTIONS: ThreadPart[] = ['question', 'checkboxes'];
+
+export const COMMITMENTS: ThreadPart[] = ['confirm', 'suggested-action'];
+
+/**
+ * Two short exchanges and nothing else, so the state the story is about sits in
+ * the first screen rather than under a scroll.
+ */
+export const BRIEF: ThreadPart[] = [];
+
 /** What the agent is doing when the thread opens. */
 export const AGENT_STATES = [
 	'idle',
+	'thinking',
 	'streaming',
+	'summarizing',
+	'summarizing-mid-reply',
 	'awaiting-approval',
 	'awaiting-clarification',
 ] as const;
 
 export type AgentState = (typeof AGENT_STATES)[number];
+
+/** What the pending approval asks for: `connector_write` runs a tool on an external connector. */
+export const APPROVAL_KINDS = ['modify', 'delete', 'connector_write'] as const;
+
+export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
 
 /**
  * Every interactive block reads `answeredBlocks[messageId]`, so a message holds
@@ -129,12 +172,12 @@ const proseFor = (parts: readonly ThreadPart[]): string =>
 // ---------------------------------------------------------------------------
 // Blocks
 //
-// `MessageSummaryDTO.blocks` is `unknown[]`, so the builders type against the
+// `MessageSummaryV2DTO.blocks` is `unknown[]`, so the builders type against the
 // union the renderer narrows to and cast once on the way into the payload.
 // ---------------------------------------------------------------------------
 
-const asBlocks = (blocks: MessageBlock[]): MessageSummaryDTO['blocks'] =>
-	blocks as unknown as MessageSummaryDTO['blocks'];
+const asBlocks = (blocks: MessageBlock[]): MessageSummaryV2DTO['blocks'] =>
+	blocks as unknown as MessageSummaryV2DTO['blocks'];
 
 const activityBlocks = (text: string): MessageBlock[] => [
 	{
@@ -172,6 +215,16 @@ const activityBlocks = (text: string): MessageBlock[] => [
 		},
 		result:
 			'187 of 200 matching lines read: upstream rate limit hit for tenant=acme quota=payment.authorize window=60s retry_after=1.5s remaining=0 endpoint=payment.svc.cluster.local:8080 request_id=01J9Z4Q0R7X2N8M4K6H1F3D5B7',
+		success: true,
+	},
+	{
+		type: 'tool_call',
+		toolCallId: 'call-datadog-dashboards',
+		toolName: 'mcp__datadog__list_dashboards',
+		displayText: 'Datadog Prod · list_dashboards',
+		iconKey: 'datadog',
+		toolInput: { query: 'checkout' },
+		result: { dashboards: ['Checkout overview', 'Payments upstream'] },
 		success: true,
 	},
 	{ type: 'text', content: text },
@@ -305,13 +358,18 @@ const ACTION_BLOCK = fence('action', {
 // Messages
 // ---------------------------------------------------------------------------
 
-type Turn = Omit<MessageSummaryDTO, 'createdAt' | 'updatedAt'>;
+type Turn = Omit<MessageSummaryV2DTO, 'createdAt' | 'updatedAt'>;
 
-const user = (id: string, content: string): Turn => ({
+const user = (
+	id: string,
+	content: string,
+	extra: Partial<Turn> = {},
+): Turn => ({
 	messageId: id,
 	role: MessageRoleDTO.user,
 	contentType: MessageContentTypeDTO.markdown,
 	content,
+	...extra,
 });
 
 const assistant = (
@@ -333,6 +391,7 @@ const turnsFor = (parts: readonly ThreadPart[]): Turn[] => {
 		user(
 			'message-opening',
 			'Why did checkout get slower after 14:00? Deploys look clean.',
+			{ context: parts.includes('contexts') ? SENT_CONTEXT : undefined },
 		),
 		assistant(MESSAGE_IDS.analysis, prose, {
 			blocks: parts.includes('activity')
@@ -378,22 +437,19 @@ const turnsFor = (parts: readonly ThreadPart[]): Turn[] => {
 
 	turns.push(
 		user('message-upstream-ask', 'Which upstream is rate-limiting us?'),
-		assistant(
-			MESSAGE_IDS.final,
-			'`payment.svc.cluster.local:8080`. It answered `429` on 12% of calls between 14:00 and 15:00, and none in the hour before. The quota is 600 requests per minute and checkout alone asked for 780.',
-			{
-				feedbackRating: parts.includes('voted')
-					? FeedbackRatingDTO.positive
-					: undefined,
-			},
-		),
+		assistant(MESSAGE_IDS.final, FINAL_ANSWER, {
+			blocks: parts.includes('one-step') ? asBlocks(oneStepBlocks()) : undefined,
+			feedbackRating: parts.includes('voted')
+				? FeedbackRatingDTO.positive
+				: undefined,
+		}),
 	);
 
 	return turns;
 };
 
 /** Chronological, ending a few minutes ago so the feedback bar reads fresh. */
-const stamped = (turns: Turn[]): MessageSummaryDTO[] => {
+const stamped = (turns: Turn[]): MessageSummaryV2DTO[] => {
 	const last = Date.now() - 4 * 60_000;
 	const step = 40_000;
 	const first = last - (turns.length - 1) * step;
@@ -448,6 +504,50 @@ const pendingApproval = (): ApprovalSummaryDTO => ({
 	},
 	createdAt: new Date(Date.now() - 30_000).toISOString(),
 });
+
+/** A delete leaves nothing to compare, so it carries no diff. */
+const pendingDeleteApproval = (): ApprovalSummaryDTO => ({
+	approvalId: 'approval-delete-checkout-alert',
+	executionId: EXECUTION_ID,
+	sourceMessageId: MESSAGE_IDS.final,
+	state: ApprovalStateDTO.pending,
+	actionType: ApprovalActionTypeDTO.delete,
+	resourceType: 'alert',
+	summary: 'Delete the muted Checkout p50 alert.',
+	createdAt: new Date(Date.now() - 30_000).toISOString(),
+});
+
+/** The noz-client enum has no `connector_write` yet, so the action type is cast. */
+const pendingConnectorApproval = (): ApprovalSummaryDTO => ({
+	approvalId: 'approval-datadog-monitor',
+	executionId: EXECUTION_ID,
+	sourceMessageId: MESSAGE_IDS.final,
+	state: ApprovalStateDTO.pending,
+	actionType: CONNECTOR_WRITE_ACTION_TYPE as ApprovalSummaryDTO['actionType'],
+	resourceType: 'datadog:create_monitor',
+	summary: 'Run Datadog Prod tool `create_monitor`',
+	diff: {
+		connector: {
+			connectionId: 'conn-datadog-prod',
+			connectorKey: 'datadog',
+			displayName: 'Datadog Prod',
+			namespaceSlug: 'datadog',
+			toolName: 'create_monitor',
+		},
+		arguments: {
+			name: 'Payment upstream 429s',
+			query: 'sum(last_5m):sum:payment.upstream.429{*} > 50',
+			api_key: '[REDACTED]',
+		},
+	},
+	createdAt: new Date(Date.now() - 30_000).toISOString(),
+});
+
+const PENDING_APPROVALS: Record<ApprovalKind, () => ApprovalSummaryDTO> = {
+	modify: pendingApproval,
+	delete: pendingDeleteApproval,
+	connector_write: pendingConnectorApproval,
+};
 
 const pendingClarification = (): ClarificationSummaryDTO => ({
 	clarificationId: 'clarification-alert-scope',
@@ -515,7 +615,8 @@ const pendingClarification = (): ClarificationSummaryDTO => ({
 export const threadDetailResponse = (
 	parts: readonly ThreadPart[],
 	agent: AgentState,
-): ThreadDetailResponseDTO => {
+	approval: ApprovalKind = 'modify',
+): ThreadDetailResponseV2DTO => {
 	const messages = stamped(turnsFor(parts));
 
 	return {
@@ -528,7 +629,8 @@ export const threadDetailResponse = (
 		// `activeExecutionId` would reconnect the stream and overwrite the seeded
 		// one, so the streaming state is left to the store.
 		activeExecutionId: null,
-		pendingApproval: agent === 'awaiting-approval' ? pendingApproval() : null,
+		pendingApproval:
+			agent === 'awaiting-approval' ? PENDING_APPROVALS[approval]() : null,
 		pendingClarification:
 			agent === 'awaiting-clarification' ? pendingClarification() : null,
 	};
@@ -606,8 +708,7 @@ export const chipsResponse = (): ChipsResponseDTO => ({
 /**
  * One SSE execution, delivered in a single body: msw answers a mocked `fetch`
  * with the whole stream at once, and the reader splits it back into events. The
- * text delta still animates word by word, so a send in a story looks like a
- * send in the app.
+ * reply finishes as it arrives, so its text shows at once instead of typing.
  */
 export const executionEvents = (): string =>
 	[
@@ -667,9 +768,23 @@ export const newConversation = (): Conversation => ({
 	updatedAt: Date.now(),
 });
 
+/** A reply sent a moment ago, before the stream's first event. */
+export const thinkingState = (): ConversationStreamState => ({
+	isStreaming: true,
+	streamingStatus: 'running',
+	streamingMessageId: null,
+	streamingActions: null,
+	pendingApproval: null,
+	pendingClarification: null,
+	startedAt: Date.now(),
+	isSummarizing: false,
+	streamingContent: '',
+	streamingEvents: [],
+});
+
 /**
  * A stream caught mid-answer: a finished step, some text, and a step still
- * running, which is the trailing group the elapsed timer ticks on.
+ * running, which is the trailing group whose row names it, shimmering.
  */
 export const streamingState = (): ConversationStreamState => ({
 	isStreaming: true,
@@ -678,6 +793,8 @@ export const streamingState = (): ConversationStreamState => ({
 	streamingActions: null,
 	pendingApproval: null,
 	pendingClarification: null,
+	startedAt: Date.now(),
+	isSummarizing: false,
 	streamingContent:
 		'The quota is per tenant rather than per endpoint, so every service shares the same 600 requests a minute.',
 	streamingEvents: [
@@ -716,6 +833,27 @@ export const streamingState = (): ConversationStreamState => ({
 		},
 	],
 });
+
+/** Earlier messages being summarized before the reply's first output. */
+export const summarizingState = (): ConversationStreamState => ({
+	...thinkingState(),
+	isSummarizing: true,
+});
+
+/** Earlier messages being summarized mid-answer, once the running step has finished. */
+export const summarizingMidReplyState = (): ConversationStreamState => {
+	const stream = streamingState();
+
+	return {
+		...stream,
+		isSummarizing: true,
+		streamingEvents: stream.streamingEvents.map((event) =>
+			event.kind === 'tool'
+				? { ...event, toolCall: { ...event.toolCall, done: true } }
+				: event,
+		),
+	};
+};
 
 /**
  * What each interactive block stores once the user has picked. The shape is

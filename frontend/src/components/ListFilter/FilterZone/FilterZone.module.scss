@@ -12,6 +12,19 @@
 	width: 100%;
 }
 
+// `wrapControl` may wrap the input in an element of its own (AuthZTooltip's
+// trigger span when denied), so the slot stretches whatever it receives.
+.searchSlot {
+	display: flex;
+	flex: 1;
+	min-width: 0;
+
+	> * {
+		flex: 1;
+		min-width: 0;
+	}
+}
+
 .searchInput {
 	flex: 1;
 	min-width: 0;
@@ -22,15 +35,6 @@
 	align-items: center;
 	gap: 8px;
 	flex-wrap: wrap;
-}
-
-.filtersLabel {
-	font-size: var(--font-size-xs);
-	font-weight: var(--font-weight-medium);
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--l2-foreground);
-	margin-right: 2px;
 }
 
 .filterControls {
@@ -104,9 +108,4 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-}
-
-.error {
-	font-size: var(--font-size-xs);
-	color: var(--danger-foreground);
 }

@@ -17,7 +17,9 @@ export type PartialPanelTypes = {
 	[PANEL_TYPES.SCATTER]: 'scatter';
 	[PANEL_TYPES.HISTOGRAM]: 'histogram';
 	[PANEL_TYPES.HEATMAP]: 'heatmap';
+	[PANEL_TYPES.DISTRIBUTION]: 'distribution';
 	[PANEL_TYPES.GEO_MAP]: 'geo_map';
+	[PANEL_TYPES.TOP_LIST]: 'top_list';
 };
 
 export type BuilderField = keyof IBuilderQuery;
@@ -48,6 +50,9 @@ const IS_CARRIED = {
 	legend: true,
 	// Identifies an AI query, so the panel keeps authoring in AI mode after the switch.
 	builderQueryType: true,
+	// Decides what `aggregations` count, so it travels with them; the request drops it
+	// where the backend rejects it.
+	aggregateOver: true,
 	// `dataSource` is appended by the provider; the rest drive surfaces this switch
 	// does not reach.
 	// Heatmap only; listed for it below.
@@ -121,12 +126,10 @@ const RAW_ROWS_METRICS: readonly BuilderField[] = omit(
 // `functions` and `having` are dropped rather than carried: the heatmap request
 // rejects both. Logs and traces keep the metrics aggregations too, because the map is
 // keyed by the query's own signal, which a switch can still be holding.
-const HEATMAP: readonly BuilderField[] = omit(
-	SERIES_METRICS,
-	'functions',
-	'having',
-);
-const HEATMAP_METRICS: readonly BuilderField[] = [...HEATMAP, 'bucketOptions'];
+const HEATMAP: readonly BuilderField[] = [
+	...omit(SERIES_METRICS, 'functions', 'having'),
+	'bucketOptions',
+];
 
 /** Each cell gets its own copy; a shared instance would let cells contaminate
  * each other. */
@@ -149,11 +152,13 @@ export const panelTypeDataSourceFormValuesMap: Record<
 	[PANEL_TYPES.AREA]: bySource(SERIES, SERIES_METRICS),
 	[PANEL_TYPES.BAR]: bySource(SERIES, SERIES_METRICS),
 	[PANEL_TYPES.HISTOGRAM]: bySource(SERIES, SERIES_METRICS),
-	[PANEL_TYPES.HEATMAP]: bySource(HEATMAP, HEATMAP_METRICS),
+	[PANEL_TYPES.HEATMAP]: bySource(HEATMAP, HEATMAP),
+	[PANEL_TYPES.DISTRIBUTION]: bySource(HEATMAP, HEATMAP),
 	[PANEL_TYPES.TABLE]: bySource(SERIES, SCALAR_METRICS),
 	[PANEL_TYPES.PIE]: bySource(SERIES, SCALAR_METRICS),
 	[PANEL_TYPES.SCATTER]: bySource(SERIES, SCALAR_METRICS),
 	[PANEL_TYPES.GEO_MAP]: bySource(SERIES, SCALAR_METRICS),
+	[PANEL_TYPES.TOP_LIST]: bySource(SERIES, SCALAR_METRICS),
 	[PANEL_TYPES.VALUE]: bySource(SINGLE_VALUE, SINGLE_VALUE_METRICS),
 	[PANEL_TYPES.LIST]: bySource(RAW_ROWS, RAW_ROWS_METRICS),
 };

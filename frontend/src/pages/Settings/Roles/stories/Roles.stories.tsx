@@ -1,13 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
-import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
-import { rolesMocks } from './Roles.stories.mocks';
+import { CUSTOM_ROLE_MAX } from '../../stories/__story_mockdata__/roles';
+import { goToSecondPage } from './__story_mockdata__/roles.play';
+import { rolesMocks, type RolesArgs } from './Roles.stories.mocks';
 
 import SettingsPage from '../../Settings';
-
-type RolesArgs = PageStoryArgs<typeof rolesMocks>;
 
 const pageStory = storyMocks(rolesMocks, { layout: 'app' });
 
@@ -18,7 +17,7 @@ const pageStory = storyMocks(rolesMocks, { layout: 'app' });
  */
 const meta = {
 	title: 'Pages/Settings/Roles',
-	tags: ['authz', 'beta'],
+	tags: ['authz', 'beta', 'play'],
 	component: SettingsPage,
 	...pageStory,
 	parameters: { ...pageStory.parameters },
@@ -52,13 +51,24 @@ export const LoadError: Story = {
 };
 
 /**
- * Density: every supported custom-role fixture renders beside the managed roles.
+ * Density: eight custom roles beside the managed ones, still on one page.
  * It follows `LoadError`, whose deliberate 500 on the same endpoint can land
  * while this story is running, so the opt-out covers the attribution as well.
  */
 export const MaximumCustomRoles: Story = {
 	args: { customRoles: 8 },
 	parameters: { allowConsoleErrors: true },
+};
+
+/** More roles than one page holds: the list ends in its pagination. */
+export const Paginated: Story = {
+	args: { customRoles: CUSTOM_ROLE_MAX },
+};
+
+/** The last page of a list longer than one page. */
+export const SecondPage: Story = {
+	args: { customRoles: CUSTOM_ROLE_MAX },
+	play: goToSecondPage,
 };
 
 /**

@@ -124,6 +124,7 @@ func (r *PromRule) buildAndRunQuery(ctx context.Context, ts time.Time) (ruletype
 
 	var resultVector ruletypes.Vector
 
+	activeAlerts := r.ActiveAlertsLabelFP()
 	for _, series := range matrixToProcess {
 		if !r.Condition().ShouldEval(series) {
 			r.logger.InfoContext(
@@ -134,7 +135,7 @@ func (r *PromRule) buildAndRunQuery(ctx context.Context, ts time.Time) (ruletype
 			continue
 		}
 		resultSeries, err := r.Threshold.Eval(series, r.Unit(), ruletypes.EvalData{
-			ActiveAlerts:  r.ActiveAlertsLabelFP(),
+			ActiveAlerts:  activeAlerts,
 			SendUnmatched: r.ShouldSendUnmatched(),
 		})
 		if err != nil {
@@ -201,9 +202,7 @@ func (r *PromRule) Eval(ctx context.Context, ts time.Time) (int, error) {
 		lb := ruletypes.NewBuilder(result.Metric...).Del(ruletypes.MetricNameLabel)
 		resultLabels := ruletypes.NewBuilder(result.Metric...).Del(ruletypes.MetricNameLabel).Labels()
 
-		for name, value := range r.labels.Map() {
-			lb.Set(name, expand(value))
-		}
+		lb.SetRuleLabels(r.labels.Map(), expand)
 
 		lb.Set(ruletypes.AlertNameLabel, r.Name())
 		lb.Set(ruletypes.AlertRuleIDLabel, r.ID())

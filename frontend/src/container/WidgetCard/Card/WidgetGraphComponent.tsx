@@ -1,7 +1,6 @@
 import { RefObject, useEffect, useRef, useState } from 'react';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { Skeleton, Tooltip } from 'antd';
-import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
 import { useNavigateToExplorer } from 'components/CeleryTask/useNavigateToExplorer';
 import { ToggleGraphProps } from 'components/Graph/types';
@@ -13,13 +12,14 @@ import useGetResolvedText from 'hooks/dashboard/useGetResolvedText';
 import { useNotifications } from 'hooks/useNotifications';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import useUrlQuery from 'hooks/useUrlQuery';
+import { clearSerializedParams } from 'lib/compositeQuery/serializer';
 import createQueryParams from 'lib/createQueryParams';
+import { getActiveBuilder, isBuilderQueryType } from 'lib/query/builderSlot';
 import { RowData } from 'lib/query/createTableColumnsFromQuery';
 import {
 	getCustomTimeRangeWindowSweepInMS,
 	getStartAndEndTimesInMilliseconds,
 } from 'pages/MessagingQueues/MessagingQueuesUtils';
-import { EQueryType } from 'types/common/dashboard';
 import { DataSource } from 'types/common/queryBuilder';
 
 import { useGraphClickToShowButton } from 'container/WidgetCard/hooks/useGraphClickToShowButton';
@@ -38,7 +38,6 @@ import 'container/WidgetCard/WidgetCard.styles.scss';
 function WidgetGraphComponent({
 	widget,
 	queryResponse,
-	version,
 	threshold,
 	headerMenuList,
 	isWarning,
@@ -51,7 +50,6 @@ function WidgetGraphComponent({
 	openTracesButton,
 	onOpenTraceBtnClick,
 	customSeries,
-	customErrorMessage,
 	customOnRowClick,
 	customTimeRangeWindowForCoRelation,
 	enableDrillDown,
@@ -113,7 +111,7 @@ function WidgetGraphComponent({
 	const onToggleModelHandler = (): void => {
 		const existingSearchParams = new URLSearchParams(search);
 		existingSearchParams.delete(QueryParams.expandedWidgetId);
-		existingSearchParams.delete(QueryParams.compositeQuery);
+		clearSerializedParams(existingSearchParams);
 		existingSearchParams.delete(QueryParams.graphType);
 		const updatedQueryParams = Object.fromEntries(existingSearchParams.entries());
 		if (queryResponse.data?.payload) {
@@ -132,13 +130,13 @@ function WidgetGraphComponent({
 
 	const [searchTerm, setSearchTerm] = useState<string>('');
 
+	const widgetQueryData = widget?.query
+		? getActiveBuilder(widget.query)?.queryData
+		: undefined;
+
 	const graphClick = useGraphClickToShowButton({
 		graphRef: currentGraphRef?.current ? currentGraphRef : graphRef,
-		isButtonEnabled: (widget?.query?.builder?.queryData &&
-		Array.isArray(widget.query.builder.queryData)
-			? widget.query.builder.queryData
-			: []
-		).some(
+		isButtonEnabled: (Array.isArray(widgetQueryData) ? widgetQueryData : []).some(
 			(q) =>
 				q.dataSource === DataSource.TRACES || q.dataSource === DataSource.LOGS,
 		),
@@ -209,7 +207,6 @@ function WidgetGraphComponent({
 			>
 				<FullView
 					name={`${widget.id}expanded`}
-					version={version}
 					originalName={widget.id}
 					widget={widget}
 					yAxisUnit={widget.yAxisUnit}
@@ -219,7 +216,7 @@ function WidgetGraphComponent({
 					customOnDragSelect={customOnDragSelect}
 					setCurrentGraphRef={setCurrentGraphRef}
 					enableDrillDown={
-						enableDrillDown && widget?.query?.queryType === EQueryType.QUERY_BUILDER
+						enableDrillDown && isBuilderQueryType(widget.query.queryType)
 					}
 				/>
 			</Modal>
@@ -239,14 +236,10 @@ function WidgetGraphComponent({
 				/>
 			</div>
 
-			{queryResponse.error && customErrorMessage && (
-				<div className="error-message-container">
-					<Typography.Text color="warning">{customErrorMessage}</Typography.Text>
-				</div>
-			)}
-
 			{queryResponse.isLoading && widget.panelTypes !== PANEL_TYPES.LIST && (
-				<Skeleton />
+				<div data-testid="widget-graph-loading">
+					<Skeleton />
+				</div>
 			)}
 			{(queryResponse.isSuccess || widget.panelTypes === PANEL_TYPES.LIST) && (
 				<div

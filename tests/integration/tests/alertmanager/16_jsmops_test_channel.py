@@ -1,7 +1,6 @@
 import base64
 import json
 import re
-import uuid
 from collections.abc import Callable
 from http import HTTPStatus
 from typing import NamedTuple
@@ -24,7 +23,7 @@ from fixtures.notification_channel import (
     wait_for_alertmanager_sync,
 )
 
-# channel test (POST /api/v1/channels/test) drives the notifier once, synchronously,
+# channel test (POST /api/v2/notification_channels/test) drives the notifier once, synchronously,
 # with a hardcoded firing test alert and no retry: create alert on the JSM Ops
 # gateway, then append a timeline note. Default-template events + retry are in
 # alertmanager/15_jsmops.py.
@@ -39,13 +38,13 @@ def test_jsmops_create_alert_with_note(
 ) -> None:
     make_http_mocks(notification_channel, [jsmops_create_mapping(), jsmops_notes_mapping()])
 
-    receiver = update_raw_channel_config(jsmops_config(), str(uuid.uuid4()), notification_channel)
+    channel_config = update_raw_channel_config(jsmops_config(), notification_channel)
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     wait_for_alertmanager_sync(signoz, admin_token, notification_channel)
 
     response = requests.post(
-        signoz.self.host_configs["8080"].get("/api/v1/channels/test"),
-        json=receiver,
+        signoz.self.host_configs["8080"].get("/api/v2/notification_channels/test"),
+        json={"config": channel_config},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=30,
     )
@@ -89,13 +88,13 @@ def test_jsmops_failed_note_does_not_fail_delivery(
         ],
     )
 
-    receiver = update_raw_channel_config(jsmops_config(), str(uuid.uuid4()), notification_channel)
+    channel_config = update_raw_channel_config(jsmops_config(), notification_channel)
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     wait_for_alertmanager_sync(signoz, admin_token, notification_channel)
 
     response = requests.post(
-        signoz.self.host_configs["8080"].get("/api/v1/channels/test"),
-        json=receiver,
+        signoz.self.host_configs["8080"].get("/api/v2/notification_channels/test"),
+        json={"config": channel_config},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=30,
     )
@@ -142,13 +141,13 @@ def test_jsmops_permanent_error(  # pylint: disable=too-many-arguments,too-many-
         ],
     )
 
-    receiver = update_raw_channel_config(jsmops_config(), str(uuid.uuid4()), notification_channel)
+    channel_config = update_raw_channel_config(jsmops_config(), notification_channel)
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     wait_for_alertmanager_sync(signoz, admin_token, notification_channel)
 
     response = requests.post(
-        signoz.self.host_configs["8080"].get("/api/v1/channels/test"),
-        json=receiver,
+        signoz.self.host_configs["8080"].get("/api/v2/notification_channels/test"),
+        json={"config": channel_config},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=30,
     )

@@ -47,6 +47,15 @@ These hold for every page. The per-pattern sections below only add to them.
    resource in [permissions.config.ts](../src/container/RolesSettings/permissions.config.ts). It is already known from
    the row or URL, so it stays visible and copyable without `read`. Reference: the ID field in
    [ServiceAccountDrawer/OverviewTab.tsx](../src/components/ServiceAccountDrawer/OverviewTab.tsx).
+9. **Gate a save up front only when one route defines its checks.** A fixed set, or picked IDs diffed against saved
+   ones (`getLinkSaveChecks`), mirrors one route and stays in step. When a save fans out into several requests (the
+   member drawer: `updateUser` plus one request per role added or removed), or the backend derives the checked set
+   itself (SSO role mapping), no single route defines it: a frontend copy drifts with every backend change and blocks
+   allowed users. Leave the save enabled and surface the API's denial:
+   - Use a plain `Button`. `AuthZButton` with no `checks` gates nothing and reads as a forgotten check.
+   - Show the error persistently, inline or in the error modal, never a transient toast.
+   - Display the API's message as-is. The backend owns the denial copy.
+   - Keep the form state so the user can retry.
 
 ## Page patterns
 

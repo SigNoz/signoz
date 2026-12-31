@@ -142,6 +142,7 @@ function OtherFields({
 											color="secondary"
 											size="sm"
 											onClick={(): void => onAdd(attr)}
+											testId={`fields-selector-add-${attr.name}`}
 										>
 											Add
 										</Button>

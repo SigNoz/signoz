@@ -33,6 +33,7 @@ type traceQueryStatementBuilder struct {
 	aggExprRewriter                qbtypes.AggExprRewriter
 	fl                             flagger.Flagger
 	skipResourceFingerprintEnabled bool
+	searchMaxScanRows              int64
 	// traceScope, set only on the per-call copy made by BuildTraceScoped, constrains
 	// queries to spans whose trace_id is in the __trace_scope CTE.
 	traceScope *qbtypes.Statement
@@ -57,10 +58,12 @@ func NewFactory(
 		func(_ context.Context, settings factory.ProviderSettings, cfg statementbuilder.Config) (qbtypes.StatementBuilder[qbtypes.TraceAggregation], error) {
 			storage := tracestelemetryschema.NewStorage(schemaMetadataStore)
 			aggExprRewriter := querybuilder.NewAggExprRewriter(settings, nil, storage, fl, telemetrytypes.SignalTraces)
-			return NewTraceQueryStatementBuilder(
+			builder := NewTraceQueryStatementBuilder(
 				settings, metadataStore, storage, aggExprRewriter, telemetryStore, fl,
 				cfg.SkipResourceFingerprint.Enabled, cfg.SkipResourceFingerprint.Threshold,
-			), nil
+			)
+			builder.searchMaxScanRows = cfg.SearchMaxScanRows
+			return builder, nil
 		},
 	)
 }
@@ -441,7 +444,7 @@ func (b *traceQueryStatementBuilder) buildListQuery(
 		WarningsDocURL: preparedWhereClause.WarningsDocURL,
 	}
 
-	return stmt, nil
+	return b.withCostGuard(stmt, preparedWhereClause.RequiresCostGuard), nil
 }
 
 func (b *traceQueryStatementBuilder) buildTraceQuery(
@@ -560,7 +563,7 @@ func (b *traceQueryStatementBuilder) buildTraceQuery(
 		WarningsDocURL: preparedWhereClause.WarningsDocURL,
 	}
 
-	return stmt, nil
+	return b.withCostGuard(stmt, preparedWhereClause.RequiresCostGuard), nil
 }
 
 func (b *traceQueryStatementBuilder) buildTimeSeriesQuery(
@@ -721,9 +724,8 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		}
 
 		if len(query.Order) != 0 {
-			for _, orderBy := range query.Order {
-				_, ok := aggOrderBy(orderBy, query)
-				if !ok {
+			for _, orderBy := range query.ResolvedOrder() {
+				if !orderBy.IsAggregation {
 					orderCol := clickhousesql.Identifier(orderBy.Key.Name)
 					if alias, ok := groupByOrderAlias(orderBy.Key.Name, query.GroupBy); ok {
 						orderCol = alias
@@ -755,9 +757,8 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		}
 
 		if len(query.Order) != 0 {
-			for _, orderBy := range query.Order {
-				_, ok := aggOrderBy(orderBy, query)
-				if !ok {
+			for _, orderBy := range query.ResolvedOrder() {
+				if !orderBy.IsAggregation {
 					orderCol := clickhousesql.Identifier(orderBy.Key.Name)
 					if alias, ok := groupByOrderAlias(orderBy.Key.Name, query.GroupBy); ok {
 						orderCol = alias
@@ -783,7 +784,7 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		WarningsDocURL: preparedWhereClause.WarningsDocURL,
 	}
 
-	return stmt, nil
+	return b.withCostGuard(stmt, preparedWhereClause.RequiresCostGuard), nil
 }
 
 // buildScalarQuery builds a query for scalar panel type.
@@ -880,10 +881,9 @@ func (b *traceQueryStatementBuilder) buildScalarQuery(
 	}
 
 	// Add order by
-	for _, orderBy := range query.Order {
-		idx, ok := aggOrderBy(orderBy, query)
-		if ok {
-			sb.OrderBy(fmt.Sprintf("__result_%d %s", idx, orderBy.Direction.StringValue()))
+	for _, orderBy := range query.ResolvedOrder() {
+		if orderBy.IsAggregation {
+			sb.OrderBy(fmt.Sprintf("__result_%d %s", orderBy.AggregationIndex, orderBy.Direction.StringValue()))
 		} else {
 			orderCol := clickhousesql.Identifier(orderBy.Key.Name)
 			if alias, ok := groupByOrderAlias(orderBy.Key.Name, query.GroupBy); ok {
@@ -921,7 +921,7 @@ func (b *traceQueryStatementBuilder) buildScalarQuery(
 		WarningsDocURL: preparedWhereClause.WarningsDocURL,
 	}
 
-	return stmt, nil
+	return b.withCostGuard(stmt, preparedWhereClause.RequiresCostGuard), nil
 }
 
 // buildFilterCondition builds SQL condition from filter expression.
@@ -967,17 +967,6 @@ func (b *traceQueryStatementBuilder) addFilterCondition(
 	sb.Where(sb.GE("timestamp", fmt.Sprintf("%d", start)), sb.L("timestamp", fmt.Sprintf("%d", end)), sb.GE("ts_bucket_start", startBucket), sb.LE("ts_bucket_start", endBucket))
 
 	return preparedWhereClause, nil
-}
-
-func aggOrderBy(k qbtypes.OrderBy, q qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]) (int, bool) {
-	for i, agg := range q.Aggregations {
-		if k.Key.Name == agg.Alias ||
-			k.Key.Name == agg.Expression ||
-			k.Key.Name == fmt.Sprintf("%d", i) {
-			return i, true
-		}
-	}
-	return 0, false
 }
 
 // groupByColumnAlias returns the positional SQL alias for the i-th group-by dimension;
@@ -1063,4 +1052,14 @@ func (b *traceQueryStatementBuilder) expandRawSelectFields(query qbtypes.QueryBu
 	}
 	query.SelectFields = selectFields
 	return query
+}
+
+// withCostGuard attaches the search() scan budget and its advisory when the filter runs search().
+func (b *traceQueryStatementBuilder) withCostGuard(stmt *qbtypes.Statement, required bool) *qbtypes.Statement {
+	if !required {
+		return stmt
+	}
+	stmt.CostGuard = &qbtypes.CostGuard{Warning: querybuilder.SearchWarning, MaxScanRows: b.searchMaxScanRows}
+	stmt.Warnings = append(stmt.Warnings, querybuilder.SearchWarning)
+	return stmt
 }

@@ -39,12 +39,13 @@ type User struct {
 	bun.BaseModel `bun:"table:users,alias:users"`
 
 	Identifiable
-	DisplayName string        `bun:"display_name" json:"displayName"`
-	Email       valuer.Email  `bun:"email" json:"email"`
-	OrgID       valuer.UUID   `bun:"org_id" json:"orgId"`
-	IsRoot      bool          `bun:"is_root" json:"isRoot"`
-	Status      valuer.String `bun:"status" json:"status"`
-	TimeAuditable
+	DisplayName string        `bun:"display_name" json:"displayName" required:"true"`
+	Email       valuer.Email  `bun:"email" json:"email" required:"true"`
+	OrgID       valuer.UUID   `bun:"org_id" json:"orgId" required:"true"`
+	IsRoot      bool          `bun:"is_root" json:"isRoot" required:"true"`
+	Status      valuer.String `bun:"status" json:"status" required:"true"`
+	CreatedAt   time.Time     `bun:"created_at" json:"createdAt" required:"true"`
+	UpdatedAt   time.Time     `bun:"updated_at" json:"updatedAt" required:"true"`
 }
 
 type UpdatableUser struct {
@@ -81,10 +82,8 @@ func NewUser(displayName string, email valuer.Email, orgID valuer.UUID, status v
 		OrgID:       orgID,
 		IsRoot:      false,
 		Status:      status,
-		TimeAuditable: TimeAuditable{
-			CreatedAt: time.Now(),
-			UpdatedAt: time.Now(),
-		},
+		CreatedAt:   time.Now(),
+		UpdatedAt:   time.Now(),
 	}, nil
 }
 
@@ -106,10 +105,8 @@ func NewRootUser(displayName string, email valuer.Email, orgID valuer.UUID) (*Us
 		OrgID:       orgID,
 		IsRoot:      true,
 		Status:      UserStatusActive,
-		TimeAuditable: TimeAuditable{
-			CreatedAt: time.Now(),
-			UpdatedAt: time.Now(),
-		},
+		CreatedAt:   time.Now(),
+		UpdatedAt:   time.Now(),
 	}, nil
 }
 
@@ -228,6 +225,8 @@ type UserStore interface {
 
 	// List users by org.
 	ListUsersByOrgID(ctx context.Context, orgID valuer.UUID) ([]*User, error)
+
+	ListUsers(ctx context.Context, orgID valuer.UUID, params *ListUsersParams, opts ListUsersOptions) ([]*User, int64, error)
 
 	// List users by email and org ids.
 	ListUsersByEmailAndOrgIDs(ctx context.Context, email valuer.Email, orgIDs []valuer.UUID) ([]*User, error)

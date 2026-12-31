@@ -6,7 +6,9 @@ import { useQueries } from 'react-query';
 import { useSelector } from 'react-redux';
 import { AppLink } from 'lib/router/AppLink';
 import { useAppLocation } from 'lib/router/useAppLocation';
-import { Button, Card, Input, Space, TableProps, Tooltip, Flex } from 'antd';
+import { Button, Card, Input, TableProps, Tooltip } from 'antd';
+import Space from 'periscope/components/Space/Space';
+import Flex from 'periscope/components/Flex/Flex';
 import { Search } from '@signozhq/icons';
 import type { ColumnType, TablePaginationConfig } from 'antd/es/table';
 import type { FilterValue, SorterResult } from 'antd/es/table/interface';
@@ -42,6 +44,7 @@ import { FilterDropdownExtendsProps } from './types';
 import { useExceptionsStripInfo } from './useExceptionsStripInfo';
 import {
 	extractFilterValues,
+	getCompositeQueryParams,
 	getDefaultFilterValue,
 	getDefaultOrder,
 	getFilterString,
@@ -61,7 +64,6 @@ type QueryParams = {
 	pageSize: number;
 	exceptionType?: string;
 	serviceName?: string;
-	compositeQuery?: string;
 };
 
 function AllErrors(): JSX.Element {
@@ -78,7 +80,7 @@ function AllErrors(): JSX.Element {
 		getUpdatedPageSize,
 		getUpdatedExceptionType,
 		getUpdatedServiceName,
-		getUpdatedCompositeQuery,
+		updatedCompositeQueryParams,
 	} = useMemo(
 		() => ({
 			updatedOrder: getOrder(params.get(urlKey.order)),
@@ -87,7 +89,7 @@ function AllErrors(): JSX.Element {
 			getUpdatedPageSize: getUpdatePageSize(params.get(urlKey.pageSize)),
 			getUpdatedExceptionType: getFilterString(params.get(urlKey.exceptionType)),
 			getUpdatedServiceName: getFilterString(params.get(urlKey.serviceName)),
-			getUpdatedCompositeQuery: getFilterString(params.get(urlKey.compositeQuery)),
+			updatedCompositeQueryParams: getCompositeQueryParams(params),
 		}),
 		[params],
 	);
@@ -189,7 +191,14 @@ function AllErrors(): JSX.Element {
 			format?: string,
 		) => string,
 	): JSX.Element => (
-		<Typography>
+		<Typography
+			variant="paragraph"
+			size="base"
+			weight="regular"
+			color="inherit"
+			as="span"
+			textOverflow="wrap"
+		>
 			{formatTimezoneAdjustedTimestamp(
 				value,
 				DATE_TIME_FORMATS.UK_DATETIME_SECONDS,
@@ -218,7 +227,7 @@ function AllErrors(): JSX.Element {
 					offset: getUpdatedOffset,
 					orderParam: getUpdatedParams,
 					pageSize: getUpdatedPageSize,
-					compositeQuery: getUpdatedCompositeQuery,
+					...updatedCompositeQueryParams,
 				};
 
 				if (exceptionFilterValue && exceptionFilterValue !== 'undefined') {
@@ -240,7 +249,7 @@ function AllErrors(): JSX.Element {
 			getUpdatedPageSize,
 			getUpdatedParams,
 			getUpdatedServiceName,
-			getUpdatedCompositeQuery,
+			updatedCompositeQueryParams,
 			pathname,
 			updatedOrder,
 		],
@@ -363,7 +372,17 @@ function AllErrors(): JSX.Element {
 			width: 100,
 			render: (value): JSX.Element => (
 				<Tooltip overlay={(): JSX.Element => value}>
-					<Typography.Text truncate={2}>{value}</Typography.Text>
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="regular"
+						color="inherit"
+						as="p"
+						textOverflow="ellipsis"
+						maxLines={2}
+					>
+						{value}
+					</Typography>
 				</Tooltip>
 			),
 		},
@@ -441,7 +460,6 @@ function AllErrors(): JSX.Element {
 					serviceName: getFilterString(params.get(urlKey.serviceName)),
 					exceptionType: getFilterString(params.get(urlKey.exceptionType)),
 				});
-				const compositeQuery = params.get(urlKey.compositeQuery) || '';
 				navigate(
 					`${pathname}?${createQueryParams({
 						order: updatedOrder,
@@ -450,7 +468,7 @@ function AllErrors(): JSX.Element {
 						pageSize,
 						exceptionType,
 						serviceName,
-						compositeQuery,
+						...getCompositeQueryParams(params),
 					})}`,
 					{ replace: true },
 				);

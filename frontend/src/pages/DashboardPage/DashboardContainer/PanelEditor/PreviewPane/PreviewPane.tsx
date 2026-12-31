@@ -56,6 +56,8 @@ interface QueryPreviewPaneProps extends PreviewPaneBaseProps {
 	onClick?: AnyPanelInteractionProps['onClick'];
 	/** Arms the drill-down click on interactive renderers — the View modal enables it, the editor doesn't. */
 	enableDrillDown?: boolean;
+	/** The View modal reports the pinned tooltip; the editor preview omits it. */
+	onPinChange?: AnyPanelInteractionProps['onPinChange'];
 }
 
 interface StaticPreviewPaneProps extends PreviewPaneBaseProps {
@@ -142,6 +144,7 @@ function PreviewPane(props: PreviewPaneProps): JSX.Element {
 								onCloseStandaloneView={query.onCloseStandaloneView}
 								onClick={query.onClick}
 								enableDrillDown={query.enableDrillDown}
+								onPinChange={query.onPinChange}
 							/>
 						</>
 					) : (

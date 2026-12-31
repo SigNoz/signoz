@@ -47,19 +47,6 @@ export function getTagToken(tag: string): ITagToken {
 	};
 }
 
-export function isExistsNotExistsOperator(value: string): boolean {
-	const { tagOperator } = getTagToken(value);
-	return (
-		tagOperator?.trim() === OPERATORS.NOT_EXISTS ||
-		tagOperator?.trim() === OPERATORS.EXISTS ||
-		tagOperator?.trim() === 'NEXISTS'
-	);
-}
-
-export function getRemovePrefixFromKey(tag: string): string {
-	return tag?.replace(/^(tag_|resource_)/, '').trim();
-}
-
 export function getOperatorValue(op: string): string {
 	switch (op) {
 		case 'IN':
@@ -150,31 +137,6 @@ export function getOperatorFromValue(op: string): string {
 		default:
 			return op;
 	}
-}
-
-export function replaceStringWithMaxLength(
-	mainString: string,
-	array: string[],
-	replacementString: string,
-): string {
-	const lastSearchValue = array.pop() ?? '';
-	if (lastSearchValue === '') {
-		return `${mainString}${replacementString},`;
-	}
-	/**
-	 * We need to escape the special characters in the lastSearchValue else the
-	 * new RegExp fails with error range out of order in char class
-	 */
-	const escapedLastSearchValue = lastSearchValue.replace(
-		/[-/\\^$*+?.()|[\]{}]/g,
-		'\\$&',
-	);
-
-	const updatedString = mainString.replace(
-		new RegExp(`${escapedLastSearchValue}(?=[^${escapedLastSearchValue}]*$)`),
-		replacementString,
-	);
-	return `${updatedString},`;
 }
 
 export function checkCommaInValue(str: string): string {

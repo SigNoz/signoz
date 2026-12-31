@@ -14,7 +14,7 @@ import {
 	X,
 } from '@signozhq/icons';
 import { useSortable } from '@dnd-kit/sortable';
-import { Popover, PopoverContent, PopoverTrigger } from '@signozhq/ui/popover';
+import { Popover } from '@signozhq/ui/popover';
 import { flexRender, Header as TanStackHeader } from '@tanstack/react-table';
 import cx from 'classnames';
 
@@ -64,6 +64,12 @@ function TanStackHeaderRow<TData>({
 	const isSortable = column.enableSort === true && Boolean(onSort);
 	const currentSortDirection =
 		orderBy?.columnName === columnId ? orderBy.order : null;
+	const sortState =
+		currentSortDirection === 'asc'
+			? 'ascending'
+			: currentSortDirection === 'desc'
+				? 'descending'
+				: 'none';
 	const isResizing = Boolean(header?.column.getIsResizing());
 	const resizeHandler = header?.getResizeHandler();
 	const headerText =
@@ -152,6 +158,8 @@ function TanStackHeaderRow<TData>({
 			style={headerCellStyle}
 			data-dark-mode={isDarkMode}
 			data-single-column={hasSingleColumn || undefined}
+			data-testid={`tanstack-header-${columnId}`}
+			aria-sort={isSortable ? sortState : undefined}
 		>
 			<span className={headerContentClassName}>
 				{isDragColumn ? (
@@ -182,13 +190,8 @@ function TanStackHeaderRow<TData>({
 						)}
 						title={headerTitleAttr}
 						onClick={handleSortClick}
-						data-sort={
-							currentSortDirection === 'asc'
-								? 'ascending'
-								: currentSortDirection === 'desc'
-									? 'descending'
-									: 'none'
-						}
+						data-sort={sortState}
+						data-testid={`tanstack-header-${columnId}-sort`}
 					>
 						<span className={headerStyles.tanstackSortLabel}>
 							{header?.column?.columnDef
@@ -222,9 +225,15 @@ function TanStackHeaderRow<TData>({
 								: String(column.header || '').replace(/^\w/, (c) => c.toUpperCase())}
 					</span>
 				)}
+				{column.headerFilter?.()}
 				{isColumnRemovable && (
-					<Popover>
-						<PopoverTrigger asChild>
+					<Popover
+						nativeButton={false}
+						side="bottom"
+						align="end"
+						width={140}
+						aria-label={`Column actions for ${headerTitleAttr}`}
+						trigger={
 							<span
 								role="button"
 								aria-label={`Column actions for ${headerTitleAttr}`}
@@ -235,25 +244,20 @@ function TanStackHeaderRow<TData>({
 							>
 								<Ellipsis size="md" />
 							</span>
-						</PopoverTrigger>
-						<PopoverContent
-							align="end"
-							sideOffset={6}
-							className={headerStyles.tanstackColumnActionsContent}
+						}
+					>
+						<button
+							type="button"
+							className={headerStyles.tanstackRemoveColumnAction}
+							onClick={(event): void => {
+								event.preventDefault();
+								event.stopPropagation();
+								onRemoveColumn?.(column.id);
+							}}
 						>
-							<button
-								type="button"
-								className={headerStyles.tanstackRemoveColumnAction}
-								onClick={(event): void => {
-									event.preventDefault();
-									event.stopPropagation();
-									onRemoveColumn?.(column.id);
-								}}
-							>
-								<X size="md" className={headerStyles.tanstackRemoveColumnActionIcon} />
-								Remove column
-							</button>
-						</PopoverContent>
+							<X size="md" className={headerStyles.tanstackRemoveColumnActionIcon} />
+							Remove column
+						</button>
 					</Popover>
 				)}
 			</span>

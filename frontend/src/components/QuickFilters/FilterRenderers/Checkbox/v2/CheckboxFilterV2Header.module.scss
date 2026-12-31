@@ -4,6 +4,10 @@
 	justify-content: space-between;
 	cursor: pointer;
 	gap: var(--spacing-2);
+
+	&.static {
+		cursor: default;
+	}
 }
 
 .leftAction {
@@ -17,22 +21,6 @@
 	> svg {
 		flex-shrink: 0;
 	}
-}
-
-.title {
-	color: var(--l2-foreground);
-	font-size: 14px;
-	font-weight: 400;
-	line-height: 18px;
-	letter-spacing: -0.07px;
-	text-transform: capitalize;
-	// Always ellipsize a long name; on hover the actions take width and it
-	// compresses further.
-	flex: 1 1 auto;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 
 .rightAction {

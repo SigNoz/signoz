@@ -543,6 +543,32 @@ TEST_RULES_MISCELLANEOUS = [
             ],
         ),
     ),
+    # the rule carries threshold.name and severity labels of its own; the alert
+    # keeps the values the engine wrote and only the plain label comes through
+    types.AlertTestCase(
+        name="test_rule_labels_do_not_override_engine_labels",
+        rule_path="ruler/test_scenarios/reserved_labels_from_engine/rule.json",
+        alert_data=[
+            types.AlertData(
+                type="metrics",
+                data_path="ruler/test_scenarios/reserved_labels_from_engine/alert_data.jsonl",
+            ),
+        ],
+        alert_expectation=types.AlertExpectation(
+            should_alert=True,
+            wait_time_seconds=30,
+            expected_alerts=[
+                types.FiringAlert(
+                    labels={
+                        "alertname": "reserved_labels_from_engine",
+                        "threshold.name": "critical",
+                        "severity": "critical",
+                        "team": "payments",
+                    }
+                ),
+            ],
+        ),
+    ),
     # TODO: @abhishekhugetech enable the test for multi threshold rule, pylint: disable=W0511
     # after the [issue](https://github.com/SigNoz/engineering-pod/issues/3934) with alertManager is resolved
     # types.AlertTestCase(
@@ -590,7 +616,7 @@ def test_basic_alert_rule_conditions(
     # Notification channel related fixtures
     notification_channel: types.TestContainerDocker,
     make_http_mocks: Callable[[types.TestContainerDocker, list[Mapping]], None],
-    create_webhook_notification_channel: Callable[[str, str, dict, bool], str],
+    create_webhook_notification_channel: Callable[[str, str, bool], str],
     # Alert rule related fixtures
     create_alert_rule: Callable[[dict], str],
     # Alert data insertion related fixtures
@@ -626,7 +652,6 @@ def test_basic_alert_rule_conditions(
     create_webhook_notification_channel(
         channel_name=notification_channel_name,
         webhook_url=notification_url,
-        http_config={},
         send_resolved=False,
     )
 

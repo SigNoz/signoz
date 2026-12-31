@@ -1,4 +1,6 @@
+import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import ROUTES from 'constants/routes';
+import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import {
 	LLM_PRICING_ENDPOINT,
 	makeListResponse,
@@ -6,9 +8,18 @@ import {
 } from 'container/LLMObservability/Settings/ModelPricing/__tests__/fixtures';
 import { navigate } from 'lib/router/navigation';
 import { rest, server } from 'mocks-server/server';
-import { render, screen, userEvent, waitFor } from 'tests/test-utils';
+import {
+	configure,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
 
 import LLMObservabilityPage from '..';
+
+// Each tab is a lazy chunk; a cold jest transform of its module can exceed the 1s default.
+configure({ asyncUtilTimeout: 5000 });
 
 // The Overview tab renders the full V2 DashboardContainer (toolbar + date picker
 // call useNavigationType, which needs a data router this integration test doesn't
@@ -85,7 +96,9 @@ describe('LLMObservability (integration)', () => {
 		});
 
 		expect(screen.getByTestId('llm-observability-page')).toBeInTheDocument();
-		expect(screen.getByTestId('llm-observability-overview')).toBeInTheDocument();
+		await expect(
+			screen.findByTestId('llm-observability-overview'),
+		).resolves.toBeInTheDocument();
 		await waitFor(() =>
 			expect(screen.getByTestId('llm-overview-dashboard')).toBeInTheDocument(),
 		);
@@ -99,8 +112,29 @@ describe('LLMObservability (integration)', () => {
 		).toBeInTheDocument();
 	});
 
+	it('sends the system dashboard as the assistant root, never its made-up id', async () => {
+		setupSystemDashboard();
+		render(<LLMObservabilityPage />, undefined, {
+			initialRoute: ROUTES.AI_OBSERVABILITY_OVERVIEW,
+		});
+		await expect(
+			screen.findByTestId('llm-overview-dashboard'),
+		).resolves.toBeInTheDocument();
+
+		expect(
+			snapshotAssistantContext({
+				surface: KnownAssistantSurfaceDTO.ai_observabilityoverview,
+				activeViewPath: [],
+			})?.root,
+		).toStrictEqual({
+			kind: 'system_dashboard',
+			resourceId: 'ai-o11y-overview',
+			resourceName: 'AI Observability Overview',
+		});
+	});
+
 	it('navigates to the configuration route when the Model pricing tab is clicked', async () => {
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 		render(<LLMObservabilityPage />, undefined, {
 			initialRoute: ROUTES.AI_OBSERVABILITY_OVERVIEW,
 		});
@@ -113,7 +147,7 @@ describe('LLMObservability (integration)', () => {
 	});
 
 	it('navigates to the attribute mapping route when that tab is clicked', async () => {
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 		render(<LLMObservabilityPage />, undefined, {
 			initialRoute: ROUTES.AI_OBSERVABILITY_OVERVIEW,
 		});
@@ -126,7 +160,7 @@ describe('LLMObservability (integration)', () => {
 	});
 
 	it('navigates to the explorer route when the Explorer tab is clicked', async () => {
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 		render(<LLMObservabilityPage />, undefined, {
 			initialRoute: ROUTES.AI_OBSERVABILITY_OVERVIEW,
 		});
@@ -136,22 +170,24 @@ describe('LLMObservability (integration)', () => {
 		expect(mockNavigate).toHaveBeenCalledWith(ROUTES.AI_OBSERVABILITY_EXPLORER);
 	});
 
-	it('renders the explorer panel on the explorer route', () => {
+	it('renders the explorer panel on the explorer route', async () => {
 		render(<LLMObservabilityPage />, undefined, {
 			initialRoute: ROUTES.AI_OBSERVABILITY_EXPLORER,
 		});
 
-		expect(screen.getByTestId('llm-observability-explorer')).toBeInTheDocument();
+		await expect(
+			screen.findByTestId('llm-observability-explorer'),
+		).resolves.toBeInTheDocument();
 	});
 
-	it('renders the attribute mapping page on the attribute mapping route', () => {
+	it('renders the attribute mapping page on the attribute mapping route', async () => {
 		render(<LLMObservabilityPage />, undefined, {
 			initialRoute: ROUTES.AI_OBSERVABILITY_ATTRIBUTE_MAPPING,
 		});
 
-		expect(
-			screen.getByTestId('llm-observability-attribute-mapping-page'),
-		).toBeInTheDocument();
+		await expect(
+			screen.findByTestId('llm-observability-attribute-mapping-page'),
+		).resolves.toBeInTheDocument();
 	});
 
 	it('renders the model-pricing page on the configuration route', async () => {

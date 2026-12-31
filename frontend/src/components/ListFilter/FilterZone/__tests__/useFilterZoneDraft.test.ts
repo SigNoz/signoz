@@ -1,13 +1,17 @@
 import { act, renderHook } from 'tests/test-utils';
 
+import type {
+	UseFilterZoneDraftArgs,
+	UseFilterZoneDraftReturn,
+} from '../../types';
 import { useFilterZoneDraft } from '../useFilterZoneDraft';
 
 const BASE_QUERY = "name = 'x'";
 
-type Args = Required<Parameters<typeof useFilterZoneDraft>[0]>;
+type Args = Required<UseFilterZoneDraftArgs>;
 
 function setup(query = BASE_QUERY): {
-	result: { current: ReturnType<typeof useFilterZoneDraft> };
+	result: { current: UseFilterZoneDraftReturn };
 	rerender: (props: { query: string }) => void;
 	onQueryChange: jest.MockedFunction<Args['onQueryChange']>;
 	onFilterApplied: jest.MockedFunction<Args['onFilterApplied']>;
@@ -106,10 +110,18 @@ describe('useFilterZoneDraft', () => {
 			"created_by = 'a@x.io' AND name = 'x'",
 		);
 
-		act(() => result.current.handleClearCreatedBy());
+		act(() => result.current.handleCreatedByCommit([]));
 
 		expect(result.current.draft).toBe("name = 'x'");
 		expect(onQueryChange).toHaveBeenCalledWith("name = 'x'");
+	});
+
+	it('runs the remaining creators when one is removed', () => {
+		const { result, onQueryChange } = setup("created_by IN ['a@x.io', 'b@x.io']");
+
+		act(() => result.current.handleCreatedByCommit(['b@x.io']));
+
+		expect(onQueryChange).toHaveBeenCalledWith("created_by = 'b@x.io'");
 	});
 
 	it('empties the draft and runs the empty query on clear', () => {

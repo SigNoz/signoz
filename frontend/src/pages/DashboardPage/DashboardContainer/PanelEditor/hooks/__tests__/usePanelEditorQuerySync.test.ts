@@ -3,7 +3,8 @@ import type {
 	DashboardtypesPanelDTO,
 	DashboardtypesPanelSpecDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { PANEL_TYPES } from 'constants/queryBuilder';
+import { TelemetrytypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { getIsQueryModified } from 'lib/query/panelQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
@@ -281,6 +282,35 @@ describe('usePanelEditorQuerySync', () => {
 
 			// Switch datasource logs → traces → the effect should commit (→ refetch).
 			state.currentQuery = withSource('b', 'traces');
+			rerender();
+
+			expect(setSpec).toHaveBeenCalledWith({
+				...makeDraft().spec,
+				queries: CONVERTED_QUERIES,
+			});
+		});
+
+		it('commits the active query when a query source changes (logs → audit)', () => {
+			const logsQuery = initialQueriesMap.logs;
+			const state = builderState({ currentQuery: logsQuery });
+			mockUseQueryBuilder.mockImplementation(() => state);
+			mockGetIsQueryModified.mockReturnValue(true);
+
+			const { setSpec, rerender } = setup();
+			setSpec.mockClear();
+
+			state.currentQuery = {
+				...logsQuery,
+				builder: {
+					...logsQuery.builder,
+					queryData: [
+						{
+							...logsQuery.builder.queryData[0],
+							source: TelemetrytypesSourceDTO.audit,
+						},
+					],
+				},
+			};
 			rerender();
 
 			expect(setSpec).toHaveBeenCalledWith({

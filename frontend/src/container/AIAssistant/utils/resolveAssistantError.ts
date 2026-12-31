@@ -4,7 +4,7 @@ import {
 	RetryActionDTO,
 	type ErrorBodyDTO,
 	type ErrorResponseDTO,
-} from 'api/ai-assistant/sigNozAIAssistantAPI.schemas';
+} from '@signozhq/noz-client';
 
 export interface AssistantErrorResolution {
 	/** User-facing copy: code-specific FE copy → backend message → caller fallback. */
@@ -48,6 +48,12 @@ const NON_RETRYABLE_CODES = new Set<ErrorCodeDTO>([
 	ErrorCodeDTO.missing_signoz_url,
 	ErrorCodeDTO.invalid_signoz_url,
 	ErrorCodeDTO.region_not_configured,
+	ErrorCodeDTO.connectors_disabled,
+	ErrorCodeDTO.connector_validation_failed,
+	ErrorCodeDTO.connector_auth_invalid,
+	ErrorCodeDTO.connector_catalog_not_found,
+	ErrorCodeDTO.connector_slug_conflict,
+	ErrorCodeDTO.idempotency_mismatch,
 ]);
 
 /**
@@ -92,6 +98,26 @@ const ERROR_CODE_COPY: Partial<Record<ErrorCodeDTO, string>> = {
 		'The execution environment is temporarily unavailable. Please try again shortly.',
 	[ErrorCodeDTO.internal_error]:
 		'Something went wrong on our end. Please try again.',
+	[ErrorCodeDTO.connectors_disabled]:
+		'External MCP connectors are not enabled for this deployment.',
+	[ErrorCodeDTO.connector_validation_failed]:
+		'Connector configuration could not be validated. Check the fields and try again.',
+	[ErrorCodeDTO.connector_auth_invalid]:
+		'The external server rejected these credentials. Verify your API keys and permissions.',
+	[ErrorCodeDTO.connector_slug_conflict]:
+		'Another connector in your organisation already uses this namespace slug.',
+	[ErrorCodeDTO.connector_generation_conflict]:
+		'This connector was modified elsewhere. Refresh and try your change again.',
+	[ErrorCodeDTO.connector_not_found]:
+		'This connector no longer exists. Refresh to update the list.',
+	[ErrorCodeDTO.connector_catalog_not_found]:
+		'This connector type is not available in the catalog.',
+	[ErrorCodeDTO.connector_unreachable]:
+		'Could not reach the external MCP server. Check the selected region and try again.',
+	[ErrorCodeDTO.idempotency_mismatch]:
+		'This request conflicts with an earlier submission. Retry with a fresh request.',
+	[ErrorCodeDTO.idempotency_in_progress]:
+		'A matching connector setup is already in progress. Wait a moment and try again.',
 };
 
 function isErrorCodeDTO(code: string | undefined): code is ErrorCodeDTO {
@@ -129,7 +155,7 @@ function isRateLimit(code: ErrorCodeDTO | undefined, err: unknown): boolean {
 	if (isAxiosError(err) && err.response?.status === 429) {
 		return true;
 	}
-	return code !== undefined && RATE_LIMIT_ERROR_CODES.has(code);
+	return code !== undefined && RATE_LIMIT_ERROR_CODES.has(code as ErrorCodeDTO);
 }
 
 /**

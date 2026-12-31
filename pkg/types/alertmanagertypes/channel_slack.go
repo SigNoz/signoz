@@ -1,6 +1,8 @@
 package alertmanagertypes
 
 import (
+	"context"
+
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/prometheus/alertmanager/config"
@@ -88,6 +90,10 @@ func (c ChannelSlackConfig) Validate() error {
 	}
 
 	return nil
+}
+
+func (c ChannelSlackConfig) ErrIfEgressInvalid(ctx context.Context, check func(context.Context, string) error) error {
+	return check(ctx, c.APIURL)
 }
 
 func (c ChannelSlackConfig) toUndefaultedReceiver(displayName string) (*Receiver, error) {

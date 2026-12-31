@@ -94,3 +94,72 @@ func TestToDistributionDataPercentiles(t *testing.T) {
 		})
 	}
 }
+
+func TestFormulaInputNames(t *testing.T) {
+	testCases := []struct {
+		name          string
+		expression    string
+		expectedNames []string
+	}{
+		{name: "ExactNames", expression: "A + B", expectedNames: []string{"A", "B"}},
+		{name: "LowercaseName_ResolvedToQuery", expression: "a * 2", expectedNames: []string{"A"}},
+		{name: "IndexReference_ResolvedToQuery", expression: "[A.0] + B", expectedNames: []string{"A", "B"}},
+		{name: "UnknownName_LeftOut", expression: "A + Z", expectedNames: []string{"A"}},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			req := &QueryRangeRequest{CompositeQuery: CompositeQuery{Queries: []QueryEnvelope{
+				{Type: QueryTypeBuilder, Spec: QueryBuilderQuery[LogAggregation]{Name: "A"}},
+				{Type: QueryTypeBuilder, Spec: QueryBuilderQuery[LogAggregation]{Name: "B"}},
+			}}}
+
+			names, err := req.FormulaInputNames(QueryBuilderFormula{Name: "F1", Expression: testCase.expression})
+			require.NoError(t, err)
+			assert.Equal(t, testCase.expectedNames, names)
+		})
+	}
+}
+
+func TestEnabledFormulaInputNames(t *testing.T) {
+	req := &QueryRangeRequest{CompositeQuery: CompositeQuery{Queries: []QueryEnvelope{
+		{Type: QueryTypeBuilder, Spec: QueryBuilderQuery[LogAggregation]{Name: "A", Disabled: true}},
+		{Type: QueryTypeBuilder, Spec: QueryBuilderQuery[LogAggregation]{Name: "B", Disabled: true}},
+		{Type: QueryTypeBuilder, Spec: QueryBuilderQuery[LogAggregation]{Name: "C", Disabled: true}},
+		{Type: QueryTypeFormula, Spec: QueryBuilderFormula{Name: "F1", Expression: "a + B"}},
+		{Type: QueryTypeFormula, Spec: QueryBuilderFormula{Name: "F2", Expression: "C", Disabled: true}},
+	}}}
+
+	names, err := req.EnabledFormulaInputNames()
+	require.NoError(t, err)
+	assert.Equal(t, map[string]bool{"A": true, "B": true}, names)
+}
+
+func TestUnreadQueryNames(t *testing.T) {
+	queries := []QueryEnvelope{
+		{Type: QueryTypeBuilder, Spec: QueryBuilderQuery[MetricAggregation]{Name: "A", Disabled: true}},
+		{Type: QueryTypeBuilder, Spec: QueryBuilderQuery[LogAggregation]{Name: "B", Disabled: true}},
+		{Type: QueryTypeBuilder, Spec: QueryBuilderQuery[MetricAggregation]{Name: "C", Disabled: true}},
+		{Type: QueryTypeBuilder, Spec: QueryBuilderQuery[MetricAggregation]{Name: "D"}},
+		{Type: QueryTypeFormula, Spec: QueryBuilderFormula{Name: "F1", Expression: "A * 2"}},
+		{Type: QueryTypeFormula, Spec: QueryBuilderFormula{Name: "F2", Expression: "C", Disabled: true}},
+	}
+
+	testCases := []struct {
+		name        string
+		requestType RequestType
+		expected    map[string]bool
+	}{
+		{name: "Heatmap", requestType: RequestTypeHeatmap, expected: map[string]bool{"B": true, "C": true}},
+		{name: "Distribution", requestType: RequestTypeDistribution, expected: map[string]bool{"B": true, "C": true}},
+		{name: "TimeSeries_RunsEveryQuery", requestType: RequestTypeTimeSeries, expected: map[string]bool{}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			req := &QueryRangeRequest{RequestType: testCase.requestType, CompositeQuery: CompositeQuery{Queries: queries}}
+			names, err := req.UnreadQueryNames()
+			require.NoError(t, err)
+			assert.Equal(t, testCase.expected, names)
+		})
+	}
+}

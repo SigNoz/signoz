@@ -1,9 +1,12 @@
+import { initialQueriesMap } from 'constants/queryBuilder';
+import { deserialize } from 'lib/compositeQuery/serializer';
+
 import { getTopOperationList } from './__mocks__/getTopOperation';
 import { TopOperationList } from './TopOperationsTable';
 import {
 	convertedTracesToDownloadData,
 	getErrorRate,
-	getNearestHighestBucketValue,
+	navigateToTrace,
 } from './utils';
 
 describe('Error Rate', () => {
@@ -24,22 +27,6 @@ describe('Error Rate', () => {
 	it('should handle zero calls', () => {
 		const list = getTopOperationList({ errorCount: 0, numCalls: 0 });
 		expect(getErrorRate(list)).toBe(0);
-	});
-});
-
-describe('getNearestHighestBucketValue', () => {
-	it('should return nearest higher bucket value', () => {
-		expect(getNearestHighestBucketValue(50, [10, 20, 30, 40, 60, 70])).toBe('60');
-	});
-
-	it('should return +Inf for value higher than any bucket', () => {
-		expect(getNearestHighestBucketValue(80, [10, 20, 30, 40, 60, 70])).toBe(
-			'+Inf',
-		);
-	});
-
-	it('should return the first bucket for value lower than all buckets', () => {
-		expect(getNearestHighestBucketValue(5, [10, 20, 30, 40, 60, 70])).toBe('10');
 	});
 });
 
@@ -66,5 +53,28 @@ describe('convertedTracesToDownloadData', () => {
 				'Error Rate (%)': '10.00',
 			},
 		]);
+	});
+});
+
+describe('navigateToTrace', () => {
+	it('keeps the query when the operation name has a #', () => {
+		const safeNavigate = jest.fn() as jest.MockedFunction<(path: string) => void>;
+
+		navigateToTrace({
+			servicename: 'shop',
+			operation: 'UsersController#index',
+			minTime: 1_000_000,
+			maxTime: 2_000_000,
+			selectedTraceTags: '',
+			apmToTraceQuery: initialQueriesMap.traces,
+			safeNavigate,
+			openInNewTab: false,
+		});
+
+		const { searchParams } = new URL(
+			safeNavigate.mock.calls[0][0],
+			'http://localhost',
+		);
+		expect(deserialize(searchParams)).toStrictEqual(initialQueriesMap.traces);
 	});
 });

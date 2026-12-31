@@ -1,4 +1,5 @@
 import { safeNavigateMock } from '__tests__/safeNavigateMock';
+import { deserialize } from 'lib/compositeQuery/serializer';
 import { rest, server } from 'mocks-server/server';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 
@@ -63,7 +64,7 @@ describe('DomainList', () => {
 				return res(ctx.status(200), ctx.json({ data: { data: { results: [] } } }));
 			}),
 		);
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 		render(<DomainList />, undefined, {
 			initialRoute: '/api-monitoring/explorer',
 		});
@@ -74,11 +75,7 @@ describe('DomainList', () => {
 
 		await waitFor(() => expect(listRequests).toBe(2));
 		const [url] = safeNavigateMock.mock.calls[0];
-		const compositeQuery = new URLSearchParams(String(url).split('?')[1]).get(
-			'compositeQuery',
-		);
-		expect(decodeURIComponent(compositeQuery ?? '')).toContain(
-			`"expression":"${FILTER}"`,
-		);
+		const query = deserialize(new URLSearchParams(String(url).split('?')[1]));
+		expect(query?.builder?.queryData[0].filter?.expression).toBe(FILTER);
 	});
 });

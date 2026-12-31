@@ -276,6 +276,10 @@ func (b *traceOperatorCTEBuilder) buildQueryCTE(ctx context.Context, queryName s
 			b.stmtBuilder.logger.ErrorContext(ctx, "Failed to prepare where clause", errors.Attr(err), slog.String("filter", query.Filter.Expression))
 			return "", err
 		}
+		// The operator's combined query has no scan budget to guard search() with.
+		if filterWhereClause.RequiresCostGuard {
+			return "", errors.NewInvalidInputf(errors.CodeInvalidInput, "function `search` is not supported in trace operator queries").WithSuggestions("use `search` in a regular traces query")
+		}
 		if !filterWhereClause.IsEmpty() {
 			b.stmtBuilder.logger.DebugContext(ctx, "Adding where clause", slog.Any("where_clause", filterWhereClause.WhereClause))
 			sb.AddWhereClause(filterWhereClause.WhereClause)

@@ -4,12 +4,27 @@
  */
 
 import ROUTES from 'constants/routes';
+import {
+	APIKeyCreatePermission,
+	APIKeyListPermission,
+	buildAPIKeyDeletePermission,
+	buildAPIKeyUpdatePermission,
+	buildSAAttachPermission,
+	buildSADeletePermission,
+	buildSADetachPermission,
+	buildSAReadPermission,
+	buildSAUpdatePermission,
+	SACreatePermission,
+	SAListPermission,
+} from 'lib/authz/hooks/useAuthZ/permissions/service-account.permissions';
 import { handleInternalServerError } from 'mocks-server/utils';
 import { rest } from 'msw';
 
+import { grantsAll } from '@/storybook/access/access';
 import { choiceControl, countControl } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
 import type { MockResolver } from '@/storybook/msw/types';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
 	ACTIVE_ACCOUNT_MAX,
@@ -22,7 +37,7 @@ import {
 	serviceAccountDetailResponse,
 	serviceAccountKeysResponse,
 	serviceAccountSaveError,
-	serviceAccountsResponse,
+	serviceAccountsPage,
 } from './__story_mockdata__/serviceAccounts';
 
 import {
@@ -39,6 +54,10 @@ const LIST = 'Service accounts · list';
 const KEYS = 'Service accounts · keys';
 const DRAWER = 'Service accounts · drawer';
 
+/** Accounts are indexed by their id suffix; the ones past the active count come back deleted. */
+export const isDeletedAccount = (id: string, accounts: number): boolean =>
+	Number.parseInt(id.split('-').pop() ?? '0', 10) >= accounts;
+
 const rejectSave: MockResolver = (_req, res, ctx) =>
 	res(ctx.status(500), ctx.json(serviceAccountSaveError()));
 
@@ -47,8 +66,32 @@ export const accountsLoadError = rest.get(
 	handleInternalServerError,
 );
 
+export const queryRejected = rest.get(
+	'http://localhost/api/v1/service_accounts',
+	(_req, res, ctx) =>
+		res(
+			ctx.status(400),
+			ctx.json({
+				status: 'error',
+				error: {
+					code: 'service_account_list_filter_invalid',
+					type: 'invalid_input',
+					message: 'invalid filter query: unknown key "owner"',
+					url: '',
+					errors: [],
+					suggestions: [],
+				},
+			}),
+		),
+);
+
 export const keysLoadingForever = rest.get(
 	'http://localhost/api/v1/service_accounts/:id/keys',
+	(_req, res, ctx) => res(ctx.delay('infinite')),
+);
+
+export const accountLoadingForever = rest.get(
+	'http://localhost/api/v1/service_accounts/:id',
 	(_req, res, ctx) => res(ctx.delay('infinite')),
 );
 
@@ -56,7 +99,8 @@ export const serviceAccountsMocks = defineStoryMocks({
 	controls: {
 		accounts: countControl('Active accounts', {
 			group: LIST,
-			description: 'The table paginates past 20.',
+			description:
+				'The table paginates past 20. Search, the status filter and paging are answered the way the API does, one page at a time.',
 			value: 5,
 			max: ACTIVE_ACCOUNT_MAX,
 		}),
@@ -118,8 +162,8 @@ export const serviceAccountsMocks = defineStoryMocks({
 	handlers: (values, response) => [
 		rest.get(
 			'http://localhost/api/v1/service_accounts',
-			response.json(() =>
-				serviceAccountsResponse(values.accounts, values.deleted),
+			response.json((req) =>
+				serviceAccountsPage(values.accounts, values.deleted, req.url.searchParams),
 			),
 		),
 
@@ -154,9 +198,11 @@ export const serviceAccountsMocks = defineStoryMocks({
 			'http://localhost/api/v1/service_accounts/:id',
 			response.json((req) => {
 				const id = String(req.params.id);
-				const index = Number.parseInt(id.split('-').pop() ?? '0', 10);
 
-				return serviceAccountDetailResponse(id, index >= values.accounts);
+				return serviceAccountDetailResponse(
+					id,
+					isDeletedAccount(id, values.accounts),
+				);
 			}),
 		),
 
@@ -192,3 +238,72 @@ export const serviceAccountsMocks = defineStoryMocks({
 	],
 	config: () => ({ route: ROUTES.SERVICE_ACCOUNTS_SETTINGS }),
 });
+
+export type ServiceAccountsArgs = PageStoryArgs<typeof serviceAccountsMocks>;
+
+export const canListAccounts = (args: ServiceAccountsArgs): boolean =>
+	grantsAll(args, SAListPermission);
+
+export const canCreateAccount = (args: ServiceAccountsArgs): boolean =>
+	grantsAll(args, SACreatePermission);
+
+export const canReadAccount = (
+	args: ServiceAccountsArgs,
+	id: string,
+): boolean => grantsAll(args, buildSAReadPermission(id));
+
+export const canRenameAccount = (
+	args: ServiceAccountsArgs,
+	id: string,
+): boolean => grantsAll(args, buildSAUpdatePermission(id));
+
+/** Save Changes needs read as well as update. */
+export const canSaveAccount = (
+	args: ServiceAccountsArgs,
+	id: string,
+): boolean =>
+	grantsAll(args, buildSAReadPermission(id), buildSAUpdatePermission(id));
+
+export const canDeleteAccount = (
+	args: ServiceAccountsArgs,
+	id: string,
+): boolean => grantsAll(args, buildSADeletePermission(id));
+
+export const canListKeys = (args: ServiceAccountsArgs): boolean =>
+	grantsAll(args, APIKeyListPermission);
+
+/** A new key needs create on keys and attach on the account it hangs off. */
+export const canAddKey = (args: ServiceAccountsArgs, id: string): boolean =>
+	grantsAll(args, APIKeyCreatePermission, buildSAAttachPermission(id));
+
+export const canUpdateKey = (
+	args: ServiceAccountsArgs,
+	keyId: string,
+): boolean => grantsAll(args, buildAPIKeyUpdatePermission(keyId));
+
+/** Revoking needs delete on the key and detach on the account. */
+export const canRevokeKey = (
+	args: ServiceAccountsArgs,
+	id: string,
+	keyId: string,
+): boolean =>
+	grantsAll(
+		args,
+		buildAPIKeyDeletePermission(keyId),
+		buildSADetachPermission(id),
+	);
+
+/** The active list has a row to hover once the list and its check have answered. */
+export const listsActiveAccounts = (args: ServiceAccountsArgs): boolean =>
+	args.dataState === 'loaded' &&
+	args.authzState === 'loaded' &&
+	args.accounts > 0 &&
+	canListAccounts(args);
+
+/** The Keys tab and its key dialogs render for an account that is still active. */
+export const opensKeysTab = (args: ServiceAccountsArgs, id: string): boolean =>
+	args.dataState === 'loaded' &&
+	args.authzState === 'loaded' &&
+	!isDeletedAccount(id, args.accounts) &&
+	canReadAccount(args, id) &&
+	canListKeys(args);
