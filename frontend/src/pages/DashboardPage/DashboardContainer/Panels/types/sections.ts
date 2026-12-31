@@ -154,7 +154,7 @@ export interface PanelChartAppearanceSlice {
 	/** Geo Map's shape names; unset shows them. */
 	labels?: boolean | null;
 	/** Per-query overrides, by column key. */
-	queries?: Record<string, QueryAppearanceSlice>;
+	queries?: Record<string, QueryAppearanceSlice> | null;
 }
 
 /** Geo Map edits `location` and `map` together: what a row is decides the area and layer. */

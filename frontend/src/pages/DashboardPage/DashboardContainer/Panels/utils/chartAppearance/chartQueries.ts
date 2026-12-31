@@ -122,13 +122,12 @@ export function listStackedColumnKeys(
 	);
 }
 
-/** `appearance` with its overrides replaced; none leaves no trace, as on a panel that never had any. */
+/** `appearance` with its overrides replaced; none is `null`, as the API returns for a panel without any. */
 function withQueries(
 	appearance: PanelChartAppearanceSlice,
 	queries: Record<string, QueryAppearanceSlice>,
 ): PanelChartAppearanceSlice {
-	const rest = omit(appearance, 'queries');
-	return isEmpty(queries) ? rest : { ...rest, queries };
+	return { ...appearance, queries: isEmpty(queries) ? null : queries };
 }
 
 /** Whether an override sets anything. */

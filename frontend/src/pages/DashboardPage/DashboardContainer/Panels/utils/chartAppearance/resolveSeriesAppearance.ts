@@ -2,7 +2,7 @@ import { isNil, omit, omitBy } from 'lodash-es';
 
 import { STACK_WIDE_FIELDS } from './constants';
 
-type QueryOverrides<Query> = { queries?: Record<string, Query> };
+type QueryOverrides<Query> = { queries?: Record<string, Query> | null };
 
 interface QueryIdentity {
 	queryName: string;

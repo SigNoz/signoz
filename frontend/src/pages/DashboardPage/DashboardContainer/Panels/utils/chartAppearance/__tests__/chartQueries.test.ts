@@ -114,10 +114,10 @@ describe('listChartQueries', () => {
 describe('setQueryOverride', () => {
 	const query = { columnKey: 'A.count()', queryName: 'A' };
 
-	it('removes an emptied override without a trace', () => {
+	it('clears the last override to null, as the API returns it', () => {
 		expect(
 			setQueryOverride({ ...SOLID, queries: { 'A.count()': DASHED } }, query, {}),
-		).toStrictEqual(SOLID);
+		).toStrictEqual({ ...SOLID, queries: null });
 	});
 
 	it("keeps an emptied override that hides the whole query's one", () => {

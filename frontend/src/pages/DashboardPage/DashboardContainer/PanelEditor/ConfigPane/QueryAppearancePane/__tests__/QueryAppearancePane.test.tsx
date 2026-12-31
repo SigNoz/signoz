@@ -247,7 +247,7 @@ describe('QueryAppearancePane', () => {
 		});
 
 		await user.click(screen.getByTestId('query-appearance-reset-all'));
-		expect(latest()).toStrictEqual(SOLID);
+		expect(latest()).toStrictEqual({ ...SOLID, queries: null });
 		expect(
 			screen.queryByTestId('query-appearance-reset-all'),
 		).not.toBeInTheDocument();
