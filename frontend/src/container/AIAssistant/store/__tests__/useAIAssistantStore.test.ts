@@ -1,10 +1,15 @@
 import {
+	ApprovalActionTypeDTO,
+	CompactionStatusDTO,
 	ErrorCodeDTO,
+	ExecutionStateDTO,
+	MessageActionKindDTO,
 	type MessageContextV2DTO,
 	MessageRoleDTO,
 	type MessageTimeContextDTO,
 	RetryActionDTO,
 } from '@signozhq/noz-client';
+import { holdResponse } from 'tests/holdResponse';
 import type {
 	SSEEvent,
 	ThreadDetailResponse,
@@ -31,6 +36,7 @@ jest.mock('api/ai-assistant/chat', () => ({
 	sendMessage: jest.fn(),
 	streamEvents: jest.fn(),
 	approveExecution: jest.fn(),
+	cancelExecution: jest.fn(),
 	clarifyExecution: jest.fn(),
 	listThreads: jest.fn(),
 	getThreadDetail: jest.fn(),
@@ -71,6 +77,71 @@ function errorEvent(
 function lastMessage(conversationId: string): Message {
 	const conv = useAIAssistantStore.getState().conversations[conversationId];
 	return conv.messages[conv.messages.length - 1];
+}
+
+function textEvent(
+	messageId: string,
+	delta: string,
+	done = false,
+): Extract<SSEEvent, { type: 'message' }> {
+	return { type: 'message', executionId: 'exec-1', messageId, delta, done };
+}
+
+const DONE: SSEEvent = {
+	type: 'done',
+	executionId: 'exec-1',
+	tokenInput: 1200,
+	tokenOutput: 400,
+	latencyMs: 3000,
+};
+
+interface LiveStream {
+	events: AsyncGenerator<SSEEvent>;
+	/** Delivers events and resolves once the reader has handled them and asks for more. */
+	push: (...events: SSEEvent[]) => Promise<void>;
+	/** Delivers events without waiting, as a reader that was stopped never asks for more. */
+	pushLate: (...events: SSEEvent[]) => void;
+	close: () => Promise<void>;
+}
+
+// An SSE stream that stays open until the test closes it.
+function liveStream(): LiveStream {
+	let deliver: (batch: SSEEvent[] | null) => void = () => {};
+	let idle = holdResponse();
+	async function* events(): AsyncGenerator<SSEEvent> {
+		for (;;) {
+			// eslint-disable-next-line no-await-in-loop
+			const batch = await new Promise<SSEEvent[] | null>((resolve) => {
+				deliver = resolve;
+				idle.release();
+			});
+			if (!batch) {
+				return;
+			}
+			yield* batch;
+		}
+	}
+	const send = async (batch: SSEEvent[] | null): Promise<void> => {
+		await idle.held;
+		idle = holdResponse();
+		deliver(batch);
+	};
+	return {
+		events: events(),
+		push: async (...batch): Promise<void> => {
+			await send(batch);
+			await idle.held;
+		},
+		pushLate: (...batch): void => {
+			void send(batch);
+		},
+		close: () => send(null),
+	};
+}
+
+function setVisibility(state: DocumentVisibilityState): void {
+	jest.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+	document.dispatchEvent(new Event('visibilitychange'));
 }
 
 describe('useAIAssistantStore — streaming error handling', () => {
@@ -160,6 +231,7 @@ describe('useAIAssistantStore — streaming error handling', () => {
 		expect(chat.sendMessage.mock.calls[1]).toStrictEqual([
 			'thread-1',
 			{ content: 'hello', timeContext: TIME },
+			{ canReconnect: true },
 		]);
 	});
 
@@ -340,6 +412,7 @@ describe('useAIAssistantStore — resumed replies', () => {
 				pendingApproval: null,
 				pendingClarification: null,
 				startedAt: null,
+				isSummarizing: false,
 			};
 		});
 
@@ -349,6 +422,294 @@ describe('useAIAssistantStore — resumed replies', () => {
 
 		expect(useAIAssistantStore.getState().streams['conv-1'].startedAt).toBe(5000);
 	});
+});
+
+describe('useAIAssistantStore — streamed text', () => {
+	const WORDS = Array.from({ length: 300 }, (_, i) => `w${i}`).join(' ');
+	const REPLY = `## Checkout latency\n\n${WORDS}\n\n- p99 **1.2 s**\n- errors  0.4%\n\n\`\`\`sql\nSELECT  count()\n  FROM traces\n\`\`\`\n`;
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		useAIAssistantStore.setState((s) => {
+			s.conversations = {};
+			s.streams = {};
+			s.activeConversationId = null;
+		});
+		chat.createThread.mockResolvedValue('thread-1');
+		chat.sendMessage.mockResolvedValue('exec-1');
+		chat.cancelExecution.mockResolvedValue(undefined);
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
+		jest.restoreAllMocks();
+	});
+
+	function startReply(stream: AsyncGenerator<SSEEvent>): Promise<void> {
+		chat.streamEvents.mockReturnValueOnce(stream);
+		useAIAssistantStore.getState().startNewConversation();
+		return useAIAssistantStore
+			.getState()
+			.sendMessage('Why is checkout slow?', { timeContext: TIME });
+	}
+
+	function streamText(): string | undefined {
+		return useAIAssistantStore.getState().streams['thread-1']?.streamingContent;
+	}
+
+	it.each([
+		['one burst', [REPLY]],
+		['small deltas', REPLY.match(/[\s\S]{1,3}/g) ?? []],
+	])(
+		'commits text sent as %s exactly, without waiting on a timer or frame',
+		async (_, deltas) => {
+			jest.useFakeTimers();
+			await startReply(
+				eventStream([
+					...deltas.map((delta) => textEvent('m1', delta)),
+					textEvent('m1', '', true),
+					DONE,
+				]),
+			);
+
+			expect(lastMessage('thread-1')).toMatchObject({
+				id: 'm1',
+				content: REPLY,
+				blocks: [{ type: 'text', content: REPLY }],
+			});
+			expect(jest.getTimerCount()).toBe(0);
+		},
+	);
+
+	it('shows text, a tool, the message end and an approval in order, without waiting on a timer or frame', async () => {
+		jest.useFakeTimers();
+		const actions = [
+			{ kind: MessageActionKindDTO.follow_up, label: 'Show slow traces' },
+		];
+		const approval: SSEEvent = {
+			type: 'approval',
+			executionId: 'exec-1',
+			approvalId: 'approval-1',
+			actionType: ApprovalActionTypeDTO.modify,
+			resourceType: 'dashboard',
+			summary: 'Add a p99 panel',
+		};
+
+		await startReply(
+			eventStream([
+				textEvent('m1', WORDS),
+				{
+					type: 'tool_call',
+					executionId: 'exec-1',
+					toolName: 'signoz_list_services',
+					toolInput: {},
+				},
+				{
+					type: 'tool_result',
+					executionId: 'exec-1',
+					toolName: 'signoz_list_services',
+					result: { services: 3 },
+				},
+				textEvent('m1', '\n\nAdding a panel.'),
+				{ ...textEvent('m1', '', true), actions },
+				approval,
+			]),
+		);
+
+		const stream = useAIAssistantStore.getState().streams['thread-1'];
+		expect(stream.streamingEvents).toStrictEqual([
+			{ kind: 'text', content: WORDS },
+			{
+				kind: 'tool',
+				toolCall: {
+					toolName: 'signoz_list_services',
+					input: {},
+					result: { services: 3 },
+					done: true,
+					displayText: undefined,
+					iconKey: undefined,
+				},
+			},
+			{ kind: 'text', content: '\n\nAdding a panel.' },
+		]);
+		expect(stream.streamingActions).toStrictEqual(actions);
+		expect(stream.pendingApproval).toStrictEqual(approval);
+		expect(stream.isStreaming).toBe(false);
+	});
+
+	it('writes visible text once per frame', async () => {
+		jest.useFakeTimers();
+		const live = liveStream();
+		const replying = startReply(live.events);
+
+		await live.push(textEvent('m1', 'Checking '), textEvent('m1', 'the logs.'));
+		expect(streamText()).toBe('');
+
+		const writes = jest.fn() as jest.MockedFunction<() => void>;
+		const unsubscribe = useAIAssistantStore.subscribe(writes);
+		jest.advanceTimersByTime(16);
+		unsubscribe();
+
+		expect(streamText()).toBe('Checking the logs.');
+		expect(writes).toHaveBeenCalledTimes(1);
+		await live.close();
+		await replying;
+	});
+
+	it('writes text at once while the tab is hidden, where frames are paused', async () => {
+		jest.useFakeTimers();
+		setVisibility('hidden');
+		const live = liveStream();
+		const replying = startReply(live.events);
+
+		await live.push(textEvent('m1', 'Checking '), textEvent('m1', 'the logs.'));
+
+		expect(streamText()).toBe('Checking the logs.');
+		await live.close();
+		await replying;
+	});
+
+	it('writes waiting text when the tab hides', async () => {
+		jest.useFakeTimers();
+		const live = liveStream();
+		const replying = startReply(live.events);
+		await live.push(textEvent('m1', 'Checking the logs.'));
+
+		setVisibility('hidden');
+
+		expect(streamText()).toBe('Checking the logs.');
+		await live.close();
+		await replying;
+	});
+
+	it('does not send a stopped prompt when thread creation finishes late', async () => {
+		const creation = holdResponse();
+		chat.createThread.mockReturnValueOnce(creation.held.then(() => 'stale'));
+		chat.streamEvents.mockReturnValueOnce(eventStream([]));
+		const store = useAIAssistantStore.getState();
+		const localId = store.startNewConversation();
+		const first = store.sendMessage('Old question', { timeContext: TIME });
+		store.cancelStream(localId);
+		await store.sendMessage('New question', { timeContext: TIME });
+		creation.release();
+		await first;
+
+		expect(chat.sendMessage).toHaveBeenCalledTimes(1);
+		expect(useAIAssistantStore.getState().activeConversationId).toBe('thread-1');
+		expect(lastMessage('thread-1').content).toBe('New question');
+	});
+
+	it('holds a resend until Stop releases the active execution', async () => {
+		const cancellation = holdResponse();
+		chat.cancelExecution.mockReturnValueOnce(cancellation.held);
+		const stopped = liveStream();
+		const first = startReply(stopped.events);
+		await stopped.push(textEvent('m1', 'Old reply'));
+		const store = useAIAssistantStore.getState();
+		store.cancelStream('thread-1');
+		stopped.pushLate(DONE);
+		await first;
+		chat.streamEvents.mockReturnValueOnce(
+			eventStream([textEvent('m2', 'New reply'), DONE]),
+		);
+		const second = store.sendMessage('New question', { timeContext: TIME });
+		const postsBeforeCancel = chat.sendMessage.mock.calls.length;
+		cancellation.release();
+		await second;
+
+		expect(postsBeforeCancel).toBe(1);
+		expect(lastMessage('thread-1').content).toBe('New reply');
+	});
+
+	it('sends the next question when a stalled Stop request times out', async () => {
+		jest.useFakeTimers();
+		chat.cancelExecution.mockImplementationOnce(
+			(_threadId, signal) =>
+				new Promise((_resolve, reject) => {
+					signal?.addEventListener('abort', () => reject(new Error('aborted')));
+				}),
+		);
+		const stopped = liveStream();
+		const first = startReply(stopped.events);
+		await stopped.push(textEvent('m1', 'Old reply'));
+		const store = useAIAssistantStore.getState();
+		store.cancelStream('thread-1');
+		stopped.pushLate(DONE);
+		await first;
+		chat.streamEvents.mockReturnValueOnce(
+			eventStream([textEvent('m2', 'New reply'), DONE]),
+		);
+		const second = store.sendMessage('New question', { timeContext: TIME });
+
+		await jest.advanceTimersByTimeAsync(4999);
+		expect(chat.sendMessage).toHaveBeenCalledTimes(1);
+
+		await jest.advanceTimersByTimeAsync(1);
+		await second;
+		expect(chat.sendMessage).toHaveBeenCalledTimes(2);
+		expect(lastMessage('thread-1').content).toBe('New reply');
+	});
+
+	it('never rejoins a reply that Stop failed to end, even on Retry', async () => {
+		chat.cancelExecution.mockRejectedValueOnce(new Error('offline'));
+		const stopped = liveStream();
+		const first = startReply(stopped.events);
+		await stopped.push(textEvent('m1', 'Old reply'));
+		const store = useAIAssistantStore.getState();
+		store.cancelStream('thread-1');
+		stopped.pushLate(DONE);
+		await first;
+
+		chat.sendMessage.mockRejectedValueOnce(new Error('busy'));
+		await store.sendMessage('New question', { timeContext: TIME });
+		chat.streamEvents.mockReturnValue(eventStream([DONE]));
+		await store.retryAssistantMessage('thread-1');
+		await store.sendMessage('Next question', { timeContext: TIME });
+
+		expect(
+			chat.sendMessage.mock.calls.map(([, , options]) => options),
+		).toStrictEqual([
+			{ canReconnect: true },
+			{ canReconnect: false },
+			{ canReconnect: false },
+			{ canReconnect: true },
+		]);
+	});
+
+	it.each(['late text', 'clean end'])(
+		'preserves the replacement reply after a stopped stream returns %s',
+		async (ending) => {
+			const stopped = liveStream();
+			const next = liveStream();
+			const first = startReply(stopped.events);
+			await stopped.push(textEvent('m1', 'Checking the '));
+
+			useAIAssistantStore.getState().cancelStream('thread-1');
+			chat.streamEvents.mockReturnValueOnce(next.events);
+			const second = useAIAssistantStore
+				.getState()
+				.sendMessage('Only errors', { timeContext: TIME });
+			await next.push(textEvent('m2', 'Fresh '));
+			if (ending === 'clean end') {
+				await stopped.close();
+			} else {
+				stopped.pushLate(textEvent('m1', 'logs.'), DONE);
+			}
+			await first;
+			await next.push(textEvent('m2', 'answer.', true));
+			await next.close();
+			await second;
+
+			const conv = useAIAssistantStore.getState().conversations['thread-1'];
+			expect(conv.messages.map((m) => m.content)).toStrictEqual([
+				'Why is checkout slow?',
+				'Checking the ',
+				'Only errors',
+				'Fresh answer.',
+			]);
+			expect(useAIAssistantStore.getState().streams['thread-1']).toBeUndefined();
+		},
+	);
 });
 
 describe('useAIAssistantStore — message context', () => {
@@ -385,11 +746,11 @@ describe('useAIAssistantStore — message context', () => {
 	it('sends the V2 body', async () => {
 		await askWithContext();
 
-		expect(chat.sendMessage).toHaveBeenCalledWith('thread-1', {
-			content: 'Why is checkout slow?',
-			timeContext: TIME,
-			context,
-		});
+		expect(chat.sendMessage).toHaveBeenCalledWith(
+			'thread-1',
+			{ content: 'Why is checkout slow?', timeContext: TIME, context },
+			{ canReconnect: true },
+		);
 	});
 
 	it('keeps the context a question was sent with', async () => {
@@ -683,5 +1044,144 @@ describe('history list', () => {
 		open();
 
 		expect(useAIAssistantStore.getState().isHistoryOpen).toBe(false);
+	});
+});
+
+describe('useAIAssistantStore — summarizing earlier messages', () => {
+	const compactionEvent = (compaction: CompactionStatusDTO): SSEEvent => ({
+		type: 'status',
+		executionId: 'exec-1',
+		state: ExecutionStateDTO.running,
+		compaction,
+	});
+
+	const isSummarizing = (conversationId: string): boolean | undefined =>
+		useAIAssistantStore.getState().streams[conversationId]?.isSummarizing;
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		useAIAssistantStore.setState((s) => {
+			s.conversations = {};
+			s.streams = {};
+			s.loadingThreadIds = [];
+			s.activeConversationId = null;
+		});
+	});
+
+	it.each([
+		CompactionStatusDTO.completed,
+		CompactionStatusDTO.skipped,
+		CompactionStatusDTO.failed,
+	])('shows the status until %s, without failing the reply', async (end) => {
+		const stream = liveStream();
+		chat.createThread.mockResolvedValue('thread-1');
+		chat.sendMessage.mockResolvedValue('exec-1');
+		chat.streamEvents.mockReturnValueOnce(stream.events);
+
+		useAIAssistantStore.getState().startNewConversation();
+		const send = useAIAssistantStore
+			.getState()
+			.sendMessage('hello', { timeContext: TIME });
+
+		await stream.push(compactionEvent(CompactionStatusDTO.started));
+		expect(isSummarizing('thread-1')).toBe(true);
+		await stream.push(compactionEvent(end));
+		expect(isSummarizing('thread-1')).toBe(false);
+		expect(
+			useAIAssistantStore.getState().streams['thread-1'].streamingStatus,
+		).toBe(ExecutionStateDTO.running);
+		await stream.close();
+		await send;
+
+		const { messages } = useAIAssistantStore.getState().conversations['thread-1'];
+		expect(messages.some((m) => m.isError)).toBe(false);
+	});
+
+	it.each<[string, SSEEvent]>([
+		[
+			'an approval',
+			{
+				type: 'approval',
+				executionId: 'exec-1',
+				approvalId: 'approval-1',
+				actionType: ApprovalActionTypeDTO.modify,
+				resourceType: 'dashboard',
+				summary: 'Add a p99 panel',
+			},
+		],
+		[
+			'a clarification',
+			{
+				type: 'clarification',
+				executionId: 'exec-1',
+				clarificationId: 'clarification-1',
+				message: 'Which service?',
+			},
+		],
+	])('clears the status when %s pauses the reply', async (_pause, event) => {
+		const stream = liveStream();
+		chat.createThread.mockResolvedValue('thread-1');
+		chat.sendMessage.mockResolvedValue('exec-1');
+		chat.streamEvents.mockReturnValueOnce(stream.events);
+
+		useAIAssistantStore.getState().startNewConversation();
+		const send = useAIAssistantStore
+			.getState()
+			.sendMessage('hello', { timeContext: TIME });
+
+		await stream.push(compactionEvent(CompactionStatusDTO.started));
+		expect(isSummarizing('thread-1')).toBe(true);
+		stream.pushLate(event);
+		await send;
+
+		expect(isSummarizing('thread-1')).toBe(false);
+	});
+
+	it('keeps the status on a running event without compaction, and clears it on any other state', async () => {
+		const stream = liveStream();
+		chat.createThread.mockResolvedValue('thread-1');
+		chat.sendMessage.mockResolvedValue('exec-1');
+		chat.streamEvents.mockReturnValueOnce(stream.events);
+		const statusEvent = (state: ExecutionStateDTO): SSEEvent => ({
+			type: 'status',
+			executionId: 'exec-1',
+			state,
+		});
+
+		useAIAssistantStore.getState().startNewConversation();
+		const send = useAIAssistantStore
+			.getState()
+			.sendMessage('hello', { timeContext: TIME });
+
+		await stream.push(compactionEvent(CompactionStatusDTO.started));
+		await stream.push(statusEvent(ExecutionStateDTO.running));
+		expect(isSummarizing('thread-1')).toBe(true);
+		await stream.push(statusEvent(ExecutionStateDTO.completed));
+		expect(isSummarizing('thread-1')).toBe(false);
+		await stream.close();
+		await send;
+	});
+
+	it('restores the status when a reopened thread replays a running summary', async () => {
+		const replay = liveStream();
+		chat.getThreadDetail.mockResolvedValue({
+			threadId: 'thread-1',
+			createdAt: '2026-12-22T00:00:00Z',
+			updatedAt: '2026-12-22T00:00:00Z',
+			messages: [],
+			activeExecutionId: 'exec-1',
+		});
+		chat.streamEvents.mockReturnValueOnce(replay.events);
+
+		const load = useAIAssistantStore.getState().loadThread('thread-1');
+
+		await replay.push(
+			compactionEvent(CompactionStatusDTO.started),
+			compactionEvent(CompactionStatusDTO.completed),
+			compactionEvent(CompactionStatusDTO.started),
+		);
+		expect(isSummarizing('thread-1')).toBe(true);
+		await replay.close();
+		await load;
 	});
 });

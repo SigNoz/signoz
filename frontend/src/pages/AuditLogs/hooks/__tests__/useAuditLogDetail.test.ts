@@ -1,7 +1,8 @@
 import { act, renderHook } from 'tests/test-utils';
-import { QueryParams } from 'constants/query';
+import { initialQueriesMap } from 'constants/queryBuilder';
 import { useIsTextSelected } from 'hooks/useIsTextSelected';
 import useUrlQuery from 'hooks/useUrlQuery';
+import { serialize } from 'lib/compositeQuery/serializer';
 
 import { buildAuditLog } from '../../__tests__/auditLogFixture';
 import { useAuditLogDetail } from '../useAuditLogDetail';
@@ -10,19 +11,19 @@ jest.mock('hooks/useIsTextSelected');
 jest.mock('hooks/useUrlQuery');
 
 const mockIsTextSelected = jest.fn<boolean, []>();
-let compositeQuery = 'query-a';
+let queryId = 'query-a';
 
 const first = buildAuditLog({ id: 'log-1' });
 const second = buildAuditLog({ id: 'log-2' });
 
 beforeEach(() => {
-	compositeQuery = 'query-a';
+	queryId = 'query-a';
 	mockIsTextSelected.mockReturnValue(false);
 	jest.mocked(useIsTextSelected).mockReturnValue(mockIsTextSelected);
 	jest
 		.mocked(useUrlQuery)
-		.mockImplementation(
-			() => new URLSearchParams({ [QueryParams.compositeQuery]: compositeQuery }),
+		.mockImplementation(() =>
+			serialize({ ...initialQueriesMap.logs, id: queryId }),
 		);
 });
 
@@ -81,7 +82,7 @@ describe('useAuditLogDetail', () => {
 		const { result, rerender } = renderHook(() => useAuditLogDetail());
 		act(() => result.current.handleSetActiveLog(first));
 
-		compositeQuery = 'query-b';
+		queryId = 'query-b';
 		rerender();
 
 		expect(result.current.activeLog).toBeNull();

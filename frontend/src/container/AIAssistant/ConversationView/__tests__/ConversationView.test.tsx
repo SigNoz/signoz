@@ -226,6 +226,7 @@ describe('ConversationView — reply start time', () => {
 					pendingApproval: null,
 					pendingClarification: null,
 					startedAt: 1000,
+					isSummarizing: false,
 				},
 			},
 			activeConversationId: CONVERSATION_ID,

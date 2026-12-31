@@ -259,6 +259,7 @@ func (d *v1Decoder) axesFromWidget(w map[string]any) Axes {
 		SoftMin:    d.readFloatPtr(w, "softMin"),
 		SoftMax:    d.readFloatPtr(w, "softMax"),
 		IsLogScale: d.readBool(w, "isLogScale"),
+		Secondary:  []SecondaryAxis{},
 	}
 }
 

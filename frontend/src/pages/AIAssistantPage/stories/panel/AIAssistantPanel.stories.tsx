@@ -112,6 +112,18 @@ export const RestoredDraft: Story = {
 	play: reopenDraft,
 };
 
+/** A long thread's earlier messages being summarized before the reply starts, in place of Thinking… */
+export const Summarizing: Story = {
+	args: { agent: 'summarizing', contents: BRIEF },
+	play: openPanel,
+};
+
+/** Earlier messages being summarized mid-answer, below the text and steps so far. */
+export const SummarizingMidReply: Story = {
+	args: { agent: 'summarizing-mid-reply', contents: BRIEF },
+	play: openPanel,
+};
+
 export const ScrolledUp: Story = {
 	args: { agent: 'streaming' },
 	play: scrollToTop,
