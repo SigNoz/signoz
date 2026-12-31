@@ -17,6 +17,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/flagger"
 	"github.com/SigNoz/signoz/pkg/modules/dashboard"
+	"github.com/SigNoz/signoz/pkg/modules/derivedmetric"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer"
 	"github.com/SigNoz/signoz/pkg/querybuilder"
 	"github.com/SigNoz/signoz/pkg/telemetryschema/metertelemetryschema"
@@ -41,12 +42,13 @@ type module struct {
 	cache                  cache.Cache
 	ruleStore              ruletypes.RuleStore
 	dashboardModule        dashboard.Module
+	derivedMetricModule    derivedmetric.Module
 	fl                     flagger.Flagger
 	config                 metricsexplorer.Config
 }
 
 // NewModule constructs the metrics module with the provided dependencies.
-func NewModule(ts telemetrystore.TelemetryStore, telemetryMetadataStore telemetrytypes.MetadataStore, cache cache.Cache, ruleStore ruletypes.RuleStore, dashboardModule dashboard.Module, fl flagger.Flagger, providerSettings factory.ProviderSettings, cfg metricsexplorer.Config) metricsexplorer.Module {
+func NewModule(ts telemetrystore.TelemetryStore, telemetryMetadataStore telemetrytypes.MetadataStore, cache cache.Cache, ruleStore ruletypes.RuleStore, dashboardModule dashboard.Module, derivedMetricModule derivedmetric.Module, fl flagger.Flagger, providerSettings factory.ProviderSettings, cfg metricsexplorer.Config) metricsexplorer.Module {
 	return &module{
 		telemetryStore:         ts,
 		storage:                metricstelemetryschema.NewStorage(),
@@ -55,6 +57,7 @@ func NewModule(ts telemetrystore.TelemetryStore, telemetryMetadataStore telemetr
 		cache:                  cache,
 		ruleStore:              ruleStore,
 		dashboardModule:        dashboardModule,
+		derivedMetricModule:    derivedMetricModule,
 		fl:                     fl,
 		config:                 cfg,
 	}
@@ -270,6 +273,12 @@ func (m *module) GetStats(ctx context.Context, orgID valuer.UUID, req *metricsex
 	// Enrich stats with metadata
 	enrichStatsWithMetadata(metricStats, metadata)
 
+	definitions, err := m.derivedMetricModule.GetByNames(ctx, orgID, metricNames)
+	if err != nil {
+		return nil, err
+	}
+	enrichStatsWithDefinitions(metricStats, definitions)
+
 	return &metricsexplorertypes.StatsResponse{
 		Metrics: metricStats,
 		Total:   total,
@@ -338,6 +347,23 @@ func (m *module) GetMetricMetadataMulti(ctx context.Context, orgID valuer.UUID, 
 	}
 
 	return metadata, nil
+}
+
+func (m *module) GetMetricMetadata(ctx context.Context, orgID valuer.UUID, metricName string) (*metricsexplorertypes.MetricMetadata, error) {
+	metadata, err := m.GetMetricMetadataMulti(ctx, orgID, []string{metricName})
+	if err != nil {
+		return nil, err
+	}
+	found, ok := metadata[metricName]
+	if !ok || found == nil {
+		return nil, errors.NewNotFoundf(errors.CodeNotFound, "metadata not found for metric %q", metricName)
+	}
+
+	definitions, err := m.derivedMetricModule.GetByNames(ctx, orgID, []string{metricName})
+	if err != nil {
+		return nil, err
+	}
+	return found.CopyWithDefinition(definitions[metricName]), nil
 }
 
 func (m *module) UpdateMetricMetadata(ctx context.Context, orgID valuer.UUID, req *metricsexplorertypes.UpdateMetricMetadataRequest) error {
@@ -994,7 +1020,7 @@ func (m *module) fetchMetricsStatsWithSamples(
 	)
 	tsSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, distributedTsTable))
 	tsSB.Where(tsSB.Between("unix_milli", start, end))
-	tsSB.Where("NOT startsWith(metric_name, 'signoz')")
+	tsSB.Where(userMetricsCondition)
 	if filterWhereClause != nil {
 		tsSB.AddWhereClause(sqlbuilder.CopyWhereClause(filterWhereClause))
 	}
@@ -1008,7 +1034,7 @@ func (m *module) fetchMetricsStatsWithSamples(
 	)
 	samplesSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, distributedSamplesTable))
 	samplesSB.Where(samplesSB.Between("unix_milli", req.Start, req.End))
-	samplesSB.Where("NOT startsWith(metric_name, 'signoz')")
+	samplesSB.Where(userMetricsCondition)
 
 	ctes := []*sqlbuilder.CTEQueryBuilder{
 		sqlbuilder.CTEQuery("__time_series_counts").As(tsSB),
@@ -1021,7 +1047,7 @@ func (m *module) fetchMetricsStatsWithSamples(
 		fingerprintSB.Select("fingerprint")
 		fingerprintSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, localTsTable))
 		fingerprintSB.Where(fingerprintSB.Between("unix_milli", start, end))
-		fingerprintSB.Where("NOT startsWith(metric_name, 'signoz')")
+		fingerprintSB.Where(userMetricsCondition)
 		fingerprintSB.AddWhereClause(sqlbuilder.CopyWhereClause(filterWhereClause))
 		fingerprintSB.GroupBy("fingerprint")
 
@@ -1032,7 +1058,7 @@ func (m *module) fetchMetricsStatsWithSamples(
 		metricNamesSB.Select("DISTINCT metric_name")
 		metricNamesSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, localTsTable))
 		metricNamesSB.Where(metricNamesSB.Between("unix_milli", start, end))
-		metricNamesSB.Where("NOT startsWith(metric_name, 'signoz')")
+		metricNamesSB.Where(userMetricsCondition)
 
 		samplesSB.Where(fmt.Sprintf("metric_name IN (%s)", samplesSB.Var(metricNamesSB)))
 	}
@@ -1058,18 +1084,18 @@ func (m *module) fetchMetricsStatsWithSamples(
 		reducedLastSB.Select("metric_name", "uniq(reduced_fingerprint, unix_milli) AS cnt")
 		reducedLastSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, metricstelemetryschema.SamplesV4ReducedLastTableName))
 		reducedLastSB.Where(reducedLastSB.Between("unix_milli", req.Start, req.End))
-		reducedLastSB.Where("NOT startsWith(metric_name, 'signoz')")
+		reducedLastSB.Where(userMetricsCondition)
 
 		reducedSumSB := sqlbuilder.NewSelectBuilder()
 		reducedSumSB.Select("metric_name", "uniq(reduced_fingerprint, unix_milli) AS cnt")
 		reducedSumSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, metricstelemetryschema.SamplesV4ReducedSumTableName))
 		reducedSumSB.Where(reducedSumSB.Between("unix_milli", req.Start, req.End))
-		reducedSumSB.Where("NOT startsWith(metric_name, 'signoz')")
+		reducedSumSB.Where(userMetricsCondition)
 
 		// separate query for reduced series counts
 		reducedTsSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, metricstelemetryschema.TimeseriesV4ReducedTableName))
 		reducedTsSB.Where(reducedTsSB.Between("unix_milli", start, end))
-		reducedTsSB.Where("NOT startsWith(metric_name, 'signoz')")
+		reducedTsSB.Where(userMetricsCondition)
 		reducedTsSB.GroupBy("metric_name")
 
 		if filterWhereClause != nil {
@@ -1080,7 +1106,7 @@ func (m *module) fetchMetricsStatsWithSamples(
 			reducedFpSB.Select("fingerprint")
 			reducedFpSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, metricstelemetryschema.TimeseriesV4ReducedLocalTableName))
 			reducedFpSB.Where(reducedFpSB.Between("unix_milli", start, end))
-			reducedFpSB.Where("NOT startsWith(metric_name, 'signoz')")
+			reducedFpSB.Where(userMetricsCondition)
 			reducedFpSB.AddWhereClause(sqlbuilder.CopyWhereClause(filterWhereClause))
 			reducedFpSB.GroupBy("fingerprint")
 			ctes = append(ctes, sqlbuilder.CTEQuery("__reduced_filtered_fingerprints").As(reducedFpSB))
@@ -1200,7 +1226,7 @@ func (m *module) computeTimeseriesTreemap(ctx context.Context, orgID valuer.UUID
 	)
 	metricsSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, distributedTsTable))
 	metricsSB.Where(metricsSB.Between("unix_milli", start, end))
-	metricsSB.Where("NOT startsWith(metric_name, 'signoz')")
+	metricsSB.Where(userMetricsCondition)
 	if filterWhereClause != nil {
 		metricsSB.WhereClause.AddWhereClause(sqlbuilder.CopyWhereClause(filterWhereClause))
 	}
@@ -1220,7 +1246,7 @@ func (m *module) computeTimeseriesTreemap(ctx context.Context, orgID valuer.UUID
 		)
 		reducedMetricsSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, metricstelemetryschema.TimeseriesV4ReducedTableName))
 		reducedMetricsSB.Where(reducedMetricsSB.Between("unix_milli", start, end))
-		reducedMetricsSB.Where("NOT startsWith(metric_name, 'signoz')")
+		reducedMetricsSB.Where(userMetricsCondition)
 		if filterWhereClause != nil {
 			reducedMetricsSB.WhereClause.AddWhereClause(sqlbuilder.CopyWhereClause(filterWhereClause))
 		}
@@ -1313,7 +1339,7 @@ func (m *module) computeSamplesTreemap(ctx context.Context, orgID valuer.UUID, r
 	metricCandidatesSB := sqlbuilder.NewSelectBuilder()
 	metricCandidatesSB.Select("metric_name")
 	metricCandidatesSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, distributedTsTable))
-	metricCandidatesSB.Where("NOT startsWith(metric_name, 'signoz')")
+	metricCandidatesSB.Where(userMetricsCondition)
 	metricCandidatesSB.Where(metricCandidatesSB.Between("unix_milli", start, end))
 	if filterWhereClause != nil {
 		metricCandidatesSB.AddWhereClause(sqlbuilder.CopyWhereClause(filterWhereClause))
@@ -1331,7 +1357,7 @@ func (m *module) computeSamplesTreemap(ctx context.Context, orgID valuer.UUID, r
 		reducedCandidatesSB = sqlbuilder.NewSelectBuilder()
 		reducedCandidatesSB.Select("metric_name")
 		reducedCandidatesSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, metricstelemetryschema.TimeseriesV4ReducedTableName))
-		reducedCandidatesSB.Where("NOT startsWith(metric_name, 'signoz')")
+		reducedCandidatesSB.Where(userMetricsCondition)
 		reducedCandidatesSB.Where(reducedCandidatesSB.Between("unix_milli", start, end))
 		if filterWhereClause != nil {
 			reducedCandidatesSB.AddWhereClause(sqlbuilder.CopyWhereClause(filterWhereClause))
@@ -1379,7 +1405,7 @@ func (m *module) computeSamplesTreemap(ctx context.Context, orgID valuer.UUID, r
 		fingerprintSB.Select("fingerprint")
 		fingerprintSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, localTsTable))
 		fingerprintSB.Where(fingerprintSB.Between("unix_milli", start, end))
-		fingerprintSB.Where("NOT startsWith(metric_name, 'signoz')")
+		fingerprintSB.Where(userMetricsCondition)
 		fingerprintSB.AddWhereClause(sqlbuilder.CopyWhereClause(filterWhereClause))
 		fingerprintSB.Where("metric_name GLOBAL IN (SELECT metric_name FROM __metric_candidates)")
 		fingerprintSB.GroupBy("fingerprint")
@@ -1391,7 +1417,7 @@ func (m *module) computeSamplesTreemap(ctx context.Context, orgID valuer.UUID, r
 			reducedFingerprintSB.Select("fingerprint")
 			reducedFingerprintSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, metricstelemetryschema.TimeseriesV4ReducedLocalTableName))
 			reducedFingerprintSB.Where(reducedFingerprintSB.Between("unix_milli", start, end))
-			reducedFingerprintSB.Where("NOT startsWith(metric_name, 'signoz')")
+			reducedFingerprintSB.Where(userMetricsCondition)
 			reducedFingerprintSB.AddWhereClause(sqlbuilder.CopyWhereClause(filterWhereClause))
 			reducedFingerprintSB.Where("metric_name GLOBAL IN (SELECT metric_name FROM __reduced_metric_candidates)")
 			reducedFingerprintSB.GroupBy("fingerprint")

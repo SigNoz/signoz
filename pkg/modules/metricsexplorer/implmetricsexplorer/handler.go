@@ -145,19 +145,10 @@ func (h *handler) GetMetricMetadata(rw http.ResponseWriter, req *http.Request) {
 		render.Error(rw, err)
 		return
 	}
-	metricName := in.MetricName
 
-	orgID := valuer.MustNewUUID(claims.OrgID)
-
-	metadataMap, err := h.module.GetMetricMetadataMulti(req.Context(), orgID, []string{metricName})
+	metadata, err := h.module.GetMetricMetadata(req.Context(), valuer.MustNewUUID(claims.OrgID), in.MetricName)
 	if err != nil {
 		render.Error(rw, err)
-		return
-	}
-
-	metadata, ok := metadataMap[metricName]
-	if !ok || metadata == nil {
-		render.Error(rw, errors.NewNotFoundf(errors.CodeNotFound, "metadata not found for metric %q", metricName))
 		return
 	}
 

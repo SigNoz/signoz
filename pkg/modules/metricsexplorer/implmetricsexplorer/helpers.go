@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/types/derivedmetrictypes"
 	"github.com/SigNoz/signoz/pkg/types/metricsexplorertypes"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 )
@@ -14,6 +15,10 @@ const (
 	sqlColumnTimeSeries = "timeseries"
 	sqlColumnSamples    = "samples"
 )
+
+// userMetricsCondition drops SigNoz's own metrics, whose names start with
+// signoz, and keeps derived metrics, whose names start with signoz.derived.
+const userMetricsCondition = "(NOT startsWith(metric_name, 'signoz') OR startsWith(metric_name, 'signoz.derived.'))"
 
 func generateMetricMetadataCacheKey(metricName string) string {
 	return fmt.Sprintf("metrics::metadata::%s", metricName)
@@ -69,5 +74,11 @@ func enrichStatsWithMetadata(metricStats []metricsexplorertypes.Stat, metadata m
 			metricStats[i].MetricType = meta.MetricType
 			metricStats[i].MetricUnit = meta.MetricUnit
 		}
+	}
+}
+
+func enrichStatsWithDefinitions(metricStats []metricsexplorertypes.Stat, definitions map[string]*derivedmetrictypes.Definition) {
+	for i := range metricStats {
+		metricStats[i].Definition = definitions[metricStats[i].MetricName]
 	}
 }
