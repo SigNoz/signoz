@@ -2,7 +2,11 @@ package rules
 
 import (
 	"context"
+	"fmt"
+	"runtime/debug"
 	"time"
+
+	"github.com/SigNoz/signoz/pkg/errors"
 )
 
 type TaskType string
@@ -34,4 +38,8 @@ func newTask(taskType TaskType, name, file string, frequency time.Duration, rule
 		return NewRuleTask(name, file, frequency, rules, opts, notify)
 	}
 	return NewPromRuleTask(name, file, frequency, rules, opts, notify)
+}
+
+func newPanicError(recovered any) error {
+	return errors.New(errors.TypeFatal, errors.CodeFatal, fmt.Sprint(recovered)).WithStacktrace(string(debug.Stack()))
 }

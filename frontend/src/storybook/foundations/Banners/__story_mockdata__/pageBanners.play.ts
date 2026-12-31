@@ -3,7 +3,7 @@
  * Do not hand-edit: regenerate instead.
  */
 
-import { expect, screen, userEvent, within } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import type { GlobalMockArgs } from '@/storybook/globals';
 import { isCloudShell, shellLicense } from '@/storybook/globals/appShellMocks';
@@ -125,8 +125,24 @@ export const showsClickHouseInfo = async ({
 
 type MeterNoticeArgs = Pick<
 	MeterArgs,
-	'tab' | 'timeRange' | 'license' | 'banner' | 'billingNotice'
+	'tab' | 'timeRange' | 'license' | 'banner' | 'billingNotice' | 'dataState'
 >;
+
+/**
+ * A query still open when the play ends is answered by the next story's
+ * handlers. Panels below the fold keep their loader until they are scrolled to.
+ */
+const waitForPanelsOnScreen = (): Promise<void> =>
+	waitFor(async () => {
+		screen.getAllByTestId(/^((number|bar)-panel-renderer|panel-error)$/);
+		await expect(
+			screen
+				.queryAllByTestId('panel-loading')
+				.filter(
+					(loader) => loader.getBoundingClientRect().top < window.innerHeight,
+				),
+		).toHaveLength(0);
+	}, untilLoaded);
 
 /** The notices sit on the Meter tab and are decided before any data lands. */
 const meterNotice =
@@ -138,15 +154,18 @@ const meterNotice =
 
 		if (isShown(args)) {
 			await screen.findByText(text, undefined, untilLoaded);
-			return;
+		} else {
+			await screen.findByTestId(
+				'dashboard-section-sec-total-log-size',
+				undefined,
+				untilLoaded,
+			);
+			await expect(screen.queryByText(text)).not.toBeInTheDocument();
 		}
 
-		await screen.findByTestId(
-			'dashboard-section-sec-total-log-size',
-			undefined,
-			untilLoaded,
-		);
-		await expect(screen.queryByText(text)).not.toBeInTheDocument();
+		if (args.dataState !== 'loading') {
+			await waitForPanelsOnScreen();
+		}
 	};
 
 export const showsMeterBillingNotice = meterNotice(

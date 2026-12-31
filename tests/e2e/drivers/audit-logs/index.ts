@@ -10,6 +10,7 @@ export const withAuditLogs: Layer<{ audit: AuditLogs }> = (base) =>
 export const test = withAuditLogs(withAuditSeed(kit));
 
 export { expect, SEEDED_DATA_TIMEOUT } from '../kit';
+export { encodedTwice, rawExpressionParam } from '../querysearch';
 export {
 	AUDIT_LOGS_PATH,
 	auditLogsDriver,

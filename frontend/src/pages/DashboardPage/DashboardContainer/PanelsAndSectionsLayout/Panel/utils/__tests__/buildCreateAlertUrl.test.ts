@@ -7,6 +7,7 @@ import { ENTITY_VERSION_V5 } from 'constants/app';
 import { QueryParams } from 'constants/query';
 import { initialQueryAIWithType, PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
+import { deserialize } from 'lib/compositeQuery/serializer';
 import { getActiveBuilder } from 'lib/query/builderSlot';
 import { fromPerses } from 'pages/DashboardPage/DashboardContainer/queryV5/persesQueryAdapters';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -82,29 +83,23 @@ describe('buildCreateAlertUrl', () => {
 	it('encodes the translated query as the compositeQuery param', () => {
 		const params = parse(buildCreateAlertUrl(makePanel()));
 
-		const raw = params.get(QueryParams.compositeQuery);
-		expect(raw).toBeTruthy();
-		const decoded = JSON.parse(decodeURIComponent(raw as string));
-		expect(decoded.queryType).toBe(EQueryType.QUERY_BUILDER);
-		expect(decoded.id).toBe('q1');
+		const decoded = deserialize(params);
+		expect(decoded?.queryType).toBe(EQueryType.QUERY_BUILDER);
+		expect(decoded?.id).toBe('q1');
 	});
 
 	it('carries the panel formatting unit onto the alert query when set', () => {
 		const params = parse(buildCreateAlertUrl(makePanel({ unit: 'bytes' })));
 
-		const decoded = JSON.parse(
-			decodeURIComponent(params.get(QueryParams.compositeQuery) as string),
-		);
-		expect(decoded.unit).toBe('bytes');
+		const decoded = deserialize(params);
+		expect(decoded?.unit).toBe('bytes');
 	});
 
 	it('leaves the query unit unset when the panel has no formatting unit', () => {
 		const params = parse(buildCreateAlertUrl(makePanel()));
 
-		const decoded = JSON.parse(
-			decodeURIComponent(params.get(QueryParams.compositeQuery) as string),
-		);
-		expect(decoded.unit).toBeUndefined();
+		const decoded = deserialize(params);
+		expect(decoded?.unit).toBeUndefined();
 	});
 
 	it('omits the alert-condition params when the panel has no reduceTo or thresholds', () => {
@@ -171,12 +166,10 @@ describe('buildCreateAlertUrl', () => {
 			mockFromPerses.mockReturnValue({ ...aiQuery });
 			const params = parse(buildCreateAlertUrl(makePanel()));
 
-			const decoded = JSON.parse(
-				decodeURIComponent(params.get(QueryParams.compositeQuery) as string),
-			);
-			expect(decoded.queryType).toBe(EQueryType.AI_QUERY_BUILDER);
-			expect(decoded.builder.queryData).toHaveLength(0);
-			expect(decoded.builder_ai_query.queryData[0].queryName).toBe('A');
+			const decoded = deserialize(params);
+			expect(decoded?.queryType).toBe(EQueryType.AI_QUERY_BUILDER);
+			expect(decoded?.builder?.queryData).toHaveLength(0);
+			expect(decoded?.builder_ai_query?.queryData[0].queryName).toBe('A');
 		});
 
 		it('seeds the alert condition from the AI query Reduce To', () => {

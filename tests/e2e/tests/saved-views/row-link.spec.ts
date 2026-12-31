@@ -44,13 +44,11 @@ test.describe('Saved views: row links', () => {
 		const href = await savedViews.rowHref(target.id);
 		expect(href.pathname).toBe(LOGS_PATH);
 		expect(href.searchParams.get('viewKey')).toBe(JSON.stringify(target.id));
-		expect(href.searchParams.get('panelTypes')).toBe('"list"');
 		expect(href.searchParams.get('relativeTime')).toBe('1h');
 		expect(href.searchParams.has('startTime')).toBe(false);
 		expect(href.searchParams.has('endTime')).toBe(false);
-		expect(href.searchParams.get('compositeQuery')).toContain(
-			encodeURIComponent(FRONTEND_FILTER),
-		);
+		expect(href.searchParams.has('panelTypes')).toBe(false);
+		expect(href.searchParams.has('compositeQuery')).toBe(false);
 	});
 
 	test('TC-02 a row links to its view in a custom time range, to the millisecond', async ({
@@ -137,12 +135,15 @@ test.describe('Saved views: copied links', () => {
 		expect(copied.pathname).toBe(LOGS_PATH);
 		expect(copied.searchParams.get('relativeTime')).toBe('1h');
 		expect(copied.searchParams.get('viewKey')).toBe(JSON.stringify(target.id));
+		expect(copied.searchParams.has('compositeQuery')).toBe(false);
 
 		const { savedViews: reopened } = await savedViews.openLink(copied, target);
 
 		await reopened.expectClean(target.displayName);
 		expect(reopened.activeViewId()).toBe(target.id);
 		expect(reopened.param('relativeTime')).toBe('1h');
+		expect(reopened.param('panelTypes')).toBe('"list"');
+		expect(reopened.param('compositeQuery')).toContain(FRONTEND_FILTER);
 		await expect(reopened.queryBar()).toHaveText(target.filter);
 	});
 

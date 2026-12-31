@@ -204,7 +204,7 @@ def license_applier(
 
         access_token = token_getter(signoz, base_path)(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
 
-        # 201 = applied, 409 = already applied. Retry transient failures —
+        # 202 = applied, 409 = already applied. Retry transient failures —
         # the BE occasionally 5xxs right after startup before the license
         # sync goroutine is ready.
         license_url = signoz.self.host_configs["8080"].get(f"{base_path}/api/v4/licenses")
@@ -216,7 +216,7 @@ def license_applier(
                 headers=auth_header,
                 timeout=5,
             )
-            if resp.status_code in (HTTPStatus.CREATED, HTTPStatus.CONFLICT):
+            if resp.status_code in (HTTPStatus.ACCEPTED, HTTPStatus.CONFLICT):
                 break
             if attempt == 9:
                 resp.raise_for_status()
@@ -318,7 +318,7 @@ def add_license(
     if response.status_code == HTTPStatus.CONFLICT:
         return
 
-    assert response.status_code == HTTPStatus.CREATED
+    assert response.status_code == HTTPStatus.ACCEPTED
 
     response = requests.post(
         url=signoz.zeus.host_configs["8080"].get("/__admin/requests/count"),
@@ -372,16 +372,16 @@ def create_active_user(
 
 
 def find_user_by_email(signoz: types.SigNoz, token: str, email: str) -> dict:
-    """Find a user by email from the user list. Raises AssertionError if not found."""
     response = requests.get(
-        signoz.self.host_configs["8080"].get(USERS_BASE),
+        signoz.self.host_configs["8080"].get(USERS_V3_BASE),
+        params={"query": f"email = '{email}'", "limit": 1},
         headers={"Authorization": f"Bearer {token}"},
         timeout=5,
     )
     assert response.status_code == HTTPStatus.OK, response.text
-    user = next((u for u in response.json()["data"] if u["email"] == email), None)
-    assert user is not None, f"User with email '{email}' not found"
-    return user
+    users = response.json()["data"]["users"]
+    assert users, f"User with email '{email}' not found"
+    return users[0]
 
 
 def find_user_with_roles_by_email(signoz: types.SigNoz, token: str, email: str) -> dict:
