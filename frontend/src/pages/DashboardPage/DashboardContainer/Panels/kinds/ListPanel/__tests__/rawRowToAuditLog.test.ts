@@ -15,4 +15,12 @@ describe('rawRowToAuditLog', () => {
 			resource: {},
 		});
 	});
+
+	it('lifts resource attributes one level', () => {
+		const log = rawRowToAuditLog({
+			data: { resource: { attributes: { 'signoz.resource.kind': 'dashboard' } } },
+		});
+
+		expect(log.resource).toStrictEqual({ 'signoz.resource.kind': 'dashboard' });
+	});
 });
