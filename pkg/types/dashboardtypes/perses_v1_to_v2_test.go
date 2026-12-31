@@ -320,6 +320,7 @@ func TestConvertGraphWidgetToTimeSeriesPanel(t *testing.T) {
 	require.NotNil(t, spec.Axes.SoftMax)
 	assert.Equal(t, float64(100), *spec.Axes.SoftMax)
 	assert.True(t, spec.Axes.IsLogScale)
+	assert.Equal(t, []SecondaryAxis{}, spec.Axes.Secondary)
 
 	assert.Equal(t, LegendPositionRight, spec.Legend.Position)
 	assert.Equal(t, map[string]string{"A": "#ff0000", "B": "#00ff00"}, spec.Legend.CustomColors)
