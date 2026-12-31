@@ -170,6 +170,8 @@ export type TanStackTableProps<TData, TItemKey = string> = {
 	enableQueryParams?: boolean | string | TanstackTableQueryParamsConfig;
 	pagination?: PaginationProps;
 	paginationClassname?: string;
+	/** The sort the header shows until the user picks another. Ordering `data` by it is up to the consumer. */
+	defaultSort?: SortState | null;
 	/** Callback when sort changes. */
 	onSort?: (sort: SortState | null) => void;
 	onEndReached?: (index: number) => void;

@@ -1,4 +1,5 @@
 import { toast } from '@signozhq/ui/toast';
+import { TooltipProvider } from '@signozhq/ui/tooltip';
 import ROUTES from 'constants/routes';
 import {
 	setupAuthzAdmin,
@@ -20,6 +21,8 @@ import {
 	resetMockNotificationTemplates,
 } from 'mocks-server/__mockdata__/notificationTemplates';
 import NotificationTemplates from '../NotificationTemplates';
+import { MANAGED_BADGE_TOOLTIP } from '../table.constants';
+import { getDefaultBadgeTooltip } from '../utils';
 import type { NotificationTemplate } from '../types';
 
 jest.mock('@signozhq/ui/toast', () => ({
@@ -79,6 +82,24 @@ describe('NotificationTemplates', () => {
 		expect(
 			screen.queryByTestId(`template-row-${K8S.id}-managed`),
 		).not.toBeInTheDocument();
+	});
+
+	it.each([
+		['default', getDefaultBadgeTooltip(METRICS_DEFAULT.alertType)],
+		['managed', MANAGED_BADGE_TOOLTIP],
+	])('explains the %s badge in its tooltip', async (badge, text) => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(
+			<TooltipProvider delay={0}>
+				<NotificationTemplates />
+			</TooltipProvider>,
+		);
+
+		await user.hover(
+			await screen.findByTestId(`template-row-${METRICS_DEFAULT.id}-${badge}`),
+		);
+
+		expect((await screen.findAllByText(text))[0]).toBeInTheDocument();
 	});
 
 	it('offers View but no Delete on a managed template', async () => {

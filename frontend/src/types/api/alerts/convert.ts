@@ -22,6 +22,10 @@ function toRuleTypeDTO(ruleType: string | undefined): RuletypesRuleTypeDTO {
 	}
 }
 
+export function toAlertTypeDTO(alertType: AlertTypes): RuletypesAlertTypeDTO;
+export function toAlertTypeDTO(
+	alertType: string | undefined,
+): RuletypesAlertTypeDTO | undefined;
 export function toAlertTypeDTO(
 	alertType: AlertTypes | string | undefined,
 ): RuletypesAlertTypeDTO | undefined {

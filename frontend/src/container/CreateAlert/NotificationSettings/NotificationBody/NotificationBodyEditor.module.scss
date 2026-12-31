@@ -4,3 +4,9 @@
 	background: var(--l1-background);
 	overflow: hidden;
 }
+
+.tabActions {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-2);
+}

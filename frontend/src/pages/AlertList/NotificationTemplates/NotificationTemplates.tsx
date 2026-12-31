@@ -6,10 +6,10 @@ import { Input } from '@signozhq/ui/input';
 import { Skeleton } from '@signozhq/ui/skeleton';
 import { Typography } from '@signozhq/ui/typography';
 import ErrorEmptyState from 'components/Alerts/ErrorEmptyState';
-import NoResultsEmptyState from 'components/Alerts/NoResultsEmptyState';
-import { sortByColumn } from 'components/Alerts/utils';
-import TanStackTable, { ColumnSelector } from 'components/TanStackTableView';
+import { ColumnSelector } from 'components/TanStackTableView';
 import { useTableParams } from 'components/TanStackTableView/useTableParams';
+import { sortByColumn } from 'components/Alerts/utils';
+import NoResultsEmptyState from 'components/Alerts/NoResultsEmptyState';
 import ROUTES from 'constants/routes';
 import { useUrlSearchState } from 'hooks/useUrlSearchState';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
@@ -21,6 +21,7 @@ import { useTimezone } from 'providers/Timezone';
 
 import DeleteTemplateDialog from './components/DeleteTemplateDialog/DeleteTemplateDialog';
 import TemplatesEmptyState from './components/TemplatesEmptyState/TemplatesEmptyState';
+import TemplatesTable from './components/TemplatesTable/TemplatesTable';
 import {
 	COLUMN_STORAGE_KEY,
 	TEMPLATE_CREATE_CHECKS,
@@ -35,9 +36,6 @@ import type { NotificationTemplate } from './types';
 import { filterTemplates, getTemplateSortValue, openTemplate } from './utils';
 
 const openCreate = (): void => navigate(ROUTES.NOTIFICATION_TEMPLATES_NEW);
-const getRowId = (template: NotificationTemplate): string => template.id;
-const getRowTestId = (template: NotificationTemplate): string =>
-	`template-row-${template.id}`;
 const openRow = (template: NotificationTemplate): void =>
 	openTemplate(template.id);
 const openRowInNewTab = (template: NotificationTemplate): void =>
@@ -96,20 +94,15 @@ function NotificationTemplates(): JSX.Element {
 			);
 		}
 		return (
-			<TanStackTable<NotificationTemplate>
-				data={visibleTemplates}
+			<TemplatesTable
+				templates={visibleTemplates}
 				columns={columns}
 				isLoading={isLoading}
-				getRowKey={getRowId}
-				getItemKey={getRowId}
-				getRowTestId={getRowTestId}
 				onRowClick={openRow}
 				onRowClickNewTab={openRowInNewTab}
 				enableQueryParams={TEMPLATES_TABLE_QUERY_PARAMS}
 				columnStorageKey={COLUMN_STORAGE_KEY}
-				enableAlternatingRowColors
-				disableVirtualScroll
-				plainTextCellLineClamp={1}
+				rowTestIdPrefix="template-row"
 				testId="templates-table"
 			/>
 		);
