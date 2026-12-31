@@ -43,10 +43,11 @@ type StorableAgent struct {
 type ElementType struct{ valuer.String }
 
 var (
-	ElementTypeSamplingRules = ElementType{valuer.NewString("sampling_rules")}
-	ElementTypeDropRules     = ElementType{valuer.NewString("drop_rules")}
-	ElementTypeLogPipelines  = ElementType{valuer.NewString("log_pipelines")}
-	ElementTypeLbExporter    = ElementType{valuer.NewString("lb_exporter")}
+	ElementTypeSamplingRules  = ElementType{valuer.NewString("sampling_rules")}
+	ElementTypeDropRules      = ElementType{valuer.NewString("drop_rules")}
+	ElementTypeLogPipelines   = ElementType{valuer.NewString("log_pipelines")}
+	ElementTypeLbExporter     = ElementType{valuer.NewString("lb_exporter")}
+	ElementTypeDerivedMetrics = ElementType{valuer.NewString("derived_metrics")}
 )
 
 type DeployStatus struct{ valuer.String }
@@ -133,6 +134,8 @@ func NewElementType(value string) ElementType {
 		return ElementTypeLogPipelines
 	case ElementTypeLbExporter.String:
 		return ElementTypeLbExporter
+	case ElementTypeDerivedMetrics.String:
+		return ElementTypeDerivedMetrics
 	default:
 		return ElementType{valuer.NewString("")}
 	}

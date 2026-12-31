@@ -12,6 +12,8 @@ type Store interface {
 	// List returns one page of the active definitions and how many there are
 	// across all pages.
 	List(ctx context.Context, orgID valuer.UUID, params *ListDefinitionsParams) ([]*Definition, int64, error)
+	// ListActive returns every active definition, oldest first.
+	ListActive(ctx context.Context, orgID valuer.UUID) ([]*Definition, error)
 	// ListByNames returns the definitions of the given metric names, deleted
 	// ones included.
 	ListByNames(ctx context.Context, orgID valuer.UUID, names []string) ([]*Definition, error)
