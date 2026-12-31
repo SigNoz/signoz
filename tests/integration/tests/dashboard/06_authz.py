@@ -56,12 +56,13 @@ def test_setup_managed_role_users(
     # A rerun against a --reuse stack starts from the previous run's state, and
     # inviting an existing address fails, so only invite what is missing.
     response = requests.get(
-        signoz.self.host_configs["8080"].get("/api/v2/users"),
+        signoz.self.host_configs["8080"].get("/api/v3/users"),
+        params={"query": f"email IN ('{_EDITOR_EMAIL}', '{_VIEWER_EMAIL}')"},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=5,
     )
     assert response.status_code == HTTPStatus.OK, response.text
-    existing_emails = {user["email"] for user in response.json()["data"]}
+    existing_emails = {user["email"] for user in response.json()["data"]["users"]}
 
     for email, role, password, name in (
         (_EDITOR_EMAIL, "signoz-editor", _EDITOR_PASSWORD, "dashboard authz editor"),
