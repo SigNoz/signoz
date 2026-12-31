@@ -602,9 +602,12 @@ describe('ChannelForm save', () => {
 		TEST_TIMEOUT,
 	);
 
-	it(
-		"drops the previous type's fields when switching type",
-		async () => {
+	it.each([
+		['straight to telegram', [ChannelKind.telegram]],
+		['to telegram through email', [ChannelKind.email, ChannelKind.telegram]],
+	])(
+		'drops the slack URL when switching %s',
+		async (_, kinds) => {
 			let body: Record<string, unknown> | undefined;
 			server.use(
 				rest.post(
@@ -623,7 +626,9 @@ describe('ChannelForm save', () => {
 				await screen.findByTestId('webhook-url-textbox-field', {}, FIND),
 				'https://hooks.slack.com/services/T/B/X',
 			);
-			await pickChannelType(user, ChannelKind.telegram);
+			for (const kind of kinds) {
+				await pickChannelType(user, kind);
+			}
 
 			await user.type(
 				screen.getByTestId('channel-name-textbox-field'),
@@ -653,6 +658,30 @@ describe('ChannelForm save', () => {
 				chatId: -100123,
 				sendResolved: true,
 			});
+		},
+		TEST_TIMEOUT,
+	);
+
+	it(
+		'comes back empty when switching away and back',
+		async () => {
+			render(<ChannelForm onDone={jest.fn()} />);
+
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			await user.type(
+				await screen.findByTestId('webhook-url-textbox-field', {}, FIND),
+				'https://hooks.slack.com/services/T/B/X',
+			);
+			await user.click(screen.getByTestId('slack-field-add'));
+			await user.type(screen.getByTestId('slack-field-title-0-field'), 'env');
+
+			await pickChannelType(user, ChannelKind.email);
+			await pickChannelType(user, ChannelKind.slack);
+
+			expect(screen.getByTestId('webhook-url-textbox-field')).toHaveValue('');
+			expect(
+				screen.queryByTestId('slack-field-title-0-field'),
+			).not.toBeInTheDocument();
 		},
 		TEST_TIMEOUT,
 	);
