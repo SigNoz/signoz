@@ -243,9 +243,15 @@ export interface NotificationSettingsState {
 		unit: string;
 		conditions: ('firing' | 'nodata')[];
 	};
+	/** The message saved as the description and summary annotations. */
 	description: string;
-	/** Loaded with a saved rule and sent back, unless a message it doesn't include is typed. */
+	/**
+	 * Sent with notification templates on or off. Undefined until the user edits
+	 * it or a saved one loads: read it through `useNotificationBody`. Typing a
+	 * description drops a body that leaves it out.
+	 */
 	notificationBody?: string;
+	includeSamples: boolean;
 	routingPolicies: boolean;
 }
 
@@ -264,6 +270,8 @@ export type NotificationSettingsAction =
 			};
 	  }
 	| { type: 'SET_DESCRIPTION'; payload: string }
+	| { type: 'SET_NOTIFICATION_BODY'; payload: string }
+	| { type: 'SET_INCLUDE_SAMPLES'; payload: boolean }
 	| { type: 'SET_ROUTING_POLICIES'; payload: boolean }
 	| { type: 'SET_INITIAL_STATE'; payload: NotificationSettingsState }
 	| { type: 'RESET' };

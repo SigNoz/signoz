@@ -18,6 +18,7 @@ import { denyPermissions } from 'lib/authz/utils/authz-test-utils';
 
 import type { ICreateAlertContextProps } from '../../context/types';
 import * as createAlertState from '../../context';
+import { FALLBACK_NOTIFICATION_BODY } from '../../NotificationSettings/NotificationBody/constants';
 import Footer from '../Footer';
 
 jest.mock('hooks/queryBuilder/useQueryBuilder', () => ({
@@ -31,6 +32,14 @@ jest.mock('providers/ErrorModalProvider', () => ({
 	}),
 }));
 jest.mock('lib/authz/hooks/useAuthZ/useAuthZ');
+
+jest.mock('hooks/alerts/useIsNotificationTemplateEnabled', () => ({
+	useIsNotificationTemplateEnabled: jest.fn(() => false),
+}));
+
+const { useIsNotificationTemplateEnabled } = jest.requireMock(
+	'hooks/alerts/useIsNotificationTemplateEnabled',
+);
 
 const { useQueryBuilder } = jest.requireMock(
 	'hooks/queryBuilder/useQueryBuilder',
@@ -329,6 +338,78 @@ describe('Footer', () => {
 				);
 			}
 		});
+	});
+
+	describe('with notification templates on', () => {
+		beforeEach(() => {
+			useIsNotificationTemplateEnabled.mockReturnValue(true);
+		});
+
+		afterEach(() => {
+			useIsNotificationTemplateEnabled.mockReturnValue(false);
+		});
+
+		const withBody = (notificationBody: string): void =>
+			withState({
+				notificationSettings: {
+					...mockAlertContextState.notificationSettings,
+					notificationBody,
+				},
+			});
+
+		it('locks Save on a new rule without a body', async () => {
+			withBody('');
+			await renderFooter();
+
+			await waitFor(() => expect(lockOf(SAVE)).toBe('true'));
+		});
+
+		it('saves the body as notificationSettings.notificationBody', async () => {
+			withBody('$labels.service.name is down');
+			await renderFooter();
+
+			await waitFor(() => expect(lockOf(SAVE)).toBe('false'));
+			await user().click(screen.getByTestId(SAVE));
+
+			expect(mockCreateAlertRule).toHaveBeenCalledWith(
+				{
+					data: expect.objectContaining({
+						notificationSettings: expect.objectContaining({
+							notificationBody: '$labels.service.name is down',
+						}),
+					}),
+				},
+				expect.anything(),
+			);
+		});
+	});
+
+	it('sends the typed message, not the default template, with templates off', async () => {
+		withState({
+			notificationSettings: {
+				...mockAlertContextState.notificationSettings,
+				description: 'Checkout is down',
+				notificationBody: undefined,
+			},
+		});
+		await renderFooter();
+
+		await user().click(screen.getByTestId(SAVE));
+
+		expect(mockCreateAlertRule).toHaveBeenCalledWith(
+			{
+				data: expect.objectContaining({
+					annotations: {
+						description: 'Checkout is down',
+						summary: 'Checkout is down',
+					},
+					notificationSettings: expect.objectContaining({
+						notificationBody: FALLBACK_NOTIFICATION_BODY,
+					}),
+				}),
+			},
+			expect.anything(),
+		);
 	});
 
 	it('shows a server 403 in the error modal like any other failure', async () => {

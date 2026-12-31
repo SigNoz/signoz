@@ -22,10 +22,12 @@ function toRuleTypeDTO(ruleType: string | undefined): RuletypesRuleTypeDTO {
 	}
 }
 
-function toAlertTypeDTO(
+export function toAlertTypeDTO(
 	alertType: AlertTypes | string | undefined,
 ): RuletypesAlertTypeDTO | undefined {
 	switch (alertType) {
+		// Anomaly rules are saved as metric rules.
+		case AlertTypes.ANOMALY_BASED_ALERT:
 		case AlertTypes.METRICS_BASED_ALERT:
 			return RuletypesAlertTypeDTO.METRIC_BASED_ALERT;
 		case AlertTypes.LOGS_BASED_ALERT:

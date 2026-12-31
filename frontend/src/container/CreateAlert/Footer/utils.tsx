@@ -34,7 +34,7 @@ export function getFormattedTimeValue(timeValue: number, unit: string): string {
 
 // Validate create alert api payload
 export function validateCreateAlertState(
-	args: BuildCreateAlertRulePayloadArgs,
+	args: Omit<BuildCreateAlertRulePayloadArgs, 'isTemplateEnabled'>,
 ): string | null {
 	const { alertType, basicAlertState, thresholdState, notificationSettings } =
 		args;
@@ -68,28 +68,43 @@ export function validateCreateAlertState(
 // Get notification settings props for create alert api payload
 export function getNotificationSettingsProps(
 	notificationSettings: NotificationSettingsState,
+	isTemplateEnabled: boolean,
 ): PostableAlertRuleV2['notificationSettings'] {
 	const { notificationBody = '' } = notificationSettings;
-	const notificationSettingsProps: PostableAlertRuleV2['notificationSettings'] =
-		{
-			groupBy: notificationSettings.multipleNotifications || [],
-			usePolicy: notificationSettings.routingPolicies,
-			renotify: {
-				enabled: notificationSettings.reNotification.enabled,
-				interval: getFormattedTimeValue(
-					notificationSettings.reNotification.value,
-					notificationSettings.reNotification.unit,
-				),
-				alertStates: notificationSettings.reNotification.conditions,
-			},
-			// The API rejects a rule without a body.
-			notificationBody:
-				notificationBody.trim() === ''
-					? FALLBACK_NOTIFICATION_BODY
-					: notificationBody,
-		};
+	const needsFallbackBody = !isTemplateEnabled && notificationBody.trim() === '';
 
-	return notificationSettingsProps;
+	return {
+		groupBy: notificationSettings.multipleNotifications || [],
+		usePolicy: notificationSettings.routingPolicies,
+		renotify: {
+			enabled: notificationSettings.reNotification.enabled,
+			interval: getFormattedTimeValue(
+				notificationSettings.reNotification.value,
+				notificationSettings.reNotification.unit,
+			),
+			alertStates: notificationSettings.reNotification.conditions,
+		},
+		// Required by the API, flag or not: with templates off a saved body is
+		// kept but not shown.
+		notificationBody: needsFallbackBody
+			? FALLBACK_NOTIFICATION_BODY
+			: notificationBody,
+		includeSamples: notificationSettings.includeSamples,
+	};
+}
+
+/** Without templates the message is both annotations; with them it is the body. */
+export function getAnnotationsProps(
+	notificationSettings: NotificationSettingsState,
+	isTemplateEnabled: boolean,
+): PostableAlertRuleV2['annotations'] {
+	if (!isTemplateEnabled) {
+		return {
+			description: notificationSettings.description,
+			summary: notificationSettings.description,
+		};
+	}
+	return undefined;
 }
 
 // Get alert on absent props for create alert api payload
@@ -233,6 +248,7 @@ export function buildCreateThresholdAlertRulePayload(
 		advancedOptions,
 		notificationSettings,
 		query: authoredQuery,
+		isTemplateEnabled,
 	} = args;
 	const query = foldAISlot(authoredQuery);
 
@@ -269,8 +285,10 @@ export function buildCreateThresholdAlertRulePayload(
 		getEnforceMinimumDatapointsProps(advancedOptions);
 
 	// Notification settings
-	const notificationSettingsProps =
-		getNotificationSettingsProps(notificationSettings);
+	const notificationSettingsProps = getNotificationSettingsProps(
+		notificationSettings,
+		isTemplateEnabled,
+	);
 
 	// Evaluation
 	const evaluationProps = getEvaluationProps(evaluationWindow, advancedOptions);
@@ -296,10 +314,7 @@ export function buildCreateThresholdAlertRulePayload(
 		},
 		evaluation: evaluationProps,
 		labels: basicAlertState.labels,
-		annotations: {
-			description: notificationSettings.description,
-			summary: notificationSettings.description,
-		},
+		annotations: getAnnotationsProps(notificationSettings, isTemplateEnabled),
 		notificationSettings: notificationSettingsProps,
 		schemaVersion: 'v2alpha1',
 	};

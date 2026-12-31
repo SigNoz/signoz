@@ -226,15 +226,32 @@ describe('CreateAlert utils', () => {
 			});
 		});
 
-		it("keeps a saved rule's body", () => {
-			expect(
-				getNotificationSettingsStateFromAlertDef({
-					...defaultPostableAlertRuleV2,
-					notificationSettings: {
-						notificationBody: '$labels.service.name is down',
-					},
-				}),
-			).toMatchObject({ notificationBody: '$labels.service.name is down' });
+		it("loads a templated rule's body and samples", () => {
+			const args: PostableAlertRuleV2 = {
+				...defaultPostableAlertRuleV2,
+				annotations: { description: 'Old message', summary: 'Old summary' },
+				notificationSettings: {
+					notificationBody: '$labels.service.name is down',
+					includeSamples: true,
+				},
+			};
+
+			expect(getNotificationSettingsStateFromAlertDef(args)).toMatchObject({
+				description: 'Old message',
+				notificationBody: '$labels.service.name is down',
+				includeSamples: true,
+			});
+		});
+
+		it('leaves the body of a rule saved before templates unset, for the default to show', () => {
+			const args: PostableAlertRuleV2 = {
+				...defaultPostableAlertRuleV2,
+				annotations: { description: 'Old message', summary: 'Old message' },
+			};
+
+			expect(getNotificationSettingsStateFromAlertDef(args)).toMatchObject({
+				notificationBody: undefined,
+			});
 		});
 	});
 

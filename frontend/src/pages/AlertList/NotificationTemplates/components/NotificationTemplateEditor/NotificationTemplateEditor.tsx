@@ -20,6 +20,8 @@ interface NotificationTemplateEditorProps {
 	value: string;
 	onChange: (value: string) => void;
 	readOnly?: boolean;
+	/** Inside a card of the caller's: no border of its own, a divider on top. */
+	embedded?: boolean;
 	placeholder?: string;
 	testId?: string;
 }
@@ -29,6 +31,7 @@ function NotificationTemplateEditor({
 	value,
 	onChange,
 	readOnly = false,
+	embedded = false,
 	placeholder = 'Enter notification message…',
 	testId = 'notification-template-editor',
 }: NotificationTemplateEditorProps): JSX.Element {
@@ -44,7 +47,10 @@ function NotificationTemplateEditor({
 	const helpLabel = isHelpOpen ? 'Hide template help' : 'Show template help';
 
 	return (
-		<div className={styles.card} data-testid={testId}>
+		<div
+			className={embedded ? styles.embedded : styles.card}
+			data-testid={testId}
+		>
 			<div className={styles.panel}>
 				<div className={styles.editor}>
 					<MarkdownEditor

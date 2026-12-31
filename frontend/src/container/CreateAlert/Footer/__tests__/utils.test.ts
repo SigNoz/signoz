@@ -61,6 +61,7 @@ describe('Footer utils', () => {
 			evaluationWindow: INITIAL_EVALUATION_WINDOW_STATE,
 			notificationSettings: INITIAL_NOTIFICATION_SETTINGS_STATE,
 			query: initialQueriesMap.metrics,
+			isTemplateEnabled: false,
 		};
 
 		it('when alert name is not provided', () => {
@@ -191,33 +192,13 @@ describe('Footer utils', () => {
 	});
 
 	describe('getNotificationSettingsProps', () => {
-		it.each([undefined, '', '  '])(
-			'sends the fallback body when the rule has %j',
-			(notificationBody) => {
-				expect(
-					getNotificationSettingsProps({
-						...INITIAL_NOTIFICATION_SETTINGS_STATE,
-						notificationBody,
-					}),
-				).toMatchObject({ notificationBody: FALLBACK_NOTIFICATION_BODY });
-			},
-		);
-
-		it('sends a saved body back unchanged', () => {
-			expect(
-				getNotificationSettingsProps({
-					...INITIAL_NOTIFICATION_SETTINGS_STATE,
-					notificationBody: '$labels.service.name is down',
-				}),
-			).toMatchObject({ notificationBody: '$labels.service.name is down' });
-		});
-
 		it('when initial notification settings are provided', () => {
 			const notificationSettings = INITIAL_NOTIFICATION_SETTINGS_STATE;
-			const props = getNotificationSettingsProps(notificationSettings);
+			const props = getNotificationSettingsProps(notificationSettings, true);
 			expect(props).toBeDefined();
 			expect(props).toStrictEqual({
-				notificationBody: FALLBACK_NOTIFICATION_BODY,
+				notificationBody: '',
+				includeSamples: false,
 				groupBy: [],
 				renotify: {
 					enabled: false,
@@ -239,10 +220,11 @@ describe('Footer utils', () => {
 				conditions: ['firing'],
 			},
 		};
-		const props = getNotificationSettingsProps(notificationSettings);
+		const props = getNotificationSettingsProps(notificationSettings, true);
 		expect(props).toBeDefined();
 		expect(props).toStrictEqual({
-			notificationBody: FALLBACK_NOTIFICATION_BODY,
+			notificationBody: '',
+			includeSamples: false,
 			groupBy: [],
 			renotify: {
 				enabled: true,
@@ -258,10 +240,11 @@ describe('Footer utils', () => {
 			...INITIAL_NOTIFICATION_SETTINGS_STATE,
 			routingPolicies: true,
 		};
-		const props = getNotificationSettingsProps(notificationSettings);
+		const props = getNotificationSettingsProps(notificationSettings, true);
 		expect(props).toBeDefined();
 		expect(props).toStrictEqual({
-			notificationBody: FALLBACK_NOTIFICATION_BODY,
+			notificationBody: '',
+			includeSamples: false,
 			groupBy: [],
 			renotify: {
 				enabled: false,
@@ -277,10 +260,11 @@ describe('Footer utils', () => {
 			...INITIAL_NOTIFICATION_SETTINGS_STATE,
 			multipleNotifications: ['test group'],
 		};
-		const props = getNotificationSettingsProps(notificationSettings);
+		const props = getNotificationSettingsProps(notificationSettings, true);
 		expect(props).toBeDefined();
 		expect(props).toStrictEqual({
-			notificationBody: FALLBACK_NOTIFICATION_BODY,
+			notificationBody: '',
+			includeSamples: false,
 			groupBy: ['test group'],
 			renotify: {
 				enabled: false,
@@ -493,6 +477,7 @@ describe('Footer utils', () => {
 				notificationSettings: mockCreateAlertContextState.notificationSettings,
 				query: initialQueriesMap.metrics,
 				alertType: mockCreateAlertContextState.alertType,
+				isTemplateEnabled: false,
 			};
 
 		it('verify buildCreateThresholdAlertRulePayload', () => {
@@ -578,6 +563,7 @@ describe('Footer utils', () => {
 				labels: {},
 				notificationSettings: {
 					notificationBody: FALLBACK_NOTIFICATION_BODY,
+					includeSamples: false,
 					groupBy: [],
 					renotify: {
 						enabled: false,
@@ -691,6 +677,7 @@ describe('Footer utils', () => {
 			notificationSettings: mockCreateAlertContextState.notificationSettings,
 			query: initialQueriesMap.metrics,
 			alertType: AlertTypes.ANOMALY_BASED_ALERT,
+			isTemplateEnabled: false,
 		};
 
 		it('builds a v2alpha1 anomaly rule with a rolling window', () => {
@@ -755,6 +742,80 @@ describe('Footer utils', () => {
 			});
 			expect(props.ruleType).toBe('threshold_rule');
 			expect(props.condition.seasonality).toBeUndefined();
+		});
+	});
+
+	describe('notification templates', () => {
+		const build = (
+			settings: Partial<typeof INITIAL_NOTIFICATION_SETTINGS_STATE>,
+			isTemplateEnabled: boolean,
+		): ReturnType<typeof buildCreateThresholdAlertRulePayload> =>
+			buildCreateThresholdAlertRulePayload({
+				alertType: AlertTypes.METRICS_BASED_ALERT,
+				basicAlertState: INITIAL_ALERT_STATE,
+				thresholdState: INITIAL_ALERT_THRESHOLD_STATE,
+				advancedOptions: INITIAL_ADVANCED_OPTIONS_STATE,
+				evaluationWindow: INITIAL_EVALUATION_WINDOW_STATE,
+				notificationSettings: {
+					...INITIAL_NOTIFICATION_SETTINGS_STATE,
+					...settings,
+				},
+				query: initialQueriesMap.metrics,
+				isTemplateEnabled,
+			});
+
+		it('keeps the message in both annotations and still sends the body with templates off', () => {
+			const payload = build(
+				{ description: 'Checkout is down', notificationBody: 'Default body' },
+				false,
+			);
+
+			expect(payload.annotations).toStrictEqual({
+				description: 'Checkout is down',
+				summary: 'Checkout is down',
+			});
+			expect(payload.notificationSettings).toMatchObject({
+				notificationBody: 'Default body',
+			});
+		});
+
+		it.each([undefined, '', '  '])(
+			'falls back to a built-in body with templates off when the body is %j',
+			(notificationBody) => {
+				const payload = build({ notificationBody }, false);
+
+				expect(payload.notificationSettings).toMatchObject({
+					notificationBody: FALLBACK_NOTIFICATION_BODY,
+				});
+			},
+		);
+
+		it('sends an empty body as is with templates on, where the form can fix it', () => {
+			expect(build({}, true).notificationSettings).toMatchObject({
+				notificationBody: '',
+			});
+		});
+
+		it('sends the body and no annotations for a new rule with templates on', () => {
+			const payload = build(
+				{ notificationBody: '$labels.service.name is down', includeSamples: true },
+				true,
+			);
+
+			expect(payload.annotations).toBeUndefined();
+			expect(payload.notificationSettings).toMatchObject({
+				notificationBody: '$labels.service.name is down',
+				includeSamples: true,
+			});
+		});
+
+		it('drops the summary and description of a loaded rule', () => {
+			const payload = build(
+				{ description: 'Old message', notificationBody: 'New body' },
+				true,
+			);
+
+			expect(payload.annotations).toBeUndefined();
 		});
 	});
 });
