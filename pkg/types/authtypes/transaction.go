@@ -11,6 +11,8 @@ import (
 	"github.com/swaggest/jsonschema-go"
 )
 
+const MaxTransactionsPerCheck = 100
+
 type rawTransactionGroup struct {
 	Relation    string `json:"relation"`
 	ObjectGroup struct {
@@ -21,8 +23,6 @@ type rawTransactionGroup struct {
 		Selectors []string `json:"selectors"`
 	} `json:"objectGroup"`
 }
-
-const MaxTransactionsPerCheck = 100
 
 type PostableTransactions []*Transaction
 
