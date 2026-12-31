@@ -132,7 +132,7 @@ describe('getChartManagerColumns', () => {
 			scaleFormats: { y: { unit: 'ms' }, 'y:rate': { unit: 'reqps' } },
 		});
 
-		expect(columns.find((c) => c.key === 'avg')!.title).toBe('Avg (in reqps)');
+		expect(columns.find((c) => c.key === 'avg')?.title).toBe('Avg (in reqps)');
 	});
 
 	it('numeric column render formats zero when value is undefined', () => {
