@@ -22,6 +22,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/authdomain"
 	"github.com/SigNoz/signoz/pkg/modules/cloudintegration"
 	"github.com/SigNoz/signoz/pkg/modules/dashboard"
+	"github.com/SigNoz/signoz/pkg/modules/derivedmetric"
 	"github.com/SigNoz/signoz/pkg/modules/fields"
 	"github.com/SigNoz/signoz/pkg/modules/inframonitoring"
 	"github.com/SigNoz/signoz/pkg/modules/llmpricingrule"
@@ -76,6 +77,7 @@ type provider struct {
 	dashboardHandler           dashboard.Handler
 	metricsExplorerHandler     metricsexplorer.Handler
 	metricReductionRuleHandler metricreductionrule.Handler
+	derivedMetricHandler       derivedmetric.Handler
 	infraMonitoringHandler     inframonitoring.Handler
 	gatewayHandler             gateway.Handler
 	gatewayService             gateway.Gateway
@@ -126,6 +128,7 @@ func NewFactory(
 	dashboardHandler dashboard.Handler,
 	metricsExplorerHandler metricsexplorer.Handler,
 	metricReductionRuleHandler metricreductionrule.Handler,
+	derivedMetricHandler derivedmetric.Handler,
 	infraMonitoringHandler inframonitoring.Handler,
 	gatewayHandler gateway.Handler,
 	gatewayService gateway.Gateway,
@@ -184,6 +187,7 @@ func NewFactory(
 			dashboardHandler,
 			metricsExplorerHandler,
 			metricReductionRuleHandler,
+			derivedMetricHandler,
 			infraMonitoringHandler,
 			gatewayHandler,
 			gatewayService,
@@ -244,6 +248,7 @@ func newProvider(
 	dashboardHandler dashboard.Handler,
 	metricsExplorerHandler metricsexplorer.Handler,
 	metricReductionRuleHandler metricreductionrule.Handler,
+	derivedMetricHandler derivedmetric.Handler,
 	infraMonitoringHandler inframonitoring.Handler,
 	gatewayHandler gateway.Handler,
 	gatewayService gateway.Gateway,
@@ -303,6 +308,7 @@ func newProvider(
 		dashboardHandler:           dashboardHandler,
 		metricsExplorerHandler:     metricsExplorerHandler,
 		metricReductionRuleHandler: metricReductionRuleHandler,
+		derivedMetricHandler:       derivedMetricHandler,
 		infraMonitoringHandler:     infraMonitoringHandler,
 		gatewayHandler:             gatewayHandler,
 		gatewayService:             gatewayService,
@@ -458,6 +464,10 @@ func (provider *provider) AddToRouter(router *mux.Router) error {
 	}
 
 	if err := provider.addMetricReductionRuleRoutes(router); err != nil {
+		return err
+	}
+
+	if err := provider.addDerivedMetricRoutes(router); err != nil {
 		return err
 	}
 

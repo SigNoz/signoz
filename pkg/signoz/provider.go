@@ -291,6 +291,7 @@ func NewSQLMigrationProviderFactories(
 		sqlmigration.NewAddMCPAuthClientFactory(authClientConfig.Domain),
 		sqlmigration.NewAddAuditMeterFieldTuplesFactory(sqlstore),
 		sqlmigration.NewAddDerivedMetricDefinitionsFactory(sqlschema),
+		sqlmigration.NewAddDerivedMetricTuplesFactory(sqlstore),
 	)
 }
 
@@ -375,6 +376,7 @@ func NewAPIServerProviderFactories(orgGetter organization.Getter, authz authz.Au
 			handlers.Dashboard,
 			handlers.MetricsExplorer,
 			handlers.MetricReductionRule,
+			handlers.DerivedMetric,
 			handlers.InfraMonitoring,
 			handlers.GatewayHandler,
 			gatewayService,

@@ -44,6 +44,7 @@ var Kinds = []Kind{
 	KindAuditLogsField,
 	KindMeterMetricsField,
 	KindLLMPricingRule,
+	KindDerivedMetric,
 }
 
 var (
@@ -90,4 +91,5 @@ var (
 	KindAuditLogsField               = MustNewKind("audit-logs-field")
 	KindMeterMetricsField            = MustNewKind("meter-metrics-field")
 	KindLLMPricingRule               = MustNewKind("llm-pricing-rule")
+	KindDerivedMetric                = MustNewKind("derived-metric")
 )

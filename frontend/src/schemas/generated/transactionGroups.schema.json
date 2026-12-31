@@ -78,7 +78,8 @@
         "metrics-field",
         "audit-logs-field",
         "meter-metrics-field",
-        "llm-pricing-rule"
+        "llm-pricing-rule",
+        "derived-metric"
       ],
       "type": "string"
     },

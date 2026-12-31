@@ -212,6 +212,11 @@ func TestPostableDefinitionUnmarshalJSON(t *testing.T) {
 			expectedErrorMessage: `labels.resource contains "service.name" more than once`,
 		},
 		{
+			name:                 "Labels_ElevenKeysAcrossMaps_Error",
+			requestJSON:          `{"name": "signoz.derived.payments.failures", "signal": "logs", "filter": "", "aggregation": {"kind": "count", "spec": {}}, "labels": {"attributes": ["a1", "a2", "a3", "a4", "a5", "a6"], "resource": ["r1", "r2", "r3", "r4", "r5"]}}`,
+			expectedErrorMessage: "labels takes at most 10 keys across attributes and resource, got 11",
+		},
+		{
 			name:                 "Labels_UnknownMap_Error",
 			requestJSON:          `{"name": "signoz.derived.payments.failures", "signal": "logs", "filter": "", "aggregation": {"kind": "count", "spec": {}}, "labels": {"attributes": [], "resource": [], "scope": []}}`,
 			expectedErrorMessage: `json: unknown field "scope"`,
