@@ -19,8 +19,8 @@ describe('utils', () => {
 		it('read the values off the log', () => {
 			const log = buildAuditLog();
 
-			expect(getOutcome(log)).toBe(AuditOutcome.SUCCESS);
-			expect(getPrincipalEmail(log)).toBe('alice@acme.com');
+			expect(getOutcome(log, false)).toBe(AuditOutcome.SUCCESS);
+			expect(getPrincipalEmail(log, false)).toBe('alice@acme.com');
 		});
 
 		it('fall back to the empty marker when a value is missing', () => {
@@ -31,7 +31,20 @@ describe('utils', () => {
 				},
 			});
 
-			expect(getPrincipalEmail(log)).toBe(EMPTY_VALUE);
+			expect(getPrincipalEmail(log, false)).toBe(EMPTY_VALUE);
+		});
+
+		it('read selected fields a narrowed row keeps at the top level', () => {
+			const log = Object.assign(buildAuditLog(), {
+				attributes: {},
+				'signoz.audit.outcome': AuditOutcome.FAILURE,
+				'signoz.principal.email': 'bob@acme.com',
+				'signoz.principal.type': AuditPrincipalType.SERVICE_ACCOUNT,
+			});
+
+			expect(getOutcome(log, false)).toBe(AuditOutcome.FAILURE);
+			expect(getPrincipalEmail(log, false)).toBe('bob@acme.com');
+			expect(isServiceAccount(log, false)).toBe(true);
 		});
 	});
 
@@ -48,7 +61,7 @@ describe('utils', () => {
 				},
 			});
 
-			expect(isServiceAccount(log)).toBe(expected);
+			expect(isServiceAccount(log, false)).toBe(expected);
 		});
 	});
 

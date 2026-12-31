@@ -17,6 +17,7 @@ export const COLUMN_STATIC_OPTIONS: Pick<
 
 export const AUDIT_FIELD = {
 	PRINCIPAL_EMAIL: 'signoz.principal.email',
+	PRINCIPAL_TYPE: 'signoz.principal.type',
 	OUTCOME: 'signoz.audit.outcome',
 	EVENT_NAME: 'event_name',
 	RESOURCE_KIND: 'signoz.resource.kind',

@@ -251,6 +251,30 @@ describe('ListPanelRenderer', () => {
 		expect(queryByTestId('audit-logs-outcome')).not.toBeInTheDocument();
 	});
 
+	it('shows the selected outcome and principal of a narrowed row', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const { findByTestId, getByTestId } = renderPanel({
+			panel: panelWith({}, [auditQuery]),
+			data: dataWith([
+				{
+					timestamp: '2026-01-01T00:00:00Z',
+					data: {
+						id: 'log-1',
+						'signoz.audit.outcome': 'failure',
+						'signoz.principal.type': 'service_account',
+					},
+				},
+			]),
+		});
+
+		await user.click(getByTestId('list-panel-row-0'));
+
+		await expect(
+			findByTestId('audit-log-detail-outcome'),
+		).resolves.toHaveTextContent('failure');
+		expect(getByTestId('audit-log-detail-principal')).toHaveTextContent('BOT');
+	});
+
 	it('opens the log drawer on row click for a non-audit source', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const { getByTestId, findByTestId, queryByTestId } = renderPanel({

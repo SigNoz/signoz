@@ -16,7 +16,7 @@ import {
 } from '../constants';
 import { AuditLog, AuditLogsColumnIds, UseAuditLogColumnsArgs } from '../types';
 import { getAuditFieldDisplay, getColumnHeader } from '../utils';
-import { KNOWN_AUDIT_COLUMNS } from '../table.config';
+import { getKnownAuditColumns } from '../table.config';
 
 export const useAuditLogColumns = ({
 	fontSize,
@@ -41,6 +41,8 @@ export const useAuditLogColumns = ({
 			),
 		};
 
+		const knownColumns = getKnownAuditColumns(isBodyJsonEnabled);
+
 		const fields = selectedColumns.map((field): TableColumnDef<AuditLog> => {
 			const id = buildCompositeKey(
 				field.name,
@@ -48,7 +50,7 @@ export const useAuditLogColumns = ({
 				field.fieldDataType,
 			);
 			const header = getColumnHeader(field.name);
-			const known = KNOWN_AUDIT_COLUMNS[field.name];
+			const known = knownColumns[field.name];
 			const enableRemove = !AUDIT_LOGS_REQUIRED_COLUMNS.includes(
 				buildCompositeKey(field.name, field.fieldContext),
 			);

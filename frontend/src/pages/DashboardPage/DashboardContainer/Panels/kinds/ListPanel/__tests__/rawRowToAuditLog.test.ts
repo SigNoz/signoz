@@ -14,6 +14,14 @@ describe('rawRowToAuditLog', () => {
 			attributes: {},
 			resource: {},
 		});
+		// The drawer lists keys in this order.
+		expect(Object.keys(log)).toStrictEqual([
+			'id',
+			'signoz.audit.action',
+			'attributes',
+			'resource',
+			'date',
+		]);
 	});
 
 	it('lifts resource attributes one level', () => {
