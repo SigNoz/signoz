@@ -275,7 +275,9 @@ describe('PanelEditorContainer composition', () => {
 	it('blocks the header Save while the config pane says so', () => {
 		setup(makePanel('signoz/TimeSeriesPanel'));
 
-		act(() => mockConfigProps.mock.lastCall?.[0].onSaveBlockedChange('Not yet'));
+		act(() => {
+			mockConfigProps.mock.lastCall?.[0].onSaveBlockedChange('Not yet');
+		});
 
 		expect(mockHeaderProps).toHaveBeenLastCalledWith(
 			expect.objectContaining({ saveBlockedReason: 'Not yet' }),
