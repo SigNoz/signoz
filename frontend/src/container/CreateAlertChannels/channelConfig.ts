@@ -15,7 +15,7 @@ import {
 	AlertmanagertypesTestableNotificationChannelDTO,
 	AlertmanagertypesUpdatableNotificationChannelDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { intersection, omit, pick } from 'lodash-es';
+import { omit, pick } from 'lodash-es';
 import { omitBlank } from 'utils/omitBlank';
 
 import {
@@ -176,15 +176,10 @@ type SpecFieldsComplete = {
 type NothingMissing<T extends Record<keyof T, never>> = T;
 export type SpecFieldsAreExhaustive = NothingMissing<SpecFieldsComplete>;
 
-/** Fields two kinds both send, so one kind's value would be saved as the other's. */
-export function sharedSpecFields(
+export function specFieldsOf(
 	kind: ChannelKind,
-	otherKind: ChannelKind,
-): (keyof ChannelSpecFormValues)[] {
-	return intersection<keyof ChannelSpecFormValues>(
-		SPEC_FIELDS[kind],
-		SPEC_FIELDS[otherKind],
-	);
+): readonly (keyof ChannelSpecFormValues)[] {
+	return SPEC_FIELDS[kind];
 }
 
 export function toChannelConfig(

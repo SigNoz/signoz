@@ -13,7 +13,7 @@ import {
 import { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import { ErrorType } from 'api/generatedAPIInstance';
 import {
-	sharedSpecFields,
+	specFieldsOf,
 	toPostableChannel,
 	toTestableChannel,
 	toUpdatableChannel,
@@ -25,6 +25,7 @@ import {
 } from 'container/CreateAlertChannels/types';
 import { ChannelInitialConfig } from 'container/CreateAlertChannels/defaults';
 import { channelResolver } from 'container/CreateAlertChannels/channelResolver';
+import { isPlainObject } from 'lodash-es';
 import { useNotifications } from 'hooks/useNotifications';
 import { useErrorModal } from 'providers/ErrorModalProvider';
 import { toAPIError } from 'utils/errorUtils';
@@ -51,6 +52,22 @@ interface UseChannelFormStateArgs {
 	target: ChannelFormTarget;
 	onDone: () => void;
 	readOnly: boolean;
+}
+
+type FieldValue = ChannelFormValues[keyof ChannelFormValues];
+
+/**
+ * Blanks are dropped on save. '' not undefined: a field mounting on undefined
+ * falls back to the draft's defaults.
+ */
+function clearedValue(value: FieldValue): FieldValue {
+	if (value === undefined) {
+		return undefined;
+	}
+	if (Array.isArray(value)) {
+		return [];
+	}
+	return (isPlainObject(value) ? {} : '') as FieldValue;
 }
 
 export function useChannelFormState({
@@ -93,14 +110,12 @@ export function useChannelFormState({
 
 			const nextDefaults = ChannelInitialConfig[nextType];
 
-			// the previous type's URL or key would otherwise be sent as the new
-			// type's; sendResolved is a general setting and is kept.
-			// '' not undefined: a field mounting on undefined falls back to the
-			// draft's defaults, and blanks are dropped on save anyway
-			sharedSpecFields(type, nextType)
+			// a value left by any earlier type would otherwise be sent as the new
+			// type's; sendResolved is a general setting and is kept
+			specFieldsOf(nextType)
 				.filter((field) => field !== 'sendResolved' && !(field in nextDefaults))
 				.forEach((field) => {
-					form.setValue(field, '' as ChannelFormValues[keyof ChannelFormValues], {
+					form.setValue(field, clearedValue(form.getValues(field)), {
 						shouldDirty: true,
 					});
 				});
