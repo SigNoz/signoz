@@ -169,11 +169,6 @@ func (handler *handler) Check(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := transactions.Validate(); err != nil {
-		render.Error(rw, err)
-		return
-	}
-
 	orgID := valuer.MustNewUUID(claims.OrgID)
 	subject, err := authtypes.NewSubject(coretypes.NewResourceUser(), claims.UserID, orgID, nil)
 	if err != nil {

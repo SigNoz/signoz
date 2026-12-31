@@ -19,6 +19,7 @@ import (
 	openfgapkgserver "github.com/openfga/openfga/pkg/server"
 	openfgaerrors "github.com/openfga/openfga/pkg/server/errors"
 	"github.com/openfga/openfga/pkg/storage"
+	"golang.org/x/sync/errgroup"
 	"google.golang.org/protobuf/encoding/protojson"
 )
 
@@ -117,13 +118,29 @@ func (server *Server) BatchCheck(ctx context.Context, tupleReq map[string]*openf
 		})
 	}
 
-	response := make(map[string]*authtypes.TupleKeyAuthorization, len(tupleReq))
-	for chunk := range slices.Chunk(batchCheckItems, server.config.OpenFGA.MaxChecksPerBatchCheck) {
-		results, err := server.batchCheck(ctx, storeID, modelID, chunk)
-		if err != nil {
-			return nil, err
-		}
+	chunks := slices.Collect(slices.Chunk(batchCheckItems, server.config.OpenFGA.MaxChecksPerBatchCheck))
+	chunkResults := make([]map[string]*openfgav1.BatchCheckSingleResult, len(chunks))
 
+	group, groupCtx := errgroup.WithContext(ctx)
+	for index, chunk := range chunks {
+		group.Go(func() error {
+			results, err := server.batchCheck(groupCtx, storeID, modelID, chunk)
+			if err != nil {
+				return err
+			}
+
+			chunkResults[index] = results
+			return nil
+		})
+	}
+
+	if err := group.Wait(); err != nil {
+		return nil, err
+	}
+
+	response := make(map[string]*authtypes.TupleKeyAuthorization, len(tupleReq))
+	for index, chunk := range chunks {
+		results := chunkResults[index]
 		for _, item := range chunk {
 			id := item.GetCorrelationId()
 			// required because upstream doesn't set the error on the related spans: https://github.com/openfga/openfga/issues/3024

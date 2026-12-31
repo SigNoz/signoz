@@ -104,11 +104,19 @@ func (PostableTransactions) PrepareJSONSchema(schema *jsonschema.Schema) error {
 	return nil
 }
 
-func (transactions PostableTransactions) Validate() error {
-	if len(transactions) > MaxTransactionsPerCheck {
-		return errors.NewInvalidInputf(ErrCodeAuthZTooManyTransactions, "at most %d transactions can be checked in one request, got %d", MaxTransactionsPerCheck, len(transactions))
+func (transactions *PostableTransactions) UnmarshalJSON(data []byte) error {
+	type Alias PostableTransactions
+
+	var temp Alias
+	if err := json.Unmarshal(data, &temp); err != nil {
+		return err
 	}
 
+	if len(temp) > MaxTransactionsPerCheck {
+		return errors.NewInvalidInputf(ErrCodeAuthZTooManyTransactions, "at most %d transactions can be checked in one request, got %d", MaxTransactionsPerCheck, len(temp))
+	}
+
+	*transactions = PostableTransactions(temp)
 	return nil
 }
 
