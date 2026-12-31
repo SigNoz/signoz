@@ -1,5 +1,6 @@
 export enum AlertListSubTabs {
 	CHANNELS = 'channels',
+	NOTIFICATION_TEMPLATES = 'notification-templates',
 	ROUTING_POLICIES = 'routing-policies',
 	PLANNED_DOWNTIME = 'planned-downtime',
 }

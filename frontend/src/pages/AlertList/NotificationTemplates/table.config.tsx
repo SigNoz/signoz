@@ -1,0 +1,160 @@
+import { Badge } from '@signozhq/ui/badge';
+import { NotificationtemplatetypesTemplateTypeDTO as TemplateType } from 'api/generated/services/sigNoz.schemas';
+import type { TableColumnDef } from 'components/TanStackTableView';
+import TanStackTable from 'components/TanStackTableView';
+import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
+import { toRelativeTime } from 'utils/relativeTime';
+
+import TemplateActionsMenu from './components/TemplateActionsMenu/TemplateActionsMenu';
+import { SIGNAL_LABEL } from './constants';
+import styles from './table.module.scss';
+import type { NotificationTemplate } from './types';
+
+type FormatTimestamp = (date: string, format: string) => string;
+
+/** Relative time, with the exact one in the cell's tooltip. */
+const timeColumn = (
+	key: 'createdAt' | 'updatedAt',
+	header: string,
+	formatTimezoneAdjustedTimestamp: FormatTimestamp,
+): TableColumnDef<NotificationTemplate> => ({
+	id: key,
+	header,
+	accessorKey: key,
+	width: { default: '130px', min: '110px' },
+	defaultVisibility: false,
+	enableSort: true,
+	enableResize: true,
+	enableMove: false,
+	cell: ({ row }): JSX.Element => (
+		<TanStackTable.HoverTooltip
+			rowId={row.id}
+			title={
+				row[key] &&
+				formatTimezoneAdjustedTimestamp(row[key], DATE_TIME_FORMATS.DASH_DATETIME)
+			}
+		>
+			<span
+				className={styles.timeText}
+				data-testid={`template-row-${row.id}-${key}`}
+			>
+				{toRelativeTime(row[key])}
+			</span>
+		</TanStackTable.HoverTooltip>
+	),
+});
+
+export function getTemplateColumns(
+	formatTimezoneAdjustedTimestamp: FormatTimestamp,
+	onDelete: (template: NotificationTemplate) => void,
+): TableColumnDef<NotificationTemplate>[] {
+	return [
+		{
+			id: 'name',
+			header: 'Name',
+			accessorKey: 'name',
+			width: { default: '100%', min: '260px' },
+			enableSort: true,
+			enableResize: true,
+			enableRemove: false,
+			enableMove: false,
+			cell: ({ row }): JSX.Element => (
+				<div className={styles.nameCell}>
+					<TanStackTable.Text
+						title={row.name}
+						data-testid={`template-row-${row.id}-name`}
+					>
+						{row.name}
+					</TanStackTable.Text>
+					{row.isDefault && (
+						<Badge
+							textTransform="none"
+							variant="outlined"
+							color="primary"
+							testId={`template-row-${row.id}-default`}
+						>
+							Default
+						</Badge>
+					)}
+					{row.type === TemplateType.managed && (
+						<Badge
+							textTransform="none"
+							variant="outlined"
+							color="secondary"
+							testId={`template-row-${row.id}-managed`}
+						>
+							Managed
+						</Badge>
+					)}
+				</div>
+			),
+		},
+		{
+			id: 'alertType',
+			header: 'Signal',
+			accessorKey: 'alertType',
+			width: { default: '120px', min: '100px' },
+			enableSort: false,
+			enableResize: true,
+			enableMove: false,
+			cell: ({ row }): JSX.Element => (
+				<TanStackTable.Text data-testid={`template-row-${row.id}-signal`}>
+					{SIGNAL_LABEL[row.alertType]}
+				</TanStackTable.Text>
+			),
+		},
+		{
+			id: 'description',
+			header: 'Description',
+			accessorKey: 'description',
+			width: { default: '200px', min: '140px' },
+			enableSort: false,
+			enableResize: true,
+			enableMove: false,
+			cell: ({ row }): JSX.Element => (
+				<TanStackTable.Text
+					title={row.description}
+					data-testid={`template-row-${row.id}-description`}
+				>
+					{row.description || '-'}
+				</TanStackTable.Text>
+			),
+		},
+		{
+			id: 'createdBy',
+			header: 'Created By',
+			accessorKey: 'createdBy',
+			width: { default: '160px', min: '120px' },
+			defaultVisibility: false,
+			enableSort: false,
+			enableResize: true,
+			enableMove: false,
+			cell: ({ row }): JSX.Element => (
+				<TanStackTable.Text
+					title={row.createdBy}
+					data-testid={`template-row-${row.id}-created-by`}
+				>
+					{row.createdBy || '-'}
+				</TanStackTable.Text>
+			),
+		},
+		timeColumn('createdAt', 'Created At', formatTimezoneAdjustedTimestamp),
+		timeColumn('updatedAt', 'Updated At', formatTimezoneAdjustedTimestamp),
+		{
+			id: 'actions',
+			header: (): JSX.Element => (
+				<span className={styles.actionsHeader}>Actions</span>
+			),
+			accessorKey: 'id',
+			width: { fixed: '96px', ignoreLastColumnFill: true },
+			enableSort: false,
+			enableResize: false,
+			enableRemove: false,
+			enableMove: false,
+			pin: 'right',
+			cell: ({ row }): JSX.Element => (
+				<TemplateActionsMenu template={row} onDelete={onDelete} />
+			),
+		},
+	];
+}
