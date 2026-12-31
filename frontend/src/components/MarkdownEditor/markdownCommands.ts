@@ -2,12 +2,15 @@ import type { EditorCommand, EditorSnapshot, EditorTransform } from './types';
 
 const BOLD_MARKER = '**';
 const ITALIC_MARKER = '_';
+const STRIKETHROUGH_MARKER = '~~';
+const QUOTE_PREFIX = '> ';
 const INLINE_CODE_MARKER = '`';
 const CODE_FENCE = '```';
 const HEADING_PREFIX = '## ';
 const BULLET_MARKER = '- ';
 
 const HEADING_PATTERN = /^ {0,3}#{1,6} /;
+const QUOTE_PATTERN = /^ {0,3}> ?/;
 const BULLET_LIST_PATTERN = /^[ \t]*[-*+] /;
 const ORDERED_LIST_PATTERN = /^[ \t]*\d+\. /;
 // Either kind of marker, matched after the indent has been split off.
@@ -16,6 +19,7 @@ const INDENT_PATTERN = /^[ \t]*/;
 
 const LINK_LABEL_PLACEHOLDER = 'text';
 const LINK_URL_PLACEHOLDER = 'https://';
+const IMAGE_ALT_PLACEHOLDER = 'alt text';
 const TABLE_CELL_PLACEHOLDER = 'Column';
 const TABLE_SNIPPET = [
 	`| ${TABLE_CELL_PLACEHOLDER} | ${TABLE_CELL_PLACEHOLDER} |`,
@@ -191,6 +195,30 @@ const insertLink: EditorTransform = ({
 	};
 };
 
+/** Selects the alt text, or the URL when the selection already supplied it. */
+const insertImage: EditorTransform = ({
+	text,
+	selectionStart,
+	selectionEnd,
+}): EditorSnapshot => {
+	const selected = text.slice(selectionStart, selectionEnd);
+	const alt = selected || IMAGE_ALT_PLACEHOLDER;
+	const snippet = `![${alt}](${LINK_URL_PLACEHOLDER})`;
+	// `![` + alt + `](` is alt.length + 4 characters.
+	const target = selected
+		? {
+				from: selectionStart + alt.length + 4,
+				length: LINK_URL_PLACEHOLDER.length,
+			}
+		: { from: selectionStart + 2, length: alt.length };
+
+	return {
+		text: text.slice(0, selectionStart) + snippet + text.slice(selectionEnd),
+		selectionStart: target.from,
+		selectionEnd: target.from + target.length,
+	};
+};
+
 /** Backticks for a single-line selection, a fence for a multi-line one. */
 const insertCode: EditorTransform = (snapshot): EditorSnapshot => {
 	const { text, selectionStart, selectionEnd } = snapshot;
@@ -236,34 +264,77 @@ export function insertText(
 	};
 }
 
-/** Display order. A new action is an entry here plus an icon in `EditorToolbar`. */
-export const MARKDOWN_COMMANDS: EditorCommand[] = [
-	{
+/**
+ * Replaces the selection with `block` on lines of its own and selects `select`
+ * inside it, or leaves the caret after the block when `select` is absent.
+ */
+export function insertBlock(
+	snapshot: EditorSnapshot,
+	block: string,
+	select?: string,
+): EditorSnapshot {
+	const { text, blockStart } = replaceWithBlock(snapshot, block);
+	const selectAt = select ? block.indexOf(select) : -1;
+	if (select && selectAt !== -1) {
+		return {
+			text,
+			selectionStart: blockStart + selectAt,
+			selectionEnd: blockStart + selectAt + select.length,
+		};
+	}
+	const caret = blockStart + block.length;
+	return { text, selectionStart: caret, selectionEnd: caret };
+}
+
+/** A new action is an entry here plus an icon in `EditorToolbar`. */
+export const MARKDOWN_COMMAND_BY_ID = {
+	heading: {
 		id: 'heading',
 		label: 'Heading',
 		run: toggleLinePrefix(HEADING_PREFIX, HEADING_PATTERN),
 	},
-	{
-		id: 'bold',
-		label: 'Bold',
-		run: toggleWrap(BOLD_MARKER),
+	bold: { id: 'bold', label: 'Bold', run: toggleWrap(BOLD_MARKER) },
+	italic: { id: 'italic', label: 'Italic', run: toggleWrap(ITALIC_MARKER) },
+	strikethrough: {
+		id: 'strikethrough',
+		label: 'Strikethrough',
+		run: toggleWrap(STRIKETHROUGH_MARKER),
 	},
-	{
-		id: 'italic',
-		label: 'Italic',
-		run: toggleWrap(ITALIC_MARKER),
+	quote: {
+		id: 'quote',
+		label: 'Quote',
+		run: toggleLinePrefix(QUOTE_PREFIX, QUOTE_PATTERN),
 	},
-	{
+	'bulleted-list': {
 		id: 'bulleted-list',
 		label: 'Bulleted list',
 		run: toggleList(BULLET_LIST_PATTERN, () => BULLET_MARKER),
 	},
-	{
+	'numbered-list': {
 		id: 'numbered-list',
 		label: 'Numbered list',
 		run: toggleList(ORDERED_LIST_PATTERN, (index) => `${index + 1}. `),
 	},
-	{ id: 'link', label: 'Link', run: insertLink },
-	{ id: 'code', label: 'Code', run: insertCode },
-	{ id: 'table', label: 'Table', run: insertTable },
+	link: { id: 'link', label: 'Link', run: insertLink },
+	code: { id: 'code', label: 'Code', run: insertCode },
+	image: { id: 'image', label: 'Image', run: insertImage },
+	table: { id: 'table', label: 'Table', run: insertTable },
+} satisfies Record<string, EditorCommand>;
+
+export type MarkdownCommandId = keyof typeof MARKDOWN_COMMAND_BY_ID;
+
+const DEFAULT_COMMAND_IDS: MarkdownCommandId[] = [
+	'heading',
+	'bold',
+	'italic',
+	'bulleted-list',
+	'numbered-list',
+	'link',
+	'code',
+	'table',
 ];
+
+/** Display order. */
+export const MARKDOWN_COMMANDS: EditorCommand[] = DEFAULT_COMMAND_IDS.map(
+	(id) => MARKDOWN_COMMAND_BY_ID[id],
+);

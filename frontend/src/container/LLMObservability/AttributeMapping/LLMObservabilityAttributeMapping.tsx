@@ -2,10 +2,10 @@ import { useCallback, useEffect } from 'react';
 import { Tabs } from 'antd';
 import logEvent from 'api/common/logEvent';
 import { useConfirmableAction } from 'hooks/useConfirmableAction';
+import DiscardChangesDialog from 'components/DiscardChangesDialog/DiscardChangesDialog';
 
 import AttributeMappingActions from './components/AttributeMappingActions/AttributeMappingActions';
 import AttributeMappingsTab from './AttributeMappingsTab/AttributeMappingsTab';
-import DiscardChangesDialog from './components/DiscardChangesDialog/DiscardChangesDialog';
 import GroupFormDrawer from './components/GroupFormDrawer/GroupFormDrawer';
 import styles from './LLMObservabilityAttributeMapping.module.scss';
 import TestTab from './TestTab/TestTab';
@@ -95,7 +95,10 @@ function LLMObservabilityAttributeMapping(): JSX.Element {
 				open={discardConfirm.open}
 				onConfirm={discardConfirm.confirm}
 				onCancel={discardConfirm.cancel}
-			/>
+			>
+				This reverts every unsaved group and mapping change back to the last saved
+				state. This action cannot be undone.
+			</DiscardChangesDialog>
 		</div>
 	);
 }

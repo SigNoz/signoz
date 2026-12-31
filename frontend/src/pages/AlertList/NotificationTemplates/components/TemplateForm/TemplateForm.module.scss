@@ -1,0 +1,40 @@
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-6);
+}
+
+.actions {
+	position: sticky;
+	bottom: 0;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-3);
+	padding: var(--spacing-4) 0;
+	border-top: 1px solid var(--l2-border);
+	background: var(--l1-background);
+}
+
+.signalRow {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: var(--spacing-8);
+
+	> * {
+		flex: 1 1 320px;
+	}
+
+	> :first-child {
+		flex: 0 1 320px;
+	}
+}
+
+/* The height of the Signal select beside it, so the two controls share a line. */
+.defaultControl {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-4);
+	min-height: 32px;
+}

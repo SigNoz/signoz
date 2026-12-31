@@ -1,4 +1,5 @@
 import { FeatureKeys } from 'constants/features';
+import ROUTES from 'constants/routes';
 import {
 	defaultFeatureFlags,
 	fireEvent,
@@ -81,6 +82,18 @@ jest.mock('../NotificationTemplates/NotificationTemplates', () => ({
 	__esModule: true,
 	default: function MockNotificationTemplates(): JSX.Element {
 		return <div>Notification Templates Component</div>;
+	},
+}));
+jest.mock('../NotificationTemplates/NotificationTemplatesNew', () => ({
+	__esModule: true,
+	default: function MockNotificationTemplatesNew(): JSX.Element {
+		return <div>Notification Templates New Component</div>;
+	},
+}));
+jest.mock('../NotificationTemplates/NotificationTemplatesEdit', () => ({
+	__esModule: true,
+	default: function MockNotificationTemplatesEdit(): JSX.Element {
+		return <div>Notification Templates Edit Component</div>;
 	},
 }));
 jest.mock('container/PlannedDowntime/PlannedDowntime', () => ({
@@ -379,6 +392,71 @@ describe('AlertList', () => {
 			expect(
 				screen.getByText('Notification Channels Component'),
 			).toBeInTheDocument();
+		});
+
+		it('renders the create page on its route when the flag is on', () => {
+			mockQueryParams({});
+			mockLocation(ROUTES.NOTIFICATION_TEMPLATES_NEW);
+
+			render(<AlertList />, undefined, withTemplatesFlag);
+
+			expect(
+				screen.getByText('Notification Templates New Component'),
+			).toBeInTheDocument();
+			expect(screen.getByTestId(TEMPLATES_SIDEBAR_ID)).toHaveClass('active');
+		});
+
+		it('renders the channels list on the create route when the flag is off', () => {
+			mockQueryParams({});
+			mockLocation(ROUTES.NOTIFICATION_TEMPLATES_NEW);
+
+			render(<AlertList />);
+
+			expect(
+				screen.getByText('Notification Channels Component'),
+			).toBeInTheDocument();
+			expect(
+				screen.queryByText('Notification Templates New Component'),
+			).not.toBeInTheDocument();
+		});
+
+		it('navigates to the templates list when Configuration is clicked on the create page', async () => {
+			mockQueryParams({});
+			mockLocation(ROUTES.NOTIFICATION_TEMPLATES_NEW);
+
+			render(<AlertList />, undefined, withTemplatesFlag);
+
+			await clickTab(CONFIGURATION_TEXT);
+
+			expect(mockSafeNavigate).toHaveBeenCalledWith(
+				`/alerts?tab=Configuration&subTab=${NOTIFICATION_TEMPLATES_SUB_TAB}`,
+			);
+		});
+
+		it('renders the edit page on its route when the flag is on', () => {
+			mockQueryParams({});
+			mockLocation('/alerts/notification-templates/edit/tpl-high-latency');
+
+			render(<AlertList />, undefined, withTemplatesFlag);
+
+			expect(
+				screen.getByText('Notification Templates Edit Component'),
+			).toBeInTheDocument();
+			expect(screen.getByTestId(TEMPLATES_SIDEBAR_ID)).toHaveClass('active');
+		});
+
+		it('renders the channels list on the edit route when the flag is off', () => {
+			mockQueryParams({});
+			mockLocation('/alerts/notification-templates/edit/tpl-high-latency');
+
+			render(<AlertList />);
+
+			expect(
+				screen.getByText('Notification Channels Component'),
+			).toBeInTheDocument();
+			expect(
+				screen.queryByText('Notification Templates Edit Component'),
+			).not.toBeInTheDocument();
 		});
 	});
 });

@@ -1,13 +1,10 @@
 import { useCallback, useState } from 'react';
 import { useQueryClient } from 'react-query';
 import { toast } from '@signozhq/ui/toast';
-import {
-	invalidateListNotificationTemplates,
-	useDeleteNotificationTemplate,
-} from 'api/generated/services/notificationtemplates';
+import { useDeleteNotificationTemplate } from 'api/generated/services/notificationtemplates';
 
 import type { NotificationTemplate, UseTemplateDeleteReturn } from '../types';
-import { templateErrorMessage } from '../utils';
+import { refreshTemplates, templateErrorMessage } from '../utils';
 
 export function useTemplateDelete(): UseTemplateDeleteReturn {
 	const queryClient = useQueryClient();
@@ -22,7 +19,7 @@ export function useTemplateDelete(): UseTemplateDeleteReturn {
 		}
 		try {
 			await mutateAsync({ pathParams: { id: template.id } });
-			await invalidateListNotificationTemplates(queryClient);
+			await refreshTemplates(queryClient);
 		} catch (error) {
 			toast.danger('Failed to delete template', {
 				description: templateErrorMessage(error),

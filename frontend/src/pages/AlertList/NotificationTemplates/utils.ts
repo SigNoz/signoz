@@ -1,3 +1,8 @@
+import type { QueryClient } from 'react-query';
+import {
+	getListNotificationTemplatesQueryKey,
+	invalidateListNotificationTemplates,
+} from 'api/generated/services/notificationtemplates';
 import type { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import type { ErrorType } from 'api/generatedAPIInstance';
 import ROUTES from 'constants/routes';
@@ -13,6 +18,7 @@ import { navigate } from 'lib/router/navigation';
 import { toAPIError } from 'utils/errorUtils';
 import { openInNewTab } from 'utils/navigation';
 
+import { NOTIFICATION_TEMPLATES_LIST_ROUTE } from './constants';
 import type { NotificationTemplate } from './types';
 
 export const templateReadChecks = (id: string): BrandedPermission[] => [
@@ -56,6 +62,23 @@ export const getTemplateSortValue = (
 	}
 };
 
+const [TEMPLATES_QUERY_KEY] = getListNotificationTemplatesQueryKey();
+
+/**
+ * Run after any write. A write can move the default flag to or from another
+ * template, and the form copies its first values from the cache, so every cached
+ * template is dropped rather than refetched behind the form.
+ */
+export const refreshTemplates = async (
+	queryClient: QueryClient,
+): Promise<void> => {
+	await invalidateListNotificationTemplates(queryClient);
+	queryClient.removeQueries({
+		predicate: ({ queryKey }) =>
+			String(queryKey[0]).startsWith(`${TEMPLATES_QUERY_KEY}/`),
+	});
+};
+
 export const templateErrorMessage = (error: unknown): string =>
 	toAPIError(error as ErrorType<RenderErrorResponseDTO>).getErrorMessage();
 
@@ -68,6 +91,9 @@ export const templateIdFromRoute = (router: {
 }): string =>
 	router.matchPath<{ templateId: string }>(ROUTES.NOTIFICATION_TEMPLATES_EDIT)
 		?.templateId ?? '';
+
+export const backToTemplates = (): void =>
+	navigate(NOTIFICATION_TEMPLATES_LIST_ROUTE, { replace: true });
 
 export const templateEditPath = (templateId: string): string =>
 	buildRoutePath(ROUTES.NOTIFICATION_TEMPLATES_EDIT, { templateId });
