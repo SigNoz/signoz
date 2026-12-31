@@ -1,0 +1,19 @@
+.footer {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-8);
+	margin-top: var(--spacing-8);
+
+	> article {
+		margin-right: var(--spacing-8);
+	}
+}
+
+.errorText {
+	margin: 0;
+	font-size: var(--paragraph-base-400-font-size);
+	font-weight: var(--paragraph-base-400-font-weight);
+	line-height: var(--paragraph-base-400-line-height);
+	font-style: italic;
+	color: var(--warning-background);
+}

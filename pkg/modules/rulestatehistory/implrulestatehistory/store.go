@@ -251,10 +251,7 @@ func (s *store) ReadRuleStateHistoryFilterKeysByRuleID(ctx context.Context, orgI
 		keysMap[key] = []*telemetrytypes.TelemetryFieldKey{fieldKey}
 	}
 
-	return &telemetrytypes.GettableFieldKeys{
-		Keys:     keysMap,
-		Complete: complete,
-	}, nil
+	return telemetrytypes.NewGettableFieldKeys(keysMap, complete), nil
 }
 
 func (s *store) ReadRuleStateHistoryFilterValuesByRuleID(ctx context.Context, orgID valuer.UUID, ruleID string, key string, query *rulestatehistorytypes.Query, search string, limit int64) (*telemetrytypes.GettableFieldValues, error) {
@@ -314,12 +311,7 @@ func (s *store) ReadRuleStateHistoryFilterValuesByRuleID(ctx context.Context, or
 		complete = false
 	}
 
-	return &telemetrytypes.GettableFieldValues{
-		Values: &telemetrytypes.TelemetryFieldValues{
-			StringValues: values,
-		},
-		Complete: complete,
-	}, nil
+	return telemetrytypes.NewGettableFieldValues(&telemetrytypes.TelemetryFieldValues{StringValues: values}, complete), nil
 }
 
 func (s *store) ReadRuleStateHistoryTopContributorsByRuleID(ctx context.Context, orgID valuer.UUID, ruleID string, query *rulestatehistorytypes.Query) ([]rulestatehistorytypes.RuleStateHistoryContributor, error) {

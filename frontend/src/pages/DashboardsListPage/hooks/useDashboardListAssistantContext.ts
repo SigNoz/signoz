@@ -1,7 +1,8 @@
 import { DataShapeDTO, KnownDataViewKeyDTO } from '@signozhq/noz-client';
 import {
 	toListSavedView,
-	toSortDirection,
+	toViewFilter,
+	toViewSort,
 } from 'container/AIAssistant/pageContext/utils/listViews';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 
@@ -33,17 +34,12 @@ export function useDashboardListAssistantContext({
 				{
 					key: KnownDataViewKeyDTO.dashboard_list,
 					shape: DataShapeDTO.table,
-					filter: filter.query ? { expression: filter.query } : undefined,
+					filter: toViewFilter(filter.query),
 					// Recently viewed keeps visit order, whatever the sort controls say.
 					sort:
 						views.activeViewId === RECENT_VIEW_ID
 							? undefined
-							: [
-									{
-										field: { name: filter.sort },
-										direction: toSortDirection(filter.order),
-									},
-								],
+							: toViewSort(filter.sort, filter.order),
 					pagination: { page, pageSize },
 					// Pinned and recent narrow the rows in the browser, so no filter shows it.
 					settings: views.clientView

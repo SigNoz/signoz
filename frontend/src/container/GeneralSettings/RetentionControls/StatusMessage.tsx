@@ -1,12 +1,21 @@
-import { useMemo } from 'react';
+import { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { green, orange, volcano } from '@ant-design/colors';
-import { SolidInfoCircle } from '@signozhq/icons';
-import { Card } from 'antd';
-import Col from 'periscope/components/Col/Col';
+import { SolidCheckCircle2, SolidClock, SolidXCircle } from '@signozhq/icons';
+import { Callout, type CalloutColorType } from '@signozhq/ui/callout';
 import { TStatus } from 'types/api/settings/getRetention';
 
 import { convertHoursValueToRelevantUnitString } from './utils';
+
+import styles from './StatusMessage.module.scss';
+
+const STATUS_CALLOUT: Record<
+	Exclude<TStatus, ''>,
+	{ color: CalloutColorType; icon: ReactElement }
+> = {
+	success: { color: 'success', icon: <SolidCheckCircle2 /> },
+	pending: { color: 'warning', icon: <SolidClock /> },
+	failed: { color: 'danger', icon: <SolidXCircle /> },
+};
 
 function StatusMessage({
 	total_retention,
@@ -15,18 +24,6 @@ function StatusMessage({
 }: StatusMessageProps): JSX.Element | null {
 	const { t } = useTranslation(['generalSettings']);
 
-	const messageColor = useMemo((): string => {
-		if (status === 'success') {
-			return green[6];
-		}
-		if (status === 'pending') {
-			return orange[6];
-		}
-		if (status === 'failed') {
-			return volcano[6];
-		}
-		return 'inherit';
-	}, [status]);
 	if (!status) {
 		return null;
 	}
@@ -45,33 +42,15 @@ function StatusMessage({
 			: null;
 
 	return statusMessage ? (
-		<Card
-			style={{
-				width: '100%',
-			}}
-		>
-			<div
-				style={{
-					display: 'flex',
-					gap: '1rem',
-					alignItems: 'center',
-					justifyContent: 'center',
-				}}
+		<div className={styles.status}>
+			<Callout
+				color={STATUS_CALLOUT[status].color}
+				size="sm"
+				icon={STATUS_CALLOUT[status].icon}
 			>
-				<Col xs={1}>
-					<SolidInfoCircle size="md" />
-				</Col>
-
-				<Col
-					xs={22}
-					style={{
-						color: messageColor,
-					}}
-				>
-					{statusMessage}
-				</Col>
-			</div>
-		</Card>
+				{statusMessage}
+			</Callout>
+		</div>
 	) : null;
 }
 

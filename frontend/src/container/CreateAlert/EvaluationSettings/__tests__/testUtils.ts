@@ -36,6 +36,7 @@ export const createMockAlertContextState = (
 	isEditMode: false,
 	ruleId: '',
 	savedChannelNames: [],
+	initialAlertState: undefined,
 	...overrides,
 });
 

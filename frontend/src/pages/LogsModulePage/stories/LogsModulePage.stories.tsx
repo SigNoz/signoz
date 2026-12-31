@@ -37,6 +37,7 @@ import {
 } from './__story_mockdata__/logs.play';
 
 import LogsModulePage from '../LogsModulePage';
+import { showSavedViewLinkControl } from '@/storybook/msw/__story_mockdata__/savedViewLink';
 
 const pageStory = storyMocks(logsMocks, { layout: 'app' });
 
@@ -372,4 +373,10 @@ export const LogCopiedToast: Story = {
 /** "Copy link to log" in the log detail drawer's actions menu. */
 export const LogDetailsLinkCopiedToast: Story = {
 	play: copyLogDetailsLink,
+};
+
+/** Opened from a copied saved view link, while the view is still loading. */
+export const OpeningSavedView: Story = {
+	args: { savedViewLink: 'opening' },
+	argTypes: showSavedViewLinkControl,
 };

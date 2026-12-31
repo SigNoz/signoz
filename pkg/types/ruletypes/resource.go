@@ -27,12 +27,16 @@ func NewFieldResources(telemetry []coretypes.ResourceWithID) ([]coretypes.Resour
 
 func fieldResource(kind coretypes.Kind) (coretypes.Resource, error) {
 	switch kind {
-	case coretypes.KindLogs, coretypes.KindAuditLogs:
+	case coretypes.KindLogs:
 		return coretypes.ResourceMetaResourceLogsField, nil
+	case coretypes.KindAuditLogs:
+		return coretypes.ResourceMetaResourceAuditLogsField, nil
 	case coretypes.KindTraces:
 		return coretypes.ResourceMetaResourceTracesField, nil
-	case coretypes.KindMetrics, coretypes.KindMeterMetrics:
+	case coretypes.KindMetrics:
 		return coretypes.ResourceMetaResourceMetricsField, nil
+	case coretypes.KindMeterMetrics:
+		return coretypes.ResourceMetaResourceMeterMetricsField, nil
 	default:
 		return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "no field resource for telemetry kind %q", kind.String())
 	}

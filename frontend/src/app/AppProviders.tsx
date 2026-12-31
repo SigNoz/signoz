@@ -5,11 +5,14 @@ import { QueryClient, QueryClientProvider } from 'react-query';
 import { Provider } from 'react-redux';
 // eslint-disable-next-line no-restricted-imports
 import { Store } from 'redux';
+import { DrawerProvider } from '@signozhq/ui/drawer';
 import { GlobalTimeStoreAdapter } from 'components/GlobalTimeStoreAdapter/GlobalTimeStoreAdapter';
 import { ThemeProvider } from 'hooks/useDarkMode';
 import TimezoneProvider from 'providers/Timezone';
 
 import { AppLayer } from './types';
+
+const DRAWER_PAGE_INSET = { bottom: 'var(--bottom-strip-height, 0px)' };
 
 export interface AppProvidersProps {
 	children: ReactNode;
@@ -46,8 +49,10 @@ function AppProviders({
 					<TimezoneProvider>
 						<QueryClientProvider client={queryClient}>
 							<Provider store={store}>
-								<GlobalTimeStoreAdapter />
-								{appContext(children)}
+								<DrawerProvider pageInset={DRAWER_PAGE_INSET}>
+									<GlobalTimeStoreAdapter />
+									{appContext(children)}
+								</DrawerProvider>
 							</Provider>
 						</QueryClientProvider>
 					</TimezoneProvider>

@@ -2,11 +2,13 @@ import { ReactNode, useEffect, useMemo, useState } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { Histogram, RefreshCw } from '@signozhq/icons';
+import { KnownContextTargetKindDTO } from '@signozhq/noz-client';
 import { AppLink } from 'lib/router/AppLink';
 import { useAppParams } from 'lib/router/useAppParams';
 import { Alert, Table } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import ROUTES from 'constants/routes';
+import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import useErrorNotification from 'hooks/useErrorNotification';
 import { useQueryService } from 'hooks/useQueryService';
 import useResourceAttribute from 'hooks/useResourceAttribute';
@@ -19,6 +21,14 @@ import './ServiceTopLevelOperations.styles.scss';
 
 export default function ServiceTopLevelOperations(): JSX.Element {
 	const { servicename: encodedServiceName } = useAppParams<'servicename'>();
+
+	useAssistantContext({
+		root: {
+			kind: KnownContextTargetKindDTO.service,
+			resourceId: encodedServiceName,
+		},
+	});
+
 	const { maxTime, minTime, selectedTime } = useSelector<
 		AppState,
 		GlobalReducer

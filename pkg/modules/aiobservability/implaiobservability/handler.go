@@ -60,10 +60,7 @@ func (handler *handler) GetFieldsKeys(rw http.ResponseWriter, req *http.Request)
 		}
 	}
 
-	render.Success(rw, http.StatusOK, &telemetrytypes.GettableFieldKeys{
-		Keys:     aitelemetryschema.FieldKeys(keys, fieldKeySelector),
-		Complete: complete,
-	})
+	render.Success(rw, http.StatusOK, telemetrytypes.NewGettableFieldKeys(aitelemetryschema.FieldKeys(keys, fieldKeySelector), complete))
 }
 
 func (handler *handler) GetFieldsValues(rw http.ResponseWriter, req *http.Request) {
@@ -109,8 +106,5 @@ func (handler *handler) GetFieldsValues(rw http.ResponseWriter, req *http.Reques
 		complete = complete && relatedComplete
 	}
 
-	render.Success(rw, http.StatusOK, &telemetrytypes.GettableFieldValues{
-		Values:   values,
-		Complete: complete,
-	})
+	render.Success(rw, http.StatusOK, telemetrytypes.NewGettableFieldValues(values, complete))
 }

@@ -1,15 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { navigate } from 'lib/router/navigation';
-import { Check, ChevronDown, Plus } from '@signozhq/icons';
-import { Button } from '@signozhq/ui/button';
-import { Dropdown, type DropdownItemType } from '@signozhq/ui/dropdown';
-import { Input } from '@signozhq/ui/input';
-import { useListUsers } from 'api/generated/services/users';
+import { type ReactElement, useCallback, useMemo, useState } from 'react';
+import { useQueryClient } from 'react-query';
+import { Plus } from '@signozhq/icons';
+import { TypesUserListDSLKeyDTO } from 'api/generated/services/sigNoz.schemas';
+import { invalidateListUsersV3 } from 'api/generated/services/users';
 import EditMemberDrawer from 'components/EditMemberDrawer/EditMemberDrawer';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
-import InviteMembersModal from 'container/MembersSettings/components/InviteMembersModal/InviteMembersModal';
+import type { SuggestionSource } from 'components/ListFilter/dsl/types';
+import FilterZone from 'components/ListFilter/FilterZone/FilterZone';
+import StatusFilter from 'components/ListFilter/FilterZone/StatusFilter';
+import InvalidQueryState from 'components/ListFilter/InvalidQueryState/InvalidQueryState';
+import type { ExtraFiltersApi } from 'components/ListFilter/types';
 import MembersTable, { MemberRow } from 'components/MembersTable/MembersTable';
-import useUrlQuery from 'hooks/useUrlQuery';
+import { useRecoverFromEmptyPage } from 'components/TanStackTableView';
+import InviteMembersModal from 'container/MembersSettings/components/InviteMembersModal/InviteMembersModal';
 import { AuthZGuardContent } from 'lib/authz/components/AuthZGuard/AuthZGuardContent';
 import AuthZTooltip from 'lib/authz/components/AuthZTooltip/AuthZTooltip';
 import {
@@ -17,180 +20,134 @@ import {
 	UserListPermission,
 } from 'lib/authz/hooks/useAuthZ/permissions/user.permissions';
 import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
-import { parseAsBoolean, useQueryState } from 'nuqs';
-import { toISOString } from 'utils/app';
 import { toAPIError } from 'utils/errorUtils';
 
-import { FilterMode, MemberStatus, toMemberStatus } from './utils';
+import { MEMBERS_PAGE_SIZE } from './constants';
+import {
+	MEMBERS_DEFAULT_QUERY,
+	MEMBERS_DSL_GRAMMAR,
+	MEMBERS_STATUS_OPTIONS,
+} from './list.config';
+import { useMembersData } from './useMembersData';
+import { useMembersQueryParams } from './useMembersQueryParams';
+import { toMembersSort } from './utils';
 
 import './MembersSettings.styles.scss';
 import AuthZButton from '@/lib/authz/components/AuthZButton/AuthZButton';
 
-const PAGE_SIZE = 20;
-
 function MembersSettings(): JSX.Element {
-	const urlQuery = useUrlQuery();
-	const pageParam = parseInt(urlQuery.get('page') ?? '1', 10);
-	const currentPage = Number.isNaN(pageParam) || pageParam < 1 ? 1 : pageParam;
-
+	const queryClient = useQueryClient();
 	const {
 		permissions: authzPermissions,
 		isLoading: isAuthZLoading,
 		error: authzError,
 	} = useAuthZ([UserListPermission]);
 
-	// TODO(nuqs): Replace with nuqs once the nuqs setup and integration is done - for search
-	const [searchQuery, setSearchQuery] = useState('');
-	const [filterMode, setFilterMode] = useState<FilterMode>(FilterMode.All);
-	const [isInviteModalOpen, setIsInviteModalOpen] = useQueryState(
-		'invite',
-		parseAsBoolean.withDefault(false),
-	);
 	const [selectedMember, setSelectedMember] = useState<MemberRow | null>(null);
-
+	// The list still loads when the permission check itself fails.
 	const canListUsers =
 		!!authzError || (authzPermissions?.[UserListPermission]?.isGranted ?? false);
 
 	const {
-		data: usersData,
-		isLoading,
-		refetch: refetchUsers,
+		page,
+		setPage,
+		search,
+		setSearch,
+		orderBy,
+		isInviteOpen,
+		setIsInviteOpen,
+	} = useMembersQueryParams();
+	const { sort, order } = useMemo(() => toMembersSort(orderBy), [orderBy]);
+
+	const {
+		members,
+		total,
+		reservedKeywords,
+		isFetching,
 		isError,
 		error,
-	} = useListUsers({ query: { enabled: canListUsers } });
-
+		queryError,
+	} = useMembersData({
+		query: search,
+		page,
+		sort,
+		order,
+		enabled: canListUsers,
+	});
 	const controlsDisabled = !canListUsers || isAuthZLoading;
 
-	const allMembers = useMemo(
-		(): MemberRow[] =>
-			(usersData?.data ?? []).map((user) => ({
-				id: user.id,
-				name: user.displayName,
-				email: user.email ?? '',
-				status: toMemberStatus(user.status ?? ''),
-				joinedOn: toISOString(user.createdAt),
-				updatedAt: toISOString(user?.updatedAt),
-			})),
-		[usersData],
+	useRecoverFromEmptyPage({
+		page,
+		pageSize: MEMBERS_PAGE_SIZE,
+		rowCount: members.length,
+		total,
+		isFetching: isFetching || isAuthZLoading,
+		isDisabled: isError || Boolean(queryError) || !canListUsers,
+		setPage,
+	});
+
+	const source = useMemo<SuggestionSource>(
+		() => ({
+			reservedKeys: reservedKeywords,
+			dynamicKeys: [],
+			valuesByKey: {},
+			creatorEmails: [],
+		}),
+		[reservedKeywords],
 	);
 
-	const filteredMembers = useMemo((): MemberRow[] => {
-		let result = allMembers;
-
-		if (filterMode === FilterMode.Invited) {
-			result = result.filter((m) => m.status === MemberStatus.Invited);
-		} else if (filterMode === FilterMode.Deleted) {
-			result = result.filter((m) => m.status === MemberStatus.Deleted);
-		}
-
-		if (searchQuery.trim()) {
-			const q = searchQuery.toLowerCase();
-			result = result.filter(
-				(m) =>
-					m?.name?.toLowerCase().includes(q) || m.email.toLowerCase().includes(q),
-			);
-		}
-
-		return result;
-	}, [allMembers, filterMode, searchQuery]);
-
-	// TODO(nuqs): Replace with nuqs once the nuqs setup and integration is done
-	const setPage = useCallback(
-		(page: number): void => {
-			urlQuery.set('page', String(page));
-			navigate({ search: urlQuery.toString() }, { replace: true });
+	const handleQueryChange = useCallback(
+		(value: string): void => {
+			void setSearch(value);
+			void setPage(1);
 		},
-		[urlQuery],
+		[setSearch, setPage],
 	);
 
-	useEffect(() => {
-		if (filteredMembers.length === 0) {
-			return;
-		}
-		const maxPage = Math.ceil(filteredMembers.length / PAGE_SIZE);
-		if (currentPage > maxPage) {
-			setPage(maxPage);
-		}
-		if (currentPage < 1) {
-			setPage(1);
-		}
-	}, [filteredMembers.length, currentPage, setPage]);
+	const handleClearSearch = useCallback((): void => {
+		handleQueryChange(MEMBERS_DEFAULT_QUERY);
+	}, [handleQueryChange]);
 
-	const pendingCount = allMembers.filter(
-		(m) => m.status === MemberStatus.Invited,
-	).length;
-	const deletedCount = allMembers.filter(
-		(m) => m.status === MemberStatus.Deleted,
-	).length;
-	const totalCount = allMembers.length;
+	const handleSortChange = useCallback((): void => {
+		void setPage(1);
+	}, [setPage]);
 
-	const filterMenuItems: DropdownItemType[] = [
-		{
-			type: 'item',
-			value: FilterMode.All,
-			label: (
-				<div className="members-filter-option">
-					<span>All members ⎯ {totalCount}</span>
-					{filterMode === FilterMode.All && <Check size={14} />}
-				</div>
-			),
-			onClick: (): void => {
-				setFilterMode(FilterMode.All);
-				setPage(1);
-			},
+	const handlePageChange = useCallback(
+		(next: number): void => {
+			void setPage(next);
 		},
-		{
-			type: 'item',
-			value: FilterMode.Invited,
-			label: (
-				<div className="members-filter-option">
-					<span>Pending invites ⎯ {pendingCount}</span>
-					{filterMode === FilterMode.Invited && <Check size={14} />}
-				</div>
-			),
-			onClick: (): void => {
-				setFilterMode(FilterMode.Invited);
-				setPage(1);
-			},
-		},
-		{
-			type: 'item',
-			value: FilterMode.Deleted,
-			label: (
-				<div className="members-filter-option">
-					<span>Deleted ⎯ {deletedCount}</span>
-					{filterMode === FilterMode.Deleted && <Check size={14} />}
-				</div>
-			),
-			onClick: (): void => {
-				setFilterMode(FilterMode.Deleted);
-				setPage(1);
-			},
-		},
-	];
+		[setPage],
+	);
 
-	const filterLabel =
-		filterMode === FilterMode.All
-			? `All members ⎯ ${totalCount}`
-			: filterMode === FilterMode.Invited
-				? `Pending invites ⎯ ${pendingCount}`
-				: `Deleted ⎯ ${deletedCount}`;
+	const wrapControl = useCallback(
+		(node: ReactElement): ReactElement => (
+			<AuthZTooltip checks={[UserListPermission]}>{node}</AuthZTooltip>
+		),
+		[],
+	);
 
-	const handleInviteComplete = useCallback((): void => {
-		void refetchUsers();
-	}, [refetchUsers]);
+	const renderStatusFilter = useCallback(
+		({ draft, applyDraft, setDraft }: ExtraFiltersApi): JSX.Element => (
+			<StatusFilter
+				draft={draft}
+				disabled={controlsDisabled}
+				onApplyDraft={applyDraft}
+				setDraft={setDraft}
+				statusKey={TypesUserListDSLKeyDTO.status}
+				options={MEMBERS_STATUS_OPTIONS}
+				testId="members-filter-status"
+			/>
+		),
+		[controlsDisabled],
+	);
 
-	const handleRowClick = useCallback((member: MemberRow): void => {
-		setSelectedMember(member);
-	}, []);
+	const refreshMembers = useCallback((): void => {
+		void invalidateListUsersV3(queryClient);
+	}, [queryClient]);
 
 	const handleDrawerClose = useCallback((): void => {
 		setSelectedMember(null);
 	}, []);
-
-	const handleMemberEditComplete = useCallback((): void => {
-		void refetchUsers();
-	}, [refetchUsers]);
 
 	return (
 		<div className="members-settings-page">
@@ -202,101 +159,68 @@ function MembersSettings(): JSX.Element {
 					</p>
 				</div>
 
-				<div className="members-settings__controls">
-					<AuthZTooltip checks={[UserListPermission]}>
-						<span>
-							<Dropdown
-								disabled={controlsDisabled}
-								disabledTooltip={undefined}
-								items={filterMenuItems}
-								nativeButton
-								align="end"
-								side="bottom"
-							>
-								<Button
-									size="md"
-									variant="solid"
-									color="secondary"
-									loading={isAuthZLoading}
-									disabled={!canListUsers}
-									disabledTooltip={undefined}
-									suffix={
-										<ChevronDown size={12} className="members-filter-trigger__chevron" />
-									}
-									testId="members-filter-trigger"
-								>
-									<span>{filterLabel}</span>
-								</Button>
-							</Dropdown>
-						</span>
-					</AuthZTooltip>
-
-					<div className="members-settings__search">
-						<AuthZTooltip
-							checks={[UserListPermission]}
-							triggerClassName="members-settings__search-trigger"
+				<FilterZone
+					query={search}
+					grammar={MEMBERS_DSL_GRAMMAR}
+					testIdPrefix="members"
+					placeholder="DSL Filter — e.g. name CONTAINS 'ada' AND status = 'active'"
+					source={source}
+					disabled={controlsDisabled}
+					wrapControl={wrapControl}
+					onQueryChange={handleQueryChange}
+					extraFilters={renderStatusFilter}
+					rightSlot={
+						<AuthZButton
+							size="md"
+							variant="solid"
+							color="primary"
+							checks={[UserCreatePermission]}
+							onClick={(): void => void setIsInviteOpen(true)}
+							prefix={<Plus size={12} />}
+							testId="invite-member-btn"
 						>
-							<Input
-								type="search"
-								placeholder="Search by name or email..."
-								value={searchQuery}
-								onChange={(e): void => {
-									setSearchQuery(e.target.value);
-									setPage(1);
-								}}
-								name="members-search"
-								testId="members-search-input"
-								disabled={controlsDisabled}
-								disabledTooltip={undefined}
-							/>
-						</AuthZTooltip>
-					</div>
-
-					<AuthZButton
-						size="md"
-						variant="solid"
-						color="primary"
-						checks={[UserCreatePermission]}
-						onClick={(): void => void setIsInviteModalOpen(true)}
-						prefix={<Plus size={12} />}
-						testId="invite-member-btn"
-					>
-						Invite member
-					</AuthZButton>
-				</div>
+							Invite member
+						</AuthZButton>
+					}
+				/>
 			</div>
+
 			<AuthZGuardContent checks={[UserListPermission]}>
-				{isError ? (
+				{isError && error ? (
 					<ErrorInPlace
 						error={toAPIError(
 							error,
 							'An unexpected error occurred while fetching members.',
 						)}
 					/>
+				) : queryError ? (
+					<InvalidQueryState errorMessage={queryError} testIdPrefix="members" />
 				) : (
 					<MembersTable
-						data={filteredMembers}
-						loading={isLoading}
-						total={filteredMembers.length}
-						currentPage={currentPage}
-						pageSize={PAGE_SIZE}
-						searchQuery={searchQuery}
-						onPageChange={setPage}
-						onRowClick={handleRowClick}
+						data={members}
+						loading={isFetching}
+						total={total}
+						currentPage={page}
+						pageSize={MEMBERS_PAGE_SIZE}
+						isFiltered={search !== MEMBERS_DEFAULT_QUERY}
+						onClearSearch={handleClearSearch}
+						onPageChange={handlePageChange}
+						onSortChange={handleSortChange}
+						onRowClick={setSelectedMember}
 					/>
 				)}
 			</AuthZGuardContent>
 
 			<InviteMembersModal
-				open={isInviteModalOpen}
-				onClose={(): void => void setIsInviteModalOpen(null)}
-				onComplete={handleInviteComplete}
+				open={isInviteOpen}
+				onClose={(): void => void setIsInviteOpen(null)}
+				onComplete={refreshMembers}
 			/>
 
 			<EditMemberDrawer
 				member={selectedMember}
 				onClose={handleDrawerClose}
-				onComplete={handleMemberEditComplete}
+				onComplete={refreshMembers}
 			/>
 		</div>
 	);

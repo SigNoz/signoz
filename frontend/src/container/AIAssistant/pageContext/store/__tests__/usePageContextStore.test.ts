@@ -1,6 +1,16 @@
-import { DataShapeDTO, StreamStateDTO } from '@signozhq/noz-client';
+import {
+	type ContextTargetRefDTO,
+	DataShapeDTO,
+	StreamStateDTO,
+} from '@signozhq/noz-client';
 
-import { snapshotAssistantContext } from '../usePageContextStore';
+import {
+	clearAssistantRoot,
+	selectAssistantRoot,
+	setAssistantRoot,
+	snapshotAssistantContext,
+	usePageContextStore,
+} from '../usePageContextStore';
 import {
 	cleanUpRegistrations,
 	focus,
@@ -206,5 +216,73 @@ describe('usePageContextStore', () => {
 			stream: StreamStateDTO.active,
 			dataViews: [{ key: 'live_log_list', shape: DataShapeDTO.list }],
 		});
+	});
+});
+
+describe('selectAssistantRoot', () => {
+	const DASHBOARD: ContextTargetRefDTO = { kind: 'dashboard', resourceId: 'd1' };
+	const ALERT: ContextTargetRefDTO = { kind: 'alert', resourceId: 'a1' };
+
+	function own(id: string, root: ContextTargetRefDTO): () => void {
+		const leave = register(id, () => ({ root }));
+		setAssistantRoot(id, root);
+		return leave;
+	}
+
+	const pillRoot = (): ContextTargetRefDTO | null =>
+		selectAssistantRoot(usePageContextStore.getState());
+
+	it('picks the focused owner', () => {
+		own('dashboard', DASHBOARD);
+		own('alert', ALERT);
+		focus('dashboard');
+
+		expect(pillRoot()).toStrictEqual(DASHBOARD);
+	});
+
+	it('falls back to the last owner to register', () => {
+		own('dashboard', DASHBOARD);
+		own('alert', ALERT);
+
+		expect(pillRoot()).toStrictEqual(ALERT);
+	});
+
+	it('keeps an owner in place as its name loads', () => {
+		own('dashboard', DASHBOARD);
+		own('alert', ALERT);
+
+		setAssistantRoot('dashboard', {
+			...DASHBOARD,
+			resourceName: 'Prod overview',
+		});
+
+		expect(pillRoot()).toStrictEqual(ALERT);
+	});
+
+	it('shows the root Send carries when roots arrive out of registration order', () => {
+		register('dashboard', () => ({ root: DASHBOARD }));
+		register('alert', () => ({ root: ALERT }));
+
+		setAssistantRoot('alert', ALERT);
+		setAssistantRoot('dashboard', DASHBOARD);
+
+		expect(pillRoot()).toStrictEqual(ALERT);
+		expect(snapshot().root).toStrictEqual(ALERT);
+	});
+
+	it('is null once every root clears', () => {
+		own('dashboard', DASHBOARD);
+
+		clearAssistantRoot('dashboard');
+
+		expect(pillRoot()).toBeNull();
+	});
+
+	it("forgets an owner's root once it leaves", () => {
+		const leave = own('dashboard', DASHBOARD);
+
+		leave();
+
+		expect(usePageContextStore.getState().roots.has('dashboard')).toBe(false);
 	});
 });

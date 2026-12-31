@@ -35,6 +35,8 @@ import {
 	openConversation,
 	THREAD_ID,
 	streamingState,
+	summarizingMidReplyState,
+	summarizingState,
 	thinkingState,
 	THREAD_PARTS,
 	type ThreadPart,
@@ -66,10 +68,17 @@ const ANALYSIS: ThreadPart[] = [
 ];
 
 /** Suggestions the `@` picker offers under Dashboards. */
+// More than the 8 mentions a message carries, so the picker can reach its limit.
 const CONTEXT_DASHBOARDS = [
 	'Checkout overview',
 	'Payments upstream',
 	'Ingestion health',
+	'Cart latency',
+	'Search errors',
+	'Kafka lag',
+	'Database pool',
+	'Edge traffic',
+	'Billing jobs',
 ];
 
 /**
@@ -92,6 +101,8 @@ const onBothBases = (
 const STREAMS: Partial<Record<AgentState, () => ConversationStreamState>> = {
 	thinking: thinkingState,
 	streaming: streamingState,
+	summarizing: summarizingState,
+	'summarizing-mid-reply': summarizingMidReplyState,
 };
 
 const ok: MockResolver = (_req, res, ctx) => res(ctx.status(200), ctx.json({}));
@@ -123,7 +134,7 @@ export const aiAssistantMocks = defineStoryMocks({
 		agent: choiceControl<AgentState>('Agent', {
 			group: AGENT,
 			description:
-				'What the agent is doing when the thread opens: `thinking` is a reply sent with nothing back yet. Every state but idle holds the send; the input still takes a draft.',
+				'What the agent is doing when the thread opens: `thinking` is a reply sent with nothing back yet, and the `summarizing` pair is a reply paused while earlier messages are summarized. Every state but idle holds the send; the input still takes a draft.',
 			options: AGENT_STATES,
 			value: 'idle',
 		}),
