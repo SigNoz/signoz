@@ -1,5 +1,4 @@
 import {
-	lazy,
 	ReactNode,
 	Suspense,
 	useCallback,
@@ -29,6 +28,7 @@ import getUserLatestVersion from 'api/v1/version/getLatestVersion';
 import { AxiosError } from 'axios';
 import cx from 'classnames';
 import AppToaster from 'components/AppToaster/AppToaster';
+import Loadable from 'components/Loadable';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
 import RefreshPaymentStatus from 'components/RefreshPaymentStatus/RefreshPaymentStatus';
 import AuthZTooltip from 'lib/authz/components/AuthZTooltip/AuthZTooltip';
@@ -80,7 +80,6 @@ import AppReducer from 'types/reducer/app';
 import { getBaseUrl } from 'utils/basePath';
 import { showErrorNotification } from 'utils/error';
 import { eventEmitter } from 'utils/getEventEmitter';
-import { lazyRetry } from 'utils/lazyWithRetries';
 import {
 	getFormattedDate,
 	getFormattedDateWithMinutes,
@@ -94,15 +93,15 @@ import './AppLayout.styles.scss';
 
 // The assistant pulls in the dashboard panel registry and the query builder, so it
 // loads only for users who have it.
-const AIAssistantModal = lazy(() =>
-	lazyRetry(() => import('container/AIAssistant/AIAssistantModal')),
+const AIAssistantModal = Loadable(
+	() => import('container/AIAssistant/AIAssistantModal'),
 );
-const AIAssistantPanel = lazy(() =>
-	lazyRetry(() => import('container/AIAssistant/AIAssistantPanel')),
+const AIAssistantPanel = Loadable(
+	() => import('container/AIAssistant/AIAssistantPanel'),
 );
 
-const ChangelogModal = lazy(() =>
-	lazyRetry(() => import('components/ChangelogModal/ChangelogModal')),
+const ChangelogModal = Loadable(
+	() => import('components/ChangelogModal/ChangelogModal'),
 );
 
 // eslint-disable-next-line sonarjs/cognitive-complexity

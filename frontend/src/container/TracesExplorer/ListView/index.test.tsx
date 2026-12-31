@@ -1,6 +1,28 @@
+import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
+import type { QueryKey } from 'react-query';
+import { REQUEST_TYPES } from 'api/v5/queryRange/constants';
+import { LOCALSTORAGE } from 'constants/localStorage';
+import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
+import { DURATION_HEATMAP_ID } from 'container/TracesExplorer/DurationHeatmap/constants';
+import { useDurationHeatmapOptionsStore } from 'container/TracesExplorer/DurationHeatmap/useDurationHeatmapOptionsStore';
 import { rest, server } from 'mocks-server/server';
-import { render, screen, userEvent, waitFor } from 'tests/test-utils';
+import { type HeldResponse, holdResponse } from 'tests/holdResponse';
+import {
+	act,
+	NO_DELAY_USER_EVENT,
+	queryClient,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
+import type { QueryRangeRequestV5 } from 'types/api/v5/queryRange';
 
+import {
+	listResponse,
+	LOADED_TIME_STATE,
+	QUERY_RANGE_URL,
+} from './__tests__/testUtils';
 import ListView from './index';
 
 // Helper to create error response
@@ -167,5 +189,136 @@ describe('Traces ListView - Error and Empty States', () => {
 			await userEvent.click(screen.getByTestId('periscope-btn-options-traces'));
 			await expect(screen.findByText('Edit columns')).resolves.toBeInTheDocument();
 		});
+	});
+});
+
+describe('Traces ListView - Duration heatmap', () => {
+	const savedShowDurationHeatmap = (): unknown =>
+		JSON.parse(
+			localStorage.getItem(LOCALSTORAGE.SHOW_TRACES_DURATION_HEATMAP) ?? '{}',
+		).state?.showDurationHeatmap;
+
+	beforeEach(() => {
+		localStorage.clear();
+		useDurationHeatmapOptionsStore.setState({ showDurationHeatmap: false });
+	});
+
+	it('is off by default', () => {
+		renderListView();
+
+		expect(screen.queryByTestId(DURATION_HEATMAP_ID)).not.toBeInTheDocument();
+	});
+
+	it('turns on and remembers it', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderListView();
+
+		await user.click(screen.getByTestId('traces-duration-heatmap-toggle'));
+
+		await expect(
+			screen.findByTestId(DURATION_HEATMAP_ID),
+		).resolves.toBeInTheDocument();
+		expect(savedShowDurationHeatmap()).toBe(true);
+	});
+
+	it('turns off and remembers it', async () => {
+		useDurationHeatmapOptionsStore.setState({ showDurationHeatmap: true });
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderListView();
+		await screen.findByTestId(DURATION_HEATMAP_ID);
+
+		await user.click(screen.getByTestId('traces-duration-heatmap-toggle'));
+
+		expect(screen.queryByTestId(DURATION_HEATMAP_ID)).not.toBeInTheDocument();
+		expect(savedShowDurationHeatmap()).toBe(false);
+	});
+
+	it('opens on when it was left on', async () => {
+		localStorage.setItem(
+			LOCALSTORAGE.SHOW_TRACES_DURATION_HEATMAP,
+			JSON.stringify({ state: { showDurationHeatmap: true }, version: 0 }),
+		);
+		await useDurationHeatmapOptionsStore.persist.rehydrate();
+		renderListView();
+
+		await expect(
+			screen.findByTestId(DURATION_HEATMAP_ID),
+		).resolves.toBeInTheDocument();
+	});
+});
+
+describe('Traces ListView - Pending duration heatmap', () => {
+	let heatmap: HeldResponse;
+	let setIsLoadingQueries: jest.MockedFunction<
+		Dispatch<SetStateAction<boolean>>
+	>;
+	let heatmapQueryKeyRef: MutableRefObject<QueryKey | undefined>;
+
+	beforeEach(async () => {
+		heatmap = holdResponse();
+		setIsLoadingQueries = jest.fn();
+		heatmapQueryKeyRef = { current: undefined };
+		useDurationHeatmapOptionsStore.setState({ showDurationHeatmap: true });
+		server.use(
+			rest.post(QUERY_RANGE_URL, async (req, res, ctx) => {
+				const { requestType } = await req.json<QueryRangeRequestV5>();
+				if (requestType === REQUEST_TYPES.HEATMAP) {
+					await heatmap.held;
+				}
+				return res(ctx.status(200), ctx.json(listResponse([])));
+			}),
+		);
+		render(
+			<ListView
+				isFilterApplied={false}
+				setWarning={jest.fn()}
+				setIsLoadingQueries={setIsLoadingQueries}
+				heatmapQueryKeyRef={heatmapQueryKeyRef}
+			/>,
+			undefined,
+			{
+				initialRoute: '/traces-explorer',
+				reduxState: LOADED_TIME_STATE,
+				queryBuilderOverrides: {
+					panelType: PANEL_TYPES.LIST,
+					stagedQuery: initialQueriesMap.traces,
+					currentQuery: initialQueriesMap.traces,
+					isEnabledQuery: true,
+				},
+			},
+		);
+		// The list has loaded, the heatmap has not.
+		await screen.findByText(/No traces yet/i);
+	});
+
+	afterEach(() => {
+		heatmap.release();
+	});
+
+	it('keeps the explorer loading until the heatmap answers', async () => {
+		expect(setIsLoadingQueries).toHaveBeenLastCalledWith(true);
+
+		heatmap.release();
+
+		await waitFor(() =>
+			expect(setIsLoadingQueries).toHaveBeenLastCalledWith(false),
+		);
+	});
+
+	it('gives the page the key that cancels the heatmap', async () => {
+		// cancelQueries(undefined) would cancel every query.
+		expect(heatmapQueryKeyRef.current).toBeDefined();
+
+		await act(() => queryClient.cancelQueries(heatmapQueryKeyRef.current));
+
+		expect(setIsLoadingQueries).toHaveBeenLastCalledWith(false);
+	});
+
+	it('stops loading when the heatmap is turned off', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+
+		await user.click(screen.getByTestId('traces-duration-heatmap-toggle'));
+
+		expect(setIsLoadingQueries).toHaveBeenLastCalledWith(false);
 	});
 });
