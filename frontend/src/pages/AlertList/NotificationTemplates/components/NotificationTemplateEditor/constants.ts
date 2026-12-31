@@ -1,8 +1,15 @@
 import {
+	type TemplateVariable,
+	TemplateVariableGroup,
+} from 'api/notificationTemplates/types';
+import {
 	MARKDOWN_COMMAND_BY_ID,
 	type MarkdownCommandId,
 } from 'components/MarkdownEditor/markdownCommands';
-import type { EditorCommand } from 'components/MarkdownEditor/types';
+import type {
+	EditorCommand,
+	EditorVariable,
+} from 'components/MarkdownEditor/types';
 
 import type { TemplateSnippet } from './types';
 
@@ -46,3 +53,25 @@ export const HELPER_BLOCKS: TemplateSnippet[] = [
 			'{{ range $key, $value := $labels }}\n- **{{ $key }}**: {{ $value }}\n{{ end }}',
 	},
 ];
+
+export const LABEL_VARIABLE_BADGE = 'LABEL';
+
+const BADGE_BY_GROUP: Record<TemplateVariableGroup, string> = {
+	[TemplateVariableGroup.labels]: LABEL_VARIABLE_BADGE,
+	[TemplateVariableGroup.alert]: 'ALERT',
+	[TemplateVariableGroup.rule]: 'RULE',
+	[TemplateVariableGroup.log]: 'LINK',
+	[TemplateVariableGroup.trace]: 'LINK',
+	[TemplateVariableGroup.exception]: 'LINK',
+	[TemplateVariableGroup.annotations]: 'ANNOTATION',
+	[TemplateVariableGroup.notification]: 'NOTIFICATION',
+};
+
+/** The Insert variable menu's entries for the variables API's variables. */
+export const toMenuVariables = (
+	variables: TemplateVariable[],
+): EditorVariable[] =>
+	variables.map(({ name, group }) => ({
+		name,
+		badge: BADGE_BY_GROUP[group],
+	}));

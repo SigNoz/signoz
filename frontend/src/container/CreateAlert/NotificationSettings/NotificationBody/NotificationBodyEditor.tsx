@@ -13,6 +13,8 @@ import { toAlertTypeDTO } from 'types/api/alerts/convert';
 import SaveAsTemplateDialog from './SaveAsTemplateDialog/SaveAsTemplateDialog';
 import TemplatesLibraryDrawer from './TemplatesLibrary/TemplatesLibraryDrawer';
 import useHasMatchingTemplate from './useHasMatchingTemplate';
+import useRuleTemplateVariables from './useRuleTemplateVariables';
+import useTemplateRule from './useTemplateRule';
 
 import styles from './NotificationBodyEditor.module.scss';
 
@@ -29,6 +31,8 @@ function NotificationBodyEditor({
 	onChange,
 }: NotificationBodyEditorProps): JSX.Element {
 	const editorRef = useRef<MarkdownEditorHandle>(null);
+	const rule = useTemplateRule();
+	const { menuVariables, variables, functions } = useRuleTemplateVariables(rule);
 	const [isLibraryOpen, setIsLibraryOpen] = useState(false);
 	const [isSaveOpen, setIsSaveOpen] = useState(false);
 	const templateAlertType = toAlertTypeDTO(useCreateAlertState().alertType);
@@ -99,6 +103,9 @@ function NotificationBodyEditor({
 								editorRef={editorRef}
 								value={value}
 								onChange={onChange}
+								variables={variables}
+								functions={functions}
+								menuVariables={menuVariables}
 								testId="notification-body"
 							/>
 						),

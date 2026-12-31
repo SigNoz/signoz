@@ -24,6 +24,7 @@ import {
 	SIGNAL_LOCKED_TOOLTIP,
 } from './constants';
 import TemplateFormFooter from './TemplateFormFooter';
+import { useTemplateBodyVariables } from './useTemplateBodyVariables';
 import { useTemplateForm } from './useTemplateForm';
 
 import styles from './TemplateForm.module.scss';
@@ -42,6 +43,7 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 		formState: { errors, isDirty },
 	} = form;
 	const alertType = useWatch({ control, name: 'alertType' });
+	const { variables, functions } = useTemplateBodyVariables(alertType);
 	const saveChecks = useMemo(
 		() => (template ? templateUpdateChecks(template.id) : TEMPLATE_CREATE_CHECKS),
 		[template],
@@ -191,6 +193,8 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 							<NotificationTemplateEditor
 								value={field.value}
 								onChange={field.onChange}
+								variables={variables}
+								functions={functions}
 								readOnly={isLocked}
 								placeholder="**$rule.name** is $alert.status"
 								testId="template-body"
