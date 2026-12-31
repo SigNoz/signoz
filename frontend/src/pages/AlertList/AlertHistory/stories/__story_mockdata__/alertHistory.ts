@@ -129,7 +129,7 @@ export const ruleHistoryTopContributorsResponse = (
 ): GetRuleHistoryTopContributors200 => ({
 	status: 'success',
 	data: Array.from({ length: count }, (_unused, index) => ({
-		fingerprint: 100_000 + index,
+		fingerprint: String(100_000 + index),
 		count: Math.max(1, Math.round(totalTriggers / (index + 2))),
 		labels: labelsFor(index),
 		...relatedLinksFor(relatedExplorer),
@@ -184,7 +184,7 @@ const timelineItem = (
 	return {
 		ruleId: shape.ruleId,
 		ruleName: shape.ruleName,
-		fingerprint: 100_000 + (index % TOP_CONTRIBUTOR_MAX),
+		fingerprint: String(100_000 + (index % TOP_CONTRIBUTOR_MAX)),
 		labels: labelsFor(index),
 		overallState: state,
 		overallStateChanged: index % 3 === 0,

@@ -22,7 +22,7 @@ type GettableRuleStateHistory struct {
 	StateChanged         bool                 `json:"stateChanged" required:"true"`
 	UnixMilli            int64                `json:"unixMilli" required:"true"`
 	Labels               []*qbtypes.Label     `json:"labels" required:"true"`
-	Fingerprint          uint64               `json:"fingerprint" required:"true"`
+	Fingerprint          string               `json:"fingerprint" required:"true" description:"The alert's fingerprint, in decimal; a string because it exceeds the integers a JSON number holds exactly."`
 	Value                float64              `json:"value" required:"true"`
 	RelatedTracesLink    string               `json:"relatedTracesLink,omitempty"`
 	RelatedAITracesLink  string               `json:"relatedAITracesLink,omitempty"`
@@ -70,7 +70,7 @@ type GettableRuleAlertStateChange struct {
 }
 
 type GettableRuleStateHistoryContributor struct {
-	Fingerprint          uint64           `json:"fingerprint" required:"true"`
+	Fingerprint          string           `json:"fingerprint" required:"true" description:"The alert's fingerprint, in decimal; a string because it exceeds the integers a JSON number holds exactly."`
 	Labels               []*qbtypes.Label `json:"labels" required:"true"`
 	Count                uint64           `json:"count" required:"true"`
 	RelatedTracesLink    string           `json:"relatedTracesLink,omitempty"`

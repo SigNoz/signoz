@@ -263,7 +263,7 @@ def test_logs_rule_alert(
     assert response.json()["data"] == {
         "ruleId": rule_id,
         "ruleName": "rule_state_history_logs",
-        "fingerprint": str(item["fingerprint"]),
+        "fingerprint": item["fingerprint"],
         "labels": item["labels"],
         "state": "firing",
         "firedAt": item["unixMilli"],

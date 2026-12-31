@@ -10873,8 +10873,9 @@ components:
     RulestatehistorytypesGettableRuleStateHistory:
       properties:
         fingerprint:
-          minimum: 0
-          type: integer
+          description: The alert's fingerprint, in decimal; a string because it exceeds
+            the integers a JSON number holds exactly.
+          type: string
         labels:
           items:
             $ref: '#/components/schemas/Querybuildertypesv5Label'
@@ -10924,8 +10925,9 @@ components:
           minimum: 0
           type: integer
         fingerprint:
-          minimum: 0
-          type: integer
+          description: The alert's fingerprint, in decimal; a string because it exceeds
+            the integers a JSON number holds exactly.
+          type: string
         labels:
           items:
             $ref: '#/components/schemas/Querybuildertypesv5Label'

@@ -11434,10 +11434,10 @@ export interface RulestatehistorytypesGettableRuleAlertDTO {
 
 export interface RulestatehistorytypesGettableRuleStateHistoryDTO {
 	/**
-	 * @type integer
-	 * @minimum 0
+	 * @type string
+	 * @description The alert's fingerprint, in decimal; a string because it exceeds the integers a JSON number holds exactly.
 	 */
-	fingerprint: number;
+	fingerprint: string;
 	/**
 	 * @type array,null
 	 */
@@ -11495,10 +11495,10 @@ export interface RulestatehistorytypesGettableRuleStateHistoryContributorDTO {
 	 */
 	count: number;
 	/**
-	 * @type integer
-	 * @minimum 0
+	 * @type string
+	 * @description The alert's fingerprint, in decimal; a string because it exceeds the integers a JSON number holds exactly.
 	 */
-	fingerprint: number;
+	fingerprint: string;
 	/**
 	 * @type array,null
 	 */

@@ -91,7 +91,7 @@ func (h RuleStateHistory) ToGettableRuleStateHistory() GettableRuleStateHistory 
 		StateChanged:         h.StateChanged,
 		UnixMilli:            h.UnixMilli,
 		Labels:               h.Labels.ToQBLabels(),
-		Fingerprint:          h.Fingerprint,
+		Fingerprint:          strconv.FormatUint(h.Fingerprint, 10),
 		Value:                h.Value,
 		RelatedTracesLink:    h.RelatedTracesLink,
 		RelatedAITracesLink:  h.RelatedAITracesLink,
@@ -143,7 +143,7 @@ type RuleStateHistoryContributor struct {
 
 func (c RuleStateHistoryContributor) ToGettableRuleStateHistoryContributor() GettableRuleStateHistoryContributor {
 	return GettableRuleStateHistoryContributor{
-		Fingerprint:          c.Fingerprint,
+		Fingerprint:          strconv.FormatUint(c.Fingerprint, 10),
 		Labels:               c.Labels.ToQBLabels(),
 		Count:                c.Count,
 		RelatedTracesLink:    c.RelatedTracesLink,

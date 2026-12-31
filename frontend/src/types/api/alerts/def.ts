@@ -70,7 +70,7 @@ export interface StatsTimeSeriesItem {
 }
 
 export interface AlertRuleTopContributors {
-	fingerprint: number;
+	fingerprint: string;
 	labels: Labels;
 	count: number;
 	relatedLogsLink: string;
@@ -88,7 +88,7 @@ export interface AlertRuleTimelineTableResponse {
 	stateChanged: boolean;
 	unixMilli: number;
 	labels: Labels;
-	fingerprint: number;
+	fingerprint: string;
 	value: number;
 	relatedLogsLink?: string;
 	relatedAuditLogsLink?: string;

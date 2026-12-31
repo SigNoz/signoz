@@ -88,7 +88,7 @@ describe('Alert history navigations keep the expression', () => {
 
 	it('keeps it when the top contributors drawer opens', async () => {
 		const topContributorsData = [1, 2, 3, 4].map((fingerprint) => ({
-			fingerprint,
+			fingerprint: String(fingerprint),
 			labels: { service: `service-${fingerprint}` },
 			count: fingerprint,
 			relatedLogsLink: '',
