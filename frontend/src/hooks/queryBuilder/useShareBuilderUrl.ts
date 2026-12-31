@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useViewToHydrate } from 'container/SavedViews/hooks/useViewToHydrate';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -25,13 +26,14 @@ export const useShareBuilderUrl = ({
 	const ownerPathname = useRef(pathname);
 
 	const compositeQuery = useGetCompositeQueryParam();
+	const { isHydrating } = useViewToHydrate();
 
 	useEffect(() => {
 		if (pathname !== ownerPathname.current) {
 			return;
 		}
 
-		if (!compositeQuery || forceReset) {
+		if (forceReset || (!compositeQuery && !isHydrating)) {
 			resetQuery(defaultValue);
 			redirectWithQueryBuilderData(defaultValue);
 		}
@@ -42,6 +44,7 @@ export const useShareBuilderUrl = ({
 		compositeQuery,
 		resetQuery,
 		forceReset,
+		isHydrating,
 		pathname,
 	]);
 };

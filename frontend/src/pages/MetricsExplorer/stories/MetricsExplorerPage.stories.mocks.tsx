@@ -37,6 +37,12 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	savedViewLinkControl,
+	savedViewLinkHandler,
+	savedViewLinkRoute,
+} from '@/storybook/msw/__story_mockdata__/savedViewLink';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import { dashboardsForUserResponse } from '@/storybook/msw/__story_mockdata__/dashboards';
 import { getToastText } from '@/storybook/play/toastText';
@@ -259,6 +265,7 @@ const chartSeries = (
 
 export const metricsMocks = defineStoryMocks({
 	controls: {
+		savedViewLink: savedViewLinkControl,
 		tab: choiceControl<MetricsTab>('Tab', {
 			group: VIEW,
 			description:
@@ -366,6 +373,7 @@ export const metricsMocks = defineStoryMocks({
 		}),
 	},
 	handlers: (values, response) => [
+		savedViewLinkHandler(values.savedViewLink, SavedviewtypesSourceDTO.metrics),
 		rest.post(
 			'http://localhost/api/v2/metrics/stats',
 			response.json(async (req) => {
@@ -531,7 +539,7 @@ export const metricsMocks = defineStoryMocks({
 		),
 	],
 	config: (values) => ({
-		route: metricsRoute(values),
+		route: savedViewLinkRoute(metricsRoute(values), values.savedViewLink),
 		reduxState: timeRange(),
 		appContext: {
 			featureFlags: [
