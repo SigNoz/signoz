@@ -1,6 +1,6 @@
 /**
- * Sent with notification templates off when no default could be read: the API
- * needs a body, and the form has no editor to write one.
+ * Sent with notification templates off when the rule has no body: the API needs
+ * one, and this one carries the message the form shows.
  */
 export const FALLBACK_NOTIFICATION_BODY =
 	'**$rule.name** is $alert.status\n\n$annotations.description';

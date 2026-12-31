@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from 'react-query';
 import ROUTES from 'constants/routes';
+import { FeatureKeys } from 'constants/features';
 import { customRoleResponse } from 'mocks-server/__mockdata__/roles';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
@@ -345,6 +346,73 @@ describe('EditRolePage', () => {
 			await waitFor(() => {
 				expect(updateSpy).toHaveBeenCalled();
 			});
+		});
+	});
+
+	it('keeps a notification template grant on save while the flag is off', async () => {
+		const templateGrant = {
+			objectGroup: {
+				resource: {
+					kind: 'notification-template',
+					type: 'metaresource',
+				},
+				selectors: ['*'],
+			},
+			relation: 'read',
+		};
+		let saved: unknown;
+		server.use(
+			rest.get(`${rolesApiBase}/:id`, (_req, res, ctx) =>
+				res(
+					ctx.status(200),
+					ctx.json({
+						...roleWithTransactionGroups,
+						data: {
+							...roleWithTransactionGroups.data,
+							transactionGroups: [
+								...roleWithTransactionGroups.data.transactionGroups,
+								templateGrant,
+							],
+						},
+					}),
+				),
+			),
+			rest.put(`${rolesApiBase}/:id`, async (req, res, ctx) => {
+				saved = await req.json();
+				return res(ctx.status(200), ctx.json({ status: 'success' }));
+			}),
+		);
+
+		const user = userEvent.setup();
+		render(<CreateEditRolePage />, undefined, {
+			initialRoute: `/settings/roles/${CUSTOM_ROLE_ID}/edit?name=Custom%20Role`,
+			appContextOverrides: {
+				featureFlags: [
+					{
+						name: FeatureKeys.USE_NOTIFICATION_TEMPLATE,
+						active: false,
+						usage: 0,
+						usage_limit: -1,
+						route: '',
+					},
+				],
+			},
+		});
+
+		await screen.findByTestId('resource-card-role');
+		expect(
+			screen.queryByTestId('resource-card-notification-template'),
+		).not.toBeInTheDocument();
+
+		await user.type(
+			screen.getByTestId('role-description-input-field'),
+			' edited',
+		);
+		await user.click(screen.getByTestId('save-button'));
+
+		await waitFor(() => expect(saved).toBeDefined());
+		expect(saved).toMatchObject({
+			transactionGroups: expect.arrayContaining([templateGrant]),
 		});
 	});
 
