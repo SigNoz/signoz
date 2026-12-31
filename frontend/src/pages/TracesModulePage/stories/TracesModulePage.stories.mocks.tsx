@@ -7,6 +7,11 @@ import { rest } from 'msw';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
 import { USER_PREFERENCES } from 'constants/userPreferences';
+import { useDurationHeatmapOptionsStore } from 'container/TracesExplorer/DurationHeatmap/useDurationHeatmapOptionsStore';
+import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
 import { ExplorerViews } from 'pages/LogsExplorer/utils';
 import { spanPercentilesResponse } from 'pages/TraceDetailsV3/stories/__story_mockdata__/traceDetails';
 import { FLAMEGRAPH_SPAN_LIMIT } from 'pages/TraceDetailsV3/TraceFlamegraph/constants';
@@ -31,6 +36,7 @@ import {
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import { fieldValuesResponse } from '@/storybook/msw/__story_mockdata__/fields';
 import {
+	queryRangeV5HeatmapResponse,
 	queryRangeV5RawResponse,
 	queryRangeV5ScalarResponse,
 	queryRangeV5TimeSeriesResponse,
@@ -39,6 +45,12 @@ import {
 
 import {
 	DRAWER_URL_STATES,
+	DURATION_HEATMAP_BUCKETS,
+	DURATION_HEATMAP_STATES,
+	type DurationHeatmapState,
+	durationHeatmapSeries,
+	traceOperatorQuery,
+	twoQueriesQuery,
 	ORDERS_CHILD_OPERATION,
 	ORDERS_OPERATION,
 	type DrawerUrlState,
@@ -79,9 +91,15 @@ interface RouteValues {
 	tab: TracesTab;
 	view: ExplorerViews;
 	drawerUrl: DrawerUrlState;
+	durationHeatmap: DurationHeatmapState;
 }
 
-const tracesRoute = ({ tab, view, drawerUrl }: RouteValues): string => {
+const tracesRoute = ({
+	tab,
+	view,
+	drawerUrl,
+	durationHeatmap,
+}: RouteValues): string => {
 	if (tab === 'funnels') {
 		return ROUTES.TRACES_FUNNELS;
 	}
@@ -91,6 +109,15 @@ const tracesRoute = ({ tab, view, drawerUrl }: RouteValues): string => {
 		[QueryParams.selectedExplorerView]: view,
 		...drawerUrlParams(drawerUrl),
 	});
+	const heatmapQuery =
+		durationHeatmap === 'trace operator'
+			? traceOperatorQuery()
+			: durationHeatmap === 'two queries'
+				? twoQueriesQuery()
+				: null;
+	if (heatmapQuery) {
+		applySerializedParams(serialize(heatmapQuery), params);
+	}
 
 	return `${ROUTES.TRACES_EXPLORER}?${params.toString()}`;
 };
@@ -181,6 +208,13 @@ export const tracesMocks = defineStoryMocks({
 				"What the span drawer's Logs tab gets. `span`: the span's logs with context either side; `trace only`: none for the span but some for the trace; `none`; `loading` and `error` hold or fail only the log queries.",
 			options: SPAN_LOGS_STATES,
 			value: 'span',
+		}),
+		durationHeatmap: choiceControl<DurationHeatmapState>('Duration heatmap', {
+			group: LIST,
+			description:
+				'The span-duration heatmap above the list. Off leaves its switch off; empty answers with no spans in the window; trace operator opens the explorer on an `A => B` query and two queries on A and B both enabled, neither of which the heatmap draws.',
+			options: DURATION_HEATMAP_STATES,
+			value: 'loaded',
 		}),
 		warning: toggleControl('Query warning', {
 			group: LIST,
@@ -363,6 +397,29 @@ export const tracesMocks = defineStoryMocks({
 			})),
 		),
 
+		// The heatmap can hang or fail on its own control with the list loaded.
+		// Its payload comes from the list's handler, so it follows the Data control.
+		rest.post('http://localhost/api/v5/query_range', async (req, res, ctx) => {
+			const body = await req.json<QueryRangeRequestV5>();
+			if (body.requestType !== 'heatmap') {
+				return undefined;
+			}
+			if (values.durationHeatmap === 'loading') {
+				return res(ctx.delay('infinite'));
+			}
+			if (values.durationHeatmap === 'error') {
+				return res(
+					ctx.status(400),
+					ctx.json({
+						status: 'error',
+						error: { code: 'invalid_input', message: 'storybook heatmap failure' },
+					}),
+				);
+			}
+
+			return undefined;
+		}),
+
 		// The drawer's log queries answer on their own control, so they can hang or
 		// fail with the list loaded. Anything else falls through to the next handler.
 		rest.post('http://localhost/api/v5/query_range', async (req, res, ctx) => {
@@ -447,6 +504,16 @@ export const tracesMocks = defineStoryMocks({
 					return queryRangeV5ScalarResponse(values.spans, 'A', { warning });
 				}
 
+				if (requestType === 'heatmap') {
+					return queryRangeV5HeatmapResponse({
+						buckets: DURATION_HEATMAP_BUCKETS,
+						series:
+							values.durationHeatmap === 'empty' || values.spans === 0
+								? []
+								: durationHeatmapSeries({ start, end }),
+					});
+				}
+
 				return queryRangeV5TimeSeriesResponse(
 					[
 						{
@@ -472,6 +539,11 @@ export const tracesMocks = defineStoryMocks({
 	config: (values) => ({
 		route: savedViewLinkRoute(tracesRoute(values), values.savedViewLink),
 	}),
+	effect: ({ durationHeatmap }) => {
+		useDurationHeatmapOptionsStore.setState({
+			showDurationHeatmap: durationHeatmap !== 'off',
+		});
+	},
 });
 
 export type TracesArgs = PageStoryArgs<typeof tracesMocks>;
