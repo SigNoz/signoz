@@ -4,6 +4,7 @@ import {
 	MetrictypesComparisonSpaceAggregationParamDTO,
 	Querybuildertypesv5AggregateOverDTO,
 	Querybuildertypesv5BucketOptionsDTO,
+	Querybuildertypesv5LabelDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { ReduceOperators } from 'types/common/queryBuilder';
 
@@ -17,6 +18,7 @@ export type RequestType =
 	| 'trace'
 	| 'raw'
 	| 'distribution'
+	| 'heatmap'
 	| '';
 
 export type QueryType =
@@ -347,11 +349,6 @@ export interface ExecStats {
 	stepIntervals: Record<string, number>;
 }
 
-export interface Label {
-	key: TelemetryFieldKey;
-	value: any;
-}
-
 export interface Bucket {
 	step: number;
 }
@@ -365,7 +362,7 @@ export interface TimeSeriesValue {
 }
 
 export interface TimeSeries {
-	labels?: Label[];
+	labels?: Querybuildertypesv5LabelDTO[];
 	values: TimeSeriesValue[];
 }
 

@@ -972,6 +972,10 @@ describe('mapPanelTypeToRequestType', () => {
 	it('sends a scatter plot as scalar, like a table', () => {
 		expect(mapPanelTypeToRequestType(PANEL_TYPES.SCATTER)).toBe('scalar');
 	});
+
+	it('sends a heatmap as a heatmap request', () => {
+		expect(mapPanelTypeToRequestType(PANEL_TYPES.HEATMAP)).toBe('heatmap');
+	});
 });
 
 describe('convertBuilderQueriesToV5 having normalization', () => {
