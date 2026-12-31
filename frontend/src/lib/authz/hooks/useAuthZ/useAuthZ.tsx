@@ -1,15 +1,18 @@
 import { useCallback, useMemo } from 'react';
 import { useQueries } from 'react-query';
 import { isAxiosError } from 'axios';
-import { authtypesPostableTransactionsMaxItems } from 'api/generated/limits';
 import { authzCheck } from 'api/generated/services/authz';
 import type {
 	CoretypesObjectDTO,
-	AuthtypesPostableTransactionsDTO,
+	AuthtypesTransactionDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { IS_DEV, MODE } from 'lib/env';
 
-import { AUTHZ_CACHE_TIME, SINGLE_FLIGHT_WAIT_TIME_MS } from './constants';
+import {
+	AUTHZ_CACHE_TIME,
+	AUTHZ_MAX_CHECKS_PER_REQUEST,
+	SINGLE_FLIGHT_WAIT_TIME_MS,
+} from './constants';
 import type {
 	AuthZCheckResponse,
 	BrandedPermission,
@@ -108,12 +111,8 @@ async function fetchManyPermissions(
 	permissions: BrandedPermission[],
 ): Promise<AuthZCheckResponse> {
 	const chunks: BrandedPermission[][] = [];
-	for (
-		let i = 0;
-		i < permissions.length;
-		i += authtypesPostableTransactionsMaxItems
-	) {
-		chunks.push(permissions.slice(i, i + authtypesPostableTransactionsMaxItems));
+	for (let i = 0; i < permissions.length; i += AUTHZ_MAX_CHECKS_PER_REQUEST) {
+		chunks.push(permissions.slice(i, i + AUTHZ_MAX_CHECKS_PER_REQUEST));
 	}
 
 	const responses = await Promise.all(chunks.map(fetchPermissionChunk));
@@ -123,19 +122,17 @@ async function fetchManyPermissions(
 async function fetchPermissionChunk(
 	permissions: BrandedPermission[],
 ): Promise<AuthZCheckResponse> {
-	const payload: AuthtypesPostableTransactionsDTO = permissions.map(
-		(permission) => {
-			const dto = permissionToTransactionDto(permission);
-			const object: CoretypesObjectDTO = {
-				resource: {
-					kind: dto.object.resource.kind,
-					type: dto.object.resource.type,
-				},
-				selector: dto.object.selector,
-			};
-			return { relation: dto.relation, object };
-		},
-	);
+	const payload: AuthtypesTransactionDTO[] = permissions.map((permission) => {
+		const dto = permissionToTransactionDto(permission);
+		const object: CoretypesObjectDTO = {
+			resource: {
+				kind: dto.object.resource.kind,
+				type: dto.object.resource.type,
+			},
+			selector: dto.object.selector,
+		};
+		return { relation: dto.relation, object };
+	});
 
 	const { data } = await authzCheck(payload);
 

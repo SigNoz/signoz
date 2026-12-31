@@ -3,7 +3,6 @@
  * * The file has been auto-generated from the OpenAPI spec for SigNoz
  * * regenerate with 'pnpm generate:api'
  */
-export const authtypesPostableTransactionsMaxItems = 100;
 export const dashboardtypesBubbleRadiusMaximum = 64;
 export const dashboardtypesBubbleRadiusMinimum = 1;
 export const dashboardtypesDisplayNameMaxLength = 128;
