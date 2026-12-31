@@ -33,13 +33,13 @@ def test_impersonated_user_is_admin(signoz: types.SigNoz) -> None:
     Listing users is an admin-only endpoint.
     """
     response = requests.get(
-        signoz.self.host_configs["8080"].get("/api/v2/users"),
+        signoz.self.host_configs["8080"].get("/api/v3/users"),
         timeout=2,
     )
 
     assert response.status_code == HTTPStatus.OK
 
-    users = response.json()["data"]
+    users = response.json()["data"]["users"]
     assert len(users) >= 1
 
     root_user = next(

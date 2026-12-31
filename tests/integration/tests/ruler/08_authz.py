@@ -127,12 +127,13 @@ def test_setup_users_and_channels(
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
 
     response = requests.get(
-        signoz.self.host_configs["8080"].get("/api/v2/users"),
+        signoz.self.host_configs["8080"].get("/api/v3/users"),
+        params={"query": f"email IN ('{_EDITOR_EMAIL}', '{_VIEWER_EMAIL}')"},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=5,
     )
     assert response.status_code == HTTPStatus.OK, response.text
-    existing_emails = {user["email"] for user in response.json()["data"]}
+    existing_emails = {user["email"] for user in response.json()["data"]["users"]}
 
     for email, role, password, name in (
         (_EDITOR_EMAIL, "signoz-editor", _EDITOR_PASSWORD, "alert authz editor"),
@@ -771,12 +772,13 @@ def test_setup_channel_scoped_actor(
         create_role(admin_token, _ACTOR_ROLE_NAME, _ACTOR_BASE_TRANSACTION_GROUPS)
 
     response = requests.get(
-        signoz.self.host_configs["8080"].get("/api/v2/users"),
+        signoz.self.host_configs["8080"].get("/api/v3/users"),
+        params={"query": f"email = '{_ACTOR_EMAIL}'"},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=5,
     )
     assert response.status_code == HTTPStatus.OK, response.text
-    if _ACTOR_EMAIL not in {user["email"] for user in response.json()["data"]}:
+    if response.json()["data"]["total"] == 0:
         user_id = create_active_user(signoz, admin_token, email=_ACTOR_EMAIL, role="signoz-viewer", password=_ACTOR_PASSWORD, name="alert authz actor")
         change_user_role(signoz, admin_token, user_id, "signoz-viewer", _ACTOR_ROLE_NAME)
 
