@@ -14,6 +14,7 @@ import { useTimezone } from '@/providers/Timezone';
 import { AuditLog } from '../types';
 import { AUDIT_FIELD } from '../constants';
 import {
+	EMPTY_VALUE,
 	getAuditFieldDisplay,
 	getColumnHeader,
 	getOutcome,
@@ -130,7 +131,11 @@ export const DetailsDrawer = ({
 						label={getColumnHeader(AUDIT_FIELD.OUTCOME)}
 						testId="audit-log-detail-outcome"
 					>
-						<OutcomeCell outcome={getOutcome(activeLog)} />
+						{getOutcome(activeLog) ? (
+							<OutcomeCell outcome={getOutcome(activeLog)} />
+						) : (
+							<span className={cx(styles.mono, styles.muted)}>{EMPTY_VALUE}</span>
+						)}
 					</DetailsField>
 					<DetailsField
 						label={getColumnHeader(AUDIT_FIELD.EVENT_NAME)}

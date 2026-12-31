@@ -7,6 +7,10 @@ export function rawRowToAuditLog({
 	data,
 	timestamp,
 }: Querybuildertypesv5RawRowDTO): AuditLog {
+	// A query's `selectFields` drops the maps the drawer reads.
 	// Raw rows are untyped; the Audit Logs page casts them too.
-	return convertRawRowData(data ?? {}, timestamp) as AuditLog;
+	return convertRawRowData(
+		{ attributes: {}, resource: {}, ...data },
+		timestamp,
+	) as AuditLog;
 }

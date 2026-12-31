@@ -231,6 +231,26 @@ describe('ListPanelRenderer', () => {
 		expect(queryByTestId('log-detail-drawer')).not.toBeInTheDocument();
 	});
 
+	it('opens the audit drawer for a row narrowed by selectFields', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const { findByTestId, getByTestId, queryByTestId } = renderPanel({
+			panel: panelWith({}, [auditQuery]),
+			data: dataWith([
+				{
+					timestamp: '2026-01-01T00:00:00Z',
+					data: { id: 'log-1', 'signoz.audit.action': 'create' },
+				},
+			]),
+		});
+
+		await user.click(getByTestId('list-panel-row-0'));
+
+		await expect(
+			findByTestId('audit-log-detail-outcome'),
+		).resolves.toHaveTextContent('—');
+		expect(queryByTestId('audit-logs-outcome')).not.toBeInTheDocument();
+	});
+
 	it('opens the log drawer on row click for a non-audit source', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const { getByTestId, findByTestId, queryByTestId } = renderPanel({
