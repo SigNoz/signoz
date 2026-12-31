@@ -587,16 +587,13 @@ def test_saml_sso_deleted_user_gets_new_user_on_login(
 
     # Verify a NEW active user was auto-provisioned via SSO
     response = requests.get(
-        signoz.self.host_configs["8080"].get("/api/v2/users"),
+        signoz.self.host_configs["8080"].get("/api/v3/users"),
+        params={"query": f"email = '{email}'"},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=5,
     )
     assert response.status_code == HTTPStatus.OK
-    users = response.json()["data"]
-    new_user = next(
-        (user for user in users if user["email"] == email and user["id"] != user_id),
-        None,
-    )
+    new_user = next((user for user in response.json()["data"]["users"] if user["id"] != user_id), None)
     assert new_user is not None
     assert new_user["status"] == "active"
     # Fetch full user with roles to check the assigned role

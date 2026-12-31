@@ -8,7 +8,10 @@ import (
 	"github.com/SigNoz/signoz/pkg/types/coretypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
+	"github.com/swaggest/jsonschema-go"
 )
+
+const MaxTransactionsPerCheck = 100
 
 type rawTransactionGroup struct {
 	Relation    string `json:"relation"`
@@ -20,6 +23,8 @@ type rawTransactionGroup struct {
 		Selectors []string `json:"selectors"`
 	} `json:"objectGroup"`
 }
+
+type PostableTransactions []*Transaction
 
 type Transaction struct {
 	ID       valuer.UUID      `json:"-"`
@@ -92,6 +97,27 @@ func NewTransactionGroupsFromTransactions(transactions []coretypes.Transaction) 
 	}
 
 	return groups
+}
+
+func (PostableTransactions) PrepareJSONSchema(schema *jsonschema.Schema) error {
+	schema.WithMaxItems(MaxTransactionsPerCheck)
+	return nil
+}
+
+func (transactions *PostableTransactions) UnmarshalJSON(data []byte) error {
+	type Alias PostableTransactions
+
+	var temp Alias
+	if err := json.Unmarshal(data, &temp); err != nil {
+		return err
+	}
+
+	if len(temp) > MaxTransactionsPerCheck {
+		return errors.NewInvalidInputf(ErrCodeAuthZTooManyTransactions, "at most %d transactions can be checked in one request, got %d", MaxTransactionsPerCheck, len(temp))
+	}
+
+	*transactions = PostableTransactions(temp)
+	return nil
 }
 
 func NewGettableTransaction(results []*TransactionWithAuthorization) []*GettableTransaction {
