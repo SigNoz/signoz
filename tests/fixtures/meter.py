@@ -116,3 +116,31 @@ def insert_meter_samples(
     cluster = clickhouse.env["SIGNOZ_TELEMETRYSTORE_CLICKHOUSE_CLUSTER"]
     for table in ["samples", "samples_agg_1d"]:
         clickhouse.conn.query(f"TRUNCATE TABLE signoz_meter.{table} ON CLUSTER '{cluster}' SYNC")
+
+
+@pytest.fixture(name="insert_reduced_meter_samples", scope="function")
+def insert_reduced_meter_samples(
+    clickhouse: types.TestContainerClickhouse,
+) -> Generator[Callable[[list[MeterSample]], None], Any]:
+    def _insert_reduced_meter_samples(samples: list[MeterSample]) -> None:
+        if len(samples) == 0:
+            return
+
+        clickhouse.conn.insert(
+            database="signoz_meter",
+            table="distributed_reduced_samples_raw",
+            column_names=["meter_fingerprint", "unix_milli", "value"],
+            data=[[s.fingerprint, s.unix_milli, int(s.value)] for s in samples],
+        )
+        clickhouse.conn.insert(
+            database="signoz_meter",
+            table="distributed_reduced_dimensions",
+            column_names=["unix_milli", "meter_fingerprint", "meter_dimensions"],
+            data=[[s.unix_milli, s.fingerprint, s.labels] for s in samples],
+        )
+
+    yield _insert_reduced_meter_samples
+
+    cluster = clickhouse.env["SIGNOZ_TELEMETRYSTORE_CLICKHOUSE_CLUSTER"]
+    for table in ["reduced_samples_raw", "reduced_dimensions"]:
+        clickhouse.conn.query(f"TRUNCATE TABLE signoz_meter.{table} ON CLUSTER '{cluster}' SYNC")
