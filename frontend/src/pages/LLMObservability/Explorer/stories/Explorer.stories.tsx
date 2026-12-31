@@ -14,6 +14,7 @@ import {
 	type LLMExplorerArgs,
 	llmExplorerMocks,
 } from './Explorer.stories.mocks';
+import { showSavedViewLinkControl } from '@/storybook/msw/__story_mockdata__/savedViewLink';
 
 const pageStory = storyMocks(llmExplorerMocks, { layout: 'app' });
 
@@ -103,4 +104,10 @@ export const QuickFilterSelected: Story = {
 /** The dashboard picker Add to dashboard opens to export the AI query as a panel. */
 export const AddToDashboardDialog: Story = {
 	play: openAddToDashboard,
+};
+
+/** Opened from a copied saved view link, while the view is still loading. */
+export const OpeningSavedView: Story = {
+	args: { savedViewLink: 'opening' },
+	argTypes: showSavedViewLinkControl,
 };

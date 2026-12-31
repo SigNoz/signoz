@@ -23,9 +23,15 @@ import type {
 	ListSavedViews200,
 	SpantypesFlamegraphSpanDTO,
 	SpantypesWaterfallSpanDTO,
+	Querybuildertypesv5TimeSeriesDTO,
 	TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import {
+	initialQueriesMap,
+	initialQueryBuilderFormTraceOperatorValues,
+} from 'constants/queryBuilder';
 import { ExplorerViews } from 'pages/LogsExplorer/utils';
+import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 import type { FunnelData } from 'types/api/traceFunnels';
 import type { RawRow } from 'types/api/v5/queryRange';
 
@@ -237,6 +243,99 @@ export type TraceSummaryState = (typeof TRACE_SUMMARY_STATES)[number];
 export const TRACE_WATERFALL_STATES = ['loaded', 'loading', 'error'] as const;
 
 export type TraceWaterfallState = (typeof TRACE_WATERFALL_STATES)[number];
+
+export const DURATION_HEATMAP_STATES = [
+	'off',
+	'loaded',
+	'empty',
+	'loading',
+	'error',
+	'trace operator',
+	'two queries',
+] as const;
+
+export type DurationHeatmapState = (typeof DURATION_HEATMAP_STATES)[number];
+
+/** Two enabled span queries, which the heatmap does not draw. */
+export function twoQueriesQuery(): Query {
+	const [base] = initialQueriesMap.traces.builder.queryData;
+	return {
+		...initialQueriesMap.traces,
+		builder: {
+			...initialQueriesMap.traces.builder,
+			queryData: [
+				{ ...base, queryName: 'A', expression: 'A' },
+				{ ...base, queryName: 'B', expression: 'B' },
+			],
+		},
+	};
+}
+
+/** Two span queries joined by a trace operator, which the heatmap does not draw. */
+export function traceOperatorQuery(): Query {
+	const query = twoQueriesQuery();
+	return {
+		...query,
+		builder: {
+			...query.builder,
+			queryTraceOperator: [
+				{ ...initialQueryBuilderFormTraceOperatorValues, expression: 'A => B' },
+			],
+		},
+	};
+}
+
+const NS_PER_MS = 1e6;
+const HEATMAP_STEP_MS = 60_000;
+
+/** Doubling bounds in ns, 0 to ~1s: the server's log axis at a coarse scale. */
+export const DURATION_HEATMAP_BUCKETS = [
+	0,
+	...Array.from({ length: 12 }, (_, index) => 0.5 * NS_PER_MS * 2 ** index),
+];
+
+/**
+ * One column per minute: a busy band of fast spans around 4–8ms, a thinner slow
+ * band near 500ms, and an outlier past the last bound every seventh minute.
+ */
+export const durationHeatmapSeries = ({
+	start,
+	end,
+}: {
+	start: number;
+	end: number;
+}): Querybuildertypesv5TimeSeriesDTO[] => {
+	const columns = Math.max(1, Math.floor((end - start) / HEATMAP_STEP_MS));
+	const fastRow = 5;
+	const slowRow = 11;
+
+	return [
+		{
+			labels: [],
+			values: Array.from({ length: columns }, (_, column) => ({
+				timestamp: start + column * HEATMAP_STEP_MS,
+				values: Array.from(
+					{ length: DURATION_HEATMAP_BUCKETS.length + 1 },
+					(__, row) => {
+						if (row === fastRow) {
+							return 300 + ((column * 37) % 120);
+						}
+						if (row === fastRow - 1 || row === fastRow + 1) {
+							return 60 + ((column * 13) % 40);
+						}
+						if (row === slowRow) {
+							return 12 + ((column * 7) % 10);
+						}
+						if (row === DURATION_HEATMAP_BUCKETS.length) {
+							return column % 7 === 0 ? 1 : 0;
+						}
+						return 0;
+					},
+				),
+			})),
+		},
+	];
+};
 
 const TRACE_PADDING_MS = 250;
 

@@ -30,6 +30,8 @@ const BREAKPOINTS: readonly ColBreakpoint[] = [
 	'xxl',
 ];
 
+const gridStyles: Partial<Record<string, string>> = styles;
+
 const FIXED_BASIS = /^\d+(\.\d+)?(px|em|rem|%)$/;
 
 /** `('', 'span', 12)` → `span12`; `('md', 'offset', 3)` → `mdOffset3`. */
@@ -43,7 +45,7 @@ function gridClass(
 		: key;
 	// Keys come from the SCSS loops, all camelCase.
 	// eslint-disable-next-line signoz/no-css-module-bracket-access
-	return styles[`${name}${value}`];
+	return gridStyles[`${name}${value}`];
 }
 
 // Like antd, a top-level `0` only counts for `span`; inside a breakpoint every

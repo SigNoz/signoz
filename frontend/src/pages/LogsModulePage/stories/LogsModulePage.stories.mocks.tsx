@@ -7,6 +7,7 @@ import setLocalStorage from 'api/browser/localstorage/set';
 import { FeatureKeys } from 'constants/features';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
+import { serialize } from 'lib/compositeQuery/serializer';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { FontSize, type LogViewMode } from 'container/OptionsMenu/types';
@@ -25,6 +26,12 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	savedViewLinkControl,
+	savedViewLinkHandler,
+	savedViewLinkRoute,
+} from '@/storybook/msw/__story_mockdata__/savedViewLink';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import {
 	RESPONSE_STATES,
@@ -101,15 +108,14 @@ const QUERY_WARNING: Warning = {
 const explorerRoute = (view: ExplorerView, urlFilter: UrlFilter): string => {
 	const panelType = encodeURIComponent(JSON.stringify(VIEW_PANEL_TYPES[view]));
 	const query = urlFilterQuery(urlFilter);
-	const compositeQuery = query
-		? `&${QueryParams.compositeQuery}=${encodeURIComponent(JSON.stringify(query))}`
-		: '';
+	const compositeQuery = query ? `&${serialize(query).toString()}` : '';
 
 	return `${ROUTES.LOGS_EXPLORER}?${QueryParams.panelTypes}=${panelType}&${QueryParams.relativeTime}=${RELATIVE_TIME}${compositeQuery}`;
 };
 
 export const logsMocks = defineStoryMocks({
 	controls: {
+		savedViewLink: savedViewLinkControl,
 		view: choiceControl<ExplorerView>('Explorer view', {
 			group: EXPLORER,
 			description:
@@ -220,6 +226,7 @@ export const logsMocks = defineStoryMocks({
 		const warning = values.warning ? QUERY_WARNING : undefined;
 
 		return [
+			savedViewLinkHandler(values.savedViewLink, SavedviewtypesSourceDTO.logs),
 			rest.post(
 				'http://localhost/api/v5/query_range',
 				response.json(async (req) => {
@@ -297,8 +304,8 @@ export const logsMocks = defineStoryMocks({
 			),
 		];
 	},
-	config: ({ view, urlFilter, jsonBody }) => ({
-		route: explorerRoute(view, urlFilter),
+	config: ({ view, urlFilter, jsonBody, savedViewLink }) => ({
+		route: savedViewLinkRoute(explorerRoute(view, urlFilter), savedViewLink),
 		reduxState: timeRangeState(),
 		appContext: jsonBody
 			? {

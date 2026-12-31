@@ -180,7 +180,7 @@ func (b *AIBuilderQuerySpec) UnmarshalJSON(data []byte) error {
 }
 
 func (AIBuilderQuerySpec) PrepareJSONSchema(s *jsonschema.Schema) error {
-	return (qb.QueryBuilderQuery[qb.TraceAggregation]{}).PrepareJSONSchema(s)
+	return (qb.AIBuilderQuerySpec{}).PrepareJSONSchema(s)
 }
 
 // ══════════════════════════════════════════════
@@ -227,8 +227,8 @@ type TimeSeriesPanelSpec struct {
 	Thresholds      []AxisThreshold           `json:"thresholds" validate:"dive" description:"Horizontal reference lines drawn at fixed values, each on the primary axis or a secondary axis it names."`
 }
 
-func (spec TimeSeriesPanelSpec) validate() error {
-	return validateAxes(spec.Axes, spec.Thresholds, true)
+func (s TimeSeriesPanelSpec) validate() error {
+	return validateAxes(s.Axes, s.Thresholds, true)
 }
 
 func (s *TimeSeriesPanelSpec) validateAgainstQuery(query Query, path string) error {
@@ -242,7 +242,7 @@ type TimeSeriesChartAppearance struct {
 	FillMode          FillMode          `json:"fillMode" description:"The fill under each line: none (default), solid or gradient."`
 	SpanGaps          SpanGaps          `json:"spanGaps" description:"Whether lines connect across missing points."`
 
-	Queries map[string]TimeSeriesQueryAppearance `json:"queries,omitempty" description:"Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel. A key must match a query of the panel, disabled or not."`
+	Queries map[string]TimeSeriesQueryAppearance `json:"queries,omitzero" description:"Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel. A key must match a query of the panel, disabled or not."`
 }
 
 // TimeSeriesQueryAppearance repeats every drawing field of TimeSeriesChartAppearance
@@ -263,8 +263,8 @@ type BarChartPanelSpec struct {
 	Thresholds    []AxisThreshold       `json:"thresholds" validate:"dive" description:"Horizontal reference lines drawn at fixed values, each on the primary axis or a secondary axis it names."`
 }
 
-func (spec BarChartPanelSpec) validate() error {
-	return validateAxes(spec.Axes, spec.Thresholds, false)
+func (s BarChartPanelSpec) validate() error {
+	return validateAxes(s.Axes, s.Thresholds, false)
 }
 
 func (s *BarChartPanelSpec) validateAgainstQuery(query Query, path string) error {
@@ -280,8 +280,8 @@ type AreaChartPanelSpec struct {
 	Thresholds      []AxisThreshold        `json:"thresholds" validate:"dive" description:"Horizontal reference lines drawn at fixed values, each on the primary axis or a secondary axis it names."`
 }
 
-func (spec AreaChartPanelSpec) validate() error {
-	return validateAxes(spec.Axes, spec.Thresholds, true)
+func (s AreaChartPanelSpec) validate() error {
+	return validateAxes(s.Axes, s.Thresholds, true)
 }
 
 func (s *AreaChartPanelSpec) validateAgainstQuery(query Query, path string) error {
@@ -302,7 +302,7 @@ type AreaChartAppearance struct {
 	FillOpacity *FillOpacity `json:"fillOpacity" description:"The fill opacity from 0 (transparent) to 1 (opaque). Null uses the chart default."`
 	SpanGaps    SpanGaps     `json:"spanGaps" description:"Whether lines connect across missing points."`
 
-	Queries map[string]AreaQueryAppearance `json:"queries,omitempty" description:"Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel. A key must match a query of the panel, disabled or not."`
+	Queries map[string]AreaQueryAppearance `json:"queries,omitzero" description:"Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel. A key must match a query of the panel, disabled or not."`
 }
 
 // AreaQueryAppearance repeats every drawing field of AreaChartAppearance as a
@@ -797,12 +797,19 @@ type Axes struct {
 	Secondary  []SecondaryAxis `json:"secondary" validate:"dive" required:"true" nullable:"false" description:"Further Y axes, [] for none. Series on none of them use the primary axis. Axes on one side stack outward in array order; only the primary axis draws gridlines."`
 }
 
-func (axes Axes) MarshalJSON() ([]byte, error) {
+func (axes *Axes) UnmarshalJSON(data []byte) error {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
 	type alias Axes
-	if axes.Secondary == nil {
-		axes.Secondary = []SecondaryAxis{}
+	var tmp alias
+	if err := dec.Decode(&tmp); err != nil {
+		return errors.WrapInvalidInputf(err, ErrCodeDashboardInvalidInput, "invalid axes")
 	}
-	return json.Marshal(alias(axes))
+	if tmp.Secondary == nil {
+		tmp.Secondary = []SecondaryAxis{}
+	}
+	*axes = Axes(tmp)
+	return nil
 }
 
 type SecondaryAxis struct {

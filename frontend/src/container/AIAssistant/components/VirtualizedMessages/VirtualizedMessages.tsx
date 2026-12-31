@@ -78,12 +78,16 @@ function StreamingRow({
 	const streamingEvents = useAIAssistantStore(
 		(s) => s.streams[conversationId]?.streamingEvents ?? EMPTY_EVENTS,
 	);
+	const isSummarizing = useAIAssistantStore(
+		(s) => s.streams[conversationId]?.isSummarizing ?? false,
+	);
 	return (
 		<div className={className}>
 			<StreamingMessage
 				conversationId={conversationId}
 				events={streamingEvents}
 				status={streamingStatus}
+				isSummarizing={isSummarizing}
 				pendingApproval={pendingApproval}
 				pendingClarification={pendingClarification}
 			/>
