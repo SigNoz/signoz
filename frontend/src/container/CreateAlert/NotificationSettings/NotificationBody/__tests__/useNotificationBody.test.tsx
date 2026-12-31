@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { useListNotificationTemplates } from 'api/generated/services/notificationtemplates';
+import { FeatureKeys } from 'constants/features';
 import {
 	CreateAlertProvider,
 	useCreateAlertState,
@@ -10,6 +12,7 @@ import {
 } from 'mocks-server/__mockdata__/notificationTemplates';
 import { act, AllTheProviders, renderHook, waitFor } from 'tests/test-utils';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
+import { toAlertTypeDTO } from 'types/api/alerts/convert';
 
 import useNotificationBody from '../useNotificationBody';
 
@@ -24,30 +27,48 @@ const bodyOf = (id: string): string => {
 const METRICS_BODY = bodyOf('default-metrics');
 const LOGS_BODY = bodyOf('default-logs');
 
-const renderBody = (savedBody?: string) =>
-	renderHook(
-		() => ({ body: useNotificationBody(), context: useCreateAlertState() }),
-		{
-			wrapper: ({ children }: { children?: ReactNode }): JSX.Element => (
-				<AllTheProviders>
-					<CreateAlertProvider
-						initialAlertType={AlertTypes.METRICS_BASED_ALERT}
-						isEditMode
-						ruleId="r1"
-						initialAlertState={{
-							...INITIAL_CREATE_ALERT_STATE,
-							notificationSettings: {
-								...INITIAL_CREATE_ALERT_STATE.notificationSettings,
-								notificationBody: savedBody,
-							},
-						}}
-					>
-						{children}
-					</CreateAlertProvider>
-				</AllTheProviders>
-			),
-		},
-	);
+/** The body, and whether the templates it could default to have loaded. */
+const useBodyUnderTest = () => {
+	const context = useCreateAlertState();
+	const { isSuccess } = useListNotificationTemplates({
+		alertType: toAlertTypeDTO(context.alertType),
+	});
+	return { body: useNotificationBody(), context, hasTemplates: isSuccess };
+};
+
+const renderBody = (savedBody?: string, active = true) =>
+	renderHook(useBodyUnderTest, {
+		wrapper: ({ children }: { children?: ReactNode }): JSX.Element => (
+			<AllTheProviders
+				appContextOverrides={{
+					featureFlags: [
+						{
+							name: FeatureKeys.USE_NOTIFICATION_TEMPLATE,
+							active,
+							usage: 0,
+							usage_limit: -1,
+							route: '',
+						},
+					],
+				}}
+			>
+				<CreateAlertProvider
+					initialAlertType={AlertTypes.METRICS_BASED_ALERT}
+					isEditMode
+					ruleId="r1"
+					initialAlertState={{
+						...INITIAL_CREATE_ALERT_STATE,
+						notificationSettings: {
+							...INITIAL_CREATE_ALERT_STATE.notificationSettings,
+							notificationBody: savedBody,
+						},
+					}}
+				>
+					{children}
+				</CreateAlertProvider>
+			</AllTheProviders>
+		),
+	});
 
 type Rendered = ReturnType<typeof renderBody>['result'];
 
@@ -62,10 +83,8 @@ const editBody = (result: Rendered, payload: string): void =>
 const switchToLogs = (result: Rendered): void =>
 	act(() => result.current.context.setAlertType(AlertTypes.LOGS_BASED_ALERT));
 
-const untilTemplatesLoad = (): Promise<void> =>
-	new Promise((resolve) => {
-		setTimeout(resolve, 50);
-	});
+const untilTemplatesLoad = (result: Rendered): Promise<void> =>
+	waitFor(() => expect(result.current.hasTemplates).toBe(true));
 
 describe('useNotificationBody', () => {
 	beforeEach(() => resetMockNotificationTemplates());
@@ -78,7 +97,7 @@ describe('useNotificationBody', () => {
 
 	it('keeps the saved body', async () => {
 		const { result } = renderBody('Saved body');
-		await act(untilTemplatesLoad);
+		await untilTemplatesLoad(result);
 
 		expect(result.current.body).toBe('Saved body');
 	});
@@ -87,7 +106,7 @@ describe('useNotificationBody', () => {
 		const { result } = renderBody('Saved body');
 
 		editBody(result, '');
-		await act(untilTemplatesLoad);
+		await untilTemplatesLoad(result);
 
 		expect(result.current.body).toBe('');
 	});
@@ -107,9 +126,16 @@ describe('useNotificationBody', () => {
 
 		editBody(result, 'My message');
 		switchToLogs(result);
-		await act(untilTemplatesLoad);
+		await untilTemplatesLoad(result);
 
 		expect(result.current.context.alertType).toBe(AlertTypes.LOGS_BASED_ALERT);
 		expect(result.current.body).toBe('My message');
+	});
+
+	it('ignores the default with notification templates off', async () => {
+		const { result } = renderBody(undefined, false);
+		await untilTemplatesLoad(result);
+
+		expect(result.current.body).toBe('');
 	});
 });

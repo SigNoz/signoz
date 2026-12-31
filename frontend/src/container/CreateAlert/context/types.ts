@@ -247,7 +247,8 @@ export interface NotificationSettingsState {
 	description: string;
 	/**
 	 * Sent with notification templates on or off. Undefined until the user edits
-	 * it or a saved one loads: read it through `useNotificationBody`.
+	 * it or a saved one loads: read it through `useNotificationBody`. Typing a
+	 * description drops a body that leaves it out.
 	 */
 	notificationBody?: string;
 	includeSamples: boolean;

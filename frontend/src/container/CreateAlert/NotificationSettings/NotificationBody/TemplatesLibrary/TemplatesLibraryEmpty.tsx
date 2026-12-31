@@ -4,13 +4,13 @@ import {
 	LayoutTemplate,
 	SquareArrowOutUpRight,
 } from '@signozhq/icons';
-import { Badge } from '@signozhq/ui/badge';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
+import { InUseBadge } from 'pages/AlertList/NotificationTemplates/components/TemplateBadge/TemplateBadge';
 import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
 import { isTemplateInUse } from 'pages/AlertList/NotificationTemplates/utils';
 
-import { TEMPLATES_DOCS_URL } from './constants';
+import { TEMPLATES_DOCS_URL } from '../constants';
 
 import styles from './TemplatesLibraryDrawer.module.scss';
 
@@ -95,12 +95,16 @@ function TemplatesLibraryEmpty({
 					</div>
 					<div className={styles.suggestions}>
 						{suggestions.map((template) => (
-							<button
+							<Button
 								key={template.id}
 								type="button"
-								className={styles.suggestion}
+								variant="outlined"
+								color="secondary"
+								size="md"
+								width="100%"
+								suffix={<ArrowRight size={16} />}
 								onClick={(): void => onApply(template)}
-								data-testid={`template-library-suggestion-${template.id}`}
+								testId={`template-library-suggestion-${template.id}`}
 							>
 								<span className={styles.suggestionText}>
 									<span className={styles.suggestionTitle}>
@@ -115,14 +119,9 @@ function TemplatesLibraryEmpty({
 											{template.name}
 										</Typography>
 										{isTemplateInUse(template, ruleBody) && (
-											<Badge
-												textTransform="none"
-												variant="outlined"
-												color="success"
+											<InUseBadge
 												testId={`template-library-suggestion-${template.id}-in-use`}
-											>
-												In use
-											</Badge>
+											/>
 										)}
 									</span>
 									<Typography
@@ -136,8 +135,7 @@ function TemplatesLibraryEmpty({
 										{template.description}
 									</Typography>
 								</span>
-								<ArrowRight size={16} />
-							</button>
+							</Button>
 						))}
 					</div>
 				</>

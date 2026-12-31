@@ -141,6 +141,13 @@ export const BrowseTemplatesEmpty: Story = {
 	play: openTemplatesLibrary,
 };
 
+/** Browse templates with the templates API down: the error, and Refresh to try again. */
+export const BrowseTemplatesFailing: Story = {
+	args: { notificationTemplates: true, templateApi: 'failing' },
+	parameters: { allowConsoleErrors: true },
+	play: openTemplatesLibrary,
+};
+
 /** An edited message offers Save as template, which asks for its name, description and default. */
 export const SaveAsTemplate: Story = {
 	args: { notificationTemplates: true },

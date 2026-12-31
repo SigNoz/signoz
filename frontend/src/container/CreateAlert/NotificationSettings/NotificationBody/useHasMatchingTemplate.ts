@@ -2,18 +2,13 @@ import { useListNotificationTemplates } from 'api/generated/services/notificatio
 import type { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import { isTemplateInUse } from 'pages/AlertList/NotificationTemplates/utils';
 
-/** True once the signal's templates load and none of them holds this message. */
-function useIsMessageUnsaved(
+/** Whether one of the signal's templates holds this message; undefined until they load. */
+function useHasMatchingTemplate(
 	body: string,
 	alertType: RuletypesAlertTypeDTO,
-): boolean {
+): boolean | undefined {
 	const { data } = useListNotificationTemplates({ alertType });
-	const templates = data?.data;
-	return (
-		!!templates &&
-		!!body.trim() &&
-		!templates.some((template) => isTemplateInUse(template, body))
-	);
+	return data?.data?.some((template) => isTemplateInUse(template, body));
 }
 
-export default useIsMessageUnsaved;
+export default useHasMatchingTemplate;

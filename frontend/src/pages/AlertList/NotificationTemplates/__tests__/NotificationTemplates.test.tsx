@@ -21,10 +21,8 @@ import {
 	resetMockNotificationTemplates,
 } from 'mocks-server/__mockdata__/notificationTemplates';
 import NotificationTemplates from '../NotificationTemplates';
-import {
-	DEFAULT_BADGE_TOOLTIP,
-	MANAGED_BADGE_TOOLTIP,
-} from '../table.constants';
+import { MANAGED_BADGE_TOOLTIP } from '../table.constants';
+import { getDefaultBadgeTooltip } from '../utils';
 import type { NotificationTemplate } from '../types';
 
 jest.mock('@signozhq/ui/toast', () => ({
@@ -87,7 +85,7 @@ describe('NotificationTemplates', () => {
 	});
 
 	it.each([
-		['default', DEFAULT_BADGE_TOOLTIP(METRICS_DEFAULT.alertType)],
+		['default', getDefaultBadgeTooltip(METRICS_DEFAULT.alertType)],
 		['managed', MANAGED_BADGE_TOOLTIP],
 	])('explains the %s badge in its tooltip', async (badge, text) => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);

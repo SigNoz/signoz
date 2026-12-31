@@ -15,6 +15,13 @@ import {
 	TemplateFormValues,
 } from './schema';
 
+interface UseTemplateFormOptions {
+	/** Updates this template; without it the form creates one. */
+	template?: NotificationTemplate;
+	/** What a new template starts with. */
+	initialValues?: Partial<TemplateFormValues>;
+}
+
 interface UseTemplateFormReturn {
 	form: UseFormReturn<TemplateFormValues>;
 	onSave: () => Promise<void>;
@@ -24,7 +31,7 @@ interface UseTemplateFormReturn {
 /** Creates a template, or updates `template` when one is given. */
 export function useTemplateForm(
 	onDone: () => void,
-	template?: NotificationTemplate,
+	{ template, initialValues }: UseTemplateFormOptions = {},
 ): UseTemplateFormReturn {
 	const queryClient = useQueryClient();
 	const { mutateAsync: createTemplate, isLoading: isCreating } =
@@ -41,7 +48,7 @@ export function useTemplateForm(
 					alertType: template.alertType,
 					isDefault: template.isDefault,
 				}
-			: EMPTY_TEMPLATE_FORM,
+			: { ...EMPTY_TEMPLATE_FORM, ...initialValues },
 		resolver: templateFormResolver,
 	});
 
