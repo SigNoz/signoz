@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useQueries } from 'react-query';
 import { isAxiosError } from 'axios';
+import { AuthtypesPostableTransactionsDTOMaxItems } from 'api/generated/constants';
 import { authzCheck } from 'api/generated/services/authz';
 import type {
 	CoretypesObjectDTO,
@@ -8,11 +9,7 @@ import type {
 } from 'api/generated/services/sigNoz.schemas';
 import { IS_DEV, MODE } from 'lib/env';
 
-import {
-	AUTHZ_CACHE_TIME,
-	AUTHZ_MAX_TRANSACTIONS_PER_REQUEST,
-	SINGLE_FLIGHT_WAIT_TIME_MS,
-} from './constants';
+import { AUTHZ_CACHE_TIME, SINGLE_FLIGHT_WAIT_TIME_MS } from './constants';
 import type {
 	AuthZCheckResponse,
 	BrandedPermission,
@@ -114,9 +111,11 @@ async function fetchManyPermissions(
 	for (
 		let i = 0;
 		i < permissions.length;
-		i += AUTHZ_MAX_TRANSACTIONS_PER_REQUEST
+		i += AuthtypesPostableTransactionsDTOMaxItems
 	) {
-		chunks.push(permissions.slice(i, i + AUTHZ_MAX_TRANSACTIONS_PER_REQUEST));
+		chunks.push(
+			permissions.slice(i, i + AuthtypesPostableTransactionsDTOMaxItems),
+		);
 	}
 
 	const responses = await Promise.all(chunks.map(fetchPermissionChunk));
