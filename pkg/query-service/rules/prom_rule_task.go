@@ -334,7 +334,7 @@ func (g *PromRuleTask) Eval(ctx context.Context, ts time.Time) {
 
 	defer func() {
 		if r := recover(); r != nil {
-			g.logger.ErrorContext(ctx, "panic during promql rule evaluation", "panic", r)
+			g.logger.ErrorContext(ctx, "panic during promql rule evaluation", errors.Attr(newPanicError(r)))
 		}
 	}()
 

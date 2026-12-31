@@ -100,13 +100,14 @@ def test_saml_authn(
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
 
     users = requests.get(
-        signoz.self.host_configs["8080"].get("/signoz/api/v2/users"),
+        signoz.self.host_configs["8080"].get("/signoz/api/v3/users"),
+        params={"query": "email = 'viewer@saml.basepath.test'"},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=5,
     )
     assert users.status_code == HTTPStatus.OK, users.text
-    user = next((u for u in users.json()["data"] if u["email"] == "viewer@saml.basepath.test"), None)
-    assert user is not None, "User with email 'viewer@saml.basepath.test' not found"
+    assert users.json()["data"]["total"] == 1, "User with email 'viewer@saml.basepath.test' not found"
+    user = users.json()["data"]["users"][0]
 
     user_with_roles = requests.get(
         signoz.self.host_configs["8080"].get(f"/signoz/api/v2/users/{user['id']}"),

@@ -337,7 +337,7 @@ def test_self_demotion_is_immediate_and_recoverable(
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text
 
     response = requests.get(
-        signoz.self.host_configs["8080"].get("/api/v2/users"),
+        signoz.self.host_configs["8080"].get("/api/v3/users"),
         headers={"Authorization": f"Bearer {self_token}"},
         timeout=5,
     )
@@ -352,7 +352,7 @@ def test_self_demotion_is_immediate_and_recoverable(
     assert response.status_code == HTTPStatus.CREATED, response.text
 
     response = requests.get(
-        signoz.self.host_configs["8080"].get("/api/v2/users"),
+        signoz.self.host_configs["8080"].get("/api/v3/users"),
         headers={"Authorization": f"Bearer {self_token}"},
         timeout=5,
     )
