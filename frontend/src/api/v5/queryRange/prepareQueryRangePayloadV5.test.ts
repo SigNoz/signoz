@@ -1,4 +1,8 @@
-import { PANEL_TYPES } from 'constants/queryBuilder';
+import { Querybuildertypesv5AggregateOverDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	initialQueryBuilderFormValuesMap,
+	PANEL_TYPES,
+} from 'constants/queryBuilder';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import {
@@ -21,6 +25,7 @@ import { DataSource, ReduceOperators } from 'types/common/queryBuilder';
 
 import {
 	convertBuilderQueriesToV5,
+	createAggregation,
 	mapPanelTypeToRequestType,
 	prepareQueryRangePayloadV5,
 } from './prepareQueryRangePayloadV5';
@@ -642,6 +647,28 @@ describe('prepareQueryRangePayloadV5', () => {
 		);
 	});
 
+	it('sends source audit on a logs query that targets audit', () => {
+		const [envelope] = convertBuilderQueriesToV5(
+			{
+				A: baseBuilderQuery({ dataSource: DataSource.LOGS, source: 'audit' }),
+			},
+			'raw',
+		);
+
+		expect(envelope.spec).toMatchObject({ signal: 'logs', source: 'audit' });
+	});
+
+	it('sends no source on a plain logs query', () => {
+		const [envelope] = convertBuilderQueriesToV5(
+			{
+				A: baseBuilderQuery({ dataSource: DataSource.LOGS, source: '' }),
+			},
+			'raw',
+		);
+
+		expect(envelope.spec).not.toHaveProperty('source');
+	});
+
 	it('builds payload for builder queries with filters array but no filter expression', () => {
 		const props: GetQueryResultsProps = {
 			query: {
@@ -903,11 +930,49 @@ describe('prepareQueryRangePayloadV5', () => {
 		const logSpec = builderQuery.spec as LogBuilderQuery;
 		expect(logSpec.filter).toStrictEqual({ expression: '' });
 	});
+
+	it('sends the AI slot as builder_ai_query envelopes, ignoring builder', () => {
+		const props: GetQueryResultsProps = {
+			query: {
+				queryType: EQueryType.AI_QUERY_BUILDER,
+				id: 'q-ai',
+				unit: undefined,
+				promql: [],
+				clickhouse_sql: [],
+				builder: {
+					queryData: [baseBuilderQuery({ queryName: 'M' })],
+					queryFormulas: [],
+					queryTraceOperator: [],
+				},
+				builder_ai_query: {
+					queryData: [
+						baseBuilderQuery({ queryName: 'A', dataSource: DataSource.TRACES }),
+					],
+					queryFormulas: [],
+					queryTraceOperator: [],
+				},
+			},
+			graphType: PANEL_TYPES.TIME_SERIES,
+			selectedTime: 'GLOBAL_TIME',
+			start,
+			end,
+		};
+
+		const { queries } =
+			prepareQueryRangePayloadV5(props).queryPayload.compositeQuery;
+		expect(
+			queries.map((q) => [q.type, (q.spec as { name: string }).name]),
+		).toStrictEqual([['builder_ai_query', 'A']]);
+	});
 });
 
 describe('mapPanelTypeToRequestType', () => {
 	it('sends a scatter plot as scalar, like a table', () => {
 		expect(mapPanelTypeToRequestType(PANEL_TYPES.SCATTER)).toBe('scalar');
+	});
+
+	it('sends a heatmap as a heatmap request', () => {
+		expect(mapPanelTypeToRequestType(PANEL_TYPES.HEATMAP)).toBe('heatmap');
 	});
 });
 
@@ -979,5 +1044,100 @@ describe('convertBuilderQueriesToV5 builder query type', () => {
 		['an explicitly generic query', 'builder_query'],
 	])('sends builder_query for %s', (_label, builderQueryType) => {
 		expect(buildEnvelope(builderQueryType, 'trace').type).toBe('builder_query');
+	});
+});
+
+describe('convertBuilderQueriesToV5 aggregateOver', () => {
+	const buildSpec = (
+		builderQueryType: IBuilderQuery['builderQueryType'],
+		panelType: PANEL_TYPES,
+	): QueryEnvelope['spec'] => {
+		const query: IBuilderQuery = {
+			...initialQueryBuilderFormValuesMap.traces,
+			builderQueryType,
+			aggregateOver: Querybuildertypesv5AggregateOverDTO.traces,
+		};
+		const [envelope] = convertBuilderQueriesToV5(
+			{ A: query },
+			mapPanelTypeToRequestType(panelType),
+			panelType,
+		);
+		return envelope.spec;
+	};
+
+	it.each([
+		PANEL_TYPES.TIME_SERIES,
+		PANEL_TYPES.BAR,
+		PANEL_TYPES.AREA,
+		PANEL_TYPES.HISTOGRAM,
+		PANEL_TYPES.TABLE,
+		PANEL_TYPES.PIE,
+		PANEL_TYPES.VALUE,
+	])('keeps aggregateOver on an AI query for a %s panel', (panelType) => {
+		expect(buildSpec('builder_ai_query', panelType)).toHaveProperty(
+			'aggregateOver',
+			Querybuildertypesv5AggregateOverDTO.traces,
+		);
+	});
+
+	it.each([
+		PANEL_TYPES.LIST,
+		PANEL_TYPES.TRACE,
+		PANEL_TYPES.HEATMAP,
+		PANEL_TYPES.DISTRIBUTION,
+	])('drops aggregateOver on an AI query for a %s panel', (panelType) => {
+		expect(buildSpec('builder_ai_query', panelType)).not.toHaveProperty(
+			'aggregateOver',
+		);
+	});
+
+	it('drops aggregateOver on a regular traces query', () => {
+		expect(
+			buildSpec('builder_query', PANEL_TYPES.TIME_SERIES),
+		).not.toHaveProperty('aggregateOver');
+	});
+});
+
+describe('createAggregation fallback', () => {
+	const logsQuery = (expression: string): Partial<IBuilderQuery> => ({
+		dataSource: DataSource.LOGS,
+		aggregations: [{ expression }],
+	});
+
+	it('sends no aggregation for a heatmap with no field', () => {
+		expect(createAggregation(logsQuery(''), PANEL_TYPES.HEATMAP)).toStrictEqual(
+			[],
+		);
+	});
+
+	it('reads a field on a heatmap and turns it into count() elsewhere', () => {
+		expect(
+			createAggregation(logsQuery('duration_nano'), PANEL_TYPES.HEATMAP),
+		).toStrictEqual([{ expression: 'duration_nano' }]);
+		expect(
+			createAggregation(logsQuery('duration_nano'), PANEL_TYPES.TIME_SERIES),
+		).toStrictEqual([{ expression: 'count()' }]);
+	});
+
+	it('still defaults other panels to count()', () => {
+		expect(
+			createAggregation(logsQuery(''), PANEL_TYPES.TIME_SERIES),
+		).toStrictEqual([{ expression: 'count()' }]);
+	});
+
+	it('sends the field of a logs heatmap query', () => {
+		const [envelope] = convertBuilderQueriesToV5(
+			{
+				A: {
+					...logsQuery('duration_nano'),
+					queryName: 'A',
+				} as IBuilderQuery,
+			},
+			mapPanelTypeToRequestType(PANEL_TYPES.HEATMAP),
+			PANEL_TYPES.HEATMAP,
+		);
+		expect((envelope.spec as LogBuilderQuery).aggregations).toStrictEqual([
+			{ expression: 'duration_nano' },
+		]);
 	});
 });

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import type {
 	DashboardtypesPanelSpecDTO,
 	TelemetrytypesSignalDTO,
+	TelemetrytypesSourceDTO,
 	TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
 
@@ -17,23 +18,27 @@ export interface UseSwitchColumnsOnSignalChangeArgs {
 	enabled: boolean;
 	/** The panel's current telemetry signal (logs / traces / metrics). */
 	signal: TelemetrytypesSignalDTO;
+	/** The source within the signal (audit logs share the logs signal). */
+	source?: TelemetrytypesSourceDTO;
 	spec: DashboardtypesPanelSpecDTO;
 	onChangeSpec: (next: DashboardtypesPanelSpecDTO) => void;
 }
 
 /**
- * Swaps the List panel's columns when the telemetry signal changes. V2 stores a
- * single `selectFields`, so each signal's columns are stashed and restored on
- * switch-back; a signal seen for the first time gets the datasource defaults (V1
+ * Swaps the List panel's columns when the telemetry signal or source changes. V2
+ * stores a single `selectFields`, so each signal's columns are stashed and restored
+ * on switch-back; a signal seen for the first time gets the datasource defaults (V1
  * parity).
  */
 export function useSwitchColumnsOnSignalChange({
 	enabled,
 	signal,
+	source,
 	spec,
 	onChangeSpec,
 }: UseSwitchColumnsOnSignalChangeArgs): void {
-	const prevSignalRef = useRef(signal);
+	const key = source ? `${signal}:${source}` : signal;
+	const prevSignalRef = useRef(key);
 	const columnsBySignalRef = useRef<
 		Map<string, TelemetrytypesTelemetryFieldKeyDTO[]>
 	>(new Map());
@@ -45,9 +50,9 @@ export function useSwitchColumnsOnSignalChange({
 		const prev = prevSignalRef.current;
 		// Track only real signals: a transient `undefined` (mid query-edit) must
 		// not become `prev`, or stash/restore would lose a step.
-		prevSignalRef.current = signal;
+		prevSignalRef.current = key;
 
-		if (!prev || prev === signal) {
+		if (!prev || prev === key) {
 			return;
 		}
 
@@ -55,7 +60,8 @@ export function useSwitchColumnsOnSignalChange({
 		// datasource defaults the first time it's seen.
 		columnsBySignalRef.current.set(prev, readSelectFields(spec));
 		const restored =
-			columnsBySignalRef.current.get(signal) ?? defaultColumnsForSignal(signal);
+			columnsBySignalRef.current.get(key) ??
+			defaultColumnsForSignal(signal, source);
 		onChangeSpec(writeSelectFields(spec, restored));
-	}, [enabled, signal, spec, onChangeSpec]);
+	}, [enabled, key, signal, source, spec, onChangeSpec]);
 }

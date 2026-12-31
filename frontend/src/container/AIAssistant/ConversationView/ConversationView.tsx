@@ -1,21 +1,23 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import cx from 'classnames';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import type { ManualReferenceDTO } from '@signozhq/noz-client';
 
 import logEvent from 'api/common/logEvent';
 
-import ChatInput, { autoContextKey } from '../components/ChatInput';
+import ChatInput from '../components/ChatInput';
 import ConversationSkeleton from '../components/ConversationSkeleton';
 import VirtualizedMessages from '../components/VirtualizedMessages';
 import { AIAssistantEvents } from '../events';
-import { getAutoContexts } from '../getAutoContexts';
 import { useAIAssistantAnalyticsContext } from '../hooks/useAIAssistantAnalyticsContext';
+import { useSendMessage } from '../hooks/useSendMessage';
 import { useAIAssistantStore } from '../store/useAIAssistantStore';
 import { MessageAttachment } from '../types';
-import { MessageContext } from '../../../api/ai-assistant/chat';
 import { useVariant } from '../VariantContext';
 
 import styles from './ConversationView.module.scss';
+import { usePageContext } from './usePageContext';
+
+const SNAKE_PLACEHOLDER = 'Playing Snake · Esc to quit';
 
 interface ConversationViewProps {
 	conversationId: string;
@@ -26,7 +28,16 @@ export default function ConversationView({
 }: ConversationViewProps): JSX.Element {
 	const variant = useVariant();
 	const isCompact = variant === 'panel';
-	const location = useAppLocation();
+	const isFullPage = variant === 'page';
+
+	const [isPlayingSnake, setIsPlayingSnake] = useState(false);
+	const [inputFocusRequest, setInputFocusRequest] = useState(0);
+	const handleSnakeGameChange = useCallback((isPlaying: boolean): void => {
+		setIsPlayingSnake(isPlaying);
+		if (!isPlaying) {
+			setInputFocusRequest((n) => n + 1);
+		}
+	}, []);
 
 	const conversation = useAIAssistantStore(
 		(s) => s.conversations[conversationId],
@@ -34,61 +45,41 @@ export default function ConversationView({
 	const isStreamingHere = useAIAssistantStore(
 		(s) => s.streams[conversationId]?.isStreaming ?? false,
 	);
-	const isLoadingThread = useAIAssistantStore((s) => s.isLoadingThread);
+	const isLoadingThread = useAIAssistantStore((s) =>
+		s.loadingThreadIds.includes(conversationId),
+	);
 	const pendingApprovalHere = useAIAssistantStore(
 		(s) => s.streams[conversationId]?.pendingApproval ?? null,
 	);
 	const pendingClarificationHere = useAIAssistantStore(
 		(s) => s.streams[conversationId]?.pendingClarification ?? null,
 	);
-	const sendMessage = useAIAssistantStore((s) => s.sendMessage);
+	const sendMessage = useSendMessage();
 	const cancelStream = useAIAssistantStore((s) => s.cancelStream);
 	const analyticsCtx = useAIAssistantAnalyticsContext(conversationId);
 
-	// Auto-derived contexts come from the route the user is currently looking
-	// at (dashboard detail, service metrics, an explorer, …). Skip when the
-	// user is on the standalone AI Assistant page — there's no "underlying"
-	// page context to attach. ChatInput renders these as chips and merges
-	// them with the user's `@`-mention picks before invoking onSend.
-	const allAutoContexts = useMemo(
-		() =>
-			variant === 'page'
-				? []
-				: getAutoContexts(location.pathname, location.search),
-		[variant, location.pathname, location.search],
+	const hasUnreadReply = useAIAssistantStore((s) =>
+		s.unreadReplyIds.includes(conversationId),
 	);
+	const markReplyRead = useAIAssistantStore((s) => s.markReplyRead);
+	// Layout effect: clears before paint, so the strip tab never flashes for an on-screen reply.
+	useLayoutEffect(() => {
+		if (hasUnreadReply) {
+			markReplyRead(conversationId);
+		}
+	}, [hasUnreadReply, conversationId, markReplyRead]);
 
-	// User-dismissed auto-context entries. Reset whenever the URL changes —
-	// dismissals are scoped to "this page", not the whole conversation.
-	const [dismissedAutoKeys, setDismissedAutoKeys] = useState<Set<string>>(
-		() => new Set(),
-	);
-	useEffect(() => {
-		setDismissedAutoKeys(new Set());
-	}, [location.pathname, location.search]);
-
-	const autoContexts = useMemo(
-		() =>
-			allAutoContexts.filter((ctx) => !dismissedAutoKeys.has(autoContextKey(ctx))),
-		[allAutoContexts, dismissedAutoKeys],
-	);
-
-	const handleDismissAutoContext = useCallback((key: string): void => {
-		setDismissedAutoKeys((prev) => {
-			const next = new Set(prev);
-			next.add(key);
-			return next;
-		});
-	}, []);
+	const { page, dismiss, buildContext } = usePageContext();
 
 	const handleSend = useCallback(
 		(
 			text: string,
 			attachments?: MessageAttachment[],
-			contexts?: MessageContext[],
+			mentions?: ManualReferenceDTO[],
 		) => {
-			const hasAuto = contexts?.some((c) => c.source === 'auto') ?? false;
-			const hasManual = contexts?.some((c) => c.source === 'mention') ?? false;
+			const context = buildContext(mentions);
+			const hasAuto = Boolean(context?.page);
+			const hasManual = Boolean(context?.mentions);
 			let contextType: 'manual' | 'auto' | 'both' | undefined;
 			if (hasAuto && hasManual) {
 				contextType = 'both';
@@ -104,43 +95,39 @@ export default function ConversationView({
 				contextType,
 				respondingToClarification: Boolean(pendingClarificationHere),
 			});
-			void sendMessage(text, attachments, contexts);
+			void sendMessage(text, { attachments, context });
 		},
-		[sendMessage, analyticsCtx, pendingClarificationHere],
+		[sendMessage, buildContext, analyticsCtx, pendingClarificationHere],
 	);
 
-	// Wall-clock timestamp of the current streaming start, used to compute
-	// `secondsSinceStart` on Cancel clicked. Cleared whenever streaming ends.
-	const streamStartedAtRef = useRef<number | null>(null);
-	useEffect(() => {
-		if (!isStreamingHere) {
-			streamStartedAtRef.current = null;
-			return;
-		}
-		if (streamStartedAtRef.current === null) {
-			streamStartedAtRef.current = Date.now();
-		}
-	}, [isStreamingHere]);
+	// When the current reply began, kept with the stream so a reopened view carries on from it.
+	const streamStartedAt = useAIAssistantStore((s) => {
+		const stream = s.streams[conversationId];
+		return stream?.isStreaming ? stream.startedAt : null;
+	});
 
 	const handleCancel = useCallback(() => {
-		const startedAt = streamStartedAtRef.current;
 		void logEvent(AIAssistantEvents.CancelClicked, {
 			threadId: analyticsCtx.threadId,
 			secondsSinceStart:
-				startedAt !== null ? Math.round((Date.now() - startedAt) / 1000) : null,
+				streamStartedAt !== null
+					? Math.round((Date.now() - streamStartedAt) / 1000)
+					: null,
 		});
 		cancelStream(conversationId);
-	}, [cancelStream, conversationId, analyticsCtx.threadId]);
+	}, [cancelStream, conversationId, analyticsCtx.threadId, streamStartedAt]);
 
 	const messages = conversation?.messages ?? [];
 	const showDisclaimer = messages.length > 0;
-	const inputDisabled =
+	const inputDisabled = isPlayingSnake || isLoadingThread;
+	const sendDisabled =
 		isStreamingHere ||
-		isLoadingThread ||
 		Boolean(pendingApprovalHere) ||
 		Boolean(pendingClarificationHere);
 	let inputDisabledTooltip: string | undefined;
-	if (isStreamingHere) {
+	if (isPlayingSnake) {
+		inputDisabledTooltip = SNAKE_PLACEHOLDER;
+	} else if (isStreamingHere) {
 		inputDisabledTooltip = 'Wait for the response to finish';
 	} else if (isLoadingThread) {
 		inputDisabledTooltip = 'Wait for the conversation to load';
@@ -150,8 +137,12 @@ export default function ConversationView({
 		inputDisabledTooltip = 'Answer the pending question first';
 	}
 
+	const conversationClass = cx(styles.conversation, {
+		[styles.fullPage]: isFullPage,
+	});
 	const inputWrapperClass = cx(styles.inputWrapper, {
 		[styles.compact]: isCompact,
+		[styles.fullPage]: isFullPage,
 	});
 	const disclaimerClass = cx(styles.disclaimer, {
 		[styles.compact]: isCompact,
@@ -165,16 +156,17 @@ export default function ConversationView({
 	const isHydrating = Boolean(conversation?.isHydrating);
 	if ((isLoadingThread || isHydrating) && messages.length === 0) {
 		return (
-			<div className={styles.conversation}>
+			<div className={conversationClass}>
 				<ConversationSkeleton />
 				<div className={inputWrapperClass}>
 					<ChatInput
 						key={conversationId}
+						conversationId={conversationId}
 						onSend={handleSend}
 						disabled
 						disabledTooltip="Wait for the conversation to load"
-						autoContexts={autoContexts}
-						onDismissAutoContext={handleDismissAutoContext}
+						page={page}
+						onDismissPage={dismiss}
 					/>
 				</div>
 			</div>
@@ -182,19 +174,14 @@ export default function ConversationView({
 	}
 
 	return (
-		<div className={styles.conversation}>
+		<div className={conversationClass} data-testid="ai-conversation-view">
 			<VirtualizedMessages
 				key={conversationId}
 				conversationId={conversationId}
 				messages={messages}
 				isStreaming={isStreamingHere}
-				onSendSuggestedPrompt={(text): void => {
-					handleSend(
-						text,
-						undefined,
-						autoContexts.length > 0 ? autoContexts : undefined,
-					);
-				}}
+				onSnakeGameChange={handleSnakeGameChange}
+				onSendSuggestedPrompt={handleSend}
 			/>
 			{showDisclaimer && (
 				<div className={disclaimerClass} role="note" aria-live="polite">
@@ -204,13 +191,19 @@ export default function ConversationView({
 			<div className={inputWrapperClass}>
 				<ChatInput
 					key={conversationId}
+					conversationId={conversationId}
 					onSend={handleSend}
 					onCancel={handleCancel}
 					disabled={inputDisabled}
+					sendDisabled={sendDisabled}
 					disabledTooltip={inputDisabledTooltip}
+					placeholder={isPlayingSnake ? SNAKE_PLACEHOLDER : undefined}
+					focusRequest={inputFocusRequest}
 					isStreaming={isStreamingHere}
-					autoContexts={autoContexts}
-					onDismissAutoContext={handleDismissAutoContext}
+					streamStartedAt={streamStartedAt}
+					showNozPeek={messages.length === 0 && !isStreamingHere}
+					page={page}
+					onDismissPage={dismiss}
 				/>
 			</div>
 		</div>

@@ -11,7 +11,6 @@ import GridCard from 'container/WidgetCard/Card';
 import { Card } from 'container/WidgetCard/styles';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import useUrlQuery from 'hooks/useUrlQuery';
-import { isEmpty } from 'lodash-es';
 import { getStartAndEndTimesInMilliseconds } from 'pages/MessagingQueues/MessagingQueuesUtils';
 import { UpdateTimeInterval } from 'store/actions';
 import { AppState } from 'store/reducers';
@@ -33,6 +32,7 @@ import {
 	celerySlowestTasksTableWidgetData,
 	celerySuccessStateWidgetData,
 	celerySuccessTasksTableWidgetData,
+	getClickedSeries,
 } from './CeleryTaskGraphUtils';
 import {
 	CeleryTaskState,
@@ -142,24 +142,19 @@ function CeleryTaskBar({
 		data?: {
 			[key: string]: string;
 		},
+		queryData?: { inFocusOrNot: boolean },
 	): void => {
+		const clickedSeries = getClickedSeries(data, queryData);
+		if (!clickedSeries) {
+			return;
+		}
 		const { start, end } = getStartAndEndTimesInMilliseconds(xValue);
 
-		// Extract entity and value from data
-		const [firstDataPoint] = Object.entries(data || {});
-		const [entity, value] = (firstDataPoint || ([] as unknown)) as [
-			string,
-			string,
-		];
-
-		if (!isEmpty(entity) || !isEmpty(value)) {
-			onClick?.({
-				entity,
-				value,
-				timeRange: [start, end],
-				widgetData,
-			});
-		}
+		onClick?.({
+			...clickedSeries,
+			timeRange: [start, end],
+			widgetData,
+		});
 	};
 
 	const { getCustomSeries } = useGetGraphCustomSeries({
@@ -186,7 +181,7 @@ function CeleryTaskBar({
 						headerMenuList={[...ViewMenuAction]}
 						onDragSelect={onDragSelect}
 						isQueryEnabled={queryEnabled}
-						onClickHandler={(xValue, yValue, mouseX, mouseY, data): void =>
+						onClickHandler={(xValue, yValue, mouseX, mouseY, data, queryData): void =>
 							onGraphClick(
 								celerySlowestTasksTableWidgetData,
 								xValue,
@@ -194,6 +189,7 @@ function CeleryTaskBar({
 								mouseX,
 								mouseY,
 								data,
+								queryData,
 							)
 						}
 						customSeries={getCustomSeries}
@@ -206,7 +202,7 @@ function CeleryTaskBar({
 						headerMenuList={[...ViewMenuAction]}
 						onDragSelect={onDragSelect}
 						isQueryEnabled={queryEnabled}
-						onClickHandler={(xValue, yValue, mouseX, mouseY, data): void =>
+						onClickHandler={(xValue, yValue, mouseX, mouseY, data, queryData): void =>
 							onGraphClick(
 								celeryFailedTasksTableWidgetData,
 								xValue,
@@ -214,6 +210,7 @@ function CeleryTaskBar({
 								mouseX,
 								mouseY,
 								data,
+								queryData,
 							)
 						}
 						customSeries={getCustomSeries}
@@ -225,7 +222,7 @@ function CeleryTaskBar({
 						headerMenuList={[...ViewMenuAction]}
 						onDragSelect={onDragSelect}
 						isQueryEnabled={queryEnabled}
-						onClickHandler={(xValue, yValue, mouseX, mouseY, data): void =>
+						onClickHandler={(xValue, yValue, mouseX, mouseY, data, queryData): void =>
 							onGraphClick(
 								celeryRetryTasksTableWidgetData,
 								xValue,
@@ -233,6 +230,7 @@ function CeleryTaskBar({
 								mouseX,
 								mouseY,
 								data,
+								queryData,
 							)
 						}
 						customSeries={getCustomSeries}
@@ -244,7 +242,7 @@ function CeleryTaskBar({
 						headerMenuList={[...ViewMenuAction]}
 						onDragSelect={onDragSelect}
 						isQueryEnabled={queryEnabled}
-						onClickHandler={(xValue, yValue, mouseX, mouseY, data): void =>
+						onClickHandler={(xValue, yValue, mouseX, mouseY, data, queryData): void =>
 							onGraphClick(
 								celerySuccessTasksTableWidgetData,
 								xValue,
@@ -252,6 +250,7 @@ function CeleryTaskBar({
 								mouseX,
 								mouseY,
 								data,
+								queryData,
 							)
 						}
 						customSeries={getCustomSeries}

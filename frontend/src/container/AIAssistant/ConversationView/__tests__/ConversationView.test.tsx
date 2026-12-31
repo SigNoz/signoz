@@ -1,141 +1,278 @@
-import { fireEvent, render } from '@testing-library/react';
-import { MessageContext } from 'api/ai-assistant/chat';
+import type {
+	ContextTargetRefDTO,
+	ManualReferenceDTO,
+	PageContextDTO,
+} from '@signozhq/noz-client';
+import { setAIBackendUrl } from 'api/AIAPIInstance';
+import {
+	clearAssistantRoot,
+	registerAssistantContext,
+	setAssistantRoot,
+} from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
+import type { SendMessageOptions } from 'container/AIAssistant/types';
 import { VariantContext } from 'container/AIAssistant/VariantContext';
-import { TestRouter } from 'tests/router';
+import { rest, server } from 'mocks-server/server';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
+import { serveDashboards } from '../../components/ChatInput/__tests__/__fixtures__/dashboardsList';
+import ConversationView from '../ConversationView';
+
+const NOZ_URL = 'http://noz.test';
 const CHIP_ID = 'recent-errors';
 const CHIP_TEXT = 'Show me recent errors';
 
-// Auto-derived page context that a normal (typed) send would attach. The chip
-// send must forward the exact same array.
-const mockAutoContexts: MessageContext[] = [
-	{
-		source: 'auto',
-		type: 'dashboard',
-		resourceId: 'dashboard-123',
-		resourceName: 'Checkout dashboard',
-	},
-];
+const DASHBOARD_ROOT: ContextTargetRefDTO = {
+	kind: 'dashboard',
+	resourceId: 'dashboard-123',
+	resourceName: 'Checkout dashboard',
+};
+const DASHBOARD_PAGE: PageContextDTO = {
+	surface: 'dashboard.detail',
+	root: DASHBOARD_ROOT,
+};
+const MENTION_NAME = 'Cart dashboard';
+const MENTION: ManualReferenceDTO = {
+	kind: 'dashboard',
+	resourceId: 'd1',
+	resourceName: MENTION_NAME,
+};
 
-jest.mock('api/common/logEvent', () => ({
+// DotGrid draws Snake on a canvas jsdom can't run; the stub starts and ends a game.
+jest.mock('components/DotGrid/DotGrid', () => ({
 	__esModule: true,
-	default: jest.fn(),
+	default: ({
+		onGameChange,
+	}: {
+		onGameChange?: (isPlaying: boolean) => void;
+	}): JSX.Element => (
+		<>
+			<button
+				type="button"
+				aria-label="Start Snake"
+				data-testid="start-snake"
+				onClick={(): void => onGameChange?.(true)}
+			/>
+			<button
+				type="button"
+				aria-label="End Snake"
+				data-testid="end-snake"
+				onClick={(): void => onGameChange?.(false)}
+			/>
+		</>
+	),
 }));
-
-jest.mock('container/AIAssistant/getAutoContexts', () => ({
-	getAutoContexts: jest.fn(() => mockAutoContexts),
-}));
-
-jest.mock('container/AIAssistant/hooks/useAIAssistantAnalyticsContext', () => ({
-	normalizePage: (page: string): string => page,
-	useAIAssistantAnalyticsContext: (): unknown => ({ threadId: 'thread-1' }),
-}));
-
-// ChatInput is heavy and irrelevant here — the chip path lives entirely in the
-// empty state. Provide a lightweight stub plus the `autoContextKey` named export
-// ConversationView imports for its dismissed-context filter.
-jest.mock('container/AIAssistant/components/ChatInput', () => ({
-	__esModule: true,
-	default: (): JSX.Element => <div data-testid="chat-input" />,
-	autoContextKey: (): string => '',
-}));
-
-jest.mock('container/AIAssistant/components/ConversationSkeleton', () => ({
-	__esModule: true,
-	default: (): JSX.Element => <div data-testid="skeleton" />,
-}));
-
-// VirtualizedMessages renders the real empty-state chips; stub only its
-// never-rendered-in-empty-state children and the virtual list.
-jest.mock('components/Noz/Noz', () => ({
-	__esModule: true,
-	default: (): JSX.Element => <div data-testid="noz" />,
-}));
-
-jest.mock('container/AIAssistant/components/MessageBubble', () => ({
-	__esModule: true,
-	default: (): null => null,
-}));
-
-jest.mock('container/AIAssistant/components/StreamingMessage', () => ({
-	__esModule: true,
-	default: (): null => null,
-}));
-
-jest.mock('react-virtuoso', () => ({
-	__esModule: true,
-	Virtuoso: (): null => null,
-}));
-
-jest.mock(
-	'container/AIAssistant/components/VirtualizedMessages/useEmptyStateChips',
-	() => ({
-		useEmptyStateChips: (): { chips: { id: string; text: string }[] } => ({
-			chips: [{ id: CHIP_ID, text: CHIP_TEXT }],
-		}),
-	}),
-);
-
-// eslint-disable-next-line import/first
-import ConversationView from '../ConversationView';
 
 const CONVERSATION_ID = 'conv-1';
+const EMPTY_CONVERSATIONS = {
+	[CONVERSATION_ID]: {
+		id: CONVERSATION_ID,
+		messages: [],
+		createdAt: 1,
+		updatedAt: 1,
+	},
+};
 
-function renderView(variant: 'panel' | 'page' | 'modal'): {
-	getByTestId: (id: string) => HTMLElement;
-} {
-	return render(
-		<TestRouter initialRoute="/dashboard/dashboard-123">
-			<VariantContext.Provider value={variant}>
-				<ConversationView conversationId={CONVERSATION_ID} />
-			</VariantContext.Provider>
-		</TestRouter>,
+beforeAll(() => setAIBackendUrl(NOZ_URL));
+afterAll(() => setAIBackendUrl(null));
+
+beforeEach(() => {
+	server.use(
+		rest.get(`${NOZ_URL}/api/v2/assistant/empty-state/chips`, (_req, res, ctx) =>
+			res(ctx.json({ chips: [{ id: CHIP_ID, text: CHIP_TEXT }] })),
+		),
+	);
+});
+
+function getComposer(): HTMLTextAreaElement {
+	return screen.getByTestId<HTMLTextAreaElement>('ai-chat-input-textarea');
+}
+
+function renderView(
+	variant: 'panel' | 'page' | 'modal',
+	initialRoute = '/dashboard/dashboard-123',
+): void {
+	render(
+		<VariantContext.Provider value={variant}>
+			<ConversationView conversationId={CONVERSATION_ID} />
+		</VariantContext.Provider>,
+		undefined,
+		{ initialRoute },
 	);
 }
 
-describe('ConversationView — empty-state chip context', () => {
-	let sendMessage: jest.Mock;
+describe('ConversationView — sent context', () => {
+	const storeSend = useAIAssistantStore.getState().sendMessage;
+	let sendMessage: jest.MockedFunction<
+		(text: string, options: SendMessageOptions) => Promise<void>
+	>;
+	let leaveDashboard: () => void;
 
 	beforeEach(() => {
-		jest.clearAllMocks();
 		sendMessage = jest.fn();
+		// As `useAssistantContext` does: the getter for Send, the live root for the pill.
+		leaveDashboard = registerAssistantContext('dashboard', () => ({
+			root: DASHBOARD_ROOT,
+		}));
+		setAssistantRoot('dashboard', DASHBOARD_ROOT);
 		useAIAssistantStore.setState({
-			conversations: {
-				[CONVERSATION_ID]: {
-					id: CONVERSATION_ID,
-					messages: [],
-					createdAt: 1,
-					updatedAt: 1,
-				},
-			},
+			conversations: EMPTY_CONVERSATIONS,
 			streams: {},
 			activeConversationId: CONVERSATION_ID,
-			isLoadingThread: false,
+			loadingThreadIds: [],
 			sendMessage,
-		} as unknown as Partial<ReturnType<typeof useAIAssistantStore.getState>>);
+		});
 	});
 
-	it('forwards the page auto-contexts when a chip is clicked (embedded variant)', () => {
-		const { getByTestId } = renderView('panel');
+	afterEach(() => {
+		leaveDashboard();
+		clearAssistantRoot('dashboard');
+		useAIAssistantStore.setState({ sendMessage: storeSend });
+	});
 
-		fireEvent.click(getByTestId(`empty-state-chip-${CHIP_ID}`));
+	it('sends the page with a chip, as a typed message would', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderView('panel');
 
-		// The chip send must carry the same auto-contexts a typed message would.
+		await user.click(await screen.findByTestId(`empty-state-chip-${CHIP_ID}`));
+
 		expect(sendMessage).toHaveBeenCalledTimes(1);
-		expect(sendMessage).toHaveBeenCalledWith(
-			CHIP_TEXT,
-			undefined,
-			mockAutoContexts,
+		expect(sendMessage.mock.calls[0][0]).toBe(CHIP_TEXT);
+		expect(sendMessage.mock.calls[0][1].context).toStrictEqual({
+			page: DASHBOARD_PAGE,
+		});
+	});
+
+	it('sends no page from the Noz page, which has no surface', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderView('page', '/ai-assistant/conv-1');
+
+		await user.click(await screen.findByTestId(`empty-state-chip-${CHIP_ID}`));
+
+		expect(sendMessage).toHaveBeenCalledTimes(1);
+		expect(sendMessage.mock.calls[0][1].context).toBeUndefined();
+	});
+
+	it('drops a dismissed page and keeps the mentions', async () => {
+		serveDashboards([MENTION_NAME]);
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderView('panel');
+
+		await user.click(screen.getByTestId('ai-page-pill-remove'));
+		await user.click(screen.getByTestId('ai-chat-input-add-context'));
+		await user.click(
+			await screen.findByTestId(
+				`ai-context-option-Dashboards-${MENTION.resourceId}`,
+			),
+		);
+		await user.type(getComposer(), 'Why is cart slow?{Enter}');
+
+		expect(sendMessage.mock.calls[0][1].context).toStrictEqual({
+			mentions: [MENTION],
+		});
+	});
+});
+
+describe('ConversationView — loading', () => {
+	beforeEach(() => {
+		useAIAssistantStore.setState({
+			conversations: EMPTY_CONVERSATIONS,
+			streams: {},
+			activeConversationId: CONVERSATION_ID,
+		});
+	});
+
+	it('shows the skeleton while its own chat loads', () => {
+		useAIAssistantStore.setState({ loadingThreadIds: [CONVERSATION_ID] });
+
+		renderView('panel');
+
+		expect(screen.getByTestId('ai-conversation-skeleton')).toBeInTheDocument();
+	});
+
+	it('skips the skeleton while only another chat loads', () => {
+		useAIAssistantStore.setState({ loadingThreadIds: ['another-thread'] });
+
+		renderView('panel');
+
+		expect(
+			screen.queryByTestId('ai-conversation-skeleton'),
+		).not.toBeInTheDocument();
+	});
+});
+
+describe('ConversationView — reply start time', () => {
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
+	it('carries on from when the reply began when the view is reopened mid-reply', () => {
+		jest.spyOn(Date, 'now').mockReturnValue(5000);
+		useAIAssistantStore.setState({
+			conversations: EMPTY_CONVERSATIONS,
+			streams: {
+				[CONVERSATION_ID]: {
+					isStreaming: true,
+					streamingContent: '',
+					streamingStatus: '',
+					streamingEvents: [],
+					streamingMessageId: null,
+					streamingActions: null,
+					pendingApproval: null,
+					pendingClarification: null,
+					startedAt: 1000,
+					isSummarizing: false,
+				},
+			},
+			activeConversationId: CONVERSATION_ID,
+			loadingThreadIds: [],
+		});
+
+		renderView('panel');
+
+		expect(screen.getByTestId('ai-input-edge-sweep-line')).toHaveStyle({
+			animationDelay: '-4000ms',
+		});
+	});
+});
+
+describe('ConversationView — Snake on the empty state', () => {
+	beforeEach(() => {
+		useAIAssistantStore.setState({
+			conversations: EMPTY_CONVERSATIONS,
+			streams: {},
+			activeConversationId: CONVERSATION_ID,
+			loadingThreadIds: [],
+		});
+	});
+
+	it('disables the input while Snake runs', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderView('page');
+
+		await user.click(screen.getByTestId('start-snake'));
+
+		expect(getComposer()).toBeDisabled();
+		expect(getComposer()).toHaveAttribute(
+			'placeholder',
+			'Playing Snake · Esc to quit',
 		);
 	});
 
-	it('sends undefined contexts on the standalone page (no page context to attach)', () => {
-		const { getByTestId } = renderView('page');
+	it('gives the input back, focused, once the game ends', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderView('page');
+		await user.click(screen.getByTestId('start-snake'));
 
-		fireEvent.click(getByTestId(`empty-state-chip-${CHIP_ID}`));
+		await user.click(screen.getByTestId('end-snake'));
 
-		expect(sendMessage).toHaveBeenCalledTimes(1);
-		expect(sendMessage).toHaveBeenCalledWith(CHIP_TEXT, undefined, undefined);
+		expect(getComposer()).toBeEnabled();
+		expect(getComposer()).toHaveAttribute('placeholder', 'Ask Noz…');
+		expect(getComposer()).toHaveFocus();
 	});
 });

@@ -1,15 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 import logEvent from 'api/common/logEvent';
-import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import { useListRulesV3 } from 'api/generated/services/rules';
 import type {
-	ListRulesV3200,
 	ListRulesV3Params,
-	RenderErrorResponseDTO,
 	RuletypesLabelPairDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import type { AxiosError } from 'axios';
-import { GeneratedAPIInstance } from 'api/generatedAPIInstance';
+import { useListQueryError } from 'components/ListFilter/useListQueryError';
 import { isUndefined } from 'lodash-es';
 
 import type { AlertRule } from './types';
@@ -35,18 +31,7 @@ export function useAlertRulesData(
 	const hasLoggedEvent = useRef(false);
 
 	const rulesResponse = useListRulesV3(params, {
-		query: {
-			keepPreviousData: true,
-			// The backend binds repeated `states=` keys; axios' default sends `states[]=`.
-			queryFn: ({ signal }) =>
-				GeneratedAPIInstance<ListRulesV3200>({
-					url: '/api/v3/rules',
-					method: 'GET',
-					params,
-					paramsSerializer: { indexes: null },
-					signal,
-				}),
-		},
+		query: { keepPreviousData: true },
 	});
 
 	const rules = useMemo(
@@ -68,16 +53,11 @@ export function useAlertRulesData(
 		}
 	}, [rulesResponse.data, total]);
 
-	const apiError = useMemo(
-		() =>
-			convertToApiError(
-				rulesResponse.error as AxiosError<RenderErrorResponseDTO> | null,
-			),
-		[rulesResponse.error],
+	const queryError = useListQueryError(
+		rulesResponse.error,
+		RULE_LIST_INVALID_ERROR_CODES,
 	);
-	const errorCode = apiError?.getErrorCode();
-	const isQueryError =
-		!!errorCode && RULE_LIST_INVALID_ERROR_CODES.includes(errorCode);
+	const isQueryError = queryError !== null;
 
 	return {
 		rules: isQueryError ? [] : rules,
@@ -86,7 +66,7 @@ export function useAlertRulesData(
 		reservedKeywords: rulesResponse.data?.data.reservedKeywords,
 		isFetching: rulesResponse.isFetching,
 		isError: rulesResponse.isError && !isQueryError,
-		queryError: isQueryError ? (apiError?.getErrorMessage() ?? null) : null,
+		queryError,
 		refetch: rulesResponse.refetch,
 	};
 }

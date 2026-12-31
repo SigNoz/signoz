@@ -1,0 +1,31 @@
+.loadingState {
+	padding: var(--padding-4) 0;
+}
+
+.body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-6);
+	padding-bottom: var(--padding-6);
+}
+
+.statusHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-4);
+	flex-wrap: wrap;
+}
+
+.statusMeta {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-3);
+	flex-wrap: wrap;
+}
+
+.headerButtons {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-3);
+}

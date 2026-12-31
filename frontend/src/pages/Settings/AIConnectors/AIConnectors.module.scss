@@ -1,0 +1,40 @@
+.container {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-10);
+	padding: var(--padding-8) var(--padding-2) var(--padding-6) var(--padding-4);
+	max-width: 880px;
+	margin: 0 auto;
+	width: 100%;
+}
+
+.skeletonStack {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-6);
+}
+
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-4);
+}
+
+.emptyCard {
+	padding: var(--padding-5);
+	border: 1px dashed var(--l2-border);
+	border-radius: var(--radius-2);
+	background: var(--l2-background);
+}
+
+.connectionList {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-4);
+}
+
+.catalogGrid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+	gap: var(--spacing-4);
+}

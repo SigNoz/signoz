@@ -13,6 +13,7 @@ import {
 	Querybuildertypesv5OrderDirectionDTO as OrderDirection,
 	Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5LogAggregationDTOSignal as LogSignal,
 	Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTOSignal as MetricSignal,
+	Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5TraceAggregationDTOSignal as TraceSignal,
 	Querybuildertypesv5RequestTypeDTO as RequestType,
 	type DashboardtypesComparisonThresholdDTO,
 	type DashboardtypesQueryDTO,
@@ -20,17 +21,19 @@ import {
 	type DashboardtypesThresholdWithLabelDTO,
 	type Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5LogAggregationDTO as LogBuilderQuery,
 	type Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTO as MetricBuilderQuery,
+	type Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5TraceAggregationDTO as TraceBuilderQuery,
 } from 'api/generated/services/sigNoz.schemas';
 
 import {
 	CHART_THRESHOLD_VALUE,
+	BUCKET_FIELDS,
 	NUMBER_THRESHOLD_VALUE,
 	QUERY_NAME,
 	TABLE_THRESHOLD_VALUE,
 	TABLE_VALUE_COLUMN,
 	THRESHOLD_COLOR,
 } from './constants';
-import type { TextSample } from './types';
+import type { BucketSource, TextSample } from './types';
 
 export const labelThresholds = (
 	on: boolean,
@@ -41,11 +44,12 @@ export const labelThresholds = (
 
 export const comparisonThresholds = (
 	on: boolean,
+	value = NUMBER_THRESHOLD_VALUE,
 ): DashboardtypesComparisonThresholdDTO[] =>
 	on
 		? [
 				{
-					value: NUMBER_THRESHOLD_VALUE,
+					value,
 					operator: ComparisonOperator.above,
 					color: THRESHOLD_COLOR,
 					format: ThresholdFormat.background,
@@ -89,8 +93,11 @@ export const TEXT_BODIES: Record<TextSample, string> = {
 interface MetricQueryOptions {
 	grouped: boolean;
 	heatmap?: boolean;
+	/** A histogram metric, whose `le` bounds are the bucket axis: no bucket options. */
+	histogram?: boolean;
 	name?: string;
 	metricName?: string;
+	spaceAggregation?: SpaceAggregation;
 }
 
 export const metricQuery = (
@@ -98,8 +105,10 @@ export const metricQuery = (
 	{
 		grouped,
 		heatmap,
+		histogram,
 		name = QUERY_NAME,
 		metricName = 'signoz_latency',
+		spaceAggregation = SpaceAggregation.p99,
 	}: MetricQueryOptions,
 ): DashboardtypesQueryDTO => {
 	const spec: MetricBuilderQuery = {
@@ -107,9 +116,10 @@ export const metricQuery = (
 		signal: MetricSignal.metrics,
 		aggregations: [
 			{
-				metricName: heatmap ? `${metricName}_bucket` : metricName,
-				spaceAggregation: heatmap ? undefined : SpaceAggregation.p99,
-				timeAggregation: heatmap ? TimeAggregation.increase : TimeAggregation.avg,
+				metricName: heatmap || histogram ? `${metricName}_bucket` : metricName,
+				spaceAggregation: heatmap || histogram ? undefined : spaceAggregation,
+				timeAggregation:
+					heatmap || histogram ? TimeAggregation.increase : TimeAggregation.avg,
 			},
 		],
 		groupBy: grouped ? [{ name: 'service.name' }] : undefined,
@@ -146,3 +156,53 @@ export const logQuery = (): DashboardtypesQueryDTO => {
 		},
 	};
 };
+
+/** `no field` is a traces query whose field was cleared: it saves with no aggregation. */
+export const eventBucketQuery = (
+	source: Exclude<BucketSource, 'metrics'>,
+	requestType: typeof RequestType.heatmap | typeof RequestType.distribution,
+): DashboardtypesQueryDTO => {
+	const groupBy = [{ name: 'service.name' }];
+	const legend = '{{service.name}}';
+	const bucketOptions = {
+		kind: LinearBuckets.linear,
+		spec: { maxValue: 1000, numBuckets: 10 },
+	};
+	const spec: LogBuilderQuery | TraceBuilderQuery =
+		source === 'logs'
+			? {
+					name: QUERY_NAME,
+					signal: LogSignal.logs,
+					aggregations: [{ expression: BUCKET_FIELDS.logs }],
+					groupBy,
+					legend,
+					bucketOptions,
+				}
+			: {
+					name: QUERY_NAME,
+					signal: TraceSignal.traces,
+					aggregations:
+						source === 'traces' ? [{ expression: BUCKET_FIELDS.traces }] : [],
+					groupBy,
+					legend,
+					bucketOptions,
+				};
+
+	return {
+		kind: requestType,
+		spec: {
+			name: QUERY_NAME,
+			plugin: { kind: BuilderQueryKind['signoz/BuilderQuery'], spec },
+		},
+	};
+};
+
+/** A heatmap or distribution query over the chosen source. */
+export const bucketQuery = (
+	source: BucketSource,
+	requestType: typeof RequestType.heatmap | typeof RequestType.distribution,
+	metricOptions: MetricQueryOptions,
+): DashboardtypesQueryDTO =>
+	source === 'metrics'
+		? metricQuery(requestType, metricOptions)
+		: eventBucketQuery(source, requestType);

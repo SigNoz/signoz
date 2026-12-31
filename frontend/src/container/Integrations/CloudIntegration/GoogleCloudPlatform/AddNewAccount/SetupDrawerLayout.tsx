@@ -1,10 +1,17 @@
 import { ReactNode, useState } from 'react';
-import { DrawerWrapper } from '@signozhq/ui/drawer';
+import {
+	Drawer,
+	DrawerCloseDetailsType,
+	DrawerCloseReasonType,
+} from '@signozhq/ui/drawer';
 
 import styles from './SetupDrawerLayout.module.scss';
 
 interface SetupDrawerLayoutProps {
-	onClose: () => void;
+	onClose: (
+		reason: DrawerCloseReasonType,
+		details: DrawerCloseDetailsType,
+	) => void;
 	/** Receives the footer slot element that SetupDrawerFooter portals into. */
 	children: (footerSlot: HTMLDivElement | null) => ReactNode;
 }
@@ -17,23 +24,18 @@ function SetupDrawerLayout({
 	const [footerSlot, setFooterSlot] = useState<HTMLDivElement | null>(null);
 
 	return (
-		<DrawerWrapper
-			open={true}
-			className={styles.setupDrawer}
-			onOpenChange={(open): void => {
-				if (!open) {
-					onClose();
-				}
-			}}
-			direction="right"
-			showCloseButton
+		<Drawer
+			type="task"
+			stack="overlay"
+			open
+			onClose={onClose}
 			title="Connect Google Cloud Platform"
 			width="extra-wide"
-			footer={<div ref={setFooterSlot} className={styles.footerSlot} />}
+			footerSuffix={<div ref={setFooterSlot} className={styles.footerSlot} />}
 			testId="gcp-setup-drawer"
 		>
-			{children(footerSlot)}
-		</DrawerWrapper>
+			<div className={styles.body}>{children(footerSlot)}</div>
+		</Drawer>
 	);
 }
 

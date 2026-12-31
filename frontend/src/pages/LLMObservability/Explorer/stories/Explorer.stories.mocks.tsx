@@ -16,6 +16,13 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	savedViewLinkControl,
+	savedViewLinkHandler,
+	savedViewLinkRoute,
+} from '@/storybook/msw/__story_mockdata__/savedViewLink';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import { fieldValuesResponse } from '@/storybook/msw/__story_mockdata__/fields';
 import {
 	queryRangeV5RawResponse,
@@ -28,7 +35,6 @@ import {
 // same endpoints for the same shapes and answers from the traces builders.
 import {
 	exportDashboardsResponse,
-	traceAttributeValuesResponse,
 	traceFieldKeysResponse,
 	traceFieldValues,
 	traceQuickFiltersResponse,
@@ -63,6 +69,7 @@ const rawSpecOf = (body: QueryRangeRequestV5): RawQuerySpec => {
 
 export const llmExplorerMocks = defineStoryMocks({
 	controls: {
+		savedViewLink: savedViewLinkControl,
 		view: choiceControl<ExplorerViews>('Explorer view', {
 			group: VIEW,
 			description:
@@ -97,6 +104,10 @@ export const llmExplorerMocks = defineStoryMocks({
 		}),
 	},
 	handlers: (values, response) => [
+		savedViewLinkHandler(
+			values.savedViewLink,
+			SavedviewtypesSourceDTO.ai_observability,
+		),
 		rest.get(
 			'http://localhost/api/v2/quick_filters/:source',
 			response.json(() => traceQuickFiltersResponse(values.quickFilters)),
@@ -127,13 +138,6 @@ export const llmExplorerMocks = defineStoryMocks({
 			'http://localhost/api/v1/ai_observability/fields/values',
 			response.json((req) =>
 				fieldValuesResponse(traceFieldValues(req.url.searchParams.get('name'))),
-			),
-		),
-
-		rest.get(
-			'http://localhost/api/v3/autocomplete/attribute_values',
-			response.json((req) =>
-				traceAttributeValuesResponse(req.url.searchParams.get('attributeKey')),
 			),
 		),
 
@@ -204,5 +208,9 @@ export const llmExplorerMocks = defineStoryMocks({
 			}),
 		),
 	],
-	config: (values) => ({ route: explorerRoute(values.view) }),
+	config: (values) => ({
+		route: savedViewLinkRoute(explorerRoute(values.view), values.savedViewLink),
+	}),
 });
+
+export type LLMExplorerArgs = PageStoryArgs<typeof llmExplorerMocks>;

@@ -10,6 +10,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes/telemetrytypestest"
 	"github.com/SigNoz/signoz/pkg/valuer"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -641,6 +642,60 @@ func TestResourceFilterStatementBuilder_Variables(t *testing.T) {
 					require.Equal(t, c.expected.Query, stmt.Query)
 					require.Equal(t, c.expected.Args, stmt.Args)
 				}
+			}
+		})
+	}
+}
+
+func TestGetKeySelectors_SetsSourceAndTimeBounds(t *testing.T) {
+	testCases := []struct {
+		name           string
+		start          uint64
+		end            uint64
+		wantStartMilli int64
+		wantEndMilli   int64
+	}{
+		{
+			name:           "WholeMilliseconds_Unchanged",
+			start:          1720000000000000000,
+			end:            1720086400000000000,
+			wantStartMilli: 1720000000000,
+			wantEndMilli:   1720086400000,
+		},
+		{
+			name:           "SubMillisecondBounds_StartFloored_EndRoundedUp",
+			start:          1720000000000500000,
+			end:            1720086400000250000,
+			wantStartMilli: 1720000000000,
+			wantEndMilli:   1720086400001,
+		},
+	}
+
+	builder := New[qbtypes.LogAggregation](
+		instrumentationtest.New().ToProviderSettings(),
+		"signoz_audit",
+		"distributed_logs_resource",
+		telemetrytypes.SignalLogs,
+		telemetrytypes.SourceAudit,
+		nil,
+		nil,
+		flaggertest.New(t),
+	)
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			query := qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+				Signal: telemetrytypes.SignalLogs,
+				Source: telemetrytypes.SourceAudit,
+				Filter: &qbtypes.Filter{Expression: "signoz.resource.kind = 'dashboard'"},
+			}
+
+			selectors := builder.getKeySelectors(query, testCase.start, testCase.end)
+			require.NotEmpty(t, selectors)
+			for _, selector := range selectors {
+				assert.Equal(t, telemetrytypes.SourceAudit, selector.Source)
+				assert.Equal(t, testCase.wantStartMilli, selector.StartUnixMilli)
+				assert.Equal(t, testCase.wantEndMilli, selector.EndUnixMilli)
 			}
 		})
 	}

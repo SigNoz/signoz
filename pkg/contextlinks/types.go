@@ -14,6 +14,7 @@ type FilterExpression struct {
 // link; the frontend fills in the rest of the query shape with defaults.
 type LinkQuery struct {
 	DataSource       string            `json:"dataSource"`
+	Source           string            `json:"source,omitempty"`
 	BuilderQueryType string            `json:"builderQueryType,omitempty"`
 	Filter           *FilterExpression `json:"filter,omitempty"`
 }

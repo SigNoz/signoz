@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import cx from 'classnames';
 import { useAppNavigate } from 'lib/router/useAppNavigate';
-import { Pagination, Skeleton } from 'antd';
+import { Pagination } from '@signozhq/ui/pagination';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import { useListRoles } from 'api/generated/services/role';
 import { AuthtypesGettableRoleDTO } from 'api/generated/services/sigNoz.schemas';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
@@ -136,19 +137,10 @@ function RolesListContent({ searchQuery }: RolesListContentProps): JSX.Element {
 		[isRolesEnabled, navigate],
 	);
 
-	const showPaginationItem = (total: number, range: number[]): JSX.Element => (
-		<>
-			<span className="numbers">
-				{range[0]} &#8212; {range[1]}
-			</span>
-			<span className="total"> of {total}</span>
-		</>
-	);
-
 	if (isLoading) {
 		return (
-			<div className={styles.rolesListingTable}>
-				<Skeleton active paragraph={{ rows: 5 }} />
+			<div className={styles.rolesListingTable} data-testid="roles-list-loading">
+				<Skeleton active paragraph={{ rows: 8 }} />
 			</div>
 		);
 	}
@@ -254,16 +246,17 @@ function RolesListContent({ searchQuery }: RolesListContentProps): JSX.Element {
 				</div>
 			</div>
 
-			<Pagination
-				current={currentPage}
-				pageSize={PAGE_SIZE}
-				total={totalRoleCount}
-				showTotal={showPaginationItem}
-				showSizeChanger={false}
-				hideOnSinglePage
-				onChange={(page): void => setCurrentPage(page)}
-				className={styles.pagination}
-			/>
+			{totalRoleCount > PAGE_SIZE && (
+				<div className={styles.pagination}>
+					<Pagination
+						testId="roles-pagination"
+						current={currentPage}
+						pageSize={PAGE_SIZE}
+						total={totalRoleCount}
+						onPageChange={setCurrentPage}
+					/>
+				</div>
+			)}
 		</div>
 	);
 }
@@ -271,8 +264,8 @@ function RolesListContent({ searchQuery }: RolesListContentProps): JSX.Element {
 export default withAuthZContent<RolesListContentProps>(RolesListContent, {
 	checks: [RoleListPermission],
 	fallbackOnLoading: (
-		<div className={styles.rolesListingTable}>
-			<Skeleton active paragraph={{ rows: 5 }} />
+		<div className={styles.rolesListingTable} data-testid="roles-list-loading">
+			<Skeleton active paragraph={{ rows: 8 }} />
 		</div>
 	),
 });

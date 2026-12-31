@@ -14,6 +14,7 @@ import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { usePageActions } from 'container/AIAssistant/pageActions/usePageActions';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import QuickFiltersLayout from 'components/QuickFilters/QuickFiltersLayout/QuickFiltersLayout';
+import { useExplorerAssistantContext } from 'container/AIAssistant/pageContext/hooks/useExplorerAssistantContext';
 import RightToolbarActions from 'container/QueryBuilder/components/ToolbarActions/RightToolbarActions';
 import DateTimeSelector from 'container/TopNav/DateTimeSelectionV2';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
@@ -108,6 +109,9 @@ function Explorer(): JSX.Element {
 	const [showOneChartPerQuery, toggleShowOneChartPerQuery] = useState(
 		isOneChartPerQueryEnabled,
 	);
+	useExplorerAssistantContext(SavedviewtypesSourceDTO.metrics, {
+		sendQuery: !showOneChartPerQuery,
+	});
 	const [disableOneChartPerQuery, toggleDisableOneChartPerQuery] =
 		useState(false);
 	const [yAxisUnit, setYAxisUnit] = useState<string | undefined>();
@@ -340,7 +344,6 @@ function Explorer(): JSX.Element {
 						config={{ initialDataSource: DataSource.METRICS, queryVariant: 'static' }}
 						panelType={PANEL_TYPES.TIME_SERIES}
 						showFunctions={false}
-						version="v3"
 					/>
 					<div className="explore-content">
 						<TimeSeries

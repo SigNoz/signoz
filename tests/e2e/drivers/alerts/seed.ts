@@ -76,17 +76,16 @@ export function alertSeeder(page: Page): AlertSeeder {
 	const seeder: AlertSeeder = {
 		channel: async (name) => {
 			// `to` is never delivered; the channel only has to exist for rule
-			// validation, which references channels by name.
-			const id = await api.create('/api/v1/channels', {
-				name,
-				email_configs: [
-					{ send_resolved: true, to: 'e2e@signoz.test', html: '', headers: {} },
-				],
+			// validation, which references channels by display name.
+			const id = await api.create('/api/v2/notification_channels', {
+				generateName: true,
+				displayName: name,
+				config: { kind: 'email', spec: { to: 'e2e@signoz.test' } },
 			});
 			return { id, name };
 		},
 
-		deleteChannel: (id) => api.tryDel(`/api/v1/channels/${id}`),
+		deleteChannel: (id) => api.tryDel(`/api/v2/notification_channels/${id}`),
 
 		threshold: (seed) =>
 			api.create('/api/v2/rules', buildThresholdRulePayload(seed)),

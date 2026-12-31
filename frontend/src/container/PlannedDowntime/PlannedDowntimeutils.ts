@@ -55,40 +55,33 @@ export const formatDateTime = (
 	return dt.format(DATE_TIME_FORMATS.MONTH_DATETIME);
 };
 
+/**
+ * With `shouldKeepUnknownIds`, an id the options lack stays selected under its own
+ * id, so a form opened without the rule list saves the rules it was given. A
+ * loaded list lacking an id means the rule is gone, so it is dropped.
+ */
 export const getAlertOptionsFromIds = (
 	alertIds: string[],
 	alertOptions: DowntimeAlertOption[],
-): DowntimeAlertOption[] =>
-	alertOptions.filter(
+	shouldKeepUnknownIds = false,
+): DowntimeAlertOption[] => {
+	const known = alertOptions.filter(
 		(alert) =>
 			alert !== undefined &&
 			alert.value &&
 			alertIds?.includes(alert.value as string),
 	);
-
-export const recurrenceInfo = (
-	schedule?: AlertmanagertypesScheduleDTO | null,
-): string => {
-	if (!schedule) {
-		return 'No';
-	}
-	const { startTime, endTime, timezone, recurrence } = schedule;
-	if (!recurrence) {
-		return 'No';
+	if (!shouldKeepUnknownIds) {
+		return known;
 	}
 
-	const { duration, repeatOn, repeatType } = recurrence;
-
-	const formattedStartTime = startTime
-		? formatDateTime(startTime, timezone)
-		: '';
-	const formattedEndTime = endTime
-		? `to ${formatDateTime(endTime, timezone)}`
-		: '';
-	const weeklyRepeatString = repeatOn ? `on ${repeatOn.join(', ')}` : '';
-	const durationString = duration ? `- Duration: ${duration}` : '';
-
-	return `Repeats - ${repeatType} ${weeklyRepeatString} from ${formattedStartTime} ${formattedEndTime} ${durationString}`;
+	const knownIds = new Set(known.map((alert) => alert.value));
+	return [
+		...known,
+		...alertIds
+			.filter((id) => !knownIds.has(id))
+			.map((id) => ({ label: id, value: id })),
+	];
 };
 
 export const defaultInitialValues: Partial<AlertmanagertypesPlannedMaintenanceDTO> =
@@ -133,7 +126,7 @@ export const deleteDowntimeHandler = ({
 		console.error('Unable to delete, please provide correct deleteId');
 		notifications.error({ message: 'Something went wrong' });
 	} else {
-		deleteDowntimeScheduleAsync(
+		void deleteDowntimeScheduleAsync(
 			{ pathParams: { id: String(deleteId) } },
 			{
 				onSuccess: () => {

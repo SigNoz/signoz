@@ -128,6 +128,47 @@ describe('useVariableSelection — setSelection', () => {
 		expect(svcCycleId()).toBe(before + 1);
 	});
 
+	it('drops an auto-fill when the selection moves before it flushes', async () => {
+		const { result } = renderHook(() => useVariableSelection(dashboard));
+		act(() => {
+			result.current.setSelection('env', { value: ['a'], allSelected: false });
+		});
+
+		act(() => {
+			result.current.autoSelect('env', { value: ['a', 'b'], allSelected: false });
+		});
+		act(() => {
+			result.current.setSelection('env', { value: ['c'], allSelected: false });
+		});
+		await act(async () => {
+			await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+		});
+
+		expect(useDashboardStore.getState().variableValues.d1?.env).toStrictEqual({
+			value: ['c'],
+			allSelected: false,
+		});
+	});
+
+	it('drops an auto-fill when the seed commits a first value before it flushes', async () => {
+		const { result } = renderHook(() => useVariableSelection(dashboard));
+
+		act(() => {
+			result.current.autoSelect('env', { value: ['a'], allSelected: false });
+		});
+		act(() => {
+			result.current.setSelection('env', { value: ['x'], allSelected: false });
+		});
+		await act(async () => {
+			await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+		});
+
+		expect(useDashboardStore.getState().variableValues.d1?.env).toStrictEqual({
+			value: ['x'],
+			allSelected: false,
+		});
+	});
+
 	it('still cascades a genuine change', () => {
 		const { result } = renderHook(() => useVariableSelection(dashboard));
 

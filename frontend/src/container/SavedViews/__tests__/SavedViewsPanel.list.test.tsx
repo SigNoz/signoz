@@ -1,11 +1,13 @@
-import { toast } from '@signozhq/ui/sonner';
+import { toast } from '@signozhq/ui/toast';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
+import { hasSerializedQuery } from 'lib/compositeQuery/serializer';
 import ROUTES from 'constants/routes';
 import {
 	fireEvent,
 	screen,
+	NO_DELAY_USER_EVENT,
 	userEvent,
 	waitFor,
 	within,
@@ -24,9 +26,9 @@ import {
 	withGlobalTime,
 } from './savedViewsTestUtils';
 
-jest.mock('@signozhq/ui/sonner', () => ({
-	...jest.requireActual('@signozhq/ui/sonner'),
-	toast: { success: jest.fn(), error: jest.fn() },
+jest.mock('@signozhq/ui/toast', () => ({
+	...jest.requireActual('@signozhq/ui/toast'),
+	toast: { success: jest.fn(), danger: jest.fn() },
 }));
 
 const PATH = ROUTES.TRACES_EXPLORER;
@@ -91,18 +93,25 @@ describe('SavedViewsPanel list', () => {
 		expect(screen.queryByTestId('saved-views-created-by-others')).toBeNull();
 	});
 
-	it('opens a view from its row', async () => {
+	it('opens a view from its row with its query and tab at once', async () => {
 		mockSavedViewsApi([mine, alsoMine]);
 		const { history } = renderPanel();
 
 		await screen.findByTestId('saved-views-list');
 		await waitFor(() => expectUsable(rowName('Slow spans')));
-		await userEvent.click(rowName('Slow spans'));
+		await userEvent.setup(NO_DELAY_USER_EVENT).click(rowName('Slow spans'));
 
 		await waitFor(() =>
 			expect(urlParam(history, QueryParams.viewKey)).toBe(
 				JSON.stringify(alsoMine.id),
 			),
+		);
+		// A url without them shows the list tab with the previous query.
+		expect(hasSerializedQuery(new URLSearchParams(history.location.search))).toBe(
+			true,
+		);
+		expect(urlParam(history, QueryParams.panelTypes)).toBe(
+			JSON.stringify(alsoMine.spec.panelType),
 		);
 	});
 
@@ -129,10 +138,8 @@ describe('SavedViewsPanel list', () => {
 		expect(url.searchParams.get(QueryParams.viewKey)).toBe(
 			JSON.stringify(alsoMine.id),
 		);
-		expect(url.searchParams.get(QueryParams.panelTypes)).toBe(
-			JSON.stringify(alsoMine.spec.panelType),
-		);
-		expect(url.searchParams.has(QueryParams.compositeQuery)).toBe(true);
+		expect(url.searchParams.has(QueryParams.panelTypes)).toBe(false);
+		expect(hasSerializedQuery(url.searchParams)).toBe(false);
 		expect(url.searchParams.get(QueryParams.relativeTime)).toBe('1h');
 	});
 
@@ -196,7 +203,10 @@ describe('SavedViewsPanel list', () => {
 			renderPanel();
 			await screen.findByTestId('saved-views-list');
 
-			await userEvent.type(screen.getByTestId('saved-views-search'), 'ERRORS');
+			await userEvent.type(
+				screen.getByTestId('saved-views-search-field'),
+				'ERRORS',
+			);
 
 			expect(rowNames('saved-views-created-by-me')).toStrictEqual(['Errors']);
 			expect(rowNames('saved-views-created-by-others')).toStrictEqual([
@@ -208,7 +218,7 @@ describe('SavedViewsPanel list', () => {
 			mockSavedViewsApi([mine]);
 			renderPanel();
 			await screen.findByTestId('saved-views-list');
-			const search = screen.getByTestId('saved-views-search');
+			const search = screen.getByTestId('saved-views-search-field');
 
 			await userEvent.type(search, 'nothing like this');
 			expect(
@@ -297,7 +307,10 @@ describe('SavedViewsPanel list', () => {
 		const create = await screen.findByTestId('saved-views-list-create');
 		await waitFor(() => expectUsable(create));
 		await userEvent.click(create);
-		await userEvent.type(screen.getByTestId('save-view-name'), 'First view');
+		await userEvent.type(
+			screen.getByTestId('save-view-name-field'),
+			'First view',
+		);
 		await userEvent.click(screen.getByTestId('save-view-submit'));
 
 		await waitFor(() => expect(requests.created).toHaveLength(1));

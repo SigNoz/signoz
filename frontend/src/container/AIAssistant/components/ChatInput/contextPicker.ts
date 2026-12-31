@@ -1,4 +1,10 @@
-import { Bell, LayoutDashboard, ShieldCheck } from '@signozhq/icons';
+import { Bell, LayoutDashboard, Package } from '@signozhq/icons';
+import {
+	KnownContextTargetKindDTO,
+	type ManualReferenceDTO,
+} from '@signozhq/noz-client';
+
+import type { SelectedContextItem } from './types';
 
 /** Ordered category tabs shown in the @-mention context picker. */
 export const CONTEXT_CATEGORIES = ['Dashboards', 'Alerts', 'Services'] as const;
@@ -12,8 +18,58 @@ export type ContextCategory = (typeof CONTEXT_CATEGORIES)[number];
 export const CONTEXT_CATEGORY_ICONS = {
 	Dashboards: LayoutDashboard,
 	Alerts: Bell,
-	Services: ShieldCheck,
+	Services: Package,
 } satisfies Record<ContextCategory, unknown>;
+
+/** What one item of each category is called, e.g. on its context pill. */
+export const CONTEXT_CATEGORY_SINGULAR: Record<ContextCategory, string> = {
+	Dashboards: 'Dashboard',
+	Alerts: 'Alert',
+	Services: 'Service',
+};
+
+/** The most mentions one message may carry; the backend rejects more. */
+export const MAX_MENTIONS = 8;
+
+/** The mention kind each category sends. */
+export const CONTEXT_CATEGORY_KINDS: Record<
+	ContextCategory,
+	KnownContextTargetKindDTO
+> = {
+	Dashboards: KnownContextTargetKindDTO.dashboard,
+	Alerts: KnownContextTargetKindDTO.alert,
+	Services: KnownContextTargetKindDTO.service,
+};
+
+// A Map, not an object: a kind like `constructor` must not resolve to Object.prototype.
+const MENTION_KIND_CATEGORIES = new Map<string, ContextCategory>(
+	CONTEXT_CATEGORIES.map((category) => [
+		CONTEXT_CATEGORY_KINDS[category],
+		category,
+	]),
+);
+
+export function toMention(item: SelectedContextItem): ManualReferenceDTO {
+	return {
+		kind: CONTEXT_CATEGORY_KINDS[item.category],
+		resourceId: item.entityId,
+		resourceName: item.value,
+	};
+}
+
+/** How a sent mention is shown; the server may name a kind this client predates. */
+export function getMentionPill({ kind }: ManualReferenceDTO): {
+	icon: typeof Package;
+	category: string;
+} {
+	const category = MENTION_KIND_CATEGORIES.get(kind);
+	return category
+		? {
+				icon: CONTEXT_CATEGORY_ICONS[category],
+				category: CONTEXT_CATEGORY_SINGULAR[category],
+			}
+		: { icon: Package, category: kind };
+}
 
 /**
  * Resolved copy + composer prefill for one render of the context picker's empty

@@ -22,6 +22,7 @@ export interface FooterRenderProps {
 
 export interface UseInviteMembersOptions {
 	initialRowCount?: number;
+	minRows?: number;
 	onSuccess?: (results: InviteResult[], rows: InviteMemberRow[]) => void;
 	onPartialSuccess?: (results: InviteResult[], rows: InviteMemberRow[]) => void;
 	onAllFailed?: (results: InviteResult[], rows: InviteMemberRow[]) => void;
@@ -34,6 +35,7 @@ export interface UseInviteMembersReturn {
 	hasInvalidRoles: boolean;
 	isSubmitting: boolean;
 	inviteResults: InviteResult[] | null;
+	allInvitedEmails: string[];
 
 	addRow: () => void;
 	removeRow: (id: string) => void;

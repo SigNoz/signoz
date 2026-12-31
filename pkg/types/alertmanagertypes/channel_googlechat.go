@@ -1,6 +1,8 @@
 package alertmanagertypes
 
 import (
+	"context"
+
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/prometheus/alertmanager/config"
@@ -33,6 +35,10 @@ func (c ChannelGoogleChatConfig) Validate() error {
 	}
 
 	return nil
+}
+
+func (c ChannelGoogleChatConfig) ErrIfEgressInvalid(ctx context.Context, check func(context.Context, string) error) error {
+	return check(ctx, c.WebhookURL)
 }
 
 func (c ChannelGoogleChatConfig) toUndefaultedReceiver(displayName string) (*Receiver, error) {

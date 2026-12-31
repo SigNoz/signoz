@@ -1,6 +1,7 @@
 package alertmanagertypes
 
 import (
+	"context"
 	"encoding/json"
 	"reflect"
 
@@ -66,6 +67,15 @@ func (c ChannelConfig) Validate() error {
 	}
 
 	return spec.Validate()
+}
+
+func (c ChannelConfig) ErrIfEgressInvalid(ctx context.Context, check func(context.Context, string) error) error {
+	spec, err := c.toChannelSpec()
+	if err != nil {
+		return err
+	}
+
+	return spec.ErrIfEgressInvalid(ctx, check)
 }
 
 // ChannelConfigVariant names one branch of the union. Each instantiation becomes

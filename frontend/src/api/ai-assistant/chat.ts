@@ -2,16 +2,16 @@
  * AI Assistant API client.
  *
  * Flow:
- *   1. POST /api/v1/assistant/threads                                           → { threadId }
- *   2. POST /api/v1/assistant/threads/{threadId}/messages                       → { executionId }
- *   3. GET  /api/v1/assistant/executions/{executionId}/events                    → SSE stream (closes on 'done')
+ *   1. POST /api/v2/assistant/threads                                           → { threadId }
+ *   2. POST /api/v2/assistant/threads/{threadId}/messages                       → { executionId }
+ *   3. GET  /api/v2/assistant/executions/{executionId}/events                    → SSE stream (closes on 'done')
  *
  * For subsequent messages in the same thread, repeat steps 2–3.
  * Approval/clarification events pause the stream; use approveExecution/clarifyExecution
  * to resume, which each return a new executionId to open a fresh SSE stream.
  *
  * Types in this file re-use the OpenAPI-generated DTOs in
- * `src/api/ai-assistant/sigNozAIAssistantAPI.schemas.ts`.
+ * `@signozhq/noz-client`.
  * Local types are defined only when the UI needs a different shape — for
  * example, the SSE event union adds a literal `type` discriminator that the
  * generated event DTOs leave loose.
@@ -23,44 +23,32 @@
  * path gets its own small auth wrapper.
  */
 
-import axios from 'axios';
+import { isAxiosError } from 'axios';
 import getLocalStorageApi from 'api/browser/localstorage/get';
 import { Logout } from 'api/utils';
 import rotateSession from 'api/v2/sessions/rotate/post';
 import afterLogin from 'AppRoutes/utils';
 import type {
 	ActionResultResponseDTO,
-	ApprovalEventDTO,
 	ApproveResponseDTO,
 	CancelResponseDTO,
-	ClarificationEventDTO,
 	ClarifyResponseDTO,
-	ConversationEventDTO,
+	CreateMessageRequestV2DTO,
 	CreateMessageResponseDTO,
 	CreateThreadResponseDTO,
-	DoneEventDTO,
-	ErrorEventDTO,
-	ExecutionStateDTO,
 	FeedbackRatingDTO,
-	ListThreadsApiV1AssistantThreadsGetArchived,
-	ListThreadsApiV1AssistantThreadsGetParams,
-	MessageContextDTO,
-	MessageContextDTOSource,
-	MessageContextDTOType,
-	MessageEventDTO,
-	MessageSummaryDTO,
+	ListThreadsApiV2AssistantThreadsGetArchived,
+	ListThreadsApiV2AssistantThreadsGetParams,
+	MessageSummaryV2DTO,
 	RegenerateResponseDTO,
-	StatusEventDTO,
-	ThinkingEventDTO,
-	ThreadDetailResponseDTO,
+	ThreadDetailResponseV2DTO,
 	ThreadListResponseDTO,
 	ThreadSummaryDTO,
 	ChipDTO,
 	ChipsResponseDTO,
-	PageTypeDTO,
-	ToolCallEventDTO,
-	ToolResultEventDTO,
-} from './sigNozAIAssistantAPI.schemas';
+	GetChipsApiV2AssistantEmptyStateChipsGetParams,
+	KnownAssistantSurfaceDTO,
+} from '@signozhq/noz-client';
 import { LOCALSTORAGE } from 'constants/localStorage';
 
 import {
@@ -68,7 +56,11 @@ import {
 	getAIBaseUrl,
 	SIGNOZ_URL_HEADER,
 } from '../AIAPIInstance';
-import { getSigNozInstanceUrl } from 'utils/signozInstanceUrl';
+import { getSigNozUrlHeaderValue } from 'utils/signozInstanceUrl';
+
+import type { SSEEvent } from './sseEvent';
+
+export type { SSEEvent };
 
 // ---------------------------------------------------------------------------
 // SSE-only auth wrapper.
@@ -101,7 +93,7 @@ async function rotateAccessToken(): Promise<string | null> {
 			afterLogin(response.data.accessToken, response.data.refreshToken, true);
 			return response.data.accessToken;
 		} catch {
-			Logout();
+			void Logout();
 			return null;
 		} finally {
 			pendingRotate = null;
@@ -136,9 +128,11 @@ async function fetchSSEWithAuth(
 	signal?: AbortSignal,
 ): Promise<Response> {
 	const send = async (token: string | null): Promise<Response> => {
-		const headers: Record<string, string> = {
-			[SIGNOZ_URL_HEADER]: getSigNozInstanceUrl(),
-		};
+		const headers: Record<string, string> = {};
+		const signozUrl = getSigNozUrlHeaderValue();
+		if (signozUrl) {
+			headers[SIGNOZ_URL_HEADER] = signozUrl;
+		}
 		if (token) {
 			headers.Authorization = `Bearer ${token}`;
 		}
@@ -184,54 +178,21 @@ async function fetchSSEWithAuth(
 }
 
 // ---------------------------------------------------------------------------
-// SSE event types
-//
-// The generated event DTOs each declare `type?: string` (loose). The UI needs
-// a discriminated union, so we intersect each variant with a string-literal
-// `type` to enable narrowing via `event.type === 'status'`.
-// ---------------------------------------------------------------------------
-
-export type SSEEvent =
-	| (StatusEventDTO & { type: 'status' })
-	| (MessageEventDTO & { type: 'message' })
-	| (ThinkingEventDTO & { type: 'thinking' })
-	| (ToolCallEventDTO & { type: 'tool_call' })
-	| (ToolResultEventDTO & { type: 'tool_result' })
-	| (ApprovalEventDTO & { type: 'approval' })
-	| (ClarificationEventDTO & { type: 'clarification' })
-	| (ErrorEventDTO & { type: 'error' })
-	| (ConversationEventDTO & { type: 'conversation' })
-	| (DoneEventDTO & { type: 'done' });
-
-/** String-literal view of `ExecutionStateDTO` for ergonomic comparisons. */
-export type ExecutionState = `${ExecutionStateDTO}`;
-
-// ---------------------------------------------------------------------------
 // Re-exported DTOs — the wire shape, used directly without remapping.
 // ---------------------------------------------------------------------------
 
 export type ThreadSummary = ThreadSummaryDTO;
 export type ThreadListResponse = ThreadListResponseDTO;
-export type ThreadDetailResponse = ThreadDetailResponseDTO;
-export type MessageSummary = MessageSummaryDTO;
+export type ThreadDetailResponse = ThreadDetailResponseV2DTO;
+export type MessageSummary = MessageSummaryV2DTO;
 export type CancelResponse = CancelResponseDTO;
 
-/**
- * Construction-friendly view of `MessageContextDTO`: enum fields are widened
- * to their string-literal unions so call-sites can pass `'mention'` instead
- * of `MessageContextDTOSource.mention`.
- */
-export type MessageContext = Omit<MessageContextDTO, 'source' | 'type'> & {
-	source: `${MessageContextDTOSource}`;
-	type: `${MessageContextDTOType}`;
-};
-
-/** Construction-friendly view of `ListThreadsApiV1AssistantThreadsGetParams`. */
+/** Construction-friendly view of `ListThreadsApiV2AssistantThreadsGetParams`. */
 export type ListThreadsOptions = Omit<
-	ListThreadsApiV1AssistantThreadsGetParams,
+	ListThreadsApiV2AssistantThreadsGetParams,
 	'archived'
 > & {
-	archived?: `${ListThreadsApiV1AssistantThreadsGetArchived}`;
+	archived?: `${ListThreadsApiV2AssistantThreadsGetArchived}`;
 };
 
 /** String-literal view of `FeedbackRatingDTO` so call-sites can pass `'positive'`/`'negative'`. */
@@ -286,7 +247,7 @@ export async function getThreadDetail(
 
 // ---------------------------------------------------------------------------
 // Step 1 — Create thread
-// POST /api/v1/assistant/threads → { threadId }
+// POST /api/v2/assistant/threads → { threadId }
 // ---------------------------------------------------------------------------
 
 export async function createThread(signal?: AbortSignal): Promise<string> {
@@ -300,13 +261,13 @@ export async function createThread(signal?: AbortSignal): Promise<string> {
 
 // ---------------------------------------------------------------------------
 // Step 2 — Send message
-// POST /api/v1/assistant/threads/{threadId}/messages → { executionId }
+// POST /api/v2/assistant/threads/{threadId}/messages → { executionId }
 // ---------------------------------------------------------------------------
 
 /** Fetches the thread's active executionId for reconnect on thread_busy (409). */
 async function getActiveExecutionId(threadId: string): Promise<string | null> {
 	try {
-		const response = await AIAssistantInstance.get<ThreadDetailResponseDTO>(
+		const response = await AIAssistantInstance.get<ThreadDetailResponse>(
 			`/threads/${threadId}`,
 		);
 		return response.data.activeExecutionId ?? null;
@@ -315,26 +276,28 @@ async function getActiveExecutionId(threadId: string): Promise<string | null> {
 	}
 }
 
+interface SendMessageRequestOptions {
+	signal?: AbortSignal;
+	/** Off when the active execution is one the user tried to stop. */
+	canReconnect?: boolean;
+}
+
 export async function sendMessage(
 	threadId: string,
-	content: string,
-	contexts?: MessageContext[],
-	signal?: AbortSignal,
+	body: CreateMessageRequestV2DTO,
+	{ signal, canReconnect = true }: SendMessageRequestOptions = {},
 ): Promise<string> {
 	try {
 		const response = await AIAssistantInstance.post<CreateMessageResponseDTO>(
 			`/threads/${threadId}/messages`,
-			{
-				content,
-				...(contexts && contexts.length > 0 ? { contexts } : {}),
-			},
+			body,
 			{ signal },
 		);
 		return response.data.executionId;
 	} catch (err) {
 		// Thread already has an active execution — reconnect to it instead of
 		// failing the user's send.
-		if (axios.isAxiosError(err) && err.response?.status === 409) {
+		if (canReconnect && isAxiosError(err) && err.response?.status === 409) {
 			const executionId = await getActiveExecutionId(threadId);
 			if (executionId) {
 				return executionId;
@@ -346,7 +309,7 @@ export async function sendMessage(
 
 // ---------------------------------------------------------------------------
 // Step 3 — Stream execution events
-// GET /api/v1/assistant/executions/{executionId}/events → SSE
+// GET /api/v2/assistant/executions/{executionId}/events → SSE
 // ---------------------------------------------------------------------------
 
 function parseSSELine(line: string): SSEEvent | null {
@@ -547,16 +510,34 @@ export async function submitFeedback(
 
 // ---------------------------------------------------------------------------
 // Contextual empty-state chips
-// GET /api/v1/assistant/empty-state/chips?page_type=… → { chips }
+// GET /api/v2/assistant/empty-state/chips?surface=…&active_view_path=… → { chips }
 // ---------------------------------------------------------------------------
 
+// Not a known surface, so the backend answers with the general chips.
+export const NO_SURFACE = 'other';
+
+export interface ChipsPage {
+	surface: KnownAssistantSurfaceDTO | typeof NO_SURFACE;
+	/** Selected tabs, outermost first. */
+	activeViewPath: string[];
+}
+
 export async function getEmptyStateChips(
-	pageType: PageTypeDTO,
+	{ surface, activeViewPath }: ChipsPage,
 	signal?: AbortSignal,
 ): Promise<ChipDTO[]> {
+	const params: GetChipsApiV2AssistantEmptyStateChipsGetParams = {
+		surface,
+		...(activeViewPath.length ? { active_view_path: activeViewPath } : {}),
+	};
 	const response = await AIAssistantInstance.get<ChipsResponseDTO>(
 		'/empty-state/chips',
-		{ params: { page_type: pageType }, signal },
+		{
+			params,
+			// The backend reads `active_view_path=a&active_view_path=b`, not `active_view_path[]=a`.
+			paramsSerializer: { indexes: null },
+			signal,
+		},
 	);
 	return response.data.chips;
 }

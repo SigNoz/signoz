@@ -1,18 +1,14 @@
-import { ApiV2Instance as axios } from 'api';
-import { ErrorResponseHandler } from 'api/ErrorResponseHandler';
+import { ErrorResponseHandlerV2 } from 'api/ErrorResponseHandlerV2';
+import { queryVariableValues } from 'api/generated/services/querier';
 import { AxiosError } from 'axios';
 import getStartEndRangeTime from 'lib/getStartEndRangeTime';
 import store from 'store';
-import { ErrorResponse, SuccessResponse } from 'types/api';
-import {
-	Props,
-	VariableResponseProps,
-} from 'types/api/dashboard/variables/query';
+import { ErrorV2Resp } from 'types/api';
+import { Props } from 'types/api/dashboard/variables/query';
 
 const dashboardVariablesQuery = async (
 	props: Props,
-	signal?: AbortSignal,
-): Promise<SuccessResponse<VariableResponseProps> | ErrorResponse> => {
+): Promise<(string | number)[]> => {
 	try {
 		const { globalTime } = store.getState();
 		const { start, end } = getStartEndRangeTime({
@@ -29,22 +25,14 @@ const dashboardVariablesQuery = async (
 			end_timestamp: parseInt(end, 10),
 		};
 
-		const payload = { ...props };
+		const response = await queryVariableValues({
+			...props,
+			variables: { ...props.variables, ...timeVariables },
+		});
 
-		payload.variables = { ...payload.variables, ...timeVariables };
-
-		const response = await axios.post(`/variables/query`, payload, { signal });
-
-		return {
-			statusCode: 200,
-			error: null,
-			message: response.data.status,
-			payload: response.data.data,
-		};
+		return response.data.variableValues as (string | number)[];
 	} catch (error) {
-		const formattedError = ErrorResponseHandler(error as AxiosError);
-
-		throw { message: 'Error fetching data', details: formattedError };
+		return ErrorResponseHandlerV2(error as AxiosError<ErrorV2Resp>);
 	}
 };
 

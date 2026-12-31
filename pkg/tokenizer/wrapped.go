@@ -31,11 +31,11 @@ func (wrapped *wrappedTokenizer) Stop(ctx context.Context) error {
 	return wrapped.tokenizer.Stop(ctx)
 }
 
-func (wrapped *wrappedTokenizer) CreateToken(ctx context.Context, identity *authtypes.Identity, meta map[string]string) (*authtypes.Token, error) {
+func (wrapped *wrappedTokenizer) CreateToken(ctx context.Context, identity *authtypes.Identity, meta map[string]string, authClientID *valuer.UUID) (*authtypes.Token, error) {
 	ctx, span := wrapped.settings.Tracer().Start(ctx, "tokenizer.CreateToken", trace.WithAttributes(attribute.String("tokenizer.provider", wrapped.tokenizer.Config().Provider)))
 	defer span.End()
 
-	token, err := wrapped.tokenizer.CreateToken(ctx, identity, meta)
+	token, err := wrapped.tokenizer.CreateToken(ctx, identity, meta, authClientID)
 	if err != nil {
 		span.RecordError(err)
 		return nil, err
@@ -44,17 +44,43 @@ func (wrapped *wrappedTokenizer) CreateToken(ctx context.Context, identity *auth
 	return token, nil
 }
 
-func (wrapped *wrappedTokenizer) GetIdentity(ctx context.Context, accessToken string) (*authtypes.Identity, error) {
-	ctx, span := wrapped.settings.Tracer().Start(ctx, "tokenizer.GetIdentity", trace.WithAttributes(attribute.String("tokenizer.provider", wrapped.tokenizer.Config().Provider)))
+func (wrapped *wrappedTokenizer) GetTokenByAccessToken(ctx context.Context, accessToken string) (*authtypes.Token, error) {
+	ctx, span := wrapped.settings.Tracer().Start(ctx, "tokenizer.GetTokenByAccessToken", trace.WithAttributes(attribute.String("tokenizer.provider", wrapped.tokenizer.Config().Provider)))
 	defer span.End()
 
-	identity, err := wrapped.tokenizer.GetIdentity(ctx, accessToken)
+	token, err := wrapped.tokenizer.GetTokenByAccessToken(ctx, accessToken)
 	if err != nil {
 		span.RecordError(err)
 		return nil, err
 	}
 
-	return identity, nil
+	return token, nil
+}
+
+func (wrapped *wrappedTokenizer) GetTokenByRefreshToken(ctx context.Context, refreshToken string) (*authtypes.Token, error) {
+	ctx, span := wrapped.settings.Tracer().Start(ctx, "tokenizer.GetTokenByRefreshToken", trace.WithAttributes(attribute.String("tokenizer.provider", wrapped.tokenizer.Config().Provider)))
+	defer span.End()
+
+	token, err := wrapped.tokenizer.GetTokenByRefreshToken(ctx, refreshToken)
+	if err != nil {
+		span.RecordError(err)
+		return nil, err
+	}
+
+	return token, nil
+}
+
+func (wrapped *wrappedTokenizer) GetIdentity(ctx context.Context, accessToken string) (*authtypes.Identity, *authtypes.TokenIdentity, error) {
+	ctx, span := wrapped.settings.Tracer().Start(ctx, "tokenizer.GetIdentity", trace.WithAttributes(attribute.String("tokenizer.provider", wrapped.tokenizer.Config().Provider)))
+	defer span.End()
+
+	identity, tokenIdentity, err := wrapped.tokenizer.GetIdentity(ctx, accessToken)
+	if err != nil {
+		span.RecordError(err)
+		return nil, nil, err
+	}
+
+	return identity, tokenIdentity, nil
 }
 
 func (wrapped *wrappedTokenizer) RotateToken(ctx context.Context, accessToken string, refreshToken string) (*authtypes.Token, error) {
@@ -62,6 +88,19 @@ func (wrapped *wrappedTokenizer) RotateToken(ctx context.Context, accessToken st
 	defer span.End()
 
 	token, err := wrapped.tokenizer.RotateToken(ctx, accessToken, refreshToken)
+	if err != nil {
+		span.RecordError(err)
+		return nil, err
+	}
+
+	return token, nil
+}
+
+func (wrapped *wrappedTokenizer) RotateTokenByRefreshToken(ctx context.Context, refreshToken string) (*authtypes.Token, error) {
+	ctx, span := wrapped.settings.Tracer().Start(ctx, "tokenizer.RotateTokenByRefreshToken", trace.WithAttributes(attribute.String("tokenizer.provider", wrapped.tokenizer.Config().Provider)))
+	defer span.End()
+
+	token, err := wrapped.tokenizer.RotateTokenByRefreshToken(ctx, refreshToken)
 	if err != nil {
 		span.RecordError(err)
 		return nil, err
@@ -83,11 +122,37 @@ func (wrapped *wrappedTokenizer) DeleteToken(ctx context.Context, accessToken st
 	return nil
 }
 
+func (wrapped *wrappedTokenizer) DeleteTokenByRefreshToken(ctx context.Context, refreshToken string) error {
+	ctx, span := wrapped.settings.Tracer().Start(ctx, "tokenizer.DeleteTokenByRefreshToken", trace.WithAttributes(attribute.String("tokenizer.provider", wrapped.tokenizer.Config().Provider)))
+	defer span.End()
+
+	err := wrapped.tokenizer.DeleteTokenByRefreshToken(ctx, refreshToken)
+	if err != nil {
+		span.RecordError(err)
+		return err
+	}
+
+	return nil
+}
+
 func (wrapped *wrappedTokenizer) DeleteTokensByUserID(ctx context.Context, userID valuer.UUID) error {
 	ctx, span := wrapped.settings.Tracer().Start(ctx, "tokenizer.DeleteTokensByUserID", trace.WithAttributes(attribute.String("tokenizer.provider", wrapped.tokenizer.Config().Provider)))
 	defer span.End()
 
 	err := wrapped.tokenizer.DeleteTokensByUserID(ctx, userID)
+	if err != nil {
+		span.RecordError(err)
+		return err
+	}
+
+	return nil
+}
+
+func (wrapped *wrappedTokenizer) DeleteTokensByAuthClientID(ctx context.Context, authClientID valuer.UUID) error {
+	ctx, span := wrapped.settings.Tracer().Start(ctx, "tokenizer.DeleteTokensByAuthClientID", trace.WithAttributes(attribute.String("tokenizer.provider", wrapped.tokenizer.Config().Provider)))
+	defer span.End()
+
+	err := wrapped.tokenizer.DeleteTokensByAuthClientID(ctx, authClientID)
 	if err != nil {
 		span.RecordError(err)
 		return err

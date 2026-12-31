@@ -62,6 +62,25 @@ describe('DrilldownDashboardVariablesMenu', () => {
 		expect(onSet).toHaveBeenCalledTimes(1);
 	});
 
+	it('renders a disabled entry that does not fire its onClick', async () => {
+		const onCreate = jest.fn();
+		render(
+			<DrilldownDashboardVariablesMenu
+				onBack={jest.fn()}
+				actions={[
+					action({
+						kind: DrilldownVariableActionKind.Create,
+						onClick: onCreate,
+						disabledTooltip: 'no edit access',
+					}),
+				]}
+			/>,
+		);
+
+		await userEvent.click(screen.getByTestId('drilldown-var-create'));
+		expect(onCreate).not.toHaveBeenCalled();
+	});
+
 	it('returns to the base menu when the back arrow is clicked', async () => {
 		const onBack = jest.fn();
 		render(

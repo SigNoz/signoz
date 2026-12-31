@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen } from 'tests/test-utils';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import {
 	TEXT_BACKGROUND_PAIRS,
@@ -6,8 +6,10 @@ import {
 } from 'pages/DashboardPage/DashboardContainer/Panels/kinds/TextPanel/background/presets';
 import { getPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/registry';
 import { usePanelQuery } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelQuery';
+import { useDashboardFetchRequired } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired';
 
 import Panel from '../Panel';
+import { dashboardFetch } from './dashboardFetchFixture';
 
 // Real registry by default; the static cases override per render.
 jest.mock('pages/DashboardPage/DashboardContainer/Panels/registry', () => {
@@ -21,6 +23,9 @@ jest.mock('pages/DashboardPage/DashboardContainer/hooks/usePanelQuery', () => ({
 }));
 
 // Chrome + query-path collaborators stubbed: this file tests the mode fork, not them.
+jest.mock(
+	'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired',
+);
 jest.mock('../PanelHeader/PanelHeader', () => ({
 	__esModule: true,
 	default: (): JSX.Element => <div data-testid="panel-header" />,
@@ -86,6 +91,7 @@ const staticDefinition = {
 
 describe('Panel — authoring-mode fork', () => {
 	beforeEach(() => {
+		jest.mocked(useDashboardFetchRequired).mockReturnValue(dashboardFetch());
 		mockUsePanelQuery.mockReset();
 		mockUsePanelQuery.mockReturnValue({
 			data: { response: undefined, requestPayload: undefined, legendMap: {} },
@@ -164,8 +170,8 @@ describe('Panel — authoring-mode fork', () => {
 
 		function renderPanel(target: DashboardtypesPanelDTO): HTMLElement {
 			mockGetPanelDefinition.mockReturnValueOnce(staticDefinition);
-			const { container } = render(<Panel panel={target} panelId="p1" />);
-			return container.querySelector('[data-panel-root="p1"]') as HTMLElement;
+			render(<Panel panel={target} panelId="p1" />);
+			return screen.getByTestId('panel-p1');
 		}
 
 		// The header is `headerOptions`' business alone: a transparent panel keeps its

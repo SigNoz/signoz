@@ -2,11 +2,13 @@ import { ReactNode, useEffect, useMemo, useState } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { Histogram, RefreshCw } from '@signozhq/icons';
+import { KnownContextTargetKindDTO } from '@signozhq/noz-client';
 import { AppLink } from 'lib/router/AppLink';
 import { useAppParams } from 'lib/router/useAppParams';
 import { Alert, Table } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import ROUTES from 'constants/routes';
+import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import useErrorNotification from 'hooks/useErrorNotification';
 import { useQueryService } from 'hooks/useQueryService';
 import useResourceAttribute from 'hooks/useResourceAttribute';
@@ -19,6 +21,14 @@ import './ServiceTopLevelOperations.styles.scss';
 
 export default function ServiceTopLevelOperations(): JSX.Element {
 	const { servicename: encodedServiceName } = useAppParams<'servicename'>();
+
+	useAssistantContext({
+		root: {
+			kind: KnownContextTargetKindDTO.service,
+			resourceId: encodedServiceName,
+		},
+	});
+
 	const { maxTime, minTime, selectedTime } = useSelector<
 		AppState,
 		GlobalReducer
@@ -85,7 +95,17 @@ export default function ServiceTopLevelOperations(): JSX.Element {
 			key: 'top-level-operation',
 			render: (operation: string): JSX.Element => (
 				<div className="top-level-operations-list-item" key={operation}>
-					<Typography.Text> {operation} </Typography.Text>
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="regular"
+						color="inherit"
+						as="span"
+						textOverflow="wrap"
+					>
+						{' '}
+						{operation}{' '}
+					</Typography>
 				</div>
 			),
 		},
@@ -93,7 +113,17 @@ export default function ServiceTopLevelOperations(): JSX.Element {
 
 	return (
 		<div className="container">
-			<Typography.Title level={5} className="top-level-operations-header">
+			<Typography
+				variant="paragraph"
+				size="medium"
+				weight="bold"
+				color="inherit"
+				as="h5"
+				display="flex"
+				gap={4}
+				marginY={4}
+				textOverflow="wrap"
+			>
 				<AppLink to={ROUTES.APPLICATION}>
 					<span className="breadcrumb">
 						{' '}
@@ -104,7 +134,7 @@ export default function ServiceTopLevelOperations(): JSX.Element {
 				<AppLink to={`${ROUTES.APPLICATION}/${servicename}`}>
 					<span className="breadcrumb">{servicename} </span>
 				</AppLink>
-			</Typography.Title>
+			</Typography>
 
 			<div className="info-alert">
 				<Alert message={alertDesc()} type="info" showIcon />
@@ -112,9 +142,17 @@ export default function ServiceTopLevelOperations(): JSX.Element {
 
 			{isLoading && (
 				<div className="loading-top-level-operations">
-					<Typography.Title level={5}>
+					<Typography
+						variant="paragraph"
+						size="medium"
+						weight="bold"
+						color="inherit"
+						as="h5"
+						marginY={4}
+						textOverflow="wrap"
+					>
 						<RefreshCw className="animate-spin" size="sm" /> Loading ...
-					</Typography.Title>
+					</Typography>
 				</div>
 			)}
 

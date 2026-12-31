@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from 'react';
 import { QueryKey, useInfiniteQuery } from 'react-query';
-import { ENTITY_VERSION_V5 } from 'constants/app';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { DEFAULT_PER_PAGE_VALUE } from 'container/Controls/config';
 import { TracesTableRow } from 'container/TracesExplorer/TracesTable/getFieldColumn';
@@ -21,6 +20,8 @@ type UseListViewInfiniteQueryResult = {
 	rows: TracesTableRow[];
 	warning: Warning | undefined;
 	isLoading: boolean;
+	/** No rows for the current query yet: idle before the first fetch, or loading it. */
+	isFirstPageLoading: boolean;
 	isFetching: boolean;
 	isError: boolean;
 	error: Error | null;
@@ -37,6 +38,7 @@ export function useListViewInfiniteQuery({
 	const {
 		data,
 		isLoading,
+		isIdle,
 		isFetching,
 		isFetchingNextPage,
 		isError,
@@ -64,7 +66,6 @@ export function useListViewInfiniteQuery({
 						},
 					},
 				},
-				ENTITY_VERSION_V5,
 				undefined,
 				signal,
 			),
@@ -102,6 +103,7 @@ export function useListViewInfiniteQuery({
 		rows,
 		warning: data?.pages[data.pages.length - 1]?.warning,
 		isLoading,
+		isFirstPageLoading: isLoading || isIdle || !keepRows,
 		isFetching,
 		isError,
 		error: error as Error | null,

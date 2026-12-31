@@ -4,6 +4,7 @@ import {
 	AlertmanagertypesChannelIncidentIOConfigDTO,
 	AlertmanagertypesChannelJiraConfigDTO,
 	AlertmanagertypesChannelJSMOpsConfigDTO,
+	AlertmanagertypesChannelMSTeamsConfigDTO,
 	AlertmanagertypesChannelOpsgenieConfigDTO,
 	AlertmanagertypesChannelPagerdutyConfigDTO,
 	AlertmanagertypesChannelSlackConfigDTO,
@@ -12,7 +13,6 @@ import {
 
 import { ChannelKind, ChannelSpecFormValues, JiraDeployment } from './types';
 
-// shared by slack and ms teams, both render the same title / description boxes
 export const SlackInitialConfig: Partial<AlertmanagertypesChannelSlackConfigDTO> =
 	{
 		text: `{{ range .Alerts -}}
@@ -20,8 +20,7 @@ export const SlackInitialConfig: Partial<AlertmanagertypesChannelSlackConfigDTO>
 
      *Summary:* {{ .Annotations.summary }}
      *Description:* {{ .Annotations.description }}
-     *RelatedLogs:* {{ if gt (len .Annotations.related_logs) 0 -}} View in <{{ .Annotations.related_logs }}|logs explorer> {{- end}}
-     *RelatedTraces:* {{ if gt (len .Annotations.related_traces) 0 -}} View in <{{ .Annotations.related_traces }}|traces explorer> {{- end}}
+     {{ template "signoz.relatedLinks.slack" . }}
 
      *Details:*
        {{ range .Labels.SortedPairs }} • *{{ .Name }}:* {{ .Value }}
@@ -38,6 +37,26 @@ export const SlackInitialConfig: Partial<AlertmanagertypesChannelSlackConfigDTO>
        {{- end -}}
        )
      {{- end }}`,
+	};
+
+// mirrors DefaultMSTeamsTitleTemplate / DefaultMSTeamsTextTemplate in
+// pkg/types/alertmanagertypes/channel_msteams.go, which the backend applies
+// when title / text are left empty
+export const MsTeamsInitialConfig: Partial<AlertmanagertypesChannelMSTeamsConfigDTO> =
+	{
+		title: `[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}`,
+		text: `{{ range .Alerts -}}
+**Alert:** {{ .Labels.alertname }}{{ if .Labels.severity }} ({{ .Labels.severity }}){{ end }} - {{ .Status }}
+
+{{ if .Annotations.summary }}**Summary:** {{ .Annotations.summary }}
+
+{{ end }}{{ if .Annotations.description }}**Description:** {{ .Annotations.description }}
+
+{{ end }}{{ template "signoz.relatedLinks.markdown" . }}{{ with (.Labels.Remove (stringSlice "alertname" "severity" "ruleId" "ruleSource")).SortedPairs }}**Details:**
+
+{{ range . }}- **{{ .Name }}:** {{ .Value }}
+{{ end }}
+{{ end }}{{ end }}`,
 	};
 
 // mirrors DefaultGoogleChatReceiverConfig in pkg/types/alertmanagertypes/googlechat.go,
@@ -141,11 +160,7 @@ export const JsmOpsInitialConfig: Partial<AlertmanagertypesChannelJSMOpsConfigDT
 
 {{ end }}{{ if .GeneratorURL }}[View in SigNoz]({{ .GeneratorURL }})
 
-{{ end }}{{ if .Annotations.related_logs }}[View related logs]({{ .Annotations.related_logs }})
-
-{{ end }}{{ if .Annotations.related_traces }}[View related traces]({{ .Annotations.related_traces }})
-
-{{ end }}{{ end }}`,
+{{ end }}{{ template "signoz.relatedLinks.markdown" . }}{{ end }}`,
 		priority:
 			'{{ if eq (index .Alerts 0).Labels.severity "critical" }}P1{{ else if eq (index .Alerts 0).Labels.severity "warning" }}P2{{ else if eq (index .Alerts 0).Labels.severity "info" }}P3{{ else }}P4{{ end }}',
 		tags: 'signoz-alert',
@@ -168,11 +183,7 @@ export const IncidentIOInitialConfig: Partial<AlertmanagertypesChannelIncidentIO
 
 {{ end }}{{ if .GeneratorURL }}[View in SigNoz]({{ .GeneratorURL }})
 
-{{ end }}{{ if .Annotations.related_logs }}[View related logs]({{ .Annotations.related_logs }})
-
-{{ end }}{{ if .Annotations.related_traces }}[View related traces]({{ .Annotations.related_traces }})
-
-{{ end }}{{ end }}`,
+{{ end }}{{ template "signoz.relatedLinks.markdown" . }}{{ end }}`,
 	};
 
 export const EmailInitialConfig: Partial<AlertmanagertypesChannelEmailConfigDTO> =
@@ -586,7 +597,7 @@ export const DEFAULT_CHANNEL_KIND = ChannelKind.slack;
 export const ChannelInitialConfig: Record<ChannelKind, ChannelSpecFormValues> =
 	{
 		[ChannelKind.slack]: SlackInitialConfig,
-		[ChannelKind.msteams]: SlackInitialConfig,
+		[ChannelKind.msteams]: MsTeamsInitialConfig,
 		[ChannelKind.googlechat]: GoogleChatInitialConfig,
 		[ChannelKind.jira]: JiraInitialConfig,
 		[ChannelKind.jsmops]: JsmOpsInitialConfig,

@@ -23,7 +23,9 @@ const mockDisabledAccount: ServiceAccountRow = {
 };
 
 const defaultProps = {
+	total: 1,
 	loading: false,
+	onClearSearch: jest.fn(),
 	onRowClick: jest.fn(),
 };
 
@@ -52,7 +54,7 @@ describe('ServiceAccountsTable', () => {
 		const onRowClick = jest.fn() as jest.MockedFunction<
 			(row: ServiceAccountRow) => void
 		>;
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 
 		render(
 			<ServiceAccountsTable
@@ -62,14 +64,41 @@ describe('ServiceAccountsTable', () => {
 			/>,
 		);
 
-		await user.click(
-			screen.getByRole('button', { name: /View service account CI Bot/i }),
-		);
+		await user.click(screen.getByTestId('sa-name-sa-1'));
 
 		expect(onRowClick).toHaveBeenCalledTimes(1);
 		expect(onRowClick).toHaveBeenCalledWith(
 			expect.objectContaining({ id: 'sa-1', email: 'ci-bot@signoz.io' }),
 		);
+	});
+
+	it('paginates on the total the API reports, not on the rows it holds', () => {
+		render(
+			<NuqsTestingAdapter>
+				<ServiceAccountsTable
+					{...defaultProps}
+					data={[mockActiveAccount]}
+					total={45}
+				/>
+			</NuqsTestingAdapter>,
+		);
+
+		expect(screen.getByTestId('sa-table-pagination-total')).toHaveTextContent(
+			'1 — 20 of 45',
+		);
+		expect(screen.getByTestId('sa-table-pagination-page-3')).toBeInTheDocument();
+	});
+
+	it('hides the paginator when the total fits on one page', () => {
+		render(
+			<ServiceAccountsTable
+				{...defaultProps}
+				data={[mockActiveAccount]}
+				total={3}
+			/>,
+		);
+
+		expect(screen.queryByTestId('sa-table-pagination')).not.toBeInTheDocument();
 	});
 
 	it('shows "No service accounts" empty state when data is empty and no search query', () => {
@@ -78,14 +107,21 @@ describe('ServiceAccountsTable', () => {
 		expect(screen.getByText(/No service accounts/i)).toBeInTheDocument();
 	});
 
-	it('shows "No results for {query}" empty state when search is active', () => {
+	it('offers to clear a search that matches nothing', async () => {
+		const user = userEvent.setup();
 		render(
 			<NuqsTestingAdapter searchParams={{ search: 'ghost' }}>
 				<ServiceAccountsTable {...defaultProps} data={[]} />
 			</NuqsTestingAdapter>,
 		);
 
-		expect(screen.getByText(/No results for/i)).toBeInTheDocument();
-		expect(screen.getByText('ghost')).toBeInTheDocument();
+		expect(screen.getByText('No matching service accounts')).toBeInTheDocument();
+		expect(
+			screen.getByText(/No service accounts match your search/i),
+		).toBeInTheDocument();
+
+		await user.click(screen.getByTestId('no-results-clear-button'));
+
+		expect(defaultProps.onClearSearch).toHaveBeenCalledTimes(1);
 	});
 });

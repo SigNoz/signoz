@@ -29,6 +29,10 @@ import useCreateAlerts from 'hooks/queryBuilder/useCreateAlerts';
 import useComponentPermission from 'hooks/useComponentPermission';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import useUrlQuery from 'hooks/useUrlQuery';
+import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
 import { RowData } from 'lib/query/createTableColumnsFromQuery';
 import { isEmpty } from 'lodash-es';
 import { unparse } from 'papaparse';
@@ -93,10 +97,7 @@ function WidgetHeader({
 		const widgetId = widget.id;
 		urlQuery.set(QueryParams.widgetId, widgetId);
 		urlQuery.set(QueryParams.graphType, widget.panelTypes);
-		urlQuery.set(
-			QueryParams.compositeQuery,
-			encodeURIComponent(JSON.stringify(widget.query)),
-		);
+		applySerializedParams(serialize(widget.query), urlQuery);
 		const generatedUrl = buildAbsolutePath({
 			relativePath: 'new',
 			urlQueryString: urlQuery.toString(),
@@ -238,6 +239,7 @@ function WidgetHeader({
 								setShowGlobalSearch(false);
 							}}
 							className="search-header-icons"
+							data-testid="widget-header-search-close"
 						/>
 					}
 					key={widget.id}
@@ -249,13 +251,19 @@ function WidgetHeader({
 				<>
 					<div className="widget-header-title-container">
 						<Tooltip title={fullText} placement="top">
-							<Typography.Text
-								truncate={1}
+							<Typography
+								variant="paragraph"
+								size="base"
+								weight="regular"
+								color="inherit"
+								as="div"
+								minWidth={0}
+								maxWidth="80%"
+								textOverflow="ellipsis"
 								data-testid={title}
-								className="widget-header-title"
 							>
 								{truncatedText}
-							</Typography.Text>
+							</Typography>
 						</Tooltip>
 						{widget.description && (
 							<Tooltip

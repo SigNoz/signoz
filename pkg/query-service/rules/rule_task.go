@@ -3,9 +3,9 @@ package rules
 import (
 	"context"
 	"log/slog"
-	"runtime/debug"
 	"sort"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	opentracing "github.com/opentracing/opentracing-go"
@@ -32,6 +32,7 @@ type RuleTask struct {
 
 	done       chan struct{}
 	terminated chan struct{}
+	started    atomic.Bool
 
 	pause  bool
 	notify NotifyFunc
@@ -92,7 +93,14 @@ func NewQueryOriginContext(ctx context.Context, data map[string]any) context.Con
 }
 
 func (g *RuleTask) Run(ctx context.Context) {
+	g.started.Store(true)
 	defer close(g.terminated)
+
+	select {
+	case <-g.done:
+		return
+	default:
+	}
 
 	// Wait an initial amount to have consistently slotted intervals.
 	evalTimestamp := g.EvalTimestamp(time.Now().UnixNano()).Add(g.frequency)
@@ -149,8 +157,14 @@ func (g *RuleTask) Run(ctx context.Context) {
 	}
 }
 
+// Stop does not wait for a task whose Run was never called, since only Run closes terminated.
 func (g *RuleTask) Stop() {
 	close(g.done)
+
+	if !g.started.Load() {
+		return
+	}
+
 	<-g.terminated
 }
 
@@ -300,10 +314,7 @@ func (g *RuleTask) CopyState(fromTask Task) error {
 func (g *RuleTask) Eval(ctx context.Context, ts time.Time) {
 	defer func() {
 		if r := recover(); r != nil {
-			g.logger.ErrorContext(
-				ctx, "panic during rule evaluation", slog.Any("panic", r),
-				slog.String("stack", string(debug.Stack())),
-			)
+			g.logger.ErrorContext(ctx, "panic during rule evaluation", errors.Attr(newPanicError(r)))
 		}
 	}()
 

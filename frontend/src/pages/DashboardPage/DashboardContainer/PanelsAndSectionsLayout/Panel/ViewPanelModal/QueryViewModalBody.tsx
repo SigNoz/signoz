@@ -13,6 +13,7 @@ import { useOpenPanelEditor } from 'pages/DashboardPage/DashboardContainer/hooks
 import { useDrilldown } from '../hooks/useDrilldown';
 import { usePanelInteractions } from '../hooks/usePanelInteractions';
 import ViewPanelModalHeader from './ViewPanelModalHeader';
+import { useViewPanelAssistantPath } from './useViewPanelAssistantPath';
 import { useViewPanelMode } from './useViewPanelMode';
 import { useViewPanelTimeWindow } from './useViewPanelTimeWindow';
 import styles from './ViewPanelModal.module.scss';
@@ -31,8 +32,6 @@ interface QueryViewModalBodyProps {
 	draftApi: PanelEditorDraftApi;
 	/** Kind switch, owned by the shell (its cache must survive the fork swap). */
 	onChangePanelKind: (kind: PanelKind) => void;
-	/** Tab switch, owned by the shell alongside the kind switch it shares memory with. */
-	onChangeQueryMode: (key: string) => void;
 }
 
 /**
@@ -47,7 +46,6 @@ function QueryViewModalBody({
 	onClose,
 	draftApi,
 	onChangePanelKind,
-	onChangeQueryMode,
 }: QueryViewModalBodyProps): JSX.Element | null {
 	const {
 		timeOverride,
@@ -70,6 +68,13 @@ function QueryViewModalBody({
 		buildSaveSpec,
 		applyDrilldownQuery,
 	} = useViewPanelMode({ panel, panelId, time: timeOverride, draftApi });
+	const onPinChange = useViewPanelAssistantPath({
+		panel,
+		panelId,
+		draft,
+		interval: selectedInterval,
+		timeWindow: timeOverride,
+	});
 	const {
 		data,
 		isFetching,
@@ -165,7 +170,6 @@ function QueryViewModalBody({
 					panelDefinition={panelDefinition}
 					signal={signal}
 					isLoadingQueries={isFetching}
-					onChangeQueryMode={onChangeQueryMode}
 					onStageRunQuery={runQuery}
 					onCancelQuery={cancelQuery}
 					stickyHeader={false}
@@ -191,6 +195,7 @@ function QueryViewModalBody({
 					onCloseStandaloneView={onClose}
 					onClick={drilldown.onPanelClick}
 					enableDrillDown={drilldown.enableDrillDown}
+					onPinChange={onPinChange}
 					hideHeader
 				/>
 			</div>

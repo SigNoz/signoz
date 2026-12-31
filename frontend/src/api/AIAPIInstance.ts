@@ -6,10 +6,10 @@ import {
 	interceptorsRequestResponse,
 	interceptorsResponse,
 } from 'api';
-import { getSigNozInstanceUrl } from 'utils/signozInstanceUrl';
+import { getSigNozUrlHeaderValue } from 'utils/signozInstanceUrl';
 
 /** Path-only base for the AI Assistant API. */
-export const AI_API_PATH = '/api/v1/assistant';
+export const AI_API_PATH = '/api/v2/assistant';
 
 /** Header that tells the AI backend which SigNoz instance to query against. */
 export const SIGNOZ_URL_HEADER = 'X-SigNoz-URL';
@@ -22,8 +22,9 @@ export const SIGNOZ_URL_HEADER = 'X-SigNoz-URL';
 export const interceptorsRequestSigNozUrl = (
 	value: InternalAxiosRequestConfig,
 ): InternalAxiosRequestConfig => {
-	if (value.headers) {
-		value.headers[SIGNOZ_URL_HEADER] = getSigNozInstanceUrl();
+	const signozUrl = getSigNozUrlHeaderValue();
+	if (value.headers && signozUrl) {
+		value.headers[SIGNOZ_URL_HEADER] = signozUrl;
 	}
 	return value;
 };

@@ -29,22 +29,10 @@
 	background-color: var(--primary);
 }
 
-.title {
-	display: flex;
-	align-items: baseline;
-	gap: 9px;
-	white-space: nowrap;
-}
-
-.subtitle {
-	font-size: 12px;
-	color: var(--text-vanilla-400);
-}
-
 .eyebrow {
 	display: block;
 	padding: 18px 20px 12px;
-	font-family: 'Geist Mono', monospace;
+	font-family: var(--code-small-400-font-family);
 	font-size: 12px;
 	letter-spacing: 0.1em;
 	text-transform: uppercase;

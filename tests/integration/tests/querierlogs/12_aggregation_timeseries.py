@@ -204,3 +204,21 @@ def test_logs_aggregate_multi_group_by(
     actual = {(row[0], row[1], row[2]) for row in data}
     expected = {(service, env, count) for (service, env), count in pair_counts.items()}
     assert actual == expected
+
+
+def test_time_series_bare_field_aggregation(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    response = make_query_request(
+        signoz,
+        token,
+        int((now - timedelta(minutes=5)).timestamp() * 1000),
+        int(now.timestamp() * 1000),
+        [build_scalar_query("A", "logs", [build_aggregation("attribute.quantity")])],
+    )
+    # only a heatmap buckets a bare field; elsewhere it reaches ClickHouse unaggregated
+    assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR, response.text

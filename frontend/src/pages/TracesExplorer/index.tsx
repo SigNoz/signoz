@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useQueryClient } from 'react-query';
+import { type QueryKey, useQueryClient } from 'react-query';
 import { useAppSearchParams } from 'lib/router/useAppSearchParams';
 import * as Sentry from '@sentry/react';
 import logEvent from 'api/common/logEvent';
@@ -11,9 +11,13 @@ import { QuickFiltersSource } from 'components/QuickFilters/types';
 import WarningPopover from 'components/WarningPopover/WarningPopover';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
+import { useExplorerAssistantContext } from 'container/AIAssistant/pageContext/hooks/useExplorerAssistantContext';
 import { usePageActions } from 'container/AIAssistant/pageActions/usePageActions';
 import ExplorerActions from 'container/ExplorerActions/ExplorerActions';
-import { getExportPanelType } from 'container/ExplorerActions/utils';
+import {
+	ExplorerActionsSource,
+	getExportPanelType,
+} from 'container/ExplorerActions/utils';
 import { useOptionsMenu } from 'container/OptionsMenu';
 import LeftToolbarActions from 'container/QueryBuilder/components/ToolbarActions/LeftToolbarActions';
 import RightToolbarActions from 'container/QueryBuilder/components/ToolbarActions/RightToolbarActions';
@@ -70,6 +74,7 @@ function TracesExplorer(): JSX.Element {
 		handleSetQueryData,
 		redirectWithQueryBuilderData,
 	} = useQueryBuilder();
+	useExplorerAssistantContext(SavedviewtypesSourceDTO.traces);
 
 	const isAIAssistantEnabled = useIsAIAssistantEnabled();
 
@@ -85,6 +90,7 @@ function TracesExplorer(): JSX.Element {
 	const [searchParams] = useAppSearchParams();
 	const queryClient = useQueryClient();
 	const listQueryKeyRef = useRef<any>();
+	const heatmapQueryKeyRef = useRef<QueryKey>();
 
 	// Get panel type from URL
 	const panelTypesFromUrl = useGetPanelTypesQueryParam(PANEL_TYPES.LIST);
@@ -100,6 +106,9 @@ function TracesExplorer(): JSX.Element {
 	const handleCancelQuery = useCallback(() => {
 		if (listQueryKeyRef.current) {
 			queryClient.cancelQueries(listQueryKeyRef.current);
+		}
+		if (heatmapQueryKeyRef.current) {
+			void queryClient.cancelQueries(heatmapQueryKeyRef.current);
 		}
 		setIsCancelled(true);
 		// Reset loading state — the active view unmounts when cancelled, so no
@@ -204,7 +213,7 @@ function TracesExplorer(): JSX.Element {
 			<ExplorerActions
 				query={stagedQuery ? exportDefaultQuery : null}
 				dashboardQuery={stagedQuery ? exportDashboardQuery : null}
-				sourcepage={DataSource.TRACES}
+				sourcePage={ExplorerActionsSource.TRACES_EXPLORER}
 			/>
 		),
 		[stagedQuery, exportDefaultQuery, exportDashboardQuery],
@@ -286,6 +295,7 @@ function TracesExplorer(): JSX.Element {
 									setWarning={setWarning}
 									setIsLoadingQueries={setIsLoadingQueries}
 									queryKeyRef={listQueryKeyRef}
+									heatmapQueryKeyRef={heatmapQueryKeyRef}
 									headerActions={explorerActions}
 								/>
 							</div>

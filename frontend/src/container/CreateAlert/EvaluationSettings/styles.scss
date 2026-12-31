@@ -1,73 +1,18 @@
-.evaluation-settings-container {
-	margin: 16px;
-
-	.evaluate-alert-conditions-container {
-		display: flex;
-		align-items: center;
-		gap: 16px;
-		background-color: var(--l2-background);
-		padding: 16px;
-		border-radius: 4px;
-		border: 1px solid var(--l1-border);
-		margin-bottom: 16px;
-
-		.ant-typography {
-			color: var(--l2-foreground);
-			font-size: 13px;
-		}
-
-		.evaluate-alert-conditions-separator {
-			flex: 1;
-			height: 1px;
-			border-top: 1px dashed var(--l1-border);
-		}
-
-		.ant-btn {
-			display: flex;
-			align-items: center;
-			justify-content: space-between;
-			background-color: var(--l2-background);
-			border: 1px solid var(--l1-border);
-
-			.evaluate-alert-conditions-button-left {
-				color: var(--l2-foreground);
-				font-size: 12px;
-				padding-right: 16px;
-			}
-
-			.evaluate-alert-conditions-button-right {
-				display: flex;
-				align-items: center;
-				color: var(--muted-foreground);
-				gap: 8px;
-
-				.evaluate-alert-conditions-button-right-text {
-					font-size: 12px;
-					font-weight: 500;
-					background-color: var(--l2-background);
-					padding: 1px 4px;
-				}
-			}
-		}
-	}
-}
-
 .advanced-options-container {
 	.ant-collapse {
 		.ant-collapse-item {
 			.ant-collapse-header {
-				background-color: var(--card);
+				background-color: var(--surface-2);
 				border: 1px solid var(--l1-border);
 
 				.ant-collapse-header-text {
 					color: var(--muted-foreground);
-					font-family: Inter;
 				}
 			}
 
 			.ant-collapse-content {
 				.ant-collapse-content-box {
-					background-color: var(--card);
+					background-color: var(--surface-2);
 				}
 			}
 		}
@@ -79,7 +24,7 @@
 }
 
 .ant-popover-content {
-	background-color: var(--card);
+	background-color: var(--surface-2);
 	border: 1px solid var(--l1-border);
 	border-radius: 4px;
 	padding: 0;
@@ -123,18 +68,9 @@
 							margin: 0 -16px;
 							padding: 4px 16px;
 
-							.ant-typography {
-								color: var(--muted-foreground);
-								font-weight: 400;
-							}
-
 							&.active {
 								background-color: var(--l1-background);
 								border-left: 2px solid var(--bg-robin-500);
-								.ant-typography {
-									font-weight: 500;
-									color: var(--l1-foreground);
-								}
 							}
 
 							&:hover {
@@ -152,23 +88,10 @@
 					gap: 16px;
 					width: 400px;
 
-					.ant-typography {
-						color: var(--muted-foreground);
-					}
-
 					.ant-btn {
 						width: fit-content;
 					}
 				}
-			}
-
-			.evaluation-window-footer {
-				display: flex;
-				justify-content: flex-end;
-				gap: 8px;
-				background-color: var(--l2-background);
-				border-top: 1px solid var(--l1-border);
-				padding: 16px;
 			}
 
 			.ant-btn {
@@ -193,13 +116,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
-
-		.ant-typography {
-			color: var(--l3-foreground);
-			font-size: 11px;
-			line-height: 18px;
-			font-weight: 500;
-		}
 	}
 
 	.time-select-group {
@@ -221,12 +137,6 @@
 				}
 			}
 		}
-	}
-
-	.ant-typography {
-		color: var(--l2-foreground);
-		font-size: 13px;
-		font-weight: 500;
 	}
 
 	.ant-select {

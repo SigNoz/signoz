@@ -6,10 +6,11 @@ import {
 	type Route,
 } from '@playwright/test';
 
-import { antdDriver } from './antd';
-import { apiDriver } from './api';
-import { ADMIN } from './auth';
+import { comboboxAt } from './combobox';
+import { inputFieldsStartingWith } from './input';
 import { driver, kit, type Layer } from './kit';
+import { toastByText } from './toast';
+import { usersApi } from './users';
 
 /**
  * Org onboarding: the four-step questionnaire at `/onboarding` and the
@@ -52,7 +53,7 @@ export interface SignozAnswers {
 }
 
 export interface FirstRunOptions {
-	/** `several` returns the admin plus a second member, which suppresses the redirect. */
+	/** `several` reports a second member, which suppresses the redirect. */
 	users?: 'single' | 'several';
 	/** How `PUT /api/v2/zeus/profiles` answers. */
 	profiles?: 'ok' | 'error';
@@ -80,7 +81,7 @@ export interface InvitedUser {
 export interface Onboarding {
 	/**
 	 * Make this context look like a fresh cloud org: `org_onboarding` reads
-	 * false until the app writes it, and the users list holds only the admin.
+	 * false until the app writes it, and the users list counts only the admin.
 	 */
 	stubFirstRun(options?: FirstRunOptions): Promise<FirstRun>;
 	/** Navigate to `path` and wait for the app to settle on a route. */
@@ -149,6 +150,11 @@ interface UserRow {
 	status?: string;
 }
 
+interface ListedUsers {
+	users: UserRow[] | null;
+	total: number;
+}
+
 const exactText = (text: string): RegExp =>
 	new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 
@@ -215,24 +221,19 @@ async function stubFirstRun(
 		},
 	);
 
-	await page.route(pathIs('/api/v2/users'), async (route) => {
+	// The redirect reads only the total of `GET /api/v3/users`.
+	await page.route(pathIs('/api/v3/users'), async (route) => {
 		if (!isGet(route.request())) {
 			await route.fallback();
 			return;
 		}
-		await fulfillWith<UserRow[]>(route, (body) => {
-			const admin = (body.data ?? []).filter((row) => row.email === ADMIN.email);
-			body.data =
-				users === 'single'
-					? admin
-					: [
-							...admin,
-							...admin.map((row) => ({
-								...row,
-								id: `${row.id}-colleague`,
-								email: 'e2e-colleague@signoz.test',
-							})),
-						];
+		await fulfillWith<ListedUsers>(route, (body) => {
+			const total = users === 'single' ? 1 : 2;
+			body.data = {
+				...body.data,
+				users: (body.data.users ?? []).slice(0, total),
+				total,
+			};
 		});
 	});
 
@@ -250,8 +251,7 @@ async function stubFirstRun(
 }
 
 export function onboardingDriver(page: Page): Onboarding {
-	const antd = antdDriver(page);
-	const api = apiDriver(page);
+	const users = usersApi(page);
 	const questionnaireRoot = (): Locator =>
 		page.locator('.onboarding-questionaire-container');
 	const wizardRoot = (): Locator => page.locator('.onboarding-v2');
@@ -261,16 +261,15 @@ export function onboardingDriver(page: Page): Onboarding {
 		rows: { email: string; role: string }[],
 	): Promise<void> => {
 		for (const [index, { email, role }] of rows.entries()) {
-			const emails = scope.locator('[data-testid^="invite-email-"]');
+			const emails = inputFieldsStartingWith(scope, 'invite-email-');
 			if (index >= (await emails.count())) {
 				await scope.getByTestId('invite-add-row').click();
 			}
 			await emails.nth(index).fill(email);
-			const select = scope
-				.locator('.ant-select')
-				.filter({ has: page.locator('input[id^="invite-role-"]') })
-				.nth(index);
-			await antd.pickByName(select, role);
+			await comboboxAt(
+				page,
+				scope.locator('[id^="invite-role-"]').nth(index),
+			).pick(role);
 		}
 	};
 
@@ -392,20 +391,11 @@ export function onboardingDriver(page: Page): Onboarding {
 
 		homePage: () => page.locator('.home-container'),
 		servicesPage: () => page.getByRole('columnheader', { name: 'Application' }),
-		toast: (text) =>
-			page.locator('[data-sonner-toast]').filter({ hasText: text }),
+		toast: (text) => toastByText(page, text),
 
 		users: {
-			byEmail: async (email) => {
-				const body = await api.get<{ data: UserRow[] | null }>('/api/v2/users');
-				return (body.data ?? []).find((row) => row.email === email);
-			},
-			remove: async (email) => {
-				const match = await onboarding.users.byEmail(email);
-				if (match) {
-					await api.tryDel(`/api/v2/users/${match.id}`);
-				}
-			},
+			byEmail: (email) => users.byEmail(email),
+			remove: (email) => users.removeByEmail(email),
 		},
 	};
 

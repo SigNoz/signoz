@@ -6,7 +6,7 @@ Permission-based authorization system for SigNoz frontend.
 
 See [hooks/useAuthZ/permissions.type.ts](./hooks/useAuthZ/permissions.type.ts) for available resources and verbs.
 
-If your page/content represents a resource not listed there, skip authz implementation — the backend doesn't enforce it yet.
+If your page/content represents a resource not listed there, register it first; never ship it ungated. See the [authz rule](../../../../.claude/rules/authz.md).
 
 ## UI Gating
 

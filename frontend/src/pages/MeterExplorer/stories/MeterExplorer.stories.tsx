@@ -1,13 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, screen, userEvent, waitFor } from 'storybook/test';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
-import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
-import { meterMocks } from './MeterExplorer.stories.mocks';
+import {
+	dirtyQuickFiltersSettings,
+	hideQuickFilters,
+	openQuickFiltersSettings,
+} from './__story_mockdata__/meter.play';
+import { meterMocks, type MeterArgs } from './MeterExplorer.stories.mocks';
 import MeterExplorerPage from '../MeterExplorerPage';
-
-type MeterArgs = PageStoryArgs<typeof meterMocks>;
+import { showSavedViewLinkControl } from '@/storybook/msw/__story_mockdata__/savedViewLink';
 
 const pageStory = storyMocks(meterMocks, { layout: 'app' });
 
@@ -28,38 +30,6 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<MeterArgs>;
-
-/** The page fetches before it renders its filters, which outlasts the 1s default. */
-const untilLoaded = { timeout: 15_000 };
-
-const openQuickFiltersSettings = async (): Promise<void> => {
-	// The settings control renders disabled while its permission check is in
-	// flight and is swapped for the enabled one once the check answers, so it is
-	// looked up again on every attempt; a click on the disabled one is dropped in
-	// silence.
-	const control = await waitFor(() => {
-		const settings = screen.getByTestId('settings-icon-container');
-
-		expect(settings).not.toHaveAttribute('aria-disabled', 'true');
-
-		return settings;
-	}, untilLoaded);
-
-	await userEvent.click(control);
-	await screen.findByText('Edit quick filters', undefined, untilLoaded);
-};
-
-const dirtyQuickFiltersSettings = async (): Promise<void> => {
-	await openQuickFiltersSettings();
-
-	// One Remove per added filter; the first row's is the one clicked.
-	const [removeFilter] = await screen.findAllByRole('button', {
-		name: 'Remove',
-	});
-
-	await userEvent.click(removeFilter);
-	await screen.findByRole('button', { name: 'Save changes' });
-};
 
 /**
  * The Meter tab over the last day: what the workspace ingested in total, then
@@ -85,24 +55,6 @@ export const NoUsage: Story = {
 	args: { signals: [], quickFilters: 0, savedViews: 0 },
 };
 
-/**
- * A window from the meter's beta phase, which a cloud tenant is warned about
- * because the numbers from before 22 August 2025 are not billable.
- */
-export const BeforeMeterLaunch: Story = {
-	args: { timeRange: 'august-2025' },
-};
-
-/** The warning shown when the selected window is shorter than one hour. */
-export const ShortWindowNotice: Story = {
-	args: { timeRange: 'last-30-minutes' },
-};
-
-/** The returning-user meter view after the billing notice was dismissed. */
-export const BillingNoticeDismissed: Story = {
-	args: { billingNotice: false },
-};
-
 /** Meter usage where only logs are currently ingesting. */
 export const PartialIngestion: Story = {
 	args: { signals: ['logs'] },
@@ -126,12 +78,31 @@ export const QuickFiltersSettingsDirty: Story = {
 };
 
 /**
- * The same panel with a banner above the shell. The banner takes 48px off the
- * layout, so this is the case where the footer used to be pushed off screen:
- * the panel is sized from the filters pane rather than the viewport, which
- * keeps Save changes reachable.
+ * A day inside the meter's beta phase: a cloud workspace is warned that data
+ * before 22 August 2025 may be inaccurate.
  */
-export const QuickFiltersSettingsWithBanner: Story = {
-	args: { tab: 'explorer', banner: 'trial-expiry' },
-	play: dirtyQuickFiltersSettings,
+export const BetaPhase: Story = {
+	args: { timeRange: 'august-2025' },
+};
+
+/** A 30-minute window: the breakdown warns that meter data aggregates hourly. */
+export const ShortRange: Story = {
+	args: { timeRange: 'last-30-minutes' },
+};
+
+/** A returning user who closed the UTC billing notice. */
+export const BillingNoticeDismissed: Story = {
+	args: { billingNotice: false },
+};
+
+/** The Explorer tab with quick filters collapsed, hovering the button that brings them back. */
+export const QuickFiltersHidden: Story = {
+	args: { tab: 'explorer' },
+	play: hideQuickFilters,
+};
+
+/** Opened from a copied saved view link, while the view is still loading. */
+export const OpeningSavedView: Story = {
+	args: { tab: 'explorer', savedViewLink: 'opening' },
+	argTypes: showSavedViewLinkControl,
 };

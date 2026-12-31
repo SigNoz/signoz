@@ -18,7 +18,7 @@ import type {
 } from 'react-query';
 
 import type {
-	ActivateLicense201,
+	ActivateLicense202,
 	DeleteLicensePathParameters,
 	GetActiveLicense200,
 	GetLicense200,
@@ -53,7 +53,7 @@ const withQueryKey = <T extends object, K>(
 };
 
 /**
- * This endpoint validates the license key with the upstream server and activates the license for the organization. Deprecated: use POST /api/v4/licenses instead. The v4 endpoint returns 201 with the license id.
+ * This endpoint validates the license key with the upstream server and activates the license for the organization. Deprecated: use POST /api/v4/licenses instead. The v4 endpoint returns the license id in the response body.
  * @deprecated
  * @summary Activate a license.
  */
@@ -307,7 +307,7 @@ export const activateLicense = (
 	licensetypesPostableLicenseDTO?: BodyType<LicensetypesPostableLicenseDTO>,
 	signal?: AbortSignal,
 ) => {
-	return GeneratedAPIInstance<ActivateLicense201>({
+	return GeneratedAPIInstance<ActivateLicense202>({
 		url: `/api/v4/licenses`,
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },

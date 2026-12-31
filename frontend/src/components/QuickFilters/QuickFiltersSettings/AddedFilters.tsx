@@ -15,6 +15,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Button } from 'antd';
+import { Typography } from '@signozhq/ui/typography';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
 import { GripVertical } from '@signozhq/icons';
 import { TelemetryFieldKey } from 'types/api/v5/queryRange';
@@ -46,12 +47,23 @@ function SortableFilter({
 		>
 			<div {...attributes} {...listeners} className="drag-handle">
 				{allowDrag && <GripVertical size={16} />}
-				{filter.name}
+				<Typography
+					variant="paragraph"
+					size="base"
+					weight="regular"
+					color="inherit"
+					as="span"
+					display="block"
+					textOverflow="ellipsis"
+				>
+					{filter.name}
+				</Typography>
 			</div>
 			{allowRemove && (
 				<Button
 					className="remove-filter-btn periscope-btn"
 					size="small"
+					data-testid={`quick-filters-remove-${filter.key}`}
 					onClick={(): void => {
 						onRemove(filter);
 					}}
@@ -103,7 +115,7 @@ function AddedFilters({
 	const allowRemove = addedFilters.length > 1;
 
 	return (
-		<div className="qf-filters added-filters">
+		<div className="qf-filters added-filters" data-testid="quick-filters-added">
 			<div className="qf-filters-header">ADDED FILTERS</div>
 			<div className="qf-added-filters-list">
 				<OverlayScrollbar>

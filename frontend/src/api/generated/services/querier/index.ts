@@ -15,7 +15,9 @@ import type {
 	QueryRangePreviewV5200,
 	QueryRangePreviewV5Params,
 	QueryRangeV5200,
+	QueryVariableValues200,
 	Querybuildertypesv5QueryRangeRequestDTO,
+	Querybuildertypesv5VariableValuesRequestDTO,
 	RenderErrorResponseDTO,
 	ReplaceVariables200,
 } from '../sigNoz.schemas';
@@ -23,6 +25,90 @@ import type {
 import { GeneratedAPIInstance } from '../../../generatedAPIInstance';
 import type { ErrorType, BodyType } from '../../../generatedAPIInstance';
 
+/**
+ * Execute the ClickHouse SQL of a query variable and return its values. Every cell of the result becomes one value.
+ * @summary Query variable values
+ */
+export const queryVariableValues = (
+	querybuildertypesv5VariableValuesRequestDTO?: BodyType<Querybuildertypesv5VariableValuesRequestDTO>,
+	signal?: AbortSignal,
+) => {
+	return GeneratedAPIInstance<QueryVariableValues200>({
+		url: `/api/v2/variables/query`,
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		data: querybuildertypesv5VariableValuesRequestDTO,
+		signal,
+	});
+};
+
+export const getQueryVariableValuesMutationOptions = <
+	TError = ErrorType<RenderErrorResponseDTO>,
+	TContext = unknown,
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof queryVariableValues>>,
+		TError,
+		{ data?: BodyType<Querybuildertypesv5VariableValuesRequestDTO> },
+		TContext
+	>;
+}): UseMutationOptions<
+	Awaited<ReturnType<typeof queryVariableValues>>,
+	TError,
+	{ data?: BodyType<Querybuildertypesv5VariableValuesRequestDTO> },
+	TContext
+> => {
+	const mutationKey = ['queryVariableValues'];
+	const { mutation: mutationOptions } = options
+		? options.mutation &&
+			'mutationKey' in options.mutation &&
+			options.mutation.mutationKey
+			? options
+			: { ...options, mutation: { ...options.mutation, mutationKey } }
+		: { mutation: { mutationKey } };
+
+	const mutationFn: MutationFunction<
+		Awaited<ReturnType<typeof queryVariableValues>>,
+		{ data?: BodyType<Querybuildertypesv5VariableValuesRequestDTO> }
+	> = (props) => {
+		const { data } = props ?? {};
+
+		return queryVariableValues(data);
+	};
+
+	return { mutationFn, ...mutationOptions };
+};
+
+export type QueryVariableValuesMutationResult = NonNullable<
+	Awaited<ReturnType<typeof queryVariableValues>>
+>;
+export type QueryVariableValuesMutationBody =
+	| BodyType<Querybuildertypesv5VariableValuesRequestDTO>
+	| undefined;
+export type QueryVariableValuesMutationError =
+	ErrorType<RenderErrorResponseDTO>;
+
+/**
+ * @summary Query variable values
+ */
+export const useQueryVariableValues = <
+	TError = ErrorType<RenderErrorResponseDTO>,
+	TContext = unknown,
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof queryVariableValues>>,
+		TError,
+		{ data?: BodyType<Querybuildertypesv5VariableValuesRequestDTO> },
+		TContext
+	>;
+}): UseMutationResult<
+	Awaited<ReturnType<typeof queryVariableValues>>,
+	TError,
+	{ data?: BodyType<Querybuildertypesv5VariableValuesRequestDTO> },
+	TContext
+> => {
+	return useMutation(getQueryVariableValuesMutationOptions(options));
+};
 /**
  * Execute a composite query over a time range. Supports builder queries (traces, logs, metrics), formulas, trace operators, PromQL, and ClickHouse SQL.
  * @summary Query range

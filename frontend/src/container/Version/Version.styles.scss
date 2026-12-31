@@ -7,9 +7,6 @@
 		.version-page-header-title {
 			color: var(--l1-foreground);
 			text-align: center;
-			font-family: Inter;
-			font-size: 13px;
-			font-style: normal;
 			line-height: 14px;
 			letter-spacing: 0.4px;
 
@@ -38,10 +35,6 @@
 			border-radius: 3px;
 		}
 
-		.version-page-form {
-			display: flex;
-		}
-
 		.version-page-stale-version-container {
 			padding: 16px;
 			background-color: color-mix(
@@ -57,10 +50,7 @@
 				gap: 8px;
 
 				color: var(--l1-foreground);
-				font-family: Inter;
 				font-size: 12px;
-				font-style: normal;
-				font-weight: 400;
 				line-height: 14px; /* 150% */
 				letter-spacing: 0.4px;
 			}
@@ -73,10 +63,7 @@
 				gap: 8px;
 
 				color: var(--l1-foreground);
-				font-family: Inter;
 				font-size: 12px;
-				font-style: normal;
-				font-weight: 400;
 				line-height: 14px; /* 150% */
 				letter-spacing: 0.4px;
 			}

@@ -3,10 +3,15 @@ import type {
 	Querybuildertypesv5CompositeQueryDTO,
 	Querybuildertypesv5QueryEnvelopeDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { Querybuildertypesv5BucketOptionsLogDTOKind } from 'api/generated/services/sigNoz.schemas';
+import {
+	Querybuildertypesv5AggregateOverDTO,
+	Querybuildertypesv5BucketOptionsLogDTOKind,
+	TelemetrytypesSourceDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import {
 	initialQueriesMap,
 	initialQueryAIWithType,
+	initialQueryBuilderFormValuesMap,
 	PANEL_TYPES,
 } from 'constants/queryBuilder';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -86,6 +91,39 @@ describe('persesQueryAdapters', () => {
 			expect(fromPerses(queries, PANEL_TYPES.TIME_SERIES).queryType).toBe(
 				EQueryType.CLICKHOUSE,
 			);
+		});
+
+		it('opens an AI panel on the AI query type with its queries in the AI slot', () => {
+			const restored = fromPerses(
+				toPerses(initialQueryAIWithType, PANEL_TYPES.LIST),
+				PANEL_TYPES.LIST,
+			);
+
+			expect(restored.queryType).toBe(EQueryType.AI_QUERY_BUILDER);
+			expect(restored.builder.queryData).toStrictEqual([]);
+			expect(restored.builder_ai_query?.queryData[0].dataSource).toBe(
+				DataSource.TRACES,
+			);
+		});
+
+		// The API lets an AI query omit its signal; without one the mapper falls back to
+		// metrics, and the next save drops everything a traces query carries.
+		it('opens an AI query saved without a signal on traces', () => {
+			const restored = fromPerses(
+				[
+					bareQuery('signoz/AIBuilderQuery', {
+						name: 'A',
+						aggregateOver: Querybuildertypesv5AggregateOverDTO.traces,
+						aggregations: [{ expression: 'count()' }],
+					}),
+				],
+				PANEL_TYPES.TIME_SERIES,
+			);
+
+			expect(restored.builder_ai_query?.queryData[0]).toMatchObject({
+				dataSource: DataSource.TRACES,
+				aggregateOver: Querybuildertypesv5AggregateOverDTO.traces,
+			});
 		});
 	});
 
@@ -232,15 +270,43 @@ describe('persesQueryAdapters', () => {
 			expect(result[0].spec.plugin.kind).toBe('signoz/AIBuilderQuery');
 		});
 
+		it('emits signoz/AIBuilderQuery for an AI-typed List query, from its own slot', () => {
+			const query: Query = {
+				...initialQueriesMap[DataSource.METRICS],
+				queryType: EQueryType.AI_QUERY_BUILDER,
+				builder_ai_query: initialQueryAIWithType.builder,
+			};
+
+			const result = toPerses(query, PANEL_TYPES.LIST);
+
+			expect(result).toHaveLength(1);
+			expect(result[0].spec.plugin.kind).toBe('signoz/AIBuilderQuery');
+		});
+
+		it('emits only the active slot, never a parked AI query', () => {
+			const query: Query = {
+				...initialQueriesMap[DataSource.METRICS],
+				builder_ai_query: initialQueryAIWithType.builder,
+			};
+
+			const result = toPerses(query, PANEL_TYPES.TIME_SERIES);
+			const envelopes = (
+				result[0].spec.plugin.spec as { queries?: { type?: string }[] }
+			).queries;
+
+			expect(envelopes?.map((e) => e.type)).toStrictEqual(['builder_query']);
+		});
+
 		it('preserves an AI List query through toPerses → fromPerses', () => {
 			const restored = fromPerses(
 				toPerses(initialQueryAIWithType, PANEL_TYPES.LIST),
 				PANEL_TYPES.LIST,
 			);
 
-			expect(restored.builder.queryData[0].builderQueryType).toBe(
-				'builder_ai_query',
-			);
+			expect(restored.queryType).toBe(EQueryType.AI_QUERY_BUILDER);
+			expect(
+				restored.builder_ai_query?.queryData[0].builderQueryType,
+			).toBeUndefined();
 		});
 
 		it('preserves an AI time-series query through fromPerses → toPerses', () => {
@@ -251,10 +317,55 @@ describe('persesQueryAdapters', () => {
 				savedAgain[0].spec.plugin.spec as { queries?: { type?: string }[] }
 			).queries;
 
-			expect(restored.builder.queryData[0].builderQueryType).toBe(
-				'builder_ai_query',
-			);
+			expect(restored.queryType).toBe(EQueryType.AI_QUERY_BUILDER);
+			expect(
+				restored.builder_ai_query?.queryData[0].builderQueryType,
+			).toBeUndefined();
 			expect(envelopes?.[0]?.type).toBe('builder_ai_query');
+		});
+
+		describe('aggregateOver', () => {
+			const overTraces: Query = {
+				...initialQueryAIWithType,
+				builder_ai_query: {
+					...initialQueryAIWithType.builder,
+					queryData: [
+						{
+							...initialQueryBuilderFormValuesMap.traces,
+							aggregateOver: Querybuildertypesv5AggregateOverDTO.traces,
+						},
+					],
+				},
+			};
+
+			// Opening a saved panel and saving it again is the path that lost the field.
+			const resave = (panelType: PANEL_TYPES): DashboardtypesQueryDTO =>
+				toPerses(
+					fromPerses(toPerses(overTraces, panelType), panelType),
+					panelType,
+				)[0];
+
+			it.each([
+				PANEL_TYPES.TIME_SERIES,
+				PANEL_TYPES.AREA,
+				PANEL_TYPES.BAR,
+				PANEL_TYPES.HISTOGRAM,
+				PANEL_TYPES.TABLE,
+				PANEL_TYPES.PIE,
+				PANEL_TYPES.VALUE,
+			])('survives re-saving an AI %s panel', (panelType) => {
+				expect(resave(panelType)).toHaveProperty(
+					'spec.plugin.spec.queries.0.spec.aggregateOver',
+					Querybuildertypesv5AggregateOverDTO.traces,
+				);
+			});
+
+			it('is left out of an AI List panel, whose raw request rejects it', () => {
+				const saved = resave(PANEL_TYPES.LIST);
+
+				expect(saved).toHaveProperty('spec.plugin.kind', 'signoz/AIBuilderQuery');
+				expect(saved).not.toHaveProperty('spec.plugin.spec.aggregateOver');
+			});
 		});
 
 		it.each([PANEL_TYPES.TABLE, PANEL_TYPES.SCATTER])(
@@ -319,6 +430,24 @@ describe('persesQueryAdapters', () => {
 			expect(spec.limit).toBeUndefined();
 		});
 
+		it('drops the pageSize-promoted limit for an AI List query', () => {
+			const aiBuilder = initialQueryAIWithType.builder;
+			const withPageSize: Query = {
+				...initialQueryAIWithType,
+				queryType: EQueryType.AI_QUERY_BUILDER,
+				builder: { ...aiBuilder, queryData: [] },
+				builder_ai_query: {
+					...aiBuilder,
+					queryData: [{ ...aiBuilder.queryData[0], limit: null, pageSize: 10 }],
+				},
+			};
+
+			const result = toPerses(withPageSize, PANEL_TYPES.LIST);
+
+			const spec = result[0].spec.plugin.spec as { limit?: number };
+			expect(spec.limit).toBeUndefined();
+		});
+
 		it('keeps an explicit user limit on a List query (V1 parity: static, unpaged cap)', () => {
 			const withLimit: Query = {
 				...initialQueriesMap[DataSource.LOGS],
@@ -365,5 +494,32 @@ describe('persesQueryAdapters', () => {
 			expect(restored.queryType).toBe(EQueryType.QUERY_BUILDER);
 			expect(restored.builder.queryData[0].dataSource).toBe(DataSource.LOGS);
 		});
+
+		it.each([PANEL_TYPES.LIST, PANEL_TYPES.TIME_SERIES])(
+			'preserves the audit source and filter of a %s query',
+			(panelType) => {
+				const expression = "signoz.audit.outcome = 'failure'";
+				const logs = initialQueriesMap[DataSource.LOGS];
+				const original: Query = {
+					...logs,
+					builder: {
+						...logs.builder,
+						queryData: [
+							{
+								...logs.builder.queryData[0],
+								source: TelemetrytypesSourceDTO.audit,
+								filter: { expression },
+							},
+						],
+					},
+				};
+
+				const [restored] = fromPerses(toPerses(original, panelType), panelType)
+					.builder.queryData;
+
+				expect(restored.source).toBe(TelemetrytypesSourceDTO.audit);
+				expect(restored.filter?.expression).toBe(expression);
+			},
+		);
 	});
 });

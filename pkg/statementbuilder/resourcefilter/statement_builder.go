@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/flagger"
@@ -58,7 +59,7 @@ func New[T any](
 	}
 }
 
-func (b *resourceFilterStatementBuilder[T]) getKeySelectors(query qbtypes.QueryBuilderQuery[T]) []*telemetrytypes.FieldKeySelector {
+func (b *resourceFilterStatementBuilder[T]) getKeySelectors(query qbtypes.QueryBuilderQuery[T], start, end uint64) []*telemetrytypes.FieldKeySelector {
 	var keySelectors []*telemetrytypes.FieldKeySelector
 
 	if query.Filter != nil && query.Filter.Expression != "" {
@@ -68,6 +69,8 @@ func (b *resourceFilterStatementBuilder[T]) getKeySelectors(query qbtypes.QueryB
 
 	// exclude out the body related key selectors
 	filteredKeySelectors := []*telemetrytypes.FieldKeySelector{}
+	startUnixMilli := int64(start / uint64(time.Millisecond))
+	endUnixMilli := int64((end + uint64(time.Millisecond) - 1) / uint64(time.Millisecond))
 	for idx := range keySelectors {
 		if keySelectors[idx].FieldContext == telemetrytypes.FieldContextBody {
 			continue
@@ -75,6 +78,8 @@ func (b *resourceFilterStatementBuilder[T]) getKeySelectors(query qbtypes.QueryB
 		keySelectors[idx].Signal = b.signal
 		keySelectors[idx].Source = b.source
 		keySelectors[idx].SelectorMatchType = telemetrytypes.FieldSelectorMatchTypeExact
+		keySelectors[idx].StartUnixMilli = startUnixMilli
+		keySelectors[idx].EndUnixMilli = endUnixMilli
 		filteredKeySelectors = append(filteredKeySelectors, keySelectors[idx])
 	}
 
@@ -95,7 +100,7 @@ func (b *resourceFilterStatementBuilder[T]) Build(
 	q.Select("fingerprint")
 	q.From(fmt.Sprintf("%s.%s", b.dbName, b.tableName))
 
-	keySelectors := querybuilder.ExpandKeySelectorsForFamilies(ctx, orgID, b.flagger, b.getKeySelectors(query))
+	keySelectors := querybuilder.ExpandKeySelectorsForFamilies(ctx, orgID, b.flagger, b.getKeySelectors(query, start, end))
 	keys, _, err := b.metadataStore.GetKeysMulti(ctx, orgID, keySelectors)
 	if err != nil {
 		return nil, err

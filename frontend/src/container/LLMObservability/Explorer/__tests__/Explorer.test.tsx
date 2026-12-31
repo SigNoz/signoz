@@ -1,8 +1,10 @@
+import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import type { QuickFiltersLayoutProps } from 'components/QuickFilters/QuickFiltersLayout/QuickFiltersLayout';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
+import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import {
 	defaultOptionsQuery,
 	URL_OPTIONS,
@@ -60,6 +62,22 @@ describe('AI observability Explorer', () => {
 		expect(screen.getByTestId('ai-list-view')).toBeInTheDocument();
 	});
 
+	it('adds the open view to the assistant page', () => {
+		renderWithExplorerProviders(
+			<Explorer />,
+			explorerUrlWithPanel(PANEL_TYPES.TABLE),
+		);
+
+		expect(
+			snapshotAssistantContext({
+				surface: KnownAssistantSurfaceDTO.ai_observabilityexplorer,
+				activeViewPath: [],
+			})?.state?.dataViews,
+		).toMatchObject([
+			{ key: 'trace_explorer', shape: 'table', signal: 'traces' },
+		]);
+	});
+
 	it('follows the url when the panel type changes, as opening a saved view does', () => {
 		const { history } = renderWithExplorerProviders(
 			<Explorer />,
@@ -75,7 +93,7 @@ describe('AI observability Explorer', () => {
 	});
 
 	it('clears the url columns of the panel being left', async () => {
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 		const traceColumns = [{ name: 'span_count' }];
 		localStorage.setItem(
 			LOCALSTORAGE.AI_OBSERVABILITY_PANEL_COLUMNS,

@@ -22,6 +22,7 @@ import {
 	type GetRuleHistoryOverallStatus200,
 	type GetRuleHistoryStats200,
 	type GetRuleHistoryTimeline200,
+	type GetRuleHistoryTimelineParams,
 	type GetRuleHistoryTopContributors200,
 	type RenderErrorResponseDTO,
 	type RuletypesPostableRuleDTO,
@@ -164,6 +165,7 @@ export const useGetAlertRuleDetailsStats =
 
 type GetAlertRuleDetailsTopContributorsProps = GetAlertRuleDetailsApiProps & {
 	data: GetRuleHistoryTopContributors200 | undefined;
+	error: AxiosError<RenderErrorResponseDTO> | null;
 };
 
 export const useGetAlertRuleDetailsTopContributors =
@@ -172,7 +174,7 @@ export const useGetAlertRuleDetailsTopContributors =
 
 		const isValidRuleId = ruleId !== null && String(ruleId).length !== 0;
 
-		const { isLoading, isRefetching, isError, data } =
+		const { isLoading, isRefetching, isError, data, error } =
 			useGetRuleHistoryTopContributors(
 				{ id: ruleId || '' },
 				{ start: startTime, end: endTime },
@@ -185,7 +187,15 @@ export const useGetAlertRuleDetailsTopContributors =
 				},
 			);
 
-		return { isLoading, isRefetching, isError, data, isValidRuleId, ruleId };
+		return {
+			isLoading,
+			isRefetching,
+			isError,
+			data,
+			error,
+			isValidRuleId,
+			ruleId,
+		};
 	};
 
 type GetAlertRuleDetailsTimelineTableProps = GetAlertRuleDetailsApiProps & {
@@ -193,6 +203,7 @@ type GetAlertRuleDetailsTimelineTableProps = GetAlertRuleDetailsApiProps & {
 	error: AxiosError<RenderErrorResponseDTO> | null;
 	refetch: () => void;
 	cancel: () => void;
+	queryParams: GetRuleHistoryTimelineParams;
 };
 
 export const useGetAlertRuleDetailsTimelineTable = ({
@@ -285,6 +296,7 @@ export const useGetAlertRuleDetailsTimelineTable = ({
 		ruleId,
 		refetch,
 		cancel,
+		queryParams,
 	};
 };
 
@@ -341,10 +353,27 @@ export const useTimelineTable = ({
 		pageSize: TIMELINE_TABLE_PAGE_SIZE,
 		showTotal: (total, [start, end]) => (
 			<span>
-				<Typography.Text size="small">
+				<Typography
+					variant="paragraph"
+					size="small"
+					weight="regular"
+					color="inherit"
+					as="span"
+					textOverflow="wrap"
+				>
 					{start} &#8212; {end}
-				</Typography.Text>
-				<Typography.Text size="small"> of {total}</Typography.Text>
+				</Typography>
+				<Typography
+					variant="paragraph"
+					size="small"
+					weight="regular"
+					color="inherit"
+					as="span"
+					textOverflow="wrap"
+				>
+					{' '}
+					of {total}
+				</Typography>
 			</span>
 		),
 		current: page,
@@ -452,9 +481,9 @@ export const useAlertRuleClone = ({
 		},
 	);
 
-	const handleAlertClone = (): void => {
+	const handleAlertClone = useCallback((): void => {
 		cloneAlert();
-	};
+	}, [cloneAlert]);
 
 	return { handleAlertClone };
 };
@@ -487,10 +516,10 @@ export const useAlertRuleDelete = ({
 		},
 	);
 
-	const handleAlertDelete = (): void => {
+	const handleAlertDelete = useCallback((): void => {
 		const args = { id: ruleId };
 		deleteAlert(args);
-	};
+	}, [deleteAlert, ruleId]);
 
 	return { handleAlertDelete };
 };

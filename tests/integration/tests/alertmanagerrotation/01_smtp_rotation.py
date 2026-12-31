@@ -53,8 +53,8 @@ def test_smtp_rotation_applies_to_existing_channels(  # pylint: disable=too-many
     recipient = f"rotation-{uuid.uuid4()}@integration.test"
 
     response = requests.post(
-        signoz.self.host_configs["8080"].get("/api/v1/channels"),
-        json={"name": channel_name, "email_configs": [{"to": recipient}]},
+        signoz.self.host_configs["8080"].get("/api/v2/notification_channels"),
+        json={"name": channel_name, "config": {"kind": "email", "spec": {"to": recipient}}},
         headers={"Authorization": f"Bearer {token}"},
         timeout=10,
     )
@@ -62,7 +62,7 @@ def test_smtp_rotation_applies_to_existing_channels(  # pylint: disable=too-many
 
     delete_all_mails(maildev_old)
     recipient_old_probe = f"probe-old-{uuid.uuid4()}@integration.test"
-    send_test_notification(signoz, token, {"name": f"probe-{uuid.uuid4()}", "email_configs": [{"to": recipient_old_probe}]})
+    send_test_notification(signoz, token, {"kind": "email", "spec": {"to": recipient_old_probe}})
     wait_for_email(maildev_old, {"to": recipient_old_probe, "from": SMTP_TEST_FROM})
     logger.info("Delivery through the old provider verified")
 
@@ -83,17 +83,17 @@ def test_smtp_rotation_applies_to_existing_channels(  # pylint: disable=too-many
     token_new = token_getter(signoz_new)(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
 
     response = requests.get(
-        signoz_new.self.host_configs["8080"].get("/api/v1/channels"),
+        signoz_new.self.host_configs["8080"].get("/api/v2/notification_channels"),
+        params={"query": channel_name},
         headers={"Authorization": f"Bearer {token_new}"},
         timeout=10,
     )
     assert response.status_code == HTTPStatus.OK, response.text
-    listed = {channel["name"]: channel for channel in response.json()["data"]}
-    assert channel_name in listed
+    assert [channel["displayName"] for channel in response.json()["data"]["channels"]] == [channel_name]
 
     delete_all_mails(maildev_new)
     mails_at_old_provider = len(get_all_mails(maildev_old))
     recipient_new_probe = f"probe-new-{uuid.uuid4()}@integration.test"
-    send_test_notification(signoz_new, token_new, {"name": f"probe-{uuid.uuid4()}", "email_configs": [{"to": recipient_new_probe}]})
+    send_test_notification(signoz_new, token_new, {"kind": "email", "spec": {"to": recipient_new_probe}})
     wait_for_email(maildev_new, {"to": recipient_new_probe, "from": SMTP_TEST_FROM})
     assert len(get_all_mails(maildev_old)) == mails_at_old_provider, "old provider must receive nothing after rotation"

@@ -81,8 +81,9 @@ export function antdDriver(page: Page): Antd {
 			// one input event is all rc-select's search needs.
 			await select.locator('input[role="combobox"]').fill(name);
 			const dropdown = await antd.ownDropdown(select);
+			// Options stay disabled while their authz check runs; antd drops a click on one.
 			await dropdown
-				.locator('.ant-select-item-option')
+				.locator('.ant-select-item-option:not(.ant-select-item-option-disabled)')
 				.filter({ hasText: name })
 				.first()
 				.click();

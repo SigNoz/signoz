@@ -1,5 +1,7 @@
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 
+import { clearDrafts } from '../../../store/useAIAssistantDraftsStore';
+
 // The prefill flow only depends on the context-picker data hooks resolving to
 // empty lists (so the empty state renders) — mock them to skip real fetches.
 jest.mock('api/generated/services/dashboard', () => ({
@@ -29,39 +31,28 @@ jest.mock('hooks/useQueryService', () => ({
 	}),
 }));
 
-// Irrelevant to the prefill flow and otherwise require browser APIs / extra
-// context providers, so stub them out.
-jest.mock('../../../hooks/useSpeechRecognition', () => ({
-	useSpeechRecognition: (): unknown => ({
-		isListening: false,
-		isSupported: false,
-		permission: 'prompt',
-		start: jest.fn(),
-		discard: jest.fn(),
-	}),
-}));
-
-jest.mock('../../../hooks/useAIAssistantAnalyticsContext', () => ({
-	useAIAssistantAnalyticsContext: (): unknown => ({
-		threadId: undefined,
-		page: '/',
-		mode: 'sidepane',
-	}),
-}));
-
 // eslint-disable-next-line import/first
 // eslint-disable-next-line import/first
 import ChatInput from '../ChatInput';
 
 function renderChatInput(): void {
-	render(<ChatInput onSend={jest.fn()} />);
+	render(
+		<ChatInput
+			conversationId="chat-1"
+			onSend={jest.fn()}
+			page={null}
+			onDismissPage={jest.fn()}
+		/>,
+	);
 }
 
 function getComposer(): HTMLTextAreaElement {
-	return screen.getByPlaceholderText(/Ask anything/i) as HTMLTextAreaElement;
+	return screen.getByTestId<HTMLTextAreaElement>('ai-chat-input-textarea');
 }
 
 describe('ChatInput — empty-state CTA prefill flow', () => {
+	beforeEach(clearDrafts);
+
 	it('full-replaces existing prose with the query-seeded prompt and closes the picker', async () => {
 		renderChatInput();
 
@@ -69,9 +60,9 @@ describe('ChatInput — empty-state CTA prefill flow', () => {
 		await userEvent.type(getComposer(), 'show me something');
 
 		// Open the picker and search for an entity that does not exist.
-		await userEvent.click(screen.getByRole('button', { name: /add context/i }));
+		await userEvent.click(screen.getByTestId('ai-chat-input-add-context'));
 		await userEvent.type(
-			await screen.findByPlaceholderText(/search dashboards/i),
+			await screen.findByTestId('ai-context-search-field'),
 			'chk',
 		);
 
@@ -96,7 +87,7 @@ describe('ChatInput — empty-state CTA prefill flow', () => {
 	it('seeds only the prefix (with trailing space) in the onboarding case', async () => {
 		renderChatInput();
 
-		await userEvent.click(screen.getByRole('button', { name: /add context/i }));
+		await userEvent.click(screen.getByTestId('ai-chat-input-add-context'));
 
 		const cta = await screen.findByTestId('ai-context-empty-cta-Dashboards');
 		expect(cta).toHaveTextContent('Ask me to create one');

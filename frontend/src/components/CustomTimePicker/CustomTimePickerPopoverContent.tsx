@@ -1,6 +1,7 @@
 import {
 	Dispatch,
 	SetStateAction,
+	Suspense,
 	useCallback,
 	useEffect,
 	useMemo,
@@ -11,6 +12,7 @@ import { Color } from '@signozhq/design-tokens';
 import { Button } from 'antd';
 import logEvent from 'api/common/logEvent';
 import cx from 'classnames';
+import Loadable from 'components/Loadable';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
@@ -26,12 +28,14 @@ import { useTimezone } from 'providers/Timezone';
 import { getCustomTimeRanges } from 'utils/customTimeRangeUtils';
 import { TimeRangeValidationResult } from 'utils/timeUtils';
 
-import CalendarContainer from './CalendarContainer';
+import CalendarContainerFallback from './CalendarContainerFallback';
 import { CustomTimePickerInputStatus } from './CustomTimePicker';
 import TimezonePicker from './TimezonePicker';
 import { Timezone } from './timezoneUtils';
 
 import './CustomTimePicker.styles.scss';
+
+const CalendarContainer = Loadable(() => import('./CalendarContainer'));
 
 const TO_MILLISECONDS_FACTOR = 1000_000;
 
@@ -291,12 +295,16 @@ function CustomTimePickerPopoverContent({
 					)}
 				>
 					{customDateTimeVisible ? (
-						<CalendarContainer
-							dateRange={dateRange}
-							onSelectDateRange={handleSelectDateRange}
-							onCancel={handleCalendarRangeCancel}
-							onApply={handleCalendarRangeApply}
-						/>
+						<Suspense
+							fallback={<CalendarContainerFallback month={dateRange?.from} />}
+						>
+							<CalendarContainer
+								dateRange={dateRange}
+								onSelectDateRange={handleSelectDateRange}
+								onCancel={handleCalendarRangeCancel}
+								onApply={handleCalendarRangeApply}
+							/>
+						</Suspense>
 					) : (
 						<div className="time-selector-container">
 							{customDateTimeInputStatus === CustomTimePickerInputStatus.ERROR &&

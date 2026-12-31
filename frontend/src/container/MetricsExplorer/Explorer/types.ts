@@ -15,7 +15,7 @@ export interface TimeSeriesProps {
 	metrics: (MetricsexplorertypesMetricMetadataDTO | undefined)[];
 	handleOpenMetricDetails: (metricName: string) => void;
 	yAxisUnit: string | undefined;
-	setYAxisUnit: (unit: string) => void;
+	setYAxisUnit: (unit: string | undefined) => void;
 	showYAxisUnitSelector: boolean;
 	isCancelled?: boolean;
 	exportDefaultQuery: Query;

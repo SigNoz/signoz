@@ -5,12 +5,14 @@ import {
 	SetStateAction,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
 } from 'react';
 import { Badge } from '@signozhq/ui/badge';
 import { Button } from '@signozhq/ui/button';
+import { usePopoverHandle } from '@signozhq/ui/popover';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import {
 	createColumnHelper,
@@ -24,8 +26,7 @@ import TimelineV3 from 'components/TimelineV3/TimelineV3';
 import { convertTimeToRelevantUnit } from 'utils/traceUtils';
 import { useCopySpanLink } from 'hooks/trace/useCopySpanLink';
 import { useIsDarkMode } from 'hooks/useDarkMode';
-import { useSafeNavigate } from 'hooks/useSafeNavigate';
-import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
+import { useSelectedSpanId } from 'pages/TraceDetailsV3/hooks/useSelectedSpanId';
 import { colorToRgb } from 'lib/uPlotLib/utils/generateColor';
 import {
 	ChevronDown,
@@ -58,14 +59,15 @@ import styles from './Success.module.scss';
 const LazyEventDotPopover = memo(function LazyEventDotPopover({
 	event,
 	spanTimestamp,
-	dotLeft,
+	dotOffset,
 	isError,
 	dotBg,
 	dotBorder,
 }: {
 	event: EventV3;
 	spanTimestamp: number;
-	dotLeft: number;
+	/** Percent of the row, from the bar's left edge. */
+	dotOffset: number;
 	isError: boolean;
 	dotBg: string;
 	dotBorder: string;
@@ -90,7 +92,7 @@ const LazyEventDotPopover = memo(function LazyEventDotPopover({
 			className={cx(styles.eventDot, isError && styles.hasError)}
 			style={
 				{
-					left: `${dotLeft}%`,
+					left: `calc(var(--bar-left) + ${dotOffset}%)`,
 					'--event-dot-bg': isError ? undefined : dotBg,
 					'--event-dot-border': isError ? undefined : dotBorder,
 				} as React.CSSProperties
@@ -108,7 +110,6 @@ const LazyEventDotPopover = memo(function LazyEventDotPopover({
 
 	return (
 		<Tooltip
-			open
 			title={
 				<EventTooltipContent
 					eventName={event.name}
@@ -125,6 +126,9 @@ const LazyEventDotPopover = memo(function LazyEventDotPopover({
 
 // css config
 const CONNECTOR_WIDTH = 30;
+
+// A fast scroll sweeps dozens of rows; none of them should flash a hover card.
+const SPAN_HOVER_CARD_DELAY_MS = 500;
 const VERTICAL_CONNECTOR_WIDTH = 1;
 
 interface SpanStateClasses {
@@ -197,7 +201,7 @@ const SpanOverview = memo(function SpanOverview({
 	filteredSpanIds: string[];
 	isFilterActive: boolean;
 	onAddSpanToFunnel: (span: SpanV3) => void;
-	onHoverEnter: (spanId: string) => void;
+	onHoverEnter: (spanId: string, row: HTMLElement, span: SpanV3) => void;
 	onHoverLeave: () => void;
 }): JSX.Element {
 	const isRootSpan = span.level === 0;
@@ -256,8 +260,11 @@ const SpanOverview = memo(function SpanOverview({
 				[styles.isDimmed]: isDimmed,
 			})}
 			data-span-state={spanState}
+			data-testid={`span-overview-${span.span_id}`}
 			onClick={(): void => handleSpanClick(span)}
-			onMouseEnter={(): void => onHoverEnter(span.span_id)}
+			onMouseEnter={(event): void =>
+				onHoverEnter(span.span_id, event.currentTarget, span)
+			}
 			onMouseLeave={(): void => onHoverLeave()}
 		>
 			{/* Tree connector lines — always draw vertical lines at all ancestor levels + L-connector */}
@@ -437,13 +444,14 @@ export const SpanDuration = memo(function SpanDuration({
 				[styles.isSelectedNonMatching]: isSelectedNonMatching,
 				[styles.isDimmed]: isDimmed,
 			})}
+			style={{ '--span-left': `${leftOffset}%` } as React.CSSProperties}
+			data-testid={`span-duration-${span.span_id}`}
 			onClick={(): void => handleSpanClick(span)}
 		>
 			<div
 				className={styles.spanBar}
 				style={
 					{
-						left: `${leftOffset}%`,
 						width: `${width}%`,
 						'--span-color': effectiveColor,
 						'--span-color-rgb': rgbColor,
@@ -466,8 +474,8 @@ export const SpanDuration = memo(function SpanDuration({
 					((eventTimeMs - span.timestamp) / spanDurationMs) * 100;
 				const clampedOffset = Math.max(1, Math.min(eventOffsetPercent, 99));
 				const { isError } = event;
-				// Position relative to the span bar: leftOffset% + clampedOffset% of width%
-				const dotLeft = leftOffset + (clampedOffset / 100) * width;
+				// Position within the span bar: clampedOffset% of width%
+				const dotOffset = (clampedOffset / 100) * width;
 				const parts = rgbColor.split(', ');
 				const dotBg = `rgb(${parts
 					.map((c) => Math.round(Number(c) * 0.7))
@@ -480,7 +488,7 @@ export const SpanDuration = memo(function SpanDuration({
 						key={`${span.span_id}-event-${event.name}-${event.timeUnixNano}`}
 						event={event}
 						spanTimestamp={span.timestamp}
-						dotLeft={dotLeft}
+						dotOffset={dotOffset}
 						isError={isError}
 						dotBg={dotBg}
 						dotBorder={dotBorder}
@@ -563,33 +571,64 @@ function Success(props: ISuccessProps): JSX.Element {
 		prevHoveredSpanIdRef.current = spanId;
 	}, []);
 
-	// Hover-card state — single popover anchored at the sidebar/timeline
-	// boundary, Y tracks the hovered row. Set after a 500 ms debounce so fast
-	// scrolls/cursor sweeps don't fire the card.
-	const [hoveredSpanId, setHoveredSpanId] = useState<string | null>(null);
+	// One card for the whole waterfall, shown against whichever row the pointer is on. The
+	// delay is ours rather than the popover's: a fast scroll sweeps dozens of rows, and none of
+	// them should flash a card.
+	const hoverCard = usePopoverHandle<SpanV3>();
 	const hoverDelayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 	const handleRowMouseEnter = useCallback(
-		(spanId: string): void => {
+		(spanId: string, row: HTMLElement, span: SpanV3): void => {
 			applyHoverClass(spanId);
+
 			if (hoverDelayTimerRef.current) {
 				clearTimeout(hoverDelayTimerRef.current);
 			}
 			hoverDelayTimerRef.current = setTimeout(() => {
-				setHoveredSpanId(spanId);
-			}, 500);
+				// A deep tree is wider than its scrolled column, so the row runs on under the
+				// timeline; the card goes beside the part of the row on screen. A rect, not
+				// the row: a refetch remounts the rows, and a removed row measures at 0,0.
+				if (!row.isConnected) {
+					return;
+				}
+				const rect = row.getBoundingClientRect();
+				const columnRight =
+					row.closest(`.${styles.sidebar}`)?.getBoundingClientRect().right ??
+					rect.right;
+				const right = Math.min(rect.right, columnRight);
+				hoverCard.showAt(
+					new DOMRect(rect.left, rect.top, right - rect.left, rect.height),
+					span,
+				);
+			}, SPAN_HOVER_CARD_DELAY_MS);
 		},
-		[applyHoverClass],
+		[applyHoverClass, hoverCard],
 	);
 
 	const handleRowMouseLeave = useCallback((): void => {
 		applyHoverClass(null);
+
 		if (hoverDelayTimerRef.current) {
 			clearTimeout(hoverDelayTimerRef.current);
 			hoverDelayTimerRef.current = null;
 		}
-		setHoveredSpanId(null);
-	}, [applyHoverClass]);
+		hoverCard.close();
+	}, [applyHoverClass, hoverCard]);
+
+	useEffect(
+		() => (): void => {
+			if (hoverDelayTimerRef.current) {
+				clearTimeout(hoverDelayTimerRef.current);
+			}
+		},
+		[],
+	);
+
+	// New spans (an expand, a collapse or a window fetch) replace the rows, and a card left on a
+	// removed row is placed at 0,0. Closed before paint so that frame never shows.
+	useLayoutEffect(() => {
+		handleRowMouseLeave();
+	}, [spans, handleRowMouseLeave]);
 
 	const handleCollapseUncollapse = useCallback(
 		(spanId: string, collapse: boolean) => {
@@ -677,19 +716,16 @@ function Success(props: ISuccessProps): JSX.Element {
 		setSelectedSpanToAddToFunnel(span);
 	}, []);
 
-	const { safeNavigate } = useSafeNavigate();
+	const [selectedSpanId, setSelectedSpanId] = useSelectedSpanId();
 
 	const handleSpanClick = useCallback(
 		(span: SpanV3): void => {
 			setSelectedSpan(span);
-			const params = getUnstableCurrentSearchParams();
-			if (span?.span_id) {
-				params.set('spanId', span?.span_id);
+			if (span?.span_id && span.span_id !== selectedSpanId) {
+				setSelectedSpanId(span.span_id);
 			}
-
-			safeNavigate({ search: params.toString() }, { replace: true });
 		},
-		[setSelectedSpan, safeNavigate],
+		[setSelectedSpan, selectedSpanId, setSelectedSpanId],
 	);
 
 	// Left side columns using TanStack React Table (extensible for future columns)
@@ -840,6 +876,7 @@ function Success(props: ISuccessProps): JSX.Element {
 
 	return (
 		<div className={styles.root}>
+			<SpanHoverCard handle={hoverCard} traceStartTime={traceMetadata.startTime} />
 			{isFetching && <div className={styles.loadingBar} />}
 			<div className={styles.splitPanel} ref={scrollContainerRef}>
 				{/* Sticky header row */}
@@ -848,7 +885,6 @@ function Success(props: ISuccessProps): JSX.Element {
 						className={styles.sidebarHeader}
 						style={{ width: sidebarWidth, flexShrink: 0 }}
 					/>
-					<div className={styles.resizeHandleHeader} />
 					<div className={styles.statusHeader} />
 					<div className={styles.timelineHeader}>
 						<TimelineV3
@@ -879,13 +915,6 @@ function Success(props: ISuccessProps): JSX.Element {
 						ref={loadMoreBottomSentinelRef}
 						className={cx(styles.loadMoreSentinel, styles.loadMoreSentinelBottom)}
 					/>
-					<SpanHoverCard
-						hoveredSpanId={hoveredSpanId}
-						anchorLeft={sidebarWidth}
-						rowHeight={ROW_HEIGHT}
-						spans={spans}
-						traceStartTime={traceMetadata.startTime}
-					/>
 					{/* Left panel - table with horizontal scroll */}
 					<ResizableBox
 						handle="right"
@@ -914,7 +943,9 @@ function Success(props: ISuccessProps): JSX.Element {
 												height: ROW_HEIGHT,
 												transform: `translateY(${virtualRow.start}px)`,
 											}}
-											onMouseEnter={(): void => handleRowMouseEnter(span.span_id)}
+											onMouseEnter={(event): void =>
+												handleRowMouseEnter(span.span_id, event.currentTarget, span)
+											}
 											onMouseLeave={handleRowMouseLeave}
 										>
 											{row.getVisibleCells().map((cell) => (

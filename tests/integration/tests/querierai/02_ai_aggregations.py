@@ -18,7 +18,7 @@ from fixtures.querier import (
     get_series_values,
     make_query_request,
 )
-from fixtures.querierai import ai_aggregation_query, ai_trace, query_window, scalar_value, tool_only_trace
+from fixtures.querierai import ai_aggregation_query, ai_trace, ai_trace_mixed_spans, query_window, scalar_value, tool_only_trace
 from fixtures.traces import TraceIdGenerator, Traces, TracesKind, TracesStatusCode
 
 
@@ -43,8 +43,7 @@ def test_ai_scalar_trace_level_aggregations(
     assert value("count(trace.trace_id)") == 2
     assert value("max(trace.total_tokens)") == pytest.approx(330)
     assert value("p50(trace.output_tokens)") == pytest.approx(200)  # AggreFuncMap -> quantile(0.50)
-    # arithmetic inside one function and between functions
-    assert value("avg(trace.output_tokens + trace.input_tokens)") == pytest.approx(220)
+    # arithmetic between functions
     assert value("sum(trace.output_tokens)/count(trace.trace_id)") == pytest.approx(200)
     assert value("count()") == 2  # the two LLM spans; roots are not gen_ai
     assert value("sum(gen_ai.usage.output_tokens)") == pytest.approx(400)
@@ -244,6 +243,43 @@ def test_ai_timeseries_top_n_groups(
     assert [v["value"] for v in bottom["values"]] == [pytest.approx(50)]
 
 
+@pytest.mark.parametrize("order_key", ["__result_0", "__result"], ids=["result_column", "bare_result"])
+def test_ai_timeseries_top_n_groups_ordered_by_result_column(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+    order_key: str,
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    service = "ai-it-agg-topn-result-column"
+    insert_traces(ai_trace(now=now, service=service, in_tokens=10, out_tokens=300, model="gpt-4o") + ai_trace(now=now, service=service, in_tokens=10, out_tokens=50, model="gpt-4o-mini") + ai_trace(now=now, service=service, in_tokens=10, out_tokens=500, model="gpt-4.1"))
+
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms, end_ms = query_window(now)
+    resp = make_query_request(
+        signoz,
+        token,
+        start_ms,
+        end_ms,
+        [
+            ai_aggregation_query(
+                service,
+                "sum(trace.output_tokens)",
+                group_by=[TelemetryFieldKey(name="gen_ai.request.model")],
+                order=[OrderBy(key=TelemetryFieldKey(name=order_key), direction="asc")],
+                limit=2,
+                step_interval=60,
+            )
+        ],
+        request_type=RequestType.TIME_SERIES,
+    )
+    assert resp.status_code == HTTPStatus.OK, resp.text
+    series = get_all_series(resp.json(), "A")
+    assert [item["labels"][0]["value"] for item in series] == ["gpt-4o-mini", "gpt-4o"]
+    assert [item["values"][0]["value"] for item in series] == pytest.approx([50, 300])
+
+
 def test_ai_scalar_group_order_limit(
     signoz: types.SigNoz,
     create_user_admin: None,  # pylint: disable=unused-argument
@@ -422,6 +458,28 @@ def test_ai_scalar_tool_only_trace_null_semantics(
     assert value("count(trace.trace_id)", filter_extra="trace.llm_call_count > 0") == 1
 
 
+def test_ai_scalar_filter_grammar_predicates(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+) -> None:
+    """A countIf predicate only the filter grammar reads counts the gen_ai spans it matches."""
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    service = "ai-it-agg-filter-grammar"
+    insert_traces(ai_trace(now=now, service=service, in_tokens=10, out_tokens=100) + tool_only_trace(now=now, service=service))
+
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms, end_ms = query_window(now)
+
+    def value(expression: str) -> float:
+        return scalar_value(signoz, token, start_ms, end_ms, service, expression)
+
+    assert value("countIf(gen_ai.request.model EXISTS)") == 1, "only the LLM span carries a model"
+    assert value("countIf(gen_ai.request.model NOT EXISTS)") == 1, "the tool span carries no model"
+    assert value("countIf(name CONTAINS 'tool')") == 1, "only the tool span is named execute_tool"
+
+
 def test_ai_scalar_having_on_aggregation(
     signoz: types.SigNoz,
     create_user_admin: None,  # pylint: disable=unused-argument
@@ -489,6 +547,13 @@ def test_ai_aggregation_rejections(
         "grouping by trace-level aggregate",
     )
 
+    # a per-trace column has no form inside a combinator predicate, in either grammar
+    expect_bad_request(ai_aggregation_query(service, "countIf(trace.llm_call_count EXISTS)"), "over trace-level (trace.) columns is not supported")
+
+    # arithmetic inside an aggregation argument is rejected consistently with logs and traces
+    expect_bad_request(ai_aggregation_query(service, "avg(trace.output_tokens + trace.input_tokens)"), "is not a field name")
+    expect_bad_request(ai_aggregation_query(service, "sum(trace.output_tokens * 1.5)"), "is not a field name")
+
     # a bare per-trace column would emit one row per trace instead of one aggregated row
     expect_bad_request(ai_aggregation_query(service, "trace.output_tokens"), "must be inside an aggregation function")
 
@@ -500,3 +565,98 @@ def test_ai_aggregation_rejections(
         ai_aggregation_query(service, "avg(trace.output_tokens)", order=[OrderBy(key=TelemetryFieldKey(name="trace.total_tokens"), direction="desc")]),
         "invalid order by key",
     )
+
+
+def test_ai_aggregate_over(
+    signoz: types.SigNoz,
+    create_user_admin: None,
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    service = "ai-it-aggregate-over"
+    insert_traces(ai_trace_mixed_spans(now=now, service=service, user="alice"))
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms, end_ms = query_window(now)
+
+    for aggregate_over, expected in [(None, 3), ("spans", 3), ("traces", 1)]:
+        query = ai_aggregation_query(service, "count()", filter_extra="trace.total_tokens > 100", step_interval=60)
+        if aggregate_over:
+            query["spec"]["aggregateOver"] = aggregate_over
+        resp = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.TIME_SERIES)
+        assert resp.status_code == HTTPStatus.OK, resp.text
+        assert [v["value"] for v in get_series_values(resp.json(), "A")] == [expected], resp.text
+
+    query = ai_aggregation_query(service, "count()", having="count() > 0", order=[OrderBy(key=TelemetryFieldKey(name="count()"), direction="desc")], limit=1)
+    query["spec"]["aggregateOver"] = "traces"
+    query["spec"]["aggregations"] += [
+        {"expression": "count_distinct(trace_id)"},
+        {"expression": "sum(trace.total_tokens) / count()"},
+        {"expression": "rate()"},
+    ]
+    window_seconds = 100
+    resp = make_query_request(signoz, token, end_ms - window_seconds * 1000, end_ms, [query], request_type=RequestType.SCALAR)
+    assert resp.status_code == HTTPStatus.OK, resp.text
+    data = get_scalar_table_data(resp.json())
+    assert len(data) == 1 and [float(v) for v in data[0]] == pytest.approx([1, 1, 120, 1 / window_seconds]), data
+
+
+def test_ai_trace_count_with_total_tokens(
+    signoz: types.SigNoz,
+    create_user_admin: None,
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    service = "ai-it-count-and-tokens"
+    insert_traces(ai_trace_mixed_spans(now=now, service=service, user="alice") + ai_trace(now=now, service=service, in_tokens=400, out_tokens=80))
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms, end_ms = query_window(now)
+
+    query = ai_aggregation_query(service, "count()")
+    query["spec"]["aggregateOver"] = "traces"
+    query["spec"]["aggregations"].append({"expression": "sum(trace.total_tokens)"})
+    resp = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.SCALAR)
+    assert resp.status_code == HTTPStatus.OK, resp.text
+    assert get_scalar_table_data(resp.json()) == [[2, 600]], resp.text
+
+
+def test_ai_aggregate_over_errors(
+    signoz: types.SigNoz,
+    create_user_admin: None,
+    get_token: Callable[[str, str], str],
+) -> None:
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms, end_ms = query_window(datetime.now(tz=UTC))
+
+    use_traces = 'Set spec.aggregateOver to "traces".'
+    split = "Put span and trace aggregations in separate queries."
+    for aggregate_over, expressions, suggestions in [
+        (None, ["count()", "sum(trace.total_tokens)"], [use_traces]),
+        (None, ["sum(trace.total_tokens) / count()"], [use_traces]),
+        (None, ["p95(duration_nano)", "sum(trace.total_tokens)"], [split]),
+        (None, ["rate() + sum(trace.total_tokens)"], []),
+        ("spans", ["count(trace.trace_id)", "avg(trace.input_tokens)"], [use_traces]),
+        ("traces", ["p95(duration_nano)", "count(trace_id)"], []),
+        ("traces", ["rate() + sum(trace.total_tokens)"], []),
+    ]:
+        query = ai_aggregation_query("ai-it-aggregate-over-invalid", expressions[0])
+        query["spec"]["aggregations"] = [{"expression": expr} for expr in expressions]
+        if aggregate_over:
+            query["spec"]["aggregateOver"] = aggregate_over
+        resp = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.SCALAR)
+        assert resp.status_code == HTTPStatus.BAD_REQUEST, resp.text
+        problems = [problem["message"] for problem in resp.json()["error"]["errors"]]
+        for expr in expressions:
+            assert any(expr in problem for problem in problems), resp.text
+        assert resp.json()["error"].get("suggestions", []) == suggestions, resp.text
+
+    query = ai_aggregation_query("ai-it-aggregate-over-invalid", "rate() + sum(trace.total_tokens)")
+    query["spec"]["aggregations"].append({"expression": "p95(duration_nano)"})
+    query["spec"]["aggregateOver"] = "traces"
+    resp = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.SCALAR)
+    assert resp.status_code == HTTPStatus.BAD_REQUEST, resp.text
+    problems = [problem["message"] for problem in resp.json()["error"]["errors"]]
+    assert len(problems) == 2, resp.text
+    assert "rate() + sum(trace.total_tokens)" in problems[0], resp.text
+    assert "p95(duration_nano)" in problems[1], resp.text

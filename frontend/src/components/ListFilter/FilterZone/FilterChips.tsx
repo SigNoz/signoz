@@ -2,22 +2,19 @@ import { Select } from 'antd';
 import cx from 'classnames';
 
 import type { UpdatedWindow } from '../dsl/types';
-import type { CreatorOption } from '../types';
+import type { CreatedByFilter } from '../types';
 import { UPDATED_OPTIONS } from './constants';
 import MultiSelectFilter from './MultiSelectFilter';
 
 import styles from './FilterZone.module.scss';
 
 interface Props {
-	createdBy: string[];
+	// Omitted when the entity has no creator, which drops the chip.
+	createdBy?: CreatedByFilter;
 	updated: UpdatedWindow;
-	creatorOptions: CreatorOption[];
-	onCreatedByChange: (emails: string[]) => void;
 	onUpdatedChange: (window: UpdatedWindow) => void;
 	// Run the staged draft — fired when a dropdown closes.
 	onApply: () => void;
-	// Clear all Created-by selections and run immediately.
-	onClearCreatedBy: () => void;
 	// Ids: `${testIdPrefix}-filter-created-by`, `-filter-updated`.
 	testIdPrefix: string;
 	disabled?: boolean;
@@ -26,19 +23,11 @@ interface Props {
 function FilterChips({
 	createdBy,
 	updated,
-	creatorOptions,
-	onCreatedByChange,
 	onUpdatedChange,
 	onApply,
-	onClearCreatedBy,
 	testIdPrefix,
 	disabled = false,
 }: Props): JSX.Element {
-	const creatorOptionsData = creatorOptions.map((o) => ({
-		value: o.email,
-		label: o.label,
-	}));
-
 	const runOnClose = (open: boolean): void => {
 		if (!open) {
 			onApply();
@@ -47,16 +36,24 @@ function FilterChips({
 
 	return (
 		<div className={styles.chips}>
-			<MultiSelectFilter
-				value={createdBy}
-				options={creatorOptionsData}
-				placeholder="Created by"
-				testId={`${testIdPrefix}-filter-created-by`}
-				disabled={disabled}
-				onClear={onClearCreatedBy}
-				onChange={onCreatedByChange}
-				onDropdownVisibleChange={runOnClose}
-			/>
+			{createdBy && (
+				<MultiSelectFilter
+					value={createdBy.value}
+					options={createdBy.options.map((o) => ({
+						value: o.email,
+						label: o.label,
+					}))}
+					placeholder="Created by"
+					testId={`${testIdPrefix}-filter-created-by`}
+					disabled={disabled}
+					onChange={createdBy.onChange}
+					onCommit={createdBy.onCommit}
+					onDropdownVisibleChange={runOnClose}
+					searchValue={createdBy.searchValue}
+					onSearch={createdBy.onSearch}
+					loading={createdBy.isLoading}
+				/>
+			)}
 			<Select
 				showSearch
 				className={cx(styles.select, styles.selectNarrow)}

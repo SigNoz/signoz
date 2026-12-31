@@ -31,3 +31,28 @@ def signoz_passwordauthn(
             "SIGNOZ_TOKENIZER_OPAQUE_GC_INTERVAL": "5s",
         },
     )
+
+
+@pytest.fixture(name="signoz_hide_root_user", scope="package")
+def signoz_passwordauthn_hide_root_user(
+    network: Network,
+    zeus: types.TestContainerDocker,
+    gateway: types.TestContainerDocker,
+    sqlstore: types.TestContainerSQL,
+    clickhouse: types.TestContainerClickhouse,
+    request: pytest.FixtureRequest,
+    pytestconfig: pytest.Config,
+) -> types.SigNoz:
+    return create_signoz(
+        network=network,
+        zeus=zeus,
+        gateway=gateway,
+        sqlstore=sqlstore,
+        clickhouse=clickhouse,
+        request=request,
+        pytestconfig=pytestconfig,
+        cache_key="signoz-passwordauthn-hide-root-user",
+        env_overrides={
+            "SIGNOZ_FLAGGER_CONFIG_BOOLEAN_HIDE__ROOT__USER": True,
+        },
+    )

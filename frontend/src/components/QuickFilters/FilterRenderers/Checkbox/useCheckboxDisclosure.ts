@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
 import { IQuickFiltersConfig } from 'components/QuickFilters/types';
-import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 
 import { DEFAULT_VISIBLE_ITEMS_COUNT } from './constants';
-import { isKeyMatch } from './utils';
+import useIsFieldFiltered from './useIsFieldFiltered';
 
 interface UseCheckboxDisclosureProps {
 	filter: IQuickFiltersConfig;
@@ -30,20 +29,16 @@ function useCheckboxDisclosure({
 	filter,
 	activeQueryIndex,
 }: UseCheckboxDisclosureProps): UseCheckboxDisclosureReturn {
-	const { currentQuery } = useQueryBuilder();
 	// null = no user action, true = user opened, false = user closed
 	const [userToggleState, setUserToggleState] = useState<boolean | null>(null);
 	const [visibleItemsCount, setVisibleItemsCount] = useState<number>(
 		DEFAULT_VISIBLE_ITEMS_COUNT,
 	);
 
-	const isSomeFilterPresentForCurrentAttribute = useMemo(
-		() =>
-			!!currentQuery.builder.queryData?.[activeQueryIndex]?.filters?.items?.some(
-				(item) => isKeyMatch(item.key?.key, filter.attributeKey.key),
-			),
-		[currentQuery.builder.queryData, activeQueryIndex, filter.attributeKey.key],
-	);
+	const isSomeFilterPresentForCurrentAttribute = useIsFieldFiltered({
+		fieldKey: filter.attributeKey.key,
+		activeQueryIndex,
+	});
 
 	const isOpen = useMemo(() => {
 		// If user explicitly toggled, respect that

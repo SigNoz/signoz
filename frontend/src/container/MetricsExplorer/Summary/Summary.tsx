@@ -22,6 +22,7 @@ import eyesEmojiUrl from 'assets/Images/eyesEmoji.svg';
 import { convertExpressionToFilters } from 'components/QueryBuilderV2/utils';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { usePageSize } from './usePageSize';
+import { useMetricsSummaryAssistantContext } from './useMetricsSummaryAssistantContext';
 import NoLogs from 'container/NoLogs/NoLogs';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
@@ -108,6 +109,14 @@ function Summary(): JSX.Element {
 		() => ({ expression: appliedFilterExpression }),
 		[appliedFilterExpression],
 	);
+
+	useMetricsSummaryAssistantContext({
+		filterExpression: appliedFilterExpression,
+		orderBy,
+		page: currentPage,
+		pageSize,
+		treemapMode: heatmapView,
+	});
 
 	useEffect(() => {
 		logEvent(MetricsExplorerEvents.TabChanged, {
@@ -393,13 +402,22 @@ function Summary(): JSX.Element {
 					<div className="no-logs-container">
 						<div className="no-logs-container-content">
 							<img className="eyes-emoji" src={eyesEmojiUrl} alt="eyes emoji" />
-							<Typography className="no-logs-text">
-								Query cancelled.
-								<span className="sub-text">
-									{' '}
-									Click &quot;Run Query&quot; to load metrics.
-								</span>
-							</Typography>
+							<span className="no-logs-text">
+								<Typography
+									variant="paragraph"
+									size="base"
+									weight="medium"
+									color="inherit"
+									as="span"
+									textOverflow="wrap"
+								>
+									Query cancelled.
+									<span className="sub-text">
+										{' '}
+										Click &quot;Run Query&quot; to load metrics.
+									</span>
+								</Typography>
+							</span>
 						</div>
 					</div>
 				) : showNoMetrics ? (

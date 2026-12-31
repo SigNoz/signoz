@@ -1,16 +1,9 @@
 import { useEffect, useState } from 'react';
-import {
-	fireEvent,
-	render,
-	screen,
-	waitFor,
-	within,
-} from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from 'tests/test-utils';
 import {
 	MetricsexplorertypesListMetricDTO,
 	MetrictypesTypeDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { ENTITY_VERSION_V5 } from 'constants/app';
 import { ATTRIBUTE_TYPES } from 'constants/queryBuilder';
 import { useQueryOperations } from 'hooks/queryBuilder/useQueryBuilderOperations';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
@@ -120,7 +113,6 @@ function MetricQueryHarness({ query }: { query: IBuilderQuery }): JSX.Element {
 		useQueryOperations({
 			query,
 			index: 0,
-			entityVersion: ENTITY_VERSION_V5,
 		});
 
 	return (
@@ -215,14 +207,15 @@ describe('MetricNameSelector', () => {
 			queryKey: ['/api/v2/metrics'],
 		});
 
-		const { container } = render(
-			<MetricNameSelector query={makeQuery()} onChange={jest.fn()} />,
-		);
+		render(<MetricNameSelector query={makeQuery()} onChange={jest.fn()} />);
 
 		const input = screen.getByRole('combobox');
 		fireEvent.change(input, { target: { value: 'test' } });
 
-		expect(container.querySelector('.ant-spin-spinning')).toBeInTheDocument();
+		expect(screen.getByTestId('metric-name-selector-loading')).toHaveAttribute(
+			'aria-busy',
+			'true',
+		);
 	});
 
 	it('preserves metric search text for signalSource normalization transition (undefined -> empty)', async () => {
@@ -567,7 +560,6 @@ function StatefulMetricQueryHarness({
 		useQueryOperations({
 			query,
 			index: 0,
-			entityVersion: ENTITY_VERSION_V5,
 		});
 
 	const currentAggregation = query.aggregations?.[0] as MetricAggregation;

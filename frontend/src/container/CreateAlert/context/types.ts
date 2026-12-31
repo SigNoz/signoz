@@ -54,6 +54,9 @@ export interface ICreateAlertContextProps {
 	>;
 	isEditMode: boolean;
 	ruleId: string;
+	savedChannelNames: string[];
+	/** The rule as loaded; absent while creating one. */
+	initialAlertState: CreateAlertState | undefined;
 }
 
 export interface ICreateAlertProviderProps {
@@ -62,13 +65,6 @@ export interface ICreateAlertProviderProps {
 	initialAlertState?: CreateAlertState;
 	isEditMode?: boolean;
 	ruleId?: string;
-}
-
-export enum AlertCreationStep {
-	ALERT_DEFINITION = 0,
-	ALERT_CONDITION = 1,
-	EVALUATION_SETTINGS = 2,
-	NOTIFICATION_SETTINGS = 3,
 }
 
 export interface AlertState {

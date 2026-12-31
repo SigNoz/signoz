@@ -11,9 +11,12 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
+import { accessFor } from '@/storybook/access/access';
 import { choiceControl, countControl } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import { getToastText } from '@/storybook/play/toastText';
 import type { MockResolver } from '@/storybook/msw/types';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
 	ACCOUNT_CAP,
@@ -286,21 +289,74 @@ export const cloudIntegrationMocks = defineStoryMocks({
 	},
 });
 
+export type CloudIntegrationArgs = PageStoryArgs<typeof cloudIntegrationMocks>;
+
+/**
+ * A failed check leaves every gate open, so the API decides; a pending one keeps
+ * them all shut.
+ */
+const passes = (args: CloudIntegrationArgs, permission: string): boolean =>
+	args.authzState === 'error' ||
+	(args.authzState === 'loaded' &&
+		accessFor(args.access, args.permissions, args.revoked).permissions.has(
+			permission,
+		));
+
+export const canList = (args: CloudIntegrationArgs): boolean =>
+	passes(args, 'list:cloud-integration');
+export const canRead = (args: CloudIntegrationArgs): boolean =>
+	passes(args, 'read:cloud-integration');
+export const canCreate = (args: CloudIntegrationArgs): boolean =>
+	passes(args, 'create:cloud-integration');
+export const canUpdate = (args: CloudIntegrationArgs): boolean =>
+	passes(args, 'update:cloud-integration');
+export const canDelete = (args: CloudIntegrationArgs): boolean =>
+	passes(args, 'delete:cloud-integration');
+
+/** The hero, which the list guard replaces, has answered. */
+const showsHero = (args: CloudIntegrationArgs): boolean =>
+	args.dataState === 'loaded' && canList(args);
+
+/** The hero offers Integrate Now only once the account list has answered with none. */
+export const offersIntegrateNow = (args: CloudIntegrationArgs): boolean =>
+	showsHero(args) && args.accounts === 0;
+
+/** The hero shows the account picker and Edit Account only once accounts have answered. */
+export const offersAccountActions = (args: CloudIntegrationArgs): boolean =>
+	showsHero(args) && args.accounts > 0;
+
+/** Integrate Now is there and opens the connect flow. */
+export const canConnect = (args: CloudIntegrationArgs): boolean =>
+	offersIntegrateNow(args) && canCreate(args);
+
+/** The services panes render: the open catalogue, or a connected account that can be read. */
+export const showsServices = (args: CloudIntegrationArgs): boolean =>
+	showsHero(args) && (args.accounts === 0 || canRead(args));
+
 /** The page picks its first service before it can render it. */
 export const untilLoaded = { timeout: 20_000 };
 
 export const expectToast = async (text: RegExp): Promise<void> => {
-	await waitFor(() => expect(screen.getByText(text)).toBeVisible(), {
+	await waitFor(() => expect(getToastText(text)).toBeVisible(), {
 		timeout: 10_000,
 	});
+};
+
+/** A gated button swallows clicks while its permission check is in flight. */
+export const clickWhenEnabled = async (button: HTMLElement): Promise<void> => {
+	await waitFor(
+		() => expect(button).not.toHaveAttribute('aria-disabled', 'true'),
+		untilLoaded,
+	);
+	await userEvent.click(button);
 };
 
 export const openConnectFlow = async (
 	canvasElement: HTMLElement,
 ): Promise<void> => {
-	await userEvent.click(
-		await within(canvasElement).findByText(
-			/integrate now/i,
+	await clickWhenEnabled(
+		await within(canvasElement).findByTestId(
+			'cloud-integrate-now-btn',
 			undefined,
 			untilLoaded,
 		),
@@ -343,11 +399,33 @@ export const connectAzureAccount = async (
 	);
 };
 
+/**
+ * The popup mounts, search row included, a few frames before it opens, and its
+ * positioner ignores the pointer until then.
+ */
+const openGcpCombobox = async (testId: string): Promise<void> => {
+	const trigger = screen.getByTestId(testId);
+
+	await userEvent.click(trigger);
+	await waitFor(
+		() => expect(trigger).toHaveAttribute('data-popup-open'),
+		untilLoaded,
+	);
+};
+
+const selectGcpRegion = async (label: string): Promise<void> => {
+	await openGcpCombobox('gcp-deployment-region-select');
+	await userEvent.type(
+		screen.getByTestId('gcp-deployment-region-select-search'),
+		`${label}{Enter}`,
+	);
+};
+
 const addGcpProjectId = async (
 	testId: string,
 	projectId: string,
 ): Promise<void> => {
-	await userEvent.click(screen.getByTestId(testId));
+	await openGcpCombobox(testId);
 	await userEvent.type(
 		await screen.findByPlaceholderText('Type a project ID and press Enter'),
 		`${projectId}{Enter}`,
@@ -359,15 +437,18 @@ export const connectGcpAccount = async (
 ): Promise<void> => {
 	await openConnectFlow(canvasElement);
 	await userEvent.type(
-		await screen.findByTestId('gcp-account-name-input', undefined, untilLoaded),
+		await screen.findByTestId(
+			'gcp-account-name-input-field',
+			undefined,
+			untilLoaded,
+		),
 		'acme-org',
 	);
 	await userEvent.type(
-		screen.getByTestId('gcp-deployment-project-id-input'),
+		screen.getByTestId('gcp-deployment-project-id-input-field'),
 		'acme-deploy-123',
 	);
-	await userEvent.click(screen.getByTestId('gcp-deployment-region-select'));
-	await userEvent.click(await screen.findByText('Mumbai (asia-south1)'));
+	await selectGcpRegion('Mumbai');
 	await addGcpProjectId('gcp-project-ids-select', 'project-a');
 	await userEvent.click(screen.getByTestId('gcp-connect-account-btn'));
 };
@@ -391,11 +472,10 @@ export const generateGcpAgentCommand = async (
 ): Promise<void> => {
 	await openGcpAgentSetup(canvasElement);
 	await userEvent.type(
-		screen.getByTestId('gcp-deployment-project-id-input'),
+		screen.getByTestId('gcp-deployment-project-id-input-field'),
 		'signoz-prod-4471',
 	);
-	await userEvent.click(screen.getByTestId('gcp-deployment-region-select'));
-	await userEvent.click(await screen.findByText('Council Bluffs (us-central1)'));
+	await selectGcpRegion('Council Bluffs');
 	await userEvent.click(screen.getByTestId('gcp-generate-command-btn'));
 };
 
@@ -419,7 +499,7 @@ export const updateAwsAccount = async (
 	await userEvent.click(
 		await screen.findByRole('checkbox', { name: /us-east-2/i }),
 	);
-	await userEvent.click(
+	await clickWhenEnabled(
 		await screen.findByRole('button', { name: /update changes/i }),
 	);
 };
@@ -430,7 +510,7 @@ export const updateGcpProjects = async (
 ): Promise<void> => {
 	await openEditAccount(canvasElement);
 	await addGcpProjectId('gcp-edit-project-ids-select', projectId);
-	await userEvent.click(
+	await clickWhenEnabled(
 		await screen.findByRole('button', { name: /update changes/i }),
 	);
 };
@@ -449,7 +529,7 @@ export const updateTaggedAccount = async (
 
 	// The drawer disables pointer events outside itself, which the portalled popup is.
 	await userEvent.click(option, { pointerEventsCheck: 0 });
-	await userEvent.click(
+	await clickWhenEnabled(
 		await screen.findByRole('button', { name: /update changes/i }),
 	);
 };

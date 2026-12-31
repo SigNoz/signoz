@@ -10,6 +10,7 @@ var Resources = []Resource{
 	ResourceMetaResourceRoutePolicy,
 	ResourceMetaResourceApdexSetting,
 	ResourceMetaResourceAuthDomain,
+	ResourceMetaResourceAuthClient,
 	ResourceMetaResourceSession,
 	ResourceMetaResourceCloudIntegration,
 	ResourceMetaResourceCloudIntegrationService,
@@ -18,7 +19,7 @@ var Resources = []Resource{
 	ResourceMetaResourcePublicDashboard,
 	ResourceMetaResourceIngestionKey,
 	ResourceMetaResourceIngestionLimit,
-	ResourceMetaResourcePipeline,
+	ResourceMetaResourceLogPipeline,
 	ResourceMetaResourceUserPreference,
 	ResourceMetaResourceOrgPreference,
 	ResourceMetaResourceQuickFilter,
@@ -40,6 +41,8 @@ var Resources = []Resource{
 	ResourceMetaResourceLogsField,
 	ResourceMetaResourceTracesField,
 	ResourceMetaResourceMetricsField,
+	ResourceMetaResourceAuditLogsField,
+	ResourceMetaResourceMeterMetricsField,
 	ResourceMetaResourceLLMPricingRule,
 }
 
@@ -53,6 +56,7 @@ var (
 	ResourceMetaResourceRoutePolicy                      = NewResourceMetaResource(KindRoutePolicy)
 	ResourceMetaResourceApdexSetting                     = NewResourceMetaResource(KindApdexSetting)
 	ResourceMetaResourceAuthDomain                       = NewResourceMetaResource(KindAuthDomain)
+	ResourceMetaResourceAuthClient                       = NewResourceMetaResource(KindAuthClient, VerbCreate, VerbList, VerbRead, VerbUpdate, VerbDelete)
 	ResourceMetaResourceSession                          = NewResourceMetaResource(KindSession)
 	ResourceMetaResourceCloudIntegration                 = NewResourceMetaResource(KindCloudIntegration, VerbCreate, VerbList, VerbRead, VerbUpdate, VerbDelete)
 	ResourceMetaResourceCloudIntegrationService          = NewResourceMetaResource(KindCloudIntegrationService)
@@ -60,8 +64,8 @@ var (
 	ResourceMetaResourceDashboard                        = NewResourceMetaResource(KindDashboard, VerbCreate, VerbList, VerbRead, VerbUpdate, VerbDelete)
 	ResourceMetaResourcePublicDashboard                  = NewResourceMetaResource(KindPublicDashboard)
 	ResourceMetaResourceIngestionKey                     = NewResourceMetaResource(KindIngestionKey)
-	ResourceMetaResourceIngestionLimit                   = NewResourceMetaResource(KindIngestionLimit)
-	ResourceMetaResourcePipeline                         = NewResourceMetaResource(KindPipeline)
+	ResourceMetaResourceIngestionLimit                   = NewResourceMetaResource(KindIngestionLimit, VerbCreate, VerbList, VerbRead, VerbUpdate, VerbDelete)
+	ResourceMetaResourceLogPipeline                      = NewResourceMetaResource(KindLogPipeline)
 	ResourceMetaResourceUserPreference                   = NewResourceMetaResource(KindUserPreference)
 	ResourceMetaResourceOrgPreference                    = NewResourceMetaResource(KindOrgPreference)
 	ResourceMetaResourceQuickFilter                      = NewResourceMetaResource(KindQuickFilter, VerbList, VerbRead, VerbUpdate)
@@ -70,7 +74,7 @@ var (
 	ResourceMetaResourcePlannedMaintenance               = NewResourceMetaResource(KindPlannedMaintenance)
 	ResourceMetaResourceSavedView                        = NewResourceMetaResource(KindSavedView, VerbCreate, VerbList, VerbRead, VerbUpdate, VerbDelete)
 	ResourceMetaResourceTraceFunnel                      = NewResourceMetaResource(KindTraceFunnel)
-	ResourceMetaResourceFactorPassword                   = NewResourceMetaResource(KindFactorPassword)
+	ResourceMetaResourceFactorPassword                   = NewResourceMetaResource(KindFactorPassword, VerbCreate, VerbList, VerbRead)
 	ResourceMetaResourceFactorAPIKey                     = NewResourceMetaResource(KindFactorAPIKey, VerbCreate, VerbList, VerbRead, VerbUpdate, VerbDelete)
 	ResourceMetaResourceLicense                          = NewResourceMetaResource(KindLicense, VerbCreate, VerbList, VerbRead, VerbUpdate, VerbDelete)
 	ResourceMetaResourceSubscription                     = NewResourceMetaResource(KindSubscription, VerbCreate, VerbList, VerbRead, VerbUpdate, VerbDelete)
@@ -83,5 +87,7 @@ var (
 	ResourceMetaResourceLogsField                        = NewResourceMetaResource(KindLogsField)
 	ResourceMetaResourceTracesField                      = NewResourceMetaResource(KindTracesField)
 	ResourceMetaResourceMetricsField                     = NewResourceMetaResource(KindMetricsField, VerbList, VerbRead, VerbUpdate)
+	ResourceMetaResourceAuditLogsField                   = NewResourceMetaResource(KindAuditLogsField, VerbList, VerbRead, VerbUpdate)
+	ResourceMetaResourceMeterMetricsField                = NewResourceMetaResource(KindMeterMetricsField, VerbList, VerbRead, VerbUpdate)
 	ResourceMetaResourceLLMPricingRule                   = NewResourceMetaResource(KindLLMPricingRule, VerbList, VerbRead, VerbUpdate, VerbDelete)
 )

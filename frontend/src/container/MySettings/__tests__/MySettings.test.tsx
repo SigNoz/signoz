@@ -1,4 +1,3 @@
-import userEvent from '@testing-library/user-event';
 import MySettingsContainer from 'container/MySettings';
 import useActiveLicenseKey from 'hooks/useActiveLicenseKey/useActiveLicenseKey';
 import {
@@ -12,11 +11,12 @@ import {
 	fireEvent,
 	render,
 	screen,
+	userEvent,
 	waitFor,
 	within,
 } from 'tests/test-utils';
 import APIError from 'types/api/error';
-import { toast } from '@signozhq/ui/sonner';
+import { toast } from '@signozhq/ui/toast';
 
 jest.mock('hooks/useActiveLicenseKey/useActiveLicenseKey');
 const mockUseActiveLicenseKey = useActiveLicenseKey as jest.MockedFunction<
@@ -29,11 +29,11 @@ const editUserFn = jest.fn();
 const updateMyPasswordFn = jest.fn();
 const showErrorModalFn = jest.fn();
 
-jest.mock('@signozhq/ui/sonner', () => ({
-	...jest.requireActual('@signozhq/ui/sonner'),
+jest.mock('@signozhq/ui/toast', () => ({
+	...jest.requireActual('@signozhq/ui/toast'),
 	toast: {
 		success: jest.fn(),
-		error: jest.fn(),
+		danger: jest.fn(),
 	},
 }));
 
@@ -87,8 +87,8 @@ jest.mock('hooks/useNotifications', () => ({
 
 const THEME_SELECTOR_TEST_ID = 'theme-selector';
 const RESET_PASSWORD_BUTTON_TEXT = 'Reset password';
-const CURRENT_PASSWORD_TEST_ID = 'current-password-textbox';
-const NEW_PASSWORD_TEST_ID = 'new-password-textbox';
+const CURRENT_PASSWORD_TEST_ID = 'current-password-textbox-field';
+const NEW_PASSWORD_TEST_ID = 'new-password-textbox-field';
 const UPDATE_NAME_BUTTON_TEST_ID = 'update-name-btn';
 const RESET_PASSWORD_BUTTON_TEST_ID = 'reset-password-btn';
 const UPDATE_NAME_BUTTON_TEXT = 'Update name';
@@ -168,6 +168,13 @@ describe('MySettings Flows', () => {
 			expect(modalUpdateNameButton).toBeInTheDocument();
 		});
 
+		it('Should show the email and not the role', () => {
+			expect(screen.getByTestId('user-info-email')).toHaveTextContent(
+				'does-not-matter@signoz.io',
+			);
+			expect(screen.queryByText('admin')).not.toBeInTheDocument();
+		});
+
 		it('Should update the name on clicking Update button', async () => {
 			// Open the Update name modal first
 			const updateNameButton = screen.getByText(UPDATE_NAME_BUTTON_TEXT);
@@ -226,7 +233,10 @@ describe('MySettings Flows', () => {
 			expect(
 				screen.getByText('New password must be different from current password'),
 			).toBeInTheDocument();
-			expect(screen.getByTestId(RESET_PASSWORD_BUTTON_TEST_ID)).toBeDisabled();
+			expect(screen.getByTestId(RESET_PASSWORD_BUTTON_TEST_ID)).toHaveAttribute(
+				'aria-disabled',
+				'true',
+			);
 		});
 
 		it('Should hide inline error when passwords are changed to be different', async () => {
@@ -301,27 +311,22 @@ describe('MySettings Flows', () => {
 		});
 
 		it('Should clear password fields when modal is cancelled', async () => {
+			const user = userEvent.setup();
 			const resetPasswordButtons = screen.getAllByText(RESET_PASSWORD_BUTTON_TEXT);
-			fireEvent.click(resetPasswordButtons[0]);
+			await user.click(resetPasswordButtons[0]);
 
-			act(() => {
-				fireEvent.change(screen.getByTestId(CURRENT_PASSWORD_TEST_ID), {
-					target: { value: 'somePassword' },
-				});
-				fireEvent.change(screen.getByTestId(NEW_PASSWORD_TEST_ID), {
-					target: { value: 'otherPassword' },
-				});
-			});
+			await user.type(
+				screen.getByTestId(CURRENT_PASSWORD_TEST_ID),
+				'somePassword',
+			);
+			await user.type(screen.getByTestId(NEW_PASSWORD_TEST_ID), 'otherPassword');
 
 			expect(screen.getByTestId(CURRENT_PASSWORD_TEST_ID)).toHaveValue(
 				'somePassword',
 			);
 
 			// Close the modal
-			const closeButton = document.querySelector(
-				'.reset-password-modal .ant-modal-close',
-			) as HTMLElement;
-			fireEvent.click(closeButton);
+			await user.click(screen.getByRole('button', { name: 'Close' }));
 
 			// Reopen the modal
 			await waitFor(() => {
@@ -330,7 +335,7 @@ describe('MySettings Flows', () => {
 				).not.toBeInTheDocument();
 			});
 
-			fireEvent.click(screen.getAllByText(RESET_PASSWORD_BUTTON_TEXT)[0]);
+			await user.click(screen.getAllByText(RESET_PASSWORD_BUTTON_TEXT)[0]);
 
 			await waitFor(() => {
 				expect(screen.getByTestId(CURRENT_PASSWORD_TEST_ID)).toHaveValue('');
@@ -353,7 +358,7 @@ describe('MySettings Flows', () => {
 				fireEvent.change(newPasswordTextbox, { target: { value: '123456789' } });
 			});
 
-			expect(submitButton).toBeDisabled();
+			expect(submitButton).toHaveAttribute('aria-disabled', 'true');
 		});
 
 		it('Should enable reset button when passwords are valid and different', async () => {
@@ -371,7 +376,7 @@ describe('MySettings Flows', () => {
 				fireEvent.change(newPasswordTextbox, { target: { value: '987654321' } });
 			});
 
-			expect(submitButton).not.toBeDisabled();
+			expect(submitButton).not.toHaveAttribute('aria-disabled', 'true');
 		});
 	});
 
@@ -462,5 +467,36 @@ describe('MySettings Flows', () => {
 				});
 			});
 		});
+	});
+});
+
+describe('MySettings name update and app context', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		editUserFn.mockResolvedValue({});
+		mockUseActiveLicenseKey.mockReturnValue({
+			licenseKey: 'test-key',
+			isLoading: false,
+		});
+	});
+
+	it('updates the user in the app context with the new name', async () => {
+		const user = userEvent.setup();
+		const updateUser = jest.fn();
+		render(<MySettingsContainer />, undefined, {
+			appContextOverrides: { updateUser },
+		});
+
+		await user.click(screen.getByTestId('update-name-open-btn'));
+		const nameInput = screen.getByTestId('update-name-input-field');
+		await user.clear(nameInput);
+		await user.type(nameInput, 'New Name');
+		await user.click(screen.getByTestId(UPDATE_NAME_BUTTON_TEST_ID));
+
+		await waitFor(() =>
+			expect(updateUser).toHaveBeenCalledWith(
+				expect.objectContaining({ displayName: 'New Name' }),
+			),
+		);
 	});
 });

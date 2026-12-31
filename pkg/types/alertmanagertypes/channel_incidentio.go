@@ -1,6 +1,7 @@
 package alertmanagertypes
 
 import (
+	"context"
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
@@ -41,6 +42,10 @@ func (c ChannelIncidentIOConfig) Validate() error {
 	}
 
 	return nil
+}
+
+func (c ChannelIncidentIOConfig) ErrIfEgressInvalid(ctx context.Context, check func(context.Context, string) error) error {
+	return check(ctx, c.URL)
 }
 
 func (c ChannelIncidentIOConfig) toUndefaultedReceiver(displayName string) (*Receiver, error) {
@@ -89,11 +94,7 @@ const (
 
 {{ end }}{{ if .GeneratorURL }}[View in SigNoz]({{ .GeneratorURL }})
 
-{{ end }}{{ if .Annotations.related_logs }}[View related logs]({{ .Annotations.related_logs }})
-
-{{ end }}{{ if .Annotations.related_traces }}[View related traces]({{ .Annotations.related_traces }})
-
-{{ end }}{{ end }}`
+{{ end }}{{ template "signoz.relatedLinks.markdown" . }}{{ end }}`
 )
 
 // IncidentIOReceiverConfig is the SigNoz incident.io receiver, backed by an

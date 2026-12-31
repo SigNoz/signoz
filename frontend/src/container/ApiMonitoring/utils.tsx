@@ -1,32 +1,24 @@
 import { ReactNode } from 'react';
-import { Color } from '@signozhq/design-tokens';
 import { TableColumnType as ColumnType, Tooltip } from 'antd';
 import { Progress } from '@signozhq/ui/progress';
-import { Badge } from '@signozhq/ui/badge';
-import { convertFiltersToExpressionWithExistingQuery } from 'components/QueryBuilderV2/utils';
-import {
-	FiltersType,
-	IQuickFiltersConfig,
-} from 'components/QuickFilters/types';
+import { combineInitialAndUserExpression } from 'components/QueryBuilderV2/QueryV2/QuerySearch/utils';
+import { formatValueForExpression } from 'components/QueryBuilderV2/utils';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
-import { GraphClickMetaData } from 'container/WidgetCard/hooks/useNavigateToExplorerPages';
 import { getWidgetQueryBuilder } from 'container/MetricsApplication/MetricsApplication.factory';
 import { convertNanoToMilliseconds } from 'container/MetricsExplorer/Summary/utils';
 import dayjs from 'dayjs';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
 import { cloneDeep } from 'lodash-es';
-import { ArrowUpDown, ChevronDown, ChevronRight, Info } from '@signozhq/icons';
+import { ArrowUpDown, Info } from '@signozhq/icons';
 import { getWidgetQuery } from 'pages/MessagingQueues/MQDetails/MetricPage/MetricPageUtil';
 import { Widgets } from 'types/api/widgets/widget';
-import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 import {
 	BaseAutocompleteData,
 	DataTypes,
 } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import {
 	IBuilderQuery,
-	OrderByPayload,
 	TagFilterItem,
 } from 'types/api/queryBuilder/queryBuilderData';
 import {
@@ -41,11 +33,19 @@ import { v4 } from 'uuid';
 
 import { domainNameKey } from './constants';
 import { SPAN_ATTRIBUTES } from './Explorer/Domains/DomainDetails/constants';
-import {
-	APIDomainsRowData,
-	APIMonitoringResponseColumn,
-	EndPointsResponseRow,
-} from './types';
+import { APIDomainsRowData, APIMonitoringResponseColumn } from './types';
+
+function metricProgressColor(
+	percent: number,
+): 'success' | 'warning' | 'highlight-danger' {
+	if (percent >= 90) {
+		return 'highlight-danger';
+	}
+	if (percent >= 60) {
+		return 'warning';
+	}
+	return 'success';
+}
 
 export const isEmptyFilterValue = (value: unknown): boolean =>
 	value === '' || value === null || value === undefined || value === 'n/a';
@@ -56,64 +56,28 @@ export const getDisplayValue = (value: unknown): string =>
 	isEmptyFilterValue(value) ? '-' : String(value);
 
 export const getDomainNameFilterExpression = (domainName: string): string =>
-	`http_host = '${domainName}'`;
+	`${SPAN_ATTRIBUTES.SERVER_NAME} = ${formatValueForExpression(domainName)}`;
 
-export const clientKindExpression = `kind_string = 'Client'`;
+export const clientKindExpression = "kind_string = 'Client'";
 
-/**
- * Converts filters to expression
- * @param filters Filters to convert
- * @param baseExpression Base expression to combine with filters
- * @returns Filter expression string
- */
-export const convertFiltersWithUrlHandling = (
-	filters: IBuilderQuery['filters'],
-	baseExpression: string,
-): string => {
-	if (!filters) {
-		return baseExpression;
-	}
+export const getHttpUrlExpression = (endPointName: string): string =>
+	endPointName
+		? `${SPAN_ATTRIBUTES.HTTP_URL} = ${formatValueForExpression(endPointName, '=')}`
+		: '';
 
-	const { filter } = convertFiltersToExpressionWithExistingQuery(
-		filters,
-		baseExpression,
-	);
-	return filter.expression;
-};
-
-export const ApiMonitoringQuickFiltersConfig: IQuickFiltersConfig[] = [
-	{
-		type: FiltersType.CHECKBOX,
-		title: 'Environment',
-
-		attributeKey: {
-			key: 'deployment.environment',
-			dataType: DataTypes.String,
-			type: 'resource',
-		},
-		defaultOpen: true,
-	},
-	{
-		type: FiltersType.CHECKBOX,
-		title: 'Service Name',
-		attributeKey: {
-			key: 'service.name',
-			dataType: DataTypes.String,
-			type: 'resource',
-		},
-		defaultOpen: true,
-	},
-	{
-		type: FiltersType.CHECKBOX,
-		title: 'RPC Method',
-		attributeKey: {
-			key: 'rpc.method',
-			dataType: DataTypes.String,
-			type: 'tag',
-		},
-		defaultOpen: true,
-	},
-];
+// The domain (and endpoint) the drawer is locked to, built from the same
+// expressions as the requests' filters so the chip shows what runs.
+export const getDomainScopeExpression = (
+	domainName: string,
+	endPointName = '',
+): string =>
+	[
+		clientKindExpression,
+		getDomainNameFilterExpression(domainName),
+		getHttpUrlExpression(endPointName),
+	]
+		.filter(Boolean)
+		.join(' AND ');
 
 export const getLastUsedRelativeTime = (lastRefresh: number): string => {
 	const currentTime = dayjs();
@@ -255,22 +219,13 @@ export const columnsConfig: ColumnType<APIDomainsRowData>[] = [
 			const errorRateValue =
 				errorRate === 'n/a' || errorRate === '-' ? 0 : errorRate;
 			return (
-				<Progress
-					percent={Number((errorRateValue as number).toFixed(2))}
-					strokeLinecap="butt"
-					showInfo
-					strokeColor={((): string => {
-						const errorRatePercent = Number((errorRateValue as number).toFixed(2));
-						if (errorRatePercent >= 90) {
-							return Color.BG_SAKURA_500;
-						}
-						if (errorRatePercent >= 60) {
-							return Color.BG_AMBER_500;
-						}
-						return Color.BG_FOREST_500;
-					})()}
-					className="progress-bar error-rate"
-				/>
+				<div className="progress-bar error-rate">
+					<Progress
+						percent={Number((errorRateValue as number).toFixed(2))}
+						showInfo
+						color={metricProgressColor(Number((errorRateValue as number).toFixed(2)))}
+					/>
+				</div>
 			);
 		},
 	},
@@ -347,7 +302,7 @@ export const getDomainMetricsQueryPayload = (
 	domainName: string,
 	start: number,
 	end: number,
-	filters: IBuilderQuery['filters'],
+	filterExpression: string,
 ): GetQueryResultsProps[] => [
 	{
 		selectedTime: 'GLOBAL_TIME',
@@ -368,9 +323,9 @@ export const getDomainMetricsQueryPayload = (
 						spaceAggregation: 'sum',
 						functions: [],
 						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
+							expression: combineInitialAndUserExpression(
 								`${getDomainNameFilterExpression(domainName)} AND ${urlExpression}`,
+								filterExpression,
 							),
 						},
 						expression: 'A',
@@ -396,9 +351,9 @@ export const getDomainMetricsQueryPayload = (
 						spaceAggregation: 'sum',
 						functions: [],
 						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
+							expression: combineInitialAndUserExpression(
 								`${getDomainNameFilterExpression(domainName)}`,
+								filterExpression,
 							),
 						},
 						expression: 'B',
@@ -424,9 +379,9 @@ export const getDomainMetricsQueryPayload = (
 						spaceAggregation: 'sum',
 						functions: [],
 						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
+							expression: combineInitialAndUserExpression(
 								`${getDomainNameFilterExpression(domainName)} AND has_error = true`,
+								filterExpression,
 							),
 						},
 						expression: 'C',
@@ -452,9 +407,9 @@ export const getDomainMetricsQueryPayload = (
 						spaceAggregation: 'sum',
 						functions: [],
 						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
+							expression: combineInitialAndUserExpression(
 								`${getDomainNameFilterExpression(domainName)}`,
+								filterExpression,
 							),
 						},
 						expression: 'D',
@@ -570,261 +525,9 @@ const defaultGroupBy = [
 	// },
 ];
 
-export const getEndPointsQueryPayload = (
-	groupBy: BaseAutocompleteData[],
-	domainName: string,
-	start: number,
-	end: number,
-): GetQueryResultsProps[] => {
-	const isGroupedByAttribute = groupBy.length > 0;
-	return [
-		{
-			selectedTime: 'GLOBAL_TIME',
-			graphType: PANEL_TYPES.TABLE,
-			query: {
-				builder: {
-					queryData: [
-						{
-							aggregateAttribute: {
-								dataType: DataTypes.String,
-								key: 'span_id',
-								type: '',
-							},
-							aggregateOperator: 'count',
-							dataSource: DataSource.TRACES,
-							disabled: false,
-							expression: 'A',
-							filters: {
-								items: [
-									{
-										id: 'ec316e57',
-										key: {
-											dataType: DataTypes.String,
-											key: SPAN_ATTRIBUTES.SERVER_NAME,
-											type: '',
-										},
-										op: '=',
-										value: domainName,
-									},
-									{
-										id: '212678b9',
-										key: {
-											key: 'kind_string',
-											dataType: DataTypes.String,
-											type: '',
-										},
-										op: '=',
-										value: 'Client',
-									},
-								],
-								op: 'AND',
-							},
-							functions: [],
-							groupBy: isGroupedByAttribute ? groupBy : defaultGroupBy,
-							having: [],
-							legend: '',
-							limit: 1000,
-							orderBy: [],
-							queryName: 'A',
-							reduceTo: ReduceOperators.AVG,
-							spaceAggregation: 'sum',
-							stepInterval: 60,
-							timeAggregation: 'count',
-						},
-						{
-							aggregateAttribute: {
-								dataType: DataTypes.Float64,
-								key: 'duration_nano',
-								type: '',
-							},
-							aggregateOperator: 'p99',
-							dataSource: DataSource.TRACES,
-							disabled: false,
-							expression: 'B',
-							filters: {
-								items: [
-									{
-										id: '46d57857',
-										key: {
-											dataType: DataTypes.String,
-											key: SPAN_ATTRIBUTES.SERVER_NAME,
-											type: '',
-										},
-										op: '=',
-										value: domainName,
-									},
-									{
-										id: '212678b9',
-										key: {
-											key: 'kind_string',
-											dataType: DataTypes.String,
-											type: '',
-										},
-										op: '=',
-										value: 'Client',
-									},
-								],
-								op: 'AND',
-							},
-							functions: [],
-							groupBy: isGroupedByAttribute ? groupBy : defaultGroupBy,
-							having: [],
-							legend: '',
-							limit: 1000,
-							orderBy: [],
-							queryName: 'B',
-							reduceTo: ReduceOperators.AVG,
-							spaceAggregation: 'sum',
-							stepInterval: 60,
-							timeAggregation: 'p99',
-						},
-						{
-							aggregateAttribute: {
-								dataType: DataTypes.String,
-								id: 'timestamp------false',
-								key: 'timestamp',
-								type: '',
-							},
-							aggregateOperator: 'max',
-							dataSource: DataSource.TRACES,
-							disabled: false,
-							expression: 'C',
-							filters: {
-								items: [
-									{
-										id: '4a237616',
-										key: {
-											dataType: DataTypes.String,
-											key: SPAN_ATTRIBUTES.SERVER_NAME,
-											type: '',
-										},
-										op: '=',
-										value: domainName,
-									},
-									{
-										id: '212678b9',
-										key: {
-											key: 'kind_string',
-											dataType: DataTypes.String,
-											type: '',
-										},
-										op: '=',
-										value: 'Client',
-									},
-								],
-								op: 'AND',
-							},
-							functions: [],
-							groupBy: isGroupedByAttribute ? groupBy : defaultGroupBy,
-							having: [],
-							legend: '',
-							limit: 1000,
-							orderBy: [],
-							queryName: 'C',
-							reduceTo: ReduceOperators.AVG,
-							spaceAggregation: 'sum',
-							stepInterval: 60,
-							timeAggregation: 'max',
-						},
-						{
-							aggregateAttribute: {
-								dataType: DataTypes.String,
-								key: 'span_id',
-								type: '',
-							},
-							aggregateOperator: 'count',
-							dataSource: DataSource.TRACES,
-							disabled: true,
-							expression: 'D',
-							filters: {
-								items: [
-									{
-										id: 'f162de1e',
-										key: {
-											dataType: DataTypes.String,
-											key: SPAN_ATTRIBUTES.SERVER_NAME,
-											type: '',
-										},
-										op: '=',
-										value: domainName,
-									},
-									{
-										id: '3df0ac1d',
-										key: {
-											dataType: DataTypes.bool,
-											key: 'has_error',
-											type: '',
-										},
-										op: '=',
-										value: 'true',
-									},
-									{
-										id: '212678b9',
-										key: {
-											key: 'kind_string',
-											dataType: DataTypes.String,
-											type: '',
-										},
-										op: '=',
-										value: 'Client',
-									},
-								],
-								op: 'AND',
-							},
-							functions: [],
-							groupBy: isGroupedByAttribute ? groupBy : defaultGroupBy,
-							having: [],
-							legend: '',
-							limit: 1000,
-							orderBy: [],
-							queryName: 'D',
-							reduceTo: ReduceOperators.AVG,
-							spaceAggregation: 'sum',
-							stepInterval: 60,
-							timeAggregation: 'count',
-						},
-					],
-					queryFormulas: [
-						{
-							queryName: 'F1',
-							expression: '(D/A)*100',
-							disabled: false,
-							legend: 'error percentage',
-						},
-					],
-					queryTraceOperator: [],
-				},
-				clickhouse_sql: [
-					{
-						disabled: false,
-						legend: '',
-						name: 'A',
-						query: '',
-					},
-				],
-				id: '315b15fa-ff0c-442f-89f8-2bf4fb1af2f2',
-				promql: [
-					{
-						disabled: false,
-						legend: '',
-						name: 'A',
-						query: '',
-					},
-				],
-				queryType: EQueryType.QUERY_BUILDER,
-			},
-			variables: {},
-			formatForWeb: true,
-			start,
-			end,
-			step: 60,
-		},
-	];
-};
-
 function buildFilterExpression(
 	domainName: string,
-	filters: IBuilderQuery['filters'],
+	filterExpression: string,
 	showStatusCodeErrors: boolean,
 ): string {
 	const baseFilterParts = [
@@ -836,21 +539,22 @@ function buildFilterExpression(
 	if (showStatusCodeErrors) {
 		baseFilterParts.push('status_message EXISTS');
 	}
-	const filterExpression = baseFilterParts.join(' AND ');
-
-	return convertFiltersWithUrlHandling(filters, filterExpression);
+	return combineInitialAndUserExpression(
+		baseFilterParts.join(' AND '),
+		filterExpression,
+	);
 }
 
 export const getTopErrorsQueryPayload = (
 	domainName: string,
 	start: number,
 	end: number,
-	filters: IBuilderQuery['filters'],
+	filterExpression: string,
 	showStatusCodeErrors = true,
 ): QueryRangePayloadV5 => {
-	const filterExpression = buildFilterExpression(
+	const combinedExpression = buildFilterExpression(
 		domainName,
-		filters,
+		filterExpression,
 		showStatusCodeErrors,
 	);
 
@@ -869,7 +573,7 @@ export const getTopErrorsQueryPayload = (
 						stepInterval: 60,
 						disabled: false,
 						aggregations: [{ expression: 'count()' }],
-						filter: { expression: filterExpression },
+						filter: { expression: combinedExpression },
 						groupBy: [
 							{
 								name: SPAN_ATTRIBUTES.HTTP_URL,
@@ -905,16 +609,6 @@ export const getTopErrorsQueryPayload = (
 	};
 };
 
-export interface EndPointsTableRowData {
-	key: string;
-	endpointName: string;
-	callCount: number | string;
-	latency: number | string;
-	errorRate: number | string;
-	lastUsed: string | number;
-	groupedByMeta?: Record<string, string | number>;
-}
-
 export const extractPortAndEndpoint = (
 	url: string,
 ): { port: string; endpoint: string } => {
@@ -933,261 +627,6 @@ export const extractPortAndEndpoint = (
 		// If URL parsing fails, return default values
 		return { port: '-', endpoint: url };
 	}
-};
-
-export const getEndPointsColumnsConfig = (
-	isGroupedByAttribute: boolean,
-	expandedRowKeys: React.Key[],
-	// eslint-disable-next-line sonarjs/cognitive-complexity
-): ColumnType<EndPointsTableRowData>[] => [
-	{
-		title: (
-			<div className="endpoint-name-header">
-				{isGroupedByAttribute ? 'Endpoint group' : 'Endpoint'}
-			</div>
-		),
-		dataIndex: 'endpointName',
-		key: 'endpointName',
-		width: 180,
-		ellipsis: true,
-		sorter: false,
-		className: 'column',
-		render: (text: string, record: EndPointsTableRowData): React.ReactNode => {
-			const endPointName = isGroupedByAttribute
-				? text
-				: extractPortAndEndpoint(record.endpointName).endpoint;
-			return (
-				<div className="endpoint-name-value">
-					{((): React.ReactNode => {
-						if (!isGroupedByAttribute) {
-							return null;
-						}
-						return expandedRowKeys.includes(record.key) ? (
-							<ChevronDown size={14} />
-						) : (
-							<ChevronRight size={14} />
-						);
-					})()}
-					{isGroupedByAttribute
-						? text.split(',').map((value) => (
-								<Badge
-									textTransform="none"
-									variant="solid"
-									key={value}
-									color="secondary"
-								>
-									{value === '' ? '<no-value>' : value}
-								</Badge>
-							))
-						: endPointName}
-				</div>
-			);
-		},
-	},
-	{
-		title: <div className="column-header">Port</div>,
-		dataIndex: 'port',
-		key: 'port',
-		width: 180,
-		ellipsis: true,
-		sorter: false,
-		align: 'right',
-		className: `column`,
-	},
-	{
-		title: (
-			<div className="column-header">
-				Num of calls <ArrowUpDown size={14} />
-			</div>
-		),
-		dataIndex: 'callCount',
-		key: 'callCount',
-		width: 180,
-		ellipsis: true,
-		align: 'right',
-		className: `column`,
-	},
-	{
-		title: (
-			<div>
-				Error <span className="round-metric-tag">%</span>
-			</div>
-		),
-		dataIndex: 'errorRate',
-		key: 'errorRate',
-		width: 120,
-		sorter: true,
-		align: 'right',
-		className: `column`,
-		render: (errorRate: number | string): React.ReactNode => (
-			<Progress
-				percent={Number(
-					(
-						(errorRate === 'n/a' || errorRate === '-' ? 0 : errorRate) as number
-					).toFixed(1),
-				)}
-				strokeLinecap="butt"
-				showInfo
-				strokeColor={((): string => {
-					const errorRatePercent = Number((errorRate as number).toFixed(1));
-					if (errorRatePercent >= 90) {
-						return Color.BG_SAKURA_500;
-					}
-					if (errorRatePercent >= 60) {
-						return Color.BG_AMBER_500;
-					}
-					return Color.BG_FOREST_500;
-				})()}
-				className="progress-bar error-rate"
-			/>
-		),
-	},
-	{
-		title: (
-			<div>
-				Latency <span className="round-metric-tag">ms</span>
-			</div>
-		),
-		dataIndex: 'latency',
-		key: 'latency',
-		width: 120,
-		sorter: true,
-		align: 'right',
-		className: `column`,
-	},
-	{
-		title: <div>Last used</div>,
-		dataIndex: 'lastUsed',
-		key: 'lastUsed',
-		width: 120,
-		sorter: true,
-		align: 'right',
-		className: `column`,
-		// eslint-disable-next-line sonarjs/no-identical-functions
-		render: (lastUsed: string): string =>
-			lastUsed === 'n/a' || lastUsed === '-'
-				? '-'
-				: getLastUsedRelativeTime(new Date(lastUsed).getTime()),
-	},
-];
-
-export const formatEndPointsDataForTable = (
-	data: EndPointsResponseRow[] | undefined,
-	groupBy: BaseAutocompleteData[],
-	orderBy?: OrderByPayload | null,
-	// eslint-disable-next-line sonarjs/cognitive-complexity
-): EndPointsTableRowData[] => {
-	if (!data) {
-		return [];
-	}
-	const isGroupedByAttribute = groupBy.length > 0;
-
-	let formattedData: EndPointsTableRowData[] = [];
-
-	if (!isGroupedByAttribute) {
-		formattedData = data?.map((endpoint) => {
-			const { port } = extractPortAndEndpoint(
-				(endpoint.data[SPAN_ATTRIBUTES.HTTP_URL] as string) || '',
-			);
-			return {
-				key: v4(),
-				endpointName: (endpoint.data[SPAN_ATTRIBUTES.HTTP_URL] as string) || '-',
-				port,
-				callCount:
-					endpoint.data.A === 'n/a' || endpoint.data.A === undefined
-						? '-'
-						: endpoint.data.A,
-				latency:
-					endpoint.data.B === 'n/a' || endpoint.data.B === undefined
-						? '-'
-						: Math.round(Number(endpoint.data.B) / 1000000), // Convert from nanoseconds to milliseconds
-				lastUsed:
-					endpoint.data.C === 'n/a' || endpoint.data.C === undefined
-						? '-'
-						: new Date(Math.floor(Number(endpoint.data.C) / 1000000)).toISOString(), // Convert from nanoseconds to milliseconds
-
-				errorRate:
-					endpoint.data.F1 === undefined || endpoint.data.F1 === 'n/a'
-						? 0
-						: Number(endpoint.data.F1),
-			};
-		});
-	} else {
-		const groupedByAttributeData = groupBy.map((attribute) => attribute.key);
-
-		formattedData = data?.map((endpoint) => {
-			const newEndpointName = groupedByAttributeData
-				.map((attribute) => endpoint.data[attribute])
-				.join(',');
-			return {
-				key: v4(),
-				endpointName: newEndpointName,
-				callCount:
-					endpoint.data.A === 'n/a' || endpoint.data.A === undefined
-						? '-'
-						: endpoint.data.A,
-				latency:
-					endpoint.data.B === 'n/a' || endpoint.data.B === undefined
-						? '-'
-						: Math.round(Number(endpoint.data.B) / 1000000), // Convert from nanoseconds to milliseconds
-				lastUsed:
-					endpoint.data.C === 'n/a' || endpoint.data.C === undefined
-						? '-'
-						: getLastUsedRelativeTime(Math.floor(Number(endpoint.data.C) / 1000000)), // Convert from nanoseconds to milliseconds
-				errorRate:
-					endpoint.data.D === 'n/a' || endpoint.data.D === undefined
-						? 0
-						: Number(endpoint.data.D),
-				groupedByMeta: groupedByAttributeData.reduce(
-					(acc, attribute) => {
-						acc[attribute] = endpoint.data[attribute] || '';
-						return acc;
-					},
-					{} as Record<string, string | number>,
-				),
-			};
-		});
-	}
-
-	// Apply sorting if orderBy is provided
-	if (orderBy) {
-		formattedData.sort((a, b) => {
-			let valueA: number | string = a[
-				orderBy.columnName as keyof EndPointsTableRowData
-			] as number | string;
-			let valueB: number | string = b[
-				orderBy.columnName as keyof EndPointsTableRowData
-			] as number | string;
-
-			// Handle special cases for each column type
-			if (
-				orderBy.columnName === 'callCount' ||
-				orderBy.columnName === 'latency' ||
-				orderBy.columnName === 'errorRate'
-			) {
-				valueA = valueA === '-' || valueA === 'n/a' ? 0 : Number(valueA);
-				valueB = valueB === '-' || valueB === 'n/a' ? 0 : Number(valueB);
-			} else if (orderBy.columnName === 'lastUsed') {
-				// confirm once the implication of this
-				valueA =
-					valueA === '-' || valueA === 'n/a'
-						? new Date(0).getTime()
-						: new Date(valueA as string).getTime();
-				valueB =
-					valueB === '-' || valueB === 'n/a'
-						? new Date(0).getTime()
-						: new Date(valueB as string).getTime();
-			}
-
-			// Apply sort direction
-			if (orderBy.order === 'asc') {
-				return valueA > valueB ? 1 : -1;
-			}
-			return valueA < valueB ? 1 : -1;
-		});
-	}
-
-	return formattedData;
 };
 
 export type TopErrorsResponseRow = ScalarData;
@@ -1334,48 +773,16 @@ export const getTopErrorsColumnsConfig =
 		},
 	];
 
-export const createFiltersForSelectedRowData = (
-	selectedRowData: EndPointsTableRowData,
-	currentFilters?: IBuilderQuery['filters'],
-): IBuilderQuery['filters'] => {
-	const baseFilters: IBuilderQuery['filters'] = {
-		items: [...(currentFilters?.items || [])],
-		op: 'and',
-	};
-
-	if (!selectedRowData) {
-		return baseFilters;
-	}
-
-	const { groupedByMeta = {} } = selectedRowData;
-
-	// Replace for...of with Object.keys().map()
-	baseFilters.items.push(
-		...Object.keys(groupedByMeta).map((key) => ({
-			key: {
-				key,
-				type: null,
-			},
-			op: '=',
-			value: groupedByMeta[key] || '',
-			id: key,
-		})),
-	);
-
-	return baseFilters;
-};
-
 // First query payload for endpoint metrics
 // Second query payload for endpoint status code table
-// Third query payload for endpoint dropdown selection
-// Fourth query payload for endpoint dependant services
-// Fifth query payload for endpoint response status count bar chart
-// Sixth query payload for endpoint response status code latency bar chart
+// Third query payload for endpoint dependant services
+// Fourth query payload for endpoint response status count bar chart
+// Fifth query payload for endpoint response status code latency bar chart
 export const getEndPointDetailsQueryPayload = (
 	domainName: string,
 	start: number,
 	end: number,
-	filters: IBuilderQuery['filters'],
+	filterExpression: string,
 ): GetQueryResultsProps[] => [
 	{
 		selectedTime: 'GLOBAL_TIME',
@@ -1394,11 +801,11 @@ export const getEndPointDetailsQueryPayload = (
 						disabled: false,
 						expression: 'A',
 						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
+							expression: combineInitialAndUserExpression(
 								`${getDomainNameFilterExpression(
 									domainName,
 								)} AND ${clientKindExpression}`,
+								filterExpression,
 							),
 						},
 						functions: [],
@@ -1424,11 +831,11 @@ export const getEndPointDetailsQueryPayload = (
 						disabled: false,
 						expression: 'B',
 						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
+							expression: combineInitialAndUserExpression(
 								`${getDomainNameFilterExpression(
 									domainName,
 								)} AND ${clientKindExpression}`,
+								filterExpression,
 							),
 						},
 						functions: [],
@@ -1454,11 +861,11 @@ export const getEndPointDetailsQueryPayload = (
 						disabled: true,
 						expression: 'C',
 						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
+							expression: combineInitialAndUserExpression(
 								`${getDomainNameFilterExpression(
 									domainName,
 								)} AND ${clientKindExpression} AND has_error = true`,
+								filterExpression,
 							),
 						},
 						functions: [],
@@ -1484,11 +891,11 @@ export const getEndPointDetailsQueryPayload = (
 						disabled: false,
 						expression: 'D',
 						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
+							expression: combineInitialAndUserExpression(
 								`${getDomainNameFilterExpression(
 									domainName,
 								)} AND ${clientKindExpression}`,
+								filterExpression,
 							),
 						},
 						functions: [],
@@ -1514,11 +921,11 @@ export const getEndPointDetailsQueryPayload = (
 						disabled: true,
 						expression: 'E',
 						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
+							expression: combineInitialAndUserExpression(
 								`${getDomainNameFilterExpression(
 									domainName,
 								)} AND ${clientKindExpression}`,
+								filterExpression,
 							),
 						},
 						functions: [],
@@ -1586,11 +993,11 @@ export const getEndPointDetailsQueryPayload = (
 						disabled: false,
 						expression: 'A',
 						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
+							expression: combineInitialAndUserExpression(
 								`${getDomainNameFilterExpression(
 									domainName,
 								)} AND ${clientKindExpression} AND response_status_code EXISTS`,
+								filterExpression,
 							),
 						},
 						functions: [],
@@ -1622,11 +1029,11 @@ export const getEndPointDetailsQueryPayload = (
 						disabled: false,
 						expression: 'B',
 						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
+							expression: combineInitialAndUserExpression(
 								`${getDomainNameFilterExpression(
 									domainName,
 								)} AND ${clientKindExpression} AND response_status_code EXISTS`,
+								filterExpression,
 							),
 						},
 						functions: [],
@@ -1660,11 +1067,11 @@ export const getEndPointDetailsQueryPayload = (
 						spaceAggregation: 'sum',
 						functions: [],
 						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
+							expression: combineInitialAndUserExpression(
 								`${getDomainNameFilterExpression(
 									domainName,
 								)} AND ${clientKindExpression} AND response_status_code EXISTS`,
+								filterExpression,
 							),
 						},
 						expression: 'C',
@@ -1720,77 +1127,6 @@ export const getEndPointDetailsQueryPayload = (
 			builder: {
 				queryData: [
 					{
-						dataSource: DataSource.TRACES,
-						queryName: 'A',
-						aggregateOperator: 'count',
-						aggregations: [
-							{
-								expression: 'count()',
-							},
-						],
-						timeAggregation: 'count',
-						spaceAggregation: 'sum',
-						functions: [],
-						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
-								`${getDomainNameFilterExpression(
-									domainName,
-								)} AND ${clientKindExpression} AND ${SPAN_ATTRIBUTES.HTTP_URL} EXISTS`,
-							),
-						},
-						expression: 'A',
-						disabled: false,
-						stepInterval: null,
-						having: [],
-						legend: '',
-						limit: null,
-						orderBy: [],
-						groupBy: [
-							{
-								key: SPAN_ATTRIBUTES.HTTP_URL,
-								dataType: DataTypes.String,
-								type: 'attribute',
-							},
-						],
-						reduceTo: ReduceOperators.AVG,
-					},
-				],
-				queryFormulas: [],
-				queryTraceOperator: [],
-			},
-			clickhouse_sql: [
-				{
-					disabled: false,
-					legend: '',
-					name: 'A',
-					query: '',
-				},
-			],
-			id: '315b15fa-ff0c-442f-89f8-2bf4fb1af2f2',
-			promql: [
-				{
-					disabled: false,
-					legend: '',
-					name: 'A',
-					query: '',
-				},
-			],
-			queryType: EQueryType.QUERY_BUILDER,
-		},
-		variables: {},
-		formatForWeb: true,
-		start,
-		end,
-		step: 60,
-	},
-	{
-		selectedTime: 'GLOBAL_TIME',
-		graphType: PANEL_TYPES.TABLE,
-		query: {
-			builder: {
-				queryData: [
-					{
 						aggregations: [
 							{
 								expression: 'count(span_id)',
@@ -1801,11 +1137,11 @@ export const getEndPointDetailsQueryPayload = (
 						disabled: false,
 						expression: 'A',
 						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
+							expression: combineInitialAndUserExpression(
 								`${getDomainNameFilterExpression(
 									domainName,
 								)} AND ${clientKindExpression}`,
+								filterExpression,
 							),
 						},
 						functions: [],
@@ -1838,11 +1174,11 @@ export const getEndPointDetailsQueryPayload = (
 						disabled: false,
 						expression: 'B',
 						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
+							expression: combineInitialAndUserExpression(
 								`${getDomainNameFilterExpression(
 									domainName,
 								)} AND ${clientKindExpression}`,
+								filterExpression,
 							),
 						},
 						functions: [],
@@ -1875,11 +1211,11 @@ export const getEndPointDetailsQueryPayload = (
 						disabled: false,
 						expression: 'C',
 						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
+							expression: combineInitialAndUserExpression(
 								`${getDomainNameFilterExpression(
 									domainName,
 								)} AND ${clientKindExpression}`,
+								filterExpression,
 							),
 						},
 						functions: [],
@@ -1912,11 +1248,11 @@ export const getEndPointDetailsQueryPayload = (
 						disabled: true,
 						expression: 'D',
 						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
+							expression: combineInitialAndUserExpression(
 								`${getDomainNameFilterExpression(
 									domainName,
 								)} AND ${clientKindExpression} AND has_error = true`,
+								filterExpression,
 							),
 						},
 						functions: [],
@@ -1991,11 +1327,11 @@ export const getEndPointDetailsQueryPayload = (
 						disabled: false,
 						expression: 'A',
 						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
+							expression: combineInitialAndUserExpression(
 								`${getDomainNameFilterExpression(
 									domainName,
 								)} AND ${clientKindExpression}`,
+								filterExpression,
 							),
 						},
 						functions: [],
@@ -2062,11 +1398,11 @@ export const getEndPointDetailsQueryPayload = (
 						disabled: false,
 						expression: 'A',
 						filter: {
-							expression: convertFiltersWithUrlHandling(
-								filters || { items: [], op: 'AND' },
+							expression: combineInitialAndUserExpression(
 								`${getDomainNameFilterExpression(
 									domainName,
 								)} AND ${clientKindExpression}`,
+								filterExpression,
 							),
 						},
 						functions: [],
@@ -2118,100 +1454,82 @@ export const getEndPointDetailsQueryPayload = (
 	},
 ];
 
-export const getEndPointZeroStateQueryPayload = (
+export const getEndPointDropDownQueryPayload = (
 	domainName: string,
 	start: number,
 	end: number,
-): GetQueryResultsProps[] => [
-	{
-		selectedTime: 'GLOBAL_TIME',
-		graphType: PANEL_TYPES.TABLE,
-		query: {
-			builder: {
-				queryData: [
-					{
-						dataSource: DataSource.TRACES,
-						queryName: 'A',
-						aggregateOperator: 'count',
-						aggregateAttribute: {
-							dataType: DataTypes.String,
-							key: '',
-							type: '',
+	filterExpression: string,
+): GetQueryResultsProps => ({
+	selectedTime: 'GLOBAL_TIME',
+	graphType: PANEL_TYPES.TABLE,
+	query: {
+		builder: {
+			queryData: [
+				{
+					dataSource: DataSource.TRACES,
+					queryName: 'A',
+					aggregateOperator: 'count',
+					aggregations: [
+						{
+							expression: 'count()',
 						},
-						timeAggregation: 'count',
-						spaceAggregation: 'sum',
-						functions: [],
-						filters: {
-							items: [
-								{
-									id: '3db61dd6',
-									key: {
-										key: SPAN_ATTRIBUTES.SERVER_NAME,
-										dataType: DataTypes.String,
-										type: '',
-									},
-									op: '=',
-									value: domainName,
-								},
-								{
-									id: '212678b9',
-									key: {
-										key: 'kind_string',
-										dataType: DataTypes.String,
-										type: '',
-									},
-									op: '=',
-									value: 'Client',
-								},
-							],
-							op: 'AND',
-						},
-						expression: 'A',
-						disabled: false,
-						stepInterval: 60,
-						having: [],
-						legend: '',
-						limit: null,
-						orderBy: [],
-						groupBy: [
-							{
-								key: SPAN_ATTRIBUTES.HTTP_URL,
-								dataType: DataTypes.String,
-								type: 'tag',
-							},
-						],
-						reduceTo: ReduceOperators.AVG,
+					],
+					timeAggregation: 'count',
+					spaceAggregation: 'sum',
+					functions: [],
+					filter: {
+						expression: combineInitialAndUserExpression(
+							`${getDomainNameFilterExpression(
+								domainName,
+							)} AND ${clientKindExpression} AND ${SPAN_ATTRIBUTES.HTTP_URL} EXISTS`,
+							filterExpression,
+						),
 					},
-				],
-				queryFormulas: [],
-				queryTraceOperator: [],
-			},
-			clickhouse_sql: [
-				{
+					expression: 'A',
 					disabled: false,
+					stepInterval: null,
+					having: [],
 					legend: '',
-					name: 'A',
-					query: '',
+					limit: null,
+					orderBy: [],
+					groupBy: [
+						{
+							key: SPAN_ATTRIBUTES.HTTP_URL,
+							dataType: DataTypes.String,
+							type: 'attribute',
+						},
+					],
+					reduceTo: ReduceOperators.AVG,
 				},
 			],
-			id: '315b15fa-ff0c-442f-89f8-2bf4fb1af2f2',
-			promql: [
-				{
-					disabled: false,
-					legend: '',
-					name: 'A',
-					query: '',
-				},
-			],
-			queryType: EQueryType.QUERY_BUILDER,
+			queryFormulas: [],
+			queryTraceOperator: [],
 		},
-		variables: {},
-		formatForWeb: true,
-		start,
-		end,
-		step: 60,
+		clickhouse_sql: [
+			{
+				disabled: false,
+				legend: '',
+				name: 'A',
+				query: '',
+			},
+		],
+		id: '315b15fa-ff0c-442f-89f8-2bf4fb1af2f2',
+		promql: [
+			{
+				disabled: false,
+				legend: '',
+				name: 'A',
+				query: '',
+			},
+		],
+		queryType: EQueryType.QUERY_BUILDER,
 	},
-];
+	variables: {},
+	formatForWeb: true,
+	start,
+	end,
+	step: 60,
+});
 
 interface EndPointMetricsResponseRow {
 	data: {
@@ -2369,8 +1687,8 @@ export const statusCodeWidgetInfo = [
 
 interface EndPointDropDownResponseRow {
 	data: {
-		[SPAN_ATTRIBUTES.HTTP_URL]: string;
-		A: number;
+		[SPAN_ATTRIBUTES.HTTP_URL]?: string;
+		A?: number;
 	};
 }
 
@@ -2511,24 +1829,15 @@ export const dependentServicesColumns: ColumnType<DependentServicesData>[] = [
 		align: 'center',
 		render: (errorPercentage: number | string): React.ReactNode =>
 			errorPercentage !== '-' ? (
-				<Progress
-					percent={Number((errorPercentage as number).toFixed(2))}
-					strokeLinecap="butt"
-					showInfo
-					strokeColor={((): string => {
-						const errorPercentagePercent = Number(
-							(errorPercentage as number).toFixed(2),
-						);
-						if (errorPercentagePercent >= 90) {
-							return Color.BG_SAKURA_500;
-						}
-						if (errorPercentagePercent >= 60) {
-							return Color.BG_AMBER_500;
-						}
-						return Color.BG_FOREST_500;
-					})()}
-					className="progress-bar error-rate"
-				/>
+				<div className="progress-bar error-rate">
+					<Progress
+						percent={Number((errorPercentage as number).toFixed(2))}
+						showInfo
+						color={metricProgressColor(
+							Number((errorPercentage as number).toFixed(2)),
+						)}
+					/>
+				</div>
 			) : (
 				'-'
 			),
@@ -2564,21 +1873,6 @@ export const dependentServicesColumns: ColumnType<DependentServicesData>[] = [
 		},
 	},
 ];
-
-export const getFormattedChartData = (
-	data: MetricRangePayloadProps,
-	newLegendArray: string[],
-): MetricRangePayloadProps => {
-	const result = cloneDeep(data);
-	if (result?.data?.result) {
-		result.data.result = result?.data?.result?.map((series, index) => ({
-			...series,
-			legend: newLegendArray[index],
-		}));
-	}
-
-	return result;
-};
 
 const getStatusCodeClass = (statusCode: string): string => {
 	const code = parseInt(statusCode, 10);
@@ -2712,7 +2006,7 @@ export const groupStatusCodes = (
 
 export const getStatusCodeBarChartWidgetData = (
 	domainName: string,
-	filters: IBuilderQuery['filters'],
+	filterExpression: string,
 ): Widgets => ({
 	query: {
 		builder: {
@@ -2728,22 +2022,13 @@ export const getStatusCodeBarChartWidgetData = (
 					dataSource: DataSource.TRACES,
 					disabled: false,
 					expression: 'A',
-					filters: {
-						items: [
-							{
-								id: 'c6724407',
-								key: {
-									dataType: DataTypes.String,
-									key: SPAN_ATTRIBUTES.SERVER_NAME,
-									type: '',
-								},
-								op: '=',
-								value: domainName,
-							},
-							...(filters?.items || []),
-						],
-						op: 'AND',
+					filter: {
+						expression: combineInitialAndUserExpression(
+							getDomainNameFilterExpression(domainName),
+							filterExpression,
+						),
 					},
+					filters: { items: [], op: 'AND' },
 					functions: [],
 					groupBy: [],
 					having: [],
@@ -2824,18 +2109,15 @@ export const getFormattedEndPointStatusCodeChartData = (
 export const END_POINT_DETAILS_QUERY_KEYS_ARRAY = [
 	REACT_QUERY_KEY.GET_ENDPOINT_METRICS_DATA,
 	REACT_QUERY_KEY.GET_ENDPOINT_STATUS_CODE_DATA,
-	REACT_QUERY_KEY.GET_ENDPOINT_DROPDOWN_DATA,
 	REACT_QUERY_KEY.GET_ENDPOINT_DEPENDENT_SERVICES_DATA,
 	REACT_QUERY_KEY.GET_ENDPOINT_STATUS_CODE_BAR_CHARTS_DATA,
 	REACT_QUERY_KEY.GET_ENDPOINT_STATUS_CODE_LATENCY_BAR_CHARTS_DATA,
-	REACT_QUERY_KEY.GET_ENDPOINT_RATE_OVER_TIME_DATA,
-	REACT_QUERY_KEY.GET_ENDPOINT_LATENCY_OVER_TIME_DATA,
 ];
 
 export const getAllEndpointsWidgetData = (
 	groupBy: BaseAutocompleteData[],
 	domainName: string,
-	filters: IBuilderQuery['filters'],
+	filterExpression: string,
 	// eslint-disable-next-line sonarjs/cognitive-complexity
 ): Widgets => {
 	const isGroupedByAttribute = groupBy.length > 0;
@@ -2857,11 +2139,11 @@ export const getAllEndpointsWidgetData = (
 					disabled: false,
 					expression: 'A',
 					filter: {
-						expression: convertFiltersWithUrlHandling(
-							filters,
+						expression: combineInitialAndUserExpression(
 							`${getDomainNameFilterExpression(
 								domainName,
 							)} AND ${clientKindExpression} AND http_url EXISTS`,
+							filterExpression,
 						),
 					},
 					functions: [],
@@ -2889,11 +2171,11 @@ export const getAllEndpointsWidgetData = (
 					disabled: false,
 					expression: 'B',
 					filter: {
-						expression: convertFiltersWithUrlHandling(
-							filters,
+						expression: combineInitialAndUserExpression(
 							`${getDomainNameFilterExpression(
 								domainName,
 							)} AND ${clientKindExpression} AND http_url EXISTS`,
+							filterExpression,
 						),
 					},
 					functions: [],
@@ -2921,11 +2203,11 @@ export const getAllEndpointsWidgetData = (
 					disabled: false,
 					expression: 'C',
 					filter: {
-						expression: convertFiltersWithUrlHandling(
-							filters,
+						expression: combineInitialAndUserExpression(
 							`${getDomainNameFilterExpression(
 								domainName,
 							)} AND ${clientKindExpression} AND http_url EXISTS`,
+							filterExpression,
 						),
 					},
 					functions: [],
@@ -2953,11 +2235,11 @@ export const getAllEndpointsWidgetData = (
 					disabled: true,
 					expression: 'D',
 					filter: {
-						expression: convertFiltersWithUrlHandling(
-							filters,
+						expression: combineInitialAndUserExpression(
 							`${getDomainNameFilterExpression(
 								domainName,
 							)} AND ${clientKindExpression} AND has_error = true AND http_url EXISTS`,
+							filterExpression,
 						),
 					},
 					functions: [],
@@ -3018,30 +2300,23 @@ export const getAllEndpointsWidgetData = (
 			</span>
 		),
 		F1: (errorRate: any): ReactNode => (
-			<Progress
-				percent={Number(
-					(
-						(errorRate === 'n/a' || errorRate === '-' ? 0 : errorRate) as number
-					).toFixed(2),
-				)}
-				strokeLinecap="butt"
-				showInfo
-				strokeColor={((): string => {
-					const errorRatePercent = Number(
+			<div className="progress-bar error-rate">
+				<Progress
+					percent={Number(
 						(
 							(errorRate === 'n/a' || errorRate === '-' ? 0 : errorRate) as number
 						).toFixed(2),
-					);
-					if (errorRatePercent >= 90) {
-						return Color.BG_SAKURA_500;
-					}
-					if (errorRatePercent >= 60) {
-						return Color.BG_AMBER_500;
-					}
-					return Color.BG_FOREST_500;
-				})()}
-				className="progress-bar error-rate"
-			/>
+					)}
+					showInfo
+					color={metricProgressColor(
+						Number(
+							(
+								(errorRate === 'n/a' || errorRate === '-' ? 0 : errorRate) as number
+							).toFixed(2),
+						),
+					)}
+				/>
+			</div>
 		),
 	};
 
@@ -3075,38 +2350,26 @@ export const getAllEndpointsWidgetData = (
 	return widget;
 };
 
-const keysToRemove = [SPAN_ATTRIBUTES.HTTP_URL, 'A', 'B', 'C', 'F1'];
+const keysToRemove = [SPAN_ATTRIBUTES.HTTP_URL, 'key', 'A', 'B', 'C', 'F1'];
 
-export const getGroupByFiltersFromGroupByValues = (
-	rowData: any,
-	groupBy: BaseAutocompleteData[],
-): IBuilderQuery['filters'] => {
-	const items = Object.keys(rowData)
+// A group without a value for a key is the set of spans missing that attribute.
+export const getGroupByExpressionFromRowData = (
+	rowData: Record<string, string | number | boolean | null | undefined>,
+): string =>
+	Object.keys(rowData)
 		.filter((key) => !keysToRemove.includes(key))
 		.map((key) => {
-			const groupByAttribute = groupBy.find((gb) => gb.key === key);
-			return {
-				id: groupByAttribute?.id || v4(),
-				key: {
-					dataType: groupByAttribute?.dataType || DataTypes.String,
-					key: groupByAttribute?.key || key,
-					type: groupByAttribute?.type || '',
-				},
-				op: '=', // operator for every attribute -> discuss
-				value: rowData[key],
-			};
-		});
-
-	return {
-		items,
-		op: 'AND',
-	};
-};
+			const value = rowData[key];
+			return value === null || value === undefined
+				? `${key} NOT EXISTS`
+				: `${key} = ${formatValueForExpression(value)}`;
+		})
+		.join(' AND ');
 
 export const getRateOverTimeWidgetData = (
 	domainName: string,
 	endPointName: string,
-	filters: IBuilderQuery['filters'],
+	filterExpression: string,
 ): Widgets => {
 	let legend = domainName;
 	if (endPointName) {
@@ -3130,9 +2393,9 @@ export const getRateOverTimeWidgetData = (
 					disabled: false,
 					expression: 'A',
 					filter: {
-						expression: convertFiltersWithUrlHandling(
-							filters || { items: [], op: 'AND' },
+						expression: combineInitialAndUserExpression(
 							`http_host = '${domainName}'`,
+							filterExpression,
 						),
 					},
 					functions: [],
@@ -3156,7 +2419,7 @@ export const getRateOverTimeWidgetData = (
 export const getLatencyOverTimeWidgetData = (
 	domainName: string,
 	endPointName: string,
-	filters: IBuilderQuery['filters'],
+	filterExpression: string,
 ): Widgets => {
 	let legend = domainName;
 	if (endPointName) {
@@ -3180,9 +2443,9 @@ export const getLatencyOverTimeWidgetData = (
 					disabled: false,
 					expression: 'A',
 					filter: {
-						expression: convertFiltersWithUrlHandling(
-							filters || { items: [], op: 'AND' },
+						expression: combineInitialAndUserExpression(
 							`http_host = '${domainName}'`,
+							filterExpression,
 						),
 					},
 					functions: [],
@@ -3230,40 +2493,6 @@ const getStartAndEndStatusCode = (
 			return ['', ''];
 	}
 };
-
-/**
- * Creates filter items for bar chart based on group by fields and request data
- * Used specifically for filtering status code ranges in bar charts
- * @param groupBy Array of group by fields to create filters for
- * @param requestData Data from graph click containing values to filter on
- * @returns Array of TagFilterItems with >= and < operators for status code ranges
- */
-export const createGroupByFiltersForBarChart = (
-	groupBy: BaseAutocompleteData[],
-	requestData: GraphClickMetaData,
-): TagFilterItem[] =>
-	groupBy
-		.map((gb) => {
-			const value = requestData[gb.key];
-			const [startStatusCode, endStatusCode] = getStartAndEndStatusCode(value);
-			return value
-				? [
-						{
-							id: v4(),
-							key: gb,
-							op: '>=',
-							value: startStatusCode,
-						},
-						{
-							id: v4(),
-							key: gb,
-							op: '<=',
-							value: endStatusCode,
-						},
-					]
-				: [];
-		})
-		.flat();
 
 export const getCustomFiltersForBarChart = (
 	metric:

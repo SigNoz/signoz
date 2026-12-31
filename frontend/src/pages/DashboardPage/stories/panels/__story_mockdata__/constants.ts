@@ -3,6 +3,7 @@
  * Do not hand-edit: regenerate instead.
  */
 
+import { Color } from '@signozhq/design-tokens';
 import {
 	DashboardtypesHeatmapPaletteDTO as HeatmapPalette,
 	DashboardtypesHeatmapYScaleDTO as HeatmapYScale,
@@ -24,11 +25,13 @@ export const PANEL_KINDS = [
 	'Area',
 	'Histogram',
 	'Heatmap',
+	'Distribution',
 	'Pie',
 	'Number',
 	'Table',
 	'List',
 	'Text',
+	'TopList',
 ] as const;
 
 export const PANEL_RESULTS = ['data', 'empty', 'warning'] as const;
@@ -52,6 +55,19 @@ export const HEATMAP_Y_SCALES = Object.values(HeatmapYScale);
 
 export const HEATMAP_COUNT_RANGES = ['auto', 'fixed'] as const;
 
+export const BUCKET_SOURCES = [
+	'metrics',
+	'logs',
+	'traces',
+	'no field',
+] as const;
+
+/** The field a logs or traces heatmap or distribution buckets. */
+export const BUCKET_FIELDS = {
+	logs: 'attribute.queue_depth',
+	traces: 'duration_nano',
+} as const;
+
 /** The colour bar's bounds under the `fixed` count range. */
 export const HEATMAP_FIXED_COUNTS = { min: 5, max: 250 };
 
@@ -66,6 +82,9 @@ export const Y_SCALES = ['linear', 'log'] as const;
 export const LINE_STYLES = Object.values(LineStyle);
 
 export const GAPS = ['none', 'hole'] as const;
+
+/** `sum` adds up across services; `p99` does not, so its shares get a warning. */
+export const TOP_LIST_AGGREGATIONS = ['sum', 'p99'] as const;
 
 export const PIE_SLICES = ['even', 'long-tail'] as const;
 
@@ -83,12 +102,17 @@ export const PANEL_NAME: Record<PanelKind, string> = {
 	Area: 'Request rate by service',
 	Histogram: 'Latency distribution',
 	Heatmap: 'Latency heatmap',
+	Distribution: 'Latency buckets',
 	Pie: 'Traffic share',
 	Number: 'p99 latency',
 	Table: 'Calls by service',
 	List: 'Recent logs',
 	Text: 'Runbook',
+	TopList: 'Busiest services',
 };
+
+/** The bars' fill, unless a threshold recolours the row. */
+export const TOP_LIST_BAR_COLOR = Color.BG_ROBIN_500;
 
 /** A colour no series palette draws in, so a canvas probe for it finds only the line. */
 export const THRESHOLD_COLOR = '#00e5ff';
@@ -121,6 +145,21 @@ export const HEATMAP_BUCKETS = [
 ];
 
 export const HEATMAP_COLUMNS = 30;
+
+/** Exponential, as a latency histogram's `le` bounds are, so `auto` picks log. */
+export const DISTRIBUTION_BUCKETS = [
+	5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000,
+];
+
+/** `clamped` hides buckets outside 10–1000. */
+export const DISTRIBUTION_X_RANGES = ['all', 'clamped'] as const;
+export const DISTRIBUTION_CLAMP = { min: 10, max: 1000 };
+
+/** `high` puts a quarter of each group past the last bound, over the warning's 10%. */
+export const DISTRIBUTION_OVERFLOWS = ['low', 'high'] as const;
+
+/** Groups the series control allows: past the 10 a side-by-side distribution draws. */
+export const MAX_SERIES_CONTROL = 14;
 
 export const SERVICES = [
 	'checkout',

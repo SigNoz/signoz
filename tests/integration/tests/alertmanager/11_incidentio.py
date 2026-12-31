@@ -66,7 +66,7 @@ INCIDENTIO_CASES = [
                         "count": 1,
                         "json_body": incidentio_event_subset(
                             "threshold_below_at_least_once",
-                            [("View in SigNoz", r"/alerts/overview\?ruleId="), ("View related logs", r"/logs/logs-explorer\?")],
+                            [("View in SigNoz", r"/alerts/overview\?ruleId="), ("View Related Logs", r"/logs/logs-explorer\?")],
                         ),
                     },
                 ),
@@ -95,11 +95,11 @@ def test_incidentio_notifier(  # pylint: disable=too-many-arguments,too-many-pos
     channel_name = str(uuid.uuid4())
     path = incidentio_test_case.notification_expectation.notification_validations[0].validation_data["path"]
 
-    channel_config = update_raw_channel_config(incidentio_test_case.channel_config, channel_name, notification_channel)
+    channel_config = update_raw_channel_config(incidentio_test_case.channel_config, notification_channel)
 
     make_http_mocks(notification_channel, incidentio_ok_mappings(path))
 
-    create_notification_channel(channel_config)
+    create_notification_channel({"name": channel_name, "config": channel_config})
     wait_for_alertmanager_sync(signoz, get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD), notification_channel)
 
     insert_alert_data(incidentio_test_case.alert_data, base_time=datetime.now(tz=UTC) - timedelta(minutes=5))
@@ -125,11 +125,11 @@ def test_incidentio_retry_429_then_202(  # pylint: disable=too-many-arguments,to
     channel_name = str(uuid.uuid4())
     path = incidentio_path("inc-retry")
 
-    channel_config = update_raw_channel_config(incidentio_config("inc-retry"), channel_name, notification_channel)
+    channel_config = update_raw_channel_config(incidentio_config("inc-retry"), notification_channel)
 
     make_http_mocks(notification_channel, incidentio_retry_mappings(path))
 
-    create_notification_channel(channel_config)
+    create_notification_channel({"name": channel_name, "config": channel_config})
     wait_for_alertmanager_sync(signoz, get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD), notification_channel)
 
     insert_alert_data([types.AlertData(type="metrics", data_path=METRICS_DATA)], base_time=datetime.now(tz=UTC) - timedelta(minutes=5))

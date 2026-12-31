@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
@@ -28,7 +29,6 @@ func TestParseIntoRule(t *testing.T) {
 				"description": "Test description",
 				"ruleType": "threshold_rule",
 				"schemaVersion": "v2alpha1",
-				"version": "v5",
 				"condition": {
 					"compositeQuery": {
 						"queryType": "builder",
@@ -68,7 +68,6 @@ func TestParseIntoRule(t *testing.T) {
 			content: []byte(`{
 				"alert": "PromQLRule",
 				"schemaVersion": "v2alpha1",
-				"version": "v5",
 				"condition": {
 					"compositeQuery": {
 						"queryType": "promql",
@@ -138,7 +137,6 @@ func TestParseIntoRuleSchemaVersioning(t *testing.T) {
 			content: []byte(`{
 				"alert": "V2Alpha1Test",
 				"schemaVersion": "v2alpha1",
-				"version": "v5",
 				"ruleType": "threshold_rule",
 				"condition": {
 					"compositeQuery": {
@@ -205,7 +203,6 @@ func TestParseIntoRuleSchemaVersioning(t *testing.T) {
 			content: []byte(`{
 				"alert": "MixedFieldsTest",
 				"schemaVersion": "v2alpha1",
-				"version": "v5",
 				"ruleType": "threshold_rule",
 				"preferredChannels": ["slack"],
 				"condition": {
@@ -235,7 +232,6 @@ func TestParseIntoRuleSchemaVersioning(t *testing.T) {
 			content: []byte(`{
 				"alert": "MissingEvalTest",
 				"schemaVersion": "v2alpha1",
-				"version": "v5",
 				"ruleType": "threshold_rule",
 				"condition": {
 					"compositeQuery": {
@@ -277,7 +273,6 @@ func TestParseIntoRuleSchemaVersioning(t *testing.T) {
 			content: []byte(`{
 				"alert": "MissingNotifTest",
 				"schemaVersion": "v2alpha1",
-				"version": "v5",
 				"ruleType": "threshold_rule",
 				"condition": {
 					"compositeQuery": {
@@ -319,7 +314,6 @@ func TestParseIntoRuleSchemaVersioning(t *testing.T) {
 			content: []byte(`{
 				"alert": "MissingThresholdsTest",
 				"schemaVersion": "v2alpha1",
-				"version": "v5",
 				"ruleType": "threshold_rule",
 				"condition": {
 					"compositeQuery": {
@@ -359,7 +353,6 @@ func TestParseIntoRuleSchemaVersioning(t *testing.T) {
 			content: []byte(`{
 				"alert": "BadSchemaTest",
 				"schemaVersion": "v3",
-				"version": "v5",
 				"condition": {
 					"compositeQuery": {
 						"queryType": "builder",
@@ -386,7 +379,6 @@ func TestParseIntoRuleSchemaVersioning(t *testing.T) {
 			initRule: PostableRule{},
 			content: []byte(`{
 				"alert": "MissingSchemaTest",
-				"version": "v5",
 				"condition": {
 					"compositeQuery": {
 						"queryType": "builder",
@@ -440,7 +432,6 @@ func TestParseIntoRuleSchemaVersioning(t *testing.T) {
 func TestParseIntoRuleThresholdGeneration(t *testing.T) {
 	content := []byte(`{
 		"alert": "TestThresholds",
-		"version": "v5",
 		"condition": {
 			"compositeQuery": {
 				"queryType": "builder",
@@ -514,7 +505,6 @@ func TestParseIntoRuleMultipleThresholds(t *testing.T) {
 		"schemaVersion": "v2alpha1",
 		"alert": "MultiThresholdAlert",
 		"ruleType": "threshold_rule",
-		"version": "v5",
 		"condition": {
 			"compositeQuery": {
 				"queryType": "builder",
@@ -618,4 +608,28 @@ func TestParseIntoRuleMultipleThresholds(t *testing.T) {
 	}
 
 	assert.Equal(t, 1, len(vector))
+}
+
+func TestAITraceRuleAggregateOverRoundTrip(t *testing.T) {
+	var rule PostableRule
+	require.NoError(t, json.Unmarshal([]byte(validV2Alpha1Builder()), &rule))
+	rule.AlertType = AlertTypeAITraces
+	rule.RuleCondition.CompositeQuery.Queries = []qbtypes.QueryEnvelope{{
+		Type: qbtypes.QueryTypeBuilderAI,
+		Spec: qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+			Name: "A", Signal: telemetrytypes.SignalTraces, AggregateOver: qbtypes.AggregateOverTraces,
+			Aggregations: []qbtypes.TraceAggregation{{Expression: "count()"}},
+		},
+	}}
+	require.NoError(t, rule.Validate())
+
+	encoded, err := json.Marshal(rule)
+	require.NoError(t, err)
+	var saved PostableRule
+	require.NoError(t, json.Unmarshal(encoded, &saved))
+	require.NoError(t, saved.Validate())
+	require.Len(t, saved.RuleCondition.CompositeQuery.Queries, 1)
+	spec, ok := saved.RuleCondition.CompositeQuery.Queries[0].Spec.(qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation])
+	require.True(t, ok)
+	assert.Equal(t, qbtypes.AggregateOverTraces, spec.AggregateOver)
 }

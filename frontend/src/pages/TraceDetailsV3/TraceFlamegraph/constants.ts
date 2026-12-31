@@ -1,6 +1,5 @@
 export const ROW_HEIGHT = 24;
 export const SPAN_BAR_HEIGHT = 22;
-export const SPAN_BAR_Y_OFFSET = Math.floor((ROW_HEIGHT - SPAN_BAR_HEIGHT) / 2);
 export const EVENT_DOT_SIZE = 6;
 
 // Span bar sizing relative to row height (used by getFlamegraphRowMetrics)
@@ -35,5 +34,6 @@ export const MIN_VISIBLE_SPAN_MS = 5;
 // Selected span style (dashed border)
 export const DASHED_BORDER_LINE_DASH = [4, 2];
 
-// Max spans fetched for flamegraph visualization
-export const FLAMEGRAPH_SPAN_LIMIT = 100002;
+// Max spans fetched for flamegraph visualization. Mirrors the backend's
+// `traces.flamegraph.select_all_spans_limit`; above it the backend samples.
+export const FLAMEGRAPH_SPAN_LIMIT = 100000;

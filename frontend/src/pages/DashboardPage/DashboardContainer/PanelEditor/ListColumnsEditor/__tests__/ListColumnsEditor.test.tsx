@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
 	TelemetrytypesSignalDTO,
+	TelemetrytypesSourceDTO,
 	type DashboardtypesPanelSpecDTO,
 	type TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
@@ -80,6 +81,25 @@ describe('ListColumnsEditor', () => {
 
 		expect(mockUseGetFieldsKeys).toHaveBeenCalledWith(
 			expect.objectContaining({ signal: TelemetrytypesSignalDTO.traces }),
+			expect.anything(),
+		);
+	});
+
+	it('asks for audit fields when the query reads audit logs', () => {
+		render(
+			<ListColumnsEditor
+				spec={specWith(FIELDS)}
+				onChangeSpec={jest.fn()}
+				signal={TelemetrytypesSignalDTO.logs}
+				source={TelemetrytypesSourceDTO.audit}
+			/>,
+		);
+
+		expect(mockUseGetFieldsKeys).toHaveBeenCalledWith(
+			expect.objectContaining({
+				signal: TelemetrytypesSignalDTO.logs,
+				source: TelemetrytypesSourceDTO.audit,
+			}),
 			expect.anything(),
 		);
 	});

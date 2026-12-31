@@ -8,6 +8,7 @@ import type { Warning } from 'types/api';
 import type { MetricRangePayloadV5, RawRow } from 'types/api/v5/queryRange';
 
 import {
+	queryRangeV5DistributionResponse,
 	queryRangeV5EmptyResponse,
 	queryRangeV5HeatmapResponse,
 	queryRangeV5RawResponse,
@@ -23,17 +24,25 @@ import {
 } from '../../__story_mockdata__/panelData';
 
 import {
+	DISTRIBUTION_BUCKETS,
 	HEATMAP_BUCKETS,
 	HEATMAP_COLUMNS,
 	HOLE,
 	LONG_TAIL_SLICES,
 	MAX_SERIES,
+	MAX_SERIES_CONTROL,
 	NUMBER_VALUE,
 	QUERY_NAME,
 	SERVICES,
 	TABLE_SECOND_COLUMN,
 } from './constants';
-import type { Gaps, PanelRequest, PanelResponseArgs, PieSlices } from './types';
+import type {
+	DistributionOverflow,
+	Gaps,
+	PanelRequest,
+	PanelResponseArgs,
+	PieSlices,
+} from './types';
 
 export const serviceAt = (index: number): string =>
 	index < SERVICES.length
@@ -86,7 +95,7 @@ export const latencyPoints = (
 
 /** The series index a service label was generated from. */
 export const serviceIndex = (label: string): number =>
-	Array.from({ length: MAX_SERIES }, (_unused, index) =>
+	Array.from({ length: MAX_SERIES_CONTROL }, (_unused, index) =>
 		serviceAt(index),
 	).indexOf(label);
 
@@ -116,21 +125,17 @@ const heatmapCounts = (column: number, group: number): number[] =>
 			1 + ((column * 7 + row * 3 + group * 5) % 17) * (row < 6 ? 3 : 1),
 	);
 
-/** The busiest cell once every group is summed into it, as the grid does. */
-export const heatmapMaxCount = (groups: number): number => {
-	let max = 0;
-	for (let column = 0; column < HEATMAP_COLUMNS; column++) {
-		for (let row = 0; row <= HEATMAP_BUCKETS.length; row++) {
+/** Every cell's count once every group is summed into it, as the grid does. */
+export const heatmapCellCounts = (groups: number): number[][] =>
+	Array.from({ length: HEATMAP_COLUMNS }, (_unused, column) =>
+		Array.from({ length: HEATMAP_BUCKETS.length + 1 }, (_cell, row) => {
 			let sum = 0;
 			for (let group = 0; group < groups; group++) {
 				sum += heatmapCounts(column, group)[row];
 			}
-			max = Math.max(max, sum);
-		}
-	}
-
-	return max;
-};
+			return sum;
+		}),
+	);
 
 const heatmapResponse = (
 	{ start, end }: PanelWindow,
@@ -162,6 +167,74 @@ const logBodyAt = (index: number, line: string): Record<string, unknown> =>
 		? { message: line, service: serviceAt(index % MAX_SERIES), attempt: 1 }
 		: { message: line };
 
+/** Attribute keys a busy service stamps on every log, so the panel opens with a column each. */
+const WIDE_ATTRIBUTE_KEYS = [
+	'http.method',
+	'http.route',
+	'http.status_code',
+	'http.user_agent',
+	'net.peer.name',
+	'net.peer.port',
+	'user.id',
+	'session.id',
+	'tenant.id',
+	'region',
+	'zone',
+	'host.name',
+	'container.id',
+	'k8s.pod.name',
+	'k8s.namespace.name',
+	'k8s.node.name',
+	'code.function',
+	'code.filepath',
+	'thread.name',
+	'log.file.name',
+	'deployment.environment',
+	'service.version',
+	'feature.flag',
+	'request.id',
+];
+
+const wideAttributes = (index: number): Record<string, string> =>
+	Object.fromEntries(
+		WIDE_ATTRIBUTE_KEYS.map((key) => [
+			key,
+			`${key.split('.').pop()}-${index + 1}`,
+		]),
+	);
+
+/**
+ * A latency-shaped hump per group, peaking a bucket further right every third
+ * group, plus the overflow count `overflow` asks for.
+ */
+export const distributionCounts = (
+	group: number,
+	overflow: DistributionOverflow,
+): number[] => {
+	const peak = 3 + (group % 3);
+	const scale = 1 + (group % 4) * 0.4;
+	const finite = DISTRIBUTION_BUCKETS.map((_bound, index) =>
+		Math.round(scale * 120 * Math.exp(-((index - peak) ** 2) / 3)),
+	);
+	const total = finite.reduce((sum, count) => sum + count, 0);
+	const share = overflow === 'high' ? 0.25 : 0.02;
+	return [...finite, Math.round((total * share) / (1 - share))];
+};
+
+const distributionResponse = (
+	count: number,
+	overflow: DistributionOverflow,
+	warning: Warning | undefined,
+): QueryRangeV5200 =>
+	queryRangeV5DistributionResponse({
+		buckets: DISTRIBUTION_BUCKETS,
+		warning,
+		distributions: Array.from({ length: count }, (_unused, group) => ({
+			labels: [{ key: { name: 'service.name' }, value: serviceAt(group) }],
+			counts: distributionCounts(group, overflow),
+		})),
+	});
+
 /** Spaced by the window, newest first, as the `timestamp desc` order asks for. */
 const logRows = (
 	{ start, end }: PanelWindow,
@@ -169,6 +242,7 @@ const logRows = (
 	offset: number,
 	limit: number,
 	jsonBody: boolean,
+	wide: boolean,
 ): RawRow[] =>
 	Array.from(
 		{ length: Math.max(0, Math.min(limit, total - offset)) },
@@ -188,6 +262,7 @@ const logRows = (
 					body: jsonBody ? logBodyAt(index, line) : line,
 					severity_text: index % 5 === 0 ? 'ERROR' : 'INFO',
 					resources_string: { 'service.name': service },
+					...(wide ? { attributes_string: wideAttributes(index) } : {}),
 				},
 			};
 		},
@@ -200,8 +275,10 @@ export const panelQueryResponse = ({
 	series,
 	listRows,
 	listJsonBody,
+	listWideRows,
 	gaps,
 	pieSlices,
+	overflow,
 	window,
 	offset,
 	limit,
@@ -215,6 +292,8 @@ export const panelQueryResponse = ({
 	switch (kind) {
 		case 'Heatmap':
 			return heatmapResponse(window, series, warning);
+		case 'Distribution':
+			return distributionResponse(series, overflow, warning);
 		case 'Pie':
 			return queryRangeV5ScalarTableResponse({
 				groupBy: ['service.name'],
@@ -239,11 +318,18 @@ export const panelQueryResponse = ({
 				warning,
 			});
 		}
+		case 'TopList':
+			return queryRangeV5ScalarTableResponse({
+				groupBy: ['service.name'],
+				aggregations: [QUERY_NAME],
+				rows: TABLE_VALUES(series).map((value, index) => [serviceAt(index), value]),
+				warning,
+			});
 		case 'Number':
 			return queryRangeV5ScalarResponse(NUMBER_VALUE, QUERY_NAME, { warning });
 		case 'List':
 			return queryRangeV5RawResponse(
-				logRows(window, listRows, offset, limit, listJsonBody),
+				logRows(window, listRows, offset, limit, listJsonBody, listWideRows),
 				{
 					warning,
 				},

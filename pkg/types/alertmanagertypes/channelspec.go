@@ -1,6 +1,7 @@
 package alertmanagertypes
 
 import (
+	"context"
 	"net/url"
 
 	"github.com/SigNoz/signoz/pkg/errors"
@@ -10,6 +11,7 @@ import (
 
 type ChannelSpec interface {
 	Validate() error
+	ErrIfEgressInvalid(ctx context.Context, check func(context.Context, string) error) error
 	toUndefaultedReceiver(displayName string) (*Receiver, error)
 }
 
@@ -83,7 +85,6 @@ func rejectUnsupportedHTTPConfig(channelName string, httpConfig *commoncfg.HTTPC
 		{"proxy_from_environment", httpConfig.ProxyFromEnvironment},
 		{"http_headers", httpConfig.HTTPHeaders != nil},
 		{"tls_config", httpConfig.TLSConfig != (commoncfg.TLSConfig{})},
-		{"follow_redirects", !httpConfig.FollowRedirects},
 		{"enable_http2", !httpConfig.EnableHTTP2},
 	} {
 		if field.isFieldConfigured {

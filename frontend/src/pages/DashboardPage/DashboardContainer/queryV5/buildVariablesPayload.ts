@@ -20,7 +20,7 @@ import type {
  * value array instead. Lowercase — the URL/store `__ALL__` sentinel is a separate
  * serialization concern.
  */
-const ALL_VALUES_SENTINEL = '__all__';
+export const ALL_VALUES_SENTINEL = '__all__';
 
 /** UI variable grouping → the V5 wire `variables[].type`. */
 const VARIABLE_TYPE_TO_DTO: Record<

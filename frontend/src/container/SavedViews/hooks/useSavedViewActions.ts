@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useQueryClient } from 'react-query';
-import { toast } from '@signozhq/ui/sonner';
+import { toast } from '@signozhq/ui/toast';
 import {
 	useCreateSavedView,
 	useUpdateSavedView,
@@ -19,6 +19,7 @@ import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useGetSavedViewParams } from 'hooks/saveViews/useGetSavedViewParams';
 import { useHandleExplorerTabChange } from 'hooks/useHandleExplorerTabChange';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
+import { clearSerializedParams } from 'lib/compositeQuery/serializer';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { usePreferenceSlice } from 'providers/preferences/context/usePreferenceSlice';
 import {
@@ -94,12 +95,14 @@ export function useSavedViewActions(
 	);
 
 	const selectView = useCallback(
-		(view: SavedviewtypesSavedViewDTO): void => {
+		(view: SavedviewtypesSavedViewDTO, { shouldSave = true } = {}): void => {
 			handleExplorerTabChange(view.spec.panelType, {
 				query: getSavedViewQuery(view),
 				viewKey: view.id,
 			});
-			setLastUsedView(view.id, view.spec.displayName);
+			if (shouldSave) {
+				setLastUsedView(view.id, view.spec.displayName);
+			}
 		},
 		[handleExplorerTabChange, setLastUsedView],
 	);
@@ -131,6 +134,7 @@ export function useSavedViewActions(
 
 		const params = getUnstableCurrentSearchParams();
 		SAVED_VIEW_URL_PARAMS.forEach((param) => params.delete(param));
+		clearSerializedParams(params);
 		safeNavigate(`${pathname}?${params.toString()}`);
 	}, [clearLastUsedView, pathname, safeNavigate]);
 
@@ -166,12 +170,15 @@ export function useSavedViewActions(
 				});
 				return data.id;
 			} catch (error) {
-				toast.error(
+				toast.danger(
 					toAPIError(
 						error as ErrorType<RenderErrorResponseDTO>,
 						'Could not save the view',
 					).getErrorMessage(),
-					{ position: SAVED_VIEW_TOAST_POSITION },
+					{
+						action: { label: 'Dismiss' },
+						position: SAVED_VIEW_TOAST_POSITION,
+					},
 				);
 				return undefined;
 			}
@@ -206,12 +213,15 @@ export function useSavedViewActions(
 				});
 				return true;
 			} catch (error) {
-				toast.error(
+				toast.danger(
 					toAPIError(
 						error as ErrorType<RenderErrorResponseDTO>,
 						'Could not update the view',
 					).getErrorMessage(),
-					{ position: SAVED_VIEW_TOAST_POSITION },
+					{
+						action: { label: 'Dismiss' },
+						position: SAVED_VIEW_TOAST_POSITION,
+					},
 				);
 				return false;
 			}

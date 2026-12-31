@@ -57,8 +57,16 @@ CONTENT_TEMPLATING_TEST = [
                                         "body": [
                                             {
                                                 "type": "TextBlock",
+                                                "text": "[FIRING:1] content_templating_metrics",
+                                            },
+                                            {
+                                                "type": "TextBlock",
                                                 "text": re.compile(
-                                                    r'\[FIRING:1\] content_templating_metrics for  \(alertname="content_templating_metrics", container="checkout", namespace="production", node="ip-10-0-1-23", pod="checkout-7d9c8b5f4-x2k9p", ruleSource="http://localhost:8080/alerts/overview\?ruleId=[0-9a-f-]+", severity="critical", threshold\.name="critical"\)'
+                                                    r"^\*\*Alert:\*\* content_templating_metrics \(critical\) - firing\n\n"
+                                                    r"\*\*Summary:\*\* High container memory in production/checkout-7d9c8b5f4-x2k9p\n\n"
+                                                    r"\*\*Description:\*\* Container checkout in pod checkout-7d9c8b5f4-x2k9p \(production\) exceeded memory threshold\n\n"
+                                                    r"\*\*Details:\*\*\n\n- \*\*container:\*\* checkout\n- \*\*namespace:\*\* production\n"
+                                                    r"- \*\*node:\*\* ip-10-0-1-23\n- \*\*pod:\*\* checkout-7d9c8b5f4-x2k9p\n- \*\*threshold\.name:\*\* critical$"
                                                 ),
                                             },
                                         ],
@@ -287,7 +295,7 @@ def test_content_templating(  # pylint: disable=too-many-arguments,too-many-posi
 ):
     channel_name = str(uuid.uuid4())
 
-    channel_config = update_raw_channel_config(content_templating_test_case.channel_config, channel_name, notification_channel)
+    channel_config = update_raw_channel_config(content_templating_test_case.channel_config, notification_channel)
     logger.info("Channel config: %s", {"channel_config": channel_config})
 
     webhook_validations = [v for v in content_templating_test_case.notification_expectation.notification_validations if v.destination_type == "webhook"]
@@ -308,7 +316,7 @@ def test_content_templating(  # pylint: disable=too-many-arguments,too-many-posi
         delete_all_mails(maildev)
         logger.info("Mails deleted")
 
-    create_notification_channel(channel_config)
+    create_notification_channel({"name": channel_name, "config": channel_config})
     logger.info("Channel created with name: %s", {"channel_name": channel_name})
 
     time.sleep(12)

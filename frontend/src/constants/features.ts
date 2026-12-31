@@ -9,4 +9,5 @@ export enum FeatureKeys {
 	ANOMALY_DETECTION = 'anomaly_detection',
 	USE_JSON_BODY = 'use_json_body',
 	ENABLE_METRICS_REDUCTION = 'enable_metrics_reduction',
+	USE_NOTIFICATION_TEMPLATE = 'use_notification_template',
 }

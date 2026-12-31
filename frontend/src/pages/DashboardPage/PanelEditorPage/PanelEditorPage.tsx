@@ -15,6 +15,7 @@ import {
 	buildDashboardUpdatePermission,
 } from 'lib/authz/hooks/useAuthZ/permissions/dashboard.permissions';
 
+import { useDashboardAssistantContext } from '../DashboardContainer/hooks/useDashboardAssistantContext';
 import { useDashboardFetch } from '../DashboardContainer/hooks/useDashboardFetch';
 import { useResolvedVariables } from '../DashboardContainer/hooks/useResolvedVariables';
 import PanelEditorContainer from '../DashboardContainer/PanelEditor';
@@ -63,6 +64,8 @@ function PanelEditorPage(): JSX.Element {
 
 	// Feed variables to the query builder autocomplete inside the editor.
 	useSyncVariablesForSuggestions(dashboard);
+
+	useDashboardAssistantContext(dashboard);
 
 	// An explorer "Add to Dashboard" export rides the query in `compositeQuery` (V1
 	// parity). Captured once at mount: the editor rewrites `compositeQuery` in the URL
@@ -113,8 +116,27 @@ function PanelEditorPage(): JSX.Element {
 	if (isError || !dashboard) {
 		return (
 			<div className={styles.errorState}>
-				<Typography.Title>Failed to load dashboard</Typography.Title>
-				<Typography.Text>{(error as Error)?.message}</Typography.Text>
+				<Typography
+					variant="label"
+					size="large"
+					weight="bold"
+					color="inherit"
+					as="h1"
+					marginY={4}
+					textOverflow="wrap"
+				>
+					Failed to load dashboard
+				</Typography>
+				<Typography
+					variant="paragraph"
+					size="base"
+					weight="regular"
+					color="inherit"
+					as="span"
+					textOverflow="wrap"
+				>
+					{(error as Error)?.message}
+				</Typography>
 			</div>
 		);
 	}

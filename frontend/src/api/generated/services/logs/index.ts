@@ -21,7 +21,7 @@ import { GeneratedAPIInstance } from '../../../generatedAPIInstance';
 import type { ErrorType, BodyType } from '../../../generatedAPIInstance';
 
 /**
- * This endpoints allows complex query exporting raw data for traces and logs
+ * This endpoint allows exporting raw data for traces, logs, and audit logs (signal: logs, source: audit)
  * @summary Export raw data
  */
 export const handleExportRawDataPOST = (

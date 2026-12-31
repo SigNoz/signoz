@@ -3,6 +3,11 @@
 }
 
 .billingGraphCard {
+	box-sizing: border-box;
+	height: 40vh;
+	padding: var(--spacing-12);
+	background: var(--card-background);
+
 	:global {
 		.uplot-no-data {
 			display: flex;
@@ -10,28 +15,8 @@
 			justify-content: center;
 		}
 
-		.ant-card-body {
-			height: 40vh;
-
-			.uplot-graph-container {
-				padding: 8px;
-			}
+		.uplot-graph-container {
+			padding: 8px;
 		}
-	}
-
-	.totalSpent {
-		font-family: 'SF Mono', monospace;
-		font-size: 16px;
-		font-style: normal;
-		font-weight: 600;
-		line-height: 24px;
-	}
-
-	.totalSpentTitle {
-		font-size: 12px;
-		font-weight: 500;
-		line-height: 22px;
-		letter-spacing: 0.48px;
-		color: var(--l2-foreground);
 	}
 }

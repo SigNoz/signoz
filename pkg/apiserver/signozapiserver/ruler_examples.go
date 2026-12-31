@@ -2,6 +2,8 @@ package signozapiserver
 
 import "github.com/SigNoz/signoz/pkg/http/handler"
 
+const requestSpanFilter = "(isEntryPoint = true OR isRoot = true)"
+
 // postableRuleExamples returns example payloads attached to every rule-write
 // endpoint. They cover each alert type, rule type, and composite-query shape.
 func postableRuleExamples() []handler.OpenAPIExample {
@@ -23,6 +25,9 @@ func postableRuleExamples() []handler.OpenAPIExample {
 		}
 	}
 
+	const searchRequests = "service.name = 'search-api' AND " + requestSpanFilter
+	const apiRequests = "service.name CONTAINS 'api' AND " + requestSpanFilter
+
 	return []handler.OpenAPIExample{
 		{
 			Name:        "metric_threshold_single",
@@ -33,7 +38,6 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				"alertType":     "METRIC_BASED_ALERT",
 				"description":   "CPU usage for api-service pods exceeds 80% of the requested CPU",
 				"ruleType":      "threshold_rule",
-				"version":       "v5",
 				"schemaVersion": "v2alpha1",
 				"condition": map[string]any{
 					"compositeQuery": map[string]any{
@@ -93,7 +97,6 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				"alertType":     "METRIC_BASED_ALERT",
 				"description":   "Disk utilization for a persistent volume is above 80%",
 				"ruleType":      "threshold_rule",
-				"version":       "v5",
 				"schemaVersion": "v2alpha1",
 				"condition": map[string]any{
 					"compositeQuery": map[string]any{
@@ -176,7 +179,6 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				"alertType":     "METRIC_BASED_ALERT",
 				"description":   "Consumer group lag computed via PromQL",
 				"ruleType":      "promql_rule",
-				"version":       "v5",
 				"schemaVersion": "v2alpha1",
 				"condition": map[string]any{
 					"compositeQuery": map[string]any{
@@ -228,7 +230,6 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				"alertType":     "METRIC_BASED_ALERT",
 				"description":   "Detect an abrupt drop in span ingestion using a z-score anomaly function",
 				"ruleType":      "anomaly_rule",
-				"version":       "v5",
 				"schemaVersion": "v2alpha1",
 				"condition": map[string]any{
 					"compositeQuery": map[string]any{
@@ -255,7 +256,6 @@ func postableRuleExamples() []handler.OpenAPIExample {
 							},
 						},
 					},
-					"algorithm":         "standard",
 					"seasonality":       "daily",
 					"selectedQueryName": "A",
 					"requireMinPoints":  true,
@@ -293,7 +293,6 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				"alertType":     "LOGS_BASED_ALERT",
 				"description":   "Any panic log line emitted by the payments service",
 				"ruleType":      "threshold_rule",
-				"version":       "v5",
 				"schemaVersion": "v2alpha1",
 				"condition": map[string]any{
 					"compositeQuery": map[string]any{
@@ -352,7 +351,6 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				"alertType":     "LOGS_BASED_ALERT",
 				"description":   "Error log ratio as a percentage of total logs for payments-api",
 				"ruleType":      "threshold_rule",
-				"version":       "v5",
 				"schemaVersion": "v2alpha1",
 				"condition": map[string]any{
 					"compositeQuery": map[string]any{
@@ -429,7 +427,6 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				"alertType":     "TRACES_BASED_ALERT",
 				"description":   "p99 duration of the search endpoint exceeds 5s",
 				"ruleType":      "threshold_rule",
-				"version":       "v5",
 				"schemaVersion": "v2alpha1",
 				"condition": map[string]any{
 					"compositeQuery": map[string]any{
@@ -483,14 +480,13 @@ func postableRuleExamples() []handler.OpenAPIExample {
 		},
 		{
 			Name:        "traces_error_rate_formula",
-			Summary:     "Traces error rate error spans / total spans × 100",
-			Description: "Two disabled trace count queries (A = error spans where hasError=true, B = total spans) combined via a builder_formula into a percentage. Mirrors the common request-error-rate dashboard shape.",
+			Summary:     "Request error rate by service and route",
+			Description: "Both queries count only root spans and spans where a request enters the service. A counts failed requests and B counts all requests. The formula returns their ratio as a percentage.",
 			Value: map[string]any{
 				"alert":         "Search-api error rate above 5%",
 				"alertType":     "TRACES_BASED_ALERT",
 				"description":   "Request error rate for search-api, grouped by route",
 				"ruleType":      "threshold_rule",
-				"version":       "v5",
 				"schemaVersion": "v2alpha1",
 				"condition": map[string]any{
 					"compositeQuery": map[string]any{
@@ -506,7 +502,7 @@ func postableRuleExamples() []handler.OpenAPIExample {
 									"stepInterval": 60,
 									"disabled":     true,
 									"aggregations": []any{map[string]any{"expression": "count()"}},
-									"filter":       map[string]any{"expression": "service.name = 'search-api' AND hasError = true"},
+									"filter":       map[string]any{"expression": searchRequests + " AND has_error = true"},
 									"groupBy": []any{
 										map[string]any{"name": "service.name", "fieldContext": "resource", "fieldDataType": "string"},
 										map[string]any{"name": "http.route", "fieldContext": "attribute", "fieldDataType": "string"},
@@ -521,7 +517,7 @@ func postableRuleExamples() []handler.OpenAPIExample {
 									"stepInterval": 60,
 									"disabled":     true,
 									"aggregations": []any{map[string]any{"expression": "count()"}},
-									"filter":       map[string]any{"expression": "service.name = 'search-api'"},
+									"filter":       map[string]any{"expression": searchRequests},
 									"groupBy": []any{
 										map[string]any{"name": "service.name", "fieldContext": "resource", "fieldDataType": "string"},
 										map[string]any{"name": "http.route", "fieldContext": "attribute", "fieldDataType": "string"},
@@ -573,7 +569,6 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				"alertType":     "METRIC_BASED_ALERT",
 				"description":   "Warn at lag ≥ 50 and page at ≥ 200, tiered via thresholds.spec.",
 				"ruleType":      "threshold_rule",
-				"version":       "v5",
 				"schemaVersion": "v2alpha1",
 				"condition": map[string]any{
 					"compositeQuery": map[string]any{
@@ -664,7 +659,6 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				"alertType":     "TRACES_BASED_ALERT",
 				"description":   "Noise-controlled 5xx error rate alert with renotify on gaps",
 				"ruleType":      "threshold_rule",
-				"version":       "v5",
 				"schemaVersion": "v2alpha1",
 				"condition": map[string]any{
 					"compositeQuery": map[string]any{
@@ -680,7 +674,7 @@ func postableRuleExamples() []handler.OpenAPIExample {
 									"stepInterval": 60,
 									"disabled":     true,
 									"aggregations": []any{map[string]any{"expression": "count()"}},
-									"filter":       map[string]any{"expression": "service.name CONTAINS 'api' AND http.status_code >= 500"},
+									"filter":       map[string]any{"expression": apiRequests + " AND http.status_code >= 500"},
 									"groupBy": []any{
 										map[string]any{"name": "service.name", "fieldContext": "resource", "fieldDataType": "string"},
 										map[string]any{"name": "deployment.environment", "fieldContext": "resource", "fieldDataType": "string"},
@@ -695,7 +689,7 @@ func postableRuleExamples() []handler.OpenAPIExample {
 									"stepInterval": 60,
 									"disabled":     true,
 									"aggregations": []any{map[string]any{"expression": "count()"}},
-									"filter":       map[string]any{"expression": "service.name CONTAINS 'api'"},
+									"filter":       map[string]any{"expression": apiRequests},
 									"groupBy": []any{
 										map[string]any{"name": "service.name", "fieldContext": "resource", "fieldDataType": "string"},
 										map[string]any{"name": "deployment.environment", "fieldContext": "resource", "fieldDataType": "string"},

@@ -1,0 +1,11 @@
+.logoImage {
+	display: inline-block;
+	flex-shrink: 0;
+	object-fit: contain;
+	border-radius: var(--radius-1);
+}
+
+.fallbackIcon {
+	flex-shrink: 0;
+	color: var(--l2-foreground);
+}

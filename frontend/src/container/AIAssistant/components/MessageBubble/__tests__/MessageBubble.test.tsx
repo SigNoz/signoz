@@ -1,26 +1,7 @@
-import React from 'react';
 import { render, screen, userEvent } from 'tests/test-utils';
-import {
-	ErrorCodeDTO,
-	RetryActionDTO,
-} from 'api/ai-assistant/sigNozAIAssistantAPI.schemas';
+import { ErrorCodeDTO, RetryActionDTO } from '@signozhq/noz-client';
 
 import { Message } from '../../../types';
-
-// react-markdown + remark-gfm are ESM-only and pull a large untransformed
-// dependency chain into jest. The error-rendering path under test renders
-// plain text (no markdown), so stub them to keep the import graph loadable.
-jest.mock('react-markdown', () => ({
-	__esModule: true,
-	default: ({ children }: { children?: React.ReactNode }): React.ReactNode =>
-		children,
-}));
-jest.mock('remark-gfm', () => ({
-	__esModule: true,
-	default: (): void => undefined,
-}));
-
-// eslint-disable-next-line import/first
 import MessageBubble from '../MessageBubble';
 
 function errorMessage(overrides: Partial<Message> = {}): Message {
@@ -81,5 +62,36 @@ describe('MessageBubble — error rendering', () => {
 	it('hides the Retry button when no onRetry handler is provided', () => {
 		render(<MessageBubble message={errorMessage()} />);
 		expect(retryButton()).not.toBeInTheDocument();
+	});
+});
+
+describe('MessageBubble — added contexts', () => {
+	it('shows the resources a question was @-picked with, not the page it came from', () => {
+		render(
+			<MessageBubble
+				message={{
+					id: 'q-1',
+					role: 'user',
+					content: 'Why is checkout slow?',
+					context: {
+						page: { surface: 'log.explorer' },
+						mentions: [
+							{
+								kind: 'dashboard',
+								resourceId: 'dash-1',
+								resourceName: 'Checkout latency',
+							},
+						],
+					},
+					createdAt: 0,
+				}}
+			/>,
+		);
+
+		const added = screen.getByTestId('ai-added-contexts');
+		expect(added).toHaveTextContent(
+			'Dashboard :Checkout latencyadded to context',
+		);
+		expect(added).not.toHaveTextContent('Logs');
 	});
 });

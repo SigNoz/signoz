@@ -1,19 +1,24 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
-import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
-	openLogsCard,
-	openSelectorWizard,
+	createRole,
+	enterUnknownRelation,
+	expandAllCards,
+	grantLogsReadToAll,
+	openTelemetryKeyDropdown,
+	openTelemetrySelectorWizard,
+	scopeTelemetryKeyToService,
+	showJsonEditor,
+	updateRoleDescription,
+} from './__story_mockdata__/roleEditor.play';
+import {
 	roleEditorMocks,
-	save,
+	type RoleEditorArgs,
 } from './RoleEditor.stories.mocks';
 
 import SettingsPage from '../../../Settings';
-
-type RoleEditorArgs = PageStoryArgs<typeof roleEditorMocks>;
 
 const pageStory = storyMocks(roleEditorMocks, { layout: 'app' });
 
@@ -46,9 +51,24 @@ export const EditExisting: Story = {
 	args: { mode: 'edit' },
 };
 
+/** Loading: the role being edited is still on its way, so the editor holds a skeleton. */
+export const Loading: Story = {
+	args: { mode: 'edit', dataState: 'loading' },
+};
+
 /** The JSON the API stores, which is the other way the same grant is written. */
 export const JsonEditor: Story = {
 	args: { mode: 'edit', editor: 'json' },
+	play: showJsonEditor,
+};
+
+/**
+ * A grant whose relation the schema does not list, which schema validation
+ * underlines and reports under the editor, keeping the role from being saved.
+ */
+export const JsonUnknownRelation: Story = {
+	args: { mode: 'edit', editor: 'json' },
+	play: enterUnknownRelation,
 };
 
 /**
@@ -67,74 +87,33 @@ export const Unlicensed: Story = {
  */
 export const Tooltips: Story = {
 	args: { tooltipsOpen: true, mode: 'edit' },
-	play: async ({ canvasElement }): Promise<void> => {
-		await userEvent.click(
-			await within(canvasElement).findByTestId('expand-all-button', undefined, {
-				timeout: 15_000,
-			}),
-		);
-	},
+	play: expandAllCards,
 };
 
 /** The copy action over the JSON editor, which the resource cards replace. */
 export const TooltipsInJsonEditor: Story = {
 	args: { tooltipsOpen: true, mode: 'edit', editor: 'json' },
+	play: showJsonEditor,
 };
 
 /** The Logs card's first verb granted over everything instead of nothing. */
 export const PermissionEditorScope: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		const card = await openLogsCard(canvasElement);
-		const [all] = await within(card).findAllByText('All');
-
-		await userEvent.click(all);
-	},
+	play: grantLogsReadToAll,
 };
 
 /** The selector wizard, opened from a Logs verb scoped to named objects. */
 export const TelemetrySelectorWizard: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		await openSelectorWizard(canvasElement);
-	},
+	play: openTelemetrySelectorWizard,
 };
 
 /** The Key dropdown open, showing the three supported telemetry grant keys. */
 export const TelemetryKeyDropdown: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		await openSelectorWizard(canvasElement);
-
-		await userEvent.click(screen.getByTestId('wizard-key-select-logs-read'));
-		await screen.findByTestId(
-			'wizard-key-option-signoz.workspace.key.id-logs-read',
-		);
-		await screen.findByTestId(
-			'wizard-key-option-resource.service.name-logs-read',
-		);
-		await screen.findByTestId(
-			'wizard-key-option-resource.deployment.environment.name-logs-read',
-		);
-	},
+	play: openTelemetryKeyDropdown,
 };
 
 /** A service-name key picked with a value: the selector rebuilds to match. */
 export const TelemetryKeyScoped: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		await openSelectorWizard(canvasElement);
-
-		await userEvent.click(screen.getByTestId('wizard-key-select-logs-read'));
-		await userEvent.click(
-			await screen.findByTestId(
-				'wizard-key-option-resource.service.name-logs-read',
-			),
-		);
-		await userEvent.type(
-			screen.getByTestId('wizard-value-input-logs-read'),
-			'checkout',
-		);
-		await expect(
-			screen.getByTestId('wizard-selector-input-logs-read'),
-		).toHaveValue('builder_query/resource.service.name/checkout');
-	},
+	play: scopeTelemetryKeyToService,
 };
 
 /**
@@ -142,20 +121,7 @@ export const TelemetryKeyScoped: Story = {
  * `loading` to see the page instead.
  */
 export const RoleCreatedToast: Story = {
-	play: async ({ canvasElement, args }): Promise<void> => {
-		await userEvent.type(
-			await within(canvasElement).findByTestId('role-name-input', undefined, {
-				timeout: 15_000,
-			}),
-			'release-manager',
-		);
-		await save(canvasElement);
-		if (args.roleSave === 'success') {
-			await waitFor(() =>
-				expect(screen.getByText(/role created successfully/i)).toBeVisible(),
-			);
-		}
-	},
+	play: createRole,
 };
 
 /**
@@ -164,22 +130,5 @@ export const RoleCreatedToast: Story = {
  */
 export const RoleUpdatedToast: Story = {
 	args: { mode: 'edit' },
-	play: async ({ canvasElement, args }): Promise<void> => {
-		const description = await within(canvasElement).findByTestId(
-			'role-description-input',
-			undefined,
-			{ timeout: 15_000 },
-		);
-
-		await waitFor(() => expect(description).not.toHaveValue(''), {
-			timeout: 15_000,
-		});
-		await userEvent.type(description, ' Also pages the secondary.');
-		await save(canvasElement);
-		if (args.roleSave === 'success') {
-			await waitFor(() =>
-				expect(screen.getByText(/role updated successfully/i)).toBeVisible(),
-			);
-		}
-	},
+	play: updateRoleDescription,
 };
