@@ -3974,9 +3974,15 @@ export interface DashboardtypesAreaQueryAppearanceDTO {
 /**
  * Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel. A key must match a query of the panel, disabled or not.
  */
-export type DashboardtypesAreaChartAppearanceDTOQueries = {
+export type DashboardtypesAreaChartAppearanceDTOQueriesAnyOf = {
 	[key: string]: DashboardtypesAreaQueryAppearanceDTO;
 };
+
+/**
+ * Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel. A key must match a query of the panel, disabled or not.
+ * @nullable
+ */
+export type DashboardtypesAreaChartAppearanceDTOQueries = DashboardtypesAreaChartAppearanceDTOQueriesAnyOf | null;
 
 export interface DashboardtypesAreaChartAppearanceDTO {
 	/**
@@ -3996,7 +4002,7 @@ export interface DashboardtypesAreaChartAppearanceDTO {
 	 */
 	lineStyle?: DashboardtypesLineStyleDTO;
 	/**
-	 * @type object
+	 * @type object,null
 	 * @description Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel. A key must match a query of the panel, disabled or not.
 	 */
 	queries?: DashboardtypesAreaChartAppearanceDTOQueries;
@@ -4867,9 +4873,15 @@ export interface DashboardtypesTimeSeriesQueryAppearanceDTO {
 /**
  * Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel. A key must match a query of the panel, disabled or not.
  */
-export type DashboardtypesTimeSeriesChartAppearanceDTOQueries = {
+export type DashboardtypesTimeSeriesChartAppearanceDTOQueriesAnyOf = {
 	[key: string]: DashboardtypesTimeSeriesQueryAppearanceDTO;
 };
+
+/**
+ * Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel. A key must match a query of the panel, disabled or not.
+ * @nullable
+ */
+export type DashboardtypesTimeSeriesChartAppearanceDTOQueries = DashboardtypesTimeSeriesChartAppearanceDTOQueriesAnyOf | null;
 
 export interface DashboardtypesTimeSeriesChartAppearanceDTO {
 	/**
@@ -4885,7 +4897,7 @@ export interface DashboardtypesTimeSeriesChartAppearanceDTO {
 	 */
 	lineStyle?: DashboardtypesLineStyleDTO;
 	/**
-	 * @type object
+	 * @type object,null
 	 * @description Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel. A key must match a query of the panel, disabled or not.
 	 */
 	queries?: DashboardtypesTimeSeriesChartAppearanceDTOQueries;
