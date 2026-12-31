@@ -7,8 +7,14 @@ import { rest } from 'msw';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
 import { USER_PREFERENCES } from 'constants/userPreferences';
+import { useDurationHeatmapOptionsStore } from 'container/TracesExplorer/DurationHeatmap/useDurationHeatmapOptionsStore';
+import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
 import { ExplorerViews } from 'pages/LogsExplorer/utils';
 import { spanPercentilesResponse } from 'pages/TraceDetailsV3/stories/__story_mockdata__/traceDetails';
+import { FLAMEGRAPH_SPAN_LIMIT } from 'pages/TraceDetailsV3/TraceFlamegraph/constants';
 import type { CreateFunnelPayload } from 'types/api/traceFunnels';
 import type { QueryRangeRequestV5 } from 'types/api/v5/queryRange';
 import { USER_ROLES } from 'types/roles';
@@ -21,9 +27,16 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	savedViewLinkControl,
+	savedViewLinkHandler,
+	savedViewLinkRoute,
+} from '@/storybook/msw/__story_mockdata__/savedViewLink';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import { fieldValuesResponse } from '@/storybook/msw/__story_mockdata__/fields';
 import {
+	queryRangeV5HeatmapResponse,
 	queryRangeV5RawResponse,
 	queryRangeV5ScalarResponse,
 	queryRangeV5TimeSeriesResponse,
@@ -31,6 +44,17 @@ import {
 } from '@/storybook/msw/__story_mockdata__/queryRange';
 
 import {
+	DRAWER_URL_STATES,
+	DURATION_HEATMAP_BUCKETS,
+	DURATION_HEATMAP_STATES,
+	type DurationHeatmapState,
+	durationHeatmapSeries,
+	traceOperatorQuery,
+	twoQueriesQuery,
+	ORDERS_CHILD_OPERATION,
+	ORDERS_OPERATION,
+	type DrawerUrlState,
+	drawerUrlParams,
 	exportDashboardsResponse,
 	ORDERS_SPAN_ROWS,
 	savedTraceViewsResponse,
@@ -40,16 +64,22 @@ import {
 	type SpanLogsState,
 	traceFieldKeysResponse,
 	traceFieldValues,
+	traceFlamegraphResponse,
 	traceFunnelsResponse,
 	traceQuickFiltersResponse,
 	traceRootSpanRows,
 	traceSpanRows,
 	TRACE_SUMMARY_STATES,
+	TRACE_WATERFALL_STATES,
 	traceSummaryResponse,
 	TRACES_EXPLORER_VIEWS,
 	TRACES_TABS,
+	TRACE_SIZES,
+	type TraceSize,
 	type TraceSummaryState,
 	type TracesTab,
+	type TraceWaterfallState,
+	traceWaterfallResponse,
 } from './__story_mockdata__/traces';
 
 const VIEW = 'Traces · view';
@@ -60,9 +90,16 @@ const SAVED = 'Traces · saved';
 interface RouteValues {
 	tab: TracesTab;
 	view: ExplorerViews;
+	drawerUrl: DrawerUrlState;
+	durationHeatmap: DurationHeatmapState;
 }
 
-const tracesRoute = ({ tab, view }: RouteValues): string => {
+const tracesRoute = ({
+	tab,
+	view,
+	drawerUrl,
+	durationHeatmap,
+}: RouteValues): string => {
 	if (tab === 'funnels') {
 		return ROUTES.TRACES_FUNNELS;
 	}
@@ -70,7 +107,17 @@ const tracesRoute = ({ tab, view }: RouteValues): string => {
 	const params = new URLSearchParams({
 		[QueryParams.panelTypes]: JSON.stringify(explorerViewToPanelType[view]),
 		[QueryParams.selectedExplorerView]: view,
+		...drawerUrlParams(drawerUrl),
 	});
+	const heatmapQuery =
+		durationHeatmap === 'trace operator'
+			? traceOperatorQuery()
+			: durationHeatmap === 'two queries'
+				? twoQueriesQuery()
+				: null;
+	if (heatmapQuery) {
+		applySerializedParams(serialize(heatmapQuery), params);
+	}
 
 	return `${ROUTES.TRACES_EXPLORER}?${params.toString()}`;
 };
@@ -93,6 +140,7 @@ const listWindow = { start: 0, end: 0 };
 
 export const tracesMocks = defineStoryMocks({
 	controls: {
+		savedViewLink: savedViewLinkControl,
 		tab: choiceControl<TracesTab>('Tab', {
 			group: VIEW,
 			description:
@@ -127,12 +175,46 @@ export const tracesMocks = defineStoryMocks({
 			options: TRACE_SUMMARY_STATES,
 			value: 'found',
 		}),
+		traceWaterfall: choiceControl<TraceWaterfallState>('Trace waterfall', {
+			group: LIST,
+			description:
+				'What the span drawer gets when it loads its trace: for the Waterfall tab, and for a span in the url that the list does not show.',
+			options: TRACE_WATERFALL_STATES,
+			value: 'loaded',
+		}),
+		drawerUrl: choiceControl<DrawerUrlState>('Span in the url', {
+			group: LIST,
+			description:
+				'Opens the span drawer from the url: on a list row, on a span of that trace the list does not show, on a span id the trace does not have (falls back to its root span), or on a trace that does not exist.',
+			options: DRAWER_URL_STATES,
+			value: 'none',
+		}),
+		traceSize: choiceControl<TraceSize>('Trace size', {
+			group: LIST,
+			description:
+				"The span count the trace summary reports. Over the flame graph's limit the drawer offers only the waterfall.",
+			options: TRACE_SIZES,
+			value: 'small',
+		}),
+		missingSpans: toggleControl('Missing spans', {
+			group: LIST,
+			description:
+				"Sets hasMissingSpans on the trace summary, which shows the missing spans banner above the span drawer's trace views.",
+			value: false,
+		}),
 		spanLogs: choiceControl<SpanLogsState>('Span logs', {
 			group: LIST,
 			description:
 				"What the span drawer's Logs tab gets. `span`: the span's logs with context either side; `trace only`: none for the span but some for the trace; `none`; `loading` and `error` hold or fail only the log queries.",
 			options: SPAN_LOGS_STATES,
 			value: 'span',
+		}),
+		durationHeatmap: choiceControl<DurationHeatmapState>('Duration heatmap', {
+			group: LIST,
+			description:
+				'The span-duration heatmap above the list. Off leaves its switch off; empty answers with no spans in the window; trace operator opens the explorer on an `A => B` query and two queries on A and B both enabled, neither of which the heatmap draws.',
+			options: DURATION_HEATMAP_STATES,
+			value: 'loaded',
 		}),
 		warning: toggleControl('Query warning', {
 			group: LIST,
@@ -160,6 +242,7 @@ export const tracesMocks = defineStoryMocks({
 		}),
 	},
 	handlers: (values, response) => [
+		savedViewLinkHandler(values.savedViewLink, SavedviewtypesSourceDTO.traces),
 		rest.get(
 			'http://localhost/api/v2/quick_filters/:source',
 			response.json(() => traceQuickFiltersResponse(values.quickFilters)),
@@ -243,11 +326,52 @@ export const tracesMocks = defineStoryMocks({
 								traceId: String(req.params.traceId),
 								count: values.spans,
 								...listWindow,
+								totalSpansCount:
+									values.traceSize === 'small' ? undefined : FLAMEGRAPH_SPAN_LIMIT + 1,
+								hasMissingSpans: values.missingSpans,
 							})
 						: null;
 
 				return summary
 					? res(ctx.status(200), ctx.json(summary))
+					: res(ctx.status(404), ctx.json({ status: 'error' }));
+			},
+		),
+
+		rest.post(
+			'http://localhost/api/v4/traces/:traceId/waterfall',
+			(req, res, ctx) => {
+				if (values.traceWaterfall === 'loading') {
+					return res(ctx.delay('infinite'));
+				}
+				if (values.traceWaterfall === 'error') {
+					return res(ctx.status(500), ctx.json({ status: 'error' }));
+				}
+				const waterfall = traceWaterfallResponse({
+					traceId: String(req.params.traceId),
+					count: values.spans,
+					errors: values.errors,
+					...listWindow,
+				});
+
+				return waterfall
+					? res(ctx.status(200), ctx.json(waterfall))
+					: res(ctx.status(404), ctx.json({ status: 'error' }));
+			},
+		),
+
+		rest.post(
+			'http://localhost/api/v3/traces/:traceId/flamegraph',
+			(req, res, ctx) => {
+				const flamegraph = traceFlamegraphResponse({
+					traceId: String(req.params.traceId),
+					count: values.spans,
+					errors: values.errors,
+					...listWindow,
+				});
+
+				return flamegraph
+					? res(ctx.status(200), ctx.json(flamegraph))
 					: res(ctx.status(404), ctx.json({ status: 'error' }));
 			},
 		),
@@ -272,6 +396,29 @@ export const tracesMocks = defineStoryMocks({
 				},
 			})),
 		),
+
+		// The heatmap can hang or fail on its own control with the list loaded.
+		// Its payload comes from the list's handler, so it follows the Data control.
+		rest.post('http://localhost/api/v5/query_range', async (req, res, ctx) => {
+			const body = await req.json<QueryRangeRequestV5>();
+			if (body.requestType !== 'heatmap') {
+				return undefined;
+			}
+			if (values.durationHeatmap === 'loading') {
+				return res(ctx.delay('infinite'));
+			}
+			if (values.durationHeatmap === 'error') {
+				return res(
+					ctx.status(400),
+					ctx.json({
+						status: 'error',
+						error: { code: 'invalid_input', message: 'storybook heatmap failure' },
+					}),
+				);
+			}
+
+			return undefined;
+		}),
 
 		// The drawer's log queries answer on their own control, so they can hang or
 		// fail with the list loaded. Anything else falls through to the next handler.
@@ -357,6 +504,16 @@ export const tracesMocks = defineStoryMocks({
 					return queryRangeV5ScalarResponse(values.spans, 'A', { warning });
 				}
 
+				if (requestType === 'heatmap') {
+					return queryRangeV5HeatmapResponse({
+						buckets: DURATION_HEATMAP_BUCKETS,
+						series:
+							values.durationHeatmap === 'empty' || values.spans === 0
+								? []
+								: durationHeatmapSeries({ start, end }),
+					});
+				}
+
 				return queryRangeV5TimeSeriesResponse(
 					[
 						{
@@ -379,7 +536,14 @@ export const tracesMocks = defineStoryMocks({
 			}),
 		),
 	],
-	config: (values) => ({ route: tracesRoute(values) }),
+	config: (values) => ({
+		route: savedViewLinkRoute(tracesRoute(values), values.savedViewLink),
+	}),
+	effect: ({ durationHeatmap }) => {
+		useDurationHeatmapOptionsStore.setState({
+			showDurationHeatmap: durationHeatmap !== 'off',
+		});
+	},
 });
 
 export type TracesArgs = PageStoryArgs<typeof tracesMocks>;
@@ -390,6 +554,43 @@ export const listsOrdersSpan = (args: TracesArgs): boolean =>
 	args.view === ExplorerViews.LIST &&
 	args.dataState === 'loaded' &&
 	args.spans >= ORDERS_SPAN_ROWS;
+
+/**
+ * What the drawer shows for the span in the url: its operation, `loading`, `error` or `not found`.
+ * Null when the url opens none.
+ */
+export const drawerUrlSpanOf = (args: TracesArgs): string | null => {
+	if (
+		args.drawerUrl === 'none' ||
+		args.tab !== 'explorer' ||
+		args.view !== ExplorerViews.LIST ||
+		args.dataState !== 'loaded'
+	) {
+		return null;
+	}
+	if (args.drawerUrl === 'list row' && listsOrdersSpan(args)) {
+		return ORDERS_OPERATION;
+	}
+	// Without a summary the trace views 404 too, so only a list row can show the span.
+	if (args.traceSummary === 'not found') {
+		return 'not found';
+	}
+	if (args.traceWaterfall !== 'loaded') {
+		return args.traceWaterfall;
+	}
+	const waterfall = traceWaterfallResponse({
+		traceId: drawerUrlParams(args.drawerUrl).traceId,
+		count: args.spans,
+		errors: args.errors,
+		...listWindow,
+	});
+	if (!waterfall) {
+		return 'not found';
+	}
+	return args.drawerUrl === 'outside the list'
+		? ORDERS_CHILD_OPERATION
+		: ORDERS_OPERATION;
+};
 
 /** What the drawer's Logs tab settles on, from the two controls that decide it. */
 export type DrawerLogs =

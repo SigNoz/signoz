@@ -1,5 +1,6 @@
 import ROUTES from 'constants/routes';
 import { QueryParams } from 'constants/query';
+import { deserialize } from 'lib/compositeQuery/serializer';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { DataSource } from 'types/common/queryBuilder';
 
@@ -17,11 +18,13 @@ describe('buildExplorerNavigationUrl', () => {
 		);
 
 		expect(url).toContain(ROUTES.LOGS_EXPLORER);
-		expect(url).toContain(`${QueryParams.compositeQuery}=`);
+		expect(
+			deserialize(new URL(url, window.location.origin).searchParams),
+		).toStrictEqual({ queryType: 'builder' });
 		expect(url).toContain(`${QueryParams.viewKey}=`);
 	});
 
-	it('encodes the composite query for a reader that decodes it, even with a percent sign', () => {
+	it('keeps a percent sign in the query', () => {
 		const query = {
 			queryType: 'builder',
 			filter: { expression: "body LIKE '%timeout%'" },
@@ -29,10 +32,9 @@ describe('buildExplorerNavigationUrl', () => {
 
 		const url = buildExplorerNavigationUrl(ROUTES.LOGS_EXPLORER, query, {});
 
-		const param = new URL(url, window.location.origin).searchParams.get(
-			QueryParams.compositeQuery,
-		) as string;
-		expect(JSON.parse(decodeURIComponent(param))).toStrictEqual(query);
+		expect(
+			deserialize(new URL(url, window.location.origin).searchParams),
+		).toStrictEqual(query);
 	});
 
 	it('JSON-encodes panelTypes so the explorer opens the right view', () => {

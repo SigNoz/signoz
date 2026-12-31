@@ -1,0 +1,15 @@
+.container {
+	padding: 0 var(--spacing-4);
+	border-bottom: 1px solid var(--l1-border);
+}
+
+.chart {
+	height: 200px;
+}
+
+.state {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+}

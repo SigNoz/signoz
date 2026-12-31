@@ -1,5 +1,6 @@
 import { resolveTexts } from 'hooks/dashboard/useContextVariables';
 import { ContextLinkProps } from 'types/api/widgets/widget';
+import { parseContextLinkUrl } from 'utils/contextLinks/parseContextLinkUrl';
 
 interface ProcessedContextLink {
 	id: string;
@@ -31,8 +32,8 @@ const processContextLinks = (
 		}
 
 		try {
-			// 1. Get the URL and extract base URL and query string
-			const [baseUrl, queryString] = url.split('?');
+			// 1. Get the URL and extract base URL and decoded query params
+			const { baseUrl, params } = parseContextLinkUrl(url);
 			// Resolve variables in base URL.
 			const resolvedBaseUrlResult = resolveTexts({
 				texts: [baseUrl],
@@ -40,40 +41,26 @@ const processContextLinks = (
 			});
 			const resolvedBaseUrl = resolvedBaseUrlResult.fullTexts[0];
 
-			if (!queryString) {
+			if (params.length === 0) {
 				return resolvedBaseUrl;
 			}
 
-			// 2. Extract all query params using URLSearchParams
-			const searchParams = new URLSearchParams(queryString);
 			const processedParams: Record<string, string> = {};
 
-			// 3. Process each parameter
-			Array.from(searchParams.entries()).forEach(([key, value]) => {
-				// 4. Decode twice to handle double encoding
-				let decodedValue = decodeURIComponent(value);
-				try {
-					const doubleDecoded = decodeURIComponent(decodedValue);
-					// Check if double decoding produced a different result
-					if (doubleDecoded !== decodedValue) {
-						decodedValue = doubleDecoded;
-					}
-				} catch {
-					// If double decoding fails, use single decoded value
-				}
-
-				// 5. Pass through resolve text for variable resolution
+			// 2. Process each parameter
+			params.forEach(([key, value]) => {
+				// 3. Pass through resolve text for variable resolution
 				const resolvedTextsResult = resolveTexts({
-					texts: [decodedValue],
+					texts: [value],
 					processedVariables,
 				});
 				const resolvedValue = resolvedTextsResult.fullTexts[0];
 
-				// 6. Encode the resolved value
+				// 4. Encode the resolved value
 				processedParams[key] = encodeURIComponent(resolvedValue);
 			});
 
-			// 7. Create new URL with processed parameters
+			// 5. Create new URL with processed parameters
 			const newQueryString = Object.entries(processedParams)
 				.map(([key, value]) => `${encodeURIComponent(key)}=${value}`)
 				.join('&');

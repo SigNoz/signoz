@@ -28,6 +28,7 @@ import {
 	pickContexts,
 	pickContextsBesidePage,
 	pickToMentionLimit,
+	reopenDraft,
 	scrollToTop,
 	showPagePill,
 	typeDraft,
@@ -104,6 +105,23 @@ export const StreamingSteps: Story = {
 export const DraftWhileStreaming: Story = {
 	args: { agent: 'streaming', contents: BRIEF },
 	play: typeDraft,
+};
+
+/** An unsent message and its picked resources, back after the panel was minimized and reopened from the strip. */
+export const RestoredDraft: Story = {
+	play: reopenDraft,
+};
+
+/** A long thread's earlier messages being summarized before the reply starts, in place of Thinking… */
+export const Summarizing: Story = {
+	args: { agent: 'summarizing', contents: BRIEF },
+	play: openPanel,
+};
+
+/** Earlier messages being summarized mid-answer, below the text and steps so far. */
+export const SummarizingMidReply: Story = {
+	args: { agent: 'summarizing-mid-reply', contents: BRIEF },
+	play: openPanel,
 };
 
 export const ScrolledUp: Story = {

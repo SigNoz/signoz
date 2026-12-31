@@ -34,7 +34,7 @@ echo "\n✅ Formatting successful"
 
 # Check for type errors
 echo "\n\n---\nChecking for type errors...\n"
-if ! tsc --noEmit; then
+if ! pnpm tsc --noEmit; then
   echo "Type check failed! Please fix type errors before proceeding."
   exit 1
 fi

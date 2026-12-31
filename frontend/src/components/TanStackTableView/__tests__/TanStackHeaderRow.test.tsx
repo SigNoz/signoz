@@ -235,6 +235,52 @@ describe('TanStackHeaderRow', () => {
 			expect(onSort).toHaveBeenCalledWith(null);
 		});
 
+		it('announces the sort direction on the header cell', () => {
+			render(
+				<table>
+					<thead>
+						<tr>
+							<TanStackHeaderRow
+								column={sortableCol}
+								header={sortableHeader}
+								isDarkMode={false}
+								hasSingleColumn={false}
+								onSort={jest.fn()}
+								orderBy={{ columnName: 'sortable', order: 'desc' }}
+							/>
+						</tr>
+					</thead>
+				</table>,
+			);
+			expect(screen.getByTestId('tanstack-header-sortable')).toHaveAttribute(
+				'aria-sort',
+				'descending',
+			);
+		});
+
+		it('announces an unsorted sortable header as none', () => {
+			render(
+				<table>
+					<thead>
+						<tr>
+							<TanStackHeaderRow
+								column={sortableCol}
+								header={sortableHeader}
+								isDarkMode={false}
+								hasSingleColumn={false}
+								onSort={jest.fn()}
+								orderBy={{ columnName: 'other', order: 'asc' }}
+							/>
+						</tr>
+					</thead>
+				</table>,
+			);
+			expect(screen.getByTestId('tanstack-header-sortable')).toHaveAttribute(
+				'aria-sort',
+				'none',
+			);
+		});
+
 		it('shows ascending indicator when orderBy matches column with asc', () => {
 			render(
 				<table>

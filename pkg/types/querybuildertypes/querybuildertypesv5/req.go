@@ -8,7 +8,6 @@ import (
 
 	"github.com/SigNoz/govaluate"
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/http/binding"
 	signozjsonschema "github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/types/metrictypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
@@ -61,11 +60,30 @@ type queryEnvelopeBuilder struct {
 	Spec builderQuerySpec `json:"spec" description:"The builder query specification."`
 }
 
+// AIBuilderQuerySpec is the OpenAPI schema of an AI builder query: it adds
+// aggregateOver and leaves out the builder query fields AI queries never read.
+type AIBuilderQuerySpec QueryBuilderQuery[TraceAggregation]
+
+func (AIBuilderQuerySpec) PrepareJSONSchema(s *jsonschema.Schema) error {
+	for _, unused := range []string{"source", "bucketOptions", "limitBy", "secondaryAggregations"} {
+		delete(s.Properties, unused)
+	}
+
+	pinBuilderSignal(s, telemetrytypes.SignalTraces)
+	describePropertyForSignal(s, "signal", "AI builder queries always use traces. The signal can be omitted.")
+	describePropertyForSignal(s, "filter", filterDescriptionsBySignal[telemetrytypes.SignalTraces])
+	describePropertyForSignal(s, "aggregations", "The aggregations to compute, one result per entry, as expressions such as count(), p95(duration_nano) or sum(trace.total_tokens). Omit for raw and trace requests.")
+	describePropertyForSignal(s, "selectFields", "The fields to return for each span in raw requests, in addition to timestamp, trace_id and span_id, which are always present. Ignored by other requests.")
+	describePropertyForSignal(s, "cursor", "The opaque nextCursor value from a previous raw result, used to fetch the next page. Honored only by raw requests whose order starts with timestamp; every other request ignores it.")
+
+	return nil
+}
+
 // queryEnvelopeBuilderAI is the OpenAPI schema for a builder_ai_query QueryEnvelope.
 // The spec is always a traces builder query (the signal is implied by the type).
 type queryEnvelopeBuilderAI struct {
-	Type QueryType                           `json:"type" required:"true" description:"The type of the query."`
-	Spec QueryBuilderQuery[TraceAggregation] `json:"spec" description:"The AI builder query specification."`
+	Type QueryType          `json:"type" required:"true" description:"The type of the query."`
+	Spec AIBuilderQuerySpec `json:"spec" description:"The AI builder query specification."`
 }
 
 // queryEnvelopeFormula is the OpenAPI schema for a QueryEnvelope with type=builder_formula.
@@ -143,7 +161,7 @@ func (q *QueryEnvelope) UnmarshalJSON(data []byte) error {
 		Type QueryType       `json:"type"`
 		Spec json.RawMessage `json:"spec"`
 	}
-	if err := binding.JSON.BindBody(bytes.NewReader(data), &shadow, binding.WithDisallowUnknownFields(true)); err != nil {
+	if err := signozjsonschema.Unmarshal(bytes.NewReader(data), &shadow, signozjsonschema.WithDisallowUnknownFields(true)); err != nil {
 		return err
 	}
 
@@ -177,7 +195,7 @@ func (q *QueryEnvelope) UnmarshalJSON(data []byte) error {
 	case QueryTypeJoin:
 		var spec QueryBuilderJoin
 		// TODO(srikanthccv): use json.Unmarshal here after implementing custom unmarshaler for QueryBuilderJoin
-		if err := binding.JSON.BindBody(bytes.NewReader(shadow.Spec), &spec, binding.WithDisallowUnknownFields(true), binding.WithUnknownFieldContext("join spec")); err != nil {
+		if err := signozjsonschema.Unmarshal(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("join spec")); err != nil {
 			return err
 		}
 		q.Spec = spec
@@ -192,7 +210,7 @@ func (q *QueryEnvelope) UnmarshalJSON(data []byte) error {
 	case QueryTypePromQL:
 		var spec PromQuery
 		// TODO(srikanthccv): use json.Unmarshal here after implementing custom unmarshaler for PromQuery
-		if err := binding.JSON.BindBody(bytes.NewReader(shadow.Spec), &spec, binding.WithDisallowUnknownFields(true), binding.WithUnknownFieldContext("PromQL spec")); err != nil {
+		if err := signozjsonschema.Unmarshal(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("PromQL spec")); err != nil {
 			return err
 		}
 		q.Spec = spec
@@ -200,7 +218,7 @@ func (q *QueryEnvelope) UnmarshalJSON(data []byte) error {
 	case QueryTypeClickHouseSQL:
 		var spec ClickHouseQuery
 		// TODO(srikanthccv): use json.Unmarshal here after implementing custom unmarshaler for ClickHouseQuery
-		if err := binding.JSON.BindBody(bytes.NewReader(shadow.Spec), &spec, binding.WithDisallowUnknownFields(true), binding.WithUnknownFieldContext("ClickHouse SQL spec")); err != nil {
+		if err := signozjsonschema.Unmarshal(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("ClickHouse SQL spec")); err != nil {
 			return err
 		}
 		q.Spec = spec
@@ -840,7 +858,7 @@ func (b *BucketOptions) UnmarshalJSON(data []byte) error {
 		Kind BucketsKind     `json:"kind"`
 		Spec json.RawMessage `json:"spec"`
 	}
-	if err := binding.JSON.BindBody(bytes.NewReader(data), &shadow, binding.WithDisallowUnknownFields(true)); err != nil {
+	if err := signozjsonschema.Unmarshal(bytes.NewReader(data), &shadow, signozjsonschema.WithDisallowUnknownFields(true)); err != nil {
 		return err
 	}
 
@@ -856,14 +874,14 @@ func (b *BucketOptions) UnmarshalJSON(data []byte) error {
 	switch shadow.Kind {
 	case BucketsKindLinear:
 		var spec LinearBucketsSpec
-		if err := binding.JSON.BindBody(bytes.NewReader(shadow.Spec), &spec, binding.WithDisallowUnknownFields(true), binding.WithUnknownFieldContext("linear buckets spec")); err != nil {
+		if err := signozjsonschema.Unmarshal(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("linear buckets spec")); err != nil {
 			return err
 		}
 		b.Spec = spec
 
 	case BucketsKindLog:
 		var spec LogBucketsSpec
-		if err := binding.JSON.BindBody(bytes.NewReader(shadow.Spec), &spec, binding.WithDisallowUnknownFields(true), binding.WithUnknownFieldContext("log buckets spec")); err != nil {
+		if err := signozjsonschema.Unmarshal(bytes.NewReader(shadow.Spec), &spec, signozjsonschema.WithDisallowUnknownFields(true), signozjsonschema.WithUnknownFieldContext("log buckets spec")); err != nil {
 			return err
 		}
 		b.Spec = spec
