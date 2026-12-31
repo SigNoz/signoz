@@ -100,9 +100,14 @@ def test_setup(
         )
         assert response.status_code == HTTPStatus.NO_CONTENT, response.text
 
-    response = requests.get(signoz.self.host_configs["8080"].get("/api/v2/users"), headers=headers, timeout=5)
+    response = requests.get(
+        signoz.self.host_configs["8080"].get("/api/v3/users"),
+        params={"query": "email CONTAINS 'llm-pricing-'"},
+        headers=headers,
+        timeout=5,
+    )
     assert response.status_code == HTTPStatus.OK, response.text
-    existing_emails = {user["email"] for user in response.json()["data"]}
+    existing_emails = {user["email"] for user in response.json()["data"]["users"]}
     for email, role in (
         (editor_email, "signoz-editor"),
         (viewer_email, "signoz-viewer"),

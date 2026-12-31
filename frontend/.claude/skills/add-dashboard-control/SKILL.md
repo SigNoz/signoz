@@ -23,7 +23,7 @@ Everything lives under `src/pages/DashboardPage/DashboardContainer/controls/`. T
 ## Verify
 
 ```bash
-pnpm exec tsc --noEmit -p tsconfig.json
+pnpm tsc --noEmit -p tsconfig.json
 pnpm exec jest src/pages/DashboardPage/DashboardContainer/controls
 ```
 

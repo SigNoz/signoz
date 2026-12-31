@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
@@ -607,4 +608,28 @@ func TestParseIntoRuleMultipleThresholds(t *testing.T) {
 	}
 
 	assert.Equal(t, 1, len(vector))
+}
+
+func TestAITraceRuleAggregateOverRoundTrip(t *testing.T) {
+	var rule PostableRule
+	require.NoError(t, json.Unmarshal([]byte(validV2Alpha1Builder()), &rule))
+	rule.AlertType = AlertTypeAITraces
+	rule.RuleCondition.CompositeQuery.Queries = []qbtypes.QueryEnvelope{{
+		Type: qbtypes.QueryTypeBuilderAI,
+		Spec: qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+			Name: "A", Signal: telemetrytypes.SignalTraces, AggregateOver: qbtypes.AggregateOverTraces,
+			Aggregations: []qbtypes.TraceAggregation{{Expression: "count()"}},
+		},
+	}}
+	require.NoError(t, rule.Validate())
+
+	encoded, err := json.Marshal(rule)
+	require.NoError(t, err)
+	var saved PostableRule
+	require.NoError(t, json.Unmarshal(encoded, &saved))
+	require.NoError(t, saved.Validate())
+	require.Len(t, saved.RuleCondition.CompositeQuery.Queries, 1)
+	spec, ok := saved.RuleCondition.CompositeQuery.Queries[0].Spec.(qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation])
+	require.True(t, ok)
+	assert.Equal(t, qbtypes.AggregateOverTraces, spec.AggregateOver)
 }

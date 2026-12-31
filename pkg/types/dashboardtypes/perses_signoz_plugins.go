@@ -180,7 +180,7 @@ func (b *AIBuilderQuerySpec) UnmarshalJSON(data []byte) error {
 }
 
 func (AIBuilderQuerySpec) PrepareJSONSchema(s *jsonschema.Schema) error {
-	return (qb.QueryBuilderQuery[qb.TraceAggregation]{}).PrepareJSONSchema(s)
+	return (qb.AIBuilderQuerySpec{}).PrepareJSONSchema(s)
 }
 
 // ══════════════════════════════════════════════

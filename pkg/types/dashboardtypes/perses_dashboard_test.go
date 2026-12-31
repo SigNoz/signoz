@@ -2890,7 +2890,7 @@ func TestAIBuilderQueryStorageRoundTrip(t *testing.T) {
 			"links": [],
 			"plugin": {"kind": "signoz/TimeSeriesPanel", "spec": {}},
 			"queries": [{"kind": "time_series", "spec": {"plugin": {"kind": "signoz/AIBuilderQuery", "spec": {
-				"name": "A", "aggregations": [{"expression": "count()"}]
+				"name": "A", "aggregateOver": "traces", "aggregations": [{"expression": "count()"}]
 			}}}}]
 		}}},
 		"links": [],
@@ -2906,6 +2906,7 @@ func TestAIBuilderQueryStorageRoundTrip(t *testing.T) {
 	aiSpec, ok := plugin.Spec.(*AIBuilderQuerySpec)
 	require.True(t, ok, "expected *AIBuilderQuerySpec, got %T", plugin.Spec)
 	assert.Equal(t, "A", aiSpec.Name)
+	assert.Equal(t, qb.AggregateOverTraces, aiSpec.AggregateOver)
 	assert.Equal(t, telemetrytypes.SignalTraces, aiSpec.Signal)
 
 	stored, err := json.Marshal(plugin)

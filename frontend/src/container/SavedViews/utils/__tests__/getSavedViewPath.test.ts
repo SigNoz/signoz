@@ -20,6 +20,11 @@ describe('getSavedViewPath', () => {
 		const params = paramsOf(path);
 
 		expect(path.startsWith(`${ROUTES.TRACES_EXPLORER}?`)).toBe(true);
+		expect([...params.keys()]).toStrictEqual([
+			QueryParams.viewKey,
+			QueryParams.startTime,
+			QueryParams.endTime,
+		]);
 		expect(params.get(QueryParams.viewKey)).toBe(JSON.stringify(view.id));
 		expect(params.get(QueryParams.startTime)).toBe('1700000000000');
 		expect(params.get(QueryParams.endTime)).toBe('1700003600000');

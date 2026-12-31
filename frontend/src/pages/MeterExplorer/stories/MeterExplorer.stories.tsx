@@ -9,6 +9,7 @@ import {
 } from './__story_mockdata__/meter.play';
 import { meterMocks, type MeterArgs } from './MeterExplorer.stories.mocks';
 import MeterExplorerPage from '../MeterExplorerPage';
+import { showSavedViewLinkControl } from '@/storybook/msw/__story_mockdata__/savedViewLink';
 
 const pageStory = storyMocks(meterMocks, { layout: 'app' });
 
@@ -98,4 +99,10 @@ export const BillingNoticeDismissed: Story = {
 export const QuickFiltersHidden: Story = {
 	args: { tab: 'explorer' },
 	play: hideQuickFilters,
+};
+
+/** Opened from a copied saved view link, while the view is still loading. */
+export const OpeningSavedView: Story = {
+	args: { tab: 'explorer', savedViewLink: 'opening' },
+	argTypes: showSavedViewLinkControl,
 };

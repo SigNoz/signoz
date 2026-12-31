@@ -255,6 +255,63 @@ def test_attach_detach_dual_scoped(
     assert resp.status_code == HTTPStatus.NO_CONTENT, f"remove editor from target: {resp.text}"
 
 
+def test_attach_reads_the_role_id_authz_checked(
+    signoz: types.SigNoz,
+    create_user_admin: types.Operation,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+):
+    admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    target_id = find_service_account_by_name(signoz, admin_token, _SA_FGA_TARGET_SA_NAME)["id"]
+    editor_role_id = find_role_by_name(signoz, admin_token, "signoz-editor")
+    admin_role_id = find_role_by_name(signoz, admin_token, "signoz-admin")
+
+    # attach is still granted on the target SA and signoz-editor only.
+    token = get_token(_SA_FGA_CUSTOM_USER_EMAIL, _SA_FGA_CUSTOM_USER_PASSWORD)
+
+    # Raw strings: json= would collapse the duplicate key.
+    resp = requests.post(
+        signoz.self.host_configs["8080"].get("/api/v1/service_account_roles"),
+        data=f'{{"serviceAccountId": "{target_id}", "roleId": "{editor_role_id}", "roleId": "{admin_role_id}"}}',
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        timeout=5,
+    )
+    assert resp.status_code == HTTPStatus.BAD_REQUEST, f"duplicate roleId: expected 400, got {resp.status_code}: {resp.text}"
+
+    resp = requests.post(
+        signoz.self.host_configs["8080"].get("/api/v1/service_account_roles"),
+        data=f'{{"serviceAccountId": "{target_id}", "ROLEID": "{admin_role_id}"}}',
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        timeout=5,
+    )
+    assert resp.status_code == HTTPStatus.BAD_REQUEST, f"case-variant roleId alone: expected 400, got {resp.status_code}: {resp.text}"
+
+    resp = requests.post(
+        signoz.self.host_configs["8080"].get("/api/v1/service_account_roles"),
+        data=f'{{"serviceAccountId": "{target_id}", "roleId": "{editor_role_id}", "ROLEID": "{admin_role_id}"}}',
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        timeout=5,
+    )
+    assert resp.status_code == HTTPStatus.CREATED, f"roleId with case variant: {resp.text}"
+    entry_id = resp.json()["data"]["id"]
+
+    detail_resp = requests.get(
+        signoz.self.host_configs["8080"].get(f"{SERVICE_ACCOUNT_BASE}/{target_id}"),
+        headers={"Authorization": f"Bearer {admin_token}"},
+        timeout=5,
+    )
+    assert detail_resp.status_code == HTTPStatus.OK, detail_resp.text
+    role_names = [entry["role"]["name"] for entry in detail_resp.json()["data"]["serviceAccountRoles"]]
+    assert "signoz-editor" in role_names
+    assert "signoz-admin" not in role_names
+
+    resp = requests.delete(
+        signoz.self.host_configs["8080"].get(f"/api/v1/service_account_roles/{entry_id}"),
+        headers={"Authorization": f"Bearer {admin_token}"},
+        timeout=5,
+    )
+    assert resp.status_code == HTTPStatus.NO_CONTENT, resp.text
+
+
 def test_revoke_read_scoped(
     signoz: types.SigNoz,
     create_user_admin: types.Operation,  # pylint: disable=unused-argument

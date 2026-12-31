@@ -37,7 +37,7 @@ type LogPipeline struct {
 }
 
 type LogPipelineSpec struct {
-	Operators []Operator `json:"operators" required:"true" nullable:"false" description:"The operators, in the order they run. Can be empty."`
+	Operators []LogPipelineOperator `json:"operators" required:"true" nullable:"false" description:"The operators, in the order they run. Can be empty."`
 }
 
 type GettableLogPipeline = LogPipeline
