@@ -485,6 +485,17 @@ describe('TanStackTableView Integration', () => {
 	});
 
 	describe('sorting', () => {
+		it('shows the default sort in the header', async () => {
+			renderTanStackTable({
+				props: { defaultSort: { columnName: 'id', order: 'desc' } },
+			});
+
+			await expect(screen.findByTitle('ID')).resolves.toHaveAttribute(
+				'data-sort',
+				'descending',
+			);
+		});
+
 		it('updates orderBy URL param when clicking sortable header', async () => {
 			const user = userEvent.setup();
 			const onUrlUpdate = jest.fn<void, [UrlUpdateEvent]>();

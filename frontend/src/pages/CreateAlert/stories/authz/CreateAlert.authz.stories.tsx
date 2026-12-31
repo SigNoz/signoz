@@ -8,6 +8,7 @@ import {
 	expectChannelLocked,
 	expectNoChannelCreateLink,
 	expectWriteLocked,
+	openTemplatesLibrary,
 	saveValidAlert,
 } from '../__story_mockdata__/createAlert.play';
 
@@ -21,8 +22,8 @@ const pageStory = storyMocks(createAlertMocks, { layout: 'app' });
  * The new rule builder with one permission missing at a time. Every story here
  * is an admin denied exactly what its name says. `create` and `attach` on rules
  * decide Save and Test notification, `attach` on each channel which channels
- * the picker can add, and `create` on channels whether the empty picker offers
- * to make one.
+ * the picker can add, `create` on channels whether the empty picker offers to
+ * make one, and `list` on notification templates what Browse templates shows.
  *
  * Route: `/alerts/new`.
  */
@@ -63,6 +64,15 @@ export const NoChannelAttach: Story = {
 export const NoChannelCreate: Story = {
 	args: { channels: 0, revoked: ['create:notification-channel'] },
 	play: expectNoChannelCreateLink,
+};
+
+/** Browse templates opens on the missing permission instead of the templates. */
+export const NoTemplateList: Story = {
+	args: {
+		notificationTemplates: true,
+		revoked: ['list:notification-template'],
+	},
+	play: openTemplatesLibrary,
 };
 
 /**

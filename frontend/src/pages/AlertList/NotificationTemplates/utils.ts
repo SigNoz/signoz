@@ -3,7 +3,10 @@ import {
 	getListNotificationTemplatesQueryKey,
 	invalidateListNotificationTemplates,
 } from 'api/generated/services/notificationtemplates';
-import type { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
+import type {
+	RenderErrorResponseDTO,
+	RuletypesAlertTypeDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import type { ErrorType } from 'api/generatedAPIInstance';
 import ROUTES from 'constants/routes';
 import {
@@ -18,8 +21,13 @@ import { navigate } from 'lib/router/navigation';
 import { toAPIError } from 'utils/errorUtils';
 import { openInNewTab } from 'utils/navigation';
 
-import { NOTIFICATION_TEMPLATES_LIST_ROUTE } from './constants';
+import { NOTIFICATION_TEMPLATES_LIST_ROUTE, SIGNAL_LABEL } from './constants';
 import type { NotificationTemplate } from './types';
+
+export const getDefaultBadgeTooltip = (
+	alertType: RuletypesAlertTypeDTO,
+): string =>
+	`Fills the notification body of new ${SIGNAL_LABEL[alertType]} alert rules.`;
 
 export const templateReadChecks = (id: string): BrandedPermission[] => [
 	buildNotificationTemplateReadPermission(id),

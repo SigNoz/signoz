@@ -36,7 +36,7 @@ interface TemplateFormProps {
 }
 
 function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
-	const { form, onSave, isSaving } = useTemplateForm(onDone, template);
+	const { form, onSave, isSaving } = useTemplateForm(onDone, { template });
 	const {
 		register,
 		control,

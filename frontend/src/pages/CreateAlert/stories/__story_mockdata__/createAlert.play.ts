@@ -10,6 +10,7 @@ import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
 	canCreateTemplate,
+	canListTemplates,
 	canPickStoryChannel,
 	canWriteRule,
 	clickFooterButton,
@@ -302,7 +303,7 @@ export const openTemplatePreview = async ({
 	);
 };
 
-/** Opens the templates drawer: the team's templates, or SigNoz's when it has none. */
+/** Opens the templates drawer: the team's templates, SigNoz's when it has none, or why there are none to show. */
 export const openTemplatesLibrary = async ({
 	canvasElement,
 	args,
@@ -319,12 +320,19 @@ export const openTemplatesLibrary = async ({
 		),
 	);
 
-	if (args.templateApi === 'failing') {
-		await screen.findByText(
-			/templates couldn.t be loaded/i,
+	if (args.authzState === 'loading') {
+		return;
+	}
+	if (!canListTemplates(args)) {
+		await screen.findByTestId(
+			'permission-denied-callout',
 			undefined,
 			untilLoaded,
 		);
+		return;
+	}
+	if (args.templateApi === 'failing') {
+		await screen.findByTestId('error-refresh-button', undefined, untilLoaded);
 		return;
 	}
 	await screen.findByTestId(

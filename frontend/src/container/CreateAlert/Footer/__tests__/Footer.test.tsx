@@ -18,6 +18,7 @@ import { denyPermissions } from 'lib/authz/utils/authz-test-utils';
 
 import type { ICreateAlertContextProps } from '../../context/types';
 import * as createAlertState from '../../context';
+import { FALLBACK_NOTIFICATION_BODY } from '../../NotificationSettings/NotificationBody/constants';
 import Footer from '../Footer';
 
 jest.mock('hooks/queryBuilder/useQueryBuilder', () => ({
@@ -389,6 +390,34 @@ describe('Footer', () => {
 				expect.anything(),
 			);
 		});
+	});
+
+	it('sends the typed message, not the default template, with templates off', async () => {
+		withState({
+			notificationSettings: {
+				...mockAlertContextState.notificationSettings,
+				description: 'Checkout is down',
+				notificationBody: undefined,
+			},
+		});
+		await renderFooter();
+
+		await user().click(screen.getByTestId(SAVE));
+
+		expect(mockCreateAlertRule).toHaveBeenCalledWith(
+			{
+				data: expect.objectContaining({
+					annotations: {
+						description: 'Checkout is down',
+						summary: 'Checkout is down',
+					},
+					notificationSettings: expect.objectContaining({
+						notificationBody: FALLBACK_NOTIFICATION_BODY,
+					}),
+				}),
+			},
+			expect.anything(),
+		);
 	});
 
 	it('shows a server 403 in the error modal like any other failure', async () => {

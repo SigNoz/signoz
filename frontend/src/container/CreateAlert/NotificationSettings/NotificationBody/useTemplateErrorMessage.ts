@@ -7,16 +7,18 @@ import useTemplateRule from './useTemplateRule';
  * Why the rule can't be saved because of its template, if it can't. Shares the
  * editor's preview query, so it adds no request of its own.
  */
-function useTemplateErrorMessage(enabled: boolean): string | undefined {
+function useTemplateErrorMessage(
+	isTemplateEnabled: boolean,
+): string | undefined {
 	const notificationBody = useNotificationBody();
 	const { ruleWithBody, debouncedBody } = useTemplateRule(notificationBody);
 	const hasBody = debouncedBody.trim() !== '';
 	const { data } = useTemplatePreview(
 		{ rule: ruleWithBody, options: { status: 'firing' } },
-		{ enabled: enabled && hasBody },
+		{ enabled: isTemplateEnabled && hasBody },
 	);
 
-	if (!enabled) {
+	if (!isTemplateEnabled) {
 		return undefined;
 	}
 	if (notificationBody.trim() === '') {

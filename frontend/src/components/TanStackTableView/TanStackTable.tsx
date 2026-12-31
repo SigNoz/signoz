@@ -101,6 +101,7 @@ function TanStackTableInner<TData, TItemKey = string>(
 		renderRowActions,
 		onRowClick,
 		onRowClickNewTab,
+		defaultSort,
 		onSort,
 		activeRowIndex,
 		renderExpandedRow,
@@ -141,6 +142,7 @@ function TanStackTableInner<TData, TItemKey = string>(
 	} = useTableParams(enableQueryParams, {
 		page: pagination?.defaultPage,
 		limit: pagination?.defaultLimit ?? pagination?.calculatedPageSize ?? 10,
+		orderBy: defaultSort,
 	});
 
 	const pageSizeItems = useMemo(

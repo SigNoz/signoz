@@ -19,7 +19,10 @@ import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { toAlertTypeDTO } from 'types/api/alerts/convert';
 
 import { getRuleCreateChecks } from 'container/CreateAlert/ruleSaveChecks';
-import { TEMPLATE_CREATE_CHECKS } from 'pages/AlertList/NotificationTemplates/constants';
+import {
+	TEMPLATE_CREATE_CHECKS,
+	TEMPLATE_LIST_CHECKS,
+} from 'pages/AlertList/NotificationTemplates/constants';
 import {
 	NOTIFICATION_TEMPLATE_SEEDS,
 	resetMockNotificationTemplates,
@@ -303,6 +306,9 @@ export const deniedWriteChecks = (args: CreateAlertArgs): string =>
 		.join(',');
 
 /** Whether Save as template is unlocked: `create` on templates, or the check failed open. */
+export const canListTemplates = (args: CreateAlertArgs): boolean =>
+	args.authzState === 'error' || grantsAll(args, ...TEMPLATE_LIST_CHECKS);
+
 export const canCreateTemplate = (args: CreateAlertArgs): boolean =>
 	args.authzState === 'error' || grantsAll(args, ...TEMPLATE_CREATE_CHECKS);
 
