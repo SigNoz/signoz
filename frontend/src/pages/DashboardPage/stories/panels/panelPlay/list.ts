@@ -1,5 +1,7 @@
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
+import { getBodyMessage } from 'lib/logs/logBody';
+
 import { auditEvent } from '../../../../AuditLogs/stories/__story_mockdata__/auditLogs';
 import { panelRequests } from '../__story_mockdata__/panelResponses';
 
@@ -14,7 +16,7 @@ const listRowsOnPage = (listRows: number, page: number): number =>
 /** The text of the row at `index`, which no timestamp is part of. */
 export const listRowText = (args: PanelPlayArgs, index: number): string =>
 	args.listSource === 'audit'
-		? auditEvent(index, 'mixed', 0).data.body.message
+		? getBodyMessage(auditEvent(index, 'mixed', 0).data.body)
 		: `log line ${index + 1}:`;
 
 /**
