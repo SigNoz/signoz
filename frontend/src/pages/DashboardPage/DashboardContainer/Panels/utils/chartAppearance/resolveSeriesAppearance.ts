@@ -5,7 +5,7 @@ const STACK_WIDE_FIELDS = ['lineInterpolation', 'spanGaps'] as const;
 
 interface ResolveSeriesAppearanceArgs<Panel, Query> {
 	/** The panel's `chartAppearance`. */
-	appearance: Panel & { queries?: Record<string, Query> };
+	appearance: Panel & { queries?: Record<string, Query> | null };
 	queryName: string;
 	/** The key overrides and axes name a series by; see `resolveSeriesColumnKey`. */
 	columnKey: string;
