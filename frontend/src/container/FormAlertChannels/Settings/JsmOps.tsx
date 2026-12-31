@@ -1,14 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { Controller, useFormContext } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
-import { Input as AntdInput, Select } from 'antd';
+import { Select } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 
 import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
 import FormField from '../FormField';
-
-const { TextArea } = AntdInput;
 
 interface JsmOpsSettingsProps {
 	readOnly: boolean;
@@ -24,26 +22,6 @@ function JsmOpsSettings({ readOnly }: JsmOpsSettingsProps): JSX.Element {
 
 	const advanced = (
 		<>
-			<FormField
-				label={t('field_jsmops_priority')}
-				help={t('help_jsmops_priority')}
-				error={errors.priority?.message}
-			>
-				<Controller
-					control={control}
-					name="priority"
-					render={({ field }): JSX.Element => (
-						<TextArea
-							disabled={readOnly}
-							rows={2}
-							data-testid="jsmops-priority-textarea"
-							value={(field.value as string) ?? ''}
-							onChange={field.onChange}
-						/>
-					)}
-				/>
-			</FormField>
-
 			<FormField
 				label={t('field_jsmops_tags')}
 				help={t('help_jsmops_tags')}
@@ -106,46 +84,6 @@ function JsmOpsSettings({ readOnly }: JsmOpsSettingsProps): JSX.Element {
 						aria-required
 						type="password"
 						testId="jsmops-api-key-textbox"
-					/>
-				</FormField>
-
-				<FormField
-					label={t('field_jsmops_message')}
-					help={t('help_jsmops_message')}
-					error={errors.message?.message}
-				>
-					<Controller
-						control={control}
-						name="message"
-						render={({ field }): JSX.Element => (
-							<TextArea
-								disabled={readOnly}
-								rows={2}
-								data-testid="jsmops-message-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-							/>
-						)}
-					/>
-				</FormField>
-
-				<FormField
-					label={t('field_jsmops_description')}
-					help={t('help_jsmops_description')}
-					error={errors.description?.message}
-				>
-					<Controller
-						control={control}
-						name="description"
-						render={({ field }): JSX.Element => (
-							<TextArea
-								disabled={readOnly}
-								rows={6}
-								data-testid="jsmops-description-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-							/>
-						)}
 					/>
 				</FormField>
 			</FormCard>

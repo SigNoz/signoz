@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
 import { RadioGroup } from '@signozhq/ui/radio-group';
-import { Input as AntdInput, Select } from 'antd';
+import { Select } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 
 import {
@@ -13,8 +13,6 @@ import FormCard from '../FormCard';
 import FormField from '../FormField';
 
 import styles from './Jira.module.scss';
-
-const { TextArea } = AntdInput;
 
 interface JiraSettingsProps {
 	readOnly: boolean;
@@ -278,48 +276,6 @@ function JiraSettings({ readOnly }: JiraSettingsProps): JSX.Element {
 						{...register('issueType')}
 						aria-required
 						testId="jira-issue-type-textbox"
-					/>
-				</FormField>
-
-				<FormField
-					label={t('field_jira_summary')}
-					help={t('help_jira_summary')}
-					error={errors.summary?.message}
-				>
-					<Controller
-						control={control}
-						name="summary"
-						render={({ field }): JSX.Element => (
-							<TextArea
-								disabled={readOnly}
-								rows={2}
-								data-testid="jira-summary-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-							/>
-						)}
-					/>
-				</FormField>
-
-				<FormField
-					label={t('field_jira_description')}
-					help={t(
-						selfHosted ? 'help_jira_description_selfhosted' : 'help_jira_description',
-					)}
-					error={errors.description?.message}
-				>
-					<Controller
-						control={control}
-						name="description"
-						render={({ field }): JSX.Element => (
-							<TextArea
-								disabled={readOnly}
-								rows={6}
-								data-testid="jira-description-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-							/>
-						)}
 					/>
 				</FormField>
 			</FormCard>

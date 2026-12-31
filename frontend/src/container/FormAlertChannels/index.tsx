@@ -76,11 +76,11 @@ function FormAlertChannels({
 			case ChannelKind.webhook:
 				return <WebhookSettings readOnly={readOnly} />;
 			case ChannelKind.pagerduty:
-				return <PagerSettings readOnly={readOnly} />;
+				return <PagerSettings />;
 			case ChannelKind.msteams:
-				return <MsTeamsSettings readOnly={readOnly} />;
+				return <MsTeamsSettings />;
 			case ChannelKind.googlechat:
-				return <GoogleChatSettings readOnly={readOnly} />;
+				return <GoogleChatSettings />;
 			case ChannelKind.jira:
 				return <JiraSettings readOnly={readOnly} />;
 			case ChannelKind.jsmops:
@@ -88,7 +88,7 @@ function FormAlertChannels({
 			case ChannelKind.incidentio:
 				return <IncidentIOSettings readOnly={readOnly} />;
 			case ChannelKind.opsgenie:
-				return <OpsgenieSettings readOnly={readOnly} />;
+				return <OpsgenieSettings />;
 			case ChannelKind.telegram:
 				return <TelegramSettings readOnly={readOnly} />;
 			case ChannelKind.email:

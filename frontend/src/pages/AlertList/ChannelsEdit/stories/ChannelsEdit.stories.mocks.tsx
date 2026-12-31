@@ -112,7 +112,9 @@ export const channelsEditMocks = defineStoryMocks({
 				: resolveChannelActionSuccess,
 		),
 	],
-	config: () => ({ route: `/alerts/channels/edit/${STORY_CHANNEL_ID}` }),
+	config: () => ({
+		route: `/alerts/channels/edit/${STORY_CHANNEL_ID}`,
+	}),
 	effect: () => resetChannelTestRequests(),
 });
 

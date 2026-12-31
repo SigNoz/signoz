@@ -90,57 +90,6 @@ describe('ChannelForm save', () => {
 	);
 
 	it(
-		'sends no telegram message, so the backend keeps its own template',
-		async () => {
-			let body: Record<string, unknown> | undefined;
-			server.use(
-				rest.post(
-					'http://localhost/api/v2/notification_channels',
-					async (req, res, ctx) => {
-						body = await req.json();
-						return res(ctx.status(201), ctx.json({ status: 'success', data: {} }));
-					},
-				),
-			);
-
-			render(<ChannelForm onDone={jest.fn()} />);
-
-			const user = userEvent.setup(NO_DELAY_USER_EVENT);
-			await pickChannelType(user, ChannelKind.telegram);
-
-			await user.type(
-				screen.getByTestId('channel-name-textbox-field'),
-				'telegram alerts',
-			);
-			await user.type(
-				screen.getByTestId('telegram-bot-token-textbox-field'),
-				'123:abc',
-			);
-			await user.type(
-				screen.getByTestId('telegram-chat-id-textbox-field'),
-				'-100123',
-			);
-
-			// the box is empty on screen, and an empty box must not become an empty
-			// string in the request: that would overwrite the backend's default
-			expect(screen.getByTestId('telegram-message-textarea')).toHaveValue('');
-
-			const save = screen.getByTestId('save-channel-button');
-			await waitFor(
-				() => expect(save).toHaveAttribute('aria-disabled', 'false'),
-				FIND,
-			);
-			await user.click(save);
-
-			await waitFor(() => expect(body).toBeDefined(), FIND);
-			const spec = (body as { config: { spec: Record<string, unknown> } }).config
-				.spec;
-			expect(spec).not.toHaveProperty('message');
-		},
-		TEST_TIMEOUT,
-	);
-
-	it(
 		'sends only the credentials of the picked webhook auth',
 		async () => {
 			let body: Record<string, unknown> | undefined;
@@ -653,9 +602,12 @@ describe('ChannelForm save', () => {
 		TEST_TIMEOUT,
 	);
 
-	it(
-		"drops the previous type's templates when switching type",
-		async () => {
+	it.each([
+		['straight to telegram', [ChannelKind.telegram]],
+		['to telegram through email', [ChannelKind.email, ChannelKind.telegram]],
+	])(
+		'drops the slack URL when switching %s',
+		async (_, kinds) => {
 			let body: Record<string, unknown> | undefined;
 			server.use(
 				rest.post(
@@ -670,9 +622,13 @@ describe('ChannelForm save', () => {
 			render(<ChannelForm onDone={jest.fn()} />);
 
 			const user = userEvent.setup(NO_DELAY_USER_EVENT);
-			await pickChannelType(user, ChannelKind.telegram);
-
-			expect(screen.getByTestId('telegram-title-textarea')).toHaveValue('');
+			await user.type(
+				await screen.findByTestId('webhook-url-textbox-field', {}, FIND),
+				'https://hooks.slack.com/services/T/B/X',
+			);
+			for (const kind of kinds) {
+				await pickChannelType(user, kind);
+			}
 
 			await user.type(
 				screen.getByTestId('channel-name-textbox-field'),
@@ -707,81 +663,25 @@ describe('ChannelForm save', () => {
 	);
 
 	it(
-		'prefills microsoft teams with its own templates instead of the slack ones',
-		async () => {
-			let body: Record<string, unknown> | undefined;
-			server.use(
-				rest.post(
-					'http://localhost/api/v2/notification_channels',
-					async (req, res, ctx) => {
-						body = await req.json();
-						return res(ctx.status(201), ctx.json({ status: 'success', data: {} }));
-					},
-				),
-			);
-
-			render(<ChannelForm onDone={jest.fn()} />);
-
-			const user = userEvent.setup(NO_DELAY_USER_EVENT);
-			await pickChannelType(user, ChannelKind.msteams);
-
-			const teamsTitle =
-				'[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}';
-			expect(screen.getByTestId('title-textarea')).toHaveValue(teamsTitle);
-			const description = screen.getByTestId(
-				'description-textarea',
-			) as HTMLTextAreaElement;
-			expect(description.value).toContain(
-				'**Alert:** {{ .Labels.alertname }}{{ if .Labels.severity }} ({{ .Labels.severity }}){{ end }} - {{ .Status }}',
-			);
-			expect(description.value).toContain(
-				'{{ template "signoz.relatedLinks.markdown" . }}',
-			);
-			expect(description.value).not.toContain('*Alert:* ');
-			expect(description.value).not.toContain('signoz.relatedLinks.slack');
-
-			await user.type(
-				screen.getByTestId('channel-name-textbox-field'),
-				'teams alerts',
-			);
-			await user.type(
-				screen.getByTestId('webhook-url-textbox-field'),
-				'https://teams.example.com/workflows/hook',
-			);
-
-			const save = screen.getByTestId('save-channel-button');
-			await waitFor(
-				() => expect(save).toHaveAttribute('aria-disabled', 'false'),
-				FIND,
-			);
-			await user.click(save);
-
-			await waitFor(() => expect(body).toBeDefined(), FIND);
-			expect(body).toMatchObject({
-				config: {
-					kind: 'msteams',
-					spec: {
-						webhookUrl: 'https://teams.example.com/workflows/hook',
-						title: teamsTitle,
-						text: description.value,
-					},
-				},
-			});
-		},
-		TEST_TIMEOUT,
-	);
-
-	it(
-		'leaves the pagerduty client url empty so the backend links to this instance',
+		'comes back empty when switching away and back',
 		async () => {
 			render(<ChannelForm onDone={jest.fn()} />);
 
 			const user = userEvent.setup(NO_DELAY_USER_EVENT);
-			await pickChannelType(user, ChannelKind.pagerduty);
-
-			expect(screen.getByTestId('pager-client-url-textarea-field')).toHaveValue(
-				'',
+			await user.type(
+				await screen.findByTestId('webhook-url-textbox-field', {}, FIND),
+				'https://hooks.slack.com/services/T/B/X',
 			);
+			await user.click(screen.getByTestId('slack-field-add'));
+			await user.type(screen.getByTestId('slack-field-title-0-field'), 'env');
+
+			await pickChannelType(user, ChannelKind.email);
+			await pickChannelType(user, ChannelKind.slack);
+
+			expect(screen.getByTestId('webhook-url-textbox-field')).toHaveValue('');
+			expect(
+				screen.queryByTestId('slack-field-title-0-field'),
+			).not.toBeInTheDocument();
 		},
 		TEST_TIMEOUT,
 	);
