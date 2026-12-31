@@ -5,11 +5,13 @@ import { Button } from '@signozhq/ui/button';
 import { ChevronLeft, ChevronRight } from '@signozhq/icons';
 import {
 	type DashboardtypesListPanelSpecDTO,
+	type Querybuildertypesv5RawRowDTO,
 	TelemetrytypesSignalDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import LogDetail from 'components/LogDetail';
 import { useResizeObserver } from 'hooks/useDimensions';
 import { useTimezone } from 'providers/Timezone';
+import { DetailsDrawer as AuditLogDetailsDrawer } from 'pages/AuditLogs/components/DetailsDrawer';
 import { prepareRawTable } from 'pages/DashboardPage/DashboardContainer/queryV5/prepareRawTable';
 import { getRawResults } from 'pages/DashboardPage/DashboardContainer/queryV5/v5ResponseData';
 import type { IField } from 'types/api/logs/fields';
@@ -17,7 +19,10 @@ import type { IField } from 'types/api/logs/fields';
 import PanelStyles from '../../panel.module.scss';
 import { PanelRendererProps } from '../../types/rendererProps';
 import { useResizableColumns } from '../../hooks/useResizableColumns';
-import { getBuilderQueries } from '../../utils/getBuilderQueries';
+import {
+	getBuilderQueries,
+	resolveSource,
+} from '../../utils/getBuilderQueries';
 import NoData from '../../components/NoData/NoData';
 import { computeTableLayout, filterTableRows } from '../../utils/recordTable';
 
@@ -28,6 +33,7 @@ import styles from './ListPanel.module.scss';
 
 // `body` flexes to fill remaining width; module-level to stay referentially stable for the resize hook's memo.
 const BODY_FLEX_COLUMNS = ['body'];
+const NO_SOURCE_ROWS: Querybuildertypesv5RawRowDTO[] = [];
 
 function ListPanelRenderer({
 	panelId,
@@ -56,6 +62,11 @@ function ListPanelRenderer({
 		() =>
 			(getBuilderQueries(panel.spec.queries)[0]
 				?.signal as TelemetrytypesSignalDTO) || TelemetrytypesSignalDTO.logs,
+		[panel.spec.queries],
+	);
+
+	const source = useMemo(
+		() => resolveSource(panel.spec.queries),
 		[panel.spec.queries],
 	);
 
@@ -100,7 +111,11 @@ function ListPanelRenderer({
 
 	const { onRow, logDetail } = useListRowInteraction({
 		signal,
-		rows: filteredDataSource,
+		source,
+		records: {
+			rows: filteredDataSource,
+			sourceRows: table?.sourceRows ?? NO_SOURCE_ROWS,
+		},
 	});
 
 	// The drawer's "selected fields" tab mirrors the panel's chosen columns.
@@ -216,7 +231,7 @@ function ListPanelRenderer({
 					)}
 				</>
 			)}
-			{logDetail && (
+			{logDetail?.kind === 'log' && (
 				<LogDetail
 					log={logDetail.activeLog}
 					selectedTab={logDetail.selectedTab}
@@ -227,6 +242,7 @@ function ListPanelRenderer({
 					listViewPanelSelectedFields={selectedLogFields}
 				/>
 			)}
+			{logDetail?.kind === 'audit' && <AuditLogDetailsDrawer {...logDetail} />}
 		</div>
 	);
 }

@@ -1,5 +1,6 @@
 import {
 	type Querybuildertypesv5RawDataDTO,
+	type Querybuildertypesv5RawRowDTO,
 	TelemetrytypesSignalDTO,
 	type TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
@@ -13,6 +14,8 @@ export interface RawTable {
 	/** Display column ids, in render order (timestamp first when present). */
 	columns: string[];
 	rows: RawTableRow[];
+	/** Unflattened response rows, indexed by `RawTableRow.key`. */
+	sourceRows: Querybuildertypesv5RawRowDTO[];
 	/** Next-page cursor from the V5 response; not consumed yet (rows page client-side). */
 	nextCursor?: string;
 }
@@ -110,5 +113,10 @@ export function prepareRawTable({
 		? [TIMESTAMP_COLUMN, ...withoutTimestamp]
 		: withoutTimestamp;
 
-	return { columns: ordered, rows, nextCursor: result.nextCursor };
+	return {
+		columns: ordered,
+		rows,
+		sourceRows: result.rows,
+		nextCursor: result.nextCursor,
+	};
 }

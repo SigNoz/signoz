@@ -1,5 +1,10 @@
 import {
 	type DashboardtypesListPanelSpecDTO,
+	DashboardtypesQueryPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesBuilderQuerySpecDTOKind as BuilderQueryKind,
+	type DashboardtypesQueryDTO,
+	Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5LogAggregationDTOSignal as LogsSignal,
+	Querybuildertypesv5RequestTypeDTO,
+	TelemetrytypesSourceDTO,
 	type QueryRangeV5200,
 } from 'api/generated/services/sigNoz.schemas';
 import { PanelMode } from 'lib/visualization/panels/types';
@@ -7,7 +12,12 @@ import type {
 	PanelPagination,
 	PanelQueryData,
 } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
-import { fireEvent, render } from 'tests/test-utils';
+import {
+	fireEvent,
+	NO_DELAY_USER_EVENT,
+	render,
+	userEvent,
+} from 'tests/test-utils';
 
 import type {
 	PanelOfKind,
@@ -17,10 +27,11 @@ import ListPanelRenderer from '../Renderer';
 
 function panelWith(
 	spec: DashboardtypesListPanelSpecDTO,
+	queries: DashboardtypesQueryDTO[] = [],
 ): PanelOfKind<'signoz/ListPanel'> {
 	return {
 		kind: 'Panel',
-		spec: { plugin: { kind: 'signoz/ListPanel', spec }, queries: [] },
+		spec: { plugin: { kind: 'signoz/ListPanel', spec }, queries },
 	} as unknown as PanelOfKind<'signoz/ListPanel'>;
 }
 
@@ -64,6 +75,19 @@ function renderPanel(
 	};
 	return render(<ListPanelRenderer {...baseProps} />);
 }
+
+const auditQuery: DashboardtypesQueryDTO = {
+	kind: Querybuildertypesv5RequestTypeDTO.raw,
+	spec: {
+		plugin: {
+			kind: BuilderQueryKind['signoz/BuilderQuery'],
+			spec: {
+				signal: LogsSignal.logs,
+				source: TelemetrytypesSourceDTO.audit,
+			},
+		},
+	},
+};
 
 describe('ListPanelRenderer', () => {
 	it('renders derived columns and row values', () => {
@@ -175,5 +199,49 @@ describe('ListPanelRenderer', () => {
 		// Stale page content is replaced by skeleton bars.
 		expect(queryByText('stale row')).not.toBeInTheDocument();
 		expect(getAllByTestId('list-panel-skeleton')).not.toHaveLength(0);
+	});
+
+	it('opens the audit log drawer on row click for an audit source', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const { findByTestId, getByTestId, queryByTestId } = renderPanel({
+			panel: panelWith({}, [auditQuery]),
+			data: dataWith([
+				{
+					timestamp: '2026-01-01T00:00:00Z',
+					data: {
+						id: 'log-1',
+						body: 'dashboard created',
+						attributes: { 'signoz.audit.outcome': 'success' },
+						resource: {
+							attributes: { 'signoz.resource.kind': 'dashboard' },
+						},
+					},
+				},
+			]),
+		});
+
+		await user.click(getByTestId('list-panel-row-0'));
+
+		await expect(
+			findByTestId('audit-log-detail-drawer'),
+		).resolves.toBeInTheDocument();
+		expect(getByTestId('audit-log-detail-resource')).toHaveTextContent(
+			'dashboard',
+		);
+		expect(queryByTestId('log-detail-drawer')).not.toBeInTheDocument();
+	});
+
+	it('opens the log drawer on row click for a non-audit source', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const { getByTestId, findByTestId, queryByTestId } = renderPanel({
+			data: dataWith([{ data: { id: 'log-1', body: 'request ok' } }]),
+		});
+
+		await user.click(getByTestId('list-panel-row-0'));
+
+		await expect(findByTestId('log-detail-drawer')).resolves.toHaveTextContent(
+			'request ok',
+		);
+		expect(queryByTestId('audit-log-detail-drawer')).not.toBeInTheDocument();
 	});
 });

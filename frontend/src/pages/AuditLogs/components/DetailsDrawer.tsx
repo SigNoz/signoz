@@ -42,7 +42,7 @@ export const DetailsDrawer = ({
 	activeLog: AuditLog | null;
 	handleSetActiveLog: (log: AuditLog) => void;
 	handleCloseLogDetail: () => void;
-	onScrollToLog: (logId: string) => void;
+	onScrollToLog?: (logId: string) => void;
 }): JSX.Element => {
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
 	const isBodyJsonEnabled = useIsBodyJsonEnabled();

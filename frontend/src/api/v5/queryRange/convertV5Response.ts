@@ -293,6 +293,31 @@ function liftAttributes(value: unknown): unknown {
 		: value;
 }
 
+export function convertRawRowData(
+	rowData: Record<string, unknown>,
+	timestamp: string | undefined,
+): Record<string, unknown> {
+	const data: Record<string, unknown> = {
+		// Map raw data to ILog structure - spread row.data first to include all properties
+		...rowData,
+		date: timestamp,
+	};
+
+	if ('body' in rowData) {
+		data.body = extractOnlyMessageBody(rowData.body);
+	}
+
+	// Audit rows nest resource and scope keys under `attributes`; lift them one level so FlatLogData flattens them.
+	if ('resource' in rowData) {
+		data.resource = liftAttributes(rowData.resource);
+	}
+	if ('scope' in rowData) {
+		data.scope = liftAttributes(rowData.scope);
+	}
+
+	return data;
+}
+
 /**
  * Converts V5 RawData to legacy format
  */
@@ -305,30 +330,10 @@ function convertRawData(
 		queryName: rawData.queryName,
 		legend: legendMap[rawData.queryName] || rawData.queryName,
 		series: null,
-		list: rawData.rows?.map((row) => {
-			const data = {
-				// Map raw data to ILog structure - spread row.data first to include all properties
-				...row.data,
-				date: row.timestamp,
-			} as any;
-
-			if ('body' in row.data) {
-				data.body = extractOnlyMessageBody(row.data.body);
-			}
-
-			// Audit rows nest resource and scope keys under `attributes`; lift them one level so FlatLogData flattens them.
-			if ('resource' in row.data) {
-				data.resource = liftAttributes(row.data.resource);
-			}
-			if ('scope' in row.data) {
-				data.scope = liftAttributes(row.data.scope);
-			}
-
-			return {
-				timestamp: row.timestamp,
-				data,
-			};
-		}),
+		list: rawData.rows?.map((row) => ({
+			timestamp: row.timestamp,
+			data: convertRawRowData(row.data, row.timestamp) as any,
+		})),
 		nextCursor: rawData.nextCursor,
 	};
 }
