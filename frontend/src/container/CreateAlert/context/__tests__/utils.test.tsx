@@ -647,7 +647,29 @@ describe('CreateAlert Context Utils', () => {
 			expect(result).toStrictEqual({
 				...INITIAL_NOTIFICATION_SETTINGS_STATE,
 				description,
+				notificationBody: undefined,
 			});
+		});
+
+		it.each([
+			[
+				'drops a saved body that leaves the message out',
+				'Default body',
+				undefined,
+			],
+			[
+				'keeps a saved body that includes the message',
+				'Down: $annotations.description',
+				'Down: $annotations.description',
+			],
+		])('SET_DESCRIPTION %s', (_, notificationBody, expected) => {
+			const result = notificationSettingsReducer(
+				{ ...INITIAL_NOTIFICATION_SETTINGS_STATE, notificationBody },
+				{ type: 'SET_DESCRIPTION', payload: 'Checkout is down' },
+			);
+
+			expect(result).toMatchObject({ description: 'Checkout is down' });
+			expect(result.notificationBody).toBe(expected);
 		});
 
 		it('should set routing policies', () => {

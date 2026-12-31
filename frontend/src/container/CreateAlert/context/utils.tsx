@@ -245,6 +245,13 @@ export const evaluationWindowReducer = (
 	}
 };
 
+/**
+ * The message reaches channels only through a body that names it, so typing one
+ * drops any other body and the fallback is sent.
+ */
+const bodyWithMessage = (body?: string): string | undefined =>
+	body && /\$annotations\.(description|summary)\b/.test(body) ? body : undefined;
+
 export const notificationSettingsReducer = (
 	state: NotificationSettingsState,
 	action: NotificationSettingsAction,
@@ -255,7 +262,11 @@ export const notificationSettingsReducer = (
 		case 'SET_RE_NOTIFICATION':
 			return { ...state, reNotification: action.payload };
 		case 'SET_DESCRIPTION':
-			return { ...state, description: action.payload };
+			return {
+				...state,
+				description: action.payload,
+				notificationBody: bodyWithMessage(state.notificationBody),
+			};
 		case 'SET_ROUTING_POLICIES':
 			return { ...state, routingPolicies: action.payload };
 		case 'RESET':
