@@ -94,12 +94,13 @@ def test_google_authn_hd_mismatch(
 
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     response = requests.get(
-        signoz.self.host_configs["8080"].get("/api/v2/users"),
+        signoz.self.host_configs["8080"].get("/api/v3/users"),
+        params={"query": f"email = '{email}'"},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=5,
     )
     assert response.status_code == HTTPStatus.OK
-    assert not any(user["email"] == email for user in response.json()["data"])
+    assert response.json()["data"]["total"] == 0
 
 
 def test_google_authn_unverified_email(

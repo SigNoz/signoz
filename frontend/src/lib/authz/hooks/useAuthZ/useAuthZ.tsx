@@ -4,13 +4,13 @@ import { isAxiosError } from 'axios';
 import { authzCheck } from 'api/generated/services/authz';
 import type {
 	CoretypesObjectDTO,
-	AuthtypesTransactionDTO,
+	AuthtypesPostableTransactionsDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { IS_DEV, MODE } from 'lib/env';
 
 import {
 	AUTHZ_CACHE_TIME,
-	AUTHZ_MAX_CHECKS_PER_REQUEST,
+	AUTHZ_MAX_TRANSACTIONS_PER_REQUEST,
 	SINGLE_FLIGHT_WAIT_TIME_MS,
 } from './constants';
 import type {
@@ -111,8 +111,12 @@ async function fetchManyPermissions(
 	permissions: BrandedPermission[],
 ): Promise<AuthZCheckResponse> {
 	const chunks: BrandedPermission[][] = [];
-	for (let i = 0; i < permissions.length; i += AUTHZ_MAX_CHECKS_PER_REQUEST) {
-		chunks.push(permissions.slice(i, i + AUTHZ_MAX_CHECKS_PER_REQUEST));
+	for (
+		let i = 0;
+		i < permissions.length;
+		i += AUTHZ_MAX_TRANSACTIONS_PER_REQUEST
+	) {
+		chunks.push(permissions.slice(i, i + AUTHZ_MAX_TRANSACTIONS_PER_REQUEST));
 	}
 
 	const responses = await Promise.all(chunks.map(fetchPermissionChunk));
@@ -122,17 +126,19 @@ async function fetchManyPermissions(
 async function fetchPermissionChunk(
 	permissions: BrandedPermission[],
 ): Promise<AuthZCheckResponse> {
-	const payload: AuthtypesTransactionDTO[] = permissions.map((permission) => {
-		const dto = permissionToTransactionDto(permission);
-		const object: CoretypesObjectDTO = {
-			resource: {
-				kind: dto.object.resource.kind,
-				type: dto.object.resource.type,
-			},
-			selector: dto.object.selector,
-		};
-		return { relation: dto.relation, object };
-	});
+	const payload: AuthtypesPostableTransactionsDTO = permissions.map(
+		(permission) => {
+			const dto = permissionToTransactionDto(permission);
+			const object: CoretypesObjectDTO = {
+				resource: {
+					kind: dto.object.resource.kind,
+					type: dto.object.resource.type,
+				},
+				selector: dto.object.selector,
+			};
+			return { relation: dto.relation, object };
+		},
+	);
 
 	const { data } = await authzCheck(payload);
 

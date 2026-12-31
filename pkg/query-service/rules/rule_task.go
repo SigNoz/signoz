@@ -3,7 +3,6 @@ package rules
 import (
 	"context"
 	"log/slog"
-	"runtime/debug"
 	"sort"
 	"sync"
 	"sync/atomic"
@@ -315,10 +314,7 @@ func (g *RuleTask) CopyState(fromTask Task) error {
 func (g *RuleTask) Eval(ctx context.Context, ts time.Time) {
 	defer func() {
 		if r := recover(); r != nil {
-			g.logger.ErrorContext(
-				ctx, "panic during rule evaluation", slog.Any("panic", r),
-				slog.String("stack", string(debug.Stack())),
-			)
+			g.logger.ErrorContext(ctx, "panic during rule evaluation", errors.Attr(newPanicError(r)))
 		}
 	}()
 
