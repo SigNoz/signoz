@@ -126,7 +126,9 @@ function buildTable(flat: FlatSeries[], yAxisUnit?: string): SerializedTable {
 				toIso(timestamp),
 				series.queryName,
 				series.name,
-				...labelKeys.map((key) => series.labels[key] ?? ''),
+				...labelKeys.map((key) =>
+					Object.hasOwn(series.labels, key) ? series.labels[key] : '',
+				),
 				value,
 			]);
 		});
