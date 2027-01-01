@@ -1,4 +1,5 @@
 export enum QueryParams {
+	compositeQuery = 'compositeQuery',
 	interval = 'interval',
 	startTime = 'startTime',
 	endTime = 'endTime',
