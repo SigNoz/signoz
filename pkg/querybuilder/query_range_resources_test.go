@@ -2,6 +2,7 @@ package querybuilder
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/SigNoz/signoz/pkg/types/coretypes"
@@ -244,6 +245,48 @@ func TestQueryRangeResourcesErrors(t *testing.T) {
 	for _, body := range bodies {
 		_, err := QueryRangeResources(coretypes.ExtractorContext{RequestBody: []byte(body)})
 		assert.Error(t, err, "body %s", body)
+	}
+}
+
+func TestQueryRangeResources_UnquotedTextWithKeywords(t *testing.T) {
+	testCases := []struct {
+		name             string
+		signal           string
+		filterExpression string
+		wantHint         bool
+	}{
+		{
+			name:             "Logs_KeywordInText_SuggestsQuotes",
+			signal:           "logs",
+			filterExpression: "retry between attempts",
+			wantHint:         true,
+		},
+		{
+			name:             "Traces_KeywordInText_NoSuggestion",
+			signal:           "traces",
+			filterExpression: "retry between attempts",
+		},
+		{
+			name:             "Logs_EmptyVariable_NoSuggestion",
+			signal:           "logs",
+			filterExpression: "region IN $regions",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			body := `{"variables":{"regions":{"value":[]}},` + strings.TrimPrefix(builderQueryBody(testCase.signal, testCase.filterExpression), "{")
+
+			_, err := QueryRangeResources(coretypes.ExtractorContext{RequestBody: []byte(body)})
+
+			require.Error(t, err)
+			hint := `To search for this text, put it in quotes: "` + testCase.filterExpression + `"`
+			if testCase.wantHint {
+				assert.Contains(t, additionalMessages(err), hint)
+			} else {
+				assert.NotContains(t, additionalMessages(err), hint)
+			}
+		})
 	}
 }
 

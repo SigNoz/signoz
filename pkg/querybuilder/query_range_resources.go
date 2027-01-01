@@ -150,6 +150,10 @@ func builderQueryResourceRefs(queryType string, resource coretypes.Resource, spe
 func builderResources(queryType string, resource coretypes.Resource, expression string, variables map[string]qbtypes.VariableItem) ([]coretypes.ResourceWithID, error) {
 	ids, err := builderQuerySelectors(queryType, expression, variables)
 	if err != nil {
+		// traces have no full text column
+		if resource != coretypes.ResourceTelemetryResourceTraces {
+			err = withQuoteTextHint(err, expression)
+		}
 		return nil, err
 	}
 
