@@ -124,6 +124,12 @@ const NAME_KEY: Partial<Record<InfraMonitoringEntity, string>> = {
 	[InfraMonitoringEntity.PODS]: INFRA_MONITORING_ATTR_KEYS.K8S_POD_NAME,
 };
 
+export function getEntityIdAttributeKey(
+	category: InfraMonitoringEntity,
+): string {
+	return PRIMARY_KEY[category];
+}
+
 export function getEntityNameAttributeKey(
 	category: InfraMonitoringEntity,
 ): string {

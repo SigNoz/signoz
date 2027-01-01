@@ -41,6 +41,7 @@ import K8sHeader from './K8sHeader';
 import { K8sPaginationWarning } from './K8sPaginationWarning';
 import K8sTableToolbar from './K8sTableToolbar';
 import { resetDrawerHistory } from './useDrawerHistoryStore';
+import { useInfraListAssistantContext } from './assistantContext/useInfraListAssistantContext';
 import { K8sBaseFilters } from './types';
 import { getGroupedByMeta } from './utils';
 import { K8sInstrumentationChecksCallout } from './components/K8sInstrumentationChecksCallout/K8sInstrumentationChecksCallout';
@@ -158,6 +159,19 @@ export function K8sBaseList<
 			calculatedPageSize,
 		},
 	);
+
+	useInfraListAssistantContext({
+		entity,
+		filterExpression: expression,
+		statusFilter,
+		podStatusFilter,
+		nodeReadinessFilter,
+		containerStatusFilter,
+		groupBy,
+		orderBy,
+		page: currentPage,
+		pageSize: currentPageSize,
+	});
 
 	const selectedTime = useGlobalTimeStore((s) => s.selectedTime);
 	const refreshInterval = useGlobalTimeStore((s) => s.refreshInterval);

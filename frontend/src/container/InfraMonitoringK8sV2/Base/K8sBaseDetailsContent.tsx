@@ -45,6 +45,8 @@ import {
 	useInfraMonitoringView,
 } from '../hooks';
 
+import { ENTITY_TAB_DATA_VIEWS } from './assistantContext/constants';
+import { useInfraEntityAssistantPath } from './assistantContext/useInfraEntityAssistantPath';
 import { EntityCountsSection } from './components/EntityCountsSection/EntityCountsSection';
 import { EntityMetadataItem } from './components/EntityMetadataItem/EntityMetadataItem';
 import { K8sBaseDetailsContentProps } from './types';
@@ -137,6 +139,19 @@ export default function K8sBaseDetailsContent<T>({
 	const effectiveView = hideDetailViewTabs
 		? VIEW_TYPES.METRICS
 		: (selectedView ?? defaultView);
+
+	useInfraEntityAssistantPath({
+		category,
+		attributes: entityAttributes,
+		view: effectiveView,
+		dataView: ENTITY_TAB_DATA_VIEWS.get(effectiveView),
+		initialExpression:
+			effectiveView === VIEW_TYPES.EVENTS
+				? eventsInitialExpression
+				: logsAndTracesInitialExpression,
+		// EntityOverview adds its own, since it holds the related list picked there
+		isActive: effectiveView !== VIEW_TYPES.OVERVIEW,
+	});
 
 	// Wait until the view is a valid tab so we don't log a pending value before
 	// the validation effect above corrects an out-of-scope query param

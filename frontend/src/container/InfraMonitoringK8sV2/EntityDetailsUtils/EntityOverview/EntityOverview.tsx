@@ -24,6 +24,8 @@ import { DataSource } from 'types/common/queryBuilder';
 import { openInNewTab } from 'utils/navigation';
 import { validateQuery } from 'utils/queryValidationUtils';
 
+import { toListDataView } from '../../Base/assistantContext/toListDataView';
+import { useInfraEntityAssistantPath } from '../../Base/assistantContext/useInfraEntityAssistantPath';
 import { getEntityConfig } from '../../Base/entity.registry';
 import { logInfraExplorerNavigatedEvent } from '../../Base/events';
 import {
@@ -300,6 +302,20 @@ export default function EntityOverview(
 	const lockedExpression = lockedClauses
 		.map(formatRelatedFilterClause)
 		.join(' AND ');
+
+	useInfraEntityAssistantPath({
+		category,
+		attributes,
+		view: VIEW_TYPES.OVERVIEW,
+		dataView: targetCategory
+			? {
+					...toListDataView(targetCategory),
+					expressionKey: INFRA_MONITORING_K8S_PARAMS_KEYS.OVERVIEW_EXPRESSION,
+				}
+			: undefined,
+		initialExpression: lockedExpression,
+		isActive: true,
+	});
 
 	if (!targetCategory) {
 		return (
