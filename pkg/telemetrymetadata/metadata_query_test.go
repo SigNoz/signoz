@@ -204,3 +204,30 @@ func TestMergeFieldValues(t *testing.T) {
 		})
 	}
 }
+
+func TestGetKeysMultiMeterLimit(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		rows     [][]any
+		complete bool
+	}{
+		{"exactly at limit", [][]any{{"test_region"}}, true},
+		{"more than limit", [][]any{{"test_region"}, {"test_zone"}}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := telemetrystoretest.New(telemetrystore.Config{}, &regexMatcher{})
+			metadata := NewTelemetryMetaStore(instrumentationtest.New().ToProviderSettings(), store, flaggertest.New(t))
+			store.Mock().ExpectQuery("SELECT DISTINCT arrayJoin").
+				WithArgs("%test_%", "\\_\\_%", 2).
+				WillReturnRows(cmock.NewRows([]cmock.ColumnType{{Name: "attr_name", Type: "String"}}, tc.rows))
+
+			keys, complete, err := metadata.GetKeysMulti(t.Context(), valuer.GenerateUUID(), []*telemetrytypes.FieldKeySelector{
+				{Signal: telemetrytypes.SignalMetrics, Source: telemetrytypes.SourceMeter, Name: "test_", Limit: 1},
+			})
+			require.NoError(t, err)
+			assert.Equal(t, tc.complete, complete)
+			assert.Contains(t, keys, "test_region")
+			assert.NotContains(t, keys, "test_zone")
+		})
+	}
+}
