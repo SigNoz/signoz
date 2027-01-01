@@ -94,21 +94,26 @@ func NewWaterfallTraceFromSpans(nodes []*WaterfallSpan) *WaterfallTrace {
 				traceRoots = append(traceRoots, missingSpan)
 				hasMissingSpans = true
 			}
-		} else if getSpanIndex(traceRoots, spanNode.SpanID) == -1 {
+		} else if !spanNode.synthetic {
 			traceRoots = append(traceRoots, spanNode)
 		}
 	}
 
 	for _, root := range traceRoots {
 		root.SortChildren()
+		// Synthetic roots are inserted during map iteration. Borrow timing
+		// from the first sorted child so the root stays on the same page.
+		if root.synthetic && len(root.Children) > 0 {
+			first := root.Children[0]
+			root.StartTime = first.StartTime
+			root.TimeUnix = uint64(first.StartTime.UnixMilli())
+			root.DurationNano = first.DurationNano
+		}
 		root.GetSubtreeNodeCount()
 	}
 
 	sort.Slice(traceRoots, func(i, j int) bool {
-		if traceRoots[i].StartTime.Equal(traceRoots[j].StartTime) {
-			return traceRoots[i].Name < traceRoots[j].Name
-		}
-		return traceRoots[i].StartTime.Before(traceRoots[j].StartTime)
+		return waterfallSpanLess(traceRoots[i], traceRoots[j])
 	})
 
 	return NewWaterfallTrace(
@@ -251,19 +256,10 @@ func NewGettableWaterfallTrace(
 
 // windowAroundIndex returns start/end indices for a window of spanLimitPerRequest spans.
 func windowAroundIndex(selectedIndex, total int, spanLimitPerRequest float64) (start, end int) {
-	selectedIndex = max(selectedIndex, 0)
-
-	start = selectedIndex - int(spanLimitPerRequest*0.4)
-	end = selectedIndex + int(spanLimitPerRequest*0.6)
-
-	if start < 0 {
-		end = end - start
-		start = 0
-	}
-	if end > total {
-		start = start - (end - total)
-		end = total
-	}
-	start = max(start, 0)
-	return
+	// Round only the leading portion. Rounding both sides separately
+	// loses a span when the page size is not a multiple of five.
+	size := int(min(float64(total), max(1.0, spanLimitPerRequest)))
+	before := int(float64(size) * 0.4)
+	start = min(max(selectedIndex-before, 0), total-size)
+	return start, start + size
 }
