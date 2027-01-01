@@ -135,6 +135,12 @@ export async function runChunkedExport({
 			? await stitchCsvParts(orderedParts)
 			: await stitchJsonlParts(orderedParts);
 
+	// The abort listener above only covers the fetch phase; a cancel that
+	// lands while stitching must still stop the save.
+	if (signal.aborted) {
+		throw new DOMException('Aborted', 'AbortError');
+	}
+
 	downloadFile(
 		stitched,
 		getTimestampedFileName(fileNameBase, format),
