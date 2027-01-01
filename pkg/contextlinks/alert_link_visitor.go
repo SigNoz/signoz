@@ -3,6 +3,7 @@ package contextlinks
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	parser "github.com/SigNoz/signoz/pkg/parser/filterquery/grammar"
@@ -450,8 +451,16 @@ func (r *WhereClauseRewriter) isKeyInWhereClause(key string) bool {
 // escapeValueIfNeeded adds single quotes to string values and escapes single quotes within them
 // Numeric and boolean values are returned as-is.
 func escapeValueIfNeeded(value string) string {
-	// Check if it's a number
-	if _, err := fmt.Sscanf(value, "%f", new(float64)); err == nil {
+	// Check if the whole value is a number. fmt.Sscanf with %f only needs a
+	// numeric prefix, so values like "10.0.0.1" or "1.2.3" were left unquoted
+	// and produced filter expressions the grammar rejects. ParseFloat
+	// requires the entire string to be numeric; the extra guards reject the
+	// non-decimal forms it also accepts (NaN, Inf, hex floats, underscores),
+	// which the filter grammar does not read as numbers either.
+	if _, err := strconv.ParseFloat(value, 64); err == nil &&
+		!strings.ContainsAny(value, "_xX") &&
+		!strings.EqualFold(value, "nan") &&
+		!strings.EqualFold(strings.TrimLeft(value, "+-"), "inf") {
 		return value
 	}
 
