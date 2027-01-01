@@ -3,11 +3,12 @@ import { useDrag, useDrop } from 'react-dnd';
 
 import { dragHandler, dropHandler } from './utils';
 
-const type = 'DraggableTableRow';
+const DEFAULT_DRAG_TYPE = 'DraggableTableRow';
 
 function DraggableTableRow({
 	index,
 	moveRow,
+	dragType = DEFAULT_DRAG_TYPE,
 	className,
 	style,
 	...restProps
@@ -16,7 +17,7 @@ function DraggableTableRow({
 
 	const handleDrop = useCallback(
 		(item: { index: number }) => {
-			if (moveRow) {
+			if (moveRow && index !== undefined) {
 				moveRow(item.index, index);
 			}
 		},
@@ -24,14 +25,15 @@ function DraggableTableRow({
 	);
 
 	const [, drop] = useDrop({
-		accept: type,
+		accept: dragType,
 		collect: dropHandler,
 		drop: handleDrop,
 	});
 
 	const [, drag] = useDrag({
-		type,
+		type: dragType,
 		item: { index },
+		canDrag: Boolean(moveRow),
 		collect: dragHandler,
 	});
 	drop(drag(ref));
@@ -42,8 +44,10 @@ function DraggableTableRow({
 }
 
 interface DraggableTableRowProps extends React.HTMLAttributes<HTMLTableRowElement> {
-	index: number;
-	moveRow: (dragIndex: number, hoverIndex: number) => void;
+	/** antd passes none of these to the expanded and placeholder rows. */
+	index?: number;
+	moveRow?: (dragIndex: number, hoverIndex: number) => void;
+	dragType?: string;
 }
 
 export default DraggableTableRow;

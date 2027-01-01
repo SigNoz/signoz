@@ -84,6 +84,8 @@ export const LastActionColumn = styled.div`
 	justify-content: center;
 	gap: 1.25rem;
 	align-items: center;
+	/* Holds the Switch's position: fixed input, which would stretch the row's drag image. */
+	contain: layout;
 `;
 
 export const ModalButtonWrapper = styled.div`
