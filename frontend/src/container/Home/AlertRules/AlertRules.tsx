@@ -145,7 +145,7 @@ function AlertRules({
 						</div>
 
 						<div className="alert-rule-item-description home-data-item-tag">
-							{rule.thresholds.map((threshold) => (
+							{(rule.thresholds ?? []).map((threshold) => (
 								<Badge
 									key={threshold}
 									textTransform="none"
