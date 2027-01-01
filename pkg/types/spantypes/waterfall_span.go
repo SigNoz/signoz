@@ -185,19 +185,18 @@ func (span *WaterfallSpan) FieldValue(field telemetrytypes.TelemetryFieldKey) (s
 	return "", false
 }
 
-// getPreOrderedSpans sets Level and HasChildren on the tree's own nodes, which is safe because every
-// request builds its own tree.
-func (span *WaterfallSpan) getPreOrderedSpans(uncollapsedSpanIDs map[string]struct{}, selectAll bool, level uint64) []*WaterfallSpan {
+// appendPreOrder shares one result slice across subtrees. Each request owns
+// its tree, so it can set Level and HasChildren directly on the nodes.
+func (span *WaterfallSpan) appendPreOrder(dst []*WaterfallSpan, expanded map[string]struct{}, selectAll bool, level uint64) []*WaterfallSpan {
 	span.Level = level
 	span.HasChildren = len(span.Children) > 0
-	result := []*WaterfallSpan{span}
-	_, isUncollapsed := uncollapsedSpanIDs[span.SpanID]
-	if selectAll || isUncollapsed {
+	dst = append(dst, span)
+	if _, open := expanded[span.SpanID]; selectAll || open {
 		for _, child := range span.Children {
-			result = append(result, child.getPreOrderedSpans(uncollapsedSpanIDs, selectAll, level+1)...)
+			dst = child.appendPreOrder(dst, expanded, selectAll, level+1)
 		}
 	}
-	return result
+	return dst
 }
 
 // autoExpandDescendants marks spans within depth levels below span as uncollapsed.
@@ -211,20 +210,19 @@ func (span *WaterfallSpan) autoExpandDescendants(remainingDepth int, uncollapsed
 	}
 }
 
-func (span *WaterfallSpan) getPathToSelectedSpanID(selectedSpanID string) ([]string, bool) {
-	path := []string{span.SpanID}
+// expandAncestors marks only the path back from the selected span, leaving
+// the selected span's own expansion state to the caller.
+func (span *WaterfallSpan) expandAncestors(selectedSpanID string, expanded map[string]struct{}) bool {
 	if span.SpanID == selectedSpanID {
-		return path, true
+		return true
 	}
-
 	for _, child := range span.Children {
-		childPath, found := child.getPathToSelectedSpanID(selectedSpanID)
-		if found {
-			path = append(path, childPath...)
-			return path, true
+		if child.expandAncestors(selectedSpanID, expanded) {
+			expanded[span.SpanID] = struct{}{}
+			return true
 		}
 	}
-	return nil, false
+	return false
 }
 
 // getSpanIndex returns the index of matched span and -1 for no match.
