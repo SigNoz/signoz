@@ -1,6 +1,8 @@
 package spantypes
 
 import (
+	"cmp"
+	"slices"
 	"sort"
 	"time"
 
@@ -150,63 +152,86 @@ func (t *FlamegraphTrace) buildSpanTree() {
 	})
 }
 
-func (t *FlamegraphTrace) sampleLevel(spans []*FlamegraphSpan, selectedSpanID string, isSelectedLevel bool, topLatencyCount, bucketCount int) []*FlamegraphSpan {
-	sorted := make([]*FlamegraphSpan, len(spans))
-	copy(sorted, spans)
-	sort.Slice(sorted, func(i, j int) bool {
-		return sorted[i].DurationNano > sorted[j].DurationNano
-	})
-
-	sampled := make(map[string]*FlamegraphSpan, topLatencyCount+1)
-
-	topK := min(topLatencyCount, len(sorted))
-	for _, span := range sorted[:topK] {
-		sampled[span.SpanID] = span
+// Break ties consistently regardless of the order in which the tree was built.
+func compareLatency(a, b *FlamegraphSpan) int {
+	if c := cmp.Compare(b.DurationNano, a.DurationNano); c != 0 {
+		return c
 	}
-
-	// include the selected span.
-	if isSelectedLevel {
-		for _, span := range sorted {
-			if span.SpanID == selectedSpanID {
-				sampled[span.SpanID] = span
-				break
-			}
-		}
-	}
-
-	for _, span := range t.bucketSampleSpans(sorted, bucketCount, sampled) {
-		sampled[span.SpanID] = span
-	}
-
-	result := make([]*FlamegraphSpan, 0, len(sampled))
-	for _, span := range sampled {
-		result = append(result, span)
-	}
-	return result
+	return compareSpanTime(a, b)
 }
 
-func (t *FlamegraphTrace) bucketSampleSpans(sorted []*FlamegraphSpan, bucketCount int, exclude map[string]*FlamegraphSpan) []*FlamegraphSpan {
-	bucketSize := (t.endTime - t.startTime) / uint64(bucketCount)
-	if bucketSize == 0 {
-		bucketSize = 1
+func compareSpanTime(a, b *FlamegraphSpan) int {
+	if c := cmp.Compare(a.Timestamp, b.Timestamp); c != 0 {
+		return c
 	}
-	buckets := make([][]*FlamegraphSpan, bucketCount)
-	for _, span := range sorted {
-		if _, ok := exclude[span.SpanID]; ok {
+	return cmp.Compare(a.SpanID, b.SpanID)
+}
+
+// Keep the best k spans seen so far, batching up to k more candidates
+// before sorting again. This bounds scratch space even on very wide levels.
+func topLatencySpans(spans []*FlamegraphSpan, k int) []*FlamegraphSpan {
+	if k == 0 {
+		return nil
+	}
+	best := make([]*FlamegraphSpan, k, min(len(spans), 2*k))
+	copy(best, spans[:k])
+	slices.SortFunc(best, compareLatency)
+	for _, s := range spans[k:] {
+		if compareLatency(s, best[k-1]) >= 0 {
+			continue
+		}
+		best = append(best, s)
+		if len(best) == cap(best) {
+			slices.SortFunc(best, compareLatency)
+			best = best[:k]
+		}
+	}
+	if len(best) > k {
+		slices.SortFunc(best, compareLatency)
+	}
+	return best[:k]
+}
+
+func (t *FlamegraphTrace) sampleLevel(spans []*FlamegraphSpan, selectedSpanID string, isSelectedLevel bool, topLatencyCount, bucketCount int) []*FlamegraphSpan {
+	k := min(topLatencyCount, len(spans))
+	if k == len(spans) {
+		result := slices.Clone(spans)
+		slices.SortFunc(result, compareSpanTime)
+		return result
+	}
+	top := topLatencySpans(spans, k)
+	bucketSize := max(uint64(1), (t.endTime-t.startTime)/uint64(bucketCount))
+	buckets := make([][2]*FlamegraphSpan, bucketCount)
+	result := make([]*FlamegraphSpan, 0, min(len(spans), k+1+2*bucketCount))
+	result = append(result, top...)
+	for _, span := range spans {
+		// Span IDs are unique in the tree, so the cutoff identifies all top k.
+		if k > 0 && compareLatency(span, top[k-1]) <= 0 {
+			continue
+		}
+		if isSelectedLevel && span.SpanID == selectedSpanID {
+			result = append(result, span)
 			continue
 		}
 		if span.Timestamp < t.startTime || span.Timestamp > t.endTime {
 			continue
 		}
 		idx := min(int((span.Timestamp-t.startTime)/bucketSize), bucketCount-1)
-		if len(buckets[idx]) < 2 {
-			buckets[idx] = append(buckets[idx], span)
+		pair := &buckets[idx]
+		if pair[0] == nil || compareLatency(span, pair[0]) < 0 {
+			pair[1], pair[0] = pair[0], span
+		} else if pair[1] == nil || compareLatency(span, pair[1]) < 0 {
+			pair[1] = span
 		}
 	}
-	var result []*FlamegraphSpan
-	for _, bucket := range buckets {
-		result = append(result, bucket...)
+	for _, pair := range buckets {
+		for _, s := range pair {
+			if s != nil {
+				result = append(result, s)
+			}
+		}
 	}
+	slices.SortFunc(result, compareSpanTime)
 	return result
 }
 
