@@ -1,15 +1,31 @@
 package logpipelinetypes
 
 import (
+	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
+	signozstanzahelper "github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor/stanza/operator/helper"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
+// maxJSONFlatteningDepth is always sent: the collector reads a missing depth as 0.
+const maxJSONFlatteningDepth = 1
+
 var jsonMappingKeys = []string{"host", "service", "environment", "severity", "trace_id", "span_id", "trace_flags", "message"}
+
+var (
+	jsonMappingOrder   = []string{"host", "service", "trace_id", "span_id", "trace_flags", "severity", "environment", "message"}
+	jsonMappingTargets = map[string]string{
+		"host":        `resource["host.name"]`,
+		"service":     `resource["service.name"]`,
+		"environment": `resource["deployment.environment.name"]`,
+		"message":     "body",
+	}
+)
 
 type JSONSpec struct {
 	ParseFrom        telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to parse; with an empty name, the whole context."`
@@ -18,6 +34,16 @@ type JSONSpec struct {
 	EnablePaths      bool                             `json:"enablePaths" required:"true" description:"With flattening, names each key by its full path."`
 	PathPrefix       string                           `json:"pathPrefix" required:"true" description:"With flattening and paths, a prefix for every key. Empty for none."`
 	Mapping          JSONMapping                      `json:"mapping" required:"true" description:"Well-known fields (host, service, environment, severity, trace_id, span_id, trace_flags, message) and the JSON keys they are read from, in priority order."`
+}
+
+type JSONStanza struct {
+	StanzaBase         `yaml:",inline"`
+	ParseTo            string `yaml:"parse_to,omitempty"`
+	ParseFrom          string `yaml:"parse_from,omitempty"`
+	EnableFlattening   bool   `yaml:"enable_flattening,omitempty"`
+	MaxFlatteningDepth int    `yaml:"max_flattening_depth,omitempty"`
+	EnablePaths        bool   `yaml:"enable_paths,omitempty"`
+	PathPrefix         string `yaml:"path_prefix,omitempty"`
 }
 
 // JSONMapping maps a well-known field to the JSON keys it is read from, in priority order.
@@ -50,6 +76,57 @@ func (mapping JSONMapping) Validate() error {
 	}
 
 	return nil
+}
+
+func (spec JSONSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
+	parseTo := spec.ParseTo.ToStanzaField()
+	parser := &JSONStanza{
+		StanzaBase:       StanzaBase{Type: "json_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
+		ParseFrom:        spec.ParseFrom.ToStanzaField(),
+		ParseTo:          parseTo,
+		EnableFlattening: spec.EnableFlattening,
+		EnablePaths:      spec.EnablePaths,
+		PathPrefix:       spec.PathPrefix,
+	}
+	if spec.EnableFlattening {
+		parser.MaxFlatteningDepth = maxJSONFlatteningDepth
+	}
+
+	operators := []StanzaOperator{parser}
+	// The keys of a mapping go in reverse so the first key present is applied last and wins.
+	for _, mappingKey := range jsonMappingOrder {
+		keys := spec.Mapping[mappingKey]
+		for idx := len(keys) - 1; idx >= 0; idx-- {
+			from := parseTo + "[" + strconv.Quote(keys[idx]) + "]"
+			base := StanzaBase{ID: fmt.Sprintf("%s-%s-%d", id, mappingKey, idx), OnError: signozstanzahelper.SendOnErrorQuiet}
+
+			var mapped StanzaOperator
+			switch mappingKey {
+			case "trace_id", "span_id", "trace_flags":
+				base.Type = "trace_parser"
+				parser := &TraceStanza{StanzaBase: base}
+				switch mappingKey {
+				case "trace_id":
+					parser.TraceID = &StanzaParseFrom{ParseFrom: from}
+				case "span_id":
+					parser.SpanID = &StanzaParseFrom{ParseFrom: from}
+				default:
+					parser.TraceFlags = &StanzaParseFrom{ParseFrom: from}
+				}
+				mapped = parser
+			case "severity":
+				base.Type = "severity_parser"
+				mapped = &SeverityStanza{StanzaBase: base, ParseFrom: from, Mapping: DefaultSeverityMapping}
+			default:
+				base.Type = "move"
+				mapped = &MoveStanza{StanzaBase: base, From: from, To: jsonMappingTargets[mappingKey]}
+			}
+
+			operators = append(operators, mapped)
+		}
+	}
+
+	return operators, nil
 }
 
 type operatorJSON struct {

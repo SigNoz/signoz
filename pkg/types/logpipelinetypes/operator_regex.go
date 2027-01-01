@@ -4,15 +4,24 @@ import (
 	"regexp"
 	"slices"
 
+	"github.com/swaggest/jsonschema-go"
+
+	signozstanzahelper "github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor/stanza/operator/helper"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
-	"github.com/swaggest/jsonschema-go"
 )
 
 type RegexSpec struct {
 	Regex     Regex                            `json:"regex" required:"true" description:"The regular expression, in Go syntax. Each named capture group becomes a field."`
 	ParseFrom telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to parse; with an empty name, the whole context."`
 	ParseTo   telemetrytypes.TelemetryFieldKey `json:"parseTo" required:"true" description:"The field the captures are written under; with an empty name, the whole context."`
+}
+
+type RegexStanza struct {
+	StanzaBase `yaml:",inline"`
+	ParseTo    string `yaml:"parse_to,omitempty"`
+	Regex      string `yaml:"regex,omitempty"`
+	ParseFrom  string `yaml:"parse_from,omitempty"`
 }
 
 type Regex string
@@ -47,6 +56,15 @@ func (regex Regex) Validate() error {
 func (Regex) PrepareJSONSchema(schema *jsonschema.Schema) error {
 	schema.WithFormat("regex")
 	return nil
+}
+
+func (spec RegexSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
+	return []StanzaOperator{&RegexStanza{
+		StanzaBase: StanzaBase{Type: "regex_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
+		Regex:      string(spec.Regex),
+		ParseFrom:  spec.ParseFrom.ToStanzaField(),
+		ParseTo:    spec.ParseTo.ToStanzaField(),
+	}}, nil
 }
 
 type operatorRegex struct {

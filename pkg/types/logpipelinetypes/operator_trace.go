@@ -11,6 +11,13 @@ type TraceSpec struct {
 	TraceFlags *TraceField `json:"traceFlags" required:"true" nullable:"true" description:"Where the trace flags are read from, or null to skip."`
 }
 
+type TraceStanza struct {
+	StanzaBase `yaml:",inline"`
+	TraceID    *StanzaParseFrom `yaml:"trace_id,omitempty"`
+	SpanID     *StanzaParseFrom `yaml:"span_id,omitempty"`
+	TraceFlags *StanzaParseFrom `yaml:"trace_flags,omitempty"`
+}
+
 type TraceField struct {
 	ParseFrom telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to read."`
 }
@@ -19,21 +26,42 @@ func (spec TraceSpec) Validate() error {
 	if spec.TraceID == nil && spec.SpanID == nil && spec.TraceFlags == nil {
 		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "traceId: at least one of traceId, spanId and traceFlags must be set")
 	}
+
 	if spec.TraceID != nil {
 		if err := validateField("traceId.parseFrom", spec.TraceID.ParseFrom); err != nil {
 			return err
 		}
 	}
+
 	if spec.SpanID != nil {
 		if err := validateField("spanId.parseFrom", spec.SpanID.ParseFrom); err != nil {
 			return err
 		}
 	}
+
 	if spec.TraceFlags != nil {
 		return validateField("traceFlags.parseFrom", spec.TraceFlags.ParseFrom)
 	}
 
 	return nil
+}
+
+func (spec TraceSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
+	operator := &TraceStanza{StanzaBase: StanzaBase{Type: "trace_parser", ID: id}}
+
+	if spec.TraceID != nil {
+		operator.TraceID = &StanzaParseFrom{ParseFrom: spec.TraceID.ParseFrom.ToStanzaField()}
+	}
+
+	if spec.SpanID != nil {
+		operator.SpanID = &StanzaParseFrom{ParseFrom: spec.SpanID.ParseFrom.ToStanzaField()}
+	}
+
+	if spec.TraceFlags != nil {
+		operator.TraceFlags = &StanzaParseFrom{ParseFrom: spec.TraceFlags.ParseFrom.ToStanzaField()}
+	}
+
+	return []StanzaOperator{operator}, nil
 }
 
 type operatorTrace struct {

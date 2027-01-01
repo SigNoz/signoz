@@ -32,6 +32,7 @@ func TestGrokSpec(t *testing.T) {
 				assert.NoError(t, err)
 				return
 			}
+
 			assert.EqualError(t, err, testCase.errMsg)
 		})
 	}
@@ -56,6 +57,7 @@ func TestGrokPatternValidate(t *testing.T) {
 				assert.NoError(t, err)
 				return
 			}
+
 			assert.ErrorContains(t, err, testCase.errMsg)
 		})
 	}

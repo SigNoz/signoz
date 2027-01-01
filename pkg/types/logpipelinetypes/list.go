@@ -26,7 +26,7 @@ type ListableLogPipeline struct {
 	DisplayName string `json:"displayName" required:"true" description:"The name shown to people."`
 	Description string `json:"description" required:"true" description:"What the pipeline is for. Empty when not set."`
 	State       State  `json:"state" required:"true" description:"Only an enabled pipeline runs on collectors."`
-	Filter      string `json:"filter" required:"true" description:"The expression that selects the logs the pipeline processes."`
+	Filter      string `json:"filter" required:"true" description:"Selects the logs the pipeline processes, as a baseplate expression (https://github.com/SigNoz/baseplate.go/tree/main/expr), such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'."`
 }
 
 type ListableLogPipelines struct {

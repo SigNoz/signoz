@@ -4,8 +4,8 @@ import (
 	"slices"
 	"strings"
 
+	signozstanzahelper "github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor/stanza/operator/helper"
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/types/pipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
@@ -21,6 +21,13 @@ type TimeSpec struct {
 	ParseFrom  telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to read the timestamp from."`
 	LayoutType TimeLayoutType                   `json:"layoutType" required:"true" description:"How layout is read."`
 	Layout     TimeLayout                       `json:"layout" required:"true" description:"For epoch, the unit: s, ms, us, ns, s.ms, s.us or s.ns. For strptime, a format like %Y-%m-%dT%H:%M:%S%z."`
+}
+
+type TimeStanza struct {
+	StanzaBase `yaml:",inline"`
+	ParseFrom  string `yaml:"parse_from,omitempty"`
+	Layout     string `yaml:"layout,omitempty"`
+	LayoutType string `yaml:"layout_type,omitempty"`
 }
 
 type TimeLayout string
@@ -70,12 +77,21 @@ func (layout TimeLayout) Validate(layoutType TimeLayoutType) error {
 			return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "must be one of %s", strings.Join(epochLayouts, ", "))
 		}
 	case TimeLayoutTypeStrptime:
-		if _, err := pipelinetypes.RegexForStrptimeLayout(string(layout)); err != nil {
+		if _, err := RegexForStrptimeLayout(string(layout)); err != nil {
 			return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "%s", err.Error())
 		}
 	}
 
 	return nil
+}
+
+func (spec TimeSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
+	return []StanzaOperator{&TimeStanza{
+		StanzaBase: StanzaBase{Type: "time_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
+		ParseFrom:  spec.ParseFrom.ToStanzaField(),
+		LayoutType: spec.LayoutType.StringValue(),
+		Layout:     string(spec.Layout),
+	}}, nil
 }
 
 type operatorTime struct {

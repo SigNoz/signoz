@@ -9910,7 +9910,7 @@ export interface LogpipelinetypesListableLogPipelineDTO {
 	displayName: string;
 	/**
 	 * @type string
-	 * @description The expression that selects the logs the pipeline processes.
+	 * @description Selects the logs the pipeline processes, as a baseplate expression (https://github.com/SigNoz/baseplate.go/tree/main/expr), such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'.
 	 */
 	filter: string;
 	/**
@@ -10327,7 +10327,7 @@ export interface LogpipelinetypesLogPipelineDTO {
 	displayName: string;
 	/**
 	 * @type string
-	 * @description The expression that selects the logs the pipeline processes.
+	 * @description Selects the logs the pipeline processes, as a baseplate expression (https://github.com/SigNoz/baseplate.go/tree/main/expr), such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'.
 	 */
 	filter: string;
 	/**
@@ -10371,7 +10371,7 @@ export interface LogpipelinetypesPostableLogPipelineDTO {
 	displayName: string;
 	/**
 	 * @type string
-	 * @description The expression that selects the logs the pipeline processes.
+	 * @description Selects the logs the pipeline processes, as a baseplate expression (https://github.com/SigNoz/baseplate.go/tree/main/expr), such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'.
 	 */
 	filter: string;
 	/**
@@ -10403,7 +10403,7 @@ export interface LogpipelinetypesUpdatableLogPipelineDTO {
 	displayName: string;
 	/**
 	 * @type string
-	 * @description The expression that selects the logs the pipeline processes.
+	 * @description Selects the logs the pipeline processes, as a baseplate expression (https://github.com/SigNoz/baseplate.go/tree/main/expr), such as resource.service.name = 'nginx' AND body CONTAINS 'timeout'.
 	 */
 	filter: string;
 	/**

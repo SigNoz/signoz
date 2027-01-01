@@ -1,15 +1,23 @@
 package logpipelinetypes
 
 import (
+	"github.com/expr-lang/expr/parser"
+
+	signozstanzahelper "github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor/stanza/operator/helper"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
-	"github.com/expr-lang/expr/parser"
 )
 
 type AddSpec struct {
 	Field telemetrytypes.TelemetryFieldKey `json:"field" required:"true" description:"The field to set."`
 	Value string                           `json:"value" required:"true" description:"The value to set, or empty when expr is set."`
 	Expr  string                           `json:"expr" required:"true" description:"An expression whose result is set, like attributes.bytes * 8, or empty when value is set."`
+}
+
+type AddStanza struct {
+	StanzaBase `yaml:",inline"`
+	Field      string `yaml:"field,omitempty"`
+	Value      string `yaml:"value,omitempty"`
 }
 
 func (spec AddSpec) Validate() error {
@@ -26,6 +34,15 @@ func (spec AddSpec) Validate() error {
 	}
 
 	return nil
+}
+
+func (spec AddSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
+	value := spec.Value
+	if spec.Expr != "" {
+		value = "EXPR(" + spec.Expr + ")"
+	}
+
+	return []StanzaOperator{&AddStanza{StanzaBase: StanzaBase{Type: "add", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet}, Field: spec.Field.ToStanzaField(), Value: value}}, nil
 }
 
 type operatorAdd struct {

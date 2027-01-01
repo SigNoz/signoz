@@ -2,6 +2,7 @@ package telemetrytypes
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/clickhousesql"
@@ -118,6 +119,31 @@ func (f TelemetryFieldKey) String() string {
 
 func (f TelemetryFieldKey) Text() string {
 	return TelemetryFieldKeyToText(&f)
+}
+
+// ToStanzaField addresses the field the way the collector's stanza operators do.
+// Any context but resource and attribute addresses the body.
+func (f TelemetryFieldKey) ToStanzaField() string {
+	switch f.FieldContext {
+	case FieldContextResource:
+		if f.Name == "" {
+			return "resource"
+		}
+
+		return "resource[" + strconv.Quote(f.Name) + "]"
+	case FieldContextAttribute:
+		if f.Name == "" {
+			return "attributes"
+		}
+
+		return "attributes[" + strconv.Quote(f.Name) + "]"
+	default:
+		if f.Name == "" {
+			return "body"
+		}
+
+		return "body." + f.Name
+	}
 }
 
 // OverrideMetadataFrom copies the resolved metadata fields from src into f.

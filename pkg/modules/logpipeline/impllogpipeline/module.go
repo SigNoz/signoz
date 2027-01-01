@@ -48,6 +48,11 @@ func (module *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID
 
 func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy string, postable *logpipelinetypes.PostableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
 	pipeline := logpipelinetypes.NewLogPipeline(orgID, createdBy, postable)
+
+	if _, err := logpipelinetypes.NewCollectorConfig(ctx, []*logpipelinetypes.LogPipeline{pipeline}); err != nil {
+		return nil, err
+	}
+
 	if err := module.store.Create(ctx, pipeline); err != nil {
 		return nil, err
 	}
@@ -57,6 +62,18 @@ func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy s
 
 func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, updatable *logpipelinetypes.UpdatableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
 	pipeline := logpipelinetypes.NewUpdatedLogPipeline(orgID, id, updatedBy, updatable)
+
+	stored, err := module.store.Get(ctx, orgID, id)
+	if err != nil {
+		return nil, err
+	}
+	// The name is not updatable, and the compiled operator ids come from it.
+	pipeline.Name = stored.Name
+
+	if _, err := logpipelinetypes.NewCollectorConfig(ctx, []*logpipelinetypes.LogPipeline{pipeline}); err != nil {
+		return nil, err
+	}
+
 	if err := module.store.Update(ctx, pipeline, updatable.UpdatedAt, "display_name", "description", "filter", "spec", "state"); err != nil {
 		return nil, err
 	}

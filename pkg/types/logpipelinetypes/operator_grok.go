@@ -1,16 +1,25 @@
 package logpipelinetypes
 
 import (
-	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/swaggest/jsonschema-go"
 	"github.com/vjeantet/grok"
+
+	signozstanzahelper "github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor/stanza/operator/helper"
+	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
 type GrokSpec struct {
 	Pattern   GrokPattern                      `json:"pattern" required:"true" description:"The grok pattern. Each named capture becomes a field."`
 	ParseFrom telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to parse; with an empty name, the whole context."`
 	ParseTo   telemetrytypes.TelemetryFieldKey `json:"parseTo" required:"true" description:"The field the captures are written under; with an empty name, the whole context."`
+}
+
+type GrokStanza struct {
+	StanzaBase `yaml:",inline"`
+	ParseTo    string `yaml:"parse_to,omitempty"`
+	Pattern    string `yaml:"pattern,omitempty"`
+	ParseFrom  string `yaml:"parse_from,omitempty"`
 }
 
 type GrokPattern string
@@ -46,6 +55,15 @@ func (pattern GrokPattern) Validate() error {
 func (GrokPattern) PrepareJSONSchema(schema *jsonschema.Schema) error {
 	schema.WithFormat("grok")
 	return nil
+}
+
+func (spec GrokSpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
+	return []StanzaOperator{&GrokStanza{
+		StanzaBase: StanzaBase{Type: "grok_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
+		Pattern:    string(spec.Pattern),
+		ParseFrom:  spec.ParseFrom.ToStanzaField(),
+		ParseTo:    spec.ParseTo.ToStanzaField(),
+	}}, nil
 }
 
 type operatorGrok struct {

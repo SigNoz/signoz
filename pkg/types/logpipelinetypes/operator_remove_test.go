@@ -29,6 +29,7 @@ func TestRemoveSpec(t *testing.T) {
 				assert.EqualError(t, err, testCase.errMsg)
 				return
 			}
+
 			require.NoError(t, err)
 
 			raw, err := json.Marshal(spec)

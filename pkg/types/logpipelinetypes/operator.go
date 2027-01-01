@@ -133,6 +133,7 @@ func (envelope OperatorEnvelope) validate() error {
 		for i, operator := range registeredOperators {
 			kinds[i] = operator.operatorKind().StringValue()
 		}
+
 		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "kind: %q is not an operator kind; use one of %s", envelope.Kind.StringValue(), strings.Join(kinds, ", "))
 	}
 

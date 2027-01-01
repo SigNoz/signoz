@@ -1,0 +1,45 @@
+package logpipelinetypes
+
+// CollectorProcessor is the config of one signozlogspipeline processor.
+type CollectorProcessor struct {
+	Name      string           `yaml:"-"`
+	Operators []StanzaOperator `yaml:"operators"`
+}
+
+// StanzaOperator is one operator as the collector reads it.
+type StanzaOperator interface {
+	operatorID() string
+	setOutput(id string)
+}
+
+// StanzaBase holds what every operator has; alone, it is a noop.
+type StanzaBase struct {
+	Type    string `yaml:"type"`
+	ID      string `yaml:"id"`
+	Output  string `yaml:"output,omitempty"`
+	OnError string `yaml:"on_error,omitempty"`
+}
+
+type RouterStanza struct {
+	StanzaBase `yaml:",inline"`
+	Routes     []StanzaRoute `yaml:"routes,omitempty"`
+	Default    string        `yaml:"default,omitempty"`
+}
+
+type StanzaParseFrom struct {
+	ParseFrom string `yaml:"parse_from"`
+}
+
+type StanzaRoute struct {
+	Output string `yaml:"output"`
+	Expr   string `yaml:"expr,omitempty"`
+	Filter string `yaml:"filter,omitempty"`
+}
+
+func (base *StanzaBase) operatorID() string {
+	return base.ID
+}
+
+func (base *StanzaBase) setOutput(id string) {
+	base.Output = id
+}

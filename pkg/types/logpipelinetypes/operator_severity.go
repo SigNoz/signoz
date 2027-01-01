@@ -5,9 +5,21 @@ import (
 	"slices"
 	"strings"
 
+	signozstanzahelper "github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor/stanza/operator/helper"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
+
+// DefaultSeverityMapping is what a severity parser without a mapping of its own uses.
+var DefaultSeverityMapping = map[string][]string{
+	"trace": {"TRACE", "Trace", "trace", "trc", "Trc"},
+	"debug": {"DEBUG", "Debug", "debug", "dbg", "Dbg"},
+	"info":  {"INFO", "Info", "info"},
+	"warn":  {"WARN", "Warn", "warn", "warning", "Warning", "wrn", "Wrn"},
+	"error": {"ERROR", "Error", "error", "err", "Err", "ERR", "fail", "Fail", "FAIL"},
+	"fatal": {"FATAL", "Fatal", "fatal", "critical", "Critical", "CRITICAL", "crit", "Crit", "CRIT",
+		"panic", "Panic", "PANIC"},
+}
 
 var severityLevels = []string{"trace", "debug", "info", "warn", "error", "fatal"}
 
@@ -15,6 +27,13 @@ type SeveritySpec struct {
 	ParseFrom     telemetrytypes.TelemetryFieldKey `json:"parseFrom" required:"true" description:"The field to read the severity from."`
 	Mapping       SeverityMapping                  `json:"mapping" required:"true" description:"Severity levels (trace, debug, info, warn, error, fatal) and the values that mean them."`
 	OverwriteText bool                             `json:"overwriteText" required:"true" description:"Replaces severity_text with the mapped level."`
+}
+
+type SeverityStanza struct {
+	StanzaBase    `yaml:",inline"`
+	ParseFrom     string              `yaml:"parse_from,omitempty"`
+	Mapping       map[string][]string `yaml:"mapping,omitempty"`
+	OverwriteText bool                `yaml:"overwrite_text,omitempty"`
 }
 
 // SeverityMapping maps a severity level to the values that mean it.
@@ -44,6 +63,20 @@ func (mapping SeverityMapping) Validate() error {
 	}
 
 	return nil
+}
+
+func (spec SeveritySpec) ToStanzaOperator(id string) ([]StanzaOperator, error) {
+	var mapping map[string][]string
+	if len(spec.Mapping) > 0 {
+		mapping = spec.Mapping
+	}
+
+	return []StanzaOperator{&SeverityStanza{
+		StanzaBase:    StanzaBase{Type: "severity_parser", ID: id, OnError: signozstanzahelper.SendOnErrorQuiet},
+		ParseFrom:     spec.ParseFrom.ToStanzaField(),
+		Mapping:       mapping,
+		OverwriteText: spec.OverwriteText,
+	}}, nil
 }
 
 type operatorSeverity struct {
