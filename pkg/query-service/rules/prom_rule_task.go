@@ -380,6 +380,7 @@ func (g *PromRuleTask) Eval(ctx context.Context, ts time.Time) {
 				//! if _, ok := err.(promql.ErrQueryCanceled); !ok {
 				//	level.Warn(g.logger).Log("msg", "Evaluating rule failed", "rule", rule, "err", err)
 				//}
+				rule.SendAlerts(ctx, ts, g.opts.ResendDelay, g.frequency, g.notify)
 				return
 			}
 			rule.SendAlerts(ctx, ts, g.opts.ResendDelay, g.frequency, g.notify)
