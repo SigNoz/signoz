@@ -1,6 +1,6 @@
 import { getToolTipValue } from 'components/Graph/yAxisConfig';
 import { uPlotXAxisValuesFormat } from 'lib/uPlotLib/utils/constants';
-import type uPlot from 'uplot';
+import uPlot from 'uplot';
 
 import type { AxisProps } from '../types';
 import { UPlotAxisBuilder } from '../UPlotAxisBuilder';
@@ -11,7 +11,7 @@ jest.mock('components/Graph/yAxisConfig', () => ({
 
 const createAxisProps = (overrides: Partial<AxisProps> = {}): AxisProps => ({
 	scaleKey: 'x',
-	label: 'Time',
+	title: 'Time',
 	isDarkMode: false,
 	show: true,
 	...overrides,
@@ -26,14 +26,14 @@ describe('UPlotAxisBuilder', () => {
 		const builder = new UPlotAxisBuilder(
 			createAxisProps({
 				scaleKey: 'x',
-				label: 'Time',
+				title: 'Time',
 			}),
 		);
 
 		const config = builder.getConfig();
 
 		expect(config.scale).toBe('x');
-		expect(config.label).toBe('Time');
+		expect(config).toMatchObject({ title: 'Time', label: '', labelGap: 6 });
 		expect(config.show).toBe(true);
 		expect(config.side).toBe(2);
 		expect(config.gap).toBe(5);
@@ -54,7 +54,7 @@ describe('UPlotAxisBuilder', () => {
 		const builder = new UPlotAxisBuilder(
 			createAxisProps({
 				scaleKey: 'x',
-				label: 'Time',
+				title: 'Time',
 				show: false,
 				side: 0,
 				gap: 10,
@@ -77,7 +77,7 @@ describe('UPlotAxisBuilder', () => {
 		);
 		const config = builder.getConfig();
 		expect(config.scale).toBe('x');
-		expect(config.label).toBe('Time');
+		expect(config).toMatchObject({ title: 'Time' });
 		expect(config.show).toBe(false);
 		expect(config.gap).toBe(10);
 		expect(config.grid).toStrictEqual({
@@ -306,12 +306,12 @@ describe('UPlotAxisBuilder', () => {
 		expect(config.values).toBe(customValues);
 	});
 
-	it('returns undefined values for scaleKey neither x nor y', () => {
+	it('formats a custom scale key as a value axis', () => {
 		const builder = new UPlotAxisBuilder(createAxisProps({ scaleKey: 'custom' }));
 
 		const config = builder.getConfig();
 
-		expect(config.values).toBeUndefined();
+		expect(typeof config.values).toBe('function');
 	});
 
 	it('includes space in config when provided', () => {
@@ -400,14 +400,14 @@ describe('UPlotAxisBuilder', () => {
 
 	it('merge updates axis props', () => {
 		const builder = new UPlotAxisBuilder(
-			createAxisProps({ scaleKey: 'y', label: 'Original' }),
+			createAxisProps({ scaleKey: 'y', title: 'Original' }),
 		);
 
-		builder.merge({ label: 'Merged', yAxisUnit: 'bytes' });
+		builder.merge({ title: 'Merged', yAxisUnit: 'bytes' });
 
 		const config = builder.getConfig();
 
-		expect(config.label).toBe('Merged');
+		expect(config).toMatchObject({ title: 'Merged' });
 		expect(config.values).toBeDefined();
 	});
 });
@@ -457,5 +457,35 @@ describe('UPlotAxisBuilder out-of-range splits', () => {
 		);
 
 		expect(values).toStrictEqual(['', '0 ms', '500 ms', '']);
+	});
+
+	it('formats and sizes any non-x scale as a value axis', () => {
+		const config = new UPlotAxisBuilder(
+			createAxisProps({ scaleKey: 'y:lat', yAxisUnit: 'ms' }),
+		).getConfig();
+		const plot = Object.assign(
+			new uPlot({ width: 600, height: 300, series: [] }, [[]]),
+			{ scales: { 'y:lat': { min: 0, max: 100 } } },
+		);
+		if (typeof config.values !== 'function') {
+			throw new Error('expected a values formatter');
+		}
+
+		config.values(plot, [50], 1, 0, 0);
+
+		expect(getToolTipValue).toHaveBeenCalledWith('50', 'ms', undefined);
+		expect(typeof config.size).toBe('function');
+	});
+
+	it('keeps the axis line of an axis that shares its grid', () => {
+		const props = createAxisProps({ scaleKey: 'y:lat' });
+		const alone = new UPlotAxisBuilder(props).getConfig();
+		const shared = new UPlotAxisBuilder({
+			...props,
+			shouldShareGrid: true,
+		}).getConfig();
+
+		expect(alone.border).toMatchObject({ show: true });
+		expect(shared.border).toStrictEqual(alone.border);
 	});
 });

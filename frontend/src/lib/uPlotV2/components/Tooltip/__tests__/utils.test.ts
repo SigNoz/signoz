@@ -25,6 +25,13 @@ function createUPlotInstance(): uPlot {
 	} as unknown as uPlot;
 }
 
+function createUPlotWithAxes(scaleKeys: string[]): uPlot {
+	return Object.assign(
+		new uPlot({ width: 600, height: 300, series: [] }, [[]]),
+		{ axes: scaleKeys.map((scale) => ({ scale })) },
+	);
+}
+
 describe('Tooltip utils', () => {
 	describe('resolveSeriesColor', () => {
 		it('returns string stroke when provided', () => {
@@ -250,6 +257,143 @@ describe('Tooltip utils', () => {
 				color: '#ff0000',
 				isActive: false,
 			});
+		});
+
+		it('formats each series in its own scale unit, falling back to the panel unit', () => {
+			const data: AlignedData = [[0], [10], [20], [30]];
+			const series = createSeriesConfig();
+			series[2] = { ...series[2], scale: 'y:lat' };
+			const u = createUPlotInstance();
+
+			buildTooltipContent({
+				data,
+				series,
+				dataIndexes: [null, 0, 0, 0],
+				activeSeriesIndex: null,
+				uPlotInstance: u,
+				yAxisUnit,
+				scaleFormats: { 'y:lat': { unit: 'percent', decimalPrecision: 3 } },
+				decimalPrecision,
+			});
+
+			expect(mockGetToolTipValue).toHaveBeenCalledWith(20, 'percent', 3);
+			expect(mockGetToolTipValue).toHaveBeenCalledWith(
+				10,
+				yAxisUnit,
+				decimalPrecision,
+			);
+		});
+
+		it('keeps a series on a unitless scale unitless instead of taking the panel unit', () => {
+			const data: AlignedData = [[0], [10], [20], [30]];
+			const series = createSeriesConfig();
+			series[2] = { ...series[2], scale: 'y:count' };
+
+			buildTooltipContent({
+				data,
+				series,
+				dataIndexes: [null, 0, 0, 0],
+				activeSeriesIndex: null,
+				uPlotInstance: createUPlotInstance(),
+				yAxisUnit,
+				scaleFormats: { 'y:count': {} },
+				decimalPrecision,
+			});
+
+			expect(mockGetToolTipValue).toHaveBeenCalledWith(
+				20,
+				undefined,
+				decimalPrecision,
+			);
+		});
+
+		it('groups rows by axis in axis order before sorting them by value', () => {
+			const data: AlignedData = [[0], [10], [90], [30]];
+			const series: Series[] = [
+				{ label: 'x', show: true },
+				{ label: 'A', show: true, scale: 'y' },
+				{ label: 'B', show: true, scale: 'y:lat' },
+				{ label: 'C', show: true, scale: 'y' },
+			];
+
+			const result = buildTooltipContent({
+				data,
+				series,
+				dataIndexes: [null, 0, 0, 0],
+				activeSeriesIndex: null,
+				uPlotInstance: createUPlotWithAxes(['x', 'y', 'y:lat']),
+				yAxisUnit: '',
+				scaleFormats: {
+					y: { unit: 'reqps' },
+					'y:lat': { title: 'Latency', unit: 'ms' },
+				},
+			});
+
+			expect(result.map((item) => [item.label, item.value])).toStrictEqual([
+				['C', 30],
+				['A', 10],
+				['B', 90],
+			]);
+			// The first row of each axis carries its heading: the title, else which axis it is.
+			expect(result.map((item) => item.groupLabel)).toStrictEqual([
+				'Primary axis',
+				undefined,
+				'Latency',
+			]);
+			expect(result.map((item) => item.axisLabel)).toStrictEqual([
+				'Primary axis',
+				'Primary axis',
+				'Latency',
+			]);
+		});
+
+		it('numbers unlabelled secondary axes that share a unit', () => {
+			const series: Series[] = [
+				{ label: 'x', show: true },
+				{ label: 'A', show: true, scale: 'y:a' },
+				{ label: 'B', show: true, scale: 'y:b' },
+			];
+
+			const result = buildTooltipContent({
+				data: [[0], [10], [20]],
+				series,
+				dataIndexes: [null, 0, 0],
+				activeSeriesIndex: null,
+				uPlotInstance: createUPlotWithAxes(['x', 'y:a', 'y:b']),
+				yAxisUnit: '',
+				scaleFormats: { y: {}, 'y:a': { unit: 's' }, 'y:b': { unit: 's' } },
+			});
+
+			expect(result.map((item) => item.groupLabel)).toStrictEqual([
+				'Secondary axis 1',
+				'Secondary axis 2',
+			]);
+		});
+
+		it('keeps a synced row with no data under its own axis', () => {
+			const series: Series[] = [
+				{ label: 'x', show: true },
+				{ label: 'A', show: true, scale: 'y' },
+				{ label: 'B', show: true, scale: 'y:lat' },
+			];
+
+			const result = buildTooltipContent({
+				data: [[0], [10], [20]],
+				series,
+				dataIndexes: [null, 0, null],
+				activeSeriesIndex: null,
+				uPlotInstance: createUPlotWithAxes(['x', 'y', 'y:lat']),
+				yAxisUnit: '',
+				scaleFormats: { y: { unit: 'reqps' }, 'y:lat': { title: 'Latency' } },
+				syncedSeriesIndexes: [1, 2],
+			});
+
+			expect(
+				result.map((item) => [item.label, item.tooltipValue, item.groupLabel]),
+			).toStrictEqual([
+				['A', 'formatted-10', 'Primary axis'],
+				['B', 'No Data', 'Latency'],
+			]);
 		});
 
 		it('skips series with null data index or non-finite values', () => {

@@ -1,10 +1,11 @@
-import type uPlot from 'uplot';
-import { Axis } from 'uplot';
+import uPlot, { type Axis } from 'uplot';
 
 import {
 	buildYAxisSizeCalculator,
 	calculateTextWidth,
 	getExistingAxisSize,
+	isAxisUnfocused,
+	isFirstDrawnValueAxis,
 } from '../axis';
 
 describe('axis utils', () => {
@@ -182,6 +183,25 @@ describe('axis utils', () => {
 			expect(result).toBe(expected);
 		});
 
+		it('keeps the outer margin free beyond the labels', () => {
+			const sizeCalculator = buildYAxisSizeCalculator(5, 8);
+			// No font: the labels add no width, leaving ticks + gap + margin.
+			const self = Object.assign(
+				new uPlot(
+					{ width: 0, height: 0, series: [] },
+					[[]],
+					document.createElement('div'),
+				),
+				{ axes: [{ ticks: { size: 10 } }] },
+			);
+
+			if (typeof sizeCalculator === 'number') {
+				throw new Error('Size calculator is a number');
+			}
+
+			expect(sizeCalculator(self, ['1'], 0, 0)).toBe(23);
+		});
+
 		it('uses 0 ticks size when ticks are not defined', () => {
 			const gap = 4;
 			const sizeCalculator = buildYAxisSizeCalculator(gap);
@@ -210,6 +230,65 @@ describe('axis utils', () => {
 			const result = sizeCalculator(self, ['1', '123'], 0, 1);
 
 			expect(result).toBe(expected);
+		});
+	});
+
+	describe('isFirstDrawnValueAxis', () => {
+		const firstDrawn = (primary: {
+			show: boolean;
+			_show: boolean;
+		}): boolean[] => {
+			const axes = [
+				{ scale: 'x', show: true, _show: true },
+				{ scale: 'y', ...primary },
+				{ scale: 'y:lat', show: true, _show: true },
+				{ scale: 'y:pct', show: true, _show: true },
+			];
+			return axes.map((_, index) => isFirstDrawnValueAxis({ axes }, index));
+		};
+
+		it('picks the primary while it is on screen', () => {
+			expect(firstDrawn({ show: true, _show: true })).toStrictEqual([
+				false,
+				true,
+				false,
+				false,
+			]);
+		});
+
+		it.each([
+			{ reason: 'its series are all hidden', show: true, _show: false },
+			{ reason: 'it carries nothing', show: false, _show: false },
+		])('picks the next axis once $reason', ({ show, _show }) => {
+			expect(firstDrawn({ show, _show })).toStrictEqual([
+				false,
+				false,
+				true,
+				false,
+			]);
+		});
+	});
+
+	describe('isAxisUnfocused', () => {
+		const plot = (alphaA?: number, alphaB?: number): Pick<uPlot, 'series'> => ({
+			series: [
+				{},
+				{ scale: 'y', alpha: alphaA },
+				{ scale: 'y', alpha: alphaB },
+				{ scale: 'y:lat', alpha: alphaA === undefined ? undefined : 0.3 },
+			],
+		});
+
+		it('is false for every axis while no series is focused', () => {
+			expect(isAxisUnfocused(plot(), 'y')).toBe(false);
+			expect(isAxisUnfocused(plot(), 'y:lat')).toBe(false);
+			expect(isAxisUnfocused(plot(), 'y:empty')).toBe(false);
+		});
+
+		it('is true for every axis but the focused series own', () => {
+			expect(isAxisUnfocused(plot(1, 0.3), 'y')).toBe(false);
+			expect(isAxisUnfocused(plot(1, 0.3), 'y:lat')).toBe(true);
+			expect(isAxisUnfocused(plot(1, 0.3), 'y:empty')).toBe(true);
 		});
 	});
 });

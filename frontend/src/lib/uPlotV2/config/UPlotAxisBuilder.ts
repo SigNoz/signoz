@@ -3,8 +3,25 @@ import uPlot, { Axis } from 'uplot';
 
 import { uPlotXAxisValuesFormat } from '../../uPlotLib/utils/constants';
 import getGridColor from '../../uPlotLib/utils/getGridColor';
-import { buildYAxisSizeCalculator } from '../utils/axis';
-import { AxisProps, ConfigBuilder } from './types';
+import { AXIS_SIDE, X_SCALE_KEY } from '../constants';
+import {
+	buildYAxisSizeCalculator,
+	isAxisUnfocused,
+	isFirstDrawnValueAxis,
+} from '../utils/axis';
+import { AxisProps, ConfigBuilder, TitledAxis } from './types';
+
+/** Thickness of a title's band, its gap included. */
+const AXIS_TITLE_SIZE = 19;
+const AXIS_TITLE_GAP = 6;
+const AXIS_TITLE_FONT =
+	'11px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+
+/** The default strokes at the alpha uPlot gives a series that lost focus. */
+const DIMMED_STROKE = {
+	dark: 'rgba(255, 255, 255, 0.3)',
+	light: 'rgba(0, 0, 0, 0.3)',
+};
 
 /**
  * Builder for uPlot axis configuration
@@ -39,7 +56,7 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 		};
 	}
 
-	/** Styled like the grid. */
+	/** Styled like the grid, and off when the grid is. */
 	private buildBorderConfig(
 		grid: uPlot.Axis.Grid | undefined,
 	): uPlot.Axis.Border | undefined {
@@ -123,12 +140,10 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 			return values;
 		}
 
-		// Route to appropriate formatter based on scale key
-		return scaleKey === 'x'
+		// Every scale but x is a value scale.
+		return scaleKey === X_SCALE_KEY
 			? this.buildXAxisValuesFormatter()
-			: scaleKey === 'y'
-				? this.buildValueAxisFormatter()
-				: undefined;
+			: this.buildValueAxisFormatter();
 	}
 
 	/**
@@ -142,9 +157,11 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 			return size;
 		}
 
-		// Y-axis needs dynamic sizing based on text width
-		if (scaleKey === 'y') {
-			return buildYAxisSizeCalculator(this.props.gap ?? 5);
+		// Value axes size to their widest label.
+		if (scaleKey !== X_SCALE_KEY) {
+			// uPlot puts the title band outside the axis size, so a titled axis keeps its margin past the title.
+			const margin = this.props.title ? 0 : this.props.outerMargin;
+			return buildYAxisSizeCalculator(this.props.gap ?? 5, margin);
 		}
 
 		return undefined;
@@ -153,15 +170,21 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 	/**
 	 * Build stroke color based on props
 	 */
-	private buildStrokeColor(): string | undefined {
-		const { stroke, isDarkMode } = this.props;
+	private buildStrokeColor(): Axis.Stroke | undefined {
+		const { stroke, isDarkMode, shouldDimOnFocus, scaleKey } = this.props;
 
 		if (stroke !== undefined) {
 			return stroke;
 		}
 
 		if (isDarkMode !== undefined) {
-			return isDarkMode ? 'white' : 'black';
+			const color = isDarkMode ? 'white' : 'black';
+			if (!shouldDimOnFocus) {
+				return color;
+			}
+			// uPlot repaints when the focused series changes and asks for the stroke again.
+			const dimmed = isDarkMode ? DIMMED_STROKE.dark : DIMMED_STROKE.light;
+			return (u): string => (isAxisUnfocused(u, scaleKey) ? dimmed : color);
 		}
 
 		return undefined;
@@ -170,13 +193,14 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 	getConfig(): Axis {
 		const {
 			scaleKey,
-			label,
+			title,
 			show = true,
-			side = 2, // bottom by default
+			side = AXIS_SIDE.Bottom,
 			space,
 			splits,
 			filter,
 			gap = 5, // default gap is 5
+			shouldShareGrid,
 		} = this.props;
 
 		const grid = this.buildGridConfig();
@@ -186,21 +210,33 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 		const size = this.buildSizeCalculator();
 		const stroke = this.buildStrokeColor();
 
-		const axisConfig: Axis = {
+		const axisConfig: TitledAxis = {
 			scale: scaleKey,
 			show,
 			side,
 		};
 
 		// Add properties conditionally
-		if (label) {
-			axisConfig.label = label;
+		if (title) {
+			// An empty label makes uPlot reserve the band and leave the text to axisTitlesDrawHook.
+			axisConfig.label = '';
+			axisConfig.title = title;
+			axisConfig.labelGap = AXIS_TITLE_GAP;
+			axisConfig.labelSize = AXIS_TITLE_SIZE + (this.props.outerMargin ?? 0);
+			axisConfig.labelFont = AXIS_TITLE_FONT;
 		}
 		if (stroke) {
 			axisConfig.stroke = stroke;
 		}
 		if (grid) {
-			axisConfig.grid = grid;
+			axisConfig.grid = shouldShareGrid
+				? {
+						...grid,
+						// Asked for on every draw, so the grid moves on when its axis loses its series.
+						stroke: (u, axisIdx): string =>
+							isFirstDrawnValueAxis(u, axisIdx) ? String(grid.stroke) : 'transparent',
+					}
+				: grid;
 		}
 		if (ticks) {
 			axisConfig.ticks = ticks;
