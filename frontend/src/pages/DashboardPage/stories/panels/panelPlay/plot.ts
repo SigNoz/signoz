@@ -1,4 +1,5 @@
 import type { UPlotHostElement } from 'lib/uPlotV2/components/UPlotChart/utils';
+import { PRIMARY_SCALE_KEY } from 'lib/uPlotV2/constants';
 import { expect, waitFor } from 'storybook/test';
 import type uPlot from 'uplot';
 
@@ -47,9 +48,10 @@ export const lineCoverage = (
 	plot: uPlot,
 	value: number,
 	color: string,
+	scaleKey = PRIMARY_SCALE_KEY,
 ): number => {
 	const [r, g, b] = toRgb(color);
-	const y = Math.round(plot.valToPos(value, 'y', true));
+	const y = Math.round(plot.valToPos(value, scaleKey, true));
 	const x = Math.round(plot.bbox.left);
 	const width = Math.round(plot.bbox.width);
 	const { data } = plot.ctx.getImageData(x, y - 1, width, 3);

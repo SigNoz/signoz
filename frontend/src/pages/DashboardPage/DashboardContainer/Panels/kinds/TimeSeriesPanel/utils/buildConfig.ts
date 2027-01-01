@@ -4,12 +4,15 @@ import {
 	minStepInterval,
 	type TimeAxisChromeArgs,
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/baseConfigBuilder';
+import { resolveSeriesColumnKey } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/resolveAxes';
+import { resolvePanelAxes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/resolvePanelAxes';
+import { FILL_MODE_MAP } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/enumMaps';
 import {
-	FILL_MODE_MAP,
-	LINE_INTERPOLATION_MAP,
-	LINE_STYLE_MAP,
-} from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/enumMaps';
-import { resolveSpanGaps } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/resolvers';
+	resolveLineInterpolation,
+	resolveLineStyle,
+	resolveSeriesSpanGaps,
+} from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/resolvers';
+import { resolveSeriesAppearance } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/resolveSeriesAppearance';
 import { resolveSeriesLabelV5 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/resolveSeriesLabel';
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 import {
@@ -18,12 +21,7 @@ import {
 	toClickPluginPayload,
 } from 'pages/DashboardPage/DashboardContainer/queryV5/uplotData';
 import getLabelName from 'lib/getLabelName';
-import {
-	DrawStyle,
-	FillMode,
-	LineInterpolation,
-	LineStyle,
-} from 'lib/uPlotV2/config/types';
+import { DrawStyle, FillMode } from 'lib/uPlotV2/config/types';
 import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import type { BuilderQuery } from 'types/api/v5/queryRange';
 
@@ -52,17 +50,18 @@ export function buildTimeSeriesConfig({
 	minTimeScale,
 	maxTimeScale,
 }: BuildTimeSeriesConfigArgs): UPlotConfigBuilder {
+	const { axes, scaleKeyOfSeries } = resolvePanelAxes({
+		spec,
+		series,
+		builderQueries,
+	});
 	const builder = buildBaseConfig({
 		panelId,
 		isTimeAxis: true,
 		isDarkMode,
 		timezone,
 		panelMode,
-		isLogScale: spec.axes?.isLogScale,
-		softMin: spec.axes?.softMin ?? undefined,
-		softMax: spec.axes?.softMax ?? undefined,
-		formatting: spec.formatting,
-		thresholds: spec.thresholds,
+		axes,
 		stepIntervals,
 		clickPayload: toClickPluginPayload(series),
 		minTimeScale,
@@ -74,6 +73,7 @@ export function buildTimeSeriesConfig({
 	addSeries({
 		builder,
 		spec,
+		scaleKeyOfSeries,
 		builderQueries,
 		series,
 		stepIntervals,
@@ -86,6 +86,8 @@ export function buildTimeSeriesConfig({
 interface AddSeriesArgs {
 	builder: UPlotConfigBuilder;
 	spec: DashboardtypesTimeSeriesPanelSpecDTO;
+	/** Each entry's scale key, aligned with `series`. */
+	scaleKeyOfSeries: string[];
 	builderQueries: BuilderQuery[];
 	series: PanelSeries[];
 	/** Per-query step intervals (seconds); floor for a numeric spanGaps threshold. */
@@ -100,54 +102,43 @@ interface AddSeriesArgs {
 function addSeries({
 	builder,
 	spec,
+	scaleKeyOfSeries,
 	builderQueries,
 	series,
 	stepIntervals,
 	isDarkMode,
 }: AddSeriesArgs): void {
-	const chartAppearance = spec.chartAppearance;
 	// `customColors` is nullable on the spec; coerce so `addSeries` always gets
 	// a defined record (it dereferences keys without a guard).
 	const colorMapping = spec.legend?.customColors ?? {};
-	const resolvedSpanGaps = chartAppearance?.spanGaps
-		? resolveSpanGaps(chartAppearance.spanGaps)
-		: true;
-	// A numeric spanGaps is a max-gap threshold (seconds); floor it at the step interval so a
-	// sub-step value doesn't break the line at every normal point. Boolean `true` passes through.
 	const minStep = stepIntervals ? minStepInterval(stepIntervals) : undefined;
-	const spanGaps =
-		typeof resolvedSpanGaps === 'number' && minStep !== undefined
-			? Math.max(minStep, resolvedSpanGaps)
-			: resolvedSpanGaps;
 
-	const lineStyle = chartAppearance?.lineStyle
-		? LINE_STYLE_MAP[chartAppearance.lineStyle]
-		: LineStyle.Solid;
-	const lineInterpolation = chartAppearance?.lineInterpolation
-		? LINE_INTERPOLATION_MAP[chartAppearance.lineInterpolation]
-		: LineInterpolation.Spline;
-	const fillMode = chartAppearance?.fillMode
-		? FILL_MODE_MAP[chartAppearance.fillMode]
-		: FillMode.None;
-
-	series.forEach((s) => {
+	series.forEach((s, index) => {
 		const hasSingleValidPoint = hasSingleVisiblePoint(s.values);
 		const baseLabel = getLabelName(s.labels, s.queryName, s.legend);
 		const label = resolveSeriesLabelV5(s, builderQueries, baseLabel);
+		const scaleKey = scaleKeyOfSeries[index];
+		const appearance = resolveSeriesAppearance({
+			appearance: spec.chartAppearance ?? {},
+			queryName: s.queryName,
+			columnKey: resolveSeriesColumnKey(s, builderQueries),
+		});
 
 		builder.addSeries({
-			scaleKey: 'y',
+			scaleKey,
 			// A single visible point can't be drawn as a line — degrade to points
 			// so the user still sees the datum (matches V1 behavior).
 			drawStyle: hasSingleValidPoint ? DrawStyle.Points : DrawStyle.Line,
 			label,
 			colorMapping,
-			spanGaps,
-			lineStyle,
-			lineInterpolation,
-			showPoints: chartAppearance?.showPoints || hasSingleValidPoint,
+			spanGaps: resolveSeriesSpanGaps(appearance.spanGaps, minStep),
+			lineStyle: resolveLineStyle(appearance.lineStyle),
+			lineInterpolation: resolveLineInterpolation(appearance.lineInterpolation),
+			showPoints: appearance.showPoints || hasSingleValidPoint,
 			pointSize: DEFAULT_POINT_SIZE,
-			fillMode,
+			fillMode: appearance.fillMode
+				? FILL_MODE_MAP[appearance.fillMode]
+				: FillMode.None,
 			isDarkMode,
 			metric: s.labels,
 			partialTimestamps: getPartialTimestamps(s.values),

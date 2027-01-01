@@ -7,6 +7,7 @@ import { rest } from 'msw';
 import ROUTES from 'constants/routes';
 import { buildRoutePath } from 'lib/router/buildRoutePath';
 import {
+	DashboardtypesAxisSideDTO as AxisSide,
 	DashboardtypesHeatmapPaletteDTO as HeatmapPalette,
 	DashboardtypesHeatmapYScaleDTO as HeatmapYScale,
 	DashboardtypesLegendPositionDTO as LegendPosition,
@@ -26,6 +27,7 @@ import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
 import { publicDashboardMeta } from '../__story_mockdata__/publicDashboard';
 
 import {
+	AXIS_SIDES,
 	BUCKET_WIDTHS,
 	DISTRIBUTION_OVERFLOWS,
 	DISTRIBUTION_X_RANGES,
@@ -37,6 +39,7 @@ import {
 	HEATMAP_Y_SCALES,
 	LEGEND_POSITIONS,
 	LINE_STYLES,
+	MAX_SECONDARY_AXES,
 	MAX_SERIES_CONTROL,
 	PANEL_KINDS,
 	PANEL_RESULTS,
@@ -196,6 +199,24 @@ export const panelsMocks = defineStoryMocks({
 			options: Y_SCALES,
 			value: 'linear',
 		}),
+		primarySide: choiceControl<AxisSide>('Primary axis side', {
+			group: PANEL,
+			description: 'Which edge the y axis of Time Series, Bar and Area sits on.',
+			options: AXIS_SIDES,
+			value: AxisSide.left,
+		}),
+		secondaryAxes: countControl('Secondary axes', {
+			group: PANEL,
+			description:
+				'More y axes on Time Series, Bar and Area, each with one query of its own: requests/s on the right, error % on the left, bytes out on the right again. With Thresholds on, the first one gets a line too.',
+			value: 0,
+			max: MAX_SECONDARY_AXES,
+		}),
+		secondaryLog: toggleControl('Secondary log scale', {
+			group: PANEL,
+			description: 'The first secondary axis on a log scale.',
+			value: false,
+		}),
 		lineStyle: choiceControl<LineStyle>('Line style', {
 			group: PANEL,
 			description: 'Time Series and Area lines.',
@@ -343,6 +364,7 @@ export const panelsMocks = defineStoryMocks({
 						listWideRows: values.listWideRows,
 						gaps: values.gaps,
 						pieSlices: values.pieSlices,
+						secondaryAxes: values.secondaryAxes,
 						overflow: values.overflow,
 					});
 				}),

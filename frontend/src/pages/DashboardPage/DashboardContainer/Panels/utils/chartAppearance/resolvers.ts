@@ -9,13 +9,20 @@ import {
 	DashboardtypesPrecisionOptionDTO,
 	Querybuildertypesv5BucketOptionsLinearDTOKind,
 	type DashboardtypesHeatmapColorsDTO,
+	type DashboardtypesLineInterpolationDTO,
+	type DashboardtypesLineStyleDTO,
 	type DashboardtypesSpanGapsDTO,
 	type DashboardtypesStackModeDTO,
 	type Querybuildertypesv5BucketOptionsDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { PrecisionOption, PrecisionOptionsEnum } from 'components/Graph/types';
 import { LegendPosition } from 'lib/uPlotV2/components/types';
-import { FillMode, StackMode } from 'lib/uPlotV2/config/types';
+import {
+	FillMode,
+	LineInterpolation,
+	LineStyle,
+	StackMode,
+} from 'lib/uPlotV2/config/types';
 import { clampColorSteps } from 'lib/visualization/colorRamp/colorScale';
 import { HeatmapAxisScale } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
 import type { ColorRampOptions } from 'lib/visualization/colorRamp/types';
@@ -29,6 +36,8 @@ import {
 	HEATMAP_PALETTE_MAP,
 	HEATMAP_Y_SCALE_MAP,
 	LEGEND_POSITION_MAP,
+	LINE_INTERPOLATION_MAP,
+	LINE_STYLE_MAP,
 	STACK_MODE_MAP,
 } from './enumMaps';
 
@@ -77,6 +86,20 @@ export function resolveSpanGaps(
 		? rangeUtil.intervalToSeconds(fillLessThan)
 		: Number(fillLessThan);
 	return Number.isFinite(seconds) && seconds > 0 ? seconds : true;
+}
+
+/**
+ * A series's `spanGaps` for the chart. A numeric one is a max gap in seconds, floored at the
+ * step interval so a sub-step value doesn't break the line at every normal point.
+ */
+export function resolveSeriesSpanGaps(
+	spanGaps: DashboardtypesSpanGapsDTO | undefined,
+	minStep: number | undefined,
+): boolean | number {
+	const resolved = spanGaps ? resolveSpanGaps(spanGaps) : true;
+	return typeof resolved === 'number' && minStep !== undefined
+		? Math.max(minStep, resolved)
+		: resolved;
 }
 
 /** Legend position; missing/unknown falls back to `BOTTOM` (chart default, V1 parity). */
@@ -173,4 +196,18 @@ export function resolveHeatmapColors(
 		...(colors.maxCount !== undefined && { max: colors.maxCount }),
 		...(colors.fill !== undefined && { fill: colors.fill }),
 	};
+}
+
+export function resolveLineStyle(
+	lineStyle: DashboardtypesLineStyleDTO | undefined,
+): LineStyle {
+	return lineStyle ? LINE_STYLE_MAP[lineStyle] : LineStyle.Solid;
+}
+
+export function resolveLineInterpolation(
+	lineInterpolation: DashboardtypesLineInterpolationDTO | undefined,
+): LineInterpolation {
+	return lineInterpolation
+		? LINE_INTERPOLATION_MAP[lineInterpolation]
+		: LineInterpolation.Spline;
 }

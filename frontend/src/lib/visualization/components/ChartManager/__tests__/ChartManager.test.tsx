@@ -61,7 +61,11 @@ jest.mock('components/ResizeTable', () => {
 	return { ResizeTable: MockTable };
 });
 
-const createMockConfig = (): { getConfig: () => uPlot.Options } => ({
+const createMockConfig = (): Pick<
+	UPlotConfigBuilder,
+	'getConfig' | 'getScaleFormats'
+> => ({
+	getScaleFormats: () => ({}),
 	getConfig: (): uPlot.Options => ({
 		width: 100,
 		height: 100,

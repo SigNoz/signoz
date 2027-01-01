@@ -1,4 +1,5 @@
 import type { DashboardtypesHistogramPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
+import { resolveAxes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/resolveAxes';
 import {
 	buildBaseConfig,
 	type PanelChromeArgs,
@@ -7,6 +8,7 @@ import { resolveSeriesLabelV5 } from 'pages/DashboardPage/DashboardContainer/Pan
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 import getLabelName from 'lib/getLabelName';
 import { DrawStyle } from 'lib/uPlotV2/config/types';
+import { PRIMARY_SCALE_KEY } from 'lib/uPlotV2/constants';
 import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import type { BuilderQuery } from 'types/api/v5/queryRange';
 
@@ -44,6 +46,7 @@ export function buildHistogramConfig({
 		isDarkMode,
 		timezone,
 		panelMode,
+		axes: resolveAxes({ usedScaleKeys: new Set([PRIMARY_SCALE_KEY]) }),
 	});
 
 	builder.setCursor({

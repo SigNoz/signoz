@@ -719,7 +719,7 @@ describe('buildPluginSpec', () => {
 					{ value: 80, color: '#F1575F', unit: 'ms', label: 'warn' },
 				]),
 			).toStrictEqual([
-				{ value: 80, color: '#F1575F', unit: 'ms', label: 'warn' },
+				{ value: 80, color: '#F1575F', unit: 'ms', label: 'warn', axisId: '' },
 			]);
 		});
 
@@ -798,16 +798,16 @@ describe('buildPluginSpec', () => {
 						columnName: 'p99',
 					},
 				]),
-			).toStrictEqual([{ value: 0, color: '#F1575F' }]);
+			).toStrictEqual([{ value: 0, color: '#F1575F', axisId: '' }]);
 		});
 
-		it('drops x thresholds and the axis field for a kind without an axis picker', () => {
+		it('drops x thresholds and the x/y axis field for a kind without an axis picker', () => {
 			expect(
 				switchThresholds(ThresholdVariant.LABEL, [
 					{ value: 5, color: '#F1575F', axis: DashboardtypesThresholdAxisDTO.x },
 					{ value: 80, color: '#F1575F', axis: DashboardtypesThresholdAxisDTO.y },
 				]),
-			).toStrictEqual([{ value: 80, color: '#F1575F' }]);
+			).toStrictEqual([{ value: 80, color: '#F1575F', axisId: '' }]);
 			expect(
 				switchThresholds(ThresholdVariant.COMPARISON, [
 					{ value: 5, color: '#F1575F', axis: DashboardtypesThresholdAxisDTO.x },

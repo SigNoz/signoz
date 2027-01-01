@@ -26,6 +26,8 @@ import {
 
 import {
 	CHART_THRESHOLD_VALUE,
+	SECONDARY_AXES,
+	SECONDARY_THRESHOLD_VALUE,
 	BUCKET_FIELDS,
 	NUMBER_THRESHOLD_VALUE,
 	QUERY_NAME,
@@ -45,6 +47,21 @@ export const labelThresholds = (
 					color: THRESHOLD_COLOR,
 					label: 'SLO',
 					axisId: '',
+				},
+			]
+		: [];
+
+/** A line on the first secondary axis, in its own unit. */
+export const secondaryAxisThresholds = (
+	on: boolean,
+): DashboardtypesAxisThresholdDTO[] =>
+	on
+		? [
+				{
+					value: SECONDARY_THRESHOLD_VALUE,
+					color: THRESHOLD_COLOR,
+					label: 'Capacity',
+					axisId: SECONDARY_AXES[0].id,
 				},
 			]
 		: [];
@@ -105,6 +122,7 @@ interface MetricQueryOptions {
 	name?: string;
 	metricName?: string;
 	spaceAggregation?: SpaceAggregation;
+	legend?: string;
 }
 
 export const metricQuery = (
@@ -116,6 +134,7 @@ export const metricQuery = (
 		name = QUERY_NAME,
 		metricName = 'signoz_latency',
 		spaceAggregation = SpaceAggregation.p99,
+		legend,
 	}: MetricQueryOptions,
 ): DashboardtypesQueryDTO => {
 	const spec: MetricBuilderQuery = {
@@ -131,9 +150,10 @@ export const metricQuery = (
 		],
 		groupBy: grouped ? [{ name: 'service.name' }] : undefined,
 		legend:
-			grouped && requestType !== RequestType.scalar
+			legend ??
+			(grouped && requestType !== RequestType.scalar
 				? '{{service.name}}'
-				: undefined,
+				: undefined),
 		bucketOptions: heatmap
 			? { kind: LinearBuckets.linear, spec: { maxValue: 1000, numBuckets: 10 } }
 			: undefined,
