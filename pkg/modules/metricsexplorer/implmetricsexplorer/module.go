@@ -735,17 +735,44 @@ func (m *module) fetchTimeseriesMetadata(ctx context.Context, orgID valuer.UUID,
 		args[i] = metricNames[i]
 	}
 
-	sb := sqlbuilder.NewSelectBuilder()
-	sb.Select(
-		"metric_name",
-		"anyLast(description) AS description",
-		"anyLast(type) AS metric_type",
-		"argMax(unit, unix_milli) AS metric_unit",
-		"anyLast(temporality) AS temporality",
-		"argMax(is_monotonic, unix_milli) AS is_monotonic",
-	)
-	sb.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, metricstelemetryschema.TimeseriesV4TableName))
-	sb.Where(sb.In("metric_name", args...))
+	rawSB := sqlbuilder.NewSelectBuilder()
+	rawSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, metricstelemetryschema.TimeseriesV4TableName))
+	rawSB.Where(rawSB.In("metric_name", args...))
+
+	sb := rawSB
+	if m.fl.BooleanOrEmpty(ctx, flagger.FeatureEnableMetricsReduction, featuretypes.NewFlaggerEvaluationContext(orgID)) {
+		rawSB.Select("metric_name", "description", "type", "unit", "temporality", "is_monotonic", "unix_milli", "1 AS is_raw")
+
+		bufferSB := sqlbuilder.NewSelectBuilder()
+		bufferSB.Select("metric_name", "description", "type", "unit", "temporality", "is_monotonic", "unix_milli", "1 AS is_raw")
+		bufferSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, metricstelemetryschema.TimeseriesV4BufferTableName))
+		bufferSB.Where(bufferSB.In("metric_name", args...), "is_reduced = false")
+
+		reducedSB := sqlbuilder.NewSelectBuilder()
+		reducedSB.Select("metric_name", "description", "type", "unit", "temporality", "is_monotonic", "unix_milli", "0 AS is_raw")
+		reducedSB.From(fmt.Sprintf("%s.%s", metricstelemetryschema.DBName, metricstelemetryschema.TimeseriesV4ReducedTableName))
+		reducedSB.Where(reducedSB.In("metric_name", args...))
+
+		sb = sqlbuilder.NewSelectBuilder()
+		sb.Select(
+			"metric_name",
+			"argMax(description, (is_raw, unix_milli)) AS metric_description",
+			"argMax(type, (is_raw, unix_milli)) AS metric_type",
+			"argMax(unit, (is_raw, unix_milli)) AS metric_unit",
+			"argMax(temporality, (is_raw, unix_milli)) AS metric_temporality",
+			"argMax(is_monotonic, (is_raw, unix_milli)) AS metric_is_monotonic",
+		)
+		sb.From(sb.BuilderAs(sqlbuilder.UnionAll(rawSB, bufferSB, reducedSB), "__all_timeseries"))
+	} else {
+		rawSB.Select(
+			"metric_name",
+			"anyLast(description) AS description",
+			"anyLast(type) AS metric_type",
+			"argMax(unit, unix_milli) AS metric_unit",
+			"anyLast(temporality) AS temporality",
+			"argMax(is_monotonic, unix_milli) AS is_monotonic",
+		)
+	}
 	sb.GroupBy("metric_name")
 
 	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
