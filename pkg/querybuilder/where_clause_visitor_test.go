@@ -13,6 +13,7 @@ import (
 	"github.com/antlr4-go/antlr/v4"
 	sqlbuilder "github.com/huandu/go-sqlbuilder"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // TestPrepareWhereClause_EmptyVariableList ensures PrepareWhereClause errors when a variable has an empty list value.
@@ -74,6 +75,69 @@ func TestPrepareWhereClause_EmptyVariableList(t *testing.T) {
 			} else if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
+		})
+	}
+}
+
+func TestPrepareWhereClause_MultiValueVariable(t *testing.T) {
+	testCases := []struct {
+		name         string
+		expr         string
+		value        any
+		wantWarnings []string
+	}{
+		{
+			name:         "Equal_MultipleValues_SuggestsIn",
+			expr:         "a = $pod",
+			value:        []any{"pod-1", "pod-2"},
+			wantWarnings: []string{"Only the first of the 2 values of variable `pod` is used. Use the `IN` operator to match any of them."},
+		},
+		{
+			name:         "NotEqual_MultipleValues_SuggestsNotIn",
+			expr:         "a != $pod",
+			value:        []any{"pod-1", "pod-2", "pod-3"},
+			wantWarnings: []string{"Only the first of the 3 values of variable `pod` is used. Use the `NOT IN` operator to exclude all of them."},
+		},
+		{
+			name:         "Contains_MultipleValues_NoSuggestion",
+			expr:         "a CONTAINS $pod",
+			value:        []any{"pod-1", "pod-2"},
+			wantWarnings: []string{"Only the first of the 2 values of variable `pod` is used."},
+		},
+		{
+			name:         "Equal_RepeatedVariable_WarnsOnce",
+			expr:         "a = $pod OR b = $pod",
+			value:        []any{"pod-1", "pod-2"},
+			wantWarnings: []string{"Only the first of the 2 values of variable `pod` is used. Use the `IN` operator to match any of them."},
+		},
+		{
+			name:  "Equal_SingleValueList_NoWarning",
+			expr:  "a = $pod",
+			value: []any{"pod-1"},
+		},
+		{
+			name:  "Equal_ScalarValue_NoWarning",
+			expr:  "a = $pod",
+			value: "pod-1",
+		},
+		{
+			name:  "In_MultipleValues_NoWarning",
+			expr:  "a IN $pod",
+			value: []any{"pod-1", "pod-2"},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, opts := visitComparisonOpts(t)
+			opts.Variables = map[string]qbtypes.VariableItem{
+				"pod": {Type: qbtypes.DynamicVariableType, Value: testCase.value},
+			}
+
+			clause, err := PrepareWhereClause(testCase.expr, opts)
+
+			require.NoError(t, err)
+			assert.Equal(t, testCase.wantWarnings, clause.Warnings)
 		})
 	}
 }
