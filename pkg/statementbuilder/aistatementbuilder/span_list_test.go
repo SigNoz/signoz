@@ -32,7 +32,7 @@ WITH __trace_scope AS (
       AND timestamp < '1747983448000000000'
       AND ts_bucket_start >= 1747945619
       AND ts_bucket_start <= 1747983448
-      AND (mapContains(attributes_string, 'gen_ai.request.model') OR mapContains(attributes_string, 'gen_ai.tool.name') OR mapContains(attributes_string, 'gen_ai.agent.name'))
+      AND ((mapContains(attributes_string, 'gen_ai.request.model') OR mapContains(attributes_string, 'gen_ai.tool.name') OR mapContains(attributes_string, 'gen_ai.agent.name')))
     GROUP BY trace_id
     HAVING output_tokens > 1000
 )
@@ -78,7 +78,7 @@ func TestBuild_SpanList_ResourcePlusTraceFilter(t *testing.T) {
 	assert.Contains(t, got, "resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)")
 	assert.Contains(t, got, "__trace_scope AS (")
 	assert.Contains(t, got, "trace_id GLOBAL IN (SELECT trace_id FROM __trace_scope)")
-	assert.Contains(t, got, "HAVING output_tokens > 1000")
+	assert.Contains(t, got, "HAVING countIf(resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)) > 0 AND output_tokens > 1000")
 }
 
 // Trace-level order keys are rejected — known aggregate alias or not — while a bare

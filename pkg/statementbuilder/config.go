@@ -21,6 +21,9 @@ type SchemaMetadataStore struct {
 
 // Config represents the configuration for the statement builders.
 type Config struct {
+	// IgnoreDataSkippingIndices is inherited from the telemetry store. A per-query
+	// ClickHouse SETTINGS clause replaces the connection's list.
+	IgnoreDataSkippingIndices string `yaml:"-" mapstructure:"-" json:"-"`
 	// SkipResourceFingerprint configures when the resource fingerprint subquery is skipped in favor of main-table filtering.
 	SkipResourceFingerprint SkipResourceFingerprint `yaml:"skip_resource_fingerprint" mapstructure:"skip_resource_fingerprint"`
 	// SearchMaxScanRows caps per-shard rows a search() may scan, enforced by the querier
