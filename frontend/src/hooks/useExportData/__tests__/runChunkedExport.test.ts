@@ -168,6 +168,47 @@ describe('runChunkedExport', () => {
 		expect(mockDownloadFile).not.toHaveBeenCalled();
 	});
 
+	it('saves nothing when cancelled while the parts are being stitched', async () => {
+		mockFetch.mockResolvedValue(new Blob(['h\na\n']));
+
+		// Gate the stitcher's first Blob read so the cancel lands after the
+		// fetches finish but before the file is saved.
+		const arrayBufferSpy = jest.spyOn(Blob.prototype, 'arrayBuffer');
+		let releaseStitch!: () => void;
+		let markStitching!: () => void;
+		const stitching = new Promise<void>((resolve) => {
+			markStitching = resolve;
+		});
+		arrayBufferSpy.mockImplementationOnce(function arrayBuffer(
+			this: Blob,
+		): Promise<ArrayBuffer> {
+			markStitching();
+			return new Promise<ArrayBuffer>((resolve) => {
+				releaseStitch = (): void => {
+					arrayBufferSpy.mockRestore();
+					resolve(this.arrayBuffer());
+				};
+			});
+		});
+
+		try {
+			const controller = new AbortController();
+			const promise = runChunkedExport(runArgs({ signal: controller.signal }));
+			await stitching;
+			controller.abort();
+			releaseStitch();
+
+			const outcome = await promise.then(
+				() => 'completed',
+				(error: Error) => error.name,
+			);
+			expect(outcome).toBe('AbortError');
+			expect(mockDownloadFile).not.toHaveBeenCalled();
+		} finally {
+			arrayBufferSpy.mockRestore();
+		}
+	});
+
 	it('reports whole-number progress per completed part', async () => {
 		mockFetch.mockImplementation(({ body }) =>
 			Promise.resolve(new Blob([`h\nrow-${body.offset}\n`])),
