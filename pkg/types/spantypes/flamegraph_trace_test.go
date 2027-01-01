@@ -317,3 +317,57 @@ func TestGetSelectedLevels(t *testing.T) {
 		})
 	}
 }
+
+func TestFlamegraphSharedMissingParent(t *testing.T) {
+	spans := []MinimalSpan{
+		mkMinimal("root", "", 200, 50),
+		mkMinimal("a", "missing", 100, 10),
+		mkMinimal("b", "missing", 100, 20),
+		mkMinimal("other", "", 100, 50),
+		mkMinimal("a", "missing", 100, 10),
+	}
+	rows := make([]StorableSpan, len(spans))
+	for i, s := range spans {
+		rows[i] = StorableSpan{StartTime: s.StartTime, Span: Span{SpanID: s.SpanID, ParentSpanID: s.ParentSpanID, DurationNano: s.DurationNano}}
+	}
+	for name, trace := range map[string]*FlamegraphTrace{
+		"minimal": NewFlamegraphTraceFromMinimal(spans),
+		"full":    NewFlamegraphTraceFromStorable(rows, nil),
+	} {
+		t.Run(name, func(t *testing.T) {
+			levels := levelIDs(trace.GetAllLevels())
+			if assert.Len(t, levels, 4) {
+				assert.Equal(t, []string{"missing"}, levels[0])
+				assert.ElementsMatch(t, []string{"a", "b"}, levels[1])
+				assert.Equal(t, []string{"other"}, levels[2])
+				assert.Equal(t, []string{"root"}, levels[3])
+			}
+		})
+	}
+}
+
+func BenchmarkFlamegraphRoots(b *testing.B) {
+	for _, n := range []int{1000, 10000} {
+		for _, shape := range []string{"recorded", "missing", "single"} {
+			b.Run(fmt.Sprintf("%s/%d", shape, n), func(b *testing.B) {
+				spans := make([]MinimalSpan, n)
+				for i := range spans {
+					parent := ""
+					switch shape {
+					case "missing":
+						parent = fmt.Sprintf("%016x", n+i+1)
+					case "single":
+						if i > 0 {
+							parent = spans[0].SpanID
+						}
+					}
+					spans[i] = mkMinimal(fmt.Sprintf("%016x", i+1), parent, uint64(i+1), 10)
+				}
+				b.ReportAllocs()
+				for b.Loop() {
+					NewFlamegraphTraceFromMinimal(spans)
+				}
+			})
+		}
+	}
+}
