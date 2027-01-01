@@ -125,6 +125,10 @@ func runSyncCheck(ctx context.Context, config signoz.Config, sqlstoreProviderFac
 }
 
 func newSyncMigrator(ctx context.Context, config signoz.Config, sqlstoreProviderFactories SQLStoreProviderFactories, sqlschemaProviderFactories SQLSchemaProviderFactories) (sqlmigrator.SQLMigrator, error) {
+	// Disable the Prometheus metrics HTTP server for short-lived migration CLI commands
+	// so they do not fail if the metrics port (default 9090) is already bound by signoz server.
+	config.Instrumentation.Metrics.Enabled = false
+
 	instrumentation, err := instrumentation.New(ctx, config.Instrumentation, version.Info, "signoz")
 	if err != nil {
 		return nil, err
