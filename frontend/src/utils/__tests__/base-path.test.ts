@@ -83,10 +83,18 @@ describe('at basePath="/signoz/"', () => {
 		expect(m.withBasePath('/signoz')).toBe('/signoz');
 	});
 
-	it('withBasePath passes through external URLs', () => {
+	it('withBasePath is idempotent for query, hash, and mixed-case prefixed paths', () => {
+		expect(m.withBasePath('/signoz?tab=logs')).toBe('/signoz?tab=logs');
+		expect(m.withBasePath('/signoz#top')).toBe('/signoz#top');
+		expect(m.withBasePath('/SigNoz/logs')).toBe('/SigNoz/logs');
+		expect(m.withBasePath('/signozzz/logs')).toBe('/signoz/signozzz/logs');
+	});
+
+	it('withBasePath passes through external and protocol-relative URLs', () => {
 		expect(m.withBasePath('https://example.com/foo')).toBe(
 			'https://example.com/foo',
 		);
+		expect(m.withBasePath('//example.com/foo')).toBe('//example.com/foo');
 	});
 
 	it('stripBasePath removes the prefix', () => {
@@ -97,6 +105,12 @@ describe('at basePath="/signoz/"', () => {
 	it('stripBasePath maps the prefix itself to "/"', () => {
 		expect(m.stripBasePath('/signoz/')).toBe('/');
 		expect(m.stripBasePath('/signoz')).toBe('/');
+	});
+
+	it('stripBasePath preserves query and hash when stripping bare base path', () => {
+		expect(m.stripBasePath('/signoz?tab=logs')).toBe('/?tab=logs');
+		expect(m.stripBasePath('/signoz#top')).toBe('/#top');
+		expect(m.stripBasePath('/SigNoz?tab=logs')).toBe('/?tab=logs');
 	});
 
 	it('stripBasePath is idempotent, so safe to call twice', () => {
@@ -112,9 +126,12 @@ describe('at basePath="/signoz/"', () => {
 		expect(m.stripBasePath('/SIGNOZ')).toBe('/');
 	});
 
-	it('stripBasePath passes through external URLs', () => {
+	it('stripBasePath passes through external and protocol-relative URLs', () => {
 		expect(m.stripBasePath('https://example.com/signoz/foo')).toBe(
 			'https://example.com/signoz/foo',
+		);
+		expect(m.stripBasePath('//example.com/signoz/foo')).toBe(
+			'//example.com/signoz/foo',
 		);
 	});
 
