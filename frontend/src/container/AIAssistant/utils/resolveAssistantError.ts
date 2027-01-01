@@ -7,7 +7,7 @@ import {
 } from '@signozhq/noz-client';
 
 export interface AssistantErrorResolution {
-	/** User-facing copy: code-specific FE copy → backend message → caller fallback. */
+	/** User-facing copy, including the daily limit scope and reset time when available. */
 	message: string;
 	/** Known backend error code, when one we recognise was supplied. */
 	code?: ErrorCodeDTO;
@@ -57,9 +57,8 @@ const NON_RETRYABLE_CODES = new Set<ErrorCodeDTO>([
 ]);
 
 /**
- * Code-specific, user-friendly copy. Takes precedence over the backend's raw
- * `error.message` so the user sees an actionable, consistent sentence rather
- * than internal phrasing. Codes absent here fall through to the backend message.
+ * Prefer this copy over raw backend messages, except for the daily cost limit.
+ * Only the backend message tells users whose limit was reached and when it resets.
  */
 const ERROR_CODE_COPY: Partial<Record<ErrorCodeDTO, string>> = {
 	[ErrorCodeDTO.permission_denied]:
@@ -202,6 +201,9 @@ function resolveMessage(
 	body: ErrorBodyDTO | null,
 	fallback: string,
 ): string {
+	if (code === ErrorCodeDTO.daily_cost_limit && body?.message?.trim()) {
+		return body.message.trim();
+	}
 	if (code !== undefined && ERROR_CODE_COPY[code]) {
 		return ERROR_CODE_COPY[code] as string;
 	}
