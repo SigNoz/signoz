@@ -27,6 +27,11 @@ type Module interface {
 	// carries a related logs/traces explorer link scoped to the entry's labels and evaluation window.
 	GetHistoryTimeline(context.Context, valuer.UUID, string, rulestatehistorytypes.Query) ([]rulestatehistorytypes.RuleStateHistory, uint64, error)
 
+	// GetRuleAlert returns the firing of the alert with the given fingerprint that was in progress at
+	// firedAt, with the window the rule queried when it fired and, for logs/traces rules, its related
+	// explorer link.
+	GetRuleAlert(context.Context, valuer.UUID, string, uint64, int64) (*rulestatehistorytypes.GettableRuleAlert, error)
+
 	// GetHistoryFilterKeys returns the available filter keys for rule state history queries.
 	GetHistoryFilterKeys(context.Context, valuer.UUID, string, rulestatehistorytypes.Query, string, int64) (*telemetrytypes.GettableFieldKeys, error)
 
@@ -50,6 +55,9 @@ type Handler interface {
 
 	// GetRuleHistoryTimeline handles requests for a paginated timeline of rule state changes.
 	GetRuleHistoryTimeline(http.ResponseWriter, *http.Request)
+
+	// GetRuleAlert handles requests for one firing of an alert of a rule.
+	GetRuleAlert(http.ResponseWriter, *http.Request)
 
 	// GetRuleHistoryFilterKeys handles requests for available filter keys in rule state history.
 	GetRuleHistoryFilterKeys(http.ResponseWriter, *http.Request)

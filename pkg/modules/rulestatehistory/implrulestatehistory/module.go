@@ -16,11 +16,12 @@ import (
 type module struct {
 	store     rulestatehistorytypes.Store
 	ruleStore ruletypes.RuleStore
+	evalDelay time.Duration
 	logger    *slog.Logger
 }
 
-func NewModule(store rulestatehistorytypes.Store, ruleStore ruletypes.RuleStore, logger *slog.Logger) rulestatehistory.Module {
-	return &module{store: store, ruleStore: ruleStore, logger: logger}
+func NewModule(store rulestatehistorytypes.Store, ruleStore ruletypes.RuleStore, evalDelay time.Duration, logger *slog.Logger) rulestatehistory.Module {
+	return &module{store: store, ruleStore: ruleStore, evalDelay: evalDelay, logger: logger}
 }
 
 func (m *module) GetLastSavedRuleStateHistory(ctx context.Context, ruleID string) ([]rulestatehistorytypes.RuleStateHistory, error) {
@@ -41,6 +42,46 @@ func (m *module) GetHistoryTimeline(ctx context.Context, orgID valuer.UUID, rule
 	}
 
 	return items, total, nil
+}
+
+func (m *module) GetRuleAlert(ctx context.Context, orgID valuer.UUID, ruleID string, fingerprint uint64, firedAt int64) (*rulestatehistorytypes.GettableRuleAlert, error) {
+	entries, err := m.store.ReadRuleAlertEntries(ctx, ruleID, fingerprint, firedAt)
+	if err != nil {
+		return nil, err
+	}
+	alert, err := entries.ToGettableRuleAlert(firedAt)
+	if err != nil {
+		return nil, err
+	}
+
+	id, err := valuer.NewUUID(ruleID)
+	if err != nil {
+		return nil, err
+	}
+	storableRule, err := m.ruleStore.GetStoredRule(ctx, orgID, id)
+	if err != nil {
+		return nil, err
+	}
+	rule, err := storableRule.ToPostableRule()
+	if err != nil {
+		return nil, err
+	}
+	evaluation, err := rule.Evaluation.GetEvaluation()
+	if err != nil {
+		return nil, err
+	}
+
+	start, end := ruletypes.ComputeQueryWindow(evaluation, m.evalDelay, time.UnixMilli(alert.FiredAt))
+	alert.SetQueryWindow(start, end, storableRule.UpdatedAt)
+
+	builder := m.prepareRelatedLinkBuilder(ruleID, rule)
+	if builder == nil {
+		return alert, nil
+	}
+	// the alert was found, so its first entry is the one it fired on
+	alert.SetRelatedLinks(builder.links(ctx, entries[0].Labels, start, end))
+
+	return alert, nil
 }
 
 func (m *module) GetHistoryFilterKeys(ctx context.Context, orgID valuer.UUID, ruleID string, query rulestatehistorytypes.Query, search string, limit int64) (*telemetrytypes.GettableFieldKeys, error) {

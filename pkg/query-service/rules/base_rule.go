@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"strconv"
 	"sync"
 	"time"
 
@@ -239,6 +240,14 @@ func (r *BaseRule) GeneratorURL() string {
 	return r.ExternalURL("alerts/overview", params)
 }
 
+func (r *BaseRule) PrepareAlertURL(alert *ruletypes.Alert) string {
+	// the fingerprint rule state history rows carry, not Alertmanager's
+	fingerprint := strconv.FormatUint(alert.QueryResultLabels.Hash(), 10)
+	params := url.Values{}
+	params.Set("firedAt", strconv.FormatInt(alert.FiredAt.UnixMilli(), 10))
+	return r.ExternalURL(fmt.Sprintf("alerts/%s/%s", r.id, fingerprint), params)
+}
+
 // ExpandAnnotations runs expand over the rule's annotations, leaving private
 // ones as they are. Those carry templates the notifier expands against its own
 // data model, and the ruler's expander rewrites every $-ref into a label
@@ -278,19 +287,7 @@ func (r *BaseRule) Unit() string {
 }
 
 func (r *BaseRule) Timestamps(ts time.Time) (time.Time, time.Time) {
-	st, en := r.evaluation.NextWindowFor(ts)
-	start := st.UnixMilli()
-	end := en.UnixMilli()
-
-	if r.evalDelay.IsPositive() {
-		start = start - r.evalDelay.Milliseconds()
-		end = end - r.evalDelay.Milliseconds()
-	}
-	// round to minute otherwise we could potentially miss data
-	start = start - (start % (60 * 1000))
-	end = end - (end % (60 * 1000))
-
-	return time.UnixMilli(start), time.UnixMilli(end)
+	return ruletypes.ComputeQueryWindow(r.evaluation, r.evalDelay.Duration(), ts)
 }
 
 func (r *BaseRule) SetLastError(err error) {

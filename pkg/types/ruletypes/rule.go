@@ -48,6 +48,14 @@ func NewStatsFromRules(rules []*StorableRule) map[string]any {
 	return stats
 }
 
+func (rule *StorableRule) ToPostableRule() (*PostableRule, error) {
+	postable := &PostableRule{}
+	if err := json.Unmarshal([]byte(rule.Data), postable); err != nil {
+		return nil, err
+	}
+	return postable, nil
+}
+
 func (rule *StorableRule) ToPostableRuleForCloning() (*PostableRule, error) {
 	postable := &PostableRule{}
 	if err := json.Unmarshal([]byte(rule.Data), postable); err != nil {

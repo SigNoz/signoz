@@ -22,6 +22,7 @@ type relatedLinkBuilder struct {
 	alertType  ruletypes.AlertType
 	signal     telemetrytypes.Signal
 	evaluation ruletypes.Evaluation
+	evalDelay  time.Duration
 	condition  *ruletypes.RuleCondition
 	logger     *slog.Logger
 }
@@ -44,6 +45,12 @@ func (m *module) relatedLinkBuilderForRule(ctx context.Context, orgID valuer.UUI
 		return nil
 	}
 
+	return m.prepareRelatedLinkBuilder(ruleID, &rule)
+}
+
+// prepareRelatedLinkBuilder returns nil when the rule is not a logs/traces rule
+// or has no evaluation.
+func (m *module) prepareRelatedLinkBuilder(ruleID string, rule *ruletypes.PostableRule) *relatedLinkBuilder {
 	signal, ok := relatedLinkSignal(rule.AlertType)
 	if !ok {
 		return nil
@@ -52,7 +59,7 @@ func (m *module) relatedLinkBuilderForRule(ctx context.Context, orgID valuer.UUI
 		return nil
 	}
 
-	builder := &relatedLinkBuilder{alertType: rule.AlertType, signal: signal, condition: rule.RuleCondition, logger: m.logger.With(slog.String("rule.id", ruleID))}
+	builder := &relatedLinkBuilder{alertType: rule.AlertType, signal: signal, evalDelay: m.evalDelay, condition: rule.RuleCondition, logger: m.logger.With(slog.String("rule.id", ruleID))}
 	if rule.Evaluation != nil {
 		if evaluation, err := rule.Evaluation.GetEvaluation(); err == nil {
 			builder.evaluation = evaluation
@@ -67,13 +74,8 @@ func (m *module) relatedLinkBuilderForRule(ctx context.Context, orgID valuer.UUI
 
 // queryWindow returns the range the rule evaluated when it recorded a state
 // change at unixMilli.
-// why are we subtracting 3 minutes?
-// the query range is calculated based on the rule's evaluation window and
-// evalDelay; alerts have 2 minutes delay built in, so we need to subtract
-// that from the start time to get the correct query range.
 func (b *relatedLinkBuilder) queryWindow(unixMilli int64) (time.Time, time.Time) {
-	start, end := b.evaluation.NextWindowFor(time.Unix(unixMilli/1000, 0))
-	return start.Add(-3 * time.Minute), end
+	return ruletypes.ComputeQueryWindow(b.evaluation, b.evalDelay, time.UnixMilli(unixMilli))
 }
 
 // links returns the explorer query params for the given entry labels and time

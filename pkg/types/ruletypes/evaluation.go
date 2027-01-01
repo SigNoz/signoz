@@ -34,6 +34,22 @@ type Evaluation interface {
 	validateDurationText() error
 }
 
+func ComputeQueryWindow(evaluation Evaluation, evalDelay time.Duration, ts time.Time) (time.Time, time.Time) {
+	st, en := evaluation.NextWindowFor(ts)
+	start := st.UnixMilli()
+	end := en.UnixMilli()
+
+	if evalDelay > 0 {
+		start = start - evalDelay.Milliseconds()
+		end = end - evalDelay.Milliseconds()
+	}
+	// round to minute otherwise we could potentially miss data
+	start = start - (start % (60 * 1000))
+	end = end - (end % (60 * 1000))
+
+	return time.UnixMilli(start), time.UnixMilli(end)
+}
+
 type RollingWindow struct {
 	EvalWindow valuer.TextDuration `json:"evalWindow" required:"true" description:"The sliding lookback window each evaluation queries, as a Go duration such as 5m."`
 	Frequency  valuer.TextDuration `json:"frequency" required:"true" description:"How often the rule is evaluated, as a Go duration such as 1m. Must be positive."`
