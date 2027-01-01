@@ -93,7 +93,7 @@ function MCPServerSettings(): JSX.Element {
 			return;
 		}
 		copyToClipboard(instanceUrl);
-		toast.success('Instance URL copied to clipboard');
+		toast.success('Workspace URL copied to clipboard');
 		void logEvent(ANALYTICS.INSTANCE_URL_COPIED, {});
 	}, [copyToClipboard, instanceUrl, isLoadingHosts]);
 
@@ -111,7 +111,9 @@ function MCPServerSettings(): JSX.Element {
 	}, []);
 
 	if (isConfigLoading) {
-		return <Spinner tip="Loading..." height="70vh" />;
+		return (
+			<Spinner testId="mcp-settings-loading" tip="Loading..." height="70vh" />
+		);
 	}
 
 	if (!endpoint) {
@@ -123,13 +125,12 @@ function MCPServerSettings(): JSX.Element {
 			<header className="mcp-settings__header">
 				<h1 className="mcp-settings__header-title">SigNoz MCP Server</h1>
 				<p className="mcp-settings__header-subtitle">
-					Connect AI assistants like Claude, Cursor, VS Code, and Codex to your
-					SigNoz data via the Model Context Protocol. Authenticate from your MCP
-					client with a service-account API key.
+					Connect your AI assistant to SigNoz through the Model Context Protocol
+					(MCP). With OAuth, you can use your SigNoz account without an API key.
 				</p>
 			</header>
 
-			<section className="mcp-settings__card">
+			<section className="mcp-settings__card" data-testid="mcp-client-setup">
 				<h3 className="mcp-settings__card-title">
 					<Badge color="secondary" variant="solid">
 						1
@@ -137,9 +138,9 @@ function MCPServerSettings(): JSX.Element {
 					Configure your client
 				</h3>
 				<p className="mcp-settings__card-description">
-					Add SigNoz to your MCP client. Use a one-click install where available, or
-					copy the config for manual setup. On first connect, the client will open a
-					SigNoz authorization page - use the instance URL and API key from step 2.
+					Choose your client and add SigNoz using the install button or the
+					configuration below. Connect from your client to open the authorization
+					page in your browser.
 				</p>
 				<ClientTabs
 					endpoint={endpoint}

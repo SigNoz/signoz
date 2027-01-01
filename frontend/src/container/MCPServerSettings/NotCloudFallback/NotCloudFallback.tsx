@@ -13,7 +13,7 @@ function NotCloudFallback(): JSX.Element {
 	}, []);
 
 	return (
-		<div className="not-cloud-fallback">
+		<div className="not-cloud-fallback" data-testid="mcp-no-endpoint">
 			<div className="not-cloud-fallback__content">
 				<h2 className="not-cloud-fallback__title">
 					MCP Server is available on SigNoz

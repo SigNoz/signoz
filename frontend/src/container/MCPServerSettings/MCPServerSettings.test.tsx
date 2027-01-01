@@ -1,5 +1,10 @@
 import { logEventMock } from '__tests__/logEventMock';
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import MCPServerSettings from './MCPServerSettings';
 
@@ -109,7 +114,7 @@ describe('MCPServerSettings', () => {
 
 		render(<MCPServerSettings />);
 
-		expect(screen.getByRole('img', { name: 'loading' })).toBeInTheDocument();
+		expect(screen.getByTestId('mcp-settings-loading')).toBeInTheDocument();
 		expect(screen.queryByTestId('mcp-settings')).not.toBeInTheDocument();
 	});
 
@@ -118,21 +123,26 @@ describe('MCPServerSettings', () => {
 
 		render(<MCPServerSettings />);
 
-		expect(
-			screen.getByText('MCP Server is available on SigNoz'),
-		).toBeInTheDocument();
+		expect(screen.getByTestId('mcp-no-endpoint')).toHaveTextContent(
+			'MCP Server is available on SigNoz',
+		);
 		expect(screen.queryByTestId('mcp-settings')).not.toBeInTheDocument();
 	});
 
-	it('renders main settings page when mcp_url is present', () => {
+	it('leads with SigNoz sign-in when the MCP endpoint is configured', () => {
 		setupGlobalConfig({ mcpUrl: MCP_URL });
 
 		render(<MCPServerSettings />);
 
-		expect(screen.getByTestId('mcp-settings')).toBeInTheDocument();
-		expect(screen.getByText('SigNoz MCP Server')).toBeInTheDocument();
-		expect(screen.getByText('Configure your client')).toBeInTheDocument();
-		expect(screen.getByText('Authenticate from your client')).toBeInTheDocument();
+		const settings = screen.getByTestId('mcp-settings');
+		expect(settings).toHaveTextContent('SigNoz MCP Server');
+		expect(settings).toHaveTextContent('without an API key');
+		expect(screen.getByTestId('mcp-client-setup')).toHaveTextContent(
+			'Configure your client',
+		);
+		expect(settings).toHaveTextContent(
+			/Sign in with SigNoz \(OAuth\).*Continue with SigNoz.*Use a service account API key instead/,
+		);
 	});
 
 	it('fires PAGE_VIEWED analytics event on mount', () => {
@@ -145,39 +155,45 @@ describe('MCPServerSettings', () => {
 		});
 	});
 
-	it('admin sees the Create Service Account CTA', () => {
+	it('guides other clients through OAuth without asking for a key', async () => {
 		setupGlobalConfig({ mcpUrl: MCP_URL });
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 
-		render(<MCPServerSettings />, undefined, { role: 'ADMIN' });
+		render(<MCPServerSettings />);
+		await user.click(screen.getByTestId('mcp-clients-item-other'));
 
-		expect(screen.getByText('Create service account')).toBeInTheDocument();
-		expect(
-			screen.queryByText(
-				'Only admins can create API keys. Ask your workspace admin for a key with read access, then paste it into the API Key field.',
-			),
-		).not.toBeInTheDocument();
+		expect(screen.getByTestId('mcp-client-snippet-other')).toHaveTextContent(
+			MCP_URL,
+		);
+		const setup = screen.getByTestId('mcp-client-setup');
+		expect(setup).toHaveTextContent(/Streamable HTTP.*OAuth/);
+		expect(setup).not.toHaveTextContent(/api key/i);
 	});
 
-	it('non-admin sees an info banner instead of the CTA', () => {
+	it('lets viewers sign in with their own permissions', () => {
 		setupGlobalConfig({ mcpUrl: MCP_URL });
 
 		render(<MCPServerSettings />, undefined, { role: 'VIEWER' });
 
-		expect(
-			screen.getByText(
-				'Only admins can create API keys. Ask your workspace admin for a key with read access, then paste it into the API Key field.',
-			),
-		).toBeInTheDocument();
-		expect(screen.queryByText('Create service account')).not.toBeInTheDocument();
+		expect(screen.getByTestId('mcp-oauth')).toHaveTextContent(
+			/SSO.*redirect URI.*Allow.*your SigNoz permissions/,
+		);
+		expect(screen.getByTestId('mcp-key-help')).toHaveTextContent(
+			'Ask your workspace admin',
+		);
+		expect(screen.queryByTestId('mcp-create-sa')).not.toBeInTheDocument();
 	});
 
 	it('navigates to service accounts when admin clicks Create CTA', async () => {
 		setupGlobalConfig({ mcpUrl: MCP_URL });
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 
 		render(<MCPServerSettings />, undefined, { role: 'ADMIN' });
 
-		await user.click(screen.getByText('Create service account'));
+		expect(screen.getByTestId('mcp-service-account')).toHaveTextContent(
+			/workspace URL.*key.*Authorize access/,
+		);
+		await user.click(screen.getByTestId('mcp-create-sa'));
 
 		expect(mockNavigate).toHaveBeenCalledWith(
 			'/settings/service-accounts?create-sa=true',
@@ -190,13 +206,11 @@ describe('MCPServerSettings', () => {
 
 		render(<MCPServerSettings />);
 
-		await user.click(
-			screen.getByRole('button', { name: 'Copy SigNoz instance URL' }),
-		);
+		await user.click(screen.getByTestId('mcp-copy-workspace-url'));
 
 		expect(mockCopyToClipboard).toHaveBeenCalledWith('http://localhost');
 		expect(mockToastSuccess).toHaveBeenCalledWith(
-			'Instance URL copied to clipboard',
+			'Workspace URL copied to clipboard',
 		);
 	});
 
@@ -217,9 +231,7 @@ describe('MCPServerSettings', () => {
 				CUSTOM_HOST_URL,
 			);
 
-			await user.click(
-				screen.getByRole('button', { name: 'Copy SigNoz instance URL' }),
-			);
+			await user.click(screen.getByTestId('mcp-copy-workspace-url'));
 
 			expect(mockCopyToClipboard).toHaveBeenCalledWith(CUSTOM_HOST_URL);
 		});
@@ -237,9 +249,7 @@ describe('MCPServerSettings', () => {
 				DEFAULT_HOST_URL,
 			);
 
-			await user.click(
-				screen.getByRole('button', { name: 'Copy SigNoz instance URL' }),
-			);
+			await user.click(screen.getByTestId('mcp-copy-workspace-url'));
 
 			expect(mockCopyToClipboard).toHaveBeenCalledWith(DEFAULT_HOST_URL);
 		});
@@ -251,9 +261,7 @@ describe('MCPServerSettings', () => {
 
 			render(<MCPServerSettings />);
 
-			await user.click(
-				screen.getByRole('button', { name: 'Copy SigNoz instance URL' }),
-			);
+			await user.click(screen.getByTestId('mcp-copy-workspace-url'));
 
 			expect(mockCopyToClipboard).toHaveBeenCalledWith('http://localhost');
 		});
@@ -276,7 +284,7 @@ describe('MCPServerSettings', () => {
 			render(<MCPServerSettings />);
 
 			expect(
-				screen.queryByRole('button', { name: 'Copy SigNoz instance URL' }),
+				screen.queryByTestId('mcp-copy-workspace-url'),
 			).not.toBeInTheDocument();
 			expect(mockCopyToClipboard).not.toHaveBeenCalled();
 		});
@@ -304,9 +312,7 @@ describe('MCPServerSettings', () => {
 				'http://localhost',
 			);
 
-			await user.click(
-				screen.getByRole('button', { name: 'Copy SigNoz instance URL' }),
-			);
+			await user.click(screen.getByTestId('mcp-copy-workspace-url'));
 
 			expect(mockCopyToClipboard).toHaveBeenCalledWith('http://localhost');
 		});
