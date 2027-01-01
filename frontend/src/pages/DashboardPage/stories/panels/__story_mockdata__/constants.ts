@@ -131,6 +131,8 @@ export const NUMBER_VALUE = 812.6;
  */
 export const TABLE_THRESHOLD_VALUE = 2500;
 
+export const LIST_SOURCES = ['logs', 'audit'] as const;
+
 export const QUERY_NAME = 'A';
 
 /** The aggregation column the table thresholds and units address. */

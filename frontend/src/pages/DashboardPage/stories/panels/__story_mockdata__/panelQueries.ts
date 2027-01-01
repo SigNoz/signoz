@@ -19,6 +19,7 @@ import {
 	type DashboardtypesQueryDTO,
 	type DashboardtypesTableThresholdDTO,
 	type DashboardtypesThresholdWithLabelDTO,
+	TelemetrytypesSourceDTO,
 	type Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5LogAggregationDTO as LogBuilderQuery,
 	type Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTO as MetricBuilderQuery,
 	type Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5TraceAggregationDTO as TraceBuilderQuery,
@@ -33,7 +34,7 @@ import {
 	TABLE_VALUE_COLUMN,
 	THRESHOLD_COLOR,
 } from './constants';
-import type { BucketSource, TextSample } from './types';
+import type { BucketSource, ListSource, TextSample } from './types';
 
 export const labelThresholds = (
 	on: boolean,
@@ -141,10 +142,11 @@ export const metricQuery = (
 	};
 };
 
-export const logQuery = (): DashboardtypesQueryDTO => {
+export const logQuery = (source: ListSource): DashboardtypesQueryDTO => {
 	const spec: LogBuilderQuery = {
 		name: QUERY_NAME,
 		signal: LogSignal.logs,
+		source: source === 'audit' ? TelemetrytypesSourceDTO.audit : undefined,
 		order: [{ key: { name: 'timestamp' }, direction: OrderDirection.desc }],
 	};
 

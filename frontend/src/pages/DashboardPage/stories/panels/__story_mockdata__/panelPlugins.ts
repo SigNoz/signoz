@@ -222,7 +222,7 @@ export const panelShape = (args: PanelArgs): PanelShape => {
 						selectFields: [{ name: 'timestamp' }, { name: 'body' }],
 					},
 				},
-				queries: [logQuery()],
+				queries: [logQuery(args.listSource)],
 			};
 		case 'Text':
 			return {

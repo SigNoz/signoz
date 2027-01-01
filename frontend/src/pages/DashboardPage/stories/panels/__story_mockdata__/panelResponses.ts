@@ -18,6 +18,8 @@ import {
 	timeSeriesPoints,
 } from '@/storybook/msw/__story_mockdata__/queryRange';
 
+import { auditEvent } from '../../../../AuditLogs/stories/__story_mockdata__/auditLogs';
+
 import {
 	partialDataWarning,
 	type PanelWindow,
@@ -268,12 +270,24 @@ const logRows = (
 		},
 	);
 
+const auditRows = (
+	{ end }: PanelWindow,
+	total: number,
+	offset: number,
+	limit: number,
+): RawRow[] =>
+	Array.from(
+		{ length: Math.max(0, Math.min(limit, total - offset)) },
+		(_unused, position) => auditEvent(offset + position, 'mixed', end),
+	);
+
 /** What the panel's `query_range` answers, per kind and result. */
 export const panelQueryResponse = ({
 	kind,
 	result,
 	series,
 	listRows,
+	listSource,
 	listJsonBody,
 	listWideRows,
 	gaps,
@@ -329,7 +343,9 @@ export const panelQueryResponse = ({
 			return queryRangeV5ScalarResponse(NUMBER_VALUE, QUERY_NAME, { warning });
 		case 'List':
 			return queryRangeV5RawResponse(
-				logRows(window, listRows, offset, limit, listJsonBody, listWideRows),
+				listSource === 'audit'
+					? auditRows(window, listRows, offset, limit)
+					: logRows(window, listRows, offset, limit, listJsonBody, listWideRows),
 				{
 					warning,
 				},

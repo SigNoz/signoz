@@ -18,6 +18,7 @@ import { panelsMocks } from './Panels.stories.mocks';
 import {
 	playDistributionTooltip,
 	playLegendRight,
+	playListAuditDrawer,
 	playListJsonBody,
 	playListPaginated,
 	playPanel,
@@ -307,6 +308,12 @@ export const ListPaginated: Story = {
 export const ListWideRows: Story = {
 	args: { kind: 'List', listWideRows: true },
 	play: playPanel,
+};
+
+/** A list of audit logs, its first row open in the log drawer. */
+export const ListAuditDrawer: Story = {
+	args: { kind: 'List', listSource: 'audit' },
+	play: playListAuditDrawer,
 };
 
 /** A Markdown runbook: heading, list, link and code block. */
