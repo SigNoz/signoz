@@ -11,6 +11,13 @@ on:
     types:
       - checks_requested
 
+# A newer push to a pull request cancels the run it replaces. Merge queue, safe-to-test and stacked
+# pull request runs each get a group of their own, so nothing cancels them. GitHub can start two runs
+# for one commit of a stacked pull request, and canceling the later one would block the merge.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.stack == null && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   tsc:
     if: |
