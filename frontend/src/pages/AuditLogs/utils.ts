@@ -6,7 +6,8 @@ import { getLogIndicatorType } from 'components/Logs/LogStateIndicator/utils';
 import { ILog } from 'types/api/logs/log';
 import { coerceToString } from 'utils/stringUtils';
 
-import { AuditLog, AuditOutcome, AuditPrincipalType } from './types';
+import { AUDIT_FIELD } from './constants';
+import { AuditLog, AuditPrincipalType } from './types';
 
 export const EMPTY_VALUE = '—';
 
@@ -23,21 +24,32 @@ export function asAuditLog(row: ILog): AuditLog {
 	return row as object as AuditLog;
 }
 
-export function getOutcome(log: AuditLog): AuditOutcome {
-	return log.attributes['signoz.audit.outcome'];
+export function getOutcome(log: AuditLog, isBodyJsonEnabled: boolean): string {
+	return getAuditFieldDisplay(log, AUDIT_FIELD.OUTCOME, isBodyJsonEnabled);
 }
 
 export function getRowHoverColor(isDarkMode: boolean, log: AuditLog): string {
 	return getRowBackgroundColor(isDarkMode, getLogIndicatorType(asLogRow(log)));
 }
 
-export function getPrincipalEmail(log: AuditLog): string {
-	return log.attributes['signoz.principal.email'] || EMPTY_VALUE;
+export function getPrincipalEmail(
+	log: AuditLog,
+	isBodyJsonEnabled: boolean,
+): string {
+	return getAuditFieldDisplay(
+		log,
+		AUDIT_FIELD.PRINCIPAL_EMAIL,
+		isBodyJsonEnabled,
+	);
 }
 
-export function isServiceAccount(log: AuditLog): boolean {
+export function isServiceAccount(
+	log: AuditLog,
+	isBodyJsonEnabled: boolean,
+): boolean {
 	return (
-		log.attributes['signoz.principal.type'] === AuditPrincipalType.SERVICE_ACCOUNT
+		getAuditFieldDisplay(log, AUDIT_FIELD.PRINCIPAL_TYPE, isBodyJsonEnabled) ===
+		AuditPrincipalType.SERVICE_ACCOUNT
 	);
 }
 

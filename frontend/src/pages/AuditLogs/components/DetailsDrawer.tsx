@@ -42,7 +42,7 @@ export const DetailsDrawer = ({
 	activeLog: AuditLog | null;
 	handleSetActiveLog: (log: AuditLog) => void;
 	handleCloseLogDetail: () => void;
-	onScrollToLog: (logId: string) => void;
+	onScrollToLog?: (logId: string) => void;
 }): JSX.Element => {
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
 	const isBodyJsonEnabled = useIsBodyJsonEnabled();
@@ -120,7 +120,7 @@ export const DetailsDrawer = ({
 								isBodyJsonEnabled,
 							)}
 						</Typography>
-						{isServiceAccount(activeLog) && (
+						{isServiceAccount(activeLog, isBodyJsonEnabled) && (
 							<Badge variant="outlined" color="info" textTransform="none">
 								BOT
 							</Badge>
@@ -130,7 +130,7 @@ export const DetailsDrawer = ({
 						label={getColumnHeader(AUDIT_FIELD.OUTCOME)}
 						testId="audit-log-detail-outcome"
 					>
-						<OutcomeCell outcome={getOutcome(activeLog)} />
+						<OutcomeCell outcome={getOutcome(activeLog, isBodyJsonEnabled)} />
 					</DetailsField>
 					<DetailsField
 						label={getColumnHeader(AUDIT_FIELD.EVENT_NAME)}

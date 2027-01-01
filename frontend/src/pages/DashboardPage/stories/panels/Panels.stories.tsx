@@ -310,7 +310,7 @@ export const ListWideRows: Story = {
 	play: playPanel,
 };
 
-/** A list of audit logs, its first row open in the log drawer. */
+/** A list of audit logs, its first row open in the audit log drawer. */
 export const ListAuditDrawer: Story = {
 	args: { kind: 'List', listSource: 'audit' },
 	play: playListAuditDrawer,

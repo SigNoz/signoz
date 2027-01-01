@@ -73,7 +73,7 @@ export const walkListPages = async (
 	}
 };
 
-/** Clicks the first audit row and waits for the drawer on it. */
+/** Clicks the first audit row and waits for the audit log drawer on it. */
 export const openAuditLogDrawer = async (
 	root: HTMLElement,
 	args: PanelPlayArgs,
@@ -82,12 +82,8 @@ export const openAuditLogDrawer = async (
 		return;
 	}
 
-	await userEvent.click(
-		within(within(root).getByTestId('list-panel-renderer')).getByText(
-			listRowText(args, 0),
-		),
-	);
+	await userEvent.click(within(root).getByTestId('list-panel-row-0'));
 	await expect(
-		await screen.findByTestId('log-detail-drawer', {}, PANEL_LOAD),
+		await screen.findByTestId('audit-log-detail-body', {}, PANEL_LOAD),
 	).toHaveTextContent(listRowText(args, 0));
 };

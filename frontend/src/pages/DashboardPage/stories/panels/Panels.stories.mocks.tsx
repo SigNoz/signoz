@@ -244,7 +244,7 @@ export const panelsMocks = defineStoryMocks({
 		listSource: choiceControl<ListSource>('List source', {
 			group: DATA,
 			description:
-				'What the List panel queries. `audit` answers audit events, whose rows open a drawer; the JSON body and wide rows controls do not apply to it.',
+				'What the List panel queries. `audit` answers audit events, whose rows open the audit log drawer; the JSON body and wide rows controls do not apply to it.',
 			options: LIST_SOURCES,
 			value: 'logs',
 		}),
