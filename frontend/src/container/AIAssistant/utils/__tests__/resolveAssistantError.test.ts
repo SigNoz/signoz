@@ -53,6 +53,23 @@ describe('resolveAssistantError', () => {
 	});
 
 	describe('rate limiting', () => {
+		it.each([
+			'Your organization has reached its daily usage limit. Resets in 3 hours.',
+			"You've reached your daily usage limit. Resets in 52 minutes.",
+		])('preserves the daily cost limit scope and reset time: %s', (message) => {
+			const err = restError(429, ErrorCodeDTO.daily_cost_limit, message);
+
+			expect(resolveAssistantError(err, FALLBACK).message).toBe(message);
+		});
+
+		it('falls back when the daily cost limit message is blank', () => {
+			const err = restError(429, ErrorCodeDTO.daily_cost_limit, '   ');
+
+			expect(resolveAssistantError(err, FALLBACK).message).toBe(
+				"You've reached today's usage limit. Please try again tomorrow.",
+			);
+		});
+
 		it('marks HTTP 429 responses as rate limited and non-retryable', () => {
 			const err = restError(
 				429,
