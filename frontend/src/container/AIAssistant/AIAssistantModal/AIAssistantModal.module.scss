@@ -64,24 +64,6 @@
 	color: var(--l1-foreground);
 }
 
-.shortcut {
-	flex-shrink: 0;
-	font-size: 10px;
-	font-family: var(--code-small-500-font-family);
-	font-weight: 500;
-	color: var(--l3-foreground);
-	background: var(--l2-background);
-	border: 1px solid var(--l2-border);
-	border-radius: var(--radius-2);
-	padding: 1px 5px;
-	letter-spacing: 0;
-	line-height: 1.6;
-
-	display: flex;
-	align-items: center;
-	gap: 4px;
-}
-
 .actions {
 	display: flex;
 	flex-shrink: 0;
