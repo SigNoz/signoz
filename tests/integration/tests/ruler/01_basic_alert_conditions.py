@@ -604,12 +604,93 @@ TEST_RULES_MISCELLANEOUS = [
 ]
 
 
+# test cases for the rows of a table panel and the cell of a number panel
+TEST_RULES_SCALAR_PANELS = [
+    # api and web have more than 2 errors, batch has 1: one alert per breaching service
+    types.AlertTestCase(
+        name="test_table_any_row",
+        rule_path="ruler/test_scenarios/table_any_row/rule.json",
+        alert_data=[
+            types.AlertData(
+                type="logs",
+                data_path="ruler/test_scenarios/table_any_row/alert_data.jsonl",
+            ),
+        ],
+        alert_expectation=types.AlertExpectation(
+            should_alert=True,
+            wait_time_seconds=30,
+            expected_alerts=[
+                types.FiringAlert(
+                    labels={
+                        "alertname": "table_any_row",
+                        "threshold.name": "critical",
+                        "service.name": "api",
+                    }
+                ),
+                types.FiringAlert(
+                    labels={
+                        "alertname": "table_any_row",
+                        "threshold.name": "critical",
+                        "service.name": "web",
+                    }
+                ),
+            ],
+        ),
+    ),
+    # every service has errors: one alert for the whole table, with no service label
+    types.AlertTestCase(
+        name="test_table_all_rows",
+        rule_path="ruler/test_scenarios/table_all_rows/rule.json",
+        alert_data=[
+            types.AlertData(
+                type="logs",
+                data_path="ruler/test_scenarios/table_all_rows/alert_data.jsonl",
+            ),
+        ],
+        alert_expectation=types.AlertExpectation(
+            should_alert=True,
+            wait_time_seconds=30,
+            expected_alerts=[
+                types.FiringAlert(
+                    labels={
+                        "alertname": "table_all_rows",
+                        "threshold.name": "critical",
+                    }
+                ),
+            ],
+        ),
+    ),
+    types.AlertTestCase(
+        name="test_value_cell",
+        rule_path="ruler/test_scenarios/value_cell/rule.json",
+        alert_data=[
+            types.AlertData(
+                type="metrics",
+                data_path="ruler/test_scenarios/value_cell/alert_data.jsonl",
+            ),
+        ],
+        alert_expectation=types.AlertExpectation(
+            should_alert=True,
+            wait_time_seconds=30,
+            expected_alerts=[
+                types.FiringAlert(
+                    labels={
+                        "alertname": "value_cell",
+                        "threshold.name": "critical",
+                    }
+                ),
+            ],
+        ),
+    ),
+]
+
+
 logger = setup_logger(__name__)
 
 
 @pytest.mark.parametrize(
     "alert_test_case",
-    TEST_RULES_MATCH_TYPE_AND_COMPARE_OPERATORS + TEST_RULES_UNIT_CONVERSION + TEST_RULES_MISCELLANEOUS,
+    TEST_RULES_MATCH_TYPE_AND_COMPARE_OPERATORS + TEST_RULES_UNIT_CONVERSION + TEST_RULES_MISCELLANEOUS + TEST_RULES_SCALAR_PANELS,
     ids=lambda alert_test_case: alert_test_case.name,
 )
 def test_basic_alert_rule_conditions(

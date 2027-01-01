@@ -28,6 +28,10 @@ type Sample struct {
 	// CompareOperator and MatchType carry the threshold evaluation context
 	CompareOperator CompareOperator
 	MatchType       MatchType
+
+	// TemplateLabels are read by templates as $labels without being part of
+	// the alert's identity, such as the row a rows: all threshold reports.
+	TemplateLabels Labels
 }
 
 func (s Sample) String() string {

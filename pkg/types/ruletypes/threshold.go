@@ -1,6 +1,7 @@
 package ruletypes
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -20,24 +21,40 @@ type ThresholdKind struct {
 
 var (
 	BasicThresholdKind = ThresholdKind{valuer.NewString("basic")}
+	TableThresholdKind = ThresholdKind{valuer.NewString("table")}
+	ValueThresholdKind = ThresholdKind{valuer.NewString("value")}
 )
 
 // Enum implements jsonschema.Enum; returns the acceptable values for ThresholdKind.
 func (ThresholdKind) Enum() []any {
 	return []any{
 		BasicThresholdKind,
+		TableThresholdKind,
+		ValueThresholdKind,
 	}
 }
 
 type RuleThresholdData struct {
-	Kind ThresholdKind `json:"kind" required:"true" description:"The kind of threshold. The supported value is basic."`
-	Spec any           `json:"spec" required:"true" description:"The threshold specification for kind; an array of thresholds for basic."`
+	Kind ThresholdKind `json:"kind" required:"true" description:"The kind of threshold: basic compares the series of a graph rule, table the rows of a table rule and value the one cell of a value rule. Must match condition.compositeQuery.panelType."`
+	Spec any           `json:"spec" required:"true" description:"The threshold specification for kind; an array of thresholds."`
 }
 
 // thresholdBasic is the OpenAPI schema for a RuleThresholdData with kind=basic.
 type thresholdBasic struct {
 	Kind ThresholdKind       `json:"kind" description:"The kind of threshold." required:"true"`
 	Spec BasicRuleThresholds `json:"spec" description:"The basic threshold specification (array of thresholds)." required:"true"`
+}
+
+// thresholdTable is the OpenAPI schema for a RuleThresholdData with kind=table.
+type thresholdTable struct {
+	Kind ThresholdKind       `json:"kind" description:"The kind of threshold." required:"true"`
+	Spec TableRuleThresholds `json:"spec" description:"The table threshold specification (array of thresholds)." required:"true"`
+}
+
+// thresholdValue is the OpenAPI schema for a RuleThresholdData with kind=value.
+type thresholdValue struct {
+	Kind ThresholdKind       `json:"kind" description:"The kind of threshold." required:"true"`
+	Spec ValueRuleThresholds `json:"spec" description:"The value threshold specification (array of thresholds)." required:"true"`
 }
 
 var (
@@ -50,6 +67,8 @@ var (
 func (RuleThresholdData) JSONSchemaOneOf() []any {
 	return []any{
 		thresholdBasic{},
+		thresholdTable{},
+		thresholdValue{},
 	}
 }
 
@@ -65,6 +84,8 @@ func (RuleThresholdData) PrepareJSONSchema(schema *jsonschema.Schema) error {
 		"propertyName": "kind",
 		"mapping": map[string]string{
 			"basic": "#/components/schemas/RuletypesThresholdBasic",
+			"table": "#/components/schemas/RuletypesThresholdTable",
+			"value": "#/components/schemas/RuletypesThresholdValue",
 		},
 	}
 
@@ -87,11 +108,31 @@ func (r *RuleThresholdData) UnmarshalJSON(data []byte) error {
 		}
 		r.Spec = basicThresholds
 
+	case TableThresholdKind:
+		var tableThresholds TableRuleThresholds
+		if err := unmarshalStrict(raw["spec"], &tableThresholds); err != nil {
+			return errors.NewInvalidInputf(errors.CodeInvalidInput, "failed to unmarshal rule threshold spec: %v", err)
+		}
+		r.Spec = tableThresholds
+	case ValueThresholdKind:
+		var valueThresholds ValueRuleThresholds
+		if err := unmarshalStrict(raw["spec"], &valueThresholds); err != nil {
+			return errors.NewInvalidInputf(errors.CodeInvalidInput, "failed to unmarshal rule threshold spec: %v", err)
+		}
+		r.Spec = valueThresholds
 	default:
 		return errors.NewInvalidInputf(errors.CodeUnsupported, "unknown threshold kind")
 	}
 
 	return nil
+}
+
+// unmarshalStrict refuses a field the spec does not have, such as matchType on
+// a scalar threshold, which encoding/json would drop.
+func unmarshalStrict(data []byte, v any) error {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	return decoder.Decode(v)
 }
 
 type RuleReceivers struct {
@@ -126,6 +167,8 @@ type RuleThreshold interface {
 	// Eval runs the given series through the threshold rules
 	// using the given EvalData and returns the matching series
 	Eval(series *qbtypes.TimeSeries, unit string, evalData EvalData) (Vector, error)
+	// EvalScalar evaluates the rows of a scalar result; column is the value column.
+	EvalScalar(table *qbtypes.ScalarData, column string, unit string, evalData EvalData) (Vector, error)
 	GetRuleReceivers() []RuleReceivers
 	// Validate runs on the write path and before a task is built; a stored
 	// rule may hold a threshold that fails it and still decode.
@@ -171,34 +214,53 @@ func (r BasicRuleThresholds) Validate() error {
 }
 
 func (r BasicRuleThresholds) validateUniqueNames() error {
-	names := make(map[string]struct{}, len(r))
+	names := make([]string, 0, len(r))
 	for _, basicThreshold := range r {
-		if _, seen := names[basicThreshold.Name]; seen {
-			return errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.thresholds.spec: duplicate threshold name %q", basicThreshold.Name)
-		}
-		names[basicThreshold.Name] = struct{}{}
+		names = append(names, basicThreshold.Name)
 	}
-	return nil
+	return validateUniqueThresholdNames(names)
 }
 
 func (r BasicRuleThresholds) validateRecoveryTargets() error {
 	for _, basicThreshold := range r {
-		if basicThreshold.RecoveryTarget == nil || basicThreshold.TargetValue == nil {
-			continue
-		}
-		// equal, not_equal and outside_bounds have no recovering side
-		switch basicThreshold.CompareOperator.Normalize() {
-		case ValueIsAbove, ValueAboveOrEq:
-			if *basicThreshold.RecoveryTarget >= *basicThreshold.TargetValue {
-				return errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.thresholds.spec: recoveryTarget must be below target for op %s", basicThreshold.CompareOperator.StringValue())
-			}
-		case ValueIsBelow, ValueBelowOrEq:
-			if *basicThreshold.RecoveryTarget <= *basicThreshold.TargetValue {
-				return errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.thresholds.spec: recoveryTarget must be above target for op %s", basicThreshold.CompareOperator.StringValue())
-			}
+		if err := validateRecoveryTarget(basicThreshold.CompareOperator, basicThreshold.TargetValue, basicThreshold.RecoveryTarget); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+func validateUniqueThresholdNames(names []string) error {
+	seen := make(map[string]struct{}, len(names))
+	for _, name := range names {
+		if _, duplicate := seen[name]; duplicate {
+			return errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.thresholds.spec: duplicate threshold name %q", name)
+		}
+		seen[name] = struct{}{}
+	}
+	return nil
+}
+
+func validateRecoveryTarget(op CompareOperator, target, recoveryTarget *float64) error {
+	if recoveryTarget == nil || target == nil {
+		return nil
+	}
+	// equal, not_equal and outside_bounds have no recovering side
+	switch op.Normalize() {
+	case ValueIsAbove, ValueAboveOrEq:
+		if *recoveryTarget >= *target {
+			return errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.thresholds.spec: recoveryTarget must be below target for op %s", op.StringValue())
+		}
+	case ValueIsBelow, ValueBelowOrEq:
+		if *recoveryTarget <= *target {
+			return errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.thresholds.spec: recoveryTarget must be above target for op %s", op.StringValue())
+		}
+	}
+	return nil
+}
+
+func (r BasicRuleThresholds) EvalScalar(*qbtypes.ScalarData, string, string, EvalData) (Vector, error) {
+	return nil, errors.NewInternalf(errors.CodeInternal, "basic thresholds evaluate series, not rows")
 }
 
 func (r BasicRuleThresholds) Eval(s *qbtypes.TimeSeries, unit string, evalData EvalData) (Vector, error) {
@@ -274,27 +336,35 @@ func sortThresholds(thresholds []BasicRuleThreshold) {
 		targetI := thresholds[i].target(thresholds[i].TargetUnit) //for sorting we dont need rule unit
 		targetJ := thresholds[j].target(thresholds[j].TargetUnit)
 
-		switch thresholds[i].CompareOperator.Normalize() {
-		case ValueIsAbove, ValueAboveOrEq, ValueOutsideBounds:
-			// For "above" operations, sort descending (higher values first)
-			return targetI > targetJ
-		case ValueIsBelow, ValueBelowOrEq:
-			// For "below" operations, sort ascending (lower values first)
-			return targetI < targetJ
-		default:
-			// For equal/not equal operations, use descending as default
-			return targetI > targetJ
-		}
+		return sortsBefore(thresholds[i].CompareOperator, targetI, targetJ)
 	})
+}
+
+func sortsBefore(op CompareOperator, targetI, targetJ float64) bool {
+	switch op.Normalize() {
+	case ValueIsAbove, ValueAboveOrEq, ValueOutsideBounds:
+		// For "above" operations, sort descending (higher values first)
+		return targetI > targetJ
+	case ValueIsBelow, ValueBelowOrEq:
+		// For "below" operations, sort ascending (lower values first)
+		return targetI < targetJ
+	default:
+		// For equal/not equal operations, use descending as default
+		return targetI > targetJ
+	}
 }
 
 // convertToRuleUnit converts the given value from the target unit to the rule unit.
 func (b BasicRuleThreshold) convertToRuleUnit(val float64, ruleUnit string) float64 {
-	unitConverter := units.ConverterFromUnit(units.Unit(b.TargetUnit))
+	return convertToRuleUnit(val, b.TargetUnit, ruleUnit)
+}
+
+func convertToRuleUnit(val float64, targetUnit string, ruleUnit string) float64 {
+	unitConverter := units.ConverterFromUnit(units.Unit(targetUnit))
 	// convert the target value to the y-axis unit
 	value := unitConverter.Convert(units.Value{
 		F: val,
-		U: units.Unit(b.TargetUnit),
+		U: units.Unit(targetUnit),
 	}, units.Unit(ruleUnit))
 	return value.F
 }
@@ -482,6 +552,16 @@ func (r *RuleThresholdData) GetRuleThreshold() (RuleThreshold, error) {
 		if thresholds, ok := r.Spec.(BasicRuleThresholds); ok {
 			basic := BasicRuleThresholds(thresholds)
 			return basic, nil
+		}
+		return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid rule threshold spec")
+	case TableThresholdKind:
+		if thresholds, ok := r.Spec.(TableRuleThresholds); ok {
+			return thresholds, nil
+		}
+		return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid rule threshold spec")
+	case ValueThresholdKind:
+		if thresholds, ok := r.Spec.(ValueRuleThresholds); ok {
+			return thresholds, nil
 		}
 		return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid rule threshold spec")
 	default:

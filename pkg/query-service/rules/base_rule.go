@@ -492,6 +492,53 @@ func (r *BaseRule) extractMetricAndGroupBys(ctx context.Context) (map[string][]s
 // FilterNewSeries filters out items that are too new based on metadata first_seen timestamps.
 // Returns the filtered series (old ones) excluding new series that are still within the grace period.
 func (r *BaseRule) FilterNewSeries(ctx context.Context, ts time.Time, series []*qbtypes.TimeSeries) ([]*qbtypes.TimeSeries, error) {
+	labelSets := make([][]*qbtypes.Label, len(series))
+	for i, s := range series {
+		labelSets[i] = s.Labels
+	}
+
+	keep, err := r.filterNewLabelSets(ctx, ts, labelSets)
+	if err != nil {
+		return nil, err
+	}
+
+	filteredSeries := make([]*qbtypes.TimeSeries, 0, len(series))
+	for i, s := range series {
+		if keep[i] {
+			filteredSeries = append(filteredSeries, s)
+		}
+	}
+	return filteredSeries, nil
+}
+
+// FilterNewRows is FilterNewSeries over the rows of a scalar result, labelled by their group columns.
+func (r *BaseRule) FilterNewRows(ctx context.Context, ts time.Time, table *qbtypes.ScalarData) (*qbtypes.ScalarData, error) {
+	labelSets := make([][]*qbtypes.Label, len(table.Data))
+	for i, row := range table.Data {
+		labelSets[i] = table.ExtractRowLabels(row)
+	}
+
+	keep, err := r.filterNewLabelSets(ctx, ts, labelSets)
+	if err != nil {
+		return nil, err
+	}
+
+	rows := make([][]any, 0, len(table.Data))
+	for i, row := range table.Data {
+		if keep[i] {
+			rows = append(rows, row)
+		}
+	}
+	return &qbtypes.ScalarData{QueryName: table.QueryName, Columns: table.Columns, Data: rows}, nil
+}
+
+// filterNewLabelSets reports, per label set, whether it is old enough to evaluate.
+func (r *BaseRule) filterNewLabelSets(ctx context.Context, ts time.Time, labelSets [][]*qbtypes.Label) ([]bool, error) {
+	keep := make([]bool, len(labelSets))
+	for i := range keep {
+		keep[i] = true
+	}
+
 	// Extract metric names and groupBy keys
 	metricToGroupedFields, err := r.extractMetricAndGroupBys(ctx)
 	if err != nil {
@@ -500,30 +547,21 @@ func (r *BaseRule) FilterNewSeries(ctx context.Context, ts time.Time, series []*
 
 	if len(metricToGroupedFields) == 0 {
 		// No metrics or groupBy keys, nothing to filter (non-ideal case, return all series)
-		return series, nil
+		return keep, nil
 	}
 
 	// Build lookup keys from series which will be used to query metadata from CH
 	lookupKeys := make([]telemetrytypes.MetricMetadataLookupKey, 0)
 	seriesIdxToLookupKeys := make(map[int][]telemetrytypes.MetricMetadataLookupKey) // series index -> lookup keys
 
-	for i := 0; i < len(series); i++ {
-
-		valueForKey := func(key string) (string, bool) {
-			for _, item := range series[i].Labels {
-				if item.Key.Name == key {
-					return fmt.Sprint(item.Value), true
-				}
-			}
-			return "", false
-		}
+	for i := 0; i < len(labelSets); i++ {
 
 		// Collect groupBy attribute-value pairs for this series
 		seriesKeys := make([]telemetrytypes.MetricMetadataLookupKey, 0)
 
 		for metricName, groupedFields := range metricToGroupedFields {
 			for _, groupByKey := range groupedFields {
-				if attrValue, ok := valueForKey(groupByKey); ok {
+				if attrValue, ok := lookupLabel(labelSets[i], groupByKey); ok {
 					lookupKey := telemetrytypes.MetricMetadataLookupKey{
 						MetricName:     metricName,
 						AttributeName:  groupByKey,
@@ -544,7 +582,7 @@ func (r *BaseRule) FilterNewSeries(ctx context.Context, ts time.Time, series []*
 		// No lookup keys to query, return all series
 		// this can happen when the series has no labels at all
 		// in that case, we include all series as we don't know if it is new or old series
-		return series, nil
+		return keep, nil
 	}
 
 	// unique lookup keys
@@ -563,16 +601,15 @@ func (r *BaseRule) FilterNewSeries(ctx context.Context, ts time.Time, series []*
 	}
 
 	// Filter series based on first_seen + delay
-	filteredSeries := make([]*qbtypes.TimeSeries, 0, len(series))
+	skippedCount := 0
 	evalTimeMs := ts.UnixMilli()
 	newGroupEvalDelayMs := r.newGroupEvalDelay.Milliseconds()
 
-	for i := 0; i < len(series); i++ {
+	for i := 0; i < len(labelSets); i++ {
 		seriesKeys, ok := seriesIdxToLookupKeys[i]
 		if !ok {
 			// No matching labels used in groupBy from this series, include it
 			// as we can't decide if it is new or old series
-			filteredSeries = append(filteredSeries, series[i])
 			continue
 		}
 
@@ -594,7 +631,6 @@ func (r *BaseRule) FilterNewSeries(ctx context.Context, ts time.Time, series []*
 		// if we don't have metadata for any of the lookup keys, we can't decide if it is new or old series
 		// in that case, we include it
 		if !metadataFound {
-			filteredSeries = append(filteredSeries, series[i])
 			continue
 		}
 
@@ -605,25 +641,31 @@ func (r *BaseRule) FilterNewSeries(ctx context.Context, ts time.Time, series []*
 				ctx, "skipping new series",
 				slog.Int("series.index", i), slog.Int64("series.max_first_seen", maxFirstSeen),
 				slog.Int64("eval.time_ms", evalTimeMs), slog.Int64("eval.delay_ms", newGroupEvalDelayMs),
-				slog.Any("series.labels", series[i].Labels),
+				slog.Any("series.labels", labelSets[i]),
 			)
-			continue
+			keep[i] = false
+			skippedCount++
 		}
-
-		// Old enough, include this series
-		filteredSeries = append(filteredSeries, series[i])
 	}
 
-	skippedCount := len(series) - len(filteredSeries)
 	if skippedCount > 0 {
 		r.logger.InfoContext(
 			ctx, "filtered new series",
-			slog.Int("series.skipped_count", skippedCount), slog.Int("series.total_count", len(series)),
+			slog.Int("series.skipped_count", skippedCount), slog.Int("series.total_count", len(labelSets)),
 			slog.Int64("eval.delay_ms", newGroupEvalDelayMs),
 		)
 	}
 
-	return filteredSeries, nil
+	return keep, nil
+}
+
+func lookupLabel(labels []*qbtypes.Label, key string) (string, bool) {
+	for _, label := range labels {
+		if label.Key.Name == key {
+			return fmt.Sprint(label.Value), true
+		}
+	}
+	return "", false
 }
 
 // HandleMissingDataAlert handles missing data alert logic by tracking the last timestamp

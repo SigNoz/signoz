@@ -1,0 +1,6 @@
+{ "timestamp": "2026-01-29T10:00:00.000000Z", "resources": { "service.name": "api" }, "attributes": { "code.file": "handler.py" }, "body": "request failed", "severity_text": "ERROR" }
+{ "timestamp": "2026-01-29T10:00:30.000000Z", "resources": { "service.name": "api" }, "attributes": { "code.file": "handler.py" }, "body": "request failed", "severity_text": "ERROR" }
+{ "timestamp": "2026-01-29T10:01:00.000000Z", "resources": { "service.name": "api" }, "attributes": { "code.file": "handler.py" }, "body": "request failed", "severity_text": "ERROR" }
+{ "timestamp": "2026-01-29T10:00:15.000000Z", "resources": { "service.name": "web" }, "attributes": { "code.file": "render.py" }, "body": "render failed", "severity_text": "ERROR" }
+{ "timestamp": "2026-01-29T10:01:15.000000Z", "resources": { "service.name": "web" }, "attributes": { "code.file": "render.py" }, "body": "render failed", "severity_text": "ERROR" }
+{ "timestamp": "2026-01-29T10:00:45.000000Z", "resources": { "service.name": "batch" }, "attributes": { "code.file": "job.py" }, "body": "job failed", "severity_text": "ERROR" }
