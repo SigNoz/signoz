@@ -260,21 +260,13 @@ func (m *PlannedMaintenance) checkMonthly(currentTime time.Time, loc *time.Locat
 		loc,
 	)
 	if candidate.After(currentTime) {
-		// Use previous month.
-		candidate = candidate.AddDate(0, -1, 0)
-		y, m, _ := candidate.Date()
-		lastDayPrev := time.Date(y, m+1, 0, 0, 0, 0, 0, loc).Day()
-		if refDay > lastDayPrev {
-			candidate = time.Date(y, m, lastDayPrev,
-				startTime.Hour(), startTime.Minute(), startTime.Second(), startTime.Nanosecond(),
-				loc,
-			)
-		} else {
-			candidate = time.Date(y, m, refDay,
-				startTime.Hour(), startTime.Minute(), startTime.Second(), startTime.Nanosecond(),
-				loc,
-			)
-		}
+		// Use previous month. Day 0 is its last day; AddDate(0, -1, 0) would turn
+		// May 31 into "April 31", which normalizes back to May 1.
+		lastOfPrev := time.Date(year, month, 0, 0, 0, 0, 0, loc)
+		candidate = time.Date(lastOfPrev.Year(), lastOfPrev.Month(), min(refDay, lastOfPrev.Day()),
+			startTime.Hour(), startTime.Minute(), startTime.Second(), startTime.Nanosecond(),
+			loc,
+		)
 	}
 	return currentTime.Sub(candidate) <= m.Schedule.Recurrence.Duration.Duration()
 }
