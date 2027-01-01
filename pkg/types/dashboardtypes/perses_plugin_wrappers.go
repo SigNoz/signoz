@@ -241,10 +241,11 @@ func (v VariablePluginVariant[S]) PrepareJSONSchema(s *jsonschema.Schema) error 
 // ══════════════════════════════════════════════
 
 var (
+	// A spec without axes never reaches Axes.UnmarshalJSON, so the kinds with secondary axes start from its default.
 	panelPluginSpecs = map[PanelPluginKind]func() any{
-		PanelKindTimeSeries:   func() any { return new(TimeSeriesPanelSpec) },
-		PanelKindBarChart:     func() any { return new(BarChartPanelSpec) },
-		PanelKindAreaChart:    func() any { return new(AreaChartPanelSpec) },
+		PanelKindTimeSeries:   func() any { return &TimeSeriesPanelSpec{Axes: Axes{Secondary: []SecondaryAxis{}}} },
+		PanelKindBarChart:     func() any { return &BarChartPanelSpec{Axes: Axes{Secondary: []SecondaryAxis{}}} },
+		PanelKindAreaChart:    func() any { return &AreaChartPanelSpec{Axes: Axes{Secondary: []SecondaryAxis{}}} },
 		PanelKindNumber:       func() any { return new(NumberPanelSpec) },
 		PanelKindPieChart:     func() any { return new(PieChartPanelSpec) },
 		PanelKindTable:        func() any { return new(TablePanelSpec) },

@@ -3260,6 +3260,17 @@ components:
           allOf:
           - $ref: '#/components/schemas/DashboardtypesLineStyle'
           description: 'The line stroke: solid (default) or dashed.'
+        queries:
+          additionalProperties:
+            $ref: '#/components/schemas/DashboardtypesAreaQueryAppearance'
+          description: 'Per-query overrides, keyed by the column key: the query name
+            for a builder query with one aggregation (A), the query name dotted with
+            the aggregation expression for several (A.p99(duration_nano)), or a formula
+            name (F1). The bare query name also covers aggregations with no entry
+            of their own. Set fields override the panel. A key must match a query
+            of the panel, disabled or not.'
+          nullable: true
+          type: object
         showPoints:
           description: Whether each data point is marked on the line.
           type: boolean
@@ -3287,9 +3298,10 @@ components:
           - $ref: '#/components/schemas/DashboardtypesLegend'
           description: Legend placement and series colors.
         thresholds:
-          description: Horizontal reference lines drawn at fixed values.
+          description: Horizontal reference lines drawn at fixed values, each on the
+            primary axis or a secondary axis it names.
           items:
-            $ref: '#/components/schemas/DashboardtypesThresholdWithLabel'
+            $ref: '#/components/schemas/DashboardtypesAxisThreshold'
           nullable: true
           type: array
         visualization:
@@ -3321,11 +3333,58 @@ components:
       - solid
       - gradient
       type: string
+    DashboardtypesAreaQueryAppearance:
+      properties:
+        fillMode:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesAreaFillMode'
+          description: 'The fill under the line: solid or gradient. Omit to inherit
+            the panel.'
+        fillOpacity:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesFillOpacity'
+          description: The fill opacity from 0 (transparent) to 1 (opaque). Omit to
+            inherit the panel.
+        lineInterpolation:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesLineInterpolation'
+          description: 'How points are joined: linear, spline, step_after or step_before.
+            Omit to inherit the panel; a stacked series always does.'
+        lineStyle:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesLineStyle'
+          description: 'The line stroke: solid or dashed. Omit to inherit the panel.'
+        showPoints:
+          description: Whether each data point is marked on the line. Omit to inherit
+            the panel.
+          nullable: true
+          type: boolean
+        spanGaps:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesSpanGaps'
+          description: Whether lines connect across missing points. Omit to inherit
+            the panel; a stacked series always does.
+      type: object
     DashboardtypesAxes:
       properties:
         isLogScale:
           description: Whether the Y axis uses a logarithmic scale.
           type: boolean
+        label:
+          description: Title drawn beside the primary axis.
+          type: string
+        secondary:
+          description: Further Y axes, [] for none. Series on none of them use the
+            primary axis. Axes on one side stack outward in array order; only the
+            primary axis draws gridlines.
+          items:
+            $ref: '#/components/schemas/DashboardtypesSecondaryAxis'
+          type: array
+        side:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesAxisSide'
+          description: 'The plot edge the primary Y axis is drawn on: left (default)
+            or right.'
         softMax:
           description: The highest value the Y axis always shows; data above it still
             extends the axis. Null fits the data.
@@ -3336,6 +3395,9 @@ components:
             extends the axis. Null fits the data.
           nullable: true
           type: number
+      required:
+      - side
+      - secondary
       type: object
     DashboardtypesAxisScale:
       enum:
@@ -3344,6 +3406,39 @@ components:
       - log
       - symlog
       type: string
+    DashboardtypesAxisSide:
+      enum:
+      - left
+      - right
+      type: string
+    DashboardtypesAxisThreshold:
+      properties:
+        axisId:
+          description: Id of the secondary axis the line is drawn on. Empty means
+            the primary axis.
+          type: string
+        color:
+          description: 'The CSS color of the line, for example #F1575F, which matches
+            the SigNoz red preset; CSS named colors such as red also work.'
+          type: string
+        label:
+          description: The caption shown on the line.
+          type: string
+        unit:
+          description: The unit id of value, such as ms or percent. Empty means the
+            panel's unit, or the column's unit for a table threshold. Prefer the panel's
+            unit; a different unit works only when it converts to it, such as s against
+            a panel in ms.
+          type: string
+        value:
+          description: The value the line is drawn at, in unit.
+          format: double
+          type: number
+      required:
+      - value
+      - color
+      - axisId
+      type: object
     DashboardtypesBarChartPanelSpec:
       properties:
         axes:
@@ -3359,9 +3454,10 @@ components:
           - $ref: '#/components/schemas/DashboardtypesLegend'
           description: Legend placement and series colors.
         thresholds:
-          description: Horizontal reference lines drawn at fixed values.
+          description: Horizontal reference lines drawn at fixed values, each on the
+            primary axis or a secondary axis it names.
           items:
-            $ref: '#/components/schemas/DashboardtypesThresholdWithLabel'
+            $ref: '#/components/schemas/DashboardtypesAxisThreshold'
           nullable: true
           type: array
         visualization:
@@ -5453,6 +5549,67 @@ components:
       - value
       - color
       type: object
+    DashboardtypesSecondaryAxis:
+      properties:
+        decimalPrecision:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesPrecisionOption'
+          description: 'Decimal places for ticks, tooltip and legend values on this
+            axis: 0, 1, 2, 3, 4 or full. Omit to inherit the panel.'
+        id:
+          description: Unique within the panel; thresholds[].axisId refers to it.
+          type: string
+        isLogScale:
+          description: Whether the axis uses a logarithmic scale.
+          type: boolean
+        label:
+          description: Title drawn beside the axis; tells apart two axes with the
+            same unit.
+          type: string
+        series:
+          description: 'Column keys drawn on this axis, at least one: the query name
+            for a builder query with one aggregation (A), the query name dotted with
+            the aggregation expression for several (A.p99(duration_nano)), or a formula
+            name (F1). A key may appear on one axis only and must match a query of
+            the panel, disabled or not; keys of a ClickHouse SQL query are not checked.'
+          items:
+            type: string
+          type: array
+        side:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesSecondaryAxisSide'
+          description: 'The plot edge the axis is drawn on: right (default) or left.'
+        softMax:
+          description: The highest value the axis always shows; data above it still
+            extends the axis. Null fits the data.
+          nullable: true
+          type: number
+        softMin:
+          description: The lowest value the axis always shows; data below it still
+            extends the axis. Null fits the data.
+          nullable: true
+          type: number
+        stack:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesStackMode'
+          description: 'How the series on this axis combine: none (default) overlays
+            them, normal stacks the values, percent stacks them as shares of the axis
+            total. Bar allows none or normal; Time Series ignores it.'
+        unit:
+          description: The unit id of the axis and of every series on it, such as
+            ms or percent. Values are labelled in it, not converted.
+          type: string
+      required:
+      - id
+      - side
+      - stack
+      - series
+      type: object
+    DashboardtypesSecondaryAxisSide:
+      enum:
+      - right
+      - left
+      type: string
     DashboardtypesSource:
       enum:
       - user
@@ -5629,29 +5786,6 @@ components:
       - text
       - background
       type: string
-    DashboardtypesThresholdWithLabel:
-      properties:
-        color:
-          description: 'The CSS color of the line, for example #F1575F, which matches
-            the SigNoz red preset; CSS named colors such as red also work.'
-          type: string
-        label:
-          description: The caption shown on the line.
-          type: string
-        unit:
-          description: The unit id of value, such as ms or percent. Empty means the
-            panel's unit, or the column's unit for a table threshold. Prefer the panel's
-            unit; a different unit works only when it converts to it, such as s against
-            a panel in ms.
-          type: string
-        value:
-          description: The value the line is drawn at, in unit.
-          format: double
-          type: number
-      required:
-      - value
-      - color
-      type: object
     DashboardtypesTimePreference:
       enum:
       - global_time
@@ -5680,6 +5814,17 @@ components:
           allOf:
           - $ref: '#/components/schemas/DashboardtypesLineStyle'
           description: 'The line stroke: solid (default) or dashed.'
+        queries:
+          additionalProperties:
+            $ref: '#/components/schemas/DashboardtypesTimeSeriesQueryAppearance'
+          description: 'Per-query overrides, keyed by the column key: the query name
+            for a builder query with one aggregation (A), the query name dotted with
+            the aggregation expression for several (A.p99(duration_nano)), or a formula
+            name (F1). The bare query name also covers aggregations with no entry
+            of their own. Set fields override the panel. A key must match a query
+            of the panel, disabled or not.'
+          nullable: true
+          type: object
         showPoints:
           description: Whether each data point is marked on the line.
           type: boolean
@@ -5707,15 +5852,43 @@ components:
           - $ref: '#/components/schemas/DashboardtypesLegend'
           description: Legend placement and series colors.
         thresholds:
-          description: Horizontal reference lines drawn at fixed values.
+          description: Horizontal reference lines drawn at fixed values, each on the
+            primary axis or a secondary axis it names.
           items:
-            $ref: '#/components/schemas/DashboardtypesThresholdWithLabel'
+            $ref: '#/components/schemas/DashboardtypesAxisThreshold'
           nullable: true
           type: array
         visualization:
           allOf:
           - $ref: '#/components/schemas/DashboardtypesTimeSeriesVisualization'
           description: Time range and gap handling.
+      type: object
+    DashboardtypesTimeSeriesQueryAppearance:
+      properties:
+        fillMode:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesFillMode'
+          description: 'The fill under the line: none, solid or gradient. Omit to
+            inherit the panel.'
+        lineInterpolation:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesLineInterpolation'
+          description: 'How points are joined: linear, spline, step_after or step_before.
+            Omit to inherit the panel.'
+        lineStyle:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesLineStyle'
+          description: 'The line stroke: solid or dashed. Omit to inherit the panel.'
+        showPoints:
+          description: Whether each data point is marked on the line. Omit to inherit
+            the panel.
+          nullable: true
+          type: boolean
+        spanGaps:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesSpanGaps'
+          description: Whether lines connect across missing points. Omit to inherit
+            the panel.
       type: object
     DashboardtypesTimeSeriesVisualization:
       properties:

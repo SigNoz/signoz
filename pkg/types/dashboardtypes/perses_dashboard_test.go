@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -3473,6 +3474,386 @@ func TestNewDashboardV2RejectsReservedName(t *testing.T) {
 				return
 			}
 			require.NoError(t, err)
+		})
+	}
+}
+
+func wrapTimeSeriesPanelSpec(kind, panelSpec string) []byte {
+	return wrapQueriedPanelSpec(kind, panelSpec, `{"kind": "signoz/PromQLQuery", "spec": {"name": "A", "query": "up"}}`)
+}
+
+// severalQueries yields A, B, C.count(), C.p99(duration_nano) and F1; B is disabled.
+const severalQueries = `{"kind": "signoz/CompositeQuery", "spec": {"queries": [
+	{"type": "builder_query", "spec": {"name": "A", "signal": "logs", "aggregations": [{"expression": "count()"}]}},
+	{"type": "builder_query", "spec": {"name": "B", "signal": "logs", "disabled": true, "aggregations": [{"expression": "count()"}]}},
+	{"type": "builder_query", "spec": {"name": "C", "signal": "traces", "aggregations": [{"expression": "count()"}, {"expression": "p99(duration_nano)"}]}},
+	{"type": "builder_formula", "spec": {"name": "F1", "expression": "A / B"}}
+]}}`
+
+func wrapQueriedPanelSpec(kind, panelSpec, queryPlugin string) []byte {
+	return []byte(`{
+		"variables": [],
+		"panels": {
+			"p1": {
+				"kind": "Panel",
+				"spec": {
+					"links": [],
+					"plugin": {"kind": "` + kind + `", "spec": ` + panelSpec + `},
+					"queries": [{"kind": "time_series", "spec": {"plugin": ` + queryPlugin + `}}]
+				}
+			}
+		},
+		"links": [],
+		"layouts": []
+	}`)
+}
+
+func TestMultipleYAxesPanelSpec(t *testing.T) {
+	d, err := unmarshalDashboard(wrapQueriedPanelSpec("signoz/TimeSeriesPanel", `{
+		"formatting": {"unit": "reqps"},
+		"axes": {
+			"softMin": 0,
+			"side": "left",
+			"secondary": [
+				{"id": "lat", "label": "Latency", "unit": "ms", "side": "right", "softMin": 0, "softMax": 1000, "decimalPrecision": "1", "stack": "normal", "series": ["B", "C.p99(duration_nano)"]},
+				{"id": "pct", "unit": "percent", "isLogScale": true, "series": ["F1"]}
+			]
+		},
+		"thresholds": [
+			{"value": 1000, "color": "#25E192", "label": "Capacity"},
+			{"value": 500, "color": "#F1575F", "label": "p99 SLO", "axisId": "lat"},
+			{"value": 0.8, "unit": "s", "color": "#F1575F", "axisId": "lat"}
+		]
+	}`, severalQueries))
+	require.NoError(t, err)
+
+	require.Contains(t, d.Panels, "p1")
+	require.IsType(t, &TimeSeriesPanelSpec{}, d.Panels["p1"].Spec.Plugin.Spec)
+	spec := d.Panels["p1"].Spec.Plugin.Spec.(*TimeSeriesPanelSpec)
+	require.Len(t, spec.Axes.Secondary, 2)
+	softMin, softMax := float64(0), float64(1000)
+	oneDecimal := PrecisionOption1
+	assert.Equal(t, Axes{
+		SoftMin: &softMin,
+		Side:    AxisSideLeft,
+		Secondary: []SecondaryAxis{
+			{ID: "lat", Label: "Latency", Unit: "ms", Side: SecondaryAxisSideRight, SoftMin: &softMin, SoftMax: &softMax, DecimalPrecision: &oneDecimal, Stack: StackModeNormal, Series: []string{"B", "C.p99(duration_nano)"}},
+			{ID: "pct", Unit: "percent", IsLogScale: true, Series: []string{"F1"}},
+		},
+	}, spec.Axes)
+	assert.Equal(t, "right", spec.Axes.Secondary[1].Side.ValueOrDefault(), "expected secondary axis side default right")
+	assert.Equal(t, []AxisThreshold{
+		{ThresholdWithLabel: ThresholdWithLabel{Value: 1000, Color: "#25E192", Label: "Capacity"}},
+		{ThresholdWithLabel: ThresholdWithLabel{Value: 500, Color: "#F1575F", Label: "p99 SLO"}, AxisID: "lat"},
+		{ThresholdWithLabel: ThresholdWithLabel{Value: 0.8, Unit: "s", Color: "#F1575F"}, AxisID: "lat"},
+	}, spec.Thresholds)
+
+	// Enum zero values marshal as their defaults, so the round trip is compared as JSON.
+	stored, err := json.Marshal(d)
+	require.NoError(t, err)
+	reread, err := unmarshalDashboard(stored)
+	require.NoError(t, err)
+	restored, err := json.Marshal(reread)
+	require.NoError(t, err)
+	assert.JSONEq(t, string(stored), string(restored))
+}
+
+// Without side or secondary the axes read as one left axis; a threshold without axis sits on it.
+func TestMultipleYAxesDefaults(t *testing.T) {
+	testCases := []struct {
+		name      string
+		panelKind string
+		panelSpec string
+	}{
+		{name: "TimeSeriesPanel_AxesOmitted", panelKind: "signoz/TimeSeriesPanel", panelSpec: `{"thresholds": [{"value": 1, "color": "red"}]}`},
+		{name: "BarChartPanel_AxesOmitted", panelKind: "signoz/BarChartPanel", panelSpec: `{"thresholds": [{"value": 2, "color": "red"}]}`},
+		{name: "AreaChartPanel_AxesOmitted", panelKind: "signoz/AreaChartPanel", panelSpec: `{"thresholds": [{"value": 3, "color": "red"}]}`},
+		{name: "SecondaryOmitted", panelKind: "signoz/TimeSeriesPanel", panelSpec: `{"axes": {"softMin": 0, "isLogScale": true}, "thresholds": [{"value": 4, "color": "red"}]}`},
+		{name: "SecondaryNull", panelKind: "signoz/BarChartPanel", panelSpec: `{"axes": {"secondary": null}, "thresholds": [{"value": 5, "color": "red"}]}`},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			d, err := unmarshalDashboard(wrapTimeSeriesPanelSpec(testCase.panelKind, testCase.panelSpec))
+			require.NoError(t, err)
+
+			require.Contains(t, d.Panels, "p1")
+			stored, err := json.Marshal(d.Panels["p1"].Spec.Plugin.Spec)
+			require.NoError(t, err)
+			assert.Contains(t, string(stored), `"side":"left"`)
+			assert.Contains(t, string(stored), `"secondary":[]`)
+			assert.Contains(t, string(stored), `"axisId":""`)
+		})
+	}
+}
+
+func TestInvalidateMultipleYAxesValues(t *testing.T) {
+	testCases := []struct {
+		name                   string
+		panelKind              string
+		panelSpec              string
+		expectedErrorSubstring string
+	}{
+		{
+			name:                   "SecondaryID_Missing",
+			panelKind:              "signoz/TimeSeriesPanel",
+			panelSpec:              `{"axes": {"secondary": [{"unit": "ms"}]}}`,
+			expectedErrorSubstring: "Field validation for 'ID' failed on the 'required' tag",
+		},
+		{
+			name:                   "Series_Missing",
+			panelKind:              "signoz/TimeSeriesPanel",
+			panelSpec:              `{"axes": {"secondary": [{"id": "a", "series": ["A"]}, {"id": "b"}]}}`,
+			expectedErrorSubstring: "axes.secondary[1].series: must have at least one series",
+		},
+		{
+			name:                   "Series_Empty",
+			panelKind:              "signoz/BarChartPanel",
+			panelSpec:              `{"axes": {"secondary": [{"id": "a", "series": []}]}}`,
+			expectedErrorSubstring: "axes.secondary[0].series: must have at least one series",
+		},
+		{
+			name:                   "AxisSide_Unknown",
+			panelKind:              "signoz/TimeSeriesPanel",
+			panelSpec:              `{"axes": {"side": "top"}}`,
+			expectedErrorSubstring: "invalid axis side \"top\": must be `left` or `right`",
+		},
+		{
+			name:                   "AxisSide_ExplicitEmpty",
+			panelKind:              "signoz/TimeSeriesPanel",
+			panelSpec:              `{"axes": {"side": ""}}`,
+			expectedErrorSubstring: "invalid axis side \"\": must be `left` or `right`",
+		},
+		{
+			name:                   "SecondaryAxisSide_Unknown",
+			panelKind:              "signoz/AreaChartPanel",
+			panelSpec:              `{"axes": {"secondary": [{"id": "a", "side": "top"}]}}`,
+			expectedErrorSubstring: "invalid secondary axis side \"top\": must be `right` or `left`",
+		},
+		{
+			name:                   "SecondaryAppearance_UnknownField",
+			panelKind:              "signoz/TimeSeriesPanel",
+			panelSpec:              `{"axes": {"secondary": [{"id": "a", "chartAppearance": {"lineStyle": "dashed"}}]}}`,
+			expectedErrorSubstring: "unknown field",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := unmarshalDashboard(wrapTimeSeriesPanelSpec(testCase.panelKind, testCase.panelSpec))
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), testCase.expectedErrorSubstring, "unexpected error message: %s", err.Error())
+		})
+	}
+}
+
+// An appearance field the overrides lack could be set for the panel but not for one query.
+func TestQueryAppearanceOverridesEveryPanelField(t *testing.T) {
+	testCases := []struct {
+		name     string
+		panel    reflect.Type
+		override reflect.Type
+	}{
+		{name: "TimeSeries", panel: reflect.TypeFor[TimeSeriesChartAppearance](), override: reflect.TypeFor[TimeSeriesQueryAppearance]()},
+		{name: "Area", panel: reflect.TypeFor[AreaChartAppearance](), override: reflect.TypeFor[AreaQueryAppearance]()},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			expected := map[string]reflect.Type{}
+			for i := range testCase.panel.NumField() {
+				field := testCase.panel.Field(i)
+				if field.Name == "Queries" {
+					continue
+				}
+				fieldType := field.Type
+				if fieldType.Kind() != reflect.Pointer {
+					fieldType = reflect.PointerTo(fieldType)
+				}
+				expected[field.Tag.Get("json")+",omitempty"] = fieldType
+			}
+
+			actual := map[string]reflect.Type{}
+			for i := range testCase.override.NumField() {
+				field := testCase.override.Field(i)
+				actual[field.Tag.Get("json")] = field.Type
+			}
+
+			assert.Equal(t, expected, actual)
+		})
+	}
+}
+
+func TestQueryAppearanceRoundTrip(t *testing.T) {
+	testCases := []struct {
+		name              string
+		panelKind         string
+		panelSpec         string
+		expectedSubstring string
+	}{
+		{
+			name:              "TimeSeries_KeepsOnlySetFields",
+			panelKind:         "signoz/TimeSeriesPanel",
+			panelSpec:         `{"chartAppearance": {"queries": {"A": {"lineStyle": "solid"}, "C.p99(duration_nano)": {"showPoints": false, "fillMode": "none"}}}}`,
+			expectedSubstring: `"queries":{"A":{"lineStyle":"solid"},"C.p99(duration_nano)":{"showPoints":false,"fillMode":"none"}}`,
+		},
+		{
+			name:              "Area_KeepsZeroOpacity",
+			panelKind:         "signoz/AreaChartPanel",
+			panelSpec:         `{"chartAppearance": {"queries": {"F1": {"fillOpacity": 0, "spanGaps": {"fillOnlyBelow": true, "fillLessThan": "5m"}}}}}`,
+			expectedSubstring: `"queries":{"F1":{"fillOpacity":0,"spanGaps":{"fillOnlyBelow":true,"fillLessThan":"5m"}}}`,
+		},
+		{
+			name:              "TimeSeries_KeepsExplicitEmpty",
+			panelKind:         "signoz/TimeSeriesPanel",
+			panelSpec:         `{"chartAppearance": {"queries": {}}}`,
+			expectedSubstring: `"queries":{}`,
+		},
+		{
+			name:              "Area_KeepsExplicitEmpty",
+			panelKind:         "signoz/AreaChartPanel",
+			panelSpec:         `{"chartAppearance": {"queries": {}}}`,
+			expectedSubstring: `"queries":{}`,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			d, err := unmarshalDashboard(wrapQueriedPanelSpec(testCase.panelKind, testCase.panelSpec, severalQueries))
+			require.NoError(t, err)
+
+			require.Contains(t, d.Panels, "p1")
+			stored, err := json.Marshal(d.Panels["p1"].Spec.Plugin.Spec)
+			require.NoError(t, err)
+			assert.Contains(t, string(stored), testCase.expectedSubstring)
+		})
+	}
+}
+
+func TestQueryAppearanceOmittedWhenUnset(t *testing.T) {
+	testCases := []struct {
+		name      string
+		panelKind string
+	}{
+		{name: "TimeSeriesPanel", panelKind: "signoz/TimeSeriesPanel"},
+		{name: "AreaChartPanel", panelKind: "signoz/AreaChartPanel"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			d, err := unmarshalDashboard(wrapTimeSeriesPanelSpec(testCase.panelKind, `{"chartAppearance": {"showPoints": true}}`))
+			require.NoError(t, err)
+
+			require.Contains(t, d.Panels, "p1")
+			stored, err := json.Marshal(d.Panels["p1"].Spec.Plugin.Spec)
+			require.NoError(t, err)
+			assert.NotContains(t, string(stored), `"queries"`)
+		})
+	}
+}
+
+func TestInvalidateQueryAppearance(t *testing.T) {
+	testCases := []struct {
+		name                   string
+		panelKind              string
+		panelSpec              string
+		expectedErrorSubstring string
+	}{
+		{name: "LineStyle_ExplicitEmpty", panelKind: "signoz/TimeSeriesPanel", panelSpec: `{"chartAppearance": {"queries": {"A": {"lineStyle": ""}}}}`, expectedErrorSubstring: "invalid line style \"\": must be `solid` or `dashed`"},
+		{name: "FillOpacity_NotOnTimeSeries", panelKind: "signoz/TimeSeriesPanel", panelSpec: `{"chartAppearance": {"queries": {"A": {"fillOpacity": 0.4}}}}`, expectedErrorSubstring: "unknown field"},
+		{name: "FillOpacity_OutOfRange", panelKind: "signoz/AreaChartPanel", panelSpec: `{"chartAppearance": {"queries": {"A": {"fillOpacity": 2}}}}`, expectedErrorSubstring: "invalid fillOpacity 2: must be between 0 and 1"},
+		{name: "FillMode_NoneOnArea", panelKind: "signoz/AreaChartPanel", panelSpec: `{"chartAppearance": {"queries": {"A": {"fillMode": "none"}}}}`, expectedErrorSubstring: "invalid fill mode"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := unmarshalDashboard(wrapTimeSeriesPanelSpec(testCase.panelKind, testCase.panelSpec))
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), testCase.expectedErrorSubstring, "unexpected error message: %s", err.Error())
+		})
+	}
+}
+
+const clickHouseQuery = `{"kind": "signoz/ClickHouseSQL", "spec": {"name": "A", "query": "SELECT 1"}}`
+
+func TestValidateSeriesKeysAgainstQuery(t *testing.T) {
+	testCases := []struct {
+		name        string
+		panelKind   string
+		panelSpec   string
+		queryPlugin string
+	}{
+		{name: "Axis_AggregationAndFormula", panelKind: "signoz/AreaChartPanel", panelSpec: `{"axes": {"secondary": [{"id": "a", "series": ["C.count()", "F1"]}]}}`, queryPlugin: severalQueries},
+		{name: "Axis_PromQL", panelKind: "signoz/TimeSeriesPanel", panelSpec: `{"axes": {"secondary": [{"id": "a", "series": ["A"]}]}}`, queryPlugin: `{"kind": "signoz/PromQLQuery", "spec": {"name": "A", "query": "up"}}`},
+		{name: "Appearance_QueryNameCoversItsAggregations", panelKind: "signoz/AreaChartPanel", panelSpec: `{"chartAppearance": {"queries": {"C": {}, "C.count()": {}}}}`, queryPlugin: severalQueries},
+		{name: "Appearance_ClickHouseQueryName", panelKind: "signoz/TimeSeriesPanel", panelSpec: `{"chartAppearance": {"queries": {"A": {}}}}`, queryPlugin: clickHouseQuery},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := unmarshalDashboard(wrapQueriedPanelSpec(testCase.panelKind, testCase.panelSpec, testCase.queryPlugin))
+			require.NoError(t, err)
+		})
+	}
+}
+
+func TestInvalidateSeriesKeysAgainstQuery(t *testing.T) {
+	testCases := []struct {
+		name                   string
+		panelKind              string
+		panelSpec              string
+		queryPlugin            string
+		expectedErrorSubstring string
+	}{
+		{
+			name:                   "Axis_RemovedQuery",
+			panelKind:              "signoz/TimeSeriesPanel",
+			panelSpec:              `{"axes": {"secondary": [{"id": "a", "series": ["A"]}, {"id": "b", "series": ["F1", "D"]}]}}`,
+			queryPlugin:            severalQueries,
+			expectedErrorSubstring: "spec.panels.p1.spec.plugin.spec.axes.secondary[1].series: \"D\" is not a value column of the panel's query; value columns: `A`, `B`, `C.count()`, `C.p99(duration_nano)`, `F1`",
+		},
+		{
+			name:                   "Axis_QueryNameOfSeveralAggregations",
+			panelKind:              "signoz/AreaChartPanel",
+			panelSpec:              `{"axes": {"secondary": [{"id": "a", "series": ["C"]}]}}`,
+			queryPlugin:            severalQueries,
+			expectedErrorSubstring: "axes.secondary[0].series: \"C\" is not a value column",
+		},
+		{
+			name:                   "Axis_RemovedQueryOnBar",
+			panelKind:              "signoz/BarChartPanel",
+			panelSpec:              `{"axes": {"secondary": [{"id": "a", "series": ["D"]}]}}`,
+			queryPlugin:            severalQueries,
+			expectedErrorSubstring: "axes.secondary[0].series: \"D\" is not a value column",
+		},
+		{
+			name:                   "Appearance_RemovedQuery",
+			panelKind:              "signoz/TimeSeriesPanel",
+			panelSpec:              `{"chartAppearance": {"queries": {"A": {}, "D": {"lineStyle": "dashed"}}}}`,
+			queryPlugin:            severalQueries,
+			expectedErrorSubstring: "spec.panels.p1.spec.plugin.spec.chartAppearance.queries: \"D\" matches no query of the panel; allowed keys: `A`, `B`, `C`, `C.count()`, `C.p99(duration_nano)`, `F1`",
+		},
+		{
+			name:                   "Appearance_RemovedAggregationOnArea",
+			panelKind:              "signoz/AreaChartPanel",
+			panelSpec:              `{"chartAppearance": {"queries": {"C.p50(duration_nano)": {}}}}`,
+			queryPlugin:            severalQueries,
+			expectedErrorSubstring: "chartAppearance.queries: \"C.p50(duration_nano)\" matches no query",
+		},
+		{
+			name:                   "Appearance_RemovedClickHouseQuery",
+			panelKind:              "signoz/TimeSeriesPanel",
+			panelSpec:              `{"chartAppearance": {"queries": {"B": {}}}}`,
+			queryPlugin:            clickHouseQuery,
+			expectedErrorSubstring: "chartAppearance.queries: \"B\" matches no query of the panel; allowed keys: `A`",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := unmarshalDashboard(wrapQueriedPanelSpec(testCase.panelKind, testCase.panelSpec, testCase.queryPlugin))
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), testCase.expectedErrorSubstring, "unexpected error message: %s", err.Error())
 		})
 	}
 }

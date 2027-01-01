@@ -224,7 +224,15 @@ type TimeSeriesPanelSpec struct {
 	ChartAppearance TimeSeriesChartAppearance `json:"chartAppearance" description:"Line drawing options."`
 	Axes            Axes                      `json:"axes" description:"Y axis bounds and scale."`
 	Legend          Legend                    `json:"legend" description:"Legend placement and series colors."`
-	Thresholds      []ThresholdWithLabel      `json:"thresholds" validate:"dive" description:"Horizontal reference lines drawn at fixed values."`
+	Thresholds      []AxisThreshold           `json:"thresholds" validate:"dive" description:"Horizontal reference lines drawn at fixed values, each on the primary axis or a secondary axis it names."`
+}
+
+func (s TimeSeriesPanelSpec) validate() error {
+	return validateAxes(s.Axes, s.Thresholds, true)
+}
+
+func (s *TimeSeriesPanelSpec) validateAgainstQuery(query Query, path string) error {
+	return validateSeriesKeysAgainstQuery(query, path, s.Axes, slices.Sorted(maps.Keys(s.ChartAppearance.Queries)))
 }
 
 type TimeSeriesChartAppearance struct {
@@ -233,6 +241,18 @@ type TimeSeriesChartAppearance struct {
 	LineStyle         LineStyle         `json:"lineStyle" description:"The line stroke: solid (default) or dashed."`
 	FillMode          FillMode          `json:"fillMode" description:"The fill under each line: none (default), solid or gradient."`
 	SpanGaps          SpanGaps          `json:"spanGaps" description:"Whether lines connect across missing points."`
+
+	Queries map[string]TimeSeriesQueryAppearance `json:"queries,omitzero" description:"Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel. A key must match a query of the panel, disabled or not."`
+}
+
+// TimeSeriesQueryAppearance repeats every drawing field of TimeSeriesChartAppearance
+// as a pointer, so an unset field inherits the panel.
+type TimeSeriesQueryAppearance struct {
+	LineInterpolation *LineInterpolation `json:"lineInterpolation,omitempty" description:"How points are joined: linear, spline, step_after or step_before. Omit to inherit the panel."`
+	ShowPoints        *bool              `json:"showPoints,omitempty" description:"Whether each data point is marked on the line. Omit to inherit the panel."`
+	LineStyle         *LineStyle         `json:"lineStyle,omitempty" description:"The line stroke: solid or dashed. Omit to inherit the panel."`
+	FillMode          *FillMode          `json:"fillMode,omitempty" description:"The fill under the line: none, solid or gradient. Omit to inherit the panel."`
+	SpanGaps          *SpanGaps          `json:"spanGaps,omitempty" description:"Whether lines connect across missing points. Omit to inherit the panel."`
 }
 
 type BarChartPanelSpec struct {
@@ -240,7 +260,15 @@ type BarChartPanelSpec struct {
 	Formatting    PanelFormatting       `json:"formatting" description:"Unit and decimal precision of the values."`
 	Axes          Axes                  `json:"axes" description:"Y axis bounds and scale."`
 	Legend        Legend                `json:"legend" description:"Legend placement and series colors."`
-	Thresholds    []ThresholdWithLabel  `json:"thresholds" validate:"dive" description:"Horizontal reference lines drawn at fixed values."`
+	Thresholds    []AxisThreshold       `json:"thresholds" validate:"dive" description:"Horizontal reference lines drawn at fixed values, each on the primary axis or a secondary axis it names."`
+}
+
+func (s BarChartPanelSpec) validate() error {
+	return validateAxes(s.Axes, s.Thresholds, false)
+}
+
+func (s *BarChartPanelSpec) validateAgainstQuery(query Query, path string) error {
+	return validateSeriesKeysAgainstQuery(query, path, s.Axes, nil)
 }
 
 type AreaChartPanelSpec struct {
@@ -249,7 +277,15 @@ type AreaChartPanelSpec struct {
 	ChartAppearance AreaChartAppearance    `json:"chartAppearance" description:"Line and fill drawing options."`
 	Axes            Axes                   `json:"axes" description:"Y axis bounds and scale."`
 	Legend          Legend                 `json:"legend" description:"Legend placement and series colors."`
-	Thresholds      []ThresholdWithLabel   `json:"thresholds" validate:"dive" description:"Horizontal reference lines drawn at fixed values."`
+	Thresholds      []AxisThreshold        `json:"thresholds" validate:"dive" description:"Horizontal reference lines drawn at fixed values, each on the primary axis or a secondary axis it names."`
+}
+
+func (s AreaChartPanelSpec) validate() error {
+	return validateAxes(s.Axes, s.Thresholds, true)
+}
+
+func (s *AreaChartPanelSpec) validateAgainstQuery(query Query, path string) error {
+	return validateSeriesKeysAgainstQuery(query, path, s.Axes, slices.Sorted(maps.Keys(s.ChartAppearance.Queries)))
 }
 
 // AreaChartAppearance repeats the line-drawing fields rather than embedding
@@ -265,6 +301,19 @@ type AreaChartAppearance struct {
 	// render time; a plain value would make the Go zero value a transparent fill.
 	FillOpacity *FillOpacity `json:"fillOpacity" description:"The fill opacity from 0 (transparent) to 1 (opaque). Null uses the chart default."`
 	SpanGaps    SpanGaps     `json:"spanGaps" description:"Whether lines connect across missing points."`
+
+	Queries map[string]AreaQueryAppearance `json:"queries,omitzero" description:"Per-query overrides, keyed by the column key: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). The bare query name also covers aggregations with no entry of their own. Set fields override the panel. A key must match a query of the panel, disabled or not."`
+}
+
+// AreaQueryAppearance repeats every drawing field of AreaChartAppearance as a
+// pointer, so an unset field inherits the panel.
+type AreaQueryAppearance struct {
+	LineInterpolation *LineInterpolation `json:"lineInterpolation,omitempty" description:"How points are joined: linear, spline, step_after or step_before. Omit to inherit the panel; a stacked series always does."`
+	ShowPoints        *bool              `json:"showPoints,omitempty" description:"Whether each data point is marked on the line. Omit to inherit the panel."`
+	LineStyle         *LineStyle         `json:"lineStyle,omitempty" description:"The line stroke: solid or dashed. Omit to inherit the panel."`
+	FillMode          *AreaFillMode      `json:"fillMode,omitempty" description:"The fill under the line: solid or gradient. Omit to inherit the panel."`
+	FillOpacity       *FillOpacity       `json:"fillOpacity,omitempty" description:"The fill opacity from 0 (transparent) to 1 (opaque). Omit to inherit the panel."`
+	SpanGaps          *SpanGaps          `json:"spanGaps,omitempty" description:"Whether lines connect across missing points. Omit to inherit the panel; a stacked series always does."`
 }
 
 type NumberPanelSpec struct {
@@ -740,9 +789,118 @@ type TextPresentation struct {
 // ══════════════════════════════════════════════
 
 type Axes struct {
-	SoftMin    *float64 `json:"softMin" description:"The lowest value the Y axis always shows; data below it still extends the axis. Null fits the data."`
-	SoftMax    *float64 `json:"softMax" description:"The highest value the Y axis always shows; data above it still extends the axis. Null fits the data."`
-	IsLogScale bool     `json:"isLogScale" description:"Whether the Y axis uses a logarithmic scale."`
+	SoftMin    *float64        `json:"softMin" description:"The lowest value the Y axis always shows; data below it still extends the axis. Null fits the data."`
+	SoftMax    *float64        `json:"softMax" description:"The highest value the Y axis always shows; data above it still extends the axis. Null fits the data."`
+	IsLogScale bool            `json:"isLogScale" description:"Whether the Y axis uses a logarithmic scale."`
+	Label      string          `json:"label" description:"Title drawn beside the primary axis."`
+	Side       AxisSide        `json:"side" required:"true" description:"The plot edge the primary Y axis is drawn on: left (default) or right."`
+	Secondary  []SecondaryAxis `json:"secondary" validate:"dive" required:"true" nullable:"false" description:"Further Y axes, [] for none. Series on none of them use the primary axis. Axes on one side stack outward in array order; only the primary axis draws gridlines."`
+}
+
+func (axes *Axes) UnmarshalJSON(data []byte) error {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	type alias Axes
+	var tmp alias
+	if err := dec.Decode(&tmp); err != nil {
+		return errors.WrapInvalidInputf(err, ErrCodeDashboardInvalidInput, "invalid axes")
+	}
+	if tmp.Secondary == nil {
+		tmp.Secondary = []SecondaryAxis{}
+	}
+	*axes = Axes(tmp)
+	return nil
+}
+
+type SecondaryAxis struct {
+	ID               string            `json:"id" validate:"required" required:"true" description:"Unique within the panel; thresholds[].axisId refers to it."`
+	Label            string            `json:"label" description:"Title drawn beside the axis; tells apart two axes with the same unit."`
+	Unit             string            `json:"unit" description:"The unit id of the axis and of every series on it, such as ms or percent. Values are labelled in it, not converted."`
+	Side             SecondaryAxisSide `json:"side" required:"true" description:"The plot edge the axis is drawn on: right (default) or left."`
+	SoftMin          *float64          `json:"softMin" description:"The lowest value the axis always shows; data below it still extends the axis. Null fits the data."`
+	SoftMax          *float64          `json:"softMax" description:"The highest value the axis always shows; data above it still extends the axis. Null fits the data."`
+	IsLogScale       bool              `json:"isLogScale" description:"Whether the axis uses a logarithmic scale."`
+	DecimalPrecision *PrecisionOption  `json:"decimalPrecision,omitempty" description:"Decimal places for ticks, tooltip and legend values on this axis: 0, 1, 2, 3, 4 or full. Omit to inherit the panel."`
+	Stack            StackMode         `json:"stack" required:"true" description:"How the series on this axis combine: none (default) overlays them, normal stacks the values, percent stacks them as shares of the axis total. Bar allows none or normal; Time Series ignores it."`
+	Series           []string          `json:"series" required:"true" nullable:"false" description:"Column keys drawn on this axis, at least one: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). A key may appear on one axis only and must match a query of the panel, disabled or not; keys of a ClickHouse SQL query are not checked."`
+}
+
+// allowPercentStack is false for Bar, whose own stacking is a plain switch.
+func validateAxes(axes Axes, thresholds []AxisThreshold, allowPercentStack bool) error {
+	ids := make(map[string]struct{}, len(axes.Secondary))
+	seriesAxis := map[string]string{}
+
+	for i, axis := range axes.Secondary {
+		if _, dup := ids[axis.ID]; dup {
+			return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "axes.secondary[%d].id %q is already used by another axis", i, axis.ID)
+		}
+		ids[axis.ID] = struct{}{}
+		if !allowPercentStack && axis.Stack == StackModePercent {
+			return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "axes.secondary[%d].stack: percent is not available on a bar chart", i)
+		}
+		if len(axis.Series) == 0 {
+			return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "axes.secondary[%d].series: must have at least one series", i)
+		}
+		for _, key := range axis.Series {
+			if owner, dup := seriesAxis[key]; dup {
+				return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "axes.secondary[%d].series: %q is already on axis %q", i, key, owner)
+			}
+			seriesAxis[key] = axis.ID
+		}
+	}
+
+	for i, threshold := range thresholds {
+		if threshold.AxisID == "" {
+			continue
+		}
+		if _, ok := ids[threshold.AxisID]; !ok {
+			return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "thresholds[%d].axisId %q matches no axes.secondary id", i, threshold.AxisID)
+		}
+	}
+
+	return nil
+}
+
+// validateSeriesKeysAgainstQuery rejects settings left behind by a removed query. A
+// disabled query still counts, so its settings survive until it is enabled again.
+func validateSeriesKeysAgainstQuery(query Query, path string, axes Axes, appearanceKeys []string) error {
+	if len(axes.Secondary) == 0 && len(appearanceKeys) == 0 {
+		return nil
+	}
+	composite, err := query.Spec.Plugin.buildV5CompositeQueryFromPlugin()
+	if err != nil {
+		return errors.WrapInvalidInputf(err, ErrCodeDashboardInvalidInput, "%s: %s", path, err.Error())
+	}
+
+	columnKeys, appearanceTargets := map[string]struct{}{}, map[string]struct{}{}
+	hasClickHouseQuery := false
+	for _, envelope := range composite.Queries {
+		hasClickHouseQuery = hasClickHouseQuery || envelope.GetType() == qb.QueryTypeClickHouseSQL
+		appearanceTargets[envelope.GetQueryName()] = struct{}{}
+		for _, key := range envelope.GetValueColumnKeys() {
+			columnKeys[key] = struct{}{}
+			appearanceTargets[key] = struct{}{}
+		}
+	}
+
+	for _, key := range appearanceKeys {
+		if _, ok := appearanceTargets[key]; !ok {
+			return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "%s.chartAppearance.queries: %q matches no query of the panel; allowed keys: %s", path, key, allowedValuesForKind(slices.Sorted(maps.Keys(appearanceTargets))))
+		}
+	}
+
+	// ClickHouse SQL columns are only known at run time.
+	if hasClickHouseQuery {
+		return nil
+	}
+	for i, axis := range axes.Secondary {
+		for _, key := range axis.Series {
+			if _, ok := columnKeys[key]; !ok {
+				return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "%s.axes.secondary[%d].series: %q is not a value column of the panel's query; value columns: %s", path, i, key, allowedValuesForKind(slices.Sorted(maps.Keys(columnKeys))))
+			}
+		}
+	}
+	return nil
 }
 
 // HeaderOptions controls the panel card's header strip — the title/description
@@ -813,6 +971,11 @@ type ComparisonThreshold struct {
 	Unit     string             `json:"unit" description:"The unit id of value, such as ms or percent. Empty means the panel's unit, or the column's unit for a table threshold. Prefer the panel's unit; a different unit works only when it converts to it, such as s against a panel in ms."`
 	Color    string             `json:"color" validate:"required" required:"true" description:"The CSS color applied to the text or background, per format, while the threshold is active. For example #F1575F matches the SigNoz red preset; CSS named colors such as red also work."`
 	Format   ThresholdFormat    `json:"format" description:"What the color is applied to: text (default) or background."`
+}
+
+type AxisThreshold struct {
+	ThresholdWithLabel
+	AxisID string `json:"axisId" required:"true" description:"Id of the secondary axis the line is drawn on. Empty means the primary axis."`
 }
 
 type ScatterPlotThreshold struct {
@@ -1154,6 +1317,83 @@ func (as *AxisScale) UnmarshalJSON(data []byte) error {
 		return nil
 	default:
 		return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "invalid axis scale %q: must be `auto`, `linear`, `log`, or `symlog`", v)
+	}
+}
+
+// AxisSide is the plot edge a Y axis is drawn on.
+type AxisSide struct{ valuer.String }
+
+var (
+	AxisSideLeft  = AxisSide{valuer.NewString("left")} // default
+	AxisSideRight = AxisSide{valuer.NewString("right")}
+)
+
+func (AxisSide) Enum() []any {
+	return []any{AxisSideLeft, AxisSideRight}
+}
+
+func (side AxisSide) ValueOrDefault() string {
+	if side.IsZero() {
+		return AxisSideLeft.StringValue()
+	}
+	return side.StringValue()
+}
+
+func (side AxisSide) MarshalJSON() ([]byte, error) {
+	return json.Marshal(side.ValueOrDefault())
+}
+
+func (side *AxisSide) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return errors.WrapInvalidInputf(err, ErrCodeDashboardInvalidInput, "invalid axis side: must be a string, one of `left` or `right`")
+	}
+	val := AxisSide{valuer.NewString(v)}
+	switch val {
+	case AxisSideLeft, AxisSideRight:
+		*side = val
+		return nil
+	default:
+		return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "invalid axis side %q: must be `left` or `right`", v)
+	}
+}
+
+// SecondaryAxisSide repeats AxisSide with the opposite default: a secondary
+// axis sits across the plot from the primary one unless moved.
+type SecondaryAxisSide struct{ valuer.String }
+
+var (
+	SecondaryAxisSideRight = SecondaryAxisSide{valuer.NewString("right")} // default
+	SecondaryAxisSideLeft  = SecondaryAxisSide{valuer.NewString("left")}
+)
+
+func (SecondaryAxisSide) Enum() []any {
+	return []any{SecondaryAxisSideRight, SecondaryAxisSideLeft}
+}
+
+func (side SecondaryAxisSide) ValueOrDefault() string {
+	if side.IsZero() {
+		return SecondaryAxisSideRight.StringValue()
+	}
+	return side.StringValue()
+}
+
+func (side SecondaryAxisSide) MarshalJSON() ([]byte, error) {
+	return json.Marshal(side.ValueOrDefault())
+}
+
+func (side *SecondaryAxisSide) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return errors.WrapInvalidInputf(err, ErrCodeDashboardInvalidInput, "invalid secondary axis side: must be a string, one of `right` or `left`")
+	}
+	val := SecondaryAxisSide{valuer.NewString(v)}
+	switch val {
+	case SecondaryAxisSideRight, SecondaryAxisSideLeft:
+		*side = val
+		return nil
+	default:
+		return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "invalid secondary axis side %q: must be `right` or `left`", v)
 	}
 }
 

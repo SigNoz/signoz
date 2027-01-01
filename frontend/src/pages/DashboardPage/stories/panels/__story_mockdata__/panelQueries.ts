@@ -18,7 +18,7 @@ import {
 	type DashboardtypesComparisonThresholdDTO,
 	type DashboardtypesQueryDTO,
 	type DashboardtypesTableThresholdDTO,
-	type DashboardtypesThresholdWithLabelDTO,
+	type DashboardtypesAxisThresholdDTO,
 	type Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5LogAggregationDTO as LogBuilderQuery,
 	type Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTO as MetricBuilderQuery,
 	type Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5TraceAggregationDTO as TraceBuilderQuery,
@@ -37,9 +37,16 @@ import type { BucketSource, TextSample } from './types';
 
 export const labelThresholds = (
 	on: boolean,
-): DashboardtypesThresholdWithLabelDTO[] =>
+): DashboardtypesAxisThresholdDTO[] =>
 	on
-		? [{ value: CHART_THRESHOLD_VALUE, color: THRESHOLD_COLOR, label: 'SLO' }]
+		? [
+				{
+					value: CHART_THRESHOLD_VALUE,
+					color: THRESHOLD_COLOR,
+					label: 'SLO',
+					axisId: '',
+				},
+			]
 		: [];
 
 export const comparisonThresholds = (
