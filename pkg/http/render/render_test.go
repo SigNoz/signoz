@@ -82,6 +82,24 @@ func TestError(t *testing.T) {
 			err:        errors.New(errors.TypeUnauthenticated, errors.MustNewCode("not_allowed"), "not allowed").WithUrl("https://unauthenticated").WithAdditional("a1", "a2"),
 			expected:   []byte(`{"status":"error","error":{"type":"unauthenticated","code":"not_allowed","message":"not allowed","url":"https://unauthenticated","errors":[{"message":"a1","suggestions":[]},{"message":"a2","suggestions":[]}],"suggestions":[]}}`),
 		},
+		"/canceled_wrapped_as_internal": {
+			name:       "CanceledWrappedAsInternal",
+			statusCode: statusClientClosedConnection,
+			err:        errors.WrapInternalf(errors.WrapCanceledf(context.Canceled, errors.MustNewCode("query_canceled"), "query canceled"), errors.CodeInternal, "failed to get metrics keys"),
+			expected:   []byte(`{"status":"error","error":{"type":"canceled","code":"canceled","message":"request canceled","errors":[],"suggestions":[]}}`),
+		},
+		"/canceled_wrapped_as_invalid_input": {
+			name:       "CanceledWrappedAsInvalidInput",
+			statusCode: http.StatusBadRequest,
+			err:        errors.WrapInvalidInputf(context.Canceled, errors.MustNewCode("bad_body"), "cannot read body"),
+			expected:   []byte(`{"status":"error","error":{"type":"invalid-input","code":"bad_body","message":"cannot read body","errors":[],"suggestions":[]}}`),
+		},
+		"/internal": {
+			name:       "Internal",
+			statusCode: http.StatusInternalServerError,
+			err:        errors.WrapInternalf(io.ErrUnexpectedEOF, errors.CodeInternal, "failed to get logs keys"),
+			expected:   []byte(`{"status":"error","error":{"type":"internal","code":"internal","message":"failed to get logs keys","errors":[],"suggestions":[]}}`),
+		},
 	}
 
 	server := &http.Server{

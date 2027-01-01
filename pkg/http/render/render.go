@@ -1,6 +1,7 @@
 package render
 
 import (
+	"context"
 	"math"
 	"net/http"
 	"strconv"
@@ -74,6 +75,10 @@ func ErrorTypeFromStatusCode(statusCode int) string {
 }
 
 func Error(rw http.ResponseWriter, cause error) {
+	if errors.Ast(cause, errors.TypeInternal) && errors.Is(cause, context.Canceled) {
+		cause = errors.WrapCanceledf(cause, errors.CodeCanceled, "request canceled")
+	}
+
 	// Derive the http code from the error type
 	t, _, _, _, _, _ := errors.Unwrapb(cause)
 

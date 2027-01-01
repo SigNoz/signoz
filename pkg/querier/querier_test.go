@@ -11,6 +11,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/flagger/flaggertest"
 	"github.com/SigNoz/signoz/pkg/instrumentation/instrumentationtest"
+	"github.com/SigNoz/signoz/pkg/telemetrymetadata"
 	"github.com/SigNoz/signoz/pkg/telemetrystore"
 	"github.com/SigNoz/signoz/pkg/telemetrystore/telemetrystoretest"
 	"github.com/SigNoz/signoz/pkg/types/metrictypes"
@@ -93,6 +94,28 @@ func TestQueryRange_MetricTypeMissing(t *testing.T) {
 	require.Len(t, resp.Warning.Warnings, 1)
 	assert.Contains(t, resp.Warning.Warnings[0].Message, "unknown_metric")
 	assert.Contains(t, resp.Warning.Warnings[0].Message, "has never been received")
+}
+
+func TestResolveMetricMetadata_CanceledLookup(t *testing.T) {
+	providerSettings := instrumentationtest.New().ToProviderSettings()
+	telemetryStore := telemetrystoretest.New(telemetrystore.Config{}, &queryMatcherAny{})
+	telemetryStore.Mock().ExpectQuery("SELECT any").WithArgs([]string{"canceled_metric"}, uint64(1747944000000), uint64(1747947600000)).WillReturnError(context.Canceled)
+	metadataStore := telemetrymetadata.NewTelemetryMetaStore(providerSettings, telemetryStore, flaggertest.New(t))
+
+	q := New(providerSettings, telemetryStore, metadataStore, nil, nil, nil, nil, nil, nil, nil, nil, nil, flaggertest.New(t), 0, 0)
+
+	queries := []qbtypes.QueryEnvelope{{
+		Type: qbtypes.QueryTypeBuilder,
+		Spec: qbtypes.QueryBuilderQuery[qbtypes.MetricAggregation]{
+			Name:         "A",
+			Signal:       telemetrytypes.SignalMetrics,
+			Aggregations: []qbtypes.MetricAggregation{{MetricName: "canceled_metric"}},
+		},
+	}}
+
+	_, _, err := q.resolveMetricMetadata(context.Background(), valuer.GenerateUUID(), queries, 1747944000000, 1747947600000, qbtypes.RequestTypeTimeSeries)
+	require.Error(t, err)
+	assert.ErrorIs(t, err, context.Canceled)
 }
 
 func TestQueryRange_MetricTypeFromStore(t *testing.T) {
