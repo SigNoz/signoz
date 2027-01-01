@@ -29,6 +29,33 @@ const savedQuery = (
 });
 
 describe('getEditAlertQuery', () => {
+	it.each([
+		[AlertTypes.LOGS_BASED_ALERT, 'signoz_logs.distributed_logs_v2'],
+		[AlertTypes.TRACES_BASED_ALERT, 'signoz_traces.distributed_signoz_index_v3'],
+	] as const)(
+		'provides the ClickHouse template for a saved %s builder alert',
+		(alertType, table) => {
+			const query = getEditAlertQuery(savedQuery('builder_query'), alertType);
+
+			expect(query.queryType).toBe(EQueryType.QUERY_BUILDER);
+			expect(query.clickhouse_sql[0]?.query).toContain(table);
+		},
+	);
+
+	it('keeps a saved ClickHouse query instead of the template', () => {
+		const spec = { name: 'A', query: 'SELECT 42', disabled: false, legend: '' };
+		const query = getEditAlertQuery(
+			{
+				...savedQuery('builder_query'),
+				queryType: EQueryType.CLICKHOUSE,
+				queries: [{ type: 'clickhouse_sql', spec }],
+			},
+			AlertTypes.TRACES_BASED_ALERT,
+		);
+
+		expect(query.clickhouse_sql).toStrictEqual([spec]);
+	});
+
 	it('opens a saved AI traces alert in the AI slot', () => {
 		const query = getEditAlertQuery(
 			savedQuery('builder_ai_query'),
