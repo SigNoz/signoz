@@ -3,6 +3,8 @@ import { Combobox } from '@signozhq/ui/combobox';
 export interface ConfigMultiSelectItem<T extends string = string> {
 	value: T;
 	label: string;
+	/** Why it can't be picked; unset lets it. */
+	disabledReason?: string;
 }
 
 interface ConfigMultiSelectProps<T extends string = string> {
@@ -33,7 +35,12 @@ function ConfigMultiSelect<T extends string = string>({
 			searchInputProps={{ placeholder: 'Search' }}
 			disabled={disabled}
 			disabledTooltip={undefined}
-			items={items.map((item) => ({ type: 'item', ...item }))}
+			items={items.map(({ disabledReason, ...item }) => ({
+				type: 'item',
+				...item,
+				disabled: Boolean(disabledReason),
+				disabledTooltip: disabledReason,
+			}))}
 			onChange={(picked): void => {
 				onChange(
 					items

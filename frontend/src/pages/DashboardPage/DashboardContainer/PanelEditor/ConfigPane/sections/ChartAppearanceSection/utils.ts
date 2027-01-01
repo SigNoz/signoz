@@ -1,5 +1,32 @@
 import { rangeUtil } from '@grafana/data';
 
+import { PANEL_DEFAULT_TEXT } from './constants';
+import { type AppearanceFieldStatus, FieldSource } from './types';
+
+interface StatusProps {
+	field: { aside?: string; changed: boolean; onReset: () => void };
+	tiles: { inherited: boolean; disabled: boolean };
+}
+
+/** A field's status as its heading and its tiles show it. */
+export function getStatusProps({
+	changed,
+	onReset,
+	source,
+}: AppearanceFieldStatus): StatusProps {
+	return {
+		field: {
+			aside: source === FieldSource.PANEL ? PANEL_DEFAULT_TEXT : undefined,
+			changed,
+			onReset,
+		},
+		tiles: {
+			inherited: source === FieldSource.PANEL,
+			disabled: source === FieldSource.STACK,
+		},
+	};
+}
+
 const DEFAULT_DISCONNECT_DURATION = '1m';
 
 /** The step interval (smallest meaningful gap), else 1m. */

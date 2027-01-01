@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { toast } from '@signozhq/ui/toast';
 import { ConfigProvider } from 'antd';
 import {
@@ -42,6 +42,7 @@ import { useSeedNewListColumns } from './hooks/useSeedNewListColumns';
 import { useSwitchColumnsOnSignalChange } from './hooks/useSwitchColumnsOnSignalChange';
 import { useSwitchToViewMode } from './hooks/useSwitchToViewMode';
 import { useTableColumns } from './hooks/useTableColumns';
+import { describeRemovedAxes } from './utils/describeRemovedAxes';
 
 import logEvent from '@/api/common/logEvent';
 import { DashboardEvents } from '../../constants/events';
@@ -243,6 +244,8 @@ function QueryEditorBody({
 		spec: draft.spec,
 	});
 
+	const [saveBlockedReason, setSaveBlockedReason] = useState<string>();
+
 	const setScrollTargetId = useScrollIntoViewStore((s) => s.setScrollTargetId);
 	const { showErrorModal } = useErrorModal();
 
@@ -252,11 +255,14 @@ function QueryEditorBody({
 		}
 		try {
 			// Bake the live query into the spec so unstaged edits are saved too.
-			const savedPanelId = await save(buildSaveSpec(draft.spec));
+			const saveSpec = buildSaveSpec(draft.spec);
+			const savedPanelId = await save(saveSpec);
 			// Reveal the saved panel once the dashboard re-renders.
 			setScrollTargetId(savedPanelId);
+			const removedAxes = describeRemovedAxes(draft.spec, saveSpec);
 			toast.success('Panel saved', {
 				position: 'top-center',
+				...(removedAxes && { description: removedAxes, timeout: 10_000 }),
 			});
 			onSaved();
 		} catch (err) {
@@ -300,6 +306,7 @@ function QueryEditorBody({
 					readOnly={!isEditable}
 					readOnlyChecks={editChecks}
 					readOnlyTooltip={editDisabledTooltip}
+					saveBlockedReason={saveBlockedReason}
 					onSave={onSave}
 					onSwitchToView={switchToViewMode}
 					onClose={onCloseEditor}
@@ -349,6 +356,7 @@ function QueryEditorBody({
 					geoMapPlacement={geoMapPlacement}
 					stepInterval={stepInterval}
 					metricUnit={metricUnit}
+					onSaveBlockedChange={setSaveBlockedReason}
 				/>
 			}
 		/>

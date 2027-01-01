@@ -1,4 +1,5 @@
 import type {
+	DashboardtypesAreaQueryAppearanceDTO,
 	DashboardtypesLinkDTO,
 	DashboardtypesAxesDTO,
 	DashboardtypesComparisonThresholdDTO,
@@ -28,6 +29,7 @@ import type {
 	DashboardtypesTableFormattingDTO,
 	DashboardtypesTableThresholdDTO,
 	DashboardtypesTextPresentationDTO,
+	DashboardtypesTimeSeriesQueryAppearanceDTO,
 	DashboardtypesAxisThresholdDTO,
 	DashboardtypesTimePreferenceDTO,
 	DashboardtypesTopListAppearanceDTO,
@@ -103,6 +105,14 @@ export enum ThresholdVariant {
 	COLOR = 'color',
 }
 
+/** Which axes a `label` threshold can be placed on. */
+export enum ThresholdAxisPicker {
+	/** Scatter Plot's x or y. */
+	SCATTER = 'scatter',
+	/** The primary axis or one of `axes.secondary[]`, by id. */
+	SECONDARY = 'secondary',
+}
+
 /** Union of every threshold element shape stored under `plugin.spec.thresholds`. */
 export type AnyThreshold =
 	| DashboardtypesAxisThresholdDTO
@@ -119,6 +129,10 @@ export type AnyThreshold =
 // fields a kind actually writes.
 export type PanelFormattingSlice = DashboardtypesPanelFormattingDTO &
 	Pick<DashboardtypesTableFormattingDTO, 'columnUnits'>;
+
+/** One query's overrides, a superset spanning every kind's DTO. */
+export type QueryAppearanceSlice = DashboardtypesTimeSeriesQueryAppearanceDTO &
+	Pick<DashboardtypesAreaQueryAppearanceDTO, 'fillOpacity'>;
 
 /** Superset spanning every kind's chart-appearance DTO. */
 export interface PanelChartAppearanceSlice {
@@ -139,6 +153,8 @@ export interface PanelChartAppearanceSlice {
 	bubbles?: DashboardtypesGeoMapBubblesDTO;
 	/** Geo Map's shape names; unset shows them. */
 	labels?: boolean | null;
+	/** Per-query overrides, by column key. */
+	queries?: Record<string, QueryAppearanceSlice> | null;
 }
 
 /** Geo Map edits `location` and `map` together: what a row is decides the area and layer. */
@@ -195,10 +211,15 @@ export interface SectionControls {
 	};
 	// minMax → softMin/softMax; y → the heatmap's bucket-axis scale, whose domain
 	// comes from the response and so takes no soft bounds.
+	// side → the primary axis's edge; secondary → the `axes.secondary[]` list, whose
+	// stack mode shows only with `secondaryStackModes`, the modes it offers.
 	[SectionKind.Axes]: {
 		minMax?: boolean;
 		logScale?: boolean;
 		y?: boolean;
+		side?: boolean;
+		secondary?: boolean;
+		secondaryStackModes?: DashboardtypesStackModeDTO[];
 	};
 	[SectionKind.Legend]: {
 		position?: boolean;
@@ -229,6 +250,11 @@ export interface SectionControls {
 		bubbles?: boolean;
 		/** Geo Map's shape names. */
 		labels?: boolean;
+		/**
+		 * Each query can override the line controls above. `canStack` marks a kind whose
+		 * stacked series take the stack-wide ones from the panel.
+		 */
+		queries?: { canStack?: boolean };
 	};
 	[SectionKind.Buckets]: {
 		count?: boolean;
@@ -248,8 +274,11 @@ export interface SectionControls {
 		fillSpans?: boolean;
 	};
 	// Editor discriminator (not a spec field): which threshold variant a kind edits.
-	// axis → a `label` threshold picks the axis it marks (Scatter Plot).
-	[SectionKind.Thresholds]: { variant?: ThresholdVariant; axis?: boolean };
+	// axis → a `label` threshold picks the axis it marks.
+	[SectionKind.Thresholds]: {
+		variant?: ThresholdVariant;
+		axis?: ThresholdAxisPicker;
+	};
 	[SectionKind.Appearance]: {
 		showRank?: boolean;
 		showShare?: boolean;

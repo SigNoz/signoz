@@ -1,13 +1,24 @@
 import { useState } from 'react';
 import type { DashboardtypesAxisThresholdDTO } from 'api/generated/services/sigNoz.schemas';
+import { ThresholdAxisPicker } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import type { AnyThreshold } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
-import { render, screen, userEvent, waitFor } from 'tests/test-utils';
+import { secondaryAxisOf } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/__tests__/fixtures';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from 'tests/test-utils';
 
 import ThresholdsSection from '../ThresholdsSection';
 
 const THRESHOLDS: DashboardtypesAxisThresholdDTO[] = [
 	{ value: 80, color: '#F5B225', label: 'High', unit: 'percent', axisId: '' },
 ];
+
+const KEPT: AnyThreshold = { value: 5, color: '#F5B225', axisId: '' };
 
 // Stateful harness for flows that depend on the value updating (add/discard/live);
 // omits `controls` to exercise the default `label` variant.
@@ -184,7 +195,7 @@ describe('ThresholdsSection with an axis picker', () => {
 		return (
 			<ThresholdsSection
 				value={value}
-				controls={{ axis: true }}
+				controls={{ axis: ThresholdAxisPicker.SCATTER }}
 				axisColumnUnits={{ x: 'reqps', y: 'ms' }}
 				onChange={(next): void => {
 					setValue(next);
@@ -221,4 +232,99 @@ describe('ThresholdsSection with an axis picker', () => {
 
 		expect(screen.queryByTestId('threshold-axis-0')).not.toBeInTheDocument();
 	});
+
+	it('lists the primary and secondary axes and saves the picked id', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onChange = jest.fn() as jest.MockedFunction<
+			(next: AnyThreshold[]) => void
+		>;
+		function SecondaryHarness(): JSX.Element {
+			const [value, setValue] = useState<AnyThreshold[]>([]);
+			return (
+				<ThresholdsSection
+					value={value}
+					controls={{ axis: ThresholdAxisPicker.SECONDARY }}
+					yAxisUnit="reqps"
+					primaryAxisLabel="Traffic"
+					secondaryAxes={[secondaryAxisOf({ id: 'lat', unit: 'ms' })]}
+					onChange={(next): void => {
+						setValue(next);
+						onChange(next);
+					}}
+				/>
+			);
+		}
+		render(<SecondaryHarness />);
+
+		await user.click(screen.getByTestId('panel-editor-v2-add-threshold'));
+		expect(onChange).toHaveBeenLastCalledWith([
+			expect.objectContaining({ axisId: '' }),
+		]);
+
+		await user.click(
+			within(screen.getByTestId('threshold-axis-0')).getByRole('combobox'),
+		);
+		await expect(
+			screen.findByRole('option', { name: 'Traffic · reqps' }),
+		).resolves.toBeInTheDocument();
+		await user.click(
+			await screen.findByRole('option', { name: 'Secondary axis 1 · ms' }),
+		);
+		await user.click(screen.getByTestId('threshold-save-0'));
+
+		expect(onChange).toHaveBeenLastCalledWith([
+			expect.objectContaining({ axisId: 'lat' }),
+		]);
+	});
+
+	it('hides the secondary axis picker while the panel has one axis', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(
+			<ThresholdsSection
+				value={[]}
+				controls={{ axis: ThresholdAxisPicker.SECONDARY }}
+				secondaryAxes={[]}
+				onChange={jest.fn()}
+			/>,
+		);
+
+		await user.click(screen.getByTestId('panel-editor-v2-add-threshold'));
+
+		expect(screen.queryByTestId('threshold-axis-0')).not.toBeInTheDocument();
+	});
+
+	it.each([
+		{ outcome: 'dropped', value: [KEPT] },
+		{
+			outcome: 'moved',
+			value: [{ value: 500, color: '#F5B225', unit: 'ms', axisId: '' }, KEPT],
+		},
+	])(
+		"leaves edit mode when a removed axis's threshold is $outcome",
+		async ({ value }) => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			const controls = { axis: ThresholdAxisPicker.SECONDARY };
+			const { rerender } = render(
+				<ThresholdsSection
+					value={[{ value: 500, color: '#F5B225', axisId: 'lat' }, KEPT]}
+					controls={controls}
+					secondaryAxes={[secondaryAxisOf({ id: 'lat', unit: 'ms' })]}
+					onChange={jest.fn()}
+				/>,
+			);
+			await user.click(screen.getByTestId('threshold-edit-0'));
+
+			rerender(
+				<ThresholdsSection
+					value={value}
+					controls={controls}
+					secondaryAxes={[]}
+					onChange={jest.fn()}
+				/>,
+			);
+
+			expect(screen.getByTestId('threshold-edit-0')).toBeInTheDocument();
+			expect(screen.queryByTestId('threshold-value-0')).not.toBeInTheDocument();
+		},
+	);
 });

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useCallback } from 'react';
 
 import ConfigInlineField from '../../controls/ConfigInlineField/ConfigInlineField';
 import ConfigRangeInput from '../../controls/ConfigRangeInput/ConfigRangeInput';
@@ -27,6 +27,15 @@ function AxisRangeField({
 	help = RANGE_HELP,
 	helpTestId,
 }: AxisRangeFieldProps): JSX.Element {
+	const handleMinChange = useCallback(
+		(softMin: AxisBounds['softMin']): void => onChange({ softMin }),
+		[onChange],
+	);
+	const handleMaxChange = useCallback(
+		(softMax: AxisBounds['softMax']): void => onChange({ softMax }),
+		[onChange],
+	);
+
 	return (
 		<ConfigInlineField
 			label="Range"
@@ -43,8 +52,8 @@ function AxisRangeField({
 				maxTestId={`${testIdPrefix}-soft-max`}
 				min={value?.softMin}
 				max={value?.softMax}
-				onChangeMin={(softMin): void => onChange({ softMin })}
-				onChangeMax={(softMax): void => onChange({ softMax })}
+				onChangeMin={handleMinChange}
+				onChangeMax={handleMaxChange}
 			/>
 		</ConfigInlineField>
 	);

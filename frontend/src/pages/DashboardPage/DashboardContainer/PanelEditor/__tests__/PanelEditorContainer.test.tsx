@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { screen, userEvent, waitFor } from 'tests/test-utils';
+import { act, screen, userEvent, waitFor } from 'tests/test-utils';
 import { toast } from '@signozhq/ui/toast';
 import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
@@ -8,6 +8,11 @@ import { PANEL_TYPES } from 'constants/queryBuilder';
 import { getSupportedSignals } from 'pages/DashboardPage/DashboardContainer/Panels/capabilities';
 import { getPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/registry';
 
+import {
+	axesOf,
+	secondaryAxisOf,
+} from '../../Panels/utils/axes/__tests__/fixtures';
+import { updatePluginSlice } from '../../Panels/utils/pluginSlice';
 import PanelEditorContainer from '../index';
 
 // The editor reads its edit context from the loaded dashboard subtree, which
@@ -267,6 +272,18 @@ describe('PanelEditorContainer composition', () => {
 		);
 	});
 
+	it('blocks the header Save while the config pane says so', () => {
+		setup(makePanel('signoz/TimeSeriesPanel'));
+
+		act(() => {
+			mockConfigProps.mock.lastCall?.[0].onSaveBlockedChange('Not yet');
+		});
+
+		expect(mockHeaderProps).toHaveBeenLastCalledWith(
+			expect.objectContaining({ saveBlockedReason: 'Not yet' }),
+		);
+	});
+
 	it('forwards the derived panel type + query-sync options to the leaf hooks', () => {
 		const panel = makePanel('signoz/TimeSeriesPanel');
 		setup(panel);
@@ -356,6 +373,32 @@ describe('PanelEditorContainer composition', () => {
 
 		expect(mockBuildSaveSpec).toHaveBeenCalledWith(panel.spec);
 		expect(mockSave).toHaveBeenCalledWith(panel.spec);
+	});
+
+	it('says in the save toast which axes saving removed', async () => {
+		const panel = makePanel('signoz/TimeSeriesPanel');
+		const draft: DashboardtypesPanelDTO = {
+			...panel,
+			spec: updatePluginSlice(
+				panel.spec,
+				'axes',
+				axesOf({ secondary: [secondaryAxisOf({ id: 'lat', label: 'Latency' })] }),
+			),
+		};
+		mockBuildSaveSpec.mockReturnValueOnce(panel.spec);
+		setup(panel, undefined, { draft });
+
+		await userEvent.click(screen.getByTestId('editor-save'));
+
+		await waitFor(() =>
+			expect(toast.success).toHaveBeenCalledWith(
+				'Panel saved',
+				expect.objectContaining({
+					description: 'Removed axis "Latency" because it has no series.',
+					timeout: 10_000,
+				}),
+			),
+		);
 	});
 
 	it('surfaces a save failure through the error modal', async () => {

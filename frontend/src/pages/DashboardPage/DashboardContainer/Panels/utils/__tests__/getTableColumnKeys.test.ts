@@ -48,6 +48,10 @@ describe('getTableColumnKeys', () => {
 			]),
 		];
 		expect(getTableColumnKeys(queries)).toStrictEqual(['B']);
+		expect(getTableColumnKeys(queries, { includeDisabled: true })).toStrictEqual([
+			'A',
+			'B',
+		]);
 	});
 
 	it('keys non-builder envelopes by name but skips clickhouse_sql (columns keyed by unknown SQL alias)', () => {

@@ -23,6 +23,9 @@ interface ConfigTilesProps<T extends string> {
 	onChange: (value: T) => void;
 	/** Compact text-only tiles on one row (e.g. decimal places). */
 	compact?: boolean;
+	/** The value comes from elsewhere: marked apart, and picking it makes it this field's own. */
+	inherited?: boolean;
+	disabled?: boolean;
 	'aria-label'?: string;
 }
 
@@ -36,6 +39,8 @@ function ConfigTiles<T extends string>({
 	items,
 	onChange,
 	compact,
+	inherited = false,
+	disabled = false,
 	'aria-label': ariaLabel,
 }: ConfigTilesProps<T>): JSX.Element {
 	const name = useId();
@@ -51,13 +56,15 @@ function ConfigTiles<T extends string>({
 			>
 				{items.map((item) => {
 					const selected = item.value === value;
+					const isDisabled = disabled || item.disabled;
 					return (
 						<label
 							key={item.value}
 							data-testid={`${testId}-${item.value}`}
 							className={cx(styles.tile, {
 								[styles.selected]: selected,
-								[styles.disabled]: item.disabled,
+								[styles.inherited]: selected && inherited,
+								[styles.disabled]: isDisabled,
 							})}
 						>
 							<input
@@ -66,9 +73,13 @@ function ConfigTiles<T extends string>({
 								name={name}
 								value={item.value}
 								checked={selected}
-								disabled={item.disabled}
+								disabled={isDisabled}
 								aria-label={item.ariaLabel ?? item.label}
 								onChange={(): void => onChange(item.value)}
+								// A checked radio fires no change, but picking an inherited value pins it.
+								onClick={
+									selected && inherited ? (): void => onChange(item.value) : undefined
+								}
 							/>
 							{item.badge && <span className={styles.badge}>{item.badge}</span>}
 							{item.drawing}

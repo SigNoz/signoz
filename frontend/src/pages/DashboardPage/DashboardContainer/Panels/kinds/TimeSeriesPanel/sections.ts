@@ -1,6 +1,7 @@
 import { resolveTimeSeriesLegendSeries } from '../../utils/legendSeries';
 import {
 	SectionKind,
+	ThresholdAxisPicker,
 	ThresholdVariant,
 	type SectionConfig,
 } from '../../types/sections';
@@ -11,10 +12,14 @@ export const sections: SectionConfig[] = [
 		controls: { switchPanelKind: true, timePreference: true, fillSpans: true },
 	},
 	{ kind: SectionKind.Formatting, controls: { unit: true, decimals: true } },
-	{ kind: SectionKind.Axes, controls: { minMax: true, logScale: true } },
 	{
-		kind: SectionKind.Legend,
-		controls: { position: true, colors: resolveTimeSeriesLegendSeries },
+		kind: SectionKind.Axes,
+		controls: {
+			minMax: true,
+			logScale: true,
+			side: true,
+			secondary: true,
+		},
 	},
 	{
 		kind: SectionKind.ChartAppearance,
@@ -24,11 +29,19 @@ export const sections: SectionConfig[] = [
 			fillMode: true,
 			showPoints: true,
 			spanGaps: true,
+			queries: {},
 		},
 	},
 	{
+		kind: SectionKind.Legend,
+		controls: { position: true, colors: resolveTimeSeriesLegendSeries },
+	},
+	{
 		kind: SectionKind.Thresholds,
-		controls: { variant: ThresholdVariant.LABEL },
+		controls: {
+			variant: ThresholdVariant.LABEL,
+			axis: ThresholdAxisPicker.SECONDARY,
+		},
 	},
 	{ kind: SectionKind.ContextLinks },
 ];

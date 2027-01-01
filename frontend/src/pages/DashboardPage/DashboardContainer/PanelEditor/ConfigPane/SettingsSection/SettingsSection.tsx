@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { ChevronDown } from '@signozhq/icons';
+import { Badge } from '@signozhq/ui/badge';
 import cx from 'classnames';
 
 import ChangedDot from '../controls/ChangedDot/ChangedDot';
@@ -8,6 +9,8 @@ import styles from './SettingsSection.module.scss';
 
 interface SettingsSectionProps {
 	title: string;
+	/** Shows a "New" tag after the title. */
+	isNew?: boolean;
 	defaultOpen?: boolean;
 	/** Controlled open state; when set, the section defers to `onOpenChange`. */
 	open?: boolean;
@@ -23,6 +26,7 @@ interface SettingsSectionProps {
  */
 function SettingsSection({
 	title,
+	isNew,
 	defaultOpen = false,
 	open,
 	onOpenChange,
@@ -56,6 +60,11 @@ function SettingsSection({
 					onClick={toggle}
 				>
 					<span className={styles.title}>{title}</span>
+					{isNew && (
+						<Badge variant="solid" color="primary">
+							New
+						</Badge>
+					)}
 					{changed && <ChangedDot title="Unsaved changes" />}
 				</button>
 				{headerSlot}

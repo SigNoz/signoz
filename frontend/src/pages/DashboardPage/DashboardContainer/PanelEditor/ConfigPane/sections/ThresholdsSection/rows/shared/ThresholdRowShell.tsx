@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Pencil, Trash2 } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
+
+import SummaryRow from '../../../../controls/SummaryRow/SummaryRow';
 
 import styles from '../../ThresholdsSection.module.scss';
 
@@ -14,7 +15,6 @@ interface ThresholdRowShellProps {
 	isNew: boolean;
 	title: ReactNode;
 	subtitle?: ReactNode;
-	/** Edit-mode fields. */
 	children: ReactNode;
 	onEdit: () => void;
 	onSave: () => void;
@@ -23,9 +23,9 @@ interface ThresholdRowShellProps {
 }
 
 /**
- * Shared chrome for a threshold row's V1-style view/edit modes: the view summary with
- * Edit/Delete, and the edit form's Discard/Save actions. Each variant supplies its own
- * `summary` and field `children`; everything else (layout, buttons, testIds) is shared.
+ * Shared chrome for a threshold row's view/edit modes: the summary with Edit/Remove, and
+ * the edit form's Cancel/Save actions. Each variant supplies its own `title`, `subtitle`
+ * and field `children`.
  */
 function ThresholdRowShell({
 	index,
@@ -43,40 +43,16 @@ function ThresholdRowShell({
 }: ThresholdRowShellProps): JSX.Element {
 	if (!isEditing) {
 		return (
-			<div
-				className={styles.viewRow}
-				data-testid={`${testIdPrefix}-view-${index}`}
-			>
-				{marker}
-				<div className={styles.viewText}>
-					<span className={styles.viewValue}>{title}</span>
-					{subtitle && <span className={styles.viewLabel}>{subtitle}</span>}
-				</div>
-				<Button
-					type="button"
-					variant="ghost"
-					color="secondary"
-					size="sm"
-					icon
-					aria-label={`Edit threshold ${index + 1}`}
-					testId={`${testIdPrefix}-edit-${index}`}
-					onClick={onEdit}
-				>
-					<Pencil size={14} />
-				</Button>
-				<Button
-					type="button"
-					variant="solid"
-					color="danger"
-					size="sm"
-					icon
-					aria-label={`Remove threshold ${index + 1}`}
-					testId={`${testIdPrefix}-remove-${index}`}
-					onClick={onRemove}
-				>
-					<Trash2 size={14} />
-				</Button>
-			</div>
+			<SummaryRow
+				index={index}
+				testIdPrefix={testIdPrefix}
+				itemName="threshold"
+				marker={marker}
+				title={title}
+				subtitle={subtitle}
+				onEdit={onEdit}
+				onRemove={onRemove}
+			/>
 		);
 	}
 

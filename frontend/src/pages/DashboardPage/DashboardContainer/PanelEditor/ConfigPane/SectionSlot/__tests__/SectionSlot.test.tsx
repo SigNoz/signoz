@@ -1,13 +1,29 @@
 import { useState } from 'react';
-import type { DashboardtypesPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
+import { toast } from '@signozhq/ui/toast';
+import {
+	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTimeSeriesPanelSpecDTOKind as TimeSeriesKind,
+	type DashboardtypesPanelSpecDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import {
 	type SectionConfig,
 	SectionKind,
 	ThresholdVariant,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	axesOf,
+	secondaryAxisOf,
+} from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/__tests__/fixtures';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
+import { queriesNamed } from '../../__tests__/fixtures';
 import SectionSlot from '../SectionSlot';
+
+jest.mock('@signozhq/ui/toast', () => ({ toast: { info: jest.fn() } }));
 
 const THRESHOLDS_CONFIG: SectionConfig = {
 	kind: SectionKind.Thresholds,
@@ -120,4 +136,95 @@ describe('SectionSlot changed marker', () => {
 
 		expect(screen.queryByTestId('config-changed-dot')).not.toBeInTheDocument();
 	});
+});
+
+describe('SectionSlot New tag', () => {
+	it.each([
+		{ names: ['A'], tags: 0 },
+		{ names: ['A', 'B'], tags: 1 },
+	])(
+		'tags Chart appearance $tags times for queries $names',
+		({ names, tags }) => {
+			const spec: DashboardtypesPanelSpecDTO = {
+				display: { name: 'CPU' },
+				queries: queriesNamed(...names),
+				plugin: { kind: TimeSeriesKind['signoz/TimeSeriesPanel'], spec: {} },
+			};
+			render(
+				<SectionSlot
+					config={{
+						kind: SectionKind.ChartAppearance,
+						controls: { queries: { canStack: false } },
+					}}
+					spec={spec}
+					savedSpec={spec}
+					defaults={{}}
+					onChangeSpec={jest.fn()}
+				/>,
+			);
+
+			expect(screen.queryAllByText('New')).toHaveLength(tags);
+		},
+	);
+
+	it('tags the secondary axes, not the whole Axes section', () => {
+		const spec: DashboardtypesPanelSpecDTO = {
+			display: { name: 'CPU' },
+			queries: queriesNamed('A', 'B'),
+			plugin: { kind: TimeSeriesKind['signoz/TimeSeriesPanel'], spec: {} },
+		};
+		render(
+			<SectionSlot
+				config={{ kind: SectionKind.Axes, controls: { secondary: true } }}
+				spec={spec}
+				savedSpec={spec}
+				defaults={{}}
+				defaultOpen
+				onChangeSpec={jest.fn()}
+			/>,
+		);
+
+		expect(screen.getAllByText('New')).toHaveLength(1);
+		expect(screen.getByTestId('config-section-axes')).not.toHaveTextContent(
+			'New',
+		);
+	});
+});
+
+describe('SectionSlot axis removal', () => {
+	it.each([
+		{ primaryUnit: 'reqps', outcome: 'dropped', calls: 1 },
+		{ primaryUnit: 's', outcome: 'moved', calls: 0 },
+	])(
+		'toasts $calls times when the threshold is $outcome',
+		async ({ primaryUnit, calls }) => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			const spec: DashboardtypesPanelSpecDTO = {
+				display: { name: 'CPU' },
+				queries: [],
+				plugin: {
+					kind: TimeSeriesKind['signoz/TimeSeriesPanel'],
+					spec: {
+						formatting: { unit: primaryUnit },
+						axes: axesOf({ secondary: [secondaryAxisOf({ id: 'lat', unit: 'ms' })] }),
+						thresholds: [{ value: 500, color: '#F5B225', axisId: 'lat' }],
+					},
+				},
+			};
+			render(
+				<SectionSlot
+					config={{ kind: SectionKind.Axes, controls: { secondary: true } }}
+					spec={spec}
+					savedSpec={spec}
+					defaults={{}}
+					defaultOpen
+					onChangeSpec={jest.fn()}
+				/>,
+			);
+
+			await user.click(screen.getByTestId('secondary-axis-remove-0'));
+
+			expect(toast.info).toHaveBeenCalledTimes(calls);
+		},
+	);
 });

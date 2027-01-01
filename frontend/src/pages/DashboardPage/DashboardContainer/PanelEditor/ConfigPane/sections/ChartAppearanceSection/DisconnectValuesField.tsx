@@ -1,20 +1,23 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import type { DashboardtypesSpanGapsDTO } from 'api/generated/services/sigNoz.schemas';
 
 import ConfigField from '../../controls/ConfigField/ConfigField';
 import ConfigTiles from '../../controls/ConfigTiles/ConfigTiles';
-import type { FieldResetProps } from '../../utils/changes';
 import DisconnectValuesThresholdInput from './DisconnectValuesThresholdInput';
 import { DISCONNECT_MODE_OPTIONS, DisconnectValuesMode } from './options';
-import { defaultDisconnectDuration } from './utils';
+import { type AppearanceFieldStatus, FieldSource } from './types';
+import { defaultDisconnectDuration, getStatusProps } from './utils';
 
 import styles from './ChartAppearanceSection.module.scss';
 
-interface DisconnectValuesFieldProps extends FieldResetProps {
+interface DisconnectValuesFieldProps {
 	testId: string;
 	value: DashboardtypesSpanGapsDTO | undefined;
 	/** Query step interval (seconds): seeds the default threshold and floors it. */
 	stepInterval?: number;
+	status: AppearanceFieldStatus;
+	/** Replaces the help text while the stack decides the value. */
+	stackHelp?: ReactNode;
 	onChange: (next: DashboardtypesSpanGapsDTO | undefined) => void;
 }
 
@@ -28,10 +31,11 @@ function DisconnectValuesField({
 	testId,
 	value,
 	stepInterval,
-	changed,
-	onReset,
+	status,
+	stackHelp,
 	onChange,
 }: DisconnectValuesFieldProps): JSX.Element {
+	const { field, tiles } = getStatusProps(status);
 	const duration = value?.fillLessThan || undefined;
 	// `fillOnlyBelow` is authoritative; fall back to a stored duration for legacy panels.
 	const isThreshold = value?.fillOnlyBelow ?? !!duration;
@@ -61,9 +65,12 @@ function DisconnectValuesField({
 	return (
 		<ConfigField
 			label="When data is missing"
-			help="Breaking the line makes outages and restarts visible."
-			changed={changed}
-			onReset={onReset}
+			help={
+				status.source === FieldSource.STACK
+					? stackHelp
+					: 'Breaking the line makes outages and restarts visible.'
+			}
+			{...field}
 		>
 			<ConfigTiles
 				testId={testId}
@@ -72,9 +79,10 @@ function DisconnectValuesField({
 					isThreshold ? DisconnectValuesMode.THRESHOLD : DisconnectValuesMode.NEVER
 				}
 				items={DISCONNECT_MODE_OPTIONS}
+				{...tiles}
 				onChange={handleMode}
 			/>
-			{isThreshold && duration && (
+			{isThreshold && duration && !tiles.disabled && (
 				<div className={styles.inset}>
 					<span className={styles.insetLabel}>Break when a gap is longer than</span>
 					<DisconnectValuesThresholdInput

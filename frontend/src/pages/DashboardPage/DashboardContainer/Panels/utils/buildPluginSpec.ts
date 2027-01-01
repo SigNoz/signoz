@@ -17,20 +17,24 @@ import {
 	DashboardtypesVerticalAlignDTO,
 	type TelemetrytypesSignalDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import { isEmpty, mapValues } from 'lodash-es';
 
 import { defaultColumnsForSignal } from '../../PanelEditor/ListColumnsEditor/selectFields';
 import {
 	type AnyThreshold,
 	type ControlledSectionKind,
 	type PanelFormattingSlice,
+	type QueryAppearanceSlice,
 	type SectionConfig,
 	type SectionControls,
 	SectionKind,
 	type SectionSpecMap,
+	ThresholdAxisPicker,
 	ThresholdVariant,
 } from '../types/sections';
 import { DEFAULT_BAR_COLOR } from '../../PanelEditor/ConfigPane/sections/AppearanceSection/barColorOptions';
 import { PRIMARY_AXIS_ID } from './axes/constants';
+import { reassignDanglingThresholds } from './axes/reconcileAxes';
 import { getTableColumnKeys } from './getTableColumnKeys';
 
 /** Matches what the server writes for unset `chartAppearance.percentiles.values`. */
@@ -74,14 +78,17 @@ interface AnyThresholdFields {
 	format?: DashboardtypesThresholdFormatDTO;
 	columnName?: string;
 	label?: string;
+	/** Scatter's x or y. */
 	axis?: DashboardtypesThresholdAxisDTO;
+	/** A secondary axis id, on the time charts. */
+	axisId?: string;
 }
 
 /** Remaps a threshold to the target variant, seeding the fields that variant needs to stay functional. */
 function toThresholdVariant(
 	source: AnyThresholdFields,
 	variant: ThresholdVariant,
-	withAxis: boolean,
+	axisPicker: ThresholdAxisPicker | undefined,
 	defaultColumnName?: string,
 ): AnyThreshold {
 	const core = {
@@ -110,12 +117,23 @@ function toThresholdVariant(
 			columnName: source.columnName || defaultColumnName || '',
 		};
 	}
+	const label = source.label !== undefined && { label: source.label };
+	if (axisPicker === ThresholdAxisPicker.SCATTER) {
+		return {
+			...core,
+			...label,
+			axis:
+				source.axis === DashboardtypesThresholdAxisDTO.x
+					? DashboardtypesThresholdAxisDTO.x
+					: DashboardtypesThresholdAxisDTO.y,
+		};
+	}
 	return {
 		...core,
-		...(source.label !== undefined && { label: source.label }),
-		...(withAxis
-			? { axis: source.axis ?? DashboardtypesThresholdAxisDTO.y }
-			: { axisId: PRIMARY_AXIS_ID }),
+		...label,
+		...(axisPicker === ThresholdAxisPicker.SECONDARY && {
+			axisId: source.axisId ?? PRIMARY_AXIS_ID,
+		}),
 	};
 }
 
@@ -225,6 +243,30 @@ function seedMapMarks(
 	};
 }
 
+/** The set line fields the kind declares, in values it accepts. */
+function carryLineFields(
+	controls: SectionControls[SectionKind.ChartAppearance],
+	old: QueryAppearanceSlice,
+): QueryAppearanceSlice {
+	// An always-filled kind's wire enum has no `none`, so the save API would
+	// reject it. Keyed off the capability, not the kind.
+	const fillMode =
+		controls.fillOpacity && old.fillMode === DashboardtypesFillModeDTO.none
+			? DashboardtypesFillModeDTO.solid
+			: old.fillMode;
+	return {
+		...(controls.lineStyle && old.lineStyle && { lineStyle: old.lineStyle }),
+		...(controls.lineInterpolation &&
+			old.lineInterpolation && { lineInterpolation: old.lineInterpolation }),
+		...(controls.fillMode && fillMode && { fillMode }),
+		...(controls.fillOpacity &&
+			old.fillOpacity != null && { fillOpacity: old.fillOpacity }),
+		...(controls.showPoints &&
+			old.showPoints != null && { showPoints: old.showPoints }),
+		...(controls.spanGaps && old.spanGaps && { spanGaps: old.spanGaps }),
+	};
+}
+
 const SECTION_SEEDS: SectionSeeds = {
 	[SectionKind.Appearance]: {
 		specKey: 'appearance',
@@ -298,6 +340,21 @@ const SECTION_SEEDS: SectionSeeds = {
 					typeof old.softMax === 'number' && { softMax: old.softMax }),
 				...(controls.logScale &&
 					old.isLogScale !== undefined && { isLogScale: old.isLogScale }),
+				...(controls.side && old.side && { side: old.side }),
+				...(controls.side && old.label && { label: old.label }),
+				// A percent stack the kind rejects becomes a normal one.
+				...(controls.secondary &&
+					old.secondary?.length && {
+						secondary: controls.secondaryStackModes?.includes(
+							DashboardtypesStackModeDTO.percent,
+						)
+							? old.secondary
+							: old.secondary.map((axis) =>
+									axis.stack === DashboardtypesStackModeDTO.percent
+										? { ...axis, stack: DashboardtypesStackModeDTO.normal }
+										: axis,
+								),
+					}),
 				// Seeded so the control opens on the axis being drawn.
 				...(controls.y && {
 					y: { scale: old.y?.scale ?? DashboardtypesHeatmapYScaleDTO.auto },
@@ -322,42 +379,22 @@ const SECTION_SEEDS: SectionSeeds = {
 			{ oldPluginSpec },
 		): SectionSpecMap[SectionKind.ChartAppearance] => {
 			// One guard on the optional old slice, then read fields with carried-or-default values.
-			const {
-				lineStyle = DashboardtypesLineStyleDTO.solid,
-				lineInterpolation = DashboardtypesLineInterpolationDTO.spline,
-				fillMode,
-				fillOpacity,
-				showPoints,
-				spanGaps,
-				colors,
-				bubbles,
-				labels,
-				percentiles,
-			} = oldPluginSpec?.chartAppearance ?? {};
-			const appearance: SectionSpecMap[SectionKind.ChartAppearance] = {};
-			if (controls.lineStyle) {
-				appearance.lineStyle = lineStyle;
-			}
-			if (controls.lineInterpolation) {
-				appearance.lineInterpolation = lineInterpolation;
-			}
-			if (controls.fillMode) {
-				const carried = fillMode ?? DashboardtypesFillModeDTO.none;
-				// An always-filled kind's wire enum has no `none`, so the save API would
-				// reject it. Keyed off the capability, not the kind.
-				appearance.fillMode =
-					controls.fillOpacity && carried === DashboardtypesFillModeDTO.none
-						? DashboardtypesFillModeDTO.solid
-						: carried;
-			}
-			if (controls.fillOpacity && typeof fillOpacity === 'number') {
-				appearance.fillOpacity = fillOpacity;
-			}
-			if (controls.showPoints && showPoints !== undefined) {
-				appearance.showPoints = showPoints;
-			}
-			if (controls.spanGaps && spanGaps !== undefined) {
-				appearance.spanGaps = spanGaps;
+			const { queries, colors, bubbles, labels, percentiles, ...lineFields } =
+				oldPluginSpec?.chartAppearance ?? {};
+			const { showPoints, ...carried } = carryLineFields(controls, {
+				lineStyle: DashboardtypesLineStyleDTO.solid,
+				lineInterpolation: DashboardtypesLineInterpolationDTO.spline,
+				fillMode: DashboardtypesFillModeDTO.none,
+				...lineFields,
+			});
+			const appearance: SectionSpecMap[SectionKind.ChartAppearance] = {
+				...carried,
+				...(showPoints != null && { showPoints }),
+			};
+			if (controls.queries && !isEmpty(queries)) {
+				appearance.queries = mapValues(queries, (override) =>
+					carryLineFields(controls, override),
+				);
 			}
 			// The server's default for unset percentiles, so a new panel previews the same.
 			if (controls.percentiles) {
@@ -420,23 +457,32 @@ const SECTION_SEEDS: SectionSeeds = {
 		seed: (controls, { oldSpec, oldPluginSpec }): AnyThreshold[] => {
 			const variant = controls.variant ?? ThresholdVariant.LABEL;
 			const old = oldPluginSpec?.thresholds;
-			if (!old || old.length === 0) {
+			if (!oldSpec || !old || old.length === 0) {
 				return [];
 			}
 			// The save API rejects an empty table-threshold columnName.
 			const defaultColumnName =
 				variant === ThresholdVariant.TABLE
-					? getTableColumnKeys(oldSpec?.queries ?? [])[0]
+					? getTableColumnKeys(oldSpec.queries ?? [])[0]
 					: undefined;
-			const withAxis = !!controls.axis;
-			// Only a kind that picks the axis can place an x threshold.
-			const mapped = (old as AnyThresholdFields[])
+			const axisPicker = controls.axis;
+			// A kind without secondary axes loses them all, as if each had been removed.
+			const carried = reassignDanglingThresholds(
+				oldSpec,
+				old,
+				axisPicker === ThresholdAxisPicker.SECONDARY
+					? oldPluginSpec?.axes
+					: undefined,
+			);
+			// Only Scatter can place an x threshold.
+			const mapped = (carried as AnyThresholdFields[])
 				.filter(
 					(threshold) =>
-						withAxis || threshold.axis !== DashboardtypesThresholdAxisDTO.x,
+						axisPicker === ThresholdAxisPicker.SCATTER ||
+						threshold.axis !== DashboardtypesThresholdAxisDTO.x,
 				)
 				.map((threshold) =>
-					toThresholdVariant(threshold, variant, withAxis, defaultColumnName),
+					toThresholdVariant(threshold, variant, axisPicker, defaultColumnName),
 				);
 			return variant === ThresholdVariant.TABLE
 				? mapped.filter((t) => (t as { columnName?: string }).columnName)

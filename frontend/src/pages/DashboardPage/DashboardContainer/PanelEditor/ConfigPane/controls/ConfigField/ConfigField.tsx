@@ -1,10 +1,14 @@
 import type { ReactNode } from 'react';
 import cx from 'classnames';
 
+import ResetButton from '../ResetButton/ResetButton';
+
 import styles from './ConfigField.module.scss';
 
 interface ConfigFieldProps {
 	label: ReactNode;
+	/** Shown right after the label. */
+	tag?: ReactNode;
 	/** Shown at the end of the heading row, before Reset. */
 	aside?: ReactNode;
 	/** Shown under the control. */
@@ -19,6 +23,7 @@ interface ConfigFieldProps {
 
 function ConfigField({
 	label,
+	tag,
 	aside,
 	help,
 	changed,
@@ -31,17 +36,9 @@ function ConfigField({
 		<div className={cx(styles.field, className)}>
 			<div className={styles.header}>
 				<span className={plain ? styles.plainLabel : styles.label}>{label}</span>
+				{tag && <span className={styles.tag}>{tag}</span>}
 				{aside && <span className={styles.aside}>{aside}</span>}
-				{changed && onReset && (
-					<button
-						type="button"
-						className={styles.reset}
-						data-testid="config-field-reset"
-						onClick={onReset}
-					>
-						Reset
-					</button>
-				)}
+				{changed && onReset && <ResetButton onClick={onReset} />}
 			</div>
 			{children}
 			{help && <span className={styles.help}>{help}</span>}

@@ -1,0 +1,16 @@
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: 26px;
+	padding: 18px 20px 26px;
+}
+
+.intro {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	font-size: 12px;
+	line-height: 17px;
+	color: var(--l2-foreground);
+}

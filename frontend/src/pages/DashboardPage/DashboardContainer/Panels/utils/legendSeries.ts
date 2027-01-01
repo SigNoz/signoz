@@ -9,6 +9,7 @@ import { resolveSeriesColor } from 'lib/visualization/charts/Distribution/colors
 import { prepareDistributionData } from '../kinds/DistributionPanel/prepareData';
 import { preparePieData } from '../kinds/PieChartPanel/prepareData';
 import { getColorGroupLabels } from '../kinds/ScatterPlotPanel/utils/prepareData';
+import { resolveSeriesColumnKey } from './axes/resolveAxes';
 import { getJoinedScalarTable } from './getJoinedScalarTable';
 import { getBuilderQueries } from './getBuilderQueries';
 import { resolveSeriesLabelV5 } from './resolveSeriesLabel';
@@ -26,6 +27,8 @@ export interface LegendSeries {
 	label: string;
 	/** The series' auto-assigned color, shown when no override is set. */
 	defaultColor: string;
+	/** Column keys of the queries that draw it, on the time charts. */
+	columnKeys?: string[];
 }
 
 type PanelQueries = DashboardtypesPanelDTO['spec']['queries'];
@@ -117,15 +120,25 @@ export function resolveTimeSeriesLegendSeries({
 		getTimeSeriesResults(data.response),
 		data.legendMap,
 	);
-	return buildLegendSeries(
-		series.map((s) =>
-			resolveSeriesLabelV5(
-				s,
-				builderQueries,
-				getLabelName(s.labels, s.queryName, s.legend),
-			),
-		),
-		(label) => generateColor(label, palette),
+	const columnKeysByLabel = new Map<string, Set<string>>();
+	const labels = series.map((s) => {
+		const label = resolveSeriesLabelV5(
+			s,
+			builderQueries,
+			getLabelName(s.labels, s.queryName, s.legend),
+		);
+		const columnKeys = columnKeysByLabel.get(label) ?? new Set();
+		columnKeysByLabel.set(
+			label,
+			columnKeys.add(resolveSeriesColumnKey(s, builderQueries)),
+		);
+		return label;
+	});
+	return buildLegendSeries(labels, (label) => generateColor(label, palette)).map(
+		(entry) => ({
+			...entry,
+			columnKeys: [...(columnKeysByLabel.get(entry.label) ?? [])],
+		}),
 	);
 }
 

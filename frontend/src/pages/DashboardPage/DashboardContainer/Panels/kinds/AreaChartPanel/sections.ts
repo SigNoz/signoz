@@ -1,6 +1,8 @@
+import { DashboardtypesStackModeDTO } from 'api/generated/services/sigNoz.schemas';
 import { resolveTimeSeriesLegendSeries } from '../../utils/legendSeries';
 import {
 	SectionKind,
+	ThresholdAxisPicker,
 	ThresholdVariant,
 	type SectionConfig,
 } from '../../types/sections';
@@ -18,10 +20,19 @@ export const sections: SectionConfig[] = [
 		},
 	},
 	{ kind: SectionKind.Formatting, controls: { unit: true, decimals: true } },
-	{ kind: SectionKind.Axes, controls: { minMax: true, logScale: true } },
 	{
-		kind: SectionKind.Legend,
-		controls: { position: true, colors: resolveTimeSeriesLegendSeries },
+		kind: SectionKind.Axes,
+		controls: {
+			minMax: true,
+			logScale: true,
+			side: true,
+			secondary: true,
+			secondaryStackModes: [
+				DashboardtypesStackModeDTO.none,
+				DashboardtypesStackModeDTO.normal,
+				DashboardtypesStackModeDTO.percent,
+			],
+		},
 	},
 	{
 		kind: SectionKind.ChartAppearance,
@@ -32,11 +43,19 @@ export const sections: SectionConfig[] = [
 			fillOpacity: true,
 			showPoints: true,
 			spanGaps: true,
+			queries: { canStack: true },
 		},
 	},
 	{
+		kind: SectionKind.Legend,
+		controls: { position: true, colors: resolveTimeSeriesLegendSeries },
+	},
+	{
 		kind: SectionKind.Thresholds,
-		controls: { variant: ThresholdVariant.LABEL },
+		controls: {
+			variant: ThresholdVariant.LABEL,
+			axis: ThresholdAxisPicker.SECONDARY,
+		},
 	},
 	{ kind: SectionKind.ContextLinks },
 ];

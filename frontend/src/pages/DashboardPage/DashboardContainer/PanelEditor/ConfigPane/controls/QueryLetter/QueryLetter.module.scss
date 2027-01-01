@@ -1,0 +1,19 @@
+.letter {
+	flex: none;
+	min-width: 26px;
+	padding: 4px;
+	border: 1px solid color-mix(in srgb, var(--bg-sakura-500) 20%, transparent);
+	border-radius: 2px;
+	background: color-mix(in srgb, var(--bg-sakura-500) 10%, transparent);
+	font-family: 'Space Mono', monospace;
+	font-size: 12px;
+	line-height: 16px;
+	text-align: center;
+	color: var(--bg-sakura-400);
+}
+
+.formula {
+	border-color: color-mix(in srgb, var(--bg-sienna-500) 20%, transparent);
+	background: color-mix(in srgb, var(--bg-sienna-500) 10%, transparent);
+	color: var(--bg-sienna-500);
+}

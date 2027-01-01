@@ -26,6 +26,8 @@ interface HeaderProps {
 	/** Present when saving is unavailable — the Save button explains itself with it. */
 	readOnlyChecks?: BrandedPermission[];
 	readOnlyTooltip?: string;
+	/** Why an editable panel can't be saved yet; unset lets it. */
+	saveBlockedReason?: string;
 	onSave: () => void;
 	onSwitchToView?: () => void;
 	onClose: () => void;
@@ -38,6 +40,7 @@ function Header({
 	readOnly = false,
 	readOnlyChecks = [],
 	readOnlyTooltip,
+	saveBlockedReason,
 	onSave,
 	onSwitchToView,
 	onClose,
@@ -117,7 +120,7 @@ function Header({
 				)}
 				<AuthZTooltip
 					checks={readOnlyChecks}
-					disabledTooltip={readOnly ? readOnlyTooltip : undefined}
+					disabledTooltip={readOnly ? readOnlyTooltip : saveBlockedReason}
 				>
 					<Button
 						disabledTooltip={undefined}

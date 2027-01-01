@@ -54,6 +54,16 @@
 	}
 }
 
+.inherited {
+	border-color: var(--l3-foreground);
+	border-style: dashed;
+	background: var(--l2-background);
+
+	&:hover {
+		border-color: var(--l3-foreground);
+	}
+}
+
 .disabled {
 	opacity: 0.4;
 	cursor: not-allowed;

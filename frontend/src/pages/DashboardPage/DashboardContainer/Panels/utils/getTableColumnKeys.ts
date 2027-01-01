@@ -16,13 +16,14 @@ interface QuerySpecView {
 }
 
 /**
- * Keys every enabled query's value columns render under (one per aggregation on
+ * Keys every enabled query's (or, with `includeDisabled`, every query's) value columns render under (one per aggregation on
  * multi-aggregation queries), derived from the panel's queries alone — lets a kind
  * switch key per-column config before any data exists. clickhouse_sql queries are
  * skipped: their columns are keyed by the response's SQL alias, unknowable here.
  */
 export function getTableColumnKeys(
 	queries: DashboardtypesQueryDTO[],
+	{ includeDisabled = false }: { includeDisabled?: boolean } = {},
 ): string[] {
 	const keys = new Set<string>();
 	toQueryEnvelopes(queries).forEach((envelope) => {
@@ -33,7 +34,7 @@ export function getTableColumnKeys(
 			return;
 		}
 		const spec = envelope.spec as QuerySpecView | undefined;
-		if (!spec?.name || spec.disabled) {
+		if (!spec?.name || (spec.disabled && !includeDisabled)) {
 			return;
 		}
 		const { aggregations } = spec;

@@ -1,0 +1,77 @@
+.description {
+	font-size: 12px;
+	line-height: 17px;
+	color: var(--l2-foreground);
+}
+
+.rows {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	min-height: 54px;
+	padding: 8px 12px 8px 10px;
+	border: 1px solid var(--l1-border);
+	border-radius: 4px;
+	background: var(--l2-background);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+
+	&:hover {
+		border-color: var(--l2-border);
+	}
+
+	&:focus-visible {
+		outline: 1px solid var(--bg-robin-500);
+		outline-offset: 1px;
+	}
+}
+
+.defaultMarker {
+	display: flex;
+	flex: none;
+	justify-content: center;
+	width: 26px;
+	color: var(--l2-foreground);
+}
+
+.text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+}
+
+.name,
+.summary {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.name {
+	font-size: 13px;
+	color: var(--l1-foreground);
+}
+
+.summary {
+	font-size: 12px;
+	color: var(--l2-foreground);
+}
+
+.customized {
+	color: var(--bg-robin-400);
+}
+
+.chevron {
+	flex: none;
+	color: var(--l3-foreground);
+}
