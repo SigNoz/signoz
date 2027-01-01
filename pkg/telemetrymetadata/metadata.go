@@ -43,6 +43,10 @@ var (
 	ErrFailedToGetRelatedValues = errors.Newf(errors.TypeInternal, errors.CodeInternal, "failed to get related values")
 )
 
+// metricsKeysRecentWindow is the window an exact metric key is looked up in
+// before the whole metadata table is read.
+const metricsKeysRecentWindow = 24 * time.Hour
+
 type telemetryMetaStore struct {
 	logger                         *slog.Logger
 	telemetrystore                 telemetrystore.TelemetryStore
@@ -706,7 +710,47 @@ func getPriorityForContext(ctx telemetrytypes.FieldContext) int {
 }
 
 // getMetricsKeys returns the keys from the metrics that match the field selection criteria.
+// The metadata table repeats every attribute value in each day's partition, so
+// only exact names not reported recently are looked up in all of them.
 func (t *telemetryMetaStore) getMetricsKeys(ctx context.Context, fieldKeySelectors []*telemetrytypes.FieldKeySelector) ([]*telemetrytypes.TelemetryFieldKey, bool, error) {
+	exactSelectors := []*telemetrytypes.FieldKeySelector{}
+	for _, selector := range fieldKeySelectors {
+		if selector.SelectorMatchType != telemetrytypes.FieldSelectorMatchTypeExact {
+			return t.queryMetricsKeys(ctx, fieldKeySelectors, 0)
+		}
+		// internal names such as __result are never returned as keys
+		if !strings.HasPrefix(selector.Name, "__") {
+			exactSelectors = append(exactSelectors, selector)
+		}
+	}
+
+	keys, complete, err := t.queryMetricsKeys(ctx, exactSelectors, t.now().Add(-metricsKeysRecentWindow).UnixMilli())
+	if err != nil {
+		return nil, false, err
+	}
+
+	found := make(map[string]bool, len(keys))
+	for _, key := range keys {
+		found[key.Name] = true
+	}
+	missingSelectors := []*telemetrytypes.FieldKeySelector{}
+	for _, selector := range exactSelectors {
+		if !found[selector.Name] {
+			missingSelectors = append(missingSelectors, selector)
+		}
+	}
+
+	olderKeys, olderComplete, err := t.queryMetricsKeys(ctx, missingSelectors, 0)
+	if err != nil {
+		return nil, false, err
+	}
+
+	return append(keys, olderKeys...), complete && olderComplete, nil
+}
+
+// queryMetricsKeys reads the keys reported since sinceUnixMilli. Zero means no
+// lower bound.
+func (t *telemetryMetaStore) queryMetricsKeys(ctx context.Context, fieldKeySelectors []*telemetrytypes.FieldKeySelector, sinceUnixMilli int64) ([]*telemetrytypes.TelemetryFieldKey, bool, error) {
 	ctx = ctxtypes.NewContextWithCommentVals(ctx, map[string]string{
 		instrumentationtypes.TelemetrySignal:  telemetrytypes.SignalMetrics.StringValue(),
 		instrumentationtypes.CodeNamespace:    "metadata",
@@ -761,6 +805,9 @@ func (t *telemetryMetaStore) getMetricsKeys(ctx context.Context, fieldKeySelecto
 		limit += fieldKeySelector.Limit
 	}
 	sb.Where(sb.Or(conds...))
+	if sinceUnixMilli != 0 {
+		sb.Where(sb.GE("last_reported_unix_milli", sinceUnixMilli))
+	}
 	sb.GroupBy("name", "field_context", "field_data_type")
 
 	if limit == 0 {
