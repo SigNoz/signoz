@@ -13,6 +13,7 @@
     ".storybook/public/**"
   ],
   "ignoreDependencies": [
+    "@fontsource/space-mono",
     "@typescript/typescript6",
     "css-modules-content-mapper",
     "sass-content-mapper"
