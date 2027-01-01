@@ -6,9 +6,14 @@ import {
 	INITIAL_NOTIFICATION_SETTINGS_STATE,
 } from 'container/CreateAlert/context/constants';
 import { createMockAlertContextState } from 'container/CreateAlert/EvaluationSettings/__tests__/testUtils';
-import { initialQueryAIWithType } from 'constants/queryBuilder';
+import {
+	initialQueriesMap,
+	initialQueryAIWithType,
+	PANEL_TYPES,
+} from 'constants/queryBuilder';
 import { getActiveBuilder } from 'lib/query/builderSlot';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
+import { EQueryType } from 'types/common/dashboard';
 
 import MultipleNotifications from '../MultipleNotifications';
 
@@ -27,6 +32,9 @@ jest.mock('uplot', () => {
 });
 jest.mock('hooks/queryBuilder/useQueryBuilder', () => ({
 	useQueryBuilder: jest.fn(),
+}));
+jest.mock('hooks/queryBuilder/useGetQueryRange', () => ({
+	useGetQueryRange: jest.fn(),
 }));
 
 const TEST_QUERY = 'test-query';
@@ -48,6 +56,86 @@ const mockUseQueryBuilder = {
 			],
 		},
 	},
+	stagedQuery: null,
+	panelType: PANEL_TYPES.TIME_SERIES,
+};
+
+const PROMQL_GROUPING_LABELS = ['job', 'instance'];
+const CLICKHOUSE_GROUPING_LABELS = ['service', 'endpoint'];
+
+const createExpressionQuery = (
+	queryType: EQueryType.PROM | EQueryType.CLICKHOUSE,
+): Query => ({
+	...initialQueriesMap.metrics,
+	queryType,
+	promql: [
+		{
+			name: 'A',
+			query: 'sum by (job, instance) (up)',
+			legend: '',
+			disabled: false,
+		},
+	],
+	clickhouse_sql: [
+		{
+			name: 'A',
+			query:
+				'SELECT service, endpoint, count() FROM traces GROUP BY service, endpoint',
+			legend: '',
+			disabled: false,
+		},
+	],
+});
+
+const createQueryRangeResponse = (
+	labelKeys: string[],
+): {
+	data: {
+		payload: {
+			data: {
+				result: Array<{
+					metric: Record<string, string>;
+					queryName: string;
+					values: [];
+				}>;
+				newResult: {
+					data: {
+						result: Array<{
+							queryName: string;
+							series: Array<{ labels: Record<string, string> }>;
+						}>;
+					};
+				};
+			};
+		};
+	};
+} => {
+	const labels = Object.fromEntries(labelKeys.map((key) => [key, `${key}-1`]));
+	return {
+		data: {
+			payload: {
+				data: {
+					result: [
+						{
+							metric: labels,
+							queryName: 'A',
+							values: [],
+						},
+					],
+					newResult: {
+						data: {
+							result: [
+								{
+									queryName: 'A',
+									series: [{ labels }],
+								},
+							],
+						},
+					},
+				},
+			},
+		},
+	};
 };
 
 const initialAlertThresholdState = createMockAlertContextState().thresholdState;
@@ -65,10 +153,23 @@ describe('MultipleNotifications', () => {
 	const { useQueryBuilder } = jest.requireMock(
 		'hooks/queryBuilder/useQueryBuilder',
 	);
+	const { useGetQueryRange } = jest.requireMock(
+		'hooks/queryBuilder/useGetQueryRange',
+	);
 
 	beforeEach(() => {
 		jest.clearAllMocks();
 		useQueryBuilder.mockReturnValue(mockUseQueryBuilder);
+		useGetQueryRange.mockReturnValue({ data: undefined });
+		jest.spyOn(createAlertContext, 'useCreateAlertState').mockReturnValue(
+			createMockAlertContextState({
+				thresholdState: {
+					...initialAlertThresholdState,
+					selectedQuery: TEST_QUERY,
+				},
+				setNotificationSettings: mockSetNotificationSettings,
+			}),
+		);
 	});
 
 	it('should render the multiple notifications component with no grouping fields and disabled input by default', () => {
@@ -142,6 +243,54 @@ describe('MultipleNotifications', () => {
 		).toBeInTheDocument();
 		const select = screen.getByRole(COMBOBOX_ROLE);
 		expect(select).toHaveAttribute(ARIA_DISABLED_ATTR, FALSE);
+	});
+
+	it('should list grouping labels from a PromQL query range result', async () => {
+		const user = userEvent.setup();
+		const promQuery = createExpressionQuery(EQueryType.PROM);
+		useQueryBuilder.mockReturnValue({
+			currentQuery: promQuery,
+			stagedQuery: promQuery,
+			panelType: PANEL_TYPES.TIME_SERIES,
+		});
+		useGetQueryRange.mockReturnValue(
+			createQueryRangeResponse(PROMQL_GROUPING_LABELS),
+		);
+
+		render(<MultipleNotifications />);
+
+		const select = screen.getByRole(COMBOBOX_ROLE);
+		expect(select).toHaveAttribute(ARIA_DISABLED_ATTR, FALSE);
+		await user.click(select);
+		expect(
+			screen
+				.getAllByTestId('multiple-notifications-select-option')
+				.map((option) => option.textContent),
+		).toStrictEqual(['All', 'job', 'instance']);
+	});
+
+	it('should list grouping labels from a ClickHouse query range result', async () => {
+		const user = userEvent.setup();
+		const clickHouseQuery = createExpressionQuery(EQueryType.CLICKHOUSE);
+		useQueryBuilder.mockReturnValue({
+			currentQuery: clickHouseQuery,
+			stagedQuery: clickHouseQuery,
+			panelType: PANEL_TYPES.TIME_SERIES,
+		});
+		useGetQueryRange.mockReturnValue(
+			createQueryRangeResponse(CLICKHOUSE_GROUPING_LABELS),
+		);
+
+		render(<MultipleNotifications />);
+
+		const select = screen.getByRole(COMBOBOX_ROLE);
+		expect(select).toHaveAttribute(ARIA_DISABLED_ATTR, FALSE);
+		await user.click(select);
+		expect(
+			screen
+				.getAllByTestId('multiple-notifications-select-option')
+				.map((option) => option.textContent),
+		).toStrictEqual(['All', 'service', 'endpoint']);
 	});
 
 	it('should list the group by fields of an AI query', async () => {
@@ -244,6 +393,14 @@ describe('MultipleNotifications', () => {
 				},
 			},
 		});
+		jest.spyOn(createAlertContext, 'useCreateAlertState').mockReturnValue(
+			createMockAlertContextState({
+				notificationSettings: {
+					...INITIAL_NOTIFICATION_SETTINGS_STATE,
+					multipleNotifications: [ALL_SELECTED_VALUE],
+				},
+			}),
+		);
 
 		render(<MultipleNotifications />);
 
