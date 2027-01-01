@@ -249,6 +249,77 @@ func TestPrepareFiltersV5(t *testing.T) {
 			expected:    "region='us-east-1' AND service.name='serviceA'",
 			description: "Should create where clause from labels when original is empty",
 		},
+
+		{
+			name:        "not_expression_keeps_filter_and_restricts_group",
+			labels:      map[string]string{"service.name": "api"},
+			whereClause: "NOT (service.name = 'worker')",
+			groupByItems: []qbtypes.GroupByKey{
+				{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "service.name"}},
+			},
+			expected:    "(NOT (service.name='worker')) AND service.name='api'",
+			description: "Should not replace a negated comparison with the label value",
+		},
+		{
+			name:        "or_expression_keeps_filter_and_restricts_group",
+			labels:      map[string]string{"service.name": "api"},
+			whereClause: "service.name = 'worker' OR severity_text = 'ERROR'",
+			groupByItems: []qbtypes.GroupByKey{
+				{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "service.name"}},
+			},
+			expected:    "(service.name='worker' OR severity_text='ERROR') AND service.name='api'",
+			description: "Should not replace a comparison inside an OR with the label value",
+		},
+		{
+			name:        "not_around_and_keeps_filter",
+			labels:      map[string]string{"service.name": "api"},
+			whereClause: "NOT (service.name = 'worker' AND severity_text = 'ERROR')",
+			groupByItems: []qbtypes.GroupByKey{
+				{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "service.name"}},
+			},
+			expected:    "(NOT (service.name='worker' AND severity_text='ERROR')) AND service.name='api'",
+			description: "Should not replace a comparison inside NOT around AND",
+		},
+		{
+			name:        "and_inside_or_keeps_filter",
+			labels:      map[string]string{"service.name": "api"},
+			whereClause: "(service.name = 'worker' AND severity_text = 'ERROR') OR severity_text = 'WARN'",
+			groupByItems: []qbtypes.GroupByKey{
+				{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "service.name"}},
+			},
+			expected:    "((service.name='worker' AND severity_text='ERROR') OR severity_text='WARN') AND service.name='api'",
+			description: "Should not replace a comparison in an AND nested in OR",
+		},
+		{
+			name:        "group_key_inside_and_outside_or",
+			labels:      map[string]string{"service.name": "api"},
+			whereClause: "service.name = 'api' AND (service.name = 'worker' OR severity_text = 'ERROR')",
+			groupByItems: []qbtypes.GroupByKey{
+				{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "service.name"}},
+			},
+			expected:    "service.name='api' AND (service.name='worker' OR severity_text='ERROR')",
+			description: "Should replace the top-level comparison and keep the one inside OR",
+		},
+		{
+			name:        "and_with_not_replaces_outer_key",
+			labels:      map[string]string{"service.name": "api"},
+			whereClause: "service.name = 'worker' AND NOT (severity_text = 'ERROR')",
+			groupByItems: []qbtypes.GroupByKey{
+				{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "service.name"}},
+			},
+			expected:    "service.name='api' AND NOT (severity_text='ERROR')",
+			description: "Should still replace a comparison that is not under NOT",
+		},
+		{
+			name:        "in_clause_inside_or_keeps_filter",
+			labels:      map[string]string{"service.name": "api"},
+			whereClause: "service.name IN ('worker', 'api') OR severity_text = 'ERROR'",
+			groupByItems: []qbtypes.GroupByKey{
+				{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "service.name"}},
+			},
+			expected:    "(service.name IN ('worker', 'api') OR severity_text='ERROR') AND service.name='api'",
+			description: "Should not replace an IN comparison inside OR",
+		},
 	}
 
 	for _, tt := range tests {

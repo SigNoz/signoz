@@ -19,7 +19,10 @@ type WhereClauseRewriter struct {
 	groupByItems []qbtypes.GroupByKey
 	groupBySet   map[string]struct{}
 	keysSeen     map[string]struct{}
-	rewritten    strings.Builder
+	// nonConjunctive > 0 while visiting a NOT or a multi-branch OR, where
+	// replacing a comparison with the label value would change what the filter selects
+	nonConjunctive int
+	rewritten      strings.Builder
 }
 
 // PrepareFilterExpression prepares the where clause for the query
@@ -124,6 +127,10 @@ func (r *WhereClauseRewriter) VisitExpression(ctx *parser.ExpressionContext) any
 
 // VisitOrExpression visits OR expressions.
 func (r *WhereClauseRewriter) VisitOrExpression(ctx *parser.OrExpressionContext) any {
+	if len(ctx.AllAndExpression()) > 1 {
+		r.nonConjunctive++
+		defer func() { r.nonConjunctive-- }()
+	}
 	for i, andExpr := range ctx.AllAndExpression() {
 		if i > 0 {
 			r.rewritten.WriteString(" OR ")
@@ -155,6 +162,8 @@ func (r *WhereClauseRewriter) VisitAndExpression(ctx *parser.AndExpressionContex
 func (r *WhereClauseRewriter) VisitUnaryExpression(ctx *parser.UnaryExpressionContext) any {
 	if ctx.NOT() != nil {
 		r.rewritten.WriteString("NOT ")
+		r.nonConjunctive++
+		defer func() { r.nonConjunctive-- }()
 	}
 	if ctx.Primary() != nil {
 		ctx.Primary().Accept(r)
@@ -193,12 +202,12 @@ func (r *WhereClauseRewriter) VisitComparison(ctx *parser.ComparisonContext) any
 	}
 
 	key := ctx.Key().GetText()
-	r.keysSeen[key] = struct{}{}
 
 	// Check if this key is in the labels and was part of group by
 	if value, exists := r.labels[key]; exists {
-		if _, partOfGroup := r.groupBySet[key]; partOfGroup {
+		if _, partOfGroup := r.groupBySet[key]; partOfGroup && r.nonConjunctive == 0 {
 			// Case 1: Replace with actual value
+			r.keysSeen[key] = struct{}{}
 			escapedValue := escapeValueIfNeeded(value)
 			fmt.Fprintf(&r.rewritten, "%s=%s", key, escapedValue)
 			return nil
@@ -206,6 +215,9 @@ func (r *WhereClauseRewriter) VisitComparison(ctx *parser.ComparisonContext) any
 	}
 
 	// Otherwise, keep the original comparison
+	if _, grouped := r.groupBySet[key]; !grouped {
+		r.keysSeen[key] = struct{}{}
+	}
 	r.rewritten.WriteString(key)
 
 	if ctx.EQUALS() != nil {
