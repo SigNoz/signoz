@@ -10,6 +10,7 @@ import QuerySectionComponent from 'container/FormAlertRules/QuerySection';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { getMetricNameFromQueryData } from 'hooks/useGetYAxisUnit';
 import useUrlQuery from 'hooks/useUrlQuery';
+import { mapQueryDataFromApi } from 'lib/newQueryBuilder/queryBuilderMappers/mapQueryDataFromApi';
 import {
 	BarChart,
 	Brain,
@@ -22,6 +23,7 @@ import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
 
 import { useCreateAlertState } from '../context';
+import { buildInitialAlertDef } from '../context/utils';
 import Stepper from '../Stepper';
 import ChartPreview from './ChartPreview';
 import { buildAlertDefForChartPreview } from './utils';
@@ -42,6 +44,18 @@ function QuerySection(): JSX.Element {
 
 	const onQueryCategoryChange = (queryType: EQueryType): void => {
 		const query: Query = { ...currentQuery, queryType };
+
+		// Saved builder alerts only persist builder envelopes, so clickhouse_sql is
+		// empty on edit. Fill the default data-source query when switching tabs.
+		if (
+			queryType === EQueryType.CLICKHOUSE &&
+			(!query.clickhouse_sql || query.clickhouse_sql.length === 0)
+		) {
+			query.clickhouse_sql = mapQueryDataFromApi(
+				buildInitialAlertDef(alertType).condition.compositeQuery,
+			).clickhouse_sql;
+		}
+
 		redirectWithQueryBuilderData(query);
 	};
 
