@@ -191,21 +191,27 @@ func (m *module) getWindowedWaterfall(ctx context.Context, traceID, selectedSpan
 		m.config.Waterfall.MaxDepthToAutoExpand,
 	)
 
-	// Step 2: full fetch for the selected window only
+	// Keep only response metadata and the page while waiting for details.
+	// The traversal subslice otherwise retains every visible span, and
+	// internal child links retain collapsed subtrees. This tree is local.
+	result := spantypes.NewGettableWaterfallTrace(waterfallTrace, nil, uncollapsedSpans, false)
+	page := make([]*spantypes.WaterfallSpan, len(selectedSpans))
 	spanIDs := make([]string, len(selectedSpans))
-	for i, s := range selectedSpans {
-		spanIDs[i] = s.SpanID
+	for i, span := range selectedSpans {
+		span.Children = nil
+		page[i] = span
+		spanIDs[i] = span.SpanID
 	}
+
+	// Step 2: full fetch for the selected window only
 	fullSpans, err := m.store.GetTraceSpansByIDs(ctx, traceID, start, end, spanIDs)
 	if err != nil {
 		return nil, err
 	}
 
-	spantypes.EnrichSelectedSpans(selectedSpans, fullSpans)
-
-	return spantypes.NewGettableWaterfallTrace(
-		waterfallTrace, selectedSpans, uncollapsedSpans, false,
-	), nil
+	spantypes.EnrichSelectedSpans(page, fullSpans)
+	result.SetSpans(page)
+	return result, nil
 }
 
 func (m *module) GetThread(ctx context.Context, orgID valuer.UUID, traceID string, query *spantypes.ThreadQuery) (*spantypes.GettableTraceThread, error) {
