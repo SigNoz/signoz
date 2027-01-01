@@ -37,7 +37,7 @@ type OperatorKind struct {
 }
 
 type LogPipelineOperator struct {
-	Name    string           `json:"name" required:"true" description:"The name of the operator, unique within the pipeline."`
+	Name    string           `json:"name" required:"true" description:"The name of the operator. May be empty; a name that is set is unique within the pipeline."`
 	Enabled *bool            `json:"enabled" required:"true" nullable:"false" description:"Only an enabled operator runs; a disabled one is saved but skipped."`
 	Config  OperatorEnvelope `json:"config" required:"true" description:"What the operator does."`
 }
@@ -107,9 +107,6 @@ func (envelope *OperatorEnvelope) UnmarshalJSON(data []byte) error {
 }
 
 func (operator LogPipelineOperator) validate(idx int) error {
-	if operator.Name == "" {
-		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].name: is required", idx)
-	}
 	if operator.Enabled == nil {
 		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].enabled: is required", idx)
 	}

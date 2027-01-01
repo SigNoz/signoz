@@ -3,6 +3,7 @@ package logpipelinetypes
 import (
 	"unicode/utf8"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types"
 )
 
@@ -55,19 +56,19 @@ func NewListableLogPipelines(pipelines []*LogPipeline, total int64) *ListableLog
 
 func (params *ListLogPipelinesParams) Validate() error {
 	if count := utf8.RuneCountInString(params.Query); count > MaxLogPipelineListQueryLen {
-		return newInvalidInputf("query: cannot be longer than %d characters, got %d", MaxLogPipelineListQueryLen, count)
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "query: cannot be longer than %d characters, got %d", MaxLogPipelineListQueryLen, count)
 	}
 
 	if params.Limit == 0 {
 		params.Limit = DefaultLogPipelineListLimit
 	} else if params.Limit < 0 {
-		return newInvalidInputf("limit: must be a positive integer, got %d", params.Limit)
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "limit: must be a positive integer, got %d", params.Limit)
 	} else if params.Limit > MaxLogPipelineListLimit {
 		params.Limit = MaxLogPipelineListLimit
 	}
 
 	if params.Offset < 0 {
-		return newInvalidInputf("offset: must be a non-negative integer, got %d", params.Offset)
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "offset: must be a non-negative integer, got %d", params.Offset)
 	}
 
 	return nil

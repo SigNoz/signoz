@@ -10292,7 +10292,7 @@ export interface LogpipelinetypesLogPipelineOperatorDTO {
 	enabled: boolean;
 	/**
 	 * @type string
-	 * @description The name of the operator, unique within the pipeline.
+	 * @description The name of the operator. May be empty; a name that is set is unique within the pipeline.
 	 */
 	name: string;
 }

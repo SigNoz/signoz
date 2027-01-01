@@ -183,7 +183,7 @@ func (updatable *UpdatableLogPipelinePosition) Apply(pipelines []*LogPipeline) (
 	for position, id := range updatable.IDs {
 		pipeline, ok := byID[id]
 		if !ok {
-			return nil, newInvalidInputf("ids[%d]: no pipeline with id %q", position, id.StringValue())
+			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "ids[%d]: no pipeline with id %q", position, id.StringValue())
 		}
 		delete(byID, id)
 
@@ -194,7 +194,7 @@ func (updatable *UpdatableLogPipelinePosition) Apply(pipelines []*LogPipeline) (
 
 	for _, pipeline := range pipelines {
 		if _, ok := byID[pipeline.ID]; ok {
-			return nil, newInvalidInputf("ids: must list every pipeline, %q is missing", pipeline.ID.StringValue())
+			return nil, errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "ids: must list every pipeline, %q is missing", pipeline.ID.StringValue())
 		}
 	}
 
@@ -203,7 +203,7 @@ func (updatable *UpdatableLogPipelinePosition) Apply(pipelines []*LogPipeline) (
 
 func (postable *PostableLogPipeline) Validate() error {
 	if postable.GenerateName && postable.Name != "" {
-		return newInvalidInputf("name: must be empty when generateName is true")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "name: must be empty when generateName is true")
 	}
 	if !postable.GenerateName {
 		if err := validateName(postable.Name); err != nil {
@@ -227,13 +227,13 @@ func (updatable *UpdatableLogPipeline) Validate() error {
 
 func (updatable *UpdatableLogPipelinePosition) Validate() error {
 	if updatable.IDs == nil {
-		return newInvalidInputf("ids: is required")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "ids: is required")
 	}
 
 	seen := make(map[valuer.UUID]struct{}, len(updatable.IDs))
 	for idx, id := range updatable.IDs {
 		if _, ok := seen[id]; ok {
-			return newInvalidInputf("ids[%d]: %q is listed more than once", idx, id.StringValue())
+			return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "ids[%d]: %q is listed more than once", idx, id.StringValue())
 		}
 		seen[id] = struct{}{}
 	}
@@ -243,7 +243,7 @@ func (updatable *UpdatableLogPipelinePosition) Validate() error {
 
 func (spec LogPipelineSpec) Validate() error {
 	if spec.Operators == nil {
-		return newInvalidInputf("spec.operators: is required")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators: is required")
 	}
 
 	seen := make(map[string]struct{}, len(spec.Operators))
@@ -251,8 +251,8 @@ func (spec LogPipelineSpec) Validate() error {
 		if err := operator.validate(idx); err != nil {
 			return err
 		}
-		if _, ok := seen[operator.Name]; ok {
-			return newInvalidInputf("spec.operators[%d].name: %q is used by another operator", idx, operator.Name)
+		if _, ok := seen[operator.Name]; ok && operator.Name != "" {
+			return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "spec.operators[%d].name: %q is used by another operator", idx, operator.Name)
 		}
 		seen[operator.Name] = struct{}{}
 	}
@@ -262,10 +262,10 @@ func (spec LogPipelineSpec) Validate() error {
 
 func validateContent(displayName string, filter string, spec LogPipelineSpec) error {
 	if strings.TrimSpace(displayName) == "" {
-		return newInvalidInputf("displayName: is required")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "displayName: is required")
 	}
 	if strings.TrimSpace(filter) == "" {
-		return newInvalidInputf("filter: is required")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "filter: is required")
 	}
 
 	return spec.Validate()
@@ -273,10 +273,10 @@ func validateContent(displayName string, filter string, spec LogPipelineSpec) er
 
 func validateName(name string) error {
 	if name == "" {
-		return newInvalidInputf("name: is required")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "name: is required")
 	}
 	if errs := validation.IsDNS1123Label(name); len(errs) > 0 {
-		return newInvalidInputf("name: %s", strings.Join(errs, "; "))
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "name: %s", strings.Join(errs, "; "))
 	}
 
 	return nil
@@ -284,12 +284,8 @@ func validateName(name string) error {
 
 func validateUpdatedAt(updatedAt time.Time) error {
 	if updatedAt.IsZero() {
-		return newInvalidInputf("updatedAt: is required")
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "updatedAt: is required")
 	}
 
 	return nil
-}
-
-func newInvalidInputf(format string, args ...any) error {
-	return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, format, args...)
 }

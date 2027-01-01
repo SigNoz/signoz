@@ -43,7 +43,10 @@ func TestPostableLogPipelineValidate(t *testing.T) {
 		{name: "BlankFilter", change: func(p *PostableLogPipeline) { p.Filter = " " }, errMsg: "filter: is required"},
 		{name: "NilOperators", change: func(p *PostableLogPipeline) { p.Spec.Operators = nil }, errMsg: "spec.operators: is required"},
 		{name: "OperatorNoKind", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Config.Kind = OperatorKind{} }, errMsg: "spec.operators[0].config.kind: is required"},
-		{name: "OperatorNoName", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Name = "" }, errMsg: "spec.operators[0].name: is required"},
+		{name: "OperatorEmptyNames_Valid", change: func(p *PostableLogPipeline) {
+			p.Spec.Operators[0].Name = ""
+			p.Spec.Operators = append(p.Spec.Operators, p.Spec.Operators[0])
+		}},
 		{name: "OperatorNoEnabled", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Enabled = nil }, errMsg: "spec.operators[0].enabled: is required"},
 		{name: "OperatorNoSpec", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Config.Spec = nil }, errMsg: "spec.operators[0].config.spec: is required"},
 		{name: "OperatorUnregisteredKind", change: func(p *PostableLogPipeline) {

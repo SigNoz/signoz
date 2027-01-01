@@ -1,6 +1,7 @@
 package logpipelinetypes
 
 import (
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
@@ -25,6 +26,6 @@ func (state State) Validate() error {
 	case StateEnabled, StateDisabled:
 		return nil
 	default:
-		return newInvalidInputf("state: must be enabled or disabled, got %q", state.StringValue())
+		return errors.NewInvalidInputf(ErrCodeLogPipelineInvalidInput, "state: must be enabled or disabled, got %q", state.StringValue())
 	}
 }
