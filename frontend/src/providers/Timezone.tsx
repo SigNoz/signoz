@@ -22,6 +22,7 @@ import useTimezoneFormatter, {
 	FormatTimezoneAdjustedTimestamp,
 	TimestampInput,
 } from 'hooks/useTimezoneFormatter/useTimezoneFormatter';
+import { useDateFormatStore } from 'hooks/useTimezoneFormatter/useDateFormatStore';
 
 export interface TimezoneContextType {
 	timezone: Timezone;
@@ -85,8 +86,11 @@ function TimezoneProvider({
 		setIsAdaptationEnabled(true);
 	}, []);
 
+	const dateFormatStyle = useDateFormatStore((s) => s.dateFormatStyle);
+
 	const { formatTimezoneAdjustedTimestamp } = useTimezoneFormatter({
 		userTimezone: timezone,
+		dateFormatStyle,
 	});
 
 	const formatTimezoneAdjustedTimestampOptional = useCallback(

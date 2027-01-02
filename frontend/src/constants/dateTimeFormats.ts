@@ -65,3 +65,20 @@ export const DATE_TIME_FORMATS = {
 	DASH_DATETIME_UTC: 'MMM D, YYYY ⎯ HH:mm:ss (UTC Z)',
 	DASH_TIME_DATE: 'HH:mm:ss ⎯ MMM D, YYYY (UTC Z)',
 } as const;
+
+export const DATE_FORMAT_STYLE = {
+	DEFAULT: 'default',
+	ISO: 'iso',
+	US: 'us',
+	UK: 'uk',
+	BROWSER: 'browser',
+} as const;
+
+export type DateFormatStyle =
+	(typeof DATE_FORMAT_STYLE)[keyof typeof DATE_FORMAT_STYLE];
+
+export const DATE_PATTERN_BY_STYLE: Partial<Record<DateFormatStyle, string>> = {
+	[DATE_FORMAT_STYLE.ISO]: 'YYYY-MM-DD',
+	[DATE_FORMAT_STYLE.US]: 'MM/DD/YYYY',
+	[DATE_FORMAT_STYLE.UK]: 'DD/MM/YYYY',
+};
