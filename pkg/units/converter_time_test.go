@@ -64,3 +64,11 @@ func TestDurationConvert(t *testing.T) {
 	// 604800 s = 1 wk
 	assert.Equal(t, Value{F: 1, U: "wk"}, timeConverter.Convert(Value{F: 604800, U: "s"}, "wk"))
 }
+
+func TestFractionalSecondUnitConversion(t *testing.T) {
+	for _, unit := range []Unit{"cs", "ds"} {
+		oneSecond := Value{F: 1, U: "s"}
+		fractional := ConverterFromUnit("s").Convert(oneSecond, unit)
+		assert.Equal(t, oneSecond, ConverterFromUnit(unit).Convert(fractional, "s"))
+	}
+}

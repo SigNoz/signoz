@@ -24,6 +24,8 @@ func (f *durationFormatter) Format(value float64, unit string) string {
 		return toMicroSeconds(value)
 	case "ms":
 		return toMilliSeconds(value)
+	case "cs", "ds":
+		return toSeconds(value * float64(FromTimeUnit(Unit(unit))))
 	case "s":
 		return toSeconds(value)
 	case "m", "min":
