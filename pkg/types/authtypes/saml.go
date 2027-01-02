@@ -2,8 +2,10 @@ package authtypes
 
 import (
 	"encoding/json"
+	"encoding/json/jsontext"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/jsonschema"
 )
 
 type SamlConfig struct {
@@ -25,11 +27,11 @@ type SamlConfig struct {
 	AttributeMapping AttributeMapping `json:"attributeMapping"`
 }
 
-func (config *SamlConfig) UnmarshalJSON(data []byte) error {
+func (config *SamlConfig) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type Alias SamlConfig
 
 	var temp Alias
-	if err := json.Unmarshal(data, &temp); err != nil {
+	if err := jsonschema.UnmarshalFrom(decoder, &temp); err != nil {
 		return err
 	}
 

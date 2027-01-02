@@ -1,9 +1,11 @@
 package authtypes
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	signozjsonschema "github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/swaggest/jsonschema-go"
 )
 
@@ -15,9 +17,9 @@ var (
 var authDomainConfigVariants = []authDomainConfigVariant{
 	{
 		kind: AuthNProviderSAML,
-		decodeSpec: func(data []byte) (any, error) {
+		decodeSpec: func(data []byte, options jsonv2.Options) (any, error) {
 			spec := SamlConfig{}
-			if err := json.Unmarshal(data, &spec); err != nil {
+			if err := jsonv2.Unmarshal(data, &spec, options); err != nil {
 				return nil, err
 			}
 			return spec, nil
@@ -27,9 +29,9 @@ var authDomainConfigVariants = []authDomainConfigVariant{
 	},
 	{
 		kind: AuthNProviderGoogle,
-		decodeSpec: func(data []byte) (any, error) {
+		decodeSpec: func(data []byte, options jsonv2.Options) (any, error) {
 			spec := GoogleConfig{}
-			if err := json.Unmarshal(data, &spec); err != nil {
+			if err := jsonv2.Unmarshal(data, &spec, options); err != nil {
 				return nil, err
 			}
 			return spec, nil
@@ -39,9 +41,9 @@ var authDomainConfigVariants = []authDomainConfigVariant{
 	},
 	{
 		kind: AuthNProviderOIDC,
-		decodeSpec: func(data []byte) (any, error) {
+		decodeSpec: func(data []byte, options jsonv2.Options) (any, error) {
 			spec := OIDCConfig{}
-			if err := json.Unmarshal(data, &spec); err != nil {
+			if err := jsonv2.Unmarshal(data, &spec, options); err != nil {
 				return nil, err
 			}
 			return spec, nil
@@ -53,7 +55,7 @@ var authDomainConfigVariants = []authDomainConfigVariant{
 
 type authDomainConfigVariant struct {
 	kind       AuthNProvider
-	decodeSpec func(data []byte) (any, error)
+	decodeSpec func(data []byte, options jsonv2.Options) (any, error)
 	schema     any
 	schemaRef  string
 }
@@ -111,9 +113,9 @@ func (AuthDomainConfig) PrepareJSONSchema(schema *jsonschema.Schema) error {
 	return nil
 }
 
-func (typ *AuthDomainConfig) UnmarshalJSON(data []byte) error {
-	var raw map[string]json.RawMessage
-	if err := json.Unmarshal(data, &raw); err != nil {
+func (typ *AuthDomainConfig) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
+	var raw map[string]jsontext.Value
+	if err := signozjsonschema.UnmarshalFrom(decoder, &raw); err != nil {
 		return errors.Wrapf(err, errors.TypeInvalidInput, ErrCodeAuthDomainInvalidConfig, "failed to unmarshal auth domain config")
 	}
 
@@ -123,7 +125,7 @@ func (typ *AuthDomainConfig) UnmarshalJSON(data []byte) error {
 	}
 
 	var kind AuthNProvider
-	if err := json.Unmarshal(kindData, &kind); err != nil {
+	if err := jsonv2.Unmarshal(kindData, &kind, decoder.Options()); err != nil {
 		return errors.Wrapf(err, errors.TypeInvalidInput, ErrCodeAuthDomainInvalidConfig, "failed to unmarshal kind")
 	}
 
@@ -137,7 +139,7 @@ func (typ *AuthDomainConfig) UnmarshalJSON(data []byte) error {
 			continue
 		}
 
-		spec, err := variant.decodeSpec(specData)
+		spec, err := variant.decodeSpec(specData, decoder.Options())
 		if err != nil {
 			return err
 		}

@@ -1,10 +1,11 @@
 package authtypes
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
@@ -42,11 +43,11 @@ type GoogleConfig struct {
 	InsecureSkipEmailVerified bool `json:"insecureSkipEmailVerified"`
 }
 
-func (config *GoogleConfig) UnmarshalJSON(data []byte) error {
+func (config *GoogleConfig) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type Alias GoogleConfig
 
 	var temp Alias
-	if err := json.Unmarshal(data, &temp); err != nil {
+	if err := jsonschema.UnmarshalFrom(decoder, &temp); err != nil {
 		return err
 	}
 

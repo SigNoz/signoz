@@ -1,12 +1,13 @@
 package signozapiserver
 
 import (
-	"encoding/json"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/http/handler"
+	"github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/types/coretypes"
@@ -257,7 +258,7 @@ func (provider *provider) authDomainRoleNamesExtractor() coretypes.ResourceIDsEx
 		}
 
 		roleMapping := new(authtypes.RoleMapping)
-		if err := json.Unmarshal([]byte(roleMappingJSON.Raw), roleMapping); err != nil {
+		if err := jsonschema.UnmarshalV2(strings.NewReader(roleMappingJSON.Raw), roleMapping); err != nil {
 			return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid role mapping: %v", err)
 		}
 
