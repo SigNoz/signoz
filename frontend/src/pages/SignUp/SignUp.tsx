@@ -170,7 +170,10 @@ function SignUp(): JSX.Element {
 										testId="signup-password"
 										placeholder="Enter new password"
 										disabled={loading}
-										disabledTooltip="Creating your account"
+										className="signup-antd-input"
+										onChange={(): void => {
+											if (formError) setFormError(null);
+										}}
 									/>
 								</FormContainer.Item>
 							</div>
