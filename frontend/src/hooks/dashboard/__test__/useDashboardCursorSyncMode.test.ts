@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { PanelMode } from 'lib/visualization/panels/types';
-import { DashboardCursorSync } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
+import { DashboardCursorSync } from 'lib/uPlotV2/interaction/types';
 
 import { useDashboardCursorSyncMode } from '../useDashboardCursorSyncMode';
 import { useDashboardPreferencesStore } from '../useDashboardPreference';

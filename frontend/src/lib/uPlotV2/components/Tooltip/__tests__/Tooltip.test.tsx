@@ -90,6 +90,7 @@ function renderTooltip(props: Partial<TooltipTestProps> = {}): RenderResult {
 		showTooltipHeader: true,
 		// TooltipRenderArgs (not used directly in component but required by type)
 		dataIndexes: [],
+		hit: { kind: 'series', key: 'series:any', data: { seriesIndex: null } },
 		seriesIndex: null,
 		isPinned: false,
 		dismiss: jest.fn(),

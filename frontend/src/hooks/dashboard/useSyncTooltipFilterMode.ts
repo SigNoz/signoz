@@ -1,4 +1,4 @@
-import { SyncTooltipFilterMode } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
+import { SyncTooltipFilterMode } from 'lib/uPlotV2/interaction/types';
 
 import { useDashboardPreference } from './useDashboardPreference';
 

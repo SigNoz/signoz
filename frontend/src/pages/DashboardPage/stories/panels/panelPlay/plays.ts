@@ -5,6 +5,11 @@ import { expectDistributionTooltip } from './distributions';
 import { expectPanel } from './expectPanel';
 import { filterLegend, searchTable } from './interactions';
 import { walkListPages } from './list';
+import {
+	expectHeatmapTooltip,
+	expectPinnedSeriesTooltip,
+	expectSeriesTooltip,
+} from './tooltips';
 
 type PanelPlay = (context: {
 	canvasElement: HTMLElement;
@@ -40,6 +45,24 @@ export const playListPaginated: PanelPlay = async ({ canvasElement, args }) => {
 export const playLegendRight: PanelPlay = async ({ canvasElement, args }) => {
 	await expectPanel(canvasElement, args);
 	await filterLegend(canvasElement, args);
+};
+
+export const playSeriesTooltip: PanelPlay = async ({ canvasElement, args }) => {
+	await expectSeriesTooltip(canvasElement, args);
+};
+
+export const playSeriesTooltipPinned: PanelPlay = async ({
+	canvasElement,
+	args,
+}) => {
+	await expectPinnedSeriesTooltip(canvasElement, args);
+};
+
+export const playHeatmapTooltip: PanelPlay = async ({
+	canvasElement,
+	args,
+}) => {
+	await expectHeatmapTooltip(canvasElement, args);
 };
 
 export const playDistributionTooltip: PanelPlay = async ({

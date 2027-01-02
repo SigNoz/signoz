@@ -79,6 +79,7 @@ function renderTooltip(
 			id="panel-1"
 			uPlotInstance={createFakePlot()}
 			dataIndexes={[]}
+			hit={{ kind: 'series', key: 'series:1', data: { seriesIndex: 1 } }}
 			seriesIndex={null}
 			isPinned={false}
 			dismiss={jest.fn()}

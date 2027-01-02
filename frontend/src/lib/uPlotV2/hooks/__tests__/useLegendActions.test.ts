@@ -55,6 +55,7 @@ describe('useLegendActions', () => {
 			onFocusSeries,
 			onHighlightSeries,
 			setPlotContextInitialState,
+			getPlotInstance: jest.fn(() => null),
 			syncSeriesVisibilityToLocalStorage,
 		});
 

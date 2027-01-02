@@ -10,7 +10,8 @@ import type {
 	ScatterChannels,
 	ScatterPointLabel,
 } from '../plugins/ScatterPlugin/types';
-import { SyncTooltipFilterMode } from '../plugins/TooltipPlugin/types';
+import type { Hit } from '../interaction/types';
+import { SyncTooltipFilterMode } from '../interaction/types';
 
 /**
  * Props for the Plot component
@@ -60,6 +61,8 @@ export interface UPlotChartProps {
 
 export interface TooltipRenderArgs {
 	uPlotInstance: uPlot;
+	/** What the tooltip is about, as the chart resolved it. */
+	hit: Hit;
 	dataIndexes: Array<number | null>;
 	seriesIndex: number | null;
 	isPinned: boolean;
