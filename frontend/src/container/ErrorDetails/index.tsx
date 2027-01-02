@@ -197,7 +197,7 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 					>
 						{formatTimezoneAdjustedTimestamp(
 							errorDetail.timestamp,
-							DATE_TIME_FORMATS.UTC_FULL,
+							DATE_TIME_FORMATS.ISO_DATETIME_UTC,
 						)}
 					</Typography>
 				</div>
