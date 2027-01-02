@@ -1,5 +1,6 @@
-import { Plus, SolidInfoCircle } from '@signozhq/icons';
+import { Plus, SolidAlertTriangle, SolidInfoCircle } from '@signozhq/icons';
 import { Callout } from '@signozhq/ui/callout';
+import { PANEL_TYPES } from 'constants/queryBuilder';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { EQueryType } from 'types/common/dashboard';
 import DOCLINKS from 'utils/docLinks';
@@ -9,7 +10,15 @@ import ClickHouseQueryBuilder from 'container/QueryBuilder/rawQueryEditors/Click
 
 import 'container/QueryBuilder/rawQueryEditors/ClickHouse/ClickHouse.styles.scss';
 
-function ClickHouseQueryContainer(): JSX.Element | null {
+interface ClickHouseQueryContainerProps {
+	panelType?: PANEL_TYPES;
+	supportsDrilldown?: boolean;
+}
+
+function ClickHouseQueryContainer({
+	panelType,
+	supportsDrilldown = false,
+}: ClickHouseQueryContainerProps): JSX.Element | null {
 	const { currentQuery, addNewQueryItem } = useQueryBuilder();
 	const addQueryHandler = (): void => {
 		addNewQueryItem(EQueryType.CLICKHOUSE);
@@ -30,6 +39,28 @@ function ClickHouseQueryContainer(): JSX.Element | null {
 					</span>
 				</Callout>
 			</div>
+
+			{supportsDrilldown && (
+				<div className="info-banner-wrapper">
+					<Callout
+						color="warning"
+						size="sm"
+						icon={<SolidAlertTriangle />}
+						testId="clickhouse-drilldown-notice"
+					>
+						<span>
+							<span className="translate-safe">
+								{panelType === PANEL_TYPES.TABLE
+									? 'Breakout by, View in Logs/Traces, and Filter are unavailable in ClickHouse Query mode. Switch to Query Builder to use table interactivity. '
+									: 'Breakout by and View in Logs/Traces are unavailable in ClickHouse Query mode. Switch to Query Builder to use panel drilldown. '}
+							</span>
+							<Callout.Link href={DOCLINKS.DASHBOARD_INTERACTIVITY} target="_blank">
+								Learn more
+							</Callout.Link>
+						</span>
+					</Callout>
+				</div>
+			)}
 
 			{currentQuery.clickhouse_sql.map((q, idx) => (
 				<ClickHouseQueryBuilder

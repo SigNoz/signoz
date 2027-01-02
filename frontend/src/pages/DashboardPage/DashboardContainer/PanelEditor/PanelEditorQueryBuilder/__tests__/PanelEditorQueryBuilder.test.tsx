@@ -12,6 +12,7 @@ const tabId = (queryType: EQueryType): string => `query-type-tab-${queryType}`;
 
 // Capture the props the (real-guard-fed) QueryBuilderV2 receives without rendering it.
 const mockQueryBuilderV2 = jest.fn();
+const mockClickHouseQueryContainer = jest.fn();
 
 jest.mock('hooks/queryBuilder/useQueryBuilder', () => ({
 	useQueryBuilder: jest.fn(),
@@ -28,7 +29,10 @@ jest.mock('components/QueryBuilderV2/QueryBuilderV2', () => ({
 }));
 jest.mock('container/QueryBuilder/rawQueryEditors/ClickHouse', () => ({
 	__esModule: true,
-	default: (): null => null,
+	default: (props: unknown): null => {
+		mockClickHouseQueryContainer(props);
+		return null;
+	},
 }));
 jest.mock('container/QueryBuilder/rawQueryEditors/PromQL', () => ({
 	__esModule: true,
@@ -382,5 +386,39 @@ describe('PanelEditorQueryBuilder audit source', () => {
 		renderBuilder('signoz/TimeSeriesPanel', { activeLicense: null });
 
 		expect(lastQueryBuilderProps().logsSourceChangeEnabled).toBe(false);
+	});
+});
+
+describe('PanelEditorQueryBuilder ClickHouse drilldown capability forwarding', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		mockUseQueryBuilder.mockReturnValue({
+			currentQuery: {
+				queryType: EQueryType.CLICKHOUSE,
+				builder: BUILDER_QUERY.builder,
+				clickhouse_sql: [{ name: 'A', query: '', legend: '', disabled: false }],
+			},
+			redirectWithQueryBuilderData: jest.fn(),
+		});
+	});
+
+	it('marks drilldown supported for Table panels when rendering ClickHouse editor', () => {
+		renderBuilder('signoz/TablePanel');
+
+		const calls = mockClickHouseQueryContainer.mock.calls;
+		expect(calls[calls.length - 1][0]).toStrictEqual({
+			panelType: 'table',
+			supportsDrilldown: true,
+		});
+	});
+
+	it('marks drilldown unsupported for Heatmap panels when rendering ClickHouse editor', () => {
+		renderBuilder('signoz/HeatmapPanel');
+
+		const calls = mockClickHouseQueryContainer.mock.calls;
+		expect(calls[calls.length - 1][0]).toStrictEqual({
+			panelType: 'heatmap',
+			supportsDrilldown: false,
+		});
 	});
 });
