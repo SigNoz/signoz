@@ -44,6 +44,7 @@ var Resources = []Resource{
 	ResourceMetaResourceAuditLogsField,
 	ResourceMetaResourceMeterMetricsField,
 	ResourceMetaResourceLLMPricingRule,
+	ResourceMetaResourceDerivedMetric,
 }
 
 var (
@@ -90,4 +91,5 @@ var (
 	ResourceMetaResourceAuditLogsField                   = NewResourceMetaResource(KindAuditLogsField, VerbList, VerbRead, VerbUpdate)
 	ResourceMetaResourceMeterMetricsField                = NewResourceMetaResource(KindMeterMetricsField, VerbList, VerbRead, VerbUpdate)
 	ResourceMetaResourceLLMPricingRule                   = NewResourceMetaResource(KindLLMPricingRule, VerbList, VerbRead, VerbUpdate, VerbDelete)
+	ResourceMetaResourceDerivedMetric                    = NewResourceMetaResource(KindDerivedMetric, VerbCreate, VerbList, VerbRead, VerbDelete)
 )

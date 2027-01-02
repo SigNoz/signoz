@@ -17,7 +17,7 @@ func NewModule() derivedmetric.Module {
 	return &module{}
 }
 
-func (module *module) Create(_ context.Context, _ valuer.UUID, _ string, _ *derivedmetrictypes.PostableDefinition) (*derivedmetrictypes.Definition, error) {
+func (module *module) Create(_ context.Context, _ valuer.UUID, _ string, _ valuer.UUID, _ *derivedmetrictypes.PostableDefinition) (*derivedmetrictypes.Definition, error) {
 	return nil, errUnsupported
 }
 

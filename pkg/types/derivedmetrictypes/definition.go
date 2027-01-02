@@ -17,6 +17,10 @@ import (
 // user names out of SigNoz's own and OpenTelemetry's namespaces.
 const NamePrefix = "signoz.derived."
 
+// MaxLabels is the most arguments the query builder's count_distinct takes,
+// which counts a definition's label combinations.
+const MaxLabels = 10
+
 var (
 	ErrCodeDerivedMetricUnsupported   = errors.MustNewCode("derived_metric_unsupported")
 	ErrCodeDerivedMetricInvalidInput  = errors.MustNewCode("derived_metric_invalid_input")
@@ -38,33 +42,31 @@ type Definition struct {
 	types.UserAuditable
 
 	OrgID       valuer.UUID           `bun:"org_id,type:text,notnull" json:"-"`
-	Name        string                `bun:"name,type:text,notnull" json:"name" required:"true"`
-	Description string                `bun:"description,type:text,notnull,default:''" json:"description" required:"true"`
-	Unit        string                `bun:"unit,type:text,notnull,default:''" json:"unit" required:"true"`
-	Signal      telemetrytypes.Signal `bun:"signal,type:text,notnull" json:"signal" required:"true"`
-	// Filter is the expr condition the collector runs on each span or log
-	// record, as written; empty matches every one.
-	Filter      string      `bun:"filter,type:text,notnull,default:''" json:"filter" required:"true"`
-	Aggregation Aggregation `bun:"aggregation,type:text,notnull" json:"aggregation" required:"true"`
-	Labels      Labels      `bun:"labels,type:text,notnull" json:"labels" required:"true"`
-	DeletedAt   *time.Time  `bun:"deleted_at" json:"deletedAt" nullable:"true"`
+	Name        string                `bun:"name,type:text,notnull" json:"name" required:"true" description:"The metric name, starting with signoz.derived.; fixed for the metric's life."`
+	Description string                `bun:"description,type:text,notnull,default:''" json:"description" required:"true" description:"The metric's description."`
+	Unit        string                `bun:"unit,type:text,notnull,default:''" json:"unit" required:"true" description:"The metric's unit. With ns, us, ms or s, a histogram that omits its buckets gets the default set in that unit."`
+	Signal      telemetrytypes.Signal `bun:"signal,type:text,notnull" json:"signal" required:"true" description:"The signal measured: traces or logs."`
+	Filter      string                `bun:"filter,type:text,notnull,default:''" json:"filter" required:"true" description:"The spans or log records measured: an expr condition over the signal's fields, attributes['k'] and resource['k'], with SQL-style aliases such as AND, OR, IN, CONTAINS and =. Empty matches every span or log record."`
+	Aggregation Aggregation           `bun:"aggregation,type:text,notnull" json:"aggregation" required:"true" description:"What each matching span or log record adds: count, or a value as a sum or a histogram."`
+	Labels      Labels                `bun:"labels,type:text,notnull" json:"labels" required:"true" description:"The attributes that are the metric's labels."`
+	DeletedAt   *time.Time            `bun:"deleted_at" json:"deletedAt" nullable:"true" description:"When the metric was stopped; null while it is active."`
 }
 
 type PostableDefinition struct {
-	Name        string                `json:"name" required:"true"`
-	Description string                `json:"description"`
-	Unit        string                `json:"unit"`
-	Signal      telemetrytypes.Signal `json:"signal" required:"true"`
-	Filter      *string               `json:"filter" required:"true" nullable:"false"`
-	Aggregation Aggregation           `json:"aggregation" required:"true"`
-	Labels      Labels                `json:"labels" required:"true"`
+	Name        string                `json:"name" required:"true" description:"The metric name, starting with signoz.derived.; fixed for the metric's life."`
+	Description string                `json:"description" description:"The metric's description. Empty for none."`
+	Unit        string                `json:"unit" description:"The metric's unit. With ns, us, ms or s, a histogram that omits its buckets gets the default set in that unit. Empty for none."`
+	Signal      telemetrytypes.Signal `json:"signal" required:"true" description:"The signal measured: traces or logs."`
+	Filter      *string               `json:"filter" required:"true" nullable:"false" description:"The spans or log records measured: an expr condition over the signal's fields, attributes['k'] and resource['k'], with SQL-style aliases such as AND, OR, IN, CONTAINS and =. Empty measures every span or log record."`
+	Aggregation Aggregation           `json:"aggregation" required:"true" description:"What each matching span or log record adds: count, or a value as a sum or a histogram."`
+	Labels      Labels                `json:"labels" required:"true" description:"The attributes that become the metric's labels, at most 10 across both lists. Every other attribute is summed away."`
 }
 
 // Labels are the attributes that become the metric's labels, by the map the
-// collector reads each from: attributes['k'] or resource['k'].
+// collector reads each from.
 type Labels struct {
-	Attributes []string `json:"attributes" required:"true" nullable:"false"`
-	Resource   []string `json:"resource" required:"true" nullable:"false"`
+	Attributes []string `json:"attributes" required:"true" nullable:"false" description:"Span or log attributes, read as attributes['k']; [] for none."`
+	Resource   []string `json:"resource" required:"true" nullable:"false" description:"Resource attributes, read as resource['k']; [] for none."`
 }
 
 // MarkDeleted stops the metric but keeps the row, because the metric's points
@@ -83,6 +85,15 @@ func (definition *Definition) MarkDeleted(deletedBy string) error {
 	return nil
 }
 
+// ToStats is what the "Derived Metric Created" event reports.
+func (definition *Definition) ToStats() map[string]any {
+	return map[string]any{
+		"signal":      definition.Signal.StringValue(),
+		"aggregation": definition.Aggregation.Kind.StringValue(),
+		"labels":      int64(len(definition.Labels.Attributes) + len(definition.Labels.Resource)),
+	}
+}
+
 func (postable *PostableDefinition) UnmarshalJSON(data []byte) error {
 	type alias PostableDefinition
 	var decoded alias
@@ -98,8 +109,8 @@ func (postable *PostableDefinition) Validate() error {
 	if err := validateName(postable.Name); err != nil {
 		return err
 	}
-	if postable.Signal != telemetrytypes.SignalTraces && postable.Signal != telemetrytypes.SignalLogs {
-		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "signal must be %q or %q", telemetrytypes.SignalTraces.StringValue(), telemetrytypes.SignalLogs.StringValue())
+	if err := validateSignal(postable.Signal); err != nil {
+		return err
 	}
 	if postable.Filter == nil {
 		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "filter is required; send \"\" to match every span or log record")
@@ -160,6 +171,9 @@ func (labels *Labels) UnmarshalJSON(data []byte) error {
 	if decoded.Resource == nil {
 		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "labels.resource is required; send [] for none")
 	}
+	if count := len(decoded.Attributes) + len(decoded.Resource); count > MaxLabels {
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "labels takes at most %d keys across attributes and resource, got %d", MaxLabels, count)
+	}
 	if err := validateLabelKeys("labels.attributes", decoded.Attributes); err != nil {
 		return err
 	}
@@ -178,6 +192,13 @@ func validateName(name string) error {
 	}
 	if !nameRegex.MatchString(rest) {
 		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "name after %q must be lowercase letters and digits in segments separated by . or _, starting with a letter", NamePrefix)
+	}
+	return nil
+}
+
+func validateSignal(signal telemetrytypes.Signal) error {
+	if signal != telemetrytypes.SignalTraces && signal != telemetrytypes.SignalLogs {
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "signal must be %q or %q", telemetrytypes.SignalTraces.StringValue(), telemetrytypes.SignalLogs.StringValue())
 	}
 	return nil
 }
