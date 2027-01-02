@@ -278,12 +278,11 @@ func (te *TemplateExpander) preprocessTemplate() {
 	// skip the special case for {{$threshold}} and {{$value}}
 	reVariable := regexp.MustCompile(`{{\s*\$\s*([a-zA-Z0-9_.]+)\s*}}`)
 	te.text = reVariable.ReplaceAllStringFunc(te.text, func(match string) string {
-		if strings.HasPrefix(match, "{{$threshold}}") || strings.HasPrefix(match, "{{$value}}") {
+		// get the variable name from {{$variable}} syntax
+		variable := reVariable.FindStringSubmatch(match)[1]
+		if variable == "threshold" || variable == "value" {
 			return match
 		}
-		// get the variable name from {{$variable}} syntax
-		variable := strings.TrimPrefix(match, "{{$")
-		variable = strings.TrimSuffix(variable, "}}")
 		return fmt.Sprintf(`{{index .Labels "%s"}}`, variable)
 	})
 }
