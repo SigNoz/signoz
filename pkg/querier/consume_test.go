@@ -10,8 +10,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/spantypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrystoretypes"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
 func TestMergeSpanAttributeColumns_ParsesEventsAndLinks(t *testing.T) {
@@ -293,4 +295,56 @@ func TestReadAsRawSkipping(t *testing.T) {
 			assert.Equal(t, testCase.wantIDs, ids)
 		})
 	}
+}
+
+func TestGroupLabelsKey_DistinctGroupsDoNotCollide(t *testing.T) {
+	labels := func(pairs ...[2]string) []*qbtypes.Label {
+		out := make([]*qbtypes.Label, 0, len(pairs))
+		for _, p := range pairs {
+			out = append(out, &qbtypes.Label{
+				Key:   telemetrytypes.TelemetryFieldKey{Name: p[0]},
+				Value: p[1],
+			})
+		}
+		return out
+	}
+
+	cases := []struct {
+		name  string
+		left  []*qbtypes.Label
+		right []*qbtypes.Label
+	}{
+		{
+			name:  "delimiter inside a value must not merge groups",
+			left:  labels([2]string{"x", "a,b"}, [2]string{"y", "c"}),
+			right: labels([2]string{"x", "a"}, [2]string{"y", "b,c"}),
+		},
+		{
+			name:  "swapped values across named labels must not merge groups",
+			left:  labels([2]string{"x", "left"}, [2]string{"y", "right"}),
+			right: labels([2]string{"x", "right"}, [2]string{"y", "left"}),
+		},
+		{
+			name:  "same group in a different column order must stay identical",
+			left:  labels([2]string{"x", "a"}, [2]string{"y", "b"}),
+			right: labels([2]string{"y", "b"}, [2]string{"x", "a"}),
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			leftKey := groupLabelsKey(tc.left)
+			rightKey := groupLabelsKey(tc.right)
+			if tc.name == "same group in a different column order must stay identical" {
+				assert.Equal(t, leftKey, rightKey)
+				return
+			}
+			assert.NotEqual(t, leftKey, rightKey)
+		})
+	}
+
+	// Equal names and values always produce the same key.
+	assert.Equal(t,
+		groupLabelsKey(labels([2]string{"x", "a,b"}, [2]string{"y", "c"})),
+		groupLabelsKey(labels([2]string{"x", "a,b"}, [2]string{"y", "c"})))
 }
