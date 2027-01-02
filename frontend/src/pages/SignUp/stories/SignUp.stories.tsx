@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { userEvent, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
@@ -69,11 +69,21 @@ export const RegistrationRejected: Story = {
 	parameters: { allowConsoleErrors: true },
 	play: async ({ canvasElement }): Promise<void> => {
 		const canvas = within(canvasElement);
+		const liveRegion = canvas.getByTestId('signup-error-live-region');
+
+		await expect(liveRegion).toHaveAttribute('aria-live', 'assertive');
+		await expect(liveRegion).toHaveAttribute('aria-atomic', 'true');
+		await expect(liveRegion).toBeEmptyDOMElement();
 
 		await fillForm(canvasElement, SIGNUP_PASSWORD);
 		await userEvent.click(
 			canvas.getByRole('button', { name: /access my workspace/i }),
 		);
-		await canvas.findByText(/already_exists/i);
+		const error = await canvas.findByTestId('auth-error');
+		await expect(liveRegion).toContainElement(error);
+		await expect(error).toHaveTextContent(/already_exists/i);
+		await expect(error).toHaveTextContent(
+			/this workspace already has an admin/i,
+		);
 	},
 };
