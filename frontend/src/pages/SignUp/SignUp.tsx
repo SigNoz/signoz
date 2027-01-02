@@ -210,7 +210,13 @@ function SignUp(): JSX.Element {
 						</Callout>
 					</div>
 
-					{formError && <AuthError error={formError} />}
+					<div
+						aria-live="assertive"
+						aria-atomic="true"
+						data-testid="signup-error-live-region"
+					>
+						{formError && <AuthError error={formError} />}
+					</div>
 
 					<div className="signup-form-actions">
 						<Button
