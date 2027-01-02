@@ -18,6 +18,10 @@ func (*dataRateFormatter) Name() string {
 }
 
 func (f *dataRateFormatter) Format(value float64, unit string) string {
+	return formatSignedData(value, unit, formatDataRateMagnitude)
+}
+
+func formatDataRateMagnitude(value float64, unit string) string {
 	switch unit {
 	case "binBps":
 		return humanize.IBytes(uint64(value)) + "/s"

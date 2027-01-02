@@ -1,6 +1,7 @@
 package units
 
 import (
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -42,6 +43,16 @@ func TestDataFormatterComprehensive(t *testing.T) {
 		unit     string
 		expected string
 	}{
+		{name: "bytes: -0.5", value: -0.5, unit: "bytes", expected: "0 B"},
+		{name: "bytes: -1024", value: -1024, unit: "bytes", expected: "-1.0 KiB"},
+		{name: "MBy: -1.5", value: -1.5, unit: "MBy", expected: "-1.5 MB"},
+		{name: "bits: -8192", value: -8192, unit: "bits", expected: "-1.0 KiB"},
+		{name: "decbits: -7", value: -7, unit: "decbits", expected: "-7 b"},
+
+		{name: "bytes: NaN", value: math.NaN(), unit: "bytes", expected: "NaN"},
+		{name: "bytes: +Inf", value: math.Inf(1), unit: "bytes", expected: "+Inf"},
+		{name: "bytes: -Inf", value: math.Inf(-1), unit: "bytes", expected: "-Inf"},
+
 		// IEC Bits - bits, bit
 		{name: "bits: 1", value: 1, unit: "bits", expected: "1 b"},
 		{name: "bits: 7", value: 7, unit: "bit", expected: "7 b"},
