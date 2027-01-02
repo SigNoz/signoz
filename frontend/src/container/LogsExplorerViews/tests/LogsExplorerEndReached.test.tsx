@@ -127,6 +127,38 @@ describe('LogsExplorerViews infinite scroll', () => {
 		);
 	});
 
+	it('continues from the returned cursor when late logs can shift the offset', () => {
+		const response = logsQueryRangeSuccessNewFormatResponse.data.newResult;
+		const page = {
+			...response,
+			data: {
+				...response.data,
+				result: [{ ...response.data.result[0], nextCursor: 'after-last-log' }],
+			},
+		};
+		const result = {
+			data: {
+				payload: {
+					data: { ...logsQueryRangeSuccessNewFormatResponse.data, newResult: page },
+				},
+			},
+			isFetching: false,
+		};
+		(useGetExplorerQueryRange as jest.Mock).mockImplementation((query) =>
+			query ? result : { isFetching: false },
+		);
+		render(views());
+		act(() => {
+			mockOnEndReached();
+		});
+		const requests = (useGetExplorerQueryRange as jest.Mock).mock.calls.map(
+			([query]) => query?.builder.queryData[0],
+		);
+		expect(requests).toContainEqual(
+			expect.objectContaining({ cursor: 'after-last-log', offset: 0 }),
+		);
+	});
+
 	it('requests each page once when the end is reached again before the page loads', () => {
 		render(views());
 
