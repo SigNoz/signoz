@@ -302,13 +302,17 @@ export const unescapeString = (str: string): string =>
 
 export const getSanitizedLogBody = (
 	text: string,
-	options: { shouldEscapeHtml?: boolean } = {},
+	options: { shouldEscapeHtml?: boolean; shouldUnescape?: boolean } = {},
 ): string => {
-	const { shouldEscapeHtml = false } = options;
+	const { shouldEscapeHtml = false, shouldUnescape = true } = options;
 	const escapedText = shouldEscapeHtml ? escapeHtml(text) : text;
 	try {
+		const sanitizedText = shouldUnescape
+			? unescapeString(escapedText)
+			: escapedText;
+
 		return convertInstance.toHtml(
-			dompurify.sanitize(unescapeString(escapedText), {
+			dompurify.sanitize(sanitizedText, {
 				FORBID_TAGS: [...FORBID_DOM_PURIFY_TAGS],
 				FORBID_ATTR: [...FORBID_DOM_PURIFY_ATTR],
 			}),
