@@ -575,15 +575,22 @@ func (module *module) getOrCreateAPIKey(ctx context.Context, orgID valuer.UUID, 
 // provisionDashboards creates dashboard and integration_dashboard rows for each dashboard in the service definition.
 // Must be called within a transaction (ctx carries the tx).
 func (module *module) provisionDashboards(ctx context.Context, orgID valuer.UUID, createdBy string, creator valuer.UUID, provider cloudintegrationtypes.CloudProviderType, service *cloudintegrationtypes.CloudIntegrationService, serviceDefinition *cloudintegrationtypes.ServiceDefinition) error {
-	// TODO: DB calls are in for loop, can be optimized later.
+	// All dashboard slugs below share this prefix, so one list call replaces one Get per dashboard.
+	slugPrefix := cloudintegrationtypes.CloudIntegrationDashboardSlugPrefix(provider, service.Type)
+	existingDashboards, err := module.store.ListIntegrationDashboardsBySlugPrefix(ctx, orgID, cloudintegrationtypes.IntegrationDashboardProviderCloudIntegration, slugPrefix)
+	if err != nil {
+		return err
+	}
+
+	existingSlugs := make(map[string]struct{}, len(existingDashboards))
+	for _, existing := range existingDashboards {
+		existingSlugs[existing.Slug] = struct{}{}
+	}
+
 	for _, dashboard := range serviceDefinition.Assets.Dashboards {
 		slug := cloudintegrationtypes.CloudIntegrationDashboardSlug(provider, service.Type, dashboard.ID)
 
-		existing, err := module.store.GetIntegrationDashboardBySlug(ctx, orgID, cloudintegrationtypes.IntegrationDashboardProviderCloudIntegration, slug)
-		if err != nil && !errors.Ast(err, errors.TypeNotFound) {
-			return err
-		}
-		if existing != nil {
+		if _, ok := existingSlugs[slug]; ok {
 			continue
 		}
 
