@@ -213,6 +213,10 @@ func (r *BaseRule) ActiveAlertsLabelFP() map[uint64]struct{} {
 		if alert == nil || alert.QueryResultLabels == nil {
 			continue
 		}
+		// Resolved alerts stay in r.Active for ResolvedRetention.
+		if alert.State == ruletypes.StateInactive {
+			continue
+		}
 		activeAlerts[alert.QueryResultLabels.Hash()] = struct{}{}
 	}
 	return activeAlerts
