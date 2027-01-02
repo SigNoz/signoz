@@ -7,24 +7,27 @@ import DotGrid from 'components/DotGrid/DotGrid';
 
 import { AIAssistantEvents, SuggestedPromptCategory } from '../../../events';
 import { useVariant } from '../../../VariantContext';
+import type { PagePill } from '../../ChatInput/types';
 import { EMPTY_STATE_CHIPS_FALLBACK } from '../emptyStateChipsFallback';
 import { useEmptyStateChips } from '../useEmptyStateChips';
 
 import styles from './EmptyState.module.scss';
 
 interface EmptyStateProps {
+	page: PagePill | null;
 	onSendSuggestedPrompt: (text: string) => void;
 	onSnakeGameChange?: (isPlaying: boolean) => void;
 }
 
 /** A new chat: the dot grid, Noz's intro and the suggested prompts. */
 export default function EmptyState({
+	page,
 	onSendSuggestedPrompt,
 	onSnakeGameChange,
 }: EmptyStateProps): JSX.Element {
 	const isCompact = useVariant() === 'panel';
 	const { chips: emptyStateChips, isLoading: areChipsLoading } =
-		useEmptyStateChips(true);
+		useEmptyStateChips(page);
 
 	return (
 		<div className={cx(styles.empty, { [styles.compact]: isCompact })}>
