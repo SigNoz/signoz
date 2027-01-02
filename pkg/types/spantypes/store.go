@@ -32,6 +32,9 @@ type SpanMapperStore interface {
 // TraceStore defines the data access interface for trace detail queries.
 type TraceStore interface {
 	GetTraceBounds(ctx context.Context, traceID string) (*TraceBounds, error)
+	// GetTraceDuration returns the nanoseconds from the first span start to the
+	// last span end. TraceBounds.End is only the start of the last span.
+	GetTraceDuration(ctx context.Context, traceID string, bounds *TraceBounds) (uint64, error)
 	GetTraceStats(ctx context.Context, orgID valuer.UUID, traceID string, bounds *TraceBounds) (*TraceStats, error)
 	GetTraceSpans(ctx context.Context, traceID string, bounds *TraceBounds) ([]StorableSpan, error)
 	GetMinimalSpans(ctx context.Context, traceID string, start, end time.Time) ([]MinimalSpan, error)
