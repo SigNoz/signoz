@@ -79,7 +79,7 @@ func PrepareFilterExpression(labels map[string]string, whereClause string, group
 	sortedKeys := maps.Keys(labels)
 	slices.Sort(sortedKeys)
 
-	// case 2: add missing labels from the labels map
+	// Apply labels that were not already constrained by the rewritten filter.
 	missingLabels := []string{}
 	for _, key := range sortedKeys {
 		if !rewriter.isKeyInWhereClause(key) {
@@ -186,6 +186,24 @@ func (r *WhereClauseRewriter) VisitPrimary(ctx *parser.PrimaryContext) any {
 	return nil
 }
 
+// Substituting a group value under NOT can exclude the firing group. Under OR,
+// another branch can still match other groups. Constrain the whole filter instead.
+func isRequiredComparison(ctx *parser.ComparisonContext) bool {
+	for parent := ctx.GetParent(); parent != nil; parent = parent.GetParent() {
+		switch expr := parent.(type) {
+		case *parser.UnaryExpressionContext:
+			if expr.NOT() != nil {
+				return false
+			}
+		case *parser.OrExpressionContext:
+			if expr.OR(0) != nil {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 // VisitComparison visits comparison expressions.
 func (r *WhereClauseRewriter) VisitComparison(ctx *parser.ComparisonContext) any {
 	if ctx.Key() == nil {
@@ -193,14 +211,11 @@ func (r *WhereClauseRewriter) VisitComparison(ctx *parser.ComparisonContext) any
 	}
 
 	key := ctx.Key().GetText()
-	r.keysSeen[key] = struct{}{}
-
-	// Check if this key is in the labels and was part of group by
-	if value, exists := r.labels[key]; exists {
-		if _, partOfGroup := r.groupBySet[key]; partOfGroup {
-			// Case 1: Replace with actual value
-			escapedValue := escapeValueIfNeeded(value)
-			fmt.Fprintf(&r.rewritten, "%s=%s", key, escapedValue)
+	_, grouped := r.groupBySet[key]
+	if !grouped || isRequiredComparison(ctx) {
+		r.keysSeen[key] = struct{}{}
+		if value, exists := r.labels[key]; grouped && exists {
+			fmt.Fprintf(&r.rewritten, "%s=%s", key, escapeValueIfNeeded(value))
 			return nil
 		}
 	}
@@ -437,8 +452,11 @@ func (r *WhereClauseRewriter) VisitValue(ctx *parser.ValueContext) any {
 
 // VisitKey visits key expressions.
 func (r *WhereClauseRewriter) VisitKey(ctx *parser.KeyContext) any {
-	r.keysSeen[ctx.GetText()] = struct{}{}
-	r.rewritten.WriteString(ctx.GetText())
+	key := ctx.GetText()
+	if _, grouped := r.groupBySet[key]; !grouped {
+		r.keysSeen[key] = struct{}{}
+	}
+	r.rewritten.WriteString(key)
 	return nil
 }
 
