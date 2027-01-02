@@ -11,8 +11,19 @@ import {
 	TagFilter,
 } from 'types/api/queryBuilder/queryBuilderData';
 import { Filter } from 'types/api/v5/queryRange';
+import { QueryData } from 'types/api/widgets/getQuery';
 import { LogsAggregatorOperator } from 'types/common/queryBuilder';
 import { v4 } from 'uuid';
+
+// The frequency chart counts the logs in each interval, so its buckets across
+// every severity series add up to the logs that match the query.
+export const getFrequencyChartTotal = (series: QueryData[]): number =>
+	series.reduce(
+		(total, { values }) =>
+			total +
+			(values ?? []).reduce((sum, [, value]) => sum + (Number(value) || 0), 0),
+		0,
+	);
 
 export const getListQuery = (
 	stagedQuery: Query | null,

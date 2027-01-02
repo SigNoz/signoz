@@ -1,4 +1,7 @@
 import { VirtuosoMockContext } from 'react-virtuoso';
+import removeFromLocalstorage from 'api/browser/localstorage/remove';
+import setToLocalstorage from 'api/browser/localstorage/set';
+import { LOCALSTORAGE } from 'constants/localStorage';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { useCopyLogLink } from 'hooks/logs/useCopyLogLink';
@@ -382,6 +385,126 @@ describe('LogsExplorerViews -', () => {
 					expect(first.disabled).toBe(false);
 				}
 			});
+		});
+	});
+
+	describe('Logs count', () => {
+		// count() per interval, one series per severity_text: 1000 + 200 + 34
+		const frequencyChartResponse = {
+			data: {
+				result: [
+					{
+						queryName: 'A',
+						metric: { severity_text: 'INFO' },
+						values: [
+							[1708031960, '1000'],
+							[1708032020, '200'],
+						],
+					},
+					{
+						queryName: 'A',
+						metric: { severity_text: 'ERROR' },
+						values: [[1708031960, '34']],
+					},
+				],
+				resultType: 'matrix',
+			},
+		};
+
+		// One object per query, as react-query keeps `data` stable across renders;
+		// a new object each render would re-run the list effect that appends logs.
+		const listQueryResult = {
+			data: { payload: logsQueryRangeSuccessNewFormatResponse },
+		};
+
+		const mockQueries = (chart: Record<string, unknown>): void => {
+			(useGetExplorerQueryRange as jest.Mock).mockImplementation(
+				(_query, panelType) =>
+					panelType === PANEL_TYPES.TIME_SERIES ? chart : listQueryResult,
+			);
+		};
+
+		const renderListView = (): RenderResult =>
+			render(
+				<VirtuosoMockContext.Provider
+					value={{ viewportHeight: 300, itemHeight: 100 }}
+				>
+					<PreferenceContextProvider>
+						<QueryBuilderContext.Provider
+							value={
+								{ ...mockQueryBuilderContextValue, panelType: PANEL_TYPES.LIST } as any
+							}
+						>
+							<LogsExplorerViews
+								setIsLoadingQueries={(): void => {}}
+								listQueryKeyRef={{ current: {} }}
+								chartQueryKeyRef={{ current: {} }}
+								setWarning={(): void => {}}
+								showLiveLogs={false}
+								handleChangeSelectedView={(): void => {}}
+							/>
+						</QueryBuilderContext.Provider>
+					</PreferenceContextProvider>
+				</VirtuosoMockContext.Provider>,
+			);
+
+		beforeEach(() => {
+			(useCopyLogLink as jest.Mock).mockReturnValue({ activeLogId: undefined });
+			setToLocalstorage(LOCALSTORAGE.SHOW_FREQUENCY_CHART, 'true');
+		});
+
+		afterEach(() => {
+			removeFromLocalstorage(LOCALSTORAGE.SHOW_FREQUENCY_CHART);
+		});
+
+		it('shows the sum of the frequency chart buckets next to its toggle', () => {
+			mockQueries({
+				data: { payload: frequencyChartResponse },
+				isFetching: false,
+				isLoading: false,
+			});
+
+			renderListView();
+
+			expect(screen.getByTestId('logs-count')).toHaveTextContent('1,234 logs');
+		});
+
+		it('shows a placeholder instead of the count while the chart query runs', () => {
+			mockQueries({ data: undefined, isFetching: true, isLoading: true });
+
+			renderListView();
+
+			expect(screen.getByTestId('logs-count-loading')).toBeInTheDocument();
+			expect(screen.queryByTestId('logs-count')).not.toBeInTheDocument();
+		});
+
+		it('hides the count when the frequency chart is off', () => {
+			setToLocalstorage(LOCALSTORAGE.SHOW_FREQUENCY_CHART, 'false');
+			mockQueries({
+				data: { payload: frequencyChartResponse },
+				isFetching: false,
+				isLoading: false,
+			});
+
+			renderListView();
+
+			expect(screen.queryByTestId('logs-count')).not.toBeInTheDocument();
+			expect(screen.queryByTestId('logs-count-loading')).not.toBeInTheDocument();
+		});
+
+		it('hides the count for a copied log link, whose chart stops at that log', () => {
+			(useCopyLogLink as jest.Mock).mockReturnValue({
+				activeLogId: ACTIVE_LOG_ID,
+			});
+			mockQueries({
+				data: { payload: frequencyChartResponse },
+				isFetching: false,
+				isLoading: false,
+			});
+
+			renderListView();
+
+			expect(screen.queryByTestId('logs-count')).not.toBeInTheDocument();
 		});
 	});
 });
