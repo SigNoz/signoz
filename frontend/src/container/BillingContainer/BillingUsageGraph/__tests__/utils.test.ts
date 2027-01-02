@@ -1,6 +1,7 @@
 import {
 	calculateStartEndTime,
 	convertDataToMetricRangePayload,
+	prepareCsvData,
 } from '../utils';
 
 const makeData = (
@@ -141,5 +142,44 @@ describe('calculateStartEndTime', () => {
 			startTime: 100,
 			endTime: 200,
 		});
+	});
+});
+
+describe('prepareCsvData', () => {
+	const first = new Date(2025, 0, 1, 12).getTime() / 1000;
+	const second = new Date(2025, 0, 2, 12).getTime() / 1000;
+	const logs = {
+		type: 'Logs',
+		dayWiseBreakdown: {
+			breakdown: [{ timestamp: second, quantity: 12, total: 3 }],
+		},
+	};
+
+	it('exports daily usage and totals for a logs-only period', () => {
+		const { csvData } = prepareCsvData({ details: { breakdown: [logs] } });
+
+		expect(csvData.split('\r\n').slice(1)).toStrictEqual([
+			'01/02/2025,0,0,0,0,12,3',
+			'Total,0,0,0,0,12,3',
+		]);
+	});
+
+	it('aligns sparse signals by day and names the full exported range', () => {
+		const metrics = {
+			type: 'Metrics',
+			dayWiseBreakdown: {
+				breakdown: [{ timestamp: first, quantity: 8, total: 1 }],
+			},
+		};
+		const { csvData, fileName } = prepareCsvData({
+			details: { breakdown: [logs, metrics] },
+		});
+
+		expect(csvData.split('\r\n').slice(1)).toStrictEqual([
+			'01/01/2025,8,1,0,0,0,0',
+			'01/02/2025,0,0,0,0,12,3',
+			'Total,8,1,0,0,12,3',
+		]);
+		expect(fileName).toBe('billing_usage_(01/01/2025-01/02/2025).csv');
 	});
 });
