@@ -109,6 +109,7 @@
 		// Push actions to the right edge
 		> span {
 			flex: 1;
+			min-width: 0;
 		}
 
 		// Brighten the value text from its default grey to foreground-hover
@@ -173,6 +174,22 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
+		max-width: 100%;
+	}
+
+	&__value {
+		flex: 1;
+		min-width: 0;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		word-break: break-word;
+	}
+
+	&__full-value {
+		margin: 0;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		word-break: break-word;
 	}
 
 	// In leaf rows, value-row takes full width to push ... to the right

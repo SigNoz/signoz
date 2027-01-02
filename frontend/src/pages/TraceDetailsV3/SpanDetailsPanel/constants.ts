@@ -1,9 +1,10 @@
 import { SPAN_ACTION } from './hooks/useSpanAttributeActions';
 
-// Action identifiers for built-in PrettyView actions (copy, pin)
+// Action identifiers for built-in PrettyView actions (copy, pin, view full value)
 export const PRETTY_VIEW_ACTION = {
 	COPY: 'copy',
 	PIN: 'pin',
+	VIEW_FULL_VALUE: 'view-full-value',
 } as const;
 
 // Which actions are visible per node type — drives the entire menu
@@ -11,6 +12,7 @@ export const VISIBLE_ACTIONS = {
 	leaf: [
 		PRETTY_VIEW_ACTION.COPY,
 		PRETTY_VIEW_ACTION.PIN,
+		PRETTY_VIEW_ACTION.VIEW_FULL_VALUE,
 		SPAN_ACTION.FILTER_IN,
 		SPAN_ACTION.FILTER_OUT,
 		SPAN_ACTION.GROUP_BY,

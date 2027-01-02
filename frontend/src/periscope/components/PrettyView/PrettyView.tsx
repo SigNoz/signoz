@@ -1,7 +1,9 @@
-import { type ReactElement, useCallback, useMemo } from 'react';
+import { type ReactElement, useCallback, useMemo, useState } from 'react';
 import { JSONTree, KeyPath } from 'react-json-tree';
 import { useCopyToClipboard } from 'react-use';
-import { Copy, Ellipsis, Pin, PinOff } from '@signozhq/icons';
+import { Copy, Ellipsis, Fullscreen, Pin, PinOff } from '@signozhq/icons';
+import { Button } from '@signozhq/ui/button';
+import { Dialog } from '@signozhq/ui/dialog';
 import { Dropdown, type DropdownActionItemType } from '@signozhq/ui/dropdown';
 import { Input } from '@signozhq/ui/input';
 import { toast } from '@signozhq/ui/toast';
@@ -18,6 +20,29 @@ import {
 } from './utils';
 
 import './PrettyView.styles.scss';
+
+const VIEW_FULL_VALUE_THRESHOLD = 100;
+
+function formatFieldValue(value: unknown): string {
+	if (typeof value === 'string') {
+		return value;
+	}
+	if (typeof value === 'object' && value !== null) {
+		return JSON.stringify(value, null, 2);
+	}
+	if (
+		typeof value === 'number' ||
+		typeof value === 'boolean' ||
+		typeof value === 'bigint' ||
+		typeof value === 'symbol'
+	) {
+		return String(value);
+	}
+	if (value === null) {
+		return 'null';
+	}
+	return 'undefined';
+}
 
 export interface FieldContext {
 	fieldKey: string;
@@ -83,6 +108,10 @@ function PrettyView({
 }: PrettyViewProps): JSX.Element {
 	const isDarkMode = useIsDarkMode();
 	const [, setCopy] = useCopyToClipboard();
+	const [fullValueModal, setFullValueModal] = useState<{
+		fieldKey: string;
+		value: string;
+	} | null>(null);
 	const { searchQuery, setSearchQuery, filteredData } = useSearchFilter(data);
 	const {
 		isPinned,
@@ -143,16 +172,37 @@ function PrettyView({
 					label: 'Copy Value',
 					prefix: <Copy size={12} />,
 					onClick: (): void => {
-						const text =
-							typeof context.fieldValue === 'object'
-								? JSON.stringify(context.fieldValue, null, 2)
-								: String(context.fieldValue);
-						setCopy(text);
+						setCopy(formatFieldValue(context.fieldValue));
 						toast.success('Copied to clipboard', {
 							position: 'top-right',
 						});
 					},
 				});
+			}
+
+			// View full value action for long or multiline leaf fields
+			if (
+				isActionVisible('view-full-value', context.isNested) &&
+				!context.isNested
+			) {
+				const fullText = formatFieldValue(context.fieldValue);
+				if (
+					fullText.length > VIEW_FULL_VALUE_THRESHOLD ||
+					fullText.includes('\n')
+				) {
+					items.push({
+						type: 'item',
+						value: 'view-full-value',
+						label: 'View full value',
+						prefix: <Fullscreen size={12} />,
+						onClick: (): void => {
+							setFullValueModal({
+								fieldKey: context.fieldKey,
+								value: fullText,
+							});
+						},
+					});
+				}
 			}
 
 			// Pin action
@@ -227,7 +277,9 @@ function PrettyView({
 			const menuItems = buildMenuItems(context);
 			return (
 				<span className="pretty-view__value-row">
-					<span>{content}</span>
+					<span className={isNested ? undefined : 'pretty-view__value'}>
+						{content}
+					</span>
 					{/* The menu is portalled, but its clicks still bubble through the React
 					tree to react-json-tree's expand toggle around getItemString. */}
 					{menuItems.length > 0 && (
@@ -371,6 +423,39 @@ function PrettyView({
 				valueRenderer={valueRenderer}
 				getItemString={getItemString}
 			/>
+
+			<Dialog
+				title={fullValueModal?.fieldKey || 'Value'}
+				open={Boolean(fullValueModal)}
+				onClose={(): void => setFullValueModal(null)}
+				width="extra-wide"
+				testId="pretty-view-full-value-dialog"
+				footerSuffix={
+					<Button
+						variant="outlined"
+						color="secondary"
+						size="sm"
+						prefix={<Copy size={14} />}
+						onClick={(): void => {
+							if (fullValueModal) {
+								setCopy(fullValueModal.value);
+								toast.success('Copied to clipboard', {
+									position: 'top-right',
+								});
+							}
+						}}
+					>
+						Copy Value
+					</Button>
+				}
+			>
+				<pre
+					className="pretty-view__full-value"
+					data-testid="pretty-view-full-value-content"
+				>
+					{fullValueModal?.value}
+				</pre>
+			</Dialog>
 		</div>
 	);
 }
