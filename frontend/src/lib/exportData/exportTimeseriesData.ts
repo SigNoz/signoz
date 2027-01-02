@@ -103,6 +103,26 @@ function toIso(timestamp: number): string {
 	return new Date(timestamp).toISOString();
 }
 
+const META_HEADERS = ['timestamp', 'query', 'series'];
+
+// Label keys come from the metric, so one can match a fixed column or the
+// measurement header. Suffix the label column to keep every header unique.
+function labelHeaders(labelKeys: string[], valueHeader: string): string[] {
+	const used = new Set([...META_HEADERS, valueHeader]);
+	return labelKeys.map((key) => {
+		if (!used.has(key)) {
+			used.add(key);
+			return key;
+		}
+		let header = `${key} (label)`;
+		for (let n = 2; used.has(header); n += 1) {
+			header = `${key} (label ${n})`;
+		}
+		used.add(header);
+		return header;
+	});
+}
+
 // Tidy (LONG) layout: one row per (series, timestamp). query is its own column.
 function buildTable(flat: FlatSeries[], yAxisUnit?: string): SerializedTable {
 	const labelKeySet = new Set<string>();
@@ -110,13 +130,12 @@ function buildTable(flat: FlatSeries[], yAxisUnit?: string): SerializedTable {
 		Object.keys(series.labels).forEach((key) => labelKeySet.add(key));
 	});
 	const labelKeys = Array.from(labelKeySet).sort();
+	const valueHeader = withUnit('value', yAxisUnit);
 
 	const headers = [
-		'timestamp',
-		'query',
-		'series',
-		...labelKeys,
-		withUnit('value', yAxisUnit),
+		...META_HEADERS,
+		...labelHeaders(labelKeys, valueHeader),
+		valueHeader,
 	];
 
 	const rows: (string | number)[][] = [];
