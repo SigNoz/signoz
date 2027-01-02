@@ -1,4 +1,4 @@
-import { Badge } from '@signozhq/ui/badge';
+import HttpFieldBadge from 'components/HttpFieldBadge/HttpFieldBadge';
 import TanStackTable from 'components/TanStackTableView';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import ROUTES from 'constants/routes';
@@ -59,16 +59,7 @@ function FieldCell({ name, value }: FieldCellProps): JSX.Element {
 	}
 
 	if (STATUS_FIELD_NAMES.has(name)) {
-		return (
-			<Badge
-				textTransform="none"
-				testId={name}
-				color="highlight-danger"
-				variant="outlined"
-			>
-				{text}
-			</Badge>
-		);
+		return <HttpFieldBadge name={name} value={text} />;
 	}
 
 	if (DURATION_FIELD_NAMES.has(name)) {
