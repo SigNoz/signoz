@@ -4,9 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"html/template"
+	"log/slog"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
+	"strings"
+	"syscall"
+	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory"
@@ -16,7 +21,13 @@ import (
 	"github.com/gorilla/mux"
 )
 
+const (
+	assetsPathPrefix = "/assets/"
+	assetsMaxAge     = 365 * 24 * time.Hour
+)
+
 type provider struct {
+	logger        *slog.Logger
 	config        web.Config
 	indexContents []byte
 	fileHandler   http.Handler
@@ -57,6 +68,7 @@ func New(ctx context.Context, settings factory.ProviderSettings, config web.Conf
 	})
 
 	return &provider{
+		logger:        logger,
 		config:        config,
 		indexContents: indexContents,
 		fileHandler:   http.FileServer(http.Dir(config.Directory)),
@@ -64,8 +76,20 @@ func New(ctx context.Context, settings factory.ProviderSettings, config web.Conf
 }
 
 func (provider *provider) AddToRouter(router *mux.Router) error {
-	cache := middleware.NewCache(0)
+	// Registered under "/" so asset requests share the web route template, which logging.excluded_routes names.
+	// The file handler has no index fallback: a file removed after the match must not cache index.html as an asset.
+	assetsCache := middleware.NewImmutableCache(assetsMaxAge)
 	err := router.PathPrefix("/").
+		MatcherFunc(provider.matchAsset).
+		Handler(
+			assetsCache.Wrap(provider.fileHandler),
+		).GetError()
+	if err != nil {
+		return errors.WrapInternalf(err, errors.CodeInternal, "unable to add web assets to router")
+	}
+
+	cache := middleware.NewCache(0)
+	err = router.PathPrefix("/").
 		Handler(
 			cache.Wrap(http.HandlerFunc(provider.ServeHTTP)),
 		).GetError()
@@ -78,20 +102,22 @@ func (provider *provider) AddToRouter(router *mux.Router) error {
 
 func (provider *provider) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
 	// Join internally call path.Clean to prevent directory traversal
-	path := filepath.Join(provider.config.Directory, req.URL.Path)
+	filePath := filepath.Join(provider.config.Directory, req.URL.Path)
 
 	// check whether a file exists or is a directory at the given path
-	fi, err := os.Stat(path)
+	fi, err := os.Stat(filePath)
 	if err != nil {
-		// if the file doesn't exist, serve index.html
-		if os.IsNotExist(err) {
+		// if no file can exist at this path, serve index.html
+		if isMissingFile(err) {
 			provider.serveIndex(rw)
 			return
 		}
 
 		// if we got an error (that wasn't that the file doesn't exist) stating the
-		// file, return a 500 internal server error and stop
-		http.Error(rw, err.Error(), http.StatusInternalServerError)
+		// file, return a 500 internal server error and stop. The error names the
+		// web directory, so it only goes to the log.
+		provider.logger.ErrorContext(req.Context(), "cannot stat web file", errors.Attr(err))
+		http.Error(rw, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
 
@@ -103,6 +129,44 @@ func (provider *provider) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
 
 	// otherwise, use http.FileServer to serve the static file
 	provider.fileHandler.ServeHTTP(rw, req)
+}
+
+// isMissingFile also covers paths that cannot name a file: one below a regular
+// file, one with a segment over the file system's limit, one with a NUL byte.
+func isMissingFile(err error) bool {
+	return os.IsNotExist(err) ||
+		errors.Is(err, syscall.ENOTDIR) ||
+		errors.Is(err, syscall.ENAMETOOLONG) ||
+		errors.Is(err, syscall.EINVAL)
+}
+
+// matchAsset matches files under /assets/ whose URL changes with their content, because the name carries a content hash.
+func (provider *provider) matchAsset(req *http.Request, _ *mux.RouteMatch) bool {
+	// a non-canonical URL can name a file outside /assets/ or get a redirect
+	if req.URL.Path != path.Clean(req.URL.Path) {
+		return false
+	}
+
+	if !strings.HasPrefix(req.URL.Path, assetsPathPrefix) {
+		return false
+	}
+
+	// A source map reuses the hash of its chunk, which covers only the minified
+	// code. The map also embeds the original source, so a comment-only edit
+	// changes the map but not its URL, and an immutable copy would go stale.
+	if path.Ext(req.URL.Path) == ".map" {
+		return false
+	}
+
+	filePath := filepath.Join(provider.config.Directory, req.URL.Path)
+
+	// a missing file or a directory serves index.html
+	fi, err := os.Stat(filePath)
+	if err != nil {
+		return false
+	}
+
+	return !fi.IsDir()
 }
 
 func (provider *provider) serveIndex(rw http.ResponseWriter) {
