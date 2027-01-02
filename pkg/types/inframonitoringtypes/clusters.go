@@ -1,10 +1,11 @@
 package inframonitoringtypes
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
 	"slices"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/jsonschema"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 )
 
@@ -125,11 +126,11 @@ func (req *PostableClusters) Validate() error {
 	return nil
 }
 
-// UnmarshalJSON validates input immediately after decoding.
-func (req *PostableClusters) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom validates input immediately after decoding.
+func (req *PostableClusters) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type raw PostableClusters
 	var decoded raw
-	if err := json.Unmarshal(data, &decoded); err != nil {
+	if err := jsonschema.UnmarshalFrom(decoder, &decoded); err != nil {
 		return err
 	}
 	*req = PostableClusters(decoded)

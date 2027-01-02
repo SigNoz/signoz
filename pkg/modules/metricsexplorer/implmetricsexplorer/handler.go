@@ -60,7 +60,7 @@ func (h *handler) GetStats(rw http.ResponseWriter, req *http.Request) {
 	}
 
 	var in metricsexplorertypes.StatsRequest
-	if err := binding.JSON.BindBody(req.Body, &in); err != nil {
+	if err := binding.JSONV2.BindBody(req.Body, &in); err != nil {
 		render.Error(rw, err)
 		return
 	}
@@ -84,7 +84,7 @@ func (h *handler) GetTreemap(rw http.ResponseWriter, req *http.Request) {
 	}
 
 	var in metricsexplorertypes.TreemapRequest
-	if err := binding.JSON.BindBody(req.Body, &in); err != nil {
+	if err := binding.JSONV2.BindBody(req.Body, &in); err != nil {
 		render.Error(rw, err)
 		return
 	}
@@ -302,7 +302,7 @@ func (h *handler) InspectMetrics(rw http.ResponseWriter, req *http.Request) {
 	}
 
 	var in metricsexplorertypes.InspectMetricsRequest
-	if err := binding.JSON.BindBody(req.Body, &in); err != nil {
+	if err := binding.JSONV2.BindBody(req.Body, &in); err != nil {
 		render.Error(rw, err)
 		return
 	}
