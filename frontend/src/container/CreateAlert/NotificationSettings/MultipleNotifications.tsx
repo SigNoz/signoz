@@ -1,17 +1,34 @@
 import { useCallback, useMemo } from 'react';
+// eslint-disable-next-line no-restricted-imports
+import { useSelector } from 'react-redux';
 import { Select, Tooltip } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
+import { PANEL_TYPES } from 'constants/queryBuilder';
+import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
+import { useGetQueryRange } from 'hooks/queryBuilder/useGetQueryRange';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { Info } from '@signozhq/icons';
-import { getActiveBuilder } from 'lib/query/builderSlot';
+import { AppState } from 'store/reducers';
+import { GlobalReducer } from 'types/reducer/globalTime';
+import { getGraphType } from 'utils/getGraphType';
 
 import { ALL_SELECTED_VALUE } from '../constants';
 import { useCreateAlertState } from '../context';
+import {
+	canFetchExpressionQueryLabels,
+	getBuilderGroupByKeys,
+	getLabelKeysFromQueryRangePayload,
+	isExpressionQueryType,
+} from './utils';
 
 function MultipleNotifications(): JSX.Element {
 	const { notificationSettings, setNotificationSettings } =
 		useCreateAlertState();
-	const { currentQuery } = useQueryBuilder();
+	const { currentQuery, stagedQuery, panelType } = useQueryBuilder();
+	const { selectedTime: selectedInterval } = useSelector<
+		AppState,
+		GlobalReducer
+	>((state) => state.globalTime);
 
 	const isAllOptionSelected = useMemo(
 		() =>
@@ -19,14 +36,35 @@ function MultipleNotifications(): JSX.Element {
 		[notificationSettings.multipleNotifications],
 	);
 
-	const { queryData } = getActiveBuilder(currentQuery);
+	const queryForRange = stagedQuery ?? currentQuery;
+	const shouldFetchExpressionLabels =
+		isExpressionQueryType(currentQuery.queryType) &&
+		canFetchExpressionQueryLabels(queryForRange);
+	const graphType = panelType || PANEL_TYPES.TIME_SERIES;
+
+	const queryResponse = useGetQueryRange(
+		{
+			query: queryForRange,
+			globalSelectedInterval: selectedInterval,
+			graphType: getGraphType(graphType),
+			selectedTime: 'GLOBAL_TIME',
+			originalGraphType: graphType,
+		},
+		{
+			queryKey: [
+				REACT_QUERY_KEY.GET_QUERY_RANGE,
+				'ALERT_NOTIFICATION_GROUP_BY',
+				JSON.stringify(queryForRange),
+				selectedInterval,
+			],
+			enabled: shouldFetchExpressionLabels,
+		},
+	);
 
 	const spaceAggregationOptions = useMemo(() => {
-		const allGroupBys = queryData.reduce<string[]>((acc, query) => {
-			const groupByKeys = query.groupBy?.map((groupBy) => groupBy.key) || [];
-			return [...acc, ...groupByKeys];
-		}, []);
-		const uniqueGroupBys = [...new Set(allGroupBys)];
+		const uniqueGroupBys = isExpressionQueryType(currentQuery.queryType)
+			? getLabelKeysFromQueryRangePayload(queryResponse.data?.payload)
+			: getBuilderGroupByKeys(currentQuery);
 		const options = uniqueGroupBys.map((key) => ({
 			label: key,
 			value: key,
@@ -44,7 +82,7 @@ function MultipleNotifications(): JSX.Element {
 			];
 		}
 		return options;
-	}, [queryData, isAllOptionSelected]);
+	}, [currentQuery, isAllOptionSelected, queryResponse.data?.payload]);
 
 	const isMultipleNotificationsEnabled = spaceAggregationOptions.length > 0;
 
