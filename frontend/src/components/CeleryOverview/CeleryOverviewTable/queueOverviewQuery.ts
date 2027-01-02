@@ -21,6 +21,18 @@ import type { RowData } from './CeleryOverviewTable';
 
 const CELERY = 'celery';
 
+export const SUPPORTED_MESSAGING_SYSTEMS = [
+	'kafka',
+	CELERY,
+	'aws_sqs',
+	'aws.sqs',
+	'gcp_pubsub',
+	'gcp.pubsub',
+	'aws_kinesis',
+	'aws.kinesis',
+	'redis',
+] as const;
+
 const SERVICE_NAME = 'service.name';
 const SPAN_NAME = 'name';
 const MESSAGING_SYSTEM = 'messaging.system';
@@ -44,15 +56,15 @@ const AGGREGATIONS = [
 	'rate()',
 ];
 
+const inList = (key: string, values: readonly string[]): string =>
+	`${key} IN ${formatValueForExpression([...values])}`;
+
 /** Missing or empty, as the table treats both when it falls back. */
 const getBlankCondition = (key: string): string =>
 	`(${key} NOT EXISTS OR ${key} = '')`;
 
 const CELERY_SPANS = `(${getBlankCondition(MESSAGING_SYSTEM)} AND (celery.action EXISTS OR celery.task_name EXISTS))`;
-const QUEUE_SPANS = `(${MESSAGING_SYSTEM} = 'kafka' OR celery.action EXISTS OR celery.task_name EXISTS)`;
-
-const inList = (key: string, values: string[]): string =>
-	`${key} IN ${formatValueForExpression(values)}`;
+const QUEUE_SPANS = `(${inList(MESSAGING_SYSTEM, SUPPORTED_MESSAGING_SYSTEMS)} OR celery.action EXISTS OR celery.task_name EXISTS)`;
 
 const getUrlValues = (
 	urlQuery: URLSearchParams,
