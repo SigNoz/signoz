@@ -52,6 +52,10 @@ export const getSpanLogsQueryPayload = (
 							columnName: 'timestamp',
 							order,
 						},
+						{
+							columnName: 'id',
+							order,
+						},
 					],
 					groupBy: [],
 					legend: '',

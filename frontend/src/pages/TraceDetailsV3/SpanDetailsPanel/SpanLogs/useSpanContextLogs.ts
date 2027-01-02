@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useQuery } from 'react-query';
 import { convertFiltersToExpression } from 'components/QueryBuilderV2/utils';
 import { OPERATORS } from 'constants/queryBuilder';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { getOperatorValue } from 'container/QueryBuilder/filters/QueryBuilderSearchV2/utils';
 import { GetMetricQueryRange } from 'lib/dashboard/getQueryResults';
+import { orderBy, uniqBy } from 'lodash-es';
 import { ILog } from 'types/api/logs/log';
+import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { Filter } from 'types/api/v5/queryRange';
 import { v4 as uuid } from 'uuid';
@@ -108,6 +110,15 @@ const createContextFilters = (
 };
 
 const FIVE_MINUTES_IN_MS = 5 * 60 * 1000;
+const EMPTY_LOGS: ILog[] = [];
+
+function selectLogs(response: MetricQueryRangeSuccessResponse): ILog[] {
+	const rows = response.payload?.data?.newResult?.data?.result[0]?.list;
+	return (
+		rows?.map(({ data, timestamp }) => ({ ...data, timestamp })) ?? EMPTY_LOGS
+	);
+}
+
 export const useSpanContextLogs = ({
 	traceId,
 	spanId,
@@ -115,9 +126,6 @@ export const useSpanContextLogs = ({
 	checkTraceLogs = true,
 	enabled = true,
 }: UseSpanContextLogsProps): UseSpanContextLogsReturn => {
-	const [allLogs, setAllLogs] = useState<ILog[]>([]);
-	const [spanLogIds, setSpanLogIds] = useState<Set<string>>(new Set());
-
 	// Phase 1: Fetch span-specific logs (trace_id + span_id)
 	const spanFilter = useMemo(
 		() => createSpanLogsFilters(traceId, spanId),
@@ -130,7 +138,7 @@ export const useSpanContextLogs = ({
 	);
 
 	const {
-		data: spanData,
+		data: spanLogs = EMPTY_LOGS,
 		isLoading: isSpanLoading,
 		isError: isSpanError,
 		isFetching: isSpanFetching,
@@ -143,46 +151,21 @@ export const useSpanContextLogs = ({
 			timeRange.endTime,
 		],
 		queryFn: () => GetMetricQueryRange(spanQueryPayload),
+		select: selectLogs,
 		enabled: enabled && !!traceId && !!spanId,
 		staleTime: FIVE_MINUTES_IN_MS,
 	});
 
-	// Extract span logs and track their IDs
-	const spanLogs = useMemo(() => {
-		if (!spanData?.payload?.data?.newResult?.data?.result?.[0]?.list) {
-			setSpanLogIds(new Set());
-			return [];
-		}
+	// Track span log IDs
+	const spanLogIds = useMemo(
+		() => new Set(spanLogs.map((log) => log.id)),
+		[spanLogs],
+	);
 
-		const logs = spanData.payload.data.newResult.data.result[0].list.map(
-			(item: any) => ({
-				...item.data,
-				timestamp: item.timestamp,
-			}),
-		);
-
-		// Track span log IDs
-		const logIds = new Set(logs.map((log: ILog) => log.id));
-		setSpanLogIds(logIds);
-
-		return logs;
-	}, [spanData]);
-
-	// Get first and last span logs for context queries
-	const { firstSpanLog, lastSpanLog } = useMemo(() => {
-		if (spanLogs.length === 0) {
-			return { firstSpanLog: null, lastSpanLog: null };
-		}
-
-		const sortedLogs = [...spanLogs].sort(
-			(a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
-		);
-
-		return {
-			firstSpanLog: sortedLogs[0],
-			lastSpanLog: sortedLogs[sortedLogs.length - 1],
-		};
-	}, [spanLogs]);
+	// SigNoz log IDs encode the nanosecond timestamp. The descending (timestamp, id)
+	// query puts the largest ID first, including when timestamps are identical.
+	const firstSpanLog = spanLogs[spanLogs.length - 1];
+	const lastSpanLog = spanLogs[0];
 	// Phase 2: Fetch context logs before first span log
 	const beforeFilter = useMemo(() => {
 		if (!firstSpanLog) {
@@ -202,18 +185,23 @@ export const useSpanContextLogs = ({
 		);
 	}, [timeRange.startTime, timeRange.endTime, beforeFilter]);
 
-	const { data: beforeData, isFetching: isBeforeFetching } = useQuery({
-		queryKey: [
-			REACT_QUERY_KEY.SPAN_BEFORE_LOGS,
-			traceId,
-			firstSpanLog?.id,
-			timeRange.startTime,
-			timeRange.endTime,
-		],
-		queryFn: () => GetMetricQueryRange(beforeQueryPayload as any),
-		enabled: !!beforeQueryPayload && !!firstSpanLog,
-		staleTime: FIVE_MINUTES_IN_MS,
-	});
+	const { data: beforeLogs = EMPTY_LOGS, isFetching: isBeforeFetching } =
+		useQuery({
+			queryKey: [
+				REACT_QUERY_KEY.SPAN_BEFORE_LOGS,
+				traceId,
+				firstSpanLog?.id,
+				timeRange.startTime,
+				timeRange.endTime,
+			],
+			queryFn: beforeQueryPayload
+				? (): Promise<MetricQueryRangeSuccessResponse> =>
+						GetMetricQueryRange(beforeQueryPayload)
+				: undefined,
+			select: selectLogs,
+			enabled: enabled && !!beforeQueryPayload,
+			staleTime: FIVE_MINUTES_IN_MS,
+		});
 
 	// Phase 3: Fetch context logs after last span log
 	const afterFilter = useMemo(() => {
@@ -235,50 +223,34 @@ export const useSpanContextLogs = ({
 		);
 	}, [timeRange.startTime, timeRange.endTime, afterFilter]);
 
-	const { data: afterData, isFetching: isAfterFetching } = useQuery({
-		queryKey: [
-			REACT_QUERY_KEY.SPAN_AFTER_LOGS,
-			traceId,
-			lastSpanLog?.id,
-			timeRange.startTime,
-			timeRange.endTime,
-		],
-		queryFn: () => GetMetricQueryRange(afterQueryPayload as any),
-		enabled: !!afterQueryPayload && !!lastSpanLog,
-		staleTime: FIVE_MINUTES_IN_MS,
-	});
+	const { data: afterLogs = EMPTY_LOGS, isFetching: isAfterFetching } = useQuery(
+		{
+			queryKey: [
+				REACT_QUERY_KEY.SPAN_AFTER_LOGS,
+				traceId,
+				lastSpanLog?.id,
+				timeRange.startTime,
+				timeRange.endTime,
+			],
+			queryFn: afterQueryPayload
+				? (): Promise<MetricQueryRangeSuccessResponse> =>
+						GetMetricQueryRange(afterQueryPayload)
+				: undefined,
+			select: selectLogs,
+			enabled: enabled && !!afterQueryPayload,
+			staleTime: FIVE_MINUTES_IN_MS,
+		},
+	);
 
-	// Extract context logs
-	const beforeLogs = useMemo(() => {
-		if (!beforeData?.payload?.data?.newResult?.data?.result?.[0]?.list) {
-			return [];
-		}
-
-		return beforeData.payload.data.newResult.data.result[0].list.map(
-			(item: any) => ({
-				...item.data,
-				timestamp: item.timestamp,
-			}),
-		);
-	}, [beforeData]);
-
-	const afterLogs = useMemo(() => {
-		if (!afterData?.payload?.data?.newResult?.data?.result?.[0]?.list) {
-			return [];
-		}
-
-		return afterData.payload.data.newResult.data.result[0].list.map(
-			(item: any) => ({
-				...item.data,
-				timestamp: item.timestamp,
-			}),
-		);
-	}, [afterData]);
-
-	useEffect(() => {
-		const combined = [...afterLogs.reverse(), ...spanLogs, ...beforeLogs];
-		setAllLogs(combined);
-	}, [beforeLogs, spanLogs, afterLogs]);
+	const allLogs = useMemo(
+		() =>
+			orderBy(
+				uniqBy([...spanLogs, ...beforeLogs, ...afterLogs], 'id'),
+				'id',
+				'desc',
+			),
+		[spanLogs, beforeLogs, afterLogs],
+	);
 
 	// Phase 4: Check for trace_id-only logs when span has no logs
 	// This helps differentiate between "no logs for span" vs "no logs for trace"
@@ -308,7 +280,10 @@ export const useSpanContextLogs = ({
 			timeRange.startTime,
 			timeRange.endTime,
 		],
-		queryFn: () => GetMetricQueryRange(traceOnlyQueryPayload as any),
+		queryFn: traceOnlyQueryPayload
+			? (): Promise<MetricQueryRangeSuccessResponse> =>
+					GetMetricQueryRange(traceOnlyQueryPayload)
+			: undefined,
 		enabled:
 			enabled &&
 			checkTraceLogs &&
