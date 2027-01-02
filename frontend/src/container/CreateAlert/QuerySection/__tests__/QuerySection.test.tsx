@@ -9,6 +9,7 @@ import {
 	initialClickHouseData,
 	initialQueryPromQLData,
 } from 'constants/queryBuilder';
+import { logAlertDefaults } from 'container/CreateAlertRule/defaults';
 import store from 'store';
 import { TestRouter } from 'tests/router';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
@@ -82,6 +83,13 @@ jest.mock(
 						onClick={(): void => setQueryCategory(EQueryType.QUERY_BUILDER)}
 					>
 						Change to Query Builder
+					</button>
+					<button
+						type="button"
+						data-testid="change-to-clickhouse"
+						onClick={(): void => setQueryCategory(EQueryType.CLICKHOUSE)}
+					>
+						Change to ClickHouse
 					</button>
 				</div>
 			);
@@ -520,5 +528,112 @@ describe('QuerySection', () => {
 		expect(mockUseQueryBuilder.redirectWithQueryBuilderData).toHaveBeenCalledWith(
 			queryArg,
 		);
+	});
+
+	it('fills the default ClickHouse query when switching an existing builder alert to ClickHouse', async () => {
+		const user = userEvent.setup();
+		const savedBuilderQuery = {
+			...mockUseQueryBuilder.currentQuery,
+			queryType: EQueryType.QUERY_BUILDER,
+			builder: {
+				queryData: [
+					{
+						dataSource: DataSource.LOGS,
+					},
+				],
+			},
+			clickhouse_sql: [],
+			promql: [],
+		};
+
+		useQueryBuilder.mockReturnValue({
+			...mockUseQueryBuilder,
+			currentQuery: savedBuilderQuery,
+		});
+
+		render(
+			<Provider store={store}>
+				<QueryClientProvider client={queryClient}>
+					<TestRouter>
+						<CreateAlertProvider initialAlertType={AlertTypes.LOGS_BASED_ALERT}>
+							<QuerySection />
+						</CreateAlertProvider>
+					</TestRouter>
+				</QueryClientProvider>
+			</Provider>,
+		);
+
+		await user.click(screen.getByTestId('change-to-clickhouse'));
+
+		expect(
+			mockUseQueryBuilder.redirectWithQueryBuilderData,
+		).toHaveBeenCalledTimes(1);
+
+		const [queryArg] =
+			mockUseQueryBuilder.redirectWithQueryBuilderData.mock.calls[0];
+		const defaultClickHouseQuery =
+			logAlertDefaults.condition.compositeQuery.chQueries?.A;
+
+		expect(queryArg.queryType).toBe(EQueryType.CLICKHOUSE);
+		expect(queryArg.clickhouse_sql).toStrictEqual([
+			{
+				...defaultClickHouseQuery,
+				name: 'A',
+			},
+		]);
+	});
+
+	it('preserves an existing saved ClickHouse query when switching to ClickHouse', async () => {
+		const user = userEvent.setup();
+		const savedClickHouseQuery = {
+			name: 'A',
+			query: 'SELECT count() AS value FROM signoz_logs.distributed_logs_v2',
+			legend: '',
+			disabled: false,
+		};
+		const savedBuilderQuery = {
+			...mockUseQueryBuilder.currentQuery,
+			queryType: EQueryType.QUERY_BUILDER,
+			builder: {
+				queryData: [
+					{
+						dataSource: DataSource.LOGS,
+					},
+				],
+			},
+			clickhouse_sql: [savedClickHouseQuery],
+			promql: [],
+		};
+
+		useQueryBuilder.mockReturnValue({
+			...mockUseQueryBuilder,
+			currentQuery: savedBuilderQuery,
+		});
+
+		render(
+			<Provider store={store}>
+				<QueryClientProvider client={queryClient}>
+					<TestRouter>
+						<CreateAlertProvider initialAlertType={AlertTypes.LOGS_BASED_ALERT}>
+							<QuerySection />
+						</CreateAlertProvider>
+					</TestRouter>
+				</QueryClientProvider>
+			</Provider>,
+		);
+
+		await user.click(screen.getByTestId('change-to-clickhouse'));
+
+		expect(
+			mockUseQueryBuilder.redirectWithQueryBuilderData,
+		).toHaveBeenCalledTimes(1);
+
+		const [queryArg] =
+			mockUseQueryBuilder.redirectWithQueryBuilderData.mock.calls[0];
+
+		expect(queryArg).toStrictEqual({
+			...savedBuilderQuery,
+			queryType: EQueryType.CLICKHOUSE,
+		});
 	});
 });
