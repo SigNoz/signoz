@@ -18,7 +18,6 @@ import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useQueryOperations } from 'hooks/queryBuilder/useQueryBuilderOperations';
 import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
 import { useListOverview } from 'hooks/thirdPartyApis/useListOverview';
-import { get } from 'lodash-es';
 import { parseAsString, useQueryStates } from 'nuqs';
 import { AppState } from 'store/reducers';
 import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteResponse';
@@ -36,6 +35,7 @@ import { DEFAULT_PARAMS, useApiMonitoringParams } from '../../queryParams';
 import { columnsConfig, formatDataForTable } from '../../utils';
 import DomainDetails from './DomainDetails/DomainDetails';
 import { useConvertLegacyFilterLinks } from './hooks/useConvertLegacyFilterLinks';
+import { useDomainListAssistantContext } from './hooks/useDomainListAssistantContext';
 
 import '../Explorer.styles.scss';
 
@@ -68,6 +68,13 @@ function DomainList(): JSX.Element {
 	const listFilterExpression =
 		compositeData?.builder?.queryData[0]?.filter?.expression ?? '';
 
+	const requestFilterExpression = `kind_string = 'Client' ${listFilterExpression}`;
+
+	useDomainListAssistantContext({
+		filterExpression: requestFilterExpression,
+		isShowingIP: Boolean(showIP),
+	});
+
 	const [isCancelled, setIsCancelled] = useState(false);
 
 	const handleCancelQuery = useCallback(() => {
@@ -86,11 +93,7 @@ function DomainList(): JSX.Element {
 		end: maxTime,
 		show_ip: Boolean(showIP),
 		filter: {
-			expression: `kind_string = 'Client' ${get(
-				compositeData,
-				'builder.queryData[0].filter.expression',
-				'',
-			)}`,
+			expression: requestFilterExpression,
 		},
 	});
 

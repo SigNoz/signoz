@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useQueries } from 'react-query';
+import { useExpression } from 'components/QueryBuilderV2';
 import QuerySearch from 'components/QueryBuilderV2/QueryV2/QuerySearch/QuerySearch';
 import { combineInitialAndUserExpression } from 'components/QueryBuilderV2/QueryV2/QuerySearch/utils';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
@@ -27,6 +28,8 @@ import EndPointPicker from './components/EndPointPicker';
 import MetricOverTimeGraph from './components/MetricOverTimeGraph';
 import StatusCodeBarCharts from './components/StatusCodeBarCharts';
 import StatusCodeTable from './components/StatusCodeTable';
+import { VIEWS } from './constants';
+import { useDomainAssistantPath } from './hooks/useDomainAssistantPath';
 import { useFilterExpression } from './hooks/useFilterExpression';
 import { useWidgetQueries } from './hooks/useWidgetQueries';
 
@@ -60,6 +63,15 @@ function EndPointDetails({
 		onRun,
 		onBlur: handleFilterBlur,
 	} = useFilterExpression();
+	const scopedFilterExpression = useExpression();
+
+	useDomainAssistantPath({
+		domainName,
+		endPointName,
+		view: VIEWS.ENDPOINT_STATS,
+		timeRange,
+		filterExpression: scopedFilterExpression,
+	});
 
 	const httpUrlExpression = useMemo(
 		() => getHttpUrlExpression(endPointName),

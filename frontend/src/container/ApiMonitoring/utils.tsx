@@ -32,7 +32,10 @@ import { DataSource, ReduceOperators } from 'types/common/queryBuilder';
 import { v4 } from 'uuid';
 
 import { domainNameKey } from './constants';
-import { SPAN_ATTRIBUTES } from './Explorer/Domains/DomainDetails/constants';
+import {
+	SPAN_ATTRIBUTES,
+	TOP_ERRORS_GROUP_BY,
+} from './Explorer/Domains/DomainDetails/constants';
 import { APIDomainsRowData, APIMonitoringResponseColumn } from './types';
 
 function metricProgressColor(
@@ -525,7 +528,7 @@ const defaultGroupBy = [
 	// },
 ];
 
-function buildFilterExpression(
+export function getTopErrorsFilterExpression(
 	domainName: string,
 	filterExpression: string,
 	showStatusCodeErrors: boolean,
@@ -552,7 +555,7 @@ export const getTopErrorsQueryPayload = (
 	filterExpression: string,
 	showStatusCodeErrors = true,
 ): QueryRangePayloadV5 => {
-	const combinedExpression = buildFilterExpression(
+	const combinedExpression = getTopErrorsFilterExpression(
 		domainName,
 		filterExpression,
 		showStatusCodeErrors,
@@ -574,23 +577,7 @@ export const getTopErrorsQueryPayload = (
 						disabled: false,
 						aggregations: [{ expression: 'count()' }],
 						filter: { expression: combinedExpression },
-						groupBy: [
-							{
-								name: SPAN_ATTRIBUTES.HTTP_URL,
-								fieldDataType: 'string',
-								fieldContext: 'attribute',
-							},
-							{
-								name: 'response_status_code',
-								fieldDataType: 'string',
-								fieldContext: 'span',
-							},
-							{
-								name: 'status_message',
-								fieldDataType: 'string',
-								fieldContext: 'span',
-							},
-						],
+						groupBy: TOP_ERRORS_GROUP_BY,
 						limit: 10,
 						order: [
 							{
@@ -2114,6 +2101,18 @@ export const END_POINT_DETAILS_QUERY_KEYS_ARRAY = [
 	REACT_QUERY_KEY.GET_ENDPOINT_STATUS_CODE_LATENCY_BAR_CHARTS_DATA,
 ];
 
+export function getEndpointListFilterExpression(
+	domainName: string,
+	filterExpression: string,
+): string {
+	return combineInitialAndUserExpression(
+		`${getDomainNameFilterExpression(
+			domainName,
+		)} AND ${clientKindExpression} AND http_url EXISTS`,
+		filterExpression,
+	);
+}
+
 export const getAllEndpointsWidgetData = (
 	groupBy: BaseAutocompleteData[],
 	domainName: string,
@@ -2121,6 +2120,10 @@ export const getAllEndpointsWidgetData = (
 	// eslint-disable-next-line sonarjs/cognitive-complexity
 ): Widgets => {
 	const isGroupedByAttribute = groupBy.length > 0;
+	const endpointListFilterExpression = getEndpointListFilterExpression(
+		domainName,
+		filterExpression,
+	);
 
 	const widget = getWidgetQueryBuilder(
 		getWidgetQuery({
@@ -2139,12 +2142,7 @@ export const getAllEndpointsWidgetData = (
 					disabled: false,
 					expression: 'A',
 					filter: {
-						expression: combineInitialAndUserExpression(
-							`${getDomainNameFilterExpression(
-								domainName,
-							)} AND ${clientKindExpression} AND http_url EXISTS`,
-							filterExpression,
-						),
+						expression: endpointListFilterExpression,
 					},
 					functions: [],
 					groupBy: isGroupedByAttribute
@@ -2171,12 +2169,7 @@ export const getAllEndpointsWidgetData = (
 					disabled: false,
 					expression: 'B',
 					filter: {
-						expression: combineInitialAndUserExpression(
-							`${getDomainNameFilterExpression(
-								domainName,
-							)} AND ${clientKindExpression} AND http_url EXISTS`,
-							filterExpression,
-						),
+						expression: endpointListFilterExpression,
 					},
 					functions: [],
 					groupBy: isGroupedByAttribute
@@ -2203,12 +2196,7 @@ export const getAllEndpointsWidgetData = (
 					disabled: false,
 					expression: 'C',
 					filter: {
-						expression: combineInitialAndUserExpression(
-							`${getDomainNameFilterExpression(
-								domainName,
-							)} AND ${clientKindExpression} AND http_url EXISTS`,
-							filterExpression,
-						),
+						expression: endpointListFilterExpression,
 					},
 					functions: [],
 					groupBy: isGroupedByAttribute
