@@ -286,6 +286,10 @@ func (module *module) ListViews(ctx context.Context, orgID valuer.UUID) (*dashbo
 	return module.pkgDashboardModule.ListViews(ctx, orgID)
 }
 
+func (module *module) GetView(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*dashboardtypes.DashboardView, error) {
+	return module.pkgDashboardModule.GetView(ctx, orgID, id)
+}
+
 func (module *module) UpdateView(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updateable dashboardtypes.UpdatableDashboardView) (*dashboardtypes.DashboardView, error) {
 	return module.pkgDashboardModule.UpdateView(ctx, orgID, id, updateable)
 }

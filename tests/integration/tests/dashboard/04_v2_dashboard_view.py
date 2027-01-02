@@ -175,6 +175,39 @@ def test_create_rejects_invalid_filter(
     assert response.json()["error"]["code"] == "dashboard_list_invalid"
 
 
+def test_get_rejects_malformed_id(
+    signoz: SigNoz,
+    create_user_admin: Operation,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+):
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+
+    response = requests.get(
+        signoz.self.host_configs["8080"].get(f"{BASE_URL}/not-a-uuid"),
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=5,
+    )
+
+    assert response.status_code == HTTPStatus.BAD_REQUEST
+
+
+def test_get_missing_view_returns_not_found(
+    signoz: SigNoz,
+    create_user_admin: Operation,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+):
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+
+    response = requests.get(
+        signoz.self.host_configs["8080"].get(f"{BASE_URL}/{uuid.uuid4()}"),
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=5,
+    )
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert response.json()["error"]["code"] == "dashboard_view_not_found"
+
+
 def test_update_rejects_malformed_id(
     signoz: SigNoz,
     create_user_admin: Operation,  # pylint: disable=unused-argument
@@ -244,9 +277,8 @@ def test_delete_missing_view_returns_not_found(
 
 
 # ─── lifecycle ───────────────────────────────────────────────────────────────
-# A single end-to-end flow through create → list → update → list → delete.
-# Saved views are shared org-wide and there is no get-by-id endpoint, so every
-# read goes through the list.
+# A single end-to-end flow through create → get/list → update → get/list → delete.
+# Saved views are shared org-wide; reads go through both the list and get-by-id.
 
 
 def test_dashboard_view_lifecycle(
@@ -293,6 +325,18 @@ def test_dashboard_view_lifecycle(
     assert created["name"] == "Pulse Prod"
     assert created["data"]["version"] == "v1"
     assert created["data"]["query"] == "team = 'pulse' AND env = 'prod'"
+
+    # get-by-id returns the same view that create returned
+    response = requests.get(
+        signoz.self.host_configs["8080"].get(f"{BASE_URL}/{view_id}"),
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=5,
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    fetched = response.json()["data"]
+    assert fetched["id"] == view_id
+    assert fetched["name"] == "Pulse Prod"
+    assert fetched["data"] == created["data"]
 
     response = requests.post(
         signoz.self.host_configs["8080"].get(BASE_URL),
@@ -351,6 +395,17 @@ def test_dashboard_view_lifecycle(
     assert set(listed) == {"Pulse Staging", "Storage"}
     assert listed["Pulse Staging"]["data"]["query"] == "team = 'pulse' AND env = 'staging'"
 
+    # ...and in get-by-id
+    response = requests.get(
+        signoz.self.host_configs["8080"].get(f"{BASE_URL}/{view_id}"),
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=5,
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    fetched = response.json()["data"]
+    assert fetched["name"] == "Pulse Staging"
+    assert fetched["data"] == updated["data"]
+
     # ── stage 5: delete removes the view from the list ───────────────────────
     assert (
         requests.delete(
@@ -367,6 +422,15 @@ def test_dashboard_view_lifecycle(
     )
     views = response.json()["data"]["views"]
     assert {v["name"] for v in views} == {"Storage"}
+
+    # getting a deleted view is a 404
+    response = requests.get(
+        signoz.self.host_configs["8080"].get(f"{BASE_URL}/{view_id}"),
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=5,
+    )
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert response.json()["error"]["code"] == "dashboard_view_not_found"
 
     # deleting an already-deleted view is a 404
     assert (
