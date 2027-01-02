@@ -109,7 +109,7 @@ func BuildFunnelOverviewQuery(
 		// Check if latency_pointer is 'end' for this step
 		if strings.ToLower(steps[i].LatencyPointer) == "end" {
 			funnelSelectFields = append(funnelSelectFields,
-				fmt.Sprintf("minIf(timestamp, resource_string_service$$name = step%d.1 AND name = step%d.2) + toIntervalNanosecond(minIf(duration_nano, resource_string_service$$name = step%d.1 AND name = step%d.2)) AS t%d_time", i+1, i+1, i+1, i+1, i+1))
+				fmt.Sprintf("%s AS t%d_time", funnelStepEndTimeExpr(i+1), i+1))
 		} else {
 			funnelSelectFields = append(funnelSelectFields,
 				fmt.Sprintf("minIf(timestamp, resource_string_service$$name = step%d.1 AND name = step%d.2) AS t%d_time", i+1, i+1, i+1))
@@ -361,7 +361,7 @@ func BuildFunnelStepOverviewQuery(
 		// Check if latency_pointer is 'end' for this step
 		if steps[i].LatencyPointer == "end" {
 			funnelSelectFields = append(funnelSelectFields,
-				fmt.Sprintf("minIf(timestamp, resource_string_service$$name = step%d.1 AND name = step%d.2) + toIntervalNanosecond(minIf(duration_nano, resource_string_service$$name = step%d.1 AND name = step%d.2)) AS t%d_time", i+1, i+1, i+1, i+1, i+1))
+				fmt.Sprintf("%s AS t%d_time", funnelStepEndTimeExpr(i+1), i+1))
 		} else {
 			funnelSelectFields = append(funnelSelectFields,
 				fmt.Sprintf("minIf(timestamp, resource_string_service$$name = step%d.1 AND name = step%d.2) AS t%d_time", i+1, i+1, i+1))
@@ -480,12 +480,12 @@ func BuildFunnelTopSlowTracesQuery(
 	// Build time expressions based on latency pointers
 	t1TimeExpr := "minIf(timestamp, resource_string_service$$name = step1.1 AND name = step1.2)"
 	if latencyPointerT1 == "end" {
-		t1TimeExpr = "minIf(timestamp, resource_string_service$$name = step1.1 AND name = step1.2) + toIntervalNanosecond(minIf(duration_nano, resource_string_service$$name = step1.1 AND name = step1.2))"
+		t1TimeExpr = funnelStepEndTimeExpr(1)
 	}
 
 	t2TimeExpr := "minIf(timestamp, resource_string_service$$name = step2.1 AND name = step2.2)"
 	if latencyPointerT2 == "end" {
-		t2TimeExpr = "minIf(timestamp, resource_string_service$$name = step2.1 AND name = step2.2) + toIntervalNanosecond(minIf(duration_nano, resource_string_service$$name = step2.1 AND name = step2.2))"
+		t2TimeExpr = funnelStepEndTimeExpr(2)
 	}
 
 	queryTemplate := `
@@ -556,12 +556,12 @@ func BuildFunnelTopSlowErrorTracesQuery(
 	// Build time expressions based on latency pointers
 	t1TimeExpr := "minIf(timestamp, resource_string_service$$name = step1.1 AND name = step1.2)"
 	if latencyPointerT1 == "end" {
-		t1TimeExpr = "minIf(timestamp, resource_string_service$$name = step1.1 AND name = step1.2) + toIntervalNanosecond(minIf(duration_nano, resource_string_service$$name = step1.1 AND name = step1.2))"
+		t1TimeExpr = funnelStepEndTimeExpr(1)
 	}
 
 	t2TimeExpr := "minIf(timestamp, resource_string_service$$name = step2.1 AND name = step2.2)"
 	if latencyPointerT2 == "end" {
-		t2TimeExpr = "minIf(timestamp, resource_string_service$$name = step2.1 AND name = step2.2) + toIntervalNanosecond(minIf(duration_nano, resource_string_service$$name = step2.1 AND name = step2.2))"
+		t2TimeExpr = funnelStepEndTimeExpr(2)
 	}
 
 	queryTemplate := `
@@ -616,4 +616,9 @@ LIMIT 5;
 		t1TimeExpr,
 		t2TimeExpr,
 	)
+}
+
+// Select the end of the earliest-started matching span, breaking equal starts by duration.
+func funnelStepEndTimeExpr(step int) string {
+	return fmt.Sprintf("argMinIf(timestamp + toIntervalNanosecond(duration_nano), tuple(timestamp, duration_nano), resource_string_service$$name = step%d.1 AND name = step%d.2)", step, step)
 }
