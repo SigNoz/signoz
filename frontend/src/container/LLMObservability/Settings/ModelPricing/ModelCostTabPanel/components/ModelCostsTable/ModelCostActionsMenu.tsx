@@ -44,7 +44,13 @@ function ModelCostActionsMenu({
 	}
 
 	return (
-		<Dropdown items={menuItems} nativeButton align="end" side="bottom">
+		<Dropdown
+			items={menuItems}
+			nativeButton
+			align="end"
+			side="bottom"
+			testId={`model-cost-actions-${rule.id}`}
+		>
 			<Button
 				variant="ghost"
 				color="secondary"

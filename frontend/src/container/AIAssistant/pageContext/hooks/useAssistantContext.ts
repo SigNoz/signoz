@@ -24,7 +24,7 @@ interface UseAssistantContextInput {
 	path?: () => AssistantContextPart['path'] | null;
 	/** The user is working in the path this adds, such as an open panel. */
 	focused?: boolean;
-	/** The open tab's backend key; one owner per page sets it. Read live, for the chips. */
+	/** The open tab's key, in `snake_case`; one owner per page sets it. Read live, for the chips. */
 	tab?: string | null;
 	/** The logs explorer is streaming live logs; read live, for the surface. */
 	isLiveMode?: boolean;

@@ -3,20 +3,21 @@ import { Badge } from '@signozhq/ui/badge';
 import { Tabs } from 'antd';
 import logEvent from 'api/common/logEvent';
 import { useListUnmappedLLMModels } from 'api/generated/services/llmpricingrules';
-import { parseAsStringEnum, useQueryState } from 'nuqs';
+import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 
-import { MODEL_COSTS_TAB, TAB_KEY, UNPRICED_MODELS_TAB } from './constants';
+import {
+	ASSISTANT_VIEWS,
+	MODEL_COSTS_TAB,
+	UNPRICED_MODELS_TAB,
+} from './constants';
+import { useModelPricingTab } from './hooks/useModelPricingTab';
 import styles from './LLMObservabilityModelPricing.module.scss';
 import ModelCostTabPanel from './ModelCostTabPanel';
 import UnpricedModelsTab from './UnpricedModelsTab';
 
 function LLMObservabilityModelPricing(): JSX.Element {
-	const [activeTab, setActiveTab] = useQueryState(
-		TAB_KEY,
-		parseAsStringEnum([MODEL_COSTS_TAB, UNPRICED_MODELS_TAB]).withDefault(
-			MODEL_COSTS_TAB,
-		),
-	);
+	const [activeTab, setActiveTab] = useModelPricingTab();
+	useAssistantContext({ tab: ASSISTANT_VIEWS[activeTab] });
 
 	// Count powers the tab badge; deduped with the tab's own fetch by react-query.
 	const { data } = useListUnmappedLLMModels();
@@ -45,7 +46,7 @@ function LLMObservabilityModelPricing(): JSX.Element {
 					{
 						key: UNPRICED_MODELS_TAB,
 						label: (
-							<span className={styles.tabLabel}>
+							<span className={styles.tabLabel} data-testid="unpriced-models-tab">
 								Unpriced models
 								{unpricedCount > 0 && (
 									<Badge color="primary" variant="solid" testId="unpriced-models-count">

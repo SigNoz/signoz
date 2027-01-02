@@ -13,6 +13,7 @@ import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import {
 	initialQueriesMap,
 	initialQueryAIWithType,
+	initialQueryMeterWithType,
 	PANEL_TYPES,
 } from 'constants/queryBuilder';
 import { QueryParams } from 'constants/query';
@@ -131,11 +132,41 @@ describe('useExplorerAssistantContext', () => {
 		expect(explorerView()?.query).toBeUndefined();
 	});
 
+	it('sends the metrics explorer chart as a time series, though its url names no panel type', () => {
+		renderWithExplorerProviders(
+			<Explorer source={SavedviewtypesSourceDTO.metrics} />,
+			explorerUrl(ROUTES.METRICS_EXPLORER_EXPLORER, {
+				query: initialQueriesMap.metrics,
+			}),
+			DataSource.METRICS,
+		);
+
+		expect(explorerView()).toMatchObject({
+			shape: DataShapeDTO.timeseries,
+			query: { requestType: 'time_series' },
+		});
+	});
+
 	it('sends no columns outside the list view', () => {
 		renderExplorer({ panelType: PANEL_TYPES.TIME_SERIES });
 
 		expect(explorerView()).toMatchObject({ shape: DataShapeDTO.timeseries });
 		expect(explorerView()?.visibleFields).toBeUndefined();
+	});
+
+	it('sends the meter explorer chart as a time series, though its url names no panel type', () => {
+		renderWithExplorerProviders(
+			<Explorer source={SavedviewtypesSourceDTO.meter} />,
+			explorerUrl(ROUTES.METER_EXPLORER, { query: initialQueryMeterWithType }),
+			DataSource.METRICS,
+		);
+
+		expect(explorerView()).toMatchObject({
+			key: 'metric_chart',
+			shape: DataShapeDTO.timeseries,
+			signal: 'metrics',
+			query: { requestType: 'time_series' },
+		});
 	});
 
 	it('sends the traces list with its pinned timestamp column first', () => {
