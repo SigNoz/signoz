@@ -68,7 +68,56 @@ func TestNewWithEnvProvider(t *testing.T) {
 				"/api/v1/health1",
 			},
 		},
+		Compression: Compression{
+			Enabled: true,
+		},
 	}
 
 	assert.Equal(t, expected, actual)
+}
+
+func TestCompressionWithEnvProvider(t *testing.T) {
+	testCases := []struct {
+		name     string
+		env      map[string]string
+		expected Compression
+	}{
+		{
+			name:     "Defaults",
+			env:      map[string]string{},
+			expected: Compression{Enabled: true},
+		},
+		{
+			name:     "Disabled",
+			env:      map[string]string{"SIGNOZ_APISERVER_COMPRESSION_ENABLED": "false"},
+			expected: Compression{Enabled: false},
+		},
+		{
+			name:     "Disabled_Capitalized",
+			env:      map[string]string{"SIGNOZ_APISERVER_COMPRESSION_ENABLED": "False"},
+			expected: Compression{Enabled: false},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			for key, value := range testCase.env {
+				t.Setenv(key, value)
+			}
+
+			conf, err := config.New(
+				context.Background(),
+				config.ResolverConfig{
+					Uris:              []string{"env:"},
+					ProviderFactories: []config.ProviderFactory{envprovider.NewFactory()},
+				},
+				[]factory.ConfigFactory{NewConfigFactory()},
+			)
+			require.NoError(t, err)
+
+			actual := &Config{}
+			require.NoError(t, conf.Unmarshal("apiserver", actual))
+			assert.Equal(t, testCase.expected, actual.Compression)
+		})
+	}
 }
