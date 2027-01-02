@@ -104,7 +104,7 @@ func (h *handler) CreateOrUpdate(rw http.ResponseWriter, r *http.Request) {
 	orgID := valuer.MustNewUUID(claims.OrgID)
 
 	req := new(llmpricingruletypes.UpdatableLLMPricingRules)
-	if err := binding.JSON.BindBody(r.Body, req); err != nil {
+	if err := binding.JSONV2.BindBody(r.Body, req); err != nil {
 		render.Error(rw, err)
 		return
 	}

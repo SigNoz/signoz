@@ -1,10 +1,11 @@
 package cloudintegrationtypes
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/jsonschema"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
@@ -85,11 +86,11 @@ func NewAgentCheckInResponse(providerAccountID, cloudIntegrationID string, integ
 	}
 }
 
-func (postable *PostableAgentCheckIn) UnmarshalJSON(data []byte) error {
+func (postable *PostableAgentCheckIn) UnmarshalJSONFrom(decoder *jsontext.Decoder) error {
 	type Alias PostableAgentCheckIn
 
 	var temp Alias
-	err := json.Unmarshal(data, &temp)
+	err := jsonschema.UnmarshalFrom(decoder, &temp)
 	if err != nil {
 		return err
 	}

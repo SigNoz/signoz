@@ -285,7 +285,7 @@ func (handler *handler) CreateIngestionKeyLimit(rw http.ResponseWriter, r *http.
 	orgID := valuer.MustNewUUID(claims.OrgID)
 
 	var req gatewaytypes.PostableIngestionKeyLimit
-	if err := binding.JSON.BindBody(r.Body, &req); err != nil {
+	if err := binding.JSONV2.BindBody(r.Body, &req); err != nil {
 		render.Error(rw, err)
 		return
 	}
