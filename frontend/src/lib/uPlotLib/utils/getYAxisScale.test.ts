@@ -213,6 +213,116 @@ describe('getYAxisScale', () => {
 			range: [5, 30],
 		});
 	});
+
+	describe('threshold unit differs from y-axis unit', () => {
+		const makeThreshold = (
+			thresholdValue: number,
+			thresholdUnit: string,
+		): ThresholdProps => ({
+			index: `${thresholdValue}${thresholdUnit}`,
+			keyIndex: 1,
+			thresholdValue,
+			thresholdUnit,
+			moveThreshold(): void {
+				// no-op
+			},
+			selectedGraph: PANEL_TYPES.TIME_SERIES,
+		});
+
+		const makeSeries = (values: number[]): QueryDataV3[] => [
+			{
+				list: null,
+				queryName: 'A',
+				series: [
+					{
+						labels: {},
+						labelsArray: [],
+						values: values.map((value, i) => ({
+							timestamp: i,
+							value: String(value),
+						})),
+					},
+				],
+			},
+		];
+
+		it('converts the first threshold before using it in the range', () => {
+			const result = getYAxisScale({
+				thresholds: [makeThreshold(1, 's')],
+				series: makeSeries([500, 1200]),
+				yAxisUnit: 'ms',
+				softMin: null,
+				softMax: null,
+			});
+
+			expect(result).toStrictEqual({ auto: false, range: [500, 1200] });
+		});
+
+		it('does not stretch the axis to the raw first threshold value', () => {
+			const result = getYAxisScale({
+				thresholds: [makeThreshold(2000, 'ms')],
+				series: makeSeries([1, 5]),
+				yAxisUnit: 's',
+				softMin: null,
+				softMax: null,
+			});
+
+			expect(result).toStrictEqual({ auto: false, range: [1, 5] });
+		});
+
+		it('ignores a first threshold whose unit cannot be converted', () => {
+			const result = getYAxisScale({
+				thresholds: [makeThreshold(100, 'unknown-unit')],
+				series: makeSeries([500, 1200]),
+				yAxisUnit: 'ms',
+				softMin: null,
+				softMax: null,
+			});
+
+			expect(result).toStrictEqual({ auto: false, range: [500, 1200] });
+		});
+
+		it('uses only converted thresholds when there is no series data', () => {
+			const result = getYAxisScale({
+				thresholds: [makeThreshold(1, 's'), makeThreshold(500, 'ms')],
+				series: [],
+				yAxisUnit: 'ms',
+				softMin: null,
+				softMax: null,
+			});
+
+			expect(result).toStrictEqual({ auto: false, range: [500, 1000] });
+		});
+
+		it('falls back to soft min and max when no threshold can be converted', () => {
+			const result = getYAxisScale({
+				thresholds: [makeThreshold(100, 'unknown-unit')],
+				series: [],
+				yAxisUnit: 'ms',
+				softMin: 5,
+				softMax: 30,
+			});
+
+			expect(result).toStrictEqual({
+				range: {
+					min: { soft: 5, mode: 2 },
+					max: { soft: 30, mode: 2 },
+				},
+			});
+		});
+
+		it('auto-scales when no threshold can be converted and there is nothing else', () => {
+			const result = getYAxisScale({
+				thresholds: [makeThreshold(100, 'unknown-unit')],
+				series: [],
+				yAxisUnit: 'ms',
+				softMin: null,
+				softMax: null,
+			});
+
+			expect(result).toStrictEqual({ auto: true });
+		});
+	});
 });
 
 describe('getYAxisScaleForAnomalyDetection', () => {

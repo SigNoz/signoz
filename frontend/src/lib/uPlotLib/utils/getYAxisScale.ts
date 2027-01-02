@@ -28,10 +28,8 @@ function findMinMaxThresholdValues(
 	thresholds: ThresholdProps[],
 	yAxisUnit?: string,
 ): [number, number] {
-	let minThresholdValue =
-		thresholds[0].thresholdValue || Number.MAX_SAFE_INTEGER;
-	let maxThresholdValue =
-		thresholds[0].thresholdValue || Number.MIN_SAFE_INTEGER;
+	let minThresholdValue = Number.MAX_SAFE_INTEGER;
+	let maxThresholdValue = Number.MIN_SAFE_INTEGER;
 
 	thresholds.forEach((entry) => {
 		const { thresholdValue, thresholdUnit } = entry;
@@ -182,10 +180,10 @@ GetYAxisScale): { auto?: boolean; range?: uPlot.Scale.Range } => {
 
 	if (!series || areAllSeriesEmpty(series)) {
 		// series data is absent but threshold is present
-		if (thresholds.length > 0) {
-			// Situation: thresholds are present and series data is absent
-			let [min, max] = findMinMaxThresholdValues(thresholds, yAxisUnit);
+		let [min, max] = findMinMaxThresholdValues(thresholds, yAxisUnit);
 
+		// Situation: at least one threshold converts to the y-axis unit
+		if (min <= max) {
 			if (softMin !== null) {
 				// Compare with softMin if it is not null
 				min = Math.min(min, softMin);
