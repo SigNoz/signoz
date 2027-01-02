@@ -2,6 +2,7 @@ package signozruler
 
 import (
 	"context"
+	"time"
 
 	"github.com/SigNoz/signoz/pkg/alertmanager"
 	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagerstore/sqlalertmanagerstore"
@@ -169,8 +170,50 @@ func (provider *provider) TestNotification(ctx context.Context, orgID valuer.UUI
 	return provider.manager.TestNotification(ctx, orgID, ruleStr)
 }
 
-func (provider *provider) MaintenanceStore() alertmanagertypes.MaintenanceStore {
-	return provider.manager.MaintenanceStore()
+func (provider *provider) ListDowntimeSchedules(ctx context.Context, orgID valuer.UUID, params alertmanagertypes.ListPlannedMaintenanceParams) ([]*alertmanagertypes.PlannedMaintenance, error) {
+	schedules, err := provider.manager.MaintenanceStore().ListPlannedMaintenance(ctx, orgID.StringValue())
+	if err != nil {
+		return nil, err
+	}
+
+	if params.Active != nil {
+		activeSchedules := make([]*alertmanagertypes.PlannedMaintenance, 0)
+		for _, schedule := range schedules {
+			now := time.Now().In(time.FixedZone(schedule.Schedule.Timezone, 0))
+			if schedule.IsActive(now) == *params.Active {
+				activeSchedules = append(activeSchedules, schedule)
+			}
+		}
+		schedules = activeSchedules
+	}
+
+	if params.Recurring != nil {
+		recurringSchedules := make([]*alertmanagertypes.PlannedMaintenance, 0)
+		for _, schedule := range schedules {
+			if schedule.IsRecurring() == *params.Recurring {
+				recurringSchedules = append(recurringSchedules, schedule)
+			}
+		}
+		schedules = recurringSchedules
+	}
+
+	return schedules, nil
+}
+
+func (provider *provider) GetDowntimeSchedule(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*alertmanagertypes.PlannedMaintenance, error) {
+	return provider.manager.MaintenanceStore().GetPlannedMaintenanceByID(ctx, orgID.StringValue(), id)
+}
+
+func (provider *provider) CreateDowntimeSchedule(ctx context.Context, schedule *alertmanagertypes.PostablePlannedMaintenance) (*alertmanagertypes.PlannedMaintenance, error) {
+	return provider.manager.MaintenanceStore().CreatePlannedMaintenance(ctx, schedule)
+}
+
+func (provider *provider) UpdateDowntimeSchedule(ctx context.Context, schedule *alertmanagertypes.PostablePlannedMaintenance, id valuer.UUID) error {
+	return provider.manager.MaintenanceStore().UpdatePlannedMaintenance(ctx, schedule, id)
+}
+
+func (provider *provider) DeleteDowntimeSchedule(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
+	return provider.manager.MaintenanceStore().DeletePlannedMaintenance(ctx, orgID.StringValue(), id)
 }
 
 func (provider *provider) CreateRuleView(ctx context.Context, orgID valuer.UUID, postable ruletypes.PostableRuleView) (*ruletypes.RuleView, error) {

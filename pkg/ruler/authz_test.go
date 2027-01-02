@@ -27,8 +27,8 @@ type stubRuler struct {
 	maintenanceStore alertmanagertypes.MaintenanceStore
 }
 
-func (stub stubRuler) MaintenanceStore() alertmanagertypes.MaintenanceStore {
-	return stub.maintenanceStore
+func (stub stubRuler) GetDowntimeSchedule(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*alertmanagertypes.PlannedMaintenance, error) {
+	return stub.maintenanceStore.GetPlannedMaintenanceByID(ctx, orgID.StringValue(), id)
 }
 
 func TestDiffLinks(t *testing.T) {

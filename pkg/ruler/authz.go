@@ -67,7 +67,7 @@ func newDowntimeDiffExtractor(rulerService Ruler, side diffSide) coretypes.Resou
 			return nil, err
 		}
 
-		stored, err := rulerService.MaintenanceStore().GetPlannedMaintenanceByID(ctx, orgID.StringValue(), scheduleID)
+		stored, err := rulerService.GetDowntimeSchedule(ctx, orgID, scheduleID)
 		if err != nil {
 			return nil, err
 		}
