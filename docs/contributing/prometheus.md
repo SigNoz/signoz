@@ -301,11 +301,12 @@ substituted. One subtlety makes it exact: we write stale markers at absent
 grid points. Without them, the engine's lookback would resurrect a point
 from up to `lookback` earlier. The marker encodes "absent here" the way the
 engine itself encodes it. Units evaluate concurrently. Each unit is one
-grid statement: the group-key join resolves the matchers, and the samples
-primary key takes the metric name straight from the selector. Only a
-selector without a static `__name__` runs the series lookup first, to learn
-the concrete metric names. A step of 0 is an instant query: a single
-evaluation at `end`.
+grid statement, and units that differ only in their scalar ops share it:
+`a / b > 0.1 and b > 5` reads `b` once. The group-key join resolves the
+matchers, and the samples primary key takes the metric name straight from
+the selector. Only a selector without a static `__name__` runs the series
+lookup first, to learn the concrete metric names. A step of 0 is an instant
+query: a single evaluation at `end`.
 
 A note on the window sliver: when the window is narrower than the step, the
 grid windows cover only `window/step` of the timeline. A sample in a gap

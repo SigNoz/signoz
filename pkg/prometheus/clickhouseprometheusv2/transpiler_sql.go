@@ -387,7 +387,7 @@ func windowedInner(unit *coreUnit, samplesConditions func(*sqlbuilder.SelectBuil
 //   - without (a, b): keep everything except the listed labels and __name__;
 //   - no aggregation: keep everything including __name__ — even when the
 //     unit drops the name from its OUTPUT, the key must keep it so distinct
-//     metrics never merge in SQL; executeUnit strips the name afterwards and
+//     metrics never merge in SQL; assembleUnit strips the name afterwards and
 //     turns a post-strip collision into the engine's duplicate-labelset
 //     error instead of a silently invented merge.
 func groupKeyExpr(unit *coreUnit) string {

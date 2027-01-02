@@ -75,6 +75,10 @@ type coreUnit struct {
 	grouping []string
 
 	ops []scalarOp
+
+	// source is the PromQL below ops. Units with the same source and grid read
+	// the same rows.
+	source string
 }
 
 // keepsName reports whether the unit's output series keep their real
@@ -193,6 +197,8 @@ func classifyCore(node parser.Expr, stepMs int64) (*coreUnit, bool) {
 		}
 		break
 	}
+
+	unit.source = expr.String()
 
 	// Optional aggregation.
 	if agg, ok := expr.(*parser.AggregateExpr); ok {

@@ -14,6 +14,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/telemetrystore"
 	"github.com/SigNoz/signoz/pkg/telemetrystore/telemetrystoretest"
 	"github.com/prometheus/prometheus/model/labels"
+	"github.com/prometheus/prometheus/promql"
 	"github.com/prometheus/prometheus/promql/parser"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -651,6 +652,69 @@ func TestTryExecuteRange_LastStyleWindowBelowStepTranspiles(t *testing.T) {
 	_, ok, err = e.TryExecuteRange(context.Background(), `last_over_time(up[10m])`, start, end, time.Hour)
 	require.NoError(t, err)
 	assert.True(t, ok, "last_over_time at range < step must transpile")
+}
+
+func TestTryExecuteRange_SharesRepeatedSelections(t *testing.T) {
+	start := time.UnixMilli(1_700_000_000_000)
+	end := time.UnixMilli(1_700_000_060_000)
+	value := func(v float64) *float64 { return &v }
+
+	testCases := []struct {
+		name       string
+		query      string
+		statements int
+		expected   []promql.FPoint
+	}{
+		{
+			name:       "SameSelection_DifferentScalarOps",
+			query:      `sum(rate(b[5m])) * 2 and sum(rate(b[5m])) > 5`,
+			statements: 1,
+			expected:   []promql.FPoint{{T: end.UnixMilli(), F: 20}},
+		},
+		{
+			name:       "SameSelection_WithoutScalarOps",
+			query:      `sum(rate(b[5m])) / sum(rate(b[5m]))`,
+			statements: 1,
+			expected:   []promql.FPoint{{T: start.UnixMilli(), F: 1}, {T: end.UnixMilli(), F: 1}},
+		},
+		{
+			name:       "DifferentRange",
+			query:      `sum(rate(b[5m])) / sum(rate(b[10m]))`,
+			statements: 2,
+			expected:   []promql.FPoint{{T: start.UnixMilli(), F: 1}, {T: end.UnixMilli(), F: 1}},
+		},
+		{
+			name:       "DifferentGrid",
+			query:      `sum(rate(b[5m])) / max_over_time(sum(rate(b[5m]))[1m:30s])`,
+			statements: 2,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			c, store := newTestClient(t)
+			e := &executor{
+				client: c,
+				parser: prometheus.NewParser(),
+				engine: prometheus.NewEngine(instrumentationtest.New().Logger(), prometheus.Config{Timeout: time.Minute}),
+			}
+			store.Mock().MatchExpectationsInOrder(false)
+			for range testCase.statements {
+				store.Mock().ExpectQuery("timeSeriesRateToGrid").WithArgs(anyArgs(6)...).WillReturnRows(
+					cmock.NewRows(unitCols, [][]any{{"[]", []*float64{value(4), value(10)}}}),
+				)
+			}
+
+			matrix, ok, err := e.TryExecuteRange(context.Background(), testCase.query, start, end, time.Minute)
+			require.NoError(t, err)
+			require.True(t, ok)
+			require.NoError(t, store.Mock().ExpectationsWereMet())
+
+			if testCase.expected != nil {
+				require.Len(t, matrix, 1)
+				assert.Equal(t, testCase.expected, matrix[0].Floats)
+			}
+		})
+	}
 }
 
 // A nameless selector can span metrics whose series alternate in time (one
