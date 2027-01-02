@@ -82,6 +82,62 @@ function getThresholdOptions(
 		: undefined;
 }
 
+/** Soft limits and the (data-dependent) axis transform of both scatter axes. */
+function resolveScatterAxes({
+	series,
+	x,
+	y,
+}: Pick<BuildScatterConfigArgs, 'series' | 'x' | 'y'>): {
+	xSoftLimits: ReturnType<typeof adjustSoftLimitsWithThresholds>;
+	ySoftLimits: ReturnType<typeof adjustSoftLimitsWithThresholds>;
+	xDistribution: AxisDistribution;
+	yDistribution: AxisDistribution;
+} {
+	const xSoftLimits = adjustSoftLimitsWithThresholds(
+		x.softMin ?? null,
+		x.softMax ?? null,
+		x.thresholds,
+		x.unit,
+	);
+	const ySoftLimits = adjustSoftLimitsWithThresholds(
+		y.softMin ?? null,
+		y.softMax ?? null,
+		y.thresholds,
+		y.unit,
+	);
+	const xDistribution = resolveAxisDistribution(
+		series.flatMap((entry) => entry.xs),
+		x.scale,
+		[xSoftLimits.softMin, xSoftLimits.softMax],
+	);
+	const yDistribution = resolveAxisDistribution(
+		series.flatMap((entry) => entry.ys),
+		y.scale,
+		[ySoftLimits.softMin, ySoftLimits.softMax],
+	);
+	return { xSoftLimits, ySoftLimits, xDistribution, yDistribution };
+}
+
+/**
+ * Everything `buildScatterConfig` derives its options from, minus the point values:
+ * series identity, whether points are sized, and each axis's transform (which an
+ * `auto` scale picks from the data). Equal structures build equivalent configs, so a
+ * refresh that keeps it can stay on uPlot's `setData` path.
+ */
+export function getScatterConfigStructure(
+	args: BuildScatterConfigArgs,
+): unknown {
+	const { series, ...options } = args;
+	const { xDistribution, yDistribution } = resolveScatterAxes(args);
+	return {
+		...options,
+		labels: series.map((entry) => entry.label),
+		hasSizes: series.some((entry) => entry.sizes),
+		xDistribution,
+		yDistribution,
+	};
+}
+
 export function buildScatterConfig({
 	id,
 	series,
@@ -106,28 +162,8 @@ export function buildScatterConfig({
 	// The last x label is centred on the plot's right edge; room for its unit.
 	builder.setPadding([16, X_AXIS_END_LABEL_PADDING_PX, 8, 8]);
 
-	const xSoftLimits = adjustSoftLimitsWithThresholds(
-		x.softMin ?? null,
-		x.softMax ?? null,
-		x.thresholds,
-		x.unit,
-	);
-	const ySoftLimits = adjustSoftLimitsWithThresholds(
-		y.softMin ?? null,
-		y.softMax ?? null,
-		y.thresholds,
-		y.unit,
-	);
-	const xDistribution = resolveAxisDistribution(
-		series.flatMap((entry) => entry.xs),
-		x.scale,
-		[xSoftLimits.softMin, xSoftLimits.softMax],
-	);
-	const yDistribution = resolveAxisDistribution(
-		series.flatMap((entry) => entry.ys),
-		y.scale,
-		[ySoftLimits.softMin, ySoftLimits.softMax],
-	);
+	const { xSoftLimits, ySoftLimits, xDistribution, yDistribution } =
+		resolveScatterAxes({ series, x, y });
 
 	const xThresholds = getThresholdOptions('x', x);
 	const yThresholds = getThresholdOptions('y', y);

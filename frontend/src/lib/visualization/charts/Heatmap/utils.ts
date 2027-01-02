@@ -180,7 +180,8 @@ export function buildHeatmapConfig({
 	builder.addScale({
 		scaleKey: 'x',
 		time: true,
-		range: (): [number, number] => xRange,
+		// A builder kept across refreshes gets each new window via `updateLiveState`.
+		range: (): [number, number] => builder.getLiveTimeRange() ?? xRange,
 	});
 	builder.addScale({
 		scaleKey: 'y',
@@ -195,9 +196,13 @@ export function buildHeatmapConfig({
 		isDarkMode,
 		values: uPlotXAxisValuesFormat as uPlot.Axis.Values,
 		// Grid lines are drawn on the ticks, so the ticks go on the cell edges.
-		splits: (_self, _axisIdx, scaleMin, scaleMax, foundIncr): number[] =>
+		splits: (self, _axisIdx, scaleMin, scaleMax, foundIncr): number[] =>
 			resolveColumnAlignedSplits({
-				anchor: grid.timestamps[0] ?? 0,
+				// From the plot's own data, which a refresh replaces in place.
+				anchor:
+					(self.data[0] as ArrayLike<number> | undefined)?.[0] ??
+					grid.timestamps[0] ??
+					0,
 				step: grid.step,
 				incr: foundIncr,
 				min: scaleMin,

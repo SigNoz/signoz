@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from 'react';
 import ChartWrapper from 'lib/visualization/charts/ChartWrapper/ChartWrapper';
 import ColorBar from 'lib/uPlotV2/components/ColorBar/ColorBar';
 import Legend from 'lib/uPlotV2/components/Legend/Legend';
@@ -28,6 +35,10 @@ import { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 
 import { HeatmapChartProps } from 'lib/visualization/charts/types';
 import type { LegendLayout } from 'lib/visualization/layout/ChartLayout/ChartLayout';
+import {
+	useStableCallback,
+	useStableChartConfig,
+} from 'lib/uPlotV2/hooks/useStableChartConfig';
 import { useLegendVisibility } from 'lib/visualization/hooks/useLegendVisibility';
 import {
 	buildHeatmapConfig,
@@ -190,7 +201,12 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 		[],
 	);
 
-	const config = useMemo(
+	const stableDragSelect = useStableCallback(onDragSelect);
+
+	// One builder per grid structure (rows, column width, colours, formatting): a
+	// refresh over the same buckets reaches the live plot through setData, which the
+	// draw hooks read from, instead of rebuilding it. The window follows below.
+	const config = useStableChartConfig(
 		() =>
 			buildHeatmapConfig({
 				id,
@@ -206,25 +222,40 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 				timezone,
 				minTimeScale,
 				maxTimeScale,
-				onDragSelect,
+				onDragSelect: stableDragSelect,
 			}),
-		[
+		{
 			id,
-			grid,
-			yAxis,
+			// `toBucketValue` is a function, so compare the axis by its data.
+			yAxis: {
+				rows: yAxis.rows,
+				edges: yAxis.edges,
+				splits: yAxis.splits,
+				overflowSplit: yAxis.overflowSplit,
+				min: yAxis.min,
+				max: yAxis.max,
+			},
+			axisScale,
+			step: grid.step,
 			colors,
 			isDarkMode,
 			resolvedSeriesColor,
 			dimOnHover,
-			handleHoverChange,
 			yAxisUnit,
 			boundaryPrecision,
 			timezone,
-			minTimeScale,
-			maxTimeScale,
-			onDragSelect,
-		],
+			hasDragSelect: !!stableDragSelect,
+		},
 	);
+
+	// The fetched window, falling back to the grid's own extent as the builder does.
+	const firstTimestamp = grid.timestamps[0] ?? 0;
+	const lastTimestamp = grid.timestamps[grid.timestamps.length - 1] ?? 0;
+	const windowMin = minTimeScale ?? firstTimestamp;
+	const windowMax = maxTimeScale ?? lastTimestamp + grid.step;
+	useLayoutEffect(() => {
+		config.updateLiveState({ timeRange: { min: windowMin, max: windowMax } });
+	}, [config, windowMin, windowMax]);
 
 	const legendItems = useMemo<LegendItem[]>(
 		() =>
