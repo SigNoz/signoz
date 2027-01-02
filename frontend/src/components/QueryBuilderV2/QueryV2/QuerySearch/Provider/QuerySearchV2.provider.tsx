@@ -30,16 +30,25 @@ export function QuerySearchV2Provider({
 	queryParamKey,
 	children,
 }: QuerySearchV2ProviderProps): JSX.Element {
-	const storeRef = useRef<StoreApi<QuerySearchV2Store> | null>(null);
-	if (!storeRef.current) {
-		storeRef.current = createExpressionStore();
-	}
-	const store = storeRef.current;
-
 	const [urlExpression, setUrlExpression] = useQueryState(
 		queryParamKey,
 		parseAsString,
 	);
+
+	const storeRef = useRef<StoreApi<QuerySearchV2Store> | null>(null);
+	if (!storeRef.current) {
+		storeRef.current = createExpressionStore();
+		// Seeded before the first render, so consumers never see the URL's filter arrive as a change.
+		storeRef.current.getState().setInitialExpression(initialExpression);
+		if (urlExpression) {
+			storeRef.current
+				.getState()
+				.initializeFromUrl(
+					getUserExpressionFromCombined(initialExpression, urlExpression),
+				);
+		}
+	}
+	const store = storeRef.current;
 
 	const committedExpression = useStore(store, (s) => s.committedExpression);
 
