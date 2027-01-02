@@ -1,8 +1,9 @@
-import { useCallback, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import cx from 'classnames';
 import type { ManualReferenceDTO } from '@signozhq/noz-client';
 
 import logEvent from 'api/common/logEvent';
+import { useAppLocation } from 'lib/router/useAppLocation';
 
 import ChatInput from '../components/ChatInput';
 import ConversationSkeleton from '../components/ConversationSkeleton';
@@ -68,6 +69,14 @@ export default function ConversationView({
 			markReplyRead(conversationId);
 		}
 	}, [hasUnreadReply, conversationId, markReplyRead]);
+
+	const { pathname } = useAppLocation();
+	const expireLiveReplies = useAIAssistantStore((s) => s.expireLiveReplies);
+	// The list is virtualized: a reply below the fold never mounts its chips, which expire it otherwise.
+	useEffect(
+		() => expireLiveReplies,
+		[conversationId, pathname, expireLiveReplies],
+	);
 
 	const { page, dismiss, buildContext } = usePageContext();
 
