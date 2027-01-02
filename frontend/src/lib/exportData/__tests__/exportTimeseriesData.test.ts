@@ -2,6 +2,8 @@ import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { TimeSeries, TimeSeriesData } from 'types/api/v5/queryRange';
 
 import { exportTimeseriesData } from '../exportTimeseriesData';
+import { toCsv } from '../toCsv';
+import { toJsonl } from '../toJsonl';
 
 const iso = (ms: number): string => new Date(ms).toISOString();
 
@@ -34,6 +36,83 @@ function makeQuery(
 }
 
 describe('exportTimeseriesData', () => {
+	it('preserves timestamps, query and series when labels share their headers', () => {
+		const data = [
+			makeQuery('A', [
+				{
+					series: [
+						makeSeries(
+							{
+								timestamp: 'batch-clock',
+								query: 'label-query',
+								series: 'label-series',
+								value: 'label-value',
+								'label:timestamp': 'original-name',
+							},
+							[
+								[1000, 12],
+								[2000, 15],
+							],
+						),
+					],
+				},
+			]),
+		];
+		const table = exportTimeseriesData({ data, legendMap: { A: 'my-series' } });
+		const headers = [
+			'timestamp',
+			'query',
+			'series',
+			'label:timestamp',
+			'label:query',
+			'label:series',
+			'label:timestamp:2',
+			'label:value',
+			'value',
+		];
+		expect(toCsv(table).split('\r\n')[0]).toBe(headers.join(','));
+		const samples = toJsonl(table)
+			.split('\n')
+			.map((line) => JSON.parse(line));
+		const labels = {
+			query: 'A',
+			series: 'my-series',
+			'label:timestamp': 'original-name',
+			'label:query': 'label-query',
+			'label:series': 'label-series',
+			'label:timestamp:2': 'batch-clock',
+			'label:value': 'label-value',
+		};
+		expect(samples).toStrictEqual([
+			{ ...labels, timestamp: iso(1000), value: 12 },
+			{ ...labels, timestamp: iso(2000), value: 15 },
+		]);
+	});
+
+	it('reserves the measurement header with its unit', () => {
+		const data = [
+			makeQuery('A', [
+				{
+					series: [
+						makeSeries({ value: 'ordinary', 'value (ms)': 'collision' }, [
+							[1000, 12],
+						]),
+					],
+				},
+			]),
+		];
+		const table = exportTimeseriesData({ data, yAxisUnit: 'ms' });
+		expect(table.headers).toStrictEqual([
+			'timestamp',
+			'query',
+			'series',
+			'value',
+			'label:value (ms)',
+			'value (ms)',
+		]);
+		expect(table.rows[0].slice(3)).toStrictEqual(['ordinary', 'collision', 12]);
+	});
+
 	it('one row per point: query column, label columns, unit in value header, legend naming', () => {
 		const data = [
 			makeQuery('A', [
