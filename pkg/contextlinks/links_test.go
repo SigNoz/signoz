@@ -147,6 +147,37 @@ func TestPrepareRuleFilterExpression(t *testing.T) {
 		Type: qbtypes.QueryTypeFormula,
 		Spec: qbtypes.QueryBuilderFormula{Name: "F6", Expression: "G / A"},
 	}
+	aliasedLogsSQL := qbtypes.QueryEnvelope{
+		Type: qbtypes.QueryTypeClickHouseSQL,
+		Spec: qbtypes.ClickHouseQuery{Name: "J", Query: `SELECT
+			toStartOfInterval(fromUnixTimestamp64Nano(timestamp), INTERVAL 1 MINUTE) AS interval,
+			resources_string['service.name'] AS svc,
+			attributes_string['http.method'] AS method,
+			concat(attributes_string['http.method'], ' ', attributes_string['http.route']) AS endpoint,
+			severity_text,
+			toFloat64(count()) AS value
+		FROM signoz_logs.distributed_logs_v2
+		WHERE timestamp BETWEEN {{.start_timestamp_nano}} AND {{.end_timestamp_nano}}
+		AND ts_bucket_start BETWEEN {{.start_timestamp}} - 1800 AND {{.end_timestamp}}
+		GROUP BY interval, svc, method, endpoint, severity_text`},
+	}
+	// the default traces SQL alert aliases a column with the explorer key itself
+	defaultTracesSQL := qbtypes.QueryEnvelope{
+		Type: qbtypes.QueryTypeClickHouseSQL,
+		Spec: qbtypes.ClickHouseQuery{Name: "K", Query: "SELECT\n" +
+			"\ttoStartOfInterval(timestamp, INTERVAL 1 MINUTE) AS interval,\n" +
+			"\tresource_string_service$$name AS `service.name`,\n" +
+			"\ttoFloat64(avg(duration_nano)) AS value\n" +
+			"FROM signoz_traces.distributed_signoz_index_v3\n" +
+			"WHERE resource_string_service$$name != ''\n" +
+			"AND timestamp BETWEEN {{.start_datetime}} AND {{.end_datetime}}\n" +
+			"AND ts_bucket_start BETWEEN {{.start_timestamp}} - 1800 AND {{.end_timestamp}}\n" +
+			"GROUP BY (`service.name`, interval)"},
+	}
+	unparsableSQL := qbtypes.QueryEnvelope{
+		Type: qbtypes.QueryTypeClickHouseSQL,
+		Spec: qbtypes.ClickHouseQuery{Name: "L", Query: "SELECT resources_string['service.name'] AS svc FROM"},
+	}
 
 	testCases := []struct {
 		name               string
@@ -333,6 +364,50 @@ func TestPrepareRuleFilterExpression(t *testing.T) {
 			signal:             telemetrytypes.SignalMetrics,
 			labels:             map[string]string{"service.name": "checkout"},
 			expectedExpression: "service.name='checkout'",
+			expectedFound:      false,
+		},
+		{
+			name: "SelectedClickHouseQuery_RenamesAliasesToKeys",
+			condition: &ruletypes.RuleCondition{
+				SelectedQuery:  "J",
+				CompositeQuery: &ruletypes.AlertCompositeQuery{Queries: []qbtypes.QueryEnvelope{aliasedLogsSQL}},
+			},
+			signal:             telemetrytypes.SignalLogs,
+			labels:             map[string]string{"svc": "checkout", "method": "GET", "severity_text": "ERROR"},
+			expectedExpression: "http.method='GET' AND service.name='checkout' AND severity_text='ERROR'",
+			expectedFound:      false,
+		},
+		{
+			name: "SelectedClickHouseQuery_LeavesOutComputedLabel",
+			condition: &ruletypes.RuleCondition{
+				SelectedQuery:  "J",
+				CompositeQuery: &ruletypes.AlertCompositeQuery{Queries: []qbtypes.QueryEnvelope{aliasedLogsSQL}},
+			},
+			signal:             telemetrytypes.SignalLogs,
+			labels:             map[string]string{"svc": "checkout", "endpoint": "GET /cart"},
+			expectedExpression: "service.name='checkout'",
+			expectedFound:      false,
+		},
+		{
+			name: "SelectedClickHouseQuery_KeepsColumnAlias",
+			condition: &ruletypes.RuleCondition{
+				SelectedQuery:  "K",
+				CompositeQuery: &ruletypes.AlertCompositeQuery{Queries: []qbtypes.QueryEnvelope{defaultTracesSQL}},
+			},
+			signal:             telemetrytypes.SignalTraces,
+			labels:             map[string]string{"service.name": "checkout"},
+			expectedExpression: "service.name='checkout'",
+			expectedFound:      false,
+		},
+		{
+			name: "SelectedClickHouseQuery_UnparsableKeepsLabels",
+			condition: &ruletypes.RuleCondition{
+				SelectedQuery:  "L",
+				CompositeQuery: &ruletypes.AlertCompositeQuery{Queries: []qbtypes.QueryEnvelope{unparsableSQL}},
+			},
+			signal:             telemetrytypes.SignalLogs,
+			labels:             map[string]string{"svc": "checkout"},
+			expectedExpression: "svc='checkout'",
 			expectedFound:      false,
 		},
 	}

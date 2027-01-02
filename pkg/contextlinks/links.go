@@ -2,16 +2,23 @@ package contextlinks
 
 import (
 	"encoding/json"
+	"maps"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/SigNoz/signoz/pkg/queryparser/queryfilterextractor"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/ruletypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
+
+// sqlTemplateVar matches the {{.start_timestamp}} and {{name}} variables of a
+// ClickHouse SQL query, which the SQL parser does not accept.
+var sqlTemplateVar = regexp.MustCompile(`\{\{[^{}]*\}\}`)
 
 // PrepareParamsForTracesV5 returns the traces explorer query params for the
 // given range and filter; the traces explorer writes its time params in
@@ -71,6 +78,9 @@ func PrepareRuleFilterExpression(condition *ruletypes.RuleCondition, signal tele
 		case telemetrytypes.SignalTraces:
 			expressions, source = prepareFilterExpressions[qbtypes.TraceAggregation](condition.CompositeQuery.Queries, names, signal, labels)
 		}
+		if len(expressions) == 0 {
+			labels = renameSQLLabelsToKeys(condition.CompositeQuery.Queries, names, labels)
+		}
 	}
 
 	switch {
@@ -125,4 +135,64 @@ func prepareFilterExpressions[T any](queries []qbtypes.QueryEnvelope, names []st
 		expressions = append(expressions, PrepareFilterExpression(labels, filterExpr, spec.GroupBy))
 	}
 	return expressions, source
+}
+
+// renameSQLLabelsToKeys names the labels of a selected ClickHouse SQL query
+// after the keys their columns read, since the explorer filters on the key
+// and not on the SQL alias: svc in `resources_string['service.name'] AS svc`
+// becomes service.name. A label computed from more than one field has no key
+// to filter on and is left out. A label read from a table column keeps its
+// name, which is often the explorer key already, as in
+// "resource_string_service$$name AS `service.name`".
+func renameSQLLabelsToKeys(queries []qbtypes.QueryEnvelope, names []string, labels map[string]string) map[string]string {
+	columns := map[string]queryfilterextractor.ColumnInfo{}
+	for _, query := range queries {
+		spec, ok := query.Spec.(qbtypes.ClickHouseQuery)
+		if !ok || !slices.Contains(names, spec.Name) {
+			continue
+		}
+		for _, column := range sqlGroupByColumns(spec.Query) {
+			columns[column.GroupName()] = column
+		}
+	}
+	if len(columns) == 0 {
+		return labels
+	}
+
+	renamed := make(map[string]string, len(labels))
+	for _, label := range slices.Sorted(maps.Keys(labels)) {
+		key := label
+		if column, ok := columns[label]; ok {
+			if column.OriginField == "" {
+				continue
+			}
+			// the column reads a map or JSON key, e.g. resources_string['service.name']
+			if strings.Contains(column.OriginExpr, "'"+column.OriginField+"'") {
+				key = column.OriginField
+			}
+		}
+		// a label that is the key itself wins over an alias of the same key
+		if _, ok := renamed[key]; ok && key != label {
+			continue
+		}
+		renamed[key] = labels[label]
+	}
+	return renamed
+}
+
+// sqlGroupByColumns returns the GROUP BY columns of a ClickHouse SQL query, or
+// none when the query cannot be parsed.
+func sqlGroupByColumns(query string) (columns []queryfilterextractor.ColumnInfo) {
+	// the third-party clickhouse sql parser can panic on certain inputs
+	defer func() {
+		if r := recover(); r != nil {
+			columns = nil
+		}
+	}()
+
+	result, err := queryfilterextractor.NewClickHouseFilterExtractor().Extract(sqlTemplateVar.ReplaceAllString(query, "0"))
+	if err != nil {
+		return nil
+	}
+	return result.GroupByColumns
 }
